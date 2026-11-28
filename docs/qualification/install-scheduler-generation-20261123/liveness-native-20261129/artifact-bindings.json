@@ -1,0 +1,51 @@
+{
+  "schema": "native-liveness-published-artifacts-v1",
+  "source": "04e6e16d36efb4c610e33733565528778087172a",
+  "source_tree": "7de39d4c04a4d94f2a0d89f36edd9f881410c66d",
+  "publication_parent": "002fc1ea435ab08be77b25e26440ff9322a78743",
+  "test_result": "2 native roots PASS; 0 FAIL; 0 SKIP",
+  "private_receipt_projection": true,
+  "original_native_receipt_sha256": "760ae38e6f609f2584c1c866606b3b3bf88a7e7781448a65df39cde91f8d689b",
+  "files": [
+    {
+      "path": "docs/qualification/install-scheduler-generation-20261123/liveness-native-20261129/README.md",
+      "bytes": 18880,
+      "sha256": "1a3439cb2a3879918ba5621f88f4b52bd8f211c4b86e103f897af4f207906f97"
+    },
+    {
+      "path": "docs/qualification/install-scheduler-generation-20261123/liveness-native-20261129/.gitattributes",
+      "bytes": 8,
+      "sha256": "705fd4d6451a31d36b3df7de96f83f30ac976c9b4a6d1e51671d8e2f33e2d0da"
+    },
+    {
+      "path": "docs/qualification/install-scheduler-generation-20261123/liveness-native-20261129/execution-receipt.json",
+      "bytes": 118398,
+      "sha256": "2c5697079f9cdbc92971786b303eb47aa686c5b6e5f76a8e673f37d08a65eac5"
+    },
+    {
+      "path": "docs/qualification/install-scheduler-generation-20261123/liveness-native-20261129/default.jsonl",
+      "bytes": 2703,
+      "sha256": "b5ad4dfa4499ce76cb402f9317b8817a550d4e239d5a3aea7281b153892efd8e"
+    },
+    {
+      "path": "docs/qualification/install-scheduler-generation-20261123/liveness-native-20261129/tagged.jsonl",
+      "bytes": 2698,
+      "sha256": "37844ec3297c41b22195f99b3d2f4cf7f47bca3aec7731d1400fae779adc344f"
+    },
+    {
+      "path": "docs/qualification/install-scheduler-generation-20261123/liveness-native-20261129/trace-summary.json",
+      "bytes": 1786,
+      "sha256": "eddfffca72d0e2caa3d13ebcdfb089bd0a473912a91fbb91128b8ea33b7a43be"
+    },
+    {
+      "path": "docs/qualification/install-scheduler-generation-20261123/liveness-native-20261129/source-applicability.json",
+      "bytes": 5062,
+      "sha256": "8f141df5bc331cad5495ad9808e64d18cfc484168528f83075102b7da57707db"
+    },
+    {
+      "path": "docs/qualification/install-scheduler-generation-20261123/remaining-scheduler-owners.md",
+      "bytes": 35345,
+      "sha256": "7c712ecf57824e1348cdd42f55f8f879fa06334e6caf0101dbf05a214936f5d1"
+    }
+  ]
+}
