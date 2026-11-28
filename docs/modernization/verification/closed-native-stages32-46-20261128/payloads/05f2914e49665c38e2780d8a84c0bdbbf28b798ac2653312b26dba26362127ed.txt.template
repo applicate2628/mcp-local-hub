@@ -1,0 +1,31 @@
+$ErrorActionPreference='Stop'
+function Need($ok,[string]$why){if(-not$ok){throw $why}}
+function SHA([string]$p){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}
+$Top='@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_LITERAL@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1'
+$Rec='@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_LITERAL@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1'
+$Route='@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_LITERAL@@\functional-route-20261126'
+$ClosedPath=$Top+'\namespace-diagnostic-v2-root-data.json'
+Need ((SHA $ClosedPath)-ceq'a57f37f1f9c831c34eb3679d15856e9bee3b06f7b02ebc736bad1bf78494a341') 'Latest cache consumer receiving pin'
+$Closed=[IO.File]::ReadAllText($ClosedPath)|ConvertFrom-Json
+Need ($Closed.status-ceq'PASS' -and $Closed.classification-ceq'FAIL/CLOSED' -and $Closed.physical_complete-eq$true -and $Closed.cache_handoff_eligible-eq$true -and $Closed.original_test_exit_code-eq2) 'Original closed consumer scope remains failure'
+$Cfg=[IO.File]::ReadAllText($Top+'\api-fixture-stage33-base.json')|ConvertFrom-Json
+$Baseline=[IO.File]::ReadAllText($Route+'\cache-acceptance-stage-20261128-v28.json')|ConvertFrom-Json
+$Cfg.environment=$Baseline.environment
+Need ($Cfg.environment.GOCACHE-ceq'@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_LITERAL@@\mcp-acceptance-rebuild-20261127-v1\cli-focused59f-baseline-v2\private\go-build' -and $Cfg.environment.GOMODCACHE-ceq'@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_LITERAL@@\mcp-acceptance-rebuild-20261127-v1\cli-focused59f-baseline-v2\private\go-mod') 'Same closed independent cache'
+$MapPath=$Top+'\source267f-binding\source267f-input-sha256.json'
+Need ((SHA $MapPath)-ceq'41c4d0a1ac1eb1919e3ece91df43722770f9e184abcff770eecb1b35414979cc') 'Base Source map pin'
+$Map=[IO.File]::ReadAllText($MapPath)|ConvertFrom-Json
+Need ($Map.commit-ceq$Cfg.head -and @($Map.files.PSObject.Properties).Count-eq3369) 'Exact current Source'
+$Observed=@()
+foreach($F in $Map.files.PSObject.Properties){Need ((SHA (Join-Path $Cfg.source $F.Name))-ceq$F.Value) 'Base source actual bytes';$Observed+=$F.Name}
+$Inputs=[ordered]@{($Rec+'\api-planner-fixture-candidate-v2\candidate.json')='c0ebdd7137473c6950c75650ad37261eae9cf7f620e0692e93a6fb9448ae9048';($Rec+'\api-parsed-fixture-candidate-v1\candidate.json')='bc77fca1a18c7056c3477b757c9c52d7d78809f4a3d6f547df63d81c1dd789a5';($Rec+'\attach-foreground-interval-candidate-v1\artifact-manifest.json')='91c8e03d7443a2e5d21bdabf200d7966f8636d0c3014ec04baec339d8dbf9b4d'}
+foreach($P in $Inputs.Keys){Need ((SHA $P)-ceq$Inputs[$P]) 'Reviewed input metadata';$Dir=[IO.Path]::GetDirectoryName($P);$Files=@(Get-ChildItem -LiteralPath $Dir -Recurse -File);foreach($F in $Files){Need (($F.Attributes-band[IO.FileAttributes]::ReparsePoint)-eq0) 'Ordinary candidate input';$Observed+=$F.FullName}}
+$Pinned=[ordered]@{'@@RECOVERY_CLOSED_TAIL_GO_DISTRIBUTION_ROOT_LITERAL@@\ucrt64\lib\go\bin\go.exe'='0176dbac02ff27ef54c6bc5b316c7c2a2a89f7c8cf5fd314a0e03d6d2b924113';'@@RECOVERY_CLOSED_TAIL_GO_DISTRIBUTION_ROOT_LITERAL@@\ucrt64\lib\go\bin\gofmt.exe'='95368e4aafefa20f962a345ab02f53ffc035ed69349612abbf385b52f4fb25c5';'@@RECOVERY_CLOSED_TAIL_GO_DISTRIBUTION_ROOT_LITERAL@@\ucrt64\bin\gcc.exe'='f6ff9378c1edb591131304518eac6456708d28720284105930d0d687136bcdd3';'@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_LITERAL@@\cmd\git.exe'='177bc8a9af84fa3a400c694c975fda731d048279c074e1a93947ce8b067ebb48'}
+foreach($P in $Pinned.Keys){Need ((SHA $P)-ceq$Pinned[$P]) 'Native tool pin';$Observed+=$P}
+$Observed+=@($MapPath,$ClosedPath,($Top+'\apply-reviewed-api-fixtures-v1.ps1'),'@@RECOVERY_CLOSED_TAIL_WINDOWS_SYSTEM_ROOT_LITERAL@@\System32\WindowsPowerShell\v1.0\powershell.exe')
+Need (@($Observed|Select-Object -Unique).Count-eq$Observed.Count) 'Unique input paths'
+$Cfg.observed_files=$Observed
+$Target=$Route+'\cache-acceptance-stage-20261128-v33.json'
+Need (-not(Test-Path -LiteralPath $Target)) 'Fresh native stage'
+[IO.File]::WriteAllText($Target,($Cfg|ConvertTo-Json -Depth 10)+[char]10,[Text.UTF8Encoding]::new($false))
+[ordered]@{config_sha256=(SHA $Target);source=$Cfg.head;source_files=3369;observed_files=$Observed.Count;commands=9;roots_per_mode=25;full_commands_replaced=$false}|ConvertTo-Json

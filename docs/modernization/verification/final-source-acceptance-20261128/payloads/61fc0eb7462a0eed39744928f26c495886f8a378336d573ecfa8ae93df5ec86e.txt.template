@@ -1,0 +1,15 @@
+Traceback (most recent call last):
+  File "@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\producer-final-candidate-v2\copy_closed_trace42_caches.py", line 300, in <module>
+    print(json.dumps(copy_closed_caches(sys.argv[1], sys.argv[2], dict(os.environ))))
+                     ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\producer-final-candidate-v2\copy_closed_trace42_caches.py", line 243, in copy_closed_caches
+    prior_environment, pins = receive_closed_consumer(root_sha)
+                              ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^
+  File "@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\producer-final-candidate-v2\copy_closed_trace42_caches.py", line 229, in receive_closed_consumer
+    need(observed.get(str(Path(cfg["source"]) / relative)) == sha,
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+         "historical Source map omitted from original fixed inputs: " + relative)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\producer-final-candidate-v2\copy_closed_trace42_caches.py", line 54, in need
+    raise RuntimeError(message)
+RuntimeError: historical Source map omitted from original fixed inputs: .github/workflows/npm-publish.yml

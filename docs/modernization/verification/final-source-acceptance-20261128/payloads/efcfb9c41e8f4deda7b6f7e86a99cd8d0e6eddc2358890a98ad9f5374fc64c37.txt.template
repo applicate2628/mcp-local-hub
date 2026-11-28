@@ -1,0 +1,85 @@
+{
+    "schema":  "publication-original-root-data-audit-v1",
+    "status":  "PASS",
+    "physical_complete":  true,
+    "scope":  "cache-acceptance-commit-20261128-v18",
+    "config_sha256":  "0944cbc3648b75b45d5ae95538aa3b1857a2845b7d3d44008eaaebfa77d00aff",
+    "receipt_sha256":  "71838c49aa7c4bf80285050adb2dad9574147c651a1809a23b6faf0ba4e23629",
+    "root_sha256":  "da57a87af8afaa99c820b5f1640bb585cbeed7de55770b9c8d84dd57d93bd623",
+    "outer_sha256":  "c1ee096a0be73e82aa33c118ed44eeb827b171a3daebf1db49b407f1fb28385f",
+    "commands_verified":  5,
+    "captures_verified":  10,
+    "results":  [
+                    {
+                        "name":  "head.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "rev-parse",
+                                     "HEAD"
+                                 ],
+                        "seconds":  0.04032790008932352,
+                        "exit_code":  0,
+                        "stdout_sha256":  "4b2c9a6d6a462a6044251304ef416383525375018df7147604d10bd6622da8fb",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "5cf16febc74e208ce5864efa976741dd6c47306e\n"
+                    },
+                    {
+                        "name":  "commit-final-source-composition.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "commit",
+                                     "-m",
+                                     "merge: bind final code and published evidence Source"
+                                 ],
+                        "seconds":  0.1087672000285238,
+                        "exit_code":  0,
+                        "stdout_sha256":  "73dcc7b532ee1d5312e9614b86bde77cb0ce6672af6b7aee76a1b1e69f7cd735",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "[work/cli-fixture-reuse-20261128-v1 b8c9db84] merge: bind final code and published evidence Source\n"
+                    },
+                    {
+                        "name":  "final-source-commit-identity.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "show",
+                                     "--format=raw",
+                                     "--no-patch",
+                                     "HEAD"
+                                 ],
+                        "seconds":  0.30733729992061853,
+                        "exit_code":  0,
+                        "stdout_sha256":  "f4da2a8d6f84fca20e65b9a4651074c758eaf4bbcc37f65c6ae66d4267e09729",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "commit b8c9db8452e1c7ea7aef4e92b05b5efe3e3e623f\ntree f59cdd6c253bce93082fff77044c664c41fc1eca\nparent 5cf16febc74e208ce5864efa976741dd6c47306e\nparent 8dad3c0001a5cee5f25616c6a761f6bfdc8f30ab\nparent f78059f582ea0bef8f2b1cd2adc89c18ff0cac82\nauthor applicate2628 \u003cdima_den@inbox.ru\u003e 1795894433 +0300\ncommitter applicate2628 \u003cdima_den@inbox.ru\u003e 1795894433 +0300\n\n    merge: bind final code and published evidence Source\n"
+                    },
+                    {
+                        "name":  "final-source-committed-index.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "ls-files",
+                                     "--stage"
+                                 ],
+                        "seconds":  0.04594630002975464,
+                        "exit_code":  0,
+                        "stdout_sha256":  "2c37c80cb2378773980ec9f1469ce6793f6119ca12d205ac19aaa44fc090eaa3",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "100644 8ed260ad5036af6cdea455fb042580fdf7555e7a 0\t.github/workflows/npm-publish.yml\n100644 fb1584ca2e05e964341ea8cb03ae691d3f3b493b 0\t.gitignore\n100644 2a0fdd63f6e166168e2706b6c04842f5ab5a92bc 0\t.plans/2026-11/.gitattributes\n100644 e37b24d9804de327b0ed64b6ca7b0dccc0bda9d9 0\t.plans/2026-11/archguard-source-binding-20261122.json\n100644 adc45eef6647d912ee20ba7c01b2dd9d80ae7d16 0\t.plans/2026-11/audit-followup-review-20261125.json\n100644 41486fb6e0b9ee0b5a4c679f09e446007072ffca 0\t.plans/2026-11/audit-implementation-status-20261125.json\n100644 48fcd97d40a85b71a5828455b825b6e3d6409ab5 0\t.plans/2026-11/audit-implementation-status-20261125.md\n100644 5f0789b9e2bd519139e9ddd2106b82c0ebbc030b 0\t.plans/2026-11/audit-publication-readback-20261125.json\n100644 a953189831357f2312413026e68efaa6f62fdf52 0\t.plans/2026-11/audit-remediation-20261125.md\n100644 05ed734c9844a67855ddaacf89223a53180a4cb9 0\t.plans/2026-11/cmake-terminal-closeout-20261122.json\n100644 9ac2ddc4dfd3ea6c54e67f89bae9b0f45d5a5a02 0\t.plans/2026-11/continuation-closeout-20261122.json\n100644 d46294b4a2644f09e1d5b0cb90c23b37200856f7 0\t.plans/2026-11/continuation-closeout-evidence-20261122.tar.xz\n100644 7184d58ba300faeff1a443486af73c78fe9b1cc0 0\t.plans/2026-11/continuation-final-readback-20261122.json\n100644 d605fe7430f0f808a9cf7d0a1d5ea6bff3f883a1 0\t.plans/2026-11/continuation-scope-audit-20261122.md\n100644 e731017bfd866100ca076b97d9d7ee86ae816f12 0\t.plans/2026-11/gate-fixtures-failure-control-20261125.patch\n100644 f2d121af7d06f8a45ed8073d465243828f57f8ee 0\t.plans/2026-11/integration-audit-20261125/.gitattributes\n100644 57954ee6e7e834a97e7990dc7b7caf94cbfa9978 0\t.plans/2026-11/integration-audit-20261125/ARTIFACTS.json\n100644 02d1642089c0bfe8a45e910b2af425e699809815 0\t.plans/2026-11/integration-audit-20261125/README.md\n100644 71a40a48291eb5b1aaa67929a0ae4e10d5013441 0\t.plans/2026-11/integration-audit-20261125/composition.json\n100644 cd2cab569a63617713ecbd0f369490dd60365ae4 0\t.plans/2026-11/integration-audit-20261125/native-evidence.json\n100644 75e2ce0e2a2100815a3ca16e4f0c28a2e909c869 0\t.plans/2026-11/integration-audit-20261125/native-evidence.md\n100644 7faedc88182d816cc9b7fb633b47cef4d1df5df8 0\t.plans/2026-11/integration-audit-20261125/negative-controls/api-port-helper-admission-negative.patch\n100644 fcf9a1b3c037c87887209e357ee7a92743730082 0\t.plans/2026-11/integration-audit-20261125/owner-inputs.json\n100644 d813a687edb4fd6611205cf8ed49cd52bcee7159 0\t.plans/2026-11/integration-audit-20261125/patches/api-port-hel"
+                    },
+                    {
+                        "name":  "final-source-committed-status.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "status",
+                                     "--porcelain=v1",
+                                     "--untracked-files=all"
+                                 ],
+                        "seconds":  0.06273170001804829,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    }
+                ],
+    "tests_executed":  false,
+    "reviewed_utc":  "2026-11-28T19:35:12.6881377Z"
+}

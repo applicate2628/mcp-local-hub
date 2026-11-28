@@ -1,0 +1,4 @@
+import hashlib,json
+from pathlib import Path
+paths=[Path(r"@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_LITERAL@@\mcp-acceptance-rebuild-20261127-v1\inputs-original-v6\launch-original-literal-full-v6.ps1"),Path(r"@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_LITERAL@@\mcp-acceptance-rebuild-20261127-v1\inputs-original-v6\original-literal-full-v6-outer-original.json")]
+print(json.dumps([{"path":str(p),"bytes":p.stat().st_size,"sha256":hashlib.sha256(p.read_bytes()).hexdigest()} for p in paths],indent=2))

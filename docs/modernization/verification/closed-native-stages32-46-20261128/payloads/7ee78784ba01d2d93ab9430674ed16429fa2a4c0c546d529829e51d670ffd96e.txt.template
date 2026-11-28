@@ -1,0 +1,115 @@
+{
+    "schema":  "publication-original-root-data-audit-v1",
+    "status":  "PASS",
+    "physical_complete":  true,
+    "scope":  "cache-acceptance-commit-20261128-v15",
+    "config_sha256":  "c7dc1b2ff5abd6fe0c63befc5b4502a238b6f60ea84d250c1557354281298feb",
+    "receipt_sha256":  "62f026de464952249d1b321f1cabf9f8f21ad970bc8b60d9dd537a095a29df85",
+    "root_sha256":  "6968149326d0d320357e6803e8eda60b7297e5954e8ca2e6135fe94a26e744b5",
+    "outer_sha256":  "e4535dcbd1e4bcec6e5f3eed3f4b8189e2a9fe54008043133d18bec8e50a22dd",
+    "commands_verified":  7,
+    "captures_verified":  14,
+    "results":  [
+                    {
+                        "name":  "head.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\cmd\\git.exe",
+                                     "rev-parse",
+                                     "HEAD"
+                                 ],
+                        "seconds":  0.11829809995833784,
+                        "exit_code":  0,
+                        "stdout_sha256":  "d050a395829f37d3ec564649dd9654c602949607ddd37e6eb9b679c06481ec34",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "a130f1582bdd5b844c2ab5389e0ebc6b3734fdeb\n"
+                    },
+                    {
+                        "name":  "merge-commit-status-before.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\cmd\\git.exe",
+                                     "status",
+                                     "--porcelain=v1",
+                                     "--untracked-files=all"
+                                 ],
+                        "seconds":  0.04711670009419322,
+                        "exit_code":  0,
+                        "stdout_sha256":  "b6e77a346978150e697b96505d3741ed4e44f96cc000d8e3e133e3cd177a89e6",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "A  .plans/2026-11/.gitattributes\nA  .plans/2026-11/audit-followup-review-20261125.json\nA  .plans/2026-11/audit-implementation-status-20261125.json\nA  .plans/2026-11/audit-implementation-status-20261125.md\nA  .plans/2026-11/audit-publication-readback-20261125.json\nA  .plans/2026-11/audit-remediation-20261125.md\nA  .plans/2026-11/gate-fixtures-failure-control-20261125.patch\nA  .plans/2026-11/integration-audit-20261125/.gitattributes\nA  .plans/2026-11/integration-audit-20261125/ARTIFACTS.json\nA  .plans/2026-11/integration-audit-20261125/README.md\nA  .plans/2026-11/integration-audit-20261125/composition.json\nA  .plans/2026-11/integration-audit-20261125/native-evidence.json\nA  .plans/2026-11/integration-audit-20261125/native-evidence.md\nA  .plans/2026-11/integration-audit-20261125/negative-controls/api-port-helper-admission-negative.patch\nA  .plans/2026-11/integration-audit-20261125/owner-inputs.json\nA  .plans/2026-11/integration-audit-20261125/patches/api-port-helper-admission.patch\nA  .plans/2026-11/integration-audit-20261125/patches/native-gate-fixtures.patch\nA  .plans/2026-11/integration-audit-20261125/patches/native-gofmt.patch\nA  .plans/2026-11/integration-audit-20261125/patches/native-test-fixture-margin.patch\nA  .plans/2026-11/integration-audit-20261125/patches/post-merge-public-637.patch\nA  .plans/2026-11/integration-audit-20261125/patches/post-merge-public-664.patch\nA  .plans/2026-11/integration-audit-20261125/patches/post-merge-public-665.patch\nA  .plans/2026-11/integration-audit-20261125/patches/post-merge-public-666.patch\nA  .plans/2026-11/integration-audit-20261125/replay.py\nA  .plans/2026-11/integration-audit-20261125/resolutions/2b3564ea10ca7a2ce5b5a64760f51fee4bba3382.txt\nA  .plans/2026-11/integration-audit-20261125/resolutions/3e3519ace5001b0e092f976d382f4e5d9a9a093e.txt\nA  .plans/2026-11/integration-audit-20261125/resolutions/76236efec30425dfc8425c4566caa2c53ecc0be6.txt\nA  .plans/2026-11/integration-audit-20261125/resolutions/7a39553076034e669a26b2d02c829e14f2dd0f5a.txt\nA  .plans/2026-11/integration-audit-20261125/resolutions/84e9478f008721cad88eadd609af5265e69d5f7f.txt\nA  .plans/2026-11/integration-audit-20261125/resolutions/860b2bdf318d79a76eb37dd28b13bc83bace94f0.txt\nA  .plans/2026-11/integration-audit-20261125/resolutions/9b91ebf374ae57c495d2a8b8ec2123292491e0ed.txt\nA  .plans/2026-11/integration-audit-20261125/resolutions/a84a4bea5216ff35cf2fb80ae91cb044facddb98.txt\nA  .plans/2026-11/integration-audit-20261125/resolutions/b51ea9d3b26d21f5"
+                    },
+                    {
+                        "name":  "merge-commit-code-check.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\cmd\\git.exe",
+                                     "diff",
+                                     "--cached",
+                                     "--check",
+                                     "--",
+                                     "internal"
+                                 ],
+                        "seconds":  0.0503361999290064,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    },
+                    {
+                        "name":  "commit-reviewed-public-d97-composition.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\cmd\\git.exe",
+                                     "commit",
+                                     "-m",
+                                     "Merge current PR 666 and preserve original process evidence"
+                                 ],
+                        "seconds":  1.3984989000018686,
+                        "exit_code":  0,
+                        "stdout_sha256":  "0e1ce684568165b7e9541390cce71efeee9ff5e4381b2f2c77467b9ead3a577c",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "[work/cli-fixture-reuse-20261128-v1 5cf16feb] Merge current PR 666 and preserve original process evidence\n"
+                    },
+                    {
+                        "name":  "composed-source-commit-identity.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\cmd\\git.exe",
+                                     "show",
+                                     "--format=raw",
+                                     "--no-patch",
+                                     "HEAD"
+                                 ],
+                        "seconds":  0.04817540000658482,
+                        "exit_code":  0,
+                        "stdout_sha256":  "258508316f699caf2fbdfd0ecb20b9c12343046a72fed4e47fe5d5d6b875eb3f",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "commit 5cf16febc74e208ce5864efa976741dd6c47306e\ntree 10bdda2f5f009ce275fd50b79b76111510179ea7\nparent a130f1582bdd5b844c2ab5389e0ebc6b3734fdeb\nparent d97d2430f0e7f2ff2f985372e609210f427d8f65\nauthor applicate2628 \u003cdima_den@inbox.ru\u003e 1795890403 +0300\ncommitter applicate2628 \u003cdima_den@inbox.ru\u003e 1795890403 +0300\n\n    Merge current PR 666 and preserve original process evidence\n"
+                    },
+                    {
+                        "name":  "composed-source-committed-index.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\cmd\\git.exe",
+                                     "ls-files",
+                                     "--stage"
+                                 ],
+                        "seconds":  0.043225000030361116,
+                        "exit_code":  0,
+                        "stdout_sha256":  "6e93471ff3df9dd99840d4b5c036d4fc57da6c05e8191e0fdc8b9857c5f1a85e",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "100644 8ed260ad5036af6cdea455fb042580fdf7555e7a 0\t.github/workflows/npm-publish.yml\n100644 fb1584ca2e05e964341ea8cb03ae691d3f3b493b 0\t.gitignore\n100644 2a0fdd63f6e166168e2706b6c04842f5ab5a92bc 0\t.plans/2026-11/.gitattributes\n100644 e37b24d9804de327b0ed64b6ca7b0dccc0bda9d9 0\t.plans/2026-11/archguard-source-binding-20261122.json\n100644 adc45eef6647d912ee20ba7c01b2dd9d80ae7d16 0\t.plans/2026-11/audit-followup-review-20261125.json\n100644 41486fb6e0b9ee0b5a4c679f09e446007072ffca 0\t.plans/2026-11/audit-implementation-status-20261125.json\n100644 48fcd97d40a85b71a5828455b825b6e3d6409ab5 0\t.plans/2026-11/audit-implementation-status-20261125.md\n100644 5f0789b9e2bd519139e9ddd2106b82c0ebbc030b 0\t.plans/2026-11/audit-publication-readback-20261125.json\n100644 a953189831357f2312413026e68efaa6f62fdf52 0\t.plans/2026-11/audit-remediation-20261125.md\n100644 05ed734c9844a67855ddaacf89223a53180a4cb9 0\t.plans/2026-11/cmake-terminal-closeout-20261122.json\n100644 9ac2ddc4dfd3ea6c54e67f89bae9b0f45d5a5a02 0\t.plans/2026-11/continuation-closeout-20261122.json\n100644 d46294b4a2644f09e1d5b0cb90c23b37200856f7 0\t.plans/2026-11/continuation-closeout-evidence-20261122.tar.xz\n100644 7184d58ba300faeff1a443486af73c78fe9b1cc0 0\t.plans/2026-11/continuation-final-readback-20261122.json\n100644 d605fe7430f0f808a9cf7d0a1d5ea6bff3f883a1 0\t.plans/2026-11/continuation-scope-audit-20261122.md\n100644 e731017bfd866100ca076b97d9d7ee86ae816f12 0\t.plans/2026-11/gate-fixtures-failure-control-20261125.patch\n100644 f2d121af7d06f8a45ed8073d465243828f57f8ee 0\t.plans/2026-11/integration-audit-20261125/.gitattributes\n100644 57954ee6e7e834a97e7990dc7b7caf94cbfa9978 0\t.plans/2026-11/integration-audit-20261125/ARTIFACTS.json\n100644 02d1642089c0bfe8a45e910b2af425e699809815 0\t.plans/2026-11/integration-audit-20261125/README.md\n100644 71a40a48291eb5b1aaa67929a0ae4e10d5013441 0\t.plans/2026-11/integration-audit-20261125/composition.json\n100644 cd2cab569a63617713ecbd0f369490dd60365ae4 0\t.plans/2026-11/integration-audit-20261125/native-evidence.json\n100644 75e2ce0e2a2100815a3ca16e4f0c28a2e909c869 0\t.plans/2026-11/integration-audit-20261125/native-evidence.md\n100644 7faedc88182d816cc9b7fb633b47cef4d1df5df8 0\t.plans/2026-11/integration-audit-20261125/negative-controls/api-port-helper-admission-negative.patch\n100644 fcf9a1b3c037c87887209e357ee7a92743730082 0\t.plans/2026-11/integration-audit-20261125/owner-inputs.json\n100644 d813a687edb4fd6611205cf8ed49cd52bcee7159 0\t.plans/2026-11/integration-audit-20261125/patches/api-port-hel"
+                    },
+                    {
+                        "name":  "composed-source-committed-status.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\cmd\\git.exe",
+                                     "status",
+                                     "--porcelain=v1",
+                                     "--untracked-files=all"
+                                 ],
+                        "seconds":  0.05007699993439019,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    }
+                ],
+    "tests_executed":  false,
+    "reviewed_utc":  "2026-11-28T18:27:23.2934424Z"
+}

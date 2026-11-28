@@ -1,0 +1,94 @@
+--- a/producer-final-candidate-v1/prepare_final_inputs.py.in
++++ b/producer-final-candidate-v2/prepare_final_inputs.py.in
+@@ -13,7 +13,7 @@
+ import types
+ 
+ TASK = Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1")
+-CANDIDATE = TASK / "inputs-successor33-v1" / "producer-final-candidate-v1"
++CANDIDATE = TASK / "inputs-successor33-v1" / "producer-final-candidate-v2"
+ BOUND = TASK / "inputs-successor33-v1" / "producer-final-bound-v1"
+ SOURCE = Path("@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-cli-fixtures-20261128")
+ OUTPUT = TASK / "final-product-helper-inputs-v1"
+
+--- a/producer-final-candidate-v1/build_final_products.ps1.in
++++ b/producer-final-candidate-v2/build_final_products.ps1.in
+@@ -114,7 +114,7 @@
+ Require-SuccessorBelow $successorCfg.marked_output $successorOutput
+ Require-SuccessorBelow $successorCfg.marked_receipt_root $successorOutput
+ Require-SuccessorBelow $successorCfg.native_receipt_root $successorOutput
+-$successorNativeParent=Join-Path (Join-Path $successorSource '.scratch') 'qualified-successor-native-product'
++$successorNativeParent=Join-Path (Join-Path $successorSource '.scratch') 'qualified-final-native-product'
+ if (-not [string]::Equals((Get-SuccessorFullPath $successorCfg.native_output),
+     (Get-SuccessorFullPath (Join-Path $successorNativeParent 'bundle')),[StringComparison]::OrdinalIgnoreCase)) {
+     throw 'Native Product output must use the declared fresh source scratch bundle'
+
+--- a/producer-final-candidate-v1/composition-templates.json
++++ b/producer-final-candidate-v2/composition-templates.json
+@@ -1,6 +1,6 @@
+ {
+   "schema": "final-producer-composition-templates-v1",
+-  "candidate": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v1",
++  "candidate": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v2",
+   "bound_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v1",
+   "source_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-cli-fixtures-20261128",
+   "output": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v1",
+@@ -69,7 +69,7 @@
+       "sha256": "@@RUNTIME_SNAPSHOT_SHA256@@"
+     },
+     "scope_helper": {
+-      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v1\\private_producer_scope.py",
++      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v2\\private_producer_scope.py",
+       "sha256": "d0e170fc5dc2819375090021d32a7a5aefacafefcdfde3fc173901c98ae9f4fd"
+     },
+     "auxiliary_sources": {
+@@ -210,7 +210,7 @@
+         "sha256": "10e9c1435184514ba6eb16c93b1ddb549365f173adac75eda1760ac5aba8bb76"
+       },
+       "copier": {
+-        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v1\\copy_closed_trace42_caches.py",
++        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v2\\copy_closed_trace42_caches.py",
+         "sha256": "5d0a6ce1f3076985ab99b3d8b56dcf5c3b041a61ee846eaebf20603c79c0f844"
+       },
+       "qualification_transferred": false
+@@ -223,7 +223,7 @@
+           "-I",
+           "-S",
+           "-B",
+-          "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v1\\copy_closed_trace42_caches.py",
++          "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v2\\copy_closed_trace42_caches.py",
+           "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v1",
+           "10e9c1435184514ba6eb16c93b1ddb549365f173adac75eda1760ac5aba8bb76"
+         ],
+
+--- a/producer-final-candidate-v1/bind_final_producer_data.py
++++ b/producer-final-candidate-v2/bind_final_producer_data.py
+@@ -13,7 +13,7 @@
+ import stat
+ 
+ TASK = Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1")
+-CANDIDATE = TASK / "inputs-successor33-v1" / "producer-final-candidate-v1"
++CANDIDATE = TASK / "inputs-successor33-v1" / "producer-final-candidate-v2"
+ BOUND = TASK / "inputs-successor33-v1" / "producer-final-bound-v1"
+ SOURCE = Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\pub666-cli-fixtures-20261128")
+ OUTPUT = TASK / "final-product-helper-inputs-v1"
+
+--- a/producer-final-candidate-v1/producer-plan-projection.json
++++ b/producer-final-candidate-v2/producer-plan-projection.json
+@@ -54,7 +54,7 @@
+       "sha256": "10e9c1435184514ba6eb16c93b1ddb549365f173adac75eda1760ac5aba8bb76"
+     },
+     "copier": {
+-      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v1\\copy_closed_trace42_caches.py",
++      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v2\\copy_closed_trace42_caches.py",
+       "sha256": "5d0a6ce1f3076985ab99b3d8b56dcf5c3b041a61ee846eaebf20603c79c0f844"
+     },
+     "qualification_transferred": false
+@@ -67,7 +67,7 @@
+         "-I",
+         "-S",
+         "-B",
+-        "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v1\\copy_closed_trace42_caches.py",
++        "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v2\\copy_closed_trace42_caches.py",
+         "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v1",
+         "10e9c1435184514ba6eb16c93b1ddb549365f173adac75eda1760ac5aba8bb76"
+       ],

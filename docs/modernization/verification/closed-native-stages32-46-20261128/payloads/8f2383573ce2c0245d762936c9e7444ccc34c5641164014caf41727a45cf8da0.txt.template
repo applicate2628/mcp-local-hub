@@ -1,0 +1,47 @@
+{
+  "schema": "closed-tail-exact-byte-transport-v1",
+  "purpose": "Read only four received closed command captures and one received closed trace; no Source/cache/runtime access.",
+  "capture_files": [
+    {
+      "role": "events/stage-20261128-v32/captures/rebase-own-unpublished-checkpoint.stderr.txt",
+      "path": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v32\\rebase-own-unpublished-checkpoint.stderr.txt",
+      "bytes": 95,
+      "sha256": "1c1c72bda9c04a24e7621304e0dfcef603233ea2511a06fe58988629629d0f74"
+    },
+    {
+      "role": "events/stage-20261128-v34/captures/foreign-code-change-review.stdout.txt",
+      "path": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v34\\foreign-code-change-review.stdout.txt",
+      "bytes": 90013,
+      "sha256": "74450072d73749b6b32afe56d0a634d9f89ca1af69726ebc59024708ddcc6b49"
+    },
+    {
+      "role": "events/push-20261128-v10/captures/native-complete-acceptance-evidence-publication.stdout.txt",
+      "path": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\functional-route-20261126\\runs\\cache-acceptance-push-20261128-v10\\native-complete-acceptance-evidence-publication.stdout.txt",
+      "bytes": 1938,
+      "sha256": "55c5525d562f33d3b8184ed2ce38dc715600fc2f4d283ef562ced2ea37de18f8"
+    },
+    {
+      "role": "events/push-20261128-v12/captures/native-evidence-supplement-publication.stdout.txt",
+      "path": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\functional-route-20261126\\runs\\cache-acceptance-push-20261128-v12\\native-evidence-supplement-publication.stdout.txt",
+      "bytes": 1938,
+      "sha256": "7c9b8ab5167074d52a92ac0cea7a632eb4b47760d0ff755d0d286b58e7fee0bc"
+    }
+  ],
+  "trace": {
+    "path": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\attach.trace",
+    "bytes": 2945227,
+    "sha256": "949ea4ed9d1463a19bfe194df9f3f8873f703d55cea5d9290b79251846f2e968"
+  },
+  "role_values": {
+    "approved_work_area": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@",
+    "git_installation_home": "@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@",
+    "go_distribution_root": "@@RECOVERY_CLOSED_TAIL_GO_DISTRIBUTION_ROOT_DOUBLE_BACKSLASHES@@",
+    "native_powershell_work_area": "@@RECOVERY_CLOSED_TAIL_NATIVE_POWERSHELL_WORK_AREA_DOUBLE_BACKSLASHES@@",
+    "native_user_profile": "@@RECOVERY_CLOSED_TAIL_NATIVE_USER_PROFILE_DOUBLE_BACKSLASHES@@",
+    "orchestrarium_installation_root": "@@RECOVERY_CLOSED_TAIL_ORCHESTRARIUM_INSTALLATION_ROOT_DOUBLE_BACKSLASHES@@",
+    "program_files_32": "@@RECOVERY_CLOSED_TAIL_PROGRAM_FILES_32_DOUBLE_BACKSLASHES@@",
+    "program_files_64": "@@RECOVERY_CLOSED_TAIL_PROGRAM_FILES_64_DOUBLE_BACKSLASHES@@",
+    "windows_system_root": "@@RECOVERY_CLOSED_TAIL_WINDOWS_SYSTEM_ROOT_DOUBLE_BACKSLASHES@@"
+  },
+  "output": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\closed-tail-byte-transport-v1-output"
+}

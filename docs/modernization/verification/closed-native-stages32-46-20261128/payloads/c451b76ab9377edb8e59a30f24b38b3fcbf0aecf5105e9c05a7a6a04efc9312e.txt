@@ -1,0 +1,119 @@
+{
+  "schema": "attach-foreground-interval-candidate-v1",
+  "status": "DRAFT_NOT_APPLIED_OR_EXECUTED",
+  "base": {
+    "commit": "267f076500b982475b57be45e8a7d8a03edcc2a6",
+    "tree": "d9636aa81dbcb995934a5ee1e51331b0a10af55f",
+    "tracked_files": 3369,
+    "source_sha_map": "41c4d0a1ac1eb1919e3ece91df43722770f9e184abcff770eecb1b35414979cc",
+    "source_git_map": "bde89c9df4b93c1e1082711f4a25986431bae6d02c973f8da6cea87a4707dd10"
+  },
+  "expected_tree_if_only_this_patch": "9c2beead2a6c1c938a3a0cea81adfd51b0c04f8e",
+  "changes": [
+    {
+      "path": "internal/api/attach_client_apply.go",
+      "before": {
+        "mode": "100644",
+        "blob_sha1": "a8fc4d90629cd69ed6a33bd1d16c4f382cab100f",
+        "sha256": "336cf8361307a1ef22875c34b60536520ba639784876e54490aaa7808cf27993",
+        "bytes": 29679
+      },
+      "after": {
+        "mode": "100644",
+        "blob_sha1": "614c5a73a93d495e64622bec0bd534227df49209",
+        "sha256": "3e2075cb29a125ba8d71fddf52c77468462044aecef3d3158baf31b75d5922c2",
+        "bytes": 29992
+      }
+    },
+    {
+      "path": "internal/api/attach_client_plan_windows_test.go",
+      "before": {
+        "mode": "100644",
+        "blob_sha1": "871b90e935ca5306848cbd498c91d909c5522cd1",
+        "sha256": "b03c3277a9acc13f65641515462fcca782c1f1cd22471811de7ebdefcf5db63f",
+        "bytes": 72052
+      },
+      "after": {
+        "mode": "100644",
+        "blob_sha1": "bae14b71b73caa1dc357689f83704fb65c78ea73",
+        "sha256": "4e958797bf7713207620bf6e8767d8e0932203ca865900e78370378631164a45",
+        "bytes": 72253
+      }
+    }
+  ],
+  "observed_failure": {
+    "source_commit": "59f618ebfbf6d9f52c6994d68586e3c2ebc202a8",
+    "classification": "FAIL/CLOSED",
+    "root_data_receiving_sha256": "a57f37f1f9c831c34eb3679d15856e9bee3b06f7b02ebc736bad1bf78494a341",
+    "stdout_sha256": "8bbcfd601e1d1e0f4ea688fe3e11dc5b6bed4a6a0a89a5da6100d181c8b1437c",
+    "timing_projection_sha256": "6b343afd3ea229d4ca1606cb0e8716d610f709b9362ca8ad02073896e8a6a23f",
+    "test": "TestAttachExisting_ForegroundAdmissionExpiresAtFiveSeconds",
+    "root_duration_seconds": 12.76,
+    "mis_scoped_interval_seconds": 12.4527991,
+    "error": "ATTACH_FINAL_ADMISSION_DRIFT at prewrite",
+    "result": null,
+    "relevant_source_byte_hashes_equal_between_59f_and_267f": true
+  },
+  "reasoning": {
+    "concrete_defect": "The old stopwatch starts in afterPrelock and stops after Apply has settled, so it includes durable snapshot/receipt preparation and subsequent settlement outside the 5-second buildAttachClientPlan context.",
+    "unresolved": "The original capture has no exact final-admission interval; the true native five-second wait and the cost of each preparation/settlement step remain unmeasured.",
+    "no_production_timeout_defect_inferred": true
+  },
+  "boundaries": {
+    "original_start": "attach_client_plan_windows_test.go:433 afterPrelock",
+    "actual_deadline_creation": "attach_client_plan.go:252 context.WithTimeout(ctx, 5*time.Second)",
+    "new_start": "Immediately before the existing a.buildAttachClientPlan(ctx, req, &origin) call, after receipt write+readback.",
+    "new_stop": "Immediately after that same call returns, before caller error mapping, config-lock/lease settlement and cleanup.",
+    "local_observer": "attachApplyHooks.afterFinalAdmission func(time.Duration)",
+    "clock_read_only_if_observer_non_nil": true,
+    "observer_must_run_exactly_once": true,
+    "no_new_public_API": true,
+    "no_global_observer": true
+  },
+  "preserved": {
+    "foreground_context_seconds": 5,
+    "assertion_lower_ms": 4700,
+    "assertion_upper_ms": 6800,
+    "go_suite_timeout": "5m",
+    "fake_status_stall_seconds": 6,
+    "expected_error_code": "ATTACH_FINAL_ADMISSION_DRIFT",
+    "invoked": false,
+    "recovery_required": false,
+    "selected_bytes_unchanged": true,
+    "receipt_absent_after_settlement": true,
+    "durable_sync_and_real_native_IPC_unchanged": true
+  },
+  "performance_context": {
+    "source": "existing root timing projection only; no second capture parser run",
+    "attach_existing_roots": 39,
+    "attach_existing_total_seconds": 157.68,
+    "first_three_total_seconds": 60.19,
+    "first_three": [
+      {
+        "test": "TestAttachExisting_FinalInLockAdmissionVetoesIntentDrift",
+        "seconds": 22.85
+      },
+      {
+        "test": "TestAttachExisting_CommittedApplyRepeatSourceDrift",
+        "seconds": 19.25
+      },
+      {
+        "test": "TestAttachExisting_WriteTimeSymlinkRefusedUnderGlobalOptIn",
+        "seconds": 18.09
+      }
+    ],
+    "individual_sync_or_netstat_timings_available": false,
+    "removing_proofs_or_sync_is_not_justified": true
+  },
+  "verification": {
+    "authoring": "read-only pinned-source review plus DATA-only patch/tree calculation",
+    "base_whole_tree_reconstructed": true,
+    "all_read_source_pins_matched": true,
+    "product_callers_pass_nil_confirmed_by_bounded_rg": true,
+    "source_mutated": false,
+    "go_build_run": false,
+    "go_test_run": false,
+    "gofmt_run": false,
+    "candidate_success_not_claimed": true
+  }
+}

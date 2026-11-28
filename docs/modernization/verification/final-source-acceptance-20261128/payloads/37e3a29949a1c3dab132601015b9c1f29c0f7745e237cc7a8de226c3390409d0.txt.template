@@ -1,0 +1,153 @@
+--- a/prepare_successor267f_inputs.py
++++ b/prepare_final_inputs.py.in
+@@ -13,14 +13,16 @@
+ import types
+ 
+ TASK = Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1")
+-CANDIDATE = TASK / "inputs-successor33-v1" / "producer267f-candidate-v1"
++CANDIDATE = TASK / "inputs-successor33-v1" / "producer-final-candidate-v2"
++BOUND = TASK / "inputs-successor33-v1" / "producer-final-bound-v1"
+ SOURCE = Path("@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-cli-fixtures-20261128")
+-OUTPUT = TASK / "successor267f-product-helper-inputs-v1"
+-COMMIT = "267f076500b982475b57be45e8a7d8a03edcc2a6"
+-TREE = "d9636aa81dbcb995934a5ee1e51331b0a10af55f"
+-SCOPES = {"job": "qualified-successor-job", "contained": "qualified-successor-contained",
+-          "namespace": "qualified-successor-namespace", "cli": "qualified-successor-cli",
+-          "native_product": "qualified-successor-native-product"}
++OUTPUT = TASK / "final-product-helper-inputs-v1"
++COMMIT = "@@SOURCE_COMMIT@@"
++TREE = "@@SOURCE_TREE@@"
++SOURCE_FILE_COUNT = @@SOURCE_FILE_COUNT@@
++SCOPES = {"job": "qualified-final-job", "contained": "qualified-final-contained",
++          "namespace": "qualified-final-namespace", "cli": "qualified-final-cli",
++          "native_product": "qualified-final-native-product"}
+ REPARSE = 0x400
+ 
+ 
+@@ -73,7 +75,7 @@
+ 
+ 
+ def load_bindings(path, expected):
+-    need(path == CANDIDATE / "helper-build-bindings.json", "fixed helper binding path required")
++    need(path == BOUND / "helper-build-bindings.json", "fixed helper binding path required")
+     cfg = json.loads(pinned({"path": str(path), "sha256": expected}))
+     need(cfg.get("schema") == "successor-helper-build-bindings-v1"
+          and cfg.get("source_root") == str(SOURCE) and cfg.get("source_commit") == COMMIT
+@@ -81,7 +83,7 @@
+          and cfg.get("scope_names") == SCOPES, "final successor scope differs")
+     product = json.loads(pinned(cfg["product_config"]))
+     need(product["source_root"] == str(SOURCE) and product["source_commit"] == COMMIT
+-         and product["source_tree"] == TREE and product["source_file_count"] == 3369
++         and product["source_tree"] == TREE and product["source_file_count"] == SOURCE_FILE_COUNT
+          and product["source_map"] == cfg["source_map"]
+          and product["export_root"] == str(OUTPUT / "source")
+          and product["output_root"] == str(OUTPUT)
+@@ -92,16 +94,16 @@
+     freeze = json.loads(pinned(cfg["source_context"]))
+     need(freeze.get("schema") == "root-committed-source-freeze-v1" and freeze.get("status") == "PASS"
+          and freeze.get("source_root") == str(SOURCE) and freeze.get("source") == COMMIT
+-         and freeze.get("tree") == TREE and freeze.get("tracked_files") == 3369
++         and freeze.get("tree") == TREE and freeze.get("tracked_files") == SOURCE_FILE_COUNT
+          and freeze.get("source_map_sha256") == cfg["source_map"]["sha256"]
+          and freeze.get("git_map_sha256") == cfg["source_git_map"]["sha256"],
+          "original root Source receiving differs")
+     need(source.get("schema") == "source-input-sha256-v1"
+          and source.get("source_root") == str(SOURCE) and source.get("commit") == COMMIT
+-         and source.get("tree") == TREE and source.get("tracked_files") == 3369
++         and source.get("tree") == TREE and source.get("tracked_files") == SOURCE_FILE_COUNT
+          and git.get("schema") == "source-git-blob-sha256-map-v1"
+-         and git.get("commit") == COMMIT and git.get("tree") == TREE and git.get("tracked_files") == 3369
+-         and len(source.get("files", {})) == 3369 and set(source["files"]) == set(git["files"]),
++         and git.get("commit") == COMMIT and git.get("tree") == TREE and git.get("tracked_files") == SOURCE_FILE_COUNT
++         and len(source.get("files", {})) == SOURCE_FILE_COUNT and set(source["files"]) == set(git["files"]),
+          "complete original Source maps differ")
+     runtime = json.loads(pinned(cfg["runtime_snapshot"]))
+     publisher = json.loads(pinned(product["source_snapshot"]))
+@@ -193,7 +195,7 @@
+     need(source_rows(source, git) == rows, "tracked Source changed during independent copies")
+     write_json(OUTPUT / "source-helper-preparation.json", {
+         "schema": "successor-source-helper-preparation-v1", "status": "STAGED_DATA_ONLY",
+-        "source_commit": COMMIT, "source_tree": TREE, "source_file_count": 3369,
++        "source_commit": COMMIT, "source_tree": TREE, "source_file_count": SOURCE_FILE_COUNT,
+         "binding": binding, "source_map": cfg["source_map"], "source_git_map": cfg["source_git_map"],
+         "runtime_snapshot": cfg["runtime_snapshot"], "publisher_snapshot": product["source_snapshot"],
+         "export_root": str(export), "all_export_source_bytes_equal": True,
+@@ -221,7 +223,7 @@
+              and value.get("source_commit") == COMMIT, "actual final-source Product inputs differ")
+         products[role] = artifact(path)
+     result = {"schema": "successor-compiled-inputs-v1", "status": "COMPILED_DATA_ONLY",
+-        "source_commit": COMMIT, "source_tree": TREE, "source_file_count": 3369,
++        "source_commit": COMMIT, "source_tree": TREE, "source_file_count": SOURCE_FILE_COUNT,
+         "binding": binding, "preparation": artifact(OUTPUT / "source-helper-preparation.json"),
+         "source_map": cfg["source_map"], "source_git_map": cfg["source_git_map"],
+         "runtime_snapshot": cfg["runtime_snapshot"], "publisher_snapshot": product["source_snapshot"],
+
+--- a/build_successor_products_v2.ps1
++++ b/build_final_products.ps1.in
+@@ -6,6 +6,7 @@
+     [Parameter(Mandatory=$true)][ValidateSet('marked','native')][string]$Role
+ )
+ $ErrorActionPreference = 'Stop'
++$successorRequiredCount = @@SOURCE_FILE_COUNT@@
+ 
+ function Get-SuccessorHash([string]$Path) {
+     return (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
+@@ -70,7 +71,7 @@
+ if ($successorCfg.schema -cne 'successor-product-build-config-v1' -or
+     $successorCfg.source_commit -cnotmatch '^[0-9a-f]{40}$' -or
+     $successorCfg.source_tree -cnotmatch '^[0-9a-f]{40}$' -or
+-    $successorCfg.source_file_count -ne 3369 -or
++    $successorCfg.source_file_count -ne $successorRequiredCount -or
+     $successorCfg.release_version -cne '0.4.65' -or
+     $successorCfg.release_build_date -isnot [string] -or
+     $successorCfg.release_build_date -cnotmatch '^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$' -or
+@@ -81,8 +82,8 @@
+ $successorSnapshot=[IO.File]::ReadAllText($successorSnapshotPath) | ConvertFrom-Json -AsHashtable -DateKind String
+ if ($successorMap.commit -cne $successorCfg.source_commit -or $successorMap.tree -cne $successorCfg.source_tree -or
+     $successorMap.source_root -cne $successorCfg.source_root -or
+-    $successorMap.tracked_files -ne 3369 -or $successorMap.files.Count -ne 3369 -or
+-    $successorSnapshot.schema -cne 'reused-graphify-source-snapshot-v1' -or $successorSnapshot.files.Count -ne 3369) {
++    $successorMap.tracked_files -ne $successorRequiredCount -or $successorMap.files.Count -ne $successorRequiredCount -or
++    $successorSnapshot.schema -cne 'reused-graphify-source-snapshot-v1' -or $successorSnapshot.files.Count -ne $successorRequiredCount) {
+     throw 'Exact current tracked source map and publisher snapshot required'
+ }
+ foreach ($successorRelative in $successorMap.files.Keys) {
+@@ -113,7 +114,7 @@
+ Require-SuccessorBelow $successorCfg.marked_output $successorOutput
+ Require-SuccessorBelow $successorCfg.marked_receipt_root $successorOutput
+ Require-SuccessorBelow $successorCfg.native_receipt_root $successorOutput
+-$successorNativeParent=Join-Path (Join-Path $successorSource '.scratch') 'qualified-successor-native-product'
++$successorNativeParent=Join-Path (Join-Path $successorSource '.scratch') 'qualified-final-native-product'
+ if (-not [string]::Equals((Get-SuccessorFullPath $successorCfg.native_output),
+     (Get-SuccessorFullPath (Join-Path $successorNativeParent 'bundle')),[StringComparison]::OrdinalIgnoreCase)) {
+     throw 'Native Product output must use the declared fresh source scratch bundle'
+@@ -166,7 +167,7 @@
+     if ($Role -ceq 'marked') {
+         if ($successorActualPlan.testOnly -cne $false -or @($successorActualPlan.buildTags).Count -ne 0 -or
+             $successorActualPlan.buildDate -cne $successorCfg.release_build_date -or
+-            $successorActualPlan.publisherSource.file_count -ne 3369 -or
++            $successorActualPlan.publisherSource.file_count -ne $successorRequiredCount -or
+             $successorActualPlan.publisherSource.source_snapshot_sha256 -cne $successorCfg.source_snapshot.sha256 -or
+             $successorActualPlan.publisherSource.source_epoch -cnotmatch '^[0-9a-f]{64}$') { throw 'Marked publisher plan/source identity differs' }
+     } elseif ($successorActualPlan.testOnly -cne $true -or
+@@ -238,7 +239,7 @@
+ Write-SuccessorJson (Join-Path $successorReceipts 'product-inputs.json') $successorInputs
+ Write-SuccessorJson (Join-Path $successorReceipts 'preparation-scope.json') ([ordered]@{
+     schema='successor-product-preparation-scope-v1';role=$Role;source_commit=$successorCfg.source_commit
+-    source_tree=$successorCfg.source_tree;source_files_checked=3369;tracked_source_unchanged=$true
++    source_tree=$successorCfg.source_tree;source_files_checked=$successorRequiredCount;tracked_source_unchanged=$true
+     compiler_inputs_only=$true;tests_executed=$false;runtime_acceptance_granted=$false
+     config=(Get-SuccessorArtifact $ConfigPath);source_map=(Get-SuccessorArtifact $successorMapPath)
+     source_snapshot=(Get-SuccessorArtifact $successorSnapshotPath)
+
+--- a/private_producer_scope.py
++++ b/private_producer_scope.py
+@@ -30,7 +30,7 @@
+     raise RuntimeError("disabled task-bound draft: actual source admission and root review are pending")
+ import re
+ 
+-RUNS = Path("@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\successor267f-product-helper-inputs-v1\\runs")
++RUNS = Path("@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v1\\runs")
+ ARTIFACTS = Path("@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-cli-fixtures-20261128\\.scratch")
+ PARTS = ("tmp", "profile", "appdata", "localappdata", "go-path")
+ SYSTEM_SID = "S-1-5-18"

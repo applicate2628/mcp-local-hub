@@ -1,0 +1,63 @@
+--- a/internal/api/attach_client_apply.go
++++ b/internal/api/attach_client_apply.go
+@@ -263,11 +263,12 @@
+ 	return result, nil
+ }
+ 
+-// These in-package fault hooks are nil in product calls. The release fault
++// These in-package test hooks are nil in product calls. The release fault
+ // runs only after the real locking client returns and can only downgrade its
+ // confirmed result; it cannot replace the lock or the selected writer.
+ type attachApplyHooks struct {
+ 	afterPrelock, beforeWrite func()
++	afterFinalAdmission       func(time.Duration)
+ 	writeReceiptFile          func(string, []byte) error
+ 	readReceiptFile           func(string) ([]byte, error)
+ 	readTarget                func(string) ([]byte, error)
+@@ -507,7 +508,14 @@
+ 			if err := writeReceipt(receiptLeaf, receipt); err != nil {
+ 				return attachApplyFailure("ATTACH_PREPARE_FAILED", "receipt-prepare", false, true, err)
+ 			}
++			var finalAdmissionStarted time.Time
++			if hooks != nil && hooks.afterFinalAdmission != nil {
++				finalAdmissionStarted = time.Now()
++			}
+ 			finalPlan, err := a.buildAttachClientPlan(ctx, req, &origin)
++			if hooks != nil && hooks.afterFinalAdmission != nil {
++				hooks.afterFinalAdmission(time.Since(finalAdmissionStarted))
++			}
+ 			if ctxErr := ctx.Err(); ctxErr != nil {
+ 				return attachApplyFailure("ATTACH_PREWRITE_CANCELLED", "final-admission", false, false, errors.Join(ctxErr, err))
+ 			}
+--- a/internal/api/attach_client_plan_windows_test.go
++++ b/internal/api/attach_client_plan_windows_test.go
+@@ -428,16 +428,20 @@
+ 		return
+ 	}
+ 	if lockScenario == "foreground-timeout" {
+-		var foregroundStart time.Time
+-		result, err := a.applyAttachClientPlan(context.Background(), plan, &attachApplyHooks{afterPrelock: func() {
+-			foregroundStart = time.Now()
+-			stallFinalStatus.Store(true)
+-		}})
+-		elapsed := time.Since(foregroundStart)
+-		t.Logf("foreground final admission settled in %s; result=%v err=%v", elapsed, result, err)
++		var elapsed time.Duration
++		finalAdmissionCalls := 0
++		applyStart := time.Now()
++		result, err := a.applyAttachClientPlan(context.Background(), plan, &attachApplyHooks{
++			afterPrelock: func() { stallFinalStatus.Store(true) },
++			afterFinalAdmission: func(duration time.Duration) {
++				finalAdmissionCalls++
++				elapsed = duration
++			},
++		})
++		t.Logf("foreground final admission settled in %s; complete apply in %s; result=%v err=%v", elapsed, time.Since(applyStart), result, err)
+ 		var failure *AttachClientApplyError
+-		if result != nil || !errors.As(err, &failure) || failure.Code != "ATTACH_FINAL_ADMISSION_DRIFT" || failure.Invoked || failure.RecoveryRequired || elapsed < 4700*time.Millisecond || elapsed > 6800*time.Millisecond {
+-			t.Fatalf("foreground timeout did not veto after five seconds: result=%+v err=%v elapsed=%s", result, err, elapsed)
++		if finalAdmissionCalls != 1 || result != nil || !errors.As(err, &failure) || failure.Code != "ATTACH_FINAL_ADMISSION_DRIFT" || failure.Invoked || failure.RecoveryRequired || elapsed < 4700*time.Millisecond || elapsed > 6800*time.Millisecond {
++			t.Fatalf("foreground timeout did not veto after five seconds: result=%+v err=%v elapsed=%s observations=%d", result, err, elapsed, finalAdmissionCalls)
+ 		}
+ 		current, readErr := os.ReadFile(selected)
+ 		if readErr != nil || string(current) != string(selectedBefore) {

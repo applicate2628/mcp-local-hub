@@ -1,108 +1,123 @@
 <!-- full-v6-closure-and-preparation-20261128:start -->
-## Текущее состояние приёмки: код объединён, полные PASS ещё не получены
+## Текущая приёмка: точный Source сохранён, полный прогон FAIL/UNKNOWN
 
-**28 ноября 2026 года, МСК. Приёмка остаётся открытой.** Исторические исходники и результаты восстановлены; исправления CLI и API зафиксированы, локальная кодовая ветка объединена с кодом опубликованного состояния #666. Последующее документальное обновление включается перед окончательной фиксацией Source. Обе обязательные полные команды, финальные 14 миграционных и две контрольные проверки в каждом режиме, передача кеша после полного CLI и первоначальная expected-refusal проверка пока не закрыты. PR не сливались.
+**Приёмка попытки b8c9/r8 остаётся открытой.** Точный CLI control snapshot наблюдён **2026-11-28T20:40:06Z**; остальные сведения о полном run отдельно сообщены root и не выводятся из CLI snapshot. Source последней попытки полного run `b8c9db8452e1c7ea7aef4e92b05b5efe3e3e623f` подготовлен и проверен по полному набору отслеживаемых файлов. Подготовка его helpers и двух Products принята как **PASS/CLOSED**. Новый полный run `r8/full-final` не получил PASS: build и vet завершились с exit 0, default API отказал до запуска тестового процесса, а CLI удерживается в UNKNOWN. Tagged команда не запускалась. У родительского прогона `physical_complete=false`; первоначальная outer-квитанция на момент снимка отсутствует. Это **снимок состояния**, а не получение физического закрытия.
 
 ### Содержание текущей записи
 
-1. [Код и собственное ревью](#код-и-собственное-ревью)
-2. [Фактические результаты проверок](#фактические-результаты-проверок)
-3. [Публикация и воспроизводимость материалов](#публикация-и-воспроизводимость-материалов)
-4. [Исторические результаты и незакрытые области](#исторические-результаты-и-незакрытые-области)
-5. [Кеш, ресурсы и дальнейшая приёмка](#кеш-ресурсы-и-дальнейшая-приёмка)
+1. [Точный Source и опубликованная история](#точный-source-и-опубликованная-история)
+2. [Сохранение кодовой линии после отказа gate](#сохранение-кодовой-линии-после-отказа-gate)
+3. [Подготовка и текущий полный прогон](#подготовка-и-текущий-полный-прогон)
+4. [Сохранённые закрытые доказательства](#сохранённые-закрытые-доказательства)
+5. [Исторические результаты и незакрытые требования](#исторические-результаты-и-незакрытые-требования)
+6. [Кеш, ресурсы и публикация](#кеш-ресурсы-и-публикация)
 
-### Код и собственное ревью
+### Точный Source и опубликованная история
 
-**Таблица 1. Идентичности текущей линии.** Source — точные отслеживаемые файлы репозитория; Git tree связывает имена, режимы и идентичности их содержимого. Локальная фиксация сама по себе не доказывает публикацию.
+Source здесь означает точные отслеживаемые файлы репозитория. Git tree связывает их пути, режимы и содержимое; commit дополнительно фиксирует историю. Идентичность Source, проверенного тестами, сохраняется отдельно от публикационного merge commit.
 
-| Область | Идентичность и состояние |
+**Таблица 1. Идентичности и основания.**
+
+| Область | Точная привязка и предел вывода |
 |---|---|
-| Последняя подтверждённая публикация документов #664 | Commit `747cc17a966b0a0cbcdfbe4607e392c771009ba4`, tree `ea60225790052bc0c94fd6caf69599059c1fcad8`; native push10 PASS/CLOSED, все 715 файлов и отчёт прочитаны и сверены с публичными Git blobs. |
-| Текущее опубликованное основание #666 | `8dad3c0001a5cee5f25616c6a761f6bfdc8f30ab`, tree `bd713dd624c64c30de7e2f21cc00694c20154c3f`; дельта от d97d меняет только docs/.plans. Все 14 изменений кода d97d прошли собственное ревью и уже включены в 5cf. |
-| Два CLI исправления | `3c412291593ca962127b36338d464351d2052862` и `267f076500b982475b57be45e8a7d8a03edcc2a6`: общий image fixture и исходный controller barrier вместо заведомо бесполезного ожидания quarantine. |
-| API fixtures | `53594be38fd479f7099af15a2c2d67b220d7c683`: пять тестовых файлов, реальные текущие admission contracts и сохранённые отрицательные проверки. |
-| Измерение финального admission | `a130f1582bdd5b844c2ab5389e0ebc6b3734fdeb`: наблюдение того же финального вызова; callback в штатном пути не задаётся, пятисекундный context не меняется. |
-| Локальная композиция после commit15 | `5cf16febc74e208ce5864efa976741dd6c47306e`, tree `10bdda2f5f009ce275fd50b79b76111510179ea7`; родители a130f и d97d, **3 882 файла / 106 029 340 байт**, чистая рабочая копия. Это промежуточный Source до отдельной интеграции документов. |
+| Source полного run | Commit `b8c9db8452e1c7ea7aef4e92b05b5efe3e3e623f`, tree `f59cdd6c253bce93082fff77044c664c41fc1eca`; **4 891 файл / 225 267 696 байт**. Полная исходная карта и freeze включены в [финальный пакет](../../docs/modernization/verification/final-source-acceptance-20261128/README.md). |
+| Runtime полного run | Manifest SHA-256 `314839257383d864b9a6cefd1ae0cb716b4bf2b3f076c38d10277af2a7400a2b`; отдельные роли `r8/full-final` и `o8`. |
+| Подтверждённая предыдущая публикация #664 | `f78059f582ea0bef8f2b1cd2adc89c18ff0cac82`, tree `9ec7ebca8882e7d16cc8698f45db0278eab17cf3`: native push12 PASS/CLOSED. Исторический push11 остаётся FAIL/CLOSED. |
+| Сохранённая удалённая история #666 | Наблюдавшийся HEAD `9482a744e2a36175034f379181513b925d3db94b`, родители `8dad3c0001a5cee5f25616c6a761f6bfdc8f30ab` и `f78059f582ea0bef8f2b1cd2adc89c18ff0cac82`, tree `32af1458c78d9b6dbb2ece68dea000758a39f9f9`. Его обновление метаданных и документов сохраняется. |
+| Публикация кодовой линии | Stage49/commit19 сохранили b8c9/f59 в a611 с родителями b8c9 и public9482. Push13 FAIL/CLOSED не изменил remote; stage50 сохранил семь fixture-path findings. Stage51 сохранил a611 отдельным ref. Новый Source a81628ec65cd2d1946ff00dd6cd2b44725166a70, tree a0e0ef6f94e5d10811c8761763e68c9ed5c94742, создан поверх public9482: 4891 файл / 225267759 байт, только семь portable fixture literals отличаются от b8c9. Commit20 PASS/CLOSED. Push14 PASS/CLOSED опубликовал a816 через неизменённый gate; root подтвердил HEAD существующего PR666 через GitHub. Source a816 НЕ ПОЛУЧИЛ full PASS; результат b8/r8 остаётся FAIL/UNKNOWN. Точный исходный b8c9 и результат его полного run сохраняют собственную идентичность; новый publication HEAD сам по себе не получает тестовый PASS. |
 
-Композиция независимо проверена по полному публичному дереву d97d и всем 25 собственным изменённым путям от общего основания `5ad374eb60cadb8ad56ea167e3fb06edb44bdc18`. Ровно два конфликта разрешены по предварительно проверенным afterimages и точным трём стадиям Git index. Сохранены исходный cancel/join controller, фактическое завершение первоначального процесса и реальное наблюдение счётчика Windows Job. Синтетическое присваивание нуля активных процессов не перенесено. Независимые stack diagnostics и NoConsole сохранены.
+Source b8c9 последней попытки сохраняет ранее проверенную композицию своих изменений и опубликованной линии. Подробности композиции Source5cf, двух пересечений и конкретных CLI/API исправлений остаются в [публичной исторической записи @f780](https://github.com/applicate2628/mcp-local-hub/blob/f78059f582ea0bef8f2b1cd2adc89c18ff0cac82/.plans/2026-11/open-pr-integration-20261117.md) и в точных кандидатах нового закрытого пакета. Документальные капсулы финала публикуются отдельно в #664; удерживаемая рабочая копия Source полного run не изменяется.
 
-Собственное ревью опубликованных изменений охватило ленивый общий snapshot владельцев портов, исходный принятый supervisor control proof с проверкой фактического pipe peer перед записью, RSS через уже используемый go-winio и завершение тестовых workers до cleanup. Эти изменения не получают полной тестовой квалификации из одного статического ревью.
+### Сохранение кодовой линии после отказа gate
 
-### Фактические результаты проверок
+Stage49 **PASS/CLOSED** проверил отдельную publication working copy: 11 команд / 22 captures и те же 4 891 файл / 225 267 696 байт; root audit `19f9050878a9af846d0edd549efbaf05d08a4d91af58b5322babb280218f56b8`. Commit19 **PASS/CLOSED** создал `a611d03773a905f5d61a89ae1afeb15f1702a2e2`, tree f59, с родителями b8c9 и опубликованным 9482; audit `4e53e799be632340111651066630794b09b7a02fe5e5d145d7ac03eaa8ea96a4`. Это сохранение исходных байтов и истории, без изменения удерживаемого Source r8.
 
-**Таблица 2. Раздельные запуски и пределы их доказательств.** CLOSED означает подтверждённое завершение исходных процессов, handles и потоков с присоединением исходных readers. DATA PASS проверяет сохранность и привязку артефактов; он не меняет результат теста.
+Push13 затем **FAIL/CLOSED**: неизменённый native gate сообщил `PGG-SCAN-FINDING` на `range-coverage`; remote ref не обновлён. Audit `0290755a335308d204653f5072499f3c258c12a3fd319f9461a6c7ff06368e41`. Stage50 имеет исходный native PASS при ожидаемом exit 1 и содержательный статус **DIAGNOSTIC_FINDINGS/CLOSED**: семь source-defined fixture paths в реальном `internal/cli/supervise_prespawn_binary_gate_test.go`, строки 349, 426, 463, 520, 546, 552, 645; файл SHA-256 `5e3a6517a9fed3a329cea60d12915965720b37c2bb6a865880d3c0c05ed48feb`. Audit `1675cdd58ba3a854e97034a3df3d1548ab2844090c6732fbde950abaa3d37974`.
 
-| Запуск | Результат | Область |
-|---|---|---|
-| CLI focused stage28 | PASS/CLOSED: 9 roots в обычном и 9 в tagged режиме, 18 PASS, 0 FAIL/SKIP | Три точных test afterimages относительно Source59f; production files не менялись. Полный CLI не квалифицирован. |
-| Отдельный API diagnostic v2 на образе Source59f | FAIL/CLOSED, exit 2 после неизменных 5 min | Admission 3,3395298 с; 1 481 начатый root, 1 480 terminal records: 1 434 PASS, 20 FAIL, 26 SKIP. Семь обязательных namespace/stderr roots NOT_RUN. |
-| API fixtures stage33 | FAIL/CLOSED | Обычный режим: 25 выбранных roots, **23 PASS и 2 FAIL**. Две проверки ожидали внутренний тип ошибки после преобразования ошибки в публичный AdmissionError. Tagged команда не запускалась. |
-| API fixtures stage35, исправленные два assertions | PASS/CLOSED | Обычный режим: **2 затронутых roots PASS**; tagged режим: **все 25 выбранных roots PASS**. Это отдельные фактические области, а не единый прогон 50 проверок на одном Source. |
-| Локальные API commits, commit14 | PASS/CLOSED, 10 commands / 20 captures | Созданы 53594 и a130f; Go tests командами commit не запускались. |
-| Локальное объединение, stage36 | CLOSED; ожидаемый Git exit 1 с двумя конфликтами | Проверены все шесть записей unmerged index. Это операция Git, не первоначальная expected-refusal проверка продукта. |
-| Первый шаг применения, stage37 | FAIL/CLOSED до записи afterimages | Native owner отклонил относительное имя executable; закрыты две уже выполненные read-only Git команды. Ошибка сохранена. |
-| Применение с точным executable, stage38; commit15 | PASS/CLOSED | Все 11 commands / 22 captures stage38 и 7 commands / 14 captures commit15 приняты; полный состав Source проверен. |
+Stage51 **PASS/CLOSED**, 8 команд / 16 captures, сохранил `a611...` в `recovery/source-before-portable-fixtures-20261128` и подготовил отдельную publication copy с HEAD public9482, index tree f59 и неизменными исходными байтами. Audit `d1b8dda1c4857413dc53d9a311d2e748dd9ce8099e622860b0b56ec13dcb291c`. На этом этапе portable-fixture Source ещё не был закреплён. Полные оригиналы stages49–51 и соответствующих commit/push получат отдельный следующий evidence tail; этот checkpoint сохраняет статусы и точные root pins, не утверждая, что эти оригиналы уже опубликованы.
 
-| Подготовка документов stage39 | FAIL/CLOSED до staging | Ошибка DATA-композиции включила каталог в файловые pins; выполнена только исходная команда HEAD. Исправлена конфигурация, не native owner. |
-| Trace preparation stage40 | FAIL/CLOSED до Go | Новый каталог временного окружения уже существовал после старта PowerShell; тесты и baseline-кеш не использовались. |
-| Документальный stage41 и commit16 | PASS/CLOSED | Проверены 294 новые/изменённые файла и 310 A/D/M путей; создан неопубликованный e143234d. Последующая публикация этого commit отклонена отдельно. |
-| Три Attach roots, stage42 | PASS/CLOSED | FinalInLockAdmissionVetoesIntentDrift: 0,42 с; CommittedApplyRepeatSourceDrift: 1,55 с; WriteTimeSymlinkRefusedUnderGlobalOptIn: 0,84 с. Тот же Source5cf до документальной интеграции. |
-| Профили trace, stage43 | PASS/CLOSED, 9 commands / 18 captures | Четыре профиля выведены из исходной закрытой трассы; тесты повторно не выполнялись. |
-| Публикация дополнения, push11 | FAIL/CLOSED, 2 commands / 4 captures | Неизменённый native gate: PGG-SCAN-FINDING на range-coverage; remote ref не обновлён. |
-| Canonical diagnostic, stage44 | DIAGNOSTIC_FINDINGS/CLOSED | Ровно семь machine-path findings в архивном test afterimage. Это диагностический ожидаемый exit 1, без публикационной authority. |
-| Получение точного public8dad, stage45 | PASS/CLOSED | 6 commands / 12 captures; получены raw identity и полный Git tree; Source5cf остался чистым. |
+После этого commit20 **PASS/CLOSED** создал Source `a81628ec65cd2d1946ff00dd6cd2b44725166a70`, tree `a0e0ef6f94e5d10811c8761763e68c9ed5c94742`, parent public9482: **4 891 файл / 225 267 759 байт**. Отличие от b8c9 — семь portable fixture literals в одном тестовом файле. Audit `f530d413e1bcf111215b6153ec2c5c7a2d42b715f613d2f6091f4fa0450a1b45`, 6 команд / 12 captures, 4,75 с. Он **опубликован и не получил full PASS**. b8c9 и a611 сохраняются отдельными исходными refs и точными восстанавливаемыми материалами. Старые неопубликованные промежуточные commits не подставляются в новую публикацию, если их исторические blobs продолжают отклоняться gate. Опубликованная история не переписывается, force-push и изменения scanner/policy не применяются. Результат r8 на b8c9 не переносится на Source a816.
 
-В API fixtures сохранены реальные Serena preparation/invocation проверки и проверки foreign/released token. Отрицательные assertions проверяют публичный AdmissionError, его ID и точную причину; audit failure проверяет конкретную исходную ошибку и manifest identity. Codex test различает канонический endpoint и операторскую policy: конфликт при повторном planning сохраняется и не подменяется успешной перезаписью файлов.
+Push14 фактически **PASS/CLOSED**: 4 команды / 8 captures, 13,409 с. Configuration `5ffbbee6d9682ba64a4d70f3f010bd691340b6932925c163f62ba65f496c2d69`, original receipt `ecf5eaeb480f18ee725d936093866baa373b5a3b733ca1d2966028cb90e1c326`, root audit `f2672cfbad6b3e1e50a2334eb5593e2e45dc5b1cfbe6e801564f5517bfec6b1d`. Root выполнил независимый GitHub readback: [существующий PR666](https://github.com/applicate2628/mcp-local-hub/pull/666) открыт, draft, HEAD [`a81628ec65cd2d1946ff00dd6cd2b44725166a70`](https://github.com/applicate2628/mcp-local-hub/commit/a81628ec65cd2d1946ff00dd6cd2b44725166a70), parent public9482. Native публикация подтверждает сохранение кодовой линии; полного тестового PASS она не присваивает.
 
-Измерение финального admission наблюдает один исходный вызов после подготовки receipt. В stage33 этот интервал составил около 5,00015 с при полной длительности apply 14,667 с; прежнее измерение всей операции смешивало подготовку и ограниченный context. Это исправление измерения, без увеличения timeout или исключения реальных операций.
+### Подготовка и текущий полный прогон
 
-Ни один приведённый focused PASS не заменяет команды:
+CLOSED означает принятые оригинальные native/IO/outer доказательства завершения соответствующей области. DATA PASS подтверждает сохранность и привязку байтов. UNKNOWN означает, что требуемое получение исходного состояния не завершено; он не даёт права считать весь run закрытым или использовать его кеш.
+
+**Таблица 2. Новый Source: подготовка и квалификация разделены.**
+
+| Область | Фактическое состояние |
+|---|---|
+| Final producer-v1 | **FAIL/CLOSED** на исходной проверке DATA-привязки относительного ключа; до чтения cache payload и до изменений Source/.scratch. Эта ошибка сохранена отдельно. |
+| Final producer-v2 | **PASS/CLOSED**, 12 команд, 24 input maps, 24 captures, 4 941 входной pin, 779,5987 с. Приняты подготовленные helpers и marked/native Products. Полного тестового PASS это не устанавливает. |
+| `go build ./...` | Exit 0 в текущем run. |
+| `go vet ./...` | Exit 0 в текущем run. |
+| Default API | Наблюдён **prechild refusal** с `context deadline exceeded`: admission около **10,744 с**, execution-copy около **10,089 с**. Тестовый процесс API не принят к запуску; результатов его тестов этот отказ не создаёт. Интервалы зафиксированы в control snapshot; первопричина ими не установлена. |
+| Default CLI | **RETAINED UNKNOWN**. Raw captures, удерживаемый Source и кеш этой области не читались для данного отчёта и не передаются другому запуску. |
+| Default orchestration | Управляющий счётчик completed = 14. Это состояние orchestration, а результаты обязательных migration/canonical roots требуют собственных принятых terminal records. |
+| Tagged полная команда | **NOT_RUN**. |
+| Родитель полного run | **FAIL/UNKNOWN**; `physical_complete=false`; первоначальная outer-квитанция **отсутствует на момент снимка**. Полное CLOSED receiving не заявляется. |
+
+Root receiving подготовки: `272aa15e9f19fa353db9569024fa93ae4d8700888eeb2f4eed2774d22e96a69c`. Его parent: `17e06ee8e12c8ffb839672ba156a0be31c179607cc5a42fbc4e0dfd1c45e8b79`; execution: `cb433fe25207b790125ea240a1bea4373a8ef4bdaf4e4ff042b8a794b7ee88b9`; outer: `a97b79c3a310db7ba85d664c1c39c8ea8ba2cbf452e49d1d500f473f1997b3eb`. Эти pins относятся к закрытому producer-v2, не к последующему полному потребителю.
+
+Точный **CLI control snapshot**, **8 383 байта / 159ba43484a1826265b248477b5082c1097617a7696270bf42be3f735a1d18f7**, наблюдён **2026-11-28T20:40:06Z**. [Сохранённая сводка receiving и явная проекция control fields](../../docs/modernization/verification/acceptance-checkpoint-20261128-v1/receiving-summary.json) различает первичные CLI controls и отдельные сообщения root о build/vet/API/родителе. Original foreground result: **7 809 байт / `881514e977e30f1695ff7cae62d897f65d9a035dbd14c6a7df4cbfd7a6f3496c`**. Его native/IO flags true относятся к первоначальному root/Job; семь cleanup-observations имеют нулевые счётчики, `escaped_cleanup_proved=false`, `sinks_finalized=false`, `path_pins_closed=false`, `physical_complete=false`, `capture_access=false`. Это сохраняет UNKNOWN. Интервал между control timestamps — 300,1787313 с, exit 2; отдельный native-exit timestamp и конкретная причина тестового timeout этими controls не доказаны. Raw CLI captures, Source и кеш не читаются. Сводка является явной семантической проекцией; точный оригинал observation с прозрачными ролями предназначен для следующего небольшого evidence tail.
+
+Обе обязательные команды остаются неизменными:
 
 ```bash
 go build ./... && go vet ./... && go test -count=1 -timeout 5m ./...
 go test -tags=test_state_path_env -count=1 -timeout 5m ./internal/api/ ./internal/cli/
 ```
 
-### Публикация и воспроизводимость материалов
+### Сохранённые закрытые доказательства
 
-В проверенный комплект добавлены ещё две капсулы: **262 файла, 382 точных исходных артефакта**. Вместе с прежними восемью капсулами это 977 файлов десяти пакетов; это счёт данного комплекта, а не всего репозитория.
+**Таблица 3. Новые доказательные пакеты.** Здесь описаны принятые закрытые оригиналы и точное воспроизведение; публикационная квитанция и её фактический HEAD фиксируются отдельно.
 
-**Таблица 3. Новые сохранённые области.**
-
-| Пакет | Состав и собственная проверка |
+| Пакет | Состав и pins |
 |---|---|
-| [Закрытые stages21–28](../../docs/modernization/verification/closed-native-stages21-28-20261128/README.md) | 124 публичных файла; 197 originals / 13 267 093 байта; 10 событий, 8 PASS/CLOSED и 2 FAIL/CLOSED; 44 команды / 88 command captures. В новой публикационной версии семь source-defined fixture literals представлены тремя явными ролями. Все original contracts сохранены. Мой независимый replay новой версии: `fbf8539d712f480967cf4748e95e0f0a8f9840de95746428f32b1f87b5ca833c`. |
-| [Source267f, API diagnostic и публикационный хвост](../../docs/modernization/verification/source267f-api-publication-tail-20261128/README.md) | 138 публичных файлов; 185 originals / 18 541 690 байт; stages29–31, commits12–13, исходный push9 FAIL/CLOSED, оба diagnostic drivers, закрытый API run, Source maps, неподготовленный к исполнению producer и проверенная уборка. Два raw Git objects дополнительно восстановлены с точными Git identities. Моя проверка: `b1df781487473a4e2f4f31cef5f754d6568d1ee67e85902b23eea517d8647266`. |
+| [Закрытые stages32–46](../../docs/modernization/verification/closed-native-stages32-46-20261128/README.md) | **22 события, 127 команд, 254 command captures, 44 пустых controller captures, 499 точных оригиналов**. Первые 15 событий содержат **89 команд**, исправляя прежнее неформальное число 99. Представление v2: **287 публичных файлов**, manifest `737f08dad53ad3aefb907eef207739c8e7a77e3532bea4d1749bf7babd30114d`. |
+| [Source b8c9 и подготовка](../../docs/modernization/verification/final-source-acceptance-20261128/README.md) | **131 публичный файл / 188 точных оригиналов**, Source b8c9/f59, закрытые stage47/48/commit18, producer-v1 FAIL и producer-v2 PASS, точные планы, исходники и карты. Manifest **03c1bf5c8fb76e8864a64a8ca33b057285a4830613408acf71398f273b852e09**. Последующий UNKNOWN r8 не входит в утверждение о CLOSED. |
+| [Проверки root и control-проекция](../../docs/modernization/verification/acceptance-checkpoint-20261128-v1/receiving-summary.json) | Две небольшие исходные root DATA-квитанции сохранены побайтно; сводка связывает их с обоими пакетами, отдельным CLI snapshot и последними фактами публикационной линии. |
 
-Предыдущие восемь капсул сохраняют [публикационную цепочку](../../docs/modernization/verification/successor-publication-trail-20261128/README.md), [подготовку Source59f](../../docs/modernization/verification/successor59f-preparation-20261128/README.md), [полные старые captures](../../docs/modernization/verification/original-full-v6-complete-captures-20261128/README.md), [130 owner receipts](../../docs/modernization/verification/original-full-v6-owner-replay-20261128/README.md), [CLI timing ledger](../../docs/modernization/verification/old-cli-budget-analysis-20261128/README.md), [исправление DATA parser](../../docs/modernization/verification/old-cli-budget-parser-v2-20261128/README.md), [shared-image candidate](../../docs/modernization/verification/cli-shared-image-candidate-20261128/README.md) и [отдельную закрытую API-область](../../docs/modernization/verification/source59f-closed-api-diagnostics-20261128/README.md).
+Bounded22 v2 фактически создан и независимо проверен root: **286 manifest members / 35 165 387 байт**, **499 оригиналов / 37 781 937 байт** восстановлены точно. [Root receipt](../../docs/modernization/verification/acceptance-checkpoint-20261128-v1/bounded22-root-data-v2.json): `9dd87878a99515115b1e04c49b75a79fb2aacf3f5cfb76cb215f4d1907627df4`; reconstruction receipt `fde681bc6152b90611b7873960260d866891c3ddf406871322f68418bbc8bfed`. Первичная v1-квитанция `e8b144de39039271ca11c7b086e6ec03e70685e0bd4f526af5d7b65c18845704` сохранена в истории. В v2 исправлены два редакционных объяснения stage40, добавлена correction-запись и обновлён manifest. Bindings `1fb5a0573a95cb5aa80836cce875a573a5361310993f34c9c963b4a394944c8f`, renderer `06551fee2467a718cfe91e360fcaf6d3b4966cb61a791acb54c7ef389401a7f3`, все payloads и native originals неизменны.
 
-Проверка совместимости выявила **16 опубликованных копий Go-исходников**, которые могли попадать в обнаружение пакетов `go test ./...`. Все 16 файлов переименованы только в документах: `.go` → `.go.txt`, с полным сохранением байтов. Обновлены 16 связанных metadata files в пяти капсулах. Независимо проверены все **155 original reconstruction contracts**; изменились только шесть published_path. Две исторические DATA-квитанции оставлены побайтно неизменными. В текущих docs/.plans больше нет файлов с конечным `.go`. Исходные пути patch и восстановленных Sources не менялись.
+В пакете подготовки root проверил **130 manifest members / 56 908 466 байт** и восстановил **188 оригиналов / 53 574 546 байт**; reconstruction exit 0. [Точная root-квитанция](../../docs/modernization/verification/acceptance-checkpoint-20261128-v1/final-preparation-root-data-v1.json): `399f8e8982141ccee7ec05ba87828376811a8efcac5d07a861984665612d210b`; reconstruction receipt `fae9ac7c3386497ca6f24ded8685cf7a32d9c4329b1837796ff9dc399eb56b0d`. Bindings `19b743e55cd8a1c3bdaae0a8ad89deb1f04cbe62fc3db1e97541f0fdab45146f`, renderer `cf83980fe1ce839b1625ae263b4fed945f8a39d032287b7065627417605cfdbc`. У самого вызова materializer были получены две success JSON строки, но первоначальный tool-exit **NOT_RECEIVED**; последующее независимое DATA-восстановление не переписывает этот факт и не даёт full PASS.
 
-Эта смена опубликованных имён меняет manifests соответствующих капсул. Pins внутри более ранних замороженных записей относятся к их историческим публикациям; исходные байты и исторические commits остаются доступными. Renderer использует новые опубликованные имена и восстанавливает прежние исходные имена только в явно заданном DATA-каталоге.
+Stage40 остаётся **FAIL/CLOSED до Go**: исходный stderr, 545 байт / SHA-256 `5cdeb3713081632d593fb0fd6b48807c0fed51cf751d4f29a46a0fb5110cd86c`, подтверждает отказ из-за **уже существовавшего каталога вывода трассы** на проверке `Test-Path`. Прежнее объяснение через ancestor junction относилось к другой receiver-проверке; редакционная поправка и обратимые before/after pins сохраняют историю неточности.
 
-Исходный push8 с PGG-SCAN-FINDING и push9, проигравший изменению remote ref, сохраняются как FAIL/CLOSED. Последующий push10 прошёл неизменённый native gate; его подтверждённая вершина — 747cc17a. Policy, scanner, approval и история отказов не подменялись. Push11 для дополнения был отклонён: семь literal path occurrences из одного архивного теста. Они подтверждены в полном публичном beforeimage (Git blob `9d4a403e4d45794681a960ba357301506ef652eb`, 32 425 байт, SHA256 `e6f4c4f1304f8d29064e034694155bf378cd248ce7ebc25f6be8e3707a777acc`). Исправление заменяет только эти семь значений на три явные fixture-роли и публикует точные lexical ranges и hashes. Original afterimage по-прежнему восстанавливается в 32 663 байта / SHA256 `5e3a6517a9fed3a329cea60d12915965720b37c2bb6a865880d3c0c05ed48feb`. Моя независимая проверка публичных диапазонов и 197 неизменных contracts: `95866a913148681c48c3c3103979f4e467242055b51186694e8a8af9ccc53ccc`. Отказ push11 сохраняется; исправленный неопубликованный commit получает отдельную фактическую проверку и публикацию.
+Пять исходных FAIL bounded22 не меняются. Stage44 имеет исходный native receipt PASS при заранее ожидавшемся diagnostic exit 1, а содержательный результат — **DIAGNOSTIC_FINDINGS/CLOSED**, семь строк одного source-defined fixture. После прозрачного представления трёх fixture-ролей push12 прошёл неизменённый gate. Scanner, policy и история отказов сохранены.
 
-### Исторические результаты и незакрытые области
+Stage42/43 сохраняют точную исходную трассу **2 945 227 байт / SHA-256 `949ea4ed9d1463a19bfe194df9f3f8873f703d55cea5d9290b79251846f2e968`**. После явной замены 190 work-area и 341 Go-root вхождений шаблон сжат без потерь; gzip **628 797 байт / SHA-256 `f6f5c8f65d62cf994943552de6c4876d7bfab34f133ff4c7e46c93cf1dcc0786`**. Обратное преобразование возвращает исходные байты. Значения ролей не скрыты в сжатом payload. Go afterimages публикуются только как `.go.txt` или `.go.txt.template`.
 
-Два прежних неопубликованных commits восстановлены вместе с raw objects и patches в [исторической капсуле](../../docs/modernization/verification/recovered-cli-commits-20261128/README.md). Исторические **717 CLI roots = 712 PASS + 5 SKIP** относятся к нескольким исходным запускам и трём Sources, а не к одному текущему полному PASS.
+Мелкие ошибки DATA-обвязок сохраняются в своей области: неудачный первый read-only вызов функции `H` столкнулся с PowerShell alias `Get-History`; проверка с `RootDataSHA` и `Stop` затем прошла. Это не дополнительный native/test FAIL и не изменение первичных результатов.
 
-Старый full-v6 Source727 остаётся FAIL/CLOSED по обеим полным командам: default CLI — 1 585 PASS, 14 SKIP и 389 без terminal result; tagged CLI не скомпилирован. Проверены 283 команды, 566 captures, 65 package receipts и 130 owner receipts. Отдельный старый full-v8 остаётся UNKNOWN в собственной области.
+### Исторические результаты и незакрытые требования
 
-Полный Source59f также не получает новый статус от закрытого API diagnostic. Build/vet завершились с exit 0; исходный receiver полного run сохранил UNKNOWN custody. Default CLI root завершился примерно через 300,21 с с exit 2, но семь обязательных наблюдений escaped cleanup отсутствуют; `capture_access=false`, `escaped_cleanup_proved=false`. Его raw CLI captures, Source и кеш не читались и не перемещались. Tagged полная команда NOT_RUN.
+**Таблица 4. История сохраняет собственные Source и статусы.**
 
-### Кеш, ресурсы и дальнейшая приёмка
+| Область | Сохранённое состояние |
+|---|---|
+| Два ранее неопубликованных CLI commits | `06f77b...` и `33eaf8...` восстановлены вместе с точными raw objects и patches в [исторической капсуле](../../docs/modernization/verification/recovered-cli-commits-20261128/README.md). |
+| Исторические 717 CLI roots | **712 PASS + 5 SKIP**, четыре исходных прогона и три Sources. Это не один полный PASS на текущем b8c9. |
+| Original full-v6, Source727 | **FAIL/CLOSED**; 283 команды, 566 captures, 65 package receipts и 130 owner receipts сохранены. Default CLI: 1 585 PASS, 14 SKIP, 389 без terminal result; tagged CLI не скомпилирован. |
+| Старый full-v8 | **UNKNOWN** в собственной исходной области. |
+| Полный Source59f | Default **FAIL/UNKNOWN**, retained CLI custody, tagged **NOT_RUN**. Raw CLI captures, Source и кеш этой области не читаются и не перемещаются. |
+| Отдельная закрытая API диагностика Source59f | **FAIL/CLOSED**: 1 434 PASS, 20 FAIL, 26 SKIP, один начатый root без terminal; семь обязательных namespace/stderr roots NOT_RUN. |
+| Адресные исправления | CLI stage28: 9 roots × 2 режима = 18 PASS. API stage33: 23 PASS / 2 FAIL; затем stage35: 2 default PASS и 25 tagged PASS. Эти разные версии и области не складываются в полный текущий PASS. |
 
-Последний подтверждённо закрытый потребитель независимого диагностического Go cache — stage42. Проверены original native/IO receiving, все 3882 Source inputs и три точных root; receipt `10e9c1435184514ba6eb16c93b1ddb549365f173adac75eda1760ac5aba8bb76`. Stage43 использовал отдельный кеш обычного route и не потреблял baseline-кеш. Этот кеш не смешивается с удерживаемым кешем UNKNOWN full59f. После любого нового consumer передача требует его собственного CLOSED receiving.
+Для завершения остаются PASS **обеих полных команд**, принятые результаты **14 migration + 2 canonical checks в каждом режиме**, трёх исходных API stderr и трёх согласованных дополнительных CLI stderr, а также получение завершённого CLI и его безопасного cache handoff. Текущий контрольный снимок этих требований не закрывает.
 
-После двух прежних переносов 22 файлов выполнен отдельный проверенный перенос **трёх ненужных reconstruction directories: 972 файла / 141 722 570 байт** в trash. Шесть уникальных reconstruction receipts заранее сохранены и включены в новый пакет. Все destination bytes проверены, исходные duplicate directories отсутствуют; permanent delete и очистка trash не выполнялись. Исходные закрытые доказательства, рабочие Sources, активное и UNKNOWN сохраняются до установления опубликованной точной копии и отсутствия дальнейшей необходимости.
+Первоначальная expected-refusal команда остаётся **UNIDENTIFIED / NOT_RUN**. Восстановлен исторический namespace prechild-receiving контракт, но не доказана идентичность отдельного prepared argv/config. Отдельный реконструированный generic negative candidate не получает имя или статус исходной проверки и не считается выполненным.
 
-Остаётся подготовить точный окончательный Source и Products, выполнить **14 migration + 2 canonical controls в обоих режимах**, получить PASS обеих неизменённых полных команд, получить PASS трёх согласованных API stderr roots и трёх дополнительных CLI stderr roots внутри этих же полных прогонов, принять кеш после закрытого CLI, завершить собственное ревью и подтверждённую публикацию всей оставшейся линии.
+### Кеш, ресурсы и публикация
 
-Одна инструментированная проверка трёх AttachExisting roots завершилась суммарно за 2,81 с; трасса и четыре производных профиля приняты после исходного закрытия. Root analysis SHA256 `7b10d12de015f76947180680f2039a7566ef5903ee4429b86821bc6263bd094b`. Профили показывают накопленное время ожидания горутин: owner lookup 1186,23 ms в syscall profile, FlushFileBuffers 768,78 ms, scheduler delay всего 10,02 ms. Эти величины не являются неперекрывающимися долями полного времени. Прежние 60,19 с относятся к другой частичной области и Source; причинный коэффициент ускорения не установлен. Дополнительное изменение production backend по этим данным не обосновано; timeout, Sync и реальные ownership checks сохранены.
+Успешный producer-v2 подтверждает завершение своей подготовки. Последующий UNKNOWN-потребитель имеет отдельную область владения; его кеш не получает разрешение на передачу из producer PASS. Для r8, старого full59f и старого full-v8 сохраняются все удерживаемые источники, inputs, owners/receivers, captures, временные области и кеши. Отсутствующая outer-квитанция и неполный parent receiving сохраняются как факты.
 
-Первоначальная **expected-refusal проверка остаётся UNIDENTIFIED / NOT_RUN**: точное имя/argv не восстановлено. Установлен исходный контракт namespace prechild refusal в дельте 0145 → 727d: запись исходного отказа до входа в contained stage и принятие original nonzero exit после закрытия pins/handles. Это не устанавливает идентичность отдельного исторического prepared control. Новый отрицательный тест, Git conflict, DWORD отказ, API prechild отказ и helper-dispatch oracle не подставляются вместо неё.
+Материалы публикуются через существующие #664 и #666. Отдельная publication working copy сохраняет удалённую историю `9482...`; удерживаемый Source b8c9 не используется для изменения index/ref и не переписывает remote force-push. Новая документальная капсула не добавляется в Source, на котором уже стартовал полный run.
 
-Чужие разделы ниже сохранены побайтно. Их собственные Source, даты и статусы не присваиваются текущей приёмке.
+После native gate и независимого публичного readback допускается перенос только доказанно лишних DATA replay copies и прежних metadata backups, чьи точные байты уже восстановимы из опубликованного пакета и больше не используются. Первичные UNKNOWN данные и единственные полезные артефакты остаются KEEP. Исполняемый файл API и четыре бинарных профиля прежней трассы сохраняются до отдельного решения о достаточности опубликованной трассы, derivation commands и текстовых профилей; byte-identical regeneration не предполагается без проверки. Trash не очищается.
+
+Чужие разделы ниже сохраняются побайтно. Их Source, даты и статусы остаются самостоятельными; настоящее обновление не присваивает им результаты текущего run.
 <!-- full-v6-closure-and-preparation-20261128:end -->
 # План повышения качества и сокращения очереди PR mcp-local-hub
 

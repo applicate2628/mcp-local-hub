@@ -1,0 +1,50 @@
+{
+  "run": "runs/cache-acceptance-push-20261128-v12",
+  "source": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\pub664-363b",
+  "head": "f78059f582ea0bef8f2b1cd2adc89c18ff0cac82",
+  "environment": {
+    "GIT_OPTIONAL_LOCKS": "0",
+    "GIT_TERMINAL_PROMPT": "0",
+    "GIT_NO_REPLACE_OBJECTS": "1",
+    "GIT_NO_LAZY_FETCH": "1"
+  },
+  "observed_files": [],
+  "steps": [
+    {
+      "name": "native-evidence-supplement-publication",
+      "argv": [
+        "@@RECOVERY_CLOSED_TAIL_NATIVE_USER_PROFILE_DOUBLE_BACKSLASHES@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe",
+        "-E",
+        "-S",
+        "-B",
+        "@@RECOVERY_CLOSED_TAIL_ORCHESTRARIUM_INSTALLATION_ROOT_DOUBLE_BACKSLASHES@@\\releases\\dad4875f\\app\\scripts\\universal-hooks\\scripts\\check-git-push-gate.py",
+        "--target-local-push",
+        "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\pub664-363b",
+        "origin",
+        "f78059f582ea0bef8f2b1cd2adc89c18ff0cac82",
+        "refs/heads/fix/p0-test-entry-preserve-20261121"
+      ],
+      "timeout": 600
+    },
+    {
+      "name": "source-after-publication",
+      "argv": [
+        "git",
+        "show",
+        "-s",
+        "--format=%H%n%T%n%P"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "state-after-publication",
+      "argv": [
+        "git",
+        "status",
+        "--porcelain=v1",
+        "--untracked-files=all"
+      ],
+      "timeout": 30
+    }
+  ]
+}

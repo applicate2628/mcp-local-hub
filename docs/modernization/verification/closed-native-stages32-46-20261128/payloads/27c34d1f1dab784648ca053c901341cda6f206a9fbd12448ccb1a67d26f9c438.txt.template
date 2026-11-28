@@ -1,0 +1,30 @@
+$ErrorActionPreference='Stop'
+function Need($X,[string]$M){if(-not$X){throw $M}}
+function SHA([string]$P){$H=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($H.ComputeHash([IO.File]::ReadAllBytes($P))).Replace('-','').ToLowerInvariant()}finally{$H.Dispose()}}
+function WriteNew([string]$P,$Value){$Raw=[Text.UTF8Encoding]::new($false).GetBytes(($Value|ConvertTo-Json -Depth 12)+[char]10);$S=[IO.File]::Open($P,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None);try{$S.Write($Raw,0,$Raw.Length);$S.Flush($true)}finally{$S.Dispose()}}
+$Top='@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_LITERAL@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1'
+$Run='@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_LITERAL@@\functional-route-20261126\runs\cache-acceptance-commit-20261128-v15'
+$Source='@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_LITERAL@@\pub666-cli-fixtures-20261128'
+$Out=$Top+'\source5cf-binding'
+Need (-not(Test-Path -LiteralPath $Out)) 'Fresh Source freeze'
+Need ((SHA ($Run+'\independent-root-data-audit.json'))-ceq'7ee78784ba01d2d93ab9430674ed16429fa2a4c0c546d529829e51d670ffd96e') 'Original commit CLOSED audit'
+$Data=$Top+'\composed-d97-source-data-v1.json'
+Need ((SHA $Data)-ceq'e9cb85ceb0b942e885edfe33f117277e91d9949e8fc29a94463b17dda4c0788b') 'Complete composition proof'
+$Proof=[IO.File]::ReadAllText($Data)|ConvertFrom-Json
+$Identity=[IO.File]::ReadAllText($Run+'\composed-source-commit-identity.stdout.txt')
+Need ($Identity.Contains('commit 5cf16febc74e208ce5864efa976741dd6c47306e') -and $Identity.Contains('tree 10bdda2f5f009ce275fd50b79b76111510179ea7') -and $Identity.Contains('parent a130f1582bdd5b844c2ab5389e0ebc6b3734fdeb') -and $Identity.Contains('parent d97d2430f0e7f2ff2f985372e609210f427d8f65')) 'Exact two-parent committed identity'
+Need (([IO.FileInfo]($Run+'\composed-source-committed-status.stdout.txt')).Length-eq0) 'Clean Source'
+$Previous='@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_LITERAL@@\functional-route-20261126\runs\cache-acceptance-stage-20261128-v38\composed-source-complete-index.stdout.txt'
+$Index=$Run+'\composed-source-committed-index.stdout.txt'
+Need ((SHA $Index)-ceq(SHA $Previous)) 'Whole committed index preserved'
+$Files=[ordered]@{}
+foreach($F in $Proof.files.PSObject.Properties){Need ((SHA (Join-Path $Source $F.Name))-ceq$F.Value.sha256) ('Actual committed Source changed: '+$F.Name);$Files[$F.Name]=$F.Value.sha256}
+Need ($Files.Count-eq3882) 'Complete tracked Source'
+[void][IO.Directory]::CreateDirectory($Out)
+$Map=[ordered]@{schema='source-input-sha256-v1';source_root=$Source;commit='5cf16febc74e208ce5864efa976741dd6c47306e';tree='10bdda2f5f009ce275fd50b79b76111510179ea7';tracked_files=$Files.Count;files=$Files}
+WriteNew ($Out+'\source5cf-input-sha256.json') $Map
+WriteNew ($Out+'\source5cf-git-map.json') ([ordered]@{schema='source-git-blob-sha256-map-v1';commit=$Map.commit;tree=$Map.tree;tracked_files=$Files.Count;files=$Proof.files})
+[IO.File]::Copy($Index,($Out+'\source5cf-index.txt'),$false)
+$Receipt=[ordered]@{schema='root-committed-source-freeze-v1';status='PASS';scope='DATA exact composed code Source before documentation-only integration';source=$Map.commit;tree=$Map.tree;source_root=$Source;tracked_files=$Files.Count;total_bytes=$Proof.total_bytes;composition_proof_sha256=(SHA $Data);native_commit_audit_sha256=(SHA ($Run+'\independent-root-data-audit.json'));source_map_sha256=(SHA ($Out+'\source5cf-input-sha256.json'));git_map_sha256=(SHA ($Out+'\source5cf-git-map.json'));index_sha256=(SHA ($Out+'\source5cf-index.txt'));full_commands='NOT_RUN_ON_5cf';remaining_documentation_go_suffix_fix=11}
+WriteNew ($Out+'\root-source5cf-freeze.json') $Receipt
+[ordered]@{status='PASS';commit=$Map.commit;tree=$Map.tree;tracked_files=$Files.Count;source_map_sha256=$Receipt.source_map_sha256;git_map_sha256=$Receipt.git_map_sha256;index_sha256=$Receipt.index_sha256;receipt_sha256=(SHA ($Out+'\root-source5cf-freeze.json'))}|ConvertTo-Json

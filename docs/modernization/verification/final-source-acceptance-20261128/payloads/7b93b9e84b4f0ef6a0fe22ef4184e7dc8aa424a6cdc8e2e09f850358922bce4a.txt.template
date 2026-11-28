@@ -1,0 +1,92 @@
+{
+  "run": "runs/cache-acceptance-stage-20261128-v47",
+  "source": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-cli-fixtures-20261128",
+  "head": "5cf16febc74e208ce5864efa976741dd6c47306e",
+  "environment": {
+    "GIT_OPTIONAL_LOCKS": "0",
+    "GIT_TERMINAL_PROMPT": "0",
+    "GIT_NO_REPLACE_OBJECTS": "1",
+    "GIT_NO_LAZY_FETCH": "1"
+  },
+  "observed_files": [],
+  "steps": [
+    {
+      "name": "source-status-before-final-docs",
+      "argv": [
+        "git",
+        "status",
+        "--porcelain=v1",
+        "--untracked-files=all"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "merge-final-public-documentation",
+      "argv": [
+        "git",
+        "merge",
+        "--no-commit",
+        "--no-ff",
+        "8dad3c0001a5cee5f25616c6a761f6bfdc8f30ab",
+        "f78059f582ea0bef8f2b1cd2adc89c18ff0cac82"
+      ],
+      "timeout": 120,
+      "mutates_inputs": true
+    },
+    {
+      "name": "final-source-unmerged-index",
+      "argv": [
+        "git",
+        "ls-files",
+        "--unmerged"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "final-source-complete-index",
+      "argv": [
+        "git",
+        "ls-files",
+        "--stage"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "final-source-staged-diff",
+      "argv": [
+        "git",
+        "diff",
+        "--cached",
+        "--name-status",
+        "--no-renames"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "final-source-unstaged-diff",
+      "argv": [
+        "git",
+        "diff",
+        "--name-only"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "final-source-status",
+      "argv": [
+        "git",
+        "status",
+        "--porcelain=v1",
+        "--untracked-files=all"
+      ],
+      "timeout": 30
+    }
+  ],
+  "root_review": {
+    "purpose": "Local branch composition before final Source freeze, no PR merge",
+    "expected_code_parent": "5cf16febc74e208ce5864efa976741dd6c47306e",
+    "expected_public_parent": "8dad3c0001a5cee5f25616c6a761f6bfdc8f30ab",
+    "expected_documentation_parent": "f78059f582ea0bef8f2b1cd2adc89c18ff0cac82",
+    "scope": "Preserve all non-docs payload from 5cf; exact docs/.plans from f780; verify full index before local commit"
+  }
+}

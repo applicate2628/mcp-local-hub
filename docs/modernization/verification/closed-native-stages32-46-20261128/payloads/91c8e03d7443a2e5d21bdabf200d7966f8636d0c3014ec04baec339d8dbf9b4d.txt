@@ -1,0 +1,36 @@
+{
+  "schema": "data-candidate-artifact-manifest-v1",
+  "status": "DRAFT_NOT_APPLIED_OR_EXECUTED",
+  "files": [
+    {
+      "path": ".gitattributes",
+      "bytes": 8,
+      "sha256": "705fd4d6451a31d36b3df7de96f83f30ac976c9b4a6d1e51671d8e2f33e2d0da"
+    },
+    {
+      "path": "candidate.patch",
+      "bytes": 3342,
+      "sha256": "ae5b1331b043822380e9e7aad43cd511c309dd5ca9c794c850cc11a09c9737c2"
+    },
+    {
+      "path": "candidate.json",
+      "bytes": 5071,
+      "sha256": "c451b76ab9377edb8e59a30f24b38b3fcbf0aecf5105e9c05a7a6a04efc9312e"
+    },
+    {
+      "path": "README.md",
+      "bytes": 6454,
+      "sha256": "452b683d8cec388043e29a3471a9ae3e36ff40a03af0484b2befdcb87215c1a3"
+    },
+    {
+      "path": "after/attach_client_apply.go",
+      "bytes": 29992,
+      "sha256": "3e2075cb29a125ba8d71fddf52c77468462044aecef3d3158baf31b75d5922c2"
+    },
+    {
+      "path": "after/attach_client_plan_windows_test.go",
+      "bytes": 72253,
+      "sha256": "4e958797bf7713207620bf6e8767d8e0932203ca865900e78370378631164a45"
+    }
+  ]
+}

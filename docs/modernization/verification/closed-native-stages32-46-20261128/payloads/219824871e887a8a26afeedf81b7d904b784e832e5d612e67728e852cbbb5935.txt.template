@@ -1,0 +1,58 @@
+$ErrorActionPreference='Stop'
+$TaskBase='@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_LITERAL@@\functional-route-20261126'
+$TaskRun=$TaskBase+'\runs\cache-acceptance-stage-20261128-v35'
+function SHA([string]$p){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}
+$TaskC=$TaskBase+'\cache-acceptance-stage-20261128-v35.json'
+$TaskO=$TaskBase+'\cache-acceptance-stage-20261128-v35-outer-original.json'
+$TaskP=$TaskRun+'\root-receiving.json'
+$TaskR=$TaskRun+'\receipt.json'
+$TaskOuter=[IO.File]::ReadAllText($TaskO)|ConvertFrom-Json
+$TaskParent=[IO.File]::ReadAllText($TaskP)|ConvertFrom-Json
+$TaskMain=[IO.File]::ReadAllText($TaskR)|ConvertFrom-Json
+if((SHA $TaskC) -cne '2b0dece900c4643f8b02342a670c678c8dc3df630e2178549050cc59eb9a78cd' -or (SHA $TaskR) -cne $TaskParent.receipt_sha256){throw 'Control pins mismatch'}
+if($TaskOuter.config_sha256 -cne (SHA $TaskC) -or $TaskOuter.exit_code -ne 0 -or -not $TaskOuter.same_process_start_object -or -not $TaskOuter.wait_returned -or -not $TaskOuter.original_process_object_disposed -or $TaskOuter.new_job_or_tree_wait -or $TaskOuter.wait_errors.Count -ne 0){throw 'Outer closure missing'}
+if($TaskParent.controller_exit_code -ne 0 -or -not $TaskParent.original_controller_reaped -or -not $TaskParent.controller_capture_handles_closed -or $TaskMain.status -cne 'PASS' -or -not $TaskMain.command_quiescence.complete -or @($TaskMain.commands).Count -ne 8){throw 'Original closure mismatch'}
+$TaskObserved=@()
+foreach($TaskCommand in $TaskMain.commands){
+ if($TaskCommand.exit_code -ne 0 -or $TaskCommand.timed_out -or $TaskCommand.native.job_terminated -or -not $TaskCommand.captures_measured -or $TaskCommand.quiescence_state -cne 'complete' -or -not $TaskCommand.native.direct_reaped -or -not $TaskCommand.native.active_zero -or -not $TaskCommand.native.handles_closed -or $TaskCommand.native.issues.Count -ne 0 -or -not $TaskCommand.original_readers_joined){throw 'Original command incomplete'}
+ foreach($TaskSide in @('stdout','stderr')){
+  $TaskIO=$TaskCommand.io.$TaskSide
+  if($TaskIO.limit_exceeded -or -not $TaskIO.worker_complete -or -not $TaskIO.eof -or -not $TaskIO.pipe_close_returned -or -not $TaskIO.capture_close_returned -or $TaskIO.error){throw 'Original IO incomplete'}
+  $TaskFile=$TaskCommand.$TaskSide
+  if((Get-Item -LiteralPath $TaskFile).Length -ne $TaskIO.bytes_stored -or (SHA $TaskFile) -cne $TaskCommand.($TaskSide+'_sha256')){throw 'Capture mismatch'}
+ }
+ $TaskObserved+=[ordered]@{argv=$TaskCommand.argv;exit_code=$TaskCommand.exit_code;stdout=[IO.File]::ReadAllText($TaskCommand.stdout);stderr=[IO.File]::ReadAllText($TaskCommand.stderr)}
+}
+$Cfg=[IO.File]::ReadAllText($TaskC)|ConvertFrom-Json
+$Scopes=@()
+foreach($Command in $TaskMain.commands){
+ if($Command.argv[1]-cne'test'){continue}
+ $Tagged=($Command.argv -contains '-tags=test_state_path_env')
+ $Expected=if($Tagged){@($Cfg.root_review.tagged_root_names)}else{@($Cfg.root_review.default_root_names)}
+ $Log=[IO.File]::ReadAllText($Command.stdout);$Terminals=@()
+ foreach($Match in [regex]::Matches($Log,'(?m)^--- (PASS|FAIL|SKIP): (\S+) \(([0-9.]+)s\)\r?$')){$Terminals+=[pscustomobject]@{status=$Match.Groups[1].Value;test=$Match.Groups[2].Value;seconds=[double]::Parse($Match.Groups[3].Value,[Globalization.CultureInfo]::InvariantCulture)}}
+ if($Terminals.Count-ne$Expected.Count -or @($Terminals.test|Select-Object -Unique).Count-ne$Expected.Count -or @($Terminals|Where-Object{$_.status-cne'PASS'}).Count-ne0){throw 'Exact focused PASS inventory'}
+ foreach($Name in $Expected){if($Terminals.test -cnotcontains $Name){throw 'Focused root missing'}}
+ $Scopes+=[pscustomobject]@{mode=$(if($Tagged){'test_state_path_env'}else{'default'});root_count=$Expected.Count;results=$Terminals;stdout_sha256=$Command.stdout_sha256;stderr_sha256=$Command.stderr_sha256;command_seconds=$Command.seconds}
+}
+if($Scopes.Count-ne2){throw 'Both selected command scopes required'}
+$Top='@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_LITERAL@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1'
+$PriorPath=$Top+'\api-fixtures-stage33-root-data-v1.json'
+if((SHA $PriorPath)-cne'49bef2eccc06cf2fa0772994bedbb2a99e687f204d17cca15d239db5f87eeca0'){throw 'Prior source delta receipt'}
+$Prior=[IO.File]::ReadAllText($PriorPath)|ConvertFrom-Json
+$Map=[IO.File]::ReadAllText($Top+'\source267f-binding\source267f-input-sha256.json')|ConvertFrom-Json
+$Delta=@{};foreach($F in $Prior.source_changes){$Delta[$F.path]=$F.actual_sha256}
+$Delta['internal/api/install_parsed_manifest_test.go']='54e77f3fc7bb1fc5cd31af4b357afb785c0d94ca5763da4ab83ad6afc3177573'
+$ActualFiles=[ordered]@{};$Changes=@();$Count=0
+foreach($F in $Map.files.PSObject.Properties){
+ $Expected=$F.Value;if($Delta.ContainsKey($F.Name)){$Expected=$Delta[$F.Name]}
+ $Actual=SHA (Join-Path $Cfg.source $F.Name);if($Actual-cne$Expected){throw 'Unexpected current Source bytes'}
+ $ActualFiles[$F.Name]=$Actual;$Count++
+ if($Delta.ContainsKey($F.Name)){$Changes+=[pscustomobject]@{path=$F.Name;before_sha256=$F.Value;after_sha256=$Actual;bytes=(Get-Item -LiteralPath (Join-Path $Cfg.source $F.Name)).Length}}
+}
+if($Count-ne3369 -or $Changes.Count-ne7){throw 'Complete Source scope'}
+$TaskResult=[ordered]@{schema='focused-api-fixtures-original-root-data-v2';data_verification='PASS';status='PASS/CLOSED';physical_complete=$true;base_source=$Cfg.head;base_tree=$Map.tree;source_is_uncommitted_delta=$true;scopes=$Scopes;prior_stage33_default_status='23PASS/2FAIL on its exact earlier delta';prior_stage33_failure_preserved=$true;full_commands_qualified=$false;config_sha256=(SHA $TaskC);receipt_sha256=(SHA $TaskR);parent_sha256=(SHA $TaskP);outer_sha256=(SHA $TaskO);commands_verified=8;captures_verified=16;commands=$TaskObserved;source_files_verified=3369;source_changes=$Changes;source_files=$ActualFiles;new_native_commands_started_by_data_receiving=$false}
+$TaskOut=$Top+'\api-fixtures-stage35-root-data-v1.json'
+if(Test-Path -LiteralPath $TaskOut){throw 'Fresh DATA output required'}
+[IO.File]::WriteAllText($TaskOut,($TaskResult|ConvertTo-Json -Depth 12)+[char]10,[Text.UTF8Encoding]::new($false))
+[ordered]@{data_verification='PASS';status='PASS/CLOSED';physical_complete=$true;commands=8;captures=16;scopes=$Scopes;source_files=3369;changed_files=7;root_data_sha256=(SHA $TaskOut)}|ConvertTo-Json -Depth 8

@@ -1,0 +1,13 @@
+$ErrorActionPreference='Stop'
+function SHA([string]$P){$H=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($H.ComputeHash([IO.File]::ReadAllBytes($P))).Replace('-','').ToLowerInvariant()}finally{$H.Dispose()}}
+$Top='@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1';$Route='@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\functional-route-20261126'
+$Prior=$Route+'\cache-acceptance-stage-20261128-v47.json';if((SHA $Prior)-cne'ed92269ed9efa28bcf9a514954cce1b4324c326957734603e254b3598203048f'){throw 'Original merge config'}
+$Cfg=[IO.File]::ReadAllText($Top+'\source-final-stage48-base.json')|ConvertFrom-Json
+$Cfg.observed_files=([IO.File]::ReadAllText($Prior)|ConvertFrom-Json).observed_files
+$Receipt=$Top+'\final-source-duplicate-docs-trash-v1.json';if((SHA $Receipt)-cne'bf9d2ccced9828bafad65f331597578359ed5488c19aaf06b9a30a2e229beccb'){throw 'Exact trash transfer'}
+$R=[IO.File]::ReadAllText($Receipt)|ConvertFrom-Json
+foreach($F in $R.files){if((Test-Path -LiteralPath (Join-Path $Cfg.source $F.path))-or(SHA $F.destination)-cne$F.sha256){throw 'Exact three trash copies required'}}
+$Cfg.observed_files+=$Receipt
+$Target=$Route+'\cache-acceptance-stage-20261128-v48.json';if(Test-Path -LiteralPath $Target){throw 'Fresh config'}
+[IO.File]::WriteAllText($Target,($Cfg|ConvertTo-Json -Depth 10)+[char]10,[Text.UTF8Encoding]::new($false))
+[ordered]@{config_sha256=(SHA $Target);commands=8;observed_files=$Cfg.observed_files.Count}|ConvertTo-Json

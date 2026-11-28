@@ -1,0 +1,5 @@
+{
+  "status": "APPLIED_EXACT_REVIEWED_BYTES",
+  "files": 2,
+  "receipt_sha256": "43142969c356428d351213c14c69ea99afb4c36dc98b5aa6b4f2ee1062f71cc2"
+}

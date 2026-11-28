@@ -1,0 +1,324 @@
+--- a/copy_closed_baseline_caches.py
++++ b/copy_closed_trace42_caches.py
+@@ -1,6 +1,6 @@
+-"""Copy the exact physically closed diagnostic consumer's independent Go caches.
+-The prior API test remains FAIL; this is a DATA transfer, never test qualification.
+-No Source, old UNKNOWN owner, capture payload, cache execution, or native command.
++"""Copy independent Go caches only after the exact stage42 original closure.
++The three focused roots do not qualify either complete acceptance command.
++No Source payload, UNKNOWN owner, capture payload, or native execution is read.
+ """
+ import sys
+ sys.dont_write_bytecode = True
+@@ -14,32 +14,36 @@
+ 
+ TASK = Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1")
+ PRIOR = TASK / "cli-focused59f-baseline-v2"
+-RUNTIME_OUTPUT = TASK / "successor267f-product-helper-inputs-v1"
+-ROOT_SHA = "a57f37f1f9c831c34eb3679d15856e9bee3b06f7b02ebc736bad1bf78494a341"
++RUNTIME_OUTPUT = TASK / "final-product-helper-inputs-v1"
++ROOT_SHA = "10e9c1435184514ba6eb16c93b1ddb549365f173adac75eda1760ac5aba8bb76"
+ CONTROLS = {
+-    "root": [
+-        "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\namespace-diagnostic-v2-root-data.json",
+-        "a57f37f1f9c831c34eb3679d15856e9bee3b06f7b02ebc736bad1bf78494a341"
++    "audit": [
++        "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v42\\independent-trace3-data.json",
++        "10e9c1435184514ba6eb16c93b1ddb549365f173adac75eda1760ac5aba8bb76"
+     ],
+-    "inputs": [
+-        "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\namespace-admission-diagnostic-driver-v2\\runtime-inputs.json",
+-        "80ec6a8bca0c0a7a8ff75ca5e1d9b8ddef1876289fb458b3cb3c7fa7e591ac2c"
++    "config": [
++        "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\cache-acceptance-stage-20261128-v42.json",
++        "3312a50cb30c84fbe823253e30008167a330a579e9ad3223d2e3907d5bc1e2ee"
+     ],
+-    "execution": [
+-        "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\namespace-admission-diagnostic-run-v2\\execution.json",
+-        "b467e2448d0f5e165492562551d575355fd3281412ffd6f088a40a7ddf2c2043"
++    "original_receipt": [
++        "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v42\\receipt.json",
++        "f7d4b423d773512a3a26f8bf23b680c53df8e23c54f1fb393f001e9673fdd473"
+     ],
+-    "outer": [
+-        "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\namespace-admission-diagnostic-driver-v2\\namespace-diagnostic-outer-original.json",
+-        "01c613ae536916f947c8b0e9119ad85e67e8511731f9b625fa990e16960a77cc"
++    "root_receiving": [
++        "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v42\\root-receiving.json",
++        "faae4c6eeeb48bc1e12150de7e3cb02756ef2a78d867ede5edddba62a9145a70"
+     ],
+-    "proof": [
+-        "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\nt9\\api2\\n\\namespace-suite-receipt.json",
+-        "096931575c367a1d388911f233ab560047172347a65c00f460305dcf215a792a"
++    "outer_original": [
++        "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\cache-acceptance-stage-20261128-v42-outer-original.json",
++        "566c3a1ccd0a8ec14a099d727c0d6f9b2315bbe8bb3190c60f82ee10f7cbae36"
+     ],
+-    "request": [
+-        "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\namespace-admission-diagnostic-run-v2\\request.json",
+-        "d7489cbb4f280898edbcdbc42e458fb221003e246e5175d99316e96a03709e54"
++    "launch": [
++        "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v42\\launch.json",
++        "a87bf14df27e532eac8e5826437fa5cbae3e8ab823cc66d9aa0807e29f47091c"
++    ],
++    "source_map": [
++        "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source5cf-binding\\source5cf-input-sha256.json",
++        "8c56806db5c80541d1075b181c553c91194066d650be49f39a50f7ab3d6ce60b"
+     ]
+ }
+ REPARSE = 0x400
+@@ -112,119 +116,121 @@
+ 
+ 
+ def receive_closed_consumer(root_sha):
+-    need(root_sha == ROOT_SHA, "exact latest closed API consumer receiving pin required")
++    need(root_sha == ROOT_SHA, "exact last closed stage42 receiving pin required")
+     pins = {path: sha for path, sha in CONTROLS.values()}
+     records = {key: json.loads(pinned(path, expected))
+                for key, (path, expected) in CONTROLS.items()}
+-    root, cfg, execution, outer, proof, request = (records[key] for key in
+-        ("root", "inputs", "execution", "outer", "proof", "request"))
+-    need(root.get("schema") == "namespace-diagnostic-independent-root-data-v1"
+-         and root.get("scope") == "namespace-admission-diagnostic-v2"
+-         and root.get("status") == "PASS" and root.get("data_verification") == "PASS"
+-         and root.get("classification") == "FAIL/CLOSED" and root.get("original_test_status") == "FAIL"
+-         and root.get("original_test_exit_code") == 2 and root.get("physical_complete") is True
+-         and root.get("cache_handoff_eligible") is True
+-         and root.get("literal_repository_gate_passed") is False
+-         and root.get("full_api_inventory_qualified") is False
+-         and root.get("commands_verified") == 1 and root.get("captures_verified") == 4,
+-         "bound receiving does not grant the exact closed diagnostic cache handoff")
+-    for field, role in (("config_sha256", "inputs"), ("execution_sha256", "execution"),
+-                        ("outer_sha256", "outer"), ("owner_proof_sha256", "proof"),
+-                        ("request_sha256", "request")):
+-        need(root.get(field) == CONTROLS[role][1], "root receiving pin differs: " + role)
+-    need(cfg.get("schema") == "namespace-single-invocation-inputs-v1"
+-         and execution.get("schema") == "namespace-single-invocation-result-v1"
+-         and execution.get("inputs_sha256") == CONTROLS["inputs"][1]
+-         and execution.get("status") == "FAIL" and execution.get("classification") == "FAIL/CLOSED"
+-         and execution.get("terminal_kind") == "suite" and execution.get("api_tests_started") is True
+-         and all(execution.get(key) is True for key in
+-                 ("outside_job", "physical_complete", "native_custody_settled", "commands_quiescent"))
+-         and execution.get("literal_repository_gate_passed") is False
+-         and execution.get("full_api_inventory_qualified") is False
+-         and execution.get("namespace_suite_contract_passed") is False
+-         and execution.get("environment") == cfg.get("environment"),
+-         "original diagnostic execution is not the bound closed failed suite")
+-    expected_source = ("59f618ebfbf6d9f52c6994d68586e3c2ebc202a8",
+-                       "03e8488a44e67f1ea7e8dc2ef0ece53fee5ae8e1")
+-    need(all((record.get("source_commit"), record.get("source_tree")) == expected_source
+-             for record in (root, cfg, execution, request))
+-         and root.get("source_files_verified") == 3369,
+-         "immutable closed diagnostic Source evidence differs")
+-    observed_source = {"count": 3369, "source_map_sha256": cfg["source_map"]["sha256"],
+-                       "all_matched": True}
+-    need(execution.get("source_before") == observed_source
+-         and execution.get("source_after") == observed_source,
+-         "closed diagnostic Source observations differ")
+-    need(outer.get("schema") == "namespace-diagnostic-original-parent-v2"
+-         and outer.get("plan_sha256") == CONTROLS["inputs"][1]
++    audit, cfg, receipt, root, outer, launch, source = (records[key] for key in
++        ("audit", "config", "original_receipt", "root_receiving", "outer_original", "launch", "source_map"))
++    need(audit.get("schema") == "attach-three-roots-original-data-v1"
++         and audit.get("data_verification") == "PASS"
++         and audit.get("physical_complete") is True
++         and audit.get("stage_status") == "PASS"
++         and audit.get("stage_classification") == "PASS/CLOSED"
++         and audit.get("stage_all_commands_passed") is True
++         and audit.get("commands_received") == 2
++         and audit.get("cache_handoff_eligible") is True
++         and audit.get("focused_three_roots_passed") is True
++         and audit.get("test_invocations") == 1 and audit.get("go_json_error") is None
++         and audit.get("full_commands_qualified") is False,
++         "root receiving does not grant the exact closed focused consumer")
++    for role in ("config", "original_receipt", "root_receiving", "outer_original", "launch", "source_map"):
++        need(audit.get(role, {}).get("path") == CONTROLS[role][0]
++             and audit[role].get("sha256") == CONTROLS[role][1], "root control link differs: " + role)
++    commit = "5cf16febc74e208ce5864efa976741dd6c47306e"
++    tree = "10bdda2f5f009ce275fd50b79b76111510179ea7"
++    need(audit.get("source_commit") == source.get("commit") == commit
++         and audit.get("source_tree") == source.get("tree") == tree
++         and audit.get("source_files_verified") == source.get("tracked_files") == 3882
++         and len(source.get("files", {})) == 3882
++         and cfg.get("head") == receipt.get("expected_head") == commit
++         and cfg.get("source") == receipt.get("source") == source.get("source_root"),
++         "immutable historical Source observations differ")
++    need(receipt.get("config_sha256") == CONTROLS["config"][1]
++         and receipt.get("guard_sha256") == "56d6ccee190472cbdacd5f0ec5f7636df3487f27ec208e0776c20c12a22b72f2"
++         and receipt.get("status") == "PASS"
++         and cfg.get("run") == "runs/cache-acceptance-stage-20261128-v42",
++         "original stage42 plan/guard differs")
++    need(root.get("controller_exit_code") == 0 and root.get("original_controller_reaped") is True
++         and root.get("controller_capture_handles_closed") is True
++         and root.get("receipt_sha256") == CONTROLS["original_receipt"][1]
++         and launch.get("original_controller_retained") is True
++         and type(launch.get("pid")) is int and launch["pid"] > 0,
++         "original controller process or capture closure missing")
++    need(outer.get("mode") == "cache-acceptance-stage-20261128-v42.json"
++         and outer.get("config_sha256") == CONTROLS["config"][1]
++         and outer.get("expected_start_head") == commit
+          and type(outer.get("original_pid")) is int and outer["original_pid"] > 0
+-         and outer.get("exit_code") == 2 and outer.get("wait_errors") == []
++         and outer.get("exit_code") == 0 and outer.get("wait_errors") == []
+          and all(outer.get(key) is True for key in
+                  ("same_process_start_object", "wait_returned", "original_process_object_disposed"))
+          and outer.get("new_job_or_tree_wait") is False,
+          "same original external parent did not close")
+-    rows = execution.get("commands", [])
+-    need(len(rows) == 1, "diagnostic must contain exactly its original namespace command")
+-    row = rows[0]
+-    binding = execution.get("namespace_request", {})
+-    need(row.get("quiescence_state") == "complete" and row.get("exit_code") == 2
+-         and row.get("captures_measured") is True
+-         and type(row.get("original_pid")) is int and row["original_pid"] > 0
+-         and row.get("original_pid_is_authority") is False
+-         and row.get("argv") == binding.get("controller_argv")
+-         and row.get("cwd") == binding.get("source_dir")
+-         and row.get("completion_receiving") == proof
+-         and execution.get("owner") == {"receipt": CONTROLS["proof"][0], "proof": proof,
+-                                        "kind": "namespace", "sha256": CONTROLS["proof"][1]},
+-         "original namespace row or control binding differs")
+-    quiescence = execution.get("command_quiescence", {})
+-    need(quiescence.get("complete") is True and quiescence.get("commands") == [{
+-        "name": "namespace-owner", "state": "complete", "reason": "", "direct_exit_known": True}],
++    steps = cfg.get("steps", [])
++    need(len(steps) == 1 and steps[0].get("name") == "attach-three-roots-trace"
++         and receipt.get("steps_received") == ["attach-three-roots-trace"],
++         "exact head plus one focused invocation required")
++    names = ("head", "attach-three-roots-trace")
++    quiescence = receipt.get("command_quiescence", {})
++    need(quiescence.get("complete") is True and quiescence.get("commands") == [
++        {"name": name, "state": "complete", "reason": "", "direct_exit_known": True} for name in names],
+         "original command quiescence differs")
+-    need(request.get("schema") == "namespace-diagnostic-original-request-v1"
+-         and request.get("inputs_sha256") == CONTROLS["inputs"][1]
+-         and binding.get("request_sha256") == CONTROLS["request"][1]
+-         and execution.get("request_sha256") == CONTROLS["request"][1]
+-         and request.get("nonce") == binding.get("request_nonce") == execution.get("request_nonce")
+-         and request.get("binary") == binding.get("binary") == cfg.get("image")
+-         and request.get("binary_sha256") == binding.get("expected_sha256") == cfg["origin_image"]["sha256"]
+-         and request.get("parent") == binding.get("parent") == cfg.get("namespace_parent")
+-         and request.get("args") == binding.get("args") == cfg.get("args")
+-         and binding.get("test_state_path_env") is False,
+-         "original request/nonce/image binding differs")
+-    need(proof.get("schema") == "api-namespace-full-suite-v2"
+-         and proof.get("mode") == "incoming-go-image-copy"
+-         and proof.get("binary") == binding["binary"]
+-         and proof.get("expected_sha256") == proof.get("binary_sha256") == binding["expected_sha256"]
+-         and proof.get("source_dir") == binding["source_dir"] and proof.get("args") == binding["args"]
+-         and proof.get("compiled_tags") == []
+-         and proof.get("evidence_root") == str(Path(binding["parent"]) / "r")
+-         and proof.get("execution_binary") == str(Path(binding["parent"]) / "r" / "bin" / "api.test.exe")
+-         and proof.get("execution_sha256") == binding["expected_sha256"]
+-         and proof.get("root_exit_code") == 2 and proof.get("custody_retained") is False
+-         and all(proof.get(key) is True for key in
+-                 ("root_wait_known", "settlement_complete", "native_complete", "io_complete")),
+-         "original namespace native/IO closure remains incomplete")
+-    native = proof.get("native", {})
+-    need(native.get("RootIdentity") == proof.get("root") and native.get("NoChildKnown") is False
+-         and native.get("RootWaitKnown") is True and native.get("RootExitCode") == 2
+-         and native.get("MembersExited") is True and native.get("AccountingKnown") is True
+-         and native.get("FinalActive") == 0 and native.get("HandlesClosed") is True
+-         and native.get("Error") is None,
+-         "original native process, Job, or handle settlement differs")
+-    io = proof.get("io", {})
+-    for name in ("Stdin", "StdoutRead", "StdoutWrite", "StderrRead", "StderrWrite"):
+-        handle = io.get(name, {})
+-        need(all(handle.get(key) is True for key in ("Acquired", "CloseAttempted", "Closed"))
+-             and handle.get("CloseError") is None, "original IO handle is not closed: " + name)
+-    for name in ("Stdout", "Stderr"):
+-        reader = io.get(name, {})
+-        need(all(reader.get(key) is True for key in ("WorkerStarted", "WorkerComplete", "EOF"))
+-             and reader.get("LimitExceeded") is False and reader.get("Error") is None,
+-             "original reader did not join at EOF: " + name)
++    rows = receipt.get("commands", [])
++    need(len(rows) == 2, "exact two original command records required")
++    for index, (name, row) in enumerate(zip(names, rows)):
++        expected_argv = ([r"@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_RAW@@\cmd\git.exe", "rev-parse", "HEAD"]
++                         if index == 0 else steps[0]["argv"])
++        need(row.get("argv") == expected_argv and row.get("cwd") == cfg["source"]
++             and row.get("quiescence_state") == "complete" and row.get("exit_code") == 0
++             and row.get("command_success") is True and row.get("captures_measured") is True
++             and all(row.get(key) is False for key in
++                     ("timed_out", "work_deadline_exceeded", "cleanup_deadline_exceeded"))
++             and all(row.get(key) is True for key in
++                     ("original_owner_retained", "original_readers_retained", "original_readers_joined")),
++             "original native row not closed successfully: " + name)
++        native = row.get("native", {})
++        need(native.get("direct_exit_code") == 0
++             and all(native.get(key) is True for key in ("direct_reaped", "active_zero", "handles_closed"))
++             and native.get("job_terminated") is False and native.get("issues") == [],
++             "original native handle/Job settlement differs: " + name)
++        io = row.get("io", {})
++        for stream_name in ("stdout", "stderr"):
++            stream = io.get(stream_name, {})
++            need(all(stream.get(key) is True for key in
++                     ("acquired", "worker_started", "worker_complete", "eof",
++                      "pipe_close_returned", "capture_close_returned"))
++                 and stream.get("error") is None and stream.get("limit_exceeded") is False
++                 and stream.get("bytes_seen") == stream.get("bytes_stored"),
++                 "original capture/reader is incomplete: " + name + "/" + stream_name)
++        joins = row.get("worker_join_observations", [])
++        need(len(joins) == 2 and {j.get("name") for j in joins} == {name + "-stdout", name + "-stderr"},
++             "exact original two-reader join observations required")
++        for joined in joins:
++            need(joined.get("joined") is True and joined.get("join_attempted") is True
++                 and joined.get("alive_after") is False and joined.get("join_error_count") == 0
++                 and all(joined.get("stream_after", {}).get(key) is True for key in
++                         ("worker_complete", "eof", "pipe_close_returned", "capture_close_returned")),
++                 "original reader join incomplete")
++        complete = row.get("completion_receiving", {})
++        need(complete.get("schema") == "ordinary-original-native-io-completion-v1"
++             and complete.get("lifecycle_state") == "CLOSED"
++             and complete.get("native") == native and complete.get("io") == io
++             and complete.get("original_owner_retained") is True
++             and complete.get("original_readers_joined") is True
++             and complete.get("stdin_mode") == row.get("stdin_mode") == "null"
++             and complete.get("stdin") == {}
++             and complete.get("original_input_writer_joined") is False,
++             "nested original completion receipt differs")
++    observed = cfg.get("observed_files", {})
++    snapshots = receipt.get("step_inputs", [])
++    need(len(snapshots) == 1 and snapshots[0].get("name") == names[1]
++         and snapshots[0].get("files") == observed, "original before-map differs from fixed plan")
++    for relative, sha in source["files"].items():
++        need(observed.get(str(Path(cfg["source"]) / relative)) == sha,
++             "historical Source map omitted from original fixed inputs: " + relative)
+     need(cfg["environment"]["GOCACHE"] == str(PRIOR / "private" / "go-build")
+          and cfg["environment"]["GOMODCACHE"] == str(PRIOR / "private" / "go-mod"),
+-         "closed diagnostic cache directories differ")
++         "closed consumer cache directories differ")
+     return cfg["environment"], pins
+ 
+ 
+@@ -233,7 +239,7 @@
+     output = ordinary(output, True)
+     need(output == RUNTIME_OUTPUT
+          and not output.is_relative_to(PRIOR) and not PRIOR.is_relative_to(output),
+-         "new output must be the exact approved fresh successor267f producer")
++         "new output must be the exact approved fresh final producer")
+     prior_environment, pins = receive_closed_consumer(root_sha)
+     own_path = ordinary(Path(__file__).absolute(), False)
+     pins[str(own_path)] = digest(own_path)
+@@ -276,7 +282,8 @@
+     inventory_path = output / "cache-copy-inventory.json"
+     inventory_sha = write_json(inventory_path, inventories)
+     receipt = {"schema": "fresh-closed-cache-copy-v1", "status": "COPIED",
+-               "prior_original_receiver": "FAIL/CLOSED", "prior_test_qualification": "FAIL",
++               "prior_original_receiver": "PASS/CLOSED", "prior_test_qualification": "FOCUSED_THREE_ROOTS_PASS",
++               "prior_full_commands_qualified": False,
+                "prior_physical_complete": True, "cache_handoff_root_sha256": ROOT_SHA,
+                "prior_control_pins": pins, "caches": copied,
+                "inventory": str(inventory_path), "inventory_sha256": inventory_sha,
+@@ -285,9 +292,9 @@
+                "qualification_transferred": False}
+     write_json(output / "cache-copy-receipt.json", receipt)
+     return {"status": "COPIED", "caches": copied, "inventory_sha256": inventory_sha,
+-            "prior_test_qualification": "FAIL", "qualification_transferred": False}
++            "prior_test_qualification": "FOCUSED_THREE_ROOTS_PASS", "qualification_transferred": False}
+ 
+ 
+ if __name__ == "__main__":
+-    need(len(sys.argv) == 3, "usage: copy_closed_baseline_caches.py NEW_OUTPUT CLOSED_CONSUMER_ROOT_SHA256")
++    need(len(sys.argv) == 3, "usage: copy_closed_trace42_caches.py NEW_OUTPUT CLOSED_CONSUMER_ROOT_SHA256")
+     print(json.dumps(copy_closed_caches(sys.argv[1], sys.argv[2], dict(os.environ))))

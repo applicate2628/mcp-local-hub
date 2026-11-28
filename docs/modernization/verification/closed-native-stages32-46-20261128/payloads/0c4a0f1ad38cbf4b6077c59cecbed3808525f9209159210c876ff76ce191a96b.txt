@@ -1,0 +1,114 @@
+"""Preserve exact closed capture bytes and a transparent, lossless trace template as DATA."""
+import argparse
+import gzip
+import hashlib
+import io
+import json
+import re
+from pathlib import Path
+
+INPUTS_SHA256 = "8f2383573ce2c0245d762936c9e7444ccc34c5641164014caf41727a45cf8da0"
+
+
+def require(ok, why):
+    if not ok:
+        raise ValueError(why)
+
+
+def pin(raw):
+    return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+
+
+def read_pinned(row, work):
+    path = Path(row["path"])
+    require(path.is_file() and not path.is_symlink() and
+            path.resolve().is_relative_to(work), "pinned closed data path required")
+    raw = path.read_bytes()
+    require(pin(raw) == {"bytes": row["bytes"], "sha256": row["sha256"]},
+            "closed input bytes changed")
+    return raw
+
+
+def gzip_bytes(raw):
+    result = io.BytesIO()
+    with gzip.GzipFile(filename="", fileobj=result, mode="wb", compresslevel=9, mtime=0) as out:
+        out.write(raw)
+    saved = result.getvalue()
+    require(saved[4:8] == bytes(4) and gzip.decompress(saved) == raw,
+            "lossless deterministic gzip check failed")
+    return saved
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("inputs", type=Path)
+    args = parser.parse_args()
+    raw_config = args.inputs.read_bytes()
+    require(pin(raw_config)["sha256"] == INPUTS_SHA256, "input manifest changed")
+    cfg = json.loads(raw_config)
+    require(cfg["schema"] == "closed-tail-exact-byte-transport-v1", "input schema differs")
+    work = Path(cfg["role_values"]["approved_work_area"]).resolve()
+    output = Path(cfg["output"])
+    require(not output.exists() and output.parent.resolve().is_relative_to(work),
+            "fresh approved DATA output required")
+    captures = []
+    for row in cfg["capture_files"]:
+        raw = read_pinned(row, work)
+        text = raw.decode("utf-8", errors="strict")
+        require(text.encode("utf-8") == raw, "capture UTF-8 round-trip differs")
+        captures.append({"role": row["role"], **pin(raw), "utf8_text": text})
+    original = read_pinned(cfg["trace"], work)
+    trace = original
+    replacements = []
+    variants = {}
+    for role, value in cfg["role_values"].items():
+        for transform, text in (("literal", value), ("forward_slashes", value.replace("\\", "/"))):
+            raw = text.encode("utf-8")
+            if raw not in variants:
+                variants[raw] = (role, transform)
+    for value, (role, transform) in sorted(variants.items(), key=lambda row: (-len(row[0]), row[1])):
+        count = trace.count(value)
+        if not count:
+            continue
+        marker = ("@@CLOSED_TRACE_" + role.upper() + "_" + transform.upper() + "@@").encode("ascii")
+        require(marker not in trace, "trace marker collision")
+        trace = trace.replace(value, marker)
+        replacements.append({"role": role, "transform": transform, "marker": marker.decode("ascii"),
+                             "occurrences": count})
+    # Do not compress an unreviewed remaining absolute host-path value.
+    suspicious = re.compile(rb"(?:[A-Za-z]:[\\/][ -~]{4,240}|/(?:home|Users)/[ -~]{1,160})")
+    remaining = [{"offset": m.start(), "bytes": len(m.group())} for m in suspicious.finditer(trace)]
+    require(not remaining, "unmapped absolute trace path requires explicit role review")
+    restored = trace
+    for row in replacements:
+        value = cfg["role_values"][row["role"]]
+        if row["transform"] == "forward_slashes":
+            value = value.replace("\\", "/")
+        marker = row["marker"].encode("ascii")
+        require(restored.count(marker) == row["occurrences"], "trace marker count changed")
+        restored = restored.replace(marker, value.encode("utf-8"))
+    require(restored == original, "exact original trace reconstruction differs")
+    compressed = gzip_bytes(trace)
+    metadata = {"schema": "closed-trace-binary-template-v1",
+                "original": pin(original), "template": pin(trace),
+                "published_gzip": pin(compressed), "gzip_mtime": 0,
+                "substitutions": replacements, "original_values_embedded": False,
+                "reconstructed_original_byte_equal": True, "native_or_test_commands": False}
+    files = {"capture-transports.json": (json.dumps({"schema": cfg["schema"], "files": captures},
+                                                   ensure_ascii=True, indent=2) + "\n").encode("utf-8"),
+             "attach.trace.template.gz": compressed,
+             "trace-bindings.json": (json.dumps(metadata, indent=2) + "\n").encode("utf-8")}
+    # All inputs and reverse transformations have been checked before output creation.
+    output.mkdir(exist_ok=False)
+    for name, raw in files.items():
+        with (output / name).open("xb") as handle:
+            handle.write(raw)
+        require((output / name).read_bytes() == raw, "actual DATA output differs")
+    print(json.dumps({"status": "EXACT_CLOSED_DATA_PRESERVED",
+                      "capture_files": len(captures), "trace": metadata,
+                      "files": {name: pin(raw) for name, raw in files.items()},
+                      "private_capture_transport_not_for_publication": True}, indent=2))
+
+
+if __name__ == "__main__":
+    main()

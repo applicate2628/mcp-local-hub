@@ -1,0 +1,46 @@
+$ErrorActionPreference='Stop'
+function SHA([string]$P){$H=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($H.ComputeHash([IO.File]::ReadAllBytes($P))).Replace('-','').ToLowerInvariant()}finally{$H.Dispose()}}
+$Route='@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_LITERAL@@\functional-route-20261126'
+$Top='@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_LITERAL@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1'
+$Audit=$Route+'\runs\cache-acceptance-commit-20261128-v17\independent-root-data-audit.json'
+if((SHA $Audit)-cne'0da0aff9aa57c55d0b50b6b89976f314f48dc6febf161c294ae1025ff150b702'){throw 'Exact commit17 closure'}
+$A=[IO.File]::ReadAllText($Audit)|ConvertFrom-Json
+if($A.status-cne'PASS'-or$A.physical_complete-ne$true-or$A.commands_verified-ne6){throw 'Closed commit17'}
+$Identity=[IO.File]::ReadAllText($Route+'\runs\cache-acceptance-commit-20261128-v17\revised-evidence-commit-identity.stdout.txt')
+if(-not $Identity.StartsWith("commit f78059f582ea0bef8f2b1cd2adc89c18ff0cac82"+[char]10+"tree 9ec7ebca8882e7d16cc8698f45db0278eab17cf3"+[char]10)){throw 'Exact committed identity'}
+if(([IO.FileInfo]($Route+'\runs\cache-acceptance-commit-20261128-v17\revised-evidence-committed-status.stdout.txt')).Length-ne0){throw 'Committed clean source'}
+$Scope=$Top+'\docs262-suffix16-final-scope.json'
+$S=[IO.File]::ReadAllText($Scope)|ConvertFrom-Json
+if(@($S.files.PSObject.Properties).Count-ne295){throw 'Exact document scope'}
+$Rows=[IO.File]::ReadAllLines($Route+'\runs\cache-acceptance-commit-20261128-v17\revised-evidence-diff-from-public.stdout.txt')
+if($Rows.Count-ne311){throw 'Exact full revised publication scope'}
+$Seen=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+foreach($Row in $Rows){
+ if($Row-notmatch'^([AMD])\t(.+)::ReadAllText($Top+'\docs-push12-base.json')|ConvertFrom-Json
+$Cfg.observed_files=@()
+foreach($P in $S.files.PSObject.Properties){$F=Join-Path $Cfg.source $P.Name;if((SHA $F)-cne$P.Value){throw 'Committed document byte changed'};$Cfg.observed_files+=$F}
+$Pinned=[ordered]@{'@@RECOVERY_CLOSED_TAIL_NATIVE_USER_PROFILE_LITERAL@@\AppData\Local\Python\pythoncore-3.15-64\python.exe'='d4e19e9a33268fb0ce575a24ab2d4b85972524f1933df008a6befc14dce19fbd';'@@RECOVERY_CLOSED_TAIL_ORCHESTRARIUM_INSTALLATION_ROOT_LITERAL@@\releases\dad4875f\app\scripts\universal-hooks\scripts\check-git-push-gate.py'='04285948382b6e42c2a1fed826ea98fec3ca5ff98373549361da7ad363f72c7f';'@@RECOVERY_CLOSED_TAIL_ORCHESTRARIUM_INSTALLATION_ROOT_LITERAL@@\releases\dad4875f\app\scripts\universal-hooks\scripts\check-publication-safety.py'='f55ee02d9c65f08ae6c7e1e50ed060c2408d47bba36847bf9e93890eda6f4956'}
+foreach($P in $Pinned.Keys){if((SHA $P)-cne$Pinned[$P]){throw 'Native publication tool changed'};$Cfg.observed_files+=$P}
+$Cfg.observed_files+=$Audit
+$Cfg.observed_files+=$Scope
+if($Cfg.head-cne'f78059f582ea0bef8f2b1cd2adc89c18ff0cac82'-or$Cfg.steps[0].argv[8]-cne$Cfg.head){throw 'Exact push source'}
+$Target=$Route+'\cache-acceptance-push-20261128-v12.json'
+if(Test-Path -LiteralPath $Target){throw 'Fresh publication config required'}
+[IO.File]::WriteAllText($Target,($Cfg|ConvertTo-Json -Depth 8)+[char]10,[Text.UTF8Encoding]::new($false))
+[ordered]@{config_sha256=(SHA $Target);source=$Cfg.head;observed_files=$Cfg.observed_files.Count;commands=4;gate_unchanged=$true}|ConvertTo-Json
+){throw 'Publication status format'}
+ $State=$Matches[1];$Path=$Matches[2]
+ if(-not$Seen.Add($Path)-or$S.expected_status.$Path-cne$State-or$Path-notmatch'^(docs/|\.plans/)'){throw 'Unexpected complete publication diff'}
+}
+$Cfg=[IO.File]::ReadAllText($Top+'\docs-push12-base.json')|ConvertFrom-Json
+$Cfg.observed_files=@()
+foreach($P in $S.files.PSObject.Properties){$F=Join-Path $Cfg.source $P.Name;if((SHA $F)-cne$P.Value){throw 'Committed document byte changed'};$Cfg.observed_files+=$F}
+$Pinned=[ordered]@{'@@RECOVERY_CLOSED_TAIL_NATIVE_USER_PROFILE_LITERAL@@\AppData\Local\Python\pythoncore-3.15-64\python.exe'='d4e19e9a33268fb0ce575a24ab2d4b85972524f1933df008a6befc14dce19fbd';'@@RECOVERY_CLOSED_TAIL_ORCHESTRARIUM_INSTALLATION_ROOT_LITERAL@@\releases\dad4875f\app\scripts\universal-hooks\scripts\check-git-push-gate.py'='04285948382b6e42c2a1fed826ea98fec3ca5ff98373549361da7ad363f72c7f';'@@RECOVERY_CLOSED_TAIL_ORCHESTRARIUM_INSTALLATION_ROOT_LITERAL@@\releases\dad4875f\app\scripts\universal-hooks\scripts\check-publication-safety.py'='f55ee02d9c65f08ae6c7e1e50ed060c2408d47bba36847bf9e93890eda6f4956'}
+foreach($P in $Pinned.Keys){if((SHA $P)-cne$Pinned[$P]){throw 'Native publication tool changed'};$Cfg.observed_files+=$P}
+$Cfg.observed_files+=$Audit
+$Cfg.observed_files+=$Scope
+if($Cfg.head-cne'f78059f582ea0bef8f2b1cd2adc89c18ff0cac82'-or$Cfg.steps[0].argv[8]-cne$Cfg.head){throw 'Exact push source'}
+$Target=$Route+'\cache-acceptance-push-20261128-v12.json'
+if(Test-Path -LiteralPath $Target){throw 'Fresh publication config required'}
+[IO.File]::WriteAllText($Target,($Cfg|ConvertTo-Json -Depth 8)+[char]10,[Text.UTF8Encoding]::new($false))
+[ordered]@{config_sha256=(SHA $Target);source=$Cfg.head;observed_files=$Cfg.observed_files.Count;commands=4;gate_unchanged=$true}|ConvertTo-Json

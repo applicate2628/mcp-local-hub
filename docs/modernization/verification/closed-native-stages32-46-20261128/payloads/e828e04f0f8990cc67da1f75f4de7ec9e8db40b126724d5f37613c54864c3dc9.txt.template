@@ -1,0 +1,145 @@
+{
+    "schema":  "publication-original-root-data-audit-v1",
+    "status":  "PASS",
+    "physical_complete":  true,
+    "scope":  "cache-acceptance-stage-20261128-v46",
+    "config_sha256":  "16eba131a2ed7169e2b21e5033d8eab344185b4893e5c0a758d2a0c5d94cce90",
+    "receipt_sha256":  "7b5e615aa8c5bfbe0bfea298bbb86d8e01be13682728a9cf3ea0e4c73d1d3a60",
+    "root_sha256":  "fa33282108c50d82909a593fc96b6e901d17336464ba18f51fd1799ec9dbcf18",
+    "outer_sha256":  "2624798d939ce16d7366eb3971ca64d194b1cc979dff3111e931d667953566f1",
+    "commands_verified":  9,
+    "captures_verified":  18,
+    "results":  [
+                    {
+                        "name":  "head.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\cmd\\git.exe",
+                                     "rev-parse",
+                                     "HEAD"
+                                 ],
+                        "seconds":  0.04267620004247874,
+                        "exit_code":  0,
+                        "stdout_sha256":  "9bd03cff82f7f11168b7e6b1500acc1465cb7e1203d5c20cd63758e7581b318e",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "e143234d78cf76bcc31820c231bce9e200ef1dfc\n"
+                    },
+                    {
+                        "name":  "docs-revision-staged-before.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\cmd\\git.exe",
+                                     "diff",
+                                     "--cached",
+                                     "--name-status",
+                                     "--no-renames"
+                                 ],
+                        "seconds":  0.04083850001916289,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    },
+                    {
+                        "name":  "docs-revision-unstaged-before.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\cmd\\git.exe",
+                                     "diff",
+                                     "--name-status",
+                                     "--no-renames"
+                                 ],
+                        "seconds":  0.047523300047032535,
+                        "exit_code":  0,
+                        "stdout_sha256":  "13a666949ca0dd2283cb7cd0187a51b29f6db195371e08912fb6edfe07087a02",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "M\t.plans/2026-11/open-pr-integration-20261117.md\nM\tdocs/modernization/verification/closed-native-stages21-28-20261128/README.md\nM\tdocs/modernization/verification/closed-native-stages21-28-20261128/artifact-manifest.json\nM\tdocs/modernization/verification/closed-native-stages21-28-20261128/author-data-checks.json\nM\tdocs/modernization/verification/closed-native-stages21-28-20261128/disclosure-review.json\nM\tdocs/modernization/verification/closed-native-stages21-28-20261128/evidence.json\nD\tdocs/modernization/verification/closed-native-stages21-28-20261128/payloads/5e3a6517a9fed3a329cea60d12915965720b37c2bb6a865880d3c0c05ed48feb.txt\nM\tdocs/modernization/verification/closed-native-stages21-28-20261128/reconstruct_sources.py\nM\tdocs/modernization/verification/closed-native-stages21-28-20261128/resource-disposition.json\nM\tdocs/modernization/verification/closed-native-stages21-28-20261128/source-bindings.json\nM\tdocs/modernization/verification/closed-native-stages21-28-20261128/source-provenance.json\n"
+                    },
+                    {
+                        "name":  "docs-revision-status-before.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\cmd\\git.exe",
+                                     "status",
+                                     "--porcelain=v1",
+                                     "--untracked-files=all"
+                                 ],
+                        "seconds":  0.057910599978640676,
+                        "exit_code":  0,
+                        "stdout_sha256":  "62419453d39b4d09262daf021cc0b0c5c8c2170762745df37b3c055ebeb8b068",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  " M .plans/2026-11/open-pr-integration-20261117.md\n M docs/modernization/verification/closed-native-stages21-28-20261128/README.md\n M docs/modernization/verification/closed-native-stages21-28-20261128/artifact-manifest.json\n M docs/modernization/verification/closed-native-stages21-28-20261128/author-data-checks.json\n M docs/modernization/verification/closed-native-stages21-28-20261128/disclosure-review.json\n M docs/modernization/verification/closed-native-stages21-28-20261128/evidence.json\n D docs/modernization/verification/closed-native-stages21-28-20261128/payloads/5e3a6517a9fed3a329cea60d12915965720b37c2bb6a865880d3c0c05ed48feb.txt\n M docs/modernization/verification/closed-native-stages21-28-20261128/reconstruct_sources.py\n M docs/modernization/verification/closed-native-stages21-28-20261128/resource-disposition.json\n M docs/modernization/verification/closed-native-stages21-28-20261128/source-bindings.json\n M docs/modernization/verification/closed-native-stages21-28-20261128/source-provenance.json\n?? docs/modernization/verification/closed-native-stages21-28-20261128/fixture-template-revision.json\n?? docs/modernization/verification/closed-native-stages21-28-20261128/payloads/5e3a6517a9fed3a329cea60d12915965720b37c2bb6a865880d3c0c05ed48feb.txt.template\n"
+                    },
+                    {
+                        "name":  "verify-revised-docs-exact-scope.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_NATIVE_POWERSHELL_WORK_AREA_DOUBLE_BACKSLASHES@@\\bns26\\pwsh7\\pwsh.exe",
+                                     "-NoProfile",
+                                     "-ExecutionPolicy",
+                                     "Bypass",
+                                     "-File",
+                                     "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\verify-docs46-scope-v1.ps1"
+                                 ],
+                        "seconds":  0.41925870010163635,
+                        "exit_code":  0,
+                        "stdout_sha256":  "bc82ba0d49a20107b1c059f56b35dc345904ad2f9c70a4291ad2debc30eb8a1f",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "{\r\n  \"status\": \"PASS\",\r\n  \"exact_paths\": 13,\r\n  \"actual_changed_files\": 12,\r\n  \"unrelated_staged_paths\": 0,\r\n  \"go_artifact_paths\": 0\r\n}\r\n"
+                    },
+                    {
+                        "name":  "stage-revised-evidence-and-report.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\cmd\\git.exe",
+                                     "add",
+                                     "--",
+                                     "docs/modernization/verification/closed-native-stages21-28-20261128",
+                                     ".plans/2026-11/open-pr-integration-20261117.md"
+                                 ],
+                        "seconds":  0.06961360003333539,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    },
+                    {
+                        "name":  "docs-revision-staged-exact-paths.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\cmd\\git.exe",
+                                     "diff",
+                                     "--cached",
+                                     "--name-status",
+                                     "--no-renames"
+                                 ],
+                        "seconds":  0.03646690002642572,
+                        "exit_code":  0,
+                        "stdout_sha256":  "f4fc89ba59c80957314c09821f2c4daf20a18bcb526278d2c9d98875972f6e1e",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "M\t.plans/2026-11/open-pr-integration-20261117.md\nM\tdocs/modernization/verification/closed-native-stages21-28-20261128/README.md\nM\tdocs/modernization/verification/closed-native-stages21-28-20261128/artifact-manifest.json\nM\tdocs/modernization/verification/closed-native-stages21-28-20261128/author-data-checks.json\nM\tdocs/modernization/verification/closed-native-stages21-28-20261128/disclosure-review.json\nM\tdocs/modernization/verification/closed-native-stages21-28-20261128/evidence.json\nA\tdocs/modernization/verification/closed-native-stages21-28-20261128/fixture-template-revision.json\nD\tdocs/modernization/verification/closed-native-stages21-28-20261128/payloads/5e3a6517a9fed3a329cea60d12915965720b37c2bb6a865880d3c0c05ed48feb.txt\nA\tdocs/modernization/verification/closed-native-stages21-28-20261128/payloads/5e3a6517a9fed3a329cea60d12915965720b37c2bb6a865880d3c0c05ed48feb.txt.template\nM\tdocs/modernization/verification/closed-native-stages21-28-20261128/reconstruct_sources.py\nM\tdocs/modernization/verification/closed-native-stages21-28-20261128/resource-disposition.json\nM\tdocs/modernization/verification/closed-native-stages21-28-20261128/source-bindings.json\nM\tdocs/modernization/verification/closed-native-stages21-28-20261128/source-provenance.json\n"
+                    },
+                    {
+                        "name":  "docs-revision-unstaged-after.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\cmd\\git.exe",
+                                     "diff",
+                                     "--name-only"
+                                 ],
+                        "seconds":  0.040067799971438944,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    },
+                    {
+                        "name":  "docs-revision-staged-status.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\cmd\\git.exe",
+                                     "status",
+                                     "--porcelain=v1",
+                                     "--untracked-files=all"
+                                 ],
+                        "seconds":  0.04553659993689507,
+                        "exit_code":  0,
+                        "stdout_sha256":  "6ec2e08c848963cc524cb8fa30367b418838484308cabde3c6692a6942931250",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "M  .plans/2026-11/open-pr-integration-20261117.md\nM  docs/modernization/verification/closed-native-stages21-28-20261128/README.md\nM  docs/modernization/verification/closed-native-stages21-28-20261128/artifact-manifest.json\nM  docs/modernization/verification/closed-native-stages21-28-20261128/author-data-checks.json\nM  docs/modernization/verification/closed-native-stages21-28-20261128/disclosure-review.json\nM  docs/modernization/verification/closed-native-stages21-28-20261128/evidence.json\nA  docs/modernization/verification/closed-native-stages21-28-20261128/fixture-template-revision.json\nR  docs/modernization/verification/closed-native-stages21-28-20261128/payloads/5e3a6517a9fed3a329cea60d12915965720b37c2bb6a865880d3c0c05ed48feb.txt -\u003e docs/modernization/verification/closed-native-stages21-28-20261128/payloads/5e3a6517a9fed3a329cea60d12915965720b37c2bb6a865880d3c0c05ed48feb.txt.template\nM  docs/modernization/verification/closed-native-stages21-28-20261128/reconstruct_sources.py\nM  docs/modernization/verification/closed-native-stages21-28-20261128/resource-disposition.json\nM  docs/modernization/verification/closed-native-stages21-28-20261128/source-bindings.json\nM  docs/modernization/verification/closed-native-stages21-28-20261128/source-provenance.json\n"
+                    }
+                ],
+    "tests_executed":  false,
+    "reviewed_utc":  "2026-11-28T19:15:24.4014278Z"
+}

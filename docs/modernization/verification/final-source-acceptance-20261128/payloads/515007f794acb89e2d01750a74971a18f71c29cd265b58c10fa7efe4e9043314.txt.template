@@ -1,0 +1,10 @@
+{
+  "product_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-cli-fixtures-20261128\\.scratch\\qualified-final-native-product\\bundle",
+  "source_epoch": "",
+  "product_version": "0.4.65",
+  "build_id": "44145ba809cd48969bf76097a6e64554",
+  "reverse_projection": "../mcphub.exe",
+  "canonical_entry_sha256": "61d91fb6242b2a12cce345addbd29be96d0596297005894a1d9de45a45118d82",
+  "product_sha256": "4de4dcbaf6e8a12582a9424d85cdc483c59b2a404631bc8073be2f5848bed33c",
+  "identity_sha256": "6cc55c5d6ef6a107bfc0a352d97c26b1687d61d3d4ca2bd9e1fd72d72b3e7533"
+}

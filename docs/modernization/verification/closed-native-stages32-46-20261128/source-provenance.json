@@ -1,0 +1,29 @@
+{
+  "schema": "closed-native-stages32-46-source-provenance-v1",
+  "Source5cf": {
+    "commit": "5cf16febc74e208ce5864efa976741dd6c47306e",
+    "tree": "10bdda2f5f009ce275fd50b79b76111510179ea7",
+    "tracked_files": 3882,
+    "tracked_bytes": 106029340,
+    "binding_originals": [
+      "source5cf/root-source5cf-freeze.json",
+      "source5cf/source5cf-input-sha256.json",
+      "source5cf/source5cf-git-map.json",
+      "source5cf/source5cf-index.txt",
+      "source5cf/freeze-source5cf-v1.ps1",
+      "source5cf/composed-d97-source-data-v1.json"
+    ],
+    "full_commands": "NOT_QUALIFIED_BY_THIS_CAPSULE"
+  },
+  "fixture_role_provenance": "../closed-native-stages21-28-20261128/fixture-template-revision.json",
+  "fixture_before_blob": "9d4a403e4d45794681a960ba357301506ef652eb",
+  "fixture_before_commit": "5ad374eb60cadb8ad56ea167e3fb06edb44bdc18",
+  "fixture_before_path": "internal/cli/supervise_prespawn_binary_gate_test.go",
+  "external_history": [
+    "../source267f-api-publication-tail-20261128/",
+    "../closed-native-stages21-28-20261128/"
+  ],
+  "scope": "Exact archived candidates, maps and receipts; no transfer of qualification between Sources",
+  "all_source_byte_pins": "source-bindings.json",
+  "public_go_payloads": ".go.txt or .go.txt.template only"
+}

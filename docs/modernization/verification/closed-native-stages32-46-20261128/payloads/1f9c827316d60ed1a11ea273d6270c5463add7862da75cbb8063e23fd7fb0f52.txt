@@ -1,0 +1,33 @@
+{
+  "schema": "closed-trace-binary-template-v1",
+  "original": {
+    "bytes": 2945227,
+    "sha256": "949ea4ed9d1463a19bfe194df9f3f8873f703d55cea5d9290b79251846f2e968"
+  },
+  "template": {
+    "bytes": 2967261,
+    "sha256": "8056e1a485431fb8ce3a5244a0db18832233047e01f256da1e1eca64f685dcce"
+  },
+  "published_gzip": {
+    "bytes": 628797,
+    "sha256": "f6f5c8f65d62cf994943552de6c4876d7bfab34f133ff4c7e46c93cf1dcc0786"
+  },
+  "gzip_mtime": 0,
+  "substitutions": [
+    {
+      "role": "approved_work_area",
+      "transform": "forward_slashes",
+      "marker": "@@CLOSED_TRACE_APPROVED_WORK_AREA_FORWARD_SLASHES@@",
+      "occurrences": 190
+    },
+    {
+      "role": "go_distribution_root",
+      "transform": "forward_slashes",
+      "marker": "@@CLOSED_TRACE_GO_DISTRIBUTION_ROOT_FORWARD_SLASHES@@",
+      "occurrences": 341
+    }
+  ],
+  "original_values_embedded": false,
+  "reconstructed_original_byte_equal": true,
+  "native_or_test_commands": false
+}

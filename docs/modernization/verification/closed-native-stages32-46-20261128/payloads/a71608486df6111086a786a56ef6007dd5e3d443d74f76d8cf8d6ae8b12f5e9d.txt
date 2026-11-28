@@ -1,0 +1,23 @@
+{
+  "schema": "data-candidate-artifact-manifest-v1",
+  "status": "PREPARED_NOT_EXECUTED",
+  "runnable": false,
+  "source_mutation": false,
+  "files": [
+    {
+      "path": "diagnostic-proposal.json",
+      "bytes": 14786,
+      "sha256": "0c1fb8d7cd5ebf74422aa9e9aaddc1a46c2ad32182022e6fe06d524b04545519"
+    },
+    {
+      "path": "go-tool-evidence.json",
+      "bytes": 12120,
+      "sha256": "aaaa58057f40c2036961a3dbdfad4ffb16cc707f2687d50df558b27001c9e8d9"
+    },
+    {
+      "path": "README.md",
+      "bytes": 9045,
+      "sha256": "5c2626dfac40fabd011ff9ec0e4d6929a1ef870d36a14d966e3eaa97654ded1f"
+    }
+  ]
+}

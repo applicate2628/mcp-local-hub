@@ -1,0 +1,35 @@
+{
+    "schema":  "root-final-source-published-duplicates-trash-v1",
+    "status":  "MOVED_TO_TRASH",
+    "files":  [
+                  {
+                      "path":  "docs/modernization/verification/cli-helper-dispatch-2026-11-21/README.md",
+                      "sha256":  "8faad520992064cfedb69d100f8d075789523c9e02c6670079f0e2e8ecfcfb04",
+                      "bytes":  27247,
+                      "public_blob_sha1":  "ed4273700b5caba30efcbf38cab239296479fc6f",
+                      "destination":  "@@RECOVERY_FINAL_REPLAY_TRASH_BASE_JSON@@\\mcp-final-source-duplicate-docs-20261128\\README.md"
+                  },
+                  {
+                      "path":  "docs/modernization/verification/cli-helper-dispatch-2026-11-21/cli-evidence.zip",
+                      "sha256":  "1066444ea05979beef6ab3eeb268a56b1c4fa9c1cb0cafa6f71dd4a5c1287b45",
+                      "bytes":  861392,
+                      "public_blob_sha1":  "73988cbd2292953d06e2c454f66761147cee612b",
+                      "destination":  "@@RECOVERY_FINAL_REPLAY_TRASH_BASE_JSON@@\\mcp-final-source-duplicate-docs-20261128\\cli-evidence.zip"
+                  },
+                  {
+                      "path":  "docs/modernization/verification/cli-helper-dispatch-2026-11-21/source-inputs.json",
+                      "sha256":  "d7d03eb114e1e456a11b728a6dc07b4c389e1a9071e8f3b2942dce86c21694d4",
+                      "bytes":  2677,
+                      "public_blob_sha1":  "3e49aa916fd7055f72804db90aade3da050f19b7",
+                      "destination":  "@@RECOVERY_FINAL_REPLAY_TRASH_BASE_JSON@@\\mcp-final-source-duplicate-docs-20261128\\source-inputs.json"
+                  }
+              ],
+    "files_count":  3,
+    "bytes_total":  891316,
+    "preserved_public_commit":  "8dad3c0001a5cee5f25616c6a761f6bfdc8f30ab",
+    "reason":  "Octopus retained three old docs omitted by the exact current f780 documentation tree; all are already preserved byte-for-byte in published PR history",
+    "permanent_delete":  false,
+    "native_commands_executed":  false,
+    "source_code_changes":  false,
+    "merge47_audit_sha256":  "9364e19dccf303faca094e0963424a871f0635dbe610203eb85708bb83ed82a0"
+}

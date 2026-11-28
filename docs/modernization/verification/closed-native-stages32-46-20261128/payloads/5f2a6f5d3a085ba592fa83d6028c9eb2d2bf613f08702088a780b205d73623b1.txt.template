@@ -1,0 +1,129 @@
+{
+  "run": "runs/cache-acceptance-stage-20261128-v37",
+  "source": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\pub666-cli-fixtures-20261128",
+  "head": "a130f1582bdd5b844c2ab5389e0ebc6b3734fdeb",
+  "environment": {
+    "GIT_OPTIONAL_LOCKS": "0",
+    "GIT_TERMINAL_PROMPT": "0",
+    "GIT_NO_REPLACE_OBJECTS": "1",
+    "GIT_NO_LAZY_FETCH": "1"
+  },
+  "observed_files": [
+    "internal/api/default_client_scope_test.go",
+    "internal/api/install_hub_reconcile_test.go",
+    "internal/api/install_test.go",
+    "internal/api/install_parsed_manifest_test.go",
+    "internal/api/install_parsed_manifest_lane_b_test.go",
+    "internal/api/attach_client_apply.go",
+    "internal/api/attach_client_plan_windows_test.go",
+    "internal/cli/supervisor_controller_orphan_reap_test.go",
+    "internal/process/run_strictly_contained_windows_test.go",
+    "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\apply-d97-overlap-v1.ps1"
+  ],
+  "steps": [
+    {
+      "name": "unmerged-index-before-resolution",
+      "argv": [
+        "git",
+        "ls-files",
+        "--unmerged"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "apply-exact-overlap-resolution",
+      "argv": [
+        "powershell.exe",
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\apply-d97-overlap-v1.ps1"
+      ],
+      "timeout": 30,
+      "mutates_inputs": true
+    },
+    {
+      "name": "format-overlap-resolution",
+      "argv": [
+        "gofmt",
+        "-w",
+        "internal/cli/supervisor_controller_orphan_reap_test.go",
+        "internal/process/run_strictly_contained_windows_test.go"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "stage-overlap-resolution",
+      "argv": [
+        "git",
+        "add",
+        "--",
+        "internal/cli/supervisor_controller_orphan_reap_test.go",
+        "internal/process/run_strictly_contained_windows_test.go"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "merged-code-whitespace-check",
+      "argv": [
+        "git",
+        "diff",
+        "--cached",
+        "--check",
+        "--",
+        "internal"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "unmerged-index-after-resolution",
+      "argv": [
+        "git",
+        "ls-files",
+        "--unmerged"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "own-source-changes-from-common-base",
+      "argv": [
+        "git",
+        "diff",
+        "--name-status",
+        "5ad374eb60cadb8ad56ea167e3fb06edb44bdc18",
+        "a130f1582bdd5b844c2ab5389e0ebc6b3734fdeb"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "public-d97-complete-git-tree",
+      "argv": [
+        "git",
+        "ls-tree",
+        "-r",
+        "d97d2430f0e7f2ff2f985372e609210f427d8f65"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "composed-source-complete-index",
+      "argv": [
+        "git",
+        "ls-files",
+        "--stage"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source-status-after-resolution",
+      "argv": [
+        "git",
+        "status",
+        "--porcelain=v1",
+        "--untracked-files=all"
+      ],
+      "timeout": 30
+    }
+  ]
+}

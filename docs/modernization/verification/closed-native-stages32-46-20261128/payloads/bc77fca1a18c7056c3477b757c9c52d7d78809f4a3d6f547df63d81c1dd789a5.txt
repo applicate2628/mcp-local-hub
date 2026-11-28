@@ -1,0 +1,231 @@
+{
+  "schema": "api-parsed-manifest-test-fixture-candidate-v1",
+  "status": "DATA_CANDIDATE_NOT_APPLIED",
+  "base_source": {
+    "commit": "267f076500b982475b57be45e8a7d8a03edcc2a6",
+    "tree": "d9636aa81dbcb995934a5ee1e51331b0a10af55f",
+    "file_count": 3369,
+    "binding": "Root-selected Source267f; both API source files independently read and SHA matched unchanged accepted Source59f bytes."
+  },
+  "historical_diagnostic": {
+    "root_receiving": "inputs-successor33-v1/namespace-diagnostic-v2-root-data.json",
+    "sha256": "a57f37f1f9c831c34eb3679d15856e9bee3b06f7b02ebc736bad1bf78494a341",
+    "classification": "FAIL/CLOSED",
+    "original_exit_code": 2,
+    "data_verification": "PASS",
+    "changed_source_qualification": "NOT_RUN"
+  },
+  "scope": {
+    "production_files_changed": 0,
+    "test_files_changed": 2,
+    "generic_test_roots": 12,
+    "typed_negative_test_roots": 2,
+    "missing_runtime_image_premise_test_roots": 1,
+    "changed_test_roots": 15,
+    "test_selectors_or_deadlines_changed": false,
+    "assembly_or_prepared_invocation_forged": false,
+    "global_serena_fixture_changed": false,
+    "original_migration14_and_native2_changed": false
+  },
+  "patch": {
+    "path": "api-parsed-fixtures.patch",
+    "bytes": 12566,
+    "sha256": "d7a163728b68afe15f94a486a357f2d3ffa1033491f411515769dc223f56613a"
+  },
+  "files": [
+    {
+      "path": "internal/api/install_parsed_manifest_test.go",
+      "before": {
+        "bytes": 145888,
+        "sha256": "1d398fe918ee16a47d5bada78c81ec8ead88dbe3e235fd66210dadc6143435ed"
+      },
+      "after": {
+        "bytes": 146851,
+        "sha256": "8a472f2ebf5122cd892cbdff0760bd8b0b9cacef3dde51433e76cf036ab842f7"
+      },
+      "data_patch_forward_exact": true,
+      "data_patch_reverse_exact": true,
+      "afterimage": "install_parsed_manifest_test.go.after.txt"
+    },
+    {
+      "path": "internal/api/install_parsed_manifest_lane_b_test.go",
+      "before": {
+        "bytes": 17748,
+        "sha256": "f699a65e7a1a276994c07435b8247065a51bed8d07e05ddc9ad7023d611a3309"
+      },
+      "after": {
+        "bytes": 17810,
+        "sha256": "49640c31e9c6979acf5fe8de734526dd8493b41cf8e573f29fccf6fa413290ad"
+      },
+      "data_patch_forward_exact": true,
+      "data_patch_reverse_exact": true,
+      "afterimage": "install_parsed_manifest_lane_b_test.go.after.txt"
+    }
+  ],
+  "tests": [
+    {
+      "name": "TestInstallParsedManifest_NoSchedulerOnNoWork",
+      "path": "internal/api/install_parsed_manifest_test.go",
+      "before_line": 537,
+      "after_line": 542,
+      "category": "generic_install_foundation",
+      "invariant": "Working scheduler remains unavailable; real dynamic workspace still writes an intent."
+    },
+    {
+      "name": "TestInstallParsedManifest_DefersDaemonSpawn",
+      "path": "internal/api/install_parsed_manifest_test.go",
+      "before_line": 577,
+      "after_line": 582,
+      "category": "generic_install_foundation",
+      "invariant": "Nonempty fan-out writes intent while scheduler Run count remains zero."
+    },
+    {
+      "name": "TestInstallParsedManifest_FansOutPerWorkspaceDaemons",
+      "path": "internal/api/install_parsed_manifest_test.go",
+      "before_line": 645,
+      "after_line": 650,
+      "category": "generic_install_foundation",
+      "invariant": "Two expected workspace rows, sibling preservation, task/port/workspace/RuntimeSpec/child-argv assertions remain; filter uses m.Name."
+    },
+    {
+      "name": "TestInstallParsedManifest_FanOut_AuditsWorkspaceTasks",
+      "path": "internal/api/install_parsed_manifest_test.go",
+      "before_line": 820,
+      "after_line": 825,
+      "category": "generic_install_foundation",
+      "invariant": "Both subcases use the same generic fixture; exact manifest hash admits the negative to audit, errors.Is proves the injected original audit failure, and intent must remain absent."
+    },
+    {
+      "name": "TestInstallParsedManifest_PreservesPriorMaintenanceTimers",
+      "path": "internal/api/install_parsed_manifest_test.go",
+      "before_line": 1038,
+      "after_line": 1045,
+      "category": "generic_install_foundation",
+      "invariant": "Target timer Name/Server/Args follow m.Name; both target disabled timer and sibling remain byte-equivalent."
+    },
+    {
+      "name": "TestInstallParsedManifest_WorkspaceScoped_SkipsPrune",
+      "path": "internal/api/install_parsed_manifest_test.go",
+      "before_line": 1340,
+      "after_line": 1347,
+      "category": "generic_install_foundation",
+      "invariant": "Seeded task and List prefix both follow m.Name, matching production prune prefix, so deleting the owned task still fails."
+    },
+    {
+      "name": "TestInstallParsedManifest_FiltersStaleWorkspaceRows",
+      "path": "internal/api/install_parsed_manifest_test.go",
+      "before_line": 1394,
+      "after_line": 1401,
+      "category": "generic_install_foundation",
+      "invariant": "Filter uses m.Name; exactly one live workspace survives and stale task/audit assertions remain."
+    },
+    {
+      "name": "TestInstallParsedManifest_RefusesSpecBearingWriteWhileSupervisorRunning",
+      "path": "internal/api/install_parsed_manifest_test.go",
+      "before_line": 1660,
+      "after_line": 1667,
+      "category": "generic_install_foundation",
+      "invariant": "Real held singleton still reaches the shared runtime_spec gate; refusal text, absent spec-bearing intent, and durable audit remain."
+    },
+    {
+      "name": "TestInstallParsedManifest_SpecBearingWrite_BypassedWhenCallerHoldsMatchingLock",
+      "path": "internal/api/install_parsed_manifest_test.go",
+      "before_line": 1759,
+      "after_line": 1766,
+      "category": "generic_install_foundation",
+      "invariant": "Real exact held token still proves running, commits runtime_spec, and emits the allowed-under-lock audit; preparation-owner semantics stay in separate real-Serena tests."
+    },
+    {
+      "name": "TestInstallParsedManifest_SpecBearingWrite_StillRefusesWithoutToken",
+      "path": "internal/api/install_parsed_manifest_test.go",
+      "before_line": 1826,
+      "after_line": 1833,
+      "category": "generic_install_foundation",
+      "invariant": "Same held-lock, runtime_spec and zero-token negative still reaches the shared gate and requires its refusal/audit."
+    },
+    {
+      "name": "TestInstallParsedManifest_KillsDroppedWorkspaceRowAfterNudgeOnly",
+      "path": "internal/api/install_parsed_manifest_lane_b_test.go",
+      "before_line": 124,
+      "after_line": 124,
+      "category": "generic_install_foundation",
+      "invariant": "Prior rows are built from the same m; exact ipc-status/nudge/kill-pid order, dropped PID and no port kill remain."
+    },
+    {
+      "name": "TestInstallParsedManifest_PrunesStopsForDroppedWorkspaceRows",
+      "path": "internal/api/install_parsed_manifest_lane_b_test.go",
+      "before_line": 362,
+      "after_line": 362,
+      "category": "generic_install_foundation",
+      "invariant": "Prior rows are built from the same m; surviving row and dropped-row stop cleanup assertions remain."
+    },
+    {
+      "name": "TestInstallParsedManifest_SpecBearingWrite_RefusesWhenBypassLockPathMismatches",
+      "path": "internal/api/install_parsed_manifest_test.go",
+      "before_line": 1873,
+      "after_line": 1878,
+      "category": "typed_invalid_token_refusal",
+      "invariant": "Real foreign token must produce RuntimeProductImageError with the exclusion cause and leave intent absent; current earlier preflight boundary is explicit."
+    },
+    {
+      "name": "TestInstallParsedManifest_SpecBearingWrite_RefusesWhenBypassLockAlreadyReleased",
+      "path": "internal/api/install_parsed_manifest_test.go",
+      "before_line": 1927,
+      "after_line": 1932,
+      "category": "typed_invalid_token_refusal",
+      "invariant": "Original token is minted then released and a different live handle reholds the path; typed exclusion and absent intent remain required."
+    },
+    {
+      "name": "TestBuildMergedSupervisorIntent_FullInstall_BlankServerRowNotDuplicated",
+      "path": "internal/api/install_parsed_manifest_test.go",
+      "before_line": 3282,
+      "after_line": 3288,
+      "category": "runtime_image_fixture_premise",
+      "invariant": "Existing runtime-image helper supplies only the missing premise; exact legacy row deduplication, fresh descriptor and sibling assertions are unchanged."
+    }
+  ],
+  "preserved_real_serena_contract_tests": [
+    "TestParsedInstallUnderQuietLockKeepsPreacquiredInvocationGate",
+    "TestPrepareSerenaParsedInstallRefusesAlreadyAcquiredScope",
+    "TestParsedSerenaInvocationValidatedWhenWorkspaceSelectionIsEmpty",
+    "TestRuntimeProductUnderSupervisorLockRequiresExactHeldToken",
+    "TestRuntimeProductUnderSupervisorLockPreservesNativeAdmission"
+  ],
+  "static_validation": {
+    "full_file_patch_forward_and_reverse": true,
+    "exact_changed_test_functions": [
+      "TestInstallParsedManifest_NoSchedulerOnNoWork",
+      "TestInstallParsedManifest_DefersDaemonSpawn",
+      "TestInstallParsedManifest_FansOutPerWorkspaceDaemons",
+      "TestInstallParsedManifest_FanOut_AuditsWorkspaceTasks",
+      "TestInstallParsedManifest_PreservesPriorMaintenanceTimers",
+      "TestInstallParsedManifest_WorkspaceScoped_SkipsPrune",
+      "TestInstallParsedManifest_FiltersStaleWorkspaceRows",
+      "TestInstallParsedManifest_RefusesSpecBearingWriteWhileSupervisorRunning",
+      "TestInstallParsedManifest_SpecBearingWrite_BypassedWhenCallerHoldsMatchingLock",
+      "TestInstallParsedManifest_SpecBearingWrite_StillRefusesWithoutToken",
+      "TestInstallParsedManifest_SpecBearingWrite_RefusesWhenBypassLockPathMismatches",
+      "TestInstallParsedManifest_SpecBearingWrite_RefusesWhenBypassLockAlreadyReleased",
+      "TestBuildMergedSupervisorIntent_FullInstall_BlankServerRowNotDuplicated",
+      "TestInstallParsedManifest_KillsDroppedWorkspaceRowAfterNudgeOnly",
+      "TestInstallParsedManifest_PrunesStopsForDroppedWorkspaceRows"
+    ],
+    "other_function_bodies_unchanged": true,
+    "native_executions": 0,
+    "source_writes": 0,
+    "tests_run": 0
+  },
+  "native_validation": {
+    "go_compile": "NOT_RUN",
+    "gofmt": "NOT_RUN",
+    "tests_default": "NOT_RUN",
+    "tests_test_state_path_env": "NOT_RUN",
+    "literal_full_gates": "NOT_RUN"
+  },
+  "limitations": [
+    "Static DATA reconstruction proves the exact two-file delta, not Go compilation or runtime PASS.",
+    "Generic fixture cases exercise shared install foundation behavior; they do not qualify Serena package preparation.",
+    "This patch does not address remaining API timing, Product-image, or Codex alias failures owned by the parent.",
+    "The original agreed expected-refusal item remains UNIDENTIFIED and is not replaced by these negative tests."
+  ]
+}

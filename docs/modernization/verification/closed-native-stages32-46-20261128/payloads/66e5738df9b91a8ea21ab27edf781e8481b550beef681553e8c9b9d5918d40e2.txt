@@ -1,0 +1,46 @@
+diff --git a/internal/cli/supervisor_controller_orphan_reap_test.go b/internal/cli/supervisor_controller_orphan_reap_test.go
+index 57937cb9ea9c2c20afb498cfef0a75cbf414f2cf..2645f98f7ecf128a7ecadd0cd8594300b457b16c 100644
+--- a/internal/cli/supervisor_controller_orphan_reap_test.go
++++ b/internal/cli/supervisor_controller_orphan_reap_test.go
+@@ -4,7 +4,9 @@
+ 	"context"
+ 	"errors"
+ 	"fmt"
++	"os"
+ 	"path/filepath"
++	"runtime"
+ 	"strings"
+ 	"sync"
+ 	"sync/atomic"
+@@ -165,6 +167,8 @@
+ 	// Register the controller handler and start the real loop.
+ 	loop.RegisterHandler(h.ctrl.handleLoopEvent)
+ 	loopDone := make(chan struct{})
++	// Cancellation cannot interrupt an in-flight handler. Join this original
++	// loop before the earlier event-log and TempDir cleanup callbacks run.
+ 	t.Cleanup(func() {
+ 		cancel()
+ 		<-loopDone
+@@ -197,6 +201,10 @@
+ 	select {
+ 	case <-done:
+ 	case <-time.After(5 * time.Second):
++		// Record the original handler stacks before cleanup joins the loop.
++		stacks := make([]byte, 1<<20)
++		n := runtime.Stack(stacks, true)
++		fmt.Fprintf(os.Stderr, "reap test harness barrier timeout before cleanup (goroutine stacks truncated=%t):\n%s", n == len(stacks), stacks[:n])
+ 		h.t.Fatal("reap test harness sync timed out (loop wedged?)")
+ 	}
+ }
+diff --git a/internal/process/run_strictly_contained_windows_test.go b/internal/process/run_strictly_contained_windows_test.go
+index 3034a398598215aa8162a08b6884354e6408e7e3..199c1e2ddb5a678fff166bcd902ff81a5c462340 100644
+--- a/internal/process/run_strictly_contained_windows_test.go
++++ b/internal/process/run_strictly_contained_windows_test.go
+@@ -101,6 +101,7 @@
+ 			}
+ 			cmd := exec.Command(os.Args[0], "-test.run=^TestRunStrictlyContained_WindowsTimeoutProofWindowFastAndSlow$")
+ 			cmd.Env = append(os.Environ(), "MCPHUB_STRICT_PROOF_WINDOW_HELPER=1")
++			NoConsole(cmd)
+ 			native := job.terminationOperations()
+ 			clock := time.Now()
+ 			firstWait := time.Time{}

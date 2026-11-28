@@ -1,0 +1,2 @@
+[work/cli-fixture-reuse-20261128-v1 53594be3] test(api): align installation fixtures with current admission contracts
+ 5 files changed, 195 insertions(+), 150 deletions(-)
