@@ -182,7 +182,14 @@ type reconcileTestFixture struct {
 
 func newReconcileTestFixture(t *testing.T, intent *api.SupervisorIntentFile) *reconcileTestFixture {
 	t.Helper()
-	tmpHome := apitest.HardenedTempDir(t)
+	return newReconcileTestFixtureWithStateDir(t, intent, "")
+}
+
+func newReconcileTestFixtureWithStateDir(t *testing.T, intent *api.SupervisorIntentFile, tmpHome string) *reconcileTestFixture {
+	t.Helper()
+	if tmpHome == "" {
+		tmpHome = apitest.HardenedTempDir(t)
+	}
 	// handleReconcile's apply-mode branch now calls
 	// RepairSerenaIntentFromRegistry(deps.stateDir), which resolves the
 	// WORKSPACE REGISTRY through api.DefaultRegistryPath() — a resolver

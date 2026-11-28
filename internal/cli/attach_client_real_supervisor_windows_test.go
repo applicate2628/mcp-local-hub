@@ -106,7 +106,7 @@ func TestRestore_NoRestart_RealSupervisorOccupiedPortAndReceiptRollback(t *testi
 	if err := api.WriteSupervisorIntent(filepath.Join(stateDir, "supervisor-intent.json"), intent); err != nil {
 		t.Fatal(err)
 	}
-	conn, reader, stop := startSuperviseForIPCTest(t, stateDir)
+	conn, reader, _, stop := startSuperviseForIPCTest(t, stateDir)
 	stopped := false
 	defer func() {
 		if !stopped {

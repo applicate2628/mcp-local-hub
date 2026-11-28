@@ -87,19 +87,26 @@ func TestRespawnArmGen_NormalBackoffFiresEachArm(t *testing.T) {
 
 	const backoff = 50 * time.Millisecond
 
-	// Arm → fire → re-arm → fire. The first timer fully fires (and would drive the
-	// transition) before the second arm, so the second arm is the latest at its own
-	// fire time. Neither is superseded.
-	ctrl.armRespawnBackoffTimer(d, d.TaskName, backoff)
-	time.Sleep(4 * backoff)
-	if got := spawns.Load(); got != 1 {
-		t.Fatalf("first arm did not fire: %d spawns, want 1", got)
+	spawned := make(chan int32, 2)
+	ctrl.spawn = func(api.SupervisorDaemon) error {
+		spawned <- spawns.Add(1)
+		return nil
 	}
 
-	ctrl.armRespawnBackoffTimer(d, d.TaskName, backoff)
-	time.Sleep(4 * backoff)
-	if got := spawns.Load(); got != 2 {
-		t.Fatalf("normal backoff re-arm was wrongly dropped by the generation guard: %d spawns, want 2 (the guard must only drop genuinely-superseded coincident timers)", got)
+	// Observe each actual spawn before re-arming. Elapsed sleep time alone cannot
+	// establish timer delivery or completion of the preceding event-log write.
+	for want := int32(1); want <= 2; want++ {
+		ctrl.armRespawnBackoffTimer(d, d.TaskName, backoff)
+		select {
+		case got := <-spawned:
+			if got != want {
+				t.Fatalf("arm %d produced spawn count %d, want %d", want, got, want)
+			}
+		case <-time.After(5 * time.Second):
+			// This bounds a missing callback without treating scheduling latency as
+			// proof that the generation guard rejected the arm.
+			t.Fatalf("arm %d did not reach the spawn callback: %d spawns, want %d", want, spawns.Load(), want)
+		}
 	}
 }
 

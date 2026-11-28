@@ -1302,10 +1302,11 @@ func (f *fakeQuiesceDrainer) Drain(ctx context.Context, timeoutMs int) QuiesceRe
 // + a cleanup function that triggers graceful exit. The bufio.Reader
 // is positioned past the hello frame so callers can immediately send
 // IPC requests.
-func startSuperviseForIPCTest(t *testing.T, tmpHome string) (net.Conn, *bufio.Reader, func()) {
+func startSuperviseForIPCTest(t *testing.T, tmpHome string) (net.Conn, *bufio.Reader, <-chan error, func()) {
 	t.Helper()
 	exitCh := make(chan struct{}, 1)
 	cleanupExit := setSuperviseTestExitCh(exitCh)
+	ctx, cancel := context.WithCancel(context.Background())
 
 	cmd := newSuperviseCmd()
 	cmd.SetArgs([]string{})
@@ -1313,53 +1314,63 @@ func startSuperviseForIPCTest(t *testing.T, tmpHome string) (net.Conn, *bufio.Re
 	cmd.SilenceUsage = true
 
 	done := make(chan error, 1)
-	go func() { done <- cmd.Execute() }()
+	returned := make(chan struct{})
+	var conn net.Conn
+	cleanup := sync.OnceFunc(func() {
+		if conn != nil {
+			_ = conn.Close()
+		}
+		cancel()
+		// The command owns process-global test seams and stderr redirection.
+		// Keep them intact until its original invocation has returned.
+		<-returned
+		cleanupExit()
+	})
+	t.Cleanup(cleanup)
+	ready := false
+	defer func() {
+		if !ready {
+			cleanup()
+		}
+	}()
+	go func() {
+		defer close(returned)
+		done <- cmd.ExecuteContext(ctx)
+		close(done)
+	}()
 
 	sidecar := filepath.Join(tmpHome, "supervisor.lock.owner.json")
 	if !waitForFile(sidecar, 3*time.Second) {
-		cleanupExit()
 		t.Fatalf("supervisor.lock.owner.json never appeared under %s", tmpHome)
 	}
 
 	pipePath := defaultPipePathOS(tmpHome)
-	var conn net.Conn
 	var dialErr error
 	dialDeadline := time.Now().Add(3 * time.Second)
 	for time.Now().Before(dialDeadline) {
+		select {
+		case <-returned:
+			t.Fatalf("supervise returned before IPC readiness: %v", <-done)
+		default:
+		}
 		conn, dialErr = dialSuperviseIPC(pipePath)
 		if dialErr == nil {
 			break
 		}
 		time.Sleep(50 * time.Millisecond)
 	}
-	if dialErr != nil {
-		cleanupExit()
+	if conn == nil {
 		t.Fatalf("dial supervise IPC: %v", dialErr)
 	}
 	_ = conn.SetReadDeadline(time.Now().Add(5 * time.Second))
 
 	reader := bufio.NewReader(conn)
 	if _, err := reader.ReadString('\n'); err != nil {
-		_ = conn.Close()
-		cleanupExit()
 		t.Fatalf("read hello: %v", err)
 	}
 	waitForSupervisorReadyIPC(t, conn, reader)
-
-	cleanup := func() {
-		_ = conn.Close()
-		select {
-		case exitCh <- struct{}{}:
-		default:
-		}
-		select {
-		case <-done:
-		case <-time.After(3 * time.Second):
-			t.Log("supervise did not exit on test-exit signal within 3s")
-		}
-		cleanupExit()
-	}
-	return conn, reader, cleanup
+	ready = true
+	return conn, reader, done, cleanup
 }
 
 func waitForSupervisorReadyIPC(t *testing.T, conn net.Conn, reader *bufio.Reader) {
@@ -1479,7 +1490,7 @@ func TestSupervise_IPC_QuiesceTimersTwoFrames(t *testing.T) {
 	})
 	defer restoreFactory()
 
-	conn, reader, cleanup := startSuperviseForIPCTest(t, tmpHome)
+	conn, reader, _, cleanup := startSuperviseForIPCTest(t, tmpHome)
 	defer cleanup()
 
 	req := api.IPCRequest{ID: 42, Cmd: "quiesce-timers", Args: map[string]any{"timeout_ms": 30000}}
@@ -1555,7 +1566,7 @@ func TestSupervise_IPC_QuiesceTimersDrainTimeout(t *testing.T) {
 	})
 	defer restoreFactory()
 
-	conn, reader, cleanup := startSuperviseForIPCTest(t, tmpHome)
+	conn, reader, _, cleanup := startSuperviseForIPCTest(t, tmpHome)
 	defer cleanup()
 
 	req := api.IPCRequest{ID: 99, Cmd: "quiesce-timers", Args: map[string]any{"timeout_ms": 100}}
@@ -1605,55 +1616,8 @@ func TestSupervise_IPC_ExitGracefulInitiates(t *testing.T) {
 	tmpHome := apitest.HardenedTempDir(t)
 	t.Setenv("MCPHUB_STATE_DIR_OVERRIDE", tmpHome)
 
-	// We do NOT install the test-exit channel — the IPC exit verb
-	// itself must drive shutdown. Set it up just so cleanup can stop
-	// the supervisor if the verb misfires.
-	exitCh := make(chan struct{}, 1)
-	cleanupExit := setSuperviseTestExitCh(exitCh)
-	defer cleanupExit()
-
-	cmd := newSuperviseCmd()
-	cmd.SetArgs([]string{})
-	cmd.SilenceErrors = true
-	cmd.SilenceUsage = true
-
-	done := make(chan error, 1)
-	go func() { done <- cmd.Execute() }()
-
-	sidecar := filepath.Join(tmpHome, "supervisor.lock.owner.json")
-	if !waitForFile(sidecar, 3*time.Second) {
-		select {
-		case exitCh <- struct{}{}:
-		default:
-		}
-		t.Fatalf("sidecar never appeared")
-	}
-
-	pipePath := defaultPipePathOS(tmpHome)
-	var conn net.Conn
-	var dialErr error
-	for deadline := time.Now().Add(3 * time.Second); time.Now().Before(deadline); {
-		conn, dialErr = dialSuperviseIPC(pipePath)
-		if dialErr == nil {
-			break
-		}
-		time.Sleep(50 * time.Millisecond)
-	}
-	if dialErr != nil {
-		select {
-		case exitCh <- struct{}{}:
-		default:
-		}
-		t.Fatalf("dial: %v", dialErr)
-	}
-	defer conn.Close()
-	_ = conn.SetReadDeadline(time.Now().Add(5 * time.Second))
-
-	reader := bufio.NewReader(conn)
-	if _, err := reader.ReadString('\n'); err != nil {
-		t.Fatalf("read hello: %v", err)
-	}
-	waitForSupervisorReadyIPC(t, conn, reader)
+	conn, reader, done, cleanup := startSuperviseForIPCTest(t, tmpHome)
+	defer cleanup()
 
 	req := api.IPCRequest{ID: 43, Cmd: "exit", Args: map[string]any{"graceful": true, "timeout_ms": 5000}}
 	reqBody, _ := json.Marshal(req)
@@ -1684,13 +1648,6 @@ func TestSupervise_IPC_ExitGracefulInitiates(t *testing.T) {
 			t.Fatalf("supervise exited with err: %v", err)
 		}
 	case <-time.After(3 * time.Second):
-		// Fall back: trigger test-exit so cleanup doesn't hang the
-		// test binary, but flag the timeout as a failure first.
-		select {
-		case exitCh <- struct{}{}:
-		default:
-		}
-		<-done
 		t.Fatal("supervisor did not exit within 3s after IPC exit{graceful:true}")
 	}
 }
@@ -1802,7 +1759,7 @@ func TestSupervise_IPC_VersionPinning(t *testing.T) {
 	tmpHome := apitest.HardenedTempDir(t)
 	t.Setenv("MCPHUB_STATE_DIR_OVERRIDE", tmpHome)
 
-	conn, reader, cleanup := startSuperviseForIPCTest(t, tmpHome)
+	conn, reader, _, cleanup := startSuperviseForIPCTest(t, tmpHome)
 	defer cleanup()
 
 	req := api.IPCRequest{Version: 2, ID: 7, Cmd: "status"}

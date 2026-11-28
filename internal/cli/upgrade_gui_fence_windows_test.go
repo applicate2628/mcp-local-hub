@@ -166,9 +166,7 @@ func TestUpgradeCurrentAutorunOffSettlesBeforeOuterFenceRelease(t *testing.T) {
 			var output bytes.Buffer
 			cmd.SetOut(&output)
 			settings := api.SettingsPath()
-			if err := os.MkdirAll(filepath.Dir(settings), 0o700); err != nil {
-				t.Fatal(err)
-			}
+			apitest.HardenedDir(t, filepath.Dir(settings))
 			before := []byte("gui.autorun_enabled: \"false\"\nother.preference: retained\n")
 			writeStateSidecarBytes(t, settings, before)
 			backend := &fakeAutostartBackend{installed: true}

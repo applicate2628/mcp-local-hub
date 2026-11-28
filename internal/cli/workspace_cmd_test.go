@@ -21,6 +21,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"mcp-local-hub/internal/api"
+	"mcp-local-hub/internal/api/apitest"
 	"mcp-local-hub/internal/config"
 	"mcp-local-hub/internal/process"
 	"mcp-local-hub/internal/scheduler"
@@ -1982,7 +1983,18 @@ func TestWorkspaceRegisterSerena_NativePreparationProducerToTerminalFrame(t *tes
 		})
 	}
 	before.Daemons = append(before.Daemons, api.BuildBuiltinRouteDaemon(image, DefaultRouteDaemonPort))
-	fx := newReconcileTestFixture(t, before)
+	// Native dependency builds add deep paths below this owned state root.
+	// Avoid t.TempDir's long test-name prefix while retaining a private DACL.
+	shortRoot, err := os.MkdirTemp("", "wp-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := os.RemoveAll(shortRoot); err != nil {
+			t.Errorf("remove isolated workspace state: %v", err)
+		}
+	})
+	fx := newReconcileTestFixtureWithStateDir(t, before, apitest.HardenedDir(t, shortRoot))
 	before, err = api.ReadSupervisorIntent(filepath.Join(fx.deps.stateDir, "supervisor-intent.json"))
 	if err != nil || before.HasRuntimeSpecRow() {
 		t.Fatal("original absence capture failed")

@@ -399,7 +399,7 @@ transport: native-http
 command: go
 base_args:
   - --from
-  - git+https://example/serena
+  - git+https://github.com/oraios/serena@5e4f5cd173c7ff3eed37ee3f1de6c266b937c5dc
   - serena
   - start-mcp-server
   - --transport
@@ -426,7 +426,7 @@ transport: native-http
 command: go
 base_args:
   - --from
-  - git+https://example/serena
+  - git+https://github.com/oraios/serena@5e4f5cd173c7ff3eed37ee3f1de6c266b937c5dc
   - serena
 daemon_template:
   context: codex

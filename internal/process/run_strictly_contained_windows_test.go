@@ -102,35 +102,65 @@ func TestRunStrictlyContained_WindowsTimeoutProofWindowFastAndSlow(t *testing.T)
 			cmd := exec.Command(os.Args[0], "-test.run=^TestRunStrictlyContained_WindowsTimeoutProofWindowFastAndSlow$")
 			cmd.Env = append(os.Environ(), "MCPHUB_STRICT_PROOF_WINDOW_HELPER=1")
 			NoConsole(cmd)
-			// Model the proof window instead of asserting that the host must
-			// signal a terminated process within 50ms. The original native
-			// handle must still really signal before positive settlement.
-			// Real-time timeout acceptance is covered separately above.
-			virtual := time.Unix(0, 0)
-			start := virtual
-			queries := 0
-			nativeAccounting := job.terminationOperations().accounting
-			var initial jobObjectBasicAccountingInformation
-			realSignaled := false
+			native := job.terminationOperations()
+			clock := time.Now()
+			firstWait := time.Time{}
+			var originalHandle windows.Handle
+			nativeSignalReceived, realSignaled := false, false
 			job.terminationOps = &jobTerminationOps{
-				now:   func() time.Time { return virtual },
-				sleep: func(d time.Duration) { virtual = virtual.Add(d) },
-				accounting: func(got *Job) (jobObjectBasicAccountingInformation, error) {
-					queries++
-					if queries == 1 {
-						var err error
-						initial, err = nativeAccounting(got)
-						return initial, err
+				openProcess: func(pid uint32) (windows.Handle, error) {
+					h, openErr := native.openProcess(pid)
+					if openErr == nil && pid == uint32(cmd.Process.Pid) {
+						// Borrow the member handle already owned by TerminateAll.
+						originalHandle = h
 					}
-					// Only the post-termination accounting phase is modeled. Keep
-					// the real captured lifetime count; it is not always one.
-					return jobObjectBasicAccountingInformation{TotalProcesses: initial.TotalProcesses}, nil
+					return h, openErr
 				},
+				terminate: func(job *Job) error {
+					if err := native.terminate(job); err != nil {
+						return err
+					}
+					if originalHandle == 0 {
+						return errors.New("fixture did not capture its original member handle")
+					}
+					// Receive real exit and same-Job accounting before the model clock.
+					// One native deadline bounds synchronization, not exit latency.
+					syncDeadline := native.now().Add(5 * time.Second)
+					for {
+						status, waitErr := windows.WaitForSingleObject(originalHandle, 0)
+						info, accountingErr := native.accounting(job)
+						if waitErr != nil || accountingErr != nil {
+							return errors.Join(waitErr, accountingErr)
+						}
+						if status != uint32(windows.WAIT_OBJECT_0) && status != uint32(windows.WAIT_TIMEOUT) {
+							return errors.New("fixture original member wait returned an unexpected status")
+						}
+						if !native.now().Before(syncDeadline) {
+							return errors.New("fixture original signal/accounting synchronization expired")
+						}
+						if status == uint32(windows.WAIT_OBJECT_0) && info.ActiveProcesses == 0 {
+							nativeSignalReceived = true
+							return nil
+						}
+						pause := time.Millisecond
+						if remaining := syncDeadline.Sub(native.now()); remaining < pause {
+							pause = remaining
+						}
+						if pause > 0 {
+							native.sleep(pause)
+						}
+					}
+				},
+				now:   func() time.Time { return clock },
+				sleep: func(delay time.Duration) { clock = clock.Add(delay) },
 				wait: func(h windows.Handle) (uint32, error) {
-					if virtual.Sub(start) < tc.delay {
+					if firstWait.IsZero() {
+						firstWait = clock
+					}
+					if clock.Sub(firstWait) < tc.delay {
 						return uint32(windows.WAIT_TIMEOUT), nil
 					}
-					status, waitErr := windows.WaitForSingleObject(h, 2000)
+					status, waitErr := windows.WaitForSingleObject(h, 0)
 					if waitErr == nil && status == uint32(windows.WAIT_OBJECT_0) {
 						realSignaled = true
 					}
@@ -143,6 +173,9 @@ func TestRunStrictlyContained_WindowsTimeoutProofWindowFastAndSlow(t *testing.T)
 			var strict *StrictRunError
 			if !errors.As(runErr, &strict) || strict.Kind != StrictRunTimeout || !errors.Is(runErr, context.DeadlineExceeded) {
 				t.Fatalf("timeout contract=%v", runErr)
+			}
+			if !nativeSignalReceived {
+				t.Fatalf("fixture lacked a real original member signal: %v", runErr)
 			}
 			if (result.SettledExit != nil) != tc.want {
 				t.Fatalf("positive fact=%+v want=%v run=%v", result.SettledExit, tc.want, runErr)

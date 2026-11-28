@@ -226,6 +226,10 @@ func TestCLI_LegacyAlias_DoesNotShadowNonLegacyKey(t *testing.T) {
 	}
 }
 
+// cliTestMainArtifactRoot owns shared immutable test files through m.Run.
+// It is removed by TestMain's existing package-root cleanup.
+var cliTestMainArtifactRoot string
+
 // TestMain ensures any leftover env state from prior tests doesn't leak.
 // The withTempHome helper sets envs per-test via t.Setenv, which is
 // auto-restored. No extra setup needed.
@@ -453,6 +457,7 @@ func TestMain(m *testing.M) {
 	if err := apitest.HardenedDirForTestMain(tmp); err != nil {
 		panic(errors.Join(err, apitest.RemoveTestMainRoot(tmp)))
 	}
+	cliTestMainArtifactRoot = tmp
 	restore := api.SetDaemonStateRootForTest(tmp)
 	// Install/adopt transaction fixtures deliberately use non-runnable
 	// canonical descriptor paths to isolate their later mutation stages. The

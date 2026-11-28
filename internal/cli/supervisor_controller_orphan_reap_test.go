@@ -36,6 +36,7 @@ import (
 // off-loop refreshSupervisorIntent → on-loop handleReapScan handoff and the
 // timer → on-loop handleReapFollowup handoff that the fix introduced.
 type reapTestHarness struct {
+	t              *testing.T
 	ctrl           *supervisorController
 	tracker        *DaemonRuntimeTracker
 	loop           *api.EventLoop
@@ -96,6 +97,7 @@ func newReapTestHarness(t *testing.T) *reapTestHarness {
 
 	loop := api.NewEventLoop(64)
 	h := &reapTestHarness{
+		t:              t,
 		tracker:        tracker,
 		loop:           loop,
 		spawnCalls:     &spawnCalls,
@@ -165,16 +167,16 @@ func newReapTestHarness(t *testing.T) *reapTestHarness {
 	// Register the controller handler and start the real loop.
 	loop.RegisterHandler(h.ctrl.handleLoopEvent)
 	loopDone := make(chan struct{})
-	go func() {
-		defer close(loopDone)
-		loop.Run(ctx)
-	}()
 	// Cancellation cannot interrupt an in-flight handler. Join this original
 	// loop before the earlier event-log and TempDir cleanup callbacks run.
 	t.Cleanup(func() {
 		cancel()
 		<-loopDone
 	})
+	go func() {
+		defer close(loopDone)
+		loop.Run(ctx)
+	}()
 	return h
 }
 
@@ -190,6 +192,7 @@ func (noopReapTimer) Stop() bool { return true }
 // event. After it returns the loop is idle and the test goroutine may read
 // ctrl/tracker state race-free.
 func (h *reapTestHarness) sync() {
+	h.t.Helper()
 	done := make(chan struct{})
 	h.loop.Post(api.LoopEvent{
 		Kind: evReapBarrier,
@@ -202,7 +205,7 @@ func (h *reapTestHarness) sync() {
 		stacks := make([]byte, 1<<20)
 		n := runtime.Stack(stacks, true)
 		fmt.Fprintf(os.Stderr, "reap test harness barrier timeout before cleanup (goroutine stacks truncated=%t):\n%s", n == len(stacks), stacks[:n])
-		panic("reap test harness sync timed out (loop wedged?)")
+		h.t.Fatal("reap test harness sync timed out (loop wedged?)")
 	}
 }
 

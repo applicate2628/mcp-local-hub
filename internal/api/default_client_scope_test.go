@@ -306,6 +306,7 @@ func readinessHasInstallPlanBlocker(rep *ReadinessReport) bool {
 // unconditionally would be the wrong fix: an untargeted opt-in binding must
 // still NOT block a bare install (readiness.go, Codex #377 r7).
 func TestCheckServerReadinessWithScope_ValidatesExplicitlySelectedClients(t *testing.T) {
+	preparePreflightBinaryChecks(t)
 	tmpState := t.TempDir()
 	t.Setenv("LOCALAPPDATA", tmpState)
 	t.Setenv("XDG_DATA_HOME", tmpState)

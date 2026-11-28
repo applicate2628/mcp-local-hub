@@ -428,16 +428,20 @@ func runAttachExistingOccupiedPortFixtureMode(t *testing.T, wrongImage, apply, s
 		return
 	}
 	if lockScenario == "foreground-timeout" {
-		var foregroundStart time.Time
-		result, err := a.applyAttachClientPlan(context.Background(), plan, &attachApplyHooks{afterPrelock: func() {
-			foregroundStart = time.Now()
-			stallFinalStatus.Store(true)
-		}})
-		elapsed := time.Since(foregroundStart)
-		t.Logf("foreground final admission settled in %s; result=%v err=%v", elapsed, result, err)
+		var elapsed time.Duration
+		finalAdmissionCalls := 0
+		applyStart := time.Now()
+		result, err := a.applyAttachClientPlan(context.Background(), plan, &attachApplyHooks{
+			afterPrelock: func() { stallFinalStatus.Store(true) },
+			afterFinalAdmission: func(duration time.Duration) {
+				finalAdmissionCalls++
+				elapsed = duration
+			},
+		})
+		t.Logf("foreground final admission settled in %s; complete apply in %s; result=%v err=%v", elapsed, time.Since(applyStart), result, err)
 		var failure *AttachClientApplyError
-		if result != nil || !errors.As(err, &failure) || failure.Code != "ATTACH_FINAL_ADMISSION_DRIFT" || failure.Invoked || failure.RecoveryRequired || elapsed < 4700*time.Millisecond || elapsed > 6800*time.Millisecond {
-			t.Fatalf("foreground timeout did not veto after five seconds: result=%+v err=%v elapsed=%s", result, err, elapsed)
+		if finalAdmissionCalls != 1 || result != nil || !errors.As(err, &failure) || failure.Code != "ATTACH_FINAL_ADMISSION_DRIFT" || failure.Invoked || failure.RecoveryRequired || elapsed < 4700*time.Millisecond || elapsed > 6800*time.Millisecond {
+			t.Fatalf("foreground timeout did not veto after five seconds: result=%+v err=%v elapsed=%s observations=%d", result, err, elapsed, finalAdmissionCalls)
 		}
 		current, readErr := os.ReadFile(selected)
 		if readErr != nil || string(current) != string(selectedBefore) {

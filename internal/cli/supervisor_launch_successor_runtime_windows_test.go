@@ -25,7 +25,7 @@ import (
 // native stage/prior FileObjects and supervisor creator/control/readiness. Only
 // task storage is in-process; no GUI, task registration or daemon is started.
 func TestCanonicalSuccessorNativeControlRetainsOriginalFiles(t *testing.T) {
-	built := loadWindowsCanonicalEntryFixture(t, "MCPHUB_CANONICAL_ENTRY_FIXTURE_REQUIRED")
+	built := loadWindowsCanonicalEntryFixture(t, "MCPHUB_CANONICAL_NATIVE_ENTRY_FIXTURE", "MCPHUB_CANONICAL_ENTRY_FIXTURE_REQUIRED")
 	requireCanonicalGUIReplayStateIsolation(t, built.Targets.ProductPath)
 	for _, priorKind := range []string{"absent", "identical", "different-identity"} {
 		t.Run(priorKind, func(t *testing.T) {
