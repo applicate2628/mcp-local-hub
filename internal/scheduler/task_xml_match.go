@@ -54,6 +54,36 @@ var taskXMLDefaults = map[string]string{
 	"Task/Principals/Principal/RunLevel":               "LeastPrivilege",
 }
 
+// TaskSettingBooleanEquivalent compares one direct boolean Settings element,
+// using the shared schema default for omitted values. It rejects unknown or
+// non-boolean settings and invalid XML boolean spellings, even when equal.
+// Nested IdleSettings are outside this contract: engine and schema defaults
+// need separate native qualification.
+func TaskSettingBooleanEquivalent(element, actual, expected string) bool {
+	if strings.Contains(element, "/") {
+		return false
+	}
+	defaultValue, known := taskXMLDefaults["Task/Settings/"+element]
+	if !known || (defaultValue != "true" && defaultValue != "false") {
+		return false
+	}
+	normalize := func(value string) (string, bool) {
+		switch strings.TrimSpace(value) {
+		case "":
+			return defaultValue, true
+		case "true", "1":
+			return "true", true
+		case "false", "0":
+			return "false", true
+		default:
+			return "", false
+		}
+	}
+	actualValue, actualValid := normalize(actual)
+	expectedValue, expectedValid := normalize(expected)
+	return actualValid && expectedValid && actualValue == expectedValue
+}
+
 type taskDefinitionXML struct {
 	XMLName  xml.Name
 	Attrs    []xml.Attr          `xml:",any,attr"`

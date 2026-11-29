@@ -270,30 +270,37 @@ func restoreLivenessTaskSnapshot(sch scheduler.Scheduler, receipt LivenessTaskRe
 type LivenessTaskDifferenceField string
 
 const (
-	livenessTaskFieldDefinition                      LivenessTaskDifferenceField = "definition"
-	livenessTaskFieldPrincipalCount                  LivenessTaskDifferenceField = "principal.count"
-	livenessTaskFieldPrincipalUser                   LivenessTaskDifferenceField = "principal.user"
-	livenessTaskFieldPrincipalLogonType              LivenessTaskDifferenceField = "principal.logon_type"
-	livenessTaskFieldPrincipalRunLevel               LivenessTaskDifferenceField = "principal.run_level"
-	livenessTaskFieldCalendarTriggerCount            LivenessTaskDifferenceField = "trigger.calendar.count"
-	livenessTaskFieldCalendarStartBoundary           LivenessTaskDifferenceField = "trigger.calendar.start_boundary"
-	livenessTaskFieldCalendarEndBoundary             LivenessTaskDifferenceField = "trigger.calendar.end_boundary"
-	livenessTaskFieldCalendarEnabled                 LivenessTaskDifferenceField = "trigger.calendar.enabled"
-	livenessTaskFieldCalendarRepetitionInterval      LivenessTaskDifferenceField = "trigger.calendar.repetition.interval"
-	livenessTaskFieldCalendarDaysInterval            LivenessTaskDifferenceField = "trigger.calendar.schedule_by_day.days_interval"
-	livenessTaskFieldCalendarStopAtDurationEnd       LivenessTaskDifferenceField = "trigger.calendar.repetition.stop_at_duration_end"
-	livenessTaskFieldLogonTriggerCount               LivenessTaskDifferenceField = "trigger.logon.count"
-	livenessTaskFieldLogonTriggerUser                LivenessTaskDifferenceField = "trigger.logon.user"
-	livenessTaskFieldLogonEndBoundary                LivenessTaskDifferenceField = "trigger.logon.end_boundary"
-	livenessTaskFieldLogonTriggerEnabled             LivenessTaskDifferenceField = "trigger.logon.enabled"
-	livenessTaskFieldSettingsEnabled                 LivenessTaskDifferenceField = "settings.enabled"
-	livenessTaskFieldSettingsExecutionTimeLimit      LivenessTaskDifferenceField = "settings.execution_time_limit"
-	livenessTaskFieldSettingsMultipleInstancesPolicy LivenessTaskDifferenceField = "settings.multiple_instances_policy"
-	livenessTaskFieldActionContext                   LivenessTaskDifferenceField = "action.context"
-	livenessTaskFieldActionCount                     LivenessTaskDifferenceField = "action.count"
-	livenessTaskFieldActionCommand                   LivenessTaskDifferenceField = "action.command"
-	livenessTaskFieldActionArguments                 LivenessTaskDifferenceField = "action.arguments"
-	livenessTaskFieldActionWorkingDirectory          LivenessTaskDifferenceField = "action.working_directory"
+	livenessTaskFieldDefinition                         LivenessTaskDifferenceField = "definition"
+	livenessTaskFieldPrincipalCount                     LivenessTaskDifferenceField = "principal.count"
+	livenessTaskFieldPrincipalUser                      LivenessTaskDifferenceField = "principal.user"
+	livenessTaskFieldPrincipalLogonType                 LivenessTaskDifferenceField = "principal.logon_type"
+	livenessTaskFieldPrincipalRunLevel                  LivenessTaskDifferenceField = "principal.run_level"
+	livenessTaskFieldCalendarTriggerCount               LivenessTaskDifferenceField = "trigger.calendar.count"
+	livenessTaskFieldCalendarStartBoundary              LivenessTaskDifferenceField = "trigger.calendar.start_boundary"
+	livenessTaskFieldCalendarEndBoundary                LivenessTaskDifferenceField = "trigger.calendar.end_boundary"
+	livenessTaskFieldCalendarEnabled                    LivenessTaskDifferenceField = "trigger.calendar.enabled"
+	livenessTaskFieldCalendarRepetitionInterval         LivenessTaskDifferenceField = "trigger.calendar.repetition.interval"
+	livenessTaskFieldCalendarDaysInterval               LivenessTaskDifferenceField = "trigger.calendar.schedule_by_day.days_interval"
+	livenessTaskFieldCalendarStopAtDurationEnd          LivenessTaskDifferenceField = "trigger.calendar.repetition.stop_at_duration_end"
+	livenessTaskFieldLogonTriggerCount                  LivenessTaskDifferenceField = "trigger.logon.count"
+	livenessTaskFieldLogonTriggerUser                   LivenessTaskDifferenceField = "trigger.logon.user"
+	livenessTaskFieldLogonEndBoundary                   LivenessTaskDifferenceField = "trigger.logon.end_boundary"
+	livenessTaskFieldLogonTriggerEnabled                LivenessTaskDifferenceField = "trigger.logon.enabled"
+	livenessTaskFieldSettingsEnabled                    LivenessTaskDifferenceField = "settings.enabled"
+	livenessTaskFieldSettingsExecutionTimeLimit         LivenessTaskDifferenceField = "settings.execution_time_limit"
+	livenessTaskFieldSettingsMultipleInstancesPolicy    LivenessTaskDifferenceField = "settings.multiple_instances_policy"
+	livenessTaskFieldSettingsRunOnlyIfIdle              LivenessTaskDifferenceField = "settings.run_only_if_idle"
+	livenessTaskFieldSettingsRunOnlyIfNetworkAvailable  LivenessTaskDifferenceField = "settings.run_only_if_network_available"
+	livenessTaskFieldSettingsDisallowStartIfOnBatteries LivenessTaskDifferenceField = "settings.disallow_start_if_on_batteries"
+	livenessTaskFieldSettingsStopIfGoingOnBatteries     LivenessTaskDifferenceField = "settings.stop_if_going_on_batteries"
+	livenessTaskFieldSettingsStartWhenAvailable         LivenessTaskDifferenceField = "settings.start_when_available"
+	livenessTaskFieldSettingsAllowHardTerminate         LivenessTaskDifferenceField = "settings.allow_hard_terminate"
+	livenessTaskFieldSettingsAllowStartOnDemand         LivenessTaskDifferenceField = "settings.allow_start_on_demand"
+	livenessTaskFieldActionContext                      LivenessTaskDifferenceField = "action.context"
+	livenessTaskFieldActionCount                        LivenessTaskDifferenceField = "action.count"
+	livenessTaskFieldActionCommand                      LivenessTaskDifferenceField = "action.command"
+	livenessTaskFieldActionArguments                    LivenessTaskDifferenceField = "action.arguments"
+	livenessTaskFieldActionWorkingDirectory             LivenessTaskDifferenceField = "action.working_directory"
 )
 
 // LivenessTaskDefinitionDifference identifies the first semantic field whose
@@ -342,9 +349,16 @@ type livenessExecXML struct {
 }
 
 type livenessSettingsXML struct {
-	Enabled                 string `xml:"Enabled"`
-	ExecutionTimeLimit      string `xml:"ExecutionTimeLimit"`
-	MultipleInstancesPolicy string `xml:"MultipleInstancesPolicy"`
+	RunOnlyIfIdle              string `xml:"RunOnlyIfIdle"`
+	RunOnlyIfNetworkAvailable  string `xml:"RunOnlyIfNetworkAvailable"`
+	DisallowStartIfOnBatteries string `xml:"DisallowStartIfOnBatteries"`
+	StopIfGoingOnBatteries     string `xml:"StopIfGoingOnBatteries"`
+	StartWhenAvailable         string `xml:"StartWhenAvailable"`
+	AllowHardTerminate         string `xml:"AllowHardTerminate"`
+	AllowStartOnDemand         string `xml:"AllowStartOnDemand"`
+	Enabled                    string `xml:"Enabled"`
+	ExecutionTimeLimit         string `xml:"ExecutionTimeLimit"`
+	MultipleInstancesPolicy    string `xml:"MultipleInstancesPolicy"`
 }
 
 type livenessTaskXML struct {
@@ -424,6 +438,22 @@ func livenessTaskDifference(xmlBlob []byte, canonicalExe, workingDir, principalS
 	}
 	if actual.Settings.MultipleInstancesPolicy != expected.Settings.MultipleInstancesPolicy {
 		return difference(livenessTaskFieldSettingsMultipleInstancesPolicy)
+	}
+	for _, setting := range []struct {
+		element, actual, expected string
+		field                     LivenessTaskDifferenceField
+	}{
+		{"RunOnlyIfIdle", actual.Settings.RunOnlyIfIdle, expected.Settings.RunOnlyIfIdle, livenessTaskFieldSettingsRunOnlyIfIdle},
+		{"RunOnlyIfNetworkAvailable", actual.Settings.RunOnlyIfNetworkAvailable, expected.Settings.RunOnlyIfNetworkAvailable, livenessTaskFieldSettingsRunOnlyIfNetworkAvailable},
+		{"DisallowStartIfOnBatteries", actual.Settings.DisallowStartIfOnBatteries, expected.Settings.DisallowStartIfOnBatteries, livenessTaskFieldSettingsDisallowStartIfOnBatteries},
+		{"StopIfGoingOnBatteries", actual.Settings.StopIfGoingOnBatteries, expected.Settings.StopIfGoingOnBatteries, livenessTaskFieldSettingsStopIfGoingOnBatteries},
+		{"StartWhenAvailable", actual.Settings.StartWhenAvailable, expected.Settings.StartWhenAvailable, livenessTaskFieldSettingsStartWhenAvailable},
+		{"AllowHardTerminate", actual.Settings.AllowHardTerminate, expected.Settings.AllowHardTerminate, livenessTaskFieldSettingsAllowHardTerminate},
+		{"AllowStartOnDemand", actual.Settings.AllowStartOnDemand, expected.Settings.AllowStartOnDemand, livenessTaskFieldSettingsAllowStartOnDemand},
+	} {
+		if !scheduler.TaskSettingBooleanEquivalent(setting.element, setting.actual, setting.expected) {
+			return difference(setting.field)
+		}
 	}
 	if actual.ActionContext != expected.ActionContext {
 		return difference(livenessTaskFieldActionContext)

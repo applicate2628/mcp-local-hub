@@ -109,6 +109,7 @@ func TestEnsureLivenessTaskResolved_NativeXMLRoundTrip(t *testing.T) {
 	calendar := actual.CalendarTrigger[0]
 	t.Logf("native liveness export bytes=%d sha256=%x; state=Ready; create=1; export=3", len(fixture.lastReadback), sha256.Sum256(fixture.lastReadback))
 	t.Logf("native calendar StartBoundary=%q Enabled=%q interval=%q days=%q; logon Enabled=%q; settings Enabled=%q", calendar.StartBoundary, calendar.Enabled, calendar.Repetition.Interval, calendar.ScheduleByDay.DaysInterval, actual.LogonTrigger[0].Enabled, actual.Settings.Enabled)
+	t.Logf("native settings RunOnlyIfIdle=%q RunOnlyIfNetworkAvailable=%q DisallowStartIfOnBatteries=%q StopIfGoingOnBatteries=%q StartWhenAvailable=%q AllowHardTerminate=%q AllowStartOnDemand=%q", actual.Settings.RunOnlyIfIdle, actual.Settings.RunOnlyIfNetworkAvailable, actual.Settings.DisallowStartIfOnBatteries, actual.Settings.StopIfGoingOnBatteries, actual.Settings.StartWhenAvailable, actual.Settings.AllowHardTerminate, actual.Settings.AllowStartOnDemand)
 }
 
 // The nil embedded Scheduler makes any unexpected production operation panic.

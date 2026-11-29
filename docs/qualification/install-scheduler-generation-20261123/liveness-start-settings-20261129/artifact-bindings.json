@@ -1,0 +1,388 @@
+{
+  "schema": "a660-liveness-start-settings-artifact-bindings-v1",
+  "base_commit": "c38cb98f7567b0ca995c0e23539f51c90e3caa93",
+  "base_tree": "ea65ad0aa12053d106ce59ad842f1f60d4eddd66",
+  "original_receipts": {
+    "teststage_pin_fail": {
+      "bytes": 16730,
+      "sha256": "81af5d4f66da8e80f1dce49df8f45c1e85f15ebf567ebd7d4fae2f14655b25a9"
+    },
+    "teststage": {
+      "bytes": 58539,
+      "sha256": "955b3487e1fd8140e1ac3b58da67e7799ca4604a42d0bbad5992edfda477de72"
+    },
+    "red": {
+      "bytes": 25653,
+      "sha256": "38d9f4ede3593a5c2275da5efd60a9fe571bdbe3620728c9f688b4fd5c34d59e"
+    },
+    "prodstage": {
+      "bytes": 60833,
+      "sha256": "36f35760e0489d67e6aef7bb9f3ddd61e06eba6ed92e8fc8947f65aca6303133"
+    },
+    "native_log_stage": {
+      "bytes": 44493,
+      "sha256": "91dae5375f17673a570cc92e61e01f22340874ac9cfb9fd0e60a556f09179be6"
+    },
+    "green": {
+      "bytes": 58144,
+      "sha256": "02d7f7c4369ade8ac8986de46a681d46339ad6c3e4de474a507fa5882f6ce6eb"
+    },
+    "native": {
+      "bytes": 67213,
+      "sha256": "682a8e9532720758287b285bd73c62f60a640527cb60ef238f6e1262cc07f52f"
+    }
+  },
+  "original_configs": {
+    "teststage_pin_fail": {
+      "bytes": 3336,
+      "sha256": "2c0af766c572bb6e9fb8493a564784a326f7bc5e9c77b63452099063f426536a"
+    },
+    "teststage": {
+      "bytes": 3336,
+      "sha256": "213f258d064c81160796b9837fecad953160c8409f6a096397ae89734734185b"
+    },
+    "red": {
+      "bytes": 2541,
+      "sha256": "7afb9da9d8d9cbf27280d67b157007ec0cb5f696dc36bb5fa0d7e003c71fd21f"
+    },
+    "prodstage": {
+      "bytes": 3828,
+      "sha256": "371d458913034d3e431f1e37bc5ebf687b3f62637034cc5b793902705fd27c95"
+    },
+    "native_log_stage": {
+      "bytes": 2593,
+      "sha256": "421f40de93fe852199af7e862e28072a8a9f582485977b0c01aa61f5ff25b67b"
+    },
+    "green": {
+      "bytes": 5272,
+      "sha256": "e40e8e335643b34e4e20e444db196d29a24baa39823cfc57a3c76a369012ba3f"
+    },
+    "native": {
+      "bytes": 5697,
+      "sha256": "cb8b1be8e9ab6c1b513d09bb6727ce3b5693db4e426b9cd6eae52f412b45c2e2"
+    }
+  },
+  "projection": "Exact existing stager recursive literal-prefix substitution; replacement totals are aggregated by role and repeated for each escaped-prefix variant, matching the unchanged stager.",
+  "stager_sha256": "27793a50a717597a8f83d49105653df958d95a93c28be8ae3d0a8f92f5778ced",
+  "path_role_replacements": [
+    {
+      "role": "@PYTHON_HOME@",
+      "original_prefix_sha256": "0886d063b78ba93713d5795d481015dca86da30b8384431a87f979a0855584d1",
+      "replacements": 28
+    },
+    {
+      "role": "@PYTHON_HOME@",
+      "original_prefix_sha256": "d3c9d2c3915106b6506cbef246865f6f818bba97c399421df59ec1983306f91f",
+      "replacements": 28
+    },
+    {
+      "role": "@PYTHON_HOME@",
+      "original_prefix_sha256": "3159db13178d60f8b0da12991ee16f86d4bde084de8632d5b4c75fdf2f926a46",
+      "replacements": 28
+    },
+    {
+      "role": "@PYTHON_HOME@",
+      "original_prefix_sha256": "8042b7ab30602a6978d06cab17bbfc51b19cb86d1dbc046c934b55d451a6bb81",
+      "replacements": 28
+    },
+    {
+      "role": "@NATIVE_RELEASE@",
+      "original_prefix_sha256": "3f446d819df0c0750cb74ff3a89b252bc09e8c9cde6790c210ee63c446b95d34",
+      "replacements": 37
+    },
+    {
+      "role": "@NATIVE_RELEASE@",
+      "original_prefix_sha256": "19adb404694b9629d6a06091711dac084d457506c7914a433cda938f527d1769",
+      "replacements": 37
+    },
+    {
+      "role": "@NATIVE_RELEASE@",
+      "original_prefix_sha256": "983746895ae2205b61a9c8946736616e5c65541539f375749fd6c0e181bb7e5d",
+      "replacements": 37
+    },
+    {
+      "role": "@NATIVE_RELEASE@",
+      "original_prefix_sha256": "d91e1d4b4c5e773a665c7b312154eb73019d6e13c780554880585a1bfe432496",
+      "replacements": 37
+    },
+    {
+      "role": "@GIT_HOME@",
+      "original_prefix_sha256": "ac0dd93f064b563027fd4200ba3fa5aaf748970f4f6b77635b41e83d5894e959",
+      "replacements": 17
+    },
+    {
+      "role": "@GIT_HOME@",
+      "original_prefix_sha256": "746b26a4ee771207645a6aa660683e50e030d07ebd21e1c2cee3f85bc2472783",
+      "replacements": 17
+    },
+    {
+      "role": "@GIT_HOME@",
+      "original_prefix_sha256": "560672e253690b506fbe69c6a8ee0b7c2b06c939f9ffa769f6344a46959de7e8",
+      "replacements": 17
+    },
+    {
+      "role": "@GIT_HOME@",
+      "original_prefix_sha256": "8884328d9ed9eabfa5ccabf3436c90dd88314716c2f1b04daa83d6114ec3bb95",
+      "replacements": 17
+    },
+    {
+      "role": "@GO_ROOT@",
+      "original_prefix_sha256": "386c40eb5c1aa0f157db1b8cb1d0f9ea4b88bc627ef3e4c78c7628bc6cfe2e2c",
+      "replacements": 23
+    },
+    {
+      "role": "@GO_ROOT@",
+      "original_prefix_sha256": "3504435d3ad72c8f885fef5981512de471059bdc10a34e6d0996195a4dcb5c09",
+      "replacements": 23
+    },
+    {
+      "role": "@GO_ROOT@",
+      "original_prefix_sha256": "98c57cf059249e105cb4ca29000ded1f21812eaf7cf211bd8eba4f3ee19be2d1",
+      "replacements": 23
+    },
+    {
+      "role": "@GO_ROOT@",
+      "original_prefix_sha256": "717ffa5e8947c83c3b2dfc0375daf5775e9a222d5c4d5dc91281d0d9b6e224b2",
+      "replacements": 23
+    },
+    {
+      "role": "@WORK@",
+      "original_prefix_sha256": "41acd01fb0db26daa7c6963c49fc50c346a52669404a15ecb7326dfd297f40d0",
+      "replacements": 363
+    },
+    {
+      "role": "@WORK@",
+      "original_prefix_sha256": "cd9f9bfccd303495013af840f4636681dcda6d510e010048e37557a7ad4be31b",
+      "replacements": 363
+    },
+    {
+      "role": "@WORK@",
+      "original_prefix_sha256": "37b6a964ec9732f132ff115ca0de3ba60ab5b4aea002442e0b0931de6295dcce",
+      "replacements": 363
+    },
+    {
+      "role": "@WORK@",
+      "original_prefix_sha256": "0d00d6e3361faa70341f30c831fd9392da3de54ba54c6d7177be768d6cdab4c7",
+      "replacements": 363
+    },
+    {
+      "role": "@GUARD_STORAGE@",
+      "original_prefix_sha256": "fe0bf8240084a15a5b36deac9fa11e7b41a7b37e38b805f868318fcba6c8b1be",
+      "replacements": 0
+    },
+    {
+      "role": "@GUARD_STORAGE@",
+      "original_prefix_sha256": "d0c60a3ade29b2155ac46d95be19f48051bf0e04ead8438373c08bc97b4eba1a",
+      "replacements": 0
+    },
+    {
+      "role": "@GUARD_STORAGE@",
+      "original_prefix_sha256": "f35705e7606a20498b4aa4fc3c0b284959d90bd4c9003feccc2b0331978477d4",
+      "replacements": 0
+    },
+    {
+      "role": "@GUARD_STORAGE@",
+      "original_prefix_sha256": "e50c92758e5e3317e2575476e44a2d32bc0d06bbb371f43b7a5a198b9332d204",
+      "replacements": 0
+    },
+    {
+      "role": "@USER_PROFILE@",
+      "original_prefix_sha256": "7fd7d28b9f100b39eb7f863f5d427185240dcb22c421133135a17e4abd80b00a",
+      "replacements": 0
+    },
+    {
+      "role": "@USER_PROFILE@",
+      "original_prefix_sha256": "bd403e1432acc89928b508c6d8278b39c0fd1e921cb62602a026499df15523b4",
+      "replacements": 0
+    },
+    {
+      "role": "@USER_PROFILE@",
+      "original_prefix_sha256": "e80b30c77c41f4fd767a910ba6d01ee567b9ea07c7eb26601b17c1fbb129c417",
+      "replacements": 0
+    },
+    {
+      "role": "@USER_PROFILE@",
+      "original_prefix_sha256": "c7807bfac4194ed86bb7b3ed699152e19df32fa39113c185a51ed48d6d681587",
+      "replacements": 0
+    },
+    {
+      "role": "@WORK_DRIVE@/",
+      "original_prefix_sha256": "1acf235066f4e630cf8bab49aaedee9a876631d52c86bfa1b7cb998c1fc37bdc",
+      "replacements": 0
+    },
+    {
+      "role": "@WORK_DRIVE@/",
+      "original_prefix_sha256": "206ab07395a1306a361d649a8b8821b8b4b9f64f27616d645180b38d437afab6",
+      "replacements": 0
+    },
+    {
+      "role": "@WORK_DRIVE@/",
+      "original_prefix_sha256": "8d10eace3eede3521e71ac191db8a493c168e213dcadbfa834de34096a072034",
+      "replacements": 0
+    },
+    {
+      "role": "@WORK_DRIVE@/",
+      "original_prefix_sha256": "25176a623236914040aa0caf4b44622e672b7b50d796b8f2812da9004a232f05",
+      "replacements": 0
+    },
+    {
+      "role": "@TOOL_DRIVE@/",
+      "original_prefix_sha256": "de8e9a01ceb38ef14461969ff827df79766e2d1fadb31e0e2929b8ded319b066",
+      "replacements": 0
+    },
+    {
+      "role": "@TOOL_DRIVE@/",
+      "original_prefix_sha256": "7446a71ca3f61c58a4a8c714342892f316a7862331cf86c376fd872abad5ef1b",
+      "replacements": 0
+    },
+    {
+      "role": "@TOOL_DRIVE@/",
+      "original_prefix_sha256": "ca341fe5b0b164b79f9bc662d5f1edd9dc27728ff78b317acc9057c9e6d6f023",
+      "replacements": 0
+    },
+    {
+      "role": "@TOOL_DRIVE@/",
+      "original_prefix_sha256": "74a8f14066576046ff1760294d498d37e2a8deee20ab51323f95417e9175e524",
+      "replacements": 0
+    },
+    {
+      "role": "@ILLUSTRATIVE_WINDOWS_BINARY@",
+      "original_prefix_sha256": "4d8303c46402a2e19907e5ae0bd5ae4d49f99f7ca376108fa09e752c0a28f2ea",
+      "replacements": 1
+    }
+  ],
+  "files": [
+    {
+      "path": "docs/qualification/install-scheduler-generation-20261123/liveness-start-settings-20261129/.gitattributes",
+      "bytes": 8,
+      "sha256": "705fd4d6451a31d36b3df7de96f83f30ac976c9b4a6d1e51671d8e2f33e2d0da"
+    },
+    {
+      "path": "docs/qualification/install-scheduler-generation-20261123/liveness-start-settings-20261129/execution-receipt.json",
+      "bytes": 627439,
+      "sha256": "d8a27ca29bc43da591f039f14fea4ca0bd6e290463d61208229a3bcb772272c4"
+    },
+    {
+      "path": "docs/qualification/install-scheduler-generation-20261123/liveness-start-settings-20261129/red-default.jsonl",
+      "bytes": 19325,
+      "sha256": "c0d98e98070cffaf7677df1e051f20030cf8678468501d7e562a9c5093183ad7"
+    },
+    {
+      "path": "docs/qualification/install-scheduler-generation-20261123/liveness-start-settings-20261129/api-scheduler-default.jsonl",
+      "bytes": 36492,
+      "sha256": "83af3a6665818d7b7254befd46defa142467e015c98c4bf7ddc30d1d874b7e8f"
+    },
+    {
+      "path": "docs/qualification/install-scheduler-generation-20261123/liveness-start-settings-20261129/api-scheduler-tagged.jsonl",
+      "bytes": 36489,
+      "sha256": "9d2b88909fa7d5c3aaaa05fd5f39322a62b6b90032118a908e05f736847132c4"
+    },
+    {
+      "path": "docs/qualification/install-scheduler-generation-20261123/liveness-start-settings-20261129/native-default.jsonl",
+      "bytes": 3131,
+      "sha256": "19c343f9e5fe0626fc9a8e0068aea6a657a8a3fef6f751803939c58dd56acdff"
+    },
+    {
+      "path": "docs/qualification/install-scheduler-generation-20261123/liveness-start-settings-20261129/native-tagged.jsonl",
+      "bytes": 3126,
+      "sha256": "44309c2c06393b6bb4dfb0145e638a59a3a13a82f5b0b90ee3309d5eee40cecd"
+    },
+    {
+      "path": "docs/qualification/install-scheduler-generation-20261123/liveness-start-settings-20261129/trace-summary.json",
+      "bytes": 32888,
+      "sha256": "309b80b2291aaedd9ec4b62d82100cac7e5e9ad855163a7be4cab9a80a26ecda"
+    },
+    {
+      "path": "docs/qualification/install-scheduler-generation-20261123/liveness-start-settings-20261129/source-applicability.json",
+      "bytes": 7837,
+      "sha256": "e930065eda94a6557b206de6ab02f0fc7254ab99e6dd352b412289ffb883c919"
+    },
+    {
+      "path": "internal/api/liveness_task.go",
+      "bytes": 26739,
+      "sha256": "083384f42927b6897383ce57f178414c666f24376ab9bcb09fe94ee63657ca75"
+    },
+    {
+      "path": "internal/scheduler/task_xml_match.go",
+      "bytes": 10485,
+      "sha256": "e0b67e407a094958ad2f5fc9944ab1d1362ba7263f5b3ce41dfe8616de1e22c5"
+    },
+    {
+      "path": "internal/api/liveness_task_settings_test.go",
+      "bytes": 6047,
+      "sha256": "c1b7b1c951e535d9ae97a76a181d8413ff5f2fc7fdee9c9a5ceb01d26b4ba0b0"
+    },
+    {
+      "path": "internal/scheduler/task_xml_setting_boolean_test.go",
+      "bytes": 703,
+      "sha256": "db3786b4dc6bc5242d304939d4c71b18f49bfc0b2aa2dd6e2f15f8f02ed237b2"
+    },
+    {
+      "path": "internal/api/liveness_task_native_windows_test.go",
+      "bytes": 6887,
+      "sha256": "2abf7cfad12d1d6e3d5023c32e01e4410e4dbedf4e8a95b70368af535b620e05"
+    },
+    {
+      "path": "docs/qualification/install-scheduler-generation-20261123/remaining-scheduler-owners.md",
+      "bytes": 39279,
+      "sha256": "0d0786d4c4803851df5fb0b06e3c0f9c05e0cd01c575af9e3531fce6d7adca6b"
+    },
+    {
+      "path": "docs/qualification/install-scheduler-generation-20261123/liveness-start-settings-20261129/README.md",
+      "bytes": 28335,
+      "sha256": "fee06095099442da47b85016ff40d561f5cac42da6ece8aaf12efd0d3a68405c"
+    }
+  ],
+  "publication_projection_correction": {
+    "schema": "a660-illustrative-path-role-projection-v1",
+    "previous_unpublished_commit": "d602701fd9c3bd1c795041408e901619f5870cda",
+    "previous_unpublished_tree": "4acd1a9cdf9f7c7ba5bfbd3e5b70c05dc7aaca00",
+    "parent_commit": "c38cb98f7567b0ca995c0e23539f51c90e3caa93",
+    "json_pointer": "/campaigns/prodstage/captures/8/text",
+    "command_index_zero_based": 4,
+    "stream": "stdout",
+    "role": "@ILLUSTRATIVE_WINDOWS_BINARY@",
+    "role_meaning": "Complete illustrative Windows executable path from existing source comment; U+2026 is the username placeholder.",
+    "exact_match": {
+      "bytes": 34,
+      "sha256": "4d8303c46402a2e19907e5ae0bd5ae4d49f99f7ca376108fa09e752c0a28f2ea"
+    },
+    "replacement_count": 1,
+    "original_capture": {
+      "bytes": 47528,
+      "sha256": "b75710bccff42aa78326e2aee1c9e38c9e11a853311584f380f329d915ac213d"
+    },
+    "source_comment": {
+      "path": "internal/api/liveness_task.go",
+      "line": 35,
+      "source_bytes_unchanged": true
+    },
+    "original_receipt_and_original_captures_unchanged": true,
+    "all_five_source_test_files_unchanged": true,
+    "failed_publication_gate": {
+      "status": "FAIL/CLOSED",
+      "command_count": 4,
+      "receipt_sha256": "9637d0448b0c6e51569aa8296085ab5c9a0cd48b51f92eefbe3db69fe65aee0e",
+      "observed_label": "PGG-SCAN-FINDING",
+      "observed_stage": "range-coverage"
+    },
+    "scope": "Only semantic publication projection, README and artifact bindings change. Original byte counts and SHA-256 still identify retained original inputs, not projected text.",
+    "policy_gate_or_canonical_stager_changed": false,
+    "runtime_tests_rerun": false,
+    "acceptance_limit": "This correction alone does not establish later publication-gate success or GitHub readback.",
+    "standalone_diagnostic": {
+      "receipt_sha256": "a383943b2b227e4930acb342d10e3f8c1db03706c179a4ec8d3d1211c2d407c3",
+      "command_count": 2,
+      "status": "PASS/CLOSED",
+      "scanner_exit_code": 1,
+      "observed_finding_count": 1,
+      "finding": {
+        "label": "PS-FINDING-CONTENT",
+        "kind": "history-blob",
+        "line": 5038,
+        "class": "machine-path"
+      },
+      "interpretation": "Correlation with retained original capture identifies the serialized illustrative path; diagnostic command completion is not a publication grant."
+    }
+  }
+}
