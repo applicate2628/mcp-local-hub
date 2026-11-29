@@ -1,0 +1,81 @@
+{
+  "schema": "cleanup-checkpoint8066-remaining-data-root-review-v1",
+  "status": "EXACT_STATIC_PLAN_AND_MOVER_ACCEPTED; ACTUAL_SOURCE_PREFLIGHT_REQUIRED",
+  "utc": "2026-11-29T07:14:42.412Z",
+  "files": [
+    {
+      "name": "cleanup-checkpoint8066-remaining-data-plan-v1.json",
+      "bytes": 231686,
+      "sha256": "fd837c5b9ff4a51c4f6578484e95c45462a62b232dd55696dcd5e30204abc092"
+    },
+    {
+      "name": "move-checkpoint8066-remaining-data-v1.ps1",
+      "bytes": 15267,
+      "sha256": "0df3cafc165001f654ab934bf506b7fd51d5ad8f28a8b10325110f003192cdcb"
+    }
+  ],
+  "public_commit": "80660ea427128f8fff07ccf8fed51d40d6b7f639",
+  "public_tree": "3521c9ff1745ddecce65fbd76f255849b76980f3",
+  "selected_source_directories": [
+    "publication-recovery-closed-tail-evidence-v1",
+    "acceptance-final-run-evidence-v2",
+    "publication-recovery-closed-tail-root-reconstructed-v1",
+    "acceptance-final-run-root-reconstructed-v1"
+  ],
+  "files_count": 989,
+  "bytes_count": 99035746,
+  "root_mapping_checks": [
+    {
+      "kind": "public-exact-packet",
+      "files": 177,
+      "bytes": 11124762
+    },
+    {
+      "kind": "public-exact-packet",
+      "files": 258,
+      "bytes": 40490855
+    },
+    {
+      "kind": "exact-data-reconstruction",
+      "originals": 263,
+      "files": 264,
+      "bytes": 11523719
+    },
+    {
+      "kind": "exact-data-reconstruction",
+      "originals": 289,
+      "files": 290,
+      "bytes": 35896410
+    }
+  ],
+  "root_full_source_review": true,
+  "original_mover_sha256": "cfe22461ce4dd5a53a99c2b537720ee5c4a301cb0be4262d5278a2e72119af61",
+  "reused_function_bodies_exact": 7,
+  "algorithm_changed": false,
+  "delta_scope": "Only exact paths, pins, status labels, four names, four dependency metadata locators and counts; no change to hash/set/movement/closure/journal logic",
+  "source_member_payload_read_by_review": false,
+  "actual_source_member_preflight": "Required in the pinned mover before the first move",
+  "all_original_DATA_owners_closed": true,
+  "public_preservation_and_inverse_original_lineage_verified": true,
+  "dependency_review": {
+    "parent_rows": 426,
+    "parent_gates": 43,
+    "selected_directory_acquisitions": 0,
+    "latest_append_author_confirmation": "No current or planned acquisition from selected A/B packet or reconstruction roots; only DOCS public counterparts and new REC/TOP/ROUTE controls",
+    "root_current_and_next_stage64_inputs_exclude_selected_roots": true,
+    "pid_scan": false,
+    "global_full_test_PASS_required": false
+  },
+  "operation": "Trash-first move of only four verified disposable own DATA copies",
+  "no_permanent_deletion": true,
+  "no_trash_emptying": true,
+  "no_native_Git_Go_or_child_process": true,
+  "held_scope_access": false,
+  "current_Source12_or_producer_cache_or_DOCS_selected": false,
+  "previous_cleanup_not_recounted": {
+    "files": 1544,
+    "bytes": 329168601
+  },
+  "new_move_executed": false,
+  "full_qualification_granted": false
+}

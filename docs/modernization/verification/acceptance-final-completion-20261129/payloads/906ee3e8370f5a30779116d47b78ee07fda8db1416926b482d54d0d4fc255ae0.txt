@@ -1,0 +1,9 @@
+commit ac5fc23b75963c1b5a28294cbda5bdb90db8d893
+tree 150e7f079b0133d9436f8bc03f4256b3be1ef195
+parent a81628ec65cd2d1946ff00dd6cd2b44725166a70
+author applicate2628 <dima_den@inbox.ru> 1795934119 +0300
+committer applicate2628 <dima_den@inbox.ru> 1795934119 +0300
+
+    test(api): repair planning and managed registration fixtures
+    
+    Use the existing canonical-binary test fixtures and align managed registration inputs with their intended scope. Keep production behavior and acceptance budgets unchanged. Full acceptance is not claimed.

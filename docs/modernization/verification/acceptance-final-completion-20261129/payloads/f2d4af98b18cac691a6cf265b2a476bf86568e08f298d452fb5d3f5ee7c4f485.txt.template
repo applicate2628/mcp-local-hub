@@ -1,0 +1,129 @@
+{
+  "schema": "ack-replay-recheck-candidate-v1",
+  "status": "DATA_CANDIDATE_NOT_APPLIED_NOT_EXECUTED",
+  "created_utc": "2026-11-29T05:54:32Z",
+  "created_utc_scope": "Clock observation at candidate preparation start; not an execution timestamp",
+  "producing_agent": "/root/ack_protocol_review",
+  "preimage": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v4\\adapter_successor.py",
+    "bytes": 86367,
+    "sha256": "a40a38da4482be325d25210d618acbb48a3f3b87acf5c4759290b3d85047b4ca"
+  },
+  "postimage": {
+    "path": "adapter_successor.py",
+    "bytes": 86440,
+    "sha256": "3b24f84d57a06c3e44d423292af334ddcc90142552274eb4f72ce98a1ca9100f"
+  },
+  "derivation": {
+    "literal_replacements": 1,
+    "inserted_lines": 2,
+    "inserted_bytes": 73,
+    "original_line_before_insertion": 1188,
+    "old": "            if (abandoned_slot(path).exists() or self.stop.is_set()\n                    or time.monotonic_ns() >= response[\"replay_deadline_monotonic_ns\"]):\n                raise RuntimeError(\"consumer ended without timely exact raw replay; no new admission\")",
+    "new": "            if (abandoned_slot(path).exists() or self.stop.is_set()\n                    or time.monotonic_ns() >= response[\"replay_deadline_monotonic_ns\"]):\n                if ack_slot(path).exists():\n                    continue\n                raise RuntimeError(\"consumer ended without timely exact raw replay; no new admission\")",
+    "forward_exact": true,
+    "reverse_exact": true,
+    "other_text_unchanged": true
+  },
+  "decision_cases": [
+    "timely_ack_between_first_check_and_deadline",
+    "timely_ack_between_first_check_and_stop",
+    "timely_ack_between_first_check_and_abandoned",
+    "ack_absent",
+    "ack_wrong_binding",
+    "ack_late_finished_timestamp",
+    "timely_finish_late_publication_between_checks",
+    "timely_ack_visible_on_first_check",
+    "timely_finish_late_publication_visible_on_first_check"
+  ],
+  "test_strategy": {
+    "implementation": "AST-extract actual validate_replay_ack and final ACK while block from both exact files; do not import full runtime",
+    "author_execution_performed": false,
+    "root_execution_required": true,
+    "filesystem_fixture_io": false,
+    "native_process_fixture_io": false,
+    "fake_clock_path_channel_lock_stop_only": true,
+    "expected_old_counterexamples": [
+      "deadline branch",
+      "stop branch",
+      "abandoned branch"
+    ],
+    "unchanged_rejection": [
+      "ACK absent",
+      "wrong binding",
+      "late finished timestamp"
+    ],
+    "inherited_semantics_exercised": "Timely finished timestamp may be accepted despite publication/observation after deadline; no arrival guarantee claimed",
+    "whole_runtime_correctness_claimed": false
+  },
+  "contract": {
+    "deadline_event": "finished_monotonic_ns for raw replay completion, as confirmed by Root",
+    "ack_publication_arrival_deadline_guaranteed": false,
+    "budgets_seconds": {
+      "preparation": 30,
+      "owner_host_watchdog": 320,
+      "final_replay": 10,
+      "adapter_total": 355
+    },
+    "go_test_timeout": "5m",
+    "validator_change": false,
+    "new_wait": false,
+    "fsync_removed": false,
+    "native_custody_or_scope_predicates_changed": false
+  },
+  "scope": {
+    "r11_cause_proven": false,
+    "r11_original_status": "FAIL/UNKNOWN unchanged",
+    "api_original_status": "FAIL/CLOSED unchanged",
+    "source_changes": 0,
+    "guard_gate_scanner_changes": 0,
+    "original_runtime_manifest_changed": false,
+    "source_cache_raw_payload_read": false,
+    "new_source_cache_raw_grant": false,
+    "full_or_negative_qualification": false,
+    "native_go_git_run": false,
+    "applied": false,
+    "published": false
+  },
+  "author_verification": {
+    "method": "Full decoded remote read; exact UTF-8 SHA-256 with final LF restored only under expected pin; in-memory forward/reverse replacement",
+    "native_on_disk_hash_run": false,
+    "actual_python_syntax_or_decision_run": false
+  },
+  "next_step": "Root independently verifies candidate actual bytes and script, executes isolated decision test, then carries this two-line delta into the next separately bound/reviewed fresh runtime. Do not execute postimage as a replacement r11 runtime.",
+  "expected_file_count": 5,
+  "expected_file_set": [
+    "README.md",
+    "adapter_successor.py",
+    "artifact-manifest.json",
+    "decision_test.py",
+    "delta.patch"
+  ],
+  "members": [
+    {
+      "path": "adapter_successor.py",
+      "bytes": 86440,
+      "sha256": "3b24f84d57a06c3e44d423292af334ddcc90142552274eb4f72ce98a1ca9100f",
+      "role": "frozen_generated_runtime_postimage"
+    },
+    {
+      "path": "delta.patch",
+      "bytes": 474,
+      "sha256": "d42862cf54cad9dc974f29cda06a02354355603f80a3362757ca0ea874539ced",
+      "role": "exact_two_line_patch"
+    },
+    {
+      "path": "decision_test.py",
+      "bytes": 15241,
+      "sha256": "a8a94bc10a0c4221b2c9a26ed6e7aa8c7848480b90e3760b2fdac680aa63dadf",
+      "role": "isolated_ast_decision_test"
+    },
+    {
+      "path": "README.md",
+      "bytes": 12246,
+      "sha256": "e0cabe8aa8c56ca2d9b306fd41ee19764b4f502532757b6bdaffd9563af9bb66",
+      "role": "scope_and_review_instructions"
+    }
+  ],
+  "manifest_self_pin": "Excluded from recursive members; supplied in handoff"
+}

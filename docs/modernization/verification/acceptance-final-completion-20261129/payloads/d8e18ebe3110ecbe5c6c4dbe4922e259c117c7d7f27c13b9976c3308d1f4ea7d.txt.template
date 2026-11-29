@@ -1,0 +1,10 @@
+{
+  "package": "mcp-local-hub/cmd/mcphub",
+  "run": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\xecf8f651d9cf",
+  "receipt_sha256": "64385b62208736a0ad0e8ea958a0a6a1e03c57351bd73860fcfce6758353b53a",
+  "exit_code": 0,
+  "native_custody_settled": true,
+  "commands_quiescent": true,
+  "request_sha256": "2e5f5411cd48ca76a409ff5a77202b003e44937a2d457c82126fb9152cb7216d",
+  "request_nonce": "e2e7523622784bf5b356ee2e2c1e3b66"
+}

@@ -1,0 +1,75 @@
+{
+  "schema": "cleanup-checkpoint8066-remaining-data-root-execution-v1",
+  "status": "ORIGINAL_MOVE_COMPLETED_AND_INDEPENDENTLY_VERIFIED",
+  "scope": "989 verified published DATA copies in four explicitly frozen roots only",
+  "original_mover": {
+    "command": "$ErrorActionPreference='Stop'\nSet-Location '@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_JSON@@'\n$expected='[{\"path\":\"@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\recovery-inputs-v1\\\\cleanup-checkpoint8066-remaining-data-plan-v1.json\",\"bytes\":231686,\"sha256\":\"fd837c5b9ff4a51c4f6578484e95c45462a62b232dd55696dcd5e30204abc092\"},{\"path\":\"@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\recovery-inputs-v1\\\\move-checkpoint8066-remaining-data-v1.ps1\",\"bytes\":15267,\"sha256\":\"0df3cafc165001f654ab934bf506b7fd51d5ad8f28a8b10325110f003192cdcb\"},{\"path\":\"@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\recovery-inputs-v1\\\\cleanup-checkpoint8066-remaining-data-root-review-v1.json\",\"bytes\":2964,\"sha256\":\"ff5cf974b0aae3e324ca70d983f62142f71b6dec655cd8519919b31a981d0195\"}]'|ConvertFrom-Json\nforeach($p in $expected){$b=[IO.File]::ReadAllBytes($p.path);$h=[Security.Cryptography.SHA256]::Create();try{$s=[BitConverter]::ToString($h.ComputeHash($b)).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()};if($s -cne $p.sha256 -or $b.Length -ne $p.bytes){throw 'Reviewed cleanup input differs'}}\n$tokens=$null;$errors=$null\n$ast=[System.Management.Automation.Language.Parser]::ParseInput([IO.File]::ReadAllText('@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\move-checkpoint8066-remaining-data-v1.ps1'),[ref]$tokens,[ref]$errors)\nif(@($errors).Count -ne 0){throw 'Mover syntax error'}\n& '@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\move-checkpoint8066-remaining-data-v1.ps1'\n",
+    "start_result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Process started with PID 316388 (shell: powershell.exe)\nInitial output:\n\n⏳ Process is running. Use read_process_output to get more output.\n\nNote: the blocklist could not check the commands in move-checkpoint8066-remaining-data-v1.ps1, because they are in that file, not in this command."
+        },
+        {
+          "type": "text",
+          "text": "\n[executed on device: Wave (22f1b234-cced-47e2-aa07-920339a39e74)]"
+        }
+      ],
+      "structuredContent": null,
+      "isError": false
+    },
+    "terminal_result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "[Reading 1 new lines (total: 1 lines)]\n\n{\"status\":\"MOVED_AND_DESTINATION_BYTES_VERIFIED\",\"receipt\":\"@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\recovery-inputs-v1\\\\cleanup-checkpoint8066-remaining-data-receipt-v1.json\",\"bytes\":1475,\"sha256\":\"82b6a1accacce135633cf4e2a5ceb8269f4225b5679776c1c30f06f35c6d08fc\",\"moved_files\":989,\"moved_bytes\":99035746}\r\n✅ Process completed with exit code 0 (runtime: 7.24s)"
+        },
+        {
+          "type": "text",
+          "text": "\n[executed on device: Wave (22f1b234-cced-47e2-aa07-920339a39e74)]"
+        }
+      ],
+      "structuredContent": null,
+      "isError": false
+    },
+    "pid": 316388,
+    "exit_code": 0,
+    "runtime_seconds": 7.24,
+    "replayed": false
+  },
+  "independent_receiving": {
+    "command": "$ErrorActionPreference='Stop'\nSet-Location '@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_JSON@@'\nfunction Assert-DirectoryChain([string] $Path) {\n    $cursor = [IO.Path]::GetFullPath($Path)\n    while ($true) {\n        $item = Get-Item -LiteralPath $cursor -Force -ErrorAction Stop\n        if (-not ($item -is [IO.DirectoryInfo]) -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw \"Nonordinary directory: $cursor\" }\n        $parent = [IO.Directory]::GetParent($cursor)\n        if ($null -eq $parent) { break }\n        $cursor = $parent.FullName\n    }\n}\n\nfunction Assert-Absent([string] $Path) {\n    $parent = [IO.Path]::GetDirectoryName($Path)\n    Assert-DirectoryChain $parent\n    $leaf = [IO.Path]::GetFileName($Path)\n    foreach ($entry in [IO.Directory]::EnumerateFileSystemEntries($parent)) {\n        if ([string]::Equals([IO.Path]::GetFileName($entry), $leaf, [StringComparison]::OrdinalIgnoreCase)) { throw \"Path already exists: $Path\" }\n    }\n}\n\nfunction Get-BytesSHA([byte[]] $Bytes) {\n    $hash = [Security.Cryptography.SHA256]::Create()\n    try { return [BitConverter]::ToString($hash.ComputeHash($Bytes)).Replace('-', '').ToLowerInvariant() }\n    finally { $hash.Dispose() }\n}\n\nfunction Get-Fingerprint([string] $Path) {\n    $item = Get-Item -LiteralPath $Path -Force -ErrorAction Stop\n    if (-not ($item -is [IO.FileInfo]) -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw \"Nonordinary file: $Path\" }\n    $stream = [IO.File]::Open($Path, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::Read)\n    $hash = [Security.Cryptography.SHA256]::Create()\n    try {\n        $size = $stream.Length\n        $digest = [BitConverter]::ToString($hash.ComputeHash($stream)).Replace('-', '').ToLowerInvariant()\n        if ($stream.Length -ne $size) { throw \"File length changed: $Path\" }\n        return [pscustomobject]@{ bytes = $size; sha256 = $digest }\n    }\n    finally { $hash.Dispose(); $stream.Dispose() }\n}\n\nfunction Assert-Package([object] $Package, [string] $Root) {\n    Assert-DirectoryChain $Root\n    $expected = [Collections.Generic.Dictionary[string,object]]::new([StringComparer]::Ordinal)\n    foreach ($row in @($Package.files)) {\n        $relative = [string] $row.path\n        if (-not $relative -or $relative.Contains('\\') -or $relative.Contains(':') -or [IO.Path]::IsPathRooted($relative)) { throw 'Nonrelative plan member' }\n        foreach ($part in $relative.Split('/')) {\n            if (-not $part -or $part -eq '.' -or $part -eq '..') { throw 'Noncanonical plan member' }\n        }\n        if ([long] $row.bytes -lt 0 -or [string] $row.sha256 -cnotmatch '^[0-9a-f]{64}$') { throw 'Invalid plan fingerprint' }\n        $expected.Add($relative, $row)\n    }\n    $stack = [Collections.Generic.Stack[string]]::new()\n    $stack.Push($Root)\n    $prefix = $Root.TrimEnd('\\') + '\\'\n    $seen = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)\n    [long] $total = 0\n    while ($stack.Count -gt 0) {\n        $directory = $stack.Pop()\n        foreach ($item in @(Get-ChildItem -LiteralPath $directory -Force -ErrorAction Stop)) {\n            if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw \"Reparse member: $($item.FullName)\" }\n            if ($item.PSIsContainer) { $stack.Push($item.FullName); continue }\n            $relative = $item.FullName.Substring($prefix.Length).Replace('\\', '/')\n            if (-not $expected.ContainsKey($relative) -or -not $seen.Add($relative)) { throw \"Unexpected or repeated member: $relative\" }\n            $row = $expected[$relative]\n            $actual = Get-Fingerprint $item.FullName\n            if ($actual.bytes -ne [long] $row.bytes -or $actual.sha256 -cne [string] $row.sha256) { throw \"Member bytes differ: $relative\" }\n            $total += $actual.bytes\n        }\n    }\n    if ($seen.Count -ne $expected.Count -or $total -ne [long] $Package.bytes) { throw \"Package set/count/bytes differ: $Root\" }\n    return [pscustomobject]@{ files = $seen.Count; bytes = $total }\n}\n\nfunction Assert-EmptyTree([string] $Root) {\n    Assert-DirectoryChain $Root\n    $stack = [Collections.Generic.Stack[string]]::new()\n    $stack.Push($Root)\n    while ($stack.Count -gt 0) {\n        foreach ($item in @(Get-ChildItem -LiteralPath $stack.Pop() -Force -ErrorAction Stop)) {\n            if (-not $item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw \"Source tree is not ordinary and empty: $($item.FullName)\" }\n            $stack.Push($item.FullName)\n        }\n    }\n}\n$planPath='@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\cleanup-checkpoint8066-remaining-data-plan-v1.json'\n$receiptPath='@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\cleanup-checkpoint8066-remaining-data-receipt-v1.json'\n$journalPath='@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\cleanup-checkpoint8066-remaining-data-journal-v1.jsonl'\nif((Get-Fingerprint $planPath).sha256 -cne 'fd837c5b9ff4a51c4f6578484e95c45462a62b232dd55696dcd5e30204abc092'){throw 'plan pin'}\nif((Get-Fingerprint $receiptPath).sha256 -cne '82b6a1accacce135633cf4e2a5ceb8269f4225b5679776c1c30f06f35c6d08fc'){throw 'receipt pin'}\nif((Get-Fingerprint $journalPath).sha256 -cne '7b6e5cdf1bb46b0231a3096426bf79bd4dccef4416983cd7a7c0821e5bbd9542'){throw 'journal pin'}\n$p=[IO.File]::ReadAllText($planPath)|ConvertFrom-Json\n$r=[IO.File]::ReadAllText($receiptPath)|ConvertFrom-Json\nif($r.status -cne 'MOVED_AND_DESTINATION_BYTES_VERIFIED' -or $r.files -ne 989 -or $r.bytes -ne 99035746 -or $r.plan_sha256 -cne 'fd837c5b9ff4a51c4f6578484e95c45462a62b232dd55696dcd5e30204abc092'){throw 'receipt scope'}\n$files=0;$bytes=[long]0\nforeach($pack in $p.packages){Assert-Absent $pack.source;$actual=Assert-Package $pack $pack.destination;$files+=$actual.files;$bytes+=$actual.bytes;Assert-EmptyTree (Join-Path $p.empty_directory_trash_root ([IO.Path]::GetFileName($pack.source)))}\nif($files -ne 989 -or $bytes -ne 99035746){throw 'destination total'}\n$rows=@([IO.File]::ReadAllLines($journalPath)|ForEach-Object {$_|ConvertFrom-Json})\nif(@($rows|Where-Object {$_.event -ceq 'FILE_MOVED_VERIFIED'}).Count -ne 989 -or @($rows|Where-Object {$_.event -ceq 'AFTER_MOVE_VERIFIED'}).Count -ne 4 -or $rows[0].event -cne 'PREFLIGHT_PASS' -or $rows[-1].event -cne 'POSTCHECK_PASS' -or @($rows|Where-Object {$_.event -ceq 'FAILED_NO_AUTOMATIC_RETRY_OR_ROLLBACK'}).Count -ne 0){throw 'journal closure'}\n$expected=@{};foreach($pack in $p.packages){$name=[IO.Path]::GetFileName($pack.source);foreach($f in $pack.files){$expected.Add(($name+'/'+$f.path),$f)}}\n$seen=@{};foreach($row in @($rows|Where-Object {$_.event -ceq 'FILE_MOVED_VERIFIED'})){$key=$row.package+'/'+$row.path;$f=$expected[$key];if($null -eq $f -or $seen.ContainsKey($key) -or $row.sha256 -cne $f.sha256 -or $row.bytes -ne $f.bytes){throw 'journal exact file mapping'};$seen.Add($key,$true)}\n$target='@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\cleanup-checkpoint8066-remaining-data-independent-postcheck-v1.json'\nAssert-Absent $target\n$result=[ordered]@{schema='cleanup-checkpoint8066-remaining-data-independent-postcheck-v1';status='ALL_989_MOVES_INDEPENDENTLY_VERIFIED';utc=[DateTime]::UtcNow.ToString('o');public_commit=$p.public_commit;plan_sha256='fd837c5b9ff4a51c4f6578484e95c45462a62b232dd55696dcd5e30204abc092';mover_sha256='0df3cafc165001f654ab934bf506b7fd51d5ad8f28a8b10325110f003192cdcb';receipt=(Get-Fingerprint $receiptPath);journal=(Get-Fingerprint $journalPath);original_RDC_pid=316388;original_return='PROCESS_COMPLETED_EXIT_CODE_0';original_runtime_seconds=7.24;files=$files;bytes=$bytes;all_destination_file_hashes_and_exact_sets_verified=$true;all_four_sources_absent=$true;all_four_empty_trees_verified_in_D_trash=$true;journal_file_events_verified=989;new_moves_by_this_review=0;held_payload_access=$false;trash_emptied=$false;physical_freed_blocks_measured=$false}\n$raw=(New-Object Text.UTF8Encoding($false)).GetBytes(($result|ConvertTo-Json -Depth 12)+[char]10)\n$stream=[IO.File]::Open($target,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)\ntry{$stream.Write($raw,0,$raw.Length);$stream.Flush($true)}finally{$stream.Dispose()}\n[ordered]@{status=$result.status;result=(Get-Fingerprint $target);files=$files;bytes=$bytes}|ConvertTo-Json -Depth 5\n",
+    "terminal_result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Process started with PID 439104 (shell: powershell.exe)\nInitial output:\n{\r\n    \"status\":  \"ALL_989_MOVES_INDEPENDENTLY_VERIFIED\",\r\n    \"result\":  {\r\n                   \"bytes\":  1317,\r\n                   \"sha256\":  \"d991dc0d6bed71a8b8fa9123f226a0c69106717a6fa21b1d8db939eeb4a1bcc3\"\r\n               },\r\n    \"files\":  989,\r\n    \"bytes\":  99035746\r\n}\r\n\n✅ Process 439104 has finished execution"
+        },
+        {
+          "type": "text",
+          "text": "\n[executed on device: Wave (22f1b234-cced-47e2-aa07-920339a39e74)]"
+        }
+      ],
+      "structuredContent": null,
+      "isError": false
+    },
+    "pid": 439104,
+    "postcheck": {
+      "bytes": 1317,
+      "sha256": "d991dc0d6bed71a8b8fa9123f226a0c69106717a6fa21b1d8db939eeb4a1bcc3"
+    }
+  },
+  "receipt": {
+    "bytes": 1475,
+    "sha256": "82b6a1accacce135633cf4e2a5ceb8269f4225b5679776c1c30f06f35c6d08fc"
+  },
+  "journal": {
+    "bytes": 288201,
+    "sha256": "7b6e5cdf1bb46b0231a3096426bf79bd4dccef4416983cd7a7c0821e5bbd9542"
+  },
+  "all_989_destination_hashes_verified": true,
+  "all_four_source_roots_absent": true,
+  "held_payload_access": false,
+  "trash_emptied": false,
+  "full_acceptance_inherited": false
+}

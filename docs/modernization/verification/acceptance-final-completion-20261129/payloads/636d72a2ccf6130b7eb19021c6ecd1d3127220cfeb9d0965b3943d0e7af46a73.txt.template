@@ -1,0 +1,51 @@
+# R11 runtime candidate for producer7
+
+Status: **NOT_BOUND_NOT_EXECUTED**. This DATA candidate derives from `runtime-final-candidate-v6`, manifest SHA-256 `94358c4ec174e80c9387a761f2f2aaa0830b1dce74c16f2cd82b7711e8ab21d6`. It contains no producer7, cache-handoff or full-run result.
+
+## Contents
+
+1. [Fixed operands](#fixed-operands)
+2. [Exact change](#exact-change)
+3. [Preserved contract](#preserved-contract)
+4. [Future binding and limits](#future-binding-and-limits)
+
+## Fixed operands
+
+`TASK` means `@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1`; `TOP` means its `inputs-successor33-v1` child.
+
+**Table 1. Runtime operands.**
+
+| Role | Value |
+|---|---|
+| Source | `@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\src11` |
+| Source freeze group | `TOP\source-independent-final-binding-v3` |
+| Producer output | `TASK\final-product-helper-inputs-v7` |
+| Producer controls and receiving | `TOP\producer-final-bound-v7` |
+| Full owner | `@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\r11\full-final-v4` |
+| Short temp parent | `@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\p0` |
+| Future bound DATA | `TOP\runtime-final-bound-v4` |
+| Future prepared runtime | `TOP\runtime-final-prepared-v4` |
+
+## Exact change
+
+Only `producer-final-bound-v6` becomes `producer-final-bound-v7` and `final-product-helper-inputs-v6` becomes `final-product-helper-inputs-v7` in the preparer, cache receiver and runtime template. The template manifest's driver path points to this new candidate; driver bytes and SHA remain identical. No predicate, command argument or numeric budget changes.
+
+The four-file `v6-v7-delta.patch` and `semantic-change-inventory.json` record exact replacements, before/after pins and all unchanged executable members. Forward and reverse in-memory replay must match the frozen parent and candidate text.
+
+## Preserved contract
+
+The maximum adapter child remains `x` plus twelve lowercase hex characters, with a 31-character complete path limit. The preparer checks before producer controls, payload pins or output creation; the identical driver checks before `part.begin`. Under `p0`, the full owner's `d` path has length 19 and the maximum adapter path length 31. Historical `o10` examples have lengths 20 and 32; that old scope is not an input.
+
+The same 14 migration, two canonical, three API stderr and three CLI stderr roots remain required in both modes: 44 observations. Literal build/vet/test commands, five-minute test timeouts, the 7200-second full outer budget, Source/product qualification, original PASS12/CLOSED producer admission, cache handoff, retained owners and all receivers remain unchanged.
+
+The Source target remains a81628ec65cd2d1946ff00dd6cd2b44725166a70 / a0e0ef6f94e5d10811c8761763e68c9ed5c94742 / 4891 tracked files. The producer plan input count includes additional metadata, helpers and tools and is not the Source file count.
+
+## Future binding and limits
+
+Root must receive the actual producer7 PASS12/CLOSED chain and review its actual metadata. `runtime-final-data-binder-v6` then uses a separate concrete request, with Source freeze/map/Git-map and producer plan/root-receiving pins. Its candidate keeps all five SHA fields null. No actual future producer or compiled-helper pin is invented here.
+
+Root separately checks freshness of the unchanged bound/prepared-v4 and r11/p0 destinations before binding or launch. This author did not inspect or create them. Root reviews preparation and delivery before running either full command. Negative candidate v5 is unchanged and remains deferred until an independently received full PASS/CLOSED.
+
+Root reports producer6 ordinary FAIL/CLOSED after its staging timeout; this author did not reopen its outputs. That failure grants no future producer PASS or full acceptance. Historical FAIL/UNKNOWN records retain their original scope.
+
+This author used frozen DATA text and in-memory calculations only. No Python/PowerShell execution, import, binding, preparation, native command or test occurred. Source/cache/images/raw were not read or changed. Actual text/size/set readback is recorded separately after writing these candidate files; root still performs its own byte review.

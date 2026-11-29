@@ -1,0 +1,161 @@
+{
+  "schema": "source12-code-publication-binding-template-v1",
+  "status": "COMMIT_SOURCE_BOUND_PUSH_NOT_BOUND_NOT_EXECUTED",
+  "reviewed": false,
+  "created_utc": "2026-11-29 06:24:53 UTC",
+  "source": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12",
+  "initial_head": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+  "expected_public_parent": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+  "target_remote": "origin",
+  "target_ref": "refs/heads/fix/cli-test-helper-dispatch-20261121",
+  "PR": 666,
+  "historical_status": {
+    "stage61": "FAIL/CLOSED setup; selected tests NOT_RUN",
+    "stage62": "FAIL/CLOSED default 7 PASS / 1 FAIL; tagged NOT_RUN",
+    "full_r11": "FAIL/UNKNOWN preserved",
+    "full_acceptance_pass": false
+  },
+  "required_actuals": {
+    "final_focused_receiving": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-focused-stage63-root-acceptance-v1.json",
+      "bytes": 14168,
+      "sha256": "5ff622a871324727cd6dc43e173a648daa1a296491514bfc0f10e18d901019be",
+      "physical_complete": true,
+      "default_selected_pass": 8,
+      "tagged_selected_pass": 8,
+      "selected_root_count": 8
+    },
+    "final_source_postimages": [
+      {
+        "path": "internal/api/no_client_config_contract_test.go",
+        "bytes": 9391,
+        "sha256": "4fb8c57ad41319343ae5370130960e23b9e4ddf2bcb4ccc129d8e4daab416167",
+        "git_blob_sha1": "189e8fceca1a62d2ec5dc393a622d52d701e91bc"
+      },
+      {
+        "path": "internal/api/phase_f_lifecycle_test.go",
+        "bytes": 54966,
+        "sha256": "080f0884d37221daa3a8eb946d95ae3b03546590fea5087b0f1243f66dc826cc",
+        "git_blob_sha1": "79e5211ef0cc5418529cb7b13b57fec7469ef361"
+      },
+      {
+        "path": "internal/api/managed_registration_install_test.go",
+        "bytes": 15927,
+        "sha256": "a9bcb2c651975883464a0331860f21036915771e5a3454692dab8a2d16beea91",
+        "git_blob_sha1": "e28a36372047bc50200558bed24e4f4980f6df08"
+      },
+      {
+        "path": "internal/api/managed_registration_synthetic_receiving_test.go",
+        "bytes": 4699,
+        "sha256": "3bd42cdf3721d01180cbfcf4c00853c1159ddcd5b15ecba0d6c2e9c5a50ba653",
+        "git_blob_sha1": "fdfbbf466f85050e9114acf68de9915b77b74b2b"
+      }
+    ],
+    "verified_expected_staged_tree": "150e7f079b0133d9436f8bc03f4256b3be1ef195",
+    "expected_staged_diff_sha256": "cd77fdd2ae6b5602174c2ad7051bb625eba45ee9f166b32f529fadf52222663b",
+    "commit25_root_review": {
+      "path": null,
+      "sha256": null
+    },
+    "commit25_receiving": {
+      "path": null,
+      "sha256": null,
+      "status": null,
+      "physical_complete": null,
+      "actual_commit": null,
+      "actual_tree": null,
+      "actual_parents": null,
+      "postcommit_status_empty": null
+    },
+    "push19_root_review": {
+      "path": null,
+      "sha256": null
+    },
+    "actual_public_ref_before_push": null,
+    "actual_public_ref_after_push": null
+  },
+  "proposed_only": {
+    "followup_manifest": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-synthetic-receiving-followup-candidate-v1\\artifact-manifest.json",
+      "bytes": 10020,
+      "sha256": "717fb4d1f705b8f9319dc143223d30e7012080ae3ebe13c27772c6cb53e7cfb7"
+    },
+    "final_four_postimages": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-synthetic-receiving-followup-candidate-v1\\final-four-postimages.json",
+      "bytes": 4455,
+      "sha256": "854d3be98286ec18b6e7ceb8b35f07eb56bd0deee2c9ac6441f1f76da020fe74"
+    },
+    "source_files": [
+      {
+        "path": "internal/api/no_client_config_contract_test.go",
+        "bytes": 9391,
+        "sha256": "4fb8c57ad41319343ae5370130960e23b9e4ddf2bcb4ccc129d8e4daab416167",
+        "git_blob_sha1": "189e8fceca1a62d2ec5dc393a622d52d701e91bc",
+        "status": "PROPOSED_FINAL_REQUIRES_NATIVE_RECEIVING"
+      },
+      {
+        "path": "internal/api/phase_f_lifecycle_test.go",
+        "bytes": 54966,
+        "sha256": "080f0884d37221daa3a8eb946d95ae3b03546590fea5087b0f1243f66dc826cc",
+        "git_blob_sha1": "79e5211ef0cc5418529cb7b13b57fec7469ef361",
+        "status": "PROPOSED_FINAL_REQUIRES_NATIVE_RECEIVING"
+      },
+      {
+        "path": "internal/api/managed_registration_install_test.go",
+        "bytes": 15927,
+        "sha256": "a9bcb2c651975883464a0331860f21036915771e5a3454692dab8a2d16beea91",
+        "git_blob_sha1": "e28a36372047bc50200558bed24e4f4980f6df08",
+        "status": "PROPOSED_FINAL_REQUIRES_NATIVE_RECEIVING"
+      },
+      {
+        "path": "internal/api/managed_registration_synthetic_receiving_test.go",
+        "bytes": 4699,
+        "sha256": "3bd42cdf3721d01180cbfcf4c00853c1159ddcd5b15ecba0d6c2e9c5a50ba653",
+        "git_blob_sha1": "fdfbbf466f85050e9114acf68de9915b77b74b2b",
+        "status": "PROPOSED_FINAL_REQUIRES_NATIVE_RECEIVING"
+      }
+    ],
+    "tree_derivation": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-final-tree-derivation-result-v1.json",
+      "bytes": 2646,
+      "sha256": "f16805617875516b894a8c45f61bf1610a163af954ab6052a97698bc3ef9b544",
+      "proposed_final_tree": "150e7f079b0133d9436f8bc03f4256b3be1ef195",
+      "root_reported_original_three_tree_hashes_match": true,
+      "native_source_or_test_qualification": false,
+      "matches_actual_accepted_final_source_postimages": true
+    },
+    "author_read_scope": "Followup proposal pins were root/peer handoff facts. The author then fully read and SHA-verified actual stage63 acceptance5ff622… and tree derivationf168…, and matched all four actual byte/SHA values to the derived blobs."
+  },
+  "token_bindings": {
+    "@@FINAL_FOCUSED_RECEIVING_PATH@@": "Actual accepted final focused record path.",
+    "@@COMMIT25_ROOT_REVIEW_PATH@@": "Actual root review of final source pins, proposed tree matched to those pins, and bound commit config.",
+    "@@COMMIT25_ROOT_RECEIVING_PATH@@": "Actual closed commit receiving binding the new commit ID, exact tree/single parent and clean postcommit state.",
+    "@@PUSH19_ROOT_REVIEW_PATH@@": "Actual independent root review of the exact commit receipt and fresh push binding.",
+    "@@EXPECTED_STAGED_TREE_SHA1@@": "verified_expected_staged_tree after final focused/source acceptance",
+    "@@ACTUAL_SOURCE12_COMMIT_SHA1@@": "actual_commit from original commit25 readback, never a guess",
+    "@@FINAL_POSTIMAGE_BLOB_SHA1_1@@": "Actual accepted Git blob SHA1 for internal/api/no_client_config_contract_test.go",
+    "@@FINAL_POSTIMAGE_BLOB_SHA1_2@@": "Actual accepted Git blob SHA1 for internal/api/phase_f_lifecycle_test.go",
+    "@@FINAL_POSTIMAGE_BLOB_SHA1_3@@": "Actual accepted Git blob SHA1 for internal/api/managed_registration_install_test.go",
+    "@@FINAL_POSTIMAGE_BLOB_SHA1_4@@": "Actual accepted Git blob SHA1 for internal/api/managed_registration_synthetic_receiving_test.go"
+  },
+  "separate_bindings": {
+    "commit25": "commit25.config.json is now bound to actual final focused/source/tree facts and requires independent root review before execution. The future actual commit ID stays null until original readback.",
+    "push19": "After original commit25 PASS/CLOSED and exact code HEAD readback, resolve push head, step gate argv[8], all push tokens/required nulls from that same actual commit and tree. Materialize a separate fresh push19 config.",
+    "remote_advance": "If the current target branch differs from the expected public a816 parent, stop this publication binding and review the actual ancestry. No force push, reset or automatic rebase is authorized by these templates."
+  },
+  "bound_commit_config": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-code-publication-candidate-v1\\commit25.config.json",
+    "bytes": 11047,
+    "sha256": "e339caf50a5d7c28e8bdc558f111579c8523fe0ab22d3c5b850541843fd5de96",
+    "status": "FINAL_SOURCE_FOCUSED_BOUND_NOT_EXECUTED_ROOT_REVIEW_REQUIRED",
+    "commands": 14,
+    "command_captures": 28,
+    "parent_captures": 2
+  },
+  "latest_accepted_status": {
+    "stage63": "PASS/CLOSED",
+    "default": "8 PASS / 0 FAIL / 0 SKIP",
+    "tagged": "8 PASS / 0 FAIL / 0 SKIP",
+    "full_acceptance": false
+  }
+}

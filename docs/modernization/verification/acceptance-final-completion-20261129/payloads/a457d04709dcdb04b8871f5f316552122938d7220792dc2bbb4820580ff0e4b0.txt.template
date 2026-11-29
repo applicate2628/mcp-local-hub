@@ -1,0 +1,614 @@
+{
+  "schema": "full-r11-control-diagnostic-root-actions-v1",
+  "created_utc": "2026-11-29 05:00:35 UTC",
+  "phase": "AFTER_ORIGINAL_FAILURE_BEFORE_SCOPED_API_RECEIVING",
+  "scope": {
+    "control_metadata_only": true,
+    "whole_run_classification": "FAIL/UNKNOWN",
+    "qualification_passed": false,
+    "raw_captures_read": false,
+    "source_or_cache_payload_read": false,
+    "images_read": false,
+    "new_wait_or_pid_probe": false,
+    "original_files_modified": false,
+    "normal_full_receiver_executed": false,
+    "negative_bound_or_executed": false
+  },
+  "source": {
+    "commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+    "tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+    "tracked_files": 4891
+  },
+  "prior_launch_and_preparation_actions": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\postcheckpoint-runtime7-root-actions-v1.json",
+    "bytes": 42975,
+    "sha256": "1c2737e227ca9a4a2b3693798b8af5a73a3835cae331177585719832b16877c0"
+  },
+  "original_launch": {
+    "rdc_session": 300596,
+    "started_utc": "2026-11-29T04:20:11.9197630Z",
+    "later_rdc_result": "No session found; not treated as closure",
+    "replayed": false
+  },
+  "final_control_observation": {
+    "schema": "full-r11-control-only-snapshot-v1",
+    "utc": "2026-11-29T04:45:36.7494310Z",
+    "payload_read": false,
+    "new_wait": false,
+    "outer": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\full-final-v4-outer-original.json",
+      "bytes": 490,
+      "sha256": "7c66d15ef17913d37884efd0876364b078f5b81b65ed20e0b578e19e5dfccab6",
+      "data": {
+        "schema": "successor-literal-full-original-parent-v1",
+        "runtime_manifest_sha256": "1ef4777acf9383676cf9675eed69de8f09adbfbd1daf8137243ecf5245e5202f",
+        "launcher_sha256": "a074eb0b9e1c704602c16cdb50b4ba67ac1acb0ae94c3536f9509b0cafbb46e8",
+        "same_process_start_object": true,
+        "original_pid": 488540,
+        "exit_code": 1,
+        "wait_returned": true,
+        "original_process_object_disposed": true,
+        "new_job_or_tree_wait": false,
+        "create_no_window": true,
+        "wait_errors": []
+      }
+    },
+    "parent": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\full-final-v4-parent.json",
+      "bytes": 1958,
+      "sha256": "1bbe869b2fe10ff73ae0b6b678784bb5402f9f078a3b7c906b0a94e1adf19d00",
+      "data": {
+        "schema": "original-literal-successor-parent-v1",
+        "state": "received",
+        "source_commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+        "runtime_manifest": {
+          "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v4\\runtime-manifest.json",
+          "sha256": "1ef4777acf9383676cf9675eed69de8f09adbfbd1daf8137243ecf5245e5202f"
+        },
+        "configuration": {
+          "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v4\\runtime-inputs.json",
+          "sha256": "596d94634813650d14ae5d9c6312cfc6892e9e269bc42fdfa2e729c9e9d3ab2f"
+        },
+        "argv": [
+          "@@RECOVERY_FINAL_COMPLETION_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe",
+          "-I",
+          "-S",
+          "-B",
+          "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v4\\driver_successor.py",
+          "--name",
+          "full-final-v4",
+          "--commit",
+          "a81628ec65cd2d1946ff00dd6cd2b44725166a70"
+        ],
+        "cwd": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1",
+        "outside_enclosing_job": true,
+        "terminal_exit_received": true,
+        "deadline_exceeded": false,
+        "parent_capture_files_closed": true,
+        "physical_complete": false,
+        "stdout": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\full-final-v4-parent.stdout.txt",
+        "stderr": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\full-final-v4-parent.stderr.txt",
+        "original_failure_reclassified": false,
+        "original_pid": 458044,
+        "exit_code": 1,
+        "seconds": 1497.0552113000304,
+        "child_status": "FAIL",
+        "commands_quiescent": false,
+        "child_schema": "literal-go-prepush-gate-v1",
+        "candidate_commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+        "literal_pre_push_commands_passed": false,
+        "original_receipt": {
+          "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\receipt.json",
+          "sha256": "772d02fc46dc581f161f42c7ef2fdec34f8f9902402e46813ebc54bc3c908038"
+        },
+        "status": "FAIL"
+      }
+    },
+    "main": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\receipt.json",
+      "bytes": 806678,
+      "sha256": "772d02fc46dc581f161f42c7ef2fdec34f8f9902402e46813ebc54bc3c908038",
+      "status": "FAIL",
+      "commands_quiescent": false,
+      "all_original_invocations_closed": true,
+      "failure": "RuntimeError: an original receiver retained unknown custody",
+      "finalization_errors": null,
+      "literal_pre_push_gate_status": "FAIL; literal gate remains open",
+      "literal_pre_push_commands_passed": false,
+      "issuer": null,
+      "command_states": [
+        {
+          "capture": "head-before.stdout.txt",
+          "exit_code": 0,
+          "success": true,
+          "seconds": 0.07488730002660304,
+          "closure": "complete"
+        },
+        {
+          "capture": "source-files-before.stdout.txt",
+          "exit_code": 0,
+          "success": true,
+          "seconds": 0.10671119997277856,
+          "closure": "complete"
+        },
+        {
+          "capture": "status-before.stdout.txt",
+          "exit_code": 0,
+          "success": true,
+          "seconds": 0.7861516000702977,
+          "closure": "complete"
+        },
+        {
+          "capture": "packages-literal-default.stdout.txt",
+          "exit_code": 0,
+          "success": true,
+          "seconds": 2.4492810999508947,
+          "closure": "complete"
+        },
+        {
+          "capture": "packages-literal-state.stdout.txt",
+          "exit_code": 0,
+          "success": true,
+          "seconds": 0.9332201000070199,
+          "closure": "complete"
+        },
+        {
+          "capture": "literal-build.stdout.txt",
+          "exit_code": 0,
+          "success": true,
+          "seconds": 174.11920910002664,
+          "closure": "complete"
+        },
+        {
+          "capture": "literal-vet.stdout.txt",
+          "exit_code": 0,
+          "success": true,
+          "seconds": 324.96173450001515,
+          "closure": "complete"
+        },
+        {
+          "capture": "literal-default.stdout.txt",
+          "exit_code": 1,
+          "success": null,
+          "seconds": 649.821,
+          "closure": "unknown"
+        }
+      ]
+    }
+  },
+  "issuer_control": {
+    "control_only": true,
+    "original_invocation_issuer": {
+      "worker_joined": true,
+      "failure": "RuntimeError: consumer ended without timely exact raw replay; no new admission",
+      "publication_errors": [],
+      "actual_invocations_retained": 3,
+      "ownership_survives_cmd_go_consumer_exit": true
+    },
+    "retained_source_resource": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src11\\internal\\cli\\zz_qualified_cli_versioninfo_windows_amd64.syso",
+      "reason": "original command/native/IO settlement is unverified; no automatic cleanup or retry"
+    },
+    "finalization_observations": {
+      "resource_disposition": "NOT_PERFORMED",
+      "source_after": "NOT_PERFORMED",
+      "input_hashes": "NOT_PERFORMED",
+      "reason": "original command/native/IO settlement is unverified; retained metadata only"
+    },
+    "finished_utc": "2026-11-29T04:45:09Z"
+  },
+  "control_pins": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\full-r11-original-control-pins-v1.json",
+    "bytes": 14287,
+    "sha256": "3b9362ff3e4c1d8c651897a5752e88b20b788cb59031441d4237e8c59244a2b7",
+    "count": 26,
+    "prior_expected_pins_matched": 9,
+    "first_observed_pins": 17,
+    "field_note": "expected_pin_matched=false means no prior pin was supplied for this first observation; it does not mean an observed hash mismatch."
+  },
+  "api_original_control_summary": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\x8b006b75759c\\receipt.json",
+    "bytes": 1925784,
+    "sha256": "1e194135209840c92b43a18282415d8e1ba23a02aeeafd88d49e7944fae61862",
+    "status": "FAIL",
+    "error": "RuntimeError: original suite, inventory ledger, image, or custody proof failed",
+    "adapter_exit_code": 2,
+    "native_custody_settled": true,
+    "commands_quiescent": true,
+    "command_states": [
+      {
+        "capture": "incoming-build-info.stdout.txt",
+        "exit_code": 0,
+        "seconds": 0.4988252999028191,
+        "closure": "complete",
+        "quiescence_reason": null,
+        "native_custody": null,
+        "owner": null
+      },
+      {
+        "capture": "inventory-owner.stdout.txt",
+        "exit_code": 0,
+        "seconds": 0.65,
+        "closure": "complete",
+        "quiescence_reason": null,
+        "native_custody": null,
+        "owner": null
+      },
+      {
+        "capture": "suite-owner.stdout.txt",
+        "exit_code": 2,
+        "seconds": 302.114,
+        "closure": "complete",
+        "quiescence_reason": null,
+        "native_custody": null,
+        "owner": null
+      },
+      {
+        "capture": "suite-events.stdout.txt",
+        "exit_code": 0,
+        "seconds": 0.7247820999473333,
+        "closure": "complete",
+        "quiescence_reason": null,
+        "native_custody": null,
+        "owner": null
+      }
+    ],
+    "namespace": {
+      "receipt": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\n8035a3f62fee\\n\\namespace-suite-receipt.json",
+      "sha256": "7213bb4c91d8b224003042fe46d456f6d3d2910476404ef947a2f9f19a2b7901",
+      "stage": "exit",
+      "primary_error": "contained process exited non-zero",
+      "root_exit_code": 2,
+      "settlement_complete": true,
+      "native_complete": true,
+      "io_complete": true,
+      "custody_retained": false,
+      "mandatory_tests_passed": false,
+      "failure": "contained process exit failed\nexpected four real handle observations from two test boundaries, received 0\nmandatory original API test did not run and pass exactly once: TestSecretsInit_RecoveryNamespaceBoundary {Runs:0 Passes:0 Fails:0 Skips:0}\nfull API receiver identity, wait, image or settlement is incomplete",
+      "admission_ready_elapsed_ns": 360565400
+    },
+    "recorded_ledger_only": [
+      {
+        "lane": "literal-default",
+        "expected_count": 3460,
+        "passed": false,
+        "exit_code": 2,
+        "top_level_count": 3460,
+        "all_terminal_count": 3293,
+        "outcome_counts": [
+          {
+            "outcome": "skip",
+            "count": 30
+          },
+          {
+            "outcome": "pass",
+            "count": 3252
+          },
+          {
+            "outcome": "fail",
+            "count": 11
+          }
+        ],
+        "started_without_terminal_count": 2,
+        "started_without_terminal": [
+          {
+            "value": [
+              "mcp-local-hub/internal/api",
+              "TestProviderAdmissionPriorStartedHistoryIsNotErased"
+            ],
+            "Count": 2
+          },
+          {
+            "value": [
+              "mcp-local-hub/internal/api",
+              "TestProviderAdmissionPriorStartedHistoryIsNotErased/ready"
+            ],
+            "Count": 2
+          }
+        ],
+        "failed": [
+          {
+            "package": "mcp-local-hub/internal/api",
+            "test": "TestDefaultInstallScopeUnchanged",
+            "outcome": "fail"
+          },
+          {
+            "package": "mcp-local-hub/internal/api",
+            "test": "TestInstallPlanCore_GlobalDaemonlessFullInstallDropsStaleSupervisorRows",
+            "outcome": "fail"
+          },
+          {
+            "package": "mcp-local-hub/internal/api",
+            "test": "TestW10_CommandCoordinatorMutationThenReceiverOnce",
+            "outcome": "fail"
+          },
+          {
+            "package": "mcp-local-hub/internal/api",
+            "test": "TestW10_CommandCoordinatorMutationThenReceiverOnce/committed_managed_failure",
+            "outcome": "fail"
+          },
+          {
+            "package": "mcp-local-hub/internal/api",
+            "test": "TestW10_CommandCoordinatorMutationThenReceiverOnce/managed_success",
+            "outcome": "fail"
+          },
+          {
+            "package": "mcp-local-hub/internal/api",
+            "test": "TestW10_InstallCompositionFreezesPhysicalAliasAndTimeout",
+            "outcome": "fail"
+          },
+          {
+            "package": "mcp-local-hub/internal/api",
+            "test": "TestW10_InstallCompositionSkipsManagedForEmptyDryRunOrNoClientConfig",
+            "outcome": "fail"
+          },
+          {
+            "package": "mcp-local-hub/internal/api",
+            "test": "TestW10_InstallCompositionSkipsManagedForEmptyDryRunOrNoClientConfig/empty_targets",
+            "outcome": "fail"
+          },
+          {
+            "package": "mcp-local-hub/internal/api",
+            "test": "TestW10_InstallCompositionSkipsManagedForEmptyDryRunOrNoClientConfig/skip_client_config",
+            "outcome": "fail"
+          },
+          {
+            "package": "mcp-local-hub/internal/api",
+            "test": "TestW10_PRCoreFailureSkipsManagedSettlement",
+            "outcome": "fail"
+          },
+          {
+            "package": "mcp-local-hub/internal/api",
+            "test": "TestW10_SyntheticReceivingCrossesFrozenInstallFileBoundary",
+            "outcome": "fail"
+          }
+        ],
+        "missing_top_level_count": 1455,
+        "missing_package_terminal": [
+          "mcp-local-hub/internal/api"
+        ],
+        "mandatory_passes": [
+          [
+            "mcp-local-hub/internal/api",
+            "TestSecretsInit_RecoveryNamespaceBoundary"
+          ],
+          [
+            "mcp-local-hub/internal/api",
+            "TestSecretsInit_RecoveryNamespaceRetainedDirectory"
+          ],
+          [
+            "mcp-local-hub/internal/api",
+            "TestSecretsInit_RecoveryNamespaceFailurePaths"
+          ],
+          [
+            "mcp-local-hub/internal/api",
+            "TestSupervisorPeerStrictControlConnections"
+          ],
+          [
+            "mcp-local-hub/internal/api",
+            "TestRotateSupervisorStderrSinkIfOversize_AtBoundary"
+          ],
+          [
+            "mcp-local-hub/internal/api",
+            "TestRotateSupervisorStderrSinkIfOversize_ReplacesExistingBackup"
+          ],
+          [
+            "mcp-local-hub/internal/api",
+            "TestSupervisorStderrSinkOversize_MatchesRotationThreshold"
+          ]
+        ],
+        "mandatory_passes_satisfied": false
+      }
+    ],
+    "qualified_test_results_accepted": false
+  },
+  "api_replay_control": {
+    "control_only": true,
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\x8b006b75759c\\receipt.json",
+    "bytes": 1925784,
+    "sha256": "1e194135209840c92b43a18282415d8e1ba23a02aeeafd88d49e7944fae61862",
+    "status": "FAIL",
+    "error": "RuntimeError: original suite, inventory ledger, image, or custody proof failed",
+    "client_started_monotonic_ns": 640729696446700,
+    "budgets_seconds": {
+      "adapter_preparation": 30,
+      "owner_logical": 315,
+      "owner_host_watchdog": 320,
+      "final_measurement_conversion_replay": 10,
+      "adapter_total_checked": 355,
+      "cmd_go_hard_kill": 360
+    },
+    "preparation_seconds": 3.455644999979995,
+    "seconds": 314.2144139999291,
+    "replay": "owner output once; child bytes only after original native/IO settlement; no cross-stream ordering claim",
+    "raw_replay": {
+      "stdout": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\x8b006b75759c\\suite-owner.stdout.txt",
+        "sha256": "78b2dc0e934ba23b515a6185ba74b2c3c203c09d07488bc7c6fe178c025584c4"
+      },
+      "stderr": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\x8b006b75759c\\suite-owner.stderr.txt",
+        "sha256": "929c5d2867a5fbf4b8e29b49ce56d38594dd16467b3a58566240db92d123ba64"
+      }
+    },
+    "replay_deadline_monotonic_ns": 641046530060000,
+    "coverage_summary": [
+      {
+        "keys": [
+          "lane",
+          "expected",
+          "exit_code",
+          "passed",
+          "top_level",
+          "all_terminal",
+          "started_without_terminal",
+          "missing_top_level",
+          "unexpected_top_level",
+          "duplicate_terminal",
+          "duplicate_start",
+          "terminal_without_start",
+          "missing_package_terminal",
+          "unexpected_package_terminal",
+          "unexpected_test_roots",
+          "package_terminal",
+          "package_terminal_counts",
+          "duplicate_package_terminal",
+          "mandatory_passes",
+          "mandatory_passes_satisfied"
+        ],
+        "lane": "literal-default",
+        "passed": false,
+        "exit_code": 2,
+        "root_counts": null,
+        "totals": null,
+        "missing_mandatory": null,
+        "unexpected": null,
+        "unterminated": null,
+        "missing_tests": null,
+        "failed_tests": null
+      }
+    ]
+  },
+  "static_review": {
+    "reviewer": "source_final_review",
+    "native_execution_performed": false,
+    "source": "exact frozen runtime v4; primary public code commit a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+    "findings": [
+      "driver unknown-custody message is triggered by unsafe-stop.json before reevaluating original native owner closure.",
+      "issuer failure corresponds to a missing visible ACK followed by abandoned/stop/deadline condition; the branch selected and ACK rename time were not recorded.",
+      "ACK finished_monotonic_ns precedes response deadline by 1.1173414 seconds, but timestamp is taken before pending-file flush/fsync/close/rename; this is not evidence of publication visibility before deadline.",
+      "A static race window exists between ack.exists() and terminal-condition evaluation. This does not establish the actual cause of this run.",
+      "Existing original failed physical closure preserves all raw/Source/cache/new-command grant flags false and original FAIL/UNKNOWN.",
+      "API suite exit2 and failed tests are separate from the replay handshake failure.",
+      "Two API fixtures omit existing canonical executable preparation required by their production call paths; candidate test-only additions remain unexecuted.",
+      "W10 shared composition fixture uses special Serena routing before generic installation logic; a generic fixture name and consistent alias assertions are proposed. Production admission predicates remain unchanged.",
+      "PriorStartedHistory/ready is the last unfinished test at the whole-suite five-minute limit; no local five-minute hang is proven. No deadline increase proposed."
+    ]
+  },
+  "public_source_reads": [
+    {
+      "path": "internal/api/provider_admission_no_spawn_review_test.go",
+      "url": "https://raw.githubusercontent.com/applicate2628/mcp-local-hub/a81628ec65cd2d1946ff00dd6cd2b44725166a70/internal/api/provider_admission_no_spawn_review_test.go",
+      "content_utf8": {
+        "bytes": 5104,
+        "sha256": "4bbca4b97789531f6be72dacc5c7189b633ecf054ba44b15e08eb9c509a46135"
+      },
+      "observed_public_tree_blob": "dabba1eb72d82670acd4579cdd9cbfadf47b7145",
+      "observed_public_tree_bytes": 5104
+    },
+    {
+      "path": "internal/api/provider_install_admission_test.go",
+      "url": "https://raw.githubusercontent.com/applicate2628/mcp-local-hub/a81628ec65cd2d1946ff00dd6cd2b44725166a70/internal/api/provider_install_admission_test.go",
+      "content_utf8": {
+        "bytes": 17915,
+        "sha256": "f57301f869f545ec3dbc134778565cb092167bb0a3037617f19085d7c74e9b83"
+      },
+      "observed_public_tree_blob": "121210c8ff10d5424f3d1e26e72622ca2334b43e",
+      "observed_public_tree_bytes": 17915
+    },
+    {
+      "path": "internal/api/no_client_config_contract_test.go",
+      "url": "https://raw.githubusercontent.com/applicate2628/mcp-local-hub/a81628ec65cd2d1946ff00dd6cd2b44725166a70/internal/api/no_client_config_contract_test.go",
+      "content_utf8": {
+        "bytes": 9358,
+        "sha256": "dea5f8488910cb200cd8df829f60306c23e7611ba530998063aad553661533ab"
+      },
+      "observed_public_tree_blob": "572a5ffb354a0961e3f9dde692e2ef946fb09bf3",
+      "observed_public_tree_bytes": 9358
+    },
+    {
+      "path": "internal/api/managed_registration_install_test.go",
+      "url": "https://raw.githubusercontent.com/applicate2628/mcp-local-hub/a81628ec65cd2d1946ff00dd6cd2b44725166a70/internal/api/managed_registration_install_test.go",
+      "content_utf8": {
+        "bytes": 15849,
+        "sha256": "6a606ef7ec9c1e5637d0412a526f40e6e42491ea411e2c6761a37c83b4d63f1d"
+      },
+      "observed_public_tree_blob": "b1e96f5be2eecdadb4f7744afbe6dc13b48dcdd7",
+      "observed_public_tree_bytes": 15849
+    },
+    {
+      "path": "internal/api/phase_f_lifecycle_test.go",
+      "url": "https://raw.githubusercontent.com/applicate2628/mcp-local-hub/a81628ec65cd2d1946ff00dd6cd2b44725166a70/internal/api/phase_f_lifecycle_test.go",
+      "content_utf8": {
+        "bytes": 54933,
+        "sha256": "d1aa7b28f985d0613b521eeacfb51bf9381ab324d3b5f358440e3fe8f44af97b"
+      },
+      "observed_public_tree_blob": "1f8384abbed40071f9d91570ba5ae9c6e47765a7",
+      "observed_public_tree_bytes": 54933
+    }
+  ],
+  "data_commands": [
+    {
+      "key": "fullR11FinalControlReadCommand",
+      "command": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\n$taskRoot='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1'\n$outerPath=$taskRoot+'\\inputs-successor33-v1\\full-final-v4-outer-original.json'\nif (-not [IO.File]::Exists($outerPath)) {\n  [ordered]@{schema='full-r11-control-only-snapshot-v1';utc=[DateTime]::UtcNow.ToString('o');state='ORIGINAL_OUTER_NOT_YET_RECEIVED';payload_read=$false;new_wait=$false}|ConvertTo-Json -Depth 5\n  exit 0\n}\nfunction Read-TaskControl([string]$p) {\n  $b=[IO.File]::ReadAllBytes($p)\n  $s=[Security.Cryptography.SHA256]::Create()\n  try { $hash=[BitConverter]::ToString($s.ComputeHash($b)).Replace('-','').ToLowerInvariant() } finally {$s.Dispose()}\n  $j=[Text.Encoding]::UTF8.GetString($b)|ConvertFrom-Json\n  return [ordered]@{path=$p;bytes=$b.Length;sha256=$hash;data=$j}\n}\n$outer=Read-TaskControl $outerPath\n$parent=Read-TaskControl ($taskRoot+'\\full-final-v4-parent.json')\n$main=Read-TaskControl '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\receipt.json'\n$m=$main.data\n[ordered]@{\n  schema='full-r11-control-only-snapshot-v1';utc=[DateTime]::UtcNow.ToString('o')\n  payload_read=$false;new_wait=$false\n  outer=$outer;parent=$parent\n  main=[ordered]@{path=$main.path;bytes=$main.bytes;sha256=$main.sha256;status=$m.status;commands_quiescent=$m.commands_quiescent;all_original_invocations_closed=$m.all_original_invocations_closed;failure=$m.failure;finalization_errors=$m.finalization_errors;literal_pre_push_gate_status=$m.literal_pre_push_gate_status;literal_pre_push_commands_passed=$m.literal_pre_push_commands_passed;issuer=$m.issuer;command_states=@($m.commands|ForEach-Object{[ordered]@{capture=[IO.Path]::GetFileName($_.stdout);exit_code=$_.exit_code;success=$_.command_success;seconds=$_.seconds;closure=$_.quiescence_state}})}\n}|ConvertTo-Json -Depth 15\n"
+    },
+    {
+      "key": "fullR11FailureMainControlCommand",
+      "command": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\n$p='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\receipt.json'\n$b=[IO.File]::ReadAllBytes($p)\n$s=[Security.Cryptography.SHA256]::Create()\ntry {$h=[BitConverter]::ToString($s.ComputeHash($b)).Replace('-','').ToLowerInvariant()}finally{$s.Dispose()}\nif($h -cne '772d02fc46dc581f161f42c7ef2fdec34f8f9902402e46813ebc54bc3c908038'){throw 'Closed main control changed'}\n$j=[Text.Encoding]::UTF8.GetString($b)|ConvertFrom-Json\n[ordered]@{control_only=$true;keys=@($j.PSObject.Properties.Name);last_command=$j.commands[-1];command_quiescence=$j.command_quiescence;plans=$j.plans}|ConvertTo-Json -Depth 20\n"
+    },
+    {
+      "key": "fullR11IssuerControlCommand",
+      "command": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\n$p='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\receipt.json'\n$b=[IO.File]::ReadAllBytes($p)\n$s=[Security.Cryptography.SHA256]::Create()\ntry {$h=[BitConverter]::ToString($s.ComputeHash($b)).Replace('-','').ToLowerInvariant()}finally{$s.Dispose()}\nif($h -cne '772d02fc46dc581f161f42c7ef2fdec34f8f9902402e46813ebc54bc3c908038'){throw 'Closed main control changed'}\n$j=[Text.Encoding]::UTF8.GetString($b)|ConvertFrom-Json\n[ordered]@{control_only=$true;original_invocation_issuer=$j.original_invocation_issuer;retained_source_resource=$j.retained_source_resource;finalization_observations=$j.finalization_observations;finished_utc=$j.finished_utc}|ConvertTo-Json -Depth 22\n"
+    },
+    {
+      "key": "fullR11RegistryLocatorsCommand",
+      "command": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\n$p='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\plan-default.json'\n$b=[IO.File]::ReadAllBytes($p)\n$s=[Security.Cryptography.SHA256]::Create()\ntry {$h=[BitConverter]::ToString($s.ComputeHash($b)).Replace('-','').ToLowerInvariant()}finally{$s.Dispose()}\nif($h -cne 'ffad5644dba8136877be642f35ae58be04aeba0231a311c686aa1b2a3c061c81'){throw 'Pinned plan control changed'}\n$j=[Text.Encoding]::UTF8.GetString($b)|ConvertFrom-Json\n[ordered]@{control_only=$true;path=$p;bytes=$b.Length;sha256=$h;keys=@($j.PSObject.Properties.Name);invocations=$j.invocations;original_issuer=$j.original_issuer;phase=$j.phase;driver_root=$j.driver_root;temporary_directory=$j.temporary_directory}|ConvertTo-Json -Depth 20\n"
+    },
+    {
+      "key": "fullR11ApiControlCommand",
+      "command": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\n$p='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\x8b006b75759c\\receipt.json'\n$b=[IO.File]::ReadAllBytes($p)\n$s=[Security.Cryptography.SHA256]::Create()\ntry {$h=[BitConverter]::ToString($s.ComputeHash($b)).Replace('-','').ToLowerInvariant()}finally{$s.Dispose()}\nif($h -cne '1e194135209840c92b43a18282415d8e1ba23a02aeeafd88d49e7944fae61862'){throw 'Pinned API control changed'}\n$j=[Text.Encoding]::UTF8.GetString($b)|ConvertFrom-Json\n[ordered]@{control_only=$true;path=$p;bytes=$b.Length;sha256=$h;keys=@($j.PSObject.Properties.Name);status=$j.status;error=$j.error;replay_error=$j.replay_error;adapter_exit_code=$j.adapter_exit_code;native_custody_settled=$j.native_custody_settled;commands_quiescent=$j.commands_quiescent;owner=$j.owner;package=$j.package;original_request=$j.original_request;command_states=@($j.commands|ForEach-Object{[ordered]@{capture=[IO.Path]::GetFileName($_.stdout);exit_code=$_.exit_code;seconds=$_.seconds;closure=$_.quiescence_state;quiescence_reason=$_.quiescence_reason;native_custody=$_.native_custody;owner=$_.owner}})}|ConvertTo-Json -Depth 20\n"
+    },
+    {
+      "key": "fullR11ApiReplayControlCommand",
+      "command": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\n$p='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\x8b006b75759c\\receipt.json'\n$b=[IO.File]::ReadAllBytes($p)\n$s=[Security.Cryptography.SHA256]::Create()\ntry {$h=[BitConverter]::ToString($s.ComputeHash($b)).Replace('-','').ToLowerInvariant()}finally{$s.Dispose()}\nif($h -cne '1e194135209840c92b43a18282415d8e1ba23a02aeeafd88d49e7944fae61862'){throw 'Pinned API control changed'}\n$j=[Text.Encoding]::UTF8.GetString($b)|ConvertFrom-Json\n[ordered]@{control_only=$true;path=$p;bytes=$b.Length;sha256=$h;status=$j.status;error=$j.error;client_started_monotonic_ns=$j.client_started_monotonic_ns;budgets_seconds=$j.budgets_seconds;preparation_seconds=$j.preparation_seconds;seconds=$j.seconds;replay=$j.replay;raw_replay=$j.raw_replay;replay_deadline_monotonic_ns=$j.replay_deadline_monotonic_ns;coverage_summary=@($j.coverage|ForEach-Object{[ordered]@{keys=@($_.PSObject.Properties.Name);lane=$_.lane;passed=$_.passed;exit_code=$_.exit_code;root_counts=$_.root_counts;totals=$_.totals;missing_mandatory=$_.missing_mandatory;unexpected=$_.unexpected;unterminated=$_.unterminated;missing_tests=$_.missing_tests;failed_tests=$_.failed_tests}})}|ConvertTo-Json -Depth 12\n"
+    },
+    {
+      "key": "fullR11ApiLedgerControlBoundedCommand",
+      "command": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\n$p='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\x8b006b75759c\\receipt.json'\n$b=[IO.File]::ReadAllBytes($p)\n$s=[Security.Cryptography.SHA256]::Create()\ntry {$h=[BitConverter]::ToString($s.ComputeHash($b)).Replace('-','').ToLowerInvariant()}finally{$s.Dispose()}\nif($h -cne '1e194135209840c92b43a18282415d8e1ba23a02aeeafd88d49e7944fae61862'){throw 'Pinned API control changed'}\n$j=[Text.Encoding]::UTF8.GetString($b)|ConvertFrom-Json\n[ordered]@{control_only=$true;path=$p;sha256=$h;coverage=@($j.coverage|ForEach-Object{[ordered]@{lane=$_.lane;expected_count=@($_.expected.'mcp-local-hub/internal/api').Count;passed=$_.passed;exit_code=$_.exit_code;top_level_count=@($_.top_level).Count;all_terminal_count=@($_.all_terminal).Count;outcome_counts=@($_.all_terminal|Group-Object outcome|ForEach-Object{[ordered]@{outcome=$_.Name;count=$_.Count}});started_without_terminal_count=@($_.started_without_terminal).Count;started_without_terminal=@($_.started_without_terminal|Select-Object -First 10);failed=@($_.all_terminal|Where-Object{$_.outcome -ceq 'fail'}|Select-Object -First 40);missing_top_level_count=@($_.missing_top_level).Count;missing_package_terminal=$_.missing_package_terminal;mandatory_passes=$_.mandatory_passes;mandatory_passes_satisfied=$_.mandatory_passes_satisfied}})}|ConvertTo-Json -Depth 15 -Compress\n"
+    },
+    {
+      "key": "fullR11ControlMetadataOriginalCommand",
+      "command": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\n$out='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\full-r11-original-control-pins-v1.json'\nif([IO.File]::Exists($out)){throw 'Fresh control pin output required'}\n$rows=@(\n  @{role='original_outer';path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\full-final-v4-outer-original.json';expected='7c66d15ef17913d37884efd0876364b078f5b81b65ed20e0b578e19e5dfccab6'},\n  @{role='original_parent';path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\full-final-v4-parent.json';expected='1bbe869b2fe10ff73ae0b6b678784bb5402f9f078a3b7c906b0a94e1adf19d00'},\n  @{role='original_main';path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\receipt.json';expected='772d02fc46dc581f161f42c7ef2fdec34f8f9902402e46813ebc54bc3c908038'},\n  @{role='original_failed_physical';path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\failed-original-physical-closure.json';expected=''},\n  @{role='original_unsafe_stop';path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\unsafe-stop.json';expected=''},\n  @{role='default_plan';path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\plan-default.json';expected='ffad5644dba8136877be642f35ae58be04aeba0231a311c686aa1b2a3c061c81'},\n  @{role='state_plan';path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\plan-state.json';expected='256ed0419f82e12d3a21c0f6cab938c4afda4997346b4af2bf4815f09a70496c'},\n  @{role='api_receipt';path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\x8b006b75759c\\receipt.json';expected='1e194135209840c92b43a18282415d8e1ba23a02aeeafd88d49e7944fae61862'},\n  @{role='launcher_receipt';path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\x08ed47843e70\\receipt.json';expected='5b78e55eb236885b494d0ac5911923bd6d96467b819f0fe14d64e1067146bd08'},\n  @{role='mcphub_receipt';path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\xecf8f651d9cf\\receipt.json';expected='64385b62208736a0ad0e8ea958a0a6a1e03c57351bd73860fcfce6758353b53a'},\n  @{role='api_namespace_original';path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\n8035a3f62fee\\n\\namespace-suite-receipt.json';expected='7213bb4c91d8b224003042fe46d456f6d3d2910476404ef947a2f9f19a2b7901'},\n  @{role='20de3352b54d310a0063823babc07f6d961a1e915d68b24be476bfdf404cb70e.started';path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\invocations-default\\20de3352b54d310a0063823babc07f6d961a1e915d68b24be476bfdf404cb70e.started.json';expected=''},\n  @{role='20de3352b54d310a0063823babc07f6d961a1e915d68b24be476bfdf404cb70e.completed';path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\invocations-default\\20de3352b54d310a0063823babc07f6d961a1e915d68b24be476bfdf404cb70e.completed.json';expected=''},\n  @{role='20de3352b54d310a0063823babc07f6d961a1e915d68b24be476bfdf404cb70e.request';path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\invocations-default\\requests\\20de3352b54d310a0063823babc07f6d961a1e915d68b24be476bfdf404cb70e.request.json';expected=''},\n  @{role='20de3352b54d310a0063823babc07f6d961a1e915d68b24be476bfdf404cb70e.response';path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\invocations-default\\requests\\20de3352b54d310a0063823babc07f6d961a1e915d68b24be476bfdf404cb70e.response.json';expected=''},\n  @{role='20de3352b54d310a0063823babc07f6d961a1e915d68b24be476bfdf404cb70e.replayed';path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\invocations-default\\requests\\20de3352b54d310a0063823babc07f6d961a1e915d68b24be476bfdf404cb70e.replayed.json';expected=''},\n  @{role='872b7082b11f7ce627d2c1d6595c6b627f9daecabdc2a1ace9642adca5435ad0.started';path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\invocations-default\\872b7082b11f7ce627d2c1d6595c6b627f9daecabdc2a1ace9642adca5435ad0.started.json';expected=''},\n  @{role='872b7082b11f7ce627d2c1d6595c6b627f9daecabdc2a1ace9642adca5435ad0.completed';path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\invocations-default\\872b7082b11f7ce627d2c1d6595c6b627f9daecabdc2a1ace9642adca5435ad0.completed.json';expected=''},\n  @{role='872b7082b11f7ce627d2c1d6595c6b627f9daecabdc2a1ace9642adca5435ad0.request';path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\invocations-default\\requests\\872b7082b11f7ce627d2c1d6595c6b627f9daecabdc2a1ace9642adca5435ad0.request.json';expected=''},\n  @{role='872b7082b11f7ce627d2c1d6595c6b627f9daecabdc2a1ace9642adca5435ad0.response';path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\invocations-default\\requests\\872b7082b11f7ce627d2c1d6595c6b627f9daecabdc2a1ace9642adca5435ad0.response.json';expected=''},\n  @{role='872b7082b11f7ce627d2c1d6595c6b627f9daecabdc2a1ace9642adca5435ad0.replayed';path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\invocations-default\\requests\\872b7082b11f7ce627d2c1d6595c6b627f9daecabdc2a1ace9642adca5435ad0.replayed.json';expected=''},\n  @{role='ea5f24423e7778ac11fd281982d9d2f8bcca104f6e8249a8f32b58b736c6ebd5.started';path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\invocations-default\\ea5f24423e7778ac11fd281982d9d2f8bcca104f6e8249a8f32b58b736c6ebd5.started.json';expected=''},\n  @{role='ea5f24423e7778ac11fd281982d9d2f8bcca104f6e8249a8f32b58b736c6ebd5.completed';path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\invocations-default\\ea5f24423e7778ac11fd281982d9d2f8bcca104f6e8249a8f32b58b736c6ebd5.completed.json';expected=''},\n  @{role='ea5f24423e7778ac11fd281982d9d2f8bcca104f6e8249a8f32b58b736c6ebd5.request';path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\invocations-default\\requests\\ea5f24423e7778ac11fd281982d9d2f8bcca104f6e8249a8f32b58b736c6ebd5.request.json';expected=''},\n  @{role='ea5f24423e7778ac11fd281982d9d2f8bcca104f6e8249a8f32b58b736c6ebd5.response';path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\invocations-default\\requests\\ea5f24423e7778ac11fd281982d9d2f8bcca104f6e8249a8f32b58b736c6ebd5.response.json';expected=''},\n  @{role='ea5f24423e7778ac11fd281982d9d2f8bcca104f6e8249a8f32b58b736c6ebd5.replayed';path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\invocations-default\\requests\\ea5f24423e7778ac11fd281982d9d2f8bcca104f6e8249a8f32b58b736c6ebd5.replayed.json';expected=''}\n)\n$measured=@()\nforeach($row in $rows){\n $info=Get-Item -LiteralPath $row.path -Force\n if($info.PSIsContainer -or (($info.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0)){throw 'Ordinary original control required'}\n $b=[IO.File]::ReadAllBytes($row.path)\n $s=[Security.Cryptography.SHA256]::Create()\n try{$h=[BitConverter]::ToString($s.ComputeHash($b)).Replace('-','').ToLowerInvariant()}finally{$s.Dispose()}\n if($row.expected -and $h -cne $row.expected){throw ('Original metadata pin changed: '+$row.role)}\n $j=[Text.Encoding]::UTF8.GetString($b)|ConvertFrom-Json\n $measured+=[ordered]@{role=$row.role;path=$row.path;bytes=$b.Length;sha256=$h;schema=$j.schema;expected_pin_matched=([bool]$row.expected)}\n}\n$record=[ordered]@{schema='full-r11-original-control-pins-v1';utc=[DateTime]::UtcNow.ToString('o');status='CONTROL_METADATA_ONLY_NO_PAYLOAD_GRANT';source_commit='a81628ec65cd2d1946ff00dd6cd2b44725166a70';control_count=$measured.Count;files=$measured;raw_captures_read=$false;source_or_cache_payload_read=$false;images_read=$false;new_wait_or_pid_probe=$false;original_files_modified=$false;qualification_passed=$false}\n$raw=(New-Object Text.UTF8Encoding($false)).GetBytes(($record|ConvertTo-Json -Depth 10)+[char]10)\n$st=[IO.File]::Open($out,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)\ntry{$st.Write($raw,0,$raw.Length);$st.Flush($true)}finally{$st.Dispose()}\n$s=[Security.Cryptography.SHA256]::Create()\ntry{$oh=[BitConverter]::ToString($s.ComputeHash([IO.File]::ReadAllBytes($out))).Replace('-','').ToLowerInvariant()}finally{$s.Dispose()}\n[ordered]@{path=$out;bytes=$raw.Length;sha256=$oh;controls=$measured.Count;status=$record.status;files=$measured}|ConvertTo-Json -Depth 8 -Compress\n"
+    }
+  ],
+  "pr_updates": [
+    {
+      "pr": 664,
+      "head": "80660ea427128f8fff07ccf8fed51d40d6b7f639",
+      "updated_at": "2026-11-29T04:55:19Z",
+      "draft": true,
+      "state": "open",
+      "body_characters": 65293,
+      "body_utf8": {
+        "bytes": 93050,
+        "sha256": "5d4d45a13cedb5f6b03bae046d99f3068720b94eaa44cf154eb6ddabbb544802"
+      },
+      "exact_fresh_body_readback": true,
+      "owned_markers_only": true
+    },
+    {
+      "pr": 666,
+      "head": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+      "updated_at": "2026-11-29T04:55:22Z",
+      "draft": true,
+      "state": "open",
+      "body_characters": 17230,
+      "body_utf8": {
+        "bytes": 23920,
+        "sha256": "fbc1efd84b9d1d234ef81739ce6efb49688ce5a285c4178e537c69681081939a"
+      },
+      "exact_fresh_body_readback": true,
+      "owned_markers_only": true
+    }
+  ],
+  "resource_disposition": {
+    "held": [
+      "r11 full run including Source11 and consumer-related producer7 cache/Products/helpers",
+      "old r7/r8/r9/r10 and producer4 scopes"
+    ],
+    "new_diagnostic_receiving": "Existing closed-API scoped DATA contract is being retargeted by fixed operands only; not executed in this snapshot.",
+    "cleanup_since_failure": "NONE",
+    "trash_emptied": false,
+    "merge_performed": false
+  }
+}

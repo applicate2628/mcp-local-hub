@@ -1,0 +1,66 @@
+import argparse,hashlib,json,os,stat
+from pathlib import Path,PurePosixPath
+R=Path(r'@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1')
+C=R/'publication-recovery-closed-tail-evidence-v1'
+O=R/'publication-recovery-closed-tail-root-reconstructed-v1'
+F=R/'publication-recovery-closed-tail-reconstruction-private-roles-v1.json'
+PRE=R/'publication-recovery-closed-tail-root-reconstruction-preflight-v1.json'
+TARGET=R/'publication-recovery-closed-tail-root-receiving-v1.json'
+MS='64e56c381790c69c4365b4ac8f93baf347c1a4638f67d2a3a967da989e53f05a'
+def need(x,m):
+    if not x:raise ValueError(m)
+def digest(b):return hashlib.sha256(b).hexdigest()
+def ordinary(p):
+    for q in (*reversed(p.parents),p):
+        s=q.lstat();need(not stat.S_ISLNK(s.st_mode) and not getattr(s,'st_file_attributes',0)&0x400,'nonordinary path')
+def read(p,h=None,n=None):
+    ordinary(p);b=p.read_bytes();need(h is None or digest(b)==h,'SHA '+str(p));need(n is None or len(b)==n,'size '+str(p));return b
+def obj(p,h=None,n=None):return json.loads(read(p,h,n))
+def write(p,j):
+    b=(json.dumps(j,indent=2,sort_keys=True)+'\n').encode()
+    with p.open('xb') as f:f.write(b)
+    need(read(p)==b,'write readback');return {'bytes':len(b),'sha256':digest(b)}
+def names(root):
+    result=set()
+    for directory,dirs,files in os.walk(root,followlinks=False):
+        ordinary(Path(directory))
+        for d in dirs:ordinary(Path(directory)/d)
+        for f in files:
+            q=Path(directory)/f;ordinary(q);result.add(q.relative_to(root).as_posix())
+    return result
+def rel(s):
+    p=PurePosixPath(s);need(str(p)==s and not p.is_absolute() and '..' not in p.parts and '\\' not in s and ':' not in s,'relative path');return Path(*p.parts)
+a=argparse.ArgumentParser();a.add_argument('phase',choices=['pre','post']);a.add_argument('--renderer-exit',type=int);args=a.parse_args()
+mr=read(C/'artifact-manifest.json',MS,38219);m=json.loads(mr)
+need(m['status']=='DATA_MATERIALIZED' and m['originals']==263 and m['source_qualification_inherited'] is False,'manifest scope')
+br=read(C/'source-bindings.json',m['source_bindings_sha256']);b=json.loads(br)
+need(b['source_file_count']==263 and len(b['files'])==263 and b['source_qualification_inherited'] is False,'bindings scope')
+members={x['path']:x for x in m['files']};need(len(members)==len(m['files']),'unique public members')
+need(names(C)==set(members)|{'artifact-manifest.json'},'public exact set')
+renderer=read(C/'reconstruct_sources.py',members['reconstruct_sources.py']['sha256'],7555)
+old=read(R/'source267f-api-publication-tail-evidence-v1'/'reconstruct_sources.py','6b47405ddea9db091e1d41b2b5f9e71e2ba016fedc16dcfd3c29586210139907',7555)
+assignment=b'BINDINGS_SHA256 = "9cf2920852f517c497b59a8c2b3f311a83c6032f017ecbde6a0238f4364db4ab"'
+need(old.count(assignment)==1 and old.replace(assignment,('BINDINGS_SHA256 = "'+digest(br)+'"').encode())==renderer,'renderer sole binding assignment')
+control=obj(R/'publication-recovery-closed-tail-root-materialization-v1.json')
+need(control['exit_code']==0 and control['artifact_manifest_sha256']==MS and control['inventory_sha256']=='3566188d3ce81bd31af06236d2adad2cd4f730a18b8ed72056a66c7ccb61108a','original DATA materialization result')
+if args.phase=='pre':
+    need(not O.exists() and not F.exists() and not PRE.exists() and not TARGET.exists(),'fresh reconstruction roots')
+    for name,row in members.items():read(C/rel(name),row['sha256'],row['bytes'])
+    allroles=obj(R/'publication-recovery-closed-tail-explicit-roles-v1.json','f497b808fd5d45580b0539a77e0fab66753e7cb33ac99c9d6af3c3f54486cf44',977)
+    subset={k:allroles[k] for k in b['required_roles']}
+    for k,v in subset.items():
+        d=b['required_roles'][k];raw=v.encode();need(len(raw)==d['utf8_bytes'] and digest(raw)==d['sha256'],'role fingerprint')
+    subset_pin=write(F,subset)
+    result={'schema':'root-closed-tail-reconstruction-preflight-v1','status':'ALL_PUBLIC_MEMBERS_VERIFIED_RENDERER_NOT_RUN','manifest_sha256':MS,'bindings_sha256':digest(br),'renderer_sha256':digest(renderer),'package_files':len(members)+1,'package_bytes':len(mr)+sum(x['bytes'] for x in members.values()),'originals':263,'private_role_count':len(subset),'private_subset_pin':subset_pin,'native_execution':False,'qualification_inherited':False}
+    print(json.dumps({'result':result,'pin':write(PRE,result)}))
+else:
+    need(args.renderer_exit==0,'actual renderer exit')
+    pre=obj(PRE);need(pre['manifest_sha256']==MS and pre['bindings_sha256']==digest(br),'preflight binding')
+    receipt_raw=read(O/'reconstruction-receipt.json');receipt=json.loads(receipt_raw)
+    need(receipt['schema']=='original-v6-exact-data-reconstruction-v1' and receipt['status']=='EXACT_DATA_RECONSTRUCTED' and receipt['source_bindings_sha256']==digest(br),'renderer receipt')
+    expected={r['original_role_path']:{'path':r['original_role_path'],'bytes':r['original_bytes'],'sha256':r['original_sha256']} for r in b['files']}
+    need(len(expected)==263 and {r['path']:r for r in receipt['files']}==expected,'all exact original rows')
+    need(names(O)==set(expected)|{'reconstruction-receipt.json'},'reconstructed exact set')
+    for name,row in expected.items():read(O/rel(name),row['sha256'],row['bytes'])
+    result={'schema':'final-tail-root-DATA-receiving-v1','status':'EXACT_DATA_RECONSTRUCTED_AND_INDEPENDENTLY_REHASHED','manifest':{'bytes':len(mr),'sha256':MS},'bindings':{'bytes':len(br),'sha256':digest(br)},'renderer_sha256':digest(renderer),'package_files':pre['package_files'],'package_bytes':pre['package_bytes'],'originals':263,'original_bytes':sum(x['bytes'] for x in expected.values()),'external_exact_public_originals':16,'external_originals_included_in_reconstruction_count':False,'private_roles':pre['private_role_count'],'reconstruction_receipt':{'bytes':len(receipt_raw),'sha256':digest(receipt_raw)},'materializer_exit_code':0,'materialization_RDC_terminal_status':'NOT_RECEIVED_NoSession','renderer_exit_code':args.renderer_exit,'native_execution':False,'qualification_inherited':False,'held_payloads_read':False}
+    print(json.dumps({'result':result,'pin':write(TARGET,result)}))

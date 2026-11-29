@@ -1,0 +1,166 @@
+{
+    "schema":  "completion-receiving-root-reconstruction-v3",
+    "status":  "EXACT_TWENTY_EIGHT_ORIGINALS_RECONSTRUCTED",
+    "started_utc":  "2026-11-29T08:12:07.8649665Z",
+    "finished_utc":  "2026-11-29T08:12:07.9870870Z",
+    "original_exit_code":  0,
+    "seconds":  0.0810313,
+    "synchronous_original_child_returned":  true,
+    "renderer_sha256":  "c2f964f87c26736e420882d182c2ecc1ddeb7ad69e6e9f934cbcbe4d84de923c",
+    "source_bindings_sha256":  "0b7fe3fdddd516cd1fbc3284983015d0c5705fc661766046c4529c0d358af9d4",
+    "renderer_only_assignment_changed":  true,
+    "originals":  [
+                      {
+                          "path":  "cleanup/receipt.json",
+                          "bytes":  1475,
+                          "sha256":  "82b6a1accacce135633cf4e2a5ceb8269f4225b5679776c1c30f06f35c6d08fc"
+                      },
+                      {
+                          "path":  "cleanup/journal.jsonl",
+                          "bytes":  288201,
+                          "sha256":  "7b6e5cdf1bb46b0231a3096426bf79bd4dccef4416983cd7a7c0821e5bbd9542"
+                      },
+                      {
+                          "path":  "cleanup/root-execution.json",
+                          "bytes":  13135,
+                          "sha256":  "0c69996210eabf622f8c0033307f95e79962f7a95a619c1cf6549999104e7777"
+                      },
+                      {
+                          "path":  "materializer-attempt1/input-inventory.json",
+                          "bytes":  933937,
+                          "sha256":  "ada27e0d8c541e6bbaf59f4eeb83f528e2c057d09c49cb3624f7c0e80c75fa24"
+                      },
+                      {
+                          "path":  "materializer-attempt1/artifact-manifest.json",
+                          "bytes":  2048,
+                          "sha256":  "21b5fc33aebfc96566a138b21872845f8d61e0e659145ee4c120020f444977c8"
+                      },
+                      {
+                          "path":  "materializer-attempt1/public-README.md",
+                          "bytes":  15587,
+                          "sha256":  "783ba4e9828ea445c96355f87d89c86a7bed0ebbe280964759ef605bc824285c"
+                      },
+                      {
+                          "path":  "materializer-attempt1/gate-review-map.json",
+                          "bytes":  83278,
+                          "sha256":  "ed6738188a4312863dc8933a44050153824f76eeb374153499d5bfad61118b9d"
+                      },
+                      {
+                          "path":  "materializer-attempt1/source-provenance.json",
+                          "bytes":  20010,
+                          "sha256":  "960f3935a3537fec1280e3f064358cc5975f547cfa4ac2c162ac0f9ef10a56c3"
+                      },
+                      {
+                          "path":  "materializer-attempt1/README.md",
+                          "bytes":  5499,
+                          "sha256":  "f09d1a61e31ce8d626af41d4134fd79acf0a78edfbecc418ab37a97fc4745d9e"
+                      },
+                      {
+                          "path":  "materializer-attempt1/failure.json",
+                          "bytes":  10188,
+                          "sha256":  "174a2e7e71d42368f8f859137f944fe5bda24fa8588085954c0598ec5a61333e"
+                      },
+                      {
+                          "path":  "materializer-attempt1/diagnose-role-paths.py",
+                          "bytes":  4487,
+                          "sha256":  "b655adb25ecd2a958f097765a36a3f8305e3a81ef33207efb6013c9f4dfb2ded"
+                      },
+                      {
+                          "path":  "materializer-attempt1/role-diagnostic.json",
+                          "bytes":  16790,
+                          "sha256":  "0a3ab8782133d25941d47612d0e58af3598ab470c949470bfbab433f970f1dfe"
+                      },
+                      {
+                          "path":  "materializer-attempt2/candidate/input-inventory.json",
+                          "bytes":  980442,
+                          "sha256":  "01cd5bd90812becda699e54bf58075a2a4f94c61052208d46fb2c78248c0e4dc"
+                      },
+                      {
+                          "path":  "materializer-attempt2/candidate/artifact-manifest.json",
+                          "bytes":  2050,
+                          "sha256":  "d1765ded4f5fcdc90a1b72d3c826d6f631063c8189b422ee69213ffc659b67d5"
+                      },
+                      {
+                          "path":  "materializer-attempt2/candidate/public-README.md",
+                          "bytes":  16982,
+                          "sha256":  "8bb521f6cbc429715a76f33f0833bb7044b9a5e3c1341bfaf3958f6a81846484"
+                      },
+                      {
+                          "path":  "materializer-attempt2/candidate/gate-review-map.json",
+                          "bytes":  83278,
+                          "sha256":  "ed6738188a4312863dc8933a44050153824f76eeb374153499d5bfad61118b9d"
+                      },
+                      {
+                          "path":  "materializer-attempt2/candidate/source-provenance.json",
+                          "bytes":  19990,
+                          "sha256":  "c586e805a06e9ee2912e3773193b4d559c503c89b5a4a64f350471aa9d7bd8e1"
+                      },
+                      {
+                          "path":  "materializer-attempt2/candidate/v1-v2-delta.json",
+                          "bytes":  110484,
+                          "sha256":  "e0f037e9dc4cb78d49b73eede5499dfeabec2182e55ac2f9ed7ffc5ab7a9b04e"
+                      },
+                      {
+                          "path":  "materializer-attempt2/candidate/README.md",
+                          "bytes":  5456,
+                          "sha256":  "74e839d18139ebe2da2962aa944b662b6131a199961ca7d253d6e1f930f68881"
+                      },
+                      {
+                          "path":  "materializer-attempt2/materialized/artifact-manifest.json",
+                          "bytes":  74081,
+                          "sha256":  "d6c29efab83f4ac612fc54fa60bad9934b8b14f65b307c619d38e1f9301ec326"
+                      },
+                      {
+                          "path":  "materializer-attempt2/materialized/source-bindings.json",
+                          "bytes":  310887,
+                          "sha256":  "d6996b8fe65e9ffaf3fb414ff5543e2a510e0adcd24e9418e507124e24c773a0"
+                      },
+                      {
+                          "path":  "materializer-attempt2/materialized/evidence.json",
+                          "bytes":  124047,
+                          "sha256":  "cf446280a7f9865c8edbd8b8966ab84c30a9cb3701fd08d58468f61792afc622"
+                      },
+                      {
+                          "path":  "materializer-attempt2/materialized/README.md",
+                          "bytes":  16983,
+                          "sha256":  "70d4294c91ff74582f66d2417dd4355f5aa86ed8e89dc1af990baad02f3c8a2c"
+                      },
+                      {
+                          "path":  "materializer-attempt2/materialized/materialize_evidence.py",
+                          "bytes":  17332,
+                          "sha256":  "882ff10082583b99c46d276ccec56f329509d288bbd6cefcd48e3db8641578d3"
+                      },
+                      {
+                          "path":  "materializer-attempt2/materialized/reconstruct_sources.py",
+                          "bytes":  7555,
+                          "sha256":  "2f89434191fe153304b8c140373cf44a9a835635dcf6780d4d05dc0c4cd0f830"
+                      },
+                      {
+                          "path":  "renderer-attempt1/failure.json",
+                          "bytes":  9374,
+                          "sha256":  "ff569c61ea02b94e9c6bf66247674e2aeb0c71247c75f8b759c354e057c745fc"
+                      },
+                      {
+                          "path":  "renderer-attempt1/global-marker-diagnostic.json",
+                          "bytes":  815,
+                          "sha256":  "b8d15563e18fcb9cf1ddc506a8d74ed0501c09277e447231b018b166815b1842"
+                      },
+                      {
+                          "path":  "renderer-attempt1/diagnose-global-markers.py",
+                          "bytes":  3258,
+                          "sha256":  "5be857488b03a2c72173aceb6c622d83cb7525232ea22276e8fc7220a6e14ecb"
+                      }
+                  ],
+    "renderer_receipt":  {
+                             "bytes":  5386,
+                             "sha256":  "d6eedb3619dc74a57d8582320a60e35e0faeeb36983c45fd3e0ca471a8b3207c"
+                         },
+    "private_roles":  17,
+    "current_direct_input_pins_checked":  31,
+    "first_materialization_status":  "FAIL_CLOSED_PREWRITE_UNCHANGED",
+    "preserved_sources_executed":  false,
+    "native_Go_or_Git_started":  false,
+    "held_payload_access":  false,
+    "full_acceptance_granted":  false,
+    "original_stdout":  "{\"status\": \"EXACT_DATA_RECONSTRUCTED\", \"files\": 28, \"sources_executed\": false}"
+}

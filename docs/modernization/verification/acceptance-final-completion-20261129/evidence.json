@@ -1,0 +1,2898 @@
+{
+  "source_commit": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+  "source_tree": "150e7f079b0133d9436f8bc03f4256b3be1ef195",
+  "source_file_count": 4891,
+  "materialization": "DATA_ONLY",
+  "primary_full_results": "NOT_RECEIVED_IN_THIS_PREPARATION_PACKET",
+  "future_after_closure": {
+    "new_full_commands": "Pending separate binding and execution; optional new R runtime placement awaits user decision. This is not a general R prohibition or a blanket prerequisite for D-only work.",
+    "expected_negative": "Only after separately accepted full commands; no binding or result invented.",
+    "post_boundary_receiving": "Materialization/reconstruction/report/resource/actual-cleanup/Docs-publication proof are separate direct records or PR proof."
+  },
+  "publication_constraint": "Use the established native publication route with unchanged canonical gate/scanner,exact bytes and independent receiving; no force push/merge and no claim of full acceptance.",
+  "original_files": [
+    {
+      "original_role_path": "candidates/producer-v8/artifact-manifest.json",
+      "sha256": "42025205396cbf624ab71fcb45b7d366e74f6fca3a7473f95aab31acd47c3877",
+      "bytes": 2220,
+      "gate": "static-producer7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/producer-v8/README.md",
+      "sha256": "48f36e75c5c144a735c9e5f97e361e86febe344e61524a776f40e253547c75e4",
+      "bytes": 8354,
+      "gate": "static-producer7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/producer-v8/bind_final_producer_data.py",
+      "sha256": "9864b3c2992c1ed8a63e7b7c1689d35eaf2ce3f4d78cbfb4d9a72bff2485a2f4",
+      "bytes": 12550,
+      "gate": "static-producer7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/producer-v8/composition-templates.json",
+      "sha256": "1d2744e68686bccc710664c93d080eee6e26323e204366c4b6f60b06dec556f9",
+      "bytes": 24399,
+      "gate": "static-producer7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/producer-v8/copy_closed_trace42_caches.py",
+      "sha256": "c9867d343bfc0192fcc9fb673caffef487b8a554358feb9d233aafb1486870dc",
+      "bytes": 16738,
+      "gate": "static-producer7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/producer-v8/launch_final_product_helper.ps1",
+      "sha256": "c50b701c2e6e39d6b63122ce20c80f9ccfcca451c866f7b6b34e2def38d55158",
+      "bytes": 3733,
+      "gate": "static-producer7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/producer-v8/prepare_final_inputs.py.in",
+      "sha256": "77ee7f230c18e816d6a4d348e86fb0ed520a37d0fb967eb5bed3489b9f791667",
+      "bytes": 12909,
+      "gate": "static-producer7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/producer-v8/private_producer_scope.py",
+      "sha256": "1dfd056b610f30b6e84e6603b8cbf5ecc190a9e01afbadf59ef12dee87bb4504",
+      "bytes": 12544,
+      "gate": "static-producer7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/producer-v8/semantic-change-inventory.json",
+      "sha256": "62e687a5cdf9c38a62607aa81f1a3f8fa47fab96fb450c1e9e1ba2fdfdc7a6bc",
+      "bytes": 32658,
+      "gate": "static-producer7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/producer-v8/v7-v8-delta.patch",
+      "sha256": "08b5d02cd40b00e8e3c1478f5ced8c538daa86d9cef89280b8cbe584a92636aa",
+      "bytes": 24414,
+      "gate": "static-producer7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/producer-receiver-v7/artifact-manifest.json",
+      "sha256": "7d6f0981d3461d9844ef0d0795d68e9eea3aa55a3714d5026f60cf4827a660ee",
+      "bytes": 5086,
+      "gate": "static-producer7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/producer-receiver-v7/README.md",
+      "sha256": "dee06d5fdb78418830bb35b1d5e11381b77eab8d3e4227e679d7feeaae366d34",
+      "bytes": 3377,
+      "gate": "static-producer7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/producer-receiver-v7/bind_producer_receiver_data.py",
+      "sha256": "b9d2150d212fce4c11176536491b2c37a600009856cd7bd91c2017a17cf40ea3",
+      "bytes": 7502,
+      "gate": "static-producer7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/producer-receiver-v7/receive_final_producer_data.ps1.in",
+      "sha256": "9260b210311d25bf7b3d6af3933812b893b9f86c9dafafd69cb4c5e4b76a55a3",
+      "bytes": 19723,
+      "gate": "static-producer7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/producer-receiver-v7/v6-v7-path-delta.patch",
+      "sha256": "fd148dd9b5f04b950de16e112a264f6ed0c956df134f865f71fa7743f63ff453",
+      "bytes": 2992,
+      "gate": "static-producer7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "producer7/root/producer7-root-source-request-v1.json",
+      "sha256": "4d55f33a9707efc2d96e804e61bed965f26b00530f60ae09fa7144d38899184f",
+      "bytes": 1233,
+      "gate": "static-producer7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "producer7/bound/bound-artifact-manifest.json",
+      "sha256": "1403ff08de855d3673e53740e62c86a966e2daea0f0374498eadc0e0392979d8",
+      "bytes": 1544,
+      "gate": "static-producer7-bound",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "producer7/bound/composition.json",
+      "sha256": "a6dda813132a847ebf4e672d26dcea988c4ea6c3c8f586571c0824f82e50bb0d",
+      "bytes": 905,
+      "gate": "static-producer7-bound",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "producer7/bound/final-product-helper-inputs-v7-plan.candidate.json",
+      "sha256": "ec701db6d83be7a9064c4e6b5762519f146cc2abf01bd456482e931601b781c2",
+      "bytes": 872893,
+      "gate": "static-producer7-bound",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "producer7/bound/helper-build-bindings.json",
+      "sha256": "808bfb8d756c536129ca3fa53fba8fdaf02034e05b4244c31a2f87de86a48aaa",
+      "bytes": 5873,
+      "gate": "static-producer7-bound",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "producer7/bound/launch_final_product_helper.ps1",
+      "sha256": "c50b701c2e6e39d6b63122ce20c80f9ccfcca451c866f7b6b34e2def38d55158",
+      "bytes": 3733,
+      "gate": "static-producer7-bound",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "producer7/bound/prepare_final_inputs.py",
+      "sha256": "d55a5a818ff79921d0bfa000d54b0ab27ddb98a951f86cb00d3651a0ac534d8a",
+      "bytes": 12940,
+      "gate": "static-producer7-bound",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "producer7/bound/product-build-config.json",
+      "sha256": "0d41aa18a2d958cc7d37f0cb7cb11cca4e80bfee614fc45f5e36d76e910c6342",
+      "bytes": 2002,
+      "gate": "static-producer7-bound",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "producer7/bound/final-product-helper-inputs-v7-plan.json",
+      "sha256": "ff79a799b0633e1367b2e0c5dd87f75f9137ee52ec9d8de83cce267d5c598dda",
+      "bytes": 872892,
+      "gate": "static-producer7-bound",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "producer7/bound/producer-receiver-binding.json",
+      "sha256": "b6d70ae4cbf5f4889f789143d464a0609e0b80b2ae7d55859c44902b96b8add0",
+      "bytes": 1261,
+      "gate": "static-producer7-preparation",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "producer7/bound/receive_final_producer_data.ps1",
+      "sha256": "76e572c9136c12ea4821f4632a3e02dbae1b3828e495763affe3c32421503ff3",
+      "bytes": 19938,
+      "gate": "static-producer7-preparation",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "producer7/root/producer7-root-candidate-review-v1.json",
+      "sha256": "e0bd6e945d861a84c672eb9415c150dcbd5561ee8a8ed14c703b7b295e6e915f",
+      "bytes": 10487,
+      "gate": "static-producer7-preparation",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "producer7/root/review-producer7-candidates-root-v1.py",
+      "sha256": "8b12abe1a7dd42808e519077ba3b013a5d8a286fcfe6348965ac181bfca4886e",
+      "bytes": 8185,
+      "gate": "static-producer7-preparation",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "producer7/root/producer7-root-bound-review-v1.json",
+      "sha256": "0c8ef3b9056dbdf03c1f3042218b4f90297bcd52a767d07008d4fceb75ddc504",
+      "bytes": 3494,
+      "gate": "static-producer7-preparation",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "producer7/root/review-approve-producer7-bound-root-v1.py",
+      "sha256": "000b42342d1b4d26b64f4b0b13fe99f03de7fda5eaf9e70a16d51e309b13cd88",
+      "bytes": 8114,
+      "gate": "static-producer7-preparation",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "producer7/root/producer7-preparation-root-actions-v1.json",
+      "sha256": "652897ff6f29e83d2a487bbc64b6c552a45440f4f84f851dca9bb883c4127612",
+      "bytes": 9981,
+      "gate": "static-producer7-preparation",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/runtime-v7/artifact-manifest.json",
+      "sha256": "85752001c63933f72238ee81b1602288d0b4e75e74ea504e7d3067dca5ec1b2c",
+      "bytes": 4403,
+      "gate": "static-runtime7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/runtime-v7/README.md",
+      "sha256": "636d72a2ccf6130b7eb19021c6ecd1d3127220cfeb9d0965b3943d0e7af46a73",
+      "bytes": 4079,
+      "gate": "static-runtime7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/runtime-v7/copy_closed_final_caches.py.in",
+      "sha256": "d7c847e5c29a83066799ebb9425b7a95b540a4e7d44e4621d31a5c706adfaa03",
+      "bytes": 13059,
+      "gate": "static-runtime7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/runtime-v7/prepare_final_runtime.py",
+      "sha256": "6ca93f9f4d09893dca35b91d5e27e715f3f6d9979215405342a050cd1dea7b1f",
+      "bytes": 16119,
+      "gate": "static-runtime7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/runtime-v7/runtime-inputs.template.json",
+      "sha256": "601d5c799afab927cfeb22d79805c8f61e70890065526a78432a0c4301ffdb29",
+      "bytes": 14631,
+      "gate": "static-runtime7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/runtime-v7/semantic-change-inventory.json",
+      "sha256": "6f5a9505c0998b0a6d184e8b2e779475888bbcd28e9863b80930b7bf3a1afa75",
+      "bytes": 11909,
+      "gate": "static-runtime7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/runtime-v7/templates-manifest.candidate.json",
+      "sha256": "53e4edaa76ffe7b36ba1e6a27545d90d09558b905ca0e2ae7992a6e56d0e5884",
+      "bytes": 3099,
+      "gate": "static-runtime7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/runtime-v7/v6-v7-delta.patch",
+      "sha256": "ed361bc7bddd513f1adc78df6259c17d4e14b74bd8d309057fd2aadfeceb0055",
+      "bytes": 16220,
+      "gate": "static-runtime7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/runtime-binder-v6/artifact-manifest.json",
+      "sha256": "036b49e582ef2a6bf81cfacb5315a37606961af6bf891865a3832d39b36c2cea",
+      "bytes": 1452,
+      "gate": "static-runtime7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/runtime-binder-v6/README.md",
+      "sha256": "dacbc72c916c86693e09a2d98b4fed7e2f2934c1200187bc202902d4707e33dc",
+      "bytes": 4195,
+      "gate": "static-runtime7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/runtime-binder-v6/bind_final_runtime_data.py",
+      "sha256": "e90f5727f0fffc8aeac7a7c7715cc1a2f92644a8281c0f3eef33db4ec61320a1",
+      "bytes": 19236,
+      "gate": "static-runtime7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/runtime-binder-v6/runtime-binding-request.template.json",
+      "sha256": "8b74cd2aa8ec52d9e1fe938d71e3b1f155300a93a21fc8abaabab6be645ff719",
+      "bytes": 1110,
+      "gate": "static-runtime7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/runtime-binder-v6/semantic-change-inventory.json",
+      "sha256": "367d6d5347f06360b752818f723eeae522812adc7c3e7e55310fca7a700bd62e",
+      "bytes": 5223,
+      "gate": "static-runtime7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/runtime-binder-v6/v5-v6-delta.patch",
+      "sha256": "e217e19ce4dceb01df656f67de5ff27241b1224b65351cfa4cfaf6273f77a527",
+      "bytes": 4113,
+      "gate": "static-runtime7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "runtime7/root/runtime-final-candidate-v7-binder-v6-author-readback.json",
+      "sha256": "3ecceb686edc606392c58a42d6c0aafc8572b58d7aa5f33e76be2df6fc37631e",
+      "bytes": 13230,
+      "gate": "static-runtime7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "runtime7/root/runtime7-root-candidate-review-v1.json",
+      "sha256": "69e667c7e138967943cb7ede5128b7e8628f5530020cd81324bd24f8e5012cfa",
+      "bytes": 9185,
+      "gate": "static-runtime7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "runtime7/root/review-runtime7-candidates-root-v1.py",
+      "sha256": "6ab577ee92ac3102ef4c10771e39d370507eabf45c0212142cf1e68b666362e6",
+      "bytes": 10738,
+      "gate": "static-runtime7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "checkpoint/root/receive-publication-recovery-closed-tail-root-v1.py",
+      "sha256": "8e8008c7e5b645b7566a5e28743da247d23a2c4022dba6a4c62aabf104060aa0",
+      "bytes": 6133,
+      "gate": "static-checkpoint8066-context",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "checkpoint/root/publication-recovery-closed-tail-root-materialization-v1.json",
+      "sha256": "c913b2ba12decce0efb8ea2a1bc1e114d4be7dfcfe9c65e7db001d669abe9b35",
+      "bytes": 599,
+      "gate": "static-checkpoint8066-context",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "checkpoint/root/publication-recovery-closed-tail-root-reconstruction-preflight-v1.json",
+      "sha256": "07194109d3df9f03fb0c77cd10353364c335cb197412ef21f403a5e43ff2c9ee",
+      "bytes": 686,
+      "gate": "static-checkpoint8066-context",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "checkpoint/apply/apply-receipt.json",
+      "sha256": "ce2903d31e08a25893f09617846ccd3695a33c60f01d266659c5a355c280135c",
+      "bytes": 1283,
+      "gate": "static-checkpoint8066-context",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "checkpoint/root/review-checkpoint-inventory-root-v3.py",
+      "sha256": "71ddb19d429bc82b16910a3cf0ae47d9995a1827481e78866c900b85f93b8ac7",
+      "bytes": 6619,
+      "gate": "static-checkpoint8066-context",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "checkpoint/root/receive-checkpoint-package-root-v1.py",
+      "sha256": "1f45244b588dec171ff90693a3bae575b77112e3856e92c2704e16cc32a4098f",
+      "bytes": 7407,
+      "gate": "static-checkpoint8066-context",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "checkpoint/root/receive-checkpoint-reconstruction-root-v1.py",
+      "sha256": "97798e65013228f6e8a49c0ae642312226bb57d46306dba934846207b10fdb07",
+      "bytes": 5082,
+      "gate": "static-checkpoint8066-context",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "checkpoint/root/bind-checkpoint-apply-root-v1.py",
+      "sha256": "2d26ca3ee9ae31baec68e089a290afab03e992f2f15eb2c8cd63f7f3b1d71f02",
+      "bytes": 7370,
+      "gate": "static-checkpoint8066-context",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "checkpoint/root/verify-checkpoint-git-data-root-v1.py",
+      "sha256": "739a873d6022b9492318b380ba20e0c6e72ea301698171a9ca235ebdf06d2f96",
+      "bytes": 7872,
+      "gate": "static-checkpoint8066-context",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "checkpoint/root/acceptance-final-run-root-inventory-review-v3.json",
+      "sha256": "0795ece0faca96d8e3deae378688d206fc36246ec7544fadff587235d7ca5ddf",
+      "bytes": 87440,
+      "gate": "static-checkpoint8066-context",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "checkpoint/root/acceptance-checkpoint-binding-review-v1.json",
+      "sha256": "6cec0483642695d1499b6d5f4363d75a3e4daab652266e772b5fbeb5471b02c8",
+      "bytes": 91536,
+      "gate": "static-checkpoint8066-context",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "checkpoint/apply/acceptance-final-apply-bound-v1.json",
+      "sha256": "9823d176627048e55422278076be221da6113422fcf44395a9c5d4bd9f291bd9",
+      "bytes": 4948,
+      "gate": "static-checkpoint8066-context",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "checkpoint/apply/acceptance-final-apply-bound-v1.candidate.json",
+      "sha256": "613898bd4e43cfa22406dcfb1dddc6d963d13e2b3cfa6cf44853a750f1cd2899",
+      "bytes": 4949,
+      "gate": "static-checkpoint8066-context",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "checkpoint/candidate-v3/artifact-manifest.json",
+      "sha256": "fc8831f2a5c869dfbfc34309f371fa132a58edd84c3f2c7abab4182f73eec96a",
+      "bytes": 4269,
+      "gate": "static-checkpoint8066-context",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "checkpoint/apply/acceptance-checkpoint-proposed-files-v1.json",
+      "sha256": "e0aee85bed2d85c81f17955f441954fed2c121d5255d83d1b12eb8a117fe98f9",
+      "bytes": 124986,
+      "gate": "static-checkpoint8066-context",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "checkpoint/apply/acceptance-checkpoint-proposed-paths-v1.txt",
+      "sha256": "b7a0f6bee73518358dd39b8e2c1c6800ea7dad8d4f1226ab108a142ba139f8f5",
+      "bytes": 65614,
+      "gate": "static-checkpoint8066-context",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "checkpoint/root/acceptance-checkpoint-stage60-root-byte-identity-v1.json",
+      "sha256": "8a82ae77e9e7bb0f101a7ca7211fa83d8865eb8923029e47e9ae949e1d41ff32",
+      "bytes": 165522,
+      "gate": "static-checkpoint8066-context",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "checkpoint/root/acceptance-checkpoint-commit24-root-byte-identity-v1.json",
+      "sha256": "c30ac4d3b1f373298ec0ba8af1c8b3023aaa6ce19d984fa3cedc8df34cf7d814",
+      "bytes": 165561,
+      "gate": "static-checkpoint8066-context",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "checkpoint/root/checkpoint8066-root-actions-v1.json",
+      "sha256": "e4826264d40177c97a351c70206afa2715a1dd2e98072a98666a60641062fad7",
+      "bytes": 21103,
+      "gate": "static-checkpoint8066-context",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "checkpoint/root/checkpoint8066-publication-readback-v1.json",
+      "sha256": "6a6ba64ca1b9ea4ff117c07690f46c85cb751979a052942d922d0babe63e2bfd",
+      "bytes": 4855,
+      "gate": "static-checkpoint8066-context",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "checkpoint/cleanup/cleanup-checkpoint8066-public-tree-v1.json",
+      "sha256": "07bfdd3e909eaa29e74fe3be48591303be49e385b6fa058f3f41133175c3e3be",
+      "bytes": 180782,
+      "gate": "static-checkpoint8066-context",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "checkpoint/cleanup/review-published-checkpoint-copies-root-v1.py",
+      "sha256": "ac48115d845bedfefbcb1ddbf968af7148182d96a3ef525b492e200d9bc1f68e",
+      "bytes": 8435,
+      "gate": "static-checkpoint8066-context",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "checkpoint/cleanup/cleanup-checkpoint8066-verified-plan-v1.json",
+      "sha256": "e6ea7c5fe6861ee3f410a257be2ca64c7c86219ea0d18cfb6cd14e4d49725f98",
+      "bytes": 210807,
+      "gate": "static-checkpoint8066-context",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "checkpoint/report/acceptance-checkpoint-owned-report-v2.md",
+      "sha256": "af28299538be43abe84a24c771fd1eb5f856b9f706b9efc1b6c4cb977ea3ed84",
+      "bytes": 9968,
+      "gate": "static-checkpoint8066-context",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "history/closed-native-v1/README.md",
+      "sha256": "7e2572409d02c632ce99526288ccddfc4a8d70e4821b932db240c40c712d0953",
+      "bytes": 22590,
+      "gate": "static-checkpoint8066-context",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "history/closed-native-v1/event-index.json",
+      "sha256": "ebdd01b2a8c5345c73cc766caed47ad571336dc386f4e968421bed8075a95934",
+      "bytes": 10256,
+      "gate": "static-checkpoint8066-context",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "history/closed-native-v1/artifact-manifest.json",
+      "sha256": "1819a550255fbe4a2b0c28984b66c6ea50ddbca6f890cac48f6d427715ad4cb0",
+      "bytes": 60849,
+      "gate": "static-checkpoint8066-context",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "runtime7/root/review-runtime7-generated-root-v1.py",
+      "sha256": "2715f7182fd2f020fc5b83974b390fbabd662b4f684c028e7b52258f15462917",
+      "bytes": 14638,
+      "gate": "static-checkpoint8066-context",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "producer7/root/final-product-helper-inputs-v7-root-receiving.json",
+      "sha256": "b5061397c6ae00af40662c127917bc453123db3152910f20e4e6117dfd5f147a",
+      "bytes": 21987,
+      "gate": "producer7-root-closed",
+      "kind": "FROZEN_CONTROL_OR_METADATA",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "producer7/controls/parent.json",
+      "sha256": "115ce37f4cb750a01ad1d82c22646dc46d687df64b0973cf1c7d796693a9a1bf",
+      "bytes": 1504,
+      "gate": "producer7-parent-closed",
+      "kind": "FROZEN_CONTROL_OR_METADATA",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "producer7/controls/outer-original.json",
+      "sha256": "e1fb291c2f49862862b3139615afd099a8b60fab948609d8cfc6ea683080f27c",
+      "bytes": 386,
+      "gate": "producer7-outer-closed",
+      "kind": "FROZEN_CONTROL_OR_METADATA",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "producer7/controls/commands-execution.json",
+      "sha256": "762193076d5e57ea042c24ec7bf9005b53c16e54f14f4f4d77ef109c73755214",
+      "bytes": 21236334,
+      "gate": "producer7-root-closed",
+      "kind": "FROZEN_CONTROL_OR_METADATA",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "producer7/captures/commands/copy-closed-baseline-caches.stdout.txt",
+      "sha256": "66d25ba03219b21f026b1c6e95cb07050d220c282c57a4217f0fa089681c3d0f",
+      "bytes": 780,
+      "gate": "producer7-root-closed",
+      "kind": "CLOSED_PRODUCER_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "producer7/captures/commands/check-foreground-framed-parser.stdout.txt",
+      "sha256": "2dd9a63f52bc9082adaca90c5c68a6b86f86536510c7ec218645bdc7b6762d12",
+      "bytes": 55,
+      "gate": "producer7-root-closed",
+      "kind": "CLOSED_PRODUCER_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "producer7/captures/commands/build-marked-product.stdout.txt",
+      "sha256": "69684cf5e5aec2a0eeb0ba0a5514aa1eb2296b9fc5d1ed26f4271e0ec01aa53f",
+      "bytes": 1325,
+      "gate": "producer7-root-closed",
+      "kind": "CLOSED_PRODUCER_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "producer7/captures/commands/build-native-product.stdout.txt",
+      "sha256": "5688292e11a42bce3ceb13e4ce3d6cae627e121ed76b58fbf7c732beb64465f6",
+      "bytes": 1033,
+      "gate": "producer7-root-closed",
+      "kind": "CLOSED_PRODUCER_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "producer7/captures/commands/receive-compiled-inputs-data.stdout.txt",
+      "sha256": "da31c971f9c4265676719b6c5056e8300e83f6e275080788d00744ff3c7e967e",
+      "bytes": 1920,
+      "gate": "producer7-root-closed",
+      "kind": "CLOSED_PRODUCER_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "producer7/metadata/compiled-inputs.json",
+      "sha256": "51030545882afffa580d9440353f58232406e1eedcad4b5b18c359f6a02ed08c",
+      "bytes": 5596,
+      "gate": "producer7-root-closed",
+      "kind": "FROZEN_CONTROL_OR_METADATA",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "producer7/metadata/source-helper-preparation.json",
+      "sha256": "1dae8ffe6f8551bf3b793d9292a634e970b7deb1714bf74c1822c85d8b8be750",
+      "bytes": 11025,
+      "gate": "producer7-root-closed",
+      "kind": "FROZEN_CONTROL_OR_METADATA",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "producer7/metadata/cache-copy-receipt.json",
+      "sha256": "36bce0ee20bd34a644200d31d042b514538afc9479be2161458bc2db746afe43",
+      "bytes": 2889,
+      "gate": "producer7-root-closed",
+      "kind": "FROZEN_CONTROL_OR_METADATA",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "producer7/products/marked/product-inputs.json",
+      "sha256": "940d7b7d87b822a8ab776ea467afed0e9d5cd008d92849efc765ad2d3212f248",
+      "bytes": 7129,
+      "gate": "producer7-root-closed",
+      "kind": "FROZEN_CONTROL_OR_METADATA",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "producer7/products/marked/actual-build-plan.json",
+      "sha256": "3dc0152ac8e51f22ee910f70afd023853b34b1b4e8806bf3ccf5df645ddfc765",
+      "bytes": 5173,
+      "gate": "producer7-root-closed",
+      "kind": "FROZEN_CONTROL_OR_METADATA",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "producer7/products/marked/product-fixture.json",
+      "sha256": "fb50510f6256ffb69e68a2b9d69113c1c8747526d2b81d5fb1f18ca048b1cfc1",
+      "bytes": 614,
+      "gate": "producer7-root-closed",
+      "kind": "FROZEN_CONTROL_OR_METADATA",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "producer7/products/marked/actual-entry-observation.json",
+      "sha256": "a9fe4157dbbad15fb23931f4e6c55c78a5eee4761df82138113c12e59f150d9c",
+      "bytes": 580,
+      "gate": "producer7-root-closed",
+      "kind": "FROZEN_CONTROL_OR_METADATA",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "producer7/products/marked/preparation-scope.json",
+      "sha256": "0b11da3431abfc95fc96e4c913187f84f5055ffd6e14dee8dbed914591403613",
+      "bytes": 1395,
+      "gate": "producer7-root-closed",
+      "kind": "FROZEN_CONTROL_OR_METADATA",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "producer7/products/marked/actual-versioninfo.json",
+      "sha256": "16b47595a6dfb73933423a6be098f4124e1c4e67a2b630012793609505cdbe71",
+      "bytes": 1853,
+      "gate": "producer7-root-closed",
+      "kind": "FROZEN_CONTROL_OR_METADATA",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "producer7/products/marked/windows-product-identity.json",
+      "sha256": "9019f4b7be78ff1dd8288168be3db55ce358a25696e340a255418bf05fd31237",
+      "bytes": 295,
+      "gate": "producer7-root-closed",
+      "kind": "FROZEN_CONTROL_OR_METADATA",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "producer7/products/native/product-inputs.json",
+      "sha256": "c9b0da4ac86fcd1a555c887f75112764f3c9404296b82ef2a8affc7c9130cba5",
+      "bytes": 5756,
+      "gate": "producer7-root-closed",
+      "kind": "FROZEN_CONTROL_OR_METADATA",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "producer7/products/native/actual-build-plan.json",
+      "sha256": "d7a7724e4360dec14b9e8d41a1accb2ca9774bfd028c7e7b8202067b03a9fb23",
+      "bytes": 4396,
+      "gate": "producer7-root-closed",
+      "kind": "FROZEN_CONTROL_OR_METADATA",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "producer7/products/native/product-fixture.json",
+      "sha256": "047de68936adb433ddc300e9ddfe81baf4c3a9716f645338af57d01446c04e09",
+      "bytes": 524,
+      "gate": "producer7-root-closed",
+      "kind": "FROZEN_CONTROL_OR_METADATA",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "producer7/products/native/actual-entry-observation.json",
+      "sha256": "56e8159638f919f564a4a7c2ef475b8f957d433a8e90725c9a9305d8a8978e0d",
+      "bytes": 516,
+      "gate": "producer7-root-closed",
+      "kind": "FROZEN_CONTROL_OR_METADATA",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "producer7/products/native/preparation-scope.json",
+      "sha256": "a4d04daf2a3f97402d6539a39d6097c5df2014d892865b856f913c77054ac23e",
+      "bytes": 1395,
+      "gate": "producer7-root-closed",
+      "kind": "FROZEN_CONTROL_OR_METADATA",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "producer7/products/native/actual-versioninfo.json",
+      "sha256": "6b878524eea7fbeda1fcd9bfed1cc7c73e7caf61a2c9808865497d472e05adeb",
+      "bytes": 1694,
+      "gate": "producer7-root-closed",
+      "kind": "FROZEN_CONTROL_OR_METADATA",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "runtime7/root/runtime7-root-bound-review-v1.json",
+      "sha256": "d20c10635ce5b803a9188338b33dd83afe4ce6f2007582d91c1ad2c5c94f97a4",
+      "bytes": 998,
+      "gate": "runtime7-bound-data",
+      "kind": "FROZEN_CONTROL_OR_METADATA",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "runtime7/root/runtime7-root-prepared-review-v1.json",
+      "sha256": "c7aa964167c63057f24e7068fb553e32ef09b7de3cbe68c07279a38dce7e767b",
+      "bytes": 1639,
+      "gate": "runtime7-prepared-data",
+      "kind": "FROZEN_CONTROL_OR_METADATA",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "runtime7/root/runtime7-root-delivery-review-v1.json",
+      "sha256": "aec2b7ee6f7acde88f3fe2bdfcef3e14bd13c8ae53e5fa7f6594888b9ebe4541",
+      "bytes": 935,
+      "gate": "runtime7-delivery-data",
+      "kind": "FROZEN_CONTROL_OR_METADATA",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "runtime7/root/runtime7-root-binding-request-v1.json",
+      "sha256": "881a573f8b2a45c36d16120d09109ebba9a7e76a0c5e80fd4d06f352e47e6146",
+      "bytes": 1415,
+      "gate": "runtime7-bound-data",
+      "kind": "FROZEN_CONTROL_OR_METADATA",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "runtime7/bound/binding.json",
+      "sha256": "a6d27ea9184a8014caf905f3bf2ead54d2acdcf8392c1855fe8fab3846d5a8d9",
+      "bytes": 5143,
+      "gate": "runtime7-bound-data",
+      "kind": "STATIC_GENERATED_RUNTIME_INPUT",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "runtime7/bound/copy_closed_final_caches.py",
+      "sha256": "adceb994a1e129bb3e3c78a82b4c174cc02e8390af0971cc2916505f968d204c",
+      "bytes": 13399,
+      "gate": "runtime7-bound-data",
+      "kind": "STATIC_GENERATED_RUNTIME_INPUT",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "runtime7/bound/runtime-inputs.json",
+      "sha256": "596d94634813650d14ae5d9c6312cfc6892e9e269bc42fdfa2e729c9e9d3ab2f",
+      "bytes": 16803,
+      "gate": "runtime7-bound-data",
+      "kind": "STATIC_GENERATED_RUNTIME_INPUT",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "runtime7/bound/templates-manifest.candidate.json",
+      "sha256": "50012ff9e910933f904347f6ba6d5b4d5895d2a94c1c475ec3eef779f2d8b469",
+      "bytes": 3103,
+      "gate": "runtime7-bound-data",
+      "kind": "STATIC_GENERATED_RUNTIME_INPUT",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "runtime7/bound/templates-manifest.reviewed.json",
+      "sha256": "eb825f907db64b092492e092688e3f172aaa91f044c02f79ca8e62b169b911ba",
+      "bytes": 3102,
+      "gate": "runtime7-bound-data",
+      "kind": "STATIC_GENERATED_RUNTIME_INPUT",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "runtime7/bound/delivery.json",
+      "sha256": "90fbfb4176499173bcf0f70abab0fecd4082dc6c7fb5cb6859d1cded138f30f2",
+      "bytes": 1891,
+      "gate": "runtime7-delivery-data",
+      "kind": "STATIC_GENERATED_RUNTIME_INPUT",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "runtime7/bound/launch_full_final_original.ps1",
+      "sha256": "9a7ca1ef235d294a2cb22315411ceb1d4d4773c7efe92734015353d6bd1183c6",
+      "bytes": 3776,
+      "gate": "runtime7-delivery-data",
+      "kind": "STATIC_GENERATED_RUNTIME_INPUT",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "runtime7/bound/receive_full_final_closed.py",
+      "sha256": "81c58d0dbd73ef5d16bbc2887a0bb87c82eaa7a9ef817c155ce78692f96012db",
+      "bytes": 57800,
+      "gate": "runtime7-delivery-data",
+      "kind": "STATIC_GENERATED_RUNTIME_INPUT",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "runtime7/prepared/adapter_successor.py",
+      "sha256": "a40a38da4482be325d25210d618acbb48a3f3b87acf5c4759290b3d85047b4ca",
+      "bytes": 86367,
+      "gate": "runtime7-prepared-data",
+      "kind": "STATIC_GENERATED_RUNTIME_INPUT",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "runtime7/prepared/core_successor.py",
+      "sha256": "7d2d789e88e4ae0e886aea62da8f8d61eb15f123e306edd5a286016ef9a6aeee",
+      "bytes": 35256,
+      "gate": "runtime7-prepared-data",
+      "kind": "STATIC_GENERATED_RUNTIME_INPUT",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "runtime7/prepared/driver_successor.py",
+      "sha256": "566d0cff60548783a19efa922b65b6a481d541d15ff40107d3c63af36a1bf8d5",
+      "bytes": 39253,
+      "gate": "runtime7-prepared-data",
+      "kind": "STATIC_GENERATED_RUNTIME_INPUT",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "runtime7/prepared/launch_successor.py",
+      "sha256": "a074eb0b9e1c704602c16cdb50b4ba67ac1acb0ae94c3536f9509b0cafbb46e8",
+      "bytes": 7708,
+      "gate": "runtime7-prepared-data",
+      "kind": "STATIC_GENERATED_RUNTIME_INPUT",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "runtime7/prepared/primitives_successor.py",
+      "sha256": "b12e941dac0c37f1dd9d71f39bd05bb7f2f88d6f79d1f338f7aa76557bfce945",
+      "bytes": 9995,
+      "gate": "runtime7-prepared-data",
+      "kind": "STATIC_GENERATED_RUNTIME_INPUT",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "runtime7/prepared/private_run_scope.py",
+      "sha256": "b81566b43757e5d1c8b1430c05c81a9b543b3f24a0386e561c652609d116fab5",
+      "bytes": 12475,
+      "gate": "runtime7-prepared-data",
+      "kind": "STATIC_GENERATED_RUNTIME_INPUT",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "runtime7/prepared/runtime-inputs.json",
+      "sha256": "596d94634813650d14ae5d9c6312cfc6892e9e269bc42fdfa2e729c9e9d3ab2f",
+      "bytes": 16803,
+      "gate": "runtime7-prepared-data",
+      "kind": "STATIC_GENERATED_RUNTIME_INPUT",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "runtime7/prepared/runtime-manifest.json",
+      "sha256": "1ef4777acf9383676cf9675eed69de8f09adbfbd1daf8137243ecf5245e5202f",
+      "bytes": 3510,
+      "gate": "runtime7-prepared-data",
+      "kind": "FROZEN_CONTROL_OR_METADATA",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "runtime7/prepared/preparation.json",
+      "sha256": "afd9b5af8e3bebadf50d40368a50b8e2653fd3beafc577c8015e0b9bc1f0db7b",
+      "bytes": 945,
+      "gate": "runtime7-prepared-data",
+      "kind": "FROZEN_CONTROL_OR_METADATA",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "runtime7/root/postcheckpoint-runtime7-root-actions-v1.json",
+      "sha256": "1c2737e227ca9a4a2b3693798b8af5a73a3835cae331177585719832b16877c0",
+      "bytes": 42975,
+      "gate": "postcheckpoint-runtime7-actions",
+      "kind": "FROZEN_CONTROL_OR_METADATA",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "cleanup8066/move-checkpoint8066-published-copies-v1.ps1",
+      "sha256": "875fa8d84c70d78d861c52d0253bef7481a0532c2be1f1488bd82dc2116e3bb2",
+      "bytes": 12119,
+      "gate": "cleanup8066-actions",
+      "kind": "FROZEN_CONTROL_OR_METADATA",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "cleanup8066/move-checkpoint8066-published-copies-v2.ps1",
+      "sha256": "cfe22461ce4dd5a53a99c2b537720ee5c4a301cb0be4262d5278a2e72119af61",
+      "bytes": 15082,
+      "gate": "cleanup8066-actions",
+      "kind": "FROZEN_CONTROL_OR_METADATA",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "cleanup8066/cleanup-checkpoint8066-move-receipt-v2.json",
+      "sha256": "308204ef16aef71140b1f302cfa33102f6e00536e53d396c593657b7acfa5cf7",
+      "bytes": 1314,
+      "gate": "cleanup8066-move-receipt",
+      "kind": "FROZEN_CONTROL_OR_METADATA",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "cleanup8066/cleanup-checkpoint8066-move-journal-v2.jsonl",
+      "sha256": "697c6308889e60850ec763a695f3339a0129bd0ca487862bfa0cb21605cc64b2",
+      "bytes": 270389,
+      "gate": "cleanup8066-postcheck",
+      "kind": "FROZEN_CONTROL_OR_METADATA",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "cleanup8066/postcheck-checkpoint8066-trash-root-v1.py",
+      "sha256": "23bfc6313e0d3bec3fecfb07d6749dde5068b346be5aa9bec76b42774222d54e",
+      "bytes": 4488,
+      "gate": "cleanup8066-actions",
+      "kind": "FROZEN_CONTROL_OR_METADATA",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "cleanup8066/cleanup-checkpoint8066-independent-postcheck-v1.json",
+      "sha256": "432b4df7d63463ece528f018521faa2841a8391f7998805316226b96132cc862",
+      "bytes": 825,
+      "gate": "cleanup8066-postcheck",
+      "kind": "FROZEN_CONTROL_OR_METADATA",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "cleanup8066/checkpoint8066-cleanup-root-actions-v1.json",
+      "sha256": "3b4c0e16b3a809b39a3192d4f6621f4f7ff7f6d1332e609a570c244838de933a",
+      "bytes": 12057,
+      "gate": "cleanup8066-actions",
+      "kind": "FROZEN_CONTROL_OR_METADATA",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "r11/control-snapshot/full-r11-original-control-pins-v1.json",
+      "sha256": "3b9362ff3e4c1d8c651897a5752e88b20b788cb59031441d4237e8c59244a2b7",
+      "bytes": 14287,
+      "gate": "r11-control-only-snapshot",
+      "kind": "CONTROL_ONLY_NO_PAYLOAD_GRANT",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "r11/control-only/original_outer.json",
+      "sha256": "7c66d15ef17913d37884efd0876364b078f5b81b65ed20e0b578e19e5dfccab6",
+      "bytes": 490,
+      "gate": "r11-control-only-snapshot",
+      "kind": "CONTROL_ONLY_NO_PAYLOAD_GRANT",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "r11/control-only/original_parent.json",
+      "sha256": "1bbe869b2fe10ff73ae0b6b678784bb5402f9f078a3b7c906b0a94e1adf19d00",
+      "bytes": 1958,
+      "gate": "r11-control-only-snapshot",
+      "kind": "CONTROL_ONLY_NO_PAYLOAD_GRANT",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "r11/control-only/original_main.json",
+      "sha256": "772d02fc46dc581f161f42c7ef2fdec34f8f9902402e46813ebc54bc3c908038",
+      "bytes": 806678,
+      "gate": "r11-control-only-snapshot",
+      "kind": "CONTROL_ONLY_NO_PAYLOAD_GRANT",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "r11/control-only/original_failed_physical.json",
+      "sha256": "5a18176a6b998efe61664de1dfce475cb4af0220aa8d3cad8ef9de229f143bfa",
+      "bytes": 8328,
+      "gate": "r11-control-only-snapshot",
+      "kind": "CONTROL_ONLY_NO_PAYLOAD_GRANT",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "r11/control-only/original_unsafe_stop.json",
+      "sha256": "1eb97e8463cd8052b0fd71e10ddcc6e7c942c207b803698d5f17c63973d15831",
+      "bytes": 170,
+      "gate": "r11-control-only-snapshot",
+      "kind": "CONTROL_ONLY_NO_PAYLOAD_GRANT",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "r11/control-only/default_plan.json",
+      "sha256": "ffad5644dba8136877be642f35ae58be04aeba0231a311c686aa1b2a3c061c81",
+      "bytes": 85588,
+      "gate": "r11-control-only-snapshot",
+      "kind": "CONTROL_ONLY_NO_PAYLOAD_GRANT",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "r11/control-only/state_plan.json",
+      "sha256": "256ed0419f82e12d3a21c0f6cab938c4afda4997346b4af2bf4815f09a70496c",
+      "bytes": 49631,
+      "gate": "r11-control-only-snapshot",
+      "kind": "CONTROL_ONLY_NO_PAYLOAD_GRANT",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "r11/control-only/api_receipt.json",
+      "sha256": "1e194135209840c92b43a18282415d8e1ba23a02aeeafd88d49e7944fae61862",
+      "bytes": 1925784,
+      "gate": "r11-control-only-snapshot",
+      "kind": "CONTROL_ONLY_NO_PAYLOAD_GRANT",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "r11/control-only/launcher_receipt.json",
+      "sha256": "5b78e55eb236885b494d0ac5911923bd6d96467b819f0fe14d64e1067146bd08",
+      "bytes": 65410,
+      "gate": "r11-control-only-snapshot",
+      "kind": "CONTROL_ONLY_NO_PAYLOAD_GRANT",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "r11/control-only/mcphub_receipt.json",
+      "sha256": "64385b62208736a0ad0e8ea958a0a6a1e03c57351bd73860fcfce6758353b53a",
+      "bytes": 78427,
+      "gate": "r11-control-only-snapshot",
+      "kind": "CONTROL_ONLY_NO_PAYLOAD_GRANT",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "r11/control-only/api_namespace_original.json",
+      "sha256": "7213bb4c91d8b224003042fe46d456f6d3d2910476404ef947a2f9f19a2b7901",
+      "bytes": 11219,
+      "gate": "r11-control-only-snapshot",
+      "kind": "CONTROL_ONLY_NO_PAYLOAD_GRANT",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "r11/control-only/20de3352b54d310a0063823babc07f6d961a1e915d68b24be476bfdf404cb70e.started.json",
+      "sha256": "acb1db7a1f8d96cfead1d72b0199892c6b22ccc3d035cb5d2cd2de92c1ef9acf",
+      "bytes": 567,
+      "gate": "r11-control-only-snapshot",
+      "kind": "CONTROL_ONLY_NO_PAYLOAD_GRANT",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "r11/control-only/20de3352b54d310a0063823babc07f6d961a1e915d68b24be476bfdf404cb70e.completed.json",
+      "sha256": "d1cb15ffc5cabb4f0b915f0631813aaa98975498b95607463f3edd56027bd497",
+      "bytes": 408,
+      "gate": "r11-control-only-snapshot",
+      "kind": "CONTROL_ONLY_NO_PAYLOAD_GRANT",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "r11/control-only/20de3352b54d310a0063823babc07f6d961a1e915d68b24be476bfdf404cb70e.request.json",
+      "sha256": "5f7fb1ecc1e03abf87d18c8bc95ff7a2693a32f668b89854899c80096c117487",
+      "bytes": 947,
+      "gate": "r11-control-only-snapshot",
+      "kind": "CONTROL_ONLY_NO_PAYLOAD_GRANT",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "r11/control-only/20de3352b54d310a0063823babc07f6d961a1e915d68b24be476bfdf404cb70e.response.json",
+      "sha256": "c355a02ae0aa4bae73fe47df48d668bb3121ac5dd6d00defc4e41fda7cd54cf5",
+      "bytes": 1187,
+      "gate": "r11-control-only-snapshot",
+      "kind": "CONTROL_ONLY_NO_PAYLOAD_GRANT",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "r11/control-only/20de3352b54d310a0063823babc07f6d961a1e915d68b24be476bfdf404cb70e.replayed.json",
+      "sha256": "baa8c7d648cd5a33d93e3815e5d9b6af86f804f9a843f6bc3d841b10e8b302ee",
+      "bytes": 899,
+      "gate": "r11-control-only-snapshot",
+      "kind": "CONTROL_ONLY_NO_PAYLOAD_GRANT",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "r11/control-only/872b7082b11f7ce627d2c1d6595c6b627f9daecabdc2a1ace9642adca5435ad0.started.json",
+      "sha256": "ee6d12e19225817383eef83b12b312a5cfb2933ae6a27a8f8d584d50c455c6d8",
+      "bytes": 593,
+      "gate": "r11-control-only-snapshot",
+      "kind": "CONTROL_ONLY_NO_PAYLOAD_GRANT",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "r11/control-only/872b7082b11f7ce627d2c1d6595c6b627f9daecabdc2a1ace9642adca5435ad0.completed.json",
+      "sha256": "b8e5d01e123f08b0d9c3b84bcc61afad7bb15db649854a01ac4527deb3f89610",
+      "bytes": 415,
+      "gate": "r11-control-only-snapshot",
+      "kind": "CONTROL_ONLY_NO_PAYLOAD_GRANT",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "r11/control-only/872b7082b11f7ce627d2c1d6595c6b627f9daecabdc2a1ace9642adca5435ad0.request.json",
+      "sha256": "05dabf32d6b3eaaa0fa5fe5afb6e05027fd0973540711806d4cf2cdf7aa43fcd",
+      "bytes": 973,
+      "gate": "r11-control-only-snapshot",
+      "kind": "CONTROL_ONLY_NO_PAYLOAD_GRANT",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "r11/control-only/872b7082b11f7ce627d2c1d6595c6b627f9daecabdc2a1ace9642adca5435ad0.response.json",
+      "sha256": "c2caa108c6ccd097e64cec506aa1dffdc010f3824c817e30c1f4096a4ae49b06",
+      "bytes": 1118,
+      "gate": "r11-control-only-snapshot",
+      "kind": "CONTROL_ONLY_NO_PAYLOAD_GRANT",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "r11/control-only/872b7082b11f7ce627d2c1d6595c6b627f9daecabdc2a1ace9642adca5435ad0.replayed.json",
+      "sha256": "cf85db979ec9581668bf99520bc7f98204b7067a2b05a43db3143919600e3e8d",
+      "bytes": 899,
+      "gate": "r11-control-only-snapshot",
+      "kind": "CONTROL_ONLY_NO_PAYLOAD_GRANT",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "r11/control-only/ea5f24423e7778ac11fd281982d9d2f8bcca104f6e8249a8f32b58b736c6ebd5.started.json",
+      "sha256": "819f045ab9d3416faeadfc840722a68bc87d042c1e18a66a4827826bef3813d3",
+      "bytes": 566,
+      "gate": "r11-control-only-snapshot",
+      "kind": "CONTROL_ONLY_NO_PAYLOAD_GRANT",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "r11/control-only/ea5f24423e7778ac11fd281982d9d2f8bcca104f6e8249a8f32b58b736c6ebd5.completed.json",
+      "sha256": "d8e18ebe3110ecbe5c6c4dbe4922e259c117c7d7f27c13b9976c3308d1f4ea7d",
+      "bytes": 406,
+      "gate": "r11-control-only-snapshot",
+      "kind": "CONTROL_ONLY_NO_PAYLOAD_GRANT",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "r11/control-only/ea5f24423e7778ac11fd281982d9d2f8bcca104f6e8249a8f32b58b736c6ebd5.request.json",
+      "sha256": "2e5f5411cd48ca76a409ff5a77202b003e44937a2d457c82126fb9152cb7216d",
+      "bytes": 946,
+      "gate": "r11-control-only-snapshot",
+      "kind": "CONTROL_ONLY_NO_PAYLOAD_GRANT",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "r11/control-only/ea5f24423e7778ac11fd281982d9d2f8bcca104f6e8249a8f32b58b736c6ebd5.response.json",
+      "sha256": "37aa6107986ca46bdd006f6e865b6916ce68dbeeb6fdfa100e4f5561d8e74479",
+      "bytes": 1109,
+      "gate": "r11-control-only-snapshot",
+      "kind": "CONTROL_ONLY_NO_PAYLOAD_GRANT",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "r11/control-only/ea5f24423e7778ac11fd281982d9d2f8bcca104f6e8249a8f32b58b736c6ebd5.replayed.json",
+      "sha256": "4c6d1f13e4e2e6babd5bbef1c1158f059563f44a6f775a1b46217be0cd1d2c4b",
+      "bytes": 899,
+      "gate": "r11-control-only-snapshot",
+      "kind": "CONTROL_ONLY_NO_PAYLOAD_GRANT",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/api-r11-receiver/receive_closed_api_r11.py",
+      "sha256": "5c2cb0a1975f75fc05a6d3e6fe43e008dc273eabb18e77c73086925119fa8d2b",
+      "bytes": 34070,
+      "gate": "r11-api-source-review",
+      "kind": "STATIC_FROZEN_RECEIVER_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/api-r11-receiver/artifact-manifest.json",
+      "sha256": "febd18cf5ccef7681f64c6b216abb82572eaf20bdf091bd1c903ec011645d7c3",
+      "bytes": 7581,
+      "gate": "r11-api-source-review",
+      "kind": "STATIC_FROZEN_RECEIVER_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/api-r11-receiver/original-vs-r11.patch",
+      "sha256": "2a24cc85e9b39988e118db589701c74fd45724f4ae6376dadb77acbe62aa185b",
+      "bytes": 1992,
+      "gate": "r11-api-source-review",
+      "kind": "STATIC_FROZEN_RECEIVER_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/api-r11-receiver/README.md",
+      "sha256": "fdfb95377e48991d5babc89c711b0f54cf578acd654047a05caf3b6adfb5b7be",
+      "bytes": 4272,
+      "gate": "r11-api-source-review",
+      "kind": "STATIC_FROZEN_RECEIVER_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "r11/api-scoped/root/api-r11-root-receiving-v1.json",
+      "sha256": "c06c75c2063f2ed9c2ad0056e1ab11acd9aaeda47b559251e84a29c61240a09d",
+      "bytes": 1558955,
+      "gate": "r11-api-scoped-data",
+      "kind": "FROZEN_CONTROL_OR_METADATA",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "r11/api-scoped/root/api-r11-receiving-original-execution-v1.json",
+      "sha256": "ec4dc42ec96a11ed212bac35730c5a8e1d0596a7d1e52fc58028956eb2316635",
+      "bytes": 1444,
+      "gate": "r11-api-receiving-execution",
+      "kind": "FROZEN_CONTROL_OR_METADATA",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "r11/api-scoped/root/api-r11-receiving-root-source-review-v1.json",
+      "sha256": "864da716c8f50c1cdfab5cd2b0cf7a228d796cd006342fbdcb4ea0a153ffae7c",
+      "bytes": 1775,
+      "gate": "r11-api-source-review",
+      "kind": "FROZEN_CONTROL_OR_METADATA",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "r11/root/full-r11-control-diagnostic-root-actions-v1.json",
+      "sha256": "a457d04709dcdb04b8871f5f316552122938d7220792dc2bbb4820580ff0e4b0",
+      "bytes": 38796,
+      "gate": "r11-control-actions",
+      "kind": "FROZEN_CONTROL_OR_METADATA",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "r11/api-scoped/root/review-api-r11-receiver-root-v1.py",
+      "sha256": "f01152b824b804804f4ee9868c6e20450ef4419d6d931a61d40b5dd4b31cc5f3",
+      "bytes": 855,
+      "gate": "r11-api-source-review",
+      "kind": "STATIC_ROOT_DATA_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "r11/api-scoped/metadata/inventory-result.json",
+      "sha256": "b55b90a489b50e3c0b8b34bdc22bd4617ca7f931bdac0cccc2d16367d431cf69",
+      "bytes": 2448,
+      "gate": "r11-api-scoped-data",
+      "kind": "EXACT_SCOPED_API_METADATA",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "r11/api-scoped/captures/case/incoming-build-info.stdout.txt",
+      "sha256": "0d2465ca807f13d9a30d329319f8f3537feec5e9f73a591008f28e936bf47162",
+      "bytes": 3110,
+      "gate": "r11-api-scoped-data",
+      "kind": "SCOPED_CLOSED_API_DIAGNOSTIC_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "r11/api-scoped/captures/case/inventory-owner.stdout.txt",
+      "sha256": "799ca05869d28e73dbadb96412959b81c0d9e1354b4b4230b6ce9fd2b7138388",
+      "bytes": 183767,
+      "gate": "r11-api-scoped-data",
+      "kind": "SCOPED_CLOSED_API_DIAGNOSTIC_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "r11/api-scoped/captures/case/suite-owner.stdout.txt",
+      "sha256": "78b2dc0e934ba23b515a6185ba74b2c3c203c09d07488bc7c6fe178c025584c4",
+      "bytes": 618169,
+      "gate": "r11-api-scoped-data",
+      "kind": "SCOPED_CLOSED_API_DIAGNOSTIC_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "r11/api-scoped/captures/case/suite-owner.stderr.txt",
+      "sha256": "929c5d2867a5fbf4b8e29b49ce56d38594dd16467b3a58566240db92d123ba64",
+      "bytes": 6703,
+      "gate": "r11-api-scoped-data",
+      "kind": "SCOPED_CLOSED_API_DIAGNOSTIC_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "r11/api-scoped/captures/case/suite-events.stdout.txt",
+      "sha256": "a5a6447371b434d0c5b2bf404d8ff7d3b1cbcfbbc1b63a3b75fee13b3fd9534e",
+      "bytes": 2430065,
+      "gate": "r11-api-scoped-data",
+      "kind": "SCOPED_CLOSED_API_DIAGNOSTIC_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "r11/api-scoped/captures/namespace/proof/tests.stdout.log",
+      "sha256": "78b2dc0e934ba23b515a6185ba74b2c3c203c09d07488bc7c6fe178c025584c4",
+      "bytes": 618169,
+      "gate": "r11-api-scoped-data",
+      "kind": "SCOPED_CLOSED_API_DIAGNOSTIC_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "r11/api-scoped/captures/namespace/proof/tests.stderr.log",
+      "sha256": "ba233777ca2121e70f89ddbbb22cf065dd0410b34142f995b30466346efddd87",
+      "bytes": 6302,
+      "gate": "r11-api-scoped-data",
+      "kind": "SCOPED_CLOSED_API_DIAGNOSTIC_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "r11/api-scoped/root/api-r11-scoped-receiving-and-fixture-root-actions-v1.json",
+      "sha256": "0b710bf9840021c7fc64e01da6d9e10d28025baf349feccc85da9a1b04945f44",
+      "bytes": 24175,
+      "gate": "r11-api-fixture-root-actions",
+      "kind": "FROZEN_CONTROL_OR_METADATA",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/api-fixture-followup-v1/README.md",
+      "sha256": "d7318d1ed27992b183cd63c89dea805308055d398ec9f7d83c78783cf7cc99f5",
+      "bytes": 5316,
+      "gate": "r11-api-fixture-root-actions",
+      "kind": "STATIC_FROZEN_TEST_FIXTURE_CANDIDATE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/api-fixture-followup-v1/artifact-manifest.json",
+      "sha256": "82ba2d5f1257c0be8fa25231c7331c4e3440316deee9921ad422f31f17570504",
+      "bytes": 11422,
+      "gate": "r11-api-fixture-root-actions",
+      "kind": "STATIC_FROZEN_TEST_FIXTURE_CANDIDATE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/api-fixture-followup-v1/delta.patch",
+      "sha256": "cea618e6a9283a28fdad9c6c0fa9c01d8d661fcbff2415dfafead22f58f243d7",
+      "bytes": 5193,
+      "gate": "r11-api-fixture-root-actions",
+      "kind": "STATIC_FROZEN_TEST_FIXTURE_CANDIDATE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/api-fixture-followup-v1/internal/api/no_client_config_contract_test.go",
+      "sha256": "4fb8c57ad41319343ae5370130960e23b9e4ddf2bcb4ccc129d8e4daab416167",
+      "bytes": 9391,
+      "gate": "r11-api-fixture-root-actions",
+      "kind": "STATIC_FROZEN_TEST_FIXTURE_CANDIDATE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/api-fixture-followup-v1/internal/api/phase_f_lifecycle_test.go",
+      "sha256": "080f0884d37221daa3a8eb946d95ae3b03546590fea5087b0f1243f66dc826cc",
+      "bytes": 54966,
+      "gate": "r11-api-fixture-root-actions",
+      "kind": "STATIC_FROZEN_TEST_FIXTURE_CANDIDATE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/api-fixture-followup-v1/internal/api/managed_registration_install_test.go",
+      "sha256": "35ab540ae33e814728c57735f91dde41c3b12ad2a2e3f8ced16f6a9000ec7a88",
+      "bytes": 15904,
+      "gate": "r11-api-fixture-root-actions",
+      "kind": "STATIC_FROZEN_TEST_FIXTURE_CANDIDATE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/api-fixture-followup-v1/internal/api/managed_registration_synthetic_receiving_test.go",
+      "sha256": "44fae5cbaa2aeebc4ac6b6b2c9dc81be8df3d327b2127035da7101813a983faf",
+      "bytes": 4694,
+      "gate": "r11-api-fixture-root-actions",
+      "kind": "STATIC_FROZEN_TEST_FIXTURE_CANDIDATE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "r11/api-timing/root/api-r11-timing-root-review-v1.json",
+      "sha256": "e3b7d835dfe401de09b8bfddd5994d398f9160da5416c71dbda1f987b00b6930",
+      "bytes": 661,
+      "gate": "r11-api-timing-root-review",
+      "kind": "FROZEN_CONTROL_OR_METADATA",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "r11/api-timing/root/review-api-r11-timing-root-v1.py",
+      "sha256": "fbab9ebdebd75c667180994ef2b9acf39c006b05deca973dfe55dbb838087579",
+      "bytes": 2621,
+      "gate": "r11-api-timing-root-review",
+      "kind": "STATIC_ROOT_DATA_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "r11/api-timing/analysis/timing-analysis.json",
+      "sha256": "6ab3032ae3244a3e39afd8447ee4b6daf823beea91baa7d75433d152712e7696",
+      "bytes": 579193,
+      "gate": "r11-api-timing-root-review",
+      "kind": "FROZEN_SCOPED_DATA_ANALYSIS",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "r11/api-timing/analysis/README.md",
+      "sha256": "6224d6d4895f344927a4e90e695216762ae60e018d02b1cfc75ec46ab588ca4c",
+      "bytes": 8841,
+      "gate": "r11-api-timing-root-review",
+      "kind": "FROZEN_SCOPED_DATA_ANALYSIS",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-stage-20261128-v60/config.json",
+      "sha256": "204b710e008b59fc92baa2ec0654d648a9e886d9fb3c96a13e1776b06370709f",
+      "bytes": 93664,
+      "gate": "native-stage60-audit",
+      "kind": "CLOSED_NATIVE_CONFIG",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-stage-20261128-v60/receipt.json",
+      "sha256": "13ef6ba25c68e597f22ae1d12371029377cfc3f6afdc9e1691462038dcf54cc2",
+      "bytes": 1180506,
+      "gate": "native-stage60-audit",
+      "kind": "CLOSED_NATIVE_CONTROL",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-stage-20261128-v60/root-receiving.json",
+      "sha256": "b5b3fb85a28a64e5fe66e4a21d8921b0123a0eabfde4d5b3f2a89f2066b37a92",
+      "bytes": 242,
+      "gate": "native-stage60-audit",
+      "kind": "CLOSED_NATIVE_CONTROL",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-stage-20261128-v60/outer-original.json",
+      "sha256": "70814c98824fa207e0baa4af742875d867f6431ba9f2c8e784bc7c15d62fafa1",
+      "bytes": 428,
+      "gate": "native-stage60-audit",
+      "kind": "CLOSED_NATIVE_CONTROL",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-stage-20261128-v60/independent-root-data-audit.json",
+      "sha256": "ca2f0a1f284afe2063e4195caf458fe6b6e7ebe397bea948d15ed87d9f0867a4",
+      "bytes": 15001,
+      "gate": "native-stage60-audit",
+      "kind": "CLOSED_NATIVE_ROOT_AUDIT",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-stage-20261128-v60/captures/apply-exact-final-tail.stdout.txt",
+      "sha256": "263eb4f391d45913a3712f9504c7022b8abc8c699204125657aef75a08317b92",
+      "bytes": 1174,
+      "gate": "native-stage60-audit",
+      "kind": "CLOSED_NATIVE_COMMAND_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-stage-20261128-v60/captures/tail-staged-paths.stdout.txt",
+      "sha256": "92949d691f3edb3f6a2187f41867138821e3a758e38655481013389f6ca710e9",
+      "bytes": 66498,
+      "gate": "native-stage60-audit",
+      "kind": "CLOSED_NATIVE_COMMAND_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-stage-20261128-v60/captures/tail-staged-index.stdout.txt",
+      "sha256": "9a7d7794e6affacd34ae92825aaf8c781a8b5d2e4aadaf022d1afedae6d7540d",
+      "bytes": 826653,
+      "gate": "native-stage60-audit",
+      "kind": "CLOSED_NATIVE_COMMAND_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-stage-20261128-v60/captures/tail-staged-tree.stdout.txt",
+      "sha256": "fc99836fd192245edea9ed973617db2577df3f51148465851790f94f4cc3a326",
+      "bytes": 41,
+      "gate": "native-stage60-audit",
+      "kind": "CLOSED_NATIVE_COMMAND_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-stage-20261128-v60/captures/tail-staged-status.stdout.txt",
+      "sha256": "6d7bd28c3be91a9415514857bb57fe1299ec19d85b1e95ef8a94713663395868",
+      "bytes": 66940,
+      "gate": "native-stage60-audit",
+      "kind": "CLOSED_NATIVE_COMMAND_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-stage-20261128-v60/launch.json",
+      "sha256": "d1e320a850293c2517823407c496a76e50deb3648ca98dc33103fd70fb60b182",
+      "bytes": 64,
+      "gate": "native-original-root-cache-acceptance-stage-20261128-v60",
+      "kind": "CLOSED_ORIGINAL_LAUNCH_CONTROL",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-commit-20261128-v24/config.json",
+      "sha256": "41103c55b5c19e1e5742938e0908be158475ca7c29de046319ac70bb970e993c",
+      "bytes": 95591,
+      "gate": "native-commit24-audit",
+      "kind": "CLOSED_NATIVE_CONFIG",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-commit-20261128-v24/receipt.json",
+      "sha256": "1de5917daae8d02235272b02e041651aeceb6e7c9609900a2d6c1936753ed670",
+      "bytes": 808517,
+      "gate": "native-commit24-audit",
+      "kind": "CLOSED_NATIVE_CONTROL",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-commit-20261128-v24/root-receiving.json",
+      "sha256": "9c8388e454fa9132364a0275097af96be0a3618f9bbce2684c4515e11e2c5e74",
+      "bytes": 243,
+      "gate": "native-commit24-audit",
+      "kind": "CLOSED_NATIVE_CONTROL",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-commit-20261128-v24/outer-original.json",
+      "sha256": "4d9cdffa574836b4164e005bd707bcf5b7aea2277ca9f0c1d02f0b9b4ae80998",
+      "bytes": 429,
+      "gate": "native-commit24-audit",
+      "kind": "CLOSED_NATIVE_CONTROL",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-commit-20261128-v24/independent-root-data-audit.json",
+      "sha256": "d3d255dd57b011a25ad4a70ab16b831d4d150af9216df48b83800aa3f6929aaa",
+      "bytes": 10184,
+      "gate": "native-commit24-audit",
+      "kind": "CLOSED_NATIVE_ROOT_AUDIT",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-commit-20261128-v24/captures/tail-verify-staged-tree.stdout.txt",
+      "sha256": "fc99836fd192245edea9ed973617db2577df3f51148465851790f94f4cc3a326",
+      "bytes": 41,
+      "gate": "native-commit24-audit",
+      "kind": "CLOSED_NATIVE_COMMAND_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-commit-20261128-v24/captures/commit-final-tail.stdout.txt",
+      "sha256": "24691332c2a87fed81bb88ea0a2958b05060cc1f63a8b166ee866732cb40a99c",
+      "bytes": 74530,
+      "gate": "native-commit24-audit",
+      "kind": "CLOSED_NATIVE_COMMAND_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-commit-20261128-v24/captures/tail-commit-identity.stdout.txt",
+      "sha256": "17226c25d29b4bc1f9272d5c8e8382f68f63a0b30daa009ef6a17923ea1467f1",
+      "bytes": 666,
+      "gate": "native-commit24-audit",
+      "kind": "CLOSED_NATIVE_COMMAND_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-commit-20261128-v24/captures/tail-commit-index.stdout.txt",
+      "sha256": "9a7d7794e6affacd34ae92825aaf8c781a8b5d2e4aadaf022d1afedae6d7540d",
+      "bytes": 826653,
+      "gate": "native-commit24-audit",
+      "kind": "CLOSED_NATIVE_COMMAND_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-commit-20261128-v24/captures/tail-commit-tree.stdout.txt",
+      "sha256": "fc99836fd192245edea9ed973617db2577df3f51148465851790f94f4cc3a326",
+      "bytes": 41,
+      "gate": "native-commit24-audit",
+      "kind": "CLOSED_NATIVE_COMMAND_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-commit-20261128-v24/launch.json",
+      "sha256": "17a59840c9acbac406022a5eaba01c05b971f062b7ebf8dd8248d3d9f860e33e",
+      "bytes": 63,
+      "gate": "native-original-root-cache-acceptance-commit-20261128-v24",
+      "kind": "CLOSED_ORIGINAL_LAUNCH_CONTROL",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-push-20261128-v18/config.json",
+      "sha256": "e47a53e3e689238238013ed28b14fd5ef93859c2a57be967f5c79205f13f8a4e",
+      "bytes": 95466,
+      "gate": "native-push18-audit",
+      "kind": "CLOSED_NATIVE_CONFIG",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-push-20261128-v18/receipt.json",
+      "sha256": "ddf18074c2bbe60cd92b0a199648a58df476885df3a9dcb64d3aec22db5877ca",
+      "bytes": 410180,
+      "gate": "native-push18-audit",
+      "kind": "CLOSED_NATIVE_CONTROL",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-push-20261128-v18/root-receiving.json",
+      "sha256": "96e28cd462e73c1c0c375ad50d2d39032cce96a74643ee025dd70fa74cd4dca5",
+      "bytes": 242,
+      "gate": "native-push18-audit",
+      "kind": "CLOSED_NATIVE_CONTROL",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-push-20261128-v18/outer-original.json",
+      "sha256": "faa8a17a08069bd43110cfb39945fa70064cd98364efaa3dd5c16ce6c9a4e3c8",
+      "bytes": 427,
+      "gate": "native-push18-audit",
+      "kind": "CLOSED_NATIVE_CONTROL",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-push-20261128-v18/independent-root-data-audit.json",
+      "sha256": "d955c2bb48ae53a1f6d01e3c83b4df62cfcf332aedde50e0a43ab33bc2cd73d8",
+      "bytes": 5114,
+      "gate": "native-push18-audit",
+      "kind": "CLOSED_NATIVE_ROOT_AUDIT",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-push-20261128-v18/captures/head.stdout.txt",
+      "sha256": "4eb6fc8383009753ef10cc898f03cf9ae29e7915ebbce05f97f72ab6d5ef8388",
+      "bytes": 41,
+      "gate": "native-push18-audit",
+      "kind": "CLOSED_NATIVE_COMMAND_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-push-20261128-v18/captures/native-tail-publication.stdout.txt",
+      "sha256": "0ff6da2371ad7b06f94b4197257e12397f69def6047a83b2bdd0fefdfd2bcc59",
+      "bytes": 1938,
+      "gate": "native-push18-audit",
+      "kind": "CLOSED_NATIVE_COMMAND_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-push-20261128-v18/captures/native-tail-publication.stderr.txt",
+      "sha256": "56b4808ec3a509282ab78f7958537bcd8f7829b6479ca06a9437ef24dc2abef2",
+      "bytes": 157,
+      "gate": "native-push18-audit",
+      "kind": "CLOSED_NATIVE_COMMAND_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-push-20261128-v18/captures/tail-after-publication.stdout.txt",
+      "sha256": "36d2ae19ca38c1525c16b19dc9f3552d77a19af8fff0e85728838aed0ee76c83",
+      "bytes": 123,
+      "gate": "native-push18-audit",
+      "kind": "CLOSED_NATIVE_COMMAND_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-push-20261128-v18/launch.json",
+      "sha256": "bc8678bb58e490fd777707bab6268a07063e9365c8c78f036c360bd735dc779e",
+      "bytes": 64,
+      "gate": "native-original-root-cache-acceptance-push-20261128-v18",
+      "kind": "CLOSED_ORIGINAL_LAUNCH_CONTROL",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/source12-stage61/checkout-and-focused-stage61.json",
+      "sha256": "f53c60f46afbf911db7aa3f98934d3ee784dab5adde7ed2aecba5cbe14418a96",
+      "bytes": 18578,
+      "gate": "source12-stage61-preparation-static",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/source12-stage61/README.md",
+      "sha256": "f32b5bbd6216278f4755fb7f711b0fdefa6a11d546eeed5917a60ddb7f4e9266",
+      "bytes": 7896,
+      "gate": "source12-stage61-preparation-static",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/source12-stage61/source-provenance.json",
+      "sha256": "3957f70f40a13c720f0ea979e1f1fdee40c0049877360e025d4b0cfd2d8e4572",
+      "bytes": 12786,
+      "gate": "source12-stage61-preparation-static",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/source12-stage61/artifact-manifest.json",
+      "sha256": "5fe4c16d0edd2d7764fb31f80dfc82832efa06dbe8ba941e1ab1d538b0a32b0f",
+      "bytes": 2783,
+      "gate": "source12-stage61-preparation-static",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "source12/stage61/root-binding.json",
+      "sha256": "453fd54e0baffd2076d97e11467b230750032713e4087ca1845b8ff5f15e8ae3",
+      "bytes": 9197,
+      "gate": "source12-stage61-preparation-static",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-stage-20261128-v61/config.json",
+      "sha256": "f53c60f46afbf911db7aa3f98934d3ee784dab5adde7ed2aecba5cbe14418a96",
+      "bytes": 18578,
+      "gate": "source12-stage61-fail-closed",
+      "kind": "CLOSED_NATIVE_CONFIG",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-stage-20261128-v61/receipt.json",
+      "sha256": "9c7633d667cdea58cefb4e258fb7c6cdbba6377461ad666295d2df3b4069b74c",
+      "bytes": 208082,
+      "gate": "source12-stage61-fail-closed",
+      "kind": "CLOSED_NATIVE_CONTROL",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-stage-20261128-v61/root-receiving.json",
+      "sha256": "2f2522855e45dfc0384cf6a79060abc5a768442a8487f1d759b60d592d4df61e",
+      "bytes": 242,
+      "gate": "source12-stage61-fail-closed",
+      "kind": "CLOSED_NATIVE_CONTROL",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-stage-20261128-v61/outer-original.json",
+      "sha256": "5be0203617524b9d66fe7b735e686b2147a8be1ec7269a19082ab771f448b0a5",
+      "bytes": 482,
+      "gate": "source12-stage61-fail-closed",
+      "kind": "CLOSED_NATIVE_CONTROL",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-stage-20261128-v61/independent-failure-root-receiving.json",
+      "sha256": "f9ea291449ae9d672adabfdb645437c72b90e53232c43d7520191a225cb9b9bd",
+      "bytes": 20385,
+      "gate": "source12-stage61-fail-closed",
+      "kind": "CLOSED_NATIVE_ROOT_AUDIT",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-stage-20261128-v61/captures/head.stdout.txt",
+      "sha256": "4eb6fc8383009753ef10cc898f03cf9ae29e7915ebbce05f97f72ab6d5ef8388",
+      "bytes": 41,
+      "gate": "source12-stage61-fail-closed",
+      "kind": "CLOSED_NATIVE_COMMAND_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-stage-20261128-v61/captures/create-independent-source12.stderr.txt",
+      "sha256": "20c6deb9aa479709af3f516220cd91f3f98a3df428b83e21df842f0bd27ddc30",
+      "bytes": 3824,
+      "gate": "source12-stage61-fail-closed",
+      "kind": "CLOSED_NATIVE_COMMAND_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-stage-20261128-v61/captures/source12-initial-preimage-blobs.stdout.txt",
+      "sha256": "307c6da7d0b31076a72a91013f31da66d847deb2362af3484ccff2177f6934d6",
+      "bytes": 164,
+      "gate": "source12-stage61-fail-closed",
+      "kind": "CLOSED_NATIVE_COMMAND_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-stage-20261128-v61/captures/source12-preimage-01.stdout.txt",
+      "sha256": "dea5f8488910cb200cd8df829f60306c23e7611ba530998063aad553661533ab",
+      "bytes": 9358,
+      "gate": "source12-stage61-fail-closed",
+      "kind": "CLOSED_NATIVE_COMMAND_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-stage-20261128-v61/captures/source12-preimage-02.stdout.txt",
+      "sha256": "d1aa7b28f985d0613b521eeacfb51bf9381ab324d3b5f358440e3fe8f44af97b",
+      "bytes": 54933,
+      "gate": "source12-stage61-fail-closed",
+      "kind": "CLOSED_NATIVE_COMMAND_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-stage-20261128-v61/captures/source12-preimage-03.stdout.txt",
+      "sha256": "6a606ef7ec9c1e5637d0412a526f40e6e42491ea411e2c6761a37c83b4d63f1d",
+      "bytes": 15849,
+      "gate": "source12-stage61-fail-closed",
+      "kind": "CLOSED_NATIVE_COMMAND_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-stage-20261128-v61/captures/source12-preimage-04.stdout.txt",
+      "sha256": "f33ce88a758b1095c3ca3299e1622c7f23ac9899f861be0c5b3c9ce37fe7ad75",
+      "bytes": 4684,
+      "gate": "source12-stage61-fail-closed",
+      "kind": "CLOSED_NATIVE_COMMAND_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-stage-20261128-v61/captures/source12-postimage-blobs.stdout.txt",
+      "sha256": "90708ca702dc0af0d768fd5b69470391f0fc17e3a9dcdce6e532a5902ed00063",
+      "bytes": 164,
+      "gate": "source12-stage61-fail-closed",
+      "kind": "CLOSED_NATIVE_COMMAND_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-stage-20261128-v61/captures/source12-changed-paths.stdout.txt",
+      "sha256": "5fb50f4de9e8ff3c4ca567ee6a4f8035b8ce2aa46cb9e474a0f224e74565fd8e",
+      "bytes": 198,
+      "gate": "source12-stage61-fail-closed",
+      "kind": "CLOSED_NATIVE_COMMAND_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-stage-20261128-v61/captures/source12-fixture-diff.stdout.txt",
+      "sha256": "e64387a5e108d3964e5af019cdd1a40660f595e280548ed038d6a93cee140ba6",
+      "bytes": 6409,
+      "gate": "source12-stage61-fail-closed",
+      "kind": "CLOSED_NATIVE_COMMAND_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-stage-20261128-v61/captures/source12-focused-api-default.stdout.txt",
+      "sha256": "0b0035ccbe7555523e7edc22fbb82f19f591c2fab96c40613ac7929c6a3b7a18",
+      "bytes": 52,
+      "gate": "source12-stage61-fail-closed",
+      "kind": "CLOSED_NATIVE_COMMAND_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-stage-20261128-v61/captures/source12-focused-api-default.stderr.txt",
+      "sha256": "012a6de7480e0804c70b2fe17788db50535980f079bb6c4b0b98e7a4c7021a6c",
+      "bytes": 1605,
+      "gate": "source12-stage61-fail-closed",
+      "kind": "CLOSED_NATIVE_COMMAND_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/current-ram-proposal/proposal.json",
+      "sha256": "0dbf19fab6509c1776209e59816639ff770d74c58c9a5c6414aa600f70883e7b",
+      "bytes": 32722,
+      "gate": "current-ram-proposal-static",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/current-ram-proposal/README.md",
+      "sha256": "980d65710ffa064dc23e1eaff9263e9e98aa65fce1edfd095c3ff541db51f93a",
+      "bytes": 13841,
+      "gate": "current-ram-proposal-static",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/current-ram-proposal/artifact-manifest.json",
+      "sha256": "05301de47a4675ced4b17241f0fa6150445bd1e13d4ed9899cc01770b262fc4f",
+      "bytes": 5088,
+      "gate": "current-ram-proposal-static",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/ack-replay-recheck/adapter_successor.py",
+      "sha256": "3b24f84d57a06c3e44d423292af334ddcc90142552274eb4f72ce98a1ca9100f",
+      "bytes": 86440,
+      "gate": "ack-replay-candidate-static",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/ack-replay-recheck/delta.patch",
+      "sha256": "d42862cf54cad9dc974f29cda06a02354355603f80a3362757ca0ea874539ced",
+      "bytes": 474,
+      "gate": "ack-replay-candidate-static",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/ack-replay-recheck/decision_test.py",
+      "sha256": "a8a94bc10a0c4221b2c9a26ed6e7aa8c7848480b90e3760b2fdac680aa63dadf",
+      "bytes": 15241,
+      "gate": "ack-replay-candidate-static",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/ack-replay-recheck/README.md",
+      "sha256": "e0cabe8aa8c56ca2d9b306fd41ee19764b4f502532757b6bdaffd9563af9bb66",
+      "bytes": 12246,
+      "gate": "ack-replay-candidate-static",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/ack-replay-recheck/artifact-manifest.json",
+      "sha256": "f2d4af98b18cac691a6cf265b2a476bf86568e08f298d452fb5d3f5ee7c4f485",
+      "bytes": 5339,
+      "gate": "ack-replay-candidate-static",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "ack-replay/root-isolated-execution.json",
+      "sha256": "3c4a9b222c4ab848c5ce50244f6d904d8f29ff50bee3b116a5fd8de0c7327777",
+      "bytes": 53460,
+      "gate": "ack-replay-isolated-actual",
+      "kind": "CLOSED_DATA_EXECUTION_CONTROL",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "source12/root/preparation-and-cache-isolation-actions.json",
+      "sha256": "635ebaec0f180ab0c2ad687e2cd14fd370e783651b1a35a51418b95f5b5f09cd",
+      "bytes": 43299,
+      "gate": "source12-module-copy-original-data",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/source12-stage62/copy_closed_producer7_modules.py",
+      "sha256": "72913431a0f77ff70b67748355f825bdb6df192c1aafe30b080a5d743c5c41c2",
+      "bytes": 9745,
+      "gate": "source12-module-copy-original-data",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/source12-stage62/focused-stage62.json",
+      "sha256": "14144b513e1c6b368a7659ac094d7143686f44a278d97d80e60b6d168eba5d1e",
+      "bytes": 14820,
+      "gate": "source12-module-copy-original-data",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/source12-stage62/README.md",
+      "sha256": "5f604fafc1b257322c31f2601bbe94f31991a6b7369508506a4e4e3804342ed8",
+      "bytes": 7890,
+      "gate": "source12-module-copy-original-data",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/source12-stage62/source-provenance.json",
+      "sha256": "4b9d58eb81f0ed1958f00231d948f7fa38e567929d86c57ff528db677468bd4a",
+      "bytes": 11810,
+      "gate": "source12-module-copy-original-data",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/source12-stage62/artifact-manifest.json",
+      "sha256": "378807875a8e670f54ee721bcc3b43af3f8963c69065e61b2e50509d99b854c1",
+      "bytes": 2881,
+      "gate": "source12-module-copy-original-data",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "source12/module-copy/root-original-execution.json",
+      "sha256": "3dbfa70c5b0a6898c8932f422691d218912a488016c9b65a53cafc52c5b8d263",
+      "bytes": 5711,
+      "gate": "source12-module-copy-original-data",
+      "kind": "CLOSED_DATA_EXECUTION_CONTROL",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "source12/module-copy/receipt.json",
+      "sha256": "b3009536ad38ee48f60cb4da99aa70de0501c6df46a965bfc7ce31a592b56096",
+      "bytes": 2780,
+      "gate": "source12-module-copy-scoped-receipt",
+      "kind": "CLOSED_DATA_METADATA",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "source12/module-copy/inventory.json",
+      "sha256": "e26d8188a29ba9ce4ab765bb840b13d724c71cbcfedeb6dd14ded8e8f83a35ab",
+      "bytes": 803404,
+      "gate": "source12-module-copy-scoped-receipt",
+      "kind": "CLOSED_DATA_METADATA",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "source12/stage62/root-binding.json",
+      "sha256": "3de87575529d9ba69598a541bd7b555dfac66bf4aefc35a75c60cb96aa060e51",
+      "bytes": 10063,
+      "gate": "source12-stage62-preparation-static",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-stage-20261128-v62/config.json",
+      "sha256": "14144b513e1c6b368a7659ac094d7143686f44a278d97d80e60b6d168eba5d1e",
+      "bytes": 14820,
+      "gate": "source12-stage62-fail-closed",
+      "kind": "CLOSED_NATIVE_CONFIG",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-stage-20261128-v62/receipt.json",
+      "sha256": "e0b719b3029a4f9508d227c28f61a477d5b8a4ace3ea14bb4bcb645d587f0914",
+      "bytes": 27495,
+      "gate": "source12-stage62-fail-closed",
+      "kind": "CLOSED_NATIVE_CONTROL",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-stage-20261128-v62/root-receiving.json",
+      "sha256": "93bd1cec3b097c1f45cc3b9b1b08febc76f419d7e1db09a38666fa94382f9d3c",
+      "bytes": 243,
+      "gate": "source12-stage62-fail-closed",
+      "kind": "CLOSED_NATIVE_CONTROL",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-stage-20261128-v62/outer-original.json",
+      "sha256": "30b58cd14937d3c9d0193a4dbc618397464d9a85c233436eeff4c1b34e6836d9",
+      "bytes": 482,
+      "gate": "source12-stage62-fail-closed",
+      "kind": "CLOSED_NATIVE_CONTROL",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-stage-20261128-v62/independent-failure-root-receiving.json",
+      "sha256": "19ef44a0b0a250db49287fc25779b1012d85d83b877634bd23a9fd5fb307ba01",
+      "bytes": 8331,
+      "gate": "source12-stage62-fail-closed",
+      "kind": "CLOSED_NATIVE_ROOT_AUDIT",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-stage-20261128-v62/captures/source12-postimage-blobs.stdout.txt",
+      "sha256": "90708ca702dc0af0d768fd5b69470391f0fc17e3a9dcdce6e532a5902ed00063",
+      "bytes": 164,
+      "gate": "source12-stage62-fail-closed",
+      "kind": "CLOSED_NATIVE_COMMAND_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-stage-20261128-v62/captures/source12-focused-api-default.stdout.txt",
+      "sha256": "c1154d177210a7d47f8456817fbfcc69345c9d0932b91c60e62e163f70083735",
+      "bytes": 3086,
+      "gate": "source12-stage62-fail-closed",
+      "kind": "CLOSED_NATIVE_COMMAND_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "lineage/static85/root-acceptance.json",
+      "sha256": "9f46ab08cd1db057529ef58bfa37a66446365a1af807f75536d779c6557f1aa0",
+      "bytes": 3751,
+      "gate": "completion-static85-root-acceptance",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "lineage/static85/static-inputs-v1.json",
+      "sha256": "e34ea7a47dbbf9725fbfdf2235b987394d0ea0560da457d93b32a15e2cb07b8a",
+      "bytes": 64800,
+      "gate": "completion-static85-root-acceptance",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "lineage/static85/static-gates-proposal-v1.json",
+      "sha256": "12dcec73117e887462e7ce8eddde38d8a15516d110de1761f49abedcdac165d6",
+      "bytes": 21908,
+      "gate": "completion-static85-root-acceptance",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/api-synthetic-followup/internal/api/managed_registration_install_test.go",
+      "sha256": "a9bcb2c651975883464a0331860f21036915771e5a3454692dab8a2d16beea91",
+      "bytes": 15927,
+      "gate": "source12-stage63-preparation-static",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/api-synthetic-followup/internal/api/managed_registration_synthetic_receiving_test.go",
+      "sha256": "3bd42cdf3721d01180cbfcf4c00853c1159ddcd5b15ecba0d6c2e9c5a50ba653",
+      "bytes": 4699,
+      "gate": "source12-stage63-preparation-static",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/api-synthetic-followup/delta.patch",
+      "sha256": "bbabda8a5e9a8aaaa3b492184698a654f6c848437b1513d8a799d2f23e79b5dc",
+      "bytes": 1553,
+      "gate": "source12-stage63-preparation-static",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/api-synthetic-followup/final-four-postimages.json",
+      "sha256": "854d3be98286ec18b6e7ceb8b35f07eb56bd0deee2c9ac6441f1f76da020fe74",
+      "bytes": 4455,
+      "gate": "source12-stage63-preparation-static",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/api-synthetic-followup/README.md",
+      "sha256": "c68595310593dad5961e9e1e185913748dd87956532633b4871796a67102f7ec",
+      "bytes": 10194,
+      "gate": "source12-stage63-preparation-static",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/api-synthetic-followup/artifact-manifest.json",
+      "sha256": "717fb4d1f705b8f9319dc143223d30e7012080ae3ebe13c27772c6cb53e7cfb7",
+      "bytes": 10020,
+      "gate": "source12-stage63-preparation-static",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "source12/stage63/root-binding.json",
+      "sha256": "cd2f3cd14574dd2032d079f315a5c0e25ee79a2f995bf3b4bd3e09832c2f4822",
+      "bytes": 14413,
+      "gate": "source12-stage63-preparation-static",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "source12/stage63/source12-focused-stage63-config-v1.json",
+      "sha256": "b21cf6574b3da5458e16580c6b4769e5eba62e6209b51be69cdd6df6c50f53a7",
+      "bytes": 19743,
+      "gate": "source12-stage63-preparation-static",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "source12/tree-data/source12-final-tree-derivation-input-v1.json",
+      "sha256": "8a5e73b6542e158bd40873124dd477b6865d75bed1ae0cba5b8d2de7d26f19f4",
+      "bytes": 167070,
+      "gate": "source12-stage63-preparation-static",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "source12/tree-data/derive-source12-final-tree-v1.py",
+      "sha256": "ae160a9751e740ca2d16f0b3c6a52e3e22f5e83f090f927674bc413936281fa6",
+      "bytes": 4688,
+      "gate": "source12-stage63-preparation-static",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "source12/tree-data/source12-final-tree-derivation-result-v1.json",
+      "sha256": "f16805617875516b894a8c45f61bf1610a163af954ab6052a97698bc3ef9b544",
+      "bytes": 2646,
+      "gate": "source12-stage63-preparation-static",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-stage-20261128-v63/config.json",
+      "sha256": "b21cf6574b3da5458e16580c6b4769e5eba62e6209b51be69cdd6df6c50f53a7",
+      "bytes": 19743,
+      "gate": "native-stage63-audit",
+      "kind": "CLOSED_NATIVE_CONFIG",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-stage-20261128-v63/receipt.json",
+      "sha256": "3ef82ddb5dd283ad98af4e970f5f4f92c367333ade49284fcbc53101f522712a",
+      "bytes": 158477,
+      "gate": "native-stage63-audit",
+      "kind": "CLOSED_NATIVE_CONTROL",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-stage-20261128-v63/root-receiving.json",
+      "sha256": "ce7d0184a6c598f878481e3e78a08cced7508e7cc2d6b4c0fbfa20366bad1276",
+      "bytes": 242,
+      "gate": "native-stage63-audit",
+      "kind": "CLOSED_NATIVE_CONTROL",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-stage-20261128-v63/outer-original.json",
+      "sha256": "289e4caf47b2a2554d781618fffce6a7d5bb1426ea0166c79224842bd6bd9642",
+      "bytes": 482,
+      "gate": "native-stage63-audit",
+      "kind": "CLOSED_NATIVE_CONTROL",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-stage-20261128-v63/independent-root-data-audit.json",
+      "sha256": "af8c17b7712adc780bee3408b06c76dedf90f0afdaca9cbe0b92dc076c2f11f5",
+      "bytes": 27597,
+      "gate": "native-stage63-audit",
+      "kind": "CLOSED_NATIVE_ROOT_AUDIT",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-stage-20261128-v63/captures/source12-followup-preimage-blobs.stdout.txt",
+      "sha256": "90708ca702dc0af0d768fd5b69470391f0fc17e3a9dcdce6e532a5902ed00063",
+      "bytes": 164,
+      "gate": "native-stage63-audit",
+      "kind": "CLOSED_NATIVE_COMMAND_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-stage-20261128-v63/captures/source12-postimage-blobs.stdout.txt",
+      "sha256": "691de132859ede924f27921199a3549d315f929ddcb3f943671691d031a604e4",
+      "bytes": 164,
+      "gate": "native-stage63-audit",
+      "kind": "CLOSED_NATIVE_COMMAND_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-stage-20261128-v63/captures/source12-focused-api-default.stdout.txt",
+      "sha256": "da3422fbb6bc7f1186567a0ff165f2fc7b64ba1126f38ae77d552a7c0f164afa",
+      "bytes": 2104,
+      "gate": "native-stage63-audit",
+      "kind": "CLOSED_NATIVE_COMMAND_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-stage-20261128-v63/captures/source12-focused-api-tagged.stdout.txt",
+      "sha256": "ad9009f398bc684e0e89063ab7b9df945847f025b756174982400532cce936eb",
+      "bytes": 2104,
+      "gate": "native-stage63-audit",
+      "kind": "CLOSED_NATIVE_COMMAND_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-stage-20261128-v63/captures/source12-final-postimage-blobs.stdout.txt",
+      "sha256": "691de132859ede924f27921199a3549d315f929ddcb3f943671691d031a604e4",
+      "bytes": 164,
+      "gate": "native-stage63-audit",
+      "kind": "CLOSED_NATIVE_COMMAND_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-stage-20261128-v63/captures/source12-final-status.stdout.txt",
+      "sha256": "19d631747e171f3f92c544d426142d5591c9b9cb60dc6fd0a82436caa835667b",
+      "bytes": 210,
+      "gate": "native-stage63-audit",
+      "kind": "CLOSED_NATIVE_COMMAND_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-stage-20261128-v63/captures/source12-fixture-diff.stdout.txt",
+      "sha256": "cd77fdd2ae6b5602174c2ad7051bb625eba45ee9f166b32f529fadf52222663b",
+      "bytes": 7073,
+      "gate": "native-stage63-audit",
+      "kind": "CLOSED_NATIVE_COMMAND_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "source12/stage63/scoped-root-acceptance.json",
+      "sha256": "5ff622a871324727cd6dc43e173a648daa1a296491514bfc0f10e18d901019be",
+      "bytes": 14168,
+      "gate": "source12-stage63-scoped-semantic",
+      "kind": "CLOSED_SCOPED_TEST_ACCEPTANCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/final-applier-v2/README.md",
+      "sha256": "e82f2d9244483c84a452060376486d44ce6ec8f76abd9ccd28a387d9de9f12fc",
+      "bytes": 6405,
+      "gate": "final-applier-v2-static-candidate",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/final-applier-v2/acceptance-v1-to-v2.patch",
+      "sha256": "7fb7ba741f7618e86911eafb3efc62d3a902f85b21b29bfa1b1bf8eca0775596",
+      "bytes": 2576,
+      "gate": "final-applier-v2-static-candidate",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/final-applier-v2/apply_final_tail.py",
+      "sha256": "4233befa1fd34fc1015c076b9c8dda1c87a32355d27c28d48cfae1e60eae4dde",
+      "bytes": 14009,
+      "gate": "final-applier-v2-static-candidate",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/final-applier-v2/config.template.json",
+      "sha256": "dee5e86c310ec4c3eba79f32a1f5c8040cffccc4969aae111607f382412afc30",
+      "bytes": 1151,
+      "gate": "final-applier-v2-static-candidate",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/final-applier-v2/source-provenance.json",
+      "sha256": "461824421b9878a0e8af361d19f4a319c5176fc3d891a680073d3adee6636d89",
+      "bytes": 10051,
+      "gate": "final-applier-v2-static-candidate",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/final-applier-v2/artifact-manifest.json",
+      "sha256": "70d2eacbcfd58d8fb15097bfe9b93587f2f9f0f8aec05d42801f6747600915da",
+      "bytes": 1827,
+      "gate": "final-applier-v2-static-candidate",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/source12-code-publication/commit25.config.json",
+      "sha256": "e339caf50a5d7c28e8bdc558f111579c8523fe0ab22d3c5b850541843fd5de96",
+      "bytes": 11047,
+      "gate": "source12-code-publication-static",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/source12-code-publication/publication-binding.template.json",
+      "sha256": "1fa37576b7c9ffca40b5c168ca3184f2e2befdeaa4a70e8cda89eed923b94d1e",
+      "bytes": 8235,
+      "gate": "source12-code-publication-static",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/source12-code-publication/push19.template.json",
+      "sha256": "f811f52ae4f7f63d53b672d4537df44034a63db933f61c6e860541127b18771d",
+      "bytes": 6331,
+      "gate": "source12-code-publication-static",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/source12-code-publication/README.md",
+      "sha256": "be49fd2c5cb4138a58012c7c43e0e411c82b52e10730df7b112a9e0edb3ea8ea",
+      "bytes": 8624,
+      "gate": "source12-code-publication-static",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/source12-code-publication/artifact-manifest.json",
+      "sha256": "b4f400e58b12e0b64c6f39400190090c3946e3e8515830e615e2801b9b60518b",
+      "bytes": 4342,
+      "gate": "source12-code-publication-static",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "source12/commit25/root-binding.json",
+      "sha256": "e480642d5a37d918a340ef00fab4fffeafd18c0f53e375e49b6eb1cdf2dba778",
+      "bytes": 6276,
+      "gate": "source12-commit25-preparation-static",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-commit-20261128-v25/config.json",
+      "sha256": "e339caf50a5d7c28e8bdc558f111579c8523fe0ab22d3c5b850541843fd5de96",
+      "bytes": 11047,
+      "gate": "native-commit25-audit",
+      "kind": "CLOSED_NATIVE_CONFIG",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-commit-20261128-v25/receipt.json",
+      "sha256": "7dbbcc8f1b3dad1009926d972fdcc788bfed44c5ba0fc0c8f72afdd6c69a7376",
+      "bytes": 119095,
+      "gate": "native-commit25-audit",
+      "kind": "CLOSED_NATIVE_CONTROL",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-commit-20261128-v25/root-receiving.json",
+      "sha256": "176811536dbbcca07d633fef4d1696bd32cc7963e33c1e4cd40af83b02f4f9c9",
+      "bytes": 243,
+      "gate": "native-commit25-audit",
+      "kind": "CLOSED_NATIVE_CONTROL",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-commit-20261128-v25/outer-original.json",
+      "sha256": "9506d2ce75a7bae5dcafbf293405327ccb4e9cb75101a328ac696ae4f18cbda7",
+      "bytes": 483,
+      "gate": "native-commit25-audit",
+      "kind": "CLOSED_NATIVE_CONTROL",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-commit-20261128-v25/independent-root-data-audit.json",
+      "sha256": "6c8b4e4f194c4302428a169f8555ea625931516dfe7e2dd1b1ccdaea15cc8239",
+      "bytes": 20306,
+      "gate": "native-commit25-audit",
+      "kind": "CLOSED_NATIVE_ROOT_AUDIT",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-commit-20261128-v25/captures/source12-final-reviewed-working-blobs.stdout.txt",
+      "sha256": "691de132859ede924f27921199a3549d315f929ddcb3f943671691d031a604e4",
+      "bytes": 164,
+      "gate": "native-commit25-audit",
+      "kind": "CLOSED_NATIVE_COMMAND_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-commit-20261128-v25/captures/source12-staged-paths.stdout.txt",
+      "sha256": "5fb50f4de9e8ff3c4ca567ee6a4f8035b8ce2aa46cb9e474a0f224e74565fd8e",
+      "bytes": 198,
+      "gate": "native-commit25-audit",
+      "kind": "CLOSED_NATIVE_COMMAND_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-commit-20261128-v25/captures/source12-staged-four-blobs.stdout.txt",
+      "sha256": "967c5ad60347e0b5ca51fd434178165d875d589048833af12ec5acc160730c50",
+      "bytes": 398,
+      "gate": "native-commit25-audit",
+      "kind": "CLOSED_NATIVE_COMMAND_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-commit-20261128-v25/captures/source12-staged-exact-diff.stdout.txt",
+      "sha256": "cd77fdd2ae6b5602174c2ad7051bb625eba45ee9f166b32f529fadf52222663b",
+      "bytes": 7073,
+      "gate": "native-commit25-audit",
+      "kind": "CLOSED_NATIVE_COMMAND_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-commit-20261128-v25/captures/source12-verify-staged-tree.stdout.txt",
+      "sha256": "86734bf85c3874977824efeddff44759b9bbbdea2dce37e1bb444f348d02b636",
+      "bytes": 41,
+      "gate": "native-commit25-audit",
+      "kind": "CLOSED_NATIVE_COMMAND_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-commit-20261128-v25/captures/source12-commit-reviewed-api-fixtures.stdout.txt",
+      "sha256": "31106a5c105fc04ad30cf7173a80cd528060c5f5d6f81bc0fb167562fd1aa037",
+      "bytes": 138,
+      "gate": "native-commit25-audit",
+      "kind": "CLOSED_NATIVE_COMMAND_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-commit-20261128-v25/captures/source12-actual-commit-header.stdout.txt",
+      "sha256": "906ee3e8370f5a30779116d47b78ee07fda8db1416926b482d54d0d4fc255ae0",
+      "bytes": 540,
+      "gate": "native-commit25-audit",
+      "kind": "CLOSED_NATIVE_COMMAND_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-commit-20261128-v25/captures/source12-postcommit-full-index.stdout.txt",
+      "sha256": "ed55e0861c11bb241148ac1e2c396c5a0d0a51668b0265f79367302924b45d43",
+      "bytes": 591671,
+      "gate": "native-commit25-audit",
+      "kind": "CLOSED_NATIVE_COMMAND_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-commit-20261128-v25/captures/source12-postcommit-tree.stdout.txt",
+      "sha256": "86734bf85c3874977824efeddff44759b9bbbdea2dce37e1bb444f348d02b636",
+      "bytes": 41,
+      "gate": "native-commit25-audit",
+      "kind": "CLOSED_NATIVE_COMMAND_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "source12/commit25/scoped-root-acceptance.json",
+      "sha256": "d22a050c577f552c74712e86ed1bd05d92bc53509719a137e77582748ae30c56",
+      "bytes": 5446,
+      "gate": "source12-commit25-scoped-semantic",
+      "kind": "CLOSED_NATIVE_SEMANTIC_ACCEPTANCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "source12/push19/bound-config-candidate.json",
+      "sha256": "331c6c8aa636e28997f2d06aa682866101dc0320cda31eff11365244a0c64326",
+      "bytes": 11119,
+      "gate": "source12-push19-preparation-static",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "source12/push19/root-binding.json",
+      "sha256": "7c7ff7b9292004d969f462e715ef370915568889e65f650022c8e7fd9f9363de",
+      "bytes": 9757,
+      "gate": "source12-push19-preparation-static",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-push-20261128-v19/config.json",
+      "sha256": "331c6c8aa636e28997f2d06aa682866101dc0320cda31eff11365244a0c64326",
+      "bytes": 11119,
+      "gate": "native-push19-audit",
+      "kind": "CLOSED_NATIVE_CONFIG",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-push-20261128-v19/receipt.json",
+      "sha256": "9bf431cb3fda53c529d83f5ef93542a8549b89f92ef8e270806bedacfbbf6c45",
+      "bytes": 86787,
+      "gate": "native-push19-audit",
+      "kind": "CLOSED_NATIVE_CONTROL",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-push-20261128-v19/root-receiving.json",
+      "sha256": "9d4f017d36b7e631ffcb3368958f701ec0e1d7c4c89849b01f212d4163378c00",
+      "bytes": 243,
+      "gate": "native-push19-audit",
+      "kind": "CLOSED_NATIVE_CONTROL",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-push-20261128-v19/outer-original.json",
+      "sha256": "4a2d8ccdd46b6d777f59e1caf46f881ff1b701ceb045d2e7680a15079b1f9f0a",
+      "bytes": 481,
+      "gate": "native-push19-audit",
+      "kind": "CLOSED_NATIVE_CONTROL",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-push-20261128-v19/independent-root-data-audit.json",
+      "sha256": "9d7760aa228f29189a3f9a17c7557a6c8adabe9670d8f950474eeec1a9a04773",
+      "bytes": 13149,
+      "gate": "native-push19-audit",
+      "kind": "CLOSED_NATIVE_ROOT_AUDIT",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-push-20261128-v19/captures/head.stdout.txt",
+      "sha256": "8a11a159e036298f2382443e8bdc33ce75a30dfc90073fe610161995bf4d4b22",
+      "bytes": 41,
+      "gate": "native-push19-audit",
+      "kind": "CLOSED_NATIVE_COMMAND_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-push-20261128-v19/captures/source12-exact-code-head-before-push.stdout.txt",
+      "sha256": "906ee3e8370f5a30779116d47b78ee07fda8db1416926b482d54d0d4fc255ae0",
+      "bytes": 540,
+      "gate": "native-push19-audit",
+      "kind": "CLOSED_NATIVE_COMMAND_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-push-20261128-v19/captures/source12-exact-public-head-before-push.stdout.txt",
+      "sha256": "7aed01726fe45e8c0aefe20acc0a74e70f91ae001eed05ac65c024d10ef61cb6",
+      "bytes": 90,
+      "gate": "native-push19-audit",
+      "kind": "CLOSED_NATIVE_COMMAND_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-push-20261128-v19/captures/source12-native-existing-pr666-publication.stdout.txt",
+      "sha256": "c560d0ce1a2f281acc8a9ae9c7c25a4aa98d1ec093754d283b67c92fe9feb3a9",
+      "bytes": 1914,
+      "gate": "native-push19-audit",
+      "kind": "CLOSED_NATIVE_COMMAND_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-push-20261128-v19/captures/source12-native-existing-pr666-publication.stderr.txt",
+      "sha256": "8029720c2fb6f4d942601388785b9d926bce64369b25e4677d501ad886e7240e",
+      "bytes": 159,
+      "gate": "native-push19-audit",
+      "kind": "CLOSED_NATIVE_COMMAND_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-push-20261128-v19/captures/source12-actual-code-header-after-push.stdout.txt",
+      "sha256": "906ee3e8370f5a30779116d47b78ee07fda8db1416926b482d54d0d4fc255ae0",
+      "bytes": 540,
+      "gate": "native-push19-audit",
+      "kind": "CLOSED_NATIVE_COMMAND_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/cache-acceptance-push-20261128-v19/captures/source12-public-head-after-push.stdout.txt",
+      "sha256": "2b23bed3ac5e54387d21e05cb52f9cdb4772b311721b90b3c8a1a14b2748155a",
+      "bytes": 90,
+      "gate": "native-push19-audit",
+      "kind": "CLOSED_NATIVE_COMMAND_CAPTURE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "source12/push19/scoped-root-acceptance.json",
+      "sha256": "c938de652793f238c7b0caf2fd340b31a38ee074cdcd4714e7f5af5dbeceb8be",
+      "bytes": 6672,
+      "gate": "source12-push19-scoped-semantic",
+      "kind": "CLOSED_NATIVE_SEMANTIC_ACCEPTANCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "source12/publication/public-readback.json",
+      "sha256": "f25fc67dc99731bc253604c15a3bf7b2ac1eb2ff054734459b14fc0a9159f732",
+      "bytes": 4704,
+      "gate": "source12-public-code-readback",
+      "kind": "PUBLIC_DATA_READBACK",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "source12/root/focused-and-commit-actions.json",
+      "sha256": "68ad28bcd03d33134f7a2ebe2fedf9f663bb3273dd7fcd25887405b9d254e5b9",
+      "bytes": 77122,
+      "gate": "source12-focused-commit-actions-static",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/source12-freezer/freeze_independent_source.ps1.in",
+      "sha256": "05fe68342303a2359cc6d37f1dd886aec39252f98103c7072c76e23ddd28ca69",
+      "bytes": 13501,
+      "gate": "source12-freezer-preparation-static",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/source12-freezer/independent-source-freeze.template.json",
+      "sha256": "a4ed1aca02e9a2b6d55f992f789f676f83d423e3b08365f7e875e4e78488bca7",
+      "bytes": 3340,
+      "gate": "source12-freezer-preparation-static",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/source12-freezer/independent-source-freeze.json",
+      "sha256": "5f3c4662fa3dbbbce2682abda466d160dffc63bfdf12cc726a6f2825472be160",
+      "bytes": 3750,
+      "gate": "source12-freezer-preparation-static",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/source12-freezer/v3-v4-freezer-delta.patch",
+      "sha256": "63e6dd9d7df4258fa8cace45eade2be16f21cc41693e740c4b04e34b37ee83b5",
+      "bytes": 16295,
+      "gate": "source12-freezer-preparation-static",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/source12-freezer/source-provenance.json",
+      "sha256": "e7d11f4f0e4477c192c009f5cb63bb440b2cefe1cdaa00cffb35e00634c89c95",
+      "bytes": 26524,
+      "gate": "source12-freezer-preparation-static",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/source12-freezer/README.md",
+      "sha256": "83e8990b1558fe5a604a8a1fe79c0eeea0737eba4aa00dd515da171c07ad51d2",
+      "bytes": 12055,
+      "gate": "source12-freezer-preparation-static",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/source12-freezer/artifact-manifest.json",
+      "sha256": "2fc2a205cb4033983767fe143ad9ef1ec3fa823acac1eceb777097be6905d5f4",
+      "bytes": 3154,
+      "gate": "source12-freezer-preparation-static",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "source12/freezer/root-binding.json",
+      "sha256": "8f7504c997d911e6a5be0ffadc438497af598dc508bcc1e1fb2dda108e500811",
+      "bytes": 5681,
+      "gate": "source12-freezer-preparation-static",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "source12/freezer/bound/freeze_independent_source.ps1",
+      "sha256": "05fe68342303a2359cc6d37f1dd886aec39252f98103c7072c76e23ddd28ca69",
+      "bytes": 13501,
+      "gate": "source12-freezer-preparation-static",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "source12/freezer/bound/independent-source-freeze.json",
+      "sha256": "5f3c4662fa3dbbbce2682abda466d160dffc63bfdf12cc726a6f2825472be160",
+      "bytes": 3750,
+      "gate": "source12-freezer-preparation-static",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "source12/freezer/root-original-execution.json",
+      "sha256": "98c28c54e4e5175c8897b6180d9d41da0df48a4f912df79aa4c39f819bbddf60",
+      "bytes": 3248,
+      "gate": "source12-freezer-original-data",
+      "kind": "CLOSED_DATA_EXECUTION_CONTROL",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "source12/final-binding/root-source-final-freeze.json",
+      "sha256": "658ebccec77bea6055e2f44983b248d16685d30d47d2d233bf2872067ae870dc",
+      "bytes": 2641,
+      "gate": "source12-final-source-metadata-acceptance",
+      "kind": "CLOSED_SOURCE_METADATA",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "source12/final-binding/source-final-git-map.json",
+      "sha256": "f811dd730295564bb15173ff74b63ed53f741d554753d81f4be51540726cf1be",
+      "bytes": 1390108,
+      "gate": "source12-final-source-metadata-acceptance",
+      "kind": "CLOSED_SOURCE_METADATA",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "source12/final-binding/source-final-index.txt",
+      "sha256": "ed55e0861c11bb241148ac1e2c396c5a0d0a51668b0265f79367302924b45d43",
+      "bytes": 591671,
+      "gate": "source12-final-source-metadata-acceptance",
+      "kind": "CLOSED_SOURCE_METADATA",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "source12/final-binding/source-final-input-sha256.json",
+      "sha256": "17c4e447f487e56c3d42e22f1fa2418391aaf4fa8a1373f9718ceac65d07b976",
+      "bytes": 719082,
+      "gate": "source12-final-source-metadata-acceptance",
+      "kind": "CLOSED_SOURCE_METADATA",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "source12/final-binding/root-source-acceptance.json",
+      "sha256": "4cf0967e076ab00a3fa6af4731d2edab581cb2a2d40566450e55c15cb82e13fa",
+      "bytes": 4079,
+      "gate": "source12-final-source-metadata-acceptance",
+      "kind": "CLOSED_SOURCE_METADATA",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "source12/root/publication-and-freeze-actions.json",
+      "sha256": "379be2115c106925f6ed6d2b46fbe152c0280b318dfae45a09053435e9559cc1",
+      "bytes": 49955,
+      "gate": "source12-publication-freeze-actions-static",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "cleanup/remaining8066/cleanup-checkpoint8066-remaining-data-plan-v1.json",
+      "sha256": "fd837c5b9ff4a51c4f6578484e95c45462a62b232dd55696dcd5e30204abc092",
+      "bytes": 231686,
+      "gate": "cleanup8066-remaining-static-source-review",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "cleanup/remaining8066/move-checkpoint8066-remaining-data-v1.ps1",
+      "sha256": "0df3cafc165001f654ab934bf506b7fd51d5ad8f28a8b10325110f003192cdcb",
+      "bytes": 15267,
+      "gate": "cleanup8066-remaining-static-source-review",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "cleanup/remaining8066/root-static-review.json",
+      "sha256": "ff5cf974b0aae3e324ca70d983f62142f71b6dec655cd8519919b31a981d0195",
+      "bytes": 2964,
+      "gate": "cleanup8066-remaining-static-source-review",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "pin_basis": "accepted-original-pin"
+    }
+  ],
+  "binary_and_resource_keep": {
+    "held": [
+      "Source11/r11 and consumer-related producer7 resources",
+      "Original r7/r8/r9/r10/producer4 held scopes"
+    ],
+    "outside_cleanup": [
+      "Current Source12 working copy",
+      "Installed tools",
+      "Products and compiled helper images",
+      "Cache contents",
+      "Common Git storage and shared worktrees"
+    ],
+    "author_payload_scope": "Only explicitly enumerated controls,metadata,static sources and granted closed captures. No binary/image/Source/cache-payload copying."
+  },
+  "pending_unique_metadata_keep": {
+    "direct_records_outside_this_inventory": [
+      "Current report and PR preservation",
+      "Resource state",
+      "Actual cleanup receipt and independent postcheck",
+      "Actual package receiving and inverse reconstruction",
+      "Docs publication and final PR proof"
+    ],
+    "no_additional_materializer_inputs_after_this_boundary": true
+  },
+  "cache_payload_copied": false,
+  "sources_or_native_code_executed": false,
+  "original_status_changed": false
+}

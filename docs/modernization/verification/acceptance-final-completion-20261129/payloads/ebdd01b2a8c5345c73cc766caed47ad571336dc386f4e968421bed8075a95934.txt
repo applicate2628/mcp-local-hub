@@ -1,0 +1,255 @@
+[
+  {
+    "id": "stage-20261128-v32",
+    "commands": 9,
+    "status": "PASS",
+    "receipt_sha256": "a51e5a7739e97968b8cce70f6506345699a2767b93a9c4094d213f24a022d1c5",
+    "audit": {
+      "root": "route",
+      "path": "runs/cache-acceptance-stage-20261128-v32/independent-root-data-audit.json"
+    },
+    "meaning": "Rebased the sole unpublished documentation checkpoint while preserving the foreign public suffix."
+  },
+  {
+    "id": "push-20261128-v10",
+    "commands": 4,
+    "status": "PASS",
+    "receipt_sha256": "ef485f07d61b17d5abbc29fb33f06db64295075528d6ddccab20929ddf021f33",
+    "audit": {
+      "root": "route",
+      "path": "runs/cache-acceptance-push-20261128-v10/independent-root-data-audit.json",
+      "sha256": "e4733b60ecfcdf0e32165797b1a46702541c0ac6ea70f18c6341e24edce62b72"
+    },
+    "meaning": "Native publication of the prior 715-file checkpoint; public readback 747cc17a966b0a0cbcdfbe4607e392c771009ba4."
+  },
+  {
+    "id": "stage-20261128-v33",
+    "commands": 7,
+    "status": "FAIL",
+    "receipt_sha256": "eaa992f440557cb87d55939999006b0899588390a4d532d1705aa78b38797b08",
+    "audit": {
+      "root": "top",
+      "path": "api-fixtures-stage33-root-data-v1.json"
+    },
+    "meaning": "First API fixture candidate: default focused run 23 PASS and 2 FAIL; tagged run not reached."
+  },
+  {
+    "id": "stage-20261128-v34",
+    "commands": 7,
+    "status": "PASS",
+    "receipt_sha256": "b67304bf88128dec26b9ed1a006f6465b2c0de940e95a765eea7ed103a45b233",
+    "audit": {
+      "root": "route",
+      "path": "runs/cache-acceptance-stage-20261128-v34/independent-root-data-audit.json"
+    },
+    "meaning": "Read and compared the foreign published code change; no full qualification."
+  },
+  {
+    "id": "stage-20261128-v35",
+    "commands": 8,
+    "status": "PASS",
+    "receipt_sha256": "b6b0af41af508b73f80a18ab630bf6800ce4285dc326a91b8b9800e1fa1135f6",
+    "audit": {
+      "root": "top",
+      "path": "api-fixtures-stage35-root-data-v1.json",
+      "sha256": "f3e01c756d11f487eb3091add78d55f4abb056aa3cc6d563242e7a32abc63db9"
+    },
+    "meaning": "Corrected typed admission-error assertions: 2 default and 25 tagged focused roots PASS."
+  },
+  {
+    "id": "commit-20261128-v14",
+    "commands": 10,
+    "status": "PASS",
+    "receipt_sha256": "fe0d3c74abdda5f5aad2f11a4ef83e9d391c313e6c9bf97fbee79cb0f5358574",
+    "audit": {
+      "root": "route",
+      "path": "runs/cache-acceptance-commit-20261128-v14/independent-root-data-audit.json",
+      "sha256": "22218b9445e15c67ef5bf524f68837abf731f87812c608e5ab5d042a48b6d45f"
+    },
+    "meaning": "Created source commits 53594be38fd479f7099af15a2c2d67b220d7c683 and a130f1582bdd5b844c2ab5389e0ebc6b3734fdeb; resulting tree 63329b431f696e750ed65e5cc15b5853725acab4."
+  },
+  {
+    "id": "stage-20261128-v36",
+    "commands": 5,
+    "status": "PASS",
+    "receipt_sha256": "dd2c0565eda42717f23549e162964c80dd3acb934b477b2f1cdc0366362a5288",
+    "audit": {
+      "root": "route",
+      "path": "runs/cache-acceptance-stage-20261128-v36/independent-root-data-audit.json"
+    },
+    "meaning": "Read-only comparison; one declared nonzero command result is retained as expected DATA, not a test failure."
+  },
+  {
+    "id": "stage-20261128-v37",
+    "commands": 2,
+    "status": "FAIL",
+    "receipt_sha256": "21e640dea29e84dd75c1feab9268732aee009c3c77ee2ff557d4681c42c0893b",
+    "audit": {
+      "root": "route",
+      "path": "runs/cache-acceptance-stage-20261128-v37/independent-root-data-audit.json"
+    },
+    "meaning": "Preparation stopped because an ordinary native command required an absolute executable; no tests ran."
+  },
+  {
+    "id": "stage-20261128-v38",
+    "commands": 11,
+    "status": "PASS",
+    "receipt_sha256": "46d3c17d5dbe280219eea2e3aa9501e8484c7798fe86e6615df91b12cfc7307e",
+    "audit": {
+      "root": "route",
+      "path": "runs/cache-acceptance-stage-20261128-v38/independent-root-data-audit.json"
+    },
+    "meaning": "Applied and verified the reviewed overlap composition; no full test qualification."
+  },
+  {
+    "id": "commit-20261128-v15",
+    "commands": 7,
+    "status": "PASS",
+    "receipt_sha256": "62f026de464952249d1b321f1cabf9f8f21ad970bc8b60d9dd537a095a29df85",
+    "audit": {
+      "root": "route",
+      "path": "runs/cache-acceptance-commit-20261128-v15/independent-root-data-audit.json",
+      "sha256": "7ee78784ba01d2d93ab9430674ed16429fa2a4c0c546d529829e51d670ffd96e"
+    },
+    "meaning": "Committed Source 5cf16febc74e208ce5864efa976741dd6c47306e, tree 10bdda2f5f009ce275fd50b79b76111510179ea7."
+  },
+  {
+    "id": "stage-20261128-v39",
+    "commands": 1,
+    "status": "FAIL",
+    "receipt_sha256": "03b44dec58ae4ddbe31cddaf664cde30f3da6787d9b90f68632ceb4634ce024e",
+    "audit": {
+      "root": "route",
+      "path": "runs/cache-acceptance-stage-20261128-v39/independent-root-data-audit.json"
+    },
+    "meaning": "DATA preparation received a directory/file permission error before tests."
+  },
+  {
+    "id": "stage-20261128-v40",
+    "commands": 2,
+    "status": "FAIL",
+    "receipt_sha256": "f5d06710d1d29b778d8998b0e82c8b035c3ef2a49f1cf3846b2df32d6fec4574",
+    "audit": {
+      "root": "route",
+      "path": "runs/cache-acceptance-stage-20261128-v40/independent-root-data-audit.json"
+    },
+    "meaning": "Original trace preparer refused an existing qualified ancestor junction before Go execution."
+  },
+  {
+    "id": "stage-20261128-v41",
+    "commands": 10,
+    "status": "PASS",
+    "receipt_sha256": "651c73d21eea551259d57e6128e76d8c53ed9d1bec0931e2472b6511abbdaeb9",
+    "audit": {
+      "root": "route",
+      "path": "runs/cache-acceptance-stage-20261128-v41/independent-root-data-audit.json"
+    },
+    "meaning": "Staged documentation evidence and safe text suffixes; no Go tests."
+  },
+  {
+    "id": "stage-20261128-v42",
+    "commands": 2,
+    "status": "PASS",
+    "receipt_sha256": "f7d4b423d773512a3a26f8bf23b680c53df8e23c54f1fb393f001e9673fdd473",
+    "audit": {
+      "root": "route",
+      "path": "runs/cache-acceptance-stage-20261128-v42/independent-trace3-data.json",
+      "sha256": "10e9c1435184514ba6eb16c93b1ddb549365f173adac75eda1760ac5aba8bb76"
+    },
+    "meaning": "Focused three-root trace on immutable Source 5cf completed PASS/CLOSED; not either full command."
+  },
+  {
+    "id": "commit-20261128-v16",
+    "commands": 4,
+    "status": "PASS",
+    "receipt_sha256": "b4b731fd0a3e6a317af73b3cb80f3f748b71c81289159f6f75fab98384247447",
+    "audit": {
+      "root": "route",
+      "path": "runs/cache-acceptance-commit-20261128-v16/independent-root-data-audit.json",
+      "sha256": "b8e05c434f6960ecd66a90f5a142764a32b0dc2ee4bf19e44c07a597b570aae5"
+    },
+    "meaning": "Created unpublished documentation commit e143234d78cf76bcc31820c231bce9e200ef1dfc, tree 0f070fd8805470a753470aa9d773e14d6567a4f5."
+  },
+  {
+    "id": "stage-20261128-v43",
+    "commands": 9,
+    "status": "PASS",
+    "receipt_sha256": "9540d0b51f5e5a8bba77e26ce24adb6dacba7bd37c35e1cfa93bec98e520b942",
+    "audit": {
+      "root": "route",
+      "path": "runs/cache-acceptance-stage-20261128-v43/independent-root-data-audit.json",
+      "sha256": "b846d77d7ac8a48aa4371840cd03388a7cf9c5fc8656b138513e2d41b839f85c"
+    },
+    "meaning": "Derived four trace profiles and retained complete textual pprof views; no tests were rerun."
+  },
+  {
+    "id": "push-20261128-v11",
+    "commands": 2,
+    "status": "FAIL",
+    "receipt_sha256": "5f52eae88b74c4459254941259210afc2a62cc0aa653346b670596d768416e62",
+    "audit": {
+      "root": "route",
+      "path": "runs/cache-acceptance-push-20261128-v11/independent-root-data-audit.json",
+      "sha256": "b955a35863b09ca6ef07ca2267825f25463824196a865fd8b06b793293c8f18c"
+    },
+    "meaning": "Unchanged native gate rejected range-coverage with PGG-SCAN-FINDING; no remote update."
+  },
+  {
+    "id": "stage-20261128-v44",
+    "commands": 2,
+    "status": "PASS",
+    "receipt_sha256": "f9d7c473bbfd068a5936625bd4d503bb6415449aac8f3a8aa050c64d78d3b280",
+    "audit": {
+      "root": "route",
+      "path": "runs/cache-acceptance-stage-20261128-v44/independent-root-data-audit.json",
+      "sha256": "ccb519fef2906747bf8cc506975e170161d2697089e29965d04505ee59cd5e08"
+    },
+    "meaning": "DIAGNOSTIC_FINDINGS/CLOSED: seven source-defined fixture-path findings in one blob. Diagnostic exit 1 was expected; this was not a clean scan."
+  },
+  {
+    "id": "stage-20261128-v45",
+    "commands": 6,
+    "status": "PASS",
+    "receipt_sha256": "23ee1758622eee4d9abb4e2f40fcc54d872c16910d55cbb17e9e47a18c99bf6d",
+    "audit": {
+      "root": "route",
+      "path": "runs/cache-acceptance-stage-20261128-v45/independent-root-data-audit.json"
+    },
+    "meaning": "Read current remote source state before publication; no test qualification inherited."
+  },
+  {
+    "id": "stage-20261128-v46",
+    "commands": 9,
+    "status": "PASS",
+    "receipt_sha256": "7b5e615aa8c5bfbe0bfea298bbb86d8e01be13682728a9cf3ea0e4c73d1d3a60",
+    "audit": {
+      "root": "route",
+      "path": "runs/cache-acceptance-stage-20261128-v46/independent-root-data-audit.json"
+    },
+    "meaning": "Staged the transparent fixture-template correction with unchanged 197-original contracts and protected report suffix."
+  },
+  {
+    "id": "commit-20261128-v17",
+    "commands": 6,
+    "status": "PASS",
+    "receipt_sha256": "8b29f77154430bc62e39fdab136d68829639b4631db07300f08948b5a55b54ee",
+    "audit": {
+      "root": "route",
+      "path": "runs/cache-acceptance-commit-20261128-v17/independent-root-data-audit.json",
+      "sha256": "0da0aff9aa57c55d0b50b6b89976f314f48dc6febf161c294ae1025ff150b702"
+    },
+    "meaning": "Replaced only the unpublished documentation commit with f78059f582ea0bef8f2b1cd2adc89c18ff0cac82, tree 9ec7ebca8882e7d16cc8698f45db0278eab17cf3."
+  },
+  {
+    "id": "push-20261128-v12",
+    "commands": 4,
+    "status": "PASS",
+    "receipt_sha256": "098013389f37bf22707688f74148fb3b952c4de00ca2601a0a0569d418ff052c",
+    "audit": {
+      "root": "route",
+      "path": "runs/cache-acceptance-push-20261128-v12/independent-root-data-audit.json",
+      "sha256": "4307e855b3da2d77fbaeb60b81f24dc580d22efdbe9322613cc1c529e3399ad1"
+    },
+    "meaning": "Native gate and publication PASS/CLOSED; root confirmed public head f78059f582ea0bef8f2b1cd2adc89c18ff0cac82."
+  }
+]

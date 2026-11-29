@@ -1,0 +1,92 @@
+{
+  "schema": "completion-materializer-root-review-v2",
+  "status": "EXACT_REPRESENTATION_REVISION_ACCEPTED_FOR_NEW_DATA_ATTEMPT",
+  "inventory": {
+    "bytes": 980442,
+    "sha256": "01cd5bd90812becda699e54bf58075a2a4f94c61052208d46fb2c78248c0e4dc"
+  },
+  "candidate_manifest": {
+    "bytes": 2050,
+    "sha256": "d1765ded4f5fcdc90a1b72d3c826d6f631063c8189b422ee69213ffc659b67d5"
+  },
+  "predecessor_review": {
+    "bytes": 6365,
+    "sha256": "daef93d2e542de208539d06e59f565311ad10cb285f9deaff279222fa55f8aa4"
+  },
+  "predecessor_inventory": {
+    "bytes": 933937,
+    "sha256": "ada27e0d8c541e6bbaf59f4eeb83f528e2c057d09c49cb3624f7c0e80c75fa24"
+  },
+  "predecessor_status": "FAIL_CLOSED_BEFORE_OUTPUT_CREATION",
+  "predecessor_original_pid": 43240,
+  "predecessor_outer_exit_code": 1,
+  "predecessor_original_replayed": false,
+  "changed_top_level_fields": [
+    "required_roles",
+    "private_roles_input_pin",
+    "public_readme",
+    "representation_revision"
+  ],
+  "all516_logical_rows_unchanged": true,
+  "all357_actual_input_pins_unchanged": true,
+  "all159_public_reference_objects_unchanged": true,
+  "all59_typed_gate_objects_unchanged": true,
+  "source_identity_unchanged": true,
+  "materializer_renderer_scanner_unchanged": true,
+  "inverse_restores_exact_predecessor_inventory_and_public_README": true,
+  "predecessor_all6_candidate_files_preserved_in_receiving_capsule": true,
+  "receiving_capsule_bindings_sha256": "ca6a150142fed9178afd3505907c8458a1b796d8b395a85394ccf56c0ec54bea",
+  "receiving_capsule_actual_reconstruction_sha256": "3527a5fdbf7b5fa6b6c81fb80a3c07e75157fc750e5ee12067301839146900e6",
+  "narrow_role_review": {
+    "previous_keys": 33,
+    "new_keys": 38,
+    "renamed_key": {
+      "from": "approved_work_area",
+      "to": "completion_work_area",
+      "value_bytes": 14,
+      "value_sha256": "0d00d6e3361faa70341f30c831fd9392da3de54ba54c6d7177be768d6cdab4c7",
+      "matched_byte_domain_unchanged": true
+    },
+    "new_exact_literals": [
+      {
+        "name": "synthetic_cursor_launcher_path",
+        "bytes": 34,
+        "sha256": "3ba1dcfdb39790018661da97fe751bb4563c6506c563084f4f280cf9e6d00d2a"
+      },
+      {
+        "name": "synthetic_claude_launcher_path",
+        "bytes": 51,
+        "sha256": "43e0abc4dd290583926b576fd114cad4d3913b5320ea5d9e96b7e1863cb8e542"
+      },
+      {
+        "name": "go_daemon_event_missing_format",
+        "bytes": 40,
+        "sha256": "02947dab2826c732a8cee4462e7553e005cba4478d9cb10afe3d6f4c6b03a0d4"
+      },
+      {
+        "name": "go_daemon_body_missing_format",
+        "bytes": 39,
+        "sha256": "c939d7ca78d3ed9a905a4310481da459cd42ebe145a14dd39b547b9861490187"
+      },
+      {
+        "name": "encoded_timing_python_match_clause",
+        "bytes": 35,
+        "sha256": "e6fb6262f617bed6e59f4ef2bda793e2d4109d7694556f0bc8de1a06f0396dfa"
+      }
+    ],
+    "all31_diagnostic_matches_explained": {
+      "synthetic_cursor_launcher_path": 13,
+      "synthetic_claude_launcher_path": 13,
+      "go_daemon_event_missing_format": 2,
+      "go_daemon_body_missing_format": 2,
+      "encoded_timing_python_match_clause": 1
+    },
+    "all_other32_names_values_unchanged": true,
+    "existing_private_inputs_unchanged": true,
+    "scanner_gate_classifier_changed": false
+  },
+  "full_commands": "NOT_RUN_ON_CURRENT_SOURCE",
+  "r11_full": "FAIL_UNKNOWN",
+  "full_acceptance_granted": false,
+  "execution_started": false
+}

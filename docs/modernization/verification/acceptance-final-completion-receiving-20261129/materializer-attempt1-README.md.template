@@ -1,0 +1,67 @@
+# Frozen completion inventory candidate
+
+Status: **PREPARED_NOT_MATERIALIZED_NOT_ROOT_ACCEPTED**. This directory is a DATA preparation for root review. The author has not executed the materializer, reconstruction script, native route, source tests or cleanup.
+
+## Contents
+
+- `input-inventory.json` is the complete materializer input: all 59 typed gates, 357 new logical originals, 159 exact existing public references, 33 role definitions and the public README.
+- `public-README.md` is the exact text embedded as `public_readme`. Materialization publishes it as the package README.
+- `gate-review-map.json` maps every mandatory gate to its exact expected field names and logical row indices. The full typed values are in the inventory.
+- `source-provenance.json` records predecessor identity, unchanged implementation pins, exact role-key preservation, the six approved JSON lexical escapes and author structural checks.
+- `artifact-manifest.json` binds the other five candidate files. Its own fingerprint is supplied separately in the author handoff.
+
+The materialized public basename is `acceptance-final-completion-20261129`. Direct receiving records use `acceptance-final-completion-receiving-20261129`.
+
+## Frozen input
+
+Inventory bytes: **933937**. SHA-256:
+
+```text
+ada27e0d8c541e6bbaf59f4eeb83f528e2c057d09c49cb3624f7c0e80c75fa24
+```
+
+The inventory covers 516 logical rows / 51,382,456 logical bytes. Its 159 references retain exact existing public source-binding objects at docs commit `80660ea427128f8fff07ccf8fed51d40d6b7f639`. The 357 materializer rows total 45,700,487 original bytes and contain 333 distinct fingerprints; 24 repeated logical identities remain distinct. Successful materialization is expected to reconstruct **358 originals including this inventory**, totaling **46634424 original bytes**. Physical published file count and bytes must come from the actual materialized manifest.
+
+All 426 predecessor row objects, 43 predecessor gates and 127 predecessor public references are unchanged. The bounded extension adds 90 rows, 16 mandatory gates and 32 exact existing public references. The last three rows preserve only the cleanup plan, mover source and static root review. The moved payload files and later cleanup results are outside this input boundary.
+
+## Root review and invocation contract
+
+Review all exact gate predicates before execution. Every gate is mandatory, including the three original-controller gates with no directly assigned input row. STATIC acceptance grants no execution or raw access. The known r11 full result remains FAIL/UNKNOWN. Current published Source12 has focused 8+8 PASS, but both required full commands are NOT_RUN on that commit.
+
+Use the unchanged materializer:
+
+```text
+@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1\final-evidence-materializer-candidate-v3\materialize_evidence.py
+17332 bytes
+SHA-256 882ff10082583b99c46d276ccec56f329509d288bbd6cefcd48e3db8641578d3
+```
+
+It accepts exactly `--inventory`, `--inventory-sha256` and `--roles-json`. The latter points to the separately preserved private 33-role input pinned in the inventory. Do not copy its values into this directory, any public metadata or the PR.
+
+The output is a fresh absent directory:
+
+```text
+@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1\acceptance-final-completion-evidence-v1
+```
+
+The renderer source is the already published DOCS counterpart:
+
+```text
+@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_RAW@@\pub664-tail-recovery-20261128\docs\modernization\verification\acceptance-final-run-20261129\reconstruct_sources.py
+7555 bytes
+SHA-256 caba50b70096244f86345d06ef2fda4cff6b87ef9532018ec9eba5d2b06a9b7b
+```
+
+Only its single bindings-SHA assignment is changed by the materializer. After output receiving, root must use the renderer's **actually used subset** of role keys, then verify all 358 reconstructed originals. Reconstruction is DATA-only and executes none of the restored sources.
+
+## Exact JSON serialization
+
+The standard pretty JSON before marker handling is 933817 bytes / `5a16dbdc2987beaf0052c1aa30ed4d425f8df02f1a727b915d95949f65f14467`. Six service-marker string values in four existing public reference objects are written with the standard U+0040 JSON escape for their at-signs. The actual inventory is 933937 bytes / `ada27e0d8c541e6bbaf59f4eeb83f528e2c057d09c49cb3624f7c0e80c75fa24`. Full parsed structural equality is verified.
+
+The exact six JSON pointers, parsed reference preimages and before/after pins are in `source-provenance.json`. This is solely a lexical JSON representation of existing marker metadata. No machine path or operator role value is encoded by this rule; no scanner, classifier, renderer or gate changes. Inverse reconstruction must restore the actual post-serialization inventory bytes exactly.
+
+## Boundary
+
+Source payloads, caches, binaries/images, held raw streams, private role values, PID probes, new waits and new environment grants are excluded. All current row/gate/renderer acquisition paths are outside the four old DATA packet/reconstruction roots selected for cleanup; DOCS counterparts and unrelated original inputs remain dependencies.
+
+Report/resource/materialization/reconstruction/actual-cleanup/Docs-publication outcomes after this boundary belong to direct receiving records or final PR proof. The legacy materializer `primary_full_results` field has preparation-only semantics; the embedded public README explicitly preserves r11 FAIL/UNKNOWN and incomplete current full acceptance.

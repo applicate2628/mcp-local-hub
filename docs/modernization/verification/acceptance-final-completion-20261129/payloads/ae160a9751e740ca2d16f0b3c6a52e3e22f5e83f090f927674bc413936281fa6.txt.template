@@ -1,0 +1,79 @@
+"""Compute proposed Git tree from pinned public metadata and four reviewed DATA postimages."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import sys
+
+WORK = Path(r"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@")
+REC = WORK / "mcp-acceptance-rebuild-20261127-v1" / "recovery-inputs-v1"
+INPUT = REC / "source12-final-tree-derivation-input-v1.json"
+OUTPUT = REC / "source12-final-tree-derivation-result-v1.json"
+
+def need(ok, message):
+    if not ok:
+        raise RuntimeError(message)
+
+def git_sha(kind, body):
+    return hashlib.sha1(kind.encode("ascii") + b" " + str(len(body)).encode("ascii") + b"\0" + body).hexdigest()
+
+def tree_sha(entries):
+    body = b""
+    for row in sorted(entries, key=lambda x: x["name"].encode("utf-8") + (b"/" if x["type"] == "tree" else b"")):
+        name = row["name"]
+        need(name and "/" not in name and "\0" not in name, "direct canonical tree name required")
+        mode = "40000" if row["type"] == "tree" else row["mode"]
+        body += mode.encode("ascii") + b" " + name.encode("utf-8") + b"\0" + bytes.fromhex(row["sha"])
+    return git_sha("tree", body)
+
+def main():
+    need(os.name == "nt" and len(sys.argv) == 2 and sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode, "isolated DATA invocation and exact input pin required")
+    raw = INPUT.read_bytes()
+    need(hashlib.sha256(raw).hexdigest() == sys.argv[1], "input metadata pin differs")
+    data = json.loads(raw)
+    need(data["source_commit"] == "a81628ec65cd2d1946ff00dd6cd2b44725166a70" and data["source_tree"] == "a0e0ef6f94e5d10811c8761763e68c9ed5c94742", "parent Source differs")
+    trees = data["parent_trees"]
+    need([x["path"] for x in trees] == ["internal/api", "internal", ""], "exact three ancestors required")
+    before = []
+    for tree in trees:
+        actual = tree_sha(tree["entries"])
+        need(actual == tree["expected_sha"], "public parent tree reconstruction differs")
+        before.append({"path": tree["path"], "sha": actual, "entries": len(tree["entries"])})
+    need(len(data["postimages"]) == 4 and len({x["relative"] for x in data["postimages"]}) == 4, "exact four postimages required")
+    files = []
+    for row in data["postimages"]:
+        path = Path(row["data_path"])
+        need(path.is_relative_to(REC) and path != REC, "candidate DATA must stay within recovery")
+        contents = path.read_bytes()
+        need(len(contents) == row["bytes"] and hashlib.sha256(contents).hexdigest() == row["sha256"], "reviewed postimage pin differs")
+        relative = row["relative"]
+        need(relative.startswith("internal/api/") and "/" not in relative[len("internal/api/"):], "only direct API files allowed")
+        entries = [x for x in trees[0]["entries"] if x["name"] == relative[len("internal/api/"):]]
+        need(len(entries) == 1 and entries[0]["type"] == "blob" and entries[0]["mode"] == "100644", "parent API file identity differs")
+        blob = git_sha("blob", contents)
+        files.append({"path": relative, "bytes": len(contents), "sha256": row["sha256"], "old_blob_sha1": entries[0]["sha"], "new_blob_sha1": blob})
+        entries[0]["sha"] = blob
+    after = []
+    for index, tree in enumerate(trees):
+        actual = tree_sha(tree["entries"])
+        after.append({"path": tree["path"], "sha": actual, "entries": len(tree["entries"])})
+        if index + 1 < len(trees):
+            child = tree["path"].split("/")[-1]
+            entries = [x for x in trees[index + 1]["entries"] if x["name"] == child]
+            need(len(entries) == 1 and entries[0]["type"] == "tree", "ancestor edge differs")
+            entries[0]["sha"] = actual
+    result = {"schema": "source12-four-file-git-tree-data-derivation-v1", "status": "COMPUTED_NOT_COMMITTED",
+              "input_sha256": sys.argv[1], "parent_commit": data["source_commit"], "parent_tree": data["source_tree"],
+              "parent_trees_reconstructed": before, "postimage_files": files, "proposed_trees": after,
+              "proposed_tree": after[-1]["sha"], "native_Git_Go_started": False, "Source_working_copy_read": False,
+              "expected_acceptance": "Native raw blob checks, exact four-file status/staged diff and git write-tree must independently match before commit."}
+    encoded = (json.dumps(result, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+    with OUTPUT.open("xb") as stream:
+        stream.write(encoded)
+        stream.flush()
+        os.fsync(stream.fileno())
+    print(json.dumps({"path": str(OUTPUT), "bytes": len(encoded), "sha256": hashlib.sha256(encoded).hexdigest(),
+                      "proposed_tree": result["proposed_tree"], "files": files}, sort_keys=True))
+
+if __name__ == "__main__":
+    main()

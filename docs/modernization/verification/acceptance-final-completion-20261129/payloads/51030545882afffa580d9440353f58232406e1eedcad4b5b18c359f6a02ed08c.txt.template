@@ -1,0 +1,111 @@
+{
+  "binaries": {
+    "cli": {
+      "bytes": 6007808,
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v7\\literal-foreground-cli.exe",
+      "sha256": "d8f76978edeeb36b74b5d23ea04c679ee1e8e209504641021628cd549f461872"
+    },
+    "contained": {
+      "bytes": 5826560,
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v7\\literal-contained.exe",
+      "sha256": "159394608a95b60d4ef5736df4c777665d80517fe470910415d33e4224d274a1"
+    },
+    "job": {
+      "bytes": 6127616,
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v7\\test-job-entry.exe",
+      "sha256": "02f8b606086a5f014e04d284671068492889b7d4b9fd40218875aeebf2b2c4cc"
+    },
+    "namespace": {
+      "bytes": 6561792,
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v7\\test-recovery-namespace.exe",
+      "sha256": "a93a4bb7c0b3af24112a92c6257378cd2bbca46a43a4bc2548eee25278272f82"
+    },
+    "test2json": {
+      "bytes": 4952576,
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v7\\test2json.exe",
+      "sha256": "ce7091b85741dd4b5ab1f2f278670e4f2ea0485faddaaed36967409a9ddf2c85"
+    },
+    "validator": {
+      "bytes": 6264832,
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v7\\windows-product-validate.exe",
+      "sha256": "c6e6f2fb01eb9fdc4e22e8e247bdd88e5db92a4bcabbd13a4aff55f80744db75"
+    }
+  },
+  "binding": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v7\\helper-build-bindings.json",
+    "sha256": "808bfb8d756c536129ca3fa53fba8fdaf02034e05b4244c31a2f87de86a48aaa"
+  },
+  "full_acceptance_executed": false,
+  "native_authority_transferred": false,
+  "native_build_exit_receiving": "separate original owned-command execution and parent receipts",
+  "parser_check_receiving": "separate original auxiliary go test command receipt",
+  "preparation": {
+    "bytes": 11025,
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v7\\source-helper-preparation.json",
+    "sha256": "1dae8ffe6f8551bf3b793d9292a634e970b7deb1714bf74c1822c85d8b8be750"
+  },
+  "products": {
+    "native_product": {
+      "bytes": 5756,
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v7\\native-inputs\\product-inputs.json",
+      "sha256": "c9b0da4ac86fcd1a555c887f75112764f3c9404296b82ef2a8affc7c9130cba5"
+    },
+    "product": {
+      "bytes": 7129,
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v7\\marked-inputs\\product-inputs.json",
+      "sha256": "940d7b7d87b822a8ab776ea467afed0e9d5cd008d92849efc765ad2d3212f248"
+    }
+  },
+  "publisher_snapshot": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v7\\publisher-source-snapshot.json",
+    "sha256": "6e5c7f97ea72e6bcf42011f06320078509568a783e9c311135a6f34354cc3ecc"
+  },
+  "qualification_passed": false,
+  "runtime_snapshot": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v7\\runtime-source-snapshot.json",
+    "sha256": "8e9b1891b720e51bcd6f48f1c74d7d4d12d10cf2fadd26103a9e83b712bba11f"
+  },
+  "schema": "successor-compiled-inputs-v1",
+  "source_commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+  "source_file_count": 4891,
+  "source_git_map": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v3\\source-final-git-map.json",
+    "sha256": "6d26d137fd2de90961cf22dc7e26867002ffcceb6603f5bb4c3df31c7d18bfb8"
+  },
+  "source_map": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v3\\source-final-input-sha256.json",
+    "sha256": "ec5d7f624106c713cda49671d67e7834c26218b0633605a95eaabf495fa368fc"
+  },
+  "source_tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+  "staged_sources": {
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src11\\.scratch\\qualified-final-cli\\main_windows.go": {
+      "bytes": 31148,
+      "sha256": "df81efe01d5cdcdeaccb18b25814c9c1718c7ac2dca57311e6d6880117cdf9ea"
+    },
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src11\\.scratch\\qualified-final-cli\\main_windows_test.go": {
+      "bytes": 8799,
+      "sha256": "f7f874e2c53f73f1d7cb280200860ebabe291f1a77653739981fe13b439411e5"
+    },
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src11\\.scratch\\qualified-final-contained\\main_windows.go": {
+      "bytes": 17383,
+      "sha256": "59fa2cc432b887114497c3c6625731d4dcde207e38b412371eb5fa83b39ed8a9"
+    },
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src11\\.scratch\\qualified-final-job\\main_windows.go": {
+      "bytes": 32466,
+      "sha256": "74c4cebbc91337eacabc113cb1f772589e0c823777c5f2ed734757647fc05977"
+    },
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src11\\.scratch\\qualified-final-job\\owner_windows.go": {
+      "bytes": 4891,
+      "sha256": "7200935baff50c05b5f1893e87aac01768ee1d98ca85fcad5e655ca016b2264e"
+    },
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src11\\.scratch\\qualified-final-namespace\\main_windows.go": {
+      "bytes": 25674,
+      "sha256": "9ae3aa43c8ec8d03401b6a837db448d7a001fcbd17ef1bac11150bfdc425a013"
+    },
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src11\\.scratch\\qualified-final-namespace\\prebuilt_windows.go": {
+      "bytes": 21129,
+      "sha256": "508ca7e9010ac8e69dcd5466121f704bad8eecb9d11bc754d05695daead21ba1"
+    }
+  },
+  "status": "COMPILED_DATA_ONLY"
+}

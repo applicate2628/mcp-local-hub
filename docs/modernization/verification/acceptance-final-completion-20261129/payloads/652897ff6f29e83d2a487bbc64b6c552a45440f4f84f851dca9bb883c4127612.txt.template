@@ -1,0 +1,124 @@
+{
+  "schema": "producer7-preparation-root-actions-v1",
+  "status": "PREPARED_AND_REVIEWED_NOT_EXECUTED",
+  "source": {
+    "commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+    "tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+    "tracked_files": 4891,
+    "total_bytes": 225267759
+  },
+  "candidate_review": {
+    "original_RDC": 238224,
+    "terminal": "FINISHED",
+    "command": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\nfunction S([string]$p){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}\n$py='@@RECOVERY_FINAL_COMPLETION_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe'\n$p='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\review-producer7-candidates-root-v1.py'\nif((S $py)-cne'd4e19e9a33268fb0ce575a24ab2d4b85972524f1933df008a6befc14dce19fbd'){throw 'Python pin'}\nif((S $p)-cne'8b12abe1a7dd42808e519077ba3b013a5d8a286fcfe6348965ac181bfca4886e'){throw 'Review pin'}\n$env:TEMP='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1'\n$env:TMP=$env:TEMP\n& $py -E -S -B $p\nif($LASTEXITCODE-ne0){throw 'Producer7 actual root review failed'}\n",
+    "script": {
+      "bytes": 8185,
+      "sha256": "8b12abe1a7dd42808e519077ba3b013a5d8a286fcfe6348965ac181bfca4886e"
+    },
+    "record": {
+      "bytes": 10487,
+      "sha256": "e0bd6e945d861a84c672eb9415c150dcbd5561ee8a8ed14c703b7b295e6e915f"
+    },
+    "members": 19,
+    "member_bytes": 214105,
+    "exact_derivations": 11
+  },
+  "binder": {
+    "original_RDC": 42760,
+    "terminal": "FINISHED",
+    "command": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\nfunction S([string]$p){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}\n$top='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1'\n$py='@@RECOVERY_FINAL_COMPLETION_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe'\n$p=$top+'\\producer-final-candidate-v8\\bind_final_producer_data.py'\n$request=$top+'\\producer7-root-source-request-v1.json'\nif((S $py)-cne'd4e19e9a33268fb0ce575a24ab2d4b85972524f1933df008a6befc14dce19fbd'){throw 'Python pin'}\nif((S $p)-cne'9864b3c2992c1ed8a63e7b7c1689d35eaf2ce3f4d78cbfb4d9a72bff2485a2f4'){throw 'Producer binder pin'}\nif((S ($top+'\\producer7-root-candidate-review-v1.json'))-cne'e0bd6e945d861a84c672eb9415c150dcbd5561ee8a8ed14c703b7b295e6e915f'){throw 'Actual root candidate review pin'}\n$env:TEMP=$top\n$env:TMP=$top\n& $py -I -S -B $p --request $request --request-sha256 '4d55f33a9707efc2d96e804e61bed965f26b00530f60ae09fa7144d38899184f' --manifest-sha256 '42025205396cbf624ab71fcb45b7d366e74f6fca3a7473f95aab31acd47c3877'\nif($LASTEXITCODE-ne0){throw 'Producer7 DATA binding failed'}\n",
+    "bound_manifest_sha256": "1403ff08de855d3673e53740e62c86a966e2daea0f0374498eadc0e0392979d8",
+    "candidate_plan_sha256": "ec701db6d83be7a9064c4e6b5762519f146cc2abf01bd456482e931601b781c2",
+    "inputs": 4935
+  },
+  "bound_review_and_approval": {
+    "original_RDC": 479084,
+    "terminal": "FINISHED",
+    "command": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\nfunction S([string]$p){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}\n$py='@@RECOVERY_FINAL_COMPLETION_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe'\n$ps='@@RECOVERY_FINAL_NATIVE_POWERSHELL_WORK_AREA_JSON@@\\bns26\\pwsh7\\pwsh.exe'\n$p='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\review-approve-producer7-bound-root-v1.py'\nif((S $py)-cne'd4e19e9a33268fb0ce575a24ab2d4b85972524f1933df008a6befc14dce19fbd'){throw 'Python pin'}\nif((S $ps)-cne'f2833e07a5a7d59153ffc63db83bd6b62f6c63ffd8b5b5099a2feadf6b605336'){throw 'PowerShell pin'}\nif((S $p)-cne'000b42342d1b4d26b64f4b0b13fe99f03de7fda5eaf9e70a16d51e309b13cd88'){throw 'Bound reviewer pin'}\n$env:TEMP='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1'\n$env:TMP=$env:TEMP\n& $ps -NoLogo -NoProfile -NonInteractive -Command @'\n$ErrorActionPreference='Stop'\nforeach($p in @('@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v7\\build_final_products.ps1','@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v7\\launch_final_product_helper.ps1')){\n$tok=$null;$err=$null\n[void][Management.Automation.Language.Parser]::ParseFile($p,[ref]$tok,[ref]$err)\nif($err.Count-ne0){throw 'Generated PowerShell parse failed'}\n}\n'@\nif($LASTEXITCODE-ne0){throw 'Generated PowerShell parse failed'}\n& $py -I -S -B $p\nif($LASTEXITCODE-ne0){throw 'Producer7 generated review failed'}\n",
+    "script": {
+      "bytes": 8114,
+      "sha256": "000b42342d1b4d26b64f4b0b13fe99f03de7fda5eaf9e70a16d51e309b13cd88"
+    },
+    "generated_files": 10,
+    "input_files": 4935,
+    "approved_plan": {
+      "bytes": 872892,
+      "sha256": "ff79a799b0633e1367b2e0c5dd87f75f9137ee52ec9d8de83cce267d5c598dda"
+    },
+    "root_record": {
+      "bytes": 3494,
+      "sha256": "0c8ef3b9056dbdf03c1f3042218b4f90297bcd52a767d07008d4fceb75ddc504"
+    },
+    "only_approval_flag_changed": true,
+    "PowerShell7_AST_errors": 0
+  },
+  "receiver_binding": {
+    "original_RDC": 497932,
+    "terminal": "FINISHED",
+    "command": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\nfunction S([string]$p){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}\n$top='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1'\n$py='@@RECOVERY_FINAL_COMPLETION_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe'\n$p=$top+'\\producer-final-receiving-candidate-v7\\bind_producer_receiver_data.py'\nif((S $py)-cne'd4e19e9a33268fb0ce575a24ab2d4b85972524f1933df008a6befc14dce19fbd'){throw 'Python pin'}\nif((S $p)-cne'b9d2150d212fce4c11176536491b2c37a600009856cd7bd91c2017a17cf40ea3'){throw 'Receiver binder pin'}\nif((S ($top+'\\producer7-root-bound-review-v1.json'))-cne'0c8ef3b9056dbdf03c1f3042218b4f90297bcd52a767d07008d4fceb75ddc504'){throw 'Actual generated review pin'}\n$env:TEMP=$top\n$env:TMP=$top\n& $py -I -S -B $p --approved-plan-sha256 'ff79a799b0633e1367b2e0c5dd87f75f9137ee52ec9d8de83cce267d5c598dda'\nif($LASTEXITCODE-ne0){throw 'Producer7 receiver binding failed'}\n",
+    "receiver_sha256": "76e572c9136c12ea4821f4632a3e02dbae1b3828e495763affe3c32421503ff3",
+    "publisher_snapshot_sha256": "6e5c7f97ea72e6bcf42011f06320078509568a783e9c311135a6f34354cc3ecc",
+    "source_epoch": "fb95ef6ccfe6ffc314d0d6fe178908f80045eeac69b8f5e9b49383261173a4ef",
+    "producer_results_received": false
+  },
+  "runtime_candidates": {
+    "original_RDC": 322124,
+    "terminal": "FINISHED",
+    "command": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\nfunction S([string]$p){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}\n$py='@@RECOVERY_FINAL_COMPLETION_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe'\n$p='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\review-runtime7-candidates-root-v1.py'\nif((S $py)-cne'd4e19e9a33268fb0ce575a24ab2d4b85972524f1933df008a6befc14dce19fbd'){throw 'Python pin'}\nif((S $p)-cne'6ab577ee92ac3102ef4c10771e39d370507eabf45c0212142cf1e68b666362e6'){throw 'Review pin'}\n$env:TEMP='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1'\n$env:TMP=$env:TEMP\n& $py -E -S -B $p\nif($LASTEXITCODE-ne0){throw 'Runtime7 actual root review failed'}\n",
+    "script": {
+      "bytes": 10738,
+      "sha256": "6ab577ee92ac3102ef4c10771e39d370507eabf45c0212142cf1e68b666362e6"
+    },
+    "result": {
+      "bytes": 9185,
+      "sha256": "69e667c7e138967943cb7ede5128b7e8628f5530020cd81324bd24f8e5012cfa"
+    },
+    "candidate_members": 17,
+    "member_bytes": 219236,
+    "derivatives": 6,
+    "exact_rules": 14,
+    "occurrences": 58,
+    "common_templates": 5,
+    "unchanged_operative_members": 3,
+    "bound": false
+  },
+  "independent_candidate_review": {
+    "agent": "source_final_review",
+    "completed_utc": "2026-11-29T03:32:12Z",
+    "scope": "Frozen candidate8/receiver7 and request; no bound-plan or execution review claimed",
+    "candidate_files": 18,
+    "with_request": 19,
+    "changed_operative_files": 8,
+    "unchanged_operative_files": 3,
+    "rules": 25,
+    "occurrences": 79,
+    "unified_hunks": 31,
+    "exact_forward_and_reverse": true,
+    "confirmed_defects": [],
+    "measurement_limit": "Received complete text with restored final LF, in-memory SHA and independent actual file sizes; not raw-byte native hashing"
+  },
+  "budgets": {
+    "commands": 12,
+    "stage_seconds": 300,
+    "work_seconds": 3900,
+    "parent_seconds": 4300,
+    "cleanup_seconds_per_command": 10,
+    "remaining_parent_seconds": 280,
+    "test_timeout": "5m",
+    "admission_seconds": 5
+  },
+  "PR_metadata_update": {
+    "utc_label": "2026-11-29T03:33:00Z",
+    "PR664_body_chars": 65339,
+    "PR666_body_chars": 17276,
+    "returned_body_echoes_match": true,
+    "separate_GET_after_update_pending": true,
+    "code_head": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+    "docs_head": "06ccdc2cd92711e4c84ba442712e009441c3d516"
+  },
+  "source_payload_read": false,
+  "cache_payload_read": false,
+  "native_Go_Git_or_tests_started": false,
+  "full_acceptance_claimed": false,
+  "publication_boundary": "This preparation is reserved for the next evidence append after the producer5/r10/Source11/producer6 checkpoint; it is not silently added to that frozen catalogue."
+}

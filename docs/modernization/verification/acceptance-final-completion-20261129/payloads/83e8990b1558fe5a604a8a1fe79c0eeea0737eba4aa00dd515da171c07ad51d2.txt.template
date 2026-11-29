@@ -1,0 +1,110 @@
+# Source12: точная DATA-заморозка после commit25
+
+**DATA_PREPARED_NOT_EXECUTED.** Подготовлен следующий вариант существующего freezer. Рабочая Source12 не читалась; bound-каталог и результаты freeze не созданы. Запуск остаётся за Root после его ревью и приёмки original push19.
+
+## Оглавление
+
+1. [Точная область](#1-точная-область)
+2. [Принятые original controls](#2-принятые-original-controls)
+3. [Что сохранено и адаптировано](#3-что-сохранено-и-адаптировано)
+4. [Связывание и запуск Root](#4-связывание-и-запуск-root)
+5. [Приёмка результатов и ограничения](#5-приёмка-результатов-и-ограничения)
+6. [Источники и термины](#6-источники-и-термины)
+
+## 1. Точная область
+
+**Таблица 1. Действительная native identity и ожидаемый полный Source.**
+
+| Поле | Значение |
+|---|---|
+| Source | `@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\src12` |
+| Commit C | `ac5fc23b75963c1b5a28294cbda5bdb90db8d893` |
+| Tree T | `150e7f079b0133d9436f8bc03f4256b3be1ef195` |
+| Единственный parent | `a81628ec65cd2d1946ff00dd6cd2b44725166a70` |
+| Tracked files | 4891 |
+| Ожидаемые байты | 225267918 |
+| Изменения относительно a816 | 4 тестовых файла, +159 B; 4887 файлов неизменны |
+
+C/T/parent и полный stage-zero индекс подтверждены принятым original commit25. Полный размер Source пока является **ожиданием**, которое freezer должен проверить по всем файлам. Число 4935 относится к прежнему producer input map и не является числом Source-файлов.
+
+Новый результат: `TOP\source-independent-final-binding-v4`. Отдельный будущий bound-каталог: `TOP\source-independent-freeze-bound-v4`. Оба были отсутствующими при DATA metadata-проверке автора; непосредственно перед созданием Root повторяет штатную проверку отсутствия.
+
+## 2. Принятые original controls
+
+Root сообщил commit25 PASS/CLOSED: 14 команд, 28 captures. Автор полностью прочитал normal audit, root semantic acceptance и четыре нужных postcommit stdout, сверил SHA/фактические размеры и содержимое.
+
+**Таблица 2. Текущие зависимости.**
+
+| Роль | Байт | SHA-256 |
+|---|---:|---|
+| Normal original audit | 20306 | `6c8b4e4f194c4302428a169f8555ea625931516dfe7e2dd1b1ccdaea15cc8239` |
+| Root semantic acceptance | 5446 | `d22a050c577f552c74712e86ed1bd05d92bc53509719a137e77582748ae30c56` |
+| Postcommit raw header | 540 | `906ee3e8370f5a30779116d47b78ee07fda8db1416926b482d54d0d4fc255ae0` |
+| Postcommit full index | 591671 | `ed55e0861c11bb241148ac1e2c396c5a0d0a51668b0265f79367302924b45d43` |
+| Postcommit clean status | 0 | `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855` |
+| Postcommit tree | 41 | `86734bf85c3874977824efeddff44759b9bbbdea2dce37e1bb444f348d02b636` |
+
+Точные locators заданы в config и provenance. Native команды уже выполнены existing commit25 route; freezer не запускает их повторно:
+
+- `git show --format=raw --no-patch HEAD` → `source12-actual-commit-header.stdout.txt`.
+- `git ls-files --stage` → `source12-postcommit-full-index.stdout.txt`.
+- `git status --porcelain=v1 --untracked-files=all` → `source12-postcommit-status.stdout.txt`.
+- `git rev-parse HEAD^{tree}` → `source12-postcommit-tree.stdout.txt`.
+
+Все четыре captures находятся под `ROUTE\runs\cache-acceptance-commit-20261128-v25`. Начальный `head.stdout.txt` принадлежит precommit a816 и **не используется** как текущий C. Автор не заявляет самостоятельную повторную приёмку всех 28 captures.
+
+## 3. Что сохранено и адаптировано
+
+База — `source-independent-freeze-candidate-v3\freeze_independent_source.ps1.in`, 12026 B / `b13c637d5ba3b407e96e5373be417ddde6dfa4e734c5c9cf960a0813ace9a393` [1].
+
+Примитивы SHA-256, Git blob SHA-1, чтения DATA, проверки pins, ordinary/no-reparse и записи CreateNew + Flush(true), а также параметры `-ConfigPath/-ConfigSHA256` сохранены побайтно. Сохранены проверки стадий ноль, режимов, полного множества путей, относительных имён, отсутствия Go-файлов в docs/.plans, фактических bytes/SHA/blob каждого файла и стабильности входных pins перед записью результата.
+
+Адаптация имеет четыре части:
+
+1. Current owner — original commit25 и его существующая root semantic acceptance. Исторические checkout59/commit20 не переносятся в текущие условия.
+2. Baseline — ранее принятые a816/a0e DATA maps из final-binding-v3. Рабочая Source11 не читается.
+3. Вместо одного CLI fixture принимаются ровно четыре закреплённых тестовых afterimages. Locators, bytes, SHA-256 и Git blobs зафиксированы в самом freezer и config.
+4. Новая receipt описывает a816 parent + four test changes, 4887 unchanged и `NOT_RUN_ON_THIS_COMMIT`. Старые portable-fixture поля и SAME_COMMIT_PRIOR_ATTEMPT не наследуются.
+
+В `source-provenance.json` записаны **27 literal rules / 29 occurrences**, exact forward/reverse и 4 unified hunks. Нового native owner, launcher, receiver или compiled helper нет. Это DATA-производная уже принятого алгоритма.
+
+Порядок: exact config → original commit25 PASS/CLOSED → semantic receiving → exact captures и C/T/parent/clean status → pinned baseline maps и afterimages → 4891 фактический Source-файл → повторная проверка входных pins → четыре новых DATA outputs. Source payload читается только после current original controls; output появляется только после полного совпадения.
+
+## 4. Связывание и запуск Root
+
+Сохранены обе формы config:
+
+- `independent-source-freeze.template.json`: C и шесть actual control SHA равны null.
+- `independent-source-freeze.json`: те же данные с семью точными bindings из фактически принятых controls. SHA-256: `5f3c4662fa3dbbbce2682abda466d160dffc63bfdf12cc726a6f2825472be160`.
+
+Null-template не проходит identity check и не допускает чтения captures/Source. Actual config получен только заменами семи перечисленных JSON pointers; остальные поля одинаковы.
+
+После собственного ревью, проверки actual bytes и PowerShell AST Root использует прежний DATA binding порядок: свежий bound-каталог, exact byte-copy `freeze_independent_source.ps1.in` → `freeze_independent_source.ps1`, exact byte-copy actual config, отдельная binding receipt с hashes. Нового bind-helper здесь нет.
+
+В существующем PowerShell 7.5+ параметры остаются прежними:
+
+```powershell
+& '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\source-independent-freeze-bound-v4\freeze_independent_source.ps1' -ConfigPath '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\source-independent-freeze-bound-v4\independent-source-freeze.json' -ConfigSHA256 '5f3c4662fa3dbbbce2682abda466d160dffc63bfdf12cc726a6f2825472be160'
+```
+
+Это команда для последующего разрешённого Root запуска, **не выполненная автором**. До принятия original push19 и ревью freezer действующее ограничение на чтение рабочей Source12 сохраняется. Здесь нет новой Git-команды, новой рабочей копии или R scope.
+
+## 5. Приёмка результатов и ограничения
+
+Root принимает точный набор четырёх новых файлов: `root-source-final-freeze.json`, `source-final-input-sha256.json`, `source-final-git-map.json`, `source-final-index.txt`. Требуются actual bytes/hash/set, C/T/sole parent, 4891/225267918 и точные четыре замены. Индекс должен быть byte-copy уже принятого ed55… capture.
+
+Новые source-map/git-map/root-receipt hashes **не выдуманы и пока null** в provenance. Старые v3 hashes используются только для baseline DATA. Полные baseline maps автор заново не хешировал: прочитаны их schema/views и actual sizes; freezer повторно сверяет полные pins перед использованием. Это явно отделено от полного readback текущих controls.
+
+PowerShell AST и сам freezer автором не запускались. Не читались Source12/Source11 payload, кеши, образы и старые run raw. Prepared script не импортировался; Source не изменялся.
+
+Этот пакет не квалифицирует producer, runtime, обе полные команды или 44 обязательные проверки. Исторические FAIL/UNKNOWN сохраняют прежнюю область; focused-проверки и публикация имеют отдельные receipts. Source freeze завершается только после фактической Root приёмки. Все полезные материалы предназначены для следующего evidence-tail в PR.
+
+## 6. Источники и термины
+
+**[1]** Полностью прочитанные frozen v3 template/config/README/manifest, их pins и actual sizes перечислены в provenance. Старый binder и review прочитаны как рецепт; не исполнялись.
+
+**[2]** Original commit25 normal audit и root semantic acceptance — таблица 2; четыре exact captures и разобранный C/T/parent/index зафиксированы в provenance.
+
+**[3]** Фиксированные четыре afterimage pins ранее принятых fixture candidates, теперь сопоставленные с commit25 index blobs и semantic SHA/size rows. Source12 байты этой задачей не читались.
+
+**TOP** — `@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1`. **REC** — `@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1`. **ROUTE** — `@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\functional-route-20261126`. **DATA** — файлы и вычисления без запуска проверяемой программы; **C/T** — Git commit/tree; **blob** — Git-идентификатор содержимого; **pin** — точная контрольная сумма; **AST** — синтаксическое дерево скрипта.

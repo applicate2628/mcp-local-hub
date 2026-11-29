@@ -1,0 +1,67 @@
+"""Bind a concrete two-package publication recipe as DATA, without applying or running Git."""
+import hashlib,json,os,stat
+from pathlib import Path,PurePosixPath
+WORK=Path(r"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@");REC=WORK/"mcp-acceptance-rebuild-20261127-v1"/"recovery-inputs-v1";CHECKOUT=WORK/"pub664-tail-recovery-20261128"
+CAND=REC/"acceptance-final-apply-bound-v1.candidate.json";PROPOSED=REC/"acceptance-checkpoint-proposed-files-v1.json";PATHS=REC/"acceptance-checkpoint-proposed-paths-v1.txt";REVIEW=REC/"acceptance-checkpoint-binding-review-v1.json"
+def need(v,m):
+    if not v:raise RuntimeError(m)
+def pin(b):return {"bytes":len(b),"sha256":hashlib.sha256(b).hexdigest()}
+def enc(v):return(json.dumps(v,ensure_ascii=False,indent=2)+"\n").encode()
+def raw(p,expected=None):
+    need(p.is_absolute()and p.is_relative_to(WORK),"Approved DATA area")
+    for q in (*reversed(p.parents),p):
+        st=q.lstat();need(not stat.S_ISLNK(st.st_mode)and not getattr(st,"st_file_attributes",0)&0x400,"Ordinary path")
+    need(p.is_file(),"Ordinary file");b=p.read_bytes();need(expected is None or pin(b)==expected,"Concrete input pin: "+str(p));return b
+def pinfo(n,h):return {"bytes":n,"sha256":h}
+for p in(CAND,PROPOSED,PATHS,REVIEW):need(not os.path.lexists(p),"Fresh binding outputs")
+template=raw(REC/"acceptance-final-apply-candidate-v1"/"config.template.json",pinfo(1510,"4c17e41191fcde5189de7f347fae0914cee7080d5748b35fa477a9d8dda5e6d2"));cfg=json.loads(template)
+raw(REC/"acceptance-final-apply-candidate-v1"/"apply_final_tail.py",pinfo(14047,"3e69230f6dce2abd467ba2fb565d2a2f53076b5a13ca4ec846b5ebdeb7377bfb"))
+need(cfg["reviewed"]is False and cfg["expected_head"]=="06ccdc2cd92711e4c84ba442712e009441c3d516","Fixed unapproved recipe")
+pkg_specs=[("publication-recovery-closed-tail-20261129","publication-recovery-closed-tail-evidence-v1",38219,"64e56c381790c69c4365b4ac8f93baf347c1a4638f67d2a3a967da989e53f05a",177,11124762),
+("acceptance-final-run-20261129","acceptance-final-run-evidence-v2",56334,"f545257b777617b059a7a000fe710da13b7425cf60e0683d4939f6a46c6edc2a",258,40490855)]
+buffers={};observed=[];cfg["packages"]=[]
+for basename,source,n,h,count,total in pkg_specs:
+    p=REC/source;mb=raw(p/"artifact-manifest.json",pinfo(n,h));m=json.loads(mb);prefix="docs/modernization/verification/"+basename+"/"
+    need(not os.path.lexists(CHECKOUT/prefix),"Fresh package destination")
+    names={"artifact-manifest.json"};buffers[prefix+"artifact-manifest.json"]=mb;observed.append(str(p/"artifact-manifest.json"))
+    for f in m["files"]:
+        rel=PurePosixPath(f["path"]);need(str(rel)==f["path"]and not rel.is_absolute()and ".."not in rel.parts and ":"not in f["path"]and "\\"not in f["path"]and f["path"]not in names,"Exact safe member")
+        names.add(f["path"]);target=p.joinpath(*rel.parts);buffers[prefix+f["path"]]=raw(target,pinfo(f["bytes"],f["sha256"]));observed.append(str(target))
+    actual=set()
+    for parent,dirs,files in os.walk(p,followlinks=False):
+        for d in dirs:
+            st=(Path(parent)/d).lstat();need(not stat.S_ISLNK(st.st_mode)and not getattr(st,"st_file_attributes",0)&0x400,"Ordinary package directory")
+        for f in files:actual.add((Path(parent)/f).relative_to(p).as_posix())
+    need(actual==names and len(names)==count and sum(len(v)for k,v in buffers.items()if k.startswith(prefix))==total,"Exact package count/set/bytes")
+    cfg["packages"].append({"basename":basename,"source":str(p),"manifest_pin":pin(mb),"files":count})
+records=[
+("root-receiving.json",REC/"acceptance-final-run-root-receiving-v1.json",2016,"0d8a87bd0a7d68b421e6b13e6d74d878eeb4b67f0e01bf4a6b835f5ea3c6cd7d"),
+("reconstruction-receipt.json",REC/"acceptance-final-run-root-reconstructed-v1"/"reconstruction-receipt.json",54235,"64b75b6f5e6f3b74b5d12f58ef1637d7bfa314313f404b730d3597a46535bc70"),
+("resource-state.json",REC/"acceptance-checkpoint-resource-state-v1.json",5167,"f98646b27a84c1c529bbc970c997c6a13edfd927e3d1ed00c749a96674fb1cc0"),
+("materialization-execution.json",REC/"acceptance-final-run-root-materialization-v2.json",503,"4ed50c6a90681c8d44947429242bfabb46e26be58ab624522b0e2fc4d82d336d"),
+("renderer-execution.json",REC/"acceptance-final-run-root-reconstruction-execution-v1.json",511,"f37c7f0805b5516b1036b8659596b0bcfe9aeae4499ffd07920c66c09b1fe162"),
+("preflight.json",REC/"acceptance-final-run-root-preflight-v1.json",1226,"c6f8536378e0e977cb7e7dbbbb94da278cf848b3582544d57ace0eac995c7b1c")]
+rr="docs/modernization/verification/acceptance-checkpoint-receiving-20261129";cfg["records_root"]=rr;cfg["records"]=[]
+need(not os.path.lexists(CHECKOUT/rr),"Fresh records destination")
+for name,p,n,h in records:
+    b=raw(p,pinfo(n,h));buffers[rr+"/"+name]=b;observed.append(str(p));cfg["records"].append({"name":name,"input":{"path":str(p),"pin":pin(b)}})
+report=cfg["report"]["path"];before=raw(CHECKOUT/report,pinfo(284618,"2dd35597fd5e83f8dde3cf29d5ef081595ab9ff45cd9b4d777fe29ae4cf745af"))
+start=b"<!-- full-v6-closure-and-preparation-20261128:start -->";end=b"<!-- full-v6-closure-and-preparation-20261128:end -->"
+need(before.count(start)==before.count(end)==1,"Unique report ownership markers")
+a=before.index(start);z=before.index(end)+len(end);prefix,owned,suffix=before[:a],before[a:z],before[z:]
+need(prefix==b""and pin(suffix)==pinfo(253350,"9ac730a909babe9dcd4fedebaeb0417231a62de79912db7acc85c0d64d8a6ace"),"Protected report bytes")
+draft_path=REC/"acceptance-checkpoint-owned-report-v2.md";draft=raw(draft_path,pinfo(9968,"af28299538be43abe84a24c771fd1eb5f856b9f706b9efc1b6c4cb977ea3ed84"))
+need(draft.startswith(start)and draft.endswith(end+b"\n")and draft.count(start)==draft.count(end)==1 and b"{{"not in draft,"Concrete complete reviewed report")
+replacement=draft[:-1];after=prefix+replacement+suffix;buffers[report]=after
+cfg["report"]={"path":report,"before":pin(before),"prefix":pin(prefix),"owned":pin(owned),"suffix":pin(suffix),"draft":{"path":str(draft_path),"pin":pin(draft)},"replacement":pin(replacement),"after":pin(after)}
+rows=[{"path":name,**pin(buffers[name])}for name in sorted(buffers)]
+need(len(rows)==442 and not any(x["path"].endswith(".go")for x in rows),"Only exact442 DATA/report paths")
+files_raw=enc({"schema":"final-tail-file-pins-v1","files":rows});paths_raw="".join(r["path"]+"\n"for r in rows).encode()
+cfg["counts"]={"package_files":435,"record_files":6,"new_files":441,"changed_paths":442};cfg["expected_files"]=pin(files_raw);cfg["expected_paths"]=pin(paths_raw)
+need(cfg["reviewed"]is False,"Approval remains separate");cfg_raw=enc(cfg)
+observed.extend([str(draft_path),str(CHECKOUT/report),str(REC/"acceptance-final-apply-candidate-v1"/"apply_final_tail.py")])
+summary={"schema":"checkpoint-root-concrete-apply-binding-v1","status":"EXACT_RECIPE_PREPARED_NOT_APPROVED_NOT_APPLIED","config":pin(cfg_raw),"counts":cfg["counts"],"expected_files":pin(files_raw),"expected_paths":pin(paths_raw),"changed_file_bytes":sum(x["bytes"]for x in rows),"report":cfg["report"],"observed_files_for_native_stage":observed,"no_git_or_apply_executed":True,"foreign_report_bytes_preserved":True}
+for p,b in((CAND,cfg_raw),(PROPOSED,files_raw),(PATHS,paths_raw),(REVIEW,enc(summary))):
+    with p.open("xb")as f:f.write(b);f.flush();os.fsync(f.fileno())
+    need(p.read_bytes()==b,"Binding actual write readback")
+print(json.dumps({k:v for k,v in summary.items()if k!="observed_files_for_native_stage"}))

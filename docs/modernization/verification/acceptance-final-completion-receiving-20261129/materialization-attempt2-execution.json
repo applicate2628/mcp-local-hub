@@ -1,0 +1,29 @@
+{
+    "schema":  "completion-materializer-original-execution-v2",
+    "status":  "DATA_MATERIALIZED_ORIGINAL_RETURNED",
+    "started_utc":  "2026-11-29T07:55:39.9568235Z",
+    "finished_utc":  "2026-11-29T07:55:53.7335687Z",
+    "original_exit_code":  0,
+    "seconds":  13.7684564,
+    "synchronous_original_child_returned":  true,
+    "materializer_sha256":  "882ff10082583b99c46d276ccec56f329509d288bbd6cefcd48e3db8641578d3",
+    "inventory_sha256":  "01cd5bd90812becda699e54bf58075a2a4f94c61052208d46fb2c78248c0e4dc",
+    "root_review_sha256":  "017b3575c25ccdf20beff883f4fa42120ccc9d94951cb0d9268fcf2014c79f27",
+    "actual_input_pins_checked":  12,
+    "originals":  358,
+    "manifest":  {
+                     "bytes":  74081,
+                     "sha256":  "d6c29efab83f4ac612fc54fa60bad9934b8b14f65b307c619d38e1f9301ec326"
+                 },
+    "source_bindings":  {
+                            "bytes":  310887,
+                            "sha256":  "d6996b8fe65e9ffaf3fb414ff5543e2a510e0adcd24e9418e507124e24c773a0"
+                        },
+    "renderer":  {
+                     "bytes":  7555,
+                     "sha256":  "2f89434191fe153304b8c140373cf44a9a835635dcf6780d4d05dc0c4cd0f830"
+                 },
+    "native_Go_or_Git_started":  false,
+    "held_payload_access":  false,
+    "full_acceptance_granted":  false
+}

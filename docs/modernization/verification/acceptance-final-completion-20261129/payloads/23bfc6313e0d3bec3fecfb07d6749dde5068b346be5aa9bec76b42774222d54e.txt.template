@@ -1,0 +1,54 @@
+import hashlib,json,os
+from pathlib import Path
+from datetime import datetime,timezone
+REC=Path(r"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1")
+def need(v,s):
+    if not v: raise ValueError(s)
+def sha(b): return hashlib.sha256(b).hexdigest()
+def pinned(p,s):
+    b=p.read_bytes();need(sha(b)==s,"pin "+str(p));return b
+plan=json.loads(pinned(REC/"cleanup-checkpoint8066-verified-plan-v1.json","e6ea7c5fe6861ee3f410a257be2ca64c7c86219ea0d18cfb6cd14e4d49725f98"))
+receipt_path=REC/"cleanup-checkpoint8066-move-receipt-v2.json"
+receipt_bytes=receipt_path.read_bytes()
+receipt=json.loads(receipt_bytes)
+need(receipt["status"]=="MOVED_AND_DESTINATION_BYTES_VERIFIED" and receipt["files"]==886 and receipt["bytes"]==216072385 and receipt["all_sources_absent"] is True,"receipt scope")
+need(receipt["plan_sha256"]=="e6ea7c5fe6861ee3f410a257be2ca64c7c86219ea0d18cfb6cd14e4d49725f98" and receipt["mover_sha256"]=="cfe22461ce4dd5a53a99c2b537720ee5c4a301cb0be4262d5278a2e72119af61","original mover scope")
+journal_bytes=pinned(REC/"cleanup-checkpoint8066-move-journal-v2.jsonl","697c6308889e60850ec763a695f3339a0129bd0ca487862bfa0cb21605cc64b2")
+need(len(journal_bytes)==270389,"journal bytes")
+events=[json.loads(x) for x in journal_bytes.splitlines()]
+need(len(events)==898 and events[0]["event"]=="PREFLIGHT_PASS" and events[-1]["event"]=="POSTCHECK_PASS","complete original journal")
+moved={(x["package"],x["path"]):(x["bytes"],x["sha256"]) for x in events if x["event"]=="FILE_MOVED_VERIFIED"}
+need(len(moved)==886 and sum(x["event"]=="BEFORE_MOVE" for x in events)==5 and sum(x["event"]=="AFTER_MOVE_VERIFIED" for x in events)==5 and not any(x["event"].startswith("FAILED") for x in events),"journal event bijection")
+names={Path(x["source"]).name for x in plan["packages"]}
+trash=Path(r"@@RECOVERY_FINAL_REPLAY_TRASH_BASE_RAW@@\mcp-checkpoint8066-published-duplicates-20261129")
+empty=Path(r"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\trash\mcp-checkpoint8066-empty-directories-20261129")
+need({x.name for x in trash.iterdir()}==names and {x.name for x in empty.iterdir()}==names,"exact trash directory sets")
+checked=0;size=0
+for package in plan["packages"]:
+    source=Path(package["source"]);target=Path(package["destination"])
+    need(not os.path.lexists(source) and target==trash/source.name,"source absent and fixed destination")
+    found=set()
+    for root,dirs,files in os.walk(target):
+        for name in dirs+files:
+            p=Path(root)/name;s=p.lstat()
+            need(not getattr(s,"st_file_attributes",0)&0x400 and not p.is_symlink(),"ordinary trash member")
+        for name in files: found.add((Path(root)/name).relative_to(target).as_posix())
+    need(found=={x["path"] for x in package["files"]},"exact actual destination files")
+    for row in package["files"]:
+        b=pinned(target/row["path"],row["sha256"])
+        need(len(b)==row["bytes"] and moved[(source.name,row["path"])]==(len(b),sha(b)),"actual destination/journal identity")
+        checked+=1;size+=len(b)
+    for root,dirs,files in os.walk(empty/source.name):
+        need(not files,"empty source-tree trash")
+        for name in dirs:
+            p=Path(root)/name
+            need(not getattr(p.lstat(),"st_file_attributes",0)&0x400 and not p.is_symlink(),"ordinary empty tree")
+need(checked==886 and size==216072385,"actual moved totals")
+active=Path(r"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\runtime-final-prepared-v4\runtime-inputs.json")
+pinned(active,"596d94634813650d14ae5d9c6312cfc6892e9e269bc42fdfa2e729c9e9d3ab2f")
+result={"schema":"published-disposable-copies-independent-postcheck-v1","status":"ALL_886_DESTINATION_BYTES_AND_SOURCE_ABSENCE_VERIFIED","reviewed_utc":datetime.now(timezone.utc).isoformat(),"files":checked,"bytes":size,"package_directories":5,"empty_source_trees_in_D_trash":5,"original_mover_tool_session":324236,"original_tool_followup":"NoSession; completion not inferred from session absence","original_move_receipt":{"bytes":len(receipt_bytes),"sha256":sha(receipt_bytes)},"journal":{"bytes":len(journal_bytes),"sha256":sha(journal_bytes),"events":len(events)},"active_full_configuration_unchanged":True,"held_resources_accessed":False,"permanent_deletion_performed":False}
+b=(json.dumps(result,indent=2)+"\n").encode()
+out=REC/"cleanup-checkpoint8066-independent-postcheck-v1.json"
+with out.open("xb") as f:f.write(b);f.flush();os.fsync(f.fileno())
+need(out.read_bytes()==b,"postcheck readback")
+print(json.dumps(result|{"record_bytes":len(b),"record_sha256":sha(b)}))

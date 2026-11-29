@@ -1,0 +1,643 @@
+{
+    "schema":  "ack-replay-recheck-root-actual-python-v1",
+    "started_utc":  "2026-11-29T06:04:25.4019683Z",
+    "finished_utc":  "2026-11-29T06:04:25.5606260Z",
+    "exit_code":  0,
+    "seconds":  0.1376017,
+    "interpreter":  {
+                        "path":  "@@RECOVERY_FINAL_COMPLETION_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe",
+                        "bytes":  105696,
+                        "sha256":  "d4e19e9a33268fb0ce575a24ab2d4b85972524f1933df008a6befc14dce19fbd"
+                    },
+    "script":  {
+                   "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\ack-replay-recheck-candidate-v1\\decision_test.py",
+                   "bytes":  15241,
+                   "sha256":  "a8a94bc10a0c4221b2c9a26ed6e7aa8c7848480b90e3760b2fdac680aa63dadf"
+               },
+    "manifest":  {
+                     "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\ack-replay-recheck-candidate-v1\\artifact-manifest.json",
+                     "bytes":  5339,
+                     "sha256":  "f2d4af98b18cac691a6cf265b2a476bf86568e08f298d452fb5d3f5ee7c4f485"
+                 },
+    "output_representation":  "JSON decoded from PowerShell native stdout line capture; not an original raw-stream byte claim",
+    "actual_result":  {
+                          "all_fake_wait_calls_zero":  true,
+                          "budgets_seconds":  {
+                                                  "adapter_total":  355,
+                                                  "final_replay":  10,
+                                                  "owner_host_watchdog":  320,
+                                                  "preparation":  30
+                                              },
+                          "case_count":  9,
+                          "cases":  [
+                                        {
+                                            "name":  "timely_ack_between_first_check_and_deadline",
+                                            "new":  {
+                                                        "ack_exists_calls":  3,
+                                                        "channel_reads":  1,
+                                                        "clock_reads":  1,
+                                                        "error":  null,
+                                                        "outcome":  "accepted",
+                                                        "trace":  [
+                                                                      {
+                                                                          "event":  "ack-exists",
+                                                                          "present":  false,
+                                                                          "relative_to_deadline_ns":  -3000000
+                                                                      },
+                                                                      {
+                                                                          "ack_now_visible":  true,
+                                                                          "event":  "abandoned-exists",
+                                                                          "present":  false,
+                                                                          "relative_to_deadline_ns":  -2000000
+                                                                      },
+                                                                      {
+                                                                          "event":  "stop-is-set",
+                                                                          "relative_to_deadline_ns":  -2000000,
+                                                                          "value":  false
+                                                                      },
+                                                                      {
+                                                                          "event":  "terminal-clock-read",
+                                                                          "relative_to_deadline_ns":  1000000
+                                                                      },
+                                                                      {
+                                                                          "event":  "ack-exists",
+                                                                          "present":  true,
+                                                                          "relative_to_deadline_ns":  1000000
+                                                                      },
+                                                                      {
+                                                                          "event":  "ack-exists",
+                                                                          "present":  true,
+                                                                          "relative_to_deadline_ns":  1000000
+                                                                      },
+                                                                      {
+                                                                          "event":  "read-immutable-ack",
+                                                                          "relative_to_deadline_ns":  1000000
+                                                                      }
+                                                                  ],
+                                                        "wait_calls":  0
+                                                    },
+                                            "old":  {
+                                                        "ack_exists_calls":  1,
+                                                        "channel_reads":  0,
+                                                        "clock_reads":  1,
+                                                        "error":  "consumer ended without timely exact raw replay; no new admission",
+                                                        "outcome":  "missing-refused",
+                                                        "trace":  [
+                                                                      {
+                                                                          "event":  "ack-exists",
+                                                                          "present":  false,
+                                                                          "relative_to_deadline_ns":  -3000000
+                                                                      },
+                                                                      {
+                                                                          "ack_now_visible":  true,
+                                                                          "event":  "abandoned-exists",
+                                                                          "present":  false,
+                                                                          "relative_to_deadline_ns":  -2000000
+                                                                      },
+                                                                      {
+                                                                          "event":  "stop-is-set",
+                                                                          "relative_to_deadline_ns":  -2000000,
+                                                                          "value":  false
+                                                                      },
+                                                                      {
+                                                                          "event":  "terminal-clock-read",
+                                                                          "relative_to_deadline_ns":  1000000
+                                                                      }
+                                                                  ],
+                                                        "wait_calls":  0
+                                                    }
+                                        },
+                                        {
+                                            "name":  "timely_ack_between_first_check_and_stop",
+                                            "new":  {
+                                                        "ack_exists_calls":  3,
+                                                        "channel_reads":  1,
+                                                        "clock_reads":  0,
+                                                        "error":  null,
+                                                        "outcome":  "accepted",
+                                                        "trace":  [
+                                                                      {
+                                                                          "event":  "ack-exists",
+                                                                          "present":  false,
+                                                                          "relative_to_deadline_ns":  -3000000
+                                                                      },
+                                                                      {
+                                                                          "ack_now_visible":  true,
+                                                                          "event":  "abandoned-exists",
+                                                                          "present":  false,
+                                                                          "relative_to_deadline_ns":  -2000000
+                                                                      },
+                                                                      {
+                                                                          "event":  "stop-is-set",
+                                                                          "relative_to_deadline_ns":  -2000000,
+                                                                          "value":  true
+                                                                      },
+                                                                      {
+                                                                          "event":  "ack-exists",
+                                                                          "present":  true,
+                                                                          "relative_to_deadline_ns":  -2000000
+                                                                      },
+                                                                      {
+                                                                          "event":  "ack-exists",
+                                                                          "present":  true,
+                                                                          "relative_to_deadline_ns":  -2000000
+                                                                      },
+                                                                      {
+                                                                          "event":  "read-immutable-ack",
+                                                                          "relative_to_deadline_ns":  -2000000
+                                                                      }
+                                                                  ],
+                                                        "wait_calls":  0
+                                                    },
+                                            "old":  {
+                                                        "ack_exists_calls":  1,
+                                                        "channel_reads":  0,
+                                                        "clock_reads":  0,
+                                                        "error":  "consumer ended without timely exact raw replay; no new admission",
+                                                        "outcome":  "missing-refused",
+                                                        "trace":  [
+                                                                      {
+                                                                          "event":  "ack-exists",
+                                                                          "present":  false,
+                                                                          "relative_to_deadline_ns":  -3000000
+                                                                      },
+                                                                      {
+                                                                          "ack_now_visible":  true,
+                                                                          "event":  "abandoned-exists",
+                                                                          "present":  false,
+                                                                          "relative_to_deadline_ns":  -2000000
+                                                                      },
+                                                                      {
+                                                                          "event":  "stop-is-set",
+                                                                          "relative_to_deadline_ns":  -2000000,
+                                                                          "value":  true
+                                                                      }
+                                                                  ],
+                                                        "wait_calls":  0
+                                                    }
+                                        },
+                                        {
+                                            "name":  "timely_ack_between_first_check_and_abandoned",
+                                            "new":  {
+                                                        "ack_exists_calls":  3,
+                                                        "channel_reads":  1,
+                                                        "clock_reads":  0,
+                                                        "error":  null,
+                                                        "outcome":  "accepted",
+                                                        "trace":  [
+                                                                      {
+                                                                          "event":  "ack-exists",
+                                                                          "present":  false,
+                                                                          "relative_to_deadline_ns":  -3000000
+                                                                      },
+                                                                      {
+                                                                          "ack_now_visible":  true,
+                                                                          "event":  "abandoned-exists",
+                                                                          "present":  true,
+                                                                          "relative_to_deadline_ns":  -2000000
+                                                                      },
+                                                                      {
+                                                                          "event":  "ack-exists",
+                                                                          "present":  true,
+                                                                          "relative_to_deadline_ns":  -2000000
+                                                                      },
+                                                                      {
+                                                                          "event":  "ack-exists",
+                                                                          "present":  true,
+                                                                          "relative_to_deadline_ns":  -2000000
+                                                                      },
+                                                                      {
+                                                                          "event":  "read-immutable-ack",
+                                                                          "relative_to_deadline_ns":  -2000000
+                                                                      }
+                                                                  ],
+                                                        "wait_calls":  0
+                                                    },
+                                            "old":  {
+                                                        "ack_exists_calls":  1,
+                                                        "channel_reads":  0,
+                                                        "clock_reads":  0,
+                                                        "error":  "consumer ended without timely exact raw replay; no new admission",
+                                                        "outcome":  "missing-refused",
+                                                        "trace":  [
+                                                                      {
+                                                                          "event":  "ack-exists",
+                                                                          "present":  false,
+                                                                          "relative_to_deadline_ns":  -3000000
+                                                                      },
+                                                                      {
+                                                                          "ack_now_visible":  true,
+                                                                          "event":  "abandoned-exists",
+                                                                          "present":  true,
+                                                                          "relative_to_deadline_ns":  -2000000
+                                                                      }
+                                                                  ],
+                                                        "wait_calls":  0
+                                                    }
+                                        },
+                                        {
+                                            "name":  "ack_absent",
+                                            "new":  {
+                                                        "ack_exists_calls":  2,
+                                                        "channel_reads":  0,
+                                                        "clock_reads":  1,
+                                                        "error":  "consumer ended without timely exact raw replay; no new admission",
+                                                        "outcome":  "missing-refused",
+                                                        "trace":  [
+                                                                      {
+                                                                          "event":  "ack-exists",
+                                                                          "present":  false,
+                                                                          "relative_to_deadline_ns":  -3000000
+                                                                      },
+                                                                      {
+                                                                          "ack_now_visible":  false,
+                                                                          "event":  "abandoned-exists",
+                                                                          "present":  false,
+                                                                          "relative_to_deadline_ns":  -2000000
+                                                                      },
+                                                                      {
+                                                                          "event":  "stop-is-set",
+                                                                          "relative_to_deadline_ns":  -2000000,
+                                                                          "value":  false
+                                                                      },
+                                                                      {
+                                                                          "event":  "terminal-clock-read",
+                                                                          "relative_to_deadline_ns":  1000000
+                                                                      },
+                                                                      {
+                                                                          "event":  "ack-exists",
+                                                                          "present":  false,
+                                                                          "relative_to_deadline_ns":  1000000
+                                                                      }
+                                                                  ],
+                                                        "wait_calls":  0
+                                                    },
+                                            "old":  {
+                                                        "ack_exists_calls":  1,
+                                                        "channel_reads":  0,
+                                                        "clock_reads":  1,
+                                                        "error":  "consumer ended without timely exact raw replay; no new admission",
+                                                        "outcome":  "missing-refused",
+                                                        "trace":  [
+                                                                      {
+                                                                          "event":  "ack-exists",
+                                                                          "present":  false,
+                                                                          "relative_to_deadline_ns":  -3000000
+                                                                      },
+                                                                      {
+                                                                          "ack_now_visible":  false,
+                                                                          "event":  "abandoned-exists",
+                                                                          "present":  false,
+                                                                          "relative_to_deadline_ns":  -2000000
+                                                                      },
+                                                                      {
+                                                                          "event":  "stop-is-set",
+                                                                          "relative_to_deadline_ns":  -2000000,
+                                                                          "value":  false
+                                                                      },
+                                                                      {
+                                                                          "event":  "terminal-clock-read",
+                                                                          "relative_to_deadline_ns":  1000000
+                                                                      }
+                                                                  ],
+                                                        "wait_calls":  0
+                                                    }
+                                        },
+                                        {
+                                            "name":  "ack_wrong_binding",
+                                            "new":  {
+                                                        "ack_exists_calls":  3,
+                                                        "channel_reads":  1,
+                                                        "clock_reads":  1,
+                                                        "error":  "original raw replay acknowledgment is missing, late or unbound",
+                                                        "outcome":  "invalid-refused",
+                                                        "trace":  [
+                                                                      {
+                                                                          "event":  "ack-exists",
+                                                                          "present":  false,
+                                                                          "relative_to_deadline_ns":  -3000000
+                                                                      },
+                                                                      {
+                                                                          "ack_now_visible":  true,
+                                                                          "event":  "abandoned-exists",
+                                                                          "present":  false,
+                                                                          "relative_to_deadline_ns":  -2000000
+                                                                      },
+                                                                      {
+                                                                          "event":  "stop-is-set",
+                                                                          "relative_to_deadline_ns":  -2000000,
+                                                                          "value":  false
+                                                                      },
+                                                                      {
+                                                                          "event":  "terminal-clock-read",
+                                                                          "relative_to_deadline_ns":  1000000
+                                                                      },
+                                                                      {
+                                                                          "event":  "ack-exists",
+                                                                          "present":  true,
+                                                                          "relative_to_deadline_ns":  1000000
+                                                                      },
+                                                                      {
+                                                                          "event":  "ack-exists",
+                                                                          "present":  true,
+                                                                          "relative_to_deadline_ns":  1000000
+                                                                      },
+                                                                      {
+                                                                          "event":  "read-immutable-ack",
+                                                                          "relative_to_deadline_ns":  1000000
+                                                                      }
+                                                                  ],
+                                                        "wait_calls":  0
+                                                    },
+                                            "old":  {
+                                                        "ack_exists_calls":  1,
+                                                        "channel_reads":  0,
+                                                        "clock_reads":  1,
+                                                        "error":  "consumer ended without timely exact raw replay; no new admission",
+                                                        "outcome":  "missing-refused",
+                                                        "trace":  [
+                                                                      {
+                                                                          "event":  "ack-exists",
+                                                                          "present":  false,
+                                                                          "relative_to_deadline_ns":  -3000000
+                                                                      },
+                                                                      {
+                                                                          "ack_now_visible":  true,
+                                                                          "event":  "abandoned-exists",
+                                                                          "present":  false,
+                                                                          "relative_to_deadline_ns":  -2000000
+                                                                      },
+                                                                      {
+                                                                          "event":  "stop-is-set",
+                                                                          "relative_to_deadline_ns":  -2000000,
+                                                                          "value":  false
+                                                                      },
+                                                                      {
+                                                                          "event":  "terminal-clock-read",
+                                                                          "relative_to_deadline_ns":  1000000
+                                                                      }
+                                                                  ],
+                                                        "wait_calls":  0
+                                                    }
+                                        },
+                                        {
+                                            "name":  "ack_late_finished_timestamp",
+                                            "new":  {
+                                                        "ack_exists_calls":  3,
+                                                        "channel_reads":  1,
+                                                        "clock_reads":  1,
+                                                        "error":  "original raw replay acknowledgment is missing, late or unbound",
+                                                        "outcome":  "invalid-refused",
+                                                        "trace":  [
+                                                                      {
+                                                                          "event":  "ack-exists",
+                                                                          "present":  false,
+                                                                          "relative_to_deadline_ns":  -3000000
+                                                                      },
+                                                                      {
+                                                                          "ack_now_visible":  true,
+                                                                          "event":  "abandoned-exists",
+                                                                          "present":  false,
+                                                                          "relative_to_deadline_ns":  500000
+                                                                      },
+                                                                      {
+                                                                          "event":  "stop-is-set",
+                                                                          "relative_to_deadline_ns":  500000,
+                                                                          "value":  false
+                                                                      },
+                                                                      {
+                                                                          "event":  "terminal-clock-read",
+                                                                          "relative_to_deadline_ns":  1000000
+                                                                      },
+                                                                      {
+                                                                          "event":  "ack-exists",
+                                                                          "present":  true,
+                                                                          "relative_to_deadline_ns":  1000000
+                                                                      },
+                                                                      {
+                                                                          "event":  "ack-exists",
+                                                                          "present":  true,
+                                                                          "relative_to_deadline_ns":  1000000
+                                                                      },
+                                                                      {
+                                                                          "event":  "read-immutable-ack",
+                                                                          "relative_to_deadline_ns":  1000000
+                                                                      }
+                                                                  ],
+                                                        "wait_calls":  0
+                                                    },
+                                            "old":  {
+                                                        "ack_exists_calls":  1,
+                                                        "channel_reads":  0,
+                                                        "clock_reads":  1,
+                                                        "error":  "consumer ended without timely exact raw replay; no new admission",
+                                                        "outcome":  "missing-refused",
+                                                        "trace":  [
+                                                                      {
+                                                                          "event":  "ack-exists",
+                                                                          "present":  false,
+                                                                          "relative_to_deadline_ns":  -3000000
+                                                                      },
+                                                                      {
+                                                                          "ack_now_visible":  true,
+                                                                          "event":  "abandoned-exists",
+                                                                          "present":  false,
+                                                                          "relative_to_deadline_ns":  500000
+                                                                      },
+                                                                      {
+                                                                          "event":  "stop-is-set",
+                                                                          "relative_to_deadline_ns":  500000,
+                                                                          "value":  false
+                                                                      },
+                                                                      {
+                                                                          "event":  "terminal-clock-read",
+                                                                          "relative_to_deadline_ns":  1000000
+                                                                      }
+                                                                  ],
+                                                        "wait_calls":  0
+                                                    }
+                                        },
+                                        {
+                                            "name":  "timely_finish_late_publication_between_checks",
+                                            "new":  {
+                                                        "ack_exists_calls":  3,
+                                                        "channel_reads":  1,
+                                                        "clock_reads":  1,
+                                                        "error":  null,
+                                                        "outcome":  "accepted",
+                                                        "trace":  [
+                                                                      {
+                                                                          "event":  "ack-exists",
+                                                                          "present":  false,
+                                                                          "relative_to_deadline_ns":  -3000000
+                                                                      },
+                                                                      {
+                                                                          "ack_now_visible":  true,
+                                                                          "event":  "abandoned-exists",
+                                                                          "present":  false,
+                                                                          "relative_to_deadline_ns":  500000
+                                                                      },
+                                                                      {
+                                                                          "event":  "stop-is-set",
+                                                                          "relative_to_deadline_ns":  500000,
+                                                                          "value":  false
+                                                                      },
+                                                                      {
+                                                                          "event":  "terminal-clock-read",
+                                                                          "relative_to_deadline_ns":  1000000
+                                                                      },
+                                                                      {
+                                                                          "event":  "ack-exists",
+                                                                          "present":  true,
+                                                                          "relative_to_deadline_ns":  1000000
+                                                                      },
+                                                                      {
+                                                                          "event":  "ack-exists",
+                                                                          "present":  true,
+                                                                          "relative_to_deadline_ns":  1000000
+                                                                      },
+                                                                      {
+                                                                          "event":  "read-immutable-ack",
+                                                                          "relative_to_deadline_ns":  1000000
+                                                                      }
+                                                                  ],
+                                                        "wait_calls":  0
+                                                    },
+                                            "old":  {
+                                                        "ack_exists_calls":  1,
+                                                        "channel_reads":  0,
+                                                        "clock_reads":  1,
+                                                        "error":  "consumer ended without timely exact raw replay; no new admission",
+                                                        "outcome":  "missing-refused",
+                                                        "trace":  [
+                                                                      {
+                                                                          "event":  "ack-exists",
+                                                                          "present":  false,
+                                                                          "relative_to_deadline_ns":  -3000000
+                                                                      },
+                                                                      {
+                                                                          "ack_now_visible":  true,
+                                                                          "event":  "abandoned-exists",
+                                                                          "present":  false,
+                                                                          "relative_to_deadline_ns":  500000
+                                                                      },
+                                                                      {
+                                                                          "event":  "stop-is-set",
+                                                                          "relative_to_deadline_ns":  500000,
+                                                                          "value":  false
+                                                                      },
+                                                                      {
+                                                                          "event":  "terminal-clock-read",
+                                                                          "relative_to_deadline_ns":  1000000
+                                                                      }
+                                                                  ],
+                                                        "wait_calls":  0
+                                                    }
+                                        },
+                                        {
+                                            "name":  "timely_ack_visible_on_first_check",
+                                            "new":  {
+                                                        "ack_exists_calls":  1,
+                                                        "channel_reads":  1,
+                                                        "clock_reads":  0,
+                                                        "error":  null,
+                                                        "outcome":  "accepted",
+                                                        "trace":  [
+                                                                      {
+                                                                          "event":  "ack-exists",
+                                                                          "present":  true,
+                                                                          "relative_to_deadline_ns":  -3000000
+                                                                      },
+                                                                      {
+                                                                          "event":  "read-immutable-ack",
+                                                                          "relative_to_deadline_ns":  -3000000
+                                                                      }
+                                                                  ],
+                                                        "wait_calls":  0
+                                                    },
+                                            "old":  {
+                                                        "ack_exists_calls":  1,
+                                                        "channel_reads":  1,
+                                                        "clock_reads":  0,
+                                                        "error":  null,
+                                                        "outcome":  "accepted",
+                                                        "trace":  [
+                                                                      {
+                                                                          "event":  "ack-exists",
+                                                                          "present":  true,
+                                                                          "relative_to_deadline_ns":  -3000000
+                                                                      },
+                                                                      {
+                                                                          "event":  "read-immutable-ack",
+                                                                          "relative_to_deadline_ns":  -3000000
+                                                                      }
+                                                                  ],
+                                                        "wait_calls":  0
+                                                    }
+                                        },
+                                        {
+                                            "name":  "timely_finish_late_publication_visible_on_first_check",
+                                            "new":  {
+                                                        "ack_exists_calls":  1,
+                                                        "channel_reads":  1,
+                                                        "clock_reads":  0,
+                                                        "error":  null,
+                                                        "outcome":  "accepted",
+                                                        "trace":  [
+                                                                      {
+                                                                          "event":  "ack-exists",
+                                                                          "present":  true,
+                                                                          "relative_to_deadline_ns":  1000000
+                                                                      },
+                                                                      {
+                                                                          "event":  "read-immutable-ack",
+                                                                          "relative_to_deadline_ns":  1000000
+                                                                      }
+                                                                  ],
+                                                        "wait_calls":  0
+                                                    },
+                                            "old":  {
+                                                        "ack_exists_calls":  1,
+                                                        "channel_reads":  1,
+                                                        "clock_reads":  0,
+                                                        "error":  null,
+                                                        "outcome":  "accepted",
+                                                        "trace":  [
+                                                                      {
+                                                                          "event":  "ack-exists",
+                                                                          "present":  true,
+                                                                          "relative_to_deadline_ns":  1000000
+                                                                      },
+                                                                      {
+                                                                          "event":  "read-immutable-ack",
+                                                                          "relative_to_deadline_ns":  1000000
+                                                                      }
+                                                                  ],
+                                                        "wait_calls":  0
+                                                    }
+                                        }
+                                    ],
+                          "clock":  "Deterministic fake monotonic nanoseconds; deadline is 340e9 ns within the unchanged 355-second request bound",
+                          "deadline_semantics":  "finished_monotonic_ns bounds raw replay completion; ACK publication/arrival-by-deadline is not proved by this existing format",
+                          "filesystem_fixture_io":  false,
+                          "full_owner_runtime_correctness_claimed":  false,
+                          "implementation":  "Actual AST-extracted ACK while block and validate_replay_ack; surrounding owner/runtime not executed",
+                          "input_reads":  "Only manifest/candidate members and the pinned frozen runtime preimage",
+                          "literal_test_timeout_unchanged":  "5m; entire remaining module text/AST unchanged",
+                          "native_processes_or_test_fixtures_started":  false,
+                          "other_module_ast_unchanged":  true,
+                          "postimage_sha256":  "3b24f84d57a06c3e44d423292af334ddcc90142552274eb4f72ce98a1ca9100f",
+                          "preimage_sha256":  "a40a38da4482be325d25210d618acbb48a3f3b87acf5c4759290b3d85047b4ca",
+                          "qualification_pass_transferred":  false,
+                          "r11_cause_proven":  false,
+                          "r11_historical_status_changed":  false,
+                          "schema":  "ack-replay-recheck-isolated-decision-result-v1",
+                          "source_cache_or_raw_captures_read":  false,
+                          "status":  "PASS",
+                          "two_inserted_lines_only":  true,
+                          "validator_ast_unchanged":  true
+                      },
+    "candidate_applied_to_runtime":  false,
+    "native_Go_Git_or_full_runtime_started":  false,
+    "source_cache_raw_access":  false
+}

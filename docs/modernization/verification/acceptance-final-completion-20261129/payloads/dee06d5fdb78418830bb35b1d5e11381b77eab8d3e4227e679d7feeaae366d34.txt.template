@@ -1,0 +1,25 @@
+# Producer7 receiving candidate v7
+
+Status: DATA_PREPARED_NOT_BOUND_NOT_EXECUTED. This DATA-only derivative of @@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\producer-final-receiving-candidate-v6 has not been imported, bound or executed by its author.
+
+It targets @@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\producer-final-bound-v7 and @@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\final-product-helper-inputs-v7, with unchanged Source @@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\src11 and source-independent-final-binding-v3. Producer manifest: @@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\producer-final-candidate-v8\artifact-manifest.json, SHA256 42025205396cbf624ab71fcb45b7d366e74f6fca3a7473f95aab31acd47c3877. Concrete Source request: @@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\producer7-root-source-request-v1.json, SHA256 4d55f33a9707efc2d96e804e61bed965f26b00530f60ae09fa7144d38899184f.
+
+## Exact derivation
+
+receive_final_producer_data.ps1.in changes only bound-v6 to bound-v7 once and output-v6 to output-v7 four times. bind_producer_receiver_data.py changes its receiving-candidate self path once, bound path once, output path twice, and exact receiver-template SHA256 once. artifact-manifest.json records each literal replacement and count. v6-v7-path-delta.patch was replayed forward and backward byte-for-byte. No receiver predicate or budget changes.
+
+Receiver-template SHA256: 9260b210311d25bf7b3d6af3933812b893b9f86c9dafafd69cb4c5e4b76a55a3.
+Binder SHA256: b9d2150d212fce4c11176536491b2c37a600009856cd7bd91c2017a17cf40ea3.
+Parent manifest SHA256: d9ca1f161e802c5ef7f8f76021d1f5acf29f87d0bd7952dd5815f8bc6120637c.
+
+## Prior failure and fresh plan
+
+Producer6 remains FAIL/CLOSED with root receiver 3990 bytes / SHA256 24ba7491186e948d8dc61dfec7d824f3dea3a70fb7dc2b28585c880868089839 and cache_handoff_eligible=false. Its destination caches are not donors. The new plan retains only the exact stage42 closed donor.
+
+The separate producer v8 correction extends source/helper preparation 120 to 300 seconds, total work 3720 to 3900 seconds and parent 4100 to 4300 seconds. Receiving predicates continue to evaluate the actual approved plan. This candidate does not reinterpret producer6 failure, inherit PASS or authorize execution.
+
+## Root-owned use
+
+After independently approving the fresh plan, root runs bind_producer_receiver_data.py with --approved-plan-sha256 ACTUAL_APPROVED_PLAN_SHA256 through the existing DATA route. Outputs are @@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\producer-final-bound-v7\receive_final_producer_data.ps1 and producer-receiver-binding.json. The approved plan SHA256 remains null in this candidate manifest; no actual outputs are bound here.
+
+Root invokes the generated receiver with -ApprovedPlanSHA256 ACTUAL_APPROVED_PLAN_SHA256 only after original ordinary closure. Phase1 original parent/outer/command closure and capture-access gates are unchanged. Incomplete closure cannot be repaired with metadata. The full received set remains 12 commands, 24 command captures, original parent captures, exact input maps, compiled metadata and source epoch. Only actual PASS/CLOSED permits the subsequent handoff decision. Full acceptance, 44 required observations and the expected-refusal run remain separate obligations.

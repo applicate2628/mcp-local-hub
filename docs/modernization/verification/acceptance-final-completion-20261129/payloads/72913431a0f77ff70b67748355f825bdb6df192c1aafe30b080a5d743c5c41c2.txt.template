@@ -1,0 +1,143 @@
+"""Copy only accepted producer7 GOMODCACHE; no native commands or cache consumers."""
+import sys
+sys.dont_write_bytecode = True
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import stat
+import types
+from datetime import datetime, timezone
+
+BASE = Path(r"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\runtime-final-bound-v4\copy_closed_final_caches.py")
+BASE_SHA = "adceb994a1e129bb3e3c78a82b4c174cc02e8390af0971cc2916505f968d204c"
+OWN = Path(r"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1\source12-focused-stage62-candidate-v1\copy_closed_producer7_modules.py")
+OUTPUT = Path(r"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\source12-focused-inputs-v1")
+ACCEPTED_INVENTORY = Path(r"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\r11\full-final-v4\cache-copy-inventory.json")
+ACCEPTED_INVENTORY_SHA = "3b660c381b3029df4b2a77b546a225e9a0d937ffa4a7684cd7eeea2abc55b7da"
+PARENT_SHA = "115ce37f4cb750a01ad1d82c22646dc46d687df64b0973cf1c7d796693a9a1bf"
+
+
+def main():
+    if not (os.name == "nt" and len(sys.argv) == 1 and sys.flags.isolated
+            and sys.flags.no_site and sys.flags.dont_write_bytecode):
+        raise RuntimeError("Windows and isolated -I -S -B invocation without operands required")
+    raw = BASE.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != BASE_SHA:
+        raise RuntimeError("original frozen cache primitives differ")
+    original = types.ModuleType("source12_closed_cache_primitives")
+    original.__file__ = str(BASE)
+    exec(compile(raw, str(BASE), "exec"), original.__dict__)
+    need, ordinary, pinned = original.need, original.ordinary, original.pinned
+    inventory, write_json = original.inventory, original.write_json
+    need(Path(__file__).absolute() == OWN, "exact reviewed copier location required")
+    pins = {str(BASE): BASE_SHA, str(OWN): original.digest(ordinary(OWN, False)),
+            str(original.PLAN): original.PLAN_SHA, str(original.EXECUTION): original.EXECUTION_SHA,
+            str(original.PRIOR / "parent.json"): PARENT_SHA,
+            str(original.ROOT_RECEIVING): original.ROOT_RECEIVING_SHA,
+            str(original.OUTER): original.OUTER_SHA, str(ACCEPTED_INVENTORY): ACCEPTED_INVENTORY_SHA}
+    data = {path: json.loads(pinned(path, pin)) for path, pin in pins.items()
+            if path not in (str(BASE), str(OWN))}
+    pinned(BASE, BASE_SHA)
+    plan, execution = data[str(original.PLAN)], data[str(original.EXECUTION)]
+    parent, received = data[str(original.PRIOR / "parent.json")], data[str(original.ROOT_RECEIVING)]
+    outer = data[str(original.OUTER)]
+    need(plan.get("schema") == original.SCHEMA and plan.get("reviewed") is True
+         and Path(plan["output"]) == original.PRIOR and plan["payload"]["runner"] == original.RUNNER_SHA
+         and execution.get("plan_sha256") == original.PLAN_SHA and execution.get("payload") == plan["payload"],
+         "original producer plan/execution binding differs")
+    need(parent.get("schema") == original.SCHEMA + "-parent"
+         and parent.get("status") == parent.get("child_status") == "PASS"
+         and parent.get("exit_code") == 0 and parent.get("deadline_exceeded") is False
+         and all(parent.get(k) is True for k in ("physical_complete", "terminal_exit_received", "parent_capture_files_closed"))
+         and parent.get("plan_sha256") == original.PLAN_SHA
+         and parent.get("execution_sha256") == original.EXECUTION_SHA, "original producer parent is not closed PASS")
+    argv = parent.get("argv", [])
+    need(len(argv) == 8 and argv[1:4] == ["-I", "-S", "-B"]
+         and Path(argv[5]) == original.PLAN and argv[6:] == [original.PLAN_SHA, "--worker"],
+         "original producer worker invocation differs")
+    closes = parent.get("capture_closure", [])
+    need(len(closes) == 2 and {x.get("name") for x in closes} == {"stdout", "stderr"}
+         and all(all(x.get(k) is True for k in ("close_attempted", "close_returned", "wrapper_closed"))
+                 and "error" not in x for x in closes), "original parent captures are unclosed")
+    need(received.get("schema") == "successor-product-helper-root-receiving-v1"
+         and received.get("status") == "PASS" and received.get("closure") == "CLOSED"
+         and received.get("physical_complete") is True and received.get("cache_handoff_eligible") is True
+         and received.get("original_parent_status") == received.get("original_execution_status") == "PASS"
+         and received.get("original_exit_code") == 0
+         and received.get("plan_sha256") == original.PLAN_SHA and received.get("parent_sha256") == PARENT_SHA
+         and received.get("execution_sha256") == original.EXECUTION_SHA and received.get("outer_sha256") == original.OUTER_SHA
+         and received.get("source_commit") == original.SOURCE_COMMIT and received.get("source_tree") == original.SOURCE_TREE
+         and received.get("source_file_count") == 4891
+         and received.get("actual_commands") == received.get("planned_commands") == len(plan["commands"]) == 12
+         and received.get("input_files_verified") == received.get("planned_input_files") == len(plan["input_files"]) == 4935
+         and received.get("step_maps_verified") == received.get("command_captures_verified") == 24
+         and received.get("input_issues") == received.get("output_receiving_errors") == []
+         and all(received.get(k) is False for k in ("full_acceptance_executed", "full_acceptance_pass", "original_status_changed")),
+         "exact original producer root acceptance differs")
+    need([x["name"] for x in received["commands"]] == [x["name"] for x in plan["commands"]]
+         and all(x.get("closure") == "CLOSED" and x.get("command_passed") is True and x.get("exit_code") == 0
+                 for x in received["commands"]), "original twelve commands are not all accepted CLOSED/PASS")
+    need(outer.get("schema") == "final-product-helper-original-parent-v1"
+         and outer.get("plan_sha256") == original.PLAN_SHA and type(outer.get("original_pid")) is int
+         and outer["original_pid"] > 0 and outer.get("exit_code") == 0 and outer.get("wait_errors") == []
+         and all(outer.get(k) is True for k in ("same_process_start_object", "wait_returned",
+                                               "original_process_object_disposed", "create_no_window"))
+         and outer.get("new_job_or_tree_wait") is False, "original outer process is unclosed")
+    source = ordinary(plan["environment"]["GOMODCACHE"], True)
+    need(source == original.PRIOR / "private" / "go-mod"
+         and not OUTPUT.is_relative_to(original.PRIOR) and not original.PRIOR.is_relative_to(OUTPUT),
+         "fixed module source/output boundary differs")
+    ordinary(OUTPUT.parent, True)
+    try:
+        OUTPUT.lstat()
+    except FileNotFoundError:
+        pass
+    else:
+        raise RuntimeError("fresh focused-inputs output required; never resume or overwrite it")
+    need(ACCEPTED_INVENTORY.stat().st_size == 2944670, "accepted inventory size differs")
+    before = inventory(source)
+    need(before == data[str(ACCEPTED_INVENTORY)]["GOMODCACHE"], "donor differs from the accepted original module inventory")
+    files = sum(x["kind"] == "file" for x in before.values())
+    size = sum(x.get("bytes", 0) for x in before.values())
+    need(files == 3778 and size == 105167881, "accepted module inventory count/bytes differ")
+    OUTPUT.mkdir()
+    (OUTPUT / "private").mkdir()
+    destination = OUTPUT / "private" / "go-mod"
+    destination.mkdir()
+    ordinary(destination, True)
+    for relative, row in sorted(before.items()):
+        src, dst = source / relative, destination / relative
+        current = src.lstat()
+        need(not current.st_file_attributes & original.REPARSE and not stat.S_ISLNK(current.st_mode),
+             "copy source became a reparse entry")
+        if row["kind"] == "directory":
+            need(stat.S_ISDIR(current.st_mode), "copy source directory changed type")
+            dst.mkdir()
+        else:
+            need(stat.S_ISREG(current.st_mode), "copy source file changed type")
+            with src.open("rb") as incoming, dst.open("xb") as outgoing:
+                shutil.copyfileobj(incoming, outgoing, 1 << 20)
+    need(before == inventory(source) == inventory(destination), "module before/after/destination inventories differ")
+    for path, pin in pins.items():
+        pinned(path, pin)
+    inventory_path = OUTPUT / "module-copy-inventory.json"
+    inventory_sha = write_json(inventory_path, {"GOMODCACHE": before})
+    receipt = {"schema": "source12-focused-module-cache-copy-v1", "status": "COPIED",
+               "utc": datetime.now(timezone.utc).isoformat(), "scope": "GOMODCACHE_ONLY",
+               "source": str(source), "destination": str(destination), "files": files, "bytes": size,
+               "input_pins": pins, "accepted_inventory_branch": "GOMODCACHE",
+               "accepted_inventory_bytes": 2944670, "accepted_inventory_sha256": ACCEPTED_INVENTORY_SHA,
+               "inventory": str(inventory_path), "inventory_sha256": inventory_sha,
+               "accepted_before_after_destination_inventories_equal": True, "prior_modified": False,
+               "original_producer_status": "PASS/CLOSED", "cache_consumer_execution_performed": False,
+               "gocache_copied": False, "source_payload_access": False, "r11_cache_payload_access": False,
+               "full_acceptance_qualification_transferred": False}
+    receipt_sha = write_json(OUTPUT / "module-copy-receipt.json", receipt)
+    print(json.dumps({"status": "COPIED", "scope": "GOMODCACHE_ONLY", "files": files, "bytes": size,
+                      "receipt_sha256": receipt_sha, "inventory_sha256": inventory_sha}, sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()

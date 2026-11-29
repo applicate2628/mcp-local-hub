@@ -1,0 +1,29 @@
+# Scoped original API DATA receiving for r11
+
+Status: DATA_CANDIDATE_NOT_EXECUTED. This is the existing single-original-API receiving boundary, retargeted from the frozen Source59f v3 receiver with ten literal operand/pin replacements. The original and complete-run gates are unchanged. Root review and a separate decision to invoke this candidate are required; this file does not itself admit payload access.
+
+## Exact source and derivation
+
+Parent: @@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\closed-api-receiving-v1\receive_closed_api59f_v3.py, 34071 bytes / SHA256 f14af77ed163c041980cfa08cd91d9c1c70be2117133c87e98e4897856237b1c.
+Candidate: receive_closed_api_r11.py, 34070 bytes / SHA256 5c2cb0a1975f75fc05a6d3e6fe43e008dc273eabb18e77c73086925119fa8d2b.
+original-vs-r11.patch and artifact-manifest.json record the exact forward/reverse derivation. All function bodies and acceptance predicates are identical after reversing the ten substitutions. Historical full59f provenance comments are deliberately retained.
+
+Fixed operands are runtime-final-prepared-v4, r11/full-final-v4, x8b006b75759c, Source src11, commit a81628ec65cd2d1946ff00dd6cd2b44725166a70, tree a0e0ef6f94e5d10811c8761763e68c9ed5c94742, and the supplied runtime manifest/configuration pins. Root's Source file count is 4891; no new file-count predicate is added. The exact runtime configuration is already pinned, and no Source body is read.
+
+## Existing closure boundary
+
+Before any capture or image hashing, the receiver verifies pinned runtime controls, the original API receipt and phase plan, original markers and request/response/replay acknowledgment, every original API command, and both original API owners. Native settlement, pipes, readers, request binding, five-minute arguments and the 355-second consumer deadline retain their existing predicates. The pre-child-refusal branch is unchanged.
+
+Only after all of those checks may the receiver measure the exact API case captures and its original namespace evidence root, the case's preserved incoming image, and the namespace execution copy. It reconstructs the same-image inventory and original test2json ledger. It never imports runtime code, starts a process, waits, replays, cleans up, opens Source/cache bodies, or grants parent/full/CLI/cache authority. The inherited seven mandatory API roots, including the three stderr roots, remain unchanged; this scoped diagnostic receiver does not replace the final 44-observation acceptance contract.
+
+Root independently reported request deadline minus start = 355000000000 ns and ACK finished = 641045412718600 <= response replay deadline = 641046530060000, with 1117341400 ns remaining. That evidence supports retaining the existing deadline/ACK predicates. The ACK timestamp precedes atomic publication and therefore does not establish absence of the original issuer race. This author did not read r11 controls, captures, Source, cache or images.
+
+The original r11 FAIL/UNKNOWN, tagged NOT_RUN and held broader resources remain unchanged. A returned API FAIL/CLOSED with data_verification PASS would receive only this API diagnostic result; it would not turn the full run into PASS or release Source/cache custody. Any failed closure predicate leaves UNKNOWN with diagnostic_payload_access false. No such result is asserted before execution.
+
+## Root-owned invocation
+
+After own review and explicit scoped admission, use the established pinned Python interpreter with -I -S -B and:
+
+    @@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\closed-api-r11-receiving-candidate-v1\receive_closed_api_r11.py --receipt-sha256 1e194135209840c92b43a18282415d8e1ba23a02aeeafd88d49e7944fae61862 --output @@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\closed-api-r11-receiving-candidate-v1\api-r11-root-receiving-v1.json
+
+The output must be a fresh JSON sibling; the original write-new and fsync behavior is unchanged. The candidate manifest records the exact root-supplied plan and namespace receipt pins for review. Those controls retain their original binding checks through the API receipt; no new guard or bypass is introduced. Root must verify the supplied pins against the actual controls before invoking the receiver.

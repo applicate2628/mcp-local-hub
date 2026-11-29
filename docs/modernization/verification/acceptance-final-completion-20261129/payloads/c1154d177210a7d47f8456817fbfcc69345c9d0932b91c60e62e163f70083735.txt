@@ -1,0 +1,30 @@
+=== RUN   TestW10_FrozenCodexAliasAndTimeoutReconcilesWithoutReresolve
+--- PASS: TestW10_FrozenCodexAliasAndTimeoutReconcilesWithoutReresolve (0.08s)
+=== RUN   TestW10_InstallCompositionFreezesPhysicalAliasAndTimeout
+--- PASS: TestW10_InstallCompositionFreezesPhysicalAliasAndTimeout (0.00s)
+=== RUN   TestW10_CommandCoordinatorMutationThenReceiverOnce
+=== RUN   TestW10_CommandCoordinatorMutationThenReceiverOnce/managed_success
+=== RUN   TestW10_CommandCoordinatorMutationThenReceiverOnce/committed_managed_failure
+--- PASS: TestW10_CommandCoordinatorMutationThenReceiverOnce (0.00s)
+    --- PASS: TestW10_CommandCoordinatorMutationThenReceiverOnce/managed_success (0.00s)
+    --- PASS: TestW10_CommandCoordinatorMutationThenReceiverOnce/committed_managed_failure (0.00s)
+=== RUN   TestW10_InstallCompositionSkipsManagedForEmptyDryRunOrNoClientConfig
+=== RUN   TestW10_InstallCompositionSkipsManagedForEmptyDryRunOrNoClientConfig/empty_targets
+=== RUN   TestW10_InstallCompositionSkipsManagedForEmptyDryRunOrNoClientConfig/dry_run
+=== RUN   TestW10_InstallCompositionSkipsManagedForEmptyDryRunOrNoClientConfig/skip_client_config
+--- PASS: TestW10_InstallCompositionSkipsManagedForEmptyDryRunOrNoClientConfig (0.00s)
+    --- PASS: TestW10_InstallCompositionSkipsManagedForEmptyDryRunOrNoClientConfig/empty_targets (0.00s)
+    --- PASS: TestW10_InstallCompositionSkipsManagedForEmptyDryRunOrNoClientConfig/dry_run (0.00s)
+    --- PASS: TestW10_InstallCompositionSkipsManagedForEmptyDryRunOrNoClientConfig/skip_client_config (0.00s)
+=== RUN   TestW10_PRCoreFailureSkipsManagedSettlement
+--- PASS: TestW10_PRCoreFailureSkipsManagedSettlement (0.00s)
+=== RUN   TestW10_SyntheticReceivingCrossesFrozenInstallFileBoundary
+    managed_registration_synthetic_receiving_test.go:50: synthetic receiving settlement = api.CommandSettlementV1{SchemaVersion:"command-settlement-v1", Operation:"install", CommitState:"committed_unverified", MutationRows:[]api.CommandMutationRowV1{api.CommandMutationRowV1{Server:"w10-fixture", TaskName:"\\mcp-local-hub-w10-fixture-default", FailureID:""}}, Snapshot:api.ReadinessSnapshotV1{SchemaVersion:"", ObservedAt:time.Date(1, time.January, 1, 0, 0, 0, 0, time.UTC), Settled:false, Daemons:[]api.DaemonReadinessV1(nil), Bindings:[]api.BindingObservationV1(nil), MaterializationState:"", BindingState:"", Classification:"", PrimaryFailure:(*api.ReadinessFailureV1)(nil), Failures:[]api.ReadinessFailureV1(nil)}, PrimaryFailure:(*api.ReadinessFailureV1)(nil), Failures:[]api.ReadinessFailureV1(nil), ClientConfigSettlements:[]api.ClientConfigSettlementV1(nil)}, install committed but managed registration settlement is unverified: mcp-registration-precondition-conflict
+--- FAIL: TestW10_SyntheticReceivingCrossesFrozenInstallFileBoundary (0.03s)
+=== RUN   TestDefaultInstallScopeUnchanged
+--- PASS: TestDefaultInstallScopeUnchanged (0.00s)
+=== RUN   TestInstallPlanCore_GlobalDaemonlessFullInstallDropsStaleSupervisorRows
+--- PASS: TestInstallPlanCore_GlobalDaemonlessFullInstallDropsStaleSupervisorRows (0.01s)
+FAIL
+FAIL	mcp-local-hub/internal/api	0.512s
+FAIL

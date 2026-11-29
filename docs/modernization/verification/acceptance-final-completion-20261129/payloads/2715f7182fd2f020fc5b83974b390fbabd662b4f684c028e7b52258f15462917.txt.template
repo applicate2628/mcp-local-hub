@@ -1,0 +1,188 @@
+"""Root review of concrete runtime7 DATA; no imports of runtime and no subprocesses."""
+import argparse, ast, hashlib, json, os, re
+from datetime import datetime, timezone
+from pathlib import Path
+BASE = Path(r"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@")
+TASK = BASE / "mcp-acceptance-rebuild-20261127-v1"
+TOP = TASK / "inputs-successor33-v1"
+CAND = TOP / "runtime-final-candidate-v7"
+BOUND = TOP / "runtime-final-bound-v4"
+PREP = TOP / "runtime-final-prepared-v4"
+PBOUND = TOP / "producer-final-bound-v7"
+SOURCE = BASE / "src11"
+COMMIT = "a81628ec65cd2d1946ff00dd6cd2b44725166a70"
+TREE = "a0e0ef6f94e5d10811c8761763e68c9ed5c94742"
+PLAN_SHA = "ff79a799b0633e1367b2e0c5dd87f75f9137ee52ec9d8de83cce267d5c598dda"
+MANIFEST_SHA = "85752001c63933f72238ee81b1602288d0b4e75e74ea504e7d3067dca5ec1b2c"
+REQ = TOP / "runtime7-root-binding-request-v1.json"
+def need(v, message):
+    if not v:
+        raise ValueError(message)
+def sha(b):
+    return hashlib.sha256(b).hexdigest()
+def read(p, digest):
+    p = Path(p)
+    need(p.is_absolute() and ".." not in p.parts, "absolute clean path")
+    for q in (*reversed(p.parents), p):
+        s = q.lstat()
+        need(not getattr(s, "st_file_attributes", 0) & 0x400 and not q.is_symlink(), "ordinary input")
+    b = p.read_bytes()
+    need(sha(b) == digest, "actual DATA pin: " + str(p))
+    return b
+def data(p, digest):
+    return json.loads(read(p, digest))
+def enc(j, sort=True):
+    return (json.dumps(j, indent=2, sort_keys=sort) + "\n").encode()
+def write_new(p, b):
+    with p.open("xb") as f:
+        f.write(b)
+        f.flush()
+        os.fsync(f.fileno())
+    need(p.read_bytes() == b, "output readback")
+    return {"path": str(p), "bytes": len(b), "sha256": sha(b)}
+def pair(p, digest):
+    return {"path": str(p), "sha256": digest}
+def render(text, values):
+    for marker in set(re.findall(r"@@[A-Z0-9_]+@@", text)):
+        need(marker[2:-2] in values, "missing generated marker")
+        text = text.replace(marker, str(values[marker[2:-2]]))
+    need("@@" not in text, "unresolved marker")
+    return text.encode()
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--phase", required=True, choices=("inputs", "prepared", "delivery"))
+    ap.add_argument("--request-sha256", required=True)
+    ap.add_argument("--binding-sha256", required=True)
+    ap.add_argument("--runtime-manifest-sha256")
+    args = ap.parse_args()
+    request = data(REQ, args.request_sha256)
+    need(request["status"] == "ROOT_PRODUCER_RECEIVED" and request["source_commit"] == COMMIT and request["source_tree"] == TREE and request["source_file_count"] == 4891 and request["producer_plan_sha256"] == PLAN_SHA, "concrete request")
+    received = data(request["producer_receiving"]["path"], request["producer_receiving"]["sha256"])
+    need(received["status"] == "PASS" and received["closure"] == "CLOSED" and received["physical_complete"] is True and received["cache_handoff_eligible"] is True, "root producer closure before payload")
+    need(received["actual_commands"] == received["planned_commands"] == 12 and received["command_captures_verified"] == received["step_maps_verified"] == 24 and received["input_issues"] == received["output_receiving_errors"] == [], "all producer observations")
+    binding = data(BOUND / "binding.json", args.binding_sha256)
+    need(binding["status"] == "BOUND_NOT_EXECUTED" and binding["request"] == pair(REQ, args.request_sha256) and binding["producer_receiving"] == request["producer_receiving"], "concrete binding identity")
+    need(all(binding[k] is False for k in ("product_or_helper_payloads_read", "source_payloads_read", "cache_payloads_read", "native_commands_started", "full_acceptance_executed", "full_acceptance_pass")), "binding scope")
+    candidate = data(CAND / "artifact-manifest.json", MANIFEST_SHA)
+    candidate_rows = {x["path"]: x for x in candidate["files"]}
+    def frozen(name):
+        return read(CAND / name, candidate_rows[name]["sha256"]).decode()
+    cfg = data(binding["files"]["bindings"]["path"], binding["files"]["bindings"]["sha256"])
+    templates = data(binding["files"]["templates"]["path"], binding["files"]["templates"]["sha256"])
+    need(cfg["source_commit"] == COMMIT and cfg["source_tree"] == TREE and cfg["source_file_count"] == 4891 and cfg["source_dir"] == str(SOURCE), "runtime Source")
+    need(cfg["runs_root"] == str(BASE / "r11") and cfg["short_temp_parent"] == str(BASE / "p0") and cfg["run_name"] == "full-final-v4" and cfg["outer_seconds"] == 7200, "runtime fixed scope")
+    need(len(str(Path(cfg["short_temp_parent"]) / ("x" + "0" * 12))) == 31, "maximum temp child length")
+    original_cfg = json.loads(frozen("runtime-inputs.template.json"))
+    need(cfg["acceptance"] == original_cfg["acceptance"] and cfg["environment"] == original_cfg["environment"], "unchanged mandatory roots and environment")
+    need([len(cfg["acceptance"][k]) for k in ("migration_roots","canonical_roots","api_stderr_roots","cli_stderr_extra")] == [14,2,3,3], "44 mandatory observations")
+    plan = data(PBOUND / "final-product-helper-inputs-v7-plan.json", PLAN_SHA)
+    known = dict(plan["input_files"])
+    need(len(known) == 4935, "exact producer input map")
+    known.update(binding["read_metadata_pins"])
+    def collect(value):
+        if isinstance(value, dict):
+            if "path" in value and "sha256" in value:
+                p, s = value["path"], value["sha256"]
+                need(p not in known or known[p] == s, "unambiguous known pin")
+                known[p] = s
+            for x in value.values():
+                collect(x)
+        elif isinstance(value, list):
+            for x in value:
+                collect(x)
+    collect(received["compiled_outputs"])
+    for role in ("source_context", "source_map", "source_git_map", "producer_receiving"):
+        known[request[role]["path"]] = request[role]["sha256"]
+    values = {"SOURCE_COMMIT": COMMIT, "SOURCE_TREE": TREE, "SOURCE_FILE_COUNT": 4891, "SOURCE_MAP_PATH_REPR": repr(request["source_map"]["path"]), "SOURCE_MAP_SHA256": request["source_map"]["sha256"], "PRODUCER_PLAN_SHA256": PLAN_SHA, "PRODUCER_EXECUTION_SHA256": received["execution_sha256"], "PRODUCER_OUTER_SHA256": received["outer_sha256"], "PRODUCER_ROOT_RECEIVING_SHA256": request["producer_receiving"]["sha256"]}
+    expected_cache = render(frozen("copy_closed_final_caches.py.in"), values)
+    cache_path = BOUND / "copy_closed_final_caches.py"
+    need(read(cache_path, binding["files"]["cache_copy"]["sha256"]) == expected_cache, "cache copy exact frozen substitution")
+    known[str(cache_path)] = sha(expected_cache)
+    expected_cfg = original_cfg
+    expected_cfg.update(source_commit=COMMIT, source_tree=TREE, source_file_count=4891, source_context=request["source_context"])
+    path_roles = {"@@SOURCE_MAP_PATH@@": request["source_map"]["path"], "@@SOURCE_GIT_MAP_PATH@@": request["source_git_map"]["path"]}
+    expected_cfg["input_files"] = {path_roles.get(p, p): s for p, s in expected_cfg["input_files"].items()}
+    for p, s in expected_cfg["input_files"].items():
+        if s.startswith("@@"):
+            expected_cfg["input_files"][p] = known[p]
+    def fill(v):
+        if isinstance(v, dict):
+            if set(v) == {"path", "sha256"} and v["sha256"].startswith("@@"):
+                v["sha256"] = known[v["path"]]
+            for x in v.values():
+                fill(x)
+        elif isinstance(v, list):
+            for x in v:
+                fill(x)
+    fill(expected_cfg)
+    need(cfg == expected_cfg and "@@" not in json.dumps(cfg), "all concrete config bytes derived from reviewed template and received pins")
+    expected_tm = json.loads(frozen("templates-manifest.candidate.json"))
+    expected_tm.update(source_commit=COMMIT, source_tree=TREE, source_file_count=4891, scope="BOUND_DATA_NOT_EXECUTED", reviewed=False)
+    need(templates == expected_tm, "exact bound template manifest")
+    for p, s in binding["read_metadata_pins"].items():
+        read(p, s)
+    common = {"source_commit": COMMIT, "source_tree": TREE, "mandatory_observations": 44, "maximum_temp_child_length": 31, "native_commands_started": False, "full_acceptance_pass": False}
+    reviewed_path = BOUND / "templates-manifest.reviewed.json"
+    if args.phase == "inputs":
+        need({p.name for p in BOUND.iterdir()} == {"copy_closed_final_caches.py","runtime-inputs.json","templates-manifest.candidate.json","binding.json"}, "exact bound set")
+        need(not PREP.exists() and not (BASE / "r11").exists() and not (BASE / "p0").exists(), "fresh future runtime")
+        reviewed = dict(templates)
+        reviewed["reviewed"] = True
+        approved = write_new(reviewed_path, enc(reviewed))
+        result = {"schema":"runtime7-root-bound-data-review-v1","status":"CONCRETE_DATA_REVIEWED_TEMPLATE_APPROVED","binding_sha256":args.binding_sha256,"request_sha256":args.request_sha256,"approved_templates":approved,"config_sha256":binding["files"]["bindings"]["sha256"],"metadata_pins_verified":len(binding["read_metadata_pins"]),**common}
+        target = TOP / "runtime7-root-bound-review-v1.json"
+    else:
+        need(args.runtime_manifest_sha256, "actual runtime manifest pin")
+        rm = data(PREP / "runtime-manifest.json", args.runtime_manifest_sha256)
+        need(rm["schema"] == "literal-successor-runtime-v1" and rm["reviewed"] is True and rm["qualification"] == "NOT_RUN" and rm["native_or_test_commands_started"] is False, "reviewed unexecuted runtime")
+        need(rm["configuration"] == pair(PREP / "runtime-inputs.json", binding["files"]["bindings"]["sha256"]), "exact runtime config")
+        expected_tm["reviewed"] = True
+        need(data(reviewed_path, rm["template_manifest"]["sha256"]) == expected_tm and rm["template_manifest"]["path"] == str(reviewed_path), "only approved review flag")
+        need(rm["template_inputs"] == templates["templates"], "frozen template inputs")
+        expected_files = {"runtime-inputs.json": read(PREP / "runtime-inputs.json", binding["files"]["bindings"]["sha256"])}
+        vals = {"CONFIG_PATH_REPR":repr(str(PREP / "runtime-inputs.json")),"CONFIG_SHA_REPR":repr(binding["files"]["bindings"]["sha256"]),"TASK_PATH_REPR":repr(str(TASK)),"INPUTS_PATH_REPR":repr(str(PREP)),"RUNS_PATH_REPR":repr(str(BASE / "r11")),"ARTIFACTS_PATH_REPR":repr(str(SOURCE / ".scratch")),"GUARD_PATH_REPR":repr(cfg["guard"]["path"]),"GUARD_SHA_REPR":repr(cfg["guard"]["sha256"])}
+        transforms = {}
+        for role, name, symbol in (("scope","private_run_scope.py","SCOPE"),("core","core_successor.py","CORE"),("primitives","primitives_successor.py","PART"),("adapter","adapter_successor.py","ADAPTER"),("driver","driver_successor.py","DRIVER"),("launcher","launch_successor.py","")):
+            row = templates["templates"][role]
+            text = read(row["path"], row["sha256"]).decode()
+            if role == "launcher":
+                changes = (("literal-original-runtime-v6","literal-successor-runtime-v1"),("run_literal_go_gate_v6.py","driver_successor.py"),("original-literal-original-parent-v6","original-literal-successor-parent-v1"),("runs.mkdir(exist_ok=True)","runs.mkdir(exist_ok=False)"))
+                for before, after in changes:
+                    need(text.count(before) == 1, "single launcher delta")
+                    text = text.replace(before, after)
+                transforms[name] = [{"before":b,"after":a} for b,a in changes]
+            for k,v in vals.items():
+                text = text.replace("@@"+k+"@@",v)
+            need(not re.search(r"@@[A-Z_]+@@",text), "all runtime operands filled")
+            b = text.encode()
+            ast.parse(b, filename=name)
+            need(read(PREP / name, rm["files"][name]) == b, "exact actual runtime module: "+name)
+            expected_files[name] = b
+            if symbol:
+                vals[symbol+"_PATH_REPR"] = repr(str(PREP / name))
+                vals[symbol+"_SHA_REPR"] = repr(sha(b))
+        need(rm["files"] == {k:sha(v) for k,v in expected_files.items()} and rm["deterministic_launcher_changes"] == transforms, "all seven exact runtime files")
+        need({p.name for p in PREP.iterdir()} == set(expected_files)|{"runtime-manifest.json","preparation.json"}, "exact prepared set")
+        preparation = json.loads((PREP / "preparation.json").read_bytes())
+        need(preparation["manifest"] == pair(PREP / "runtime-manifest.json", args.runtime_manifest_sha256) and preparation["reviewed"] is True and preparation["source_mutation_performed"] is False and preparation["native_or_test_commands_started"] is False, "preparation record")
+        result = {"schema":"runtime7-root-prepared-data-review-v1","status":"ALL_GENERATED_RUNTIME_BYTES_RECONSTRUCTED_AND_REHASHED","binding_sha256":args.binding_sha256,"runtime_manifest_sha256":args.runtime_manifest_sha256,"runtime_files":{k:{"bytes":len(v),"sha256":sha(v)} for k,v in expected_files.items()},**common}
+        target = TOP / "runtime7-root-prepared-review-v1.json"
+        if args.phase == "delivery":
+            extra = {"SOURCE_COMMIT":COMMIT,"SOURCE_TREE":TREE,"SOURCE_FILE_COUNT":4891,"RUNTIME_MANIFEST_SHA256":args.runtime_manifest_sha256,"RUNTIME_CONFIG_SHA256":binding["files"]["bindings"]["sha256"]}
+            generated = {}
+            for template, name in (("launch_full_final_original.ps1.in","launch_full_final_original.ps1"),("receive_full_final_closed.py.in","receive_full_final_closed.py")):
+                b = render(frozen(template),extra)
+                need((BOUND/name).read_bytes() == b,"exact delivery substitution")
+                if name.endswith(".py"):
+                    ast.parse(b, filename=name)
+                generated[name] = {"bytes":len(b),"sha256":sha(b)}
+            delivery = json.loads((BOUND/"delivery.json").read_bytes())
+            need(delivery["status"] == "PREPARED_NOT_EXECUTED" and delivery["runtime_manifest"] == pair(PREP/"runtime-manifest.json",args.runtime_manifest_sha256) and delivery["binding"] == pair(BOUND/"binding.json",args.binding_sha256), "delivery identity")
+            need(delivery["native_commands_started"] is False and delivery["full_acceptance_pass"] is False, "delivery scope")
+            result = {"schema":"runtime7-root-delivery-data-review-v1","status":"EXACT_ORIGINAL_OUTER_AND_RECEIVER_REVIEWED","generated":generated,"runtime_manifest_sha256":args.runtime_manifest_sha256,"binding_sha256":args.binding_sha256,**common}
+            target = TOP/"runtime7-root-delivery-review-v1.json"
+    result["reviewed_utc"] = datetime.now(timezone.utc).isoformat()
+    outpin = write_new(target, enc(result))
+    print(json.dumps({"result":result,"review_record":outpin}))
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,71 @@
+# Source12 module-cache handoff and focused stage62
+
+**DATA_CANDIDATE_NOT_EXECUTED.** This five-file DATA candidate prepares one scoped cache copy and an independent native stage62. The author has not run Python, imported or compiled the helper, read cache payload, copied modules, or launched Go/Git.
+
+## Contents
+
+- [Reason and scope](#reason-and-scope)
+- [Scoped module copy](#scoped-module-copy)
+- [Native stage62](#native-stage62)
+- [Receiving and publication](#receiving-and-publication)
+
+## Reason and scope
+
+Original stage61 is immutable FAIL/CLOSED: 22 of 29 commands completed, 21 exited zero, then default Go failed during module resolution because required modules were absent and GOPROXY was off. All eight selected test roots and the tagged command are NOT_RUN. Root accepted the original closure in `@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1\source12-stage61-failed-root-receiving-v1.json`, 20385 bytes / `f9ea291449ae9d672adabfdb645437c72b90e53232c43d7520191a225cb9b9bd`. The four reviewed fixture changes are already applied to Source12; this candidate neither recreates Source12 nor reapplies the patch.
+
+The donor is the separately closed producer7, with root receiving `b5061397c6ae00af40662c127917bc453123db3152910f20e4e6117dfd5f147a`. Root established that r11 only copied from that donor and then used distinct writable caches. The donor's reuse does not depend on r11 full PASS. This is a module-only DATA handoff, with no full acceptance or Source/cache qualification transfer.
+
+## Scoped module copy
+
+`copy_closed_producer7_modules.py` is 9745 bytes / `72913431a0f77ff70b67748355f825bdb6df192c1aafe30b080a5d743c5c41c2`. Root first reviews its complete source and actual pin. It imports only the exact frozen `@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\runtime-final-bound-v4\copy_closed_final_caches.py`, 13399 bytes / `adceb994a1e129bb3e3c78a82b4c174cc02e8390af0971cc2916505f968d204c`, under a non-main module name and reuses unchanged file validation, inventory, digest and durable JSON-writing functions. The old full-cache entrypoint is never called. The copy loop is the original loop with indentation rebased and the reparse constant qualified through that module; its forward/reverse derivation is recorded.
+
+Before any new destination write, the copier verifies original producer7 plan/execution/parent/root/outer bindings and ordinary closure, and compares the current donor inventory to the exact accepted `GOMODCACHE` branch of r11's `cache-copy-inventory.json` (2944670 bytes / `3b660c381b3029df4b2a77b546a225e9a0d937ffa4a7684cd7eeea2abc55b7da`). Only that JSON metadata is read under r11; no r11 cache payload or Source11 is accessed.
+
+Source:
+`@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\final-product-helper-inputs-v7\private\go-mod`
+
+Fresh destination:
+`@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\source12-focused-inputs-v1\private\go-mod`
+
+The entire output root must be absent. No path operand can redirect the copy; all paths are fixed. Source files open read-only (`rb`), destination files open exclusive-new (`xb`), and reparse/special entries are refused. Exactly **3778 files / 105167881 bytes** must match the accepted baseline, donor after copying, and fresh destination. All metadata pins are checked again. Cache file close/hash behavior and proof-file flush/fsync remain inherited.
+
+Only after those checks does the original DATA invocation produce:
+
+- `@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\source12-focused-inputs-v1\module-copy-inventory.json`
+- `@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\source12-focused-inputs-v1\module-copy-receipt.json`, schema `source12-focused-module-cache-copy-v1`, status `COPIED`, scope `GOMODCACHE_ONLY`.
+
+The receipt records the proof pins and explicitly states no GOCACHE copy, no Source or r11 cache payload access, no cache consumer executed at copy time, and no full qualification transferred. Future Go use is a later action.
+
+Root-only ordinary DATA invocation, from the approved D: workspace:
+
+```powershell
+& '@@RECOVERY_FINAL_COMPLETION_NATIVE_USER_PROFILE_RAW@@\AppData\Local\Python\pythoncore-3.15-64\python.exe' -I -S -B '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1\source12-focused-stage62-candidate-v1\copy_closed_producer7_modules.py'
+```
+
+Require the established interpreter pin `d4e19e9a33268fb0ce575a24ab2d4b85972524f1933df008a6befc14dce19fbd`. Receive that same original invocation and validate both actual outputs before any native consumer. A pending result or NoSession is not a replacement for closure; do not repeat, resume, overwrite or clean a partial copy. The script starts no child processes and performs no native wait, Git, Go, network operation or cleanup.
+
+## Native stage62
+
+`focused-stage62.json` is 14820 bytes / `14144b513e1c6b368a7659ac094d7143686f44a278d97d80e60b6d168eba5d1e`. It has **11 steps plus owner HEAD = 12 commands / 24 command captures**, and two parent captures. All eleven step objects, including both focused argv and ARRAY8 PASS oracles, are byte-identical JSON values from the frozen stage61 candidate.
+
+The owner is now `@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\src12` at HEAD `a81628ec65cd2d1946ff00dd6cd2b44725166a70`. The only added environment field is `GOMODCACHE=@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\source12-focused-inputs-v1\private\go-mod`. The established runner's GOCACHE remains `@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\functional-route-20261126\go-build`; GOPROXY and GOSUMDB stay off, and GOFLAGS stays `-mod=readonly`. No module download or alternate cache fallback is introduced.
+
+First check four raw postimage blobs, then run the same eight roots in default and tagged modes with `-v -count=1 -timeout 5m` and native work timeout 360 seconds. Afterwards verify four postimages, gofmt output, whitespace, exact status, index, full diff and HEAD. The copied-cache receipt/inventory and four source files are among the eleven immutable observed inputs. Root binds their actual pins before launch; this candidate invents no future copy output pin.
+
+After copy receiving and candidate review, byte-copy the config to `@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\functional-route-20261126\cache-acceptance-stage-20261128-v62.json`, then use the unchanged native launcher:
+
+```powershell
+& '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\functional-route-20261126\launch-cache-acceptance-publication-20261128.ps1' -ConfigName 'cache-acceptance-stage-20261128-v62.json' -ConfigSHA '14144b513e1c6b368a7659ac094d7143686f44a278d97d80e60b6d168eba5d1e'
+```
+
+After original closure, use the unchanged DATA receiver:
+
+```powershell
+& '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\receive_publication_original_data.ps1' -Stem 'cache-acceptance-stage-20261128-v62' -ExpectedCount 12 -ExpectedConfigSHA '14144b513e1c6b368a7659ac094d7143686f44a278d97d80e60b6d168eba5d1e'
+```
+
+## Receiving and publication
+
+Root must receive the scoped DATA copy before launch, then all twelve original native commands and parent. Check all observed pins, exactly eight selected root PASS outcomes in each mode, empty `gofmt -l` and `diff --check` output, exactly four unstaged modified files and no extra/untracked paths, exact source postimage byte/SHA/blob pins, unchanged HEAD/index, and the accepted full fixture diff (6409 bytes / `e64387a5e108d3964e5af019cdd1a40660f595e280548ed038d6a93cee140ba6`). Index SHA remains `c6026c30f46a886184a5113c03ebdc78910cd50f3e214df832cef53905c44014`.
+
+A focused PASS qualifies only these eight roots in two modes. It neither resolves the full API timeout nor changes r11 FAIL/UNKNOWN. No native commit/push occurs in this candidate. Root can subsequently use separate commit25/push19 to the existing PR666 branch `fix/cli-test-helper-dispatch-20261121`; docs append stage63/commit26/push20 is a separate planned action. Preserve this candidate and both the original setup failure and new actual results in final evidence.

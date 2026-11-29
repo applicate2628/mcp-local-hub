@@ -1,0 +1,104 @@
+{
+  "schema": "acceptance-checkpoint-publication-readback-v1",
+  "status": "EXACT_PUBLIC_COMMIT_AND_FILES_CONFIRMED",
+  "observed_utc": "2026-11-29 04:01:15 UTC",
+  "repository": "applicate2628/mcp-local-hub",
+  "pr": 664,
+  "commit": "80660ea427128f8fff07ccf8fed51d40d6b7f639",
+  "tree": "3521c9ff1745ddecce65fbd76f255849b76980f3",
+  "sole_parent": "06ccdc2cd92711e4c84ba442712e009441c3d516",
+  "files": 442,
+  "new_files": 441,
+  "file_bytes": 51942592,
+  "local_byte_and_git_object_review": {
+    "sha256": "c30ac4d3b1f373298ec0ba8af1c8b3023aaa6ce19d984fa3cedc8df34cf7d814",
+    "bytes": 165561
+  },
+  "public_recursive_tree": {
+    "entries": 6614,
+    "truncated": false,
+    "all_442_blobs_modes_and_sizes_match": true,
+    "exact_new_package_file_set": 441
+  },
+  "public_raw_files": [
+    {
+      "url": "https://github.com/applicate2628/mcp-local-hub/blob/80660ea427128f8fff07ccf8fed51d40d6b7f639/docs/modernization/verification/acceptance-checkpoint-receiving-20261129/root-receiving.json",
+      "bytes": 2016,
+      "sha256": "0d8a87bd0a7d68b421e6b13e6d74d878eeb4b67f0e01bf4a6b835f5ea3c6cd7d"
+    },
+    {
+      "url": "https://github.com/applicate2628/mcp-local-hub/blob/80660ea427128f8fff07ccf8fed51d40d6b7f639/docs/modernization/verification/acceptance-final-run-20261129/artifact-manifest.json",
+      "bytes": 56334,
+      "sha256": "f545257b777617b059a7a000fe710da13b7425cf60e0683d4939f6a46c6edc2a"
+    },
+    {
+      "url": "https://github.com/applicate2628/mcp-local-hub/blob/80660ea427128f8fff07ccf8fed51d40d6b7f639/docs/modernization/verification/publication-recovery-closed-tail-20261129/artifact-manifest.json",
+      "bytes": 38219,
+      "sha256": "64e56c381790c69c4365b4ac8f93baf347c1a4638f67d2a3a967da989e53f05a"
+    },
+    {
+      "url": "https://github.com/applicate2628/mcp-local-hub/blob/80660ea427128f8fff07ccf8fed51d40d6b7f639/docs/modernization/verification/acceptance-final-run-20261129/README.md",
+      "bytes": 15924,
+      "sha256": "09e0512fb486a5b6fe169a54fd3d8227502b7fe2927b0712beafb7798fb92184"
+    },
+    {
+      "url": "https://github.com/applicate2628/mcp-local-hub/blob/80660ea427128f8fff07ccf8fed51d40d6b7f639/docs/modernization/verification/publication-recovery-closed-tail-20261129/README.md",
+      "bytes": 12951,
+      "sha256": "7fc420c8ca1cf357641bf2b769dcec724c8bddb0c5d5951b23d5dde8f5948258"
+    },
+    {
+      "url": "https://github.com/applicate2628/mcp-local-hub/blob/80660ea427128f8fff07ccf8fed51d40d6b7f639/docs/modernization/verification/acceptance-checkpoint-receiving-20261129/resource-state.json",
+      "bytes": 5167,
+      "sha256": "f98646b27a84c1c529bbc970c997c6a13edfd927e3d1ed00c749a96674fb1cc0"
+    },
+    {
+      "url": "https://github.com/applicate2628/mcp-local-hub/blob/80660ea427128f8fff07ccf8fed51d40d6b7f639/.plans/2026-11/open-pr-integration-20261117.md",
+      "bytes": 263317,
+      "sha256": "238eca01d8938bb0e938ebcc902fb75706534dbd59b31869cc9c0400d303567a"
+    }
+  ],
+  "native_publication": {
+    "stage60": {
+      "commands": 10,
+      "captures": 20,
+      "config_sha256": "204b710e008b59fc92baa2ec0654d648a9e886d9fb3c96a13e1776b06370709f",
+      "audit_sha256": "ca2f0a1f284afe2063e4195caf458fe6b6e7ebe397bea948d15ed87d9f0867a4",
+      "original_RDC_session": 419648,
+      "original_session_followup": "NoSession",
+      "durable_original": "PASS/CLOSED",
+      "root_receiver_original_RDC": 229124
+    },
+    "commit24": {
+      "commands": 7,
+      "captures": 14,
+      "config_sha256": "41103c55b5c19e1e5742938e0908be158475ca7c29de046319ac70bb970e993c",
+      "audit_sha256": "d3d255dd57b011a25ad4a70ab16b831d4d150af9216df48b83800aa3f6929aaa",
+      "original_RDC_session": 23640,
+      "original_session_followup": "FINISHED exit0",
+      "durable_original": "PASS/CLOSED",
+      "root_receiver_original_RDC": 192920
+    },
+    "push18": {
+      "commands": 4,
+      "captures": 8,
+      "config_sha256": "e47a53e3e689238238013ed28b14fd5ef93859c2a57be967f5c79205f13f8a4e",
+      "audit_sha256": "d955c2bb48ae53a1f6d01e3c83b4df62cfcf332aedde50e0a43ab33bc2cd73d8",
+      "original_RDC_session": 312560,
+      "original_session_followup": "NoSession",
+      "durable_original": "PASS/CLOSED",
+      "root_receiver_original_RDC": 170972
+    }
+  },
+  "gate_unchanged": true,
+  "scanner_unchanged": true,
+  "foreign_report_suffix_unchanged": true,
+  "full_acceptance_granted": false,
+  "merge": false,
+  "producer7_at_observation": {
+    "original_RDC_session": 217608,
+    "started_utc": "2026-11-29T03:59:28.7540799Z",
+    "status": "STARTED_NOT_RECEIVED",
+    "approved_plan_sha256": "ff79a799b0633e1367b2e0c5dd87f75f9137ee52ec9d8de83cce267d5c598dda"
+  },
+  "cleanup_newly_authorized_by_publication": "Revalidate exact byte identity, inactivity and dependencies before moving verified disposable copies to trash; active/held/unique material remains KEEP."
+}

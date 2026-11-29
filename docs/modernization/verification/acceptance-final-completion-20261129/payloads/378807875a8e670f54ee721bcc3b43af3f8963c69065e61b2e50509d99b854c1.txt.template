@@ -1,0 +1,76 @@
+{
+  "schema": "source12-focused-stage62-data-candidate-v1",
+  "status": "DATA_CANDIDATE_NOT_EXECUTED",
+  "created_utc": "2026-11-29 06:01:09 UTC",
+  "expected_file_count": 5,
+  "expected_file_set": [
+    "README.md",
+    "artifact-manifest.json",
+    "copy_closed_producer7_modules.py",
+    "focused-stage62.json",
+    "source-provenance.json"
+  ],
+  "members": [
+    {
+      "path": "copy_closed_producer7_modules.py",
+      "bytes": 9745,
+      "sha256": "72913431a0f77ff70b67748355f825bdb6df192c1aafe30b080a5d743c5c41c2"
+    },
+    {
+      "path": "focused-stage62.json",
+      "bytes": 14820,
+      "sha256": "14144b513e1c6b368a7659ac094d7143686f44a278d97d80e60b6d168eba5d1e"
+    },
+    {
+      "path": "README.md",
+      "bytes": 7890,
+      "sha256": "5f604fafc1b257322c31f2601bbe94f31991a6b7369508506a4e4e3804342ed8"
+    },
+    {
+      "path": "source-provenance.json",
+      "bytes": 11810,
+      "sha256": "4b9d58eb81f0ed1958f00231d948f7fa38e567929d86c57ff528db677468bd4a"
+    }
+  ],
+  "original_cache_primitives": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v4\\copy_closed_final_caches.py",
+    "bytes": 13399,
+    "sha256": "adceb994a1e129bb3e3c78a82b4c174cc02e8390af0971cc2916505f968d204c"
+  },
+  "parent_stage61": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-fixture-source12-stage61-candidate-v1\\checkout-and-focused-stage61.json",
+    "bytes": 18578,
+    "sha256": "f53c60f46afbf911db7aa3f98934d3ee784dab5adde7ed2aecba5cbe14418a96"
+  },
+  "original_closed_failure": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-stage61-failed-root-receiving-v1.json",
+    "bytes": 20385,
+    "sha256": "f9ea291449ae9d672adabfdb645437c72b90e53232c43d7520191a225cb9b9bd"
+  },
+  "operation": {
+    "source": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v7\\private\\go-mod",
+    "fresh_output": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\source12-focused-inputs-v1",
+    "cache": "GOMODCACHE",
+    "files": 3778,
+    "bytes": 105167881,
+    "native_commands": 12,
+    "command_captures": 24,
+    "parent_captures": 2,
+    "observed_inputs": 11,
+    "selected_roots_per_mode": 8,
+    "go_timeout": "5m",
+    "native_test_work_seconds": 360
+  },
+  "author_checks": {
+    "primitives_full_source_pin_verified": true,
+    "copy_loop_forward_reverse_exact_after_declared_binding": true,
+    "eleven_native_steps_verbatim": true,
+    "positive_oracles_array8": true,
+    "no_native_owner_replacement": true,
+    "no_native_command_execution": true,
+    "no_python_execution_or_import": true,
+    "no_source_or_cache_payload_access": true,
+    "actual_output_pins": null
+  },
+  "manifest_self_pin": "Excluded from recursive members; supplied separately after readback."
+}

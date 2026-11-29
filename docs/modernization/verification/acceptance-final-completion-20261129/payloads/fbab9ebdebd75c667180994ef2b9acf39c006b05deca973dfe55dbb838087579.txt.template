@@ -1,0 +1,36 @@
+import hashlib,json,pathlib,re
+from decimal import Decimal
+base=pathlib.Path(r"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1")
+proof=base/"inputs-successor33-v1/closed-api-r11-receiving-candidate-v1/api-r11-root-receiving-v1.json"
+raw=proof.read_bytes()
+assert len(raw)==1558955 and hashlib.sha256(raw).hexdigest()=="c06c75c2063f2ed9c2ad0056e1ab11acd9aaeda47b559251e84a29c61240a09d"
+p=json.loads(raw)
+assert p["classification"]=="FAIL/CLOSED" and p["data_verification"]=="PASS"
+assert p["physical_complete"] and p["diagnostic_payload_access"] and not p["receiving_issues"]
+path=pathlib.Path(r"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\r11\x8b006b75759c\suite-events.stdout.txt")
+assert str(path.parent) in p["exact_payload_roots"]
+raw=path.read_bytes()
+assert len(raw)==2430065 and hashlib.sha256(raw).hexdigest()=="a5a6447371b434d0c5b2bf404d8ff7d3b1cbcfbbc1b63a3b75fee13b3fd9534e"
+rows=[json.loads(s) for s in raw.splitlines() if s.strip()]
+frames=[];terminals=[]
+for row in rows:
+ if row.get("Action") in ("pass","fail","skip") and row.get("Test"):
+  terminals.append((row["Test"],row["Action"].upper()))
+ for line in row.get("Output","").splitlines():
+  m=re.fullmatch(r"\s*--- (PASS|FAIL|SKIP): (\S+) \((\d+\.\d+)s\)",line)
+  if m: frames.append((m[2],m[1],Decimal(m[3])))
+assert sorted((n,a) for n,a,d in frames)==sorted(terminals)
+roots=[r for r in frames if "/" not in r[0]]
+assert len(rows)==13315 and len(frames)==3293 and len(roots)==2005
+total=sum((d for n,a,d in roots),Decimal(0))
+assert total==Decimal("298.82")
+failed=sum((d for n,a,d in roots if a=="FAIL"),Decimal(0))
+assert failed==Decimal("0.08")
+counts={a:sum(1 for n,s,d in roots if s==a) for a in ("PASS","FAIL","SKIP")}
+assert counts=={"PASS":1969,"FAIL":7,"SKIP":29}
+out={"schema":"api-r11-independent-root-timing-review-v1","status":"PASS","original_api":"FAIL/CLOSED","input_sha256":hashlib.sha256(raw).hexdigest(),"event_count":len(rows),"duration_terminal_bijection":True,"terminal_frames":len(frames),"top_level_completed":len(roots),"root_printed_seconds":str(total),"failed_root_printed_seconds":str(failed),"top_level_counts":counts,"events_with_Time":sum("Time" in r for r in rows),"events_with_Elapsed":sum("Elapsed" in r for r in rows),"nonterminal_duration":"UNKNOWN","source_or_cache_read":False,"native_go_git_run":False,"source_or_cache_grant":False}
+result=base/"recovery-inputs-v1/api-r11-timing-root-review-v1.json"
+data=(json.dumps(out,indent=2)+"\n").encode()
+with result.open("xb") as f:f.write(data)
+assert result.read_bytes()==data
+print(json.dumps({"result":str(result),"bytes":len(data),"sha256":hashlib.sha256(data).hexdigest(),"review":out}))

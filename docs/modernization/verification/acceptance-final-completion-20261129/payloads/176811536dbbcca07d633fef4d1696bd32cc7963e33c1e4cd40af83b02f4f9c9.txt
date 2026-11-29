@@ -1,0 +1,7 @@
+{
+  "controller_exit_code": 0,
+  "original_controller_reaped": true,
+  "controller_capture_handles_closed": true,
+  "seconds": 0.9078817999688908,
+  "receipt_sha256": "7dbbcc8f1b3dad1009926d972fdcc788bfed44c5ba0fc0c8f72afdd6c69a7376"
+}

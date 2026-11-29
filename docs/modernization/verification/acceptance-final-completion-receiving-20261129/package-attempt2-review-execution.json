@@ -1,0 +1,20 @@
+{
+    "schema":  "completion-package-review-original-execution-v1",
+    "status":  "DATA_REVIEW_ORIGINAL_RETURNED",
+    "started_utc":  "2026-11-29T07:57:33.2756259Z",
+    "finished_utc":  "2026-11-29T07:57:55.9610864Z",
+    "original_exit_code":  0,
+    "seconds":  22.680200499999998,
+    "synchronous_original_child_returned":  true,
+    "verifier":  {
+                     "bytes":  8203,
+                     "sha256":  "bf29c32837b386379843f405c8e6d5f3ad19d4353ad5d0dfa9dbedae718d2374"
+                 },
+    "byte_review":  {
+                        "bytes":  1503,
+                        "sha256":  "6f45807867e6a4ddc403a3c3475c98316d0043869924c086d9348d522b5edb6f"
+                    },
+    "native_Go_or_Git_started":  false,
+    "preserved_sources_executed":  false,
+    "full_acceptance_granted":  false
+}

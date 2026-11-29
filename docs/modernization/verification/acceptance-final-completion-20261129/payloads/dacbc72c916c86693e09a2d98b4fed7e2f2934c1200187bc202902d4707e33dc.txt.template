@@ -1,0 +1,53 @@
+# R11 runtime DATA binder for producer7
+
+Status: **NOT_BOUND_NOT_EXECUTED**. The request template remains **SOURCE_AND_PRODUCER_PENDING** and keeps all five actual SHA fields null.
+
+## Contents
+
+1. [Fixed route](#fixed-route)
+2. [Exact derivative](#exact-derivative)
+3. [Actual binding and delivery](#actual-binding-and-delivery)
+4. [Limits](#limits)
+
+## Fixed route
+
+`TASK` means `@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1`; `TOP` means its `inputs-successor33-v1` child.
+
+**Table 1. Fixed DATA route.**
+
+| Role | Value |
+|---|---|
+| Runtime candidate | `TOP\runtime-final-candidate-v7` |
+| Candidate manifest SHA-256 | `85752001c63933f72238ee81b1602288d0b4e75e74ea504e7d3067dca5ec1b2c` |
+| Source | `@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\src11` |
+| Source freeze group | `TOP\source-independent-final-binding-v3` |
+| Producer output | `TASK\final-product-helper-inputs-v7` |
+| Producer controls and receiving | `TOP\producer-final-bound-v7` |
+| Full owner and temp parent | `@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\r11\full-final-v4`; `@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\p0` |
+| Future bound and prepared DATA | `TOP\runtime-final-bound-v4`; `TOP\runtime-final-prepared-v4` |
+
+## Exact derivative
+
+The parent is `runtime-final-data-binder-v5`, manifest SHA-256 `a2598663fceea11b375e6141f3e268b16035ebd4d60b9244f2b2816acf8df5c4`. Two files change: the binder's producer paths, candidate path/SHA and own fixed path, plus the request template's producer receiving path. All other code and request values remain identical after reversing the recorded substitutions. The two-file `v5-v6-delta.patch` and `semantic-change-inventory.json` record both-direction replay and exact pins.
+
+The Source target stays a81628ec65cd2d1946ff00dd6cd2b44725166a70 / a0e0ef6f94e5d10811c8761763e68c9ed5c94742 / 4891 tracked files. This is distinct from the producer plan input count, which includes metadata/helpers/tools. The candidate does not remeasure Source or fill any Source or producer SHA.
+
+## Actual binding and delivery
+
+Root supplies a separate actual request after original producer7 PASS12/CLOSED and independent root receiving. It binds the Source freeze, complete Source map, Source Git map, actual approved producer plan and actual producer root receiving. All five SHA fields remain null in this template; status becomes `ROOT_PRODUCER_RECEIVED` only in the separate reviewed request.
+
+The existing original producer PASS12/CLOSED barrier remains before later preparation metadata; cache handoff eligibility, 12 commands, 24 maps/captures, closed parent/original outer objects and Source identity are still required. The unchanged function carries each producer plan input pin into `known`, including its actual acceptance-contract pin; no separate stale contract SHA is embedded here.
+
+The unchanged interface has two phases:
+
+1. `<pinned Python> -I -S -B <this directory>\bind_final_runtime_data.py inputs --request <actual request> --request-sha256 <actual SHA>`.
+2. Root reviews the concrete config/template manifest and separately invokes the preparer through the established route.
+3. `<pinned Python> -I -S -B <this directory>\bind_final_runtime_data.py delivery --request <same request> --request-sha256 <same SHA> --binding-sha256 <actual binding SHA> --runtime-manifest-sha256 <actual prepared manifest SHA>`.
+
+These are future invocations. Freshness of unchanged runtime-bound/prepared-v4 and r11/p0 remains a prerequisite. The delivery checks the exact prepared config, reviewed template manifest and all seven actual file pins before creating its fresh launcher/receiver.
+
+## Limits
+
+The 31-character preparer/driver guards, 44 roots across both modes, literal Go commands, five-minute tests, 7200-second full budget and all owner/receiver predicates remain unchanged. Negative candidate v5 is unchanged and awaits actual full PASS/CLOSED.
+
+No binding, delivery, preparation, runtime import, Python/PowerShell process, native command or test occurred during authoring. Source/cache/images/raw were not read. No producer or full acceptance result is claimed. Frozen text comparisons and independent in-memory unified-diff replay precede writing; actual text/size/set readback is recorded separately, and root still performs its own byte review.

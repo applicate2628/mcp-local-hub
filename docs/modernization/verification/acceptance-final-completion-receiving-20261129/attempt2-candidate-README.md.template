@@ -1,0 +1,75 @@
+# Completion evidence candidate, representation revision 2
+
+Status: **FROZEN_DATA_CANDIDATE_NOT_MATERIALIZED**; root acceptance and execution are separate.
+
+Revision 1 remains unchanged. Its actual materialization attempt failed before output creation. Root's fixed DATA diagnostic checked all 59 gates and all 357 inputs plus inventory, identifying 31 exact unmatched occurrences and one service-marker collision. This revision changes only representation metadata, without adding or modifying any evidence input.
+
+## Files
+
+- `input-inventory.json`: exact materializer inventory, complete 59 gates, 357 new rows, 159 existing public refs, 38 role definitions and public README.
+- `public-README.md`: exact embedded public README.
+- `gate-review-map.json`: byte-identical to revision 1; all gate-to-row mappings remain unchanged.
+- `source-provenance.json`: precise revision scope, predecessor identities, role fingerprints and 31-match mapping.
+- `v1-v2-delta.json`: explicit JSON field transitions, serialization rules and verified forward/inverse hashes.
+- `README.md`: this root handoff.
+- `artifact-manifest.json`: pins of the other six files.
+
+## Frozen inventory
+
+```text
+@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1\acceptance-final-completion-materializer-candidate-v2\input-inventory.json
+980442 bytes
+SHA-256 01cd5bd90812becda699e54bf58075a2a4f94c61052208d46fb2c78248c0e4dc
+```
+
+The evidence composition remains **516 logical rows, 357 materializer input rows, 159 public refs, 59 mandatory typed gates and 358 expected reconstructed originals including inventory**. Input-row bytes remain 45,700,487; expected reconstructed original bytes including this inventory are **46680929**. Physical output count and size are determined only by the actual future materialized manifest.
+
+## Minimal representation correction
+
+The private predecessor role `approved_work_area` is renamed to `completion_work_area` with the same exact 14-byte value and fingerprint. The other 32 predecessor key/value pairs are exact. The rename changes a preservation-marker identifier, not replacement path bytes or filesystem authority.
+
+Five additional values are restricted to two complete synthetic launcher filenames, two complete quoted Go diagnostic format strings, and one complete encoded Python match clause. Independent DATA comparison against the exact diagnostic accounts for 13 + 13 + 2 + 2 + 1 occurrences, each with exactly one matching new role. Their values remain solely in the separately pinned private file:
+
+```text
+@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1\acceptance-completion-explicit-roles-candidate-v3.json
+2280 bytes
+SHA-256 d69ed57b77d328930fe84638e50330630ac7799601ffca707052862fe2b5d84c
+```
+
+The materializer requires all 38 explicit input keys. The output renderer requires only its actually used subset. Do not publish the private file or its values.
+
+No broad drive prefix, regex/printf escape exception, scanner/classifier correction, renderer change, custody predicate change or new native/environment grant is introduced.
+
+## Exact inverse
+
+Only `required_roles`, `private_roles_input_pin` and `public_readme` change, plus the new `representation_revision` provenance field. Every other top-level field is structurally identical, including `files`, `gates`, `existing_public_refs`, `public_reference_rows`, `logical_order`, `counts`, `current_acceptance`, renderer/materializer and output.
+
+The new provenance embeds the exact three previous field values. Replacing those fields, deleting the new provenance field, then applying the declared original JSON serialization reconstructs revision 1:
+
+```text
+933937 bytes
+ada27e0d8c541e6bbaf59f4eeb83f528e2c057d09c49cb3624f7c0e80c75fa24
+```
+
+The prior public README also restores exactly to 15587 bytes / `783ba4e9828ea445c96355f87d89c86a7bed0ebbe280964759ef605bc824285c`. Both directions were verified in memory. The six existing service-marker values retain precisely the original U+0040 JSON encoding rule; parsed reference objects remain unchanged. No machine path is encoded by that lexical rule.
+
+Root separately preserved the entire six-file v1 candidate and the actual failure/diagnostic in direct receiving. This revision does not count them as new logical inputs.
+
+## Execution boundary
+
+The selected materializer remains:
+
+```text
+@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1\final-evidence-materializer-candidate-v3\materialize_evidence.py
+17332 bytes / 882ff10082583b99c46d276ccec56f329509d288bbd6cefcd48e3db8641578d3
+```
+
+Invocation takes `--inventory`, `--inventory-sha256` and `--roles-json`. Output stays at the originally absent fresh location:
+
+```text
+@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1\acceptance-final-completion-evidence-v1
+```
+
+The failed original never created it. This is a new attempt using a new reviewed inventory hash, not replay of the previous process. The selected public DOCS renderer is unchanged: 7555 bytes / `caba50b70096244f86345d06ef2fda4cff6b87ef9532018ec9eba5d2b06a9b7b`.
+
+No materialization, reconstruction, native execution, Source/cache/image/held-payload reads, PID probing, cleanup or publication was performed by this author. Full r11 remains FAIL/UNKNOWN. Current published Source12 has focused 8+8 PASS; both required full commands remain NOT_RUN, 44 mandatory observations unqualified, and the expected negative unbound/unrun.

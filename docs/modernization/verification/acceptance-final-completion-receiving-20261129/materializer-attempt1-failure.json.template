@@ -1,0 +1,76 @@
+{
+  "schema": "completion-materializer-attempt1-failure-v1",
+  "status": "FAIL_CLOSED_BEFORE_OUTPUT_CREATION",
+  "inventory": {
+    "bytes": 933937,
+    "sha256": "ada27e0d8c541e6bbaf59f4eeb83f528e2c057d09c49cb3624f7c0e80c75fa24"
+  },
+  "materializer": {
+    "bytes": 17332,
+    "sha256": "882ff10082583b99c46d276ccec56f329509d288bbd6cefcd48e3db8641578d3"
+  },
+  "private_roles_input": {
+    "keys": 33,
+    "bytes": 1858,
+    "sha256": "9029edc10a4f2ef4cc7c57f77224947073bbc31261f4579d17df3af293acd9f3"
+  },
+  "original_RDC_pid": 43240,
+  "outer_exit_code": 1,
+  "outer_runtime_seconds": 12.94,
+  "child_nonzero_observed_by_wrapper": true,
+  "original_command": "$ErrorActionPreference='Stop'\nSet-Location '@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_JSON@@'\nfunction Need($v,[string]$m){if(-not $v){throw $m}}\nfunction Pin([string]$p){$b=[IO.File]::ReadAllBytes($p);$h=[Security.Cryptography.SHA256]::Create();try{$s=[BitConverter]::ToString($h.ComputeHash($b)).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()};[pscustomobject]@{bytes=$b.Length;sha256=$s}}\n$expected='[{\"path\":\"@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\recovery-inputs-v1\\\\acceptance-final-completion-materializer-candidate-v1\\\\input-inventory.json\",\"bytes\":933937,\"sha256\":\"ada27e0d8c541e6bbaf59f4eeb83f528e2c057d09c49cb3624f7c0e80c75fa24\"},{\"path\":\"@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\recovery-inputs-v1\\\\acceptance-final-completion-materializer-candidate-v1\\\\public-README.md\",\"bytes\":15587,\"sha256\":\"783ba4e9828ea445c96355f87d89c86a7bed0ebbe280964759ef605bc824285c\"},{\"path\":\"@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\recovery-inputs-v1\\\\acceptance-final-completion-materializer-candidate-v1\\\\gate-review-map.json\",\"bytes\":83278,\"sha256\":\"ed6738188a4312863dc8933a44050153824f76eeb374153499d5bfad61118b9d\"},{\"path\":\"@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\recovery-inputs-v1\\\\acceptance-final-completion-materializer-candidate-v1\\\\source-provenance.json\",\"bytes\":20010,\"sha256\":\"960f3935a3537fec1280e3f064358cc5975f547cfa4ac2c162ac0f9ef10a56c3\"},{\"path\":\"@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\recovery-inputs-v1\\\\acceptance-final-completion-materializer-candidate-v1\\\\README.md\",\"bytes\":5499,\"sha256\":\"f09d1a61e31ce8d626af41d4134fd79acf0a78edfbecc418ab37a97fc4745d9e\"},{\"path\":\"@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\recovery-inputs-v1\\\\acceptance-final-completion-materializer-candidate-v1\\\\artifact-manifest.json\",\"bytes\":2048,\"sha256\":\"21b5fc33aebfc96566a138b21872845f8d61e0e659145ee4c120020f444977c8\"},{\"path\":\"@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\recovery-inputs-v1\\\\final-evidence-materializer-candidate-v3\\\\materialize_evidence.py\",\"bytes\":17332,\"sha256\":\"882ff10082583b99c46d276ccec56f329509d288bbd6cefcd48e3db8641578d3\"},{\"path\":\"@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\recovery-inputs-v1\\\\acceptance-completion-explicit-roles-candidate-v2.json\",\"bytes\":1858,\"sha256\":\"9029edc10a4f2ef4cc7c57f77224947073bbc31261f4579d17df3af293acd9f3\"},{\"path\":\"@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\pub664-tail-recovery-20261128\\\\docs\\\\modernization\\\\verification\\\\acceptance-final-run-20261129\\\\reconstruct_sources.py\",\"bytes\":7555,\"sha256\":\"caba50b70096244f86345d06ef2fda4cff6b87ef9532018ec9eba5d2b06a9b7b\"},{\"path\":\"@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\recovery-inputs-v1\\\\completion-materializer-root-review-v1.json\",\"bytes\":6365,\"sha256\":\"daef93d2e542de208539d06e59f565311ad10cb285f9deaff279222fa55f8aa4\"},{\"path\":\"@@RECOVERY_RECEIVING_NATIVE_USER_PROFILE_NESTED_JSON@@\\\\AppData\\\\Local\\\\Python\\\\pythoncore-3.15-64\\\\python.exe\",\"bytes\":105696,\"sha256\":\"d4e19e9a33268fb0ce575a24ab2d4b85972524f1933df008a6befc14dce19fbd\"}]'|ConvertFrom-Json\nforeach($p in $expected){$a=Pin $p.path;Need ($a.bytes -eq $p.bytes -and $a.sha256 -ceq $p.sha256) 'frozen materializer input pin differs'}\nNeed (@(Get-ChildItem -LiteralPath '@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-completion-materializer-candidate-v1' -File -Force).Count -eq 6) 'exact candidate file set'\n$output='@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-completion-evidence-v1'\n$record='@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\completion-materializer-original-execution-v1.json'\nNeed (-not (Test-Path -LiteralPath $output)) 'fresh materialization output'\nNeed (-not (Test-Path -LiteralPath $record)) 'fresh original return record'\n$started=[DateTime]::UtcNow.ToString('o');$timer=[Diagnostics.Stopwatch]::StartNew()\n$stdout=@(& '@@RECOVERY_RECEIVING_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe' -I -S -B '@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\final-evidence-materializer-candidate-v3\\materialize_evidence.py' --inventory '@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-completion-materializer-candidate-v1\\input-inventory.json' --inventory-sha256 'ada27e0d8c541e6bbaf59f4eeb83f528e2c057d09c49cb3624f7c0e80c75fa24' --roles-json '@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-completion-explicit-roles-candidate-v2.json')\n$exit=$LASTEXITCODE;$timer.Stop()\nNeed ($exit -eq 0) 'original materializer returned nonzero'\n$printed=($stdout -join [char]10)|ConvertFrom-Json\nNeed ($printed.originals -eq 358 -and $printed.native_execution -eq $false -and $printed.qualification_inherited -eq $false) 'original materializer result'\n$manifest=Pin (Join-Path $output 'artifact-manifest.json')\nNeed ($manifest.sha256 -ceq $printed.manifest_sha256) 'manifest stdout binding'\n$result=[ordered]@{schema='completion-materializer-original-execution-v1';status='DATA_MATERIALIZED_ORIGINAL_RETURNED';started_utc=$started;finished_utc=[DateTime]::UtcNow.ToString('o');original_exit_code=$exit;seconds=$timer.Elapsed.TotalSeconds;synchronous_original_child_returned=$true;materializer_sha256='882ff10082583b99c46d276ccec56f329509d288bbd6cefcd48e3db8641578d3';inventory_sha256='ada27e0d8c541e6bbaf59f4eeb83f528e2c057d09c49cb3624f7c0e80c75fa24';root_review_sha256='daef93d2e542de208539d06e59f565311ad10cb285f9deaff279222fa55f8aa4';actual_input_pins_checked=$expected.Count;originals=358;manifest=$manifest;source_bindings=(Pin (Join-Path $output 'source-bindings.json'));renderer=(Pin (Join-Path $output 'reconstruct_sources.py'));native_Go_or_Git_started=$false;held_payload_access=$false;full_acceptance_granted=$false}\n$data=(New-Object Text.UTF8Encoding($false)).GetBytes(($result|ConvertTo-Json -Depth 10)+[char]10)\n$stream=[IO.File]::Open($record,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)\ntry{$stream.Write($data,0,$data.Length);$stream.Flush($true)}finally{$stream.Dispose()}\n[ordered]@{status=$result.status;record=(Pin $record);manifest=$manifest;bindings=$result.source_bindings;renderer=$result.renderer;originals=358;seconds=$timer.Elapsed.TotalSeconds}|ConvertTo-Json -Depth 5\n",
+  "original_start_tool": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Process started with PID 43240 (shell: powershell.exe)\nInitial output:\n\n⏳ Process is running. Use read_process_output to get more output."
+      },
+      {
+        "type": "text",
+        "text": "\n[executed on device: Wave (22f1b234-cced-47e2-aa07-920339a39e74)]"
+      }
+    ],
+    "structuredContent": null,
+    "isError": false
+  },
+  "original_terminal_tool": {
+    "content": [
+      {
+        "type": "text",
+        "text": "[Reading 17 new lines (total: 17 lines)]\n\nTraceback (most recent call last):\r\n  File \"@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\final-evidence-materializer-candidate-v3\\materialize_evidence.py\", line 297, in <module>\r\n    main()\r\n    ~~~~^^\r\n  File \"@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\final-evidence-materializer-candidate-v3\\materialize_evidence.py\", line 240, in main\r\n    need(False, \"unmapped absolute machine path remains: \" + role_path + \":\" + str(line))\r\n    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\r\n  File \"@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\final-evidence-materializer-candidate-v3\\materialize_evidence.py\", line 16, in need\r\n    raise ValueError(message)\r\nValueError: unmapped absolute machine path remains: r11/control-only/api_receipt.json:34598\r\noriginal materializer returned nonzero\r\nAt line:3 char:42\r\n+ function Need($v,[string]$m){if(-not $v){throw $m}}\r\n+                                          ~~~~~~~~\r\n    + CategoryInfo          : OperationStopped: (original materializer returned nonzero:String) [], RuntimeException\r\n    + FullyQualifiedErrorId : original materializer returned nonzero\r\n \r\n✅ Process completed with exit code 1 (runtime: 12.94s)"
+      },
+      {
+        "type": "text",
+        "text": "\n[executed on device: Wave (22f1b234-cced-47e2-aa07-920339a39e74)]"
+      }
+    ],
+    "structuredContent": null,
+    "isError": false
+  },
+  "failure": {
+    "kind": "unmapped absolute machine path",
+    "original_role_path": "r11/control-only/api_receipt.json",
+    "line": 34598,
+    "original_sha256": "1e194135209840c92b43a18282415d8e1ba23a02aeeafd88d49e7944fae61862"
+  },
+  "output_absence_tool": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Error: ENOENT: no such file or directory, stat '@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-completion-evidence-v1'"
+      },
+      {
+        "type": "text",
+        "text": "\n[executed on device: Wave (22f1b234-cced-47e2-aa07-920339a39e74)]"
+      }
+    ],
+    "structuredContent": {
+      "error_code": "INVALID_ARGUMENT"
+    },
+    "isError": true
+  },
+  "partial_outputs_created": false,
+  "source_gate_or_scanner_changed": false,
+  "original_call_replayed": false,
+  "full_acceptance_granted": false
+}

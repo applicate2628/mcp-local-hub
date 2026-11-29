@@ -1,0 +1,1154 @@
+{
+  "schema": "acceptance-completion-v1-v2-exact-representation-delta-v1",
+  "status": "DATA_FORWARD_AND_INVERSE_VERIFIED_NOT_MATERIALIZED",
+  "from": {
+    "path": "../acceptance-final-completion-materializer-candidate-v1/input-inventory.json",
+    "bytes": 933937,
+    "sha256": "ada27e0d8c541e6bbaf59f4eeb83f528e2c057d09c49cb3624f7c0e80c75fa24"
+  },
+  "to": {
+    "path": "input-inventory.json",
+    "bytes": 980442,
+    "sha256": "01cd5bd90812becda699e54bf58075a2a4f94c61052208d46fb2c78248c0e4dc"
+  },
+  "serialization": "JSON.stringify(plan,null,2) + one LF, UTF-8 without BOM, preserve all property order; then the exact six existing marker-string JSON lexical substitutions below",
+  "marker_substitutions": [
+    {
+      "pointer": "/existing_public_refs/2/source_binding/substitutions/0/marker",
+      "original_value": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@",
+      "original_json_token": "\"@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\"",
+      "serialized_json_token": "\"\\u0040\\u0040RECOVERY_FINAL_APPROVED_WORK_AREA_JSON\\u0040\\u0040\""
+    },
+    {
+      "pointer": "/existing_public_refs/7/source_binding/substitutions/0/marker",
+      "original_value": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@",
+      "original_json_token": "\"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\"",
+      "serialized_json_token": "\"\\u0040\\u0040RECOVERY_FINAL_APPROVED_WORK_AREA_RAW\\u0040\\u0040\""
+    },
+    {
+      "pointer": "/existing_public_refs/7/source_binding/substitutions/1/marker",
+      "original_value": "@@RECOVERY_FINAL_NATIVE_USER_PROFILE_RAW@@",
+      "original_json_token": "\"@@RECOVERY_FINAL_NATIVE_USER_PROFILE_RAW@@\"",
+      "serialized_json_token": "\"\\u0040\\u0040RECOVERY_FINAL_NATIVE_USER_PROFILE_RAW\\u0040\\u0040\""
+    },
+    {
+      "pointer": "/existing_public_refs/8/source_binding/substitutions/0/marker",
+      "original_value": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@",
+      "original_json_token": "\"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\"",
+      "serialized_json_token": "\"\\u0040\\u0040RECOVERY_FINAL_APPROVED_WORK_AREA_RAW\\u0040\\u0040\""
+    },
+    {
+      "pointer": "/existing_public_refs/30/source_binding/substitutions/0/marker",
+      "original_value": "@@RECOVERY_VIEW_CRYPTO_PACKET_KEY_SOURCE_RAW@@",
+      "original_json_token": "\"@@RECOVERY_VIEW_CRYPTO_PACKET_KEY_SOURCE_RAW@@\"",
+      "serialized_json_token": "\"\\u0040\\u0040RECOVERY_VIEW_CRYPTO_PACKET_KEY_SOURCE_RAW\\u0040\\u0040\""
+    },
+    {
+      "pointer": "/existing_public_refs/30/source_binding/substitutions/1/marker",
+      "original_value": "@@RECOVERY_VIEW_CRYPTO_PACKET_KEY_TEST_SOURCE_RAW@@",
+      "original_json_token": "\"@@RECOVERY_VIEW_CRYPTO_PACKET_KEY_TEST_SOURCE_RAW@@\"",
+      "serialized_json_token": "\"\\u0040\\u0040RECOVERY_VIEW_CRYPTO_PACKET_KEY_TEST_SOURCE_RAW\\u0040\\u0040\""
+    }
+  ],
+  "operations": [
+    {
+      "op": "replace",
+      "path": "/required_roles",
+      "before": {
+        "approved_work_area": {
+          "description": "Original approved work-area directory, explicitly supplied.",
+          "utf8_bytes": 14,
+          "sha256": "0d00d6e3361faa70341f30c831fd9392da3de54ba54c6d7177be768d6cdab4c7"
+        },
+        "approved_work_area_forward": {
+          "description": "Exact explicit predecessor role value, retained unchanged for reversible DATA representation only.",
+          "utf8_bytes": 14,
+          "sha256": "3dbf50362e6a1f47d64fe93a353da64cf2f18bd3080b40292082dc47e0ba28a7"
+        },
+        "git_installation_home": {
+          "description": "Original Git installation directory.",
+          "utf8_bytes": 20,
+          "sha256": "8884328d9ed9eabfa5ccabf3436c90dd88314716c2f1b04daa83d6114ec3bb95"
+        },
+        "go_distribution_root": {
+          "description": "Original Go distribution root.",
+          "utf8_bytes": 23,
+          "sha256": "717ffa5e8947c83c3b2dfc0375daf5775e9a222d5c4d5dc91281d0d9b6e224b2"
+        },
+        "native_powershell_work_area": {
+          "description": "Original preserved PowerShell work-area directory.",
+          "utf8_bytes": 10,
+          "sha256": "e50c92758e5e3317e2575476e44a2d32bc0d06bbb371f43b7a5a198b9332d204"
+        },
+        "native_toolchain_root": {
+          "description": "Original native compiler/toolchain root in backslash spelling, distinct from the Go distribution.",
+          "utf8_bytes": 9,
+          "sha256": "e0afc000c537d0ab4a75b80fdd044a5e4bd1503bf0649762c16694334c3bd04a"
+        },
+        "native_toolchain_root_forward": {
+          "description": "Exact explicit predecessor role value, retained unchanged for reversible DATA representation only.",
+          "utf8_bytes": 9,
+          "sha256": "867abc65b2c1f78f77f662c0ff8b686d36a34bf976dd289d7cc5ead8d89d92c6"
+        },
+        "native_user_profile": {
+          "description": "Original user-profile directory.",
+          "utf8_bytes": 14,
+          "sha256": "c7807bfac4194ed86bb7b3ed699152e19df32fa39113c185a51ed48d6d681587"
+        },
+        "orchestrarium_installation_root": {
+          "description": "Original installed Orchestrarium root.",
+          "utf8_bytes": 15,
+          "sha256": "c3aeec448aaff5d0d0242d1aab6e0ed464504dc158794e12acd73cbce46b31c2"
+        },
+        "program_files_32": {
+          "description": "Original 32-bit Program Files directory.",
+          "utf8_bytes": 22,
+          "sha256": "457757d025aea8ba66d6c3bfbea21dd2ae7e449f9482a0e7c71b8f529b8412ad"
+        },
+        "program_files_64": {
+          "description": "Original 64-bit Program Files directory.",
+          "utf8_bytes": 16,
+          "sha256": "c35aed82a5db83519ebe7a0d83da98fe924f2c162350379a1fa2c21501d3519e"
+        },
+        "replay_trash_base": {
+          "description": "Original trash base recorded in the closed duplicate move.",
+          "utf8_bytes": 8,
+          "sha256": "d718e5780c3b2dcb385d043eb51a69a431ece07d58995dfd26ce67facb565654"
+        },
+        "windows_system_root": {
+          "description": "Original Windows system directory.",
+          "utf8_bytes": 10,
+          "sha256": "4c754b6dc9cd24a7e1a0801560911fbf9a832bf0f5b3bcba0f3844a71356489c"
+        },
+        "proposed_ram_temp_root": {
+          "description": "Exact explicit predecessor role value, retained unchanged for reversible DATA representation only.",
+          "utf8_bytes": 6,
+          "sha256": "a45ed82c0cc21471765f91aa16df5b7a9a713d69f1b1e606c194ff7cb84a8ce3"
+        },
+        "proposed_ram_run_root": {
+          "description": "Exact explicit predecessor role value, retained unchanged for reversible DATA representation only.",
+          "utf8_bytes": 6,
+          "sha256": "49ea72c37dac1c38e1a0026e511855c2c0b7671eb8f3db9956dc366b9ab6a0a5"
+        },
+        "rejected_system_drive_temp_root": {
+          "description": "Exact explicit predecessor role value, retained unchanged for reversible DATA representation only.",
+          "utf8_bytes": 7,
+          "sha256": "f6a6788705af88c80080a9e29fcbb6b344e3fd1013bc319f6f4cd4c0cd6ae82c"
+        },
+        "rejected_ram_sibling_root": {
+          "description": "Exact explicit predecessor role value, retained unchanged for reversible DATA representation only.",
+          "utf8_bytes": 8,
+          "sha256": "1de4a07e117aed974d98984e399d2828e7b38af59cc85d5b27e3e34253d436df"
+        },
+        "crypto_packet_key_source": {
+          "description": "Whole module-relative source filename metadata, non-secret, preserved with exact fingerprint and reversible substitution.",
+          "utf8_bytes": 57,
+          "sha256": "94c0030e6e3aed82294607a7f6feb31e3ac928a3f4bea49cff40c290e6fe5995"
+        },
+        "crypto_packet_key_test_source": {
+          "description": "Whole module-relative test-source filename metadata, non-secret, preserved with exact fingerprint and reversible substitution.",
+          "utf8_bytes": 62,
+          "sha256": "482ade8579045982ec12cf10eded7a3473e1d0945df2ab6f04cf6fa7ff20857d"
+        },
+        "diagnostic_fixture_windows_backslash": {
+          "description": "Exact synthetic Windows fixture directory in the preserved classifier diagnostic; prefix is restricted to this named fixture.",
+          "utf8_bytes": 19,
+          "sha256": "7d4d199b3f71c18dafaba6092422269bae91ada6b738933ec6c7cfe116e5b0c0",
+          "source_role_path": "diagnostics/materializer-v2/diagnose_classifier.py",
+          "source_sha256": "2c7dcb64d4af97526af1324b97a52cf5e80e0d96793904daeaddae11d19b19d6",
+          "source_lines": [
+            94,
+            96,
+            97,
+            98,
+            104,
+            105
+          ],
+          "representation_only": true,
+          "execution_authority": false
+        },
+        "diagnostic_fixture_windows_forward": {
+          "description": "Exact forward-slash spelling of the same named synthetic fixture directory.",
+          "utf8_bytes": 19,
+          "sha256": "4ec075cb6f2c9b201dd3ba88f73c5f2400172547ea159daaaea359a14c8bc9c4",
+          "source_role_path": "diagnostics/materializer-v2/diagnose_classifier.py",
+          "source_sha256": "2c7dcb64d4af97526af1324b97a52cf5e80e0d96793904daeaddae11d19b19d6",
+          "source_lines": [
+            95
+          ],
+          "representation_only": true,
+          "execution_authority": false
+        },
+        "diagnostic_fixture_alternate_drive": {
+          "description": "Exact alternative-drive fixture in the preserved classifier diagnostic.",
+          "utf8_bytes": 19,
+          "sha256": "a17f5e91b6c3ae9a3559ea4a535ae6d93aa44570544aa946c9d4a5d16314edc5",
+          "source_role_path": "diagnostics/materializer-v2/diagnose_classifier.py",
+          "source_sha256": "2c7dcb64d4af97526af1324b97a52cf5e80e0d96793904daeaddae11d19b19d6",
+          "source_lines": [
+            99
+          ],
+          "representation_only": true,
+          "execution_authority": false
+        },
+        "diagnostic_bare_scheme_specimen": {
+          "description": "Whole synthetic one-letter scheme specimen; no general URL or drive exemption.",
+          "utf8_bytes": 20,
+          "sha256": "ad99eac5738d6239d993c1a70f819d1c3d0b54b142920b4cf9d7b85a98213f87",
+          "source_role_path": "diagnostics/materializer-v2/diagnose_classifier.py",
+          "source_sha256": "2c7dcb64d4af97526af1324b97a52cf5e80e0d96793904daeaddae11d19b19d6",
+          "source_lines": [
+            100
+          ],
+          "representation_only": true,
+          "execution_authority": false
+        },
+        "diagnostic_bare_regex_specimen": {
+          "description": "Whole synthetic bare regex specimen; no general regex or drive exemption.",
+          "utf8_bytes": 8,
+          "sha256": "14322c8fd17b72d1e49949d19fb22c49f7fbf83ec6fffd55c7b2160f41323eaf",
+          "source_role_path": "diagnostics/materializer-v2/diagnose_classifier.py",
+          "source_sha256": "2c7dcb64d4af97526af1324b97a52cf5e80e0d96793904daeaddae11d19b19d6",
+          "source_lines": [
+            103
+          ],
+          "representation_only": true,
+          "execution_authority": false
+        },
+        "diagnostic_complete_utc_validator_anchored": {
+          "description": "Exact complete anchored UTC validation regex from the preserved diagnostic; prevents a shorter specimen role from splitting the quoted validator.",
+          "utf8_bytes": 33,
+          "sha256": "93e535c6995bbc80060e7d142107a460de00c431fc3dd798509819bd8d1a5ef8",
+          "source_role_path": "root-data-tools/acceptance-checkpoint-role-collision-diagnostic-v2.json",
+          "source_sha256": "827e49a80e462f4cab09ae22fb59628a21931b23bc4ff4f0e537ce7cbce71eca",
+          "matching_scope": "Exact complete nonsecret syntactic specimen and only the unchanged materializer's existing encoding variants; longest-first substitution.",
+          "representation_only": true,
+          "execution_authority": false
+        },
+        "diagnostic_complete_utc_validator_unanchored": {
+          "description": "Exact complete unanchored UTC validation regex from the preserved diagnostic; prevents a shorter specimen role from splitting the quoted validator.",
+          "utf8_bytes": 31,
+          "sha256": "dc445df9d721148bcb9c590c34219497fd8363973f2ad3693a0f0c4aa8ae3645",
+          "source_role_path": "root-data-tools/acceptance-checkpoint-role-collision-diagnostic-v2.json",
+          "source_sha256": "827e49a80e462f4cab09ae22fb59628a21931b23bc4ff4f0e537ce7cbce71eca",
+          "matching_scope": "Exact complete nonsecret syntactic specimen and only the unchanged materializer's existing encoding variants; longest-first substitution.",
+          "representation_only": true,
+          "execution_authority": false
+        },
+        "optional_replay_volume_root_literal": {
+          "description": "Entire single-quoted optional volume-root literal in preserved cleanup source; quotes are part of the exact value. No bare drive-root mapping or execution authorization.",
+          "utf8_bytes": 5,
+          "sha256": "1c0440e71ab5ef2848dcb793c643526bab2f4e1d1bb7cb0640e93b12fa4fbfc5",
+          "source_role_path": "root-data-tools/acceptance-checkpoint-role-collision-diagnostic-v2.json",
+          "source_sha256": "827e49a80e462f4cab09ae22fb59628a21931b23bc4ff4f0e537ce7cbce71eca",
+          "matching_scope": "Exact complete nonsecret syntactic specimen and only the unchanged materializer's existing encoding variants; longest-first substitution.",
+          "representation_only": true,
+          "execution_authority": false
+        },
+        "encoded_python_path_sha_membership_clause": {
+          "description": "Entire exact JSON-escaped Python membership-clause specimen including its encoded line ending; no variable-name or colon exemption.",
+          "utf8_bytes": 35,
+          "sha256": "3fc0374ada13b871169fce7ff70642677969ca257bb641ae244ab5bea8b1cdf0",
+          "source_role_path": "root-data-tools/acceptance-checkpoint-role-collision-diagnostic-v2.json",
+          "source_sha256": "827e49a80e462f4cab09ae22fb59628a21931b23bc4ff4f0e537ce7cbce71eca",
+          "matching_scope": "Exact complete nonsecret syntactic specimen and only the unchanged materializer's existing encoding variants; longest-first substitution.",
+          "representation_only": true,
+          "execution_authority": false
+        },
+        "proposed_current_ram_run_root": {
+          "description": "Exact proposed current run root, represented only; no filesystem or runtime admission.",
+          "utf8_bytes": 6,
+          "sha256": "1c61e03e235328cee0a2725c9e9720062dc6cd251af3c93546ca3ade7b66edff"
+        },
+        "proposed_current_ram_temp_root": {
+          "description": "Exact proposed current temporary root, represented only; no filesystem or runtime admission.",
+          "utf8_bytes": 5,
+          "sha256": "22d9ceb08cb4e16489a603774f0099aeb975c7463d48989d7fed02c677ea76c5"
+        },
+        "observed_data_volume_json_literal": {
+          "description": "Whole quoted JSON data-volume metadata literal; never an unquoted drive-prefix exemption.",
+          "utf8_bytes": 6,
+          "sha256": "fe65bda68f0cf074a765bb59986089c9744d28a5d37b08a00e91d0754243a3e7"
+        },
+        "observed_replay_volume_json_literal": {
+          "description": "Whole quoted JSON replay-volume metadata literal; never an unquoted drive-prefix exemption.",
+          "utf8_bytes": 6,
+          "sha256": "d51787031d86930cb86f2b890fdf6cb11b67e45354df03a44f08ae188a7162f6"
+        },
+        "observed_data_volume_ps_literal": {
+          "description": "Whole single-quoted PowerShell data-volume metadata literal; never an unquoted drive-prefix exemption.",
+          "utf8_bytes": 5,
+          "sha256": "98877b45b1a4ff3afc328b775e495daddd6d0cc0e10e6de38695ce0c1e039451"
+        }
+      },
+      "after": {
+        "completion_work_area": {
+          "description": "Original approved work-area directory, explicitly supplied.",
+          "utf8_bytes": 14,
+          "sha256": "0d00d6e3361faa70341f30c831fd9392da3de54ba54c6d7177be768d6cdab4c7"
+        },
+        "approved_work_area_forward": {
+          "description": "Exact explicit predecessor role value, retained unchanged for reversible DATA representation only.",
+          "utf8_bytes": 14,
+          "sha256": "3dbf50362e6a1f47d64fe93a353da64cf2f18bd3080b40292082dc47e0ba28a7"
+        },
+        "git_installation_home": {
+          "description": "Original Git installation directory.",
+          "utf8_bytes": 20,
+          "sha256": "8884328d9ed9eabfa5ccabf3436c90dd88314716c2f1b04daa83d6114ec3bb95"
+        },
+        "go_distribution_root": {
+          "description": "Original Go distribution root.",
+          "utf8_bytes": 23,
+          "sha256": "717ffa5e8947c83c3b2dfc0375daf5775e9a222d5c4d5dc91281d0d9b6e224b2"
+        },
+        "native_powershell_work_area": {
+          "description": "Original preserved PowerShell work-area directory.",
+          "utf8_bytes": 10,
+          "sha256": "e50c92758e5e3317e2575476e44a2d32bc0d06bbb371f43b7a5a198b9332d204"
+        },
+        "native_toolchain_root": {
+          "description": "Original native compiler/toolchain root in backslash spelling, distinct from the Go distribution.",
+          "utf8_bytes": 9,
+          "sha256": "e0afc000c537d0ab4a75b80fdd044a5e4bd1503bf0649762c16694334c3bd04a"
+        },
+        "native_toolchain_root_forward": {
+          "description": "Exact explicit predecessor role value, retained unchanged for reversible DATA representation only.",
+          "utf8_bytes": 9,
+          "sha256": "867abc65b2c1f78f77f662c0ff8b686d36a34bf976dd289d7cc5ead8d89d92c6"
+        },
+        "native_user_profile": {
+          "description": "Original user-profile directory.",
+          "utf8_bytes": 14,
+          "sha256": "c7807bfac4194ed86bb7b3ed699152e19df32fa39113c185a51ed48d6d681587"
+        },
+        "orchestrarium_installation_root": {
+          "description": "Original installed Orchestrarium root.",
+          "utf8_bytes": 15,
+          "sha256": "c3aeec448aaff5d0d0242d1aab6e0ed464504dc158794e12acd73cbce46b31c2"
+        },
+        "program_files_32": {
+          "description": "Original 32-bit Program Files directory.",
+          "utf8_bytes": 22,
+          "sha256": "457757d025aea8ba66d6c3bfbea21dd2ae7e449f9482a0e7c71b8f529b8412ad"
+        },
+        "program_files_64": {
+          "description": "Original 64-bit Program Files directory.",
+          "utf8_bytes": 16,
+          "sha256": "c35aed82a5db83519ebe7a0d83da98fe924f2c162350379a1fa2c21501d3519e"
+        },
+        "replay_trash_base": {
+          "description": "Original trash base recorded in the closed duplicate move.",
+          "utf8_bytes": 8,
+          "sha256": "d718e5780c3b2dcb385d043eb51a69a431ece07d58995dfd26ce67facb565654"
+        },
+        "windows_system_root": {
+          "description": "Original Windows system directory.",
+          "utf8_bytes": 10,
+          "sha256": "4c754b6dc9cd24a7e1a0801560911fbf9a832bf0f5b3bcba0f3844a71356489c"
+        },
+        "proposed_ram_temp_root": {
+          "description": "Exact explicit predecessor role value, retained unchanged for reversible DATA representation only.",
+          "utf8_bytes": 6,
+          "sha256": "a45ed82c0cc21471765f91aa16df5b7a9a713d69f1b1e606c194ff7cb84a8ce3"
+        },
+        "proposed_ram_run_root": {
+          "description": "Exact explicit predecessor role value, retained unchanged for reversible DATA representation only.",
+          "utf8_bytes": 6,
+          "sha256": "49ea72c37dac1c38e1a0026e511855c2c0b7671eb8f3db9956dc366b9ab6a0a5"
+        },
+        "rejected_system_drive_temp_root": {
+          "description": "Exact explicit predecessor role value, retained unchanged for reversible DATA representation only.",
+          "utf8_bytes": 7,
+          "sha256": "f6a6788705af88c80080a9e29fcbb6b344e3fd1013bc319f6f4cd4c0cd6ae82c"
+        },
+        "rejected_ram_sibling_root": {
+          "description": "Exact explicit predecessor role value, retained unchanged for reversible DATA representation only.",
+          "utf8_bytes": 8,
+          "sha256": "1de4a07e117aed974d98984e399d2828e7b38af59cc85d5b27e3e34253d436df"
+        },
+        "crypto_packet_key_source": {
+          "description": "Whole module-relative source filename metadata, non-secret, preserved with exact fingerprint and reversible substitution.",
+          "utf8_bytes": 57,
+          "sha256": "94c0030e6e3aed82294607a7f6feb31e3ac928a3f4bea49cff40c290e6fe5995"
+        },
+        "crypto_packet_key_test_source": {
+          "description": "Whole module-relative test-source filename metadata, non-secret, preserved with exact fingerprint and reversible substitution.",
+          "utf8_bytes": 62,
+          "sha256": "482ade8579045982ec12cf10eded7a3473e1d0945df2ab6f04cf6fa7ff20857d"
+        },
+        "diagnostic_fixture_windows_backslash": {
+          "description": "Exact synthetic Windows fixture directory in the preserved classifier diagnostic; prefix is restricted to this named fixture.",
+          "utf8_bytes": 19,
+          "sha256": "7d4d199b3f71c18dafaba6092422269bae91ada6b738933ec6c7cfe116e5b0c0",
+          "source_role_path": "diagnostics/materializer-v2/diagnose_classifier.py",
+          "source_sha256": "2c7dcb64d4af97526af1324b97a52cf5e80e0d96793904daeaddae11d19b19d6",
+          "source_lines": [
+            94,
+            96,
+            97,
+            98,
+            104,
+            105
+          ],
+          "representation_only": true,
+          "execution_authority": false
+        },
+        "diagnostic_fixture_windows_forward": {
+          "description": "Exact forward-slash spelling of the same named synthetic fixture directory.",
+          "utf8_bytes": 19,
+          "sha256": "4ec075cb6f2c9b201dd3ba88f73c5f2400172547ea159daaaea359a14c8bc9c4",
+          "source_role_path": "diagnostics/materializer-v2/diagnose_classifier.py",
+          "source_sha256": "2c7dcb64d4af97526af1324b97a52cf5e80e0d96793904daeaddae11d19b19d6",
+          "source_lines": [
+            95
+          ],
+          "representation_only": true,
+          "execution_authority": false
+        },
+        "diagnostic_fixture_alternate_drive": {
+          "description": "Exact alternative-drive fixture in the preserved classifier diagnostic.",
+          "utf8_bytes": 19,
+          "sha256": "a17f5e91b6c3ae9a3559ea4a535ae6d93aa44570544aa946c9d4a5d16314edc5",
+          "source_role_path": "diagnostics/materializer-v2/diagnose_classifier.py",
+          "source_sha256": "2c7dcb64d4af97526af1324b97a52cf5e80e0d96793904daeaddae11d19b19d6",
+          "source_lines": [
+            99
+          ],
+          "representation_only": true,
+          "execution_authority": false
+        },
+        "diagnostic_bare_scheme_specimen": {
+          "description": "Whole synthetic one-letter scheme specimen; no general URL or drive exemption.",
+          "utf8_bytes": 20,
+          "sha256": "ad99eac5738d6239d993c1a70f819d1c3d0b54b142920b4cf9d7b85a98213f87",
+          "source_role_path": "diagnostics/materializer-v2/diagnose_classifier.py",
+          "source_sha256": "2c7dcb64d4af97526af1324b97a52cf5e80e0d96793904daeaddae11d19b19d6",
+          "source_lines": [
+            100
+          ],
+          "representation_only": true,
+          "execution_authority": false
+        },
+        "diagnostic_bare_regex_specimen": {
+          "description": "Whole synthetic bare regex specimen; no general regex or drive exemption.",
+          "utf8_bytes": 8,
+          "sha256": "14322c8fd17b72d1e49949d19fb22c49f7fbf83ec6fffd55c7b2160f41323eaf",
+          "source_role_path": "diagnostics/materializer-v2/diagnose_classifier.py",
+          "source_sha256": "2c7dcb64d4af97526af1324b97a52cf5e80e0d96793904daeaddae11d19b19d6",
+          "source_lines": [
+            103
+          ],
+          "representation_only": true,
+          "execution_authority": false
+        },
+        "diagnostic_complete_utc_validator_anchored": {
+          "description": "Exact complete anchored UTC validation regex from the preserved diagnostic; prevents a shorter specimen role from splitting the quoted validator.",
+          "utf8_bytes": 33,
+          "sha256": "93e535c6995bbc80060e7d142107a460de00c431fc3dd798509819bd8d1a5ef8",
+          "source_role_path": "root-data-tools/acceptance-checkpoint-role-collision-diagnostic-v2.json",
+          "source_sha256": "827e49a80e462f4cab09ae22fb59628a21931b23bc4ff4f0e537ce7cbce71eca",
+          "matching_scope": "Exact complete nonsecret syntactic specimen and only the unchanged materializer's existing encoding variants; longest-first substitution.",
+          "representation_only": true,
+          "execution_authority": false
+        },
+        "diagnostic_complete_utc_validator_unanchored": {
+          "description": "Exact complete unanchored UTC validation regex from the preserved diagnostic; prevents a shorter specimen role from splitting the quoted validator.",
+          "utf8_bytes": 31,
+          "sha256": "dc445df9d721148bcb9c590c34219497fd8363973f2ad3693a0f0c4aa8ae3645",
+          "source_role_path": "root-data-tools/acceptance-checkpoint-role-collision-diagnostic-v2.json",
+          "source_sha256": "827e49a80e462f4cab09ae22fb59628a21931b23bc4ff4f0e537ce7cbce71eca",
+          "matching_scope": "Exact complete nonsecret syntactic specimen and only the unchanged materializer's existing encoding variants; longest-first substitution.",
+          "representation_only": true,
+          "execution_authority": false
+        },
+        "optional_replay_volume_root_literal": {
+          "description": "Entire single-quoted optional volume-root literal in preserved cleanup source; quotes are part of the exact value. No bare drive-root mapping or execution authorization.",
+          "utf8_bytes": 5,
+          "sha256": "1c0440e71ab5ef2848dcb793c643526bab2f4e1d1bb7cb0640e93b12fa4fbfc5",
+          "source_role_path": "root-data-tools/acceptance-checkpoint-role-collision-diagnostic-v2.json",
+          "source_sha256": "827e49a80e462f4cab09ae22fb59628a21931b23bc4ff4f0e537ce7cbce71eca",
+          "matching_scope": "Exact complete nonsecret syntactic specimen and only the unchanged materializer's existing encoding variants; longest-first substitution.",
+          "representation_only": true,
+          "execution_authority": false
+        },
+        "encoded_python_path_sha_membership_clause": {
+          "description": "Entire exact JSON-escaped Python membership-clause specimen including its encoded line ending; no variable-name or colon exemption.",
+          "utf8_bytes": 35,
+          "sha256": "3fc0374ada13b871169fce7ff70642677969ca257bb641ae244ab5bea8b1cdf0",
+          "source_role_path": "root-data-tools/acceptance-checkpoint-role-collision-diagnostic-v2.json",
+          "source_sha256": "827e49a80e462f4cab09ae22fb59628a21931b23bc4ff4f0e537ce7cbce71eca",
+          "matching_scope": "Exact complete nonsecret syntactic specimen and only the unchanged materializer's existing encoding variants; longest-first substitution.",
+          "representation_only": true,
+          "execution_authority": false
+        },
+        "proposed_current_ram_run_root": {
+          "description": "Exact proposed current run root, represented only; no filesystem or runtime admission.",
+          "utf8_bytes": 6,
+          "sha256": "1c61e03e235328cee0a2725c9e9720062dc6cd251af3c93546ca3ade7b66edff"
+        },
+        "proposed_current_ram_temp_root": {
+          "description": "Exact proposed current temporary root, represented only; no filesystem or runtime admission.",
+          "utf8_bytes": 5,
+          "sha256": "22d9ceb08cb4e16489a603774f0099aeb975c7463d48989d7fed02c677ea76c5"
+        },
+        "observed_data_volume_json_literal": {
+          "description": "Whole quoted JSON data-volume metadata literal; never an unquoted drive-prefix exemption.",
+          "utf8_bytes": 6,
+          "sha256": "fe65bda68f0cf074a765bb59986089c9744d28a5d37b08a00e91d0754243a3e7"
+        },
+        "observed_replay_volume_json_literal": {
+          "description": "Whole quoted JSON replay-volume metadata literal; never an unquoted drive-prefix exemption.",
+          "utf8_bytes": 6,
+          "sha256": "d51787031d86930cb86f2b890fdf6cb11b67e45354df03a44f08ae188a7162f6"
+        },
+        "observed_data_volume_ps_literal": {
+          "description": "Whole single-quoted PowerShell data-volume metadata literal; never an unquoted drive-prefix exemption.",
+          "utf8_bytes": 5,
+          "sha256": "98877b45b1a4ff3afc328b775e495daddd6d0cc0e10e6de38695ce0c1e039451"
+        },
+        "synthetic_cursor_launcher_path": {
+          "description": "Exact full synthetic Cursor launcher filename from TestIsKnownClientLauncher fixtures and closed observations; not a host installation or broad drive prefix.",
+          "utf8_bytes": 34,
+          "sha256": "3ba1dcfdb39790018661da97fe751bb4563c6506c563084f4f280cf9e6d00d2a",
+          "diagnostic_source": {
+            "bytes": 16790,
+            "sha256": "0a3ab8782133d25941d47612d0e58af3598ab470c949470bfbab433f970f1dfe",
+            "matched_occurrences": 13,
+            "record_name": "completion-materializer-role-diagnostic-v1.json",
+            "publication_scope": "Separate direct receiving record; immutable fingerprint, not an acquisition grant."
+          },
+          "source_literals": [
+            {
+              "role": "r11/control-only/api_receipt.json",
+              "line": 34598,
+              "sha256": "1e194135209840c92b43a18282415d8e1ba23a02aeeafd88d49e7944fae61862"
+            },
+            {
+              "role": "r11/api-scoped/root/api-r11-root-receiving-v1.json",
+              "line": 29172,
+              "sha256": "c06c75c2063f2ed9c2ad0056e1ab11acd9aaeda47b559251e84a29c61240a09d"
+            },
+            {
+              "role": "r11/api-scoped/captures/case/suite-owner.stdout.txt",
+              "line": 2569,
+              "sha256": "78b2dc0e934ba23b515a6185ba74b2c3c203c09d07488bc7c6fe178c025584c4"
+            },
+            {
+              "role": "r11/api-scoped/captures/case/suite-owner.stdout.txt",
+              "line": 2570,
+              "sha256": "78b2dc0e934ba23b515a6185ba74b2c3c203c09d07488bc7c6fe178c025584c4"
+            },
+            {
+              "role": "r11/api-scoped/captures/case/suite-events.stdout.txt",
+              "line": 3401,
+              "sha256": "a5a6447371b434d0c5b2bf404d8ff7d3b1cbcfbbc1b63a3b75fee13b3fd9534e"
+            },
+            {
+              "role": "r11/api-scoped/captures/case/suite-events.stdout.txt",
+              "line": 3402,
+              "sha256": "a5a6447371b434d0c5b2bf404d8ff7d3b1cbcfbbc1b63a3b75fee13b3fd9534e"
+            },
+            {
+              "role": "r11/api-scoped/captures/case/suite-events.stdout.txt",
+              "line": 3403,
+              "sha256": "a5a6447371b434d0c5b2bf404d8ff7d3b1cbcfbbc1b63a3b75fee13b3fd9534e"
+            },
+            {
+              "role": "r11/api-scoped/captures/case/suite-events.stdout.txt",
+              "line": 3404,
+              "sha256": "a5a6447371b434d0c5b2bf404d8ff7d3b1cbcfbbc1b63a3b75fee13b3fd9534e"
+            },
+            {
+              "role": "r11/api-scoped/captures/namespace/proof/tests.stdout.log",
+              "line": 2569,
+              "sha256": "78b2dc0e934ba23b515a6185ba74b2c3c203c09d07488bc7c6fe178c025584c4"
+            },
+            {
+              "role": "r11/api-scoped/captures/namespace/proof/tests.stdout.log",
+              "line": 2570,
+              "sha256": "78b2dc0e934ba23b515a6185ba74b2c3c203c09d07488bc7c6fe178c025584c4"
+            },
+            {
+              "role": "r11/api-timing/analysis/timing-analysis.json",
+              "line": 7983,
+              "sha256": "6ab3032ae3244a3e39afd8447ee4b6daf823beea91baa7d75433d152712e7696"
+            }
+          ],
+          "qualification_or_filesystem_authority_inherited": false
+        },
+        "synthetic_claude_launcher_path": {
+          "description": "Exact full synthetic Claude launcher filename from TestIsKnownClientLauncher fixtures and closed observations; not a host installation or broad drive prefix.",
+          "utf8_bytes": 51,
+          "sha256": "43e0abc4dd290583926b576fd114cad4d3913b5320ea5d9e96b7e1863cb8e542",
+          "diagnostic_source": {
+            "bytes": 16790,
+            "sha256": "0a3ab8782133d25941d47612d0e58af3598ab470c949470bfbab433f970f1dfe",
+            "matched_occurrences": 13,
+            "record_name": "completion-materializer-role-diagnostic-v1.json",
+            "publication_scope": "Separate direct receiving record; immutable fingerprint, not an acquisition grant."
+          },
+          "source_literals": [
+            {
+              "role": "r11/control-only/api_receipt.json",
+              "line": 34613,
+              "sha256": "1e194135209840c92b43a18282415d8e1ba23a02aeeafd88d49e7944fae61862"
+            },
+            {
+              "role": "r11/api-scoped/root/api-r11-root-receiving-v1.json",
+              "line": 29187,
+              "sha256": "c06c75c2063f2ed9c2ad0056e1ab11acd9aaeda47b559251e84a29c61240a09d"
+            },
+            {
+              "role": "r11/api-scoped/captures/case/suite-owner.stdout.txt",
+              "line": 2521,
+              "sha256": "78b2dc0e934ba23b515a6185ba74b2c3c203c09d07488bc7c6fe178c025584c4"
+            },
+            {
+              "role": "r11/api-scoped/captures/case/suite-owner.stdout.txt",
+              "line": 2522,
+              "sha256": "78b2dc0e934ba23b515a6185ba74b2c3c203c09d07488bc7c6fe178c025584c4"
+            },
+            {
+              "role": "r11/api-scoped/captures/case/suite-events.stdout.txt",
+              "line": 3337,
+              "sha256": "a5a6447371b434d0c5b2bf404d8ff7d3b1cbcfbbc1b63a3b75fee13b3fd9534e"
+            },
+            {
+              "role": "r11/api-scoped/captures/case/suite-events.stdout.txt",
+              "line": 3338,
+              "sha256": "a5a6447371b434d0c5b2bf404d8ff7d3b1cbcfbbc1b63a3b75fee13b3fd9534e"
+            },
+            {
+              "role": "r11/api-scoped/captures/case/suite-events.stdout.txt",
+              "line": 3339,
+              "sha256": "a5a6447371b434d0c5b2bf404d8ff7d3b1cbcfbbc1b63a3b75fee13b3fd9534e"
+            },
+            {
+              "role": "r11/api-scoped/captures/case/suite-events.stdout.txt",
+              "line": 3340,
+              "sha256": "a5a6447371b434d0c5b2bf404d8ff7d3b1cbcfbbc1b63a3b75fee13b3fd9534e"
+            },
+            {
+              "role": "r11/api-scoped/captures/namespace/proof/tests.stdout.log",
+              "line": 2521,
+              "sha256": "78b2dc0e934ba23b515a6185ba74b2c3c203c09d07488bc7c6fe178c025584c4"
+            },
+            {
+              "role": "r11/api-scoped/captures/namespace/proof/tests.stdout.log",
+              "line": 2522,
+              "sha256": "78b2dc0e934ba23b515a6185ba74b2c3c203c09d07488bc7c6fe178c025584c4"
+            },
+            {
+              "role": "r11/api-timing/analysis/timing-analysis.json",
+              "line": 7855,
+              "sha256": "6ab3032ae3244a3e39afd8447ee4b6daf823beea91baa7d75433d152712e7696"
+            }
+          ],
+          "qualification_or_filesystem_authority_inherited": false
+        },
+        "go_daemon_event_missing_format": {
+          "description": "Entire quoted Go Errorf format-string literal for the daemon-installed event diagnostic, including its delimiters; no generic printf or escape exemption.",
+          "utf8_bytes": 40,
+          "sha256": "02947dab2826c732a8cee4462e7553e005cba4478d9cb10afe3d6f4c6b03a0d4",
+          "diagnostic_source": {
+            "bytes": 16790,
+            "sha256": "0a3ab8782133d25941d47612d0e58af3598ab470c949470bfbab433f970f1dfe",
+            "matched_occurrences": 2,
+            "record_name": "completion-materializer-role-diagnostic-v1.json",
+            "publication_scope": "Separate direct receiving record; immutable fingerprint, not an acquisition grant."
+          },
+          "source_literals": [
+            {
+              "role": "candidates/api-fixture-followup-v1/internal/api/phase_f_lifecycle_test.go",
+              "line": 494,
+              "sha256": "080f0884d37221daa3a8eb946d95ae3b03546590fea5087b0f1243f66dc826cc"
+            },
+            {
+              "role": "native/cache-acceptance-stage-20261128-v61/captures/source12-preimage-02.stdout.txt",
+              "line": 494,
+              "sha256": "d1aa7b28f985d0613b521eeacfb51bf9381ab324d3b5f358440e3fe8f44af97b"
+            }
+          ],
+          "qualification_or_filesystem_authority_inherited": false
+        },
+        "go_daemon_body_missing_format": {
+          "description": "Entire quoted Go Errorf format-string literal for the daemon-installed body diagnostic, including its delimiters; no generic printf or escape exemption.",
+          "utf8_bytes": 39,
+          "sha256": "c939d7ca78d3ed9a905a4310481da459cd42ebe145a14dd39b547b9861490187",
+          "diagnostic_source": {
+            "bytes": 16790,
+            "sha256": "0a3ab8782133d25941d47612d0e58af3598ab470c949470bfbab433f970f1dfe",
+            "matched_occurrences": 2,
+            "record_name": "completion-materializer-role-diagnostic-v1.json",
+            "publication_scope": "Separate direct receiving record; immutable fingerprint, not an acquisition grant."
+          },
+          "source_literals": [
+            {
+              "role": "candidates/api-fixture-followup-v1/internal/api/phase_f_lifecycle_test.go",
+              "line": 506,
+              "sha256": "080f0884d37221daa3a8eb946d95ae3b03546590fea5087b0f1243f66dc826cc"
+            },
+            {
+              "role": "native/cache-acceptance-stage-20261128-v61/captures/source12-preimage-02.stdout.txt",
+              "line": 506,
+              "sha256": "d1aa7b28f985d0613b521eeacfb51bf9381ab324d3b5f358440e3fe8f44af97b"
+            }
+          ],
+          "qualification_or_filesystem_authority_inherited": false
+        },
+        "encoded_timing_python_match_clause": {
+          "description": "Entire JSON-encoded Python if-match clause and assignment, including fixed indentation and literal backslash-n sequences; no general variable/colon rule.",
+          "utf8_bytes": 35,
+          "sha256": "e6fb6262f617bed6e59f4ef2bda793e2d4109d7694556f0bc8de1a06f0396dfa",
+          "diagnostic_source": {
+            "bytes": 16790,
+            "sha256": "0a3ab8782133d25941d47612d0e58af3598ab470c949470bfbab433f970f1dfe",
+            "matched_occurrences": 1,
+            "record_name": "completion-materializer-role-diagnostic-v1.json",
+            "publication_scope": "Separate direct receiving record; immutable fingerprint, not an acquisition grant."
+          },
+          "source_literals": [
+            {
+              "role": "r11/api-timing/analysis/timing-analysis.json",
+              "line": 82,
+              "sha256": "6ab3032ae3244a3e39afd8447ee4b6daf823beea91baa7d75433d152712e7696"
+            }
+          ],
+          "qualification_or_filesystem_authority_inherited": false
+        }
+      }
+    },
+    {
+      "op": "replace",
+      "path": "/private_roles_input_pin",
+      "before": {
+        "path": "@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-completion-explicit-roles-candidate-v2.json",
+        "bytes": 1858,
+        "sha256": "9029edc10a4f2ef4cc7c57f77224947073bbc31261f4579d17df3af293acd9f3"
+      },
+      "after": {
+        "path": "@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-completion-explicit-roles-candidate-v3.json",
+        "bytes": 2280,
+        "sha256": "d69ed57b77d328930fe84638e50330630ac7799601ffca707052862fe2b5d84c"
+      }
+    },
+    {
+      "op": "replace",
+      "path": "/public_readme",
+      "before": "# Acceptance completion evidence — 29 November 2026\n\n**Exact Source12 is published and the selected fixture tests pass. Full acceptance remains incomplete.**\n\nThe current code commit is `ac5fc23b75963c1b5a28294cbda5bdb90db8d893`, tree `150e7f079b0133d9436f8bc03f4256b3be1ef195`, with sole parent `a81628ec65cd2d1946ff00dd6cd2b44725166a70`. Independent receiving verified 4,891 tracked files and 225,267,918 source bytes: four reviewed test-file changes and 4,887 unchanged files. Both mandatory full commands are **NOT_RUN_ON_THIS_COMMIT**. The earlier full r11 remains **FAIL/UNKNOWN**.\n\nThis directory preserves accepted source/control metadata, permitted closed captures and static preparation history. Its name identifies the completion evidence stream; it is not a statement that the remaining acceptance work passed.\n\n## Contents\n\n1. [Source and publication](#source-and-publication)\n2. [Tests and remaining acceptance](#tests-and-remaining-acceptance)\n3. [Historical scope](#historical-scope)\n4. [Inventory and byte identity](#inventory-and-byte-identity)\n5. [Typed acquisition gates](#typed-acquisition-gates)\n6. [Transparent representation and reconstruction](#transparent-representation-and-reconstruction)\n7. [Resources and cleanup](#resources-and-cleanup)\n8. [Package boundary and receiving](#package-boundary-and-receiving)\n\n## Source and publication\n\nTable 1. Current Source12 proof.\n\n| Property | Accepted result |\n|---|---|\n| Code PR | Existing PR666 |\n| Commit | `ac5fc23b75963c1b5a28294cbda5bdb90db8d893` |\n| Tree | `150e7f079b0133d9436f8bc03f4256b3be1ef195` |\n| Sole parent | `a81628ec65cd2d1946ff00dd6cd2b44725166a70` |\n| Tracked files | 4,891 |\n| Total source bytes | 225,267,918 |\n| Changed files | Four API test files |\n| Unchanged files | 4,887 |\n| Production-file changes | None |\n| Full commands on this commit | NOT_RUN |\n\nCommit25 passed its original native closure and independent semantic receiving: 14 commands, 28 captures, 13 input maps and all 4,891 index rows. Push19 passed through the unchanged native publication gate: 10 commands, 20 captures, one selected commit, eight objects and four blobs totaling 84,983 bytes. Its separate public readback verified the remote commit/tree, parent, PR head and exact four public file bodies. A snapshot that still says public readback pending is preserved as its original pre-readback state.\n\nThe Source freezer was reviewed as DATA source, bound to the accepted committed code, and executed once. Its synchronous original child returned 0. Independent receiving compared the SHA-256 source map, Git blob map, full index, public code and baseline. Its 4 accepted outputs preserve complete metadata for every tracked file. The evidence author did not traverse or copy working Source payloads.\n\nUseful original roles in `source-bindings.json` are:\n\n- `source12/commit25/scoped-root-acceptance.json`\n- `source12/push19/scoped-root-acceptance.json`\n- `source12/publication/public-readback.json`\n- `source12/final-binding/root-source-final-freeze.json`\n- `source12/final-binding/source-final-input-sha256.json`\n- `source12/final-binding/source-final-git-map.json`\n- `source12/final-binding/source-final-index.txt`\n- `source12/final-binding/root-source-acceptance.json`\n\nThese are logical reconstruction roles. The actual published files are content-addressed payloads recorded by the bindings; the logical role names are not literal subdirectories in this package.\n\n## Tests and remaining acceptance\n\nTable 2. Accepted outcomes remain limited to their actual scope.\n\n| Event | Actual result and limit |\n|---|---|\n| Producer7 | Original preparation PASS/CLOSED, 12 commands/24 command captures; later consumers do not inherit closure or full qualification |\n| Full r11 | FAIL/UNKNOWN; default test exit 1; tagged full NOT_RUN; retained custody prevents a whole-run closure claim |\n| Scoped r11 API receiving | Original API FAIL/CLOSED, DATA receiving PASS, exactly 10 permitted captures; no whole-run, CLI, Source or cache release |\n| Stage61 | FAIL/CLOSED setup failure, 22 of 29 commands, 44 captures; selected focused tests did not run |\n| Stage62 | FAIL/CLOSED, 3 of 12 commands, 6 captures; selected default roots 7 PASS + 1  FAIL; tagged NOT_RUN |\n| Stage63 | PASS/CLOSED, 15 commands/30 captures; exactly 8 default and 8 tagged focused API roots pass |\n| ACK decision candidate | Nine isolated decision cases PASS; candidate not applied to runtime and r11 cause not proved |\n| Module-cache copy | COPIED/CLOSED metadata for 3,778 files/105,167,881 bytes; no full qualification transfer |\n| Expected negative | NOT_BOUND/NOT_RUN; requires separately accepted full commands |\n\nStage63 independently received the exact four final postimages, 14 input maps with 16 observed inputs each, the sole authorized two-file apply transition, clean formatting/whitespace and unchanged precommit HEAD/index. The combined four-file diff was checked against the exact public parent. The two corrected install-planning tests, including the default-scope and global-daemonless cases, are planning tests. **They are not the two mandatory canonical environment-control checks.**\n\nThe fixed general native audit field `tests_executed=false` states that the DATA receiver itself ran no tests. Stage63's separate semantic acceptance explicitly verifies the original native focused tests. Preserve both records with their respective meanings.\n\nThe mandatory full commands remain unchanged:\n\n```bash\ngo build ./... && go vet ./... && go test -count=1 -timeout 5m ./...\ngo test -tags=test_state_path_env -count=1 -timeout 5m ./internal/api/ ./internal/cli/\n```\n\nThe complete 44 mandatory observations, 22 per mode, remain unqualified on the current commit. This includes the 14 migration and 2 canonical environment-control checks for each mode and the agreed stderr scenarios within the full acceptance contract. No focused result, Source map, successful build, cache copy or publication outcome substitutes for either full command.\n\nThe frozen materializer writes the legacy field:\n\n```json\n\"primary_full_results\": \"NOT_RECEIVED_IN_THIS_PREPARATION_PACKET\"\n```\n\nThat field has a narrow preparation-packet meaning. It does not erase the already known r11 FAIL/UNKNOWN, does not assert that no earlier full run occurred, and does not promote focused PASS to full PASS. Current acceptance is stated here and in the separate reviewed publication-time receiving/resource record.\n\n## Historical scope\n\nThe recovered 717CLI aggregate is712 PASS/5 SKIP in its historical scope. It is not a current complete full run. Exact recovered commit identities remain:\n\n- `33eaf8af8fc46cb231f48c70f4775922393245b1`\n- `06f77b3856e43ec5e8e3736123aedb896ae58817`\n\nTheir existing `historical-cli717-recovery-20261128` and `recovered-cli-commits-20261128` packages are retained separately; their payloads are not copied again here. The older full-v8 UNKNOWN remains a separate historical result. Earlier r7/r8/r9/r10 and producer4 restrictions, failed attempts and unresolved historical negative argv remain unchanged. The original r11 API result remains FAIL/CLOSED within its scoped receiving; the entire r11 remains FAIL/UNKNOWN.\n\nAn original RDC session follow-up of NoSession is not closure proof. Where relevant, this package preserves it separately from the original process object, synchronous child return, native/stream closure and independent DATA receiving.\n\n## Inventory and byte identity\n\nTable 3. Frozen logical composition before materialization.\n\n| Item | Count or bytes |\n|---|---:|\n| Logical evidence rows | 516 |\n| Logical original bytes | 51,382,456 |\n| Exact existing public references | 159 |\n| New logical materializer input rows | 357 |\n| New logical input bytes | 45,700,487 |\n| Distinct new original fingerprints | 333 |\n| Internal duplicate logical rows | 24 |\n| Mandatory typed gates | 59 |\n| Explicit private input roles | 33 |\n| Expected reconstructed originals, including the materializer inventory | 358 |\n\nThe actual materialized manifest determines the final physical file count and published byte total. These must not be inferred from the distinct-original count because publication suffixes and transparent templates are separately bound.\n\nAll159 public references retain the existing exact source-binding-reference contract against docs commit `80660ea427128f8fff07ccf8fed51d40d6b7f639`. The chain is 68 references from the restored base, 59 more from the stage63 continuation and 32 more from commit25/push19. The four candidate postimages remain in the materialized composition even though the same bytes are now independently verified in public code. No new code-file overlay or reconstruction type was introduced.\n\nReference equality is content equality only. It transfers no producer, Source, cache, test or closure qualification. Empty and repeated captures remain distinct logical rows. Each new original retains its size, SHA, source path, typed gate and authoring scope; identical physical payloads may be stored once.\n\nThe two exact JSON inputs to the accepted85-row static review are preserved as lineage originals. Other intermediate working dumps are represented by their retained rows, pins, scope and statuses instead of duplicated wholesale. Candidate NOT_EXECUTED/NOT_BOUND snapshots are not rewritten after later successful execution.\n\n## Typed acquisition gates\n\nAll59 listed gates are mandatory and must be checked before any future original acquisition. A gate matches the exact control-file SHA and exact JSON value types/values for the selected top-level fields. Selected nested arrays and objects compare in full. The original-controller gates remain mandatory even when no row points to them directly; native capture rows also rely on these original return/reaping/handle-close predicates.\n\nThe scope is explicit:\n\n- Static gates admit only enumerated immutable DATA or source files, with exact pins. They grant no execution.\n- Native audit and original-controller gates admit only the exact closed command captures and controls.\n- The r11 control snapshot admits only named JSON controls. It grants no raw stream, Source, cache, image or new-wait authority.\n- The scoped API receiving admits its exact ten captures only.\n- Source receiving admits the four output metadata files and accepted proof records; Source payload and installed/compiled binaries are excluded.\n- The new cleanup review admits exactly the plan, mover source and static review record. Its 989 movable payload files are not evidence inputs. Its static acceptance does not assert that movement or the later postcheck completed.\n\nNo native scanner, publication gate, custody predicate, budget or required command was changed by evidence preparation. No Source/cache/image traversal, PID probing, new waits, imports or native execution was performed by the evidence author.\n\n## Transparent representation and reconstruction\n\nOriginal bytes are either stored exactly or represented by reversible explicit role substitutions. Each source-binding row records original and published bytes/SHA, the exact marker, role, transform and occurrence count. Substitution uses the unchanged materializer's longest-first literal rules. Every inverse must restore the original fingerprint exactly.\n\nThe33 private input values are excluded from the public originals. Public definitions contain descriptions, UTF-8 lengths and hashes only. The old28 values, the later30 values and the final33 values remain exact across their predecessor files. The final additions are two proposed runtime-root representations and three whole quoted volume-metadata/command literals. There is no broad drive-prefix exemption. The fixed non-secret filename and synthetic diagnostic representations remain narrow and independently fingerprinted.\n\nRepresentation approval grants no filesystem or runtime authority. The current R runtime placement proposal is optional and awaits a user decision. Previously permitted trash use is separate. Source, Product and durable results remain in the D workspace; installed tools stay at their existing C/E/Q locations. Volume type/capacity observations do not prove RAM backing, performance or reboot persistence. No literal machine paths are needed in this README; exact proposal metadata is preserved through the bindings.\n\nThe materializer validates the exact full input role-key set. The reconstruction script instead requires **only the actually used subset** emitted in `source-bindings.json`; do not assume that all 33 keys should be passed to it. Supply exact operator values matching the published fingerprints.\n\nFor example, after verifying the manifest and bindings and preparing that exact used subset:\n\n```bash\npython reconstruct_sources.py --roles-json operator-used-roles.json --output new-restored-directory\n```\n\nUse a fresh absent directory in the approved workspace. Reconstruction validates every original before creating outputs, writes only new files and creates its own `reconstruction-receipt.json`. It executes none of the restored scripts. Existing public references are reconstructed separately from their pinned package bindings; their bytes and original fingerprints must match before use.\n\nThe selected materializer remains `882ff10082583b99c46d276ccec56f329509d288bbd6cefcd48e3db8641578d3`. The reviewed renderer source is the already published 7555-byte script with SHA `caba50b70096244f86345d06ef2fda4cff6b87ef9532018ec9eba5d2b06a9b7b`. Materialization changes only its single bindings-SHA assignment for this package.\n\n## Resources and cleanup\n\nSource11/r11 and consumer-related producer7 resources remain HELD where original custody is unresolved. Earlier held scopes are unchanged. The current Source12 working copy, installed tools, Products, compiled helpers, caches, common Git storage and shared worktrees are outside the evidence author's cleanup authority.\n\nPreviously accepted reconstruction and published-copy moves are preserved with their own exact scopes. The new four-directory cleanup plan covers989 disposable DATA-copy files/99,035,746 bytes: 435published packet files, 552 reconstructed originals and 2reconstruction receipts. Its static plan/mover review requires actual exact-set/hash preflight before the first move. A later actual move receipt and independent postcheck belong to direct receiving records; the static gate's `new_move_executed=false` snapshot is retained unchanged. No permanent deletion or trash emptying is claimed.\n\nThe author confirmed no acquisition row, gate path or selected renderer dependency under those four old local packet/reconstruction roots. The renderer uses the public DOCS counterpart and original evidence inputs remain in place. This dependency check is not a global PID or liveness claim.\n\n## Package boundary and receiving\n\nThe frozen input boundary ends with accepted code publication, Source12 freeze, their cumulative root actions, and the explicitly admitted static cleanup plan/mover/review. Later report preparation, actual cleanup, materialization, independent reconstruction and Docs-publication outcomes are supplied as direct receiving records or final PR proof, not silently added to this input inventory.\n\nThe public-facing resource record is supplied separately as `acceptance-final-completion-receiving-20261129/resource-state.json`. Current Source and focused/publication success must remain distinguishable from outstanding full and negative acceptance. This package does not merge either PR, change foreign report sections, force-push, reclassify historical failures or authorize a new runtime environment.\n",
+      "after": "# Acceptance completion evidence — 29 November 2026\n\n**Exact Source12 is published and the selected fixture tests pass. Full acceptance remains incomplete.**\n\nThe current code commit is `ac5fc23b75963c1b5a28294cbda5bdb90db8d893`, tree `150e7f079b0133d9436f8bc03f4256b3be1ef195`, with sole parent `a81628ec65cd2d1946ff00dd6cd2b44725166a70`. Independent receiving verified 4,891 tracked files and 225,267,918 source bytes: four reviewed test-file changes and 4,887 unchanged files. Both mandatory full commands are **NOT_RUN_ON_THIS_COMMIT**. The earlier full r11 remains **FAIL/UNKNOWN**.\n\nThis directory preserves accepted source/control metadata, permitted closed captures and static preparation history. Its name identifies the completion evidence stream; it is not a statement that the remaining acceptance work passed.\n\n## Contents\n\n1. [Source and publication](#source-and-publication)\n2. [Tests and remaining acceptance](#tests-and-remaining-acceptance)\n3. [Historical scope](#historical-scope)\n4. [Inventory and byte identity](#inventory-and-byte-identity)\n5. [Typed acquisition gates](#typed-acquisition-gates)\n6. [Transparent representation and reconstruction](#transparent-representation-and-reconstruction)\n7. [Resources and cleanup](#resources-and-cleanup)\n8. [Package boundary and receiving](#package-boundary-and-receiving)\n\n## Source and publication\n\nTable 1. Current Source12 proof.\n\n| Property | Accepted result |\n|---|---|\n| Code PR | Existing PR666 |\n| Commit | `ac5fc23b75963c1b5a28294cbda5bdb90db8d893` |\n| Tree | `150e7f079b0133d9436f8bc03f4256b3be1ef195` |\n| Sole parent | `a81628ec65cd2d1946ff00dd6cd2b44725166a70` |\n| Tracked files | 4,891 |\n| Total source bytes | 225,267,918 |\n| Changed files | Four API test files |\n| Unchanged files | 4,887 |\n| Production-file changes | None |\n| Full commands on this commit | NOT_RUN |\n\nCommit25 passed its original native closure and independent semantic receiving: 14 commands, 28 captures, 13 input maps and all 4,891 index rows. Push19 passed through the unchanged native publication gate: 10 commands, 20 captures, one selected commit, eight objects and four blobs totaling 84,983 bytes. Its separate public readback verified the remote commit/tree, parent, PR head and exact four public file bodies. A snapshot that still says public readback pending is preserved as its original pre-readback state.\n\nThe Source freezer was reviewed as DATA source, bound to the accepted committed code, and executed once. Its synchronous original child returned 0. Independent receiving compared the SHA-256 source map, Git blob map, full index, public code and baseline. Its 4 accepted outputs preserve complete metadata for every tracked file. The evidence author did not traverse or copy working Source payloads.\n\nUseful original roles in `source-bindings.json` are:\n\n- `source12/commit25/scoped-root-acceptance.json`\n- `source12/push19/scoped-root-acceptance.json`\n- `source12/publication/public-readback.json`\n- `source12/final-binding/root-source-final-freeze.json`\n- `source12/final-binding/source-final-input-sha256.json`\n- `source12/final-binding/source-final-git-map.json`\n- `source12/final-binding/source-final-index.txt`\n- `source12/final-binding/root-source-acceptance.json`\n\nThese are logical reconstruction roles. The actual published files are content-addressed payloads recorded by the bindings; the logical role names are not literal subdirectories in this package.\n\n## Tests and remaining acceptance\n\nTable 2. Accepted outcomes remain limited to their actual scope.\n\n| Event | Actual result and limit |\n|---|---|\n| Producer7 | Original preparation PASS/CLOSED, 12 commands/24 command captures; later consumers do not inherit closure or full qualification |\n| Full r11 | FAIL/UNKNOWN; default test exit 1; tagged full NOT_RUN; retained custody prevents a whole-run closure claim |\n| Scoped r11 API receiving | Original API FAIL/CLOSED, DATA receiving PASS, exactly 10 permitted captures; no whole-run, CLI, Source or cache release |\n| Stage61 | FAIL/CLOSED setup failure, 22 of 29 commands, 44 captures; selected focused tests did not run |\n| Stage62 | FAIL/CLOSED, 3 of 12 commands, 6 captures; selected default roots 7 PASS + 1  FAIL; tagged NOT_RUN |\n| Stage63 | PASS/CLOSED, 15 commands/30 captures; exactly 8 default and 8 tagged focused API roots pass |\n| ACK decision candidate | Nine isolated decision cases PASS; candidate not applied to runtime and r11 cause not proved |\n| Module-cache copy | COPIED/CLOSED metadata for 3,778 files/105,167,881 bytes; no full qualification transfer |\n| Expected negative | NOT_BOUND/NOT_RUN; requires separately accepted full commands |\n\nStage63 independently received the exact four final postimages, 14 input maps with 16 observed inputs each, the sole authorized two-file apply transition, clean formatting/whitespace and unchanged precommit HEAD/index. The combined four-file diff was checked against the exact public parent. The two corrected install-planning tests, including the default-scope and global-daemonless cases, are planning tests. **They are not the two mandatory canonical environment-control checks.**\n\nThe fixed general native audit field `tests_executed=false` states that the DATA receiver itself ran no tests. Stage63's separate semantic acceptance explicitly verifies the original native focused tests. Preserve both records with their respective meanings.\n\nThe mandatory full commands remain unchanged:\n\n```bash\ngo build ./... && go vet ./... && go test -count=1 -timeout 5m ./...\ngo test -tags=test_state_path_env -count=1 -timeout 5m ./internal/api/ ./internal/cli/\n```\n\nThe complete 44 mandatory observations, 22 per mode, remain unqualified on the current commit. This includes the 14 migration and 2 canonical environment-control checks for each mode and the agreed stderr scenarios within the full acceptance contract. No focused result, Source map, successful build, cache copy or publication outcome substitutes for either full command.\n\nThe frozen materializer writes the legacy field:\n\n```json\n\"primary_full_results\": \"NOT_RECEIVED_IN_THIS_PREPARATION_PACKET\"\n```\n\nThat field has a narrow preparation-packet meaning. It does not erase the already known r11 FAIL/UNKNOWN, does not assert that no earlier full run occurred, and does not promote focused PASS to full PASS. Current acceptance is stated here and in the separate reviewed publication-time receiving/resource record.\n\n## Historical scope\n\nThe recovered 717CLI aggregate is712 PASS/5 SKIP in its historical scope. It is not a current complete full run. Exact recovered commit identities remain:\n\n- `33eaf8af8fc46cb231f48c70f4775922393245b1`\n- `06f77b3856e43ec5e8e3736123aedb896ae58817`\n\nTheir existing `historical-cli717-recovery-20261128` and `recovered-cli-commits-20261128` packages are retained separately; their payloads are not copied again here. The older full-v8 UNKNOWN remains a separate historical result. Earlier r7/r8/r9/r10 and producer4 restrictions, failed attempts and unresolved historical negative argv remain unchanged. The original r11 API result remains FAIL/CLOSED within its scoped receiving; the entire r11 remains FAIL/UNKNOWN.\n\nAn original RDC session follow-up of NoSession is not closure proof. Where relevant, this package preserves it separately from the original process object, synchronous child return, native/stream closure and independent DATA receiving.\n\n## Inventory and byte identity\n\nTable 3. Frozen logical composition before materialization.\n\n| Item | Count or bytes |\n|---|---:|\n| Logical evidence rows | 516 |\n| Logical original bytes | 51,382,456 |\n| Exact existing public references | 159 |\n| New logical materializer input rows | 357 |\n| New logical input bytes | 45,700,487 |\n| Distinct new original fingerprints | 333 |\n| Internal duplicate logical rows | 24 |\n| Mandatory typed gates | 59 |\n| Explicit private input roles | 38 |\n| Expected reconstructed originals, including the materializer inventory | 358 |\n\nThe actual materialized manifest determines the final physical file count and published byte total. These must not be inferred from the distinct-original count because publication suffixes and transparent templates are separately bound.\n\nAll159 public references retain the existing exact source-binding-reference contract against docs commit `80660ea427128f8fff07ccf8fed51d40d6b7f639`. The chain is 68 references from the restored base, 59 more from the stage63 continuation and 32 more from commit25/push19. The four candidate postimages remain in the materialized composition even though the same bytes are now independently verified in public code. No new code-file overlay or reconstruction type was introduced.\n\nReference equality is content equality only. It transfers no producer, Source, cache, test or closure qualification. Empty and repeated captures remain distinct logical rows. Each new original retains its size, SHA, source path, typed gate and authoring scope; identical physical payloads may be stored once.\n\nThe two exact JSON inputs to the accepted85-row static review are preserved as lineage originals. Other intermediate working dumps are represented by their retained rows, pins, scope and statuses instead of duplicated wholesale. Candidate NOT_EXECUTED/NOT_BOUND snapshots are not rewritten after later successful execution.\n\n## Typed acquisition gates\n\nAll59 listed gates are mandatory and must be checked before any future original acquisition. A gate matches the exact control-file SHA and exact JSON value types/values for the selected top-level fields. Selected nested arrays and objects compare in full. The original-controller gates remain mandatory even when no row points to them directly; native capture rows also rely on these original return/reaping/handle-close predicates.\n\nThe scope is explicit:\n\n- Static gates admit only enumerated immutable DATA or source files, with exact pins. They grant no execution.\n- Native audit and original-controller gates admit only the exact closed command captures and controls.\n- The r11 control snapshot admits only named JSON controls. It grants no raw stream, Source, cache, image or new-wait authority.\n- The scoped API receiving admits its exact ten captures only.\n- Source receiving admits the four output metadata files and accepted proof records; Source payload and installed/compiled binaries are excluded.\n- The new cleanup review admits exactly the plan, mover source and static review record. Its 989 movable payload files are not evidence inputs. Its static acceptance does not assert that movement or the later postcheck completed.\n\nNo native scanner, publication gate, custody predicate, budget or required command was changed by evidence preparation. No Source/cache/image traversal, PID probing, new waits, imports or native execution was performed by the evidence author.\n\n## Transparent representation and reconstruction\n\nOriginal bytes are either stored exactly or represented by reversible explicit role substitutions. Each source-binding row records original and published bytes/SHA, the exact marker, role, transform and occurrence count. Substitution uses the unchanged materializer's longest-first literal rules. Every inverse must restore the original fingerprint exactly.\n\nThe 38 private input values are excluded from the public originals. Public definitions contain descriptions, UTF-8 lengths, hashes and exact source scope only. The frozen predecessor inputs remain unchanged. Revision 2 renames only the approved-work-area role to `completion_work_area`, retaining its exact 14-byte value and the same replacement path bytes; the other 32 predecessor key/value pairs are unchanged. This avoids a service-marker collision in an existing lineage original without modifying that original. Five additional roles represent two complete synthetic launcher filenames, two entire quoted Go diagnostic format strings and one entire encoded Python match clause. There is no broad drive-prefix, printf, regex or variable/colon exemption. These representations grant no host, filesystem or runtime authority.\n\nRepresentation approval grants no filesystem or runtime authority. The current R runtime placement proposal is optional and awaits a user decision. Previously permitted trash use is separate. Source, Product and durable results remain in the D workspace; installed tools stay at their existing C/E/Q locations. Volume type/capacity observations do not prove RAM backing, performance or reboot persistence. No literal machine paths are needed in this README; exact proposal metadata is preserved through the bindings.\n\nThe first completion materialization attempt was received as **FAIL before output creation**. Its unchanged classifier found a synthetic launcher path while checking an original control file. A separate DATA diagnostic then verified all 59 gates and all 357 input pins plus the inventory: it identified 31 exact unmatched occurrences and one existing lineage-marker collision. The five new complete literals cover those occurrences as 13 + 13 + 2 + 2 + 1; the key-only rename addresses the collision. This is diagnostic coverage, not a claim that revision 2 has already materialized. The failed inventory and its six-file candidate remain preserved unchanged through separate receiving records.\n\n`representation_revision` in the materializer inventory contains exact predecessor role definitions, private-input fingerprint and public README text. Its explicit inverse restores the prior inventory and README fingerprints byte for byte. The 516 logical rows, 357 input rows, 159 public references and 59 typed gates are unchanged. No new payload is admitted by this representation correction.\n\nThe materializer validates the exact full input role-key set. The reconstruction script instead requires **only the actually used subset** emitted in `source-bindings.json`; do not assume that all 38 keys should be passed to it. Supply exact operator values matching the published fingerprints.\n\nFor example, after verifying the manifest and bindings and preparing that exact used subset:\n\n```bash\npython reconstruct_sources.py --roles-json operator-used-roles.json --output new-restored-directory\n```\n\nUse a fresh absent directory in the approved workspace. Reconstruction validates every original before creating outputs, writes only new files and creates its own `reconstruction-receipt.json`. It executes none of the restored scripts. Existing public references are reconstructed separately from their pinned package bindings; their bytes and original fingerprints must match before use.\n\nThe selected materializer remains `882ff10082583b99c46d276ccec56f329509d288bbd6cefcd48e3db8641578d3`. The reviewed renderer source is the already published 7555-byte script with SHA `caba50b70096244f86345d06ef2fda4cff6b87ef9532018ec9eba5d2b06a9b7b`. Materialization changes only its single bindings-SHA assignment for this package.\n\n## Resources and cleanup\n\nSource11/r11 and consumer-related producer7 resources remain HELD where original custody is unresolved. Earlier held scopes are unchanged. The current Source12 working copy, installed tools, Products, compiled helpers, caches, common Git storage and shared worktrees are outside the evidence author's cleanup authority.\n\nPreviously accepted reconstruction and published-copy moves are preserved with their own exact scopes. The new four-directory cleanup plan covers989 disposable DATA-copy files/99,035,746 bytes: 435published packet files, 552 reconstructed originals and 2reconstruction receipts. Its static plan/mover review requires actual exact-set/hash preflight before the first move. A later actual move receipt and independent postcheck belong to direct receiving records; the static gate's `new_move_executed=false` snapshot is retained unchanged. No permanent deletion or trash emptying is claimed.\n\nThe author confirmed no acquisition row, gate path or selected renderer dependency under those four old local packet/reconstruction roots. The renderer uses the public DOCS counterpart and original evidence inputs remain in place. This dependency check is not a global PID or liveness claim.\n\n## Package boundary and receiving\n\nThe frozen input boundary ends with accepted code publication, Source12 freeze, their cumulative root actions, and the explicitly admitted static cleanup plan/mover/review. Later report preparation, actual cleanup, materialization, independent reconstruction and Docs-publication outcomes are supplied as direct receiving records or final PR proof, not silently added to this input inventory.\n\nThe public-facing resource record is supplied separately as `acceptance-final-completion-receiving-20261129/resource-state.json`. Current Source and focused/publication success must remain distinguishable from outstanding full and negative acceptance. This package does not merge either PR, change foreign report sections, force-push, reclassify historical failures or authorize a new runtime environment.\n"
+    },
+    {
+      "op": "add",
+      "path": "/representation_revision",
+      "before_present": false,
+      "after": {
+        "schema": "acceptance-completion-explicit-representation-revision-v2",
+        "status": "PREPARED_NOT_MATERIALIZED",
+        "predecessor_inventory": {
+          "bytes": 933937,
+          "sha256": "ada27e0d8c541e6bbaf59f4eeb83f528e2c057d09c49cb3624f7c0e80c75fa24"
+        },
+        "predecessor_public_readme": {
+          "bytes": 15587,
+          "sha256": "783ba4e9828ea445c96355f87d89c86a7bed0ebbe280964759ef605bc824285c"
+        },
+        "predecessor_candidate_manifest": {
+          "path": "artifact-manifest.json",
+          "bytes": 2048,
+          "sha256": "21b5fc33aebfc96566a138b21872845f8d61e0e659145ee4c120020f444977c8"
+        },
+        "actual_predecessor_result": {
+          "status": "FAIL_CLOSED_BEFORE_OUTPUT_CREATION",
+          "record": {
+            "key": "completion-v2-attempt1-failure",
+            "path": "@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\completion-materializer-attempt1-failure-v1.json",
+            "bytes": 10188,
+            "sha256": "174a2e7e71d42368f8f859137f944fe5bda24fa8588085954c0598ec5a61333e"
+          },
+          "partial_outputs_created": false,
+          "original_call_replayed": false
+        },
+        "diagnostic": {
+          "key": "completion-v2-diagnostic",
+          "path": "@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\completion-materializer-role-diagnostic-v1.json",
+          "bytes": 16790,
+          "sha256": "0a3ab8782133d25941d47612d0e58af3598ab470c949470bfbab433f970f1dfe",
+          "gates_verified": 59,
+          "logical_inputs_verified": 357,
+          "originals_including_inventory_scanned": 358,
+          "unmapped_occurrences": 31,
+          "existing_marker_collisions": 1,
+          "no_source_classifier_gate_change": true
+        },
+        "role_revision": {
+          "old_count": 33,
+          "new_count": 38,
+          "rename": {
+            "old": "approved_work_area",
+            "new": "completion_work_area",
+            "value_bytes": 14,
+            "value_sha256": "0d00d6e3361faa70341f30c831fd9392da3de54ba54c6d7177be768d6cdab4c7",
+            "value_unchanged": true,
+            "replacement_path_bytes_unchanged": true,
+            "old_marker_collision_role": "lineage/static85/static-inputs-v1.json",
+            "root_approved_key_only_rename": true
+          },
+          "unchanged_key_value_pairs": 32,
+          "added_roles": [
+            {
+              "name": "synthetic_cursor_launcher_path",
+              "utf8_bytes": 34,
+              "sha256": "3ba1dcfdb39790018661da97fe751bb4563c6506c563084f4f280cf9e6d00d2a",
+              "diagnostic_occurrences": 13
+            },
+            {
+              "name": "synthetic_claude_launcher_path",
+              "utf8_bytes": 51,
+              "sha256": "43e0abc4dd290583926b576fd114cad4d3913b5320ea5d9e96b7e1863cb8e542",
+              "diagnostic_occurrences": 13
+            },
+            {
+              "name": "go_daemon_event_missing_format",
+              "utf8_bytes": 40,
+              "sha256": "02947dab2826c732a8cee4462e7553e005cba4478d9cb10afe3d6f4c6b03a0d4",
+              "diagnostic_occurrences": 2
+            },
+            {
+              "name": "go_daemon_body_missing_format",
+              "utf8_bytes": 39,
+              "sha256": "c939d7ca78d3ed9a905a4310481da459cd42ebe145a14dd39b547b9861490187",
+              "diagnostic_occurrences": 2
+            },
+            {
+              "name": "encoded_timing_python_match_clause",
+              "utf8_bytes": 35,
+              "sha256": "e6fb6262f617bed6e59f4ef2bda793e2d4109d7694556f0bc8de1a06f0396dfa",
+              "diagnostic_occurrences": 1
+            }
+          ],
+          "private_values_included": false
+        },
+        "previous_fields": {
+          "required_roles": {
+            "approved_work_area": {
+              "description": "Original approved work-area directory, explicitly supplied.",
+              "utf8_bytes": 14,
+              "sha256": "0d00d6e3361faa70341f30c831fd9392da3de54ba54c6d7177be768d6cdab4c7"
+            },
+            "approved_work_area_forward": {
+              "description": "Exact explicit predecessor role value, retained unchanged for reversible DATA representation only.",
+              "utf8_bytes": 14,
+              "sha256": "3dbf50362e6a1f47d64fe93a353da64cf2f18bd3080b40292082dc47e0ba28a7"
+            },
+            "git_installation_home": {
+              "description": "Original Git installation directory.",
+              "utf8_bytes": 20,
+              "sha256": "8884328d9ed9eabfa5ccabf3436c90dd88314716c2f1b04daa83d6114ec3bb95"
+            },
+            "go_distribution_root": {
+              "description": "Original Go distribution root.",
+              "utf8_bytes": 23,
+              "sha256": "717ffa5e8947c83c3b2dfc0375daf5775e9a222d5c4d5dc91281d0d9b6e224b2"
+            },
+            "native_powershell_work_area": {
+              "description": "Original preserved PowerShell work-area directory.",
+              "utf8_bytes": 10,
+              "sha256": "e50c92758e5e3317e2575476e44a2d32bc0d06bbb371f43b7a5a198b9332d204"
+            },
+            "native_toolchain_root": {
+              "description": "Original native compiler/toolchain root in backslash spelling, distinct from the Go distribution.",
+              "utf8_bytes": 9,
+              "sha256": "e0afc000c537d0ab4a75b80fdd044a5e4bd1503bf0649762c16694334c3bd04a"
+            },
+            "native_toolchain_root_forward": {
+              "description": "Exact explicit predecessor role value, retained unchanged for reversible DATA representation only.",
+              "utf8_bytes": 9,
+              "sha256": "867abc65b2c1f78f77f662c0ff8b686d36a34bf976dd289d7cc5ead8d89d92c6"
+            },
+            "native_user_profile": {
+              "description": "Original user-profile directory.",
+              "utf8_bytes": 14,
+              "sha256": "c7807bfac4194ed86bb7b3ed699152e19df32fa39113c185a51ed48d6d681587"
+            },
+            "orchestrarium_installation_root": {
+              "description": "Original installed Orchestrarium root.",
+              "utf8_bytes": 15,
+              "sha256": "c3aeec448aaff5d0d0242d1aab6e0ed464504dc158794e12acd73cbce46b31c2"
+            },
+            "program_files_32": {
+              "description": "Original 32-bit Program Files directory.",
+              "utf8_bytes": 22,
+              "sha256": "457757d025aea8ba66d6c3bfbea21dd2ae7e449f9482a0e7c71b8f529b8412ad"
+            },
+            "program_files_64": {
+              "description": "Original 64-bit Program Files directory.",
+              "utf8_bytes": 16,
+              "sha256": "c35aed82a5db83519ebe7a0d83da98fe924f2c162350379a1fa2c21501d3519e"
+            },
+            "replay_trash_base": {
+              "description": "Original trash base recorded in the closed duplicate move.",
+              "utf8_bytes": 8,
+              "sha256": "d718e5780c3b2dcb385d043eb51a69a431ece07d58995dfd26ce67facb565654"
+            },
+            "windows_system_root": {
+              "description": "Original Windows system directory.",
+              "utf8_bytes": 10,
+              "sha256": "4c754b6dc9cd24a7e1a0801560911fbf9a832bf0f5b3bcba0f3844a71356489c"
+            },
+            "proposed_ram_temp_root": {
+              "description": "Exact explicit predecessor role value, retained unchanged for reversible DATA representation only.",
+              "utf8_bytes": 6,
+              "sha256": "a45ed82c0cc21471765f91aa16df5b7a9a713d69f1b1e606c194ff7cb84a8ce3"
+            },
+            "proposed_ram_run_root": {
+              "description": "Exact explicit predecessor role value, retained unchanged for reversible DATA representation only.",
+              "utf8_bytes": 6,
+              "sha256": "49ea72c37dac1c38e1a0026e511855c2c0b7671eb8f3db9956dc366b9ab6a0a5"
+            },
+            "rejected_system_drive_temp_root": {
+              "description": "Exact explicit predecessor role value, retained unchanged for reversible DATA representation only.",
+              "utf8_bytes": 7,
+              "sha256": "f6a6788705af88c80080a9e29fcbb6b344e3fd1013bc319f6f4cd4c0cd6ae82c"
+            },
+            "rejected_ram_sibling_root": {
+              "description": "Exact explicit predecessor role value, retained unchanged for reversible DATA representation only.",
+              "utf8_bytes": 8,
+              "sha256": "1de4a07e117aed974d98984e399d2828e7b38af59cc85d5b27e3e34253d436df"
+            },
+            "crypto_packet_key_source": {
+              "description": "Whole module-relative source filename metadata, non-secret, preserved with exact fingerprint and reversible substitution.",
+              "utf8_bytes": 57,
+              "sha256": "94c0030e6e3aed82294607a7f6feb31e3ac928a3f4bea49cff40c290e6fe5995"
+            },
+            "crypto_packet_key_test_source": {
+              "description": "Whole module-relative test-source filename metadata, non-secret, preserved with exact fingerprint and reversible substitution.",
+              "utf8_bytes": 62,
+              "sha256": "482ade8579045982ec12cf10eded7a3473e1d0945df2ab6f04cf6fa7ff20857d"
+            },
+            "diagnostic_fixture_windows_backslash": {
+              "description": "Exact synthetic Windows fixture directory in the preserved classifier diagnostic; prefix is restricted to this named fixture.",
+              "utf8_bytes": 19,
+              "sha256": "7d4d199b3f71c18dafaba6092422269bae91ada6b738933ec6c7cfe116e5b0c0",
+              "source_role_path": "diagnostics/materializer-v2/diagnose_classifier.py",
+              "source_sha256": "2c7dcb64d4af97526af1324b97a52cf5e80e0d96793904daeaddae11d19b19d6",
+              "source_lines": [
+                94,
+                96,
+                97,
+                98,
+                104,
+                105
+              ],
+              "representation_only": true,
+              "execution_authority": false
+            },
+            "diagnostic_fixture_windows_forward": {
+              "description": "Exact forward-slash spelling of the same named synthetic fixture directory.",
+              "utf8_bytes": 19,
+              "sha256": "4ec075cb6f2c9b201dd3ba88f73c5f2400172547ea159daaaea359a14c8bc9c4",
+              "source_role_path": "diagnostics/materializer-v2/diagnose_classifier.py",
+              "source_sha256": "2c7dcb64d4af97526af1324b97a52cf5e80e0d96793904daeaddae11d19b19d6",
+              "source_lines": [
+                95
+              ],
+              "representation_only": true,
+              "execution_authority": false
+            },
+            "diagnostic_fixture_alternate_drive": {
+              "description": "Exact alternative-drive fixture in the preserved classifier diagnostic.",
+              "utf8_bytes": 19,
+              "sha256": "a17f5e91b6c3ae9a3559ea4a535ae6d93aa44570544aa946c9d4a5d16314edc5",
+              "source_role_path": "diagnostics/materializer-v2/diagnose_classifier.py",
+              "source_sha256": "2c7dcb64d4af97526af1324b97a52cf5e80e0d96793904daeaddae11d19b19d6",
+              "source_lines": [
+                99
+              ],
+              "representation_only": true,
+              "execution_authority": false
+            },
+            "diagnostic_bare_scheme_specimen": {
+              "description": "Whole synthetic one-letter scheme specimen; no general URL or drive exemption.",
+              "utf8_bytes": 20,
+              "sha256": "ad99eac5738d6239d993c1a70f819d1c3d0b54b142920b4cf9d7b85a98213f87",
+              "source_role_path": "diagnostics/materializer-v2/diagnose_classifier.py",
+              "source_sha256": "2c7dcb64d4af97526af1324b97a52cf5e80e0d96793904daeaddae11d19b19d6",
+              "source_lines": [
+                100
+              ],
+              "representation_only": true,
+              "execution_authority": false
+            },
+            "diagnostic_bare_regex_specimen": {
+              "description": "Whole synthetic bare regex specimen; no general regex or drive exemption.",
+              "utf8_bytes": 8,
+              "sha256": "14322c8fd17b72d1e49949d19fb22c49f7fbf83ec6fffd55c7b2160f41323eaf",
+              "source_role_path": "diagnostics/materializer-v2/diagnose_classifier.py",
+              "source_sha256": "2c7dcb64d4af97526af1324b97a52cf5e80e0d96793904daeaddae11d19b19d6",
+              "source_lines": [
+                103
+              ],
+              "representation_only": true,
+              "execution_authority": false
+            },
+            "diagnostic_complete_utc_validator_anchored": {
+              "description": "Exact complete anchored UTC validation regex from the preserved diagnostic; prevents a shorter specimen role from splitting the quoted validator.",
+              "utf8_bytes": 33,
+              "sha256": "93e535c6995bbc80060e7d142107a460de00c431fc3dd798509819bd8d1a5ef8",
+              "source_role_path": "root-data-tools/acceptance-checkpoint-role-collision-diagnostic-v2.json",
+              "source_sha256": "827e49a80e462f4cab09ae22fb59628a21931b23bc4ff4f0e537ce7cbce71eca",
+              "matching_scope": "Exact complete nonsecret syntactic specimen and only the unchanged materializer's existing encoding variants; longest-first substitution.",
+              "representation_only": true,
+              "execution_authority": false
+            },
+            "diagnostic_complete_utc_validator_unanchored": {
+              "description": "Exact complete unanchored UTC validation regex from the preserved diagnostic; prevents a shorter specimen role from splitting the quoted validator.",
+              "utf8_bytes": 31,
+              "sha256": "dc445df9d721148bcb9c590c34219497fd8363973f2ad3693a0f0c4aa8ae3645",
+              "source_role_path": "root-data-tools/acceptance-checkpoint-role-collision-diagnostic-v2.json",
+              "source_sha256": "827e49a80e462f4cab09ae22fb59628a21931b23bc4ff4f0e537ce7cbce71eca",
+              "matching_scope": "Exact complete nonsecret syntactic specimen and only the unchanged materializer's existing encoding variants; longest-first substitution.",
+              "representation_only": true,
+              "execution_authority": false
+            },
+            "optional_replay_volume_root_literal": {
+              "description": "Entire single-quoted optional volume-root literal in preserved cleanup source; quotes are part of the exact value. No bare drive-root mapping or execution authorization.",
+              "utf8_bytes": 5,
+              "sha256": "1c0440e71ab5ef2848dcb793c643526bab2f4e1d1bb7cb0640e93b12fa4fbfc5",
+              "source_role_path": "root-data-tools/acceptance-checkpoint-role-collision-diagnostic-v2.json",
+              "source_sha256": "827e49a80e462f4cab09ae22fb59628a21931b23bc4ff4f0e537ce7cbce71eca",
+              "matching_scope": "Exact complete nonsecret syntactic specimen and only the unchanged materializer's existing encoding variants; longest-first substitution.",
+              "representation_only": true,
+              "execution_authority": false
+            },
+            "encoded_python_path_sha_membership_clause": {
+              "description": "Entire exact JSON-escaped Python membership-clause specimen including its encoded line ending; no variable-name or colon exemption.",
+              "utf8_bytes": 35,
+              "sha256": "3fc0374ada13b871169fce7ff70642677969ca257bb641ae244ab5bea8b1cdf0",
+              "source_role_path": "root-data-tools/acceptance-checkpoint-role-collision-diagnostic-v2.json",
+              "source_sha256": "827e49a80e462f4cab09ae22fb59628a21931b23bc4ff4f0e537ce7cbce71eca",
+              "matching_scope": "Exact complete nonsecret syntactic specimen and only the unchanged materializer's existing encoding variants; longest-first substitution.",
+              "representation_only": true,
+              "execution_authority": false
+            },
+            "proposed_current_ram_run_root": {
+              "description": "Exact proposed current run root, represented only; no filesystem or runtime admission.",
+              "utf8_bytes": 6,
+              "sha256": "1c61e03e235328cee0a2725c9e9720062dc6cd251af3c93546ca3ade7b66edff"
+            },
+            "proposed_current_ram_temp_root": {
+              "description": "Exact proposed current temporary root, represented only; no filesystem or runtime admission.",
+              "utf8_bytes": 5,
+              "sha256": "22d9ceb08cb4e16489a603774f0099aeb975c7463d48989d7fed02c677ea76c5"
+            },
+            "observed_data_volume_json_literal": {
+              "description": "Whole quoted JSON data-volume metadata literal; never an unquoted drive-prefix exemption.",
+              "utf8_bytes": 6,
+              "sha256": "fe65bda68f0cf074a765bb59986089c9744d28a5d37b08a00e91d0754243a3e7"
+            },
+            "observed_replay_volume_json_literal": {
+              "description": "Whole quoted JSON replay-volume metadata literal; never an unquoted drive-prefix exemption.",
+              "utf8_bytes": 6,
+              "sha256": "d51787031d86930cb86f2b890fdf6cb11b67e45354df03a44f08ae188a7162f6"
+            },
+            "observed_data_volume_ps_literal": {
+              "description": "Whole single-quoted PowerShell data-volume metadata literal; never an unquoted drive-prefix exemption.",
+              "utf8_bytes": 5,
+              "sha256": "98877b45b1a4ff3afc328b775e495daddd6d0cc0e10e6de38695ce0c1e039451"
+            }
+          },
+          "private_roles_input_pin": {
+            "path": "@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-completion-explicit-roles-candidate-v2.json",
+            "bytes": 1858,
+            "sha256": "9029edc10a4f2ef4cc7c57f77224947073bbc31261f4579d17df3af293acd9f3"
+          },
+          "public_readme": "# Acceptance completion evidence — 29 November 2026\n\n**Exact Source12 is published and the selected fixture tests pass. Full acceptance remains incomplete.**\n\nThe current code commit is `ac5fc23b75963c1b5a28294cbda5bdb90db8d893`, tree `150e7f079b0133d9436f8bc03f4256b3be1ef195`, with sole parent `a81628ec65cd2d1946ff00dd6cd2b44725166a70`. Independent receiving verified 4,891 tracked files and 225,267,918 source bytes: four reviewed test-file changes and 4,887 unchanged files. Both mandatory full commands are **NOT_RUN_ON_THIS_COMMIT**. The earlier full r11 remains **FAIL/UNKNOWN**.\n\nThis directory preserves accepted source/control metadata, permitted closed captures and static preparation history. Its name identifies the completion evidence stream; it is not a statement that the remaining acceptance work passed.\n\n## Contents\n\n1. [Source and publication](#source-and-publication)\n2. [Tests and remaining acceptance](#tests-and-remaining-acceptance)\n3. [Historical scope](#historical-scope)\n4. [Inventory and byte identity](#inventory-and-byte-identity)\n5. [Typed acquisition gates](#typed-acquisition-gates)\n6. [Transparent representation and reconstruction](#transparent-representation-and-reconstruction)\n7. [Resources and cleanup](#resources-and-cleanup)\n8. [Package boundary and receiving](#package-boundary-and-receiving)\n\n## Source and publication\n\nTable 1. Current Source12 proof.\n\n| Property | Accepted result |\n|---|---|\n| Code PR | Existing PR666 |\n| Commit | `ac5fc23b75963c1b5a28294cbda5bdb90db8d893` |\n| Tree | `150e7f079b0133d9436f8bc03f4256b3be1ef195` |\n| Sole parent | `a81628ec65cd2d1946ff00dd6cd2b44725166a70` |\n| Tracked files | 4,891 |\n| Total source bytes | 225,267,918 |\n| Changed files | Four API test files |\n| Unchanged files | 4,887 |\n| Production-file changes | None |\n| Full commands on this commit | NOT_RUN |\n\nCommit25 passed its original native closure and independent semantic receiving: 14 commands, 28 captures, 13 input maps and all 4,891 index rows. Push19 passed through the unchanged native publication gate: 10 commands, 20 captures, one selected commit, eight objects and four blobs totaling 84,983 bytes. Its separate public readback verified the remote commit/tree, parent, PR head and exact four public file bodies. A snapshot that still says public readback pending is preserved as its original pre-readback state.\n\nThe Source freezer was reviewed as DATA source, bound to the accepted committed code, and executed once. Its synchronous original child returned 0. Independent receiving compared the SHA-256 source map, Git blob map, full index, public code and baseline. Its 4 accepted outputs preserve complete metadata for every tracked file. The evidence author did not traverse or copy working Source payloads.\n\nUseful original roles in `source-bindings.json` are:\n\n- `source12/commit25/scoped-root-acceptance.json`\n- `source12/push19/scoped-root-acceptance.json`\n- `source12/publication/public-readback.json`\n- `source12/final-binding/root-source-final-freeze.json`\n- `source12/final-binding/source-final-input-sha256.json`\n- `source12/final-binding/source-final-git-map.json`\n- `source12/final-binding/source-final-index.txt`\n- `source12/final-binding/root-source-acceptance.json`\n\nThese are logical reconstruction roles. The actual published files are content-addressed payloads recorded by the bindings; the logical role names are not literal subdirectories in this package.\n\n## Tests and remaining acceptance\n\nTable 2. Accepted outcomes remain limited to their actual scope.\n\n| Event | Actual result and limit |\n|---|---|\n| Producer7 | Original preparation PASS/CLOSED, 12 commands/24 command captures; later consumers do not inherit closure or full qualification |\n| Full r11 | FAIL/UNKNOWN; default test exit 1; tagged full NOT_RUN; retained custody prevents a whole-run closure claim |\n| Scoped r11 API receiving | Original API FAIL/CLOSED, DATA receiving PASS, exactly 10 permitted captures; no whole-run, CLI, Source or cache release |\n| Stage61 | FAIL/CLOSED setup failure, 22 of 29 commands, 44 captures; selected focused tests did not run |\n| Stage62 | FAIL/CLOSED, 3 of 12 commands, 6 captures; selected default roots 7 PASS + 1  FAIL; tagged NOT_RUN |\n| Stage63 | PASS/CLOSED, 15 commands/30 captures; exactly 8 default and 8 tagged focused API roots pass |\n| ACK decision candidate | Nine isolated decision cases PASS; candidate not applied to runtime and r11 cause not proved |\n| Module-cache copy | COPIED/CLOSED metadata for 3,778 files/105,167,881 bytes; no full qualification transfer |\n| Expected negative | NOT_BOUND/NOT_RUN; requires separately accepted full commands |\n\nStage63 independently received the exact four final postimages, 14 input maps with 16 observed inputs each, the sole authorized two-file apply transition, clean formatting/whitespace and unchanged precommit HEAD/index. The combined four-file diff was checked against the exact public parent. The two corrected install-planning tests, including the default-scope and global-daemonless cases, are planning tests. **They are not the two mandatory canonical environment-control checks.**\n\nThe fixed general native audit field `tests_executed=false` states that the DATA receiver itself ran no tests. Stage63's separate semantic acceptance explicitly verifies the original native focused tests. Preserve both records with their respective meanings.\n\nThe mandatory full commands remain unchanged:\n\n```bash\ngo build ./... && go vet ./... && go test -count=1 -timeout 5m ./...\ngo test -tags=test_state_path_env -count=1 -timeout 5m ./internal/api/ ./internal/cli/\n```\n\nThe complete 44 mandatory observations, 22 per mode, remain unqualified on the current commit. This includes the 14 migration and 2 canonical environment-control checks for each mode and the agreed stderr scenarios within the full acceptance contract. No focused result, Source map, successful build, cache copy or publication outcome substitutes for either full command.\n\nThe frozen materializer writes the legacy field:\n\n```json\n\"primary_full_results\": \"NOT_RECEIVED_IN_THIS_PREPARATION_PACKET\"\n```\n\nThat field has a narrow preparation-packet meaning. It does not erase the already known r11 FAIL/UNKNOWN, does not assert that no earlier full run occurred, and does not promote focused PASS to full PASS. Current acceptance is stated here and in the separate reviewed publication-time receiving/resource record.\n\n## Historical scope\n\nThe recovered 717CLI aggregate is712 PASS/5 SKIP in its historical scope. It is not a current complete full run. Exact recovered commit identities remain:\n\n- `33eaf8af8fc46cb231f48c70f4775922393245b1`\n- `06f77b3856e43ec5e8e3736123aedb896ae58817`\n\nTheir existing `historical-cli717-recovery-20261128` and `recovered-cli-commits-20261128` packages are retained separately; their payloads are not copied again here. The older full-v8 UNKNOWN remains a separate historical result. Earlier r7/r8/r9/r10 and producer4 restrictions, failed attempts and unresolved historical negative argv remain unchanged. The original r11 API result remains FAIL/CLOSED within its scoped receiving; the entire r11 remains FAIL/UNKNOWN.\n\nAn original RDC session follow-up of NoSession is not closure proof. Where relevant, this package preserves it separately from the original process object, synchronous child return, native/stream closure and independent DATA receiving.\n\n## Inventory and byte identity\n\nTable 3. Frozen logical composition before materialization.\n\n| Item | Count or bytes |\n|---|---:|\n| Logical evidence rows | 516 |\n| Logical original bytes | 51,382,456 |\n| Exact existing public references | 159 |\n| New logical materializer input rows | 357 |\n| New logical input bytes | 45,700,487 |\n| Distinct new original fingerprints | 333 |\n| Internal duplicate logical rows | 24 |\n| Mandatory typed gates | 59 |\n| Explicit private input roles | 33 |\n| Expected reconstructed originals, including the materializer inventory | 358 |\n\nThe actual materialized manifest determines the final physical file count and published byte total. These must not be inferred from the distinct-original count because publication suffixes and transparent templates are separately bound.\n\nAll159 public references retain the existing exact source-binding-reference contract against docs commit `80660ea427128f8fff07ccf8fed51d40d6b7f639`. The chain is 68 references from the restored base, 59 more from the stage63 continuation and 32 more from commit25/push19. The four candidate postimages remain in the materialized composition even though the same bytes are now independently verified in public code. No new code-file overlay or reconstruction type was introduced.\n\nReference equality is content equality only. It transfers no producer, Source, cache, test or closure qualification. Empty and repeated captures remain distinct logical rows. Each new original retains its size, SHA, source path, typed gate and authoring scope; identical physical payloads may be stored once.\n\nThe two exact JSON inputs to the accepted85-row static review are preserved as lineage originals. Other intermediate working dumps are represented by their retained rows, pins, scope and statuses instead of duplicated wholesale. Candidate NOT_EXECUTED/NOT_BOUND snapshots are not rewritten after later successful execution.\n\n## Typed acquisition gates\n\nAll59 listed gates are mandatory and must be checked before any future original acquisition. A gate matches the exact control-file SHA and exact JSON value types/values for the selected top-level fields. Selected nested arrays and objects compare in full. The original-controller gates remain mandatory even when no row points to them directly; native capture rows also rely on these original return/reaping/handle-close predicates.\n\nThe scope is explicit:\n\n- Static gates admit only enumerated immutable DATA or source files, with exact pins. They grant no execution.\n- Native audit and original-controller gates admit only the exact closed command captures and controls.\n- The r11 control snapshot admits only named JSON controls. It grants no raw stream, Source, cache, image or new-wait authority.\n- The scoped API receiving admits its exact ten captures only.\n- Source receiving admits the four output metadata files and accepted proof records; Source payload and installed/compiled binaries are excluded.\n- The new cleanup review admits exactly the plan, mover source and static review record. Its 989 movable payload files are not evidence inputs. Its static acceptance does not assert that movement or the later postcheck completed.\n\nNo native scanner, publication gate, custody predicate, budget or required command was changed by evidence preparation. No Source/cache/image traversal, PID probing, new waits, imports or native execution was performed by the evidence author.\n\n## Transparent representation and reconstruction\n\nOriginal bytes are either stored exactly or represented by reversible explicit role substitutions. Each source-binding row records original and published bytes/SHA, the exact marker, role, transform and occurrence count. Substitution uses the unchanged materializer's longest-first literal rules. Every inverse must restore the original fingerprint exactly.\n\nThe33 private input values are excluded from the public originals. Public definitions contain descriptions, UTF-8 lengths and hashes only. The old28 values, the later30 values and the final33 values remain exact across their predecessor files. The final additions are two proposed runtime-root representations and three whole quoted volume-metadata/command literals. There is no broad drive-prefix exemption. The fixed non-secret filename and synthetic diagnostic representations remain narrow and independently fingerprinted.\n\nRepresentation approval grants no filesystem or runtime authority. The current R runtime placement proposal is optional and awaits a user decision. Previously permitted trash use is separate. Source, Product and durable results remain in the D workspace; installed tools stay at their existing C/E/Q locations. Volume type/capacity observations do not prove RAM backing, performance or reboot persistence. No literal machine paths are needed in this README; exact proposal metadata is preserved through the bindings.\n\nThe materializer validates the exact full input role-key set. The reconstruction script instead requires **only the actually used subset** emitted in `source-bindings.json`; do not assume that all 33 keys should be passed to it. Supply exact operator values matching the published fingerprints.\n\nFor example, after verifying the manifest and bindings and preparing that exact used subset:\n\n```bash\npython reconstruct_sources.py --roles-json operator-used-roles.json --output new-restored-directory\n```\n\nUse a fresh absent directory in the approved workspace. Reconstruction validates every original before creating outputs, writes only new files and creates its own `reconstruction-receipt.json`. It executes none of the restored scripts. Existing public references are reconstructed separately from their pinned package bindings; their bytes and original fingerprints must match before use.\n\nThe selected materializer remains `882ff10082583b99c46d276ccec56f329509d288bbd6cefcd48e3db8641578d3`. The reviewed renderer source is the already published 7555-byte script with SHA `caba50b70096244f86345d06ef2fda4cff6b87ef9532018ec9eba5d2b06a9b7b`. Materialization changes only its single bindings-SHA assignment for this package.\n\n## Resources and cleanup\n\nSource11/r11 and consumer-related producer7 resources remain HELD where original custody is unresolved. Earlier held scopes are unchanged. The current Source12 working copy, installed tools, Products, compiled helpers, caches, common Git storage and shared worktrees are outside the evidence author's cleanup authority.\n\nPreviously accepted reconstruction and published-copy moves are preserved with their own exact scopes. The new four-directory cleanup plan covers989 disposable DATA-copy files/99,035,746 bytes: 435published packet files, 552 reconstructed originals and 2reconstruction receipts. Its static plan/mover review requires actual exact-set/hash preflight before the first move. A later actual move receipt and independent postcheck belong to direct receiving records; the static gate's `new_move_executed=false` snapshot is retained unchanged. No permanent deletion or trash emptying is claimed.\n\nThe author confirmed no acquisition row, gate path or selected renderer dependency under those four old local packet/reconstruction roots. The renderer uses the public DOCS counterpart and original evidence inputs remain in place. This dependency check is not a global PID or liveness claim.\n\n## Package boundary and receiving\n\nThe frozen input boundary ends with accepted code publication, Source12 freeze, their cumulative root actions, and the explicitly admitted static cleanup plan/mover/review. Later report preparation, actual cleanup, materialization, independent reconstruction and Docs-publication outcomes are supplied as direct receiving records or final PR proof, not silently added to this input inventory.\n\nThe public-facing resource record is supplied separately as `acceptance-final-completion-receiving-20261129/resource-state.json`. Current Source and focused/publication success must remain distinguishable from outstanding full and negative acceptance. This package does not merge either PR, change foreign report sections, force-push, reclassify historical failures or authorize a new runtime environment.\n"
+        },
+        "inverse": {
+          "field_replacements": [
+            "required_roles",
+            "private_roles_input_pin",
+            "public_readme"
+          ],
+          "source": "representation_revision.previous_fields",
+          "delete_top_level_field": "representation_revision",
+          "all_other_top_level_fields_unchanged": true,
+          "preserve_original_property_order": true,
+          "serialization": "JSON.stringify(restoredPlan,null,2) + one LF, UTF-8 without BOM",
+          "marker_lexical_substitutions": [
+            {
+              "pointer": "/existing_public_refs/2/source_binding/substitutions/0/marker",
+              "rule": "Encode each at-sign in this existing marker string with the standard JSON Unicode escape U+0040; no other string changes."
+            },
+            {
+              "pointer": "/existing_public_refs/7/source_binding/substitutions/0/marker",
+              "rule": "Encode each at-sign in this existing marker string with the standard JSON Unicode escape U+0040; no other string changes."
+            },
+            {
+              "pointer": "/existing_public_refs/7/source_binding/substitutions/1/marker",
+              "rule": "Encode each at-sign in this existing marker string with the standard JSON Unicode escape U+0040; no other string changes."
+            },
+            {
+              "pointer": "/existing_public_refs/8/source_binding/substitutions/0/marker",
+              "rule": "Encode each at-sign in this existing marker string with the standard JSON Unicode escape U+0040; no other string changes."
+            },
+            {
+              "pointer": "/existing_public_refs/30/source_binding/substitutions/0/marker",
+              "rule": "Encode each at-sign in this existing marker string with the standard JSON Unicode escape U+0040; no other string changes."
+            },
+            {
+              "pointer": "/existing_public_refs/30/source_binding/substitutions/1/marker",
+              "rule": "Encode each at-sign in this existing marker string with the standard JSON Unicode escape U+0040; no other string changes."
+            }
+          ],
+          "expected_inventory_bytes": 933937,
+          "expected_inventory_sha256": "ada27e0d8c541e6bbaf59f4eeb83f528e2c057d09c49cb3624f7c0e80c75fa24",
+          "expected_public_readme_bytes": 15587,
+          "expected_public_readme_sha256": "783ba4e9828ea445c96355f87d89c86a7bed0ebbe280964759ef605bc824285c",
+          "restored_data_must_not_be_executed": true
+        },
+        "unchanged_evidence": {
+          "logical_rows": 516,
+          "input_rows": 357,
+          "existing_public_refs": 159,
+          "typed_gates": 59,
+          "materializer_sha256": "882ff10082583b99c46d276ccec56f329509d288bbd6cefcd48e3db8641578d3",
+          "renderer_sha256": "caba50b70096244f86345d06ef2fda4cff6b87ef9532018ec9eba5d2b06a9b7b",
+          "source_commit": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+          "logical_rows_sha256": "ff0c728e769f8da6140f91f5eb8dc90382c2cc40cdbb2c462c0cdf18ea3f6de0"
+        },
+        "output_path_unchanged": true,
+        "output_freshness": "Original attempt failed before creation; ENOENT independently confirmed. New inventory pin is a new attempt, not replay of the old call.",
+        "new_logical_inputs_added": 0,
+        "root_receiving_records_are_separate": true
+      }
+    }
+  ],
+  "forward_inventory_bytes_exact": true,
+  "inverse_inventory_bytes_exact": true,
+  "before_public_readme": {
+    "bytes": 15587,
+    "sha256": "783ba4e9828ea445c96355f87d89c86a7bed0ebbe280964759ef605bc824285c"
+  },
+  "after_public_readme": {
+    "bytes": 16982,
+    "sha256": "8bb521f6cbc429715a76f33f0833bb7044b9a5e3c1341bfaf3958f6a81846484"
+  },
+  "public_readme_forward_inverse_exact": true,
+  "unchanged": {
+    "logical_rows": 516,
+    "input_rows": 357,
+    "gates": 59,
+    "existing_public_refs": 159,
+    "output": true,
+    "current_acceptance": true,
+    "Source_commit": true,
+    "materializer": true,
+    "renderer": true,
+    "native_scanner": true
+  },
+  "private_values_included": false,
+  "new_logical_inputs_added": 0,
+  "execution_by_author": false
+}

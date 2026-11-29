@@ -1,0 +1,288 @@
+{
+  "schema": "api-fixture-followup-data-candidate-v1",
+  "status": "STATIC_PROPOSAL_NOT_APPLIED_NOT_TESTED",
+  "created_utc": "2026-11-29 05:01:21 UTC",
+  "repository": "applicate2628/mcp-local-hub",
+  "source_commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+  "source_authority": "Exact public GitHub file contents at source_commit; default-branch search was used only to locate filenames.",
+  "expected_file_count": 7,
+  "expected_file_set": [
+    "README.md",
+    "artifact-manifest.json",
+    "delta.patch",
+    "internal/api/managed_registration_install_test.go",
+    "internal/api/managed_registration_synthetic_receiving_test.go",
+    "internal/api/no_client_config_contract_test.go",
+    "internal/api/phase_f_lifecycle_test.go"
+  ],
+  "source_files": [
+    {
+      "path": "internal/api/no_client_config_contract_test.go",
+      "source_url": "https://github.com/applicate2628/mcp-local-hub/blob/a81628ec65cd2d1946ff00dd6cd2b44725166a70/internal/api/no_client_config_contract_test.go",
+      "preimage": {
+        "bytes": 9358,
+        "sha256": "dea5f8488910cb200cd8df829f60306c23e7611ba530998063aad553661533ab",
+        "git_blob_sha1": "572a5ffb354a0961e3f9dde692e2ef946fb09bf3",
+        "github_reported_blob_sha1": "572a5ffb354a0961e3f9dde692e2ef946fb09bf3",
+        "github_blob_matches": true
+      },
+      "postimage": {
+        "bytes": 9391,
+        "sha256": "4fb8c57ad41319343ae5370130960e23b9e4ddf2bcb4ccc129d8e4daab416167",
+        "git_blob_sha1": "189e8fceca1a62d2ec5dc393a622d52d701e91bc"
+      }
+    },
+    {
+      "path": "internal/api/phase_f_lifecycle_test.go",
+      "source_url": "https://github.com/applicate2628/mcp-local-hub/blob/a81628ec65cd2d1946ff00dd6cd2b44725166a70/internal/api/phase_f_lifecycle_test.go",
+      "preimage": {
+        "bytes": 54933,
+        "sha256": "d1aa7b28f985d0613b521eeacfb51bf9381ab324d3b5f358440e3fe8f44af97b",
+        "git_blob_sha1": "1f8384abbed40071f9d91570ba5ae9c6e47765a7",
+        "github_reported_blob_sha1": "1f8384abbed40071f9d91570ba5ae9c6e47765a7",
+        "github_blob_matches": true
+      },
+      "postimage": {
+        "bytes": 54966,
+        "sha256": "080f0884d37221daa3a8eb946d95ae3b03546590fea5087b0f1243f66dc826cc",
+        "git_blob_sha1": "79e5211ef0cc5418529cb7b13b57fec7469ef361"
+      }
+    },
+    {
+      "path": "internal/api/managed_registration_install_test.go",
+      "source_url": "https://github.com/applicate2628/mcp-local-hub/blob/a81628ec65cd2d1946ff00dd6cd2b44725166a70/internal/api/managed_registration_install_test.go",
+      "preimage": {
+        "bytes": 15849,
+        "sha256": "6a606ef7ec9c1e5637d0412a526f40e6e42491ea411e2c6761a37c83b4d63f1d",
+        "git_blob_sha1": "b1e96f5be2eecdadb4f7744afbe6dc13b48dcdd7",
+        "github_reported_blob_sha1": "b1e96f5be2eecdadb4f7744afbe6dc13b48dcdd7",
+        "github_blob_matches": true
+      },
+      "postimage": {
+        "bytes": 15904,
+        "sha256": "35ab540ae33e814728c57735f91dde41c3b12ad2a2e3f8ced16f6a9000ec7a88",
+        "git_blob_sha1": "007117dcf22c2fa6125aef397349be063a88f52b"
+      }
+    },
+    {
+      "path": "internal/api/managed_registration_synthetic_receiving_test.go",
+      "source_url": "https://github.com/applicate2628/mcp-local-hub/blob/a81628ec65cd2d1946ff00dd6cd2b44725166a70/internal/api/managed_registration_synthetic_receiving_test.go",
+      "preimage": {
+        "bytes": 4684,
+        "sha256": "f33ce88a758b1095c3ca3299e1622c7f23ac9899f861be0c5b3c9ce37fe7ad75",
+        "git_blob_sha1": "8c5fef963fd26cc9d2672e63dac9da320776378e",
+        "github_reported_blob_sha1": "8c5fef963fd26cc9d2672e63dac9da320776378e",
+        "github_blob_matches": true
+      },
+      "postimage": {
+        "bytes": 4694,
+        "sha256": "44fae5cbaa2aeebc4ac6b6b2c9dc81be8df3d327b2127035da7101813a983faf",
+        "git_blob_sha1": "3540a71c050c29a514e663ab754a7ae3ded72ac3"
+      }
+    }
+  ],
+  "replacement_inventory": {
+    "rule_count": 12,
+    "occurrence_count": 13,
+    "count_definition": "One application of an exact old substring within its declared scope; a substring may contain multiple identity literals.",
+    "rules": [
+      {
+        "rule": 1,
+        "path": "internal/api/no_client_config_contract_test.go",
+        "original_approx_line": 34,
+        "scope": null,
+        "old": "func TestDefaultInstallScopeUnchanged(t *testing.T) {\n",
+        "new": "func TestDefaultInstallScopeUnchanged(t *testing.T) {\n\tpreparePreflightBinaryChecks(t)\n",
+        "occurrences": 1
+      },
+      {
+        "rule": 2,
+        "path": "internal/api/phase_f_lifecycle_test.go",
+        "original_approx_line": 777,
+        "scope": null,
+        "old": "func TestInstallPlanCore_GlobalDaemonlessFullInstallDropsStaleSupervisorRows(t *testing.T) {\n\tstateDir := phaseFStateDir(t)\n",
+        "new": "func TestInstallPlanCore_GlobalDaemonlessFullInstallDropsStaleSupervisorRows(t *testing.T) {\n\tstateDir := phaseFStateDir(t)\n\tpreparePreflightBinaryChecks(t)\n",
+        "occurrences": 1
+      },
+      {
+        "rule": 3,
+        "path": "internal/api/managed_registration_install_test.go",
+        "original_approx_line": 105,
+        "scope": null,
+        "old": "input.Server != \"serena\"",
+        "new": "input.Server != \"w10-fixture\"",
+        "occurrences": 1
+      },
+      {
+        "rule": 4,
+        "path": "internal/api/managed_registration_install_test.go",
+        "original_approx_line": 108,
+        "scope": null,
+        "old": "target.LogicalEntryName != \"serena\" || target.PhysicalEntryName != \"serena-mcphub\" || target.Desired.Name != \"serena-mcphub\"",
+        "new": "target.LogicalEntryName != \"w10-fixture\" || target.PhysicalEntryName != \"w10-fixture-mcphub\" || target.Desired.Name != \"w10-fixture-mcphub\"",
+        "occurrences": 1
+      },
+      {
+        "rule": 5,
+        "path": "internal/api/managed_registration_install_test.go",
+        "original_approx_line": 285,
+        "scope": [
+          "func newW10InstallCompositionFixture(",
+          "func (f w10InstallCompositionFixture) deps("
+        ],
+        "old": "[mcp_servers.serena]",
+        "new": "[mcp_servers.w10-fixture]",
+        "occurrences": 1
+      },
+      {
+        "rule": 6,
+        "path": "internal/api/managed_registration_install_test.go",
+        "original_approx_line": 292,
+        "scope": [
+          "func newW10InstallCompositionFixture(",
+          "func (f w10InstallCompositionFixture) deps("
+        ],
+        "old": "EntryName: \"serena-mcphub\"",
+        "new": "EntryName: \"w10-fixture-mcphub\"",
+        "occurrences": 1
+      },
+      {
+        "rule": 7,
+        "path": "internal/api/managed_registration_install_test.go",
+        "original_approx_line": 296,
+        "scope": [
+          "func newW10InstallCompositionFixture(",
+          "func (f w10InstallCompositionFixture) deps("
+        ],
+        "old": "Name: \"serena\", Kind:",
+        "new": "Name: \"w10-fixture\", Kind:",
+        "occurrences": 1
+      },
+      {
+        "rule": 8,
+        "path": "internal/api/managed_registration_install_test.go",
+        "original_approx_line": 301,
+        "scope": [
+          "func newW10InstallCompositionFixture(",
+          "func (f w10InstallCompositionFixture) deps("
+        ],
+        "old": "Server: \"serena\"",
+        "new": "Server: \"w10-fixture\"",
+        "occurrences": 2
+      },
+      {
+        "rule": 9,
+        "path": "internal/api/managed_registration_install_test.go",
+        "original_approx_line": 301,
+        "scope": [
+          "func newW10InstallCompositionFixture(",
+          "func (f w10InstallCompositionFixture) deps("
+        ],
+        "old": "Name: \"mcp-local-hub-serena-default\"",
+        "new": "Name: \"mcp-local-hub-w10-fixture-default\"",
+        "occurrences": 1
+      },
+      {
+        "rule": 10,
+        "path": "internal/api/managed_registration_install_test.go",
+        "original_approx_line": 301,
+        "scope": [
+          "func newW10InstallCompositionFixture(",
+          "func (f w10InstallCompositionFixture) deps("
+        ],
+        "old": "\"--server\", \"serena\"",
+        "new": "\"--server\", \"w10-fixture\"",
+        "occurrences": 1
+      },
+      {
+        "rule": 11,
+        "path": "internal/api/managed_registration_synthetic_receiving_test.go",
+        "original_approx_line": 68,
+        "scope": null,
+        "old": "reader.GetEntry(\"serena\")",
+        "new": "reader.GetEntry(\"w10-fixture\")",
+        "occurrences": 1
+      },
+      {
+        "rule": 12,
+        "path": "internal/api/managed_registration_synthetic_receiving_test.go",
+        "original_approx_line": 72,
+        "scope": null,
+        "old": "reader.GetEntry(\"serena-mcphub\")",
+        "new": "reader.GetEntry(\"w10-fixture-mcphub\")",
+        "occurrences": 1
+      }
+    ],
+    "forward_exact": true,
+    "reverse_exact": true
+  },
+  "unified_patch": {
+    "path": "delta.patch",
+    "bytes": 5193,
+    "sha256": "cea618e6a9283a28fdad9c6c0fa9c01d8d661fcbff2415dfafead22f58f243d7",
+    "hunks": 5,
+    "forward_exact": true,
+    "reverse_exact": true,
+    "old_git_blob_match": true
+  },
+  "scope": {
+    "changed_test_files": 4,
+    "added_tests": 0,
+    "production_changes": 0,
+    "runtime_changes": 0,
+    "assertion_predicates_and_call_counts_unchanged": true,
+    "expected_identity_literals_updated_with_fixture": true,
+    "standalone_frozen_codex_alias_test_byte_unchanged": true,
+    "budgets_2s_5m_and_timeout_value_45_unchanged": true,
+    "relay_stub_added": false,
+    "provider_hang_patch": false,
+    "ack_race_patch": false,
+    "actual_raw_error_attribution": "Root review required; no raw was read by the author.",
+    "source_applied": false,
+    "build_run": false,
+    "test_run": false,
+    "published": false
+  },
+  "verification_scope": {
+    "old_git_blob_sha1_matches_github": true,
+    "preimage_and_postimage_sha256": "Computed over UTF-8 bytes in memory.",
+    "git_blob_algorithm": "SHA-1 of ASCII blob header (blob <UTF-8-byte-count> plus NUL) concatenated with UTF-8 file bytes.",
+    "line_endings": "LF; final LF preserved.",
+    "native_commands_used": false,
+    "source11_or_r11_payload_read": false,
+    "saved_members_readback": "Separate author/root receiving record; this manifest does not itself assert a native on-disk byte hash."
+  },
+  "members": [
+    {
+      "path": "delta.patch",
+      "bytes": 5193,
+      "sha256": "cea618e6a9283a28fdad9c6c0fa9c01d8d661fcbff2415dfafead22f58f243d7"
+    },
+    {
+      "path": "internal/api/managed_registration_install_test.go",
+      "bytes": 15904,
+      "sha256": "35ab540ae33e814728c57735f91dde41c3b12ad2a2e3f8ced16f6a9000ec7a88"
+    },
+    {
+      "path": "internal/api/managed_registration_synthetic_receiving_test.go",
+      "bytes": 4694,
+      "sha256": "44fae5cbaa2aeebc4ac6b6b2c9dc81be8df3d327b2127035da7101813a983faf"
+    },
+    {
+      "path": "internal/api/no_client_config_contract_test.go",
+      "bytes": 9391,
+      "sha256": "4fb8c57ad41319343ae5370130960e23b9e4ddf2bcb4ccc129d8e4daab416167"
+    },
+    {
+      "path": "internal/api/phase_f_lifecycle_test.go",
+      "bytes": 54966,
+      "sha256": "080f0884d37221daa3a8eb946d95ae3b03546590fea5087b0f1243f66dc826cc"
+    },
+    {
+      "path": "README.md",
+      "bytes": 5316,
+      "sha256": "d7318d1ed27992b183cd63c89dea805308055d398ec9f7d83c78783cf7cc99f5"
+    }
+  ],
+  "manifest_self_pin": "Excluded from recursive members; supplied in frozen handoff."
+}

@@ -1,0 +1,23 @@
+{
+  "schema": "api-r11-independent-root-timing-review-v1",
+  "status": "PASS",
+  "original_api": "FAIL/CLOSED",
+  "input_sha256": "a5a6447371b434d0c5b2bf404d8ff7d3b1cbcfbbc1b63a3b75fee13b3fd9534e",
+  "event_count": 13315,
+  "duration_terminal_bijection": true,
+  "terminal_frames": 3293,
+  "top_level_completed": 2005,
+  "root_printed_seconds": "298.82",
+  "failed_root_printed_seconds": "0.08",
+  "top_level_counts": {
+    "PASS": 1969,
+    "FAIL": 7,
+    "SKIP": 29
+  },
+  "events_with_Time": 0,
+  "events_with_Elapsed": 0,
+  "nonterminal_duration": "UNKNOWN",
+  "source_or_cache_read": false,
+  "native_go_git_run": false,
+  "source_or_cache_grant": false
+}

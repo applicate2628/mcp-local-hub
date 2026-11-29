@@ -1,0 +1,783 @@
+{
+  "schema": "original-v6-source-preservation-bindings-v1",
+  "purpose": "Closed cleanup originals, both completion preparation snapshots, their actual failed outcomes and exact diagnostic sources. The second materialized snapshot is preserved through its six exact metadata files plus all original input bytes retained in this capsule and the main package; no full test qualification is inherited.",
+  "source_file_count": 28,
+  "required_roles": {
+    "completion_work_area": {
+      "description": "Original approved work-area directory, explicitly supplied.",
+      "utf8_bytes": 14,
+      "sha256": "0d00d6e3361faa70341f30c831fd9392da3de54ba54c6d7177be768d6cdab4c7",
+      "representation_alias_of": "approved_work_area",
+      "matched_byte_domain_unchanged": true
+    },
+    "diagnostic_complete_utc_validator_anchored": {
+      "description": "Exact complete anchored UTC validation regex from the preserved diagnostic; prevents a shorter specimen role from splitting the quoted validator.",
+      "utf8_bytes": 33,
+      "sha256": "93e535c6995bbc80060e7d142107a460de00c431fc3dd798509819bd8d1a5ef8",
+      "source_role_path": "root-data-tools/acceptance-checkpoint-role-collision-diagnostic-v2.json",
+      "source_sha256": "827e49a80e462f4cab09ae22fb59628a21931b23bc4ff4f0e537ce7cbce71eca",
+      "matching_scope": "Exact complete nonsecret syntactic specimen and only the unchanged materializer's existing encoding variants; longest-first substitution.",
+      "representation_only": true,
+      "execution_authority": false
+    },
+    "diagnostic_complete_utc_validator_unanchored": {
+      "description": "Exact complete unanchored UTC validation regex from the preserved diagnostic; prevents a shorter specimen role from splitting the quoted validator.",
+      "utf8_bytes": 31,
+      "sha256": "dc445df9d721148bcb9c590c34219497fd8363973f2ad3693a0f0c4aa8ae3645",
+      "source_role_path": "root-data-tools/acceptance-checkpoint-role-collision-diagnostic-v2.json",
+      "source_sha256": "827e49a80e462f4cab09ae22fb59628a21931b23bc4ff4f0e537ce7cbce71eca",
+      "matching_scope": "Exact complete nonsecret syntactic specimen and only the unchanged materializer's existing encoding variants; longest-first substitution.",
+      "representation_only": true,
+      "execution_authority": false
+    },
+    "encoded_timing_python_match_clause": {
+      "description": "Exact complete nonsecret source-format content or encoded Python clause from the pinned diagnostic, without a generic format or drive exemption.",
+      "utf8_bytes": 35,
+      "sha256": "e6fb6262f617bed6e59f4ef2bda793e2d4109d7694556f0bc8de1a06f0396dfa",
+      "source_role_path": "materializer-attempt1/role-diagnostic.json",
+      "source_sha256": "0a3ab8782133d25941d47612d0e58af3598ab470c949470bfbab433f970f1dfe",
+      "representation_only": true,
+      "execution_authority": false
+    },
+    "git_installation_home": {
+      "description": "Original Git installation directory.",
+      "utf8_bytes": 20,
+      "sha256": "8884328d9ed9eabfa5ccabf3436c90dd88314716c2f1b04daa83d6114ec3bb95"
+    },
+    "go_daemon_body_missing_format_body": {
+      "description": "Exact complete nonsecret source-format content or encoded Python clause from the pinned diagnostic, without a generic format or drive exemption.",
+      "utf8_bytes": 37,
+      "sha256": "ec47c4837c8a17da28a7a5258f5aa7579758fa02855b3af9c189ef3175ca7814",
+      "source_role_path": "materializer-attempt1/role-diagnostic.json",
+      "source_sha256": "0a3ab8782133d25941d47612d0e58af3598ab470c949470bfbab433f970f1dfe",
+      "representation_only": true,
+      "execution_authority": false
+    },
+    "go_daemon_event_missing_format_body": {
+      "description": "Exact complete nonsecret source-format content or encoded Python clause from the pinned diagnostic, without a generic format or drive exemption.",
+      "utf8_bytes": 38,
+      "sha256": "c52f39d6763fe31effd299f2fdc4fa797928e59995c116bcfdc5a5aba16434a9",
+      "source_role_path": "materializer-attempt1/role-diagnostic.json",
+      "source_sha256": "0a3ab8782133d25941d47612d0e58af3598ab470c949470bfbab433f970f1dfe",
+      "representation_only": true,
+      "execution_authority": false
+    },
+    "go_distribution_root": {
+      "description": "Original Go distribution root.",
+      "utf8_bytes": 23,
+      "sha256": "717ffa5e8947c83c3b2dfc0375daf5775e9a222d5c4d5dc91281d0d9b6e224b2"
+    },
+    "native_powershell_work_area": {
+      "description": "Original preserved PowerShell work-area directory.",
+      "utf8_bytes": 10,
+      "sha256": "e50c92758e5e3317e2575476e44a2d32bc0d06bbb371f43b7a5a198b9332d204"
+    },
+    "native_user_profile": {
+      "description": "Original user-profile directory.",
+      "utf8_bytes": 14,
+      "sha256": "c7807bfac4194ed86bb7b3ed699152e19df32fa39113c185a51ed48d6d681587"
+    },
+    "nested_api_receiving_metadata_path": {
+      "description": "Exact full already-admitted API receiving metadata filename in its JSON-escaped spelling. This permits the diagnostic's additional JSON nesting without changing renderer transforms or matching any other filename.",
+      "utf8_bytes": 146,
+      "sha256": "26fdb21a53efbf357c2f9865c5ab1d4066a2112b6e9cfdb2c81d59a92816c092",
+      "source_role_path": "r11/api-scoped/root/api-r11-root-receiving-v1.json",
+      "source_sha256": "c06c75c2063f2ed9c2ad0056e1ab11acd9aaeda47b559251e84a29c61240a09d",
+      "value_derivation": {
+        "base_role": "completion_work_area",
+        "relative_path": "mcp-acceptance-rebuild-20261127-v1/inputs-successor33-v1/closed-api-r11-receiving-candidate-v1/api-r11-root-receiving-v1.json",
+        "encoding": "double_backslashes"
+      },
+      "representation_only": true,
+      "execution_authority": false
+    },
+    "orchestrarium_installation_root": {
+      "description": "Original installed Orchestrarium root.",
+      "utf8_bytes": 15,
+      "sha256": "c3aeec448aaff5d0d0242d1aab6e0ed464504dc158794e12acd73cbce46b31c2"
+    },
+    "proposed_current_ram_run_root": {
+      "description": "Exact proposed current run root, represented only; no filesystem or runtime admission.",
+      "utf8_bytes": 6,
+      "sha256": "1c61e03e235328cee0a2725c9e9720062dc6cd251af3c93546ca3ade7b66edff"
+    },
+    "proposed_current_ram_temp_root": {
+      "description": "Exact proposed current temporary root, represented only; no filesystem or runtime admission.",
+      "utf8_bytes": 5,
+      "sha256": "22d9ceb08cb4e16489a603774f0099aeb975c7463d48989d7fed02c677ea76c5"
+    },
+    "replay_trash_base": {
+      "description": "Original trash base recorded in the closed duplicate move.",
+      "utf8_bytes": 8,
+      "sha256": "d718e5780c3b2dcb385d043eb51a69a431ece07d58995dfd26ce67facb565654"
+    },
+    "synthetic_claude_launcher_path": {
+      "description": "Exact complete synthetic launcher filename within accepted TestIsKnownClientLauncher output.",
+      "utf8_bytes": 51,
+      "sha256": "43e0abc4dd290583926b576fd114cad4d3913b5320ea5d9e96b7e1863cb8e542",
+      "source_role_path": "materializer-attempt1/role-diagnostic.json",
+      "source_sha256": "0a3ab8782133d25941d47612d0e58af3598ab470c949470bfbab433f970f1dfe",
+      "representation_only": true,
+      "execution_authority": false
+    },
+    "synthetic_cursor_launcher_path": {
+      "description": "Exact complete synthetic launcher filename within accepted TestIsKnownClientLauncher output.",
+      "utf8_bytes": 34,
+      "sha256": "3ba1dcfdb39790018661da97fe751bb4563c6506c563084f4f280cf9e6d00d2a",
+      "source_role_path": "materializer-attempt1/role-diagnostic.json",
+      "source_sha256": "0a3ab8782133d25941d47612d0e58af3598ab470c949470bfbab433f970f1dfe",
+      "representation_only": true,
+      "execution_authority": false
+    }
+  },
+  "source_qualification_inherited": false,
+  "existing_source_files_changed": false,
+  "native_ephemeral_numeric_ids_preserved": true,
+  "representation": {
+    "marker_namespace": "RECOVERY_RECEIVING",
+    "unchanged_renderer_supported_marker_grammar": true,
+    "exact_existing_literal_transforms_only": true,
+    "private_role_values_included": false,
+    "unmapped_absolute_machine_paths": 0,
+    "known_nonpath_classifications": [
+      {
+        "original_role_path": "materializer-attempt2/materialized/materialize_evidence.py",
+        "classification": "quoted-diagnostic-fragment",
+        "classifier_source_sha256": "882ff10082583b99c46d276ccec56f329509d288bbd6cefcd48e3db8641578d3",
+        "exact_literal": "`d:\\\\d`"
+      }
+    ],
+    "all_inverse_originals_exact": true,
+    "all_global_renderer_marker_literals_absent": true,
+    "duplicate_physical_payloads_removed": 1
+  },
+  "files": [
+    {
+      "original_role_path": "cleanup/receipt.json",
+      "published_path": "cleanup-receipt.json.template",
+      "kind": "transparent-template",
+      "original_bytes": 1475,
+      "original_sha256": "82b6a1accacce135633cf4e2a5ceb8269f4225b5679776c1c30f06f35c6d08fc",
+      "published_bytes": 1575,
+      "published_sha256": "b5b8b6f5614b8b39b63dea35ad432a668a0eb98147d116b5825b2544cea0dd7c",
+      "substitutions": [
+        {
+          "marker": "@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_JSON@@",
+          "role": "completion_work_area",
+          "transform": "double_backslashes",
+          "occurrences": 2
+        },
+        {
+          "marker": "@@RECOVERY_RECEIVING_REPLAY_TRASH_BASE_JSON@@",
+          "role": "replay_trash_base",
+          "transform": "double_backslashes",
+          "occurrences": 1
+        }
+      ]
+    },
+    {
+      "original_role_path": "cleanup/journal.jsonl",
+      "published_path": "cleanup-journal.jsonl.template",
+      "kind": "transparent-template",
+      "original_bytes": 288201,
+      "original_sha256": "7b6e5cdf1bb46b0231a3096426bf79bd4dccef4416983cd7a7c0821e5bbd9542",
+      "published_bytes": 288873,
+      "published_sha256": "acaf1b55db75346f9cf8416ddb9c5bb14d1dba1a040cc725814bd706b37e5001",
+      "substitutions": [
+        {
+          "marker": "@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_JSON@@",
+          "role": "completion_work_area",
+          "transform": "double_backslashes",
+          "occurrences": 12
+        },
+        {
+          "marker": "@@RECOVERY_RECEIVING_REPLAY_TRASH_BASE_JSON@@",
+          "role": "replay_trash_base",
+          "transform": "double_backslashes",
+          "occurrences": 8
+        }
+      ]
+    },
+    {
+      "original_role_path": "cleanup/root-execution.json",
+      "published_path": "cleanup-execution.json.template",
+      "kind": "transparent-template",
+      "original_bytes": 13135,
+      "original_sha256": "0c69996210eabf622f8c0033307f95e79962f7a95a619c1cf6549999104e7777",
+      "published_bytes": 13531,
+      "published_sha256": "ffd3168537e1bd901b73eb71e35014039f82cc307a67150ab0d16f61b9db0431",
+      "substitutions": [
+        {
+          "marker": "@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_NESTED_JSON@@",
+          "role": "completion_work_area",
+          "transform": "quadruple_backslashes",
+          "occurrences": 4
+        },
+        {
+          "marker": "@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_JSON@@",
+          "role": "completion_work_area",
+          "transform": "double_backslashes",
+          "occurrences": 8
+        }
+      ]
+    },
+    {
+      "original_role_path": "materializer-attempt1/input-inventory.json",
+      "published_path": "materializer-attempt1-inventory.json.template",
+      "kind": "transparent-template",
+      "original_bytes": 933937,
+      "original_sha256": "ada27e0d8c541e6bbaf59f4eeb83f528e2c057d09c49cb3624f7c0e80c75fa24",
+      "published_bytes": 972230,
+      "published_sha256": "80e6320872bbadd4b56d432ca83eccaa286e000b2d16e34abb076ddc41464aa6",
+      "substitutions": [
+        {
+          "marker": "@@RECOVERY_RECEIVING_NESTED_API_RECEIVING_METADATA_PATH_RAW@@",
+          "role": "nested_api_receiving_metadata_path",
+          "transform": "literal",
+          "occurrences": 3
+        },
+        {
+          "marker": "@@RECOVERY_RECEIVING_GO_DISTRIBUTION_ROOT_JSON@@",
+          "role": "go_distribution_root",
+          "transform": "double_backslashes",
+          "occurrences": 7
+        },
+        {
+          "marker": "@@RECOVERY_RECEIVING_GIT_INSTALLATION_HOME_JSON@@",
+          "role": "git_installation_home",
+          "transform": "double_backslashes",
+          "occurrences": 5
+        },
+        {
+          "marker": "@@RECOVERY_RECEIVING_ORCHESTRARIUM_INSTALLATION_ROOT_JSON@@",
+          "role": "orchestrarium_installation_root",
+          "transform": "double_backslashes",
+          "occurrences": 10
+        },
+        {
+          "marker": "@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_JSON@@",
+          "role": "completion_work_area",
+          "transform": "double_backslashes",
+          "occurrences": 1168
+        },
+        {
+          "marker": "@@RECOVERY_RECEIVING_NATIVE_USER_PROFILE_JSON@@",
+          "role": "native_user_profile",
+          "transform": "double_backslashes",
+          "occurrences": 6
+        },
+        {
+          "marker": "@@RECOVERY_RECEIVING_NATIVE_POWERSHELL_WORK_AREA_JSON@@",
+          "role": "native_powershell_work_area",
+          "transform": "double_backslashes",
+          "occurrences": 1
+        },
+        {
+          "marker": "@@RECOVERY_RECEIVING_REPLAY_TRASH_BASE_JSON@@",
+          "role": "replay_trash_base",
+          "transform": "double_backslashes",
+          "occurrences": 1
+        },
+        {
+          "marker": "@@RECOVERY_RECEIVING_PROPOSED_CURRENT_RAM_RUN_ROOT_JSON@@",
+          "role": "proposed_current_ram_run_root",
+          "transform": "double_backslashes",
+          "occurrences": 2
+        },
+        {
+          "marker": "@@RECOVERY_RECEIVING_PROPOSED_CURRENT_RAM_TEMP_ROOT_JSON@@",
+          "role": "proposed_current_ram_temp_root",
+          "transform": "double_backslashes",
+          "occurrences": 2
+        }
+      ]
+    },
+    {
+      "original_role_path": "materializer-attempt1/artifact-manifest.json",
+      "published_path": "materializer-attempt1-manifest.json.template",
+      "kind": "exact-bytes",
+      "original_bytes": 2048,
+      "original_sha256": "21b5fc33aebfc96566a138b21872845f8d61e0e659145ee4c120020f444977c8",
+      "published_bytes": 2048,
+      "published_sha256": "21b5fc33aebfc96566a138b21872845f8d61e0e659145ee4c120020f444977c8",
+      "substitutions": []
+    },
+    {
+      "original_role_path": "materializer-attempt1/public-README.md",
+      "published_path": "materializer-attempt1-public-README.md.template",
+      "kind": "exact-bytes",
+      "original_bytes": 15587,
+      "original_sha256": "783ba4e9828ea445c96355f87d89c86a7bed0ebbe280964759ef605bc824285c",
+      "published_bytes": 15587,
+      "published_sha256": "783ba4e9828ea445c96355f87d89c86a7bed0ebbe280964759ef605bc824285c",
+      "substitutions": []
+    },
+    {
+      "original_role_path": "materializer-attempt1/gate-review-map.json",
+      "published_path": "materializer-attempt1-gate-map.json.template",
+      "kind": "transparent-template",
+      "original_bytes": 83278,
+      "original_sha256": "ed6738188a4312863dc8933a44050153824f76eeb374153499d5bfad61118b9d",
+      "published_bytes": 85049,
+      "published_sha256": "1af6fbad5deca1d49e4f9b0a4a251c4606d36ec31f24569f8440355457714bb4",
+      "substitutions": [
+        {
+          "marker": "@@RECOVERY_RECEIVING_NESTED_API_RECEIVING_METADATA_PATH_RAW@@",
+          "role": "nested_api_receiving_metadata_path",
+          "transform": "literal",
+          "occurrences": 1
+        },
+        {
+          "marker": "@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_JSON@@",
+          "role": "completion_work_area",
+          "transform": "double_backslashes",
+          "occurrences": 58
+        }
+      ]
+    },
+    {
+      "original_role_path": "materializer-attempt1/source-provenance.json",
+      "published_path": "materializer-attempt1-provenance.json.template",
+      "kind": "transparent-template",
+      "original_bytes": 20010,
+      "original_sha256": "960f3935a3537fec1280e3f064358cc5975f547cfa4ac2c162ac0f9ef10a56c3",
+      "published_bytes": 20426,
+      "published_sha256": "bc790e8950e84d05bb2878ef4ec034f3ef2f8e447135f69888cc46c006386015",
+      "substitutions": [
+        {
+          "marker": "@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_JSON@@",
+          "role": "completion_work_area",
+          "transform": "double_backslashes",
+          "occurrences": 13
+        }
+      ]
+    },
+    {
+      "original_role_path": "materializer-attempt1/README.md",
+      "published_path": "materializer-attempt1-README.md.template",
+      "kind": "transparent-template",
+      "original_bytes": 5499,
+      "original_sha256": "f09d1a61e31ce8d626af41d4134fd79acf0a78edfbecc418ab37a97fc4745d9e",
+      "published_bytes": 5598,
+      "published_sha256": "da0d15a35028824d768d2f78637c40c870ae35bd70858fbbfab30f64f925cd4e",
+      "substitutions": [
+        {
+          "marker": "@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_RAW@@",
+          "role": "completion_work_area",
+          "transform": "literal",
+          "occurrences": 3
+        }
+      ]
+    },
+    {
+      "original_role_path": "materializer-attempt1/failure.json",
+      "published_path": "materializer-attempt1-failure.json.template",
+      "kind": "transparent-template",
+      "original_bytes": 10188,
+      "original_sha256": "174a2e7e71d42368f8f859137f944fe5bda24fa8588085954c0598ec5a61333e",
+      "published_bytes": 10955,
+      "published_sha256": "a17a71168ef94f8c1bde4d85dda2b16a0a1dfb93585e4ca3dc2a89fbb0840614",
+      "substitutions": [
+        {
+          "marker": "@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_NESTED_JSON@@",
+          "role": "completion_work_area",
+          "transform": "quadruple_backslashes",
+          "occurrences": 10
+        },
+        {
+          "marker": "@@RECOVERY_RECEIVING_NATIVE_USER_PROFILE_NESTED_JSON@@",
+          "role": "native_user_profile",
+          "transform": "quadruple_backslashes",
+          "occurrences": 1
+        },
+        {
+          "marker": "@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_JSON@@",
+          "role": "completion_work_area",
+          "transform": "double_backslashes",
+          "occurrences": 11
+        },
+        {
+          "marker": "@@RECOVERY_RECEIVING_NATIVE_USER_PROFILE_JSON@@",
+          "role": "native_user_profile",
+          "transform": "double_backslashes",
+          "occurrences": 1
+        }
+      ]
+    },
+    {
+      "original_role_path": "materializer-attempt1/diagnose-role-paths.py",
+      "published_path": "diagnose-role-paths.py.txt.template",
+      "kind": "transparent-template",
+      "original_bytes": 4487,
+      "original_sha256": "b655adb25ecd2a958f097765a36a3f8305e3a81ef33207efb6013c9f4dfb2ded",
+      "published_bytes": 4520,
+      "published_sha256": "2e916ef40090be1f4ea368752db19f58d07a74d8bf6cd70392417cf0aa1e8544",
+      "substitutions": [
+        {
+          "marker": "@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_RAW@@",
+          "role": "completion_work_area",
+          "transform": "literal",
+          "occurrences": 1
+        }
+      ]
+    },
+    {
+      "original_role_path": "materializer-attempt1/role-diagnostic.json",
+      "published_path": "role-diagnostic.json.template",
+      "kind": "transparent-template",
+      "original_bytes": 16790,
+      "original_sha256": "0a3ab8782133d25941d47612d0e58af3598ab470c949470bfbab433f970f1dfe",
+      "published_bytes": 17147,
+      "published_sha256": "f9939e306517b88bb3b0a57e6c255c7dcbbeb14244daf0b95de5f3f8a207da81",
+      "substitutions": [
+        {
+          "marker": "@@RECOVERY_RECEIVING_NESTED_API_RECEIVING_METADATA_PATH_NESTED_JSON@@",
+          "role": "nested_api_receiving_metadata_path",
+          "transform": "quadruple_backslashes",
+          "occurrences": 1
+        },
+        {
+          "marker": "@@RECOVERY_RECEIVING_SYNTHETIC_CLAUDE_LAUNCHER_PATH_NESTED_JSON@@",
+          "role": "synthetic_claude_launcher_path",
+          "transform": "quadruple_backslashes",
+          "occurrences": 13
+        },
+        {
+          "marker": "@@RECOVERY_RECEIVING_SYNTHETIC_CLAUDE_LAUNCHER_PATH_JSON@@",
+          "role": "synthetic_claude_launcher_path",
+          "transform": "double_backslashes",
+          "occurrences": 4
+        },
+        {
+          "marker": "@@RECOVERY_RECEIVING_SYNTHETIC_CURSOR_LAUNCHER_PATH_NESTED_JSON@@",
+          "role": "synthetic_cursor_launcher_path",
+          "transform": "quadruple_backslashes",
+          "occurrences": 13
+        },
+        {
+          "marker": "@@RECOVERY_RECEIVING_GO_DAEMON_EVENT_MISSING_FORMAT_BODY_JSON@@",
+          "role": "go_daemon_event_missing_format_body",
+          "transform": "double_backslashes",
+          "occurrences": 2
+        },
+        {
+          "marker": "@@RECOVERY_RECEIVING_GO_DAEMON_BODY_MISSING_FORMAT_BODY_JSON@@",
+          "role": "go_daemon_body_missing_format_body",
+          "transform": "double_backslashes",
+          "occurrences": 2
+        },
+        {
+          "marker": "@@RECOVERY_RECEIVING_ENCODED_TIMING_PYTHON_MATCH_CLAUSE_JSON@@",
+          "role": "encoded_timing_python_match_clause",
+          "transform": "double_backslashes",
+          "occurrences": 1
+        },
+        {
+          "marker": "@@RECOVERY_RECEIVING_SYNTHETIC_CURSOR_LAUNCHER_PATH_JSON@@",
+          "role": "synthetic_cursor_launcher_path",
+          "transform": "double_backslashes",
+          "occurrences": 4
+        },
+        {
+          "marker": "@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_NESTED_JSON@@",
+          "role": "completion_work_area",
+          "transform": "quadruple_backslashes",
+          "occurrences": 2
+        }
+      ]
+    },
+    {
+      "original_role_path": "materializer-attempt2/candidate/input-inventory.json",
+      "published_path": "attempt2-inventory.json.template",
+      "kind": "transparent-template",
+      "original_bytes": 980442,
+      "original_sha256": "01cd5bd90812becda699e54bf58075a2a4f94c61052208d46fb2c78248c0e4dc",
+      "published_bytes": 1018831,
+      "published_sha256": "49c5f3fc8961eec0529739c7b2d153a9071448f7949baf6f90bc73f570133d00",
+      "substitutions": [
+        {
+          "marker": "@@RECOVERY_RECEIVING_NESTED_API_RECEIVING_METADATA_PATH_RAW@@",
+          "role": "nested_api_receiving_metadata_path",
+          "transform": "literal",
+          "occurrences": 3
+        },
+        {
+          "marker": "@@RECOVERY_RECEIVING_GO_DISTRIBUTION_ROOT_JSON@@",
+          "role": "go_distribution_root",
+          "transform": "double_backslashes",
+          "occurrences": 7
+        },
+        {
+          "marker": "@@RECOVERY_RECEIVING_GIT_INSTALLATION_HOME_JSON@@",
+          "role": "git_installation_home",
+          "transform": "double_backslashes",
+          "occurrences": 5
+        },
+        {
+          "marker": "@@RECOVERY_RECEIVING_ORCHESTRARIUM_INSTALLATION_ROOT_JSON@@",
+          "role": "orchestrarium_installation_root",
+          "transform": "double_backslashes",
+          "occurrences": 10
+        },
+        {
+          "marker": "@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_JSON@@",
+          "role": "completion_work_area",
+          "transform": "double_backslashes",
+          "occurrences": 1171
+        },
+        {
+          "marker": "@@RECOVERY_RECEIVING_NATIVE_USER_PROFILE_JSON@@",
+          "role": "native_user_profile",
+          "transform": "double_backslashes",
+          "occurrences": 6
+        },
+        {
+          "marker": "@@RECOVERY_RECEIVING_NATIVE_POWERSHELL_WORK_AREA_JSON@@",
+          "role": "native_powershell_work_area",
+          "transform": "double_backslashes",
+          "occurrences": 1
+        },
+        {
+          "marker": "@@RECOVERY_RECEIVING_REPLAY_TRASH_BASE_JSON@@",
+          "role": "replay_trash_base",
+          "transform": "double_backslashes",
+          "occurrences": 1
+        },
+        {
+          "marker": "@@RECOVERY_RECEIVING_PROPOSED_CURRENT_RAM_RUN_ROOT_JSON@@",
+          "role": "proposed_current_ram_run_root",
+          "transform": "double_backslashes",
+          "occurrences": 2
+        },
+        {
+          "marker": "@@RECOVERY_RECEIVING_PROPOSED_CURRENT_RAM_TEMP_ROOT_JSON@@",
+          "role": "proposed_current_ram_temp_root",
+          "transform": "double_backslashes",
+          "occurrences": 2
+        }
+      ]
+    },
+    {
+      "original_role_path": "materializer-attempt2/candidate/artifact-manifest.json",
+      "published_path": "attempt2-candidate-manifest.json.template",
+      "kind": "exact-bytes",
+      "original_bytes": 2050,
+      "original_sha256": "d1765ded4f5fcdc90a1b72d3c826d6f631063c8189b422ee69213ffc659b67d5",
+      "published_bytes": 2050,
+      "published_sha256": "d1765ded4f5fcdc90a1b72d3c826d6f631063c8189b422ee69213ffc659b67d5",
+      "substitutions": []
+    },
+    {
+      "original_role_path": "materializer-attempt2/candidate/public-README.md",
+      "published_path": "attempt2-candidate-public-README.md.template",
+      "kind": "exact-bytes",
+      "original_bytes": 16982,
+      "original_sha256": "8bb521f6cbc429715a76f33f0833bb7044b9a5e3c1341bfaf3958f6a81846484",
+      "published_bytes": 16982,
+      "published_sha256": "8bb521f6cbc429715a76f33f0833bb7044b9a5e3c1341bfaf3958f6a81846484",
+      "substitutions": []
+    },
+    {
+      "original_role_path": "materializer-attempt2/candidate/gate-review-map.json",
+      "published_path": "materializer-attempt1-gate-map.json.template",
+      "kind": "transparent-template",
+      "original_bytes": 83278,
+      "original_sha256": "ed6738188a4312863dc8933a44050153824f76eeb374153499d5bfad61118b9d",
+      "published_bytes": 85049,
+      "published_sha256": "1af6fbad5deca1d49e4f9b0a4a251c4606d36ec31f24569f8440355457714bb4",
+      "substitutions": [
+        {
+          "marker": "@@RECOVERY_RECEIVING_NESTED_API_RECEIVING_METADATA_PATH_RAW@@",
+          "role": "nested_api_receiving_metadata_path",
+          "transform": "literal",
+          "occurrences": 1
+        },
+        {
+          "marker": "@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_JSON@@",
+          "role": "completion_work_area",
+          "transform": "double_backslashes",
+          "occurrences": 58
+        }
+      ]
+    },
+    {
+      "original_role_path": "materializer-attempt2/candidate/source-provenance.json",
+      "published_path": "attempt2-provenance.json.template",
+      "kind": "transparent-template",
+      "original_bytes": 19990,
+      "original_sha256": "c586e805a06e9ee2912e3773193b4d559c503c89b5a4a64f350471aa9d7bd8e1",
+      "published_bytes": 20246,
+      "published_sha256": "830d2e65152d571b1260916ce832f9ec3ef74e44aa051776ad173fb6ee2de4e4",
+      "substitutions": [
+        {
+          "marker": "@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_JSON@@",
+          "role": "completion_work_area",
+          "transform": "double_backslashes",
+          "occurrences": 8
+        }
+      ]
+    },
+    {
+      "original_role_path": "materializer-attempt2/candidate/v1-v2-delta.json",
+      "published_path": "attempt2-delta.json.template",
+      "kind": "transparent-template",
+      "original_bytes": 110484,
+      "original_sha256": "e0f037e9dc4cb78d49b73eede5499dfeabec2182e55ac2f9ed7ffc5ab7a9b04e",
+      "published_bytes": 110644,
+      "published_sha256": "48a345407f4cd2d7ca1e06d5c2e72e0b1d30a7da9be777af2427262abc4ca7fa",
+      "substitutions": [
+        {
+          "marker": "@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_JSON@@",
+          "role": "completion_work_area",
+          "transform": "double_backslashes",
+          "occurrences": 5
+        }
+      ]
+    },
+    {
+      "original_role_path": "materializer-attempt2/candidate/README.md",
+      "published_path": "attempt2-candidate-README.md.template",
+      "kind": "transparent-template",
+      "original_bytes": 5456,
+      "original_sha256": "74e839d18139ebe2da2962aa944b662b6131a199961ca7d253d6e1f930f68881",
+      "published_bytes": 5588,
+      "published_sha256": "98d862383ee26519467add3b9d8d6ffa95dbe1ee710d76d9039d98e2726c59f9",
+      "substitutions": [
+        {
+          "marker": "@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_RAW@@",
+          "role": "completion_work_area",
+          "transform": "literal",
+          "occurrences": 4
+        }
+      ]
+    },
+    {
+      "original_role_path": "materializer-attempt2/materialized/artifact-manifest.json",
+      "published_path": "attempt2-materialized-manifest.json.template",
+      "kind": "exact-bytes",
+      "original_bytes": 74081,
+      "original_sha256": "d6c29efab83f4ac612fc54fa60bad9934b8b14f65b307c619d38e1f9301ec326",
+      "published_bytes": 74081,
+      "published_sha256": "d6c29efab83f4ac612fc54fa60bad9934b8b14f65b307c619d38e1f9301ec326",
+      "substitutions": []
+    },
+    {
+      "original_role_path": "materializer-attempt2/materialized/source-bindings.json",
+      "published_path": "attempt2-source-bindings.json.template",
+      "kind": "exact-bytes",
+      "original_bytes": 310887,
+      "original_sha256": "d6996b8fe65e9ffaf3fb414ff5543e2a510e0adcd24e9418e507124e24c773a0",
+      "published_bytes": 310887,
+      "published_sha256": "d6996b8fe65e9ffaf3fb414ff5543e2a510e0adcd24e9418e507124e24c773a0",
+      "substitutions": []
+    },
+    {
+      "original_role_path": "materializer-attempt2/materialized/evidence.json",
+      "published_path": "attempt2-evidence.json.template",
+      "kind": "exact-bytes",
+      "original_bytes": 124047,
+      "original_sha256": "cf446280a7f9865c8edbd8b8966ab84c30a9cb3701fd08d58468f61792afc622",
+      "published_bytes": 124047,
+      "published_sha256": "cf446280a7f9865c8edbd8b8966ab84c30a9cb3701fd08d58468f61792afc622",
+      "substitutions": []
+    },
+    {
+      "original_role_path": "materializer-attempt2/materialized/README.md",
+      "published_path": "attempt2-materialized-README.md.template",
+      "kind": "exact-bytes",
+      "original_bytes": 16983,
+      "original_sha256": "70d4294c91ff74582f66d2417dd4355f5aa86ed8e89dc1af990baad02f3c8a2c",
+      "published_bytes": 16983,
+      "published_sha256": "70d4294c91ff74582f66d2417dd4355f5aa86ed8e89dc1af990baad02f3c8a2c",
+      "substitutions": []
+    },
+    {
+      "original_role_path": "materializer-attempt2/materialized/materialize_evidence.py",
+      "published_path": "attempt2-materializer.py.txt.template",
+      "kind": "transparent-template",
+      "original_bytes": 17332,
+      "original_sha256": "882ff10082583b99c46d276ccec56f329509d288bbd6cefcd48e3db8641578d3",
+      "published_bytes": 17408,
+      "published_sha256": "a03a2ad339fb55f5bded0f4d815512baae9fe3810f951bc5e685c0e3c90be7e3",
+      "substitutions": [
+        {
+          "marker": "@@RECOVERY_RECEIVING_DIAGNOSTIC_COMPLETE_UTC_VALIDATOR_ANCHORED_RAW@@",
+          "role": "diagnostic_complete_utc_validator_anchored",
+          "transform": "literal",
+          "occurrences": 1
+        },
+        {
+          "marker": "@@RECOVERY_RECEIVING_DIAGNOSTIC_COMPLETE_UTC_VALIDATOR_UNANCHORED_RAW@@",
+          "role": "diagnostic_complete_utc_validator_unanchored",
+          "transform": "literal",
+          "occurrences": 1
+        }
+      ]
+    },
+    {
+      "original_role_path": "materializer-attempt2/materialized/reconstruct_sources.py",
+      "published_path": "attempt2-renderer.py.txt.template",
+      "kind": "exact-bytes",
+      "original_bytes": 7555,
+      "original_sha256": "2f89434191fe153304b8c140373cf44a9a835635dcf6780d4d05dc0c4cd0f830",
+      "published_bytes": 7555,
+      "published_sha256": "2f89434191fe153304b8c140373cf44a9a835635dcf6780d4d05dc0c4cd0f830",
+      "substitutions": []
+    },
+    {
+      "original_role_path": "renderer-attempt1/failure.json",
+      "published_path": "renderer-attempt1-failure.json.template",
+      "kind": "transparent-template",
+      "original_bytes": 9374,
+      "original_sha256": "ff569c61ea02b94e9c6bf66247674e2aeb0c71247c75f8b759c354e057c745fc",
+      "published_bytes": 9934,
+      "published_sha256": "f3d496dc390218b7f7c288791d422afd4830826799a73fa8d0fc00cbf6b6d4d3",
+      "substitutions": [
+        {
+          "marker": "@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_NESTED_JSON@@",
+          "role": "completion_work_area",
+          "transform": "quadruple_backslashes",
+          "occurrences": 5
+        },
+        {
+          "marker": "@@RECOVERY_RECEIVING_NATIVE_USER_PROFILE_NESTED_JSON@@",
+          "role": "native_user_profile",
+          "transform": "quadruple_backslashes",
+          "occurrences": 1
+        },
+        {
+          "marker": "@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_JSON@@",
+          "role": "completion_work_area",
+          "transform": "double_backslashes",
+          "occurrences": 10
+        },
+        {
+          "marker": "@@RECOVERY_RECEIVING_NATIVE_USER_PROFILE_JSON@@",
+          "role": "native_user_profile",
+          "transform": "double_backslashes",
+          "occurrences": 1
+        }
+      ]
+    },
+    {
+      "original_role_path": "renderer-attempt1/global-marker-diagnostic.json",
+      "published_path": "global-marker-diagnostic.json.template",
+      "kind": "exact-bytes",
+      "original_bytes": 815,
+      "original_sha256": "b8d15563e18fcb9cf1ddc506a8d74ed0501c09277e447231b018b166815b1842",
+      "published_bytes": 815,
+      "published_sha256": "b8d15563e18fcb9cf1ddc506a8d74ed0501c09277e447231b018b166815b1842",
+      "substitutions": []
+    },
+    {
+      "original_role_path": "renderer-attempt1/diagnose-global-markers.py",
+      "published_path": "diagnose-global-markers.py.txt.template",
+      "kind": "exact-bytes",
+      "original_bytes": 3258,
+      "original_sha256": "5be857488b03a2c72173aceb6c622d83cb7525232ea22276e8fc7220a6e14ecb",
+      "published_bytes": 3258,
+      "published_sha256": "5be857488b03a2c72173aceb6c622d83cb7525232ea22276e8fc7220a6e14ecb",
+      "substitutions": []
+    }
+  ]
+}

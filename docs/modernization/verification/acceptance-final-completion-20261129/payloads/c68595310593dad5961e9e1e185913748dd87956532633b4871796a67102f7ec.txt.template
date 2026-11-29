@@ -1,0 +1,77 @@
+# Минимальное продолжение исправления synthetic receiving
+
+**STATIC_PROPOSAL_NOT_APPLIED_NOT_TESTED.** Этот DATA-кандидат исправляет согласованность двух тестовых файлов после фактически принятого stage62 FAIL/CLOSED. Source12 не изменялся; Git, Go, native helpers и тесты не запускались.
+
+## Оглавление
+
+1. [Фактический сбой и причина](#1-фактический-сбой-и-причина)
+2. [Точные изменения](#2-точные-изменения)
+3. [База и проверка патча](#3-база-и-проверка-патча)
+4. [Ограничения и следующий шаг](#4-ограничения-и-следующий-шаг)
+5. [Источники и термины](#5-источники-и-термины)
+
+## 1. Фактический сбой и причина
+
+Root принял original stage62 как **FAIL/CLOSED**, DATA verification PASS: выполнены 3 из 12 команд, приняты 6 captures. В default focused-запуске 7 из 8 корневых тестов PASS; единственный FAIL — `TestW10_SyntheticReceivingCrossesFrozenInstallFileBoundary` на строке 50: `committed_unverified`, `mcp-registration-precondition-conflict`. Tagged focused не запускался. Это факты принятой root-записи [1], без их переоценки.
+
+Подтверждённая по коду цепочка:
+
+1. Shared fixture создаёт исходную stdio-таблицу Codex без `tool_timeout_sec`, но её ручной план и manifest binding задают `ToolTimeoutSec: 45` [2].
+2. Managed install замораживает desired до materializer и затем вызывает настоящий managed core с `RequireAlreadyDesired: true` [3].
+3. Synthetic materializer выполняет настоящий `RelocateHTTPEntry`: переименовывает таблицу и заменяет transport fields на HTTP. Codex намеренно сохраняет остальные policy fields. `tool_timeout_sec` не является transport field и из desired-запроса здесь не добавляется [4].
+4. Отсутствующий timeout читается как 0. Desired остаётся 45; точное сопоставление readback и desired не проходит, после чего режим `RequireAlreadyDesired` возвращает precondition conflict [4, 5]. Это объясняет текущий отказ без изменения production-контракта.
+5. Отдельно найден следующий неизбежный сбой: итоговая проверка enriched entry ещё ожидает `Server == "serena"`, хотя fixture и замороженный input уже используют `w10-fixture` [2].
+
+Проверен и production alias caller: он вызывает тот же `RelocateHTTPEntry`, принимает результат и продолжает цикл; отдельной записи timeout в этой ветке нет. Planner переносит `binding.ToolTimeoutSec` и не подгоняет его под prior policy [6]. Следовательно, исходная policy 45 делает конкретный intended-success fixture согласованным. Произвольное несовпадение prior/manifest timeout этой правкой не меняется и не квалифицировано.
+
+## 2. Точные изменения
+
+**Таблица 1. Два literal replacements, по одному в файле.**
+
+| Файл | Изменение | Размер до → после |
+|---|---|---:|
+| `internal/api/managed_registration_install_test.go` | Добавить `tool_timeout_sec = 45` в исходную stdio-таблицу shared fixture | 15 904 → 15 927 B |
+| `internal/api/managed_registration_synthetic_receiving_test.go` | Ожидаемый `entry.Server`: `serena` → `w10-fixture` | 4 694 → 4 699 B |
+
+45 секунд — уже существующая клиентская policy fixture; бюджет Go-теста не изменяется. Сохраняются реальные Codex relocation и запись файла, public frozen-plan mutation, настоящий managed core, journal/projection/event и existing receiver. Исходная stdio-таблица всё ещё должна превратиться в HTTP-таблицу под физическим alias; существующая проверка изменения байтов файла остаётся.
+
+Assertions о timeout, settlement, journal, projection и событии сохранены. Счётчики mutation/materializer/rows/core/receiver, условия сравнений, вызовы, test budgets и набор тестов не меняются. Новых тестов, relay stub, fake managed core или production-правок нет.
+
+## 3. База и проверка патча
+
+`delta.patch` предназначен **для точных текущих Source12 preimages**, после предыдущего четырёхфайлового исправления. Он не применяется напрямую к public a816. Старый candidate не менялся.
+
+Полные current preimages обоих изменяемых и двух неизменяемых файлов прочитаны из разрешённого закрытого Source12. В памяти проверены SHA-256 и Git blob SHA-1, фактические размеры — через `get_file_info`. Для обоих literal replacements и обоих unified hunks выполнены точные forward/reverse replay.
+
+[final-four-postimages.json](final-four-postimages.json) содержит все **4** ожидаемых итоговых SHA-256/Git blobs и нормализованный обзор композиции: 2 текущие правки + 2 неизменных файла. Отдельный combined diff от a816 не создавался; Root сможет сверить фактический общий Git diff установленным маршрутом.
+
+Два новых итоговых Git blobs:
+
+- Shared fixture: `e28a36372047bc50200558bed24e4f4980f6df08`.
+- Synthetic test: `fdfbbf466f85050e9114acf68de9915b77b74b2b`.
+
+Manifest задаёт полный набор и pins всех пяти остальных файлов. Сверка здесь ограничена complete RDC text readback, расчётами в памяти и фактическими размерами; отдельная on-PC команда хеширования не исполнялась.
+
+## 4. Ограничения и следующий шаг
+
+Новый candidate не применён и не протестирован. Он не меняет исторический stage62 FAIL/CLOSED, tagged NOT_RUN, прежние full FAIL/UNKNOWN и отсутствие полного PASS.
+
+Следующий шаг Root: собственное ревью exact delta и composed four-file result, применение через установленный native route, затем повтор тех же восьми focused roots в default и tagged режимах с прежним `-count=1 -timeout 5m`. Их фактическая приёмка необходима; статический replay её не заменяет. Полные обязательные команды остаются отдельной незавершённой приёмкой.
+
+Никакие old Source, cache или run raw payload не читались. Из original stdout использовалась только копия в принятой root-записи [1]; временный config упавшего теста не открывался. Диагноз основан на этом факте отказа и точной исполняемой цепочке Source12.
+
+## 5. Источники и термины
+
+**[1]** `REC\source12-stage62-failed-root-receiving-v1.json`: 8331 B, SHA-256 `19ef44a0b0a250db49287fc25779b1012d85d83b877634bd23a9fd5fb307ba01`. Полный text-view восстановлен с CRLF внутри и финальным LF; pin и actual size совпали.
+
+**[2]** Current Source12: `managed_registration_install_test.go`, строки 285, 292, 298; `managed_registration_synthetic_receiving_test.go`, строки 38–50 и 93. Полные preimage pins находятся в manifest.
+
+**[3]** `internal/api/managed_registration_install.go`, строки 83, 105–120; `managed_registration_runtime.go`, строки 309–334. Полные прочитанные source pins находятся в manifest.
+
+**[4]** `internal/clients/codex_cli.go`: transport ownership 635–665, отсутствие timeout → 0 на 1002–1005, projection `GetEntry` 1197–1215.
+
+**[5]** `internal/clients/managed_registration.go`: exact desired match 581–609 и сравнение timeout на 1383; `internal/api/managed_registration_reconciler.go`: exact desired / refusal 165–179. Для этих excerpts manifest явно отличает fragment hashes от whole-file hashes.
+
+**[6]** `internal/api/install.go`: план 2458, frozen Codex target 2511–2578, production alias materializer 3944–3978, mapping `installClientEntryV1` 4142–4156.
+
+**REC** — `@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1`. **Source12** — `@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\src12`. **DATA** — неисполняемые материалы кандидата; **fixture** — исходные данные теста; **policy** — сохраняемая настройка клиента; **preimage/postimage** — точные байты до/после; **SHA** — контрольная сумма; **Git blob** — идентификатор содержимого файла в Git.
