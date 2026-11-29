@@ -277,12 +277,14 @@ const (
 	livenessTaskFieldPrincipalRunLevel               LivenessTaskDifferenceField = "principal.run_level"
 	livenessTaskFieldCalendarTriggerCount            LivenessTaskDifferenceField = "trigger.calendar.count"
 	livenessTaskFieldCalendarStartBoundary           LivenessTaskDifferenceField = "trigger.calendar.start_boundary"
+	livenessTaskFieldCalendarEndBoundary             LivenessTaskDifferenceField = "trigger.calendar.end_boundary"
 	livenessTaskFieldCalendarEnabled                 LivenessTaskDifferenceField = "trigger.calendar.enabled"
 	livenessTaskFieldCalendarRepetitionInterval      LivenessTaskDifferenceField = "trigger.calendar.repetition.interval"
 	livenessTaskFieldCalendarDaysInterval            LivenessTaskDifferenceField = "trigger.calendar.schedule_by_day.days_interval"
 	livenessTaskFieldCalendarStopAtDurationEnd       LivenessTaskDifferenceField = "trigger.calendar.repetition.stop_at_duration_end"
 	livenessTaskFieldLogonTriggerCount               LivenessTaskDifferenceField = "trigger.logon.count"
 	livenessTaskFieldLogonTriggerUser                LivenessTaskDifferenceField = "trigger.logon.user"
+	livenessTaskFieldLogonEndBoundary                LivenessTaskDifferenceField = "trigger.logon.end_boundary"
 	livenessTaskFieldLogonTriggerEnabled             LivenessTaskDifferenceField = "trigger.logon.enabled"
 	livenessTaskFieldSettingsEnabled                 LivenessTaskDifferenceField = "settings.enabled"
 	livenessTaskFieldSettingsExecutionTimeLimit      LivenessTaskDifferenceField = "settings.execution_time_limit"
@@ -316,6 +318,7 @@ type livenessPrincipalXML struct {
 
 type livenessCalendarTriggerXML struct {
 	StartBoundary string `xml:"StartBoundary"`
+	EndBoundary   string `xml:"EndBoundary"`
 	Enabled       string `xml:"Enabled"`
 	Repetition    struct {
 		Interval          string `xml:"Interval"`
@@ -327,8 +330,9 @@ type livenessCalendarTriggerXML struct {
 }
 
 type livenessLogonTriggerXML struct {
-	UserID  string `xml:"UserId"`
-	Enabled string `xml:"Enabled"`
+	UserID      string `xml:"UserId"`
+	EndBoundary string `xml:"EndBoundary"`
+	Enabled     string `xml:"Enabled"`
 }
 
 type livenessExecXML struct {
@@ -384,6 +388,9 @@ func livenessTaskDifference(xmlBlob []byte, canonicalExe, workingDir, principalS
 	if calendar.StartBoundary != expectedCalendar.StartBoundary {
 		return difference(livenessTaskFieldCalendarStartBoundary)
 	}
+	if calendar.EndBoundary != expectedCalendar.EndBoundary {
+		return difference(livenessTaskFieldCalendarEndBoundary)
+	}
 	if !sameLivenessTriggerEnabled(calendar.Enabled, expectedCalendar.Enabled) {
 		return difference(livenessTaskFieldCalendarEnabled)
 	}
@@ -402,6 +409,9 @@ func livenessTaskDifference(xmlBlob []byte, canonicalExe, workingDir, principalS
 	logon, expectedLogon := actual.LogonTrigger[0], expected.LogonTrigger[0]
 	if !scheduler.WindowsUsersEquivalent(logon.UserID, expectedLogon.UserID) {
 		return difference(livenessTaskFieldLogonTriggerUser)
+	}
+	if logon.EndBoundary != expectedLogon.EndBoundary {
+		return difference(livenessTaskFieldLogonEndBoundary)
 	}
 	if !sameLivenessTriggerEnabled(logon.Enabled, expectedLogon.Enabled) {
 		return difference(livenessTaskFieldLogonTriggerEnabled)
