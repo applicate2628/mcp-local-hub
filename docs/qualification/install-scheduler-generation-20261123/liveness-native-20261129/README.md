@@ -98,7 +98,7 @@ go test -tags=test_state_path_env -json -count=1 -p=1 -parallel=1 -timeout 5m -r
 
 Побайтно по Git blob сохранены fixture, liveness API, principal SID, TestMain, install, module files и непосредственный маршрут Scheduler: `runSchedulerCommand → RunStrictlyContained → startWithJobFiles`, ожидание исходного process, закрытие Job и readers. Изменения `ObserveOriginalAfterEOF` / `settleContainedAfterEOF` не входят в этот маршрут. Поэтому полученное свидетельство сохраняет применимость к указанному компонентному срезу. Полный native PASS свежего head этим не объявлен.
 
-В `internal/cli/supervise_ensure_alive.go` на `002fc1ea` изменились пути повторного запуска: `livenessRelaunchFn` и `standaloneRelaunchFn` проходят `AdmitGUIAutomaticStart`, применяющий сохранённый Stop. Регистрационная fixture эти ветви не выполняет. Их функциональная приёмка и autorun OFF остаются отдельными требованиями.
+Сравнение отдельной ветки #660 между `04e6e16d` и `002fc1ea` показывает появление допуска `AdmitGUIAutomaticStart` перед liveness/standalone relaunch. Полная композиция Source52 уже содержала те же production/test blobs: это не новая отсутствовавшая в Source52 логика. Регистрационная fixture эти ветви не выполняет. [Последующая адресная приёмка](../owner-control-20261129/README.md) отдельно проверяет API producer, сохранение OFF и две CLI consumer-ветви; установленный lifecycle остаётся открытым.
 
 ## 6. Собственная и независимая проверка
 
@@ -112,7 +112,7 @@ go test -tags=test_state_path_env -json -count=1 -p=1 -parallel=1 -timeout 5m -r
 
 Снято адресное требование native нормализации liveness при Create/Export, повторном resolved Ensure и cleanup собственной QA-регистрации в двух режимах. Открыты публичный `EnsureLivenessTask` с каноническим установленным именем и независимым Product, действительное исполнение action, восстановление после logon/смерти владельца, полное сопоставление неизвестных XML-полей и установленный setup/install/upgrade/cancel/recovery lifecycle в отдельно разрешённой среде. Прежнее getter-only наблюдение установленной задачи сохраняет отдельную область.
 
-На итоговой паре #660 + #669 остаются legacy cleanup, останов по порту, dry-run, setup/watchdog, StrictMode/autostart/recovery, `WeeklyRefreshSet`, явные удаления и сохранённый autorun OFF. Новая логика saved Stop в CLI требует собственной приёмки. Результаты 464 адресных PASS на Source52 и принятые POSIX-сценарии не переносятся на этот Source и не повторялись.
+На итоговой паре #660 + #669 остаются legacy cleanup, останов по порту, dry-run, setup/watchdog, StrictMode/autostart/recovery, `WeeklyRefreshSet`, явные удаления и сохранённый autorun OFF. Saved Stop уже присутствовал в Source52; его область и последующая адресная приёмка уточнены в [отдельном пакете](../owner-control-20261129/README.md). Результаты 464 адресных PASS на Source52 и принятые POSIX-сценарии не переносятся на этот Source и не повторялись.
 
 Единый остаточный A–D принадлежит [плану #664](https://github.com/applicate2628/mcp-local-hub/blob/fix/p0-test-entry-preserve-20261121/.plans/2026-11/open-pr-integration-20261117.md). [Карта владельцев #660](../remaining-scheduler-owners.md) обновлена только в области этого результата и нового CLI delta. Исторические FAIL/UNKNOWN/HOLD сохранены; ничего из их raw captures, Source или caches здесь не использовалось.
 

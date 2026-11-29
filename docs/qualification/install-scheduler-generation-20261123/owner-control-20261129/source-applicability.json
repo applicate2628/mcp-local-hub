@@ -1,0 +1,154 @@
+{
+  "schema": "a660-owner-control-source-applicability-v1",
+  "source_commit": "49d2d8add91d3d57339b1f4dbe713c2e34f2c293",
+  "source_tree": "01ccab7ab995897b6b06cde13d6252dda61bd847",
+  "api_source": "clean source commit",
+  "cli_source": "same commit plus exactly one new untracked test file",
+  "production_changed": false,
+  "dependency_files_changed": false,
+  "new_test": {
+    "path": "internal/cli/supervise_ensure_alive_admission_test.go",
+    "bytes": 4922,
+    "sha256": "3a46f415c7d8e347db14d41d6b48b049d7ac4ce0d99aad699e1794f5c3517f91",
+    "git_blob": "d23e50b2fdefcd65236f60346b6bc4ef77d7573c"
+  },
+  "existing_source_objects": [
+    {
+      "path": "go.mod",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b9b488ddf9ed0f2ac78e8bdcab90f77a57f2b7d3",
+      "size": 1045,
+      "url": "https://api.github.com/repos/applicate2628/mcp-local-hub/git/blobs/b9b488ddf9ed0f2ac78e8bdcab90f77a57f2b7d3"
+    },
+    {
+      "path": "go.sum",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a43e43ef814c853dc311aec7558da391b24c6972",
+      "size": 6376,
+      "url": "https://api.github.com/repos/applicate2628/mcp-local-hub/git/blobs/a43e43ef814c853dc311aec7558da391b24c6972"
+    },
+    {
+      "path": "internal/api/gui_owner_control.go",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "9b13717c953b48f93180e9aea745fbfc79501dad",
+      "size": 12577,
+      "url": "https://api.github.com/repos/applicate2628/mcp-local-hub/git/blobs/9b13717c953b48f93180e9aea745fbfc79501dad"
+    },
+    {
+      "path": "internal/api/lock_release_ledger.go",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "95fb1916da57bffab8c1e87c1801c972c028f91e",
+      "size": 6025,
+      "url": "https://api.github.com/repos/applicate2628/mcp-local-hub/git/blobs/95fb1916da57bffab8c1e87c1801c972c028f91e"
+    },
+    {
+      "path": "internal/api/main_test.go",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "0aebe605b377efd27cbcf8b57d4c417b151ce298",
+      "size": 15816,
+      "url": "https://api.github.com/repos/applicate2628/mcp-local-hub/git/blobs/0aebe605b377efd27cbcf8b57d4c417b151ce298"
+    },
+    {
+      "path": "internal/api/settings.go",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "479e82ea0d9f0a85233476be52399d9dd989f908",
+      "size": 14322,
+      "url": "https://api.github.com/repos/applicate2628/mcp-local-hub/git/blobs/479e82ea0d9f0a85233476be52399d9dd989f908"
+    },
+    {
+      "path": "internal/api/settings_registry.go",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "71905a6b11406d4cd321f9daefb70998b2104de3",
+      "size": 18143,
+      "url": "https://api.github.com/repos/applicate2628/mcp-local-hub/git/blobs/71905a6b11406d4cd321f9daefb70998b2104de3"
+    },
+    {
+      "path": "internal/api/settings_test.go",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5500235f5bbcacbe935d0afa58cf9b9fe0810278",
+      "size": 29876,
+      "url": "https://api.github.com/repos/applicate2628/mcp-local-hub/git/blobs/5500235f5bbcacbe935d0afa58cf9b9fe0810278"
+    },
+    {
+      "path": "internal/cli/settings_registry_test.go",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f9ad6ea44bfb6a2f2d3d674beba1215208a00261",
+      "size": 27802,
+      "url": "https://api.github.com/repos/applicate2628/mcp-local-hub/git/blobs/f9ad6ea44bfb6a2f2d3d674beba1215208a00261"
+    },
+    {
+      "path": "internal/cli/supervise_ensure_alive.go",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "51ca5cb71b95fa6d2bcbeef9d9a6f99f9106938f",
+      "size": 102710,
+      "url": "https://api.github.com/repos/applicate2628/mcp-local-hub/git/blobs/51ca5cb71b95fa6d2bcbeef9d9a6f99f9106938f"
+    },
+    {
+      "path": "internal/cli/supervise_ensure_alive_test.go",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8e761545323a4a25c6397265e076b85b516f3181",
+      "size": 151371,
+      "url": "https://api.github.com/repos/applicate2628/mcp-local-hub/git/blobs/8e761545323a4a25c6397265e076b85b516f3181"
+    },
+    {
+      "path": "internal/cli/testmain_helpers_test.go",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "53bfb7008fb30fe0dbe5fe4c90e6ebe2f255b6d9",
+      "size": 4517,
+      "url": "https://api.github.com/repos/applicate2628/mcp-local-hub/git/blobs/53bfb7008fb30fe0dbe5fe4c90e6ebe2f255b6d9"
+    },
+    {
+      "path": "internal/clients/config_path_sandbox_testenv.go",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "39ca0894ad7a4b02d635b78bfd1c0511aee4d1cb",
+      "size": 4391,
+      "url": "https://api.github.com/repos/applicate2628/mcp-local-hub/git/blobs/39ca0894ad7a4b02d635b78bfd1c0511aee4d1cb"
+    }
+  ],
+  "source52_correction": {
+    "source52_inventory_url": "https://github.com/applicate2628/mcp-local-hub/blob/83f56f95f4b94d02a54e609eb4ad47441722c2ae/docs/modernization/verification/composed-functional-source-20261126/text-source-reconstruction-363b/e66-tree-files.tsv",
+    "source52_rows": [
+      "100644\t5500235f5bbcacbe935d0afa58cf9b9fe0810278\tinternal/api/settings_test.go",
+      "100644\t51ca5cb71b95fa6d2bcbeef9d9a6f99f9106938f\tinternal/cli/supervise_ensure_alive.go",
+      "100644\t8e761545323a4a25c6397265e076b85b516f3181\tinternal/cli/supervise_ensure_alive_test.go"
+    ],
+    "source6d_changed_paths": [
+      "internal/api/liveness_task.go",
+      "internal/api/liveness_task_test.go",
+      "internal/cli/setup_watchdog_test.go",
+      "internal/cli/supervise_status.go",
+      "internal/cli/supervise_status_process_test.go",
+      "internal/cli/supervise_status_snapshot_test.go",
+      "internal/cli/supervisor_controller_orphan_reap_test.go",
+      "internal/cli/supervisor_launch_windows.go",
+      "internal/cli/supervisor_launch_windows_test.go"
+    ],
+    "source52_changed_path": "internal/cli/supervise_lostchild_f6_f2_test.go"
+  },
+  "historical_cli_claim": {
+    "commit": "fb12f3e90854e79dbd95acbaa964a3ed5a24b822",
+    "scope": "four stopped cases and two allowed controls were already reported; exact original selector/mode and receiving were not established in this continuation",
+    "rerun_performed": false
+  },
+  "existing_api_roots_historical_absence_claimed": false,
+  "limits": [
+    "No overall source52 or latest composed head PASS",
+    "No installed lifecycle or actual OS unlock fault",
+    "CLI receives a synthetic already-formed admitted outcome",
+    "No generated Product or real scheduler task action",
+    "No source change outside one test file and qualification documents"
+  ]
+}
