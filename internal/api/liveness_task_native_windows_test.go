@@ -114,7 +114,7 @@ func TestEnsureLivenessTaskResolved_NativeXMLRoundTrip(t *testing.T) {
 
 // The nil embedded Scheduler makes any unexpected production operation panic.
 // Only these two overrides can reach Windows, always with the private QA name.
-// No global factory or resolver is replaced, and the XML is forwarded unchanged.
+// The adapter forwards XML unchanged; each test owns any resolver/factory seam.
 type nativeLivenessScheduler struct {
 	scheduler.Scheduler
 	native        scheduler.Scheduler
@@ -155,3 +155,141 @@ func (s *nativeLivenessScheduler) ExportXML(name string) ([]byte, error) {
 }
 
 var _ scheduler.XMLCreator = (*nativeLivenessScheduler)(nil)
+
+// This public-API continuation keeps the real current-user/principal resolvers.
+// Only the executable, state root and scheduler are redirected to owned QA data.
+// Restore must retain an occupied name; its receipt never authorizes deletion.
+func TestLivenessTaskPublicRecoveryNativeRoundTrip(t *testing.T) {
+	if os.Getenv("MCPHUB_TARGET_LIVENESS_QA") != "1" {
+		t.Skip("set MCPHUB_TARGET_LIVENESS_QA=1 for the authorized native public recovery round trip")
+	}
+	if os.Getenv("MCPHUB_E2E_SCHEDULER") == "none" {
+		t.Fatal("native public recovery qualification cannot use the noop Scheduler")
+	}
+
+	// Keep unique recovery evidence even when cleanup must retain a task.
+	// The original native owner pins TEMP to the approved D-area run directory.
+	// Receiving and later disposal belong to that owner, never test cleanup.
+	stateRoot, err := os.MkdirTemp(os.TempDir(), "liveness-public-recovery-")
+	if err != nil {
+		t.Fatalf("create retained private state root: %v", err)
+	}
+	t.Logf("native public recovery retained state root: %q", stateRoot)
+	entries, err := allowlistExplicitAccess()
+	if err != nil {
+		t.Fatalf("allowlistExplicitAccess: %v", err)
+	}
+	applyProtectedDACLFromEntries(t, stateRoot, entries)
+	t.Cleanup(SetDaemonStateRootForTest(stateRoot))
+	command := filepath.Join(stateRoot, "absent-mcphub.exe")
+	if !filepath.IsAbs(command) {
+		t.Fatal("native fixture requires an absolute temporary directory")
+	}
+	if _, err := os.Lstat(command); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("fixture command must not exist: %v", err)
+	}
+	installTestCanonicalMcphubPath(t, command)
+
+	var suffix [16]byte
+	if _, err := rand.Read(suffix[:]); err != nil {
+		t.Fatalf("random task suffix: %v", err)
+	}
+	name := fmt.Sprintf(`\mcp-local-hub-qa-scheduler-liveness-recovery-%d-%x`, time.Now().UTC().UnixNano(), suffix)
+	native, err := scheduler.New()
+	if err != nil {
+		t.Fatalf("scheduler.New: %v", err)
+	}
+	creator, ok := native.(scheduler.XMLCreator)
+	if !ok {
+		t.Fatal("native Scheduler has no XMLCreator")
+	}
+	fixture := &nativeLivenessScheduler{native: native, creator: creator, name: name}
+	installTestScheduler(t, fixture)
+
+	cleanupConfirmed := false
+	cleanupDeleteAttempted := false
+	cleanupQA := func() bool {
+		t.Helper()
+		if cleanupConfirmed {
+			return true
+		}
+		if !fixture.created {
+			return false
+		}
+		current, err := native.ExportXML(name)
+		if errors.Is(err, scheduler.ErrTaskNotFound) && len(current) == 0 {
+			cleanupConfirmed = true
+			t.Log("native public recovery QA cleanup confirmed typed absence")
+			return true
+		}
+		// A failed or unconfirmed Delete never permits a second mutation. A
+		// later cleanup call can only receive typed absence or retain the task.
+		if cleanupDeleteAttempted || err != nil || len(fixture.firstReadback) == 0 || !bytes.Equal(current, fixture.firstReadback) {
+			t.Errorf("retain QA task %q: cleanup is unconfirmed or changed (delete attempted: %t; read error: %v)", name, cleanupDeleteAttempted, err)
+			return false
+		}
+		// This is the separately authorized own-QA operation, not product
+		// Restore. Neither the name nor XML equality is generation authority.
+		cleanupDeleteAttempted = true
+		if err := native.Delete(name); err != nil {
+			t.Errorf("cleanup delete QA task %q failed; outcome unconfirmed, no retry: %v", name, err)
+			return false
+		}
+		if raw, err := native.ExportXML(name); len(raw) != 0 || !errors.Is(err, scheduler.ErrTaskNotFound) {
+			t.Errorf("cleanup export QA task %q: bytes=%d err=%v, want typed absence", name, len(raw), err)
+			return false
+		}
+		cleanupConfirmed = true
+		t.Log("native public recovery QA cleanup confirmed typed absence")
+		return true
+	}
+	t.Cleanup(func() { _ = cleanupQA() })
+	t.Logf("native public recovery fixture task: %q", name)
+
+	a := NewAPI()
+	receipt, err := a.EnsureLivenessTask()
+	if err != nil || receipt.Result != LivenessTaskCreated {
+		t.Fatalf("public Ensure: result=%q err=%v, want created-from-absent", receipt.Result, err)
+	}
+	if !fixture.created || fixture.createCalls != 1 || fixture.exportCalls != 2 || len(fixture.firstReadback) == 0 {
+		t.Fatalf("public Ensure: created=%t create=%d export=%d readback=%d", fixture.created, fixture.createCalls, fixture.exportCalls, len(fixture.firstReadback))
+	}
+	initialXML := bytes.Clone(fixture.firstReadback)
+	status, err := native.Status(name)
+	if err != nil || status.Name != name || status.RuntimeState != scheduler.TaskRuntimeReady {
+		t.Fatalf("created task state=%v name=%q err=%v, want exact QA task in Ready", status.RuntimeState, status.Name, err)
+	}
+	t.Logf("native public Ensure export bytes=%d sha256=%x; state=Ready; create=1; export=2", len(initialXML), sha256.Sum256(initialXML))
+
+	err = a.RestoreLivenessTask(receipt)
+	if !errors.Is(err, ErrLivenessTaskRollbackConflict) || !errors.Is(err, ErrSchedulerReplacementUnowned) {
+		t.Fatalf("public Restore with occupant: %v, want rollback conflict and replacement refusal", err)
+	}
+	var refusal *SchedulerReplacementRefusedError
+	if !errors.As(err, &refusal) || refusal.Cause != nil || refusal.TaskName != LivenessTaskName || refusal.SnapshotPath == "" {
+		t.Fatalf("public Restore did not retain an admitted recovery snapshot: %v", err)
+	}
+	if path := readInstallRecoverySnapshot(t, stateRoot, LivenessTaskName, initialXML); path != refusal.SnapshotPath {
+		t.Fatalf("public Restore snapshot path=%q, want admitted path=%q", path, refusal.SnapshotPath)
+	}
+	current, err := native.ExportXML(name)
+	if err != nil || !bytes.Equal(current, initialXML) || fixture.createCalls != 1 {
+		t.Fatalf("public Restore changed registration: create=%d before=%x after=%x err=%v", fixture.createCalls, sha256.Sum256(initialXML), sha256.Sum256(current), err)
+	}
+	t.Log("native Restore retained observed registration; conflict=true; snapshot=exact; create=1")
+
+	if !cleanupQA() {
+		t.Fatal("owned QA cleanup did not confirm absence; do not continue public Restore")
+	}
+	exportsBefore := fixture.exportCalls
+	if err := a.RestoreLivenessTask(receipt); err != nil {
+		t.Fatalf("public Restore after confirmed QA absence: %v", err)
+	}
+	if fixture.exportCalls <= exportsBefore || fixture.createCalls != 1 {
+		t.Fatalf("public Restore after absence did not independently observe it: create=%d exports=%d before=%d", fixture.createCalls, fixture.exportCalls, exportsBefore)
+	}
+	if raw, err := native.ExportXML(name); len(raw) != 0 || !errors.Is(err, scheduler.ErrTaskNotFound) {
+		t.Fatalf("final native QA absence: bytes=%d err=%v, want typed absence", len(raw), err)
+	}
+	t.Log("native Restore after cleanup confirmed absence; create=1")
+}

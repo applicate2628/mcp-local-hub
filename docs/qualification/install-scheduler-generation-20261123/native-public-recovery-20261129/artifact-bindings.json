@@ -1,0 +1,679 @@
+{
+  "schema": "a660-native-public-recovery-publication-bindings-v1",
+  "status": "REVIEWED_LOCAL_PUBLICATION_CANDIDATE",
+  "actual_execution": {
+    "base_head": "1285ed13480f38726b0210dc5c53f40bbb461fc0",
+    "base_tree": "452502d8e39e0d5388d326d5f8e586bfdb9c39ba",
+    "composition_index_tree": "5512c3bab28aeb205e078d647f7add8093dfd78f",
+    "four_source_exceptions": [
+      {
+        "path": "internal/api/secrets_init_recovery.go",
+        "bytes": 22087,
+        "sha256": "f40c60a79affd1e9c1cb9b61a93c870eea2edec0899cf4c7766169aa1dfe3caf"
+      },
+      {
+        "path": "internal/api/secrets_init_recovery_lock_test.go",
+        "bytes": 4426,
+        "sha256": "db8569cfede6f1a265d1bd5935f62d2d6c010885780be5bc27b57b3d3ce1f4b1"
+      },
+      {
+        "path": "internal/api/supervisor_intent_lock_ownership_test.go",
+        "bytes": 18583,
+        "sha256": "968c875951ed3a1a8f2d4e1a3207dad504d18129cd027c1df8feb529e28f751e"
+      },
+      {
+        "path": "internal/api/liveness_task_native_windows_test.go",
+        "bytes": 13434,
+        "sha256": "b97a79d11203b4e358d7709ffae3a3176af4a06eb6cd1c13ec235c847dff7a20"
+      }
+    ],
+    "observed_run_inputs": 29,
+    "publication_parent": "UNBOUND_ROOT_CONTROLLED"
+  },
+  "original_receiver_output": {
+    "bytes": 447333,
+    "sha256": "f1ceea24d639c730ab65246a83794cdb91ef11aa8e5ab1f162635f93fac5adbe"
+  },
+  "original_source_binding": {
+    "bytes": 13094,
+    "sha256": "baefda91ad0506b37e5114d4adf37734cd4925269a608a7019d4e77146fc39cf"
+  },
+  "original_trace_summary": {
+    "bytes": 4326,
+    "sha256": "1bd8ae67637282d56d104d077dcf3829165033286ad17b08afbf026e5ef360d8"
+  },
+  "receiver": {
+    "bytes": 23310,
+    "sha256": "a6d5d4c6fd797078455e4157cb3a5e0676f8e353fa4c92717d935af1d2a79303"
+  },
+  "original_native_receipts": {
+    "prepare": {
+      "stem": "a660-native-public-recovery-prepare-20261129-root38-v2",
+      "receipt_sha256": "7be4be3ebebc1f81c5af4f3c60a4690b91d6b98e117faff55c5e8e33b19a977d",
+      "command_count": 15
+    },
+    "run": {
+      "stem": "a660-native-public-recovery-run-20261129-root38-v2",
+      "receipt_sha256": "dbaf08089e64c846ba966eee3ef0be20589051191de1afe9d1b19d9a92f027de",
+      "command_count": 10
+    },
+    "snapshots": {
+      "stem": "a660-native-public-recovery-snapshots-20261129-root38-v2",
+      "receipt_sha256": "51004a8f722653ebeda43e8ff0c2f67acc83efa415609a3f277d2883f763b3b0",
+      "command_count": 2
+    }
+  },
+  "result": {
+    "criterion": "PASS",
+    "product_acceptance": "NOT_CLAIMED",
+    "root_pass": 2,
+    "package_pass": 2,
+    "subtest_pass": 0,
+    "fail": 0,
+    "skip": 0,
+    "commands": 27,
+    "capture_streams": 54,
+    "controllers_closed": 3
+  },
+  "source": {
+    "path": "internal/api/liveness_task_native_windows_test.go",
+    "postimage": {
+      "bytes": 13434,
+      "sha256": "b97a79d11203b4e358d7709ffae3a3176af4a06eb6cd1c13ec235c847dff7a20"
+    },
+    "preimage": {
+      "bytes": 6887,
+      "sha256": "2abf7cfad12d1d6e3d5023c32e01e4410e4dbedf4e8a95b70368af535b620e05"
+    },
+    "git_blob": "f326c77dc3d290a9dd8beea8532776d6a66c4127",
+    "production_changes_in_this_packet": false
+  },
+  "stager_sha256": "27793a50a717597a8f83d49105653df958d95a93c28be8ae3d0a8f92f5778ced",
+  "projection": {
+    "algorithm": "Ordered recursive literal replacement of strings and dictionary keys; no base64 decoding by the stager.",
+    "role_kinds": {
+      "@DEFAULT_SNAPSHOT_BASE64@": "exact_whole_base64_string",
+      "@DEFAULT_XML_BASE64@": "exact_whole_base64_string",
+      "@DEFAULT_STATE_ROOT@": "literal_path_or_account",
+      "@TAGGED_SNAPSHOT_BASE64@": "exact_whole_base64_string",
+      "@TAGGED_XML_BASE64@": "exact_whole_base64_string",
+      "@TAGGED_STATE_ROOT@": "literal_path_or_account",
+      "@CURRENT_USER_SID@": "observed_principal_sid",
+      "@CURRENT_LOGON_ACCOUNT@": "observed_logon_account",
+      "@PYTHON_HOME@": "literal_path_or_account",
+      "@CURRENT_USER_HOME@": "literal_path_or_account",
+      "@GIT_HOME@": "literal_path_or_account",
+      "@GO_ROOT@": "literal_path_or_account",
+      "@NATIVE_RELEASE@": "literal_path_or_account",
+      "@WORK@": "literal_path_or_account",
+      "@LOCAL_EVIDENCE@": "local_evidence_root",
+      "@WORK_CASEFOLD_ESCAPED_PREFIX@": "embedded_python_escaped_lowercase_work_prefix"
+    },
+    "opaque_whole_string_roles": [
+      {
+        "role": "@DEFAULT_SNAPSHOT_BASE64@",
+        "mode": "default",
+        "representation": "snapshot_base64",
+        "original_encoded_text": {
+          "bytes": 3816,
+          "sha256": "450fd1e7d5a997eda679a9e37e87ed6d7c9a8fe42654afc94d9165e7c71458ea"
+        },
+        "original_decoded_bytes": {
+          "bytes": 2860,
+          "sha256": "fe179e56603368e6e8f66715a97514cd1eea830a1d99b5ea9687490d716e189c"
+        },
+        "replacement_semantics": "One exact complete base64 string; no decoding by the literal stager."
+      },
+      {
+        "role": "@DEFAULT_XML_BASE64@",
+        "mode": "default",
+        "representation": "xml_base64",
+        "original_encoded_text": {
+          "bytes": 2648,
+          "sha256": "c7ef3c9c46cd8a825edd220af7be51ecee1c082f9edb806fb8e6127bf44398d5"
+        },
+        "original_decoded_bytes": {
+          "bytes": 1984,
+          "sha256": "78d5756e873f3fd3dc52b807204f988090fe5315cc917fdb47b46226a2074121"
+        },
+        "replacement_semantics": "One exact complete base64 string; no decoding by the literal stager."
+      },
+      {
+        "role": "@TAGGED_SNAPSHOT_BASE64@",
+        "mode": "test_state_path_env",
+        "representation": "snapshot_base64",
+        "original_encoded_text": {
+          "bytes": 3816,
+          "sha256": "ad37bd9e33b830372aec13a7c7c26776f41aa4cadac992f73b8bcf516945d8bd"
+        },
+        "original_decoded_bytes": {
+          "bytes": 2860,
+          "sha256": "eed49d6bd57c971f2fe6ff8c3a538922a83403c57b918c2de6cfefaa5474fd59"
+        },
+        "replacement_semantics": "One exact complete base64 string; no decoding by the literal stager."
+      },
+      {
+        "role": "@TAGGED_XML_BASE64@",
+        "mode": "test_state_path_env",
+        "representation": "xml_base64",
+        "original_encoded_text": {
+          "bytes": 2648,
+          "sha256": "2ee4b161caee28cf25e5f3d591ed4714170f012187202ba7f8b08f805e090f2b"
+        },
+        "original_decoded_bytes": {
+          "bytes": 1984,
+          "sha256": "f16741cd1a8de06fb3726ea63bebb509661e691fc341bbd7a65de44f15f192a4"
+        },
+        "replacement_semantics": "One exact complete base64 string; no decoding by the literal stager."
+      }
+    ],
+    "historical_field_label": "path_role_replacements.original_prefix_sha256 also identifies the complete source string for roles of kind exact_whole_base64_string.",
+    "counts": "Counts aggregate by role over original_receipt only; each variant row repeats that role total.",
+    "original_fields": "Original hash/length fields refer to unprojected retained bytes, including historical _original fields whose public string values are projected.",
+    "other_files": "JSONL uses the same ordered literal string projection; source-binding and trace-summary use recursive projection; XML is original UTF-8-decoded text with literal roles and unchanged declaration/CRLF."
+  },
+  "limits": [
+    "Only the new own-QA public Ensure/Restore root was selected in two modes.",
+    "29 observed inputs are not all transitive Go build inputs; only configured environment fields are recorded.",
+    "Runtime used the four-file temporary A+#669 composition; no later-parent rerun or whole-tree equivalence is claimed.",
+    "Fixed/global installed Product tasks, action execution and full installed acceptance are outside this result."
+  ],
+  "scoped_xml_whitespace": {
+    "scope": "Exactly the two XML paths relative to this .gitattributes directory; leading-slash patterns do not match same-named descendant paths.",
+    "attribute": "whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol",
+    "files": [
+      "default-task-projected.xml.txt",
+      "tagged-task-projected.xml.txt"
+    ],
+    "text_attribute": "The existing * -text rule is unchanged.",
+    "preserved_default_checks": [
+      "blank-at-eol",
+      "blank-at-eof",
+      "space-before-tab"
+    ],
+    "added_line_ending_rule": "cr-at-eol",
+    "xml_bytes_changed": false,
+    "global_git_configuration_changed": false,
+    "native_gate_or_policy_changed": false,
+    "evidence_authority": "Root-reported original CLOSED campaigns; no new native readback or execution by this local assembler.",
+    "original_publication_failure": {
+      "run": "a660-native-public-recovery-publication-20261129-root38-v2",
+      "result": "FAIL_CLOSED_BEFORE_COMMIT",
+      "step_argv": [
+        "git",
+        "diff",
+        "--cached",
+        "--check"
+      ],
+      "exit_code": 2,
+      "receipt_sha256": "6d9129ee5b5df485196a8769e72722811d5c46f24d9fe20d5cdd63a1a7e5fa82",
+      "diagnostic_output": {
+        "bytes": 16242,
+        "sha256": "1d3d7ccdbd439400ce77e3a785920fce22883f4ea995120421482b8b556b0faa"
+      },
+      "reported_diagnostics": 88,
+      "reported_diagnostics_per_xml": 44,
+      "all_13_files_staged_and_exact_index_pass": true,
+      "retention": "Original failed campaign and diagnostics remain retained; no success is substituted."
+    },
+    "closed_whitespace_observation": {
+      "run": "a660-restore-whitespace-observation-20261129-root38-v1",
+      "result": "PASS_CLOSED",
+      "receipt_sha256": "b0b9bee42e26272b26665be09f5e79ae34d2383076b421210108540301cdc4de",
+      "commands": 4,
+      "streams": 8,
+      "controller_exit_code": 0,
+      "core_whitespace": {
+        "configured": false,
+        "getter_exit_code": 1,
+        "expected_exit_code": 1,
+        "stdout_bytes": 0,
+        "stderr_bytes": 0
+      },
+      "both_xml_attributes_before": {
+        "text": "unset",
+        "whitespace": "unspecified"
+      },
+      "source_and_control_pins_exact_before_and_after": true
+    },
+    "local_xml_observation": {
+      "each_crlf_pairs": 44,
+      "each_lf_count": 44,
+      "each_cr_count": 44,
+      "other_trailing_spaces_or_tabs": false,
+      "last_line": "</Task>",
+      "final_newline": false
+    },
+    "later_native_diff_check_gate_or_publication": "NOT_CLAIMED_BY_THIS_METADATA_CORRECTION",
+    "patterns": [
+      "/default-task-projected.xml.txt",
+      "/tagged-task-projected.xml.txt"
+    ]
+  },
+  "embedded_code_role_projection": {
+    "role": "@WORK_CASEFOLD_ESCAPED_PREFIX@",
+    "kind": "exact_lowercase_escaped_python_source_prefix_with_trailing_separator",
+    "original_literal_utf8_bytes": 18,
+    "original_literal_sha256": "a3916a31706f4c5d340966e0a4a6f07ee9ed56d4f4396c023f5590f929fc5b25",
+    "occurrences_in_original_receiver_object": 2,
+    "json_pointers": [
+      "/campaigns/run/receipt/commands/1/argv/5",
+      "/campaigns/run/config/steps/0/argv/5"
+    ],
+    "source_spelling": "Lowercase work-area prefix; two literal backslashes per separator, including the final separator. Exact string replacement, no unescaping or re-encoding.",
+    "all_58_previous_replacements_and_relative_order_unchanged": true,
+    "original_receipt_configuration_control_source_runtime_bytes_unchanged": true,
+    "new_control_or_source_execution": false,
+    "preimage_commit": {
+      "head": "36db16b73c0253c23480f89f38658c51769c25bd",
+      "tree": "ffff8c993494e2e12c527cda322dcd82a3878f58",
+      "parent": "a88a608721b4499358d3b73e2accd375e213d948",
+      "basis": "Root-reported committed clean final-v4; frozen packet bytes provide exact correction preimages."
+    },
+    "original_gate": {
+      "result": "FAIL_CLOSED",
+      "commands": 4,
+      "streams": 8,
+      "receipt_sha256": "f0b1adcf1ed98b0d97e48cb5325c95dc58415a174c0f186e671450506ea20778",
+      "gate_command_exit_code": 1,
+      "gate_command_stdout_bytes": 0,
+      "observed_label": "PGG-SCAN-FINDING",
+      "observed_stage": "range-coverage",
+      "exact_finding_lines_from_this_gate_output": false,
+      "git_push_attempted": true,
+      "git_push_result": "REJECTED_BY_NATIVE_PRE_PUSH_GATE",
+      "push_attempt_basis": "Root inspected unchanged --target-local-push subprocess.run implementation and original stderr failed to push.",
+      "runner_steps_not_run": [
+        "postpush-head",
+        "postpush-status"
+      ],
+      "root_public_pr_observation": {
+        "pr": 660,
+        "head": "a88a608721b4499358d3b73e2accd375e213d948",
+        "public_pr_head_unchanged_from_published_parent": true,
+        "authority": "Root-reported fresh PR GET after the rejected push; no independent GitHub read by this assembler.",
+        "read_started_utc": "2026-11-29T21:27:34Z",
+        "read_finished_utc": "2026-11-29T21:27:35Z",
+        "pr_updated_at": "2026-11-29T21:20:21Z",
+        "timestamp_semantics": "The GET interval is bracketed by root clock observations; pr_updated_at is the PR metadata field, not the GET observation time."
+      }
+    },
+    "separate_diagnostic": {
+      "controller_result": "PASS_CLOSED",
+      "commands": 3,
+      "streams": 6,
+      "receipt_sha256": "c4d1d5fdc5214fcb88a41694eda3f1f586e8056eb7f032f6090d9037bdfc82bb",
+      "scanner_exit_code": 1,
+      "scanner_expected_exit_code": 1,
+      "observed_finding_count": 2,
+      "observed_mode": "history-blob",
+      "observed_class": "machine-path",
+      "prior_public_receipt_lines": [
+        4456,
+        6720
+      ]
+    },
+    "observation_authority": "Root-received original closed gate and separate diagnostic; this assembler does not assert fresh native/scanner/receiver execution or independent new native reads.",
+    "retention": "Original receipt/control/source/runtime and failed gate/diagnostic observations are retained. Public code strings require the retained exact role binding before any replay.",
+    "later_gate_or_publication": "NOT_CLAIMED_BY_THIS_CORRECTION"
+  },
+  "path_role_replacements": [
+    {
+      "role": "@DEFAULT_SNAPSHOT_BASE64@",
+      "original_prefix_sha256": "450fd1e7d5a997eda679a9e37e87ed6d7c9a8fe42654afc94d9165e7c71458ea",
+      "replacements": 2
+    },
+    {
+      "role": "@TAGGED_SNAPSHOT_BASE64@",
+      "original_prefix_sha256": "ad37bd9e33b830372aec13a7c7c26776f41aa4cadac992f73b8bcf516945d8bd",
+      "replacements": 2
+    },
+    {
+      "role": "@DEFAULT_XML_BASE64@",
+      "original_prefix_sha256": "c7ef3c9c46cd8a825edd220af7be51ecee1c082f9edb806fb8e6127bf44398d5",
+      "replacements": 2
+    },
+    {
+      "role": "@TAGGED_XML_BASE64@",
+      "original_prefix_sha256": "2ee4b161caee28cf25e5f3d591ed4714170f012187202ba7f8b08f805e090f2b",
+      "replacements": 2
+    },
+    {
+      "role": "@DEFAULT_STATE_ROOT@",
+      "original_prefix_sha256": "05241d6341de363743e96d58c72cd9dbc456fc2b7096663e70a113b28c7d427d",
+      "replacements": 10
+    },
+    {
+      "role": "@TAGGED_STATE_ROOT@",
+      "original_prefix_sha256": "3dcc96307bf059e76f223e6f163ee1ea04351333a29c4755b91fa5ad99f39797",
+      "replacements": 10
+    },
+    {
+      "role": "@DEFAULT_STATE_ROOT@",
+      "original_prefix_sha256": "227032458e5e9bcf744ed708eaeb92b15e9b96f5fba1a251843615f159391472",
+      "replacements": 10
+    },
+    {
+      "role": "@TAGGED_STATE_ROOT@",
+      "original_prefix_sha256": "7f8b897d5f912fe42b9ac9eb3d9fcc9f48c729e492181956a919f68baf64baf0",
+      "replacements": 10
+    },
+    {
+      "role": "@DEFAULT_STATE_ROOT@",
+      "original_prefix_sha256": "4e5674cd3b59cdb9c142cb494695cdf441d8eb21049bdaec40ea178b2dff8612",
+      "replacements": 10
+    },
+    {
+      "role": "@TAGGED_STATE_ROOT@",
+      "original_prefix_sha256": "6dd60eda3b7b153fc3f61c4e33bb8069c07bacd318c57aa5d62f4e52f95c9b45",
+      "replacements": 10
+    },
+    {
+      "role": "@PYTHON_HOME@",
+      "original_prefix_sha256": "ae153aa0e5e75ba9e3694ba70a793166f8c402d2095ba53baf06828dec81b4f9",
+      "replacements": 14
+    },
+    {
+      "role": "@DEFAULT_STATE_ROOT@",
+      "original_prefix_sha256": "da8537f24a4a93de3ebf3df713bac855183e39b7deec8ec64683bd5a9f3c9c4e",
+      "replacements": 10
+    },
+    {
+      "role": "@TAGGED_STATE_ROOT@",
+      "original_prefix_sha256": "b7703b30b39bb23d06168726063e44963fcf91118ee79d1fb816bb02716c9212",
+      "replacements": 10
+    },
+    {
+      "role": "@DEFAULT_STATE_ROOT@",
+      "original_prefix_sha256": "d8684466733aaeea739d750b19c4d0c34cc1cf82da6cd4422b6e91d7c8ce5466",
+      "replacements": 10
+    },
+    {
+      "role": "@TAGGED_STATE_ROOT@",
+      "original_prefix_sha256": "27b683f33f9011f0e74a634da1e4d9145b177b20d9b46600b900ff7c06d264d4",
+      "replacements": 10
+    },
+    {
+      "role": "@PYTHON_HOME@",
+      "original_prefix_sha256": "0886d063b78ba93713d5795d481015dca86da30b8384431a87f979a0855584d1",
+      "replacements": 14
+    },
+    {
+      "role": "@NATIVE_RELEASE@",
+      "original_prefix_sha256": "67dbda754b199d30d93fe8f67dfc38ddbad0cf4065b6738d4b0a4d1e835629af",
+      "replacements": 64
+    },
+    {
+      "role": "@GO_ROOT@",
+      "original_prefix_sha256": "f36a58e4fc755ce2f8b2ec9fd1ccfeecf16deb814fa1765407a301b264f0d3b8",
+      "replacements": 59
+    },
+    {
+      "role": "@PYTHON_HOME@",
+      "original_prefix_sha256": "d3c9d2c3915106b6506cbef246865f6f818bba97c399421df59ec1983306f91f",
+      "replacements": 14
+    },
+    {
+      "role": "@GIT_HOME@",
+      "original_prefix_sha256": "b58c2864ff9bff786ee1bd67948bc80823f44c46527162ed2ef47f96cf6da1cb",
+      "replacements": 17
+    },
+    {
+      "role": "@NATIVE_RELEASE@",
+      "original_prefix_sha256": "3f446d819df0c0750cb74ff3a89b252bc09e8c9cde6790c210ee63c446b95d34",
+      "replacements": 64
+    },
+    {
+      "role": "@PYTHON_HOME@",
+      "original_prefix_sha256": "3159db13178d60f8b0da12991ee16f86d4bde084de8632d5b4c75fdf2f926a46",
+      "replacements": 14
+    },
+    {
+      "role": "@PYTHON_HOME@",
+      "original_prefix_sha256": "8042b7ab30602a6978d06cab17bbfc51b19cb86d1dbc046c934b55d451a6bb81",
+      "replacements": 14
+    },
+    {
+      "role": "@GO_ROOT@",
+      "original_prefix_sha256": "386c40eb5c1aa0f157db1b8cb1d0f9ea4b88bc627ef3e4c78c7628bc6cfe2e2c",
+      "replacements": 59
+    },
+    {
+      "role": "@CURRENT_USER_SID@",
+      "original_prefix_sha256": "7388f80802b99186cc89755ecbb5da3ce6fd14a53dbcebcafeeab94abedccdb4",
+      "replacements": 2
+    },
+    {
+      "role": "@NATIVE_RELEASE@",
+      "original_prefix_sha256": "19adb404694b9629d6a06091711dac084d457506c7914a433cda938f527d1769",
+      "replacements": 64
+    },
+    {
+      "role": "@GIT_HOME@",
+      "original_prefix_sha256": "d6f697c60ed6588d8c94a8f8fb475f3457690bbb41f249f43c5e1d45682eb201",
+      "replacements": 17
+    },
+    {
+      "role": "@CURRENT_USER_HOME@",
+      "original_prefix_sha256": "77517183610b20abe3e5c317f5d46f69c52693c63cddb3dad7a1adbf3cd5ae05",
+      "replacements": 0
+    },
+    {
+      "role": "@WORK@",
+      "original_prefix_sha256": "a5b144c50c46ed009868a3a77f88059a9a363771499db664f88b7ae225afaf39",
+      "replacements": 410
+    },
+    {
+      "role": "@WORK@",
+      "original_prefix_sha256": "a5ffedfca0bca9508284be793dce6e696077db9f082176bb2a402ff745a52c85",
+      "replacements": 410
+    },
+    {
+      "role": "@NATIVE_RELEASE@",
+      "original_prefix_sha256": "983746895ae2205b61a9c8946736616e5c65541539f375749fd6c0e181bb7e5d",
+      "replacements": 64
+    },
+    {
+      "role": "@GO_ROOT@",
+      "original_prefix_sha256": "3504435d3ad72c8f885fef5981512de471059bdc10a34e6d0996195a4dcb5c09",
+      "replacements": 59
+    },
+    {
+      "role": "@NATIVE_RELEASE@",
+      "original_prefix_sha256": "d91e1d4b4c5e773a665c7b312154eb73019d6e13c780554880585a1bfe432496",
+      "replacements": 64
+    },
+    {
+      "role": "@GIT_HOME@",
+      "original_prefix_sha256": "2caff5de748b05b0db325a144ccfb7d4882c0d6640784eaaaad3fcf471b368f7",
+      "replacements": 17
+    },
+    {
+      "role": "@LOCAL_EVIDENCE@",
+      "original_prefix_sha256": "33e7094c7e183c1502bf13ab267b70af29b9498683d90be70827d289bac9a70b",
+      "replacements": 0
+    },
+    {
+      "role": "@CURRENT_USER_HOME@",
+      "original_prefix_sha256": "7fd7d28b9f100b39eb7f863f5d427185240dcb22c421133135a17e4abd80b00a",
+      "replacements": 0
+    },
+    {
+      "role": "@WORK@",
+      "original_prefix_sha256": "41acd01fb0db26daa7c6963c49fc50c346a52669404a15ecb7326dfd297f40d0",
+      "replacements": 410
+    },
+    {
+      "role": "@WORK@",
+      "original_prefix_sha256": "379d157bef6a58da526709e3a3c1917c28537f4694f0006ccdf926a2bf24a42e",
+      "replacements": 410
+    },
+    {
+      "role": "@GIT_HOME@",
+      "original_prefix_sha256": "0603975cbb4379840889c542fb21e2e8577e24353b44ea73d939b4dc6f5a58f4",
+      "replacements": 17
+    },
+    {
+      "role": "@GO_ROOT@",
+      "original_prefix_sha256": "98c57cf059249e105cb4ca29000ded1f21812eaf7cf211bd8eba4f3ee19be2d1",
+      "replacements": 59
+    },
+    {
+      "role": "@CURRENT_LOGON_ACCOUNT@",
+      "original_prefix_sha256": "2f2bd1491d092fb99f7b5592dbaff58598d7373809b43710b77ac86fe1782390",
+      "replacements": 2
+    },
+    {
+      "role": "@GIT_HOME@",
+      "original_prefix_sha256": "ff2b8f2fa21fb2f4b073f905fb40b20bfd77d4ba7aa67a99a1f25ca665a1914d",
+      "replacements": 17
+    },
+    {
+      "role": "@GO_ROOT@",
+      "original_prefix_sha256": "717ffa5e8947c83c3b2dfc0375daf5775e9a222d5c4d5dc91281d0d9b6e224b2",
+      "replacements": 59
+    },
+    {
+      "role": "@CURRENT_USER_HOME@",
+      "original_prefix_sha256": "bd403e1432acc89928b508c6d8278b39c0fd1e921cb62602a026499df15523b4",
+      "replacements": 0
+    },
+    {
+      "role": "@WORK@",
+      "original_prefix_sha256": "cd9f9bfccd303495013af840f4636681dcda6d510e010048e37557a7ad4be31b",
+      "replacements": 410
+    },
+    {
+      "role": "@WORK@",
+      "original_prefix_sha256": "1a2c2f9bc65c00dd58e43475a55ed29e9c787099a9785d8e8a543ed47ab1a4f3",
+      "replacements": 410
+    },
+    {
+      "role": "@CURRENT_LOGON_ACCOUNT@",
+      "original_prefix_sha256": "cfb07cbffc07c80d2dcaf7f78e3357c5b24e199ebb60146f2b1c809d98bf7dcc",
+      "replacements": 2
+    },
+    {
+      "role": "@WORK_CASEFOLD_ESCAPED_PREFIX@",
+      "original_prefix_sha256": "a3916a31706f4c5d340966e0a4a6f07ee9ed56d4f4396c023f5590f929fc5b25",
+      "replacements": 2
+    },
+    {
+      "role": "@CURRENT_USER_HOME@",
+      "original_prefix_sha256": "e80b30c77c41f4fd767a910ba6d01ee567b9ea07c7eb26601b17c1fbb129c417",
+      "replacements": 0
+    },
+    {
+      "role": "@WORK@",
+      "original_prefix_sha256": "37b6a964ec9732f132ff115ca0de3ba60ab5b4aea002442e0b0931de6295dcce",
+      "replacements": 410
+    },
+    {
+      "role": "@WORK@",
+      "original_prefix_sha256": "52d4bd001a7e4fb384e6e4910dc85e2c81ac57db9323de9e7191f6fe0ac3d60d",
+      "replacements": 410
+    },
+    {
+      "role": "@CURRENT_USER_HOME@",
+      "original_prefix_sha256": "c7807bfac4194ed86bb7b3ed699152e19df32fa39113c185a51ed48d6d681587",
+      "replacements": 0
+    },
+    {
+      "role": "@WORK@",
+      "original_prefix_sha256": "3dbf50362e6a1f47d64fe93a353da64cf2f18bd3080b40292082dc47e0ba28a7",
+      "replacements": 410
+    },
+    {
+      "role": "@WORK@",
+      "original_prefix_sha256": "0d00d6e3361faa70341f30c831fd9392da3de54ba54c6d7177be768d6cdab4c7",
+      "replacements": 410
+    },
+    {
+      "role": "@CURRENT_LOGON_ACCOUNT@",
+      "original_prefix_sha256": "cf5e21491767800704d874a7cbc020c83b0f72de1c7df2d531d8c7354669f385",
+      "replacements": 2
+    },
+    {
+      "role": "@WORK@",
+      "original_prefix_sha256": "d128445aa27c2ac6f7b6342d143088424a1991638ebb3ca63b1fe59faae558f8",
+      "replacements": 410
+    },
+    {
+      "role": "@WORK@",
+      "original_prefix_sha256": "e17e099c27571737616fd31ec822d581e2443a86a06920a43ac33373aecf680a",
+      "replacements": 410
+    },
+    {
+      "role": "@CURRENT_LOGON_ACCOUNT@",
+      "original_prefix_sha256": "d08c2a7e0c6fa3ad8608d15c69d72a078deb033cc3ccecc0af4fdb8532a802f8",
+      "replacements": 2
+    },
+    {
+      "role": "@CURRENT_LOGON_ACCOUNT@",
+      "original_prefix_sha256": "3a7ca2e3c9bb6d92ad4dd1555e906cafe411fc000921a5bff9008f7406c82b21",
+      "replacements": 2
+    }
+  ],
+  "files": [
+    {
+      "path": "docs/qualification/install-scheduler-generation-20261123/native-public-recovery-20261129/.gitattributes",
+      "bytes": 199,
+      "sha256": "aa23aef7e2fbf8a741933a9788ff32ed09f66b862793301871357a2e8ff8ddd8"
+    },
+    {
+      "path": "docs/qualification/install-scheduler-generation-20261123/native-public-recovery-20261129/execution-receipt.json",
+      "bytes": 411140,
+      "sha256": "000b8d1f56685c38a74ae3a284c9a4e61e14544d14d294558e47e0543b03f150"
+    },
+    {
+      "path": "docs/qualification/install-scheduler-generation-20261123/native-public-recovery-20261129/native-default.jsonl",
+      "bytes": 3194,
+      "sha256": "f9eaa0309f3ca71d54853acd1b1f3dc82459668e681c46cdd938c8a19bf0cdd3"
+    },
+    {
+      "path": "docs/qualification/install-scheduler-generation-20261123/native-public-recovery-20261129/native-test_state_path_env.jsonl",
+      "bytes": 3193,
+      "sha256": "3520e6990a53f0256450fd441bd2dd9022c5fcb93b3cba8e8a5e00921be4ff32"
+    },
+    {
+      "path": "docs/qualification/install-scheduler-generation-20261123/native-public-recovery-20261129/trace-summary.json",
+      "bytes": 4079,
+      "sha256": "b0884fd026a97ed21b10a33561b872611b5a93410c3885f4f393f0ccf5111499"
+    },
+    {
+      "path": "docs/qualification/install-scheduler-generation-20261123/native-public-recovery-20261129/source-binding.json",
+      "bytes": 12868,
+      "sha256": "d1b32fa095ae9317b10ecf9f8a9699859931633ecf51bdb711883a85cd237172"
+    },
+    {
+      "path": "docs/qualification/install-scheduler-generation-20261123/native-public-recovery-20261129/receive_results.py",
+      "bytes": 23310,
+      "sha256": "a6d5d4c6fd797078455e4157cb3a5e0676f8e353fa4c92717d935af1d2a79303"
+    },
+    {
+      "path": "docs/qualification/install-scheduler-generation-20261123/native-public-recovery-20261129/default-task-projected.xml.txt",
+      "bytes": 1736,
+      "sha256": "22c2dc6a9f57dbcc9fc85a0d695a398d81ba92cd6d5af3e48bd8b483996dac68"
+    },
+    {
+      "path": "docs/qualification/install-scheduler-generation-20261123/native-public-recovery-20261129/tagged-task-projected.xml.txt",
+      "bytes": 1734,
+      "sha256": "af8b8d34572cc8b68984ab0b020bb6637006ecfa941b03d3e0b3ca7154464d76"
+    },
+    {
+      "path": "docs/qualification/install-scheduler-generation-20261123/native-public-recovery-20261129/retained-snapshots.json",
+      "bytes": 5327,
+      "sha256": "273c138863cfd04c444d83b2965118db38ebcb00aebde23d1719e7648201f111"
+    },
+    {
+      "path": "docs/qualification/install-scheduler-generation-20261123/native-public-recovery-20261129/README.md",
+      "bytes": 31817,
+      "sha256": "749ea4e9a6e110d89b8f0a552f990d9f585670ea1242fff1be6191f365046e35"
+    },
+    {
+      "path": "internal/api/liveness_task_native_windows_test.go",
+      "bytes": 13434,
+      "sha256": "b97a79d11203b4e358d7709ffae3a3176af4a06eb6cd1c13ec235c847dff7a20"
+    }
+  ]
+}
