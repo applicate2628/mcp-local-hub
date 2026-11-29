@@ -17,6 +17,10 @@ import (
 // lifetime context never supplies a timeout for a healthy stdio service.
 const stdioOriginalCleanupTimeout = 2 * time.Second
 
+// A successful original can exit just before its remaining Job members do.
+// Keep this grace inside, and shorter than, the existing post-exit deadline.
+const stdioOriginalCleanExitGrace = 250 * time.Millisecond
+
 // StdioHostSettlement is a receiving view of this host's retained attempt.
 // It is not a native capability or a constructor for process-settlement proof.
 type StdioHostSettlement struct {
@@ -344,8 +348,13 @@ func (h *StdioHost) finishOriginalStop(p *stdioOriginalLifecycle, deadline time.
 		} else {
 			var native process.ContainedNativeSnapshot
 			var err error
+			now := time.Now()
+			grace := now.Add(min(stdioOriginalCleanExitGrace, deadline.Sub(now)/2))
 			if h.private != nil && natural {
 				native, err = p.original.ObserveOriginalAfterEOF(ctx, h.private.graceDeadline)
+			} else if h.private == nil && natural && p.root.ExitCode == 0 &&
+				result.PrimaryError == nil && result.CleanupError == nil && grace.After(now) {
+				native, err = p.original.ObserveOriginalAfterEOF(ctx, grace)
 			} else {
 				native, err = p.observeOriginal(p.original, ctx, natural)
 			}
