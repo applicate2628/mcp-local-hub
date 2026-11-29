@@ -1,0 +1,162 @@
+{
+  "schema": "publication-tail-refusal-review-v1",
+  "status": "BOUNDED_CONTROL_REVIEW_ONLY",
+  "reviewed_utc": "2026-11-29T00:30:26Z",
+  "scope": "Four closed publication events through stage56; no full-test qualification or new view/publication receiving",
+  "events": [
+    {
+      "event": "stage55",
+      "status": "PASS/CLOSED",
+      "physical_complete": true,
+      "commands": 10,
+      "command_captures": 20,
+      "pins": {
+        "config_sha256": "eb40ed2f737614a48ff4a6e9fd8c0179b43b149b90780ed63d2dbd73309f43fe",
+        "execution_sha256": "c870054df1d4e5132058186cec4cdb882f9cdbb2172e5d52d30af3fdc5caba76",
+        "original_root_sha256": "c94114ea3297b62eb3e0151aa80fde4da2456ea5aac14f056873bd8e0c6ddc5a",
+        "original_outer_sha256": "cfe321edaeda5665c65495753d41a90786644d446bd7c4850651d54b13f8cfb3",
+        "independent_audit_sha256": "9e8abb887a7930054583ba6672fe9a80c950cc64bd4ac7afe4e4457ce20059ed"
+      },
+      "audit_reviewed_utc": "2026-11-28T23:40:05.2089315Z"
+    },
+    {
+      "event": "commit22",
+      "status": "PASS/CLOSED",
+      "physical_complete": true,
+      "commands": 7,
+      "command_captures": 14,
+      "pins": {
+        "config_sha256": "b9591d9e394fbd51303e8ee30a876116028732bafc14d9258b964b8f96a88508",
+        "execution_sha256": "c3ff1b173f33a62d1b98c2c71c61f6053ae82ccac8c22381b5f1c1651a882deb",
+        "original_root_sha256": "fdf2cf83fecd026cf4a020ff4b12b2379fc9dcd0d0c77c3e43a4e0236bc05405",
+        "original_outer_sha256": "5d70c92561590c3c8a1d752e5f1283f4f3998add30532ee54af7790c80cae492",
+        "independent_audit_sha256": "f8292608137237597e8eb439a5b2b5f678f135770b1d1d951f2f3ebfa5cadada"
+      },
+      "audit_reviewed_utc": "2026-11-28T23:42:24.8017653Z"
+    },
+    {
+      "event": "push16",
+      "status": "FAIL/CLOSED",
+      "physical_complete": true,
+      "commands": 2,
+      "command_captures": 4,
+      "pins": {
+        "config_sha256": "403b8c63a781e71409a006e29c84547e629ed4157ca253e9cd2a5ea8aa680281",
+        "execution_sha256": "4e3d361c0cd2c1019f14eac6f000d29064d7845e00c864e0bd52304179f9871c",
+        "original_root_sha256": "753a4d496d11a3a7b097540af81fb8308e85befefd8d6f91849b4364caff619b",
+        "original_outer_sha256": "cd2917ae07a09be3a8937801c3816a3310c3440575f44192ccea6718f6042a5d",
+        "independent_audit_sha256": "d3a82e8b9633aac9a02d221bc4255b78dea3ed45c6d336f4750872a564f1a3cf"
+      },
+      "audit_reviewed_utc": "2026-11-28T23:45:29.4193127Z",
+      "result_details": {
+        "publication_gate_exit": 1,
+        "expected_exit": 0,
+        "following_steps_not_run": 2,
+        "remote_update_received": false
+      }
+    },
+    {
+      "event": "stage56",
+      "status": "DIAGNOSTIC_FINDINGS/CLOSED",
+      "physical_complete": true,
+      "commands": 2,
+      "command_captures": 4,
+      "pins": {
+        "config_sha256": "e76b4e440cb2374e711228c4d2e6914bf0274143c001cffaf250e296e6334d29",
+        "execution_sha256": "ab6ef1210c65f63dc714034de5c95facb6ee0e232d430ebd75f03056bf0b4173",
+        "original_root_sha256": "ed523b7c10f4b36fd7a3ae6a30d725a01d1b9e17c663d4a7572ebd3f27e2af05",
+        "original_outer_sha256": "49fbf6dcf14f33d634204203016af27100de3ff394dbe69044a252c1e80146b9",
+        "independent_audit_sha256": "c94942cc51f5b75688c3ba66e4839664b7f3b96dfc2113b50c364ba4f9d611a7"
+      },
+      "audit_reviewed_utc": "2026-11-28T23:50:34.2316714Z",
+      "result_details": {
+        "native_route_status": "PASS",
+        "diagnostic_exit": 1,
+        "diagnostic_expected_exit": 1,
+        "diagnostic_command_success": false,
+        "publication_authority": false
+      }
+    }
+  ],
+  "history": {
+    "public_parent": "d92001d88a605a2286a146fea6ad2776fe6ce43d",
+    "public_head_after_refusal": "d92001d88a605a2286a146fea6ad2776fe6ce43d",
+    "local_rejected_commit": "552211831d1b8126c227296f8680ece346cb292f",
+    "local_rejected_tree": "c3619a81d5ec2943843c6b77fd72a15cafa28650",
+    "local_rejected_parent": "d92001d88a605a2286a146fea6ad2776fe6ce43d",
+    "rejected_commit_preserved": true
+  },
+  "finding": {
+    "classification": "Case-sensitive substring findings in two nonsecret full module-relative Go source filename property names",
+    "scanner_sha256": "f55ee02d9c65f08ae6c7e1e50ed060c2408d47bba36847bf9e93890eda6f4956",
+    "publication_gate_sha256": "04285948382b6e42c2a1fed826ea98fec3ca5ff98373549361da7ad363f72c7f",
+    "inventory_original_role_path": "producer3/metadata/cache-copy-inventory.json",
+    "inventory": {
+      "bytes": 2811130,
+      "sha256": "628b6907b01e507c98ebca4ad0472aa8668e5e2ecf77cb8fb5c461a2a710a18d"
+    },
+    "property_name_literals_included": false,
+    "roles": [
+      {
+        "role": "crypto_packet_key_source",
+        "line": 56722,
+        "property_name_utf8": {
+          "bytes": 57,
+          "sha256": "94c0030e6e3aed82294607a7f6feb31e3ac928a3f4bea49cff40c290e6fe5995"
+        },
+        "recorded_value": {
+          "bytes": 9103,
+          "sha256": "ac0518829e82499444699ac5f7f3745da3fe5a21681f7f1e90f1d9bcf67cbdb3"
+        }
+      },
+      {
+        "role": "crypto_packet_key_test_source",
+        "line": 56727,
+        "property_name_utf8": {
+          "bytes": 62,
+          "sha256": "482ade8579045982ec12cf10eded7a3473e1d0945df2ab6f04cf6fa7ff20857d"
+        },
+        "recorded_value": {
+          "bytes": 8137,
+          "sha256": "ed4dbcc86a23c72e291c262bb03c4f1f3a60b4e92e2c1a69e117651a3d64b8a4"
+        }
+      }
+    ],
+    "payload_kind": "Inventory metadata containing filenames, byte counts and digests; the matched names are not secret material"
+  },
+  "planned_correction": {
+    "status": "PREPARED_NOT_EXECUTED_NOT_RECEIVED_NOT_PUBLISHED",
+    "view_role": "final-binding-publication-tail-publication-view-v3",
+    "base_manifest_sha256": "c8dfb7b8196d0a2858e9bdc60fb79ec9d3d46b5f4551ca8ed65439c70ec6d29d",
+    "constructor_sha256": "2f29276004301e6f64345af0a19da5110ce9539d9fd92bcb07e9c1f200b83cf2",
+    "method": "Use two explicit roles for only the two complete metadata property names; retain their value objects and require inverse substitution to reproduce the exact original inventory byte count and SHA256",
+    "original_reconstruction_entries_expected": 210,
+    "physical_view_files_expected": 156,
+    "used_roles_expected": 17,
+    "predecessor_cores": "Five preserved predecessor core files remain outside the 210 original reconstruction entries",
+    "new_view_manifest_sha256": null,
+    "root_view_receiving_sha256": null,
+    "scanner_or_gate_policy_changed": false,
+    "full_command_or_Source_changed": false,
+    "publication_route": "Prepare corrected documentation from the unchanged public d920 parent; the native range scan covers every new commit, including a rejected ancestor if it were reused",
+    "force_push": false,
+    "rejected_history_rewritten": false
+  },
+  "stage56_receiving_correction": {
+    "first_DATA_receiver": "Incorrectly required command_success=true for the deliberately expected diagnostic exit 1",
+    "corrected_DATA_receiver": "Requires command_success == (exit_code == 0), separately verifies expected exit 1 and all original closure predicates",
+    "original_execution_status_changed": false,
+    "original_result_rewritten": false,
+    "accepted_result": "Native route PASS/CLOSED with diagnostic findings; no publication authorization"
+  },
+  "limits": {
+    "summary_replaces_original_archive": false,
+    "future_archive_required": "Exact configurations, original execution/root/outer receipts, independent audits and all command captures remain separate evidence to preserve",
+    "stage57_and_later_not_in_this_record": true,
+    "new_view_execution_or_publication_claimed": false,
+    "native_processes_started_by_this_review": false,
+    "Source_cache_images_or_held_payloads_read": false,
+    "cleanup_or_release_authority_granted": false,
+    "full_acceptance_granted": false
+  }
+}

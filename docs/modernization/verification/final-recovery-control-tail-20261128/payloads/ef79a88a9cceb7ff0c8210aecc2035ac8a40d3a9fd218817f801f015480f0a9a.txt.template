@@ -1,0 +1,21 @@
+{
+  "schema": "root-bounded-control-tail-materializer-observation-v1",
+  "status": "FAIL_BEFORE_OUTPUT",
+  "candidate_inventory_sha256": "b048570b285c944c05b88fa318655e4e02babd7d379254758b42a0a69a6f0914",
+  "materializer_sha256": "f37c35245209bb72ed3bb9d9ac557d614cb6d11537a1834de1b7109a98dcc504",
+  "rdc_original_session": 8216,
+  "original_exit_received": true,
+  "exit_code": 1,
+  "reported_runtime_seconds": 10.02,
+  "error": "ValueError: unmapped absolute machine path remains: candidates/portable-prespawn/supervise_prespawn_binary_gate_test.go.txt:26",
+  "failed_at": "materialize_evidence.py:195 before output write",
+  "output": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\final-recovery-control-tail-evidence-v1",
+  "output_absence_independently_observed": true,
+  "absence_observation_rdc": 5860,
+  "cause": "Existing source comment contains an illustrative user-placeholder Windows path; not a newly discovered local machine path.",
+  "native_execution": false,
+  "source_cache_or_image_read": false,
+  "qualification_granted": false,
+  "original_candidate_unchanged": true,
+  "proposed_correction": "Deduplicate exact already-published source file by public commit/path/SHA, retaining immutable failed inventory. No classifier or native publication scanner change."
+}

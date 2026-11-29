@@ -1,0 +1,29 @@
+{
+  "schema": "final-tail-root-DATA-receiving-v1",
+  "packet": "final-binding-publication-tail-20261128",
+  "status": "EXACT_DATA_RECONSTRUCTED_AND_INDEPENDENTLY_REHASHED",
+  "manifest": {
+    "bytes": 32544,
+    "sha256": "c8dfb7b8196d0a2858e9bdc60fb79ec9d3d46b5f4551ca8ed65439c70ec6d29d"
+  },
+  "package_files": 151,
+  "package_bytes": 42448213,
+  "package_member_hashes_verified": true,
+  "bindings": {
+    "bytes": 140182,
+    "sha256": "018275490a130584fe84ef6283fe2bf4abe17d86ca132dddf2d5e76cdb90726a"
+  },
+  "originals": 210,
+  "original_bytes": 39220734,
+  "required_roles": 15,
+  "roles_published": false,
+  "renderer_exit_code": 0,
+  "reconstruction_receipt": {
+    "bytes": 38604,
+    "sha256": "125cb23e522b8c65d2d7a52fbc8eb3b543f42c14d4aa635e74ae63d86bc6cd1b"
+  },
+  "materializer_original_tool_exit": "NOT_RECEIVED; original RDC509180 returned No session on first poll",
+  "separate_receiving": "Owned DATA wrapper observed renderer exit0; every original separately read and hashed after reconstruction",
+  "native_execution": false,
+  "qualification_inherited": false
+}

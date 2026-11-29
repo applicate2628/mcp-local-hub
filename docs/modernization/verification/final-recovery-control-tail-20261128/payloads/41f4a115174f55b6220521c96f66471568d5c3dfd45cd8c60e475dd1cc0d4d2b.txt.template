@@ -1,0 +1,151 @@
+{
+  "run": "runs/cache-acceptance-stage-20261128-v49",
+  "source": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub664-363b",
+  "head": "f78059f582ea0bef8f2b1cd2adc89c18ff0cac82",
+  "environment": {
+    "GIT_OPTIONAL_LOCKS": "0",
+    "GIT_TERMINAL_PROMPT": "0",
+    "GIT_NO_REPLACE_OBJECTS": "1",
+    "GIT_NO_LAZY_FETCH": "1"
+  },
+  "observed_files": [
+    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-final-binding\\root-source-final-freeze.json",
+    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v18\\independent-root-data-audit.json"
+  ],
+  "steps": [
+    {
+      "name": "committed-final-source-object",
+      "argv": [
+        "git",
+        "show",
+        "--format=raw",
+        "--no-patch",
+        "b8c9db8452e1c7ea7aef4e92b05b5efe3e3e623f"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "create-independent-final-worktree",
+      "argv": [
+        "git",
+        "worktree",
+        "add",
+        "--detach",
+        "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-recovery-20261128",
+        "b8c9db8452e1c7ea7aef4e92b05b5efe3e3e623f"
+      ],
+      "timeout": 180
+    },
+    {
+      "name": "independent-worktree-initial-status",
+      "argv": [
+        "git",
+        "-C",
+        "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-recovery-20261128",
+        "status",
+        "--porcelain=v1",
+        "--untracked-files=all"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "fetch-current-pr666-ancestry",
+      "argv": [
+        "git",
+        "-C",
+        "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-recovery-20261128",
+        "fetch",
+        "--no-tags",
+        "origin",
+        "9482a744e2a36175034f379181513b925d3db94b"
+      ],
+      "timeout": 120
+    },
+    {
+      "name": "current-pr666-object",
+      "argv": [
+        "git",
+        "-C",
+        "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-recovery-20261128",
+        "show",
+        "--format=raw",
+        "--no-patch",
+        "9482a744e2a36175034f379181513b925d3db94b"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "merge-public-ancestry-without-commit",
+      "argv": [
+        "git",
+        "-C",
+        "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-recovery-20261128",
+        "merge",
+        "--no-ff",
+        "--no-commit",
+        "9482a744e2a36175034f379181513b925d3db94b"
+      ],
+      "timeout": 120
+    },
+    {
+      "name": "independent-worktree-unmerged",
+      "argv": [
+        "git",
+        "-C",
+        "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-recovery-20261128",
+        "ls-files",
+        "-u"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "independent-worktree-tree",
+      "argv": [
+        "git",
+        "-C",
+        "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-recovery-20261128",
+        "write-tree"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "independent-worktree-staged-diff",
+      "argv": [
+        "git",
+        "-C",
+        "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-recovery-20261128",
+        "diff",
+        "--cached",
+        "--stat"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "independent-worktree-final-status",
+      "argv": [
+        "git",
+        "-C",
+        "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-recovery-20261128",
+        "status",
+        "--porcelain=v1",
+        "--untracked-files=all"
+      ],
+      "timeout": 30
+    }
+  ],
+  "root_review": {
+    "purpose": "Create isolated worktree from exact committed immutable Git objects and preserve current public PR ancestry; no held working Source or runtime/cache payload read",
+    "source_commit": "b8c9db8452e1c7ea7aef4e92b05b5efe3e3e623f",
+    "expected_tree": "f59cdd6c253bce93082fff77044c664c41fc1eca",
+    "public_head": "9482a744e2a36175034f379181513b925d3db94b",
+    "public_pr_merged": false,
+    "force_push": false,
+    "no_tests": true,
+    "unknown_scopes_untouched": [
+      "r7/full59f",
+      "r8/full-final",
+      "pub666-recovered-20261128",
+      "pub666-cli-fixtures-20261128"
+    ]
+  }
+}

@@ -1,0 +1,291 @@
+{
+  "schema": "foreground-frame-progress-control-projection-v1",
+  "scope": "ORIGINAL_CONTROL_ONLY_UNKNOWN_CUSTODY_PRESERVED",
+  "original": {
+    "run_role": "r9/full-final-v2",
+    "case_role": "x89acc5f125a1/suite",
+    "control_leaf": "result.json",
+    "readback_bytes": 13392,
+    "readback_sha256": "3a821affde1e68c8811bc6f8c0099d79486d19934a13aae70fdffe7b316a168f",
+    "digest_basis": "UTF-8 control readback with final LF; root native byte receipt remains authoritative"
+  },
+  "qualification": "UNKNOWN",
+  "physical_complete": false,
+  "custody_retained": true,
+  "capture_access": false,
+  "path_pins_closed": false,
+  "native_scope": "original-root-and-original-job-members",
+  "root_wait_known": true,
+  "root_exit_code": 2,
+  "native_complete": true,
+  "io_complete": true,
+  "sinks_finalized": false,
+  "settlement_complete": false,
+  "escaped_cleanup_proved": false,
+  "native_observations": {
+    "MembersExited": true,
+    "FinalActive": 0,
+    "HandlesClosed": true
+  },
+  "cleanup_tests": {
+    "TestCanonicalGUIRuntimeRecoveryNativeIndependentReplay": {
+      "Runs": 0,
+      "Passes": 0,
+      "Fails": 0,
+      "Skips": 0
+    },
+    "TestCanonicalGUIRuntimeRecoveryNativeIndependentReplay/cleanup-uses-current-operation-context": {
+      "Runs": 0,
+      "Passes": 0,
+      "Fails": 0,
+      "Skips": 0
+    },
+    "TestCanonicalSuccessorNativeControlRetainsOriginalFiles": {
+      "Runs": 0,
+      "Passes": 0,
+      "Fails": 0,
+      "Skips": 0
+    },
+    "TestCanonicalSuccessorNativeControlRetainsOriginalFiles/absent": {
+      "Runs": 0,
+      "Passes": 0,
+      "Fails": 0,
+      "Skips": 0
+    },
+    "TestCanonicalSuccessorNativeControlRetainsOriginalFiles/different-identity": {
+      "Runs": 0,
+      "Passes": 0,
+      "Fails": 0,
+      "Skips": 0
+    },
+    "TestCanonicalSuccessorNativeControlRetainsOriginalFiles/identical": {
+      "Runs": 0,
+      "Passes": 0,
+      "Fails": 0,
+      "Skips": 0
+    },
+    "TestStartSupervisorDetachedBreakaway_AddsFlagOnSuccess": {
+      "Runs": 0,
+      "Passes": 0,
+      "Fails": 0,
+      "Skips": 0
+    }
+  },
+  "frame_progress": {
+    "available": true,
+    "events_seen": 2408,
+    "recent": [
+      {
+        "sequence": 2377,
+        "action": "run",
+        "root": "TestMigrateSerena_Interlock_AcquiredImmediatelyAfterReap_ClosesPostReapGap",
+        "subtest": false
+      },
+      {
+        "sequence": 2378,
+        "action": "pass",
+        "root": "TestMigrateSerena_Interlock_AcquiredImmediatelyAfterReap_ClosesPostReapGap",
+        "subtest": false
+      },
+      {
+        "sequence": 2379,
+        "action": "run",
+        "root": "TestMigrateSerena_HandoffWindowEvent_EmittedOnReconcileRetry",
+        "subtest": false
+      },
+      {
+        "sequence": 2380,
+        "action": "pass",
+        "root": "TestMigrateSerena_HandoffWindowEvent_EmittedOnReconcileRetry",
+        "subtest": false
+      },
+      {
+        "sequence": 2381,
+        "action": "run",
+        "root": "TestMigrateRegistryReleaseSettlementMatrix",
+        "subtest": false
+      },
+      {
+        "sequence": 2382,
+        "action": "run",
+        "root": "TestMigrateRegistryReleaseSettlementMatrix",
+        "subtest": true
+      },
+      {
+        "sequence": 2383,
+        "action": "pass",
+        "root": "TestMigrateRegistryReleaseSettlementMatrix",
+        "subtest": true
+      },
+      {
+        "sequence": 2384,
+        "action": "run",
+        "root": "TestMigrateRegistryReleaseSettlementMatrix",
+        "subtest": true
+      },
+      {
+        "sequence": 2385,
+        "action": "pass",
+        "root": "TestMigrateRegistryReleaseSettlementMatrix",
+        "subtest": true
+      },
+      {
+        "sequence": 2386,
+        "action": "pass",
+        "root": "TestMigrateRegistryReleaseSettlementMatrix",
+        "subtest": false
+      },
+      {
+        "sequence": 2387,
+        "action": "run",
+        "root": "TestMigrateRegistryReleaseSettlement_PersistedFileMatrix",
+        "subtest": false
+      },
+      {
+        "sequence": 2388,
+        "action": "run",
+        "root": "TestMigrateRegistryReleaseSettlement_PersistedFileMatrix",
+        "subtest": true
+      },
+      {
+        "sequence": 2389,
+        "action": "pass",
+        "root": "TestMigrateRegistryReleaseSettlement_PersistedFileMatrix",
+        "subtest": true
+      },
+      {
+        "sequence": 2390,
+        "action": "run",
+        "root": "TestMigrateRegistryReleaseSettlement_PersistedFileMatrix",
+        "subtest": true
+      },
+      {
+        "sequence": 2391,
+        "action": "pass",
+        "root": "TestMigrateRegistryReleaseSettlement_PersistedFileMatrix",
+        "subtest": true
+      },
+      {
+        "sequence": 2392,
+        "action": "pass",
+        "root": "TestMigrateRegistryReleaseSettlement_PersistedFileMatrix",
+        "subtest": false
+      },
+      {
+        "sequence": 2393,
+        "action": "run",
+        "root": "TestMigrateSerena_AppliedInstallContinuationMatrix",
+        "subtest": false
+      },
+      {
+        "sequence": 2394,
+        "action": "run",
+        "root": "TestMigrateSerena_AppliedInstallContinuationMatrix",
+        "subtest": true
+      },
+      {
+        "sequence": 2395,
+        "action": "pass",
+        "root": "TestMigrateSerena_AppliedInstallContinuationMatrix",
+        "subtest": true
+      },
+      {
+        "sequence": 2396,
+        "action": "run",
+        "root": "TestMigrateSerena_AppliedInstallContinuationMatrix",
+        "subtest": true
+      },
+      {
+        "sequence": 2397,
+        "action": "pass",
+        "root": "TestMigrateSerena_AppliedInstallContinuationMatrix",
+        "subtest": true
+      },
+      {
+        "sequence": 2398,
+        "action": "run",
+        "root": "TestMigrateSerena_AppliedInstallContinuationMatrix",
+        "subtest": true
+      },
+      {
+        "sequence": 2399,
+        "action": "pass",
+        "root": "TestMigrateSerena_AppliedInstallContinuationMatrix",
+        "subtest": true
+      },
+      {
+        "sequence": 2400,
+        "action": "run",
+        "root": "TestMigrateSerena_AppliedInstallContinuationMatrix",
+        "subtest": true
+      },
+      {
+        "sequence": 2401,
+        "action": "pass",
+        "root": "TestMigrateSerena_AppliedInstallContinuationMatrix",
+        "subtest": true
+      },
+      {
+        "sequence": 2402,
+        "action": "run",
+        "root": "TestMigrateSerena_AppliedInstallContinuationMatrix",
+        "subtest": true
+      },
+      {
+        "sequence": 2403,
+        "action": "pass",
+        "root": "TestMigrateSerena_AppliedInstallContinuationMatrix",
+        "subtest": true
+      },
+      {
+        "sequence": 2404,
+        "action": "run",
+        "root": "TestMigrateSerena_AppliedInstallContinuationMatrix",
+        "subtest": true
+      },
+      {
+        "sequence": 2405,
+        "action": "pass",
+        "root": "TestMigrateSerena_AppliedInstallContinuationMatrix",
+        "subtest": true
+      },
+      {
+        "sequence": 2406,
+        "action": "run",
+        "root": "TestMigrateSerena_AppliedInstallContinuationMatrix",
+        "subtest": true
+      },
+      {
+        "sequence": 2407,
+        "action": "pass",
+        "root": "TestMigrateSerena_AppliedInstallContinuationMatrix",
+        "subtest": true
+      },
+      {
+        "sequence": 2408,
+        "action": "run",
+        "root": "TestMigrateSerena_AppliedInstallContinuationMatrix",
+        "subtest": true
+      }
+    ],
+    "roots": {
+      "TestMigrateSerena_AppliedInstallContinuationMatrix": "active"
+    },
+    "recent_dropped": 2376,
+    "root_updates_dropped": 0,
+    "names_dropped": 0,
+    "frame_overflow": false,
+    "overflow": true
+  },
+  "interpretation": {
+    "unfinished_root": "TestMigrateSerena_AppliedInstallContinuationMatrix",
+    "last_event_is_subtest_run": true,
+    "subtest_name_available": false,
+    "recent_ring_truncated": true,
+    "overall_overflow_due_to_recent_ring": true,
+    "frame_buffer_overflow": false,
+    "root_state_updates_lost": false,
+    "unknown_is_not_closure": true,
+    "source_cache_or_capture_access_granted": false
+  }
+}

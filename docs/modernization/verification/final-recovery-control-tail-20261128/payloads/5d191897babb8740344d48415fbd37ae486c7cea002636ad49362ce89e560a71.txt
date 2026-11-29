@@ -1,0 +1,53 @@
+{
+  "schema": "final-evidence-materializer-repair-artifacts-v2",
+  "status": "FROZEN_NOT_MATERIALIZED",
+  "data_diagnostics_executed": true,
+  "materializer_executed": false,
+  "files": [
+    {
+      "path": ".gitattributes",
+      "bytes": 8,
+      "sha256": "705fd4d6451a31d36b3df7de96f83f30ac976c9b4a6d1e51671d8e2f33e2d0da"
+    },
+    {
+      "path": "materialize_evidence.py",
+      "bytes": 15156,
+      "sha256": "f37c35245209bb72ed3bb9d9ac557d614cb6d11537a1834de1b7109a98dcc504"
+    },
+    {
+      "path": "source-delta.patch",
+      "bytes": 2338,
+      "sha256": "f645191071ca8c959f1b6e59c82d1c2432ddc25f107b4cb300cff73c7ee35060"
+    },
+    {
+      "path": "diagnose_classifier.py",
+      "bytes": 16841,
+      "sha256": "2c7dcb64d4af97526af1324b97a52cf5e80e0d96793904daeaddae11d19b19d6"
+    },
+    {
+      "path": "diagnose_original.py",
+      "bytes": 12794,
+      "sha256": "0318358cce4aa9b8a789bfe432aedd516614799d1e323d7428caf4228f6f3f2f"
+    },
+    {
+      "path": "diagnostic-before.json",
+      "bytes": 14368,
+      "sha256": "7e59dcf492ebc95f696252a6757e85e56f8312beddc9da9875470fab5e251fb8"
+    },
+    {
+      "path": "diagnostic-after.json",
+      "bytes": 18517,
+      "sha256": "f2d38187ceafdc130a853a78f9ec199bd0a40868a3b0811b64a033901b16837b"
+    },
+    {
+      "path": "revision.json",
+      "bytes": 2464,
+      "sha256": "ced2a02c8f75c34b5ff3883af64102b61e968686ef9ee736f2eb4b57b58875e3"
+    },
+    {
+      "path": "README.md",
+      "bytes": 6276,
+      "sha256": "7a605441272a98f143e981ff3b5c6116189e470f631ddf7ad3a5e727a0e270a9"
+    }
+  ]
+}

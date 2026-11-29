@@ -1,0 +1,182 @@
+//go:build windows
+
+package main
+
+import (
+    "fmt"
+    "strings"
+    "testing"
+)
+
+func newParser() *testFrameParser {
+    counts := map[string]testCounts{}
+    for _, name := range cleanupTests { counts[name] = testCounts{} }
+    return &testFrameParser{counts: counts}
+}
+func allEvents() []byte {
+    var text strings.Builder
+    for _, name := range cleanupTests {
+        text.WriteString("\x16=== RUN   " + name + "\n")
+        text.WriteString("\x16--- PASS: " + name + " (0.01s)\n")
+    }
+    return []byte(text.String())
+}
+
+func TestForegroundCleanupParserRejectsUnframedText(t *testing.T) {
+    parser := newParser()
+    parser.feed([]byte(strings.ReplaceAll(string(allEvents()), "\x16", "")))
+    if cleanupPassed(parser.counts) { t.Fatal("unframed output was accepted as test evidence") }
+    for name, counts := range parser.counts {
+        if counts != (testCounts{}) { t.Fatalf("ordinary text changed %s: %+v", name, counts) }
+    }
+}
+
+func TestForegroundCleanupParserAcceptsPromptAndOneByteChunks(t *testing.T) {
+    parser := newParser()
+    raw := append([]byte("ordinary prompt without newline> "), allEvents()...)
+    for _, value := range raw { parser.feed([]byte{value}) }
+    if !cleanupPassed(parser.counts) { t.Fatalf("split framed events lost: %+v", parser.counts) }
+}
+
+func TestForegroundCleanupParserIgnoresLongOrdinaryLineAndOversizedFrame(t *testing.T) {
+    parser := newParser()
+    parser.feed([]byte(strings.Repeat("ordinary", 20000)))
+    parser.feed([]byte("\x16" + strings.Repeat("x", 4097) + "\n"))
+    if len(parser.frame) > 4096 { t.Fatal("event buffer exceeded its bound") }
+    for name, counts := range parser.counts {
+        if counts != (testCounts{}) { t.Fatalf("oversized/ordinary data changed %s: %+v", name, counts) }
+    }
+    parser.feed(allEvents())
+    if !cleanupPassed(parser.counts) { t.Fatalf("valid events after oversized data lost: %+v", parser.counts) }
+}
+
+func TestForegroundCleanupParserRejectsDuplicatePass(t *testing.T) {
+    parser := newParser()
+    parser.feed(allEvents())
+    parser.feed([]byte("\x16--- PASS: " + cleanupTests[0] + " (0.01s)\n"))
+    if cleanupPassed(parser.counts) { t.Fatal("duplicate successful event was accepted") }
+}
+
+func TestForegroundCleanupParserRejectsFailedOrSkippedRequiredRoot(t *testing.T) {
+    for _, terminal := range []string{"FAIL", "SKIP"} {
+        t.Run(terminal, func(t *testing.T) {
+            parser := newParser()
+            text := strings.Replace(string(allEvents()),
+                "\x16--- PASS: " + cleanupTests[0] + " (",
+                "\x16--- " + terminal + ": " + cleanupTests[0] + " (", 1)
+            parser.feed([]byte(text))
+            if cleanupPassed(parser.counts) { t.Fatal("required cleanup failure or skip was accepted") }
+        })
+    }
+}
+
+func TestForegroundProgressTracksRootStateAcrossOneByteFrames(t *testing.T) {
+    parser := newParser()
+    steps := []struct { frame, state string }{
+        {"\x16=== RUN   TestCurrent\n", "active"},
+        {"\x16=== PAUSE TestCurrent\n", "paused"},
+        {"\x16=== CONT  TestCurrent\n", "active"},
+        {"\x16=== RUN   TestCurrent/private/subtest-detail\n", "active"},
+        {"\x16--- PASS: TestCurrent/private/subtest-detail (0.00s)\n", "active"},
+        {"\x16--- PASS: TestCurrent (0.00s)\n", ""},
+    }
+    for _, step := range steps {
+        for _, value := range []byte(step.frame) { parser.feed([]byte{value}) }
+        if got := parser.progress.Roots["TestCurrent"]; got != step.state {
+            t.Fatalf("%q: root state = %q, want %q", step.frame, got, step.state)
+        }
+    }
+    if parser.progress.EventsSeen != uint64(len(steps)) || parser.progress.Overflow {
+        t.Fatalf("unexpected diagnostic accounting: %+v", parser.progress)
+    }
+    want := []string{"run", "pause", "cont", "run", "pass", "pass"}
+    for i, event := range parser.progress.Recent {
+        if event.Sequence != uint64(i+1) || event.Action != want[i] || event.Root != "TestCurrent" {
+            t.Fatalf("event %d: %+v", i, event)
+        }
+        if event.Subtest != (i == 3 || i == 4) { t.Fatalf("subtest flag %d: %+v", i, event) }
+    }
+    if parser.progress.Available { t.Fatal("a bare parser is not a completed-reader snapshot") }
+}
+
+func TestForegroundProgressTerminalEventsRemoveOnlyTheirRoot(t *testing.T) {
+    for _, terminal := range []string{"PASS", "FAIL", "SKIP"} {
+        t.Run(terminal, func(t *testing.T) {
+            parser := newParser()
+            parser.feed([]byte("\x16=== RUN   TestOne\n\x16=== RUN   TestOther\n"))
+            parser.feed([]byte("\x16--- " + terminal + ": TestOne (0.01s)\n"))
+            if _, retained := parser.progress.Roots["TestOne"]; retained { t.Fatal("terminal root retained") }
+            if parser.progress.Roots["TestOther"] != "active" { t.Fatal("unrelated active root lost") }
+            if parser.progress.Recent[2].Action != strings.ToLower(terminal) { t.Fatal("terminal action lost") }
+        })
+    }
+}
+
+func TestForegroundProgressIgnoresOrdinaryOrIncompleteFrames(t *testing.T) {
+    parser := newParser()
+    parser.feed([]byte("panic: raw text\n=== RUN   TestSpoofed\n"))
+    parser.feed([]byte("\x16=== RUN   TestIncomplete"))
+    if parser.progress.EventsSeen != 0 || len(parser.progress.Roots) != 0 { t.Fatal("unframed/incomplete text was recorded") }
+    parser.feed([]byte("\x16=== RUN   TestCurrent\n"))
+    parser.feed([]byte("\x16ordinary log payload\n\x16=== RUN   Test invalid log text\n"))
+    if parser.progress.EventsSeen != 1 || parser.progress.Recent[0].Root != "TestCurrent" {
+        t.Fatalf("unexpected diagnostic payload: %+v", parser.progress)
+    }
+}
+
+func TestForegroundProgressBoundsDoNotAlterRequiredCleanupCounts(t *testing.T) {
+    parser := newParser()
+    for i := 0; i < progressRootLimit; i++ {
+        parser.feed([]byte(fmt.Sprintf("\x16=== RUN   TestBound%d\n", i)))
+    }
+    parser.feed([]byte("\x16=== RUN   TestOverflow\n"))
+    if len(parser.progress.Roots) != progressRootLimit || parser.progress.RootUpdatesDropped != 1 ||
+        parser.progress.RecentDropped != uint64(progressRootLimit+1-recentFrameLimit) || !parser.progress.Overflow {
+        t.Fatalf("root/recent bound differs: %+v", parser.progress)
+    }
+    parser.feed([]byte("\x16=== PAUSE TestBound0\n"))
+    if parser.progress.Roots["TestBound0"] != "paused" { t.Fatal("existing root update lost at capacity") }
+    parser.feed([]byte("\x16--- PASS: TestBound0 (0.00s)\n\x16=== CONT  TestOverflow\n"))
+    if parser.progress.Roots["TestOverflow"] != "active" || len(parser.progress.Roots) != progressRootLimit {
+        t.Fatal("terminal root did not free a bounded slot")
+    }
+    parser.feed([]byte("\x16=== RUN   Test" + strings.Repeat("x", progressRootNameLimit) + "\n"))
+    parser.feed([]byte("\x16" + strings.Repeat("x", 4097) + "\n"))
+    if parser.progress.NamesDropped != 1 || !parser.progress.FrameOverflow || len(parser.frame) > 4096 {
+        t.Fatal("name/frame bound differs")
+    }
+    parser.feed(allEvents())
+    if !cleanupPassed(parser.counts) { t.Fatalf("diagnostic bounds changed original cleanup evidence: %+v", parser.counts) }
+    if len(parser.progress.Recent) != recentFrameLimit || len(parser.progress.Roots) > progressRootLimit {
+        t.Fatal("diagnostic state exceeded its fixed bounds")
+    }
+    last := parser.progress.Recent[len(parser.progress.Recent)-1]
+    if last.Sequence != parser.progress.EventsSeen || last.Root != cleanupTests[len(cleanupTests)-1] || last.Action != "pass" {
+        t.Fatalf("newest bounded event lost: %+v", last)
+    }
+}
+
+func TestForegroundProgressKeepsRequiredSevenCounterSemantics(t *testing.T) {
+    for _, terminal := range []string{"PASS", "FAIL", "SKIP"} {
+        t.Run(terminal, func(t *testing.T) {
+            parser := newParser()
+            text := strings.Replace(string(allEvents()),
+                "\x16--- PASS: " + cleanupTests[0] + " (",
+                "\x16--- " + terminal + ": " + cleanupTests[0] + " (", 1)
+            for split := 0; split <= len(text); split++ {
+                parser = newParser()
+                parser.feed([]byte(text[:split]))
+                parser.feed([]byte(text[split:]))
+                for _, name := range cleanupTests {
+                    want := testCounts{Runs: 1, Passes: 1}
+                    if name == cleanupTests[0] && terminal != "PASS" {
+                        want.Passes = 0
+                        if terminal == "FAIL" { want.Fails = 1 } else { want.Skips = 1 }
+                    }
+                    if parser.counts[name] != want { t.Fatalf("split %d %s: got %+v, want %+v", split, name, parser.counts[name], want) }
+                }
+                if cleanupPassed(parser.counts) != (terminal == "PASS") { t.Fatal("cleanup acceptance changed") }
+            }
+        })
+    }
+}

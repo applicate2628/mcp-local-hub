@@ -1,0 +1,18 @@
+{
+  "schema": "checkpoint422-data-apply-candidate-manifest-v1",
+  "status": "PREPARED_NOT_EXECUTED",
+  "files": {
+    "apply_checkpoint.py": {
+      "bytes": 11360,
+      "sha256": "6913b489f5ab9e210dd2344dfa7117fa3df02ee233e474296380a65ccf3252d1"
+    },
+    "config.json": {
+      "bytes": 2065,
+      "sha256": "71e175007383a4f2fcb6a7eb24aab9caabd25f6f46a117e63633c73d2800379f"
+    },
+    "README.md": {
+      "bytes": 4212,
+      "sha256": "f58ac864d8805ecebc8cfc035d243e6f2ee16996b66b3f4c322542c46b9e6239"
+    }
+  }
+}

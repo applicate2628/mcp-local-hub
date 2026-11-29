@@ -1,0 +1,69 @@
+# Portable pre-spawn test fixtures
+
+## Scope
+
+This DATA-only candidate replaces seven historical machine-path literal occurrences in one test file. It contains the exact new file, a transparent review patch template, and pins for the exact old file. It changes no production code, test name, assertion, deadline, process owner or publication rule.
+
+The safe preimage was independently read and matched at **32663 bytes / `5e3a6517a9fed3a329cea60d12915965720b37c2bb6a865880d3c0c05ed48feb`**. Its read context was commit `a611d03773a905f5d61a89ae1afeb15f1702a2e2`, tree `f59cdd6c253bce93082fff77044c664c41fc1eca`. The root subsequently reported a native preserve-ref plus soft reset; the payload and this exact file pin remain unchanged. This candidate makes no assumption that the public reset HEAD already contains the accumulated changes.
+
+**Status: NOT_FULLY_QUALIFIED.** No native command, Go build, Go test, formatter, source write, Git mutation or publication scan was performed while authoring this candidate.
+
+## Exact delivery
+
+- [New source afterimage](supervise_prespawn_binary_gate_test.go.txt) — **32726 bytes / `6b3f7f4e82dc9047c2b0462178970ecf5e6ba2a97d8a277a706aea26ad5ed392`**, LF, one final newline.
+- [Review patch template](source-delta.patch.template) — seven hunks, seven removed lines and eight added lines.
+- [Candidate bindings and review](candidate.json) — original/result pins, three explicit removed-value roles and lexical provenance.
+- [Artifact manifest](artifact-manifest.json) — every delivered payload hash.
+
+The afterimage is ready for the root's existing reviewed native application route after checking the old file pin. The patch is explicitly a **template**: its removed lines contain the same three role markers used by the previously corrected evidence capsule. It must not be passed directly to `git apply`.
+
+No renderer or new execution framework is added. An operator can reconstruct the exact review patch by substituting those three explicit role values from the exact pinned preimage or the existing corrected capsule template. The binding lists each original lexical range, length, hash and occurrence count. This yields **3195 bytes / `5a3fc81314adee8f7b5cc4eb76a7f82be1065c4fb90aa3986115a6b450986535`**. In-memory reconstruction and patch application produced exactly the delivered afterimage. No removed host-shaped literal is embedded, encoded or assigned a default in this candidate.
+
+The earlier public fixture source is [blob 9d4a403e4d45794681a960ba357301506ef652eb](https://api.github.com/repos/applicate2628/mcp-local-hub/git/blobs/9d4a403e4d45794681a960ba357301506ef652eb), also reachable at the pinned [public before source](https://github.com/applicate2628/mcp-local-hub/blob/5ad374eb60cadb8ad56ea167e3fb06edb44bdc18/internal/cli/supervise_prespawn_binary_gate_test.go). That earlier 32425-byte blob predates the already-preserved event-barrier change; it is provenance for the literal values, **not** the patch preimage. The corrected 32663-byte afterimage template has SHA256 `2228acf2690b9fb7472c9ad9af5805cb08f009dda006a8c9406a34b14a61fb7a`; its relative payload location is recorded in `candidate.json`.
+
+## Semantic review
+
+| Changed original lines | Replacement | Preserved condition |
+| --- | --- | --- |
+| 349 | Existing generic Windows executable fixture under the C volume | `volumeRootOK` still admits only the C volume root and returns not-found for the executable. The real filesystem is not queried; the POSIX branch is unchanged. |
+| 426 | `filepath.Join(t.TempDir(), "missing", "mcphub.exe")` | Fleet aggregation receives one identical path in the three held rows and checks the same path in its result. The mixed-path case remains distinct. |
+| 463 | The same test-owned absent-image shape | Notice tests retain all count, label, reinstall and exact-path assertions. |
+| 520 | Synthetic `/test-fixture/proj` prefix with the original ESC/BEL sequence and `evil` suffix | The malicious control-byte input and both stripping assertions remain active. No directory is accessed. |
+| 546, 552 | One `heldWorkspace` beneath the subtest's `t.TempDir()` | The row and the output assertion share the same missing workspace; `cannot start` remains required. |
+| 645 | `filepath.Join(stateDir, "missing", "mcphub.exe")` | The path belongs to the existing hardened test state. Actual intent write/read, tracker state, exact JSON wire keys and the healthy-row absence assertions remain unchanged. |
+
+The source review used `supervise_prespawn_path_gate.go:177–220,434–457`, `status.go:230–251`, and `supervise_status.go:177–424`. The aggregation and notice functions consume the path as data. In the status fixture, the tracker is held rather than running; the current status implementation's lazy running-process/port branch is not entered by that row. No new process creation or breakaway path is introduced.
+
+The three added standard test temporary roots are owned by `testing.T`: the two outer tests and the workspace subtest. No `missing` child directory or executable is created. The fourth test reuses its existing `apitest.HardenedTempDir`. The existing FIFO barrier and every other function remain byte-identical outside the seven listed hunks.
+
+## Required test coverage and environment
+
+The four changed root names are unchanged:
+
+1. `TestClassifySpawnPath_UnavailableVolumeIsNotAMissingFile`
+2. `TestDeriveFleetWideSpawnHold`
+3. `TestPrintSpawnHoldNotice`
+4. `TestSupervisorStatusDaemons_EmitsSpawnHoldWireFields`
+
+The preferred next sequence is the root's existing source application, formatter/diff review, exact source commit, twelve-command producer, then the two required full commands:
+
+```text
+go build ./... && go vet ./... && go test -count=1 -timeout 5m ./...
+go test -tags=test_state_path_env -count=1 -timeout 5m ./internal/api/ ./internal/cli/
+```
+
+Both full test modes include these four roots. No additional focused cache consumer is inserted before full acceptance. If a concrete failure later requires a focused follow-up, the exact selector is:
+
+```text
+^(TestClassifySpawnPath_UnavailableVolumeIsNotAMissingFile|TestDeriveFleetWideSpawnHold|TestPrintSpawnHoldNotice|TestSupervisorStatusDaemons_EmitsSpawnHoldWireFields)$
+```
+
+Its two command forms are `go test -p=1 -count=1 -timeout 5m -v -run <selector> ./internal/cli/` and the same with `-tags=test_state_path_env`. These are suggested follow-up operands, not executed tests or substitutes for the full commands.
+
+For either route, retain the pinned toolchain and explicit environment from the closed producer. Pass its actually received, exclusively handed-off `GOCACHE` and `GOMODCACHE`; do not fall back to an unrelated default cache. Keep `TEMP`, `TMP` and `GOTMPDIR` inside the approved task area and preserve the existing native original-owner/reader closure protocol.
+
+`internal/cli/settings_registry_test.go` supplies the normal package `TestMain`. Its dispatch first rejects invalid helper opt-ins, then installs the no-op default reconcile spawn seam, isolated API supervisor pipes, a hardened temporary state root, client configuration sandbox and browser suppression. It audits the sandbox and restores/removes its own state after `m.Run`. Use the normal clean helper environment; none of the four roots needs a helper, Product/native fixture opt-in, live supervisor or external command. The fourth root does perform real test-owned state JSON I/O.
+
+## Qualification limits
+
+The source-level review found no semantic blocker in these fixture replacements. The exact afterimage and transparent patch were checked as DATA only. Formatter output, compilation, both full test modes and the unchanged native publication scan are still pending. A future focused result, if needed, must remain scoped to these four roots and its exact source revision.

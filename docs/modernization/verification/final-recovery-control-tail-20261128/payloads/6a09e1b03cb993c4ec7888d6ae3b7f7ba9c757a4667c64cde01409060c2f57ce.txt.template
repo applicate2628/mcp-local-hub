@@ -1,0 +1,63 @@
+# Expected classifier decisions
+
+Source-only review table. These are expected whole-input decisions, not executed results. Native publication policy is unchanged.
+
+Notation: F is the explicit role prespawn_canonical_windows_binary. Its value must be extracted from the Go raw-string operand of classifySpawnPath(volumeRootOK, ...) at public commit a81628ec65cd2d1946ff00dd6cd2b44725166a70, internal/cli/supervise_prespawn_binary_gate_test.go, line 349. The UTF-8 value is 17 bytes, SHA256 3b418dbd178411003d9dff9a73c0cf238a57a37d296610c3b8d56ad1164d877a. No role default is supplied.
+
+T1/T2 mean the exact two complete quoted UTC validators in the function. D means each of their four unique drive-shaped suffixes. P means the suffix proxy[4:]; R means repository[4:]. J(value) means a standalone pretty-JSON line containing only the literal_path_prefix key and JSON-encoded value, optional trailing comma. M1/M2 are the exact two backtick-delimited diagnostic examples in the function. Concatenation is written +; BS means one backslash byte. Quotation means actual bytes, not an additional classifier exemption.
+
+| # | Input construction | Expected | Reason |
+|---|---|---|---|
+| 1 | F alone | REFUSE | A standalone drive token remains a path. |
+| 2 | Single/double/backtick quote + F + matching quote | REFUSE | Quoting a path grants no exemption. |
+| 3 | Parentheses around F | REFUSE | Delimiters preserve the drive boundary. |
+| 4 | ASCII equals sign + F | REFUSE | Assignment context does not hide a path. |
+| 5 | ASCII colon + F | REFUSE | A preceding colon does not hide a path. |
+| 6 | Windows extended-path prefix + F | REFUSE | The drive remains at a delimiter. |
+| 7 | https://example.invalid + space + F | REFUSE | The separate path after a URL remains rejected. |
+| 8 | https://example.invalid/ + F | REFUSE | A path token inside a URL tail remains rejected. |
+| 9 | https:// + F | REFUSE | Scheme recognition does not authorize the next drive token. |
+| 10 | Non-ASCII letter + F | REFUSE | The word-boundary rule is ASCII-only. |
+| 11 | F with its directory separators converted to forward slashes | REFUSE | Both Windows drive separator forms remain rejected. |
+| 12 | got + colon + BS + n | ALLOW | The matched final letter is inside a prose word. |
+| 13 | commands + colon + BS + n inside serialized JSON prose | ALLOW | The matched final letter is inside a prose word. |
+| 14 | Identifier letters immediately concatenated with F | ALLOW | Explicit lexical boundary: this is one identifier token, not a standalone drive. |
+| 15 | Underscore immediately concatenated with F | ALLOW | Same explicit lexical boundary. |
+| 16 | Ordinary complete http:// or https:// public URL | ALLOW | Existing HTTP scheme handling. |
+| 17 | Exact http:// or https:// followed by quote/backtick/whitespace | ALLOW | A complete scheme literal requires no authority. |
+| 18 | Exact http:// or https:// ending the input | ALLOW | A complete scheme literal at EOF. |
+| 19 | T1 and T2, individually | ALLOW | Existing exact full UTC validator contexts remain valid. |
+| 20 | T1 with a date component changed | REFUSE | An unlisted date regex is not a known diagnostic token. |
+| 21 | T1 + space + F | REFUSE | The exact regex does not exempt a later path. |
+| 22 | J(D), for all four exact suffix values | ALLOW | Exact suffix, exact diagnostic key and complete line. |
+| 23 | Same suffix D under a different JSON key | REFUSE | Field name is part of the narrow context. |
+| 24 | J(D + extra text) | REFUSE | A date diagnostic must match the complete suffix value. |
+| 25 | Bare D outside an approved context | REFUSE | No unconditional suffix exemption. |
+| 26 | J(P) | ALLOW | Exact recorded public proxy suffix. |
+| 27 | J(R), J(R + /issues), J(R + /blob/master/README.md#license) | ALLOW | First match only, exact public repository boundary. |
+| 28 | J(R + an adjacent different authority suffix) | REFUSE | The exact repository name cannot be extended into a different authority. |
+| 29 | J(R + space + F) | REFUSE | The first suffix is accepted; the later drive token is rejected. |
+| 30 | J(R + slash + F) | REFUSE | A later drive token in the same value is still rejected. |
+| 31 | Diagnostic key/value plus another field or prose on the same line | REFUSE | It is not the exact complete field-line context. |
+| 32 | Malformed JSON diagnostic field retaining a drive-shaped suffix | REFUSE | JSON decode/full-line match failure stays conservative. |
+| 33 | M1 and M2, individually | ALLOW | Only the exact two recorded Markdown examples. |
+| 34 | M1 + space + F | REFUSE | The exact example does not exempt later paths. |
+| 35 | M1 with one changed byte | REFUSE | No broad backtick-content exemption. |
+| 36 | J(R + newline prose + space + F) encoded as one JSON string | REFUSE | A later real drive token is not the first scheme suffix. |
+| 37 | Unrecognized protocol + a separate F | REFUSE | Only the two HTTP schemes are special. |
+
+For the following concrete synthetic adversarial cases, X is F[:3] followed by the literal directory name private. This openly derives the requested standalone drive-path example from the explicit source role; it is not a role default or an encoded hidden value.
+
+| # | Input construction | Expected | Reason |
+|---|---|---|---|
+| 38 | X at the beginning of input | REFUSE | The concrete synthetic private directory is a standalone drive path. |
+| 39 | Single or double quotes around X | REFUSE | Quotes do not authorize X. |
+| 40 | key= + X | REFUSE | A key/value assignment retains the drive boundary. |
+| 41 | http://token + space + X, and http://token/ + X | REFUSE | A URL cannot authorize the following path. |
+| 42 | J(R + space + X) | REFUSE | The second drive match is independently rejected. |
+| 43 | @@RECOVERY_FINAL_DIAGNOSTIC_UNMATCHED_SCHEME_SPECIMEN_RAW@@ outside a diagnostic field | REFUSE | A truncated or unmatched scheme suffix is not HTTP recognition. |
+| 44 | J(@@RECOVERY_FINAL_DIAGNOSTIC_UNMATCHED_SCHEME_SPECIMEN_RAW@@) | REFUSE | A different authority is not an approved public diagnostic suffix. |
+| 45 | git+https:// + X | REFUSE | Scheme-prefix hijacking cannot admit the subsequent drive path. |
+| 46 | Identifier letters immediately concatenated with X | ALLOW | The intentional lexical boundary remains explicit, even for X. |
+
+Whole-input refusal means at least one legacy drive-prefix match still returns absolute-machine-path. Every match is processed independently. Rows 14, 15 and 46 state the intended lexical limitation explicitly; this DATA false-positive filter is not a replacement for the unchanged native publication scanner.

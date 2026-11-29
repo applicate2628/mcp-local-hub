@@ -1,0 +1,148 @@
+# Final Source producer: v4 diagnostic auxiliary composition
+
+## V4 scope
+
+Status: **FINAL_SOURCE_NOT_BOUND_NOT_EXECUTED**. This is a DATA derivative of frozen producer-final-candidate-v3, manifest SHA256 fbf3d7907762589347bf8f1828c7497efca124f03cc0c9b637ce984eed141527. All original files and results remain unchanged outside this new directory.
+
+Table 1. New operational operands.
+
+| Role | Exact path |
+|---|---|
+| Candidate | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\producer-final-candidate-v4 |
+| Future bound DATA | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\producer-final-bound-v3 |
+| Future native output | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\final-product-helper-inputs-v3 |
+| Future Source working copy | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\pub666-final-recovery-20261128 |
+
+The only implementation selection changes are the two already-frozen namespace copy diagnostic sources and the two already-frozen foreground progress sources. Their exact before/after paths, SHA256 values and staged filenames are in semantic-change-inventory.json and composition-templates.json. The source files themselves are not copied into this producer candidate.
+
+The binder, cache copier, private scope helper, preparation script and outer launcher change only the four path operands above. The build wrapper and acceptance-contract.json are byte-identical to v3. Catalog and review projection hashes are regenerated for those operands and the four selected auxiliary sources. Existing binding tokens, source-map predicates, Product SourceEpoch issuance, all 12 commands, the 3720s combined work budget, 4100s parent budget, original owner/guard logic and exact stage42 cache handoff remain unchanged.
+
+The parser command still runs the whole qualified-final-cli package with no -run selector. The frozen test source contains exactly 10 pure parser roots: the original five plus five bounded progress tests. Its unchanged command is shown in producer-plan-projection.json; this package check does not run or qualify any CLI acceptance root.
+
+v3-v4-delta.patch records every changed pre-existing candidate member except the self-hashed manifest. semantic-change-inventory.json lists the additions, static comparisons and operational change boundary. Historical *-delta.patch files and stage42-relative-key-data.json are copied byte-for-byte from v3. Their old operands and results are historical provenance, not current executable instructions or qualification of v4.
+
+## Preserved v3 failure boundary
+
+The first final producer output final-product-helper-inputs-v1 was FAIL/CLOSED at its first command. V3 corrected the observed Source-map lookup to the exact relative key used by the pinned stage42 runner. That correction is retained. V4 does not reinterpret the old failure, change cache closure predicates, accept a different key shape, or use either held full-run cache.
+
+## Status and scope
+
+This is a new preparation candidate. No native build, test, cache copy, Source mutation, or runtime composition was executed by its author. The old successor59f and successor267f candidates and every prior result remain unchanged.
+
+The final Source commit, tree, tracked count and map pins are NOT_BOUND. The new recovery working-copy path is reserved, but no current head or map is inferred from its name. This candidate requires a new explicit root-received Source binding request. Code composition 5cf and the stage42 three-root PASS are historical inputs, not full acceptance of that final revision. The request template deliberately contains unresolved commit/tree/count/map values. It cannot be used as an execution plan. The DATA composer emits a separate exact plan with reviewed=false; root must review the resulting bytes and create the approved plan before using the unchanged original-owner launcher.
+
+The only future Source working-copy path is @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\pub666-final-recovery-20261128. The currently held full-run Source, cache and capture payloads are not inputs. The unchanged stage42 control records retain their historical path strings solely as pinned DATA provenance.
+
+## Contents
+
+1. [Binding the final Source](#binding-the-final-source)
+2. [Native producer sequence](#native-producer-sequence)
+3. [Cache closure and transfer](#cache-closure-and-transfer)
+4. [Products, helpers, and runtime handoff](#products-helpers-and-runtime-handoff)
+5. [Full acceptance contract](#full-acceptance-contract)
+6. [Review, blockers, and limits](#review-blockers-and-limits)
+
+## Binding the final Source
+
+Use a new request file derived from source-binding.request.template.json. Supply the final committed Source commit, tree, exact tracked count, and three exact path/SHA256 pairs: source-input-sha256-v1 map, source-git-blob-sha256-map-v1 map, and root-committed-source-freeze-v1 PASS record. Set status to ROOT_SOURCE_RECEIVED and give an explicit UTC Product build date. Do not substitute the old 3369 or intermediate 3882 counts.
+
+The composer validates all map paths and row SHA256/blob/mode/byte metadata, root links, whole path-set equality, and these unchanged producer contracts: build.ps1, tools/test-job-entry/owner_windows.go, and scripts/test-recovery-namespace/helper.ps1. It refuses remaining .go artifacts under docs or .plans instead of silently dropping them from the literal package inventory. Any such artifact must be preserved under a non-Go publication suffix before the final root Source snapshot.
+
+Run the DATA composer only after root review:
+
+    python.exe -I -S -B bind_final_producer_data.py --request NEW_REQUEST_PATH --request-sha256 ACTUAL_REQUEST_SHA256 --manifest-sha256 ACTUAL_CANDIDATE_MANIFEST_SHA256
+
+This command reads pinned DATA and fixed tools/auxiliary files; it does not import Source or runtime code, start subprocesses, copy caches, or read Source payload bytes. Every observed input path is checked as an actual regular file. All final Source bytes are then checked against SHA256 plus Git blob identity by the staged producer, and must also be covered by root's native input-pin review.
+
+It writes only the fresh inputs-successor33-v1\producer-final-bound-v3 directory:
+- runtime-source-snapshot.json: exact {head, files{relative:sha256}};
+- publisher-source-snapshot.json: exact reused-graphify-source-snapshot-v1 projection of the same entire map;
+- generated prepare_final_inputs.py and build_final_products.ps1, with exact final commit/tree/count literals;
+- product-build-config.json and helper-build-bindings.json;
+- final-product-helper-inputs-v3-plan.candidate.json, reviewed=false;
+- unchanged-lifecycle launch_final_product_helper.ps1, composition.json, and bound-artifact-manifest.json.
+
+The generated Python is parsed as DATA by ast.parse. The unresolved template is never compiled or imported. The Product wrapper preserves ConvertFrom-Json -DateKind String and the corrected singleton Application command resolver.
+
+Root's approved execution filename is final-product-helper-inputs-v3-plan.json in the bound directory. Approval must preserve all reviewed candidate fields except reviewed false→true; all frozen candidate files remain unchanged. The original outer launcher takes the exact approved PlanSHA. It retains its returned .NET Process, waits on that original object, disposes it after successful WaitForExit, and exclusively writes its original-parent record. There is no new Job, process lookup, or timeout-kill route.
+
+## Native producer sequence
+
+The workflow is the previously reviewed 12-command producer. Output is the fresh task directory final-product-helper-inputs-v3. Source/.scratch and all role leaves must be absent before stage. The private scope helper changes only the existing RUNS and ARTIFACTS path operands; native security/identity functions are unchanged.
+
+| Step | Command role | Work seconds |
+|---|---|---:|
+| 1 | Copy independent baseline Go caches after exact stage42 closure | 600 |
+| 2 | Copy every final tracked Source file and stage seven pinned auxiliary sources | 120 |
+| 3 | Build windows-product-validate.exe | 300 |
+| 4 | Build test2json.exe | 120 |
+| 5 | Build test-job-entry.exe from the final checkout | 300 |
+| 6 | Build literal-contained.exe | 300 |
+| 7 | Build namespace copy diagnostic helper with Windows GUI subsystem | 300 |
+| 8 | Build foreground CLI owner with bounded framed progress | 300 |
+| 9 | Run all 10 pure parser roots in the whole foreground auxiliary package | 60 |
+| 10 | Build marked incoming-CLI Product and capture its actual resource | 600 |
+| 11 | Build separate native tagged unmarked V1 Product | 600 |
+| 12 | Collect compiled DATA inventory and actual Product input records | 120 |
+
+Work budgets total 3720 seconds. The unchanged parent budget is 4100 seconds, covering the existing cleanup and parent margin. These are producer budgets; neither mandatory Go acceptance command's 5m package timeout is changed.
+
+Go compiler flags retain -p=1, -mod=readonly, and -trimpath=false. Namespace uses -ldflags=-H=windowsgui; the remaining helper builds preserve their previous empty -ldflags= contract. The explicit Windows environment preserves OS, ProgramFiles, ProgramFiles(x86), Go toolchain controls, and approved D: temp/home/cache paths. No GIT_ALLOW_PROTOCOL variable is introduced.
+
+Fresh private artifact scopes are qualified-final-job, qualified-final-contained, qualified-final-namespace, qualified-final-cli, and qualified-final-native-product. Staging changes only ignored Source/.scratch; it does not change a tracked Source file or declare the ignored artifacts absent.
+
+## Cache closure and transfer
+
+The fixed donor directories are cli-focused59f-baseline-v2\private\go-build and go-mod. The latest received baseline-cache consumer is stage42, not stage35 and not the later profile-analysis route cache.
+
+The exact independent stage42 DATA record is:
+10e9c1435184514ba6eb16c93b1ddb549365f173adac75eda1760ac5aba8bb76.
+
+copy_closed_trace42_caches.py first receives the pinned independent audit, native plan, original command receipt, original controller receiving, original .NET outer, retained launch record, and historical Source5cf map. It requires both original commands to be closed successfully, direct reaping, Job accounting and handle closure, both reader joins/EOF/capture closes, nested native/IO receipt equality, and false timeout flags. It binds the actual before-input map and complete historical Source map without reading that historical live Source.
+
+Only after these predicates pass does it inspect or copy the donor cache. The independent-copy implementation is unchanged: fresh empty destination, no cache reparse/special entries, exclusive new files, and equality of donor-before, donor-after, and destination byte inventories. Every control pin is rechecked after the copy. It neither imports nor executes cache entries.
+
+The recorded prior qualification is FOCUSED_THREE_ROOTS_PASS; full_commands_qualified remains false. No acceptance qualification or native authority transfers. Root must ensure no later live baseline-cache consumer exists before launch. If another consumer intervenes, receive that original closure and prepare a new bound cache candidate; do not relabel stage42 as the latest consumer.
+
+## Products, helpers, and runtime handoff
+
+Both Products are newly built for the entire final Source map. Marked Product inputs bind the actual final Source snapshot/epoch, build plan, three-file bundle, version metadata, and regenerated compiler resource. The separate native tagged V1 Product retains the existing unmarked native build contract without a publisherSource override. Never replace one role with the other's fixture.
+
+Output Product records are marked-inputs/product-inputs.json and native-inputs/product-inputs.json, schema current-source-product-receiver-inputs-v1. Marked bundle is output/marked-bundle; native bundle is Source/.scratch/qualified-final-native-product/bundle.
+
+The job helper must be recompiled in the final checkout's two-level .scratch scope with trimpath=false because its existing runtime.Caller path derives the Source root. Reusing the old compiled helper would bind the old checkout. Contained, namespace, CLI owner, validator, and test2json are also freshly built. All actual binary pins come from the closed producer's output inventory, never from predicted values.
+
+Namespace auxiliary inputs are the frozen copy diagnostic main/prebuilt pair: copy substep marks, a 1 MiB CopyBuffer that uses the existing streaming SHA writer, and a post-copy admission check. Original Sync/Close error handling, 5s admission and 5m suite/settlement predicates remain in that reviewed candidate. The CLI auxiliary is the frozen bounded frame-progress derivative of foreground v4, preserving real path pins, the original seven cleanup counters and retained UNKNOWN custody. Progress is diagnostic DATA and cannot grant closure or capture access. These four source inputs are referenced as .go.txt artifacts and staged under their original .go filenames; no source filename or runtime role is reinterpreted. No external canonical17 or historical727 private protocol is introduced.
+
+The new full runtime and postclosure receiver are a separate binding stage. They must bind the exact final Source count and paths, actual fresh six-helper hashes, both Products, and original CLOSED producer/parent records. Proposed new short roots are r8/o8; this candidate does not create or grant access to them.
+
+## Full acceptance contract
+
+acceptance-contract.json preserves the exact two required command strings:
+
+    go build ./... && go vet ./... && go test -count=1 -timeout 5m ./...
+    go test -tags=test_state_path_env -count=1 -timeout 5m ./internal/api/ ./internal/cli/
+
+Each mode independently requires the exact 14 migration roots, 2 canonical controls, original 3 API stderr roots, and additional 3 CLI stderr roots: 22 observations per mode, 44 total. No selected producer test, focused trace PASS, helper build, or prior historical run fills these ledgers. The full incoming Go test images and original argument lists remain intact; there is no sharding or timeout increase.
+
+Of the 14 migration roots, 13 retain real production preparation; CallsInstallParsedManifest_NotDiskWrite retains its existing inert seam. No new mocks replace those preparations. Native canonical required-fixture flags must continue to prevent a missing fixture from becoming a silent SKIP.
+
+The tagged optional TestRestore_NoRestart_RealSupervisorOccupiedPortAndReceiptRollback still needs its separate MCPHUB_RESTORE_TEST_BIN opt-in. This producer does not add that opt-in. If the actual full ledger reports SKIP, report it as SKIP; tagged compilation alone does not prove that optional runtime scenario.
+
+The historical remaining expected-refusal command remains unrecovered. A later explicitly RECONSTRUCTED runtime negative must bind a supported current controller input boundary and original prechild receiving. A new unit check or malformed SourceEpoch at an unsupported interface is not that historical PASS.
+
+## Review, blockers, and limits
+
+Author verification for v4 was DATA-only: all original v3 member hashes, exact operand-only script transformations, the four frozen auxiliary input pins, all 12 command projections/budgets, unchanged acceptance/guard/cache predicates, the unchanged binding-token set and all 10 parser root definitions. Source, cache, native outputs and materialized runtime payloads were not read, copied or executed. Only the new candidate directory's absence was checked before authoring; the existing binder must check the actual Source, bound, output and .scratch paths after root supplies the final request. Root and peer review remain necessary before execution.
+
+Material remaining blockers:
+1. Receive and bind the final committed recovery Source, its exact tree/count and full root SHA256/Git maps. No earlier commit, tree, count or map is selected by this candidate. Use the new bound-v3 directory.
+2. Root review of generated exact scripts, command/environment pins, and current baseline-cache exclusivity; producer has not run.
+3. Actual closed producer results and all six helper/two Product output pins.
+4. New runtime/receiver copies must remove old59f/3369/r7/o7 binding constants by binding the new exact values, while preserving every acceptance and closure predicate.
+5. Full default and tagged commands are still unqualified on the final Source; the earlier current-full UNKNOWN custody remains untouched.
+6. Historical expected-refusal argv/config remain UNRESOLVED; any new runtime negative must have separate reconstructed scope.
+
+Known fixed tools are read through their exact file/SHA256 binding. The producer uses inputs-error-dword-v4/guard-custody.py e7c663f4..., not stage40's old qualified junction path. No ancestor allowlist, guard, or policy was modified. Root must independently confirm actual intended path metadata before launch.
+
+The directory is a private review candidate with explicit operational paths. A public capsule must use the established transparent role-template renderer for host-specific values. Any auxiliary Go afterimage included in publication must have .go.txt or .go.template suffix; no native binary or cache is a source artifact.

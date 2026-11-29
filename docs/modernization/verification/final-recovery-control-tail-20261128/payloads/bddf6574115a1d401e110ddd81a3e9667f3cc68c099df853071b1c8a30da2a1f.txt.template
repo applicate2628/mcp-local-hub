@@ -1,0 +1,157 @@
+{
+  "schema": "reconstructed-prechild-sha-refusal-v2-semantic-change-inventory-v1",
+  "status": "NOT_BOUND_NOT_EXECUTED",
+  "control": "RECONSTRUCTED_GENERIC_PRECHILD_SHA_REFUSAL",
+  "historical_expected_refusal": "UNRESOLVED",
+  "base_manifest": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\reconstructed-prechild-sha-refusal-candidate-v1\\artifact-manifest.json",
+    "sha256": "67e30182a72c62e42abf612ecc2a0650cd5e996a03c4532a9b2a52ba6a88698e"
+  },
+  "runtime_candidate_manifest": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v3\\artifact-manifest.json",
+    "sha256": "4302408a34e2e4073f0cf1e9cb1934a13383adc430a3356d73e41ee2093d75ef"
+  },
+  "operands": [
+    {
+      "before": "pub666-cli-fixtures-20261128",
+      "after": "pub666-final-recovery-20261128"
+    },
+    {
+      "before": "runtime-final-prepared-v1",
+      "after": "runtime-final-prepared-v2"
+    },
+    {
+      "before": "reconstructed-prechild-sha-refusal-candidate-v1",
+      "after": "reconstructed-prechild-sha-refusal-candidate-v2"
+    },
+    {
+      "before": "reconstructed-prechild-sha-refusal-bound-v1",
+      "after": "reconstructed-prechild-sha-refusal-bound-v2"
+    },
+    {
+      "before": "reconstructed-prechild-sha-refusal-run-v1",
+      "after": "reconstructed-prechild-sha-refusal-run-v2"
+    },
+    {
+      "before": "reconstructed-prechild-sha-refusal-namespace-v1",
+      "after": "reconstructed-prechild-sha-refusal-namespace-v2"
+    },
+    {
+      "before": "full-final",
+      "after": "full-final-v2"
+    },
+    {
+      "before": "r8",
+      "after": "r9"
+    }
+  ],
+  "private_scope_dependent_sha256": "32b4a0104a2afc8e169fd89a5d12db4357adac67f9bc6fdbeff9351a0e17562c",
+  "code_operand_equivalence": {
+    "run_prechild_sha_refusal.py.in": true,
+    "receive_prechild_sha_refusal.py.in": true,
+    "launch_prechild_sha_refusal_original.ps1.in": true,
+    "private_scope.py": true
+  },
+  "configuration_only_operands_and_private_scope_pin": true,
+  "unchanged_args": [
+    "-test.paniconexit0",
+    "-test.v=test2json",
+    "-test.count=1",
+    "-test.timeout=5m0s"
+  ],
+  "unchanged_deadlines": {
+    "admission_seconds": 5,
+    "suite_minutes": 5,
+    "native_cleanup_seconds": 10,
+    "direct_owner_wait_seconds": 320
+  },
+  "unchanged_qualification_limit": {
+    "all_tests": "NOT_RUN",
+    "source_or_cache_authority_issued": false,
+    "new_commands_permitted": false,
+    "full_acceptance_qualified": false,
+    "namespace_individual_path_pin_closure_observed": false
+  },
+  "primary_full_required": "independently received new full PASS/CLOSED; exact retained default API execution copy; original metadata only before gate",
+  "actual_source_helper_image_and_proofs": "NOT_BOUND",
+  "metadata_observation": {
+    "at_utc": "2026-11-28 21:10:11 UTC",
+    "paths": [
+      "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\reconstructed-prechild-sha-refusal-bound-v2",
+      "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\reconstructed-prechild-sha-refusal-run-v2",
+      "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\reconstructed-prechild-sha-refusal-namespace-v2"
+    ],
+    "result": "ENOENT",
+    "authority_granted": false
+  },
+  "changed_existing_members": [
+    {
+      "path": "run_prechild_sha_refusal.py.in",
+      "before": {
+        "bytes": 24625,
+        "sha256": "40c4ca6c837c5e8d180265fdb78ede732310d4aa90878884c747c105191c6968"
+      },
+      "after": {
+        "bytes": 24630,
+        "sha256": "98e23f91672bd3d9c55c969fe065c38b8c21687f0333aca348e32d36d721303c"
+      }
+    },
+    {
+      "path": "receive_prechild_sha_refusal.py.in",
+      "before": {
+        "bytes": 14673,
+        "sha256": "2d2f894c70fd505788c3b9af0c8ecefa919d371aed013f2f425550fa5edc59dd"
+      },
+      "after": {
+        "bytes": 14673,
+        "sha256": "231405000176ac6431fb2bd71979d151ecc4d7df85d99e21f4b5bf2ff4144377"
+      }
+    },
+    {
+      "path": "launch_prechild_sha_refusal_original.ps1.in",
+      "before": {
+        "bytes": 3843,
+        "sha256": "e67f03cbcb3411dd4c0b925d7ab8fbde2266cd6b5eb417be5bcbdd3dfe8747e4"
+      },
+      "after": {
+        "bytes": 3843,
+        "sha256": "20168c1b9508f055cc38f52cd65b26b6aabae3251b74b31c1dca4e60c1cded55"
+      }
+    },
+    {
+      "path": "private_scope.py",
+      "before": {
+        "bytes": 12529,
+        "sha256": "742d8ec2785fd292473a4aacb699abed3312b9b724e1950b25d333baaba08687"
+      },
+      "after": {
+        "bytes": 12531,
+        "sha256": "32b4a0104a2afc8e169fd89a5d12db4357adac67f9bc6fdbeff9351a0e17562c"
+      }
+    },
+    {
+      "path": "runtime-inputs.template.json",
+      "before": {
+        "bytes": 8025,
+        "sha256": "51d3e760226c5866e70a9db33f7096bb52cb9297f6e0b38be22acd8ab5d9e2e8"
+      },
+      "after": {
+        "bytes": 8027,
+        "sha256": "affa5127a75d2aab81405c2eac6c94c58388dab0b6c03cffc9b9d3a1042d7805"
+      }
+    },
+    {
+      "path": "README.md",
+      "before": {
+        "bytes": 12456,
+        "sha256": "741d53d5ba682b02960f3fd4201c80e21ae870dc8f229580cfdbf81834b87859"
+      },
+      "after": {
+        "bytes": 7039,
+        "sha256": "107f73e03377ae38d3afa53e0bb5bbb4cca163142862def03b88e2ac145394ce"
+      }
+    }
+  ],
+  "native_commands_started": false,
+  "source_or_cache_or_held_payload_read": false
+}

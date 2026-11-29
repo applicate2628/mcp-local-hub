@@ -1,0 +1,433 @@
+"""Derive one reversible DATA publication view from an exact frozen package.
+No scanner import, process, Git, network, Source/cache traversal or cleanup.
+Operator values are supplied separately and never embedded in public metadata.
+"""
+import argparse
+import copy
+import hashlib
+import json
+import os
+from pathlib import Path, PurePosixPath
+import re
+import stat
+
+BASE_SHA256 = "c8dfb7b8196d0a2858e9bdc60fb79ec9d3d46b5f4551ca8ed65439c70ec6d29d"
+BASE_MANIFEST_BYTES = 32544
+BASE_FILE_COUNT = 151
+ORIGINAL_COUNT = 210
+VIEW_FILE_COUNT = 156
+TARGET_SHA256 = "628b6907b01e507c98ebca4ad0472aa8668e5e2ecf77cb8fb5c461a2a710a18d"
+TARGET_BYTES = 2811130
+TARGET = "payloads/" + TARGET_SHA256 + ".txt"
+TARGET_ROLE = "producer3/metadata/cache-copy-inventory.json"
+MATERIALIZER_SHA256 = "882ff10082583b99c46d276ccec56f329509d288bbd6cefcd48e3db8641578d3"
+OLD_BINDINGS_SHA256 = "018275490a130584fe84ef6283fe2bf4abe17d86ca132dddf2d5e76cdb90726a"
+CORE = ("artifact-manifest.json", "source-bindings.json",
+        "reconstruct_sources.py", "evidence.json", "README.md")
+MAX_FILE_BYTES = 128 << 20
+ROLE_SPECS = {
+    "crypto_packet_key_source": {
+        "utf8_bytes": 57,
+        "sha256": "94c0030e6e3aed82294607a7f6feb31e3ac928a3f4bea49cff40c290e6fe5995",
+        "line": 56722,
+        "marker": "@@RECOVERY_VIEW_CRYPTO_PACKET_KEY_SOURCE_RAW@@",
+        "description": "Exact module-relative OpenPGP Go source filename; filename metadata only.",
+    },
+    "crypto_packet_key_test_source": {
+        "utf8_bytes": 62,
+        "sha256": "482ade8579045982ec12cf10eded7a3473e1d0945df2ab6f04cf6fa7ff20857d",
+        "line": 56727,
+        "marker": "@@RECOVERY_VIEW_CRYPTO_PACKET_KEY_TEST_SOURCE_RAW@@",
+        "description": "Exact module-relative OpenPGP Go test-source filename; filename metadata only.",
+    },
+}
+
+PUBLIC_README = """# Reversible publication view of the final binding tail
+
+## Contents
+
+- [Scope and provenance](#scope-and-provenance)
+- [Two exact filename roles](#two-exact-filename-roles)
+- [Reconstructing the 210 originals](#reconstructing-the-210-originals)
+- [Restoring the predecessor package](#restoring-the-predecessor-package)
+- [Qualification and retained resources](#qualification-and-retained-resources)
+
+## Scope and provenance
+
+This is DATA_PUBLICATION_VIEW_DERIVED from an immutable 151-file DATA package.
+Its base artifact manifest has SHA256
+c8dfb7b8196d0a2858e9bdc60fb79ec9d3d46b5f4551ca8ed65439c70ec6d29d.
+The derived view contains 156 physical files and the same 210 reconstruction
+entries. It is not another materializer execution.
+
+Source identity remains commit a81628ec65cd2d1946ff00dd6cd2b44725166a70,
+tree a0e0ef6f94e5d10811c8761763e68c9ed5c94742, 4891 tracked files.
+The detailed historical scope remains in [the predecessor README](predecessor/README.md).
+Its authoring statements retain their original temporal meaning.
+
+The constructor verifies the base manifest and all 150 listed members, derives
+one payload template, and verifies both replacements and the entire predecessor
+reconstruction before the first output write. Every new file is created
+exclusively and read back. A partial output is not success and is never
+overwritten or automatically cleaned up.
+
+## Two exact filename roles
+
+The received range diagnostic reported two simple-10 locations, lines 56722
+and 56727, in the original cache-copy inventory. These are two whole relative
+Go module source filenames used as JSON property names under GOMODCACHE.
+Their records contain bytes, kind and SHA256 metadata, not source or key
+contents. The original inventory role is
+producer3/metadata/cache-copy-inventory.json; it has 2811130 bytes and SHA256
+628b6907b01e507c98ebca4ad0472aa8668e5e2ecf77cb8fb5c461a2a710a18d.
+
+Table 1 — Exact operator value fingerprints, UTF-8 without a newline
+
+| Role | Bytes | SHA256 |
+| --- | ---: | --- |
+| crypto_packet_key_source | 57 | 94c0030e6e3aed82294607a7f6feb31e3ac928a3f4bea49cff40c290e6fe5995 |
+| crypto_packet_key_test_source | 62 | 482ade8579045982ec12cf10eded7a3473e1d0945df2ab6f04cf6fa7ff20857d |
+
+The values are supplied by the operator through a separate two-key JSON.
+No value is embedded in the constructor, this README or new evidence metadata.
+Each whole UTF-8 value must match Table 1 and occur exactly once in the pinned
+original payload, at its recorded property-name line. No broad fragment,
+directory, detector exemption or policy change is introduced.
+
+The published representation uses two explicit literal role markers. The
+binding records each role, transform and occurrence count. Exact reverse
+substitution must reproduce the complete original inventory byte for byte.
+
+## Reconstructing the 210 originals
+
+Use the current [renderer](reconstruct_sources.py) and
+[source bindings](source-bindings.json). Its private roles JSON must contain
+exactly the 17 used keys listed in source-bindings.json.required_roles:
+the predecessor's 15 used roles plus the two roles in Table 1. This is
+different from the constructor's input JSON, which contains only two keys.
+
+All original role paths, original byte counts and original SHA256 values are
+unchanged. Only one entry's published path, published fingerprint, kind and
+substitution list change. The current renderer's binding assignment names the
+new bindings SHA256; its remaining bytes are unchanged.
+
+Independent root reconstruction of all 210 originals is still required.
+Neither the view nor its predecessor is a full-command acceptance receipt.
+
+## Restoring the predecessor package
+
+The five exact old core files are archived as ordinary DATA under predecessor/:
+artifact-manifest.json, source-bindings.json, reconstruct_sources.py,
+evidence.json and README.md. They are outside the 210 reconstruction entries.
+This prevents archived marker-bearing metadata from becoming nested originals.
+
+To restore the complete 151-file predecessor into another fresh directory:
+take its manifest and four other core files from predecessor/, take each
+unchanged member from the current view at the old relative path, and reverse
+the two literal substitutions in the renamed inventory template to recover
+its original .txt member. Verify the old manifest SHA256 and every old member's
+size and SHA256. The constructor performs this exact mapping in memory before
+writing. The archived renderer is DATA; reconstruct the full predecessor
+directory before attempting to use that renderer.
+
+The source materialize_evidence.py remains byte-identical, SHA256
+882ff10082583b99c46d276ccec56f329509d288bbd6cefcd48e3db8641578d3.
+Base root receipts remain separate and are not rewritten.
+
+## Qualification and retained resources
+
+The original FAIL/UNKNOWN scopes, unaccepted cache handoff and retained owners
+remain unchanged. No held Source, cache, image or raw UNKNOWN capture is read.
+This view grants no test PASS, native publication authority, cleanup permission
+or optional RAM-scope approval. The canonical scanner and publication gate
+remain unchanged. Root still receives the exact view and reconstruction and
+publishes through the established native route.
+"""
+
+
+def need(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def sha256(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+
+def dump(value):
+    return (json.dumps(value, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+
+
+def relative(name):
+    need(isinstance(name, str) and name and "\\" not in name and ":" not in name,
+         "plain relative member required")
+    path = PurePosixPath(name)
+    need(path.parts and not path.is_absolute() and all(p not in (".", "..") for p in path.parts)
+         and str(path) == name, "unclean member refused")
+    return Path(*path.parts)
+
+
+def ordinary(path, directory=False):
+    need(path.is_absolute(), "absolute operator path required")
+    for item in (*reversed(path.parents), path):
+        facts = item.lstat()
+        need(not stat.S_ISLNK(facts.st_mode)
+             and not getattr(facts, "st_file_attributes", 0) & 0x400,
+             "ordinary non-reparse input or ancestor required")
+    need(path.is_dir() if directory else path.is_file(), "wrong input kind")
+    return path
+
+
+def read(path, expected_sha=None, expected_bytes=None, limit=MAX_FILE_BYTES):
+    path = ordinary(path)
+    before = path.stat()
+    need(before.st_size <= limit, "DATA input exceeds bound")
+    with path.open("rb") as stream:
+        raw = stream.read(limit + 1)
+    after = path.stat()
+    need((before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns)
+         == (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns)
+         and len(raw) == before.st_size, "DATA input changed during read")
+    need(expected_sha is None or sha256(raw) == expected_sha, "input SHA256 differs")
+    need(expected_bytes is None or len(raw) == expected_bytes, "input size differs")
+    return raw
+
+
+def load_base(base):
+    ordinary(base, directory=True)
+    raw = read(base / CORE[0], BASE_SHA256, BASE_MANIFEST_BYTES)
+    manifest = json.loads(raw)
+    need(manifest["schema"] == "final-source-acceptance-evidence-artifacts-v1"
+         and manifest["status"] == "DATA_MATERIALIZED"
+         and manifest["originals"] == ORIGINAL_COUNT
+         and manifest["source_qualification_inherited"] is False,
+         "immutable predecessor contract differs")
+    rows = manifest["files"]
+    need(len(rows) == BASE_FILE_COUNT - 1, "predecessor member count differs")
+    files = {CORE[0]: raw}
+    for row in rows:
+        name = row["path"]
+        rel = relative(name)
+        need(name not in files, "duplicate predecessor member")
+        files[name] = read(base / rel, row["sha256"], row["bytes"])
+    need(len(files) == BASE_FILE_COUNT and all(name in files for name in CORE),
+         "incomplete predecessor")
+    need(sha256(files["materialize_evidence.py"]) == MATERIALIZER_SHA256,
+         "preserved materializer source differs")
+    return files, manifest
+
+
+def load_roles(path):
+    roles = json.loads(read(path, limit=4096))
+    need(isinstance(roles, dict) and set(roles) == set(ROLE_SPECS),
+         "supply exactly the two reviewed operator roles")
+    values = {}
+    for name, spec in ROLE_SPECS.items():
+        value = roles[name]
+        need(isinstance(value, str), "operator value must be a string")
+        raw = value.encode("utf-8")
+        need(len(raw) == spec["utf8_bytes"] and sha256(raw) == spec["sha256"],
+             "operator filename fingerprint differs")
+        values[name] = raw
+    return values
+
+
+def derive_payload(files, values):
+    original = files[TARGET]
+    need(len(original) == TARGET_BYTES and sha256(original) == TARGET_SHA256,
+         "exact inventory payload differs")
+    lines = original.decode("utf-8").splitlines()
+    published, substitutions = original, []
+    for name, spec in ROLE_SPECS.items():
+        value = values[name]
+        marker = spec["marker"].encode("ascii")
+        need(all(marker not in raw for raw in files.values()),
+             "new marker collides with predecessor DATA")
+        need(original.count(value) == 1 and published.count(value) == 1,
+             "whole filename must occur exactly once")
+        expected_line = b'    "' + value + b'": {'
+        need(lines[spec["line"] - 1].encode("utf-8") == expected_line,
+             "expected original filename property differs")
+        published = published.replace(value, marker)
+        substitutions.append({"marker": spec["marker"], "role": name,
+                              "transform": "literal", "occurrences": 1})
+    restored = published
+    for sub in substitutions:
+        marker = sub["marker"].encode("ascii")
+        need(restored.count(marker) == sub["occurrences"], "new marker count differs")
+        restored = restored.replace(marker, values[sub["role"]])
+    need(restored == original, "new template does not reverse exactly")
+    return published, substitutions
+
+
+def derive_bindings(files, payload, substitutions):
+    old_raw = files["source-bindings.json"]
+    need(sha256(old_raw) == OLD_BINDINGS_SHA256, "predecessor bindings differ")
+    old = json.loads(old_raw)
+    need(old["schema"] == "original-v6-source-preservation-bindings-v1"
+         and old["source_file_count"] == ORIGINAL_COUNT
+         and len(old["files"]) == ORIGINAL_COUNT
+         and len(old["required_roles"]) == 15,
+         "predecessor reconstruction contract differs")
+    updated = copy.deepcopy(old)
+    matches = [i for i, row in enumerate(old["files"])
+               if row["published_path"] == TARGET]
+    need(len(matches) == 1, "exactly one inventory binding required")
+    index = matches[0]
+    prior = old["files"][index]
+    need(prior["original_role_path"] == TARGET_ROLE
+         and prior["kind"] == "exact-bytes" and prior["substitutions"] == []
+         and prior["original_sha256"] == TARGET_SHA256
+         and prior["published_sha256"] == TARGET_SHA256
+         and prior["original_bytes"] == TARGET_BYTES
+         and prior["published_bytes"] == TARGET_BYTES,
+         "exact predecessor inventory binding differs")
+    updated["files"][index].update({
+        "published_path": TARGET + ".template", "kind": "transparent-template",
+        "published_bytes": len(payload), "published_sha256": sha256(payload),
+        "substitutions": substitutions,
+    })
+    need(not set(ROLE_SPECS).intersection(old["required_roles"]),
+         "new operator role collides with predecessor")
+    for name, spec in ROLE_SPECS.items():
+        updated["required_roles"][name] = {
+            "description": spec["description"],
+            "original_utf8_bytes": spec["utf8_bytes"],
+            "original_utf8_sha256": spec["sha256"],
+        }
+    updated["required_roles"] = dict(sorted(updated["required_roles"].items()))
+    used = {sub["role"] for row in updated["files"] for sub in row["substitutions"]}
+    need(used == set(updated["required_roles"]) and len(used) == 17,
+         "renderer must receive exactly the used roles")
+    for i, (before, after) in enumerate(zip(old["files"], updated["files"])):
+        need(all(before[k] == after[k] for k in
+                 ("original_role_path", "original_bytes", "original_sha256")),
+             "original reconstruction identity changed")
+        need(i == index or before == after, "unrelated binding changed")
+    return dump(updated)
+
+
+def prove_predecessor(base_files, view, substitutions, values):
+    for name, expected in base_files.items():
+        if name in CORE:
+            restored = view["predecessor/" + name]
+        elif name == TARGET:
+            restored = view[TARGET + ".template"]
+            for sub in substitutions:
+                marker = sub["marker"].encode("ascii")
+                need(restored.count(marker) == sub["occurrences"],
+                     "predecessor reversal marker count differs")
+                restored = restored.replace(marker, values[sub["role"]])
+        else:
+            restored = view[name]
+        need(restored == expected, "complete predecessor reconstruction differs")
+
+
+def build_view(base_files, base_manifest, values, constructor_sha256):
+    payload, substitutions = derive_payload(base_files, values)
+    bindings = derive_bindings(base_files, payload, substitutions)
+    view = {name: raw for name, raw in base_files.items()
+            if name not in (CORE[0], TARGET)}
+    view[TARGET + ".template"] = payload
+    view["source-bindings.json"] = bindings
+    renderer = base_files["reconstruct_sources.py"]
+    old_assignment = ('BINDINGS_SHA256 = "' + OLD_BINDINGS_SHA256 + '"').encode("ascii")
+    need(renderer.count(old_assignment) == 1, "exact renderer assignment differs")
+    new_assignment = ('BINDINGS_SHA256 = "' + sha256(bindings) + '"').encode("ascii")
+    view["reconstruct_sources.py"] = renderer.replace(old_assignment, new_assignment, 1)
+    view["README.md"] = PUBLIC_README.encode("utf-8")
+    for name in CORE:
+        archived = "predecessor/" + name
+        need(archived not in view, "predecessor archive collides")
+        view[archived] = base_files[name]
+    derivation = {
+        "schema": "two-exact-filename-publication-view-v1",
+        "status": "DATA_PUBLICATION_VIEW_DERIVED",
+        "constructor_sha256": constructor_sha256,
+        "base_manifest_sha256": BASE_SHA256,
+        "base_physical_files": BASE_FILE_COUNT,
+        "view_physical_files": VIEW_FILE_COUNT,
+        "original_reconstruction_entries": ORIGINAL_COUNT,
+        "original_reconstruction_fingerprints_unchanged": True,
+        "affected_original_role": TARGET_ROLE,
+        "affected_original_sha256": TARGET_SHA256,
+        "predecessor_bindings_sha256": OLD_BINDINGS_SHA256,
+        "view_bindings_sha256": sha256(bindings),
+        "operator_role_fingerprints": {
+            name: {key: spec[key] for key in ("utf8_bytes", "sha256", "line")}
+            for name, spec in ROLE_SPECS.items()
+        },
+        "predecessor_core_files": ["predecessor/" + name for name in CORE],
+        "all_151_base_files_verified_before_write": True,
+        "complete_predecessor_reconstruction_checked_before_write": True,
+        "operator_values_included": False,
+        "materializer_reexecuted": False,
+        "preserved_sources_executed": False,
+        "native_scanner_or_gate_changed": False,
+        "full_acceptance_granted": False,
+        "root_reconstruction_claimed": False,
+        "cleanup_authorized": False,
+    }
+    evidence = json.loads(base_files["evidence.json"])
+    need("publication_view" not in evidence, "predecessor already has a view")
+    evidence["materialization"] = "BASE_MATERIALIZATION_NOT_REEXECUTED"
+    evidence["publication_view"] = derivation
+    view["evidence.json"] = dump(evidence)
+    need(len(view) + 1 == VIEW_FILE_COUNT, "derived physical file count differs")
+    need(view["materialize_evidence.py"] == base_files["materialize_evidence.py"],
+         "materializer source changed")
+    prove_predecessor(base_files, view, substitutions, values)
+    manifest = copy.deepcopy(base_manifest)
+    manifest.update({
+        "status": "DATA_PUBLICATION_VIEW_DERIVED",
+        "originals": ORIGINAL_COUNT,
+        "source_bindings_sha256": sha256(bindings),
+        "files": [{"path": name, "bytes": len(raw), "sha256": sha256(raw)}
+                  for name, raw in sorted(view.items())],
+        "publication_view": derivation,
+    })
+    need(manifest["unique_payloads"] == sum(name.startswith("payloads/") for name in view),
+         "unrelated payload count changed")
+    view[CORE[0]] = dump(manifest)
+    return view
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--base", type=Path, required=True)
+    parser.add_argument("--roles-json", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    need(args.output.is_absolute() and not os.path.lexists(args.output),
+         "new absent absolute output directory required")
+    ordinary(args.output.parent, directory=True)
+    need(args.output.parent == args.base.parent and args.output != args.base,
+         "derived output must be a fresh sibling of its immutable base")
+    base_files, base_manifest = load_base(args.base)
+    values = load_roles(args.roles_json)
+    constructor_sha256 = sha256(read(Path(__file__).absolute()))
+    view = build_view(base_files, base_manifest, values, constructor_sha256)
+    need(len(view) == VIEW_FILE_COUNT and not os.path.lexists(args.output),
+         "output changed during DATA preparation")
+    # All inputs and exact reversal checks precede the first output write.
+    args.output.mkdir(parents=False, exist_ok=False)
+    names = sorted(name for name in view if name != CORE[0]) + [CORE[0]]
+    for name in names:
+        raw = view[name]
+        destination = args.output / relative(name)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        ordinary(destination.parent, directory=True)
+        with destination.open("xb") as stream:
+            stream.write(raw)
+        need(read(destination, sha256(raw), len(raw)) == raw, "new DATA readback differs")
+    print(json.dumps({
+        "status": "DATA_PUBLICATION_VIEW_DERIVED",
+        "files": VIEW_FILE_COUNT, "originals": ORIGINAL_COUNT,
+        "manifest_sha256": sha256(view[CORE[0]]),
+        "source_bindings_sha256": sha256(view["source-bindings.json"]),
+        "materializer_reexecuted": False, "full_acceptance_granted": False,
+    }))
+
+
+if __name__ == "__main__":
+    main()

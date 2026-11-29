@@ -1,0 +1,32 @@
+{
+  "schema": "publication-original-root-data-audit-v1",
+  "status": "DIAGNOSTIC_FINDINGS",
+  "native_receipt_status": "PASS",
+  "physical_complete": true,
+  "scope": "cache-acceptance-stage-20261128-v50",
+  "config_sha256": "789220a45cc19090a1dabfe8bfc005e3b41f52d7427520b4518e7f9d52ae5d8e",
+  "receipt_sha256": "142091995cba146a48e8b57b879c2450c0e26bbec5a752568a4dad0825de3ca0",
+  "root_sha256": "fda549ecdccc1e4eef361571e98e54c629a1d77d522e515f753c7fe95f9bb515",
+  "outer_sha256": "ab3717745e59de6a78c93c1d881693652e5e311c6a968213a5bdf7e658e6ea78",
+  "commands_verified": 2,
+  "captures_verified": 4,
+  "results": [
+    {
+      "name": "head.stdout.txt",
+      "exit_code": 0,
+      "stdout_sha256": "694a75b6c614dfc41296bd912b034dafab0a21e024c2472f5c654a3d507ba740",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "seconds": 0.06695330003276467
+    },
+    {
+      "name": "canonical-source-range-finding-diagnostic.stdout.txt",
+      "exit_code": 1,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "86be19b8ee3fa8c5c572ef5c0de937d9686ac3c2b4183787171eb4faaf0913c3",
+      "seconds": 5.518016199930571
+    }
+  ],
+  "original_result_changed": false,
+  "publication_qualified": false,
+  "tests_executed": false
+}

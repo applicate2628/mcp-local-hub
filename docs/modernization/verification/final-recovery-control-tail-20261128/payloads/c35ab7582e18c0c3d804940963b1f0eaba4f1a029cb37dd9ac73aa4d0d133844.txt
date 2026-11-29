@@ -1,0 +1,165 @@
+# Namespace execution-copy diagnostic candidate
+
+## Contents
+
+1. [Scope and observed failure](#1-scope-and-observed-failure)
+2. [Exact change](#2-exact-change)
+3. [Preserved contract](#3-preserved-contract)
+4. [What the timings can establish](#4-what-the-timings-can-establish)
+5. [Next isolated diagnostic](#5-next-isolated-diagnostic)
+6. [Verification and files](#6-verification-and-files)
+7. [Primary sources](#7-primary-sources)
+
+## 1. Scope and observed failure
+
+This is a separate DATA-only candidate derived from the frozen
+`namespace-admission-timing-candidate-v1` auxiliary. It has not been compiled
+or executed. It grants no test, runtime, cache, Source or final acceptance.
+
+Root reported an individually CLOSED default API prechild refusal: no test
+was started. Its existing execution-copy timing interval lasted about
+10.089 seconds, exceeding the unchanged five-second admission deadline.
+The parent full run still retained UNKNOWN custody. This author read only the
+frozen auxiliary sources and this new candidate, not current full captures,
+Source, cache or running-process state.
+
+Table 1. Root-supplied elapsed observations, measured from the original
+admission start. Approximate values remain approximate.
+
+| Observation | Elapsed time |
+| --- | ---: |
+| Input SHA complete | about 24.18 ms |
+| Selected Source leaves complete | about 27.29 ms |
+| Helper copy complete / execution copy begins | about 93.23 ms |
+| Execution copy returns, including both closes | 10182.4074 ms |
+| Inputs proof complete | 10743.9846 ms |
+
+The proof hashes are retained in `evidence.json`. These observations locate
+a slow composite operation; they do not distinguish open, write, flush or close.
+
+## 2. Exact change
+
+Only two auxiliary Go files change. The 75-line patch is independently
+reviewable. These files are delivered as `.go.txt`; a future compiler may
+use their exact bytes through the already established overlay workflow.
+
+The copy function receives the existing monotonic mark callback and records
+begin/end observations around source open, exclusive target open, streaming
+copy/hash, the one target Sync, target Close and source Close. No new clock,
+goroutine, owner, logger, filesystem write or admission grant is introduced
+by the marks; the existing successful or refusal receipt carries them.
+
+The copy uses a fixed 1 MiB (1,048,576 byte) buffer. An anonymous reader-only
+wrapper hides `os.File.WriteTo`, because Go CopyBuffer otherwise may delegate
+to WriterTo and ignore the supplied buffer [1–3]. The existing MultiWriter
+still writes every copied chunk to the target and the streaming SHA-256.
+
+This is a plausible reduction in per-write overhead, not an established
+remedy for the observed ten-second interval. If the delay belongs to opening,
+Sync or Close, a larger transfer buffer need not help. There is no speedup
+claim or new required completion time.
+
+Immediately after the copy function returns successfully, the caller now
+checks the original admission context before writing inputs-proof. Both
+original file closes have already run. If five seconds have expired, the
+existing typed prechild refusal is emitted with the same request/nonce
+binding and cause. This avoids additional preparation after known expiry;
+it cannot turn an expired attempt into a pass.
+
+## 3. Preserved contract
+
+The five-second absolute admission start/deadline, four incoming Go
+arguments, five-minute test deadline, ten-second cleanup, original native
+owner and IO receiving remain unchanged. File opens retain their original
+flags and permissions: the destination is exclusive and fresh. Streaming
+SHA equality, the single target Sync, target-then-source Close and joined
+close errors remain in their original order. The subsequent independently
+pinned destination hash readback remains unchanged.
+
+No hardlink, cached authority, alternate image, forced handle closure,
+asynchronous copy/flush, relaxed path validation, selector, timeout increase
+or work moved before the admission timer is introduced. An expired blocking
+filesystem call can still take time to return; this candidate does not claim
+that a context cancels synchronous file IO. It refuses admission after return.
+
+The existing prechild wire does not require inputs-proof: it requires the
+bound request, nonce, pinned parent, original error and no entered contained
+stage. Therefore the new early context check does not invent physical
+settlement for a child that never started.
+
+## 4. What the timings can establish
+
+On a later original, physically received diagnostic, compare the six
+non-overlapping operation intervals. A large copy/hash interval would support
+investigation of transfer overhead. A large Sync or Close interval would
+localize the delay elsewhere; changing deadlines or removing either operation
+would not be justified. Storage contention, filesystem filters and other
+host delays are hypotheses until measured; none is asserted here.
+
+The Microsoft documentation explains flushing cached writes to the backing
+device [4]. Its warning about flushing after every write is not the situation
+here: the existing function calls Sync only once.
+
+Combining new marks with a larger buffer can show where the new attempt spends
+time. A faster new attempt alone cannot establish the old attempt's exact
+cause or a causal speedup under an unchanged load. Retain both results and
+their different helper hashes.
+
+## 5. Next isolated diagnostic
+
+The smallest already implemented owner path is a new, separately bound
+derivative of `namespace-admission-diagnostic-driver-v2`. Reuse its original
+external Popen, prebound physical receiver, named IO, request/nonce binding,
+HOLD behavior and retained original .NET outer. Build the two changed helper
+files only through an exact reviewed overlay and receive that build before
+binding its actual helper SHA.
+
+For a diagnostic independent of the current UNKNOWN run, the previously
+individually received CLOSED default59f API image has SHA
+`d237704913484fe2931860793badbfdaadb3bb216f5c436b8d01bdf2301d3e60`.
+Its already reviewed safe Source59f location must be re-admitted from the
+established closed controls, without reading current UNKNOWN Source/cache.
+Use fresh input/scope/output paths and a separately admitted CLOSED cache
+donor. No scope, environment, cache handoff or native launch is bound here.
+
+The existing whole-suite route has no admission-only mode. If admission
+succeeds, it launches the original full API suite with its unchanged four
+arguments and five-minute timeout. Do not introduce a hidden selector,
+early kill or fabricated prechild outcome to shorten it. This diagnostic
+would describe the old default59f image and new copy helper; it would not
+qualify the final Source b8c9 or replace either mandatory full command.
+
+## 6. Verification and files
+
+Author DATA checks reconstructed both exact original byte hashes and proved
+that reversing only the displayed edits restores those originals. No Go
+parser, compiler, test, cache copy, helper or current lifecycle was executed.
+Root review and a later bound native diagnostic are still required.
+
+| File | Purpose |
+| --- | --- |
+| `main_windows.go.txt` | Exact complete auxiliary afterimage |
+| `prebuilt_windows.go.txt` | Exact complete copy-helper afterimage |
+| `source-delta.patch` | Only the two auxiliary changes |
+| `evidence.json` | Original pins, root-reported observations and scope |
+| `artifact-manifest.json` | SHA-256 and byte counts for all payload files |
+
+The exact original workspace boundary in these private auxiliary afterimages
+is preserved. A future public capsule must use the existing transparent
+template renderer if its publication scan requires removal of that literal;
+it must preserve these original byte hashes. No Source worktree is changed.
+
+## 7. Primary sources
+
+1. [Go io.Copy / CopyBuffer implementation](https://go.dev/src/io/io.go):
+   method dispatch and the generic transfer loop.
+2. [Go os.File.WriteTo implementation](https://go.dev/src/os/file.go):
+   file-specific dispatch and generic fallback.
+3. [Go non-Linux/non-FreeBSD/non-Solaris copy stub](https://go.dev/src/os/zero_copy_stub.go):
+   includes Windows and reports no specialized copy path.
+4. [Microsoft FlushFileBuffers](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-flushfilebuffers):
+   flushing semantics and its stated performance caveat.
+
+These public implementation sources support the design reasoning. This
+candidate does not claim a fresh hash audit of the installed Go standard
+library or a native performance measurement.

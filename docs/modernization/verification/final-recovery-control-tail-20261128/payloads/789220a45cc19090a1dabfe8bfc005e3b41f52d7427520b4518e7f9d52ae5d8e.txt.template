@@ -1,0 +1,42 @@
+{
+  "run": "runs/cache-acceptance-stage-20261128-v50",
+  "source": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-recovery-20261128",
+  "head": "a611d03773a905f5d61a89ae1afeb15f1702a2e2",
+  "environment": {
+    "GIT_OPTIONAL_LOCKS": "0",
+    "GIT_TERMINAL_PROMPT": "0",
+    "GIT_NO_REPLACE_OBJECTS": "1",
+    "GIT_NO_LAZY_FETCH": "1"
+  },
+  "observed_files": [
+    "@@RECOVERY_FINAL_ORCHESTRARIUM_INSTALLATION_ROOT_JSON@@\\releases\\dad4875f\\app\\scripts\\universal-hooks\\scripts\\check-publication-safety.py",
+    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-push-20261128-v13\\independent-root-data-audit.json"
+  ],
+  "steps": [
+    {
+      "name": "canonical-source-range-finding-diagnostic",
+      "argv": [
+        "@@RECOVERY_FINAL_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe",
+        "-I",
+        "-S",
+        "-B",
+        "@@RECOVERY_FINAL_ORCHESTRARIUM_INSTALLATION_ROOT_JSON@@\\releases\\dad4875f\\app\\scripts\\universal-hooks\\scripts\\check-publication-safety.py",
+        "--range",
+        "origin",
+        "refs/heads/fix/cli-test-helper-dispatch-20261121",
+        "--range-source",
+        "a611d03773a905f5d61a89ae1afeb15f1702a2e2"
+      ],
+      "timeout": 180,
+      "expected_exit": 1
+    }
+  ],
+  "root_review": {
+    "purpose": "Read-only exact range diagnostics after native publication refusal; findings remain findings",
+    "scanner_sha256": "f55ee02d9c65f08ae6c7e1e50ed060c2408d47bba36847bf9e93890eda6f4956",
+    "prior_push13_audit_sha256": "0290755a335308d204653f5072499f3c258c12a3fd319f9461a6c7ff06368e41",
+    "no_tests": true,
+    "publication_authority": false,
+    "refusal_remains_fail": true
+  }
+}

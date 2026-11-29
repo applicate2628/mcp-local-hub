@@ -1,0 +1,60 @@
+# Final producer receiver: fresh recovery binding
+
+This immutable DATA candidate derives from `producer-final-receiving-candidate-v2`. Its parent manifest is `e358aa3fd6f7cc02c71e114447d8634a0358b34fb8c8b1ba21a25029b332385b`. The previously bound receiver `producer-final-bound-v2/receive_final_producer_data.ps1` was independently read and matched **f194e25d2056bdcc6039079192b6868e2cc20aa35e71e9297bd298377b251963**. Root previously received that producer as twelve-command PASS/CLOSED; this history grants no result to the current producer.
+
+## Only changes
+
+The exact diff is [v2-v3-path-delta.patch](v2-v3-path-delta.patch).
+
+- Candidate identity: `producer-final-receiving-candidate-v2` → `producer-final-receiving-candidate-v3`.
+- Bound directory: `producer-final-bound-v2` → `producer-final-bound-v3`.
+- Output and receipt filename operands: `final-product-helper-inputs-v2` → `final-product-helper-inputs-v3`.
+- Source operand: the safe `pub666-final-recovery-20261128` worktree.
+- The binder's template SHA changes solely because of those path edits.
+
+The complete receiving body and the complete binder logic are unchanged. There is no new framework, approval flip, scan change, owner adaptation or deadline adjustment.
+
+## Actual root-provided binding
+
+The producer was launched once under approved plan **f993c50b0b1b03bfebdadbb0614805694f69af336bd10d50c2bdd845dc91619b**. The current Source tuple is **a81628ec65cd2d1946ff00dd6cd2b44725166a70 / a0e0ef6f94e5d10811c8761763e68c9ed5c94742 / 4891 files**.
+
+The plan's frozen configuration refers to `source-portable-final-binding-v1`:
+
+- Source SHA map: `e7aaa4ee0efdb86a4e7a6f23b1d1d64e2a285bc87290ea92d88b1ff45fea979c`.
+- Git map: `6d26d137fd2de90961cf22dc7e26867002ffcceb6603f5bb4c3df31c7d18bfb8`.
+- Source freeze: `0e06f0d63825386a079823d8a771c9043e7fcce219d475c7df2f4cfec850c25d`.
+
+The binder derives `PLAN_INPUT_COUNT` from the exact approved plan; root reports **4943** current input pairs. It must not copy the earlier producer's 4941 count. Source tuple, helper/config pins, publisher snapshot and SourceEpoch are also derived from the SHA-pinned plan/config/binding/snapshot metadata. No compiled image pin or completion pin is invented.
+
+The unchanged SourceEpoch calculation reproduces the Source's ordered compact JSON, UTF-8 path ordering and Go HTML/line-separator escaping. It verifies the pinned Source algorithm file hash through the frozen complete map. It does not read that active Source file.
+
+## Root binding, then post-closure receiving
+
+After reviewing these files, use the existing qualified Python DATA route:
+
+```text
+-I -S -B bind_producer_receiver_data.py --approved-plan-sha256 f993c50b0b1b03bfebdadbb0614805694f69af336bd10d50c2bdd845dc91619b
+```
+
+The binder reads only frozen plan/config/helper-binding/maps/snapshots and its own template. It exclusively writes these new files in `producer-final-bound-v3`:
+
+- `receive_final_producer_data.ps1`
+- `producer-receiver-binding.json`
+
+It does not read producer output, Source payload, cache, binaries or captures, and does not start any process.
+
+Only after the root has observed the original producer's terminal receipts should the qualified PowerShell execute the bound receiver with `-ApprovedPlanSHA256` equal to that exact approved-plan hash.
+
+## Unchanged receiving barriers
+
+The receiver first reads only original control metadata. It requires the same original outer wait/dispose, parent closure and execution binding, every actual command's original direct process/Job settlement, the two original joined readers, EOF and sink closure. Unknown or late-only proof grants no access.
+
+Only after all actual original owners/readers are closed does it measure their captures and before/after input maps. A closed failed command prefix remains **FAIL/CLOSED**; twelve commands are required for PASS, not for truthful physical closure. PASS requires **12 successful commands, 24 step maps, 24 command captures**, every current actual input pin, and the original PASS parent/execution.
+
+Only that PASS barrier admits compiled outputs: six helper binaries, seven staged sources, complete Source export, the marked ordinary Product/resource/SourceEpoch and the separate unmarked tagged native Product. Every original role, byte pin, exact three-file bundle and fixture predicate is unchanged. No full-test qualification is inherited.
+
+The root output remains `producer-final-bound-v3/final-product-helper-inputs-v3-root-receiving.json`, schema `successor-product-helper-root-receiving-v1`, compatible with the new runtime binder.
+
+## Author status
+
+Prepared and full-text reviewed as DATA only. Parent hashes and exact path-only derivation were checked; full readback of this candidate is required before freeze. No native process, Source/cache/runtime payload read, producer capture read, approval change or receiver execution was performed. Current producer results remain unreceived by this candidate.

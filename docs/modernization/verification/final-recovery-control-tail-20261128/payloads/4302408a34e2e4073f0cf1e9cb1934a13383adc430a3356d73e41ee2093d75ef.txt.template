@@ -1,0 +1,139 @@
+{
+  "schema": "final-runtime-candidate-artifacts-v1",
+  "status": "FINAL_SOURCE_AND_PRODUCER_NOT_BOUND_NOT_EXECUTED",
+  "source_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-recovery-20261128",
+  "source_commit": null,
+  "source_tree": null,
+  "source_file_count": null,
+  "runtime_owner": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\r9\\full-final-v2",
+  "short_temp_parent": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\o9",
+  "candidate_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v3",
+  "bound_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v2",
+  "prepared_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v2",
+  "files": [
+    {
+      "path": "copy_closed_final_caches.py.in",
+      "bytes": 13082,
+      "sha256": "e1d0a3148ac531a110f6a68435f4e371b890a1901e81fe184e8a647e66c14644"
+    },
+    {
+      "path": "launch_full_final_original.ps1.in",
+      "bytes": 3752,
+      "sha256": "e9b60f0c401e6aadff8e0c814ef28c2a764c45f375eb711b6d9202af881bf6f3"
+    },
+    {
+      "path": "prepare_final_runtime.py",
+      "bytes": 16000,
+      "sha256": "d5fc5bf2166416358d804896045c4df20f2aa1d48b742326c6a862e10e7adc87"
+    },
+    {
+      "path": "README.md",
+      "bytes": 7703,
+      "sha256": "ae2cbae2fb7b739b874d69b6ddec303391d30a7bd07e12900cca583c62cbd98b"
+    },
+    {
+      "path": "receive_full_final_closed.py.in",
+      "bytes": 57717,
+      "sha256": "cd6f0144bd9fa8d1fdf970ac0626e79cf8ba2c02a229efebb22a18ac8dffdd98"
+    },
+    {
+      "path": "runtime-inputs.template.json",
+      "bytes": 14955,
+      "sha256": "dc06f86e9e5eb5a30d59c08febc46262c9d216949f7d1719d8931b1588791fa6"
+    },
+    {
+      "path": "semantic-change-inventory.json",
+      "bytes": 13509,
+      "sha256": "b31a6df55b2e9d369fd1ab7e0017e1691e2c71cbf30cfbe5304289f73d7d6ca8"
+    },
+    {
+      "path": "templates-manifest.candidate.json",
+      "bytes": 3105,
+      "sha256": "12fc3e612e09ff4a0a46f54f11525c8e0b23ace60ccdab984d40e7e04b2702f7"
+    },
+    {
+      "path": "v2-v3-delta.patch",
+      "bytes": 47891,
+      "sha256": "c9852d78285a7424ea4dcdde6fdc4a0089676180506aad1354f532050a1f85ba"
+    }
+  ],
+  "reused_templates": {
+    "scope": {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-original-v6\\private_run_scope.py.in",
+      "sha256": "ce16701c0c8951d73a9e002c0447fe108ee2bcaa31437bde63bc184e509ec654"
+    },
+    "core": {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v2\\core_successor.py.in",
+      "sha256": "2d095383681e36fca0471f1db4023561dc90ab92df8f67a1f7e09516c2ab6921"
+    },
+    "primitives": {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-candidate\\primitives_successor.py.in",
+      "sha256": "4dd6ea68986a8cda1da65373dad3077340a7483be15128f443d2657ca5a0483a"
+    },
+    "adapter": {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-candidate\\adapter_successor.py.in",
+      "sha256": "48c5d6af30d62c1e63c1455689a19c1ce0b67ab761fc9b1683e5a522494b98bd"
+    },
+    "driver": {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-candidate\\driver_successor.py.in",
+      "sha256": "c29938a6c6570aa417c933bc7ce92ef44ced42e37727999ae46a115d758b6787"
+    },
+    "launcher": {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-original-v6\\launch_literal_v6.py.in",
+      "sha256": "adf9f26a647aa6e869bc3dc25a6c13b5b913b2295f2629e77d10f36058e7493f"
+    }
+  },
+  "mandatory_observations": {
+    "per_mode": 22,
+    "total": 44,
+    "original_required_per_mode": 19,
+    "additional_cli_stderr_per_mode": 3
+  },
+  "producer_contract": {
+    "schema": "successor-product-helper-root-receiving-v1",
+    "required_status": "PASS",
+    "required_commands": 12,
+    "qualification_inherited": false
+  },
+  "metadata_observation": {
+    "first": {
+      "at_utc": "2026-11-28 20:58:51 UTC",
+      "paths": [
+        "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\r9",
+        "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\r9\\full-final",
+        "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\o9",
+        "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v3",
+        "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-data-binder-v2",
+        "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v2",
+        "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v2"
+      ]
+    },
+    "second": {
+      "at_utc": "2026-11-28 21:01:59 UTC",
+      "paths": [
+        "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\full-final-v2-parent.json",
+        "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\full-final-v2-parent.json.pending",
+        "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\full-final-v2-parent.stdout.txt",
+        "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\full-final-v2-parent.stderr.txt",
+        "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\full-final-v2-outer-original.json",
+        "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\r9\\full-final-v2"
+      ]
+    },
+    "result": "ENOENT for each exact name",
+    "scope": "Metadata-only point-in-time absence; no parent listing, Source, cache, capture or held payload access. Future exclusive-create checks remain authoritative.",
+    "authority_granted": false
+  },
+  "reviewed": false,
+  "launch_ready": false,
+  "revision": "v3-recovery-paths-and-selected-diagnostic-provenance",
+  "parent_candidate_manifest_sha256": "43c601306e5dac23d02f4a9dd2d532a2211fb8c88f0e2324ba6ed75844295634",
+  "author_scope": {
+    "runtime_imported": false,
+    "native_commands_started": false,
+    "source_payload_accessed": false,
+    "cache_payload_accessed": false,
+    "held_payload_accessed": false,
+    "source_mutated": false,
+    "compiled_binary_pins_invented": false
+  }
+}
