@@ -1,0 +1,121 @@
+{
+  "schema": "root-negative5-and-final-applier-static-review-v1",
+  "status": "SCOPED_STATIC_REVIEW_COMPLETED_NO_CONFIRMED_DEFECT",
+  "groups": [
+    {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\reconstructed-prechild-sha-refusal-candidate-v5",
+      "manifest_sha256": "b0d092ac13e811a09371e24816a2e4fb4fbbbe3e5639489b6c2df4c50f421590",
+      "files": 9,
+      "bytes": 86952,
+      "actual_exact_set": true
+    },
+    {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-apply-candidate-v1",
+      "manifest_sha256": "cbc75991d4fb930722c66fd85d3408578821a38ec97ebc1cac669689f6335930",
+      "files": 6,
+      "bytes": 29421,
+      "actual_exact_set": true
+    }
+  ],
+  "actual_members": [
+    {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\reconstructed-prechild-sha-refusal-candidate-v5\\artifact-manifest.json",
+      "bytes": 2777,
+      "sha256": "b0d092ac13e811a09371e24816a2e4fb4fbbbe3e5639489b6c2df4c50f421590"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\reconstructed-prechild-sha-refusal-candidate-v5\\README.md",
+      "bytes": 7157,
+      "sha256": "a601ac9b3decf3d13fbdfa0192a60c9cdac39beccfb56b1dfc8ff98d901179de"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\reconstructed-prechild-sha-refusal-candidate-v5\\launch_prechild_sha_refusal_original.ps1.in",
+      "bytes": 3843,
+      "sha256": "49d1168d8d20c1513975d3ad55e28070e910c2844a3f9bb5d9db1c29dea5f7df"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\reconstructed-prechild-sha-refusal-candidate-v5\\private_scope.py",
+      "bytes": 12506,
+      "sha256": "c740dab4eafead2807a4d7418cbfaff3ccd90ea2958c92c6bcbbc6aab11ad6b2"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\reconstructed-prechild-sha-refusal-candidate-v5\\receive_prechild_sha_refusal.py.in",
+      "bytes": 14673,
+      "sha256": "be2df8626197d264b44a7946b75da71118a96a1d19bd5f8203cce0c11a366807"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\reconstructed-prechild-sha-refusal-candidate-v5\\run_prechild_sha_refusal.py.in",
+      "bytes": 24607,
+      "sha256": "ef48405a618676558b7e55584aa79a4197e86647c7536b6409e5807b2d2c2d8d"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\reconstructed-prechild-sha-refusal-candidate-v5\\runtime-inputs.template.json",
+      "bytes": 8002,
+      "sha256": "afb48d5a86518497b9b9f96089217f3dd7746d93ae6a6aeb8d7215a53babfead"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\reconstructed-prechild-sha-refusal-candidate-v5\\source-provenance.json",
+      "bytes": 7810,
+      "sha256": "a2fc8b6c8a3daafdbbc322c005ca83773426cf68a63bd9f1c35d19e6dfb77664"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\reconstructed-prechild-sha-refusal-candidate-v5\\v4-v5-delta.patch",
+      "bytes": 5577,
+      "sha256": "b52b03ea301ba4a6d02c4ecd31ab29815921917d19935c5a68634b7d7fb6ffe7"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-apply-candidate-v1\\artifact-manifest.json",
+      "bytes": 1730,
+      "sha256": "cbc75991d4fb930722c66fd85d3408578821a38ec97ebc1cac669689f6335930"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-apply-candidate-v1\\apply_final_tail.py",
+      "bytes": 14047,
+      "sha256": "3e69230f6dce2abd467ba2fb565d2a2f53076b5a13ca4ec846b5ebdeb7377bfb"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-apply-candidate-v1\\config.template.json",
+      "bytes": 1510,
+      "sha256": "4c17e41191fcde5189de7f347fae0914cee7080d5748b35fa477a9d8dda5e6d2"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-apply-candidate-v1\\source-provenance.json",
+      "bytes": 5685,
+      "sha256": "5ad1f771282e6f183d73bd6583a9d1c14fc2a407984742c6930ca0c382c56cfc"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-apply-candidate-v1\\recovery-v2-to-acceptance-v1.patch",
+      "bytes": 2596,
+      "sha256": "4015aad621977be75f0d0d24f632b2f129ceae790616ac15862e4026e64d362e"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-apply-candidate-v1\\README.md",
+      "bytes": 3853,
+      "sha256": "11bae232ed04e9371edfceb50fc5457beb3d2dae4b6a288046dd83f175e57546"
+    }
+  ],
+  "python_AST_parsed_without_execution": 4,
+  "root_semantic_review": {
+    "negative": "Read complete caller, original launcher, DATA receiver and input template; exact full PASS/CLOSED gate before retained execution-image/native access; one SHA character changed; exact refusal cause, nine marks, stderr, exit1 and original closure; separate oracle and historical UNIDENTIFIED preserved.",
+    "applier": "Read complete applier including full preflight; fixed checkout/HEAD and two new packages; exact member inventories, paths, counts and report before/prefix/owned/suffix/replacement/after pins; preserve original suffix LF; complete checks before writes; native Git HEAD/publication remain external."
+  },
+  "independent_review": {
+    "basis": "Prior agent full read_file views plus actual get_file_info sizes; not native byte hashing",
+    "reported_exact_derivatives": 7,
+    "reported_substitutions": 20,
+    "reported_patch_hunks": 11,
+    "no_confirmed_findings": true,
+    "root_actual_hashing_separate": true
+  },
+  "limitations": {
+    "negative_full_PASS_prerequisite_received": false,
+    "negative_bound": false,
+    "negative_executed": false,
+    "historical_expected_argv": "UNIDENTIFIED",
+    "applier_bound": false,
+    "applier_executed": false,
+    "native_started": false,
+    "source_cache_images_raw_captures_read": false,
+    "full_acceptance_claimed": false
+  }
+}

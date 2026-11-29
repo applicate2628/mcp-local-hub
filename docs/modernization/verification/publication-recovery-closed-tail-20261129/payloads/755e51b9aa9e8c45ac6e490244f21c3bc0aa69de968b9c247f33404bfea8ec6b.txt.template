@@ -1,0 +1,20 @@
+{
+  "cache_handoff_root_sha256": "10e9c1435184514ba6eb16c93b1ddb549365f173adac75eda1760ac5aba8bb76",
+  "cache_payload_accessed": false,
+  "candidate_manifest_sha256": "72ed61dd663abcbd81d84f823ada005d4f24486242f84ab5d9e4a06c62a370df",
+  "full_acceptance_qualified": false,
+  "native_commands_started": false,
+  "observed_input_count": 4935,
+  "request": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer4-root-source-request-v1.json",
+    "sha256": "172a1b464bd2aa0a570a6001337274bcdd90fedb7ec4b7ca8d5bd14f8e099c1c"
+  },
+  "reviewed": false,
+  "schema": "final-producer-data-composition-v1",
+  "source_commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+  "source_file_count": 4891,
+  "source_mutated": false,
+  "source_payload_read_by_composer": false,
+  "source_tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+  "status": "PREPARED_NOT_EXECUTED"
+}

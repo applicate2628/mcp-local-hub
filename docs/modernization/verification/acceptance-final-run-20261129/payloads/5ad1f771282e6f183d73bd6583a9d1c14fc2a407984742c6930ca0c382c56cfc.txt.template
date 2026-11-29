@@ -1,0 +1,164 @@
+{
+  "schema": "acceptance-final-apply-derivative-provenance-v1",
+  "status": "PREPARED_NOT_BOUND_NOT_EXECUTED",
+  "parent_candidate": "final-tail-apply-recovery-candidate-v2",
+  "parent_manifest": {
+    "file": "artifact-manifest.json",
+    "bytes": 1385,
+    "sha256": "5e42fe0d4a59cfa082e0c8ee569fa8c9ab9b2ab08110852584416d770fba5cd4"
+  },
+  "members": {
+    "apply_final_tail.py": {
+      "parent": {
+        "bytes": 14055,
+        "sha256": "448a02a04b8978953d22c82067deec5c309a5a866e101f06f8c7694a57e48ae6"
+      },
+      "candidate": {
+        "bytes": 14047,
+        "sha256": "3e69230f6dce2abd467ba2fb565d2a2f53076b5a13ca4ec846b5ebdeb7377bfb"
+      }
+    },
+    "config.template.json": {
+      "parent": {
+        "bytes": 1531,
+        "sha256": "a1f7a796dd3f03d69ce3580e04e2ce4a6e5f708e27f7c94ed94d07c1879e914c"
+      },
+      "candidate": {
+        "bytes": 1510,
+        "sha256": "4c17e41191fcde5189de7f347fae0914cee7080d5748b35fa477a9d8dda5e6d2"
+      }
+    }
+  },
+  "exact_substitutions": [
+    {
+      "file": "apply_final_tail.py",
+      "from": "OUTPUT = RECOVERY / \"final-tail-apply-recovery-v2-output\"",
+      "to": "OUTPUT = RECOVERY / \"acceptance-final-apply-v1-output\"",
+      "purpose": "fixed output basename",
+      "occurrences": 1
+    },
+    {
+      "file": "apply_final_tail.py",
+      "from": "HEAD = \"d92001d88a605a2286a146fea6ad2776fe6ce43d\"",
+      "to": "HEAD = \"06ccdc2cd92711e4c84ba442712e009441c3d516\"",
+      "purpose": "fixed expected public HEAD",
+      "occurrences": 1
+    },
+    {
+      "file": "apply_final_tail.py",
+      "from": "\"final-recovery-control-tail-20261128\"",
+      "to": "\"publication-recovery-closed-tail-20261129\"",
+      "purpose": "first fixed package basename",
+      "occurrences": 1
+    },
+    {
+      "file": "apply_final_tail.py",
+      "from": "\"final-binding-publication-tail-20261128\"",
+      "to": "\"acceptance-final-run-20261129\"",
+      "purpose": "second fixed package basename",
+      "occurrences": 1
+    },
+    {
+      "file": "config.template.json",
+      "from": "d92001d88a605a2286a146fea6ad2776fe6ce43d",
+      "to": "06ccdc2cd92711e4c84ba442712e009441c3d516",
+      "purpose": "matching expected HEAD",
+      "occurrences": 1
+    },
+    {
+      "file": "config.template.json",
+      "from": "final-tail-apply-recovery-v2-output",
+      "to": "acceptance-final-apply-v1-output",
+      "purpose": "matching output basename",
+      "occurrences": 1
+    },
+    {
+      "file": "config.template.json",
+      "from": "final-recovery-control-tail-20261128",
+      "to": "publication-recovery-closed-tail-20261129",
+      "purpose": "first package basename",
+      "occurrences": 1
+    },
+    {
+      "file": "config.template.json",
+      "from": "final-binding-publication-tail-20261128",
+      "to": "acceptance-final-run-20261129",
+      "purpose": "second package basename",
+      "occurrences": 1
+    },
+    {
+      "file": "config.template.json",
+      "from": "final-recovery-control-tail-evidence-v1",
+      "to": "publication-recovery-closed-tail-evidence-v1",
+      "purpose": "first package source operand only",
+      "occurrences": 1
+    },
+    {
+      "file": "config.template.json",
+      "from": "final-binding-publication-tail-publication-view-v3",
+      "to": "acceptance-final-run-evidence-v1",
+      "purpose": "second future package source operand only",
+      "occurrences": 1
+    }
+  ],
+  "exact_code_substitutions": 4,
+  "exact_template_substitutions": 6,
+  "delta": {
+    "file": "recovery-v2-to-acceptance-v1.patch",
+    "bytes": 2596,
+    "sha256": "4015aad621977be75f0d0d24f632b2f129ceae790616ac15862e4026e64d362e",
+    "forward_replay_equals_candidate": true,
+    "reverse_replay_equals_parent": true
+  },
+  "verification_method": "Pure in-memory byte comparison, exact single-occurrence replacements, and independent parsing/replay of the authored unified diff in both directions. No Python import, parser execution, apply, binding or native command.",
+  "preserved": {
+    "all_other_code_bytes": true,
+    "checkout": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub664-tail-recovery-20261128",
+    "two_package_guard": "len(packages) == 2",
+    "report_path": ".plans/2026-11/open-pr-integration-20261117.md",
+    "start_marker": "<!-- full-v6-closure-and-preparation-20261128:start -->",
+    "end_marker": "<!-- full-v6-closure-and-preparation-20261128:end -->",
+    "protected_prefix_suffix_logic": true,
+    "closing_marker_following_LF_owned_by_original_suffix": true,
+    "all_template_null_paths": [
+      "/packages/0/manifest_pin",
+      "/packages/0/files",
+      "/packages/1/manifest_pin",
+      "/packages/1/files",
+      "/records_root",
+      "/records/0/name",
+      "/records/0/input/path",
+      "/records/0/input/pin",
+      "/report/before",
+      "/report/prefix",
+      "/report/owned",
+      "/report/suffix",
+      "/report/draft/path",
+      "/report/draft/pin",
+      "/report/replacement",
+      "/report/after",
+      "/counts/package_files",
+      "/counts/record_files",
+      "/counts/new_files",
+      "/counts/changed_paths",
+      "/expected_paths",
+      "/expected_files"
+    ],
+    "template_reviewed": false
+  },
+  "future_bindings": {
+    "actual_package_pins_counts_records_and_report": null,
+    "second_package_source": "acceptance-final-run-evidence-v1",
+    "second_package_is_future_input": true,
+    "source_existence_or_payload_not_inspected": true,
+    "git_head_is_external_root_native_precondition": true
+  },
+  "execution": {
+    "checkout_access": false,
+    "apply": false,
+    "binding": false,
+    "native_Git_Go_or_process_launches": 0,
+    "Source_cache_images_or_held_raw_reads": false,
+    "full_acceptance_granted": false
+  }
+}

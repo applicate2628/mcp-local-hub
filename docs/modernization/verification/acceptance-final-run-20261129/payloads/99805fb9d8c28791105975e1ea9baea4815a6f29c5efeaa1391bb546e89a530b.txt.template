@@ -1,0 +1,123 @@
+# Independent Source src11: stage59 checkout and freeze v3
+
+Status: DATA_PREPARED_NOT_EXECUTED. This immutable candidate authorizes no launch.
+The root owner assigned native checkout stage59. The native gate and receiver are unchanged.
+
+## Contents and source identity
+
+The candidate contains a concrete DATA composer and its expected route config, a
+post-checkout freezer template and config, and exact reversible provenance.
+No prepared code was imported or executed by the author.
+
+- New Source: @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\src11
+- Published commit: a81628ec65cd2d1946ff00dd6cd2b44725166a70
+- Tree: a0e0ef6f94e5d10811c8761763e68c9ed5c94742
+- Sole public parent: 9482a744e2a36175034f379181513b925d3db94b
+- Expected tracked files: 4891; exact total bytes: 225267759
+- New freeze output: @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\source-independent-final-binding-v3
+- Actual Source freshness and final output pins are not claimed by this candidate.
+
+## Root review and checkout
+
+Review the four operational derivations in source-provenance.json and hash all
+candidate files against artifact-manifest.json. The complete text of the old
+composer was received with its actual file size; root must also confirm its
+actual SHA before relying on that derivation. Other operational bases were
+recovered exactly against accepted SHA pins, including their original line endings.
+
+The concrete native config is checkout-stage59.json:
+SHA256 97514ebfb4aac6a7fcef274e181e66077d58ef7b0687a79b1e81fff4ebf22de6
+
+The DATA composer compose_source_checkout_stage59.ps1 writes the same config to:
+@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\functional-route-20261126\cache-acceptance-stage-20261128-v59.json
+
+Its source is the previously used stage54 composer with only exact fixed operands
+and two historical hold labels changed. It invokes no native command and reads
+no Source payload. Before writing, it requires the Source, route config and run
+directory to be absent and verifies the same exact existing freeze/publication
+metadata pins. Repeat these freshness checks immediately before the mutation.
+The author has not checked the new Source path. The root-reported earlier
+ENOENT observation is not a substitute for the immediate check.
+
+After the composer completes, root must compare the actual route config bytes
+and SHA to checkout-stage59.json before the unchanged native route is invoked.
+Do not run this composer merely to inspect it. A pre-existing path is a refusal;
+do not overwrite or resume an earlier run.
+
+The native cwd is @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\pub664-tail-recovery-20261128, expected HEAD
+06ccdc2cd92711e4c84ba442712e009441c3d516. The original route HEAD gate precedes
+six explicit steps: inspect public a816 identity; add a detached worktree at
+src11; observe its HEAD; observe its tree; observe clean status; observe its
+complete index. Timeouts remain 30, 180, 30, 30, 30, 30 seconds.
+There are seven commands including the route HEAD gate and fourteen captures.
+
+Only root launches and receives that original native run. Require its original
+PASS/CLOSED result and independent root audit with seven successful commands,
+fourteen verified captures, exact new HEAD/tree, empty status and the committed
+index. Neither this candidate nor an earlier Source freeze supplies that proof.
+
+## Bind the freezer after checkout acceptance
+
+The template freeze_independent_source.ps1.in has exactly one unresolved marker:
+@@STAGE59_CHECKOUT_AUDIT_SHA256@@
+
+Root replaces it once with the actual accepted SHA256 of:
+@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\functional-route-20261126\runs\cache-acceptance-stage-20261128-v59\independent-root-data-audit.json
+
+Place the bound script as freeze_independent_source.ps1 in a fresh separate:
+@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\source-independent-freeze-bound-v3
+
+Preserve the candidate. Record the original template SHA, exact replacement,
+bound-script SHA, accepted checkout audit SHA and root review in the binding
+metadata. Copy independent-source-freeze.json byte-for-byte into that separate
+bound directory or use its original immutable candidate path. Its exact SHA is:
+8cc694e31d09418b654222e6755cde8742869dba9e2023323fe322f9e8b86220
+
+The freezer's existing parameters remain -ConfigPath and -ConfigSHA256. This is
+the established post-CLOSED DATA freeze step: it invokes no Git, Go or Python and
+does not mutate Source. Root controls execution and receiving under the existing
+route. No new launcher, native owner or receiver is introduced here.
+
+The unresolved marker cannot pass the exact checkout-audit SHA comparison. That
+comparison and the complete original checkout closure checks occur before any
+checkout capture or new Source payload read. The accepted historical commit20
+controls and historical maps remain exact metadata dependencies; no historical
+Source worktree is read.
+
+The freezer verifies every tracked byte against the pinned historical maps plus
+the single portable fixture, including SHA256, Git blob SHA1, lengths, modes,
+path set, ordinary-file and no-reparse predicates. It requires 4891 paths and
+225267759 total bytes. The new output must be absent; JSON outputs remain
+CreateNew with Flush(true). All original predicates and ordering are preserved.
+
+## Receive the fresh freeze
+
+Root must accept the actual four outputs:
+root-source-final-freeze.json, source-final-input-sha256.json,
+source-final-git-map.json and source-final-index.txt.
+
+The root receipt and Source map contain the new Source/config/checkout
+provenance; their actual pins must be measured anew. Do not inherit the old
+binding-v2 receipt or Source-map SHA. The Git map and index are expected to be
+byte-identical to the already published tuple, but root must verify actual bytes:
+
+- Git map: 6d26d137fd2de90961cf22dc7e26867002ffcceb6603f5bb4c3df31c7d18bfb8
+- Index: c6026c30f46a886184a5113c03ebdc78910cd50f3e214df832cef53905c44014
+
+No producer or runtime is bound by this package. Producer6 will use only the
+fresh accepted src11 freeze and the closed stage42 donor. Old Source
+pub666-final-ram-20261128, its .scratch, r10 Source/cache/images/raw/syso and other
+held scopes remain untouched. The existing r10 FAIL/UNKNOWN is not changed.
+Full-command qualification on src11 remains false until its own accepted full run.
+
+## Exact derivation and limits
+
+The provenance records every literal substitution, occurrence count, base/result
+SHA and complete forward/reverse byte equality for all four operational files.
+No baseline file was modified. PowerShell JSON retains CRLF interior newlines
+and the final LF; scripts retain LF. The new source path is shorter but that
+fact alone does not establish freshness, canonical path safety, or runtime PASS.
+
+Author checks are DATA text/hash/structure checks. Native checkout, Source-byte
+freeze, producer6, r11 runtime, publication and cleanup have not been executed
+by the author. Actual native/root receiving evidence must be appended separately.

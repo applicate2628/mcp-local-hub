@@ -1,0 +1,11 @@
+{
+    "schema":  "root-final-run-DATA-materialization-v1",
+    "started_utc":  "2026-11-29T03:37:43.2721875Z",
+    "finished_utc":  "2026-11-29T03:37:55.2770395Z",
+    "materializer_sha256":  "882ff10082583b99c46d276ccec56f329509d288bbd6cefcd48e3db8641578d3",
+    "inventory_sha256":  "61e1a00b1cdb7d270cf2974903f18c0c09bc9a7ef2dce87db4795908a0eb2eea",
+    "exit_code":  0,
+    "native_Go_or_Git_executed":  false,
+    "held_payloads_acquired":  false,
+    "full_acceptance_granted":  false
+}

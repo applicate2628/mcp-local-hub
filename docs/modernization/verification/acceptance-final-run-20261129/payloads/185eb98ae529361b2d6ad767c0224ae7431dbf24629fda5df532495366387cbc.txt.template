@@ -1,0 +1,57 @@
+{
+  "schema": "root-review-source-preservation-v1",
+  "status": "DATA_SOURCE_AND_RECEIVED_RESULTS_PRESERVED",
+  "files": [
+    {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\review-producer5-candidates-root-v1.ps1",
+      "bytes": 6596,
+      "sha256": "9789a6e708cdb4059f7b6ec288d728dc8f4b43a935fafe9f00e89e751e7720a8",
+      "scope": "Exact source originally executed in DATA session311028; corrected candidate review."
+    },
+    {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\measure-producer5-and-negative-failed-v1.ps1",
+      "bytes": 2015,
+      "sha256": "b8ba624b7f2e2dff0e98d960761885b141ff155057349aba504d034f38ff26bc",
+      "scope": "Exact source of failed read-only DATA probe345580; no output or acceptance granted."
+    },
+    {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\review-runtime5-bound-inputs-root-v1.py",
+      "bytes": 6346,
+      "sha256": "68347040b92f519c83d2d456c647fdd6810cf67a2f03fd692f37db644a0b612a",
+      "scope": "Exact stdin source of DATA review479900; original tool terminal NOT_RECEIVED, durable root review232cca9e accepted."
+    },
+    {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\review-runtime5-prepared-root-v1.py",
+      "bytes": 3675,
+      "sha256": "9a22c5e0cc522f813c7fccdb5514215337684b048c993ad9c8ab09cd4a3c43cd",
+      "scope": "Exact read-only DATA source398356; source templates and prepared files checked."
+    },
+    {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\review-runtime5-delivery-root-v1.py",
+      "bytes": 2877,
+      "sha256": "80b897a62ae43a909c2a0e733e196d5eeb8ea5e7f3be8e3db8b15dcaa3c938a0",
+      "scope": "Exact read-only DATA source198396; actual delivery checked."
+    },
+    {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime5-root-prepared-review-v1.json",
+      "bytes": 1461,
+      "sha256": "bee703bdbfaedf1ba9b406d1b966f56902b8939a8a8d658b7339586ce2b73f4c",
+      "scope": "Structured DATA result received from398356 stdout; new JSON serialization, not a raw stdout claim."
+    },
+    {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime5-root-delivery-review-v1.json",
+      "bytes": 1267,
+      "sha256": "3889782174997463588192792cc48b14da216c6ce070da523a413692cc040b0b",
+      "scope": "Structured DATA result received from198396 stdout; new JSON serialization."
+    },
+    {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\cleanup-tail06cc-root-postcheck-v1.json",
+      "bytes": 534,
+      "sha256": "90cc16251f25fdfb22d9274009a3ba41077db26fc7d05521b7caaf237ad5848e",
+      "scope": "Structured result of independent read-only DATA postcheck486768; original mover terminal remains NOT_RECEIVED."
+    }
+  ],
+  "native_execution": false,
+  "reexecuted_sources": false,
+  "full_runtime_started": false
+}

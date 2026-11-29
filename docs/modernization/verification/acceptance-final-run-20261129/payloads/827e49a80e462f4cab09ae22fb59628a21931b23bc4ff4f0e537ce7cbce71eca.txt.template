@@ -1,0 +1,123 @@
+{
+  "schema": "checkpoint-exact-role-collision-diagnostic-v2",
+  "status": "COMPLETE_DATA_DIAGNOSTIC",
+  "inventory_sha256": "abb70d7664cc44b599feedc0893918d8e308bbbc12f3cbb5394d949c6549e87e",
+  "materializer_sha256": "882ff10082583b99c46d276ccec56f329509d288bbd6cefcd48e3db8641578d3",
+  "unchanged_materializer_definitions_executed": true,
+  "materializer_main_executed": false,
+  "payloads_checked": 274,
+  "original_bytes": 35188453,
+  "old_roles": {
+    "unmapped_count": 6,
+    "unmapped": [
+      {
+        "role": "diagnostics/materializer-v2/diagnose_classifier.py",
+        "line": 76,
+        "offset_on_line": 38
+      },
+      {
+        "role": "diagnostics/materializer-v2/diagnose_classifier.py",
+        "line": 92,
+        "offset_on_line": 53
+      },
+      {
+        "role": "diagnostics/materializer-v2/diagnose_classifier.py",
+        "line": 99,
+        "offset_on_line": 54
+      },
+      {
+        "role": "cleanup/658/candidate/move_reconstructed_payloads.ps1",
+        "line": 121,
+        "offset_on_line": 22
+      },
+      {
+        "role": "cleanup/658/candidate/move_reconstructed_payloads.ps1",
+        "line": 121,
+        "offset_on_line": 46
+      },
+      {
+        "role": "root-data-tools/preserve-root-review-records-v1.ps1",
+        "line": 4,
+        "offset_on_line": 11869
+      }
+    ],
+    "used_roles": [
+      "approved_work_area",
+      "diagnostic_bare_regex_specimen",
+      "diagnostic_bare_scheme_specimen",
+      "diagnostic_fixture_alternate_drive",
+      "diagnostic_fixture_windows_backslash",
+      "diagnostic_fixture_windows_forward",
+      "git_installation_home",
+      "go_distribution_root",
+      "native_powershell_work_area",
+      "native_toolchain_root",
+      "native_user_profile",
+      "orchestrarium_installation_root",
+      "program_files_32",
+      "program_files_64",
+      "replay_trash_base",
+      "windows_system_root"
+    ],
+    "substitution_occurrences": 161727,
+    "all_inverse_bytes_exact": true
+  },
+  "candidate_complete_validator_roles": [
+    {
+      "name": "diagnostic_complete_utc_validator_anchored",
+      "value": "@@RECOVERY_FINAL_DIAGNOSTIC_COMPLETE_UTC_VALIDATOR_ANCHORED_JSON@@",
+      "utf8_bytes": 33,
+      "sha256": "93e535c6995bbc80060e7d142107a460de00c431fc3dd798509819bd8d1a5ef8"
+    },
+    {
+      "name": "diagnostic_complete_utc_validator_unanchored",
+      "value": "@@RECOVERY_FINAL_DIAGNOSTIC_COMPLETE_UTC_VALIDATOR_UNANCHORED_JSON@@",
+      "utf8_bytes": 31,
+      "sha256": "dc445df9d721148bcb9c590c34219497fd8363973f2ad3693a0f0c4aa8ae3645"
+    },
+    {
+      "name": "optional_replay_volume_root_literal",
+      "value": "@@RECOVERY_FINAL_OPTIONAL_REPLAY_VOLUME_ROOT_LITERAL_JSON@@",
+      "utf8_bytes": 5,
+      "sha256": "1c0440e71ab5ef2848dcb793c643526bab2f4e1d1bb7cb0640e93b12fa4fbfc5"
+    },
+    {
+      "name": "encoded_python_path_sha_membership_clause",
+      "value": "@@RECOVERY_FINAL_ENCODED_PYTHON_PATH_SHA_MEMBERSHIP_CLAUSE_JSON@@",
+      "utf8_bytes": 35,
+      "sha256": "3fc0374ada13b871169fce7ff70642677969ca257bb641ae244ab5bea8b1cdf0"
+    }
+  ],
+  "candidate_roles": {
+    "unmapped_count": 0,
+    "unmapped": [],
+    "used_roles": [
+      "approved_work_area",
+      "diagnostic_bare_regex_specimen",
+      "diagnostic_bare_scheme_specimen",
+      "diagnostic_complete_utc_validator_anchored",
+      "diagnostic_complete_utc_validator_unanchored",
+      "diagnostic_fixture_alternate_drive",
+      "diagnostic_fixture_windows_backslash",
+      "diagnostic_fixture_windows_forward",
+      "encoded_python_path_sha_membership_clause",
+      "git_installation_home",
+      "go_distribution_root",
+      "native_powershell_work_area",
+      "native_toolchain_root",
+      "native_user_profile",
+      "optional_replay_volume_root_literal",
+      "orchestrarium_installation_root",
+      "program_files_32",
+      "program_files_64",
+      "replay_trash_base",
+      "windows_system_root"
+    ],
+    "substitution_occurrences": 161734,
+    "all_inverse_bytes_exact": true
+  },
+  "output_package_created": false,
+  "source_cache_binary_or_held_raw_read": false,
+  "native_Go_Git_executed": false,
+  "qualification_inherited": false
+}

@@ -1,0 +1,28 @@
+{
+  "schema": "root-final-runtime-delivery-review-v1",
+  "status": "EXACT_ORIGINAL_LAUNCHER_AND_POSTCLOSURE_RECEIVER_VERIFIED",
+  "delivery": {
+    "bytes": 1891,
+    "sha256": "861f0cc16c018e4b20e43dace1bd2f58d0fa573acdc577087727e578a4e85d0b"
+  },
+  "files": {
+    "outer": {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v3\\launch_full_final_original.ps1",
+      "bytes": 3776,
+      "sha256": "e5bda8dd47faf44556005b16bec1b16543e4f63c515a250a7c7692b7be8f4a95"
+    },
+    "receiver": {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v3\\receive_full_final_closed.py",
+      "bytes": 57820,
+      "sha256": "b633c92cb5077f4a2c88db54f22760b5bbd72e99635fbe1c6f701df6cde4d02b"
+    }
+  },
+  "runtime_manifest_sha256": "8a9acb893c11cef15d34ae5fd517d6ff8a9a5271863920618c06f50771e641e8",
+  "configuration_sha256": "916803b7be36fa50fbf71365b5a1f3af664584297bef8d883df7a72a1192aaa9",
+  "source_commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+  "source_tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+  "source_file_count": 4891,
+  "only_frozen_marker_substitutions": true,
+  "runtime_not_started": true,
+  "native_execution": false
+}

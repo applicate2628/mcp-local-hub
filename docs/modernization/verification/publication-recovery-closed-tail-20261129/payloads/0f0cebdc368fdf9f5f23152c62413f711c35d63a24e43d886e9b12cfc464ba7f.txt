@@ -1,0 +1,22 @@
+# D-only retry runtime DATA binder v3
+
+Status: **PREPARED_NOT_BOUND_NOT_EXECUTED**. Do not execute the request template: its producer pins are null and its status is pending.
+
+## Change and identity
+
+This is the exact prior runtime binder v2 with fresh D-only Source/producer/runtime operands, new self-path and the new runtime candidate manifest SHA. The complete difference is in v2-v3-delta.patch; source/ownership and delivery predicates are unchanged. No runtime module, Source payload, helper/Product binary or cache is imported or read during this authoring.
+
+Source remains a81628ec65cd2d1946ff00dd6cd2b44725166a70 / a0e0ef6f94e5d10811c8761763e68c9ed5c94742 / 4891 on the received independent D worktree. Runtime candidate-v4 manifest is 2e95108d1ac40969157b765b8ed5294576f462c08e8d6d89694040569547b461. Producer binding/output advance to v4; runtime binding/prepared advance to v3, and full-final-v3 uses D r10/o10. No R helper proposal is applied.
+
+## Root handoff
+
+1. Receive a fresh original producer-v4 PASS/CLOSED, preserving every original control and actual output pin. Root independently reviews this binder and actual candidate bytes.
+2. Copy the request template to a separate exact request; set ROOT_PRODUCER_RECEIVED plus actual producer plan/root-receiving SHA. Leave Source fields equal to the complete independent freeze.
+3. Run the DATA inputs phase with the exact request SHA. The binder first receives original producer closure before reading preparation metadata; it writes a fresh runtime-bound-v3 with reviewed=false templates.
+4. After review, use the new runtime candidate preparer with exact configuration/template pins to compose runtime-prepared-v3 as DATA.
+5. Run the binder delivery phase against the same request and actual binding/runtime-manifest SHA. It binds one original launcher and one future postclosure receiver without launching them.
+6. Root separately determines whether to run the full command pair after the closure-risk review. No candidate status is a full PASS and no retained historical owner is released.
+
+Historical FAILED/UNKNOWN scopes remain untouched. The new material does not identify the historical expected-refusal command or guarantee performance. Any raw/cached data acquisition still requires the corresponding actual original closure.
+
+Author checks recovered exact parent bytes to their pinned SHA, enumerated replacements, complete text readback and sizes. No native or Python process was started. Actual new byte hashing, syntax/plan validation and all execution remain root work.

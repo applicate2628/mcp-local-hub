@@ -1,0 +1,135 @@
+{
+    "schema":  "publication-original-root-data-audit-v1",
+    "status":  "PASS",
+    "physical_complete":  true,
+    "scope":  "cache-acceptance-stage-20261128-v57",
+    "config_sha256":  "c0403bf7bd01e9da0eb0237d8e4d09a4b7d3e21f695e7bf970e6197630712665",
+    "receipt_sha256":  "8a4093520a3947e0c763878c752eea9490f25a360ac817124ce9d4fee5d5d452",
+    "root_sha256":  "9a808bd72a692ac6f8f6314e7d66c69326f33ea3ded7d99f798e4f48d4941567",
+    "outer_sha256":  "d0ec7d880cd9c60e70941f45caad789fdb67e0fc7c9ff4a8573bdb98adc20c11",
+    "commands_verified":  8,
+    "captures_verified":  16,
+    "results":  [
+                    {
+                        "name":  "head.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "rev-parse",
+                                     "HEAD"
+                                 ],
+                        "seconds":  0.06997509999200702,
+                        "exit_code":  0,
+                        "stdout_sha256":  "a9b77581c29956b44f92750f506e9d4e340a0e9273de6145b4abdd05d30dd171",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "552211831d1b8126c227296f8680ece346cb292f\n"
+                    },
+                    {
+                        "name":  "rejected-tail-worktree-clean.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "diff",
+                                     "--quiet"
+                                 ],
+                        "seconds":  0.052362199989147484,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    },
+                    {
+                        "name":  "rejected-tail-index-clean.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "diff",
+                                     "--cached",
+                                     "--quiet"
+                                 ],
+                        "seconds":  0.05340430000796914,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    },
+                    {
+                        "name":  "preserve-rejected-tail-ref.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "update-ref",
+                                     "refs/archive/publication-refused-tail-20261129",
+                                     "552211831d1b8126c227296f8680ece346cb292f",
+                                     "0000000000000000000000000000000000000000"
+                                 ],
+                        "seconds":  0.0413515999680385,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    },
+                    {
+                        "name":  "fresh-docs-recovery-worktree.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "-c",
+                                     "core.autocrlf=false",
+                                     "worktree",
+                                     "add",
+                                     "--detach",
+                                     "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub664-tail-recovery-20261128",
+                                     "d92001d88a605a2286a146fea6ad2776fe6ce43d"
+                                 ],
+                        "seconds":  92.43370399996638,
+                        "exit_code":  0,
+                        "stdout_sha256":  "bdf83e564639b56236635db5d841dcba60b630023e634c43d0093c2f44f44548",
+                        "stderr_sha256":  "a4411e34e114446cadfd4eb798a7553888d42da4465f523362e48fe2498f8fc5",
+                        "stdout_preview":  "HEAD is now at d92001d8 docs: preserve closed acceptance evidence and current failure boundaries\n"
+                    },
+                    {
+                        "name":  "recovery-docs-head.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "-C",
+                                     "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub664-tail-recovery-20261128",
+                                     "rev-parse",
+                                     "HEAD"
+                                 ],
+                        "seconds":  0.035157900070771575,
+                        "exit_code":  0,
+                        "stdout_sha256":  "29d17837011f29718e21990e26dcdfb7e7cf988706dcac22aaeb58a4a86ad150",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "d92001d88a605a2286a146fea6ad2776fe6ce43d\n"
+                    },
+                    {
+                        "name":  "recovery-docs-tree.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "-C",
+                                     "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub664-tail-recovery-20261128",
+                                     "rev-parse",
+                                     "HEAD^{tree}"
+                                 ],
+                        "seconds":  0.036244999966584146,
+                        "exit_code":  0,
+                        "stdout_sha256":  "919ba5462756cbcadfd5c9aaca06fac9e6fafe46d1e732a3824c5bb6bcec8b26",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "17753ea0fcc9ae5c438a5633cad24668f9a6f73b\n"
+                    },
+                    {
+                        "name":  "recovery-docs-status.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "-C",
+                                     "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub664-tail-recovery-20261128",
+                                     "status",
+                                     "--porcelain=v1",
+                                     "--untracked-files=all"
+                                 ],
+                        "seconds":  0.13882550003472716,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    }
+                ],
+    "tests_executed":  false,
+    "reviewed_utc":  "2026-11-29T00:16:01.5164810Z"
+}

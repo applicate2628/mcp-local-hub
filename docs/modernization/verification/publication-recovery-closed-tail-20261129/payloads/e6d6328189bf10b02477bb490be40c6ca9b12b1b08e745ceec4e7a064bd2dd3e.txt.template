@@ -1,0 +1,38 @@
+$ErrorActionPreference='Stop'
+function TailSHA([string]$Path){$D=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($D.ComputeHash([IO.File]::ReadAllBytes($Path))).Replace('-','').ToLowerInvariant()}finally{$D.Dispose()}}
+$Route='@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\functional-route-20261126'
+$Recovery='@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1'
+$Source='@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\pub664-tail-recovery-20261128'
+$Apply=$Recovery+'\final-tail-apply-recovery-candidate-v2\apply_final_tail.py'
+$ApplyConfig=$Recovery+'\final-tail-apply-recovery-bound-v2.json'
+$ApplyManifest=$Recovery+'\final-tail-apply-recovery-candidate-v2\artifact-manifest.json'
+$Required=[ordered]@{$Apply='448a02a04b8978953d22c82067deec5c309a5a866e101f06f8c7694a57e48ae6';$ApplyConfig='7dda82dad6b4ed3b33c2b779ce3ded860c130ac7cefe54cbdf6ab13d368b79e8';$ApplyManifest='5e42fe0d4a59cfa082e0c8ee569fa8c9ab9b2ab08110852584416d770fba5cd4'}
+foreach($Path in $Required.Keys){if((TailSHA $Path)-cne$Required[$Path]){throw ('Reviewed input changed: '+$Path)}}
+$Plan=[IO.File]::ReadAllText($ApplyConfig)|ConvertFrom-Json
+if($Plan.reviewed-ne$true-or$Plan.expected_head-ne'd92001d88a605a2286a146fea6ad2776fe6ce43d'-or$Plan.counts.changed_paths-ne331){throw 'bound plan scope'}
+$Observed=[Collections.Generic.List[string]]::new()
+foreach($Package in $Plan.packages){$ManifestPath=$Package.source+'\artifact-manifest.json';if((TailSHA $ManifestPath)-cne$Package.manifest_pin.sha256){throw 'package manifest'};$Manifest=[IO.File]::ReadAllText($ManifestPath)|ConvertFrom-Json;if(@($Manifest.files).Count+1-ne$Package.files){throw 'member count'};$Observed.Add($ManifestPath);foreach($Row in $Manifest.files){$Observed.Add($Package.source+'\'+$Row.path.Replace('/','\'))}}
+foreach($Record in $Plan.records){$Observed.Add($Record.input.path)}
+if($Observed.Count-ne$Plan.counts.new_files){throw 'new file count'}
+$Report='.plans/2026-11/open-pr-integration-20261117.md'
+$Observed.Add($Plan.report.draft.path);$Observed.Add($Source+'\'+$Report.Replace('/','\'));foreach($Path in $Required.Keys){$Observed.Add($Path)}
+if($Observed.Count-ne(331+4)){throw 'observed count'}
+$Output=$Route+'\cache-acceptance-stage-20261128-v58.json';if(Test-Path -LiteralPath $Output){throw 'fresh config required'}
+$PathsFile=$Recovery+'\final-tail-apply-recovery-v2-output\paths.txt'
+$Config=[ordered]@{run='runs/cache-acceptance-stage-20261128-v58';source=$Source;head='d92001d88a605a2286a146fea6ad2776fe6ce43d';observed_files=$Observed.ToArray();environment=[ordered]@{GIT_OPTIONAL_LOCKS='0';GIT_TERMINAL_PROMPT='0';GIT_NO_REPLACE_OBJECTS='1';GIT_NO_LAZY_FETCH='1'}
+ steps=@(
+  [ordered]@{name='tail-clean-worktree';argv=@('git','diff','--quiet');timeout=30},
+  [ordered]@{name='tail-clean-index';argv=@('git','diff','--cached','--quiet');timeout=30},
+  [ordered]@{name='rejected-552-raw-commit-object';argv=@('git','cat-file','commit','552211831d1b8126c227296f8680ece346cb292f');timeout=30;stdout_contains=@('tree c3619a81d5ec2943843c6b77fd72a15cafa28650','parent d92001d88a605a2286a146fea6ad2776fe6ce43d')},
+  [ordered]@{name='apply-exact-final-tail';argv=@('@@RECOVERY_FINAL_NATIVE_USER_PROFILE_RAW@@\AppData\Local\Python\pythoncore-3.15-64\python.exe','-I','-S','-B',$Apply,'--config',$ApplyConfig,'--config-sha256','7dda82dad6b4ed3b33c2b779ce3ded860c130ac7cefe54cbdf6ab13d368b79e8');timeout=120;mutates_inputs=$true;stdout_contains=@('DATA_APPLIED_AND_VERIFIED','"changed_paths": 331')},
+  [ordered]@{name='tail-owned-report-diff-check';argv=@('git','diff','--check','--',$Report);timeout=30},
+  [ordered]@{name='stage-exact-final-tail';argv=@('git','-c','core.autocrlf=false','--literal-pathspecs','add',('--pathspec-from-file='+$PathsFile));timeout=120},
+  [ordered]@{name='tail-staged-paths';argv=@('git','-c','core.quotepath=false','diff','--cached','--name-status');timeout=30},
+  [ordered]@{name='tail-staged-index';argv=@('git','ls-files','--stage');timeout=30},
+  [ordered]@{name='tail-staged-tree';argv=@('git','write-tree');timeout=30},
+  [ordered]@{name='tail-staged-status';argv=@('git','-c','core.quotepath=false','status','--porcelain=v1','--untracked-files=all');timeout=30}
+ )
+ root_review=[ordered]@{purpose='Publish two independently reconstructed evidence tails, thirteen receiving/resource/constructor records and only the owned report range';expected_paths=331;new_files=$Plan.counts.new_files;file_inventory_sha256=$Plan.expected_files.sha256;report_expected_sha256=$Plan.report.after.sha256;preserved_report_suffix_sha256=$Plan.report.suffix.sha256;no_tests=$true;full_acceptance_granted=$false;held_payload_access=$false;code_Source_changed=$false;PR_merge=$false}
+}
+[IO.File]::WriteAllText($Output,($Config|ConvertTo-Json -Depth 12)+[char]10,[Text.UTF8Encoding]::new($false))
+[ordered]@{config_sha256=(TailSHA $Output);observed_files=$Observed.Count;planned_commands=11;staged_paths=$Plan.counts.changed_paths}|ConvertTo-Json

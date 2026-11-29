@@ -1,0 +1,42 @@
+# D-only retry producer candidate v5
+
+Status: **PREPARED_NOT_BOUND_NOT_EXECUTED**. This is preparation DATA. The source commit is already received, but the exact build date, generated plan and original producer result are not bound here.
+
+## Contents
+
+1. [Change and boundaries](#change-and-boundaries)
+2. [Input identity](#input-identity)
+3. [Root binding sequence](#root-binding-sequence)
+4. [Qualification limits](#qualification-limits)
+
+## Change and boundaries
+
+The preceding producer candidate v4 is retained unchanged. This revision selects the reviewed namespace ephemeral-copy prebuilt source and gives its producer a fresh D-only owner. The only helper algorithm change is the separately reviewed removal of target.Sync for a temporary execution copy. CopyBuffer, streamed SHA, both Close/error joins, ordinary pinned paths, post-close independent SHA and the original admission/test limits remain intact. Namespace main, foreground, contained and job helpers retain their prior exact bytes.
+
+The complete producer remains 12 commands, 3720 seconds of command work and a 4100-second parent budget. The native runner, original ownership, original outer Wait/Dispose, cache closure predicates and publication gate are unchanged. The candidate does not grant full-runtime launch authority.
+
+The Source is `@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\pub666-final-ram-20261128`; its name is historical and it is on D. Producer output is `TASK\final-product-helper-inputs-v4`, bound DATA is `TOP\producer-final-bound-v4`. No R directory, RAM guard patch, new environment, old owner, held Source or held cache is accessed. Future runtime operands are D r10/o10 and require their own received binding.
+
+## Input identity
+
+Commit `a81628ec65cd2d1946ff00dd6cd2b44725166a70`, tree `a0e0ef6f94e5d10811c8761763e68c9ed5c94742`, 4891 tracked files. Independent freeze `952a50597f461f66ae168bc079ba28f76bd042c69993e20cff08fe1f5580639d`; Source map `263c8cc9c1b98165a135732673a1c041eb8fe9036be34e7d546aa0108dd8a4bf`; Git map `6d26d137fd2de90961cf22dc7e26867002ffcceb6603f5bb4c3df31c7d18bfb8`.
+
+The cache donor remains the closed stage42 baseline and its exact root receipt `10e9c1435184514ba6eb16c93b1ddb549365f173adac75eda1760ac5aba8bb76`. This does not authorize reuse of producer3/r9 or any later held consumer. The unchanged copier checks original closure before reading donor payload.
+
+The v4-v5 delta covers changed code and structured configuration. `semantic-change-inventory.json` identifies every operand substitution, structured change and unchanged predicate. Old patch archives are referenced through the immutable v4 manifest instead of copied into the new candidate. Therefore the generated plan input count must be measured anew; 4943 is not a constant for v5.
+
+## Root binding sequence
+
+1. Independently verify every actual candidate member against artifact-manifest.json and inspect the delta. Check exact fresh Source, bound/output and private .scratch preconditions.
+2. Copy source-binding.request.template.json to a fresh root-owned request, set its status to ROOT_SOURCE_RECEIVED and set the real UTC release_build_date. Do not reuse the old v3 request.
+3. Root may invoke the pinned binder using the exact new request SHA and manifest SHA. It produces reviewed=false DATA and does not compile or run tests.
+4. Independently inspect all generated scripts, 12 commands, all input pins and unchanged limits. Approve only the reviewed flag in a new plan; bind the new producer receiver to that exact approved plan.
+5. Launch the original producer once, then receive its original parent, outer, command closure, actual outputs and cache eligibility. Producer success is input preparation only.
+
+## Qualification limits
+
+Source a816/r9 remains FAIL/UNKNOWN; this D copy remains NOT_RUN. The historical expected-refusal command remains unresolved. Full acceptance still requires both unchanged literal commands and all 44 mandatory observations; their names and ownership predicates remain in acceptance-contract.json.
+
+Any repeat timeout before required escaped-cleanup observations can again produce UNKNOWN. No counter is fabricated, no Job snapshot is substituted for escaped closure, no deadline is enlarged and no old owner is released. The separate source review controls whether root proceeds to a full runtime.
+
+Author verification uses exact text recovery to known original SHA values, deterministic operand transformation, manual delta review and complete write readback with independent size metadata. No Go, Git, Python, compiler, process probe, runtime or cleanup was executed. Root must hash the actual new file bytes before execution.

@@ -1,0 +1,53 @@
+{
+  "schema": "final-tail-data-apply-config-v1",
+  "reviewed": false,
+  "checkout": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub664-tail-recovery-20261128",
+  "expected_head": "06ccdc2cd92711e4c84ba442712e009441c3d516",
+  "recovery": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1",
+  "output": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-apply-v1-output",
+  "packages": [
+    {
+      "basename": "publication-recovery-closed-tail-20261129",
+      "source": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\publication-recovery-closed-tail-evidence-v1",
+      "manifest_pin": null,
+      "files": null
+    },
+    {
+      "basename": "acceptance-final-run-20261129",
+      "source": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-run-evidence-v1",
+      "manifest_pin": null,
+      "files": null
+    }
+  ],
+  "records_root": null,
+  "records": [
+    {
+      "name": null,
+      "input": {
+        "path": null,
+        "pin": null
+      }
+    }
+  ],
+  "report": {
+    "path": ".plans/2026-11/open-pr-integration-20261117.md",
+    "before": null,
+    "prefix": null,
+    "owned": null,
+    "suffix": null,
+    "draft": {
+      "path": null,
+      "pin": null
+    },
+    "replacement": null,
+    "after": null
+  },
+  "counts": {
+    "package_files": null,
+    "record_files": null,
+    "new_files": null,
+    "changed_paths": null
+  },
+  "expected_paths": null,
+  "expected_files": null
+}

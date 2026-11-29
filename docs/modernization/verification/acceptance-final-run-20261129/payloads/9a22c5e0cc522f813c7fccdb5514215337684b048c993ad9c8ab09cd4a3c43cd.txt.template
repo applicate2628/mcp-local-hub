@@ -1,0 +1,29 @@
+import ast,hashlib,json,os
+from pathlib import Path
+T=Path(r'@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1');R=T/'runtime-final-prepared-v3';B=T/'runtime-final-bound-v3'
+def read(p,h):
+    b=Path(p).read_bytes()
+    if hashlib.sha256(b).hexdigest()!=h:raise ValueError('SHA '+str(p))
+    return b
+mh='8a9acb893c11cef15d34ae5fd517d6ff8a9a5271863920618c06f50771e641e8';ch='916803b7be36fa50fbf71365b5a1f3af664584297bef8d883df7a72a1192aaa9';th='73cacfe356b51305c5603bd8a0197c0bb63ec733c13255f3f72fdf0f7c67cc0f'
+mb=read(R/'runtime-manifest.json',mh);m=json.loads(mb);cfg=json.loads(read(R/'runtime-inputs.json',ch));templates=json.loads(read(B/'templates-manifest.reviewed.json',th))
+assert m['schema']=='literal-successor-runtime-v1' and m['reviewed'] is True and m['qualification']=='NOT_RUN' and m['native_or_test_commands_started'] is False
+assert m['configuration']=={'path':str(R/'runtime-inputs.json'),'sha256':ch} and m['template_manifest']=={'path':str(B/'templates-manifest.reviewed.json'),'sha256':th}
+assert m['source_commit']=='a81628ec65cd2d1946ff00dd6cd2b44725166a70' and m['source_tree']=='a0e0ef6f94e5d10811c8761763e68c9ed5c94742'
+assert {p.name for p in R.iterdir()}==set(m['files'])|{'runtime-manifest.json','preparation.json'} and len(m['files'])==7
+v={'CONFIG_PATH_REPR':repr(str(R/'runtime-inputs.json')),'CONFIG_SHA_REPR':repr(ch),'TASK_PATH_REPR':repr(cfg['task_root']),'INPUTS_PATH_REPR':repr(str(R)),'RUNS_PATH_REPR':repr(cfg['runs_root']),'ARTIFACTS_PATH_REPR':repr(str(Path(cfg['source_dir'])/'.scratch')),'GUARD_PATH_REPR':repr(cfg['guard']['path']),'GUARD_SHA_REPR':repr(cfg['guard']['sha256'])}
+changes=[('literal-original-runtime-v6','literal-successor-runtime-v1'),('run_literal_go_gate_v6.py','driver_successor.py'),('original-literal-original-parent-v6','original-literal-successor-parent-v1'),('runs.mkdir(exist_ok=True)','runs.mkdir(exist_ok=False)')]
+out={}
+for role,name,binding in [('scope','private_run_scope.py','SCOPE'),('core','core_successor.py','CORE'),('primitives','primitives_successor.py','PART'),('adapter','adapter_successor.py','ADAPTER'),('driver','driver_successor.py','DRIVER'),('launcher','launch_successor.py','')]:
+    row=templates['templates'][role];raw=read(row['path'],row['sha256']).decode()
+    if role=='launcher':
+        for old,new in changes:
+            assert raw.count(old)==1;raw=raw.replace(old,new,1)
+    for key,value in v.items():raw=raw.replace('@@'+key+'@@',value)
+    actual=read(R/name,m['files'][name]);assert actual==raw.encode() and '@@' not in raw;ast.parse(actual,filename=name)
+    out[name]={'bytes':len(actual),'sha256':m['files'][name]}
+    if binding:v[binding+'_PATH_REPR']=repr(str(R/name));v[binding+'_SHA_REPR']=repr(m['files'][name])
+assert m['deterministic_launcher_changes']=={'launch_successor.py':[{'before':a,'after':b} for a,b in changes]}
+assert cfg['outer_seconds']==7200 and all(not os.path.lexists(p) for p in (Path(cfg['runs_root']),Path(cfg['short_temp_parent']),T/'full-final-v3-outer-original.json',T.parent/'full-final-v3-parent.json'))
+prep=json.loads((R/'preparation.json').read_bytes());assert prep['manifest']=={'path':str(R/'runtime-manifest.json'),'sha256':mh} and prep['status']=='PREPARED_NOT_EXECUTED' and prep['native_or_test_commands_started'] is False
+print(json.dumps({'schema':'root-final-runtime-template-derivation-review-v1','status':'EXACT_PREPARED_RUNTIME_VERIFIED_NOT_EXECUTED','manifest':{'bytes':len(mb),'sha256':mh},'configuration_sha256':ch,'templates_sha256':th,'files':out,'derived_modules':6,'launcher_literal_changes':4,'mandatory_observations':44,'outer_seconds':7200,'native_execution':False,'read_only':True}))

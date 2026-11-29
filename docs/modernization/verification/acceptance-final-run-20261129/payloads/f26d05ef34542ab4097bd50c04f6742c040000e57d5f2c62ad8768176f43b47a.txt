@@ -1,0 +1,9 @@
+commit a81628ec65cd2d1946ff00dd6cd2b44725166a70
+tree a0e0ef6f94e5d10811c8761763e68c9ed5c94742
+parent 9482a744e2a36175034f379181513b925d3db94b
+author applicate2628 <dima_den@inbox.ru> 1795900223 +0300
+committer applicate2628 <dima_den@inbox.ru> 1795900223 +0300
+
+    fix: restore acceptance changes with portable test paths
+    
+    Preserve the current public PR ancestry and the reviewed final acceptance fixes. Replace machine-specific test literals with test-owned or generic synthetic fixtures. Full acceptance of this exact Source is pending a new run.

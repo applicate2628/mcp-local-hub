@@ -1,0 +1,140 @@
+{
+  "schema": "producer5-runtime-binder-semantic-change-inventory-v1",
+  "status": "PREPARED_NOT_BOUND_NOT_EXECUTED",
+  "parent_candidate": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-data-binder-v3\\artifact-manifest.json",
+    "bytes": 1362,
+    "sha256": "51d32a33d1e8e9b8a516389e8d567b88bcd86c54752ee765a90677f3050c74c7"
+  },
+  "runtime_candidate": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v5\\artifact-manifest.json",
+    "bytes": 4528,
+    "sha256": "6a323c355da531df97add150cd9cfad03b224287c1f87b59a557a8c3119994fa"
+  },
+  "literal_substitutions": [
+    {
+      "file": "bind_final_runtime_data.py",
+      "from": "final-product-helper-inputs-v4",
+      "to": "final-product-helper-inputs-v5",
+      "occurrences": 6,
+      "kind": "fixed_operand"
+    },
+    {
+      "file": "bind_final_runtime_data.py",
+      "from": "producer-final-bound-v4",
+      "to": "producer-final-bound-v5",
+      "occurrences": 1,
+      "kind": "fixed_operand"
+    },
+    {
+      "file": "bind_final_runtime_data.py",
+      "from": "runtime-final-candidate-v4",
+      "to": "runtime-final-candidate-v5",
+      "occurrences": 1,
+      "kind": "fixed_operand"
+    },
+    {
+      "file": "bind_final_runtime_data.py",
+      "from": "runtime-final-data-binder-v3",
+      "to": "runtime-final-data-binder-v4",
+      "occurrences": 1,
+      "kind": "fixed_operand"
+    },
+    {
+      "file": "bind_final_runtime_data.py",
+      "from": "2e95108d1ac40969157b765b8ed5294576f462c08e8d6d89694040569547b461",
+      "to": "6a323c355da531df97add150cd9cfad03b224287c1f87b59a557a8c3119994fa",
+      "occurrences": 1,
+      "kind": "dependent_candidate_manifest_sha256"
+    },
+    {
+      "file": "runtime-binding-request.template.json",
+      "from": "final-product-helper-inputs-v4",
+      "to": "final-product-helper-inputs-v5",
+      "occurrences": 1,
+      "kind": "fixed_operand"
+    },
+    {
+      "file": "runtime-binding-request.template.json",
+      "from": "producer-final-bound-v4",
+      "to": "producer-final-bound-v5",
+      "occurrences": 1,
+      "kind": "fixed_operand"
+    }
+  ],
+  "members": [
+    {
+      "path": "bind_final_runtime_data.py",
+      "before": {
+        "bytes": 19257,
+        "sha256": "f22436cd17cf6fda1504a3a9f640a8d853066f6e4ac84065cba6b614c5ed0723"
+      },
+      "after": {
+        "bytes": 19257,
+        "sha256": "2902246c5216e6e6feee759b3cc225ff025be24c31a1a411e9b41e7d30000d2b"
+      },
+      "exact_reverse_equal": true
+    },
+    {
+      "path": "runtime-binding-request.template.json",
+      "before": {
+        "bytes": 1301,
+        "sha256": "25066d6c4516987fdb2a6d9c88a214aa4a607b96e3a5e3704dd4701ac7d5e885"
+      },
+      "after": {
+        "bytes": 1301,
+        "sha256": "1a5b3dbd8240cac78b6c97eb1eb0443e8a54b05a08a7ca4190fb0ac7805e4f14"
+      },
+      "exact_reverse_equal": true
+    }
+  ],
+  "code_delta": {
+    "path": "v3-v4-delta.patch",
+    "bytes": 13634,
+    "sha256": "3cb9a3d5a33b41834d1811c26503795bacbf69f287735aa68d62913c19bcbb91",
+    "scope": "All operational file changes and README; new provenance/manifest replace predecessor metadata."
+  },
+  "unchanged_contract": {
+    "source_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-ram-20261128",
+    "source_commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+    "source_tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+    "source_file_count": 4891,
+    "freeze_sha256": "952a50597f461f66ae168bc079ba28f76bd042c69993e20cff08fe1f5580639d",
+    "runtime_bound": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v3",
+    "runtime_prepared": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v3",
+    "runtime_owner": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\r10\\full-final-v3",
+    "short_temp_parent": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\o10",
+    "source_fields_and_maps_byte_preserved": true,
+    "all_closure_freshness_and_delivery_predicates_unchanged": true,
+    "all_budgets_and_44_roots_unchanged": true,
+    "producer_must_be_actual_pass_closed": true,
+    "request_status": "SOURCE_RECEIVED_PRODUCER_PENDING",
+    "actual_producer_plan_sha256": null,
+    "actual_producer_receiving_sha256": null
+  },
+  "review_boundary": {
+    "exact_parent_bytes_recovered": true,
+    "all_operational_forward_reverse_bytes_equal": true,
+    "producer_outputs_captures_cache_images_read": false,
+    "Source_or_held_payload_read": false,
+    "actual_output_pins_bound": false,
+    "new_actual_request_created": false,
+    "binder_preparer_runtime_executed": false,
+    "native_commands_started": false,
+    "R_guard_expanded": false,
+    "negative_candidates_changed": false,
+    "root_actual_hashing_pending": true,
+    "root_actual_producer_receiving_required": true,
+    "root_binding_authorization_granted": false
+  },
+  "documentation": {
+    "new_actual_request_created": false,
+    "request_values_to_set": [
+      "status=ROOT_PRODUCER_RECEIVED",
+      "producer_plan_sha256=<actual approved producer-v5 plan SHA256>",
+      "producer_receiving.sha256=<actual PASS/CLOSED producer-v5 root-receiving SHA256>"
+    ],
+    "CLI_arguments_checked_against_frozen_main_functions": true,
+    "documented_invocations_executed": false
+  }
+}

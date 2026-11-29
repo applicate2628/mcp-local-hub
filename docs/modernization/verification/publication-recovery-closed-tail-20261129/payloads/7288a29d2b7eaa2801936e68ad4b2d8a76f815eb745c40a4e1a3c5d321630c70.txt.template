@@ -1,0 +1,54 @@
+import hashlib,json,os,stat
+from pathlib import Path
+TASK=Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1")
+TOP=TASK/"inputs-successor33-v1"
+OUT=TASK/"final-product-helper-inputs-v4"
+BOUND=TOP/"producer-final-bound-v4"
+def need(ok,msg):
+    if not ok: raise RuntimeError(msg)
+def raw(path):
+    path=Path(path)
+    for q in (*reversed(path.parents),path):
+        s=q.lstat(); need(not getattr(s,"st_file_attributes",0)&0x400 and not stat.S_ISLNK(s.st_mode),"ordinary control")
+    return path.read_bytes()
+def pin(b): return {"bytes":len(b),"sha256":hashlib.sha256(b).hexdigest()}
+specs={
+ "plan":(BOUND/"final-product-helper-inputs-v4-plan.json","9adf5b877c7cd92f56d7f9e262b22aa967e0329ebe86bc83057cd96fc01611fb"),
+ "execution":(OUT/"commands/execution.json","4fb75391a8fd11802147aea9ba902271d5447ac22235a85087eaec1620927888"),
+ "late_physical":(OUT/"commands/failed-physical-closure.json","42f7dfcd9060881c9ea1f3ef7b92403ab3ee26a4ea3aa8bfb37302130904817f"),
+ "parent":(OUT/"parent.json",None),
+ "outer":(BOUND/"final-product-helper-inputs-v4-outer-original.json",None)}
+records={}; pins={}
+for role,(path,expected) in specs.items():
+    b=raw(path); pins[role]=pin(b); need(expected is None or pins[role]["sha256"]==expected,"control pin "+role); records[role]=json.loads(b)
+p,e,f,parent,outer=(records[k] for k in ("plan","execution","late_physical","parent","outer"))
+need(p["schema"]=="fresh-owned-commands-v1" and p["reviewed"] is True and p["output"]==str(OUT) and len(p["commands"])==12 and len(p["input_files"])==4935,"original plan")
+need(parent["schema"]=="fresh-owned-commands-v1-parent" and parent["status"]==parent["child_status"]=="FAIL" and parent["exit_code"]==1,"parent failure")
+need(all(parent[k] is True for k in ("terminal_exit_received","parent_capture_files_closed","physical_complete","original_failure_unchanged")) and parent["deadline_exceeded"] is False and parent["command_capture_access_issued"] is False,"parent typed closure")
+need(parent["plan_sha256"]==outer["plan_sha256"]==e["plan_sha256"]==pins["plan"]["sha256"] and parent["execution_sha256"]==pins["execution"]["sha256"] and parent["failed_physical_sha256"]==pins["late_physical"]["sha256"],"original links")
+need(outer["schema"]=="final-product-helper-original-parent-v1" and outer["exit_code"]==1 and outer["wait_errors"]==[] and outer["new_job_or_tree_wait"] is False and all(outer[k] is True for k in ("same_process_start_object","wait_returned","original_process_object_disposed")),"original outer")
+need(len(parent["capture_closure"])==2 and {c["name"] for c in parent["capture_closure"]}=={"stdout","stderr"} and all(all(c[k] is True for k in ("close_attempted","close_returned","wrapper_closed")) and not c.get("error") for c in parent["capture_closure"]),"original parent sink observations")
+need(e["schema"]=="fresh-owned-commands-v1" and e["status"]=="FAIL" and e["payload"]==p["payload"] and e["commands_quiescent"] is False and e["command_quiescence"]["complete"] is False and len(e["commands"])==len(e["command_quiescence"]["commands"])==1,"preserved failed execution")
+row=e["commands"][0]; state=e["command_quiescence"]["commands"][0]; planned=p["commands"][0]
+need(planned["name"]==state["name"]=="copy-closed-baseline-caches" and row["argv"]==planned["argv"] and row["cwd"]==planned["cwd"] and row["work_seconds"]==planned["seconds"]==600 and row["cleanup_seconds"]==10,"exact first command")
+need(row["quiescence_state"]==state["state"]=="unknown" and state["direct_exit_known"] is False and row["captures_measured"] is False and row["command_success"] is False and row["timed_out"] is True and row["work_deadline_exceeded"] is True and row["cleanup_deadline_exceeded"] is True,"deadline failure")
+need(len(e["step_inputs"])==1 and e["step_inputs"][0]["name"]==planned["name"] and e["step_inputs"][0]["before"]==p["input_files"] and e["step_inputs"][0]["after"] is None and e["input_files_unchanged"] is False,"after map unreceived")
+need(f["schema"]=="failed-original-worker-physical-closure-v1" and f["status"]=="CLOSED" and f["original_command_states_unchanged"] is True and all(f[k] is False for k in ("qualification_passed","capture_access_issued","new_commands_permitted")) and f["receiving_error"] is None and f["deadline_exceeded"] is False and len(f["commands"])==1,"late physical scope")
+late=f["commands"][0]; binding=row["original_owner_binding"]
+need(late["name"]==state["name"] and late["state"]=="CLOSED" and late["original_state"]==state["state"] and late["capture_access_issued"] is False,"late row")
+need(binding["schema"]=="ordinary-original-native-owner-binding-v1" and all(type(binding[k]) is int and binding[k]>0 for k in ("object_id","pid","process","job")) and binding["pid"]==row["original_pid"] and late["original_owner_binding"]==binding and late["same_original_owner_retained"] is True and late["original_closure_bound"] is True and late["native_before"]==row["native"],"same original owner")
+need(late["retained_native_handles_before"]=={"process":binding["process"],"job":binding["job"]} and row["native"]["direct_reaped"] is False and row["native"]["direct_exit_code"] is None and row["native"]["handles_closed"] is False,"original retained handles")
+native=late["native"]
+need(native["direct_exit_code"]==1 and all(native[k] is True for k in ("direct_reaped","active_zero","job_terminated","handles_closed")) and native["issues"]==[] and native["job_terminated"]==row["native"]["job_terminated"],"late native closure")
+need(row["stdin_mode"]=="null" and late["stdin"]=={} and len(row["worker_join_observations"])==len(late["workers"])==2,"two original readers")
+for old,new in zip(row["worker_join_observations"],late["workers"]):
+    need(all(new[k]==old[k] for k in ("name","ident","native_id")) and new["joined"] is True and new["alive_after"] is False and new["join_error_count"]==0,"same readers joined")
+need(set(late["io"])=={"stdout","stderr"},"two IO sides")
+for io in late["io"].values():
+    need(all(io[k] is True for k in ("acquired","worker_started","worker_complete","eof","pipe_close_returned","capture_close_returned")) and io["error"] is None,"late EOF/close")
+result={"schema":"producer4-independent-late-physical-control-review-v1","status":"FAILED_ORIGINAL_PHYSICAL_CLOSURE_RECEIVED","controls":pins,"planned_commands":12,"commands_started":1,"commands_after_first_not_run":11,"original_execution_status":"FAIL","original_command_state":"unknown","late_physical_status":"CLOSED","original_parent_status":"FAIL","original_outer_exit":1,"original_parent_seconds":parent["seconds"],"work_seconds":600,"cleanup_seconds":10,"phases_elapsed_seconds":row["phases_elapsed_seconds"],"same_original_owner_and_readers_checked":True,"command_capture_access_issued":False,"output_cache_image_payload_access_granted":False,"cleanup_authority_granted":False,"new_commands_authorized_by_this_receipt":False,"Source_after_map_received":False,"qualification_passed":False,"full_r10_status":"NOT_RUN","native_processes_started":False,"only_control_metadata_read":True,"original_results_modified":False}
+path=TOP/"producer4-late-physical-root-review-v1.json"
+data=(json.dumps(result,indent=2,sort_keys=True)+"\n").encode()
+with path.open("xb") as stream: stream.write(data)
+need(raw(path)==data,"root review readback")
+print(json.dumps({"root_review":pin(data),"controls":pins,"status":result["status"]},indent=2))

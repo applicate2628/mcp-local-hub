@@ -1,0 +1,44 @@
+--- a/final-tail-apply-recovery-candidate-v2/apply_final_tail.py
++++ b/acceptance-final-apply-candidate-v1/apply_final_tail.py
+@@ -84,10 +84,10 @@
+ 
+ CHECKOUT = WORK / "pub664-tail-recovery-20261128"
+ RECOVERY = WORK / "mcp-acceptance-rebuild-20261127-v1" / "recovery-inputs-v1"
+-OUTPUT = RECOVERY / "final-tail-apply-recovery-v2-output"
+-HEAD = "d92001d88a605a2286a146fea6ad2776fe6ce43d"
++OUTPUT = RECOVERY / "acceptance-final-apply-v1-output"
++HEAD = "06ccdc2cd92711e4c84ba442712e009441c3d516"
+ DOCS = "docs/modernization/verification/"
+-PACKAGES = ("final-recovery-control-tail-20261128", "final-binding-publication-tail-20261128")
++PACKAGES = ("publication-recovery-closed-tail-20261129", "acceptance-final-run-20261129")
+ REPORT = ".plans/2026-11/open-pr-integration-20261117.md"
+ START = b"<!-- full-v6-closure-and-preparation-20261128:start -->"
+ END = b"<!-- full-v6-closure-and-preparation-20261128:end -->"
+--- a/final-tail-apply-recovery-candidate-v2/config.template.json
++++ b/acceptance-final-apply-candidate-v1/config.template.json
+@@ -2,19 +2,19 @@
+   "schema": "final-tail-data-apply-config-v1",
+   "reviewed": false,
+   "checkout": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub664-tail-recovery-20261128",
+-  "expected_head": "d92001d88a605a2286a146fea6ad2776fe6ce43d",
++  "expected_head": "06ccdc2cd92711e4c84ba442712e009441c3d516",
+   "recovery": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1",
+-  "output": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\final-tail-apply-recovery-v2-output",
++  "output": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-apply-v1-output",
+   "packages": [
+     {
+-      "basename": "final-recovery-control-tail-20261128",
+-      "source": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\final-recovery-control-tail-evidence-v1",
++      "basename": "publication-recovery-closed-tail-20261129",
++      "source": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\publication-recovery-closed-tail-evidence-v1",
+       "manifest_pin": null,
+       "files": null
+     },
+     {
+-      "basename": "final-binding-publication-tail-20261128",
+-      "source": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\final-binding-publication-tail-publication-view-v3",
++      "basename": "acceptance-final-run-20261129",
++      "source": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-run-evidence-v1",
+       "manifest_pin": null,
+       "files": null
+     }

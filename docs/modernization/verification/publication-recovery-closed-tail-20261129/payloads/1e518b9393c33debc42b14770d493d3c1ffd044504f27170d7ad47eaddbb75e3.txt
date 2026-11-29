@@ -1,0 +1,58 @@
+{
+  "Source_after_map_received": false,
+  "cleanup_authority_granted": false,
+  "cleanup_seconds": 10,
+  "command_capture_access_issued": false,
+  "commands_after_first_not_run": 11,
+  "commands_started": 1,
+  "controls": {
+    "execution": {
+      "bytes": 985705,
+      "sha256": "4fb75391a8fd11802147aea9ba902271d5447ac22235a85087eaec1620927888"
+    },
+    "late_physical": {
+      "bytes": 2851,
+      "sha256": "42f7dfcd9060881c9ea1f3ef7b92403ab3ee26a4ea3aa8bfb37302130904817f"
+    },
+    "outer": {
+      "bytes": 440,
+      "sha256": "584880dc28fa9821113f517b9e44d7d82824af01c386dd6f25d6b0650e56ec8b"
+    },
+    "parent": {
+      "bytes": 1680,
+      "sha256": "43870682b2f5a4ddd4f9f367585d8db3729c936e9ba2be483ac067db47f8809a"
+    },
+    "plan": {
+      "bytes": 970892,
+      "sha256": "9adf5b877c7cd92f56d7f9e262b22aa967e0329ebe86bc83057cd96fc01611fb"
+    }
+  },
+  "full_r10_status": "NOT_RUN",
+  "late_physical_status": "CLOSED",
+  "native_processes_started": false,
+  "new_commands_authorized_by_this_receipt": false,
+  "only_control_metadata_read": true,
+  "original_command_state": "unknown",
+  "original_execution_status": "FAIL",
+  "original_outer_exit": 1,
+  "original_parent_seconds": 901.5082315000473,
+  "original_parent_status": "FAIL",
+  "original_results_modified": false,
+  "output_cache_image_payload_access_granted": false,
+  "phases_elapsed_seconds": {
+    "before_resume_entered": 90.87912119994871,
+    "before_resume_returned": 90.87912379996851,
+    "external_settle_end": 610.000216800021,
+    "initial_save_finished": 90.87079790001735,
+    "initial_save_started": 2.9999995604157448e-05,
+    "launch_entered": 90.87080279993825,
+    "launch_exception": null,
+    "launch_returned": 90.87914800003637
+  },
+  "planned_commands": 12,
+  "qualification_passed": false,
+  "same_original_owner_and_readers_checked": true,
+  "schema": "producer4-independent-late-physical-control-review-v1",
+  "status": "FAILED_ORIGINAL_PHYSICAL_CLOSURE_RECEIVED",
+  "work_seconds": 600
+}

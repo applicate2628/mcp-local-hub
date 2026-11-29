@@ -1,0 +1,184 @@
+{
+  "schema": "checkpoint-v3-explicit-delta-v1",
+  "status": "FROZEN_DATA_ONLY_ROLE_REPRESENTATION_CORRECTION",
+  "predecessor": {
+    "previous_inventory": {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-run-materializer-candidate-v2\\input-inventory.json",
+      "bytes": 461418,
+      "sha256": "abb70d7664cc44b599feedc0893918d8e308bbbc12f3cbb5394d949c6549e87e"
+    },
+    "previous_manifest": {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-run-materializer-candidate-v2\\artifact-manifest.json",
+      "bytes": 3711,
+      "sha256": "e38fa085e03bfde51afa6145332a98d49ed934ff3d3de5b92b50e118790f1d69"
+    },
+    "previous_input_rows_retained_unchanged": 273,
+    "previous_gates_retained_unchanged": 49,
+    "previous_role_definitions_and_values_retained_unchanged": 24,
+    "new_exact_roles": 4,
+    "parent_candidate_untouched": true,
+    "earlier_v1_156_rows_26_gates_remain_unchanged": true,
+    "old_inventory_and_manifest_preserved_as_exact_inputs": true,
+    "new_input_rows": 15,
+    "new_gates": 5,
+    "new_external_exact_references": 0
+  },
+  "additional_root_inputs": [
+    {
+      "path": "acceptance-final-run-root-materialization-v1.json",
+      "bytes": 503,
+      "sha256": "0340360e26e441db97499a8c3084f334685d2ea3959127ce0f3758146b52b780",
+      "gate": "v3-parent-materialization-failure",
+      "kind": "original-DATA-refusal-receipt"
+    },
+    {
+      "path": "acceptance-checkpoint-role-collision-diagnostic-v2.json",
+      "bytes": 4033,
+      "sha256": "827e49a80e462f4cab09ae22fb59628a21931b23bc4ff4f0e537ce7cbce71eca",
+      "gate": "v3-exact-role-collision-diagnostic",
+      "kind": "compact-root-DATA-diagnostic"
+    },
+    {
+      "path": "diagnose-checkpoint-role-collision-root-v2.py",
+      "bytes": 6193,
+      "sha256": "a79eb6feb315c9e82869acc839585a92b3bbbeb26135ca469cb23da1a4e212ab",
+      "gate": "v3-exact-role-collision-diagnostic",
+      "kind": "pinned-DATA-diagnostic-source-not-executed-by-author"
+    },
+    {
+      "path": "diagnose-checkpoint-role-collision-root-v1.py",
+      "bytes": 5930,
+      "sha256": "4c80cf7e19e292dea2f07ecdbb5c9a4d9487875257b580bca58a6a8fd69373bc",
+      "gate": "v3-exact-role-collision-diagnostic",
+      "kind": "pinned-reproducible-intermediate-DATA-diagnostic-source"
+    },
+    {
+      "path": "acceptance-final-run-root-inventory-review-v2.json",
+      "bytes": 79071,
+      "sha256": "dd7a254c7e82df5a6e1db21e82dc39d68ceb73340c1c355fae0ba5752cbfc3cc",
+      "gate": "v3-parent-inventory-root-review",
+      "kind": "root-parent-catalogue-review-before-refusal"
+    },
+    {
+      "path": "review-checkpoint-inventory-root-v2.py",
+      "bytes": 5669,
+      "sha256": "ee58837341f63f1463112d6152f9e56b96ed5e5cb42435d3a79b376538fd4496",
+      "gate": "v3-parent-inventory-root-review",
+      "kind": "pinned-root-parent-catalogue-review-source"
+    },
+    {
+      "path": "checkpoint-publication-root-actions-v1.json",
+      "bytes": 9845,
+      "sha256": "63430d2d0529bbde571f90e456d8b87bf93993098881c51bafb63aca8fa168e7",
+      "gate": "v3-root-publication-actions",
+      "kind": "immutable-root-action-chronology"
+    }
+  ],
+  "new_roles": {
+    "diagnostic_complete_utc_validator_anchored": {
+      "description": "Exact complete anchored UTC validation regex from the preserved diagnostic; prevents a shorter specimen role from splitting the quoted validator.",
+      "utf8_bytes": 33,
+      "sha256": "93e535c6995bbc80060e7d142107a460de00c431fc3dd798509819bd8d1a5ef8",
+      "source_role_path": "root-data-tools/acceptance-checkpoint-role-collision-diagnostic-v2.json",
+      "source_sha256": "827e49a80e462f4cab09ae22fb59628a21931b23bc4ff4f0e537ce7cbce71eca",
+      "matching_scope": "Exact complete nonsecret syntactic specimen and only the unchanged materializer's existing encoding variants; longest-first substitution.",
+      "representation_only": true,
+      "execution_authority": false
+    },
+    "diagnostic_complete_utc_validator_unanchored": {
+      "description": "Exact complete unanchored UTC validation regex from the preserved diagnostic; prevents a shorter specimen role from splitting the quoted validator.",
+      "utf8_bytes": 31,
+      "sha256": "dc445df9d721148bcb9c590c34219497fd8363973f2ad3693a0f0c4aa8ae3645",
+      "source_role_path": "root-data-tools/acceptance-checkpoint-role-collision-diagnostic-v2.json",
+      "source_sha256": "827e49a80e462f4cab09ae22fb59628a21931b23bc4ff4f0e537ce7cbce71eca",
+      "matching_scope": "Exact complete nonsecret syntactic specimen and only the unchanged materializer's existing encoding variants; longest-first substitution.",
+      "representation_only": true,
+      "execution_authority": false
+    },
+    "optional_replay_volume_root_literal": {
+      "description": "Entire single-quoted optional volume-root literal in preserved cleanup source; quotes are part of the exact value. No bare drive-root mapping or execution authorization.",
+      "utf8_bytes": 5,
+      "sha256": "1c0440e71ab5ef2848dcb793c643526bab2f4e1d1bb7cb0640e93b12fa4fbfc5",
+      "source_role_path": "root-data-tools/acceptance-checkpoint-role-collision-diagnostic-v2.json",
+      "source_sha256": "827e49a80e462f4cab09ae22fb59628a21931b23bc4ff4f0e537ce7cbce71eca",
+      "matching_scope": "Exact complete nonsecret syntactic specimen and only the unchanged materializer's existing encoding variants; longest-first substitution.",
+      "representation_only": true,
+      "execution_authority": false
+    },
+    "encoded_python_path_sha_membership_clause": {
+      "description": "Entire exact JSON-escaped Python membership-clause specimen including its encoded line ending; no variable-name or colon exemption.",
+      "utf8_bytes": 35,
+      "sha256": "3fc0374ada13b871169fce7ff70642677969ca257bb641ae244ab5bea8b1cdf0",
+      "source_role_path": "root-data-tools/acceptance-checkpoint-role-collision-diagnostic-v2.json",
+      "source_sha256": "827e49a80e462f4cab09ae22fb59628a21931b23bc4ff4f0e537ce7cbce71eca",
+      "matching_scope": "Exact complete nonsecret syntactic specimen and only the unchanged materializer's existing encoding variants; longest-first substitution.",
+      "representation_only": true,
+      "execution_authority": false
+    }
+  },
+  "counts": {
+    "input_rows": 288,
+    "prospective_originals_including_inventory": 289,
+    "external_exact_references": 34,
+    "not_captured_dependencies": 1,
+    "producer5_command_captures": 24,
+    "producer5_parent_captures": 2,
+    "r10_raw_captures": 0,
+    "r10_control_snapshot_files": 9,
+    "gates": 54,
+    "packaging_roles": 28,
+    "final_materialized_file_count": null,
+    "stage59_command_capture_identities": 14,
+    "stage59_command_capture_bodies_in_files": 13,
+    "stage59_command_capture_public_body_refs": 1,
+    "stage59_parent_first_measurements": 2,
+    "stage59_launch_first_measurement": 1,
+    "Source11_new_map_originals": 2,
+    "Source11_reused_large_metadata_refs": 2,
+    "producer6_result_captures": 6,
+    "producer6_result_payloads": 0,
+    "prospective_materialized_file_count": null,
+    "producer6_command_captures": 4,
+    "producer6_parent_captures": 2
+  },
+  "prior_materializer_refusal": {
+    "original_RDC": 85060,
+    "original_command": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@'\nfunction S([string]$p){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}\n$py='@@RECOVERY_FINAL_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe'\n$rec='@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1'\n$script=Join-Path $rec 'final-evidence-materializer-candidate-v3\\materialize_evidence.py'\n$inv=Join-Path $rec 'acceptance-final-run-materializer-candidate-v2\\input-inventory.json'\n$roles=Join-Path $rec 'acceptance-final-run-explicit-roles-candidate-v2.json'\n$record=Join-Path $rec 'acceptance-final-run-root-materialization-v1.json'\nif([IO.File]::Exists($record)-or[IO.Directory]::Exists((Join-Path $rec 'acceptance-final-run-evidence-v1'))){throw 'Fresh original DATA materialization required'}\nif((S $py)-cne'd4e19e9a33268fb0ce575a24ab2d4b85972524f1933df008a6befc14dce19fbd'){throw 'Python pin'}\nif((S $script)-cne'882ff10082583b99c46d276ccec56f329509d288bbd6cefcd48e3db8641578d3'){throw 'Materializer pin'}\nif((S $inv)-cne'abb70d7664cc44b599feedc0893918d8e308bbbc12f3cbb5394d949c6549e87e'){throw 'Inventory pin'}\nif((S $roles)-cne'ec04c3570da2271d68a6c1f3b275b8d695704f3cfe76aa7e22dc820d1a0061d2'){throw 'Roles pin'}\n$env:TEMP=$rec\n$env:TMP=$rec\n$started=[DateTime]::UtcNow.ToString('o')\n& $py -E -S -B $script --inventory $inv --inventory-sha256 abb70d7664cc44b599feedc0893918d8e308bbbc12f3cbb5394d949c6549e87e --roles-json $roles\n$code=$LASTEXITCODE\n$recordObject=[ordered]@{schema='root-final-run-DATA-materialization-v1';started_utc=$started;finished_utc=[DateTime]::UtcNow.ToString('o');materializer_sha256='882ff10082583b99c46d276ccec56f329509d288bbd6cefcd48e3db8641578d3';inventory_sha256='abb70d7664cc44b599feedc0893918d8e308bbbc12f3cbb5394d949c6549e87e';exit_code=$code;native_Go_or_Git_executed=$false;held_payloads_acquired=$false;full_acceptance_granted=$false}\n$bytes=(New-Object Text.UTF8Encoding($false)).GetBytes(($recordObject|ConvertTo-Json -Depth 8)+[char]10)\n$f=[IO.File]::Open($record,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)\ntry{$f.Write($bytes,0,$bytes.Length);$f.Flush($true)}finally{$f.Dispose()}\n[Console]::WriteLine(($recordObject|ConvertTo-Json -Compress))\nif($code-ne0){throw 'DATA materialization failed; retain exact refusal'}\n",
+    "original_tool_start": "RUNNING",
+    "original_tool_stderr_received": true,
+    "original_tool_terminal": "NOT_RECEIVED_NoSession",
+    "durable_original_wrapper_exit_code": 1,
+    "record": {
+      "path": "acceptance-final-run-root-materialization-v1.json",
+      "bytes": 503,
+      "sha256": "0340360e26e441db97499a8c3084f334685d2ea3959127ce0f3758146b52b780"
+    },
+    "failure": "ValueError: unmapped absolute machine path remains: diagnostics/materializer-v2/diagnose_classifier.py:76",
+    "failure_before_first_output_write": true,
+    "output_absence_observation": {
+      "original_RDC": 140348,
+      "terminal": "FINISHED",
+      "package_output_exists": false
+    },
+    "candidate_v2_unchanged": true,
+    "original_status_changed": false
+  },
+  "diagnostic_scope": {
+    "predecessor_originals": 274,
+    "predecessor_bytes": 35188453,
+    "unmapped_with24": 6,
+    "unmapped_with26": 3,
+    "unmapped_with28": 0,
+    "all_inverse_exact": true,
+    "new_v3_materialization_qualified": false
+  },
+  "excluded_verbose_intermediate": {
+    "bytes": 73019,
+    "sha256": "81d0536af84e6c291a28c21eb52284c121be5af3ba1f0e2e0f0fcb7fb41bb6dc",
+    "disposition": "Reproducible intermediate expanded context; concise findings and exact reproducing source retained, not a necessary standalone publication result."
+  },
+  "producer7_runtime7_included": false,
+  "original_materializer_scanner_gate_sources_changed": false,
+  "held_access_issued": false,
+  "cleanup_performed": false
+}

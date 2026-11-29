@@ -1,0 +1,39 @@
+# Final-tail recovery DATA applier v2
+
+Status: **PREPARED_NOT_BOUND_NOT_EXECUTED**. Root creates the fresh checkout through the qualified native route; this candidate neither creates a worktree nor invokes Git.
+
+## Contents
+
+1. [Exact revision](#exact-revision)
+2. [Fixed destinations and template inputs](#fixed-destinations-and-template-inputs)
+3. [Root binding and limits](#root-binding-and-limits)
+
+## Exact revision
+
+The base is REC\final-tail-apply-candidate-v1\apply_final_tail.py, 14028 bytes, SHA256 487a8ed3705abe3eb22a7b1c197961b81b6233c9ea2d1223f90543ea3aed9fac. The complete 291-line source was read and recovered to that exact hash. The new source changes exactly two constant assignments: CHECKOUT and OUTPUT. Reversing those two substitutions reproduces the original bytes. The complete small delta and provenance are in source-provenance.json.
+
+All helpers, main logic, schemas, package destinations, report path/markers, byte/hash checks, full file-set checks, protected report ranges, absent-destination checks, exclusive writes and atomic report replacement remain byte-identical. The expected native HEAD remains d92001d88a605a2286a146fea6ad2776fe6ce43d. The DATA script still does not verify Git HEAD itself; the native route must establish that precondition.
+
+## Fixed destinations and template inputs
+
+| Role | Operand |
+|---|---|
+| Fresh checkout | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\pub664-tail-recovery-20261128 |
+| DATA output | REC\final-tail-apply-recovery-v2-output |
+| First source package | REC\final-recovery-control-tail-evidence-v1 |
+| Second source package | REC\final-binding-publication-tail-publication-view-v3 |
+| First public package | docs/modernization/verification/final-recovery-control-tail-20261128 |
+| Second public package | docs/modernization/verification/final-binding-publication-tail-20261128 |
+| Existing report | .plans/2026-11/open-pr-integration-20261117.md |
+
+REC is the existing recovery-inputs-v1 directory under the task work root. Source package paths are configuration inputs, not source constants. The template fixes their intended operands but deliberately leaves their manifest pins and file counts null. The second package author confirmed a planned 156-file publication view preserving 210 original reconstruction entries; this is not a receiving result. Root must use the actual view manifest and complete file set after construction.
+
+## Root binding and limits
+
+The config remains reviewed=false. Records, publication-refusal receipts, report draft/range pins, total counts and expected output maps remain unbound. Root must create one complete separate reviewed config after verifying both actual packets and the new checkout. Unknown values must not be copied from the rejected publication or inferred from this README.
+
+The only existing file this recipe may replace is the owned range of the fixed report. The prefix and suffix use the original verified bytes; both are independently pinned. New packages and records require absent destination roots. All input bytes, counts, paths and output maps are checked before the first mutation. The operation retains its original limitation: it is not a multi-file transaction, and a partial operating-system failure must be received rather than retried automatically.
+
+The rejected commit 552211831d1b8126c227296f8680ece346cb292f is not read, changed, amended or reused by this preparation. The new checkout must have public parent d92001d88a605a2286a146fea6ad2776fe6ce43d. Historical failures and UNKNOWN owners are unaffected.
+
+No Python import, parser, native process, Git operation, Source/cache/image/raw access, runtime action or cleanup was performed. Author verification uses exact original text recovery, two deterministic substitutions and complete new text/size readback. Root must hash actual new file bytes and perform its own review before execution. This candidate grants no full-test qualification.

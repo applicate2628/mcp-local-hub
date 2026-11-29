@@ -1,0 +1,22 @@
+{
+  "schema": "literal-successor-preparation-v1",
+  "status": "PREPARED_NOT_EXECUTED",
+  "manifest": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v3\\runtime-manifest.json",
+    "sha256": "8a9acb893c11cef15d34ae5fd517d6ff8a9a5271863920618c06f50771e641e8"
+  },
+  "launch_argv": [
+    "@@RECOVERY_FINAL_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe",
+    "-I",
+    "-S",
+    "-B",
+    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v3\\launch_successor.py",
+    "--manifest",
+    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v3\\runtime-manifest.json",
+    "--manifest-sha256",
+    "8a9acb893c11cef15d34ae5fd517d6ff8a9a5271863920618c06f50771e641e8"
+  ],
+  "reviewed": true,
+  "source_mutation_performed": false,
+  "native_or_test_commands_started": false
+}

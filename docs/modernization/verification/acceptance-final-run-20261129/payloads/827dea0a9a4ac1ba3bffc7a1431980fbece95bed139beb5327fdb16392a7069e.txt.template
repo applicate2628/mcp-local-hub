@@ -1,0 +1,175 @@
+{
+  "schema": "source11-producer6-root-action-receipts-v1",
+  "snapshot_basis": "Original tool responses and completed DATA receipts through2026-11-29T02:58:04.9546245Z",
+  "source_commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+  "source_tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+  "source_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\src11",
+  "native_full_pass_claimed": false,
+  "records": [
+    {
+      "name": "stage59-prelaunch-wrapper",
+      "original_rdc_session": 356128,
+      "original_rdc_status": "FAILED_BEFORE_NATIVE_START",
+      "scope_note": "Freshness-path array-concatenation check rejected the existing route itself; no native stage was launched.",
+      "command": "$ErrorActionPreference='Stop'\nSet-Location '@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@'\nfunction RootSHA([string]$P){$H=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($H.ComputeHash([IO.File]::ReadAllBytes($P))).Replace('-','').ToLowerInvariant()}finally{$H.Dispose()}}\n$TaskRoute='@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126'\n$TaskTop='@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1'\n$TaskConfig=$TaskRoute+'\\cache-acceptance-stage-20261128-v59.json'\n$TaskCandidate=$TaskTop+'\\source-independent-freeze-candidate-v3\\checkout-stage59.json'\n$TaskPins=[ordered]@{\n '@@RECOVERY_FINAL_NATIVE_POWERSHELL_WORK_AREA_JSON@@\\bns26\\pwsh7\\pwsh.exe'='f2833e07a5a7d59153ffc63db83bd6b62f6c63ffd8b5b5099a2feadf6b605336'\n ($TaskRoute+'\\launch-cache-acceptance-publication-20261128.ps1')='33ff93cbe689c45e8f7d30a7c8fc3774292c07a5648c2a80af000bdc83350deb'\n ($TaskRoute+'\\run_wave_commands_v2.py')='74ddf8a3610dc6c8f1bfcda4dbc349833bf334baf0f695999196fe5bd340b5fe'\n ($TaskTop+'\\receive_publication_original_data.ps1')='bd67d604d69fcd0b7195a1fc07e77748c5c1476a05b718c3e9eef39cfe36f604'\n ($TaskTop+'\\source11-root-candidate-review-v1.json')='c4ac7296a8ec42e83e0c3ddd72a61727e23381785f95ee742964a9b3a37cd478'\n $TaskConfig='97514ebfb4aac6a7fcef274e181e66077d58ef7b0687a79b1e81fff4ebf22de6'\n $TaskCandidate='97514ebfb4aac6a7fcef274e181e66077d58ef7b0687a79b1e81fff4ebf22de6'\n}\nforeach($TaskPath in $TaskPins.Keys){if((RootSHA $TaskPath)-cne$TaskPins[$TaskPath]){throw ('Pinned source checkout input differs: '+$TaskPath)}}\nif(([IO.FileInfo]$TaskConfig).Length-ne3027 -or [Convert]::ToBase64String([IO.File]::ReadAllBytes($TaskConfig))-cne[Convert]::ToBase64String([IO.File]::ReadAllBytes($TaskCandidate))){throw 'Actual stage59 config is not byte-identical to reviewed candidate'}\nforeach($TaskPath in @('@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\src11',$TaskRoute+'\\runs\\cache-acceptance-stage-20261128-v59',$TaskRoute+'\\cache-acceptance-stage-20261128-v59-outer-original.json')){if(Test-Path -LiteralPath $TaskPath){throw ('Fresh original checkout path required: '+$TaskPath)}}\n[ordered]@{status='SOURCE11_ORIGINAL_CHECKOUT_STARTING';utc=[DateTime]::UtcNow.ToString('o');config_sha256=$TaskPins[$TaskConfig];commands_including_head=7;held_resources_not_reused=$true}|ConvertTo-Json -Compress\n& '@@RECOVERY_FINAL_NATIVE_POWERSHELL_WORK_AREA_JSON@@\\bns26\\pwsh7\\pwsh.exe' -NoLogo -NoProfile -NonInteractive -File ($TaskRoute+'\\launch-cache-acceptance-publication-20261128.ps1') -ConfigName 'cache-acceptance-stage-20261128-v59.json' -ConfigSHA '97514ebfb4aac6a7fcef274e181e66077d58ef7b0687a79b1e81fff4ebf22de6'\nexit $LASTEXITCODE\n",
+      "bytes": 2512,
+      "sha256": "3241022b3b89ffb78af5686c8c1a37121bf894bfa70a41dcc5981735125fde1e"
+    },
+    {
+      "name": "stage59-original",
+      "original_rdc_session": 178160,
+      "original_rdc_status": "RDC_TERMINAL_NOT_RECEIVED_NO_SESSION",
+      "scope_note": "Accepted separately using original outer Process.Start/Wait/Dispose and root/native/IO CLOSED receipts.",
+      "command": "$ErrorActionPreference='Stop'\nSet-Location '@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@'\nfunction RootSHA([string]$P){$H=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($H.ComputeHash([IO.File]::ReadAllBytes($P))).Replace('-','').ToLowerInvariant()}finally{$H.Dispose()}}\n$TaskRoute='@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126'\n$TaskTop='@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1'\n$TaskConfig=$TaskRoute+'\\cache-acceptance-stage-20261128-v59.json'\n$TaskCandidate=$TaskTop+'\\source-independent-freeze-candidate-v3\\checkout-stage59.json'\n$TaskPins=[ordered]@{\n '@@RECOVERY_FINAL_NATIVE_POWERSHELL_WORK_AREA_JSON@@\\bns26\\pwsh7\\pwsh.exe'='f2833e07a5a7d59153ffc63db83bd6b62f6c63ffd8b5b5099a2feadf6b605336'\n ($TaskRoute+'\\launch-cache-acceptance-publication-20261128.ps1')='33ff93cbe689c45e8f7d30a7c8fc3774292c07a5648c2a80af000bdc83350deb'\n ($TaskRoute+'\\run_wave_commands_v2.py')='74ddf8a3610dc6c8f1bfcda4dbc349833bf334baf0f695999196fe5bd340b5fe'\n ($TaskTop+'\\receive_publication_original_data.ps1')='bd67d604d69fcd0b7195a1fc07e77748c5c1476a05b718c3e9eef39cfe36f604'\n ($TaskTop+'\\source11-root-candidate-review-v1.json')='c4ac7296a8ec42e83e0c3ddd72a61727e23381785f95ee742964a9b3a37cd478'\n $TaskConfig='97514ebfb4aac6a7fcef274e181e66077d58ef7b0687a79b1e81fff4ebf22de6'\n $TaskCandidate='97514ebfb4aac6a7fcef274e181e66077d58ef7b0687a79b1e81fff4ebf22de6'\n}\nforeach($TaskPath in $TaskPins.Keys){if((RootSHA $TaskPath)-cne$TaskPins[$TaskPath]){throw ('Pinned source checkout input differs: '+$TaskPath)}}\nif(([IO.FileInfo]$TaskConfig).Length-ne3027 -or [Convert]::ToBase64String([IO.File]::ReadAllBytes($TaskConfig))-cne[Convert]::ToBase64String([IO.File]::ReadAllBytes($TaskCandidate))){throw 'Actual stage59 config is not byte-identical to reviewed candidate'}\nforeach($TaskPath in @('@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\src11','@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v59','@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\cache-acceptance-stage-20261128-v59-outer-original.json')){if(Test-Path -LiteralPath $TaskPath){throw ('Fresh original checkout path required: '+$TaskPath)}}\n[ordered]@{status='SOURCE11_ORIGINAL_CHECKOUT_STARTING';utc=[DateTime]::UtcNow.ToString('o');config_sha256=$TaskPins[$TaskConfig];commands_including_head=7;held_resources_not_reused=$true}|ConvertTo-Json -Compress\n& '@@RECOVERY_FINAL_NATIVE_POWERSHELL_WORK_AREA_JSON@@\\bns26\\pwsh7\\pwsh.exe' -NoLogo -NoProfile -NonInteractive -File ($TaskRoute+'\\launch-cache-acceptance-publication-20261128.ps1') -ConfigName 'cache-acceptance-stage-20261128-v59.json' -ConfigSHA '97514ebfb4aac6a7fcef274e181e66077d58ef7b0687a79b1e81fff4ebf22de6'\nexit $LASTEXITCODE\n",
+      "bytes": 2570,
+      "sha256": "85b2f547f4e19e25b2070970794d7f431930760be88704a9159ff90020c02c27"
+    },
+    {
+      "name": "stage59-data-receiver",
+      "original_rdc_session": 51328,
+      "original_rdc_status": "FINISHED",
+      "scope_note": "PASS/CLOSED7 commands14 captures, actual hashes.",
+      "command": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@'\nfunction S([string]$p){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}\n$ps='@@RECOVERY_FINAL_NATIVE_POWERSHELL_WORK_AREA_JSON@@\\bns26\\pwsh7\\pwsh.exe'\n$receiver='@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\receive_publication_original_data.ps1'\nif((S $ps)-cne'f2833e07a5a7d59153ffc63db83bd6b62f6c63ffd8b5b5099a2feadf6b605336'){throw 'PowerShell pin'}\nif((S $receiver)-cne'bd67d604d69fcd0b7195a1fc07e77748c5c1476a05b718c3e9eef39cfe36f604'){throw 'Receiver pin'}\nif(Test-Path -LiteralPath '@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v59\\independent-root-data-audit.json'){throw 'Fresh root audit required'}\n& $ps -NoLogo -NoProfile -NonInteractive -File $receiver -Stem 'cache-acceptance-stage-20261128-v59' -ExpectedCount 7 -ExpectedConfigSHA '97514ebfb4aac6a7fcef274e181e66077d58ef7b0687a79b1e81fff4ebf22de6'\nif($LASTEXITCODE-ne0){throw 'Stage59 original receiver failed'}\n",
+      "bytes": 1095,
+      "sha256": "81a68e9a80dbd43a52bf51282f6329e3161c117b7589518b2a7a356d7d5fb1d7"
+    },
+    {
+      "name": "source11-single-marker-binding",
+      "original_rdc_session": 231452,
+      "original_rdc_status": "FINISHED_EXIT_0",
+      "scope_note": "One reversible marker; no Source payload.",
+      "command": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@'\nfunction S([string]$p){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}\n$ps='@@RECOVERY_FINAL_NATIVE_POWERSHELL_WORK_AREA_JSON@@\\bns26\\pwsh7\\pwsh.exe'\n$p='@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\bind-source11-freezer-root-v1.ps1'\nif((S $ps)-cne'f2833e07a5a7d59153ffc63db83bd6b62f6c63ffd8b5b5099a2feadf6b605336'){throw 'PowerShell pin'}\nif((S $p)-cne'805554a7ea150de3b54d0c0762c77cab8f9edd22cf7c0d29664d82545404bdb2'){throw 'Binder pin'}\n& $ps -NoLogo -NoProfile -NonInteractive -File $p\nif($LASTEXITCODE-ne0){throw 'Source11 binding failed'}\n",
+      "bytes": 733,
+      "sha256": "bf807213d1a80ebba6d2436fe4c0ac60fc0fe65082a12074bc1704c91d479a49"
+    },
+    {
+      "name": "source11-byte-freeze",
+      "original_rdc_session": 93948,
+      "original_rdc_status": "RDC_TERMINAL_NOT_RECEIVED_NO_SESSION",
+      "scope_note": "Completed typed freeze receipt accepted through separate actual4-file output readback; no original process-exit claim.",
+      "command": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@'\nfunction S([string]$p){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}\n$ps='@@RECOVERY_FINAL_NATIVE_POWERSHELL_WORK_AREA_JSON@@\\bns26\\pwsh7\\pwsh.exe'\n$p='@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-freeze-bound-v3\\freeze_independent_source.ps1'\n$c='@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-freeze-bound-v3\\independent-source-freeze.json'\nif((S $ps)-cne'f2833e07a5a7d59153ffc63db83bd6b62f6c63ffd8b5b5099a2feadf6b605336'){throw 'PowerShell pin'}\nif((S $p)-cne'9bf14a868fab798add85b9ef48999d3543f5f1157db50589581ad8e115de9641'){throw 'Bound source freezer pin'}\nif((S $c)-cne'8cc694e31d09418b654222e6755cde8742869dba9e2023323fe322f9e8b86220'){throw 'Bound freeze config pin'}\n& $ps -NoLogo -NoProfile -NonInteractive -File $p -ConfigPath $c -ConfigSHA256 '8cc694e31d09418b654222e6755cde8742869dba9e2023323fe322f9e8b86220'\nif($LASTEXITCODE-ne0){throw 'Source11 actual byte freeze failed'}\n",
+      "bytes": 1142,
+      "sha256": "4bd22aa5d7f5340dfe7cdb98fe23752641f2b0a428ebbb0b31658b327a87b51f"
+    },
+    {
+      "name": "source11-output-readback",
+      "original_rdc_session": 346116,
+      "original_rdc_status": "FINISHED",
+      "scope_note": "Actual four freeze output hashes and exact set.",
+      "command": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@'\nfunction S([string]$p){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}\n$base='@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v3'\n$r=[IO.File]::ReadAllText($base+'\\root-source-final-freeze.json')|ConvertFrom-Json\nif($r.status-cne'PASS' -or $r.source-cne'a81628ec65cd2d1946ff00dd6cd2b44725166a70' -or $r.tree-cne'a0e0ef6f94e5d10811c8761763e68c9ed5c94742' -or $r.source_root-cne'@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\src11' -or $r.tracked_files-ne4891 -or $r.total_bytes-ne225267759 -or $r.full_commands_qualified-ne$false -or $r.new_checkout_audit_sha256-cne'73a5edbdb953fb153af54bbc783aec1a260da203b74bf5c5f53f31da26e56d5b'){throw 'Source freeze identity'}\n$rows=@()\nforeach($name in @('root-source-final-freeze.json','source-final-input-sha256.json','source-final-git-map.json','source-final-index.txt')){\n$p=$base+'\\'+$name\n$rows+=[ordered]@{name=$name;bytes=([IO.FileInfo]$p).Length;sha256=(S $p)}\n}\nif($rows[1].sha256-cne$r.source_map_sha256 -or $rows[2].sha256-cne$r.git_map_sha256 -or $rows[3].sha256-cne$r.index_sha256){throw 'Actual freeze output hashes'}\nif($rows[1].sha256-cne'ec5d7f624106c713cda49671d67e7834c26218b0633605a95eaabf495fa368fc' -or $rows[2].sha256-cne'6d26d137fd2de90961cf22dc7e26867002ffcceb6603f5bb4c3df31c7d18bfb8' -or $rows[3].sha256-cne'c6026c30f46a886184a5113c03ebdc78910cd50f3e214df832cef53905c44014'){throw 'Expected Source map outputs'}\n$names=@([IO.Directory]::GetFiles($base)|ForEach-Object{[IO.Path]::GetFileName($_)}|Sort-Object)\nif(($names-join'|')-cne'root-source-final-freeze.json|source-final-git-map.json|source-final-index.txt|source-final-input-sha256.json' -or [IO.Directory]::GetDirectories($base).Length-ne0){throw 'Exact source output inventory'}\n[ordered]@{status='ACTUAL_FROZEN_SOURCE_OUTPUTS_VERIFIED';files=$rows;tracked_files=4891;total_source_bytes=225267759;native_full_pass_claimed=$false;original_freezer_RDC_terminal='NOT_RECEIVED_NO_SESSION';basis='Completed typed freezer receipt plus actual output readback hashes'}|ConvertTo-Json -Depth 8\n",
+      "bytes": 2237,
+      "sha256": "837b11816b038d1b74b85e63437b308fc7065ee96956c2887839ab024fd82535"
+    },
+    {
+      "name": "runtime6-review-v1",
+      "original_rdc_session": 454088,
+      "original_rdc_status": "FAILED_BEFORE_REVIEW_OUTPUT",
+      "scope_note": "Root DATA whitelist excluded two already-declared inputs-original-v6 templates. No runtime import, native launch or payload.",
+      "command": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@'\nfunction S([string]$p){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}\n$py='@@RECOVERY_FINAL_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe'\n$p='@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\review-runtime6-candidates-root-v1.py'\nif((S $py)-cne'd4e19e9a33268fb0ce575a24ab2d4b85972524f1933df008a6befc14dce19fbd'){throw 'Python pin'}\nif((S $p)-cne'deff659298ffd068c3f96b3179f2b6258c67d6bf6bdcf1847718b1ffa02ab5db'){throw 'Review pin'}\n$env:TEMP='@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1'\n$env:TMP=$env:TEMP\n& $py -E -S -B $p\nif($LASTEXITCODE-ne0){throw 'Runtime6 actual root review failed'}\n",
+      "bytes": 849,
+      "sha256": "c413e27c2bcf6d216f85cbef47d78ad34d4aab360efd27fafa973285d915f402"
+    },
+    {
+      "name": "runtime6-review-v2",
+      "original_rdc_session": 123768,
+      "original_rdc_status": "FINISHED",
+      "scope_note": "Only two explicit frozen template paths added to this root DATA reviewer; process/security gates unchanged.",
+      "command": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@'\nfunction S([string]$p){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}\n$py='@@RECOVERY_FINAL_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe'\n$p='@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\review-runtime6-candidates-root-v2.py'\nif((S $py)-cne'd4e19e9a33268fb0ce575a24ab2d4b85972524f1933df008a6befc14dce19fbd'){throw 'Python pin'}\nif((S $p)-cne'b879b4cbe29658f9c6e4e0132698d8637ca797d9ced16f477d70d57af503db58'){throw 'Review pin'}\n$env:TEMP='@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1'\n$env:TMP=$env:TEMP\n& $py -E -S -B $p\nif($LASTEXITCODE-ne0){throw 'Runtime6 actual root review failed'}\n",
+      "bytes": 849,
+      "sha256": "a2de7304d39495c3f8ce069fae1d5d3ff698acfc228f1fde59c42078a02074ac"
+    },
+    {
+      "name": "producer6-candidate-review",
+      "original_rdc_session": 273016,
+      "original_rdc_status": "RDC_TERMINAL_NOT_RECEIVED_NO_SESSION",
+      "scope_note": "Completed typed review result accepted by subsequent actual output measurement.",
+      "command": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@'\nfunction S([string]$p){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}\n$py='@@RECOVERY_FINAL_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe'\n$p='@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\review-producer6-candidates-root-v1.py'\nif((S $py)-cne'd4e19e9a33268fb0ce575a24ab2d4b85972524f1933df008a6befc14dce19fbd'){throw 'Python pin'}\nif((S $p)-cne'abf9af612458f86420f45692e825130aeaf9ade0ff3b242c8122e0b75835fd89'){throw 'Review pin'}\n$env:TEMP='@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1'\n$env:TMP=$env:TEMP\n& $py -E -S -B $p\nif($LASTEXITCODE-ne0){throw 'Producer6 actual root review failed'}\n",
+      "bytes": 851,
+      "sha256": "b822ece4ce41c885d042c9caf08f330e2ab7e998eaf7aa8ccc64b2917efe5e46"
+    },
+    {
+      "name": "producer6-candidate-review-readback",
+      "original_rdc_session": 516648,
+      "original_rdc_status": "FINISHED",
+      "scope_note": "18 actual members and11 exact derivatives.",
+      "command": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@'\n$p='@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer6-root-candidate-review-v1.json'\n$b=[IO.File]::ReadAllBytes($p)\n$h=[Security.Cryptography.SHA256]::Create()\ntry{$sha=[BitConverter]::ToString($h.ComputeHash($b)).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}\n$r=[Text.Encoding]::UTF8.GetString($b)|ConvertFrom-Json\nif($r.status-cne'EXACT_SOURCE11_CANDIDATES_REVIEWED_NO_CONFIRMED_DEFECT' -or @($r.actual_members).Count-ne18 -or @($r.derivations).Count-ne11 -or $r.exact_file_sets-ne$true -or $r.native_started-ne$false){throw 'Completed root review receipt differs'}\n[ordered]@{status=$r.status;bytes=$b.Length;sha256=$sha;members=@($r.actual_members).Count;derivations=@($r.derivations).Count;scope=$r.root_review_scope;original_RDC_terminal='NOT_RECEIVED_NO_SESSION';native_started=$false}|ConvertTo-Json\n",
+      "bytes": 924,
+      "sha256": "d84ce268f4727d6cd3e4c862171cebbb34d4d803280c39e79734ef1b3f279b9d"
+    },
+    {
+      "name": "producer6-data-binding",
+      "original_rdc_session": 472832,
+      "original_rdc_status": "RDC_TERMINAL_NOT_RECEIVED_NO_SESSION",
+      "scope_note": "Completed10 generated artifacts were independently reconstructed and compared exactly; no original process-exit claim.",
+      "command": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@'\nfunction S([string]$p){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}\n$top='@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1'\n$py='@@RECOVERY_FINAL_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe'\n$p=$top+'\\producer-final-candidate-v7\\bind_final_producer_data.py'\n$request=$top+'\\producer6-root-source-request-v1.json'\nif((S $py)-cne'd4e19e9a33268fb0ce575a24ab2d4b85972524f1933df008a6befc14dce19fbd'){throw 'Python pin'}\nif((S $p)-cne'a3852b5711ce83c54dc03f4c0e3ecfeed9823b721737584f80d3dc9eb29e090c'){throw 'Producer binder pin'}\nif((S ($top+'\\producer6-root-candidate-review-v1.json'))-cne'f1724b74fa81141ff88f5cb103f8ff9c50c7e68c425f45d6564acee4a879fe57'){throw 'Actual root candidate review pin'}\n$env:TEMP=$top\n$env:TMP=$top\n& $py -I -S -B $p --request $request --request-sha256 '05f3163be2c90cbe59f2207d1ad6e8d5e0c3d4db5dffc1d82088093b007e8759' --manifest-sha256 '946823cedfee5cf0ef02228b79b7004781a2df2078cd8d6dd982a9d93590c89b'\nif($LASTEXITCODE-ne0){throw 'Producer6 DATA binding failed'}\n",
+      "bytes": 1223,
+      "sha256": "ac4d4b75a08d3961f67bd0c66858a1f1e4c10c23134eb4e47b8152817fa0586b"
+    },
+    {
+      "name": "producer6-generated-review",
+      "original_rdc_session": 363212,
+      "original_rdc_status": "RDC_TERMINAL_NOT_RECEIVED_NO_SESSION",
+      "scope_note": "Completed generated review record and reviewed plan independently measured next; only reviewed flag changed.",
+      "command": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@'\nfunction S([string]$p){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}\n$py='@@RECOVERY_FINAL_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe'\n$ps='@@RECOVERY_FINAL_NATIVE_POWERSHELL_WORK_AREA_JSON@@\\bns26\\pwsh7\\pwsh.exe'\n$p='@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\review-approve-producer6-bound-root-v1.py'\nif((S $py)-cne'd4e19e9a33268fb0ce575a24ab2d4b85972524f1933df008a6befc14dce19fbd'){throw 'Python pin'}\nif((S $ps)-cne'f2833e07a5a7d59153ffc63db83bd6b62f6c63ffd8b5b5099a2feadf6b605336'){throw 'PowerShell pin'}\nif((S $p)-cne'8287d8dcb803afc41ccd15c175476835294803456750a93bbabf1dea6ed54e1c'){throw 'Bound reviewer pin'}\n$env:TEMP='@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1'\n$env:TMP=$env:TEMP\n& $ps -NoLogo -NoProfile -NonInteractive -Command @'\n$ErrorActionPreference='Stop'\nforeach($p in @('@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v6\\build_final_products.ps1','@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v6\\launch_final_product_helper.ps1')){\n$tok=$null;$err=$null\n[void][Management.Automation.Language.Parser]::ParseFile($p,[ref]$tok,[ref]$err)\nif($err.Count-ne0){throw 'Generated PowerShell parse failed'}\n}\n'@\nif($LASTEXITCODE-ne0){throw 'Generated PowerShell parse failed'}\n& $py -I -S -B $p\nif($LASTEXITCODE-ne0){throw 'Producer6 generated review failed'}\n",
+      "bytes": 1594,
+      "sha256": "9c05faf2aecb2a1c74c77501d3bfa07123f40c93479f3d19b77747613b2ddc0f"
+    },
+    {
+      "name": "producer6-generated-review-readback",
+      "original_rdc_session": 153388,
+      "original_rdc_status": "FINISHED",
+      "scope_note": "Actual generated-review and approved-plan readback.",
+      "command": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@'\nfunction S([string]$p){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}\n$p='@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer6-root-bound-review-v1.json'\n$r=[IO.File]::ReadAllText($p)|ConvertFrom-Json\nif($r.status-cne'GENERATED_DATA_REVIEWED_PLAN_APPROVED' -or $r.input_files-ne4935 -or $r.commands-ne12 -or $r.bound_file_set_exact-ne$true -or $r.native_started-ne$false){throw 'Actual generated review receipt'}\nif((S $r.approved_plan.path)-cne$r.approved_plan.sha256 -or ([IO.FileInfo]$r.approved_plan.path).Length-ne$r.approved_plan.bytes){throw 'Actual approved plan hash'}\n[ordered]@{status=$r.status;review_bytes=([IO.FileInfo]$p).Length;review_sha256=(S $p);approved_plan=$r.approved_plan;bound_manifest=$r.actual_generated_files|Where-Object{$_.path-like'*\\bound-artifact-manifest.json'};original_review_RDC_terminal='NOT_RECEIVED_NO_SESSION'}|ConvertTo-Json -Depth 8\n",
+      "bytes": 1107,
+      "sha256": "23eff88f249e19ec9e7c121a1b3f9da623915180b9fabfc36e6b5ded25baebaf"
+    },
+    {
+      "name": "producer6-receiver-data-binding",
+      "original_rdc_session": 73420,
+      "original_rdc_status": "FINISHED",
+      "scope_note": "Concrete fixed original receiver prepared; does not receive future results.",
+      "command": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@'\nfunction S([string]$p){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}\n$top='@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1'\n$py='@@RECOVERY_FINAL_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe'\n$p=$top+'\\producer-final-receiving-candidate-v6\\bind_producer_receiver_data.py'\nif((S $py)-cne'd4e19e9a33268fb0ce575a24ab2d4b85972524f1933df008a6befc14dce19fbd'){throw 'Python pin'}\nif((S $p)-cne'99b5f40bbbcc8c63cf6fcb1ed81ea40432645a69f734689617b748ebe126ae8e'){throw 'Receiver binder pin'}\nif((S ($top+'\\producer6-root-bound-review-v1.json'))-cne'24319d4740001c8be8e480fb2a6de6cc0d24bc61caaf29d051f0550fdd83d4c5'){throw 'Actual generated review pin'}\n$env:TEMP=$top\n$env:TMP=$top\n& $py -I -S -B $p --approved-plan-sha256 'aa9ec6f29a16bbcea850b78210e1f7326826d2125af07458169c1caf951f11aa'\nif($LASTEXITCODE-ne0){throw 'Producer6 receiver binding failed'}\n",
+      "bytes": 1078,
+      "sha256": "4dc8b9e6681b5c74eac41d7c85778a490e62d8e8338bb27e8a358da34fa4b9e2"
+    },
+    {
+      "name": "producer6-original-native-launch",
+      "original_rdc_session": 173936,
+      "original_rdc_status": "STARTED_ONCE_RUNNING_AT_SNAPSHOT",
+      "scope_note": "Original12-command producer; no repeat invocation; first control-only observation02:58UTC reports first command complete and second running.",
+      "command": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@'\nfunction S([string]$p){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}\n$top='@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1'\n$ps='@@RECOVERY_FINAL_NATIVE_POWERSHELL_WORK_AREA_JSON@@\\bns26\\pwsh7\\pwsh.exe'\n$launcher=$top+'\\producer-final-bound-v6\\launch_final_product_helper.ps1'\n$plan=$top+'\\producer-final-bound-v6\\final-product-helper-inputs-v6-plan.json'\n$receiver=$top+'\\producer-final-bound-v6\\receive_final_producer_data.ps1'\nif((S $ps)-cne'f2833e07a5a7d59153ffc63db83bd6b62f6c63ffd8b5b5099a2feadf6b605336'){throw 'PowerShell pin'}\nif((S $launcher)-cne'0ddc6d0d5e755ee2e59e130fc21255c9306641fdef8793f1a5c0cf03000c4ca0'){throw 'Original producer launcher pin'}\nif((S $plan)-cne'aa9ec6f29a16bbcea850b78210e1f7326826d2125af07458169c1caf951f11aa'){throw 'Approved exact producer plan pin'}\nif((S $receiver)-cne'29e548fc5d6d4e6c517694e0de21964b146f25701d585d540d4bba8659c56795'){throw 'Bound original DATA receiver pin'}\nif((S ($top+'\\producer6-root-bound-review-v1.json'))-cne'24319d4740001c8be8e480fb2a6de6cc0d24bc61caaf29d051f0550fdd83d4c5'){throw 'Root generated plan review pin'}\nforeach($fresh in @('@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v6','@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v6\\final-product-helper-inputs-v6-outer-original.json','@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\src11\\.scratch')){\nif(Test-Path -LiteralPath $fresh){throw ('Fresh original producer scope required: '+$fresh)}\n}\n$env:TEMP=$top\n$env:TMP=$top\n[ordered]@{status='PRODUCER6_ORIGINAL_STARTING';utc=[DateTime]::UtcNow.ToString('o');plan_sha256='aa9ec6f29a16bbcea850b78210e1f7326826d2125af07458169c1caf951f11aa';commands=12;source_commit='a81628ec65cd2d1946ff00dd6cd2b44725166a70';source_path='@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\src11';cache_donor='stage42_original_closed';prior_held_resources_reused=$false}|ConvertTo-Json -Compress\n& $ps -NoLogo -NoProfile -NonInteractive -File $launcher -PlanSHA 'aa9ec6f29a16bbcea850b78210e1f7326826d2125af07458169c1caf951f11aa'\nif($LASTEXITCODE-ne0){throw 'Original producer6 launcher ended nonzero; receive original controls before payload'}\n",
+      "bytes": 2296,
+      "sha256": "0b771bc01ae87d138b468b17c795bbf670dfd5c76c1b9ed3eb57227d1f38c5d7"
+    }
+  ],
+  "accepted_proof_pins": {
+    "stage59_root_audit": "73a5edbdb953fb153af54bbc783aec1a260da203b74bf5c5f53f31da26e56d5b",
+    "source11_freeze": "fccbd2cdfbb34dd25be0f5fcbea8243a62fda2af637e63915469cfbcbdf03f74",
+    "source11_sha_map": "ec5d7f624106c713cda49671d67e7834c26218b0633605a95eaabf495fa368fc",
+    "source11_git_map": "6d26d137fd2de90961cf22dc7e26867002ffcceb6603f5bb4c3df31c7d18bfb8",
+    "runtime6_actual_candidate_review": "6e75238fb0521a8bb372c3ef3648176d132accb327d940b8f5d8013e8861f4bb",
+    "producer6_actual_candidate_review": "f1724b74fa81141ff88f5cb103f8ff9c50c7e68c425f45d6564acee4a879fe57",
+    "producer6_actual_generated_review": "24319d4740001c8be8e480fb2a6de6cc0d24bc61caaf29d051f0550fdd83d4c5",
+    "producer6_approved_plan": "aa9ec6f29a16bbcea850b78210e1f7326826d2125af07458169c1caf951f11aa",
+    "producer6_bound_receiver": "29e548fc5d6d4e6c517694e0de21964b146f25701d585d540d4bba8659c56795"
+  },
+  "independent_review_scope": {
+    "runtime6_binder5": "Agent independent full-text and actual-size review; exact derivatives and31/32boundary matched. Root separately actual-hashed17members,9derivatives,5templates and exact sets.",
+    "negative5_applier1": "Independent agent read-only full-text/actual-size review found no confirmed defect. Native raw-byte root review and actual execution still pending; no acceptance inherited."
+  },
+  "resource_scope": {
+    "r7_r8_r9_r10": "HELD; no payload/custody changes",
+    "old_source": "HELD by r10; not reused",
+    "producer6": "ACTIVE; no output/cache/payload receiving before original closure",
+    "trash": "Previously verified658reconstruction copies remain in trash; not emptied"
+  },
+  "pr_progress": {
+    "pr664_head": "06ccdc2cd92711e4c84ba442712e009441c3d516",
+    "pr666_head": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+    "owned_status_blocks_updated_and_readback_equal": true,
+    "pr664_body_chars": 65491,
+    "pr666_body_chars": 17428,
+    "draft": true,
+    "merged": false
+  }
+}

@@ -1,0 +1,148 @@
+{
+  "schema": "root-final-source-static-review-v1",
+  "source_commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+  "source_tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+  "parent": "9482a744e2a36175034f379181513b925d3db94b",
+  "public_commit_url": "https://github.com/applicate2628/mcp-local-hub/commit/a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+  "review_basis": "All 25 changed Go-file patches of the published exact commit, plus the four selected exact-commit source excerpts listed below. No review of all 4891 files is claimed.",
+  "reviewed_at": "2026-11-29T02:30:45Z",
+  "changed_path_count": 28,
+  "production_paths": [
+    "internal/api/attach_client_apply.go"
+  ],
+  "checks": [
+    {
+      "path": "internal/api/attach_client_apply.go",
+      "finding": "Only an unexported optional test timing hook is added. The normal nil-hook call path retains the same final plan admission, error handling and cancellation checks; no production predicate is relaxed.",
+      "status": "STATIC_REVIEW"
+    },
+    {
+      "path": "internal/api/attach_client_plan_windows_test.go",
+      "finding": "The timeout observation is scoped to one actual final-admission call. It still checks the original failure code, no invocation, no recovery requirement and the 4.7–6.8 second duration interval.",
+      "status": "STATIC_REVIEW"
+    },
+    {
+      "path": "internal/api/install_parsed_manifest_test.go",
+      "finding": "Generic parsed-install foundation fixtures are explicitly named separately from actual Serena preparation tests. The induced audit error is now checked by error identity; stale or mismatched locks require typed preflight refusal and no intent mutation.",
+      "status": "STATIC_REVIEW"
+    },
+    {
+      "path": "internal/cli/migrate_serena_test.go",
+      "finding": "Two actual migration fixture commands use a pinned Serena revision. No selector, root removal, or mandatory skip is introduced in this diff.",
+      "status": "STATIC_REVIEW"
+    },
+    {
+      "path": "internal/cli/process_identity_match_windows_test.go",
+      "finding": "A once-created immutable foreign-path copy is shared only within the package TestMain lifetime. Each identity test still starts its own process; the destination requires exclusive creation.",
+      "status": "STATIC_REVIEW"
+    },
+    {
+      "path": "internal/cli/supervise_test.go",
+      "finding": "Cleanup cancels the original command context and waits for the original invocation before restoring global seams; return notification and command error channel remain distinct. This may expose a real non-terminating command through the overall suite timeout, not silently restore state early.",
+      "status": "STATIC_REVIEW"
+    },
+    {
+      "path": "internal/cli/upgrade_gui_qualified_fixture_windows_test.go",
+      "finding": "Native file copy requires a fresh target, preserves source independence and handles absolute long/UNC paths. The Windows-only fixture restores writable attributes and retains later canonical admission checks.",
+      "status": "STATIC_REVIEW"
+    },
+    {
+      "path": "internal/process/jobobject_windows_test.go",
+      "finding": "The explicit full-suite grant precedes m.Run; consumed grant environment markers are removed before self-helper processes, and NUL stdin is restored for both Go and native consumers. Failed final stdin release cannot turn a failing result into success.",
+      "status": "STATIC_REVIEW"
+    },
+    {
+      "path": "internal/process/run_strictly_contained_windows_test.go",
+      "finding": "The proof-window fixture requires actual termination, original member-handle signal and zero active processes before advancing its model clock. The model tests proof-window behavior, not host scheduling latency; this source review does not establish native execution.",
+      "status": "STATIC_REVIEW"
+    },
+    {
+      "path": "internal/cli/supervisor_death_forensics_test.go",
+      "finding": "RecordsErrorExit retains an environment-dependent Skip when stderr is not redirected. Therefore all three CLI stderr roots must be actual pass events in both modes; package exit 0 or root presence is insufficient.",
+      "status": "STATIC_REVIEW"
+    }
+  ],
+  "confirmed_defects": [],
+  "hypotheses_not_claimed_as_defects": [],
+  "runtime_status": "R10_FAIL_UNKNOWN_FROM_RUNTIME_TEMP_PATH_PREPARATION; SOURCE_FULL_ACCEPTANCE_NOT_OBTAINED",
+  "static_review_is_not_test_pass": true,
+  "status": "SCOPED_STATIC_REVIEW_COMPLETED_NO_CONFIRMED_SOURCE_DEFECT",
+  "changed_go_paths": [
+    "internal/api/attach_client_apply.go",
+    "internal/api/attach_client_plan_windows_test.go",
+    "internal/api/default_client_scope_test.go",
+    "internal/api/install_hub_reconcile_test.go",
+    "internal/api/install_parsed_manifest_lane_b_test.go",
+    "internal/api/install_parsed_manifest_test.go",
+    "internal/api/install_test.go",
+    "internal/cli/attach_client_real_supervisor_windows_test.go",
+    "internal/cli/migrate_serena_test.go",
+    "internal/cli/process_identity_match_windows_test.go",
+    "internal/cli/settings_registry_test.go",
+    "internal/cli/supervise_prespawn_binary_gate_test.go",
+    "internal/cli/supervise_reconcile_ipc_test.go",
+    "internal/cli/supervise_respawn_arm_gen_test.go",
+    "internal/cli/supervise_test.go",
+    "internal/cli/supervisor_controller_orphan_reap_test.go",
+    "internal/cli/supervisor_launch_successor_runtime_windows_test.go",
+    "internal/cli/supervisor_spawn_breakaway_windows_test.go",
+    "internal/cli/upgrade_gui_fence_windows_test.go",
+    "internal/cli/upgrade_gui_qualified_fixture_windows_test.go",
+    "internal/cli/windows_canonical_entry_gui_native_replay_windows_test.go",
+    "internal/cli/windows_product_preflight_original_windows_test.go",
+    "internal/cli/workspace_cmd_test.go",
+    "internal/process/jobobject_windows_test.go",
+    "internal/process/run_strictly_contained_windows_test.go"
+  ],
+  "selected_source_contexts": [
+    {
+      "url": "https://github.com/applicate2628/mcp-local-hub/blob/a81628ec65cd2d1946ff00dd6cd2b44725166a70/internal/api/attach_client_apply.go",
+      "git_blob": "614c5a73a93d495e64622bec0bd534227df49209"
+    },
+    {
+      "url": "https://github.com/applicate2628/mcp-local-hub/blob/a81628ec65cd2d1946ff00dd6cd2b44725166a70/internal/cli/upgrade_gui_qualified_fixture_windows_test.go",
+      "git_blob": "55add3dc53965a53d818e0c0cdd05f723847b4e7"
+    },
+    {
+      "url": "https://github.com/applicate2628/mcp-local-hub/blob/a81628ec65cd2d1946ff00dd6cd2b44725166a70/internal/cli/supervise.go",
+      "git_blob": "d9df69454113238db400ccb52563ac018a7da765"
+    },
+    {
+      "url": "https://github.com/applicate2628/mcp-local-hub/blob/a81628ec65cd2d1946ff00dd6cd2b44725166a70/internal/cli/supervisor_death_forensics_test.go",
+      "git_blob": "13093ea87f73a498846d1672020011fddd912cb0"
+    }
+  ],
+  "independent_review": {
+    "agent": "source_final_review",
+    "reported_utc": "2026-11-29T02:04:33Z",
+    "scope": "All changed Go patches and selected surrounding public source; read-only GitHub; no RDC/runtime/CI access",
+    "confirmed_defects": [],
+    "reported_commit_delta": {
+      "paths": 28,
+      "added_lines": 544,
+      "removed_lines": 525,
+      "production_go": 1,
+      "test_go": 24,
+      "removed_historical_artifacts": 3
+    },
+    "mandatory_root_source_observations": {
+      "migration_roots": 14,
+      "migration_definitions_unique": true,
+      "direct_skip_or_parallel_in_migration_root_bodies": false,
+      "existing_inert_seam_roots": 1,
+      "native_canonical_fixture": "MCPHUB_CANONICAL_NATIVE_ENTRY_FIXTURE",
+      "command_fixture": "MCPHUB_CANONICAL_ENTRY_FIXTURE"
+    },
+    "unchanged_stderr_blobs": {
+      "internal/api/supervisor_stderr_sink_test.go": "39142cc73a25f9fdc92d6ebaf89b43967851e9b4",
+      "internal/cli/supervisor_death_forensics_test.go": "13093ea87f73a498846d1672020011fddd912cb0"
+    },
+    "boundary": "Independent source observations are reported as such; they do not replace root static review or actual full acceptance."
+  },
+  "runtime_failure_separate": {
+    "control_review": "full-r10-control-snapshot-v1/root-control-review.json",
+    "sha256": "0d38cdf3af50ed56c38f0d3cf8aaaf7f781b9c9bab96d89e1dfe04a1aaa54962",
+    "cause": "Runtime temp child has 32 characters under unchanged maximum31; failure occurred before Invocation creation; this is outside the reviewed product Source diff."
+  },
+  "removed_artifact_scope": "The three removed historical documentation/artifact paths remain in published parent9482; links must use that historical commit or archived PR664 evidence."
+}

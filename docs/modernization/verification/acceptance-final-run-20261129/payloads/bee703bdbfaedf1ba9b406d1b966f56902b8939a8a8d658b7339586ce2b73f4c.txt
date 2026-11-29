@@ -1,0 +1,42 @@
+{
+  "schema": "root-final-runtime-template-derivation-review-v1",
+  "status": "EXACT_PREPARED_RUNTIME_VERIFIED_NOT_EXECUTED",
+  "manifest": {
+    "bytes": 3501,
+    "sha256": "8a9acb893c11cef15d34ae5fd517d6ff8a9a5271863920618c06f50771e641e8"
+  },
+  "configuration_sha256": "916803b7be36fa50fbf71365b5a1f3af664584297bef8d883df7a72a1192aaa9",
+  "templates_sha256": "73cacfe356b51305c5603bd8a0197c0bb63ec733c13255f3f72fdf0f7c67cc0f",
+  "files": {
+    "private_run_scope.py": {
+      "bytes": 12495,
+      "sha256": "5e2b69e55b12d45461cb096247e6956973f00cdd37079a40c166a5b93ea71a04"
+    },
+    "core_successor.py": {
+      "bytes": 35256,
+      "sha256": "b40282ca80a45c117ccd17f05b89b79b15854c56e9e3de80cedd90ba13be801e"
+    },
+    "primitives_successor.py": {
+      "bytes": 9995,
+      "sha256": "5e1cd8de14fce0a55c0df6e8d6fcd6b87a84319930f5617a038256511d6800fd"
+    },
+    "adapter_successor.py": {
+      "bytes": 86367,
+      "sha256": "0b50a36fc6f85707d3572f6533afc4ed2a7816ed18c25851be351fce79712f66"
+    },
+    "driver_successor.py": {
+      "bytes": 39097,
+      "sha256": "5ec93c57b4b413f8562a9f63ad01c9e4d8cfcaa119fc8e99e72d5c78f24324ca"
+    },
+    "launch_successor.py": {
+      "bytes": 7708,
+      "sha256": "a074eb0b9e1c704602c16cdb50b4ba67ac1acb0ae94c3536f9509b0cafbb46e8"
+    }
+  },
+  "derived_modules": 6,
+  "launcher_literal_changes": 4,
+  "mandatory_observations": 44,
+  "outer_seconds": 7200,
+  "native_execution": false,
+  "read_only": true
+}

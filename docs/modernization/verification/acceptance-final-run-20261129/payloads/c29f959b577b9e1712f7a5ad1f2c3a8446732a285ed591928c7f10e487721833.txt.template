@@ -1,0 +1,69 @@
+{
+  "schema": "frozen-final-run-materialization-config-v3",
+  "status": "PREPARED_NOT_EXECUTED",
+  "working_directory": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1",
+  "materializer": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\final-evidence-materializer-candidate-v3\\materialize_evidence.py",
+    "bytes": 17332,
+    "sha256": "882ff10082583b99c46d276ccec56f329509d288bbd6cefcd48e3db8641578d3",
+    "unchanged": true,
+    "executed": false
+  },
+  "inventory": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-run-materializer-candidate-v3\\input-inventory.json",
+    "pin_source": {
+      "manifest_path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-run-materializer-candidate-v3\\artifact-manifest.json",
+      "exact_member": "input-inventory.json",
+      "root_must_verify_handoff_manifest_sha256_first": true
+    }
+  },
+  "roles_json": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-run-explicit-roles-candidate-v3.json",
+    "bytes": 1611,
+    "sha256": "02a8f32a69b558b906d17339485661c22437e4739564c3aa8d1415873ec7f062",
+    "exact_keys": 28,
+    "private_never_publish_raw": true
+  },
+  "output": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-run-evidence-v2",
+  "old_output_not_reused": true,
+  "public_basename": "acceptance-final-run-20261129",
+  "arguments_from_verified_records": {
+    "inventory": "inventory.path",
+    "inventory_sha256": "reviewed artifact-manifest.json files[path=input-inventory.json].sha256",
+    "roles_json": "roles_json.path"
+  },
+  "separately_accepted_joint_package": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\publication-recovery-closed-tail-evidence-v1",
+    "public_basename": "publication-recovery-closed-tail-20261129",
+    "state": "ROOT_ACCEPTED_DATA_JOINT_PUBLICATION_PENDING",
+    "package_files": 177,
+    "package_bytes": 11124762,
+    "originals": 263,
+    "original_bytes": 11475446,
+    "manifest": {
+      "bytes": 38219,
+      "sha256": "64e56c381790c69c4365b4ac8f93baf347c1a4638f67d2a3a967da989e53f05a"
+    },
+    "bindings": {
+      "bytes": 180097,
+      "sha256": "148a1ee700b5f0b6d4748e7633a194906bbc78436d73fd5aa9cec561b231bd02"
+    },
+    "root_receiving": {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\publication-recovery-closed-tail-root-receiving-v1.json",
+      "bytes": 1041,
+      "sha256": "ee79f5ddd5c76da7b9d41eac7eebda202988d1f30cf4b434a3c612494cfdf060"
+    },
+    "reconstruction": {
+      "bytes": 48273,
+      "sha256": "55a53620eb63c0131ecd9ff6d1047d340758e9c388de1ad8d1396086717f5a6b"
+    },
+    "not_repackaged_into_this_inventory": true,
+    "qualification_inherited": false
+  },
+  "execution_owner": "root",
+  "new_output_required": true,
+  "author_execution": false,
+  "materializer_or_scanner_change": false,
+  "renderer_uses_actual_required_role_subset": true,
+  "raw_candidate_manifest_direct_copy_allowed": false
+}

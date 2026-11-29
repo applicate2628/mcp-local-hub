@@ -1,0 +1,218 @@
+#Requires -Version 7.5
+[CmdletBinding()]
+param([switch]$Apply)
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+
+# Fixed duplicate payload scope. Default mode performs DATA preflight only.
+$Task = '@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1'
+$Rec = $Task + '\recovery-inputs-v1'
+$PublicReadback = $Rec + '\tail06cc-publication-readback-v1.json'
+$PublicReadbackPin = @{bytes=2192;sha256='f202182431e78de95487f2a763bb1c79adafa6b1fae3a44d469f41795c391070'}
+$PublicCommit = '06ccdc2cd92711e4c84ba442712e009441c3d516'
+$PublicTree = '885abf7469cf122f10644121db3befa9ed574777'
+$TrashLeaf = 'mcp-tail06cc-reconstruction-duplicates-20261129'
+$Journal = $Rec + '\cleanup-tail06cc-reconstruction-move-v1.jsonl'
+$Roots = @(
+ [pscustomobject]@{ Name='final-recovery-control-tail-root-reconstructed-v1'; Count=238; Bytes=[long]34654748; ReceiptBytes=43712; ReceiptSHA='a30331857f2b5b4329ff94fad894a3452cc23ad8afe5fdf8cd5d2cccc6543c22'; PublicRole='recoveryReceipt'; BindingsSHA='e4d64904a955937b382a2d0d5d93b0e1599049a654c0cccf3a57908f8541905f' },
+ [pscustomobject]@{ Name='final-binding-publication-tail-root-reconstructed-v2'; Count=210; Bytes=[long]39220734; ReceiptBytes=38604; ReceiptSHA='125cb23e522b8c65d2d7a52fbc8eb3b543f42c14d4aa635e74ae63d86bc6cd1b'; PublicRole='bindingReceipt'; BindingsSHA='018275490a130584fe84ef6283fe2bf4abe17d86ca132dddf2d5e76cdb90726a' },
+ [pscustomobject]@{ Name='final-binding-publication-view-root-reconstructed-v3'; Count=210; Bytes=[long]39220734; ReceiptBytes=38604; ReceiptSHA='448efd5d0336b2a18459675ff3c14a1e35beebd39d09e70628501ad8f9704421'; PublicRole='viewReceipt'; BindingsSHA='4fcca9e31149ddc7025fac6a8f9e63caaf69fa41df1a0b2ba9db567e10ce93e9' }
+)
+$Utf8 = [Text.UTF8Encoding]::new($false,$true)
+
+function Need($Value,[string]$Message) {
+ if(-not $Value){throw $Message}
+}
+function Existing([string]$Path) {
+ try {return Get-Item -LiteralPath $Path -Force -ErrorAction Stop}
+ catch [System.Management.Automation.ItemNotFoundException] {return $null}
+ catch [System.Management.Automation.DriveNotFoundException] {return $null}
+}
+function Ordinary([string]$Path,[bool]$Directory) {
+ Need ([IO.Path]::IsPathFullyQualified($Path)) 'Absolute filesystem path required'
+ $item=Get-Item -LiteralPath $Path -Force -ErrorAction Stop
+ Need ($item.PSProvider.Name -ceq 'FileSystem') 'Filesystem provider required'
+ Need ($item.PSIsContainer -eq $Directory) ('Unexpected path kind: '+$Path)
+ for($part=$item;$null-ne$part;) {
+  Need (($part.Attributes -band [IO.FileAttributes]::ReparsePoint)-eq0) ('Reparse entry: '+$Path)
+  $part=if($part-is[IO.FileInfo]){$part.Directory}else{$part.Parent}
+ }
+ return $item
+}
+function Absent([string]$Path) {
+ Need ($null-eq(Existing $Path)) ('Destination already exists: '+$Path)
+}
+function Pin([string]$Path) {
+ $item=Ordinary $Path $false
+ $length=$item.Length
+ $stream=[IO.File]::OpenRead($Path)
+ $hasher=[Security.Cryptography.SHA256]::Create()
+ try {$digest=[Convert]::ToHexString($hasher.ComputeHash($stream)).ToLowerInvariant()}
+ finally {$hasher.Dispose();$stream.Dispose()}
+ $after=Ordinary $Path $false
+ Need ($after.Length-eq$length) ('File size changed while hashing: '+$Path)
+ return @{bytes=[long]$length;sha256=$digest}
+}
+function CheckPin([string]$Path,$Expected) {
+ $actual=Pin $Path
+ Need ($actual.bytes-eq$Expected.bytes -and $actual.sha256-ceq$Expected.sha256) ('Exact file pin differs: '+$Path)
+}
+function PinnedJSON([string]$Path,$Expected) {
+ $null=Ordinary $Path $false
+ $raw=[IO.File]::ReadAllBytes($Path)
+ $hasher=[Security.Cryptography.SHA256]::Create()
+ try {$digest=[Convert]::ToHexString($hasher.ComputeHash($raw)).ToLowerInvariant()}
+ finally {$hasher.Dispose()}
+ Need ($raw.Length-eq$Expected.bytes -and $digest-ceq$Expected.sha256) ('Exact JSON pin differs: '+$Path)
+ return ($Utf8.GetString($raw)|ConvertFrom-Json -AsHashtable -DateKind String)
+}
+function PayloadPath([string]$Root,[string]$Relative) {
+ Need ($Relative-cmatch'^[A-Za-z0-9_.\/-]+$' -and -not $Relative.StartsWith('/')) 'Unsafe relative file path'
+ foreach($part in $Relative.Split('/')) {
+  Need ($part.Length-gt0 -and $part-notin@('.','..') -and -not $part.EndsWith('.') -and $part-ine'.git') 'Unsafe path segment'
+  Need ($part-notmatch'^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(\.|$)') 'Reserved Windows path segment'
+ }
+ $path=[IO.Path]::GetFullPath((Join-Path $Root $Relative.Replace('/','\')))
+ Need ($path.StartsWith($Root+'\',[StringComparison]::OrdinalIgnoreCase)) 'File escapes its fixed root'
+ return $path
+}
+function FileSet([string]$Root) {
+ $null=Ordinary $Root $true
+ $pending=[Collections.Generic.Stack[string]]::new()
+ $files=[Collections.Generic.List[string]]::new()
+ $pending.Push($Root)
+ while($pending.Count-gt0) {
+  $directory=$pending.Pop()
+  $null=Ordinary $directory $true
+  foreach($item in (Get-ChildItem -LiteralPath $directory -Force -ErrorAction Stop)) {
+   Need (($item.Attributes-band[IO.FileAttributes]::ReparsePoint)-eq0) ('Reparse child: '+$item.FullName)
+   $null=Ordinary $item.FullName $item.PSIsContainer
+   if($item.PSIsContainer){$pending.Push($item.FullName)}
+   else {$files.Add($item.FullName)}
+  }
+ }
+ return $files.ToArray()
+}
+function ExactSet([string]$Root,$Allowed) {
+ $actual=@(FileSet $Root)
+ Need ($actual.Count-eq$Allowed.Count) ('Complete file count differs: '+$Root)
+ foreach($path in $actual){Need ($Allowed.Contains($path)) ('Unexpected file: '+$path)}
+}
+function EnsureDirectory([string]$Path) {
+ if($null-eq(Existing $Path)) {
+  EnsureDirectory ([IO.Path]::GetDirectoryName($Path))
+  $null=[IO.Directory]::CreateDirectory($Path)
+ }
+ $null=Ordinary $Path $true
+}
+function JournalRow($Stream,$Value) {
+ $raw=$Utf8.GetBytes(($Value|ConvertTo-Json -Depth 12 -Compress)+[char]10)
+ $Stream.Write($raw,0,$raw.Length)
+}
+
+Need $IsWindows 'Windows is required'
+$null=Ordinary $Rec $true
+$published=PinnedJSON $PublicReadback $PublicReadbackPin
+Need ($published.schema-ceq'final-tail-publication-readback-v1' -and $published.status-ceq'PUBLISHED_AND_PUBLIC_IDENTITIES_VERIFIED') 'Public readback is not verified'
+Need ($published.repository-ceq'applicate2628/mcp-local-hub' -and $published.pr-eq664 -and $published.commit-ceq$PublicCommit -and $published.tree-ceq$PublicTree) 'Public commit/tree binding differs'
+Need ($published.public_root_tree_equals_locally_verified_staged_tree-eq$true -and $published.held_resource_release_granted-eq$false) 'Public readback scope differs'
+
+# R: is used only if it already exists as an ordinary directory. No drive or mount is created.
+if($null-ne(Existing @@RECOVERY_FINAL_OPTIONAL_REPLAY_VOLUME_ROOT_LITERAL_RAW@@)) {$null=Ordinary @@RECOVERY_FINAL_OPTIONAL_REPLAY_VOLUME_ROOT_LITERAL_RAW@@ $true;$TrashBase='@@RECOVERY_FINAL_REPLAY_TRASH_BASE_RAW@@'}
+else {$TrashBase='@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\trash'}
+if($null-ne(Existing $TrashBase)){$null=Ordinary $TrashBase $true}
+else {$null=Ordinary ([IO.Path]::GetDirectoryName($TrashBase)) $true}
+$TrashTarget=$TrashBase+'\'+$TrashLeaf
+Absent $TrashTarget
+Absent $Journal
+$moveRows=[Collections.Generic.List[object]]::new()
+$kept=[Collections.Generic.List[object]]::new()
+$destinationSet=[Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+[long]$totalBytes=0
+
+# Every source, complete source file set and future destination passes before the first write.
+foreach($spec in $Roots) {
+ $root=$Rec+'\'+$spec.Name
+ $null=Ordinary $root $true
+ $receiptPath=$root+'\reconstruction-receipt.json'
+ $receiptPin=@{bytes=$spec.ReceiptBytes;sha256=$spec.ReceiptSHA}
+ $publicPin=$published.raw_documents_independently_hashed[$spec.PublicRole]
+ Need ($publicPin.bytes-eq$receiptPin.bytes -and $publicPin.sha256-ceq$receiptPin.sha256) 'Public/local reconstruction receipt pins differ'
+ $receipt=PinnedJSON $receiptPath $receiptPin
+ Need ($receipt.schema-ceq'original-v6-exact-data-reconstruction-v1' -and $receipt.status-ceq'EXACT_DATA_RECONSTRUCTED' -and $receipt.source_bindings_sha256-ceq$spec.BindingsSHA) 'Reconstruction receipt binding differs'
+ Need (@($receipt.files).Count-eq$spec.Count) 'Receipt file count differs'
+ $allowed=[Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+ $null=$allowed.Add($receiptPath)
+ [long]$groupBytes=0
+ foreach($file in $receipt.files) {
+  Need ($file.path-cne'reconstruction-receipt.json' -and $file.sha256-cmatch'^[0-9a-f]{64}$') 'Invalid payload entry'
+  Need (($file.bytes-is[int] -or $file.bytes-is[long]) -and $file.bytes-ge0) 'Invalid payload size'
+  $source=PayloadPath $root $file.path
+  Need ($allowed.Add($source)) 'Duplicate or receipt-alias payload path'
+  $relative=$spec.Name+'/'+$file.path
+  $destination=PayloadPath $TrashTarget $relative
+  Need ($destinationSet.Add($destination)) 'Duplicate destination'
+  Absent $destination
+  CheckPin $source $file
+  $moveRows.Add([pscustomobject]@{source=$source;destination=$destination;relative=$relative;bytes=[long]$file.bytes;sha256=$file.sha256})
+  $groupBytes+=[long]$file.bytes
+ }
+ Need ($groupBytes-eq$spec.Bytes) 'Receipt aggregate size differs'
+ ExactSet $root $allowed
+ $kept.Add([pscustomobject]@{root=$root;path=$receiptPath;bytes=$spec.ReceiptBytes;sha256=$spec.ReceiptSHA})
+ $totalBytes+=$groupBytes
+}
+Need ($moveRows.Count-eq658 -and $totalBytes-eq113096216) 'Fixed total scope differs'
+CheckPin $PublicReadback $PublicReadbackPin
+foreach($receipt in $kept){CheckPin $receipt.path $receipt}
+Absent $TrashTarget
+Absent $Journal
+if(-not $Apply) {
+ [ordered]@{status='PREFLIGHT_ONLY_NOT_MOVED';files=658;bytes=$totalBytes;trash=$TrashTarget;public_commit=$PublicCommit;receipts_preserved=3}|ConvertTo-Json -Compress
+ return
+}
+
+# Root may use -Apply only after review of this exact candidate and the confirmed inactive payload scope.
+$stream=[IO.File]::Open($Journal,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::Read)
+$moved=0
+[long]$movedBytes=0
+$attempted=$null
+$failure=$null
+$status='FAILED'
+try {
+ JournalRow $stream ([ordered]@{event='PREFLIGHT_VERIFIED';public_commit=$PublicCommit;public_tree=$PublicTree;public_readback_sha256=$PublicReadbackPin.sha256;files=658;bytes=$totalBytes;trash=$TrashTarget;preserved_receipts=$kept.ToArray()})
+ $stream.Flush($true)
+ EnsureDirectory $TrashTarget
+ foreach($file in $moveRows) {
+  $attempted=$file.relative
+  CheckPin $file.source $file
+  EnsureDirectory ([IO.Path]::GetDirectoryName($file.destination))
+  Absent $file.destination
+  Move-Item -LiteralPath $file.source -Destination $file.destination -Confirm:$false -ErrorAction Stop
+  Absent $file.source
+  CheckPin $file.destination $file
+  $moved++
+  $movedBytes+=$file.bytes
+  JournalRow $stream ([ordered]@{event='MOVED_AND_VERIFIED';relative=$file.relative;bytes=$file.bytes;sha256=$file.sha256})
+ }
+ foreach($receipt in $kept) {
+  CheckPin $receipt.path $receipt
+  $allowed=[Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+  $null=$allowed.Add($receipt.path)
+  ExactSet $receipt.root $allowed
+ }
+ ExactSet $TrashTarget $destinationSet
+ Need ($moved-eq658 -and $movedBytes-eq113096216) 'Final moved scope differs'
+ CheckPin $PublicReadback $PublicReadbackPin
+ $status='MOVED_AND_VERIFIED'
+}
+catch {$failure=$_.Exception.Message}
+finally {
+ try {
+  JournalRow $stream ([ordered]@{event='FINAL';status=$status;moved_files=$moved;moved_bytes=$movedBytes;attempted_relative=$attempted;error=$failure;preserved_receipts_verified_after_move=($status-ceq'MOVED_AND_VERIFIED');movement_primitive='Move-Item';explicit_delete_command_invoked=$false;cleanup_outside_fixed_scope=$false})
+  $stream.Flush($true)
+ }
+ finally {$stream.Dispose()}
+}
+[ordered]@{status=$status;moved_files=$moved;moved_bytes=$movedBytes;trash=$TrashTarget;journal=$Journal;error=$failure}|ConvertTo-Json -Compress
+if($status-cne'MOVED_AND_VERIFIED'){throw 'Move stopped; retain both locations and the journal. Do not rerun or auto-rollback.'}

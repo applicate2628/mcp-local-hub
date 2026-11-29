@@ -1,0 +1,36 @@
+{
+  "cache_consumer_execution_performed": false,
+  "caches": {
+    "GOCACHE": {
+      "bytes": 2742072986,
+      "destination": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\r10\\full-final-v3\\private\\go-build",
+      "files": 10066,
+      "source": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5\\private\\go-build"
+    },
+    "GOMODCACHE": {
+      "bytes": 105167881,
+      "destination": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\r10\\full-final-v3\\private\\go-mod",
+      "files": 3778,
+      "source": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5\\private\\go-mod"
+    }
+  },
+  "full_acceptance_qualification_transferred": false,
+  "inventory": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\r10\\full-final-v3\\cache-copy-inventory.json",
+  "inventory_sha256": "e8ac9bb786c19279e9f7b35b9340be981b3ea67d2b8da08388dd8ce7f78913c7",
+  "prior_control_pins": {
+    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5\\commands\\execution.json": "aee8ad0b673c467a4cf33ae45b66af08c85a930a769aa71e0e553d88a79b148a",
+    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5\\parent.json": "dcb644518eef660a8d8c65d3f5ea6ba72b820e31450f645403eaf2d78896c227",
+    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-error-dword-v4\\run_owned_commands.py": "6d16652d4893273b7e9d584920892ce5f5917622e7e242a62eb78ec824bcfb93",
+    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v5\\final-product-helper-inputs-v5-outer-original.json": "08403679bf9ccb755cc50cc93c2fa094e299ee7ff8478583ef5dfaf23efd57e0",
+    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v5\\final-product-helper-inputs-v5-plan.json": "7104ef398f6ab5dcb45e380569c2d34992befd7aa8881520f639e5107957a337",
+    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v5\\final-product-helper-inputs-v5-root-receiving.json": "6141231e7da6a7738a94b3664900f30438157d4f2ac036bd914c2e8918ae0c9b",
+    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v3\\copy_closed_final_caches.py": "8adcbfb477ef95113d47a9e68ce0df57d04163900bfde2ac371c1e1b6cd70512",
+    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v2\\source-final-input-sha256.json": "263c8cc9c1b98165a135732673a1c041eb8fe9036be34e7d546aa0108dd8a4bf"
+  },
+  "prior_modified": false,
+  "prior_original_receiver": "PASS",
+  "prior_scope": "COMPILED_INPUTS_ONLY",
+  "schema": "fresh-closed-cache-copy-v1",
+  "source_and_destination_byte_inventories_equal": true,
+  "status": "COPIED"
+}

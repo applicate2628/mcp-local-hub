@@ -1,0 +1,124 @@
+{
+  "schema": "acceptance-append-static-DATA-admission-v1",
+  "status": "REVIEWABLE_DRAFT_NOT_FROZEN",
+  "authoring_scope": "Pinned immutable DATA/source artifacts only; capture qualification belongs exclusively to original producer5 controls.",
+  "original_producer5_root_sha256": "6141231e7da6a7738a94b3664900f30438157d4f2ac036bd914c2e8918ae0c9b",
+  "r10_control_review_sha256": "0d38cdf3af50ed56c38f0d3cf8aaaf7f781b9c9bab96d89e1dfe04a1aaa54962",
+  "static_pins": [
+    {
+      "logical_role": "diagnostics/materializer-v2/diagnose_classifier.py",
+      "bytes": 16841,
+      "sha256": "2c7dcb64d4af97526af1324b97a52cf5e80e0d96793904daeaddae11d19b19d6",
+      "provenance": "Previously received frozen metadata pin; materializer must verify exact bytes before output"
+    },
+    {
+      "logical_role": "diagnostics/materializer-v2/diagnose_original.py",
+      "bytes": 12794,
+      "sha256": "0318358cce4aa9b8a789bfe432aedd516614799d1e323d7428caf4228f6f3f2f",
+      "provenance": "Previously received frozen metadata pin; materializer must verify exact bytes before output"
+    },
+    {
+      "logical_role": "authoring/closed-tail-materializer-v1/input-inventory.json",
+      "bytes": 223870,
+      "sha256": "3566188d3ce81bd31af06236d2adad2cd4f730a18b8ed72056a66c7ccb61108a",
+      "provenance": "Previously received frozen metadata pin; materializer must verify exact bytes before output"
+    },
+    {
+      "logical_role": "authoring/closed-tail-materializer-v1/README.md",
+      "bytes": 12951,
+      "sha256": "7fc420c8ca1cf357641bf2b769dcec724c8bddb0c5d5951b23d5dde8f5948258",
+      "provenance": "Previously received frozen metadata pin; materializer must verify exact bytes before output"
+    },
+    {
+      "logical_role": "authoring/closed-tail-materializer-v1/artifact-manifest.json",
+      "bytes": 4770,
+      "sha256": "5e05d4fd1a1169cd54d40690bde8959cf1e5ce36838163f398d6e61f108c1217",
+      "provenance": "Previously received frozen metadata pin; materializer must verify exact bytes before output"
+    }
+  ],
+  "collection_artifacts": [
+    {
+      "path": "collect_frozen_metadata_pins.ps1",
+      "bytes": 4490,
+      "sha256": "931e451b9407ff3d5b59c12f687d21245e5978a398dd327d0c3e36aa713d40ca"
+    },
+    {
+      "path": "collected-frozen-metadata-pins.json",
+      "bytes": 7320,
+      "sha256": "cdee6600eb6281bcff0d10239fe9f60c51b7d98593f1d3187f11f7164c37d7bb"
+    }
+  ],
+  "synthetic_role_additions": {
+    "diagnostic_fixture_windows_backslash": {
+      "description": "Exact synthetic Windows fixture directory in the preserved classifier diagnostic; prefix is restricted to this named fixture.",
+      "utf8_bytes": 19,
+      "sha256": "7d4d199b3f71c18dafaba6092422269bae91ada6b738933ec6c7cfe116e5b0c0",
+      "source_role_path": "diagnostics/materializer-v2/diagnose_classifier.py",
+      "source_sha256": "2c7dcb64d4af97526af1324b97a52cf5e80e0d96793904daeaddae11d19b19d6",
+      "source_lines": [
+        94,
+        96,
+        97,
+        98,
+        104,
+        105
+      ],
+      "representation_only": true,
+      "execution_authority": false
+    },
+    "diagnostic_fixture_windows_forward": {
+      "description": "Exact forward-slash spelling of the same named synthetic fixture directory.",
+      "utf8_bytes": 19,
+      "sha256": "4ec075cb6f2c9b201dd3ba88f73c5f2400172547ea159daaaea359a14c8bc9c4",
+      "source_role_path": "diagnostics/materializer-v2/diagnose_classifier.py",
+      "source_sha256": "2c7dcb64d4af97526af1324b97a52cf5e80e0d96793904daeaddae11d19b19d6",
+      "source_lines": [
+        95
+      ],
+      "representation_only": true,
+      "execution_authority": false
+    },
+    "diagnostic_fixture_alternate_drive": {
+      "description": "Exact alternative-drive fixture in the preserved classifier diagnostic.",
+      "utf8_bytes": 19,
+      "sha256": "a17f5e91b6c3ae9a3559ea4a535ae6d93aa44570544aa946c9d4a5d16314edc5",
+      "source_role_path": "diagnostics/materializer-v2/diagnose_classifier.py",
+      "source_sha256": "2c7dcb64d4af97526af1324b97a52cf5e80e0d96793904daeaddae11d19b19d6",
+      "source_lines": [
+        99
+      ],
+      "representation_only": true,
+      "execution_authority": false
+    },
+    "diagnostic_bare_scheme_specimen": {
+      "description": "Whole synthetic one-letter scheme specimen; no general URL or drive exemption.",
+      "utf8_bytes": 20,
+      "sha256": "ad99eac5738d6239d993c1a70f819d1c3d0b54b142920b4cf9d7b85a98213f87",
+      "source_role_path": "diagnostics/materializer-v2/diagnose_classifier.py",
+      "source_sha256": "2c7dcb64d4af97526af1324b97a52cf5e80e0d96793904daeaddae11d19b19d6",
+      "source_lines": [
+        100
+      ],
+      "representation_only": true,
+      "execution_authority": false
+    },
+    "diagnostic_bare_regex_specimen": {
+      "description": "Whole synthetic bare regex specimen; no general regex or drive exemption.",
+      "utf8_bytes": 8,
+      "sha256": "14322c8fd17b72d1e49949d19fb22c49f7fbf83ec6fffd55c7b2160f41323eaf",
+      "source_role_path": "diagnostics/materializer-v2/diagnose_classifier.py",
+      "source_sha256": "2c7dcb64d4af97526af1324b97a52cf5e80e0d96793904daeaddae11d19b19d6",
+      "source_lines": [
+        103
+      ],
+      "representation_only": true,
+      "execution_authority": false
+    }
+  },
+  "materializer_executed": false,
+  "renderer_executed": false,
+  "native_execution": false,
+  "r10_capture_access_issued": false,
+  "Source_cache_image_access_issued": false,
+  "historical_qualification_changed": false
+}

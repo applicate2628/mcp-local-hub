@@ -1,0 +1,34 @@
+{
+  "schema": "original-literal-successor-parent-v1",
+  "state": "running",
+  "source_commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+  "runtime_manifest": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v3\\runtime-manifest.json",
+    "sha256": "8a9acb893c11cef15d34ae5fd517d6ff8a9a5271863920618c06f50771e641e8"
+  },
+  "configuration": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v3\\runtime-inputs.json",
+    "sha256": "916803b7be36fa50fbf71365b5a1f3af664584297bef8d883df7a72a1192aaa9"
+  },
+  "argv": [
+    "@@RECOVERY_FINAL_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe",
+    "-I",
+    "-S",
+    "-B",
+    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v3\\driver_successor.py",
+    "--name",
+    "full-final-v3",
+    "--commit",
+    "a81628ec65cd2d1946ff00dd6cd2b44725166a70"
+  ],
+  "cwd": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1",
+  "outside_enclosing_job": true,
+  "terminal_exit_received": false,
+  "deadline_exceeded": false,
+  "parent_capture_files_closed": false,
+  "physical_complete": false,
+  "stdout": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\full-final-v3-parent.stdout.txt",
+  "stderr": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\full-final-v3-parent.stderr.txt",
+  "original_failure_reclassified": false,
+  "original_pid": 338720
+}

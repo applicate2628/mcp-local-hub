@@ -1,0 +1,102 @@
+"""Freeze only original r10 control metadata; never receive held payload or closure."""
+import datetime, hashlib, json, os, re, stat
+from pathlib import Path
+TASK=Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1")
+TOP=TASK/"inputs-successor33-v1"
+REC=TASK/"recovery-inputs-v1"
+RUN=Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\r10\full-final-v3")
+OUT=REC/"full-r10-control-snapshot-v1"
+KEY="ea5f24423e7778ac11fd281982d9d2f8bcca104f6e8249a8f32b58b736c6ebd5"
+SOURCES={
+ "main-receipt.json":RUN/"receipt.json",
+ "parent-snapshot.json":TASK/"full-final-v3-parent.json",
+ "unsafe-stop.json":RUN/"unsafe-stop.json",
+ "first-invocation-started.json":RUN/"invocations-default"/(KEY+".started.json"),
+ "first-original-request.json":RUN/"invocations-default/requests"/(KEY+".request.json"),
+ "first-abandoned-request.json":RUN/"invocations-default/requests"/(KEY+".abandoned.json"),
+ "cache-copy-receipt.json":RUN/"cache-copy-receipt.json"}
+DEPS={
+ str(TOP/"runtime-final-prepared-v3/runtime-inputs.json"):"916803b7be36fa50fbf71365b5a1f3af664584297bef8d883df7a72a1192aaa9",
+ str(TOP/"runtime-final-prepared-v3/runtime-manifest.json"):"8a9acb893c11cef15d34ae5fd517d6ff8a9a5271863920618c06f50771e641e8",
+ str(TOP/"runtime-final-prepared-v3/core_successor.py"):"b40282ca80a45c117ccd17f05b89b79b15854c56e9e3de80cedd90ba13be801e",
+ str(TOP/"runtime-final-prepared-v3/adapter_successor.py"):"0b50a36fc6f85707d3572f6533afc4ed2a7816ed18c25851be351fce79712f66",
+ str(TOP/"runtime-final-prepared-v3/driver_successor.py"):"5ec93c57b4b413f8562a9f63ad01c9e4d8cfcaa119fc8e99e72d5c78f24324ca",
+ str(TASK/"inputs-error-dword-v4/guard-custody.py"):"e7c663f4ba2fd558005bc110173609cb19465ff33d3f4678aeb53b5ba00e0924"}
+def need(ok,why):
+ if not ok: raise RuntimeError(why)
+def sha(raw): return hashlib.sha256(raw).hexdigest()
+def ordinary(path):
+ path=Path(path)
+ for p in list(reversed(path.parents))+[path]:
+  s=p.lstat()
+  need(not getattr(s,"st_file_attributes",0)&0x400 and not stat.S_ISLNK(s.st_mode),"reparse metadata path")
+ return path
+def encode(value): return (json.dumps(value,indent=2,sort_keys=True)+"\n").encode("utf-8")
+def write(path,raw):
+ with path.open("xb") as f:
+  f.write(raw);f.flush();os.fsync(f.fileno())
+ need(path.read_bytes()==raw,"snapshot readback differs")
+need(os.name=="nt" and not os.path.lexists(OUT),"fresh Windows snapshot required")
+raw={name:ordinary(path).read_bytes() for name,path in SOURCES.items()}
+data={name:json.loads(value) for name,value in raw.items()}
+for path,pin in DEPS.items(): need(sha(ordinary(path).read_bytes())==pin,"frozen control dependency changed")
+m,p,u,s,q,a,c=(data[k] for k in SOURCES)
+need(m["status"]=="FAIL" and m.get("commands_quiescent") is False,"original main is not held FAIL")
+need(m.get("failure")=="RuntimeError: an original receiver retained unknown custody","original failure differs")
+need(m.get("literal_build_chain")=={"build":0,"vet":0},"build/vet observations differ")
+need(m.get("literal_pre_push_commands_passed") is False and not m.get("literal_phases"),"no full qualification allowed")
+need(p.get("state")=="running" and p.get("terminal_exit_received") is False
+ and p.get("parent_capture_files_closed") is False and p.get("physical_complete") is False,"parent snapshot scope changed")
+reason="RuntimeError: one fresh bounded temp child required"
+need(u.get("reason")==reason and u.get("owner")=="original root issuer","original stop differs")
+issuer=m.get("original_invocation_issuer",{})
+need(issuer.get("worker_joined") is True and issuer.get("failure")==reason
+ and issuer.get("actual_invocations_retained")==0 and issuer.get("publication_errors")==[],"issuer controls differ")
+need(s.get("package")==q.get("package")=="mcp-local-hub/cmd/mcphub"
+ and s.get("request_sha256")==a.get("request_sha256")==sha(raw["first-original-request.json"])
+ and s.get("request_nonce")==q.get("nonce")==a.get("request_nonce"),"first request binding differs")
+need(a.get("error")=="RuntimeError: original issuer closed admission; raw capture access refused","abandonment differs")
+need(q.get("commit")==p.get("source_commit")=="a81628ec65cd2d1946ff00dd6cd2b44725166a70","Source identity differs")
+cfg=json.loads(Path(next(iter(DEPS))).read_bytes())
+case=Path(s["run"])
+temp=Path(cfg["short_temp_parent"])/case.name
+need(re.fullmatch(r"x[0-9a-f]{12}",case.name) and str(temp)==r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\o10\x75de39bb7ff2"
+ and len(str(temp))==32 and len(str(Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\p0")/case.name))==31,"path-bound calculation differs")
+need(not os.path.lexists(case/"receipt.json"),"first Invocation receipt now exists")
+need(not os.path.lexists(TOP/"full-final-v3-outer-original.json")
+ and not os.path.lexists(RUN/"failed-original-physical-closure.json"),"new terminal controls require separate review")
+commands=m["commands"]
+go=cfg["tools"]["go"]["path"]
+rows=[r for r in commands if r["argv"]==[go,"test","-count=1","-timeout","5m","./..."]]
+need(len(commands)==8 and len(rows)==1 and rows[0].get("exit_code")==1
+ and rows[0].get("quiescence_state")=="unknown" and rows[0].get("captures_measured") is False,"default command scope differs")
+need(all(r["argv"]!=[go,"test","-tags=test_state_path_env","-count=1","-timeout","5m","./internal/api/","./internal/cli/"] for r in commands),"tagged command unexpectedly exists")
+need(c.get("status")=="COPIED" and c.get("inventory_sha256")=="e8ac9bb786c19279e9f7b35b9340be981b3ea67d2b8da08388dd8ce7f78913c7","copy metadata differs")
+for name,path in SOURCES.items(): need(ordinary(path).read_bytes()==raw[name],"live control changed during snapshot")
+for path,pin in DEPS.items(): need(sha(ordinary(path).read_bytes())==pin,"dependency changed during snapshot")
+observed=datetime.datetime.now(datetime.timezone.utc).isoformat()
+facts={"schema":"root-r10-control-failure-snapshot-v1","status":"CONTROL_FAILURE_SNAPSHOT_VERIFIED",
+ "classification":"FAIL/UNKNOWN","observed_utc":observed,"scope":"Original control metadata snapshot only; no independent full receiving",
+ "source_commit":q["commit"],"source_tree":cfg["source_tree"],"source_file_count":cfg["source_file_count"],
+ "original_main_status":m["status"],"original_default_exit_code":1,"original_default_seconds":rows[0]["seconds"],
+ "original_commands":len(commands),"build_vet":m["literal_build_chain"],"tagged":"NOT_RUN",
+ "issuer":issuer,"failure":reason,"temp_path":str(temp),"temp_path_characters":len(str(temp)),"unchanged_maximum":31,
+ "structural_closure_barrier":"Issuer record exists with run=None; retained Invocation inventory is empty. Original physical receiver requires a complete matching inventory before named capture handles may close.",
+ "parent_terminal_exit_received":False,"parent_physical_complete":False,"outer_record_present":False,
+ "first_invocation_receipt_present":False,"raw_captures_read":False,"capture_access_issued":False,
+ "source_or_cache_access_issued":False,"native_images_read":False,"full_qualification_passed":False,
+ "original_status_changed":False,"guard_predicates_changed":False,"native_or_test_commands_started_by_snapshot":False,
+ "mandatory_observations":{"total":44,"qualified_pass":0,"status":"NOT_QUALIFIED","test_package_invocations_retained":0},
+ "retained_source_resource":m["retained_source_resource"],"finalization_observations":m["finalization_observations"],
+ "cache_copy_metadata_only":True,"cache_inventory_read":False,"frozen_dependency_pins":DEPS,
+ "snapshot_files":{name:{"source":str(SOURCES[name]),"bytes":len(value),"sha256":sha(value)} for name,value in raw.items()},
+ "original_RDC_session":{"id":142696,"terminal_status":"NOT_RECEIVED_NoSession","not_physical_authority":True}}
+OUT.mkdir()
+for name,value in raw.items(): write(OUT/name,value)
+review=encode(facts);write(OUT/"root-control-review.json",review)
+manifest=encode({"schema":"r10-control-snapshot-files-v1","files":{**{name:{"bytes":len(value),"sha256":sha(value)} for name,value in raw.items()},
+ "root-control-review.json":{"bytes":len(review),"sha256":sha(review)}}})
+write(OUT/"artifact-manifest.json",manifest)
+print(json.dumps({"status":facts["status"],"classification":facts["classification"],"root":str(OUT),
+ "files":len(raw)+2,"control_review":{"bytes":len(review),"sha256":sha(review)},
+ "manifest":{"bytes":len(manifest),"sha256":sha(manifest)},"no_payload_access":True}),flush=True)

@@ -1,0 +1,81 @@
+"""Receive exact generated producer6 DATA, review its plan, then write the reviewed plan."""
+import ast,hashlib,json,os,stat
+from pathlib import Path
+TOP=Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1")
+C=TOP/"producer-final-candidate-v7";B=TOP/"producer-final-bound-v6";S=Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\src11")
+RESULT=TOP/"producer6-root-bound-review-v1.json";APPROVED=B/"final-product-helper-inputs-v6-plan.json"
+def need(x,m):
+    if not x:raise RuntimeError(m)
+def sha(b):return hashlib.sha256(b).hexdigest()
+def jb(x):return (json.dumps(x,ensure_ascii=False,sort_keys=True,indent=2)+"\n").encode()
+def raw(p,h=None,n=None):
+    p=Path(p);need(p.is_relative_to(TOP),"Fixed frozen/generated DATA only")
+    for q in (*reversed(p.parents),p):
+        z=q.lstat();need(not stat.S_ISLNK(z.st_mode) and not getattr(z,"st_file_attributes",0)&0x400,"Ordinary DATA path")
+    b=p.read_bytes();need((h is None or sha(b)==h) and (n is None or len(b)==n),"Actual DATA pin: "+str(p));return b
+def render(x,t):
+    if isinstance(x,str):
+        if x in t:return t[x]
+        for k,v in t.items():x=x.replace(k,str(v))
+        return x
+    if isinstance(x,list):return [render(v,t) for v in x]
+    if isinstance(x,dict):return {render(k,t):render(v,t) for k,v in x.items()}
+    return x
+need(not os.path.lexists(APPROVED) and not os.path.lexists(RESULT),"Fresh approved plan and root result")
+review=json.loads(raw(TOP/"producer6-root-candidate-review-v1.json","f1724b74fa81141ff88f5cb103f8ff9c50c7e68c425f45d6564acee4a879fe57",10145))
+need(review["status"]=="EXACT_SOURCE11_CANDIDATES_REVIEWED_NO_CONFIRMED_DEFECT","Received candidate review")
+m=json.loads(raw(C/"artifact-manifest.json","946823cedfee5cf0ef02228b79b7004781a2df2078cd8d6dd982a9d93590c89b",2225))
+candidate={r["path"]:raw(C/r["path"],r["sha256"],r["bytes"]) for r in m["files"]}
+request_path=TOP/"producer6-root-source-request-v1.json";request_sha="05f3163be2c90cbe59f2207d1ad6e8d5e0c3d4db5dffc1d82088093b007e8759"
+req=json.loads(raw(request_path,request_sha,1233));source=json.loads(raw(req["source_map"]["path"],req["source_map"]["sha256"]))
+t={"@@SOURCE_COMMIT@@":req["source_commit"],"@@SOURCE_TREE@@":req["source_tree"],"@@SOURCE_FILE_COUNT@@":req["source_file_count"],"@@RELEASE_BUILD_DATE@@":req["release_build_date"]}
+for key,prefix in (("source_map","SOURCE_MAP"),("source_git_map","SOURCE_GIT_MAP"),("source_context","SOURCE_FREEZE")):
+    raw(req[key]["path"],req[key]["sha256"]);t["@@"+prefix+"_PATH@@"]=req[key]["path"];t["@@"+prefix+"_SHA256@@"]=req[key]["sha256"]
+expected={}
+expected["runtime-source-snapshot.json"]=jb({"head":req["source_commit"],"files":source["files"]})
+expected["publisher-source-snapshot.json"]=jb({"schema":"reused-graphify-source-snapshot-v1","files":{p:{"sha256":h} for p,h in source["files"].items()}})
+t["@@RUNTIME_SNAPSHOT_SHA256@@"]=sha(expected["runtime-source-snapshot.json"]);t["@@PUBLISHER_SNAPSHOT_SHA256@@"]=sha(expected["publisher-source-snapshot.json"])
+for before,after in (("prepare_final_inputs.py.in","prepare_final_inputs.py"),("build_final_products.ps1.in","build_final_products.ps1")):
+    expected[after]=render(candidate[before].decode(),t).encode();need(b"@@" not in expected[after],"No unresolved script marker")
+ast.parse(expected["prepare_final_inputs.py"])
+cat=json.loads(candidate["composition-templates.json"])
+expected["product-build-config.json"]=jb(render(cat["product_config"],t));t["@@PRODUCT_CONFIG_SHA256@@"]=sha(expected["product-build-config.json"])
+expected["helper-build-bindings.json"]=jb(render(cat["helper_bindings"],t));t["@@HELPER_BINDINGS_SHA256@@"]=sha(expected["helper-build-bindings.json"])
+plan=render(cat["plan"],t);plan["schema"]="fresh-owned-commands-v1";plan["reviewed"]=False
+for k in ("intended_execution_schema","status","blocker"):plan.pop(k,None)
+plan["cache_handoff"]["status"]="EXACT_CLOSED_CONSUMER_BOUND"
+inputs=plan["input_files"]
+for p,h in cat["closed_cache_controls"].values():inputs[p]=h
+for relative,h in source["files"].items():inputs[str(S/relative)]=h
+for pair in ({"path":str(request_path),"sha256":request_sha},req["source_map"],req["source_git_map"],req["source_context"]):inputs[pair["path"]]=pair["sha256"]
+inputs[str(C/"artifact-manifest.json")]="946823cedfee5cf0ef02228b79b7004781a2df2078cd8d6dd982a9d93590c89b"
+for name,b in candidate.items():inputs[str(C/name)]=sha(b)
+for name,b in expected.items():inputs[str(B/name)]=sha(b)
+need(len(inputs)==4935,"Complete explicit4935 inputs")
+expected["final-product-helper-inputs-v6-plan.candidate.json"]=jb(plan)
+expected["launch_final_product_helper.ps1"]=candidate["launch_final_product_helper.ps1"]
+expected["composition.json"]=jb({"schema":"final-producer-data-composition-v1","status":"PREPARED_NOT_EXECUTED","source_commit":req["source_commit"],"source_tree":req["source_tree"],"source_file_count":req["source_file_count"],
+"request":{"path":str(request_path),"sha256":request_sha},"candidate_manifest_sha256":"946823cedfee5cf0ef02228b79b7004781a2df2078cd8d6dd982a9d93590c89b","cache_handoff_root_sha256":"10e9c1435184514ba6eb16c93b1ddb549365f173adac75eda1760ac5aba8bb76",
+"observed_input_count":4935,"source_payload_read_by_composer":False,"source_mutated":False,"native_commands_started":False,"cache_payload_accessed":False,"reviewed":False,"full_acceptance_qualified":False})
+expected["bound-artifact-manifest.json"]=jb({"schema":"final-producer-bound-artifacts-v1","files":[{"path":n,"bytes":len(b),"sha256":sha(b)} for n,b in sorted(expected.items())]})
+need({p.name for p in B.iterdir()}==set(expected),"Exact bound10 member set")
+for n,b in expected.items():need(raw(B/n)==b,"Exact generated bytes: "+n)
+need(len(plan["commands"])==12 and [c["seconds"] for c in plan["commands"]]==[600,120,300,120,300,300,300,300,60,600,600,120] and plan["parent_seconds"]==4100,"Reviewed native command budget")
+need(plan["cache_handoff"]["qualification_transferred"] is False and plan["cache_handoff"]["source"].endswith(r"\cli-focused59f-baseline-v2\private"),"Closed stage42 cache scope only")
+need(plan["environment"]["GOFLAGS"]=="-mod=readonly -p=1" and plan["environment"]["GOENV"]=="off" and plan["environment"]["GOTOOLCHAIN"]=="local","Deterministic Go environment")
+for k in ("GOCACHE","GOMODCACHE","GOTMPDIR","TEMP","TMP","TMPDIR","USERPROFILE","APPDATA","LOCALAPPDATA"):
+    need(plan["environment"][k].startswith(str(TOP.parent/"final-product-helper-inputs-v6")+os.sep),"D-only private write scope")
+need(not os.path.lexists(TOP.parent/"final-product-helper-inputs-v6") and not os.path.lexists(S/".scratch"),"Fresh native output and Source artifacts")
+approved=dict(plan);approved["reviewed"]=True;approved_raw=jb(approved)
+need(approved_raw.replace(b'"reviewed": true',b'"reviewed": false',1)==expected["final-product-helper-inputs-v6-plan.candidate.json"],"Only review flag changes")
+with APPROVED.open("xb") as f:f.write(approved_raw);f.flush();os.fsync(f.fileno())
+need(raw(APPROVED)==approved_raw,"Approved plan actual readback")
+result={"schema":"producer6-root-generated-data-review-v1","status":"GENERATED_DATA_REVIEWED_PLAN_APPROVED","source_commit":req["source_commit"],"source_tree":req["source_tree"],"source_file_count":4891,
+"actual_generated_files":[{"path":str(B/n),"bytes":len(b),"sha256":sha(b)} for n,b in sorted(expected.items())],
+"bound_file_set_exact":True,"input_files":4935,"commands":12,"work_seconds":3720,"parent_seconds":4100,
+"approved_plan":{"path":str(APPROVED),"bytes":len(approved_raw),"sha256":sha(approved_raw)},
+"source_payload_read":False,"cache_payload_read":False,"native_started":False,"full_qualification_granted":False}
+rb=jb(result)
+with RESULT.open("xb") as f:f.write(rb);f.flush();os.fsync(f.fileno())
+need(raw(RESULT)==rb,"Review receipt actual readback")
+print(json.dumps({"status":result["status"],"approved_plan":result["approved_plan"],"review_path":str(RESULT),"review_bytes":len(rb),"review_sha256":sha(rb),"generated_files":len(expected),"inputs":4935,"native_started":False}))

@@ -1,0 +1,70 @@
+{
+  "schema": "publication-recovery-inventory-author-DATA-review-v1",
+  "status": "RECEIVED_DATA_REVIEW_PASS",
+  "review_scope": "Frozen 262-row inventory with 46 exact gates; no materialization, renderer execution, native command or capture-payload read.",
+  "inventory": {
+    "bytes": 223870,
+    "sha256": "3566188d3ce81bd31af06236d2adad2cd4f730a18b8ed72056a66c7ccb61108a"
+  },
+  "submitted_review_source": {
+    "path": "review_inventory.py",
+    "bytes": 3455,
+    "sha256": "3668112b66a4b4223f5d0acccc97fae47c3f1fcdb56d9846760edba857d1a918",
+    "representation": "Preserved Python source text submitted to the original DATA interpreter invocation; not a native run artifact."
+  },
+  "original_DATA_invocation": {
+    "remote_process_session": 333732,
+    "tool_reported_finished": true,
+    "structured_result_received": true,
+    "exit_code_separately_exposed": false,
+    "rerun_performed_for_this_record": false
+  },
+  "observed_result": {
+    "status": "INVENTORY_SCHEMA_AND_ALL_PINNED_GATES_VERIFIED_AS_DATA",
+    "inventory": {
+      "bytes": 223870,
+      "sha256": "3566188d3ce81bd31af06236d2adad2cd4f730a18b8ed72056a66c7ccb61108a"
+    },
+    "required_plan_keys": 15,
+    "gates_checked": 46,
+    "input_rows": 262,
+    "future_originals_including_inventory": 263,
+    "external_exact_originals": 16,
+    "private_role_fingerprints_checked": 19,
+    "first_closed_measurements": 24,
+    "materializer_or_renderer_executed": false,
+    "command_capture_payload_read": false,
+    "source_payload_read": false,
+    "output_absent": true
+  },
+  "candidate_members": [
+    {
+      "path": "input-inventory.json",
+      "bytes": 223870,
+      "sha256": "3566188d3ce81bd31af06236d2adad2cd4f730a18b8ed72056a66c7ccb61108a"
+    },
+    {
+      "path": "README.md",
+      "bytes": 12951,
+      "sha256": "7fc420c8ca1cf357641bf2b769dcec724c8bddb0c5d5951b23d5dde8f5948258"
+    },
+    {
+      "path": "artifact-manifest.json",
+      "bytes": 4770,
+      "sha256": "5e05d4fd1a1169cd54d40690bde8959cf1e5ce36838163f398d6e61f108c1217"
+    }
+  ],
+  "public_checkpoint": "06ccdc2cd92711e4c84ba442712e009441c3d516",
+  "public_readback_sha256": "f202182431e78de95487f2a763bb1c79adafa6b1fae3a44d469f41795c391070",
+  "full_acceptance_granted": false,
+  "producer5_included": false,
+  "cleanup_performed": false,
+  "candidate_inventory_unchanged": true,
+  "publication_notes": {
+    "report_contains_no_machine_path_or_private_role_values": true,
+    "review_source_uses_original_approved_local_inventory_locator": true,
+    "review_source_requires_existing_transparent_path_role_representation_if_published": true,
+    "report_is_separate_from_the_263_planned_materialized_originals": true,
+    "root_must_receive_materialization_and_reconstruction_separately": true
+  }
+}

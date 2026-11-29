@@ -1,0 +1,71 @@
+"""Root metadata-only admission review of frozen checkpoint candidate-v2."""
+import hashlib,json,os,re,stat
+from pathlib import Path
+REC=Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1")
+TASK=REC.parent
+ROUTE=Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\functional-route-20261126")
+ROOT=REC/"acceptance-final-run-materializer-candidate-v2"
+OUT=REC/"acceptance-final-run-root-inventory-review-v2.json"
+def need(ok,msg):
+    if not ok:raise RuntimeError(msg)
+def ordinary(p):
+    need(p.is_absolute() and (p.is_relative_to(TASK) or p.is_relative_to(ROUTE)),"Fixed DATA input scope")
+    for q in (*reversed(p.parents),p):
+        st=q.lstat()
+        need(not stat.S_ISLNK(st.st_mode) and not getattr(st,"st_file_attributes",0)&0x400,"Ordinary DATA path")
+    need(p.is_file(),"Ordinary file")
+def read(p,sha,size=None):
+    ordinary(p);b=p.read_bytes()
+    need(hashlib.sha256(b).hexdigest()==sha and(size is None or len(b)==size),"Exact actual pin: "+str(p))
+    return b
+def pin(b):return {"bytes":len(b),"sha256":hashlib.sha256(b).hexdigest()}
+need(not os.path.lexists(OUT),"Fresh review output")
+mb=read(ROOT/"artifact-manifest.json","e38fa085e03bfde51afa6145332a98d49ed934ff3d3de5b92b50e118790f1d69",3711)
+m=json.loads(mb);seen={"artifact-manifest.json"};raws={};measurements=[{"path":"artifact-manifest.json",**pin(mb)}]
+for f in m["files"]:
+    need(Path(f["path"]).name==f["path"] and f["path"] not in seen,"Simple unique member")
+    seen.add(f["path"]);b=read(ROOT/f["path"],f["sha256"],f["bytes"]);raws[f["path"]]=b
+    measurements.append({"path":f["path"],**pin(b)})
+need(seen=={p.name for p in ROOT.iterdir()},"Exact frozen candidate set")
+need(len(seen)==8 and sum(f["bytes"] for f in measurements)==498859,"Eight actual files and exact total")
+p=json.loads(raws["input-inventory.json"])
+old=json.loads(read(REC/"acceptance-final-run-materializer-draft-v1"/"input-inventory.draft.json","62f2a189f9dde63907d3efcdb8891dd5e6d49cc690e18c987ce38c83cdc60714",208710))
+need(p["files"][:156]==old["files"] and p["gates"][:26]==old["gates"],"Exact old rows/gates, no rewriting history")
+need(len(p["files"])==273 and len(p["gates"])==49,"Complete catalogue")
+need(len({r["original_role_path"] for r in p["files"]})==273 and len({g["id"] for g in p["gates"]})==49,"Unique row/gate names")
+need(p["output"]==str(REC/"acceptance-final-run-evidence-v1") and not os.path.lexists(p["output"]),"Fresh fixed package output")
+for r in p["files"]:
+    path=Path(r["path"])
+    need(path.is_relative_to(TASK) or path.is_relative_to(ROUTE),"No held Source or unrelated acquisition")
+    need(not {".git",".scratch","private","go-build","go-mod"}.intersection(x.lower() for x in path.parts),"No resource payload inventory")
+    need(path.suffix.lower() not in {".exe",".dll",".syso",".zip",".gz",".xz",".tar",".7z",".png"},"No binary payload")
+    need("final-product-helper-inputs-v7" not in str(path) and "runtime-final-candidate-v7" not in str(path),"No next-run preparation in checkpoint")
+gates={};gate_summaries=[]
+for g in p["gates"]:
+    raw=read(Path(g["path"]),g["sha256"]);v=json.loads(raw)
+    for k,e in g["expected"].items():
+        need(k in v and type(v[k]) is type(e) and v[k]==e,"Exact typed original predicate: "+g["id"]+"/"+k)
+    gates[g["id"]]=v
+    summary={"id":g["id"],"path":g["path"],**pin(raw),"expected_keys":list(g["expected"])}
+    summary["simple_expected"]={k:e for k,e in g["expected"].items() if isinstance(e,(str,bool,int,float)) or e is None}
+    for k,e in g["expected"].items():
+        if isinstance(e,(dict,list)):summary[k+"_count"]=len(e)
+    gate_summaries.append(summary)
+for r in p["files"]:
+    need(r["gate"] in gates,"Every payload has an admitted gate")
+    if r["sha256"] is None and not r.get("pin_from_plan_role"):
+        need("cache-acceptance-stage-20261128-v59" in r["path"] and Path(r["path"]).name in {"launch.json","controller.stdout","controller.stderr"},"Only three closed stage59 first measurements")
+        v=gates[r["gate"]]
+        need(v.get("original_controller_reaped") is True and v.get("controller_capture_handles_closed") is True,"Original capture closure before first measure")
+private=read(REC/"acceptance-final-run-explicit-roles-candidate-v2.json","ec04c3570da2271d68a6c1f3b275b8d695704f3cfe76aa7e22dc820d1a0061d2",1281)
+need(set(json.loads(private))==set(p["required_roles"]) and len(p["required_roles"])==24,"Exact private role keys; values never emitted")
+materializer=read(REC/"final-evidence-materializer-candidate-v3"/"materialize_evidence.py","882ff10082583b99c46d276ccec56f329509d288bbd6cefcd48e3db8641578d3",17332)
+result={"schema":"checkpoint-root-inventory-admission-v2","status":"ACTUAL_METADATA_PINS_AND_TYPED_GATES_MATCH",
+"candidate_manifest":pin(mb),"candidate_members":measurements,"exact_candidate_set":True,
+"old_rows_unchanged":156,"old_gates_unchanged":26,"input_rows":273,"originals_with_inventory":274,"gates":gate_summaries,
+"private_role_keys":24,"private_values_published":False,"materializer":pin(materializer),
+"input_payloads_acquired":False,"native_execution":False,"materialization_executed":False,"full_acceptance_granted":False}
+raw=(json.dumps(result,indent=2)+"\n").encode()
+with OUT.open("xb")as f:f.write(raw);f.flush();os.fsync(f.fileno())
+need(OUT.read_bytes()==raw,"Review readback")
+print(json.dumps({"result":{"path":str(OUT),**pin(raw)},"plan_keys":list(p),"new_gates":gate_summaries[26:],"new_rows":[{k:r.get(k)for k in ("original_role_path","path","bytes","sha256","gate","kind","pin_from_plan_role")}for r in p["files"][156:]],"required_role_names":list(p["required_roles"]),"scope":"No input payload acquisition; pinned metadata controls only"}))

@@ -1,0 +1,60 @@
+$ErrorActionPreference='Stop'
+function Docs22SHA([string]$Path){$D=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($D.ComputeHash([IO.File]::ReadAllBytes($Path))).Replace('-','').ToLowerInvariant()}finally{$D.Dispose()}}
+function Docs22ByteSHA([byte[]]$Bytes){$D=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($D.ComputeHash($Bytes)).Replace('-','').ToLowerInvariant()}finally{$D.Dispose()}}
+$Route='@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\functional-route-20261126'
+$Source='@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\pub664-363b'
+$Recovery='@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1'
+$Stage=$Route+'\runs\cache-acceptance-stage-20261128-v55'
+$AuditPath=$Stage+'\independent-root-data-audit.json'
+$StageConfig=$Route+'\cache-acceptance-stage-20261128-v55.json'
+$Applied=$Recovery+'\final-tail-apply-v1-output'
+$FilesPath=$Applied+'\files.json';$PathsPath=$Applied+'\paths.txt';$ApplyReceipt=$Applied+'\apply-receipt.json'
+if((Docs22SHA $AuditPath)-cne '9e8abb887a7930054583ba6672fe9a80c950cc64bd4ac7afe4e4457ce20059ed' -or (Docs22SHA $StageConfig)-cne 'eb40ed2f737614a48ff4a6e9fd8c0179b43b149b90780ed63d2dbd73309f43fe' -or (Docs22SHA $FilesPath)-cne '5d5f54751845c0ee7e448dcc6401d5f0966bc33fed7ec6a06c7d60777e7e71f4' -or (Docs22SHA $PathsPath)-cne '9963b25c71fd27b7ffb49bf4ae7101f9c6ba7966c5f49240de7ac6c38d1ad9a1'){throw 'Checkpoint provenance pin mismatch'}
+$Audit=[IO.File]::ReadAllText($AuditPath)|ConvertFrom-Json
+if($Audit.status-cne 'PASS' -or $Audit.physical_complete-ne $true -or $Audit.commands_verified-ne 10){throw 'Stage55 original closure required'}
+$AppliedReceipt=[IO.File]::ReadAllText($ApplyReceipt)|ConvertFrom-Json
+if($AppliedReceipt.schema-cne'final-tail-data-apply-receipt-v1'-or$AppliedReceipt.status-cne'DATA_APPLIED_AND_VERIFIED'-or$AppliedReceipt.config_sha256-cne'693d303fe88bffd1199b6f0b4293ced880156f654cf9fa0b59648cb40ab22e5c'-or$AppliedReceipt.changed_paths-ne319-or$AppliedReceipt.new_files-ne318-or$AppliedReceipt.package_files-ne312-or$AppliedReceipt.record_files-ne6-or$AppliedReceipt.report_after.sha256-cne'23eb239c45ff8f41b29c3e6ce3c720d07afa3dd55d01a9aeb982ea15297a2343'-or$AppliedReceipt.paths.sha256-cne'9963b25c71fd27b7ffb49bf4ae7101f9c6ba7966c5f49240de7ac6c38d1ad9a1'-or$AppliedReceipt.files.sha256-cne'5d5f54751845c0ee7e448dcc6401d5f0966bc33fed7ec6a06c7d60777e7e71f4'){throw 'Actual applier receipt differs'}
+$Files=([IO.File]::ReadAllText($FilesPath)|ConvertFrom-Json).files
+if($Files.Count-ne 319){throw '319 file scope required'}
+$ByPath=@{};foreach($Row in $Files){if($ByPath.ContainsKey($Row.path)){throw 'Duplicate target path'};$ByPath[$Row.path]=$Row}
+$Names=[IO.File]::ReadAllLines($Stage+'\tail-staged-paths.stdout.txt')
+$Status=[IO.File]::ReadAllLines($Stage+'\tail-staged-status.stdout.txt')
+if($Names.Count-ne 319 -or $Status.Count-ne 319){throw 'Unexpected staged or worktree paths'}
+foreach($Line in $Names){$Part=$Line.Split([char]9,2);if($Part.Count-ne 2 -or -not $ByPath.ContainsKey($Part[1]) -or $ByPath[$Part[1]].path-cne $Part[1]){throw 'Staged path differs'};$Expected=if($Part[1]-ceq '.plans/2026-11/open-pr-integration-20261117.md'){'M'}else{'A'};if($Part[0]-cne $Expected){throw 'Unexpected staged operation'}}
+foreach($Line in $Status){$Path=$Line.Substring(3);$Expected=if($Path-ceq '.plans/2026-11/open-pr-integration-20261117.md'){'M  '}else{'A  '};if(-not $ByPath.ContainsKey($Path) -or $ByPath[$Path].path-cne $Path -or $Line.Substring(0,3)-cne $Expected){throw 'Unrelated or unstaged worktree change'}}
+$Index=@{}
+foreach($Line in [IO.File]::ReadAllLines($Stage+'\tail-staged-index.stdout.txt')){if($Line-cnotmatch '^([0-9]{6}) ([0-9a-f]{40}) 0\t(.+)$'){throw 'Non-stage-zero Git index'};$Index[$Matches[3]]=@{mode=$Matches[1];blob=$Matches[2]}}
+$Observed=[Collections.Generic.List[string]]::new();[long]$Total=0
+foreach($Row in $Files){
+ $Path=$Source+'\'+$Row.path.Replace('/','\');$Bytes=[IO.File]::ReadAllBytes($Path)
+ if($Bytes.Length-ne $Row.bytes -or (Docs22ByteSHA $Bytes)-cne $Row.sha256 -or $Row.path.EndsWith('.go',[StringComparison]::OrdinalIgnoreCase)){throw ('Published file bytes differ: '+$Row.path)}
+ $Header=[Text.Encoding]::UTF8.GetBytes('blob '+$Bytes.Length+[char]0)
+ $BlobBytes=[byte[]]::new($Header.Length+$Bytes.Length);[Array]::Copy($Header,0,$BlobBytes,0,$Header.Length);[Array]::Copy($Bytes,0,$BlobBytes,$Header.Length,$Bytes.Length)
+ $GitHash=[Security.Cryptography.SHA1]::Create();try{$Blob=[BitConverter]::ToString($GitHash.ComputeHash($BlobBytes)).Replace('-','').ToLowerInvariant()}finally{$GitHash.Dispose()}
+ if(-not $Index.ContainsKey($Row.path) -or $Index[$Row.path].mode-cne '100644' -or $Index[$Row.path].blob-cne $Blob){throw ('Git staged bytes differ: '+$Row.path)}
+ $Observed.Add($Path);$Total+=$Bytes.Length
+}
+if($Total-ne 81570475){throw 'Published byte total differs'}
+$Tree=[IO.File]::ReadAllText($Stage+'\tail-staged-tree.stdout.txt').Trim()
+if($Tree-cne 'c3619a81d5ec2943843c6b77fd72a15cafa28650'){throw 'Staged tree differs'}
+$ProofPath=$Recovery+'\final-tail-precommit-byte-identity-v1.json'
+$ConfigPath=$Route+'\cache-acceptance-commit-20261128-v22.json'
+if((Test-Path -LiteralPath $ProofPath)-or(Test-Path -LiteralPath $ConfigPath)){throw 'Fresh commit DATA outputs required'}
+$Proof=[ordered]@{schema='root-final-tail-precommit-v1';status='EXACT_STAGED_BYTES_VERIFIED';head_before='d92001d88a605a2286a146fea6ad2776fe6ce43d';staged_tree=$Tree;files=319;bytes=$Total;Git_blob_hashes_checked=319;mode='100644';new_files=318;modified_files=1;file_pins_sha256=(Docs22SHA $FilesPath);paths_sha256=(Docs22SHA $PathsPath);stage55_audit_sha256=(Docs22SHA $AuditPath);apply_receipt_sha256=(Docs22SHA $ApplyReceipt);foreign_report_suffix_sha256='9ac730a909babe9dcd4fedebaeb0417231a62de79912db7acc85c0d64d8a6ace';full_acceptance_granted=$false}
+[IO.File]::WriteAllText($ProofPath,($Proof|ConvertTo-Json -Depth 6)+[char]10,[Text.UTF8Encoding]::new($false))
+foreach($Path in @($AuditPath,$StageConfig,$FilesPath,$PathsPath,$ApplyReceipt,$ProofPath)){$Observed.Add($Path)}
+$Config=[ordered]@{
+ run='runs/cache-acceptance-commit-20261128-v22';source=$Source;head='d92001d88a605a2286a146fea6ad2776fe6ce43d';observed_files=$Observed.ToArray()
+ environment=[ordered]@{GIT_OPTIONAL_LOCKS='0';GIT_TERMINAL_PROMPT='0';GIT_NO_REPLACE_OBJECTS='1';GIT_NO_LAZY_FETCH='1'}
+ steps=@(
+  [ordered]@{name='tail-verify-staged-tree';argv=@('git','write-tree');timeout=30;stdout_contains=@($Tree)},
+  [ordered]@{name='commit-final-tail';argv=@('git','commit','-m','docs: preserve final acceptance tails and retained failure evidence','-m','Publish 448 reconstructed originals, six receiving and resource records, and the owned report update. Preserve r9 FAIL/UNKNOWN and historical failure scopes; the exact Source a816 still requires full qualification.');timeout=120},
+  [ordered]@{name='tail-commit-identity';argv=@('git','show','--format=raw','--no-patch','HEAD');timeout=30},
+  [ordered]@{name='tail-commit-index';argv=@('git','ls-files','--stage');timeout=30},
+  [ordered]@{name='tail-commit-status';argv=@('git','status','--porcelain=v1','--untracked-files=all');timeout=30},
+  [ordered]@{name='tail-commit-tree';argv=@('git','rev-parse','HEAD^{tree}');timeout=30;stdout_contains=@($Tree)}
+ )
+ root_review=[ordered]@{purpose='Commit exact 319-path evidence tail in existing draft PR664';byte_identity_sha256=(Docs22SHA $ProofPath);foreign_report_bytes_preserved=$true;no_code_change=$true;no_tests=$true;PR_merge=$false;full_acceptance_granted=$false}
+}
+[IO.File]::WriteAllText($ConfigPath,($Config|ConvertTo-Json -Depth 12)+[char]10,[Text.UTF8Encoding]::new($false))
+[ordered]@{config_sha256=(Docs22SHA $ConfigPath);identity_sha256=(Docs22SHA $ProofPath);observed_files=$Observed.Count;planned_commands=7;staged_tree=$Tree;files=319;bytes=$Total}|ConvertTo-Json
