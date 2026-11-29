@@ -299,6 +299,14 @@ func TestStdioOriginalFinalReplyPrecedesExit(t *testing.T) {
 	default:
 		t.Fatal("child exit published before final reply receipt")
 	}
+	settlement, err := h.StopObserved(context.Background())
+	if err != nil || !settlement.Complete() || !settlement.RootWait.Known || settlement.RootWait.ExitCode != 0 {
+		t.Fatalf("incomplete clean original exit: %+v / %v", settlement, err)
+	}
+	native := settlement.NativeSettlement.Snapshot()
+	if !native.AccountingKnown || !native.MembersExited || native.FinalActive != 0 || native.TerminalAction != "not-requested" {
+		t.Fatalf("clean original exit required forced Job termination: %+v", native)
+	}
 }
 
 func TestStdioOriginalDelayedReaderRetainsPendingAttempt(t *testing.T) {
