@@ -2092,7 +2092,7 @@ func TestWorkspaceRegisterSerena_NativePreparationProducerToTerminalFrame(t *tes
 	}
 	t.Cleanup(func() { serenaRegisterReconcileFn = previousReconcile })
 	workspace := makeWorkspaceDir(t, fx.deps.stateDir, []string{"python"})
-	if _, err = runWorkspaceCmd(t, "register", workspace, "--backend", "serena"); err != nil {
+	if _, err = runWorkspaceCmd(t, "register", workspace); err != nil {
 		t.Fatalf("original workspace producer: %v", err)
 	}
 	if len(responses) != 1 || responses[0].SerenaOrphansRepaired != 1 {
