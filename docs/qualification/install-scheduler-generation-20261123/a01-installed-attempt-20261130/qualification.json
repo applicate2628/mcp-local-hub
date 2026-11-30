@@ -1,0 +1,1185 @@
+{
+  "schema": "a01-installed-attempt-public-data-v1",
+  "status": "ACTUAL_A01_FAIL_INDEPENDENT_AFTER_RECEIVED",
+  "installed_acceptance": false,
+  "publication_target": {
+    "repository": "applicate2628/mcp-local-hub",
+    "pull_request": 660,
+    "branch": "fix/scheduler-hidden-task-lookup-20261119",
+    "root_declared_base_commit": "258f41aa74f68931c96d772da4c940a5f37f0bbb"
+  },
+  "applicability": {
+    "product_source_commit": "c9e3be924f32a0e639ef0ac94234f9a586f0fa7a",
+    "product_invocations": 1,
+    "prelaunch_failures": 2,
+    "product_retry": false,
+    "recovery": false,
+    "source_change_in_this_packet": false,
+    "functional_rerun_for_this_packet": false,
+    "public_branch_whole_qualification_transferred": false,
+    "caller_ids_are_product_transaction_ids": false,
+    "private_configuration_payloads_included": false
+  },
+  "expected_bundle": {
+    "build_id": "646d30cf19ae4959b1896911d2fde9d9",
+    "registry_projection_sha256": "4b90539cb5458a4e2026ace9d736452b117f8a5a0c2fdbcabbcf78aaace81228",
+    "canonical_entry_sha256": "1245382fd5e31d4ec25139e9305b2e4870ec5ab426c538408194627ecd726b83",
+    "product_sha256": "6f588ecabcc6de6e507b52ad47a6f8b78bd3991636e0438c6cef677dd59e885e",
+    "identity_sha256": "f7d643afa69ae73249ad9e456bd5fdec43b48ef7a0f568eaaab4b64e94d3da70",
+    "version": "0.4.67+qa.20261130",
+    "commit": "c9e3be924f32a0e639ef0ac94234f9a586f0fa7a",
+    "build_date": "2026-11-30T01:44:46Z",
+    "machine": 34404,
+    "command": [
+      "<ordinary-built-entry>",
+      "setup",
+      "--clean"
+    ],
+    "ordinary_getter_sha256": "beff5432f1d7dbd5045e4c1ce0a0cc3f56383ef0ab4f5e19d6039c5b1e671f3e",
+    "path_binding": "Exact private paths were bound by the retained before request; only logical roles are public."
+  },
+  "phases": [
+    {
+      "id": "prelaunch-1",
+      "original_role": "prelaunch_quote_failure",
+      "terminal_exit": 1,
+      "product_invocations": 0,
+      "cause": "Shell-carried JSON failed decoding before runpy entered the one-invocation driver.",
+      "observation": "Original terminal exit received; intended Product output directory absent at that observation."
+    },
+    {
+      "id": "prelaunch-2",
+      "original_role": "prelaunch_environment_failure",
+      "terminal_exit": 1,
+      "product_invocations": 0,
+      "cause": "Unchanged foreground caller constructor rejected inherited MCPHUB_ overrides before operation.start.",
+      "observation": "Failed output/tmp retained. Their existence is not a Product invocation."
+    },
+    {
+      "id": "product",
+      "original_role": "foreground_receipt",
+      "terminal_exit": 1,
+      "product_invocations": 1,
+      "status": "FOREGROUND_FAILED",
+      "no_termination_or_retry_issued": true
+    },
+    {
+      "id": "in-driver-after",
+      "original_role": "after_precommand_failure",
+      "status": "FAIL",
+      "commands": 0,
+      "getter_invocations": 0,
+      "product_invocations": 0,
+      "cause": "Original guard rejected the unavailable attached hidden console before command admission."
+    },
+    {
+      "id": "independent-after",
+      "original_role": "after_getter_receipt",
+      "status": "AFTER_DATA_RECEIVED_FOREGROUND_FAILED",
+      "commands": 1,
+      "getter_exit_code": 1,
+      "product_invocations": 0,
+      "outer_status": "PASS",
+      "outer_meaning": "The original DATA command and expected failure were received; the Product and getter outcomes remain failed."
+    }
+  ],
+  "admission": {
+    "disposition_status_when_issued": "READY_FOR_ONE_A01_INVOCATION",
+    "current_status_is_the_later_A01_failure": true,
+    "fleet": {
+      "application_rows": 39,
+      "fresh_user_stop_intents": 37,
+      "existing_active_user_disabled_preserved": 2,
+      "retained_system_roles": [
+        "route-front",
+        "legacy workspace-weekly-refresh"
+      ],
+      "backend_run_hold_present": false,
+      "actual_public_Stop_commands": 37,
+      "actual_public_Stop_commands_all_exit_zero": true,
+      "stop_outer_commands": 39,
+      "stop_outer_streams": 78,
+      "stop_outer_original_receiving": "CLOSED"
+    },
+    "legacy_stop_watermarks": {
+      "old_count": 27,
+      "current_count": 1,
+      "removed": 26,
+      "removed_are_target_stops": true,
+      "retained_role": "route-front",
+      "retained_full_record_equal": true,
+      "raw_equality": false,
+      "expected_normalization_matches": true,
+      "rule": "old LegacyStopWatermarks excluding keys now present in Stops",
+      "earlier_raw_equality_failure_preserved": true,
+      "source_functions": [
+        "normalizeAbsentOnlyStopWatermarks",
+        "mutateStopSubBlockWithPrearm"
+      ]
+    },
+    "current_control_sha256": {
+      "intent": "8966dc5077ab9b716764b0079ba4f9ea7e894bdd28e177d7822a0eaf9e09a799",
+      "registry": "6d461ffc7b4090be431ea9ecf5af1c5205118ee5b42e606e40fb59673460452a",
+      "preferences": "8f4e24dbfbe97310559f95360c34167d3ee09ba71fb514871da65579bc0a1bc9"
+    },
+    "registry": {
+      "workspace_rows": 9,
+      "weekly_refresh_true_rows": 0
+    },
+    "path_metadata": {
+      "saved_workspace_endpoints": 7,
+      "B_role_operands": 27,
+      "distinct_path_and_ancestor_entries": 50,
+      "sequential_snapshots": 2,
+      "snapshots_matched": true,
+      "A_B_comparisons": 189,
+      "equal_or_ancestor_A_B_relations": 0,
+      "reparse_entries_observed": 0,
+      "full_fleet_admission_from_path_comparison": false,
+      "scope": "Selected endpoints and lexical ancestors only; no descendant census, future routing guarantee or HELD release."
+    },
+    "backup": {
+      "historical_full_backup_preserved": true,
+      "manifest_sha256": "3fc998da251ef5fbedb550f571f9b70f2567b4defbe80a272c4f5f2283e4ad25",
+      "current_selected_records": 199,
+      "deltas_from_historical_comparison": 32,
+      "directory_write_time_only_deltas": 31,
+      "changed_current_Codex_target": 1,
+      "changes_between_current_passes": 0,
+      "current_comparison_output_sha256": "252ec3d1c34db615bc46cec0bf7bf4e60d3609be96d8b498fe0820e02578b8e6",
+      "old_Codex_content_bytes": 48527,
+      "current_Codex_content_bytes": 48537,
+      "current_Codex_content_sha256": "650ca5f93f6ad0ae7c97b1877e0ed066c91eecd012f3c7fbd8113dab85581600",
+      "supplement_files": 20,
+      "supplement_bytes": 54138,
+      "full_backup_cohorts_recopied": false,
+      "full_backup_population_rehashed": false,
+      "access_times_excluded": true,
+      "automatic_restore": false,
+      "first_comparison_failure_preserved": true,
+      "first_comparison_failure_receipt_sha256": "f739035da25332dd596950b6dd96d99f620f339638bda18e33606b3d03e2ae61",
+      "scope": "Selected current bytes/typed absence, task XML/security metadata and registry were compared. The current Codex change received a separate exact supplement; root directory timestamp deltas remain recorded. No full-host equality, age-expiry or automatic invalidation rule."
+    },
+    "quiet_observation": {
+      "original_reservations_released": true,
+      "authority_transferred_to_Product": false,
+      "scope": "Absence was received only while those original reservations were held; Product must acquire and validate its own reservation and full aggregate prerequisites."
+    },
+    "prerequisite_receipts": {
+      "before_outer": "f77970fec8684a43a0487a5931a4d114b918e57b0e4f0bae6e8c989e85526c82",
+      "before_getter": "0f37e085ad3280ddec464731180f0cca8071025081e41cc20255b6010a5b1e0b",
+      "canonical_paths": "03bd41b1ff271e19faadc67244a49ca06075e25583630bae42d168bfc43e09de",
+      "registry": "5dc18889cd00acc594ba7dbd94b4c428a64dc2b44353d8aa3e39bc11dc452ba2",
+      "current_backup_comparison": "97481583909ef5b80df0b86efe8fa8a3da25358636dec0c9d9a23a6428e17c00",
+      "historical_full_backup": "a1d7bfa3c4d42de6608868ff65d6ef7790ff00bdb06f947466d3e9211beb2885",
+      "current_codex_supplement": "e57909db3f2e5bd7a644931c985350d6ccafe12480ab0b68a9640695a307d9f1",
+      "quiet_observation_released": "d0d869cf7d1ef890a5b1e77990d7621be83bcf8d2f5afc04d38bc9109a2b53d1",
+      "stop37": "c73a19253bd69a19eaf75de95ef807f3811da120b51a25fdd170de83dc13a604",
+      "stop37_readback": "e1e4ee7fd45ead5ae22d88094af146c94be13e7eb6450709e9a632a3789198a0"
+    },
+    "late_B_status": {
+      "r15_parent_state": "deadline-exceeded-original-retained",
+      "terminal_exit_received": false,
+      "parent_capture_files_closed": false,
+      "physical_complete": false,
+      "original_failure_reclassified": false,
+      "evidence_kind": "Root read-only text snapshot; no new native hash",
+      "logical_snapshot": "b-r15-late-parent-control-20261130-root-v1.json",
+      "scope": "Residual status only; no PID action or HELD release."
+    }
+  },
+  "foreground": {
+    "state": "FOREGROUND_CLOSED",
+    "result": "FOREGROUND_FAILED",
+    "original_wait_received": true,
+    "exit_code": 1,
+    "popen_context_exited": true,
+    "original_object_retained": false,
+    "native_process_handle_close_observed": false,
+    "work_seconds": 600,
+    "work_deadline_exceeded": false,
+    "interrupted": false,
+    "capture_scope": "original-file extent after foreground receipt; no descendant-writer absence proof",
+    "descendant_writer_absence_proved": false,
+    "stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "closed": true,
+      "data_received": true
+    },
+    "stderr": {
+      "bytes": 179,
+      "sha256": "7352275f92feb825b7915bf969d9b462bd05487f5b87a97b18108d09520c325f",
+      "closed": true,
+      "data_received": true,
+      "text_normalized": "error: reserve absent prior aggregate before Product transfer: original aggregate GUI reservation unavailable\nE_WINDOWS_PRODUCT_RECOVERY_PENDING: prior GUI settlement unconfirmed",
+      "text_projection": "Display text normalizes line endings and omits the terminal newline; byte count and SHA-256 identify the original binary capture."
+    },
+    "errors": [],
+    "no_termination_or_retry_issued": true,
+    "transaction_peer_recovery_acceptance": "NOT_EVALUATED"
+  },
+  "source_diagnosis": {
+    "source_commit": "c9e3be924f32a0e639ef0ac94234f9a586f0fa7a",
+    "source_pins": [
+      {
+        "path": "internal/cli/install_migration_wiring_windows.go",
+        "bytes": 228213,
+        "sha256": "789b43b3f3999576d3a1865a360098a589898fa73758a89d41e33d03d9a8d037",
+        "git_blob": "643f3d733c878af1be715f981aab05a77e2fecd5"
+      },
+      {
+        "path": "internal/cli/windows_product_aggregate_qualification_windows.go",
+        "bytes": 19459,
+        "sha256": "1a3ad58dc8571c35e4e667822441807bde7777d17c6fc40ebdc5b9b789c648dd",
+        "git_blob": "dcd5fc6a7e165a8f377becc2d9452d270c7bbb5e"
+      },
+      {
+        "path": "internal/cli/upgrade_committed_recovery_windows.go",
+        "bytes": 30777,
+        "sha256": "be18a8f2f6dd32e2dc8b046287833ae70b68afe72e9c58536a0b26ee06f63536",
+        "git_blob": "b9fd596ba3d31daa44ca73db1ebc4cd8f95e415a"
+      },
+      {
+        "path": "internal/gui/gui_owner_lifecycle.go",
+        "bytes": 16485,
+        "sha256": "3cc1f14e9d3e04758461eb6b577ef4aec51ebff90e03ec155d71e56e770f8760",
+        "git_blob": "865e9d39532e21c16e2e7b3a3dc0e0302f3b32aa"
+      }
+    ],
+    "decisive_locations": [
+      {
+        "path": "internal/cli/install_migration_wiring_windows.go",
+        "lines": "2033-2040",
+        "finding": "The actual aggregate pre-transfer failure returns here."
+      },
+      {
+        "path": "internal/cli/windows_product_aggregate_qualification_windows.go",
+        "lines": "42-114",
+        "finding": "Both default reservation callbacks are supplied; the observed message is joined with the original cause and original close result."
+      },
+      {
+        "path": "internal/cli/install_migration_wiring_windows.go",
+        "lines": "1129-1153, 1300-1321",
+        "finding": "First absence, exact acquisition and second absence share a typed carrier whose Error text omits the discriminating fields and private cause."
+      },
+      {
+        "path": "internal/cli/upgrade_committed_recovery_windows.go",
+        "lines": "84-128, 209-228",
+        "finding": "The actual return bypasses the existing closed-field recovery projection."
+      }
+    ],
+    "default_callbacks_present": true,
+    "terminal_tombstone_zero_port_supported": true,
+    "new_Product_Prepare_reached_via_this_return": false,
+    "new_Product_promotion_stop_start_reached_via_this_return": false,
+    "earlier_possible_effects": [
+      "Retirement of a valid old rolled-back transaction",
+      "Owned untransferred staging",
+      "Task rollback-store and migration-lock acquisition",
+      "Fixed prerequisite lock-leaf creation"
+    ],
+    "actual_reservation_step": "UNKNOWN",
+    "inner_prerequisite": "UNKNOWN",
+    "exact_lock_contention": "UNKNOWN",
+    "reservation_release_result": "UNKNOWN",
+    "source_order_is_not_full_after_state_proof": true,
+    "diagnostic_candidate_retained_separately": true,
+    "diagnostic_candidate_applied": false,
+    "diagnostic_candidate_functionally_tested": false,
+    "functional_cause_resolved": false,
+    "data_preparation_receipt_sha256": "8a74380f82b91e321ccaab404bae38b07a8787f93c6139dc0dd76b949ef34694",
+    "diagnostic_candidate": {
+      "target": "internal/cli/install_migration_wiring_windows.go",
+      "preimage_bytes": 228213,
+      "preimage_sha256": "789b43b3f3999576d3a1865a360098a589898fa73758a89d41e33d03d9a8d037",
+      "proposed_bytes": 228250,
+      "proposed_sha256": "6f0f7dc7e5484643302c878065cf7846c6d4432e7fa0d0819fdae2e656beca65",
+      "patch_bytes": 624,
+      "patch_sha256": "9196ec495d668363fe1dfd5d2754b96384dedd12c329722a8aa096972b005a42",
+      "method": "Route the actual pre-transfer error through the existing ordinaryWindowsProductRecoveryError projection; preserve the outer context and original cause chain.",
+      "existing_prefix_added": "v0.5 upgrade: recover Windows product pair:",
+      "applied": false,
+      "functionally_executed": false,
+      "production_source_included_in_this_packet": false,
+      "functional_cause_resolved": false
+    }
+  },
+  "after": {
+    "original_role": "after_getter_stdout",
+    "phase": "after",
+    "started_at": "2026-11-30T17:27:52.8297719Z",
+    "finished_at": "2026-11-30T17:27:53.0980575Z",
+    "data_accepted": false,
+    "original_invocation_authority": false,
+    "binding_sha256": "a9dd327d6eba8102855e6f005a0ad593e4df44bc01fd6a1bc9b002a729a79340",
+    "baseline_binding_matches": true,
+    "baseline_invocation_matches": true,
+    "baseline_captured_at": "2026-11-30T15:59:03.0512465Z",
+    "fresh_transaction": false,
+    "stable_receipt_and_recovery": true,
+    "receipt": {
+      "bytes": 1473,
+      "sha256": "987a62fa146c865c5588e8e0a0f35d3dadbdfbba59d62db3e33ca3218853b832",
+      "transaction_id": "40f3a26d38c601b3ff3471e3ad1cbe5c",
+      "unchanged_from_before": true,
+      "artifact": {
+        "role": "product",
+        "subsystem": 2,
+        "machine": 34404,
+        "version": "0.4.67",
+        "commit": "b01b4969940bf3a3d8cc36f39e35de0043857081",
+        "build_date": "2026-11-24T19:32:51Z",
+        "sha256": "adfcfaa0c534650489f20c869251df84e527cd15880700ee2f71bb7022be2219"
+      }
+    },
+    "recovery": [
+      {
+        "leaf": "windows-product-recovery-v3.json",
+        "before_state": "absent",
+        "first_state": "absent",
+        "final_state": "absent",
+        "policy_qualified": true,
+        "absence": "leaf-not-found",
+        "full_present_schema_validation_claimed": false
+      },
+      {
+        "leaf": "windows-product-pair-recovery-v1.json",
+        "before_state": "absent",
+        "first_state": "absent",
+        "final_state": "absent",
+        "policy_qualified": true,
+        "absence": "leaf-not-found",
+        "full_present_schema_validation_claimed": false
+      },
+      {
+        "leaf": "windows-product-aggregate-rollback-pending-v1.json",
+        "before_state": "absent",
+        "first_state": "absent",
+        "final_state": "absent",
+        "policy_qualified": true,
+        "absence": "leaf-not-found",
+        "full_present_schema_validation_claimed": false
+      }
+    ],
+    "events": {
+      "published_exact": false,
+      "pending_directory_enumerated": false,
+      "carriers": [
+        {
+          "kind": "active",
+          "state": "present",
+          "sha256": "1ada31c63e22de2079a42758e12d74dd14f7e35db845ba31cdbeaad52672c726",
+          "exact_matches": 0,
+          "incomplete_tail": false
+        },
+        {
+          "kind": "rotated",
+          "state": "present",
+          "sha256": "71468dca42b9939819f0053f38bb6d666843bfb8f0232874ea1088cc46fd093a",
+          "exact_matches": 0,
+          "incomplete_tail": false
+        },
+        {
+          "kind": "pending",
+          "state": "absent",
+          "sha256": null,
+          "exact_matches": 0,
+          "incomplete_tail": false
+        }
+      ]
+    },
+    "peer": {
+      "accepted": false,
+      "first_owner_observed": true,
+      "first_owner_resources_finalized": true,
+      "final_owner_observed": false,
+      "final_owner_resources_finalized": false,
+      "native_identity_accepted": false,
+      "errors": [
+        "first owner: supervisor IPC unavailable"
+      ]
+    },
+    "errors": [
+      "expected receipt: decoded receipt differs from one or more exact expected bundle fields",
+      "freshness: receipt transaction or original exact event already existed before invocation",
+      "event publication: exact complete receipt event not observed in pending, active or rotated carrier",
+      "current peer: independent native peer/readiness readback not accepted"
+    ],
+    "resource_receiving": {
+      "file_observations": 11,
+      "acquired_owned_resources": 30,
+      "all_acquired_owned_closed": true,
+      "all_files_resources_finalized": true,
+      "all_cleanup_errors_empty": true
+    },
+    "getter_original_native_io": {
+      "schema": "ordinary-original-native-io-completion-v1",
+      "lifecycle_state": "CLOSED",
+      "native": {
+        "direct_exit_code": 1,
+        "direct_reaped": true,
+        "active_zero": true,
+        "job_terminated": false,
+        "handles_closed": true,
+        "issues": []
+      },
+      "original_readers_joined": true,
+      "original_input_writer_joined": true,
+      "streams": {
+        "stdout": {
+          "worker_complete": true,
+          "eof": true,
+          "pipe_close_returned": true,
+          "capture_close_returned": true,
+          "error": null,
+          "bytes_seen": 25368,
+          "bytes_stored": 25368,
+          "limit_exceeded": false
+        },
+        "stderr": {
+          "worker_complete": true,
+          "eof": true,
+          "pipe_close_returned": true,
+          "capture_close_returned": true,
+          "error": null,
+          "bytes_seen": 0,
+          "bytes_stored": 0,
+          "limit_exceeded": false
+        }
+      },
+      "stdin": {
+        "worker_complete": true,
+        "input_eof": true,
+        "pipe_close_returned": true,
+        "input_close_returned": true,
+        "error": null,
+        "bytes_read": 2005,
+        "bytes_written": 2005
+      }
+    }
+  },
+  "current_reservation_file_data": {
+    "status": "CURRENT_FIXED_FILE_DATA_RECEIVED",
+    "data_accepted": true,
+    "source_commit": "c9e3be924f32a0e639ef0ac94234f9a586f0fa7a",
+    "observed_started_utc": "2026-11-30T17:55:29.644597Z",
+    "observed_finished_utc": "2026-11-30T17:55:29.656445Z",
+    "work_budget_ms": 35000,
+    "run_receipt": {
+      "bytes": 59708,
+      "sha256": "4ba50972d6d66f13f6d88c8ff9ca61ef329a8fe4ddf8c6cacfd4b209bbc8e4e7"
+    },
+    "stdout": {
+      "bytes": 24197,
+      "sha256": "f0be8c015b149a24f6eee90750d5576ca330c20e0ecc5d20a67b225a15261a8b"
+    },
+    "stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "artifact": {
+      "bytes": 11714048,
+      "sha256": "5cd0293530bebf7e9a46eea7048fb40921a50e7c634f424b3ea35c5d57c34f9c",
+      "measurement": "Original artifact command before observer invocation",
+      "measurement_stdout_sha256": "8b4ee38b8badbb162e274eb40762ba4dbc7bda336029bc8701c6603b06142cdb"
+    },
+    "observer_input_binding": {
+      "config_sha256": "584b44242d1025d125746faeac3fd0cda9bc6733ef62bdd75952791aad5a0d35",
+      "unique_input_files": 28,
+      "repeated_binding_steps": [
+        "admit-reservation-filedata-inputs",
+        "build-reservation-filedata",
+        "reservation-filedata-artifact",
+        "current-reservation-filedata"
+      ],
+      "all_four_bindings_equal": true,
+      "build_tag": "a01_getter",
+      "fixture_state_path_tag_used": false,
+      "input_pins": [
+        {
+          "role": "observer/main_windows.go",
+          "bytes": 6837,
+          "sha256": "955eafdefaecb17647b575107eefd74ef005122c3fd3fd2c4be0effea7597d5b"
+        },
+        {
+          "role": "observer/bridge/api_reservation_data_windows.go",
+          "bytes": 574,
+          "sha256": "c325bbc806933d68a2be82ac8a72d91b27262461a97338884604b14c8d1a3744"
+        },
+        {
+          "role": "observer/bridge/gui_reservation_data_windows.go",
+          "bytes": 430,
+          "sha256": "f12a5a2bc1cf517a80381b5ab2a9d0a17c4c00b7e5435a247645fbefdbf51ddb"
+        },
+        {
+          "role": "observer/go.mod",
+          "bytes": 57,
+          "sha256": "74e3b8540493e83c835724caeaed7b3bfafe8439034db81a4cd3f0ec8e167b02"
+        },
+        {
+          "role": "observer/go.work",
+          "bytes": 74,
+          "sha256": "b7a3d5bcb1cfb064b987d72e9bab73a566292a6f1908172575b9ca8b56cffe5e"
+        },
+        {
+          "role": "observer/admit_inputs.py",
+          "bytes": 517,
+          "sha256": "0e6038fde2d4bb3fa1e88b598b681b9aee76e789c88738bca9e1ddb926a3c139"
+        },
+        {
+          "role": "observer/overlay.json",
+          "bytes": 738,
+          "sha256": "028ddd98e53ee9be1a1ce899d3159808e65f600c6f2b9e1e6d330e2f9ff93fc5"
+        },
+        {
+          "role": "qualified-getter/bridge/a01_getter_bridge_windows.go",
+          "sha256": "8d64a1e402c4cabd163656e843143fc61f1002bdd7a1c31fdd6bf15df0495ed7"
+        },
+        {
+          "role": "original-transport/run_wave_commands_v2.py",
+          "sha256": "74ddf8a3610dc6c8f1bfcda4dbc349833bf334baf0f695999196fe5bd340b5fe"
+        },
+        {
+          "role": "original-transport/guard-custody.py",
+          "sha256": "56d6ccee190472cbdacd5f0ec5f7636df3487f27ec208e0776c20c12a22b72f2"
+        },
+        {
+          "role": "complete-source/windows-product-artifacts.json",
+          "sha256": "5e979049615428188bc345c1f08e1e58a10a3d29e498d41abec98cd05b91839f"
+        },
+        {
+          "role": "observer/input-pins.json",
+          "bytes": 1947,
+          "sha256": "9588a6f4adf94ab640e9e5057508015d21f0db7192538db52ad8e04684d10a40"
+        },
+        {
+          "role": "complete-source/go.mod",
+          "sha256": "6d61e480d392b8ff20530467851e45d92c01bbde65468796f013d7eb30315392"
+        },
+        {
+          "role": "complete-source/go.sum",
+          "sha256": "61f4a30f006f3bc99b1d2500646d9fd381c3c8d72050ca76dce2f9321c3ecae2"
+        },
+        {
+          "role": "complete-source/internal/api/state_paths.go",
+          "sha256": "45c781c52db1e26615091bc58ea332173360098bbef0fa8b811139cad7c4035a"
+        },
+        {
+          "role": "complete-source/internal/api/state_paths_prod.go",
+          "sha256": "72426da0181b64a196efd4bc00404cd45ac3330862195f555dc5797e8f4e49da"
+        },
+        {
+          "role": "complete-source/internal/api/state_paths_windows.go",
+          "sha256": "455ecfc0d2b388d7e9e4bf87163d8e07055cbf678881b18bc85a8fe6d1d21395"
+        },
+        {
+          "role": "complete-source/internal/api/state_read_observation.go",
+          "sha256": "a513f7e462c234509418077241fcb6b7da47d8418d1ec719015b5aba38cc2578"
+        },
+        {
+          "role": "complete-source/internal/api/state_read_policy_observation.go",
+          "sha256": "32b1b1356ebaf5db603f4fab59678085bb0182fdc1bc9555f0cab92bbbf3013b"
+        },
+        {
+          "role": "complete-source/internal/api/hub_mcp_state_read_inode_windows.go",
+          "sha256": "bd2a4063b72fee4f2bbbf5216003d78dc16fa93e9016628d02bd3ee02290bf18"
+        },
+        {
+          "role": "complete-source/internal/api/hub_mcp_state.go",
+          "sha256": "ec0525a4ceaef9920008ea7432d255332a5f60fded26b6ed43b81125172762dc"
+        },
+        {
+          "role": "complete-source/internal/api/state_read_caps.go",
+          "sha256": "a7aa42002ba2796485630bf5daec370f83967bc656a6c5814b9d1caea9da6c3a"
+        },
+        {
+          "role": "complete-source/internal/api/hub_mcp_control.go",
+          "sha256": "6d4afd7cebbe5a3f391ad0a3d241df235cf332d60008bab50903c8bc852e3015"
+        },
+        {
+          "role": "complete-source/internal/api/hub_mcp_route_qualification.go",
+          "sha256": "4fe7be44f7eda889d3aaa2d92abeb3f44d373265304df78c2a2bf4fba75507f2"
+        },
+        {
+          "role": "complete-source/internal/gui/paths.go",
+          "sha256": "3b296b219a614c0d6ee6f3afc77a7995a5476562acd02370efec73f59f649646"
+        },
+        {
+          "role": "complete-source/internal/gui/gui_owner_lifecycle.go",
+          "sha256": "3cc1f14e9d3e04758461eb6b577ef4aec51ebff90e03ec155d71e56e770f8760"
+        },
+        {
+          "role": "complete-source/internal/gui/gui_restart_record.go",
+          "sha256": "553e8b6d6e84296b6ea071eb591ba4f1fd4ff36165165a3c3f4c6cd11e248f0c"
+        },
+        {
+          "role": "complete-source/internal/cli/install_upgrade.go",
+          "sha256": "97582555f1a276549b63e7eb96c5c8074dd6957dc0ae0bbb182f19640d87a7a7"
+        }
+      ]
+    },
+    "original_receiving": {
+      "commands": 5,
+      "streams": 10,
+      "all_commands_exit_zero": true,
+      "all_commands_closed": true,
+      "native_errors": [],
+      "all_direct_processes_reaped": true,
+      "all_active_job_counts_zero": true,
+      "job_termination_used": false,
+      "all_native_handles_closed": true,
+      "all_output_readers_eof_and_closed": true,
+      "all_capture_sinks_closed": true,
+      "output_limits_exceeded": false
+    },
+    "observations": {
+      "file_observations": 10,
+      "acquired_owned_resources": 40,
+      "all_acquired_owned_resources_closed": true,
+      "all_resources_finalized": true,
+      "all_read_policy_qualified": true,
+      "all_observations_complete": true,
+      "errors": [],
+      "all_contents_and_presence_equal": true
+    },
+    "files": [
+      {
+        "role": "gui_owner",
+        "leaf": "gui.pidport",
+        "state": "present",
+        "bytes": 180,
+        "sha256": "74f7b40160c9e573875bfba9eb5c346f781ba770ad9a8ee792379ef3626fe699",
+        "stable_two_reads": true,
+        "decode_state": "accepted",
+        "production_decoder": "gui.decodeGUIOwnerRecord",
+        "safe_selected_value": {
+          "version": 2,
+          "state": "tombstone",
+          "port": 0
+        },
+        "read_limit_bytes": 1048576
+      },
+      {
+        "role": "gui_restart",
+        "leaf": "gui-restart.json",
+        "state": "present",
+        "bytes": 574,
+        "sha256": "52dbb2826da9d3467efe97dced2bc71b25422bec67db6f20a6d1cea7ef63929d",
+        "stable_two_reads": true,
+        "decode_state": "accepted",
+        "production_decoder": "gui.decodeHandoffMarkerRead",
+        "safe_selected_value": {
+          "version": "3.1",
+          "phase": "committed"
+        },
+        "read_limit_bytes": 1048576
+      },
+      {
+        "role": "hub_endpoint",
+        "leaf": "hub-mcp.endpoint.json",
+        "state": "present",
+        "bytes": 224,
+        "sha256": "365b2fbcd43162cc01a8375992627e27cc6d156897b5bd881ee22189817afcd6",
+        "stable_two_reads": true,
+        "decode_state": "accepted",
+        "production_decoder": "api.decodeHubRouteEndpoint",
+        "safe_selected_value": {
+          "port": 10275
+        },
+        "read_limit_bytes": 256
+      },
+      {
+        "role": "hub_reload_token",
+        "leaf": "hub-mcp-control.token",
+        "state": "present",
+        "bytes": 65,
+        "sha256": "81e3e1b5ce307ac41f2fa18cf86237af96ca98285cab427286108e0e82763d6e",
+        "stable_two_reads": true,
+        "decode_state": "not_applicable",
+        "read_limit_bytes": 65
+      },
+      {
+        "role": "hub_lock",
+        "leaf": "hub-mcp.lock",
+        "state": "present",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stable_two_reads": true,
+        "decode_state": "not_applicable",
+        "read_limit_bytes": 1048576
+      }
+    ],
+    "boundaries": {
+      "full_reservation_accepted": false,
+      "historical_failed_phase_reconstructed": false,
+      "write_access_or_lock_ownership_proved": false,
+      "process_or_socket_query_performed": false,
+      "product_or_recovery_invoked": false,
+      "original_A01_pass": false
+    },
+    "scope": "Two sequential qualified original reads per fixed leaf, with production byte decoders and actual Close evidence. All five leaves were present; the current missing-leaf hypothesis is unsupported. These observations do not establish port occupancy, lock ownership, write access, full reservation admission, prior bytes at the failed invocation or its exact failing phase. Equal snapshots do not exclude intervening or concurrent writers."
+  },
+  "current_hub_port_data": {
+    "status": "CURRENT_PORT_COMPONENT_DATA_RECEIVED",
+    "data_accepted": true,
+    "source_commit": "c9e3be924f32a0e639ef0ac94234f9a586f0fa7a",
+    "observed_started_utc": "2026-11-30T18:08:26.4702791Z",
+    "observed_finished_utc": "2026-11-30T18:08:26.5157145Z",
+    "work_budget_ms": 35000,
+    "run_receipt": {
+      "bytes": 63914,
+      "sha256": "363297da780b9246738e1071f1804e8a55d792a4934d69ba75d5be43fe729e2d"
+    },
+    "stdout": {
+      "bytes": 10290,
+      "sha256": "692ef7ebc59d41dcdd0ebafd8cf87c04f3107711009a18d7503813f419608a2a"
+    },
+    "stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "artifact": {
+      "bytes": 9637888,
+      "sha256": "0486d18d4ab6d463223b156f48307c76986115b9a376cab71a5bc02ea4628bed",
+      "measurement": "Original artifact command before observer invocation",
+      "measurement_stdout_sha256": "7347100201ccecf526cfc9f152e6d1047c0c59dc2c9ff6002d88acada2ad46e4"
+    },
+    "observer_input_binding": {
+      "config_sha256": "3bb89b952962fbce637d42c58eccb81f874fd13bf4595658f8161989e94c741a",
+      "unique_input_files": 34,
+      "repeated_binding_steps": [
+        "admit-hub-port-data-inputs",
+        "build-hub-port-data",
+        "hub-port-data-artifact",
+        "current-hub-port-data"
+      ],
+      "all_four_bindings_equal": true,
+      "build_tag": "a01_getter",
+      "fixture_state_path_tag_used": false,
+      "input_pins": [
+        {
+          "role": "observer/bridge/api_reservation_data_windows.go",
+          "bytes": 574,
+          "sha256": "c325bbc806933d68a2be82ac8a72d91b27262461a97338884604b14c8d1a3744"
+        },
+        {
+          "role": "observer/bridge/gui_reservation_data_windows.go",
+          "bytes": 430,
+          "sha256": "f12a5a2bc1cf517a80381b5ab2a9d0a17c4c00b7e5435a247645fbefdbf51ddb"
+        },
+        {
+          "role": "observer/go.mod",
+          "bytes": 57,
+          "sha256": "74e3b8540493e83c835724caeaed7b3bfafe8439034db81a4cd3f0ec8e167b02"
+        },
+        {
+          "role": "observer/go.work",
+          "bytes": 74,
+          "sha256": "b7a3d5bcb1cfb064b987d72e9bab73a566292a6f1908172575b9ca8b56cffe5e"
+        },
+        {
+          "role": "observer/admit_inputs.py",
+          "bytes": 517,
+          "sha256": "0e6038fde2d4bb3fa1e88b598b681b9aee76e789c88738bca9e1ddb926a3c139"
+        },
+        {
+          "role": "observer/overlay.json",
+          "bytes": 738,
+          "sha256": "028ddd98e53ee9be1a1ce899d3159808e65f600c6f2b9e1e6d330e2f9ff93fc5"
+        },
+        {
+          "role": "qualified-getter/bridge/a01_getter_bridge_windows.go",
+          "sha256": "8d64a1e402c4cabd163656e843143fc61f1002bdd7a1c31fdd6bf15df0495ed7"
+        },
+        {
+          "role": "original-transport/run_wave_commands_v2.py",
+          "sha256": "74ddf8a3610dc6c8f1bfcda4dbc349833bf334baf0f695999196fe5bd340b5fe"
+        },
+        {
+          "role": "original-transport/guard-custody.py",
+          "sha256": "56d6ccee190472cbdacd5f0ec5f7636df3487f27ec208e0776c20c12a22b72f2"
+        },
+        {
+          "role": "complete-source/windows-product-artifacts.json",
+          "sha256": "5e979049615428188bc345c1f08e1e58a10a3d29e498d41abec98cd05b91839f"
+        },
+        {
+          "role": "observer/port/main_windows.go",
+          "bytes": 7554,
+          "sha256": "680d3be9b26da54dc6ed0b0ec07aa1aa29fbbb470a011a44d62171252a440eef"
+        },
+        {
+          "role": "observer/port/predicate-source.json",
+          "bytes": 2623,
+          "sha256": "ef7dfbb03bbb671c5d4dca4fee11f2e51bf8aa0b51c50bf1e3f94d067cfe3614"
+        },
+        {
+          "role": "complete-source/internal/cli/windows_product_aggregate_qualification_windows.go",
+          "sha256": "1a3ad58dc8571c35e4e667822441807bde7777d17c6fc40ebdc5b9b789c648dd"
+        },
+        {
+          "role": "complete-source/internal/api/hub_mcp_route_qualification.go",
+          "sha256": "4fe7be44f7eda889d3aaa2d92abeb3f44d373265304df78c2a2bf4fba75507f2"
+        },
+        {
+          "role": "complete-source/internal/api/hub_mcp_route_qualification_windows.go",
+          "sha256": "32832c9586cb8fe8046dc7473455350426c4e752d09f88f2317a3383bf9e0ad4"
+        },
+        {
+          "role": "observer/port/input-pins.json",
+          "bytes": 2698,
+          "sha256": "3fb010cafb873fbc0b9e8b537b8e23800696258134fbedd61328ae8cdca13702"
+        },
+        {
+          "role": "complete-source/go.mod",
+          "sha256": "6d61e480d392b8ff20530467851e45d92c01bbde65468796f013d7eb30315392"
+        },
+        {
+          "role": "complete-source/go.sum",
+          "sha256": "61f4a30f006f3bc99b1d2500646d9fd381c3c8d72050ca76dce2f9321c3ecae2"
+        },
+        {
+          "role": "complete-source/internal/api/state_paths.go",
+          "sha256": "45c781c52db1e26615091bc58ea332173360098bbef0fa8b811139cad7c4035a"
+        },
+        {
+          "role": "complete-source/internal/api/state_paths_prod.go",
+          "sha256": "72426da0181b64a196efd4bc00404cd45ac3330862195f555dc5797e8f4e49da"
+        },
+        {
+          "role": "complete-source/internal/api/state_paths_windows.go",
+          "sha256": "455ecfc0d2b388d7e9e4bf87163d8e07055cbf678881b18bc85a8fe6d1d21395"
+        },
+        {
+          "role": "complete-source/internal/api/state_read_observation.go",
+          "sha256": "a513f7e462c234509418077241fcb6b7da47d8418d1ec719015b5aba38cc2578"
+        },
+        {
+          "role": "complete-source/internal/api/state_read_policy_observation.go",
+          "sha256": "32b1b1356ebaf5db603f4fab59678085bb0182fdc1bc9555f0cab92bbbf3013b"
+        },
+        {
+          "role": "complete-source/internal/api/hub_mcp_state_read_inode_windows.go",
+          "sha256": "bd2a4063b72fee4f2bbbf5216003d78dc16fa93e9016628d02bd3ee02290bf18"
+        },
+        {
+          "role": "complete-source/internal/api/hub_mcp_state.go",
+          "sha256": "ec0525a4ceaef9920008ea7432d255332a5f60fded26b6ed43b81125172762dc"
+        },
+        {
+          "role": "complete-source/internal/api/state_read_caps.go",
+          "sha256": "a7aa42002ba2796485630bf5daec370f83967bc656a6c5814b9d1caea9da6c3a"
+        },
+        {
+          "role": "complete-source/internal/api/hub_mcp_control.go",
+          "sha256": "6d4afd7cebbe5a3f391ad0a3d241df235cf332d60008bab50903c8bc852e3015"
+        },
+        {
+          "role": "complete-source/internal/gui/paths.go",
+          "sha256": "3b296b219a614c0d6ee6f3afc77a7995a5476562acd02370efec73f59f649646"
+        },
+        {
+          "role": "complete-source/internal/gui/gui_owner_lifecycle.go",
+          "sha256": "3cc1f14e9d3e04758461eb6b577ef4aec51ebff90e03ec155d71e56e770f8760"
+        },
+        {
+          "role": "complete-source/internal/gui/gui_restart_record.go",
+          "sha256": "553e8b6d6e84296b6ea071eb591ba4f1fd4ff36165165a3c3f4c6cd11e248f0c"
+        },
+        {
+          "role": "complete-source/internal/cli/install_upgrade.go",
+          "sha256": "97582555f1a276549b63e7eb96c5c8074dd6957dc0ae0bbb182f19640d87a7a7"
+        },
+        {
+          "role": "complete-source/internal/api/loopback_port_owner.go",
+          "sha256": "84f05a0673eb0060991e753620a938f9a88012755471b329f9fad081443db412"
+        },
+        {
+          "role": "complete-source/internal/api/serena_port_owner_windows.go",
+          "sha256": "386bff10ff267a65daccf68499874f505fdbd7cc9dcca3a240e6569227138bec"
+        },
+        {
+          "role": "complete-source/internal/api/processes.go",
+          "sha256": "08f954727785ec51495c43176f6a1adc0bff6cd08fbf8d704541a4cfddcfa085"
+        }
+      ]
+    },
+    "query": {
+      "api": "api.LoopbackPortOwnerPIDContext",
+      "attempted": true,
+      "returned": true,
+      "query_accepted": true,
+      "port": 10275,
+      "owner_pid": 0,
+      "ipv4_loopback_listening_found": false,
+      "started_utc": "2026-11-30T18:08:26.4760009Z",
+      "finished_utc": "2026-11-30T18:08:26.5147107Z",
+      "returned_error": false,
+      "calls": 1,
+      "scope": "The unchanged C9 Windows parser reports a LISTENING row only for exact IPv4 loopback 127.0.0.1 and a nonzero owning PID. No IPv6, wildcard-address or general all-interface vacancy is inferred."
+    },
+    "observed_relation": "vacant_port_with_reload_token_present",
+    "files": [
+      {
+        "role": "hub_endpoint",
+        "leaf": "hub-mcp.endpoint.json",
+        "state": "present",
+        "bytes": 224,
+        "sha256": "365b2fbcd43162cc01a8375992627e27cc6d156897b5bd881ee22189817afcd6",
+        "stable_two_reads": true,
+        "read_limit_bytes": 256
+      },
+      {
+        "role": "hub_reload_token",
+        "leaf": "hub-mcp-control.token",
+        "state": "present",
+        "bytes": 65,
+        "sha256": "81e3e1b5ce307ac41f2fa18cf86237af96ca98285cab427286108e0e82763d6e",
+        "stable_two_reads": true,
+        "read_limit_bytes": 65
+      }
+    ],
+    "observations": {
+      "file_observations": 4,
+      "acquired_owned_resources": 16,
+      "all_acquired_owned_resources_closed": true,
+      "all_resources_finalized": true,
+      "all_read_policy_qualified": true,
+      "all_contents_and_presence_equal": true,
+      "errors": []
+    },
+    "original_receiving": {
+      "commands": 5,
+      "streams": 10,
+      "all_commands_exit_zero": true,
+      "all_commands_closed": true,
+      "all_streams_closed": true,
+      "no_deadline_or_timeout": true,
+      "job_termination_used": false,
+      "all_direct_processes_reaped": true,
+      "all_active_job_counts_zero": true,
+      "all_native_handles_closed": true
+    },
+    "conditional_source_rule": {
+      "source_commit": "c9e3be924f32a0e639ef0ac94234f9a586f0fa7a",
+      "condition": "If Product observes no port owner and the reload-token leaf is present in its own retained Hub namespace, its absence prerequisite rejects that present leaf. Unlocked current observations do not execute or replace that held-scope prerequisite.",
+      "source_locations": [
+        {
+          "path": "internal/cli/windows_product_aggregate_qualification_windows.go",
+          "lines": "81-94",
+          "sha256": "1a3ad58dc8571c35e4e667822441807bde7777d17c6fc40ebdc5b9b789c648dd",
+          "bytes": 19459,
+          "git_blob_sha1": "dcd5fc6a7e165a8f377becc2d9452d270c7bbb5e"
+        },
+        {
+          "path": "internal/api/hub_mcp_route_qualification.go",
+          "lines": "282-286",
+          "sha256": "4fe7be44f7eda889d3aaa2d92abeb3f44d373265304df78c2a2bf4fba75507f2",
+          "bytes": 17360,
+          "git_blob_sha1": "2886731bf9b4d69bc801d7c7be409f0ee420adcb"
+        },
+        {
+          "path": "internal/api/hub_mcp_route_qualification_windows.go",
+          "lines": "317-329",
+          "sha256": "32832c9586cb8fe8046dc7473455350426c4e752d09f88f2317a3383bf9e0ad4",
+          "bytes": 16136,
+          "git_blob_sha1": "8873230c634a7d524b4a8ff5c2b66a6b5a46b94b"
+        }
+      ]
+    },
+    "netstat_limit": {
+      "source_path": "internal/api/serena_port_owner_windows.go",
+      "source_lines": "51-67",
+      "source_sha256": "386bff10ff267a65daccf68499874f505fdbd7cc9dcca3a240e6569227138bec",
+      "implementation": "exec.CommandContext(ctx, netstat, -ano), NoConsole and cmd.Output; no WaitDelay configured by this function.",
+      "general_bounded_completion_proved": false,
+      "scope": "The context carries the shared work deadline, but this source has no separate WaitDelay bound for Output pipe draining. The actual original outer Job/IO receiving was CLOSED; any future timeout or job termination remains a failure, not an absence proof."
+    },
+    "boundaries": {
+      "full_reservation_accepted": false,
+      "historical_failed_phase_reconstructed": false,
+      "held_H_continuity_proved": false,
+      "concurrent_writers_excluded": false,
+      "CheckReloadTokenAbsent_executed": false,
+      "target_PID_handle_acquired_or_controlled": false,
+      "socket_dial_or_IPC_performed": false,
+      "product_or_recovery_invoked": false,
+      "original_A01_pass": false
+    },
+    "scope": "Qualified endpoint/token observations bracket one existing API query. This independently received current DATA matches the stated conditional rejection rule; it does not prove what the historical Product call observed inside its own reservation."
+  },
+  "limits": {
+    "new_installed_generation_proved": false,
+    "final_entry_Product_identity_bytes_rehashed_afterward": false,
+    "all_host_state_unchanged_claimed": false,
+    "original_Product_native_handle_close_observed": false,
+    "historical_B_HELD_released": false,
+    "automatic_recovery_or_retry": false
+  },
+  "residual": {
+    "A": [
+      "A01 is FAILED. Establish the exact GUI reservation prerequisite/release disposition before a separately admitted next action.",
+      "Complete applicable installed legacy cleanup, stop-by-port, dry-run, setup/watchdog, strict autostart and recovery, WeeklyRefreshSet, explicit removals and autorun OFF.",
+      "Receive actual calendar fields, Windows tasks/actions/logs/XML branches and restoration within the full installed scenario."
+    ],
+    "B": [
+      "Receive unresolved historical original completions and resolve their own HELD scopes. The later read-only r15 control reports deadline-exceeded-original-retained, with terminal exit and physical completion unreceived; closed r16 does not release r14/r15.",
+      "Recover exact historical receiver, preimage plus patch, template9315 identity and manifest.",
+      "Resolve Source13 cause, catalog materialization, Test-map/TestSource, Git controls, P2, input images/private inputs, late return, readers and remaining negative cases.",
+      "Source16 standard/tagged full runs remain FAIL; correct and accept applicable failures, then satisfy full API/CLI and mandatory roots without repeating already accepted scopes automatically."
+    ],
+    "B_platforms": [
+      "Establish Windows-to-WSL route ownership and suitable existing Linux scope; finish Unix/ARM64 and installation/update/cancellation/recovery within an authorized area.",
+      "Keep the previously closed POSIX scope closed unless a new applicability reason requires it."
+    ],
+    "C": [
+      "Preserve the exact applicability of the current #631 and Reader evidence; historical v6 originals, unresolved stop/exit-code contract differences, remaining applicable a217 remarks, real error combinations and cross-platform compatibility still require their own closure.",
+      "The retained A01 diagnostic candidate is unapplied and functionally untested."
+    ],
+    "D": [
+      "Continue in existing Draft PRs with exact byte/source applicability and original receiving records preserved.",
+      "External review of current commits follows mandatory functional acceptance; no merge or overall A-D readiness is claimed."
+    ]
+  },
+  "originals": {
+    "handling": "Original records, exact private paths, full configurations, captures and recovery materials remain in the authorized native workspace. This public file contains selected facts, logical roles and hashes.",
+    "byte_census": {
+      "schema": "a01-original-record-byte-census-v1",
+      "receipt_sha256": "30d4d5162f19c14551ed5e37b599a38b64eaefd2457cf15917bfc6a6b7c34e61",
+      "files": 25,
+      "bytes": 196704,
+      "commands": 2,
+      "streams": 4,
+      "status": "PASS_CLOSED",
+      "scope": "Only the 25 named records and helpers were hashed. No backup payload, Product, source edit or functional test."
+    },
+    "records": [
+      {
+        "role": "root_disposition",
+        "bytes": 4017,
+        "sha256": "94b0e47e5341957dba7d9b0700c3c7ccf51ff80ea6f71a71be0c7517f8faeef0"
+      },
+      {
+        "role": "root_foreground_receiving",
+        "bytes": 18258,
+        "sha256": "b57d6a36b5e64bc37e9cca48437498937a26ba50accf913e78aef99e3289da38"
+      },
+      {
+        "role": "root_after_receiving",
+        "bytes": 7015,
+        "sha256": "1ec61fa21d231337e09bfc01ffcb27af3eb200854a5b0fc18317b64d3c7516f1"
+      },
+      {
+        "role": "prelaunch_quote_failure",
+        "bytes": 3801,
+        "sha256": "875116f51c8aeba70e7139d04d173753289a5d3224d42613426ec7964f6a06dc"
+      },
+      {
+        "role": "prelaunch_environment_failure",
+        "bytes": 5911,
+        "sha256": "05d130ecd1588428a9ab53160edd3d0ec7257851dfe56a0823c87e6d1bf894f5"
+      },
+      {
+        "role": "bootstrap_file_v1",
+        "bytes": 1246,
+        "sha256": "e1012a627eaacd150d1ab4adef2bbce84d45e264592c2a60e37f1298463071b2"
+      },
+      {
+        "role": "bootstrap_file_v2",
+        "bytes": 1249,
+        "sha256": "212599d8bb2523d2cfc00893647fcbb73b282b64e58310c4d86d394e76933cb0"
+      },
+      {
+        "role": "one_invocation_driver",
+        "bytes": 14295,
+        "sha256": "5ff96bdc3edd7969eab601066c68994f69c347942f3776a489bba4492859cb5b"
+      },
+      {
+        "role": "independent_after_helper",
+        "bytes": 9830,
+        "sha256": "9f881d01d4b9a7af395e1a1dd435c0b35b39c9313fd09431f344eb640c659f93"
+      },
+      {
+        "role": "foreground_receipt",
+        "bytes": 2049,
+        "sha256": "147521fa2b167533c39e556ca77078f30f3205162dba36e26bb9b57a4505672b"
+      },
+      {
+        "role": "foreground_stdout",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "role": "foreground_stderr",
+        "bytes": 179,
+        "sha256": "7352275f92feb825b7915bf969d9b462bd05487f5b87a97b18108d09520c325f"
+      },
+      {
+        "role": "composition_receipt",
+        "bytes": 8934,
+        "sha256": "466033d8dcc180c1656e0aaf91295796b71dceba1acf5b768a69a6b14e2a1ffb"
+      },
+      {
+        "role": "after_precommand_failure",
+        "bytes": 571,
+        "sha256": "fb91f968e50008301f853d582970cc86b12fe5cb4283905c0c5e2d05032b0419"
+      },
+      {
+        "role": "after_getter_receipt",
+        "bytes": 51577,
+        "sha256": "0cecce95c5442ca11afee9f76ffa3717124a6d194e0e1426d62efd18134e4f5c"
+      },
+      {
+        "role": "after_getter_stdout",
+        "bytes": 25368,
+        "sha256": "e7497bdce3fee12ffd98ef031c6531e095a79085371bfeeacc4ee65d91aa0bb6"
+      },
+      {
+        "role": "after_getter_stderr",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "role": "after_getter_request",
+        "bytes": 2005,
+        "sha256": "2068f46d6d2ad459bb5784e22e1c75fd439f9cb42c22835daaf98897db88cf4f"
+      },
+      {
+        "role": "after_outer_receipt",
+        "bytes": 18476,
+        "sha256": "4fb531b99fb79a795aee38d79f6d10b5ee5eb10a004708baf52db1ba9ed55785"
+      },
+      {
+        "role": "after_outer_root_receiving",
+        "bytes": 242,
+        "sha256": "ee0f2f32e0e52044584540922c37f49f773434bf58a5db2f156de8a8e22edb5b"
+      },
+      {
+        "role": "before_baseline",
+        "bytes": 730,
+        "sha256": "e58e72151cb32be1bc8dab52ccb1f2dc2c05e892508568b9735908a5c7af98a4"
+      },
+      {
+        "role": "before_request",
+        "bytes": 1240,
+        "sha256": "e78a01e66b690779dab47e03cf149aaa6f697cf59c77a37c622ae2da7ea0c582"
+      },
+      {
+        "role": "source_diagnosis_report",
+        "bytes": 8016,
+        "sha256": "f1d278a2dd42b64bae50420c91da581af0238adf75dd9ed455e888757f7441b6"
+      },
+      {
+        "role": "source_diagnosis_projection",
+        "bytes": 5731,
+        "sha256": "c3ac762e3a1e3ed8fcf0314a98a96d5fbb6fa2b72067d25c0f960f2085097fcc"
+      },
+      {
+        "role": "source_diagnosis_pins",
+        "bytes": 5964,
+        "sha256": "0ea2340e69bb4ad89130add152d66e1a88460b7210cf5f45292802c384bc94d0"
+      }
+    ]
+  }
+}
