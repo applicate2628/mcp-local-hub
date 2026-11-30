@@ -1382,6 +1382,7 @@ func TestReconcileIPC_MissingTaskSpawnsViaIntentUpdate(t *testing.T) {
 }
 
 func TestReconcileIPC_SupervisorOwnedMissingTaskAppliesStart(t *testing.T) {
+	t.Cleanup(setBuiltinRouteSeedingDisabledForTest())
 	// Hermetic registry isolation (#278 fable r2): the apply-mode orphan gate
 	// consults api.LSPRegistryRowBacksDescriptor, which resolves the registry
 	// via api.DefaultRegistryPath() — an ENV-based resolver (LOCALAPPDATA /
@@ -1521,6 +1522,7 @@ func TestReconcileIPC_OrphanSchedulerTaskFlaggedNeedsManualReview(t *testing.T) 
 // `mcphub-reconcile-invoked` audit event is written with the expected
 // body fields.
 func TestReconcileIPC_AuditEventEmitted(t *testing.T) {
+	t.Cleanup(setBuiltinRouteSeedingDisabledForTest())
 	taskName := `\mcp-local-hub-foo-default`
 	intent := &api.SupervisorIntentFile{
 		Version: 1,
@@ -1667,6 +1669,7 @@ func TestReconcileIPC_DaemonIntentStopOverridesDefault(t *testing.T) {
 }
 
 func TestReconcileIPC_ExpiredUserStopClassifiesDesiredRunning(t *testing.T) {
+	t.Cleanup(setBuiltinRouteSeedingDisabledForTest())
 	expiredTask := `\mcp-local-hub-expired-default`
 	freshTask := `\mcp-local-hub-fresh-default`
 	now := time.Now().UTC()
