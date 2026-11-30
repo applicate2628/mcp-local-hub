@@ -34,7 +34,7 @@ func TestCorruptReleasePreservesDeallocationFact(t *testing.T) {
 	if os.Getenv("MCPHUB_FFI_FAULT") != "release-metadata" {
 		t.Fatal("explicit release-metadata fault artifact required")
 	}
-	l, child, dir := setup(t)
+	l, child, dir, closeLibrary := setupWithClose(t)
 	o, _, err := l.New(child, dir, []string{"exit", filepath.Join(dir, "released"), "0", "x"})
 	if err != nil {
 		t.Fatal(err)
@@ -53,7 +53,7 @@ func TestCorruptReleasePreservesDeallocationFact(t *testing.T) {
 	if err = o.Release(); err != nil {
 		t.Fatal("cleared native pointer was reused")
 	}
-	if err = l.Close(); err != nil {
+	if err = closeLibrary(); err != nil {
 		t.Fatalf("completed deallocation lost when response failed: %v", err)
 	}
 }
@@ -135,9 +135,9 @@ func TestCheckedAdmissionMissingExportFailsClosed(t *testing.T) {
 		t.Fatal("explicit old artifact path required")
 	}
 	lib, err := Open(dll)
+	ownLibrary(t, lib)
 	if lib != nil {
-		_ = lib.Close()
-		t.Fatal("caller accepted a DLL without checked admission")
+		t.Fatalf("missing checked export retained Library custody: %v", err)
 	}
 	if !errors.Is(err, syscall.Errno(127)) {
 		t.Fatalf("expected missing export, not unrelated load failure: %v", err)
@@ -171,9 +171,9 @@ func TestEnvironmentMissingExportDoesNotFallBackToEmpty(t *testing.T) {
 		t.Fatal("explicit owned DLL path required")
 	}
 	lib, err := Open(path)
+	ownLibrary(t, lib)
 	if lib != nil {
-		_ = lib.Close()
-		t.Fatal("missing environment ABI was silently ignored")
+		t.Fatalf("missing environment export retained Library custody: %v", err)
 	}
 	if !errors.Is(err, syscall.Errno(127)) {
 		t.Fatalf("not a missing-export failure: %v", err)
@@ -207,9 +207,9 @@ func TestStdioMissingExportIsNotSilentlyIgnored(t *testing.T) {
 		t.Fatal("owned older DLL required")
 	}
 	lib, err := Open(os.Getenv("MCPHUB_RX02_FFI_DLL"))
+	ownLibrary(t, lib)
 	if lib != nil {
-		_ = lib.Close()
-		t.Fatal("stdio downgraded silently")
+		t.Fatalf("missing stdio export retained Library custody: %v", err)
 	}
 	if !errors.Is(err, syscall.Errno(127)) {
 		t.Fatalf("wrong missing-export result: %v", err)

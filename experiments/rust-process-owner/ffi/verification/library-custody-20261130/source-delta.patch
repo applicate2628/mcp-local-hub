@@ -1,0 +1,230 @@
+diff --git a/experiments/rust-process-owner/ffi/go/bridge_windows.go b/experiments/rust-process-owner/ffi/go/bridge_windows.go
+index e3010d7d..df31f9c2 100644
+--- a/experiments/rust-process-owner/ffi/go/bridge_windows.go
++++ b/experiments/rust-process-owner/ffi/go/bridge_windows.go
+@@ -25 +25,3 @@ typedef struct {
+-static bridge *bridge_open(const uint16_t *path, uint32_t *error) {
++static bridge *bridge_open(const uint16_t *path, uint32_t *error,
++    uint32_t *cleanup_error, int *ready) {
++    *error=0; *cleanup_error=0; *ready=0;
+@@ -59,0 +62 @@ static bridge *bridge_open(const uint16_t *path, uint32_t *error) {
++    *ready=1;
+@@ -62 +65,2 @@ fail:
+-    FreeLibrary(b->module); free(b); return NULL;
++    if (!FreeLibrary(b->module)) { *cleanup_error=GetLastError(); return b; }
++    free(b); return NULL;
+@@ -64,3 +68,3 @@ fail:
+-static uint32_t bridge_close(bridge *b) {
+-    if (!FreeLibrary(b->module)) return GetLastError();
+-    free(b); return 0;
++static int bridge_close(bridge *b, uint32_t *error) {
++    if (!FreeLibrary(b->module)) { *error=GetLastError(); return 0; }
++    free(b); return 1;
+@@ -177,3 +181,4 @@ type Library struct {
+-	mu   sync.Mutex
+-	raw  *C.bridge
+-	live int
++	mu    sync.Mutex
++	raw   *C.bridge
++	live  int
++	ready bool
+@@ -186,0 +192,4 @@ type Owner struct {
++// Open may return a non-nil Library with an error when validation fails and
++// unloading also fails. Retain every non-nil result before handling the error.
++// Such a library permits only Close; no constructor may call its partial ABI.
++// Close is explicit and never retries a failed native unload automatically.
+@@ -196,2 +205,3 @@ func Open(path string) (*Library, error) {
+-	var code C.uint32_t
+-	b := C.bridge_open(p.data, &code)
++	var code, cleanupCode C.uint32_t
++	var ready C.int
++	b := C.bridge_open(p.data, &code, &cleanupCode, &ready)
+@@ -201 +211,7 @@ func Open(path string) (*Library, error) {
+-	return &Library{raw: b}, nil
++	lib := &Library{raw: b, ready: ready != 0}
++	if !lib.ready {
++		return lib, errors.Join(syscall.Errno(code),
++			fmt.Errorf("FreeLibrary failed while refusing DLL (code=%d): %w",
++				uint32(cleanupCode), syscall.Errno(cleanupCode)))
++	}
++	return lib, nil
+@@ -212,2 +228,3 @@ func (l *Library) Close() error {
+-	if e := C.bridge_close(l.raw); e != 0 {
+-		return syscall.Errno(e)
++	var code C.uint32_t
++	if C.bridge_close(l.raw, &code) == 0 {
++		return fmt.Errorf("FreeLibrary failed (code=%d): %w", uint32(code), syscall.Errno(code))
+@@ -215,0 +233 @@ func (l *Library) Close() error {
++	l.ready = false
+@@ -261,0 +280,3 @@ func (l *Library) newRequest(program, cwd string, args []string, version uint32,
++	if !l.ready {
++		return nil, Outcome{}, errors.New("library was not opened successfully; only Close is allowed")
++	}
+diff --git a/experiments/rust-process-owner/ffi/go/bridge_windows_test.go b/experiments/rust-process-owner/ffi/go/bridge_windows_test.go
+index 30bf5c6c..b755808e 100644
+--- a/experiments/rust-process-owner/ffi/go/bridge_windows_test.go
++++ b/experiments/rust-process-owner/ffi/go/bridge_windows_test.go
+@@ -18,0 +19,6 @@ func setup(t *testing.T) (*Library, string, string) {
++	t.Helper()
++	lib, child, dir, _ := setupWithClose(t)
++	return lib, child, dir
++}
++
++func setupWithClose(t *testing.T) (*Library, string, string, func() error) {
+@@ -25,0 +32 @@ func setup(t *testing.T) (*Library, string, string) {
++	closeLibrary := ownLibrary(t, lib)
+@@ -28,0 +36,16 @@ func setup(t *testing.T) (*Library, string, string) {
++	return lib, child, t.TempDir(), closeLibrary
++}
++
++// Register every non-nil Open result before examining its error. Explicit calls
++// through the returned close function cancel fallback cleanup before the attempt,
++// so a failed explicit native unload is not silently retried by test teardown.
++func ownLibrary(t *testing.T, lib *Library) func() error {
++	t.Helper()
++	if lib == nil {
++		return nil
++	}
++	pending := true
++	close := func() error {
++		pending = false
++		return lib.Close()
++	}
+@@ -30,2 +53,4 @@ func setup(t *testing.T) (*Library, string, string) {
+-		if e := lib.Close(); e != nil {
+-			t.Error(e)
++		if pending {
++			if err := close(); err != nil {
++				t.Error(err)
++			}
+@@ -34 +59 @@ func setup(t *testing.T) (*Library, string, string) {
+-	return lib, child, t.TempDir()
++	return close
+@@ -176 +201 @@ func TestForeignReleaseClearsHandleAndDisallowsUse(t *testing.T) {
+-	lib, child, dir := setup(t)
++	lib, child, dir, closeLibrary := setupWithClose(t)
+@@ -201 +226 @@ func TestForeignReleaseClearsHandleAndDisallowsUse(t *testing.T) {
+-	if err = lib.Close(); err != nil {
++	if err = closeLibrary(); err != nil {
+diff --git a/experiments/rust-process-owner/ffi/go/faults_windows_test.go b/experiments/rust-process-owner/ffi/go/faults_windows_test.go
+index 5bc13caa..6aae5dab 100644
+--- a/experiments/rust-process-owner/ffi/go/faults_windows_test.go
++++ b/experiments/rust-process-owner/ffi/go/faults_windows_test.go
+@@ -37 +37 @@ func TestCorruptReleasePreservesDeallocationFact(t *testing.T) {
+-	l, child, dir := setup(t)
++	l, child, dir, closeLibrary := setupWithClose(t)
+@@ -56 +56 @@ func TestCorruptReleasePreservesDeallocationFact(t *testing.T) {
+-	if err = l.Close(); err != nil {
++	if err = closeLibrary(); err != nil {
+@@ -137,0 +138 @@ func TestCheckedAdmissionMissingExportFailsClosed(t *testing.T) {
++	ownLibrary(t, lib)
+@@ -139,2 +140 @@ func TestCheckedAdmissionMissingExportFailsClosed(t *testing.T) {
+-		_ = lib.Close()
+-		t.Fatal("caller accepted a DLL without checked admission")
++		t.Fatalf("missing checked export retained Library custody: %v", err)
+@@ -173,0 +174 @@ func TestEnvironmentMissingExportDoesNotFallBackToEmpty(t *testing.T) {
++	ownLibrary(t, lib)
+@@ -175,2 +176 @@ func TestEnvironmentMissingExportDoesNotFallBackToEmpty(t *testing.T) {
+-		_ = lib.Close()
+-		t.Fatal("missing environment ABI was silently ignored")
++		t.Fatalf("missing environment export retained Library custody: %v", err)
+@@ -209,0 +210 @@ func TestStdioMissingExportIsNotSilentlyIgnored(t *testing.T) {
++	ownLibrary(t, lib)
+@@ -211,2 +212 @@ func TestStdioMissingExportIsNotSilentlyIgnored(t *testing.T) {
+-		_ = lib.Close()
+-		t.Fatal("stdio downgraded silently")
++		t.Fatalf("missing stdio export retained Library custody: %v", err)
+diff --git a/experiments/rust-process-owner/ffi/go/identity_query_windows_test.go b/experiments/rust-process-owner/ffi/go/identity_query_windows_test.go
+index 09c46fd2..cf81c329 100644
+--- a/experiments/rust-process-owner/ffi/go/identity_query_windows_test.go
++++ b/experiments/rust-process-owner/ffi/go/identity_query_windows_test.go
+@@ -23 +23 @@ func TestIdentityQueryPreservesAdmissionAndOwnsCopies(t *testing.T) {
+-			lib, child, _ := setup(t)
++			lib, child, _, closeLibrary := setupWithClose(t)
+@@ -70 +70 @@ func TestIdentityQueryPreservesAdmissionAndOwnsCopies(t *testing.T) {
+-			if err := lib.Close(); err != nil {
++			if err := closeLibrary(); err != nil {
+diff --git a/experiments/rust-process-owner/ffi/go/identity_windows_test.go b/experiments/rust-process-owner/ffi/go/identity_windows_test.go
+index 6283b931..010c552f 100644
+--- a/experiments/rust-process-owner/ffi/go/identity_windows_test.go
++++ b/experiments/rust-process-owner/ffi/go/identity_windows_test.go
+@@ -38 +38 @@ func TestIdentityAdmissionObservesOriginalFacts(t *testing.T) {
+-			lib, child, _ := setup(t)
++			lib, child, _, closeLibrary := setupWithClose(t)
+@@ -77 +77 @@ func TestIdentityAdmissionObservesOriginalFacts(t *testing.T) {
+-			if err := lib.Close(); err != nil {
++			if err := closeLibrary(); err != nil {
+diff --git a/experiments/rust-process-owner/ffi/go/loader_windows_test.go b/experiments/rust-process-owner/ffi/go/loader_windows_test.go
+index 7aca5bf2..ef3f2467 100644
+--- a/experiments/rust-process-owner/ffi/go/loader_windows_test.go
++++ b/experiments/rust-process-owner/ffi/go/loader_windows_test.go
+@@ -87,0 +88 @@ func refusedDLL(t *testing.T, path string, want syscall.Errno) {
++	ownLibrary(t, lib)
+@@ -89,4 +90 @@ func refusedDLL(t *testing.T, path string, want syscall.Errno) {
+-		if ce := lib.Close(); ce != nil {
+-			t.Error(ce)
+-		}
+-		t.Fatalf("incompatible fixture accepted: %s", filepath.Base(path))
++		t.Fatalf("refused fixture retained Library custody: %s: %v", filepath.Base(path), e)
+@@ -163,0 +162 @@ func TestLoaderRefusalDoesNotReleaseAnotherOwnersReference(t *testing.T) {
++			ownLibrary(t, lib)
+@@ -165,2 +164 @@ func TestLoaderRefusalDoesNotReleaseAnotherOwnersReference(t *testing.T) {
+-				_ = lib.Close()
+-				t.Fatal("incompatible fixture accepted")
++				t.Fatalf("refused fixture retained Library custody: %v", e)
+@@ -192,0 +191 @@ func TestLoaderSeparateLibrariesKeepIndependentReferences(t *testing.T) {
++	closeFirst := ownLibrary(t, first)
+@@ -196 +194,0 @@ func TestLoaderSeparateLibrariesKeepIndependentReferences(t *testing.T) {
+-	defer first.Close()
+@@ -197,0 +196 @@ func TestLoaderSeparateLibrariesKeepIndependentReferences(t *testing.T) {
++	closeSecond := ownLibrary(t, second)
+@@ -201,2 +200 @@ func TestLoaderSeparateLibrariesKeepIndependentReferences(t *testing.T) {
+-	defer second.Close()
+-	if e = first.Close(); e != nil {
++	if e = closeFirst(); e != nil {
+@@ -205 +203 @@ func TestLoaderSeparateLibrariesKeepIndependentReferences(t *testing.T) {
+-	if e = first.Close(); e != nil {
++	if e = closeFirst(); e != nil {
+@@ -211 +209 @@ func TestLoaderSeparateLibrariesKeepIndependentReferences(t *testing.T) {
+-	if e = second.Close(); e != nil {
++	if e = closeSecond(); e != nil {
+@@ -228,0 +227 @@ func TestLoaderUnicodePathAndDllDirectoryDependency(t *testing.T) {
++			closeLibrary := ownLibrary(t, lib)
+@@ -233 +231,0 @@ func TestLoaderUnicodePathAndDllDirectoryDependency(t *testing.T) {
+-				_ = lib.Close()
+@@ -237 +234,0 @@ func TestLoaderUnicodePathAndDllDirectoryDependency(t *testing.T) {
+-				_ = lib.Close()
+@@ -240 +237 @@ func TestLoaderUnicodePathAndDllDirectoryDependency(t *testing.T) {
+-			if e = lib.Close(); e != nil {
++			if e = closeLibrary(); e != nil {
+diff --git a/experiments/rust-process-owner/ffi/go/outcome_faults_windows_test.go b/experiments/rust-process-owner/ffi/go/outcome_faults_windows_test.go
+index 4b54d43d..b02e6bf9 100644
+--- a/experiments/rust-process-owner/ffi/go/outcome_faults_windows_test.go
++++ b/experiments/rust-process-owner/ffi/go/outcome_faults_windows_test.go
+@@ -20 +20 @@ import (
+-func outcomeFixture(t *testing.T) (*Library, *Owner, string) {
++func outcomeFixture(t *testing.T) (*Library, *Owner, string, func() error) {
+@@ -22 +22 @@ func outcomeFixture(t *testing.T) (*Library, *Owner, string) {
+-	lib, child, dir := setup(t)
++	lib, child, dir, closeLibrary := setupWithClose(t)
+@@ -46 +46 @@ func outcomeFixture(t *testing.T) (*Library, *Owner, string) {
+-	return lib, o, marker
++	return lib, o, marker, closeLibrary
+@@ -48 +48 @@ func outcomeFixture(t *testing.T) (*Library, *Owner, string) {
+-func checkOutcomeCustody(t *testing.T, lib *Library, o *Owner, marker string) {
++func checkOutcomeCustody(t *testing.T, lib *Library, o *Owner, marker string, closeLibrary func() error) {
+@@ -63 +63 @@ func checkOutcomeCustody(t *testing.T, lib *Library, o *Owner, marker string) {
+-	if e := lib.Close(); e != nil {
++	if e := closeLibrary(); e != nil {
+@@ -100 +100 @@ func TestOutcomeRejectsContradictoryMetadata(t *testing.T) {
+-			lib, o, marker := outcomeFixture(t)
++			lib, o, marker, closeLibrary := outcomeFixture(t)
+@@ -114 +114 @@ func TestOutcomeRejectsContradictoryMetadata(t *testing.T) {
+-			checkOutcomeCustody(t, lib, o, marker)
++			checkOutcomeCustody(t, lib, o, marker, closeLibrary)
+@@ -127 +127 @@ func TestOutcomePreservesValidCleanupReport(t *testing.T) {
+-			lib, o, marker := outcomeFixture(t)
++			lib, o, marker, closeLibrary := outcomeFixture(t)
+@@ -143 +143 @@ func TestOutcomePreservesValidCleanupReport(t *testing.T) {
+-			checkOutcomeCustody(t, lib, o, marker)
++			checkOutcomeCustody(t, lib, o, marker, closeLibrary)

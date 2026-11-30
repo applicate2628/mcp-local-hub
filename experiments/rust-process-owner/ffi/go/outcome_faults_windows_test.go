@@ -17,9 +17,9 @@ import (
 // owner has settled. Native creation/admission/cleanup and Release remain real.
 // These tests do not claim that the normal DLL emits impossible states or that
 // fabricated cleanup codes are real CloseHandle failures.
-func outcomeFixture(t *testing.T) (*Library, *Owner, string) {
+func outcomeFixture(t *testing.T) (*Library, *Owner, string, func() error) {
 	t.Helper()
-	lib, child, dir := setup(t)
+	lib, child, dir, closeLibrary := setupWithClose(t)
 	marker := filepath.Join(dir, "observed-effect")
 	o, _, err := lib.New(child, dir, []string{"exit", marker, "259", "real-child-completed"})
 	if o != nil {
@@ -43,9 +43,9 @@ func outcomeFixture(t *testing.T) (*Library, *Owner, string) {
 	if _, err = o.AdmitChecked(func(ProcessObservation) error { return nil }); err != nil {
 		t.Fatal(err)
 	}
-	return lib, o, marker
+	return lib, o, marker, closeLibrary
 }
-func checkOutcomeCustody(t *testing.T, lib *Library, o *Owner, marker string) {
+func checkOutcomeCustody(t *testing.T, lib *Library, o *Owner, marker string, closeLibrary func() error) {
 	t.Helper()
 	bytes, err := os.ReadFile(marker)
 	if err != nil || string(bytes) != "real-child-completed" {
@@ -60,7 +60,7 @@ func checkOutcomeCustody(t *testing.T, lib *Library, o *Owner, marker string) {
 	if e := o.Release(); e != nil {
 		t.Fatal("cleared pointer reused")
 	}
-	if e := lib.Close(); e != nil {
+	if e := closeLibrary(); e != nil {
 		t.Fatal(e)
 	}
 }
@@ -97,7 +97,7 @@ func TestOutcomeRejectsContradictoryMetadata(t *testing.T) {
 	}
 	for _, form := range []string{"finite", "context"} {
 		t.Run(form, func(t *testing.T) {
-			lib, o, marker := outcomeFixture(t)
+			lib, o, marker, closeLibrary := outcomeFixture(t)
 			out, err := faultFinish(t, o, form)
 			if !errors.Is(err, ErrInvalidOutcome) {
 				t.Errorf("contradictory outcome accepted without protocol rejection: %+v %v", out, err)
@@ -111,7 +111,7 @@ func TestOutcomeRejectsContradictoryMetadata(t *testing.T) {
 					t.Errorf("independent call cause lost/misread: %v", err)
 				}
 			}
-			checkOutcomeCustody(t, lib, o, marker)
+			checkOutcomeCustody(t, lib, o, marker, closeLibrary)
 		})
 	}
 }
@@ -124,7 +124,7 @@ func TestOutcomePreservesValidCleanupReport(t *testing.T) {
 	}
 	for _, form := range []string{"finite", "context"} {
 		t.Run(form, func(t *testing.T) {
-			lib, o, marker := outcomeFixture(t)
+			lib, o, marker, closeLibrary := outcomeFixture(t)
 			out, err := faultFinish(t, o, form)
 			if err != nil || out.State != cleanupFailed || out.Flags&1 == 0 || out.RootExit != 259 || out.CleanupMask != uint32(n) {
 				t.Errorf("valid cleanup report was lost or collapsed: %+v %v", out, err)
@@ -140,7 +140,7 @@ func TestOutcomePreservesValidCleanupReport(t *testing.T) {
 			}
 			// Only the serialized observation is changed. Normal Release deliberately
 			// reports the real kernel-success state; this is not a kernel fault test.
-			checkOutcomeCustody(t, lib, o, marker)
+			checkOutcomeCustody(t, lib, o, marker, closeLibrary)
 		})
 	}
 }

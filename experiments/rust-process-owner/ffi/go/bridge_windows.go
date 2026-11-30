@@ -22,7 +22,9 @@ typedef struct {
     mh_admit_identity_fn admit_identity;
     mh_query_identity_fn query_identity;
 } bridge;
-static bridge *bridge_open(const uint16_t *path, uint32_t *error) {
+static bridge *bridge_open(const uint16_t *path, uint32_t *error,
+    uint32_t *cleanup_error, int *ready) {
+    *error=0; *cleanup_error=0; *ready=0;
     bridge *b = (bridge*)calloc(1, sizeof(*b));
     if (!b) { *error=ERROR_NOT_ENOUGH_MEMORY; return NULL; }
     b->module=LoadLibraryExW((LPCWSTR)path, NULL,
@@ -57,13 +59,15 @@ static bridge *bridge_open(const uint16_t *path, uint32_t *error) {
         _Static_assert(sizeof(b->query_identity)==sizeof(p), "query function pointer size");
         memcpy(&b->query_identity,&p,sizeof(b->query_identity));
     }
+    *ready=1;
     return b;
 fail:
-    FreeLibrary(b->module); free(b); return NULL;
+    if (!FreeLibrary(b->module)) { *cleanup_error=GetLastError(); return b; }
+    free(b); return NULL;
 }
-static uint32_t bridge_close(bridge *b) {
-    if (!FreeLibrary(b->module)) return GetLastError();
-    free(b); return 0;
+static int bridge_close(bridge *b, uint32_t *error) {
+    if (!FreeLibrary(b->module)) { *error=GetLastError(); return 0; }
+    free(b); return 1;
 }
 static uint32_t bridge_create(bridge *b, const mh_create *c, mh_owner **p, mh_out *o) {
     return b->create(c,sizeof(*c),p,o,sizeof(*o));
@@ -174,9 +178,10 @@ func result(status C.uint32_t, o C.mh_out) (Outcome, error) {
 // Mutexes are intentionally owned at the calling boundary. Raw C callers must
 // provide equivalent exclusive access themselves. These values must not be copied.
 type Library struct {
-	mu   sync.Mutex
-	raw  *C.bridge
-	live int
+	mu    sync.Mutex
+	raw   *C.bridge
+	live  int
+	ready bool
 }
 type Owner struct {
 	mu  sync.Mutex
@@ -184,6 +189,10 @@ type Owner struct {
 	raw *C.mh_owner
 }
 
+// Open may return a non-nil Library with an error when validation fails and
+// unloading also fails. Retain every non-nil result before handling the error.
+// Such a library permits only Close; no constructor may call its partial ABI.
+// Close is explicit and never retries a failed native unload automatically.
 func Open(path string) (*Library, error) {
 	if !filepath.IsAbs(path) {
 		return nil, errors.New("absolute trusted DLL path required")
@@ -193,12 +202,19 @@ func Open(path string) (*Library, error) {
 		return nil, err
 	}
 	defer free()
-	var code C.uint32_t
-	b := C.bridge_open(p.data, &code)
+	var code, cleanupCode C.uint32_t
+	var ready C.int
+	b := C.bridge_open(p.data, &code, &cleanupCode, &ready)
 	if b == nil {
 		return nil, syscall.Errno(code)
 	}
-	return &Library{raw: b}, nil
+	lib := &Library{raw: b, ready: ready != 0}
+	if !lib.ready {
+		return lib, errors.Join(syscall.Errno(code),
+			fmt.Errorf("FreeLibrary failed while refusing DLL (code=%d): %w",
+				uint32(cleanupCode), syscall.Errno(cleanupCode)))
+	}
+	return lib, nil
 }
 func (l *Library) Close() error {
 	l.mu.Lock()
@@ -209,10 +225,12 @@ func (l *Library) Close() error {
 	if l.raw == nil {
 		return nil
 	}
-	if e := C.bridge_close(l.raw); e != 0 {
-		return syscall.Errno(e)
+	var code C.uint32_t
+	if C.bridge_close(l.raw, &code) == 0 {
+		return fmt.Errorf("FreeLibrary failed (code=%d): %w", uint32(code), syscall.Errno(code))
 	}
 	l.raw = nil
+	l.ready = false
 	return nil
 }
 
@@ -258,6 +276,9 @@ func (l *Library) newRequest(program, cwd string, args []string, version uint32,
 	defer l.mu.Unlock()
 	if l.raw == nil {
 		return nil, Outcome{}, errors.New("library closed")
+	}
+	if !l.ready {
+		return nil, Outcome{}, errors.New("library was not opened successfully; only Close is allowed")
 	}
 	if len(args) > 64 || len(environment) > 256 {
 		return nil, Outcome{}, &CallError{argument, 0}

@@ -20,7 +20,7 @@ import (
 func TestIdentityQueryPreservesAdmissionAndOwnsCopies(t *testing.T) {
 	for _, mode := range []string{"identity", "token-user"} {
 		t.Run(mode, func(t *testing.T) {
-			lib, child, _ := setup(t)
+			lib, child, _, closeLibrary := setupWithClose(t)
 			dir := identityFixtureDir(t)
 			marker := filepath.Join(dir, "private-query-child-observation")
 			owner, initial, err := lib.New(child, dir, []string{mode, marker})
@@ -67,7 +67,7 @@ func TestIdentityQueryPreservesAdmissionAndOwnsCopies(t *testing.T) {
 			if err := owner.Release(); err != nil {
 				t.Fatal(err)
 			}
-			if err := lib.Close(); err != nil {
+			if err := closeLibrary(); err != nil {
 				t.Fatal(err)
 			}
 			runtime.GC()

@@ -17,21 +17,46 @@ import (
 
 func setup(t *testing.T) (*Library, string, string) {
 	t.Helper()
+	lib, child, dir, _ := setupWithClose(t)
+	return lib, child, dir
+}
+
+func setupWithClose(t *testing.T) (*Library, string, string, func() error) {
+	t.Helper()
 	dll := os.Getenv("MCPHUB_RX02_FFI_DLL")
 	child := os.Getenv("MCPHUB_RX02_FFI_CHILD")
 	if dll == "" || child == "" {
 		t.Fatal("explicit owned DLL and fixture paths are required; this test never downloads/builds a dependency")
 	}
 	lib, err := Open(dll)
+	closeLibrary := ownLibrary(t, lib)
 	if err != nil {
 		t.Fatal(err)
 	}
+	return lib, child, t.TempDir(), closeLibrary
+}
+
+// Register every non-nil Open result before examining its error. Explicit calls
+// through the returned close function cancel fallback cleanup before the attempt,
+// so a failed explicit native unload is not silently retried by test teardown.
+func ownLibrary(t *testing.T, lib *Library) func() error {
+	t.Helper()
+	if lib == nil {
+		return nil
+	}
+	pending := true
+	close := func() error {
+		pending = false
+		return lib.Close()
+	}
 	t.Cleanup(func() {
-		if e := lib.Close(); e != nil {
-			t.Error(e)
+		if pending {
+			if err := close(); err != nil {
+				t.Error(err)
+			}
 		}
 	})
-	return lib, child, t.TempDir()
+	return close
 }
 func own(t *testing.T, o *Owner) {
 	t.Helper()
@@ -173,7 +198,7 @@ func TestForeignErrorsAreTypedAndNoOwnerEscapes(t *testing.T) {
 	requireStatus(t, err, argument)
 }
 func TestForeignReleaseClearsHandleAndDisallowsUse(t *testing.T) {
-	lib, child, dir := setup(t)
+	lib, child, dir, closeLibrary := setupWithClose(t)
 	o, _, err := lib.New(child, dir, []string{"exit", filepath.Join(dir, "release"), "0", "ok"})
 	if err != nil {
 		t.Fatal(err)
@@ -198,7 +223,7 @@ func TestForeignReleaseClearsHandleAndDisallowsUse(t *testing.T) {
 	if _, err = o.Finish(0); err == nil {
 		t.Fatal("released pointer used")
 	}
-	if err = lib.Close(); err != nil {
+	if err = closeLibrary(); err != nil {
 		t.Fatal(err)
 	}
 	if _, _, err = lib.New(child, dir, nil); err == nil {

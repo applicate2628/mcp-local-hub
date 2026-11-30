@@ -85,11 +85,9 @@ func assertNotMapped(t *testing.T, path string) {
 func refusedDLL(t *testing.T, path string, want syscall.Errno) {
 	t.Helper()
 	lib, e := Open(path)
+	ownLibrary(t, lib)
 	if lib != nil {
-		if ce := lib.Close(); ce != nil {
-			t.Error(ce)
-		}
-		t.Fatalf("incompatible fixture accepted: %s", filepath.Base(path))
+		t.Fatalf("refused fixture retained Library custody: %s: %v", filepath.Base(path), e)
 	}
 	if !errors.Is(e, want) {
 		t.Fatalf("native loader error lost: got %v want %d", e, uint32(want))
@@ -161,9 +159,9 @@ func TestLoaderRefusalDoesNotReleaseAnotherOwnersReference(t *testing.T) {
 				}
 			}()
 			lib, e := Open(path)
+			ownLibrary(t, lib)
 			if lib != nil {
-				_ = lib.Close()
-				t.Fatal("incompatible fixture accepted")
+				t.Fatalf("refused fixture retained Library custody: %v", e)
 			}
 			expected := syscall.Errno(127)
 			if name == "version-2.dll" {
@@ -190,25 +188,25 @@ func TestLoaderSeparateLibrariesKeepIndependentReferences(t *testing.T) {
 	path := filepath.Join(root, "valid.dll")
 	assertNotMapped(t, path)
 	first, e := Open(path)
+	closeFirst := ownLibrary(t, first)
 	if e != nil {
 		t.Fatal(e)
 	}
-	defer first.Close()
 	second, e := Open(path)
+	closeSecond := ownLibrary(t, second)
 	if e != nil {
 		t.Fatal(e)
 	}
-	defer second.Close()
-	if e = first.Close(); e != nil {
+	if e = closeFirst(); e != nil {
 		t.Fatal(e)
 	}
-	if e = first.Close(); e != nil {
+	if e = closeFirst(); e != nil {
 		t.Fatal(e)
 	}
 	if !loaderMapped(t, path) {
 		t.Fatal("closing one library unloaded another live reference")
 	}
-	if e = second.Close(); e != nil {
+	if e = closeSecond(); e != nil {
 		t.Fatal(e)
 	}
 	assertNotMapped(t, path)
@@ -226,18 +224,17 @@ func TestLoaderUnicodePathAndDllDirectoryDependency(t *testing.T) {
 				assertNotMapped(t, dependency)
 			}
 			lib, e := Open(path)
+			closeLibrary := ownLibrary(t, lib)
 			if e != nil {
 				t.Fatal(e)
 			}
 			if !loaderMapped(t, path) {
-				_ = lib.Close()
 				t.Fatal("successful fixture was not mapped")
 			}
 			if withDependency && !loaderMapped(t, dependency) {
-				_ = lib.Close()
 				t.Fatal("expected local dependency was not mapped")
 			}
-			if e = lib.Close(); e != nil {
+			if e = closeLibrary(); e != nil {
 				t.Fatal(e)
 			}
 			assertNotMapped(t, path)
