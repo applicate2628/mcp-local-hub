@@ -1,0 +1,110 @@
+{
+  "status": "CURRENT_PACKAGE_OUTPUT_BYTES_BOUND",
+  "original_request": {
+    "version": "0.4.67+qa.20261130",
+    "commit": "7e58395e16d5c1bc450044b8476558be1fdba5f9",
+    "build_date": "2026-11-30T21:04:01Z",
+    "source_epoch": "a9bdbfa05b1a3daef19271918e3226bcb5062cd5090d33fd8379dc98e579f3bd",
+    "source_snapshot_sha256": "03ccaf8082a67c6bf6ff030cea32a3d95b27b150de56674ff3720f90238a9799",
+    "source_file_count": 3873,
+    "ordinary_product": true
+  },
+  "original_runtime_stage": {
+    "schema": "hub-runtime-staging-v1",
+    "runtime_payload_sha256": "7f5561da5892891bcf622bd831a95500008b7fdca0cf1649982eb32f9e9170bb",
+    "file_count": 940
+  },
+  "original_identity_v2": {
+    "schema": "windows-product-identity-v2",
+    "role": "product",
+    "filename": "mcphub.exe",
+    "subsystem": 2,
+    "machine": 34404,
+    "version": "0.4.67+qa.20261130",
+    "commit": "7e58395e16d5c1bc450044b8476558be1fdba5f9",
+    "build_date": "2026-11-30T21:04:01Z",
+    "sha256": "33b57f16ae08ffc6625e40a732440d91428f8ee08c616badc171d7cec006472a",
+    "source_epoch": "a9bdbfa05b1a3daef19271918e3226bcb5062cd5090d33fd8379dc98e579f3bd",
+    "launcher_sha256": "6d4a031bfd62de8f7811daba6f51b41182cca8a55537c29e956f790c7f3698c0",
+    "runtime_payload_path": "runtime-payload.json",
+    "runtime_payload_sha256": "7f5561da5892891bcf622bd831a95500008b7fdca0cf1649982eb32f9e9170bb"
+  },
+  "original_entry_set_build_observation": {
+    "schema": "windows-canonical-entry-build-observation-v1",
+    "build_id": "e1846ce6dc1349ca839548b289cdec4f",
+    "registry_projection_sha256": "4b90539cb5458a4e2026ace9d736452b117f8a5a0c2fdbcabbcf78aaace81228",
+    "canonical_entry_sha256": "6d4a031bfd62de8f7811daba6f51b41182cca8a55537c29e956f790c7f3698c0",
+    "product_sha256": "33b57f16ae08ffc6625e40a732440d91428f8ee08c616badc171d7cec006472a",
+    "identity_sha256": "3f5a913b8a2a9c4b8d476112ae960cfb2bc6ae6968c8362cbf3542ac27ebafc0",
+    "source_epoch": "a9bdbfa05b1a3daef19271918e3226bcb5062cd5090d33fd8379dc98e579f3bd"
+  },
+  "original_result_lines": {
+    "request": "{\"version\":\"0.4.67+qa.20261130\",\"commit\":\"7e58395e16d5c1bc450044b8476558be1fdba5f9\",\"build_date\":\"2026-11-30T21:04:01Z\",\"source_epoch\":\"a9bdbfa05b1a3daef19271918e3226bcb5062cd5090d33fd8379dc98e579f3bd\",\"source_snapshot_sha256\":\"03ccaf8082a67c6bf6ff030cea32a3d95b27b150de56674ff3720f90238a9799\",\"source_file_count\":3873,\"ordinary_product\":true}",
+    "runtime_stage": "{\"schema\":\"hub-runtime-staging-v1\",\"runtime_payload_sha256\":\"7f5561da5892891bcf622bd831a95500008b7fdca0cf1649982eb32f9e9170bb\",\"file_count\":940}",
+    "identity_v2": "{\"schema\":\"windows-product-identity-v2\",\"role\":\"product\",\"filename\":\"mcphub.exe\",\"subsystem\":2,\"machine\":34404,\"version\":\"0.4.67+qa.20261130\",\"commit\":\"7e58395e16d5c1bc450044b8476558be1fdba5f9\",\"build_date\":\"2026-11-30T21:04:01Z\",\"sha256\":\"33b57f16ae08ffc6625e40a732440d91428f8ee08c616badc171d7cec006472a\",\"source_epoch\":\"a9bdbfa05b1a3daef19271918e3226bcb5062cd5090d33fd8379dc98e579f3bd\",\"launcher_sha256\":\"6d4a031bfd62de8f7811daba6f51b41182cca8a55537c29e956f790c7f3698c0\",\"runtime_payload_path\":\"runtime-payload.json\",\"runtime_payload_sha256\":\"7f5561da5892891bcf622bd831a95500008b7fdca0cf1649982eb32f9e9170bb\"}",
+    "entry_set": "{\"schema\":\"windows-canonical-entry-build-observation-v1\",\"build_id\":\"e1846ce6dc1349ca839548b289cdec4f\",\"registry_projection_sha256\":\"4b90539cb5458a4e2026ace9d736452b117f8a5a0c2fdbcabbcf78aaace81228\",\"canonical_entry_sha256\":\"6d4a031bfd62de8f7811daba6f51b41182cca8a55537c29e956f790c7f3698c0\",\"product_sha256\":\"33b57f16ae08ffc6625e40a732440d91428f8ee08c616badc171d7cec006472a\",\"identity_sha256\":\"3f5a913b8a2a9c4b8d476112ae960cfb2bc6ae6968c8362cbf3542ac27ebafc0\",\"source_epoch\":\"a9bdbfa05b1a3daef19271918e3226bcb5062cd5090d33fd8379dc98e579f3bd\"}"
+  },
+  "observed_entry_and_metadata_files": [
+    {
+      "path": "mcphub.exe",
+      "bytes": 10361856,
+      "sha256": "6d4a031bfd62de8f7811daba6f51b41182cca8a55537c29e956f790c7f3698c0"
+    },
+    {
+      "path": "mcphub-product/mcphub.exe",
+      "bytes": 49456640,
+      "sha256": "33b57f16ae08ffc6625e40a732440d91428f8ee08c616badc171d7cec006472a"
+    },
+    {
+      "path": "mcphub-product/windows-product-identity.json",
+      "bytes": 612,
+      "sha256": "3f5a913b8a2a9c4b8d476112ae960cfb2bc6ae6968c8362cbf3542ac27ebafc0"
+    },
+    {
+      "path": "mcphub-product/runtime-payload.json",
+      "bytes": 1062,
+      "sha256": "7f5561da5892891bcf622bd831a95500008b7fdca0cf1649982eb32f9e9170bb"
+    },
+    {
+      "path": "mcphub-product/runtimes/python/4147e919195a64ffe56aafd1441992c0d5ea05f0aab7366af5ea16927f2c1658/release.yaml",
+      "bytes": 41189,
+      "sha256": "ca91d794a70d12d013f5b220a6794dddf3d15de22b12cfefa32683e4db6b9542"
+    },
+    {
+      "path": "mcphub-product/runtimes/python/4147e919195a64ffe56aafd1441992c0d5ea05f0aab7366af5ea16927f2c1658/inventory.json",
+      "bytes": 144869,
+      "sha256": "6f57a5cf3a81c1502241d38b5f2cc560e48363baadcd2f9fac8c4c7cad46386d"
+    },
+    {
+      "path": "mcphub-product/runtimes/uv/c7b81a1be03e06fe898aa599d908a0539d695538b401dd6864481880b60e69b8/release.yaml",
+      "bytes": 4499,
+      "sha256": "1ca29376ab9dc228ce0ff0f20f497cefa6de8f244f6e7562f8937e6a4b9423ac"
+    },
+    {
+      "path": "mcphub-product/runtimes/uv/c7b81a1be03e06fe898aa599d908a0539d695538b401dd6864481880b60e69b8/inventory.json",
+      "bytes": 3457,
+      "sha256": "9fc0107fcdc83b3991f2c1723ed12ad1da3285a41c4ac56dfcd1674a306a292b"
+    }
+  ],
+  "runtime_cohort": [
+    {
+      "id": "python",
+      "root": "runtimes/python/4147e919195a64ffe56aafd1441992c0d5ea05f0aab7366af5ea16927f2c1658/root",
+      "inventory": "runtimes/python/4147e919195a64ffe56aafd1441992c0d5ea05f0aab7366af5ea16927f2c1658/inventory.json",
+      "tree_sha256": "6f57a5cf3a81c1502241d38b5f2cc560e48363baadcd2f9fac8c4c7cad46386d",
+      "files": 921,
+      "directories": 60
+    },
+    {
+      "id": "uv",
+      "root": "runtimes/uv/c7b81a1be03e06fe898aa599d908a0539d695538b401dd6864481880b60e69b8/root",
+      "inventory": "runtimes/uv/c7b81a1be03e06fe898aa599d908a0539d695538b401dd6864481880b60e69b8/inventory.json",
+      "tree_sha256": "9fc0107fcdc83b3991f2c1723ed12ad1da3285a41c4ac56dfcd1674a306a292b",
+      "files": 14,
+      "directories": 14
+    }
+  ],
+  "runtime_file_count": 940,
+  "runtime_validation": "Original unchanged builder calls InspectRuntimePayload and source-qualified V4 validation before emitting its entry-set result; this step binds that original result and rereads entry/identity/index plus both descriptor/inventory files. No separate re-execution of runtime binaries or installed admission.",
+  "installed_scenarios": "NOT_RUN"
+}

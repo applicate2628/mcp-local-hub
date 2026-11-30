@@ -1,0 +1,8 @@
+tree 51258ebd9ad3a654418b6ecb9163947734ef0314
+parent 2bfc4a7bb6bc61db1f7de713368b6db1916fc334
+author applicate2628 <dima_den@inbox.ru> 1796001784 +0300
+committer applicate2628 <dima_den@inbox.ru> 1796001784 +0300
+
+Reconstruct exact published Source52 tree in own A object store
+
+New private baseline with explicit real parent; no historical commit or runtime qualification is reassigned.

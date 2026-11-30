@@ -1,0 +1,8 @@
+tree 5fdf526a8b89008624efadfd0f98287d5045398d
+parent 21b2d31c287768e2e1fce88208b7913ac1398799
+author applicate2628 <dima_den@inbox.ru> 1796001784 +0300
+committer applicate2628 <dima_den@inbox.ru> 1796001784 +0300
+
+Apply eight exact A paths to reconstructed Source52
+
+Preserve the full Source52 map outside the reviewed eight-path delta. Runtime qualification remains pending.
