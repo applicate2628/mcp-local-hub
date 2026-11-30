@@ -1,5 +1,7 @@
 # A: точная интеграция, исходная установка и адресная сборка
 
+**Дополнение 30 ноября:** новый полный source graph из 3 872 файлов и обычная сборка CurrentWindowsPackage V4 подтверждены отдельными исходными квитанциями; установленная функциональная приёмка остаётся **NOT_RUN/BLOCKED**. См. [§ 9](#9-полный-источник-и-обычная-v4-сборка) и [full-source-build.json](full-source-build.json). Разделы 1–8 сохраняют границы ранней адресной квалификации; их 28 кампаний не пересчитаны как новые результаты.
+
 Приёмка 29–30 ноября 2026 года связала два текущих публичных parent, одну явную адаптацию тестового census, адресные Go-проверки, метаданные исходной установки и отдельную маркированную сборку. **Это адресная квалификация A + #669. Полный установленный Product, полный состав V4 и сценарии изменения установки этим набором не приняты.**
 
 **Поправка к раннему observer:** отсутствовал только V1-путь identity в корне каталога `bin`. Отдельный getter подтвердил существующую вложенную identity V2, её связь с обеими установленными EXE и неизменность метаданных до/после чтения. Восстанавливать или заново выпускать эту identity по прежнему сообщению об отсутствии не требуется. См. [§ 4](#4-исходная-установка-и-поправка-об-identity).
@@ -14,6 +16,8 @@
 6. [Публичная проекция и воспроизводимость](#6-публичная-проекция-и-воспроизводимость)
 7. [Незакрытая область](#7-незакрытая-область)
 8. [Источники](#8-источники)
+9. [Полный источник и обычная V4-сборка](#9-полный-источник-и-обычная-v4-сборка)
+10. [Installed preflight: Cloud-наблюдения и A01 blockers](#10-installed-preflight-cloud-наблюдения-и-a01-blockers)
 
 ## 1. Состав и границы результата
 
@@ -26,7 +30,7 @@
 | Baseline backup | Native metadata/private-copy verification; пять задач и выбранные policy/entry paths | Содержимое приватных XML, settings, бинарных копий и журналов в пакет не передавалось; полный V4 backup не заявлен |
 | Observer | Сборка собственного caller, чтение исходных владельцев и метаданных | `absence_proved=false`, lifecycle authority отсутствует; Product не запускался |
 | Nested identity | 600 B identity V2 и 1 062 B runtime index связаны с исходными образами | Полное runtime tree и original build issuer не квалифицированы |
-| Маркированная сборка | Исходный builder выпустил V1 candidate 0.4.65 с independently observed file pins | Candidate не установлен; совместимость с существующим V4 0.4.67 не следует из этой сборки |
+| Маркированная сборка | Исходный builder выпустил V1 candidate 0.4.65 с independently observed file pins | Candidate не установлен; совместимость со старым установленным комплектом 0.4.67 не следует из этой сборки |
 
 Первичные native records и их исходные хеши находятся в [execution-receipt.json](execution-receipt.json); публичные строки в нём являются объявленной проекцией. [campaign-index.json](campaign-index.json) даёт точную адресацию каждой кампании и каждого исходного receipt. [observations.json](observations.json) связывает итоговые наблюдения с исходными capture pins. Правила независимой проверки и ограничения собраны в [REVIEW.md](REVIEW.md). [1–4]
 
@@ -57,7 +61,7 @@
 
 ## 3. Native-история и закрытие ресурсов
 
-В наборе **28 кампаний и 126 исходных command records**. Для **124 записей** исходный обычный native/reader lifecycle принят как CLOSED, получено **248 исходно измеренных потоков**. Ещё **два потока** прерванного checkout отдельно измерены после физического закрытия и сохранены с этим происхождением. Две исходные ordinary UNKNOWN-записи сохраняют свою первоначальную квалификацию. Все 28 parent controllers впоследствии получены владельцем как reaped с закрытыми capture handles; для второго UNKNOWN это отдельное административное завершение с exit 197. Сводные counts не означают 126 успешных команд. [1, 2]
+В историческом наборе разделов 1–5 **28 кампаний и 126 исходных command records**. Для **124 записей** исходный обычный native/reader lifecycle принят как CLOSED, получено **248 исходно измеренных потоков**. Ещё **два потока** прерванного checkout отдельно измерены после физического закрытия и сохранены с этим происхождением. Две исходные ordinary UNKNOWN-записи сохраняют свою первоначальную квалификацию. Все 28 parent controllers впоследствии получены владельцем как reaped с закрытыми capture handles; для второго UNKNOWN это отдельное административное завершение с exit 197. Сводные counts не означают 126 успешных команд. [1, 2]
 
 **Таблица 3. Неуспешные попытки, сохранённые без переименования.**
 
@@ -92,7 +96,7 @@ Baseline manifest: **13 026 B / `2acb3106456effa81f111c56a407ef96d282be9d78dfffe
 
 Identity описывает Product **0.4.67**, commit `b01b4969940bf3a3d8cc36f39e35de0043857081`, build date `2026-11-24T19:32:51Z`, source epoch `7ae7e0d2c98ecc2639f0a6c2d06e57fbef4b4833f15b679fc43fa89ba110aa20`. Runtime index имеет schema `hub-runtime-payload-v1` и компоненты Python/uv. Отдельный getter связал четыре before/after operands; полные runtime members этим не прочитаны. Две private supplemental copies остались native. В пакет вошли только metadata, в том числе pin private supplement manifest: **5 504 B / `76a8ac7ee0bfb3281a6b0ff8c99c2dfd438ecee893261064c662dc5e0f825bf5`**; его contents не получались. [1, 3]
 
-В ранних records сохранены исходные метки `OLD_TWO_FILE_PRODUCT_OBSERVED` и `NOT_ADMITTED_BASELINE_IDENTITY_ABSENT`. Это результаты ограниченного V1 observer, а не описание всей фактической V4 установки. Поправка добавлена отдельно и не переписывает прежние capture bytes. [3, 4]
+В ранних records сохранены исходные метки `OLD_TWO_FILE_PRODUCT_OBSERVED` и `NOT_ADMITTED_BASELINE_IDENTITY_ABSENT`. Это результаты ограниченного V1 observer, а не описание всего фактического установленного комплекта с nested identity V2. Поправка добавлена отдельно и не переписывает прежние capture bytes. [3, 4]
 
 Два audit-log metadata operands до/после совпали по наблюдённым размеру, SHA-256 и mtime. Содержимое журналов не передавалось; равенство этих двух operands не является универсальным доказательством отсутствия всех побочных эффектов. [3]
 
@@ -135,7 +139,7 @@ Helper читает только packet files, проверяет длины/SHA
 
 Полная установленная функциональная приёмка требует выбранного полного source composition, сохранения доменов #637/#659/#669/#671, оригинального build issuer и полного runtime/backup admission. Private273 и успешная scoped V1 build не заменяют эту область. Исторический Source52 является воспроизводимым dependency baseline; сам по себе он не предписывает заменять им более новый полный состав и не получает новую квалификацию от текущих focused tests. [4, 7]
 
-В этом наборе не выполнялись installed ON/OFF/change/upgrade/recovery сценарии Product, полный API/CLI suite или новая квалификация удержанных B-контуров. Исходные owner/absence результаты и два ordinary UNKNOWN сохранены. Позднейшая новая композиция, V4 build и её проверка должны иметь собственные точные head/tree, pins и original receipts. [1–4]
+В этом наборе не выполнялись installed ON/OFF/change/upgrade/recovery сценарии Product, полный API/CLI suite или новая квалификация удержанных B-контуров. Исходные owner/absence результаты и два ordinary UNKNOWN сохранены. Позднейшая полная композиция, новый source issuer и обычная V4-сборка теперь имеют отдельные head/tree, pins и original receipts в § 9. Установленные сценарии ими не закрыты. [1–4, 8]
 
 ## 8. Источники
 
@@ -146,3 +150,106 @@ Helper читает только packet files, проверяет длины/SHA
 5. [SOURCE-RECIPE.md](SOURCE-RECIPE.md), [source-composition.json](source-composition.json), [source-snapshot.json](source-snapshot.json), [source-final-tree.tsv](source-final-tree.tsv) — точный source recipe и оригинальные operands.
 6. [source-bindings.json](source-bindings.json), [projection-roles.json](projection-roles.json), [artifact-bindings.json](artifact-bindings.json) — original/public identities и deterministic transform.
 7. [V4 registry #671](https://github.com/applicate2628/mcp-local-hub/blob/d4b20539420e2e5f6abb839819a4a797482a257a/windows-product-artifacts.json), [исторический source capsule](https://github.com/applicate2628/mcp-local-hub/tree/01b4e915af6439e4c5e7c5c880a6d4885a2dbd3a/docs/modernization/verification/composed-functional-source-20261126/source52-363b), [предыдущая A-приёмка](A-HISTORY.md) — отдельные исторические области. Сопоставление с ними не является свежим native admission.
+
+8. [full-source-build.json](full-source-build.json) — отдельная source/build lineage, точный рецепт полного графа, 44 проецированных original captures, исходные и публичные hashes, границы на момент source/build freeze.
+9. [installed-preflight.json](installed-preflight.json) — позднейшие selected metadata, исходные pins, сохранённые backup failures, Cloud API correction и открытые A01 blockers.
+
+## 9. Полный источник и обычная V4-сборка
+
+Это отдельное продолжение после ранней private273/V1 области. **Получены полный исходный граф и обычная сборка CurrentWindowsPackage V4; установленная функциональная приёмка не выполнялась.** Все привязки, пять точных patch-переходов, восемь A preimage/postimage и complete capture projections находятся в [full-source-build.json](full-source-build.json). [8]
+
+### 9.1. Восстановленный граф и новая приватная композиция
+
+Первый прямой строгий импорт сохранился как **FAIL/CLOSED: 4 команды / 8 потоков**, exit 128; отсутствовал исторический parent `afdf474930da60080e9aa132a3a373fcf2009bab`. Original receipt SHA-256 — `2b5eab0cd5f548f13067f59c6d4c8593843f49c828be0122ec5ce4d5d2efd974`. Неизменённый decoder восстановил граф снимка P02. Последующий source-only pack содержит ровно **4 106 объектов: 273 дерева + 3 833 blob, без commit**; он прошёл тот же `index-pack --strict`. `history_complete=false` сохранено. [8]
+
+**Таблица 6. Точные деревья нового рецепта.**
+
+| Состав | Tree |
+|---|---|
+| P02 | `645ddcd88647b8c628ec966f037762886bd56b31` |
+| После пяти exact patches: Source52, 3 867 файлов | `51258ebd9ad3a654418b6ecb9163947734ef0314` |
+| Source52 + восемь A-путей, 3 872 файла | `5fdf526a8b89008624efadfd0f98287d5045398d` |
+
+Три существующих пути изменены, пять добавлены, остальные 3 864 пути сохранены. Все 3 872 materialized файла — **111 712 871 Б** — проверены по полной карте. Новый **приватный** baseline `21b2d31c287768e2e1fce88208b7913ac1398799` имеет реальный parent `2bfc4a7bb6bc61db1f7de713368b6db1916fc334`; его приватный child `c9e3be924f32a0e639ef0ac94234f9a586f0fa7a` содержит итоговый tree из таблицы 6. Эти commits не выдаются за опубликованные или за восстановленную историческую commit identity. Рецепт определяет байты и tree; обычная новая commit metadata определяет новые commit IDs. Production-код в этом дополнении повторно не публикуется. [8]
+
+Новый штатный source issuer: epoch `73d40fea5f32c43b5d639013a9ebfdd2e90e7c2c5c2ca4348ab8b4aef91e9d0b`; snapshot **493 330 Б**, SHA-256 `ffc54fea03adf07357e9d64c746bf6f07db4ee9674196b0fdfa6299576905c55`; `file_count=3872`, `dirty_selected_source=false`. Epoch прежних 3 484 файлов и их результаты сюда не перенесены. [8]
+
+### 9.2. Исходная обычная сборка
+
+**Таблица 7. Шесть отдельных успешных source/build фаз.** Закрытие внешних controllers отдельно получено Root; эти counts не включают сохранённый первый failed strict import.
+
+| Фаза | Команды / потоки | Результат |
+|---|---:|---|
+| Source-only snapshot import | 6 / 12 | PASS/CLOSED |
+| Пять патчей, восемь A-путей, полная materialization | 5 / 10 | PASS/CLOSED |
+| Новый source export и проверка | 8 / 16 | PASS/CLOSED |
+| Получение двух runtime-архивов | 2 / 4 | PASS/CLOSED |
+| Source-bound runtime plan | 4 / 8 | PASS/CLOSED |
+| CurrentWindowsPackage V4 | 5 / 10 | PASS/CLOSED |
+| Всего | **30 / 60** | Только указанные области |
+
+Обычная release version — `0.4.67+qa.20261130`, архитектура amd64, без test-state flags. Исходная дата запроса сборки `2026-11-30T01:44:46Z`, BuildID `646d30cf19ae4959b1896911d2fde9d9`. Native receipt SHA-256 `032ca90cab19064e6100524d9161fa48baa5f60689467cd661183b6e72a34854`; четыре наблюдённые карты по 28 входам совпали, source status пуст. Это набор выбранных pins, а не транзитивное замыкание всех build inputs. [8]
+
+**Таблица 8. Основные точные выходы новой сборки.** Пути относительно её отдельного output root.
+
+| Выход | Байты | SHA-256 |
+|---|---:|---|
+| `mcphub.exe` | 10 361 856 | `1245382fd5e31d4ec25139e9305b2e4870ec5ab426c538408194627ecd726b83` |
+| `mcphub-product/mcphub.exe` | 49 453 568 | `6f588ecabcc6de6e507b52ad47a6f8b78bd3991636e0438c6cef677dd59e885e` |
+| `mcphub-product/windows-product-identity.json` | 612 | `f7d643afa69ae73249ad9e456bd5fdec43b48ef7a0f568eaaab4b64e94d3da70` |
+| `mcphub-product/runtime-payload.json` | 1 062 | `7f5561da5892891bcf622bd831a95500008b7fdca0cf1649982eb32f9e9170bb` |
+
+Штатный builder через production `InspectRuntimePayload` проверил новый runtime cohort. Original Stage содержит **940 файлов: 921 Python + 14 uv + 4 descriptor/inventory + 1 index**. Отдельный binder проверил восемь образов/metadata и это количество; он не объявляется повторным полным обходом или запуском runtime. Равенство нового и старого runtime-index SHA не квалифицирует старое установленное runtime tree. [8]
+
+### 9.3. Предел исходных данных и установленный остаток
+
+В новом JSON опубликованы проекции **44 complete original streams / 36 671 исходный байт** для index-chain, source export, runtime plan и build. У каждого потока есть отдельные original UTF-8 и public UTF-8 length/SHA/Git-blob pins. Для snapshot и runtime-fetch использованы уже сохранённые измеренные квитанции и результаты; новый полный raw capture set для них не заявлен. Полная lineage v2 остаётся неизменным частным исходником; её SHA не является SHA публичного JSON. Явные роли `@WORK@` и `@NATIVE_JOB_MODULE@` заменяют только объявленные литералы, включая их конкретные JSON-escaped представления. [8]
+
+Попытка полного private backup сохранилась как **FAIL/CLOSED**: 4 команды / 8 потоков, receipt `76f8e43a1c8bb252ea0400e201204d1f4c91fec9afc5f9dadd4d2ac69217af95`; общий no-reparse guard отказал на существующей ссылке Codex. Установленные файлы этой попыткой не менялись, частичные private copies сохранены. На момент freeze новая typed-link адаптация backup и свежие owner observations ещё **NOT_RUN**. Ошибка backup не переименована в успешную приёмку. [8]
+
+Отдельный закрытый metadata getter подтверждает сохранённые `autorun=false`, global `run_desired=stopped`, одновременно `gui_server.hub_endpoint_enabled=true`; в raw intent **41 daemon-row, 6 stop rows и 27 legacy watermarks**. Среди маршрутов Root выделил LSP, Serena и удержанные B-контуры. Здесь опубликованы только выбранные flags/counts и original pins, без task names, портов, workspace routes и PIDs. Сохранённые значения не доказывают пустой fleet, отсутствие владельцев или среду работающего Product; прежние метаданные не дают полномочий изменять удержанные контуры. [8]
+
+Установленные ON/OFF/change/upgrade/recovery и итоговый inverse/restoration требуют собственных фактических результатов. Для GUI `tombstone`/port 0 и unsupported active probe не означают absence; original callback/Close/release результаты должны быть получены отдельно. `installed-acceptance.json` этим трёхфайловым дополнением не создаётся. **Общий статус A не повышается до готовности.**
+
+## 10. Installed preflight: Cloud-наблюдения и A01 blockers
+
+**Установленная функциональная приёмка остаётся NOT_RUN/BLOCKED.** Этот раздел продолжает freeze § 9; прежние source/build bytes и их отдельный LOCAL DATA peer PASS сохранены. [installed-preflight.json](installed-preflight.json) содержит выбранные metadata и original pins. Содержимое private configs, резервных файлов, reparse payloads, OS identifiers, портов и PIDs не публикуется. [9]
+
+### 10.1. Сохранённые кампании и точная диагностика
+
+**Таблица 9. Новые исходные closed кампании.** Counts относятся только к этим пяти кампаниям; ранее сохранённый backup FAIL `76f8…` остаётся отдельным.
+
+| Кампания | Команды / потоки | Исходный результат | SHA-256 original receipt |
+|---|---:|---|---|
+| Full backup native v3 | 4 / 8 | FAIL/CLOSED | `3c06ad76f7013f3d3c091f3fc0fc6e75a5a566431be1d80510ea5f640cc2d038` |
+| PowerShell ancestor metadata | 2 / 4 | PASS/CLOSED; metadata only | `97643dd41fbfa4256a56d10c8a2affeb4407e001a81f3a9efaa71bc013c36ae5` |
+| Native reparse tags | 2 / 4 | PASS/CLOSED; metadata only | `33b6daf0363d508a332bd06ee4e7040786ed75e2cf4d9d41338e4974ac9fe425` |
+| Full backup native v4 | 5 / 10 | PASS/CLOSED; private copy DATA prerequisite | `a1d7bfa3c4d42de6608868ff65d6ef7790ff00bdb06f947466d3e9211beb2885` |
+| Fresh owners v1 | 5 / 10 | PASS/CLOSED; моментальные reservations released | `736309e4ce1301981b90017d2fa59f9e0e399ac57a14985c1544e17c23a67690` |
+
+Сохранены все **36 исходных потоков / 14 703 Б** для **18 команд**, совпадающие с измеренными полями receipts. Отдельные actual root-receiving records подтверждают исходные exit/reaped/capture-close; они не заменены выводом из текста getter. Public JSON передаёт pins и выбранные поля, без полного raw-содержимого этих metadata-потоков. [9]
+
+Backup v3 остановился на прежнем `REPARSE_PATH_REQUIRES_ROOT_REVIEW`; полная копия не принята. Частичные private copies сохранены. Последующий PowerShell getter показал reparse attributes на шести из девяти компонентов физической цепочки. Native getter прочёл девять исходных handles и закрыл все девять: три записи имели tag 0, шесть — Cloud tags `9000701a`, `9000601a` или `9000e01a`; ни одна из этих девяти записей не имела name-surrogate semantics. Это отдельные диагностические наблюдения, не успешное завершение прежнего backup. [9]
+
+**Поправка к Python `ordinary`:** прежняя метка описывала ограниченный API-visible view и не доказывала отсутствие Cloud reparse tags. Microsoft описывает compatibility views, которые по умолчанию скрывают Cloud reparse points от обычных приложений, и различает reparse points и symbolic links; Python 3.15 `lstat` отдельно оговаривает name-surrogate links. Это документированное объяснение различия API-наблюдений, а не новая квалификация прошлой физической истории. Исходные Python records не переписаны. См. [Microsoft, Compatibility with applications that use reparse points](https://learn.microsoft.com/en-us/windows/win32/cfapi/build-a-cloud-file-sync-engine) и [Python 3.15, os.lstat](https://docs.python.org/3.15/library/os.html#os.lstat). [9]
+
+### 10.2. Полученные DATA prerequisites
+
+**Full backup native v4 — PASS/CLOSED.** Исходный controller завершился с exit 0 и был reaped; его capture handles закрыты. Отдельный Cloud admission получил и закрыл все девять исходных handles, дважды прочёл те же 48 527 Б и получил одинаковый SHA-256 `0ed5cdcbefd7f58710e53c98329c7b837103c84ad4268551a261220dc3efc525`. Admission не создавал backup и не вызывал provider/config setters; следующая отдельная команда выполнила полный private backup. Его original completion сообщает две cohorts, 46 client paths, две prefix tasks и `blockers=[]`. Private full manifest имеет 1 736 479 Б и SHA-256 `3fc998da251ef5fbedb550f571f9b70f2567b4defbe80a272c4f5f2283e4ad25`; публичный assembler его не читал и не переносил. Pin получен из исходного stdout и затем повторно связан admission следующей кампании. Это принятая DATA-копия с two-pass metadata, без установленного Product запуска, без доказательства уже исполненного inverse/restoration и без ретроспективной квалификации старого builder. [9]
+
+**Fresh owners v1 — PASS/CLOSED, обе reservations освобождены.** Actual config с SHA-256 `5f23093ece71ffa30d043c6908cd5ba93883997f2a726985d972112fd04e5297` проверяет девять pins на каждом шаге. Существующий hash loop связывает и точный successful backup receipt `a1d7bfa3…`, и full manifest `3fc998da…`; code и configured environment прежние. Объём configured environment не выдаётся за полный inherited environment. [9]
+
+GUI callback действительно entered, вернул `returned_absent=true`, а final error, включающий исходный release, равен null. Прежняя unsupported active observation для tombstone/port-zero остаётся отдельным отказом и не служит основанием absence. Supervisor прошёл original Quiet Acquire с held=true, Validate без ошибки и полным Release с закрытием исходных allocations. Прежняя occupied-observation failure также сохранена. Эти факты относятся только к моменту удержанных reservations; после release они не передают lifecycle authority, не доказывают отсутствие всех процессов и не разрешают позднейшую Product mutation. Старые UNKNOWN не объявлены superseded. Missing lock leaf мог создаваться самим исходным примитивом; blanket no-side-effects claim не делается. [9]
+
+Два исходных audit metadata records до и после fresh-owner campaign совпали по bytes, SHA-256 и nanosecond mtime. Сравнение выполнено по retained `raw_text` JSON с целыми Python без округления; публичные mtime записаны десятичными строками. Native getter читал log bytes для SHA, но raw log contents не передавались DATA receiver и не публикуются. Совпадение относится к этим двум записям и этому интервалу, без исключительной причинной атрибуции. [9]
+
+Две новые кампании добавляют **10 команд / 20 потоков / 6 892 Б** к прежним трём. Отдельная staging campaign не включена в итог таблицы 9. Freeze source/build § 9, прежний четырёхфайловый draft и все неудачные backup originals сохранены без изменения; их исторические NOT_RUN/FAIL не переписаны. [9]
+
+### 10.3. Два открытых A01 blocker
+
+Оба вывода привязаны к private source `c9e3be924f32a0e639ef0ac94234f9a586f0fa7a`, tree `5fdf526a8b89008624efadfd0f98287d5045398d`. Их scope — source review, без installed запуска. [9]
+
+1. **Controller и original receiving.** Текущий конфигурируемый runner всегда использует ordinary Job. Existing named/deferred primitive уже есть, однако конкретный A01 caller ещё не связывает действительный launch envelope, исходный foreground wait/file captures, successor evidence и timeout/failure disposition. Ordinary outer Job может удержать и затем завершить уже переданный Product successor. Guard, runner и Job flags не меняются; иной console flag либо proof-shaped callback сами этот контракт не закрывают.
+2. **Saved fleet и B HELD.** Successful `setup --clean` запускает plain `supervise`; сохранённые OFF/global stopped не подавляют startup reconciliation. `backend_run_hold` отказывает всей Product transaction даже при settled hold, поэтому не служит обходом для deployment-only. Сохранённый fleet содержит удержанные B-маршруты; свежая owner absence сама не разрешает новый fan-out.
+
+Полученные successful backup и fresh-owner snapshot закрыли только свои DATA prerequisites. До отдельного разрешения этих двух границ установленная ON/OFF/change/upgrade/recovery приёмка и её inverse/restoration не объявляются выполненными. Старый установленный комплект описывается как entry/Product + nested identity V2 + runtime index; новый backup не восстанавливает задним числом квалификацию его builder. [9]

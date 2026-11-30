@@ -213,14 +213,16 @@
   "public_git_blobs": {
     "docs/qualification/install-scheduler-generation-20261123/native-integration-installed-20261130/.gitattributes": "dcda0c3c42dd8b480d44c097297067574887a296",
     "docs/qualification/install-scheduler-generation-20261123/native-integration-installed-20261130/A-HISTORY.md": "0ce3253934e22042200b6b4c8327b26d6bd11c9a",
-    "docs/qualification/install-scheduler-generation-20261123/native-integration-installed-20261130/README.md": "5b81ba90f5e25e1c8efe69e4cc7008479fd6e6eb",
+    "docs/qualification/install-scheduler-generation-20261123/native-integration-installed-20261130/README.md": "95fe8f7b702f962fc16c3a4f918c5c64307b2c30",
     "docs/qualification/install-scheduler-generation-20261123/native-integration-installed-20261130/REVIEW.md": "8a08f928632e3db8c779e09f792ef9c45b56acca",
     "docs/qualification/install-scheduler-generation-20261123/native-integration-installed-20261130/SOURCE-RECIPE.md": "fe47440b287792ead09b598d9c382b1a33ca2bc4",
     "docs/qualification/install-scheduler-generation-20261123/native-integration-installed-20261130/campaign-index.json": "9da92425d102b4c4cb1628de90f853efda29d8d4",
     "docs/qualification/install-scheduler-generation-20261123/native-integration-installed-20261130/capture_installed_baseline.ps1": "34ba5c56b1bbec06aeb7f7aea027935fd9b8922c",
     "docs/qualification/install-scheduler-generation-20261123/native-integration-installed-20261130/census-composition.patch": "d9a405f87066883a69f80ed10341d5bb791075cf",
     "docs/qualification/install-scheduler-generation-20261123/native-integration-installed-20261130/execution-receipt.json": "67ae36dbd069c9fc7951b927d0c28bb48c5ba57f",
+    "docs/qualification/install-scheduler-generation-20261123/native-integration-installed-20261130/full-source-build.json": "4cc7f6b24ac86c15fc14313d3884d1fca384124a",
     "docs/qualification/install-scheduler-generation-20261123/native-integration-installed-20261130/inspect_private_baseline.py": "595d0d72e9c4e0cf52cfbe49d2079fcfb1ff77a2",
+    "docs/qualification/install-scheduler-generation-20261123/native-integration-installed-20261130/installed-preflight.json": "7026f0b9bae914a0598a67f4aedae04b0e360317",
     "docs/qualification/install-scheduler-generation-20261123/native-integration-installed-20261130/installed_observer_authored.go.txt": "03989f54a1ecfba0c71cffd8e48b4e80478881e3",
     "docs/qualification/install-scheduler-generation-20261123/native-integration-installed-20261130/marked-build-output.json": "c3562dfda2b5b082fbb570ead8ea38ad1c4ddade",
     "docs/qualification/install-scheduler-generation-20261123/native-integration-installed-20261130/observations.json": "5965e8d146f07a2242f7f6ddac714b286a70b08f",
@@ -715,6 +717,75 @@
       "replacements": 17
     }
   ],
+  "followup_source_build": {
+    "public_path": "docs/qualification/install-scheduler-generation-20261123/native-integration-installed-20261130/full-source-build.json",
+    "publication_baseline_head": "2bfc4a7bb6bc61db1f7de713368b6db1916fc334",
+    "publication_preimage_basis": "Root fresh immutable readback of README and artifact-bindings at this exact public head; full old 27-path map retained.",
+    "original_private_lineage": {
+      "bytes": 28395,
+      "sha256": "d03436ff55755f124614cd04528819accee99b1e157932d7f9b118abfced8b7e",
+      "git_blob": "3202537ea9e6651f63f4f49ccdb9464a6556f511"
+    },
+    "original_evidence_index": {
+      "bytes": 20752,
+      "sha256": "845c8b0e14df554e8baef8c1ff0af05e90dfdc1cc7345839d9d523e4f9e86afd",
+      "git_blob": "020d620318a2027306eb77dc922cc97f70e6b428"
+    },
+    "public_document": {
+      "bytes": 120435,
+      "sha256": "fb04a8569053c95063a59f37e147fbfd2a9bd75d373ad249d5f85c9996e69a96",
+      "git_blob": "4cc7f6b24ac86c15fc14313d3884d1fca384124a"
+    },
+    "scope": "Source graph and ordinary V4 build only; installed acceptance NOT_RUN/BLOCKED.",
+    "historical_28_campaign_totals_unchanged": true,
+    "new_successful_phases": 6,
+    "new_successful_commands": 30,
+    "new_successful_streams": 60,
+    "preserved_failed_strict_import": {
+      "run": "a-source52-capsule-import-20261130-root38-v1",
+      "receipt_sha256": "2b5eab0cd5f548f13067f59c6d4c8593843f49c828be0122ec5ce4d5d2efd974",
+      "status": "FAIL_CLOSED",
+      "strict_exit_code": 128,
+      "missing_parent": "afdf474930da60080e9aa132a3a373fcf2009bab",
+      "commands": 4,
+      "streams": 8,
+      "attribution": "Root original receiving plus preserved original_direct_import_failure_preserved in later import-result; this preparer did not newly receive the first receipt"
+    },
+    "complete_capture_projection": {
+      "streams": 44,
+      "original_utf8_bytes": 36671,
+      "public_utf8_bytes": 36088
+    },
+    "projection_rules_location": "full-source-build.json#/provenance/literal_role_rules",
+    "additional_raw_private_content_published": false
+  },
+  "followup_installed_preflight": {
+    "public_path": "docs/qualification/install-scheduler-generation-20261123/native-integration-installed-20261130/installed-preflight.json",
+    "public_document": {
+      "bytes": 40405,
+      "sha256": "931fc33510b4439bf18943cfcba90d1913988dacce8357f7a1fac8d6321be401",
+      "git_blob": "7026f0b9bae914a0598a67f4aedae04b0e360317"
+    },
+    "state": "CLOSED_PREFLIGHT_DATA_RECEIVED_A01_BLOCKED",
+    "installed_functional_acceptance": "NOT_RUN_BLOCKED",
+    "publication_baseline_head": "2bfc4a7bb6bc61db1f7de713368b6db1916fc334",
+    "new_closed_campaigns": 5,
+    "new_closed_commands": 18,
+    "new_closed_streams": 36,
+    "complete_original_capture_bytes": 14703,
+    "latest_full_backup_result": "PASS_CLOSED_DATA_PREREQUISITE",
+    "fresh_owners_result": "PASS_CLOSED_MOMENTARY_RESERVATIONS_RELEASED",
+    "preserved_failed_backup_receipts": [
+      "76f8e43a1c8bb252ea0400e201204d1f4c91fec9afc5f9dadd4d2ac69217af95",
+      "3c06ad76f7013f3d3c091f3fc0fc6e75a5a566431be1d80510ea5f640cc2d038"
+    ],
+    "old_originals_and_frozen_three_and_four_file_drafts_unchanged": true,
+    "projection": "Selected typed fields and original pins; raw metadata paths, OS identities and private payloads are omitted. Original hashes do not describe the selected public JSON.",
+    "open_A01_blockers": [
+      "A01_CONTROLLER_RECEIVING_UNBOUND",
+      "A01_SAVED_FLEET_AND_B_HELD"
+    ]
+  },
   "files": [
     {
       "path": "docs/qualification/install-scheduler-generation-20261123/native-integration-installed-20261130/.gitattributes",
@@ -728,8 +799,8 @@
     },
     {
       "path": "docs/qualification/install-scheduler-generation-20261123/native-integration-installed-20261130/README.md",
-      "bytes": 24490,
-      "sha256": "10b89935eb8243da4b16526a80d264f3f41fb92939cef7f533f9a4c3aeb58fde"
+      "bytes": 45608,
+      "sha256": "aefbdaf540ce6bce3d7c00599bbd806c2f8b31dd1e11d86d0485a534ceba329f"
     },
     {
       "path": "docs/qualification/install-scheduler-generation-20261123/native-integration-installed-20261130/REVIEW.md",
@@ -762,9 +833,19 @@
       "sha256": "2197b5db0245cab04a1f752d3705cfb4bcd842dc1ff7720297d517fcfb867c62"
     },
     {
+      "path": "docs/qualification/install-scheduler-generation-20261123/native-integration-installed-20261130/full-source-build.json",
+      "bytes": 120435,
+      "sha256": "fb04a8569053c95063a59f37e147fbfd2a9bd75d373ad249d5f85c9996e69a96"
+    },
+    {
       "path": "docs/qualification/install-scheduler-generation-20261123/native-integration-installed-20261130/inspect_private_baseline.py",
       "bytes": 9361,
       "sha256": "5da4701206e1557795950ec7a356e7dbc05785b2c812e1561bf52023fde54467"
+    },
+    {
+      "path": "docs/qualification/install-scheduler-generation-20261123/native-integration-installed-20261130/installed-preflight.json",
+      "bytes": 40405,
+      "sha256": "931fc33510b4439bf18943cfcba90d1913988dacce8357f7a1fac8d6321be401"
     },
     {
       "path": "docs/qualification/install-scheduler-generation-20261123/native-integration-installed-20261130/installed_observer_authored.go.txt",
