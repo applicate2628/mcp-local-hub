@@ -586,6 +586,7 @@ func TestWindowsProductTxnGUIOwnedPrepareWriteOrReadFailureLeavesUnprepared(t *t
 			if failure == "write" {
 				txn.Opts.Deps.WriteRecoveryJournal = func(string, []byte) error { return errors.New("injected write failure") }
 			} else {
+				txn.Opts.Deps.journalReaderDefault = false
 				txn.Opts.Deps.ReadRecoveryJournal = func(string) ([]byte, error) { return nil, errors.New("injected read failure") }
 			}
 			if err := txn.Prepare(); err == nil || !errors.Is(err, ErrWindowsProductPairRecoveryPrepare) {

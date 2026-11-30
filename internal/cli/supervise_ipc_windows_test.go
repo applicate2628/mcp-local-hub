@@ -64,8 +64,11 @@ func TestSuperviseIPC_ListenerDACL(t *testing.T) {
 			t.Fatalf("pipe live DACL mask mismatch for %s: got %s want %s", trustee, gotMask, wantMask)
 		}
 	}
-	if strings.Contains(sddl, "BA") {
-		t.Fatalf("pipe DACL must NOT include BuiltinAdministrators (v13 Q11): %s", sddl)
+	// Q11 constrains DACL trustees; an elevated caller's owner can be BA.
+	for _, trustee := range []string{"BA", "S-1-5-32-544"} {
+		if _, present := gotACEs[trustee]; present {
+			t.Fatalf("pipe DACL must NOT include BuiltinAdministrators (v13 Q11): %s", sddl)
+		}
 	}
 }
 

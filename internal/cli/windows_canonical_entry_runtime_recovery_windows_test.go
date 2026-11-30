@@ -41,7 +41,7 @@ func TestCanonicalRuntimeRecoveryNonUpgradeSettlesWithoutPriorRuntime(t *testing
 			}
 			req.Deps.DiscardTaskStore = func(WindowsProductPairTaskRecovery) error { return nil }
 			tasks := &recoveryTaskTxnFake{}
-			settled, err := rollbackCanonicalEntryRecovery(req, withWindowsProductRecoveryDefaults(req.Deps), path, journal, tasks)
+			settled, err := rollbackCanonicalEntryRecovery(req, boundWindowsProductRecoveryDefaults(req), path, journal, tasks)
 			if err != nil || settled == nil || settled.Outcome != WindowsProductPairRecoverySettledRollback || calls != 1 || tasks.restoreCalls != 1 {
 				t.Fatalf("non-upgrade rollback did not settle: result=%+v calls=%d tasks=%+v error=%v", settled, calls, tasks, err)
 			}
