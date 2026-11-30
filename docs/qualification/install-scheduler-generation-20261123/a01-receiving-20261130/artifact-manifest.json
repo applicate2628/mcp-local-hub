@@ -1,0 +1,112 @@
+{
+  "schema": "a01-receiving-public-artifacts-v1",
+  "source_commit": "c9e3be924f32a0e639ef0ac94234f9a586f0fa7a",
+  "public_parent": "fda6a712680989b260e2d6e4358e300fca032c85",
+  "path_base": "docs/qualification/install-scheduler-generation-20261123/a01-receiving-20261130",
+  "self_excluded": true,
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 21733,
+      "sha256": "1ba06039e21a0ebb9cfe3281bc05fd1e5269dbbe7f44468611bedacc9034cced"
+    },
+    {
+      "path": "caller/README.md",
+      "bytes": 10297,
+      "sha256": "c11aa372b79a405deb07209db80becca00f2beb0b3e50f548b731e809acc085c"
+    },
+    {
+      "path": "caller/a01_foreground.py",
+      "bytes": 13803,
+      "sha256": "270db365c09bb8f961c5a6c9ad7501d7406f0f41016080e10dc425649562732f"
+    },
+    {
+      "path": "caller/smoke_foreground.py",
+      "bytes": 7837,
+      "sha256": "f316040e4fce5e42464170896201c24ce88ab7b89706f82f5cdf71bc6a372fc0"
+    },
+    {
+      "path": "caller/test_a01_foreground.py",
+      "bytes": 13983,
+      "sha256": "ce0580b5bbf73d543c379b29d75b55a9c7fdc467225ce5a00dd70eb37b485adc"
+    },
+    {
+      "path": "caller-native-evidence.json",
+      "bytes": 13642,
+      "sha256": "4652ac4f1e5555df43f4fc82c32d65c9ce9b368ad122c687124442372d5da2c3"
+    },
+    {
+      "path": "getter/INTERFACE.md",
+      "bytes": 36917,
+      "sha256": "dd22bdfb4e1d42952a210d04939d0bdd81b1097f084fe1127d6969d246273d9c"
+    },
+    {
+      "path": "getter/QUALIFICATION_PUBLIC.json",
+      "bytes": 6827,
+      "sha256": "6ba7f828368302a93d8d0d7271e8866773ec5667e1dd2113b23978ee8b9271aa"
+    },
+    {
+      "path": "getter/README.md",
+      "bytes": 8843,
+      "sha256": "6c606ca410fb243531f932c6137d766f7c684f0151411c1083271f797c7c7391"
+    },
+    {
+      "path": "getter/bridge/a01_getter_bridge_windows.go.txt",
+      "bytes": 5785,
+      "sha256": "8d64a1e402c4cabd163656e843143fc61f1002bdd7a1c31fdd6bf15df0495ed7"
+    },
+    {
+      "path": "getter/bridge/a01_getter_bridge_windows_test.go.txt",
+      "bytes": 5943,
+      "sha256": "7e51d2fd13fc668aed009ebaf92f8123edfc017e1acfff7e958f90e176422211"
+    },
+    {
+      "path": "getter/cmd/events_windows.go.txt",
+      "bytes": 7694,
+      "sha256": "fbdd09db2f8a6254b8450c001c7aa76b75a0e84c571dfa50a4c8751f1228b8ee"
+    },
+    {
+      "path": "getter/cmd/getter_windows_test.go.txt",
+      "bytes": 12642,
+      "sha256": "f402df672566471482ddf525ae787d823dc7e1e8ff9534585b8c302dd110103e"
+    },
+    {
+      "path": "getter/cmd/main_windows.go.txt",
+      "bytes": 14285,
+      "sha256": "27da88c16e094778e0ac902e586b90c7442132e96ac8846f6864bb20ecc22f7a"
+    },
+    {
+      "path": "getter/cmd/observe_windows.go.txt",
+      "bytes": 11225,
+      "sha256": "d987bafa3adbf7581cdb9105177779a6b6c117c66dd294d38385d1493eb6c8dc"
+    },
+    {
+      "path": "getter/go.mod",
+      "bytes": 50,
+      "sha256": "eb1c05cb9bf0d4708c4096a5c356b92dd5a6aae42dd6abb32a8496ef478638b7"
+    },
+    {
+      "path": "getter/registry-binding.json",
+      "bytes": 1640,
+      "sha256": "d1a401392fbf847f30021ce3c752b1d46c8b3f27fa157f1a4ac92d1992c27f01"
+    },
+    {
+      "path": "root-review.json",
+      "bytes": 2544,
+      "sha256": "55132094b6c836eaeb4e7bf283b977a8bf205be1d0c9f1d879ae0e175aed058a"
+    },
+    {
+      "path": "saved-fleet-roots.json",
+      "bytes": 18397,
+      "sha256": "8bf422da0f92468da38759ff2c98f2d1b410eedd6fbe64bf1c54e7ec06253d5c"
+    },
+    {
+      "path": "source-and-scope.json",
+      "bytes": 3425,
+      "sha256": "2a13e30fd4b8bcc5a8d2ce24fafcda4bf970edb2eec17607a54073419acbf40e"
+    }
+  ],
+  "files_excluding_manifest": 20,
+  "bytes_excluding_manifest": 217512,
+  "scope": "Exact caller and getter source plus scoped evidence; installed A01 NOT_RUN."
+}

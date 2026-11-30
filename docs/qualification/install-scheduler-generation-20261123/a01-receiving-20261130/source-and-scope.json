@@ -1,0 +1,71 @@
+{
+  "schema": "a01-receiving-implementation-scope-v1",
+  "source_commit": "c9e3be924f32a0e639ef0ac94234f9a586f0fa7a",
+  "source_tree": "5fdf526a8b89008624efadfd0f98287d5045398d",
+  "source_files": 3872,
+  "source_bytes": 111712871,
+  "public_predecessor": "fda6a712680989b260e2d6e4358e300fca032c85",
+  "qualification_transfer": "Exact full C9 composition plus explicit getter overlay only. No whole-public-branch or installed-scenario qualification transfer.",
+  "original_proposal": {
+    "bundle_sha256": "63470070e9eeb56f8de52ccb2d96899f26d642120422a1d48b660572ab2aa9a5",
+    "bundle_bytes": 53892,
+    "receiving_contract_sha256": "f67499f5ca5aae38671fc2610230d6b2e1434732f4903b604425acec39ba3628",
+    "receiving_contract_bytes": 7054,
+    "modified": false
+  },
+  "accepted_prior_build_data": {
+    "receipt_sha256": "032ca90cab19064e6100524d9161fa48baa5f60689467cd661183b6e72a34854",
+    "ordinary_product": true,
+    "version": "0.4.67+qa.20261130",
+    "commit": "c9e3be924f32a0e639ef0ac94234f9a586f0fa7a",
+    "build_date": "2026-11-30T01:44:46Z",
+    "build_id": "646d30cf19ae4959b1896911d2fde9d9",
+    "source_epoch": "73d40fea5f32c43b5d639013a9ebfdd2e90e7c2c5c2ca4348ab8b4aef91e9d0b",
+    "registry_projection_sha256": "4b90539cb5458a4e2026ace9d736452b117f8a5a0c2fdbcabbcf78aaace81228",
+    "canonical_entry_sha256": "1245382fd5e31d4ec25139e9305b2e4870ec5ab426c538408194627ecd726b83",
+    "product_sha256": "6f588ecabcc6de6e507b52ad47a6f8b78bd3991636e0438c6cef677dd59e885e",
+    "identity_sha256": "f7d643afa69ae73249ad9e456bd5fdec43b48ef7a0f568eaaab4b64e94d3da70"
+  },
+  "accepted_prior_backup_data": {
+    "receipt_bytes": 50732,
+    "receipt_sha256": "a1d7bfa3c4d42de6608868ff65d6ef7790ff00bdb06f947466d3e9211beb2885",
+    "manifest_bytes": 1736479,
+    "manifest_sha256": "3fc998da251ef5fbedb550f571f9b70f2567b4defbe80a272c4f5f2283e4ad25",
+    "scope": "Previously accepted two-pass DATA copy; no restoration performed by this packet."
+  },
+  "prior_owner_observation": {
+    "receipt_sha256": "736309e4ce1301981b90017d2fa59f9e0e399ac57a14985c1544e17c23a67690",
+    "finished_utc": "2026-11-30T03:16:36.9835822Z",
+    "reservations_already_released": true,
+    "later_mutation_authority": false
+  },
+  "caller_original_data_review": {
+    "status": "PASS",
+    "receipt_sha256": "c217b226410d154c4e9baa00d0ce612ae71baf933d967ae5600c5b07dad305e1",
+    "commands": 2,
+    "streams": 4,
+    "original_controller_reaped": true,
+    "original_controller_capture_handles_closed": true,
+    "runtime_fixtures_repeated": false,
+    "prior_exporter_failure": {
+      "receipt_sha256": "0743b99e55f014fa688033393b99764bfc72117e0c2ec9793e18f3753a84eda7",
+      "status": "FAIL",
+      "cause": "Syntax error in data-only projection exporter before execution; original closed. Corrected separate v2 export reused the same fixture originals.",
+      "fixture_outcomes_reclassified": false
+    }
+  },
+  "installed_A01": {
+    "status": "NOT_RUN",
+    "product_invoked": false,
+    "new_installed_baseline": false,
+    "saved_fleet_admitted": false,
+    "current_peer_authenticated": false,
+    "transaction_accepted": false,
+    "automatic_retry_or_recovery": false
+  },
+  "recovery_boundary": {
+    "dedicated_complete_committed_recovery_for_headless_A01": "NOT_ADMITTED_GUI_PRESENT_ONLY",
+    "ordinary_upgrade_without_current_journal_may_stage": true,
+    "unknown_or_committed_outcome_allows_raw_inverse": false
+  }
+}

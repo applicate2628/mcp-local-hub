@@ -1,0 +1,182 @@
+{
+  "schema": "a01-getter-public-qualification-v1",
+  "status": "ADDRESSED_GETTER_QUALIFIED_INSTALLED_A01_NOT_RUN",
+  "source_commit": "c9e3be924f32a0e639ef0ac94234f9a586f0fa7a",
+  "source_tree": "5fdf526a8b89008624efadfd0f98287d5045398d",
+  "compiler_observed": "go1.27.4 windows/amd64",
+  "module_go_minimum": "1.26.2",
+  "module_path": "mcp-local-hub/a01-result-getter",
+  "composition": {
+    "physical_getter_module": true,
+    "immutable_original_source_workspace_module": true,
+    "overlay_only_api_bridge": true,
+    "standard_vet_enabled": true,
+    "production_source_mutated": false,
+    "ordinary_build_tags": [
+      "a01_getter"
+    ],
+    "fixture_build_tags": [
+      "a01_getter",
+      "test_state_path_env"
+    ],
+    "offline_modules": true,
+    "module_readonly": true,
+    "build_parallelism": 2
+  },
+  "composition_pins": {
+    "go.mod": "eb1c05cb9bf0d4708c4096a5c356b92dd5a6aae42dd6abb32a8496ef478638b7",
+    "go.work": "b7a3d5bcb1cfb064b987d72e9bab73a566292a6f1908172575b9ca8b56cffe5e",
+    "overlay-api-v2.json": "4ec7ab1b0cef84d74930fbadc86c38715a6e61e48b37811a22f95a27a01ed496",
+    "native-compile-config-v3.json": "ed6eefbb92194f028c695fd6f5e02fa23230cf2abba1d7797646935f05bbfbd2",
+    "native-fixture-config-v1.json": "e816afc1b95de00d20af2c2ff71587cb7bffdc188b420629e0a98daa9d0fc01d"
+  },
+  "command_scope": {
+    "test_packages": [
+      "mcp-local-hub/internal/api",
+      "./cmd"
+    ],
+    "test_filter": "^TestA01Getter",
+    "test_flags": [
+      "-count=1",
+      "-timeout=120s",
+      "-v"
+    ],
+    "build_package": "./cmd",
+    "linker_symbol": "mcp-local-hub/internal/binaryadmission.compiledWindowsProductRegistryBase64",
+    "exact_native_command_vectors": "retained privately under the composition config hashes; native paths intentionally not reproduced"
+  },
+  "final_formatted_go_files": [
+    {
+      "path": "cmd/events_windows.go",
+      "bytes": 7694,
+      "sha256": "fbdd09db2f8a6254b8450c001c7aa76b75a0e84c571dfa50a4c8751f1228b8ee"
+    },
+    {
+      "path": "cmd/getter_windows_test.go",
+      "bytes": 12642,
+      "sha256": "f402df672566471482ddf525ae787d823dc7e1e8ff9534585b8c302dd110103e"
+    },
+    {
+      "path": "cmd/main_windows.go",
+      "bytes": 14285,
+      "sha256": "27da88c16e094778e0ac902e586b90c7442132e96ac8846f6864bb20ecc22f7a"
+    },
+    {
+      "path": "cmd/observe_windows.go",
+      "bytes": 11225,
+      "sha256": "d987bafa3adbf7581cdb9105177779a6b6c117c66dd294d38385d1493eb6c8dc"
+    },
+    {
+      "path": "bridge/a01_getter_bridge_windows.go",
+      "bytes": 5785,
+      "sha256": "8d64a1e402c4cabd163656e843143fc61f1002bdd7a1c31fdd6bf15df0495ed7"
+    },
+    {
+      "path": "bridge/a01_getter_bridge_windows_test.go",
+      "bytes": 5943,
+      "sha256": "7e51d2fd13fc668aed009ebaf92f8123edfc017e1acfff7e958f90e176422211"
+    }
+  ],
+  "binaries": [
+    {
+      "path": "a01-result-getter.exe",
+      "bytes": 21124608,
+      "sha256": "beff5432f1d7dbd5045e4c1ce0a0cc3f56383ef0ab4f5e19d6039c5b1e671f3e",
+      "tags": [
+        "a01_getter"
+      ],
+      "installed_runtime_executed": false
+    },
+    {
+      "path": "a01-result-getter-fixture.exe",
+      "sha256": "ef60a7e520e570c58ba26c7067669eb9606ff757d931e58a1aef4e63c9d9237a",
+      "tags": [
+        "a01_getter",
+        "test_state_path_env"
+      ],
+      "runtime_scope": "TWO_FRESH_EMPTY_STATE_FIXTURE_CALLS"
+    }
+  ],
+  "registry": {
+    "schema": "a01-getter-compiled-registry-binding-v1",
+    "origin": "EXACT_ORIGINAL_BUILD_SOURCE_BYTES",
+    "original_build_receipt_sha256": "032ca90cab19064e6100524d9161fa48baa5f60689467cd661183b6e72a34854",
+    "original_builder_sha256": "36f1ed1da7e6a961b50356a156cf5fc29c532593f3f0dcfb9b1f5cb6dbf59ada",
+    "registry_bytes": 827,
+    "registry_sha256": "5e979049615428188bc345c1f08e1e58a10a3d29e498d41abec98cd05b91839f",
+    "linker_symbol": "mcp-local-hub/internal/binaryadmission.compiledWindowsProductRegistryBase64",
+    "product_executed": false
+  },
+  "registry_projection_sha256": "4b90539cb5458a4e2026ace9d736452b117f8a5a0c2fdbcabbcf78aaace81228",
+  "qualification": {
+    "top_level_tests_passed": 14,
+    "subtests_passed": 12,
+    "total_test_and_subtest_outcomes": 26,
+    "native_before_exit": 0,
+    "native_before_data_accepted": true,
+    "native_after_exit": 1,
+    "native_after_data_accepted": false,
+    "retained_before_baseline_used": true,
+    "native_absence_reads_per_call": 10,
+    "actual_read_resources_finalized": true,
+    "original_native_processes_closed": 2,
+    "original_output_streams_closed": 4,
+    "original_stdin_writers_closed_and_joined": 2,
+    "fixture_state_tree_before": [],
+    "fixture_state_tree_after": [],
+    "live_peer_readback_reached": false,
+    "production_known_folder_runtime_qualified": false
+  },
+  "original_evidence": [
+    {
+      "id": "compile-v1",
+      "status": "FAIL",
+      "receipt_sha256": "a334b3419bb40985adfcc2c1c4dba4a070e053e3288240e1d7a994a87733ba19",
+      "cause": "Go vet chdir into nonexistent overlay-only command directory"
+    },
+    {
+      "id": "compile-v2",
+      "status": "FAIL",
+      "receipt_sha256": "f60c84a94882a36145c3636a26a3f6f7713a3b2d67c5964892c0f0d3e9861dd5",
+      "cause": "Required current registry linker input omitted; actual production decoder refused"
+    },
+    {
+      "id": "read-build-metadata",
+      "status": "PASS",
+      "receipt_sha256": "a35efdad089a010d4b7502764bbb30a8bc37c97c36d4f1087951c1474b37eafe"
+    },
+    {
+      "id": "registry-source",
+      "status": "PASS",
+      "receipt_sha256": "58af5225e2c718b07a60a5279985ad11bba9ad1d18880878a5455d95728ff75e"
+    },
+    {
+      "id": "compile-v3",
+      "status": "PASS",
+      "receipt_sha256": "fe7c269b5e4effb7cf2f2d06d9d4d064b895702b9c1127c12e198fca6fb460ae"
+    },
+    {
+      "id": "native-fixture-outer",
+      "status": "PASS",
+      "receipt_sha256": "2cf187210fcb3b9769b1695251953890def6fe90bc46557c44341b56d4cc40bd"
+    },
+    {
+      "id": "native-fixture-inner",
+      "status": "PASS",
+      "receipt_sha256": "f7fb8230371788c20c60bb6e3d9d06f3aeaed27edec4b3d3450d53fc7e763e2d"
+    }
+  ],
+  "limits": [
+    "Exact C9 plus overlay qualification only, not public PR whole-branch acceptance",
+    "No installed Product or installed state acceptance",
+    "No native positive live-peer readiness acceptance",
+    "No production KnownFolder runtime qualification from test namespace build",
+    "No full production recovery journal schema validation or recovery action",
+    "No global enumeration of pending transactions",
+    "Two endpoint byte snapshots do not exclude hostile writer ABA",
+    "Baseline JSON is DATA; original controller must supply its own retained baseline",
+    "No original creator capability or fleet health claim"
+  ],
+  "private_originals_preserved": true,
+  "public_projection_contains_private_native_paths": false
+}
