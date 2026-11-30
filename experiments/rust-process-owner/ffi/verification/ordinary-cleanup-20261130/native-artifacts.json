@@ -1,0 +1,21 @@
+{
+  "schema": "gt1-native-artifacts-v1",
+  "status": "GT1_NATIVE_ARTIFACTS_BOUND",
+  "files": [
+    {
+      "path": "target-normal/x86_64-pc-windows-msvc/release/owner_child.exe",
+      "bytes": 271872,
+      "sha256": "9f8d05dda305af52d8fdeb20e176c40d024fa8bdc3ce4b531b881eb1904c51bb"
+    },
+    {
+      "path": "target-normal/x86_64-pc-windows-msvc/release/mcphub_owner_ffi_spike.dll",
+      "bytes": 158720,
+      "sha256": "82a04616b2bee14c0fcdb02dd4d4b4a6d795e502003dc58e0de899f1cf47d6cd"
+    },
+    {
+      "path": "target-control/x86_64-pc-windows-msvc/release/mcphub_owner_ffi_spike.dll",
+      "bytes": 158720,
+      "sha256": "db141f0f9e5e98ca0689b0d91de585c9c5e5133e69cf16a925e6124ac9fc036a"
+    }
+  ]
+}

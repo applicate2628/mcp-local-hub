@@ -51,6 +51,9 @@ func own(t *testing.T, o *Owner) {
 			t.Errorf("own fixture failed to settle: %+v %v", out, err)
 			return
 		}
+		if out.State == cleanupFailed {
+			t.Errorf("own fixture native cleanup failed: %+v", out)
+		}
 		if e := o.Release(); e != nil {
 			t.Error(e)
 		}
