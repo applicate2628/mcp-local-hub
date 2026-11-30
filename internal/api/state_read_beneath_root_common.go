@@ -3,6 +3,7 @@ package api
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -32,10 +33,16 @@ type StateFileReadError struct {
 }
 
 func (e *StateFileReadError) Error() string {
+	var message string
 	if e.Component != "" {
-		return fmt.Sprintf("state file read %s during %s for component %q", e.Category, e.Operation, e.Component)
+		message = fmt.Sprintf("state file read %s during %s for component %q", e.Category, e.Operation, e.Component)
+	} else {
+		message = fmt.Sprintf("state file read %s during %s", e.Category, e.Operation)
 	}
-	return fmt.Sprintf("state file read %s during %s", e.Category, e.Operation)
+	if cleanup, ok := e.Cause.(*stateReadCleanupCause); ok {
+		message += "; " + cleanup.Error()
+	}
+	return message
 }
 
 func (e *StateFileReadError) Unwrap() error {
@@ -58,6 +65,61 @@ func (e *StateFileReadError) Is(target error) bool {
 
 func newStateFileReadError(category StateFileReadErrorCategory, operation, component string, cause error) *StateFileReadError {
 	return &StateFileReadError{Category: category, Operation: operation, Component: component, Cause: cause}
+}
+
+// A mixed read/cleanup outcome is never proof of absence. Forward diagnostic
+// Is/As explicitly, without an Unwrap path that could restore that permission.
+// Native resource custody belongs to the Reader's receiver, not to this error.
+type stateReadCleanupCause struct {
+	primary error
+	closes  []*StateFileReadError
+}
+
+func (e *stateReadCleanupCause) Error() string {
+	return "native close unconfirmed"
+}
+
+func (e *stateReadCleanupCause) Is(target error) bool {
+	if target == os.ErrNotExist {
+		return false
+	}
+	if errors.Is(e.primary, target) {
+		return true
+	}
+	for _, closeErr := range e.closes {
+		if errors.Is(closeErr, target) {
+			return true
+		}
+	}
+	return false
+}
+
+func (e *stateReadCleanupCause) As(target any) bool {
+	if errors.As(e.primary, target) {
+		return true
+	}
+	for _, closeErr := range e.closes {
+		if errors.As(closeErr, target) {
+			return true
+		}
+	}
+	return false
+}
+
+func stateReadWithCleanupError(primary error, closes []*StateFileReadError) error {
+	if len(closes) == 0 {
+		return primary
+	}
+	if primary == nil {
+		primary = closes[0]
+	}
+	var original *StateFileReadError
+	if !errors.As(primary, &original) {
+		original = newStateFileReadError(StateFileReadErrorUnsafeObjectOrIO, "cleanup", "", primary)
+	}
+	combined := *original
+	combined.Cause = &stateReadCleanupCause{primary: original.Cause, closes: closes}
+	return &combined
 }
 
 type stateReadBeneathRootPolicy struct {

@@ -63,9 +63,20 @@ type managedBackendCompensationRecord struct {
 }
 
 func prepareOwnedBackendCompensation(ctx context.Context, root string, ref *ManagedBackendInstallReceiptV1, target string) (managedBackendCompensationRecord, bool, error) {
+	return prepareOwnedBackendCompensationWithIO(ctx, root, ref, target, ReadClientConfigBackupBeneathRootNoFollow, (managedRegistrationBackupIO{}).Create)
+}
+
+func prepareOwnedBackendCompensationWithIO(
+	ctx context.Context,
+	root string,
+	ref *ManagedBackendInstallReceiptV1,
+	target string,
+	read func(context.Context, string, []string, string) ([]byte, error),
+	create func(context.Context, string, string, []byte, string) (clients.ManagedRegistrationBackupCreateReceipt, error),
+) (managedBackendCompensationRecord, bool, error) {
 	record := managedBackendCompensationRecord{Schema: "managed-backend-compensation-v1", CapsuleReference: ref.reference, CapsuleSHA256: ref.digest, TargetGroupSHA256: target, Received: ManagedBackendCompensationV1{Outcome: "pending"}}
 	leaf := ref.reference + ".inverse.json"
-	b, err := ReadClientConfigBackupBeneathRootNoFollow(ctx, root, []string{leaf}, "")
+	b, err := read(ctx, root, []string{leaf}, "")
 	if err == nil {
 		var previous managedBackendCompensationRecord
 		if err := decodeProjectAttachmentJSON(b, &previous); err != nil {
@@ -86,7 +97,7 @@ func prepareOwnedBackendCompensation(ctx context.Context, root string, ref *Mana
 	if err != nil {
 		return record, false, err
 	}
-	_, err = (managedRegistrationBackupIO{}).Create(ctx, root, leaf, b, projectClientHash(b))
+	_, err = create(ctx, root, leaf, b, projectClientHash(b))
 	return record, false, err
 }
 
