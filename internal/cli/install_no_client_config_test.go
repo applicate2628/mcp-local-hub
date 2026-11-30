@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bytes"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -106,7 +107,7 @@ func TestNoClientCheckAndDryRunNoMutation(t *testing.T) {
 	if err := os.MkdirAll(serverDir, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	body := "name: demo\nkind: global\ntransport: stdio-bridge\ncommand: go\ndaemons:\n  - name: selected\n    port: 61234\n"
+	body := fmt.Sprintf("name: demo\nkind: global\ntransport: stdio-bridge\ncommand: go\ndaemons:\n  - name: selected\n    port: %d\n", pickFreePort(t))
 	if err := os.WriteFile(filepath.Join(serverDir, "manifest.yaml"), []byte(body), 0o600); err != nil {
 		t.Fatal(err)
 	}

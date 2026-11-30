@@ -176,6 +176,7 @@ func TestClassifyDriftAction_RunningDescriptorDrift_RuntimeSpec(t *testing.T) {
 // port the child was spawned with) must classify post_ev_manual_restart and
 // apply must post EvManualRestart (NOT EvIntentUpdate, NOT no_op).
 func TestReconcileApply_RunningDescriptorDrift_PostsManualRestart(t *testing.T) {
+	t.Cleanup(setBuiltinRouteSeedingDisabledForTest())
 	taskName := `\mcp-local-hub-memory-default`
 	args := []string{"daemon", "--server", "memory", "--daemon", "default"}
 
@@ -256,6 +257,7 @@ func TestReconcileApply_RunningDescriptorDrift_PostsManualRestart(t *testing.T) 
 // the cached spawned descriptor must classify no_op and post NOTHING (no
 // restart churn on a steady-state apply).
 func TestReconcileApply_RunningIdenticalDescriptor_NoRestartChurn(t *testing.T) {
+	t.Cleanup(setBuiltinRouteSeedingDisabledForTest())
 	taskName := `\mcp-local-hub-memory-default`
 	args := []string{"daemon", "--server", "memory", "--daemon", "default"}
 

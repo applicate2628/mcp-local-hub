@@ -393,6 +393,7 @@ func TestReconcileIPC_DryRunReturnsDriftWithoutMutating(t *testing.T) {
 // posts EvIntentUpdate per drift entry whose action is
 // post_ev_intent_update.
 func TestReconcileIPC_ApplyPostsEvIntentUpdate(t *testing.T) {
+	t.Cleanup(setBuiltinRouteSeedingDisabledForTest())
 	tasks := []string{
 		`\mcp-local-hub-foo-default`,
 		`\mcp-local-hub-bar-default`,
@@ -452,6 +453,7 @@ func TestReconcileIPC_ApplyPostsEvIntentUpdate(t *testing.T) {
 }
 
 func TestReconcileIPC_SchedulerUnavailableTreatsSupervisorOwnedRowsAsMissing(t *testing.T) {
+	t.Cleanup(setBuiltinRouteSeedingDisabledForTest())
 	taskName := `\mcp-local-hub-lsp-deadbeef-go`
 	intent := &api.SupervisorIntentFile{
 		Version: 1,
@@ -524,6 +526,7 @@ func TestReconcileIPC_SchedulerUnavailableTreatsSupervisorOwnedRowsAsMissing(t *
 // NO EvIntentUpdate is dispatched, and the operator-actionable
 // orphaned-lsp-descriptor-skipped warn event fires.
 func TestReconcileIPC_ApplyExcludesOrphanedLSPDescriptor(t *testing.T) {
+	t.Cleanup(setBuiltinRouteSeedingDisabledForTest())
 	taskName := `\mcp-local-hub-lsp-deadbeef-go`
 	// A real-shape LSP workspace-proxy descriptor (Server == "mcp-language-server",
 	// argv `daemon workspace-proxy --port … --workspace … --language …`) — the
@@ -613,6 +616,7 @@ func TestReconcileIPC_ApplyExcludesOrphanedLSPDescriptor(t *testing.T) {
 }
 
 func TestReconcileIPC_ApplyTerminatesRunningOrphanedLSPDescriptor(t *testing.T) {
+	t.Cleanup(setBuiltinRouteSeedingDisabledForTest())
 	descriptor := api.BuildSupervisorDaemonForLSP(api.WorkspaceEntry{
 		WorkspaceKey:  "deadbeef",
 		WorkspacePath: t.TempDir(),
@@ -682,6 +686,7 @@ func TestReconcileIPC_ApplyTerminatesRunningOrphanedLSPDescriptor(t *testing.T) 
 }
 
 func TestReconcileIPC_ApplyTerminatesBackoffOrphanedLSPDescriptor(t *testing.T) {
+	t.Cleanup(setBuiltinRouteSeedingDisabledForTest())
 	descriptor := api.BuildSupervisorDaemonForLSP(api.WorkspaceEntry{
 		WorkspaceKey:  "deadbeef",
 		WorkspacePath: t.TempDir(),
@@ -746,6 +751,7 @@ func TestReconcileIPC_ApplyTerminatesBackoffOrphanedLSPDescriptor(t *testing.T) 
 }
 
 func TestReconcileIPC_LSPRegistryReadFailureLeavesDescriptorAlone(t *testing.T) {
+	t.Cleanup(setBuiltinRouteSeedingDisabledForTest())
 	descriptor := api.BuildSupervisorDaemonForLSP(api.WorkspaceEntry{
 		WorkspaceKey:  "deadbeef",
 		WorkspacePath: t.TempDir(),
@@ -811,6 +817,7 @@ func TestReconcileIPC_LSPRegistryReadFailureLeavesDescriptorAlone(t *testing.T) 
 // the same files used for drift classification before EvIntentUpdate is
 // visible to the event loop.
 func TestReconcileIPC_ApplyRefreshesCacheBeforePosting(t *testing.T) {
+	t.Cleanup(setBuiltinRouteSeedingDisabledForTest())
 	taskName := `\mcp-local-hub-foo-default`
 	fx := newReconcileTestFixture(t, &api.SupervisorIntentFile{Version: 1})
 
@@ -903,6 +910,7 @@ func TestReconcileIPC_ApplyRefreshesCacheBeforePosting(t *testing.T) {
 // daemon-intent.json forces cacheRefreshDaemonIntent=nil, the fresh sub-block stop
 // never reaches the cache, and this test FAILS at the cache-observation assertion.
 func TestReconcileIPC_ApplyRefreshesCacheFromSubBlockDespiteCorruptDaemonIntent(t *testing.T) {
+	t.Cleanup(setBuiltinRouteSeedingDisabledForTest())
 	taskName := `\mcp-local-hub-foo-default`
 	now := time.Now().UTC()
 	// Fresh stop in the AUTHORITATIVE supervisor-intent.json stops sub-block.
@@ -1007,6 +1015,7 @@ func TestReconcileIPC_ApplyRefreshesCacheFromSubBlockDespiteCorruptDaemonIntent(
 // observed cache Desired stays empty (running-default) and this test FAILS at the
 // cache-observation assertion below.
 func TestReconcileIPC_ApplyRefreshesCacheFromSubBlockDespiteDaemonReadError(t *testing.T) {
+	t.Cleanup(setBuiltinRouteSeedingDisabledForTest())
 	taskName := `\mcp-local-hub-foo-default`
 	now := time.Now().UTC()
 	// Fresh stop in the AUTHORITATIVE supervisor-intent.json stops sub-block.
