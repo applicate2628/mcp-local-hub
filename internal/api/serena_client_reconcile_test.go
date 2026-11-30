@@ -800,7 +800,7 @@ func serenaAuthorityJoinHealthyInput() SerenaWorkspaceProjectionInputV1 {
 			Language: SerenaLanguageSentinel, Backend: SerenaServerName,
 			Port: proxyPort, TaskName: taskName, Languages: []string{"cpp"},
 		}},
-		SupervisorIntent: SupervisorIntentFile{Daemons: []SupervisorDaemon{{
+		SupervisorIntent: SupervisorIntentFile{Version: 1, Daemons: []SupervisorDaemon{{
 			TaskName: taskName, Server: SerenaServerName, Workspace: workspacePath, Port: proxyPort,
 		}}},
 		StatusRows: []DaemonStatus{{

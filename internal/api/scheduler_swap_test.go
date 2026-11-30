@@ -2,6 +2,8 @@ package api
 
 import (
 	"errors"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"mcp-local-hub/internal/scheduler"
@@ -87,8 +89,8 @@ func TestSwapWeeklyTrigger_FreshInstall_CreateFails_NoRollback(t *testing.T) {
 	fake := &fakeSwapScheduler{createErr: errors.New("create boom")}
 	spec := &ScheduleSpec{Kind: ScheduleWeekly}
 	status, err := swapWeeklyTriggerWith(fake, spec, nil)
-	if err == nil {
-		t.Fatal("err = nil, want create boom")
+	if !fake.deleted || !fake.created || !errors.Is(err, fake.createErr) {
+		t.Fatalf("Delete=%t Create=%t err=%v, want Delete and Create returning %v", fake.deleted, fake.created, err, fake.createErr)
 	}
 	if status != "n/a" {
 		t.Errorf(`status = %q, want "n/a" (D8 fresh-install Create-failed: nothing to restore)`, status)
@@ -104,8 +106,8 @@ func TestSwapWeeklyTrigger_HadPriorTask_CreateFails_RestoreOK(t *testing.T) {
 	fake := &fakeSwapScheduler{createErr: errors.New("create boom"), xml: prior}
 	spec := &ScheduleSpec{Kind: ScheduleWeekly}
 	status, err := swapWeeklyTriggerWith(fake, spec, prior)
-	if err == nil {
-		t.Fatal("err = nil, want create boom")
+	if !fake.deleted || !fake.created || !errors.Is(err, fake.createErr) {
+		t.Fatalf("Delete=%t Create=%t err=%v, want Delete and Create returning %v", fake.deleted, fake.created, err, fake.createErr)
 	}
 	if status != "ok" {
 		t.Errorf(`status = %q, want "ok" (D8 had-prior-task Create-failed + ImportXML succeeded)`, status)
@@ -125,11 +127,14 @@ func TestSwapWeeklyTrigger_HadPriorTask_CreateFails_RestoreFails_Degraded(t *tes
 	}
 	spec := &ScheduleSpec{Kind: ScheduleWeekly}
 	status, err := swapWeeklyTriggerWith(fake, spec, prior)
-	if err == nil {
-		t.Fatal("err = nil, want create boom")
+	if !fake.deleted || !fake.created || !errors.Is(err, fake.createErr) {
+		t.Fatalf("Delete=%t Create=%t err=%v, want Delete and Create returning %v", fake.deleted, fake.created, err, fake.createErr)
 	}
 	if status != "degraded" {
 		t.Errorf(`status = %q, want "degraded" (D8 had-prior-task Create-failed + ImportXML-failed)`, status)
+	}
+	if !fake.imported || !errors.Is(err, fake.importErr) {
+		t.Fatalf("ImportXML=%t err=%v, want rollback returning %v", fake.imported, err, fake.importErr)
 	}
 }
 
@@ -138,4 +143,12 @@ func installSwapWeeklyHarness(t *testing.T) {
 	previousRoot := daemonStateRootOverride
 	daemonStateRootOverride = t.TempDir()
 	t.Cleanup(func() { daemonStateRootOverride = previousRoot })
+
+	stub := filepath.Join(t.TempDir(), mcphubShortName)
+	if err := os.WriteFile(stub, []byte("stub\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	previousCanonical := testCanonicalMcphubPathOverride
+	testCanonicalMcphubPathOverride = stub
+	t.Cleanup(func() { testCanonicalMcphubPathOverride = previousCanonical })
 }

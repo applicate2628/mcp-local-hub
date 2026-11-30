@@ -675,6 +675,14 @@ func TestCheckServerReadinessWithScope_SkipsUnselectedDaemonEntryScript(t *testi
 }
 
 func TestCheckServerReadinessWithScope_DryRunSkipsUnselectedDaemonBinding(t *testing.T) {
+	stub := filepath.Join(t.TempDir(), mcphubShortName)
+	if err := os.WriteFile(stub, []byte("stub\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	previousCanonical := testCanonicalMcphubPathOverride
+	testCanonicalMcphubPathOverride = stub
+	t.Cleanup(func() { testCanonicalMcphubPathOverride = previousCanonical })
+
 	// The install-plan dry-run (BuildPlanWithOpts) must be daemon-scoped: a
 	// SIBLING daemon's invalid client binding (bad url_path) is skipped by
 	// BuildPlanWithOpts(DaemonFilter), so a daemon-filtered readiness must not
