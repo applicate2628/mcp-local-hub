@@ -21,6 +21,7 @@ func TestRepairStateFileDACL_WindowsRepairsBroadCurrentUserFileAndHardenedReadPa
 		t.Fatalf("write stale registry: %v", err)
 	}
 	applyFileDACLWithAuthUsersWriteACE(t, target)
+	setStateDACLRepairFixtureOwnerToProcessUser(t, target)
 
 	if _, err := readStateFileInodeAnchored(target); err == nil {
 		t.Fatalf("strict hardened read must reject write-broadened stale file before repair")
@@ -132,6 +133,7 @@ func TestRepairStateFileDACL_WindowsReportsAllRemovedSIDs(t *testing.T) {
 		t.Fatalf("write stale registry: %v", err)
 	}
 	applyFileDACLWithAuthUsersAndEveryoneWriteACEs(t, target)
+	setStateDACLRepairFixtureOwnerToProcessUser(t, target)
 
 	report, err := RepairStateFileDACL(target)
 	if err != nil {
@@ -156,6 +158,7 @@ func TestRepairStateFileDACL_WindowsForeignOwnerPredicateAndIntegration(t *testi
 		t.Fatalf("write target: %v", err)
 	}
 	applyAllowlistOnlyDACL(t, target)
+	setStateDACLRepairFixtureOwnerToProcessUser(t, target)
 
 	h := openWindowsFileForDACLTest(t, target, windows.READ_CONTROL|windows.WRITE_OWNER)
 	defer func() {
@@ -200,6 +203,26 @@ func TestRepairStateFileDACL_WindowsForeignOwnerPredicateAndIntegration(t *testi
 	}
 	if report.Status != StateFileDACLRepairStatusRefused {
 		t.Fatalf("status = %q, want refused", report.Status)
+	}
+}
+
+// DACL setup does not select the owner SID. Establish the positive ownership
+// precondition explicitly for these temporary files, including elevated hosts.
+func setStateDACLRepairFixtureOwnerToProcessUser(t *testing.T, target string) {
+	t.Helper()
+	currentSID, err := currentUserSID()
+	if err != nil {
+		t.Fatalf("currentUserSID: %v", err)
+	}
+	h := openWindowsFileForDACLTest(t, target, windows.READ_CONTROL|windows.WRITE_OWNER)
+	setErr := windows.SetSecurityInfo(h, windows.SE_FILE_OBJECT, windows.OWNER_SECURITY_INFORMATION, currentSID, nil, nil, nil)
+	owned, verifyErr := stateFileOwnerIsCurrentUser(h)
+	closeErr := windows.CloseHandle(h)
+	if err := errors.Join(setErr, verifyErr, closeErr); err != nil {
+		t.Fatalf("set, verify and close current-user fixture owner: %v", err)
+	}
+	if !owned {
+		t.Fatal("fixture owner is not the current process user after setup")
 	}
 }
 
