@@ -1,0 +1,127 @@
+{
+  "schema": "c-reader-custody-candidate-v2",
+  "created_utc": "2026-11-29T23:33:45.975067+00:00",
+  "status": "FROZEN_FOR_ACTUAL_DIFF_REVIEW",
+  "supersedes_candidate_v1_for_execution": true,
+  "v1_manifest_sha256": "e1bcc7eb02e32e032273bd5f78f08b6649c28851aee5cd861ab8a7cece93a7e0",
+  "v1_patch_sha256": "7c4a7cf7dfc953be2725b8405e08eee5a34ea49b3221ce221fc886741059f24b",
+  "design_review_sha256": "d81712ca734f2656a04d3a2f778b5a02356cb5c4950e74cf531ba13e297c6a51",
+  "preferred_pr": 627,
+  "head": "1edc1eed990990f73e6a3bc586f7e9449a4c5a13",
+  "files": [
+    {
+      "path": "internal/api/managed_backend_install.go",
+      "change": "modify",
+      "preimage": {
+        "bytes": 39012,
+        "sha256": "d48507883a3a29a2a84dee6a2469be27cb86c1380d0afd6d06740ad4b53b2945",
+        "git_blob_sha1": "1f5130993cddd5f2e1fd7c1697e5f51c1048cc6c"
+      },
+      "postimage": {
+        "bytes": 39475,
+        "sha256": "e7ab125b36a16dbef8ce94e0562db93717c800573e8176b4efc9a0269a30b75f",
+        "git_blob_sha1": "ebc35e5da18e2fc09e35abf80eb7a8f3ca31966a"
+      }
+    },
+    {
+      "path": "internal/api/state_read_beneath_root_common.go",
+      "change": "modify",
+      "preimage": {
+        "bytes": 5701,
+        "sha256": "ddd5742eea891f6176399b885bc7a37f9c63481e2b83b721422d040221ebfa2d",
+        "git_blob_sha1": "392abea6304be7004852439090ccb9b41ee880f2"
+      },
+      "postimage": {
+        "bytes": 7224,
+        "sha256": "d59e1110a6f0c69778cbce2f04b1ee23c625cd2fd386959e518b2931b70fee74",
+        "git_blob_sha1": "b0b832a322408f90403832ad21f27b57253f0387"
+      }
+    },
+    {
+      "path": "internal/api/state_read_beneath_root_custody_windows.go",
+      "change": "add",
+      "preimage": null,
+      "postimage": {
+        "bytes": 2468,
+        "sha256": "0b909f0bf8687698d345a21602e4090a1fff8a27deed926b078809486943b6c9",
+        "git_blob_sha1": "d5d60e3eeffda91e98393a741d8c6295394d7240"
+      }
+    },
+    {
+      "path": "internal/api/state_read_beneath_root_custody_windows_test.go",
+      "change": "add",
+      "preimage": null,
+      "postimage": {
+        "bytes": 23010,
+        "sha256": "f5186e60cc1cb6fe619167e46915806334b066fa4f7153acc6efda8f0d201bd8",
+        "git_blob_sha1": "76b636f05c0fa42c15570d51b77edd7609a7f605"
+      }
+    },
+    {
+      "path": "internal/api/state_read_beneath_root_windows.go",
+      "change": "modify",
+      "preimage": {
+        "bytes": 10285,
+        "sha256": "e49d0763bee4a7ccb95c6f4cd7d53929448cb6485a3c4769a195ad11b1ad2a83",
+        "git_blob_sha1": "82047cdfebfc7334f4f7a7c158df3e8cc8b722cd"
+      },
+      "postimage": {
+        "bytes": 10575,
+        "sha256": "85b63fe67334c29583f51430f58ac803ca206319effc1fc7ea74bbe47c4a4977",
+        "git_blob_sha1": "ebaf6efd9eb5f66109795ae4a072e81c433c0175"
+      }
+    }
+  ],
+  "unchanged_dependencies": [
+    {
+      "path": "internal/api/serena_owned_tree_windows.go",
+      "bytes": 21050,
+      "sha256": "6b17535da4a33983d73698d3823f3da4e9efad073cf11316f64b9fe3afa16324",
+      "git_blob_sha1": "6d4a2e8982654c10132cb3e0c863e5acc73cb358",
+      "change": "unchanged_dependency"
+    },
+    {
+      "path": "internal/api/serena_owned_tree.go",
+      "bytes": 4671,
+      "sha256": "25bad5f5e4c3914c62429875ad17c3d7b698f169893f1946f87d06f52d1e0d5f",
+      "git_blob_sha1": "c69b1943fd64c2459038e43cca0d36db1b6e79ed",
+      "change": "unchanged_dependency"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "reader-custody.patch",
+      "bytes": 36035,
+      "sha256": "a358dbbed36fe836cfd0aa653f070242a830281d68c4e0de246ed7bb2dc15f5e",
+      "git_blob_sha1": "8bc21aa86a6fbb98897806ef75897f77e8772418"
+    },
+    {
+      "path": "CANDIDATE_REVIEW.md",
+      "bytes": 2989,
+      "sha256": "a48ace1d3c7719cb98d5def9de61b4397ac58d7d5a54e88d0d2eb4b8d85d05e0",
+      "git_blob_sha1": "2807657890976dea461b99ae44c8d3f88f4f5df8"
+    },
+    {
+      "path": "NATIVE_TEST_PROFILE.md",
+      "bytes": 2508,
+      "sha256": "a48005d97a31d4b94a1aeedff91d2c7117211a7253f66a5b76a8f110f86fe586",
+      "git_blob_sha1": "10dfdfe03b7b872ffcb6dd888279d17e4d5c3791"
+    },
+    {
+      "path": "static-validation.json",
+      "bytes": 1454,
+      "sha256": "156dfd12c52c00ada79e9a60d0dcc857630f117bf9c6839e32eaa689fdccf9e5",
+      "git_blob_sha1": "bf974676cff1b561ac7bb8988f933ebf149f4466"
+    },
+    {
+      "path": "pr-applicability.json",
+      "bytes": 1658,
+      "sha256": "76978a59a401f26922c6d67241775e0cebfc65830e888322473558b4044fe8d3",
+      "git_blob_sha1": "a9adc87e6d72ca3fd084a63d9c7c7fdea91b627f"
+    }
+  ],
+  "native_execution": false,
+  "go_compile_execution": false,
+  "gofmt_execution": false,
+  "applied_to_native_or_shared_checkout": false
+}

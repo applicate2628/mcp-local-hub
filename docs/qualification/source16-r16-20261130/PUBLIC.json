@@ -1,0 +1,466 @@
+{
+  "schema": "source16-r16-functional-failure-public-data-v1",
+  "status": "CLOSED_FUNCTIONAL_FAIL_NOT_QUALIFIED",
+  "scope": "Read-only diagnosis of retained original Source16 r16 evidence. No functional rerun, source fix or installed acceptance is represented by this projection.",
+  "source": {
+    "commit": "12f001ed2120209bd6909431a62feb10767b7009",
+    "tree": "3334e64cc208b8e19a0e492656acc0a73bec68a7",
+    "freeze": {
+      "artifact": "root-source-final-freeze.json",
+      "sha256": "29921d26a4608bc9b983f94c53890607f5c179b04306a29c787365a4a536e9e4"
+    },
+    "public_pr_branch_qualification_transferred": false
+  },
+  "original_pins": {
+    "parent": {
+      "artifact": "full-final-v9-source16-parent.json",
+      "bytes": 1990,
+      "sha256": "cefbd858f294560aba572d92834ddb9989ea045e04879476b8102e1d287cf764"
+    },
+    "full_run": {
+      "artifact": "full-final-v9-source16/receipt.json",
+      "bytes": 9636496,
+      "sha256": "b031065444baf916ba5d14a3834806615d96f5d0b33695ccbfa6f1d3d87e92b1"
+    },
+    "lanes": [
+      {
+        "lane": "default",
+        "command": [
+          "go",
+          "test",
+          "-count=1",
+          "-timeout",
+          "5m",
+          "./..."
+        ],
+        "exit_code": 1,
+        "phase_receiving_schema": "literal-phase-original-settlement-v1",
+        "received_package_records": 62,
+        "nonzero_received_packages": [
+          "mcp-local-hub/internal/cli"
+        ],
+        "receiver": {
+          "artifact": "x25c78e44abe3/receipt.json",
+          "bytes": 1380581,
+          "sha256": "1eef2c5e466d9a5050280c2fa44727fa37db9be60643db69dbc8a5c8da35e580"
+        },
+        "original_foreground": {
+          "artifact": "x25c78e44abe3/suite/result.json",
+          "bytes": 15960,
+          "sha256": "888e40e5df4421c3557efc205c95ff21b653a21f11ac50e73c5c177164034872"
+        },
+        "original_stdout": {
+          "bytes": 751844,
+          "sha256": "9aef683fe4593f246a0049f08eba5190efcf0a515e93ae8ffff39ba82acbe77f"
+        },
+        "original_stderr": {
+          "bytes": 1313,
+          "sha256": "3f97d5dfe642db7c28faa82bd8f7b60890e2b8b736278463f9b0988877dae56b"
+        },
+        "bindings": {
+          "request_nonce_matches": true,
+          "request_sha256_matches": true,
+          "embedded_foreground_json_matches_separately_read_original": true
+        },
+        "completion": {
+          "native_scope": "original-root-and-original-job-members",
+          "root_wait_known": true,
+          "root_exit_code": 1,
+          "native_complete": true,
+          "io_complete": true,
+          "sinks_finalized": true,
+          "settlement_complete": true,
+          "physical_complete": true,
+          "custody_retained": false
+        },
+        "cli_ledger": {
+          "top_level_tests": 1997,
+          "terminal_test_records": 3496,
+          "failed_top_level_tests": 44,
+          "failed_terminal_records": 61,
+          "anomaly_counts": {
+            "started_without_terminal": 0,
+            "missing_top_level": 0,
+            "unexpected_top_level": 0,
+            "duplicate_terminal": 0,
+            "duplicate_start": 0,
+            "terminal_without_start": 0,
+            "missing_package_terminal": 0,
+            "unexpected_package_terminal": 0,
+            "unexpected_test_roots": 0,
+            "duplicate_package_terminal": 0
+          },
+          "mandatory_roots": 21,
+          "mandatory_roots_failed": 15,
+          "package_terminal": "fail"
+        }
+      },
+      {
+        "lane": "tagged-test_state_path_env",
+        "command": [
+          "go",
+          "test",
+          "-tags=test_state_path_env",
+          "-count=1",
+          "-timeout",
+          "5m",
+          "./internal/api/",
+          "./internal/cli/"
+        ],
+        "exit_code": 1,
+        "phase_receiving_schema": "literal-phase-original-settlement-v1",
+        "received_package_records": 2,
+        "nonzero_received_packages": [
+          "mcp-local-hub/internal/cli"
+        ],
+        "receiver": {
+          "artifact": "x8618a366908e/receipt.json",
+          "bytes": 1383292,
+          "sha256": "17628a97c546c80a9ec592f9374d7a402af7f3e7d1de2d1c7e770d46da874a2d"
+        },
+        "original_foreground": {
+          "artifact": "x8618a366908e/suite/result.json",
+          "bytes": 15960,
+          "sha256": "90af5b51202ffa80a39a76dddf73b96dbf843dcca6c51f136f1ee945df053136"
+        },
+        "original_stdout": {
+          "bytes": 756928,
+          "sha256": "65a3156b0b1c69fe1766a98c89a7c33a5cc84082b5aa3a63acadcbadfd1fd314"
+        },
+        "original_stderr": {
+          "bytes": 1313,
+          "sha256": "1c1e0f1de7c7dda8c2af035b30d8d55cdef2f14182bb6dfbe1f31e7013061b32"
+        },
+        "bindings": {
+          "request_nonce_matches": true,
+          "request_sha256_matches": true,
+          "embedded_foreground_json_matches_separately_read_original": true
+        },
+        "completion": {
+          "native_scope": "original-root-and-original-job-members",
+          "root_wait_known": true,
+          "root_exit_code": 1,
+          "native_complete": true,
+          "io_complete": true,
+          "sinks_finalized": true,
+          "settlement_complete": true,
+          "physical_complete": true,
+          "custody_retained": false
+        },
+        "cli_ledger": {
+          "top_level_tests": 2000,
+          "terminal_test_records": 3506,
+          "failed_top_level_tests": 44,
+          "failed_terminal_records": 61,
+          "anomaly_counts": {
+            "started_without_terminal": 0,
+            "missing_top_level": 0,
+            "unexpected_top_level": 0,
+            "duplicate_terminal": 0,
+            "duplicate_start": 0,
+            "terminal_without_start": 0,
+            "missing_package_terminal": 0,
+            "unexpected_package_terminal": 0,
+            "unexpected_test_roots": 0,
+            "duplicate_package_terminal": 0
+          },
+          "mandatory_roots": 21,
+          "mandatory_roots_failed": 15,
+          "package_terminal": "fail"
+        }
+      }
+    ]
+  },
+  "failed_inventory": {
+    "package": "mcp-local-hub/internal/cli",
+    "lanes_have_equal_failed_root_and_terminal_names": true,
+    "failed_root_count": 44,
+    "failed_terminal_count": 61,
+    "counting_note": "Terminal records include failed roots and failed subtests. 61 is not a count of independent causes.",
+    "failed_roots": [
+      "TestCanonicalNonUpgradePartialPriorColdRecovery",
+      "TestCanonicalRuntimeRecoveryNonUpgradeSettlesWithoutPriorRuntime",
+      "TestMigrateSerena_AlreadyMigrated_RegistryDrift_RefansOut",
+      "TestMigrateSerena_CallsInstallParsedManifest_NotDiskWrite",
+      "TestMigrateSerena_CatalogDynamicPool_RuntimeLegacyMissing_Proceeds",
+      "TestMigrateSerena_ConcurrentRegisterInWindow_AppearsInCommittedIntent",
+      "TestMigrateSerena_DrivesSupervisorRestart",
+      "TestMigrateSerena_EmptyFirstSnapshot_SupervisorRunning_LateReapClearsGate",
+      "TestMigrateSerena_EmptyFirstSnapshot_WorkspaceRegisteredInWindow_RecomputesStart",
+      "TestMigrateSerena_Interlock_BlocksConcurrentSupervisorStartInWindow",
+      "TestMigrateSerena_LiveSupervisor_ReapClearsTheGateBeforeWrite",
+      "TestMigrateSerena_NilSpecRowsHealedBeforeSpawn",
+      "TestMigrateSerena_NoRunningSupervisor_SkipsReap_WritesAndStarts",
+      "TestMigrateSerena_PostCommitReconcileReadyTimeout_ExitsZeroWithWarning",
+      "TestMigrateSerena_PostCommitTimeoutSupervisorNotAlive_FailsLoud",
+      "TestMigrateSerena_StartFailureAfterIntentCommit_DoesNotRollBackRegistry",
+      "TestNoClientCheckAndDryRunNoMutation",
+      "TestReconcileApply_RunningDescriptorDrift_PostsManualRestart",
+      "TestReconcileApply_RunningIdenticalDescriptor_NoRestartChurn",
+      "TestReconcileIPC_ApplyExcludesOrphanedLSPDescriptor",
+      "TestReconcileIPC_ApplyPostsEvIntentUpdate",
+      "TestReconcileIPC_ApplyRefreshesCacheBeforePosting",
+      "TestReconcileIPC_ApplyRefreshesCacheFromSubBlockDespiteCorruptDaemonIntent",
+      "TestReconcileIPC_ApplyRefreshesCacheFromSubBlockDespiteDaemonReadError",
+      "TestReconcileIPC_ApplyTerminatesBackoffOrphanedLSPDescriptor",
+      "TestReconcileIPC_ApplyTerminatesRunningOrphanedLSPDescriptor",
+      "TestReconcileIPC_BackoffBystanderNotRespawnedOnApply",
+      "TestReconcileIPC_LSPRegistryReadFailureLeavesDescriptorAlone",
+      "TestReconcileIPC_QuarantinedBystanderNotRevivedOnStop",
+      "TestReconcileIPC_ReadsStopFromSupervisorIntentSubBlock",
+      "TestReconcileIPC_RegularGlobalDaemonDispatchedThroughSM",
+      "TestReconcileIPC_ResidualStoppedSchedulerStoppedIntentTerminatesLiveDaemon",
+      "TestReconcileIPC_RunningBystanderNotRepostedOnApply",
+      "TestReconcileIPC_SchedulerUnavailableTreatsSupervisorOwnedRowsAsMissing",
+      "TestReconcileIPC_SupervisorOwnedStoppedIntentQuarantinedStaysNoOp",
+      "TestReconcileIPC_SupervisorOwnedStoppedIntentTerminatesLiveDaemon",
+      "TestReconcileIPC_WrappedSchedulerUnavailableAppliesStoppedIntent",
+      "TestRunV5UpgradeWindows_UnreadableIntentAbortsUpgrade",
+      "TestSuperviseIPC_ListenerDACL",
+      "TestUpgradeGUIOwnedPairCommandSettlesBeforePromotionAndPublishesBeforeGUIHandoff",
+      "TestWindowsPEAdmissionCanonicalize",
+      "TestWindowsPEAdmissionCanonicalizeReplacementRequiresUpgrade",
+      "TestWindowsProductTxnGUIOwnedPrepareWriteOrReadFailureLeavesUnprepared",
+      "TestWorkspaceRegisterSerena_NativePreparationProducerToTerminalFrame"
+    ],
+    "failed_terminal_records": [
+      "TestCanonicalNonUpgradePartialPriorColdRecovery",
+      "TestCanonicalNonUpgradePartialPriorColdRecovery/canonicalize/identity/rollback",
+      "TestCanonicalNonUpgradePartialPriorColdRecovery/canonicalize/launcher/rollback",
+      "TestCanonicalNonUpgradePartialPriorColdRecovery/canonicalize/product/rollback",
+      "TestCanonicalNonUpgradePartialPriorColdRecovery/setup/identity/rollback",
+      "TestCanonicalNonUpgradePartialPriorColdRecovery/setup/launcher/rollback",
+      "TestCanonicalNonUpgradePartialPriorColdRecovery/setup/product/rollback",
+      "TestCanonicalRuntimeRecoveryNonUpgradeSettlesWithoutPriorRuntime",
+      "TestCanonicalRuntimeRecoveryNonUpgradeSettlesWithoutPriorRuntime/canonicalize",
+      "TestCanonicalRuntimeRecoveryNonUpgradeSettlesWithoutPriorRuntime/setup",
+      "TestMigrateSerena_AlreadyMigrated_RegistryDrift_RefansOut",
+      "TestMigrateSerena_CallsInstallParsedManifest_NotDiskWrite",
+      "TestMigrateSerena_CatalogDynamicPool_RuntimeLegacyMissing_Proceeds",
+      "TestMigrateSerena_ConcurrentRegisterInWindow_AppearsInCommittedIntent",
+      "TestMigrateSerena_DrivesSupervisorRestart",
+      "TestMigrateSerena_DrivesSupervisorRestart/reap_fires_BEFORE_the_intent_write;_start_fires_AFTER",
+      "TestMigrateSerena_EmptyFirstSnapshot_SupervisorRunning_LateReapClearsGate",
+      "TestMigrateSerena_EmptyFirstSnapshot_WorkspaceRegisteredInWindow_RecomputesStart",
+      "TestMigrateSerena_Interlock_BlocksConcurrentSupervisorStartInWindow",
+      "TestMigrateSerena_LiveSupervisor_ReapClearsTheGateBeforeWrite",
+      "TestMigrateSerena_NilSpecRowsHealedBeforeSpawn",
+      "TestMigrateSerena_NoRunningSupervisor_SkipsReap_WritesAndStarts",
+      "TestMigrateSerena_PostCommitReconcileReadyTimeout_ExitsZeroWithWarning",
+      "TestMigrateSerena_PostCommitTimeoutSupervisorNotAlive_FailsLoud",
+      "TestMigrateSerena_PostCommitTimeoutSupervisorNotAlive_FailsLoud/dead_supervisor",
+      "TestMigrateSerena_PostCommitTimeoutSupervisorNotAlive_FailsLoud/undeterminable_probe",
+      "TestMigrateSerena_StartFailureAfterIntentCommit_DoesNotRollBackRegistry",
+      "TestNoClientCheckAndDryRunNoMutation",
+      "TestNoClientCheckAndDryRunNoMutation/dry-run",
+      "TestReconcileApply_RunningDescriptorDrift_PostsManualRestart",
+      "TestReconcileApply_RunningIdenticalDescriptor_NoRestartChurn",
+      "TestReconcileIPC_ApplyExcludesOrphanedLSPDescriptor",
+      "TestReconcileIPC_ApplyPostsEvIntentUpdate",
+      "TestReconcileIPC_ApplyRefreshesCacheBeforePosting",
+      "TestReconcileIPC_ApplyRefreshesCacheFromSubBlockDespiteCorruptDaemonIntent",
+      "TestReconcileIPC_ApplyRefreshesCacheFromSubBlockDespiteDaemonReadError",
+      "TestReconcileIPC_ApplyTerminatesBackoffOrphanedLSPDescriptor",
+      "TestReconcileIPC_ApplyTerminatesRunningOrphanedLSPDescriptor",
+      "TestReconcileIPC_BackoffBystanderNotRespawnedOnApply",
+      "TestReconcileIPC_LSPRegistryReadFailureLeavesDescriptorAlone",
+      "TestReconcileIPC_QuarantinedBystanderNotRevivedOnStop",
+      "TestReconcileIPC_ReadsStopFromSupervisorIntentSubBlock",
+      "TestReconcileIPC_RegularGlobalDaemonDispatchedThroughSM",
+      "TestReconcileIPC_RegularGlobalDaemonDispatchedThroughSM/spawn_direction_running_intent_missing_scheduler_posts_EvIntentUpdate",
+      "TestReconcileIPC_RegularGlobalDaemonDispatchedThroughSM/terminate_direction_stopped_intent_live_SM_posts_EvIntentUpdate",
+      "TestReconcileIPC_ResidualStoppedSchedulerStoppedIntentTerminatesLiveDaemon",
+      "TestReconcileIPC_RunningBystanderNotRepostedOnApply",
+      "TestReconcileIPC_SchedulerUnavailableTreatsSupervisorOwnedRowsAsMissing",
+      "TestReconcileIPC_SupervisorOwnedStoppedIntentQuarantinedStaysNoOp",
+      "TestReconcileIPC_SupervisorOwnedStoppedIntentTerminatesLiveDaemon",
+      "TestReconcileIPC_WrappedSchedulerUnavailableAppliesStoppedIntent",
+      "TestRunV5UpgradeWindows_UnreadableIntentAbortsUpgrade",
+      "TestSuperviseIPC_ListenerDACL",
+      "TestUpgradeGUIOwnedPairCommandSettlesBeforePromotionAndPublishesBeforeGUIHandoff",
+      "TestWindowsPEAdmissionCanonicalize",
+      "TestWindowsPEAdmissionCanonicalize/CUI_in_Product_role",
+      "TestWindowsPEAdmissionCanonicalize/malformed_Product",
+      "TestWindowsPEAdmissionCanonicalizeReplacementRequiresUpgrade",
+      "TestWindowsProductTxnGUIOwnedPrepareWriteOrReadFailureLeavesUnprepared",
+      "TestWindowsProductTxnGUIOwnedPrepareWriteOrReadFailureLeavesUnprepared/read",
+      "TestWorkspaceRegisterSerena_NativePreparationProducerToTerminalFrame"
+    ],
+    "mandatory_roots_failed": [
+      "TestRunV5UpgradeWindows_UnreadableIntentAbortsUpgrade",
+      "TestMigrateSerena_CatalogDynamicPool_RuntimeLegacyMissing_Proceeds",
+      "TestMigrateSerena_CallsInstallParsedManifest_NotDiskWrite",
+      "TestMigrateSerena_DrivesSupervisorRestart",
+      "TestMigrateSerena_NilSpecRowsHealedBeforeSpawn",
+      "TestMigrateSerena_LiveSupervisor_ReapClearsTheGateBeforeWrite",
+      "TestMigrateSerena_StartFailureAfterIntentCommit_DoesNotRollBackRegistry",
+      "TestMigrateSerena_PostCommitReconcileReadyTimeout_ExitsZeroWithWarning",
+      "TestMigrateSerena_PostCommitTimeoutSupervisorNotAlive_FailsLoud",
+      "TestMigrateSerena_NoRunningSupervisor_SkipsReap_WritesAndStarts",
+      "TestMigrateSerena_ConcurrentRegisterInWindow_AppearsInCommittedIntent",
+      "TestMigrateSerena_EmptyFirstSnapshot_WorkspaceRegisteredInWindow_RecomputesStart",
+      "TestMigrateSerena_AlreadyMigrated_RegistryDrift_RefansOut",
+      "TestMigrateSerena_EmptyFirstSnapshot_SupervisorRunning_LateReapClearsGate",
+      "TestMigrateSerena_Interlock_BlocksConcurrentSupervisorStartInWindow"
+    ]
+  },
+  "groups": [
+    {
+      "id": "G01",
+      "title": "Serena preparation",
+      "failed_roots": 14,
+      "failed_terminal_records": 17,
+      "classification": "PREPARATION_PREREQUISITE_UNRECEIVED_NATIVE_OPERAND_UNKNOWN",
+      "finding": "The existing positive path receives Object Name not found before cutover; caller-only seams do not replace real preparation acceptance."
+    },
+    {
+      "id": "G02",
+      "title": "Reconcile generated route",
+      "failed_roots": 20,
+      "failed_terminal_records": 22,
+      "classification": "FIXTURE_SCOPE_MISMATCH",
+      "finding": "Current apply convergence adds route-front beyond narrowly scoped fixture expectations."
+    },
+    {
+      "id": "G03",
+      "title": "Non-upgrade cold recovery",
+      "failed_roots": 2,
+      "failed_terminal_records": 10,
+      "classification": "DIRECT_CALL_FIXTURE_BINDING_MISSING",
+      "finding": "Direct rollback fixtures use unbound defaults; the normal recovery entry binds one journal evidence owner."
+    },
+    {
+      "id": "G04",
+      "title": "PE canonicalize and replacement",
+      "failed_roots": 2,
+      "failed_terminal_records": 4,
+      "classification": "STALE_ADMISSION_FIXTURE",
+      "finding": "Empty command build binding is rejected before the synthetic candidate reaches the intended PE assertion."
+    },
+    {
+      "id": "G05",
+      "title": "No-client dry-run",
+      "failed_roots": 1,
+      "failed_terminal_records": 2,
+      "classification": "HOST_DEPENDENT_PREREQUISITE_REASON_UNKNOWN",
+      "finding": "Hard-coded port readiness is rejected; the output does not distinguish occupied from unverifiable ownership."
+    },
+    {
+      "id": "G06",
+      "title": "Corrupt-intent diagnostic",
+      "failed_roots": 1,
+      "failed_terminal_records": 1,
+      "classification": "OVER_SPECIFIC_DIAGNOSTIC_ASSERTION",
+      "finding": "The received decode error names the intent file; the expected later-path message fragment differs."
+    },
+    {
+      "id": "G07",
+      "title": "Pipe DACL",
+      "failed_roots": 1,
+      "failed_terminal_records": 1,
+      "classification": "CONFIRMED_FALSE_POSITIVE_ASSERTION",
+      "finding": "Whole-SDDL BA substring detection matches the owner, after parsed DACL comparison succeeds."
+    },
+    {
+      "id": "G08",
+      "title": "GUI pair autorun OFF",
+      "failed_roots": 1,
+      "failed_terminal_records": 1,
+      "classification": "CODE_CONTRACT_DIVERGENCE_NOT_DISMISSED_AS_FIXTURE",
+      "finding": "The early projection sets projectOnFinish to nil, removing the final post-task-close projection."
+    },
+    {
+      "id": "G09",
+      "title": "Injected journal reader",
+      "failed_roots": 1,
+      "failed_terminal_records": 2,
+      "classification": "STALE_INJECTION_COMPOSITION",
+      "finding": "The default-reader marker remains true and rebinding replaces the later injected read failure."
+    },
+    {
+      "id": "G10",
+      "title": "Native workspace producer",
+      "failed_roots": 1,
+      "failed_terminal_records": 1,
+      "classification": "CONFIRMED_STALE_COMMAND_INVOCATION",
+      "finding": "The test supplies --backend to register, whose current public flags are default and languages."
+    }
+  ],
+  "root_to_group": {
+    "TestMigrateSerena_AlreadyMigrated_RegistryDrift_RefansOut": "G01",
+    "TestMigrateSerena_CallsInstallParsedManifest_NotDiskWrite": "G01",
+    "TestMigrateSerena_CatalogDynamicPool_RuntimeLegacyMissing_Proceeds": "G01",
+    "TestMigrateSerena_ConcurrentRegisterInWindow_AppearsInCommittedIntent": "G01",
+    "TestMigrateSerena_DrivesSupervisorRestart": "G01",
+    "TestMigrateSerena_EmptyFirstSnapshot_SupervisorRunning_LateReapClearsGate": "G01",
+    "TestMigrateSerena_EmptyFirstSnapshot_WorkspaceRegisteredInWindow_RecomputesStart": "G01",
+    "TestMigrateSerena_Interlock_BlocksConcurrentSupervisorStartInWindow": "G01",
+    "TestMigrateSerena_LiveSupervisor_ReapClearsTheGateBeforeWrite": "G01",
+    "TestMigrateSerena_NilSpecRowsHealedBeforeSpawn": "G01",
+    "TestMigrateSerena_NoRunningSupervisor_SkipsReap_WritesAndStarts": "G01",
+    "TestMigrateSerena_PostCommitReconcileReadyTimeout_ExitsZeroWithWarning": "G01",
+    "TestMigrateSerena_PostCommitTimeoutSupervisorNotAlive_FailsLoud": "G01",
+    "TestMigrateSerena_StartFailureAfterIntentCommit_DoesNotRollBackRegistry": "G01",
+    "TestReconcileApply_RunningDescriptorDrift_PostsManualRestart": "G02",
+    "TestReconcileApply_RunningIdenticalDescriptor_NoRestartChurn": "G02",
+    "TestReconcileIPC_ApplyExcludesOrphanedLSPDescriptor": "G02",
+    "TestReconcileIPC_ApplyPostsEvIntentUpdate": "G02",
+    "TestReconcileIPC_ApplyRefreshesCacheBeforePosting": "G02",
+    "TestReconcileIPC_ApplyRefreshesCacheFromSubBlockDespiteCorruptDaemonIntent": "G02",
+    "TestReconcileIPC_ApplyRefreshesCacheFromSubBlockDespiteDaemonReadError": "G02",
+    "TestReconcileIPC_ApplyTerminatesBackoffOrphanedLSPDescriptor": "G02",
+    "TestReconcileIPC_ApplyTerminatesRunningOrphanedLSPDescriptor": "G02",
+    "TestReconcileIPC_BackoffBystanderNotRespawnedOnApply": "G02",
+    "TestReconcileIPC_LSPRegistryReadFailureLeavesDescriptorAlone": "G02",
+    "TestReconcileIPC_QuarantinedBystanderNotRevivedOnStop": "G02",
+    "TestReconcileIPC_ReadsStopFromSupervisorIntentSubBlock": "G02",
+    "TestReconcileIPC_RegularGlobalDaemonDispatchedThroughSM": "G02",
+    "TestReconcileIPC_ResidualStoppedSchedulerStoppedIntentTerminatesLiveDaemon": "G02",
+    "TestReconcileIPC_RunningBystanderNotRepostedOnApply": "G02",
+    "TestReconcileIPC_SchedulerUnavailableTreatsSupervisorOwnedRowsAsMissing": "G02",
+    "TestReconcileIPC_SupervisorOwnedStoppedIntentQuarantinedStaysNoOp": "G02",
+    "TestReconcileIPC_SupervisorOwnedStoppedIntentTerminatesLiveDaemon": "G02",
+    "TestReconcileIPC_WrappedSchedulerUnavailableAppliesStoppedIntent": "G02",
+    "TestCanonicalNonUpgradePartialPriorColdRecovery": "G03",
+    "TestCanonicalRuntimeRecoveryNonUpgradeSettlesWithoutPriorRuntime": "G03",
+    "TestWindowsPEAdmissionCanonicalize": "G04",
+    "TestWindowsPEAdmissionCanonicalizeReplacementRequiresUpgrade": "G04",
+    "TestNoClientCheckAndDryRunNoMutation": "G05",
+    "TestRunV5UpgradeWindows_UnreadableIntentAbortsUpgrade": "G06",
+    "TestSuperviseIPC_ListenerDACL": "G07",
+    "TestUpgradeGUIOwnedPairCommandSettlesBeforePromotionAndPublishesBeforeGUIHandoff": "G08",
+    "TestWindowsProductTxnGUIOwnedPrepareWriteOrReadFailureLeavesUnprepared": "G09",
+    "TestWorkspaceRegisterSerena_NativePreparationProducerToTerminalFrame": "G10"
+  },
+  "remaining_unknown": [
+    {
+      "id": "SOURCE13",
+      "status": "UNKNOWN",
+      "detail": "The exact historical Source13 cause remains unresolved; identity with or difference from the Source16 failures is not established."
+    },
+    {
+      "id": "SERENA_NATIVE_OPERAND",
+      "status": "UNKNOWN",
+      "detail": "The saved Object Name not found message does not identify the precise native operand or distinguish production defect from missing fixture preparation."
+    },
+    {
+      "id": "DRY_RUN_PORT_REASON",
+      "status": "UNKNOWN",
+      "detail": "The original readiness blocker combines an occupied-port case with unverifiable ownership; no new port observation was performed."
+    },
+    {
+      "id": "AUTORUN_FINAL_BOUNDARY",
+      "status": "UNRESOLVED_CONTRACT_AND_ACCEPTANCE",
+      "detail": "The missing final projection is located in source. Required observation points and a minimal correction must be resolved and functionally accepted; changing a call count alone is insufficient."
+    }
+  ],
+  "preserved_B_residual": {
+    "original_completion_and_HELD": "Historical r14/r15 and other existing held scopes are unchanged. Source16 closure does not recover their original completion or release them.",
+    "historical_inputs": "Exact historical receiver, preimage plus patch, template9315 identity and manifest remain open.",
+    "source_and_qualification": "Source13 exact cause, catalog materialization, Test-map/TestSource, Git controls, P2, input images/private inputs, late return, readers and negative checks retain their existing scope-specific open items.",
+    "full_acceptance": "Both full Source16 standard/tagged commands failed; applicable mandatory roots and full API/CLI qualification remain open. Earlier accepted checks are not invalidated or automatically scheduled for repetition.",
+    "platforms": "Windows-to-WSL route ownership and suitable existing Linux scope; Unix/ARM64; install, update, cancellation and recovery in an authorized test area remain unqualified by this report.",
+    "external_review": "External review follows mandatory functional acceptance and has not been claimed.",
+    "no_transfer": "No r14/r15 release, Source13 closure, installed A admission or whole-public-branch PASS is inferred."
+  }
+}

@@ -1,0 +1,1118 @@
+{
+  "schema": "go-reader-custody-captures-v1",
+  "captures": [
+    {
+      "campaign": "source_observation",
+      "command_index": 0,
+      "step": "head",
+      "stream": "stdout",
+      "original": {
+        "bytes": 41,
+        "sha256": "72943986692c0c4a2059c8c70d2390e63b87dea43b0e8defb8be33f7a0030e8f"
+      },
+      "native_path": "@NATIVE_RUNS@\\c627-worktree-source-observation-20261130-root38-v1\\head.stdout.txt",
+      "text": "004c54b8f564d9cd93a9662a1f8def4f56bbc3d5\n",
+      "public_text_bytes": {
+        "bytes": 41,
+        "sha256": "72943986692c0c4a2059c8c70d2390e63b87dea43b0e8defb8be33f7a0030e8f"
+      },
+      "representation": "EXACT_ORIGINAL_TEXT",
+      "public_identity": {
+        "bytes": 41,
+        "sha256": "72943986692c0c4a2059c8c70d2390e63b87dea43b0e8defb8be33f7a0030e8f"
+      }
+    },
+    {
+      "campaign": "source_observation",
+      "command_index": 0,
+      "step": "head",
+      "stream": "stderr",
+      "original": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "native_path": "@NATIVE_RUNS@\\c627-worktree-source-observation-20261130-root38-v1\\head.stderr.txt",
+      "text": "",
+      "public_text_bytes": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "representation": "EXACT_ORIGINAL_TEXT",
+      "public_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "campaign": "source_observation",
+      "command_index": 1,
+      "step": "source-status",
+      "stream": "stdout",
+      "original": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "native_path": "@NATIVE_RUNS@\\c627-worktree-source-observation-20261130-root38-v1\\source-status.stdout.txt",
+      "text": "",
+      "public_text_bytes": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "representation": "EXACT_ORIGINAL_TEXT",
+      "public_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "campaign": "source_observation",
+      "command_index": 1,
+      "step": "source-status",
+      "stream": "stderr",
+      "original": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "native_path": "@NATIVE_RUNS@\\c627-worktree-source-observation-20261130-root38-v1\\source-status.stderr.txt",
+      "text": "",
+      "public_text_bytes": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "representation": "EXACT_ORIGINAL_TEXT",
+      "public_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "campaign": "source_observation",
+      "command_index": 2,
+      "step": "source-remotes",
+      "stream": "stdout",
+      "original": {
+        "bytes": 131,
+        "sha256": "5dd1ecaf1a80ab857dcb39582dbf38b1b3bef11772d89644803ffa74946aa849"
+      },
+      "native_path": "@NATIVE_RUNS@\\c627-worktree-source-observation-20261130-root38-v1\\source-remotes.stdout.txt",
+      "text": "origin\thttps://github.com/applicate2628/mcp-local-hub.git (fetch)\norigin\thttps://github.com/applicate2628/mcp-local-hub.git (push)\n",
+      "public_text_bytes": {
+        "bytes": 131,
+        "sha256": "5dd1ecaf1a80ab857dcb39582dbf38b1b3bef11772d89644803ffa74946aa849"
+      },
+      "representation": "EXACT_ORIGINAL_TEXT",
+      "public_identity": {
+        "bytes": 131,
+        "sha256": "5dd1ecaf1a80ab857dcb39582dbf38b1b3bef11772d89644803ffa74946aa849"
+      }
+    },
+    {
+      "campaign": "source_observation",
+      "command_index": 2,
+      "step": "source-remotes",
+      "stream": "stderr",
+      "original": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "native_path": "@NATIVE_RUNS@\\c627-worktree-source-observation-20261130-root38-v1\\source-remotes.stderr.txt",
+      "text": "",
+      "public_text_bytes": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "representation": "EXACT_ORIGINAL_TEXT",
+      "public_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "campaign": "source_observation",
+      "command_index": 3,
+      "step": "worktrees",
+      "stream": "stdout",
+      "original": {
+        "bytes": 525,
+        "sha256": "356bf1ee9ed491f095bcba1ba428134853068ce2f6a6a5a49f6e892432aa7242"
+      },
+      "native_path": "@NATIVE_RUNS@\\c627-worktree-source-observation-20261130-root38-v1\\worktrees.stdout.txt",
+      "text": "worktree @NATIVE_WORK_AREA@/a660pub29-root38-v1\nHEAD 004c54b8f564d9cd93a9662a1f8def4f56bbc3d5\nbranch refs/heads/fix/scheduler-hidden-task-lookup-20261119\n\nworktree @NATIVE_WORK_AREA@/a660-integration-20261130-root38-v1\nHEAD 2730871e9e806201a95bc2ebe4d70b675ab34c93\nbranch refs/heads/private/a660-a669-acceptance-20261130-root38-v1\n\nworktree @NATIVE_WORK_AREA@/a660off29-root38-v1\nHEAD d602701fd9c3bd1c795041408e901619f5870cda\ndetached\n\nworktree @NATIVE_WORK_AREA@/a660pair29-root38-v1\nHEAD 1285ed13480f38726b0210dc5c53f40bbb461fc0\ndetached\n\n",
+      "public_text_bytes": {
+        "bytes": 541,
+        "sha256": "8642ec9b67b2262749dc0f85ff38de121eb929f160ea73124eca8ddf97b16c8d"
+      },
+      "representation": "PUBLIC_LITERAL_ROLE_PROJECTION",
+      "public_identity": {
+        "bytes": 541,
+        "sha256": "8642ec9b67b2262749dc0f85ff38de121eb929f160ea73124eca8ddf97b16c8d"
+      },
+      "projection": {
+        "method": "DECLARED_LITERAL_ROLES",
+        "rule_counts": {
+          "29": 4
+        },
+        "original_hash_is_not_public_hash": true
+      }
+    },
+    {
+      "campaign": "source_observation",
+      "command_index": 3,
+      "step": "worktrees",
+      "stream": "stderr",
+      "original": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "native_path": "@NATIVE_RUNS@\\c627-worktree-source-observation-20261130-root38-v1\\worktrees.stderr.txt",
+      "text": "",
+      "public_text_bytes": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "representation": "EXACT_ORIGINAL_TEXT",
+      "public_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "campaign": "source_observation",
+      "command_index": 4,
+      "step": "reader-commit-presence",
+      "stream": "stdout",
+      "original": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "native_path": "@NATIVE_RUNS@\\c627-worktree-source-observation-20261130-root38-v1\\reader-commit-presence.stdout.txt",
+      "text": "",
+      "public_text_bytes": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "representation": "EXACT_ORIGINAL_TEXT",
+      "public_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "campaign": "source_observation",
+      "command_index": 4,
+      "step": "reader-commit-presence",
+      "stream": "stderr",
+      "original": {
+        "bytes": 47,
+        "sha256": "93051ef5e7bf1424b70ed514d3f012953c936894eec9c3018251c6cfb674dd83"
+      },
+      "native_path": "@NATIVE_RUNS@\\c627-worktree-source-observation-20261130-root38-v1\\reader-commit-presence.stderr.txt",
+      "text": "fatal: git cat-file: could not get object info\n",
+      "public_text_bytes": {
+        "bytes": 47,
+        "sha256": "93051ef5e7bf1424b70ed514d3f012953c936894eec9c3018251c6cfb674dd83"
+      },
+      "representation": "EXACT_ORIGINAL_TEXT",
+      "public_identity": {
+        "bytes": 47,
+        "sha256": "93051ef5e7bf1424b70ed514d3f012953c936894eec9c3018251c6cfb674dd83"
+      }
+    },
+    {
+      "campaign": "materialize",
+      "command_index": 0,
+      "step": "head",
+      "stream": "stdout",
+      "original": {
+        "bytes": 41,
+        "sha256": "72943986692c0c4a2059c8c70d2390e63b87dea43b0e8defb8be33f7a0030e8f"
+      },
+      "native_path": "@NATIVE_RUNS@\\c627-worktree-materialize-20261130-root38-v1\\head.stdout.txt",
+      "text": "004c54b8f564d9cd93a9662a1f8def4f56bbc3d5\n",
+      "public_text_bytes": {
+        "bytes": 41,
+        "sha256": "72943986692c0c4a2059c8c70d2390e63b87dea43b0e8defb8be33f7a0030e8f"
+      },
+      "representation": "EXACT_ORIGINAL_TEXT",
+      "public_identity": {
+        "bytes": 41,
+        "sha256": "72943986692c0c4a2059c8c70d2390e63b87dea43b0e8defb8be33f7a0030e8f"
+      }
+    },
+    {
+      "campaign": "materialize",
+      "command_index": 0,
+      "step": "head",
+      "stream": "stderr",
+      "original": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "native_path": "@NATIVE_RUNS@\\c627-worktree-materialize-20261130-root38-v1\\head.stderr.txt",
+      "text": "",
+      "public_text_bytes": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "representation": "EXACT_ORIGINAL_TEXT",
+      "public_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "campaign": "materialize",
+      "command_index": 1,
+      "step": "fetch-reader-head",
+      "stream": "stdout",
+      "original": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "native_path": "@NATIVE_RUNS@\\c627-worktree-materialize-20261130-root38-v1\\fetch-reader-head.stdout.txt",
+      "text": "",
+      "public_text_bytes": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "representation": "EXACT_ORIGINAL_TEXT",
+      "public_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "campaign": "materialize",
+      "command_index": 1,
+      "step": "fetch-reader-head",
+      "stream": "stderr",
+      "original": {
+        "bytes": 123,
+        "sha256": "d0aff3bf0c57b8f6d5019425e75ca90136d530910ab2d0f46e50605cabf6a694"
+      },
+      "native_path": "@NATIVE_RUNS@\\c627-worktree-materialize-20261130-root38-v1\\fetch-reader-head.stderr.txt",
+      "text": "From https://github.com/applicate2628/mcp-local-hub\n * branch              spike/rx04-anchored-read-20261112 -> FETCH_HEAD\n",
+      "public_text_bytes": {
+        "bytes": 123,
+        "sha256": "d0aff3bf0c57b8f6d5019425e75ca90136d530910ab2d0f46e50605cabf6a694"
+      },
+      "representation": "EXACT_ORIGINAL_TEXT",
+      "public_identity": {
+        "bytes": 123,
+        "sha256": "d0aff3bf0c57b8f6d5019425e75ca90136d530910ab2d0f46e50605cabf6a694"
+      }
+    },
+    {
+      "campaign": "materialize",
+      "command_index": 2,
+      "step": "fetched-head",
+      "stream": "stdout",
+      "original": {
+        "bytes": 41,
+        "sha256": "61d78f60c0a4b0a4f79c4d33f3b8550a5447b2c3dd21ec55cc35ee96e88f8ecf"
+      },
+      "native_path": "@NATIVE_RUNS@\\c627-worktree-materialize-20261130-root38-v1\\fetched-head.stdout.txt",
+      "text": "1edc1eed990990f73e6a3bc586f7e9449a4c5a13\n",
+      "public_text_bytes": {
+        "bytes": 41,
+        "sha256": "61d78f60c0a4b0a4f79c4d33f3b8550a5447b2c3dd21ec55cc35ee96e88f8ecf"
+      },
+      "representation": "EXACT_ORIGINAL_TEXT",
+      "public_identity": {
+        "bytes": 41,
+        "sha256": "61d78f60c0a4b0a4f79c4d33f3b8550a5447b2c3dd21ec55cc35ee96e88f8ecf"
+      }
+    },
+    {
+      "campaign": "materialize",
+      "command_index": 2,
+      "step": "fetched-head",
+      "stream": "stderr",
+      "original": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "native_path": "@NATIVE_RUNS@\\c627-worktree-materialize-20261130-root38-v1\\fetched-head.stderr.txt",
+      "text": "",
+      "public_text_bytes": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "representation": "EXACT_ORIGINAL_TEXT",
+      "public_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "campaign": "materialize",
+      "command_index": 3,
+      "step": "create-reader-worktree",
+      "stream": "stdout",
+      "original": {
+        "bytes": 57,
+        "sha256": "354199eb2f576bd2616fd66818dffa756ba2f866078d122e3722a41f6c3a9f66"
+      },
+      "native_path": "@NATIVE_RUNS@\\c627-worktree-materialize-20261130-root38-v1\\create-reader-worktree.stdout.txt",
+      "text": "HEAD is now at 1edc1eed Merge current master into PR 627\n",
+      "public_text_bytes": {
+        "bytes": 57,
+        "sha256": "354199eb2f576bd2616fd66818dffa756ba2f866078d122e3722a41f6c3a9f66"
+      },
+      "representation": "EXACT_ORIGINAL_TEXT",
+      "public_identity": {
+        "bytes": 57,
+        "sha256": "354199eb2f576bd2616fd66818dffa756ba2f866078d122e3722a41f6c3a9f66"
+      }
+    },
+    {
+      "campaign": "materialize",
+      "command_index": 3,
+      "step": "create-reader-worktree",
+      "stream": "stderr",
+      "original": {
+        "bytes": 3646,
+        "sha256": "cde7190f9f0977afa7fd8f13c6cf83f825b95b4beb994fb594782834f133aec9"
+      },
+      "native_path": "@NATIVE_RUNS@\\c627-worktree-materialize-20261130-root38-v1\\create-reader-worktree.stderr.txt",
+      "text": "Preparing worktree (new branch 'private/c627-reader-custody-20261130-root38-v1')\nUpdating files:   2% (80/3296)\rUpdating files:   2% (88/3296)\rUpdating files:   3% (99/3296)\rUpdating files:   3% (100/3296)\rUpdating files:   3% (107/3296)\rUpdating files:   3% (119/3296)\rUpdating files:   4% (132/3296)\rUpdating files:   5% (165/3296)\rUpdating files:   5% (168/3296)\rUpdating files:   6% (198/3296)\rUpdating files:   7% (231/3296)\rUpdating files:   7% (263/3296)\rUpdating files:   8% (264/3296)\rUpdating files:   9% (297/3296)\rUpdating files:   9% (299/3296)\rUpdating files:  10% (330/3296)\rUpdating files:  11% (363/3296)\rUpdating files:  12% (396/3296)\rUpdating files:  13% (429/3296)\rUpdating files:  14% (462/3296)\rUpdating files:  15% (495/3296)\rUpdating files:  16% (528/3296)\rUpdating files:  17% (561/3296)\rUpdating files:  18% (594/3296)\rUpdating files:  19% (627/3296)\rUpdating files:  20% (660/3296)\rUpdating files:  21% (693/3296)\rUpdating files:  22% (726/3296)\rUpdating files:  23% (759/3296)\rUpdating files:  24% (792/3296)\rUpdating files:  25% (824/3296)\rUpdating files:  26% (857/3296)\rUpdating files:  27% (890/3296)\rUpdating files:  28% (923/3296)\rUpdating files:  29% (956/3296)\rUpdating files:  30% (989/3296)\rUpdating files:  31% (1022/3296)\rUpdating files:  32% (1055/3296)\rUpdating files:  33% (1088/3296)\rUpdating files:  34% (1121/3296)\rUpdating files:  35% (1154/3296)\rUpdating files:  36% (1187/3296)\rUpdating files:  37% (1220/3296)\rUpdating files:  38% (1253/3296)\rUpdating files:  39% (1286/3296)\rUpdating files:  40% (1319/3296)\rUpdating files:  41% (1352/3296)\rUpdating files:  42% (1385/3296)\rUpdating files:  42% (1400/3296)\rUpdating files:  43% (1418/3296)\rUpdating files:  44% (1451/3296)\rUpdating files:  45% (1484/3296)\rUpdating files:  46% (1517/3296)\rUpdating files:  47% (1550/3296)\rUpdating files:  48% (1583/3296)\rUpdating files:  49% (1616/3296)\rUpdating files:  50% (1648/3296)\rUpdating files:  51% (1681/3296)\rUpdating files:  52% (1714/3296)\rUpdating files:  53% (1747/3296)\rUpdating files:  54% (1780/3296)\rUpdating files:  55% (1813/3296)\rUpdating files:  56% (1846/3296)\rUpdating files:  57% (1879/3296)\rUpdating files:  58% (1912/3296)\rUpdating files:  59% (1945/3296)\rUpdating files:  60% (1978/3296)\rUpdating files:  61% (2011/3296)\rUpdating files:  62% (2044/3296)\rUpdating files:  63% (2077/3296)\rUpdating files:  64% (2110/3296)\rUpdating files:  65% (2143/3296)\rUpdating files:  66% (2176/3296)\rUpdating files:  67% (2209/3296)\rUpdating files:  68% (2242/3296)\rUpdating files:  69% (2275/3296)\rUpdating files:  70% (2308/3296)\rUpdating files:  71% (2341/3296)\rUpdating files:  72% (2374/3296)\rUpdating files:  73% (2407/3296)\rUpdating files:  74% (2440/3296)\rUpdating files:  75% (2472/3296)\rUpdating files:  76% (2505/3296)\rUpdating files:  77% (2538/3296)\rUpdating files:  78% (2571/3296)\rUpdating files:  79% (2604/3296)\rUpdating files:  80% (2637/3296)\rUpdating files:  81% (2670/3296)\rUpdating files:  82% (2703/3296)\rUpdating files:  83% (2736/3296)\rUpdating files:  84% (2769/3296)\rUpdating files:  84% (2792/3296)\rUpdating files:  85% (2802/3296)\rUpdating files:  86% (2835/3296)\rUpdating files:  87% (2868/3296)\rUpdating files:  88% (2901/3296)\rUpdating files:  89% (2934/3296)\rUpdating files:  90% (2967/3296)\rUpdating files:  91% (3000/3296)\rUpdating files:  92% (3033/3296)\rUpdating files:  93% (3066/3296)\rUpdating files:  94% (3099/3296)\rUpdating files:  95% (3132/3296)\rUpdating files:  96% (3165/3296)\rUpdating files:  97% (3198/3296)\rUpdating files:  98% (3231/3296)\rUpdating files:  99% (3264/3296)\rUpdating files: 100% (3296/3296)\rUpdating files: 100% (3296/3296), done.\n",
+      "public_text_bytes": {
+        "bytes": 3646,
+        "sha256": "cde7190f9f0977afa7fd8f13c6cf83f825b95b4beb994fb594782834f133aec9"
+      },
+      "representation": "EXACT_ORIGINAL_TEXT",
+      "public_identity": {
+        "bytes": 3646,
+        "sha256": "cde7190f9f0977afa7fd8f13c6cf83f825b95b4beb994fb594782834f133aec9"
+      }
+    },
+    {
+      "campaign": "materialize",
+      "command_index": 4,
+      "step": "reader-status",
+      "stream": "stdout",
+      "original": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "native_path": "@NATIVE_RUNS@\\c627-worktree-materialize-20261130-root38-v1\\reader-status.stdout.txt",
+      "text": "",
+      "public_text_bytes": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "representation": "EXACT_ORIGINAL_TEXT",
+      "public_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "campaign": "materialize",
+      "command_index": 4,
+      "step": "reader-status",
+      "stream": "stderr",
+      "original": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "native_path": "@NATIVE_RUNS@\\c627-worktree-materialize-20261130-root38-v1\\reader-status.stderr.txt",
+      "text": "",
+      "public_text_bytes": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "representation": "EXACT_ORIGINAL_TEXT",
+      "public_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "campaign": "materialize",
+      "command_index": 5,
+      "step": "reader-head",
+      "stream": "stdout",
+      "original": {
+        "bytes": 41,
+        "sha256": "61d78f60c0a4b0a4f79c4d33f3b8550a5447b2c3dd21ec55cc35ee96e88f8ecf"
+      },
+      "native_path": "@NATIVE_RUNS@\\c627-worktree-materialize-20261130-root38-v1\\reader-head.stdout.txt",
+      "text": "1edc1eed990990f73e6a3bc586f7e9449a4c5a13\n",
+      "public_text_bytes": {
+        "bytes": 41,
+        "sha256": "61d78f60c0a4b0a4f79c4d33f3b8550a5447b2c3dd21ec55cc35ee96e88f8ecf"
+      },
+      "representation": "EXACT_ORIGINAL_TEXT",
+      "public_identity": {
+        "bytes": 41,
+        "sha256": "61d78f60c0a4b0a4f79c4d33f3b8550a5447b2c3dd21ec55cc35ee96e88f8ecf"
+      }
+    },
+    {
+      "campaign": "materialize",
+      "command_index": 5,
+      "step": "reader-head",
+      "stream": "stderr",
+      "original": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "native_path": "@NATIVE_RUNS@\\c627-worktree-materialize-20261130-root38-v1\\reader-head.stderr.txt",
+      "text": "",
+      "public_text_bytes": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "representation": "EXACT_ORIGINAL_TEXT",
+      "public_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "campaign": "materialize",
+      "command_index": 6,
+      "step": "tag-present",
+      "stream": "stdout",
+      "original": {
+        "bytes": 619,
+        "sha256": "395d337d65e362d90fabb2910683a0888d96f63ac12872450ad67f6287d2710a"
+      },
+      "native_path": "@NATIVE_RUNS@\\c627-worktree-materialize-20261130-root38-v1\\tag-present.stdout.txt",
+      "text": "internal/api/attach_client_public_cli_receiving_windows_test.go\ninternal/api/client_write_init_a3_counters_test.go\ninternal/api/client_write_init_a3_toctou_test.go\ninternal/api/client_write_init_sec301_test.go\ninternal/api/main_test.go\ninternal/api/port_kill_guard_test.go\ninternal/api/secure_write_counters_prod.go\ninternal/api/state_paths.go\ninternal/api/state_paths_envfallback.go\ninternal/api/state_paths_envfallback_test.go\ninternal/api/state_paths_prod.go\ninternal/api/state_paths_test.go\ninternal/api/test_leftover_preview.go\ninternal/api/test_leftover_preview_test.go\ninternal/api/weekly_refresh_atomic_test.go\n",
+      "public_text_bytes": {
+        "bytes": 619,
+        "sha256": "395d337d65e362d90fabb2910683a0888d96f63ac12872450ad67f6287d2710a"
+      },
+      "representation": "EXACT_ORIGINAL_TEXT",
+      "public_identity": {
+        "bytes": 619,
+        "sha256": "395d337d65e362d90fabb2910683a0888d96f63ac12872450ad67f6287d2710a"
+      }
+    },
+    {
+      "campaign": "materialize",
+      "command_index": 6,
+      "step": "tag-present",
+      "stream": "stderr",
+      "original": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "native_path": "@NATIVE_RUNS@\\c627-worktree-materialize-20261130-root38-v1\\tag-present.stderr.txt",
+      "text": "",
+      "public_text_bytes": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "representation": "EXACT_ORIGINAL_TEXT",
+      "public_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "campaign": "apply",
+      "command_index": 0,
+      "step": "head",
+      "stream": "stdout",
+      "original": {
+        "bytes": 41,
+        "sha256": "61d78f60c0a4b0a4f79c4d33f3b8550a5447b2c3dd21ec55cc35ee96e88f8ecf"
+      },
+      "native_path": "@NATIVE_RUNS@\\c627-reader-apply-20261130-root38-v1\\head.stdout.txt",
+      "text": "1edc1eed990990f73e6a3bc586f7e9449a4c5a13\n",
+      "public_text_bytes": {
+        "bytes": 41,
+        "sha256": "61d78f60c0a4b0a4f79c4d33f3b8550a5447b2c3dd21ec55cc35ee96e88f8ecf"
+      },
+      "representation": "EXACT_ORIGINAL_TEXT",
+      "public_identity": {
+        "bytes": 41,
+        "sha256": "61d78f60c0a4b0a4f79c4d33f3b8550a5447b2c3dd21ec55cc35ee96e88f8ecf"
+      }
+    },
+    {
+      "campaign": "apply",
+      "command_index": 0,
+      "step": "head",
+      "stream": "stderr",
+      "original": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "native_path": "@NATIVE_RUNS@\\c627-reader-apply-20261130-root38-v1\\head.stderr.txt",
+      "text": "",
+      "public_text_bytes": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "representation": "EXACT_ORIGINAL_TEXT",
+      "public_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "campaign": "apply",
+      "command_index": 1,
+      "step": "preimage-admission",
+      "stream": "stdout",
+      "original": {
+        "bytes": 124,
+        "sha256": "0dc289a8554c006fb05b885a24dc72e3c546ad1d8ad2e8d146807dd55b1e4869"
+      },
+      "native_path": "@NATIVE_RUNS@\\c627-reader-apply-20261130-root38-v1\\preimage-admission.stdout.txt",
+      "text": "{\"status\": \"READER_V2_PREIMAGES_EXACT\", \"head\": \"1edc1eed990990f73e6a3bc586f7e9449a4c5a13\", \"files\": 5, \"dependencies\": 2}\r\n",
+      "public_text_bytes": {
+        "bytes": 124,
+        "sha256": "0dc289a8554c006fb05b885a24dc72e3c546ad1d8ad2e8d146807dd55b1e4869"
+      },
+      "representation": "EXACT_ORIGINAL_TEXT",
+      "public_identity": {
+        "bytes": 124,
+        "sha256": "0dc289a8554c006fb05b885a24dc72e3c546ad1d8ad2e8d146807dd55b1e4869"
+      }
+    },
+    {
+      "campaign": "apply",
+      "command_index": 1,
+      "step": "preimage-admission",
+      "stream": "stderr",
+      "original": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "native_path": "@NATIVE_RUNS@\\c627-reader-apply-20261130-root38-v1\\preimage-admission.stderr.txt",
+      "text": "",
+      "public_text_bytes": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "representation": "EXACT_ORIGINAL_TEXT",
+      "public_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "campaign": "apply",
+      "command_index": 2,
+      "step": "patch-check",
+      "stream": "stdout",
+      "original": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "native_path": "@NATIVE_RUNS@\\c627-reader-apply-20261130-root38-v1\\patch-check.stdout.txt",
+      "text": "",
+      "public_text_bytes": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "representation": "EXACT_ORIGINAL_TEXT",
+      "public_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "campaign": "apply",
+      "command_index": 2,
+      "step": "patch-check",
+      "stream": "stderr",
+      "original": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "native_path": "@NATIVE_RUNS@\\c627-reader-apply-20261130-root38-v1\\patch-check.stderr.txt",
+      "text": "",
+      "public_text_bytes": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "representation": "EXACT_ORIGINAL_TEXT",
+      "public_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "campaign": "apply",
+      "command_index": 3,
+      "step": "apply-exact-candidate",
+      "stream": "stdout",
+      "original": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "native_path": "@NATIVE_RUNS@\\c627-reader-apply-20261130-root38-v1\\apply-exact-candidate.stdout.txt",
+      "text": "",
+      "public_text_bytes": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "representation": "EXACT_ORIGINAL_TEXT",
+      "public_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "campaign": "apply",
+      "command_index": 3,
+      "step": "apply-exact-candidate",
+      "stream": "stderr",
+      "original": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "native_path": "@NATIVE_RUNS@\\c627-reader-apply-20261130-root38-v1\\apply-exact-candidate.stderr.txt",
+      "text": "",
+      "public_text_bytes": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "representation": "EXACT_ORIGINAL_TEXT",
+      "public_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "campaign": "apply",
+      "command_index": 4,
+      "step": "postimage-admission",
+      "stream": "stdout",
+      "original": {
+        "bytes": 1127,
+        "sha256": "a515458c41bdeb28976c4301c2fcf57f16dfc2309107744c139a4ccc21bedb8a"
+      },
+      "native_path": "@NATIVE_RUNS@\\c627-reader-apply-20261130-root38-v1\\postimage-admission.stdout.txt",
+      "text": "{\"status\": \"READER_V2_POSTIMAGES_EXACT\", \"files\": [{\"path\": \"internal/api/managed_backend_install.go\", \"bytes\": 39475, \"sha256\": \"e7ab125b36a16dbef8ce94e0562db93717c800573e8176b4efc9a0269a30b75f\"}, {\"path\": \"internal/api/state_read_beneath_root_common.go\", \"bytes\": 7224, \"sha256\": \"d59e1110a6f0c69778cbce2f04b1ee23c625cd2fd386959e518b2931b70fee74\"}, {\"path\": \"internal/api/state_read_beneath_root_custody_windows.go\", \"bytes\": 2468, \"sha256\": \"0b909f0bf8687698d345a21602e4090a1fff8a27deed926b078809486943b6c9\"}, {\"path\": \"internal/api/state_read_beneath_root_custody_windows_test.go\", \"bytes\": 23010, \"sha256\": \"f5186e60cc1cb6fe619167e46915806334b066fa4f7153acc6efda8f0d201bd8\"}, {\"path\": \"internal/api/state_read_beneath_root_windows.go\", \"bytes\": 10575, \"sha256\": \"85b63fe67334c29583f51430f58ac803ca206319effc1fc7ea74bbe47c4a4977\"}, {\"path\": \"internal/api/serena_owned_tree_windows.go\", \"bytes\": 21050, \"sha256\": \"6b17535da4a33983d73698d3823f3da4e9efad073cf11316f64b9fe3afa16324\"}, {\"path\": \"internal/api/serena_owned_tree.go\", \"bytes\": 4671, \"sha256\": \"25bad5f5e4c3914c62429875ad17c3d7b698f169893f1946f87d06f52d1e0d5f\"}]}\r\n",
+      "public_text_bytes": {
+        "bytes": 1127,
+        "sha256": "a515458c41bdeb28976c4301c2fcf57f16dfc2309107744c139a4ccc21bedb8a"
+      },
+      "representation": "EXACT_ORIGINAL_TEXT",
+      "public_identity": {
+        "bytes": 1127,
+        "sha256": "a515458c41bdeb28976c4301c2fcf57f16dfc2309107744c139a4ccc21bedb8a"
+      }
+    },
+    {
+      "campaign": "apply",
+      "command_index": 4,
+      "step": "postimage-admission",
+      "stream": "stderr",
+      "original": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "native_path": "@NATIVE_RUNS@\\c627-reader-apply-20261130-root38-v1\\postimage-admission.stderr.txt",
+      "text": "",
+      "public_text_bytes": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "representation": "EXACT_ORIGINAL_TEXT",
+      "public_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "campaign": "apply",
+      "command_index": 5,
+      "step": "gofmt-check",
+      "stream": "stdout",
+      "original": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "native_path": "@NATIVE_RUNS@\\c627-reader-apply-20261130-root38-v1\\gofmt-check.stdout.txt",
+      "text": "",
+      "public_text_bytes": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "representation": "EXACT_ORIGINAL_TEXT",
+      "public_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "campaign": "apply",
+      "command_index": 5,
+      "step": "gofmt-check",
+      "stream": "stderr",
+      "original": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "native_path": "@NATIVE_RUNS@\\c627-reader-apply-20261130-root38-v1\\gofmt-check.stderr.txt",
+      "text": "",
+      "public_text_bytes": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "representation": "EXACT_ORIGINAL_TEXT",
+      "public_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "campaign": "apply",
+      "command_index": 6,
+      "step": "gofmt-empty-and-status",
+      "stream": "stdout",
+      "original": {
+        "bytes": 23,
+        "sha256": "b4a5086676df4fba5a8ddbaa4c9942fb3128f52459cfc4537a1487d975ba7095"
+      },
+      "native_path": "@NATIVE_RUNS@\\c627-reader-apply-20261130-root38-v1\\gofmt-empty-and-status.stdout.txt",
+      "text": "GOFMT_UNCHANGED_EXACT\r\n",
+      "public_text_bytes": {
+        "bytes": 23,
+        "sha256": "b4a5086676df4fba5a8ddbaa4c9942fb3128f52459cfc4537a1487d975ba7095"
+      },
+      "representation": "EXACT_ORIGINAL_TEXT",
+      "public_identity": {
+        "bytes": 23,
+        "sha256": "b4a5086676df4fba5a8ddbaa4c9942fb3128f52459cfc4537a1487d975ba7095"
+      }
+    },
+    {
+      "campaign": "apply",
+      "command_index": 6,
+      "step": "gofmt-empty-and-status",
+      "stream": "stderr",
+      "original": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "native_path": "@NATIVE_RUNS@\\c627-reader-apply-20261130-root38-v1\\gofmt-empty-and-status.stderr.txt",
+      "text": "",
+      "public_text_bytes": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "representation": "EXACT_ORIGINAL_TEXT",
+      "public_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "campaign": "apply",
+      "command_index": 7,
+      "step": "diff-check",
+      "stream": "stdout",
+      "original": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "native_path": "@NATIVE_RUNS@\\c627-reader-apply-20261130-root38-v1\\diff-check.stdout.txt",
+      "text": "",
+      "public_text_bytes": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "representation": "EXACT_ORIGINAL_TEXT",
+      "public_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "campaign": "apply",
+      "command_index": 7,
+      "step": "diff-check",
+      "stream": "stderr",
+      "original": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "native_path": "@NATIVE_RUNS@\\c627-reader-apply-20261130-root38-v1\\diff-check.stderr.txt",
+      "text": "",
+      "public_text_bytes": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "representation": "EXACT_ORIGINAL_TEXT",
+      "public_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "campaign": "apply",
+      "command_index": 8,
+      "step": "source-status",
+      "stream": "stdout",
+      "original": {
+        "bytes": 267,
+        "sha256": "4912f565c178982299437b0951c3ee2ab17677892779b756a4fb22e9a2176a1b"
+      },
+      "native_path": "@NATIVE_RUNS@\\c627-reader-apply-20261130-root38-v1\\source-status.stdout.txt",
+      "text": " M internal/api/managed_backend_install.go\n M internal/api/state_read_beneath_root_common.go\n M internal/api/state_read_beneath_root_windows.go\n?? internal/api/state_read_beneath_root_custody_windows.go\n?? internal/api/state_read_beneath_root_custody_windows_test.go\n",
+      "public_text_bytes": {
+        "bytes": 267,
+        "sha256": "4912f565c178982299437b0951c3ee2ab17677892779b756a4fb22e9a2176a1b"
+      },
+      "representation": "EXACT_ORIGINAL_TEXT",
+      "public_identity": {
+        "bytes": 267,
+        "sha256": "4912f565c178982299437b0951c3ee2ab17677892779b756a4fb22e9a2176a1b"
+      }
+    },
+    {
+      "campaign": "apply",
+      "command_index": 8,
+      "step": "source-status",
+      "stream": "stderr",
+      "original": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "native_path": "@NATIVE_RUNS@\\c627-reader-apply-20261130-root38-v1\\source-status.stderr.txt",
+      "text": "",
+      "public_text_bytes": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "representation": "EXACT_ORIGINAL_TEXT",
+      "public_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "campaign": "native",
+      "command_index": 0,
+      "step": "head",
+      "stream": "stdout",
+      "original": {
+        "bytes": 41,
+        "sha256": "61d78f60c0a4b0a4f79c4d33f3b8550a5447b2c3dd21ec55cc35ee96e88f8ecf"
+      },
+      "native_path": "@NATIVE_RUNS@\\c627-reader-native-20261130-root38-v1\\head.stdout.txt",
+      "text": "1edc1eed990990f73e6a3bc586f7e9449a4c5a13\n",
+      "public_text_bytes": {
+        "bytes": 41,
+        "sha256": "61d78f60c0a4b0a4f79c4d33f3b8550a5447b2c3dd21ec55cc35ee96e88f8ecf"
+      },
+      "representation": "EXACT_ORIGINAL_TEXT",
+      "public_identity": {
+        "bytes": 41,
+        "sha256": "61d78f60c0a4b0a4f79c4d33f3b8550a5447b2c3dd21ec55cc35ee96e88f8ecf"
+      }
+    },
+    {
+      "campaign": "native",
+      "command_index": 0,
+      "step": "head",
+      "stream": "stderr",
+      "original": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "native_path": "@NATIVE_RUNS@\\c627-reader-native-20261130-root38-v1\\head.stderr.txt",
+      "text": "",
+      "public_text_bytes": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "representation": "EXACT_ORIGINAL_TEXT",
+      "public_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "campaign": "native",
+      "command_index": 1,
+      "step": "native-input-admission",
+      "stream": "stdout",
+      "original": {
+        "bytes": 78,
+        "sha256": "2bcd8cd15e274e9141c8a47e1cf97d6bf58f29ec305275a1b516d4a14d37e493"
+      },
+      "native_path": "@NATIVE_RUNS@\\c627-reader-native-20261130-root38-v1\\native-input-admission.stdout.txt",
+      "text": "{\"status\": \"READER_NATIVE_INPUTS_EXACT\", \"files\": 8, \"prior\": \"PASS/CLOSED\"}\r\n",
+      "public_text_bytes": {
+        "bytes": 78,
+        "sha256": "2bcd8cd15e274e9141c8a47e1cf97d6bf58f29ec305275a1b516d4a14d37e493"
+      },
+      "representation": "EXACT_ORIGINAL_TEXT",
+      "public_identity": {
+        "bytes": 78,
+        "sha256": "2bcd8cd15e274e9141c8a47e1cf97d6bf58f29ec305275a1b516d4a14d37e493"
+      }
+    },
+    {
+      "campaign": "native",
+      "command_index": 1,
+      "step": "native-input-admission",
+      "stream": "stderr",
+      "original": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "native_path": "@NATIVE_RUNS@\\c627-reader-native-20261130-root38-v1\\native-input-admission.stderr.txt",
+      "text": "",
+      "public_text_bytes": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "representation": "EXACT_ORIGINAL_TEXT",
+      "public_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "campaign": "native",
+      "command_index": 2,
+      "step": "reader-default",
+      "stream": "stdout",
+      "original": {
+        "bytes": 75658,
+        "sha256": "cf93f0793c2b17e4961ada868ea708441e1fbad79a90274ec0fd4e574c8decf8"
+      },
+      "native_path": "@NATIVE_RUNS@\\c627-reader-native-20261130-root38-v1\\reader-default.stdout.txt",
+      "public_artifact": {
+        "path": "traces/default.jsonl",
+        "bytes": 74974,
+        "sha256": "b7cb135fbe9b4f6192f866c1ac8af3078e5dda8c44b9252b83fb96b881dcbbb7"
+      },
+      "representation": "PUBLIC_LITERAL_ROLE_PROJECTION",
+      "public_identity": {
+        "bytes": 74974,
+        "sha256": "b7cb135fbe9b4f6192f866c1ac8af3078e5dda8c44b9252b83fb96b881dcbbb7"
+      },
+      "projection": {
+        "method": "DECLARED_LITERAL_ROLES",
+        "rule_counts": {
+          "9": 19
+        },
+        "original_hash_is_not_public_hash": true
+      }
+    },
+    {
+      "campaign": "native",
+      "command_index": 2,
+      "step": "reader-default",
+      "stream": "stderr",
+      "original": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "native_path": "@NATIVE_RUNS@\\c627-reader-native-20261130-root38-v1\\reader-default.stderr.txt",
+      "text": "",
+      "public_text_bytes": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "representation": "EXACT_ORIGINAL_TEXT",
+      "public_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "campaign": "native",
+      "command_index": 3,
+      "step": "reader-tagged",
+      "stream": "stdout",
+      "original": {
+        "bytes": 75615,
+        "sha256": "14723c327fc2f7c16e059a1a9f0490bd3f2787330b88ab637f9232e9567fe814"
+      },
+      "native_path": "@NATIVE_RUNS@\\c627-reader-native-20261130-root38-v1\\reader-tagged.stdout.txt",
+      "public_artifact": {
+        "path": "traces/tagged.jsonl",
+        "bytes": 74931,
+        "sha256": "a0885e17e0bb0ff5b761fce00256f7528777229787a1a8b89395c8f84fe30fd1"
+      },
+      "representation": "PUBLIC_LITERAL_ROLE_PROJECTION",
+      "public_identity": {
+        "bytes": 74931,
+        "sha256": "a0885e17e0bb0ff5b761fce00256f7528777229787a1a8b89395c8f84fe30fd1"
+      },
+      "projection": {
+        "method": "DECLARED_LITERAL_ROLES",
+        "rule_counts": {
+          "9": 19
+        },
+        "original_hash_is_not_public_hash": true
+      }
+    },
+    {
+      "campaign": "native",
+      "command_index": 3,
+      "step": "reader-tagged",
+      "stream": "stderr",
+      "original": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "native_path": "@NATIVE_RUNS@\\c627-reader-native-20261130-root38-v1\\reader-tagged.stderr.txt",
+      "text": "",
+      "public_text_bytes": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "representation": "EXACT_ORIGINAL_TEXT",
+      "public_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "campaign": "native",
+      "command_index": 4,
+      "step": "source-status-after-native",
+      "stream": "stdout",
+      "original": {
+        "bytes": 267,
+        "sha256": "4912f565c178982299437b0951c3ee2ab17677892779b756a4fb22e9a2176a1b"
+      },
+      "native_path": "@NATIVE_RUNS@\\c627-reader-native-20261130-root38-v1\\source-status-after-native.stdout.txt",
+      "text": " M internal/api/managed_backend_install.go\n M internal/api/state_read_beneath_root_common.go\n M internal/api/state_read_beneath_root_windows.go\n?? internal/api/state_read_beneath_root_custody_windows.go\n?? internal/api/state_read_beneath_root_custody_windows_test.go\n",
+      "public_text_bytes": {
+        "bytes": 267,
+        "sha256": "4912f565c178982299437b0951c3ee2ab17677892779b756a4fb22e9a2176a1b"
+      },
+      "representation": "EXACT_ORIGINAL_TEXT",
+      "public_identity": {
+        "bytes": 267,
+        "sha256": "4912f565c178982299437b0951c3ee2ab17677892779b756a4fb22e9a2176a1b"
+      }
+    },
+    {
+      "campaign": "native",
+      "command_index": 4,
+      "step": "source-status-after-native",
+      "stream": "stderr",
+      "original": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "native_path": "@NATIVE_RUNS@\\c627-reader-native-20261130-root38-v1\\source-status-after-native.stderr.txt",
+      "text": "",
+      "public_text_bytes": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "representation": "EXACT_ORIGINAL_TEXT",
+      "public_identity": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  ]
+}

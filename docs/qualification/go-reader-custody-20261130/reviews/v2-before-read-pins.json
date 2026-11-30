@@ -1,0 +1,56 @@
+{
+  "schema": "c-reader-custody-v2-review-input-observation",
+  "observed_utc": "2026-11-29T23:33:31.959753+00:00",
+  "candidate": "$CANDIDATE_V2",
+  "scope": "code before reading; candidate not mutated",
+  "files": [
+    {
+      "path": "before/internal/api/managed_backend_install.go",
+      "bytes": 39012,
+      "sha256": "d48507883a3a29a2a84dee6a2469be27cb86c1380d0afd6d06740ad4b53b2945",
+      "git_blob_sha1": "1f5130993cddd5f2e1fd7c1697e5f51c1048cc6c"
+    },
+    {
+      "path": "before/internal/api/state_read_beneath_root_common.go",
+      "bytes": 5701,
+      "sha256": "ddd5742eea891f6176399b885bc7a37f9c63481e2b83b721422d040221ebfa2d",
+      "git_blob_sha1": "392abea6304be7004852439090ccb9b41ee880f2"
+    },
+    {
+      "path": "before/internal/api/state_read_beneath_root_windows.go",
+      "bytes": 10285,
+      "sha256": "e49d0763bee4a7ccb95c6f4cd7d53929448cb6485a3c4769a195ad11b1ad2a83",
+      "git_blob_sha1": "82047cdfebfc7334f4f7a7c158df3e8cc8b722cd"
+    },
+    {
+      "path": "after/internal/api/managed_backend_install.go",
+      "bytes": 39475,
+      "sha256": "e7ab125b36a16dbef8ce94e0562db93717c800573e8176b4efc9a0269a30b75f",
+      "git_blob_sha1": "ebc35e5da18e2fc09e35abf80eb7a8f3ca31966a"
+    },
+    {
+      "path": "after/internal/api/state_read_beneath_root_common.go",
+      "bytes": 7224,
+      "sha256": "d59e1110a6f0c69778cbce2f04b1ee23c625cd2fd386959e518b2931b70fee74",
+      "git_blob_sha1": "b0b832a322408f90403832ad21f27b57253f0387"
+    },
+    {
+      "path": "after/internal/api/state_read_beneath_root_custody_windows.go",
+      "bytes": 2468,
+      "sha256": "0b909f0bf8687698d345a21602e4090a1fff8a27deed926b078809486943b6c9",
+      "git_blob_sha1": "d5d60e3eeffda91e98393a741d8c6295394d7240"
+    },
+    {
+      "path": "after/internal/api/state_read_beneath_root_custody_windows_test.go",
+      "bytes": 23010,
+      "sha256": "f5186e60cc1cb6fe619167e46915806334b066fa4f7153acc6efda8f0d201bd8",
+      "git_blob_sha1": "76b636f05c0fa42c15570d51b77edd7609a7f605"
+    },
+    {
+      "path": "after/internal/api/state_read_beneath_root_windows.go",
+      "bytes": 10575,
+      "sha256": "85b63fe67334c29583f51430f58ac803ca206319effc1fc7ea74bbe47c4a4977",
+      "git_blob_sha1": "ebaf6efd9eb5f66109795ae4a072e81c433c0175"
+    }
+  ]
+}
