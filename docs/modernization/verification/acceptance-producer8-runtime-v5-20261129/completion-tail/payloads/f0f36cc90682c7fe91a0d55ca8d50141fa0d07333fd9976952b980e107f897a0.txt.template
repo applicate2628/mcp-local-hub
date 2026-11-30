@@ -1,0 +1,45 @@
+{
+  "schema": "evidence-v4-readonly-preflight-candidate-artifacts-v1",
+  "status": "FROZEN_DATA_CANDIDATE_NOT_EXECUTED_ROOT_REVIEW_REQUIRED",
+  "parent_materializer": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\final-evidence-materializer-candidate-v3\\materialize_evidence.py",
+    "bytes": 17332,
+    "sha256": "882ff10082583b99c46d276ccec56f329509d288bbd6cefcd48e3db8641578d3"
+  },
+  "parent_route_config": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\cache-acceptance-stage-20261128-v64.json",
+    "bytes": 82192,
+    "sha256": "4fe0352189b3cff5cf9c0ed201a406ad1e17c032d645a7557b1025eeffe846a3"
+  },
+  "exact_prefix_bytes": 16126,
+  "exact_prefix_sha256": "726c3daa832a7e7c845cb7031a51759de65fa0fbb0e1646502a3ee56f920c7bd",
+  "files": [
+    {
+      "path": "readonly_preflight.py",
+      "bytes": 16727,
+      "sha256": "827219c7f0610f31c71dc545a0c8855a307703657f501e7206f9d93a8711c861"
+    },
+    {
+      "path": "stage73.config.json",
+      "bytes": 4637,
+      "sha256": "1cfa169ea1c17e00cddb589780c1ee2fc29719ff4aeb38926c1ebcbce4324ab8"
+    },
+    {
+      "path": "source-provenance.json",
+      "bytes": 6376,
+      "sha256": "5d6b1f7b0117b24ee7ad496f2697dccfa6cf253feca90f5706f74673768dde68"
+    },
+    {
+      "path": "README.md",
+      "bytes": 3198,
+      "sha256": "ae15c1a435ad7bf818e702edf7af2d05d909363c9c07e2916a754be01922624a"
+    }
+  ],
+  "total_files_including_manifest": 5,
+  "expected_native_commands": 2,
+  "expected_native_captures": 4,
+  "output_writes_in_diagnostic": 0,
+  "author_execution": false,
+  "source_cache_images_read": false,
+  "private_role_values_read": false
+}

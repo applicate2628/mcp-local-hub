@@ -1,0 +1,425 @@
+{
+  "schema": "source13-producer9-donor7-bounded-data-review-v1",
+  "status": "BOUNDED_LATER_READER_SEPARATION_ESTABLISHED_ROOT_HANDOFF_DECISION_SEPARATE",
+  "scope": "Configured owned r11/r12 late consumers and the accepted producer8/focused copy operations; no global process census.",
+  "checked_files": [
+    {
+      "role": "r11.runtime-manifest.json",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v4\\runtime-manifest.json",
+      "bytes": 3510,
+      "sha256": "1ef4777acf9383676cf9675eed69de8f09adbfbd1daf8137243ecf5245e5202f",
+      "verification_method": "COMPLETE_READ_FILE_TEXT_SHA256_AND_GET_FILE_INFO_SIZE",
+      "actual_size": 3510
+    },
+    {
+      "role": "r11.runtime-inputs.json",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v4\\runtime-inputs.json",
+      "bytes": 16803,
+      "sha256": "596d94634813650d14ae5d9c6312cfc6892e9e269bc42fdfa2e729c9e9d3ab2f",
+      "verification_method": "COMPLETE_READ_FILE_TEXT_SHA256_AND_GET_FILE_INFO_SIZE",
+      "actual_size": 16803
+    },
+    {
+      "role": "r11.core",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v4\\core_successor.py",
+      "bytes": 35256,
+      "sha256": "7d2d789e88e4ae0e886aea62da8f8d61eb15f123e306edd5a286016ef9a6aeee",
+      "verification_method": "COMPLETE_READ_FILE_TEXT_SHA256_AND_GET_FILE_INFO_SIZE",
+      "actual_size": 35256
+    },
+    {
+      "role": "r11.primitives_successor.py",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v4\\primitives_successor.py",
+      "bytes": 9995,
+      "sha256": "b12e941dac0c37f1dd9d71f39bd05bb7f2f88d6f79d1f338f7aa76557bfce945",
+      "verification_method": "EXACT_TEXT_RECONSTRUCTION_TO_PINNED_RUNTIME4_MANIFEST_PLUS_ACTUAL_SIZE",
+      "actual_size": 9995,
+      "current_file_text_reread": false,
+      "reconstruction_basis": "Personally read frozen runtime5 text; only prepared-root and dependent hash substitutions; exact resulting SHA equals runtime4 manifest."
+    },
+    {
+      "role": "r11.adapter_successor.py",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v4\\adapter_successor.py",
+      "bytes": 86367,
+      "sha256": "a40a38da4482be325d25210d618acbb48a3f3b87acf5c4759290b3d85047b4ca",
+      "verification_method": "EXACT_TEXT_RECONSTRUCTION_TO_PINNED_RUNTIME4_MANIFEST_PLUS_ACTUAL_SIZE",
+      "actual_size": 86367,
+      "current_file_text_reread": false,
+      "reconstruction_basis": "Personally read frozen runtime5 text; only prepared-root and dependent hash substitutions; exact resulting SHA equals runtime4 manifest."
+    },
+    {
+      "role": "r11.driver_successor.py",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v4\\driver_successor.py",
+      "bytes": 39253,
+      "sha256": "566d0cff60548783a19efa922b65b6a481d541d15ff40107d3c63af36a1bf8d5",
+      "verification_method": "EXACT_TEXT_RECONSTRUCTION_TO_PINNED_RUNTIME4_MANIFEST_PLUS_ACTUAL_SIZE",
+      "actual_size": 39253,
+      "current_file_text_reread": false,
+      "reconstruction_basis": "Personally read frozen runtime5 text; only prepared-root and dependent hash substitutions; exact resulting SHA equals runtime4 manifest."
+    },
+    {
+      "role": "r12.manifest",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v5\\runtime-manifest.json",
+      "bytes": 3513,
+      "sha256": "3d9f6faaab52773c48602e88214937e02e216a97c743857ea865760ec7d89218",
+      "verification_method": "PREVIOUS_PERSONAL_COMPLETE_TEXT_AND_SIZE_REVIEW; PIN_RETAINED_IN_FROZEN_RUNTIME6_PROPOSAL",
+      "actual_size": 3513,
+      "current_file_text_reread": false
+    },
+    {
+      "role": "r12.inputs",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v5\\runtime-inputs.json",
+      "bytes": 16803,
+      "sha256": "272f0314f82bdd18d00eda90dad2f82d2c6dea01aafa79e7150a6e8b7458ece4",
+      "verification_method": "PREVIOUS_PERSONAL_COMPLETE_TEXT_AND_SIZE_REVIEW_RETAINED_IN_MEMORY; ACTUAL_SIZE_RECHECKED",
+      "actual_size": 16803
+    },
+    {
+      "role": "r12.core",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v5\\core_successor.py",
+      "bytes": 35256,
+      "sha256": "529f6e438403d3bf2f91e75d5f2a60ef2e78fd89a64a85503c5fca4c244f2bc5",
+      "verification_method": "PREVIOUS_PERSONAL_COMPLETE_TEXT_AND_SIZE_REVIEW_RETAINED_IN_MEMORY; ACTUAL_SIZE_RECHECKED",
+      "actual_size": 35256
+    },
+    {
+      "role": "r12.primitives",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v5\\primitives_successor.py",
+      "bytes": 9995,
+      "sha256": "40e7bc83bd308736f8e4d93a9678ad0cc56faac0e8a051ee145cee7509346bdc",
+      "verification_method": "PREVIOUS_PERSONAL_COMPLETE_TEXT_AND_SIZE_REVIEW_RETAINED_IN_MEMORY; ACTUAL_SIZE_RECHECKED",
+      "actual_size": 9995
+    },
+    {
+      "role": "r12.adapter",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v5\\adapter_successor.py",
+      "bytes": 86367,
+      "sha256": "4822506c53a4c5c6ac36305c2de13ac7b78a8a9ee2ea8f2cee96937b5bd9ad58",
+      "verification_method": "PREVIOUS_PERSONAL_COMPLETE_TEXT_AND_SIZE_REVIEW_RETAINED_IN_MEMORY; ACTUAL_SIZE_RECHECKED",
+      "actual_size": 86367
+    },
+    {
+      "role": "r12.driver",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v5\\driver_successor.py",
+      "bytes": 39253,
+      "sha256": "52400ef36be6ea939b895c10d166305af1015091620675c342225cd4eeba1c61",
+      "verification_method": "PREVIOUS_PERSONAL_COMPLETE_TEXT_AND_SIZE_REVIEW_RETAINED_IN_MEMORY; ACTUAL_SIZE_RECHECKED",
+      "actual_size": 39253
+    },
+    {
+      "role": "r11.cache_copier",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v4\\copy_closed_final_caches.py",
+      "bytes": 13399,
+      "sha256": "adceb994a1e129bb3e3c78a82b4c174cc02e8390af0971cc2916505f968d204c",
+      "verification_method": "COMPLETE_READ_FILE_TEXT_SHA256_AND_GET_FILE_INFO_SIZE",
+      "actual_size": 13399
+    },
+    {
+      "role": "r12.cache_copier",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v5\\copy_closed_final_caches.py",
+      "bytes": 13399,
+      "sha256": "dd76883d1ea312138ec2ade5264957c8f03af95884229756c263830de387342c",
+      "verification_method": "COMPLETE_READ_FILE_TEXT_SHA256_AND_GET_FILE_INFO_SIZE",
+      "actual_size": 13399
+    },
+    {
+      "role": "r11.cache-bootstrap.json",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\cache-bootstrap.json",
+      "bytes": 1277,
+      "sha256": "0b723acb249d648e4371b2ce210eec3881f78a393a7df3356383b3bdaa0da6f0",
+      "verification_method": "COMPLETE_READ_FILE_TEXT_SHA256_AND_GET_FILE_INFO_SIZE",
+      "actual_size": 1277,
+      "read_scope": "Original initial CONTROL metadata only, not cache inventory or payload."
+    },
+    {
+      "role": "r11.cache-copy-receipt.json",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\cache-copy-receipt.json",
+      "bytes": 2728,
+      "sha256": "c7a7fda7122b9003abff1c2508ad2edabf9fa692a25e1d573baecd372fe2b46f",
+      "verification_method": "COMPLETE_READ_FILE_TEXT_SHA256_AND_GET_FILE_INFO_SIZE",
+      "actual_size": 2728,
+      "read_scope": "Original initial CONTROL metadata only, not cache inventory or payload."
+    },
+    {
+      "role": "producer8.cache_copier",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-source12-candidate-v1\\producer\\copy_closed_final_caches.py",
+      "bytes": 13411,
+      "sha256": "328e76b31434e207c649c3149e65ded759adabbeefbcb1c5af1de0bc745d3e1d",
+      "verification_method": "PREVIOUS_PERSONAL_COMPLETE_TEXT_TO_PARENT_MANIFEST_PIN; CURRENT_ACTUAL_SIZE_RECHECK",
+      "actual_size": 13411
+    },
+    {
+      "role": "producer8.root_receiving",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v8\\final-product-helper-inputs-v8-root-receiving.json",
+      "bytes": 21985,
+      "sha256": "699a4e3f5e7158aaf27341520019cf922e2058b379b4a935802bd9d2bebe30c2",
+      "verification_method": "PREVIOUS_PERSONAL_COMPLETE_TEXT_SHA256_AND_ACTUAL_SIZE_REVIEW",
+      "actual_size": 21985
+    },
+    {
+      "role": "producer8.cache_copy_receipt",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\cache-copy-receipt.json",
+      "bytes": 2890,
+      "sha256": "a0a0983d2abab31f296ee216b46a12ee448ac6dfa7af9812ccf33c0c6f76de82",
+      "verification_method": "PREVIOUS_PERSONAL_COMPLETE_TEXT_SHA256_AND_ACTUAL_SIZE_REVIEW",
+      "actual_size": 2890
+    },
+    {
+      "role": "focused.module_copy_receipt",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\source12-focused-inputs-v1\\module-copy-receipt.json",
+      "bytes": 2780,
+      "sha256": "b3009536ad38ee48f60cb4da99aa70de0501c6df46a965bfc7ce31a592b56096",
+      "verification_method": "PREVIOUS_PERSONAL_COMPLETE_TEXT_SHA256_AND_ACTUAL_SIZE_REVIEW",
+      "actual_size": 2780
+    },
+    {
+      "role": "focused.module_copier",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-focused-stage62-candidate-v1\\copy_closed_producer7_modules.py",
+      "bytes": 9745,
+      "sha256": "72913431a0f77ff70b67748355f825bdb6df192c1aafe30b080a5d743c5c41c2",
+      "verification_method": "COMPLETE_READ_FILE_TEXT_SHA256_AND_GET_FILE_INFO_SIZE",
+      "actual_size": 9745
+    }
+  ],
+  "donor7_parent_locators_for_root_review": [
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v7\\commands\\execution.json",
+      "bytes": 21236334,
+      "sha256": "762193076d5e57ea042c24ec7bf9005b53c16e54f14f4f4d77ef109c73755214",
+      "sha256_authority": "Exact frozen copier constants and accepted original copy receipts; parent bytes not rehashed in this review.",
+      "actual_size_checked": true,
+      "content_read_in_this_review": false
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v7\\parent.json",
+      "bytes": 1504,
+      "sha256": "115ce37f4cb750a01ad1d82c22646dc46d687df64b0973cf1c7d796693a9a1bf",
+      "sha256_authority": "Exact frozen copier constants and accepted original copy receipts; parent bytes not rehashed in this review.",
+      "actual_size_checked": true,
+      "content_read_in_this_review": false
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-error-dword-v4\\run_owned_commands.py",
+      "bytes": 29603,
+      "sha256": "6d16652d4893273b7e9d584920892ce5f5917622e7e242a62eb78ec824bcfb93",
+      "sha256_authority": "Exact frozen copier constants and accepted original copy receipts; parent bytes not rehashed in this review.",
+      "actual_size_checked": true,
+      "content_read_in_this_review": false
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v7\\final-product-helper-inputs-v7-outer-original.json",
+      "bytes": 386,
+      "sha256": "e1fb291c2f49862862b3139615afd099a8b60fab948609d8cfc6ea683080f27c",
+      "sha256_authority": "Exact frozen copier constants and accepted original copy receipts; parent bytes not rehashed in this review.",
+      "actual_size_checked": true,
+      "content_read_in_this_review": false
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v7\\final-product-helper-inputs-v7-plan.json",
+      "bytes": 872892,
+      "sha256": "ff79a799b0633e1367b2e0c5dd87f75f9137ee52ec9d8de83cce267d5c598dda",
+      "sha256_authority": "Exact frozen copier constants and accepted original copy receipts; parent bytes not rehashed in this review.",
+      "actual_size_checked": true,
+      "content_read_in_this_review": false
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v7\\final-product-helper-inputs-v7-root-receiving.json",
+      "bytes": 21987,
+      "sha256": "b5061397c6ae00af40662c127917bc453123db3152910f20e4e6117dfd5f147a",
+      "sha256_authority": "Exact frozen copier constants and accepted original copy receipts; parent bytes not rehashed in this review.",
+      "actual_size_checked": true,
+      "content_read_in_this_review": false
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v3\\source-final-input-sha256.json",
+      "bytes": 719082,
+      "sha256": "ec5d7f624106c713cda49671d67e7834c26218b0633605a95eaabf495fa368fc",
+      "sha256_authority": "Exact frozen copier constants and accepted original copy receipts; parent bytes not rehashed in this review.",
+      "actual_size_checked": true,
+      "content_read_in_this_review": false
+    }
+  ],
+  "donor7_cache_paths": {
+    "GOCACHE": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v7\\private\\go-build",
+    "GOMODCACHE": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v7\\private\\go-mod"
+  },
+  "observed_r11_bootstrap": {
+    "owner": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4",
+    "GOCACHE": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\private\\go-build",
+    "GOMODCACHE": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\private\\go-mod",
+    "copy_receipt": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\cache-copy-receipt.json",
+      "sha256": "c7a7fda7122b9003abff1c2508ad2edabf9fa692a25e1d573baecd372fe2b46f"
+    },
+    "original_donor_closed": true,
+    "copy_status": "COPIED",
+    "historical_relocated_cache_authority_inherited": false
+  },
+  "copy_relationships": [
+    {
+      "consumer": "r11 initial bootstrap",
+      "actual_control_received": true,
+      "source": {
+        "GOCACHE": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v7\\private\\go-build",
+        "GOMODCACHE": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v7\\private\\go-mod"
+      },
+      "destination": {
+        "GOCACHE": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\private\\go-build",
+        "GOMODCACHE": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\private\\go-mod"
+      },
+      "prior_modified": false,
+      "control_files": [
+        "r11.cache-bootstrap.json",
+        "r11.cache-copy-receipt.json"
+      ],
+      "later_reader_destination": "r11/full-final-v4 private caches"
+    },
+    {
+      "consumer": "producer8 original preparation",
+      "actual_control_received": true,
+      "source": {
+        "GOCACHE": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v7\\private\\go-build",
+        "GOMODCACHE": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v7\\private\\go-mod"
+      },
+      "destination": {
+        "GOCACHE": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\private\\go-build",
+        "GOMODCACHE": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\private\\go-mod"
+      },
+      "original_root_status": "PASS",
+      "original_root_closure": "CLOSED",
+      "copy_command": {
+        "name": "copy-closed-baseline-caches",
+        "closure": "CLOSED",
+        "exit_code": 0
+      },
+      "copy_receipt": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\cache-copy-receipt.json",
+        "bytes": 2890,
+        "sha256": "a0a0983d2abab31f296ee216b46a12ee448ac6dfa7af9812ccf33c0c6f76de82"
+      },
+      "control_files": [
+        "producer8.root_receiving",
+        "producer8.cache_copy_receipt"
+      ]
+    },
+    {
+      "consumer": "r12 late full/package/CLI work",
+      "actual_initial_r12_bootstrap_reread": false,
+      "configured_source": {
+        "GOCACHE": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\private\\go-build",
+        "GOMODCACHE": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\private\\go-mod"
+      },
+      "configured_destination": {
+        "GOCACHE": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r12\\full-final-v5\\private\\go-build",
+        "GOMODCACHE": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r12\\full-final-v5\\private\\go-mod"
+      },
+      "proof": "Same immutable clean_environment and late-case branches plus runtime5's fixed producer8 copier operands; no claim of newly accepted r12 payload."
+    },
+    {
+      "consumer": "focused module copy",
+      "actual_control_received": true,
+      "source": {
+        "GOMODCACHE": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v7\\private\\go-mod"
+      },
+      "destination": {
+        "GOMODCACHE": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\source12-focused-inputs-v1\\private\\go-mod"
+      },
+      "gocache_copied": false,
+      "copy_status": "COPIED",
+      "consumer_execution_performed": false,
+      "control_files": [
+        "focused.module_copier",
+        "focused.module_copy_receipt"
+      ]
+    }
+  ],
+  "call_path_proof": [
+    {
+      "id": "R11_OWNER",
+      "file": "r11.core",
+      "lines": "431-450",
+      "condition": "owner must equal FULL_RUN; private paths are assigned after CFG.environment is copied",
+      "result": "GOCACHE and GOMODCACHE are exactly r11/full-final-v4/private/go-build and private/go-mod, independent of ambient environment."
+    },
+    {
+      "id": "R11_INITIAL_COPY_ONLY",
+      "files": [
+        "r11.core",
+        "r11.primitives_successor.py"
+      ],
+      "lines": "core451-461; primitives154-161",
+      "condition": "Only run==owner invokes the synchronous copy; begin calls clean_environment before Run/native work",
+      "result": "A completed bootstrap follows copy return and closed source file contexts. It is not a background donor7 reader."
+    },
+    {
+      "id": "R11_LATER_PACKAGE_ENV",
+      "files": [
+        "r11.adapter_successor.py",
+        "r11.driver_successor.py"
+      ],
+      "lines": "adapter690-696; driver459-478",
+      "condition": "Each original package case calls clean_environment(case, cache_owner=driver, cache_bootstrap=plan original); case != owner; original bootstrap path/SHA must match",
+      "result": "Late API/CLI/package work uses the full-run private copy. receiver_overrides preserves the same driver's GOMODCACHE; canonical/attach changes do not replace cache operands."
+    },
+    {
+      "id": "R12_INDEPENDENT_COPY",
+      "files": [
+        "r12.inputs",
+        "r12.core",
+        "r12.cache_copier"
+      ],
+      "lines": "copier17-21,191-221; core431-461",
+      "condition": "runtime5 configured donor is producer8; fixed output is r12/full-final-v5; owned cache env is overwritten to full-run private paths",
+      "result": "This held runtime has no operative donor7 cache read path. This fact does not grant any access to producer8 or r12 payload."
+    },
+    {
+      "id": "COPY_PHYSICAL_FILE_HANDLES",
+      "files": [
+        "r11.cache_copier",
+        "r12.cache_copier",
+        "producer8.cache_copier"
+      ],
+      "lines": "191-221",
+      "condition": "Ordinary/reparse checks, disjoint private roots, empty destination, synchronous with src rb and dst xb; no subprocess/thread/async scheduling in copier",
+      "result": "File streams close before receipt creation/return; source copied bytes are not used as the destination cache. Inventory equality alone is not the later-reader proof."
+    },
+    {
+      "id": "PRODUCER8_CLOSED_READER",
+      "files": [
+        "producer8.root_receiving",
+        "producer8.cache_copy_receipt"
+      ],
+      "condition": "Original root receipt PASS/CLOSED and first copy command exit0/CLOSED; accepted compiled_outputs.cache_copy_receipt pins exact copy record",
+      "result": "Producer8's original donor7-copy operation is closed. Its subsequent compilation used independent producer8 cache paths; no grant to producer8 follows because later r12 remains held."
+    },
+    {
+      "id": "FOCUSED_COPY",
+      "files": [
+        "focused.module_copier",
+        "focused.module_copy_receipt"
+      ],
+      "lines": "copier104-137",
+      "condition": "Only GOMODCACHE copied; synchronous with rb/xb contexts end before module-copy receipt is written; receipt has accepted exact destination and no consumer execution",
+      "result": "Later focused work is on source12-focused-inputs-v1/private/go-mod, not the original producer7 module cache. No go-build route-cache handoff is inferred."
+    }
+  ],
+  "limits": {
+    "cache_handoff_granted": false,
+    "producer9_launched": false,
+    "root_must_decide_handoff_using_original_donor_receiving_and_complete_known_consumer_history": true,
+    "global_unlisted_later_consumer_absence_proved": false,
+    "prior_copy_inventory_equality_alone_used_as_authority": false,
+    "r11_full_status_reclassified": false,
+    "r12_full_status_reclassified": false,
+    "producer8_or_r12_donor_grant": false,
+    "held_payload_read": false,
+    "initial_r11_control_metadata_read": true,
+    "cache_payload_read": false,
+    "source_payload_read": false,
+    "image_payload_read": false,
+    "native_started": false,
+    "PID_lookup_or_wait": false,
+    "environment_mutation": false
+  },
+  "retention": "Publish with the existing exact role-template evidence route; these private path values are not a direct public document. Preserve original FAIL/UNKNOWN scopes."
+}

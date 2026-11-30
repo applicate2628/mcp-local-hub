@@ -1,0 +1,1173 @@
+{
+  "run": "runs/cache-acceptance-stage-20261128-v71",
+  "source": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13",
+  "head": "e7d8ad888689cc76d5fd51bbd27601a3e4d764b0",
+  "environment": {
+    "GIT_OPTIONAL_LOCKS": "0",
+    "GIT_TERMINAL_PROMPT": "0",
+    "GIT_NO_REPLACE_OBJECTS": "1",
+    "GIT_NO_LAZY_FETCH": "1",
+    "GOMODCACHE": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\source12-focused-inputs-v1\\private\\go-mod"
+  },
+  "observed_files": [
+    "internal/api/state_dacl_repair_windows_test.go",
+    "internal/api/supervisor_intent_build_test.go",
+    "internal/gui/supervisor_restart_spawn_windows_test.go",
+    "internal/api/daemon_intent_test.go",
+    "internal/api/manifest_test_remote_test.go",
+    "internal/api/serena_intent_repair.go",
+    "internal/api/serena_intent_repair_test.go",
+    "internal/api/serena_intent_repair_native_root_windows_test.go",
+    "internal/api/secrets_init_recovery.go",
+    "internal/api/supervisor_intent_lock_ownership_test.go",
+    "internal/api/secrets_init_recovery_test.go",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\r12-contract-fixture-followup-candidate-v1\\README.md",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\r12-contract-fixture-followup-candidate-v1\\delta.patch",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\r12-contract-fixture-followup-candidate-v1\\internal\\api\\state_dacl_repair_windows_test.go",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\r12-contract-fixture-followup-candidate-v1\\internal\\api\\supervisor_intent_build_test.go",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\r12-contract-fixture-followup-candidate-v1\\internal\\gui\\supervisor_restart_spawn_windows_test.go",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\r12-contract-fixture-followup-candidate-v1\\artifact-manifest.json",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r12-test-cleanup-candidate-v1\\README.md",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r12-test-cleanup-candidate-v1\\delta.patch",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r12-test-cleanup-candidate-v1\\internal\\api\\daemon_intent_test.go",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r12-test-cleanup-candidate-v1\\internal\\api\\manifest_test_remote_test.go",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r12-test-cleanup-candidate-v1\\artifact-manifest.json",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\targeted-repair-unit-operations-candidate-v1\\preimages\\internal\\api\\serena_intent_repair.go",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\targeted-repair-unit-operations-candidate-v1\\preimages\\internal\\api\\serena_intent_repair_test.go",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\targeted-repair-unit-operations-candidate-v1\\postimages\\internal\\api\\serena_intent_repair.go",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\targeted-repair-unit-operations-candidate-v1\\postimages\\internal\\api\\serena_intent_repair_test.go",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\targeted-repair-unit-operations-candidate-v1\\postimages\\internal\\api\\serena_intent_repair_native_root_windows_test.go",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\targeted-repair-unit-operations-candidate-v1\\delta.patch",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\targeted-repair-unit-operations-candidate-v1\\semantic-change-inventory.json",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\targeted-repair-unit-operations-candidate-v1\\README.md",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\targeted-repair-unit-operations-candidate-v1\\artifact-manifest.json",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\secrets-recovery-lock-ownership-candidate-v1\\preimages\\internal\\api\\secrets_init_recovery.go",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\secrets-recovery-lock-ownership-candidate-v1\\postimages\\internal\\api\\secrets_init_recovery.go",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\secrets-recovery-lock-ownership-candidate-v1\\preimages\\internal\\api\\supervisor_intent_lock_ownership_test.go",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\secrets-recovery-lock-ownership-candidate-v1\\postimages\\internal\\api\\supervisor_intent_lock_ownership_test.go",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\secrets-recovery-lock-ownership-candidate-v1\\preimages\\internal\\api\\secrets_init_recovery_test.go",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\secrets-recovery-lock-ownership-candidate-v1\\postimages\\internal\\api\\secrets_init_recovery_test.go",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\secrets-recovery-lock-ownership-candidate-v1\\delta.patch",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\secrets-recovery-lock-ownership-candidate-v1\\semantic-change-inventory.json",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\secrets-recovery-lock-ownership-candidate-v1\\README.md",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\secrets-recovery-lock-ownership-candidate-v1\\artifact-manifest.json",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-followup-four-candidates-root-static-review-v1.json",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-commit27-root-acceptance-v1.json",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-stage66-root-acceptance-v1.json",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\source12-focused-inputs-v1\\module-copy-receipt.json",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\source12-focused-inputs-v1\\module-copy-inventory.json",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\targeted-repair-manifest-directory-fixture-candidate-v1\\artifact-manifest.json",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\supervisor-observed-raw-owner-followup-candidate-v1\\artifact-manifest.json",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r12-test-gofmt-candidate-v1\\artifact-manifest.json",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\targeted-repair-manifest-directory-fixture-candidate-v1\\README.md",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\targeted-repair-manifest-directory-fixture-candidate-v1\\delta.patch",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\targeted-repair-manifest-directory-fixture-candidate-v1\\postimages\\internal\\api\\serena_intent_repair_test.go",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\supervisor-observed-raw-owner-followup-candidate-v1\\internal\\api\\supervisor_intent_lock_ownership_test.go",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\supervisor-observed-raw-owner-followup-candidate-v1\\delta.patch",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\supervisor-observed-raw-owner-followup-candidate-v1\\source-provenance.json",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\supervisor-observed-raw-owner-followup-candidate-v1\\README.md",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r12-test-gofmt-candidate-v1\\postimages\\internal\\api\\manifest_test_remote_test.go",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r12-test-gofmt-candidate-v1\\delta.patch",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r12-test-gofmt-candidate-v1\\README.md",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-followup-stage68-config-v1.json",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-c-frontend-stage70-root-acceptance-v1.json",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-stage71-three-followups-root-static-review-v2.json"
+  ],
+  "steps": [
+    {
+      "name": "source13-followup-pre-status",
+      "argv": [
+        "git",
+        "status",
+        "--porcelain=v1",
+        "--untracked-files=all"
+      ],
+      "timeout": 30,
+      "stdout_contains": [
+        " M internal/api/state_dacl_repair_windows_test.go",
+        " M internal/api/supervisor_intent_build_test.go",
+        " M internal/gui/supervisor_restart_spawn_windows_test.go",
+        " M internal/api/daemon_intent_test.go",
+        " M internal/api/manifest_test_remote_test.go",
+        " M internal/api/serena_intent_repair.go",
+        " M internal/api/serena_intent_repair_test.go",
+        "?? internal/api/serena_intent_repair_native_root_windows_test.go",
+        " M internal/api/secrets_init_recovery.go",
+        " M internal/api/supervisor_intent_lock_ownership_test.go",
+        " M internal/api/secrets_init_recovery_test.go"
+      ]
+    },
+    {
+      "name": "source13-followup-clean-index",
+      "argv": [
+        "git",
+        "diff",
+        "--cached",
+        "--no-ext-diff",
+        "--no-textconv",
+        "--exit-code",
+        "--"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source13-followup-preimage-blobs",
+      "argv": [
+        "git",
+        "hash-object",
+        "--no-filters",
+        "--",
+        "internal/api/state_dacl_repair_windows_test.go",
+        "internal/api/supervisor_intent_build_test.go",
+        "internal/gui/supervisor_restart_spawn_windows_test.go",
+        "internal/api/daemon_intent_test.go",
+        "internal/api/manifest_test_remote_test.go",
+        "internal/api/serena_intent_repair.go",
+        "internal/api/serena_intent_repair_test.go",
+        "internal/api/serena_intent_repair_native_root_windows_test.go",
+        "internal/api/secrets_init_recovery.go",
+        "internal/api/supervisor_intent_lock_ownership_test.go",
+        "internal/api/secrets_init_recovery_test.go"
+      ],
+      "timeout": 30,
+      "stdout_contains": [
+        "8f1e9fba6aab0455c2c3070f6d20e3c5ef890a3c\ne3aaef4469a7e871fc846f54f85aead9fcc3fc22\nf080fbce89f794a2a9c66f8717f070bf9f9ca45a\n9decb47d18eba33d54b4369e1f8df6975a2cc2d8\n6a6334d3c6f436e33219edbc3b365f4db25918fc\n1626be8c30e35a7ba623a3a4e43b111af1c83c6e\n987c227ca6bc7546ab7e84aecef3338033148218\n25b3d8f841e2bf93e5ea68019691291bfa884618\n76e2e309190df0970aaba58737e6a9514e581ae1\nb223bdf6e6125dd870fbf1012a9e4ee261e6e025\na90d1c5ccc0356de4d65edfa6d236cbcdcf6ee7e\n"
+      ]
+    },
+    {
+      "name": "source13-targeted-manifest-patch-check",
+      "argv": [
+        "git",
+        "apply",
+        "--check",
+        "--whitespace=error-all",
+        "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\targeted-repair-manifest-directory-fixture-candidate-v1\\delta.patch"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source13-raw-owner-patch-check",
+      "argv": [
+        "git",
+        "apply",
+        "--check",
+        "--whitespace=error-all",
+        "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\supervisor-observed-raw-owner-followup-candidate-v1\\delta.patch"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source13-gofmt-patch-check",
+      "argv": [
+        "git",
+        "apply",
+        "--check",
+        "--whitespace=error-all",
+        "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r12-test-gofmt-candidate-v1\\delta.patch"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source13-targeted-manifest-patch-apply",
+      "argv": [
+        "git",
+        "apply",
+        "--whitespace=error-all",
+        "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\targeted-repair-manifest-directory-fixture-candidate-v1\\delta.patch"
+      ],
+      "timeout": 30,
+      "mutates_inputs": true
+    },
+    {
+      "name": "source13-raw-owner-patch-apply",
+      "argv": [
+        "git",
+        "apply",
+        "--whitespace=error-all",
+        "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\supervisor-observed-raw-owner-followup-candidate-v1\\delta.patch"
+      ],
+      "timeout": 30,
+      "mutates_inputs": true
+    },
+    {
+      "name": "source13-gofmt-patch-apply",
+      "argv": [
+        "git",
+        "apply",
+        "--whitespace=error-all",
+        "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r12-test-gofmt-candidate-v1\\delta.patch"
+      ],
+      "timeout": 30,
+      "mutates_inputs": true
+    },
+    {
+      "name": "source13-followup-postimage-blobs",
+      "argv": [
+        "git",
+        "hash-object",
+        "--no-filters",
+        "--",
+        "internal/api/state_dacl_repair_windows_test.go",
+        "internal/api/supervisor_intent_build_test.go",
+        "internal/gui/supervisor_restart_spawn_windows_test.go",
+        "internal/api/daemon_intent_test.go",
+        "internal/api/manifest_test_remote_test.go",
+        "internal/api/serena_intent_repair.go",
+        "internal/api/serena_intent_repair_test.go",
+        "internal/api/serena_intent_repair_native_root_windows_test.go",
+        "internal/api/secrets_init_recovery.go",
+        "internal/api/supervisor_intent_lock_ownership_test.go",
+        "internal/api/secrets_init_recovery_test.go"
+      ],
+      "timeout": 30,
+      "stdout_contains": [
+        "8f1e9fba6aab0455c2c3070f6d20e3c5ef890a3c\ne3aaef4469a7e871fc846f54f85aead9fcc3fc22\nf080fbce89f794a2a9c66f8717f070bf9f9ca45a\n9decb47d18eba33d54b4369e1f8df6975a2cc2d8\n60c8dfda8cc71dd43700299c03e2ee1b072db14b\n1626be8c30e35a7ba623a3a4e43b111af1c83c6e\n83d8ceaf90b41edd948b28ddf545437b7ed44ca6\n25b3d8f841e2bf93e5ea68019691291bfa884618\n76e2e309190df0970aaba58737e6a9514e581ae1\n37c6159b3c57e6ce7a23a3c9c87ef2bad6a9b2dc\na90d1c5ccc0356de4d65edfa6d236cbcdcf6ee7e\n"
+      ]
+    },
+    {
+      "name": "source13-followup-gofmt-list",
+      "argv": [
+        "gofmt",
+        "-l",
+        "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\internal\\api\\state_dacl_repair_windows_test.go",
+        "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\internal\\api\\supervisor_intent_build_test.go",
+        "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\internal\\gui\\supervisor_restart_spawn_windows_test.go",
+        "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\internal\\api\\daemon_intent_test.go",
+        "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\internal\\api\\manifest_test_remote_test.go",
+        "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\internal\\api\\serena_intent_repair.go",
+        "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\internal\\api\\serena_intent_repair_test.go",
+        "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\internal\\api\\serena_intent_repair_native_root_windows_test.go",
+        "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\internal\\api\\secrets_init_recovery.go",
+        "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\internal\\api\\supervisor_intent_lock_ownership_test.go",
+        "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\internal\\api\\secrets_init_recovery_test.go"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source13-followup-api-default",
+      "argv": [
+        "go",
+        "test",
+        "-v",
+        "-count=1",
+        "-timeout",
+        "5m",
+        "-run",
+        "^(TestSerenaIntentRepairResultOutcomeContractFailsClosed|TestGhostRegistryLock_SerenaIntentRepairFailsLoud|TestGhostSupervisorIntentLock_SerenaIntentRepairFailsLoud|TestRepairSerenaIntentFromRegistry_Healthy_NoOp|TestRepairSerenaIntentFromRegistry_MissingRowAppended|TestRepairSerenaIntentFromRegistry_IntentMissingProjectionBecomesCoherent|TestRepairSerenaIntentFromRegistry_DoesNotClobberConcurrentRow|TestRepairSerenaIntentFromRegistry_IntroduceCrashDefers|TestRepairSerenaIntentFromRegistry_IntentLockContended_Skips|TestRepairSerenaIntentFromRegistry_SecondCallIsNoOp|TestRepairSerenaIntentFromRegistry_RegistryLockContended_Skips|TestRepairSerenaIntentFromRegistry_MissingIntentFile_Defers|TestRepairSerenaIntentFromRegistry_DivergentRow_SkippedNotReappended|TestRepairSerenaIntentFromRegistry_StaleWorkspacePath_Skipped|TestRepairSerenaIntentFromRegistry_LegacyNilSpecRow_Deferred|TestRepairSerenaIntentFromRegistry_EventLogLockContentionDoesNotBlockOrHoldStateLocks|TestRepairSerenaIntentFromRegistry_PendingSerenaRemoval_SkippedNotReappended|TestPreviewSerenaIntentRepairFromRegistry_ReportsWithoutWriting|TestTargetedSerenaRepair_UnitOwnerAndTargetRefusalsPreserveBytes|TestTargetedSerenaRepair_UnitPreparationFailureAfterUnlockedCapture|TestTargetedSerenaRepair_UnitRepeatLegacyAndPendingRemainDistinct|TestTargetedSerenaRepair_PublicNativeRootRejectsFixtureOverride|TestSecretsInit_RecoveryStages|TestSecretsInit_RecoveryRetentionFaults|TestSecretsInit_RecoveryCodec|TestSecretsInit_RecoveryProducer|TestSecretsInit_RecoveryProducerPersistenceFailures|TestSecretsInit_RecoveryStrictWriterFaults|TestSecretsInit_RecoveryReadbackAndIndependentInspect|TestSecretsInit_RecoveryCapacity|TestSecretsInit_RecoveryReadOnlyReport|TestSecretsInit_RecoveryConcurrentTerminalAndConflict|TestSecretsInit_RecoveryCaptureRefusal|TestSecretsInit_RecoveryLockReleaseDisposition|TestSecretsInit_RecoveryUnlockFailurePreservesEvidence|TestSupervisorIntentLockOwnershipProductionInventory|TestSupervisorIntentLockOwnershipFixtureMatrix|TestAppliedReleaseClassifierFixtureRejectsSibling|TestRegistryLock_ReleaseFailureIsReportedAndReacquireFailsFast|TestLockLeafLedgered_ConcurrentWaiterSeesReleasePoison|TestReleaseAndJoinAppliedSettlementMatrix|TestRepairStateFileDACL_WindowsRepairsBroadCurrentUserFileAndHardenedReadPasses|TestRepairStateFileDACL_WindowsHeldOpenFileRefusesAndLeavesDACLUnchanged|TestRepairStateFileDACL_WindowsRefusesCurrentUserWriteDACOnlyStaleDACLWithRunbookPointer|TestRepairStateFileDACL_WindowsReportsAllRemovedSIDs|TestRepairStateFileDACL_WindowsForeignOwnerPredicateAndIntegration|TestSerenaOrPlanDaemonsCarriesManifestHash|TestTryReadDaemonIntent_TimesOutWhenLockHeld|TestTryReadDaemonIntent_CorruptFileUnderLockContention|TestSendRemoteInitialize_ScrubbedErrorPreservesChain|TestSendRemoteInitialize_RespectsContextDeadline)$",
+        "./internal/api"
+      ],
+      "timeout": 360,
+      "stdout_contains": [
+        "=== RUN   TestSerenaIntentRepairResultOutcomeContractFailsClosed",
+        "=== RUN   TestGhostRegistryLock_SerenaIntentRepairFailsLoud",
+        "=== RUN   TestGhostSupervisorIntentLock_SerenaIntentRepairFailsLoud",
+        "=== RUN   TestRepairSerenaIntentFromRegistry_Healthy_NoOp",
+        "=== RUN   TestRepairSerenaIntentFromRegistry_MissingRowAppended",
+        "=== RUN   TestRepairSerenaIntentFromRegistry_IntentMissingProjectionBecomesCoherent",
+        "=== RUN   TestRepairSerenaIntentFromRegistry_DoesNotClobberConcurrentRow",
+        "=== RUN   TestRepairSerenaIntentFromRegistry_IntroduceCrashDefers",
+        "=== RUN   TestRepairSerenaIntentFromRegistry_IntentLockContended_Skips",
+        "=== RUN   TestRepairSerenaIntentFromRegistry_SecondCallIsNoOp",
+        "=== RUN   TestRepairSerenaIntentFromRegistry_RegistryLockContended_Skips",
+        "=== RUN   TestRepairSerenaIntentFromRegistry_MissingIntentFile_Defers",
+        "=== RUN   TestRepairSerenaIntentFromRegistry_DivergentRow_SkippedNotReappended",
+        "=== RUN   TestRepairSerenaIntentFromRegistry_StaleWorkspacePath_Skipped",
+        "=== RUN   TestRepairSerenaIntentFromRegistry_LegacyNilSpecRow_Deferred",
+        "=== RUN   TestRepairSerenaIntentFromRegistry_EventLogLockContentionDoesNotBlockOrHoldStateLocks",
+        "=== RUN   TestRepairSerenaIntentFromRegistry_PendingSerenaRemoval_SkippedNotReappended",
+        "=== RUN   TestPreviewSerenaIntentRepairFromRegistry_ReportsWithoutWriting",
+        "=== RUN   TestTargetedSerenaRepair_UnitOwnerAndTargetRefusalsPreserveBytes",
+        "=== RUN   TestTargetedSerenaRepair_UnitPreparationFailureAfterUnlockedCapture",
+        "=== RUN   TestTargetedSerenaRepair_UnitRepeatLegacyAndPendingRemainDistinct",
+        "=== RUN   TestTargetedSerenaRepair_PublicNativeRootRejectsFixtureOverride",
+        "=== RUN   TestSecretsInit_RecoveryStages",
+        "=== RUN   TestSecretsInit_RecoveryRetentionFaults",
+        "=== RUN   TestSecretsInit_RecoveryCodec",
+        "=== RUN   TestSecretsInit_RecoveryProducer",
+        "=== RUN   TestSecretsInit_RecoveryProducerPersistenceFailures",
+        "=== RUN   TestSecretsInit_RecoveryStrictWriterFaults",
+        "=== RUN   TestSecretsInit_RecoveryReadbackAndIndependentInspect",
+        "=== RUN   TestSecretsInit_RecoveryCapacity",
+        "=== RUN   TestSecretsInit_RecoveryReadOnlyReport",
+        "=== RUN   TestSecretsInit_RecoveryConcurrentTerminalAndConflict",
+        "=== RUN   TestSecretsInit_RecoveryCaptureRefusal",
+        "=== RUN   TestSecretsInit_RecoveryLockReleaseDisposition",
+        "=== RUN   TestSecretsInit_RecoveryUnlockFailurePreservesEvidence",
+        "=== RUN   TestSupervisorIntentLockOwnershipProductionInventory",
+        "=== RUN   TestSupervisorIntentLockOwnershipFixtureMatrix",
+        "=== RUN   TestAppliedReleaseClassifierFixtureRejectsSibling",
+        "=== RUN   TestRegistryLock_ReleaseFailureIsReportedAndReacquireFailsFast",
+        "=== RUN   TestLockLeafLedgered_ConcurrentWaiterSeesReleasePoison",
+        "=== RUN   TestReleaseAndJoinAppliedSettlementMatrix",
+        "=== RUN   TestRepairStateFileDACL_WindowsRepairsBroadCurrentUserFileAndHardenedReadPasses",
+        "=== RUN   TestRepairStateFileDACL_WindowsHeldOpenFileRefusesAndLeavesDACLUnchanged",
+        "=== RUN   TestRepairStateFileDACL_WindowsRefusesCurrentUserWriteDACOnlyStaleDACLWithRunbookPointer",
+        "=== RUN   TestRepairStateFileDACL_WindowsReportsAllRemovedSIDs",
+        "=== RUN   TestRepairStateFileDACL_WindowsForeignOwnerPredicateAndIntegration",
+        "=== RUN   TestSerenaOrPlanDaemonsCarriesManifestHash",
+        "=== RUN   TestTryReadDaemonIntent_TimesOutWhenLockHeld",
+        "=== RUN   TestTryReadDaemonIntent_CorruptFileUnderLockContention",
+        "=== RUN   TestSendRemoteInitialize_ScrubbedErrorPreservesChain",
+        "=== RUN   TestSendRemoteInitialize_RespectsContextDeadline"
+      ]
+    },
+    {
+      "name": "source13-followup-api-tagged",
+      "argv": [
+        "go",
+        "test",
+        "-tags=test_state_path_env",
+        "-v",
+        "-count=1",
+        "-timeout",
+        "5m",
+        "-run",
+        "^(TestSerenaIntentRepairResultOutcomeContractFailsClosed|TestGhostRegistryLock_SerenaIntentRepairFailsLoud|TestGhostSupervisorIntentLock_SerenaIntentRepairFailsLoud|TestRepairSerenaIntentFromRegistry_Healthy_NoOp|TestRepairSerenaIntentFromRegistry_MissingRowAppended|TestRepairSerenaIntentFromRegistry_IntentMissingProjectionBecomesCoherent|TestRepairSerenaIntentFromRegistry_DoesNotClobberConcurrentRow|TestRepairSerenaIntentFromRegistry_IntroduceCrashDefers|TestRepairSerenaIntentFromRegistry_IntentLockContended_Skips|TestRepairSerenaIntentFromRegistry_SecondCallIsNoOp|TestRepairSerenaIntentFromRegistry_RegistryLockContended_Skips|TestRepairSerenaIntentFromRegistry_MissingIntentFile_Defers|TestRepairSerenaIntentFromRegistry_DivergentRow_SkippedNotReappended|TestRepairSerenaIntentFromRegistry_StaleWorkspacePath_Skipped|TestRepairSerenaIntentFromRegistry_LegacyNilSpecRow_Deferred|TestRepairSerenaIntentFromRegistry_EventLogLockContentionDoesNotBlockOrHoldStateLocks|TestRepairSerenaIntentFromRegistry_PendingSerenaRemoval_SkippedNotReappended|TestPreviewSerenaIntentRepairFromRegistry_ReportsWithoutWriting|TestTargetedSerenaRepair_UnitOwnerAndTargetRefusalsPreserveBytes|TestTargetedSerenaRepair_UnitPreparationFailureAfterUnlockedCapture|TestTargetedSerenaRepair_UnitRepeatLegacyAndPendingRemainDistinct|TestTargetedSerenaRepair_PublicNativeRootRejectsFixtureOverride|TestSecretsInit_RecoveryStages|TestSecretsInit_RecoveryRetentionFaults|TestSecretsInit_RecoveryCodec|TestSecretsInit_RecoveryProducer|TestSecretsInit_RecoveryProducerPersistenceFailures|TestSecretsInit_RecoveryStrictWriterFaults|TestSecretsInit_RecoveryReadbackAndIndependentInspect|TestSecretsInit_RecoveryCapacity|TestSecretsInit_RecoveryReadOnlyReport|TestSecretsInit_RecoveryConcurrentTerminalAndConflict|TestSecretsInit_RecoveryCaptureRefusal|TestSecretsInit_RecoveryLockReleaseDisposition|TestSecretsInit_RecoveryUnlockFailurePreservesEvidence|TestSupervisorIntentLockOwnershipProductionInventory|TestSupervisorIntentLockOwnershipFixtureMatrix|TestAppliedReleaseClassifierFixtureRejectsSibling|TestRegistryLock_ReleaseFailureIsReportedAndReacquireFailsFast|TestLockLeafLedgered_ConcurrentWaiterSeesReleasePoison|TestReleaseAndJoinAppliedSettlementMatrix|TestRepairStateFileDACL_WindowsRepairsBroadCurrentUserFileAndHardenedReadPasses|TestRepairStateFileDACL_WindowsHeldOpenFileRefusesAndLeavesDACLUnchanged|TestRepairStateFileDACL_WindowsRefusesCurrentUserWriteDACOnlyStaleDACLWithRunbookPointer|TestRepairStateFileDACL_WindowsReportsAllRemovedSIDs|TestRepairStateFileDACL_WindowsForeignOwnerPredicateAndIntegration|TestSerenaOrPlanDaemonsCarriesManifestHash|TestTryReadDaemonIntent_TimesOutWhenLockHeld|TestTryReadDaemonIntent_CorruptFileUnderLockContention|TestSendRemoteInitialize_ScrubbedErrorPreservesChain|TestSendRemoteInitialize_RespectsContextDeadline)$",
+        "./internal/api"
+      ],
+      "timeout": 360,
+      "stdout_contains": [
+        "=== RUN   TestSerenaIntentRepairResultOutcomeContractFailsClosed",
+        "=== RUN   TestGhostRegistryLock_SerenaIntentRepairFailsLoud",
+        "=== RUN   TestGhostSupervisorIntentLock_SerenaIntentRepairFailsLoud",
+        "=== RUN   TestRepairSerenaIntentFromRegistry_Healthy_NoOp",
+        "=== RUN   TestRepairSerenaIntentFromRegistry_MissingRowAppended",
+        "=== RUN   TestRepairSerenaIntentFromRegistry_IntentMissingProjectionBecomesCoherent",
+        "=== RUN   TestRepairSerenaIntentFromRegistry_DoesNotClobberConcurrentRow",
+        "=== RUN   TestRepairSerenaIntentFromRegistry_IntroduceCrashDefers",
+        "=== RUN   TestRepairSerenaIntentFromRegistry_IntentLockContended_Skips",
+        "=== RUN   TestRepairSerenaIntentFromRegistry_SecondCallIsNoOp",
+        "=== RUN   TestRepairSerenaIntentFromRegistry_RegistryLockContended_Skips",
+        "=== RUN   TestRepairSerenaIntentFromRegistry_MissingIntentFile_Defers",
+        "=== RUN   TestRepairSerenaIntentFromRegistry_DivergentRow_SkippedNotReappended",
+        "=== RUN   TestRepairSerenaIntentFromRegistry_StaleWorkspacePath_Skipped",
+        "=== RUN   TestRepairSerenaIntentFromRegistry_LegacyNilSpecRow_Deferred",
+        "=== RUN   TestRepairSerenaIntentFromRegistry_EventLogLockContentionDoesNotBlockOrHoldStateLocks",
+        "=== RUN   TestRepairSerenaIntentFromRegistry_PendingSerenaRemoval_SkippedNotReappended",
+        "=== RUN   TestPreviewSerenaIntentRepairFromRegistry_ReportsWithoutWriting",
+        "=== RUN   TestTargetedSerenaRepair_UnitOwnerAndTargetRefusalsPreserveBytes",
+        "=== RUN   TestTargetedSerenaRepair_UnitPreparationFailureAfterUnlockedCapture",
+        "=== RUN   TestTargetedSerenaRepair_UnitRepeatLegacyAndPendingRemainDistinct",
+        "=== RUN   TestTargetedSerenaRepair_PublicNativeRootRejectsFixtureOverride",
+        "=== RUN   TestSecretsInit_RecoveryStages",
+        "=== RUN   TestSecretsInit_RecoveryRetentionFaults",
+        "=== RUN   TestSecretsInit_RecoveryCodec",
+        "=== RUN   TestSecretsInit_RecoveryProducer",
+        "=== RUN   TestSecretsInit_RecoveryProducerPersistenceFailures",
+        "=== RUN   TestSecretsInit_RecoveryStrictWriterFaults",
+        "=== RUN   TestSecretsInit_RecoveryReadbackAndIndependentInspect",
+        "=== RUN   TestSecretsInit_RecoveryCapacity",
+        "=== RUN   TestSecretsInit_RecoveryReadOnlyReport",
+        "=== RUN   TestSecretsInit_RecoveryConcurrentTerminalAndConflict",
+        "=== RUN   TestSecretsInit_RecoveryCaptureRefusal",
+        "=== RUN   TestSecretsInit_RecoveryLockReleaseDisposition",
+        "=== RUN   TestSecretsInit_RecoveryUnlockFailurePreservesEvidence",
+        "=== RUN   TestSupervisorIntentLockOwnershipProductionInventory",
+        "=== RUN   TestSupervisorIntentLockOwnershipFixtureMatrix",
+        "=== RUN   TestAppliedReleaseClassifierFixtureRejectsSibling",
+        "=== RUN   TestRegistryLock_ReleaseFailureIsReportedAndReacquireFailsFast",
+        "=== RUN   TestLockLeafLedgered_ConcurrentWaiterSeesReleasePoison",
+        "=== RUN   TestReleaseAndJoinAppliedSettlementMatrix",
+        "=== RUN   TestRepairStateFileDACL_WindowsRepairsBroadCurrentUserFileAndHardenedReadPasses",
+        "=== RUN   TestRepairStateFileDACL_WindowsHeldOpenFileRefusesAndLeavesDACLUnchanged",
+        "=== RUN   TestRepairStateFileDACL_WindowsRefusesCurrentUserWriteDACOnlyStaleDACLWithRunbookPointer",
+        "=== RUN   TestRepairStateFileDACL_WindowsReportsAllRemovedSIDs",
+        "=== RUN   TestRepairStateFileDACL_WindowsForeignOwnerPredicateAndIntegration",
+        "=== RUN   TestSerenaOrPlanDaemonsCarriesManifestHash",
+        "=== RUN   TestTryReadDaemonIntent_TimesOutWhenLockHeld",
+        "=== RUN   TestTryReadDaemonIntent_CorruptFileUnderLockContention",
+        "=== RUN   TestSendRemoteInitialize_ScrubbedErrorPreservesChain",
+        "=== RUN   TestSendRemoteInitialize_RespectsContextDeadline"
+      ]
+    },
+    {
+      "name": "source13-followup-gui-default",
+      "argv": [
+        "go",
+        "test",
+        "-v",
+        "-count=1",
+        "-timeout",
+        "5m",
+        "-run",
+        "^(TestStartDetachedSupervisorTolerant_SuccessReturnsStarted|TestStartDetachedSupervisorTolerant_NonAccessDeniedError_NotRetried|TestStartDetachedSupervisorTolerant_RequiredAccessDeniedNoFallback)$",
+        "./internal/gui"
+      ],
+      "timeout": 360,
+      "stdout_contains": [
+        "=== RUN   TestStartDetachedSupervisorTolerant_SuccessReturnsStarted",
+        "=== RUN   TestStartDetachedSupervisorTolerant_NonAccessDeniedError_NotRetried",
+        "=== RUN   TestStartDetachedSupervisorTolerant_RequiredAccessDeniedNoFallback"
+      ]
+    },
+    {
+      "name": "source13-followup-final-blobs",
+      "argv": [
+        "git",
+        "hash-object",
+        "--no-filters",
+        "--",
+        "internal/api/state_dacl_repair_windows_test.go",
+        "internal/api/supervisor_intent_build_test.go",
+        "internal/gui/supervisor_restart_spawn_windows_test.go",
+        "internal/api/daemon_intent_test.go",
+        "internal/api/manifest_test_remote_test.go",
+        "internal/api/serena_intent_repair.go",
+        "internal/api/serena_intent_repair_test.go",
+        "internal/api/serena_intent_repair_native_root_windows_test.go",
+        "internal/api/secrets_init_recovery.go",
+        "internal/api/supervisor_intent_lock_ownership_test.go",
+        "internal/api/secrets_init_recovery_test.go"
+      ],
+      "timeout": 30,
+      "stdout_contains": [
+        "8f1e9fba6aab0455c2c3070f6d20e3c5ef890a3c\ne3aaef4469a7e871fc846f54f85aead9fcc3fc22\nf080fbce89f794a2a9c66f8717f070bf9f9ca45a\n9decb47d18eba33d54b4369e1f8df6975a2cc2d8\n60c8dfda8cc71dd43700299c03e2ee1b072db14b\n1626be8c30e35a7ba623a3a4e43b111af1c83c6e\n83d8ceaf90b41edd948b28ddf545437b7ed44ca6\n25b3d8f841e2bf93e5ea68019691291bfa884618\n76e2e309190df0970aaba58737e6a9514e581ae1\n37c6159b3c57e6ce7a23a3c9c87ef2bad6a9b2dc\na90d1c5ccc0356de4d65edfa6d236cbcdcf6ee7e\n"
+      ]
+    },
+    {
+      "name": "source13-followup-final-whitespace",
+      "argv": [
+        "git",
+        "diff",
+        "--check",
+        "--"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source13-followup-final-status",
+      "argv": [
+        "git",
+        "status",
+        "--porcelain=v1",
+        "--untracked-files=all"
+      ],
+      "timeout": 30,
+      "stdout_contains": [
+        " M internal/api/state_dacl_repair_windows_test.go",
+        " M internal/api/supervisor_intent_build_test.go",
+        " M internal/gui/supervisor_restart_spawn_windows_test.go",
+        " M internal/api/daemon_intent_test.go",
+        " M internal/api/manifest_test_remote_test.go",
+        " M internal/api/serena_intent_repair.go",
+        " M internal/api/serena_intent_repair_test.go",
+        "?? internal/api/serena_intent_repair_native_root_windows_test.go",
+        " M internal/api/secrets_init_recovery.go",
+        " M internal/api/supervisor_intent_lock_ownership_test.go",
+        " M internal/api/secrets_init_recovery_test.go"
+      ]
+    },
+    {
+      "name": "source13-followup-final-index",
+      "argv": [
+        "git",
+        "ls-files",
+        "--stage"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source13-followup-tracked-diff",
+      "argv": [
+        "git",
+        "diff",
+        "--no-ext-diff",
+        "--no-textconv",
+        "--binary",
+        "--full-index",
+        "--no-renames",
+        "HEAD",
+        "--"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source13-followup-final-head",
+      "argv": [
+        "git",
+        "rev-parse",
+        "HEAD"
+      ],
+      "timeout": 30,
+      "stdout_contains": [
+        "e7d8ad888689cc76d5fd51bbd27601a3e4d764b0"
+      ]
+    },
+    {
+      "name": "source13-followup-final-index-clean",
+      "argv": [
+        "git",
+        "diff",
+        "--cached",
+        "--no-ext-diff",
+        "--no-textconv",
+        "--exit-code",
+        "--"
+      ],
+      "timeout": 30
+    }
+  ],
+  "root_review": {
+    "status": "ROOT_REVIEWED_NOT_EXECUTED",
+    "review": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-stage71-three-followups-root-static-review-v2.json",
+      "bytes": 6454,
+      "sha256": "de5309c2a0ba00ef4728643943b55fb436791dc22240a810f83d9c3a52dc75b0"
+    },
+    "predecessor_config": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-followup-stage68-config-v1.json",
+      "bytes": 57121,
+      "sha256": "ae1364db4c6059cdaea8990dad17a542128b6824fcea083438478e68cc3fd177"
+    },
+    "predecessor_root_review": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-followup-four-candidates-root-static-review-v1.json",
+      "bytes": 20274,
+      "sha256": "2a849df3558ececb0f22911a239f5a5e867185681b940affbcf9550591cafa88"
+    },
+    "expected_commands_including_head": 22,
+    "expected_captures": 44,
+    "expected_original_exit_codes": [
+      {
+        "name": "source13-followup-pre-status",
+        "exit": 0
+      },
+      {
+        "name": "source13-followup-clean-index",
+        "exit": 0
+      },
+      {
+        "name": "source13-followup-preimage-blobs",
+        "exit": 0
+      },
+      {
+        "name": "source13-targeted-manifest-patch-check",
+        "exit": 0
+      },
+      {
+        "name": "source13-raw-owner-patch-check",
+        "exit": 0
+      },
+      {
+        "name": "source13-gofmt-patch-check",
+        "exit": 0
+      },
+      {
+        "name": "source13-targeted-manifest-patch-apply",
+        "exit": 0
+      },
+      {
+        "name": "source13-raw-owner-patch-apply",
+        "exit": 0
+      },
+      {
+        "name": "source13-gofmt-patch-apply",
+        "exit": 0
+      },
+      {
+        "name": "source13-followup-postimage-blobs",
+        "exit": 0
+      },
+      {
+        "name": "source13-followup-gofmt-list",
+        "exit": 0
+      },
+      {
+        "name": "source13-followup-api-default",
+        "exit": 0
+      },
+      {
+        "name": "source13-followup-api-tagged",
+        "exit": 0
+      },
+      {
+        "name": "source13-followup-gui-default",
+        "exit": 0
+      },
+      {
+        "name": "source13-followup-final-blobs",
+        "exit": 0
+      },
+      {
+        "name": "source13-followup-final-whitespace",
+        "exit": 0
+      },
+      {
+        "name": "source13-followup-final-status",
+        "exit": 0
+      },
+      {
+        "name": "source13-followup-final-index",
+        "exit": 0
+      },
+      {
+        "name": "source13-followup-tracked-diff",
+        "exit": 0
+      },
+      {
+        "name": "source13-followup-final-head",
+        "exit": 0
+      },
+      {
+        "name": "source13-followup-final-index-clean",
+        "exit": 0
+      }
+    ],
+    "planned_native_receiver": "Unchanged receive_publication_original_data.ps1; all original commands must exit 0 and be CLOSED.",
+    "source_changes": [
+      {
+        "path": "internal/api/state_dacl_repair_windows_test.go",
+        "changed_in_stage71": false,
+        "preimage": {
+          "bytes": 11726,
+          "sha256": "c3dd3d6d9a122fa89084b7b670b6f1c7cb98a961a1ac4e00a3775cab0d473a8c",
+          "git_blob": "8f1e9fba6aab0455c2c3070f6d20e3c5ef890a3c"
+        },
+        "postimage": {
+          "bytes": 11726,
+          "sha256": "c3dd3d6d9a122fa89084b7b670b6f1c7cb98a961a1ac4e00a3775cab0d473a8c",
+          "git_blob": "8f1e9fba6aab0455c2c3070f6d20e3c5ef890a3c"
+        },
+        "preimage_candidate": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\r12-contract-fixture-followup-candidate-v1\\internal\\api\\state_dacl_repair_windows_test.go",
+        "postimage_candidate": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\r12-contract-fixture-followup-candidate-v1\\internal\\api\\state_dacl_repair_windows_test.go"
+      },
+      {
+        "path": "internal/api/supervisor_intent_build_test.go",
+        "changed_in_stage71": false,
+        "preimage": {
+          "bytes": 26639,
+          "sha256": "1937f39fc9a65c581afe427e084fc5f83828bcc7a42da71e9bc695bdc6db0377",
+          "git_blob": "e3aaef4469a7e871fc846f54f85aead9fcc3fc22"
+        },
+        "postimage": {
+          "bytes": 26639,
+          "sha256": "1937f39fc9a65c581afe427e084fc5f83828bcc7a42da71e9bc695bdc6db0377",
+          "git_blob": "e3aaef4469a7e871fc846f54f85aead9fcc3fc22"
+        },
+        "preimage_candidate": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\r12-contract-fixture-followup-candidate-v1\\internal\\api\\supervisor_intent_build_test.go",
+        "postimage_candidate": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\r12-contract-fixture-followup-candidate-v1\\internal\\api\\supervisor_intent_build_test.go"
+      },
+      {
+        "path": "internal/gui/supervisor_restart_spawn_windows_test.go",
+        "changed_in_stage71": false,
+        "preimage": {
+          "bytes": 2649,
+          "sha256": "950a9c3814b3cb58377e69e7a793b34e2092601780bde774534c19abba0db083",
+          "git_blob": "f080fbce89f794a2a9c66f8717f070bf9f9ca45a"
+        },
+        "postimage": {
+          "bytes": 2649,
+          "sha256": "950a9c3814b3cb58377e69e7a793b34e2092601780bde774534c19abba0db083",
+          "git_blob": "f080fbce89f794a2a9c66f8717f070bf9f9ca45a"
+        },
+        "preimage_candidate": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\r12-contract-fixture-followup-candidate-v1\\internal\\gui\\supervisor_restart_spawn_windows_test.go",
+        "postimage_candidate": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\r12-contract-fixture-followup-candidate-v1\\internal\\gui\\supervisor_restart_spawn_windows_test.go"
+      },
+      {
+        "path": "internal/api/daemon_intent_test.go",
+        "changed_in_stage71": false,
+        "preimage": {
+          "bytes": 42645,
+          "sha256": "ceba159caaaa4a8ac44be854442b11e4a8ca29ffde61afde0c4dab98f46681e7",
+          "git_blob": "9decb47d18eba33d54b4369e1f8df6975a2cc2d8"
+        },
+        "postimage": {
+          "bytes": 42645,
+          "sha256": "ceba159caaaa4a8ac44be854442b11e4a8ca29ffde61afde0c4dab98f46681e7",
+          "git_blob": "9decb47d18eba33d54b4369e1f8df6975a2cc2d8"
+        },
+        "preimage_candidate": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r12-test-cleanup-candidate-v1\\internal\\api\\daemon_intent_test.go",
+        "postimage_candidate": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r12-test-cleanup-candidate-v1\\internal\\api\\daemon_intent_test.go"
+      },
+      {
+        "path": "internal/api/manifest_test_remote_test.go",
+        "changed_in_stage71": true,
+        "preimage": {
+          "bytes": 21752,
+          "sha256": "9651552f70571e82c740892eb50aaa79340656b557bce8c77a4b5e11e621e786",
+          "git_blob": "6a6334d3c6f436e33219edbc3b365f4db25918fc"
+        },
+        "postimage": {
+          "bytes": 21744,
+          "sha256": "afbaeefe732c5bd8a24ffd2d17bc3e169b379049b3de11f590588b1074959664",
+          "git_blob": "60c8dfda8cc71dd43700299c03e2ee1b072db14b"
+        },
+        "preimage_candidate": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r12-test-cleanup-candidate-v1\\internal\\api\\manifest_test_remote_test.go",
+        "postimage_candidate": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r12-test-gofmt-candidate-v1\\postimages\\internal\\api\\manifest_test_remote_test.go"
+      },
+      {
+        "path": "internal/api/serena_intent_repair.go",
+        "changed_in_stage71": false,
+        "preimage": {
+          "bytes": 61429,
+          "sha256": "a23e0c103aab1a7998ec55baac4d4ae498ff6cec70a45e2e55db50104d727406",
+          "git_blob": "1626be8c30e35a7ba623a3a4e43b111af1c83c6e"
+        },
+        "postimage": {
+          "bytes": 61429,
+          "sha256": "a23e0c103aab1a7998ec55baac4d4ae498ff6cec70a45e2e55db50104d727406",
+          "git_blob": "1626be8c30e35a7ba623a3a4e43b111af1c83c6e"
+        },
+        "preimage_candidate": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\targeted-repair-unit-operations-candidate-v1\\postimages\\internal\\api\\serena_intent_repair.go",
+        "postimage_candidate": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\targeted-repair-unit-operations-candidate-v1\\postimages\\internal\\api\\serena_intent_repair.go"
+      },
+      {
+        "path": "internal/api/serena_intent_repair_test.go",
+        "changed_in_stage71": true,
+        "preimage": {
+          "bytes": 57584,
+          "sha256": "14a334c7cce268fbfda1cc5043456a8571a39d1c9a39aebad4c6fe63f8b0abf9",
+          "git_blob": "987c227ca6bc7546ab7e84aecef3338033148218"
+        },
+        "postimage": {
+          "bytes": 57741,
+          "sha256": "b635fcddf24858b5327332832ef51975c7a7f5ffd9c5c2847020b44db3fd6cc8",
+          "git_blob": "83d8ceaf90b41edd948b28ddf545437b7ed44ca6"
+        },
+        "preimage_candidate": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\targeted-repair-unit-operations-candidate-v1\\postimages\\internal\\api\\serena_intent_repair_test.go",
+        "postimage_candidate": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\targeted-repair-manifest-directory-fixture-candidate-v1\\postimages\\internal\\api\\serena_intent_repair_test.go"
+      },
+      {
+        "path": "internal/api/serena_intent_repair_native_root_windows_test.go",
+        "changed_in_stage71": false,
+        "preimage": {
+          "bytes": 1876,
+          "sha256": "b095fc63b9dc1f72ad9cc70f68f970180d6df928ca3865798ef666f4293697c0",
+          "git_blob": "25b3d8f841e2bf93e5ea68019691291bfa884618"
+        },
+        "postimage": {
+          "bytes": 1876,
+          "sha256": "b095fc63b9dc1f72ad9cc70f68f970180d6df928ca3865798ef666f4293697c0",
+          "git_blob": "25b3d8f841e2bf93e5ea68019691291bfa884618"
+        },
+        "preimage_candidate": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\targeted-repair-unit-operations-candidate-v1\\postimages\\internal\\api\\serena_intent_repair_native_root_windows_test.go",
+        "postimage_candidate": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\targeted-repair-unit-operations-candidate-v1\\postimages\\internal\\api\\serena_intent_repair_native_root_windows_test.go"
+      },
+      {
+        "path": "internal/api/secrets_init_recovery.go",
+        "changed_in_stage71": false,
+        "preimage": {
+          "bytes": 22060,
+          "sha256": "29990a13b5d5394711cfc92b8eae993eea92a551c762198684f6b6d8a5556691",
+          "git_blob": "76e2e309190df0970aaba58737e6a9514e581ae1"
+        },
+        "postimage": {
+          "bytes": 22060,
+          "sha256": "29990a13b5d5394711cfc92b8eae993eea92a551c762198684f6b6d8a5556691",
+          "git_blob": "76e2e309190df0970aaba58737e6a9514e581ae1"
+        },
+        "preimage_candidate": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\secrets-recovery-lock-ownership-candidate-v1\\postimages\\internal\\api\\secrets_init_recovery.go",
+        "postimage_candidate": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\secrets-recovery-lock-ownership-candidate-v1\\postimages\\internal\\api\\secrets_init_recovery.go"
+      },
+      {
+        "path": "internal/api/supervisor_intent_lock_ownership_test.go",
+        "changed_in_stage71": true,
+        "preimage": {
+          "bytes": 18289,
+          "sha256": "0f100bffe5b6b6174eee06132bfd7246874ab6b9ab32476d237fc605cd02872c",
+          "git_blob": "b223bdf6e6125dd870fbf1012a9e4ee261e6e025"
+        },
+        "postimage": {
+          "bytes": 18493,
+          "sha256": "a249a64b9031cc1b6ef1dd744ddd24fdaa4db2a7c02be0aec7fab5d97d9d403d",
+          "git_blob": "37c6159b3c57e6ce7a23a3c9c87ef2bad6a9b2dc"
+        },
+        "preimage_candidate": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\secrets-recovery-lock-ownership-candidate-v1\\postimages\\internal\\api\\supervisor_intent_lock_ownership_test.go",
+        "postimage_candidate": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\supervisor-observed-raw-owner-followup-candidate-v1\\internal\\api\\supervisor_intent_lock_ownership_test.go"
+      },
+      {
+        "path": "internal/api/secrets_init_recovery_test.go",
+        "changed_in_stage71": false,
+        "preimage": {
+          "bytes": 35551,
+          "sha256": "3df1c8d5abf2d36ea74e0fe0ac93df7e2c51ef9545c8fd58efe5fa51d8972d1c",
+          "git_blob": "a90d1c5ccc0356de4d65edfa6d236cbcdcf6ee7e"
+        },
+        "postimage": {
+          "bytes": 35551,
+          "sha256": "3df1c8d5abf2d36ea74e0fe0ac93df7e2c51ef9545c8fd58efe5fa51d8972d1c",
+          "git_blob": "a90d1c5ccc0356de4d65edfa6d236cbcdcf6ee7e"
+        },
+        "preimage_candidate": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\secrets-recovery-lock-ownership-candidate-v1\\postimages\\internal\\api\\secrets_init_recovery_test.go",
+        "postimage_candidate": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\secrets-recovery-lock-ownership-candidate-v1\\postimages\\internal\\api\\secrets_init_recovery_test.go"
+      }
+    ],
+    "immutable_candidate_files": [
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\r12-contract-fixture-followup-candidate-v1\\README.md",
+        "bytes": 7039,
+        "sha256": "7af11c4e79045773ce8d1f6d64151da8b80d5c1cabae7bfe494bc1013133555d"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\r12-contract-fixture-followup-candidate-v1\\delta.patch",
+        "bytes": 7357,
+        "sha256": "f3c12e8e844601dd4a493cf6f6623530e00eaba97240632468f3028ac551a44d"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\r12-contract-fixture-followup-candidate-v1\\internal\\api\\state_dacl_repair_windows_test.go",
+        "bytes": 11726,
+        "sha256": "c3dd3d6d9a122fa89084b7b670b6f1c7cb98a961a1ac4e00a3775cab0d473a8c"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\r12-contract-fixture-followup-candidate-v1\\internal\\api\\supervisor_intent_build_test.go",
+        "bytes": 26639,
+        "sha256": "1937f39fc9a65c581afe427e084fc5f83828bcc7a42da71e9bc695bdc6db0377"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\r12-contract-fixture-followup-candidate-v1\\internal\\gui\\supervisor_restart_spawn_windows_test.go",
+        "bytes": 2649,
+        "sha256": "950a9c3814b3cb58377e69e7a793b34e2092601780bde774534c19abba0db083"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r12-test-cleanup-candidate-v1\\README.md",
+        "bytes": 3951,
+        "sha256": "c37a8cc4d4290e4b5351f7e6a72c47051b25011ff8614be2e9f8b7d8b5a9c351"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r12-test-cleanup-candidate-v1\\delta.patch",
+        "bytes": 4986,
+        "sha256": "0c2c993b26fd9cb29427ecd7c5f548a6ef904b5e7057944472304b22cdc96c5d"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r12-test-cleanup-candidate-v1\\internal\\api\\daemon_intent_test.go",
+        "bytes": 42645,
+        "sha256": "ceba159caaaa4a8ac44be854442b11e4a8ca29ffde61afde0c4dab98f46681e7"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r12-test-cleanup-candidate-v1\\internal\\api\\manifest_test_remote_test.go",
+        "bytes": 21752,
+        "sha256": "9651552f70571e82c740892eb50aaa79340656b557bce8c77a4b5e11e621e786"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\targeted-repair-unit-operations-candidate-v1\\preimages\\internal\\api\\serena_intent_repair.go",
+        "bytes": 59408,
+        "sha256": "fd2018fce6b9afd14ab369c1fb396396fc118fa1556cb2ee9ef2336e151e512f"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\targeted-repair-unit-operations-candidate-v1\\preimages\\internal\\api\\serena_intent_repair_test.go",
+        "bytes": 56043,
+        "sha256": "b1d642bfa4bf5e176b6e67a91b9536c6331cb2c23a598397125cf5c06d81ebf3"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\targeted-repair-unit-operations-candidate-v1\\postimages\\internal\\api\\serena_intent_repair.go",
+        "bytes": 61429,
+        "sha256": "a23e0c103aab1a7998ec55baac4d4ae498ff6cec70a45e2e55db50104d727406"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\targeted-repair-unit-operations-candidate-v1\\postimages\\internal\\api\\serena_intent_repair_test.go",
+        "bytes": 57584,
+        "sha256": "14a334c7cce268fbfda1cc5043456a8571a39d1c9a39aebad4c6fe63f8b0abf9"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\targeted-repair-unit-operations-candidate-v1\\postimages\\internal\\api\\serena_intent_repair_native_root_windows_test.go",
+        "bytes": 1876,
+        "sha256": "b095fc63b9dc1f72ad9cc70f68f970180d6df928ca3865798ef666f4293697c0"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\targeted-repair-unit-operations-candidate-v1\\delta.patch",
+        "bytes": 16809,
+        "sha256": "5083600d765884fc36794f84e072d6a59070f9f2b4b81cf9d796f31f2032533c"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\targeted-repair-unit-operations-candidate-v1\\semantic-change-inventory.json",
+        "bytes": 25106,
+        "sha256": "b9b1d5a3e425857388f86bf75d15e6673d2d62078e23c39c790bb539b1ec8aa5"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\targeted-repair-unit-operations-candidate-v1\\README.md",
+        "bytes": 5880,
+        "sha256": "3c41ab314cc0ac87df9f2c81ac28e9d0509312aaac68f106ddf0e1e2e327f623"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\secrets-recovery-lock-ownership-candidate-v1\\preimages\\internal\\api\\secrets_init_recovery.go",
+        "bytes": 22027,
+        "sha256": "e585d5fc9c3b6a82f66b557b7fa50937fddfa2b94d7d473870d2cd1ae8971544"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\secrets-recovery-lock-ownership-candidate-v1\\postimages\\internal\\api\\secrets_init_recovery.go",
+        "bytes": 22060,
+        "sha256": "29990a13b5d5394711cfc92b8eae993eea92a551c762198684f6b6d8a5556691"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\secrets-recovery-lock-ownership-candidate-v1\\preimages\\internal\\api\\supervisor_intent_lock_ownership_test.go",
+        "bytes": 18116,
+        "sha256": "cdf470ba04b5ac59b32aca4792de906d92c8d23e1c7286cb46ee7249f1003975"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\secrets-recovery-lock-ownership-candidate-v1\\postimages\\internal\\api\\supervisor_intent_lock_ownership_test.go",
+        "bytes": 18289,
+        "sha256": "0f100bffe5b6b6174eee06132bfd7246874ab6b9ab32476d237fc605cd02872c"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\secrets-recovery-lock-ownership-candidate-v1\\preimages\\internal\\api\\secrets_init_recovery_test.go",
+        "bytes": 27581,
+        "sha256": "350eb3cfb95248e58ac89ba737a03caf93fac5d29067ce9df79e45c305f64965"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\secrets-recovery-lock-ownership-candidate-v1\\postimages\\internal\\api\\secrets_init_recovery_test.go",
+        "bytes": 35551,
+        "sha256": "3df1c8d5abf2d36ea74e0fe0ac93df7e2c51ef9545c8fd58efe5fa51d8972d1c"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\secrets-recovery-lock-ownership-candidate-v1\\delta.patch",
+        "bytes": 13058,
+        "sha256": "4c1dec02eb73e40f55caeb9572bf8f743fc259cfae527cf121731da82dca5310"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\secrets-recovery-lock-ownership-candidate-v1\\semantic-change-inventory.json",
+        "bytes": 29551,
+        "sha256": "fee95afdaad9a5c33ff0c1e29d5fef4ef0dc580abb88beaaa4929d07f7b7b11b"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\secrets-recovery-lock-ownership-candidate-v1\\README.md",
+        "bytes": 6629,
+        "sha256": "129591c905c4adc5307de9dedfe2a5023ab07101b80ba23deeef1af8b342c49a"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\targeted-repair-manifest-directory-fixture-candidate-v1\\artifact-manifest.json",
+        "bytes": 6513,
+        "sha256": "d53262ea3bb57a08a1183bf1ee78297d9f4aee579c8fd3b7990b57eadf25e7dd"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\supervisor-observed-raw-owner-followup-candidate-v1\\artifact-manifest.json",
+        "bytes": 1034,
+        "sha256": "7c43ea4a1e4a7f2117cc66e10ee691d508c3997c27075e9bd43dcd0595e8fec5"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r12-test-gofmt-candidate-v1\\artifact-manifest.json",
+        "bytes": 3578,
+        "sha256": "c86814762d3aa7ba4fe3e7ffcfbb6ffb8d40601d150c91344ae47ff75a41ce55"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\targeted-repair-manifest-directory-fixture-candidate-v1\\README.md",
+        "bytes": 3233,
+        "sha256": "13c82373743f8e1d7d5a802c817009ce882ad52d6be58a49f08ca74365ba65a3"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\targeted-repair-manifest-directory-fixture-candidate-v1\\delta.patch",
+        "bytes": 1329,
+        "sha256": "ab77437817fdfc6a7c61b39d17de45dabeeba0276423ad6f07b9cd911d27cd53"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\targeted-repair-manifest-directory-fixture-candidate-v1\\postimages\\internal\\api\\serena_intent_repair_test.go",
+        "bytes": 57741,
+        "sha256": "b635fcddf24858b5327332832ef51975c7a7f5ffd9c5c2847020b44db3fd6cc8"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\supervisor-observed-raw-owner-followup-candidate-v1\\internal\\api\\supervisor_intent_lock_ownership_test.go",
+        "bytes": 18493,
+        "sha256": "a249a64b9031cc1b6ef1dd744ddd24fdaa4db2a7c02be0aec7fab5d97d9d403d"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\supervisor-observed-raw-owner-followup-candidate-v1\\delta.patch",
+        "bytes": 1085,
+        "sha256": "40259828082ce3a6f7f1d0a7e61ae509a11cb3c4d5b86d08bf03c850bea83b26"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\supervisor-observed-raw-owner-followup-candidate-v1\\source-provenance.json",
+        "bytes": 7215,
+        "sha256": "87baa9ca597f7e8e8622c415f0b4f1b824c0201be1ec04795660ffb5907c02c2"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\supervisor-observed-raw-owner-followup-candidate-v1\\README.md",
+        "bytes": 3393,
+        "sha256": "545ff75da1c94f02c10c5c7b16e0b034ce84629a7a10109a4eb90331aefbf1ae"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r12-test-gofmt-candidate-v1\\postimages\\internal\\api\\manifest_test_remote_test.go",
+        "bytes": 21744,
+        "sha256": "afbaeefe732c5bd8a24ffd2d17bc3e169b379049b3de11f590588b1074959664"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r12-test-gofmt-candidate-v1\\delta.patch",
+        "bytes": 2012,
+        "sha256": "11827e7f559e9fd74e7e7efc4497d8c71a683854a68c2f2818f82007f6408bf5"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r12-test-gofmt-candidate-v1\\README.md",
+        "bytes": 2425,
+        "sha256": "04e88825d0dcbe36d4c08a098ac1f6a6d62c1332d3658c8e82d6d39c342dc70d"
+      }
+    ],
+    "expected_full_index_pin": {
+      "bytes": 591671,
+      "sha256": "8591b10d5a4f65d5e4a6d35781ba9f87f7743edbd282506d90e890fdbb225a5f"
+    },
+    "last_cache_consumer": {
+      "stage": "cache-acceptance-stage-20261128-v70",
+      "status": "PASS/CLOSED",
+      "receiving": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-c-frontend-stage70-root-acceptance-v1.json",
+        "bytes": 15936,
+        "sha256": "75eb509bd6271a06d7e9abae4d5b0c104f1f3e20d000db322d41e801394ec9b5"
+      },
+      "original_consumer_closed": true,
+      "qualifies_next_sequential_consumer_only": true,
+      "gomodcache": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\source12-focused-inputs-v1\\private\\go-mod",
+      "gocache": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\go-build"
+    },
+    "required_semantic_receiving": {
+      "gofmt_stdout_empty": true,
+      "whitespace_stdout_and_stderr_empty": true,
+      "source_preimage_blobs_exact_count": 11,
+      "source_postimage_blobs_exact_count": 11,
+      "source_final_blobs_exact_count": 11,
+      "status_exact": [
+        " M internal/api/daemon_intent_test.go",
+        " M internal/api/manifest_test_remote_test.go",
+        " M internal/api/secrets_init_recovery.go",
+        " M internal/api/secrets_init_recovery_test.go",
+        " M internal/api/serena_intent_repair.go",
+        " M internal/api/serena_intent_repair_test.go",
+        " M internal/api/state_dacl_repair_windows_test.go",
+        " M internal/api/supervisor_intent_build_test.go",
+        " M internal/api/supervisor_intent_lock_ownership_test.go",
+        " M internal/gui/supervisor_restart_spawn_windows_test.go",
+        "?? internal/api/serena_intent_repair_native_root_windows_test.go"
+      ],
+      "initial_and_final_index_clean": true,
+      "full_index_exact": true,
+      "expected_api_roots_per_mode": 51,
+      "expected_gui_roots": 3,
+      "allowed_existing_skip": "TestRepairStateFileDACL_WindowsForeignOwnerPredicateAndIntegration",
+      "no_test_failures": true,
+      "all_original_commands_closed": true,
+      "immutable_input_maps_unchanged_except_three_named_apply_steps": true
+    },
+    "focus": {
+      "api_roots": [
+        "TestSerenaIntentRepairResultOutcomeContractFailsClosed",
+        "TestGhostRegistryLock_SerenaIntentRepairFailsLoud",
+        "TestGhostSupervisorIntentLock_SerenaIntentRepairFailsLoud",
+        "TestRepairSerenaIntentFromRegistry_Healthy_NoOp",
+        "TestRepairSerenaIntentFromRegistry_MissingRowAppended",
+        "TestRepairSerenaIntentFromRegistry_IntentMissingProjectionBecomesCoherent",
+        "TestRepairSerenaIntentFromRegistry_DoesNotClobberConcurrentRow",
+        "TestRepairSerenaIntentFromRegistry_IntroduceCrashDefers",
+        "TestRepairSerenaIntentFromRegistry_IntentLockContended_Skips",
+        "TestRepairSerenaIntentFromRegistry_SecondCallIsNoOp",
+        "TestRepairSerenaIntentFromRegistry_RegistryLockContended_Skips",
+        "TestRepairSerenaIntentFromRegistry_MissingIntentFile_Defers",
+        "TestRepairSerenaIntentFromRegistry_DivergentRow_SkippedNotReappended",
+        "TestRepairSerenaIntentFromRegistry_StaleWorkspacePath_Skipped",
+        "TestRepairSerenaIntentFromRegistry_LegacyNilSpecRow_Deferred",
+        "TestRepairSerenaIntentFromRegistry_EventLogLockContentionDoesNotBlockOrHoldStateLocks",
+        "TestRepairSerenaIntentFromRegistry_PendingSerenaRemoval_SkippedNotReappended",
+        "TestPreviewSerenaIntentRepairFromRegistry_ReportsWithoutWriting",
+        "TestTargetedSerenaRepair_UnitOwnerAndTargetRefusalsPreserveBytes",
+        "TestTargetedSerenaRepair_UnitPreparationFailureAfterUnlockedCapture",
+        "TestTargetedSerenaRepair_UnitRepeatLegacyAndPendingRemainDistinct",
+        "TestTargetedSerenaRepair_PublicNativeRootRejectsFixtureOverride",
+        "TestSecretsInit_RecoveryStages",
+        "TestSecretsInit_RecoveryRetentionFaults",
+        "TestSecretsInit_RecoveryCodec",
+        "TestSecretsInit_RecoveryProducer",
+        "TestSecretsInit_RecoveryProducerPersistenceFailures",
+        "TestSecretsInit_RecoveryStrictWriterFaults",
+        "TestSecretsInit_RecoveryReadbackAndIndependentInspect",
+        "TestSecretsInit_RecoveryCapacity",
+        "TestSecretsInit_RecoveryReadOnlyReport",
+        "TestSecretsInit_RecoveryConcurrentTerminalAndConflict",
+        "TestSecretsInit_RecoveryCaptureRefusal",
+        "TestSecretsInit_RecoveryLockReleaseDisposition",
+        "TestSecretsInit_RecoveryUnlockFailurePreservesEvidence",
+        "TestSupervisorIntentLockOwnershipProductionInventory",
+        "TestSupervisorIntentLockOwnershipFixtureMatrix",
+        "TestAppliedReleaseClassifierFixtureRejectsSibling",
+        "TestRegistryLock_ReleaseFailureIsReportedAndReacquireFailsFast",
+        "TestLockLeafLedgered_ConcurrentWaiterSeesReleasePoison",
+        "TestReleaseAndJoinAppliedSettlementMatrix",
+        "TestRepairStateFileDACL_WindowsRepairsBroadCurrentUserFileAndHardenedReadPasses",
+        "TestRepairStateFileDACL_WindowsHeldOpenFileRefusesAndLeavesDACLUnchanged",
+        "TestRepairStateFileDACL_WindowsRefusesCurrentUserWriteDACOnlyStaleDACLWithRunbookPointer",
+        "TestRepairStateFileDACL_WindowsReportsAllRemovedSIDs",
+        "TestRepairStateFileDACL_WindowsForeignOwnerPredicateAndIntegration",
+        "TestSerenaOrPlanDaemonsCarriesManifestHash",
+        "TestTryReadDaemonIntent_TimesOutWhenLockHeld",
+        "TestTryReadDaemonIntent_CorruptFileUnderLockContention",
+        "TestSendRemoteInitialize_ScrubbedErrorPreservesChain",
+        "TestSendRemoteInitialize_RespectsContextDeadline"
+      ],
+      "gui_roots": [
+        "TestStartDetachedSupervisorTolerant_SuccessReturnsStarted",
+        "TestStartDetachedSupervisorTolerant_NonAccessDeniedError_NotRetried",
+        "TestStartDetachedSupervisorTolerant_RequiredAccessDeniedNoFallback"
+      ],
+      "api_modes": [
+        "default",
+        "test_state_path_env"
+      ],
+      "gui_modes": [
+        "default"
+      ],
+      "allowed_existing_skip": "TestRepairStateFileDACL_WindowsForeignOwnerPredicateAndIntegration",
+      "excluded_from_plain_focused_route": [
+        "TestSecretsInit_RecoveryNamespaceBoundary",
+        "TestSecretsInit_RecoveryNamespaceRetainedDirectory",
+        "TestSecretsInit_RecoveryNamespaceFailurePaths"
+      ],
+      "exclusion_reason": "These three unchanged roots require the original namespace fixture; the full 44-observation/mandatory-command contract is unchanged."
+    },
+    "historical_results": {
+      "stage68": {
+        "status": "FAIL/CLOSED",
+        "actual_commands": 15,
+        "actual_captures": 30,
+        "api_default": {
+          "roots": 54,
+          "passed": 48,
+          "failed": 5,
+          "skipped": 1
+        },
+        "tagged_gui_and_postchecks": "NOT_RUN",
+        "reclassified": false
+      },
+      "stage69": {
+        "status": "FAIL/CLOSED",
+        "actual_commands": 5,
+        "actual_captures": 10,
+        "formatter_exit": 1,
+        "c_test": "NOT_RUN",
+        "reclassified": false,
+        "temporary_directory_or_environment_failure_inferred": false
+      }
+    },
+    "go_timeout": "5m",
+    "full_acceptance": false,
+    "full_commands_44_observations_or_protocol_changed": false,
+    "source12_or_held_payload_access": false,
+    "publication": false,
+    "new_file_verification": "New Windows native-root test is verified by exact before/after native hash-object, candidate full patch and full status. Tracked diff excludes this untracked new file; it is never represented as a complete eleven-file diff.",
+    "immutable_control_files": [
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-c-frontend-stage70-root-acceptance-v1.json",
+        "bytes": 15936,
+        "sha256": "75eb509bd6271a06d7e9abae4d5b0c104f1f3e20d000db322d41e801394ec9b5"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-stage71-three-followups-root-static-review-v2.json",
+        "bytes": 6454,
+        "sha256": "de5309c2a0ba00ef4728643943b55fb436791dc22240a810f83d9c3a52dc75b0"
+      }
+    ],
+    "candidate_config": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-followup-stage71-candidate-v1\\source13-followup-stage71-config.json",
+      "bytes": 66633,
+      "sha256": "f0b4cdf925cee4d9e99c846ed600fed6972d4744b8a130706c972fa99d58dec8"
+    },
+    "own_contract_checks": {
+      "passed": true,
+      "preimages11": true,
+      "postimages11": true,
+      "exact3patches": true,
+      "only3mutations": true,
+      "apiRoots51": true,
+      "defaultAndTagged": true,
+      "guiRoots3": true,
+      "go5mAnd360Unchanged": true,
+      "observedInputs61": true,
+      "stage70ClosedCache": true,
+      "index4891Exact": true,
+      "sourceStillNotExecuted": true
+    }
+  }
+}

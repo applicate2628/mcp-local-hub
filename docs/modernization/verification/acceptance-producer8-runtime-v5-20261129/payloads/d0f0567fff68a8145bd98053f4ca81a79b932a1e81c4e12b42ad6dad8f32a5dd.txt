@@ -1,0 +1,55 @@
+# API r12 fixture follow-up candidate v1
+
+Status: **PROPOSED_ONLY / NOT_APPLIED / NOT_EXECUTED / NOT_TESTED**.
+
+This candidate derives four test files from public commit
+`ac5fc23b75963c1b5a28294cbda5bdb90db8d893` of
+`applicate2628/mcp-local-hub` (tree
+`150e7f079b0133d9436f8bc03f4256b3be1ef195`).
+The source-relative Go files are proposed afterimages.
+`artifact-manifest.json` records each exact public preimage and proposed
+afterimage byte count, SHA-256 and Git blob SHA-1, plus ten scoped replacements.
+`delta.patch` has nine unified hunks. Forward application reproduces all four
+afterimages; inverse application reconstructs all four public preimages exactly.
+Public preimages are referenced by immutable commit and blob, rather than
+duplicated as another local payload.
+
+## Proposed changes
+
+- The single readiness test and the shared weekly-scheduler harness receive the
+  existing local canonical-descriptor stub pattern from
+  `no_client_config_contract_test.go`. Each restores the prior override through
+  `t.Cleanup`; the scheduler state-root setup is retained.
+- All three scheduler Create-failure tests require actual Delete and Create calls
+  and `errors.Is(err, fake.createErr)`. Existing status and import assertions
+  remain. The failed rollback also requires ImportXML and its injected error.
+  An unrelated canonical-image or setup error can no longer satisfy these
+  Create-failure oracles.
+- `serenaAuthorityJoinHealthyInput` supplies legacy intent `Version: 1`.
+  Its five existing projection tests and the separate held-projection test use
+  a valid serialized legacy fixture without introducing prepared v2 bindings.
+- The scheduler-unavailable unregister test still requires removal of intent
+  and registry rows, one applying reconcile and the scheduler warning. Its
+  unowned legacy client URL must remain byte-for-byte unchanged. The report
+  must identify that client/key with the typed preservation warning and its
+  exact existing public warning text.
+
+## Evidence and limits
+
+The static contracts are confirmed against public source: intent serialization
+rejects version zero; canonical Product admission precedes the scoped planning
+and scheduler transaction; wrapped transaction errors retain the injected causes;
+unregister preserves legacy client entries without ownership proof.
+These facts are distinct from attribution of a particular r12 error. The
+candidate author has not received or inspected r12 raw captures.
+
+No production file, inventory allowlist, manifest-hash fixture, native owner,
+guard, gate, timeout, full-command contract or negative-test candidate is changed.
+No working Source, runtime, cache or image was read or modified for authoring.
+No Go, Git, test, gofmt, script import or native execution was performed.
+
+Root review must confirm the exact public preimages and proposed scope before
+applying through the established route. After accepted diagnostics, any focused
+execution and later full qualification remain separate actual results.
+The manifest lists thirteen directly affected/control roots; it does not claim
+they passed or that these changes resolve the five-minute full-suite timeout.

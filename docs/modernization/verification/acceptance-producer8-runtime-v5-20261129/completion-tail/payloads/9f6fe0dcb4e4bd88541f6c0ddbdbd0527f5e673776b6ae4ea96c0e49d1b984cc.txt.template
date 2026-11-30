@@ -1,0 +1,107 @@
+{
+  "schema": "source13-source-freeze-root-static-review-v1",
+  "status": "PASS_STATIC_ONLY",
+  "reviewed_utc": "2026-11-29 13:16:27 UTC",
+  "candidate_manifest": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-freeze-source13-candidate-v1\\artifact-manifest.json",
+    "bytes": 1764,
+    "sha256": "29c6297f7c214e7401df7aad2a6e333912e82f4a30f6d73b142eebe7cef498c8"
+  },
+  "script": {
+    "bytes": 20049,
+    "sha256": "14c5c2bb59997ff863a3d93a39fe08dab9a08626cf274738a269a5c858c7234b"
+  },
+  "config": {
+    "bytes": 8397,
+    "sha256": "576feb997eb1fa5e737822add925a97a04f23af85cf17ceea9f97f51d8faae1f"
+  },
+  "derivation": {
+    "parent_pins": {
+      "script": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-freeze-bound-v4\\freeze_independent_source.ps1",
+        "bytes": 13501,
+        "sha256": "05fe68342303a2359cc6d37f1dd886aec39252f98103c7072c76e23ddd28ca69",
+        "git_blob": "ec69b96f8c5d9d4e57fb2368477880e5790ca16d"
+      },
+      "config": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-freeze-bound-v4\\independent-source-freeze.json",
+        "bytes": 3750,
+        "sha256": "5f3c4662fa3dbbbce2682abda466d160dffc63bfdf12cc726a6f2825472be160",
+        "git_blob": "e3293955165d730d351eb548a038a56d2786a57c"
+      }
+    },
+    "literal_rules": 29,
+    "literal_occurrences": 29,
+    "literal_script_forward_inverse": true,
+    "config_structural_changes": 45,
+    "config_structural_forward_inverse": true,
+    "actual_null_bindings": 12,
+    "actual_binding_exact": true,
+    "patch_forward_inverse": true
+  },
+  "actual_semantic_acceptance": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-commit28-root-acceptance-v1.json",
+    "bytes": 42279,
+    "sha256": "df70deeed3c4dddd04e08a5c6f26de20ed35fba8568fbc1313fa30062ae6d9f6"
+  },
+  "actual_audit": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\independent-root-data-audit.json",
+    "bytes": 66318,
+    "sha256": "581caefdf384109f81f3ea4b7f8f946d704de02e9da9e745ada19103066eceeb"
+  },
+  "actual_receipt": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\receipt.json",
+    "bytes": 498218,
+    "sha256": "267682ca4efc592e4f45f4058029092b41bafcf4b37ca6f3ff5f9d1c4007dacf"
+  },
+  "identity": {
+    "commit": "55c156c2f7b74ef38baccf33750b9dce0bcbf2d8",
+    "tree": "d0f0136ac7338b94ffd5722fc4571d4d733b9f6a",
+    "parents": [
+      "0886174dfadafce7af3bfc510bd818369aa41caf"
+    ],
+    "commands": 48,
+    "captures": 96,
+    "postcommit_clean": true
+  },
+  "seven_capture_pairs_exact": true,
+  "accepted_override_paths": 15,
+  "prior_commit27_paths": 4,
+  "current_commit28_paths": 11,
+  "expected_counts": {
+    "baseline_files": 4891,
+    "baseline_bytes": 225267918,
+    "changed_existing_files": 14,
+    "added_files": [
+      "internal/api/serena_intent_repair_native_root_windows_test.go"
+    ],
+    "cumulative_override_paths": 15,
+    "unchanged_files": 4877,
+    "final_files": 4892,
+    "final_bytes": 225286436,
+    "byte_delta": 18518,
+    "expected_index": {
+      "bytes": 591783,
+      "sha256": "e654f4cfb187297d37f37bdedc76476cf15b3bc7eb0836cca998475c6efe9bf5"
+    }
+  },
+  "own_semantic_review": [
+    "Original closed commit28 audit and root semantic receipt are required before any Source read; all seven raw capture operands are pinned to accepted original command outputs.",
+    "Four raw commit headers establish the sole-parent chain from accepted e7d8 through the four independently calculated trees to actual final 55c156c. Final tree and clean status captures are checked.",
+    "Only previously accepted baseline DATA maps are read for ac5. Held Source12 payload and caches are not read.",
+    "Exactly 15 approved afterimages replace 14 baseline paths and add the sole new native-root test; 4877 baseline paths stay byte-identical.",
+    "Each of 4892 explicit indexed Source13 paths must be ordinary, relative, unique, mode-preserved, and match expected length, SHA256, Git blob SHA1 and accepted index. New file mode is 100644.",
+    "Source is checked against total 225286436 bytes; controls, maps, afterimages and config are repinned before exclusive fresh DATA writes.",
+    "SHA/Gitblob/read/ordinary-path/CreateNew/Flush primitives are unchanged from prior recipe; no native command, guard, ACK, deadline, cache, cleanup or publication behavior is added.",
+    "Receipt retains full_commands_qualified=false; execution is required to verify actual Source bytes and output freshness."
+  ],
+  "independent_review": {
+    "agent": "d_only_retry",
+    "scope": "Pinned script/config/manifest and accepted closed metadata; no Source or cache read",
+    "confirmed_defects": []
+  },
+  "fresh_targets_checked_enoent": true,
+  "execution_authorized_scope": "DATA-only Source13 hash verification into fresh bound-v5/result-v5. No Go/Git, test or publication qualification.",
+  "full_acceptance": false,
+  "publication": false
+}

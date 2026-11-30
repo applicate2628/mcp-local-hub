@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1\evidence-v4-readonly-preflight-candidate-v1\readonly_preflight.py", line 292, in <module>
+    main()
+    ~~~~^^
+  File "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1\evidence-v4-readonly-preflight-candidate-v1\readonly_preflight.py", line 240, in main
+    need(False, "unmapped absolute machine path remains: " + role_path + ":" + str(line))
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1\evidence-v4-readonly-preflight-candidate-v1\readonly_preflight.py", line 16, in need
+    raise ValueError(message)
+ValueError: unmapped absolute machine path remains: r12/scoped-four/root-receiving.json:113713

@@ -1,0 +1,52 @@
+{
+  "schema": "source13-producer9-root-own-data-receiving-v1",
+  "status": "PASS_DATA",
+  "source_commit": "55c156c2f7b74ef38baccf33750b9dce0bcbf2d8",
+  "source_tree": "d0f0136ac7338b94ffd5722fc4571d4d733b9f6a",
+  "source_file_count": 4892,
+  "root_receiving": {
+    "bytes": 21982,
+    "sha256": "f481d6a6d58ebe4143f44643acbe145754cd21dcf2c5ab7b406909aa4d9752b4"
+  },
+  "parent": {
+    "bytes": 1505,
+    "sha256": "2cec15b6ca82ef3936c0461c954aedddd33432a2c50690409f7e40710abf52f6"
+  },
+  "outer": {
+    "bytes": 440,
+    "sha256": "96456a5f2c9d25d77033b69dd2d4b7ea5d71fdd4fe6112edc3e4a745eb467e49"
+  },
+  "plan_sha256": "cbfe5f7ba08b3bde89c89c74c88c09d719d84998b913d9fc73473f70c96942f1",
+  "execution_sha256": "33b4d38ceb103ffbab90126848cf69b9d126b1b79b4abeb24c0ceb3f97dceb1e",
+  "original_native_status": "PASS",
+  "original_native_closure": "CLOSED",
+  "original_native_physical_complete": true,
+  "commands": 12,
+  "command_captures_root_read_exact": 24,
+  "parent_captures_root_read_exact": 2,
+  "compiled_metadata_files_root_read_exact": 15,
+  "input_files_verified_by_reviewed_receiver": 4935,
+  "step_maps_verified_by_reviewed_receiver": 24,
+  "receiver_script": {
+    "bytes": 19938,
+    "sha256": "f37f0dbd76bde791f7adbaaf7b5789c138f125c0591eeacb3e0a69a0cec60df9"
+  },
+  "independent_large_execution_transport_read": false,
+  "source_epoch": "03a036407d829d9143c6ab2d4928985ca566f14f451c22c2c79ea73a3143fa33",
+  "export_source_files_verified": 4892,
+  "compiler_preparation_qualification_only": true,
+  "cache_handoff_eligible": true,
+  "no_later_consumer_started_by_this_work_since_original_producer": true,
+  "cache_handoff_rechecks_required_at_copy": true,
+  "receiver_transport": {
+    "rdc_id": 479588,
+    "terminal_exit_observed": false,
+    "later_status": "NO_SESSION",
+    "persisted_receiving_result_exact": true,
+    "original_native_closure_deduced_from_receipts_not_NoSession": true
+  },
+  "full_acceptance_executed": false,
+  "full_acceptance_pass": false,
+  "source_published": false,
+  "held_scopes_unchanged": true
+}

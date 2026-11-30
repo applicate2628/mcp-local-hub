@@ -1,0 +1,173 @@
+{
+  "schema": "targeted-repair-unit-operations-independent-static-review-v1",
+  "reviewer": "d_only_retry",
+  "conclusion": "NO_CONFIRMED_DEFECT_WITHIN_REVIEWED_SCOPE",
+  "candidate": {
+    "role_relative_path": "targeted-repair-unit-operations-candidate-v1",
+    "manifest": {
+      "bytes": 1849,
+      "sha256": "5efa41e040edd7e0ce818fc9c537b7e12d7def1037e3be438579b09363e22143"
+    },
+    "files": 9,
+    "bytes": 285984,
+    "status": "PROPOSED_ONLY_NOT_APPLIED_NOT_TESTED"
+  },
+  "public_source": {
+    "repository": "applicate2628/mcp-local-hub",
+    "commit": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+    "tree": "150e7f079b0133d9436f8bc03f4256b3be1ef195",
+    "tree_truncated": false
+  },
+  "exact_verification": {
+    "all_9_full_text_views_and_actual_sizes": true,
+    "exact_file_set": true,
+    "all_manifest_members": true,
+    "public_preimages_git_blob_and_size": true,
+    "all_3_postimage_sha256_and_git_blobs": true,
+    "new_windows_path_absent_from_public_tree": true,
+    "literal_rules": 17,
+    "literal_occurrences": 23,
+    "literal_forward_inverse_exact": true,
+    "unified_hunks": 16,
+    "unified_forward_inverse_exact": true,
+    "unchanged_assertion_lines": 172,
+    "unchanged_workflow_tail": {
+      "bytes": 3081,
+      "sha256": "ed335ad227e36e993a57030cae93dea0cd442c4dd39381631e485fdfd13c8904"
+    },
+    "unchanged_functions": [
+      {
+        "name": "validateHeldSupervisor",
+        "bytes": 324,
+        "sha256": "d4dd099a647129ed2080211779123fd7506ea1428cca9944441cfe0c2c23a3e4"
+      },
+      {
+        "name": "validateRow",
+        "bytes": 861,
+        "sha256": "01c9253f7a1c130878d1bddbb07de14f31fd241698b59e6da7f7494aeb3ec6e6"
+      },
+      {
+        "name": "publish",
+        "bytes": 1907,
+        "sha256": "ede3e35efd6b0138c5e58c7632e2957ecae213c64843abf0d364fcf1985ac8cc"
+      },
+      {
+        "name": "beforeSHA",
+        "bytes": 134,
+        "sha256": "cd2a411cf8f69705cbbb9d82a1311d9633b629e88156b0c406ccf8a859783cb8"
+      }
+    ]
+  },
+  "production_review": [
+    {
+      "location": "serena_intent_repair.go:397-406; public ac5 supervise_reconcile_ipc.go:204-228",
+      "finding": "Public entry binds resolveOriginalSerenaRepairRoot/readOriginalSerenaRepairIntent/readOriginalSerenaRepairManifest on each call and passes all three to the sole inspected selection constructor. CLI targeted Apply calls that public entry; untargeted apply/preview keep their legacy entries. No exported hook, global operation switch or environment bypass was added."
+    },
+    {
+      "location": "serena_intent_repair.go:506-543,674-681,719-840",
+      "finding": "Context, cancellation, finite deadline, original supervisor handle/root/PID and kernel generation checks precede the capture root. Production adapter calls ResolveDaemonStateDirObserved and Validate before exact stateDir equality. This completes before registry/intent acquisition. Registry-first and intent-second acquisition, original lease receiving and reverse release/error joins are unchanged."
+    },
+    {
+      "location": "serena_intent_repair.go:597-613,847-871",
+      "finding": "Reader-missing and rejected absence still return before preimage capture/check. Qualified absence maps to os.ErrNotExist; successful read is validated before decode. Validation/decode error still reaches the common preimage check before its final read-error wrapper. Original bytes/defined value, cap, retained reader and error joining are preserved."
+    },
+    {
+      "location": "serena_intent_repair.go:566-594,615-657",
+      "finding": "Manifest selection, Lstat-derived cap, original observed read, reader retention and Validate are preserved. Initial manifest/preparation follows the released first capture locks; publication's later reread remains in its original path. Target equality, exact manifest/preimage comparison, original invocation, intent lease and observed publication predicates are unchanged."
+    },
+    {
+      "location": "public ac5 supervise_reconcile_ipc.go:131-145,147-164,555-559",
+      "finding": "Caller retains the same original invocation and calls CloseObserved plus proof.Validate before terminal receiving, joining repair/close causes. Candidate does not modify the caller or weaken its receiving."
+    }
+  ],
+  "nil_function_assessment": {
+    "current_reachable_defect_confirmed": false,
+    "observed_construction": "Public fixed adapter literal at 398-402 and three unit tests using the complete helper value at test:1179-1201.",
+    "conditional_risk": "An additional same-package caller supplying zero/incomplete capture operations can panic at resolveRoot/readIntent/readManifest. The helper has that private construction precondition; no such caller is present in the inspected current paths. This is not a demonstrated public regression.",
+    "search_limit": "GitHub code search was used only to discover caller locations. The conclusions use exact ac5 bytes and the complete candidate; no fixed-commit repository-wide AST census was executed."
+  },
+  "unit_and_native_boundary": {
+    "unit": "Explicit fixture root, real strict inode-anchored reads with original cap, auditFallbacks=false and consume=false; context checked before/after. Real registry, singleton/process identity and observed intent lease remain. No native root/read observation or ready publication authority is fabricated.",
+    "limits": "Unit reader does not prove observed per-operation deadline/close or absence semantics, and seeded existing intent is the unit scope. Three unit roots do not qualify positive native capture/publication.",
+    "native_negative": "New Windows root calls real native Resolve/Validate and then the public entry. Expected exact STATE_ROOT_DRIFT occurs before registry/intent capture; both fixture files are compared unchanged. Native SHGetKnownFolderPath uses existing flags=0 with no create flag.",
+    "preflight": "Existing preparation fixture sets testCanonicalMcphubPathOverride to its actual test image. Exact public install.go:161-163 returns that override before Product/native-root lookup. The candidate does not add a new Product admission bypass."
+  },
+  "confirmed_defects": [],
+  "focused_verification": {
+    "execution_performed": false,
+    "package": "./internal/api/",
+    "roots": [
+      "TestTargetedSerenaRepair_UnitOwnerAndTargetRefusalsPreserveBytes",
+      "TestTargetedSerenaRepair_UnitPreparationFailureAfterUnlockedCapture",
+      "TestTargetedSerenaRepair_UnitRepeatLegacyAndPendingRemainDistinct",
+      "TestTargetedSerenaRepair_PublicNativeRootRejectsFixtureOverride",
+      "TestRepairSerenaIntentFromRegistry_Healthy_NoOp",
+      "TestPreviewSerenaIntentRepairFromRegistry_ReportsWithoutWriting"
+    ],
+    "modes": [
+      "default",
+      "test_state_path_env"
+    ],
+    "flags": [
+      "-count=1",
+      "-timeout",
+      "5m",
+      "-v"
+    ],
+    "oracle": "All six exact roots PASS in both modes; no skip accepted as proof. The four targeted roots cover owner/target/cancel/preview, unlocked preparation with original cause and one assembly call, repeat/legacy/pending classification, and public native-root refusal. Two unchanged controls cover the legacy nil-selection paths.",
+    "full_qualification": false
+  },
+  "public_dependency_pins": [
+    {
+      "path": "internal/cli/supervise_reconcile_ipc.go",
+      "bytes": 63910,
+      "sha256": "18d40c699b36a5a7188799f17f69c6660a730c1a9fa42b264f2aa1c5872e2e76",
+      "git_blob": "65af6c787bbab9c2c48195eb98225ce7c0b8558b"
+    },
+    {
+      "path": "internal/api/state_dir_resolution_observed.go",
+      "bytes": 3092,
+      "sha256": "53e69f25ea9fa23c0e94e975beebf24d985881635366a4c5846b820eadd1a234",
+      "git_blob": "4d17e680e55d2b8aa9652206909df9b0a44f0b18"
+    },
+    {
+      "path": "internal/api/state_dir_resolution_observed_windows.go",
+      "bytes": 5642,
+      "sha256": "2d69ded66a4d0d8fc9e4491ff3986d7522c3810fd0645cc3ccdba89603890b27",
+      "git_blob": "045902a8e93af9c4395e876275bd53d28cce587f"
+    },
+    {
+      "path": "internal/api/state_read_observation.go",
+      "bytes": 15142,
+      "sha256": "42905bbce9d66006c6200dab827d8d4c199967cc0b4d8ad2e6d705d696f7d903",
+      "git_blob": "6ee914cf02d3d61a447aea384b7304319685e1ff"
+    },
+    {
+      "path": "internal/api/hub_mcp_state_read_inode_windows.go",
+      "bytes": 16896,
+      "sha256": "bd2a4063b72fee4f2bbbf5216003d78dc16fa93e9016628d02bd3ee02290bf18",
+      "git_blob": "a195ce33e11c5a0090f00a4d6df535094bcac318"
+    },
+    {
+      "path": "internal/api/api.go",
+      "bytes": 6178,
+      "sha256": "69d481efbd45306ab91541d9361e91efbcb8063be10fdb808e3a5e845e5e0606",
+      "git_blob": "938adb8bce844805a0c431ef88e0195c9e454b38"
+    },
+    {
+      "path": "internal/api/install.go",
+      "bytes": 212522,
+      "sha256": "be0f52f06c24a93a30d008b18a6c44b5eee76a73da09d8731902b48874ebe46c",
+      "git_blob": "bb45b6e98e4f040934fb68d366c5e1ba7001169a"
+    }
+  ],
+  "boundaries": {
+    "candidate_modified": false,
+    "source_checkout_read": false,
+    "cache_or_image_read": false,
+    "raw_capture_read": false,
+    "native_go_git_or_script_execution": false,
+    "application_or_permission_grant": false,
+    "full_pass_claim": false
+  }
+}

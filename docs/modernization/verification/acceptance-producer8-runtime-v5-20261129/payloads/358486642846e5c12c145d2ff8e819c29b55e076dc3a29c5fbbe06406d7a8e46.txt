@@ -1,0 +1,213 @@
+{
+  "schema": "api-r12-test-cleanup-candidate-v1",
+  "status": "PROPOSED_ONLY_NOT_APPLIED_NOT_TESTED",
+  "source": {
+    "repository": "applicate2628/mcp-local-hub",
+    "commit": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+    "tree": "150e7f079b0133d9436f8bc03f4256b3be1ef195",
+    "public_tree_truncated": false,
+    "raw_prefix": "https://raw.githubusercontent.com/applicate2628/mcp-local-hub/ac5fc23b75963c1b5a28294cbda5bdb90db8d893/",
+    "acquisition": "fixed-commit public source only"
+  },
+  "scope": {
+    "test_files": 2,
+    "targeted_functions": 4,
+    "production_changed": false,
+    "imports_changed": false,
+    "other_tests_changed": false,
+    "applied": false,
+    "executed": false,
+    "full_budget_resolution_claimed": false
+  },
+  "root_reported_timing_evidence": {
+    "role_relative_path": "r12-closed-api-duration-analysis-v1.json",
+    "bytes": 9060,
+    "sha256": "f9b564f0f820a529971eae12a836b60edc8943b04922aceacd13d8107564379f",
+    "origin": "root accepted original closed event inputs; author did not read raw captures",
+    "tests": [
+      {
+        "name": "TestTryReadDaemonIntent_TimesOutWhenLockHeld",
+        "path": "internal/api/daemon_intent_test.go",
+        "default_seconds": 2.01,
+        "tagged_seconds": 2
+      },
+      {
+        "name": "TestTryReadDaemonIntent_CorruptFileUnderLockContention",
+        "path": "internal/api/daemon_intent_test.go",
+        "default_seconds": 2,
+        "tagged_seconds": 2
+      },
+      {
+        "name": "TestSendRemoteInitialize_ScrubbedErrorPreservesChain",
+        "path": "internal/api/manifest_test_remote_test.go",
+        "default_seconds": 2.01,
+        "tagged_seconds": 2.01
+      },
+      {
+        "name": "TestSendRemoteInitialize_RespectsContextDeadline",
+        "path": "internal/api/manifest_test_remote_test.go",
+        "default_seconds": 2,
+        "tagged_seconds": 2.01
+      }
+    ]
+  },
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 3951,
+      "sha256": "c37a8cc4d4290e4b5351f7e6a72c47051b25011ff8614be2e9f8b7d8b5a9c351"
+    },
+    {
+      "path": "delta.patch",
+      "bytes": 4986,
+      "sha256": "0c2c993b26fd9cb29427ecd7c5f548a6ef904b5e7057944472304b22cdc96c5d"
+    },
+    {
+      "path": "internal/api/daemon_intent_test.go",
+      "bytes": 42645,
+      "sha256": "ceba159caaaa4a8ac44be854442b11e4a8ca29ffde61afde0c4dab98f46681e7"
+    },
+    {
+      "path": "internal/api/manifest_test_remote_test.go",
+      "bytes": 21752,
+      "sha256": "9651552f70571e82c740892eb50aaa79340656b557bce8c77a4b5e11e621e786"
+    }
+  ],
+  "source_changes": [
+    {
+      "path": "internal/api/daemon_intent_test.go",
+      "preimage": {
+        "path": "internal/api/daemon_intent_test.go",
+        "bytes": 42382,
+        "sha256": "edeee5b1b4379b4847c9e86fba39531d2ef560391e69ce2eed259a117526b1e2",
+        "git_blob_sha": "ae25a6d52b5427d242606438f6c745a269d34b7e"
+      },
+      "postimage": {
+        "path": "internal/api/daemon_intent_test.go",
+        "bytes": 42645,
+        "sha256": "ceba159caaaa4a8ac44be854442b11e4a8ca29ffde61afde0c4dab98f46681e7",
+        "git_blob_sha": "9decb47d18eba33d54b4369e1f8df6975a2cc2d8"
+      },
+      "public_mode": "100644",
+      "hunks": 3,
+      "additions": 26,
+      "deletions": 13,
+      "reconstruction": "inverse delta.patch restores exact public preimage"
+    },
+    {
+      "path": "internal/api/manifest_test_remote_test.go",
+      "preimage": {
+        "path": "internal/api/manifest_test_remote_test.go",
+        "bytes": 21473,
+        "sha256": "14412387e453256f6ab953c84d161dad777cc5fd1cc3e481ed932009d85cce74",
+        "git_blob_sha": "f95462ebd0846ff161e53ab5b3d3b821239e8d7c"
+      },
+      "postimage": {
+        "path": "internal/api/manifest_test_remote_test.go",
+        "bytes": 21752,
+        "sha256": "9651552f70571e82c740892eb50aaa79340656b557bce8c77a4b5e11e621e786",
+        "git_blob_sha": "6a6334d3c6f436e33219edbc3b365f4db25918fc"
+      },
+      "public_mode": "100644",
+      "hunks": 3,
+      "additions": 19,
+      "deletions": 5,
+      "reconstruction": "inverse delta.patch restores exact public preimage"
+    }
+  ],
+  "derivation": {
+    "files": 2,
+    "hunks": 6,
+    "additions": 45,
+    "deletions": 18,
+    "exact_forward_replay": true,
+    "exact_reverse_replay": true,
+    "scoped_rules": 7,
+    "scoped_occurrences": 7,
+    "rules": [
+      {
+        "path": "internal/api/daemon_intent_test.go",
+        "scope": "$file",
+        "label": "describe hold through assertions and preserved fallback",
+        "before": "// holds the flock on a sibling goroutine for 2 s, calls\n// TryReadDaemonIntent with a 50 ms budget, and asserts the read\n",
+        "after": "// holds the flock until test cleanup (with a 2 s fallback), calls\n// TryReadDaemonIntent with a 50 ms budget, and asserts the read\n",
+        "expected_occurrences": 1
+      },
+      {
+        "path": "internal/api/daemon_intent_test.go",
+        "scope": "TestTryReadDaemonIntent_TimesOutWhenLockHeld",
+        "label": "document cleanup signal and original worker join",
+        "before": "\t// Hold the lock for 2 s on a sibling goroutine. The release\n\t// happens unconditionally; even if the test's assertions fail\n\t// the goroutine still unwinds cleanly within the 2 s window.\n",
+        "after": "\t// Keep the lock held through the assertions, then release and join\n\t// the original worker in cleanup. The existing 2 s fallback still\n\t// releases the lock if cleanup has not signalled it first.\n",
+        "expected_occurrences": 1
+      },
+      {
+        "path": "internal/api/daemon_intent_test.go",
+        "scope": "TestTryReadDaemonIntent_TimesOutWhenLockHeld",
+        "label": "single worker Unlock; cleanup signal, join and error observation",
+        "before": "\tholderDone := make(chan struct{})\n\tgo func() {\n\t\tdefer close(holderDone)\n\t\ttime.Sleep(2 * time.Second)\n\t\t_ = holder.Unlock()\n\t}()\n\tt.Cleanup(func() {\n\t\t// Defensive: ensure the holder releases even if the test\n\t\t// panics earlier than expected. Unlock is idempotent in the\n\t\t// \"already unlocked\" case at the gofrs/flock level.\n\t\t_ = holder.Unlock()\n\t\t<-holderDone\n\t})\n",
+        "after": "\treleaseHolder := make(chan struct{})\n\tholderDone := make(chan struct{})\n\tvar holderUnlockErr error\n\tgo func() {\n\t\tdefer close(holderDone)\n\t\tselect {\n\t\tcase <-releaseHolder:\n\t\tcase <-time.After(2 * time.Second):\n\t\t}\n\t\tholderUnlockErr = holder.Unlock()\n\t}()\n\tt.Cleanup(func() {\n\t\tclose(releaseHolder)\n\t\t<-holderDone\n\t\tif holderUnlockErr != nil {\n\t\t\tt.Errorf(\"holder unlock: %v\", holderUnlockErr)\n\t\t}\n\t})\n",
+        "expected_occurrences": 1
+      },
+      {
+        "path": "internal/api/daemon_intent_test.go",
+        "scope": "TestTryReadDaemonIntent_CorruptFileUnderLockContention",
+        "label": "single worker Unlock; cleanup signal, join and error observation",
+        "before": "\tholderDone := make(chan struct{})\n\tgo func() {\n\t\tdefer close(holderDone)\n\t\ttime.Sleep(2 * time.Second)\n\t\t_ = holder.Unlock()\n\t}()\n\tt.Cleanup(func() {\n\t\t_ = holder.Unlock()\n\t\t<-holderDone\n\t})\n",
+        "after": "\treleaseHolder := make(chan struct{})\n\tholderDone := make(chan struct{})\n\tvar holderUnlockErr error\n\tgo func() {\n\t\tdefer close(holderDone)\n\t\tselect {\n\t\tcase <-releaseHolder:\n\t\tcase <-time.After(2 * time.Second):\n\t\t}\n\t\tholderUnlockErr = holder.Unlock()\n\t}()\n\tt.Cleanup(func() {\n\t\tclose(releaseHolder)\n\t\t<-holderDone\n\t\tif holderUnlockErr != nil {\n\t\t\tt.Errorf(\"holder unlock: %v\", holderUnlockErr)\n\t\t}\n\t})\n",
+        "expected_occurrences": 1
+      },
+      {
+        "path": "internal/api/manifest_test_remote_test.go",
+        "scope": "$file",
+        "label": "describe unchanged deadline against held TLS handler",
+        "before": "// against a server that sleeps 2 s must fail fast.\n",
+        "after": "// against a server held until cleanup (with a 2 s fallback) must fail fast.\n",
+        "expected_occurrences": 1
+      },
+      {
+        "path": "internal/api/manifest_test_remote_test.go",
+        "scope": "TestSendRemoteInitialize_ScrubbedErrorPreservesChain",
+        "label": "release real TLS handler before joining original server; preserve 2 s fallback",
+        "before": "\tsrv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {\n\t\ttime.Sleep(2 * time.Second)\n\t}))\n\tdefer srv.Close()\n",
+        "after": "\treleaseHandler := make(chan struct{})\n\tsrv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {\n\t\tselect {\n\t\tcase <-releaseHandler:\n\t\tcase <-time.After(2 * time.Second):\n\t\t}\n\t}))\n\tdefer func() {\n\t\tclose(releaseHandler)\n\t\tsrv.Close()\n\t}()\n",
+        "expected_occurrences": 1
+      },
+      {
+        "path": "internal/api/manifest_test_remote_test.go",
+        "scope": "TestSendRemoteInitialize_RespectsContextDeadline",
+        "label": "release real TLS handler before joining original server; preserve 2 s fallback",
+        "before": "\tsrv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {\n\t\ttime.Sleep(2 * time.Second)\n\t\t_, _ = w.Write([]byte(`{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{}}`))\n\t}))\n\tdefer srv.Close()\n",
+        "after": "\treleaseHandler := make(chan struct{})\n\tsrv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {\n\t\tselect {\n\t\tcase <-releaseHandler:\n\t\tcase <-time.After(2 * time.Second):\n\t\t}\n\t\t_, _ = w.Write([]byte(`{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{}}`))\n\t}))\n\tdefer func() {\n\t\tclose(releaseHandler)\n\t\tsrv.Close()\n\t}()\n",
+        "expected_occurrences": 1
+      }
+    ]
+  },
+  "preserved_contract": {
+    "original_assertions_byte_identical": true,
+    "flock_call_ms": 50,
+    "flock_existing_wall_cap_ms": 200,
+    "tls_context_ms": [
+      100,
+      200
+    ],
+    "tls_existing_wall_cap_ms": 1000,
+    "worker_and_handler_fallback_seconds": 2,
+    "real_flock_and_tls_requests": true,
+    "original_worker_and_server_join": true,
+    "single_worker_unlock_with_error_observation": true,
+    "release_only_on_cleanup_or_original_fallback": true,
+    "no_skip_or_mock": true,
+    "full_commands_budgets_and_gates_unchanged": true
+  },
+  "validation": {
+    "public_size_sha256_git_blob_match": true,
+    "exact_scoped_forward_inverse": true,
+    "exact_unified_forward_inverse": true,
+    "native_tests": false,
+    "gofmt": false,
+    "performance_after_change": null,
+    "independent_root_review_required": true
+  },
+  "encoding": "UTF-8 without BOM; LF with final newline"
+}

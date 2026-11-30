@@ -81,6 +81,28 @@ go test -tags=test_state_path_env -count=1 -timeout 5m ./internal/api/ ./interna
 
 Оба PR остаются Draft; merge не выполнялся. Этот срез подготовлен для обновления отчёта и PR.
 
+### Продолжение 30 ноября 2026: восстановлен доступ к Wave
+
+Состав Source14/C55: 4892 файла, Producer10 PASS/CLOSED и Stage85 PASS/CLOSED; это подготовка, не полная квалификация. Исторические Source13/r13 и r12 сохраняют FAIL/UNKNOWN. Обе обязательные команды и 44 наблюдения остаются открытыми.
+
+Последний r14/full-final-v7 был прерван аварийной перезагрузкой Windows 29 ноября в 17:07 UTC (Kernel-Power 41, EventLog 6008, bugcheck 0x50). Исходный parent сохранил running без terminal exit, outer и основной receipt отсутствуют по известным путям. Итог UNKNOWN_INTERRUPTED, причина системного сбоя UNKNOWN; кеш r14 не принимается. Новый прогон не запускался. Это не результат исполнения тестов и не доказательство корректного закрытия исходных владельцев.
+
+Сохранён [объединённый пакет закрытых доказательств](../../docs/modernization/verification/acceptance-producer8-runtime-v5-20261129/README.md): 550 файлов / 104723490 B, base 416 и tail 158 восстановленных оригиналов. Его состав и исходные статусы не изменены. [Снимок границы r14](../../docs/modernization/verification/acceptance-producer8-runtime-v5-receiving-20261130/r14-interruption.json) сохраняет идентичность parent и наблюдение системного журнала. Файловая публикация и последующая уборка требуют успешного штатного gate и обратного чтения. Уникальные и UNKNOWN данные сохраняются.
+
+Следующий шаг: локализовать причину исходного отказа code push21 без обхода gate, сохранить исправления C55 и новое закрытое продолжение Source14, затем выполнить обе исходные команды в пригодной изолированной среде. Не повторять успешный Producer10 без новой причины; прежний отдельный expected-refusal остаётся UNIDENTIFIED, а новый wrong-SHA сценарий NOT_RUN до 44 PASS.
+
+**Публикационная подготовка Stage72: FAIL/CLOSED.** На записи пакета получен OSError 28 (D: без свободного места), commit/push не начаты. Основной receipt сохранил RUNNING, но original parent и четыре начатые команды с восемью читателями завершены; два исходных SHA последней команды отсутствовали, вновь измеренные SHA не подменяют их. Сохранена [квитанция отказа и уборки](../../docs/modernization/verification/acceptance-producer8-runtime-v5-receiving-20261130/stage72-disk-full.json). Все 19 неполных/точных воспроизводимых копий (1123012 B) перемещены в разрешённый временный trash после проверки префиксов оригинала; пустой apply-каталог также перемещён. Отчёт и оригинальный пакет не изменены.
+
+Освобождено место переносом четырёх ранее принятых синтетических файлов (268435456 B) из обычного trash во временный trash, [квитанция](../../docs/modernization/verification/acceptance-producer8-runtime-v5-receiving-20261130/stage78-trash-relocation.json). Уникальное, рабочие исходники и UNKNOWN не перемещались; постоянного удаления не было. Для повторной полной сборки и регрессии свободного места ещё недостаточно.
+
+### Диагностика публикации и исправленное представление, 30 ноября 2026
+
+Stage87 PASS/CLOSED: четыре команды и восемь captures. Push21 локализован: три прежних синтетических password-sentinel в internal/api/register_test.go, точно присутствуют в публичной основе ac5. Push22: 19 находок в пяти архивных payloads; два тестовых заголовка, тестовый пароль и два полных тестовых пути имеют точные публичные beforeimages. [Координаты кода](../../docs/modernization/verification/acceptance-producer8-runtime-v5-receiving-20261130/push-code-diagnostic.json), [координаты архива](../../docs/modernization/verification/acceptance-producer8-runtime-v5-receiving-20261130/push-docs-diagnostic.json), [приёмка диагностики](../../docs/modernization/verification/acceptance-producer8-runtime-v5-receiving-20261130/stage87-disclosure-receiving.json).
+
+Публичное представление архива содержит 551 файл (добавлена одна запись provenance). 19 синтетических occurrences представлены пятью явными ролями с точными ссылками на опубликованные тестовые исходники. Все 416 оригинальных identity tuples и 411 неизменённых binding rows сохранены; пять затронутых оригиналов восстановлены и побайтно проверены отдельно. [Граница редактирования](../../docs/modernization/verification/acceptance-producer8-runtime-v5-20261129/public-fixture-redaction.json). Сканер и policy не изменялись; исходный Push22 остаётся FAIL/CLOSED. Новый публичный результат требует штатной проверки передачи. Code push21 остаётся отдельным блокером, исходные C55 и все тестовые статусы не изменены.
+
+D: после восстановления доступа наблюдалось около 1.45 GiB свободного места; один лишь закрытый donor Go-cache требует более 3 GB. Полный запуск не повторялся.
+
 <!-- full-v6-closure-and-preparation-20261128:end -->
 # План повышения качества и сокращения очереди PR mcp-local-hub
 

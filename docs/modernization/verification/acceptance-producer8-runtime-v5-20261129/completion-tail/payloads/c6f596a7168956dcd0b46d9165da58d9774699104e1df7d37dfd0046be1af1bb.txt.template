@@ -1,0 +1,46 @@
+{
+  "schema": "original-literal-successor-parent-v1",
+  "state": "received",
+  "source_commit": "55c156c2f7b74ef38baccf33750b9dce0bcbf2d8",
+  "runtime_manifest": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v6\\runtime-manifest.json",
+    "sha256": "5f9f62cd43fb392f8ad2c2fe7694cc8f11072f0c73a8f9a75220def8ce1e9f9f"
+  },
+  "configuration": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v6\\runtime-inputs.json",
+    "sha256": "b100f2a2ddb917b9ccf8578dce45830570c64898370d1096819813e887fb911b"
+  },
+  "argv": [
+    "@@RECOVERY_FINAL_COMPLETION_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe",
+    "-I",
+    "-S",
+    "-B",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v6\\driver_successor.py",
+    "--name",
+    "full-final-v6",
+    "--commit",
+    "55c156c2f7b74ef38baccf33750b9dce0bcbf2d8"
+  ],
+  "cwd": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1",
+  "outside_enclosing_job": true,
+  "terminal_exit_received": true,
+  "deadline_exceeded": false,
+  "parent_capture_files_closed": true,
+  "physical_complete": false,
+  "stdout": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\full-final-v6-parent.stdout.txt",
+  "stderr": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\full-final-v6-parent.stderr.txt",
+  "original_failure_reclassified": false,
+  "original_pid": 105388,
+  "exit_code": 1,
+  "seconds": 980.0703249999788,
+  "child_status": "FAIL",
+  "commands_quiescent": false,
+  "child_schema": "literal-go-prepush-gate-v1",
+  "candidate_commit": "55c156c2f7b74ef38baccf33750b9dce0bcbf2d8",
+  "literal_pre_push_commands_passed": false,
+  "original_receipt": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r13\\full-final-v6\\receipt.json",
+    "sha256": "1cf13f0b5eb9336178ffc16a76f0b23b10b200c7d75a7fcee4f30d5ab4bcd955"
+  },
+  "status": "FAIL"
+}

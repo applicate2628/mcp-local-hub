@@ -1,0 +1,403 @@
+{
+  "schema": "targeted-serena-repair-private-capture-proposal-v1",
+  "status": "PROPOSED_ONLY",
+  "applied": false,
+  "tested": false,
+  "source": {
+    "repository": "applicate2628/mcp-local-hub",
+    "commit": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+    "tree": "150e7f079b0133d9436f8bc03f4256b3be1ef195",
+    "source_kind": "fixed public GitHub bytes",
+    "working_source_read": false
+  },
+  "parent_supplied_failure_evidence": {
+    "scope": "four closed original invocations only; diagnostic DATA PASS, originals FAIL/CLOSED",
+    "receiving_filename": "four-package-r12-root-receiving-v1.json",
+    "bytes": 4567748,
+    "sha256": "32a55e6642d05b79bcc29c2789bbdf4994254c8bde1f49254612a87bc614d337",
+    "independently_read_by_candidate_author": false,
+    "findings": [
+      {
+        "test": "TestTargetedSerenaRepair_OriginalOwnerAndTargetRefusalsPreserveBytes",
+        "line": 1261,
+        "reported": "preview classification unexpected"
+      },
+      {
+        "test": "TestTargetedSerenaRepair_OriginalPreparationFailureAfterUnlockedCapture",
+        "line": 1344,
+        "reported": "calls=0; Outcome=error; SERENA_REPAIR_STATE_ROOT_DRIFT"
+      },
+      {
+        "test": "TestTargetedSerenaRepair_RepeatLegacyAndPendingRemainDistinct",
+        "line": 1365,
+        "reported": "matching metadata repeat attempted preparation"
+      }
+    ]
+  },
+  "files": [
+    {
+      "path": "internal/api/serena_intent_repair.go",
+      "mode": "100644",
+      "preimage": {
+        "bytes": 59408,
+        "sha256": "fd2018fce6b9afd14ab369c1fb396396fc118fa1556cb2ee9ef2336e151e512f",
+        "git_blob": "da1deebec53810322af7a385656c2abfbb244ab6"
+      },
+      "postimage": {
+        "bytes": 61429,
+        "sha256": "a23e0c103aab1a7998ec55baac4d4ae498ff6cec70a45e2e55db50104d727406",
+        "git_blob": "1626be8c30e35a7ba623a3a4e43b111af1c83c6e"
+      },
+      "preimage_public_tree_exact": true,
+      "new_path_absent_in_public_tree": false
+    },
+    {
+      "path": "internal/api/serena_intent_repair_test.go",
+      "mode": "100644",
+      "preimage": {
+        "bytes": 56043,
+        "sha256": "b1d642bfa4bf5e176b6e67a91b9536c6331cb2c23a598397125cf5c06d81ebf3",
+        "git_blob": "0aba0c2dc2ac8c3fc6c60d91684e48d33c4ce7ab"
+      },
+      "postimage": {
+        "bytes": 57584,
+        "sha256": "14a334c7cce268fbfda1cc5043456a8571a39d1c9a39aebad4c6fe63f8b0abf9",
+        "git_blob": "987c227ca6bc7546ab7e84aecef3338033148218"
+      },
+      "preimage_public_tree_exact": true,
+      "new_path_absent_in_public_tree": false
+    },
+    {
+      "path": "internal/api/serena_intent_repair_native_root_windows_test.go",
+      "mode": "100644",
+      "preimage": null,
+      "postimage": {
+        "bytes": 1876,
+        "sha256": "b095fc63b9dc1f72ad9cc70f68f970180d6df928ca3865798ef666f4293697c0",
+        "git_blob": "25b3d8f841e2bf93e5ea68019691291bfa884618"
+      },
+      "preimage_public_tree_exact": null,
+      "new_path_absent_in_public_tree": true
+    }
+  ],
+  "exact_derivation": {
+    "literal_rules": 17,
+    "replacement_occurrences": 23,
+    "new_files": 1,
+    "forward_equal": true,
+    "reverse_equal": true,
+    "unified_patch_forward_equal": true,
+    "unified_patch_reverse_equal": true,
+    "rules": [
+      {
+        "path": "internal/api/serena_intent_repair.go",
+        "id": "private_capture_types",
+        "old": "// ReconcileSerenaIntentForSupervisor prepares only an explicitly applied, exact\n",
+        "new": "// serenaRepairCaptureOperations is fixed by the public entry for each call.\n// Unit workflow tests can bind their own root and real private-file reads\n// without manufacturing native observations or publication authority.\ntype serenaRepairCaptureOperations struct {\n\tresolveRoot  func(context.Context) (string, error)\n\treadIntent   func(*serenaSupervisorRepair, string, int64) (serenaRepairIntentCapture, error)\n\treadManifest func(*serenaSupervisorRepair, string, int64) ([]byte, error)\n}\n\n// readErr is handled after the common preimage check; the separate operation\n// error preserves refusals that must return before that check.\ntype serenaRepairIntentCapture struct {\n\traw     []byte\n\tdefined bool\n\treadErr error\n}\n\n// ReconcileSerenaIntentForSupervisor prepares only an explicitly applied, exact\n",
+        "occurrences": 1
+      },
+      {
+        "path": "internal/api/serena_intent_repair.go",
+        "id": "fixed_public_native_bindings",
+        "old": "func (a *API) ReconcileSerenaIntentForSupervisor(ctx context.Context, stateDir string, supervisor *SupervisorLock, target ReconcileTarget, apply bool) (result SerenaIntentRepairResult, invocation *PreparedSerenaConsumerInvocation, err error) {\n\tselection := &serenaSupervisorRepair{ctx: ctx, supervisor: supervisor, target: target}\n",
+        "new": "func (a *API) ReconcileSerenaIntentForSupervisor(ctx context.Context, stateDir string, supervisor *SupervisorLock, target ReconcileTarget, apply bool) (result SerenaIntentRepairResult, invocation *PreparedSerenaConsumerInvocation, err error) {\n\treturn a.reconcileSerenaIntentForSupervisorWithCapture(ctx, stateDir, supervisor, target, apply, serenaRepairCaptureOperations{\n\t\tresolveRoot:  resolveOriginalSerenaRepairRoot,\n\t\treadIntent:   readOriginalSerenaRepairIntent,\n\t\treadManifest: readOriginalSerenaRepairManifest,\n\t})\n}\n\nfunc (a *API) reconcileSerenaIntentForSupervisorWithCapture(ctx context.Context, stateDir string, supervisor *SupervisorLock, target ReconcileTarget, apply bool, capture serenaRepairCaptureOperations) (result SerenaIntentRepairResult, invocation *PreparedSerenaConsumerInvocation, err error) {\n\tselection := &serenaSupervisorRepair{ctx: ctx, supervisor: supervisor, target: target, capture: capture}\n",
+        "occurrences": 1
+      },
+      {
+        "path": "internal/api/serena_intent_repair.go",
+        "id": "per_call_capture_field",
+        "old": "type serenaSupervisorRepair struct {\n\tctx                    context.Context\n",
+        "new": "type serenaSupervisorRepair struct {\n\tctx                    context.Context\n\tcapture                serenaRepairCaptureOperations\n",
+        "occurrences": 1
+      },
+      {
+        "path": "internal/api/serena_intent_repair.go",
+        "id": "common_root_equality_native_adapter",
+        "old": "\troot, observation, err := ResolveDaemonStateDirObserved(s.ctx)\n\tif err != nil {\n\t\treturn err\n\t}\n\tif err = observation.Validate(s.ctx, root); err != nil {\n\t\treturn err\n\t}\n",
+        "new": "\troot, err := s.capture.resolveRoot(s.ctx)\n\tif err != nil {\n\t\treturn err\n\t}\n",
+        "occurrences": 1
+      },
+      {
+        "path": "internal/api/serena_intent_repair.go",
+        "id": "extract_exact_native_resolve_validate",
+        "old": "// Publication rechecks only the mutable original lock state; native self/root\n",
+        "new": "func resolveOriginalSerenaRepairRoot(ctx context.Context) (string, error) {\n\troot, observation, err := ResolveDaemonStateDirObserved(ctx)\n\tif err != nil {\n\t\treturn \"\", err\n\t}\n\tif err = observation.Validate(ctx, root); err != nil {\n\t\treturn \"\", err\n\t}\n\treturn root, nil\n}\n\n// Publication rechecks only the mutable original lock state; native self/root\n",
+        "occurrences": 1
+      },
+      {
+        "path": "internal/api/serena_intent_repair.go",
+        "id": "manifest_capture_call",
+        "old": "\t\tdata, reader, readErr := ReadStateFileInodeAnchoredObserved(s.ctx, selected, cap)\n\t\ts.readers = append(s.readers, reader)\n\t\tif reader == nil {\n\t\t\treturn data, errors.Join(readErr, errors.New(\"SERENA_REPAIR_MANIFEST_READER_MISSING\"))\n\t\t}\n\t\tif readErr != nil {\n\t\t\treturn data, readErr\n\t\t}\n\t\treturn data, reader.Validate(s.ctx, selected, cap, data, preparedSerenaHash(data))\n",
+        "new": "\t\treturn s.capture.readManifest(s, selected, cap)\n",
+        "occurrences": 1
+      },
+      {
+        "path": "internal/api/serena_intent_repair.go",
+        "id": "native_read_adapters",
+        "old": "func (s *serenaSupervisorRepair) publish(lease *StateFileObservedLease",
+        "new": "func readOriginalSerenaRepairManifest(s *serenaSupervisorRepair, path string, cap int64) ([]byte, error) {\n\tdata, reader, readErr := ReadStateFileInodeAnchoredObserved(s.ctx, path, cap)\n\ts.readers = append(s.readers, reader)\n\tif reader == nil {\n\t\treturn data, errors.Join(readErr, errors.New(\"SERENA_REPAIR_MANIFEST_READER_MISSING\"))\n\t}\n\tif readErr != nil {\n\t\treturn data, readErr\n\t}\n\treturn data, reader.Validate(s.ctx, path, cap, data, preparedSerenaHash(data))\n}\n\nfunc readOriginalSerenaRepairIntent(s *serenaSupervisorRepair, path string, cap int64) (serenaRepairIntentCapture, error) {\n\traw, reader, readErr := ReadStateFileInodeAnchoredObserved(s.ctx, path, cap)\n\ts.readers = append(s.readers, reader)\n\tif reader == nil {\n\t\treturn serenaRepairIntentCapture{}, errors.Join(readErr, errors.New(\"SERENA_REPAIR_INTENT_READER_MISSING\"))\n\t}\n\tcapture := serenaRepairIntentCapture{raw: raw, defined: readErr == nil}\n\tif readErr != nil {\n\t\tif absentErr := reader.ValidateAbsence(s.ctx, path, StateFileReadLeafNotFound); absentErr != nil {\n\t\t\treturn serenaRepairIntentCapture{}, errors.Join(readErr, absentErr)\n\t\t}\n\t\tcapture.readErr = os.ErrNotExist\n\t} else {\n\t\tcapture.readErr = reader.Validate(s.ctx, path, cap, raw, preparedSerenaHash(raw))\n\t}\n\treturn capture, nil\n}\n\nfunc (s *serenaSupervisorRepair) publish(lease *StateFileObservedLease",
+        "occurrences": 1
+      },
+      {
+        "path": "internal/api/serena_intent_repair.go",
+        "id": "intent_capture_keep_decode_preimage_order",
+        "old": "\t\tvar raw []byte\n\t\tvar reader *StateFileReadObservation\n\t\tcap := stateFileReadCapBytes(intentPath)\n\t\traw, reader, rerr = ReadStateFileInodeAnchoredObserved(selection.ctx, intentPath, cap)\n\t\tselection.readers = append(selection.readers, reader)\n\t\tif reader == nil {\n\t\t\treturn failedSerenaIntentRepairResult(errors.Join(rerr, errors.New(\"SERENA_REPAIR_INTENT_READER_MISSING\")))\n\t\t}\n\t\tdefined := rerr == nil\n\t\tif rerr != nil {\n\t\t\tif absentErr := reader.ValidateAbsence(selection.ctx, intentPath, StateFileReadLeafNotFound); absentErr != nil {\n\t\t\t\treturn failedSerenaIntentRepairResult(errors.Join(rerr, absentErr))\n\t\t\t}\n\t\t\trerr = os.ErrNotExist\n\t\t} else if rerr = reader.Validate(selection.ctx, intentPath, cap, raw, preparedSerenaHash(raw)); rerr == nil {\n\t\t\tintent, rerr = decodeOriginalSupervisorIntentFile(intentPath, raw)\n\t\t}\n",
+        "new": "\t\tcapture, captureErr := selection.capture.readIntent(selection, intentPath, stateFileReadCapBytes(intentPath))\n\t\tif captureErr != nil {\n\t\t\treturn failedSerenaIntentRepairResult(captureErr)\n\t\t}\n\t\traw, defined := capture.raw, capture.defined\n\t\trerr = capture.readErr\n\t\tif rerr == nil {\n\t\t\tintent, rerr = decodeOriginalSupervisorIntentFile(intentPath, raw)\n\t\t}\n",
+        "occurrences": 1
+      },
+      {
+        "path": "internal/api/serena_intent_repair_test.go",
+        "id": "explicit_real_file_unit_capture",
+        "old": "// Targeted producer refusals use real file/registry/singleton owners. The\n// preparation assembly below returns an original controlled failure; it does\n// not manufacture a ready record, runtime binding or consumer invocation.\n",
+        "new": "// These unit workflow tests bind an explicit fixture root and read real files\n// through the existing strict inode-anchored reader. They do not manufacture\n// native root/read observations or claim canonical-root integration.\n// Registry/singleton ownership, capture locks, target validation and the\n// preparation failure remain real; no ready record or invocation is issued.\nfunc targetedSerenaRepairUnitCapture(root string) serenaRepairCaptureOperations {\n\treadFile := func(s *serenaSupervisorRepair, path string, cap int64) ([]byte, error) {\n\t\tif err := s.ctx.Err(); err != nil {\n\t\t\treturn nil, err\n\t\t}\n\t\trelative, err := filepath.Rel(root, path)\n\t\tif err != nil || filepath.IsAbs(relative) || relative == \"..\" || strings.HasPrefix(relative, \"..\"+string(filepath.Separator)) {\n\t\t\treturn nil, errors.New(\"unit repair capture escaped its fixture root\")\n\t\t}\n\t\traw, err := readStateFileInodeAnchoredWithOptions(path, func() bool { return true }, cap, false, false, nil, nil)\n\t\treturn raw, errors.Join(err, s.ctx.Err())\n\t}\n\treturn serenaRepairCaptureOperations{\n\t\tresolveRoot: func(ctx context.Context) (string, error) { return root, ctx.Err() },\n\t\treadIntent: func(s *serenaSupervisorRepair, path string, cap int64) (serenaRepairIntentCapture, error) {\n\t\t\traw, err := readFile(s, path, cap)\n\t\t\tif err != nil {\n\t\t\t\treturn serenaRepairIntentCapture{}, err\n\t\t\t}\n\t\t\treturn serenaRepairIntentCapture{raw: raw, defined: true}, nil\n\t\t},\n\t\treadManifest: readFile,\n\t}\n}\n\n",
+        "occurrences": 1
+      },
+      {
+        "path": "internal/api/serena_intent_repair_test.go",
+        "id": "unit_owner_test_name",
+        "old": "func TestTargetedSerenaRepair_OriginalOwnerAndTargetRefusalsPreserveBytes(",
+        "new": "func TestTargetedSerenaRepair_UnitOwnerAndTargetRefusalsPreserveBytes(",
+        "occurrences": 1
+      },
+      {
+        "path": "internal/api/serena_intent_repair_test.go",
+        "id": "unit_preparation_test_name",
+        "old": "func TestTargetedSerenaRepair_OriginalPreparationFailureAfterUnlockedCapture(",
+        "new": "func TestTargetedSerenaRepair_UnitPreparationFailureAfterUnlockedCapture(",
+        "occurrences": 1
+      },
+      {
+        "path": "internal/api/serena_intent_repair_test.go",
+        "id": "unit_repeat_test_name",
+        "old": "func TestTargetedSerenaRepair_RepeatLegacyAndPendingRemainDistinct(",
+        "new": "func TestTargetedSerenaRepair_UnitRepeatLegacyAndPendingRemainDistinct(",
+        "occurrences": 1
+      },
+      {
+        "path": "internal/api/serena_intent_repair_test.go",
+        "id": "bind_unit_operations_per_fixture",
+        "old": "\troot, target, lock := targetedSerenaRepairFixture(t)\n",
+        "new": "\troot, target, lock := targetedSerenaRepairFixture(t)\n\tcapture := targetedSerenaRepairUnitCapture(root)\n",
+        "occurrences": 3
+      },
+      {
+        "path": "internal/api/serena_intent_repair_test.go",
+        "id": "unit_target_call",
+        "old": ".ReconcileSerenaIntentForSupervisor(ctx, root, tc.owner, tc.selected, true)",
+        "new": ".reconcileSerenaIntentForSupervisorWithCapture(ctx, root, tc.owner, tc.selected, true, capture)",
+        "occurrences": 1
+      },
+      {
+        "path": "internal/api/serena_intent_repair_test.go",
+        "id": "unit_cancel_call",
+        "old": ".ReconcileSerenaIntentForSupervisor(canceled, root, lock, target, true)",
+        "new": ".reconcileSerenaIntentForSupervisorWithCapture(canceled, root, lock, target, true, capture)",
+        "occurrences": 1
+      },
+      {
+        "path": "internal/api/serena_intent_repair_test.go",
+        "id": "unit_preview_call",
+        "old": ".ReconcileSerenaIntentForSupervisor(ctx, root, lock, target, false)",
+        "new": ".reconcileSerenaIntentForSupervisorWithCapture(ctx, root, lock, target, false, capture)",
+        "occurrences": 1
+      },
+      {
+        "path": "internal/api/serena_intent_repair_test.go",
+        "id": "unit_apply_calls",
+        "old": ".ReconcileSerenaIntentForSupervisor(ctx, root, lock, target, true)",
+        "new": ".reconcileSerenaIntentForSupervisorWithCapture(ctx, root, lock, target, true, capture)",
+        "occurrences": 5
+      }
+    ]
+  },
+  "scope": {
+    "production_files_changed": 1,
+    "existing_test_files_changed": 1,
+    "new_windows_test_files": 1,
+    "source_file_delta": 1,
+    "source_total_byte_delta": 5438,
+    "test_root_mapping": [
+      {
+        "old": "TestTargetedSerenaRepair_OriginalOwnerAndTargetRefusalsPreserveBytes",
+        "current": "TestTargetedSerenaRepair_UnitOwnerAndTargetRefusalsPreserveBytes",
+        "scope": "unit workflow with actual private file IO and native singleton/process identity; not native canonical-root/read-observation proof"
+      },
+      {
+        "old": "TestTargetedSerenaRepair_OriginalPreparationFailureAfterUnlockedCapture",
+        "current": "TestTargetedSerenaRepair_UnitPreparationFailureAfterUnlockedCapture",
+        "scope": "unit workflow with actual private file IO and native singleton/process identity; not native canonical-root/read-observation proof"
+      },
+      {
+        "old": "TestTargetedSerenaRepair_RepeatLegacyAndPendingRemainDistinct",
+        "current": "TestTargetedSerenaRepair_UnitRepeatLegacyAndPendingRemainDistinct",
+        "scope": "unit workflow with actual private file IO and native singleton/process identity; not native canonical-root/read-observation proof"
+      }
+    ],
+    "new_native_negative_root": "TestTargetedSerenaRepair_PublicNativeRootRejectsFixtureOverride",
+    "mandatory_44_names_unchanged": true
+  },
+  "rationale": {
+    "private_operations": "one per-invocation value with resolveRoot/readIntent/readManifest; public entry constructs fixed original adapters",
+    "why_three": "Root-only substitution leaves the original observed read policy resolving and reading the canonical state root",
+    "why_capture_result": "Preserve early reader/absence refusals separately from validated-read/decode errors, keeping preimage-check priority and original error wrapping",
+    "native_boundary": "No flag, environment/global substitution, exported hook or synthetic observation; existing native Resolve/Validate/read/ValidateAbsence and retained original readers remain in production adapters",
+    "unit_read": "Existing strict inode-anchored reader, original byte cap, no audit sink and consume=false, fixture-root lexical check, context checked before/after. Seeded existing intent only; no synthetic absence or observed closure proof."
+  },
+  "preservation": {
+    "rule_forward_reverse_exact": true,
+    "unified_patch_forward_reverse_exact": true,
+    "public_signature_unchanged": true,
+    "fixed_native_operations_only_in_public_entry": true,
+    "body_after_selection_initialization_byte_identical": true,
+    "body_pin": {
+      "bytes": 3081,
+      "sha256": "ed335ad227e36e993a57030cae93dea0cd442c4dd39381631e485fdfd13c8904"
+    },
+    "preserved_functions": [
+      {
+        "declaration": "func (s *serenaSupervisorRepair) validateHeldSupervisor(",
+        "bytes": 324,
+        "sha256": "d4dd099a647129ed2080211779123fd7506ea1428cca9944441cfe0c2c23a3e4",
+        "byte_identical": true
+      },
+      {
+        "declaration": "func (s *serenaSupervisorRepair) validateRow(",
+        "bytes": 861,
+        "sha256": "01c9253f7a1c130878d1bddbb07de14f31fd241698b59e6da7f7494aeb3ec6e6",
+        "byte_identical": true
+      },
+      {
+        "declaration": "func (s *serenaSupervisorRepair) publish(",
+        "bytes": 1907,
+        "sha256": "ede3e35efd6b0138c5e58c7632e2957ecae213c64843abf0d364fcf1985ac8cc",
+        "byte_identical": true
+      },
+      {
+        "declaration": "func (s *serenaSupervisorRepair) beforeSHA(",
+        "bytes": 134,
+        "sha256": "cd2a411cf8f69705cbbb9d82a1311d9633b629e88156b0c406ccf8a859783cb8",
+        "byte_identical": true
+      }
+    ],
+    "existing_test_assertion_lines": 172,
+    "assertion_lines_identical": true,
+    "existing_deadline_and_preparation_count_lines_identical": true,
+    "native_context_and_source_checks_preserved": true,
+    "new_fake_observation_construction": false,
+    "new_global_or_environment_bypass": false,
+    "no_native_run": true,
+    "no_go_or_git_or_gofmt_or_ast": true,
+    "no_source_checkout_edits": true
+  },
+  "native_negative": {
+    "public_entry_used": true,
+    "real_ResolveDaemonStateDirObserved_and_Validate": true,
+    "ordinary_override_still_set": true,
+    "expected_error": "SERENA_REPAIR_STATE_ROOT_DRIFT",
+    "original_intent_and_registry_bytes_unchanged_asserted": true,
+    "canonical_state_file_access_reached": false,
+    "known_folder_flags": 0,
+    "create_flag": false,
+    "filesystem_writes_scope": "Existing HardenedTempDir fixture only; root-owned harness must keep TEMP/TMP/TMPDIR/GOTMPDIR in approved D area. No environment relocation added.",
+    "api_constructor": "NewAPI allocates State/event bus and timestamps only; no path lookup or file write in its constructor."
+  },
+  "unchanged_dependencies": [
+    {
+      "path": "internal/api/no_client_config_contract_test.go",
+      "bytes": 9391,
+      "sha256": "4fb8c57ad41319343ae5370130960e23b9e4ddf2bcb4ccc129d8e4daab416167",
+      "git_blob": "189e8fceca1a62d2ec5dc393a622d52d701e91bc",
+      "public_commit": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893"
+    },
+    {
+      "path": "internal/api/install.go",
+      "bytes": 212522,
+      "sha256": "be0f52f06c24a93a30d008b18a6c44b5eee76a73da09d8731902b48874ebe46c",
+      "git_blob": "bb45b6e98e4f040934fb68d366c5e1ba7001169a",
+      "public_commit": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893"
+    },
+    {
+      "path": "internal/api/readiness.go",
+      "bytes": 67286,
+      "sha256": "28b73fee3d183a5cb428a94044d98f000497ceb8471526aed225a6dbf5312026",
+      "git_blob": "14ed40e1a809a5fa0b86db8c1f92fd4356cbf97c",
+      "public_commit": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893"
+    },
+    {
+      "path": "internal/api/admission_check.go",
+      "bytes": 41277,
+      "sha256": "a7a8e3a907a591915cc05cb8e9d39f15359dafbcc7bff55f4a13bd54b21041dc",
+      "git_blob": "949577edf1874e733e13b2ba8e0a03d35e347ea7",
+      "public_commit": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893"
+    },
+    {
+      "path": "internal/api/runtime_product_interlock.go",
+      "bytes": 1280,
+      "sha256": "6e534cbf6d252e126984be5467fa2ab0862c3eefd1c1235deefe9a1d72eff95a",
+      "git_blob": "8f48b13e87ce71138904f6b1db111e385ee9be87",
+      "public_commit": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893"
+    },
+    {
+      "path": "internal/api/hub_mcp_state_read_inode_posix.go",
+      "bytes": 11771,
+      "sha256": "689522be965f802abee0961589b83d0c1e4e3c933b3e20eadd207ad30cc3e61b",
+      "git_blob": "b785ab8312dc37fcf14b3a8ae104bef53d538f39"
+    },
+    {
+      "path": "internal/api/state_dir_resolution_observed_windows.go",
+      "bytes": 5642,
+      "sha256": "2d69ded66a4d0d8fc9e4491ff3986d7522c3810fd0645cc3ccdba89603890b27",
+      "git_blob": "045902a8e93af9c4395e876275bd53d28cce587f"
+    },
+    {
+      "path": "internal/api/state_dir_resolution_observed.go",
+      "bytes": 3092,
+      "sha256": "53e69f25ea9fa23c0e94e975beebf24d985881635366a4c5846b820eadd1a234",
+      "git_blob": "4d17e680e55d2b8aa9652206909df9b0a44f0b18"
+    },
+    {
+      "path": "internal/api/supervisor_lock.go",
+      "bytes": 22829,
+      "sha256": "222c4522ca19945151d539154170a47c15717f8957ab4710c67ccbb2e01e8d6a",
+      "git_blob": "1022c0512b1e4c5d0969c83a5e869a6ea4f808e5"
+    },
+    {
+      "path": "internal/api/state_read_observation.go",
+      "bytes": 15142,
+      "sha256": "42905bbce9d66006c6200dab827d8d4c199967cc0b4d8ad2e6d705d696f7d903",
+      "git_blob": "6ee914cf02d3d61a447aea384b7304319685e1ff"
+    },
+    {
+      "path": "internal/api/state_read_policy_observation.go",
+      "bytes": 6629,
+      "sha256": "dbb3e46d7e5f6438cc09805c936fd596a0a1fa2771a66ca2a08752efb485f298",
+      "git_blob": "aff4bc7455f446dcd4d66f783b8f5ed30271eb20"
+    },
+    {
+      "path": "internal/api/state_file_observed_lease.go",
+      "bytes": 7234,
+      "sha256": "621c96eefdce60db50d5345aeb01227410585364d3eb1b88654f16b201a8335a",
+      "git_blob": "15e11ac8bd4ab19e1d0374020c081f6f34b10882"
+    },
+    {
+      "path": "internal/api/hub_mcp_state_read_inode_windows.go",
+      "bytes": 16896,
+      "sha256": "bd2a4063b72fee4f2bbbf5216003d78dc16fa93e9016628d02bd3ee02290bf18",
+      "git_blob": "a195ce33e11c5a0090f00a4d6df535094bcac318"
+    },
+    {
+      "path": "internal/api/api.go",
+      "bytes": 6178,
+      "sha256": "69d481efbd45306ab91541d9361e91efbcb8063be10fdb808e3a5e845e5e0606",
+      "git_blob": "938adb8bce844805a0c431ef88e0195c9e454b38"
+    }
+  ],
+  "limitations": [
+    "No positive native canonical-root integration or publication acceptance is claimed by the three unit tests.",
+    "No original StateFileReadObservation or StateDirResolutionObservation is constructed by the unit adapter. It returns ordinary values and cannot qualify native closure.",
+    "The unit reader retains legacy strict native IO, including close behavior; it does not claim the observed reader's per-operation deadline/close proof. Context is checked before and after the unit read.",
+    "The public native negative exercises rejection before registry/intent capture. It does not exercise successful native canonical-root reads or publication.",
+    "Existing manifest/product fixture and production preflight remain unchanged; no PASS is inferred from static review.",
+    "No Go/Git/gofmt/AST/native/test invocation, no current Source12/13 edits or payload/cache/image access. No full-run or 44-observation qualification."
+  ]
+}

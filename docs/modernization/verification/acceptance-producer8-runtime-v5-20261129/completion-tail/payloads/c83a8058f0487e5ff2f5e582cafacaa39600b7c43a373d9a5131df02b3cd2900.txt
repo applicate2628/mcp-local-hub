@@ -1,0 +1,68 @@
+{
+  "schema": "root-original-evidence-materialization-receiving-v1",
+  "status": "FAIL_CLOSED",
+  "original_rdc_session": 44536,
+  "original_native_pid": 475948,
+  "config": {
+    "bytes": 6838,
+    "sha256": "e3603ed619c6ff27fe2559c1efb22260239eb4c25f3d5790115b016e855c1fff"
+  },
+  "root": {
+    "bytes": 243,
+    "sha256": "07bd0eae98b81d31676137ce0cc624e423b8fe0b6db420bda7eb9aad0044b5c1"
+  },
+  "outer": {
+    "bytes": 482,
+    "sha256": "78e24c97c6574564bd5966d40f2ed4be74c574effdc337dbd5bf0eb718e0eec2"
+  },
+  "receipt": {
+    "bytes": 16436,
+    "sha256": "cfb10e0dd4b0a19f57693287b43ee447841a05dd54d3e8860b994dddf92ffcc3"
+  },
+  "original_exit_code": 1,
+  "original_wait_returned": true,
+  "original_process_disposed": true,
+  "original_controller_reaped": true,
+  "controller_capture_handles_closed": true,
+  "commands": 2,
+  "captures": 4,
+  "all_native_io_complete": true,
+  "all_captures_root_exact_received": true,
+  "capture_pins": [
+    {
+      "command": 0,
+      "stream": "stdout",
+      "bytes": 41,
+      "sha256": "2febc27b912ab891db3c33eb1189772008c2d1d61cd35dcb7c0e4fbcd12a1444"
+    },
+    {
+      "command": 0,
+      "stream": "stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": 1,
+      "stream": "stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": 1,
+      "stream": "stderr",
+      "bytes": 885,
+      "sha256": "14ca338aeaa6f94fd3475d1df1371f6ce604617182e4517447203717c6b5b2b8"
+    }
+  ],
+  "diagnostic_error": "unmapped absolute machine path remains: source13/four-fixture-candidate/internal/api/readiness_test.go:295",
+  "original_materializer_unchanged": true,
+  "classifier_unchanged": true,
+  "first_output_write_reached": false,
+  "materialization_pass": false,
+  "renderer_executed": false,
+  "full_acceptance_pass": false,
+  "publication": false,
+  "old_attempt_139128": "UNKNOWN_REMAINS_UNCHANGED",
+  "source_cache_images_read": false,
+  "held_payload_access": false
+}

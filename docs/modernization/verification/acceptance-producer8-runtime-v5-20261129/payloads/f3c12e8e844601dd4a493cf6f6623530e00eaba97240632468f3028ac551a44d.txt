@@ -1,0 +1,149 @@
+diff --git a/internal/api/state_dacl_repair_windows_test.go b/internal/api/state_dacl_repair_windows_test.go
+index 503f14b9eca30193e061a2ec624bd9d263776664..8f1e9fba6aab0455c2c3070f6d20e3c5ef890a3c 100644
+--- a/internal/api/state_dacl_repair_windows_test.go
++++ b/internal/api/state_dacl_repair_windows_test.go
+@@ -21,6 +21,7 @@
+ 		t.Fatalf("write stale registry: %v", err)
+ 	}
+ 	applyFileDACLWithAuthUsersWriteACE(t, target)
++	setStateDACLRepairFixtureOwnerToProcessUser(t, target)
+ 
+ 	if _, err := readStateFileInodeAnchored(target); err == nil {
+ 		t.Fatalf("strict hardened read must reject write-broadened stale file before repair")
+@@ -132,6 +133,7 @@
+ 		t.Fatalf("write stale registry: %v", err)
+ 	}
+ 	applyFileDACLWithAuthUsersAndEveryoneWriteACEs(t, target)
++	setStateDACLRepairFixtureOwnerToProcessUser(t, target)
+ 
+ 	report, err := RepairStateFileDACL(target)
+ 	if err != nil {
+@@ -156,6 +158,7 @@
+ 		t.Fatalf("write target: %v", err)
+ 	}
+ 	applyAllowlistOnlyDACL(t, target)
++	setStateDACLRepairFixtureOwnerToProcessUser(t, target)
+ 
+ 	h := openWindowsFileForDACLTest(t, target, windows.READ_CONTROL|windows.WRITE_OWNER)
+ 	defer func() {
+@@ -203,6 +206,26 @@
+ 	}
+ }
+ 
++// DACL setup does not select the owner SID. Establish the positive ownership
++// precondition explicitly for these temporary files, including elevated hosts.
++func setStateDACLRepairFixtureOwnerToProcessUser(t *testing.T, target string) {
++	t.Helper()
++	currentSID, err := currentUserSID()
++	if err != nil {
++		t.Fatalf("currentUserSID: %v", err)
++	}
++	h := openWindowsFileForDACLTest(t, target, windows.READ_CONTROL|windows.WRITE_OWNER)
++	setErr := windows.SetSecurityInfo(h, windows.SE_FILE_OBJECT, windows.OWNER_SECURITY_INFORMATION, currentSID, nil, nil, nil)
++	owned, verifyErr := stateFileOwnerIsCurrentUser(h)
++	closeErr := windows.CloseHandle(h)
++	if err := errors.Join(setErr, verifyErr, closeErr); err != nil {
++		t.Fatalf("set, verify and close current-user fixture owner: %v", err)
++	}
++	if !owned {
++		t.Fatal("fixture owner is not the current process user after setup")
++	}
++}
++
+ func assertWindowsFileDACLAllowlist(t *testing.T, target string) {
+ 	t.Helper()
+ 	h := openWindowsFileForDACLTest(t, target, windows.READ_CONTROL)
+diff --git a/internal/api/supervisor_intent_build_test.go b/internal/api/supervisor_intent_build_test.go
+index d0bd26179ea3cf7c4e5f8fec3b14ecc873d5c206..e3aaef4469a7e871fc846f54f85aead9fcc3fc22 100644
+--- a/internal/api/supervisor_intent_build_test.go
++++ b/internal/api/supervisor_intent_build_test.go
+@@ -1,7 +1,9 @@
+ package api
+ 
+ import (
++	"encoding/json"
+ 	"io"
++	"path/filepath"
+ 	"reflect"
+ 	"strconv"
+ 	"strings"
+@@ -17,19 +19,35 @@
+ }
+ 
+ func TestSerenaOrPlanDaemonsCarriesManifestHash(t *testing.T) {
++	root := daemonIntentTestHelper(t)
++	preparePreflightBinaryChecks(t)
+ 	hash := strings.Repeat("d", 64)
+ 	workspace := t.TempDir()
+ 	dynamic := &config.ServerManifest{
+ 		Name: "serena", Kind: config.KindWorkspaceScoped, Transport: config.TransportNativeHTTP,
+-		Command: "uvx", BaseArgs: []string{"serena"},
++		Command: "uvx", BaseArgs: []string{"--from", "git+https://example.invalid/serena@" + strings.Repeat("a", 40), "serena", "start-mcp-server"},
+ 		DaemonTemplate: &config.DaemonTemplate{Context: "codex", ExtraArgsTemplate: []string{"--project", config.WorkspacePathToken}},
+ 	}
+-	rows, err := serenaOrPlanDaemons(dynamic, nil, hash, []WorkspaceEntry{{WorkspaceKey: "abc", WorkspacePath: workspace, Language: SerenaLanguageSentinel, Port: 9482}}, "", io.Discard)
++	// Pure descriptor metadata, matching the existing prepared projection fixture.
++	// No publication owner is issued and no install or process is invoked.
++	record := syntheticPreparedRecord(preparedRequest())
++	record.RequestIdentitySHA256 = strings.Repeat("a", 64)
++	record.EntrypointIdentity.Path = filepath.Join(root, "metadata-only-serena.exe")
++	raw, err := json.Marshal(record)
++	if err != nil {
++		t.Fatal(err)
++	}
++	binding, err := record.Binding(raw)
++	if err != nil {
++		t.Fatal(err)
++	}
++	dynamicPlan := &Plan{serenaPreparedRecord: &record, serenaPreparedBinding: &binding}
++	rows, err := serenaOrPlanDaemons(dynamic, dynamicPlan, hash, []WorkspaceEntry{{WorkspaceKey: "abc", WorkspacePath: workspace, Language: SerenaLanguageSentinel, Port: 9482}}, "", io.Discard)
+ 	if err != nil || len(rows) != 1 || rows[0].ManifestHash != hash {
+ 		t.Fatalf("dynamic rows=%#v err=%v, want exact hash %q", rows, err, hash)
+ 	}
+-	if _, err := serenaOrPlanDaemons(dynamic, nil, "", []WorkspaceEntry{{WorkspaceKey: "abc", WorkspacePath: workspace, Language: SerenaLanguageSentinel, Port: 9482}}, "", io.Discard); err == nil {
+-		t.Fatal("dynamic row with empty hash succeeded")
++	if _, err := serenaOrPlanDaemons(dynamic, dynamicPlan, "", []WorkspaceEntry{{WorkspaceKey: "abc", WorkspacePath: workspace, Language: SerenaLanguageSentinel, Port: 9482}}, "", io.Discard); err == nil || !strings.Contains(err.Error(), "exact manifest hash is required") {
++		t.Fatalf("dynamic row with empty hash err=%v, want exact manifest hash refusal", err)
+ 	}
+ 
+ 	static := &config.ServerManifest{Name: "static", Kind: config.KindGlobal, Daemons: []config.DaemonSpec{{Name: "alpha", Port: 9483}}}
+diff --git a/internal/gui/supervisor_restart_spawn_windows_test.go b/internal/gui/supervisor_restart_spawn_windows_test.go
+index e3c007ba06618d6860845eeb43b7bb0fded4f666..f080fbce89f794a2a9c66f8717f070bf9f9ca45a 100644
+--- a/internal/gui/supervisor_restart_spawn_windows_test.go
++++ b/internal/gui/supervisor_restart_spawn_windows_test.go
+@@ -32,22 +32,24 @@
+ 	defer func() { _, _ = started.Process.Wait() }()
+ }
+ 
+-// TestStartDetachedSupervisorTolerant_NonAccessDeniedError_NotRetried asserts
+-// that a spawn failure that is NOT ERROR_ACCESS_DENIED (a nonexistent binary
+-// fails the CreateProcess path lookup) propagates immediately — neither the
+-// breakaway-cleared retry nor the minimal-flag retry must mask it.
++// TestStartDetachedSupervisorTolerant_NonAccessDeniedError_NotRetried injects
++// ERROR_FILE_NOT_FOUND through the existing Start seam and requires one attempt.
++// The unit fixture is independent of the containing Job's breakaway admission;
++// no process is started, and non-access-denied errors still prohibit retries.
+ func TestStartDetachedSupervisorTolerant_NonAccessDeniedError_NotRetried(t *testing.T) {
+ 	bad := filepath.Join(t.TempDir(), "missing", "mcphub-nope.exe")
+ 	calls := 0
+ 	build := func() *exec.Cmd { calls++; return exec.Command(bad) }
+-	_, err := startDetachedSupervisorTolerant(build, processowner.BreakawayOptional)
+-	if err == nil {
+-		t.Fatal("expected a spawn error for a nonexistent binary")
++	starts := 0
++	_, err := startDetachedSupervisorTolerantWithStart(build, processowner.BreakawayOptional, func(*exec.Cmd) error {
++		starts++
++		return windows.ERROR_FILE_NOT_FOUND
++	})
++	if !errors.Is(err, windows.ERROR_FILE_NOT_FOUND) {
++		t.Fatalf("spawn error = %v, want ERROR_FILE_NOT_FOUND", err)
+ 	}
+-	// build() should fire exactly once: the initial attempt. A non-
+-	// ACCESS_DENIED error must short-circuit BEFORE any retry rebuild.
+-	if calls != 1 {
+-		t.Fatalf("non-ACCESS_DENIED error must not trigger a retry rebuild; build() called %d times (want 1)", calls)
++	if calls != 1 || starts != 1 {
++		t.Fatalf("non-ACCESS_DENIED error: build calls=%d start calls=%d, want exactly one attempt", calls, starts)
+ 	}
+ }
+ 

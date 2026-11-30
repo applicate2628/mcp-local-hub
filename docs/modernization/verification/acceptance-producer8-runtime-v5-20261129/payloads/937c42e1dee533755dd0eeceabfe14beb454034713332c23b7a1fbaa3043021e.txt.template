@@ -1,0 +1,120 @@
+{
+  "schema": "source13-vswhere-stage67-root-acceptance-v1",
+  "status": "PASS",
+  "physical_complete": true,
+  "diagnostic_only": true,
+  "config": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\cache-acceptance-stage-20261128-v67.json",
+    "bytes": 4434,
+    "sha256": "8b36d9dd4fb0b83f962f01d92fd9253c310c1d93332059a4d1805b0b5f2629e4"
+  },
+  "controls": [
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v67\\receipt.json",
+      "bytes": 41834,
+      "sha256": "6dc51dfdd47f289f02dd436193f81b97673bc1f10df6e53c53bb6f58a7d0c6d3"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v67\\root-receiving.json",
+      "bytes": 242,
+      "sha256": "3f13f2f25dccfc4b8777d43f73750c5214e544efed32b7904d39a2b5185e7aba"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\cache-acceptance-stage-20261128-v67-outer-original.json",
+      "bytes": 482,
+      "sha256": "1e0eedbdb7404af324ac9145b31daf660021a9eaec2717f7fba43a68f0e21feb"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v67\\independent-root-data-audit.json",
+      "bytes": 7465,
+      "sha256": "9c8b06bf15f695fc0968c087a18f2cae3079ec0c8958b93ff6c3c56890725b26"
+    }
+  ],
+  "original_commands": 5,
+  "original_captures": 10,
+  "original_outer_pid": 384796,
+  "rdc_original_pid": 268332,
+  "rdc_console_state": "NoSession on follow-up; closure established independently by exact original root and outer objects, not by NoSession",
+  "receiving_rdc_pid": 285888,
+  "receiving_console_state": "FINISHED",
+  "inputs_unchanged": {
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\vswhere-environment-diagnostic-candidate-v1\\probe-vswhere-environment.ps1": "f3f327a6ad08a4e840dd1e09141f61b184a53bc8513b04438a041a8f60c30ea2",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\vswhere-environment-diagnostic-candidate-v1\\minimal-environment.json": "775d87761cf46a74ffe5b62948e2e1603f1d781fd4201a58147c4565b44e8cad",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\vswhere-environment-diagnostic-candidate-v1\\artifact-manifest.json": "884e9ff4aa8ccfad863dec13dcdc6d5878e0e9caf0942018c1600d949316ee4f",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-stage66-root-acceptance-v1.json": "2e498fcf150305a5cc3d9ba8dab15141c2182bc6583f007066a08b089d914e34"
+  },
+  "outcomes": [
+    {
+      "case": "ambient",
+      "paths": [
+        "@@RECOVERY_FINAL_PROGRAM_FILES_64_JSON@@\\Microsoft Visual Studio\\18\\Community"
+      ],
+      "program_data": "@@RECOVERY_FINAL_PROGRAM_DATA_ROOT_JSON@@",
+      "all_users_profile": "@@RECOVERY_FINAL_PROGRAM_DATA_ROOT_JSON@@",
+      "stdout": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v67\\vswhere-ambient.stdout.txt",
+        "bytes": 330,
+        "sha256": "ed6b8288500da84385ad7382747ac55cef1982fa25893cae6a0ec31d7f33ea36"
+      },
+      "seconds": 2.178912500035949
+    },
+    {
+      "case": "ambient-without-programdata",
+      "paths": [
+        "@@RECOVERY_FINAL_PROGRAM_FILES_64_JSON@@\\Microsoft Visual Studio\\18\\Community"
+      ],
+      "program_data": "",
+      "all_users_profile": "@@RECOVERY_FINAL_PROGRAM_DATA_ROOT_JSON@@",
+      "stdout": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v67\\vswhere-ambient-without-programdata.stdout.txt",
+        "bytes": 335,
+        "sha256": "8920b1940a8940cbb3bd4824d33a22ef7db3f048a7ac7b27aa5204ee47475b7a"
+      },
+      "seconds": 0.5126231999602169
+    },
+    {
+      "case": "minimal",
+      "paths": [],
+      "program_data": "",
+      "all_users_profile": "",
+      "stdout": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v67\\vswhere-minimal.stdout.txt",
+        "bytes": 231,
+        "sha256": "d11e591c045b6f3a42f3b0842865abe7d9f44dfd088f068345fd19053a30de49"
+      },
+      "seconds": 0.6133245000382885
+    },
+    {
+      "case": "minimal-with-programdata",
+      "paths": [
+        "@@RECOVERY_FINAL_PROGRAM_FILES_64_JSON@@\\Microsoft Visual Studio\\18\\Community"
+      ],
+      "program_data": "@@RECOVERY_FINAL_PROGRAM_DATA_ROOT_JSON@@",
+      "all_users_profile": "",
+      "stdout": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v67\\vswhere-minimal-with-programdata.stdout.txt",
+        "bytes": 332,
+        "sha256": "9d717779916637c962731de27c3f509114383aff0e8ac626882f8e8b56c28e10"
+      },
+      "seconds": 0.569628500030376
+    }
+  ],
+  "conclusions": {
+    "minimal_without_programdata_or_allusersprofile_paths": 0,
+    "minimal_with_programdata_paths": 1,
+    "ambient_without_programdata_but_with_allusersprofile_paths": 1,
+    "installed_visual_cpp_is_discoverable": true,
+    "minimum_sufficient_delta_in_controlled_minimal_case": "ProgramData=@@RECOVERY_FINAL_PROGRAM_DATA_ROOT_JSON@@",
+    "full_r12_cause": "Frozen r12 base environment omits both ProgramData and ALLUSERSPROFILE; the controlled minimal case reproduces empty discovery. Actual C frontend compilation in successor environment remains pending."
+  },
+  "limits": {
+    "compiler_executed": false,
+    "c_frontend_integration_test_executed": false,
+    "canonical_full_environment_reproduced_exactly": false,
+    "private_profile_difference": "The diagnostic uses separate D-only HOME and USERPROFILE paths; runtime5 uses one shared private profile path.",
+    "full_acceptance": false,
+    "held_payload_or_cache_access": false,
+    "guard_or_ack_protocol_changed": false
+  },
+  "reviewed_utc": "2026-11-29T11:50:27.177Z"
+}

@@ -1,0 +1,9 @@
+commit d47367fecaa412b3ebb59eb2db6a157625a0dc9b
+tree 4234dd4e2bd9806cdf46201bef513039968899a0
+parent 088cc1aee9c3ac897cba3610ec707ce971abe058
+author applicate2628 <dima_den@inbox.ru> 1795956939 +0300
+committer applicate2628 <dima_den@inbox.ru> 1795956939 +0300
+
+    test(api): release fixture workers after assertions
+    
+    Release fixture lock workers and TLS handlers after assertions, retain the existing fallback waits, and join the original worker or server. Include the formatter-only alignment followup.

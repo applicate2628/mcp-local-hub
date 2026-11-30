@@ -1,0 +1,61 @@
+{
+  "schema": "source13-evidence-stage74-root-receiving-v1",
+  "status": "FAIL",
+  "closure": "CLOSED",
+  "physical_complete": true,
+  "original_rdc_id": 170772,
+  "original_outer_pid": 409068,
+  "original_exit_code": 1,
+  "seconds": 15.196871899999678,
+  "config": {
+    "bytes": 5138,
+    "sha256": "b155db61bbb5708e6972075b0cb3b249c07b4cbdcf2c82a1065ec2edf9471769"
+  },
+  "receipt": {
+    "bytes": 16450,
+    "sha256": "c08f3f59b58b9cd0cf2eb694a0dbbff84966053cd7577d2b217773cf46d709cd"
+  },
+  "root": {
+    "bytes": 243,
+    "sha256": "cfd4cc62c78bdd59f777072148736b6b21ca15eb9208b2099c1be45aaf861bf8"
+  },
+  "outer": {
+    "bytes": 482,
+    "sha256": "1afa856f00f0082fb40393ea819a57d62dc0da4c95da7ab8f04c20d4c13bf38a"
+  },
+  "commands": 2,
+  "captures": 4,
+  "root_read_all_captures_exact": true,
+  "input_maps_verified": 1,
+  "input_files_verified": 3,
+  "failure": {
+    "kind": "UNMAPPED_ABSOLUTE_MACHINE_PATH",
+    "original_role_path": "r12/control-only/main-receipt.json",
+    "original_line": 99432,
+    "stderr": {
+      "bytes": 859,
+      "sha256": "d3b8875717568808a95fa98de64faf2c990270a26fe9a1794ad7d1a1b446da30"
+    }
+  },
+  "first_write_not_reached": true,
+  "materialized_output_created": false,
+  "prepared_inventory": {
+    "bytes": 1154893,
+    "sha256": "1d8ec0e69373fe8fca1476ac0a71044b4f59cf8cad9f2148d292efbace8dc74a"
+  },
+  "private_roles": {
+    "bytes": 2582,
+    "sha256": "0b3a57ec3603adef85e1a3ac33343b9d90e465d9bd7c7ffacbf6edfaef6f77bd"
+  },
+  "private_role_count": 42,
+  "previous39values_unchanged": true,
+  "previous_scoped_line_inverse_exact": true,
+  "original_materializer_rdc139128": {
+    "status": "UNKNOWN",
+    "closure_confirmed": false,
+    "replayed": false
+  },
+  "full_acceptance_executed": false,
+  "full_acceptance_pass": false,
+  "publication": false
+}

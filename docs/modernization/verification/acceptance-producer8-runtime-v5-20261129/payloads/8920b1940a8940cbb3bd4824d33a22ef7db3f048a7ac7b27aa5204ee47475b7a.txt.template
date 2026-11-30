@@ -1,0 +1,11 @@
+{
+  "schema": "vswhere-environment-diagnostic-v1",
+  "case": "ambient-without-programdata",
+  "program_data": "",
+  "all_users_profile": "@@RECOVERY_FINAL_PROGRAM_DATA_ROOT_JSON@@",
+  "native_exit_code": 0,
+  "installation_paths": [
+    "@@RECOVERY_FINAL_PROGRAM_FILES_64_JSON@@\\Microsoft Visual Studio\\18\\Community"
+  ],
+  "compiler_or_frontend_test_executed": false
+}

@@ -1,0 +1,74 @@
+# Reconstructed SHA refusal: Source12/r12 DATA candidate
+
+Status: **NOT_BOUND_NOT_EXECUTED**. Historical expected-refusal identity: **UNRESOLVED**; historical expected argv: **UNIDENTIFIED**. This candidate is a new generic control and does not recover that historical invocation.
+
+## Contents
+
+1. [Exact operands and derivation](#exact-operands-and-derivation)
+2. [Required positive origin](#required-positive-origin)
+3. [One original negative invocation](#one-original-negative-invocation)
+4. [Acceptance and limits](#acceptance-and-limits)
+
+## Exact operands and derivation
+
+`TASK` means `@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1`; `TOP` means `TASK\inputs-successor33-v1`. `BOUND` below is the fixed negative binding root in Table 1.
+
+**Table 1. Future fixed operands.**
+
+| Role | Operand |
+|---|---|
+| Source | `@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\src12` |
+| Source commit/tree | `ac5fc23b75963c1b5a28294cbda5bdb90db8d893` / `150e7f079b0133d9436f8bc03f4256b3be1ef195`, 4891 files |
+| Primary full owner | `@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\r12\full-final-v5` |
+| Primary config | `TOP\runtime-final-prepared-v5\runtime-inputs.json` |
+| Negative BOUND | `TOP\reconstructed-prechild-sha-refusal-bound-v3` |
+| Negative output | `TASK\reconstructed-prechild-sha-refusal-run-v3` |
+| Negative namespace | `TASK\reconstructed-prechild-sha-refusal-namespace-v3` |
+
+The exact parent is candidate-v5, manifest SHA-256 `b0d092ac13e811a09371e24816a2e4fb4fbbbe3e5639489b6c2df4c50f421590`. Five operative/template files change through 20 literal rules (35 occurrences): primary Source/run/config operands, fresh negative bound/output/namespace operands, matching diagnostic, and dependent caller/private-scope SHA values. `source-provenance.json` records every rule and full before/after pins. `v5-v6-delta.patch` has 15 hunks; independent forward and reverse replay restore all five exact byte sequences.
+
+All four candidate/bound/output/namespace roots returned ENOENT in metadata-only checks before this candidate was created. Only the candidate directory was then written. Root must recheck the three execution/binding destinations immediately before using them. Older v5 and negative-v2 scopes remain unchanged.
+
+## Required positive origin
+
+The exact Source12/ac5 r12/full-final-v5 must first have an independently received full PASS/CLOSED: both literal commands, mandatory roots, original main/parent PASS and exit 0, settled custody, correct Source tuple/count, seven runtime files and metadata pins. Producer PASS alone or a focused/scoped result does not meet this existing gate.
+
+All 16 binding placeholders remain unresolved; reviewed remains false and status remains NOT_BOUND_AFTER_PRIMARY_FULL_PASS. Root must bind actual full/config/default-API/namespace records, the actual compiled namespace helper, and the retained default API execution image path/SHA/size. The only admitted image is the original proof.execution_binary, of shape `@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\r12\n<12 lowercase hex>\n\r\bin\api.test.exe`; the original Go temporary executable is not reopened. Old r11/Source11 or held scopes are not inputs.
+
+The actual full receipt must bind the runtime/config/API/namespace records and helper measurement. The original complete default API invocation must be PASS with its exact four arguments, cwd, request and namespace suite proof. The same image identity is checked before the negative invocation and after its physical receiving.
+
+## One original negative invocation
+
+The control name remains RECONSTRUCTED_GENERIC_PRECHILD_SHA_REFUSAL. The sole deliberately wrong wire operand is --expected-sha256: derive it as ("1" if actual[0] == "0" else "0") + actual[1:]. Preserve every other argument and use a fresh request nonce, exclusive request.json write, fsync/close and actual byte SHA before the one original Popen.
+
+Test arguments remain `-test.paniconexit0 -test.v=test2json -test.count=1 -test.timeout=5m0s`. Admission remains 5 seconds, suite timeout 5 minutes, native cleanup 10 seconds and direct owner wait 320 seconds. Original guards, namespace receivers and their field/path predicates are unchanged.
+
+There is no automatic binding CLI. After primary acceptance and root review, copy the four code files into fresh BOUND, removing only .in suffixes. Bind a separate runtime-inputs.json from the template, reject unresolved markers, retain all other fields, and only then set reviewed=true and status=BOUND_NOT_EXECUTED. INPUTS_SHA256 must identify those actual bytes.
+
+```text
+BOUND\launch_prechild_sha_refusal_original.ps1 -PlanSHA INPUTS_SHA256
+
+<pinned Python> -I -S -B BOUND\run_prechild_sha_refusal.py BOUND\runtime-inputs.json INPUTS_SHA256
+```
+
+The first line is the original outside-Job launcher route; the second shows its single child invocation, not an additional launch. Preserve that same Process.Start object through its original WaitForExit and Dispose. No new PID lookup, tree wait, kill or retry is introduced. UNKNOWN retains original owners.
+
+After enclosing original physical closure, run the unchanged DATA receiving algorithm once with actual hashes:
+
+```text
+<pinned Python> -I -S -B BOUND\receive_prechild_sha_refusal.py BOUND\runtime-inputs.json INPUTS_SHA256 OUTER_SHA256 EXECUTION_SHA256 BOUND\root-receiving-v1.json
+```
+
+OUTER_SHA256 binds BOUND\prechild-sha-refusal-outer-original.json; EXECUTION_SHA256 binds TASK\reconstructed-prechild-sha-refusal-run-v3\execution.json. The result must be a fresh immediate child of BOUND. The DATA receiver creates no native/test process and reads capture/image bytes only after its complete original physical gate.
+
+## Acceptance and limits
+
+Expected original helper and caller exit: 1, original status FAIL, classification FAIL/CLOSED. Only the separate DATA oracle may report PASS. It requires exactly one original namespace invocation, original outer wait/dispose, original retained process completion, native/IO settlement and both capture handles closed.
+
+The exact four-field refusal must report `incoming API executable SHA-256 differs from its original request`. All nine ordered admission marks must be present: arguments:parsed, tool-path-pins:begin, tool-path-pins:end, input-path-pins:begin, input-path-pins:end, input-format:begin, input-format:end, input-sha256:begin, pre-child-refusal. Elapsed values remain nonnegative and monotonic.
+
+Stdout must be empty. Stderr must equal the original `recovery namespace fixture: ` prefix, the complete refusal failure text and one LF; extra publication/close errors fail the oracle. The namespace parent must contain only namespace-suite-receipt.json, with no execution copy or proof payload. The retained positive image SHA/size must be unchanged; API tests stay NOT_RUN and the contained stage is not entered.
+
+The negative run intentionally creates only its own isolated request, control/capture/security records and refusal receipt. It grants no Source/cache authority or full qualification. The four-field refusal does not expose individual path-pin CloseHandle outcomes; those observations remain false and are not synthesized. Original failure is never reclassified as a successful test run.
+
+Preparation and verification were DATA-only: no native process, script import/binding, Go/Git command, Source/cache/image/capture payload read or active/held owner operation occurred. Root owns concrete binding, original execution, receiving and publication after current primary full PASS/CLOSED.

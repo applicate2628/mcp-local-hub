@@ -1,0 +1,409 @@
+diff --git a/copy_closed_final_caches.py.in b/copy_closed_final_caches.py.in
+index a5c19c7cd4b2666364fb9752ddac10b7eedc0a35..3e0c0e4452555501702e267bd3cf746fa60b7147 100644
+--- a/copy_closed_final_caches.py.in
++++ b/copy_closed_final_caches.py.in
+@@ -14,16 +14,16 @@
+ import types
+ 
+ TASK = Path(r"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1")
+-PRIOR = TASK / "final-product-helper-inputs-v8"
+-RUNTIME_OUTPUT = Path(r"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\r12\full-final-v5")
+-BOUND = TASK / "inputs-successor33-v1" / "producer-final-bound-v8"
+-PLAN = BOUND / "final-product-helper-inputs-v8-plan.json"
++PRIOR = TASK / "final-product-helper-inputs-v9"
++RUNTIME_OUTPUT = Path(r"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\r13\full-final-v6")
++BOUND = TASK / "inputs-successor33-v1" / "producer-final-bound-v9"
++PLAN = BOUND / "final-product-helper-inputs-v9-plan.json"
+ PLAN_SHA = "@@PRODUCER_PLAN_SHA256@@"
+ EXECUTION = PRIOR / "commands" / "execution.json"
+ EXECUTION_SHA = "@@PRODUCER_EXECUTION_SHA256@@"
+-ROOT_RECEIVING = BOUND / "final-product-helper-inputs-v8-root-receiving.json"
++ROOT_RECEIVING = BOUND / "final-product-helper-inputs-v9-root-receiving.json"
+ ROOT_RECEIVING_SHA = "@@PRODUCER_ROOT_RECEIVING_SHA256@@"
+-OUTER = BOUND / "final-product-helper-inputs-v8-outer-original.json"
++OUTER = BOUND / "final-product-helper-inputs-v9-outer-original.json"
+ OUTER_SHA = "@@PRODUCER_OUTER_SHA256@@"
+ SOURCE_MAP = Path(@@SOURCE_MAP_PATH_REPR@@)
+ SOURCE_MAP_SHA = "@@SOURCE_MAP_SHA256@@"
+@@ -107,7 +107,7 @@
+     need(re.fullmatch(r"[0-9a-f]{64}", parent_sha) is not None, "exact prior parent pin required")
+     need(output == RUNTIME_OUTPUT
+          and not output.is_relative_to(PRIOR) and not PRIOR.is_relative_to(output),
+-         "new output must be the exact approved fresh r12/full-final-v5 runtime owner")
++         "new output must be the exact approved fresh r13/full-final-v6 runtime owner")
+     parent_path = PRIOR / "parent.json"
+     parent = json.loads(pinned(parent_path, parent_sha))
+     need(parent.get("schema") == SCHEMA + "-parent" and parent.get("status") == "PASS"
+@@ -149,7 +149,7 @@
+     outer = json.loads(pinned(OUTER, OUTER_SHA))
+     need(source.get("schema") == "source-input-sha256-v1"
+          and source.get("commit") == SOURCE_COMMIT and source.get("tree") == SOURCE_TREE
+-         and source.get("source_root") == r"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\src12"
++         and source.get("source_root") == r"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\src13"
+          and source.get("tracked_files") == SOURCE_FILE_COUNT
+          and len(source.get("files", {})) == SOURCE_FILE_COUNT,
+          "complete final producer Source map differs")
+diff --git a/launch_full_final_original.ps1.in b/launch_full_final_original.ps1.in
+index b0e768baeeb5a16c1aff1cdea456d3635c7bb4cc..21b4a4fb659a46bf1cfa66f5fa6def841b858ce5 100644
+--- a/launch_full_final_original.ps1.in
++++ b/launch_full_final_original.ps1.in
+@@ -1,10 +1,10 @@
+ param([Parameter(Mandatory=$true)][ValidatePattern('^[0-9a-f]{64}$')][string]$ManifestSHA)
+ $ErrorActionPreference = 'Stop'
+ $TaskRoot = '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1'
+-$TaskRuntime = $TaskRoot + '\inputs-successor33-v1\runtime-final-prepared-v5'
++$TaskRuntime = $TaskRoot + '\inputs-successor33-v1\runtime-final-prepared-v6'
+ $TaskManifestFile = $TaskRuntime + '\runtime-manifest.json'
+ $TaskLauncher = $TaskRuntime + '\launch_successor.py'
+-$TaskRecord = $TaskRoot + '\inputs-successor33-v1\full-final-v5-outer-original.json'
++$TaskRecord = $TaskRoot + '\inputs-successor33-v1\full-final-v6-outer-original.json'
+ $TaskPython = '@@RECOVERY_FINAL_COMPLETION_NATIVE_USER_PROFILE_RAW@@\AppData\Local\Python\pythoncore-3.15-64\python.exe'
+ function Get-TaskSHA([string]$TaskPath) {
+     $TaskHasher = [Security.Cryptography.SHA256]::Create()
+@@ -18,8 +18,8 @@
+     $TaskManifest.source_commit -cne '@@SOURCE_COMMIT@@') { throw 'Reviewed exact original runtime required' }
+ $TaskLauncherSHA = $TaskManifest.files.'launch_successor.py'
+ if ($TaskLauncherSHA -cnotmatch '^[0-9a-f]{64}$' -or (Get-TaskSHA $TaskLauncher) -cne $TaskLauncherSHA) { throw 'Original launcher differs from reviewed manifest' }
+-if ([IO.File]::Exists($TaskRecord) -or [IO.File]::Exists($TaskRoot + '\full-final-v5-parent.json') -or
+-    [IO.Directory]::Exists('@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\r12\full-final-v5')) { throw 'Original full run scope already has state' }
++if ([IO.File]::Exists($TaskRecord) -or [IO.File]::Exists($TaskRoot + '\full-final-v6-parent.json') -or
++    [IO.Directory]::Exists('@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\r13\full-final-v6')) { throw 'Original full run scope already has state' }
+ $TaskStart = New-Object System.Diagnostics.ProcessStartInfo
+ $TaskStart.FileName = $TaskPython
+ $TaskStart.Arguments = '-I -S -B "' + $TaskLauncher + '" --manifest "' + $TaskManifestFile + '" --manifest-sha256 ' + $ManifestSHA
+diff --git a/prepare_final_runtime.py b/prepare_final_runtime.py
+index e571533d591fb3a6c9071e58c06fdc09e43b2d82..b0d51d39072a306cf19ade9812ee33f3be8272e9 100644
+--- a/prepare_final_runtime.py
++++ b/prepare_final_runtime.py
+@@ -6,13 +6,13 @@
+ 
+ TASK=Path(r"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1")
+ TOP=TASK/"inputs-successor33-v1"
+-SOURCE=Path(r"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\src12")
+-BOUND=TOP/"runtime-final-bound-v5"
+-RUNTIME=TOP/"runtime-final-prepared-v5"
+-PRODUCER=TASK/"final-product-helper-inputs-v8"
+-PRODUCER_RECEIVING=TOP/"producer-final-bound-v8"/"final-product-helper-inputs-v8-root-receiving.json"
+-RUNS=Path(r"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\r12")
+-SHORT=Path(r"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\p1")
++SOURCE=Path(r"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\src13")
++BOUND=TOP/"runtime-final-bound-v6"
++RUNTIME=TOP/"runtime-final-prepared-v6"
++PRODUCER=TASK/"final-product-helper-inputs-v9"
++PRODUCER_RECEIVING=TOP/"producer-final-bound-v9"/"final-product-helper-inputs-v9-root-receiving.json"
++RUNS=Path(r"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\r13")
++SHORT=Path(r"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\p2")
+ 
+ def require(ok,message):
+     if not ok:raise RuntimeError(message)
+@@ -112,9 +112,9 @@
+             "final committed root Source freeze differs")
+     require(Path(cfg["runs_root"])==RUNS and Path(cfg["short_temp_parent"])==SHORT
+             and not os.path.lexists(RUNS) and not os.path.lexists(SHORT),
+-            "fresh exact approved r12 and p1 parents required")
++            "fresh exact approved r13 and p2 parents required")
+     ordinary(RUNS.parent,True)
+-    require(cfg["run_name"]=="full-final-v5"
++    require(cfg["run_name"]=="full-final-v6"
+             and Path(cfg["trash_root"])==Path(r"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\trash"),"fixed fresh run and user trash operands required")
+     require(type(cfg["outer_seconds"]) is int and 1800<=cfg["outer_seconds"]<=86400,"bounded original outer deadline required")
+     require(set(cfg["tools"])=={"go","git","gcc","pwsh","python"}
+diff --git a/receive_full_final_closed.py.in b/receive_full_final_closed.py.in
+index f1f121ca018d15f26127ba137c7e580b5f9380dd..3f519c31ca747edc20a50a5f3b6867a6767b5a9a 100644
+--- a/receive_full_final_closed.py.in
++++ b/receive_full_final_closed.py.in
+@@ -5,10 +5,10 @@
+ from pathlib import Path
+ TASK=Path(r"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1")
+ TOP=TASK/"inputs-successor33-v1"
+-RUNTIME=TOP/"runtime-final-prepared-v5"
+-RUNS=Path(r"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\r12")
+-RUN=RUNS/"full-final-v5"
+-SOURCE=Path(r"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\src12")
++RUNTIME=TOP/"runtime-final-prepared-v6"
++RUNS=Path(r"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\r13")
++RUN=RUNS/"full-final-v6"
++SOURCE=Path(r"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\src13")
+ COMMIT="@@SOURCE_COMMIT@@"
+ TREE="@@SOURCE_TREE@@"
+ SOURCE_FILE_COUNT=@@SOURCE_FILE_COUNT@@
+@@ -534,15 +534,15 @@
+     PACKAGES[(phase,package)]={"receipt":r,"path":str(path),"case":case,"item":item}
+ 
+ def receive_physical(args,cfg,manifest):
+-    outer=control(TOP/"full-final-v5-outer-original.json",args.outer_sha256)
++    outer=control(TOP/"full-final-v6-outer-original.json",args.outer_sha256)
+     need(outer.get("schema")=="successor-literal-full-original-parent-v1"
+          and all(outer.get(k) is True for k in ("same_process_start_object","wait_returned","original_process_object_disposed","create_no_window"))
+          and outer.get("new_job_or_tree_wait") is False and not outer.get("wait_errors")
+          and outer.get("runtime_manifest_sha256")==MANIFEST_SHA
+          and outer.get("launcher_sha256")==manifest["files"]["launch_successor.py"],"outer original object is unclosed")
+-    parent=control(TASK/"full-final-v5-parent.json",args.parent_sha256)
++    parent=control(TASK/"full-final-v6-parent.json",args.parent_sha256)
+     expected_argv=[cfg["tools"]["python"]["path"],"-I","-S","-B",str(RUNTIME/"driver_successor.py"),
+-                   "--name","full-final-v5","--commit",COMMIT]
++                   "--name","full-final-v6","--commit",COMMIT]
+     need(parent.get("schema")=="original-literal-successor-parent-v1" and parent.get("state")=="received"
+          and parent.get("status") in ("PASS","FAIL") and all(parent.get(k) is True for k in
+              ("outside_enclosing_job","terminal_exit_received","parent_capture_files_closed","physical_complete","commands_quiescent"))
+@@ -550,8 +550,8 @@
+          and parent.get("argv")==expected_argv and parent.get("cwd")==str(TASK)
+          and parent.get("runtime_manifest")=={"path":str(RUNTIME/"runtime-manifest.json"),"sha256":MANIFEST_SHA}
+          and parent.get("configuration")==manifest["configuration"]
+-         and parent.get("stdout")==str(TASK/"full-final-v5-parent.stdout.txt")
+-         and parent.get("stderr")==str(TASK/"full-final-v5-parent.stderr.txt")
++         and parent.get("stdout")==str(TASK/"full-final-v6-parent.stdout.txt")
++         and parent.get("stderr")==str(TASK/"full-final-v6-parent.stderr.txt")
+          and parent.get("original_receipt")=={"path":str(RUN/"receipt.json"),"sha256":args.main_sha256},
+          "parent original physical closure/binding is unreceived")
+     main=control(RUN/"receipt.json",args.main_sha256)
+@@ -631,7 +631,7 @@
+     # Do not widen queue_capture's RUNS-only command-capture admission.
+     result["parent_capture_measurements"]={}
+     for side in ("stdout","stderr"):
+-        path=TASK/("full-final-v5-parent."+side+".txt")
++        path=TASK/("full-final-v6-parent."+side+".txt")
+         try:
+             need(parent[side]==str(path) and parent["parent_capture_files_closed"] is True,
+                  "original parent capture binding differs")
+@@ -796,8 +796,8 @@
+         result.update(physical_complete=True,diagnostic_payload_access=True,
+             original_status=original["status"],original_parent_status=parent["status"],
+             original_exit_code=parent["exit_code"],
+-            controls={"outer":{"path":str(TOP/"full-final-v5-outer-original.json"),"sha256":args.outer_sha256},
+-                      "parent":{"path":str(TASK/"full-final-v5-parent.json"),"sha256":args.parent_sha256},
++            controls={"outer":{"path":str(TOP/"full-final-v6-outer-original.json"),"sha256":args.outer_sha256},
++                      "parent":{"path":str(TASK/"full-final-v6-parent.json"),"sha256":args.parent_sha256},
+                       "main":{"path":str(RUN/"receipt.json"),"sha256":args.main_sha256}},
+             source_commit=COMMIT,source_tree=TREE,commands_checked=len(COMMANDS),
+             package_receipts_checked=len(PACKAGES),original_owner_receipts_checked=len(OWNERS),
+diff --git a/runtime-inputs.template.json b/runtime-inputs.template.json
+index 188f2638376977c4f24973785dcd9df3259943bd..8ba1c88cf97b407316675dc048ad992341ad27cb 100644
+--- a/runtime-inputs.template.json
++++ b/runtime-inputs.template.json
+@@ -33,11 +33,11 @@
+     ]
+   },
+   "cache_copy": {
+-    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v5\\copy_closed_final_caches.py",
++    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v6\\copy_closed_final_caches.py",
+     "sha256": "@@CACHE_COPY_SHA256@@"
+   },
+   "cache_parent": {
+-    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\parent.json",
++    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v9\\parent.json",
+     "sha256": "@@PRODUCER_PARENT_SHA256@@"
+   },
+   "canonical_tools": {
+@@ -65,33 +65,33 @@
+   "cli_owner_protocol": "literal-foreground-cli-run-v1",
+   "closed_producer_receipts": [
+     {
+-      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\parent.json",
++      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v9\\parent.json",
+       "sha256": "@@PRODUCER_PARENT_SHA256@@"
+     }
+   ],
+   "controllers": {
+     "cli": {
+-      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\literal-foreground-cli.exe",
++      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v9\\literal-foreground-cli.exe",
+       "sha256": "@@CLI_SHA256@@"
+     },
+     "contained": {
+-      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\literal-contained.exe",
++      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v9\\literal-contained.exe",
+       "sha256": "@@CONTAINED_SHA256@@"
+     },
+     "job": {
+-      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\test-job-entry.exe",
++      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v9\\test-job-entry.exe",
+       "sha256": "@@JOB_SHA256@@"
+     },
+     "namespace": {
+-      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\test-recovery-namespace.exe",
++      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v9\\test-recovery-namespace.exe",
+       "sha256": "@@NAMESPACE_SHA256@@"
+     },
+     "test2json": {
+-      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\test2json.exe",
++      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v9\\test2json.exe",
+       "sha256": "@@TEST2JSON_SHA256@@"
+     },
+     "validator": {
+-      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\windows-product-validate.exe",
++      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v9\\windows-product-validate.exe",
+       "sha256": "@@VALIDATOR_SHA256@@"
+     }
+   },
+@@ -103,12 +103,13 @@
+     "GIT_NO_LAZY_FETCH": "1",
+     "GIT_NO_REPLACE_OBJECTS": "1",
+     "GIT_TERMINAL_PROMPT": "0",
+-    "GOPROXY": "https://proxy.golang.org,direct",
+-    "GOSUMDB": "sum.golang.org",
++    "GOPROXY": "off",
++    "GOSUMDB": "off",
+     "OS": "Windows_NT",
+     "PATH": "@@RECOVERY_FINAL_NATIVE_POWERSHELL_WORK_AREA_JSON@@\\bns26\\pwsh7;@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd;@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\mingw64\\bin;@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\usr\\bin;@@RECOVERY_FINAL_GO_DISTRIBUTION_ROOT_JSON@@\\bin;@@RECOVERY_FINAL_NATIVE_TOOLCHAIN_ROOT_JSON@@\\ucrt64\\bin;@@RECOVERY_FINAL_WINDOWS_SYSTEM_ROOT_JSON@@\\System32;@@RECOVERY_FINAL_WINDOWS_SYSTEM_ROOT_JSON@@;@@RECOVERY_FINAL_WINDOWS_SYSTEM_ROOT_JSON@@\\System32\\WindowsPowerShell\\v1.0;@@RECOVERY_FINAL_WINDOWS_SYSTEM_ROOT_JSON@@\\System32\\wbem",
+     "PATHEXT": ".COM;.EXE;.BAT;.CMD",
+     "POWERSHELL_TELEMETRY_OPTOUT": "1",
++    "ProgramData": "@@RECOVERY_FINAL_PROGRAM_DATA_ROOT_JSON@@",
+     "ProgramFiles": "@@RECOVERY_FINAL_PROGRAM_FILES_64_JSON@@",
+     "ProgramFiles(x86)": "@@RECOVERY_FINAL_PROGRAM_FILES_32_JSON@@",
+     "SystemRoot": "@@RECOVERY_FINAL_WINDOWS_SYSTEM_ROOT_JSON@@",
+@@ -124,74 +125,74 @@
+     "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-error-dword-v4\\run_owned_commands.py": "6d16652d4893273b7e9d584920892ce5f5917622e7e242a62eb78ec824bcfb93",
+     "@@SOURCE_MAP_PATH@@": "@@SOURCE_MAP_SHA256@@",
+     "@@SOURCE_GIT_MAP_PATH@@": "@@SOURCE_GIT_MAP_SHA256@@",
+-    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v8\\final-product-helper-inputs-v8-plan.json": "@@PRODUCER_PLAN_SHA256@@",
+-    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v8\\final-product-helper-inputs-v8-outer-original.json": "@@PRODUCER_OUTER_SHA256@@",
+-    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v8\\helper-build-bindings.json": "@@HELPER_BINDINGS_SHA256@@",
+-    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v8\\product-build-config.json": "@@PRODUCT_BUILD_CONFIG_SHA256@@",
+-    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\commands\\execution.json": "@@PRODUCER_EXECUTION_SHA256@@",
+-    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\source-helper-preparation.json": "@@SOURCE_HELPER_PREPARATION_SHA256@@",
+-    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\compiled-inputs.json": "@@COMPILED_INPUTS_SHA256@@",
+-    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\cache-copy-receipt.json": "@@PRODUCER_CACHE_COPY_RECEIPT_SHA256@@",
+-    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12\\.scratch\\qualified-final-job\\main_windows.go": "@@STAGED_JOB_MAIN_SHA256@@",
+-    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12\\.scratch\\qualified-final-job\\owner_windows.go": "@@STAGED_JOB_OWNER_SHA256@@",
+-    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12\\.scratch\\qualified-final-contained\\main_windows.go": "@@STAGED_CONTAINED_MAIN_SHA256@@",
+-    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12\\.scratch\\qualified-final-namespace\\main_windows.go": "@@STAGED_NAMESPACE_MAIN_SHA256@@",
+-    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12\\.scratch\\qualified-final-namespace\\prebuilt_windows.go": "@@STAGED_NAMESPACE_PREBUILT_SHA256@@",
+-    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12\\.scratch\\qualified-final-cli\\main_windows.go": "@@STAGED_CLI_MAIN_SHA256@@",
+-    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12\\.scratch\\qualified-final-cli\\main_windows_test.go": "@@STAGED_CLI_TEST_SHA256@@",
+-    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12\\scripts\\test-recovery-namespace\\helper.ps1": "@@NAMESPACE_SOURCE_HELPER_SHA256@@",
+-    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\marked-bundle\\mcphub.exe": "@@MARKED_LAUNCHER_SHA256@@",
+-    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\marked-bundle\\windows-product-identity.json": "@@MARKED_IDENTITY_SHA256@@",
+-    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\marked-bundle\\mcphub-product\\mcphub.exe": "@@MARKED_IMAGE_SHA256@@",
+-    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\marked-inputs\\actual-entry-observation.json": "@@MARKED_ENTRY_OBSERVATION_SHA256@@",
+-    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\marked-inputs\\preparation-scope.json": "@@MARKED_PREPARATION_SCOPE_SHA256@@",
+-    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12\\.scratch\\qualified-final-native-product\\bundle\\mcphub.exe": "@@NATIVE_LAUNCHER_SHA256@@",
+-    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12\\.scratch\\qualified-final-native-product\\bundle\\windows-product-identity.json": "@@NATIVE_IDENTITY_SHA256@@",
+-    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12\\.scratch\\qualified-final-native-product\\bundle\\mcphub-product\\mcphub.exe": "@@NATIVE_IMAGE_SHA256@@",
+-    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\native-inputs\\actual-entry-observation.json": "@@NATIVE_ENTRY_OBSERVATION_SHA256@@",
+-    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\native-inputs\\preparation-scope.json": "@@NATIVE_PREPARATION_SCOPE_SHA256@@"
++    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v9\\final-product-helper-inputs-v9-plan.json": "@@PRODUCER_PLAN_SHA256@@",
++    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v9\\final-product-helper-inputs-v9-outer-original.json": "@@PRODUCER_OUTER_SHA256@@",
++    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v9\\helper-build-bindings.json": "@@HELPER_BINDINGS_SHA256@@",
++    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v9\\product-build-config.json": "@@PRODUCT_BUILD_CONFIG_SHA256@@",
++    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v9\\commands\\execution.json": "@@PRODUCER_EXECUTION_SHA256@@",
++    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v9\\source-helper-preparation.json": "@@SOURCE_HELPER_PREPARATION_SHA256@@",
++    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v9\\compiled-inputs.json": "@@COMPILED_INPUTS_SHA256@@",
++    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v9\\cache-copy-receipt.json": "@@PRODUCER_CACHE_COPY_RECEIPT_SHA256@@",
++    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\.scratch\\qualified-final-job\\main_windows.go": "@@STAGED_JOB_MAIN_SHA256@@",
++    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\.scratch\\qualified-final-job\\owner_windows.go": "@@STAGED_JOB_OWNER_SHA256@@",
++    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\.scratch\\qualified-final-contained\\main_windows.go": "@@STAGED_CONTAINED_MAIN_SHA256@@",
++    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\.scratch\\qualified-final-namespace\\main_windows.go": "@@STAGED_NAMESPACE_MAIN_SHA256@@",
++    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\.scratch\\qualified-final-namespace\\prebuilt_windows.go": "@@STAGED_NAMESPACE_PREBUILT_SHA256@@",
++    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\.scratch\\qualified-final-cli\\main_windows.go": "@@STAGED_CLI_MAIN_SHA256@@",
++    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\.scratch\\qualified-final-cli\\main_windows_test.go": "@@STAGED_CLI_TEST_SHA256@@",
++    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\scripts\\test-recovery-namespace\\helper.ps1": "@@NAMESPACE_SOURCE_HELPER_SHA256@@",
++    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v9\\marked-bundle\\mcphub.exe": "@@MARKED_LAUNCHER_SHA256@@",
++    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v9\\marked-bundle\\windows-product-identity.json": "@@MARKED_IDENTITY_SHA256@@",
++    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v9\\marked-bundle\\mcphub-product\\mcphub.exe": "@@MARKED_IMAGE_SHA256@@",
++    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v9\\marked-inputs\\actual-entry-observation.json": "@@MARKED_ENTRY_OBSERVATION_SHA256@@",
++    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v9\\marked-inputs\\preparation-scope.json": "@@MARKED_PREPARATION_SCOPE_SHA256@@",
++    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\.scratch\\qualified-final-native-product\\bundle\\mcphub.exe": "@@NATIVE_LAUNCHER_SHA256@@",
++    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\.scratch\\qualified-final-native-product\\bundle\\windows-product-identity.json": "@@NATIVE_IDENTITY_SHA256@@",
++    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\.scratch\\qualified-final-native-product\\bundle\\mcphub-product\\mcphub.exe": "@@NATIVE_IMAGE_SHA256@@",
++    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v9\\native-inputs\\actual-entry-observation.json": "@@NATIVE_ENTRY_OBSERVATION_SHA256@@",
++    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v9\\native-inputs\\preparation-scope.json": "@@NATIVE_PREPARATION_SCOPE_SHA256@@"
+   },
+   "native_product": {
+     "inputs": {
+-      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\native-inputs\\product-inputs.json",
++      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v9\\native-inputs\\product-inputs.json",
+       "sha256": "@@NATIVE_INPUTS_SHA256@@"
+     },
+     "build_plan": {
+-      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\native-inputs\\actual-build-plan.json",
++      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v9\\native-inputs\\actual-build-plan.json",
+       "sha256": "@@NATIVE_PLAN_SHA256@@"
+     },
+-    "bundle_root": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12\\.scratch\\qualified-final-native-product\\bundle",
++    "bundle_root": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\.scratch\\qualified-final-native-product\\bundle",
+     "fixture": {
+-      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\native-inputs\\product-fixture.json",
++      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v9\\native-inputs\\product-fixture.json",
+       "sha256": "@@NATIVE_FIXTURE_SHA256@@"
+     }
+   },
+   "outer_seconds": 7200,
+   "product": {
+     "inputs": {
+-      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\marked-inputs\\product-inputs.json",
++      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v9\\marked-inputs\\product-inputs.json",
+       "sha256": "@@MARKED_INPUTS_SHA256@@"
+     },
+     "build_plan": {
+-      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\marked-inputs\\actual-build-plan.json",
++      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v9\\marked-inputs\\actual-build-plan.json",
+       "sha256": "@@MARKED_PLAN_SHA256@@"
+     },
+-    "bundle_root": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\marked-bundle",
++    "bundle_root": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v9\\marked-bundle",
+     "fixture": {
+-      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\marked-inputs\\product-fixture.json",
++      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v9\\marked-inputs\\product-fixture.json",
+       "sha256": "@@MARKED_FIXTURE_SHA256@@"
+     },
+     "compiler_resource": {
+-      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\marked-inputs\\captured-product-versioninfo.syso",
++      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v9\\marked-inputs\\captured-product-versioninfo.syso",
+       "sha256": "@@COMPILER_RESOURCE_SHA256@@"
+     }
+   },
+   "product_snapshot": {
+-    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v8\\publisher-source-snapshot.json",
++    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v9\\publisher-source-snapshot.json",
+     "sha256": "@@PUBLISHER_SOURCE_SNAPSHOT_SHA256@@"
+   },
+-  "run_name": "full-final-v5",
+-  "runs_root": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r12",
++  "run_name": "full-final-v6",
++  "runs_root": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r13",
+   "schema": "literal-successor-inputs-v1",
+   "serena_preparation_tools": {
+     "python": {
+@@ -207,16 +208,16 @@
+       "sha256": "836554a2ec223159df425d8c71292fef20ef7659469dd83bab840e80af81f5cc"
+     }
+   },
+-  "short_temp_parent": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\p1",
++  "short_temp_parent": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\p2",
+   "source_commit": "@@SOURCE_COMMIT@@",
+   "source_context": {
+     "path": "@@SOURCE_CONTEXT_PATH@@",
+     "sha256": "@@SOURCE_CONTEXT_SHA256@@"
+   },
+-  "source_dir": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12",
++  "source_dir": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13",
+   "source_file_count": "@@SOURCE_FILE_COUNT@@",
+   "source_snapshot": {
+-    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v8\\runtime-source-snapshot.json",
++    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v9\\runtime-source-snapshot.json",
+     "sha256": "@@RUNTIME_SOURCE_SNAPSHOT_SHA256@@"
+   },
+   "source_tree": "@@SOURCE_TREE@@",
+@@ -249,7 +250,7 @@
+     "sha256": "d94583001a33ef34adb67feec34b4f4b0bf3626df9f63da3c7a7c85bf3e0b552"
+   },
+   "producer_receiving": {
+-    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v8\\final-product-helper-inputs-v8-root-receiving.json",
++    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v9\\final-product-helper-inputs-v9-root-receiving.json",
+     "sha256": "@@PRODUCER_ROOT_RECEIVING_SHA256@@"
+   }
+ }
+diff --git a/templates-manifest.candidate.json b/templates-manifest.candidate.json
+index beedc8043506a5b8de149ad26b407852083f2354..637be63d302cdf01b2024b5ad2aeb1c8ee5219db 100644
+--- a/templates-manifest.candidate.json
++++ b/templates-manifest.candidate.json
+@@ -23,7 +23,7 @@
+       "sha256": "48c5d6af30d62c1e63c1455689a19c1ce0b67ab761fc9b1683e5a522494b98bd"
+     },
+     "driver": {
+-      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-source12-candidate-v1\\driver_successor.py.in",
++      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-source13-candidate-v1\\driver_successor.py.in",
+       "sha256": "3d7d6d1897ad53d28cb2a944d766044c6b6dab961eff78254c4f1b05065bf5fc"
+     },
+     "launcher": {

@@ -1,0 +1,160 @@
+{
+  "schema": "producer-source12-receiver-exact-derivation-v1",
+  "status": "DATA_PREPARED_NOT_BOUND_NOT_EXECUTED",
+  "parent_manifest": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-receiving-candidate-v7\\artifact-manifest.json",
+    "bytes": 5086,
+    "sha256": "7d6f0981d3461d9844ef0d0795d68e9eea3aa55a3714d5026f60cf4827a660ee"
+  },
+  "derivations": [
+    {
+      "file": "receive_final_producer_data.ps1.in",
+      "parent": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-receiving-candidate-v7\\receive_final_producer_data.ps1.in",
+        "bytes": 19723,
+        "sha256": "9260b210311d25bf7b3d6af3933812b893b9f86c9dafafd69cb4c5e4b76a55a3"
+      },
+      "afterimage": {
+        "bytes": 19723,
+        "sha256": "05b88efb6989ba80e66c68944648afbc20a2a58f60397a06c52745b8948dd485"
+      },
+      "literal_substitutions": [
+        {
+          "from": "producer-final-bound-v7",
+          "to": "producer-final-bound-v8",
+          "occurrences": 1,
+          "old_character_offsets": [
+            406
+          ],
+          "new_character_offsets": [
+            406
+          ]
+        },
+        {
+          "from": "final-product-helper-inputs-v7",
+          "to": "final-product-helper-inputs-v8",
+          "occurrences": 4,
+          "old_character_offsets": [
+            451,
+            695,
+            926,
+            1053
+          ],
+          "new_character_offsets": [
+            451,
+            695,
+            926,
+            1053
+          ]
+        },
+        {
+          "from": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src11",
+          "to": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12",
+          "occurrences": 1,
+          "old_character_offsets": [
+            492
+          ],
+          "new_character_offsets": [
+            492
+          ]
+        }
+      ],
+      "forward_and_reverse_exact": true
+    },
+    {
+      "file": "bind_producer_receiver_data.py",
+      "parent": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-receiving-candidate-v7\\bind_producer_receiver_data.py",
+        "bytes": 7502,
+        "sha256": "b9d2150d212fce4c11176536491b2c37a600009856cd7bd91c2017a17cf40ea3"
+      },
+      "afterimage": {
+        "bytes": 7508,
+        "sha256": "d7d4996f32c5d394c9c5376e5ef94a55b371e12c0411931a4cd54282106d4283"
+      },
+      "literal_substitutions": [
+        {
+          "from": "producer-final-bound-v7",
+          "to": "producer-final-bound-v8",
+          "occurrences": 1,
+          "old_character_offsets": [
+            499
+          ],
+          "new_character_offsets": [
+            499
+          ]
+        },
+        {
+          "from": "final-product-helper-inputs-v7",
+          "to": "final-product-helper-inputs-v8",
+          "occurrences": 2,
+          "old_character_offsets": [
+            580,
+            2661
+          ],
+          "new_character_offsets": [
+            580,
+            2661
+          ]
+        },
+        {
+          "from": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src11",
+          "to": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12",
+          "occurrences": 1,
+          "old_character_offsets": [
+            540
+          ],
+          "new_character_offsets": [
+            540
+          ]
+        },
+        {
+          "from": "INPUTS = TASK / \"inputs-successor33-v1\" / \"producer-final-receiving-candidate-v7\"",
+          "to": "INPUTS = TASK / \"inputs-successor33-v1\" / \"producer-source12-candidate-v1\" / \"receiver\"",
+          "occurrences": 1,
+          "old_character_offsets": [
+            375
+          ],
+          "new_character_offsets": [
+            375
+          ]
+        },
+        {
+          "from": "9260b210311d25bf7b3d6af3933812b893b9f86c9dafafd69cb4c5e4b76a55a3",
+          "to": "05b88efb6989ba80e66c68944648afbc20a2a58f60397a06c52745b8948dd485",
+          "occurrences": 1,
+          "old_character_offsets": [
+            634
+          ],
+          "new_character_offsets": [
+            634
+          ]
+        }
+      ],
+      "forward_and_reverse_exact": true
+    }
+  ],
+  "producer_manifest": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-source12-candidate-v1\\producer\\artifact-manifest.json",
+    "bytes": 2061,
+    "sha256": "d2cf1c10dc0ee992c9d7b10ab85e8a187ad10312181be8f7fb9c7ecaa44d72b3"
+  },
+  "approved_plan_sha256": null,
+  "bound_root": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v8",
+  "output_root": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8",
+  "source_root": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12",
+  "source_commit": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+  "source_tree": "150e7f079b0133d9436f8bc03f4256b3be1ef195",
+  "source_file_count": 4891,
+  "source_epoch_algorithm_sha256": "708fd75b5373c5e15a3e7586bc6b83b6ec3c71c2e9f53e13c372130c108d1e7b",
+  "predicate_and_control_flow_changes": 0,
+  "original_phase1_custody_and_capture_refusal_unchanged": true,
+  "original_source_Product_and_helper_receiving_unchanged": true,
+  "command_count": 12,
+  "captures": 24,
+  "expected_input_count_derived_from_actual_approved_plan": true,
+  "producer_results_received": false,
+  "cache_handoff_granted": false,
+  "full_acceptance_qualified": false,
+  "native_execution": false
+}

@@ -1,0 +1,75 @@
+{
+  "schema": "source13-stage70-pr-owned-updates-v1",
+  "status": "PASS",
+  "scope": "PR_METADATA_ONLY_NOT_CODE_PUBLICATION",
+  "prs": [
+    {
+      "number": 664,
+      "url": "https://github.com/applicate2628/mcp-local-hub/pull/664",
+      "head": "83f56f95f4b94d02a54e609eb4ad47441722c2ae",
+      "open": true,
+      "draft": true,
+      "merged": false,
+      "old_body": {
+        "bytes": 92714,
+        "sha256": "aff042de61db5165c9af5d50f9e336f0a0533ea101636c823223e103bd092f0a"
+      },
+      "new_body": {
+        "bytes": 93322,
+        "sha256": "551ecdf722e54fa9568ef0bc0abd8247f9f4f8c3effbe718afd02ee2b0b040cc"
+      },
+      "new_body_characters": 65041,
+      "foreign_prefix_and_suffix": {
+        "bytes": 88719,
+        "sha256": "596d92cc47b9685b7a57105273bbed86434ed188102ba84f4b57e1baea019656"
+      },
+      "foreign_bytes_exactly_preserved": true,
+      "owned_before": {
+        "bytes": 3995,
+        "sha256": "6b121451465fbc975c4b38c7d313f7c70b73487cf5f747fed2f196e5203d0250"
+      },
+      "owned_after": "<!-- recovered-acceptance-current-20261128:start -->\n## Приёмка — 29 ноября 2026, после Stage70\n\n**Обе обязательные полные команды ещё не имеют PASS; 44 обязательных наблюдения и ожидаемый отказ не завершены. Новые материалы пока не опубликованы.**\n\nОпубликованные вершины: PR664 `83f56f95…`, PR666 `ac5fc23b…`. Локальный Source13 `e7d8ad888689cc76d5fd51bbd27601a3e4d764b0`, дерево `d14ccd52281804c77dbe1541e1a53a8fed9cf69d`, единственный родитель `ac5fc23b…`: commit27 PASS/CLOSED. Push21 — **FAIL/CLOSED**, штатный `PGG-SCAN-FINDING`; `range-coverage` — название этапа. Точная находка не передана во внешний журнал; обхода gate нет.\n\n**Таблица 1. Новые проверки**\n\n| Этап | Фактический статус |\n|---|---|\n| Stage66 | Четыре файла тестовых фикстур: 13 default + 13 tagged PASS/CLOSED. |\n| Stage67 | 4 контролируемых запуска поиска Visual C++ (`vswhere`) PASS/CLOSED: minimal без ProgramData — 0 установок, с ProgramData — 1. |\n| Stage68 | FAIL/CLOSED; приняты 15 команд / 30 файлов вывода. Default: 54 корня = 48 PASS, 5 FAIL, 1 SKIP. Tagged, GUI и postchecks NOT_RUN. |\n| Stage69 | FAIL/CLOSED: диагностический `gofmt -d` вернул 1; C-тест NOT_RUN. |\n| Stage70 | Настоящий C frontend PASS (9,89 с), 10 команд / 20 файлов вывода PASS/CLOSED. 14 исходников, HEAD и индекс неизменны. |\n\nStage68 проверял последующие незакоммиченные правки. Два новых тестовых корня secrets/recovery-lock (10 сценариев) PASS. Четыре cleanup-теста: 0,08 / 0,07 / 0,11 / 0,20 с. Пять отказов: три — нет привязки изолированного окружения (namespace) в обычном узком запуске; один — права доступа родителя манифеста в фикстуре; один — неполный перечень владельцев блокировок. Это узкие результаты, не полная приёмка.\n\n### Полный запуск, доказательства и ресурсы\n\nr12 остаётся **FAIL/UNKNOWN**; tagged CLI и его ресурсы HELD. Журналы четырёх закрытых API/daemon/gui запусков приняты как DATA: 36 контролей, 16 команд, 40 файлов вывода. Это не приёмка общего запуска. Producer8 PASS/CLOSED; передачи кеша от полного r12 нет. Reconstructed negative не завершён; исторический отрицательный argv UNIDENTIFIED.\n\nEvidence v2: предложенный каталог 335 строк / 37 условий допуска / 494 поля проверен root по типам и точным публичным ссылкам; материализация NOT_RUN. Новые исходники, кандидаты и результаты ожидают штатной публикации. [Ранее опубликованный комплект](https://github.com/applicate2628/mcp-local-hub/tree/83f56f95f4b94d02a54e609eb4ad47441722c2ae/docs/modernization/verification/acceptance-final-completion-20261129) не включает этот новый хвост.\n\nИстория сохраняется отдельно: 717 CLI = 712 PASS / 5 SKIP; full-v6 FAIL/CLOSED, r11 FAIL/UNKNOWN и старый full-v8 UNKNOWN не переквалифицированы.\n\nВ trash ранее подтверждены **3630 файлов / 579739315 байт**; новых перемещений на этом этапе нет, trash не очищался. Активное, HELD и единственные нужные копии сохранены. Оба PR открыты как Draft, merge не выполнен.\n\nCLOSED — ресурсы соответствующего запуска приняты закрытыми; UNKNOWN — нужное подтверждение не получено; HELD — ресурсы удерживаются; DATA — приёмка данных указанной области.\n<!-- recovered-acceptance-current-20261128:end -->",
+      "replacement_reverse_exact": true,
+      "full_get_readback_exact": true,
+      "updated_at": "2026-11-29T12:32:24Z"
+    },
+    {
+      "number": 666,
+      "url": "https://github.com/applicate2628/mcp-local-hub/pull/666",
+      "head": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+      "open": true,
+      "draft": true,
+      "merged": false,
+      "old_body": {
+        "bytes": 23584,
+        "sha256": "f0c246e52aac460e87f07060374d29bcf3d219b28f0e780b1282029d4a777444"
+      },
+      "new_body": {
+        "bytes": 24192,
+        "sha256": "dc6119864ea507f08be88cc75740f4b5844ff23f8fc765a3b059dba0d14ec96d"
+      },
+      "new_body_characters": 16978,
+      "foreign_prefix_and_suffix": {
+        "bytes": 19603,
+        "sha256": "e2280428746e6c967a995043416129f2d55a74457d545859292ba978c951e81c"
+      },
+      "foreign_bytes_exactly_preserved": true,
+      "owned_before": {
+        "bytes": 3981,
+        "sha256": "7a2f02e485f5bf8f81392a9f819cae4faa75f12952e350fb57e4f633a9cec431"
+      },
+      "owned_after": "<!-- recovered-cli-current-20261128:start -->\n## Приёмка — 29 ноября 2026, после Stage70\n\n**Обе обязательные полные команды ещё не имеют PASS; 44 обязательных наблюдения и ожидаемый отказ не завершены. Новые материалы пока не опубликованы.**\n\nОпубликованные вершины: PR664 `83f56f95…`, PR666 `ac5fc23b…`. Локальный Source13 `e7d8ad888689cc76d5fd51bbd27601a3e4d764b0`, дерево `d14ccd52281804c77dbe1541e1a53a8fed9cf69d`, единственный родитель `ac5fc23b…`: commit27 PASS/CLOSED. Push21 — **FAIL/CLOSED**, штатный `PGG-SCAN-FINDING`; `range-coverage` — название этапа. Точная находка не передана во внешний журнал; обхода gate нет.\n\n**Таблица 1. Новые проверки**\n\n| Этап | Фактический статус |\n|---|---|\n| Stage66 | Четыре файла тестовых фикстур: 13 default + 13 tagged PASS/CLOSED. |\n| Stage67 | 4 контролируемых запуска поиска Visual C++ (`vswhere`) PASS/CLOSED: minimal без ProgramData — 0 установок, с ProgramData — 1. |\n| Stage68 | FAIL/CLOSED; приняты 15 команд / 30 файлов вывода. Default: 54 корня = 48 PASS, 5 FAIL, 1 SKIP. Tagged, GUI и postchecks NOT_RUN. |\n| Stage69 | FAIL/CLOSED: диагностический `gofmt -d` вернул 1; C-тест NOT_RUN. |\n| Stage70 | Настоящий C frontend PASS (9,89 с), 10 команд / 20 файлов вывода PASS/CLOSED. 14 исходников, HEAD и индекс неизменны. |\n\nStage68 проверял последующие незакоммиченные правки. Два новых тестовых корня secrets/recovery-lock (10 сценариев) PASS. Четыре cleanup-теста: 0,08 / 0,07 / 0,11 / 0,20 с. Пять отказов: три — нет привязки изолированного окружения (namespace) в обычном узком запуске; один — права доступа родителя манифеста в фикстуре; один — неполный перечень владельцев блокировок. Это узкие результаты, не полная приёмка.\n\n### Полный запуск, доказательства и ресурсы\n\nr12 остаётся **FAIL/UNKNOWN**; tagged CLI и его ресурсы HELD. Журналы четырёх закрытых API/daemon/gui запусков приняты как DATA: 36 контролей, 16 команд, 40 файлов вывода. Это не приёмка общего запуска. Producer8 PASS/CLOSED; передачи кеша от полного r12 нет. Reconstructed negative не завершён; исторический отрицательный argv UNIDENTIFIED.\n\nEvidence v2: предложенный каталог 335 строк / 37 условий допуска / 494 поля проверен root по типам и точным публичным ссылкам; материализация NOT_RUN. Новые исходники, кандидаты и результаты ожидают штатной публикации. [Ранее опубликованный комплект](https://github.com/applicate2628/mcp-local-hub/tree/83f56f95f4b94d02a54e609eb4ad47441722c2ae/docs/modernization/verification/acceptance-final-completion-20261129) не включает этот новый хвост.\n\nИстория сохраняется отдельно: 717 CLI = 712 PASS / 5 SKIP; full-v6 FAIL/CLOSED, r11 FAIL/UNKNOWN и старый full-v8 UNKNOWN не переквалифицированы.\n\nВ trash ранее подтверждены **3630 файлов / 579739315 байт**; новых перемещений на этом этапе нет, trash не очищался. Активное, HELD и единственные нужные копии сохранены. Оба PR открыты как Draft, merge не выполнен.\n\nCLOSED — ресурсы соответствующего запуска приняты закрытыми; UNKNOWN — нужное подтверждение не получено; HELD — ресурсы удерживаются; DATA — приёмка данных указанной области.\n<!-- recovered-cli-current-20261128:end -->",
+      "replacement_reverse_exact": true,
+      "full_get_readback_exact": true,
+      "updated_at": "2026-11-29T12:32:28Z"
+    }
+  ],
+  "scope_limits": {
+    "source_push21_still_rejected": true,
+    "code_pushed_via_api": false,
+    "new_results_files_committed": false,
+    "full_commands_pass": false,
+    "trash_changes": 0
+  },
+  "reviewed_utc": "2026-11-29T12:34:08.992Z"
+}

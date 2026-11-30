@@ -1,0 +1,139 @@
+{
+  "run": "runs/cache-acceptance-stage-20261128-v74",
+  "source": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\pub664-tail-recovery-20261128",
+  "head": "83f56f95f4b94d02a54e609eb4ad47441722c2ae",
+  "observed_files": [
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\final-evidence-materializer-candidate-v3\\materialize_evidence.py",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-producer8-runtime-v5-inventory-prepared-v2.json",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-completion-explicit-roles-candidate-v6.json"
+  ],
+  "environment": {
+    "GIT_OPTIONAL_LOCKS": "0",
+    "GIT_TERMINAL_PROMPT": "0",
+    "GIT_NO_REPLACE_OBJECTS": "1",
+    "GIT_NO_LAZY_FETCH": "1"
+  },
+  "steps": [
+    {
+      "name": "materialize-reviewed-evidence-v4",
+      "argv": [
+        "@@RECOVERY_FINAL_COMPLETION_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe",
+        "-I",
+        "-S",
+        "-B",
+        "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\final-evidence-materializer-candidate-v3\\materialize_evidence.py",
+        "--inventory",
+        "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-producer8-runtime-v5-inventory-prepared-v2.json",
+        "--inventory-sha256",
+        "1d8ec0e69373fe8fca1476ac0a71044b4f59cf8cad9f2148d292efbace8dc74a",
+        "--roles-json",
+        "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-completion-explicit-roles-candidate-v6.json"
+      ],
+      "timeout": 120,
+      "mutates_inputs": false,
+      "stdout_contains": [
+        "\"native_execution\": false",
+        "\"qualification_inherited\": false"
+      ]
+    }
+  ],
+  "root_review": {
+    "status": "APPROVED_SINGLE_ORIGINAL_MATERIALIZATION_NOT_EXECUTED",
+    "parent_route_config": {
+      "bytes": 4637,
+      "sha256": "1cfa169ea1c17e00cddb589780c1ee2fc29719ff4aeb38926c1ebcbce4324ab8"
+    },
+    "expected_inputs": [
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\final-evidence-materializer-candidate-v3\\materialize_evidence.py",
+        "bytes": 17332,
+        "sha256": "882ff10082583b99c46d276ccec56f329509d288bbd6cefcd48e3db8641578d3"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-producer8-runtime-v5-inventory-prepared-v2.json",
+        "bytes": 1154893,
+        "sha256": "1d8ec0e69373fe8fca1476ac0a71044b4f59cf8cad9f2148d292efbace8dc74a"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-completion-explicit-roles-candidate-v6.json",
+        "bytes": 2582,
+        "sha256": "0b3a57ec3603adef85e1a3ac33343b9d90e465d9bd7c7ffacbf6edfaef6f77bd"
+      }
+    ],
+    "fresh_output": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-producer8-runtime-v5-evidence-v2",
+    "original_materializer_unchanged": true,
+    "classifier_unchanged": true,
+    "existing_native_route_unchanged": true,
+    "preserved_catalogue_rows": 697,
+    "preserved_material_rows": 415,
+    "preserved_gates": 89,
+    "preserved_private_role_values": 39,
+    "added_full_literal_roles": [
+      {
+        "name": "diagnostic_adopt_error_file_path",
+        "bytes": 22,
+        "sha256": "aed2a94ba5a0b23e82772439bb310e1550ece9eab8b544e12e1cc1e259ff62d6"
+      },
+      {
+        "name": "diagnostic_demigrate_manifest_path",
+        "bytes": 57,
+        "sha256": "0c6e0d32e48d24bdd126f6bb2fe1f2bb0a3707d1ef0fba6542c47c02ee770061"
+      },
+      {
+        "name": "diagnostic_dismiss_error_file_path",
+        "bytes": 29,
+        "sha256": "dfd0be6be6278a649da618c53f4187fa4389c6cb58e807b5dcb53ac627da3e48"
+      }
+    ],
+    "required_roles": 42,
+    "line_own_proof": {
+      "source_line": {
+        "bytes": 13611,
+        "sha256": "5ce193bd1b3828fc1c0c105050bb5c2b96cff1d1cf6daa86f0bd61e381975d92"
+      },
+      "substitutions": [
+        {
+          "key": "diagnostic_demigrate_manifest_path",
+          "count": 1
+        },
+        {
+          "key": "diagnostic_dismiss_error_file_path",
+          "count": 1
+        },
+        {
+          "key": "diagnostic_adopt_error_file_path",
+          "count": 1
+        },
+        {
+          "key": "completion_work_area",
+          "count": 11
+        },
+        {
+          "key": "approved_work_area_forward",
+          "count": 7
+        },
+        {
+          "key": "native_toolchain_root_forward",
+          "count": 9
+        }
+      ],
+      "total_occurrences": 30,
+      "inverse_exact": true,
+      "remaining_drive_prefixes": 0
+    },
+    "prior_diagnostic_receiving": {
+      "bytes": 1625,
+      "sha256": "96d5bececb5d623fd5f5c8d4c03083e1bd286cfe2f7254e86707047fc7428340"
+    },
+    "old_materializer_attempt": {
+      "rdc_id": 139128,
+      "status": "UNKNOWN",
+      "replayed": false,
+      "old_output_untouched": true
+    },
+    "expected_commands": 2,
+    "expected_captures": 4,
+    "full_acceptance_pass": false,
+    "publication": false
+  }
+}

@@ -1,0 +1,612 @@
+"""Receive DATA diagnostics for exactly four CLOSED r12 original invocations.
+No runtime imports, native processes/waits, Source, cache or image acquisition.
+The current whole-run receiver and its acceptance predicates are unchanged.
+"""
+import sys
+sys.dont_write_bytecode=True
+import argparse,collections,hashlib,json,os,re,stat
+from pathlib import Path
+
+TASK=Path(r"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1")
+TOP=TASK/"inputs-successor33-v1"
+REC=TASK/"recovery-inputs-v1"
+HERE=REC/"closed-r12-four-package-receiving-candidate-v1"
+RUNTIME=TOP/"runtime-final-prepared-v5"
+RUNS=Path(r"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\r12")
+RUN=RUNS/"full-final-v5"
+SOURCE=Path(r"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\src12")
+COMMIT="ac5fc23b75963c1b5a28294cbda5bdb90db8d893"
+TREE="150e7f079b0133d9436f8bc03f4256b3be1ef195"
+MANIFEST_SHA="3d9f6faaab52773c48602e88214937e02e216a97c743857ea865760ec7d89218"
+CONFIG_SHA="272f0314f82bdd18d00eda90dad2f82d2c6dea01aafa79e7150a6e8b7458ece4"
+API,CLI,PROCESS=("mcp-local-hub/internal/"+name for name in ("api","cli","process"))
+ACK_SCHEMA="literal-original-owner-replay-v1"
+TERMINAL=("pass","fail","skip")
+NAME=re.compile(r"^(Test|Example|Fuzz|Benchmark)\w*$")
+API_STDERR=(
+    "TestRotateSupervisorStderrSinkIfOversize_AtBoundary",
+    "TestRotateSupervisorStderrSinkIfOversize_ReplacesExistingBackup",
+    "TestSupervisorStderrSinkOversize_MatchesRotationThreshold")
+BINDINGS_SHA="ad547a311b6ca66b80171271dad28467ee069fa57122f8be96f68cb28a7e5910"
+BINDINGS_BYTES=25044
+EXPECTED_CASES=(
+    ("default-api","default",API,"xb42397712151",1,"namespace"),
+    ("tagged-api","state",API,"x55a304b5dead",2,"namespace"),
+    ("default-daemon","default","mcp-local-hub/internal/daemon","x3d7ae927fffe",1,"contained"),
+    ("default-gui","default","mcp-local-hub/internal/gui","xb29f1aa60a74",1,"contained"))
+CONTROL_EXPECTED={}
+CAPTURE_EXPECTED={}
+CONTROL_PINS={}
+CAPTURES={}
+COMMANDS=[]
+PAYLOAD_ENABLED=False
+
+# These twelve functions are byte-identical to the pinned full receiver.
+def need(ok,message):
+    if not ok:raise RuntimeError(message)
+
+def ordinary(path,directory=False):
+    path=Path(path)
+    need(path.is_absolute() and ".." not in path.parts,"absolute clean path required")
+    for item in (*reversed(path.parents),path):
+        st=item.lstat()
+        need(not stat.S_ISLNK(st.st_mode) and not getattr(st,"st_file_attributes",0)&0x400,"reparse path refused")
+    need(path.is_dir() if directory else path.is_file(),"ordinary path kind differs")
+    return path
+
+def unique(pairs):
+    result={}
+    for key,value in pairs:
+        need(key not in result,"duplicate JSON field")
+        result[key]=value
+    return result
+
+def native_closed(n):
+    need(isinstance(n,dict) and all(n.get(k) is True for k in
+         ("RootWaitKnown","MembersExited","AccountingKnown","HandlesClosed"))
+         and type(n.get("FinalActive")) is int and n["FinalActive"]==0 and not n.get("Error"),
+         "original native settlement incomplete")
+
+def native_io_closed(io):
+    need(isinstance(io,dict),"original IO receipt missing")
+    for key in ("Stdin","StdoutRead","StdoutWrite","StderrRead","StderrWrite"):
+        row=io.get(key,{})
+        need(type(row.get("Acquired")) is bool and (not row["Acquired"] or
+             row.get("CloseAttempted") is True and row.get("Closed") is True and not row.get("CloseError")),
+             "original pipe close incomplete: "+key)
+    for key in ("Stdout","Stderr"):
+        row=io.get(key,{})
+        need(all(row.get(k) is True for k in ("WorkerStarted","WorkerComplete","EOF"))
+             and not row.get("LimitExceeded") and not row.get("Error"),"original reader incomplete: "+key)
+
+def command_closed(row,owner):
+    need(row.get("quiescence_state")=="complete" and row.get("captures_measured") is True
+         and type(row.get("exit_code")) is int,"command original completion is unreceived")
+    for side in ("stdout","stderr"):
+        need(Path(row[side]).parent==owner,"command capture escaped its original owner")
+        queue_capture(row[side],row.get(side+"_sha256"))
+    if row.get("native"):
+        n=row["native"]
+        need(all(n.get(k) is True for k in ("direct_reaped","active_zero","handles_closed"))
+             and not n.get("issues") and row.get("original_readers_joined") is True,"ordinary original owner incomplete")
+        for side in ("stdout","stderr"):
+            io=row.get("io",{}).get(side,{})
+            need(all(io.get(k) is True for k in ("worker_complete","eof","pipe_close_returned","capture_close_returned"))
+                 and not io.get("error"),"ordinary original reader close incomplete")
+    else:
+        need(isinstance(row.get("completion_receiving"),dict) and row["completion_receiving"]
+             and type(row.get("original_pid")) is int and row["original_pid"]>0
+             and "wait_returned" in row.get("phases_elapsed_seconds",{}),"external original completion is unreceived")
+    COMMANDS.append(row)
+
+def flags_are_literal(args):
+    if len(args) != 4 or args.count("-test.paniconexit0") != 1:
+        return False
+    values = {}
+    for arg in args:
+        key, sep, value = arg.partition("=")
+        if key in values:
+            return False
+        values[key] = value
+    return (set(values)=={"-test.paniconexit0","-test.v","-test.count","-test.timeout"}
+            and values["-test.v"]=="test2json" and values["-test.count"]=="1"
+            and values["-test.timeout"] in ("5m","5m0s"))
+
+def native_settled(kind, proof):
+    if kind == "job":
+        return (proof.get("originalWaitKnown") is True and proof.get("settlementComplete") is True
+                and proof.get("streamsJoined") is True and proof.get("controlWriterJoined") is True
+                and proof.get("stdoutEOF") is True and proof.get("stderrEOF") is True
+                and proof.get("custodyRetained",False) is False)
+    return (kind in ("namespace", "contained")
+            and proof.get("root_wait_known") is True and proof.get("settlement_complete") is True
+            and proof.get("custody_retained") is False
+            and (kind!="namespace" or (proof.get("native_complete") is True and proof.get("io_complete") is True)))
+
+def validate_namespace_terminal(proof, binding):
+    """Classify original terminal data; this function owns no process or files."""
+    keys = {"request_sha256", "request_nonce", "binary", "expected_sha256", "source_dir",
+            "parent", "args", "controller_argv", "test_state_path_env"}
+    if (not isinstance(proof, dict) or not isinstance(binding, dict) or set(binding) != keys
+            or any(not isinstance(binding.get(key), str) or not binding[key]
+                   for key in ("request_sha256", "request_nonce", "binary", "expected_sha256", "source_dir", "parent"))
+            or not re.fullmatch("[0-9a-f]{64}", binding.get("request_sha256", ""))
+            or not re.fullmatch("[0-9a-f]{32}", binding.get("request_nonce", ""))
+            or not re.fullmatch("[0-9a-f]{64}", binding.get("expected_sha256", ""))
+            or type(binding.get("test_state_path_env")) is not bool
+            or not isinstance(binding.get("args"), list)
+            or any(not isinstance(value, str) for value in binding["args"])
+            or not flags_are_literal(binding["args"])
+            or not isinstance(binding.get("controller_argv"), list) or not binding["controller_argv"]
+            or any(not isinstance(value, str) or not value for value in binding["controller_argv"])):
+        raise RuntimeError("namespace terminal request binding is incomplete")
+    if proof.get("schema") == "api-namespace-prechild-refusal-v1":
+        if (set(proof) != {"schema", "binding", "contained_stage_entered", "failure"}
+                or not isinstance(proof.get("binding"), dict)
+                or proof.get("binding") != binding
+                or type(proof["binding"].get("test_state_path_env")) is not bool
+                or proof.get("contained_stage_entered") is not False
+                or not isinstance(proof.get("failure"), str) or not proof["failure"]):
+            raise RuntimeError("namespace pre-child refusal differs from the original request")
+        return "prechild-refusal"
+    if (proof.get("schema") != "api-namespace-full-suite-v2"
+            or proof.get("mode") != "incoming-go-image-copy"
+            or proof.get("binary") != binding["binary"]
+            or proof.get("expected_sha256") != binding["expected_sha256"]
+            or proof.get("binary_sha256") != binding["expected_sha256"]
+            or proof.get("evidence_root") != str(Path(binding["parent"])/"r")
+            or proof.get("execution_binary") != str(Path(binding["parent"])/"r"/"bin"/"api.test.exe")
+            or proof.get("execution_sha256") != binding["expected_sha256"]
+            or proof.get("source_dir") != binding["source_dir"] or proof.get("args") != binding["args"]
+            or proof.get("compiled_tags") != (["test_state_path_env"] if binding["test_state_path_env"] else [])
+            or not native_settled("namespace", proof)):
+        raise RuntimeError("original namespace native/IO settlement remains unverified")
+    return "suite"
+
+def validate_replay_ack(request, response, response_sha256, ack):
+    expected = {"schema": ACK_SCHEMA, "request_nonce": request["nonce"],
+                "request_sha256": response["request_sha256"], "response_sha256": response_sha256,
+                "run": response["run"], "receipt_sha256": response["receipt_sha256"],
+                "exit_code": response["exit_code"], "streams": response["replay"],
+                "replayed_identical": True}
+    finished = ack.get("finished_monotonic_ns")
+    if (set(ack) != set(expected) | {"finished_monotonic_ns"}
+            or any(ack[key] != value for key, value in expected.items())
+            or type(finished) is not int
+            or not request["started_ns"] <= finished <= response["replay_deadline_monotonic_ns"]):
+        raise RuntimeError("original raw replay acknowledgment is missing, late or unbound")
+
+def event_ledger(lane, expected, rows, exit_code, mandatory=()):
+    selected = {(p,t) for p,names in expected.items() for t in names}
+    outcomes,started,package_ends = {},collections.Counter(),{}
+    package_terminal_counts = collections.Counter()
+    duplicates = []
+    for event in rows:
+        package,test,action = event.get("Package"),event.get("Test"),event.get("Action")
+        if test:
+            key = (package,test)
+            if action == "run":
+                started[key] += 1
+            if action in TERMINAL:
+                if key in outcomes:
+                    duplicates.append(key)
+                outcomes[key] = action
+        elif action in TERMINAL:
+            package_terminal_counts[package] += 1
+            package_ends[package] = action
+    top = {key:action for key,action in outcomes.items() if "/" not in key[1]}
+    missing = sorted(selected-set(top))
+    unexpected = sorted(set(top)-selected)
+    unsettled = sorted(set(started)-set(outcomes))
+    terminal_without_start = sorted(set(outcomes)-set(started))
+    duplicate_start = sorted(key for key,count in started.items() if count!=1)
+    duplicate_package_terminal = sorted(p for p,n in package_terminal_counts.items() if n!=1)
+    missing_packages = sorted(set(expected)-set(package_ends))
+    unexpected_packages = sorted(set(package_ends)-set(expected))
+    unexpected_roots = sorted(key for key in outcomes if (key[0],key[1].split("/",1)[0]) not in selected)
+    required_passes = all(outcomes.get(key) == "pass" for key in mandatory)
+    passed = (exit_code == 0 and not missing and not unexpected and not duplicates and not unsettled
+              and not missing_packages and not unexpected_packages and not unexpected_roots and not duplicate_package_terminal
+              and not terminal_without_start and not duplicate_start and required_passes and "fail" not in outcomes.values()
+              and "fail" not in package_ends.values())
+    result = {"lane":lane,"expected":expected,"exit_code":exit_code,"passed":passed,
+              "top_level":[{"package":p,"test":t,"outcome":top.get((p,t),"NOT_RUN")} for p,t in sorted(selected)],
+              "all_terminal":[{"package":p,"test":t,"outcome":action} for (p,t),action in sorted(outcomes.items())],
+              "started_without_terminal":unsettled,"missing_top_level":missing,"unexpected_top_level":unexpected,
+              "duplicate_terminal":duplicates,"duplicate_start":duplicate_start,"terminal_without_start":terminal_without_start,
+              "missing_package_terminal":missing_packages,"unexpected_package_terminal":unexpected_packages,"unexpected_test_roots":unexpected_roots,
+              "package_terminal":package_ends,"package_terminal_counts":dict(package_terminal_counts),
+              "duplicate_package_terminal":duplicate_package_terminal,"mandatory_passes":[list(x) for x in mandatory],
+              "mandatory_passes_satisfied":required_passes}
+    return result
+
+def mandatory(cfg,packages,phase):
+    names=[]
+    if PROCESS in packages:
+        names += [(PROCESS,t) for t in ("TestJob_BreakawayEnabledDescendantEscapesClose",
+                  "TestJobInformationTransportPreparationBoundary",
+                  "TestJobInformationTransportPreparationBoundary/real-native-typed-gc-and-creator")]
+    if API in packages:
+        names += [(API,t) for t in ("TestSecretsInit_RecoveryNamespaceBoundary",
+                  "TestSecretsInit_RecoveryNamespaceRetainedDirectory","TestSecretsInit_RecoveryNamespaceFailurePaths",
+                  "TestSupervisorPeerStrictControlConnections",*cfg["acceptance"]["api_stderr_roots"])]
+        if phase=="state":names.append((API,"TestAttachExisting_PublicCLIReceiving"))
+    if CLI in packages:
+        names += [(CLI,t) for t in ("TestRunV5UpgradeWindows_UnreadableIntentAbortsUpgrade",
+                  "TestWindowsProductPreflightOriginalEntrySet",*cfg["acceptance"]["canonical_roots"],
+                  *cfg["acceptance"]["cli_stderr_extra"],*cfg["acceptance"]["migration_roots"])]
+    return names
+
+def stable_bytes(path,expected,limit=None):
+    path=ordinary(path)
+    before=path.stat()
+    size=expected["bytes"]
+    need(type(size) is int and size>=0 and (limit is None or size<=limit),
+         "fixed metadata byte bound differs")
+    with path.open("rb") as stream:raw=stream.read(size+1)
+    after=path.stat()
+    need(len(raw)==size and hashlib.sha256(raw).hexdigest()==expected["sha256"],
+         "fixed metadata byte identity differs: "+str(path))
+    need((before.st_dev,before.st_ino,before.st_size,before.st_mtime_ns)==
+         (after.st_dev,after.st_ino,after.st_size,after.st_mtime_ns),
+         "metadata changed during receiving: "+str(path))
+    return raw
+
+def control(path,expected=None,limit=32<<20):
+    path=Path(path)
+    need(str(path) in CONTROL_EXPECTED,"metadata path is not in the fixed scope")
+    pin=CONTROL_EXPECTED[str(path)]
+    need(expected is None or expected==pin["sha256"],"metadata hash operand differs")
+    raw=stable_bytes(path,pin,limit)
+    need(str(path) not in CONTROL_PINS or CONTROL_PINS[str(path)]==pin["sha256"],
+         "metadata changed between receiving steps")
+    CONTROL_PINS[str(path)]=pin["sha256"]
+    return json.loads(raw.decode("utf-8-sig"),object_pairs_hook=unique)
+
+def queue_capture(path,sha):
+    path=Path(path)
+    need(str(path) in CAPTURE_EXPECTED and CAPTURE_EXPECTED[str(path)]==sha
+         and re.fullmatch("[0-9a-f]{64}",sha or "") is not None,
+         "capture is not one of the forty exact original text files")
+    need(str(path) not in CAPTURES or CAPTURES[str(path)]==sha,"conflicting capture hash")
+    CAPTURES[str(path)]=sha
+
+def load_bindings():
+    need(Path(__file__).absolute().parent==HERE,"receiver candidate location differs")
+    raw=stable_bytes(HERE/"scope-bindings.json",{"bytes":BINDINGS_BYTES,"sha256":BINDINGS_SHA},1<<20)
+    scope=json.loads(raw.decode("utf-8"),object_pairs_hook=unique)
+    need(scope.get("schema")=="closed-r12-four-package-diagnostic-bindings-v1"
+         and scope.get("source_commit")==COMMIT and scope.get("source_tree")==TREE,
+         "diagnostic binding schema/source differs")
+    need(len(scope["control_files"])==36 and len(scope["capture_files"])==40
+         and len(scope["cases"])==4,"fixed diagnostic scope count differs")
+    CONTROL_EXPECTED.update(scope["control_files"])
+    CAPTURE_EXPECTED.update(scope["capture_files"])
+    for spec,want in zip(scope["cases"],EXPECTED_CASES):
+        key,phase,package,leaf,exit_code,kind=want
+        need((spec["key"],spec["phase"],spec["package"],Path(spec["case"]).name,
+              spec["expected_adapter_exit_code"],spec["owner_kind"])==want
+             and spec["case"]==str(RUNS/leaf)
+             and spec["receipt"]["path"]==str(RUNS/leaf/"receipt.json")
+             and spec["expected_original_status"]=="FAIL"
+             and len(spec["captures"])==10,"fixed invocation binding differs")
+        for path,digest_sha in spec["captures"].items():
+            need(CAPTURE_EXPECTED.get(path)==digest_sha,"case capture pin differs")
+    return scope
+
+def receive_case(cfg,spec):
+    case=Path(spec["case"])
+    phase,package=spec["phase"],spec["package"]
+    registry=RUN/("invocations-"+phase)
+    key=hashlib.sha256(package.encode()).hexdigest()
+    receipt_sha=spec["receipt"]["sha256"]
+    before=set(CAPTURES)
+    r=control(case/"receipt.json",receipt_sha)
+    need(r.get("schema")=="literal-go-exec-invocation-v1" and r.get("phase")==phase and r.get("package")==package
+         and r.get("run")==str(case)
+         and r.get("status")=="FAIL" and type(r.get("adapter_exit_code")) is int
+         and r["adapter_exit_code"]==spec["expected_adapter_exit_code"]
+         and r.get("native_custody_settled") is True and r.get("commands_quiescent") is True
+         and r.get("command_quiescence",{}).get("complete") is True
+         and r.get("custody_owner")=="original root issuer"
+         and r.get("test_source_commit")==COMMIT and r.get("product_source_commit")==COMMIT
+         and r.get("original_cwd")==str(SOURCE/package.removeprefix("mcp-local-hub/"))
+         and flags_are_literal(r.get("original_argv",[])),
+         "original invocation is not physically closed or belongs to a different request")
+    plan_path=RUN/("plan-"+phase+".json")
+    need(r["plan"]==str(plan_path) and spec["plan"]["path"]==str(plan_path),"original plan path differs")
+    plan=control(plan_path,r["plan_sha256"])
+    need(plan.get("schema")=="literal-go-test-plan-v1" and plan.get("phase")==phase and plan.get("commit")==COMMIT
+         and plan.get("driver_root")==str(RUN) and plan.get("invocations")==str(registry)
+         and plan.get("test_source_commit")==plan.get("product_source_commit")==COMMIT
+         and plan["packages"][package]["directory"]==r["original_cwd"]
+         and plan["original_issuer"]["requests"]==str(registry/"requests")
+         and plan.get("source_snapshot")==str(RUN/"source-before.json")
+         and r["input_files"].get(plan["source_snapshot"])==plan["source_snapshot_sha256"]
+         and all(r["input_files"].get(p)==digest_sha for p,digest_sha in plan["input_files"].items()),
+         "original plan/source/issuer binding differs")
+    for role in ("namespace","contained","test2json"):
+        need(plan["tools"][role]==cfg["controllers"][role]["path"]
+             and plan["input_files"].get(cfg["controllers"][role]["path"])==cfg["controllers"][role]["sha256"],
+             "original helper role differs: "+role)
+    start=control(registry/(key+".started.json"))
+    end=control(registry/(key+".completed.json"))
+    need(start["run"]==end["run"]==str(case) and start["package"]==end["package"]==package
+         and end["receipt_sha256"]==receipt_sha and end["exit_code"]==r["adapter_exit_code"]
+         and end["native_custody_settled"] is True and end["commands_quiescent"] is True
+         and start["request_sha256"]==end["request_sha256"]==r["request_sha256"]
+         and start["request_nonce"]==end["request_nonce"]==r["request_nonce"]
+         and start["input"]==r["incoming"] and start["input_sha256"]==r["incoming_sha256"]
+         and start["args"]==r["original_argv"] and start["cwd"]==r["original_cwd"],
+         "original start/completion identity differs")
+    channel=registry/"requests"
+    request=control(channel/(key+".request.json"),r["request_sha256"],8<<20)
+    response_path=channel/(key+".response.json")
+    response=control(response_path,limit=8<<20)
+    ack=control(channel/(key+".replayed.json"),limit=8<<20)
+    need(request["schema"]=="literal-original-owner-request-v1" and request["issuer_nonce"]==plan["original_issuer"]["nonce"]
+         and request["nonce"]==r["request_nonce"] and request["phase"]==phase and request["package"]==package
+         and request["commit"]==COMMIT and request["plan"]==str(plan_path) and request["plan_sha256"]==r["plan_sha256"]
+         and request["source_snapshot_sha256"]==plan["source_snapshot_sha256"]
+         and request["binary"]==r["incoming"] and request["binary_sha256"]==r["incoming_sha256"]
+         and request["argv"]==r["original_argv"] and request["cwd"]==r["original_cwd"]
+         and Path(request["binary"]).is_relative_to(Path(plan["temporary_directory"]))
+         and type(request["started_ns"]) is int and type(request["deadline_ns"]) is int
+         and request["started_ns"]>=plan["original_issuer"]["started_monotonic_ns"]
+         and request["deadline_ns"]==request["started_ns"]+355_000_000_000,
+         "historical original consumer identity/deadline differs")
+    need(response["schema"]=="literal-original-owner-response-v1" and response["request_sha256"]==r["request_sha256"]
+         and response["request_nonce"]==r["request_nonce"] and response["issuer_nonce"]==request["issuer_nonce"]
+         and response["package"]==package and response["phase"]==phase and response["plan_sha256"]==r["plan_sha256"]
+         and response["run"]==str(case) and response["receipt_sha256"]==receipt_sha
+         and response["exit_code"]==r["adapter_exit_code"] and response["status"]==r["status"]
+         and response["original_custody_complete"] is True and response["qualification_deadlines_extended"] is False
+         and response["replay"]==r.get("raw_replay") and type(response["replay_deadline_monotonic_ns"]) is int
+         and response["replay_deadline_monotonic_ns"]<=request["deadline_ns"],"original response differs")
+    validate_replay_ack(request,response,CONTROL_PINS[str(response_path)],ack)
+    need(ack.get("replayed_identical") is True,"original ACK boolean differs")
+    commands=r["commands"]
+    names=["incoming-build-info","inventory-owner","suite-owner","suite-events"]
+    need(isinstance(commands,list) and len(commands)==4
+         and [Path(c["stdout"]).name for c in commands]==[n+".stdout.txt" for n in names]
+         and [Path(c["stderr"]).name for c in commands]==[n+".stderr.txt" for n in names],
+         "fixed original command inventory differs")
+    for name,row in zip(names,commands):
+        need(bool(row.get("native"))==(name in ("incoming-build-info","suite-events")),
+             "unexpected original command owner kind")
+        command_closed(row,case)
+    need(len({c["stdout"] for c in commands})==len(commands),"duplicate original command capture")
+    binary,digest_sha,cwd=r["executed_binary"],r["executed_sha256"],r["original_cwd"]
+    need(digest_sha==r["incoming_sha256"] and binary==r["incoming"],"original owner must bind the incoming image")
+    need(commands[0]["argv"]==[cfg["tools"]["go"]["path"],"version","-m","-json",binary]
+         and commands[0]["cwd"]==str(SOURCE) and commands[0]["exit_code"]==0,
+         "original incoming build-info command identity differs")
+    originals={}
+    for label,record_key in (("inventory-owner","inventory_owner"),("suite-owner","owner")):
+        row=next(c for c in commands if Path(c["stdout"]).name==label+".stdout.txt")
+        record=r[record_key]
+        pin=spec["inventory_proof"] if label=="inventory-owner" else spec["owner_proof"]
+        path=Path(record["receipt"])
+        need(str(path)==pin["path"] and record["sha256"]==pin["sha256"],"owner control escaped its exact pinned scope")
+        proof=control(path,record["sha256"],16<<20)
+        need(proof==record["proof"]==row["completion_receiving"],"original owner proof differs")
+        inventory=label=="inventory-owner"
+        kind="contained" if inventory else record.get("kind")
+        args=["-test.list=."] if inventory else r["original_argv"]
+        if kind=="contained":
+            subdir="inventory" if inventory else "suite"
+            argv=[cfg["controllers"]["contained"]["path"],"--test-binary",binary,"--expected-sha256",digest_sha,
+                  "--source-dir",cwd,"--run-root",str(case/subdir)]
+            if inventory:argv.append("--inventory")
+            argv += ["--timeout","90s" if inventory else "5m","--",*args]
+            need((inventory or spec["owner_kind"]=="contained")
+                 and path==case/subdir/"result.json"
+                 and proof.get("schema")=="literal-contained-test-run-v1"
+                 and proof.get("binary")==binary and proof.get("binary_sha256")==digest_sha
+                 and proof.get("source_dir")==cwd and proof.get("args")==args
+                 and proof.get("inventory") is inventory and proof.get("root_wait_known") is True
+                 and proof.get("settlement_complete") is True and proof.get("custody_retained") is False
+                 and row["argv"]==argv and (not inventory or row["exit_code"]==0),
+                 "same-image contained request or original closure differs")
+            if inventory:need(set(record)=={"receipt","proof","sha256"},"inventory record keys differ")
+            native_closed(proof["native"]);native_io_closed(proof["io"])
+            terminal="suite"
+        else:
+            parent=Path(r["namespace_private_scope"]["parent"])
+            need(not inventory and kind==spec["owner_kind"]=="namespace"
+                 and path==parent/"namespace-suite-receipt.json" and parent.name=="n"
+                 and parent.parent.parent==RUNS and re.fullmatch("n[0-9a-f]{12}",parent.parent.name)
+                 and r["namespace_private_scope"]["path"]==str(parent.parent),"namespace control scope differs")
+            binding={"request_sha256":r["request_sha256"],"request_nonce":r["request_nonce"],
+                     "binary":binary,"expected_sha256":digest_sha,"source_dir":cwd,"parent":str(parent),
+                     "args":r["original_argv"],"controller_argv":row["argv"],"test_state_path_env":phase=="state"}
+            argv=[cfg["controllers"]["namespace"]["path"],"--test-binary",binary,"--expected-sha256",digest_sha,
+                  "--source-dir",cwd,"--repo",str(SOURCE),"--go",cfg["tools"]["go"]["path"],
+                  "--pwsh",cfg["tools"]["pwsh"]["path"],"--parent",str(parent),"--test-timeout","5m",
+                  "--request-sha256",r["request_sha256"],"--request-nonce",r["request_nonce"]]
+            if phase=="state":argv.append("--test-state-path-env")
+            argv += ["--",*r["original_argv"]]
+            need(r["namespace_request"]==binding and row["argv"]==argv,"original namespace request differs")
+            terminal=validate_namespace_terminal(proof,binding)
+            need(terminal=="suite","this fixed diagnostic admits only original suite invocations")
+            native_closed(proof["native"]);native_io_closed(proof["io"])
+            for side in ("stdout","stderr"):
+                need(Path(proof[side+"_path"]).is_relative_to(parent/"r"),"namespace text capture escaped its original evidence root")
+                queue_capture(proof[side+"_path"],proof[side+"_sha256"])
+        originals[record_key]={"path":str(path),"sha256":record["sha256"],"proof":proof,"kind":kind,"terminal":terminal}
+    need(set(ack["streams"])=={"stdout","stderr"},"original ACK stream set differs")
+    for side,stream in ack["streams"].items():
+        row=commands[2]
+        need(stream=={"path":row[side],"sha256":row[side+"_sha256"]},"ACK stream is not the original suite-owner capture")
+        queue_capture(stream["path"],stream["sha256"])
+    raw=r["raw_output_binding"]
+    for side in ("stdout","stderr"):
+        if spec["owner_kind"]=="namespace":
+            proof=originals["owner"]["proof"]
+            need(raw[side]==proof[side+"_path"] and raw[side+"_sha256"]==proof[side+"_sha256"],
+                 "original namespace raw-output binding differs")
+        else:
+            leaf="stdout.raw" if side=="stdout" else "stderr.txt"
+            need(raw[side]==str(case/"suite"/leaf),"contained original text capture path differs")
+        queue_capture(raw[side],raw[side+"_sha256"])
+    need(set(CAPTURES)-before==set(spec["captures"]),"case capture closure inventory differs")
+    return {"spec":spec,"receipt":r,"plan":plan,"originals":originals,"ack":ack}
+
+def receive_four_metadata(scope):
+    manifest=control(RUNTIME/"runtime-manifest.json",MANIFEST_SHA)
+    cfg=control(RUNTIME/"runtime-inputs.json",CONFIG_SHA)
+    need(manifest["configuration"]=={"path":str(RUNTIME/"runtime-inputs.json"),"sha256":CONFIG_SHA}
+         and cfg["source_commit"]==COMMIT and cfg["source_tree"]==TREE
+         and cfg["source_dir"]==str(SOURCE) and cfg["runs_root"]==str(RUNS) and cfg["run_name"]=="full-final-v5"
+         and cfg["acceptance"]["api_stderr_roots"]==list(API_STDERR),"immutable run configuration differs")
+    received=[receive_case(cfg,spec) for spec in scope["cases"]]
+    need(set(CONTROL_PINS)==set(CONTROL_EXPECTED) and len(CONTROL_PINS)==36,
+         "not every fixed original control was received")
+    need(CAPTURES==CAPTURE_EXPECTED and len(CAPTURES)==40 and len(COMMANDS)==16,
+         "fixed original command/capture closure is incomplete")
+    return cfg,received
+
+def read_closed_captures():
+    need(PAYLOAD_ENABLED and CAPTURES==CAPTURE_EXPECTED,"capture access requires all four verified metadata chains")
+    measured,payloads={},{}
+    for path,expected in CAPTURES.items():
+        file=ordinary(path)
+        before=file.stat()
+        with file.open("rb") as stream:raw=stream.read()
+        after=file.stat()
+        actual=hashlib.sha256(raw).hexdigest()
+        need(actual==expected and len(raw)==after.st_size and
+             (before.st_dev,before.st_ino,before.st_size,before.st_mtime_ns)==
+             (after.st_dev,after.st_ino,after.st_size,after.st_mtime_ns),
+             "closed text capture changed: "+path)
+        measured[path]={"bytes":len(raw),"sha256":actual}
+        payloads[path]=raw
+    return measured,payloads
+
+def diagnose_case(cfg,received,measured,payloads):
+    spec,r,originals=received["spec"],received["receipt"],received["originals"]
+    case,phase,package=Path(spec["case"]),spec["phase"],spec["package"]
+    inventory=r.get("inventory",{}).get("tests",{}).get(package)
+    need(isinstance(inventory,list) and inventory==sorted(set(inventory)),
+         "original inventory is missing or duplicate")
+    inv_path=str(case/"inventory-owner.stdout.txt")
+    need(inv_path in measured,"inventory text capture was not received")
+    names=[line.strip() for line in payloads[inv_path].decode("utf-8").splitlines() if NAME.fullmatch(line.strip())]
+    need(len(names)==len(set(names)) and sorted(n for n in names if not n.startswith("Benchmark"))==inventory,
+         "original bound same-image inventory text differs from recorded metadata")
+    converted=r["commands"][3]
+    need(converted["argv"]==[cfg["controllers"]["test2json"]["path"],"-p",package]
+         and converted["cwd"]==r["original_cwd"] and converted["exit_code"]==0
+         and converted["stdout"] in measured,"original closed test2json conversion differs")
+    rows=[json.loads(line,object_pairs_hook=unique)
+          for line in payloads[converted["stdout"]].decode("utf-8-sig").splitlines() if line.strip()]
+    need(len(r.get("coverage",[]))==1,"original coverage ledger absent")
+    recorded=r["coverage"][0]
+    need(type(recorded["exit_code"]) is int and recorded["exit_code"]==r["commands"][2]["exit_code"]
+         and recorded["exit_code"]==originals["owner"]["proof"]["root_exit_code"],
+         "original suite/root/ledger exit identity differs")
+    mandatory_pairs=mandatory(cfg,[package],phase)
+    ledger=event_ledger("literal-"+phase,{package:inventory},rows,recorded["exit_code"],mandatory_pairs)
+    need(json.loads(json.dumps(ledger))==recorded,"recomputed original event ledger differs")
+    outcomes={x["test"]:x["outcome"] for x in ledger["all_terminal"] if x["package"]==package}
+    counts=collections.Counter(x.get("Test") for x in rows if x.get("Package")==package and x.get("Action")=="run")
+    failed=sorted(name for name,outcome in outcomes.items() if outcome=="fail")
+    raw=r["raw_output_binding"]
+    forwarding={}
+    for side in ("stdout","stderr"):
+        forwarded=payloads[r["commands"][2][side]]==payloads[raw[side]]
+        declared=raw.get(side+"_forwarded_identical")
+        need(type(declared) is bool and forwarded is declared,"recorded original stream forwarding equality differs")
+        forwarding[side]={"identical":forwarded,"recorded_identical":declared}
+    stderr_path=str(case/"suite-owner.stderr.txt")
+    raw_stderr=payloads[stderr_path]
+    owner=originals["owner"]
+    result={
+        "key":spec["key"],"phase":phase,"package":package,"case":str(case),
+        "classification":"FAIL/CLOSED","physical_complete":True,
+        "original_receipt":spec["receipt"],"original_status":r["status"],
+        "adapter_exit_code":r["adapter_exit_code"],"original_error":r.get("error"),
+        "original_replay_error":r.get("replay_error"),
+        "request_sha256":r["request_sha256"],"request_nonce":r["request_nonce"],
+        "original_replay":received["ack"],
+        "owner_kind":owner["kind"],"owner_failure":owner["proof"].get("failure"),
+        "owner_primary_error":owner["proof"].get("primary_error"),
+        "owner_root_exit_code":owner["proof"].get("root_exit_code"),
+        "original_owner_receipts":{k:{"path":v["path"],"sha256":v["sha256"]} for k,v in originals.items()},
+        "original_qualification_flags_recorded_only":{k:r.get(k) for k in
+            ("image_unchanged","bundle_unchanged","original_inputs_unchanged","headless_configuration_received")},
+        "binary_fingerprints_recorded_only":{"incoming":r["incoming_sha256"],"executed":r["executed_sha256"]},
+        "current_binary_verification":"NOT_PERFORMED","current_source_verification":"NOT_PERFORMED",
+        "inventory_count":len(inventory),"full_inventory_ledger":ledger,
+        "top_level_counts":dict(collections.Counter(x["outcome"] for x in ledger["top_level"])),
+        "all_terminal_counts":dict(collections.Counter(x["outcome"] for x in ledger["all_terminal"])),
+        "mandatory_observations":[{"package":p,"test":t,"runs":counts[t],"outcome":outcomes.get(t,"NOT_RUN")}
+                                  for p,t in mandatory_pairs],
+        "failed_tests":[{"test":name,"original_output":"".join(row.get("Output","") for row in rows
+                          if row.get("Package")==package and row.get("Test")==name and row.get("Action")=="output")}
+                        for name in failed],
+        "package_output_without_test":"".join(row.get("Output","") for row in rows
+                          if row.get("Package")==package and not row.get("Test") and row.get("Action")=="output"),
+        "owner_stderr":{"text":raw_stderr[:65536].decode("utf-8",errors="replace"),
+                        "truncated":len(raw_stderr)>65536,"path":stderr_path},
+        "original_stream_forwarding":forwarding,
+        "diagnostic_capture_paths":list(spec["captures"]),
+        "package_qualification_claimed":False,"whole_run_qualification_claimed":False}
+    if package==API:
+        result["mandatory_api_stderr"]=[{"test":t,"runs":counts[t],"outcome":outcomes.get(t,"NOT_RUN")} for t in API_STDERR]
+        result["namespace_qualification_recorded_only"]={k:owner["proof"].get(k) for k in
+            ("observations_verified","mandatory_tests_passed","mandatory_tests","binary_unchanged",
+             "execution_binary_unchanged","failure","cleanup_error","native_error")}
+    return result
+
+def main():
+    global PAYLOAD_ENABLED
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output",required=True,type=Path)
+    args=parser.parse_args()
+    need(args.output==HERE/"four-package-r12-root-receiving-v1.json" and not os.path.lexists(args.output),
+         "receiving result must be the fresh fixed JSON sibling")
+    ordinary(HERE,True)
+    result={"schema":"closed-r12-four-package-diagnostic-receiving-v1",
+        "scope":"EXACT_FOUR_CLOSED_ORIGINAL_PACKAGE_INVOCATIONS_ONLY",
+        "source_commit":COMMIT,"source_tree":TREE,
+        "scope_bindings":{"path":str(HERE/"scope-bindings.json"),"bytes":BINDINGS_BYTES,"sha256":BINDINGS_SHA},
+        "classification":"UNKNOWN","physical_complete":False,"diagnostic_payload_access":False,
+        "data_verification":"NOT_RECEIVED","receiving_issues":[],"cases":[],
+        "package_qualification_claimed":False,"full_run_qualification_claimed":False,
+        "full_run_physical_closure_claimed":False,"phase_completion_claimed":False,
+        "cli_physical_closure_claimed":False,"other_package_payload_access":False,
+        "source_payload_access":False,"cache_payload_access":False,"image_payload_access":False,
+        "cache_handoff_eligible":False,"new_native_or_test_execution":False,"new_wait_or_replay":False,
+        "deadline_extension":False,"whole_run_receiver_modified":False,
+        "current_binary_verification":"NOT_PERFORMED","current_source_verification":"NOT_PERFORMED"}
+    code=1
+    try:
+        scope=load_bindings()
+        cfg,received=receive_four_metadata(scope)
+        result.update(physical_complete=True,diagnostic_payload_access=True,
+                      classification="FOUR_ORIGINALS_FAIL/CLOSED",command_count=16)
+        PAYLOAD_ENABLED=True
+        measured,payloads=read_closed_captures()
+        result["capture_measurements"]=measured
+        result["capture_files_checked"]=len(measured)
+        result["cases"]=[diagnose_case(cfg,item,measured,payloads) for item in received]
+        # Recheck exactly the fixed original controls; never infer whole-run closure.
+        for path,pin in CONTROL_EXPECTED.items():stable_bytes(path,pin,32<<20)
+        result["metadata_rehashed_after_payload"]=True
+        result["data_verification"]="PASS"
+        code=0
+    except Exception as error:
+        result["receiving_issues"].append(type(error).__name__+": "+str(error))
+        result["data_verification"]="FAIL"
+    result["control_pins"]=dict(CONTROL_PINS)
+    result["allowed_capture_pins"]=dict(CAPTURES)
+    with args.output.open("xb") as stream:
+        stream.write((json.dumps(result,indent=2,ensure_ascii=False)+"\n").encode("utf-8"))
+        stream.flush();os.fsync(stream.fileno())
+    print(json.dumps({key:result[key] for key in
+        ("classification","physical_complete","diagnostic_payload_access","data_verification","receiving_issues",
+         "full_run_qualification_claimed","source_payload_access","cache_payload_access","image_payload_access")},
+        ensure_ascii=False))
+    return code
+if __name__=="__main__":raise SystemExit(main())

@@ -1,0 +1,19 @@
+{
+  "schema": "immutable-readonly-evidence-diagnostic-candidate-v1",
+  "status": "ROOT_REVIEWED_NOT_EXECUTED",
+  "files": [
+    {
+      "name": "inspect_unmapped_evidence.py",
+      "bytes": 15442,
+      "sha256": "8a821fe5b4550b8e0f6f30554b874a197206348cd244f9134bac582d6ec192d4"
+    },
+    {
+      "name": "derivation.json",
+      "bytes": 2449,
+      "sha256": "bca18a987ece3006fddc2debc0edcfc3fa0fed261c9e4ea7418c11c0ec0940e3"
+    }
+  ],
+  "total_files_including_manifest": 3,
+  "output_writes_in_diagnostic": false,
+  "author_execution": false
+}

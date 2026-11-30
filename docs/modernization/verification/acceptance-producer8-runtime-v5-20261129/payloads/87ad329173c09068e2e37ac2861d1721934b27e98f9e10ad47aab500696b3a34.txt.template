@@ -1,0 +1,103 @@
+{
+  "custody_retained": false,
+  "binary_after_measured": true,
+  "schema": "literal-contained-test-run-v1",
+  "binary": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\p1\\d\\go-build2201517294\\b475\\gui.test.exe",
+  "binary_sha256": "67ee06dddfb4bf230e3381f8c215aa7a48709d01c1c3a37cf063ac96aba4f892",
+  "source_dir": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12\\internal\\gui",
+  "args": [
+    "-test.paniconexit0",
+    "-test.v=test2json",
+    "-test.count=1",
+    "-test.timeout=5m0s"
+  ],
+  "started_utc": "2026-11-29T10:23:39.1574212Z",
+  "finished_utc": "2026-11-29T10:24:18.3331536Z",
+  "root": {
+    "Known": true,
+    "PID": 148400,
+    "StartedAt": "2026-11-29T10:23:39.1789634Z",
+    "NativeBirthFILETIME": 134404214191789634
+  },
+  "native": {
+    "RootIdentity": {
+      "Known": true,
+      "PID": 148400,
+      "StartedAt": "2026-11-29T10:23:39.1789634Z",
+      "NativeBirthFILETIME": 134404214191789634
+    },
+    "NoChildKnown": false,
+    "RootWaitKnown": true,
+    "RootExitCode": 1,
+    "TerminalAction": "not-requested",
+    "MembersExited": true,
+    "AccountingKnown": true,
+    "InitialTotal": 20,
+    "FinalActive": 0,
+    "CapturedMemberPIDs": null,
+    "HandlesClosed": true,
+    "Error": null
+  },
+  "io": {
+    "Stdin": {
+      "Acquired": true,
+      "CloseAttempted": true,
+      "Closed": true,
+      "CloseError": null
+    },
+    "StdoutRead": {
+      "Acquired": true,
+      "CloseAttempted": true,
+      "Closed": true,
+      "CloseError": null
+    },
+    "StdoutWrite": {
+      "Acquired": true,
+      "CloseAttempted": true,
+      "Closed": true,
+      "CloseError": null
+    },
+    "StderrRead": {
+      "Acquired": true,
+      "CloseAttempted": true,
+      "Closed": true,
+      "CloseError": null
+    },
+    "StderrWrite": {
+      "Acquired": true,
+      "CloseAttempted": true,
+      "Closed": true,
+      "CloseError": null
+    },
+    "Stdout": {
+      "WorkerStarted": true,
+      "WorkerComplete": true,
+      "EOF": true,
+      "Bytes": 279602,
+      "Limit": 16777216,
+      "LimitExceeded": false,
+      "Error": null
+    },
+    "Stderr": {
+      "WorkerStarted": true,
+      "WorkerComplete": true,
+      "EOF": true,
+      "Bytes": 13190,
+      "Limit": 16777216,
+      "LimitExceeded": false,
+      "Error": null
+    }
+  },
+  "stage": "exit",
+  "primary_error": "*errors.errorString: contained process exited non-zero",
+  "root_wait_known": true,
+  "root_exit_code": 1,
+  "settlement_complete": true,
+  "inventory": false,
+  "work_deadline": "2026-11-29T10:28:44.1574212Z",
+  "cleanup_deadline": "2026-11-29T10:28:54.1574212Z",
+  "test_timeout": "5m0s",
+  "bootstrap_budget": "5s",
+  "binary_unchanged": true,
+  "failure": "contained process exit failed\noriginal test, binary measurement, or process/IO settlement is incomplete"
+}

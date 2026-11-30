@@ -1,0 +1,144 @@
+{
+  "schema": "source13-stage71-three-followups-root-static-review-v1",
+  "status": "ROOT_REVIEWED_READY_FOR_NATIVE_APPLY_AND_FOCUSED_TESTS",
+  "source_head": "e7d8ad888689cc76d5fd51bbd27601a3e4d764b0",
+  "source_baseline": "Exact eleven Stage68 postimages revalidated before and after closed Stage70; followups not yet applied",
+  "previous_stage68_status": "FAIL/CLOSED",
+  "stage70_root_receipt": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-c-frontend-stage70-root-acceptance-v1.json",
+    "bytes": 15936,
+    "sha256": "75eb509bd6271a06d7e9abae4d5b0c104f1f3e20d000db322d41e801394ec9b5"
+  },
+  "patches": [
+    {
+      "kind": "directory",
+      "path": "internal/api/serena_intent_repair_test.go",
+      "preimage": {
+        "bytes": 57584,
+        "sha256": "14a334c7cce268fbfda1cc5043456a8571a39d1c9a39aebad4c6fe63f8b0abf9"
+      },
+      "postimage": {
+        "bytes": 57741,
+        "sha256": "b635fcddf24858b5327332832ef51975c7a7f5ffd9c5c2847020b44db3fd6cc8"
+      },
+      "postimage_git_blob": "83d8ceaf90b41edd948b28ddf545437b7ed44ca6",
+      "patch": {
+        "bytes": 1329,
+        "sha256": "ab77437817fdfc6a7c61b39d17de45dabeeba0276423ad6f07b9cd911d27cd53"
+      },
+      "forward_exact": true,
+      "inverse_exact": true
+    },
+    {
+      "kind": "owner",
+      "path": "internal/api/supervisor_intent_lock_ownership_test.go",
+      "preimage": {
+        "bytes": 18289,
+        "sha256": "0f100bffe5b6b6174eee06132bfd7246874ab6b9ab32476d237fc605cd02872c"
+      },
+      "postimage": {
+        "bytes": 18493,
+        "sha256": "a249a64b9031cc1b6ef1dd744ddd24fdaa4db2a7c02be0aec7fab5d97d9d403d"
+      },
+      "postimage_git_blob": "37c6159b3c57e6ce7a23a3c9c87ef2bad6a9b2dc",
+      "patch": {
+        "bytes": 1085,
+        "sha256": "40259828082ce3a6f7f1d0a7e61ae509a11cb3c4d5b86d08bf03c850bea83b26"
+      },
+      "forward_exact": true,
+      "inverse_exact": true
+    },
+    {
+      "kind": "format",
+      "path": "internal/api/manifest_test_remote_test.go",
+      "preimage": {
+        "bytes": 21752,
+        "sha256": "9651552f70571e82c740892eb50aaa79340656b557bce8c77a4b5e11e621e786"
+      },
+      "postimage": {
+        "bytes": 21744,
+        "sha256": "afbaeefe732c5bd8a24ffd2d17bc3e169b379049b3de11f590588b1074959664"
+      },
+      "postimage_git_blob": "60c8dfda8cc71dd43700299c03e2ee1b072db14b",
+      "patch": {
+        "bytes": 2012,
+        "sha256": "11827e7f559e9fd74e7e7efc4497d8c71a683854a68c2f2818f82007f6408bf5"
+      },
+      "forward_exact": true,
+      "inverse_exact": true
+    }
+  ],
+  "findings": [
+    {
+      "kind": "directory",
+      "observed_defect": "The intended original assembly-input error was never reached because the newly created catalog parent retained inherited logon-SID rights rejected by the strict reader.",
+      "change": "Harden the two created directory fixtures with existing apitest.HardenedDir and create the manifest via existing SecureWriteClientConfig.",
+      "reason_for_file_writer": "The existing directory helper creates a protected allowlist DACL without inheritance; explicitly use the secure writer's protected file DACL instead of assuming future-file inheritance.",
+      "preserved": [
+        "same path and manifest bytes",
+        "same strict manifest reader and preparation path",
+        "original cause via errors.Is",
+        "exactly one assembly call",
+        "nil invocation, error outcome, repaired zero",
+        "intent bytes unchanged on failure"
+      ],
+      "production_change": false,
+      "leaf_dacl_failure_observed": false
+    },
+    {
+      "kind": "owner",
+      "observed_defect": "Production ownership inventory omitted AcquireSupervisorLockQuietObserved, and inspection found the separate ReadOccupiedSupervisorLockOwner closure also absent.",
+      "change": "Add exactly two explicit reviewed raw-owner entries, each count 1; inventory 27 to 29.",
+      "production_review": "Root read the immutable public supervisor_lock.go and checked the quiet acquisition/validation/observed-release paths and read-only occupied-owner probe's common TryLock/Unlock error handling.",
+      "preserved": [
+        "existing inventory oracle",
+        "type-checking import behavior",
+        "production implementations",
+        "public APIs",
+        "existing cleanup/error behavior"
+      ],
+      "native_close_proof_from_static_inventory": false
+    },
+    {
+      "kind": "format",
+      "observed_defect": "Original Stage69 gofmt -d reported two complete format-only hunks and exit 1 before the C test.",
+      "change": "Exactly eight ASCII spaces removed in three numbered-comment and five map-alignment lines.",
+      "hunks_byte_identical_to_original_formatter": true,
+      "unchanged_without_ascii_spaces": true,
+      "existing_assertion_lines": 52,
+      "production_change": false
+    }
+  ],
+  "validation": {
+    "all_three_full_pre_and_postimages_checked": true,
+    "all_three_patch_forward_and_inverse_exact": true,
+    "all_three_git_blobs_recomputed": true,
+    "original_formatter_output_exact": true,
+    "source_mutated_by_review": false,
+    "native_tests_by_review": false
+  },
+  "next_test_scope": {
+    "api_roots_per_mode": 51,
+    "modes": [
+      "default",
+      "test_state_path_env"
+    ],
+    "gui_default_roots": 3,
+    "excluded_from_plain_focused_scope": [
+      "TestSecretsInit_RecoveryNamespaceBoundary",
+      "TestSecretsInit_RecoveryRetainedDirectory",
+      "TestSecretsInit_RecoveryFailurePaths"
+    ],
+    "exclusion_reason": "These unchanged tests require the original bound namespace fixture absent in the plain Stage68 focused route; their required full-runtime cases remain unchanged.",
+    "go_timeout": "5m",
+    "required44_unchanged": true
+  },
+  "limits": {
+    "full_acceptance": false,
+    "published": false,
+    "held_payload_access": false,
+    "new_guard_or_ack_protocol": false,
+    "new_environment": false
+  },
+  "reviewed_utc": "2026-11-29T12:34:08.698Z"
+}

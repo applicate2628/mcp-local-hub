@@ -1,0 +1,94 @@
+{
+  "run": "runs/cache-acceptance-stage-20261128-v73",
+  "source": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\pub664-tail-recovery-20261128",
+  "head": "83f56f95f4b94d02a54e609eb4ad47441722c2ae",
+  "observed_files": [
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\evidence-v4-readonly-preflight-candidate-v1\\readonly_preflight.py",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-producer8-runtime-v5-inventory-prepared-v1.json",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-completion-explicit-roles-candidate-v5.json"
+  ],
+  "environment": {
+    "GIT_OPTIONAL_LOCKS": "0",
+    "GIT_TERMINAL_PROMPT": "0",
+    "GIT_NO_REPLACE_OBJECTS": "1",
+    "GIT_NO_LAZY_FETCH": "1"
+  },
+  "steps": [
+    {
+      "name": "evidence-v4-readonly-preflight",
+      "argv": [
+        "@@RECOVERY_FINAL_COMPLETION_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe",
+        "-I",
+        "-S",
+        "-B",
+        "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\evidence-v4-readonly-preflight-candidate-v1\\readonly_preflight.py",
+        "--inventory",
+        "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-producer8-runtime-v5-inventory-prepared-v1.json",
+        "--inventory-sha256",
+        "8e237612eea7753179042651125321579748952e34ed6b16955b29a1579c2561",
+        "--roles-json",
+        "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-completion-explicit-roles-candidate-v5.json"
+      ],
+      "timeout": 120,
+      "mutates_inputs": false,
+      "stdout_contains": [
+        "READ_ONLY_PREFLIGHT_PASS",
+        "\"materialized_output_created\": false"
+      ]
+    }
+  ],
+  "root_review": {
+    "purpose": "Read-only exact materializer prefix through all existing prewrite checks; no materialized output writes.",
+    "status": "PREPARED_DIAGNOSTIC_NOT_EXECUTED_ROOT_REVIEW_REQUIRED",
+    "parent_route_config": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\cache-acceptance-stage-20261128-v64.json",
+      "bytes": 82192,
+      "sha256": "4fe0352189b3cff5cf9c0ed201a406ad1e17c032d645a7557b1025eeffe846a3"
+    },
+    "materializer_source": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\final-evidence-materializer-candidate-v3\\materialize_evidence.py",
+      "bytes": 17332,
+      "sha256": "882ff10082583b99c46d276ccec56f329509d288bbd6cefcd48e3db8641578d3"
+    },
+    "expected_inputs": [
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\evidence-v4-readonly-preflight-candidate-v1\\readonly_preflight.py",
+        "bytes": 16727,
+        "sha256": "827219c7f0610f31c71dc545a0c8855a307703657f501e7206f9d93a8711c861"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-producer8-runtime-v5-inventory-prepared-v1.json",
+        "bytes": 1148817,
+        "sha256": "8e237612eea7753179042651125321579748952e34ed6b16955b29a1579c2561"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-completion-explicit-roles-candidate-v5.json",
+        "bytes": 2333,
+        "sha256": "2457990c2c6d414f2910d81a9e731fefc206d00ed1053a61ff68f90c59e851b4"
+      }
+    ],
+    "expected_original_commands": 2,
+    "expected_original_captures": 4,
+    "Python_step_timeout_seconds": 120,
+    "expected_full_source_or_cache_grants": false,
+    "unknown_or_active_payload_access": false,
+    "materializer_write_tail_excluded": true,
+    "native_receiver_launcher_guard_unchanged": true,
+    "no_tests": true,
+    "full_acceptance_granted": false,
+    "publication": false,
+    "private_values_read_by_author": false,
+    "expected_native_receiver_followup": "Receive actual original terminal/native/IO closure and exact command captures; a NoSession alone is not closure.",
+    "original_materializer_attempt": {
+      "rdc_id": 139128,
+      "requested_utc": "2026-11-29T13:46:24Z",
+      "initial_result": "RUNNING",
+      "later_result": "NO_SESSION",
+      "output_manifest_observation": "ENOENT_ROOT_REPORTED",
+      "process_closure": "NOT_CONFIRMED",
+      "reexecuted": false
+    },
+    "diagnostic_self_source_scope": "Unchanged preceding read_original(Path(__file__)) reads this diagnostic file into an in-memory metadata entry. It is never written; no original packet/manifest byte identity is claimed.",
+    "global_renderer_validation": "NOT_EXECUTED; original local substitution/inverse predicates only"
+  }
+}

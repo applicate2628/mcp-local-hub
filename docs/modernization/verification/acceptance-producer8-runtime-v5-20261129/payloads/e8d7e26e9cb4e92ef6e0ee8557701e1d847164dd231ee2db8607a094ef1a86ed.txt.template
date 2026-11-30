@@ -1,0 +1,780 @@
+{
+  "schema": "source13-stage68-failed-original-root-receiving-v1",
+  "data_verification": "PASS",
+  "physical_complete": true,
+  "original_status": "FAIL/CLOSED",
+  "stage_success": false,
+  "scope": "FIFTEEN_ORIGINAL_COMMANDS_THIRTY_TEXT_CAPTURES_ONLY",
+  "config": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\cache-acceptance-stage-20261128-v68.json",
+    "bytes": 57121,
+    "sha256": "ae1364db4c6059cdaea8990dad17a542128b6824fcea083438478e68cc3fd177"
+  },
+  "controls": [
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v68\\receipt.json",
+      "bytes": 248069,
+      "sha256": "4c19b3196a44809c8639d71b29f4d08ff8340fc1e16a97ef2c4420d7342a3975"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v68\\root-receiving.json",
+      "bytes": 243,
+      "sha256": "8afad0b7ccb4fc71808b2929dda32873723e04d15e5c75306bc4c86a5c4bf4cf"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\cache-acceptance-stage-20261128-v68-outer-original.json",
+      "bytes": 482,
+      "sha256": "79d577d4ce324c5ab6990640c5df1f2a5821a32ed6718d2724d2d7db53fa1013"
+    }
+  ],
+  "original_root": {
+    "controller_exit_code": 1,
+    "original_controller_reaped": true,
+    "controller_capture_handles_closed": true,
+    "seconds": 102.24708360002842,
+    "receipt_sha256": "4c19b3196a44809c8639d71b29f4d08ff8340fc1e16a97ef2c4420d7342a3975"
+  },
+  "original_outer": {
+    "mode": "cache-acceptance-stage-20261128-v68.json",
+    "config_sha256": "ae1364db4c6059cdaea8990dad17a542128b6824fcea083438478e68cc3fd177",
+    "expected_start_head": "e7d8ad888689cc76d5fd51bbd27601a3e4d764b0",
+    "same_process_start_object": true,
+    "original_pid": 433720,
+    "exit_code": 1,
+    "wait_returned": true,
+    "original_process_object_disposed": true,
+    "new_job_or_tree_wait": false,
+    "wait_errors": []
+  },
+  "rdc_original_pid": 434784,
+  "rdc_followup": "NoSession; this is not used as closure evidence. Exact original root/outer and every original command/native/IO closure were received separately.",
+  "commands": [
+    {
+      "name": "head",
+      "exit_code": 0,
+      "seconds": 0.8292277000145987,
+      "native_closed": true,
+      "original_io_closed": true
+    },
+    {
+      "name": "source13-followup-clean-working-tree",
+      "exit_code": 0,
+      "seconds": 0.10306970006786287,
+      "native_closed": true,
+      "original_io_closed": true
+    },
+    {
+      "name": "source13-followup-clean-index",
+      "exit_code": 0,
+      "seconds": 0.08930280001368374,
+      "native_closed": true,
+      "original_io_closed": true
+    },
+    {
+      "name": "source13-followup-preimage-blobs",
+      "exit_code": 0,
+      "seconds": 0.0797745999880135,
+      "native_closed": true,
+      "original_io_closed": true
+    },
+    {
+      "name": "source13-contract-patch-check",
+      "exit_code": 0,
+      "seconds": 0.09252679999917746,
+      "native_closed": true,
+      "original_io_closed": true
+    },
+    {
+      "name": "source13-cleanup-patch-check",
+      "exit_code": 0,
+      "seconds": 0.09097939997445792,
+      "native_closed": true,
+      "original_io_closed": true
+    },
+    {
+      "name": "source13-targeted-patch-check",
+      "exit_code": 0,
+      "seconds": 0.09211540000978857,
+      "native_closed": true,
+      "original_io_closed": true
+    },
+    {
+      "name": "source13-secrets-patch-check",
+      "exit_code": 0,
+      "seconds": 0.08527680009137839,
+      "native_closed": true,
+      "original_io_closed": true
+    },
+    {
+      "name": "source13-contract-patch-apply",
+      "exit_code": 0,
+      "seconds": 0.09168959991075099,
+      "native_closed": true,
+      "original_io_closed": true
+    },
+    {
+      "name": "source13-cleanup-patch-apply",
+      "exit_code": 0,
+      "seconds": 0.09074829996097833,
+      "native_closed": true,
+      "original_io_closed": true
+    },
+    {
+      "name": "source13-targeted-patch-apply",
+      "exit_code": 0,
+      "seconds": 1.2428092000773177,
+      "native_closed": true,
+      "original_io_closed": true
+    },
+    {
+      "name": "source13-secrets-patch-apply",
+      "exit_code": 0,
+      "seconds": 0.08454549999441952,
+      "native_closed": true,
+      "original_io_closed": true
+    },
+    {
+      "name": "source13-followup-postimage-blobs",
+      "exit_code": 0,
+      "seconds": 0.09423440007958561,
+      "native_closed": true,
+      "original_io_closed": true
+    },
+    {
+      "name": "source13-followup-gofmt-list",
+      "exit_code": 0,
+      "seconds": 0.24999619997106493,
+      "native_closed": true,
+      "original_io_closed": true
+    },
+    {
+      "name": "source13-followup-api-default",
+      "exit_code": 1,
+      "seconds": 94.12812949996442,
+      "native_closed": true,
+      "original_io_closed": true
+    }
+  ],
+  "captures": [
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v68\\head.stdout.txt",
+      "bytes": 41,
+      "sha256": "c54786bba18d0f855ec0f0523a64c90793b08c47b9970d1dd3a2b320a66c00bf",
+      "command": 0,
+      "stream": "stdout"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v68\\head.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "command": 0,
+      "stream": "stderr"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v68\\source13-followup-clean-working-tree.stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "command": 1,
+      "stream": "stdout"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v68\\source13-followup-clean-working-tree.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "command": 1,
+      "stream": "stderr"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v68\\source13-followup-clean-index.stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "command": 2,
+      "stream": "stdout"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v68\\source13-followup-clean-index.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "command": 2,
+      "stream": "stderr"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v68\\source13-followup-preimage-blobs.stdout.txt",
+      "bytes": 410,
+      "sha256": "356a347b97a05f8baa84dad7f4762d559ba0a99f804846022bced6a427036f23",
+      "command": 3,
+      "stream": "stdout"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v68\\source13-followup-preimage-blobs.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "command": 3,
+      "stream": "stderr"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v68\\source13-contract-patch-check.stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "command": 4,
+      "stream": "stdout"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v68\\source13-contract-patch-check.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "command": 4,
+      "stream": "stderr"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v68\\source13-cleanup-patch-check.stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "command": 5,
+      "stream": "stdout"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v68\\source13-cleanup-patch-check.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "command": 5,
+      "stream": "stderr"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v68\\source13-targeted-patch-check.stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "command": 6,
+      "stream": "stdout"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v68\\source13-targeted-patch-check.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "command": 6,
+      "stream": "stderr"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v68\\source13-secrets-patch-check.stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "command": 7,
+      "stream": "stdout"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v68\\source13-secrets-patch-check.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "command": 7,
+      "stream": "stderr"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v68\\source13-contract-patch-apply.stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "command": 8,
+      "stream": "stdout"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v68\\source13-contract-patch-apply.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "command": 8,
+      "stream": "stderr"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v68\\source13-cleanup-patch-apply.stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "command": 9,
+      "stream": "stdout"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v68\\source13-cleanup-patch-apply.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "command": 9,
+      "stream": "stderr"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v68\\source13-targeted-patch-apply.stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "command": 10,
+      "stream": "stdout"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v68\\source13-targeted-patch-apply.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "command": 10,
+      "stream": "stderr"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v68\\source13-secrets-patch-apply.stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "command": 11,
+      "stream": "stdout"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v68\\source13-secrets-patch-apply.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "command": 11,
+      "stream": "stderr"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v68\\source13-followup-postimage-blobs.stdout.txt",
+      "bytes": 451,
+      "sha256": "bd77312c327c179b0253d4371d8299bc7134b3e24c57120f6a145dace848a0d9",
+      "command": 12,
+      "stream": "stdout"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v68\\source13-followup-postimage-blobs.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "command": 12,
+      "stream": "stderr"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v68\\source13-followup-gofmt-list.stdout.txt",
+      "bytes": 63,
+      "sha256": "518dc76fb99bbed7cb7fdfdfbdf1f30a5819829c043d6507f077f718dd075294",
+      "command": 13,
+      "stream": "stdout"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v68\\source13-followup-gofmt-list.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "command": 13,
+      "stream": "stderr"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v68\\source13-followup-api-default.stdout.txt",
+      "bytes": 20926,
+      "sha256": "c77d1c9e59a14feba62a41036961355b725a1fb5a9cd62553005873ebc1f7b38",
+      "command": 14,
+      "stream": "stdout"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v68\\source13-followup-api-default.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "command": 14,
+      "stream": "stderr"
+    }
+  ],
+  "source_application": {
+    "candidate_groups": 4,
+    "expected_source_paths": 11,
+    "existing_paths": 10,
+    "new_paths": 1,
+    "preimage_blobs_exact": true,
+    "postimage_blobs_exact_before_tests": true,
+    "input_changes": [
+      {
+        "after_step": "source13-contract-patch-apply",
+        "changed_paths": [
+          "internal/api/state_dacl_repair_windows_test.go",
+          "internal/api/supervisor_intent_build_test.go",
+          "internal/gui/supervisor_restart_spawn_windows_test.go"
+        ]
+      },
+      {
+        "after_step": "source13-cleanup-patch-apply",
+        "changed_paths": [
+          "internal/api/daemon_intent_test.go",
+          "internal/api/manifest_test_remote_test.go"
+        ]
+      },
+      {
+        "after_step": "source13-targeted-patch-apply",
+        "changed_paths": [
+          "internal/api/serena_intent_repair.go",
+          "internal/api/serena_intent_repair_test.go"
+        ]
+      },
+      {
+        "after_step": "source13-secrets-patch-apply",
+        "changed_paths": [
+          "internal/api/secrets_init_recovery.go",
+          "internal/api/supervisor_intent_lock_ownership_test.go",
+          "internal/api/secrets_init_recovery_test.go"
+        ]
+      }
+    ],
+    "immutable_inputs_unchanged_through_pretest": true,
+    "post_failed_command_input_hash_check_executed": false,
+    "post_run_source_and_index_checks": "NOT_RUN",
+    "gofmt_output": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\internal\\api\\manifest_test_remote_test.go\n",
+    "gofmt_clean": false
+  },
+  "default_api": {
+    "package_seconds": 36.679,
+    "root_count": 54,
+    "counts": {
+      "PASS": 48,
+      "FAIL": 5,
+      "SKIP": 1
+    },
+    "outcomes": [
+      {
+        "outcome": "PASS",
+        "name": "TestTryReadDaemonIntent_TimesOutWhenLockHeld",
+        "seconds": 0.08
+      },
+      {
+        "outcome": "PASS",
+        "name": "TestTryReadDaemonIntent_CorruptFileUnderLockContention",
+        "seconds": 0.07
+      },
+      {
+        "outcome": "PASS",
+        "name": "TestRegistryLock_ReleaseFailureIsReportedAndReacquireFailsFast",
+        "seconds": 0
+      },
+      {
+        "outcome": "PASS",
+        "name": "TestLockLeafLedgered_ConcurrentWaiterSeesReleasePoison",
+        "seconds": 0.05
+      },
+      {
+        "outcome": "PASS",
+        "name": "TestReleaseAndJoinAppliedSettlementMatrix",
+        "seconds": 0
+      },
+      {
+        "outcome": "PASS",
+        "name": "TestSendRemoteInitialize_ScrubbedErrorPreservesChain",
+        "seconds": 0.11
+      },
+      {
+        "outcome": "PASS",
+        "name": "TestSendRemoteInitialize_RespectsContextDeadline",
+        "seconds": 0.2
+      },
+      {
+        "outcome": "PASS",
+        "name": "TestSecretsInit_RecoveryStages",
+        "seconds": 1.47
+      },
+      {
+        "outcome": "PASS",
+        "name": "TestSecretsInit_RecoveryRetentionFaults",
+        "seconds": 0.36
+      },
+      {
+        "outcome": "PASS",
+        "name": "TestSecretsInit_RecoveryCodec",
+        "seconds": 0.01
+      },
+      {
+        "outcome": "PASS",
+        "name": "TestSecretsInit_RecoveryProducer",
+        "seconds": 0.33
+      },
+      {
+        "outcome": "PASS",
+        "name": "TestSecretsInit_RecoveryProducerPersistenceFailures",
+        "seconds": 0.43
+      },
+      {
+        "outcome": "PASS",
+        "name": "TestSecretsInit_RecoveryStrictWriterFaults",
+        "seconds": 0.39
+      },
+      {
+        "outcome": "PASS",
+        "name": "TestSecretsInit_RecoveryReadbackAndIndependentInspect",
+        "seconds": 0.07
+      },
+      {
+        "outcome": "PASS",
+        "name": "TestSecretsInit_RecoveryCapacity",
+        "seconds": 0.38
+      },
+      {
+        "outcome": "PASS",
+        "name": "TestSecretsInit_RecoveryReadOnlyReport",
+        "seconds": 0.02
+      },
+      {
+        "outcome": "PASS",
+        "name": "TestSecretsInit_RecoveryConcurrentTerminalAndConflict",
+        "seconds": 0.07
+      },
+      {
+        "outcome": "PASS",
+        "name": "TestSecretsInit_RecoveryCaptureRefusal",
+        "seconds": 0
+      },
+      {
+        "outcome": "FAIL",
+        "name": "TestSecretsInit_RecoveryNamespaceBoundary",
+        "seconds": 0.01
+      },
+      {
+        "outcome": "FAIL",
+        "name": "TestSecretsInit_RecoveryNamespaceRetainedDirectory",
+        "seconds": 0
+      },
+      {
+        "outcome": "FAIL",
+        "name": "TestSecretsInit_RecoveryNamespaceFailurePaths",
+        "seconds": 0
+      },
+      {
+        "outcome": "PASS",
+        "name": "TestSecretsInit_RecoveryLockReleaseDisposition",
+        "seconds": 0.01
+      },
+      {
+        "outcome": "PASS",
+        "name": "TestSecretsInit_RecoveryUnlockFailurePreservesEvidence",
+        "seconds": 0.24
+      },
+      {
+        "outcome": "PASS",
+        "name": "TestTargetedSerenaRepair_PublicNativeRootRejectsFixtureOverride",
+        "seconds": 0.11
+      },
+      {
+        "outcome": "PASS",
+        "name": "TestSerenaIntentRepairResultOutcomeContractFailsClosed",
+        "seconds": 0
+      },
+      {
+        "outcome": "PASS",
+        "name": "TestGhostRegistryLock_SerenaIntentRepairFailsLoud",
+        "seconds": 0
+      },
+      {
+        "outcome": "PASS",
+        "name": "TestGhostSupervisorIntentLock_SerenaIntentRepairFailsLoud",
+        "seconds": 0.02
+      },
+      {
+        "outcome": "PASS",
+        "name": "TestRepairSerenaIntentFromRegistry_Healthy_NoOp",
+        "seconds": 0.05
+      },
+      {
+        "outcome": "PASS",
+        "name": "TestRepairSerenaIntentFromRegistry_MissingRowAppended",
+        "seconds": 0.08
+      },
+      {
+        "outcome": "PASS",
+        "name": "TestRepairSerenaIntentFromRegistry_IntentMissingProjectionBecomesCoherent",
+        "seconds": 0.07
+      },
+      {
+        "outcome": "PASS",
+        "name": "TestRepairSerenaIntentFromRegistry_DoesNotClobberConcurrentRow",
+        "seconds": 0.05
+      },
+      {
+        "outcome": "PASS",
+        "name": "TestRepairSerenaIntentFromRegistry_IntroduceCrashDefers",
+        "seconds": 0.03
+      },
+      {
+        "outcome": "PASS",
+        "name": "TestRepairSerenaIntentFromRegistry_IntentLockContended_Skips",
+        "seconds": 0.03
+      },
+      {
+        "outcome": "PASS",
+        "name": "TestRepairSerenaIntentFromRegistry_SecondCallIsNoOp",
+        "seconds": 0.05
+      },
+      {
+        "outcome": "PASS",
+        "name": "TestRepairSerenaIntentFromRegistry_RegistryLockContended_Skips",
+        "seconds": 0.27
+      },
+      {
+        "outcome": "PASS",
+        "name": "TestRepairSerenaIntentFromRegistry_MissingIntentFile_Defers",
+        "seconds": 0.02
+      },
+      {
+        "outcome": "PASS",
+        "name": "TestRepairSerenaIntentFromRegistry_DivergentRow_SkippedNotReappended",
+        "seconds": 0.03
+      },
+      {
+        "outcome": "PASS",
+        "name": "TestRepairSerenaIntentFromRegistry_StaleWorkspacePath_Skipped",
+        "seconds": 0.04
+      },
+      {
+        "outcome": "PASS",
+        "name": "TestRepairSerenaIntentFromRegistry_LegacyNilSpecRow_Deferred",
+        "seconds": 0.15
+      },
+      {
+        "outcome": "PASS",
+        "name": "TestRepairSerenaIntentFromRegistry_EventLogLockContentionDoesNotBlockOrHoldStateLocks",
+        "seconds": 0.05
+      },
+      {
+        "outcome": "PASS",
+        "name": "TestRepairSerenaIntentFromRegistry_PendingSerenaRemoval_SkippedNotReappended",
+        "seconds": 0.04
+      },
+      {
+        "outcome": "PASS",
+        "name": "TestPreviewSerenaIntentRepairFromRegistry_ReportsWithoutWriting",
+        "seconds": 0.05
+      },
+      {
+        "outcome": "PASS",
+        "name": "TestTargetedSerenaRepair_UnitOwnerAndTargetRefusalsPreserveBytes",
+        "seconds": 0.03
+      },
+      {
+        "outcome": "FAIL",
+        "name": "TestTargetedSerenaRepair_UnitPreparationFailureAfterUnlockedCapture",
+        "seconds": 0.02
+      },
+      {
+        "outcome": "PASS",
+        "name": "TestTargetedSerenaRepair_UnitRepeatLegacyAndPendingRemainDistinct",
+        "seconds": 0.04
+      },
+      {
+        "outcome": "PASS",
+        "name": "TestRepairStateFileDACL_WindowsRepairsBroadCurrentUserFileAndHardenedReadPasses",
+        "seconds": 0.01
+      },
+      {
+        "outcome": "PASS",
+        "name": "TestRepairStateFileDACL_WindowsHeldOpenFileRefusesAndLeavesDACLUnchanged",
+        "seconds": 0.01
+      },
+      {
+        "outcome": "PASS",
+        "name": "TestRepairStateFileDACL_WindowsRefusesCurrentUserWriteDACOnlyStaleDACLWithRunbookPointer",
+        "seconds": 0
+      },
+      {
+        "outcome": "PASS",
+        "name": "TestRepairStateFileDACL_WindowsReportsAllRemovedSIDs",
+        "seconds": 0.01
+      },
+      {
+        "outcome": "SKIP",
+        "name": "TestRepairStateFileDACL_WindowsForeignOwnerPredicateAndIntegration",
+        "seconds": 0.01
+      },
+      {
+        "outcome": "PASS",
+        "name": "TestSerenaOrPlanDaemonsCarriesManifestHash",
+        "seconds": 0.01
+      },
+      {
+        "outcome": "FAIL",
+        "name": "TestSupervisorIntentLockOwnershipProductionInventory",
+        "seconds": 30.4
+      },
+      {
+        "outcome": "PASS",
+        "name": "TestSupervisorIntentLockOwnershipFixtureMatrix",
+        "seconds": 0.04
+      },
+      {
+        "outcome": "PASS",
+        "name": "TestAppliedReleaseClassifierFixtureRejectsSibling",
+        "seconds": 0
+      }
+    ],
+    "failures": [
+      {
+        "roots": [
+          "TestSecretsInit_RecoveryNamespaceBoundary",
+          "TestSecretsInit_RecoveryNamespaceRetainedDirectory",
+          "TestSecretsInit_RecoveryNamespaceFailurePaths"
+        ],
+        "classification": "FOCUSED_ENVIRONMENT_SETUP_FAILURE",
+        "reason": "Unchanged native namespace tests require original private namespace fixture bindings, absent in this plain focused route. Required full-runtime namespace cases are not removed or waived."
+      },
+      {
+        "roots": [
+          "TestTargetedSerenaRepair_UnitPreparationFailureAfterUnlockedCapture"
+        ],
+        "classification": "FIXTURE_PARENT_DACL_PRECONDITION_FAILURE",
+        "reason": "Actual strict reader rejects the newly created catalogue/serena directory's logon-SID ACE before preparation; original cause/assembly-call assertion fails. Establish directory precondition, preserve strict checks."
+      },
+      {
+        "roots": [
+          "TestSupervisorIntentLockOwnershipProductionInventory"
+        ],
+        "classification": "REVIEWED_OWNER_INVENTORY_INCOMPLETE",
+        "reason": "Actual raw owner AcquireSupervisorLockQuietObserved is not in the approved inventory. Review original implementation before any exact allowlist update; no blanket suppression."
+      }
+    ],
+    "existing_skip": "Foreign-owner setup privilege unavailable; existing test's Skip remains a Skip.",
+    "new_release_matrix": {
+      "roots": [
+        "TestSecretsInit_RecoveryLockReleaseDisposition",
+        "TestSecretsInit_RecoveryUnlockFailurePreservesEvidence"
+      ],
+      "top_level_outcomes": "PASS",
+      "subcases": 10
+    },
+    "cleanup_timing": [
+      {
+        "outcome": "PASS",
+        "name": "TestTryReadDaemonIntent_TimesOutWhenLockHeld",
+        "seconds": 0.08
+      },
+      {
+        "outcome": "PASS",
+        "name": "TestTryReadDaemonIntent_CorruptFileUnderLockContention",
+        "seconds": 0.07
+      },
+      {
+        "outcome": "PASS",
+        "name": "TestSendRemoteInitialize_ScrubbedErrorPreservesChain",
+        "seconds": 0.11
+      },
+      {
+        "outcome": "PASS",
+        "name": "TestSendRemoteInitialize_RespectsContextDeadline",
+        "seconds": 0.2
+      }
+    ],
+    "ownership_inventory_seconds": 30.4,
+    "performance_conclusion": "Four original cleanup roots now complete in 0.08/0.07/0.11/0.20s in this default focused run. No importer speedup or whole-five-minute guarantee is established."
+  },
+  "not_run": [
+    "source13-followup-api-tagged",
+    "source13-followup-gui-default",
+    "source13-followup-final-blobs",
+    "source13-followup-final-whitespace",
+    "source13-followup-final-status",
+    "source13-followup-final-index",
+    "source13-followup-tracked-diff",
+    "source13-followup-final-head",
+    "source13-followup-final-index-clean"
+  ],
+  "limits": {
+    "tagged_tests_executed": false,
+    "gui_tests_executed": false,
+    "full_commands_passed": false,
+    "required44_complete": false,
+    "full_run_or_old_held_scopes_granted": false,
+    "held_payload_access": false,
+    "current_source_after_hash_verification": false,
+    "cache_consumer_originals_closed": true,
+    "cache_success_or_full_acceptance_from_closure": false,
+    "negative_executed": false,
+    "publication": false,
+    "guard_or_protocol_modified": false
+  },
+  "reviewed_utc": "2026-11-29T12:08:20.131Z"
+}

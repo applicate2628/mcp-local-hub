@@ -1,0 +1,61 @@
+# Source12 / producer8 D-only runtime candidate
+
+Status: **NOT_BOUND_NOT_EXECUTED**. This is a literal-operand derivative of the accepted runtime candidate-v7 and DATA binder-v6. It starts no process and grants no test or cache qualification.
+
+## Contents
+
+1. [Operands and Source](#operands-and-source)
+2. [Preserved runtime](#preserved-runtime)
+3. [Producer barrier and binding](#producer-barrier-and-binding)
+4. [Review and limits](#review-and-limits)
+
+## Operands and Source
+
+`TASK` is the existing task directory; `TOP` is its `inputs-successor33-v1` child.
+
+**Table 1. Fixed operands.**
+
+| Role | Value |
+|---|---|
+| Candidate | `TOP\runtime-source12-candidate-v1` |
+| DATA binder | This directory's `binder` child |
+| Source | `@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\src12` |
+| Source freeze | `TOP\source-independent-final-binding-v4` |
+| Producer output | `TASK\final-product-helper-inputs-v8` |
+| Producer controls | `TOP\producer-final-bound-v8` |
+| Full owner | `@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\r12\full-final-v5` |
+| Short temp parent | `@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\p1` |
+| Future bound / prepared | `TOP\runtime-final-bound-v5` / `TOP\runtime-final-prepared-v5` |
+
+Root already accepted Source commit `ac5fc23b75963c1b5a28294cbda5bdb90db8d893`, tree `150e7f079b0133d9436f8bc03f4256b3be1ef195`: **4891 tracked files / 225267918 B**. The existing `root-committed-source-freeze-v1` schema is compatible with the unchanged binder/preparer predicates. No old Source11-specific history field is required. The three current Source metadata pins are recorded in `semantic-change-inventory.json`; working Source and maps were not reopened during authoring.
+
+Runtime files stay directly below TOP so the preparer's existing `output.parent == origin.parent` check remains intact. The binder has a separate manifest in `binder`; its fixed self-location changes only as a literal. This avoids a cyclic runtime-manifest/binder hash.
+
+## Preserved runtime
+
+Only explicit Source, producer, run, bound/prepared and candidate path operands change. The driver is byte-identical; the five external templates retain their exact paths and pins. Namespace sources remain `9ae3aa43…` / `508ca7e9…`, and foreground source `df81efe0…`. No ACK, R, native guard, production Sync, command or deadline change is included.
+
+The preparer and driver retain their early 31-character maximum adapter-path check. Under `p1`, driver child `d` is 19 characters and adapter child `x` plus twelve hex digits is 31. This limit is not a global limit on every API namespace descendant.
+
+The unchanged inventory requires **14 migration + 2 canonical + 3 API stderr + 3 CLI stderr roots in each mode: 44 observations**. Exact names remain in the runtime template and semantic inventory; `migration_fixture` stays null.
+
+```bash
+go build ./... && go vet ./... && go test -count=1 -timeout 5m ./...
+go test -tags=test_state_path_env -count=1 -timeout 5m ./internal/api/ ./internal/cli/
+```
+
+Each Go timeout remains **5m**; the full outer budget remains **7200 seconds**. Build/vet short-circuit the default chain on nonzero. The existing separate tagged command may follow an ordinary default failure only when restoration is safe, commands are quiescent and no unsafe-stop exists. Unknown custody/issuer failure retain the existing stop and retention flow. There is no automatic retry or budget increase. D-only structural compatibility is not a performance guarantee.
+
+## Producer barrier and binding
+
+Producer8 is pending. Binding requires its original **PASS12/CLOSED** and independent root receiving: physical completion, cache handoff eligibility, 12 commands, 24 step maps/captures, exact complete plan inputs, current Source tuple, no input/receiving errors, and no inherited full qualification. Original parent, execution and outer receipts remain independently pinned and checked before preparation payloads.
+
+The root receiving path is `TOP\producer-final-bound-v8\final-product-helper-inputs-v8-root-receiving.json`. Its actual plan, parent, execution, outer, helper/Product and cache pins cannot be guessed. The standard request template retains all five SHA fields null; a separate actual request will supply the three known Source pins and the actual producer plan/root-receiving pins, with status `ROOT_PRODUCER_RECEIVED`.
+
+Use the existing inputs → reviewed preparation → delivery sequence described in `binder/README.md`. Nothing has been bound, prepared or delivered here. Future runtime/producer full acceptance remains NOT_RUN; the historical negative proposal is not rebound or executed.
+
+## Review and limits
+
+`v7-source12-delta.patch` covers six operative derivatives. Literal replacements and independent unified forward/reverse replay are recorded in `semantic-change-inventory.json`; every other code byte is preserved. The runtime artifact manifest covers root-level runtime files; the six binder files have their own manifest.
+
+Candidate, bound-v5 and prepared-v5 were metadata-confirmed absent before authoring. Only the candidate directory is created. Root must recheck freshness and review concrete outputs before any execution. Source/cache/images/raw/held payloads, existing runs and native processes are untouched. Python AST/import/compilation was not run by the author. Actual candidate text/size/set readback is reported separately; root still performs its own byte review.

@@ -1,0 +1,467 @@
+{
+  "schema": "reconstructed-prechild-sha-refusal-provenance-v1",
+  "revision": "v6-r12-src12-fresh-negative-v3-operands",
+  "status": "NOT_BOUND_NOT_EXECUTED",
+  "control": "RECONSTRUCTED_GENERIC_PRECHILD_SHA_REFUSAL",
+  "historical_expected_refusal": "UNRESOLVED",
+  "historical_expected_argv": "UNIDENTIFIED",
+  "historical_evidence_sha256": "e91c565132ef03f65b9970b8a991239e8e5a6ce4e4b77f7cd778a69adcfe45f4",
+  "parent": {
+    "candidate": "reconstructed-prechild-sha-refusal-candidate-v5",
+    "manifest": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\reconstructed-prechild-sha-refusal-candidate-v5\\artifact-manifest.json",
+      "bytes": 2777,
+      "sha256": "b0d092ac13e811a09371e24816a2e4fb4fbbbe3e5639489b6c2df4c50f421590"
+    }
+  },
+  "exact_derivations": [
+    {
+      "file": "run_prechild_sha_refusal.py.in",
+      "parent": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\reconstructed-prechild-sha-refusal-candidate-v5\\run_prechild_sha_refusal.py.in",
+        "bytes": 24607,
+        "sha256": "ef48405a618676558b7e55584aa79a4197e86647c7536b6409e5807b2d2c2d8d"
+      },
+      "afterimage": {
+        "bytes": 24607,
+        "sha256": "5488e2059c32a9284c3e8be04b12c6bf235ea3e7e9119b750a1c728df73b1805"
+      },
+      "literal_substitutions": [
+        {
+          "from": "runtime[\"runs_root\"] == r\"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\"",
+          "to": "runtime[\"runs_root\"] == r\"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r12\"",
+          "occurrences": 1,
+          "purpose": "exact current primary runs root",
+          "old_character_offsets": [
+            5506
+          ],
+          "new_character_offsets": [
+            5506
+          ]
+        },
+        {
+          "from": "runtime[\"run_name\"] == \"full-final-v4\"",
+          "to": "runtime[\"run_name\"] == \"full-final-v5\"",
+          "occurrences": 1,
+          "purpose": "exact current primary full owner",
+          "old_character_offsets": [
+            5556
+          ],
+          "new_character_offsets": [
+            5556
+          ]
+        },
+        {
+          "from": "primary API case is not the original r11 case",
+          "to": "primary API case is not the original r12 case",
+          "occurrences": 1,
+          "purpose": "matching diagnostic only",
+          "old_character_offsets": [
+            7110
+          ],
+          "new_character_offsets": [
+            7110
+          ]
+        },
+        {
+          "from": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src11",
+          "to": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12",
+          "occurrences": 1,
+          "purpose": "exact current Source operand",
+          "old_character_offsets": [
+            14513
+          ],
+          "new_character_offsets": [
+            14513
+          ]
+        },
+        {
+          "from": "reconstructed-prechild-sha-refusal-run-v2",
+          "to": "reconstructed-prechild-sha-refusal-run-v3",
+          "occurrences": 1,
+          "purpose": "fresh isolated negative output",
+          "old_character_offsets": [
+            15578
+          ],
+          "new_character_offsets": [
+            15578
+          ]
+        },
+        {
+          "from": "reconstructed-prechild-sha-refusal-namespace-v2",
+          "to": "reconstructed-prechild-sha-refusal-namespace-v3",
+          "occurrences": 1,
+          "purpose": "fresh isolated negative namespace",
+          "old_character_offsets": [
+            15651
+          ],
+          "new_character_offsets": [
+            15651
+          ]
+        }
+      ],
+      "forward_and_reverse_exact": true,
+      "unified_diff_forward_and_reverse_exact": true,
+      "unified_diff_hunks": 4
+    },
+    {
+      "file": "private_scope.py",
+      "parent": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\reconstructed-prechild-sha-refusal-candidate-v5\\private_scope.py",
+        "bytes": 12506,
+        "sha256": "c740dab4eafead2807a4d7418cbfaff3ccd90ea2958c92c6bcbbc6aab11ad6b2"
+      },
+      "afterimage": {
+        "bytes": 12506,
+        "sha256": "54c2cebcacffcbd5bda2b4c963950db88dcbf711acc8ff776a6cb9b29aafbd66"
+      },
+      "literal_substitutions": [
+        {
+          "from": "src11",
+          "to": "src12",
+          "occurrences": 1,
+          "purpose": "fixed Source artifact parent only; no artifact operation invoked",
+          "old_character_offsets": [
+            1334
+          ],
+          "new_character_offsets": [
+            1334
+          ]
+        }
+      ],
+      "forward_and_reverse_exact": true,
+      "unified_diff_forward_and_reverse_exact": true,
+      "unified_diff_hunks": 1
+    },
+    {
+      "file": "launch_prechild_sha_refusal_original.ps1.in",
+      "parent": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\reconstructed-prechild-sha-refusal-candidate-v5\\launch_prechild_sha_refusal_original.ps1.in",
+        "bytes": 3843,
+        "sha256": "49d1168d8d20c1513975d3ad55e28070e910c2844a3f9bb5d9db1c29dea5f7df"
+      },
+      "afterimage": {
+        "bytes": 3843,
+        "sha256": "c6de68fd06a29ff3b9f2183fd60ea68c2d60ce3d3d602ad6c15fd9f7e6a25121"
+      },
+      "literal_substitutions": [
+        {
+          "from": "reconstructed-prechild-sha-refusal-bound-v2",
+          "to": "reconstructed-prechild-sha-refusal-bound-v3",
+          "occurrences": 3,
+          "purpose": "fresh isolated negative binding",
+          "old_character_offsets": [
+            235,
+            350,
+            486
+          ],
+          "new_character_offsets": [
+            235,
+            350,
+            486
+          ]
+        },
+        {
+          "from": "reconstructed-prechild-sha-refusal-run-v2",
+          "to": "reconstructed-prechild-sha-refusal-run-v3",
+          "occurrences": 1,
+          "purpose": "fresh isolated negative output",
+          "old_character_offsets": [
+            1659
+          ],
+          "new_character_offsets": [
+            1659
+          ]
+        },
+        {
+          "from": "ef48405a618676558b7e55584aa79a4197e86647c7536b6409e5807b2d2c2d8d",
+          "to": "5488e2059c32a9284c3e8be04b12c6bf235ea3e7e9119b750a1c728df73b1805",
+          "occurrences": 1,
+          "purpose": "dependent exact caller pin",
+          "old_character_offsets": [
+            887
+          ],
+          "new_character_offsets": [
+            887
+          ]
+        }
+      ],
+      "forward_and_reverse_exact": true,
+      "unified_diff_forward_and_reverse_exact": true,
+      "unified_diff_hunks": 2
+    },
+    {
+      "file": "receive_prechild_sha_refusal.py.in",
+      "parent": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\reconstructed-prechild-sha-refusal-candidate-v5\\receive_prechild_sha_refusal.py.in",
+        "bytes": 14673,
+        "sha256": "be2df8626197d264b44a7946b75da71118a96a1d19bd5f8203cce0c11a366807"
+      },
+      "afterimage": {
+        "bytes": 14673,
+        "sha256": "8b9e05292c3890aae9195303acb4a7f385cd1a5cce387f5e70076824eb376511"
+      },
+      "literal_substitutions": [
+        {
+          "from": "reconstructed-prechild-sha-refusal-bound-v2",
+          "to": "reconstructed-prechild-sha-refusal-bound-v3",
+          "occurrences": 1,
+          "purpose": "fresh isolated negative binding",
+          "old_character_offsets": [
+            608
+          ],
+          "new_character_offsets": [
+            608
+          ]
+        },
+        {
+          "from": "reconstructed-prechild-sha-refusal-run-v2",
+          "to": "reconstructed-prechild-sha-refusal-run-v3",
+          "occurrences": 1,
+          "purpose": "fresh isolated negative output",
+          "old_character_offsets": [
+            671
+          ],
+          "new_character_offsets": [
+            671
+          ]
+        },
+        {
+          "from": "reconstructed-prechild-sha-refusal-namespace-v2",
+          "to": "reconstructed-prechild-sha-refusal-namespace-v3",
+          "occurrences": 1,
+          "purpose": "fresh isolated negative namespace",
+          "old_character_offsets": [
+            730
+          ],
+          "new_character_offsets": [
+            730
+          ]
+        },
+        {
+          "from": "ef48405a618676558b7e55584aa79a4197e86647c7536b6409e5807b2d2c2d8d",
+          "to": "5488e2059c32a9284c3e8be04b12c6bf235ea3e7e9119b750a1c728df73b1805",
+          "occurrences": 1,
+          "purpose": "dependent exact caller pin",
+          "old_character_offsets": [
+            1002
+          ],
+          "new_character_offsets": [
+            1002
+          ]
+        }
+      ],
+      "forward_and_reverse_exact": true,
+      "unified_diff_forward_and_reverse_exact": true,
+      "unified_diff_hunks": 1
+    },
+    {
+      "file": "runtime-inputs.template.json",
+      "parent": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\reconstructed-prechild-sha-refusal-candidate-v5\\runtime-inputs.template.json",
+        "bytes": 8002,
+        "sha256": "afb48d5a86518497b9b9f96089217f3dd7746d93ae6a6aeb8d7215a53babfead"
+      },
+      "afterimage": {
+        "bytes": 8002,
+        "sha256": "6eaa489cd14e7a759906cfd6ff471b6641a0c172d0d08c3dee1b43eeaee540ac"
+      },
+      "literal_substitutions": [
+        {
+          "from": "src11",
+          "to": "src12",
+          "occurrences": 1,
+          "purpose": "exact current Source operand",
+          "old_character_offsets": [
+            273
+          ],
+          "new_character_offsets": [
+            273
+          ]
+        },
+        {
+          "from": "runtime-final-prepared-v4",
+          "to": "runtime-final-prepared-v5",
+          "occurrences": 1,
+          "purpose": "exact current prepared config",
+          "old_character_offsets": [
+            667
+          ],
+          "new_character_offsets": [
+            667
+          ]
+        },
+        {
+          "from": "reconstructed-prechild-sha-refusal-bound-v2",
+          "to": "reconstructed-prechild-sha-refusal-bound-v3",
+          "occurrences": 1,
+          "purpose": "fresh private-scope binding",
+          "old_character_offsets": [
+            4371
+          ],
+          "new_character_offsets": [
+            4371
+          ]
+        },
+        {
+          "from": "reconstructed-prechild-sha-refusal-run-v2",
+          "to": "reconstructed-prechild-sha-refusal-run-v3",
+          "occurrences": 1,
+          "purpose": "fresh isolated negative output",
+          "old_character_offsets": [
+            1514
+          ],
+          "new_character_offsets": [
+            1514
+          ]
+        },
+        {
+          "from": "reconstructed-prechild-sha-refusal-namespace-v2",
+          "to": "reconstructed-prechild-sha-refusal-namespace-v3",
+          "occurrences": 14,
+          "purpose": "fresh isolated negative namespace and environment",
+          "old_character_offsets": [
+            1634,
+            1761,
+            4892,
+            5333,
+            5521,
+            5750,
+            5921,
+            6055,
+            6661,
+            6782,
+            6906,
+            7035,
+            7406,
+            7539
+          ],
+          "new_character_offsets": [
+            1634,
+            1761,
+            4892,
+            5333,
+            5521,
+            5750,
+            5921,
+            6055,
+            6661,
+            6782,
+            6906,
+            7035,
+            7406,
+            7539
+          ]
+        },
+        {
+          "from": "c740dab4eafead2807a4d7418cbfaff3ccd90ea2958c92c6bcbbc6aab11ad6b2",
+          "to": "54c2cebcacffcbd5bda2b4c963950db88dcbf711acc8ff776a6cb9b29aafbd66",
+          "occurrences": 1,
+          "purpose": "dependent exact private-scope pin",
+          "old_character_offsets": [
+            4452
+          ],
+          "new_character_offsets": [
+            4452
+          ]
+        }
+      ],
+      "forward_and_reverse_exact": true,
+      "unified_diff_forward_and_reverse_exact": true,
+      "unified_diff_hunks": 7
+    }
+  ],
+  "delta": {
+    "file": "v5-v6-delta.patch",
+    "bytes": 14012,
+    "sha256": "923317e1e00d45c23170c74046e310169ee75c4e2582e4b83a35810163d46b58",
+    "format": "unified diff, three context lines"
+  },
+  "verification": {
+    "method": "Pure in-memory DATA: exact ordered literal substitutions and independent unified-diff parser replay in both directions. No script import or execution.",
+    "exact_transformed_file_count": 5,
+    "literal_substitution_rules": 20,
+    "literal_substitution_occurrences": 35,
+    "unified_diff_hunks": 15,
+    "forward_replay_equals_v6_bytes": true,
+    "reverse_replay_equals_v5_bytes": true,
+    "template_placeholders_unchanged": [
+      "@@DERIVED_WRONG_EXPECTED_SHA256@@",
+      "@@NAMESPACE_SHA256@@",
+      "@@PRIMARY_DEFAULT_API_IMAGE_BYTES@@",
+      "@@PRIMARY_DEFAULT_API_IMAGE_SHA256@@",
+      "@@PRIMARY_DEFAULT_API_NAMESPACE_RECEIPT_PATH@@",
+      "@@PRIMARY_DEFAULT_API_NAMESPACE_RECEIPT_SHA256@@",
+      "@@PRIMARY_DEFAULT_API_RECEIPT_PATH@@",
+      "@@PRIMARY_DEFAULT_API_RECEIPT_SHA256@@",
+      "@@PRIMARY_DEFAULT_API_RETAINED_EXECUTION_IMAGE_PATH@@",
+      "@@PRIMARY_FULL_ROOT_RECEIVING_PATH@@",
+      "@@PRIMARY_FULL_ROOT_RECEIVING_SHA256@@",
+      "@@PRIMARY_NAMESPACE_HELPER_PATH@@",
+      "@@PRIMARY_RUNTIME_CONFIG_SHA256@@",
+      "@@SOURCE_COMMIT@@",
+      "@@SOURCE_FILE_COUNT@@",
+      "@@SOURCE_TREE@@"
+    ],
+    "unchanged_config_fields": [
+      "schema",
+      "control",
+      "status",
+      "reviewed",
+      "historical_expected_refusal",
+      "source_commit",
+      "source_tree",
+      "source_file_count",
+      "primary_full_receiving",
+      "primary_api_receipt",
+      "primary_namespace_receipt",
+      "origin_image",
+      "image_bytes",
+      "wrong_expected_sha256",
+      "helper",
+      "private_runs_root",
+      "args",
+      "tools",
+      "flags_function_sha256",
+      "request_policy",
+      "preserved_deadlines",
+      "qualification_limit"
+    ],
+    "unchanged_reference_rows_except_dependent_private_scope": true,
+    "environment_diff_only_new_namespace_operand": true,
+    "all_other_operative_bytes_unchanged": true
+  },
+  "target": {
+    "source_root": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12",
+    "source_commit": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+    "source_tree": "150e7f079b0133d9436f8bc03f4256b3be1ef195",
+    "source_file_count": 4891,
+    "primary_runs_root": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r12",
+    "primary_run_name": "full-final-v5",
+    "primary_runtime_config": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v5\\runtime-inputs.json",
+    "negative_bound": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\reconstructed-prechild-sha-refusal-bound-v3",
+    "negative_output": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\reconstructed-prechild-sha-refusal-run-v3",
+    "negative_namespace": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\reconstructed-prechild-sha-refusal-namespace-v3"
+  },
+  "author_freshness": {
+    "method": "RDC get_file_info only; all four exact roots returned ENOENT before candidate creation.",
+    "candidate_absent": true,
+    "bound_absent": true,
+    "output_absent": true,
+    "namespace_absent": true,
+    "future_mutation_requires_fresh_recheck": true
+  },
+  "limits": {
+    "candidate_binding_performed": false,
+    "actual_primary_full_pins_filled": false,
+    "native_or_test_execution_performed": false,
+    "source_or_cache_payload_read": false,
+    "original_owners_modified": false,
+    "primary_pass_claimed": false,
+    "expected_refusal_pass_claimed": false,
+    "historical_identity_recovered": false,
+    "future_execution_prerequisite": "Independently received exact Source12/ac5 r12/full-final-v5 complete full PASS/CLOSED and root-reviewed concrete original-origin bindings.",
+    "existing_guards_receivers_algorithms_deadlines_unchanged": true,
+    "no_source_or_cache_authority_granted": true
+  }
+}

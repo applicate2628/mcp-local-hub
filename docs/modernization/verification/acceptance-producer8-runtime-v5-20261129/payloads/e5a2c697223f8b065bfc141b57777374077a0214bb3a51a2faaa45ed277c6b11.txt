@@ -1,0 +1,9 @@
+commit e7d8ad888689cc76d5fd51bbd27601a3e4d764b0
+tree d14ccd52281804c77dbe1541e1a53a8fed9cf69d
+parent ac5fc23b75963c1b5a28294cbda5bdb90db8d893
+author applicate2628 <dima_den@inbox.ru> 1795951994 +0300
+committer applicate2628 <dima_den@inbox.ru> 1795951994 +0300
+
+    test(api): align recovery and scheduler fixtures with contracts
+    
+    Supply canonical test descriptors and valid legacy intent versions; preserve unowned client entries and require their diagnostics. Strengthen scheduler failure assertions to retain exact causes. Thirteen focused roots pass in each mode; full acceptance remains pending.

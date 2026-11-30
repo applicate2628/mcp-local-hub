@@ -1,0 +1,622 @@
+{
+  "schema": "producer-runtime-proposed-evidence-root-static-review-v1",
+  "status": "PASS_PROPOSED_ONLY",
+  "reviewed_utc": "2026-11-29 10:36:33 UTC",
+  "proposed_status": "PROPOSED_NOT_READY_NOT_MATERIALIZED",
+  "source_commit": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+  "source_tree": "150e7f079b0133d9436f8bc03f4256b3be1ef195",
+  "candidate_manifest": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\producer8-runtime5-evidence-inventory-candidate-v1\\artifact-manifest.json",
+    "bytes": 1319,
+    "sha256": "9238b75bc9b55c0f82860855dd2604d978a4b3e5b35d046275b90c4b34b6dd93"
+  },
+  "candidate_files": [
+    {
+      "name": "input-inventory.proposed.json",
+      "bytes": 234263,
+      "sha256": "588972ced136c83419eb6051851e09444676529eeb8a371c378bf9308e61419a"
+    },
+    {
+      "name": "gate-review-map.json",
+      "bytes": 47645,
+      "sha256": "bf8056bb7fe113d534b5c111a9697f68828cdca60fc465870a1889ee223e8b9b"
+    },
+    {
+      "name": "source-provenance.json",
+      "bytes": 18181,
+      "sha256": "17c10a587fe3d4f627fba8e0aa939c055b224f34835e1e001ff51fa0785e47d2"
+    },
+    {
+      "name": "README.md",
+      "bytes": 9114,
+      "sha256": "5b3956b5f75d6a556af6b30425284c2cae84637cb7c98a0dba0d956c2954eada"
+    },
+    {
+      "name": "artifact-manifest.json",
+      "bytes": 1319,
+      "sha256": "9238b75bc9b55c0f82860855dd2604d978a4b3e5b35d046275b90c4b34b6dd93"
+    }
+  ],
+  "shape": {
+    "errors": [],
+    "newRows": 119,
+    "newBytes": 29092350,
+    "fingerprints": 117,
+    "gates": 17,
+    "publicRows": 51
+  },
+  "gate_predicates": {
+    "count": 228,
+    "exact_pin_and_typed_top_level_comparison": true,
+    "results": [
+      {
+        "id": "producer8-root-received",
+        "pin": {
+          "bytes": 21985,
+          "sha256": "699a4e3f5e7158aaf27341520019cf922e2058b379b4a935802bd9d2bebe30c2"
+        },
+        "expectedFields": 27,
+        "mismatches": []
+      },
+      {
+        "id": "producer8-parent-closed",
+        "pin": {
+          "bytes": 1505,
+          "sha256": "d60e3ad71e6633e460116815b4b08f77cc58b3d550a8c9cca0a3bd620a13d601"
+        },
+        "expectedFields": 10,
+        "mismatches": []
+      },
+      {
+        "id": "producer8-outer-closed",
+        "pin": {
+          "bytes": 440,
+          "sha256": "6b7280e670f41c6d29dcdd81cecec696f454277c9519d6c8384530ddd131bf77"
+        },
+        "expectedFields": 8,
+        "mismatches": []
+      },
+      {
+        "id": "producer8-static-candidate",
+        "pin": {
+          "bytes": 5734,
+          "sha256": "d3a2b7c930c9882fc604f2a723dde1f2e2aaa3cfef0c3b0602d979d5488fb6a6"
+        },
+        "expectedFields": 17,
+        "mismatches": []
+      },
+      {
+        "id": "producer8-receiver-static-manifest",
+        "pin": {
+          "bytes": 1594,
+          "sha256": "d027363a588d4cebcd7177f56ad7e87bdf25349bc4185459277ed208c7e2e968"
+        },
+        "expectedFields": 10,
+        "mismatches": []
+      },
+      {
+        "id": "producer8-bound-plan",
+        "pin": {
+          "bytes": 1115,
+          "sha256": "62b6b50d3cc2750455b1f7db22dabcd3556cf19014bb080a11f511d0fd447c83"
+        },
+        "expectedFields": 18,
+        "mismatches": []
+      },
+      {
+        "id": "producer8-bound-receiver",
+        "pin": {
+          "bytes": 1261,
+          "sha256": "e215dca539f9d2e8c51081c0984a1c25d422b83c06983d6e0983b590519503c3"
+        },
+        "expectedFields": 11,
+        "mismatches": []
+      },
+      {
+        "id": "runtime5-static-candidates",
+        "pin": {
+          "bytes": 8273,
+          "sha256": "b4c7253b05cdb32b5c31f0f1bf4c447fbf7fb11648b70a083f94f5c8cb07a515"
+        },
+        "expectedFields": 14,
+        "mismatches": []
+      },
+      {
+        "id": "runtime5-bound-data",
+        "pin": {
+          "bytes": 1246,
+          "sha256": "9163fae4d96ad053855ed5a4f3e5161c15dc26c1ba250e1918380cb8078d3daa"
+        },
+        "expectedFields": 11,
+        "mismatches": []
+      },
+      {
+        "id": "runtime5-prepared-delivery",
+        "pin": {
+          "bytes": 3153,
+          "sha256": "b7aa73acecffba6dce92aafbb797728f9d794b9a417cfc8e93f31e99c3662271"
+        },
+        "expectedFields": 20,
+        "mismatches": []
+      },
+      {
+        "id": "cleanup83f-static-review",
+        "pin": {
+          "bytes": 1335,
+          "sha256": "9bb062b004bc0e5e0146865cc16fba64310540305ae14f63437a4df28b47f56f"
+        },
+        "expectedFields": 19,
+        "mismatches": []
+      },
+      {
+        "id": "cleanup83f-durable-receipt",
+        "pin": {
+          "bytes": 1482,
+          "sha256": "e56b17c6cdf858fc76d87325efc316eca1da3700290c88e6698c0826bfb7beda"
+        },
+        "expectedFields": 16,
+        "mismatches": []
+      },
+      {
+        "id": "cleanup83f-independent-postcheck",
+        "pin": {
+          "bytes": 928,
+          "sha256": "945a3b1dd0ae834dc360e2117c4fcb1b55f106ab4089843135ad9dc899cabe51"
+        },
+        "expectedFields": 13,
+        "mismatches": []
+      },
+      {
+        "id": "root-original-actions",
+        "pin": {
+          "bytes": 22825,
+          "sha256": "0a8972b2adb8e47d0b44c06131eef134084bb596a65b304944900913c8aabbb8"
+        },
+        "expectedFields": 7,
+        "mismatches": []
+      },
+      {
+        "id": "publication-applier-static",
+        "pin": {
+          "bytes": 1732,
+          "sha256": "3333174c9b7bf222f202692d794d9675753a179d2fc0aecb693147417066ab00"
+        },
+        "expectedFields": 6,
+        "mismatches": []
+      },
+      {
+        "id": "negative6-static",
+        "pin": {
+          "bytes": 3533,
+          "sha256": "7cdc5800d28d70505738f4288ab668f0d746e913adf4c37b19afdf95b52c89fb"
+        },
+        "expectedFields": 9,
+        "mismatches": []
+      },
+      {
+        "id": "progress-PR-readback",
+        "pin": {
+          "bytes": 2946,
+          "sha256": "3a4f57b6cdfd92c3d821fed4e06d8ed62700898bdbe9bd6e154bb42de06d4b7b"
+        },
+        "expectedFields": 12,
+        "mismatches": []
+      }
+    ]
+  },
+  "public_references": {
+    "count": 51,
+    "exact_rows_verified": true,
+    "code_refs_verified": true,
+    "indexes": [
+      {
+        "commit": "83f56f95f4b94d02a54e609eb4ad47441722c2ae",
+        "package": "publication-recovery-closed-tail-20261129",
+        "sha256": "148a1ee700b5f0b6d4748e7633a194906bbc78436d73fd5aa9cec561b231bd02",
+        "count": 1,
+        "bytes": 180097
+      },
+      {
+        "commit": "83f56f95f4b94d02a54e609eb4ad47441722c2ae",
+        "package": "final-binding-publication-tail-20261128",
+        "sha256": "4fcca9e31149ddc7025fac6a8f9e63caaf69fa41df1a0b2ba9db567e10ce93e9",
+        "count": 2,
+        "bytes": 141160
+      },
+      {
+        "commit": "83f56f95f4b94d02a54e609eb4ad47441722c2ae",
+        "package": "acceptance-final-run-20261129",
+        "sha256": "d7b97a11db7ad3338d51bb848ae8876783605464ae94ac354d0cd6fd2807ebee",
+        "count": 33,
+        "bytes": 239247
+      },
+      {
+        "commit": "83f56f95f4b94d02a54e609eb4ad47441722c2ae",
+        "package": "acceptance-final-completion-20261129",
+        "sha256": "d81f5d2aa55d22a75617410fb98ceee1cc468d19327d6f9a58a63db673de5b82",
+        "count": 10,
+        "bytes": 312043
+      },
+      {
+        "commit": "83f56f95f4b94d02a54e609eb4ad47441722c2ae",
+        "package": "final-recovery-control-tail-20261128",
+        "sha256": "e4d64904a955937b382a2d0d5d93b0e1599049a654c0cccf3a57908f8541905f",
+        "count": 3,
+        "bytes": 157229
+      }
+    ],
+    "results": [
+      {
+        "role": "producer8/candidate/producer/build_final_products.ps1.in",
+        "package": "publication-recovery-closed-tail-20261129",
+        "original_sha256": "f112ce0dfab94538baf5e1626c5f39d68016c76366c2a863708de4b24c0e2b0f",
+        "preservation_kind": "exact-bytes",
+        "exact": true
+      },
+      {
+        "role": "producer8/bound/build_final_products.ps1",
+        "package": "final-binding-publication-tail-20261128",
+        "original_sha256": "38922c2b2e217d48d899ad12c61b2367ee5d858e25039cbe4d9cbc97326ef5cb",
+        "preservation_kind": "exact-bytes",
+        "exact": true
+      },
+      {
+        "role": "producer8/captures/commands/copy-closed-baseline-caches.stderr.txt",
+        "package": "acceptance-final-run-20261129",
+        "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "preservation_kind": "exact-bytes",
+        "exact": true
+      },
+      {
+        "role": "producer8/captures/commands/stage-exact-source-and-helpers.stdout.txt",
+        "package": "acceptance-final-run-20261129",
+        "original_sha256": "ba54382b889e0e281878d7be937f4e591de34184ba0a741741d3d5c986d2d499",
+        "preservation_kind": "exact-bytes",
+        "exact": true
+      },
+      {
+        "role": "producer8/captures/commands/stage-exact-source-and-helpers.stderr.txt",
+        "package": "acceptance-final-run-20261129",
+        "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "preservation_kind": "exact-bytes",
+        "exact": true
+      },
+      {
+        "role": "producer8/captures/commands/build-validator.stdout.txt",
+        "package": "acceptance-final-run-20261129",
+        "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "preservation_kind": "exact-bytes",
+        "exact": true
+      },
+      {
+        "role": "producer8/captures/commands/build-validator.stderr.txt",
+        "package": "acceptance-final-run-20261129",
+        "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "preservation_kind": "exact-bytes",
+        "exact": true
+      },
+      {
+        "role": "producer8/captures/commands/build-test2json.stdout.txt",
+        "package": "acceptance-final-run-20261129",
+        "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "preservation_kind": "exact-bytes",
+        "exact": true
+      },
+      {
+        "role": "producer8/captures/commands/build-test2json.stderr.txt",
+        "package": "acceptance-final-run-20261129",
+        "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "preservation_kind": "exact-bytes",
+        "exact": true
+      },
+      {
+        "role": "producer8/captures/commands/build-job.stdout.txt",
+        "package": "acceptance-final-run-20261129",
+        "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "preservation_kind": "exact-bytes",
+        "exact": true
+      },
+      {
+        "role": "producer8/captures/commands/build-job.stderr.txt",
+        "package": "acceptance-final-run-20261129",
+        "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "preservation_kind": "exact-bytes",
+        "exact": true
+      },
+      {
+        "role": "producer8/captures/commands/build-contained.stdout.txt",
+        "package": "acceptance-final-run-20261129",
+        "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "preservation_kind": "exact-bytes",
+        "exact": true
+      },
+      {
+        "role": "producer8/captures/commands/build-contained.stderr.txt",
+        "package": "acceptance-final-run-20261129",
+        "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "preservation_kind": "exact-bytes",
+        "exact": true
+      },
+      {
+        "role": "producer8/captures/commands/build-namespace.stdout.txt",
+        "package": "acceptance-final-run-20261129",
+        "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "preservation_kind": "exact-bytes",
+        "exact": true
+      },
+      {
+        "role": "producer8/captures/commands/build-namespace.stderr.txt",
+        "package": "acceptance-final-run-20261129",
+        "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "preservation_kind": "exact-bytes",
+        "exact": true
+      },
+      {
+        "role": "producer8/captures/commands/build-cli.stdout.txt",
+        "package": "acceptance-final-run-20261129",
+        "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "preservation_kind": "exact-bytes",
+        "exact": true
+      },
+      {
+        "role": "producer8/captures/commands/build-cli.stderr.txt",
+        "package": "acceptance-final-run-20261129",
+        "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "preservation_kind": "exact-bytes",
+        "exact": true
+      },
+      {
+        "role": "producer8/captures/commands/check-foreground-framed-parser.stderr.txt",
+        "package": "acceptance-final-run-20261129",
+        "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "preservation_kind": "exact-bytes",
+        "exact": true
+      },
+      {
+        "role": "producer8/captures/commands/build-marked-product.stderr.txt",
+        "package": "acceptance-final-run-20261129",
+        "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "preservation_kind": "exact-bytes",
+        "exact": true
+      },
+      {
+        "role": "producer8/captures/commands/build-native-product.stderr.txt",
+        "package": "acceptance-final-run-20261129",
+        "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "preservation_kind": "exact-bytes",
+        "exact": true
+      },
+      {
+        "role": "producer8/captures/commands/receive-compiled-inputs-data.stderr.txt",
+        "package": "acceptance-final-run-20261129",
+        "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "preservation_kind": "exact-bytes",
+        "exact": true
+      },
+      {
+        "role": "producer8/captures/parent/controller.stdout.txt",
+        "package": "acceptance-final-run-20261129",
+        "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "preservation_kind": "exact-bytes",
+        "exact": true
+      },
+      {
+        "role": "producer8/captures/parent/controller.stderr.txt",
+        "package": "acceptance-final-run-20261129",
+        "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "preservation_kind": "exact-bytes",
+        "exact": true
+      },
+      {
+        "role": "runtime5/candidate/runtime/driver_successor.py.in",
+        "package": "acceptance-final-run-20261129",
+        "original_sha256": "3d7d6d1897ad53d28cb2a944d766044c6b6dab961eff78254c4f1b05065bf5fc",
+        "preservation_kind": "exact-bytes",
+        "exact": true
+      },
+      {
+        "role": "runtime5/prepared/launch_successor.py",
+        "package": "acceptance-final-completion-20261129",
+        "original_sha256": "a074eb0b9e1c704602c16cdb50b4ba67ac1acb0ae94c3536f9509b0cafbb46e8",
+        "preservation_kind": "exact-bytes",
+        "exact": true
+      },
+      {
+        "role": "dependencies/source12/root-source-final-freeze.json",
+        "package": "acceptance-final-completion-20261129",
+        "original_sha256": "658ebccec77bea6055e2f44983b248d16685d30d47d2d233bf2872067ae870dc",
+        "preservation_kind": "transparent-template",
+        "exact": true
+      },
+      {
+        "role": "dependencies/source12/source-final-input-sha256.json",
+        "package": "acceptance-final-completion-20261129",
+        "original_sha256": "17c4e447f487e56c3d42e22f1fa2418391aaf4fa8a1373f9718ceac65d07b976",
+        "preservation_kind": "transparent-template",
+        "exact": true
+      },
+      {
+        "role": "dependencies/source12/source-final-git-map.json",
+        "package": "acceptance-final-completion-20261129",
+        "original_sha256": "f811dd730295564bb15173ff74b63ed53f741d554753d81f4be51540726cf1be",
+        "preservation_kind": "exact-bytes",
+        "exact": true
+      },
+      {
+        "role": "dependencies/source12/source-final-index.txt",
+        "package": "acceptance-final-completion-20261129",
+        "original_sha256": "ed55e0861c11bb241148ac1e2c396c5a0d0a51668b0265f79367302924b45d43",
+        "preservation_kind": "exact-bytes",
+        "exact": true
+      },
+      {
+        "role": "dependencies/runtime-templates/adapter_successor.py.in",
+        "package": "acceptance-final-run-20261129",
+        "original_sha256": "48c5d6af30d62c1e63c1455689a19c1ce0b67ab761fc9b1683e5a522494b98bd",
+        "preservation_kind": "exact-bytes",
+        "exact": true
+      },
+      {
+        "role": "dependencies/runtime-templates/core_successor.py.in",
+        "package": "acceptance-final-run-20261129",
+        "original_sha256": "2d095383681e36fca0471f1db4023561dc90ab92df8f67a1f7e09516c2ab6921",
+        "preservation_kind": "transparent-template",
+        "exact": true
+      },
+      {
+        "role": "dependencies/runtime-templates/launch_literal_v6.py.in",
+        "package": "acceptance-final-run-20261129",
+        "original_sha256": "adf9f26a647aa6e869bc3dc25a6c13b5b913b2295f2629e77d10f36058e7493f",
+        "preservation_kind": "exact-bytes",
+        "exact": true
+      },
+      {
+        "role": "dependencies/runtime-templates/primitives_successor.py.in",
+        "package": "acceptance-final-run-20261129",
+        "original_sha256": "4dd6ea68986a8cda1da65373dad3077340a7483be15128f443d2657ca5a0483a",
+        "preservation_kind": "exact-bytes",
+        "exact": true
+      },
+      {
+        "role": "dependencies/runtime-templates/private_run_scope.py.in",
+        "package": "acceptance-final-run-20261129",
+        "original_sha256": "ce16701c0c8951d73a9e002c0447fe108ee2bcaa31437bde63bc184e509ec654",
+        "preservation_kind": "exact-bytes",
+        "exact": true
+      },
+      {
+        "role": "dependencies/native-owners/guard-custody.py",
+        "package": "acceptance-final-run-20261129",
+        "original_sha256": "e7c663f4ba2fd558005bc110173609cb19465ff33d3f4678aeb53b5ba00e0924",
+        "preservation_kind": "exact-bytes",
+        "exact": true
+      },
+      {
+        "role": "dependencies/native-owners/run_owned_commands.py",
+        "package": "acceptance-final-run-20261129",
+        "original_sha256": "6d16652d4893273b7e9d584920892ce5f5917622e7e242a62eb78ec824bcfb93",
+        "preservation_kind": "transparent-template",
+        "exact": true
+      },
+      {
+        "role": "dependencies/native-owners/windows_job.py",
+        "package": "acceptance-final-run-20261129",
+        "original_sha256": "d94583001a33ef34adb67feec34b4f4b0bf3626df9f63da3c7a7c85bf3e0b552",
+        "preservation_kind": "exact-bytes",
+        "exact": true
+      },
+      {
+        "role": "dependencies/helpers/cli/main_windows.go",
+        "package": "final-recovery-control-tail-20261128",
+        "original_sha256": "df81efe01d5cdcdeaccb18b25814c9c1718c7ac2dca57311e6d6880117cdf9ea",
+        "preservation_kind": "transparent-template",
+        "exact": true
+      },
+      {
+        "role": "dependencies/helpers/cli/main_windows_test.go",
+        "package": "final-recovery-control-tail-20261128",
+        "original_sha256": "f7f874e2c53f73f1d7cb280200860ebabe291f1a77653739981fe13b439411e5",
+        "preservation_kind": "exact-bytes",
+        "exact": true
+      },
+      {
+        "role": "dependencies/helpers/contained/main_windows.go",
+        "package": "acceptance-final-run-20261129",
+        "original_sha256": "59fa2cc432b887114497c3c6625731d4dcde207e38b412371eb5fa83b39ed8a9",
+        "preservation_kind": "transparent-template",
+        "exact": true
+      },
+      {
+        "role": "dependencies/helpers/job/main_windows.go",
+        "package": "acceptance-final-run-20261129",
+        "original_sha256": "74c4cebbc91337eacabc113cb1f772589e0c823777c5f2ed734757647fc05977",
+        "preservation_kind": "exact-bytes",
+        "exact": true
+      },
+      {
+        "role": "dependencies/helpers/job/owner_windows.go",
+        "code_path": "tools/test-job-entry/owner_windows.go",
+        "original_sha256": "7200935baff50c05b5f1893e87aac01768ee1d98ca85fcad5e655ca016b2264e",
+        "exact": true
+      },
+      {
+        "role": "dependencies/helpers/namespace/main_windows.go",
+        "package": "final-recovery-control-tail-20261128",
+        "original_sha256": "9ae3aa43c8ec8d03401b6a837db448d7a001fcbd17ef1bac11150bfdc425a013",
+        "preservation_kind": "exact-bytes",
+        "exact": true
+      },
+      {
+        "role": "dependencies/helpers/namespace/prebuilt_windows.go",
+        "package": "final-binding-publication-tail-20261128",
+        "original_sha256": "508ca7e9010ac8e69dcd5466121f704bad8eecb9d11bc754d05695daead21ba1",
+        "preservation_kind": "transparent-template",
+        "exact": true
+      },
+      {
+        "role": "dependencies/producer7-donor/commands-execution.json",
+        "package": "acceptance-final-completion-20261129",
+        "original_sha256": "762193076d5e57ea042c24ec7bf9005b53c16e54f14f4f4d77ef109c73755214",
+        "preservation_kind": "transparent-template",
+        "exact": true
+      },
+      {
+        "role": "dependencies/producer7-donor/parent.json",
+        "package": "acceptance-final-completion-20261129",
+        "original_sha256": "115ce37f4cb750a01ad1d82c22646dc46d687df64b0973cf1c7d796693a9a1bf",
+        "preservation_kind": "transparent-template",
+        "exact": true
+      },
+      {
+        "role": "dependencies/producer7-donor/final-product-helper-inputs-v7-outer-original.json",
+        "package": "acceptance-final-completion-20261129",
+        "original_sha256": "e1fb291c2f49862862b3139615afd099a8b60fab948609d8cfc6ea683080f27c",
+        "preservation_kind": "exact-bytes",
+        "exact": true
+      },
+      {
+        "role": "dependencies/producer7-donor/final-product-helper-inputs-v7-plan.json",
+        "package": "acceptance-final-completion-20261129",
+        "original_sha256": "ff79a799b0633e1367b2e0c5dd87f75f9137ee52ec9d8de83cce267d5c598dda",
+        "preservation_kind": "transparent-template",
+        "exact": true
+      },
+      {
+        "role": "dependencies/producer7-donor/final-product-helper-inputs-v7-root-receiving.json",
+        "package": "acceptance-final-completion-20261129",
+        "original_sha256": "b5061397c6ae00af40662c127917bc453123db3152910f20e4e6117dfd5f147a",
+        "preservation_kind": "transparent-template",
+        "exact": true
+      },
+      {
+        "role": "dependencies/producer7-donor/source-final-input-sha256.json",
+        "package": "acceptance-final-run-20261129",
+        "original_sha256": "ec5d7f624106c713cda49671d67e7834c26218b0633605a95eaabf495fa368fc",
+        "preservation_kind": "transparent-template",
+        "exact": true
+      },
+      {
+        "role": "dependencies/source12/scripts/test-recovery-namespace/helper.ps1",
+        "code_path": "scripts/test-recovery-namespace/helper.ps1",
+        "original_sha256": "ce20de6a117350681b9db5979a67285b1d8d07ea7937ea912680b4e3d6a6fa32",
+        "exact": true
+      }
+    ]
+  },
+  "private_roles": {
+    "count": 38,
+    "all_names_and_fingerprints_match": true,
+    "definitions_changed": false,
+    "values_published": false
+  },
+  "byte_overlap_with_five_public_indexes": [],
+  "materialization_started": false,
+  "proposed_status_is_not_materializer_ready": true,
+  "actual_full_and_negative_slots_received": false,
+  "active_full_payload_access": false,
+  "held_payload_access": false,
+  "source_or_cache_or_image_read": false,
+  "qualification_granted": false,
+  "native_or_test_or_git_commands_started": false,
+  "scope": "Independent root review of exact proposed metadata and public dependency rows only. This does not accept future full outcomes or authorize materialization before a newly bound inventory and actual closure."
+}

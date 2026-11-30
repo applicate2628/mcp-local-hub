@@ -1,0 +1,45 @@
+# Source13 push21 static publication review
+
+**Result: no concrete source/ref formation error found; the original scanner finding remains unresolved.** This is a read-only diagnostic record, not publication permission or a clean scan.
+
+## 1. Compared transfers
+
+**Table 1 — Accepted inputs and actual results**
+
+| Field | Push19 | Push21 |
+|---|---|---|
+| Source commit | `ac5fc23b75963c1b5a28294cbda5bdb90db8d893` | `e7d8ad888689cc76d5fd51bbd27601a3e4d764b0` |
+| Sole parent | `a81628ec65cd2d1946ff00dd6cd2b44725166a70` | `ac5fc23b75963c1b5a28294cbda5bdb90db8d893` |
+| Actual public-ref precondition | `a81628e…` | `ac5fc23…` |
+| Original publication | PASS/CLOSED | FAIL/CLOSED |
+| Executed commands | 10 | 7; stopped at failed publication |
+
+Both use `origin`, `refs/heads/fix/cli-test-helper-dispatch-20261121`, the same installed gate SHA-256, identical interpreter arguments and four explicit environment entries, and a 600-second publication step limit. The only actual publication argv changes are the source working-copy role and full source commit.
+
+Push21's pinned header confirms tree `d14ccd52281804c77dbe1541e1a53a8fed9cf69d` and the sole parent shown above. Its pre-push ref capture exactly matches the accepted result of push19. The failed command finished in approximately 8.61 seconds; the recorded failure is a finding, not a timeout. The unexecuted post-push checks are not claimed as evidence.
+
+These facts support the intended one-commit transition. They do not reconstruct the internal original Git wire or scanner selected-set receipt. Equal named remotes alone also do not establish equal endpoint identity; no private endpoint value was read.
+
+## 2. Exact four-file delta
+
+All four authorized Source13 files matched their declared byte and Git blob pins. Public preimages were fetched only at fixed commit `ac5fc23…` and matched its tree. The files total **463,539 B**, a **2,044 B** increase. [delta.patch](delta.patch) replays exactly forward and backward.
+
+The delta adds temporary synthetic canonical descriptors in readiness/scheduler fixtures, strengthens scheduler cause/call assertions, expects preservation and explicit warning for an unowned legacy entry, and sets intent fixture version 1. The named localhost URL was already present before the change. No newly added private absolute host path, credential or private endpoint was observed in these diff lines or the reviewed commit message.
+
+This is a limited manual diff assessment. The scanner examines complete new Git blobs, commit/header/path subjects and its exact selected history. An unchanged portion of a newly selected blob can therefore matter. The four files of successful push19 were a different set; that prior PASS does not qualify these new blobs.
+
+## 3. What the denial proves
+
+Gate `_native_pre_push_main` calls the authoritative scan at stage `range-coverage`. After correlated original-child settlement and bounded-completion checks, `PendingScanInvocation.correlate_and_consume_once` raises `PGG-SCAN-FINDING` for scanner exit **1**. Thus the stage name is not itself a missing-coverage diagnosis.
+
+The scanner formats redacted finding rows on its stderr. The gate holds those bytes in memory and emits only the generic denial externally. The reviewed source path does not persist a validation-report file. Push21's publication stdout is empty, and its 185-byte stderr contains no finding kind/line/class.
+
+The native selection always considers nonzero prior roots from the actual update wire. Receiver qualification controls additional inventory exclusions. Its absence alone would not explain scanning all old history for the expected direct-child update.
+
+## 4. Remaining boundary
+
+An existing separately retained original scanner report, if available, needs an exact locator and checksum. Without it, these captures cannot identify the finding or justify an input/evidence fix. A new canonical diagnostic operation would be a separate authorized action and would not reconstruct original push21 or grant publication authority. None was run here.
+
+No source, scanner, gate, policy, allowlist, environment, native owner or test budget was changed. No Git, scanner, native command, test, push retry, held payload, or current Source12 read was performed. A generic finding does not establish missing user consent, and no bypass is proposed.
+
+[static-review.json](static-review.json) holds exact evidence pins, source pre/post pins, comparisons, code locations and limitations. [artifact-manifest.json](artifact-manifest.json) binds this report and the reversible diff. This snapshot preserves push21 as FAIL/CLOSED and does not qualify full acceptance.

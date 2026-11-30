@@ -1,0 +1,14 @@
+==> Building role=launcher subsystem=3 metadata=False -> @@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\final-product-helper-inputs-v9\marked-bundle\mcphub.exe
+==> Generating VERSIONINFO role=product
+==> Building role=product subsystem=2 metadata=True -> @@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\final-product-helper-inputs-v9\marked-bundle\mcphub-product\mcphub.exe
+publisherSource={"source_epoch":"03a036407d829d9143c6ab2d4928985ca566f14f451c22c2c79ea73a3143fa33","source_snapshot_sha256":"978d9433876dfb93e0e6dff389f9bfeffe0a37facef9960c7819e2ab1969a753","file_count":4892}
+==> Product VERSIONINFO resources:
+
+[32;1mProductVersion   : [0m0.4.65
+[32;1mPrivateBuild     : [0mmcphub-build-v1;commit=55c156c2f7b74ef38baccf33750b9dce0bcbf2d8;build_date=2026-11-29T13:28:26Z
+[32;1mSpecialBuild     : [0mmcphub-role-v1;role=product
+[32;1mInternalName     : [0mmcphub
+[32;1mOriginalFilename : [0mmcphub.exe
+
+==> Done. Complete canonical entry-set build observation passed; identity manifest=@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\final-product-helper-inputs-v9\marked-bundle\windows-product-identity.json version=0.4.65 commit=55c156c2f7b74ef38baccf33750b9dce0bcbf2d8 buildDate=2026-11-29T13:28:26Z.
+Completed current-source marked Product input preparation; no tests were executed.

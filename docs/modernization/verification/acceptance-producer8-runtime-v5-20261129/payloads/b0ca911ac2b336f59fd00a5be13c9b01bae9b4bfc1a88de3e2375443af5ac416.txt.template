@@ -1,0 +1,1238 @@
+=== RUN   TestBackendLifecycle_StdioMaterializeStops
+--- PASS: TestBackendLifecycle_StdioMaterializeStops (0.18s)
+=== NAME  
+=== RUN   TestBackendLifecycle_MissingBinarySurfaces
+--- PASS: TestBackendLifecycle_MissingBinarySurfaces (0.00s)
+=== NAME  
+=== RUN   TestBackendLifecycle_MissingWrappedLSPClassifiedAsMissing
+--- PASS: TestBackendLifecycle_MissingWrappedLSPClassifiedAsMissing (0.00s)
+=== NAME  
+=== RUN   TestBackendLifecycle_GoplsMissingBinarySurfaces
+--- PASS: TestBackendLifecycle_GoplsMissingBinarySurfaces (0.00s)
+=== NAME  
+=== RUN   TestBackendLifecycle_SendRequestPreservesClientID
+--- PASS: TestBackendLifecycle_SendRequestPreservesClientID (0.12s)
+=== NAME  
+=== RUN   TestBackendLifecycle_SendRequestAfterStopErrors
+--- PASS: TestBackendLifecycle_SendRequestAfterStopErrors (0.11s)
+=== NAME  
+=== RUN   TestBackendLifecycle_EndpointCloseIsIdempotent
+--- PASS: TestBackendLifecycle_EndpointCloseIsIdempotent (0.11s)
+=== NAME  
+=== RUN   TestBackendLifecycle_MaterializeCompletesMCPHandshake_McpLanguageServer
+    backend_lifecycle_test.go:344: mcp-language-server not on PATH; skipping live probe
+--- SKIP: TestBackendLifecycle_MaterializeCompletesMCPHandshake_McpLanguageServer (0.00s)
+=== NAME  
+=== RUN   TestBackendLifecycle_MaterializeCompletesMCPHandshake_GoplsMCP
+    backend_lifecycle_test.go:376: gopls not on PATH; skipping live probe
+--- SKIP: TestBackendLifecycle_MaterializeCompletesMCPHandshake_GoplsMCP (0.00s)
+=== NAME  
+=== RUN   TestBackendLifecycle_HandshakeTimeoutTearsDownSubprocess
+--- PASS: TestBackendLifecycle_HandshakeTimeoutTearsDownSubprocess (1.12s)
+=== NAME  
+=== RUN   TestBackendLifecycle_MaterializeReturnsExistingEndpoint
+--- PASS: TestBackendLifecycle_MaterializeReturnsExistingEndpoint (0.11s)
+=== NAME  
+=== RUN   TestBackendLifecycle_SendRPCPendingCapRefusesPreDelivery
+--- PASS: TestBackendLifecycle_SendRPCPendingCapRefusesPreDelivery (0.11s)
+=== NAME  
+=== RUN   TestBackendLifecycle_DummyOwnedResourcesSettle
+=== RUN   TestBackendLifecycle_DummyOwnedResourcesSettle/shared_sessions_and_owner_shutdown
+--- PASS: TestBackendLifecycle_DummyOwnedResourcesSettle/shared_sessions_and_owner_shutdown (0.29s)
+=== NAME  TestBackendLifecycle_DummyOwnedResourcesSettle
+=== RUN   TestBackendLifecycle_DummyOwnedResourcesSettle/materialize_cancellation
+--- PASS: TestBackendLifecycle_DummyOwnedResourcesSettle/materialize_cancellation (0.28s)
+=== NAME  TestBackendLifecycle_DummyOwnedResourcesSettle
+=== RUN   TestBackendLifecycle_DummyOwnedResourcesSettle/handshake_failure
+--- PASS: TestBackendLifecycle_DummyOwnedResourcesSettle/handshake_failure (0.29s)
+=== NAME  TestBackendLifecycle_DummyOwnedResourcesSettle
+--- PASS: TestBackendLifecycle_DummyOwnedResourcesSettle (0.86s)
+=== NAME  
+=== RUN   TestCstDirectSysProcAttrAppliesOnlySingletonCapability
+--- PASS: TestCstDirectSysProcAttrAppliesOnlySingletonCapability (0.00s)
+=== NAME  
+=== RUN   TestCstDirectSysProcAttrRejectsEveryConflict
+=== RUN   TestCstDirectSysProcAttrRejectsEveryConflict/preexisting-handle
+--- PASS: TestCstDirectSysProcAttrRejectsEveryConflict/preexisting-handle (0.00s)
+=== NAME  TestCstDirectSysProcAttrRejectsEveryConflict
+=== RUN   TestCstDirectSysProcAttrRejectsEveryConflict/custom-command-line
+--- PASS: TestCstDirectSysProcAttrRejectsEveryConflict/custom-command-line (0.00s)
+=== NAME  TestCstDirectSysProcAttrRejectsEveryConflict
+=== RUN   TestCstDirectSysProcAttrRejectsEveryConflict/extra-creation-flag
+--- PASS: TestCstDirectSysProcAttrRejectsEveryConflict/extra-creation-flag (0.00s)
+=== NAME  TestCstDirectSysProcAttrRejectsEveryConflict
+=== RUN   TestCstDirectSysProcAttrRejectsEveryConflict/token
+--- PASS: TestCstDirectSysProcAttrRejectsEveryConflict/token (0.00s)
+=== NAME  TestCstDirectSysProcAttrRejectsEveryConflict
+=== RUN   TestCstDirectSysProcAttrRejectsEveryConflict/parent
+--- PASS: TestCstDirectSysProcAttrRejectsEveryConflict/parent (0.00s)
+=== NAME  TestCstDirectSysProcAttrRejectsEveryConflict
+=== RUN   TestCstDirectSysProcAttrRejectsEveryConflict/process-security
+--- PASS: TestCstDirectSysProcAttrRejectsEveryConflict/process-security (0.00s)
+=== NAME  TestCstDirectSysProcAttrRejectsEveryConflict
+=== RUN   TestCstDirectSysProcAttrRejectsEveryConflict/thread-security
+--- PASS: TestCstDirectSysProcAttrRejectsEveryConflict/thread-security (0.00s)
+=== NAME  TestCstDirectSysProcAttrRejectsEveryConflict
+=== RUN   TestCstDirectSysProcAttrRejectsEveryConflict/no-inherit
+--- PASS: TestCstDirectSysProcAttrRejectsEveryConflict/no-inherit (0.00s)
+=== NAME  TestCstDirectSysProcAttrRejectsEveryConflict
+--- PASS: TestCstDirectSysProcAttrRejectsEveryConflict (0.01s)
+=== NAME  
+=== RUN   TestVerifyCstDirectImageBindsW2ImageAndManifest
+--- PASS: TestVerifyCstDirectImageBindsW2ImageAndManifest (0.00s)
+=== NAME  
+=== RUN   TestCstDirectImageAdmissionIsOwnedByExistingSpawnPath
+--- PASS: TestCstDirectImageAdmissionIsOwnedByExistingSpawnPath (0.00s)
+=== NAME  
+=== RUN   TestInheritedHandleFrontendTupleIsExactlyFour
+--- PASS: TestInheritedHandleFrontendTupleIsExactlyFour (0.00s)
+=== NAME  
+=== RUN   TestInheritedHandleConflictingSysProcAttrFailsClosed
+--- PASS: TestInheritedHandleConflictingSysProcAttrFailsClosed (0.00s)
+=== NAME  
+=== RUN   TestCstDirectFrontendCrossesGoCapabilityAndFixedLocalPipe
+    cst_direct_frontend_e2e_windows_test.go:53: build test-only native frontend: exit status 1
+        [31;1mException: [0m@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\src12\servers\electromagnetics-mcp\native\cst-runtime\build_test_frontend.ps1:19
+        [36;1mLine |[0m
+        [36;1m[36;1m  19 | [0m     [36;1mthrow 'CST test frontend requires one installed Visual C++ x64 to[0m :
+        [36;1m     | [31;1m     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+        [36;1m[31;1m[31;1m[36;1m     | [31;1mCST test frontend requires one installed Visual C++ x64 toolchain; vswhere returned no unique installation with[0m
+        [36;1m[31;1m[31;1m[36;1m[31;1m[36;1m     | [31;1mMicrosoft.VisualStudio.Component.VC.Tools.x86.x64.[0m
+        [36;1m[31;1m[31;1m[36;1m[31;1m[36;1m[31;1m[0m
+--- FAIL: TestCstDirectFrontendCrossesGoCapabilityAndFixedLocalPipe (1.10s)
+=== NAME  
+=== RUN   TestStdioHostLegacyProfileAcceptsLLDBStyleTCPJSONL
+--- PASS: TestStdioHostLegacyProfileAcceptsLLDBStyleTCPJSONL (0.13s)
+=== NAME  
+=== RUN   TestNewStdioHostRejectsUnknownCompatibilityProfileBeforeStart
+--- PASS: TestNewStdioHostRejectsUnknownCompatibilityProfileBeforeStart (0.00s)
+=== NAME  
+=== RUN   TestStdioOriginalHelper
+--- PASS: TestStdioOriginalHelper (0.00s)
+=== NAME  
+=== RUN   TestStdioOriginalMemberBridgeUnavailableStates
+=== RUN   TestStdioOriginalMemberBridgeUnavailableStates/nil-host
+--- PASS: TestStdioOriginalMemberBridgeUnavailableStates/nil-host (0.00s)
+=== NAME  TestStdioOriginalMemberBridgeUnavailableStates
+=== RUN   TestStdioOriginalMemberBridgeUnavailableStates/unstarted
+--- PASS: TestStdioOriginalMemberBridgeUnavailableStates/unstarted (0.00s)
+=== NAME  TestStdioOriginalMemberBridgeUnavailableStates
+=== RUN   TestStdioOriginalMemberBridgeUnavailableStates/legacy-no-original
+--- PASS: TestStdioOriginalMemberBridgeUnavailableStates/legacy-no-original (0.00s)
+=== NAME  TestStdioOriginalMemberBridgeUnavailableStates
+=== RUN   TestStdioOriginalMemberBridgeUnavailableStates/no-process-acquisition
+--- PASS: TestStdioOriginalMemberBridgeUnavailableStates/no-process-acquisition (0.00s)
+=== NAME  TestStdioOriginalMemberBridgeUnavailableStates
+=== RUN   TestStdioOriginalMemberBridgeUnavailableStates/partial-process
+--- PASS: TestStdioOriginalMemberBridgeUnavailableStates/partial-process (0.00s)
+=== NAME  TestStdioOriginalMemberBridgeUnavailableStates
+=== RUN   TestStdioOriginalMemberBridgeUnavailableStates/specialized
+--- PASS: TestStdioOriginalMemberBridgeUnavailableStates/specialized (0.00s)
+=== NAME  TestStdioOriginalMemberBridgeUnavailableStates
+=== RUN   TestStdioOriginalMemberBridgeUnavailableStates/terminal-started
+--- PASS: TestStdioOriginalMemberBridgeUnavailableStates/terminal-started (0.00s)
+=== NAME  TestStdioOriginalMemberBridgeUnavailableStates
+--- PASS: TestStdioOriginalMemberBridgeUnavailableStates (0.00s)
+=== NAME  
+=== RUN   TestStdioOriginalContainmentRefusalBeforeExecution
+--- PASS: TestStdioOriginalContainmentRefusalBeforeExecution (0.00s)
+=== NAME  
+=== RUN   TestStdioOriginalFastWrapperDescendantAndForeignSentinel
+--- PASS: TestStdioOriginalFastWrapperDescendantAndForeignSentinel (0.64s)
+=== NAME  
+=== RUN   TestStdioOriginalConcurrentStopRetainsCloseFailure
+--- PASS: TestStdioOriginalConcurrentStopRetainsCloseFailure (0.22s)
+=== NAME  
+=== RUN   TestStdioOriginalFinalReplyPrecedesExit
+--- PASS: TestStdioOriginalFinalReplyPrecedesExit (0.19s)
+=== NAME  
+=== RUN   TestStdioOriginalDelayedReaderRetainsPendingAttempt
+--- PASS: TestStdioOriginalDelayedReaderRetainsPendingAttempt (0.52s)
+=== NAME  
+=== RUN   TestStdioOriginalNativeObservationFailureIsCached
+--- PASS: TestStdioOriginalNativeObservationFailureIsCached (0.22s)
+=== NAME  
+=== RUN   TestStdioOriginalRepeatedStartPreservesRunningOwner
+--- PASS: TestStdioOriginalRepeatedStartPreservesRunningOwner (0.22s)
+=== NAME  
+=== RUN   TestStdioOriginalCanceledAcquisitionAndConcurrentStop
+--- PASS: TestStdioOriginalCanceledAcquisitionAndConcurrentStop (0.00s)
+=== NAME  
+=== RUN   TestStdioHostInitializeChildExitWritesTypedFailureWithoutSession
+--- PASS: TestStdioHostInitializeChildExitWritesTypedFailureWithoutSession (0.12s)
+=== NAME  
+=== RUN   TestStdioHostHTTPProtocolAndSessionContractR1
+=== RUN   TestStdioHostHTTPProtocolAndSessionContractR1/missing_session
+--- PASS: TestStdioHostHTTPProtocolAndSessionContractR1/missing_session (0.00s)
+=== NAME  TestStdioHostHTTPProtocolAndSessionContractR1
+=== RUN   TestStdioHostHTTPProtocolAndSessionContractR1/unknown_session
+--- PASS: TestStdioHostHTTPProtocolAndSessionContractR1/unknown_session (0.00s)
+=== NAME  TestStdioHostHTTPProtocolAndSessionContractR1
+=== RUN   TestStdioHostHTTPProtocolAndSessionContractR1/unsupported_version
+--- PASS: TestStdioHostHTTPProtocolAndSessionContractR1/unsupported_version (0.00s)
+=== NAME  TestStdioHostHTTPProtocolAndSessionContractR1
+=== RUN   TestStdioHostHTTPProtocolAndSessionContractR1/session_version_mismatch
+--- PASS: TestStdioHostHTTPProtocolAndSessionContractR1/session_version_mismatch (0.00s)
+=== NAME  TestStdioHostHTTPProtocolAndSessionContractR1
+--- PASS: TestStdioHostHTTPProtocolAndSessionContractR1 (0.13s)
+=== NAME  
+=== RUN   TestStdioHostInvalidInitializeResponseDoesNotPoisonCache
+--- PASS: TestStdioHostInvalidInitializeResponseDoesNotPoisonCache (0.12s)
+=== NAME  
+=== RUN   TestStdioHostSessionRegistryEvictsOldestAtBoundR1
+--- PASS: TestStdioHostSessionRegistryEvictsOldestAtBoundR1 (0.00s)
+=== NAME  
+=== RUN   TestExecStartClosesParentPipesOnFailure
+--- PASS: TestExecStartClosesParentPipesOnFailure (0.00s)
+=== NAME  
+=== RUN   TestStdioHostStartFailureNoGoroutineLeak
+--- PASS: TestStdioHostStartFailureNoGoroutineLeak (0.00s)
+=== NAME  
+=== RUN   TestClosePipeChildEndReclaimsLeakedChildDescriptor
+--- PASS: TestClosePipeChildEndReclaimsLeakedChildDescriptor (0.00s)
+=== NAME  
+=== RUN   TestClosePipeChildEndIsNilSafe
+--- PASS: TestClosePipeChildEndIsNilSafe (0.00s)
+=== NAME  
+=== RUN   TestStdioHostLoopbackGuardRejectsHostilePOSTAndSSE
+=== RUN   TestStdioHostLoopbackGuardRejectsHostilePOSTAndSSE/post_hostile_host_same-origin_fetch
+--- PASS: TestStdioHostLoopbackGuardRejectsHostilePOSTAndSSE/post_hostile_host_same-origin_fetch (0.00s)
+=== NAME  TestStdioHostLoopbackGuardRejectsHostilePOSTAndSSE
+=== RUN   TestStdioHostLoopbackGuardRejectsHostilePOSTAndSSE/post_hostile_origin_cross-site_fetch
+--- PASS: TestStdioHostLoopbackGuardRejectsHostilePOSTAndSSE/post_hostile_origin_cross-site_fetch (0.00s)
+=== NAME  TestStdioHostLoopbackGuardRejectsHostilePOSTAndSSE
+=== RUN   TestStdioHostLoopbackGuardRejectsHostilePOSTAndSSE/sse_hostile_host_same-origin_fetch
+--- PASS: TestStdioHostLoopbackGuardRejectsHostilePOSTAndSSE/sse_hostile_host_same-origin_fetch (0.00s)
+=== NAME  TestStdioHostLoopbackGuardRejectsHostilePOSTAndSSE
+=== RUN   TestStdioHostLoopbackGuardRejectsHostilePOSTAndSSE/sse_hostile_origin_cross-site_fetch
+--- PASS: TestStdioHostLoopbackGuardRejectsHostilePOSTAndSSE/sse_hostile_origin_cross-site_fetch (0.00s)
+=== NAME  TestStdioHostLoopbackGuardRejectsHostilePOSTAndSSE
+--- PASS: TestStdioHostLoopbackGuardRejectsHostilePOSTAndSSE (0.06s)
+=== NAME  
+=== RUN   TestStdioHostLoopbackGuardAllowsNoOriginPOST
+--- PASS: TestStdioHostLoopbackGuardAllowsNoOriginPOST (0.06s)
+=== NAME  
+=== RUN   TestHostSubprocessLifecycle
+--- PASS: TestHostSubprocessLifecycle (0.09s)
+=== NAME  
+=== RUN   TestHostEnvAppendsToOSEnviron
+--- PASS: TestHostEnvAppendsToOSEnviron (0.12s)
+=== NAME  
+=== RUN   TestHostWorkingDirSetsSubprocessCwd
+--- PASS: TestHostWorkingDirSetsSubprocessCwd (0.12s)
+=== NAME  
+=== RUN   TestStdioHost_TeesStderrToLogFile
+--- PASS: TestStdioHost_TeesStderrToLogFile (0.60s)
+=== NAME  
+=== RUN   TestStdioResponseID
+=== RUN   TestStdioResponseID/null_result
+--- PASS: TestStdioResponseID/null_result (0.00s)
+=== NAME  TestStdioResponseID
+=== RUN   TestStdioResponseID/error_reply
+--- PASS: TestStdioResponseID/error_reply (0.00s)
+=== NAME  TestStdioResponseID
+=== RUN   TestStdioResponseID/backend_request
+--- PASS: TestStdioResponseID/backend_request (0.00s)
+=== NAME  TestStdioResponseID
+=== RUN   TestStdioResponseID/notification
+--- PASS: TestStdioResponseID/notification (0.00s)
+=== NAME  TestStdioResponseID
+=== RUN   TestStdioResponseID/unsupported_protocol_version
+--- PASS: TestStdioResponseID/unsupported_protocol_version (0.00s)
+=== NAME  TestStdioResponseID
+=== RUN   TestStdioResponseID/unknown_request_ID
+--- PASS: TestStdioResponseID/unknown_request_ID (0.00s)
+=== NAME  TestStdioResponseID
+--- PASS: TestStdioResponseID (0.00s)
+=== NAME  
+=== RUN   TestHostHTTPIDMultiplexing
+--- PASS: TestHostHTTPIDMultiplexing (0.11s)
+=== NAME  
+=== RUN   TestHostHTTPRejectsOversizedPOSTBody
+--- PASS: TestHostHTTPRejectsOversizedPOSTBody (0.51s)
+=== NAME  
+=== RUN   TestHostInitializeCached
+--- PASS: TestHostInitializeCached (0.11s)
+=== NAME  
+=== RUN   TestHostInitializeCacheSkipsErrors
+--- PASS: TestHostInitializeCacheSkipsErrors (0.11s)
+=== NAME  
+=== RUN   TestHostStopUnblocksPendingHandlers
+--- PASS: TestHostStopUnblocksPendingHandlers (0.26s)
+=== NAME  
+=== RUN   TestHostStopUnblocksSSE
+--- PASS: TestHostStopUnblocksSSE (0.26s)
+=== NAME  
+=== RUN   TestStdioHost_ChildExitsUnexpectedly_UnblocksPendingRequest
+--- PASS: TestStdioHost_ChildExitsUnexpectedly_UnblocksPendingRequest (0.11s)
+=== NAME  
+=== RUN   TestStdioHost_Stop_DoesNotRaceWithChildExit
+--- PASS: TestStdioHost_Stop_DoesNotRaceWithChildExit (0.06s)
+=== NAME  
+=== RUN   TestStdioHost_SSE_ChildExitUnblocksStream
+--- PASS: TestStdioHost_SSE_ChildExitUnblocksStream (0.61s)
+=== NAME  
+=== RUN   TestHostDELETETerminates
+--- PASS: TestHostDELETETerminates (0.06s)
+=== NAME  
+=== RUN   TestHostSSERequiresSessionID
+--- PASS: TestHostSSERequiresSessionID (0.06s)
+=== NAME  
+=== RUN   TestComposeChildEnv_RemovesUnsetKeysAndAddsOverrides
+--- PASS: TestComposeChildEnv_RemovesUnsetKeysAndAddsOverrides (0.00s)
+=== NAME  
+=== RUN   TestNewHTTPHost_DerivesReadyBudgetFromOuterBindDeadline
+--- PASS: TestNewHTTPHost_DerivesReadyBudgetFromOuterBindDeadline (0.00s)
+=== NAME  
+=== RUN   TestNewHTTPHost_ReadyBudgetOrderingInvariant
+--- PASS: TestNewHTTPHost_ReadyBudgetOrderingInvariant (0.00s)
+=== NAME  
+=== RUN   TestNewHTTPHost_ClampsAndWarnsOnMisorderedReadyBudget
+--- PASS: TestNewHTTPHost_ClampsAndWarnsOnMisorderedReadyBudget (0.00s)
+=== NAME  
+=== RUN   TestNewHTTPHost_GenericDefaultUnchangedWithoutOuterDeadline
+--- PASS: TestNewHTTPHost_GenericDefaultUnchangedWithoutOuterDeadline (0.00s)
+=== NAME  
+=== RUN   TestNewHTTPHost_ExplicitBudgetUnderOuterDeadlineIsRespected
+--- PASS: TestNewHTTPHost_ExplicitBudgetUnderOuterDeadlineIsRespected (0.00s)
+=== NAME  
+=== RUN   TestHTTPHost_JSON_InjectsReadResourceOnToolsList
+--- PASS: TestHTTPHost_JSON_InjectsReadResourceOnToolsList (0.01s)
+=== NAME  
+=== RUN   TestHTTPHost_JSON_RewritesReadResourceCall
+--- PASS: TestHTTPHost_JSON_RewritesReadResourceCall (0.01s)
+=== NAME  
+=== RUN   TestHTTPHost_SSE_InjectsAndReshapes
+--- PASS: TestHTTPHost_SSE_InjectsAndReshapes (0.01s)
+=== NAME  
+=== RUN   TestHTTPHost_POSTBodyTooLarge
+--- PASS: TestHTTPHost_POSTBodyTooLarge (0.04s)
+=== NAME  
+=== RUN   TestHTTPHost_InitializeForwardsAndPreservesSessionID
+--- PASS: TestHTTPHost_InitializeForwardsAndPreservesSessionID (0.01s)
+=== NAME  
+=== RUN   TestHTTPHost_InitializeCapabilitiesCachedForInjection
+--- PASS: TestHTTPHost_InitializeCapabilitiesCachedForInjection (0.01s)
+=== NAME  
+=== RUN   TestHTTPHost_POSTBodyTooLargeRejected
+--- PASS: TestHTTPHost_POSTBodyTooLargeRejected (0.07s)
+=== NAME  
+=== RUN   TestHTTPHost_UpstreamJSONBodyTooLargeRejected
+--- PASS: TestHTTPHost_UpstreamJSONBodyTooLargeRejected (0.05s)
+=== NAME  
+=== RUN   TestStreamSSE_PassesThroughNonJSONDataLines
+--- PASS: TestStreamSSE_PassesThroughNonJSONDataLines (0.00s)
+=== NAME  
+=== RUN   TestHTTPHost_GETUsesStreamClient_NoClientTimeout
+--- PASS: TestHTTPHost_GETUsesStreamClient_NoClientTimeout (0.00s)
+=== NAME  
+=== RUN   TestHTTPHost_GETPassthrough_RejectsWhenStreamLimitReached
+--- PASS: TestHTTPHost_GETPassthrough_RejectsWhenStreamLimitReached (0.00s)
+=== NAME  
+=== RUN   TestHTTPHost_WaitForReady_ReturnsImmediatelyWhenUpstreamReady
+--- PASS: TestHTTPHost_WaitForReady_ReturnsImmediatelyWhenUpstreamReady (0.00s)
+=== NAME  
+=== RUN   TestHTTPHost_WaitForReady_HangingProbeBoundedByHealthTimeout
+--- PASS: TestHTTPHost_WaitForReady_HangingProbeBoundedByHealthTimeout (0.30s)
+=== NAME  
+=== RUN   TestHTTPHost_ExitState_NilBeforeStart
+--- PASS: TestHTTPHost_ExitState_NilBeforeStart (0.00s)
+=== NAME  
+=== RUN   TestHTTPHost_DELETE_ForwardsSessionTerminationUpstream
+--- PASS: TestHTTPHost_DELETE_ForwardsSessionTerminationUpstream (0.01s)
+=== NAME  
+=== RUN   TestHTTPHost_DELETE_BestEffortWhenUpstreamRejects
+--- PASS: TestHTTPHost_DELETE_BestEffortWhenUpstreamRejects (0.00s)
+=== NAME  
+=== RUN   TestHTTPHost_DELETE_ForwardsAuthorizationUpstream
+--- PASS: TestHTTPHost_DELETE_ForwardsAuthorizationUpstream (0.00s)
+=== NAME  
+=== RUN   TestHTTPHost_DELETE_DetachedFromInboundContext
+--- PASS: TestHTTPHost_DELETE_DetachedFromInboundContext (0.00s)
+=== NAME  
+=== RUN   TestInflight_FirstCallMaterializes
+--- PASS: TestInflight_FirstCallMaterializes (0.00s)
+=== NAME  
+=== RUN   TestInflight_ConcurrentCallsShareOne
+--- PASS: TestInflight_ConcurrentCallsShareOne (0.05s)
+=== NAME  
+=== RUN   TestInflight_FailureReturnsError
+--- PASS: TestInflight_FailureReturnsError (0.00s)
+=== NAME  
+=== RUN   TestInflight_RetryThrottleHonored
+--- PASS: TestInflight_RetryThrottleHonored (0.08s)
+=== NAME  
+=== RUN   TestInflight_SuccessResetsThrottle
+--- PASS: TestInflight_SuccessResetsThrottle (0.08s)
+=== NAME  
+=== RUN   TestInflight_ForgetClearsThrottle
+--- PASS: TestInflight_ForgetClearsThrottle (0.00s)
+=== NAME  
+=== RUN   TestInflight_WinnerCancellationDoesNotAbortLosers
+--- PASS: TestInflight_WinnerCancellationDoesNotAbortLosers (0.00s)
+=== NAME  
+=== RUN   TestInflight_MaterializeContextUsesFixedHardCeilingNotWinnerDeadline
+--- PASS: TestInflight_MaterializeContextUsesFixedHardCeilingNotWinnerDeadline (0.00s)
+=== NAME  
+=== RUN   TestInflightGate_DoBounded_TimerExpiryReturnsInFlightWhileWinnerContinues
+--- PASS: TestInflightGate_DoBounded_TimerExpiryReturnsInFlightWhileWinnerContinues (0.02s)
+=== NAME  
+=== RUN   TestInflightGate_DoBounded_CtxCancelReturnsCtxErr
+--- PASS: TestInflightGate_DoBounded_CtxCancelReturnsCtxErr (0.00s)
+=== NAME  
+=== RUN   TestInflightGate_HasActiveFlight_TrueWhileFnRunsThenFalse
+--- PASS: TestInflightGate_HasActiveFlight_TrueWhileFnRunsThenFalse (0.00s)
+=== NAME  
+=== RUN   TestInflight_IndependentKeysDoNotInterfere
+--- PASS: TestInflight_IndependentKeysDoNotInterfere (0.00s)
+=== NAME  
+=== RUN   TestInflight_ConcurrentFailureBurstHonorsRetryThrottle
+--- PASS: TestInflight_ConcurrentFailureBurstHonorsRetryThrottle (0.01s)
+=== NAME  
+=== RUN   TestOwnedIsolatedStdioFixture
+--- PASS: TestOwnedIsolatedStdioFixture (0.00s)
+=== NAME  
+=== RUN   TestOwnedIsolatedStdioSessionStateAndStderr
+--- PASS: TestOwnedIsolatedStdioSessionStateAndStderr (0.38s)
+=== NAME  
+=== RUN   TestOwnedIsolatedStdioCancelFenceAndForcedSettlement
+--- PASS: TestOwnedIsolatedStdioCancelFenceAndForcedSettlement (1.44s)
+=== NAME  
+=== RUN   TestOwnedIsolatedStdioOriginalMemberGraceAfterEOF
+=== RUN   TestOwnedIsolatedStdioOriginalMemberGraceAfterEOF/member-exits-before-grace
+--- PASS: TestOwnedIsolatedStdioOriginalMemberGraceAfterEOF/member-exits-before-grace (0.43s)
+=== NAME  TestOwnedIsolatedStdioOriginalMemberGraceAfterEOF
+=== RUN   TestOwnedIsolatedStdioOriginalMemberGraceAfterEOF/member-overdue
+--- PASS: TestOwnedIsolatedStdioOriginalMemberGraceAfterEOF/member-overdue (2.23s)
+=== NAME  TestOwnedIsolatedStdioOriginalMemberGraceAfterEOF
+--- PASS: TestOwnedIsolatedStdioOriginalMemberGraceAfterEOF (2.66s)
+=== NAME  
+=== RUN   TestLaunchCapabilityLifecycleAllReturns
+=== RUN   TestLaunchCapabilityLifecycleAllReturns/enroll_and_start
+--- PASS: TestLaunchCapabilityLifecycleAllReturns/enroll_and_start (0.00s)
+=== NAME  TestLaunchCapabilityLifecycleAllReturns
+=== RUN   TestLaunchCapabilityLifecycleAllReturns/enroll_failure_cancels_and_degrades_without_capability
+--- PASS: TestLaunchCapabilityLifecycleAllReturns/enroll_failure_cancels_and_degrades_without_capability (0.00s)
+=== NAME  TestLaunchCapabilityLifecycleAllReturns
+=== RUN   TestLaunchCapabilityLifecycleAllReturns/start_failure_cancels
+--- PASS: TestLaunchCapabilityLifecycleAllReturns/start_failure_cancels (0.00s)
+=== NAME  TestLaunchCapabilityLifecycleAllReturns
+--- PASS: TestLaunchCapabilityLifecycleAllReturns (0.00s)
+=== NAME  
+=== RUN   TestLaunchCapabilityHandleListAndEnvironment
+--- PASS: TestLaunchCapabilityHandleListAndEnvironment (0.00s)
+=== NAME  
+=== RUN   TestLazyProxyReadinessPublisher_OrganicToolsSuccessPublishesReady
+--- PASS: TestLazyProxyReadinessPublisher_OrganicToolsSuccessPublishesReady (0.03s)
+=== NAME  
+=== RUN   TestLazyProxyReadinessPublisher_OrganicSuccessArms
+=== RUN   TestLazyProxyReadinessPublisher_OrganicSuccessArms/tools_call
+--- PASS: TestLazyProxyReadinessPublisher_OrganicSuccessArms/tools_call (0.08s)
+=== NAME  TestLazyProxyReadinessPublisher_OrganicSuccessArms
+=== RUN   TestLazyProxyReadinessPublisher_OrganicSuccessArms/other_forwarded_request
+--- PASS: TestLazyProxyReadinessPublisher_OrganicSuccessArms/other_forwarded_request (0.02s)
+=== NAME  TestLazyProxyReadinessPublisher_OrganicSuccessArms
+=== RUN   TestLazyProxyReadinessPublisher_OrganicSuccessArms/forwarded_document_notification
+--- PASS: TestLazyProxyReadinessPublisher_OrganicSuccessArms/forwarded_document_notification (0.02s)
+=== NAME  TestLazyProxyReadinessPublisher_OrganicSuccessArms
+=== RUN   TestLazyProxyReadinessPublisher_OrganicSuccessArms/nil_transport_error_with_JSON-RPC_error_payload
+--- PASS: TestLazyProxyReadinessPublisher_OrganicSuccessArms/nil_transport_error_with_JSON-RPC_error_payload (0.02s)
+=== NAME  TestLazyProxyReadinessPublisher_OrganicSuccessArms
+--- PASS: TestLazyProxyReadinessPublisher_OrganicSuccessArms (0.14s)
+=== NAME  
+=== RUN   TestLazyProxyReadinessPublisher_StartingAcknowledgedBeforeEndpointExposure
+--- PASS: TestLazyProxyReadinessPublisher_StartingAcknowledgedBeforeEndpointExposure (0.03s)
+=== NAME  
+=== RUN   TestLazyProxyReadinessPublisher_NonOrganicPathsDoNotPublishReady
+=== RUN   TestLazyProxyReadinessPublisher_NonOrganicPathsDoNotPublishReady/synthetic_and_absorbed
+--- PASS: TestLazyProxyReadinessPublisher_NonOrganicPathsDoNotPublishReady/synthetic_and_absorbed (0.01s)
+=== NAME  TestLazyProxyReadinessPublisher_NonOrganicPathsDoNotPublishReady
+=== RUN   TestLazyProxyReadinessPublisher_NonOrganicPathsDoNotPublishReady/pre-delivery_saturation_refusal
+--- PASS: TestLazyProxyReadinessPublisher_NonOrganicPathsDoNotPublishReady/pre-delivery_saturation_refusal (0.02s)
+=== NAME  TestLazyProxyReadinessPublisher_NonOrganicPathsDoNotPublishReady
+=== RUN   TestLazyProxyReadinessPublisher_NonOrganicPathsDoNotPublishReady/delivered_notification_without_response
+--- PASS: TestLazyProxyReadinessPublisher_NonOrganicPathsDoNotPublishReady/delivered_notification_without_response (0.02s)
+=== NAME  TestLazyProxyReadinessPublisher_NonOrganicPathsDoNotPublishReady
+=== RUN   TestLazyProxyReadinessPublisher_NonOrganicPathsDoNotPublishReady/client_cancellation
+--- PASS: TestLazyProxyReadinessPublisher_NonOrganicPathsDoNotPublishReady/client_cancellation (0.03s)
+=== NAME  TestLazyProxyReadinessPublisher_NonOrganicPathsDoNotPublishReady
+--- PASS: TestLazyProxyReadinessPublisher_NonOrganicPathsDoNotPublishReady (0.06s)
+=== NAME  
+=== RUN   TestLazyProxyReadinessPublisher_LifecycleOrdering
+=== RUN   TestLazyProxyReadinessPublisher_LifecycleOrdering/idle_and_rematerialize
+--- PASS: TestLazyProxyReadinessPublisher_LifecycleOrdering/idle_and_rematerialize (0.10s)
+=== NAME  TestLazyProxyReadinessPublisher_LifecycleOrdering
+=== RUN   TestLazyProxyReadinessPublisher_LifecycleOrdering/send_failure
+--- PASS: TestLazyProxyReadinessPublisher_LifecycleOrdering/send_failure (0.02s)
+=== NAME  TestLazyProxyReadinessPublisher_LifecycleOrdering
+=== RUN   TestLazyProxyReadinessPublisher_LifecycleOrdering/probation_reap
+--- PASS: TestLazyProxyReadinessPublisher_LifecycleOrdering/probation_reap (0.02s)
+=== NAME  TestLazyProxyReadinessPublisher_LifecycleOrdering
+--- PASS: TestLazyProxyReadinessPublisher_LifecycleOrdering (0.13s)
+=== NAME  
+=== RUN   TestLazyProxyReadinessPublisher_SupersededInvalidationIsHarmless
+--- PASS: TestLazyProxyReadinessPublisher_SupersededInvalidationIsHarmless (0.00s)
+=== NAME  
+=== RUN   TestLazyProxyReadinessPublisher_MailboxKeepsGreatestPendingState
+--- PASS: TestLazyProxyReadinessPublisher_MailboxKeepsGreatestPendingState (0.00s)
+=== NAME  
+=== RUN   TestLazyProxyReadinessPublisher_CurrentInvalidationFailureRetriesThenSignalsFatal
+--- PASS: TestLazyProxyReadinessPublisher_CurrentInvalidationFailureRetriesThenSignalsFatal (0.00s)
+=== NAME  
+=== RUN   TestLazyProxyReadinessPublisher_StaleInvalidationFailureDoesNotRetryOrSignalFatal
+--- PASS: TestLazyProxyReadinessPublisher_StaleInvalidationFailureDoesNotRetryOrSignalFatal (0.00s)
+=== NAME  
+=== RUN   TestLazyProxyReadinessPublisher_StopCancelsAndJoinsWorker
+--- PASS: TestLazyProxyReadinessPublisher_StopCancelsAndJoinsWorker (0.00s)
+=== NAME  
+=== RUN   TestLazyProxyReadinessPublisher_BackendExitInvalidatesCurrentEpoch
+--- PASS: TestLazyProxyReadinessPublisher_BackendExitInvalidatesCurrentEpoch (0.03s)
+=== NAME  
+=== RUN   TestLazyProxyLoopbackGuardRejectsHostilePOSTAndSSE
+=== RUN   TestLazyProxyLoopbackGuardRejectsHostilePOSTAndSSE/post_hostile_host_same-origin_fetch
+--- PASS: TestLazyProxyLoopbackGuardRejectsHostilePOSTAndSSE/post_hostile_host_same-origin_fetch (0.00s)
+=== NAME  TestLazyProxyLoopbackGuardRejectsHostilePOSTAndSSE
+=== RUN   TestLazyProxyLoopbackGuardRejectsHostilePOSTAndSSE/post_hostile_origin_cross-site_fetch
+--- PASS: TestLazyProxyLoopbackGuardRejectsHostilePOSTAndSSE/post_hostile_origin_cross-site_fetch (0.00s)
+=== NAME  TestLazyProxyLoopbackGuardRejectsHostilePOSTAndSSE
+=== RUN   TestLazyProxyLoopbackGuardRejectsHostilePOSTAndSSE/sse_hostile_host_same-origin_fetch
+--- PASS: TestLazyProxyLoopbackGuardRejectsHostilePOSTAndSSE/sse_hostile_host_same-origin_fetch (0.00s)
+=== NAME  TestLazyProxyLoopbackGuardRejectsHostilePOSTAndSSE
+=== RUN   TestLazyProxyLoopbackGuardRejectsHostilePOSTAndSSE/sse_hostile_origin_cross-site_fetch
+--- PASS: TestLazyProxyLoopbackGuardRejectsHostilePOSTAndSSE/sse_hostile_origin_cross-site_fetch (0.00s)
+=== NAME  TestLazyProxyLoopbackGuardRejectsHostilePOSTAndSSE
+--- PASS: TestLazyProxyLoopbackGuardRejectsHostilePOSTAndSSE (0.01s)
+=== NAME  
+=== RUN   TestLazyProxyLoopbackGuardAllowsNoOriginPOST
+--- PASS: TestLazyProxyLoopbackGuardAllowsNoOriginPOST (0.01s)
+=== NAME  
+=== RUN   TestLazyProxy_InitializeSyntheticNoMaterialize
+--- PASS: TestLazyProxy_InitializeSyntheticNoMaterialize (0.01s)
+=== NAME  
+=== RUN   TestLazyProxy_RejectsNonJSONContentType
+--- PASS: TestLazyProxy_RejectsNonJSONContentType (0.01s)
+=== NAME  
+=== RUN   TestLazyProxy_RejectsCrossSiteOrigin
+--- PASS: TestLazyProxy_RejectsCrossSiteOrigin (0.01s)
+=== NAME  
+=== RUN   TestLazyProxy_PingEchoesClientID
+--- PASS: TestLazyProxy_PingEchoesClientID (0.01s)
+=== NAME  
+=== RUN   TestLazyProxy_UnknownNotificationReturns202NoForward
+--- PASS: TestLazyProxy_UnknownNotificationReturns202NoForward (0.01s)
+=== NAME  
+=== RUN   TestLazyProxy_NotificationsReturn202NoBody
+--- PASS: TestLazyProxy_NotificationsReturn202NoBody (0.01s)
+=== NAME  
+=== RUN   TestLazyProxy_ToolsListSyntheticNoMaterialize
+--- PASS: TestLazyProxy_ToolsListSyntheticNoMaterialize (0.01s)
+=== NAME  
+=== RUN   TestLazyProxy_ResourcesAndPromptsListSyntheticNoMaterialize
+--- PASS: TestLazyProxy_ResourcesAndPromptsListSyntheticNoMaterialize (0.01s)
+=== NAME  
+=== RUN   TestLazyProxy_BackendKindSelectsCatalog
+--- PASS: TestLazyProxy_BackendKindSelectsCatalog (0.01s)
+=== NAME  
+=== RUN   TestLazyProxy_UnknownBackendKindRejectsSynthetic
+--- PASS: TestLazyProxy_UnknownBackendKindRejectsSynthetic (0.01s)
+=== NAME  
+=== RUN   TestLazyProxy_RepeatedInitializeStillSynthetic
+--- PASS: TestLazyProxy_RepeatedInitializeStillSynthetic (0.03s)
+=== NAME  
+=== RUN   TestLazyProxy_ToolsCallMaterializesOnce
+--- PASS: TestLazyProxy_ToolsCallMaterializesOnce (0.08s)
+=== NAME  
+=== RUN   TestLazyProxy_EnsureMaterializedReservesCachedEndpointAgainstIdleReaper
+--- PASS: TestLazyProxy_EnsureMaterializedReservesCachedEndpointAgainstIdleReaper (0.01s)
+=== NAME  
+=== RUN   TestLazyProxy_EnsureMaterializedWaitsForIdleReapStopBeforeLifecycleReuse
+--- PASS: TestLazyProxy_EnsureMaterializedWaitsForIdleReapStopBeforeLifecycleReuse (0.13s)
+=== NAME  
+=== RUN   TestLazyProxy_OnSendFailureWaitsForStopBeforeLifecycleReuse
+--- PASS: TestLazyProxy_OnSendFailureWaitsForStopBeforeLifecycleReuse (0.14s)
+=== NAME  
+=== RUN   TestLazyProxy_StopDuringMaterializeFailsClosed
+--- PASS: TestLazyProxy_StopDuringMaterializeFailsClosed (0.01s)
+=== NAME  
+=== RUN   TestLazyProxy_ConcurrentFirstCall
+--- PASS: TestLazyProxy_ConcurrentFirstCall (0.22s)
+=== NAME  
+=== RUN   TestLazyProxy_MissingBinaryYieldsMissingState
+--- PASS: TestLazyProxy_MissingBinaryYieldsMissingState (0.07s)
+=== NAME  
+=== RUN   TestLazyProxy_OtherFailureYieldsFailedState
+--- PASS: TestLazyProxy_OtherFailureYieldsFailedState (0.02s)
+=== NAME  
+=== RUN   TestLazyProxy_ThrottledRetryReturnsCachedError
+--- PASS: TestLazyProxy_ThrottledRetryReturnsCachedError (0.03s)
+=== NAME  
+=== RUN   TestLazyProxy_ClientCancelDoesNotTearDownBackend
+--- PASS: TestLazyProxy_ClientCancelDoesNotTearDownBackend (0.02s)
+=== NAME  
+=== RUN   TestLazyProxy_ServeBeforeBindErrors
+--- PASS: TestLazyProxy_ServeBeforeBindErrors (0.01s)
+=== NAME  
+=== RUN   TestLazyProxy_BackendCrashReMaterializes
+--- PASS: TestLazyProxy_BackendCrashReMaterializes (0.07s)
+=== NAME  
+=== RUN   TestLazyProxy_LastToolsCallAtDebounced
+--- PASS: TestLazyProxy_LastToolsCallAtDebounced (0.02s)
+=== NAME  
+=== RUN   TestLazyProxy_MaterializedHardCapRejectsWhenOtherBackendActive
+--- PASS: TestLazyProxy_MaterializedHardCapRejectsWhenOtherBackendActive (0.01s)
+=== NAME  
+=== RUN   TestLazyProxy_MaterializedHardCapIgnoresStaleDeadRows
+--- PASS: TestLazyProxy_MaterializedHardCapIgnoresStaleDeadRows (0.03s)
+=== NAME  
+=== RUN   TestLazyProxy_DefaultMaterializedHardCapAllowsNineConcurrentWorkspaceProbes
+--- PASS: TestLazyProxy_DefaultMaterializedHardCapAllowsNineConcurrentWorkspaceProbes (0.14s)
+=== NAME  
+=== RUN   TestLazyProxy_IdleTTLStopsMaterializedBackend
+--- PASS: TestLazyProxy_IdleTTLStopsMaterializedBackend (0.07s)
+=== NAME  
+=== RUN   TestLazyProxy_ShutdownStopsEndpoint
+--- PASS: TestLazyProxy_ShutdownStopsEndpoint (0.03s)
+=== NAME  
+=== RUN   TestLazyProxy_ConfiguredStateOnStartup
+--- PASS: TestLazyProxy_ConfiguredStateOnStartup (0.03s)
+=== NAME  
+=== RUN   TestLazyProxy_ListenAndServeBindsLoopback
+--- PASS: TestLazyProxy_ListenAndServeBindsLoopback (0.03s)
+=== NAME  
+=== RUN   TestLazyProxy_DidOpenMultiOpenSingleClose
+--- PASS: TestLazyProxy_DidOpenMultiOpenSingleClose (0.02s)
+=== NAME  
+=== RUN   TestLazyProxy_DidCloseAfterLastCloseReopensCleanly
+--- PASS: TestLazyProxy_DidCloseAfterLastCloseReopensCleanly (0.02s)
+=== NAME  
+=== RUN   TestLazyProxy_DidCloseSingleOpenMultiClose
+--- PASS: TestLazyProxy_DidCloseSingleOpenMultiClose (0.02s)
+=== NAME  
+=== RUN   TestLazyProxy_DidOpenDistinctURIsForwardIndependently
+--- PASS: TestLazyProxy_DidOpenDistinctURIsForwardIndependently (0.07s)
+=== NAME  
+=== RUN   TestLazyProxy_DidOpenMalformedURIAbsorbed
+--- PASS: TestLazyProxy_DidOpenMalformedURIAbsorbed (0.01s)
+=== NAME  
+=== RUN   TestLazyProxy_DocRefsRejectUniqueURIsOverCap
+--- PASS: TestLazyProxy_DocRefsRejectUniqueURIsOverCap (0.05s)
+=== NAME  
+=== RUN   TestLazyProxy_DocRefRollsBackOnBackendJSONRPCError
+--- PASS: TestLazyProxy_DocRefRollsBackOnBackendJSONRPCError (0.02s)
+=== NAME  
+=== RUN   TestLazyProxy_DocRefsResetOnBackendTeardown
+--- PASS: TestLazyProxy_DocRefsResetOnBackendTeardown (0.06s)
+=== NAME  
+=== RUN   TestLazyProxy_ColdToolsCall_BoundedWaitReturns503RetryAfter
+--- PASS: TestLazyProxy_ColdToolsCall_BoundedWaitReturns503RetryAfter (0.52s)
+=== NAME  
+=== RUN   TestLazyProxy_ColdToolsCall_FastMaterializeAnswersInline
+--- PASS: TestLazyProxy_ColdToolsCall_FastMaterializeAnswersInline (0.03s)
+=== NAME  
+=== RUN   TestLazyProxy_ConcurrentColdCallers_OneMaterialize_AllBoundedAtBudget
+--- PASS: TestLazyProxy_ConcurrentColdCallers_OneMaterialize_AllBoundedAtBudget (0.10s)
+=== NAME  
+=== RUN   TestLazyProxy_ColdToolsCall_AwaitsDeliveredResponse_ThenWarmActive
+--- PASS: TestLazyProxy_ColdToolsCall_AwaitsDeliveredResponse_ThenWarmActive (0.03s)
+=== NAME  
+=== RUN   TestLazyProxy_ColdToolsCall_CeilingExceeded_NonRetryableControlledError
+--- PASS: TestLazyProxy_ColdToolsCall_CeilingExceeded_NonRetryableControlledError (0.06s)
+=== NAME  
+=== RUN   TestLazyProxy_Probation_LifecycleActiveWrittenOnlyOnFirstSuccess
+--- PASS: TestLazyProxy_Probation_LifecycleActiveWrittenOnlyOnFirstSuccess (0.02s)
+=== NAME  
+=== RUN   TestLazyProxy_ColdToolsCall_CeilingExceeded_EndpointStaysCachedForRetry
+--- PASS: TestLazyProxy_ColdToolsCall_CeilingExceeded_EndpointStaysCachedForRetry (0.07s)
+=== NAME  
+=== RUN   TestLazyProxy_ProbationWatchdog_WedgedBackendTornDownAndSlotFreed
+--- PASS: TestLazyProxy_ProbationWatchdog_WedgedBackendTornDownAndSlotFreed (0.01s)
+=== NAME  
+=== RUN   TestLazyProxy_ColdStartSlots_BusyReturns503WithoutMaterialize
+--- PASS: TestLazyProxy_ColdStartSlots_BusyReturns503WithoutMaterialize (0.01s)
+=== NAME  
+=== RUN   TestLazyProxy_ColdStartSlots_StalePortDeadStartingRowIgnored
+--- PASS: TestLazyProxy_ColdStartSlots_StalePortDeadStartingRowIgnored (0.03s)
+=== NAME  
+=== RUN   TestLazyProxy_MissingLSPBinary_InstantMissingError
+--- PASS: TestLazyProxy_MissingLSPBinary_InstantMissingError (0.07s)
+=== NAME  
+=== RUN   TestLazyProxy_WarmGoesCold_ReentersBoundedColdPath
+--- PASS: TestLazyProxy_WarmGoesCold_ReentersBoundedColdPath (0.07s)
+=== NAME  
+=== RUN   TestLazyProxy_AbandonedMaterialize_StillPublishesAndLeavesStarting
+--- PASS: TestLazyProxy_AbandonedMaterialize_StillPublishesAndLeavesStarting (0.18s)
+=== NAME  
+=== RUN   TestLazyProxy_AbandonedMaterialize_FailureStampsFailed
+--- PASS: TestLazyProxy_AbandonedMaterialize_FailureStampsFailed (0.17s)
+=== NAME  
+=== RUN   TestLazyProxy_ProbationWatchdog_ReapsOrphanStartingRowWithNoEndpoint
+--- PASS: TestLazyProxy_ProbationWatchdog_ReapsOrphanStartingRowWithNoEndpoint (0.01s)
+=== NAME  
+=== RUN   TestLazyProxy_DocLifecycle_ProbationDeadlineDeliversOnceNoReplay
+--- PASS: TestLazyProxy_DocLifecycle_ProbationDeadlineDeliversOnceNoReplay (0.02s)
+=== NAME  
+=== RUN   TestLazyProxy_DocLifecycle_WarmForwardsOnceAndSetsWarmed
+--- PASS: TestLazyProxy_DocLifecycle_WarmForwardsOnceAndSetsWarmed (0.02s)
+=== NAME  
+=== RUN   TestLazyProxy_ColdStartSlots_OwnInFlightJoinNotRefused
+--- PASS: TestLazyProxy_ColdStartSlots_OwnInFlightJoinNotRefused (0.47s)
+=== NAME  
+=== RUN   TestLazyProxy_Stop_BoundedByCtxWhileMaterializeHoldsLifecycleMutex
+--- PASS: TestLazyProxy_Stop_BoundedByCtxWhileMaterializeHoldsLifecycleMutex (0.11s)
+=== NAME  
+=== RUN   TestLazyProxy_MarkWarmed_GenerationGuardSkipsAfterTeardown
+--- PASS: TestLazyProxy_MarkWarmed_GenerationGuardSkipsAfterTeardown (0.02s)
+=== NAME  
+=== RUN   TestLazyProxy_ProbationDwellRowRendersAsStartingContract
+--- PASS: TestLazyProxy_ProbationDwellRowRendersAsStartingContract (0.03s)
+=== NAME  
+=== RUN   TestLazyProxy_PublishMaterialized_DoesNotRepublishOverConcurrentWarm
+--- PASS: TestLazyProxy_PublishMaterialized_DoesNotRepublishOverConcurrentWarm (0.01s)
+=== NAME  
+=== RUN   TestLazyProxy_MarkWarmed_ConcurrentTeardownDoesNotOverwriteFailed
+--- PASS: TestLazyProxy_MarkWarmed_ConcurrentTeardownDoesNotOverwriteFailed (3.43s)
+=== NAME  
+=== RUN   TestLazyProxy_Reconcile_RestoresActiveAfterConcurrentStartingDowngrade
+--- PASS: TestLazyProxy_Reconcile_RestoresActiveAfterConcurrentStartingDowngrade (0.16s)
+=== NAME  
+=== RUN   TestLazyProxy_Reconcile_ConcurrentDowngradeSettlesActive
+--- PASS: TestLazyProxy_Reconcile_ConcurrentDowngradeSettlesActive (0.14s)
+=== NAME  
+=== RUN   TestLazyProxy_Reconcile_ShadowResetOnTeardownReenablesWrite
+--- PASS: TestLazyProxy_Reconcile_ShadowResetOnTeardownReenablesWrite (0.06s)
+=== NAME  
+=== RUN   TestLazyProxy_SlotScan_SkipsPortDialForNonStartingActiveRows
+--- PASS: TestLazyProxy_SlotScan_SkipsPortDialForNonStartingActiveRows (0.02s)
+=== NAME  
+=== RUN   TestLazyProxy_ColdRequestHoldCeilingInvariantClamped
+--- PASS: TestLazyProxy_ColdRequestHoldCeilingInvariantClamped (0.01s)
+=== NAME  
+=== RUN   TestLazyProxy_ColdForwardHeldEvent_FiresBeyondBudget
+--- PASS: TestLazyProxy_ColdForwardHeldEvent_FiresBeyondBudget (0.03s)
+=== NAME  
+=== RUN   TestLazyProxy_ReapSeveredDeliveredRequest_ControlledError
+=== RUN   TestLazyProxy_ReapSeveredDeliveredRequest_ControlledError/tools/call
+--- PASS: TestLazyProxy_ReapSeveredDeliveredRequest_ControlledError/tools/call (0.02s)
+=== NAME  TestLazyProxy_ReapSeveredDeliveredRequest_ControlledError
+=== RUN   TestLazyProxy_ReapSeveredDeliveredRequest_ControlledError/textDocument/definition
+--- PASS: TestLazyProxy_ReapSeveredDeliveredRequest_ControlledError/textDocument/definition (0.02s)
+=== NAME  TestLazyProxy_ReapSeveredDeliveredRequest_ControlledError
+--- PASS: TestLazyProxy_ReapSeveredDeliveredRequest_ControlledError (0.04s)
+=== NAME  
+=== RUN   TestLazyProxy_ColdForward_AwaitsDeliveredResponse_ThenWarmActive
+--- PASS: TestLazyProxy_ColdForward_AwaitsDeliveredResponse_ThenWarmActive (0.02s)
+=== NAME  
+=== RUN   TestLazyProxy_ColdForward_CeilingExceeded_NonRetryableControlledError
+--- PASS: TestLazyProxy_ColdForward_CeilingExceeded_NonRetryableControlledError (0.06s)
+=== NAME  
+=== RUN   TestLazyProxy_ColdForward_HeldEventFires
+--- PASS: TestLazyProxy_ColdForward_HeldEventFires (0.02s)
+=== NAME  
+=== RUN   TestLazyProxy_NegativeColdStartMaxProbation_NotClamped
+--- PASS: TestLazyProxy_NegativeColdStartMaxProbation_NotClamped (0.01s)
+=== NAME  
+=== RUN   TestLazyProxy_OnSendFailure_StaleGenerationNoOp
+--- PASS: TestLazyProxy_OnSendFailure_StaleGenerationNoOp (0.02s)
+=== NAME  
+=== RUN   TestLazyProxy_ColdRequestHeldError_MessageDistinguishesWarmVsCold
+--- PASS: TestLazyProxy_ColdRequestHeldError_MessageDistinguishesWarmVsCold (0.00s)
+=== NAME  
+=== RUN   TestLazyProxy_Reconcile_FailedWriteDoesNotRecordShadow_RetriesNext
+--- PASS: TestLazyProxy_Reconcile_FailedWriteDoesNotRecordShadow_RetriesNext (0.01s)
+=== NAME  
+=== RUN   TestLazyProxy_CallerAbortAfterConcurrentWarm_ReconcilesActive
+--- PASS: TestLazyProxy_CallerAbortAfterConcurrentWarm_ReconcilesActive (0.02s)
+=== NAME  
+=== RUN   TestLazyProxy_DocRefRollback_AfterTeardownReset_NoPhantomRefcount
+--- PASS: TestLazyProxy_DocRefRollback_AfterTeardownReset_NoPhantomRefcount (0.18s)
+=== NAME  
+=== RUN   TestLazyProxy_Watchdog_RunsWithColdStartGateDisabled
+--- PASS: TestLazyProxy_Watchdog_RunsWithColdStartGateDisabled (0.02s)
+=== NAME  
+=== RUN   TestLazyProxy_WatchdogBranchB_TransientLoadErrorRetainsOrphanTimer
+--- PASS: TestLazyProxy_WatchdogBranchB_TransientLoadErrorRetainsOrphanTimer (0.02s)
+=== NAME  
+=== RUN   TestLazyProxy_IdleReap_StaleConfiguredWriteNoStompsNewerStarting
+--- PASS: TestLazyProxy_IdleReap_StaleConfiguredWriteNoStompsNewerStarting (0.03s)
+=== NAME  
+=== RUN   TestLazyProxy_RejectedPublish_ClearsStaleStartingSince_ReapSettlesConfigured
+--- PASS: TestLazyProxy_RejectedPublish_ClearsStaleStartingSince_ReapSettlesConfigured (0.05s)
+=== NAME  
+=== RUN   TestLazyProxy_AppliedReservationReleaseContinuesMaterialization
+--- PASS: TestLazyProxy_AppliedReservationReleaseContinuesMaterialization (0.01s)
+=== NAME  
+=== RUN   TestLazyProxy_DocLifecycle_WarmDeliveredThenClientCancel_KeepsRefcount
+--- PASS: TestLazyProxy_DocLifecycle_WarmDeliveredThenClientCancel_KeepsRefcount (0.03s)
+=== NAME  
+=== RUN   TestLazyProxy_DocLifecycle_WarmPreDeliveryFailure_RollsBackAndTearsDown
+--- PASS: TestLazyProxy_DocLifecycle_WarmPreDeliveryFailure_RollsBackAndTearsDown (0.03s)
+=== NAME  
+=== RUN   TestLazyProxy_DocLifecycle_CancelWithDeadBackend_TearsDownNotKeep
+--- PASS: TestLazyProxy_DocLifecycle_CancelWithDeadBackend_TearsDownNotKeep (0.07s)
+=== NAME  
+=== RUN   TestLazyProxy_DocLifecycle_BrokenPipeUnderCanceledCtx_RollsBackAndTearsDown
+--- PASS: TestLazyProxy_DocLifecycle_BrokenPipeUnderCanceledCtx_RollsBackAndTearsDown (0.07s)
+=== NAME  
+=== RUN   TestLazyProxy_ToolsCall_BrokenPipeUnderCanceledCtx_TearsDownGenericError
+--- PASS: TestLazyProxy_ToolsCall_BrokenPipeUnderCanceledCtx_TearsDownGenericError (0.03s)
+=== NAME  
+=== RUN   TestLazyProxy_ToolsCall_PendingCapSaturation_Retryable503NoTeardown
+--- PASS: TestLazyProxy_ToolsCall_PendingCapSaturation_Retryable503NoTeardown (0.03s)
+=== NAME  
+=== RUN   TestLazyProxy_ToolsCall_SaturationOutranksReapSeveredMarker
+--- PASS: TestLazyProxy_ToolsCall_SaturationOutranksReapSeveredMarker (0.03s)
+=== NAME  
+=== RUN   TestRotateIfLarge_RotatesWhenOverLimit
+--- PASS: TestRotateIfLarge_RotatesWhenOverLimit (0.04s)
+=== NAME  
+=== RUN   TestRotateIfLarge_SkipsSmall
+--- PASS: TestRotateIfLarge_SkipsSmall (0.00s)
+=== NAME  
+=== RUN   TestRotateIfLarge_PrunesOldestWhenOverCount
+--- PASS: TestRotateIfLarge_PrunesOldestWhenOverCount (0.01s)
+=== NAME  
+=== RUN   TestRotateIfLarge_NegativeKeepCountDoesNotPanic
+--- PASS: TestRotateIfLarge_NegativeKeepCountDoesNotPanic (0.01s)
+=== NAME  
+=== RUN   TestDaemonTestHelperDispatch
+=== RUN   TestDaemonTestHelperDispatch/ordinary_suite
+--- PASS: TestDaemonTestHelperDispatch/ordinary_suite (0.00s)
+=== NAME  TestDaemonTestHelperDispatch
+=== RUN   TestDaemonTestHelperDispatch/unmarked_original_selector
+--- PASS: TestDaemonTestHelperDispatch/unmarked_original_selector (0.00s)
+=== NAME  TestDaemonTestHelperDispatch
+=== RUN   TestDaemonTestHelperDispatch/unmarked_private_selector
+--- PASS: TestDaemonTestHelperDispatch/unmarked_private_selector (0.00s)
+=== NAME  TestDaemonTestHelperDispatch
+=== RUN   TestDaemonTestHelperDispatch/original_missing_mode
+--- PASS: TestDaemonTestHelperDispatch/original_missing_mode (0.00s)
+=== NAME  TestDaemonTestHelperDispatch
+=== RUN   TestDaemonTestHelperDispatch/original_missing_root
+--- PASS: TestDaemonTestHelperDispatch/original_missing_root (0.00s)
+=== NAME  TestDaemonTestHelperDispatch
+=== RUN   TestDaemonTestHelperDispatch/original_wrong_selector
+--- PASS: TestDaemonTestHelperDispatch/original_wrong_selector (0.00s)
+=== NAME  TestDaemonTestHelperDispatch
+=== RUN   TestDaemonTestHelperDispatch/original_native_unavailable
+--- PASS: TestDaemonTestHelperDispatch/original_native_unavailable (0.00s)
+=== NAME  TestDaemonTestHelperDispatch
+=== RUN   TestDaemonTestHelperDispatch/original_native_refusal
+--- PASS: TestDaemonTestHelperDispatch/original_native_refusal (0.00s)
+=== NAME  TestDaemonTestHelperDispatch
+=== RUN   TestDaemonTestHelperDispatch/cooperative_without_gate
+--- PASS: TestDaemonTestHelperDispatch/cooperative_without_gate (0.00s)
+=== NAME  TestDaemonTestHelperDispatch
+=== RUN   TestDaemonTestHelperDispatch/ignore_eof_without_gate
+--- PASS: TestDaemonTestHelperDispatch/ignore_eof_without_gate (0.00s)
+=== NAME  TestDaemonTestHelperDispatch
+=== RUN   TestDaemonTestHelperDispatch/grace_wrapper_gate
+--- PASS: TestDaemonTestHelperDispatch/grace_wrapper_gate (0.00s)
+=== NAME  TestDaemonTestHelperDispatch
+=== RUN   TestDaemonTestHelperDispatch/grace_member_inherited_gate
+--- PASS: TestDaemonTestHelperDispatch/grace_member_inherited_gate (0.00s)
+=== NAME  TestDaemonTestHelperDispatch
+=== RUN   TestDaemonTestHelperDispatch/private_native_unavailable
+--- PASS: TestDaemonTestHelperDispatch/private_native_unavailable (0.00s)
+=== NAME  TestDaemonTestHelperDispatch
+=== RUN   TestDaemonTestHelperDispatch/private_unknown_mode
+--- PASS: TestDaemonTestHelperDispatch/private_unknown_mode (0.00s)
+=== NAME  TestDaemonTestHelperDispatch
+=== RUN   TestDaemonTestHelperDispatch/private_present_empty_mode
+--- PASS: TestDaemonTestHelperDispatch/private_present_empty_mode (0.00s)
+=== NAME  TestDaemonTestHelperDispatch
+=== RUN   TestDaemonTestHelperDispatch/private_gate_only
+--- PASS: TestDaemonTestHelperDispatch/private_gate_only (0.00s)
+=== NAME  TestDaemonTestHelperDispatch
+=== RUN   TestDaemonTestHelperDispatch/private_present_empty_gate_only
+--- PASS: TestDaemonTestHelperDispatch/private_present_empty_gate_only (0.00s)
+=== NAME  TestDaemonTestHelperDispatch
+=== RUN   TestDaemonTestHelperDispatch/grace_missing_gate
+--- PASS: TestDaemonTestHelperDispatch/grace_missing_gate (0.00s)
+=== NAME  TestDaemonTestHelperDispatch
+=== RUN   TestDaemonTestHelperDispatch/grace_present_empty_gate
+--- PASS: TestDaemonTestHelperDispatch/grace_present_empty_gate (0.00s)
+=== NAME  TestDaemonTestHelperDispatch
+=== RUN   TestDaemonTestHelperDispatch/grace_relative_gate
+--- PASS: TestDaemonTestHelperDispatch/grace_relative_gate (0.00s)
+=== NAME  TestDaemonTestHelperDispatch
+=== RUN   TestDaemonTestHelperDispatch/grace_native_refusal
+--- PASS: TestDaemonTestHelperDispatch/grace_native_refusal (0.00s)
+=== NAME  TestDaemonTestHelperDispatch
+=== RUN   TestDaemonTestHelperDispatch/cooperative_unexpected_gate
+--- PASS: TestDaemonTestHelperDispatch/cooperative_unexpected_gate (0.00s)
+=== NAME  TestDaemonTestHelperDispatch
+=== RUN   TestDaemonTestHelperDispatch/ignore_eof_present_empty_gate
+--- PASS: TestDaemonTestHelperDispatch/ignore_eof_present_empty_gate (0.00s)
+=== NAME  TestDaemonTestHelperDispatch
+=== RUN   TestDaemonTestHelperDispatch/private_wrong_selector
+--- PASS: TestDaemonTestHelperDispatch/private_wrong_selector (0.00s)
+=== NAME  TestDaemonTestHelperDispatch
+=== RUN   TestDaemonTestHelperDispatch/private_missing_selector
+--- PASS: TestDaemonTestHelperDispatch/private_missing_selector (0.00s)
+=== NAME  TestDaemonTestHelperDispatch
+=== RUN   TestDaemonTestHelperDispatch/private_missing_argv
+--- PASS: TestDaemonTestHelperDispatch/private_missing_argv (0.00s)
+=== NAME  TestDaemonTestHelperDispatch
+=== RUN   TestDaemonTestHelperDispatch/private_broad_selector
+--- PASS: TestDaemonTestHelperDispatch/private_broad_selector (0.00s)
+=== NAME  TestDaemonTestHelperDispatch
+=== RUN   TestDaemonTestHelperDispatch/private_extra_argument
+--- PASS: TestDaemonTestHelperDispatch/private_extra_argument (0.00s)
+=== NAME  TestDaemonTestHelperDispatch
+=== RUN   TestDaemonTestHelperDispatch/private_duplicate_selector
+--- PASS: TestDaemonTestHelperDispatch/private_duplicate_selector (0.00s)
+=== NAME  TestDaemonTestHelperDispatch
+=== RUN   TestDaemonTestHelperDispatch/original_with_private_mode
+--- PASS: TestDaemonTestHelperDispatch/original_with_private_mode (0.00s)
+=== NAME  TestDaemonTestHelperDispatch
+=== RUN   TestDaemonTestHelperDispatch/original_with_empty_private_marker
+--- PASS: TestDaemonTestHelperDispatch/original_with_empty_private_marker (0.00s)
+=== NAME  TestDaemonTestHelperDispatch
+=== RUN   TestDaemonTestHelperDispatch/original_with_private_gate
+--- PASS: TestDaemonTestHelperDispatch/original_with_private_gate (0.00s)
+=== NAME  TestDaemonTestHelperDispatch
+=== RUN   TestDaemonTestHelperDispatch/private_with_partial_original
+--- PASS: TestDaemonTestHelperDispatch/private_with_partial_original (0.00s)
+=== NAME  TestDaemonTestHelperDispatch
+=== RUN   TestDaemonTestHelperDispatch/mixed_before_native_check
+--- PASS: TestDaemonTestHelperDispatch/mixed_before_native_check (0.00s)
+=== NAME  TestDaemonTestHelperDispatch
+=== RUN   TestDaemonTestHelperDispatch/original_echo
+--- PASS: TestDaemonTestHelperDispatch/original_echo (0.00s)
+=== NAME  TestDaemonTestHelperDispatch
+=== RUN   TestDaemonTestHelperDispatch/original_final
+--- PASS: TestDaemonTestHelperDispatch/original_final (0.00s)
+=== NAME  TestDaemonTestHelperDispatch
+=== RUN   TestDaemonTestHelperDispatch/original_wrapper
+--- PASS: TestDaemonTestHelperDispatch/original_wrapper (0.00s)
+=== NAME  TestDaemonTestHelperDispatch
+=== RUN   TestDaemonTestHelperDispatch/original_descendant
+--- PASS: TestDaemonTestHelperDispatch/original_descendant (0.00s)
+=== NAME  TestDaemonTestHelperDispatch
+=== RUN   TestDaemonTestHelperDispatch/original_sentinel
+--- PASS: TestDaemonTestHelperDispatch/original_sentinel (0.00s)
+=== NAME  TestDaemonTestHelperDispatch
+--- PASS: TestDaemonTestHelperDispatch (0.00s)
+=== NAME  
+=== RUN   TestRunProcess_RunsInCwdAndSurfacesCleanExit
+--- PASS: TestRunProcess_RunsInCwdAndSurfacesCleanExit (0.04s)
+=== NAME  
+=== RUN   TestRunProcess_CtxCancelReturnsNil
+--- PASS: TestRunProcess_CtxCancelReturnsNil (0.25s)
+=== NAME  
+=== RUN   TestRunProcess_KillsWrapperGrandchildOnCancel
+--- PASS: TestRunProcess_KillsWrapperGrandchildOnCancel (0.61s)
+=== NAME  
+=== RUN   TestRunProcess_EmptyCommandErrors
+--- PASS: TestRunProcess_EmptyCommandErrors (0.00s)
+=== NAME  
+=== RUN   TestListPromptsTool_MapArgs_EmptyInputAcceptedAndNormalized
+--- PASS: TestListPromptsTool_MapArgs_EmptyInputAcceptedAndNormalized (0.00s)
+=== NAME  
+=== RUN   TestListPromptsTool_MapArgs_RejectsMalformedJSON
+--- PASS: TestListPromptsTool_MapArgs_RejectsMalformedJSON (0.00s)
+=== NAME  
+=== RUN   TestListPromptsTool_MapResult_WrapsPromptsArrayAsTextContent
+--- PASS: TestListPromptsTool_MapResult_WrapsPromptsArrayAsTextContent (0.00s)
+=== NAME  
+=== RUN   TestListPromptsTool_MapResult_EmptyPromptsReturnsEmptyArray
+--- PASS: TestListPromptsTool_MapResult_EmptyPromptsReturnsEmptyArray (0.00s)
+=== NAME  
+=== RUN   TestGetPromptTool_MapArgs_ForwardsNameAndArguments
+--- PASS: TestGetPromptTool_MapArgs_ForwardsNameAndArguments (0.00s)
+=== NAME  
+=== RUN   TestGetPromptTool_MapArgs_AcceptsNameWithoutArguments
+--- PASS: TestGetPromptTool_MapArgs_AcceptsNameWithoutArguments (0.00s)
+=== NAME  
+=== RUN   TestGetPromptTool_MapArgs_MissingNameErrors
+--- PASS: TestGetPromptTool_MapArgs_MissingNameErrors (0.00s)
+=== NAME  
+=== RUN   TestGetPromptTool_MapResult_WrapsMessagesAsTextContent
+--- PASS: TestGetPromptTool_MapResult_WrapsMessagesAsTextContent (0.00s)
+=== NAME  
+=== RUN   TestSyntheticTools_PromptsRegistered
+--- PASS: TestSyntheticTools_PromptsRegistered (0.00s)
+=== NAME  
+=== RUN   TestProtocolBridge_InjectTools_PromptsAndResources
+--- PASS: TestProtocolBridge_InjectTools_PromptsAndResources (0.00s)
+=== NAME  
+=== RUN   TestProtocolBridge_InjectTools_OnlyPrompts
+--- PASS: TestProtocolBridge_InjectTools_OnlyPrompts (0.00s)
+=== NAME  
+=== RUN   TestPromptBridge_EndToEnd_ListAndGet
+--- PASS: TestPromptBridge_EndToEnd_ListAndGet (0.11s)
+=== NAME  
+=== RUN   TestQualificationExchangeUsesRealReceiver
+=== RUN   TestQualificationExchangeUsesRealReceiver/json
+--- PASS: TestQualificationExchangeUsesRealReceiver/json (0.00s)
+=== NAME  TestQualificationExchangeUsesRealReceiver
+=== RUN   TestQualificationExchangeUsesRealReceiver/wrong-id
+--- PASS: TestQualificationExchangeUsesRealReceiver/wrong-id (0.00s)
+=== NAME  TestQualificationExchangeUsesRealReceiver
+=== RUN   TestQualificationExchangeUsesRealReceiver/rpc-error
+--- PASS: TestQualificationExchangeUsesRealReceiver/rpc-error (0.00s)
+=== NAME  TestQualificationExchangeUsesRealReceiver
+=== RUN   TestQualificationExchangeUsesRealReceiver/sse-notification-before-reply
+--- PASS: TestQualificationExchangeUsesRealReceiver/sse-notification-before-reply (0.00s)
+=== NAME  TestQualificationExchangeUsesRealReceiver
+=== RUN   TestQualificationExchangeUsesRealReceiver/sse-missing
+--- PASS: TestQualificationExchangeUsesRealReceiver/sse-missing (0.00s)
+=== NAME  TestQualificationExchangeUsesRealReceiver
+=== RUN   TestQualificationExchangeUsesRealReceiver/initialized
+--- PASS: TestQualificationExchangeUsesRealReceiver/initialized (0.00s)
+=== NAME  TestQualificationExchangeUsesRealReceiver
+=== RUN   TestQualificationExchangeUsesRealReceiver/initialized-rejected
+--- PASS: TestQualificationExchangeUsesRealReceiver/initialized-rejected (0.00s)
+=== NAME  TestQualificationExchangeUsesRealReceiver
+=== RUN   TestQualificationExchangeUsesRealReceiver/close-fault
+--- PASS: TestQualificationExchangeUsesRealReceiver/close-fault (0.00s)
+=== NAME  TestQualificationExchangeUsesRealReceiver
+--- PASS: TestQualificationExchangeUsesRealReceiver (0.00s)
+=== NAME  
+=== RUN   TestQualificationSessionCloseIsCached
+--- PASS: TestQualificationSessionCloseIsCached (0.00s)
+=== NAME  
+=== RUN   TestQualificationZeroObservationRefuses
+--- PASS: TestQualificationZeroObservationRefuses (0.00s)
+=== NAME  
+=== RUN   TestRelay_InitializePOSTMintsSession
+--- PASS: TestRelay_InitializePOSTMintsSession (0.20s)
+=== NAME  
+=== RUN   TestRelay_NotificationGets202NoReply
+--- PASS: TestRelay_NotificationGets202NoReply (0.15s)
+=== NAME  
+=== RUN   TestRelay_SessionHeaderEchoedOnSubsequentPOSTs
+--- PASS: TestRelay_SessionHeaderEchoedOnSubsequentPOSTs (0.30s)
+=== NAME  
+=== RUN   TestRelay_SSEResponseOnPOST
+--- PASS: TestRelay_SSEResponseOnPOST (0.30s)
+=== NAME  
+=== RUN   TestRelay_HTTPErrorSynthesizesJSONRPCError
+--- PASS: TestRelay_HTTPErrorSynthesizesJSONRPCError (0.20s)
+=== NAME  
+=== RUN   TestRelay_GracefulShutdownSendsDELETE
+--- PASS: TestRelay_GracefulShutdownSendsDELETE (0.30s)
+=== NAME  
+=== RUN   TestRelay_ShutdownReleasesOwnedSessionReference
+=== RUN   TestRelay_ShutdownReleasesOwnedSessionReference/delete_accepted
+--- PASS: TestRelay_ShutdownReleasesOwnedSessionReference/delete_accepted (0.00s)
+=== NAME  TestRelay_ShutdownReleasesOwnedSessionReference
+=== RUN   TestRelay_ShutdownReleasesOwnedSessionReference/delete_HTTP_failure
+--- PASS: TestRelay_ShutdownReleasesOwnedSessionReference/delete_HTTP_failure (0.00s)
+=== NAME  TestRelay_ShutdownReleasesOwnedSessionReference
+--- PASS: TestRelay_ShutdownReleasesOwnedSessionReference (0.01s)
+=== NAME  
+=== RUN   TestReadJSONRPCLine_TooLong
+--- PASS: TestReadJSONRPCLine_TooLong (0.00s)
+=== NAME  
+=== RUN   TestReadJSONRPCLine_MaxLengthAccepted
+--- PASS: TestReadJSONRPCLine_MaxLengthAccepted (0.00s)
+=== NAME  
+=== RUN   TestRelay_StdinPumpCapsConcurrentPOSTs
+--- PASS: TestRelay_StdinPumpCapsConcurrentPOSTs (0.22s)
+=== NAME  
+=== RUN   TestProtocolBridge_InjectTools_AppendsSyntheticEntry
+--- PASS: TestProtocolBridge_InjectTools_AppendsSyntheticEntry (0.00s)
+=== NAME  
+=== RUN   TestProtocolBridge_InjectTools_EmptyTools
+--- PASS: TestProtocolBridge_InjectTools_EmptyTools (0.00s)
+=== NAME  
+=== RUN   TestProtocolBridge_InjectTools_NoCapability_NoInjection
+--- PASS: TestProtocolBridge_InjectTools_NoCapability_NoInjection (0.00s)
+=== NAME  
+=== RUN   TestProtocolBridge_InjectTools_MalformedBodyReturnsUnchanged
+--- PASS: TestProtocolBridge_InjectTools_MalformedBodyReturnsUnchanged (0.00s)
+=== NAME  
+=== RUN   TestProtocolBridge_TransformRequest_RewritesReadResource
+--- PASS: TestProtocolBridge_TransformRequest_RewritesReadResource (0.00s)
+=== NAME  
+=== RUN   TestProtocolBridge_TransformRequest_IgnoresOtherTools
+--- PASS: TestProtocolBridge_TransformRequest_IgnoresOtherTools (0.00s)
+=== NAME  
+=== RUN   TestProtocolBridge_TransformRequest_MissingURIReturnsError
+--- PASS: TestProtocolBridge_TransformRequest_MissingURIReturnsError (0.00s)
+=== NAME  
+=== RUN   TestProtocolBridge_TransformRequest_InvalidURISchemeReturnsError
+--- PASS: TestProtocolBridge_TransformRequest_InvalidURISchemeReturnsError (0.00s)
+=== NAME  
+=== RUN   TestProtocolBridge_TransformRequest_CapabilityGate
+--- PASS: TestProtocolBridge_TransformRequest_CapabilityGate (0.00s)
+=== NAME  
+=== RUN   TestReadResourceTool_MapResult_ConvertsContentsToContent
+--- PASS: TestReadResourceTool_MapResult_ConvertsContentsToContent (0.00s)
+=== NAME  
+=== RUN   TestReadResourceTool_MapResult_MalformedReturnsUnchanged
+--- PASS: TestReadResourceTool_MapResult_MalformedReturnsUnchanged (0.00s)
+=== NAME  
+=== RUN   TestReadResourceTool_MapResult_ErrorEnvelopeReturnsUnchangedR1
+--- PASS: TestReadResourceTool_MapResult_ErrorEnvelopeReturnsUnchangedR1 (0.00s)
+=== NAME  
+=== RUN   TestHasCapability_ReadsCachedInitialize
+--- PASS: TestHasCapability_ReadsCachedInitialize (0.00s)
+=== NAME  
+=== RUN   TestSyntheticTools_NamesAreUnique
+--- PASS: TestSyntheticTools_NamesAreUnique (0.00s)
+=== NAME  
+=== RUN   TestResourceBridge_EndToEnd_WrapsResourceAsTool
+--- PASS: TestResourceBridge_EndToEnd_WrapsResourceAsTool (0.11s)
+=== NAME  
+=== RUN   TestResourceBridge_NoResourcesCapability_NoInjection
+--- PASS: TestResourceBridge_NoResourcesCapability_NoInjection (0.11s)
+=== NAME  
+=== RUN   TestDaemonDiagWriter_NonTTYIsDiscard
+--- PASS: TestDaemonDiagWriter_NonTTYIsDiscard (0.00s)
+=== NAME  
+=== RUN   TestDaemonDiagWriter_TTYIsStderr
+--- PASS: TestDaemonDiagWriter_TTYIsStderr (0.00s)
+=== NAME  
+=== RUN   TestOpenStderrSink_LogPathEmptyNonTTY
+--- PASS: TestOpenStderrSink_LogPathEmptyNonTTY (0.00s)
+=== NAME  
+=== RUN   TestOpenStderrSink_LogPathEmptyTTY
+--- PASS: TestOpenStderrSink_LogPathEmptyTTY (0.00s)
+=== NAME  
+=== RUN   TestOpenStderrSink_LogPathSetNonTTY
+--- PASS: TestOpenStderrSink_LogPathSetNonTTY (0.00s)
+=== NAME  
+=== RUN   TestOpenLogWriters_LogPathEmptyNonTTY
+--- PASS: TestOpenLogWriters_LogPathEmptyNonTTY (0.00s)
+=== NAME  
+=== RUN   TestOpenStderrSink_FileOpenFailureFallsBackToDiscard
+--- PASS: TestOpenStderrSink_FileOpenFailureFallsBackToDiscard (0.00s)
+=== NAME  
+=== RUN   TestOpenLogWriters_FileOpenFailureFallsBackToDiscard
+--- PASS: TestOpenLogWriters_FileOpenFailureFallsBackToDiscard (0.00s)
+=== NAME  
+=== RUN   TestLogSupervisorEvent_NonTTYDiscardsStderrButAppendsToLogPath
+--- PASS: TestLogSupervisorEvent_NonTTYDiscardsStderrButAppendsToLogPath (0.00s)
+=== NAME  
+=== RUN   TestSetStderrIsTerminalForTest_OverlappingPanics
+--- PASS: TestSetStderrIsTerminalForTest_OverlappingPanics (0.00s)
+=== NAME  
+=== RUN   TestSetStderrIsTerminalForTest_SequentialReuse
+--- PASS: TestSetStderrIsTerminalForTest_SequentialReuse (0.00s)
+=== NAME  
+=== RUN   TestSetStderrIsTerminalForTest_DoubleRestoreIdempotent
+--- PASS: TestSetStderrIsTerminalForTest_DoubleRestoreIdempotent (0.00s)
+=== NAME  
+=== RUN   TestLogSupervisorEvent_NoLogPathNonTTYIsBenign
+--- PASS: TestLogSupervisorEvent_NoLogPathNonTTYIsBenign (0.00s)
+=== NAME  
+=== RUN   TestOpenLogWriters_LogPathSetNonTTY
+--- PASS: TestOpenLogWriters_LogPathSetNonTTY (0.00s)
+=== NAME  
+=== RUN   TestStdioLaunchEnvironmentRetainsDriveDirectories
+--- PASS: TestStdioLaunchEnvironmentRetainsDriveDirectories (0.08s)
+=== NAME  
+=== RUN   TestStdioLaunchExecutionProfileDataAndFingerprint
+--- PASS: TestStdioLaunchExecutionProfileDataAndFingerprint (0.13s)
+=== NAME  
+=== RUN   TestStdioLaunchExecutionProfileLifetime
+=== RUN   TestStdioLaunchExecutionProfileLifetime/nil_context
+--- PASS: TestStdioLaunchExecutionProfileLifetime/nil_context (0.02s)
+=== NAME  TestStdioLaunchExecutionProfileLifetime
+=== RUN   TestStdioLaunchExecutionProfileLifetime/foreign_context
+--- PASS: TestStdioLaunchExecutionProfileLifetime/foreign_context (0.02s)
+=== NAME  TestStdioLaunchExecutionProfileLifetime
+=== RUN   TestStdioLaunchExecutionProfileLifetime/cancelled
+--- PASS: TestStdioLaunchExecutionProfileLifetime/cancelled (0.01s)
+=== NAME  TestStdioLaunchExecutionProfileLifetime
+=== RUN   TestStdioLaunchExecutionProfileLifetime/consumed
+--- PASS: TestStdioLaunchExecutionProfileLifetime/consumed (0.01s)
+=== NAME  TestStdioLaunchExecutionProfileLifetime
+=== RUN   TestStdioLaunchExecutionProfileLifetime/generation_changed
+--- PASS: TestStdioLaunchExecutionProfileLifetime/generation_changed (0.01s)
+=== NAME  TestStdioLaunchExecutionProfileLifetime
+=== RUN   TestStdioLaunchExecutionProfileLifetime/ambient_changed
+--- PASS: TestStdioLaunchExecutionProfileLifetime/ambient_changed (0.01s)
+=== NAME  TestStdioLaunchExecutionProfileLifetime
+--- PASS: TestStdioLaunchExecutionProfileLifetime (0.08s)
+=== NAME  
+=== RUN   TestStdioLaunchExecutionProfilePartialOutcomes
+=== RUN   TestStdioLaunchExecutionProfilePartialOutcomes/expired_original_context
+--- PASS: TestStdioLaunchExecutionProfilePartialOutcomes/expired_original_context (0.00s)
+=== NAME  TestStdioLaunchExecutionProfilePartialOutcomes
+=== RUN   TestStdioLaunchExecutionProfilePartialOutcomes/invalid_effective_environment
+--- PASS: TestStdioLaunchExecutionProfilePartialOutcomes/invalid_effective_environment (0.02s)
+=== NAME  TestStdioLaunchExecutionProfilePartialOutcomes
+--- PASS: TestStdioLaunchExecutionProfilePartialOutcomes (0.02s)
+=== NAME  
+=== RUN   TestStdioLaunchProjectServicePortUsesOriginalOwner
+--- PASS: TestStdioLaunchProjectServicePortUsesOriginalOwner (0.21s)
+=== NAME  
+=== RUN   TestStdioLaunchPreparationRejectsForeignReceiver
+--- PASS: TestStdioLaunchPreparationRejectsForeignReceiver (0.02s)
+=== NAME  
+=== RUN   TestStdioLaunchPreparationActorlessComparison
+--- PASS: TestStdioLaunchPreparationActorlessComparison (0.11s)
+=== NAME  
+=== RUN   TestStdioLaunchContextFormatting
+=== RUN   TestStdioLaunchContextFormatting/pointer
+--- PASS: TestStdioLaunchContextFormatting/pointer (0.00s)
+=== NAME  TestStdioLaunchContextFormatting
+=== RUN   TestStdioLaunchContextFormatting/value
+--- PASS: TestStdioLaunchContextFormatting/value (0.00s)
+=== NAME  TestStdioLaunchContextFormatting
+=== RUN   TestStdioLaunchContextFormatting/zero_pointer
+--- PASS: TestStdioLaunchContextFormatting/zero_pointer (0.00s)
+=== NAME  TestStdioLaunchContextFormatting
+=== RUN   TestStdioLaunchContextFormatting/zero_value
+--- PASS: TestStdioLaunchContextFormatting/zero_value (0.00s)
+=== NAME  TestStdioLaunchContextFormatting
+=== RUN   TestStdioLaunchContextFormatting/nil
+--- PASS: TestStdioLaunchContextFormatting/nil (0.00s)
+=== NAME  TestStdioLaunchContextFormatting
+--- PASS: TestStdioLaunchContextFormatting (0.00s)
+=== NAME  
+=== RUN   TestStdioLaunchPreparationRefusesBeforeCreator
+=== RUN   TestStdioLaunchPreparationRefusesBeforeCreator/actual_ambient_changed
+--- PASS: TestStdioLaunchPreparationRefusesBeforeCreator/actual_ambient_changed (0.01s)
+=== NAME  TestStdioLaunchPreparationRefusesBeforeCreator
+=== RUN   TestStdioLaunchPreparationRefusesBeforeCreator/original_cancellation
+--- PASS: TestStdioLaunchPreparationRefusesBeforeCreator/original_cancellation (0.01s)
+=== NAME  TestStdioLaunchPreparationRefusesBeforeCreator
+=== RUN   TestStdioLaunchPreparationRefusesBeforeCreator/partial_cause_retained
+--- PASS: TestStdioLaunchPreparationRefusesBeforeCreator/partial_cause_retained (0.00s)
+=== NAME  TestStdioLaunchPreparationRefusesBeforeCreator
+=== RUN   TestStdioLaunchPreparationRefusesBeforeCreator/single_use_guard
+--- PASS: TestStdioLaunchPreparationRefusesBeforeCreator/single_use_guard (0.01s)
+=== NAME  TestStdioLaunchPreparationRefusesBeforeCreator
+--- PASS: TestStdioLaunchPreparationRefusesBeforeCreator (0.03s)
+=== NAME  
+=== RUN   TestStdioLaunchPreparationDetectsImageReplacement
+--- PASS: TestStdioLaunchPreparationDetectsImageReplacement (0.03s)
+=== NAME  
+=== RUN   TestPreparedStdioCapturedResolutionABA
+--- PASS: TestPreparedStdioCapturedResolutionABA (0.05s)
+=== NAME  
+=== RUN   TestPreparedStdioRelativeImageUsesCapturedParent
+--- PASS: TestPreparedStdioRelativeImageUsesCapturedParent (0.05s)
+=== NAME  
+=== RUN   TestPreparedStdioWindowsSelectionRefusals
+--- PASS: TestPreparedStdioWindowsSelectionRefusals (0.02s)
+=== NAME  
+=== RUN   TestPreparedStdioRejectsDotTokensBeforeSiblingSelection
+=== RUN   TestPreparedStdioRejectsDotTokensBeforeSiblingSelection/.
+--- PASS: TestPreparedStdioRejectsDotTokensBeforeSiblingSelection/. (0.00s)
+=== NAME  TestPreparedStdioRejectsDotTokensBeforeSiblingSelection
+=== RUN   TestPreparedStdioRejectsDotTokensBeforeSiblingSelection/..
+--- PASS: TestPreparedStdioRejectsDotTokensBeforeSiblingSelection/.. (0.00s)
+=== NAME  TestPreparedStdioRejectsDotTokensBeforeSiblingSelection
+--- PASS: TestPreparedStdioRejectsDotTokensBeforeSiblingSelection (0.01s)
+=== NAME  
+=== RUN   TestPreparedStdioOriginalNativePositiveShapes
+=== RUN   TestPreparedStdioOriginalNativePositiveShapes/bare-parent-path
+--- PASS: TestPreparedStdioOriginalNativePositiveShapes/bare-parent-path (0.76s)
+=== NAME  TestPreparedStdioOriginalNativePositiveShapes
+=== RUN   TestPreparedStdioOriginalNativePositiveShapes/relative-parent-child-cwd
+--- PASS: TestPreparedStdioOriginalNativePositiveShapes/relative-parent-child-cwd (0.87s)
+=== NAME  TestPreparedStdioOriginalNativePositiveShapes
+=== RUN   TestPreparedStdioOriginalNativePositiveShapes/absolute-image
+--- PASS: TestPreparedStdioOriginalNativePositiveShapes/absolute-image (0.94s)
+=== NAME  TestPreparedStdioOriginalNativePositiveShapes
+=== RUN   TestPreparedStdioOriginalNativePositiveShapes/exact-extensionless-image
+--- PASS: TestPreparedStdioOriginalNativePositiveShapes/exact-extensionless-image (0.79s)
+=== NAME  TestPreparedStdioOriginalNativePositiveShapes
+--- PASS: TestPreparedStdioOriginalNativePositiveShapes (3.37s)
+=== NAME  
+FAIL

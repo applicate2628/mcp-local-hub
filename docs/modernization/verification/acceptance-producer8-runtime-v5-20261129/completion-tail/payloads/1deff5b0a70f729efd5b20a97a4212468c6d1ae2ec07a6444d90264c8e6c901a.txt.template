@@ -1,0 +1,192 @@
+{
+  "schema": "closed-evidence-all-unmapped-path-diagnostic-v1",
+  "status": "REMAINING_PATHS",
+  "inventory_sha256": "ecde14fb9826c408936c5cb0b82316997b3b8d55c14434085e2c252f0f322c6e",
+  "gate_count": 89,
+  "original_file_count": 416,
+  "explicit_role_count": 47,
+  "unmapped_line_count": 25,
+  "unmapped_lines": [
+    {
+      "original_role_path": "source13/four-fixture-candidate/internal/api/readiness_test.go",
+      "line": 295,
+      "original_line_bytes": 29,
+      "original_line_sha256": "2b113a190b6079cbf47920f811f16c604ada01893920658d03c20d138e7fd5e4",
+      "original_line_utf8": "\t\t`@@RECOVERY_FINAL_SOURCE_FIXTURE_PATH_01_JSON@@`: \"uvx\",\n"
+    },
+    {
+      "original_role_path": "source13/four-fixture-candidate/internal/api/readiness_test.go",
+      "line": 311,
+      "original_line_bytes": 76,
+      "original_line_sha256": "2f2e3603935d3f33e538cc1f62e6740dcbdba9a71b93a6cde531798ed370fea0",
+      "original_line_utf8": "\tfor _, c := range []string{\"npx\", \"npm\", \"npm.cmd\", `@@RECOVERY_FINAL_SOURCE_FIXTURE_PATH_02_JSON@@`} {\n"
+    },
+    {
+      "original_role_path": "source13/four-fixture-candidate/internal/api/register_test.go",
+      "line": 469,
+      "original_line_bytes": 70,
+      "original_line_sha256": "ec530ac50b87f100e9d33ed87cd617e9142f9b1e2e90ae4e436a8bd4471f0d64",
+      "original_line_utf8": "\t// (Windows) normalizes path case (e.g. @@RECOVERY_FINAL_SOURCE_FIXTURE_PATH_11_JSON@@ vs @@RECOVERY_FINAL_SOURCE_FIXTURE_PATH_12_JSON@@).\n"
+    },
+    {
+      "original_role_path": "source13/four-fixture-candidate/internal/api/register_test.go",
+      "line": 4439,
+      "original_line_bytes": 65,
+      "original_line_sha256": "83fe7d94e9c820f8a316f39e03d9150fca89d545addd8c2adf68ede670fc6b5b",
+      "original_line_utf8": "\tconst rawReceiptSentinel = `@@RECOVERY_FINAL_SOURCE_FIXTURE_PATH_03_JSON@@`\n"
+    },
+    {
+      "original_role_path": "source13/four-fixture-candidate/internal/api/register_test.go",
+      "line": 7191,
+      "original_line_bytes": 85,
+      "original_line_sha256": "737271a56569964404b813c16ed3711ffeb79ae7558d2e34857fda8aeba5dde1",
+      "original_line_utf8": "\tconst rawCleanupSentinel = `@@RECOVERY_FINAL_SOURCE_FIXTURE_PATH_04_JSON@@`\n"
+    },
+    {
+      "original_role_path": "source13/four-fixture-candidate/internal/api/register_test.go",
+      "line": 7940,
+      "original_line_bytes": 66,
+      "original_line_sha256": "9ddad0f996695ad3fd78b57de64547a947079a97f926b17050e1a75c4796af6f",
+      "original_line_utf8": "\trawSentinel := `@@RECOVERY_FINAL_SOURCE_FIXTURE_PATH_05_JSON@@`\n"
+    },
+    {
+      "original_role_path": "source13/four-fixture-candidate/internal/api/serena_client_reconcile_test.go",
+      "line": 1801,
+      "original_line_bytes": 34,
+      "original_line_sha256": "7aea33c8aee2d19d4f9385687789884c62bc3130773df567f1273c5c27a80f90",
+      "original_line_utf8": "\tconst relayCmd = \"@@RECOVERY_FINAL_SOURCE_FIXTURE_PATH_06_RAW@@\"\n"
+    },
+    {
+      "original_role_path": "source13/candidates/targeted/preimages/internal/api/serena_intent_repair_test.go",
+      "line": 514,
+      "original_line_bytes": 60,
+      "original_line_sha256": "95acba9a0d33921c5bced40aaaf89bdc74239870ccb1c9eb69d4778f91208015",
+      "original_line_utf8": "\tconst concurrentPath, concurrentPort = `@@RECOVERY_FINAL_SOURCE_FIXTURE_PATH_07_JSON@@`, 9152\n"
+    },
+    {
+      "original_role_path": "source13/candidates/targeted/preimages/internal/api/serena_intent_repair_test.go",
+      "line": 607,
+      "original_line_bytes": 54,
+      "original_line_sha256": "2bad9c233b2df78c684102e4e586eb445b9dbe8266b9c78c3e045229f9e25bd4",
+      "original_line_utf8": "\tconst healthyPath, healthyPort = `@@RECOVERY_FINAL_SOURCE_FIXTURE_PATH_08_JSON@@`, 9150\n"
+    },
+    {
+      "original_role_path": "source13/candidates/targeted/preimages/internal/api/serena_intent_repair_test.go",
+      "line": 608,
+      "original_line_bytes": 51,
+      "original_line_sha256": "f9f52a7aaa94c627ca44fc886192a4dd1f50b81c736c4fcecc659d0e6edf4275",
+      "original_line_utf8": "\tconst orphanPath, orphanPort = `@@RECOVERY_FINAL_SOURCE_FIXTURE_PATH_09_JSON@@`, 9151\n"
+    },
+    {
+      "original_role_path": "source13/candidates/targeted/preimages/internal/api/serena_intent_repair_test.go",
+      "line": 752,
+      "original_line_bytes": 54,
+      "original_line_sha256": "2bad9c233b2df78c684102e4e586eb445b9dbe8266b9c78c3e045229f9e25bd4",
+      "original_line_utf8": "\tconst healthyPath, healthyPort = `@@RECOVERY_FINAL_SOURCE_FIXTURE_PATH_08_JSON@@`, 9150\n"
+    },
+    {
+      "original_role_path": "source13/candidates/targeted/preimages/internal/api/serena_intent_repair_test.go",
+      "line": 753,
+      "original_line_bytes": 51,
+      "original_line_sha256": "f9f52a7aaa94c627ca44fc886192a4dd1f50b81c736c4fcecc659d0e6edf4275",
+      "original_line_utf8": "\tconst orphanPath, orphanPort = `@@RECOVERY_FINAL_SOURCE_FIXTURE_PATH_09_JSON@@`, 9151\n"
+    },
+    {
+      "original_role_path": "source13/candidates/targeted/preimages/internal/api/serena_intent_repair_test.go",
+      "line": 843,
+      "original_line_bytes": 58,
+      "original_line_sha256": "1ddc896e93968a9f354771ec3a79e73cea4a3dfc9c756e3c7562e0d68212188a",
+      "original_line_utf8": "\tconst divergentPath, divergentPort = `@@RECOVERY_FINAL_SOURCE_FIXTURE_PATH_10_JSON@@`, 9153\n"
+    },
+    {
+      "original_role_path": "source13/candidates/targeted/postimages/internal/api/serena_intent_repair_test.go",
+      "line": 514,
+      "original_line_bytes": 60,
+      "original_line_sha256": "95acba9a0d33921c5bced40aaaf89bdc74239870ccb1c9eb69d4778f91208015",
+      "original_line_utf8": "\tconst concurrentPath, concurrentPort = `@@RECOVERY_FINAL_SOURCE_FIXTURE_PATH_07_JSON@@`, 9152\n"
+    },
+    {
+      "original_role_path": "source13/candidates/targeted/postimages/internal/api/serena_intent_repair_test.go",
+      "line": 607,
+      "original_line_bytes": 54,
+      "original_line_sha256": "2bad9c233b2df78c684102e4e586eb445b9dbe8266b9c78c3e045229f9e25bd4",
+      "original_line_utf8": "\tconst healthyPath, healthyPort = `@@RECOVERY_FINAL_SOURCE_FIXTURE_PATH_08_JSON@@`, 9150\n"
+    },
+    {
+      "original_role_path": "source13/candidates/targeted/postimages/internal/api/serena_intent_repair_test.go",
+      "line": 608,
+      "original_line_bytes": 51,
+      "original_line_sha256": "f9f52a7aaa94c627ca44fc886192a4dd1f50b81c736c4fcecc659d0e6edf4275",
+      "original_line_utf8": "\tconst orphanPath, orphanPort = `@@RECOVERY_FINAL_SOURCE_FIXTURE_PATH_09_JSON@@`, 9151\n"
+    },
+    {
+      "original_role_path": "source13/candidates/targeted/postimages/internal/api/serena_intent_repair_test.go",
+      "line": 752,
+      "original_line_bytes": 54,
+      "original_line_sha256": "2bad9c233b2df78c684102e4e586eb445b9dbe8266b9c78c3e045229f9e25bd4",
+      "original_line_utf8": "\tconst healthyPath, healthyPort = `@@RECOVERY_FINAL_SOURCE_FIXTURE_PATH_08_JSON@@`, 9150\n"
+    },
+    {
+      "original_role_path": "source13/candidates/targeted/postimages/internal/api/serena_intent_repair_test.go",
+      "line": 753,
+      "original_line_bytes": 51,
+      "original_line_sha256": "f9f52a7aaa94c627ca44fc886192a4dd1f50b81c736c4fcecc659d0e6edf4275",
+      "original_line_utf8": "\tconst orphanPath, orphanPort = `@@RECOVERY_FINAL_SOURCE_FIXTURE_PATH_09_JSON@@`, 9151\n"
+    },
+    {
+      "original_role_path": "source13/candidates/targeted/postimages/internal/api/serena_intent_repair_test.go",
+      "line": 843,
+      "original_line_bytes": 58,
+      "original_line_sha256": "1ddc896e93968a9f354771ec3a79e73cea4a3dfc9c756e3c7562e0d68212188a",
+      "original_line_utf8": "\tconst divergentPath, divergentPort = `@@RECOVERY_FINAL_SOURCE_FIXTURE_PATH_10_JSON@@`, 9153\n"
+    },
+    {
+      "original_role_path": "source13/followup-candidates/targeted-directory/postimages/internal/api/serena_intent_repair_test.go",
+      "line": 514,
+      "original_line_bytes": 60,
+      "original_line_sha256": "95acba9a0d33921c5bced40aaaf89bdc74239870ccb1c9eb69d4778f91208015",
+      "original_line_utf8": "\tconst concurrentPath, concurrentPort = `@@RECOVERY_FINAL_SOURCE_FIXTURE_PATH_07_JSON@@`, 9152\n"
+    },
+    {
+      "original_role_path": "source13/followup-candidates/targeted-directory/postimages/internal/api/serena_intent_repair_test.go",
+      "line": 607,
+      "original_line_bytes": 54,
+      "original_line_sha256": "2bad9c233b2df78c684102e4e586eb445b9dbe8266b9c78c3e045229f9e25bd4",
+      "original_line_utf8": "\tconst healthyPath, healthyPort = `@@RECOVERY_FINAL_SOURCE_FIXTURE_PATH_08_JSON@@`, 9150\n"
+    },
+    {
+      "original_role_path": "source13/followup-candidates/targeted-directory/postimages/internal/api/serena_intent_repair_test.go",
+      "line": 608,
+      "original_line_bytes": 51,
+      "original_line_sha256": "f9f52a7aaa94c627ca44fc886192a4dd1f50b81c736c4fcecc659d0e6edf4275",
+      "original_line_utf8": "\tconst orphanPath, orphanPort = `@@RECOVERY_FINAL_SOURCE_FIXTURE_PATH_09_JSON@@`, 9151\n"
+    },
+    {
+      "original_role_path": "source13/followup-candidates/targeted-directory/postimages/internal/api/serena_intent_repair_test.go",
+      "line": 752,
+      "original_line_bytes": 54,
+      "original_line_sha256": "2bad9c233b2df78c684102e4e586eb445b9dbe8266b9c78c3e045229f9e25bd4",
+      "original_line_utf8": "\tconst healthyPath, healthyPort = `@@RECOVERY_FINAL_SOURCE_FIXTURE_PATH_08_JSON@@`, 9150\n"
+    },
+    {
+      "original_role_path": "source13/followup-candidates/targeted-directory/postimages/internal/api/serena_intent_repair_test.go",
+      "line": 753,
+      "original_line_bytes": 51,
+      "original_line_sha256": "f9f52a7aaa94c627ca44fc886192a4dd1f50b81c736c4fcecc659d0e6edf4275",
+      "original_line_utf8": "\tconst orphanPath, orphanPort = `@@RECOVERY_FINAL_SOURCE_FIXTURE_PATH_09_JSON@@`, 9151\n"
+    },
+    {
+      "original_role_path": "source13/followup-candidates/targeted-directory/postimages/internal/api/serena_intent_repair_test.go",
+      "line": 843,
+      "original_line_bytes": 58,
+      "original_line_sha256": "1ddc896e93968a9f354771ec3a79e73cea4a3dfc9c756e3c7562e0d68212188a",
+      "original_line_utf8": "\tconst divergentPath, divergentPort = `@@RECOVERY_FINAL_SOURCE_FIXTURE_PATH_10_JSON@@`, 9153\n"
+    }
+  ],
+  "all_inverse_reconstructions_exact": true,
+  "classifier_source_unchanged": true,
+  "materialization_performed": false,
+  "publication_authority": false,
+  "native_execution": false,
+  "qualification_inherited": false
+}

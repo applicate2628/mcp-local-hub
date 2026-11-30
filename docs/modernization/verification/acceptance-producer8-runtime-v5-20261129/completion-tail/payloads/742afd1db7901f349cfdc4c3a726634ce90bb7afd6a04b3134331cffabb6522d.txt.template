@@ -1,0 +1,55 @@
+# Runtime6 DATA binding handoff
+
+Status: **SOURCE_RECEIVED_PRODUCER_PENDING_NOT_BOUND_NOT_EXECUTED**. The binder algorithm is unchanged. This candidate only updates exact Source13/producer9/runtime6 paths, dependent manifest SHA256 and the three actual Source freeze pins. SHA256 is the content checksum; no pending producer checksum is invented.
+
+## 1. Inputs and original gates
+
+The frozen [request template](runtime-binding-request.template.json) contains Source commit 55c156c2f7b74ef38baccf33750b9dce0bcbf2d8, tree d0f0136ac7338b94ffd5722fc4571d4d733b9f6a, 4892 files and the three accepted final-binding-v5 metadata pairs. Total Source size 225286436 bytes is recorded in the runtime semantic inventory. Producer plan and root receiving checksums are null.
+
+After producer9 original PASS/CLOSED and root receiving, make a **separate** request from this template. Set only status=ROOT_PRODUCER_RECEIVED, producer_plan_sha256 and producer_receiving.sha256. Hash that exact new file. Do not edit this frozen template.
+
+Table 1. Actual producer inputs required by receive().
+
+| Role | Locator |
+|---|---|
+| Approved plan | @@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\producer-final-bound-v9\final-product-helper-inputs-v9-plan.json |
+| Root receiving | @@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\producer-final-bound-v9\final-product-helper-inputs-v9-root-receiving.json |
+| Original parent | @@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\final-product-helper-inputs-v9\parent.json |
+| Original execution | @@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\final-product-helper-inputs-v9\commands\execution.json |
+| Original outer | @@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\producer-final-bound-v9\final-product-helper-inputs-v9-outer-original.json |
+
+The root must be PASS/CLOSED with physical_complete and cache_handoff_eligible true, original parent/execution PASS, exit 0, twelve commands, 24 step maps/captures, exact dynamic plan input count, empty issues and the same Source tuple. The binder independently checks the approved plan, original parent/execution/outer controls, Source freeze and complete source-map membership before later metadata. No earlier producer/full qualification is inherited.
+
+## 2. Existing composition sequence
+
+The commands below are argv documentation only. Use the existing SHA-pinned Python executable from the runtime config; REQUEST is a new root-owned request path. SHA placeholders represent actual measured values, not values supplied by this candidate.
+
+```text
+python.exe -I -S -B "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\runtime-source13-candidate-v1\binder\bind_final_runtime_data.py" inputs --request REQUEST --request-sha256 REQUEST_SHA256
+```
+
+This creates only the fresh runtime-final-bound-v6 copier, runtime-inputs.json, templates-manifest.candidate.json and binding.json. Root reviews those actual outputs. Make the usual separately reviewed template copy, with only reviewed:false -> true; no other field changes.
+
+```text
+python.exe -I -S -B "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\runtime-source13-candidate-v1\prepare_final_runtime.py" --bindings "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\runtime-final-bound-v6\runtime-inputs.json" --bindings-sha256 CONFIG_SHA256 --templates "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\runtime-final-bound-v6\templates-manifest.reviewed.json" --templates-sha256 REVIEWED_TEMPLATES_SHA256 --output "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\runtime-final-prepared-v6" --reviewed
+```
+
+The unchanged preparer receives closure before Product/helper/Source/cache-related input reads and then validates actual inputs. Root independently verifies the seven composed runtime files, manifest and preparation receipt. No runtime module is imported or full command started by DATA preparation.
+
+```text
+python.exe -I -S -B "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\runtime-source13-candidate-v1\binder\bind_final_runtime_data.py" delivery --request REQUEST --request-sha256 REQUEST_SHA256 --binding-sha256 BINDING_SHA256 --runtime-manifest-sha256 RUNTIME_MANIFEST_SHA256
+```
+
+Delivery rechecks the exact producer and original binding, reviewed templates and seven-file runtime, and fresh run/temp/parent scopes. It produces the existing original PowerShell launch script, full receiver and delivery.json under runtime-final-bound-v6.
+
+## 3. Launch and receiving remain root actions
+
+Root launches the delivered launch_full_final_original.ps1 exactly once with -ManifestSHA RUNTIME_MANIFEST_SHA256, using the established original owner route. The run is @@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\r13\full-final-v6, short temporary parent @@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\p2, outer @@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\full-final-v6-outer-original.json and parent @@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\full-final-v6-parent.json.
+
+Receive the original controls first. Tool NoSession is not physical closure. The unchanged receiver requires actual --outer-sha256, --parent-sha256 and --main-sha256. Its --output must be a fresh JSON sibling of the delivered receiver, for example runtime-final-bound-v6\full-final-v6-root-receiving.json. It checks original structure/custody before captures; full PASS requires both exact commands and all 44 observations. Its result does not grant cache handoff.
+
+Ordinary safe default FAIL may continue to tagged only through the unchanged closure predicates. Unknown custody/unsafe-stop retains the stop. No retries, deadline expansion, guard or acknowledgement changes are introduced. Wrong-SHA negative execution remains gated by the new actual full PASS/CLOSED.
+
+## 4. Evidence and limits
+
+[semantic-change-inventory.json](semantic-change-inventory.json) and [runtime5-runtime6-delta.patch](runtime5-runtime6-delta.patch) preserve exact pre/post pins and reversible substitutions. The parent and the [runtime candidate](../artifact-manifest.json) are separately pinned in [artifact-manifest.json](artifact-manifest.json). Root own review and actual binding remain pending; these static proofs are not producer/full test outcomes.
