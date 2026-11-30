@@ -14,6 +14,9 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
+
+	"github.com/gofrs/flock"
 
 	"mcp-local-hub/internal/api/apitest"
 	"mcp-local-hub/internal/process"
@@ -799,5 +802,204 @@ func TestSecretsInit_RecoveryNamespaceFailurePaths(t *testing.T) {
 			t.Fatalf("failure-path handle residue before=%d after=%d", beforeHandles, afterHandles)
 		}
 		t.Logf("actor handles before=%d after=%d; visible closed-file and primary/secondary causes", beforeHandles, afterHandles)
+	}
+}
+
+// recoveryUnlockFault retains only this fixture's actual original flocks.
+// Cleanup uses those same owners; it never reacquires the poisoned leaf.
+func recoveryUnlockFault(t *testing.T, lockPath string, failAt int, cause error) *int {
+	t.Helper()
+	previous := flockUnlockFn
+	calls := 0
+	var retained []*flock.Flock
+	flockUnlockFn = func(fl *flock.Flock) error {
+		if fl.Path() != lockPath {
+			return previous(fl)
+		}
+		calls++
+		if calls == failAt {
+			retained = append(retained, fl)
+			return cause
+		}
+		err := previous(fl)
+		if err != nil {
+			retained = append(retained, fl)
+		}
+		return err
+	}
+	t.Cleanup(func() {
+		flockUnlockFn = previous
+		closed := true
+		for _, fl := range retained {
+			if err := fl.Unlock(); err != nil {
+				closed = false
+				t.Errorf("release original recovery fixture lock: %v", err)
+			}
+		}
+		if closed {
+			unconfirmedLockReleasesMu.Lock()
+			delete(unconfirmedLockReleases, lockPath)
+			unconfirmedLockReleasesMu.Unlock()
+		}
+	})
+	return &calls
+}
+
+func TestSecretsInit_RecoveryLockReleaseDisposition(t *testing.T) {
+	for _, tc := range []struct {
+		name        string
+		primary     error
+		failRelease bool
+	}{
+		{"success", nil, false},
+		{"body-error", errors.New("original recovery callback failure"), false},
+		{"release-error", nil, true},
+		{"body-and-release-error", errors.New("original recovery callback failure"), true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			o := &secretsInitRecoveryOwner{root: hardenedTempDir(t), write: SecureWriteClientConfig}
+			releaseCause := errors.New("original recovery unlock failure")
+			failAt := 0
+			if tc.failRelease {
+				failAt = 1
+			}
+			releases := recoveryUnlockFault(t, filepath.Join(o.root, "secrets-init-recovery.lock"), failAt, releaseCause)
+			bodyCalls := 0
+			err := o.locked(func() error { bodyCalls++; return tc.primary })
+			if bodyCalls != 1 || *releases != 1 {
+				t.Fatalf("body/release calls=%d/%d, want 1/1", bodyCalls, *releases)
+			}
+			if tc.primary != nil && !errors.Is(err, tc.primary) {
+				t.Fatalf("original callback error lost: %v", err)
+			}
+			if errors.Is(err, releaseCause) != tc.failRelease || errors.Is(err, ErrLockReleaseUnconfirmed) != tc.failRelease {
+				t.Fatalf("release cause/poison differs: %v", err)
+			}
+			if errors.Is(err, ErrAppliedLockReleaseUnconfirmed) {
+				t.Fatalf("recovery callback invented applied disposition: %v", err)
+			}
+			if tc.primary == nil && !tc.failRelease && err != nil {
+				t.Fatalf("normal release failed: %v", err)
+			}
+
+			started := time.Now()
+			second := o.locked(func() error { bodyCalls++; return nil })
+			if tc.failRelease {
+				if elapsed := time.Since(started); elapsed >= 500*time.Millisecond {
+					t.Fatalf("poisoned-leaf call took %s, want immediate refusal", elapsed)
+				}
+				if !errors.Is(second, releaseCause) || !errors.Is(second, ErrLockReleaseUnconfirmed) || bodyCalls != 1 || *releases != 1 {
+					t.Fatalf("poisoned leaf entered another body/release: body=%d release=%d err=%v", bodyCalls, *releases, second)
+				}
+			} else if second != nil || bodyCalls != 2 || *releases != 2 {
+				t.Fatalf("confirmed release did not permit next call: body=%d release=%d err=%v", bodyCalls, *releases, second)
+			}
+		})
+	}
+}
+
+func TestSecretsInit_RecoveryUnlockFailurePreservesEvidence(t *testing.T) {
+	for _, phase := range []string{"prepared", "complete", "retired"} {
+		for _, afterWriteError := range []bool{false, true} {
+			suffix := "published"
+			if afterWriteError {
+				suffix = "written-before-error"
+			}
+			t.Run(phase+"/"+suffix, func(t *testing.T) {
+				o, c := recoveryFixture(t)
+				releaseCause := errors.New("original recovery unlock failure")
+				writeCause := errors.New("recovery writer failed after durable bytes")
+				initCause := errors.New("original init failure")
+				failAt := 2
+				if phase == "prepared" {
+					failAt = 1
+				}
+				releases := recoveryUnlockFault(t, filepath.Join(o.root, "secrets-init-recovery.lock"), failAt, releaseCause)
+				published := map[string][]byte{}
+				o.write = func(path string, raw []byte) error {
+					if err := SecureWriteClientConfig(path, raw); err != nil {
+						return err
+					}
+					published[path] = append([]byte(nil), raw...)
+					if afterWriteError && strings.HasSuffix(path, "."+phase+".json") {
+						return writeCause
+					}
+					return nil
+				}
+				previousInit := initVaultFn
+				t.Cleanup(func() { initVaultFn = previousInit })
+				initCalls, removeCalls := 0, 0
+				initVaultFn = func(key, vault string) error {
+					initCalls++
+					if key != c.key.AbsolutePath || vault != c.vault.AbsolutePath {
+						t.Fatal("recovery capture changed before initialization")
+					}
+					if phase != "retired" {
+						return initCause
+					}
+					if err := os.WriteFile(key, []byte("SYNTHETIC-KEY"), 0o600); err != nil {
+						return err
+					}
+					return os.WriteFile(vault, []byte("SYNTHETIC-VAULT"), 0o600)
+				}
+				result, err := (&API{}).secretsInitWithRecovery(
+					func(string) error { removeCalls++; return os.ErrNotExist },
+					func() (*secretsInitRecoveryOwner, error) { return o, nil })
+				var persistence *SecretsRecoveryPersistenceError
+				if !errors.As(err, &persistence) || !errors.Is(persistence.PersistenceCause, releaseCause) ||
+					!errors.Is(persistence.PersistenceCause, ErrLockReleaseUnconfirmed) ||
+					errors.Is(persistence.PersistenceCause, writeCause) != afterWriteError {
+					t.Fatalf("recovery persistence causes lost: %v", err)
+				}
+				if result.VaultState != "" || errors.Is(persistence.PersistenceCause, ErrAppliedLockReleaseUnconfirmed) {
+					t.Fatalf("uncertain recovery release reported success/applied: result=%+v cause=%v", result, persistence.PersistenceCause)
+				}
+				if *releases != failAt || len(published) != failAt {
+					t.Fatalf("producer retried after persistence error: releases=%d writes=%d", *releases, len(published))
+				}
+				ids, readErr := o.candidateIDs()
+				if readErr != nil || len(ids) != 1 {
+					t.Fatalf("durable recovery attempt missing: ids=%v error=%v", ids, readErr)
+				}
+				ref := persistence.RecoveryReference()
+				wantState := "prepared"
+				switch phase {
+				case "prepared":
+					if initCalls != 0 || removeCalls != 0 || ref.Status != "unavailable" || ref.ID != "" {
+						t.Fatalf("failed reserve admitted initialization: init=%d remove=%d ref=%+v", initCalls, removeCalls, ref)
+					}
+				case "complete":
+					wantState = "init_failed"
+					if initCalls != 1 || removeCalls != 2 || ref.Status != "incomplete" || ref.ID != ids[0] || !errors.Is(err, initCause) {
+						t.Fatalf("terminal failure lost init cause or status: init=%d remove=%d ref=%+v err=%v", initCalls, removeCalls, ref, err)
+					}
+				case "retired":
+					wantState = "retired"
+					if initCalls != 1 || removeCalls != 0 || ref.Status != "incomplete" || ref.ID != ids[0] {
+						t.Fatalf("retirement uncertainty changed success targets: init=%d remove=%d ref=%+v", initCalls, removeCalls, ref)
+					}
+					for _, path := range []string{c.key.AbsolutePath, c.vault.AbsolutePath} {
+						if _, readErr := os.ReadFile(path); readErr != nil {
+							t.Fatalf("initialized target lost: %v", readErr)
+						}
+					}
+				}
+				record, readErr := o.read(ids[0])
+				if readErr != nil || record.State != wantState {
+					t.Fatalf("independent durable evidence differs: state=%q want=%q error=%v", record.State, wantState, readErr)
+				}
+				for path, before := range published {
+					after, readErr := os.ReadFile(path)
+					if readErr != nil || !bytes.Equal(before, after) {
+						t.Fatalf("release failure changed durable recovery bytes %s: %v", path, readErr)
+					}
+				}
+				secondBody := false
+				second := o.locked(func() error { secondBody = true; return nil })
+				if secondBody || !errors.Is(second, ErrLockReleaseUnconfirmed) || !errors.Is(second, releaseCause) || *releases != failAt {
+					t.Fatalf("same recovery leaf admitted a second body: body=%t releases=%d error=%v", secondBody, *releases, second)
+				}
+			})
+		}
 	}
 }

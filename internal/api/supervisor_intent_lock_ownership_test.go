@@ -28,7 +28,7 @@ var reviewedRawFlockOwners = map[string]int{
 	"internal/api/daemon_intent.go:method:*API.WriteDaemonIntent":                                    1,
 	"internal/api/default_workspace_marker.go:func:clearDefaultWorkspaceIfMatchesWithMarkerLockHook": 1,
 	"internal/api/gui_event_log.go:method:*API.AppendGUIEventLog":                                    1,
-	"internal/api/hub_mcp_log.go:func:appendHubMcpLogLine":                                           1,
+	"internal/api/hub_mcp_log.go:func:hubMcpLogProductionEffects/func-lit#2":                         1,
 	"internal/api/hub_mcp_state.go:func:acquireHubMcpLock":                                           1,
 	"internal/api/hub_mcp_state.go:func:acquireHubMcpLockContext":                                    1,
 	"internal/api/intent_audit.go:method:*API.AppendIntentAudit":                                     1,
@@ -40,9 +40,12 @@ var reviewedRawFlockOwners = map[string]int{
 	"internal/api/managed_entries.go:func:withManagedEntriesLockAt":                                  1,
 	"internal/api/mcp_front_routing_target.go:func:withMCPFrontRoutingFileLease":                     1,
 	"internal/api/state_file_helper.go:func:WriteStateFileBytesAtomic":                               1,
+	"internal/api/state_file_observed_lease.go:func:acquireStateFileObservedLease":                   1,
 	"internal/api/supervisor_events.go:func:OpenSupervisorEventLog":                                  1,
 	"internal/api/supervisor_lock.go:func:AcquireSupervisorLock":                                     1,
 	"internal/api/supervisor_lock.go:func:AcquireSupervisorLockQuiet":                                1,
+	"internal/api/supervisor_lock.go:func:AcquireSupervisorLockQuietObserved":                        1,
+	"internal/api/supervisor_lock.go:func:ReadOccupiedSupervisorLockOwner/func-lit#1":                1,
 	"internal/api/supervisor_lock.go:func:SupervisorRunningUnderStateDir/func-lit#1":                 1,
 	"internal/api/supervisor_state.go:func:MutateSupervisorStateIfChangedContext":                    1,
 	"internal/api/supervisor_state.go:func:WithEmptyStopSettlementFence":                             1,
@@ -228,6 +231,7 @@ func packageDirForOwnershipTest(t *testing.T) string {
 }
 
 func rawFlockOwnerInventory(repoRoot string) (map[string]int, error) {
+	fallback := importer.Default()
 	return productionOwnedCallInventory(repoRoot, func(fset *token.FileSet, file *ast.File, path string) (ownedCallMatcher, error) {
 		aliases := map[string]struct{}{}
 		for _, spec := range file.Imports {
@@ -252,7 +256,7 @@ func rawFlockOwnerInventory(repoRoot string) (map[string]int, error) {
 
 		info := &types.Info{Uses: map[*ast.Ident]types.Object{}}
 		config := types.Config{
-			Importer: ownershipTestImporter{},
+			Importer: ownershipTestImporter{fallback: fallback},
 			Error:    func(error) {},
 		}
 		_, _ = config.Check(file.Name.Name, fset, []*ast.File{file}, info)
@@ -464,11 +468,13 @@ func compareOwnerInventory(got, want map[string]int) error {
 	return nil
 }
 
-type ownershipTestImporter struct{}
+type ownershipTestImporter struct {
+	fallback types.Importer
+}
 
-func (ownershipTestImporter) Import(path string) (*types.Package, error) {
+func (i ownershipTestImporter) Import(path string) (*types.Package, error) {
 	if path != flockImportPath {
-		return importer.Default().Import(path)
+		return i.fallback.Import(path)
 	}
 	pkg := types.NewPackage(path, "flock")
 	flockType := types.NewNamed(types.NewTypeName(token.NoPos, pkg, "Flock", nil), types.NewStruct(nil, nil), nil)
