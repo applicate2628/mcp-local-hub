@@ -494,7 +494,11 @@ def stats_body_counts_with_background(stats: OrderedDict[int, dict[str, float]])
 
 
 def choose_stats(
-    results_dir: Path, candidate: MeshCandidate, explicit_stats: str | None
+    results_dir: Path,
+    candidate: MeshCandidate,
+    explicit_stats: str | None,
+    *,
+    prefer_sibling: bool = False,
 ) -> tuple[Path | None, OrderedDict[int, dict[str, float]] | None]:
     if explicit_stats:
         path = Path(explicit_stats).resolve()
@@ -520,6 +524,10 @@ def choose_stats(
             or stats_body_counts_with_background(stats) == candidate.body_counts
             or stats_body_counts(stats) == candidate_counts_without_background
         ):
+            if prefer_sibling and path == sibling:
+                # Prefer colocated stats over a cross-directory mtime heuristic.
+                # Strict export still requires the full metric comparison.
+                return path, stats
             matches.append((path, stats))
 
     if matches:
@@ -1147,7 +1155,9 @@ def extract_solver_mesh(
             str(plot_cache) if plot_cache else (str(plot_from_project) if plot_from_project else None)
         )
         candidate = choose_mesh_candidate(results_dir, explicit_plot)
-    stats_path, current_stats = choose_stats(results_dir, candidate, str(stats) if stats else None)
+    stats_path, current_stats = choose_stats(
+        results_dir, candidate, str(stats) if stats else None, prefer_sibling=require_validation_pass
+    )
     if current_stats is None and not allow_unvalidated:
         raise FileNotFoundError(
             "No matching current.stats file found. Use --stats PATH or --allow-unvalidated."

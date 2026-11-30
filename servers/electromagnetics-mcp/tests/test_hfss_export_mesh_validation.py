@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import csv
+import os
 from collections import Counter
 from pathlib import Path
 from types import SimpleNamespace
@@ -82,3 +83,31 @@ def test_default_extractor_retains_metric_failure_diagnostics(
     with Path(exported["validation_path"]).open(newline="") as stream:
         failures = [row["metric"] for row in csv.DictReader(stream) if row["status"] == "FAIL"]
         assert failures == ["min_max_edge"]
+
+
+@pytest.mark.parametrize("sibling_count", [1, 2])
+def test_hfss_export_prefers_matching_sibling_stats(
+    tmp_path: Path,
+    saved_mesh: tuple[Path, Path, dict[str, float]],
+    sibling_count: int,
+) -> None:
+    results, sibling, metrics = saved_mesh
+    nested = results / "other.cmesh"
+    nested.mkdir()
+    foreign = nested / "current.stats"
+    foreign_metrics = dict(metrics)
+    if sibling_count == 1:
+        foreign_metrics["min_max_edge"] *= 2
+    sibling_metrics = dict(metrics, count=sibling_count)
+    for path, values, modified in (
+        (sibling, sibling_metrics, 1_600_000_000),
+        (foreign, foreign_metrics, 1_600_000_060),
+    ):
+        path.write_text("10 " + " ".join(str(values[key]) for key in METRICS) + "\n", encoding="ascii")
+        os.utime(path, (modified, modified))
+
+    # The standalone extractor keeps its original discovery/diagnostics.
+    cli_result = mesh.extract_solver_mesh(results, out_dir=tmp_path / "cli", no_sections=True)
+    assert cli_result["validation_pass"] == (sibling_count == 2)
+    exported = hfss.hfss_export_mesh("synthetic-saved-job")
+    assert exported["manifest"]["path"] == "hfss_mesh_manifest.json"
