@@ -9,7 +9,9 @@ import struct
 import sys
 from collections import Counter, OrderedDict
 from dataclasses import dataclass
+from io import StringIO
 from pathlib import Path
+from typing import TextIO
 
 import numpy as np
 
@@ -803,7 +805,29 @@ def write_validation(
     path: Path,
     actual: dict[int, dict[str, float]],
     expected: OrderedDict[int, dict[str, float]] | None,
+    *,
+    require_pass: bool = False,
 ) -> bool:
+    if require_pass:
+        # Reject before replacing any previously accepted output.
+        with StringIO(newline="") as buffer:
+            if not _write_validation_rows(buffer, actual, expected):
+                raise RuntimeError(
+                    "hfss_mesh_validation_failed: saved mesh metrics do not match current.stats"
+                )
+            with path.open("w", newline="") as stream:
+                stream.write(buffer.getvalue())
+        return True
+    with path.open("w", newline="") as stream:
+        return _write_validation_rows(stream, actual, expected)
+
+
+def _write_validation_rows(
+    stream: TextIO,
+    actual: dict[int, dict[str, float]],
+    expected: OrderedDict[int, dict[str, float]] | None,
+) -> bool:
+    writer = csv.writer(stream)
     fields = [
         "count",
         "min_max_edge",
@@ -815,41 +839,37 @@ def write_validation(
         "std_volume",
     ]
     if expected is None:
-        with path.open("w", newline="") as f:
-            writer = csv.writer(f)
-            writer.writerow(["status", "reason"])
-            writer.writerow(["SKIPPED", "No matching current.stats file found"])
+        writer.writerow(["status", "reason"])
+        writer.writerow(["SKIPPED", "No matching current.stats file found"])
         return False
 
     all_pass = True
-    with path.open("w", newline="") as f:
-        writer = csv.writer(f)
-        writer.writerow(["body_id", "metric", "actual", "expected", "relative_error", "status"])
-        for body_id in sorted(actual):
-            if body_id not in expected:
-                all_pass = False
-                writer.writerow([body_id, "body_id", body_id, "", "", "FAIL"])
-                continue
-            for field in fields:
-                actual_value = actual[body_id][field]
-                expected_value = expected[body_id][field]
-                if field == "count":
-                    passed = int(actual_value) == int(expected_value)
-                    error = 0.0 if passed else 1.0
-                else:
-                    error = rel_error(float(actual_value), float(expected_value))
-                    passed = error <= 1e-4
-                all_pass = all_pass and passed
-                writer.writerow(
-                    [
-                        body_id,
-                        field,
-                        actual_value,
-                        expected_value,
-                        error,
-                        "PASS" if passed else "FAIL",
-                    ]
-                )
+    writer.writerow(["body_id", "metric", "actual", "expected", "relative_error", "status"])
+    for body_id in sorted(actual):
+        if body_id not in expected:
+            all_pass = False
+            writer.writerow([body_id, "body_id", body_id, "", "", "FAIL"])
+            continue
+        for field in fields:
+            actual_value = actual[body_id][field]
+            expected_value = expected[body_id][field]
+            if field == "count":
+                passed = int(actual_value) == int(expected_value)
+                error = 0.0 if passed else 1.0
+            else:
+                error = rel_error(float(actual_value), float(expected_value))
+                passed = error <= 1e-4
+            all_pass = all_pass and passed
+            writer.writerow(
+                [
+                    body_id,
+                    field,
+                    actual_value,
+                    expected_value,
+                    error,
+                    "PASS" if passed else "FAIL",
+                ]
+            )
     return all_pass
 
 
@@ -1116,6 +1136,8 @@ def extract_solver_mesh(
     no_sections: bool = False,
     allow_unvalidated: bool = False,
     exclude_background: bool = False,
+    *,
+    require_validation_pass: bool = False,
 ) -> dict[str, object]:
     results_dir, plot_from_project = resolve_project_path(str(project))
     if mesh_cache:
@@ -1147,7 +1169,9 @@ def extract_solver_mesh(
         coords, connectivity, body_ids, exclude_background=exclude_background
     )
     actual_stats = tet_quality_by_body(coords, connectivity, body_ids)
-    validation_pass = write_validation(validation_path, actual_stats, current_stats)
+    validation_pass = write_validation(
+        validation_path, actual_stats, current_stats, require_pass=require_validation_pass
+    )
 
     hfss_stats_path = Path(hfss_stats).resolve() if hfss_stats else None
     body_names = parse_body_names(hfss_stats_path, current_stats)
