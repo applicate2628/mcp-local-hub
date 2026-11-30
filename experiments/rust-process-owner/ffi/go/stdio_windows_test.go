@@ -5,6 +5,7 @@ package caller
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -158,22 +159,129 @@ func TestStdioSharedOutputUsesOneUnderlyingFilePosition(t *testing.T) {
 	assertBytes(t, filepath.Join(dir, "output.bin"), want)
 }
 
+// pipeEOFReader retains one original reader and one endpoint-close attempt.
+// A timed-out read stays failed even if cleanup later completes. Incomplete
+// cleanup is reported explicitly; the native test-process owner is the backstop.
+type pipeEOFReader struct {
+	closeFile                     func() error
+	readDone, closeDone           chan error
+	readReceived, closeReceived   bool
+	readErr, closeErr             error
+	workDeadline, cleanupDeadline time.Time
+	timedOut, cleanupTimedOut     bool
+}
+
+var errPipeEOFTimeout = errors.New("pipe EOF watchdog expired")
+
+func ownPipeEOFReader(t *testing.T, file *os.File) *pipeEOFReader {
+	t.Helper()
+	reader := &pipeEOFReader{closeFile: file.Close}
+	t.Cleanup(func() {
+		if err := reader.closeAndReceive(3 * time.Second); err != nil {
+			t.Errorf("owned EOF cleanup: %v", err)
+		}
+	})
+	return reader
+}
+
+func (r *pipeEOFReader) start(work func() error) {
+	r.readDone = make(chan error, 1)
+	go func() { r.readDone <- work() }()
+}
+
+func (r *pipeEOFReader) await(workBudget, cleanupBudget time.Duration) error {
+	// This bounds receipt of the original result, not its physical I/O finish.
+	r.workDeadline = time.Now().Add(workBudget)
+	timer := time.NewTimer(time.Until(r.workDeadline))
+	defer timer.Stop()
+	select {
+	case r.readErr = <-r.readDone:
+		r.readReceived = true
+		if time.Now().Before(r.workDeadline) {
+			return r.readErr
+		}
+	case <-timer.C:
+	}
+	r.timedOut = true
+	return errors.Join(errPipeEOFTimeout, r.closeAndReceive(cleanupBudget))
+}
+
+func (r *pipeEOFReader) closeAndReceive(budget time.Duration) error {
+	if r.closeDone == nil {
+		r.cleanupDeadline = time.Now().Add(budget)
+		r.closeDone = make(chan error, 1)
+		go func() { r.closeDone <- r.closeFile() }()
+	}
+	readDone, closeDone := r.readDone, r.closeDone
+	if r.readReceived {
+		readDone = nil
+	}
+	if r.closeReceived {
+		closeDone = nil
+	}
+	if (readDone != nil || closeDone != nil) && !time.Now().Before(r.cleanupDeadline) {
+		r.cleanupTimedOut = true
+	}
+	// Late original results may still be received physically, but neither a
+	// repeated call nor a ready channel erases the expired cleanup deadline.
+	select {
+	case r.readErr = <-readDone:
+		r.readReceived, readDone = true, nil
+		if !time.Now().Before(r.cleanupDeadline) {
+			r.cleanupTimedOut = true
+		}
+	default:
+	}
+	select {
+	case r.closeErr = <-closeDone:
+		r.closeReceived, closeDone = true, nil
+		if !time.Now().Before(r.cleanupDeadline) {
+			r.cleanupTimedOut = true
+		}
+	default:
+	}
+	timer := time.NewTimer(time.Until(r.cleanupDeadline))
+	defer timer.Stop()
+	for (readDone != nil || closeDone != nil) && !r.cleanupTimedOut {
+		select {
+		case r.readErr = <-readDone:
+			r.readReceived, readDone = true, nil
+			if !time.Now().Before(r.cleanupDeadline) {
+				r.cleanupTimedOut = true
+			}
+		case r.closeErr = <-closeDone:
+			r.closeReceived, closeDone = true, nil
+			if !time.Now().Before(r.cleanupDeadline) {
+				r.cleanupTimedOut = true
+			}
+		case <-timer.C:
+			r.cleanupTimedOut = true
+		}
+	}
+	if r.cleanupTimedOut {
+		return errors.Join(fmt.Errorf("EOF cleanup deadline exceeded: reader_started=%t reader_received=%t close_received=%t",
+			r.readDone != nil, r.readReceived, r.closeReceived), r.readErr, r.closeErr)
+	}
+	return errors.Join(r.readErr, r.closeErr)
+}
+
 // Native synchronous anonymous pipe. The ordinary Go os.Pipe async profile is a
 // different qualification; this test does not infer it from file-type equality.
-func synchronousPipe(t *testing.T) (*os.File, *os.File) {
+func synchronousPipe(t *testing.T) (*os.File, *os.File, *pipeEOFReader) {
 	t.Helper()
 	var r, w syscall.Handle
 	if e := syscall.CreatePipe(&r, &w, nil, 0); e != nil {
 		t.Fatal(e)
 	}
 	reader, writer := os.NewFile(uintptr(r), "owned-pipe-reader"), os.NewFile(uintptr(w), "owned-pipe-writer")
-	t.Cleanup(func() { _ = reader.Close(); _ = writer.Close() })
-	return reader, writer
+	ownedReader := ownPipeEOFReader(t, reader)
+	t.Cleanup(func() { _ = writer.Close() })
+	return reader, writer, ownedReader
 }
 func TestStdioPipeEOFHasNoHiddenParentWriter(t *testing.T) {
 	lib, child, dir := setup(t)
 	s := streamFiles(t, dir)
-	r, w := synchronousPipe(t)
+	r, w, reader := synchronousPipe(t)
 	s.Stdout = w
 	o, _, e := lib.NewWithStdio(child, dir, []string{"stdio", filepath.Join(dir, "proof")}, nil, s)
 	if o != nil {
@@ -189,25 +297,15 @@ func TestStdioPipeEOFHasNoHiddenParentWriter(t *testing.T) {
 		t.Fatal(e)
 	}
 	assertStreamFinish(t, o)
-	done := make(chan error, 1)
-	go func() {
+	reader.start(func() error {
 		b, err := io.ReadAll(io.LimitReader(r, 4097))
 		if err == nil && !bytes.Equal(b, streamBytes) {
 			err = errors.New("pipe payload mismatch")
 		}
-		done <- err
-	}()
-	timer := time.NewTimer(3 * time.Second)
-	defer timer.Stop()
-	select {
-	case e = <-done:
-		if e != nil {
-			t.Fatal(e)
-		}
-	case <-timer.C:
-		_ = r.Close()
-		e = <-done
-		t.Fatalf("EOF held open by a parent handle: %v", e)
+		return err
+	})
+	if e = reader.await(3*time.Second, 3*time.Second); e != nil {
+		t.Fatalf("pipe EOF: %v", e)
 	}
 }
 func TestStdioDenialAndNativeFailureKeepSourceFiles(t *testing.T) {
@@ -468,7 +566,8 @@ func TestStdioGoPipesCarryBinaryInputAndReachEOF(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	t.Cleanup(func() { _ = outReader.Close(); _ = outWriter.Close() })
+	reader := ownPipeEOFReader(t, outReader)
+	t.Cleanup(func() { _ = outWriter.Close() })
 	// Deliberately bounded below the pipe capacity: this qualifies actual Go
 	// pipe handles without pretending to be a general concurrent I/O pump.
 	if _, e = inWriter.Write(streamBytes); e != nil {
@@ -497,25 +596,15 @@ func TestStdioGoPipesCarryBinaryInputAndReachEOF(t *testing.T) {
 		t.Fatal(e)
 	}
 	assertStreamFinish(t, owner)
-	done := make(chan error, 1)
-	go func() {
+	reader.start(func() error {
 		got, err := io.ReadAll(io.LimitReader(outReader, 4097))
 		if err == nil && !bytes.Equal(got, streamBytes) {
 			err = errors.New("Go pipe bytes changed")
 		}
-		done <- err
-	}()
-	timer := time.NewTimer(3 * time.Second)
-	defer timer.Stop()
-	select {
-	case e = <-done:
-		if e != nil {
-			t.Fatal(e)
-		}
-	case <-timer.C:
-		_ = outReader.Close()
-		e = <-done
-		t.Fatalf("Go pipe did not reach EOF: %v", e)
+		return err
+	})
+	if e = reader.await(3*time.Second, 3*time.Second); e != nil {
+		t.Fatalf("Go pipe EOF: %v", e)
 	}
 	assertBytes(t, filepath.Join(dir, "error.bin"), streamError)
 }

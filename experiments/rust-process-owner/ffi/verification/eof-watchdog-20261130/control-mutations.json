@@ -1,0 +1,81 @@
+{
+  "schema": "gt3-control-source-mutations-v1",
+  "base_head": "b5526b62d50a58eeece1075c1dfcbcee9234c2da",
+  "v1_old_order": {
+    "definition": "V1 candidate scaffolding with only await changed to synchronous endpoint Close followed by bare original receive. Not the pristine old whole head.",
+    "candidate_source": {
+      "bytes": 16414,
+      "sha256": "d6d74829544fe1596e0fc9c1d3adbb349dd6c6654ef6cddbe3a7d8748075ab33"
+    },
+    "baseline_source": {
+      "bytes": 16730,
+      "sha256": "8584aed9c38c04cd3196d88030bc46e55d8be18686810d5f1b5ea1b04e1c522c"
+    },
+    "region_start": "func (r *pipeEOFReader) await(",
+    "region_end": "\nfunc (r *pipeEOFReader) closeAndReceive(",
+    "candidate_region": {
+      "text": "func (r *pipeEOFReader) await(workBudget, cleanupBudget time.Duration) error {\n\ttimer := time.NewTimer(workBudget)\n\tdefer timer.Stop()\n\tselect {\n\tcase r.readErr = <-r.readDone:\n\t\tr.readReceived = true\n\t\treturn r.readErr\n\tcase <-timer.C:\n\t\tr.timedOut = true\n\t\treturn errors.Join(errPipeEOFTimeout, r.closeAndReceive(cleanupBudget))\n\t}\n}\n",
+      "bytes": 336,
+      "sha256": "bd2f9042a72ee953165a446dd00ff11b6a681a98c3a6ec456323e64a9a83df70"
+    },
+    "baseline_region": {
+      "text": "func (r *pipeEOFReader) await(workBudget, cleanupBudget time.Duration) error {\n\ttimer := time.NewTimer(workBudget)\n\tdefer timer.Stop()\n\tselect {\n\tcase r.readErr = <-r.readDone:\n\t\tr.readReceived = true\n\t\treturn r.readErr\n\tcase <-timer.C:\n\t\tr.timedOut = true\n\t\t// Qualification adapter for the exact preimage timeout order:\n\t\t// endpoint.Close(), then the bare receive from the original done.\n\t\tr.cleanupDeadline = time.Now().Add(cleanupBudget)\n\t\tr.closeDone = make(chan error, 1)\n\t\tr.closeErr = r.closeFile()\n\t\tr.closeReceived = true\n\t\tr.readErr = <-r.readDone\n\t\tr.readReceived = true\n\t\treturn errors.Join(errPipeEOFTimeout, r.readErr, r.closeErr)\n\t}\n}\n",
+      "bytes": 652,
+      "sha256": "d594654809020647d60207b24bb8cc00aa4440c2c19f52212247bf3874c0d46f"
+    },
+    "preimage_fragments": [
+      "_ = r.Close()\n\t\te = <-done",
+      "_ = outReader.Close()\n\t\te = <-done"
+    ]
+  },
+  "v3_first_repair": {
+    "definition": "Final scaffolding with the exact V1 await and closeAndReceive bodies; final diagnostic fields are unused there. Not the pristine whole V1 package.",
+    "candidate_source": {
+      "bytes": 17123,
+      "sha256": "fd0687135a12d3e822254097d4dcdd8c432031a796e1a0060471d8848efd3c3a"
+    },
+    "baseline_source": {
+      "bytes": 16426,
+      "sha256": "47f718255cf23edc7c54fe15173aba1e944ffec13260a838cc0fd6cc53f5c351"
+    },
+    "region_start": "func (r *pipeEOFReader) await(",
+    "region_end": "\n// Native synchronous anonymous pipe.",
+    "candidate_region_sha256": "60d8cc1a76c192ee6d0d8351d1b7a802809966b44e44e14ccba6b505cc7a252b",
+    "baseline_region": {
+      "text": "func (r *pipeEOFReader) await(workBudget, cleanupBudget time.Duration) error {\n\ttimer := time.NewTimer(workBudget)\n\tdefer timer.Stop()\n\tselect {\n\tcase r.readErr = <-r.readDone:\n\t\tr.readReceived = true\n\t\treturn r.readErr\n\tcase <-timer.C:\n\t\tr.timedOut = true\n\t\treturn errors.Join(errPipeEOFTimeout, r.closeAndReceive(cleanupBudget))\n\t}\n}\n\nfunc (r *pipeEOFReader) closeAndReceive(budget time.Duration) error {\n\tif r.closeDone == nil {\n\t\tr.cleanupDeadline = time.Now().Add(budget)\n\t\tr.closeDone = make(chan error, 1)\n\t\tgo func() { r.closeDone <- r.closeFile() }()\n\t}\n\treadDone, closeDone := r.readDone, r.closeDone\n\tif r.readReceived {\n\t\treadDone = nil\n\t}\n\tif r.closeReceived {\n\t\tcloseDone = nil\n\t}\n\t// Receive already returned work before consulting an expired deadline.\n\t// Re-entry never repeats Close or grants a new cleanup interval.\n\tselect {\n\tcase r.readErr = <-readDone:\n\t\tr.readReceived, readDone = true, nil\n\tdefault:\n\t}\n\tselect {\n\tcase r.closeErr = <-closeDone:\n\t\tr.closeReceived, closeDone = true, nil\n\tdefault:\n\t}\n\ttimer := time.NewTimer(time.Until(r.cleanupDeadline))\n\tdefer timer.Stop()\n\tfor readDone != nil || closeDone != nil {\n\t\tselect {\n\t\tcase r.readErr = <-readDone:\n\t\t\tr.readReceived, readDone = true, nil\n\t\tcase r.closeErr = <-closeDone:\n\t\t\tr.closeReceived, closeDone = true, nil\n\t\tcase <-timer.C:\n\t\t\treturn errors.Join(fmt.Errorf(\"EOF cleanup deadline exceeded: reader_started=%t reader_received=%t close_received=%t\",\n\t\t\t\tr.readDone != nil, r.readReceived, r.closeReceived), r.readErr, r.closeErr)\n\t\t}\n\t}\n\treturn errors.Join(r.readErr, r.closeErr)\n}\n",
+      "bytes": 1570,
+      "sha256": "b1274ea9dd1ce8b62da5f814a78bd431216fdf58e833eccb8d972069286df3f3"
+    }
+  },
+  "oracles": {
+    "v1": {
+      "bytes": 5411,
+      "sha256": "2f1b190a32ce6a7fb6c79a8141895beee06d0eb00856953f5703456950083be2"
+    },
+    "v3": {
+      "bytes": 7888,
+      "sha256": "8c742b9fb99d1a780d47d9ebfd32dc0de605fc2eab20c0c8c7380ce2f6323de0"
+    },
+    "v1_derivation": "oracle.go.txt bytes before '// Zero work budget', remove terminal LF bytes then append one LF; exact byte equality checked."
+  },
+  "original_generation_scripts": [
+    {
+      "name": "c631-gt3-controls-preparation-20261130-audit-c-v1.py",
+      "pin": {
+        "bytes": 3181,
+        "sha256": "4a638f4dce64241ecf1c234c2040ca4992246d8883d1a20776ffd0c2147a69d9"
+      }
+    },
+    {
+      "name": "c631-gt3-controls-preparation-20261130-audit-c-v3.py",
+      "pin": {
+        "bytes": 3037,
+        "sha256": "96678c3c8be3259d4590c5cdde8386ef5ccca7cef19a6ffac582879faff5f82d"
+      }
+    }
+  ],
+  "controlled_failure_limits": [
+    "Held close/reader completion is not an induced spontaneous kernel failure.",
+    "Ready-both uses constructed result channels; work-arm selection is nondeterministic; cleanup ready pair is deterministic."
+  ]
+}

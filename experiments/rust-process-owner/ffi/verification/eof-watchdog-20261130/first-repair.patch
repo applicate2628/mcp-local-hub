@@ -1,0 +1,150 @@
+diff --git a/experiments/rust-process-owner/ffi/go/stdio_windows_test.go b/experiments/rust-process-owner/ffi/go/stdio_windows_test.go
+--- a/experiments/rust-process-owner/ffi/go/stdio_windows_test.go
++++ b/experiments/rust-process-owner/ffi/go/stdio_windows_test.go
+@@ -7,0 +8 @@ import (
++	"fmt"
+@@ -160,0 +162,84 @@ func TestStdioSharedOutputUsesOneUnderlyingFilePosition(t *testing.T) {
++// pipeEOFReader retains one original reader and one endpoint-close attempt.
++// A timed-out read stays failed even if cleanup later completes. Incomplete
++// cleanup is reported explicitly; the native test-process owner is the backstop.
++type pipeEOFReader struct {
++	closeFile                   func() error
++	readDone, closeDone         chan error
++	readReceived, closeReceived bool
++	readErr, closeErr           error
++	cleanupDeadline             time.Time
++	timedOut                    bool
++}
++
++var errPipeEOFTimeout = errors.New("pipe EOF watchdog expired")
++
++func ownPipeEOFReader(t *testing.T, file *os.File) *pipeEOFReader {
++	t.Helper()
++	reader := &pipeEOFReader{closeFile: file.Close}
++	t.Cleanup(func() {
++		if err := reader.closeAndReceive(3 * time.Second); err != nil {
++			t.Errorf("owned EOF cleanup: %v", err)
++		}
++	})
++	return reader
++}
++
++func (r *pipeEOFReader) start(work func() error) {
++	r.readDone = make(chan error, 1)
++	go func() { r.readDone <- work() }()
++}
++
++func (r *pipeEOFReader) await(workBudget, cleanupBudget time.Duration) error {
++	timer := time.NewTimer(workBudget)
++	defer timer.Stop()
++	select {
++	case r.readErr = <-r.readDone:
++		r.readReceived = true
++		return r.readErr
++	case <-timer.C:
++		r.timedOut = true
++		return errors.Join(errPipeEOFTimeout, r.closeAndReceive(cleanupBudget))
++	}
++}
++
++func (r *pipeEOFReader) closeAndReceive(budget time.Duration) error {
++	if r.closeDone == nil {
++		r.cleanupDeadline = time.Now().Add(budget)
++		r.closeDone = make(chan error, 1)
++		go func() { r.closeDone <- r.closeFile() }()
++	}
++	readDone, closeDone := r.readDone, r.closeDone
++	if r.readReceived {
++		readDone = nil
++	}
++	if r.closeReceived {
++		closeDone = nil
++	}
++	// Receive already returned work before consulting an expired deadline.
++	// Re-entry never repeats Close or grants a new cleanup interval.
++	select {
++	case r.readErr = <-readDone:
++		r.readReceived, readDone = true, nil
++	default:
++	}
++	select {
++	case r.closeErr = <-closeDone:
++		r.closeReceived, closeDone = true, nil
++	default:
++	}
++	timer := time.NewTimer(time.Until(r.cleanupDeadline))
++	defer timer.Stop()
++	for readDone != nil || closeDone != nil {
++		select {
++		case r.readErr = <-readDone:
++			r.readReceived, readDone = true, nil
++		case r.closeErr = <-closeDone:
++			r.closeReceived, closeDone = true, nil
++		case <-timer.C:
++			return errors.Join(fmt.Errorf("EOF cleanup deadline exceeded: reader_started=%t reader_received=%t close_received=%t",
++				r.readDone != nil, r.readReceived, r.closeReceived), r.readErr, r.closeErr)
++		}
++	}
++	return errors.Join(r.readErr, r.closeErr)
++}
++
+@@ -163 +248 @@ func TestStdioSharedOutputUsesOneUnderlyingFilePosition(t *testing.T) {
+-func synchronousPipe(t *testing.T) (*os.File, *os.File) {
++func synchronousPipe(t *testing.T) (*os.File, *os.File, *pipeEOFReader) {
+@@ -170,2 +255,3 @@ func synchronousPipe(t *testing.T) (*os.File, *os.File) {
+-	t.Cleanup(func() { _ = reader.Close(); _ = writer.Close() })
+-	return reader, writer
++	ownedReader := ownPipeEOFReader(t, reader)
++	t.Cleanup(func() { _ = writer.Close() })
++	return reader, writer, ownedReader
+@@ -176 +262 @@ func TestStdioPipeEOFHasNoHiddenParentWriter(t *testing.T) {
+-	r, w := synchronousPipe(t)
++	r, w, reader := synchronousPipe(t)
+@@ -192,2 +278 @@ func TestStdioPipeEOFHasNoHiddenParentWriter(t *testing.T) {
+-	done := make(chan error, 1)
+-	go func() {
++	reader.start(func() error {
+@@ -198,13 +283,4 @@ func TestStdioPipeEOFHasNoHiddenParentWriter(t *testing.T) {
+-		done <- err
+-	}()
+-	timer := time.NewTimer(3 * time.Second)
+-	defer timer.Stop()
+-	select {
+-	case e = <-done:
+-		if e != nil {
+-			t.Fatal(e)
+-		}
+-	case <-timer.C:
+-		_ = r.Close()
+-		e = <-done
+-		t.Fatalf("EOF held open by a parent handle: %v", e)
++		return err
++	})
++	if e = reader.await(3*time.Second, 3*time.Second); e != nil {
++		t.Fatalf("pipe EOF: %v", e)
+@@ -471 +547,2 @@ func TestStdioGoPipesCarryBinaryInputAndReachEOF(t *testing.T) {
+-	t.Cleanup(func() { _ = outReader.Close(); _ = outWriter.Close() })
++	reader := ownPipeEOFReader(t, outReader)
++	t.Cleanup(func() { _ = outWriter.Close() })
+@@ -500,2 +577 @@ func TestStdioGoPipesCarryBinaryInputAndReachEOF(t *testing.T) {
+-	done := make(chan error, 1)
+-	go func() {
++	reader.start(func() error {
+@@ -506,13 +582,4 @@ func TestStdioGoPipesCarryBinaryInputAndReachEOF(t *testing.T) {
+-		done <- err
+-	}()
+-	timer := time.NewTimer(3 * time.Second)
+-	defer timer.Stop()
+-	select {
+-	case e = <-done:
+-		if e != nil {
+-			t.Fatal(e)
+-		}
+-	case <-timer.C:
+-		_ = outReader.Close()
+-		e = <-done
+-		t.Fatalf("Go pipe did not reach EOF: %v", e)
++		return err
++	})
++	if e = reader.await(3*time.Second, 3*time.Second); e != nil {
++		t.Fatalf("Go pipe EOF: %v", e)
