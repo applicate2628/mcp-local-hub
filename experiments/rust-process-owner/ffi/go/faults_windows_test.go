@@ -31,8 +31,9 @@ func TestCorruptCreateRetainsTransferredOwner(t *testing.T) {
 	}
 }
 func TestCorruptReleasePreservesDeallocationFact(t *testing.T) {
-	if os.Getenv("MCPHUB_FFI_FAULT") != "release-metadata" {
-		t.Fatal("explicit release-metadata fault artifact required")
+	mode := os.Getenv("MCPHUB_FFI_FAULT")
+	if mode != "release-metadata" && mode != "release-native-zero" {
+		t.Fatal("explicit release-response fault artifact required")
 	}
 	l, child, dir, closeLibrary := setupWithClose(t)
 	o, _, err := l.New(child, dir, []string{"exit", filepath.Join(dir, "released"), "0", "x"})
@@ -47,8 +48,15 @@ func TestCorruptReleasePreservesDeallocationFact(t *testing.T) {
 	if err != nil || out.State != complete {
 		t.Fatalf("finish: %+v %v", out, err)
 	}
-	if err = o.Release(); err == nil {
-		t.Fatal("negative DLL did not corrupt release metadata")
+	err = o.Release()
+	if err == nil {
+		t.Fatal("negative DLL did not inject the release-response failure")
+	}
+	if mode == "release-native-zero" {
+		var call *CallError
+		if errors.Is(err, ErrInvalidOutcome) || !errors.As(err, &call) || call.Status != nativeFailure || call.Native != 0 {
+			t.Fatalf("native-zero release response lost its status or raw code: %v", err)
+		}
 	}
 	if err = o.Release(); err != nil {
 		t.Fatal("cleared native pointer was reused")

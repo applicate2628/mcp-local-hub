@@ -12,7 +12,8 @@ var ErrInvalidOutcome = errors.New("invalid native outcome")
 
 // outcomeViolation validates the fixed ABI1 value contract after layout is
 // checked. Unused fields are canonically zero, as initialized by the Rust ABI.
-// All callers share this check; no alternate decoder or state registry exists.
+// Status and CleanupMask preserve failure presence independently of a raw zero
+// native code. All callers share this check; no alternate state registry exists.
 func outcomeViolation(status uint32, v Outcome) string {
 	switch {
 	case status > notSettled:
@@ -23,8 +24,6 @@ func outcomeViolation(status uint32, v Outcome) string {
 		return "unknown observation flags"
 	case v.CleanupMask & ^uint32(7) != 0:
 		return "unknown cleanup slots"
-	case status == nativeFailure && v.NativeError == 0:
-		return "native failure without its code"
 	case status != nativeFailure && v.NativeError != 0:
 		return "native code without native-failure status"
 	case v.Flags&1 == 0 && v.RootExit != 0:
@@ -43,8 +42,8 @@ func outcomeViolation(status uint32, v Outcome) string {
 		return "cleanup failures outside cleanup-failed state"
 	}
 	for i, code := range v.CleanupCodes {
-		if (v.CleanupMask&(1<<i) != 0) != (code != 0) {
-			return "cleanup slot and error code disagree"
+		if v.CleanupMask&(1<<i) == 0 && code != 0 {
+			return "cleanup code without a failed slot"
 		}
 	}
 	return ""

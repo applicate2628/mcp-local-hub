@@ -85,11 +85,11 @@ func TestOutcomeRejectsContradictoryMetadata(t *testing.T) {
 	}{
 		"unknown-state": {}, "unknown-flags": {}, "missing-root": {},
 		"unflagged-root": {}, "unflagged-active": {}, "live-terminal": {},
-		"cleanup-on-complete": {}, "cleanup-empty": {}, "cleanup-no-code": {},
+		"cleanup-on-complete": {}, "cleanup-empty": {},
 		"cleanup-stray-code": {}, "cleanup-unknown-bit": {}, "native-on-success": {},
 		"finish-unknown": {}, "unknown-status": {99, 0},
-		"native-no-code": {nativeFailure, 0}, "native-invalid-flags": {nativeFailure, 87},
-		"bad-layout-native": {nativeFailure, 0},
+		"native-invalid-flags": {nativeFailure, 87},
+		"bad-layout-native":    {nativeFailure, 0},
 	}
 	expected, ok := cases[mode]
 	if !ok {
@@ -118,9 +118,17 @@ func TestOutcomeRejectsContradictoryMetadata(t *testing.T) {
 
 func TestOutcomePreservesValidCleanupReport(t *testing.T) {
 	mode := os.Getenv("MCPHUB_FFI_OUTCOME_CASE")
-	n, err := strconv.Atoi(strings.TrimPrefix(mode, "valid-cleanup-"))
+	zeroCodes := strings.HasPrefix(mode, "valid-zero-cleanup-") || mode == "cleanup-no-code"
+	maskText := strings.TrimPrefix(mode, "valid-cleanup-")
+	if zeroCodes {
+		maskText = strings.TrimPrefix(mode, "valid-zero-cleanup-")
+	}
+	if mode == "cleanup-no-code" {
+		maskText = "1"
+	}
+	n, err := strconv.Atoi(maskText)
 	if err != nil || n < 1 || n > 7 {
-		t.Fatal("explicit valid-cleanup test DLL required")
+		t.Fatal("explicit valid-cleanup or valid-zero-cleanup test DLL required")
 	}
 	for _, form := range []string{"finite", "context"} {
 		t.Run(form, func(t *testing.T) {
@@ -131,15 +139,44 @@ func TestOutcomePreservesValidCleanupReport(t *testing.T) {
 			}
 			for i, code := range out.CleanupCodes {
 				want := int32(0)
-				if n&(1<<i) != 0 {
+				if n&(1<<i) != 0 && !zeroCodes {
 					want = int32(5 + i)
 				}
 				if code != want {
 					t.Errorf("close slot %d: got%d want%d", i, code, want)
 				}
 			}
+			again, againErr := faultFinish(t, o, form)
+			if againErr != nil || again != out {
+				t.Errorf("cached terminal result changed: %+v %v", again, againErr)
+			}
 			// Only the serialized observation is changed. Normal Release deliberately
 			// reports the real kernel-success state; this is not a kernel fault test.
+			checkOutcomeCustody(t, lib, o, marker, closeLibrary)
+		})
+	}
+}
+
+func TestOutcomePreservesNativeZeroFailure(t *testing.T) {
+	if os.Getenv("MCPHUB_FFI_OUTCOME_CASE") != "native-no-code" {
+		t.Fatal("explicit native-zero serialized-response fixture required")
+	}
+	for _, form := range []string{"finite", "context"} {
+		t.Run(form, func(t *testing.T) {
+			lib, o, marker, closeLibrary := outcomeFixture(t)
+			out, err := faultFinish(t, o, form)
+			var call *CallError
+			if errors.Is(err, ErrInvalidOutcome) || !errors.As(err, &call) || call.Status != nativeFailure || call.Native != 0 {
+				t.Errorf("native-zero failure lost its status or raw code: %+v %v", out, err)
+			}
+			if out.State != complete || out.Flags&1 == 0 || out.PID == 0 || out.RootExit != 259 || out.NativeError != 0 {
+				t.Errorf("native-zero failure discarded the terminal observation: %+v", out)
+			}
+			again, againErr := faultFinish(t, o, form)
+			var againCall *CallError
+			if again != out || !errors.As(againErr, &againCall) || againCall.Status != nativeFailure || againCall.Native != 0 {
+				t.Errorf("cached native-zero result changed: %+v %v", again, againErr)
+			}
 			checkOutcomeCustody(t, lib, o, marker, closeLibrary)
 		})
 	}

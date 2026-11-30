@@ -31,8 +31,13 @@ enum { MH_UNKNOWN=0, MH_PENDING=1, MH_COMPLETE=2, MH_CLEANUP_FAILED=3 };
 enum { MH_ROOT_KNOWN=1, MH_ACTIVE_KNOWN=2 };
 /* ABI1 outcome values are zero-initialized: inactive fields are zero, known
  * flags are limited to the two bits above, cleanup_mask uses only bits0..2,
- * and a slot is set iff its cleanup code is nonzero. Only MH_NATIVE carries
- * native_error, which must be nonzero. COMPLETE/CLEANUP_FAILED require a known
+ * and each set slot records a failed close independently of its numeric code.
+ * Only MH_NATIVE carries native_error; that status records failure even when
+ * the raw code is zero. An unset cleanup slot must have a zero code, while a
+ * set slot may carry zero. No replacement code is invented. These presence
+ * rules match the original Rust encoder; older strict callers reject zero-code
+ * failures as invalid outcomes, while separately transferred/cleared ownership
+ * remains binding. COMPLETE/CLEANUP_FAILED require a known
  * root exit, nonzero diagnostic pid and no active members. Cleanup codes occur
  * only in CLEANUP_FAILED, with at least one failed slot. MH_OK from finish
  * supplies PENDING/COMPLETE/CLEANUP_FAILED, not UNKNOWN. Validate layout even on

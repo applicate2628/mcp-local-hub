@@ -101,37 +101,35 @@ fn structural_input_rejection_does_not_dereference_null_or_oversized_views() {
 }
 #[test]
 fn bounded_cleanup_encoding_preserves_each_error_and_root_exit() {
-    for mask in 1u32..8 {
-        let failures = ["CloseThread", "CloseProcess", "CloseJob"]
-            .iter()
-            .enumerate()
-            .filter(|(i, _)| mask & (1 << i) != 0)
-            .map(|(i, op)| mcphub_process_owner_spike::NativeFailure {
-                operation: op,
-                code: 5 + i as i32,
-            })
-            .collect();
-        let mut out = Outcome::default();
-        encode_settlement(
-            Settlement::CleanupFailed {
-                root_exit: 259,
-                failures,
-            },
-            &mut out,
-        );
-        assert_eq!(out.state, CLEANUP_FAILED);
-        assert_eq!(out.root_exit, 259);
-        assert_eq!(out.flags, ROOT_KNOWN);
-        assert_eq!(out.cleanup_mask, mask);
-        for i in 0..3 {
-            assert_eq!(
-                out.cleanup_codes[i],
-                if mask & (1 << i) != 0 {
-                    5 + i as i32
-                } else {
-                    0
-                }
+    for codes in [[5, 6, 7], [0, 0, 0], [0, 6, 0]] {
+        for mask in 1u32..8 {
+            let failures = ["CloseThread", "CloseProcess", "CloseJob"]
+                .iter()
+                .enumerate()
+                .filter(|(i, _)| mask & (1 << i) != 0)
+                .map(|(i, op)| mcphub_process_owner_spike::NativeFailure {
+                    operation: op,
+                    code: codes[i],
+                })
+                .collect();
+            let mut out = Outcome::default();
+            encode_settlement(
+                Settlement::CleanupFailed {
+                    root_exit: 259,
+                    failures,
+                },
+                &mut out,
             );
+            assert_eq!(out.state, CLEANUP_FAILED);
+            assert_eq!(out.root_exit, 259);
+            assert_eq!(out.flags, ROOT_KNOWN);
+            assert_eq!(out.cleanup_mask, mask);
+            for i in 0..3 {
+                assert_eq!(
+                    out.cleanup_codes[i],
+                    if mask & (1 << i) != 0 { codes[i] } else { 0 }
+                );
+            }
         }
     }
 }
@@ -149,9 +147,16 @@ fn pending_and_error_encodings_do_not_fabricate_success() {
     assert_eq!(out.flags, ROOT_KNOWN | ACTIVE_KNOWN);
     assert_eq!(out.root_exit, 7);
     assert_eq!(out.active, 1);
-    assert_eq!(failure(&mut out, io::Error::from_raw_os_error(87)), NATIVE);
-    assert_eq!(out.native_error, 87);
-    assert_eq!(out.state, PENDING);
+    for code in [87, 0] {
+        assert_eq!(
+            failure(&mut out, io::Error::from_raw_os_error(code)),
+            NATIVE
+        );
+        assert_eq!(out.native_error, code);
+        assert_eq!(out.state, PENDING);
+        assert_eq!(out.root_exit, 7);
+        assert_eq!(out.active, 1);
+    }
     let mut denied_out = Outcome::default();
     assert_eq!(
         failure(&mut denied_out, io::ErrorKind::PermissionDenied.into()),
@@ -162,12 +167,14 @@ fn pending_and_error_encodings_do_not_fabricate_success() {
 
 #[test]
 fn native_invalid_parameter_code_survives_create_classification() {
-    let mut out = Outcome::default();
-    assert_eq!(
-        create_failure(&mut out, io::Error::from_raw_os_error(87)),
-        NATIVE
-    );
-    assert_eq!(out.native_error, 87);
+    for code in [87, 0] {
+        let mut out = Outcome::default();
+        assert_eq!(
+            create_failure(&mut out, io::Error::from_raw_os_error(code)),
+            NATIVE
+        );
+        assert_eq!(out.native_error, code);
+    }
     let mut local = Outcome::default();
     assert_eq!(
         create_failure(&mut local, io::ErrorKind::InvalidInput.into()),
