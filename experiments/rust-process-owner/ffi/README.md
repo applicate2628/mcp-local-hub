@@ -44,7 +44,7 @@ Go can supply an allow/deny decision, request stop, observe finite settlement, t
 
 The manually maintained [C header](include/owner_v1.h) is small and verified by both C compile-time assertions and Rust layout tests. `mh_version1` negotiates ABI 1; creation carries a version/reserved field and an exact request byte size. Every operation receives an exact output-buffer size. A mismatch is rejected before native work; no forward-layout guessing or variable-sized Rust types cross the boundary.
 
-Existing exports: `mh_create1`, `mh_admit1`, `mh_stop1`, `mh_finish1`, `mh_release1`, and `mh_admit_checked1` / `mh_create_env1` / `mh_create_io1`. The loader continues to require that established ABI1 baseline. `mh_admit_identity1` and `mh_query_identity1` are resolved independently as optional exports and share a separately versioned [identity header](include/identity_v1.h); an absent export is reported only when its operation is requested. `mh_version1` still returns 1 and all existing ABI1 layouts/exports remain unchanged. No missing symbol causes automatic fallback to another admission or query operation. Symbols and numeric values in the headers are the source of truth for this experiment, not a promise to keep them as the future product API.
+Existing exports: `mh_create1`, `mh_admit1`, `mh_stop1`, `mh_finish1`, `mh_release1`, and `mh_admit_checked1` / `mh_create_env1` / `mh_create_io1`. The loader continues to require that established ABI1 baseline. `mh_admit_identity2` and `mh_query_identity2` are resolved independently as optional exports with the lossless [report2 header](include/identity_v2.h); an absent export is reported only when its operation is requested. The version-1 identity callback layout and legacy identity1 exports remain available under [identity_v1.h](include/identity_v1.h), whose 24-byte error report cannot preserve a zero-valued token-close failure independently. `mh_version1` still returns 1 and all existing ABI1 layouts/exports remain unchanged. No missing symbol causes automatic fallback to another admission or query operation. Symbols and numeric values in the headers are the source of truth for this experiment, not a promise to keep them as the future product API.
 
 **Table 2. Separate facts in `mh_out`.**
 
@@ -65,10 +65,13 @@ Bounds are explicit experimental budgets: no more than 64 argument views, no emb
 The common Go decoder now checks ABI1 header size/version on **every** return
 status, then checks the defined state/flag/code relationships. It rejects unknown
 statuses/states/flags/cleanup slots, unflagged values, terminal states with no
-known root or with active members, and cleanup masks inconsistent with their
-codes. A successful `Finish` must include a real settlement state, not UNKNOWN.
-These checks clarify the existing zero-initialized ABI1 value contract; layouts,
-exported functions and the Rust owner are unchanged.
+known root or with active members, and nonzero cleanup codes without their
+mask bit. Native-failure status and cleanup mask bits carry failure presence
+independently of raw codes, including zero. A successful `Finish` must include
+a real settlement state, not UNKNOWN. The explicit [zero-code contract
+correction](verification/zero-code-contract-20261130/README.md) expands values
+previously rejected by the strict Go decoder; existing layouts, exported
+functions and the Rust owner are unchanged.
 
 `ErrInvalidOutcome` means the returned `Outcome` is zero because it is **not a
 trusted observation**, not because no effect occurred. A separately returned
@@ -224,14 +227,14 @@ PID/image name in this existing two-field API is a bounded observation, **not** 
 
 ## Additive identity protocol
 
-`Owner.AdmitIdentity(func(IdentityObservation) error) (Outcome, error)` uses optional export `mh_admit_identity1` and the separate version-1 structures in [identity_v1.h](include/identity_v1.h). The same native owner supplies the observations inside its existing single-use admission. There is no second process lookup, owner registry or callback stored after return.
+`Owner.AdmitIdentity(func(IdentityObservation) error) (Outcome, error)` uses optional export `mh_admit_identity2` and the separate 28-byte report in [identity_v2.h](include/identity_v2.h). The callback remains the version-1 120-byte identity. The same native owner supplies the observations inside its existing single-use admission. There is no second process lookup, owner registry or callback stored after return.
 
 **Table 5. Identity protocol and ownership contract.**
 
 | Surface | Contract |
 |---|---|
 | `mh_identity` | Fixed 120-byte Windows AMD64 callback structure: size/version, PID, typed Job membership, creation time, typed wait state, SID length, UTF-16 image view, inline 68-byte SID storage and zero reserved field |
-| `mh_identity_report` | Separate 24-byte output: size/version, collection stage, query-error kind/native code and independent token-close code. Existing `mh_out` stays 48 bytes |
+| `mh_identity_report2` | Separate 28-byte output: size/version 2, collection stage, query-error kind/native code, token-close code and independent token-close-failed field. Existing `mh_out` stays 48 bytes |
 | Creation binding | Nonzero `CreationTime100ns`, in 100 ns intervals since 1601-01-01 UTC, freshly checked against the original native creation binding |
 | Exact Job and wait | `OriginalJobMembership` is `JobMember` or `JobNotMember`; `WaitState` is `IdentityNotSignaled` or `IdentitySignaled`. Unknown values are rejected. NotSignaled includes a suspended process and does not promise future execution |
 | Copied values | `ImagePathUTF16 []uint16` and `TokenUserSID []byte` are copied into Go-owned memory before policy runs. UTF-16 units are preserved without an implicit lossy string conversion. SID is binary, not formatted text |
@@ -244,7 +247,9 @@ PID/image name in this existing two-field API is a bounded observation, **not** 
 
 The Go boundary checks structure sizes/versions, nonzero PID and creation time, known Job/wait values, image bounds, SID length/revision/subauthority shape, zero unused SID bytes and the reserved field. An observed NotSignaled root outside its original Job is rejected before policy. Native pointer validity still depends on the explicit in-process foreign-caller contract; structural validation is not a hostile-memory sandbox.
 
-`IdentityError` exposes `Stage`, `Kind`, `NativeError` and `TokenCloseError` through `errors.As`; its unwrapping retains both OS error causes when both are present. Token cleanup does not use the existing thread/process/Job bits in `mh_out.cleanup_mask`. Report stages distinguish collection not started, the failing PID/image/creation/Job/wait/token query and completed collection. A close-only token failure has no invented query error. Invalid protocol data uses the existing `ErrAdmissionObservation`; policy panic uses `ErrAdmissionPanic`.
+`IdentityError` exposes `Stage`, `Kind`, `NativeError`, `TokenCloseError` and `TokenCloseFailed` through `errors.As`. Query kind and close presence identify failures independently of their raw numeric codes, including zero. Its error text prints close presence explicitly, and its unwrapping retains each present OS error cause, including two independent zero-valued causes. Token cleanup does not use the existing thread/process/Job bits in `mh_out.cleanup_mask`. Report stages distinguish collection not started, the failing PID/image/creation/Job/wait/token query and completed collection. A close-only token failure has no invented query error. Invalid protocol data uses the existing `ErrAdmissionObservation`; policy panic uses `ErrAdmissionPanic`.
+
+The legacy identity1 exports keep their 24-byte projection; query failure 5 with close failure 0 is indistinguishable there from query failure 5 without a close failure. New Go identity calls require the independent identity2 exports and never downgrade automatically. A DLL with only identity1 still loads for established ABI1 operations, but the new identity methods return unsupported before a native call. The [report2 decision and qualification scope](verification/identity2-contract-20261130/README.md) records the layouts and compatibility matrix; the historical identity/query receipts below do not qualify this new revision.
 
 A NONE report only means collection did not start. It does not authorize replay after an unknown result or an owner-state refusal. Only a known local capability or argument/version preflight refusal establishes that this call did not consume admission. Once native admission is attempted, there is no automatic second attempt through an older export. A COMPLETE report remains complete if policy rejects or a later native wait/resume fails; the ordinary outcome/error still reports that separate result.
 
@@ -254,7 +259,7 @@ This protocol does **not** construct the product's `CreatorIdentity` capability 
 
 ### Independent read-only query
 
-`Owner.QueryIdentity() (IdentityObservation, error)` calls optional `mh_query_identity1` on the same retained owner. Its distinct C receiver returns `void`: it copies values and makes no admission decision. The call never consumes admission, resumes or stops the process, performs settlement, or records a newly observed root exit. Explicit repeated queries are allowed before and after admission, including denial and a pending `Finish` without Stop. Any Stop attempt, even a failed one, and terminal settlement prevent later queries.
+`Owner.QueryIdentity() (IdentityObservation, error)` calls optional `mh_query_identity2` on the same retained owner. Its distinct C receiver returns `void`: it copies values and makes no admission decision. The call never consumes admission, resumes or stops the process, performs settlement, or records a newly observed root exit. Explicit repeated queries are allowed before and after admission, including denial and a pending `Finish` without Stop. Any Stop attempt, even a failed one, and terminal settlement prevent later queries.
 
 The Go wrapper validates the schema and report, the successful call status, exactly one receiver, the original diagnostic PID, and the implication that a previously known root exit requires a signaled wait state. Query cannot report a settlement state or an active-member observation. Any failure returns an empty Go observation and preserves the independent query/token-close errors; a later success does not repair an earlier ambiguous token close. Missing query support returns `ErrIdentityQueryUnsupported` without calling an admission export.
 
@@ -414,11 +419,11 @@ The following procedure and command examples belong to source `eb4ca1d40244ba191
 Prerequisites: existing Windows x86_64 Rust/MSVC target, Go with cgo, and a working local C compiler. No tools, crates or Go modules are downloaded by this procedure. The new lockfile resolves only the path dependency and the same pinned Windows crates already used by the owner. The Go module uses the standard library only.
 
 The historical self-contained [verification/run.ps1](https://github.com/applicate2628/mcp-local-hub/blob/eb4ca1d40244ba1915638b76c3e30b2a684d9b07/experiments/rust-process-owner/ffi/verification/run.ps1) sets all writable
-paths under the user-approved `D:\dev\ChatGPT`, uses existing tools/cache only,
+paths under the caller-selected `$LabRoot` directory, uses existing tools/cache only,
 refuses to overwrite a previous report, and commits no side effects itself:
 
 ```powershell
-.\verification\run.ps1 -LabRoot 'D:\dev\ChatGPT\your-owned-lab' `
+.\verification\run.ps1 -LabRoot $LabRoot `
   -CCompiler 'C:\msys64\ucrt64\bin\gcc.exe' -RunName 'new-distinct-run'
 ```
 

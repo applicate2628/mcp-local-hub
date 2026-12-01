@@ -3,7 +3,7 @@
 package caller
 
 /*
-#include "../include/identity_v1.h"
+#include "../include/identity_v2.h"
 */
 import "C"
 
@@ -62,25 +62,27 @@ var ErrIdentityUnsupported = errors.New("native library does not support identit
 var ErrIdentityQueryUnsupported = errors.New("native library does not support read-only identity query")
 
 // IdentityError preserves a query failure and token-close failure independently.
-// NativeError is valid only for IdentityNativeError. A close-only error has
-// IdentityNoError and NativeError==0; it still rejects the observation.
+// Kind and TokenCloseFailed carry failure presence independently of raw codes.
+// A present native query or token-close failure may have code zero. A close-only
+// error has IdentityNoError and NativeError==0; it still rejects the observation.
 type IdentityError struct {
-	Stage           IdentityStage
-	Kind            IdentityErrorKind
-	NativeError     int32
-	TokenCloseError int32
+	Stage            IdentityStage
+	Kind             IdentityErrorKind
+	NativeError      int32
+	TokenCloseError  int32
+	TokenCloseFailed bool
 }
 
 func (e *IdentityError) Error() string {
-	return fmt.Sprintf("identity stage=%d query_kind=%d native=%d token_close=%d",
-		e.Stage, e.Kind, e.NativeError, e.TokenCloseError)
+	return fmt.Sprintf("identity stage=%d query_kind=%d native=%d token_close_failed=%t token_close=%d",
+		e.Stage, e.Kind, e.NativeError, e.TokenCloseFailed, e.TokenCloseError)
 }
 func (e *IdentityError) Unwrap() []error {
 	var causes []error
-	if e.NativeError != 0 {
+	if e.Kind == IdentityNativeError {
 		causes = append(causes, syscall.Errno(uint32(e.NativeError)))
 	}
-	if e.TokenCloseError != 0 {
+	if e.TokenCloseFailed {
 		causes = append(causes, syscall.Errno(uint32(e.TokenCloseError)))
 	}
 	return causes
@@ -92,20 +94,23 @@ func invalidIdentity(reason string) error {
 
 // The fixed report carries no native pointers. Validate metadata before reading
 // semantic fields, including on native/denial/argument failure statuses.
-func identityReportResult(raw C.mh_identity_report) (IdentityStage, error) {
-	if raw.size != C.sizeof_mh_identity_report || raw.version != C.MH_ID_VERSION {
+func identityReportResult(raw C.mh_identity_report2) (IdentityStage, error) {
+	if raw.size != C.sizeof_mh_identity_report2 || raw.version != C.MH_ID_REPORT2_VERSION {
 		return IdentityStageNone, invalidIdentity("incompatible identity report")
 	}
 	e := &IdentityError{
 		Stage: IdentityStage(raw.stage), Kind: IdentityErrorKind(raw.query_error_kind),
 		NativeError: int32(raw.query_native_error), TokenCloseError: int32(raw.token_close_error),
+		TokenCloseFailed: raw.token_close_failed == 1,
 	}
 	if e.Stage > IdentityStageComplete || e.Kind > IdentityOtherError ||
-		(e.Kind == IdentityNativeError) != (e.NativeError != 0) ||
-		(e.TokenCloseError != 0 && e.Stage != IdentityStageToken) {
+		raw.token_close_failed > 1 ||
+		(e.Kind != IdentityNativeError && e.NativeError != 0) ||
+		(!e.TokenCloseFailed && e.TokenCloseError != 0) ||
+		(e.TokenCloseFailed && e.Stage != IdentityStageToken) {
 		return IdentityStageNone, invalidIdentity("incoherent identity error fields")
 	}
-	failed := e.Kind != IdentityNoError || e.TokenCloseError != 0
+	failed := e.Kind != IdentityNoError || e.TokenCloseFailed
 	if e.Stage == IdentityStageNone || e.Stage == IdentityStageComplete {
 		if failed {
 			return IdentityStageNone, invalidIdentity("identity stage contradicts failure")

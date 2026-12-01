@@ -1,0 +1,711 @@
+{
+  "schema": "zero-presence-qualification-applicability-v1",
+  "status": "ACCEPTED_FOR_DECLARED_COMBINED_SOURCE_SCOPE",
+  "source_base": "69113bed50f1ef57b346b962c2bb2b6f077599d0",
+  "source_scope": "Combined RUST02 and RUST01 final formatted source. The intermediate RUST02-only commit was not separately qualified. The normal_source_files and changed_source_files arrays retain the original qualification bytes; publication_documentation_adjustment maps the single documentation-only difference in the published tree.",
+  "normal_source_files": [
+    {
+      "path": "experiments/rust-process-owner/ffi/go/admission_windows.go",
+      "bytes": 2439,
+      "sha256": "4a3185d4edd221e943ffae73192c7a4b75501c9a80624426612ce88078e939c2"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/admission_windows_test.go",
+      "bytes": 7843,
+      "sha256": "650c67c78d4a69d999493735a05e6203859f8805c5f64b95d2d41e8226da9575"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/bridge_windows.go",
+      "bytes": 20903,
+      "sha256": "e9fd41af6e967049be6ee596f6c71acf22a5c26b9d9df2eb66529fd1f6943646"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/bridge_windows_test.go",
+      "bytes": 9907,
+      "sha256": "8799e927850c814cac1d781759bf4e5aa7f660e0ed084b0e5cf5743741d6ce82"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/environment_windows.go",
+      "bytes": 718,
+      "sha256": "668c882783b0a9120a6e706652bd2fce25e435be846a2f03ef6319abc17b011f"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/environment_windows_test.go",
+      "bytes": 10010,
+      "sha256": "b09048f7ce6fb84430c91dc27211fefbd514ca89404893bc1ae30e8f341b2860"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/faults_windows_test.go",
+      "bytes": 7173,
+      "sha256": "f86055711182508898a6f042404dada703e7da228c1fb9e42676da38773756df"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/finish_context_windows.go",
+      "bytes": 2581,
+      "sha256": "64046068cab96d7a0e587091a3e0b2a7909a8870ddc7ccbfa28d1bdbe43a271d"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/finish_context_windows_test.go",
+      "bytes": 8915,
+      "sha256": "aadfaccf34fe5b69a7b7f2e3f9e600544a843ca0dbdcdaeb0777722c6dcc1cad"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/go.mod",
+      "bytes": 42,
+      "sha256": "99502c9ced07df2ba8052a397081e34f6254cd91c7f0d3d47388a060538bef93"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/identity_faults_windows_test.go",
+      "bytes": 4134,
+      "sha256": "3837e83330fafdfca18ee150339d9a3ec9e3010544f9b34255105293dd65be47"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/identity_legacy_windows_test.go",
+      "bytes": 1329,
+      "sha256": "6021fbefba3b648901452f653aa0f5cf4b40490a8fd85965f0f4b4b917d74e7b"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/identity_query_faults_windows_test.go",
+      "bytes": 3588,
+      "sha256": "0c75608426bed59371b909e96fb6beee02299945251cab83ae443f26faa9e606"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/identity_query_legacy_windows_test.go",
+      "bytes": 1922,
+      "sha256": "20f5da3df0585bc14ae80864c8fccf5527144e0cb7f613c3d0acc66a5fc64cab"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/identity_query_windows_test.go",
+      "bytes": 5780,
+      "sha256": "516a00ec2164dcfc50e2af62ee3e773c689dbe23589d180ba428b1ea44a87ce3"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/identity_windows.go",
+      "bytes": 8928,
+      "sha256": "6f8aa81ce971dd0c58c18685654b246a49d626136784c69e4cf0986fc5dab901"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/identity_windows_test.go",
+      "bytes": 7692,
+      "sha256": "971dda44ecf56c3b115f4613b39726a030b67b166d8a98e237813d27e58c79c8"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/io_lifecycle_windows_test.go",
+      "bytes": 8881,
+      "sha256": "797fdd4b33b40e14264d8e107d488a649e14cad500f9002f60803d21a970f74b"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/loader_windows_test.go",
+      "bytes": 8501,
+      "sha256": "08d1649a02b5e6533cceb2a744927d2e6d462c1724080eff7716c265a714c692"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/native_cleanup_windows_test.go",
+      "bytes": 8644,
+      "sha256": "69be43ea2c6e56fc0dad4f9ff0aea314830c571f2f0f5885a9a954f11f5eb58d"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/outcome_faults_windows_test.go",
+      "bytes": 6444,
+      "sha256": "c845ca54de23948753f10d73d73bb4c464bd7d4dd61eeef9d5684846c4b38e96"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/outcome_windows.go",
+      "bytes": 2095,
+      "sha256": "e8601628693497e436d1ab8a69060f6a521f84e9471620126ea20c96aaf0e400"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/outcome_windows_test.go",
+      "bytes": 2878,
+      "sha256": "d7173c0903b69d2314cecc2c1f47c55feaabef4c2c3f3e0711601ba832ea25bf"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/stdio_windows.go",
+      "bytes": 3148,
+      "sha256": "d1fada91384230ff84d68dd3359ce5f066637cf0ca6448976d078f37bd11a2d9"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/stdio_windows_test.go",
+      "bytes": 17123,
+      "sha256": "fd0687135a12d3e822254097d4dcdd8c432031a796e1a0060471d8848efd3c3a"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/include/identity_v1.h",
+      "bytes": 6618,
+      "sha256": "b8a9124b47d901e5389a3271848c4f6535d93ecb6d02a43d003ed7f053edc55a"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/include/owner_v1.h",
+      "bytes": 6909,
+      "sha256": "716d0c9b27fb827560171ddad4b5a477532a9e999bf1b5fa81a7e2fde23ea440"
+    },
+    {
+      "path": "experiments/rust-process-owner/Cargo.toml",
+      "bytes": 405,
+      "sha256": "6825aaf98858d1eab0c00c0c0717c49f5eea77bdab785704897bedca7cba7cce"
+    },
+    {
+      "path": "experiments/rust-process-owner/Cargo.lock",
+      "bytes": 633,
+      "sha256": "4198fa4fdbc041142493b86b1183f3446b1e5c24236cfab1020a888bbb46c63c"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/Cargo.toml",
+      "bytes": 257,
+      "sha256": "2fde14f2248eeed1aaebe61bceabe9324bbc53ed63bcc887496e4b849f7e8659"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/Cargo.lock",
+      "bytes": 746,
+      "sha256": "76b59b101ff09d63eca5fe56751167ef2dab1cbf1dfded80c771e0f7c475e30d"
+    },
+    {
+      "path": "experiments/rust-process-owner/src/bin/owner_child.rs",
+      "bytes": 11081,
+      "sha256": "7fc460b9e0b0f3318ae7985a0e93ee46099e72dc1a5c3f21a7f8d02d6616d869"
+    },
+    {
+      "path": "experiments/rust-process-owner/src/bin/owner_crash_fixture.rs",
+      "bytes": 9044,
+      "sha256": "12b12ec814778c6de86eb7cf959c4d5f24f94bad785437f878862e4bb073323e"
+    },
+    {
+      "path": "experiments/rust-process-owner/src/launch_context.rs",
+      "bytes": 7707,
+      "sha256": "be4874f76d694b9cada9aceb31c3e77954cdbff4b1af408b30cce60f5fe4c207"
+    },
+    {
+      "path": "experiments/rust-process-owner/src/lib.rs",
+      "bytes": 1562,
+      "sha256": "2866937f43f9ae35bb6b7743e0d1c92a4b669fad009baf9604e8666d0a9f855f"
+    },
+    {
+      "path": "experiments/rust-process-owner/src/native_failure_tests.rs",
+      "bytes": 29582,
+      "sha256": "f400d6406ae7954843f2ce5f2bcbd93e6b1cf9d4f199f83edcc1bc9027fc14f5"
+    },
+    {
+      "path": "experiments/rust-process-owner/src/token_user.rs",
+      "bytes": 13337,
+      "sha256": "e42eb6063b51e7b8e7284c460548b3f182ff4f9097880e379370e989cb44f839"
+    },
+    {
+      "path": "experiments/rust-process-owner/src/windows.rs",
+      "bytes": 31041,
+      "sha256": "527a626d4cb641d8fbce812759a58dca53b535b515d4dc70c5d8c728022e5f15"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/src/identity.rs",
+      "bytes": 38507,
+      "sha256": "16a41952de8982fe8194c6622337ca212f28a77b2993d451be9c741af1bc1fec"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/src/lib.rs",
+      "bytes": 20639,
+      "sha256": "a3526d3c00ff66a2501fa6355a4556e4f527c74d71b011b12762d349c370fc9b"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/src/tests.rs",
+      "bytes": 11462,
+      "sha256": "b68eef6fb0a832a7cab132c3021f60fec965d45459a52f960526fe9f1869c734"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/verification/zero-code-contract-20261130/README.md",
+      "bytes": 5609,
+      "sha256": "b773d3abd892a86a2106a1197fa7d85aee0d31fdf4fd39cb3314be1b9e7d1ab5"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/include/identity_v2.h",
+      "bytes": 2881,
+      "sha256": "2c6ab65fcc9e31731a3578e95c4359e00f3cdac41e443325d4dca482071d482f"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/README.md",
+      "bytes": 56294,
+      "sha256": "52840bdcce9a262990fdb0b695a796336a405c8026c02fe060d2e9ce75c918a5"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/verification/identity2-contract-20261130/README.md",
+      "bytes": 6863,
+      "sha256": "c07bfd355819fcbc6219aea85d39472687cf70dd49a1a0275f89afd56dc4dc23"
+    }
+  ],
+  "changed_source_files": [
+    {
+      "scope": "rust02",
+      "path": "experiments/rust-process-owner/ffi/include/owner_v1.h",
+      "bytes": 6909,
+      "sha256": "716d0c9b27fb827560171ddad4b5a477532a9e999bf1b5fa81a7e2fde23ea440",
+      "formatter_only_delta_from_reviewed_candidate": false
+    },
+    {
+      "scope": "rust02",
+      "path": "experiments/rust-process-owner/ffi/go/outcome_windows.go",
+      "bytes": 2095,
+      "sha256": "e8601628693497e436d1ab8a69060f6a521f84e9471620126ea20c96aaf0e400",
+      "formatter_only_delta_from_reviewed_candidate": false
+    },
+    {
+      "scope": "rust02",
+      "path": "experiments/rust-process-owner/ffi/go/outcome_windows_test.go",
+      "bytes": 2878,
+      "sha256": "d7173c0903b69d2314cecc2c1f47c55feaabef4c2c3f3e0711601ba832ea25bf",
+      "formatter_only_delta_from_reviewed_candidate": false
+    },
+    {
+      "scope": "rust02",
+      "path": "experiments/rust-process-owner/ffi/go/outcome_faults_windows_test.go",
+      "bytes": 6444,
+      "sha256": "c845ca54de23948753f10d73d73bb4c464bd7d4dd61eeef9d5684846c4b38e96",
+      "formatter_only_delta_from_reviewed_candidate": true
+    },
+    {
+      "scope": "rust02",
+      "path": "experiments/rust-process-owner/ffi/go/faults_windows_test.go",
+      "bytes": 7173,
+      "sha256": "f86055711182508898a6f042404dada703e7da228c1fb9e42676da38773756df",
+      "formatter_only_delta_from_reviewed_candidate": false
+    },
+    {
+      "scope": "rust02",
+      "path": "experiments/rust-process-owner/ffi/src/tests.rs",
+      "bytes": 11462,
+      "sha256": "b68eef6fb0a832a7cab132c3021f60fec965d45459a52f960526fe9f1869c734",
+      "formatter_only_delta_from_reviewed_candidate": true
+    },
+    {
+      "scope": "rust02",
+      "path": "experiments/rust-process-owner/ffi/verification/zero-code-contract-20261130/README.md",
+      "bytes": 5609,
+      "sha256": "b773d3abd892a86a2106a1197fa7d85aee0d31fdf4fd39cb3314be1b9e7d1ab5",
+      "formatter_only_delta_from_reviewed_candidate": false
+    },
+    {
+      "scope": "rust01",
+      "path": "experiments/rust-process-owner/ffi/src/identity.rs",
+      "bytes": 38507,
+      "sha256": "16a41952de8982fe8194c6622337ca212f28a77b2993d451be9c741af1bc1fec",
+      "formatter_only_delta_from_reviewed_candidate": true
+    },
+    {
+      "scope": "rust01",
+      "path": "experiments/rust-process-owner/ffi/include/identity_v1.h",
+      "bytes": 6618,
+      "sha256": "b8a9124b47d901e5389a3271848c4f6535d93ecb6d02a43d003ed7f053edc55a",
+      "formatter_only_delta_from_reviewed_candidate": false
+    },
+    {
+      "scope": "rust01",
+      "path": "experiments/rust-process-owner/ffi/include/identity_v2.h",
+      "bytes": 2881,
+      "sha256": "2c6ab65fcc9e31731a3578e95c4359e00f3cdac41e443325d4dca482071d482f",
+      "formatter_only_delta_from_reviewed_candidate": false
+    },
+    {
+      "scope": "rust01",
+      "path": "experiments/rust-process-owner/ffi/go/identity_windows.go",
+      "bytes": 8928,
+      "sha256": "6f8aa81ce971dd0c58c18685654b246a49d626136784c69e4cf0986fc5dab901",
+      "formatter_only_delta_from_reviewed_candidate": false
+    },
+    {
+      "scope": "rust01",
+      "path": "experiments/rust-process-owner/ffi/go/bridge_windows.go",
+      "bytes": 20903,
+      "sha256": "e9fd41af6e967049be6ee596f6c71acf22a5c26b9d9df2eb66529fd1f6943646",
+      "formatter_only_delta_from_reviewed_candidate": false
+    },
+    {
+      "scope": "rust01",
+      "path": "experiments/rust-process-owner/ffi/go/identity_faults_windows_test.go",
+      "bytes": 4134,
+      "sha256": "3837e83330fafdfca18ee150339d9a3ec9e3010544f9b34255105293dd65be47",
+      "formatter_only_delta_from_reviewed_candidate": true
+    },
+    {
+      "scope": "rust01",
+      "path": "experiments/rust-process-owner/ffi/go/identity_query_faults_windows_test.go",
+      "bytes": 3588,
+      "sha256": "0c75608426bed59371b909e96fb6beee02299945251cab83ae443f26faa9e606",
+      "formatter_only_delta_from_reviewed_candidate": true
+    },
+    {
+      "scope": "rust01",
+      "path": "experiments/rust-process-owner/ffi/go/identity_query_legacy_windows_test.go",
+      "bytes": 1922,
+      "sha256": "20f5da3df0585bc14ae80864c8fccf5527144e0cb7f613c3d0acc66a5fc64cab",
+      "formatter_only_delta_from_reviewed_candidate": false
+    },
+    {
+      "scope": "rust01",
+      "path": "experiments/rust-process-owner/ffi/README.md",
+      "bytes": 56294,
+      "sha256": "52840bdcce9a262990fdb0b695a796336a405c8026c02fe060d2e9ce75c918a5",
+      "formatter_only_delta_from_reviewed_candidate": false
+    },
+    {
+      "scope": "rust01",
+      "path": "experiments/rust-process-owner/ffi/verification/identity2-contract-20261130/README.md",
+      "bytes": 6863,
+      "sha256": "c07bfd355819fcbc6219aea85d39472687cf70dd49a1a0275f89afd56dc4dc23",
+      "formatter_only_delta_from_reviewed_candidate": false
+    }
+  ],
+  "source_freeze": {
+    "bytes": 21797,
+    "sha256": "3ada1acc86302aa6b5ef3def2c4405188ed6bcf61f7082d0481231d306da9745"
+  },
+  "native_artifacts_manifest": {
+    "bytes": 2697,
+    "sha256": "76819524b808f8c46b45a2f2aea15c6a37af9524e714e5f868479d2cb89bf1cd"
+  },
+  "native_artifacts": [
+    {
+      "path": "target-normal/x86_64-pc-windows-msvc/release/owner_child.exe",
+      "bytes": 271872,
+      "sha256": "ddd93967bc69580807b4aa3c9037c7b5cd18cc33e66f49c2037145006eda48fe"
+    },
+    {
+      "path": "target-normal/x86_64-pc-windows-msvc/release/mcphub_owner_ffi_spike.dll",
+      "bytes": 160256,
+      "sha256": "94728e98bb303298c6fe476f6e2ceed34236660db0f9c4ab9f91a40a007f6e5b"
+    },
+    {
+      "path": "target-control/x86_64-pc-windows-msvc/release/mcphub_owner_ffi_spike.dll",
+      "bytes": 166912,
+      "sha256": "3dbccbe119b7e988993830e3440be6b7b4e4ce5910db184913a1d8a20bf27ef4"
+    },
+    {
+      "path": "target-no-query2/x86_64-pc-windows-msvc/release/mcphub_owner_ffi_spike.dll",
+      "bytes": 160256,
+      "sha256": "06d25aaa48c43d379a79994a06dcfffdc08cbd53d8f9df7f1a7c12283e134078"
+    },
+    {
+      "path": "target-normal/x86_64-pc-windows-msvc/release/build/mcphub-owner-ffi-spike/30e4233c4e55d66a/out/mcphub_owner_ffi_spike-30e4233c4e55d66a.exe",
+      "bytes": 808448,
+      "sha256": "907512d85dc495e7fa5959c70e13e00176f676e44262bc2e5244b037afc08ead"
+    }
+  ],
+  "receipts": [
+    {
+      "role": "materialize",
+      "status": "PASS",
+      "controller_exit_code": 0,
+      "receipt": {
+        "bytes": 103990,
+        "sha256": "0fbc89930d9bd48c64ee6c4af17134f6be8c49577667fff1914a2a413f6587b0"
+      },
+      "root_receiving": {
+        "bytes": 243,
+        "sha256": "3e1c0c9d1149318422c8bb8c0046df8ccd8f24e5438c5a7ddcf518b34b62ba0f"
+      },
+      "native_commands": 6,
+      "original_readers": 12,
+      "native_and_io": "CLOSED",
+      "deadline_exceeded": false,
+      "forced_job_termination": false
+    },
+    {
+      "role": "original-build",
+      "status": "FAIL",
+      "controller_exit_code": 1,
+      "receipt": {
+        "bytes": 269340,
+        "sha256": "6b1a5df26fa37bebc9306067587c9bec22bb3d67ae0bef7dc4550a86de6da3d5"
+      },
+      "root_receiving": {
+        "bytes": 243,
+        "sha256": "655785d685bcc6f0e6f44c9855123a21a91f31a0b1cbf1477b4caf7819c2da85"
+      },
+      "native_commands": 8,
+      "original_readers": 16,
+      "native_and_io": "CLOSED",
+      "deadline_exceeded": false,
+      "forced_job_termination": false
+    },
+    {
+      "role": "read-only-inspection",
+      "status": "PASS",
+      "controller_exit_code": 0,
+      "receipt": {
+        "bytes": 48540,
+        "sha256": "bd07e9533f314feaf5b117bfa1218663a75f9892f4c82fa1f02e9081fb050fe7"
+      },
+      "root_receiving": {
+        "bytes": 243,
+        "sha256": "f69eb5b269e7af1ea01ebbdfdde5f98d6f8acc1cefcfb83148ab0401fa666591"
+      },
+      "native_commands": 2,
+      "original_readers": 4,
+      "native_and_io": "CLOSED",
+      "deadline_exceeded": false,
+      "forced_job_termination": false
+    },
+    {
+      "role": "bind-only",
+      "status": "PASS",
+      "controller_exit_code": 0,
+      "receipt": {
+        "bytes": 51025,
+        "sha256": "48c68a6ce3a59a36dfc6b824d1f900cf23604f53eb18ef54bbbed7dfb9883473"
+      },
+      "root_receiving": {
+        "bytes": 243,
+        "sha256": "ed0707410caee448a935aaaf781c5876843a81e5016b7209a5eaa77cd97eded0"
+      },
+      "native_commands": 2,
+      "original_readers": 4,
+      "native_and_io": "CLOSED",
+      "deadline_exceeded": false,
+      "forced_job_termination": false
+    },
+    {
+      "role": "original-ordinary-go",
+      "status": "FAIL",
+      "controller_exit_code": 1,
+      "receipt": {
+        "bytes": 85698,
+        "sha256": "002e22853111534b7aee3aa98a2669fe911bfb763c73f8df0b13c71c25ecd947"
+      },
+      "root_receiving": {
+        "bytes": 243,
+        "sha256": "e2f12b54c5688cc38e937d2b74e73ea1cb80cfe7b1c9ef5f9ed6cadb58848c1a"
+      },
+      "native_commands": 3,
+      "original_readers": 6,
+      "native_and_io": "CLOSED",
+      "deadline_exceeded": false,
+      "forced_job_termination": false
+    },
+    {
+      "role": "fixture-continuation",
+      "status": "PASS",
+      "controller_exit_code": 0,
+      "receipt": {
+        "bytes": 242566,
+        "sha256": "50e02e2360ecafe6985882cca69653f1bacb2d7949639754eab915556aa98474"
+      },
+      "root_receiving": {
+        "bytes": 243,
+        "sha256": "d7acadf5a93e02dd492d66bf53d460fed604017fb10e7f8d9980b4d76705488a"
+      },
+      "native_commands": 7,
+      "original_readers": 14,
+      "native_and_io": "CLOSED",
+      "deadline_exceeded": false,
+      "forced_job_termination": false
+    }
+  ],
+  "rust_ffi_tests": {
+    "passed": 23,
+    "failed": 0,
+    "ignored": 0,
+    "filtered_out": 0
+  },
+  "ordinary_go_original": {
+    "package_status": "FAIL",
+    "roots": {
+      "pass": 55,
+      "fail": 2,
+      "skip": 0
+    },
+    "subtests": {
+      "pass": 82,
+      "fail": 4,
+      "skip": 0
+    },
+    "cause": "The qualification environment omitted the explicit owned identity fixture root.",
+    "preserved": true
+  },
+  "go_continuation": {
+    "ordinary-identity-fixture-targeted": {
+      "bytes": 5637,
+      "sha256": "880d4de63f7bd43cb95180d5fe7af69afac7c5f118b4991e5fb5ed751ca841e7",
+      "events": 28,
+      "roots": {
+        "pass": 2
+      },
+      "subtests": {
+        "pass": 4
+      },
+      "skip": 0
+    },
+    "legacy-identity1-caller-new-dll": {
+      "bytes": 14767,
+      "sha256": "d91a211dabcbaa7776093035039c76e491652db4079e3b32f7500df3f00777de",
+      "events": 72,
+      "roots": {
+        "pass": 8
+      },
+      "subtests": {
+        "pass": 9
+      },
+      "skip": 0
+    },
+    "controlled-zero-and-compatibility-cases": {
+      "bytes": 110347,
+      "sha256": "37999f9abac5c5b4a3cffb265a02a9ef72d097e5b912ccb9282fc655bffa9410",
+      "events": 496,
+      "roots": {
+        "pass": 1
+      },
+      "subtests": {
+        "pass": 122
+      },
+      "skip": 0,
+      "selected_cases": 60,
+      "deeper_subtests": 62
+    },
+    "old-decoder-zero-negative-control": {
+      "bytes": 10165,
+      "sha256": "4beeede3a566513c6daf0d869b29c483ea20fad549ec77e8e4c34c14b127f041",
+      "events": 42,
+      "roots": {
+        "fail": 1
+      },
+      "subtests": {
+        "fail": 6
+      },
+      "skip": 0
+    }
+  },
+  "ordinary_go_coverage_after_targeted_repair": {
+    "unique_roots": 57,
+    "unique_subtests": 86,
+    "all_selected_outcomes": "PASS across the original successes and targeted repair",
+    "original_full_package_status": "FAIL preserved; no clean full-package rerun is claimed",
+    "source_and_native_bytes_unchanged": true,
+    "only_new_environment": "MCPHUB_RX02_IDENTITY_FIXTURES, read only by the two affected observation roots and their legacy counterparts"
+  },
+  "controlled_zero_cases": {
+    "selected_cases": 60,
+    "deeper_subtests": 62,
+    "driver_roots": 1,
+    "result": "PASS",
+    "synthetic": true,
+    "natural_os_zero_last_error_observed": false
+  },
+  "negative_control": {
+    "actual_exit_code": 1,
+    "expected_exit_code": 1,
+    "driver_failures": 1,
+    "selected_case_failures": 2,
+    "deeper_failures": 4,
+    "diagnostics": [
+      "native-zero failure lost its status or raw code",
+      "valid cleanup report was lost or collapsed"
+    ],
+    "result": "Expected failure observed"
+  },
+  "compatibility_scope": {
+    "old_identity1_go_caller_with_new_dll": {
+      "roots_passed": 8,
+      "subtests_passed": 9,
+      "zero_valued_failures_induced": false
+    },
+    "legacy_dll_missing_identity2_and_query2": "Controlled unsupported-capability checks passed and retained explicit admission.",
+    "query2_absent_admission2_present": "Controlled capability test passed.",
+    "legacy_zero_close_presence": "Version 1 cannot represent this distinction; no lossless fallback is claimed."
+  },
+  "limitations": [
+    "Windows amd64 qualification only.",
+    "Synthetic zero-code fixtures do not establish a naturally occurring OS zero-valued failure.",
+    "The original failed build binder and original full-package Go run remain failures.",
+    "Private identity fixture observations remain in the owned local fixture root; no account SID bytes are included.",
+    "This qualification does not close unrelated historical-v6 or broader A-D acceptance items."
+  ],
+  "publication_documentation_adjustment": {
+    "scope": "Documentation-only portable working-directory examples; no production or test code changes.",
+    "path": "experiments/rust-process-owner/ffi/README.md",
+    "qualified_original": {
+      "bytes": 56294,
+      "sha256": "52840bdcce9a262990fdb0b695a796336a405c8026c02fe060d2e9ce75c918a5",
+      "git_blob": "d6d4198a236b40f51e786c6ffd56eb609957c233"
+    },
+    "publication": {
+      "bytes": 56277,
+      "sha256": "8cfeeed2d2bfedcc3577246e6193684927d569962f760541c77bf9d3f60cd2c6"
+    },
+    "literal_substitutions": 2,
+    "replacement_contract": "The historical command receives a caller-selected $LabRoot directory through its existing -LabRoot argument.",
+    "original_normal_input_count": 45,
+    "other_normal_inputs_byte_identical": 44,
+    "runtime_compiler_and_test_inputs_unchanged": true,
+    "original_freeze_and_qualification_receipts_preserved": true,
+    "no_build_or_test_rerun_for_documentation": true,
+    "retained_unpublished_candidate": "fa48ef8edcb9cc1089436cc2f0d5038c6cbf4637",
+    "reused_rust02_commit": "0f14e2d56064d90de1ac46ae60108935f72aa42f",
+    "original_publication_attempts": [
+      {
+        "role": "prepush-admission-failure",
+        "status": "FAIL",
+        "controller_exit_code": 1,
+        "receipt": {
+          "bytes": 274468,
+          "sha256": "df9fceeeb2384e7e2f6e8959d926ef3c30abe10a5de4b37206e13c3683b2b3c8"
+        },
+        "root_receiving": {
+          "bytes": 243,
+          "sha256": "dcd8063431765a0d18b27e0fea141d43aa85ccec11293d274bb51ae83da092f4"
+        },
+        "native_commands": 6,
+        "original_readers": 12,
+        "native_and_io": "CLOSED",
+        "deadline_exceeded": false,
+        "forced_job_termination": false
+      },
+      {
+        "role": "native-publication-gate-failure",
+        "status": "FAIL",
+        "controller_exit_code": 1,
+        "receipt": {
+          "bytes": 342371,
+          "sha256": "548b8d2038a3f9e5c434b0d80dcd4bc223e842caa1db80b9b62b1c2e38f1eb53"
+        },
+        "root_receiving": {
+          "bytes": 242,
+          "sha256": "5c1424fead6ec7bd553583230895729ecd58e0feb9b2f1ed08f1052289d67b7a"
+        },
+        "native_commands": 7,
+        "original_readers": 14,
+        "native_and_io": "CLOSED",
+        "deadline_exceeded": false,
+        "forced_job_termination": false
+      },
+      {
+        "role": "standalone-canonical-range-diagnostic",
+        "status": "PASS_WITH_EXPECTED_SCANNER_FINDINGS",
+        "controller_exit_code": 0,
+        "receipt": {
+          "bytes": 177543,
+          "sha256": "868d8a339733d6047d5cfbd9948ea99b1eb7f62b6737d468e17cc10ee458d646"
+        },
+        "root_receiving": {
+          "bytes": 243,
+          "sha256": "4bdb22b145958a1108ba9d63b6acc1eb59b7a20f4ce95ad852dfc1541a0c4d34"
+        },
+        "native_commands": 4,
+        "original_readers": 8,
+        "native_and_io": "CLOSED",
+        "deadline_exceeded": false,
+        "forced_job_termination": false
+      }
+    ],
+    "canonical_diagnostic": {
+      "scanner_exit_code": 1,
+      "publication_authority": false,
+      "finding_count": 2,
+      "kind": "history-blob",
+      "detector_class": "machine-path",
+      "original_blob_lines": [
+        422,
+        426
+      ],
+      "stderr": {
+        "bytes": 202,
+        "sha256": "b35f11adbdba7d3b3eca66321cdf3f25643a1c89f3e4c7de29f25e45c8f03be1"
+      }
+    },
+    "gate_and_publication_safety_unchanged": true
+  }
+}

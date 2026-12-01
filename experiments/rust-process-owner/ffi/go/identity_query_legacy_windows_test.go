@@ -10,10 +10,11 @@ import (
 	"testing"
 )
 
-// Run separately against a pinned ABI1 DLL and an admission-only identity DLL.
+// Run separately against pinned ABI1/identity1 DLLs and an identity2 DLL
+// with only its query2 export absent. No implicit downgrade is permitted.
 func TestIdentityQueryUnsupportedPreservesExplicitAdmission(t *testing.T) {
 	mode := os.Getenv("MCPHUB_QUERY_LEGACY_MODE")
-	if mode != "abi1" && mode != "admission-identity" {
+	if mode != "abi1" && mode != "admission-identity" && mode != "admission-identity2" {
 		t.Fatal("explicit supported legacy DLL mode required")
 	}
 	lib, child, dir := setup(t)
@@ -30,9 +31,15 @@ func TestIdentityQueryUnsupportedPreservesExplicitAdmission(t *testing.T) {
 		t.Fatal("missing query export was not explicitly unsupported")
 	}
 	absent(t, marker)
-	if mode == "admission-identity" {
+	if mode == "admission-identity2" {
 		_, err = owner.AdmitIdentity(func(IdentityObservation) error { return nil })
 	} else {
+		called := false
+		_, err = owner.AdmitIdentity(func(IdentityObservation) error { called = true; return nil })
+		if !errors.Is(err, ErrIdentityUnsupported) || called {
+			t.Fatal("identity2 was silently downgraded to an older admission export")
+		}
+		absent(t, marker)
 		_, err = owner.AdmitChecked(func(ProcessObservation) error { return nil })
 	}
 	if err != nil {

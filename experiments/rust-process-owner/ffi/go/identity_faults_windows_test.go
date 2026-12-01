@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"syscall"
 	"testing"
 )
@@ -29,23 +30,55 @@ func TestIdentityForeignFault(t *testing.T) {
 	calls := 0
 	_, err = owner.AdmitIdentity(func(IdentityObservation) error { calls++; return nil })
 	switch mode {
-	case "query-close", "close-only":
+	case "query-close", "close-only", "query-zero", "close-zero", "query-close-zero", "both-zero":
+		expected := map[string]struct {
+			kind         IdentityErrorKind
+			query, close int32
+			closeFailed  bool
+		}{
+			"query-close":      {IdentityNativeError, 5, 6, true},
+			"close-only":       {IdentityNoError, 0, 6, true},
+			"query-zero":       {IdentityNativeError, 0, 0, false},
+			"close-zero":       {IdentityNoError, 0, 0, true},
+			"query-close-zero": {IdentityNativeError, 5, 0, true},
+			"both-zero":        {IdentityNativeError, 0, 0, true},
+		}[mode]
 		var receipt *IdentityError
-		if !errors.As(err, &receipt) || receipt.Stage != IdentityStageToken || receipt.TokenCloseError != 6 ||
-			!errors.Is(err, syscall.Errno(6)) {
-			t.Fatal("token close receipt was lost or changed")
+		if !errors.As(err, &receipt) || errors.Is(err, ErrAdmissionObservation) ||
+			receipt.Stage != IdentityStageToken || receipt.Kind != expected.kind ||
+			receipt.NativeError != expected.query || receipt.TokenCloseError != expected.close ||
+			receipt.TokenCloseFailed != expected.closeFailed {
+			t.Fatalf("identity failure presence or raw codes changed: %v", err)
 		}
-		if mode == "query-close" {
-			if receipt.Kind != IdentityNativeError || receipt.NativeError != 5 || !errors.Is(err, syscall.Errno(5)) {
-				t.Fatal("query error was lost beside token close failure")
+		causes := 0
+		if expected.kind == IdentityNativeError {
+			causes++
+			if !errors.Is(err, syscall.Errno(uint32(expected.query))) {
+				t.Fatal("native query cause missing, including raw zero")
 			}
-		} else if receipt.Kind != IdentityNoError || receipt.NativeError != 0 {
-			t.Fatal("close-only failure invented a query error")
+		}
+		if expected.closeFailed {
+			causes++
+			if !errors.Is(err, syscall.Errno(uint32(expected.close))) ||
+				!strings.Contains(receipt.Error(), "token_close_failed=true") {
+				t.Fatal("token-close cause or explicit presence missing, including raw zero")
+			}
+		} else if !strings.Contains(receipt.Error(), "token_close_failed=false") {
+			t.Fatal("absent token-close failure was not explicit")
+		}
+		if len(receipt.Unwrap()) != causes {
+			t.Fatal("independent failure causes collapsed or were invented")
 		}
 		requireStatus(t, err, invalidState)
 		if calls != 0 {
 			t.Fatal("failed token observation reached policy")
 		}
+		absent(t, marker)
+	case "invalid-close-presence":
+		if !errors.Is(err, ErrAdmissionObservation) || calls != 0 {
+			t.Fatal("unknown close-presence bit was accepted or reached policy")
+		}
+		requireStatus(t, err, invalidState)
 		absent(t, marker)
 	case "late-report":
 		if !errors.Is(err, ErrAdmissionObservation) || calls != 1 {

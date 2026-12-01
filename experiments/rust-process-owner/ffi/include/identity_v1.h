@@ -2,7 +2,7 @@
 #define MCPHUB_IDENTITY_V1_H
 #include "owner_v1.h"
 
-/* Additive Windows x64 identity schema. Existing ABI1 exports/layouts and
+/* Legacy Windows x64 identity schema. Existing ABI1 exports/layouts and
  * mh_version1() remain unchanged. mh_admit_identity1 and mh_query_identity1 are
  * independently optional exports. An absent export is unsupported, never
  * permission to fall back to a different admission or query operation.
@@ -54,12 +54,18 @@ typedef void (*mh_identity_receive_fn)(const mh_identity*, uint32_t, uintptr_t);
 typedef uint32_t (*mh_identity_check_fn)(const mh_identity*, uint32_t, uintptr_t);
 
 /* Query or token-close failure consumes admission and does not invoke policy.
- * Return is MH_STATE; the separate report preserves both failures. No SID is
+ * Return is MH_STATE. This legacy report preserves nonzero close codes but
+ * cannot distinguish close failure with code zero from absence. No SID is
  * exposed on cleanup failure, even if its query/copy succeeded.
  * NONE means observation collection did not start, not general retry authority.
  * COMPLETE means observations completed, not policy approval/resume success;
  * it remains COMPLETE after policy denial or later native resume/wait failure.
- * Report invariants:
+ * Legacy report limitations: NATIVE with raw zero was previously rejected by
+ * strict readers; a zero close error has no independent presence field. The
+ * producer keeps this original projection. Use identity_v2.h and optional
+ * identity2 exports for lossless zero-valued failures; do not reinterpret this
+ * 24-byte layout as the 28-byte report2 or automatically replay admission.
+ * Original strict-reader invariants:
  * - NONE/COMPLETE: all three error fields zero.
  * - PID..TOKEN: a query error is present, or TOKEN has a close-only failure.
  * - NATIVE iff query_native_error is nonzero; other kinds require zero there.
