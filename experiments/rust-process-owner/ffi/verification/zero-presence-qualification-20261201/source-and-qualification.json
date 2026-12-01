@@ -707,5 +707,35 @@
       }
     },
     "gate_and_publication_safety_unchanged": true
+  },
+  "current_full_ordinary_successor": {
+    "head": "775707b27925bb5c9909624c66de735498728ff1",
+    "status": "CURRENT_FULL_ORDINARY_GO_FFI_PACKAGE_ACCEPTED",
+    "evidence": {
+      "path": "ordinary-full-20261201.json",
+      "bytes": 20637,
+      "sha256": "9a815edc1dd04d01322c435445ac9832e6587d301e95d5fa1a03ceff43ccb658"
+    },
+    "full_go_json": {
+      "path": "ordinary-full-20261201.jsonl",
+      "bytes": 128892,
+      "sha256": "470c34021581c05a9598903482ffb7be8bfd7b3283d89e2a40ef576d787bec42"
+    },
+    "root_tests_passed": 57,
+    "nested_subtests_passed": 86,
+    "fail": 0,
+    "skip": 0,
+    "native_commands_closed": 6,
+    "original_readers_joined": 12,
+    "historical_fields_unchanged": "ordinary_go_original, go_continuation and ordinary_go_coverage_after_targeted_repair describe the preceding checkpoint and remain unchanged; their original full-package FAIL is preserved."
+  },
+  "go_rust_stop_contract": {
+    "path": "stop-contract.md",
+    "bytes": 6452,
+    "sha256": "e28f31847ed0fafa25165a35d4f15229e0dabfd8aad22f23f1459d736c45e7f6",
+    "source_contract_reviewed": true,
+    "new_backend_comparison_run": false,
+    "old_v6_originals_recovered": false,
+    "external_exit_codes_normalized": false
   }
 }

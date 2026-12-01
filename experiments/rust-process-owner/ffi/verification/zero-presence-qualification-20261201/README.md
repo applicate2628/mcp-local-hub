@@ -7,6 +7,7 @@
 3. [Preserved failures and targeted repair](#3-preserved-failures-and-targeted-repair)
 4. [Compatibility and limits](#4-compatibility-and-limits)
 5. [Evidence bindings](#5-evidence-bindings)
+6. [Existing Go/Rust stop contract](#6-existing-gorust-stop-contract)
 
 ## 1. Qualified source and contract
 
@@ -28,13 +29,14 @@ Table 1 counts root tests separately from their nested subtests. Counts must not
 | Rust FFI unit tests | 23 PASS; 0 failed or ignored | Includes report layout, shared admission, zero-code and independent query/close failure cases. |
 | Original ordinary Go package | 55 root tests and 82 subtests PASS; 2 roots and 4 subtests FAIL; package exit 1 | Failure was the missing required fixture-root environment variable; this original run remains FAIL. |
 | Targeted ordinary repair | 2 roots and 4 subtests PASS; package exit 0 | Executes only the two previously failed observation roots after providing the required owned fixture root. |
+| Current full ordinary Go package on `775707b27925bb5c9909624c66de735498728ff1` | **57 roots and 86 subtests PASS; package exit 0; 0 FAIL/SKIP** | One complete successor run with the explicit owned identity fixture. Every test runs and passes once; [complete original JSON](ordinary-full-20261201.jsonl). |
 | Old identity1 Go caller with the new DLL | 8 roots and 9 subtests PASS | Checks the explicit legacy admission/query interoperability scope. |
 | Controlled zero and compatibility driver | 1 driver, 60 selected cases and 62 deeper subtests PASS | Covers declared outcome, cleanup, release, identity, query and capability fixtures. |
 | Old decoder negative control | Expected package exit 1; 1 driver, 2 selected cases and 4 deeper subtests FAIL | Both finite and context paths reject the old decoder for the two expected reasons. |
 
 The old decoder diagnostics were `native-zero failure lost its status or raw code` and `valid cleanup report was lost or collapsed`. This is an intentional negative control, not a passing run of the old decoder.
 
-Across the original ordinary successes and the targeted repair, all 57 ordinary root tests and 86 nested subtests have passing observations for unchanged source and native artifact bytes. The original full-package run still has status FAIL; no later clean full-package run is claimed.
+The original ordinary successes and targeted repair retained separate observations; the original full-package run remains FAIL. A subsequent complete run on published `775707b27925bb5c9909624c66de735498728ff1` now passes all 57 roots and 86 subtests in one package, with 576 JSON events and no FAIL or SKIP. The [successor receiving summary](ordinary-full-20261201.json) binds its original receipt, exact full JSON stream, reviewed inputs and independent receiving. It does not reclassify either earlier result.
 
 ## 3. Preserved failures and targeted repair
 
@@ -48,6 +50,7 @@ Across the original ordinary successes and the targeted repair, all 57 ordinary 
 | Bind-only continuation | PASS | 2 / 4 |
 | Original ordinary Go package | FAIL | 3 / 6 |
 | Fixture continuation | PASS, including expected negative control | 7 / 14 |
+| Current full ordinary successor | PASS; all 57 roots and 86 subtests in one package | 6 / 12 |
 
 All native processes and original readers in Table 2 reached CLOSED. Direct processes were reaped, descendant activity reached zero, pipes and captures closed, and original readers joined. No work or cleanup deadline was exceeded, and no forced job termination was used.
 
@@ -56,6 +59,8 @@ The original build phase failed after its four successful builds and 23 successf
 The original ordinary Go failure came from the unchanged `identityFixtureDir` contract: the runner had omitted `MCPHUB_RX02_IDENTITY_FIXTURES`. Completed source searches found only its single environment read and two observation-root callers in each normal and legacy tree. The continuation supplies an owned directory within the existing runtime, retries only the two failed ordinary roots, and executes the three previously unrun Go scopes. It does not change production code, test code or acceptance gates. Private child observations remain held locally.
 
 The original 184 input pins match all six continuation maps. The continuation's final admission rechecks the 104 frozen materialized files, original source/tool bindings and five native artifacts. The original failed run and its 137 passing test/subtest events are retained separately.
+
+The full ordinary successor uses the existing qualified runner, guard, toolchain and normal DLL/child. It runs directly against the current published worktree, with only its own new cache and identity fixture inside the already admitted temporary area. The two original artifact-admission steps are unchanged. All five input maps contain the same 236 reviewed pins; the 104 frozen source files and five native artifacts are checked before and after. The current 45-file source map remains 44 byte-identical inputs plus the documented README change. No Cargo, tagged, legacy or old-decoder scope is repeated.
 
 ## 4. Compatibility and limits
 
@@ -67,7 +72,9 @@ This scope covers Windows amd64 and the combined runtime source listed in the ev
 
 ## 5. Evidence bindings
 
-[source-and-qualification.json](source-and-qualification.json) records SHA-256 and byte sizes for the 45 normal inputs, 17 changed files, five native binaries, materialization freeze, native artifact manifest, all six original receipt/root pairs, and all four continuation Go JSON streams. It records actual counts and preserves both initial failures. Original raw receipts and complete captures remain in the retained local qualification area; private account SID bytes are not included in this publication.
+[source-and-qualification.json](source-and-qualification.json) records SHA-256 and byte sizes for the 45 normal inputs, 17 changed files, five native binaries, materialization freeze, native artifact manifest, the six historical original receipt/root pairs, and all four continuation Go JSON streams. It records actual counts and preserves both initial failures. Original raw receipts and complete captures remain in the retained local qualification area; private account SID bytes are not included in this publication.
+
+The added [current full ordinary evidence](ordinary-full-20261201.json) records the seventh run separately. Its complete Go JSON is byte-exact; native receipts containing local paths stay in the retained local area with their original hashes. The new summary uses logical path roles and is explicitly a projection, not a raw receipt. The existing historical JSON fields and initial failures are unchanged.
 
 The earlier [zero-code candidate notes](../zero-code-contract-20261130/README.md) and [identity2 candidate notes](../identity2-contract-20261130/README.md) describe their source-only preparation checkpoints. Table 1 and the linked evidence map record the later functional qualification.
 
@@ -83,3 +90,10 @@ After functional qualification, the unchanged publication gate rejected the reta
 | Portable published document | 56277 | `8cfeeed2d2bfedcc3577246e6193684927d569962f760541c77bf9d3f60cd2c6` |
 
 The other 44 normal inputs remain byte-identical to qualification. Production code, test code, compiler inputs and native artifacts are unchanged; no build or test was repeated for this documentation change. The two qualification documents explain this mapping. The original 45-file freeze, both initial functional failures, the prepush admission failure, the native gate rejection and the diagnostic originals remain preserved. The unchanged RUST02 commit `0f14e2d56064d90de1ac46ae60108935f72aa42f` is reused; its intermediate state was not separately qualified. Gate and publication-safety code are unchanged.
+
+
+## 6. Existing Go/Rust stop contract
+
+The [stop receiving contract](stop-contract.md) records the exact existing real-consumer source predicate and separates observer cancellation, lifetime cancellation, raw exit and original-owner closure. Raw zero is required only for natural final-reply in that test. An explicit stop can have fully received closure while preserving raw exit 1; lifetime cancellation retains its primary cancellation result. No external exit-code normalization or new Product comparison is introduced.
+
+The historical Go 1 / Rust 0 stop observations remain attributed to the published v6 report; its missing exact original captures are still missing. GT2 native FreeLibrary failure and missing real metadata/cleanup combinations remain open. The successful current ordinary FFI package does not close those independent limits.
