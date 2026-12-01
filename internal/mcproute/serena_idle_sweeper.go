@@ -588,8 +588,8 @@ func (s *WorkspaceRoutes) SweepIdleSerenaDaemons(ctx context.Context, now time.T
 		stopped := 0
 		for _, row := range rows {
 			sr, want := byPath[row.Workspace]
-			if !want {
-				continue // not a serena pool daemon the router knows.
+			if !want || !serenaStatusMatchesTask(row, sr.taskName) {
+				continue // not the registered Serena daemon for this workspace.
 			}
 			if !isRunningDaemonState(row.State) {
 				continue // already stopped / failed / restarting — nothing to idle.

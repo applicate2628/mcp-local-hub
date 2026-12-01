@@ -2651,7 +2651,7 @@ func TestSerenaRouter_BackendLoss_IPCReconcileTearsDownOnPIDChange(t *testing.T)
 	// Workspace = WorkspacePath), so the entry's WorkspacePath must match the
 	// status row's Workspace.
 	const wsPath = "/proj/alpha"
-	ws := &api.WorkspaceEntry{WorkspaceKey: "alpha", WorkspacePath: wsPath, Port: 9201}
+	ws := &api.WorkspaceEntry{WorkspaceKey: "alpha", WorkspacePath: wsPath, Port: 9201, TaskName: `\mcp-local-hub-serena-alpha`}
 	deps := &serenaRouterDeps{
 		// listerStubResolver implements workspaceLister (ListWorkspaces), which
 		// ReconcileSerenaBackendLossViaIPC needs to map WorkspaceKey -> path.
@@ -2679,7 +2679,7 @@ func TestSerenaRouter_BackendLoss_IPCReconcileTearsDownOnPIDChange(t *testing.T)
 	currentPID := 1000
 	serenaBackendStatusFn = func(ctx context.Context) ([]api.DaemonStatus, error) {
 		return []api.DaemonStatus{
-			{Server: "serena", Workspace: wsPath, State: "Running", PID: currentPID, Port: 9201},
+			{Server: "serena", Workspace: wsPath, TaskName: ws.TaskName, State: "Running", PID: currentPID, Port: 9201},
 		}, nil
 	}
 
@@ -2723,7 +2723,7 @@ func TestSerenaRouter_BackendLoss_IPCReconcileFirstTickPIDChangeAfterBindTearsDo
 	}
 
 	const wsPath = "/proj/alpha"
-	ws := &api.WorkspaceEntry{WorkspaceKey: "alpha", WorkspacePath: wsPath, Port: port}
+	ws := &api.WorkspaceEntry{WorkspaceKey: "alpha", WorkspacePath: wsPath, Port: port, TaskName: `\mcp-local-hub-serena-alpha`}
 	deps := &serenaRouterDeps{
 		Resolver:      &listerStubResolver{stubResolver: stubResolver{entries: []*api.WorkspaceEntry{ws}}, list: []*api.WorkspaceEntry{ws}},
 		Sessions:      NewInMemorySessionRouter(),
@@ -2735,7 +2735,7 @@ func TestSerenaRouter_BackendLoss_IPCReconcileFirstTickPIDChangeAfterBindTearsDo
 	currentPID := 1000
 	serenaBackendStatusFn = func(ctx context.Context) ([]api.DaemonStatus, error) {
 		return []api.DaemonStatus{
-			{Server: "serena", Workspace: wsPath, State: "Running", PID: currentPID, Port: port},
+			{Server: "serena", Workspace: wsPath, TaskName: ws.TaskName, State: "Running", PID: currentPID, Port: port},
 		}, nil
 	}
 
@@ -2777,7 +2777,7 @@ func TestSerenaRouter_BackendLoss_SeedPreservesExistingBaselineForFirstBoundSess
 	}
 
 	const wsPath = "/proj/alpha"
-	ws := &api.WorkspaceEntry{WorkspaceKey: "alpha", WorkspacePath: wsPath, Port: port}
+	ws := &api.WorkspaceEntry{WorkspaceKey: "alpha", WorkspacePath: wsPath, Port: port, TaskName: `\mcp-local-hub-serena-alpha`}
 	deps := &serenaRouterDeps{
 		Resolver:      &listerStubResolver{stubResolver: stubResolver{entries: []*api.WorkspaceEntry{ws}}, list: []*api.WorkspaceEntry{ws}},
 		Sessions:      NewInMemorySessionRouter(),
@@ -2791,7 +2791,7 @@ func TestSerenaRouter_BackendLoss_SeedPreservesExistingBaselineForFirstBoundSess
 
 	serenaBackendStatusFn = func(ctx context.Context) ([]api.DaemonStatus, error) {
 		return []api.DaemonStatus{
-			{Server: "serena", Workspace: wsPath, State: "Running", PID: 2000, Port: port},
+			{Server: "serena", Workspace: wsPath, TaskName: ws.TaskName, State: "Running", PID: 2000, Port: port},
 		}, nil
 	}
 
@@ -2832,7 +2832,7 @@ func TestSerenaRouter_BackendLoss_CacheHitPreservesSingleSessionBaseline(t *test
 	}
 
 	const wsPath = "/proj/alpha"
-	ws := &api.WorkspaceEntry{WorkspaceKey: "alpha", WorkspacePath: wsPath, Port: port}
+	ws := &api.WorkspaceEntry{WorkspaceKey: "alpha", WorkspacePath: wsPath, Port: port, TaskName: `\mcp-local-hub-serena-alpha`}
 	deps := &serenaRouterDeps{
 		Resolver:      &listerStubResolver{stubResolver: stubResolver{entries: []*api.WorkspaceEntry{ws}}, list: []*api.WorkspaceEntry{ws}},
 		Sessions:      NewInMemorySessionRouter(),
@@ -2844,7 +2844,7 @@ func TestSerenaRouter_BackendLoss_CacheHitPreservesSingleSessionBaseline(t *test
 	currentPID := 1000
 	serenaBackendStatusFn = func(ctx context.Context) ([]api.DaemonStatus, error) {
 		return []api.DaemonStatus{
-			{Server: "serena", Workspace: wsPath, State: "Running", PID: currentPID, Port: port},
+			{Server: "serena", Workspace: wsPath, TaskName: ws.TaskName, State: "Running", PID: currentPID, Port: port},
 		}, nil
 	}
 
@@ -2903,7 +2903,7 @@ func TestSerenaRouter_BackendLoss_SeedPreservesBaselineWithExistingSessions(t *t
 	t.Cleanup(func() { serenaBackendStatusFn = prevStatusFn })
 
 	const wsPath = "/proj/alpha"
-	ws := &api.WorkspaceEntry{WorkspaceKey: "alpha", WorkspacePath: wsPath}
+	ws := &api.WorkspaceEntry{WorkspaceKey: "alpha", WorkspacePath: wsPath, TaskName: `\mcp-local-hub-serena-alpha`}
 	deps := &serenaRouterDeps{
 		Resolver: &listerStubResolver{stubResolver: stubResolver{entries: []*api.WorkspaceEntry{ws}}, list: []*api.WorkspaceEntry{ws}},
 		Sessions: NewInMemorySessionRouter(),
@@ -2919,7 +2919,7 @@ func TestSerenaRouter_BackendLoss_SeedPreservesBaselineWithExistingSessions(t *t
 	s.serenaBackendPIDMu.Unlock()
 	serenaBackendStatusFn = func(ctx context.Context) ([]api.DaemonStatus, error) {
 		return []api.DaemonStatus{
-			{Server: "serena", Workspace: wsPath, State: "Running", PID: 2000},
+			{Server: "serena", Workspace: wsPath, TaskName: ws.TaskName, State: "Running", PID: 2000},
 		}, nil
 	}
 
@@ -3343,7 +3343,7 @@ func TestSerenaRouter_BackendLoss_IPCReconcileIgnoresRestartingTransient(t *test
 	t.Cleanup(ts.Close)
 
 	const wsPath = "/proj/alpha"
-	ws := &api.WorkspaceEntry{WorkspaceKey: "alpha", WorkspacePath: wsPath, Port: 9201}
+	ws := &api.WorkspaceEntry{WorkspaceKey: "alpha", WorkspacePath: wsPath, Port: 9201, TaskName: `\mcp-local-hub-serena-alpha`}
 	deps := &serenaRouterDeps{
 		Resolver:      &listerStubResolver{stubResolver: stubResolver{entries: []*api.WorkspaceEntry{ws}}, list: []*api.WorkspaceEntry{ws}},
 		Sessions:      NewInMemorySessionRouter(),
@@ -3368,7 +3368,7 @@ func TestSerenaRouter_BackendLoss_IPCReconcileIgnoresRestartingTransient(t *test
 	var stalePID int
 	serenaBackendStatusFn = func(ctx context.Context) ([]api.DaemonStatus, error) {
 		return []api.DaemonStatus{
-			{Server: "serena", Workspace: wsPath, State: state, PID: curPID, StalePID: stalePID, Port: 9201},
+			{Server: "serena", Workspace: wsPath, TaskName: ws.TaskName, State: state, PID: curPID, StalePID: stalePID, Port: 9201},
 		}, nil
 	}
 
@@ -3437,7 +3437,7 @@ func TestSerenaRouter_BackendLoss_IPCReconcileTearsDownOnCrashWithoutStalePID(t 
 	t.Cleanup(ts.Close)
 
 	const wsPath = "/proj/alpha"
-	ws := &api.WorkspaceEntry{WorkspaceKey: "alpha", WorkspacePath: wsPath, Port: 9201}
+	ws := &api.WorkspaceEntry{WorkspaceKey: "alpha", WorkspacePath: wsPath, Port: 9201, TaskName: `\mcp-local-hub-serena-alpha`}
 	deps := &serenaRouterDeps{
 		Resolver:      &listerStubResolver{stubResolver: stubResolver{entries: []*api.WorkspaceEntry{ws}}, list: []*api.WorkspaceEntry{ws}},
 		Sessions:      NewInMemorySessionRouter(),
@@ -3460,7 +3460,7 @@ func TestSerenaRouter_BackendLoss_IPCReconcileTearsDownOnCrashWithoutStalePID(t 
 	var stalePID int
 	serenaBackendStatusFn = func(ctx context.Context) ([]api.DaemonStatus, error) {
 		return []api.DaemonStatus{
-			{Server: "serena", Workspace: wsPath, State: state, PID: curPID, StalePID: stalePID, Port: 9201},
+			{Server: "serena", Workspace: wsPath, TaskName: ws.TaskName, State: state, PID: curPID, StalePID: stalePID, Port: 9201},
 		}, nil
 	}
 
@@ -3511,7 +3511,7 @@ func TestSerenaRouter_BackendLoss_IPCReconcileTearsDownOnStoppedDaemon(t *testin
 	t.Cleanup(ts.Close)
 
 	const wsPath = "/proj/alpha"
-	ws := &api.WorkspaceEntry{WorkspaceKey: "alpha", WorkspacePath: wsPath, Port: 9201}
+	ws := &api.WorkspaceEntry{WorkspaceKey: "alpha", WorkspacePath: wsPath, Port: 9201, TaskName: `\mcp-local-hub-serena-alpha`}
 	deps := &serenaRouterDeps{
 		Resolver:      &listerStubResolver{stubResolver: stubResolver{entries: []*api.WorkspaceEntry{ws}}, list: []*api.WorkspaceEntry{ws}},
 		Sessions:      NewInMemorySessionRouter(),
@@ -3534,7 +3534,7 @@ func TestSerenaRouter_BackendLoss_IPCReconcileTearsDownOnStoppedDaemon(t *testin
 	var stalePID int
 	serenaBackendStatusFn = func(ctx context.Context) ([]api.DaemonStatus, error) {
 		return []api.DaemonStatus{
-			{Server: "serena", Workspace: wsPath, State: state, PID: curPID, StalePID: stalePID, Port: 9201},
+			{Server: "serena", Workspace: wsPath, TaskName: ws.TaskName, State: state, PID: curPID, StalePID: stalePID, Port: 9201},
 		}, nil
 	}
 
@@ -3569,7 +3569,7 @@ func TestSerenaRouter_BackendLoss_IPCReconcileFirstTickPIDZeroTearsDownBoundSess
 	t.Cleanup(ts.Close)
 
 	const wsPath = "/proj/alpha"
-	ws := &api.WorkspaceEntry{WorkspaceKey: "alpha", WorkspacePath: wsPath, Port: 9201}
+	ws := &api.WorkspaceEntry{WorkspaceKey: "alpha", WorkspacePath: wsPath, Port: 9201, TaskName: `\mcp-local-hub-serena-alpha`}
 	deps := &serenaRouterDeps{
 		Resolver:      &listerStubResolver{stubResolver: stubResolver{entries: []*api.WorkspaceEntry{ws}}, list: []*api.WorkspaceEntry{ws}},
 		Sessions:      NewInMemorySessionRouter(),
@@ -3589,7 +3589,7 @@ func TestSerenaRouter_BackendLoss_IPCReconcileFirstTickPIDZeroTearsDownBoundSess
 
 	serenaBackendStatusFn = func(ctx context.Context) ([]api.DaemonStatus, error) {
 		return []api.DaemonStatus{
-			{Server: "serena", Workspace: wsPath, State: "Stopped", PID: 0, StalePID: 0, Port: 9201},
+			{Server: "serena", Workspace: wsPath, TaskName: ws.TaskName, State: "Stopped", PID: 0, StalePID: 0, Port: 9201},
 		}, nil
 	}
 

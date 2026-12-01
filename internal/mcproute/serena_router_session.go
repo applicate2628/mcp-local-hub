@@ -759,6 +759,13 @@ func (s *WorkspaceRoutes) terminateSerenaSessionsForWorkspace(wsKey string) int 
 	return len(ids)
 }
 
+// A workspace can host both Serena and LSP. A supervisor row belongs to
+// the Serena lifecycle only when it names its registered task.
+func serenaStatusMatchesTask(row api.DaemonStatus, taskName string) bool {
+	want := strings.TrimPrefix(taskName, "\\")
+	return want != "" && strings.TrimPrefix(row.TaskName, "\\") == want
+}
+
 func (s *WorkspaceRoutes) seedSerenaBackendPIDBaseline(ctx context.Context, ws *api.WorkspaceEntry) {
 	if ws == nil || ws.WorkspacePath == "" {
 		return
@@ -774,7 +781,7 @@ func (s *WorkspaceRoutes) seedSerenaBackendPIDBaseline(ctx context.Context, ws *
 	}
 	pid := 0
 	for _, row := range rows {
-		if row.Workspace != ws.WorkspacePath {
+		if row.Workspace != ws.WorkspacePath || !serenaStatusMatchesTask(row, ws.TaskName) {
 			continue
 		}
 		if row.PID > 0 {
@@ -797,7 +804,7 @@ func (s *WorkspaceRoutes) seedSerenaBackendPIDBaseline(ctx context.Context, ws *
 	}
 }
 
-func serenaBackendLivePIDForWorkspace(ctx context.Context, wsPath string) int {
+func serenaBackendLivePIDForWorkspace(ctx context.Context, wsPath, taskName string) int {
 	if wsPath == "" {
 		return 0
 	}
@@ -810,7 +817,7 @@ func serenaBackendLivePIDForWorkspace(ctx context.Context, wsPath string) int {
 		return 0
 	}
 	for _, row := range rows {
-		if row.Workspace == wsPath && row.PID > 0 {
+		if row.Workspace == wsPath && row.PID > 0 && serenaStatusMatchesTask(row, taskName) {
 			return row.PID
 		}
 	}
@@ -821,7 +828,7 @@ func (s *WorkspaceRoutes) reseedSerenaBackendPIDAfterConfirmedWake(ctx context.C
 	if s == nil || ws == nil || ws.WorkspacePath == "" {
 		return
 	}
-	pid := serenaBackendLivePIDForWorkspace(ctx, ws.WorkspacePath)
+	pid := serenaBackendLivePIDForWorkspace(ctx, ws.WorkspacePath, ws.TaskName)
 	s.serenaBackendPIDMu.Lock()
 	defer s.serenaBackendPIDMu.Unlock()
 	// A wake can fire with ZERO bound router sessions (workspace-agnostic
@@ -1148,18 +1155,11 @@ func (s *WorkspaceRoutes) ReconcileSerenaBackendLossViaIPC(ctx context.Context) 
 		if row.Workspace == "" {
 			continue
 		}
-		if _, want := wantPaths[row.Workspace]; !want {
+		taskName, want := pathToTaskName[row.Workspace]
+		if !want || !serenaStatusMatchesTask(row, taskName) {
 			continue
 		}
-		// Last writer wins if the status somehow lists a workspace twice; the
-		// supervisor emits one row per daemon so this is the daemon's PID.
 		fresh[row.Workspace] = row.PID
-		taskName := row.TaskName
-		if taskName == "" {
-			taskName = pathToTaskName[row.Workspace]
-		} else {
-			pathToTaskName[row.Workspace] = taskName
-		}
 		// A port-stale Restarting daemon: the daemon is ALIVE but its port
 		// ownership could not be reverified, so the supervisor parks the real
 		// PID in StalePID, reports current_pid=0, sets state "Restarting", and
