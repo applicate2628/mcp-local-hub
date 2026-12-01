@@ -1,0 +1,112 @@
+{
+  "schema": "a660-native-autorun-off-traces-v1",
+  "modes": {
+    "default": {
+      "campaign": "native_off",
+      "step": "native-autorun-off-default",
+      "index": 2,
+      "exit_code": 0,
+      "native_closure": "CLOSED",
+      "reader_closure": "CLOSED",
+      "command_result": "PASS",
+      "go_result": "PASS",
+      "oracle_result": "PASS",
+      "counts": {
+        "roots": {
+          "pass": 1
+        },
+        "subtests": {},
+        "packages": {
+          "pass": 1
+        }
+      },
+      "oracle_errors": [],
+      "root_and_package_events": [
+        {
+          "Time": "2026-11-29T21:27:02.7948556+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/autostart",
+          "Test": "TestWindowsBackend_ProjectAutorunDisabledNativeRoundTrip",
+          "Elapsed": 3.5
+        },
+        {
+          "Time": "2026-11-29T21:27:02.7971113+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/autostart",
+          "Elapsed": 3.516
+        }
+      ],
+      "qa_name": "\\mcp-local-hub-qa-scheduler-off-1795976819290968200-6eb1a7a73af750bf",
+      "seed_xml": {
+        "bytes": 1558,
+        "sha256": "0ac62edcbefa38563dffce493b59bcea320de2a4a90e171569c7ed345323312c"
+      },
+      "stdout": {
+        "bytes": 3036,
+        "sha256": "029bb3e49d2af08075031f3d991af83da831329e46504496ed821312174886a0"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "tagged": {
+      "campaign": "native_off",
+      "step": "native-autorun-off-tagged",
+      "index": 3,
+      "exit_code": 0,
+      "native_closure": "CLOSED",
+      "reader_closure": "CLOSED",
+      "command_result": "PASS",
+      "go_result": "PASS",
+      "oracle_result": "PASS",
+      "counts": {
+        "roots": {
+          "pass": 1
+        },
+        "subtests": {},
+        "packages": {
+          "pass": 1
+        }
+      },
+      "oracle_errors": [],
+      "root_and_package_events": [
+        {
+          "Time": "2026-11-29T21:27:07.0747585+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/autostart",
+          "Test": "TestWindowsBackend_ProjectAutorunDisabledNativeRoundTrip",
+          "Elapsed": 3.33
+        },
+        {
+          "Time": "2026-11-29T21:27:07.0773117+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/autostart",
+          "Elapsed": 3.343
+        }
+      ],
+      "qa_name": "\\mcp-local-hub-qa-scheduler-off-1795976823748004900-ff5c9e3344306bc1",
+      "seed_xml": {
+        "bytes": 1557,
+        "sha256": "ab8cfa750f6e29a257159610a0518fe4e40c3b3c53502eb7c3c56891b9989a5d"
+      },
+      "stdout": {
+        "bytes": 3037,
+        "sha256": "10e1b76b58753da4a39293290e6b9d0a9818c738250ff495f157adbaeb3e9672"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  },
+  "totals": {
+    "roots": {
+      "pass": 2
+    },
+    "subtests": {},
+    "packages": {
+      "pass": 2
+    }
+  }
+}

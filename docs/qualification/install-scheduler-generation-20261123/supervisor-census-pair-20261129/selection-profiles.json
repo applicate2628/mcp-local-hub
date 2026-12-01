@@ -1,0 +1,121 @@
+{
+  "schema": "a660-census-pair-selection-profiles-v1",
+  "pair": {
+    "original_spec": {
+      "bytes": 4763,
+      "sha256": "c16a6c2f7ee6fe5a87d283b2fe38049e1b2aa6fcb489d43f295a6ece94671c21"
+    },
+    "roots": [
+      "TestSecretsInitRecoveryLockSettlement",
+      "TestSecretsInitRecoveryLockAcquireFailure",
+      "TestSecretsInitRecoveryLockReleasesOnPanic",
+      "TestSupervisorIntentLockOwnershipProductionInventory"
+    ],
+    "subtests": [
+      "TestSecretsInitRecoveryLockSettlement/success/release-success",
+      "TestSecretsInitRecoveryLockSettlement/success/release-failure",
+      "TestSecretsInitRecoveryLockSettlement/primary/release-success",
+      "TestSecretsInitRecoveryLockSettlement/primary/release-failure",
+      "TestSecretsInitRecoveryLockSettlement/primary-and-recovery/release-success",
+      "TestSecretsInitRecoveryLockSettlement/primary-and-recovery/release-failure"
+    ],
+    "steps": [
+      {
+        "name": "pair-recovery-inventory-default",
+        "argv": [
+          "go",
+          "test",
+          "-json",
+          "-count=1",
+          "-p=1",
+          "-parallel=1",
+          "-timeout",
+          "5m",
+          "-run",
+          "^(TestSecretsInitRecoveryLockSettlement|TestSecretsInitRecoveryLockAcquireFailure|TestSecretsInitRecoveryLockReleasesOnPanic|TestSupervisorIntentLockOwnershipProductionInventory)$",
+          "./internal/api"
+        ]
+      },
+      {
+        "name": "pair-recovery-inventory-tagged",
+        "argv": [
+          "go",
+          "test",
+          "-tags=test_state_path_env",
+          "-json",
+          "-count=1",
+          "-p=1",
+          "-parallel=1",
+          "-timeout",
+          "5m",
+          "-run",
+          "^(TestSecretsInitRecoveryLockSettlement|TestSecretsInitRecoveryLockAcquireFailure|TestSecretsInitRecoveryLockReleasesOnPanic|TestSupervisorIntentLockOwnershipProductionInventory)$",
+          "./internal/api"
+        ]
+      }
+    ],
+    "receiver": {
+      "bytes": 20776,
+      "sha256": "9b52383110e920860ac5e4dfbaac7ee0e142b56a41d740352570bca84e95ef36"
+    }
+  },
+  "standalone": {
+    "original_spec": {
+      "bytes": 3698,
+      "sha256": "1345da4805483c811910dbe426c76b17933f517944c5539bcdc059c19f0c8821"
+    },
+    "roots": [
+      "TestSupervisorIntentLockOwnershipProductionInventory"
+    ],
+    "subtests": [],
+    "proposed_steps": [
+      {
+        "name": "standalone-census-default",
+        "argv": [
+          "go",
+          "test",
+          "-json",
+          "-count=1",
+          "-p=1",
+          "-parallel=1",
+          "-timeout",
+          "5m",
+          "-run",
+          "^TestSupervisorIntentLockOwnershipProductionInventory$",
+          "./internal/api"
+        ]
+      },
+      {
+        "name": "standalone-census-tagged",
+        "argv": [
+          "go",
+          "test",
+          "-tags=test_state_path_env",
+          "-json",
+          "-count=1",
+          "-p=1",
+          "-parallel=1",
+          "-timeout",
+          "5m",
+          "-run",
+          "^TestSupervisorIntentLockOwnershipProductionInventory$",
+          "./internal/api"
+        ]
+      }
+    ],
+    "actual_step_labels": {
+      "default": "standalone-inventory-default",
+      "tagged": "standalone-inventory-tagged"
+    },
+    "profile_step_labels": {
+      "default": "standalone-census-default",
+      "tagged": "standalone-census-tagged"
+    },
+    "label_binding": "Actual inventory step names explicitly map to the retained proposed census labels; selected Go argv/root are identical.",
+    "receiver": {
+      "bytes": 22109,
+      "sha256": "4353a9f6be19d2ce79070e9a2c024a73be2838f5eac8d122c58c7d21658083e3"
+    }
+  },
+  "replay_inputs": "Data receivers consume retained unprojected original readbacks/bindings/manifests. This public profile records their unchanged selected argv/roots and exact original input identities."
+}

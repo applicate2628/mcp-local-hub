@@ -1,0 +1,586 @@
+{
+  "schema": "a660-census-pair-trace-summary-v1",
+  "failed_original_pair": {
+    "candidate_version": "original-three-file-overlay-v1",
+    "criterion_result": "NOT_FULLY_QUALIFIED",
+    "source": {
+      "head": "1285ed13480f38726b0210dc5c53f40bbb461fc0",
+      "base_tree": "452502d8e39e0d5388d326d5f8e586bfdb9c39ba",
+      "composition_index_tree": "1bb10f68b16b8ce37bf73020923586ba47f42c19",
+      "directory": "@WORK@\\a660pair29-root38-v1",
+      "observed_input_count": 14,
+      "input_sha256": {
+        "internal/api/secrets_init_recovery.go": "f40c60a79affd1e9c1cb9b61a93c870eea2edec0899cf4c7766169aa1dfe3caf",
+        "internal/api/secrets_init_recovery_lock_test.go": "db8569cfede6f1a265d1bd5935f62d2d6c010885780be5bc27b57b3d3ce1f4b1",
+        "internal/api/supervisor_intent_lock_ownership_test.go": "be11d3765cd649225ea71479616cad742406f854729410ad36292567d15797a8",
+        "go.mod": "805a7dd76431a24ebd6ce346682e7bc321e4dae0e37488448811bfa624122edd",
+        "go.sum": "61f4a30f006f3bc99b1d2500646d9fd381c3c8d72050ca76dce2f9321c3ecae2",
+        "@WORK@\\functional-route-20261126\\run_wave_commands_v2.py": "74ddf8a3610dc6c8f1bfcda4dbc349833bf334baf0f695999196fe5bd340b5fe",
+        "@WORK@\\cache-continuation-20261124-owner-v3\\guard-custody.py": "56d6ccee190472cbdacd5f0ec5f7636df3487f27ec208e0776c20c12a22b72f2",
+        "@WORK@\\functional-route-20261126\\stage_reviewed_data_20261128_v1.py": "27793a50a717597a8f83d49105653df958d95a93c28be8ae3d0a8f92f5778ced",
+        "@WORK@\\functional-route-20261126\\verify_reviewed_index_20261128_v1.py": "988b0f50a2bd5391e6e568be1292289e3ae88f1c1a82db9c17a4368bd5ffc1bf",
+        "@NATIVE_RELEASE@\\app\\scripts\\universal-hooks\\scripts\\check-git-push-gate.py": "04285948382b6e42c2a1fed826ea98fec3ca5ff98373549361da7ad363f72c7f",
+        "@GO_ROOT@\\bin\\go.exe": "0176dbac02ff27ef54c6bc5b316c7c2a2a89f7c8cf5fd314a0e03d6d2b924113",
+        "@GO_ROOT@\\bin\\gofmt.exe": "95368e4aafefa20f962a345ab02f53ffc035ed69349612abbf385b52f4fb25c5",
+        "@WORK@\\functional-route-20261126\\a660-pr669-pair-payload-20261129-root38-v1.json": "e22bcc8c8f6ee2338ca92dbbb3dc2c9ecf8aadf3c42526e0156785e538b9721c",
+        "@WORK@\\functional-route-20261126\\a660-pr669-pair-reviewed-index-20261129-root38-v1.json": "0ba6da830d538dd1cfeb8d7442aeaa931df9d9a86a1aa8187ca3bdc84293a5e8"
+      },
+      "overlay_sha256": {
+        "internal/api/secrets_init_recovery.go": "f40c60a79affd1e9c1cb9b61a93c870eea2edec0899cf4c7766169aa1dfe3caf",
+        "internal/api/secrets_init_recovery_lock_test.go": "db8569cfede6f1a265d1bd5935f62d2d6c010885780be5bc27b57b3d3ce1f4b1",
+        "internal/api/supervisor_intent_lock_ownership_test.go": "be11d3765cd649225ea71479616cad742406f854729410ad36292567d15797a8"
+      },
+      "tree_receiving_limit": "Base tree is supplied by the source binding; composition index tree is checked against original git write-tree observations."
+    },
+    "modes": {
+      "default": {
+        "campaign": "pair_run_v1",
+        "step": "pair-recovery-inventory-default",
+        "index": 3,
+        "exit_code": 1,
+        "native_closure": "CLOSED",
+        "reader_closure": "CLOSED",
+        "io_result": "PASS",
+        "command_result": "NOT_PASS",
+        "go_result": "FAIL",
+        "oracle_result": "NOT_ACCEPTED",
+        "events": 45,
+        "counts": {
+          "roots": {
+            "pass": 3,
+            "fail": 1
+          },
+          "subtests": {
+            "pass": 6
+          },
+          "packages": {
+            "fail": 1
+          }
+        },
+        "oracle_errors": [
+          "terminal multiset differs from exactly four selected roots, six subtests, and one package PASS"
+        ],
+        "terminal_events": [
+          {
+            "Time": "2026-11-29T22:18:26.1209915+03:00",
+            "Action": "pass",
+            "Package": "mcp-local-hub/internal/api",
+            "Test": "TestSecretsInitRecoveryLockSettlement/success/release-success",
+            "Elapsed": 0.04
+          },
+          {
+            "Time": "2026-11-29T22:18:26.1220175+03:00",
+            "Action": "pass",
+            "Package": "mcp-local-hub/internal/api",
+            "Test": "TestSecretsInitRecoveryLockSettlement/success/release-failure",
+            "Elapsed": 0
+          },
+          {
+            "Time": "2026-11-29T22:18:26.1230357+03:00",
+            "Action": "pass",
+            "Package": "mcp-local-hub/internal/api",
+            "Test": "TestSecretsInitRecoveryLockSettlement/primary/release-success",
+            "Elapsed": 0
+          },
+          {
+            "Time": "2026-11-29T22:18:26.1240619+03:00",
+            "Action": "pass",
+            "Package": "mcp-local-hub/internal/api",
+            "Test": "TestSecretsInitRecoveryLockSettlement/primary/release-failure",
+            "Elapsed": 0
+          },
+          {
+            "Time": "2026-11-29T22:18:26.1250904+03:00",
+            "Action": "pass",
+            "Package": "mcp-local-hub/internal/api",
+            "Test": "TestSecretsInitRecoveryLockSettlement/primary-and-recovery/release-success",
+            "Elapsed": 0
+          },
+          {
+            "Time": "2026-11-29T22:18:26.1261178+03:00",
+            "Action": "pass",
+            "Package": "mcp-local-hub/internal/api",
+            "Test": "TestSecretsInitRecoveryLockSettlement/primary-and-recovery/release-failure",
+            "Elapsed": 0
+          },
+          {
+            "Time": "2026-11-29T22:18:26.1261178+03:00",
+            "Action": "pass",
+            "Package": "mcp-local-hub/internal/api",
+            "Test": "TestSecretsInitRecoveryLockSettlement",
+            "Elapsed": 0.05
+          },
+          {
+            "Time": "2026-11-29T22:18:26.1271452+03:00",
+            "Action": "pass",
+            "Package": "mcp-local-hub/internal/api",
+            "Test": "TestSecretsInitRecoveryLockAcquireFailure",
+            "Elapsed": 0
+          },
+          {
+            "Time": "2026-11-29T22:18:26.1281754+03:00",
+            "Action": "pass",
+            "Package": "mcp-local-hub/internal/api",
+            "Test": "TestSecretsInitRecoveryLockReleasesOnPanic",
+            "Elapsed": 0
+          },
+          {
+            "Time": "2026-11-29T22:18:35.3601178+03:00",
+            "Action": "fail",
+            "Package": "mcp-local-hub/internal/api",
+            "Test": "TestSupervisorIntentLockOwnershipProductionInventory",
+            "Elapsed": 9.23
+          },
+          {
+            "Time": "2026-11-29T22:18:35.365329+03:00",
+            "Action": "fail",
+            "Package": "mcp-local-hub/internal/api",
+            "Elapsed": 9.354
+          }
+        ],
+        "stdout": {
+          "bytes": 9805,
+          "sha256": "ba86a1de94f6a4f5d725536eebdd144e1cea9db8425d52c87d46af36a0c686cd"
+        },
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "tagged": {
+        "go_result": "NOT_RUN",
+        "oracle_result": "NOT_ACCEPTED"
+      }
+    },
+    "totals": {
+      "roots": {
+        "pass": 3,
+        "fail": 1
+      },
+      "subtests": {
+        "pass": 6
+      },
+      "packages": {
+        "fail": 1
+      }
+    }
+  },
+  "accepted_standalone": {
+    "candidate_version": "standalone-two-owner-census-v1",
+    "criterion_result": "PASS",
+    "source": {
+      "head": "1285ed13480f38726b0210dc5c53f40bbb461fc0",
+      "base_tree": "452502d8e39e0d5388d326d5f8e586bfdb9c39ba",
+      "composition_index_tree": "507c6d7fd93fca5358d6c22671d59aba592796a8",
+      "directory": "@WORK@\\a660pub29-root38-v1",
+      "observed_input_count": 13,
+      "input_sha256": {
+        "internal/api/supervisor_intent_lock_ownership_test.go": "d5b22597fc78a9304ac9c630adb759932cd430afae7568e241a5812eff853e47",
+        "internal/api/supervisor_lock.go": "222c4522ca19945151d539154170a47c15717f8957ab4710c67ccbb2e01e8d6a",
+        "go.mod": "805a7dd76431a24ebd6ce346682e7bc321e4dae0e37488448811bfa624122edd",
+        "go.sum": "61f4a30f006f3bc99b1d2500646d9fd381c3c8d72050ca76dce2f9321c3ecae2",
+        "@WORK@\\functional-route-20261126\\run_wave_commands_v2.py": "74ddf8a3610dc6c8f1bfcda4dbc349833bf334baf0f695999196fe5bd340b5fe",
+        "@WORK@\\cache-continuation-20261124-owner-v3\\guard-custody.py": "56d6ccee190472cbdacd5f0ec5f7636df3487f27ec208e0776c20c12a22b72f2",
+        "@WORK@\\functional-route-20261126\\stage_reviewed_data_20261128_v1.py": "27793a50a717597a8f83d49105653df958d95a93c28be8ae3d0a8f92f5778ced",
+        "@WORK@\\functional-route-20261126\\verify_reviewed_index_20261128_v1.py": "988b0f50a2bd5391e6e568be1292289e3ae88f1c1a82db9c17a4368bd5ffc1bf",
+        "@NATIVE_RELEASE@\\app\\scripts\\universal-hooks\\scripts\\check-git-push-gate.py": "04285948382b6e42c2a1fed826ea98fec3ca5ff98373549361da7ad363f72c7f",
+        "@GO_ROOT@\\bin\\go.exe": "0176dbac02ff27ef54c6bc5b316c7c2a2a89f7c8cf5fd314a0e03d6d2b924113",
+        "@GO_ROOT@\\bin\\gofmt.exe": "95368e4aafefa20f962a345ab02f53ffc035ed69349612abbf385b52f4fb25c5",
+        "@WORK@\\functional-route-20261126\\a660-standalone-census-payload-20261129-root38-v1.json": "52d7c675b88c580bb4da4fc43202b9907e3809b27c8f3e4449b05e92e1f08c1d",
+        "@WORK@\\functional-route-20261126\\a660-standalone-census-index-20261129-root38-v1.json": "61b1c1eece37afd6142c7685cc93b2727a740fd27f28a4c00e8f4d11e98888b9"
+      },
+      "overlay_sha256": {
+        "internal/api/supervisor_intent_lock_ownership_test.go": "d5b22597fc78a9304ac9c630adb759932cd430afae7568e241a5812eff853e47"
+      },
+      "tree_receiving_limit": "Base tree is supplied by the source binding; composition index tree is checked against original git write-tree observations."
+    },
+    "modes": {
+      "default": {
+        "campaign": "standalone_run",
+        "step": "standalone-inventory-default",
+        "index": 3,
+        "exit_code": 0,
+        "native_closure": "CLOSED",
+        "reader_closure": "CLOSED",
+        "io_result": "PASS",
+        "command_result": "PASS",
+        "go_result": "PASS",
+        "oracle_result": "PASS",
+        "events": 8,
+        "counts": {
+          "roots": {
+            "pass": 1
+          },
+          "subtests": {},
+          "packages": {
+            "pass": 1
+          }
+        },
+        "oracle_errors": [],
+        "terminal_events": [
+          {
+            "Time": "2026-11-29T22:40:37.0273825+03:00",
+            "Action": "pass",
+            "Package": "mcp-local-hub/internal/api",
+            "Test": "TestSupervisorIntentLockOwnershipProductionInventory",
+            "Elapsed": 3.96
+          },
+          {
+            "Time": "2026-11-29T22:40:37.0335992+03:00",
+            "Action": "pass",
+            "Package": "mcp-local-hub/internal/api",
+            "Elapsed": 4.398
+          }
+        ],
+        "stdout": {
+          "bytes": 1382,
+          "sha256": "c48cdfa8e322d9dce64aba3ed1184c68324675bf00e5b361bce58b21acd15db9"
+        },
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "tagged": {
+        "campaign": "standalone_run",
+        "step": "standalone-inventory-tagged",
+        "index": 4,
+        "exit_code": 0,
+        "native_closure": "CLOSED",
+        "reader_closure": "CLOSED",
+        "io_result": "PASS",
+        "command_result": "PASS",
+        "go_result": "PASS",
+        "oracle_result": "PASS",
+        "events": 8,
+        "counts": {
+          "roots": {
+            "pass": 1
+          },
+          "subtests": {},
+          "packages": {
+            "pass": 1
+          }
+        },
+        "oracle_errors": [],
+        "terminal_events": [
+          {
+            "Time": "2026-11-29T22:40:54.5330772+03:00",
+            "Action": "pass",
+            "Package": "mcp-local-hub/internal/api",
+            "Test": "TestSupervisorIntentLockOwnershipProductionInventory",
+            "Elapsed": 3.3
+          },
+          {
+            "Time": "2026-11-29T22:40:54.5386603+03:00",
+            "Action": "pass",
+            "Package": "mcp-local-hub/internal/api",
+            "Elapsed": 3.322
+          }
+        ],
+        "stdout": {
+          "bytes": 1381,
+          "sha256": "8a75c8addeb6ffe7c6d45ceca79ad96b547d336624996c4f933c0d4167b0c691"
+        },
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    "totals": {
+      "roots": {
+        "pass": 2
+      },
+      "subtests": {},
+      "packages": {
+        "pass": 2
+      }
+    },
+    "profile_step_labels": {
+      "default": "standalone-census-default",
+      "tagged": "standalone-census-tagged"
+    },
+    "actual_step_labels": {
+      "default": "standalone-inventory-default",
+      "tagged": "standalone-inventory-tagged"
+    },
+    "label_binding": "Actual inventory step names explicitly map to the retained proposed census labels; selected Go argv/root are identical."
+  },
+  "accepted_corrected_pair": {
+    "candidate_version": "corrected-three-file-overlay-v2",
+    "criterion_result": "PASS",
+    "source": {
+      "head": "1285ed13480f38726b0210dc5c53f40bbb461fc0",
+      "base_tree": "452502d8e39e0d5388d326d5f8e586bfdb9c39ba",
+      "composition_index_tree": "eec064a7848cddc588d0ed1adcb19d93710b3086",
+      "directory": "@WORK@\\a660pair29-root38-v1",
+      "observed_input_count": 14,
+      "input_sha256": {
+        "internal/api/secrets_init_recovery.go": "f40c60a79affd1e9c1cb9b61a93c870eea2edec0899cf4c7766169aa1dfe3caf",
+        "internal/api/secrets_init_recovery_lock_test.go": "db8569cfede6f1a265d1bd5935f62d2d6c010885780be5bc27b57b3d3ce1f4b1",
+        "internal/api/supervisor_intent_lock_ownership_test.go": "968c875951ed3a1a8f2d4e1a3207dad504d18129cd027c1df8feb529e28f751e",
+        "go.mod": "805a7dd76431a24ebd6ce346682e7bc321e4dae0e37488448811bfa624122edd",
+        "go.sum": "61f4a30f006f3bc99b1d2500646d9fd381c3c8d72050ca76dce2f9321c3ecae2",
+        "@WORK@\\functional-route-20261126\\run_wave_commands_v2.py": "74ddf8a3610dc6c8f1bfcda4dbc349833bf334baf0f695999196fe5bd340b5fe",
+        "@WORK@\\cache-continuation-20261124-owner-v3\\guard-custody.py": "56d6ccee190472cbdacd5f0ec5f7636df3487f27ec208e0776c20c12a22b72f2",
+        "@WORK@\\functional-route-20261126\\stage_reviewed_data_20261128_v1.py": "27793a50a717597a8f83d49105653df958d95a93c28be8ae3d0a8f92f5778ced",
+        "@WORK@\\functional-route-20261126\\verify_reviewed_index_20261128_v1.py": "988b0f50a2bd5391e6e568be1292289e3ae88f1c1a82db9c17a4368bd5ffc1bf",
+        "@NATIVE_RELEASE@\\app\\scripts\\universal-hooks\\scripts\\check-git-push-gate.py": "04285948382b6e42c2a1fed826ea98fec3ca5ff98373549361da7ad363f72c7f",
+        "@GO_ROOT@\\bin\\go.exe": "0176dbac02ff27ef54c6bc5b316c7c2a2a89f7c8cf5fd314a0e03d6d2b924113",
+        "@GO_ROOT@\\bin\\gofmt.exe": "95368e4aafefa20f962a345ab02f53ffc035ed69349612abbf385b52f4fb25c5",
+        "@WORK@\\functional-route-20261126\\a660-pair-census-payload-20261129-root38-v1.json": "14c196a69345b724a7e863ed759e603733c56f2e4df01f4f2fdc7f0f58b90133",
+        "@WORK@\\functional-route-20261126\\a660-pair-census-index-20261129-root38-v1.json": "ff850ca97205f02707928e03d53d31bfe67beaa3ff7604fa0c416e168ee5bd07"
+      },
+      "overlay_sha256": {
+        "internal/api/secrets_init_recovery.go": "f40c60a79affd1e9c1cb9b61a93c870eea2edec0899cf4c7766169aa1dfe3caf",
+        "internal/api/secrets_init_recovery_lock_test.go": "db8569cfede6f1a265d1bd5935f62d2d6c010885780be5bc27b57b3d3ce1f4b1",
+        "internal/api/supervisor_intent_lock_ownership_test.go": "968c875951ed3a1a8f2d4e1a3207dad504d18129cd027c1df8feb529e28f751e"
+      },
+      "tree_receiving_limit": "Base tree is supplied by the source binding; composition index tree is checked against original git write-tree observations."
+    },
+    "modes": {
+      "default": {
+        "campaign": "pair_run_v2",
+        "step": "pair-recovery-inventory-default",
+        "index": 3,
+        "exit_code": 0,
+        "native_closure": "CLOSED",
+        "reader_closure": "CLOSED",
+        "io_result": "PASS",
+        "command_result": "PASS",
+        "go_result": "PASS",
+        "oracle_result": "PASS",
+        "events": 44,
+        "counts": {
+          "roots": {
+            "pass": 4
+          },
+          "subtests": {
+            "pass": 6
+          },
+          "packages": {
+            "pass": 1
+          }
+        },
+        "oracle_errors": [],
+        "terminal_events": [
+          {
+            "Time": "2026-11-29T22:43:39.9349354+03:00",
+            "Action": "pass",
+            "Package": "mcp-local-hub/internal/api",
+            "Test": "TestSecretsInitRecoveryLockSettlement/success/release-success",
+            "Elapsed": 0
+          },
+          {
+            "Time": "2026-11-29T22:43:39.9370214+03:00",
+            "Action": "pass",
+            "Package": "mcp-local-hub/internal/api",
+            "Test": "TestSecretsInitRecoveryLockSettlement/success/release-failure",
+            "Elapsed": 0
+          },
+          {
+            "Time": "2026-11-29T22:43:39.9385825+03:00",
+            "Action": "pass",
+            "Package": "mcp-local-hub/internal/api",
+            "Test": "TestSecretsInitRecoveryLockSettlement/primary/release-success",
+            "Elapsed": 0
+          },
+          {
+            "Time": "2026-11-29T22:43:39.9401366+03:00",
+            "Action": "pass",
+            "Package": "mcp-local-hub/internal/api",
+            "Test": "TestSecretsInitRecoveryLockSettlement/primary/release-failure",
+            "Elapsed": 0
+          },
+          {
+            "Time": "2026-11-29T22:43:39.942243+03:00",
+            "Action": "pass",
+            "Package": "mcp-local-hub/internal/api",
+            "Test": "TestSecretsInitRecoveryLockSettlement/primary-and-recovery/release-success",
+            "Elapsed": 0
+          },
+          {
+            "Time": "2026-11-29T22:43:39.9443395+03:00",
+            "Action": "pass",
+            "Package": "mcp-local-hub/internal/api",
+            "Test": "TestSecretsInitRecoveryLockSettlement/primary-and-recovery/release-failure",
+            "Elapsed": 0
+          },
+          {
+            "Time": "2026-11-29T22:43:39.9443395+03:00",
+            "Action": "pass",
+            "Package": "mcp-local-hub/internal/api",
+            "Test": "TestSecretsInitRecoveryLockSettlement",
+            "Elapsed": 0.01
+          },
+          {
+            "Time": "2026-11-29T22:43:39.9464436+03:00",
+            "Action": "pass",
+            "Package": "mcp-local-hub/internal/api",
+            "Test": "TestSecretsInitRecoveryLockAcquireFailure",
+            "Elapsed": 0
+          },
+          {
+            "Time": "2026-11-29T22:43:39.9496171+03:00",
+            "Action": "pass",
+            "Package": "mcp-local-hub/internal/api",
+            "Test": "TestSecretsInitRecoveryLockReleasesOnPanic",
+            "Elapsed": 0
+          },
+          {
+            "Time": "2026-11-29T22:43:44.1696312+03:00",
+            "Action": "pass",
+            "Package": "mcp-local-hub/internal/api",
+            "Test": "TestSupervisorIntentLockOwnershipProductionInventory",
+            "Elapsed": 4.22
+          },
+          {
+            "Time": "2026-11-29T22:43:44.1744128+03:00",
+            "Action": "pass",
+            "Package": "mcp-local-hub/internal/api",
+            "Elapsed": 4.841
+          }
+        ],
+        "stdout": {
+          "bytes": 9431,
+          "sha256": "dde8ef32a75e2e36e36153bf45935abc970574cd53bbee0294d857dbf6dfa20a"
+        },
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "tagged": {
+        "campaign": "pair_run_v2",
+        "step": "pair-recovery-inventory-tagged",
+        "index": 4,
+        "exit_code": 0,
+        "native_closure": "CLOSED",
+        "reader_closure": "CLOSED",
+        "io_result": "PASS",
+        "command_result": "PASS",
+        "go_result": "PASS",
+        "oracle_result": "PASS",
+        "events": 44,
+        "counts": {
+          "roots": {
+            "pass": 4
+          },
+          "subtests": {
+            "pass": 6
+          },
+          "packages": {
+            "pass": 1
+          }
+        },
+        "oracle_errors": [],
+        "terminal_events": [
+          {
+            "Time": "2026-11-29T22:44:18.8216498+03:00",
+            "Action": "pass",
+            "Package": "mcp-local-hub/internal/api",
+            "Test": "TestSecretsInitRecoveryLockSettlement/success/release-success",
+            "Elapsed": 0
+          },
+          {
+            "Time": "2026-11-29T22:44:18.8226904+03:00",
+            "Action": "pass",
+            "Package": "mcp-local-hub/internal/api",
+            "Test": "TestSecretsInitRecoveryLockSettlement/success/release-failure",
+            "Elapsed": 0
+          },
+          {
+            "Time": "2026-11-29T22:44:18.8237825+03:00",
+            "Action": "pass",
+            "Package": "mcp-local-hub/internal/api",
+            "Test": "TestSecretsInitRecoveryLockSettlement/primary/release-success",
+            "Elapsed": 0
+          },
+          {
+            "Time": "2026-11-29T22:44:18.8255268+03:00",
+            "Action": "pass",
+            "Package": "mcp-local-hub/internal/api",
+            "Test": "TestSecretsInitRecoveryLockSettlement/primary/release-failure",
+            "Elapsed": 0
+          },
+          {
+            "Time": "2026-11-29T22:44:18.8270432+03:00",
+            "Action": "pass",
+            "Package": "mcp-local-hub/internal/api",
+            "Test": "TestSecretsInitRecoveryLockSettlement/primary-and-recovery/release-success",
+            "Elapsed": 0
+          },
+          {
+            "Time": "2026-11-29T22:44:18.8286748+03:00",
+            "Action": "pass",
+            "Package": "mcp-local-hub/internal/api",
+            "Test": "TestSecretsInitRecoveryLockSettlement/primary-and-recovery/release-failure",
+            "Elapsed": 0
+          },
+          {
+            "Time": "2026-11-29T22:44:18.8286748+03:00",
+            "Action": "pass",
+            "Package": "mcp-local-hub/internal/api",
+            "Test": "TestSecretsInitRecoveryLockSettlement",
+            "Elapsed": 0.01
+          },
+          {
+            "Time": "2026-11-29T22:44:18.8297197+03:00",
+            "Action": "pass",
+            "Package": "mcp-local-hub/internal/api",
+            "Test": "TestSecretsInitRecoveryLockAcquireFailure",
+            "Elapsed": 0
+          },
+          {
+            "Time": "2026-11-29T22:44:18.8326961+03:00",
+            "Action": "pass",
+            "Package": "mcp-local-hub/internal/api",
+            "Test": "TestSecretsInitRecoveryLockReleasesOnPanic",
+            "Elapsed": 0
+          },
+          {
+            "Time": "2026-11-29T22:44:23.252172+03:00",
+            "Action": "pass",
+            "Package": "mcp-local-hub/internal/api",
+            "Test": "TestSupervisorIntentLockOwnershipProductionInventory",
+            "Elapsed": 4.42
+          },
+          {
+            "Time": "2026-11-29T22:44:23.2568519+03:00",
+            "Action": "pass",
+            "Package": "mcp-local-hub/internal/api",
+            "Elapsed": 4.459
+          }
+        ],
+        "stdout": {
+          "bytes": 9429,
+          "sha256": "5d6d31d11b2eeebda2d4462161540b950316e9123b4ace13023988ef4f75e6c4"
+        },
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    "totals": {
+      "roots": {
+        "pass": 8
+      },
+      "subtests": {
+        "pass": 12
+      },
+      "packages": {
+        "pass": 2
+      }
+    }
+  },
+  "accepted_event_totals": {
+    "root_pass_events": 10,
+    "subtest_pass_events": 12,
+    "package_pass_events": 4,
+    "fail_events": 0,
+    "skip_events": 0
+  },
+  "counting": "Accepted totals sum four Go invocations across two separate compositions; they do not count the old failed attempt or distinct test names."
+}

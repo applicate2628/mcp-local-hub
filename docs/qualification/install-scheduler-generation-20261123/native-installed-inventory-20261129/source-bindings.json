@@ -1,0 +1,308 @@
+{
+  "schema": "a660-installed-inventory-publication-source-bindings-v2",
+  "observed_source_contract_head": "1285ed13480f38726b0210dc5c53f40bbb461fc0",
+  "source_contract_tree": "452502d8e39e0d5388d326d5f8e586bfdb9c39ba",
+  "source_contract_tree_basis": "Previously retained exact GitHub tree-bound source snapshots; the installed observation checks HEAD and final empty working status, not a fresh Git tree reconstruction.",
+  "source_preparation": {
+    "schema": "a-installed-inventory-source-bindings-v1",
+    "source_head": "1285ed13480f38726b0210dc5c53f40bbb461fc0",
+    "source_tree": "452502d8e39e0d5388d326d5f8e586bfdb9c39ba",
+    "files": [
+      {
+        "path": "internal/api/gui_owner_control.go",
+        "local": "@LOCAL_EVIDENCE@/a-installed-inventory-20261129/source/internal/api/gui_owner_control.go",
+        "git_blob": "9b13717c953b48f93180e9aea745fbfc79501dad",
+        "bytes": 12577,
+        "sha256": "f5c831b97dd0289cad7c2ca021927bae9e165d5aebe373738b7c49cfe48a2c2b",
+        "immutable_source_url": "https://github.com/applicate2628/mcp-local-hub/blob/1285ed13480f38726b0210dc5c53f40bbb461fc0/internal/api/gui_owner_control.go"
+      },
+      {
+        "path": "internal/api/scheduler_mgmt.go",
+        "local": "@LOCAL_EVIDENCE@/a-installed-inventory-20261129/source/internal/api/scheduler_mgmt.go",
+        "git_blob": "0fe4b77d0357b0020c7e558d30653223f2a77f4d",
+        "bytes": 14978,
+        "sha256": "858400e70dbc5c609aeebf99c5cd3d201e9088ce0309dee65151553185e67bcc",
+        "immutable_source_url": "https://github.com/applicate2628/mcp-local-hub/blob/1285ed13480f38726b0210dc5c53f40bbb461fc0/internal/api/scheduler_mgmt.go"
+      },
+      {
+        "path": "internal/api/settings.go",
+        "local": "@LOCAL_EVIDENCE@/a-installed-inventory-20261129/source/internal/api/settings.go",
+        "git_blob": "479e82ea0d9f0a85233476be52399d9dd989f908",
+        "bytes": 14322,
+        "sha256": "5e8f2c1a40a8e2a53dae9f387bee3a397576195cd1b2b529c3f9b1cfbab04fc0",
+        "immutable_source_url": "https://github.com/applicate2628/mcp-local-hub/blob/1285ed13480f38726b0210dc5c53f40bbb461fc0/internal/api/settings.go"
+      },
+      {
+        "path": "internal/api/state_paths.go",
+        "local": "@LOCAL_EVIDENCE@/a-installed-inventory-20261129/source/internal/api/state_paths.go",
+        "git_blob": "d0dcdee3e22afe2c6ac6b0b53a0a7c7a6d35231e",
+        "bytes": 12013,
+        "sha256": "45c781c52db1e26615091bc58ea332173360098bbef0fa8b811139cad7c4035a",
+        "immutable_source_url": "https://github.com/applicate2628/mcp-local-hub/blob/1285ed13480f38726b0210dc5c53f40bbb461fc0/internal/api/state_paths.go"
+      },
+      {
+        "path": "internal/api/state_paths_prod.go",
+        "local": "@LOCAL_EVIDENCE@/a-installed-inventory-20261129/source/internal/api/state_paths_prod.go",
+        "git_blob": "ed289c40a76ace353aaadf63ea218bce1b1e15c8",
+        "bytes": 2941,
+        "sha256": "72426da0181b64a196efd4bc00404cd45ac3330862195f555dc5797e8f4e49da",
+        "immutable_source_url": "https://github.com/applicate2628/mcp-local-hub/blob/1285ed13480f38726b0210dc5c53f40bbb461fc0/internal/api/state_paths_prod.go"
+      },
+      {
+        "path": "internal/api/state_paths_windows.go",
+        "local": "@LOCAL_EVIDENCE@/a-installed-inventory-20261129/source/internal/api/state_paths_windows.go",
+        "git_blob": "0620cf53bf308078bc514ed49956d231a224ebe7",
+        "bytes": 3215,
+        "sha256": "455ecfc0d2b388d7e9e4bf87163d8e07055cbf678881b18bc85a8fe6d1d21395",
+        "immutable_source_url": "https://github.com/applicate2628/mcp-local-hub/blob/1285ed13480f38726b0210dc5c53f40bbb461fc0/internal/api/state_paths_windows.go"
+      },
+      {
+        "path": "internal/api/supervisor_intent.go",
+        "local": "@LOCAL_EVIDENCE@/a-installed-inventory-20261129/source/internal/api/supervisor_intent.go",
+        "git_blob": "de079b2c518198c94efe62f790789a1442453f93",
+        "bytes": 35764,
+        "sha256": "25541a4477d197a272ad315f6a60383b5622297994489c13f7ea14338834dbee",
+        "immutable_source_url": "https://github.com/applicate2628/mcp-local-hub/blob/1285ed13480f38726b0210dc5c53f40bbb461fc0/internal/api/supervisor_intent.go"
+      },
+      {
+        "path": "internal/api/weekly_refresh.go",
+        "local": "@LOCAL_EVIDENCE@/a-installed-inventory-20261129/source/internal/api/weekly_refresh.go",
+        "git_blob": "f4e0642e64d8599dc7769f4ac44288d1ae2d8a34",
+        "bytes": 21832,
+        "sha256": "e238384360d2439b49381427d967c411bcfc0b7fb98044cd48222df14ca49905",
+        "immutable_source_url": "https://github.com/applicate2628/mcp-local-hub/blob/1285ed13480f38726b0210dc5c53f40bbb461fc0/internal/api/weekly_refresh.go"
+      },
+      {
+        "path": "internal/cli/autostart_owner_mode_windows.go",
+        "local": "@LOCAL_EVIDENCE@/a-installed-inventory-20261129/source/internal/cli/autostart_owner_mode_windows.go",
+        "git_blob": "2c21271e20c82e6f3ceb7155388d08535c6aaeea",
+        "bytes": 3807,
+        "sha256": "1466b06377940a692bda1b671eac95233d6eccef42c8cf91876643c99cb187a7",
+        "immutable_source_url": "https://github.com/applicate2628/mcp-local-hub/blob/1285ed13480f38726b0210dc5c53f40bbb461fc0/internal/cli/autostart_owner_mode_windows.go"
+      },
+      {
+        "path": "internal/supervisorowner/owner_mode.go",
+        "local": "@LOCAL_EVIDENCE@/a-installed-inventory-20261129/source/internal/supervisorowner/owner_mode.go",
+        "git_blob": "7e9926ce81b8e8c64ef7784f93c89605dfe24f50",
+        "bytes": 553,
+        "sha256": "0f9849ba2d0103c00c4304bf224a180aa9c1b1a86b70b45299b2ff3b02ba0c7f",
+        "immutable_source_url": "https://github.com/applicate2628/mcp-local-hub/blob/1285ed13480f38726b0210dc5c53f40bbb461fc0/internal/supervisorowner/owner_mode.go"
+      },
+      {
+        "path": "internal/api/liveness_task.go",
+        "local": "@LOCAL_EVIDENCE@/a-publication-20261129/github-readback-23b5/files/internal/api/liveness_task.go",
+        "git_blob": "051bada79de70221b641655e677ce38ae28000ce",
+        "bytes": 26739,
+        "sha256": "083384f42927b6897383ce57f178414c666f24376ab9bcb09fe94ee63657ca75",
+        "immutable_source_url": "https://github.com/applicate2628/mcp-local-hub/blob/1285ed13480f38726b0210dc5c53f40bbb461fc0/internal/api/liveness_task.go"
+      },
+      {
+        "path": "internal/api/liveness_task_native_windows_test.go",
+        "local": "@LOCAL_EVIDENCE@/a-publication-20261129/github-readback-23b5/files/internal/api/liveness_task_native_windows_test.go",
+        "git_blob": "2740db8090b63a0e0671302eac42556aaddd4f08",
+        "bytes": 6887,
+        "sha256": "2abf7cfad12d1d6e3d5023c32e01e4410e4dbedf4e8a95b70368af535b620e05",
+        "immutable_source_url": "https://github.com/applicate2628/mcp-local-hub/blob/1285ed13480f38726b0210dc5c53f40bbb461fc0/internal/api/liveness_task_native_windows_test.go"
+      },
+      {
+        "path": "internal/api/liveness_task_test.go",
+        "local": "@LOCAL_EVIDENCE@/a-start-conditions-20261129/reference/liveness_task_test.go",
+        "git_blob": "c9ac7dbd7f3f561cb192177cfa9158c13126a38d",
+        "bytes": 34055,
+        "sha256": "f4ee80c59c92fa87b81671d8063682322fb1c6cf665acb7161122c43131d0039",
+        "immutable_source_url": "https://github.com/applicate2628/mcp-local-hub/blob/1285ed13480f38726b0210dc5c53f40bbb461fc0/internal/api/liveness_task_test.go"
+      },
+      {
+        "path": "internal/autostart/autostart.go",
+        "local": "@LOCAL_EVIDENCE@/a-native-off-20261129/preimages/internal/autostart/autostart.go",
+        "git_blob": "cbbe64776ac78d025c4a4128d570cbf4ddfac136",
+        "bytes": 13634,
+        "sha256": "4cbcda2e6fa67fa64e1a4f49f59706662b036c7607b8d9b6269d0480c8657649",
+        "immutable_source_url": "https://github.com/applicate2628/mcp-local-hub/blob/1285ed13480f38726b0210dc5c53f40bbb461fc0/internal/autostart/autostart.go"
+      }
+    ],
+    "native_source_reads": 0,
+    "production_code_executed": false
+  },
+  "original_source_preparation": {
+    "bytes": 5218,
+    "sha256": "726ba7d9f62b61ef53463e95a94f9bc5afd834fed4720880daf409fc1654d32a"
+  },
+  "reviewed_execution_spec_original": {
+    "bytes": 2647,
+    "sha256": "64df1a5805b86d248b08b8a8f47e8a4ba7cd2500d4fc1893d7981e6195aff75d"
+  },
+  "executed_scripts": [
+    {
+      "path": "docs/qualification/install-scheduler-generation-20261123/native-installed-inventory-20261129/read_installed_tasks.ps1",
+      "bytes": 6333,
+      "sha256": "b884852306d4c7ab70444eb82381fcb1aff0ba0e97726e16291bdbef225b622b",
+      "git_blob": "40602ceacb4a1210d3cfc250f9d2c473ea90e329",
+      "matches_executed_script": false,
+      "public_representation": "PUBLIC_ROLE_PROJECTION_REQUIRES_REHYDRATION",
+      "projected_copy_executed": false,
+      "original_executed_script": {
+        "bytes": 6341,
+        "sha256": "9f52ae73014c4a0c3fa9e3c6b8e6b4e8698e51c57a47f70de04d1d547ceb0c7d",
+        "git_blob": "51e93bebedcc407ffa6950e83b3357e07cd389b5",
+        "retained_local_source": "@LOCAL_EVIDENCE@/a-installed-inventory-20261129/read_installed_tasks.ps1",
+        "observed_native_input": "@WORK@\\functional-route-20261126\\a660-installed-task-inventory-20261129-root38-v1.ps1",
+        "execution": "Original native read-only observer; original hash remains in the native input maps."
+      },
+      "source_role_substitution": {
+        "role": "@WORK@",
+        "original_prefix_utf8_bytes": 14,
+        "original_prefix_sha256": "0d00d6e3361faa70341f30c831fd9392da3de54ba54c6d7177be768d6cdab4c7",
+        "occurrences": 1,
+        "original_line": 87,
+        "public_line": 87,
+        "operation": "Replace the one literal work-area prefix with the declared role; preserve all other bytes."
+      }
+    },
+    {
+      "path": "docs/qualification/install-scheduler-generation-20261123/native-installed-inventory-20261129/read_saved_policy.py",
+      "bytes": 7346,
+      "sha256": "4b76aa1665757db9742febbaba267cf8faae1a28bcd816c62d5fad196617372d",
+      "git_blob": "2681a7ae9e043303f0bfdd64bce088350aaa28f7",
+      "matches_executed_script": true
+    }
+  ],
+  "observed_input_sha256": {
+    "@WORK@\\functional-route-20261126\\run_wave_commands_v2.py": "74ddf8a3610dc6c8f1bfcda4dbc349833bf334baf0f695999196fe5bd340b5fe",
+    "@WORK@\\cache-continuation-20261124-owner-v3\\guard-custody.py": "56d6ccee190472cbdacd5f0ec5f7636df3487f27ec208e0776c20c12a22b72f2",
+    "@WORK@\\functional-route-20261126\\stage_reviewed_data_20261128_v1.py": "27793a50a717597a8f83d49105653df958d95a93c28be8ae3d0a8f92f5778ced",
+    "@WORK@\\functional-route-20261126\\verify_reviewed_index_20261128_v1.py": "988b0f50a2bd5391e6e568be1292289e3ae88f1c1a82db9c17a4368bd5ffc1bf",
+    "@NATIVE_RELEASE@\\app\\scripts\\universal-hooks\\scripts\\check-git-push-gate.py": "04285948382b6e42c2a1fed826ea98fec3ca5ff98373549361da7ad363f72c7f",
+    "@WORK@\\functional-route-20261126\\a660-installed-task-inventory-20261129-root38-v1.ps1": "9f52ae73014c4a0c3fa9e3c6b8e6b4e8698e51c57a47f70de04d1d547ceb0c7d",
+    "@WORK@\\functional-route-20261126\\a660-installed-policy-inventory-20261129-root38-v1.py": "4b76aa1665757db9742febbaba267cf8faae1a28bcd816c62d5fad196617372d",
+    "@WINDOWS@\\System32\\WindowsPowerShell\\v1.0\\powershell.exe": "75f490d70f821afbbbb28d8ae45fa712c0ef39f73832af5ff0df284beb22a9fc"
+  },
+  "observed_input_count": 8,
+  "observed_input_limit": "Eight measured run inputs, not a complete transitive input closure or installed executable identity.",
+  "observed_maps_equal_across_all_four_run_steps": true,
+  "executed_getter_argv": [
+    [
+      "@WINDOWS@\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+      "-NoLogo",
+      "-NoProfile",
+      "-NonInteractive",
+      "-File",
+      "@WORK@\\functional-route-20261126\\a660-installed-task-inventory-20261129-root38-v1.ps1"
+    ],
+    [
+      "@PYTHON_HOME@\\python.exe",
+      "-I",
+      "-S",
+      "-B",
+      "@WORK@\\functional-route-20261126\\a660-installed-policy-inventory-20261129-root38-v1.py"
+    ]
+  ],
+  "source_working_status_capture": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "source_working_status": "Empty exact git status --porcelain=v1 stdout and stderr after the getters.",
+  "publication": {
+    "parent": "UNBOUND_ROOT_CONTROLLED",
+    "state": "LOCAL_SOURCE_ROLE_PROJECTION_PREPARED_NOT_PUBLISHED",
+    "delta": "Documentation only under the dedicated inventory directory; no repository production or test overlay.",
+    "limit": "Executed HEAD1285 is not asserted to be the next publication parent or a future runtime observation."
+  },
+  "limits": [
+    "Task principal and action references are metadata, not ownership, DACL, authorization, generation, exclusivity, or executable-identity proof.",
+    "Null XML fields preserve element absence; they do not establish effective default values.",
+    "Argument booleans show recognized token presence only, not full argv or effective strict-mode validation.",
+    "Saved fields use bounded observation parsers, not complete production schema validation or successful persistence acceptance.",
+    "No Product process/task was started, stopped, registered, changed, or removed by this inventory.",
+    "Prepared restoration proposals, pair failures, Settings and native OFF results retain their separate scopes."
+  ],
+  "data_receiver": {
+    "path": "docs/qualification/install-scheduler-generation-20261123/native-installed-inventory-20261129/receive_results.py",
+    "bytes": 14475,
+    "sha256": "ba913a776f83a5709f1fe0282a678cdd38db2e13b9f5dedb516d7c1924093a69",
+    "original_received_object": {
+      "bytes": 127848,
+      "sha256": "7eb686dc3161fd2f93d87187bd066db4a42a1466b0aea1fa41e5d6190a1b399d"
+    },
+    "execution": "Only the retained original was used for local data receiving; the public projected copy has not been executed and requires rehydration.",
+    "git_blob": "1e7aa11a35bcaf99f3a1c51ad2bb5af3c496d4a0",
+    "public_representation": "PUBLIC_ROLE_PROJECTION_REQUIRES_REHYDRATION",
+    "matches_executed_receiver": false,
+    "projected_copy_executed": false,
+    "original_local_data_receiver": {
+      "bytes": 14483,
+      "sha256": "aff17a6c371f408126c36da6b0ee88e003b6ad058e243bd9926b77b0b982577e",
+      "git_blob": "cd985bf9ba439e5993a99230b3b3bbc1f4f31718",
+      "retained_local_source": "@LOCAL_EVIDENCE@/a-installed-inventory-20261129/receiving/receive_results.py",
+      "execution": "Executed locally against retained, closed records; no native command or Product execution."
+    },
+    "source_role_substitution": {
+      "role": "@WORK@",
+      "original_prefix_utf8_bytes": 14,
+      "original_prefix_sha256": "0d00d6e3361faa70341f30c831fd9392da3de54ba54c6d7177be768d6cdab4c7",
+      "occurrences": 1,
+      "original_line": 86,
+      "public_line": 86,
+      "operation": "Replace the one literal work-area prefix with the declared role; preserve all other bytes."
+    }
+  },
+  "source_role_projection": {
+    "schema": "explicit-source-role-projection-v1",
+    "files": [
+      {
+        "path": "docs/qualification/install-scheduler-generation-20261123/native-installed-inventory-20261129/read_installed_tasks.ps1",
+        "representation": "PUBLIC_ROLE_PROJECTION_REQUIRES_REHYDRATION",
+        "projected_copy_executed": false,
+        "original_local_source": "@LOCAL_EVIDENCE@/a-installed-inventory-20261129/read_installed_tasks.ps1",
+        "original": {
+          "bytes": 6341,
+          "sha256": "9f52ae73014c4a0c3fa9e3c6b8e6b4e8698e51c57a47f70de04d1d547ceb0c7d",
+          "git_blob": "51e93bebedcc407ffa6950e83b3357e07cd389b5"
+        },
+        "public": {
+          "bytes": 6333,
+          "sha256": "b884852306d4c7ab70444eb82381fcb1aff0ba0e97726e16291bdbef225b622b",
+          "git_blob": "40602ceacb4a1210d3cfc250f9d2c473ea90e329"
+        },
+        "substitution": {
+          "role": "@WORK@",
+          "original_prefix_utf8_bytes": 14,
+          "original_prefix_sha256": "0d00d6e3361faa70341f30c831fd9392da3de54ba54c6d7177be768d6cdab4c7",
+          "occurrences": 1,
+          "original_line": 87,
+          "public_line": 87,
+          "operation": "Replace the one literal work-area prefix with the declared role; preserve all other bytes."
+        }
+      },
+      {
+        "path": "docs/qualification/install-scheduler-generation-20261123/native-installed-inventory-20261129/receive_results.py",
+        "representation": "PUBLIC_ROLE_PROJECTION_REQUIRES_REHYDRATION",
+        "projected_copy_executed": false,
+        "original_local_source": "@LOCAL_EVIDENCE@/a-installed-inventory-20261129/receiving/receive_results.py",
+        "original": {
+          "bytes": 14483,
+          "sha256": "aff17a6c371f408126c36da6b0ee88e003b6ad058e243bd9926b77b0b982577e",
+          "git_blob": "cd985bf9ba439e5993a99230b3b3bbc1f4f31718"
+        },
+        "public": {
+          "bytes": 14475,
+          "sha256": "ba913a776f83a5709f1fe0282a678cdd38db2e13b9f5dedb516d7c1924093a69",
+          "git_blob": "1e7aa11a35bcaf99f3a1c51ad2bb5af3c496d4a0"
+        },
+        "substitution": {
+          "role": "@WORK@",
+          "original_prefix_utf8_bytes": 14,
+          "original_prefix_sha256": "0d00d6e3361faa70341f30c831fd9392da3de54ba54c6d7177be768d6cdab4c7",
+          "occurrences": 1,
+          "original_line": 86,
+          "public_line": 86,
+          "operation": "Replace the one literal work-area prefix with the declared role; preserve all other bytes."
+        }
+      }
+    ],
+    "rehydration": "Use the retained local role binding to replace exactly one @WORK@ in each projected code copy. Require the recovered full byte length and SHA-256 to equal its original identity before execution or replay. The role-projected copies are not the executed originals and are not represented as directly runnable originals.",
+    "native_pin_scope": "All existing native observed input hashes still identify the unmodified executed originals; none is reassigned to a public projection.",
+    "receipt_projection": "Unchanged from final-v2, with the original receipt object and all prior role substitutions preserved.",
+    "read_saved_policy_py": "Byte-identical to the executed original; no source-role substitution."
+  }
+}

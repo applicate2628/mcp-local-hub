@@ -1,0 +1,977 @@
+{
+  "schema": "a660-installed-preflight-selected-metadata-v1",
+  "status": "CLOSED_PREFLIGHT_DATA_RECEIVED_A01_BLOCKED",
+  "installed_functional_acceptance": "NOT_RUN_BLOCKED",
+  "source_commit": "c9e3be924f32a0e639ef0ac94234f9a586f0fa7a",
+  "source_tree": "5fdf526a8b89008624efadfd0f98287d5045398d",
+  "source_commit_visibility": "PRIVATE_COMPOSITION",
+  "source_build_reference": "full-source-build.json",
+  "source_build_document_bytes_unchanged_from_reviewed_draft_v1": {
+    "bytes": 120435,
+    "sha256": "fb04a8569053c95063a59f37e147fbfd2a9bd75d373ad249d5f85c9996e69a96",
+    "git_blob": "4cc7f6b24ac86c15fc14313d3884d1fca384124a"
+  },
+  "method": "Selected typed metadata and original pins only. This is not a whole-receipt literal projection; private native paths, OS identities, reparse payloads, client contents and tool annotations are omitted.",
+  "preserved_prior_results": {
+    "full_backup_native_v2": {
+      "result": "FAIL_CLOSED",
+      "commands": 4,
+      "streams": 8,
+      "original_receipt_sha256": "76f8e43a1c8bb252ea0400e201204d1f4c91fec9afc5f9dadd4d2ac69217af95"
+    },
+    "source_build_three_file_draft": {
+      "state": "IMMUTABLE_LOCAL_DRAFT_NOT_STAGED",
+      "index": {
+        "bytes": 8902,
+        "sha256": "8890fe1a3d69e002e65fe5de0a5b0a3034c3865c4ca03217ba2cbcf4c5cabac5",
+        "git_blob": "ee2515d7555ff5eb28683ddbe413f6f907e7f0be"
+      },
+      "independent_review": "Narrow LOCAL DATA PASS by a_next, separately reported to Root; no native qualification implied."
+    },
+    "older_failures_unknowns_and_history": "Unchanged in existing documents; no earlier failure is promoted.",
+    "four_file_draft_v2": {
+      "state": "IMMUTABLE_LOCAL_DRAFT_NOT_STAGED",
+      "index": {
+        "bytes": 9219,
+        "sha256": "d9b2cc7a2e90c55e6ee6b6529e08486acc0480ea317533990248714f4d531553",
+        "git_blob": "7d8eb4c437977b6f5cc7637772f4820041c412cd"
+      },
+      "proof": {
+        "bytes": 7062,
+        "sha256": "771ad49b8e094be1ce595a8993ab10e3451183436e7420f4cc01060b06117ece",
+        "git_blob": "a5401ec924c2e3c73f052f12ca172c558e1b7277"
+      },
+      "meaning": "Its pending backup/owner statuses describe that earlier freeze only; originals and document bytes remain unchanged."
+    }
+  },
+  "new_closed_original_campaigns": [
+    {
+      "phase": "backup-failure-v3",
+      "original_result": "FAIL",
+      "ordinary_command_lifecycle": "CLOSED",
+      "commands": 4,
+      "streams": 8,
+      "exit_codes": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "original_native_receipt": {
+        "bytes": 40042,
+        "sha256": "3c06ad76f7013f3d3c091f3fc0fc6e75a5a566431be1d80510ea5f640cc2d038",
+        "git_blob": "000ebd40f246d0377d6a75ed0086a69152c75f21"
+      },
+      "root_controller_receiving": {
+        "method": "SELECTED_PARSED_FIELDS_FROM_RETAINED_ACTUAL_TOOL_RESPONSE",
+        "controller_exit_code": 1,
+        "original_controller_reaped": true,
+        "controller_capture_handles_closed": true
+      },
+      "qualification": "Backup prerequisite failed; copies retained."
+    },
+    {
+      "phase": "powershell",
+      "original_result": "PASS",
+      "ordinary_command_lifecycle": "CLOSED",
+      "commands": 2,
+      "streams": 4,
+      "exit_codes": [
+        0,
+        0
+      ],
+      "original_native_receipt": {
+        "bytes": 16926,
+        "sha256": "97643dd41fbfa4256a56d10c8a2affeb4407e001a81f3a9efaa71bc013c36ae5",
+        "git_blob": "7a4037d553ef55b1620c4a8142e143ae5b918d3d"
+      },
+      "root_controller_receiving": {
+        "method": "SELECTED_PARSED_FIELDS_FROM_RETAINED_ACTUAL_TOOL_RESPONSE",
+        "controller_exit_code": 0,
+        "original_controller_reaped": true,
+        "controller_capture_handles_closed": true
+      },
+      "qualification": "Metadata getter only; no installed functional acceptance."
+    },
+    {
+      "phase": "native-tags",
+      "original_result": "PASS",
+      "ordinary_command_lifecycle": "CLOSED",
+      "commands": 2,
+      "streams": 4,
+      "exit_codes": [
+        0,
+        0
+      ],
+      "original_native_receipt": {
+        "bytes": 20095,
+        "sha256": "33b6daf0363d508a332bd06ee4e7040786ed75e2cf4d9d41338e4974ac9fe425",
+        "git_blob": "02a7dcb0bedb5f540c63e6fff77147beebbf209f"
+      },
+      "root_controller_receiving": {
+        "method": "SELECTED_PARSED_FIELDS_FROM_RETAINED_ACTUAL_TOOL_RESPONSE",
+        "controller_exit_code": 0,
+        "original_controller_reaped": true,
+        "controller_capture_handles_closed": true
+      },
+      "qualification": "Metadata getter only; no installed functional acceptance."
+    },
+    {
+      "phase": "full-backup-v4",
+      "original_result": "PASS",
+      "ordinary_command_lifecycle": "CLOSED",
+      "commands": 5,
+      "streams": 10,
+      "complete_original_capture_bytes": 2396,
+      "exit_codes": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "original_native_receipt": {
+        "bytes": 50732,
+        "sha256": "a1d7bfa3c4d42de6608868ff65d6ef7790ff00bdb06f947466d3e9211beb2885",
+        "git_blob": "723593682dfc6b5a6d2c2f290d715ab01dad20bf"
+      },
+      "original_config": {
+        "bytes": 9207,
+        "sha256": "7b9825bb41ea63e0a4c24b71aa4402053e970ad490ed513ae080bf34072c0bd3",
+        "git_blob": "545db15905a6c3470d83c03a6dee40d8881dbd7b"
+      },
+      "root_controller_receiving": {
+        "method": "SELECTED_PARSED_FIELDS_FROM_RETAINED_ACTUAL_TOOL_RESPONSE",
+        "controller_exit_code": 0,
+        "original_controller_reaped": true,
+        "controller_capture_handles_closed": true,
+        "seconds": 55.33451639999839
+      },
+      "qualification": "Complete private backup DATA prerequisite; no installed functional acceptance."
+    },
+    {
+      "phase": "fresh-owners-v1",
+      "original_result": "PASS",
+      "ordinary_command_lifecycle": "CLOSED",
+      "commands": 5,
+      "streams": 10,
+      "complete_original_capture_bytes": 4496,
+      "exit_codes": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "original_native_receipt": {
+        "bytes": 48138,
+        "sha256": "736309e4ce1301981b90017d2fa59f9e0e399ac57a14985c1544e17c23a67690",
+        "git_blob": "948eb40090a40fd02d7e855114b00d33b424e71e"
+      },
+      "original_config": {
+        "bytes": 6806,
+        "sha256": "5f23093ece71ffa30d043c6908cd5ba93883997f2a726985d972112fd04e5297",
+        "git_blob": "76dd1c69d2a89387d0f0d251dd3cd8066208bea4"
+      },
+      "root_controller_receiving": {
+        "method": "SELECTED_PARSED_FIELDS_FROM_RETAINED_ACTUAL_TOOL_RESPONSE",
+        "controller_exit_code": 0,
+        "original_controller_reaped": true,
+        "controller_capture_handles_closed": true,
+        "seconds": 0.5145739999934449
+      },
+      "qualification": "Momentary original owner reservations, both released; no later lifecycle authority."
+    }
+  ],
+  "new_closed_original_totals": {
+    "campaigns": 5,
+    "commands": 18,
+    "streams": 36,
+    "complete_original_capture_bytes": 14703,
+    "successful_diagnostic_metadata_campaigns": 2,
+    "failed_backup_campaigns": 1,
+    "successful_full_backup_campaigns": 1,
+    "successful_owner_observation_campaigns": 1,
+    "separate_earlier_backup_failure_76f8_included": false,
+    "separate_stage_campaigns_included": false
+  },
+  "backup_native_v3": {
+    "result": "FAIL_CLOSED",
+    "original_receipt": {
+      "bytes": 40042,
+      "sha256": "3c06ad76f7013f3d3c091f3fc0fc6e75a5a566431be1d80510ea5f640cc2d038",
+      "git_blob": "000ebd40f246d0377d6a75ed0086a69152c75f21"
+    },
+    "cause": "Unchanged generic reparse refusal during the physical Codex path check. The typed link adaptation did not complete the full backup.",
+    "original_failure_label": "REPARSE_PATH_REQUIRES_ROOT_REVIEW",
+    "partial_private_copies": "RETAINED_NATIVE_PRIVATE",
+    "installed_file_write_by_this_backup": false,
+    "new_complete_full_backup_claimed": false
+  },
+  "api_view_correction": {
+    "earlier_python_metadata": {
+      "original_stdout": {
+        "bytes": 2212,
+        "sha256": "2d5986f7ca451786885476d0326f07d37311c547a803e48251bde41f4168ac69",
+        "git_blob": "dfdbde0ad7c088de58955155aac3263d72cca62c"
+      },
+      "rows_labelled_ordinary": 9,
+      "qualification": "Limited Python API-visible view; not physical proof that Cloud reparse tags are absent."
+    },
+    "powershell_observation": {
+      "original_stdout": {
+        "bytes": 2406,
+        "sha256": "5342e89bc9d4e98ff926745d7d4cceb4647c9a76fadeeb093dbbe1c37b4bcd1d",
+        "git_blob": "cfe3b592b20405bcc5b6763720ca574f4af9254e"
+      },
+      "queries": 14,
+      "physical_chain_rows": 9,
+      "physical_chain_reparse_visible_rows": 6,
+      "content_read": false
+    },
+    "native_tag_observation": {
+      "original_stdout": {
+        "bytes": 3358,
+        "sha256": "3d6f7eed94ed293a782c956aee712e2e5e65a0c80e50b64190c1c044c50023d2",
+        "git_blob": "650a25f60195108b383b150e1b08c531693816e8"
+      },
+      "physical_chain_rows": 9,
+      "ordinary_tag_zero_rows": 3,
+      "cloud_non_name_surrogate_rows": 6,
+      "tag_counts_hex": {
+        "00000000": 3,
+        "9000701a": 1,
+        "9000601a": 3,
+        "9000e01a": 2
+      },
+      "name_surrogate_rows": 0,
+      "original_metadata_handles": 9,
+      "original_metadata_handles_closed": 9,
+      "content_read": false
+    },
+    "platform_explanation": "Microsoft documents compatibility views that can hide Cloud reparse points from ordinary applications, and distinguishes these points from symbolic links. Python lstat has a name-surrogate-specific nofollow contract. This explains why an ordinary API label does not exclude the later native Cloud tags; it does not reconstruct physical history or retroactively qualify a backup.",
+    "primary_documents": [
+      {
+        "url": "https://learn.microsoft.com/en-us/windows/win32/cfapi/build-a-cloud-file-sync-engine",
+        "section": "Compatibility with applications that use reparse points",
+        "basis": "Exact primary URL and interpretation supplied by Root; this assembler made no remote lookup."
+      },
+      {
+        "url": "https://docs.python.org/3.15/library/os.html#os.lstat",
+        "section": "os.lstat",
+        "basis": "Root-supplied Python 3.15 API contract; this assembler made no remote lookup."
+      }
+    ],
+    "old_originals_rewritten": false,
+    "ordinary_python_labels_promoted_to_physical_proof": false
+  },
+  "retained_original_capture_pins": [
+    {
+      "phase": "backup-failure-v3",
+      "command_index_zero_based": 0,
+      "stream": "stdout",
+      "original_utf8": {
+        "bytes": 41,
+        "sha256": "ad16cd3d4834f0b8b62b4d6dc05db21c430b0821d2872f4acf1daef1048a0f83",
+        "git_blob": "7ca98bf1b368d1e5b8f77aeb5e4b584127d70ffc"
+      },
+      "public_raw_text": "NOT_PUBLISHED_SELECTED_METADATA_ONLY"
+    },
+    {
+      "phase": "backup-failure-v3",
+      "command_index_zero_based": 0,
+      "stream": "stderr",
+      "original_utf8": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "public_raw_text": "NOT_PUBLISHED_SELECTED_METADATA_ONLY"
+    },
+    {
+      "phase": "backup-failure-v3",
+      "command_index_zero_based": 1,
+      "stream": "stdout",
+      "original_utf8": {
+        "bytes": 224,
+        "sha256": "0baca43a11afc79a0f6090f2f083e9ef837a2fdb05e4b9d47b88fc0385bf8654",
+        "git_blob": "6a8b9dcff83aa10858b11e0b00d8a82dead5826d"
+      },
+      "public_raw_text": "NOT_PUBLISHED_SELECTED_METADATA_ONLY"
+    },
+    {
+      "phase": "backup-failure-v3",
+      "command_index_zero_based": 1,
+      "stream": "stderr",
+      "original_utf8": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "public_raw_text": "NOT_PUBLISHED_SELECTED_METADATA_ONLY"
+    },
+    {
+      "phase": "backup-failure-v3",
+      "command_index_zero_based": 2,
+      "stream": "stdout",
+      "original_utf8": {
+        "bytes": 766,
+        "sha256": "3f814d3d861f3be54e1e827ef49f0114ee29e6d859f933c614b2eb7cc7baf3f5",
+        "git_blob": "f74615cadd986d8ee25143cd5ca662ae9cd8fe34"
+      },
+      "public_raw_text": "NOT_PUBLISHED_SELECTED_METADATA_ONLY"
+    },
+    {
+      "phase": "backup-failure-v3",
+      "command_index_zero_based": 2,
+      "stream": "stderr",
+      "original_utf8": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "public_raw_text": "NOT_PUBLISHED_SELECTED_METADATA_ONLY"
+    },
+    {
+      "phase": "backup-failure-v3",
+      "command_index_zero_based": 3,
+      "stream": "stdout",
+      "original_utf8": {
+        "bytes": 435,
+        "sha256": "15617dbe8faf0e1477a9aa425a1990791dc460957c5508203d3647c484178c50",
+        "git_blob": "64a16b04a7648749b3caadc3ffc9a6102295fe46"
+      },
+      "public_raw_text": "NOT_PUBLISHED_SELECTED_METADATA_ONLY"
+    },
+    {
+      "phase": "backup-failure-v3",
+      "command_index_zero_based": 3,
+      "stream": "stderr",
+      "original_utf8": {
+        "bytes": 499,
+        "sha256": "ba6b3370cd4c41737d221ebfd13d2fe77b16d6d6cb9d10bec218883c406bf55c",
+        "git_blob": "219fd27c87491de7962e278cb888a16bdf845685"
+      },
+      "public_raw_text": "NOT_PUBLISHED_SELECTED_METADATA_ONLY"
+    },
+    {
+      "phase": "powershell",
+      "command_index_zero_based": 0,
+      "stream": "stdout",
+      "original_utf8": {
+        "bytes": 41,
+        "sha256": "ad16cd3d4834f0b8b62b4d6dc05db21c430b0821d2872f4acf1daef1048a0f83",
+        "git_blob": "7ca98bf1b368d1e5b8f77aeb5e4b584127d70ffc"
+      },
+      "public_raw_text": "NOT_PUBLISHED_SELECTED_METADATA_ONLY"
+    },
+    {
+      "phase": "powershell",
+      "command_index_zero_based": 0,
+      "stream": "stderr",
+      "original_utf8": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "public_raw_text": "NOT_PUBLISHED_SELECTED_METADATA_ONLY"
+    },
+    {
+      "phase": "powershell",
+      "command_index_zero_based": 1,
+      "stream": "stdout",
+      "original_utf8": {
+        "bytes": 2406,
+        "sha256": "5342e89bc9d4e98ff926745d7d4cceb4647c9a76fadeeb093dbbe1c37b4bcd1d",
+        "git_blob": "cfe3b592b20405bcc5b6763720ca574f4af9254e"
+      },
+      "public_raw_text": "NOT_PUBLISHED_SELECTED_METADATA_ONLY"
+    },
+    {
+      "phase": "powershell",
+      "command_index_zero_based": 1,
+      "stream": "stderr",
+      "original_utf8": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "public_raw_text": "NOT_PUBLISHED_SELECTED_METADATA_ONLY"
+    },
+    {
+      "phase": "native-tags",
+      "command_index_zero_based": 0,
+      "stream": "stdout",
+      "original_utf8": {
+        "bytes": 41,
+        "sha256": "ad16cd3d4834f0b8b62b4d6dc05db21c430b0821d2872f4acf1daef1048a0f83",
+        "git_blob": "7ca98bf1b368d1e5b8f77aeb5e4b584127d70ffc"
+      },
+      "public_raw_text": "NOT_PUBLISHED_SELECTED_METADATA_ONLY"
+    },
+    {
+      "phase": "native-tags",
+      "command_index_zero_based": 0,
+      "stream": "stderr",
+      "original_utf8": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "public_raw_text": "NOT_PUBLISHED_SELECTED_METADATA_ONLY"
+    },
+    {
+      "phase": "native-tags",
+      "command_index_zero_based": 1,
+      "stream": "stdout",
+      "original_utf8": {
+        "bytes": 3358,
+        "sha256": "3d6f7eed94ed293a782c956aee712e2e5e65a0c80e50b64190c1c044c50023d2",
+        "git_blob": "650a25f60195108b383b150e1b08c531693816e8"
+      },
+      "public_raw_text": "NOT_PUBLISHED_SELECTED_METADATA_ONLY"
+    },
+    {
+      "phase": "native-tags",
+      "command_index_zero_based": 1,
+      "stream": "stderr",
+      "original_utf8": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "public_raw_text": "NOT_PUBLISHED_SELECTED_METADATA_ONLY"
+    },
+    {
+      "phase": "full-backup-v4",
+      "command_index_zero_based": 0,
+      "stream": "stdout",
+      "original_utf8": {
+        "bytes": 41,
+        "sha256": "ad16cd3d4834f0b8b62b4d6dc05db21c430b0821d2872f4acf1daef1048a0f83",
+        "git_blob": "7ca98bf1b368d1e5b8f77aeb5e4b584127d70ffc"
+      },
+      "public_raw_text": "NOT_PUBLISHED_SELECTED_METADATA_ONLY"
+    },
+    {
+      "phase": "full-backup-v4",
+      "command_index_zero_based": 0,
+      "stream": "stderr",
+      "original_utf8": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "public_raw_text": "NOT_PUBLISHED_SELECTED_METADATA_ONLY"
+    },
+    {
+      "phase": "full-backup-v4",
+      "command_index_zero_based": 1,
+      "stream": "stdout",
+      "original_utf8": {
+        "bytes": 224,
+        "sha256": "e2a5fd0a7711e4e2a6a29d590d9a1496b4aa76f32c763a08f720751fd2a517b5",
+        "git_blob": "700e87f46d408c5502df6da6145884c63d894c59"
+      },
+      "public_raw_text": "NOT_PUBLISHED_SELECTED_METADATA_ONLY"
+    },
+    {
+      "phase": "full-backup-v4",
+      "command_index_zero_based": 1,
+      "stream": "stderr",
+      "original_utf8": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "public_raw_text": "NOT_PUBLISHED_SELECTED_METADATA_ONLY"
+    },
+    {
+      "phase": "full-backup-v4",
+      "command_index_zero_based": 2,
+      "stream": "stdout",
+      "original_utf8": {
+        "bytes": 766,
+        "sha256": "3f814d3d861f3be54e1e827ef49f0114ee29e6d859f933c614b2eb7cc7baf3f5",
+        "git_blob": "f74615cadd986d8ee25143cd5ca662ae9cd8fe34"
+      },
+      "public_raw_text": "NOT_PUBLISHED_SELECTED_METADATA_ONLY"
+    },
+    {
+      "phase": "full-backup-v4",
+      "command_index_zero_based": 2,
+      "stream": "stderr",
+      "original_utf8": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "public_raw_text": "NOT_PUBLISHED_SELECTED_METADATA_ONLY"
+    },
+    {
+      "phase": "full-backup-v4",
+      "command_index_zero_based": 3,
+      "stream": "stdout",
+      "original_utf8": {
+        "bytes": 503,
+        "sha256": "e0621171ac1d502cfd26a05688d97405c8ce1d8f01b261b08baafe82f601643f",
+        "git_blob": "78cb0fc0e44c87d92a44a9826c7ee7bf21ab715e"
+      },
+      "public_raw_text": "NOT_PUBLISHED_SELECTED_METADATA_ONLY"
+    },
+    {
+      "phase": "full-backup-v4",
+      "command_index_zero_based": 3,
+      "stream": "stderr",
+      "original_utf8": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "public_raw_text": "NOT_PUBLISHED_SELECTED_METADATA_ONLY"
+    },
+    {
+      "phase": "full-backup-v4",
+      "command_index_zero_based": 4,
+      "stream": "stdout",
+      "original_utf8": {
+        "bytes": 862,
+        "sha256": "c80d4be1f879043f4d532cfb51cda503f97fad0d41faf57908e59d06ab14462b",
+        "git_blob": "1fe0668d0bc719be7517b950bb849cd6c4c499df"
+      },
+      "public_raw_text": "NOT_PUBLISHED_SELECTED_METADATA_ONLY"
+    },
+    {
+      "phase": "full-backup-v4",
+      "command_index_zero_based": 4,
+      "stream": "stderr",
+      "original_utf8": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "public_raw_text": "NOT_PUBLISHED_SELECTED_METADATA_ONLY"
+    },
+    {
+      "phase": "fresh-owners-v1",
+      "command_index_zero_based": 0,
+      "stream": "stdout",
+      "original_utf8": {
+        "bytes": 41,
+        "sha256": "ad16cd3d4834f0b8b62b4d6dc05db21c430b0821d2872f4acf1daef1048a0f83",
+        "git_blob": "7ca98bf1b368d1e5b8f77aeb5e4b584127d70ffc"
+      },
+      "public_raw_text": "NOT_PUBLISHED_SELECTED_METADATA_ONLY"
+    },
+    {
+      "phase": "fresh-owners-v1",
+      "command_index_zero_based": 0,
+      "stream": "stderr",
+      "original_utf8": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "public_raw_text": "NOT_PUBLISHED_SELECTED_METADATA_ONLY"
+    },
+    {
+      "phase": "fresh-owners-v1",
+      "command_index_zero_based": 1,
+      "stream": "stdout",
+      "original_utf8": {
+        "bytes": 411,
+        "sha256": "535b81c951a10364b3d21e9e1e1bd96aad768e53926baacdd74ee33bca854eb4",
+        "git_blob": "8fb8b6643d48d5cb06eaa0f206476e5e26770a1a"
+      },
+      "public_raw_text": "NOT_PUBLISHED_SELECTED_METADATA_ONLY"
+    },
+    {
+      "phase": "fresh-owners-v1",
+      "command_index_zero_based": 1,
+      "stream": "stderr",
+      "original_utf8": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "public_raw_text": "NOT_PUBLISHED_SELECTED_METADATA_ONLY"
+    },
+    {
+      "phase": "fresh-owners-v1",
+      "command_index_zero_based": 2,
+      "stream": "stdout",
+      "original_utf8": {
+        "bytes": 833,
+        "sha256": "93581a4b867f0a3305bd3cf591d6a1f70285bf8dc9801b81c6d544154ca696d8",
+        "git_blob": "b3d22c6a6857a1818637f683c82b4fedb0560fb7"
+      },
+      "public_raw_text": "NOT_PUBLISHED_SELECTED_METADATA_ONLY"
+    },
+    {
+      "phase": "fresh-owners-v1",
+      "command_index_zero_based": 2,
+      "stream": "stderr",
+      "original_utf8": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "public_raw_text": "NOT_PUBLISHED_SELECTED_METADATA_ONLY"
+    },
+    {
+      "phase": "fresh-owners-v1",
+      "command_index_zero_based": 3,
+      "stream": "stdout",
+      "original_utf8": {
+        "bytes": 2379,
+        "sha256": "83e54ab2722316c3a0076106f775311ac4b6b0a9c4b88c5580b22eb22a3ec88c",
+        "git_blob": "daf414b6dc95c645e1752533add26b0da89acd6f"
+      },
+      "public_raw_text": "NOT_PUBLISHED_SELECTED_METADATA_ONLY"
+    },
+    {
+      "phase": "fresh-owners-v1",
+      "command_index_zero_based": 3,
+      "stream": "stderr",
+      "original_utf8": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "public_raw_text": "NOT_PUBLISHED_SELECTED_METADATA_ONLY"
+    },
+    {
+      "phase": "fresh-owners-v1",
+      "command_index_zero_based": 4,
+      "stream": "stdout",
+      "original_utf8": {
+        "bytes": 832,
+        "sha256": "9362e24fd47594f59af2f446a0f579fd9d8a767819e411183171e884967b1f42",
+        "git_blob": "fc98aff1f176c2793c6bd07a86ebab9d5d1342ef"
+      },
+      "public_raw_text": "NOT_PUBLISHED_SELECTED_METADATA_ONLY"
+    },
+    {
+      "phase": "fresh-owners-v1",
+      "command_index_zero_based": 4,
+      "stream": "stderr",
+      "original_utf8": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+      },
+      "public_raw_text": "NOT_PUBLISHED_SELECTED_METADATA_ONLY"
+    }
+  ],
+  "A01_blockers": [
+    {
+      "id": "A01_CONTROLLER_RECEIVING_UNBOUND",
+      "status": "OPEN_SOURCE_BOUND",
+      "source_commit": "c9e3be924f32a0e639ef0ac94234f9a586f0fa7a",
+      "source_tree": "5fdf526a8b89008624efadfd0f98287d5045398d",
+      "finding": "Current configurable runner always selects the ordinary Job route. An existing named/deferred primitive is available, but the selected installed invocation has no bound actual launch envelope, foreground/file-capture receiving, invocation-specific successor evidence and failure/timeout disposition.",
+      "consequence": "The ordinary outer Job may retain and terminate a successfully handed-off successor. A nonempty proof-shaped callback or a later health read cannot replace original receiving.",
+      "preserved": "Guard, runner and Job flags remain unchanged; no new owner schema or runtime framework is proposed.",
+      "review_original": {
+        "bytes": 9790,
+        "sha256": "7f2d333bd53ec7dab0f298874b0e53fa93d2630f9c115f2aa04c9d33c04c8b56",
+        "git_blob": "745099b17ab7d2466a076ae988fcad8c877b8da6"
+      },
+      "source_pin_document": {
+        "bytes": 6677,
+        "sha256": "5c7343ce3ac43a73e4253881c5309c354acb2a6ab11e17dd760b02b769f88fd7",
+        "git_blob": "361cf33d541456b9579c2670ee5f12fdc5ae6385"
+      },
+      "controller_source_pins": [
+        {
+          "role": "guard.py.txt",
+          "bytes": 39283,
+          "sha256": "56d6ccee190472cbdacd5f0ec5f7636df3487f27ec208e0776c20c12a22b72f2"
+        },
+        {
+          "role": "windows-job.py.txt",
+          "bytes": 25529,
+          "sha256": "e3986f6fae259dccc07653bd1c48e1a1796019550a978f67dbc953dc9583b788"
+        },
+        {
+          "role": "run_wave_commands_v2.py.txt",
+          "bytes": 8463,
+          "sha256": "74ddf8a3610dc6c8f1bfcda4dbc349833bf334baf0f695999196fe5bd340b5fe"
+        }
+      ],
+      "product_source_pins": [
+        {
+          "source_path": "internal/cli/install_migration_wiring_windows.go",
+          "git_blob_sha1": "643f3d733c878af1be715f981aab05a77e2fecd5",
+          "bytes": 228213,
+          "sha256": "789b43b3f3999576d3a1865a360098a589898fa73758a89d41e33d03d9a8d037"
+        },
+        {
+          "source_path": "internal/cli/windows_product_pair.go",
+          "git_blob_sha1": "6923726d2727464ee5209dbcc0f87a5f2c17e400",
+          "bytes": 130405,
+          "sha256": "42dc1a16307c63557f8cc551df39ef28b337fd68cdda74060c615cfbd97ec391"
+        },
+        {
+          "source_path": "internal/cli/supervisor_launch_windows.go",
+          "git_blob_sha1": "feed8526b12e65b11faf715a5c837e712902c4f3",
+          "bytes": 17742,
+          "sha256": "7bf94a86bad55749e7df6136788732963e5d5da8c619ed169bd52544b7e668e8"
+        },
+        {
+          "source_path": "internal/cli/supervisor_spawn_breakaway_windows.go",
+          "git_blob_sha1": "d0f0182510f9240486774c26e25b0f7e33e57272",
+          "bytes": 1719,
+          "sha256": "822066a9c71cb31d11f06c6002e100c78fb16f9615456b2e211f236c1c4fdccb"
+        },
+        {
+          "source_path": "internal/process/breakaway_start_windows.go",
+          "git_blob_sha1": "fea1265ec3e5b825d4705945f9937706f02cc82b",
+          "bytes": 2995,
+          "sha256": "0e689857b71272bd10b046144d41fabb1ef92910e4c1879c8649e03b7c1d631f"
+        },
+        {
+          "source_path": "internal/process/foreground_windows.go",
+          "git_blob_sha1": "77298962323d6bbbe26d6693d972611b3f8e3092",
+          "bytes": 7765,
+          "sha256": "090ccbd8326bb6db97d63efb268bc9bafd9a26390e165735cd82fa70fbc8de14"
+        },
+        {
+          "source_path": "cmd/mcphub-launcher/main_windows.go",
+          "git_blob_sha1": "c96cc81488cabfd58758751ce2fc1e93cbe406f6",
+          "bytes": 7680,
+          "sha256": "6f8708910375b24f7d2285fe3dcb1189d0a7cc4648dae6fa165f346725115c1f"
+        },
+        {
+          "source_path": "cmd/mcphub-launcher/outcome_windows.go",
+          "git_blob_sha1": "bfbbbb4bb94cfc5858a62dbc4fbd25c7c22e1a28",
+          "bytes": 5475,
+          "sha256": "45d1195ed10e8e84be39adb8ff2ac5f6642df500d3ccb7d6bba6fcd30a28570d"
+        }
+      ],
+      "scope": "Static source review, not a native failure reproduction or execution approval."
+    },
+    {
+      "id": "A01_SAVED_FLEET_AND_B_HELD",
+      "status": "OPEN_SOURCE_BOUND",
+      "source_commit": "c9e3be924f32a0e639ef0ac94234f9a586f0fa7a",
+      "source_tree": "5fdf526a8b89008624efadfd0f98287d5045398d",
+      "finding": "Successful setup --clean selects plain supervise. Saved autorun OFF and global stopped do not suppress startup reconciliation. backend_run_hold rejects the entire Product transaction, including an already settled hold; it is not a deployment-only bypass.",
+      "consequence": "Saved nonempty fleet includes held B routes. Fresh owner absence alone does not authorize new fan-out into that fleet.",
+      "basis": "Root and a_next exact-current-source verdict; no new native execution or new raw fleet acquisition by this assembler.",
+      "hold_source_index_original": {
+        "bytes": 1082,
+        "sha256": "4a02ab894991e640d3abe49d9b485173032bc3efa76030752fa5d950a5562d7e",
+        "git_blob": "67677617fcb5ad6513bc85c94a2121095b811849"
+      },
+      "hold_source_pins": [
+        {
+          "path": "internal/cli/windows_product_backend_hold.go",
+          "bytes": 1377,
+          "sha256": "3779b9120f76d622df20795f0eafec0791cde3255e414cc7ec1dad3c2252ea4d",
+          "git_blob_sha1": "d5c060bf59e979634c3a06617bd14b3cb01763ab"
+        },
+        {
+          "path": "internal/api/supervisor_backend_run_hold.go",
+          "bytes": 5521,
+          "sha256": "d5a402d37a189c9408b747e63680facbf049e7c9b461f2ac4e76dac6738150a5",
+          "git_blob_sha1": "acc44a2009eb573449ed88c893c2e6daf7b0f073"
+        }
+      ],
+      "saved_metadata_reference": "full-source-build.json#/installed_boundary_at_freeze/fleet_policy_observation",
+      "not_performed": [
+        "held B access",
+        "global stop/restart",
+        "policy override",
+        "installed Product transaction"
+      ]
+    }
+  ],
+  "qualification_limits": [
+    "Both completed prerequisites are DATA observations. Installed Product functional acceptance remains NOT_RUN_BLOCKED; no Product invocation occurred.",
+    "Both owner reservations are momentary and already released. Their success conveys no later mutation authority and does not authorize fan-out into the saved held fleet.",
+    "The unsupported active GUI tombstone/port-zero probe and failed original occupied probe remain failures. Absence/free-singleton facts come only from their separate original reserved operations and final release.",
+    "Prior observer UNKNOWNs and both earlier backup failures remain preserved; no old receipt is promoted.",
+    "The prior installed set is entry/Product plus nested identity V2 and runtime index. Its old builder/full cohort is not retroactively qualified by this backup.",
+    "A01 controller receiving and saved-fleet/B-HELD source blockers remain OPEN. Installed ON/OFF/change/upgrade/recovery and inverse/restoration are not executed or accepted.",
+    "This assembler performs only local data checks and preparation. No native/Git/PR action, private payload publication or installed readiness claim."
+  ],
+  "received_prerequisites": {
+    "exact_cloud_full_backup": {
+      "status": "PASS_CLOSED_DATA_PREREQUISITE",
+      "original_receipt": {
+        "bytes": 50732,
+        "sha256": "a1d7bfa3c4d42de6608868ff65d6ef7790ff00bdb06f947466d3e9211beb2885",
+        "git_blob": "723593682dfc6b5a6d2c2f290d715ab01dad20bf"
+      },
+      "original_completion_stdout": {
+        "bytes": 862,
+        "sha256": "c80d4be1f879043f4d532cfb51cda503f97fad0d41faf57908e59d06ab14462b",
+        "git_blob": "1fe0668d0bc719be7517b950bb849cd6c4c499df"
+      },
+      "original_completion_schema": "a-installed-full-backup-completion-v3",
+      "original_completion_status": "BOUNDED_BACKUP_TWO_PASS_STABLE_ROOT_RECEIVING_REQUIRED",
+      "private_full_manifest_original": {
+        "bytes": 1736479,
+        "sha256": "3fc998da251ef5fbedb550f571f9b70f2567b4defbe80a272c4f5f2283e4ad25",
+        "measurement_source": "Original native completion stdout, subsequently an exact observed input to the owner campaign.",
+        "private_manifest_read_or_transferred_by_public_assembler": false
+      },
+      "cohorts": 2,
+      "client_paths": 46,
+      "prefix_tasks": 2,
+      "blockers": [],
+      "baseline_completion": {
+        "schema": "a-installed-baseline-completion-v1",
+        "status": "TWO_PASS_STABLE_METADATA_ROOT_REVIEW_REQUIRED",
+        "fixed_tasks": 5,
+        "exact_files": 8,
+        "differences": [],
+        "task_restore_review_blockers": [],
+        "native_product_mutation": false
+      },
+      "cloud_original_admission": {
+        "schema": "a-codex-cloud-original-content-admission-v1",
+        "status": "EXACT_CLOUD_ORIGINAL_READ_AND_RELEASE_RECEIVED",
+        "original_objects_received": 9,
+        "original_handles_acquired": 9,
+        "original_handles_closed": true,
+        "content_bytes": 48527,
+        "content_sha256": "0ed5cdcbefd7f58710e53c98329c7b837103c84ad4268551a261220dc3efc525",
+        "content_reread_sha256": "0ed5cdcbefd7f58710e53c98329c7b837103c84ad4268551a261220dc3efc525",
+        "native_config_or_provider_setter_called": false,
+        "raw_payload_emitted": false,
+        "backup_created": false,
+        "original_stdout": {
+          "bytes": 503,
+          "sha256": "e0621171ac1d502cfd26a05688d97405c8ce1d8f01b261b08baafe82f601643f",
+          "git_blob": "78cb0fc0e44c87d92a44a9826c7ee7bf21ab715e"
+        },
+        "scope": "The separate admission returned and released nine original handles. The later backup is a separate command; the retained native completion, not this admission alone, binds the completed private copy."
+      },
+      "native_product_mutation": false,
+      "installed_product_invoked": false,
+      "scope": "Exact private copy and two-pass metadata DATA prerequisite. Does not retroactively qualify the old installed builder/cohort or prove inverse/restoration execution."
+    },
+    "fresh_owner_observation": {
+      "status": "PASS_CLOSED_MOMENTARY_RESERVATIONS_RELEASED",
+      "original_receipt": {
+        "bytes": 48138,
+        "sha256": "736309e4ce1301981b90017d2fa59f9e0e399ac57a14985c1544e17c23a67690",
+        "git_blob": "948eb40090a40fd02d7e855114b00d33b424e71e"
+      },
+      "original_owner_stdout": {
+        "bytes": 2379,
+        "sha256": "83e54ab2722316c3a0076106f775311ac4b6b0a9c4b88c5580b22eb22a3ec88c",
+        "git_blob": "daf414b6dc95c645e1752533add26b0da89acd6f"
+      },
+      "original_collection_status": "COLLECTION_COMPLETE_REQUIRES_ROOT_DISPOSITION",
+      "input_binding": {
+        "original_config": {
+          "bytes": 6806,
+          "sha256": "5f23093ece71ffa30d043c6908cd5ba93883997f2a726985d972112fd04e5297",
+          "git_blob": "76dd1c69d2a89387d0f0d251dd3cd8066208bea4"
+        },
+        "original_admission_stdout": {
+          "bytes": 411,
+          "sha256": "535b81c951a10364b3d21e9e1e1bd96aad768e53926baacdd74ee33bca854eb4",
+          "git_blob": "8fb8b6643d48d5cb06eaa0f206476e5e26770a1a"
+        },
+        "observed_pin_count": 9,
+        "every_step_observed_the_same_nine_exact_pins": true,
+        "successful_full_backup_receipt_sha256": "a1d7bfa3c4d42de6608868ff65d6ef7790ff00bdb06f947466d3e9211beb2885",
+        "private_full_manifest_sha256": "3fc998da251ef5fbedb550f571f9b70f2567b4defbe80a272c4f5f2283e4ad25",
+        "admission_hash_loop_covers_both_backup_receipt_and_manifest": true,
+        "admission_code_and_configured_environment_unchanged_from_reviewed_template": true,
+        "template_binding_delta": "Bound the former backup receipt placeholder and added the completed full manifest as the ninth observed/hash-loop input; other code, argv and configured environment remain unchanged.",
+        "observer_original_bytes": 12001280,
+        "observer_original_sha256": "48bcb29f41964467a86b34d98b8ea4a678fdcee9b8bddac92a27bb743f1f8e7e",
+        "policy_environment": "inherited without override",
+        "environment_claim_limit": "Configured fields and the original admission observation are retained; the full inherited process environment was not captured."
+      },
+      "gui": {
+        "status": "GUI_OWNER_ABSENT_DURING_RESERVED_CALLBACK_RELEASED",
+        "callback_entered": true,
+        "returned_absent": true,
+        "final_error_including_original_release": null,
+        "original_active_probe": {
+          "failure_preserved": true,
+          "error_type": "*errors.errorString",
+          "error_text_sha256": "15d62b0a943be67d3ad5dca7ddca95ef250a40c8f0c32daf5fa1e838db451dac",
+          "close_failure": null,
+          "retained_process_close_confirmed": true,
+          "meaning": "Unsupported tombstone/port-zero active observation is not the basis of absence. Port value, process and OS identities are omitted."
+        },
+        "may_create_missing_lock_leaf": true,
+        "owner_metadata_published": false,
+        "process_lifecycle_authority": false,
+        "scope": "Absence only during the original reserved callback, followed by final nil error including release. No later mutation authority."
+      },
+      "supervisor": {
+        "status": "SINGLETON_FREE_DURING_ORIGINAL_QUIET_RESERVATION_RELEASED",
+        "original_occupied_probe": {
+          "failure_preserved": true,
+          "error_type": "*errors.joinError",
+          "error_text_sha256": "16cb75ccea75896d5fba01a3a068f7904f09ea64fe354f6745d4b62f27a0fb85",
+          "resources_finalized": true
+        },
+        "quiet_reservation": {
+          "attempted": true,
+          "held": true,
+          "returned": true,
+          "failure": null,
+          "validation_failure": null,
+          "may_create_missing_lock_leaf": true,
+          "owner_sidecar_written": false
+        },
+        "original_release": {
+          "acquisition_returned": true,
+          "allocated_files_closed": true,
+          "complete": true,
+          "failure": null,
+          "pending": false
+        },
+        "process_lifecycle_authority": false,
+        "scope": "Singleton free during the original held and validated quiet reservation; the reservation and its original allocations were released. No claim that all processes are absent."
+      },
+      "product_invoked": false,
+      "no_lifecycle_authority_transferred": true,
+      "prior_observer_unknowns_superseded": false,
+      "normal_reader_audit_append_possible": true,
+      "audit_metadata_comparison": {
+        "before_original_stdout": {
+          "bytes": 833,
+          "sha256": "93581a4b867f0a3305bd3cf591d6a1f70285bf8dc9801b81c6d544154ca696d8",
+          "git_blob": "b3d22c6a6857a1818637f683c82b4fedb0560fb7"
+        },
+        "after_original_stdout": {
+          "bytes": 832,
+          "sha256": "9362e24fd47594f59af2f446a0f579fd9d8a767819e411183171e884967b1f42",
+          "git_blob": "fc98aff1f176c2793c6bd07a86ebab9d5d1342ef"
+        },
+        "original_file_rows_equal": true,
+        "files": [
+          {
+            "role": "CURRENT_AUDIT_LOG",
+            "original_file_bytes": 1789122,
+            "original_file_sha256": "d2b1d8d17bb1242c1659274be385ee6aa22e005775eec9f70154144fd102707c",
+            "original_mtime_ns_decimal": "1795998677902910900",
+            "before_after_bytes_sha256_mtime_equal": true
+          },
+          {
+            "role": "ROTATED_AUDIT_LOG",
+            "original_file_bytes": 10486058,
+            "original_file_sha256": "76b9c44cd3bf77925fac4cfa53a2e5908747b54f5a3956b1dbf485a8bb0039ee",
+            "original_mtime_ns_decimal": "1794692788295373800",
+            "before_after_bytes_sha256_mtime_equal": true
+          }
+        ],
+        "integer_handling": "Parsed the retained raw_text JSON in Python, preserving arbitrary-precision integers. Public nanosecond timestamps are decimal strings; no rounded structured/tool numeric view is used.",
+        "raw_log_contents_emitted_by_native_getter": false,
+        "raw_log_contents_transferred_or_read_by_data_assembler": false,
+        "native_getter_hashes_original_log_bytes": true,
+        "scope": "Only the two configured log metadata records before and after this owner campaign are equal. This is not an exclusive causal attribution or a general no-side-effects claim."
+      }
+    }
+  }
+}

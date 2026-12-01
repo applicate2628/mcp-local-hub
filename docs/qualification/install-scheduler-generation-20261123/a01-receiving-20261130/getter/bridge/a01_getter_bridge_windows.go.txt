@@ -1,0 +1,149 @@
+//go:build windows && a01_getter
+
+// This file is supplied through Go -overlay for the A01 observer only.
+package api
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net"
+	"path/filepath"
+	"time"
+)
+
+// A01ReadStateFileObserved keeps the production reader, policy and original
+// resource finalizer, while disabling audit output. The legacy audit-sink
+// wrapper has no builder and loses native CloseHandle failures.
+func A01ReadStateFileObserved(ctx context.Context, path string, maxBytes int64) ([]byte, *StateFileReadObservation, error) {
+	b := newStateFileReadBuilder(ctx, path, maxBytes)
+	if err := b.checkContext(); err != nil {
+		return b.finish(nil, err)
+	}
+	if b.view.PathIdentitySHA256 == "" {
+		return b.finish(nil, errors.New(stateFileReadPathCapacityError))
+	}
+	if err := ValidateStateFileReadCapacity(maxBytes); err != nil {
+		return b.finish(nil, err)
+	}
+	policy, err := ResolveStateReadPolicyObserved(ctx)
+	b.policy = policy
+	if policy == nil {
+		return b.finish(nil, errors.Join(err, errors.New("original observed state policy unavailable")))
+	}
+	if err != nil {
+		return b.finish(nil, err)
+	}
+	if err := policy.Validate(ctx, policy.view.EnvIdentitySHA256); err != nil {
+		return b.finish(nil, err)
+	}
+	if policy.bootstrap != nil {
+		b.borrowed = append(b.borrowed, policy.bootstrap)
+	}
+	b.view.PolicyQualified = true
+	b.view.ReadAttempted = true
+	raw, err := readStateFileInodeAnchoredWithObservation(b.path,
+		func() bool { return policy.view.EffectiveStrict }, maxBytes,
+		false, false, nil, nil, ctx, b)
+	return b.finish(raw, err)
+}
+
+// A01ConnectionSnapshot contains DATA from the actual connection's Close.
+// It cannot reconstruct a connection, process owner or control capability.
+type A01ConnectionSnapshot struct {
+	Acquired       bool   `json:"acquired"`
+	CloseCalls     int    `json:"close_calls"`
+	CloseAttempted bool   `json:"close_attempted"`
+	CloseReturned  bool   `json:"close_returned"`
+	Closed         bool   `json:"closed"`
+	CloseError     string `json:"close_error,omitempty"`
+}
+
+type A01ReadinessObservation struct {
+	OwnerObserved           bool                       `json:"owner_observed"`
+	OwnerResourcesFinalized bool                       `json:"owner_resources_finalized"`
+	Readiness               SupervisorControlReadiness `json:"readiness"`
+	Connection              A01ConnectionSnapshot      `json:"connection"`
+}
+
+type a01TrackedConnection struct {
+	net.Conn
+	view A01ConnectionSnapshot
+}
+
+func (c *a01TrackedConnection) Close() error {
+	c.view.CloseCalls++
+	c.view.CloseAttempted = true
+	err := c.Conn.Close()
+	c.view.CloseReturned = true
+	c.view.Closed = err == nil && c.view.CloseCalls == 1
+	if err != nil {
+		c.view.CloseError = err.Error()
+	}
+	return err
+}
+
+// The native identity observer requires Fd, not SyscallConn. Only forward it
+// when the original connection actually exposes the kernel handle.
+type a01TrackedFDConnection struct {
+	*a01TrackedConnection
+	fd interface{ Fd() uintptr }
+}
+
+func (c *a01TrackedFDConnection) Fd() uintptr { return c.fd.Fd() }
+
+func a01TrackConnection(conn net.Conn) (*a01TrackedConnection, net.Conn) {
+	owner := &a01TrackedConnection{Conn: conn, view: A01ConnectionSnapshot{Acquired: true}}
+	if fd, ok := conn.(interface{ Fd() uintptr }); ok {
+		return owner, &a01TrackedFDConnection{a01TrackedConnection: owner, fd: fd}
+	}
+	return owner, owner
+}
+
+// A01ReadSupervisorReadinessObserved is the production authenticated status
+// exchange with its original Close result retained. The preliminary owner
+// read uses the existing noncreating observed probe rather than the legacy
+// reader's possible audit fallback. No new protocol or readiness semantics.
+func A01ReadSupervisorReadinessObserved(ctx context.Context, stateDir string, expected SupervisorLockOwner,
+	peer SupervisorProcessIdentityV1) (out A01ReadinessObservation, retErr error) {
+	if ctx == nil {
+		return out, errors.New("A01 readiness requires original finite context")
+	}
+	if _, ok := ctx.Deadline(); !ok {
+		return out, errors.New("A01 readiness requires original finite deadline")
+	}
+	if err := ctx.Err(); err != nil {
+		return out, err
+	}
+	started, err := time.Parse(time.RFC3339Nano, expected.StartedAt)
+	if !filepath.IsAbs(stateDir) || filepath.Clean(stateDir) != stateDir || expected.PID <= 0 || err != nil || started.IsZero() {
+		return out, errors.New("A01 readiness requires canonical namespace and exact owner generation")
+	}
+	if err := validateSupervisorControlPeerExpectation(expected, peer); err != nil {
+		return out, err
+	}
+	current, observation, err := ObserveOccupiedSupervisorLockOwner(ctx, stateDir)
+	out.OwnerObserved = observation != nil
+	out.OwnerResourcesFinalized = observation.ResourcesFinalized()
+	if err != nil || !out.OwnerResourcesFinalized {
+		return out, errors.Join(err, errors.New("A01 readiness owner observation not accepted"))
+	}
+	if current != expected {
+		return out, errors.New("A01 readiness owner generation changed")
+	}
+	conn, err := dialSupervisorIPC(ctx, SupervisorIPCAddress(stateDir))
+	if err != nil {
+		return out, fmt.Errorf("A01 readiness dial: %w", err)
+	}
+	tracked, connection := a01TrackConnection(conn)
+	decoded, exchangeErr := exchangeSupervisorIPCStatusResult(ctx, connection, expected, &peer)
+	out.Connection = tracked.view
+	if exchangeErr == nil && (!decoded.ObjectPresent || !decoded.DaemonsPresent || decoded.State != "running") {
+		exchangeErr = errors.New("A01 readiness lacks explicit running control response")
+	}
+	out.Readiness, retErr = supervisorControlReadinessResult(decoded, errors.Join(exchangeErr, ctx.Err()))
+	if !out.Connection.CloseAttempted || !out.Connection.CloseReturned || !out.Connection.Closed || out.Connection.CloseCalls != 1 {
+		retErr = errors.Join(retErr, errors.New("A01 readiness original connection close not accepted"))
+	}
+	return out, retErr
+}

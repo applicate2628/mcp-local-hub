@@ -1,0 +1,147 @@
+{
+  "schema": "native-liveness-component-applicability-v1",
+  "executed_source": "04e6e16d36efb4c610e33733565528778087172a",
+  "executed_tree": "7de39d4c04a4d94f2a0d89f36edd9f881410c66d",
+  "compared_head": "002fc1ea435ab08be77b25e26440ff9322a78743",
+  "method": "Complete GitHub recursive tree snapshots; exact mode/type/Git object comparison; independent code-path review",
+  "snapshots": {
+    "old_entries": 3530,
+    "new_entries": 3596,
+    "old_truncated": false,
+    "new_truncated": false
+  },
+  "unchanged": [
+    {
+      "path": "internal/scheduler",
+      "type": "tree",
+      "git_object": "36cade13b175210ba6dc6884eb8c001dc9397989",
+      "unchanged": true
+    },
+    {
+      "path": "internal/api/liveness_task_native_windows_test.go",
+      "type": "blob",
+      "git_object": "27565a3d7547b1a65e98535a633a866b552e791e",
+      "bytes": 6426,
+      "unchanged": true
+    },
+    {
+      "path": "internal/api/liveness_task.go",
+      "type": "blob",
+      "git_object": "6c852d6eb172b51708f2d5618163b8ebc4138ff2",
+      "bytes": 23493,
+      "unchanged": true
+    },
+    {
+      "path": "internal/api/liveness_task_test.go",
+      "type": "blob",
+      "git_object": "c9ac7dbd7f3f561cb192177cfa9158c13126a38d",
+      "bytes": 34055,
+      "unchanged": true
+    },
+    {
+      "path": "internal/api/liveness_principal_sid_windows.go",
+      "type": "blob",
+      "git_object": "0d0fca615daea761749ce8283944503141cf63aa",
+      "bytes": 111,
+      "unchanged": true
+    },
+    {
+      "path": "internal/api/main_test.go",
+      "type": "blob",
+      "git_object": "0aebe605b377efd27cbcf8b57d4c417b151ce298",
+      "bytes": 15816,
+      "unchanged": true
+    },
+    {
+      "path": "internal/api/install.go",
+      "type": "blob",
+      "git_object": "07866a41e1524eb6dfff8f5175eb5e8fb009dc68",
+      "bytes": 215206,
+      "unchanged": true
+    },
+    {
+      "path": "go.mod",
+      "type": "blob",
+      "git_object": "b9b488ddf9ed0f2ac78e8bdcab90f77a57f2b7d3",
+      "bytes": 1045,
+      "unchanged": true
+    },
+    {
+      "path": "go.sum",
+      "type": "blob",
+      "git_object": "a43e43ef814c853dc311aec7558da391b24c6972",
+      "bytes": 6376,
+      "unchanged": true
+    },
+    {
+      "path": "internal/process/run_strictly_contained.go",
+      "type": "blob",
+      "git_object": "54f54fc4dff58488aa3c1853f2fa8e5ea70e57c1",
+      "bytes": 12547,
+      "unchanged": true
+    },
+    {
+      "path": "internal/process/run_strictly_contained_wait_windows.go",
+      "type": "blob",
+      "git_object": "2047de72dfb3162004d61722c35befa8b9707302",
+      "bytes": 131,
+      "unchanged": true
+    },
+    {
+      "path": "internal/process/start_with_job_windows.go",
+      "type": "blob",
+      "git_object": "c4b07b9e9bbe976b370c3780eafa86e48c96b77d",
+      "bytes": 27489,
+      "unchanged": true
+    },
+    {
+      "path": "internal/process/jobobject_windows.go",
+      "type": "blob",
+      "git_object": "6ba482701b3aebf65aa58946d9ae3754d15b77cb",
+      "bytes": 36040,
+      "unchanged": true
+    },
+    {
+      "path": "internal/process/noconsole_windows.go",
+      "type": "blob",
+      "git_object": "f502b0891b988939775cbc4943f30bc3bc03d213",
+      "bytes": 1578,
+      "unchanged": true
+    }
+  ],
+  "changed_outside_selected_execution_path": [
+    {
+      "path": "internal/process/contained_stream_windows.go",
+      "old_git_blob": "66173e5fae0ce530a50454c89b5ea79442beda74",
+      "new_git_blob": "da415bddb0ff0ae730abb22fcdb74e51a04729ba"
+    },
+    {
+      "path": "internal/process/start_with_job_original.go",
+      "old_git_blob": "35421ceb28637a2a39d76ef70d67e4a242f4965e",
+      "new_git_blob": "ff2062559f4b6460d61d8816228fa1eaf6b2e7cf"
+    },
+    {
+      "path": "internal/process/pid_identity_windows.go",
+      "old_git_blob": "d218efe3f6f4d52d1d48c201ad4b8590148bb4de",
+      "new_git_blob": "c34253e79b1bb857878bef6ac497a36b7272762b"
+    },
+    {
+      "path": "internal/cli/supervise_ensure_alive.go",
+      "old_git_blob": "af0b9c687e3273ed60208187d1c042c4fcb4c281",
+      "new_git_blob": "51ca5cb71b95fa6d2bcbeef9d9a6f99f9106938f"
+    }
+  ],
+  "scheduler_command_path": "runSchedulerCommand -> RunStrictlyContained -> startWithJobFiles -> original process wait, Job closure, reader joins",
+  "changed_stream_scope": "ObserveOriginalAfterEOF/settleContainedAfterEOF is not called by the Scheduler command route",
+  "changed_cli_scope": "Both livenessRelaunchFn and standaloneRelaunchFn now call AdmitGUIAutomaticStart; saved Stop, relaunch and autorun OFF require their separate functional acceptance",
+  "full_new_head_native_acceptance": false,
+  "independent_review": {
+    "reviewer": "a_native_delta_review",
+    "kind": "internal independent static delta review; no paid external model or CI run",
+    "material_issue": false
+  },
+  "source_urls": [
+    "https://api.github.com/repos/applicate2628/mcp-local-hub/git/trees/04e6e16d36efb4c610e33733565528778087172a?recursive=1",
+    "https://api.github.com/repos/applicate2628/mcp-local-hub/git/trees/002fc1ea435ab08be77b25e26440ff9322a78743?recursive=1"
+  ]
+}

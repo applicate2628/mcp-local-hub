@@ -1,0 +1,370 @@
+{
+  "schema": "a660-liveness-expiry-traces-v1",
+  "source_commit": "162b3ac43762cbee7438a74708a505153a6de286",
+  "captures": [
+    {
+      "file": "red-default.jsonl",
+      "campaign": "red",
+      "original_command_index_zero_based": 1,
+      "bytes": 13815,
+      "sha256": "b3f113575135e29127e42e7b3890492b94596644635416edf11236c070c9395c",
+      "events": 52,
+      "started_at": "2026-11-29T17:33:22.1344831+03:00",
+      "finished_at": "2026-11-29T17:33:24.8302274+03:00",
+      "native_command_seconds": 40.20494249998592,
+      "root_events": [
+        {
+          "Time": "2026-11-29T17:33:24.6869292+03:00",
+          "Action": "fail",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_RejectsTriggerEndBoundaries",
+          "Elapsed": 0.61
+        }
+      ],
+      "subtest_events": [
+        {
+          "Time": "2026-11-29T17:33:24.0815125+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_RejectsTriggerEndBoundaries/canonical-no-boundary",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T17:33:24.6824942+03:00",
+          "Action": "fail",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_RejectsTriggerEndBoundaries/observed-calendar-expired",
+          "Elapsed": 0.6
+        },
+        {
+          "Time": "2026-11-29T17:33:24.6835324+03:00",
+          "Action": "fail",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_RejectsTriggerEndBoundaries/post-create-calendar-expired",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T17:33:24.6835324+03:00",
+          "Action": "fail",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_RejectsTriggerEndBoundaries/observed-calendar-future",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T17:33:24.6848456+03:00",
+          "Action": "fail",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_RejectsTriggerEndBoundaries/post-create-calendar-future",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T17:33:24.6853697+03:00",
+          "Action": "fail",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_RejectsTriggerEndBoundaries/observed-logon-expired",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T17:33:24.6858879+03:00",
+          "Action": "fail",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_RejectsTriggerEndBoundaries/post-create-logon-expired",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T17:33:24.6864121+03:00",
+          "Action": "fail",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_RejectsTriggerEndBoundaries/observed-logon-future",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T17:33:24.6869292+03:00",
+          "Action": "fail",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_RejectsTriggerEndBoundaries/post-create-logon-future",
+          "Elapsed": 0
+        }
+      ],
+      "package_event": {
+        "Time": "2026-11-29T17:33:24.8302274+03:00",
+        "Action": "fail",
+        "Package": "mcp-local-hub/internal/api",
+        "Elapsed": 2.6959999999999997
+      },
+      "counts": {
+        "roots": {
+          "fail": 1
+        },
+        "subtests": {
+          "pass": 1,
+          "fail": 8
+        },
+        "package": {
+          "fail": 1
+        }
+      },
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "api-default.jsonl",
+      "campaign": "green",
+      "original_command_index_zero_based": 1,
+      "bytes": 12801,
+      "sha256": "84f8b214deadc9142a3ade80674e83e6d355183bfe88a4f2c2144c9d47b035d2",
+      "events": 52,
+      "started_at": "2026-11-29T17:38:38.1488709+03:00",
+      "finished_at": "2026-11-29T17:38:49.0190286+03:00",
+      "native_command_seconds": 73.06123920006212,
+      "root_events": [
+        {
+          "Time": "2026-11-29T17:38:48.8908057+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_RejectsTriggerEndBoundaries",
+          "Elapsed": 9.87
+        },
+        {
+          "Time": "2026-11-29T17:38:48.8914914+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestLivenessTaskDifferenceNativeDefaultsAndIdentityMatrix",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T17:38:48.8920617+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_AcceptsNativeDefaultOmissionsAndIsIdempotent",
+          "Elapsed": 0
+        }
+      ],
+      "subtest_events": [
+        {
+          "Time": "2026-11-29T17:38:39.017747+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_RejectsTriggerEndBoundaries/canonical-no-boundary",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T17:38:39.9329515+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_RejectsTriggerEndBoundaries/observed-calendar-expired",
+          "Elapsed": 0.92
+        },
+        {
+          "Time": "2026-11-29T17:38:40.6161587+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_RejectsTriggerEndBoundaries/post-create-calendar-expired",
+          "Elapsed": 0.68
+        },
+        {
+          "Time": "2026-11-29T17:38:41.8890351+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_RejectsTriggerEndBoundaries/observed-calendar-future",
+          "Elapsed": 1.27
+        },
+        {
+          "Time": "2026-11-29T17:38:43.1603261+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_RejectsTriggerEndBoundaries/post-create-calendar-future",
+          "Elapsed": 1.27
+        },
+        {
+          "Time": "2026-11-29T17:38:44.6706079+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_RejectsTriggerEndBoundaries/observed-logon-expired",
+          "Elapsed": 1.51
+        },
+        {
+          "Time": "2026-11-29T17:38:46.7743601+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_RejectsTriggerEndBoundaries/post-create-logon-expired",
+          "Elapsed": 2.1
+        },
+        {
+          "Time": "2026-11-29T17:38:47.7608702+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_RejectsTriggerEndBoundaries/observed-logon-future",
+          "Elapsed": 0.99
+        },
+        {
+          "Time": "2026-11-29T17:38:48.8908057+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_RejectsTriggerEndBoundaries/post-create-logon-future",
+          "Elapsed": 1.13
+        }
+      ],
+      "package_event": {
+        "Time": "2026-11-29T17:38:49.0190286+03:00",
+        "Action": "pass",
+        "Package": "mcp-local-hub/internal/api",
+        "Elapsed": 10.87
+      },
+      "counts": {
+        "roots": {
+          "pass": 3
+        },
+        "subtests": {
+          "pass": 9
+        },
+        "package": {
+          "pass": 1
+        }
+      },
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "file": "api-tagged.jsonl",
+      "campaign": "green",
+      "original_command_index_zero_based": 2,
+      "bytes": 12790,
+      "sha256": "be442e5598f955c0b5db24b08a296225038d564ca458390e9e985cd3820aab75",
+      "events": 52,
+      "started_at": "2026-11-29T17:39:43.1652939+03:00",
+      "finished_at": "2026-11-29T17:39:44.1799995+03:00",
+      "native_command_seconds": 53.282002500025555,
+      "root_events": [
+        {
+          "Time": "2026-11-29T17:39:43.9465074+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_RejectsTriggerEndBoundaries",
+          "Elapsed": 0.66
+        },
+        {
+          "Time": "2026-11-29T17:39:43.9480947+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestLivenessTaskDifferenceNativeDefaultsAndIdentityMatrix",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T17:39:43.9486087+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_AcceptsNativeDefaultOmissionsAndIsIdempotent",
+          "Elapsed": 0
+        }
+      ],
+      "subtest_events": [
+        {
+          "Time": "2026-11-29T17:39:43.2873068+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_RejectsTriggerEndBoundaries/canonical-no-boundary",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T17:39:43.9094753+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_RejectsTriggerEndBoundaries/observed-calendar-expired",
+          "Elapsed": 0.62
+        },
+        {
+          "Time": "2026-11-29T17:39:43.9213763+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_RejectsTriggerEndBoundaries/post-create-calendar-expired",
+          "Elapsed": 0.01
+        },
+        {
+          "Time": "2026-11-29T17:39:43.9255982+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_RejectsTriggerEndBoundaries/observed-calendar-future",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T17:39:43.9287175+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_RejectsTriggerEndBoundaries/post-create-calendar-future",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T17:39:43.9333925+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_RejectsTriggerEndBoundaries/observed-logon-expired",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T17:39:43.9386278+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_RejectsTriggerEndBoundaries/post-create-logon-expired",
+          "Elapsed": 0.01
+        },
+        {
+          "Time": "2026-11-29T17:39:43.9418085+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_RejectsTriggerEndBoundaries/observed-logon-future",
+          "Elapsed": 0
+        },
+        {
+          "Time": "2026-11-29T17:39:43.9465074+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_RejectsTriggerEndBoundaries/post-create-logon-future",
+          "Elapsed": 0
+        }
+      ],
+      "package_event": {
+        "Time": "2026-11-29T17:39:44.1799995+03:00",
+        "Action": "pass",
+        "Package": "mcp-local-hub/internal/api",
+        "Elapsed": 1.015
+      },
+      "counts": {
+        "roots": {
+          "pass": 3
+        },
+        "subtests": {
+          "pass": 9
+        },
+        "package": {
+          "pass": 1
+        }
+      },
+      "stderr_bytes": 0,
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "red": {
+    "source": "exact base plus new test only",
+    "canonical_subtests_pass": 1,
+    "drift_subtests_fail": 8,
+    "roots_fail": 1,
+    "package_fail": 1,
+    "controller_status_preserved": "FAIL/CLOSED",
+    "rerun": false
+  },
+  "green": {
+    "source": "base plus exact production and test postimages",
+    "modes": [
+      "default",
+      "test_state_path_env"
+    ],
+    "per_mode_roots_pass": 3,
+    "per_mode_subtests_pass": 9,
+    "total_roots_pass": 6,
+    "total_subtests_pass": 18,
+    "package_pass": 2,
+    "failed_or_skipped_tests": 0
+  },
+  "historical_464_count_expanded": false
+}

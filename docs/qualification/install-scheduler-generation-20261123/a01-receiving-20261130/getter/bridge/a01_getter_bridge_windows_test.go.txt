@@ -1,0 +1,129 @@
+//go:build windows && a01_getter
+
+package api
+
+import (
+	"context"
+	"errors"
+	"net"
+	"os"
+	"testing"
+	"time"
+)
+
+// These tests use the existing original builder seam. They do not synthesize
+// successful observations in the executable getter or touch installed state.
+func TestA01GetterCloseFailureCannotBecomeAbsence(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), time.Second)
+	defer cancel()
+	path := `D:\a01-fixture\missing.json`
+	b := newStateFileReadBuilder(ctx, path, 1024)
+	b.view.ReadAttempted, b.view.PolicyQualified = true, true
+	closeFailure := errors.New("fixture original parent close failed")
+	closeCalls := 0
+	b.acquire("parent", func() error { closeCalls++; return closeFailure })
+	missing := errors.New("fixture original leaf missing")
+	b.recordAbsence(StateFileReadLeafNotFound, os.ErrNotExist, missing)
+	raw, observation, err := b.finish(nil, missing)
+	if raw != nil || !errors.Is(err, closeFailure) || closeCalls != 1 || observation.ResourcesFinalized() {
+		t.Fatalf("original close failure lost: calls=%d observation=%+v err=%v", closeCalls, observation.Snapshot(), err)
+	}
+	if err := observation.ValidateAbsence(ctx, path, StateFileReadLeafNotFound); err == nil {
+		t.Fatal("close failure was promoted to qualified absence")
+	}
+}
+
+func TestA01GetterJoinedMissingDoesNotQualifyAbsence(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), time.Second)
+	defer cancel()
+	path := `D:\a01-fixture\missing.json`
+	b := newStateFileReadBuilder(ctx, path, 1024)
+	b.view.ReadAttempted, b.view.PolicyQualified = true, true
+	b.acquire("parent", func() error { return nil })
+	missing := errors.New("original missing")
+	b.recordAbsence(StateFileReadLeafNotFound, os.ErrNotExist, missing)
+	_, observation, err := b.finish(nil, errors.Join(missing, errors.New("later policy failure")))
+	if err == nil || !observation.ResourcesFinalized() {
+		t.Fatal("test did not preserve separate physical closure")
+	}
+	if observation.ValidateAbsence(ctx, path, StateFileReadLeafNotFound) == nil {
+		t.Fatal("joined error qualified absence")
+	}
+}
+
+func TestA01GetterOriginalAbsenceAndCancellationAreSeparate(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), time.Second)
+	defer cancel()
+	path := `D:\a01-fixture\missing.json`
+	b := newStateFileReadBuilder(ctx, path, 1024)
+	b.view.ReadAttempted, b.view.PolicyQualified = true, true
+	b.acquire("parent", func() error { return nil })
+	missing := errors.New("original missing")
+	b.recordAbsence(StateFileReadLeafNotFound, os.ErrNotExist, missing)
+	_, observation, err := b.finish(nil, missing)
+	if !errors.Is(err, missing) || !observation.ResourcesFinalized() || observation.ValidateAbsence(ctx, path, StateFileReadLeafNotFound) != nil {
+		t.Fatal("original absence was not qualified after successful close")
+	}
+	cancel()
+	if !observation.ResourcesFinalized() || !errors.Is(observation.ValidateAbsence(ctx, path, StateFileReadLeafNotFound), context.Canceled) {
+		t.Fatal("cancellation erased physical closure or renewed absence admission")
+	}
+}
+
+type a01FixtureConn struct {
+	closeErr   error
+	closeCalls int
+}
+
+func (c *a01FixtureConn) Read([]byte) (int, error)         { return 0, errors.New("fixture must not read") }
+func (c *a01FixtureConn) Write([]byte) (int, error)        { return 0, errors.New("fixture must not write") }
+func (c *a01FixtureConn) Close() error                     { c.closeCalls++; return c.closeErr }
+func (c *a01FixtureConn) LocalAddr() net.Addr              { return nil }
+func (c *a01FixtureConn) RemoteAddr() net.Addr             { return nil }
+func (c *a01FixtureConn) SetDeadline(time.Time) error      { return nil }
+func (c *a01FixtureConn) SetReadDeadline(time.Time) error  { return nil }
+func (c *a01FixtureConn) SetWriteDeadline(time.Time) error { return nil }
+
+type a01FixtureFDConn struct{ *a01FixtureConn }
+
+func (c *a01FixtureFDConn) Fd() uintptr { return 123 }
+
+func TestA01GetterActualExchangeRetainsConnectionCloseFailure(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), time.Second)
+	defer cancel()
+	closeFailure := errors.New("fixture pipe close failure")
+	original := &a01FixtureConn{closeErr: closeFailure}
+	tracked, connection := a01TrackConnection(original)
+	// Invalid expectation returns before any native query. The production
+	// exchange's actual deferred Close must nevertheless pass through tracker.
+	_, err := exchangeSupervisorIPCStatusResult(ctx, connection, SupervisorLockOwner{}, &SupervisorProcessIdentityV1{})
+	if !errors.Is(err, closeFailure) || original.closeCalls != 1 || tracked.view.CloseCalls != 1 ||
+		!tracked.view.Acquired || !tracked.view.CloseAttempted || !tracked.view.CloseReturned || tracked.view.Closed || tracked.view.CloseError == "" {
+		t.Fatalf("exchange erased original connection close failure: view=%+v err=%v", tracked.view, err)
+	}
+	if _, ok := connection.(interface{ Fd() uintptr }); ok {
+		t.Fatal("tracker invented a kernel-handle interface")
+	}
+}
+
+func TestA01GetterTrackerForwardsOnlyOriginalHandleAndClosure(t *testing.T) {
+	original := &a01FixtureFDConn{a01FixtureConn: &a01FixtureConn{}}
+	tracked, connection := a01TrackConnection(original)
+	fd, ok := connection.(interface{ Fd() uintptr })
+	if !ok || fd.Fd() != original.Fd() {
+		t.Fatal("original Fd interface lost")
+	}
+	if err := connection.Close(); err != nil || !tracked.view.Closed || original.closeCalls != 1 {
+		t.Fatal("original successful close lost")
+	}
+	if err := connection.Close(); err != nil || tracked.view.Closed || tracked.view.CloseCalls != 2 {
+		t.Fatal("duplicate close credited as one original close")
+	}
+}
+
+func TestA01GetterReadinessRejectsUnboundedContextBeforeAcquisition(t *testing.T) {
+	view, err := A01ReadSupervisorReadinessObserved(context.Background(), `D:\a01-fixture`, SupervisorLockOwner{}, SupervisorProcessIdentityV1{})
+	if err == nil || view.OwnerObserved || view.Connection.Acquired {
+		t.Fatalf("unbounded request acquired resources: %+v %v", view, err)
+	}
+}

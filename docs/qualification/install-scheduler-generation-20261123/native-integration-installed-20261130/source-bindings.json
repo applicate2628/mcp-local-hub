@@ -1,0 +1,540 @@
+{
+  "schema": "a-public-source-copy-bindings-v1",
+  "files": [
+    {
+      "public_path": "docs/qualification/install-scheduler-generation-20261123/native-integration-installed-20261130/capture_installed_baseline.ps1",
+      "source_state": "EXECUTED_NATIVE_ORIGINAL",
+      "retained_original": "@LOCAL_EVIDENCE@/a-installed-acceptance-20261130/contract/prepared-v1/capture_installed_baseline.ps1",
+      "original": {
+        "bytes": 21962,
+        "sha256": "622e85fd978e63e3e3ee0c8bba37181d6d6cab112300e76776371d9eed305b77",
+        "git_blob": "91e4e103ded8b52a3858759d3674547289a774a2"
+      },
+      "public": {
+        "bytes": 21954,
+        "sha256": "f3ae6454a4bf8ad71a425b1e430ed8933315bfce60efa58307813375142ba3b9",
+        "git_blob": "34ba5c56b1bbec06aeb7f7aea027935fd9b8922c"
+      },
+      "representation": "PUBLIC_ROLE_PROJECTION_REQUIRES_REHYDRATION",
+      "public_projected_copy_executed": false,
+      "substitutions": [
+        {
+          "role": "@WORK@",
+          "original_prefix_bytes": 14,
+          "original_prefix_sha256": "0d00d6e3361faa70341f30c831fd9392da3de54ba54c6d7177be768d6cdab4c7",
+          "count": 1
+        }
+      ],
+      "native_observed_matches": [
+        {
+          "phase": "baseline",
+          "campaign": "installed_run_v1",
+          "step": "baseline-run-admission",
+          "native_path": "@WORK@\\functional-route-20261126\\a-installed-acceptance-20261130-root38-v1\\capture_installed_baseline.ps1",
+          "sha256": "622e85fd978e63e3e3ee0c8bba37181d6d6cab112300e76776371d9eed305b77"
+        },
+        {
+          "phase": "baseline",
+          "campaign": "installed_run_v1",
+          "step": "installed-private-backup",
+          "native_path": "@WORK@\\functional-route-20261126\\a-installed-acceptance-20261130-root38-v1\\capture_installed_baseline.ps1",
+          "sha256": "622e85fd978e63e3e3ee0c8bba37181d6d6cab112300e76776371d9eed305b77"
+        },
+        {
+          "phase": "baseline",
+          "campaign": "installed_psdiag_v1",
+          "step": "baseline-run-admission",
+          "native_path": "@WORK@\\functional-route-20261126\\a-installed-acceptance-20261130-root38-v1\\capture_installed_baseline.ps1",
+          "sha256": "622e85fd978e63e3e3ee0c8bba37181d6d6cab112300e76776371d9eed305b77"
+        },
+        {
+          "phase": "baseline",
+          "campaign": "installed_psdiag_v1",
+          "step": "powershell-module-diagnostic",
+          "native_path": "@WORK@\\functional-route-20261126\\a-installed-acceptance-20261130-root38-v1\\capture_installed_baseline.ps1",
+          "sha256": "622e85fd978e63e3e3ee0c8bba37181d6d6cab112300e76776371d9eed305b77"
+        },
+        {
+          "phase": "baseline",
+          "campaign": "installed_psdiag_v1",
+          "step": "failed-baseline-output-observation",
+          "native_path": "@WORK@\\functional-route-20261126\\a-installed-acceptance-20261130-root38-v1\\capture_installed_baseline.ps1",
+          "sha256": "622e85fd978e63e3e3ee0c8bba37181d6d6cab112300e76776371d9eed305b77"
+        },
+        {
+          "phase": "baseline",
+          "campaign": "installed_run_v2",
+          "step": "baseline-run-admission",
+          "native_path": "@WORK@\\functional-route-20261126\\a-installed-acceptance-20261130-root38-v1\\capture_installed_baseline.ps1",
+          "sha256": "622e85fd978e63e3e3ee0c8bba37181d6d6cab112300e76776371d9eed305b77"
+        },
+        {
+          "phase": "baseline",
+          "campaign": "installed_run_v2",
+          "step": "windows-powershell-module-admission",
+          "native_path": "@WORK@\\functional-route-20261126\\a-installed-acceptance-20261130-root38-v1\\capture_installed_baseline.ps1",
+          "sha256": "622e85fd978e63e3e3ee0c8bba37181d6d6cab112300e76776371d9eed305b77"
+        },
+        {
+          "phase": "baseline",
+          "campaign": "installed_run_v3",
+          "step": "baseline-run-admission",
+          "native_path": "@WORK@\\functional-route-20261126\\a-installed-acceptance-20261130-root38-v1\\capture_installed_baseline.ps1",
+          "sha256": "622e85fd978e63e3e3ee0c8bba37181d6d6cab112300e76776371d9eed305b77"
+        },
+        {
+          "phase": "baseline",
+          "campaign": "installed_run_v3",
+          "step": "windows-powershell-module-admission",
+          "native_path": "@WORK@\\functional-route-20261126\\a-installed-acceptance-20261130-root38-v1\\capture_installed_baseline.ps1",
+          "sha256": "622e85fd978e63e3e3ee0c8bba37181d6d6cab112300e76776371d9eed305b77"
+        },
+        {
+          "phase": "baseline",
+          "campaign": "installed_run_v3",
+          "step": "installed-private-backup",
+          "native_path": "@WORK@\\functional-route-20261126\\a-installed-acceptance-20261130-root38-v1\\capture_installed_baseline.ps1",
+          "sha256": "622e85fd978e63e3e3ee0c8bba37181d6d6cab112300e76776371d9eed305b77"
+        },
+        {
+          "phase": "baseline",
+          "campaign": "installed_run_v3",
+          "step": "verify-private-backup-and-policy",
+          "native_path": "@WORK@\\functional-route-20261126\\a-installed-acceptance-20261130-root38-v1\\capture_installed_baseline.ps1",
+          "sha256": "622e85fd978e63e3e3ee0c8bba37181d6d6cab112300e76776371d9eed305b77"
+        },
+        {
+          "phase": "baseline",
+          "campaign": "installed_run_v3",
+          "step": "baseline-source-status",
+          "native_path": "@WORK@\\functional-route-20261126\\a-installed-acceptance-20261130-root38-v1\\capture_installed_baseline.ps1",
+          "sha256": "622e85fd978e63e3e3ee0c8bba37181d6d6cab112300e76776371d9eed305b77"
+        }
+      ],
+      "rehydration": "Use the retained authorized original role map and verify the exact original SHA before any execution; this evidence packet supplies no installed-action authority."
+    },
+    {
+      "public_path": "docs/qualification/install-scheduler-generation-20261123/native-integration-installed-20261130/inspect_private_baseline.py",
+      "source_state": "EXECUTED_NATIVE_ORIGINAL",
+      "retained_original": "@LOCAL_EVIDENCE@/a-installed-acceptance-20261130/contract/prepared-v1/inspect_private_baseline.py",
+      "original": {
+        "bytes": 9361,
+        "sha256": "5da4701206e1557795950ec7a356e7dbc05785b2c812e1561bf52023fde54467",
+        "git_blob": "595d0d72e9c4e0cf52cfbe49d2079fcfb1ff77a2"
+      },
+      "public": {
+        "bytes": 9361,
+        "sha256": "5da4701206e1557795950ec7a356e7dbc05785b2c812e1561bf52023fde54467",
+        "git_blob": "595d0d72e9c4e0cf52cfbe49d2079fcfb1ff77a2"
+      },
+      "representation": "BYTE_EXACT_NATIVE_INPUT_COPY",
+      "public_projected_copy_executed": null,
+      "substitutions": [],
+      "native_observed_matches": [
+        {
+          "phase": "baseline",
+          "campaign": "installed_run_v1",
+          "step": "baseline-run-admission",
+          "native_path": "@WORK@\\functional-route-20261126\\a-installed-acceptance-20261130-root38-v1\\inspect_private_baseline.py",
+          "sha256": "5da4701206e1557795950ec7a356e7dbc05785b2c812e1561bf52023fde54467"
+        },
+        {
+          "phase": "baseline",
+          "campaign": "installed_run_v1",
+          "step": "installed-private-backup",
+          "native_path": "@WORK@\\functional-route-20261126\\a-installed-acceptance-20261130-root38-v1\\inspect_private_baseline.py",
+          "sha256": "5da4701206e1557795950ec7a356e7dbc05785b2c812e1561bf52023fde54467"
+        },
+        {
+          "phase": "baseline",
+          "campaign": "installed_psdiag_v1",
+          "step": "baseline-run-admission",
+          "native_path": "@WORK@\\functional-route-20261126\\a-installed-acceptance-20261130-root38-v1\\inspect_private_baseline.py",
+          "sha256": "5da4701206e1557795950ec7a356e7dbc05785b2c812e1561bf52023fde54467"
+        },
+        {
+          "phase": "baseline",
+          "campaign": "installed_psdiag_v1",
+          "step": "powershell-module-diagnostic",
+          "native_path": "@WORK@\\functional-route-20261126\\a-installed-acceptance-20261130-root38-v1\\inspect_private_baseline.py",
+          "sha256": "5da4701206e1557795950ec7a356e7dbc05785b2c812e1561bf52023fde54467"
+        },
+        {
+          "phase": "baseline",
+          "campaign": "installed_psdiag_v1",
+          "step": "failed-baseline-output-observation",
+          "native_path": "@WORK@\\functional-route-20261126\\a-installed-acceptance-20261130-root38-v1\\inspect_private_baseline.py",
+          "sha256": "5da4701206e1557795950ec7a356e7dbc05785b2c812e1561bf52023fde54467"
+        },
+        {
+          "phase": "baseline",
+          "campaign": "installed_run_v2",
+          "step": "baseline-run-admission",
+          "native_path": "@WORK@\\functional-route-20261126\\a-installed-acceptance-20261130-root38-v1\\inspect_private_baseline.py",
+          "sha256": "5da4701206e1557795950ec7a356e7dbc05785b2c812e1561bf52023fde54467"
+        },
+        {
+          "phase": "baseline",
+          "campaign": "installed_run_v2",
+          "step": "windows-powershell-module-admission",
+          "native_path": "@WORK@\\functional-route-20261126\\a-installed-acceptance-20261130-root38-v1\\inspect_private_baseline.py",
+          "sha256": "5da4701206e1557795950ec7a356e7dbc05785b2c812e1561bf52023fde54467"
+        },
+        {
+          "phase": "baseline",
+          "campaign": "installed_run_v3",
+          "step": "baseline-run-admission",
+          "native_path": "@WORK@\\functional-route-20261126\\a-installed-acceptance-20261130-root38-v1\\inspect_private_baseline.py",
+          "sha256": "5da4701206e1557795950ec7a356e7dbc05785b2c812e1561bf52023fde54467"
+        },
+        {
+          "phase": "baseline",
+          "campaign": "installed_run_v3",
+          "step": "windows-powershell-module-admission",
+          "native_path": "@WORK@\\functional-route-20261126\\a-installed-acceptance-20261130-root38-v1\\inspect_private_baseline.py",
+          "sha256": "5da4701206e1557795950ec7a356e7dbc05785b2c812e1561bf52023fde54467"
+        },
+        {
+          "phase": "baseline",
+          "campaign": "installed_run_v3",
+          "step": "installed-private-backup",
+          "native_path": "@WORK@\\functional-route-20261126\\a-installed-acceptance-20261130-root38-v1\\inspect_private_baseline.py",
+          "sha256": "5da4701206e1557795950ec7a356e7dbc05785b2c812e1561bf52023fde54467"
+        },
+        {
+          "phase": "baseline",
+          "campaign": "installed_run_v3",
+          "step": "verify-private-backup-and-policy",
+          "native_path": "@WORK@\\functional-route-20261126\\a-installed-acceptance-20261130-root38-v1\\inspect_private_baseline.py",
+          "sha256": "5da4701206e1557795950ec7a356e7dbc05785b2c812e1561bf52023fde54467"
+        },
+        {
+          "phase": "baseline",
+          "campaign": "installed_run_v3",
+          "step": "baseline-source-status",
+          "native_path": "@WORK@\\functional-route-20261126\\a-installed-acceptance-20261130-root38-v1\\inspect_private_baseline.py",
+          "sha256": "5da4701206e1557795950ec7a356e7dbc05785b2c812e1561bf52023fde54467"
+        }
+      ],
+      "rehydration": "Use the retained authorized original role map and verify the exact original SHA before any execution; this evidence packet supplies no installed-action authority."
+    },
+    {
+      "public_path": "docs/qualification/install-scheduler-generation-20261123/native-integration-installed-20261130/read_saved_policy.py",
+      "source_state": "EXECUTED_NATIVE_ORIGINAL",
+      "retained_original": "@LOCAL_EVIDENCE@/a-installed-acceptance-20261130/contract/prepared-v1/read_saved_policy.py",
+      "original": {
+        "bytes": 7346,
+        "sha256": "4b76aa1665757db9742febbaba267cf8faae1a28bcd816c62d5fad196617372d",
+        "git_blob": "2681a7ae9e043303f0bfdd64bce088350aaa28f7"
+      },
+      "public": {
+        "bytes": 7346,
+        "sha256": "4b76aa1665757db9742febbaba267cf8faae1a28bcd816c62d5fad196617372d",
+        "git_blob": "2681a7ae9e043303f0bfdd64bce088350aaa28f7"
+      },
+      "representation": "BYTE_EXACT_NATIVE_INPUT_COPY",
+      "public_projected_copy_executed": null,
+      "substitutions": [],
+      "native_observed_matches": [
+        {
+          "phase": "baseline",
+          "campaign": "installed_run_v1",
+          "step": "baseline-run-admission",
+          "native_path": "@WORK@\\functional-route-20261126\\a-installed-acceptance-20261130-root38-v1\\read_saved_policy.py",
+          "sha256": "4b76aa1665757db9742febbaba267cf8faae1a28bcd816c62d5fad196617372d"
+        },
+        {
+          "phase": "baseline",
+          "campaign": "installed_run_v1",
+          "step": "installed-private-backup",
+          "native_path": "@WORK@\\functional-route-20261126\\a-installed-acceptance-20261130-root38-v1\\read_saved_policy.py",
+          "sha256": "4b76aa1665757db9742febbaba267cf8faae1a28bcd816c62d5fad196617372d"
+        },
+        {
+          "phase": "baseline",
+          "campaign": "installed_psdiag_v1",
+          "step": "baseline-run-admission",
+          "native_path": "@WORK@\\functional-route-20261126\\a-installed-acceptance-20261130-root38-v1\\read_saved_policy.py",
+          "sha256": "4b76aa1665757db9742febbaba267cf8faae1a28bcd816c62d5fad196617372d"
+        },
+        {
+          "phase": "baseline",
+          "campaign": "installed_psdiag_v1",
+          "step": "powershell-module-diagnostic",
+          "native_path": "@WORK@\\functional-route-20261126\\a-installed-acceptance-20261130-root38-v1\\read_saved_policy.py",
+          "sha256": "4b76aa1665757db9742febbaba267cf8faae1a28bcd816c62d5fad196617372d"
+        },
+        {
+          "phase": "baseline",
+          "campaign": "installed_psdiag_v1",
+          "step": "failed-baseline-output-observation",
+          "native_path": "@WORK@\\functional-route-20261126\\a-installed-acceptance-20261130-root38-v1\\read_saved_policy.py",
+          "sha256": "4b76aa1665757db9742febbaba267cf8faae1a28bcd816c62d5fad196617372d"
+        },
+        {
+          "phase": "baseline",
+          "campaign": "installed_run_v2",
+          "step": "baseline-run-admission",
+          "native_path": "@WORK@\\functional-route-20261126\\a-installed-acceptance-20261130-root38-v1\\read_saved_policy.py",
+          "sha256": "4b76aa1665757db9742febbaba267cf8faae1a28bcd816c62d5fad196617372d"
+        },
+        {
+          "phase": "baseline",
+          "campaign": "installed_run_v2",
+          "step": "windows-powershell-module-admission",
+          "native_path": "@WORK@\\functional-route-20261126\\a-installed-acceptance-20261130-root38-v1\\read_saved_policy.py",
+          "sha256": "4b76aa1665757db9742febbaba267cf8faae1a28bcd816c62d5fad196617372d"
+        },
+        {
+          "phase": "baseline",
+          "campaign": "installed_run_v3",
+          "step": "baseline-run-admission",
+          "native_path": "@WORK@\\functional-route-20261126\\a-installed-acceptance-20261130-root38-v1\\read_saved_policy.py",
+          "sha256": "4b76aa1665757db9742febbaba267cf8faae1a28bcd816c62d5fad196617372d"
+        },
+        {
+          "phase": "baseline",
+          "campaign": "installed_run_v3",
+          "step": "windows-powershell-module-admission",
+          "native_path": "@WORK@\\functional-route-20261126\\a-installed-acceptance-20261130-root38-v1\\read_saved_policy.py",
+          "sha256": "4b76aa1665757db9742febbaba267cf8faae1a28bcd816c62d5fad196617372d"
+        },
+        {
+          "phase": "baseline",
+          "campaign": "installed_run_v3",
+          "step": "installed-private-backup",
+          "native_path": "@WORK@\\functional-route-20261126\\a-installed-acceptance-20261130-root38-v1\\read_saved_policy.py",
+          "sha256": "4b76aa1665757db9742febbaba267cf8faae1a28bcd816c62d5fad196617372d"
+        },
+        {
+          "phase": "baseline",
+          "campaign": "installed_run_v3",
+          "step": "verify-private-backup-and-policy",
+          "native_path": "@WORK@\\functional-route-20261126\\a-installed-acceptance-20261130-root38-v1\\read_saved_policy.py",
+          "sha256": "4b76aa1665757db9742febbaba267cf8faae1a28bcd816c62d5fad196617372d"
+        },
+        {
+          "phase": "baseline",
+          "campaign": "installed_run_v3",
+          "step": "baseline-source-status",
+          "native_path": "@WORK@\\functional-route-20261126\\a-installed-acceptance-20261130-root38-v1\\read_saved_policy.py",
+          "sha256": "4b76aa1665757db9742febbaba267cf8faae1a28bcd816c62d5fad196617372d"
+        }
+      ],
+      "rehydration": "Use the retained authorized original role map and verify the exact original SHA before any execution; this evidence packet supplies no installed-action authority."
+    },
+    {
+      "public_path": "docs/qualification/install-scheduler-generation-20261123/native-integration-installed-20261130/observe_nested_identity.ps1",
+      "source_state": "EXECUTED_NATIVE_ORIGINAL",
+      "retained_original": "@LOCAL_EVIDENCE@/a-installed-acceptance-20261130/contract/observe_nested_identity_v1.ps1",
+      "original": {
+        "bytes": 6669,
+        "sha256": "2b2faedd777b232e2fe71968dbd731297a42c7014ead0c02ee2be15922e2b196",
+        "git_blob": "eeac5fb59c088598ccbc83f3708b8c647b8eee43"
+      },
+      "public": {
+        "bytes": 6665,
+        "sha256": "aedfc8118cb50a245ea8f6e7a115c1ab61c98e7f12064c12dbdffd73ca73c8ab",
+        "git_blob": "a1219dae2e32cee8c812ff11470176e6fef023a5"
+      },
+      "representation": "PUBLIC_ROLE_PROJECTION_REQUIRES_REHYDRATION",
+      "public_projected_copy_executed": false,
+      "substitutions": [
+        {
+          "role": "@INSTALLED_WORKING_DIRECTORY@",
+          "original_prefix_bytes": 25,
+          "original_prefix_sha256": "722d91bacfdf7d72a0b70844703374b735241edcb1a2c8b9d71199e0db223a74",
+          "count": 1
+        },
+        {
+          "role": "@CURRENT_USER_HOME@",
+          "original_prefix_bytes": 14,
+          "original_prefix_sha256": "c7807bfac4194ed86bb7b3ed699152e19df32fa39113c185a51ed48d6d681587",
+          "count": 1
+        },
+        {
+          "role": "@WORK@",
+          "original_prefix_bytes": 14,
+          "original_prefix_sha256": "0d00d6e3361faa70341f30c831fd9392da3de54ba54c6d7177be768d6cdab4c7",
+          "count": 1
+        }
+      ],
+      "native_observed_matches": [
+        {
+          "phase": "build_nested",
+          "campaign": "nested_identity_v1",
+          "step": "nested-identity-input-admission",
+          "native_path": "@WORK@\\functional-route-20261126\\a-installed-nested-identity-observe-20261130-root38-v1.ps1",
+          "sha256": "2b2faedd777b232e2fe71968dbd731297a42c7014ead0c02ee2be15922e2b196"
+        },
+        {
+          "phase": "build_nested",
+          "campaign": "nested_identity_v1",
+          "step": "observe-nested-original-documents",
+          "native_path": "@WORK@\\functional-route-20261126\\a-installed-nested-identity-observe-20261130-root38-v1.ps1",
+          "sha256": "2b2faedd777b232e2fe71968dbd731297a42c7014ead0c02ee2be15922e2b196"
+        }
+      ],
+      "rehydration": "Use the retained authorized original role map and verify the exact original SHA before any execution; this evidence packet supplies no installed-action authority."
+    },
+    {
+      "public_path": "docs/qualification/install-scheduler-generation-20261123/native-integration-installed-20261130/observe_audit_logs.py",
+      "source_state": "EXECUTED_NATIVE_ORIGINAL",
+      "retained_original": "@LOCAL_EVIDENCE@/a-installed-acceptance-20261130/contract/admission-prepared-v1/observe_audit_logs.py",
+      "original": {
+        "bytes": 3207,
+        "sha256": "c901d692321bea52b2cd8423db7623f27014d18b94b71bc84ae02a9eeb3ebd4f",
+        "git_blob": "6c1476d6bbb515205d75ec548bf6cf0997142a12"
+      },
+      "public": {
+        "bytes": 3207,
+        "sha256": "c901d692321bea52b2cd8423db7623f27014d18b94b71bc84ae02a9eeb3ebd4f",
+        "git_blob": "6c1476d6bbb515205d75ec548bf6cf0997142a12"
+      },
+      "representation": "BYTE_EXACT_NATIVE_INPUT_COPY",
+      "public_projected_copy_executed": null,
+      "substitutions": [],
+      "native_observed_matches": [
+        {
+          "phase": "source",
+          "campaign": "audit_transport_v1",
+          "step": "input-admission",
+          "native_path": "@WORK@\\functional-route-20261126\\a-installed-audit-metadata-c901d692-root38-v1.py",
+          "sha256": "c901d692321bea52b2cd8423db7623f27014d18b94b71bc84ae02a9eeb3ebd4f"
+        },
+        {
+          "phase": "source",
+          "campaign": "audit_transport_v1",
+          "step": "audit-log-before",
+          "native_path": "@WORK@\\functional-route-20261126\\a-installed-audit-metadata-c901d692-root38-v1.py",
+          "sha256": "c901d692321bea52b2cd8423db7623f27014d18b94b71bc84ae02a9eeb3ebd4f"
+        },
+        {
+          "phase": "source",
+          "campaign": "audit_transport_v1",
+          "step": "transport-closed-source-tree",
+          "native_path": "@WORK@\\functional-route-20261126\\a-installed-audit-metadata-c901d692-root38-v1.py",
+          "sha256": "c901d692321bea52b2cd8423db7623f27014d18b94b71bc84ae02a9eeb3ebd4f"
+        },
+        {
+          "phase": "observer",
+          "campaign": "owner_build_v1",
+          "step": "observer-build-admission",
+          "native_path": "@WORK@\\a660-integration-20261130-root38-v1\\.scratch\\installed-observer-20261130-root38-v1\\observe_audit_logs.py",
+          "sha256": "c901d692321bea52b2cd8423db7623f27014d18b94b71bc84ae02a9eeb3ebd4f"
+        },
+        {
+          "phase": "observer",
+          "campaign": "owner_build_v1",
+          "step": "build-installed-owner-observer",
+          "native_path": "@WORK@\\a660-integration-20261130-root38-v1\\.scratch\\installed-observer-20261130-root38-v1\\observe_audit_logs.py",
+          "sha256": "c901d692321bea52b2cd8423db7623f27014d18b94b71bc84ae02a9eeb3ebd4f"
+        },
+        {
+          "phase": "observer",
+          "campaign": "owner_build_v1",
+          "step": "observer-binary-record",
+          "native_path": "@WORK@\\a660-integration-20261130-root38-v1\\.scratch\\installed-observer-20261130-root38-v1\\observe_audit_logs.py",
+          "sha256": "c901d692321bea52b2cd8423db7623f27014d18b94b71bc84ae02a9eeb3ebd4f"
+        },
+        {
+          "phase": "observer",
+          "campaign": "owner_build_v1",
+          "step": "source-status",
+          "native_path": "@WORK@\\a660-integration-20261130-root38-v1\\.scratch\\installed-observer-20261130-root38-v1\\observe_audit_logs.py",
+          "sha256": "c901d692321bea52b2cd8423db7623f27014d18b94b71bc84ae02a9eeb3ebd4f"
+        },
+        {
+          "phase": "observer",
+          "campaign": "audit_postflight_v1",
+          "step": "input-admission",
+          "native_path": "@WORK@\\functional-route-20261126\\a-installed-audit-metadata-c901d692-root38-v1.py",
+          "sha256": "c901d692321bea52b2cd8423db7623f27014d18b94b71bc84ae02a9eeb3ebd4f"
+        },
+        {
+          "phase": "observer",
+          "campaign": "audit_postflight_v1",
+          "step": "audit-log-after",
+          "native_path": "@WORK@\\functional-route-20261126\\a-installed-audit-metadata-c901d692-root38-v1.py",
+          "sha256": "c901d692321bea52b2cd8423db7623f27014d18b94b71bc84ae02a9eeb3ebd4f"
+        }
+      ],
+      "rehydration": "Use the retained authorized original role map and verify the exact original SHA before any execution; this evidence packet supplies no installed-action authority."
+    },
+    {
+      "public_path": "docs/qualification/install-scheduler-generation-20261123/native-integration-installed-20261130/installed_observer_authored.go.txt",
+      "source_state": "AUTHORED_PRE_NATIVE_GOFMT_INPUT",
+      "original": {
+        "bytes": 11673,
+        "sha256": "f612dfda3e740cc5aac15daa7c8cc44e31ead48b71207a451538ae68cfc8b33d",
+        "git_blob": "03989f54a1ecfba0c71cffd8e48b4e80478881e3"
+      },
+      "public": {
+        "bytes": 11673,
+        "sha256": "f612dfda3e740cc5aac15daa7c8cc44e31ead48b71207a451538ae68cfc8b33d",
+        "git_blob": "03989f54a1ecfba0c71cffd8e48b4e80478881e3"
+      },
+      "representation": "BYTE_EXACT_AUTHORED_PRE_GOFMT_INPUT",
+      "formatted_native_source": {
+        "bytes": 11700,
+        "sha256": "f485e3296215f48bd0b19105121446d105cfbd37f1032bfcb3f30a494783455f",
+        "observed_matches": [
+          {
+            "phase": "observer",
+            "campaign": "owner_build_v1",
+            "step": "observer-build-admission",
+            "native_path": "@WORK@\\a660-integration-20261130-root38-v1\\.scratch\\installed-observer-20261130-root38-v1\\main.go",
+            "sha256": "f485e3296215f48bd0b19105121446d105cfbd37f1032bfcb3f30a494783455f"
+          },
+          {
+            "phase": "observer",
+            "campaign": "owner_build_v1",
+            "step": "build-installed-owner-observer",
+            "native_path": "@WORK@\\a660-integration-20261130-root38-v1\\.scratch\\installed-observer-20261130-root38-v1\\main.go",
+            "sha256": "f485e3296215f48bd0b19105121446d105cfbd37f1032bfcb3f30a494783455f"
+          },
+          {
+            "phase": "observer",
+            "campaign": "owner_build_v1",
+            "step": "observer-binary-record",
+            "native_path": "@WORK@\\a660-integration-20261130-root38-v1\\.scratch\\installed-observer-20261130-root38-v1\\main.go",
+            "sha256": "f485e3296215f48bd0b19105121446d105cfbd37f1032bfcb3f30a494783455f"
+          },
+          {
+            "phase": "observer",
+            "campaign": "owner_build_v1",
+            "step": "source-status",
+            "native_path": "@WORK@\\a660-integration-20261130-root38-v1\\.scratch\\installed-observer-20261130-root38-v1\\main.go",
+            "sha256": "f485e3296215f48bd0b19105121446d105cfbd37f1032bfcb3f30a494783455f"
+          },
+          {
+            "phase": "observer",
+            "campaign": "owner_observe_v1",
+            "step": "observer-image-admission",
+            "native_path": "@WORK@\\a660-integration-20261130-root38-v1\\.scratch\\installed-observer-20261130-root38-v1\\main.go",
+            "sha256": "f485e3296215f48bd0b19105121446d105cfbd37f1032bfcb3f30a494783455f"
+          },
+          {
+            "phase": "observer",
+            "campaign": "owner_observe_v1",
+            "step": "observe-installed-owner",
+            "native_path": "@WORK@\\a660-integration-20261130-root38-v1\\.scratch\\installed-observer-20261130-root38-v1\\main.go",
+            "sha256": "f485e3296215f48bd0b19105121446d105cfbd37f1032bfcb3f30a494783455f"
+          }
+        ]
+      },
+      "compiled_native_image": {
+        "bytes": 12334592,
+        "sha256": "4b2db65ddb9f6ae1de7cebc1d33756eae3fa38bfd2d9f1c07ad5bf01ea2144f1"
+      },
+      "exact_compiled_source_copy_claimed": false,
+      "public_copy_executed": false
+    }
+  ],
+  "observed_input_scope": "Configured observed pins only, not full transitive closure.",
+  "original_controller_guard_stager": {
+    "controller_sha256": "74ddf8a3610dc6c8f1bfcda4dbc349833bf334baf0f695999196fe5bd340b5fe",
+    "guard_sha256": "56d6ccee190472cbdacd5f0ec5f7636df3487f27ec208e0776c20c12a22b72f2",
+    "stager_sha256": "27793a50a717597a8f83d49105653df958d95a93c28be8ae3d0a8f92f5778ced"
+  }
+}
