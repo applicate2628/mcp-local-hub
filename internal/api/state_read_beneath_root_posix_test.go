@@ -9,6 +9,9 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
+
+	"golang.org/x/sys/unix"
 )
 
 func TestReadStateFileBeneathRootNoFollowPOSIXReadsVerifiedFinalHandle(t *testing.T) {
@@ -21,13 +24,105 @@ func TestReadStateFileBeneathRootNoFollowPOSIXReadsVerifiedFinalHandle(t *testin
 	if err := os.WriteFile(filepath.Join(dir, "baseline.json"), want, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	got, err := ReadStateFileBeneathRootNoFollow(context.Background(), root, []string{"pins", "baseline.json"}, stateReadDigest(want))
+	finalFD := -1
+	readReached := false
+	got, err := readStateFileBeneathRootNoFollowWithNative(context.Background(), root, []string{"pins", "baseline.json"}, stateReadBeneathRootPolicy{
+		maxBytes: maxStateFileBytes, expectedSHA256: stateReadDigest(want),
+	}, func(event stateReadBeneathRootStep) error {
+		if event.Event == stateReadBeneathRootBeforeRead {
+			readReached = true
+			flags, err := unix.FcntlInt(uintptr(finalFD), unix.F_GETFL, 0)
+			if err != nil {
+				return err
+			}
+			if flags&unix.O_NONBLOCK != 0 {
+				t.Error("verified regular file still has O_NONBLOCK before read")
+			}
+		}
+		return nil
+	}, stateReadBeneathRootNative{
+		statFinal: func(fd int, info *unix.Stat_t) error {
+			finalFD = fd
+			return unix.Fstat(fd, info)
+		},
+		close: unix.Close,
+	})
 	if err != nil {
 		t.Fatalf("read verified pin: %v", err)
+	}
+	if !readReached {
+		t.Fatal("verified regular file did not reach read")
 	}
 	if string(got) != string(want) {
 		t.Fatalf("bytes=%q, want %q", got, want)
 	}
+}
+
+func TestReadStateFileBeneathRootNoFollowPOSIXRejectsFIFOWithoutWriter(t *testing.T) {
+	root := t.TempDir()
+	fifo := filepath.Join(root, "fifo")
+	if err := unix.Mkfifo(fifo, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	faults := &stateReadNativeFaults{}
+	var got []byte
+	var readErr error
+	var finished time.Time
+	done := make(chan struct{})
+	deadline := time.Now().Add(3 * time.Second)
+	go func() {
+		defer close(done)
+		got, readErr = readStateBeneathRootWithNativeFaults(context.Background(), root, []string{"fifo"}, stateReadBeneathRootPolicy{
+			maxBytes: maxStateFileBytes, expectedSHA256: stateReadDigest(nil),
+		}, nil, faults)
+		finished = time.Now()
+	}()
+	timer := time.NewTimer(time.Until(deadline))
+	defer timer.Stop()
+	select {
+	case <-done:
+	case <-timer.C:
+		t.Error("reader did not reject a FIFO without a writer before its deadline")
+		// Release the old blocking-open regression only after recording FAIL.
+		// A passing test never opens a writer. Join before inspecting the
+		// reader's result or the per-call native-operation observations.
+		select {
+		case <-done:
+		default:
+			writer, err := unix.Open(fifo, unix.O_WRONLY|unix.O_NONBLOCK|unix.O_CLOEXEC, 0)
+			if err != nil {
+				t.Errorf("open owned FIFO rescue writer: %v", err)
+			} else {
+				defer func() {
+					if err := unix.Close(writer); err != nil {
+						t.Errorf("close owned FIFO rescue writer: %v", err)
+					}
+				}()
+			}
+			cleanupTimer := time.NewTimer(3 * time.Second)
+			defer cleanupTimer.Stop()
+			select {
+			case <-done:
+			case <-cleanupTimer.C:
+				// Do not leave a stuck reader running in the test process.
+				panic("FIFO reader remained active after the bounded rescue")
+			}
+		}
+	}
+	if !finished.Before(deadline) {
+		t.Error("FIFO refusal completed after the original deadline")
+	}
+	if got != nil {
+		t.Errorf("FIFO read released bytes: %q", got)
+	}
+	requireStateReadCategory(t, readErr, StateFileReadErrorUnsafeObjectOrIO)
+	var typed *StateFileReadError
+	if !errors.As(readErr, &typed) || typed.Operation != "stat-final" || typed.Cause != nil {
+		t.Errorf("FIFO refusal=%v, want a successful native stat followed by type rejection", readErr)
+	}
+	// The existing observer performs real Fstat and Close operations. Both
+	// the final FIFO and retained parent must have one successful close.
+	faults.check(t, 2, 1)
 }
 
 func TestReadStateFileBeneathRootNoFollowPOSIXSecurityMatrix(t *testing.T) {
