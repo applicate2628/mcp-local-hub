@@ -13,7 +13,16 @@ import (
 
 	"golang.org/x/sys/windows"
 	"golang.org/x/sys/windows/registry"
+
+	"mcp-local-hub/internal/api"
 )
+
+func installSetupLivenessTask(ctx context.Context, a *api.API, input windowsCanonicalEntryCommandInput) error {
+	if input.binding.BuildID() == "" {
+		return a.InstallLivenessTask()
+	}
+	return a.InstallLivenessTaskForInstalledProduct(ctx, input.binding)
+}
 
 func bootstrapProductToTarget(w io.Writer, curExe, target string) error {
 	return bootstrapProductToTargetWithWindowsCanonicalEntryInput(context.Background(), w, curExe, target, windowsCanonicalEntryCommandInput{})

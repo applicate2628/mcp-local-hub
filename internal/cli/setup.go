@@ -431,7 +431,7 @@ See also: install, uninstall, autostart, supervise.`,
 			// from config/manifest, needing NEITHER the state dir the watchdog ensures
 			// NOR the liveness task — so moving it earlier is side-effect-free.
 			runSetupEphemeralRangeStep(cmd, fixEphemeralRange)
-			if err := runSetupWatchdogForSetup(cmd.OutOrStdout(), allowElevated); err != nil {
+			if err := runSetupWatchdogForSetup(cmd.Context(), cmd.OutOrStdout(), allowElevated, input); err != nil {
 				return err
 			}
 			// Bless any operator-supplied LSP trusted roots. Runs AFTER the
@@ -567,11 +567,11 @@ func runSetupBootstrapWithWindowsCanonicalEntryInput(ctx context.Context, out io
 	return bootstrapWithWindowsCanonicalEntryInput(ctx, out, input)
 }
 
-func runSetupWatchdogForSetup(out io.Writer, allowElevated bool) error {
+func runSetupWatchdogForSetup(ctx context.Context, out io.Writer, allowElevated bool, input windowsCanonicalEntryCommandInput) error {
 	if setupWatchdogFn != nil {
 		return setupWatchdogFn(out, allowElevated)
 	}
-	return runSetupWatchdog(out, allowElevated)
+	return runSetupWatchdogWithWindowsCanonicalEntryInput(ctx, out, allowElevated, input)
 }
 
 func runSetupLSPClientRouter(out io.Writer, rollback bool) error {
@@ -645,6 +645,10 @@ func printLSPClientRouterReport(out io.Writer, report *api.LSPClientRouterReport
 // All test seams (setupIsElevatedFn, setupRegisterEventLogFn,
 // setupStateDirSanityFn) are consulted here.
 func runSetupWatchdog(out io.Writer, allowElevated bool) error {
+	return runSetupWatchdogWithWindowsCanonicalEntryInput(context.Background(), out, allowElevated, windowsCanonicalEntryCommandInput{})
+}
+
+func runSetupWatchdogWithWindowsCanonicalEntryInput(ctx context.Context, out io.Writer, allowElevated bool, input windowsCanonicalEntryCommandInput) error {
 	// 1. State path sanity (§16). Use the seam if set, otherwise the
 	//    production api.DaemonStateDir().
 	var (
@@ -715,7 +719,7 @@ func runSetupWatchdog(out io.Writer, allowElevated bool) error {
 	// `liveness-relaunch-failed` warn in supervisor-events.log (carrying the
 	// target name + the schtasks error) so the inert state is operator-visible
 	// rather than silent.
-	if livenessErr := a.InstallLivenessTask(); livenessErr != nil {
+	if livenessErr := installSetupLivenessTask(ctx, a, input); livenessErr != nil {
 		if runtime.GOOS != "windows" && errors.Is(livenessErr, scheduler.ErrNotImplemented) {
 			fmt.Fprintf(out, "⚠ supervisor-liveness task skipped: %v (Windows-only capability)\n", livenessErr)
 		} else {

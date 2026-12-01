@@ -52,15 +52,15 @@ func livenessWorkingDir(exePath string) string {
 }
 
 // canonicalMcphubPathFn is the canonical-mcphub-path resolver used by the
-// scheduled-task install Command field. Production: thin adapter over the
-// internal canonicalMcphubPath() (install.go). Tests: inject a stub via
+// scheduled-task install Command field. Use the fixed local installation,
+// not the running Product or npm payload. Tests: inject a stub via
 // SetTestCanonicalMcphubPathFn (testhooks.go).
 //
 // Migrated here from watchdog_xml_validator.go when the v0.6 redesign
 // (spec §5 Phase D) deleted the watchdog engine — InstallLivenessTask
 // (below) is the surviving consumer of both resolvers, so they live with
 // the task they install rather than in deleted watchdog-side files.
-var canonicalMcphubPathFn = func() (string, error) { return canonicalMcphubPath() }
+var canonicalMcphubPathFn = LocalInstallMcphubPath
 
 // currentWindowsUserFn is the current-user resolver used by the
 // scheduled-task install principal field. Production:
@@ -170,6 +170,14 @@ func (a *API) InstallLivenessTask() error {
 // confirmed absence. It retains and refuses an observed differing definition.
 // The caller proves the separate supervisor target; this owner never mutates it.
 func (a *API) EnsureLivenessTask() (LivenessTaskReceipt, error) {
+	return a.ensureLivenessTask(nil)
+}
+
+// livenessIncumbent admits a Product path only while its installed identity
+// remains held. It cannot affect the command used when creating a new task.
+type livenessIncumbent func(launcher string, matches func(product string) (bool, error)) (bool, error)
+
+func (a *API) ensureLivenessTask(incumbent livenessIncumbent) (LivenessTaskReceipt, error) {
 	canonicalExe, err := canonicalMcphubPathFn()
 	if err != nil {
 		return LivenessTaskReceipt{}, err
@@ -187,13 +195,17 @@ func (a *API) EnsureLivenessTask() (LivenessTaskReceipt, error) {
 	if err != nil {
 		return LivenessTaskReceipt{}, err
 	}
-	return ensureLivenessTaskResolved(canonicalExe, workingDir, principalSID, userName, sch)
+	return ensureLivenessTaskResolvedWithIncumbent(canonicalExe, workingDir, principalSID, userName, sch, incumbent)
 }
 
 // ensureLivenessTaskResolved owns the existing scheduler transaction after
 // composition has resolved every ambient input. Tests use this local seam with
 // synthetic identities; it adds no alternate mutation path.
 func ensureLivenessTaskResolved(canonicalExe, workingDir, principalSID, userName string, sch scheduler.Scheduler) (LivenessTaskReceipt, error) {
+	return ensureLivenessTaskResolvedWithIncumbent(canonicalExe, workingDir, principalSID, userName, sch, nil)
+}
+
+func ensureLivenessTaskResolvedWithIncumbent(canonicalExe, workingDir, principalSID, userName string, sch scheduler.Scheduler, incumbent livenessIncumbent) (LivenessTaskReceipt, error) {
 	prior, exportErr := sch.ExportXML(LivenessTaskName)
 	receipt := LivenessTaskReceipt{}
 	if exportErr != nil {
@@ -206,7 +218,33 @@ func ensureLivenessTaskResolved(canonicalExe, workingDir, principalSID, userName
 		}
 	} else {
 		if difference := livenessTaskDifference(prior, canonicalExe, workingDir, principalSID, userName); difference != nil {
-			return receipt, errors.Join(difference, refuseSchedulerTaskReplacement(LivenessTaskName, prior))
+			var admissionErr error
+			if incumbent != nil && difference.Field == livenessTaskFieldActionCommand {
+				var retained bool
+				retained, admissionErr = incumbent(canonicalExe, func(product string) (bool, error) {
+					if product == "" || product == canonicalExe || livenessTaskDifference(prior, product, workingDir, principalSID, userName) != nil {
+						return false, nil
+					}
+					// Recheck under the admitted Product's held file identities;
+					// the first Scheduler observation may have gone stale.
+					current, err := sch.ExportXML(LivenessTaskName)
+					if len(current) != 0 {
+						prior = current
+					}
+					if err != nil {
+						return false, fmt.Errorf("recheck incumbent liveness task: %w", err)
+					}
+					if currentDifference := livenessTaskDifference(current, product, workingDir, principalSID, userName); currentDifference != nil {
+						return false, currentDifference
+					}
+					return true, nil
+				})
+				if retained && admissionErr == nil {
+					receipt.Result = LivenessTaskUnchanged
+					return receipt, nil
+				}
+			}
+			return receipt, errors.Join(difference, admissionErr, refuseSchedulerTaskReplacement(LivenessTaskName, prior))
 		}
 		receipt.Result = LivenessTaskUnchanged
 		return receipt, nil
@@ -280,10 +318,13 @@ const (
 	livenessTaskFieldCalendarEndBoundary                LivenessTaskDifferenceField = "trigger.calendar.end_boundary"
 	livenessTaskFieldCalendarEnabled                    LivenessTaskDifferenceField = "trigger.calendar.enabled"
 	livenessTaskFieldCalendarRepetitionInterval         LivenessTaskDifferenceField = "trigger.calendar.repetition.interval"
+	livenessTaskFieldCalendarRepetitionDuration         LivenessTaskDifferenceField = "trigger.calendar.repetition.duration"
 	livenessTaskFieldCalendarDaysInterval               LivenessTaskDifferenceField = "trigger.calendar.schedule_by_day.days_interval"
 	livenessTaskFieldCalendarStopAtDurationEnd          LivenessTaskDifferenceField = "trigger.calendar.repetition.stop_at_duration_end"
 	livenessTaskFieldLogonTriggerCount                  LivenessTaskDifferenceField = "trigger.logon.count"
 	livenessTaskFieldLogonTriggerUser                   LivenessTaskDifferenceField = "trigger.logon.user"
+	livenessTaskFieldLogonStartBoundary                 LivenessTaskDifferenceField = "trigger.logon.start_boundary"
+	livenessTaskFieldLogonDelay                         LivenessTaskDifferenceField = "trigger.logon.delay"
 	livenessTaskFieldLogonEndBoundary                   LivenessTaskDifferenceField = "trigger.logon.end_boundary"
 	livenessTaskFieldLogonTriggerEnabled                LivenessTaskDifferenceField = "trigger.logon.enabled"
 	livenessTaskFieldSettingsEnabled                    LivenessTaskDifferenceField = "settings.enabled"
@@ -329,6 +370,7 @@ type livenessCalendarTriggerXML struct {
 	Enabled       string `xml:"Enabled"`
 	Repetition    struct {
 		Interval          string `xml:"Interval"`
+		Duration          string `xml:"Duration"`
 		StopAtDurationEnd string `xml:"StopAtDurationEnd"`
 	} `xml:"Repetition"`
 	ScheduleByDay struct {
@@ -337,9 +379,11 @@ type livenessCalendarTriggerXML struct {
 }
 
 type livenessLogonTriggerXML struct {
-	UserID      string `xml:"UserId"`
-	EndBoundary string `xml:"EndBoundary"`
-	Enabled     string `xml:"Enabled"`
+	StartBoundary string `xml:"StartBoundary"`
+	Delay         string `xml:"Delay"`
+	UserID        string `xml:"UserId"`
+	EndBoundary   string `xml:"EndBoundary"`
+	Enabled       string `xml:"Enabled"`
 }
 
 type livenessExecXML struct {
@@ -414,6 +458,9 @@ func livenessTaskDifference(xmlBlob []byte, canonicalExe, workingDir, principalS
 	if calendar.ScheduleByDay.DaysInterval != expectedCalendar.ScheduleByDay.DaysInterval {
 		return difference(livenessTaskFieldCalendarDaysInterval)
 	}
+	if calendar.Repetition.Duration != expectedCalendar.Repetition.Duration {
+		return difference(livenessTaskFieldCalendarRepetitionDuration)
+	}
 	if !sameLivenessStopAtDurationEnd(calendar.Repetition.StopAtDurationEnd, expectedCalendar.Repetition.StopAtDurationEnd) {
 		return difference(livenessTaskFieldCalendarStopAtDurationEnd)
 	}
@@ -423,6 +470,12 @@ func livenessTaskDifference(xmlBlob []byte, canonicalExe, workingDir, principalS
 	logon, expectedLogon := actual.LogonTrigger[0], expected.LogonTrigger[0]
 	if !scheduler.WindowsUsersEquivalent(logon.UserID, expectedLogon.UserID) {
 		return difference(livenessTaskFieldLogonTriggerUser)
+	}
+	if logon.StartBoundary != expectedLogon.StartBoundary {
+		return difference(livenessTaskFieldLogonStartBoundary)
+	}
+	if !sameLivenessLogonDelay(logon.Delay, expectedLogon.Delay) {
+		return difference(livenessTaskFieldLogonDelay)
 	}
 	if logon.EndBoundary != expectedLogon.EndBoundary {
 		return difference(livenessTaskFieldLogonEndBoundary)
@@ -472,6 +525,12 @@ func livenessTaskDifference(xmlBlob []byte, canonicalExe, workingDir, principalS
 		return difference(livenessTaskFieldActionWorkingDirectory)
 	}
 	return nil
+}
+
+// LogonTrigger Delay defaults to PT0M; PT0S also represents zero delay.
+func sameLivenessLogonDelay(actual, canonical string) bool {
+	actual, canonical = strings.TrimSpace(actual), strings.TrimSpace(canonical)
+	return actual == canonical || canonical == "" && (actual == "PT0M" || actual == "PT0S")
 }
 
 func sameLivenessRunLevel(actual, canonical string) bool {
