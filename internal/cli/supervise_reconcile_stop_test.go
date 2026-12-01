@@ -18,6 +18,7 @@ import (
 )
 
 func TestReconcileIPC_WrappedSchedulerUnavailableAppliesStoppedIntent(t *testing.T) {
+	t.Cleanup(setBuiltinRouteSeedingDisabledForTest())
 	taskName := `\mcp-local-hub-time-default`
 	fx := newReconcileTestFixture(t, supervisorOwnedTimeIntentForReconcileTest(taskName))
 	seedStoppedDaemonIntentForReconcileTest(t, fx.deps.stateDir, taskName)
@@ -138,6 +139,7 @@ func TestClassifyDriftAction_TerminateDirectionSupervisorOwned(t *testing.T) {
 }
 
 func TestReconcileIPC_ResidualStoppedSchedulerStoppedIntentTerminatesLiveDaemon(t *testing.T) {
+	t.Cleanup(setBuiltinRouteSeedingDisabledForTest())
 	taskName := `\mcp-local-hub-time-default`
 	fx := newReconcileTestFixture(t, supervisorOwnedTimeIntentForReconcileTest(taskName))
 	seedStoppedDaemonIntentForReconcileTest(t, fx.deps.stateDir, taskName)
@@ -224,6 +226,7 @@ func supervisorOwnedTimeIntentForReconcileTest(taskName string) *api.SupervisorI
 // (StRunning→StExiting) stops the daemon without a respawnable non-clean
 // exit.
 func TestReconcileIPC_SupervisorOwnedStoppedIntentTerminatesLiveDaemon(t *testing.T) {
+	t.Cleanup(setBuiltinRouteSeedingDisabledForTest())
 	taskName := `\mcp-local-hub-time-default`
 	fx := newReconcileTestFixture(t, supervisorOwnedTimeIntentForReconcileTest(taskName))
 	seedStoppedDaemonIntentForReconcileTest(t, fx.deps.stateDir, taskName)
@@ -275,6 +278,7 @@ func TestReconcileIPC_SupervisorOwnedStoppedIntentTerminatesLiveDaemon(t *testin
 // NOT be classified as drift (quarantine-respect, same as the startup
 // reconciler's gate) and apply mode must post nothing.
 func TestReconcileIPC_SupervisorOwnedStoppedIntentQuarantinedStaysNoOp(t *testing.T) {
+	t.Cleanup(setBuiltinRouteSeedingDisabledForTest())
 	taskName := `\mcp-local-hub-time-default`
 	fx := newReconcileTestFixture(t, supervisorOwnedTimeIntentForReconcileTest(taskName))
 	seedStoppedDaemonIntentForReconcileTest(t, fx.deps.stateDir, taskName)
@@ -331,6 +335,7 @@ func twoRowIntentTargetPlusQuarantinedBystander(target, bystander string) *api.S
 // the fix the bystander classified post_ev_intent_update and the SM row
 // StQuarantined+EvIntentUpdate(running) reset its failure window, reviving it.
 func TestReconcileIPC_QuarantinedBystanderNotRevivedOnStop(t *testing.T) {
+	t.Cleanup(setBuiltinRouteSeedingDisabledForTest())
 	target := `\mcp-local-hub-target-default`
 	bystander := `\mcp-local-hub-bystander-default`
 	fx := newReconcileTestFixture(t, twoRowIntentTargetPlusQuarantinedBystander(target, bystander))
@@ -402,6 +407,7 @@ func TestReconcileIPC_QuarantinedBystanderNotRevivedOnStop(t *testing.T) {
 }
 
 func TestReconcileIPC_BackoffBystanderNotRespawnedOnApply(t *testing.T) {
+	t.Cleanup(setBuiltinRouteSeedingDisabledForTest())
 	idle := `\mcp-local-hub-idle-default`
 	backoff := `\mcp-local-hub-backoff-default`
 	intent := &api.SupervisorIntentFile{
@@ -459,6 +465,7 @@ func TestReconcileIPC_BackoffBystanderNotRespawnedOnApply(t *testing.T) {
 }
 
 func TestReconcileIPC_RunningBystanderNotRepostedOnApply(t *testing.T) {
+	t.Cleanup(setBuiltinRouteSeedingDisabledForTest())
 	target := `\mcp-local-hub-target-default`
 	bystander := `\mcp-local-hub-bystander-default`
 	intent := &api.SupervisorIntentFile{
@@ -547,6 +554,7 @@ func seedStopsSubBlockOnSupervisorIntent(t *testing.T, stateDir, taskName string
 // only, so a sub-block-only stop would be invisible (the daemon would not be
 // stopped). This asserts the new canonical path is wired.
 func TestReconcileIPC_ReadsStopFromSupervisorIntentSubBlock(t *testing.T) {
+	t.Cleanup(setBuiltinRouteSeedingDisabledForTest())
 	taskName := `\mcp-local-hub-time-default`
 	fx := newReconcileTestFixture(t, supervisorOwnedTimeIntentForReconcileTest(taskName))
 	// Deliberately DO NOT seed daemon-intent.json — the stop lives only in the
@@ -629,6 +637,7 @@ func regularGlobalDaemonIntentForReconcileTest(taskName string) *api.SupervisorI
 // (TestReconcileIPC_RegularGlobalDaemonNotDispatchedThroughSM), which
 // asserted no_op / needs_manual_review and AppliedCount=0.
 func TestReconcileIPC_RegularGlobalDaemonDispatchedThroughSM(t *testing.T) {
+	t.Cleanup(setBuiltinRouteSeedingDisabledForTest())
 	taskName := `\mcp-local-hub-foo-default`
 
 	t.Run("terminate direction stopped intent live SM posts EvIntentUpdate", func(t *testing.T) {

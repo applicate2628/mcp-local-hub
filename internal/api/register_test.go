@@ -2740,7 +2740,8 @@ func TestUnregister_SchedulerNotImplementedRemovesIntentAndRegistryWithWarning(t
 	if err := reg.Save(); err != nil {
 		t.Fatalf("Save: %v", err)
 	}
-	h.fakeClients.entries["codex-cli"][entryName] = "http://localhost:9242/mcp"
+	const legacyURL = "http://localhost:9242/mcp"
+	h.fakeClients.entries["codex-cli"][entryName] = legacyURL
 	intentPath, err := DefaultSupervisorIntentPath()
 	if err != nil {
 		t.Fatalf("DefaultSupervisorIntentPath: %v", err)
@@ -2776,8 +2777,21 @@ func TestUnregister_SchedulerNotImplementedRemovesIntentAndRegistryWithWarning(t
 	if row := intent.FindSupervisorDaemonByTaskName(LSPIntentTaskNameForWorkspaceLanguage(wsKey, "go")); row != nil {
 		t.Fatalf("supervisor-intent row survived unregister: %+v", row)
 	}
-	if _, ok := h.fakeClients.entries["codex-cli"][entryName]; ok {
-		t.Fatalf("client entry %s survived unregister", entryName)
+	if got, ok := h.fakeClients.entries["codex-cli"][entryName]; !ok || got != legacyURL {
+		t.Fatalf("legacy client entry %s = %q, present=%t; want unchanged %q", entryName, got, ok, legacyURL)
+	}
+	preserved := false
+	for _, diagnostic := range rpt.Diagnostics() {
+		if diagnostic.Code() == RegistrationCodeUnregisterClientPreserved && diagnostic.Severity() == RegistrationSeverityWarning && diagnostic.Participant() == "codex-cli" && diagnostic.PlanIdentity() == entryName {
+			preserved = true
+		}
+	}
+	if !preserved {
+		t.Fatalf("diagnostics = %+v, want ownership preservation warning for codex-cli/%s", rpt.Diagnostics(), entryName)
+	}
+	wantWarning := "preserved client entry because ownership could not be proven: plan=" + entryName + ",participant=codex-cli"
+	if !slices.Contains(rpt.Warnings, wantWarning) {
+		t.Fatalf("warnings = %v, want explicit preservation warning %q", rpt.Warnings, wantWarning)
 	}
 }
 
@@ -4422,7 +4436,8 @@ func TestCleanupDirectLSP_ProcessOwnerFailureDoesNotMutate(t *testing.T) {
 }
 
 func TestCleanupDirectLSP_InvalidReceiptIsWireSafeAndDoesNotMutate(t *testing.T) {
-	const rawReceiptSentinel = `C:\secret\receipt password=hunter2`
+	fixtureSecret := "wire-fixture-" + t.Name()
+	rawReceiptSentinel := `C:\secret\receipt password=` + fixtureSecret
 	key := clientLanguageKey{Client: "cursor", Language: "go"}
 	for _, tc := range []struct {
 		name       string
@@ -4473,7 +4488,7 @@ func TestCleanupDirectLSP_InvalidReceiptIsWireSafeAndDoesNotMutate(t *testing.T)
 			}
 			public := strings.Join(warnings, "\n") + "\n" + writer.String()
 			if len(warnings) != 1 || !strings.HasPrefix(warnings[0], tc.wantPrefix) ||
-				strings.Contains(public, rawReceiptSentinel) || strings.Contains(public, "hunter2") {
+				strings.Contains(public, rawReceiptSentinel) || strings.Contains(public, fixtureSecret) {
 				t.Fatalf("unsafe invalid-receipt warning: warnings=%v writer=%q", warnings, writer.String())
 			}
 		})
@@ -7174,7 +7189,8 @@ func TestSupervisorPostWriteDeps_PerCallNoCrossTalk(t *testing.T) {
 }
 
 func TestCleanupDirectLSP_FailureIsolationMatrix(t *testing.T) {
-	const rawCleanupSentinel = `C:\secret\cleanup-token --password=hunter2 {raw-error}`
+	fixtureSecret := "wire-fixture-" + t.Name()
+	rawCleanupSentinel := `C:\secret\cleanup-token --password=` + fixtureSecret + ` {raw-error}`
 	h := newRegisterHarness(t)
 	defer h.restore()
 	canonical := mustCanonical(t, t.TempDir())
@@ -7210,7 +7226,7 @@ func TestCleanupDirectLSP_FailureIsolationMatrix(t *testing.T) {
 		t.Fatalf("backup calls cursor/codex=%d/%d, want 0/1; warnings=%v", h.fakeClients.backupKeepCalls["cursor"], h.fakeClients.backupKeepCalls["codex-cli"], warnings)
 	}
 	scanPublic := strings.Join(warnings, "\n") + "\n" + scanWriter.String()
-	if strings.Contains(scanPublic, rawCleanupSentinel) || strings.Contains(scanPublic, "hunter2") {
+	if strings.Contains(scanPublic, rawCleanupSentinel) || strings.Contains(scanPublic, fixtureSecret) {
 		t.Fatalf("scan warning leaked raw cause: warnings=%v writer=%q", warnings, scanWriter.String())
 	}
 
@@ -7291,7 +7307,7 @@ func TestCleanupDirectLSP_FailureIsolationMatrix(t *testing.T) {
 			t.Fatalf("independent codex client was suppressed; warnings=%v", warnings)
 		}
 		backupPublic := strings.Join(warnings, "\n") + "\n" + backupWriter.String()
-		if strings.Contains(backupPublic, rawCleanupSentinel) || strings.Contains(backupPublic, "hunter2") {
+		if strings.Contains(backupPublic, rawCleanupSentinel) || strings.Contains(backupPublic, fixtureSecret) {
 			t.Fatalf("backup warning leaked raw cause: warnings=%v writer=%q", warnings, backupWriter.String())
 		}
 	})
@@ -7335,7 +7351,7 @@ func TestCleanupDirectLSP_FailureIsolationMatrix(t *testing.T) {
 			t.Fatalf("independent removal was suppressed; warnings=%v", warnings)
 		}
 		removePublic := strings.Join(warnings, "\n") + "\n" + removeWriter.String()
-		if strings.Contains(removePublic, rawCleanupSentinel) || strings.Contains(removePublic, "hunter2") {
+		if strings.Contains(removePublic, rawCleanupSentinel) || strings.Contains(removePublic, fixtureSecret) {
 			t.Fatalf("remove warning leaked raw cause: warnings=%v writer=%q", warnings, removeWriter.String())
 		}
 	})
@@ -7923,7 +7939,8 @@ func TestCleanupDirectLSP_ProofWarningAggregatesAllPlansByClass(t *testing.T) {
 	want := "route-jsonrpc-error: affected_plans=2 [client=codex-cli,language=go,port=19132; client=cursor,language=go,port=19132]; keeping matching direct LSP entries"
 	assertCleanupWarningCount(t, warnings, writer.String(), want, 1, 1)
 
-	rawSentinel := `C:\\secret\\token --password=hunter2 {raw-body}`
+	fixtureSecret := "wire-fixture-" + t.Name()
+	rawSentinel := `C:\\secret\\token --password=` + fixtureSecret + ` {raw-body}`
 	warnings = mustNewAPI(t).cleanupDirectLanguageServerEntriesAfterRegisterWithPlanDeps(
 		goCleanupSpecForTest(t), []string{"go"}, canonical, map[string]registerClient{"cursor": testClientFactory()["cursor"]}, nil, nil, &bytes.Buffer{},
 		directCleanupPlanDeps{
@@ -7934,7 +7951,7 @@ func TestCleanupDirectLSP_ProofWarningAggregatesAllPlansByClass(t *testing.T) {
 			matchDirect: directLanguageServerCleanupMatches,
 		},
 	)
-	if len(warnings) != 1 || strings.Contains(warnings[0], rawSentinel) || strings.Contains(warnings[0], "hunter2") || !strings.HasPrefix(warnings[0], "identity-unavailable:") {
+	if len(warnings) != 1 || strings.Contains(warnings[0], rawSentinel) || strings.Contains(warnings[0], fixtureSecret) || !strings.HasPrefix(warnings[0], "identity-unavailable:") {
 		t.Fatalf("unsanitized or incomplete proof aggregate: %v", warnings)
 	}
 
@@ -7950,7 +7967,7 @@ func TestCleanupDirectLSP_ProofWarningAggregatesAllPlansByClass(t *testing.T) {
 			matchDirect: directLanguageServerCleanupMatches,
 		},
 	)
-	if len(warnings) != 1 || strings.Contains(warnings[0], rawSentinel) || strings.Contains(warnings[0], "hunter2") || !strings.HasPrefix(warnings[0], "route-transport:") {
+	if len(warnings) != 1 || strings.Contains(warnings[0], rawSentinel) || strings.Contains(warnings[0], fixtureSecret) || !strings.HasPrefix(warnings[0], "route-transport:") {
 		t.Fatalf("unsafe route fallback aggregate: %v", warnings)
 	}
 }

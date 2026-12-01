@@ -75,7 +75,7 @@ func newOriginalPreflightFixture(t *testing.T, built *windowsCanonicalEntryFixtu
 }
 
 func TestWindowsProductPreflightOriginalEntrySet(t *testing.T) {
-	built := loadWindowsCanonicalEntryFixture(t, "MCPHUB_CANONICAL_ENTRY_FIXTURE_REQUIRED")
+	built := loadWindowsCanonicalEntryFixture(t, "MCPHUB_CANONICAL_ENTRY_FIXTURE", "MCPHUB_CANONICAL_ENTRY_FIXTURE_REQUIRED")
 	for _, tc := range []struct {
 		prior       string
 		disposition windowsProductTargetDispositionV1

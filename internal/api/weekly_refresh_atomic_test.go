@@ -177,11 +177,15 @@ func installWeeklyAtomicHarness(t *testing.T, sch testScheduler) string {
 	t.Helper()
 	previousFactory := testSchedulerFactory
 	previousRoot := daemonStateRootOverride
+	previousCanonical := testCanonicalMcphubPathOverride
 	daemonStateRootOverride = t.TempDir()
+	// This scheduler fake records task specifications; it never launches a Product.
+	testCanonicalMcphubPathOverride = filepath.Join(t.TempDir(), "mcphub.exe")
 	testSchedulerFactory = func() (testScheduler, error) { return sch, nil }
 	t.Cleanup(func() {
 		testSchedulerFactory = previousFactory
 		daemonStateRootOverride = previousRoot
+		testCanonicalMcphubPathOverride = previousCanonical
 	})
 	stateDir, err := DaemonStateDir()
 	if err != nil {
@@ -284,13 +288,30 @@ func TestEnsureWeeklyRefreshTask_SerializesFailedRestoreBeforeLaterConvergence(t
 	}
 	installWeeklyAtomicHarness(t, sch)
 
+	var unblock sync.Once
+	var workers sync.WaitGroup
+	release := func() { unblock.Do(func() { close(block) }) }
+	t.Cleanup(func() {
+		release()
+		workers.Wait()
+	})
 	aDone := make(chan error, 1)
-	go func() { aDone <- NewAPI().EnsureWeeklyRefreshTask() }()
-	<-entered
+	workers.Add(1)
+	go func() {
+		defer workers.Done()
+		aDone <- NewAPI().EnsureWeeklyRefreshTask()
+	}()
+	select {
+	case <-entered:
+	case err := <-aDone:
+		t.Fatalf("first operation returned before scheduler Create: %v", err)
+	}
 
 	bStarted := make(chan struct{})
 	bDone := make(chan error, 1)
+	workers.Add(1)
 	go func() {
+		defer workers.Done()
 		close(bStarted)
 		bDone <- NewAPI().EnsureWeeklyRefreshTask()
 	}()
@@ -301,7 +322,7 @@ func TestEnsureWeeklyRefreshTask_SerializesFailedRestoreBeforeLaterConvergence(t
 		t.Fatalf("second operation reached scheduler while first held singleton lock: before=%d after=%d", operationsWhileAHeldLock, got)
 	}
 
-	close(block)
+	release()
 	if err := <-aDone; err == nil {
 		t.Fatal("first operation unexpectedly succeeded")
 	}

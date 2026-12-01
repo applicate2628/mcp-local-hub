@@ -1987,8 +1987,8 @@ func runV5UpgradeWindowsWithPathsAndDepsAndInput(cmd *cobra.Command, exe, target
 			// The temporary lease handoff above is needed to start/prove RUNNING.
 			// Reconcile OFF only after that proof returns, while the outer fence
 			// remains held; preserve both the original proof and policy outcomes.
+			// Keep the final command projection armed through transaction/task close.
 			if project := projectOnFinish; project != nil {
-				projectOnFinish = nil
 				err = errors.Join(err, project())
 			}
 			if err != nil {

@@ -391,6 +391,23 @@ func seedSerenaManifest(t *testing.T, manifestDir, body string) string {
 	return path
 }
 
+// seedNativeSerenaManifest selects the existing catalog shapes for tests that
+// run real package preparation. Caller-only fixtures retain command: go.
+// This changes source data only; native preparation and qualification still run.
+func seedNativeSerenaManifest(t *testing.T, manifestDir, body string) string {
+	t.Helper()
+	switch body {
+	case legacy2DaemonManifestYAML:
+		// The legacy fixture already carries the complete server command prefix.
+	case alreadyMigratedManifestYAML:
+		// The short catalog prefix also needs the server entrypoint subcommand.
+		body = strings.Replace(body, "\n  - serena\n", "\n  - serena\n  - start-mcp-server\n", 1)
+	default:
+		t.Fatal("native Serena fixture requires the known legacy or dynamic-pool manifest")
+	}
+	return seedSerenaManifest(t, manifestDir, strings.Replace(body, "\ncommand: go\n", "\ncommand: uvx\n", 1))
+}
+
 // legacy2DaemonManifestYAML is the legacy claude+codex shape (command: go so the
 // real Preflight LookPath passes; the in-memory builder reuses this command).
 const legacy2DaemonManifestYAML = `name: serena
@@ -399,7 +416,7 @@ transport: native-http
 command: go
 base_args:
   - --from
-  - git+https://example/serena
+  - git+https://github.com/oraios/serena@5e4f5cd173c7ff3eed37ee3f1de6c266b937c5dc
   - serena
   - start-mcp-server
   - --transport
@@ -426,7 +443,7 @@ transport: native-http
 command: go
 base_args:
   - --from
-  - git+https://example/serena
+  - git+https://github.com/oraios/serena@5e4f5cd173c7ff3eed37ee3f1de6c266b937c5dc
   - serena
 daemon_template:
   context: codex
@@ -750,7 +767,7 @@ func TestMigrateSerena_CatalogDynamicPool_RuntimeLegacyMissing_Proceeds(t *testi
 	stateDir, manifestDir := migrateSerenaTestEnv(t)
 	// CATALOG is ALREADY dynamic-pool shape (daemon_template present, no
 	// daemons[]) → detectSerenaSourceState classifies it serenaSourceAlreadyMigrated.
-	seedSerenaManifest(t, manifestDir, alreadyMigratedManifestYAML)
+	seedNativeSerenaManifest(t, manifestDir, alreadyMigratedManifestYAML)
 	// RUNTIME intent is MISSING (no supervisor-intent.json seeded) → the cutover
 	// has NOT happened on this host.
 
@@ -923,7 +940,7 @@ func TestMigrateSerena_EmptyRegistry_InstallsZeroWorkspaceIntent(t *testing.T) {
 
 func TestMigrateSerena_CallsInstallParsedManifest_NotDiskWrite(t *testing.T) {
 	stateDir, manifestDir := migrateSerenaTestEnv(t, migrateSerenaTestEnvOptions{canonicalRuntimeFixture: true})
-	manifestPath := seedSerenaManifest(t, manifestDir, legacy2DaemonManifestYAML)
+	manifestPath := seedNativeSerenaManifest(t, manifestDir, legacy2DaemonManifestYAML)
 	before, err := os.ReadFile(manifestPath)
 	if err != nil {
 		t.Fatalf("read seeded manifest: %v", err)
@@ -1276,7 +1293,7 @@ func TestMigrateSerena_RegistryRollback_SkipsConcurrentlyUnregisteredKey(t *test
 
 func TestMigrateSerena_DrivesSupervisorRestart(t *testing.T) {
 	stateDir, manifestDir := migrateSerenaTestEnv(t)
-	seedSerenaManifest(t, manifestDir, legacy2DaemonManifestYAML)
+	seedNativeSerenaManifest(t, manifestDir, legacy2DaemonManifestYAML)
 	ws := t.TempDir()
 	seedSerenaWorkspace(t, ws)
 	intentPath := filepath.Join(stateDir, "supervisor-intent.json")
@@ -1531,7 +1548,7 @@ func TestMigrateSerena_ReapVerifiesPortsOnGracefulExit(t *testing.T) {
 
 func TestMigrateSerena_NilSpecRowsHealedBeforeSpawn(t *testing.T) {
 	stateDir, manifestDir := migrateSerenaTestEnv(t)
-	seedSerenaManifest(t, manifestDir, legacy2DaemonManifestYAML)
+	seedNativeSerenaManifest(t, manifestDir, legacy2DaemonManifestYAML)
 
 	ws := t.TempDir()
 	seedSerenaWorkspace(t, ws)
@@ -1633,7 +1650,7 @@ func stubRestoreReconcile(t *testing.T, fn func(report *api.MigrateReport) error
 
 func TestMigrateSerena_LiveSupervisor_ReapClearsTheGateBeforeWrite(t *testing.T) {
 	stateDir, manifestDir := migrateSerenaTestEnv(t)
-	seedSerenaManifest(t, manifestDir, legacy2DaemonManifestYAML)
+	seedNativeSerenaManifest(t, manifestDir, legacy2DaemonManifestYAML)
 	ws := t.TempDir()
 	seedSerenaWorkspace(t, ws)
 	// Start-support TRUE so the install/reap/start path runs on non-Windows CI too
@@ -2020,7 +2037,7 @@ func TestMigrateSerena_PartialReconcile_FailsBeforeReap_RestoresClientsAndRegist
 
 func TestMigrateSerena_StartFailureAfterIntentCommit_DoesNotRollBackRegistry(t *testing.T) {
 	stateDir, manifestDir := migrateSerenaTestEnv(t)
-	seedSerenaManifest(t, manifestDir, legacy2DaemonManifestYAML)
+	seedNativeSerenaManifest(t, manifestDir, legacy2DaemonManifestYAML)
 
 	// Seed a serena workspace WITHOUT a port so the driver allocates one; after
 	// the committed install the registry must RETAIN that allocation.
@@ -2092,7 +2109,7 @@ func TestMigrateSerena_StartFailureAfterIntentCommit_DoesNotRollBackRegistry(t *
 // failure produces.
 func TestMigrateSerena_PostCommitReconcileReadyTimeout_ExitsZeroWithWarning(t *testing.T) {
 	stateDir, manifestDir := migrateSerenaTestEnv(t)
-	seedSerenaManifest(t, manifestDir, legacy2DaemonManifestYAML)
+	seedNativeSerenaManifest(t, manifestDir, legacy2DaemonManifestYAML)
 
 	ws := t.TempDir()
 	seedSerenaWorkspaceNoPort(t, ws)
@@ -2240,7 +2257,7 @@ func TestMigrateSerena_PostCommitTimeoutSupervisorNotAlive_FailsLoud(t *testing.
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			stateDir, manifestDir := migrateSerenaTestEnv(t)
-			seedSerenaManifest(t, manifestDir, legacy2DaemonManifestYAML)
+			seedNativeSerenaManifest(t, manifestDir, legacy2DaemonManifestYAML)
 
 			ws := t.TempDir()
 			seedSerenaWorkspaceNoPort(t, ws)
@@ -2415,7 +2432,7 @@ func TestMigrateSerena_RegistryLockReleasedBeforeReap(t *testing.T) {
 // started afterward (still needed to bring the dynamic-pool intent live).
 func TestMigrateSerena_NoRunningSupervisor_SkipsReap_WritesAndStarts(t *testing.T) {
 	stateDir, manifestDir := migrateSerenaTestEnv(t)
-	seedSerenaManifest(t, manifestDir, legacy2DaemonManifestYAML)
+	seedNativeSerenaManifest(t, manifestDir, legacy2DaemonManifestYAML)
 	// One registered serena workspace (rooted at an existing dir, with a port) so
 	// the install fans out a spec-bearing row — hasWorkspaces is true.
 	ws := t.TempDir()
@@ -2477,7 +2494,7 @@ func TestMigrateSerena_NoRunningSupervisor_SkipsReap_WritesAndStarts(t *testing.
 // committed intent's daemon rows.
 func TestMigrateSerena_ConcurrentRegisterInWindow_AppearsInCommittedIntent(t *testing.T) {
 	stateDir, manifestDir := migrateSerenaTestEnv(t)
-	seedSerenaManifest(t, manifestDir, legacy2DaemonManifestYAML)
+	seedNativeSerenaManifest(t, manifestDir, legacy2DaemonManifestYAML)
 
 	// One workspace registered BEFORE the migrate (the pre-window row).
 	wsBefore := t.TempDir()
@@ -2692,7 +2709,7 @@ func TestMigrateSerena_PostCommitVerifyError_RecoveryStartAlsoFails(t *testing.T
 
 func TestMigrateSerena_EmptyFirstSnapshot_WorkspaceRegisteredInWindow_RecomputesStart(t *testing.T) {
 	stateDir, manifestDir := migrateSerenaTestEnv(t)
-	seedSerenaManifest(t, manifestDir, legacy2DaemonManifestYAML)
+	seedNativeSerenaManifest(t, manifestDir, legacy2DaemonManifestYAML)
 
 	// FIRST snapshot is EMPTY: no serena workspace registered up front → the driver
 	// computes hasWorkspaces=false, willStart=false, and (hasWorkspaces=false) never
@@ -2791,7 +2808,7 @@ func seedDynamicPoolIntentForWorkspaces(t *testing.T, stateDir string, wsPaths .
 func TestMigrateSerena_AlreadyMigrated_RegistryDrift_RefansOut(t *testing.T) {
 	stateDir, manifestDir := migrateSerenaTestEnv(t)
 	// CATALOG is still legacy — only the runtime intent says dynamic-pool.
-	seedSerenaManifest(t, manifestDir, legacy2DaemonManifestYAML)
+	seedNativeSerenaManifest(t, manifestDir, legacy2DaemonManifestYAML)
 
 	// Two serena workspaces in the CURRENT registry, both rooted at existing dirs.
 	wsCovered := t.TempDir()
@@ -3192,7 +3209,7 @@ weekly_refresh: false
 
 func TestMigrateSerena_EmptyFirstSnapshot_SupervisorRunning_LateReapClearsGate(t *testing.T) {
 	stateDir, manifestDir := migrateSerenaTestEnv(t)
-	seedSerenaManifest(t, manifestDir, legacy2DaemonManifestYAML)
+	seedNativeSerenaManifest(t, manifestDir, legacy2DaemonManifestYAML)
 
 	// FIRST snapshot is EMPTY: no serena workspace registered up front → the driver
 	// computes hasWorkspaces=false, so it never probes supervisor liveness at step 5
@@ -3406,7 +3423,7 @@ func readInterlockEventsLog(t *testing.T, stateDir string) string {
 // because the held lock is the migrate's own handle).
 func TestMigrateSerena_Interlock_BlocksConcurrentSupervisorStartInWindow(t *testing.T) {
 	stateDir, manifestDir := migrateSerenaTestEnv(t)
-	seedSerenaManifest(t, manifestDir, legacy2DaemonManifestYAML)
+	seedNativeSerenaManifest(t, manifestDir, legacy2DaemonManifestYAML)
 	ws := t.TempDir()
 	seedSerenaWorkspace(t, ws)
 	defer stubStartSupported(t, func() bool { return true })()

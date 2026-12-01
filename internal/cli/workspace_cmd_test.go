@@ -21,7 +21,9 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"mcp-local-hub/internal/api"
+	"mcp-local-hub/internal/api/apitest"
 	"mcp-local-hub/internal/config"
+	"mcp-local-hub/internal/process"
 	"mcp-local-hub/internal/scheduler"
 )
 
@@ -1305,7 +1307,9 @@ func mixedKeyWorkspaceAliasForUnregisterCmd(t *testing.T) (string, string, strin
 			{label: "junction", flag: "/J"},
 		} {
 			alias := filepath.Join(t.TempDir(), "alias")
-			out, err := exec.Command("cmd", "/c", "mklink", attempt.flag, alias, realDir).CombinedOutput()
+			cmd := exec.Command("cmd", "/c", "mklink", attempt.flag, alias, realDir)
+			process.NoConsole(cmd)
+			out, err := cmd.CombinedOutput()
 			if err != nil {
 				diagnostics = append(diagnostics, attempt.label+" failed: "+err.Error()+" output="+strings.TrimSpace(string(out)))
 				continue
@@ -1979,7 +1983,18 @@ func TestWorkspaceRegisterSerena_NativePreparationProducerToTerminalFrame(t *tes
 		})
 	}
 	before.Daemons = append(before.Daemons, api.BuildBuiltinRouteDaemon(image, DefaultRouteDaemonPort))
-	fx := newReconcileTestFixture(t, before)
+	// Native dependency builds add deep paths below this owned state root.
+	// Avoid t.TempDir's long test-name prefix while retaining a private DACL.
+	shortRoot, err := os.MkdirTemp("", "wp-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := os.RemoveAll(shortRoot); err != nil {
+			t.Errorf("remove isolated workspace state: %v", err)
+		}
+	})
+	fx := newReconcileTestFixtureWithStateDir(t, before, apitest.HardenedDir(t, shortRoot))
 	before, err = api.ReadSupervisorIntent(filepath.Join(fx.deps.stateDir, "supervisor-intent.json"))
 	if err != nil || before.HasRuntimeSpecRow() {
 		t.Fatal("original absence capture failed")
@@ -2077,7 +2092,7 @@ func TestWorkspaceRegisterSerena_NativePreparationProducerToTerminalFrame(t *tes
 	}
 	t.Cleanup(func() { serenaRegisterReconcileFn = previousReconcile })
 	workspace := makeWorkspaceDir(t, fx.deps.stateDir, []string{"python"})
-	if _, err = runWorkspaceCmd(t, "register", workspace, "--backend", "serena"); err != nil {
+	if _, err = runWorkspaceCmd(t, "register", workspace); err != nil {
 		t.Fatalf("original workspace producer: %v", err)
 	}
 	if len(responses) != 1 || responses[0].SerenaOrphansRepaired != 1 {

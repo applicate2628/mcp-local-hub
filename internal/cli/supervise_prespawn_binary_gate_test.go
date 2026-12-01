@@ -107,12 +107,19 @@ func driveRespawnAttempts(t *testing.T, ctrl *supervisorController, loop *api.Ev
 			return
 		}
 	}
-	deadline := time.Now().Add(2 * time.Second)
-	for time.Now().Before(deadline) {
-		if st, _ := ctrl.GetSMState(task); st == api.StQuarantined {
-			return
-		}
-		time.Sleep(10 * time.Millisecond)
+	ctx, cancel := context.WithTimeout(ctrl.ctx, 2*time.Second)
+	defer cancel()
+	done := make(chan struct{})
+	if err := loop.PostCtx(ctx, api.LoopEvent{
+		Kind: evControllerBarrier,
+		Body: map[string]any{controllerBarrierResultBodyKey: done},
+	}); err != nil {
+		t.Fatalf("enqueue respawn-attempt barrier: %v", err)
+	}
+	select {
+	case <-done:
+	case <-ctx.Done():
+		t.Fatalf("respawn-attempt barrier did not complete: %v", ctx.Err())
 	}
 }
 
@@ -339,7 +346,7 @@ func TestClassifySpawnPath_UnavailableVolumeIsNotAMissingFile(t *testing.T) {
 		}
 		return nil, fs.ErrNotExist
 	}
-	if got := classifySpawnPath(volumeRootOK, `C:\Users\dev\.local\bin\mcphub.exe`); got != spawnPathAbsent {
+	if got := classifySpawnPath(volumeRootOK, `C:\bin\mcphub.exe`); got != spawnPathAbsent {
 		t.Fatalf("deleted file on a healthy volume classified %v, want spawnPathAbsent", got)
 	}
 }
@@ -416,7 +423,7 @@ func TestDeriveFleetWideSpawnHold(t *testing.T) {
 	held := func(path string) api.DaemonStatus {
 		return api.DaemonStatus{SpawnHoldReason: missingBinaryReasonID, SpawnHoldPath: path}
 	}
-	const p = `C:\Users\dev\.local\bin\mcphub.exe`
+	p := filepath.Join(t.TempDir(), "missing", "mcphub.exe")
 
 	t.Run("all held on one path collapses", func(t *testing.T) {
 		got := DeriveFleetWideSpawnHold([]api.DaemonStatus{held(p), held(p), held(p)})
@@ -453,7 +460,7 @@ func TestDeriveFleetWideSpawnHold(t *testing.T) {
 // plain words rather than leaving a bare "Stopped" row with no reason — the
 // exact experience that cost the incident's operator a day.
 func TestPrintSpawnHoldNotice(t *testing.T) {
-	const bin = `C:\Users\dev\.local\bin\mcphub.exe`
+	bin := filepath.Join(t.TempDir(), "missing", "mcphub.exe")
 	held := func(server, path string) api.DaemonStatus {
 		return api.DaemonStatus{Server: server, Daemon: "default", State: "Stopped",
 			SpawnHoldReason: missingBinaryReasonID, SpawnHoldPath: path}
@@ -510,7 +517,7 @@ func TestPrintSpawnHoldNotice(t *testing.T) {
 		var buf bytes.Buffer
 		cmd := &cobra.Command{}
 		cmd.SetOut(&buf)
-		hostile := "/home/dev/proj\x1b[2K\x07-evil"
+		hostile := "/test-fixture/proj\x1b[2K\x07-evil"
 		printSpawnHoldNotice(cmd, []api.DaemonStatus{{
 			Server: "serena", Daemon: "default", State: "Stopped",
 			SpawnHoldReason: missingWorkspaceReasonID, SpawnHoldPath: hostile,
@@ -529,6 +536,7 @@ func TestPrintSpawnHoldNotice(t *testing.T) {
 	// silent about it. Its omission was an asymmetry with printDefaultStatusTable,
 	// not a decision.
 	t.Run("the workspace-scoped table prints the notice too", func(t *testing.T) {
+		heldWorkspace := filepath.Join(t.TempDir(), "deleted-project")
 		var buf bytes.Buffer
 		cmd := &cobra.Command{}
 		cmd.SetOut(&buf)
@@ -536,13 +544,13 @@ func TestPrintSpawnHoldNotice(t *testing.T) {
 			Server: "serena", Daemon: "default", State: "Stopped",
 			IsWorkspaceScoped: true,
 			SpawnHoldReason:   missingWorkspaceReasonID,
-			SpawnHoldPath:     `C:\projects\deleted`,
+			SpawnHoldPath:     heldWorkspace,
 		}
 		if err := printWorkspaceScopedTable(cmd, []api.DaemonStatus{row}, false); err != nil {
 			t.Fatalf("printWorkspaceScopedTable: %v", err)
 		}
 		got := buf.String()
-		if !strings.Contains(got, "cannot start") || !strings.Contains(got, `C:\projects\deleted`) {
+		if !strings.Contains(got, "cannot start") || !strings.Contains(got, heldWorkspace) {
 			t.Fatalf("--workspace-scoped must explain a held daemon, not just print a Stopped row; got:\n%s", got)
 		}
 	})
@@ -635,7 +643,7 @@ func TestSpawnHold_ClearedWhenDaemonStops(t *testing.T) {
 func TestSupervisorStatusDaemons_EmitsSpawnHoldWireFields(t *testing.T) {
 	stateDir := apitest.HardenedTempDir(t)
 	const taskName = `\mcp-local-hub-memory-default`
-	const heldPath = `C:\Users\dev\.local\bin\mcphub.exe`
+	heldPath := filepath.Join(stateDir, "missing", "mcphub.exe")
 
 	intent := &api.SupervisorIntentFile{
 		Version: 1,

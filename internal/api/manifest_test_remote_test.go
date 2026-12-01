@@ -64,6 +64,7 @@ func TestManifestTestRemote_HappyPath(t *testing.T) {
 }
 
 func TestManifestTestRemote_SendsExpandedHeaders(t *testing.T) {
+	wantAuth := "Bearer " + "fixture-" + t.Name()
 	var gotAuth string
 	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		gotAuth = r.Header.Get("Authorization")
@@ -72,13 +73,13 @@ func TestManifestTestRemote_SendsExpandedHeaders(t *testing.T) {
 	}))
 	defer srv.Close()
 	dir := t.TempDir()
-	writeManifest(t, dir, "remote", "name: remote\nkind: global\ntransport: remote-http\nurl: "+srv.URL+"\nheaders:\n  Authorization: \"Bearer literal-token\"\nclient_bindings:\n  - client: claude-code\n")
+	writeManifest(t, dir, "remote", "name: remote\nkind: global\ntransport: remote-http\nurl: "+srv.URL+"\nheaders:\n  Authorization: \""+wantAuth+"\"\nclient_bindings:\n  - client: claude-code\n")
 	a := NewAPI()
 	if _, err := a.manifestTestRemoteWithClient(context.Background(), dir, "remote", buildTLSTrustingClient(srv)); err != nil {
 		t.Fatalf("test-remote: %v", err)
 	}
-	if gotAuth != "Bearer literal-token" {
-		t.Errorf("Authorization=%q, want %q", gotAuth, "Bearer literal-token")
+	if gotAuth != wantAuth {
+		t.Errorf("Authorization=%q, want %q", gotAuth, wantAuth)
 	}
 }
 
@@ -89,6 +90,7 @@ func TestManifestTestRemote_SendsExpandedHeaders(t *testing.T) {
 // the protocol headers — any conflicting manifest entry is silently
 // overwritten by the protocol baseline.
 func TestManifestTestRemote_ManifestHeadersCannotOverrideProtocolHeaders(t *testing.T) {
+	wantAuth := "Bearer " + "fixture-" + t.Name()
 	var gotMPV, gotAccept, gotContentType, gotAuth string
 	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		gotMPV = r.Header.Get("MCP-Protocol-Version")
@@ -100,7 +102,7 @@ func TestManifestTestRemote_ManifestHeadersCannotOverrideProtocolHeaders(t *test
 	}))
 	defer srv.Close()
 	dir := t.TempDir()
-	writeManifest(t, dir, "remote", "name: remote\nkind: global\ntransport: remote-http\nurl: "+srv.URL+"\nheaders:\n  Authorization: \"Bearer real-token\"\n  MCP-Protocol-Version: \"1.0-bad\"\n  Accept: \"text/html\"\n  Content-Type: \"text/plain\"\nclient_bindings:\n  - client: claude-code\n")
+	writeManifest(t, dir, "remote", "name: remote\nkind: global\ntransport: remote-http\nurl: "+srv.URL+"\nheaders:\n  Authorization: \""+wantAuth+"\"\n  MCP-Protocol-Version: \"1.0-bad\"\n  Accept: \"text/html\"\n  Content-Type: \"text/plain\"\nclient_bindings:\n  - client: claude-code\n")
 	a := NewAPI()
 	if _, err := a.manifestTestRemoteWithClient(context.Background(), dir, "remote", buildTLSTrustingClient(srv)); err != nil {
 		t.Fatalf("test-remote: %v", err)
@@ -114,7 +116,7 @@ func TestManifestTestRemote_ManifestHeadersCannotOverrideProtocolHeaders(t *test
 	if gotContentType != "application/json" {
 		t.Errorf("Content-Type=%q, want application/json (manifest must not override)", gotContentType)
 	}
-	if gotAuth != "Bearer real-token" {
+	if gotAuth != wantAuth {
 		t.Errorf("Authorization=%q (non-protocol header should pass through unchanged)", gotAuth)
 	}
 }
@@ -125,9 +127,9 @@ func TestManifestTestRemote_ManifestHeadersCannotOverrideProtocolHeaders(t *test
 // non-sensitive custom headers (X-API-Key, custom bearer tokens)
 // across host changes, so a single redirect could leak vault
 // secrets to whatever host the upstream chose. The test confirms:
-//   1. The redirect response surfaces as an error (no silent follow).
-//   2. The redirect target endpoint is NEVER contacted (proving the
-//      X-API-Key header could not have leaked).
+//  1. The redirect response surfaces as an error (no silent follow).
+//  2. The redirect target endpoint is NEVER contacted (proving the
+//     X-API-Key header could not have leaked).
 func TestManifestTestRemote_RejectsRedirect(t *testing.T) {
 	var targetHit bool
 	var targetMu sync.Mutex
@@ -299,11 +301,11 @@ func TestConsumeSSE_PicksMatchingEventAcrossStream(t *testing.T) {
 // id we sent.
 func TestFindMatchingRPCReply_RejectsNonJSONRPCBody(t *testing.T) {
 	cases := map[string][]byte{
-		"missing jsonrpc field":       []byte(`{"result":{"protocolVersion":"x"}}`),
-		"wrong jsonrpc version":       []byte(`{"jsonrpc":"1.0","id":1,"result":{}}`),
-		"id mismatch":                 []byte(`{"jsonrpc":"2.0","id":42,"result":{}}`),
-		"string id when number sent":  []byte(`{"jsonrpc":"2.0","id":"1","result":{}}`),
-		"no id":                       []byte(`{"jsonrpc":"2.0","result":{}}`),
+		"missing jsonrpc field":      []byte(`{"result":{"protocolVersion":"x"}}`),
+		"wrong jsonrpc version":      []byte(`{"jsonrpc":"1.0","id":1,"result":{}}`),
+		"id mismatch":                []byte(`{"jsonrpc":"2.0","id":42,"result":{}}`),
+		"string id when number sent": []byte(`{"jsonrpc":"2.0","id":"1","result":{}}`),
+		"no id":                      []byte(`{"jsonrpc":"2.0","result":{}}`),
 	}
 	for name, body := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -340,7 +342,7 @@ func TestNewTestRemoteClient_NoHardcodedTimeout(t *testing.T) {
 // TestSendRemoteInitialize_RespectsContextDeadline pins that a
 // caller-supplied ctx deadline cancels a slow upstream, regardless
 // of any client-level timeout (which we don't set). A 200 ms ctx
-// against a server that sleeps 2 s must fail fast.
+// against a server held until cleanup (with a 2 s fallback) must fail fast.
 // TestSendRemoteInitialize_SSE_ReturnsBeforeStreamClose pins bot r4
 // P1 closure (PR #171): for text/event-stream replies the function
 // must return as soon as a JSON-RPC envelope with matching id is
@@ -435,10 +437,17 @@ func TestSendRemoteInitialize_DisplayURLScrubsExpandedFromError(t *testing.T) {
 // to distinguish context.DeadlineExceeded / net.Error.Timeout for
 // retry/UX decisions.
 func TestSendRemoteInitialize_ScrubbedErrorPreservesChain(t *testing.T) {
+	releaseHandler := make(chan struct{})
 	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		time.Sleep(2 * time.Second)
+		select {
+		case <-releaseHandler:
+		case <-time.After(2 * time.Second):
+		}
 	}))
-	defer srv.Close()
+	defer func() {
+		close(releaseHandler)
+		srv.Close()
+	}()
 	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
 	defer cancel()
 	display := "https://example.com/${secret:TOKEN}/mcp"
@@ -457,11 +466,18 @@ func TestSendRemoteInitialize_ScrubbedErrorPreservesChain(t *testing.T) {
 }
 
 func TestSendRemoteInitialize_RespectsContextDeadline(t *testing.T) {
+	releaseHandler := make(chan struct{})
 	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		time.Sleep(2 * time.Second)
+		select {
+		case <-releaseHandler:
+		case <-time.After(2 * time.Second):
+		}
 		_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":1,"result":{}}`))
 	}))
-	defer srv.Close()
+	defer func() {
+		close(releaseHandler)
+		srv.Close()
+	}()
 	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
 	defer cancel()
 	start := time.Now()

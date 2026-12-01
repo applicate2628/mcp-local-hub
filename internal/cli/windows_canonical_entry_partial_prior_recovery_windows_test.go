@@ -92,7 +92,7 @@ func TestCanonicalNonUpgradePartialPriorColdRecovery(t *testing.T) {
 							}
 							return recoverRuntime(ctx, j, original)
 						}
-						settled, err := rollbackCanonicalEntryRecovery(req, withWindowsProductRecoveryDefaults(req.Deps), path, journal, tasks)
+						settled, err := rollbackCanonicalEntryRecovery(req, boundWindowsProductRecoveryDefaults(req), path, journal, tasks)
 						if err != nil || settled == nil || settled.Outcome != WindowsProductPairRecoverySettledRollback || calls != 1 || tasks.restoreCalls != 1 {
 							t.Fatalf("cold inverse did not restore the file-only preimage: result=%+v callback=%d tasks=%+v err=%v", settled, calls, tasks, err)
 						}

@@ -32,22 +32,24 @@ func TestStartDetachedSupervisorTolerant_SuccessReturnsStarted(t *testing.T) {
 	defer func() { _, _ = started.Process.Wait() }()
 }
 
-// TestStartDetachedSupervisorTolerant_NonAccessDeniedError_NotRetried asserts
-// that a spawn failure that is NOT ERROR_ACCESS_DENIED (a nonexistent binary
-// fails the CreateProcess path lookup) propagates immediately — neither the
-// breakaway-cleared retry nor the minimal-flag retry must mask it.
+// TestStartDetachedSupervisorTolerant_NonAccessDeniedError_NotRetried injects
+// ERROR_FILE_NOT_FOUND through the existing Start seam and requires one attempt.
+// The unit fixture is independent of the containing Job's breakaway admission;
+// no process is started, and non-access-denied errors still prohibit retries.
 func TestStartDetachedSupervisorTolerant_NonAccessDeniedError_NotRetried(t *testing.T) {
 	bad := filepath.Join(t.TempDir(), "missing", "mcphub-nope.exe")
 	calls := 0
 	build := func() *exec.Cmd { calls++; return exec.Command(bad) }
-	_, err := startDetachedSupervisorTolerant(build, processowner.BreakawayOptional)
-	if err == nil {
-		t.Fatal("expected a spawn error for a nonexistent binary")
+	starts := 0
+	_, err := startDetachedSupervisorTolerantWithStart(build, processowner.BreakawayOptional, func(*exec.Cmd) error {
+		starts++
+		return windows.ERROR_FILE_NOT_FOUND
+	})
+	if !errors.Is(err, windows.ERROR_FILE_NOT_FOUND) {
+		t.Fatalf("spawn error = %v, want ERROR_FILE_NOT_FOUND", err)
 	}
-	// build() should fire exactly once: the initial attempt. A non-
-	// ACCESS_DENIED error must short-circuit BEFORE any retry rebuild.
-	if calls != 1 {
-		t.Fatalf("non-ACCESS_DENIED error must not trigger a retry rebuild; build() called %d times (want 1)", calls)
+	if calls != 1 || starts != 1 {
+		t.Fatalf("non-ACCESS_DENIED error: build calls=%d start calls=%d, want exactly one attempt", calls, starts)
 	}
 }
 

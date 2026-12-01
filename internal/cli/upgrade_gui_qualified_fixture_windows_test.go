@@ -13,8 +13,10 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
+	"unsafe"
 
 	"golang.org/x/sys/windows"
 
@@ -46,18 +48,18 @@ type windowsCanonicalEntryFixture struct {
 // The supplied build data must independently agree with the public build
 // observer and a native acquisition. The explicit test-Product mode permits
 // absent publisher-source metadata; it never relaxes file or binding admission.
-func loadWindowsCanonicalEntryFixture(t *testing.T, requiredEnv string) *windowsCanonicalEntryFixture {
+func loadWindowsCanonicalEntryFixture(t *testing.T, fixtureEnv, requiredEnv string) *windowsCanonicalEntryFixture {
 	t.Helper()
 	required, requireSet := os.LookupEnv(requiredEnv)
 	if requireSet && required != "1" {
 		t.Fatalf("%s must be 1 when supplied", requiredEnv)
 	}
-	inputPath, inputSet := os.LookupEnv("MCPHUB_CANONICAL_ENTRY_FIXTURE")
+	inputPath, inputSet := os.LookupEnv(fixtureEnv)
 	if !inputSet && !requireSet {
 		t.Skip("requires an explicitly supplied qualified Windows canonical entry fixture")
 	}
 	if !filepath.IsAbs(inputPath) {
-		t.Fatal("MCPHUB_CANONICAL_ENTRY_FIXTURE requires an absolute fixture input file")
+		t.Fatalf("%s requires an absolute fixture input file", fixtureEnv)
 	}
 	raw, err := os.ReadFile(inputPath)
 	if err != nil {
@@ -119,9 +121,46 @@ type qualifiedUpgradeGUICommandFixture struct {
 	successorStarts, successorReady int
 }
 
+func copyQualifiedUpgradeGUIProduct(t *testing.T, source, target string) {
+	t.Helper()
+	// Go file operations handle long paths; keep that behavior for the native copy.
+	toUTF16 := func(path string) *uint16 {
+		if !strings.HasPrefix(path, `\\?\`) {
+			absolute, err := filepath.Abs(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if strings.HasPrefix(absolute, `\\`) {
+				path = `\\?\UNC\` + absolute[2:]
+			} else {
+				path = `\\?\` + absolute
+			}
+		}
+		encoded, err := windows.UTF16PtrFromString(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return encoded
+	}
+	sourceUTF16, targetUTF16 := toUTF16(source), toUTF16(target)
+	copyFile := windows.NewLazySystemDLL("kernel32.dll").NewProc("CopyFileW")
+	if err := copyFile.Find(); err != nil {
+		t.Fatal(err)
+	}
+	// TRUE requires a fresh target and leaves the qualified source independent.
+	result, _, err := copyFile.Call(uintptr(unsafe.Pointer(sourceUTF16)), uintptr(unsafe.Pointer(targetUTF16)), 1)
+	if result == 0 {
+		t.Fatalf("copy qualified Product into fixture: %v", err)
+	}
+	// CopyFileW preserves attributes; restore the writable mode of os.WriteFile.
+	if err := os.Chmod(target, 0o700); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func newQualifiedUpgradeGUICommandFixture(t *testing.T) *qualifiedUpgradeGUICommandFixture {
 	t.Helper()
-	built := loadWindowsCanonicalEntryFixture(t, "MCPHUB_CANONICAL_COMMAND_FIXTURE_REQUIRED")
+	built := loadWindowsCanonicalEntryFixture(t, "MCPHUB_CANONICAL_ENTRY_FIXTURE", "MCPHUB_CANONICAL_COMMAND_FIXTURE_REQUIRED")
 	executable, err := os.Executable()
 	if err != nil || !samePath(executable, built.Targets.ProductPath) {
 		t.Fatalf("command fixture must execute its qualified Product: executable=%q Product=%q error=%v", executable, built.Targets.ProductPath, err)
@@ -150,9 +189,7 @@ func newQualifiedUpgradeGUICommandFixture(t *testing.T) *qualifiedUpgradeGUIComm
 	if err != nil || fmt.Sprintf("%x", sha256.Sum256(f.priorBytes)) != built.Input.ProductSHA256 {
 		t.Fatalf("read original test Product bytes: %v", err)
 	}
-	if err := os.WriteFile(f.target, f.priorBytes, 0o700); err != nil {
-		t.Fatal(err)
-	}
+	copyQualifiedUpgradeGUIProduct(t, executable, f.target)
 	writeStateSidecarBytes(t, filepath.Join(f.stateDir, "supervisor-intent.json"), []byte(`{"version":1,"updated_at":"2026-09-28T00:00:00Z","daemons":[],"strict_mode":false}`))
 	targets, err := binaryadmission.CanonicalEntryTargetsV1(f.target)
 	if err != nil {
@@ -412,11 +449,15 @@ func startQualifiedUpgradeGUIActors(t *testing.T, f *qualifiedUpgradeGUICommandF
 		_ = a.supervisor.Close()
 		t.Fatal("native supervisor observation lacks Job membership evidence")
 	}
+	details, err := process.LookupProcessIdentitiesContext(ctx, []int{pids.GUI, pids.Tray, pids.Supervisor})
+	if err != nil {
+		t.Fatalf("fresh native actor identities: %v", err)
+	}
 	a.held.Identity = upgradeGUIIdentitySnapshot{
 		Target:     f.target,
-		GUI:        qualifiedUpgradeGUIActorIdentity(t, ctx, a.held.GUI, pids.GUI, f.target, "gui"),
-		Tray:       qualifiedUpgradeGUIActorIdentity(t, ctx, a.held.Tray, pids.Tray, f.target, "tray"),
-		Supervisor: qualifiedUpgradeGUIActorIdentity(t, ctx, a.held.Supervisor, pids.Supervisor, f.target, "supervise"),
+		GUI:        qualifiedUpgradeGUIActorIdentity(t, ctx, details, a.held.GUI, pids.GUI, f.target, "gui"),
+		Tray:       qualifiedUpgradeGUIActorIdentity(t, ctx, details, a.held.Tray, pids.Tray, f.target, "tray"),
+		Supervisor: qualifiedUpgradeGUIActorIdentity(t, ctx, details, a.held.Supervisor, pids.Supervisor, f.target, "supervise"),
 	}
 	a.held.Identity.SupervisorInAnyJob, err = a.held.Supervisor.InAnyJob()
 	if err != nil {
@@ -429,7 +470,7 @@ func startQualifiedUpgradeGUIActors(t *testing.T, f *qualifiedUpgradeGUICommandF
 	return a
 }
 
-func qualifiedUpgradeGUIActorIdentity(t *testing.T, ctx context.Context, held interface {
+func qualifiedUpgradeGUIActorIdentity(t *testing.T, ctx context.Context, details map[int]process.ProcessIdentity, held interface {
 	VerifyIdentity(process.PIDIdentityProof) error
 }, pid int, target, role string) upgradeGUIProcessIdentity {
 	t.Helper()
@@ -437,9 +478,12 @@ func qualifiedUpgradeGUIActorIdentity(t *testing.T, ctx context.Context, held in
 	if err != nil {
 		t.Fatal(err)
 	}
-	detail, err := process.LookupProcessIdentityContext(ctx, pid)
-	if err != nil || !samePath(detail.ExecutablePath, target) || detail.CreationDateUnix != id.StartedAt.Unix() || supervisorCommandLineSubcommand(detail.CommandLine) != role {
-		t.Fatalf("native %s command generation differs: %v", role, err)
+	if err := ctx.Err(); err != nil {
+		t.Fatal(err)
+	}
+	detail, found := details[pid]
+	if !found || detail.PID != pid || !samePath(detail.ExecutablePath, target) || detail.CreationDateUnix != id.StartedAt.Unix() || supervisorCommandLineSubcommand(detail.CommandLine) != role {
+		t.Fatalf("native %s command generation differs: PID %d present=%t", role, pid, found)
 	}
 	sameUser, err := process.ProcessOwnerSIDMatchesCurrent(pid)
 	if err != nil || !sameUser {

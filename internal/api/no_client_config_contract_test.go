@@ -32,6 +32,7 @@ func noClientContractManifest() *config.ServerManifest {
 }
 
 func TestDefaultInstallScopeUnchanged(t *testing.T) {
+	preparePreflightBinaryChecks(t)
 	plan, err := BuildPlanWithOpts(noClientContractManifest(), BuildPlanOpts{})
 	if err != nil {
 		t.Fatalf("BuildPlanWithOpts(default): %v", err)

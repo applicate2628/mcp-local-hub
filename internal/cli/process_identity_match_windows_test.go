@@ -3,10 +3,12 @@
 package cli
 
 import (
+	"fmt"
 	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"sync"
 	"testing"
 	"time"
 
@@ -22,8 +24,9 @@ func TestPidMatchesMcphub_CurrentProcess(t *testing.T) {
 }
 
 func TestPidMatchesMcphub_RejectsForeignPathSameBasename(t *testing.T) {
-	helperPath := copyCurrentTestBinaryAs(t, "mcphub.exe")
+	helperPath := sharedPIDMatchTestBinary(t)
 	cmd := exec.Command(helperPath, "-test.run=TestPidMatchesMcphub_HelperSleep")
+	process.NoConsole(cmd)
 	cmd.Env = append(os.Environ(), "MCPHUB_PID_MATCH_HELPER=1")
 	if err := cmd.Start(); err != nil {
 		t.Fatalf("start mcphub.exe-named helper: %v", err)
@@ -49,8 +52,9 @@ func TestPidMatchesMcphub_RejectsForeignPathSameBasename(t *testing.T) {
 
 func TestLoadSupervisorCurrentRunning_SkipsLiveNonMcphubPID(t *testing.T) {
 	tmpHome := apitest.HardenedTempDir(t)
-	helperPath := copyCurrentTestBinaryAs(t, "mcphub.exe")
+	helperPath := sharedPIDMatchTestBinary(t)
 	cmd := exec.Command(helperPath, "-test.run=TestPidMatchesMcphub_HelperSleep")
+	process.NoConsole(cmd)
 	cmd.Env = append(os.Environ(), "MCPHUB_PID_MATCH_HELPER=1")
 	if err := cmd.Start(); err != nil {
 		t.Fatalf("start foreign mcphub.exe-named helper: %v", err)
@@ -102,29 +106,58 @@ func TestPidMatchesMcphub_HelperSleep(t *testing.T) {
 	time.Sleep(60 * time.Second)
 }
 
-func copyCurrentTestBinaryAs(t *testing.T, name string) string {
+var pidMatchTestBinary struct {
+	once sync.Once
+	path string
+	err  error
+}
+
+// Both identity tests need the same read-only image at a foreign path. The
+// package TestMain owns that file until both tests and their child waits finish;
+// each test still starts a distinct process and checks its original identity.
+func sharedPIDMatchTestBinary(t *testing.T) string {
 	t.Helper()
 
-	srcPath, err := os.Executable()
-	if err != nil {
-		t.Fatalf("os.Executable: %v", err)
+	pidMatchTestBinary.once.Do(func() {
+		if cliTestMainArtifactRoot == "" {
+			pidMatchTestBinary.err = fmt.Errorf("package test artifact root is unavailable")
+			return
+		}
+		srcPath, err := os.Executable()
+		if err != nil {
+			pidMatchTestBinary.err = fmt.Errorf("find test binary: %w", err)
+			return
+		}
+		dir := filepath.Join(cliTestMainArtifactRoot, "pid-match-helper")
+		if err := os.Mkdir(dir, 0o700); err != nil {
+			pidMatchTestBinary.err = fmt.Errorf("create shared helper directory: %w", err)
+			return
+		}
+		src, err := os.Open(srcPath)
+		if err != nil {
+			pidMatchTestBinary.err = fmt.Errorf("open test binary: %w", err)
+			return
+		}
+		defer src.Close()
+		dstPath := filepath.Join(dir, "mcphub.exe")
+		dst, err := os.OpenFile(dstPath, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o755)
+		if err != nil {
+			pidMatchTestBinary.err = fmt.Errorf("create shared helper binary: %w", err)
+			return
+		}
+		if _, err := io.Copy(dst, src); err != nil {
+			_ = dst.Close()
+			pidMatchTestBinary.err = fmt.Errorf("copy shared helper binary: %w", err)
+			return
+		}
+		if err := dst.Close(); err != nil {
+			pidMatchTestBinary.err = fmt.Errorf("close shared helper binary: %w", err)
+			return
+		}
+		pidMatchTestBinary.path = dstPath
+	})
+	if pidMatchTestBinary.err != nil {
+		t.Fatal(pidMatchTestBinary.err)
 	}
-	dstPath := filepath.Join(t.TempDir(), name)
-	src, err := os.Open(srcPath)
-	if err != nil {
-		t.Fatalf("open test binary: %v", err)
-	}
-	defer src.Close()
-	dst, err := os.OpenFile(dstPath, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o755)
-	if err != nil {
-		t.Fatalf("create helper binary: %v", err)
-	}
-	if _, err := io.Copy(dst, src); err != nil {
-		_ = dst.Close()
-		t.Fatalf("copy helper binary: %v", err)
-	}
-	if err := dst.Close(); err != nil {
-		t.Fatalf("close helper binary: %v", err)
-	}
-	return dstPath
+	return pidMatchTestBinary.path
 }

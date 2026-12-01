@@ -28,7 +28,11 @@ func TestStartSupervisorDetachedBreakaway_AddsFlagOnSuccess(t *testing.T) {
 	if started == nil || started.Process == nil {
 		t.Fatal("no process started")
 	}
-	defer func() { _, _ = started.Process.Wait() }()
+	defer func() {
+		if _, err := started.Process.Wait(); err != nil {
+			t.Errorf("wait original breakaway process: %v", err)
+		}
+	}()
 	if !degraded {
 		// Common dev-host case: the parent job permits breakaway (or the
 		// process is in no job), so the started cmd carries the flag.

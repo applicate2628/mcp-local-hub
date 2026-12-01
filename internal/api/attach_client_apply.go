@@ -263,11 +263,12 @@ func (a *API) applyRestoreThenAttachClientPlanWithHooks(ctx context.Context, pla
 	return result, nil
 }
 
-// These in-package fault hooks are nil in product calls. The release fault
+// These in-package test hooks are nil in product calls. The release fault
 // runs only after the real locking client returns and can only downgrade its
 // confirmed result; it cannot replace the lock or the selected writer.
 type attachApplyHooks struct {
 	afterPrelock, beforeWrite func()
+	afterFinalAdmission       func(time.Duration)
 	writeReceiptFile          func(string, []byte) error
 	readReceiptFile           func(string) ([]byte, error)
 	readTarget                func(string) ([]byte, error)
@@ -507,7 +508,14 @@ func (a *API) applyAttachClientPlan(ctx context.Context, plan *AttachClientPlan,
 			if err := writeReceipt(receiptLeaf, receipt); err != nil {
 				return attachApplyFailure("ATTACH_PREPARE_FAILED", "receipt-prepare", false, true, err)
 			}
+			var finalAdmissionStarted time.Time
+			if hooks != nil && hooks.afterFinalAdmission != nil {
+				finalAdmissionStarted = time.Now()
+			}
 			finalPlan, err := a.buildAttachClientPlan(ctx, req, &origin)
+			if hooks != nil && hooks.afterFinalAdmission != nil {
+				hooks.afterFinalAdmission(time.Since(finalAdmissionStarted))
+			}
 			if ctxErr := ctx.Err(); ctxErr != nil {
 				return attachApplyFailure("ATTACH_PREWRITE_CANCELLED", "final-admission", false, false, errors.Join(ctxErr, err))
 			}
