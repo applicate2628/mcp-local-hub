@@ -1,0 +1,102 @@
+{
+    "schema":  "publication-original-root-data-audit-v1",
+    "status":  "PASS",
+    "physical_complete":  true,
+    "scope":  "cache-acceptance-stage-20261128-v45",
+    "config_sha256":  "40ea4220a1890713350b105a161d18998c8aaedfc4497c324fa64c90d81a8db2",
+    "receipt_sha256":  "23ee1758622eee4d9abb4e2f40fcc54d872c16910d55cbb17e9e47a18c99bf6d",
+    "root_sha256":  "d8647d10131e46170b18dac112045c20d1d976cc2cee2a7ec22cdea618e26776",
+    "outer_sha256":  "3b89767adb2d896da22231cfdb8a7fa5eb4fe2fc5a0d17e03428315ac62e2668",
+    "commands_verified":  6,
+    "captures_verified":  12,
+    "results":  [
+                    {
+                        "name":  "head.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\cmd\\git.exe",
+                                     "rev-parse",
+                                     "HEAD"
+                                 ],
+                        "seconds":  1.0890019000507891,
+                        "exit_code":  0,
+                        "stdout_sha256":  "4b2c9a6d6a462a6044251304ef416383525375018df7147604d10bd6622da8fb",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "5cf16febc74e208ce5864efa976741dd6c47306e\n"
+                    },
+                    {
+                        "name":  "source-state-before-public-fetch.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\cmd\\git.exe",
+                                     "status",
+                                     "--porcelain=v1",
+                                     "--untracked-files=all"
+                                 ],
+                        "seconds":  0.04505369998514652,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    },
+                    {
+                        "name":  "fetch-exact-current-pr666.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\cmd\\git.exe",
+                                     "fetch",
+                                     "--no-tags",
+                                     "origin",
+                                     "8dad3c0001a5cee5f25616c6a761f6bfdc8f30ab"
+                                 ],
+                        "seconds":  1.0394863999681547,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "72507dcff1674343598ce94a6926144a60589b41b0698fbc571a5e235af36165",
+                        "stdout_preview":  ""
+                    },
+                    {
+                        "name":  "public-pr666-exact-identity.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\cmd\\git.exe",
+                                     "show",
+                                     "--format=raw",
+                                     "--no-patch",
+                                     "8dad3c0001a5cee5f25616c6a761f6bfdc8f30ab"
+                                 ],
+                        "seconds":  0.047616499941796064,
+                        "exit_code":  0,
+                        "stdout_sha256":  "30309d292f7f10e39351f14af083985cc91b4032e5deb9264304265fd7979919",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "commit 8dad3c0001a5cee5f25616c6a761f6bfdc8f30ab\ntree bd713dd624c64c30de7e2f21cc00694c20154c3f\nparent d97d2430f0e7f2ff2f985372e609210f427d8f65\nparent 747cc17a966b0a0cbcdfbe4607e392c771009ba4\nauthor Tact \u003ctact@localhost\u003e 1795888566 +0300\ncommitter Tact \u003ctact@localhost\u003e 1795888566 +0300\n\n    Merge current PR 664 evidence updates into PR 666\n"
+                    },
+                    {
+                        "name":  "public-pr666-complete-tree.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\cmd\\git.exe",
+                                     "ls-tree",
+                                     "-r",
+                                     "--full-tree",
+                                     "8dad3c0001a5cee5f25616c6a761f6bfdc8f30ab"
+                                 ],
+                        "seconds":  0.06104030006099492,
+                        "exit_code":  0,
+                        "stdout_sha256":  "44e1f085dbd4c568ba5d2a7795d94889c7c823eec06e1443e0b3b2c2b3746e83",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "100644 blob 8ed260ad5036af6cdea455fb042580fdf7555e7a\t.github/workflows/npm-publish.yml\n100644 blob fb1584ca2e05e964341ea8cb03ae691d3f3b493b\t.gitignore\n100644 blob 2a0fdd63f6e166168e2706b6c04842f5ab5a92bc\t.plans/2026-11/.gitattributes\n100644 blob e37b24d9804de327b0ed64b6ca7b0dccc0bda9d9\t.plans/2026-11/archguard-source-binding-20261122.json\n100644 blob adc45eef6647d912ee20ba7c01b2dd9d80ae7d16\t.plans/2026-11/audit-followup-review-20261125.json\n100644 blob 41486fb6e0b9ee0b5a4c679f09e446007072ffca\t.plans/2026-11/audit-implementation-status-20261125.json\n100644 blob 48fcd97d40a85b71a5828455b825b6e3d6409ab5\t.plans/2026-11/audit-implementation-status-20261125.md\n100644 blob 5f0789b9e2bd519139e9ddd2106b82c0ebbc030b\t.plans/2026-11/audit-publication-readback-20261125.json\n100644 blob a953189831357f2312413026e68efaa6f62fdf52\t.plans/2026-11/audit-remediation-20261125.md\n100644 blob 05ed734c9844a67855ddaacf89223a53180a4cb9\t.plans/2026-11/cmake-terminal-closeout-20261122.json\n100644 blob 9ac2ddc4dfd3ea6c54e67f89bae9b0f45d5a5a02\t.plans/2026-11/continuation-closeout-20261122.json\n100644 blob d46294b4a2644f09e1d5b0cb90c23b37200856f7\t.plans/2026-11/continuation-closeout-evidence-20261122.tar.xz\n100644 blob 7184d58ba300faeff1a443486af73c78fe9b1cc0\t.plans/2026-11/continuation-final-readback-20261122.json\n100644 blob d605fe7430f0f808a9cf7d0a1d5ea6bff3f883a1\t.plans/2026-11/continuation-scope-audit-20261122.md\n100644 blob e731017bfd866100ca076b97d9d7ee86ae816f12\t.plans/2026-11/gate-fixtures-failure-control-20261125.patch\n100644 blob f2d121af7d06f8a45ed8073d465243828f57f8ee\t.plans/2026-11/integration-audit-20261125/.gitattributes\n100644 blob 57954ee6e7e834a97e7990dc7b7caf94cbfa9978\t.plans/2026-11/integration-audit-20261125/ARTIFACTS.json\n100644 blob 02d1642089c0bfe8a45e910b2af425e699809815\t.plans/2026-11/integration-audit-20261125/README.md\n100644 blob 71a40a48291eb5b1aaa67929a0ae4e10d5013441\t.plans/2026-11/integration-audit-20261125/composition.json\n100644 blob cd2cab569a63617713ecbd0f369490dd60365ae4\t.plans/2026-11/integration-audit-20261125/native-evidence.json\n100644 blob 75e2ce0e2a2100815a3ca16e4f0c28a2e909c869\t.plans/2026-11/integration-audit-20261125/native-evidence.md\n100644 blob 7faedc88182d816cc9b7fb633b47cef4d1df5df8\t.plans/2026-11/integration-audit-20261125/negative-controls/api-port-helper-admission-negative.patch\n100644 blob fcf9a1b3c037c87887209e357ee7a92743730082\t.plans/2026-11/integration-audit-20261125/owner-inputs.json\n100644 blob d813a687edb4fd6611205cf8ed49cd5"
+                    },
+                    {
+                        "name":  "source-state-after-public-fetch.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\cmd\\git.exe",
+                                     "status",
+                                     "--porcelain=v1",
+                                     "--untracked-files=all"
+                                 ],
+                        "seconds":  0.048188599990680814,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    }
+                ],
+    "tests_executed":  false,
+    "reviewed_utc":  "2026-11-28T19:05:18.6864592Z"
+}

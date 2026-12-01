@@ -1,0 +1,9 @@
+commit d92001d88a605a2286a146fea6ad2776fe6ce43d
+tree 17753ea0fcc9ae5c438a5633cad24668f9a6f73b
+parent f78059f582ea0bef8f2b1cd2adc89c18ff0cac82
+author applicate2628 <dima_den@inbox.ru> 1795902233 +0300
+committer applicate2628 <dima_den@inbox.ru> 1795902233 +0300
+
+    docs: preserve closed acceptance evidence and current failure boundaries
+    
+    Publish 687 reconstructible originals, independent DATA receipts and the owned acceptance report update. Preserve historical FAIL and UNKNOWN states; the published Source a816 remains awaiting its full test qualification.

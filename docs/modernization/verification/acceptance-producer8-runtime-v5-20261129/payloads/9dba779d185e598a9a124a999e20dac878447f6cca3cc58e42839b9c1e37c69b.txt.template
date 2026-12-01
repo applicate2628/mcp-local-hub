@@ -1,0 +1,144 @@
+# Source13 Stage71 focused followup
+
+Status: **PROPOSED_ONLY_NOT_EXECUTED_ROOT_REVIEW_REQUIRED**. This candidate config uses the established native ROUTE and unchanged launcher, command owner, receiver, guards and gates. It does not apply patches or start processes by itself. Root reviews the config and executes separately. The accepted Stage70 cache-closure control is already pinned.
+
+## Inputs and baseline
+
+- Source: `@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\src13`.
+- Required HEAD: `e7d8ad888689cc76d5fd51bbd27601a3e4d764b0`.
+- Parent config: `source13-followup-stage68-config-v1.json`, 57121 bytes / `ae1364db4c6059cdaea8990dad17a542128b6824fcea083438478e68cc3fd177`.
+- Required baseline: the eleven dirty files produced by Stage68, including the untracked native-root test. The index is clean and its complete capture remains 591671 bytes / `8591b10d5a4f65d5e4a6d35781ba9f87f7743edbd282506d90e890fdbb225a5f`.
+- Three patches only: `targeted-repair-manifest-directory-fixture-candidate-v1`, `supervisor-observed-raw-owner-followup-candidate-v1`, and `api-r12-test-gofmt-candidate-v1`. The config pins their complete frozen DATA sets. The three checked source preimages exactly match the Stage68 postimage pins.
+- Environment overrides are byte-for-byte the parent config's five entries. The established native owner retains its private D directories, offline policy and existing cache paths. Root accepted Stage70 as PASS/CLOSED; its receipt is pinned below for the next sequential consumer. The candidate does not read, copy, scan, clean or qualify cache payload.
+
+The accepted Stage70 control is `source13-c-frontend-stage70-root-acceptance-v1.json`, 15,936 bytes / `75eb509bd6271a06d7e9abae4d5b0c104f1f3e20d000db322d41e801394ec9b5`. It confirms all original native/IO closure, joined readers, no source mutation, the same eleven source SHA-256 values, the complete index, and both cache paths. Only this closed metadata was read; no captures or cache payload were read. The config observes 61 inputs, including this control and all three new candidate sets.
+
+## Source identities
+
+All eleven files are checked in the listed order before any patch, after the three patches, and again after tests. Native `git hash-object --no-filters` yields the following exact blobs. The full config also records SHA-256 and byte counts.
+
+| Source-relative path | Stage71 preimage Git blob | Stage71 postimage Git blob | Bytes |
+|---|---|---|---:|
+| `internal/api/state_dacl_repair_windows_test.go` | `8f1e9fba6aab0455c2c3070f6d20e3c5ef890a3c` | `8f1e9fba6aab0455c2c3070f6d20e3c5ef890a3c` | 11726 -> 11726 |
+| `internal/api/supervisor_intent_build_test.go` | `e3aaef4469a7e871fc846f54f85aead9fcc3fc22` | `e3aaef4469a7e871fc846f54f85aead9fcc3fc22` | 26639 -> 26639 |
+| `internal/gui/supervisor_restart_spawn_windows_test.go` | `f080fbce89f794a2a9c66f8717f070bf9f9ca45a` | `f080fbce89f794a2a9c66f8717f070bf9f9ca45a` | 2649 -> 2649 |
+| `internal/api/daemon_intent_test.go` | `9decb47d18eba33d54b4369e1f8df6975a2cc2d8` | `9decb47d18eba33d54b4369e1f8df6975a2cc2d8` | 42645 -> 42645 |
+| `internal/api/manifest_test_remote_test.go` | `6a6334d3c6f436e33219edbc3b365f4db25918fc` | `60c8dfda8cc71dd43700299c03e2ee1b072db14b` | 21752 -> 21744 |
+| `internal/api/serena_intent_repair.go` | `1626be8c30e35a7ba623a3a4e43b111af1c83c6e` | `1626be8c30e35a7ba623a3a4e43b111af1c83c6e` | 61429 -> 61429 |
+| `internal/api/serena_intent_repair_test.go` | `987c227ca6bc7546ab7e84aecef3338033148218` | `83d8ceaf90b41edd948b28ddf545437b7ed44ca6` | 57584 -> 57741 |
+| `internal/api/serena_intent_repair_native_root_windows_test.go` | `25b3d8f841e2bf93e5ea68019691291bfa884618` | `25b3d8f841e2bf93e5ea68019691291bfa884618` | 1876 -> 1876 |
+| `internal/api/secrets_init_recovery.go` | `76e2e309190df0970aaba58737e6a9514e581ae1` | `76e2e309190df0970aaba58737e6a9514e581ae1` | 22060 -> 22060 |
+| `internal/api/supervisor_intent_lock_ownership_test.go` | `b223bdf6e6125dd870fbf1012a9e4ee261e6e025` | `37c6159b3c57e6ce7a23a3c9c87ef2bad6a9b2dc` | 18289 -> 18493 |
+| `internal/api/secrets_init_recovery_test.go` | `a90d1c5ccc0356de4d65edfa6d236cbcdcf6ee7e` | `a90d1c5ccc0356de4d65edfa6d236cbcdcf6ee7e` | 35551 -> 35551 |
+
+The new native-root test remains untracked. The tracked Git diff covers ten tracked dirty paths; it is not represented as a complete eleven-file diff. The exact status and source hashes separately cover all eleven.
+
+## Command sequence
+
+The unchanged native runner adds its initial HEAD command. There are **21 explicit steps, 22 commands including initial HEAD, and 44 captures** if all steps finish. Every command is expected to exit 0 and be physically CLOSED; failure stops later planned steps. Only the three patch-apply steps declare `mutates_inputs: true`.
+
+| Explicit step | Name | Owner timeout, seconds | Mutates observed inputs |
+|---:|---|---:|---|
+| 1 | `source13-followup-pre-status` | 30 | no |
+| 2 | `source13-followup-clean-index` | 30 | no |
+| 3 | `source13-followup-preimage-blobs` | 30 | no |
+| 4 | `source13-targeted-manifest-patch-check` | 30 | no |
+| 5 | `source13-raw-owner-patch-check` | 30 | no |
+| 6 | `source13-gofmt-patch-check` | 30 | no |
+| 7 | `source13-targeted-manifest-patch-apply` | 30 | yes |
+| 8 | `source13-raw-owner-patch-apply` | 30 | yes |
+| 9 | `source13-gofmt-patch-apply` | 30 | yes |
+| 10 | `source13-followup-postimage-blobs` | 30 | no |
+| 11 | `source13-followup-gofmt-list` | 30 | no |
+| 12 | `source13-followup-api-default` | 360 | no |
+| 13 | `source13-followup-api-tagged` | 360 | no |
+| 14 | `source13-followup-gui-default` | 360 | no |
+| 15 | `source13-followup-final-blobs` | 30 | no |
+| 16 | `source13-followup-final-whitespace` | 30 | no |
+| 17 | `source13-followup-final-status` | 30 | no |
+| 18 | `source13-followup-final-index` | 30 | no |
+| 19 | `source13-followup-tracked-diff` | 30 | no |
+| 20 | `source13-followup-final-head` | 30 | no |
+| 21 | `source13-followup-final-index-clean` | 30 | no |
+
+All three `git apply --check --whitespace=error-all` commands precede the apply commands. Both API modes and GUI keep literal Go `-count=1 -timeout 5m`; the inherited native timeout is 360 seconds for each test command. No owner, capture, ACK, namespace, full-command or safety budget changes are made.
+
+The existing runner's `stdout_contains` arrays are retained as positive observations. They are not an exact-output assertion. Root's ordinary and semantic receiving must additionally require empty `gofmt -l` output, empty whitespace-check output, exact initial/final eleven-path status without extra paths, exact ordered eleven-blob captures, clean index, the complete expected index bytes, unchanged HEAD, and immutable observed input maps except the three named applies. A successful process exit alone does not establish those exact-output conditions.
+
+## Focused test roots
+
+The API regular expression is anchored and contains exactly these 51 root names in both default and `test_state_path_env` modes:
+
+- `TestSerenaIntentRepairResultOutcomeContractFailsClosed`
+- `TestGhostRegistryLock_SerenaIntentRepairFailsLoud`
+- `TestGhostSupervisorIntentLock_SerenaIntentRepairFailsLoud`
+- `TestRepairSerenaIntentFromRegistry_Healthy_NoOp`
+- `TestRepairSerenaIntentFromRegistry_MissingRowAppended`
+- `TestRepairSerenaIntentFromRegistry_IntentMissingProjectionBecomesCoherent`
+- `TestRepairSerenaIntentFromRegistry_DoesNotClobberConcurrentRow`
+- `TestRepairSerenaIntentFromRegistry_IntroduceCrashDefers`
+- `TestRepairSerenaIntentFromRegistry_IntentLockContended_Skips`
+- `TestRepairSerenaIntentFromRegistry_SecondCallIsNoOp`
+- `TestRepairSerenaIntentFromRegistry_RegistryLockContended_Skips`
+- `TestRepairSerenaIntentFromRegistry_MissingIntentFile_Defers`
+- `TestRepairSerenaIntentFromRegistry_DivergentRow_SkippedNotReappended`
+- `TestRepairSerenaIntentFromRegistry_StaleWorkspacePath_Skipped`
+- `TestRepairSerenaIntentFromRegistry_LegacyNilSpecRow_Deferred`
+- `TestRepairSerenaIntentFromRegistry_EventLogLockContentionDoesNotBlockOrHoldStateLocks`
+- `TestRepairSerenaIntentFromRegistry_PendingSerenaRemoval_SkippedNotReappended`
+- `TestPreviewSerenaIntentRepairFromRegistry_ReportsWithoutWriting`
+- `TestTargetedSerenaRepair_UnitOwnerAndTargetRefusalsPreserveBytes`
+- `TestTargetedSerenaRepair_UnitPreparationFailureAfterUnlockedCapture`
+- `TestTargetedSerenaRepair_UnitRepeatLegacyAndPendingRemainDistinct`
+- `TestTargetedSerenaRepair_PublicNativeRootRejectsFixtureOverride`
+- `TestSecretsInit_RecoveryStages`
+- `TestSecretsInit_RecoveryRetentionFaults`
+- `TestSecretsInit_RecoveryCodec`
+- `TestSecretsInit_RecoveryProducer`
+- `TestSecretsInit_RecoveryProducerPersistenceFailures`
+- `TestSecretsInit_RecoveryStrictWriterFaults`
+- `TestSecretsInit_RecoveryReadbackAndIndependentInspect`
+- `TestSecretsInit_RecoveryCapacity`
+- `TestSecretsInit_RecoveryReadOnlyReport`
+- `TestSecretsInit_RecoveryConcurrentTerminalAndConflict`
+- `TestSecretsInit_RecoveryCaptureRefusal`
+- `TestSecretsInit_RecoveryLockReleaseDisposition`
+- `TestSecretsInit_RecoveryUnlockFailurePreservesEvidence`
+- `TestSupervisorIntentLockOwnershipProductionInventory`
+- `TestSupervisorIntentLockOwnershipFixtureMatrix`
+- `TestAppliedReleaseClassifierFixtureRejectsSibling`
+- `TestRegistryLock_ReleaseFailureIsReportedAndReacquireFailsFast`
+- `TestLockLeafLedgered_ConcurrentWaiterSeesReleasePoison`
+- `TestReleaseAndJoinAppliedSettlementMatrix`
+- `TestRepairStateFileDACL_WindowsRepairsBroadCurrentUserFileAndHardenedReadPasses`
+- `TestRepairStateFileDACL_WindowsHeldOpenFileRefusesAndLeavesDACLUnchanged`
+- `TestRepairStateFileDACL_WindowsRefusesCurrentUserWriteDACOnlyStaleDACLWithRunbookPointer`
+- `TestRepairStateFileDACL_WindowsReportsAllRemovedSIDs`
+- `TestRepairStateFileDACL_WindowsForeignOwnerPredicateAndIntegration`
+- `TestSerenaOrPlanDaemonsCarriesManifestHash`
+- `TestTryReadDaemonIntent_TimesOutWhenLockHeld`
+- `TestTryReadDaemonIntent_CorruptFileUnderLockContention`
+- `TestSendRemoteInitialize_ScrubbedErrorPreservesChain`
+- `TestSendRemoteInitialize_RespectsContextDeadline`
+
+The existing conditional integration skip remains limited to `TestRepairStateFileDACL_WindowsForeignOwnerPredicateAndIntegration`; root receiving checks the actual outcomes. No new skip is added.
+
+The three unchanged roots omitted from this plain focused route are:
+
+- `TestSecretsInit_RecoveryNamespaceBoundary`
+- `TestSecretsInit_RecoveryNamespaceRetainedDirectory`
+- `TestSecretsInit_RecoveryNamespaceFailurePaths`
+
+They require their original namespace fixture. They remain part of their existing integration/full contract; removing them from this focused command does not waive the mandatory full commands or 44 observations.
+
+GUI default keeps exactly:
+
+- `TestStartDetachedSupervisorTolerant_SuccessReturnsStarted`
+- `TestStartDetachedSupervisorTolerant_NonAccessDeniedError_NotRetried`
+- `TestStartDetachedSupervisorTolerant_RequiredAccessDeniedNoFallback`
+
+## Historical and acceptance boundaries
+
+Stage68 remains FAIL/CLOSED: 15 actual commands / 30 captures, default API 48 PASS / 5 FAIL / 1 SKIP among 54 roots; tagged, GUI and postchecks were NOT_RUN. Stage69 remains FAIL/CLOSED: 5 actual commands / 10 captures, formatter exit 1 with a valid diff; its C test was NOT_RUN. No temporary-directory or environment cause is inferred from Stage69.
+
+Stage71 is not executed by this author. This is focused verification only; no full acceptance, publication, or cache qualification is claimed. Source13, Source12, held runs, cache payloads and images were not read or modified. Root must supply its current independent review before native launch, recheck freshness and unchanged input pins, then accept the actual original controls and exact output checks. The Stage70 acceptance grants reuse only for this next sequential cache consumer; no authority is inherited from an active or held run.

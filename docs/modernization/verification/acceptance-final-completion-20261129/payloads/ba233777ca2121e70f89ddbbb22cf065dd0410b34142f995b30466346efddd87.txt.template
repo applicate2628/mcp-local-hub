@@ -1,0 +1,100 @@
+panic: test timed out after 5m0s
+	running tests:
+		TestProviderAdmissionPriorStartedHistoryIsNotErased (0s)
+		TestProviderAdmissionPriorStartedHistoryIsNotErased/ready (0s)
+
+goroutine 10037 [running]:
+testing.(*M).startAlarm.func1()
+	@@RECOVERY_FINAL_NATIVE_TOOLCHAIN_ROOT_FORWARD_RAW@@/ucrt64/lib/go/src/testing/testing.go:2961 +0x34a
+created by time.goFunc
+	@@RECOVERY_FINAL_NATIVE_TOOLCHAIN_ROOT_FORWARD_RAW@@/ucrt64/lib/go/src/time/sleep.go:182 +0x2d
+
+goroutine 1 [chan receive]:
+testing.(*T).Run(0x18ebb8d64800, {0x7ff7cd1e4ee7?, 0x18ebb8fdf8b8?}, 0x7ff7ce212850)
+	@@RECOVERY_FINAL_NATIVE_TOOLCHAIN_ROOT_FORWARD_RAW@@/ucrt64/lib/go/src/testing/testing.go:2268 +0x4d2
+testing.runTests.func1(0x18ebb8d64800)
+	@@RECOVERY_FINAL_NATIVE_TOOLCHAIN_ROOT_FORWARD_RAW@@/ucrt64/lib/go/src/testing/testing.go:2744 +0x37
+testing.tRunner(0x18ebb8d64800, 0x18ebb8fdf9d8)
+	@@RECOVERY_FINAL_NATIVE_TOOLCHAIN_ROOT_FORWARD_RAW@@/ucrt64/lib/go/src/testing/testing.go:2195 +0xc3
+testing.runTests({0x7ff7cd12d557, 0xd}, {0x7ff7cd158bdb, 0x1a}, 0x18ebb8d6c2d0, {0x7ff7ce2ad918, 0xd84, 0xd84}, {0xc2bb091690712888, 0x45d9c7ac6d, ...})
+	@@RECOVERY_FINAL_NATIVE_TOOLCHAIN_ROOT_FORWARD_RAW@@/ucrt64/lib/go/src/testing/testing.go:2742 +0x505
+testing.(*M).Run(0x18ebb8f7d5e0)
+	@@RECOVERY_FINAL_NATIVE_TOOLCHAIN_ROOT_FORWARD_RAW@@/ucrt64/lib/go/src/testing/testing.go:2602 +0x6af
+mcp-local-hub/internal/api.TestMain(0x18ebb8f7d5e0)
+	@@RECOVERY_FINAL_APPROVED_WORK_AREA_FORWARD_RAW@@/src11/internal/api/main_test.go:249 +0x630
+main.main()
+	_testmain.go:6970 +0xa5
+
+goroutine 7735 [select]:
+mcp-local-hub/internal/api.(*HubSessionStore).sweepLoop(0x18ebb8f21320)
+	@@RECOVERY_FINAL_APPROVED_WORK_AREA_FORWARD_RAW@@/src11/internal/api/hub_mcp_session.go:653 +0xf3
+created by mcp-local-hub/internal/api.NewHubSessionStore in goroutine 7734
+	@@RECOVERY_FINAL_APPROVED_WORK_AREA_FORWARD_RAW@@/src11/internal/api/hub_mcp_session.go:439 +0x24b
+
+goroutine 779 [syscall, 2 minutes]:
+syscall.syscalln(0x0?, 0x0?, {0x18ebb93a7f08?, 0x18ebb8f5c5b0?, 0x0?})
+	@@RECOVERY_FINAL_NATIVE_TOOLCHAIN_ROOT_FORWARD_RAW@@/ucrt64/lib/go/src/runtime/syscall_windows.go:427 +0x48
+syscall.SyscallN(0x3e3?, {0x18ebb93a7f08?, 0x0?, 0x18ebb9466298?})
+	@@RECOVERY_FINAL_NATIVE_TOOLCHAIN_ROOT_FORWARD_RAW@@/ucrt64/lib/go/src/syscall/dll_windows.go:99 +0x1e
+github.com/Microsoft/go-winio.getQueuedCompletionStatus(0x694, 0x18ebb93a7f8c?, 0x18ebb93a7f90?, 0x18ebb93a7f98?, 0xffffffff)
+	@@RECOVERY_FINAL_APPROVED_WORK_AREA_FORWARD_RAW@@/r11/full-final-v4/private/go-mod/github.com/!microsoft/go-winio@v0.6.2/zsyscall_windows.go:327 +0xab
+github.com/Microsoft/go-winio.ioCompletionProcessor(0x694)
+	@@RECOVERY_FINAL_APPROVED_WORK_AREA_FORWARD_RAW@@/r11/full-final-v4/private/go-mod/github.com/!microsoft/go-winio@v0.6.2/file.go:162 +0x7f
+created by github.com/Microsoft/go-winio.initIO in goroutine 822
+	@@RECOVERY_FINAL_APPROVED_WORK_AREA_FORWARD_RAW@@/r11/full-final-v4/private/go-mod/github.com/!microsoft/go-winio@v0.6.2/file.go:58 +0x65
+
+goroutine 10035 [chan receive]:
+testing.(*T).Run(0x18ebb9150600, {0x7ff7cd12151d?, 0x18ebb8e96960?}, 0x18ebb95a4048)
+	@@RECOVERY_FINAL_NATIVE_TOOLCHAIN_ROOT_FORWARD_RAW@@/ucrt64/lib/go/src/testing/testing.go:2268 +0x4d2
+mcp-local-hub/internal/api.TestProviderAdmissionPriorStartedHistoryIsNotErased(0x18ebb9150600)
+	@@RECOVERY_FINAL_APPROVED_WORK_AREA_FORWARD_RAW@@/src11/internal/api/provider_install_admission_test.go:206 +0x5b
+testing.tRunner(0x18ebb9150600, 0x7ff7ce212850)
+	@@RECOVERY_FINAL_NATIVE_TOOLCHAIN_ROOT_FORWARD_RAW@@/ucrt64/lib/go/src/testing/testing.go:2195 +0xc3
+created by testing.(*T).Run in goroutine 1
+	@@RECOVERY_FINAL_NATIVE_TOOLCHAIN_ROOT_FORWARD_RAW@@/ucrt64/lib/go/src/testing/testing.go:2260 +0x4b4
+
+goroutine 7733 [select]:
+mcp-local-hub/internal/api.(*HubSessionStore).sweepLoop(0x18ebb8f21290)
+	@@RECOVERY_FINAL_APPROVED_WORK_AREA_FORWARD_RAW@@/src11/internal/api/hub_mcp_session.go:653 +0xf3
+created by mcp-local-hub/internal/api.NewHubSessionStore in goroutine 7732
+	@@RECOVERY_FINAL_APPROVED_WORK_AREA_FORWARD_RAW@@/src11/internal/api/hub_mcp_session.go:439 +0x24b
+
+goroutine 10036 [syscall]:
+syscall.syscalln(0x0?, 0x0?, {0x18ebb969b088?, 0x7d8?, 0x0?})
+	@@RECOVERY_FINAL_NATIVE_TOOLCHAIN_ROOT_FORWARD_RAW@@/ucrt64/lib/go/src/runtime/syscall_windows.go:427 +0x48
+syscall.SyscallN(0x7d8?, {0x18ebb969b088?, 0x1f00000060?, 0x1f?})
+	@@RECOVERY_FINAL_NATIVE_TOOLCHAIN_ROOT_FORWARD_RAW@@/ucrt64/lib/go/src/syscall/dll_windows.go:99 +0x1e
+golang.org/x/sys/windows.FlushFileBuffers(0x7d8)
+	@@RECOVERY_FINAL_APPROVED_WORK_AREA_FORWARD_RAW@@/r11/full-final-v4/private/go-mod/golang.org/x/sys@v0.47.0/windows/zsyscall_windows.go:2202 +0x56
+mcp-local-hub/internal/api.secureWriteClientConfigToResolvedParentObserved(0x440, {0x18ebb926a480, 0xb2}, {0x18ebb926a533, 0x1b}, {0x18ebb9c8b600, 0x1f, 0x20}, 0x1, 0x0, ...)
+	@@RECOVERY_FINAL_APPROVED_WORK_AREA_FORWARD_RAW@@/src11/internal/api/secure_write_windows.go:330 +0x87f
+mcp-local-hub/internal/api.secureWriteClientConfigImplObserved({0x18ebb926a480, 0xce}, {0x18ebb9c8b600, 0x1f, 0x20}, 0x1, 0x0)
+	@@RECOVERY_FINAL_APPROVED_WORK_AREA_FORWARD_RAW@@/src11/internal/api/secure_write_windows.go:165 +0x277
+mcp-local-hub/internal/api.secureWriteClientConfigImpl(...)
+	@@RECOVERY_FINAL_APPROVED_WORK_AREA_FORWARD_RAW@@/src11/internal/api/secure_write_windows.go:131
+mcp-local-hub/internal/api.secureWriteClientConfigSkipParentGate(...)
+	@@RECOVERY_FINAL_APPROVED_WORK_AREA_FORWARD_RAW@@/src11/internal/api/secure_write_client_config.go:115
+mcp-local-hub/internal/api.secureWriteStateFileWithParentRelax({0x18ebb926a480, 0xce}, {0x18ebb9c8b600, 0x1f, 0x20}, {0x18ebb990e000, 0xe6}, 0x7ff7ce217b80)
+	@@RECOVERY_FINAL_APPROVED_WORK_AREA_FORWARD_RAW@@/src11/internal/api/state_file_helper.go:161 +0x228
+mcp-local-hub/internal/api.secureWriteStateFileWithOperatorOpt({0x18ebb926a480, 0xce}, {0x18ebb9c8b600, 0x1f, 0x20})
+	@@RECOVERY_FINAL_APPROVED_WORK_AREA_FORWARD_RAW@@/src11/internal/api/state_file_helper.go:183 +0x95
+mcp-local-hub/internal/api.WriteStateFileBytesLockHeld({0x18ebb926a480, 0xce}, {0x18ebb9c8b600, 0x1f, 0x20})
+	@@RECOVERY_FINAL_APPROVED_WORK_AREA_FORWARD_RAW@@/src11/internal/api/state_file_helper.go:115 +0xce
+mcp-local-hub/internal/api.WriteStateFileBytesAtomic({0x18ebb926a480, 0xce}, {0x18ebb9c8b600, 0x1f, 0x20})
+	@@RECOVERY_FINAL_APPROVED_WORK_AREA_FORWARD_RAW@@/src11/internal/api/state_file_helper.go:104 +0x270
+mcp-local-hub/internal/api.writeProviderInstallPhase({0x18ebb9c8a2a0, 0x20}, {0x7ff7cd1232cb, 0x7})
+	@@RECOVERY_FINAL_APPROVED_WORK_AREA_FORWARD_RAW@@/src11/internal/api/provider_install_phase.go:95 +0x6e
+mcp-local-hub/internal/api.startProviderInstallForTask.func1()
+	@@RECOVERY_FINAL_APPROVED_WORK_AREA_FORWARD_RAW@@/src11/internal/api/provider_install_phase.go:180 +0x4ff
+mcp-local-hub/internal/api.withAdoptedEntriesLock(0x18ebb969ba90)
+	@@RECOVERY_FINAL_APPROVED_WORK_AREA_FORWARD_RAW@@/src11/internal/api/adopted_entries.go:255 +0x2ef
+mcp-local-hub/internal/api.startProviderInstallForTask({0x7ff7cd177794?, 0x20?}, {0x18ebb9077180?, 0x7ff7cd177794?})
+	@@RECOVERY_FINAL_APPROVED_WORK_AREA_FORWARD_RAW@@/src11/internal/api/provider_install_phase.go:140 +0xb5
+mcp-local-hub/internal/api.markProviderInstallStartedForTask(...)
+	@@RECOVERY_FINAL_APPROVED_WORK_AREA_FORWARD_RAW@@/src11/internal/api/provider_install_phase.go:128
+mcp-local-hub/internal/api.TestProviderAdmissionPriorStartedHistoryIsNotErased.func1(0x18ebb9150800)
+	@@RECOVERY_FINAL_APPROVED_WORK_AREA_FORWARD_RAW@@/src11/internal/api/provider_install_admission_test.go:209 +0xcc
+testing.tRunner(0x18ebb9150800, 0x18ebb95a4048)
+	@@RECOVERY_FINAL_NATIVE_TOOLCHAIN_ROOT_FORWARD_RAW@@/ucrt64/lib/go/src/testing/testing.go:2195 +0xc3
+created by testing.(*T).Run in goroutine 10035
+	@@RECOVERY_FINAL_NATIVE_TOOLCHAIN_ROOT_FORWARD_RAW@@/ucrt64/lib/go/src/testing/testing.go:2260 +0x4b4

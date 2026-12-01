@@ -1,0 +1,9 @@
+commit b8c9db8452e1c7ea7aef4e92b05b5efe3e3e623f
+tree f59cdd6c253bce93082fff77044c664c41fc1eca
+parent 5cf16febc74e208ce5864efa976741dd6c47306e
+parent 8dad3c0001a5cee5f25616c6a761f6bfdc8f30ab
+parent f78059f582ea0bef8f2b1cd2adc89c18ff0cac82
+author applicate2628 <dima_den@inbox.ru> 1795894433 +0300
+committer applicate2628 <dima_den@inbox.ru> 1795894433 +0300
+
+    merge: bind final code and published evidence Source

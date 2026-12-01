@@ -1,0 +1,93 @@
+"""Root actual-byte review of producer7 frozen candidates and exact Source11 request."""
+import ast,hashlib,json,os,stat
+from pathlib import Path
+TOP=Path(r"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1")
+OUT=TOP/"producer7-root-candidate-review-v1.json"
+def need(x,m):
+    if not x:raise RuntimeError(m)
+def pin(p,h,n=None):
+    p=Path(p);need(p.is_absolute() and p.is_relative_to(TOP),"Frozen TOP only")
+    for q in (*reversed(p.parents),p):
+        s=q.lstat();need(not stat.S_ISLNK(s.st_mode) and not getattr(s,"st_file_attributes",0)&0x400,"Ordinary frozen path")
+    need(p.is_file(),"Ordinary DATA file")
+    b=p.read_bytes();need(hashlib.sha256(b).hexdigest()==h and (n is None or len(b)==n),"Actual pin: "+str(p));return b
+roots=[
+("producer-final-candidate-v8","42025205396cbf624ab71fcb45b7d366e74f6fca3a7473f95aab31acd47c3877",2220),
+("producer-final-receiving-candidate-v7","7d6f0981d3461d9844ef0d0795d68e9eea3aa55a3714d5026f60cf4827a660ee",5086)]
+data={};manifests={};actual=[];derivations=[]
+need(not os.path.lexists(OUT),"Fresh review result")
+for name,h,n in roots:
+    p=TOP/name;m=json.loads(pin(p/"artifact-manifest.json",h,n));manifests[name]=m
+    actual.append({"path":str(p/"artifact-manifest.json"),"bytes":n,"sha256":h});names={"artifact-manifest.json"}
+    for r in m["files"]:
+        need(Path(r["path"]).name==r["path"] and r["path"] not in names,"Unique flat manifest names")
+        names.add(r["path"]);b=pin(p/r["path"],r["sha256"],r["bytes"]);data[(name,r["path"])]=b
+        actual.append({"path":str(p/r["path"]),"bytes":len(b),"sha256":r["sha256"]})
+    need({f.name for f in p.iterdir()}==names,"Exact candidate file set")
+need(len(actual)==18 and sum(x["bytes"] for x in actual)==212872,"Exact18 candidate members and bytes")
+pm=json.loads(data[(roots[0][0],"semantic-change-inventory.json")])
+for name,inv in ((roots[0][0],pm),(roots[1][0],manifests[roots[1][0]])):
+    parent=inv["parent_candidate"];pin(parent["path"],parent["sha256"],parent["bytes"])
+    for r in inv["operational_derivations"]:
+        before=pin(r["parent"]["path"],r["parent"]["sha256"],r["parent"]["bytes"])
+        after=data[(name,r["path"])]
+        need(len(after)==r["result"]["bytes"] and hashlib.sha256(after).hexdigest()==r["result"]["sha256"],"Exact after pin")
+        f=before.decode("utf-8")
+        for s in r["literal_substitutions"]:
+            need(f.count(s["from"])==s["occurrences"],"Forward occurrence count");f=f.replace(s["from"],s["to"])
+        need(f.encode("utf-8")==after,"Forward bytes")
+        v=after.decode("utf-8")
+        for s in reversed(r["literal_substitutions"]):
+            need(v.count(s["to"])==s["occurrences"],"Reverse occurrence count");v=v.replace(s["to"],s["from"])
+        need(v.encode("utf-8")==before,"Reverse bytes")
+        derivations.append({"path":str(TOP/name/r["path"]),"before_sha256":r["parent"]["sha256"],"after_sha256":r["result"]["sha256"],"exact_forward":True,"exact_reverse":True})
+need(len(derivations)==11,"Nine producer plus two receiver derivatives")
+request_path=TOP/"producer7-root-source-request-v1.json"
+req=json.loads(pin(request_path,"4d55f33a9707efc2d96e804e61bed965f26b00530f60ae09fa7144d38899184f",1233))
+need(req["schema"]=="final-producer-source-binding-request-v1" and req["status"]=="ROOT_SOURCE_RECEIVED"
+ and req["source_root"]==r"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\src11" and req["source_commit"]=="a81628ec65cd2d1946ff00dd6cd2b44725166a70"
+ and req["source_tree"]=="a0e0ef6f94e5d10811c8761763e68c9ed5c94742" and req["source_file_count"]==4891
+ and req["release_build_date"]=="2026-11-29T03:15:27Z","Concrete received Source request")
+oldreq=json.loads(pin(TOP/"producer6-root-source-request-v1.json","05f3163be2c90cbe59f2207d1ad6e8d5e0c3d4db5dffc1d82088093b007e8759",1233))
+oldreq["release_build_date"]="2026-11-29T03:15:27Z"
+need(req==oldreq,"Concrete request only changes build date")
+actual.append({"path":str(request_path),"bytes":1233,"sha256":"4d55f33a9707efc2d96e804e61bed965f26b00530f60ae09fa7144d38899184f"})
+need(len(actual)==19 and sum(x["bytes"]for x in actual)==214105,"Exact19 total")
+expected={"source_context":("root-source-final-freeze.json","fccbd2cdfbb34dd25be0f5fcbea8243a62fda2af637e63915469cfbcbdf03f74",1878),
+"source_map":("source-final-input-sha256.json","ec5d7f624106c713cda49671d67e7834c26218b0633605a95eaabf495fa368fc",719082),
+"source_git_map":("source-final-git-map.json","6d26d137fd2de90961cf22dc7e26867002ffcceb6603f5bb4c3df31c7d18bfb8",1390108)}
+source={}
+for k,(leaf,h,n) in expected.items():
+    p=TOP/"source-independent-final-binding-v3"/leaf
+    need(req[k]=={"path":str(p),"sha256":h},"Fixed new Source metadata pin")
+    source[k]=json.loads(pin(p,h,n))
+freeze=source["source_context"];need(freeze["status"]=="PASS" and freeze["total_bytes"]==225267759 and freeze["full_commands_qualified"] is False,"Freeze scope preserved")
+need(len(source["source_map"]["files"])==len(source["source_git_map"]["files"])==4891,"Complete Source maps")
+catalog=json.loads(data[(roots[0][0],"composition-templates.json")]);plan=catalog["plan"]
+need(len(plan["commands"])==12 and [x["seconds"] for x in plan["commands"]]==[600,300,300,120,300,300,300,300,60,600,600,120]
+ and plan["parent_seconds"]==4300 and plan["reviewed"] is False,"Exact producer work/deadline shape")
+need(sum(c["seconds"] for c in plan["commands"])==3900 and 4300-3900-12*10==280,"Work sum and unchanged cleanup accounting")
+need(plan["commands"][1]["name"]=="stage-exact-source-and-helpers","Only corrected stage budget")
+need(hashlib.sha256(data[(roots[0][0],"acceptance-contract.json")]).hexdigest()=="256ceb780ede1aec92f0de4fbf2ffd4a73549988408874f88cb80400a205cc1e","Exact unchanged mandatory acceptance contract")
+need(req["cache_handoff_root_sha256"]==plan["cache_handoff"]["last_consumer_receiving"]["sha256"]=="10e9c1435184514ba6eb16c93b1ddb549365f173adac75eda1760ac5aba8bb76","Same closed stage42 donor")
+need(catalog["helper_bindings"]["scope_helper"]["sha256"]=="1dfd056b610f30b6e84e6603b8cbf5ecc190a9e01afbadf59ef12dee87bb4504"
+ and plan["cache_handoff"]["copier"]["sha256"]=="c9867d343bfc0192fcc9fb673caffef487b8a554358feb9d233aafb1486870dc","Updated dependent helper pins")
+for name,leaf in ((roots[0][0],"bind_final_producer_data.py"),(roots[1][0],"bind_producer_receiver_data.py")):ast.parse(data[(name,leaf)])
+for row in derivations:
+    txt=Path(row["path"]).read_text(encoding="utf-8")
+    need("pub666-final-ram-20261128" not in txt and "final-product-helper-inputs-v6" not in txt,"No held Source or prior output operational operand")
+contract=json.loads(data[(roots[0][0],"acceptance-contract.json")])
+need(contract["mandatory_observations_per_mode"]==22 and contract["mandatory_observations_total"]==44,"Mandatory44 retained")
+for name,h,n in roots:pin(TOP/name/"artifact-manifest.json",h,n)
+need(not os.path.lexists(TOP/"producer-final-bound-v7") and not os.path.lexists(TOP.parent/"final-product-helper-inputs-v7"),"Fresh future producer output/bound paths")
+result={"schema":"root-producer7-candidates-review-v1","status":"EXACT_SOURCE11_CANDIDATES_REVIEWED_NO_CONFIRMED_DEFECT",
+"actual_members":actual,"exact_file_sets":True,"derivations":derivations,
+"request_sha256":"4d55f33a9707efc2d96e804e61bed965f26b00530f60ae09fa7144d38899184f",
+"source_commit":req["source_commit"],"source_tree":req["source_tree"],"source_file_count":4891,
+"source_metadata_pins_verified":True,"closed_cache_donor":"stage42","commands":12,"work_seconds":3900,"parent_seconds":4300,
+"root_review_scope":"Actual frozen DATA bytes, exact forward and reverse substitutions, same Source11 metadata; only staging120 to300, work3900, parent4300 and fresh producer7 paths/pins/build date; other semantics unchanged",
+"source_payload_read":False,"cache_payload_read":False,"native_started":False,"full_pass_claimed":False}
+b=(json.dumps(result,indent=2)+"\n").encode()
+with OUT.open("xb") as f:f.write(b);f.flush();os.fsync(f.fileno())
+need(OUT.read_bytes()==b,"Actual review result readback")
+print(json.dumps({"status":result["status"],"path":str(OUT),"bytes":len(b),"sha256":hashlib.sha256(b).hexdigest(),"members":len(actual),"derivations":len(derivations),"native_started":False}))

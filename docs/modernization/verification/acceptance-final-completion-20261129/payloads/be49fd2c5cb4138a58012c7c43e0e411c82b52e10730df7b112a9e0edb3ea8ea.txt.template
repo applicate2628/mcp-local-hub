@@ -1,0 +1,102 @@
+# Source12 code publication: commit25 ready for review, push19 pending
+
+This directory contains five DATA files. **commit25.config.json is bound to accepted Source12 and focused-test facts; root review and native execution are pending.** The push configuration remains a non-runnable template with unknown actual commit. The author has not executed Git, Go, commit or push, and has not read or changed Source12.
+
+## Contents
+
+- [Accepted inputs](#accepted-inputs)
+- [Commit25](#commit25)
+- [Separate push19 binding](#separate-push19-binding)
+- [Existing route and provenance](#existing-route-and-provenance)
+- [Preservation and scope](#preservation-and-scope)
+
+## Accepted inputs
+
+Root accepted stage63 as PASS/CLOSED: eight selected API roots passed in default mode and eight in tagged mode, with no selected failures or skips. Final four raw byte/SHA/blob values, exact four-path status, unchanged initial HEAD/index, formatting and whitespace checks were accepted. The combined full diff replays exactly from public a816 in six hunks.
+
+The author fully read and verified these exact closed DATA records:
+
+- `@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1\source12-focused-stage63-root-acceptance-v1.json`: 14168 bytes / `5ff622a871324727cd6dc43e173a648daa1a296491514bfc0f10e18d901019be`;
+- `@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1\source12-final-tree-derivation-result-v1.json`: 2646 bytes / `f16805617875516b894a8c45f61bf1610a163af954ab6052a97698bc3ef9b544`.
+
+The tree derivation verifies the three original parent trees before replacing four blobs. Its expected new root tree `150e7f079b0133d9436f8bc03f4256b3be1ef195` now matches all four actual accepted Source12 postimages. Native `git write-tree` must independently match that tree before commit. No additional native preparation is introduced merely to discover a tree pin.
+
+Stage61 remains historical FAIL/CLOSED at module setup; stage62 remains historical FAIL/CLOSED with default 7 PASS / 1 FAIL and tagged NOT_RUN. Neither failure is overwritten or reclassified. Stage63's focused PASS does not qualify the full API suite or either mandatory full command.
+
+Only these four paths may be staged:
+
+1. `internal/api/no_client_config_contract_test.go`
+2. `internal/api/phase_f_lifecycle_test.go`
+3. `internal/api/managed_registration_install_test.go`
+4. `internal/api/managed_registration_synthetic_receiving_test.go`
+
+Owner Source is `@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\src12`; initial HEAD/public parent is `a81628ec65cd2d1946ff00dd6cd2b44725166a70`. Expected final Source contains 4891 tracked files / 225267918 raw bytes; complete working-copy freezing is a separate later operation.
+
+## Commit25
+
+`commit25.config.json`: **11047 bytes / `e339caf50a5d7c28e8bdc558f111579c8523fe0ab22d3c5b850541843fd5de96`**. It has **13 steps plus original owner HEAD: 14 commands / 28 command captures**, and two parent captures.
+
+The order is: verify four working-file blob hashes and a clean initial index; stage exactly four literal paths; capture staged names, per-path index/blob rows, whitespace check and complete diff; require the expected staged tree; commit; capture actual raw commit header, full 4891-entry index, status and tree. Every `stdout_contains` is an array. Staged markers bind each blob hash to its specific path, and the expected full tree binds the entire index.
+
+The six observed inputs are the four actual Source files plus the accepted focused record and tree derivation. Their exact byte/SHA values appear in the config. The complete staged diff must equal 7073 bytes / `cd77fdd2ae6b5602174c2ad7051bb625eba45ee9f166b32f529fadf52222663b`. Root receives exact staged paths/diff, the single expected parent, tree, full index and empty postcommit status.
+
+Root first independently reviews the actual saved config and current source/input pins. Copy it byte-for-byte to `ROUTE\cache-acceptance-commit-20261128-v25.json`; preserve this candidate file. Then use the unchanged launcher with:
+
+```text
+-ConfigName cache-acceptance-commit-20261128-v25.json
+-ConfigSHA e339caf50a5d7c28e8bdc558f111579c8523fe0ab22d3c5b850541843fd5de96
+```
+
+After the same original invocation closes, use unchanged receiving:
+
+```text
+-Stem cache-acceptance-commit-20261128-v25
+-ExpectedCount 14
+-ExpectedConfigSHA e339caf50a5d7c28e8bdc558f111579c8523fe0ab22d3c5b850541843fd5de96
+```
+
+Postcommit stdout leaves under `ROUTE\runs\cache-acceptance-commit-20261128-v25` are `source12-actual-commit-header.stdout.txt`, `source12-postcommit-full-index.stdout.txt`, `source12-postcommit-status.stdout.txt`, and `source12-postcommit-tree.stdout.txt`; each has a paired stderr capture. Initial `head.stdout.txt` is the precommit a816 head. The actual new commit ID is read from the original postcommit raw header; it remains null in the config because it is an output, not a precommit operand.
+
+## Separate push19 binding
+
+`push19.template.json` remains **DRAFT_NOT_BOUND_NOT_EXECUTED**. Its head and gate commit operand are null. `publication-binding.template.json` records the accepted focused/source/tree facts, but future commit receiving and public-ref observations remain null.
+
+After root accepts original commit25 closure and its exact actual commit/tree/single-parent readback, bind push owner `head`, gate `argv[8]`, all commit/tree/header markers, and actual receiving/review paths from that same result. Use the actual commit ID, not a proposed tree, branch label or assumed hash. Fill applicable pre-push operands and remove all `@@` tokens. Future post-push observations remain outputs.
+
+The push plan has **9 steps plus owner HEAD: 10 commands / 20 command captures**, and two parent captures. It reads the exact code HEAD/header before push, verifies clean worktree/index and a816 ancestry, and checks the current remote target still equals the accepted a816 parent. If the public ref has advanced, this binding refuses; no force, reset or automatic rebase is included.
+
+The immutable gate remains:
+
+```text
+@@RECOVERY_FINAL_COMPLETION_NATIVE_USER_PROFILE_RAW@@\AppData\Local\Python\pythoncore-3.15-64\python.exe
+-E -S -B
+@@RECOVERY_FINAL_ORCHESTRARIUM_INSTALLATION_ROOT_RAW@@\releases\dad4875f\app\scripts\universal-hooks\scripts\check-git-push-gate.py
+--target-local-push
+@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\src12
+origin
+<actual received Source12 commit>
+refs/heads/fix/cli-test-helper-dispatch-20261121
+```
+
+Its 600-second native work timeout is unchanged. The native plan also captures code header/status after the gate and verifies the target remote ref equals the actual commit.
+
+After actual commit receiving and complete push binding, create a fresh `ROUTE\cache-acceptance-push-20261128-v19.json`, hash its actual bound bytes, and launch through the existing route. Receive that original invocation with `-Stem cache-acceptance-push-20261128-v19 -ExpectedCount 10 -ExpectedConfigSHA <actual-bound-config-sha>`. No runnable push config or commit hash is invented here.
+
+## Existing route and provenance
+
+The author read only these closed predecessor configurations, without accessing their old Source operands:
+
+| Predecessor | Bytes | SHA-256 |
+|---|---:|---|
+| `ROUTE\cache-acceptance-commit-20261128-v24.json` | 95591 | `41103c55b5c19e1e5742938e0908be158475ca7c29de046319ac70bb970e993c` |
+| `ROUTE\cache-acceptance-push-20261128-v14.json` | 649860 | `5ffbbee6d9682ba64a4d70f3f010bd691340b6932925c163f62ba65f496c2d69` |
+
+Push14 explicitly permitted publishing reviewed minimal fixtures into existing PR666 before exact-Source full acceptance. The target-local-push argv is unchanged except Source and the future actual commit operand. The four Git environment settings, launcher, runner, guard, gate and DATA receiver are unchanged; no new executable wrapper or binder is added.
+
+Launcher SHA: `33ff93cbe689c45e8f7d30a7c8fc3774292c07a5648c2a80af000bdc83350deb`. Runner SHA: `74ddf8a3610dc6c8f1bfcda4dbc349833bf334baf0f695999196fe5bd340b5fe`. DATA receiver SHA: `bd67d604d69fcd0b7195a1fc07e77748c5c1476a05b718c3e9eef39cfe36f604`. Installed gate SHA: `04285948382b6e42c2a1fed826ea98fec3ca5ff98373549361da7ad363f72c7f`.
+
+## Preservation and scope
+
+Preserve this immutable candidate, actual bound configs, original captures/receipts, focused/source review, tree derivation, public ref verification and PR updates in final evidence. Create separate binding/receiving records; do not overwrite the templates or old failed records.
+
+Target is existing PR **#666**, branch `fix/cli-test-helper-dispatch-20261121`. No new PR, merge or force push is included. The mandatory full acceptance remains incomplete; r11 and historical full FAIL/UNKNOWN retain their scope. Docs stage64/commit26/push20 is separate future work, not created here.

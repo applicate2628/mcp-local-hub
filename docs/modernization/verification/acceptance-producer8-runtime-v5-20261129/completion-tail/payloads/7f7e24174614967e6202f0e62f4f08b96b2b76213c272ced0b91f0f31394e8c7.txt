@@ -1,0 +1,20 @@
+{
+  "schema": "source13-producer9-donor7-review-artifacts-v1",
+  "status": "FROZEN_DATA_REVIEW_NO_HANDOFF_GRANT",
+  "files": [
+    {
+      "path": "donor7-review.json",
+      "bytes": 22074,
+      "sha256": "6532d9413a58a1de05a56db32f8c5e2fcc24379a5bab86dafd4d17955c0edef3"
+    },
+    {
+      "path": "README.md",
+      "bytes": 3257,
+      "sha256": "e985f13cfbf0df0102bcbe1377b56c4df879dd154c3cbf4d82a64e8f0b147fd0"
+    }
+  ],
+  "checked_file_records": 21,
+  "parent_locator_records": 7,
+  "cache_payload_access": false,
+  "native_execution": false
+}

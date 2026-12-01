@@ -1,0 +1,80 @@
+#Requires -Version 7.5
+param([Parameter(Mandatory=$true)][string]$ConfigPath,
+      [Parameter(Mandatory=$true)][ValidatePattern('^[0-9a-f]{64}$')][string]$ConfigSHA256)
+$ErrorActionPreference='Stop'
+function Need($ok,[string]$m){if(-not$ok){throw $m}}
+function BSHA([byte[]]$Raw){$H=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($H.ComputeHash($Raw)).Replace('-','').ToLowerInvariant()}finally{$H.Dispose()}}
+function SHA([string]$P){BSHA ([IO.File]::ReadAllBytes($P))}
+function Blob([byte[]]$Raw){$Header=[Text.Encoding]::ASCII.GetBytes('blob '+$Raw.Length+[char]0);$S=[IO.MemoryStream]::new();$H=[Security.Cryptography.SHA1]::Create();try{$S.Write($Header,0,$Header.Length);$S.Write($Raw,0,$Raw.Length);[BitConverter]::ToString($H.ComputeHash($S.ToArray())).Replace('-','').ToLowerInvariant()}finally{$S.Dispose();$H.Dispose()}}
+function ReadData([string]$P){[IO.File]::ReadAllText($P)|ConvertFrom-Json -AsHashtable -DateKind String}
+function Pin($Pair){Need ($Pair.path-is[string] -and $Pair.sha256-cmatch'^[0-9a-f]{64}$') 'Exact DATA pin required';Need ((SHA $Pair.path)-ceq$Pair.sha256) ('DATA pin differs: '+$Pair.path);return [string]$Pair.path}
+function Docs([string]$P){return $P.StartsWith('docs/',[StringComparison]::Ordinal)-or$P.StartsWith('.plans/',[StringComparison]::Ordinal)}
+function WriteNew([string]$P,$Value){$Raw=[Text.UTF8Encoding]::new($false).GetBytes(($Value|ConvertTo-Json -Depth 12)+[char]10);$S=[IO.File]::Open($P,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None);try{$S.Write($Raw,0,$Raw.Length);$S.Flush($true)}finally{$S.Dispose()}}
+function Ordinary([string]$P){
+ $item=Get-Item -LiteralPath $P -Force
+ Need (-not$item.PSIsContainer) ('Tracked path must be an ordinary file: '+$P)
+ for($a=$item;$null-ne$a;){Need (($a.Attributes-band[IO.FileAttributes]::ReparsePoint)-eq0) ('Linked Source path: '+$P);$a=if($a-is[IO.FileInfo]){$a.Directory}else{$a.Parent}}
+}
+$Top='@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1'
+$Source='@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\pub666-cli-fixtures-20261128'
+$Out=$Top+'\final-source-union-composition-v1.json'
+Need ((SHA $ConfigPath)-ceq$ConfigSHA256) 'Exact new verification config'
+$Cfg=ReadData $ConfigPath
+Need ($Cfg.schema-ceq'final-source-union-verification-v1' -and $Cfg.source_root-ceq$Source -and $Cfg.output-ceq$Out) 'Fixed final union scope'
+Need (-not(Test-Path -LiteralPath $Out)) 'Fresh composition proof required'
+# Original CLOSED root metadata precedes capture/Source reads.
+$AuditPath=Pin $Cfg.closed_native_audit;$Audit=ReadData $AuditPath
+Need ($Audit.schema-ceq'publication-original-root-data-audit-v1' -and $Audit.status-ceq'PASS' -and $Audit.physical_complete-eq$true -and $Audit.tests_executed-eq$false) 'Original native index producer must be PASS/CLOSED'
+foreach($key in @('index','unmerged','unstaged')){
+ $pair=$Cfg[$key];$path=Pin $pair
+ $rows=@($Audit.results|Where-Object{$_.name-ceq[IO.Path]::GetFileName($path)})
+ Need ($rows.Count-eq1 -and $rows[0].exit_code-eq0 -and $rows[0].stdout_sha256-ceq$pair.sha256) ('Original captured file binding: '+$key)
+}
+Need (([IO.FileInfo]$Cfg.unmerged.path).Length-eq0 -and ([IO.FileInfo]$Cfg.unstaged.path).Length-eq0) 'No unresolved or unstaged tracked changes'
+$BasePath=$Top+'\source5cf-binding\source5cf-git-map.json'
+Need ((SHA $BasePath)-ceq'f866f9243a9175e2dfa7aadbb6a128983cf2c15721d819fa73bf1ee18266db05') 'Exact code5cf map'
+$Base=ReadData $BasePath
+Need ($Base.schema-ceq'source-git-blob-sha256-map-v1' -and $Base.commit-ceq'5cf16febc74e208ce5864efa976741dd6c47306e' -and $Base.tree-ceq'10bdda2f5f009ce275fd50b79b76111510179ea7' -and $Base.tracked_files-eq$Base.files.Count) 'Code map identity'
+$DocsRun='@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\functional-route-20261126\runs\cache-acceptance-commit-20261128-v17'
+$DocsAudit=$DocsRun+'\independent-root-data-audit.json'
+Need ((SHA $DocsAudit)-ceq'0da0aff9aa57c55d0b50b6b89976f314f48dc6febf161c294ae1025ff150b702') 'Original f780 CLOSED audit'
+$DocsControl=ReadData $DocsAudit
+Need ($DocsControl.status-ceq'PASS' -and $DocsControl.physical_complete-eq$true) 'Original documentation closure'
+$DocsTree=$DocsRun+'\revised-evidence-complete-tree.stdout.txt'
+Need ((SHA $DocsTree)-ceq'7a2165eb73d2f541cd6725725027e54b17468c3259ce16739911b2452f73bf50') 'Exact f780 complete tree'
+$Expected=@{};$CodeCount=0;$DocsCount=0
+foreach($Path in $Base.files.Keys){if(-not(Docs $Path)){$Expected[$Path]=$Base.files[$Path];$CodeCount++}}
+foreach($Line in [IO.File]::ReadAllLines($DocsTree)){
+ Need ($Line-match'^([0-9]{6}) blob ([0-9a-f]{40})\t(.+)$') 'Regular documentation tree row'
+ $Mode=$Matches[1];$Hash=$Matches[2];$Path=$Matches[3]
+ Need ($Mode-in@('100644','100755')) 'Ordinary documentation blob'
+ if(Docs $Path){
+  Need (-not$Expected.ContainsKey($Path) -and -not$Path.EndsWith('.go',[StringComparison]::Ordinal)) 'Unique documentation path with non-Go artifact suffix'
+  $Expected[$Path]=@{mode=$Mode;blob_sha1=$Hash};$DocsCount++
+ }
+}
+$Index=[IO.File]::ReadAllLines($Cfg.index.path)
+Need ($Index.Count-eq$Expected.Count) ('Full union path count differs: actual '+$Index.Count+' expected '+$Expected.Count)
+$Files=[ordered]@{};$Total=[long]0
+foreach($Line in $Index){
+ Need ($Line-match'^([0-9]{6}) ([0-9a-f]{40}) 0\t(.+)$') 'Stage-zero complete index row'
+ $Mode=$Matches[1];$Git=$Matches[2];$Path=$Matches[3]
+ Need ($Expected.ContainsKey($Path) -and -not$Files.Contains($Path) -and $Mode-ceq$Expected[$Path].mode -and $Git-ceq$Expected[$Path].blob_sha1) ('Unexpected union path/blob: '+$Path)
+ Need (-not[IO.Path]::IsPathRooted($Path) -and $Path-notmatch'(^|/)\.\.(/|$)|\\|:') 'Ordinary relative Source path'
+ $Actual=Join-Path $Source $Path;Ordinary $Actual;$Raw=[IO.File]::ReadAllBytes($Actual)
+ $Hash=BSHA $Raw
+ Need ((Blob $Raw)-ceq$Git) ('Actual Source differs from accepted index: '+$Path)
+ if(-not(Docs $Path)){Need ($Hash-ceq$Base.files[$Path].sha256 -and $Raw.Length-eq$Base.files[$Path].bytes) ('Non-doc code5cf byte mismatch: '+$Path)}
+ $Files[$Path]=[ordered]@{mode=$Mode;blob_sha1=$Git;sha256=$Hash;bytes=$Raw.Length};$Total+=$Raw.Length
+}
+Need ($Files.Count-eq$Expected.Count -and (SHA $Cfg.index.path)-ceq$Cfg.index.sha256 -and (SHA $AuditPath)-ceq$Cfg.closed_native_audit.sha256) 'Complete stable original inputs'
+$Result=[ordered]@{
+ schema='root-exact-source-composition-v1';status='PASS';source_root=$Source
+ code_parent='5cf16febc74e208ce5864efa976741dd6c47306e';documentation_parent='f78059f582ea0bef8f2b1cd2adc89c18ff0cac82';public_parent='8dad3c0001a5cee5f25616c6a761f6bfdc8f30ab'
+ expected_final_parents=@('5cf16febc74e208ce5864efa976741dd6c47306e','8dad3c0001a5cee5f25616c6a761f6bfdc8f30ab','f78059f582ea0bef8f2b1cd2adc89c18ff0cac82')
+ non_documentation_files=$CodeCount;documentation_plan_files=$DocsCount;tracked_files=$Files.Count;total_bytes=$Total;files=$Files
+ code_map_sha256=(SHA $BasePath);documentation_tree_sha256=(SHA $DocsTree);native_index_audit_sha256=(SHA $AuditPath);native_index_sha256=$Cfg.index.sha256
+ code5cf_payload_preserved=$true;documentation_f780_exact=$true;documentation_go_artifacts=0;ancestry='PENDING_FINAL_COMMIT';full_commands_qualified=$false
+}
+WriteNew $Out $Result
+[ordered]@{status='PASS';tracked_files=$Files.Count;non_documentation_files=$CodeCount;documentation_plan_files=$DocsCount;total_bytes=$Total;receipt_path=$Out;receipt_sha256=(SHA $Out)}|ConvertTo-Json

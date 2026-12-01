@@ -1,0 +1,112 @@
+{
+  "schema": "source12-publication-public-readback-v1",
+  "status": "PASS",
+  "utc": "2026-11-29T06:54:06.814Z",
+  "repository": "applicate2628/mcp-local-hub",
+  "commit": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+  "tree": "150e7f079b0133d9436f8bc03f4256b3be1ef195",
+  "parents": [
+    "a81628ec65cd2d1946ff00dd6cd2b44725166a70"
+  ],
+  "PR": {
+    "number": 666,
+    "url": "https://github.com/applicate2628/mcp-local-hub/pull/666",
+    "head": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+    "ref": "fix/cli-test-helper-dispatch-20261121",
+    "base": "fix/p0-test-entry-preserve-20261121",
+    "state": "open",
+    "draft": true,
+    "merged": false
+  },
+  "native_acceptance": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-push19-root-acceptance-v1.json",
+    "bytes": 6672,
+    "sha256": "c938de652793f238c7b0caf2fd340b31a38ee074cdcd4714e7f5af5dbeceb8be"
+  },
+  "public_tree_review": {
+    "status": "PASS",
+    "commit": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+    "tree": "150e7f079b0133d9436f8bc03f4256b3be1ef195",
+    "entries": 5409,
+    "files": 4891,
+    "changed_files": [
+      {
+        "path": "internal/api/managed_registration_install_test.go",
+        "before": "b1e96f5be2eecdadb4f7744afbe6dc13b48dcdd7",
+        "after": "e28a36372047bc50200558bed24e4f4980f6df08",
+        "bytes": 15927
+      },
+      {
+        "path": "internal/api/managed_registration_synthetic_receiving_test.go",
+        "before": "8c5fef963fd26cc9d2672e63dac9da320776378e",
+        "after": "fdfbbf466f85050e9114acf68de9915b77b74b2b",
+        "bytes": 4699
+      },
+      {
+        "path": "internal/api/no_client_config_contract_test.go",
+        "before": "572a5ffb354a0961e3f9dde692e2ef946fb09bf3",
+        "after": "189e8fceca1a62d2ec5dc393a622d52d701e91bc",
+        "bytes": 9391
+      },
+      {
+        "path": "internal/api/phase_f_lifecycle_test.go",
+        "before": "1f8384abbed40071f9d91570ba5ae9c6e47765a7",
+        "after": "79e5211ef0cc5418529cb7b13b57fec7469ef361",
+        "bytes": 54966
+      }
+    ],
+    "unchanged_files": 4887,
+    "total_source_bytes": 225267918,
+    "public_files_exact": 4
+  },
+  "public_json_responses": [
+    {
+      "url": "https://api.github.com/repos/applicate2628/mcp-local-hub/git/commits/ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+      "bytes": 1393,
+      "sha256": "626045da56b0eacb9628ada510a4fbfbd9e19dd783cf0bf8a850417db7a22397"
+    },
+    {
+      "url": "https://api.github.com/repos/applicate2628/mcp-local-hub/git/trees/150e7f079b0133d9436f8bc03f4256b3be1ef195?recursive=1",
+      "bytes": 1556056,
+      "sha256": "f497450db40364d9193a57b04696a44dff7e87ff3fc6f4187428b0816de1a5d1"
+    },
+    {
+      "url": "https://api.github.com/repos/applicate2628/mcp-local-hub/pulls/666",
+      "bytes": 41603,
+      "sha256": "b8f1b7d02c94af4b2010e480d772a9f763c938b5094c1478c4555957ce78cac1"
+    }
+  ],
+  "exact_public_file_reads": [
+    {
+      "path": "internal/api/no_client_config_contract_test.go",
+      "bytes": 9391,
+      "sha256": "4fb8c57ad41319343ae5370130960e23b9e4ddf2bcb4ccc129d8e4daab416167",
+      "git_blob_sha1": "189e8fceca1a62d2ec5dc393a622d52d701e91bc",
+      "url": "https://raw.githubusercontent.com/applicate2628/mcp-local-hub/ac5fc23b75963c1b5a28294cbda5bdb90db8d893/internal/api/no_client_config_contract_test.go"
+    },
+    {
+      "path": "internal/api/phase_f_lifecycle_test.go",
+      "bytes": 54966,
+      "sha256": "080f0884d37221daa3a8eb946d95ae3b03546590fea5087b0f1243f66dc826cc",
+      "git_blob_sha1": "79e5211ef0cc5418529cb7b13b57fec7469ef361",
+      "url": "https://raw.githubusercontent.com/applicate2628/mcp-local-hub/ac5fc23b75963c1b5a28294cbda5bdb90db8d893/internal/api/phase_f_lifecycle_test.go"
+    },
+    {
+      "path": "internal/api/managed_registration_install_test.go",
+      "bytes": 15927,
+      "sha256": "a9bcb2c651975883464a0331860f21036915771e5a3454692dab8a2d16beea91",
+      "git_blob_sha1": "e28a36372047bc50200558bed24e4f4980f6df08",
+      "url": "https://raw.githubusercontent.com/applicate2628/mcp-local-hub/ac5fc23b75963c1b5a28294cbda5bdb90db8d893/internal/api/managed_registration_install_test.go"
+    },
+    {
+      "path": "internal/api/managed_registration_synthetic_receiving_test.go",
+      "bytes": 4699,
+      "sha256": "3bd42cdf3721d01180cbfcf4c00853c1159ddcd5b15ecba0d6c2e9c5a50ba653",
+      "git_blob_sha1": "fdfbbf466f85050e9114acf68de9915b77b74b2b",
+      "url": "https://raw.githubusercontent.com/applicate2628/mcp-local-hub/ac5fc23b75963c1b5a28294cbda5bdb90db8d893/internal/api/managed_registration_synthetic_receiving_test.go"
+    }
+  ],
+  "full_acceptance_qualified": false,
+  "api_code_push": false,
+  "merged": false
+}

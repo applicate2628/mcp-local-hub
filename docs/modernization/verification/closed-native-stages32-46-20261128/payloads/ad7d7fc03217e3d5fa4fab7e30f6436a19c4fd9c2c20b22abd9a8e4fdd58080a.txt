@@ -1,0 +1,27 @@
+Type: delay
+Showing nodes accounting for 11663.60ms, 100% of 11663.60ms total
+Dropped 17 nodes (cum <= 58.32ms)
+      flat  flat%   sum%        cum   cum%
+11663.60ms   100%   100% 11663.60ms   100%  internal/poll.(*FD).execIO
+         0     0%   100%  8869.53ms 76.04%  internal/poll.(*FD).Read
+         0     0%   100%  8869.53ms 76.04%  net.(*conn).Read
+         0     0%   100%  8869.53ms 76.04%  net.(*netFD).Read
+         0     0%   100%  8868.36ms 76.03%  bufio.(*Reader).fill
+         0     0%   100%  8190.50ms 70.22%  bufio.(*Reader).Peek
+         0     0%   100%  4435.54ms 38.03%  net/http.(*persistConn).Read
+         0     0%   100%  4435.54ms 38.03%  net/http.(*persistConn).readLoop
+         0     0%   100%  4432.82ms 38.01%  net/http.(*conn).serve
+         0     0%   100%  4432.82ms 38.01%  net/http.(*connReader).Read
+         0     0%   100%  2794.04ms 23.96%  internal/poll.(*FD).Accept
+         0     0%   100%  2794.04ms 23.96%  internal/poll.(*FD).acceptOne
+         0     0%   100%  2794.04ms 23.96%  net.(*TCPListener).Accept
+         0     0%   100%  2794.04ms 23.96%  net.(*TCPListener).accept
+         0     0%   100%  2794.04ms 23.96%  net.(*netFD).accept
+         0     0%   100%  2794.04ms 23.96%  net/http.(*Server).Serve
+         0     0%   100%  2794.04ms 23.96%  net/http/httptest.(*Server).goServe.func1
+         0     0%   100%   677.86ms  5.81%  bufio.(*Reader).ReadLine
+         0     0%   100%   677.86ms  5.81%  bufio.(*Reader).ReadSlice
+         0     0%   100%   677.86ms  5.81%  net/http.(*conn).readRequest
+         0     0%   100%   677.86ms  5.81%  net/http.readRequestLimit
+         0     0%   100%   677.86ms  5.81%  net/textproto.(*Reader).ReadLine
+         0     0%   100%   677.86ms  5.81%  net/textproto.(*Reader).readLineSlice

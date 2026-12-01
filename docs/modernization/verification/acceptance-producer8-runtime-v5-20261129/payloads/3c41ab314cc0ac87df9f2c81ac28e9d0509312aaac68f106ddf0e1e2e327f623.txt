@@ -1,0 +1,49 @@
+# Targeted Serena repair: explicit unit capture boundary
+
+**Status: PROPOSED_ONLY — not applied, compiled, formatted or tested.**
+
+Base: public commit [ac5fc23b75963c1b5a28294cbda5bdb90db8d893](https://github.com/applicate2628/mcp-local-hub/commit/ac5fc23b75963c1b5a28294cbda5bdb90db8d893). This candidate changes one production file, one existing test file, and adds one Windows test. It does not modify a working Source checkout.
+
+## Contents
+
+1. [Failure and scope](#1-failure-and-scope)
+2. [Production behavior](#2-production-behavior)
+3. [Test coverage](#3-test-coverage)
+4. [Evidence and limits](#4-evidence-and-limits)
+
+## 1. Failure and scope
+
+Root's accepted scoped diagnostic receiving reports three targeted-repair fixture failures. The preparation test stopped with `SERENA_REPAIR_STATE_ROOT_DRIFT` before its controlled assembly was called; preview and repeat assertions also failed. The accepted receiving record is `four-package-r12-root-receiving-v1.json`, 4,567,748 bytes, SHA-256 `32a55e6642d05b79bcc29c2789bbdf4994254c8bde1f49254612a87bc614d337`. The author used this root handoff and the exact public source; the runtime record and captures were not reread.
+
+The fixture selects a private test root through the ordinary test override. The public repair deliberately resolves the native canonical root and rejects the mismatch. An original observed file read also resolves canonical-root policy, so changing root selection alone would leave another real-user-state dependency.
+
+## 2. Production behavior
+
+`ReconcileSerenaIntentForSupervisor` keeps its public signature and binds three concrete original adapters on every call: native root resolution, observed intent capture and observed manifest capture. There is no exported option, mutable global, environment switch or test-mode flag.
+
+A private workflow accepts that per-call value. Existing supervisor identity, held lock, kernel process generation, exact root equality, target generation, intent leases, preimage comparison, preparation, publication and durable IO remain in their existing paths. Original observed readers are still retained for the invocation; native resolver and reader validation are not replaced by successful constants.
+
+The small private intent-capture value distinguishes an immediate reader/absence refusal from a later validated-read error. This preserves the existing decode/preimage/error ordering and error wrapping. It is ordinary data, not an original observation or authorization object. The private workflow body after selection construction, lock validation, target validation, publication and preimage-hash functions are byte-identical to the base.
+
+## 3. Test coverage
+
+**Table 1. Explicit scope of the changed tests**
+
+| Candidate root suffix after `TestTargetedSerenaRepair_` | Coverage |
+| --- | --- |
+| `UnitOwnerAndTargetRefusalsPreserveBytes` | Real singleton/process identity and target refusal; preview and canceled/released-owner behavior; unchanged intent bytes. |
+| `UnitPreparationFailureAfterUnlockedCapture` | Real registry/intent capture and released locks before the controlled assembly; exactly one assembly call, original cause, no invocation or write. |
+| `UnitRepeatLegacyAndPendingRemainDistinct` | Real seeded file bytes and distinct repeat, legacy and pending-removal classifications. |
+| `PublicNativeRootRejectsFixtureOverride` (Windows) | Public entry uses a real native root observation and refuses the ordinary fixture override before canonical state-file access; registry and intent bytes remain unchanged. |
+
+The first three are explicitly **unit workflow tests**. Their capture adapter reads existing fixture files using the existing strict inode-anchored reader, the same byte cap, no audit sink, and no consume operation. It checks context before and after the read and refuses paths outside the fixture root. It creates no native observation, ready record, binding or consumer invocation. All 172 pre-existing assertion statements and existing timeout/call-count lines in the test file remain exact. Test names are mapped in the semantic inventory; the 44 mandatory acceptance names are unchanged.
+
+The new Windows negative calls `SHGetKnownFolderPath` through the real resolver with its existing flags=0 path, with no create flag. Its explicit file operations stay in the existing hardened fixture. The authorized harness must continue placing test temporary files on D; this candidate changes no placement or native guard. It adds no C state-file reads or writes. It proves a refusal, not successful canonical-root capture.
+
+## 4. Evidence and limits
+
+`preimages/` contains the two exact public files; `postimages/` contains all three complete candidate files. `delta.patch` includes full old/new Git blob IDs. `semantic-change-inventory.json` contains pre/post sizes, SHA-256, Git blobs, 17 exact replacement rules / 23 occurrences, the new-file declaration, unchanged dependency pins and contract checks. Both literal-rule inversion and exact unified-patch forward/reverse replay were checked in memory. The two preimage Git blobs and sizes match the fixed public tree.
+
+No positive native canonical-root integration, successful prepared publication, full-command PASS or 44-observation qualification is claimed. The unit reader does not acquire the original observed reader's per-operation deadline and closure proof; those remain production responsibilities. The unit intent adapter accepts its seeded existing file, without simulating native absence evidence. Production file permissions, flushing, budgets and original ownership guards are unchanged.
+
+Root review, Go formatting/compilation and affected default/tagged tests remain necessary before application or qualification. No Go, Git, native helper, import, AST or test process was run by the author. No current Source12/13, cache, image or held payload was accessed.

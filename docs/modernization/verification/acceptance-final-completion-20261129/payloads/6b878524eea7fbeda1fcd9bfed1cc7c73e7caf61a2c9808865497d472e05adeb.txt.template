@@ -1,0 +1,41 @@
+{
+  "IconPath": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src11\\cmd\\mcphub\\mcphub.ico",
+  "FixedFileInfo": {
+    "FileVersion": {
+      "Major": 0,
+      "Minor": 4,
+      "Patch": 65,
+      "Build": 0
+    },
+    "ProductVersion": {
+      "Major": 0,
+      "Minor": 4,
+      "Patch": 65,
+      "Build": 0
+    },
+    "FileFlagsMask": "3f",
+    "FileFlags": "00",
+    "FileOS": "40004",
+    "FileType": "01",
+    "FileSubType": "00"
+  },
+  "StringFileInfo": {
+    "CompanyName": "Dmitry Denisenko (@applicate2628)",
+    "FileDescription": "Local shared-daemon manager for MCP servers",
+    "FileVersion": "0.4.65.0",
+    "InternalName": "mcphub",
+    "LegalCopyright": "Copyright 2026 Dmitry Denisenko (@applicate2628). Licensed under MPL-2.0. Commercial licenses available separately. https://github.com/applicate2628/mcp-local-hub",
+    "OriginalFilename": "mcphub.exe",
+    "ProductName": "mcp-local-hub",
+    "ProductVersion": "0.4.65",
+    "Comments": "Homepage: https://github.com/applicate2628/mcp-local-hub | Issues: https://github.com/applicate2628/mcp-local-hub/issues | License: MPL-2.0 | Commercial: https://github.com/applicate2628/mcp-local-hub/blob/master/README.md#license\nMCPHUB-CANONICAL-ENTRY-V1={\"build_id\":\"b755aaf33df946e7944a773140826870\",\"launcher_sha256\":\"b2d2d46002b937ce317acfc5ff399e523f05316e05498d2b57e5869b29f947e0\",\"reverse_projection\":\"../mcphub.exe\"}",
+    "PrivateBuild": "mcphub-build-v1;commit=a81628ec65cd2d1946ff00dd6cd2b44725166a70;build_date=2026-11-29T04:11:11Z",
+    "SpecialBuild": "mcphub-role-v1;role=product"
+  },
+  "VarFileInfo": {
+    "Translation": {
+      "LangID": "0409",
+      "CharsetID": "04B0"
+    }
+  }
+}

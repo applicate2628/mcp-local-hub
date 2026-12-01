@@ -1,0 +1,9 @@
+commit 55c156c2f7b74ef38baccf33750b9dce0bcbf2d8
+tree d0f0136ac7338b94ffd5722fc4571d4d733b9f6a
+parent 0886174dfadafce7af3bfc510bd818369aa41caf
+author applicate2628 <dima_den@inbox.ru> 1795956941 +0300
+committer applicate2628 <dima_den@inbox.ru> 1795956941 +0300
+
+    fix(api): retain recovery lock release failures
+    
+    Preserve recovery lock release failures through the existing release ledger. Keep the reviewed ownership inventory exact and reuse one fallback importer within each inventory scan.

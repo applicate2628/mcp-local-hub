@@ -1,0 +1,2 @@
+100644 9decb47d18eba33d54b4369e1f8df6975a2cc2d8 0	internal/api/daemon_intent_test.go
+100644 60c8dfda8cc71dd43700299c03e2ee1b072db14b 0	internal/api/manifest_test_remote_test.go

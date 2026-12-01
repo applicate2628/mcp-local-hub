@@ -1,0 +1,118 @@
+{
+  "schema": "source13-final-source-freeze-v1",
+  "source_root": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13",
+  "output": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v5",
+  "commit": "55c156c2f7b74ef38baccf33750b9dce0bcbf2d8",
+  "tree": "d0f0136ac7338b94ffd5722fc4571d4d733b9f6a",
+  "parent": "0886174dfadafce7af3bfc510bd818369aa41caf",
+  "closed_commit_audit": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\independent-root-data-audit.json",
+    "sha256": "581caefdf384109f81f3ea4b7f8f946d704de02e9da9e745ada19103066eceeb"
+  },
+  "semantic_acceptance": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-commit28-root-acceptance-v1.json",
+    "sha256": "df70deeed3c4dddd04e08a5c6f26de20ed35fba8568fbc1313fa30062ae6d9f6"
+  },
+  "previous_commit_acceptance": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-commit27-root-acceptance-v1.json",
+    "sha256": "bba33f04fe9be1dadd8a9cac5b90e51f57cadcfacf40aec776f588874d287d1d"
+  },
+  "identity": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-4-secrets-recovery-actual-header.stdout.txt",
+    "sha256": "ef6ddb75ec8b3fc0b58f4bd8d2988d81db65cdb897d8686464744a89436b3ba6"
+  },
+  "chain_identity_1": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-1-contract-fixtures-actual-header.stdout.txt",
+    "sha256": "758eb06fe4fc2414247ab949f21494811728908018ed3aa4ebad93bf90cb7b1b"
+  },
+  "chain_identity_2": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-2-test-cleanup-actual-header.stdout.txt",
+    "sha256": "d97fb5832f352d32d6a9c6509c397b617d1d90cafb1a36795ab845ecffc2bb86"
+  },
+  "chain_identity_3": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-3-targeted-repair-actual-header.stdout.txt",
+    "sha256": "e8c8190bb60b0bd2f971f872db8a689163d82728749bf997a68f0ef8b7f37f20"
+  },
+  "index": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-final-full-index.stdout.txt",
+    "sha256": "e654f4cfb187297d37f37bdedc76476cf15b3bc7eb0836cca998475c6efe9bf5"
+  },
+  "status": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-4-secrets-recovery-post-status.stdout.txt",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "tree_output": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-final-tree.stdout.txt",
+    "sha256": "b454a366cd4da8ed017c401002b649e54af2b43a2f2e155ae4b7b06a71fb575b"
+  },
+  "baseline_source_map": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v4\\source-final-input-sha256.json",
+    "sha256": "17c4e447f487e56c3d42e22f1fa2418391aaf4fa8a1373f9718ceac65d07b976"
+  },
+  "baseline_git_map": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v4\\source-final-git-map.json",
+    "sha256": "f811dd730295564bb15173ff74b63ed53f741d554753d81f4be51540726cf1be"
+  },
+  "afterimages": {
+    "internal/api/daemon_intent_test.go": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r12-test-cleanup-candidate-v1\\internal\\api\\daemon_intent_test.go",
+      "sha256": "ceba159caaaa4a8ac44be854442b11e4a8ca29ffde61afde0c4dab98f46681e7"
+    },
+    "internal/api/manifest_test_remote_test.go": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r12-test-gofmt-candidate-v1\\postimages\\internal\\api\\manifest_test_remote_test.go",
+      "sha256": "afbaeefe732c5bd8a24ffd2d17bc3e169b379049b3de11f590588b1074959664"
+    },
+    "internal/api/readiness_test.go": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r12-fixture-followup-candidate-v1\\internal\\api\\readiness_test.go",
+      "sha256": "decd406449102335e54867cc09dbb14c379520ebe0632dbb6f5bdfaa73c02920"
+    },
+    "internal/api/register_test.go": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r12-fixture-followup-candidate-v1\\internal\\api\\register_test.go",
+      "sha256": "0787f89dac136369e9406b27aab3bda65848f5e0907bb8fdc7ab1325e1f2c485"
+    },
+    "internal/api/scheduler_swap_test.go": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r12-fixture-followup-candidate-v1\\internal\\api\\scheduler_swap_test.go",
+      "sha256": "1cd003c6a3a9e109d2f6ff525f2ca89239012c649878561ea23a9e18ba526f65"
+    },
+    "internal/api/secrets_init_recovery.go": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\secrets-recovery-lock-ownership-candidate-v1\\postimages\\internal\\api\\secrets_init_recovery.go",
+      "sha256": "29990a13b5d5394711cfc92b8eae993eea92a551c762198684f6b6d8a5556691"
+    },
+    "internal/api/secrets_init_recovery_test.go": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\secrets-recovery-lock-ownership-candidate-v1\\postimages\\internal\\api\\secrets_init_recovery_test.go",
+      "sha256": "3df1c8d5abf2d36ea74e0fe0ac93df7e2c51ef9545c8fd58efe5fa51d8972d1c"
+    },
+    "internal/api/serena_client_reconcile_test.go": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r12-fixture-followup-candidate-v1\\internal\\api\\serena_client_reconcile_test.go",
+      "sha256": "a408388a16700f847414b36764f87a71d2956eff3e149f56b1f1abd2c670677a"
+    },
+    "internal/api/serena_intent_repair.go": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\targeted-repair-unit-operations-candidate-v1\\postimages\\internal\\api\\serena_intent_repair.go",
+      "sha256": "a23e0c103aab1a7998ec55baac4d4ae498ff6cec70a45e2e55db50104d727406"
+    },
+    "internal/api/serena_intent_repair_native_root_windows_test.go": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\targeted-repair-unit-operations-candidate-v1\\postimages\\internal\\api\\serena_intent_repair_native_root_windows_test.go",
+      "sha256": "b095fc63b9dc1f72ad9cc70f68f970180d6df928ca3865798ef666f4293697c0"
+    },
+    "internal/api/serena_intent_repair_test.go": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\targeted-repair-manifest-directory-fixture-candidate-v1\\postimages\\internal\\api\\serena_intent_repair_test.go",
+      "sha256": "b635fcddf24858b5327332832ef51975c7a7f5ffd9c5c2847020b44db3fd6cc8"
+    },
+    "internal/api/state_dacl_repair_windows_test.go": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\r12-contract-fixture-followup-candidate-v1\\internal\\api\\state_dacl_repair_windows_test.go",
+      "sha256": "c3dd3d6d9a122fa89084b7b670b6f1c7cb98a961a1ac4e00a3775cab0d473a8c"
+    },
+    "internal/api/supervisor_intent_build_test.go": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\r12-contract-fixture-followup-candidate-v1\\internal\\api\\supervisor_intent_build_test.go",
+      "sha256": "1937f39fc9a65c581afe427e084fc5f83828bcc7a42da71e9bc695bdc6db0377"
+    },
+    "internal/api/supervisor_intent_lock_ownership_test.go": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\supervisor-observed-raw-owner-followup-candidate-v1\\internal\\api\\supervisor_intent_lock_ownership_test.go",
+      "sha256": "a249a64b9031cc1b6ef1dd744ddd24fdaa4db2a7c02be0aec7fab5d97d9d403d"
+    },
+    "internal/gui/supervisor_restart_spawn_windows_test.go": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\r12-contract-fixture-followup-candidate-v1\\internal\\gui\\supervisor_restart_spawn_windows_test.go",
+      "sha256": "950a9c3814b3cb58377e69e7a793b34e2092601780bde774534c19abba0db083"
+    }
+  }
+}

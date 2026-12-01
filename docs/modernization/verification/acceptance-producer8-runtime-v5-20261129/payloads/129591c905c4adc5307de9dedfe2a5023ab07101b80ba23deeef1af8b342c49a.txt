@@ -1,0 +1,59 @@
+# Secrets recovery release and ownership candidate
+
+**PROPOSED_ONLY — not applied, compiled, tested, benchmarked, or published.**
+
+Base: [ac5fc23b75963c1b5a28294cbda5bdb90db8d893](https://github.com/applicate2628/mcp-local-hub/commit/ac5fc23b75963c1b5a28294cbda5bdb90db8d893), tree `150e7f079b0133d9436f8bc03f4256b3be1ef195`. This package contains exact public preimages and complete proposed postimages for three existing files. It adds no source file. All ten literal rules and their ten occurrences reproduce the postimages and reverse exactly; the unified patch also replays exactly in both directions.
+
+## Contents
+
+1. [Release defect and consumer behavior](#1-release-defect-and-consumer-behavior)
+2. [Ownership census and import cache](#2-ownership-census-and-import-cache)
+3. [Tests and verification boundary](#3-tests-and-verification-boundary)
+4. [Package and application boundary](#4-package-and-application-boundary)
+
+## 1. Release defect and consumer behavior
+
+The existing recovery `locked` method discards its original flock's `Unlock` error. A successful callback can therefore report success while lock release is unconfirmed; a failed callback loses that separate release cause.
+
+The proposed method uses the existing `lockLeafLedgered`, a named result, and deferred `ReleaseAndJoin`. This preserves the callback error, joins the original release error, and reuses the existing one-shot release and poisoned-leaf refusal. The sole direct flock import is removed. Validation, callback, generic ledger, observed/native primitives, and production wait budgets remain unchanged.
+
+No applied marker is inferred. A writer may persist bytes before returning an error, and `terminal` marks its reservation settled before publishing. Those facts do not justify an applied classification.
+
+The unchanged consumer returns persistence errors without reacquiring this recovery lock. A failed reserve prevents initialization. A failed terminal/retirement keeps the public reference incomplete even when protected independent reading finds durable terminal bytes. A retirement persistence failure retains successfully initialized targets. `SecretsRecoveryPersistenceError.Unwrap` still prefers a nonnil original initialization error; secondary release/writer/poison causes are checked through `PersistenceCause`.
+
+## 2. Ownership census and import cache
+
+**Table 1 — Exact census changes**
+
+| Owner | Proposed census action | Review boundary |
+|---|---|---|
+| `hubMcpLogProductionEffects/func-lit#2` | Relocate one stale logger row to its actual constructor | Ordinary legacy best-effort and required/observed delivery branches stay unchanged; their release guarantees differ. |
+| `acquireStateFileObservedLease` | Add one reviewed raw owner | Original observed acquisition, borrow lifetime, deferred close, generation checks, poison and one gate release were read. |
+| Recovery `locked` | No raw-owner grant | Its direct constructor is removed in favor of the existing ledger. |
+
+This is an explicit reviewed census correction, not an automatic allow mechanism. The applied-classifier census is unchanged.
+
+`rawFlockOwnerInventory` constructs one `importer.Default()` per invocation and passes it as the fallback for non-flock imports. Its serial file checks reuse that importer's cache. The fake flock package, filesystem walk, abstract syntax tree (AST) traversal, ownership/count checks, and shadow/dot-import/function-literal fixture matrix are unchanged. No cache escapes an inventory invocation.
+
+Root reported **18.68 seconds** for the prior inventory. The candidate has no measured runtime or speedup; that baseline does not establish that every second was caused by importer reconstruction.
+
+## 3. Tests and verification boundary
+
+Two new roots add ten cases:
+
+- `TestSecretsInit_RecoveryLockReleaseDisposition`: callback success/error crossed with original release success/error. Checks primary and release error identity, poison, absence of an applied marker, normal next-call admission, and immediate poisoned-leaf refusal without another callback/unlock.
+- `TestSecretsInit_RecoveryUnlockFailurePreservesEvidence`: prepared, failed-init completion, and successful-init retirement crossed with publication success/error-after-writing. Uses real secure writes and protected reads; checks durable exact bytes, truthful public status, call counts, no retry, original init cause, and retained successful targets.
+
+The path-specific existing `flockUnlockFn` seam retains the actual original `*flock.Flock` on injected failure. Cleanup directly unlocks that same owner, reports cleanup errors, and clears only this fixture's poison after successful release. It neither reacquires a poisoned leaf nor pretends an external native run has closed. The 500 ms assertion concerns one synchronous refusal; no production or full-test deadline changes.
+
+Existing test assertions are unchanged. Static checks preserve the complete ownership fixture matrix and the named production/AST functions listed in [semantic-change-inventory.json](semantic-change-inventory.json). SHA-256 identifies exact bytes; Git blob SHA-1 also binds the content's Git object header.
+
+Suggested focused validation, in both default and `test_state_path_env` modes: the new two roots, `TestSecretsInit_RecoveryStages`, `TestSecretsInit_RecoveryProducerPersistenceFailures`, `TestSupervisorIntentLockOwnershipProductionInventory`, `TestSupervisorIntentLockOwnershipFixtureMatrix`, and `TestAppliedReleaseClassifierFixtureRejectsSibling`. Root owns execution, cleanup, timing and actual acceptance.
+
+No Go, Git, gofmt, test, benchmark, AST execution, native command, source overlay or acceptance run was performed by this author. No current source, cache, image or held runtime payload was read. No mandatory root or full-suite timeout is altered, and no focused/full PASS is claimed.
+
+## 4. Package and application boundary
+
+[artifact-manifest.json](artifact-manifest.json) pins every other member. [delta.patch](delta.patch) is the exact reversible change. [semantic-change-inventory.json](semantic-change-inventory.json) contains old/new byte and Git blob pins, the ten exact rules, preserved-function checks, reviewed dependency pins and the consumer contract analysis. Source byte delta is **+8,176**, with zero source-file count delta.
+
+Apply only after root verifies exact preimages and reviews the whole diff. Keep candidate preparation separate from application, compilation, focused tests and both mandatory full commands. Any conflict or differing preimage requires review; this package contains no automatic patching or execution wrapper.

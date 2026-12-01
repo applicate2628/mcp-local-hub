@@ -1,0 +1,78 @@
+# Reconstructed SHA refusal: r10 derivative
+
+Status: **NOT_BOUND_NOT_EXECUTED**. Historical expected-refusal identity: **UNRESOLVED**.
+
+This v4 changes only the exact primary-run operands and dependent pins in v3, whose manifest SHA-256 is `62b6b7f0635320ee3cda92d820e3206ca146c289e0dc10432959d189798334a4`. It contains no full-run result or concrete primary proof binding.
+
+## Contents
+
+1. [Roles and exact changes](#roles-and-exact-changes)
+2. [Prerequisite and expected result](#prerequisite-and-expected-result)
+3. [Future binding and invocation](#future-binding-and-invocation)
+4. [Reverse verification and limits](#reverse-verification-and-limits)
+
+## Roles and exact changes
+
+In Table 1 and the examples, `TASK` means `@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1`; `TOP` means `TASK\inputs-successor33-v1`; `BOUND` means `TOP\reconstructed-prechild-sha-refusal-bound-v2`. These are documentation aliases.
+
+**Table 1. Fixed future operands.**
+
+| Role | Operand |
+|---|---|
+| Source | `@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\pub666-final-ram-20261128` |
+| Primary full owner | `@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\r10\full-final-v3` |
+| Primary runtime config | `TOP\runtime-final-prepared-v3\runtime-inputs.json` |
+| Negative bound files | `BOUND` |
+| Negative output | `TASK\reconstructed-prechild-sha-refusal-run-v2` |
+| Negative namespace | `TASK\reconstructed-prechild-sha-refusal-namespace-v2` |
+
+Ten single-occurrence replacements change five files: caller primary root/name, matching diagnostic and Source; private-scope Source artifact parent; launcher and receiver caller SHA; template Source, prepared-config path and private-scope SHA. The complete patch is `v3-v4-delta.patch`; every replacement and all before/after pins are in `source-provenance.json`.
+
+Negative bound/run/namespace-v2 operands, field and path predicates, existing guards/receivers, environment, fresh nonce policy, original owner retention and all budgets are unchanged. The actual namespace helper must come from the received primary config and measurements; producer4/runtime-bound-v3 metadata alone is not an actual helper pin.
+
+## Prerequisite and expected result
+
+The exact r10/full-final-v3 run must first be independently received **PASS/CLOSED**, including literal-command and mandatory-root qualification. All existing checks remain: original main/parent PASS and exit 0, Source tuple/count, seven runtime files, metadata pins, default API PASS, namespace-suite qualification, arguments/cwd, settled custody and unchanged image.
+
+All 16 original template placeholders remain unresolved. Root must later bind the actual Source tuple/count; full, runtime-config, API and namespace proofs; compiled helper; retained API image path/SHA/size; and wrong expected SHA. The template retains `reviewed: false` and `NOT_BOUND_AFTER_PRIMARY_FULL_PASS`; this is not a primary PASS claim.
+
+Use only the retained default API copy named by `proof.execution_binary`, of shape `@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\r10\n<12 lowercase hex>\n\r\bin\api.test.exe`. Do not guess its path or reopen the Go temporary executable. Focused and historical passes cannot satisfy the gate.
+
+The control remains `RECONSTRUCTED_GENERIC_PRECHILD_SHA_REFUSAL`. Only the helper's `--expected-sha256` wire operand becomes `("1" if actual[0] == "0" else "0") + actual[1:]`. The expected cause remains exactly `incoming API executable SHA-256 differs from its original request`, with all nine original timing marks ending in `pre-child-refusal`. This branch precedes execution-copy creation.
+
+The same four arguments remain: `-test.paniconexit0`, `-test.v=test2json`, `-test.count=1`, `-test.timeout=5m0s`. Admission is 5 seconds, test timeout 5 minutes, native cleanup 10 seconds, direct owner wait 320 seconds.
+
+The receiver still requires original helper/caller exit 1 and FAIL/CLOSED; exact four-field refusal and fresh request binding; original outer exit/disposal and capture closure; empty stdout and exact refusal stderr plus LF; only the refusal receipt in the namespace parent; and unchanged retained image. Only the separate DATA oracle may pass. API tests remain NOT_RUN and the contained stage must not be entered. Individual path-pin CloseHandle outcomes are absent from the four-field receipt and are not synthesized. UNKNOWN retains original owners.
+
+## Future binding and invocation
+
+These are future instructions. No binding or invocation has occurred.
+
+1. After complete primary PASS/CLOSED, root reviews actual origin pins and fresh negative destinations. Copy the four code files byte-for-byte to BOUND, removing only `.in` suffixes, preserving v4 caller/private-scope hashes.
+2. Bind a separate `runtime-inputs.json`. Reject unresolved markers, preserve remaining fields, and set `reviewed=true`, `status=BOUND_NOT_EXECUTED` only after review. INPUTS_SHA256 pins those exact bytes.
+3. Use the unchanged original outside-Job .NET launcher route and original Process.Start/Wait/Dispose lifecycle. Preserve actual exit 1.
+4. After independently received enclosing original physical closure, run the DATA receiver with actual outer/execution hashes and publish original failure alongside the separate oracle result.
+
+There is no automatic bind CLI. The launcher and child invocation are:
+
+```text
+BOUND\launch_prechild_sha_refusal_original.ps1 -PlanSHA INPUTS_SHA256
+
+<pinned Python> -I -S -B BOUND\run_prechild_sha_refusal.py BOUND\runtime-inputs.json INPUTS_SHA256
+```
+
+The DATA receiver takes five positional arguments after the script:
+
+```text
+<pinned Python> -I -S -B BOUND\receive_prechild_sha_refusal.py BOUND\runtime-inputs.json INPUTS_SHA256 OUTER_SHA256 EXECUTION_SHA256 BOUND\<fresh>.json
+```
+
+OUTER_SHA256 binds `BOUND\prechild-sha-refusal-outer-original.json`; EXECUTION_SHA256 binds `TASK\reconstructed-prechild-sha-refusal-run-v2\execution.json`. The result is a fresh immediate child of BOUND matching `[A-Za-z0-9_-]+.json`.
+
+## Reverse verification and limits
+
+The five original files match the parent v3 manifest. After the exact replacements, an independent in-memory parser replayed the authored unified diff both ways. Forward replay equals all five v4 byte sequences; reverse replay equals all five original v3 byte sequences and SHA-256 values recorded in `source-provenance.json`. The placeholder multiset and listed immutable config fields also match.
+
+This is DATA verification, not Python/PowerShell syntax execution, native qualification or a new test PASS. Original v3 remains unchanged. No bound/runtime directory, Source, cache, retained image or raw capture payload is modified or read.
+
+The historical expected-refusal evidence `e91c565132ef03f65b9970b8a991239e8e5a6ce4e4b77f7cd778a69adcfe45f4` remains UNRESOLVED; this reconstructed control does not replace it. No Source/cache authority, full acceptance or permission for another command is granted. Root owns concrete binding, execution and publication.

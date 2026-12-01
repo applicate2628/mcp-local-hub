@@ -1,0 +1,10 @@
+tree 4a86519ecdd24218117a6e75ef4c82fc55a6fa40
+parent c9e3be924f32a0e639ef0ac94234f9a586f0fa7a
+author applicate2628 <dima_den@inbox.ru> 1796071838 +0300
+committer applicate2628 <dima_den@inbox.ru> 1796071838 +0300
+
+fix(windows): preserve aggregate reservation diagnostics
+
+Project the original typed reservation failure at its ordinary owner. Preserve all ownership checks and the original cause.
+
+Native C9 overlay oracle: before fails at the projection assertion; after passes, including original child boundaries. Installed cause and full-suite qualification remain unverified.

@@ -1,0 +1,47 @@
+{
+  "schema": "final-tail-data-apply-config-v1",
+  "reviewed": false,
+  "checkout": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\pub664-tail-recovery-20261128",
+  "expected_head": "83f56f95f4b94d02a54e609eb4ad47441722c2ae",
+  "recovery": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1",
+  "output": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-producer8-runtime-v5-apply-v1",
+  "packages": [
+    {
+      "basename": "acceptance-producer8-runtime-v5-20261129",
+      "source": null,
+      "manifest_pin": null,
+      "files": null
+    }
+  ],
+  "records_root": null,
+  "records": [
+    {
+      "name": null,
+      "input": {
+        "path": null,
+        "pin": null
+      }
+    }
+  ],
+  "report": {
+    "path": ".plans/2026-11/open-pr-integration-20261117.md",
+    "before": null,
+    "prefix": null,
+    "owned": null,
+    "suffix": null,
+    "draft": {
+      "path": null,
+      "pin": null
+    },
+    "replacement": null,
+    "after": null
+  },
+  "counts": {
+    "package_files": null,
+    "record_files": null,
+    "new_files": null,
+    "changed_paths": null
+  },
+  "expected_paths": null,
+  "expected_files": null
+}

@@ -1,0 +1,27 @@
+{
+  "actual_inputs": 4935,
+  "approval_only_byte_change": true,
+  "approved_plan": {
+    "bytes": 970892,
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v4\\final-product-helper-inputs-v4-plan.json",
+    "sha256": "9adf5b877c7cd92f56d7f9e262b22aa967e0329ebe86bc83057cd96fc01611fb"
+  },
+  "bound_manifest_sha256": "74997b27230fa6024b9d7cd177b912d89ae150cc7610899dac774731fe7134d5",
+  "candidate_manifest_sha256": "72ed61dd663abcbd81d84f823ada005d4f24486242f84ab5d9e4a06c62a370df",
+  "candidate_plan_sha256": "b60ee94e05a48b6e5160f794aa251dead2d1a4f59849298cd412369bb4323186",
+  "commands": 12,
+  "full_acceptance_pass": false,
+  "generated_scripts_exact_template_substitutions": true,
+  "held_scope_payloads_read": false,
+  "native_commands_started": false,
+  "non_source_inputs_rehashed": 44,
+  "parent_seconds": 4100,
+  "schema": "root-producer4-plan-review-v1",
+  "source_commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+  "source_map_sha256": "263c8cc9c1b98165a135732673a1c041eb8fe9036be34e7d546aa0108dd8a4bf",
+  "source_payloads_read_by_this_review": false,
+  "source_rows": 4891,
+  "source_tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+  "status": "EXACT_DATA_REVIEWED_NOT_EXECUTED",
+  "work_seconds": 3720
+}

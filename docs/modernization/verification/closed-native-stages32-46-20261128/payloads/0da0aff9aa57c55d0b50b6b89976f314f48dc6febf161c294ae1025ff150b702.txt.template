@@ -1,0 +1,103 @@
+{
+    "schema":  "publication-original-root-data-audit-v1",
+    "status":  "PASS",
+    "physical_complete":  true,
+    "scope":  "cache-acceptance-commit-20261128-v17",
+    "config_sha256":  "aea287473856cf22ced201fd3a345adc3b6620eb501264e48c08c455a1ad86d6",
+    "receipt_sha256":  "8b29f77154430bc62e39fdab136d68829639b4631db07300f08948b5a55b54ee",
+    "root_sha256":  "29b454467561687c795da5eb02a9b69cbe604c53cb80a50b88efc370707b68ff",
+    "outer_sha256":  "52fdc49e040b6299acc00607b689564ab6682a45f9329119656d828604de5f84",
+    "commands_verified":  6,
+    "captures_verified":  12,
+    "results":  [
+                    {
+                        "name":  "head.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\cmd\\git.exe",
+                                     "rev-parse",
+                                     "HEAD"
+                                 ],
+                        "seconds":  0.034882300067692995,
+                        "exit_code":  0,
+                        "stdout_sha256":  "9bd03cff82f7f11168b7e6b1500acc1465cb7e1203d5c20cd63758e7581b318e",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "e143234d78cf76bcc31820c231bce9e200ef1dfc\n"
+                    },
+                    {
+                        "name":  "replace-unpublished-evidence-commit.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\cmd\\git.exe",
+                                     "commit",
+                                     "--amend",
+                                     "--no-edit"
+                                 ],
+                        "seconds":  0.16849609999917448,
+                        "exit_code":  0,
+                        "stdout_sha256":  "7a82b0c1bbd2e6c6431604e3139982afced46dcd12eb2dbfdae7918c4eb0c7fb",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "[work/ab664-text-source-bd7-363b-v1 f78059f5] docs: preserve closed evidence and isolate Go source artifacts\n Date: Sat Nov 28 21:51:05 2026 +0300\n 295 files changed, 265529 insertions(+), 115 deletions(-)\n rename docs/modernization/verification/cli-shared-image-candidate-20261128/afterimages/internal/cli/{process_identity_match_windows_test.go =\u003e process_identity_match_windows_test.go.txt} (100%)\n rename docs/modernization/verification/cli-shared-image-candidate-20261128/afterimages/internal/cli/{settings_registry_test.go =\u003e settings_registry_test.go.txt} (100%)\n create mode 100644 docs/modernization/verification/closed-native-stages21-28-20261128/.gitattributes\n create mode 100644 docs/modernization/verification/closed-native-stages21-28-20261128/README.md\n create mode 100644 docs/modernization/verification/closed-native-stages21-28-20261128/artifact-manifest.json\n create mode 100644 docs/modernization/verification/closed-native-stages21-28-20261128/author-data-checks.json\n create mode 100644 docs/modernization/verification/closed-native-stages21-28-20261128/disclosure-review.json\n create mode 100644 docs/modernization/verification/closed-native-stages21-28-20261128/event-index.json\n create mode 100644 docs/modernization/verification/closed-native-stages21-28-20261128/evidence.json\n create mode 100644 docs/modernization/verification/closed-native-stages21-28-20261128/fixture-template-revision.json\n create mode 100644 docs/modernization/verification/closed-native-stages21-28-20261128/payloads/079b80b7a2381a43c75d6c76d3f6bd62c18784b9cfee5fe2e96a5ef8a5228ee0.txt\n create mode 100644 docs/modernization/verification/closed-native-stages21-28-20261128/payloads/0b35231c8baadffd57190ed60bf83d7e09d449328e59cd3a6c3ef9e975d685cb.txt\n create mode 100644 docs/modernization/verification/closed-native-stages21-28-20261128/payloads/0ccd6a521a5e88084179b6e7b2fc37ab6c976583e09d90cd2182a8b762fdc294.txt\n create mode 100644 docs/modernization/verification/closed-native-stages21-28-20261128/payloads/0fa5d572a9566a3afefdff40a1aae8f0e802c71c651d8cb9263e09aad19d197c.txt\n create mode 100644 docs/modernization/verification/closed-native-stages21-28-20261128/payloads/159301c3c5b9018ee05894e859b3a1fb3ef33f4c0947672898b26c5eeb4adc8c.txt.template\n create mode 100644 docs/modernization/verification/closed-native-stages21-28-20261128/payloads/15bdd94c30a5c6c198db5002ccfc69710fbb3c0901ef3de95b4547694ed71da6.txt.template\n create mode 100644 docs/modernization/verification/closed-native-sta"
+                    },
+                    {
+                        "name":  "revised-evidence-commit-identity.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\cmd\\git.exe",
+                                     "show",
+                                     "--format=raw",
+                                     "--no-patch",
+                                     "HEAD"
+                                 ],
+                        "seconds":  0.039046999998390675,
+                        "exit_code":  0,
+                        "stdout_sha256":  "f974eb0bda76c785abe9108ff231213ddf7659856c24c7d54b17f9d4a6a195cb",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "commit f78059f582ea0bef8f2b1cd2adc89c18ff0cac82\ntree 9ec7ebca8882e7d16cc8698f45db0278eab17cf3\nparent 747cc17a966b0a0cbcdfbe4607e392c771009ba4\nauthor applicate2628 \u003cdima_den@inbox.ru\u003e 1795891865 +0300\ncommitter applicate2628 \u003cdima_den@inbox.ru\u003e 1795893372 +0300\n\n    docs: preserve closed evidence and isolate Go source artifacts\n"
+                    },
+                    {
+                        "name":  "revised-evidence-complete-tree.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\cmd\\git.exe",
+                                     "ls-tree",
+                                     "-r",
+                                     "--full-tree",
+                                     "HEAD"
+                                 ],
+                        "seconds":  0.052895499975420535,
+                        "exit_code":  0,
+                        "stdout_sha256":  "7a2165eb73d2f541cd6725725027e54b17468c3259ce16739911b2452f73bf50",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "100644 blob 8ed260ad5036af6cdea455fb042580fdf7555e7a\t.github/workflows/npm-publish.yml\n100644 blob fb1584ca2e05e964341ea8cb03ae691d3f3b493b\t.gitignore\n100644 blob 2a0fdd63f6e166168e2706b6c04842f5ab5a92bc\t.plans/2026-11/.gitattributes\n100644 blob e37b24d9804de327b0ed64b6ca7b0dccc0bda9d9\t.plans/2026-11/archguard-source-binding-20261122.json\n100644 blob adc45eef6647d912ee20ba7c01b2dd9d80ae7d16\t.plans/2026-11/audit-followup-review-20261125.json\n100644 blob 41486fb6e0b9ee0b5a4c679f09e446007072ffca\t.plans/2026-11/audit-implementation-status-20261125.json\n100644 blob 48fcd97d40a85b71a5828455b825b6e3d6409ab5\t.plans/2026-11/audit-implementation-status-20261125.md\n100644 blob 5f0789b9e2bd519139e9ddd2106b82c0ebbc030b\t.plans/2026-11/audit-publication-readback-20261125.json\n100644 blob a953189831357f2312413026e68efaa6f62fdf52\t.plans/2026-11/audit-remediation-20261125.md\n100644 blob 05ed734c9844a67855ddaacf89223a53180a4cb9\t.plans/2026-11/cmake-terminal-closeout-20261122.json\n100644 blob 9ac2ddc4dfd3ea6c54e67f89bae9b0f45d5a5a02\t.plans/2026-11/continuation-closeout-20261122.json\n100644 blob d46294b4a2644f09e1d5b0cb90c23b37200856f7\t.plans/2026-11/continuation-closeout-evidence-20261122.tar.xz\n100644 blob 7184d58ba300faeff1a443486af73c78fe9b1cc0\t.plans/2026-11/continuation-final-readback-20261122.json\n100644 blob d605fe7430f0f808a9cf7d0a1d5ea6bff3f883a1\t.plans/2026-11/continuation-scope-audit-20261122.md\n100644 blob e731017bfd866100ca076b97d9d7ee86ae816f12\t.plans/2026-11/gate-fixtures-failure-control-20261125.patch\n100644 blob f2d121af7d06f8a45ed8073d465243828f57f8ee\t.plans/2026-11/integration-audit-20261125/.gitattributes\n100644 blob 57954ee6e7e834a97e7990dc7b7caf94cbfa9978\t.plans/2026-11/integration-audit-20261125/ARTIFACTS.json\n100644 blob 02d1642089c0bfe8a45e910b2af425e699809815\t.plans/2026-11/integration-audit-20261125/README.md\n100644 blob 71a40a48291eb5b1aaa67929a0ae4e10d5013441\t.plans/2026-11/integration-audit-20261125/composition.json\n100644 blob cd2cab569a63617713ecbd0f369490dd60365ae4\t.plans/2026-11/integration-audit-20261125/native-evidence.json\n100644 blob 75e2ce0e2a2100815a3ca16e4f0c28a2e909c869\t.plans/2026-11/integration-audit-20261125/native-evidence.md\n100644 blob 7faedc88182d816cc9b7fb633b47cef4d1df5df8\t.plans/2026-11/integration-audit-20261125/negative-controls/api-port-helper-admission-negative.patch\n100644 blob fcf9a1b3c037c87887209e357ee7a92743730082\t.plans/2026-11/integration-audit-20261125/owner-inputs.json\n100644 blob d813a687edb4fd6611205cf8ed49cd5"
+                    },
+                    {
+                        "name":  "revised-evidence-diff-from-public.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\cmd\\git.exe",
+                                     "diff",
+                                     "--name-status",
+                                     "--no-renames",
+                                     "747cc17a966b0a0cbcdfbe4607e392c771009ba4",
+                                     "HEAD"
+                                 ],
+                        "seconds":  0.04017399996519089,
+                        "exit_code":  0,
+                        "stdout_sha256":  "2807378556193f73e1dc011feb109691fbb683422c6f90985128b8919cbeb2e6",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "M\t.plans/2026-11/open-pr-integration-20261117.md\nM\tdocs/modernization/verification/cli-shared-image-candidate-20261128/README.md\nD\tdocs/modernization/verification/cli-shared-image-candidate-20261128/afterimages/internal/cli/process_identity_match_windows_test.go\nA\tdocs/modernization/verification/cli-shared-image-candidate-20261128/afterimages/internal/cli/process_identity_match_windows_test.go.txt\nD\tdocs/modernization/verification/cli-shared-image-candidate-20261128/afterimages/internal/cli/settings_registry_test.go\nA\tdocs/modernization/verification/cli-shared-image-candidate-20261128/afterimages/internal/cli/settings_registry_test.go.txt\nM\tdocs/modernization/verification/cli-shared-image-candidate-20261128/artifact-manifest.json\nA\tdocs/modernization/verification/closed-native-stages21-28-20261128/.gitattributes\nA\tdocs/modernization/verification/closed-native-stages21-28-20261128/README.md\nA\tdocs/modernization/verification/closed-native-stages21-28-20261128/artifact-manifest.json\nA\tdocs/modernization/verification/closed-native-stages21-28-20261128/author-data-checks.json\nA\tdocs/modernization/verification/closed-native-stages21-28-20261128/disclosure-review.json\nA\tdocs/modernization/verification/closed-native-stages21-28-20261128/event-index.json\nA\tdocs/modernization/verification/closed-native-stages21-28-20261128/evidence.json\nA\tdocs/modernization/verification/closed-native-stages21-28-20261128/fixture-template-revision.json\nA\tdocs/modernization/verification/closed-native-stages21-28-20261128/payloads/079b80b7a2381a43c75d6c76d3f6bd62c18784b9cfee5fe2e96a5ef8a5228ee0.txt\nA\tdocs/modernization/verification/closed-native-stages21-28-20261128/payloads/0b35231c8baadffd57190ed60bf83d7e09d449328e59cd3a6c3ef9e975d685cb.txt\nA\tdocs/modernization/verification/closed-native-stages21-28-20261128/payloads/0ccd6a521a5e88084179b6e7b2fc37ab6c976583e09d90cd2182a8b762fdc294.txt\nA\tdocs/modernization/verification/closed-native-stages21-28-20261128/payloads/0fa5d572a9566a3afefdff40a1aae8f0e802c71c651d8cb9263e09aad19d197c.txt\nA\tdocs/modernization/verification/closed-native-stages21-28-20261128/payloads/159301c3c5b9018ee05894e859b3a1fb3ef33f4c0947672898b26c5eeb4adc8c.txt.template\nA\tdocs/modernization/verification/closed-native-stages21-28-20261128/payloads/15bdd94c30a5c6c198db5002ccfc69710fbb3c0901ef3de95b4547694ed71da6.txt.template\nA\tdocs/modernization/verification/closed-native-stages21-28-20261128/payloads/161a7499083a4f9c0f0f81ce3b06823f14522cbabb2d1a98e4437815f8f8ec09.txt\nA\tdo"
+                    },
+                    {
+                        "name":  "revised-evidence-committed-status.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\cmd\\git.exe",
+                                     "status",
+                                     "--porcelain=v1",
+                                     "--untracked-files=all"
+                                 ],
+                        "seconds":  0.044035700033418834,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    }
+                ],
+    "tests_executed":  false,
+    "reviewed_utc":  "2026-11-28T19:20:33.2422990Z"
+}

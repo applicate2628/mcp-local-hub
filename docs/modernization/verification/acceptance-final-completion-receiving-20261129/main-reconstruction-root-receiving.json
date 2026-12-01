@@ -1,0 +1,27 @@
+{
+    "schema":  "completion-main-reconstruction-root-receiving-v3",
+    "status":  "ALL_358_RECONSTRUCTED_ORIGINALS_INDEPENDENTLY_VERIFIED",
+    "started_utc":  "2026-11-29T08:22:00.3309430Z",
+    "finished_utc":  "2026-11-29T08:22:01.4887320Z",
+    "original_exit_code":  0,
+    "original_renderer_seconds":  0.6708892,
+    "synchronous_original_child_returned":  true,
+    "renderer_sha256":  "b154bb9d8852a5233453dbbf38d2861998a2235c071fbcf391cd17e554c84afc",
+    "source_bindings_sha256":  "d81f5d2aa55d22a75617410fb98ceee1cc468d19327d6f9a58a63db673de5b82",
+    "byte_review_sha256":  "1da5c62a89631b0f140f3c7d185414bb9726500b318058197aed6fdebefe6272",
+    "originals":  358,
+    "original_bytes":  46732092,
+    "output_files_including_receipt":  359,
+    "private_used_roles":  29,
+    "renderer_receipt":  {
+                             "bytes":  69820,
+                             "sha256":  "a323cb12381eac0208850f24ff00da449a1204af9f29c7a7f202f9ac29670688"
+                         },
+    "all_written_originals_rehashed":  true,
+    "exact_original_role_set":  true,
+    "preserved_sources_executed":  false,
+    "native_Go_or_Git_started":  false,
+    "held_payload_access":  false,
+    "full_acceptance_granted":  false,
+    "original_stdout":  "{\"status\": \"EXACT_DATA_RECONSTRUCTED\", \"files\": 358, \"sources_executed\": false}"
+}

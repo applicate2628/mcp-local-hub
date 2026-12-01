@@ -1,0 +1,66 @@
+$ErrorActionPreference='Stop'
+function Need($ok,[string]$why){if(-not$ok){throw $why}}
+function BSHA([byte[]]$raw){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash($raw)).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}
+function SHA([string]$p){BSHA ([IO.File]::ReadAllBytes($p))}
+function Relative([string]$p){Need ($p.Length-gt0 -and -not[IO.Path]::IsPathRooted($p) -and $p-notmatch'\\|:|(^|/)\.\.?(/|$)|//|/$') 'Clean relative file path'}
+$Rec='@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_LITERAL@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1'
+$Capsule=$Rec+'\source267f-api-publication-tail-evidence-v1'
+$Private=$Rec+'\source267f-api-publication-tail-private-v1'
+$Manifest=$Capsule+'\artifact-manifest.json'
+Need ((SHA $Manifest)-ceq'b150a86e91b2303f67ff37c806f6f01d43725e247b4728f5e9ca9ca871d4b0be') 'Exact public manifest'
+$ManifestData=[IO.File]::ReadAllText($Manifest)|ConvertFrom-Json
+Need ($ManifestData.original_files-eq185 -and $ManifestData.original_bytes-eq18541690) 'Fixed source count'
+$All=@(Get-ChildItem -LiteralPath $Capsule -Recurse -Force)
+Need (@($All|Where-Object{($_.Attributes-band[IO.FileAttributes]::ReparsePoint)-ne0}).Count-eq0) 'No reparse capsule entries'
+$Actual=@($All|Where-Object{-not$_.PSIsContainer})
+Need ($Actual.Count-eq138 -and @($ManifestData.files).Count-eq137) 'Exact public file inventory'
+$Names=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+foreach($F in $ManifestData.files){Relative $F.path;Need ($Names.Add($F.path)) 'Unique public path';$P=Join-Path $Capsule $F.path;Need ((Get-Item -LiteralPath $P).Length-eq$F.bytes -and (SHA $P)-ceq$F.sha256) 'Exact public file bytes'}
+Need ((SHA ($Capsule+'\reconstruct_sources.py'))-ceq'6b47405ddea9db091e1d41b2b5f9e71e2ba016fedc16dcfd3c29586210139907') 'Reviewed renderer unchanged'
+$BindingPath=$Capsule+'\source-bindings.json'
+Need ((SHA $BindingPath)-ceq'9cf2920852f517c497b59a8c2b3f311a83c6032f017ecbde6a0238f4364db4ab') 'Exact source binding'
+$Bindings=[IO.File]::ReadAllText($BindingPath)|ConvertFrom-Json
+$Roles=[IO.File]::ReadAllText($Private+'\roles.json')|ConvertFrom-Json
+$Originals=[IO.File]::ReadAllText($Private+'\original-byte-inputs.json')|ConvertFrom-Json
+Need (@($Originals.files).Count-eq185 -and @($Bindings.files).Count-eq185) '185 source maps'
+$RoleNames=@($Bindings.required_roles.PSObject.Properties.Name)
+Need ($RoleNames.Count-eq14 -and @($Roles.PSObject.Properties).Count-eq14) 'Fourteen explicit role values'
+foreach($Name in $RoleNames){Need ($null-ne$Roles.PSObject.Properties[$Name] -and $Roles.$Name.Length-gt0 -and $Roles.$Name-notmatch"[\x00\r\n]") 'Required explicit role'}
+$ByRole=@{}
+foreach($F in $Originals.files){Relative $F.role;Need (-not$ByRole.ContainsKey($F.role)) 'Unique original role';$ByRole[$F.role]=$F}
+$Encoding=[Text.UTF8Encoding]::new($false,$true)
+$Verified=@();$Substitutions=0;$OriginalBytes=[long]0
+foreach($F in $Bindings.files){
+ Relative $F.original_role_path;Relative $F.published_path
+ Need ($ByRole.ContainsKey($F.original_role_path)) 'Known original role'
+ $Original=$ByRole[$F.original_role_path]
+ Need ($Original.bytes-eq$F.original_bytes -and $Original.sha256-ceq$F.original_sha256) 'Independent original map matches binding'
+ $Published=[IO.File]::ReadAllBytes((Join-Path $Capsule $F.published_path))
+ Need ($Published.Length-eq$F.published_bytes -and (BSHA $Published)-ceq$F.published_sha256) 'Published payload pin'
+ $Reconstructed=$Published
+ if(@($F.substitutions).Count-gt0){
+  $Text=$Encoding.GetString($Published)
+  foreach($Sub in $F.substitutions){
+   Need ($Sub.marker-cmatch'^@@RECOVERY_[A-Z0-9_]+@@$' -and $RoleNames-contains$Sub.role) 'Explicit role marker'
+   $Occurrences=($Text.Length-$Text.Replace($Sub.marker,'').Length)/$Sub.marker.Length
+   Need ($Sub.occurrences-gt0 -and $Occurrences-eq$Sub.occurrences) 'Exact marker occurrences'
+   $Value=[string]$Roles.($Sub.role)
+   switch -CaseSensitive ($Sub.transform){'literal'{} 'double_backslashes'{$Value=$Value.Replace('\','\\')} 'quadruple_backslashes'{$Value=$Value.Replace('\','\\\\')} default{throw 'Unknown transform'}}
+   $Text=$Text.Replace($Sub.marker,$Value);$Substitutions+=$Occurrences
+  }
+  Need ($Text-notmatch'@@RECOVERY_[A-Z0-9_]+@@') 'All markers reconstructed'
+  $Reconstructed=$Encoding.GetBytes($Text)
+ }
+ Need ($null-eq$F.data_transform) 'No undisclosed data transform in this capsule'
+ Need ($Reconstructed.Length-eq$F.original_bytes -and (BSHA $Reconstructed)-ceq$F.original_sha256) 'Original byte reconstruction exact'
+ $ActualOriginal=[IO.File]::ReadAllBytes($Original.path)
+ Need ($ActualOriginal.Length-eq$Original.bytes -and (BSHA $ActualOriginal)-ceq$Original.sha256) 'Admitted closed original actual bytes'
+ $Verified+=[pscustomobject]@{role=$F.original_role_path;bytes=$Original.bytes;sha256=$Original.sha256;reconstructed_exact=$true;actual_original_exact=$true}
+ $OriginalBytes+=$Original.bytes
+}
+Need ($Verified.Count-eq185 -and $OriginalBytes-eq18541690 -and $Substitutions-eq43143) 'Full reconstruction totals'
+$Result=[ordered]@{schema='source267f-api-publication-tail-root-data-verification-v1';status='PASS';capsule_manifest_sha256=(SHA $Manifest);public_files=138;source_bindings_sha256=(SHA $BindingPath);renderer_sha256=(SHA ($Capsule+'\reconstruct_sources.py'));renderer_reviewed_in_full=$true;renderer_executed=$false;independent_in_memory_reconstruction=$true;actual_closed_original_files=185;actual_closed_original_bytes=$OriginalBytes;literal_substitutions=$Substitutions;files=$Verified;private_role_values_included=$false;native_or_preserved_source_execution=$false;new_test_qualification=$false;original_event_results='six native events: five PASS/CLOSED and one FAIL/CLOSED; API diagnostic FAIL/CLOSED';UNKNOWN_inputs_read=$false;full_commands_PASS=$false;note='Root independently verified all public bytes, reconstructed each source in memory with explicit operator role values and compared original size/hash against the actual admitted closed originals. No new duplicate reconstruction tree was created.'}
+$Out=$Rec+'\source267f-api-publication-tail-root-data-v1.json'
+Need (-not(Test-Path -LiteralPath $Out)) 'Fresh output'
+[IO.File]::WriteAllText($Out,($Result|ConvertTo-Json -Depth 8)+[char]10,[Text.UTF8Encoding]::new($false))
+[ordered]@{status='PASS';public_files=138;original_files=185;original_bytes=$OriginalBytes;substitutions=$Substitutions;receipt_sha256=(SHA $Out)}|ConvertTo-Json

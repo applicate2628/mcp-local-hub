@@ -1,0 +1,3 @@
+internal/api/state_dacl_repair_windows_test.go
+internal/api/supervisor_intent_build_test.go
+internal/gui/supervisor_restart_spawn_windows_test.go

@@ -1,0 +1,27 @@
+{
+  "cache_qualification_transferred": false,
+  "full_acceptance_qualified": false,
+  "generated_artifacts_checked": 9,
+  "historical_unknown_resources_accessed": false,
+  "input_files_checked": 4938,
+  "latest_baseline_cache_consumer": "closed native stage42; no later consumer launched",
+  "native_execution_started": false,
+  "only_candidate_plan_field_changed": "reviewed:false->true",
+  "own_review": [
+    "full producer scripts/catalog/cache receiver/private scope and original runner",
+    "full producer postclosure receiver and independent SourceEpoch algorithm",
+    "v1 native output literal blocker corrected in frozen v2",
+    "concrete twelve commands, executable pins, environment and budgets",
+    "complete final Source SHA256/Git blob composition and committed ancestry",
+    "native framework ordinary path ancestors and original outer custody"
+  ],
+  "plan": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v1\\final-product-helper-inputs-v1-plan.json",
+    "sha256": "700fa94ad6650cb3fd0d959762f48b1836e5c2e78c5b89593aa71b4bef606baf"
+  },
+  "schema": "root-final-producer-own-review-v1",
+  "source_commit": "b8c9db8452e1c7ea7aef4e92b05b5efe3e3e623f",
+  "source_files_checked": 4891,
+  "source_tree": "f59cdd6c253bce93082fff77044c664c41fc1eca",
+  "status": "REVIEWED_FOR_PRODUCER"
+}

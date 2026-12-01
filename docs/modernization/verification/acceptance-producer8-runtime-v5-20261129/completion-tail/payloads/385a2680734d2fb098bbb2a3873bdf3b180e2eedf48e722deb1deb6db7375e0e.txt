@@ -1,0 +1,15 @@
+{
+    "schema":  "successor-literal-full-original-parent-v1",
+    "runtime_manifest_sha256":  "5f9f62cd43fb392f8ad2c2fe7694cc8f11072f0c73a8f9a75220def8ce1e9f9f",
+    "launcher_sha256":  "a074eb0b9e1c704602c16cdb50b4ba67ac1acb0ae94c3536f9509b0cafbb46e8",
+    "same_process_start_object":  true,
+    "original_pid":  224080,
+    "exit_code":  1,
+    "wait_returned":  true,
+    "original_process_object_disposed":  true,
+    "new_job_or_tree_wait":  false,
+    "create_no_window":  true,
+    "wait_errors":  [
+
+                    ]
+}

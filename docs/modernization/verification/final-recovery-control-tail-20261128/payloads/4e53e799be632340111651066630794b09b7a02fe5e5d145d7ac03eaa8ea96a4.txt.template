@@ -1,0 +1,85 @@
+{
+  "schema": "publication-original-root-data-audit-v1",
+  "status": "PASS",
+  "physical_complete": true,
+  "scope": "cache-acceptance-commit-20261128-v19",
+  "config_sha256": "711c6587e4decef32c6cd23808477377513df5da1a970b33349fc503ad4b43c8",
+  "receipt_sha256": "bca6b675c90d55a59fd465dcd13af317b58d8ab43cef8ce9edfd86f7e6984322",
+  "root_sha256": "399b88bd4364d84e306b6c78167c894f287f89c05943a0c504cc8d2e20957b36",
+  "outer_sha256": "9e3ff92186f280464e1d63e818b77aeb0ba106323a1518f96154efbcbe79d10b",
+  "commands_verified": 5,
+  "captures_verified": 10,
+  "results": [
+    {
+      "name": "head.stdout.txt",
+      "argv": [
+        "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+        "rev-parse",
+        "HEAD"
+      ],
+      "seconds": 0.03693930001463741,
+      "exit_code": 0,
+      "stdout_sha256": "a4c9278cf0f4bd2501c8148547c2df9e9dfd583c71661d766e4b26fe3bff0580",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_preview": "b8c9db8452e1c7ea7aef4e92b05b5efe3e3e623f\n"
+    },
+    {
+      "name": "commit-preserved-public-ancestry.stdout.txt",
+      "argv": [
+        "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+        "commit",
+        "-m",
+        "merge: preserve current PR 666 ancestry"
+      ],
+      "seconds": 0.09959080000407994,
+      "exit_code": 0,
+      "stdout_sha256": "951c837d6e112cd05b2657e336392628ec7432293e5a31f55f9e3dbdaec075bc",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_preview": "[detached HEAD a611d037] merge: preserve current PR 666 ancestry\n"
+    },
+    {
+      "name": "preserved-ancestry-identity.stdout.txt",
+      "argv": [
+        "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+        "show",
+        "--format=raw",
+        "--no-patch",
+        "HEAD"
+      ],
+      "seconds": 0.051877800025977194,
+      "exit_code": 0,
+      "stdout_sha256": "04f7faf48b78ebe031f1716a9e70c9758fe965d7e2001b5b40dbb060ff9e4aba",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_preview": "commit a611d03773a905f5d61a89ae1afeb15f1702a2e2\ntree f59cdd6c253bce93082fff77044c664c41fc1eca\nparent b8c9db8452e1c7ea7aef4e92b05b5efe3e3e623f\nparent 9482a744e2a36175034f379181513b925d3db94b\nauthor applicate2628 <dima_den@inbox.ru> 1795898237 +0300\ncommitter applicate2628 <dima_den@inbox.ru> 1795898237 +0300\n\n    merge: preserve current PR 666 ancestry\n"
+    },
+    {
+      "name": "preserved-ancestry-tree.stdout.txt",
+      "argv": [
+        "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+        "rev-parse",
+        "HEAD^{tree}"
+      ],
+      "seconds": 0.04847079992759973,
+      "exit_code": 0,
+      "stdout_sha256": "d209913e6f6510f03706c7327fb41fe361ea5f011a643850469337db11d92a0d",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_preview": "f59cdd6c253bce93082fff77044c664c41fc1eca\n"
+    },
+    {
+      "name": "preserved-ancestry-status.stdout.txt",
+      "argv": [
+        "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+        "status",
+        "--porcelain=v1",
+        "--untracked-files=all"
+      ],
+      "seconds": 0.06087509996723384,
+      "exit_code": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_preview": ""
+    }
+  ],
+  "tests_executed": false,
+  "reviewed_utc": "2026-11-28T20:40:39.9849453Z"
+}

@@ -1,0 +1,24 @@
+$ErrorActionPreference='Stop'
+function Need($V,[string]$M){if(-not$V){throw $M}}
+function SHA([string]$P){$H=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($H.ComputeHash([IO.File]::ReadAllBytes($P))).Replace('-','').ToLowerInvariant()}finally{$H.Dispose()}}
+$Top='@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_LITERAL@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1'
+$Run='@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_LITERAL@@\functional-route-20261126\runs\cache-acceptance-stage-20261128-v46'
+$Source='@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_LITERAL@@\pub664-363b'
+$Scope=$Top+'\docs124-v3-file-scope.json'
+Need ((SHA $Scope)-ceq'6325f9faa511b0f3356d4909cb22a6739daed42fa24b2108f9a24876c21348b2') 'Reviewed transfer scope'
+$S=[IO.File]::ReadAllText($Scope)|ConvertFrom-Json
+Need (([IO.FileInfo]($Run+'\docs-revision-staged-before.stdout.txt')).Length-eq0) 'No preexisting staged edits'
+$Rows=[IO.File]::ReadAllLines($Run+'\docs-revision-status-before.stdout.txt')
+Need ($Rows.Count-eq13-and@($S.expected_status.PSObject.Properties).Count-eq13) 'Exact changed path count'
+$Seen=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+foreach($Row in $Rows){
+ Need ($Row.Length-gt3-and$Row[2]-eq' ') 'Porcelain row'
+ $State=$Row.Substring(0,2);$Path=$Row.Substring(3)
+ $Expected=$S.expected_status.$Path
+ $Want=if($Expected-ceq'A'){'??'}elseif($Expected-ceq'M'){' M'}elseif($Expected-ceq'D'){' D'}else{throw 'Unexpected modified path'}
+ Need ($Seen.Add($Path)-and$State-ceq$Want) 'Exact unstaged file state'
+}
+foreach($F in $S.files.PSObject.Properties){Need ((SHA (Join-Path $Source $F.Name))-ceq$F.Value) 'Reviewed changed file bytes'}
+foreach($P in $S.expected_status.PSObject.Properties){if($P.Value-ceq'D'){Need (-not(Test-Path -LiteralPath (Join-Path $Source $P.Name))) 'Old public payload absent'}}
+Need (@(Get-ChildItem -LiteralPath ($Source+'\docs'),($Source+'\.plans') -Recurse -File -Filter '*.go').Count-eq0) 'No archived Go package inputs'
+[ordered]@{status='PASS';exact_paths=13;actual_changed_files=12;unrelated_staged_paths=0;go_artifact_paths=0}|ConvertTo-Json

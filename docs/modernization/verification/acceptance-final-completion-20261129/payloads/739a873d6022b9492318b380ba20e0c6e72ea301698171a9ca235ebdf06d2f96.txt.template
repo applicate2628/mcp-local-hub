@@ -1,0 +1,143 @@
+"""Root DATA review of accepted native stage/commit captures; launches no subprocess."""
+import argparse, hashlib, json, re
+from datetime import datetime, timezone
+from pathlib import Path
+
+BASE = Path(r"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@")
+REC = BASE / "mcp-acceptance-rebuild-20261127-v1" / "recovery-inputs-v1"
+ROUTE = BASE / "functional-route-20261126"
+SOURCE = BASE / "pub664-tail-recovery-20261128"
+APPLIED = REC / "acceptance-final-apply-v1-output"
+OLD_HEAD = "06ccdc2cd92711e4c84ba442712e009441c3d516"
+TREE = "3521c9ff1745ddecce65fbd76f255849b76980f3"
+REPORT = ".plans/2026-11/open-pr-integration-20261117.md"
+FILES_SHA = "e0aee85bed2d85c81f17955f441954fed2c121d5255d83d1b12eb8a117fe98f9"
+PATHS_SHA = "b7a0f6bee73518358dd39b8e2c1c6800ea7dad8d4f1226ab108a142ba139f8f5"
+
+def sha(b):
+    return hashlib.sha256(b).hexdigest()
+
+def pinned(p, digest):
+    b = p.read_bytes()
+    if sha(b) != digest:
+        raise ValueError("DATA byte pin mismatch: " + str(p))
+    return b
+
+def require(value, message):
+    if not value:
+        raise ValueError(message)
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--phase", choices=("stage60", "commit24"), required=True)
+    ap.add_argument("--audit-sha256", required=True)
+    ap.add_argument("--config-sha256", required=True)
+    args = ap.parse_args()
+    for digest in (args.audit_sha256, args.config_sha256):
+        require(re.fullmatch("[0-9a-f]{64}", digest), "digest format")
+    is_stage = args.phase == "stage60"
+    stem = "cache-acceptance-" + ("stage-20261128-v60" if is_stage else "commit-20261128-v24")
+    run = ROUTE / "runs" / stem
+    audit = json.loads(pinned(run / "independent-root-data-audit.json", args.audit_sha256))
+    require(audit["status"] == "PASS" and audit["physical_complete"] is True, "accepted original audit")
+    require(audit["scope"] == stem and audit["config_sha256"] == args.config_sha256, "audit scope")
+    require(audit["commands_verified"] == (10 if is_stage else 7), "command count")
+    pinned(ROUTE / (stem + ".json"), args.config_sha256)
+    receipt = json.loads(pinned(run / "receipt.json", audit["receipt_sha256"]))
+    require(receipt["status"] == "PASS", "receipt PASS")
+    require(receipt["config_sha256"] == args.config_sha256, "receipt config")
+    require(len(receipt["commands"]) == audit["commands_verified"], "receipt command count")
+    pinned(run / "root-receiving.json", audit["root_sha256"])
+    pinned(ROUTE / (stem + "-outer-original.json"), audit["outer_sha256"])
+    captures = {}
+    for row in receipt["commands"]:
+        require(row["command_success"] is True and row["exit_code"] == 0, "command success")
+        require(row["quiescence_state"] == "complete" and row["completion_receiving"]["lifecycle_state"] == "CLOSED", "original closure")
+        path = Path(row["stdout"])
+        require(path.parent == run, "capture scope")
+        require(path.name not in captures, "unique capture")
+        captures[path.name] = pinned(path, row["stdout_sha256"]).decode("utf-8")
+    files_bytes = pinned(APPLIED / "files.json", FILES_SHA)
+    require(len(files_bytes) == 124986, "file inventory bytes")
+    rows = json.loads(files_bytes)["files"]
+    paths_bytes = pinned(APPLIED / "paths.txt", PATHS_SHA)
+    require(len(paths_bytes) == 65614, "pathspec bytes")
+    expected_paths = [x["path"] for x in rows]
+    require(len(rows) == 442 and len(set(expected_paths)) == 442, "442 unique files")
+    require(paths_bytes.decode("utf-8").splitlines() == expected_paths, "pathspec equality")
+    require(captures["head.stdout.txt"].strip() == OLD_HEAD, "native original HEAD")
+    index_text = captures["tail-staged-index.stdout.txt" if is_stage else "tail-commit-index.stdout.txt"]
+    index = {}
+    for line in index_text.splitlines():
+        meta, path = line.split("\t", 1)
+        mode, blob, stage = meta.split(" ")
+        require(path not in index, "unique index path")
+        index[path] = (mode, blob, stage)
+    checked = []
+    for row in rows:
+        rel = row["path"]
+        require(not rel.startswith("/") and "\\" not in rel and ".." not in rel.split("/"), "relative file scope")
+        b = pinned(SOURCE / rel, row["sha256"])
+        require(len(b) == row["bytes"], "file size")
+        blob = hashlib.sha1(b"blob " + str(len(b)).encode("ascii") + b"\0" + b).hexdigest()
+        require(index.get(rel) == ("100644", blob, "0"), "Git mode/blob differs: " + rel)
+        checked.append({**row, "git_mode": "100644", "git_blob": blob})
+    report = (SOURCE / REPORT).read_bytes()
+    require(len(report) == 263317 and sha(report) == "238eca01d8938bb0e938ebcc902fb75706534dbd59b31869cc9c0400d303567a", "whole report")
+    require(sha(report[-253350:]) == "9ac730a909babe9dcd4fedebaeb0417231a62de79912db7acc85c0d64d8a6ace", "protected report suffix")
+    require(sha(report[:-253350]) == "4e23d36efe364cf88161d287e741bb827465571abc9a91e7813ef3eb04062e0b", "owned report range")
+    commit = None
+    if is_stage:
+        expected_status = {p: ("M" if p == REPORT else "A") for p in expected_paths}
+        actual_changes = {}
+        for line in captures["tail-staged-paths.stdout.txt"].splitlines():
+            state, path = line.split("\t", 1)
+            require(path not in actual_changes, "unique change path")
+            actual_changes[path] = state
+        require(actual_changes == expected_status, "exact 442 changed paths")
+        actual_status = {}
+        for line in captures["tail-staged-status.stdout.txt"].splitlines():
+            require(len(line) >= 4 and line[2] == " ", "porcelain syntax")
+            path = line[3:]
+            require(path not in actual_status, "unique status path")
+            actual_status[path] = line[:2]
+        require(actual_status == {p: state + " " for p, state in expected_status.items()}, "staged-only exact state")
+        require(captures["tail-staged-tree.stdout.txt"].strip() == TREE, "staged tree")
+    else:
+        require(captures["tail-verify-staged-tree.stdout.txt"].strip() == TREE, "precommit tree")
+        require(captures["tail-commit-tree.stdout.txt"].strip() == TREE, "committed tree")
+        require(captures["tail-commit-status.stdout.txt"] == "", "clean committed checkout")
+        raw = captures["tail-commit-identity.stdout.txt"]
+        commits = re.findall(r"^commit ([0-9a-f]{40})$", raw, re.M)
+        trees = re.findall(r"^tree ([0-9a-f]{40})$", raw, re.M)
+        parents = re.findall(r"^parent ([0-9a-f]{40})$", raw, re.M)
+        require(len(commits) == 1 and trees == [TREE] and parents == [OLD_HEAD], "commit identity and sole parent")
+        commit = commits[0]
+    result = {
+        "schema": "checkpoint-root-native-git-data-review-v1",
+        "status": "EXACT_BYTES_AND_GIT_OBJECTS_VERIFIED",
+        "phase": args.phase,
+        "native_audit_sha256": args.audit_sha256,
+        "config_sha256": args.config_sha256,
+        "original_head": OLD_HEAD,
+        "tree": TREE,
+        "commit": commit,
+        "files_verified": len(checked),
+        "file_bytes": sum(x["bytes"] for x in checked),
+        "foreign_report_suffix_bytes": 253350,
+        "foreign_report_suffix_sha256": "9ac730a909babe9dcd4fedebaeb0417231a62de79912db7acc85c0d64d8a6ace",
+        "native_commands_launched": 0,
+        "full_acceptance_granted": False,
+        "held_payload_access": False,
+        "reviewed_utc": datetime.now(timezone.utc).isoformat(),
+        "files": checked,
+    }
+    out = REC / ("acceptance-checkpoint-" + args.phase + "-root-byte-identity-v1.json")
+    data = (json.dumps(result, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+    with out.open("xb") as f:
+        f.write(data)
+    require(out.read_bytes() == data, "review output readback")
+    print(json.dumps({k: v for k, v in result.items() if k != "files"} | {"record_bytes": len(data), "record_sha256": sha(data)}, ensure_ascii=False))
+
+if __name__ == "__main__":
+    main()

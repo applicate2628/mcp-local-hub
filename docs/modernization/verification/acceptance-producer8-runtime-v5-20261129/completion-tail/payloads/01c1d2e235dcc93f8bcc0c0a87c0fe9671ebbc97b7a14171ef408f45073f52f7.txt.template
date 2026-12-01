@@ -1,0 +1,74 @@
+{
+  "schema": "final-producer-candidate-artifacts-v1",
+  "status": "DATA_PREPARED_NOT_BOUND_NOT_EXECUTED",
+  "revision": "source13-producer9-closed-producer7-donor-v1",
+  "base_manifest_sha256": "d2cf1c10dc0ee992c9d7b10ab85e8a187ad10312181be8f7fb9c7ecaa44d72b3",
+  "parent_manifest": {
+    "key": "producer-manifest",
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-source12-candidate-v1\\producer\\artifact-manifest.json",
+    "bytes": 2061,
+    "sha256": "d2cf1c10dc0ee992c9d7b10ab85e8a187ad10312181be8f7fb9c7ecaa44d72b3"
+  },
+  "files": [
+    {
+      "path": "acceptance-contract.json",
+      "bytes": 5645,
+      "sha256": "78b660ebf685b03f03390650365c8600f35741489313216870aa245214672a5a"
+    },
+    {
+      "path": "bind_final_producer_data.py",
+      "bytes": 12566,
+      "sha256": "34e28061b79c3ae2edca35d60ee86d678ba1d8e7bd093d634e827e71d0383d33"
+    },
+    {
+      "path": "build_final_products.ps1.in",
+      "bytes": 16989,
+      "sha256": "f112ce0dfab94538baf5e1626c5f39d68016c76366c2a863708de4b24c0e2b0f"
+    },
+    {
+      "path": "composition-templates.json",
+      "bytes": 24709,
+      "sha256": "ecf3e072b0cd8f0335f7a7e4b8615ac245f86f1c1dae12a8e22e7c16f4971b88"
+    },
+    {
+      "path": "copy_closed_final_caches.py",
+      "bytes": 13411,
+      "sha256": "78e1912e23e298717c4120f981b4bb11472b2d79b29e05c80928fcbc9e0b4561"
+    },
+    {
+      "path": "launch_final_product_helper.ps1",
+      "bytes": 3733,
+      "sha256": "985649449d6953b382fc03b28266853c6837a21dcacc3d694bd5ee4200c9d982"
+    },
+    {
+      "path": "prepare_final_inputs.py.in",
+      "bytes": 12925,
+      "sha256": "96ed54e081939292f09a245b52f8b443a089e2622391ef0367ec45ae4a5b935e"
+    },
+    {
+      "path": "private_producer_scope.py",
+      "bytes": 12544,
+      "sha256": "b43e54876c57154a996aab2790154273644bd76002e48ab32df64822b0be8318"
+    },
+    {
+      "path": "README.md",
+      "bytes": 4263,
+      "sha256": "c7e95697a61b23af68a02dd57985cc54e9020aa55d4d01545d1c90e9dcde6c11"
+    },
+    {
+      "path": "semantic-change-inventory.json",
+      "bytes": 21007,
+      "sha256": "16616f759e4e8c530937f95b3fb341fd7e60c826d5a94ded1bbf3cc7d107372f"
+    },
+    {
+      "path": "source-binding.request.template.json",
+      "bytes": 971,
+      "sha256": "83430051aff94dbea33e5ee10b320c19134da221643cde806ecb371e2145f7d5"
+    },
+    {
+      "path": "source12-producer8-to-source13-producer9.patch",
+      "bytes": 31085,
+      "sha256": "6bc9657f65d1c298af87a62ee2143ead165922e1ee61ef93f74344e107a2d2dc"
+    }
+  ]
+}

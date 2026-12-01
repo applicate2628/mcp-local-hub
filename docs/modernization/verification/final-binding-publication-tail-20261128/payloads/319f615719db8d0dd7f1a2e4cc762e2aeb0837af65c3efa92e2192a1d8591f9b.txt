@@ -1,0 +1,21 @@
+{
+  "schema": "portable-final-source-freeze-candidate-manifest-v1",
+  "status": "DATA_CANDIDATE_NOT_EXECUTED",
+  "files": [
+    {
+      "path": "freeze_portable_final_source.ps1",
+      "bytes": 10257,
+      "sha256": "5abb135f35eb2db09bc6553305ab8918dcd52ffe0f31b1aef0ba2dc7349e35ee"
+    },
+    {
+      "path": "portable-final-source-freeze.json",
+      "bytes": 2437,
+      "sha256": "0fbf44490c216998778d412c1405e02817dfc566430adc60bffa928fd32d1349"
+    },
+    {
+      "path": "README.md",
+      "bytes": 4273,
+      "sha256": "316cd082a1d7370320c316b1cc0bcbd888ab011251102364faaa90355c88b825"
+    }
+  ]
+}

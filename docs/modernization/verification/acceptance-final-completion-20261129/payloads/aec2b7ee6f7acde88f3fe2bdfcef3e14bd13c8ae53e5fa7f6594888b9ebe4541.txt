@@ -1,0 +1,23 @@
+{
+  "binding_sha256": "a6d27ea9184a8014caf905f3bf2ead54d2acdcf8392c1855fe8fab3846d5a8d9",
+  "full_acceptance_pass": false,
+  "generated": {
+    "launch_full_final_original.ps1": {
+      "bytes": 3776,
+      "sha256": "9a7ca1ef235d294a2cb22315411ceb1d4d4773c7efe92734015353d6bd1183c6"
+    },
+    "receive_full_final_closed.py": {
+      "bytes": 57800,
+      "sha256": "81c58d0dbd73ef5d16bbc2887a0bb87c82eaa7a9ef817c155ce78692f96012db"
+    }
+  },
+  "mandatory_observations": 44,
+  "maximum_temp_child_length": 31,
+  "native_commands_started": false,
+  "reviewed_utc": "2026-11-29T04:19:08.374892+00:00",
+  "runtime_manifest_sha256": "1ef4777acf9383676cf9675eed69de8f09adbfbd1daf8137243ecf5245e5202f",
+  "schema": "runtime7-root-delivery-data-review-v1",
+  "source_commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+  "source_tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+  "status": "EXACT_ORIGINAL_OUTER_AND_RECEIVER_REVIEWED"
+}

@@ -1,0 +1,29 @@
+ .../cli-helper-dispatch-2026-11-21/README.md       | 123 ----------
+ .../cli-evidence.zip                               | Bin 861392 -> 0 bytes
+ .../source-inputs.json                             |  65 ------
+ internal/api/attach_client_apply.go                |  10 +-
+ internal/api/attach_client_plan_windows_test.go    |  22 +-
+ internal/api/default_client_scope_test.go          |   1 +
+ internal/api/install_hub_reconcile_test.go         |   1 +
+ .../api/install_parsed_manifest_lane_b_test.go     |   4 +-
+ internal/api/install_parsed_manifest_test.go       |  89 ++++----
+ internal/api/install_test.go                       | 250 ++++++++++++---------
+ .../attach_client_real_supervisor_windows_test.go  |   2 +-
+ internal/cli/migrate_serena_test.go                |   4 +-
+ .../cli/process_identity_match_windows_test.go     |  79 +++++--
+ internal/cli/settings_registry_test.go             |   5 +
+ .../cli/supervise_prespawn_binary_gate_test.go     |  19 +-
+ internal/cli/supervise_reconcile_ipc_test.go       |   9 +-
+ internal/cli/supervise_respawn_arm_gen_test.go     |  29 ++-
+ internal/cli/supervise_test.go                     | 121 ++++------
+ .../cli/supervisor_controller_orphan_reap_test.go  |  13 +-
+ ...rvisor_launch_successor_runtime_windows_test.go |   2 +-
+ .../cli/supervisor_spawn_breakaway_windows_test.go |   6 +-
+ internal/cli/upgrade_gui_fence_windows_test.go     |   4 +-
+ .../upgrade_gui_qualified_fixture_windows_test.go  |  51 ++++-
+ ...nonical_entry_gui_native_replay_windows_test.go |   2 +-
+ ...dows_product_preflight_original_windows_test.go |   2 +-
+ internal/cli/workspace_cmd_test.go                 |  14 +-
+ internal/process/jobobject_windows_test.go         |  48 ++++
+ .../process/run_strictly_contained_windows_test.go |  79 +++++--
+ 28 files changed, 536 insertions(+), 518 deletions(-)

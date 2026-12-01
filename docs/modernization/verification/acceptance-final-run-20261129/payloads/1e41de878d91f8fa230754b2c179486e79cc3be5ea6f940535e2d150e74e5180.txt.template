@@ -1,0 +1,57 @@
+{
+  "schema": "independent-source-freeze-candidate-v3",
+  "status": "DATA_PREPARED_NOT_EXECUTED",
+  "revision": "src11-stage59-fresh-d-only-source",
+  "base_candidate_manifest": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-freeze-candidate-v2\\artifact-manifest.json",
+    "bytes": 763,
+    "sha256": "3089383369f8ca59a7bc7ec4a84f1fe19aefc5fca34916b07d3e4a494ccc7e14"
+  },
+  "source_commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+  "source_tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+  "source_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\src11",
+  "expected_files": 4891,
+  "expected_total_bytes": 225267759,
+  "checkout_stage": "cache-acceptance-stage-20261128-v59",
+  "checkout_audit_sha256": null,
+  "freeze_output": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v3",
+  "bound_output": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-freeze-bound-v3",
+  "files": [
+    {
+      "path": "checkout-stage59.json",
+      "bytes": 3027,
+      "sha256": "97514ebfb4aac6a7fcef274e181e66077d58ef7b0687a79b1e81fff4ebf22de6"
+    },
+    {
+      "path": "compose_source_checkout_stage59.ps1",
+      "bytes": 3102,
+      "sha256": "33b2f6f9368da392108464a953252b06a5aec88ed2be9dbb951153c9e151c47e"
+    },
+    {
+      "path": "freeze_independent_source.ps1.in",
+      "bytes": 12026,
+      "sha256": "b13c637d5ba3b407e96e5373be417ddde6dfa4e734c5c9cf960a0813ace9a393"
+    },
+    {
+      "path": "independent-source-freeze.json",
+      "bytes": 2454,
+      "sha256": "8cc694e31d09418b654222e6755cde8742869dba9e2023323fe322f9e8b86220"
+    },
+    {
+      "path": "README.md",
+      "bytes": 6926,
+      "sha256": "99805fb9d8c28791105975e1ea9baea4815a6f29c5efeaa1391bb546e89a530b"
+    },
+    {
+      "path": "source-provenance.json",
+      "bytes": 11020,
+      "sha256": "72c43a283dd7dfd0a58e14fdf807ad9e2198c96c66720042b577ab4ef5340fb8"
+    }
+  ],
+  "reviewed": false,
+  "launch_ready": false,
+  "prepared_code_executed": false,
+  "native_commands_started": false,
+  "source_or_cache_or_runtime_payload_read": false,
+  "exact_operational_forward_reverse_derivations": 4
+}

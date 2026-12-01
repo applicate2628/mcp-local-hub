@@ -1,0 +1,329 @@
+{
+  "schema": "source13-c-frontend-stage70-root-acceptance-v1",
+  "status": "PASS",
+  "physical_complete": true,
+  "scope": "SCOPED_REAL_C_FRONTEND_INTEGRATION_NOT_FULL_ACCEPTANCE",
+  "config": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-c-frontend-stage70-config-v1.json",
+    "bytes": 25842,
+    "sha256": "c4006913d858fa571830d172fdc6a0fc1dd674da41c6885cdd0c2dc773622566"
+  },
+  "controls": [
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v70\\receipt.json",
+      "bytes": 106784,
+      "sha256": "292b8add24d8b1755e79c8d763eebe6f35fb55a93031f569e09d6fa5f426244f"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v70\\root-receiving.json",
+      "bytes": 242,
+      "sha256": "df5c35efd031c3e2289d269098555e174ca99c28c92b26522a33818673c71eea"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\cache-acceptance-stage-20261128-v70-outer-original.json",
+      "bytes": 482,
+      "sha256": "d8d010d63dd47f00224590fb2edf3949dd54fdeef75a98da81e3f3b5283f9582"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v70\\independent-root-data-audit.json",
+      "bytes": 16702,
+      "sha256": "4d9caea33769a37d5b9ea813b9c3203bf3d12a82a65dd8cbae8582ca329fd028"
+    }
+  ],
+  "original_commands": 10,
+  "original_captures": 20,
+  "original_controller_exit": 0,
+  "original_outer_exit": 0,
+  "rdc_original_pid": 473524,
+  "original_outer_pid": 206724,
+  "receiving_rdc_pid": 54212,
+  "receiving_console_state": "FINISHED_EXIT_0",
+  "root_seconds": 40.17934459995013,
+  "source_head": "e7d8ad888689cc76d5fd51bbd27601a3e4d764b0",
+  "source_mutation": false,
+  "exact_before_after_blobs": 14,
+  "exact_before_after_status_paths": 11,
+  "exact_committed_index_entries": 4891,
+  "committed_index": {
+    "bytes": 591671,
+    "sha256": "8591b10d5a4f65d5e4a6d35781ba9f87f7743edbd282506d90e890fdbb225a5f"
+  },
+  "index_staged_changes": false,
+  "source_postchecks_completed": true,
+  "all_original_native_and_io_closed": true,
+  "all_original_readers_joined": true,
+  "no_timeouts": true,
+  "all_captures_complete_and_exact": true,
+  "all_observed_files_unchanged": true,
+  "observed_files": {
+    "internal/api/state_dacl_repair_windows_test.go": "c3dd3d6d9a122fa89084b7b670b6f1c7cb98a961a1ac4e00a3775cab0d473a8c",
+    "internal/api/supervisor_intent_build_test.go": "1937f39fc9a65c581afe427e084fc5f83828bcc7a42da71e9bc695bdc6db0377",
+    "internal/gui/supervisor_restart_spawn_windows_test.go": "950a9c3814b3cb58377e69e7a793b34e2092601780bde774534c19abba0db083",
+    "internal/api/daemon_intent_test.go": "ceba159caaaa4a8ac44be854442b11e4a8ca29ffde61afde0c4dab98f46681e7",
+    "internal/api/manifest_test_remote_test.go": "9651552f70571e82c740892eb50aaa79340656b557bce8c77a4b5e11e621e786",
+    "internal/api/serena_intent_repair.go": "a23e0c103aab1a7998ec55baac4d4ae498ff6cec70a45e2e55db50104d727406",
+    "internal/api/serena_intent_repair_test.go": "14a334c7cce268fbfda1cc5043456a8571a39d1c9a39aebad4c6fe63f8b0abf9",
+    "internal/api/serena_intent_repair_native_root_windows_test.go": "b095fc63b9dc1f72ad9cc70f68f970180d6df928ca3865798ef666f4293697c0",
+    "internal/api/secrets_init_recovery.go": "29990a13b5d5394711cfc92b8eae993eea92a551c762198684f6b6d8a5556691",
+    "internal/api/supervisor_intent_lock_ownership_test.go": "0f100bffe5b6b6174eee06132bfd7246874ab6b9ab32476d237fc605cd02872c",
+    "internal/api/secrets_init_recovery_test.go": "3df1c8d5abf2d36ea74e0fe0ac93df7e2c51ef9545c8fd58efe5fa51d8972d1c",
+    "internal/daemon/cst_direct_frontend_e2e_windows_test.go": "62fa983625f042a9adb632671e42c37443745a81d687815ecbe01474ad7e0e97",
+    "servers/electromagnetics-mcp/native/cst-runtime/build_test_frontend.ps1": "dcfbd6de04040ea835acdb6e552cdb11a9ba8e8b2134572def75977b4620693d",
+    "servers/electromagnetics-mcp/native/cst-runtime/mcphub_cst_runtime.c": "af793a2656e09c5f2646078938688d7a8f199194b69682724e7d3966498ea041",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\c-frontend-minimal-environment-candidate-v1\\input-manifest.json": "57faa8b26a0f0076af53e07301a10e545ecbb7be2642c5935fb5e1c1eab8ae8b",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\c-frontend-minimal-environment-candidate-v1\\run-c-frontend-minimal.ps1": "34f5c0ba241394ad5e245d5d4f42e3c2afa674d7d97ac5a36b307bd29b0960f1",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\c-frontend-minimal-environment-candidate-v1\\exact-environment.json": "562b8b65d2090b91da905949cd78b36a732e28deaee9e1a6f1d9e51d0fa5b85d",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\c-frontend-minimal-environment-candidate-v1\\README.md": "1c38969b5ad0fbb11be892ae04f8333490e5c9231390095970f35c43ec77922d",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-stage68-failed-original-root-receiving-v1.json": "e8d7e26e9cb4e92ef6e0ee8557701e1d847164dd231ee2db8607a094ef1a86ed",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-vswhere-stage67-root-acceptance-v1.json": "937c42e1dee533755dd0eeceabfe14beb454034713332c23b7a1fbaa3043021e",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-stage69-format-diagnostic-failed-original-receiving-v1.json": "80ab654c69d137192786c80e47e6b62c2ca2bbb618fc86cb60b18b56bbf27994"
+  },
+  "test": {
+    "name": "TestCstDirectFrontendCrossesGoCapabilityAndFixedLocalPipe",
+    "status": "PASS",
+    "skipped": false,
+    "argv": [
+      "go",
+      "test",
+      "-v",
+      "-count=1",
+      "-timeout",
+      "5m",
+      "-run",
+      "^TestCstDirectFrontendCrossesGoCapabilityAndFixedLocalPipe$",
+      "./internal/daemon"
+    ],
+    "test_seconds": 9.89,
+    "package_seconds": 11.456,
+    "native_step_seconds": 38.24920930003282,
+    "stdout": {
+      "command_index": 4,
+      "stream": "stdout",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v70\\source13-c70-real-frontend-minimal-environment.stdout.txt",
+      "bytes": 192,
+      "sha256": "063c99220aaf72f2e71035493a0500044a1fc8cbab0eae6d60eaea49491a7986"
+    },
+    "stderr": {
+      "command_index": 4,
+      "stream": "stderr",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v70\\source13-c70-real-frontend-minimal-environment.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "source_review_basis": [
+      {
+        "path": "internal/daemon/cst_direct_frontend_e2e_windows_test.go",
+        "bytes": 4446,
+        "sha256": "62fa983625f042a9adb632671e42c37443745a81d687815ecbe01474ad7e0e97",
+        "git_blob": "4b45825727b905251bf97a27b92101e33ee3e71b"
+      },
+      {
+        "path": "servers/electromagnetics-mcp/native/cst-runtime/build_test_frontend.ps1",
+        "bytes": 4689,
+        "sha256": "dcfbd6de04040ea835acdb6e552cdb11a9ba8e8b2134572def75977b4620693d",
+        "git_blob": "73b5d6600ab543382853d84c39c2bf915e6b5e71"
+      },
+      {
+        "path": "servers/electromagnetics-mcp/native/cst-runtime/mcphub_cst_runtime.c",
+        "bytes": 11200,
+        "sha256": "af793a2656e09c5f2646078938688d7a8f199194b69682724e7d3966498ea041",
+        "git_blob": "f9ccccee7be31dc0e61725a2df201e050ca3bdbf"
+      }
+    ],
+    "compiler_and_linker_source_path_exercised": true,
+    "capability_bytes": 32,
+    "capability_hash_checked_against_go_enrollment": true
+  },
+  "environment": {
+    "candidate_manifest": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\c-frontend-minimal-environment-candidate-v1\\input-manifest.json",
+      "bytes": 17846,
+      "sha256": "57faa8b26a0f0076af53e07301a10e545ecbb7be2642c5935fb5e1c1eab8ae8b"
+    },
+    "child_keys": 32,
+    "environment_cleared_before_original_go_start": true,
+    "program_data": "@@RECOVERY_FINAL_PROGRAM_DATA_ROOT_JSON@@",
+    "temp_and_profile_paths_on_D": true,
+    "private_path_prefix_reused_after_stage69_closed": true,
+    "go_network": "GOPROXY=off; GOSUMDB=off; GOTOOLCHAIN=local",
+    "original_native_guard_unchanged": true
+  },
+  "cache": {
+    "original_consumer_closed": true,
+    "qualifies_next_sequential_consumer_only": true,
+    "no_held_r12_cache_access": true,
+    "gomodcache": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\source12-focused-inputs-v1\\private\\go-mod",
+    "gocache": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\go-build"
+  },
+  "historical_stage69": {
+    "status": "FAIL/CLOSED",
+    "commands": 5,
+    "captures": 10,
+    "format_diff_exit": 1,
+    "c_test_started": false,
+    "root_receiving": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-stage69-format-diagnostic-failed-original-receiving-v1.json",
+      "bytes": 7548,
+      "sha256": "80ab654c69d137192786c80e47e6b62c2ca2bbb618fc86cb60b18b56bbf27994",
+      "original_status": "FAIL/CLOSED",
+      "physical_complete": true,
+      "commands": 5,
+      "captures": 10,
+      "c_frontend_test_started": false
+    }
+  },
+  "captures": [
+    {
+      "command_index": 0,
+      "stream": "stdout",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v70\\head.stdout.txt",
+      "bytes": 41,
+      "sha256": "c54786bba18d0f855ec0f0523a64c90793b08c47b9970d1dd3a2b320a66c00bf"
+    },
+    {
+      "command_index": 0,
+      "stream": "stderr",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v70\\head.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 1,
+      "stream": "stdout",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v70\\source13-c70-poststage68-source-blobs.stdout.txt",
+      "bytes": 574,
+      "sha256": "d4c5b2338cb1ac73db588cdad83a834a8f33dd989dfa8b1182e4931ac3492127"
+    },
+    {
+      "command_index": 1,
+      "stream": "stderr",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v70\\source13-c70-poststage68-source-blobs.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 2,
+      "stream": "stdout",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v70\\source13-c70-pre-source-status.stdout.txt",
+      "bytes": 532,
+      "sha256": "ca7acfd91b166e7b2a29f451e204dcaa5e9cb2dbf183c8a5558cc1c544e9219d"
+    },
+    {
+      "command_index": 2,
+      "stream": "stderr",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v70\\source13-c70-pre-source-status.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 3,
+      "stream": "stdout",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v70\\source13-c70-pre-index-clean.stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 3,
+      "stream": "stderr",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v70\\source13-c70-pre-index-clean.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 4,
+      "stream": "stdout",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v70\\source13-c70-real-frontend-minimal-environment.stdout.txt",
+      "bytes": 192,
+      "sha256": "063c99220aaf72f2e71035493a0500044a1fc8cbab0eae6d60eaea49491a7986"
+    },
+    {
+      "command_index": 4,
+      "stream": "stderr",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v70\\source13-c70-real-frontend-minimal-environment.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 5,
+      "stream": "stdout",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v70\\source13-c70-final-source-blobs.stdout.txt",
+      "bytes": 574,
+      "sha256": "d4c5b2338cb1ac73db588cdad83a834a8f33dd989dfa8b1182e4931ac3492127"
+    },
+    {
+      "command_index": 5,
+      "stream": "stderr",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v70\\source13-c70-final-source-blobs.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 6,
+      "stream": "stdout",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v70\\source13-c70-final-status.stdout.txt",
+      "bytes": 532,
+      "sha256": "ca7acfd91b166e7b2a29f451e204dcaa5e9cb2dbf183c8a5558cc1c544e9219d"
+    },
+    {
+      "command_index": 6,
+      "stream": "stderr",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v70\\source13-c70-final-status.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 7,
+      "stream": "stdout",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v70\\source13-c70-final-index.stdout.txt",
+      "bytes": 591671,
+      "sha256": "8591b10d5a4f65d5e4a6d35781ba9f87f7743edbd282506d90e890fdbb225a5f"
+    },
+    {
+      "command_index": 7,
+      "stream": "stderr",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v70\\source13-c70-final-index.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 8,
+      "stream": "stdout",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v70\\source13-c70-final-head.stdout.txt",
+      "bytes": 41,
+      "sha256": "c54786bba18d0f855ec0f0523a64c90793b08c47b9970d1dd3a2b320a66c00bf"
+    },
+    {
+      "command_index": 8,
+      "stream": "stderr",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v70\\source13-c70-final-head.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 9,
+      "stream": "stdout",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v70\\source13-c70-final-index-clean.stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 9,
+      "stream": "stderr",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v70\\source13-c70-final-index-clean.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "limits": {
+    "full_acceptance": false,
+    "two_full_commands_pass": false,
+    "required44_completed": false,
+    "negative_executed": false,
+    "source_committed_after_stage68": false,
+    "publication": false,
+    "production_provisioning_proved": false,
+    "held_source12_or_cli_access": false,
+    "guard_ack_or_timeout_changed": false
+  },
+  "reviewed_utc": "2026-11-29T12:31:04.290Z"
+}

@@ -1,0 +1,750 @@
+{
+  "schema": "producer-source12-exact-data-derivation-v1",
+  "status": "DATA_PREPARED_NOT_BOUND_NOT_EXECUTED",
+  "producer_parent": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v8\\artifact-manifest.json",
+    "bytes": 2220,
+    "sha256": "42025205396cbf624ab71fcb45b7d366e74f6fca3a7473f95aab31acd47c3877"
+  },
+  "donor_copier_parent": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v4\\copy_closed_final_caches.py",
+    "bytes": 13399,
+    "sha256": "adceb994a1e129bb3e3c78a82b4c174cc02e8390af0971cc2916505f968d204c"
+  },
+  "derivations": [
+    {
+      "file": "private_producer_scope.py",
+      "parent": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v8\\private_producer_scope.py",
+        "bytes": 12544,
+        "sha256": "1dfd056b610f30b6e84e6603b8cbf5ecc190a9e01afbadf59ef12dee87bb4504"
+      },
+      "afterimage": {
+        "bytes": 12544,
+        "sha256": "e6975a8b243620988f998cfa9625b975c86e7af5a2daba72cd747e6dff46fe3a"
+      },
+      "literal_substitutions": [
+        {
+          "from": "final-product-helper-inputs-v7",
+          "to": "final-product-helper-inputs-v8",
+          "occurrences": 1,
+          "old_character_offsets": [
+            1297
+          ],
+          "new_character_offsets": [
+            1297
+          ]
+        },
+        {
+          "from": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\src11",
+          "to": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\src12",
+          "occurrences": 1,
+          "old_character_offsets": [
+            1354
+          ],
+          "new_character_offsets": [
+            1354
+          ]
+        }
+      ],
+      "forward_and_reverse_exact": true
+    },
+    {
+      "file": "copy_closed_final_caches.py",
+      "parent": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v4\\copy_closed_final_caches.py",
+        "bytes": 13399,
+        "sha256": "adceb994a1e129bb3e3c78a82b4c174cc02e8390af0971cc2916505f968d204c"
+      },
+      "afterimage": {
+        "bytes": 13411,
+        "sha256": "328e76b31434e207c649c3149e65ded759adabbeefbcb1c5af1de0bc745d3e1d"
+      },
+      "literal_substitutions": [
+        {
+          "from": "RUNTIME_OUTPUT = Path(r\"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\")",
+          "to": "RUNTIME_OUTPUT = TASK / \"final-product-helper-inputs-v8\"",
+          "occurrences": 1,
+          "old_character_offsets": [
+            426
+          ],
+          "new_character_offsets": [
+            426
+          ]
+        },
+        {
+          "from": "new output must be the exact approved fresh r11/full-final-v4 runtime owner",
+          "to": "new output must be the exact approved fresh final-product-helper-inputs-v8 producer owner",
+          "occurrences": 1,
+          "old_character_offsets": [
+            4674
+          ],
+          "new_character_offsets": [
+            4674
+          ]
+        }
+      ],
+      "forward_and_reverse_exact": true
+    },
+    {
+      "file": "prepare_final_inputs.py.in",
+      "parent": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v8\\prepare_final_inputs.py.in",
+        "bytes": 12909,
+        "sha256": "77ee7f230c18e816d6a4d348e86fb0ed520a37d0fb967eb5bed3489b9f791667"
+      },
+      "afterimage": {
+        "bytes": 12925,
+        "sha256": "a33c058db5ae374b86c951c08a91f650f9b4045563ed6b1e48234a802b03810c"
+      },
+      "literal_substitutions": [
+        {
+          "from": "CANDIDATE = TASK / \"inputs-successor33-v1\" / \"producer-final-candidate-v8\"",
+          "to": "CANDIDATE = TASK / \"inputs-successor33-v1\" / \"producer-source12-candidate-v1\" / \"producer\"",
+          "occurrences": 1,
+          "old_character_offsets": [
+            389
+          ],
+          "new_character_offsets": [
+            389
+          ]
+        },
+        {
+          "from": "producer-final-bound-v7",
+          "to": "producer-final-bound-v8",
+          "occurrences": 1,
+          "old_character_offsets": [
+            522
+          ],
+          "new_character_offsets": [
+            522
+          ]
+        },
+        {
+          "from": "final-product-helper-inputs-v7",
+          "to": "final-product-helper-inputs-v8",
+          "occurrences": 1,
+          "old_character_offsets": [
+            605
+          ],
+          "new_character_offsets": [
+            605
+          ]
+        },
+        {
+          "from": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\src11",
+          "to": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\src12",
+          "occurrences": 1,
+          "old_character_offsets": [
+            562
+          ],
+          "new_character_offsets": [
+            562
+          ]
+        }
+      ],
+      "forward_and_reverse_exact": true
+    },
+    {
+      "file": "build_final_products.ps1.in",
+      "parent": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v8\\build_final_products.ps1.in",
+        "bytes": 16989,
+        "sha256": "f112ce0dfab94538baf5e1626c5f39d68016c76366c2a863708de4b24c0e2b0f"
+      },
+      "afterimage": {
+        "bytes": 16989,
+        "sha256": "f112ce0dfab94538baf5e1626c5f39d68016c76366c2a863708de4b24c0e2b0f"
+      },
+      "literal_substitutions": [],
+      "forward_and_reverse_exact": true
+    },
+    {
+      "file": "launch_final_product_helper.ps1",
+      "parent": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v8\\launch_final_product_helper.ps1",
+        "bytes": 3733,
+        "sha256": "c50b701c2e6e39d6b63122ce20c80f9ccfcca451c866f7b6b34e2def38d55158"
+      },
+      "afterimage": {
+        "bytes": 3733,
+        "sha256": "ea48e58f62d86180257b3f15595cc82c0a404cdb5db3f60823176cf965527150"
+      },
+      "literal_substitutions": [
+        {
+          "from": "producer-final-bound-v7",
+          "to": "producer-final-bound-v8",
+          "occurrences": 2,
+          "old_character_offsets": [
+            235,
+            351
+          ],
+          "new_character_offsets": [
+            235,
+            351
+          ]
+        },
+        {
+          "from": "final-product-helper-inputs-v7",
+          "to": "final-product-helper-inputs-v8",
+          "occurrences": 3,
+          "old_character_offsets": [
+            259,
+            375,
+            1587
+          ],
+          "new_character_offsets": [
+            259,
+            375,
+            1587
+          ]
+        }
+      ],
+      "forward_and_reverse_exact": true
+    },
+    {
+      "file": "bind_final_producer_data.py",
+      "parent": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v8\\bind_final_producer_data.py",
+        "bytes": 12550,
+        "sha256": "9864b3c2992c1ed8a63e7b7c1689d35eaf2ce3f4d78cbfb4d9a72bff2485a2f4"
+      },
+      "afterimage": {
+        "bytes": 12566,
+        "sha256": "307109d7b6608512ef0790e0f1ce90b09c1bd17a25db828949f1a066ec4cc5fa"
+      },
+      "literal_substitutions": [
+        {
+          "from": "CANDIDATE = TASK / \"inputs-successor33-v1\" / \"producer-final-candidate-v8\"",
+          "to": "CANDIDATE = TASK / \"inputs-successor33-v1\" / \"producer-source12-candidate-v1\" / \"producer\"",
+          "occurrences": 1,
+          "old_character_offsets": [
+            406
+          ],
+          "new_character_offsets": [
+            406
+          ]
+        },
+        {
+          "from": "producer-final-bound-v7",
+          "to": "producer-final-bound-v8",
+          "occurrences": 1,
+          "old_character_offsets": [
+            539
+          ],
+          "new_character_offsets": [
+            539
+          ]
+        },
+        {
+          "from": "final-product-helper-inputs-v7",
+          "to": "final-product-helper-inputs-v8",
+          "occurrences": 3,
+          "old_character_offsets": [
+            620,
+            10768,
+            12389
+          ],
+          "new_character_offsets": [
+            620,
+            10768,
+            12389
+          ]
+        },
+        {
+          "from": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src11",
+          "to": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12",
+          "occurrences": 1,
+          "old_character_offsets": [
+            580
+          ],
+          "new_character_offsets": [
+            580
+          ]
+        },
+        {
+          "from": "CACHE_RECEIVING = \"10e9c1435184514ba6eb16c93b1ddb549365f173adac75eda1760ac5aba8bb76\"",
+          "to": "CACHE_RECEIVING = \"b5061397c6ae00af40662c127917bc453123db3152910f20e4e6117dfd5f147a\"",
+          "occurrences": 1,
+          "old_character_offsets": [
+            652
+          ],
+          "new_character_offsets": [
+            652
+          ]
+        }
+      ],
+      "forward_and_reverse_exact": true
+    },
+    {
+      "file": "acceptance-contract.json",
+      "parent": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v8\\acceptance-contract.json",
+        "bytes": 5637,
+        "sha256": "256ceb780ede1aec92f0de4fbf2ffd4a73549988408874f88cb80400a205cc1e"
+      },
+      "afterimage": {
+        "bytes": 5641,
+        "sha256": "89d3ca5e6fe30363ab41d33734cff545859905f389539ac8263c023f99447f6c"
+      },
+      "literal_substitutions": [
+        {
+          "from": "Fresh D-only run r11 and temporary p0 scopes; old r7/r8/r9/r10 owners and payloads forbidden",
+          "to": "Fresh D-only run r12 and temporary p1 scopes; old r7/r8/r9/r10/r11 owners and payloads forbidden",
+          "occurrences": 1,
+          "old_character_offsets": [
+            5109
+          ],
+          "new_character_offsets": [
+            5109
+          ]
+        }
+      ],
+      "forward_and_reverse_exact": true
+    },
+    {
+      "file": "source-binding.request.template.json",
+      "parent": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v8\\source-binding.request.template.json",
+        "bytes": 1047,
+        "sha256": "c130aed94b60ca4e8c74f9796fe4e1e4e108b9594a1956f50d4782ea2e134194"
+      },
+      "afterimage": {
+        "bytes": 1047,
+        "sha256": "44d7188274d319c1490c40139d3c4cf07b2906af66a68a8c23ada164fd24cc83"
+      },
+      "literal_substitutions": [
+        {
+          "from": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\src11",
+          "to": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\src12",
+          "occurrences": 1,
+          "old_character_offsets": [
+            130
+          ],
+          "new_character_offsets": [
+            130
+          ]
+        },
+        {
+          "from": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+          "to": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+          "occurrences": 1,
+          "old_character_offsets": [
+            176
+          ],
+          "new_character_offsets": [
+            176
+          ]
+        },
+        {
+          "from": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+          "to": "150e7f079b0133d9436f8bc03f4256b3be1ef195",
+          "occurrences": 1,
+          "old_character_offsets": [
+            237
+          ],
+          "new_character_offsets": [
+            237
+          ]
+        },
+        {
+          "from": "source-independent-final-binding-v3",
+          "to": "source-independent-final-binding-v4",
+          "occurrences": 3,
+          "old_character_offsets": [
+            417,
+            623,
+            824
+          ],
+          "new_character_offsets": [
+            417,
+            623,
+            824
+          ]
+        },
+        {
+          "from": "10e9c1435184514ba6eb16c93b1ddb549365f173adac75eda1760ac5aba8bb76",
+          "to": "b5061397c6ae00af40662c127917bc453123db3152910f20e4e6117dfd5f147a",
+          "occurrences": 1,
+          "old_character_offsets": [
+            979
+          ],
+          "new_character_offsets": [
+            979
+          ]
+        }
+      ],
+      "forward_and_reverse_exact": true
+    },
+    {
+      "file": "composition-templates.json",
+      "parent": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v8\\composition-templates.json",
+        "bytes": 24399,
+        "sha256": "1d2744e68686bccc710664c93d080eee6e26323e204366c4b6f60b06dec556f9"
+      },
+      "afterimage": {
+        "bytes": 24846,
+        "sha256": "459d5ace0edfd3cbc3c6084b6f21ac5d61a0bf90dc1281297083ac8a335ef720"
+      },
+      "literal_substitutions": [
+        {
+          "from": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\inputs-successor33-v1\\\\producer-final-candidate-v8",
+          "to": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\inputs-successor33-v1\\\\producer-source12-candidate-v1\\\\producer",
+          "occurrences": 4,
+          "old_character_offsets": [
+            73,
+            3570,
+            14154,
+            14670
+          ],
+          "new_character_offsets": [
+            73,
+            3583,
+            14180,
+            14709
+          ]
+        },
+        {
+          "from": "producer-final-bound-v7",
+          "to": "producer-final-bound-v8",
+          "occurrences": 12,
+          "old_character_offsets": [
+            287,
+            1042,
+            3215,
+            3437,
+            15544,
+            15726,
+            20434,
+            20599,
+            21234,
+            21399,
+            22034,
+            22218
+          ],
+          "new_character_offsets": [
+            287,
+            1042,
+            3215,
+            3437,
+            15544,
+            15726,
+            20434,
+            20599,
+            21234,
+            21399,
+            22034,
+            22218
+          ]
+        },
+        {
+          "from": "final-product-helper-inputs-v7",
+          "to": "final-product-helper-inputs-v8",
+          "occurrences": 32,
+          "old_character_offsets": [
+            424,
+            884,
+            1229,
+            1338,
+            1566,
+            1696,
+            2593,
+            6022,
+            6159,
+            6275,
+            6402,
+            6532,
+            6662,
+            8146,
+            8668,
+            9136,
+            9302,
+            9559,
+            9731,
+            9856,
+            10448,
+            10564,
+            10683,
+            10807,
+            13838,
+            14925,
+            16373,
+            16975,
+            17537,
+            18127,
+            18739,
+            19338
+          ],
+          "new_character_offsets": [
+            424,
+            884,
+            1229,
+            1338,
+            1566,
+            1696,
+            2593,
+            6022,
+            6159,
+            6275,
+            6402,
+            6532,
+            6662,
+            8146,
+            8668,
+            9136,
+            9302,
+            9559,
+            9731,
+            9856,
+            10448,
+            10564,
+            10683,
+            10807,
+            13838,
+            14925,
+            16373,
+            16975,
+            17537,
+            18127,
+            18739,
+            19338
+          ]
+        },
+        {
+          "from": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\src11",
+          "to": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\src12",
+          "occurrences": 14,
+          "old_character_offsets": [
+            331,
+            550,
+            1408,
+            2413,
+            4198,
+            16508,
+            17076,
+            17660,
+            18259,
+            18877,
+            19469,
+            19984,
+            20783,
+            21583
+          ],
+          "new_character_offsets": [
+            331,
+            550,
+            1408,
+            2413,
+            4198,
+            16508,
+            17076,
+            17660,
+            18259,
+            18877,
+            19469,
+            19984,
+            20783,
+            21583
+          ]
+        },
+        {
+          "from": "1dfd056b610f30b6e84e6603b8cbf5ecc190a9e01afbadf59ef12dee87bb4504",
+          "to": "e6975a8b243620988f998cfa9625b975c86e7af5a2daba72cd747e6dff46fe3a",
+          "occurrences": 1,
+          "old_character_offsets": [
+            3747
+          ],
+          "new_character_offsets": [
+            3747
+          ]
+        },
+        {
+          "from": "copy_closed_trace42_caches.py",
+          "to": "copy_closed_final_caches.py",
+          "occurrences": 2,
+          "old_character_offsets": [
+            14299,
+            14828
+          ],
+          "new_character_offsets": [
+            14299,
+            14826
+          ]
+        },
+        {
+          "from": "c9867d343bfc0192fcc9fb673caffef487b8a554358feb9d233aafb1486870dc",
+          "to": "328e76b31434e207c649c3149e65ded759adabbeefbcb1c5af1de0bc745d3e1d",
+          "occurrences": 1,
+          "old_character_offsets": [
+            14348
+          ],
+          "new_character_offsets": [
+            14348
+          ]
+        },
+        {
+          "from": "    \"cache_handoff\": {\n      \"status\": \"LATEST_CLOSED_CONSUMER_BOUND_FINAL_SOURCE_NOT_BOUND\",\n      \"source\": \"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\cli-focused59f-baseline-v2\\\\private\",\n      \"destination\": \"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\final-product-helper-inputs-v8\\\\private\",\n      \"last_consumer_receiving\": {\n        \"path\": \"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\functional-route-20261126\\\\runs\\\\cache-acceptance-stage-20261128-v42\\\\independent-trace3-data.json\",\n        \"sha256\": \"10e9c1435184514ba6eb16c93b1ddb549365f173adac75eda1760ac5aba8bb76\"\n      },\n      \"copier\": {\n        \"path\": \"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\inputs-successor33-v1\\\\producer-source12-candidate-v1\\\\producer\\\\copy_closed_final_caches.py\",\n        \"sha256\": \"328e76b31434e207c649c3149e65ded759adabbeefbcb1c5af1de0bc745d3e1d\"\n      },\n      \"qualification_transferred\": false\n    }",
+          "to": "    \"cache_handoff\": {\n      \"status\": \"EXACT_CLOSED_PRODUCER_DONOR_BOUND_FINAL_SOURCE_NOT_BOUND\",\n      \"source\": \"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\final-product-helper-inputs-v7\\\\private\",\n      \"destination\": \"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\final-product-helper-inputs-v8\\\\private\",\n      \"last_consumer_receiving\": {\n        \"path\": \"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\inputs-successor33-v1\\\\producer-final-bound-v7\\\\final-product-helper-inputs-v7-root-receiving.json\",\n        \"sha256\": \"b5061397c6ae00af40662c127917bc453123db3152910f20e4e6117dfd5f147a\"\n      },\n      \"copier\": {\n        \"path\": \"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\inputs-successor33-v1\\\\producer-source12-candidate-v1\\\\producer\\\\copy_closed_final_caches.py\",\n        \"sha256\": \"328e76b31434e207c649c3149e65ded759adabbeefbcb1c5af1de0bc745d3e1d\"\n      },\n      \"qualification_transferred\": false\n    }",
+          "occurrences": 1,
+          "old_character_offsets": [
+            13559
+          ],
+          "new_character_offsets": [
+            13559
+          ]
+        },
+        {
+          "from": "10e9c1435184514ba6eb16c93b1ddb549365f173adac75eda1760ac5aba8bb76",
+          "to": "115ce37f4cb750a01ad1d82c22646dc46d687df64b0973cf1c7d796693a9a1bf",
+          "occurrences": 2,
+          "old_character_offsets": [
+            15010,
+            23134
+          ],
+          "new_character_offsets": [
+            15010,
+            23134
+          ]
+        },
+        {
+          "from": "  \"closed_cache_controls\": {\n    \"audit\": [\n      \"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\functional-route-20261126\\\\runs\\\\cache-acceptance-stage-20261128-v42\\\\independent-trace3-data.json\",\n      \"115ce37f4cb750a01ad1d82c22646dc46d687df64b0973cf1c7d796693a9a1bf\"\n    ],\n    \"config\": [\n      \"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\functional-route-20261126\\\\cache-acceptance-stage-20261128-v42.json\",\n      \"3312a50cb30c84fbe823253e30008167a330a579e9ad3223d2e3907d5bc1e2ee\"\n    ],\n    \"original_receipt\": [\n      \"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\functional-route-20261126\\\\runs\\\\cache-acceptance-stage-20261128-v42\\\\receipt.json\",\n      \"f7d4b423d773512a3a26f8bf23b680c53df8e23c54f1fb393f001e9673fdd473\"\n    ],\n    \"root_receiving\": [\n      \"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\functional-route-20261126\\\\runs\\\\cache-acceptance-stage-20261128-v42\\\\root-receiving.json\",\n      \"faae4c6eeeb48bc1e12150de7e3cb02756ef2a78d867ede5edddba62a9145a70\"\n    ],\n    \"outer_original\": [\n      \"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\functional-route-20261126\\\\cache-acceptance-stage-20261128-v42-outer-original.json\",\n      \"566c3a1ccd0a8ec14a099d727c0d6f9b2315bbe8bb3190c60f82ee10f7cbae36\"\n    ],\n    \"launch\": [\n      \"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\functional-route-20261126\\\\runs\\\\cache-acceptance-stage-20261128-v42\\\\launch.json\",\n      \"a87bf14df27e532eac8e5826437fa5cbae3e8ab823cc66d9aa0807e29f47091c\"\n    ],\n    \"source_map\": [\n      \"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\inputs-successor33-v1\\\\source5cf-binding\\\\source5cf-input-sha256.json\",\n      \"8c56806db5c80541d1075b181c553c91194066d650be49f39a50f7ab3d6ce60b\"\n    ]\n  }",
+          "to": "  \"closed_cache_controls\": {\n    \"plan\": [\n      \"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\inputs-successor33-v1\\\\producer-final-bound-v7\\\\final-product-helper-inputs-v7-plan.json\",\n      \"ff79a799b0633e1367b2e0c5dd87f75f9137ee52ec9d8de83cce267d5c598dda\"\n    ],\n    \"execution\": [\n      \"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\final-product-helper-inputs-v7\\\\commands\\\\execution.json\",\n      \"762193076d5e57ea042c24ec7bf9005b53c16e54f14f4f4d77ef109c73755214\"\n    ],\n    \"parent\": [\n      \"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\final-product-helper-inputs-v7\\\\parent.json\",\n      \"115ce37f4cb750a01ad1d82c22646dc46d687df64b0973cf1c7d796693a9a1bf\"\n    ],\n    \"root_receiving\": [\n      \"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\inputs-successor33-v1\\\\producer-final-bound-v7\\\\final-product-helper-inputs-v7-root-receiving.json\",\n      \"b5061397c6ae00af40662c127917bc453123db3152910f20e4e6117dfd5f147a\"\n    ],\n    \"outer_original\": [\n      \"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\inputs-successor33-v1\\\\producer-final-bound-v7\\\\final-product-helper-inputs-v7-outer-original.json\",\n      \"e1fb291c2f49862862b3139615afd099a8b60fab948609d8cfc6ea683080f27c\"\n    ],\n    \"source_map\": [\n      \"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\inputs-successor33-v1\\\\source-independent-final-binding-v3\\\\source-final-input-sha256.json\",\n      \"ec5d7f624106c713cda49671d67e7834c26218b0633605a95eaabf495fa368fc\"\n    ],\n    \"runner\": [\n      \"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\inputs-error-dword-v4\\\\run_owned_commands.py\",\n      \"6d16652d4893273b7e9d584920892ce5f5917622e7e242a62eb78ec824bcfb93\"\n    ]\n  }",
+          "occurrences": 1,
+          "old_character_offsets": [
+            22957
+          ],
+          "new_character_offsets": [
+            22957
+          ]
+        },
+        {
+          "from": "    \"input_files\": {\n      \"@@RECOVERY_FINAL_GO_DISTRIBUTION_ROOT_NESTED_JSON@@\\\\bin\\\\go.exe\": \"0176dbac02ff27ef54c6bc5b316c7c2a2a89f7c8cf5fd314a0e03d6d2b924113\",\n      \"@@RECOVERY_FINAL_NATIVE_TOOLCHAIN_ROOT_NESTED_JSON@@\\\\ucrt64\\\\bin\\\\gcc.exe\": \"f6ff9378c1edb591131304518eac6456708d28720284105930d0d687136bcdd3\",\n      \"@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_NESTED_JSON@@\\\\cmd\\\\git.exe\": \"177bc8a9af84fa3a400c694c975fda731d048279c074e1a93947ce8b067ebb48\",\n      \"@@RECOVERY_FINAL_COMPLETION_NATIVE_USER_PROFILE_NESTED_JSON@@\\\\AppData\\\\Local\\\\Python\\\\pythoncore-3.15-64\\\\python.exe\": \"d4e19e9a33268fb0ce575a24ab2d4b85972524f1933df008a6befc14dce19fbd\",\n      \"@@RECOVERY_FINAL_NATIVE_POWERSHELL_WORK_AREA_NESTED_JSON@@\\\\bns26\\\\pwsh7\\\\pwsh.exe\": \"f2833e07a5a7d59153ffc63db83bd6b62f6c63ffd8b5b5099a2feadf6b605336\",\n      \"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\inputs-error-dword-v4\\\\run_owned_commands.py\": \"6d16652d4893273b7e9d584920892ce5f5917622e7e242a62eb78ec824bcfb93\",\n      \"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\inputs-error-dword-v4\\\\guard-custody.py\": \"e7c663f4ba2fd558005bc110173609cb19465ff33d3f4678aeb53b5ba00e0924\",\n      \"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\inputs-error-dword-v4\\\\windows_job.py\": \"d94583001a33ef34adb67feec34b4f4b0bf3626df9f63da3c7a7c85bf3e0b552\",\n      \"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\inputs-successor33-v1\\\\producer-candidate\\\\job-entry-whole-suite-main_windows.go.txt\": \"74c4cebbc91337eacabc113cb1f772589e0c823777c5f2ed734757647fc05977\",\n      \"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\inputs-successor33-v1\\\\producer-candidate\\\\literal-contained-receiver.go.txt\": \"59fa2cc432b887114497c3c6625731d4dcde207e38b412371eb5fa83b39ed8a9\",\n      \"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\inputs-successor33-v1\\\\namespace-copy-diagnostic-candidate-v1\\\\main_windows.go.txt\": \"9ae3aa43c8ec8d03401b6a837db448d7a001fcbd17ef1bac11150bfdc425a013\",\n      \"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\inputs-successor33-v1\\\\foreground-progress-diagnostic-candidate-v1\\\\afterimages\\\\main_windows.go.txt\": \"df81efe01d5cdcdeaccb18b25814c9c1718c7ac2dca57311e6d6880117cdf9ea\",\n      \"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\inputs-successor33-v1\\\\foreground-progress-diagnostic-candidate-v1\\\\afterimages\\\\main_windows_test.go.txt\": \"f7f874e2c53f73f1d7cb280200860ebabe291f1a77653739981fe13b439411e5\",\n      \"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\inputs-successor33-v1\\\\namespace-copy-ephemeral-candidate-v2\\\\prebuilt_windows.go.txt\": \"508ca7e9010ac8e69dcd5466121f704bad8eecb9d11bc754d05695daead21ba1\"\n    }",
+          "to": "    \"input_files\": {\n      \"@@RECOVERY_FINAL_GO_DISTRIBUTION_ROOT_NESTED_JSON@@\\\\bin\\\\go.exe\": \"0176dbac02ff27ef54c6bc5b316c7c2a2a89f7c8cf5fd314a0e03d6d2b924113\",\n      \"@@RECOVERY_FINAL_NATIVE_TOOLCHAIN_ROOT_NESTED_JSON@@\\\\ucrt64\\\\bin\\\\gcc.exe\": \"f6ff9378c1edb591131304518eac6456708d28720284105930d0d687136bcdd3\",\n      \"@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_NESTED_JSON@@\\\\cmd\\\\git.exe\": \"177bc8a9af84fa3a400c694c975fda731d048279c074e1a93947ce8b067ebb48\",\n      \"@@RECOVERY_FINAL_COMPLETION_NATIVE_USER_PROFILE_NESTED_JSON@@\\\\AppData\\\\Local\\\\Python\\\\pythoncore-3.15-64\\\\python.exe\": \"d4e19e9a33268fb0ce575a24ab2d4b85972524f1933df008a6befc14dce19fbd\",\n      \"@@RECOVERY_FINAL_NATIVE_POWERSHELL_WORK_AREA_NESTED_JSON@@\\\\bns26\\\\pwsh7\\\\pwsh.exe\": \"f2833e07a5a7d59153ffc63db83bd6b62f6c63ffd8b5b5099a2feadf6b605336\",\n      \"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\inputs-error-dword-v4\\\\run_owned_commands.py\": \"6d16652d4893273b7e9d584920892ce5f5917622e7e242a62eb78ec824bcfb93\",\n      \"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\inputs-error-dword-v4\\\\guard-custody.py\": \"e7c663f4ba2fd558005bc110173609cb19465ff33d3f4678aeb53b5ba00e0924\",\n      \"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\inputs-error-dword-v4\\\\windows_job.py\": \"d94583001a33ef34adb67feec34b4f4b0bf3626df9f63da3c7a7c85bf3e0b552\",\n      \"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\inputs-successor33-v1\\\\producer-candidate\\\\job-entry-whole-suite-main_windows.go.txt\": \"74c4cebbc91337eacabc113cb1f772589e0c823777c5f2ed734757647fc05977\",\n      \"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\inputs-successor33-v1\\\\producer-candidate\\\\literal-contained-receiver.go.txt\": \"59fa2cc432b887114497c3c6625731d4dcde207e38b412371eb5fa83b39ed8a9\",\n      \"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\inputs-successor33-v1\\\\namespace-copy-diagnostic-candidate-v1\\\\main_windows.go.txt\": \"9ae3aa43c8ec8d03401b6a837db448d7a001fcbd17ef1bac11150bfdc425a013\",\n      \"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\inputs-successor33-v1\\\\foreground-progress-diagnostic-candidate-v1\\\\afterimages\\\\main_windows.go.txt\": \"df81efe01d5cdcdeaccb18b25814c9c1718c7ac2dca57311e6d6880117cdf9ea\",\n      \"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\inputs-successor33-v1\\\\foreground-progress-diagnostic-candidate-v1\\\\afterimages\\\\main_windows_test.go.txt\": \"f7f874e2c53f73f1d7cb280200860ebabe291f1a77653739981fe13b439411e5\",\n      \"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\inputs-successor33-v1\\\\namespace-copy-ephemeral-candidate-v2\\\\prebuilt_windows.go.txt\": \"508ca7e9010ac8e69dcd5466121f704bad8eecb9d11bc754d05695daead21ba1\",\n      \"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\recovery-inputs-v1\\\\source12-final-source-root-acceptance-v1.json\": \"4cf0967e076ab00a3fa6af4731d2edab581cb2a2d40566450e55c15cb82e13fa\"\n    }",
+          "occurrences": 1,
+          "old_character_offsets": [
+            11087
+          ],
+          "new_character_offsets": [
+            11087
+          ]
+        }
+      ],
+      "forward_and_reverse_exact": true
+    }
+  ],
+  "inverse_recipe": "For each file start with its afterimage, visit substitutions in reverse order and each new_character_offsets in descending order; assert the exact replacement string at that character offset and restore from. The recovered UTF-8 bytes equal the pinned parent. Forward replay in recorded order likewise equals the afterimage.",
+  "command_count": 12,
+  "step_capture_count": 24,
+  "work_seconds": 3900,
+  "parent_seconds": 4300,
+  "command_names_and_budgets_unchanged": true,
+  "producer_source_commands_methods_unchanged": true,
+  "cache_donor_change": {
+    "from": "Closed stage42 focused donor",
+    "to": "Independently received producer7 compiled-input donor",
+    "old_stage42_receiver_not_relabelled": true,
+    "accepted_adceb_typed_receiver_and_copy_methods_reused": true,
+    "parent_sha256": "115ce37f4cb750a01ad1d82c22646dc46d687df64b0973cf1c7d796693a9a1bf",
+    "receiving_sha256": "b5061397c6ae00af40662c127917bc453123db3152910f20e4e6117dfd5f147a",
+    "copier_delta": "Only RUNTIME_OUTPUT fixed operand and its scope diagnostic; donor src11/a816/a0e, source-map ec5d, all original plan/execution/root/outer/reader/Job gates and rb-to-xb before/after/destination inventory checks remain unchanged.",
+    "donor_Source_payload_read": false,
+    "r11_cache_or_outputs_used": false,
+    "prior_scope": "COMPILED_INPUTS_ONLY",
+    "full_acceptance_qualification_transferred": false
+  },
+  "Source12": {
+    "commit": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+    "tree": "150e7f079b0133d9436f8bc03f4256b3be1ef195",
+    "source_root": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12",
+    "tracked_files": 4891,
+    "total_bytes": 225267918,
+    "source_map": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v4\\source-final-input-sha256.json",
+      "sha256": "17c4e447f487e56c3d42e22f1fa2418391aaf4fa8a1373f9718ceac65d07b976"
+    },
+    "source_git_map": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v4\\source-final-git-map.json",
+      "sha256": "f811dd730295564bb15173ff74b63ed53f741d554753d81f4be51540726cf1be"
+    },
+    "source_context": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v4\\root-source-final-freeze.json",
+      "sha256": "658ebccec77bea6055e2f44983b248d16685d30d47d2d233bf2872067ae870dc"
+    },
+    "root_acceptance": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-final-source-root-acceptance-v1.json",
+      "bytes": 4079,
+      "sha256": "4cf0967e076ab00a3fa6af4731d2edab581cb2a2d40566450e55c15cb82e13fa"
+    },
+    "all_source_and_git_metadata_rows_equal": true,
+    "compatibility_source_pins": {
+      "build.ps1": "92be70f504bb3ee6a6a78c0bb979c7112147f2ce4dc6c43c0635cc7eebaec86d",
+      "tools/test-job-entry/owner_windows.go": "7200935baff50c05b5f1893e87aac01768ee1d98ca85fcad5e655ca016b2264e",
+      "scripts/test-recovery-namespace/helper.ps1": "ce20de6a117350681b9db5979a67285b1d8d07ea7937ea912680b4e3d6a6fa32"
+    },
+    "source_epoch_algorithm_sha256": "708fd75b5373c5e15a3e7586bc6b83b6ec3c71c2e9f53e13c372130c108d1e7b"
+  },
+  "helper_preimages": {
+    "job": {
+      "main_windows.go": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-candidate\\job-entry-whole-suite-main_windows.go.txt",
+        "sha256": "74c4cebbc91337eacabc113cb1f772589e0c823777c5f2ed734757647fc05977"
+      },
+      "owner_windows.go": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12\\tools\\test-job-entry\\owner_windows.go",
+        "sha256": "7200935baff50c05b5f1893e87aac01768ee1d98ca85fcad5e655ca016b2264e"
+      }
+    },
+    "contained": {
+      "main_windows.go": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-candidate\\literal-contained-receiver.go.txt",
+        "sha256": "59fa2cc432b887114497c3c6625731d4dcde207e38b412371eb5fa83b39ed8a9"
+      }
+    },
+    "namespace": {
+      "main_windows.go": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\namespace-copy-diagnostic-candidate-v1\\main_windows.go.txt",
+        "sha256": "9ae3aa43c8ec8d03401b6a837db448d7a001fcbd17ef1bac11150bfdc425a013"
+      },
+      "prebuilt_windows.go": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\namespace-copy-ephemeral-candidate-v2\\prebuilt_windows.go.txt",
+        "sha256": "508ca7e9010ac8e69dcd5466121f704bad8eecb9d11bc754d05695daead21ba1"
+      }
+    },
+    "cli": {
+      "main_windows.go": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\foreground-progress-diagnostic-candidate-v1\\afterimages\\main_windows.go.txt",
+        "sha256": "df81efe01d5cdcdeaccb18b25814c9c1718c7ac2dca57311e6d6880117cdf9ea"
+      },
+      "main_windows_test.go": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\foreground-progress-diagnostic-candidate-v1\\afterimages\\main_windows_test.go.txt",
+        "sha256": "f7f874e2c53f73f1d7cb280200860ebabe291f1a77653739981fe13b439411e5"
+      }
+    }
+  },
+  "acceptance_contract": {
+    "bytes": 5641,
+    "sha256": "89d3ca5e6fe30363ab41d33734cff545859905f389539ac8263c023f99447f6c",
+    "mandatory_observations_per_mode": 22,
+    "mandatory_observations_total": 44,
+    "literal_commands_and_all_required_roots_unchanged": true,
+    "future_run": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r12\\full-final-v5",
+    "future_short_temp_parent": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\p1",
+    "runtime_not_prepared_by_this_candidate": true
+  },
+  "prepared_request": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-source12-candidate-v1\\producer8-root-source-request-v1.json",
+    "bytes": 1233,
+    "sha256": "43a279d4b1d7699ea3d8d2910161bc8adacae65067aeea7a539290a72e67bd2f"
+  },
+  "freshness_basis": "Author and root metadata checks returned ENOENT for new candidate/output/bound/r12/p1; root also checked src12\\.scratch absent. The existing binder and launcher repeat their actual freshness requirements before mutation.",
+  "own_static_review": {
+    "exact_forward_inverse_all9": true,
+    "source_maps_verified_as_DATA_only": true,
+    "old_native_Guard_and_runner_pins_unchanged": true,
+    "no_ACK_R_or_validator_change": true,
+    "source_payload_cache_images_native_execution": false
+  },
+  "candidate_is_not_a_producer_result": true,
+  "full_acceptance_qualified": false
+}

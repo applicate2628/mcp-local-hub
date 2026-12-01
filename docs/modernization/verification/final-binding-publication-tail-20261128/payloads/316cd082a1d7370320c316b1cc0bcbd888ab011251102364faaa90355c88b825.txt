@@ -1,0 +1,48 @@
+# Exact portable Source freeze candidate
+
+This is a DATA-only derivative of the existing 51-line `final-source-union-candidate-v1/freeze_final_source_union.ps1`. It reuses the same SHA-pinned request, original commit-audit admission, capture binding, identity checks, exclusive JSON writes and output schemas. The existing union verifier supplies the ordinary-path, complete index and Git blob hashing loops. There is no process launch, Git command, cache access or test execution.
+
+## Fixed inputs
+
+- Safe Source: `pub666-final-recovery-20261128`; no held checkout is read.
+- Exact committed tuple: `a81628ec65cd2d1946ff00dd6cd2b44725166a70` / `a0e0ef6f94e5d10811c8761763e68c9ed5c94742`.
+- Sole parent: `9482a744e2a36175034f379181513b925d3db94b`.
+- Baseline: the frozen metadata maps for `b8c9db8452e1c7ea7aef4e92b05b5efe3e3e623f` / `f59cdd6c253bce93082fff77044c664c41fc1eca`. The separate preserved `a611d03773a905f5d61a89ae1afeb15f1702a2e2` used the same payload tree; no ancestry transfer is claimed.
+- Only replacement: `internal/cli/supervise_prespawn_binary_gate_test.go`, reviewed afterimage **32726 B / 6b3f7f4e82dc9047c2b0462178970ecf5e6ba2a97d8a277a706aea26ad5ed392**.
+- Expected complete set: **4891 files, 225267759 bytes**; 4890 unchanged files.
+- New output: `inputs-successor33-v1/source-portable-final-binding-v1`, which must not exist.
+
+The request binds the actual received commit20 audit and four exact original capture files: raw identity, complete stage-zero index, empty status and tree output. Root-reported audit SHA256 remains `f530d413e1bcf111215b6153ec2c5c7a2d42b715f613d2f6091f4fa0450a1b45`; the script hashes the original native bytes. It does not replace this pin with normalized RDC text.
+
+## Verification order
+
+1. Verify request SHA and fixed scope, then require original commit20 **PASS/CLOSED**, six successful commands, twelve verified captures and `tests_executed=false`.
+2. Verify capture pins and exact audit-result association. Require the requested commit/tree, one exact public parent, a matching independent tree capture and empty committed status.
+3. Verify both frozen baseline maps and their complete 4891-entry agreement. Read metadata only from the old binding directory; never follow its old `source_root`.
+4. Hash the reviewed fixture afterimage and compute its Git blob ID from `blob <byte length> NUL + raw bytes`.
+5. Parse every complete index row, require stage zero, exact ordinal path membership, unique paths, the original ordinary file mode and the original blob except for that one fixture.
+6. Check every actual safe-Source file and its ancestors for ordinary non-reparse paths. Verify SHA256, bytes and Git blob ID. Refuse tracked `.go` artifacts under `docs/` or `.plans/`.
+7. Recheck pinned metadata/request, then create the new output and write the existing schemas. Copy the exact committed index exclusively and verify its hash.
+
+The script does not create the output until all Source checks pass. As with the prior freezer, an I/O failure during output writing leaves its partial new directory for explicit review; no automatic cleanup or overwrite is performed.
+
+## Outputs and qualification
+
+The four output filenames remain compatible with the existing producer binders:
+
+- `source-final-input-sha256.json`: `source-input-sha256-v1`
+- `source-final-git-map.json`: `source-git-blob-sha256-map-v1`
+- `source-final-index.txt`: exact original index capture
+- `root-source-final-freeze.json`: `root-committed-source-freeze-v1`
+
+The receipt records `full_commands=NOT_RUN_ON_FINAL_SOURCE` and `full_commands_qualified=false`. A successful DATA freeze proves exact Source bytes and received commit identity; it does not qualify any test, Product or native runtime.
+
+## Root execution after review
+
+Use the already qualified PowerShell with the existing root-owned DATA execution route:
+
+```text
+-File freeze_portable_final_source.ps1 -ConfigPath portable-final-source-freeze.json -ConfigSHA256 0fbf44490c216998778d412c1405e02817dfc566430adc60bffa928fd32d1349
+```
+
+Author status: script and JSON authored/reviewed as DATA, no native execution, no formatter/parser process, no Source/Git/cache mutation. All invocation paths and pins are explicit in the request. The root performs its own review and execution.

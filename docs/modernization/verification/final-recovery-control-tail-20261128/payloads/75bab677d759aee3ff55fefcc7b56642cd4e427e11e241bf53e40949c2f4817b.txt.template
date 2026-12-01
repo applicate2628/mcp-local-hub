@@ -1,0 +1,126 @@
+"""Independent DATA-only checks of the frozen path classifier; no materialization."""
+import ast
+import hashlib
+import json
+import re
+from pathlib import Path
+
+REC = Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1")
+TOP = REC.parent / "inputs-successor33-v1"
+CANDIDATE = REC / "final-evidence-materializer-candidate-v3"
+OUTPUT = REC / "root-classifier-v3-check-results.json"
+def sha(raw):
+    return hashlib.sha256(raw).hexdigest()
+def read_pin(path, expected):
+    raw = path.read_bytes()
+    if sha(raw) != expected:
+        raise RuntimeError("Pinned DATA input differs: " + path.name)
+    return raw
+old = read_pin(REC / "final-evidence-materializer-candidate-v2" / "materialize_evidence.py",
+               "f37c35245209bb72ed3bb9d9ac557d614cb6d11537a1834de1b7109a98dcc504")
+new = read_pin(CANDIDATE / "materialize_evidence.py",
+               "882ff10082583b99c46d276ccec56f329509d288bbd6cefcd48e3db8641578d3")
+before = read_pin(CANDIDATE / "classifier_before.py.txt",
+                  "ef2c7523b871c7d7f8ac50a7c10b9ef4d79531dff0674c712b922a7264143643")
+after = read_pin(CANDIDATE / "classifier_after.py.txt",
+                 "2e5184e15d6947c0e60ea4a017a4281eccef0498e6888afd6bc772e6c0a0342e")
+table = read_pin(CANDIDATE / "adversarial-expectations.md",
+                 "6a09e1b03cb993c4ec7888d6ae3b7f7ba9c757a4667c64cde01409060c2f57ce")
+if old.count(before) != 1 or old.replace(before, after, 1) != new:
+    raise RuntimeError("Change is not the exact reviewed function-only replacement")
+nodes = ast.parse(after).body
+if len(nodes) != 1 or not isinstance(nodes[0], ast.FunctionDef) or nodes[0].name != "classify_machine_path_match":
+    raise RuntimeError("Expected exactly the reviewed function definition")
+namespace = {"re": re, "json": json}
+exec(compile(ast.Module(body=nodes, type_ignores=[]), "<reviewed-data-classifier>", "exec"), namespace)
+classify = namespace["classify_machine_path_match"]
+fixture = read_pin(TOP / "portable-prespawn-fixtures-candidate-v1" / "supervise_prespawn_binary_gate_test.go.txt",
+                   "6b3f7f4e82dc9047c2b0462178970ecf5e6ba2a97d8a277a706aea26ad5ed392")
+BT = bytes([96])
+found = [line.split(BT)[1] for line in fixture.splitlines() if b"if got := classifySpawnPath(volumeRootOK," in line]
+if len(found) != 1 or len(found[0]) != 17 or sha(found[0]) != "3b418dbd178411003d9dff9a73c0cf238a57a37d296610c3b8d56ad1164d877a":
+    raise RuntimeError("Explicit public source-derived specimen differs")
+F = found[0]
+T1 = br"'^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$'"
+T2 = br'r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ"'
+D = sorted({p[m.start():] for p in (T1[1:-1], T2[2:-1]) for m in re.finditer(rb"[A-Za-z]:[\\/]", p)})
+if len(D) != 4:
+    raise RuntimeError("Exact four diagnostic suffixes required")
+P = b"https://proxy.golang.org,direct"[4:]
+R = b"https://github.com/applicate2628/mcp-local-hub"[4:]
+M1, M2 = BT+b"d:"+b"\\"*2+b"d"+BT, BT+P+BT
+X = F[:3] + b"private"
+evil = b"http@@RECOVERY_FINAL_DIAGNOSTIC_UNMATCHED_SCHEME_SPECIMEN_RAW@@"[4:]
+def J(value):
+    return b'  "literal_path_prefix": ' + json.dumps(value.decode("ascii")).encode("ascii") + b","
+cases = []
+def add(row, raw, allow):
+    cases.append((row, raw, allow))
+add(1, F, False)
+for q in (b"'", b'"', BT): add(2, q+F+q, False)
+add(3,b"("+F+b")",False)
+add(4,b"="+F,False)
+add(5,b":"+F,False)
+add(6,b"\\"*2+b"?"+b"\\"+F,False)
+add(7,b"https://example.invalid "+F,False)
+add(8,b"https://example.invalid/"+F,False)
+add(9,b"https://"+F,False)
+add(10,"ж".encode()+F,False)
+add(11,F.replace(b"\\",b"/"),False)
+add(12,br"got:\n",True)
+add(13,json.dumps({"prose": "commands:"+"\n"}).encode(),True)
+add(14,b"identifier"+F,True)
+add(15,b"_"+F,True)
+for scheme in (b"http://",b"https://"):
+    add(16,scheme+b"example.invalid/path",True)
+    for ending in (b"'",b'"',BT,b" ",b"\t",b"\n"): add(17,scheme+ending,True)
+    add(18,scheme,True)
+for t in (T1,T2): add(19,t,True)
+add(20,T1.replace(b"{4}",b"{5}"),False)
+add(21,T1+b" "+F,False)
+for d in D:
+    add(22,J(d),True)
+    add(23,J(d).replace(b"literal_path_prefix",b"other_key"),False)
+    add(24,J(d+b" extra"),False)
+    add(25,d,False)
+add(26,J(P),True)
+for tail in (b"",b"/issues",b"/blob/master/README.md#license"): add(27,J(R+tail),True)
+add(28,J(R+b"-evil"),False)
+add(29,J(R+b" "+F),False)
+add(30,J(R+b"/"+F),False)
+add(31,J(R)+b' "extra": true',False)
+add(32,b' "literal_path_prefix": "'+P+b'\\q",',False)
+for m in (M1,M2): add(33,m,True)
+add(34,M1+b" "+F,False)
+add(35,M1.replace(b"d",b"x",1),False)
+add(36,J(R+b"\nprose "+F),False)
+add(37,b"git://example.invalid "+F,False)
+add(38,X,False)
+for q in (b"'",b'"'): add(39,q+X+q,False)
+add(40,b"key="+X,False)
+for sep in (b" ",b"/"): add(41,b"http://token"+sep+X,False)
+add(42,J(R+b" "+X),False)
+add(43,evil,False)
+add(44,J(evil),False)
+add(45,b"git+https://"+X,False)
+add(46,b"identifier"+X,True)
+if {row for row, _, _ in cases} != set(range(1,47)):
+    raise RuntimeError("Expected all 46 review rows")
+results=[]
+for row, raw, expected in cases:
+    decisions=[classify(raw,m) for m in re.finditer(rb"[A-Za-z]:[\\/]",raw)]
+    actual="absolute-machine-path" not in decisions
+    results.append({"row":row,"input_sha256":sha(raw),"input_bytes":len(raw),"expected_allow":expected,
+                    "actual_allow":actual,"classifications":decisions,"pass":actual==expected})
+failures=[item for item in results if not item["pass"]]
+receipt={"schema":"root-frozen-classifier-data-check-v1","status":"PASS" if not failures else "FAIL",
+         "materializer_sha256":sha(new),"table_sha256":sha(table),"exact_function_only_delta":True,
+         "review_rows":46,"concrete_checks":len(results),"failures":failures,"results":results,
+         "native_publication_policy_changed":False,"native_execution":False,"materialization":False,
+         "source_role_bytes":17,"source_role_sha256":sha(F),"harness_sha256":sha(Path(__file__).read_bytes())}
+with OUTPUT.open("x",encoding="utf-8",newline="\n") as stream:
+    stream.write(json.dumps(receipt,ensure_ascii=False,indent=2)+"\n")
+print(json.dumps({"status":receipt["status"],"rows":46,"concrete_checks":len(results),
+                  "failures":len(failures),"receipt_sha256":sha(OUTPUT.read_bytes())}))
+raise SystemExit(0 if not failures else 1)
+

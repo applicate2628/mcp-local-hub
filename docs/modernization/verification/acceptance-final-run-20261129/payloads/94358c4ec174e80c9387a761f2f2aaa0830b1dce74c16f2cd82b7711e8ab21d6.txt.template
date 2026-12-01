@@ -1,0 +1,113 @@
+{
+  "schema": "final-runtime-candidate-artifacts-v1",
+  "status": "SOURCE_AND_PRODUCER_PENDING_NOT_BOUND_NOT_EXECUTED",
+  "revision": "v6-r11-src11-p0-with-early-temp-bound-preflight",
+  "parent_candidate_manifest_sha256": "6a323c355da531df97add150cd9cfad03b224287c1f87b59a557a8c3119994fa",
+  "source_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\src11",
+  "source_commit": null,
+  "source_tree": null,
+  "source_file_count": null,
+  "runtime_owner": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\r11\\full-final-v4",
+  "short_temp_parent": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\p0",
+  "candidate_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v6",
+  "bound_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v4",
+  "prepared_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v4",
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 3788,
+      "sha256": "fce6d094b75fad691e9a5e2d2c30fed154b32fb2cf593c753ae3348c1afcc575"
+    },
+    {
+      "path": "copy_closed_final_caches.py.in",
+      "bytes": 13059,
+      "sha256": "2e55867a8281406e40510703f1860e0fd68e0497ce560f2676b4fc3e4025a165"
+    },
+    {
+      "path": "driver_successor.py.in",
+      "bytes": 38942,
+      "sha256": "3d7d6d1897ad53d28cb2a944d766044c6b6dab961eff78254c4f1b05065bf5fc"
+    },
+    {
+      "path": "launch_full_final_original.ps1.in",
+      "bytes": 3753,
+      "sha256": "e93d0d66435d5ca51d6ebb78c926aa93b4a74c70703d6f54b43e412a77368b30"
+    },
+    {
+      "path": "prepare_final_runtime.py",
+      "bytes": 16119,
+      "sha256": "facbe83ba295b2e3c3098a4fcc64681b1ea2e0e41fca9d973624b089867f7b1c"
+    },
+    {
+      "path": "receive_full_final_closed.py.in",
+      "bytes": 57693,
+      "sha256": "1ab1ec89780c4f206ebe4d69dc29d400cdc1389d1cbe5e90a6c77a9c5e710272"
+    },
+    {
+      "path": "runtime-inputs.template.json",
+      "bytes": 14631,
+      "sha256": "269b35854c47a7668e72ef6ff63ff433dc90858d495ef2650746149a2f535db6"
+    },
+    {
+      "path": "semantic-change-inventory.json",
+      "bytes": 13108,
+      "sha256": "916bca85720cfde7f36cd728144e043a7474da4b3f7a26c5379ab87d0742f981"
+    },
+    {
+      "path": "templates-manifest.candidate.json",
+      "bytes": 3099,
+      "sha256": "ed176059cd9ae683e5caaf997afc70729f33e0c3c588cf77022c3f402e882b6a"
+    },
+    {
+      "path": "v5-v6-delta.patch",
+      "bytes": 29476,
+      "sha256": "816a10d43566659a4888c05d7aa36502eb02b1b81872a393849b5b0dd1825be6"
+    }
+  ],
+  "reused_templates": {
+    "scope": {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-original-v6\\private_run_scope.py.in",
+      "sha256": "ce16701c0c8951d73a9e002c0447fe108ee2bcaa31437bde63bc184e509ec654"
+    },
+    "core": {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v2\\core_successor.py.in",
+      "sha256": "2d095383681e36fca0471f1db4023561dc90ab92df8f67a1f7e09516c2ab6921"
+    },
+    "primitives": {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-candidate\\primitives_successor.py.in",
+      "sha256": "4dd6ea68986a8cda1da65373dad3077340a7483be15128f443d2657ca5a0483a"
+    },
+    "adapter": {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-candidate\\adapter_successor.py.in",
+      "sha256": "48c5d6af30d62c1e63c1455689a19c1ce0b67ab761fc9b1683e5a522494b98bd"
+    },
+    "launcher": {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-original-v6\\launch_literal_v6.py.in",
+      "sha256": "adf9f26a647aa6e869bc3dc25a6c13b5b913b2295f2629e77d10f36058e7493f"
+    }
+  },
+  "mandatory_observations": {
+    "per_mode": 22,
+    "total": 44,
+    "original_required_per_mode": 19,
+    "additional_cli_stderr_per_mode": 3
+  },
+  "producer_contract": {
+    "schema": "successor-product-helper-root-receiving-v1",
+    "required_status": "PASS",
+    "required_commands": 12,
+    "qualification_inherited": false
+  },
+  "reviewed": false,
+  "launch_ready": false,
+  "author_scope": {
+    "runtime_imported": false,
+    "native_commands_started": false,
+    "source_payload_accessed": false,
+    "cache_payload_accessed": false,
+    "held_payload_accessed": false,
+    "R_drive_accessed": false,
+    "source_mutated": false,
+    "compiled_binary_pins_invented": false
+  }
+}

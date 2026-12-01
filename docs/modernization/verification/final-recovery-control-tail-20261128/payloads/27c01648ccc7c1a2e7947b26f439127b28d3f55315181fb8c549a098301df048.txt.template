@@ -1,0 +1,65 @@
+# Future recovery runtime DATA binder
+
+Status: **SOURCE_AND_PRODUCER_RECEIVING_NOT_BOUND_NOT_EXECUTED**. This is a narrow derivative of runtime-final-data-binder-v1/bind_final_runtime_data.py, SHA256 b4632bfff21accec3f654025d35e8db643647f71fe41157f9f61a11fe42051c2. It does not run or import the runtime, start native commands, hash Source payloads, or access cache contents.
+
+## Contents
+
+1. [Fixed roles](#fixed-roles)
+2. [Source tuple from the pinned request](#source-tuple-from-the-pinned-request)
+3. [Receiving order](#receiving-order)
+4. [Two existing DATA phases](#two-existing-data-phases)
+5. [Scope and verification](#scope-and-verification)
+
+## Fixed roles
+
+The Source path is @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\pub666-final-recovery-20261128.
+
+| Role | Path |
+|---|---|
+| Runtime candidate | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\runtime-final-candidate-v3 |
+| Candidate manifest SHA256 | 4302408a34e2e4073f0cf1e9cb1934a13383adc430a3356d73e41ee2093d75ef |
+| Producer binding | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\producer-final-bound-v3 |
+| Producer native output | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\final-product-helper-inputs-v3 |
+| Future bound runtime DATA | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\runtime-final-bound-v2 |
+| Future prepared runtime | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\runtime-final-prepared-v2 |
+| Full owner | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\r9\full-final-v2 |
+| Short temporary parent | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\o9 |
+| Python parent | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\full-final-v2-parent.json |
+| Original outer | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\full-final-v2-outer-original.json |
+
+These are fixed operands, not general user-selected roots. Core, scope, primitives, adapter, driver and the Python launcher stay at their original reviewed pins. The new candidate identifies the selected diagnostic auxiliary sources; actual helper binary pins must come from the future received producer.
+
+## Source tuple from the pinned request
+
+The former binder hard-coded the already selected b8c9/f59/4891 tuple. The derivative initializes FINAL only after reading the explicit request through its SHA256 pin. It requires the commit and tree to each match 40 lowercase hexadecimal characters and the tracked count to be a positive Python int, excluding bool. This is the only non-path plumbing change.
+
+All subsequent equalities remain intact: request to root receipt; root receipt to original plan/parent/execution/outer; tuple to root Source freeze, full Source map, helper binding and runtime/publisher snapshots; Product SourceEpoch and compiled output roles to their original receiving. The Source path remains fixed. No supplied tuple can override an inconsistent producer or Source proof.
+
+runtime-binding-request.template.json intentionally leaves the actual tuple, Source map/context path+SHA pairs, producer plan SHA and receiving SHA unresolved. A usable request must be created separately by root after the actual producer is received. Set status to ROOT_PRODUCER_RECEIVED only on that new, actual request, then pin its complete bytes. No old Source or producer PASS is copied into the template.
+
+## Receiving order
+
+1. Read the exact request and validate its Source tuple.
+2. Receive the fixed producer root receipt as PASS/CLOSED with 12 actual/planned commands, 24 maps and captures, unchanged inputs, empty issue arrays, original exit 0 and cache handoff eligibility. Its three full-acceptance/status-change flags must remain false.
+3. Read and crosscheck the exact original approved plan, retained parent, execution and retained .NET outer. This barrier precedes all remaining preparation metadata.
+4. Receive pinned Source freeze/map, helper bindings and complete runtime/publisher snapshots. Gather actual output paths and hashes from the root's received compiled-output record.
+5. Fill the frozen runtime config/cache-template placeholders as DATA. Source, helpers, Products and cache payloads are not read by this binder; the original preparer performs its own later exact-byte receiving after its producer barrier.
+
+The same barrier is required again by delivery. A focused/parser or preparation PASS is never a full gate PASS.
+
+## Two existing DATA phases
+
+The entry point retains its existing inputs/delivery interface. Root will supply a separately reviewed request; the following are shapes, not already runnable commands:
+
+    python.exe -I -S -B bind_final_runtime_data.py inputs --request ACTUAL_REQUEST_PATH --request-sha256 ACTUAL_REQUEST_SHA256
+    python.exe -I -S -B bind_final_runtime_data.py delivery --request ACTUAL_REQUEST_PATH --request-sha256 ACTUAL_REQUEST_SHA256 --binding-sha256 ACTUAL_BINDING_SHA256 --runtime-manifest-sha256 ACTUAL_PREPARED_RUNTIME_SHA256
+
+inputs creates only fresh runtime-final-bound-v2 files. The existing prepare_final_runtime.py composes runtime-final-prepared-v2 under root's separate reviewed DATA invocation. delivery verifies the exact prepared runtime, unchanged template review transition, runtime file inventory and byte pins before creating the outer/receiver/delivery files. All outputs remain NOT_RUN / NOT_EXECUTED.
+
+The original Python launcher's run-name-derived parent files are fresh because run_name is full-final-v2. No fifth launcher transformation, new process waiter, new native owner or broader cleanup route was added.
+
+## Scope and verification
+
+v1-v2-delta.patch reconstructs each changed existing file from its pinned predecessor. semantic-change-inventory.json records old/new pins and the exact tuple-binding addition. Static comparison confirmed receive(), inputs(), delivery() and all helper functions are unchanged after only the named operand substitutions; main() adds tuple initialization/validation. All closure, 5m/5s, same-image, original handle/IO and 22-roots-per-mode conditions remain unchanged.
+
+No binder, preparer, runtime, native command or tests have been executed for this candidate. Root must independently verify the actual final tuple and all generated pins. The old candidates, held full-run payloads, Source and caches remain untouched.

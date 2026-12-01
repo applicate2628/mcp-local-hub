@@ -1,0 +1,153 @@
+{
+  "schema": "current-source-product-receiver-inputs-v1",
+  "source_commit": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+  "build_plan": {
+    "schemaVersion": 3,
+    "testOnly": false,
+    "buildTags": [],
+    "version": "0.4.65",
+    "commit": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+    "buildDate": "2026-11-29T09:10:58Z",
+    "windowsTargetArch": "amd64",
+    "expectedMachine": 34404,
+    "resourceGeneratorArgs": [
+      "-64"
+    ],
+    "artifacts": [
+      {
+        "role": "product",
+        "filename": "mcphub-product/mcphub.exe",
+        "source": "./cmd/mcphub",
+        "subsystem": 2,
+        "productMetadata": true,
+        "npmPayload": true,
+        "npmBin": false,
+        "ldflags": "-X main.version=0.4.65 -X main.commit=ac5fc23b75963c1b5a28294cbda5bdb90db8d893 -X main.buildDate=2026-11-29T09:10:58Z -X mcp-local-hub/internal/buildinfo.publisherSourceEpoch=95cb1477fb0aa4fd3600cdb9d0ed4f810f87c21f85820f2dbd4302ebb7aa7983 -X main.entrySetBuildID=a6b293fea14b4173a90eccbf2ab266a7 -X main.expectedCanonicalEntrySHA256=31c0918d1027db7f57978c198fca814b82ac1ac28ff86e904d169d37f94f00c8 -X main.canonicalEntryReverseProjection=../mcphub.exe -H windowsgui",
+        "versionInfo": {
+          "ProductName": "mcp-local-hub",
+          "ProductVersion": "0.4.65",
+          "PrivateBuild": "mcphub-build-v1;commit=ac5fc23b75963c1b5a28294cbda5bdb90db8d893;build_date=2026-11-29T09:10:58Z",
+          "SpecialBuild": "mcphub-role-v1;role=product",
+          "InternalName": "mcphub",
+          "OriginalFilename": "mcphub.exe",
+          "Comments": "Homepage: https://github.com/applicate2628/mcp-local-hub | Issues: https://github.com/applicate2628/mcp-local-hub/issues | License: MPL-2.0 | Commercial: https://github.com/applicate2628/mcp-local-hub/blob/master/README.md#license\nmcphub-source-v1;sha256=95cb1477fb0aa4fd3600cdb9d0ed4f810f87c21f85820f2dbd4302ebb7aa7983\nMCPHUB-CANONICAL-ENTRY-V1={\"build_id\":\"a6b293fea14b4173a90eccbf2ab266a7\",\"launcher_sha256\":\"31c0918d1027db7f57978c198fca814b82ac1ac28ff86e904d169d37f94f00c8\",\"reverse_projection\":\"../mcphub.exe\"}"
+        },
+        "output": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\marked-bundle/mcphub-product/mcphub.exe"
+      },
+      {
+        "role": "launcher",
+        "filename": "mcphub.exe",
+        "source": "./cmd/mcphub-launcher",
+        "subsystem": 3,
+        "productMetadata": false,
+        "npmPayload": true,
+        "npmBin": false,
+        "ldflags": "-X main.productRelativePath=mcphub-product/mcphub.exe -X main.publicEntrySetBuildID=a6b293fea14b4173a90eccbf2ab266a7",
+        "versionInfo": null,
+        "output": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\marked-bundle/mcphub.exe"
+      }
+    ],
+    "identityManifest": {
+      "schema": "windows-product-identity-v1",
+      "filename": "windows-product-identity.json",
+      "output": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\marked-bundle/windows-product-identity.json"
+    },
+    "admissionCommand": {
+      "executable": "go",
+      "argv": [
+        "run",
+        "./tools/windows-product-validate",
+        "--candidate",
+        "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\marked-bundle/mcphub-product/mcphub.exe",
+        "--expected-version",
+        "0.4.65",
+        "--expected-commit",
+        "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+        "--expected-build-date",
+        "2026-11-29T09:10:58Z",
+        "--expected-source-epoch",
+        "95cb1477fb0aa4fd3600cdb9d0ed4f810f87c21f85820f2dbd4302ebb7aa7983"
+      ]
+    },
+    "entrySetBuildID": "a6b293fea14b4173a90eccbf2ab266a7",
+    "canonicalEntry": {
+      "entryRelativePath": "mcphub.exe",
+      "productRelativePath": "mcphub-product/mcphub.exe",
+      "identityRelativePath": "windows-product-identity.json",
+      "reverseProjection": "../mcphub.exe",
+      "expectedCanonicalEntrySHA256": "31c0918d1027db7f57978c198fca814b82ac1ac28ff86e904d169d37f94f00c8",
+      "received": true,
+      "buildOrder": [
+        "launcher",
+        "product"
+      ]
+    },
+    "entrySetAdmissionCommand": {
+      "executable": "go",
+      "argv": [
+        "run",
+        "./tools/windows-product-validate",
+        "--validate-entry-set-build",
+        "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\marked-bundle\\mcphub.exe",
+        "--expected-entry-set-build-id",
+        "a6b293fea14b4173a90eccbf2ab266a7",
+        "--expected-canonical-entry-sha256",
+        "31c0918d1027db7f57978c198fca814b82ac1ac28ff86e904d169d37f94f00c8",
+        "--canonical-entry-reverse-projection",
+        "../mcphub.exe",
+        "--expected-version",
+        "0.4.65",
+        "--expected-commit",
+        "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+        "--expected-build-date",
+        "2026-11-29T09:10:58Z",
+        "--expected-source-epoch",
+        "95cb1477fb0aa4fd3600cdb9d0ed4f810f87c21f85820f2dbd4302ebb7aa7983"
+      ]
+    },
+    "retiredOutputFiles": [
+      "mcphub-windowless.exe",
+      "mcphub-pe-admit.exe"
+    ],
+    "publisherSource": {
+      "source_epoch": "95cb1477fb0aa4fd3600cdb9d0ed4f810f87c21f85820f2dbd4302ebb7aa7983",
+      "source_snapshot_sha256": "f94c6f7ddb954dc9fbd7a65d3c3215ba00124ada56a36ab3a345dda322363916",
+      "file_count": 4891
+    }
+  },
+  "build_plan_file": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\marked-inputs\\actual-build-plan.json",
+    "sha256": "918a160760f51ad7115b93d8402b7b1e09c27bef65214d7431ce2795f62d4fcb"
+  },
+  "actual_product": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\marked-bundle",
+    "files": {
+      "mcphub-product/mcphub.exe": {
+        "bytes": 46528512,
+        "sha256": "f0c9bcc48dc8c1b542fc2d0ecb1ea032e5b23fed5bc3851ecf6965b38781e1e5"
+      },
+      "mcphub.exe": {
+        "bytes": 10280448,
+        "sha256": "31c0918d1027db7f57978c198fca814b82ac1ac28ff86e904d169d37f94f00c8"
+      },
+      "windows-product-identity.json": {
+        "bytes": 295,
+        "sha256": "42164e4cfbde29620507dda209fbdfc7319b5acfa4cbf140754011ce1b624073"
+      }
+    },
+    "fixture": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\marked-inputs\\product-fixture.json"
+  },
+  "receiver_linker_flags": [
+    "-s",
+    "-w"
+  ],
+  "publisher_source": {
+    "source_epoch": "95cb1477fb0aa4fd3600cdb9d0ed4f810f87c21f85820f2dbd4302ebb7aa7983",
+    "source_snapshot_sha256": "f94c6f7ddb954dc9fbd7a65d3c3215ba00124ada56a36ab3a345dda322363916",
+    "file_count": 4891
+  },
+  "resource": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\marked-inputs\\captured-product-versioninfo.syso",
+    "sha256": "aeefa069d10bb6e5f13c36fae8144504367432f899448eb78b2633cf7d0771da"
+  }
+}

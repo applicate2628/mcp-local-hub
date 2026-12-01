@@ -1,0 +1,282 @@
+{
+  "schema": "source12-producer-runtime-original-action-records-v1",
+  "status": "FULL_ORIGINAL_STARTED_RESULTS_PENDING",
+  "source_commit": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+  "producer_receiving": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v8\\final-product-helper-inputs-v8-root-receiving.json",
+    "sha256": "699a4e3f5e7158aaf27341520019cf922e2058b379b4a935802bd9d2bebe30c2"
+  },
+  "records": [
+    {
+      "role": "producer_binding",
+      "original_command": "$ErrorActionPreference='Stop'\nSet-Location '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\nfunction SHA([string]$p){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}\nif((SHA '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-source12-candidate-v1\\producer\\bind_final_producer_data.py') -cne '307109d7b6608512ef0790e0f1ce90b09c1bd17a25db828949f1a066ec4cc5fa'){throw 'Producer binder changed'}\nif((SHA '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-source12-candidate-v1\\producer8-root-static-review-v1.json') -cne 'd3a2b7c930c9882fc604f2a723dde1f2e2aaa3cfef0c3b0602d979d5488fb6a6'){throw 'Producer root review changed'}\nif((SHA '@@RECOVERY_FINAL_COMPLETION_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe') -cne 'd4e19e9a33268fb0ce575a24ab2d4b85972524f1933df008a6befc14dce19fbd'){throw 'Python changed'}\n& '@@RECOVERY_FINAL_COMPLETION_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe' -I -S -B '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-source12-candidate-v1\\producer\\bind_final_producer_data.py' --request '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-source12-candidate-v1\\producer8-root-source-request-v1.json' --request-sha256 '43a279d4b1d7699ea3d8d2910161bc8adacae65067aeea7a539290a72e67bd2f' --manifest-sha256 'd2cf1c10dc0ee992c9d7b10ab85e8a187ad10312181be8f7fb9c7ecaa44d72b3'\nif($LASTEXITCODE -ne 0){throw 'Producer DATA binding failed'}\n[ordered]@{original_exit_code=$LASTEXITCODE;native_commands_started=$false}|ConvertTo-Json",
+      "original_tool_result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "Process started with PID 98436 (shell: powershell.exe)\nInitial output:\n{\"bound_root\": \"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\inputs-successor33-v1\\\\producer-final-bound-v8\", \"manifest_sha256\": \"855df83cef1d38d0908897304cf6ccd3bb0072ce17f72eca1c3d63dc9fc46fa9\", \"observed_input_count\": 4934, \"plan_sha256\": \"c327515761863c6a1789a2d63dc3cf82d3acbcb0ec564b6363701dd0e6080e64\", \"reviewed\": false, \"source_commit\": \"ac5fc23b75963c1b5a28294cbda5bdb90db8d893\", \"source_file_count\": 4891, \"source_tree\": \"150e7f079b0133d9436f8bc03f4256b3be1ef195\", \"status\": \"PREPARED_NOT_EXECUTED\"}\r\n{\r\n    \"original_exit_code\":  0,\r\n    \"native_commands_started\":  false\r\n}\r\n\n✅ Process 98436 has finished execution"
+          },
+          {
+            "type": "text",
+            "text": "\n[executed on device: Wave (22f1b234-cced-47e2-aa07-920339a39e74)]"
+          }
+        ],
+        "structuredContent": null,
+        "isError": false
+      }
+    },
+    {
+      "role": "producer_original",
+      "original_command": "$ErrorActionPreference='Stop'\nSet-Location '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\nfunction SHA([string]$p){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}\nif((SHA '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v8\\launch_final_product_helper.ps1') -cne 'ea48e58f62d86180257b3f15595cc82c0a404cdb5db3f60823176cf965527150'){throw 'Producer original launcher changed'}\nif((SHA '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-source12-candidate-v1\\producer8-root-static-review-v1.json') -cne 'd3a2b7c930c9882fc604f2a723dde1f2e2aaa3cfef0c3b0602d979d5488fb6a6'){throw 'Producer static receiving changed'}\nif((SHA '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-source12-candidate-v1\\producer8-bound-root-review-v1.json') -cne '62b6b50d3cc2750455b1f7db22dabcd3556cf19014bb080a11f511d0fd447c83'){throw 'Producer bound receiving changed'}\n& '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v8\\launch_final_product_helper.ps1' -PlanSHA 'c1a8fb5992f346cb27b6856401e77875163badd482fee5111f69d9f8cf04b4f8'",
+      "original_tool_result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "Process started with PID 427408 (shell: powershell.exe)\nInitial output:\n\n⏳ Process is running. Use read_process_output to get more output.\n\nNote: the blocklist could not check the commands in launch_final_product_helper.ps1, because they are in that file, not in this command."
+          },
+          {
+            "type": "text",
+            "text": "\n[executed on device: Wave (22f1b234-cced-47e2-aa07-920339a39e74)]"
+          }
+        ],
+        "structuredContent": null,
+        "isError": false
+      }
+    },
+    {
+      "role": "producer_receiver_binding",
+      "original_command": "$ErrorActionPreference='Stop'\nSet-Location '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\nfunction SHA([string]$p){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}\nif((SHA '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-source12-candidate-v1\\receiver\\bind_producer_receiver_data.py') -cne 'd7d4996f32c5d394c9c5376e5ef94a55b371e12c0411931a4cd54282106d4283'){throw 'Receiver binder changed'}\nif((SHA '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-source12-candidate-v1\\receiver\\artifact-manifest.json') -cne 'd027363a588d4cebcd7177f56ad7e87bdf25349bc4185459277ed208c7e2e968'){throw 'Receiver manifest changed'}\nif((SHA '@@RECOVERY_FINAL_COMPLETION_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe') -cne 'd4e19e9a33268fb0ce575a24ab2d4b85972524f1933df008a6befc14dce19fbd'){throw 'Python changed'}\n& '@@RECOVERY_FINAL_COMPLETION_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe' -I -S -B '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-source12-candidate-v1\\receiver\\bind_producer_receiver_data.py' --approved-plan-sha256 'c1a8fb5992f346cb27b6856401e77875163badd482fee5111f69d9f8cf04b4f8'\nif($LASTEXITCODE -ne 0){throw 'Receiver DATA binding failed'}\n[ordered]@{original_exit_code=$LASTEXITCODE;producer_outputs_received=$false}|ConvertTo-Json",
+      "original_tool_result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "Process started with PID 522852 (shell: powershell.exe)\nInitial output:\n{\"full_acceptance_qualified\": false, \"native_execution\": false, \"plan\": {\"path\": \"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\inputs-successor33-v1\\\\producer-final-bound-v8\\\\final-product-helper-inputs-v8-plan.json\", \"sha256\": \"c1a8fb5992f346cb27b6856401e77875163badd482fee5111f69d9f8cf04b4f8\"}, \"planned_input_files\": 4934, \"producer_results_received\": false, \"publisher_snapshot_sha256\": \"f94c6f7ddb954dc9fbd7a65d3c3215ba00124ada56a36ab3a345dda322363916\", \"publisher_source_epoch\": \"95cb1477fb0aa4fd3600cdb9d0ed4f810f87c21f85820f2dbd4302ebb7aa7983\", \"receiver\": {\"path\": \"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\inputs-successor33-v1\\\\producer-final-bound-v8\\\\receive_final_producer_data.ps1\", \"sha256\": \"45687152bcdafac92dae43c0ea8b40b82ba590175e4889e176732c5a96fcd2a2\"}, \"schema\": \"final-producer-receiver-binding-v1\", \"source_commit\": \"ac5fc23b75963c1b5a28294cbda5bdb90db8d893\", \"source_epoch_algorithm_path\": \"internal/binaryadmission/source_epoch.go\", \"source_epoch_algorithm_sha256\": \"708fd75b5373c5e15a3e7586bc6b83b6ec3c71c2e9f53e13c372130c108d1e7b\", \"source_file_count\": 4891, \"source_tree\": \"150e7f079b0133d9436f8bc03f4256b3be1ef195\", \"status\": \"PREPARED_NOT_EXECUTED\"}\r\n{\r\n    \"original_exit_code\":  0,\r\n    \"producer_outputs_received\":  false\r\n}\r\n\n✅ Process 522852 has finished execution"
+          },
+          {
+            "type": "text",
+            "text": "\n[executed on device: Wave (22f1b234-cced-47e2-aa07-920339a39e74)]"
+          }
+        ],
+        "structuredContent": null,
+        "isError": false
+      }
+    },
+    {
+      "role": "producer_receiving",
+      "original_command": "Set-Location -LiteralPath '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'; & '@@RECOVERY_FINAL_NATIVE_POWERSHELL_WORK_AREA_JSON@@\\bns26\\pwsh7\\pwsh.exe' -NoProfile -File '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v8\\receive_final_producer_data.ps1' -ApprovedPlanSHA256 c1a8fb5992f346cb27b6856401e77875163badd482fee5111f69d9f8cf04b4f8",
+      "original_tool_result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "Process started with PID 310828 (shell: powershell.exe)\nInitial output:\n\n⏳ Process is running. Use read_process_output to get more output.\n\nNote: the blocklist could not check the commands in @@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v8\\receive_final_producer_data.ps1, because they are in that file, not in this command."
+          },
+          {
+            "type": "text",
+            "text": "\n[executed on device: Wave (22f1b234-cced-47e2-aa07-920339a39e74)]"
+          }
+        ],
+        "structuredContent": null,
+        "isError": false
+      }
+    },
+    {
+      "role": "runtime_binding",
+      "original_command": "Set-Location -LiteralPath '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'; & '@@RECOVERY_FINAL_COMPLETION_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe' -I -S -B '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-source12-candidate-v1\\binder\\bind_final_runtime_data.py' inputs --request '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-source12-actual-request-v1.json' --request-sha256 19e83462b2c8d2a4a949d55d154ec1f09f2ef84357c3db53963e3a7cff8508cb",
+      "original_tool_result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "Process started with PID 263128 (shell: powershell.exe)\nInitial output:\n\n⏳ Process is running. Use read_process_output to get more output."
+          },
+          {
+            "type": "text",
+            "text": "\n[executed on device: Wave (22f1b234-cced-47e2-aa07-920339a39e74)]"
+          }
+        ],
+        "structuredContent": null,
+        "isError": false
+      }
+    },
+    {
+      "role": "runtime_preparation",
+      "original_command": "Set-Location -LiteralPath '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'; & '@@RECOVERY_FINAL_COMPLETION_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe' -I -S -B '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-source12-candidate-v1\\prepare_final_runtime.py' --bindings '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v5\\runtime-inputs.json' --bindings-sha256 272f0314f82bdd18d00eda90dad2f82d2c6dea01aafa79e7150a6e8b7458ece4 --templates '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v5\\templates-manifest.reviewed.json' --templates-sha256 f26e1aa17ad757576e8e46982ced8a233b8036a9c2b45c65a19668fdfa98918d --output '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v5' --reviewed",
+      "original_tool_result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "Process started with PID 71348 (shell: powershell.exe)\nInitial output:\n\n⏳ Process is running. Use read_process_output to get more output."
+          },
+          {
+            "type": "text",
+            "text": "\n[executed on device: Wave (22f1b234-cced-47e2-aa07-920339a39e74)]"
+          }
+        ],
+        "structuredContent": null,
+        "isError": false
+      }
+    },
+    {
+      "role": "runtime_delivery",
+      "original_command": "Set-Location -LiteralPath '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'; & '@@RECOVERY_FINAL_COMPLETION_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe' -I -S -B '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-source12-candidate-v1\\binder\\bind_final_runtime_data.py' delivery --request '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-source12-actual-request-v1.json' --request-sha256 19e83462b2c8d2a4a949d55d154ec1f09f2ef84357c3db53963e3a7cff8508cb --binding-sha256 f64b4a74f4149e4973598ef812e7b2a056c0c936361161465636add1b879acbf --runtime-manifest-sha256 3d9f6faaab52773c48602e88214937e02e216a97c743857ea865760ec7d89218",
+      "original_tool_result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "Process started with PID 259384 (shell: powershell.exe)\nInitial output:\n{\r\n  \"delivery\": {\r\n    \"path\": \"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\inputs-successor33-v1\\\\runtime-final-bound-v5\\\\delivery.json\",\r\n    \"sha256\": \"1fb4d5d29b9b4f80b288bb9bd7f4f17450f6c0c1ac04ea8bf0feff41232f3fe3\"\r\n  },\r\n  \"files\": {\r\n    \"outer\": {\r\n      \"path\": \"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\inputs-successor33-v1\\\\runtime-final-bound-v5\\\\launch_full_final_original.ps1\",\r\n      \"sha256\": \"e942c15a46661d8c3cba142a12f0b0539afb73ae9755644f3602eb1cc04dfb0c\"\r\n    },\r\n    \"receiver\": {\r\n      \"path\": \"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\inputs-successor33-v1\\\\runtime-final-bound-v5\\\\receive_full_final_closed.py\",\r\n      \"sha256\": \"0aa70be2e421ece4f33e40f15b33dbf06180c405fc265dae9fcb8b2b185dbbe4\"\r\n    }\r\n  },\r\n  \"status\": \"PREPARED_NOT_EXECUTED\"\r\n}\r\n\n✅ Process 259384 has finished execution"
+          },
+          {
+            "type": "text",
+            "text": "\n[executed on device: Wave (22f1b234-cced-47e2-aa07-920339a39e74)]"
+          }
+        ],
+        "structuredContent": null,
+        "isError": false
+      }
+    },
+    {
+      "role": "full_original",
+      "original_command": "Set-Location -LiteralPath '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'; & '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v5\\launch_full_final_original.ps1' -ManifestSHA 3d9f6faaab52773c48602e88214937e02e216a97c743857ea865760ec7d89218",
+      "original_tool_result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "start_process is still running on Wave after 5s. Do not retry the original tool call. Use get_tool_result with call_id=\"ffd419fa-7828-4d53-8b40-94db1870ce90\" to check it later."
+          }
+        ],
+        "structuredContent": {
+          "status": "running",
+          "call_id": "ffd419fa-7828-4d53-8b40-94db1870ce90",
+          "tool_name": "start_process",
+          "device_id": "22f1b234-cced-47e2-aa07-920339a39e74",
+          "device_name": "Wave",
+          "retry_original": false
+        },
+        "isError": false
+      }
+    }
+  ],
+  "producer_original_terminal_control": {
+    "parent": {
+      "schema": "fresh-owned-commands-v1-parent",
+      "status": "PASS",
+      "plan_sha256": "c1a8fb5992f346cb27b6856401e77875163badd482fee5111f69d9f8cf04b4f8",
+      "argv": [
+        "@@RECOVERY_FINAL_COMPLETION_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe",
+        "-I",
+        "-S",
+        "-B",
+        "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-error-dword-v4\\run_owned_commands.py",
+        "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v8\\final-product-helper-inputs-v8-plan.json",
+        "c1a8fb5992f346cb27b6856401e77875163badd482fee5111f69d9f8cf04b4f8",
+        "--worker"
+      ],
+      "original_pid": 240240,
+      "terminal_exit_received": true,
+      "parent_capture_files_closed": true,
+      "deadline_exceeded": false,
+      "exit_code": 0,
+      "seconds": 1295.0629898000043,
+      "execution_sha256": "2977fbefdceb5013fe1a29ea036cc2316d48796d106a2ce84ea6bfcd075eae79",
+      "child_status": "PASS",
+      "physical_complete": true,
+      "capture_closure": [
+        {
+          "name": "stdout",
+          "close_attempted": true,
+          "close_returned": true,
+          "wrapper_closed": true
+        },
+        {
+          "name": "stderr",
+          "close_attempted": true,
+          "close_returned": true,
+          "wrapper_closed": true
+        }
+      ],
+      "parent_captures": {
+        "stdout": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    "outer": {
+      "schema": "final-product-helper-original-parent-v1",
+      "plan_sha256": "c1a8fb5992f346cb27b6856401e77875163badd482fee5111f69d9f8cf04b4f8",
+      "same_process_start_object": true,
+      "original_pid": 300700,
+      "exit_code": 0,
+      "wait_returned": true,
+      "original_process_object_disposed": true,
+      "new_job_or_tree_wait": false,
+      "create_no_window": true,
+      "wait_errors": []
+    }
+  },
+  "producer_receiver_terminal_tool": {
+    "content": [
+      {
+        "type": "text",
+        "text": "[Reading 15 new lines from line 0 (total: 467 lines, 452 remaining)]\n\n{\r\n  \"schema\": \"successor-product-helper-root-receiving-v1\",\r\n  \"status\": \"PASS\",\r\n  \"closure\": \"CLOSED\",\r\n  \"physical_complete\": true,\r\n  \"cache_handoff_eligible\": true,\r\n  \"cache_handoff_scope\": \"Only the received final producer; root must exclude a later live consumer.\",\r\n  \"original_parent_status\": \"PASS\",\r\n  \"original_execution_status\": \"PASS\",\r\n  \"original_exit_code\": 0,\r\n  \"source_commit\": \"ac5fc23b75963c1b5a28294cbda5bdb90db8d893\",\r\n  \"source_tree\": \"150e7f079b0133d9436f8bc03f4256b3be1ef195\",\r\n  \"source_file_count\": 4891,\r\n  \"planned_input_files\": 4934,\r\n  \"plan_sha256\": \"c1a8fb5992f346cb27b6856401e77875163badd482fee5111f69d9f8cf04b4f8\",\r\n✅ Process completed with exit code 0 (runtime: 13.51s)"
+      },
+      {
+        "type": "text",
+        "text": "\n[executed on device: Wave (22f1b234-cced-47e2-aa07-920339a39e74)]"
+      }
+    ],
+    "structuredContent": null,
+    "isError": false
+  },
+  "runtime_binding_terminal_tool": {
+    "content": [
+      {
+        "type": "text",
+        "text": "[Reading 21 new lines (total: 21 lines)]\n\n{\r\n  \"binding\": {\r\n    \"path\": \"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\inputs-successor33-v1\\\\runtime-final-bound-v5\\\\binding.json\",\r\n    \"sha256\": \"f64b4a74f4149e4973598ef812e7b2a056c0c936361161465636add1b879acbf\"\r\n  },\r\n  \"files\": {\r\n    \"cache_copy\": {\r\n      \"path\": \"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\inputs-successor33-v1\\\\runtime-final-bound-v5\\\\copy_closed_final_caches.py\",\r\n      \"sha256\": \"dd76883d1ea312138ec2ade5264957c8f03af95884229756c263830de387342c\"\r\n    },\r\n    \"bindings\": {\r\n      \"path\": \"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\inputs-successor33-v1\\\\runtime-final-bound-v5\\\\runtime-inputs.json\",\r\n      \"sha256\": \"272f0314f82bdd18d00eda90dad2f82d2c6dea01aafa79e7150a6e8b7458ece4\"\r\n    },\r\n    \"templates\": {\r\n      \"path\": \"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\inputs-successor33-v1\\\\runtime-final-bound-v5\\\\templates-manifest.candidate.json\",\r\n      \"sha256\": \"b88f2b1b9f55d0a3717c087fd78c41f81bd9200a895872fef703dc58f91baf8d\"\r\n    }\r\n  },\r\n  \"status\": \"BOUND_NOT_EXECUTED\"\r\n}\r\n✅ Process completed with exit code 0 (runtime: 3.55s)"
+      },
+      {
+        "type": "text",
+        "text": "\n[executed on device: Wave (22f1b234-cced-47e2-aa07-920339a39e74)]"
+      }
+    ],
+    "structuredContent": null,
+    "isError": false
+  },
+  "runtime_preparation_terminal_tool": {
+    "status": "fulfilled",
+    "value": {
+      "content": [
+        {
+          "type": "text",
+          "text": "[Reading 22 new lines (total: 22 lines)]\n\n{\r\n  \"schema\": \"literal-successor-preparation-v1\",\r\n  \"status\": \"PREPARED_NOT_EXECUTED\",\r\n  \"manifest\": {\r\n    \"path\": \"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\inputs-successor33-v1\\\\runtime-final-prepared-v5\\\\runtime-manifest.json\",\r\n    \"sha256\": \"3d9f6faaab52773c48602e88214937e02e216a97c743857ea865760ec7d89218\"\r\n  },\r\n  \"launch_argv\": [\r\n    \"@@RECOVERY_FINAL_COMPLETION_NATIVE_USER_PROFILE_NESTED_JSON@@\\\\AppData\\\\Local\\\\Python\\\\pythoncore-3.15-64\\\\python.exe\",\r\n    \"-I\",\r\n    \"-S\",\r\n    \"-B\",\r\n    \"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\inputs-successor33-v1\\\\runtime-final-prepared-v5\\\\launch_successor.py\",\r\n    \"--manifest\",\r\n    \"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\inputs-successor33-v1\\\\runtime-final-prepared-v5\\\\runtime-manifest.json\",\r\n    \"--manifest-sha256\",\r\n    \"3d9f6faaab52773c48602e88214937e02e216a97c743857ea865760ec7d89218\"\r\n  ],\r\n  \"reviewed\": true,\r\n  \"source_mutation_performed\": false,\r\n  \"native_or_test_commands_started\": false\r\n}\r\n✅ Process completed with exit code 0 (runtime: 9.31s)"
+        },
+        {
+          "type": "text",
+          "text": "\n[executed on device: Wave (22f1b234-cced-47e2-aa07-920339a39e74)]"
+        }
+      ],
+      "structuredContent": null,
+      "isError": false
+    }
+  },
+  "full_original_request_utc": "2026-11-29 09:55:26 UTC",
+  "full_start_pending_call_id": "ffd419fa-7828-4d53-8b40-94db1870ce90",
+  "full_start_resolved_tool": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Process started with PID 207088 (shell: powershell.exe)\nInitial output:\n\n⏳ Process is running. Use read_process_output to get more output.\n\nNote: the blocklist could not check the commands in launch_full_final_original.ps1, because they are in that file, not in this command."
+      }
+    ],
+    "structuredContent": null,
+    "isError": false
+  },
+  "full_console_original_pid": 207088,
+  "full_driver_original_pid": 399100,
+  "side_effecting_calls_replayed": false,
+  "no_session_is_not_closure": true,
+  "full_acceptance_pass": false
+}

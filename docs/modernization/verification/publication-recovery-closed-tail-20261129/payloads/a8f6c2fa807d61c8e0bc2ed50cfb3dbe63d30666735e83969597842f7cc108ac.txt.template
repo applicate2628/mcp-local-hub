@@ -1,0 +1,229 @@
+{
+  "schema": "d-only-retry-runtime-semantic-change-inventory-v1",
+  "status": "PREPARED_NOT_BOUND_NOT_EXECUTED",
+  "parent_candidate_manifest_sha256": "4302408a34e2e4073f0cf1e9cb1934a13383adc430a3356d73e41ee2093d75ef",
+  "literal_substitutions": [
+    {
+      "file": "copy_closed_final_caches.py.in",
+      "from": "producer-final-bound-v3",
+      "to": "producer-final-bound-v4",
+      "occurrences": 1
+    },
+    {
+      "file": "copy_closed_final_caches.py.in",
+      "from": "final-product-helper-inputs-v3",
+      "to": "final-product-helper-inputs-v4",
+      "occurrences": 4
+    },
+    {
+      "file": "copy_closed_final_caches.py.in",
+      "from": "pub666-final-recovery-20261128",
+      "to": "pub666-final-ram-20261128",
+      "occurrences": 1
+    },
+    {
+      "file": "copy_closed_final_caches.py.in",
+      "from": "full-final-v2",
+      "to": "full-final-v3",
+      "occurrences": 2
+    },
+    {
+      "file": "copy_closed_final_caches.py.in",
+      "from": "r9",
+      "to": "r10",
+      "occurrences": 2
+    },
+    {
+      "file": "launch_full_final_original.ps1.in",
+      "from": "runtime-final-prepared-v2",
+      "to": "runtime-final-prepared-v3",
+      "occurrences": 1
+    },
+    {
+      "file": "launch_full_final_original.ps1.in",
+      "from": "full-final-v2",
+      "to": "full-final-v3",
+      "occurrences": 3
+    },
+    {
+      "file": "launch_full_final_original.ps1.in",
+      "from": "r9",
+      "to": "r10",
+      "occurrences": 1
+    },
+    {
+      "file": "prepare_final_runtime.py",
+      "from": "producer-final-bound-v3",
+      "to": "producer-final-bound-v4",
+      "occurrences": 1
+    },
+    {
+      "file": "prepare_final_runtime.py",
+      "from": "final-product-helper-inputs-v3",
+      "to": "final-product-helper-inputs-v4",
+      "occurrences": 2
+    },
+    {
+      "file": "prepare_final_runtime.py",
+      "from": "pub666-final-recovery-20261128",
+      "to": "pub666-final-ram-20261128",
+      "occurrences": 1
+    },
+    {
+      "file": "prepare_final_runtime.py",
+      "from": "runtime-final-bound-v2",
+      "to": "runtime-final-bound-v3",
+      "occurrences": 1
+    },
+    {
+      "file": "prepare_final_runtime.py",
+      "from": "runtime-final-prepared-v2",
+      "to": "runtime-final-prepared-v3",
+      "occurrences": 1
+    },
+    {
+      "file": "prepare_final_runtime.py",
+      "from": "full-final-v2",
+      "to": "full-final-v3",
+      "occurrences": 1
+    },
+    {
+      "file": "prepare_final_runtime.py",
+      "from": "r9",
+      "to": "r10",
+      "occurrences": 2
+    },
+    {
+      "file": "prepare_final_runtime.py",
+      "from": "o9",
+      "to": "o10",
+      "occurrences": 2
+    },
+    {
+      "file": "receive_full_final_closed.py.in",
+      "from": "pub666-final-recovery-20261128",
+      "to": "pub666-final-ram-20261128",
+      "occurrences": 1
+    },
+    {
+      "file": "receive_full_final_closed.py.in",
+      "from": "runtime-final-prepared-v2",
+      "to": "runtime-final-prepared-v3",
+      "occurrences": 1
+    },
+    {
+      "file": "receive_full_final_closed.py.in",
+      "from": "full-final-v2",
+      "to": "full-final-v3",
+      "occurrences": 9
+    },
+    {
+      "file": "receive_full_final_closed.py.in",
+      "from": "r9",
+      "to": "r10",
+      "occurrences": 1
+    },
+    {
+      "file": "runtime-inputs.template.json",
+      "from": "producer-final-bound-v3",
+      "to": "producer-final-bound-v4",
+      "occurrences": 7
+    },
+    {
+      "file": "runtime-inputs.template.json",
+      "from": "final-product-helper-inputs-v3",
+      "to": "final-product-helper-inputs-v4",
+      "occurrences": 30
+    },
+    {
+      "file": "runtime-inputs.template.json",
+      "from": "pub666-final-recovery-20261128",
+      "to": "pub666-final-ram-20261128",
+      "occurrences": 13
+    },
+    {
+      "file": "runtime-inputs.template.json",
+      "from": "runtime-final-bound-v2",
+      "to": "runtime-final-bound-v3",
+      "occurrences": 1
+    },
+    {
+      "file": "runtime-inputs.template.json",
+      "from": "full-final-v2",
+      "to": "full-final-v3",
+      "occurrences": 1
+    },
+    {
+      "file": "runtime-inputs.template.json",
+      "from": "r9",
+      "to": "r10",
+      "occurrences": 1
+    },
+    {
+      "file": "runtime-inputs.template.json",
+      "from": "o9",
+      "to": "o10",
+      "occurrences": 1
+    }
+  ],
+  "structured_changes": [
+    "templates namespace prebuilt provenance names exact reviewed ephemeral candidate v2 / SHA508ca7; namespace main remains 9ae3 at prior diagnostic candidate",
+    "new authoring records replace stale previous preparation status; no old runtime execution result is inherited"
+  ],
+  "unchanged": {
+    "template_roles": {
+      "scope": {
+        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-original-v6\\private_run_scope.py.in",
+        "sha256": "ce16701c0c8951d73a9e002c0447fe108ee2bcaa31437bde63bc184e509ec654"
+      },
+      "core": {
+        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v2\\core_successor.py.in",
+        "sha256": "2d095383681e36fca0471f1db4023561dc90ab92df8f67a1f7e09516c2ab6921"
+      },
+      "primitives": {
+        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-candidate\\primitives_successor.py.in",
+        "sha256": "4dd6ea68986a8cda1da65373dad3077340a7483be15128f443d2657ca5a0483a"
+      },
+      "adapter": {
+        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-candidate\\adapter_successor.py.in",
+        "sha256": "48c5d6af30d62c1e63c1455689a19c1ce0b67ab761fc9b1683e5a522494b98bd"
+      },
+      "driver": {
+        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-candidate\\driver_successor.py.in",
+        "sha256": "c29938a6c6570aa417c933bc7ce92ef44ced42e37727999ae46a115d758b6787"
+      },
+      "launcher": {
+        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-original-v6\\launch_literal_v6.py.in",
+        "sha256": "adf9f26a647aa6e869bc3dc25a6c13b5b913b2295f2629e77d10f36058e7493f"
+      }
+    },
+    "foreground_producer_source": {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\foreground-progress-diagnostic-candidate-v1\\afterimages\\main_windows.go.txt",
+      "sha256": "df81efe01d5cdcdeaccb18b25814c9c1718c7ac2dca57311e6d6880117cdf9ea"
+    },
+    "required_per_mode": 22,
+    "required_total": 44,
+    "main_literal_commands": "byte-identical",
+    "closure_predicates": "byte-identical after fixed operand substitutions",
+    "deadlines": "unchanged",
+    "selectors_shards_new_skips": false,
+    "Go_Source_changes": false,
+    "R_guard_expansion": false
+  },
+  "future_runtime": {
+    "runs_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\r10",
+    "run_name": "full-final-v3",
+    "short_temp_parent": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\o10",
+    "producer_root": "TASK/final-product-helper-inputs-v4",
+    "producer_required": "original PASS12/CLOSED and fresh root receiving",
+    "freshness": "Not inferred from historical absence; actual exclusive-create preconditions remain required"
+  },
+  "review_boundary": {
+    "actual_producer_pins": null,
+    "compiled_helpers_not_read": true,
+    "old_unknown_not_read": true,
+    "source_payload_not_read": true,
+    "native_or_python_processes_started": false,
+    "full_runtime_launch_not_authorized_by_candidate": true
+  }
+}

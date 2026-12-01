@@ -1,0 +1,35 @@
+{
+  "build_script_sha256": "92be70f504bb3ee6a6a78c0bb979c7112147f2ce4dc6c43c0635cc7eebaec86d",
+  "export_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v6\\source",
+  "marked_output": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v6\\marked-bundle",
+  "marked_receipt_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v6\\marked-inputs",
+  "native_output": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\src11\\.scratch\\qualified-final-native-product\\bundle",
+  "native_receipt_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v6\\native-inputs",
+  "output_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v6",
+  "release_build_date": "2026-11-29T02:46:43Z",
+  "release_version": "0.4.65",
+  "schema": "successor-product-build-config-v1",
+  "source_commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+  "source_file_count": 4891,
+  "source_map": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v3\\source-final-input-sha256.json",
+    "sha256": "ec5d7f624106c713cda49671d67e7834c26218b0633605a95eaabf495fa368fc"
+  },
+  "source_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\src11",
+  "source_snapshot": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v6\\publisher-source-snapshot.json",
+    "sha256": "6e5c7f97ea72e6bcf42011f06320078509568a783e9c311135a6f34354cc3ecc"
+  },
+  "source_tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+  "tools": {
+    "git": {
+      "path": "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+      "sha256": "177bc8a9af84fa3a400c694c975fda731d048279c074e1a93947ce8b067ebb48"
+    },
+    "go": {
+      "path": "@@RECOVERY_FINAL_GO_DISTRIBUTION_ROOT_JSON@@\\bin\\go.exe",
+      "sha256": "0176dbac02ff27ef54c6bc5b316c7c2a2a89f7c8cf5fd314a0e03d6d2b924113"
+    }
+  },
+  "windows_target_arch": "amd64"
+}

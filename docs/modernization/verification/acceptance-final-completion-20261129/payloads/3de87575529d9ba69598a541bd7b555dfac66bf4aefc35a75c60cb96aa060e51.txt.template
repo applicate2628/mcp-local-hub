@@ -1,0 +1,154 @@
+{
+    "schema":  "source12-stage62-root-binding-v1",
+    "utc":  "2026-11-29T06:10:52.1860340Z",
+    "status":  "BOUND_NOT_EXECUTED",
+    "actual_pins":  [
+                        {
+                            "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-focused-stage62-candidate-v1\\copy_closed_producer7_modules.py",
+                            "bytes":  9745,
+                            "sha256":  "72913431a0f77ff70b67748355f825bdb6df192c1aafe30b080a5d743c5c41c2"
+                        },
+                        {
+                            "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-focused-stage62-candidate-v1\\focused-stage62.json",
+                            "bytes":  14820,
+                            "sha256":  "14144b513e1c6b368a7659ac094d7143686f44a278d97d80e60b6d168eba5d1e"
+                        },
+                        {
+                            "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-focused-stage62-candidate-v1\\source-provenance.json",
+                            "bytes":  11810,
+                            "sha256":  "4b9d58eb81f0ed1958f00231d948f7fa38e567929d86c57ff528db677468bd4a"
+                        },
+                        {
+                            "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-focused-stage62-candidate-v1\\README.md",
+                            "bytes":  7890,
+                            "sha256":  "5f604fafc1b257322c31f2601bbe94f31991a6b7369508506a4e4e3804342ed8"
+                        },
+                        {
+                            "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-focused-stage62-candidate-v1\\artifact-manifest.json",
+                            "bytes":  2881,
+                            "sha256":  "378807875a8e670f54ee721bcc3b43af3f8963c69065e61b2e50509d99b854c1"
+                        },
+                        {
+                            "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\launch-cache-acceptance-publication-20261128.ps1",
+                            "bytes":  3969,
+                            "sha256":  "33ff93cbe689c45e8f7d30a7c8fc3774292c07a5648c2a80af000bdc83350deb"
+                        },
+                        {
+                            "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\run_wave_commands_v2.py",
+                            "bytes":  8463,
+                            "sha256":  "74ddf8a3610dc6c8f1bfcda4dbc349833bf334baf0f695999196fe5bd340b5fe"
+                        },
+                        {
+                            "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\receive_publication_original_data.ps1",
+                            "bytes":  4122,
+                            "sha256":  "bd67d604d69fcd0b7195a1fc07e77748c5c1476a05b718c3e9eef39cfe36f604"
+                        },
+                        {
+                            "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\cache-continuation-20261124-owner-v3\\guard-custody.py",
+                            "bytes":  39283,
+                            "sha256":  "56d6ccee190472cbdacd5f0ec5f7636df3487f27ec208e0776c20c12a22b72f2"
+                        },
+                        {
+                            "path":  "@@RECOVERY_FINAL_ORCHESTRARIUM_INSTALLATION_ROOT_JSON@@\\releases\\dad4875f\\app\\scripts\\process_supervision\\windows_job.py",
+                            "bytes":  25529,
+                            "sha256":  "e3986f6fae259dccc07653bd1c48e1a1796019550a978f67dbc953dc9583b788"
+                        },
+                        {
+                            "path":  "@@RECOVERY_FINAL_ORCHESTRARIUM_INSTALLATION_ROOT_JSON@@\\releases\\dad4875f\\app\\scripts\\universal-hooks\\scripts\\check-git-push-gate.py",
+                            "bytes":  181807,
+                            "sha256":  "04285948382b6e42c2a1fed826ea98fec3ca5ff98373549361da7ad363f72c7f"
+                        },
+                        {
+                            "path":  "@@RECOVERY_FINAL_COMPLETION_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe",
+                            "bytes":  105696,
+                            "sha256":  "d4e19e9a33268fb0ce575a24ab2d4b85972524f1933df008a6befc14dce19fbd"
+                        },
+                        {
+                            "path":  "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                            "bytes":  44872,
+                            "sha256":  "177bc8a9af84fa3a400c694c975fda731d048279c074e1a93947ce8b067ebb48"
+                        },
+                        {
+                            "path":  "@@RECOVERY_FINAL_GO_DISTRIBUTION_ROOT_JSON@@\\bin\\go.exe",
+                            "bytes":  17620480,
+                            "sha256":  "0176dbac02ff27ef54c6bc5b316c7c2a2a89f7c8cf5fd314a0e03d6d2b924113"
+                        },
+                        {
+                            "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12\\internal\\api\\no_client_config_contract_test.go",
+                            "bytes":  9391,
+                            "sha256":  "4fb8c57ad41319343ae5370130960e23b9e4ddf2bcb4ccc129d8e4daab416167"
+                        },
+                        {
+                            "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12\\internal\\api\\phase_f_lifecycle_test.go",
+                            "bytes":  54966,
+                            "sha256":  "080f0884d37221daa3a8eb946d95ae3b03546590fea5087b0f1243f66dc826cc"
+                        },
+                        {
+                            "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12\\internal\\api\\managed_registration_install_test.go",
+                            "bytes":  15904,
+                            "sha256":  "35ab540ae33e814728c57735f91dde41c3b12ad2a2e3f8ced16f6a9000ec7a88"
+                        },
+                        {
+                            "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12\\internal\\api\\managed_registration_synthetic_receiving_test.go",
+                            "bytes":  4694,
+                            "sha256":  "44fae5cbaa2aeebc4ac6b6b2c9dc81be8df3d327b2127035da7101813a983faf"
+                        },
+                        {
+                            "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-fixture-followup-candidate-v1\\artifact-manifest.json",
+                            "bytes":  11422,
+                            "sha256":  "82ba2d5f1257c0be8fa25231c7331c4e3440316deee9921ad422f31f17570504"
+                        },
+                        {
+                            "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-fixture-followup-candidate-v1\\delta.patch",
+                            "bytes":  5193,
+                            "sha256":  "cea618e6a9283a28fdad9c6c0fa9c01d8d661fcbff2415dfafead22f58f243d7"
+                        },
+                        {
+                            "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-stage61-failed-root-receiving-v1.json",
+                            "bytes":  20385,
+                            "sha256":  "f9ea291449ae9d672adabfdb645437c72b90e53232c43d7520191a225cb9b9bd"
+                        },
+                        {
+                            "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v4\\copy_closed_final_caches.py",
+                            "bytes":  13399,
+                            "sha256":  "adceb994a1e129bb3e3c78a82b4c174cc02e8390af0971cc2916505f968d204c"
+                        },
+                        {
+                            "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\source12-focused-inputs-v1\\module-copy-receipt.json",
+                            "bytes":  2780,
+                            "sha256":  "b3009536ad38ee48f60cb4da99aa70de0501c6df46a965bfc7ce31a592b56096"
+                        },
+                        {
+                            "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\source12-focused-inputs-v1\\module-copy-inventory.json",
+                            "bytes":  803404,
+                            "sha256":  "e26d8188a29ba9ce4ab765bb840b13d724c71cbcfedeb6dd14ded8e8f83a35ab"
+                        },
+                        {
+                            "path":  "@@RECOVERY_FINAL_GO_DISTRIBUTION_ROOT_JSON@@\\bin\\gofmt.exe",
+                            "bytes":  3393536,
+                            "sha256":  "95368e4aafefa20f962a345ab02f53ffc035ed69349612abbf385b52f4fb25c5"
+                        }
+                    ],
+    "config":  {
+                   "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\cache-acceptance-stage-20261128-v62.json",
+                   "bytes":  14820,
+                   "sha256":  "14144b513e1c6b368a7659ac094d7143686f44a278d97d80e60b6d168eba5d1e"
+               },
+    "original_copy_execution":  {
+                                    "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-module-copy-root-execution-v1.json",
+                                    "bytes":  5711,
+                                    "sha256":  "3dbfa70c5b0a6898c8932f422691d218912a488016c9b65a53cafc52c5b8d263"
+                                },
+    "original_copy_status":  "COPIED/CLOSED",
+    "module_inventory_files":  3778,
+    "module_inventory_bytes":  105167881,
+    "source12_stage61_remains":  "FAIL/CLOSED setup; all selected tests NOT_RUN",
+    "source_four_test_files_only":  true,
+    "all_eleven_step_objects_verbatim":  true,
+    "focused_roots_per_mode":  8,
+    "native_commands":  12,
+    "command_captures":  24,
+    "full_acceptance_qualified":  false,
+    "cache_payload_read_by_binding":  false,
+    "native_go_git_started":  false
+}

@@ -1,0 +1,22 @@
+$ErrorActionPreference='Stop'
+Set-Location '@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1'
+function StepSHA([string]$P){$A=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($A.ComputeHash([IO.File]::ReadAllBytes($P))).Replace('-','').ToLowerInvariant()}finally{$A.Dispose()}}
+$Route='@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\functional-route-20261126'
+$Fresh='@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\pub664-tail-recovery-20261128'
+$PushAudit=$Route+'\runs\cache-acceptance-push-20261128-v16\independent-root-data-audit.json'
+$DiagnosticAudit=$Route+'\runs\cache-acceptance-stage-20261128-v56\independent-root-data-audit.json'
+if((StepSHA $PushAudit)-cne'd3a82e8b9633aac9a02d221bc4255b78dea3ed45c6d336f4750872a564f1a3cf' -or (StepSHA $DiagnosticAudit)-cne'c94942cc51f5b75688c3ba66e4839664b7f3b96dfc2113b50c364ba4f9d611a7'){throw 'Closed refusal proof differs'}
+if(Test-Path -LiteralPath $Fresh){throw 'Fresh recovery worktree required'}
+$Config=[ordered]@{run='runs/cache-acceptance-stage-20261128-v57';source='@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\pub664-363b';head='552211831d1b8126c227296f8680ece346cb292f';observed_files=@($PushAudit,$DiagnosticAudit);environment=[ordered]@{GIT_OPTIONAL_LOCKS='0';GIT_TERMINAL_PROMPT='0';GIT_NO_REPLACE_OBJECTS='1';GIT_NO_LAZY_FETCH='1'};steps=@(
+ [ordered]@{name='rejected-tail-worktree-clean';argv=@('git','diff','--quiet');timeout=30},
+ [ordered]@{name='rejected-tail-index-clean';argv=@('git','diff','--cached','--quiet');timeout=30},
+ [ordered]@{name='preserve-rejected-tail-ref';argv=@('git','update-ref','refs/archive/publication-refused-tail-20261129','552211831d1b8126c227296f8680ece346cb292f','0000000000000000000000000000000000000000');timeout=30},
+ [ordered]@{name='fresh-docs-recovery-worktree';argv=@('git','-c','core.autocrlf=false','worktree','add','--detach',$Fresh,'d92001d88a605a2286a146fea6ad2776fe6ce43d');timeout=180},
+ [ordered]@{name='recovery-docs-head';argv=@('git','-C',$Fresh,'rev-parse','HEAD');timeout=30;stdout_contains=@('d92001d88a605a2286a146fea6ad2776fe6ce43d')},
+ [ordered]@{name='recovery-docs-tree';argv=@('git','-C',$Fresh,'rev-parse','HEAD^{tree}');timeout=30;stdout_contains=@('17753ea0fcc9ae5c438a5633cad24668f9a6f73b')},
+ [ordered]@{name='recovery-docs-status';argv=@('git','-C',$Fresh,'status','--porcelain=v1','--untracked-files=all');timeout=30}
+);root_review=[ordered]@{purpose='Preserve rejected tail commit locally and create independent docs checkout from unchanged public d920 for corrected ordinary fast-forward';rejected_commit='552211831d1b8126c227296f8680ece346cb292f';public_parent='d92001d88a605a2286a146fea6ad2776fe6ce43d';no_tests=$true;held_scope_payload_access=$false;force_push=$false;merge=$false}}
+$P=$Route+'\cache-acceptance-stage-20261128-v57.json'
+if(Test-Path -LiteralPath $P){throw 'Fresh stage57 configuration required'}
+[IO.File]::WriteAllText($P,($Config|ConvertTo-Json -Depth 12)+[char]10,[Text.UTF8Encoding]::new($false))
+[ordered]@{config_sha256=(StepSHA $P);commands=8;fresh_source=$Fresh}|ConvertTo-Json

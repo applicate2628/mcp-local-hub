@@ -1,0 +1,180 @@
+# Transient namespace execution copy: candidate v2
+
+## Contents
+
+1. [Observed original failure](#1-observed-original-failure)
+2. [Exact future change](#2-exact-future-change)
+3. [Contract and durability](#3-contract-and-durability)
+4. [Other original control](#4-other-original-control)
+5. [Future binding work](#5-future-binding-work)
+6. [Files and qualification](#6-files-and-qualification)
+
+## 1. Observed original failure
+
+This is a future DATA candidate, not an executed repair. The original default
+API invocation in r9/full-final-v2 returned a typed prechild refusal. Its
+namespace control has schema api-namespace-prechild-refusal-v1 and says
+contained_stage_entered=false. No API test body was entered.
+
+The exact control is 5800 bytes, SHA-256
+067b6abf36f17449d5498d9d06b56f67dcd235b10e11f2728d18f356a374d122.
+The path-free projection in api-prechild-control-projection.json preserves
+the request/image pins, exact four test arguments and original operation
+marks. It does not itself replace the enclosing owner's physical receiving.
+
+Table 1. Non-overlapping operation durations from original monotonic marks.
+
+| Operation | Duration |
+|---|---:|
+| Source open | 0 ns at the observed clock resolution |
+| Exclusive target open | 0 ns at the observed clock resolution |
+| Streaming copy and hash | 31,789,200 ns (31.7892 ms) |
+| Target Sync | 11,975,420,700 ns (11.9754207 s) |
+| Target Close | 900,600 ns (0.9006 ms) |
+| Source Close | 0 ns at the observed clock resolution |
+| Entire copy function, including closes | 12,008,110,500 ns |
+
+Admission refused at 12.062097 s from the original start. Its deadline was
+still five seconds. The immediate dominant operation is now measured.
+The storage-device, filesystem-filter or competing-I/O reason for that Sync
+latency is not established. The earlier 1 MiB change is not credited with
+a causal speedup, and this candidate promises no future completion time.
+
+## 2. Exact future change
+
+main_windows.go.txt remains byte-identical to the diagnostic parent:
+25674 bytes, SHA-256 9ae3aa43c8ec8d03401b6a837db448d7a001fcbd17ef1bac11150bfdc425a013.
+
+Only copyNamespaceSuiteImage in prebuilt_windows.go.txt changes:
+
+- remove its single target.Sync call and the corresponding two timing marks;
+- return nil after successful streaming-copy/hash admission;
+- clarify the existing comment about post-close pinned readback.
+
+The named return remains. The original deferred target.Close then
+source.Close still execute and join their errors into that return.
+All opens, exclusive creation, 0600 mode, reader-only 1 MiB buffer, streaming
+expected SHA equality and all other source bytes remain unchanged.
+The exact two-hunk source-delta.patch can be reversed to the pinned parent.
+
+Candidate prebuilt bytes: 21129; SHA-256
+508ca7e9010ac8e69dcd5466121f704bad8eecb9d11bc754d05695daead21ba1.
+
+## 3. Contract and durability
+
+The execution copy is a fresh, transient same-run image. Successful writes
+and both closes must complete. Before execution, the unchanged main function
+retains ordinary read-only handles for the path and ancestors, independently
+reads the entire destination hash, checks the expected incoming SHA, and
+checks the original admission context again. The original input image
+remains separately pinned. There is no cached identity or authority transfer.
+
+The incoming contract requires exclusive ordinary copy, before/after image
+equality, exact Go metadata/arguments and original ownership. It does not
+require that this temporary copy survive power loss or a host crash. No
+completed run can be inferred or resumed from that image after such a crash.
+
+Go File.Sync commits contents to stable storage [1]. Windows describes the
+separate physical-buffer flush and notes that closing a file does not force
+that flush [2]. The engineering inference here is limited: physical
+persistence of this ephemeral image is unnecessary for its same-run coherent
+readback and execution. This is an explicit future durability decision,
+not a claim that Close performs Sync.
+
+The previous diagnostic README explicitly preserved Sync and deferred any
+removal while operation latency was unknown. That remains a truthful account
+of v1. This v2 revises only temporary-image durability after the original
+operation-level control and the contract review above. It does not rewrite
+the old failed result or claim that the old implementation lacked Sync.
+
+Exact contract references (read-only, not rewritten here):
+
+- namespace-candidate/namespace-contract.json, 6301 bytes,
+  SHA-256 9d8216a439d5a6f9574c530c1addcef5dd21e58f8a0d8e67a7df9036280420d6;
+  incoming_contract and custody.
+- namespace-candidate/namespace_receiving_v2.fragment.py, 6806 bytes,
+  SHA-256 818c287d4b10755b52c95765d4d54c9a7e652981cef8ecd97f19caf4e21b9be7;
+  validate_namespace_terminal.
+
+In the unchanged main source, lines 272-278 receive the copy after both
+closes and enforce the original admission context; lines 332-369 pin and
+rehash the execution image and enforce admission before the same native
+stage. The five-second admission, five-minute test timeout, ten-second
+cleanup, four original Go arguments and seven API mandatory roots remain.
+
+This change does not remove main's writeJSON/writeExclusiveFile Sync or
+runStage's stdout/stderr Sync. Original proof/capture durability, native/IO
+receiving, UNKNOWN retention and replay rules remain unchanged. Ordinary
+filesystem operations may still block; a context does not cancel synchronous
+file operations. Later marks will show whether another operation is slow.
+
+## 4. Other original control
+
+cli-progress-control-projection.json preserves a bounded snapshot of the
+other original r9 CLI control. It explicitly reports UNKNOWN,
+physical_complete=false, custody_retained=true and capture_access=false.
+The observed original root exit 2, native handles closed and Job accounting
+ActiveProcesses=0 do not supply missing escaped-process closure.
+
+The last framed event was a subtest RUN under
+TestMigrateSerena_AppliedInstallContinuationMatrix. The wire keeps only the
+root name and a subtest boolean, so it does not identify the concrete
+subcase. Its 32-event ring dropped 2376 earlier events; the aggregate overflow
+flag reflects this truncation. frame_overflow, names_dropped and
+root_updates_dropped show no frame/root-state loss. No timeout cause for
+that separate invocation is inferred from this snapshot.
+
+Only authorized control JSON was read. No raw captures, images, Source,
+cache, PID state or retained-owner payload was inspected or changed.
+
+## 5. Future binding work
+
+These are preparation requirements, not a runnable plan.
+
+1. Root supplies a newly received isolated Source/worktree, exact commit/tree,
+   whole file count/maps and fresh output/private paths. A held Source or
+   UNKNOWN cache is not a donor. A same-tree copy still needs its own path
+   binding and actual receiving.
+2. Derive a new immutable producer candidate from producer-final-candidate-v4.
+   Keep the existing 12-command workflow and budgets. Change only fresh
+   Source/bound/output operands plus the namespace prebuilt source pin above.
+   Namespace main stays 9ae3aa43; the current CLI frame-progress sources stay
+   unchanged. The six helper roles, both Product roles and all original
+   producer closure predicates remain.
+3. A possible fresh naming sequence is producer-final-candidate-v5,
+   producer-final-bound-v4 and final-product-helper-inputs-v4. These are
+   proposed roles only: this candidate creates or admits none of those paths.
+   Recompute every dependent script/catalog/plan/manifest hash. Bind an
+   executable helper SHA only after its actual original build is received.
+4. Derive the next runtime config/receiver with a fresh bound/prepared pair
+   and fresh short run/temp operands. Receive the actual producer PASS/CLOSED
+   and its input/step/capture/epoch links before reading or handing off Product
+   or cache payload. Do not substitute a hypothetical PASS or reuse an
+   unreceived current runtime.
+5. Preserve the two full command contracts, 14 migration roots plus two
+   canonical controls and API3/CLI3 stderr roots in each mode, original
+   invocation issuer/receiver, original outer lifecycle and all UNKNOWN
+   rules. There is no test selector, sharding, new timeout or receipt schema
+   change in this proposal.
+
+No producer, runtime, Source, helper executable or previous candidate is
+modified by this package.
+
+## 6. Files and qualification
+
+main_windows.go.txt and prebuilt_windows.go.txt are exact source afterimages
+with non-compiling publication suffixes. source-delta.patch contains the
+only code delta. evidence.json records pinned provenance and unchanged
+requirements. The two control projections preserve distinct failures and
+do not grant payload access. artifact-manifest.json hashes every other file;
+.gitattributes preserves bytes.
+
+Author checks were DATA-only: exact parent pins, one occurrence of each
+changed anchor, exact reverse substitution, unchanged main and complete
+source review. No Go build, unit test, native invocation, environment creation
+or execution of this candidate was performed.
+
+### Sources
+
+1. [Go os.File.Sync](https://pkg.go.dev/os#File.Sync).
+2. [Microsoft: Flushing System-Buffered I/O Data to Disk](https://learn.microsoft.com/en-us/windows/win32/fileio/flushing-system-buffered-i-o-data-to-disk).

@@ -1,0 +1,26 @@
+{
+  "schema": "source13-push21-static-review-manifest-v1",
+  "status": "STATIC_REVIEW_COMPLETE_FINDING_CAUSE_UNRESOLVED",
+  "files": [
+    {
+      "path": "static-review.json",
+      "bytes": 18015,
+      "sha256": "683bda34e67d848c5a33497730b748b186ed0d6b16714cda31f12fa057395949"
+    },
+    {
+      "path": "delta.patch",
+      "bytes": 6429,
+      "sha256": "ce146675e78d30af0abef66e24d675b384ddae59dc8a60244296c88bc2523fbc"
+    },
+    {
+      "path": "README.md",
+      "bytes": 4671,
+      "sha256": "c379fab60bd087b682b684c6d61d2a220b696c5ed764c38303915bc5a5bc3965"
+    }
+  ],
+  "candidate_members": 4,
+  "source_edited": false,
+  "scanner_executed": false,
+  "native_executed": false,
+  "publication_authority": false
+}

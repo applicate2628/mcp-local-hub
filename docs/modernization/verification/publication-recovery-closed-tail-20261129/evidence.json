@@ -1,0 +1,2197 @@
+{
+  "source_commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+  "source_tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+  "source_file_count": 4891,
+  "materialization": "DATA_ONLY",
+  "primary_full_results": "NOT_RECEIVED_IN_THIS_PREPARATION_PACKET",
+  "future_after_closure": {
+    "scope": "Only an append for later independently received facts. This inventory stops at actual push17 and producer4 control-only late receiving.",
+    "full_commands": [
+      "go build ./... && go vet ./... && go test -count=1 -timeout 5m ./...",
+      "go test -tags=test_state_path_env -count=1 -timeout 5m ./internal/api/ ./internal/cli/"
+    ],
+    "required_observations_per_mode": 22,
+    "required_observations_total": 44,
+    "current_full_acceptance": "FAIL_UNKNOWN_NO_FULL_PASS",
+    "producer4": "FAIL; original first command UNKNOWN; late physical CLOSED; no command capture/output/cache/image access",
+    "new_full_r10": "NOT_RUN_AT_THIS_BOUNDARY",
+    "negative_v4": "NOT_BOUND_NOT_EXECUTED; historical expected-refusal identity UNRESOLVED",
+    "optional_RAM": "PROPOSAL_ONLY_NOT_APPROVED_NOT_EXECUTED; applying it is optional and requires its own approval, not a prerequisite to every D-only retry",
+    "future_scopes": [
+      "producer5 candidate and actual producer receiving",
+      "new runtime binding and full execution",
+      "new negative execution",
+      "native events after push17",
+      "actual cleanup and additional public readback receipts"
+    ],
+    "capture_access": "Every new scope needs its own original receiving; this archive never authorizes raw r7/r8/r9, old full-v8 or producer4 command captures.",
+    "cleanup": "Only separately proved unused/publicly reconstructible duplicates may move to trash; active, unique and UNKNOWN resources remain KEEP."
+  },
+  "publication_constraint": {
+    "route": "The established unchanged native publication route and existing PR664/PR666 branches.",
+    "public_basename": "publication-recovery-closed-tail-20261129",
+    "existing_PRs": [
+      664,
+      666
+    ],
+    "checkpoint_public_commit": "06ccdc2cd92711e4c84ba442712e009441c3d516",
+    "checkpoint_parent": "d92001d88a605a2286a146fea6ad2776fe6ce43d",
+    "checkpoint_tree": "885abf7469cf122f10644121db3befa9ed574777",
+    "native_scanner_sha256": "f55ee02d9c65f08ae6c7e1e50ed060c2408d47bba36847bf9e93890eda6f4956",
+    "native_gate_sha256": "04285948382b6e42c2a1fed826ea98fec3ca5ff98373549361da7ad363f72c7f",
+    "native_gate_changed": false,
+    "native_scanner_changed": false,
+    "publication_by_this_candidate": false,
+    "code_publication_API_bypass": false,
+    "merge_authorized": false,
+    "full_acceptance_granted": false,
+    "independent_root_materialization_and_reconstruction_required": true,
+    "operator_private_values_not_published": true,
+    "claim_future_output_hashes_only_after_actual_receiving": true
+  },
+  "original_files": [
+    {
+      "original_role_path": "native/stage55/independent-root-data-audit.json",
+      "sha256": "9e8abb887a7930054583ba6672fe9a80c950cc64bd4ac7afe4e4457ce20059ed",
+      "bytes": 14983,
+      "gate": "stage55-audit",
+      "kind": "independent-closed-native-control",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage55/root-receiving.json",
+      "sha256": "c94114ea3297b62eb3e0151aa80fde4da2456ea5aac14f056873bd8e0c6ddc5a",
+      "bytes": 242,
+      "gate": "stage55-root",
+      "kind": "original-closed-native-controller",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage55/outer-original.json",
+      "sha256": "cfe321edaeda5665c65495753d41a90786644d446bd7c4850651d54b13f8cfb3",
+      "bytes": 482,
+      "gate": "stage55-outer",
+      "kind": "original-closed-native-outer",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage55/receipt.json",
+      "sha256": "c870054df1d4e5132058186cec4cdb882f9cdbb2172e5d52d30af3fdc5caba76",
+      "bytes": 874155,
+      "gate": "stage55-execution",
+      "kind": "original-closed-native-execution",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage55/config.json",
+      "sha256": "eb40ed2f737614a48ff4a6e9fd8c0179b43b149b90780ed63d2dbd73309f43fe",
+      "bytes": 69029,
+      "gate": "stage55-audit",
+      "kind": "actual-native-config",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage55/launch.json",
+      "sha256": "6e6b7a959a5ca42ec6e8f06d42ba174a19f3b17ba2dd53d255b518b5333d069e",
+      "bytes": 64,
+      "gate": "stage55-root",
+      "kind": "closed-control-first-measurement",
+      "pin_basis": "first-closed-DATA-measurement"
+    },
+    {
+      "original_role_path": "native/stage55/controller.stdout",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage55-root",
+      "kind": "closed-control-first-measurement",
+      "pin_basis": "first-closed-DATA-measurement"
+    },
+    {
+      "original_role_path": "native/stage55/controller.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage55-root",
+      "kind": "closed-control-first-measurement",
+      "pin_basis": "first-closed-DATA-measurement"
+    },
+    {
+      "original_role_path": "native/commit22/independent-root-data-audit.json",
+      "sha256": "f8292608137237597e8eb439a5b2b5f678f135770b1d1d951f2f3ebfa5cadada",
+      "bytes": 9967,
+      "gate": "commit22-audit",
+      "kind": "independent-closed-native-control",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/commit22/root-receiving.json",
+      "sha256": "fdf2cf83fecd026cf4a020ff4b12b2379fc9dcd0d0c77c3e43a4e0236bc05405",
+      "bytes": 242,
+      "gate": "commit22-root",
+      "kind": "original-closed-native-controller",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/commit22/outer-original.json",
+      "sha256": "5d70c92561590c3c8a1d752e5f1283f4f3998add30532ee54af7790c80cae492",
+      "bytes": 482,
+      "gate": "commit22-outer",
+      "kind": "original-closed-native-outer",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/commit22/receipt.json",
+      "sha256": "c3ff1b173f33a62d1b98c2c71c61f6053ae82ccac8c22381b5f1c1651a882deb",
+      "bytes": 567028,
+      "gate": "commit22-execution",
+      "kind": "original-closed-native-execution",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/commit22/config.json",
+      "sha256": "b9591d9e394fbd51303e8ee30a876116028732bafc14d9258b964b8f96a88508",
+      "bytes": 64621,
+      "gate": "commit22-audit",
+      "kind": "actual-native-config",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/commit22/launch.json",
+      "sha256": "249f5d6128f7596bcc80098022bc0daad19b3c726fff939d9c6e210d2190579b",
+      "bytes": 64,
+      "gate": "commit22-root",
+      "kind": "closed-control-first-measurement",
+      "pin_basis": "first-closed-DATA-measurement"
+    },
+    {
+      "original_role_path": "native/commit22/controller.stdout",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "commit22-root",
+      "kind": "closed-control-first-measurement",
+      "pin_basis": "first-closed-DATA-measurement"
+    },
+    {
+      "original_role_path": "native/commit22/controller.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "commit22-root",
+      "kind": "closed-control-first-measurement",
+      "pin_basis": "first-closed-DATA-measurement"
+    },
+    {
+      "original_role_path": "native/push16/independent-root-data-audit.json",
+      "sha256": "d3a82e8b9633aac9a02d221bc4255b78dea3ed45c6d336f4750872a564f1a3cf",
+      "bytes": 2305,
+      "gate": "push16-audit",
+      "kind": "independent-closed-native-control",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/push16/root-receiving.json",
+      "sha256": "753a4d496d11a3a7b097540af81fb8308e85befefd8d6f91849b4364caff619b",
+      "bytes": 243,
+      "gate": "push16-root",
+      "kind": "original-closed-native-controller",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/push16/outer-original.json",
+      "sha256": "cd2917ae07a09be3a8937801c3816a3310c3440575f44192ccea6718f6042a5d",
+      "bytes": 481,
+      "gate": "push16-outer",
+      "kind": "original-closed-native-outer",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/push16/receipt.json",
+      "sha256": "4e3d361c0cd2c1019f14eac6f000d29064d7845e00c864e0bd52304179f9871c",
+      "bytes": 101575,
+      "gate": "push16-execution",
+      "kind": "original-closed-native-execution",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/push16/config.json",
+      "sha256": "403b8c63a781e71409a006e29c84547e629ed4157ca253e9cd2a5ea8aa680281",
+      "bytes": 64346,
+      "gate": "push16-audit",
+      "kind": "actual-native-config",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/push16/launch.json",
+      "sha256": "f9dfaa5896153fa5bb39f1dd761ad0b4fd96b1cef9382bdd18b80c3204dd3505",
+      "bytes": 64,
+      "gate": "push16-root",
+      "kind": "closed-control-first-measurement",
+      "pin_basis": "first-closed-DATA-measurement"
+    },
+    {
+      "original_role_path": "native/push16/controller.stdout",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "push16-root",
+      "kind": "closed-control-first-measurement",
+      "pin_basis": "first-closed-DATA-measurement"
+    },
+    {
+      "original_role_path": "native/push16/controller.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "push16-root",
+      "kind": "closed-control-first-measurement",
+      "pin_basis": "first-closed-DATA-measurement"
+    },
+    {
+      "original_role_path": "native/stage56/independent-root-data-audit.json",
+      "sha256": "c94942cc51f5b75688c3ba66e4839664b7f3b96dfc2113b50c364ba4f9d611a7",
+      "bytes": 2298,
+      "gate": "stage56-audit",
+      "kind": "independent-closed-native-control",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage56/root-receiving.json",
+      "sha256": "ed523b7c10f4b36fd7a3ae6a30d725a01d1b9e17c663d4a7572ebd3f27e2af05",
+      "bytes": 242,
+      "gate": "stage56-root",
+      "kind": "original-closed-native-controller",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage56/outer-original.json",
+      "sha256": "49fbf6dcf14f33d634204203016af27100de3ff394dbe69044a252c1e80146b9",
+      "bytes": 482,
+      "gate": "stage56-outer",
+      "kind": "original-closed-native-outer",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage56/receipt.json",
+      "sha256": "ab6ef1210c65f63dc714034de5c95facb6ee0e232d430ebd75f03056bf0b4173",
+      "bytes": 15876,
+      "gate": "stage56-execution",
+      "kind": "original-closed-native-execution",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage56/config.json",
+      "sha256": "e76b4e440cb2374e711228c4d2e6914bf0274143c001cffaf250e296e6334d29",
+      "bytes": 1688,
+      "gate": "stage56-audit",
+      "kind": "actual-native-config",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage56/launch.json",
+      "sha256": "b406faf206cbc327450e4b88cd7ffb1d91788b7f4e75f30edbf3fe3fde6521cb",
+      "bytes": 64,
+      "gate": "stage56-root",
+      "kind": "closed-control-first-measurement",
+      "pin_basis": "first-closed-DATA-measurement"
+    },
+    {
+      "original_role_path": "native/stage56/controller.stdout",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage56-root",
+      "kind": "closed-control-first-measurement",
+      "pin_basis": "first-closed-DATA-measurement"
+    },
+    {
+      "original_role_path": "native/stage56/controller.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage56-root",
+      "kind": "closed-control-first-measurement",
+      "pin_basis": "first-closed-DATA-measurement"
+    },
+    {
+      "original_role_path": "native/stage57/independent-root-data-audit.json",
+      "sha256": "d10a525d75e03dd0047e88f7e037d97ed08239579b43f9eecdd0e8db7465f2eb",
+      "bytes": 7860,
+      "gate": "stage57-audit",
+      "kind": "independent-closed-native-control",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage57/root-receiving.json",
+      "sha256": "9a808bd72a692ac6f8f6314e7d66c69326f33ea3ded7d99f798e4f48d4941567",
+      "bytes": 243,
+      "gate": "stage57-root",
+      "kind": "original-closed-native-controller",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage57/outer-original.json",
+      "sha256": "d0ec7d880cd9c60e70941f45caad789fdb67e0fc7c9ff4a8573bdb98adc20c11",
+      "bytes": 482,
+      "gate": "stage57-outer",
+      "kind": "original-closed-native-outer",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage57/receipt.json",
+      "sha256": "8a4093520a3947e0c763878c752eea9490f25a360ac817124ce9d4fee5d5d452",
+      "bytes": 62822,
+      "gate": "stage57-execution",
+      "kind": "original-closed-native-execution",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage57/config.json",
+      "sha256": "c0403bf7bd01e9da0eb0237d8e4d09a4b7d3e21f695e7bf970e6197630712665",
+      "bytes": 5210,
+      "gate": "stage57-audit",
+      "kind": "actual-native-config",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage57/launch.json",
+      "sha256": "033dd1d34de6986958770d6a1a7bc43e65320b3993a57a8cbd21be7338f50a02",
+      "bytes": 64,
+      "gate": "stage57-root",
+      "kind": "closed-control-first-measurement",
+      "pin_basis": "first-closed-DATA-measurement"
+    },
+    {
+      "original_role_path": "native/stage57/controller.stdout",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage57-root",
+      "kind": "closed-control-first-measurement",
+      "pin_basis": "first-closed-DATA-measurement"
+    },
+    {
+      "original_role_path": "native/stage57/controller.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage57-root",
+      "kind": "closed-control-first-measurement",
+      "pin_basis": "first-closed-DATA-measurement"
+    },
+    {
+      "original_role_path": "native/stage58/independent-root-data-audit.json",
+      "sha256": "f0f4941c91b3472adc4524182208fc17e001a2921093d2b9fe3561ed6c0b7a3d",
+      "bytes": 19706,
+      "gate": "stage58-audit",
+      "kind": "independent-closed-native-control",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage58/root-receiving.json",
+      "sha256": "b7a135d85978b7f5fa3683678b2bac15f942f76c95aac4ca955e913a9dd0e05e",
+      "bytes": 243,
+      "gate": "stage58-root",
+      "kind": "original-closed-native-controller",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage58/outer-original.json",
+      "sha256": "87345e21eff0a8d2d1f366522a2566cb6b555d699dc9486d1d49fadf1a09b9d7",
+      "bytes": 482,
+      "gate": "stage58-outer",
+      "kind": "original-closed-native-outer",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage58/receipt.json",
+      "sha256": "ea853c9ad80d23d59af230e153749081829f06ab4e2b3ac750e32049beeef740",
+      "bytes": 1010051,
+      "gate": "stage58-execution",
+      "kind": "original-closed-native-execution",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage58/config.json",
+      "sha256": "9b6bcde324e8a99207d1444bda8b8831a9dddbe3db406e2b02e7948e43512bba",
+      "bytes": 83258,
+      "gate": "stage58-audit",
+      "kind": "actual-native-config",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage58/launch.json",
+      "sha256": "0c141caf474b131089e1993ce3cfc97d1326364de1c5737194e11975ba21ecb1",
+      "bytes": 64,
+      "gate": "stage58-root",
+      "kind": "closed-control-first-measurement",
+      "pin_basis": "first-closed-DATA-measurement"
+    },
+    {
+      "original_role_path": "native/stage58/controller.stdout",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage58-root",
+      "kind": "closed-control-first-measurement",
+      "pin_basis": "first-closed-DATA-measurement"
+    },
+    {
+      "original_role_path": "native/stage58/controller.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage58-root",
+      "kind": "closed-control-first-measurement",
+      "pin_basis": "first-closed-DATA-measurement"
+    },
+    {
+      "original_role_path": "native/commit23/independent-root-data-audit.json",
+      "sha256": "8c921bcd53ce6433685787c0339323b8bdabef2dfaf58ddc4564768a7cf2b947",
+      "bytes": 12363,
+      "gate": "commit23-audit",
+      "kind": "independent-closed-native-control",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/commit23/root-receiving.json",
+      "sha256": "129b081ab1b86e9e3d88606f98a52303efb646c8fd2b4f0481b064b8f832ece0",
+      "bytes": 242,
+      "gate": "commit23-root",
+      "kind": "original-closed-native-controller",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/commit23/outer-original.json",
+      "sha256": "6cc8c361e8176be6e5116dd26dfa39edeb5c16ecd0d4373f756668cfa70445a2",
+      "bytes": 483,
+      "gate": "commit23-outer",
+      "kind": "original-closed-native-outer",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/commit23/receipt.json",
+      "sha256": "7a83f531dc82186eb6bdfa05814278b7ef506d23affc6c49ef7626db62973181",
+      "bytes": 619234,
+      "gate": "commit23-execution",
+      "kind": "original-closed-native-execution",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/commit23/config.json",
+      "sha256": "eb0afcd2337997fa09e43385d8fa0c2f181d240055d707ed0cddb5d325552f80",
+      "bytes": 82043,
+      "gate": "commit23-audit",
+      "kind": "actual-native-config",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/commit23/launch.json",
+      "sha256": "c2dfe01af673520efafecf284a8f972c602da2f9fcdd7f6f1f8014e23f9ddadf",
+      "bytes": 64,
+      "gate": "commit23-root",
+      "kind": "closed-control-first-measurement",
+      "pin_basis": "first-closed-DATA-measurement"
+    },
+    {
+      "original_role_path": "native/commit23/controller.stdout",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "commit23-root",
+      "kind": "closed-control-first-measurement",
+      "pin_basis": "first-closed-DATA-measurement"
+    },
+    {
+      "original_role_path": "native/commit23/controller.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "commit23-root",
+      "kind": "closed-control-first-measurement",
+      "pin_basis": "first-closed-DATA-measurement"
+    },
+    {
+      "original_role_path": "native/push17/independent-root-data-audit.json",
+      "sha256": "cbb4ccf536bb4b9ed5dbed7d1be1aecf18bacf4baea48a8e53b16685757c7d0e",
+      "bytes": 6545,
+      "gate": "push17-audit",
+      "kind": "independent-closed-native-control",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/push17/root-receiving.json",
+      "sha256": "a85c760bad5526472689e1d9b3b90169e77fec07b5435e15e05d789fb713b055",
+      "bytes": 242,
+      "gate": "push17-root",
+      "kind": "original-closed-native-controller",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/push17/outer-original.json",
+      "sha256": "cdd0c2f2dcbe0d81f71b82983bd8ecc7cd6e86c3f07849e35c3ab065e8301167",
+      "bytes": 481,
+      "gate": "push17-outer",
+      "kind": "original-closed-native-outer",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/push17/receipt.json",
+      "sha256": "8845fb33dcf276ba89a73c2fb07cdfddca1a3dd6050e87d7822b42cf3f175083",
+      "bytes": 314885,
+      "gate": "push17-execution",
+      "kind": "original-closed-native-execution",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/push17/config.json",
+      "sha256": "db2c27afab726e4c429bd0dc3057ec2835b260c18712c89790dd91474f2e2f24",
+      "bytes": 81113,
+      "gate": "push17-audit",
+      "kind": "actual-native-config",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/push17/launch.json",
+      "sha256": "4217cb53e13066e6f9137ab3592f912a5043670070407c55822c29517c7b1ac6",
+      "bytes": 64,
+      "gate": "push17-root",
+      "kind": "closed-control-first-measurement",
+      "pin_basis": "first-closed-DATA-measurement"
+    },
+    {
+      "original_role_path": "native/push17/controller.stdout",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "push17-root",
+      "kind": "closed-control-first-measurement",
+      "pin_basis": "first-closed-DATA-measurement"
+    },
+    {
+      "original_role_path": "native/push17/controller.stderr",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "push17-root",
+      "kind": "closed-control-first-measurement",
+      "pin_basis": "first-closed-DATA-measurement"
+    },
+    {
+      "original_role_path": "native/stage55/captures/head.stdout.txt",
+      "sha256": "29d17837011f29718e21990e26dcdfb7e7cf988706dcac22aaeb58a4a86ad150",
+      "bytes": 41,
+      "gate": "stage55-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage55/captures/head.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage55-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage55/captures/tail-clean-worktree.stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage55-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage55/captures/tail-clean-worktree.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage55-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage55/captures/tail-clean-index.stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage55-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage55/captures/tail-clean-index.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage55-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage55/captures/apply-exact-final-tail.stdout.txt",
+      "sha256": "49a26005ed9689d152ec7a89629d6f97ff1748e093af7b24eadea66949d12fc6",
+      "bytes": 1173,
+      "gate": "stage55-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage55/captures/apply-exact-final-tail.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage55-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage55/captures/tail-owned-report-diff-check.stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage55-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage55/captures/tail-owned-report-diff-check.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage55-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage55/captures/stage-exact-final-tail.stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage55-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage55/captures/stage-exact-final-tail.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage55-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage55/captures/tail-staged-paths.stdout.txt",
+      "sha256": "bb3fb7604adac163bce13661170cb83a88623da32f8e7e282498f4116ffebbad",
+      "bytes": 48299,
+      "gate": "stage55-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage55/captures/tail-staged-paths.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage55-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage55/captures/tail-staged-index.stdout.txt",
+      "sha256": "a6e38db28047ac0ce8deaa95bd2f1efb3cde8cde2a6bba0dc8353d5efbbd65a6",
+      "bytes": 737157,
+      "gate": "stage55-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage55/captures/tail-staged-index.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage55-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage55/captures/tail-staged-tree.stdout.txt",
+      "sha256": "93152120dfce9226222ea8f8988a1caf536376c3096a464df00e80964a806c08",
+      "bytes": 41,
+      "gate": "stage55-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage55/captures/tail-staged-tree.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage55-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage55/captures/tail-staged-status.stdout.txt",
+      "sha256": "7e675df4ddcf284d48f2d63e68abdd3b304af17e69ff7f7bb89ba9a799ae6db0",
+      "bytes": 48618,
+      "gate": "stage55-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage55/captures/tail-staged-status.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage55-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/commit22/captures/head.stdout.txt",
+      "sha256": "29d17837011f29718e21990e26dcdfb7e7cf988706dcac22aaeb58a4a86ad150",
+      "bytes": 41,
+      "gate": "commit22-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/commit22/captures/head.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "commit22-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/commit22/captures/tail-verify-staged-tree.stdout.txt",
+      "sha256": "93152120dfce9226222ea8f8988a1caf536376c3096a464df00e80964a806c08",
+      "bytes": 41,
+      "gate": "commit22-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/commit22/captures/tail-verify-staged-tree.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "commit22-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/commit22/captures/commit-final-tail.stdout.txt",
+      "sha256": "88226df5f201f5facdb39ea0d55a546a3a19a4ebb5d6ffe033b5e519651a8c96",
+      "bytes": 54146,
+      "gate": "commit22-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/commit22/captures/commit-final-tail.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "commit22-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/commit22/captures/tail-commit-identity.stdout.txt",
+      "sha256": "14d74288d43e27cb743f2c67be010310a7e6a61da8bdb950feaf52a214274ac0",
+      "bytes": 558,
+      "gate": "commit22-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/commit22/captures/tail-commit-identity.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "commit22-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/commit22/captures/tail-commit-index.stdout.txt",
+      "sha256": "a6e38db28047ac0ce8deaa95bd2f1efb3cde8cde2a6bba0dc8353d5efbbd65a6",
+      "bytes": 737157,
+      "gate": "commit22-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/commit22/captures/tail-commit-index.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "commit22-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/commit22/captures/tail-commit-status.stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "commit22-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/commit22/captures/tail-commit-status.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "commit22-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/commit22/captures/tail-commit-tree.stdout.txt",
+      "sha256": "93152120dfce9226222ea8f8988a1caf536376c3096a464df00e80964a806c08",
+      "bytes": 41,
+      "gate": "commit22-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/commit22/captures/tail-commit-tree.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "commit22-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/push16/captures/head.stdout.txt",
+      "sha256": "a9b77581c29956b44f92750f506e9d4e340a0e9273de6145b4abdd05d30dd171",
+      "bytes": 41,
+      "gate": "push16-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/push16/captures/head.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "push16-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/push16/captures/native-tail-publication.stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "push16-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/push16/captures/native-tail-publication.stderr.txt",
+      "sha256": "dd0ca6715381392927211ceb70bd81307a702d25ccbd66e89cd7d2f7bdcdf8b0",
+      "bytes": 185,
+      "gate": "push16-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage56/captures/head.stdout.txt",
+      "sha256": "a9b77581c29956b44f92750f506e9d4e340a0e9273de6145b4abdd05d30dd171",
+      "bytes": 41,
+      "gate": "stage56-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage56/captures/head.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage56-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage56/captures/canonical-tail-range-finding-diagnostic.stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage56-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage56/captures/canonical-tail-range-finding-diagnostic.stderr.txt",
+      "sha256": "ac5cc2b1aa1480539294d69d4934e368903f6dd0357d8d60020f5df83ca23260",
+      "bytes": 200,
+      "gate": "stage56-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage57/captures/head.stdout.txt",
+      "sha256": "a9b77581c29956b44f92750f506e9d4e340a0e9273de6145b4abdd05d30dd171",
+      "bytes": 41,
+      "gate": "stage57-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage57/captures/head.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage57-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage57/captures/rejected-tail-worktree-clean.stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage57-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage57/captures/rejected-tail-worktree-clean.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage57-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage57/captures/rejected-tail-index-clean.stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage57-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage57/captures/rejected-tail-index-clean.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage57-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage57/captures/preserve-rejected-tail-ref.stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage57-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage57/captures/preserve-rejected-tail-ref.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage57-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage57/captures/fresh-docs-recovery-worktree.stdout.txt",
+      "sha256": "bdf83e564639b56236635db5d841dcba60b630023e634c43d0093c2f44f44548",
+      "bytes": 97,
+      "gate": "stage57-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage57/captures/fresh-docs-recovery-worktree.stderr.txt",
+      "sha256": "a4411e34e114446cadfd4eb798a7553888d42da4465f523362e48fe2498f8fc5",
+      "bytes": 3691,
+      "gate": "stage57-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage57/captures/recovery-docs-head.stdout.txt",
+      "sha256": "29d17837011f29718e21990e26dcdfb7e7cf988706dcac22aaeb58a4a86ad150",
+      "bytes": 41,
+      "gate": "stage57-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage57/captures/recovery-docs-head.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage57-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage57/captures/recovery-docs-tree.stdout.txt",
+      "sha256": "919ba5462756cbcadfd5c9aaca06fac9e6fafe46d1e732a3824c5bb6bcec8b26",
+      "bytes": 41,
+      "gate": "stage57-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage57/captures/recovery-docs-tree.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage57-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage57/captures/recovery-docs-status.stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage57-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage57/captures/recovery-docs-status.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage57-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage58/captures/head.stdout.txt",
+      "sha256": "29d17837011f29718e21990e26dcdfb7e7cf988706dcac22aaeb58a4a86ad150",
+      "bytes": 41,
+      "gate": "stage58-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage58/captures/head.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage58-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage58/captures/tail-clean-worktree.stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage58-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage58/captures/tail-clean-worktree.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage58-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage58/captures/tail-clean-index.stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage58-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage58/captures/tail-clean-index.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage58-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage58/captures/rejected-552-raw-commit-object.stdout.txt",
+      "sha256": "942796df830c9ee9ed3fec22d51d15336e11865e9a3a9374df4784740511e354",
+      "bytes": 498,
+      "gate": "stage58-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage58/captures/rejected-552-raw-commit-object.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage58-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage58/captures/apply-exact-final-tail.stdout.txt",
+      "sha256": "0aba11cad3217d260c3bc569928fb72144ff56f5962f5f9e933a9d21885421f6",
+      "bytes": 1174,
+      "gate": "stage58-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage58/captures/apply-exact-final-tail.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage58-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage58/captures/tail-owned-report-diff-check.stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage58-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage58/captures/tail-owned-report-diff-check.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage58-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage58/captures/stage-exact-final-tail.stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage58-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage58/captures/stage-exact-final-tail.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage58-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage58/captures/tail-staged-paths.stdout.txt",
+      "sha256": "522698f96aaa93f5a9be24ddb54cd19880175209c80ab911e65001f528c5b46d",
+      "bytes": 49602,
+      "gate": "stage58-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage58/captures/tail-staged-paths.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage58-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage58/captures/tail-staged-index.stdout.txt",
+      "sha256": "7d767257265fbc6d93d6f2a813d16f523c553119444f0abcec6eb13cad9949f7",
+      "bytes": 739036,
+      "gate": "stage58-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage58/captures/tail-staged-index.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage58-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage58/captures/tail-staged-tree.stdout.txt",
+      "sha256": "04886e1435d79e1b0e65effd9c3e09b623020497f2e20440c095e510b773cfbb",
+      "bytes": 41,
+      "gate": "stage58-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage58/captures/tail-staged-tree.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage58-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage58/captures/tail-staged-status.stdout.txt",
+      "sha256": "d50a8db2ea4645af5b9d19dfb9a49e7bce77c4ee9e3af6c4ee089f22a63694ac",
+      "bytes": 49933,
+      "gate": "stage58-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/stage58/captures/tail-staged-status.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage58-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/commit23/captures/head.stdout.txt",
+      "sha256": "29d17837011f29718e21990e26dcdfb7e7cf988706dcac22aaeb58a4a86ad150",
+      "bytes": 41,
+      "gate": "commit23-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/commit23/captures/head.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "commit23-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/commit23/captures/tail-verify-staged-tree.stdout.txt",
+      "sha256": "04886e1435d79e1b0e65effd9c3e09b623020497f2e20440c095e510b773cfbb",
+      "bytes": 41,
+      "gate": "commit23-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/commit23/captures/tail-verify-staged-tree.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "commit23-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/commit23/captures/commit-final-tail.stdout.txt",
+      "sha256": "f2dfcb0826424d802fa609c57d7e25d15771295309986ac2215edf0aecc63a5d",
+      "bytes": 55643,
+      "gate": "commit23-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/commit23/captures/commit-final-tail.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "commit23-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/commit23/captures/tail-commit-identity.stdout.txt",
+      "sha256": "5927e75e2d0a2b93ba1665d7e3b3db54dbff7a22a7603b049f5a7106f7bf538d",
+      "bytes": 669,
+      "gate": "commit23-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/commit23/captures/tail-commit-identity.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "commit23-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/commit23/captures/tail-commit-index.stdout.txt",
+      "sha256": "7d767257265fbc6d93d6f2a813d16f523c553119444f0abcec6eb13cad9949f7",
+      "bytes": 739036,
+      "gate": "commit23-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/commit23/captures/tail-commit-index.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "commit23-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/commit23/captures/tail-commit-status.stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "commit23-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/commit23/captures/tail-commit-status.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "commit23-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/commit23/captures/tail-commit-tree.stdout.txt",
+      "sha256": "04886e1435d79e1b0e65effd9c3e09b623020497f2e20440c095e510b773cfbb",
+      "bytes": 41,
+      "gate": "commit23-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/commit23/captures/tail-commit-tree.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "commit23-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/push17/captures/head.stdout.txt",
+      "sha256": "d88d786383c27ac3bedb5124b54a1d55654ce835e46a4a00bbf714a4a7be1344",
+      "bytes": 41,
+      "gate": "push17-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/push17/captures/head.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "push17-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/push17/captures/native-tail-publication.stdout.txt",
+      "sha256": "be019022d32dbb0c914670a53df8aeeb87d0306eb0c67a7d2a18c9d4fe33f88d",
+      "bytes": 1938,
+      "gate": "push17-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/push17/captures/native-tail-publication.stderr.txt",
+      "sha256": "b6a0a137223d7256e311068f09b50804227b05f49d176691c1d9b25a56813643",
+      "bytes": 157,
+      "gate": "push17-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/push17/captures/tail-after-publication.stdout.txt",
+      "sha256": "5a87c04d88f4d5d76f410bc01c7114f4c24e0bb866425b8df6f56885554e3867",
+      "bytes": 123,
+      "gate": "push17-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/push17/captures/tail-after-publication.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "push17-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/push17/captures/tail-state-after-publication.stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "push17-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "native/push17/captures/tail-state-after-publication.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "push17-execution",
+      "kind": "original-closed-native-command-capture",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/producer-candidate-v5/artifact-manifest.json",
+      "sha256": "72ed61dd663abcbd81d84f823ada005d4f24486242f84ab5d9e4a06c62a370df",
+      "bytes": 2239,
+      "gate": "candidate-producer-candidate-v5",
+      "kind": "frozen-candidate-manifest",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/producer-candidate-v5/README.md",
+      "sha256": "d2bed14741b4d271b2b1b4869cee0e37368ea15c5a61833e834fa44ea76ee97a",
+      "bytes": 4632,
+      "gate": "candidate-producer-candidate-v5",
+      "kind": "frozen-candidate-source-or-metadata",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/producer-candidate-v5/acceptance-contract.json",
+      "sha256": "ecbf6c2df561620fee2c3d9554fe7ba90a589360a9b9cb5e2e5283ddee011cab",
+      "bytes": 5634,
+      "gate": "candidate-producer-candidate-v5",
+      "kind": "frozen-candidate-source-or-metadata",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/producer-candidate-v5/bind_final_producer_data.py",
+      "sha256": "247c5dbcffaeb79d8bb3c5ba7211d018f0900cfdd43f84c75b9c9b8ef3f55634",
+      "bytes": 12570,
+      "gate": "candidate-producer-candidate-v5",
+      "kind": "frozen-candidate-source-or-metadata",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/producer-candidate-v5/build_final_products.ps1.in",
+      "sha256": "f112ce0dfab94538baf5e1626c5f39d68016c76366c2a863708de4b24c0e2b0f",
+      "bytes": 16989,
+      "gate": "candidate-producer-candidate-v5",
+      "kind": "frozen-candidate-source-or-metadata",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/producer-candidate-v5/composition-templates.json",
+      "sha256": "df4ace747f3e13f6385e4c1e3d1ad273ebf2678253e32e09c0a31f3eda9ad1b8",
+      "bytes": 24679,
+      "gate": "candidate-producer-candidate-v5",
+      "kind": "frozen-candidate-source-or-metadata",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/producer-candidate-v5/copy_closed_trace42_caches.py",
+      "sha256": "d4e4731b644dc5299fd2dc304035c8c60cb552c75d81ca7f0b816f9ae58c3d29",
+      "bytes": 16738,
+      "gate": "candidate-producer-candidate-v5",
+      "kind": "frozen-candidate-source-or-metadata",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/producer-candidate-v5/launch_final_product_helper.ps1",
+      "sha256": "68f1066784188ddea4f51c87ea909f209fc663e99801f0260349ed32c295400e",
+      "bytes": 3733,
+      "gate": "candidate-producer-candidate-v5",
+      "kind": "frozen-candidate-source-or-metadata",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/producer-candidate-v5/prepare_final_inputs.py.in",
+      "sha256": "24920737243d85d83b5d9bde03632114dd0988fdc27fad7fd317afdfc1a03b75",
+      "bytes": 12929,
+      "gate": "candidate-producer-candidate-v5",
+      "kind": "frozen-candidate-source-or-metadata",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/producer-candidate-v5/private_producer_scope.py",
+      "sha256": "6cbe685451b87b93cc78f47313b78aa8573bc1a7917105183e9a9e5a02746e8b",
+      "bytes": 12564,
+      "gate": "candidate-producer-candidate-v5",
+      "kind": "frozen-candidate-source-or-metadata",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/producer-candidate-v5/semantic-change-inventory.json",
+      "sha256": "a73bbc71c5da3c7f1506f9a57651e1d96cf0d4de089005c4d8e4d74e77ba8162",
+      "bytes": 5962,
+      "gate": "candidate-producer-candidate-v5",
+      "kind": "frozen-candidate-source-or-metadata",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/producer-candidate-v5/source-binding.request.template.json",
+      "sha256": "3d218641c790df5753446ea3c840bf64f681a64b6655c91503142f2031c8099f",
+      "bytes": 1251,
+      "gate": "candidate-producer-candidate-v5",
+      "kind": "frozen-candidate-source-or-metadata",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/producer-candidate-v5/v4-v5-delta.patch",
+      "sha256": "779e37c350ca3aba86ceca2d4ea41844c8a04955ce10a15b935e3e00b854a834",
+      "bytes": 31774,
+      "gate": "candidate-producer-candidate-v5",
+      "kind": "frozen-candidate-source-or-metadata",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/producer-receiver-candidate-v4/artifact-manifest.json",
+      "sha256": "6f563cc4c555ccee3e405e0b1554e762d57755c55e53c9ee1f12c1bd36a59bcd",
+      "bytes": 2562,
+      "gate": "candidate-producer-receiver-candidate-v4",
+      "kind": "frozen-candidate-manifest",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/producer-receiver-candidate-v4/README.md",
+      "sha256": "d4e85e18485e5dba8ed4f05a753d90992c899e1c081780afae053791314057d3",
+      "bytes": 2054,
+      "gate": "candidate-producer-receiver-candidate-v4",
+      "kind": "frozen-candidate-source-or-metadata",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/producer-receiver-candidate-v4/bind_producer_receiver_data.py",
+      "sha256": "8d043b1e706ad9fd3c9fea7f8d755c2df725150c4fb0aa7033fdec1f00082611",
+      "bytes": 7522,
+      "gate": "candidate-producer-receiver-candidate-v4",
+      "kind": "frozen-candidate-source-or-metadata",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/producer-receiver-candidate-v4/receive_final_producer_data.ps1.in",
+      "sha256": "ecb098d2b6cd0e8ddfaf7c0ff8234e4b071c85df0c0f3c806daf952d9c0ad415",
+      "bytes": 19743,
+      "gate": "candidate-producer-receiver-candidate-v4",
+      "kind": "frozen-candidate-source-or-metadata",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/producer-receiver-candidate-v4/v3-v4-path-delta.patch",
+      "sha256": "7fcf0591704f52d4e9f6d2d668f5c9985918568978ca5184115115875b4b1014",
+      "bytes": 3184,
+      "gate": "candidate-producer-receiver-candidate-v4",
+      "kind": "frozen-candidate-source-or-metadata",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/runtime-candidate-v4/artifact-manifest.json",
+      "sha256": "2e95108d1ac40969157b765b8ed5294576f462c08e8d6d89694040569547b461",
+      "bytes": 4524,
+      "gate": "candidate-runtime-candidate-v4",
+      "kind": "frozen-candidate-manifest",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/runtime-candidate-v4/README.md",
+      "sha256": "91a4dea69e7e44e454cc5c76b8969dabc68166e838f3c0f36cec6d20f076d2c3",
+      "bytes": 3779,
+      "gate": "candidate-runtime-candidate-v4",
+      "kind": "frozen-candidate-source-or-metadata",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/runtime-candidate-v4/copy_closed_final_caches.py.in",
+      "sha256": "fc48dc243630bebc5eb83d0a8fa53162014e26d56cd041aa6f6c23dba8a0a57b",
+      "bytes": 13079,
+      "gate": "candidate-runtime-candidate-v4",
+      "kind": "frozen-candidate-source-or-metadata",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/runtime-candidate-v4/launch_full_final_original.ps1.in",
+      "sha256": "8d517da97c06efee235603e8b3e9dda2a34120f90345beaf40f3896bc1ac90f4",
+      "bytes": 3753,
+      "gate": "candidate-runtime-candidate-v4",
+      "kind": "frozen-candidate-source-or-metadata",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/runtime-candidate-v4/prepare_final_runtime.py",
+      "sha256": "dca243e5328d229a1ed13d061b8671e6cad8398b45cf563510fd613805387a71",
+      "bytes": 15999,
+      "gate": "candidate-runtime-candidate-v4",
+      "kind": "frozen-candidate-source-or-metadata",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/runtime-candidate-v4/receive_full_final_closed.py.in",
+      "sha256": "21ed0284d03b20a52fb931d4da68bffd6b072d03a1dd9e4a38d5d4b29e5cd02f",
+      "bytes": 57713,
+      "gate": "candidate-runtime-candidate-v4",
+      "kind": "frozen-candidate-source-or-metadata",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/runtime-candidate-v4/runtime-inputs.template.json",
+      "sha256": "ed790a81d477675e62b5061d71612f10a6aaaefab7b13c4b23c83267051125e7",
+      "bytes": 14892,
+      "gate": "candidate-runtime-candidate-v4",
+      "kind": "frozen-candidate-source-or-metadata",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/runtime-candidate-v4/semantic-change-inventory.json",
+      "sha256": "a8f6c2fa807d61c8e0bc2ed50cfb3dbe63d30666735e83969597842f7cc108ac",
+      "bytes": 7461,
+      "gate": "candidate-runtime-candidate-v4",
+      "kind": "frozen-candidate-source-or-metadata",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/runtime-candidate-v4/templates-manifest.candidate.json",
+      "sha256": "7110414e21fa3c1ec3fab7fba37d96347dc24f5f151952d923126caf1e32fbc0",
+      "bytes": 3104,
+      "gate": "candidate-runtime-candidate-v4",
+      "kind": "frozen-candidate-source-or-metadata",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/runtime-candidate-v4/v3-v4-delta.patch",
+      "sha256": "2f13b25d1dd505a367ba2e77821048f649855b49a09d8161146947041e4f1951",
+      "bytes": 28226,
+      "gate": "candidate-runtime-candidate-v4",
+      "kind": "frozen-candidate-source-or-metadata",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/runtime-binder-v3/artifact-manifest.json",
+      "sha256": "51d32a33d1e8e9b8a516389e8d567b88bcd86c54752ee765a90677f3050c74c7",
+      "bytes": 1362,
+      "gate": "candidate-runtime-binder-v3",
+      "kind": "frozen-candidate-manifest",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/runtime-binder-v3/README.md",
+      "sha256": "0f0cebdc368fdf9f5f23152c62413f711c35d63a24e43d886e9b12cfc464ba7f",
+      "bytes": 2554,
+      "gate": "candidate-runtime-binder-v3",
+      "kind": "frozen-candidate-source-or-metadata",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/runtime-binder-v3/bind_final_runtime_data.py",
+      "sha256": "f22436cd17cf6fda1504a3a9f640a8d853066f6e4ac84065cba6b614c5ed0723",
+      "bytes": 19257,
+      "gate": "candidate-runtime-binder-v3",
+      "kind": "frozen-candidate-source-or-metadata",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/runtime-binder-v3/runtime-binding-request.template.json",
+      "sha256": "25066d6c4516987fdb2a6d9c88a214aa4a607b96e3a5e3704dd4701ac7d5e885",
+      "bytes": 1301,
+      "gate": "candidate-runtime-binder-v3",
+      "kind": "frozen-candidate-source-or-metadata",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/runtime-binder-v3/semantic-change-inventory.json",
+      "sha256": "11b261262feb1d28d7a1da17848d7d1cd6d86c4636935905c4f2f26377324551",
+      "bytes": 2525,
+      "gate": "candidate-runtime-binder-v3",
+      "kind": "frozen-candidate-source-or-metadata",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/runtime-binder-v3/v2-v3-delta.patch",
+      "sha256": "8314dd475f5658c5e5f10252825c10ab3f8302c26086aea43d15b84a13341908",
+      "bytes": 5084,
+      "gate": "candidate-runtime-binder-v3",
+      "kind": "frozen-candidate-source-or-metadata",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/negative-candidate-v4/artifact-manifest.json",
+      "sha256": "587a828b858d59be349a7fdf85a99954d99a961f73ee0e0221ef4f0d1b3562c9",
+      "bytes": 2676,
+      "gate": "candidate-negative-candidate-v4",
+      "kind": "frozen-candidate-manifest",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/negative-candidate-v4/README.md",
+      "sha256": "4b5f49b0ce2c92d0455ffd68ae4d158ecab4aa0ac71c6dc89384533db490fd85",
+      "bytes": 6858,
+      "gate": "candidate-negative-candidate-v4",
+      "kind": "frozen-candidate-source-or-metadata",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/negative-candidate-v4/launch_prechild_sha_refusal_original.ps1.in",
+      "sha256": "bfd2d63a2d7da07973454920a6fb20f3768d2fd914098b022e4a74a47d48d241",
+      "bytes": 3843,
+      "gate": "candidate-negative-candidate-v4",
+      "kind": "frozen-candidate-source-or-metadata",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/negative-candidate-v4/private_scope.py",
+      "sha256": "5d57e5c5ee842401ea568590bc3c68900fbda7b1bd0174c3f179d0a5c0f30137",
+      "bytes": 12526,
+      "gate": "candidate-negative-candidate-v4",
+      "kind": "frozen-candidate-source-or-metadata",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/negative-candidate-v4/receive_prechild_sha_refusal.py.in",
+      "sha256": "919f6d11ff04d0a22f9c420014e373af6439f3cd955ae6d9bf1f219dfae69f72",
+      "bytes": 14673,
+      "gate": "candidate-negative-candidate-v4",
+      "kind": "frozen-candidate-source-or-metadata",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/negative-candidate-v4/run_prechild_sha_refusal.py.in",
+      "sha256": "3ab4dc1f5ec07b7cdcedd711fa085d1a9cf166ddf1521893ef5b6de935a090ed",
+      "bytes": 24627,
+      "gate": "candidate-negative-candidate-v4",
+      "kind": "frozen-candidate-source-or-metadata",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/negative-candidate-v4/runtime-inputs.template.json",
+      "sha256": "2447214411181c31e61b26904547dfabdaab975521e693a8897d1c776c5e5007",
+      "bytes": 8022,
+      "gate": "candidate-negative-candidate-v4",
+      "kind": "frozen-candidate-source-or-metadata",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/negative-candidate-v4/source-provenance.json",
+      "sha256": "9a99bde4a9835041f872fa653aecdfe6aef3fa3cbb5c8003901983e1e01bbb66",
+      "bytes": 7435,
+      "gate": "candidate-negative-candidate-v4",
+      "kind": "frozen-candidate-source-or-metadata",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/negative-candidate-v4/v3-v4-delta.patch",
+      "sha256": "99e2f25f775ba10f6e69312f35b04fcafbdc2934151abb7ca9355cffec102bba",
+      "bytes": 5670,
+      "gate": "candidate-negative-candidate-v4",
+      "kind": "frozen-candidate-source-or-metadata",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/publication-apply-recovery-v2/artifact-manifest.json",
+      "sha256": "5e42fe0d4a59cfa082e0c8ee569fa8c9ab9b2ab08110852584416d770fba5cd4",
+      "bytes": 1385,
+      "gate": "candidate-publication-apply-recovery-v2",
+      "kind": "frozen-candidate-manifest",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/publication-apply-recovery-v2/README.md",
+      "sha256": "5631ed88c31312c541bde1e820f65d9c43590c3cb3f93361ea1bcd36258294f2",
+      "bytes": 3914,
+      "gate": "candidate-publication-apply-recovery-v2",
+      "kind": "frozen-candidate-source-or-metadata",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/publication-apply-recovery-v2/apply_final_tail.py",
+      "sha256": "448a02a04b8978953d22c82067deec5c309a5a866e101f06f8c7694a57e48ae6",
+      "bytes": 14055,
+      "gate": "candidate-publication-apply-recovery-v2",
+      "kind": "frozen-candidate-source-or-metadata",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/publication-apply-recovery-v2/config.template.json",
+      "sha256": "a1f7a796dd3f03d69ce3580e04e2ce4a6e5f708e27f7c94ed94d07c1879e914c",
+      "bytes": 1531,
+      "gate": "candidate-publication-apply-recovery-v2",
+      "kind": "frozen-candidate-source-or-metadata",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/publication-apply-recovery-v2/source-provenance.json",
+      "sha256": "fc76b52fb510101b121f1f0344dabf3c96b2835aad7fc5777278bbe1cfded86c",
+      "bytes": 4035,
+      "gate": "candidate-publication-apply-recovery-v2",
+      "kind": "frozen-candidate-source-or-metadata",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "candidates/d-only-retry-author-handoff-v1.json",
+      "sha256": "b748a9772442d0c9e8a81e844e162ad13ad8de3388564c8e1446267056832e52",
+      "bytes": 6390,
+      "gate": "d-only-handoff",
+      "kind": "frozen-preparation-data",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "producer4/inputs/bound-artifact-manifest.json",
+      "sha256": "74997b27230fa6024b9d7cd177b912d89ae150cc7610899dac774731fe7134d5",
+      "bytes": 1544,
+      "gate": "producer4-bound-manifest",
+      "kind": "frozen-preparation-data",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "producer4/inputs/composition.json",
+      "sha256": "755e51b9aa9e8c45ac6e490244f21c3bc0aa69de968b9c247f33404bfea8ec6b",
+      "bytes": 905,
+      "gate": "producer4-bound-manifest",
+      "kind": "frozen-preparation-data",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "producer4/inputs/final-product-helper-inputs-v4-plan.candidate.json",
+      "sha256": "b60ee94e05a48b6e5160f794aa251dead2d1a4f59849298cd412369bb4323186",
+      "bytes": 970893,
+      "gate": "producer4-bound-manifest",
+      "kind": "frozen-preparation-data",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "producer4/inputs/helper-build-bindings.json",
+      "sha256": "1111e77d3ed96ecd163c877a5bb2c95e326c311808772e4bc7e01efb9348f76f",
+      "bytes": 5913,
+      "gate": "producer4-bound-manifest",
+      "kind": "frozen-preparation-data",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "producer4/inputs/launch_final_product_helper.ps1",
+      "sha256": "68f1066784188ddea4f51c87ea909f209fc663e99801f0260349ed32c295400e",
+      "bytes": 3733,
+      "gate": "producer4-bound-manifest",
+      "kind": "frozen-preparation-data",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "producer4/inputs/prepare_final_inputs.py",
+      "sha256": "cb654c22408cf745d2e9307b5954bb240c41e0a26caae8219e2251d519b07731",
+      "bytes": 12960,
+      "gate": "producer4-bound-manifest",
+      "kind": "frozen-preparation-data",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "producer4/inputs/product-build-config.json",
+      "sha256": "b2f802b78be2a3508880f612e7b5173f23ec21c93d7f40f77e843e84c80cfb95",
+      "bytes": 2042,
+      "gate": "producer4-bound-manifest",
+      "kind": "frozen-preparation-data",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "producer4/inputs/approved-plan.json",
+      "sha256": "9adf5b877c7cd92f56d7f9e262b22aa967e0329ebe86bc83057cd96fc01611fb",
+      "bytes": 970892,
+      "gate": "producer4-plan-review",
+      "kind": "frozen-preparation-data",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "producer4/inputs/root-source-request-v1.json",
+      "sha256": "172a1b464bd2aa0a570a6001337274bcdd90fedb7ec4b7ca8d5bd14f8e099c1c",
+      "bytes": 1502,
+      "gate": "producer4-plan-review",
+      "kind": "frozen-preparation-data",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "producer4/inputs/root-plan-review-v1.json",
+      "sha256": "51e55919bfdbe9afc04dfdb0acb00f68bfb0d29c8c89060ab0e3be455da67d96",
+      "bytes": 1287,
+      "gate": "producer4-plan-review",
+      "kind": "frozen-preparation-data",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "producer4/inputs/receive_final_producer_data.ps1",
+      "sha256": "e83dee83da75dd6e1d75e40cc1afa696dd8358c0fe90d7bcab8f57f70c8dd413",
+      "bytes": 19958,
+      "gate": "producer4-receiver-binding",
+      "kind": "frozen-preparation-data",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "producer4/inputs/producer-receiver-binding.json",
+      "sha256": "a5e64b141dd5bc4cf88bdf9de79a3a1af676d007db846e12e6fd132143aa34cb",
+      "bytes": 1261,
+      "gate": "producer4-receiver-binding",
+      "kind": "frozen-preparation-data",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "producer4/controls/independent-late-physical-root-review.json",
+      "sha256": "1e518b9393c33debc42b14770d493d3c1ffd044504f27170d7ad47eaddbb75e3",
+      "bytes": 1999,
+      "gate": "producer4-failed-control-review",
+      "kind": "failed-producer-control-only",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "producer4/controls/execution.json",
+      "sha256": "4fb75391a8fd11802147aea9ba902271d5447ac22235a85087eaec1620927888",
+      "bytes": 985705,
+      "gate": "producer4-failed-control-review",
+      "kind": "failed-producer-control-only",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "producer4/controls/late_physical.json",
+      "sha256": "42f7dfcd9060881c9ea1f3ef7b92403ab3ee26a4ea3aa8bfb37302130904817f",
+      "bytes": 2851,
+      "gate": "producer4-failed-control-review",
+      "kind": "failed-producer-control-only",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "producer4/controls/parent.json",
+      "sha256": "43870682b2f5a4ddd4f9f367585d8db3729c936e9ba2be483ac067db47f8809a",
+      "bytes": 1680,
+      "gate": "producer4-failed-control-review",
+      "kind": "failed-producer-control-only",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "producer4/controls/outer.json",
+      "sha256": "584880dc28fa9821113f517b9e44d7d82824af01c386dd6f25d6b0650e56ec8b",
+      "bytes": 440,
+      "gate": "producer4-failed-control-review",
+      "kind": "failed-producer-control-only",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "root-data-tools/compose-docs-tail-stage55-v1.ps1",
+      "sha256": "65c3363d365b751260c7222d82fb8c3a7ad84f24e86c6f728a8af2fead4f50f6",
+      "bytes": 4549,
+      "gate": "stage55-audit",
+      "kind": "pinned-data-authoring-or-receiving-source",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "root-data-tools/compose-final-tail-commit22-v1.ps1",
+      "sha256": "46c4ba7280e311a4bba8db548634b502a6c34b08db0feba906072a466c4d9788",
+      "bytes": 7783,
+      "gate": "commit22-audit",
+      "kind": "pinned-data-authoring-or-receiving-source",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "root-data-tools/compose-docs-tail-push16-v1.ps1",
+      "sha256": "8dd5ebb8a416f9c897d4d583b4c0e5b9733bd7b06904c21602365ac7d7d00187",
+      "bytes": 2794,
+      "gate": "push16-audit",
+      "kind": "pinned-data-authoring-or-receiving-source",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "root-data-tools/compose-tail-diagnostic-stage56-v1.ps1",
+      "sha256": "21f495eda783b34ffb6bec3a9cd1c50a9e6f5bbd6c466380642d45fe646afa8e",
+      "bytes": 2161,
+      "gate": "stage56-audit",
+      "kind": "pinned-data-authoring-or-receiving-source",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "root-data-tools/compose-docs-recovery-worktree-stage57-v1.ps1",
+      "sha256": "1ebb71f84c8758f3ea30d89ceddd132f6a0a847ab8e3f22d47e143c623bb806f",
+      "bytes": 2969,
+      "gate": "stage57-audit",
+      "kind": "pinned-data-authoring-or-receiving-source",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "root-data-tools/compose-docs-recovery-tail-stage58-v1.ps1",
+      "sha256": "e6d6328189bf10b02477bb490be40c6ca9b12b1b08e745ceec4e7a064bd2dd3e",
+      "bytes": 4878,
+      "gate": "stage58-audit",
+      "kind": "pinned-data-authoring-or-receiving-source",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "root-data-tools/compose-final-tail-recovery-commit23-v1.ps1",
+      "sha256": "44ed014d4b8521de1095e37eba514e895488cbeabafecac321d92bc95504acef",
+      "bytes": 8940,
+      "gate": "commit23-audit",
+      "kind": "pinned-data-authoring-or-receiving-source",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "root-data-tools/compose-docs-recovery-tail-push17-v1.ps1",
+      "sha256": "7ab613c4e5d4a46778633011d4bca4bb4fe3c175dcbf399fa11fa23ea29de4b5",
+      "bytes": 2812,
+      "gate": "push17-audit",
+      "kind": "pinned-data-authoring-or-receiving-source",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "root-data-tools/receive_publication_original_data.ps1",
+      "sha256": "bd67d604d69fcd0b7195a1fc07e77748c5c1476a05b718c3e9eef39cfe36f604",
+      "bytes": 4122,
+      "gate": "push17-audit",
+      "kind": "pinned-data-authoring-or-receiving-source",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "root-data-tools/receive-push16-failure-original-data-v1.ps1",
+      "sha256": "4ee3b65ca1f7284ae93f167bad42e08318e5c9b231aa28bec152bfaa858a8d1f",
+      "bytes": 4648,
+      "gate": "push16-audit",
+      "kind": "pinned-data-authoring-or-receiving-source",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "root-data-tools/receive-stage56-diagnostic-original-data-v1.ps1",
+      "sha256": "e060b79800a918a1553991f4b29ce9c757f14396a9bc388e984d3f014263ef3f",
+      "bytes": 4680,
+      "gate": "stage56-audit",
+      "kind": "pinned-data-authoring-or-receiving-source",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "root-data-tools/receive-stage56-diagnostic-original-data-v2.ps1",
+      "sha256": "6e078c077541d4e88a51350bae546a2830a268d57fee0b8b02bb596f752ca42e",
+      "bytes": 4694,
+      "gate": "stage56-audit",
+      "kind": "pinned-data-authoring-or-receiving-source",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "root-data-tools/inspect-push16-original-controls.ps1",
+      "sha256": "561820f97534257f33e632c143e91dce229b3124b6bd9d79d88eaac069c70c47",
+      "bytes": 926,
+      "gate": "push16-audit",
+      "kind": "pinned-data-authoring-or-receiving-source",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "root-data-tools/inspect-stage56-command-status.ps1",
+      "sha256": "e03e938dd4e689a6a17ef56f94c8a8cfa1701476e861d0c6b56bf588e20037f1",
+      "bytes": 513,
+      "gate": "stage56-audit",
+      "kind": "pinned-data-authoring-or-receiving-source",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "root-data-tools/bind-producer4-root-data-v1.ps1",
+      "sha256": "06db9e9daaa96b6ea310f73b14614fc51fae15032668280342b5562f93405ce8",
+      "bytes": 2245,
+      "gate": "producer4-plan-review",
+      "kind": "pinned-data-authoring-or-receiving-source",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "root-data-tools/review-producer4-root-data-v1.py",
+      "sha256": "73cd6a3c277a692a2637098c33727f687d3b33dc362f35cd96adbefcf4adfc4e",
+      "bytes": 7774,
+      "gate": "producer4-plan-review",
+      "kind": "pinned-data-authoring-or-receiving-source",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "root-data-tools/root-verify-d-only-candidates-v1.ps1",
+      "sha256": "1bc5fccd280988b4b9612ebe9a50affa0d5d9f3ee951bd58ae22d502c2e0efb9",
+      "bytes": 2838,
+      "gate": "producer4-plan-review",
+      "kind": "pinned-data-authoring-or-receiving-source",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "root-data-tools/review-producer4-late-physical-root-v1.py",
+      "sha256": "7288a29d2b7eaa2801936e68ad4b2d8a76f815eb745c40a4e1a3c5d321630c70",
+      "bytes": 7366,
+      "gate": "producer4-failed-control-review",
+      "kind": "pinned-data-authoring-or-receiving-source",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "publication-data/rejected552/apply-config.json",
+      "sha256": "693d303fe88bffd1199b6f0b4293ced880156f654cf9fa0b59648cb40ab22e5c",
+      "bytes": 5039,
+      "gate": "stage55-audit",
+      "kind": "frozen-preparation-data",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "publication-data/rejected552/files.json",
+      "sha256": "5d5f54751845c0ee7e448dcc6401d5f0966bc33fed7ec6a06c7d60777e7e71f4",
+      "bytes": 90489,
+      "gate": "stage55-audit",
+      "kind": "frozen-preparation-data",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "publication-data/rejected552/paths.txt",
+      "sha256": "9963b25c71fd27b7ffb49bf4ae7101f9c6ba7966c5f49240de7ac6c38d1ad9a1",
+      "bytes": 47661,
+      "gate": "stage55-audit",
+      "kind": "frozen-preparation-data",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "publication-data/rejected552/apply-receipt.json",
+      "sha256": "724d80b89ff85f271338af0eea82f7c6f13a62e3eb881a7c688e8d37e8771441",
+      "bytes": 1282,
+      "gate": "stage55-audit",
+      "kind": "frozen-preparation-data",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "publication-data/rejected552/precommit-byte-identity.json",
+      "sha256": "212cca2548bb4cfc6ec850449d06f9de09877010886e51ae153f0670abaa8f7a",
+      "bytes": 865,
+      "gate": "stage55-audit",
+      "kind": "frozen-preparation-data",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "publication-data/recovery06cc/apply-config.json",
+      "sha256": "7dda82dad6b4ed3b33c2b779ce3ded860c130ac7cefe54cbdf6ab13d368b79e8",
+      "bytes": 7758,
+      "gate": "stage58-audit",
+      "kind": "frozen-preparation-data",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "publication-data/recovery06cc/files.json",
+      "sha256": "780486ee0b30db176508c98b7a0d20223e204cb29b97f9e147208736c7cda787",
+      "bytes": 93383,
+      "gate": "stage58-audit",
+      "kind": "frozen-preparation-data",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "publication-data/recovery06cc/paths.txt",
+      "sha256": "82ac789e6ec18b167611637ff46c2e360c1985550a905492ef90ceeba7fd4b7f",
+      "bytes": 48940,
+      "gate": "stage58-audit",
+      "kind": "frozen-preparation-data",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "publication-data/recovery06cc/apply-receipt.json",
+      "sha256": "b94823570923abec380d04ee9a200448c9ab009f949821f6f1e082a8028e99c2",
+      "bytes": 1283,
+      "gate": "stage58-audit",
+      "kind": "frozen-preparation-data",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "publication-data/recovery06cc/precommit-byte-identity.json",
+      "sha256": "cf3c2b695711d2161185017d099cf25c8af78448b0a56a826b4ea8512245dada",
+      "bytes": 1133,
+      "gate": "stage58-audit",
+      "kind": "frozen-preparation-data",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "publication-data/recovery06cc/owned-report-draft-v3.md",
+      "sha256": "043fd7319a398b0408fe60bc2ca64beaa718cd8676c1ee70507e1059228d06bb",
+      "bytes": 31269,
+      "gate": "stage58-audit",
+      "kind": "frozen-preparation-data",
+      "pin_basis": "accepted-original-pin"
+    },
+    {
+      "original_role_path": "publication-data/recovery06cc/public-readback-v1.json",
+      "sha256": "f202182431e78de95487f2a763bb1c79adafa6b1fae3a44d469f41795c391070",
+      "bytes": 2192,
+      "gate": "public06cc-readback",
+      "kind": "independent-publication-readback-control",
+      "pin_basis": "accepted-original-pin"
+    }
+  ],
+  "binary_and_resource_keep": [
+    {
+      "resource": "held historical r7/r8/r9 and separate old full-v8",
+      "status": "KEEP_UNKNOWN_OR_ACTIVE",
+      "scope": "No payload, cache, image, Source, PID or cleanup access supplied."
+    },
+    {
+      "resource": "producer4 original output/cache/images/command captures",
+      "status": "KEEP_FAILED_SCOPE_ACCESS_NOT_ISSUED",
+      "execution_sha256": "4fb75391a8fd11802147aea9ba902271d5447ac22235a85087eaec1620927888",
+      "late_physical_sha256": "42f7dfcd9060881c9ea1f3ef7b92403ab3ee26a4ea3aa8bfb37302130904817f",
+      "root_review_sha256": "1e518b9393c33debc42b14770d493d3c1ffd044504f27170d7ad47eaddbb75e3",
+      "qualification_passed": false,
+      "command_capture_access_issued": false,
+      "cleanup_authority_granted": false
+    },
+    {
+      "resource": "Source a816 and original native owners/resources",
+      "status": "KEEP_UNTIL_SEPARATE_ACCEPTANCE_AND_RESOURCE_REVIEW",
+      "source_payload_reacquired": false
+    },
+    {
+      "resource": "required private role inputs and frozen package/candidate originals",
+      "status": "KEEP_UNTIL_INDEPENDENT_ROOT_RECONSTRUCTION_AND_PUBLIC_RECEIVING",
+      "private_values_in_public": false
+    }
+  ],
+  "pending_unique_metadata_keep": [
+    {
+      "scope": "this newly authored inventory and selected original inputs",
+      "status": "KEEP_PREPARED_NOT_MATERIALIZED",
+      "reason": "Root materialization, reconstruction and publication remain separate actions."
+    },
+    {
+      "scope": "producer5 and later runtime/negative/native events",
+      "status": "OUTSIDE_THIS_FROZEN_BOUNDARY",
+      "reason": "A later bounded append must use actual original receipts."
+    },
+    {
+      "scope": "root-reconstructed duplicate outputs",
+      "status": "SEPARATE_CLEANUP_REVIEW_REQUIRED",
+      "reason": "This inventory uses none of the 658 reconstructed payload duplicates from the three prior reconstruction directories; their exact receipt files remain required. No move is performed here."
+    }
+  ],
+  "cache_payload_copied": false,
+  "sources_or_native_code_executed": false,
+  "original_status_changed": false
+}

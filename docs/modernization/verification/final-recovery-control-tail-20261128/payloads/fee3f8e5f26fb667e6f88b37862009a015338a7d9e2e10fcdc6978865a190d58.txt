@@ -1,0 +1,8 @@
+commit 9482a744e2a36175034f379181513b925d3db94b
+tree 32af1458c78d9b6dbb2ece68dea000758a39f9f9
+parent 8dad3c0001a5cee5f25616c6a761f6bfdc8f30ab
+parent f78059f582ea0bef8f2b1cd2adc89c18ff0cac82
+author Tact <tact@localhost> 1795894737 +0300
+committer Tact <tact@localhost> 1795894737 +0300
+
+    Merge current PR 664 base into PR 666

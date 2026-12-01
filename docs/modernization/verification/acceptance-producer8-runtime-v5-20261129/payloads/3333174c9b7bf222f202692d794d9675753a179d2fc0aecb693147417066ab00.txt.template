@@ -1,0 +1,50 @@
+{
+  "schema": "producer8-runtime-v5-applier-root-static-review-v1",
+  "status": "PASS_STATIC_UNBOUND_NOT_EXECUTED",
+  "candidate_manifest": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-producer8-runtime-v5-apply-candidate-v1\\artifact-manifest.json",
+    "bytes": 1401,
+    "sha256": "f1a4b4c70413101501a05a1b2ffd6e2bc4566ce010f3576c6a00902369fc3d14"
+  },
+  "own_exact_derivative": {
+    "before": {
+      "bytes": 14009,
+      "sha256": "4233befa1fd34fc1015c076b9c8dda1c87a32355d27c28d48cfae1e60eae4dde"
+    },
+    "after": {
+      "bytes": 14021,
+      "sha256": "e61cf5bb43c4835116fd977910dcf8e3dac95d7cf25a677f33ff819bba3dbb75"
+    },
+    "changed_assignments": 3,
+    "all_other_bytes_exact": true
+  },
+  "only_changed_assignments": [
+    {
+      "name": "HEAD",
+      "before": "HEAD = \"80660ea427128f8fff07ccf8fed51d40d6b7f639\"",
+      "after": "HEAD = \"83f56f95f4b94d02a54e609eb4ad47441722c2ae\"",
+      "occurrences": 1
+    },
+    {
+      "name": "OUTPUT",
+      "before": "OUTPUT = RECOVERY / \"acceptance-final-apply-v2-output\"",
+      "after": "OUTPUT = RECOVERY / \"acceptance-producer8-runtime-v5-apply-v1\"",
+      "occurrences": 1
+    },
+    {
+      "name": "PACKAGES",
+      "before": "PACKAGES = (\"acceptance-final-completion-20261129\",)",
+      "after": "PACKAGES = (\"acceptance-producer8-runtime-v5-20261129\",)",
+      "occurrences": 1
+    }
+  ],
+  "pending": [
+    "actual package and receiving bytes",
+    "actual report before/owned/after pins",
+    "exact native HEAD and status gate",
+    "exact expected files and paths",
+    "native apply/commit/push and public readback"
+  ],
+  "applier_executed": false,
+  "git_mutation_performed": false
+}

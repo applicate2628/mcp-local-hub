@@ -1,0 +1,68 @@
+{
+  "schema": "final-producer-candidate-artifacts-v1",
+  "status": "SOURCE_RECEIVED_PRODUCER_NOT_BOUND_NOT_EXECUTED",
+  "revision": "v5-d-only-independent-source-and-ephemeral-namespace-copy",
+  "base_manifest_sha256": "b2e0b9103bb5b93812e6129e0b4e7794629bbef16a15a7c87d18e28f56e821ca",
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 4632,
+      "sha256": "d2bed14741b4d271b2b1b4869cee0e37368ea15c5a61833e834fa44ea76ee97a"
+    },
+    {
+      "path": "acceptance-contract.json",
+      "bytes": 5634,
+      "sha256": "ecbf6c2df561620fee2c3d9554fe7ba90a589360a9b9cb5e2e5283ddee011cab"
+    },
+    {
+      "path": "bind_final_producer_data.py",
+      "bytes": 12570,
+      "sha256": "247c5dbcffaeb79d8bb3c5ba7211d018f0900cfdd43f84c75b9c9b8ef3f55634"
+    },
+    {
+      "path": "build_final_products.ps1.in",
+      "bytes": 16989,
+      "sha256": "f112ce0dfab94538baf5e1626c5f39d68016c76366c2a863708de4b24c0e2b0f"
+    },
+    {
+      "path": "composition-templates.json",
+      "bytes": 24679,
+      "sha256": "df4ace747f3e13f6385e4c1e3d1ad273ebf2678253e32e09c0a31f3eda9ad1b8"
+    },
+    {
+      "path": "copy_closed_trace42_caches.py",
+      "bytes": 16738,
+      "sha256": "d4e4731b644dc5299fd2dc304035c8c60cb552c75d81ca7f0b816f9ae58c3d29"
+    },
+    {
+      "path": "launch_final_product_helper.ps1",
+      "bytes": 3733,
+      "sha256": "68f1066784188ddea4f51c87ea909f209fc663e99801f0260349ed32c295400e"
+    },
+    {
+      "path": "prepare_final_inputs.py.in",
+      "bytes": 12929,
+      "sha256": "24920737243d85d83b5d9bde03632114dd0988fdc27fad7fd317afdfc1a03b75"
+    },
+    {
+      "path": "private_producer_scope.py",
+      "bytes": 12564,
+      "sha256": "6cbe685451b87b93cc78f47313b78aa8573bc1a7917105183e9a9e5a02746e8b"
+    },
+    {
+      "path": "semantic-change-inventory.json",
+      "bytes": 5962,
+      "sha256": "a73bbc71c5da3c7f1506f9a57651e1d96cf0d4de089005c4d8e4d74e77ba8162"
+    },
+    {
+      "path": "source-binding.request.template.json",
+      "bytes": 1251,
+      "sha256": "3d218641c790df5753446ea3c840bf64f681a64b6655c91503142f2031c8099f"
+    },
+    {
+      "path": "v4-v5-delta.patch",
+      "bytes": 31774,
+      "sha256": "779e37c350ca3aba86ceca2d4ea41844c8a04955ce10a15b935e3e00b854a834"
+    }
+  ]
+}

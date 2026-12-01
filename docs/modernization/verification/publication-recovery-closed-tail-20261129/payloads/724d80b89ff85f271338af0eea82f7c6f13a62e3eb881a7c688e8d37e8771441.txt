@@ -1,0 +1,38 @@
+{
+  "schema": "final-tail-data-apply-receipt-v1",
+  "status": "DATA_APPLIED_AND_VERIFIED",
+  "config_sha256": "693d303fe88bffd1199b6f0b4293ced880156f654cf9fa0b59648cb40ab22e5c",
+  "expected_head": "d92001d88a605a2286a146fea6ad2776fe6ce43d",
+  "head_verification": "External native Git precondition; this DATA script does not read Git",
+  "changed_paths": 319,
+  "new_files": 318,
+  "package_files": 312,
+  "record_files": 6,
+  "report_before": {
+    "bytes": 280258,
+    "sha256": "d1a6685c5621de5f776a0786dd373a7214ecf08cbe7b7166807e2ecedf36ea84"
+  },
+  "report_after": {
+    "bytes": 275796,
+    "sha256": "23eb239c45ff8f41b29c3e6ce3c720d07afa3dd55d01a9aeb982ea15297a2343"
+  },
+  "protected_prefix": {
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "protected_suffix": {
+    "bytes": 253350,
+    "sha256": "9ac730a909babe9dcd4fedebaeb0417231a62de79912db7acc85c0d64d8a6ace"
+  },
+  "paths": {
+    "bytes": 47661,
+    "sha256": "9963b25c71fd27b7ffb49bf4ae7101f9c6ba7966c5f49240de7ac6c38d1ad9a1"
+  },
+  "files": {
+    "bytes": 90489,
+    "sha256": "5d5f54751845c0ee7e448dcc6401d5f0966bc33fed7ec6a06c7d60777e7e71f4"
+  },
+  "git_or_native_launches": 0,
+  "UNKNOWN_Source_cache_reads": false,
+  "full_acceptance_granted": false
+}

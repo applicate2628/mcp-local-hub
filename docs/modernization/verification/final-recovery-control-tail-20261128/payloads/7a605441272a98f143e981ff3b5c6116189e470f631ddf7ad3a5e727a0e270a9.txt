@@ -1,0 +1,129 @@
+# Final evidence materializer: narrow lexical correction
+
+## Contents
+
+1. [Observed failure](#1-observed-failure)
+2. [Exact correction](#2-exact-correction)
+3. [Preserved controls](#3-preserved-controls)
+4. [DATA verification](#4-data-verification)
+5. [Root execution](#5-root-execution)
+6. [Scope and preservation](#6-scope-and-preservation)
+
+## 1. Observed failure
+
+The original materializer with SHA
+`0be194bae1391bce4b6022280d49c778fcc2db83c5ffe10f3693a349f8669ca9`
+refused before its first output write at line 168. Root reported RDC523964,
+exit 1 in 6.92 seconds. That failed version remains unchanged.
+
+The legacy local expression `[A-Za-z]:[\\/]` also matches the final letter of
+`https://` and the `d:\\d` fragment within an exact UTC date validator.
+It does not by itself establish the presence of an absolute machine path.
+
+Table 1. All thirty matches observed after the original thirteen role
+substitutions and the unchanged nine CLOSED gates.
+
+| Classification | Matches | Example original role and line |
+| --- | ---: | --- |
+| HTTP(S) scheme suffix | 20 | `producer-v1/plan.json:245`, public GOPROXY URL |
+| Exact quoted UTC date-regex token | 10 | `producer-v1/bound/build_final_products.ps1:77` |
+| Remaining absolute machine path | 0 | None in the explicit inventory |
+
+The first rejected bytes were the suffix `s://proxy.golang.org,direct` of
+the public `https://proxy.golang.org,direct` value. Other URLs are the existing
+public repository, issues and license references. The full diagnostic lists
+every original role, original SHA, source line number, line hash and observed
+prefix. No extra host role is needed.
+
+## 2. Exact correction
+
+The new `materialize_evidence.py` adds one small classification function and
+replaces only the previous one-line local path refusal with a loop over the
+same unchanged drive-prefix expression.
+
+A match is classified as a URL suffix only when its bytes are exactly the
+last-letter/colon/slash part of a recognized HTTP or HTTPS scheme, with the
+second slash, a scheme boundary and a nonempty following authority candidate.
+Only that scheme match is exempt. A Windows path later in the same URL or
+line still causes refusal.
+
+Date exclusions are restricted to the two exact quoted literals already
+observed in the frozen wrapper and binder: the anchored single-quoted UTC
+validator and the unanchored Python raw-string UTC validator. An isolated
+`d:\\d` or a different token is still rejected. Neither an entire line nor
+an arbitrary quoted string is exempt.
+
+Every other drive-prefix match still fails. The error now identifies its
+original role and one-based source line. No broad drive-path boundary rule
+was introduced; extended Windows paths remain detected.
+
+## 3. Preserved controls
+
+The patch leaves every closure gate, exact input hash/size check, ordinary
+path check, text-only allowlist, role replacement, byte reconstruction,
+fresh output requirement and output write/readback rule unchanged.
+Reversing only the displayed source delta restores the original exact hash.
+
+The accepted inventory remains byte-identical:
+`b384eefc4fff2484a4cde058917f24fe29d8d603545545b93c39742b8b505b28`.
+
+The existing thirteen explicit role operands likewise remain unchanged:
+`012205d07f03dd1246c8ab256101d08d3d5b38c21d781f5378b5730a47e7ea3a`.
+
+The classifier only examines bytes. It does not change, encode, replace or
+remove a public URL or regex. Fake host-path roles were not added. The native
+publication scanner, its policy, approval records and push gates are untouched.
+Any separately reported native publication scan failure remains a separate
+unresolved event.
+
+## 4. DATA verification
+
+The original-pattern diagnostic completed with exit 0 (RDC46756), verified
+all nine gates and 187 inputs, reconstructed all 188 original texts, and
+reported thirty candidates.
+
+The v2 classifier diagnostic completed with exit 0 (RDC490340). It repeated
+those same checks and classified twenty URL suffixes and ten exact date
+tokens, with zero remaining machine paths. It also passed eighteen
+in-memory examples. Real backslash and forward-slash drive paths, extended
+`\\\\?\\` and device `\\\\.\\` forms, JSON-escaped paths, paths after URLs or
+regexes, malformed schemes and a bare regex-shaped drive all remained
+rejected. No filesystem path from those synthetic negative examples was opened.
+
+The diagnostic has no materialization tail and performs no output-directory
+creation. The JSON files here are complete projections of the received DATA
+stdout; they are not described as raw byte captures of the Python process.
+
+Two auxiliary DATA attempt observations are preserved in `revision.json`:
+the unavailable Get-FileHash cmdlet stopped one launcher before Python, and
+one later RDC session result was not recoverable. No success or closure is
+inferred for that missing result. The final diagnostic result comes from
+the explicitly completed RDC490340 session.
+
+## 5. Root execution
+
+The new materializer itself has not been executed. After root review, use
+the existing qualified Python with `-I -S -B`, this new script, and the
+original unchanged operands:
+
+- `--inventory`: sibling `final-evidence-materializer-candidate-v1/input-inventory.json`;
+- `--inventory-sha256`: the full accepted b384eefc… hash above;
+- `--roles-json`: the existing `final-evidence-explicit-roles-v1.json`.
+
+The original inventory still names its fresh output. The failed v1 stopped
+before creating it. The unchanged materializer check will refuse if that
+output now exists; do not overwrite it. Root owns full materialization,
+independent reconstruction and publication.
+
+## 6. Scope and preservation
+
+Only the explicit closed inventory was read. Current full-run captures,
+UNKNOWN Source/cache, Product/helper binaries and current process state were
+not accessed by this diagnostic. No Go build, native test, model, lifecycle
+change, cleanup or publication occurred.
+
+`source-delta.patch` is the executable repair. The before/after diagnostic
+JSON and `revision.json` preserve why it is needed and its exact scope.
+The synthetic negative fixtures in the diagnostic source remain explicit
+readable test data; a later public projection must preserve them through
+the existing transparent-template mechanism if its canonical scan requires it.

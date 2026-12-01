@@ -1,0 +1,91 @@
+"""Independently receive the materialized checkpoint as DATA; no renderer or native launch."""
+import hashlib,json,os,stat
+from pathlib import Path,PurePosixPath
+WORK=Path(r"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@");REC=WORK/"mcp-acceptance-rebuild-20261127-v1"/"recovery-inputs-v1"
+P=REC/"acceptance-final-run-evidence-v2";OUT=REC/"acceptance-final-run-root-preflight-v1.json";USED=REC/"acceptance-final-run-used-roles-v1.json"
+def need(v,m):
+    if not v:raise RuntimeError(m)
+def digest(b):return hashlib.sha256(b).hexdigest()
+def info(b):return {"bytes":len(b),"sha256":digest(b)}
+def ordinary(p):
+    p=Path(p);need(p.is_absolute() and p.is_relative_to(WORK),"Fixed approved DATA area")
+    for q in (*reversed(p.parents),p):
+        st=q.lstat();need(not stat.S_ISLNK(st.st_mode)and not getattr(st,"st_file_attributes",0)&0x400,"Ordinary path")
+    need(p.is_file(),"Ordinary file")
+def raw(p,h=None,n=None):
+    p=Path(p);ordinary(p);before=p.stat();b=p.read_bytes();after=p.stat()
+    need((before.st_size,before.st_mtime_ns)==(after.st_size,after.st_mtime_ns) and len(b)==before.st_size,"Stable original bytes")
+    need(h is None or digest(b)==h,"Actual SHA: "+str(p));need(n is None or len(b)==n,"Actual size");return b
+def rel(s):
+    p=PurePosixPath(s);need(s and "\\"not in s and ":"not in s and not p.is_absolute() and ".."not in p.parts and "."not in p.parts and str(p)==s,"Canonical relative path");return Path(*p.parts)
+need(not os.path.lexists(OUT) and not os.path.lexists(USED),"Fresh root preflight files")
+ir=raw(REC/"acceptance-final-run-materializer-candidate-v3"/"input-inventory.json","61e1a00b1cdb7d270cf2974903f18c0c09bc9a7ef2dce87db4795908a0eb2eea",494941);plan=json.loads(ir)
+need(len(plan["files"])==288 and len(plan["gates"])==54,"Frozen input count")
+# Exact original typed controls are received before the first original payload.
+cache={}
+for g in plan["gates"]:
+    b=raw(g["path"],g["sha256"]);v=json.loads(b)
+    for k,e in g["expected"].items():need(k in v and type(v[k]) is type(e) and v[k]==e,"Typed gate changed")
+    cache[g["path"]]=b
+mb=raw(P/"artifact-manifest.json","f545257b777617b059a7a000fe710da13b7425cf60e0683d4939f6a46c6edc2a");m=json.loads(mb)
+need(m["status"]=="DATA_MATERIALIZED" and m["originals"]==289 and m["source_qualification_inherited"] is False,"Materialized DATA only")
+members={"artifact-manifest.json":info(mb)};published={}
+for f in m["files"]:
+    r=rel(f["path"]);need(f["path"]not in members,"Unique manifest members");b=raw(P/r,f["sha256"],f["bytes"]);published[f["path"]]=b;members[f["path"]]=info(b)
+actual=set()
+for parent,dirs,files in os.walk(P,followlinks=False):
+    for d in dirs:
+        st=(Path(parent)/d).lstat();need(not stat.S_ISLNK(st.st_mode)and not getattr(st,"st_file_attributes",0)&0x400,"Ordinary package directories")
+    for f in files:actual.add((Path(parent)/f).relative_to(P).as_posix())
+need(actual==set(members),"Exact materialized package file set")
+binding_raw=published["source-bindings.json"];bindings=json.loads(binding_raw)
+need(digest(binding_raw)==m["source_bindings_sha256"] and bindings["source_file_count"]==289 and len(bindings["files"])==289,"Actual binding identity/count")
+operator=json.loads(raw(REC/"acceptance-final-run-explicit-roles-candidate-v3.json","02a8f32a69b558b906d17339485661c22437e4739564c3aa8d1415873ec7f062",1611))
+need(set(bindings["required_roles"])<=set(operator),"Only explicit supplied role subset")
+roles={k:operator[k]for k in bindings["required_roles"]}
+rows={r["original_role_path"]:r for r in plan["files"]};need(len(rows)==288,"Unique original roles")
+seen=set();originals=[]
+for f in bindings["files"]:
+    name=f["original_role_path"];rel(name);need(name not in seen,"Unique original");seen.add(name)
+    b=published[f["published_path"]];need(info(b)=={"bytes":f["published_bytes"],"sha256":f["published_sha256"]},"Published binding pin")
+    for sub in f["substitutions"]:
+        marker=sub["marker"].encode();need(b.count(marker)==sub["occurrences"],"Exact marker count")
+        v=roles[sub["role"]]
+        if sub["transform"]=="double_backslashes":v=v.replace("\\","\\\\")
+        elif sub["transform"]=="quadruple_backslashes":v=v.replace("\\","\\\\\\\\")
+        else:need(sub["transform"]=="literal","Known exact inverse transform")
+        b=b.replace(marker,v.encode())
+    need(not f.get("data_transform"),"No extra projection in this materializer")
+    need(info(b)=={"bytes":f["original_bytes"],"sha256":f["original_sha256"]},"Exact reconstructed original pin")
+    if name=="materializer/input-inventory.json":original=ir
+    else:
+        row=rows[name];expected=row["sha256"]
+        if row.get("pin_from_plan_role"):
+            source=rows[row["pin_from_plan_role"]];need(source["gate"]==row["gate"],"Same original plan gate")
+            pb=cache.get(source["path"])
+            if pb is None:pb=raw(source["path"],source["sha256"],source["bytes"]);cache[source["path"]]=pb
+            inputs=json.loads(pb)["input_files"];pins={x["path"]:x["sha256"]for x in inputs}if isinstance(inputs,list)else inputs;expected=pins[row["path"]]
+        original=cache.get(row["path"])
+        if original is None:original=raw(row["path"],expected,row["bytes"]);cache[row["path"]]=original
+        need(expected is None or digest(original)==expected,"Bound original hash")
+        need(row["bytes"]is None or len(original)==row["bytes"],"Bound original length")
+    need(b==original,"Actual independent original bytes differ")
+    originals.append({"path":name,**info(b)})
+need(seen==set(rows)|{"materializer/input-inventory.json"},"Complete exact original set")
+old=raw(REC/"publication-recovery-closed-tail-evidence-v1"/"reconstruct_sources.py","4e173518a76227537063209a4004c2f3154efb6845fd4a2cec56e195dddb9d92",7555)
+assignment=b'BINDINGS_SHA256 = "148a1ee700b5f0b6d4748e7633a194906bbc78436d73fd5aa9cec561b231bd02"'
+need(old.count(assignment)==1,"Reviewed renderer base assignment")
+expected_renderer=old.replace(assignment,('BINDINGS_SHA256 = "'+digest(binding_raw)+'"').encode(),1)
+need(published["reconstruct_sources.py"]==expected_renderer,"Only renderer bindings SHA changes")
+need(digest(published["materialize_evidence.py"])=="882ff10082583b99c46d276ccec56f329509d288bbd6cefcd48e3db8641578d3","Unchanged archived materializer")
+used=(json.dumps(roles,indent=2)+"\n").encode()
+result={"schema":"final-run-root-DATA-preflight-v1","status":"EXACT_PACKAGE_AND_ORIGINAL_BYTES_VERIFIED",
+"manifest":info(mb),"bindings":info(binding_raw),"renderer":info(expected_renderer),"inventory":info(ir),
+"package_files":len(members),"package_bytes":sum(f["bytes"]for f in members.values()),"originals":len(originals),"original_bytes":sum(f["bytes"]for f in originals),
+"external_exact_references":len(plan["external_exact_references"]),"external_references_in_original_count":False,
+"private_used_role_count":len(roles),"private_used_roles_pin":info(used),"all_actual_originals_rehashed":True,"all_inverse_bytes_exact":True,"exact_package_file_set":True,
+"renderer_not_executed":True,"native_Go_Git_or_tests_executed":False,"Source_cache_images_or_held_raw_read":False,"qualification_inherited":False}
+for path,b in ((USED,used),(OUT,(json.dumps(result,indent=2)+"\n").encode())):
+    with path.open("xb")as f:f.write(b);f.flush();os.fsync(f.fileno())
+    need(path.read_bytes()==b,"Preflight DATA write readback")
+print(json.dumps({"result":result,"result_record":info(OUT.read_bytes())}))

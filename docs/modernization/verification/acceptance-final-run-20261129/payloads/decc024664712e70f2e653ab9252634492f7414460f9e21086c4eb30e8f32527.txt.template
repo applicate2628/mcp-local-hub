@@ -1,0 +1,94 @@
+# Fresh src11 D-only producer candidate v7
+
+Status: SOURCE_PENDING_PRODUCER_NOT_BOUND_NOT_EXECUTED.
+This immutable DATA candidate describes a separate producer6 attempt.
+The author created no actual root request and executed no prepared code.
+
+## Paths and prerequisites
+
+- Candidate: @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\producer-final-candidate-v7
+- Receiver candidate: @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\producer-final-receiving-candidate-v6
+- New bound DATA: @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\producer-final-bound-v6
+- New output: @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\final-product-helper-inputs-v6
+- Future root-owned request: @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\producer6-root-source-request-v1.json
+- New Source: @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\src11
+- New freeze: @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\source-independent-final-binding-v3
+
+The intended public Source remains commit a81628ec65cd2d1946ff00dd6cd2b44725166a70,
+tree a0e0ef6f94e5d10811c8761763e68c9ed5c94742, 4891 files and 225267759 bytes.
+Root must receive a fresh stage59 checkout and its separate exact freeze.
+This candidate has no actual Source freeze/map pins. All three SHA values in
+source-binding.request.template.json are null; release_build_date is also null.
+Its status deliberately fails the binder's ROOT_SOURCE_RECEIVED guard.
+
+## Exact delta and review evidence
+
+The immutable parent is producer-final-candidate-v6, manifest
+2bd3e683280ff359faee1f7800851e455ea471abc7ed7240b1e79ab225f5da82.
+Every parent operational file was recovered exactly against that manifest.
+Operational changes comprise fixed path/name operands, dependent SHA values,
+deliberately unbound Source request fields, and one future-location sentence in
+acceptance-contract.json. build_final_products.ps1.in is byte-identical.
+
+semantic-change-inventory.json records every substitution, occurrence count,
+parent/result pin and complete forward/reverse equality. The v6-v7-delta.patch
+also replays in both directions for all nine operational files, including the
+unchanged builder. No parent file was modified. There are twelve manifest
+members plus the manifest itself, as in the previous candidate.
+
+The Source/.scratch operand is src11 throughout. The former Source
+@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\pub666-final-ram-20261128 and its .scratch, r10 and earlier held
+owners are not inputs. Provenance mentions historical scopes; prepared
+operational code does not read their payload.
+
+## Preserved contract
+
+The donor is the original closed stage42 cache only, root receiving
+10e9c1435184514ba6eb16c93b1ddb549365f173adac75eda1760ac5aba8bb76.
+Copier algorithm, byte inventory equality, custody checks, write-new behaviour,
+flush/fsync operations and original capture-access gates are unchanged.
+
+All twelve commands and work budgets remain: copy 600 seconds; Source/helper
+preparation 120; validator 300; test2json 120; job 300; contained 300; namespace
+300; CLI 300; framed-parser check 60; marked Product 600; native Product 600;
+compiled-input receiving 120. Total work is 3720 seconds and original parent
+budget 4100 seconds. Original command cleanup remains 10 seconds.
+No deadline or closure requirement changes.
+
+All helper source pins remain, including namespace main
+9ae3aa43c8ec8d03401b6a837db448d7a001fcbd17ef1bac11150bfdc425a013 and prebuilt
+508ca7e9010ac8e69dcd5466121f704bad8eecb9d11bc754d05695daead21ba1.
+Both full commands, all mandatory names, 44 observations, ownership and expected
+refusal predicates are unchanged. Only the future-location sentence now names
+r11/p0 and includes r10 among retained historical scopes.
+Producer preparation and focused results do not establish full acceptance.
+
+## Root sequence
+
+1. Verify candidate bytes, full member set, exact derivation and unchanged
+   algorithms. Root measures actual hashes and performs its own review.
+2. Receive stage59 and exact src11 freeze. Verify actual map/root/index pins and
+   the published commit/tree/count/bytes.
+3. Create producer6-root-source-request-v1.json from the template. Fill all three
+   actual Source SHA values and real UTC release_build_date. Set
+   ROOT_SOURCE_RECEIVED only after root receiving. Keep stage42's exact cache pin.
+4. Bind only through bind_final_producer_data.py as a separately approved DATA
+   action with --request, --request-sha256 and --manifest-sha256. The generated
+   plan stays reviewed=false. Existing checks require fresh bound/output and
+   absent src11/.scratch.
+5. Review actual generated operands, input pins, projections and budgets before
+   approving a new plan. Bind receiver candidate v6 to that approved plan SHA.
+6. Root launches once through the original launcher. Accept original parent,
+   outer and every command's closure, then independent DATA receiving, before
+   cache handoff or runtime binding. Preserve any actual FAIL/UNKNOWN.
+
+No producer6 plan, receiver result or runtime output is bound by this package.
+Runtime binding uses actual accepted producer6 outputs later.
+
+## Limits of author verification
+
+The author used DATA text/hash/JSON/derivation checks. No prepared Python or
+PowerShell was imported or executed; no native command was started; no
+Source/cache/images/syso/runtime payload was read. Text, actual sizes and the
+exact member set are read back before handoff. Root still measures actual file
+hashes. Historical producer4 and r7/r8/r9/r10 outcomes and custody remain intact.

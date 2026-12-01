@@ -1,0 +1,244 @@
+{
+  "schema": "foreground-r9-cleanup-path-static-review-v1",
+  "status": "REVIEW_COMPLETED_NO_EXECUTION",
+  "conclusion": "The observed UNKNOWN follows the existing conservative escaped-cleanup predicate. No branch was found that skips receiving the seven observations solely because the inner test root exited nonzero.",
+  "source_commit_binding": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+  "scope": {
+    "method": "Read frozen helper/caller source and the previously received exact r9 control JSON; compare predicates and control fields.",
+    "source_payloads_read": false,
+    "raw_captures_read": false,
+    "cache_payloads_read": false,
+    "process_or_PID_actions": false,
+    "native_commands_started": 0,
+    "old_owner_actions": false,
+    "executable_changes": false,
+    "new_test_PASS": false,
+    "full_acceptance_granted": false
+  },
+  "source_roles": {
+    "frozen-inputs": "Existing frozen controller input directory; no machine-path value is included.",
+    "runtime-r9": "Original r9 runtime root; the identified control is metadata only."
+  },
+  "sources": [
+    {
+      "role_relative_path": "frozen-inputs/foreground-progress-diagnostic-candidate-v1/afterimages/main_windows.go.txt",
+      "bytes": 31148,
+      "sha256": "df81efe01d5cdcdeaccb18b25814c9c1718c7ac2dca57311e6d6880117cdf9ea",
+      "relevant_lines": {
+        "main_and_retention": [
+          99,
+          126
+        ],
+        "frame_parser": [
+          174,
+          194
+        ],
+        "capture_counter_initialization": [
+          251,
+          257
+        ],
+        "counter_observation_and_predicate": [
+          300,
+          345
+        ],
+        "path_pin_and_result_defer": [
+          631,
+          655
+        ],
+        "native_IO_and_qualification": [
+          675,
+          730
+        ]
+      }
+    },
+    {
+      "role_relative_path": "frozen-inputs/producer-candidate/literal-contained-receiver.go.txt",
+      "bytes": 17383,
+      "sha256": "59fa2cc432b887114497c3c6625731d4dcde207e38b412371eb5fa83b39ed8a9",
+      "relevant_lines": {
+        "contained_settlement_and_nonzero_result": [
+          406,
+          445
+        ]
+      }
+    },
+    {
+      "role_relative_path": "frozen-inputs/producer-final-bound-v3/helper-build-bindings.json",
+      "bytes": 5815,
+      "sha256": "39b095a74131a621efb3703094c9c66fabeb3a0f4515e001d46738b430fd6143",
+      "purpose": "Exact producer binding of the original foreground and contained sources; no compiled-image read."
+    },
+    {
+      "role_relative_path": "frozen-inputs/runtime-candidate/adapter_successor.py.in",
+      "bytes": 85963,
+      "sha256": "48c5d6af30d62c1e63c1455689a19c1ce0b67ab761fc9b1683e5a522494b98bd",
+      "relevant_lines": {
+        "terminal_scope_and_closure": [
+          186,
+          214
+        ],
+        "seven_counter_gate_and_qualification": [
+          318,
+          334
+        ],
+        "failed_original_receiver": [
+          370,
+          397
+        ],
+        "actual_CLI_invocation": [
+          818,
+          850
+        ]
+      }
+    },
+    {
+      "role_relative_path": "frozen-inputs/runtime-final-candidate-v3/receive_full_final_closed.py.in",
+      "bytes": 57717,
+      "sha256": "cd6f0144bd9fa8d1fdf970ac0626e79cf8ba2c02a229efebb22a18ac8dffdd98",
+      "relevant_lines": {
+        "terminal_scope_and_closure": [
+          196,
+          224
+        ],
+        "seven_counter_gate": [
+          328,
+          337
+        ]
+      }
+    },
+    {
+      "role_relative_path": "frozen-inputs/runtime-final-candidate-v2/core_successor.py.in",
+      "bytes": 34949,
+      "sha256": "2d095383681e36fca0471f1db4023561dc90ab92df8f67a1f7e09516c2ab6921",
+      "relevant_lines": {
+        "original_failed_owner_receiving": [
+          487,
+          564
+        ]
+      }
+    },
+    {
+      "role_relative_path": "frozen-inputs/runtime-candidate/driver_successor.py.in",
+      "bytes": 38786,
+      "sha256": "c29938a6c6570aa417c933bc7ce92ef44ced42e37727999ae46a115d758b6787",
+      "relevant_lines": {
+        "original_foreground_terminal_receiving": [
+          143,
+          157
+        ]
+      }
+    }
+  ],
+  "original_control": {
+    "role_relative_path": "runtime-r9/x89acc5f125a1/suite/result.json",
+    "bytes": 13392,
+    "sha256": "3a821affde1e68c8811bc6f8c0099d79486d19934a13aae70fdffe7b316a168f",
+    "observed": {
+      "qualification": "UNKNOWN",
+      "root_wait_known": true,
+      "root_exit_code": 2,
+      "native_complete": true,
+      "native_final_active": 0,
+      "native_handles_closed": true,
+      "native_NoChildKnown": false,
+      "io_complete": true,
+      "stdout_worker_complete": true,
+      "stderr_worker_complete": true,
+      "stdout_EOF": true,
+      "stderr_EOF": true,
+      "stdout_error": null,
+      "stderr_error": null,
+      "cancelled": false,
+      "seven_cleanup_entries_present": true,
+      "every_Runs_Passes_Fails_Skips_value": 0,
+      "escaped_cleanup_proved": false,
+      "sinks_finalized": false,
+      "settlement_complete": false,
+      "physical_complete": false,
+      "capture_access": false,
+      "custody_retained": true,
+      "path_pins_closed": false,
+      "frame_overflow": false,
+      "diagnostic_recent_events_dropped": 2376
+    }
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "classification": "CONFIRMED_CONTROL_FLOW",
+      "location": "foreground lines 681-704",
+      "trigger": "RunForeground returns with NativeComplete=true.",
+      "behavior": "The helper closes its original stdin/write ends, awaits both original capture workers, copies the completed stdout counters, and evaluates cleanupPassed. This sequence has no root-exit-code condition.",
+      "implication": "r9 reached receiving: its seven zero-valued map entries are the completed reader's observation, not a map left empty by an exit2 shortcut."
+    },
+    {
+      "id": "F2",
+      "classification": "EXPECTED_CONSERVATIVE_UNKNOWN",
+      "location": "foreground lines 340-345 and 705-716",
+      "condition": "!IOComplete || Cancelled || (!Native.NoChildKnown && !EscapedCleanupProved)",
+      "r9_condition_terms": [
+        false,
+        false,
+        true
+      ],
+      "behavior": "The existing seven-entry predicate requires exactly Runs=1, Passes=1, Fails=0, Skips=0 for every listed root/subtest. All-zero observations fail it. The helper returns before sink finalization and before granting physical completion or capture access.",
+      "implication": "Native Job closure covers the original root and Job members. It does not substitute for the separate source-pinned escaped-actor evidence."
+    },
+    {
+      "id": "F3",
+      "classification": "CONFIRMED_RETENTION_PATH",
+      "location": "foreground lines 631-655 and 99-126",
+      "trigger": "CustodyRetained remains true after F2.",
+      "behavior": "The deferred code does not close path pins, writes UNKNOWN control metadata, and main enters retainUnknownReceiver with the same original capabilities.",
+      "implication": "The reported root exit2 is the inner CLI test result. It is not evidence that the auxiliary exited or released its retained sinks and pins."
+    },
+    {
+      "id": "F4",
+      "classification": "COUNTER_AND_PROGRESS_SEPARATION",
+      "location": "foreground lines 174-194, 251-257, 300-345",
+      "behavior": "observeTestLine updates the seven counters before observeProgress updates the bounded diagnostic ring. The counters are initialized once and are not cleared on a nonzero test result or ring truncation.",
+      "implication": "The 2376 discarded recent events do not explain zero cleanup counters. frame_overflow=false and completed error-free IO provide no evidence of dropped oversized control frames. Zero counters establish absence of accepted matching observations, not an independent proof that no escaped actor existed."
+    },
+    {
+      "id": "F5",
+      "classification": "CALLER_CONTRACT_MATCH",
+      "location": "adapter lines 198-204 and 318-334; final receiver lines 208-214 and 328-337",
+      "behavior": "The Go helper, adapter and final receiver list the same seven exact names and require the same counter predicate and complete sink/path-pin closure.",
+      "implication": "The caller correctly refuses the r9 UNKNOWN record. A failed-original callback receives existing terminal proof; it does not perform missing escaped cleanup or manufacture observations."
+    },
+    {
+      "id": "F6",
+      "classification": "NONZERO_IS_NOT_SUFFICIENT_FOR_UNKNOWN",
+      "location": "foreground lines 708-730; adapter lines 198-204 and 330-334",
+      "behavior": "When all original closure predicates and seven observations are present and Cancelled=false, finalization precedes the root-exit-code qualification check. A nonzero result can therefore be physically CLOSED/FAIL.",
+      "implication": "The reviewed source does not establish a general nonzero-exit cleanup omission. A future failure that again lacks the seven required observations will conservatively remain UNKNOWN."
+    },
+    {
+      "id": "F7",
+      "classification": "OBSERVATION_INTERPRETATION",
+      "location": "foreground lines 661-676 and 708-709",
+      "behavior": "Original sink files are opened and retained before the run; result sink fields are assigned by finalizeSink only after the escaped-cleanup predicate.",
+      "implication": "The r9 sink Acquired=false defaults describe an unexecuted finalization observation. They must not be interpreted as proof that no sink file or handle was acquired."
+    }
+  ],
+  "boundaries": {
+    "test_timeout_cause_not_diagnosed_from_raw_output": true,
+    "active_matrix_event_not_a_proven_failure_cause": true,
+    "exact_escaped_actor_state_not_inferred": true,
+    "test_owned_cleanup_coverage_not_reaudited_from_Source_payloads": true,
+    "no_counter_substitution_or_synthetic_proof": true,
+    "no_Job_only_closure_equivalence": true,
+    "no_budget_extension": true,
+    "old_UNKNOWN_status_unchanged": true,
+    "old_capture_and_resource_permissions_unchanged": true,
+    "D_only_retry_not_rejected_solely_by_nonzero_exit": true,
+    "D_only_retry_full_PASS_not_predicted": true
+  },
+  "verification": {
+    "exact_known_source_and_control_SHA256_matched": true,
+    "matching_method": "Full RDC text reads reconstructed to their known original line-ending form and matched to the independently recorded exact SHA256 pins.",
+    "static_predicate_comparison": true,
+    "Go_Python_adapter_Python_receiver_seven_names_identical": true,
+    "code_execution": false
+  }
+}

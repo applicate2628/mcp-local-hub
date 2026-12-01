@@ -1,0 +1,100 @@
+diff --git a/internal/api/managed_registration_install_test.go b/internal/api/managed_registration_install_test.go
+index b1e96f5be2eecdadb4f7744afbe6dc13b48dcdd7..e28a36372047bc50200558bed24e4f4980f6df08 100644
+--- a/internal/api/managed_registration_install_test.go
++++ b/internal/api/managed_registration_install_test.go
+@@ -102,10 +102,10 @@ func TestW10_InstallCompositionFreezesPhysicalAliasAndTimeout(t *testing.T) {
+ 		t.Fatalf("managed inputs = %#v", core.inputs)
+ 	}
+ 	input, target := core.inputs[0], core.inputs[0].Targets[0]
+-	if input.Server != "serena" || input.StateRoot != fixture.stateDir || input.JournalRoot != fixture.stateDir || input.ReleaseIdentity.Version != "0.4.37-test" || input.ReleaseIdentity.Commit != "install-test-commit" || !input.CapturedAtUTC.Equal(fixture.now) {
++	if input.Server != "w10-fixture" || input.StateRoot != fixture.stateDir || input.JournalRoot != fixture.stateDir || input.ReleaseIdentity.Version != "0.4.37-test" || input.ReleaseIdentity.Commit != "install-test-commit" || !input.CapturedAtUTC.Equal(fixture.now) {
+ 		t.Fatalf("frozen input = %#v", input)
+ 	}
+-	if target.ClientID != "codex-cli" || target.LogicalEntryName != "serena" || target.PhysicalEntryName != "serena-mcphub" || target.Desired.Name != "serena-mcphub" || target.Desired.ToolTimeoutSec != 45 || target.Codex == nil || target.Codex.ExpectedSource != clients.CodexTransportStdio || target.Codex.AlreadyConfigured {
++	if target.ClientID != "codex-cli" || target.LogicalEntryName != "w10-fixture" || target.PhysicalEntryName != "w10-fixture-mcphub" || target.Desired.Name != "w10-fixture-mcphub" || target.Desired.ToolTimeoutSec != 45 || target.Codex == nil || target.Codex.ExpectedSource != clients.CodexTransportStdio || target.Codex.AlreadyConfigured {
+ 		t.Fatalf("frozen target = %#v", target)
+ 	}
+ 	if len(input.ClientPopulation) != 1 || input.ClientPopulation["codex-cli"] == nil || len(input.ClientConstructionFailures) != 0 {
+@@ -282,26 +282,26 @@ func newW10InstallCompositionFixture(t *testing.T) w10InstallCompositionFixture
+ 		t.Fatal(err)
+ 	}
+ 	t.Setenv("CODEX_HOME", codexHome)
+-	if err := os.WriteFile(filepath.Join(codexHome, "config.toml"), []byte("[mcp_servers.serena]\ncommand = \"uvx\"\nargs = [\"serena\"]\n"), 0o600); err != nil {
++	if err := os.WriteFile(filepath.Join(codexHome, "config.toml"), []byte("[mcp_servers.w10-fixture]\ncommand = \"uvx\"\nargs = [\"serena\"]\ntool_timeout_sec = 45\n"), 0o600); err != nil {
+ 		t.Fatal(err)
+ 	}
+ 	client, err := clients.NewCodexCLI()
+ 	if err != nil {
+ 		t.Fatal(err)
+ 	}
+-	update := ClientUpdatePlan{Client: "codex-cli", Action: ClientUpdateAddReplace, EntryName: "serena-mcphub", URL: "http://127.0.0.1:9121/mcp", ToolTimeoutSec: 45, DaemonName: "default"}
++	update := ClientUpdatePlan{Client: "codex-cli", Action: ClientUpdateAddReplace, EntryName: "w10-fixture-mcphub", URL: "http://127.0.0.1:9121/mcp", ToolTimeoutSec: 45, DaemonName: "default"}
+ 	return w10InstallCompositionFixture{
+ 		api: NewAPI(), client: client, stateDir: stateDir, now: time.Date(2026, 9, 10, 2, 30, 0, 0, time.UTC),
+ 		manifest: &config.ServerManifest{
+-			Name: "serena", Kind: config.KindGlobal, Transport: config.TransportNativeHTTP,
++			Name: "w10-fixture", Kind: config.KindGlobal, Transport: config.TransportNativeHTTP,
+ 			Daemons:        []config.DaemonSpec{{Name: "default", Port: 9121}},
+ 			ClientBindings: []config.ClientBinding{{Client: "codex-cli", Daemon: "default", URLPath: "/mcp", ToolTimeoutSec: 45}},
+ 		},
+ 		plan: &Plan{
+-			Server: "serena", SupervisorIntent: []SupervisorIntentEntry{{Name: "mcp-local-hub-serena-default", Args: []string{"daemon", "--server", "serena", "--daemon", "default"}}},
++			Server: "w10-fixture", SupervisorIntent: []SupervisorIntentEntry{{Name: "mcp-local-hub-w10-fixture-default", Args: []string{"daemon", "--server", "w10-fixture", "--daemon", "default"}}},
+ 			ClientUpdates: []ClientUpdatePlan{update}, installRelayExePath: filepath.Join(root, "mcphub.exe"),
+ 		},
+-		opts: InstallOpts{Server: "serena", Writer: io.Discard},
++		opts: InstallOpts{Server: "w10-fixture", Writer: io.Discard},
+ 	}
+ }
+ 
+diff --git a/internal/api/managed_registration_synthetic_receiving_test.go b/internal/api/managed_registration_synthetic_receiving_test.go
+index 8c5fef963fd26cc9d2672e63dac9da320776378e..fdfbbf466f85050e9114acf68de9915b77b74b2b 100644
+--- a/internal/api/managed_registration_synthetic_receiving_test.go
++++ b/internal/api/managed_registration_synthetic_receiving_test.go
+@@ -65,11 +65,11 @@ func TestW10_SyntheticReceivingCrossesFrozenInstallFileBoundary(t *testing.T) {
+ 	if !ok {
+ 		t.Fatalf("temporary client %T cannot read Codex entries", fixture.client)
+ 	}
+-	logical, err := reader.GetEntry("serena")
++	logical, err := reader.GetEntry("w10-fixture")
+ 	if err != nil || logical != nil {
+ 		t.Fatalf("logical entry after receiving = %#v, %v", logical, err)
+ 	}
+-	physical, err := reader.GetEntry("serena-mcphub")
++	physical, err := reader.GetEntry("w10-fixture-mcphub")
+ 	if err != nil || physical == nil || physical.ToolTimeoutSec != 45 {
+ 		t.Fatalf("physical entry after receiving = %#v, %v", physical, err)
+ 	}
+@@ -90,7 +90,7 @@ func TestW10_SyntheticReceivingCrossesFrozenInstallFileBoundary(t *testing.T) {
+ 		t.Fatalf("enriched managed entries = %#v, %v", entries, err)
+ 	}
+ 	entry := entries.Entries[0]
+-	if entry.Client != "codex-cli" || entry.Server != "serena" || entry.DesiredProjectionSHA256.String() == "" || entry.ConfigPathSHA256.String() == "" || entry.EntryKeySHA256.String() == "" {
++	if entry.Client != "codex-cli" || entry.Server != "w10-fixture" || entry.DesiredProjectionSHA256.String() == "" || entry.ConfigPathSHA256.String() == "" || entry.EntryKeySHA256.String() == "" {
+ 		t.Fatalf("enriched managed entry = %#v", entry)
+ 	}
+ }
+diff --git a/internal/api/no_client_config_contract_test.go b/internal/api/no_client_config_contract_test.go
+index 572a5ffb354a0961e3f9dde692e2ef946fb09bf3..189e8fceca1a62d2ec5dc393a622d52d701e91bc 100644
+--- a/internal/api/no_client_config_contract_test.go
++++ b/internal/api/no_client_config_contract_test.go
+@@ -32,6 +32,7 @@ func noClientContractManifest() *config.ServerManifest {
+ }
+ 
+ func TestDefaultInstallScopeUnchanged(t *testing.T) {
++	preparePreflightBinaryChecks(t)
+ 	plan, err := BuildPlanWithOpts(noClientContractManifest(), BuildPlanOpts{})
+ 	if err != nil {
+ 		t.Fatalf("BuildPlanWithOpts(default): %v", err)
+diff --git a/internal/api/phase_f_lifecycle_test.go b/internal/api/phase_f_lifecycle_test.go
+index 1f8384abbed40071f9d91570ba5ae9c6e47765a7..79e5211ef0cc5418529cb7b13b57fec7469ef361 100644
+--- a/internal/api/phase_f_lifecycle_test.go
++++ b/internal/api/phase_f_lifecycle_test.go
+@@ -776,6 +776,7 @@ func TestInstallPlanCore_GlobalInstallDeletesThisServersLegacyTasks(t *testing.T
+ // stays 0.
+ func TestInstallPlanCore_GlobalDaemonlessFullInstallDropsStaleSupervisorRows(t *testing.T) {
+ 	stateDir := phaseFStateDir(t)
++	preparePreflightBinaryChecks(t)
+ 	intentPath := filepath.Join(stateDir, supervisorIntentFileLeaf)
+ 	seed := &SupervisorIntentFile{
+ 		Version: 1,

@@ -1,0 +1,30 @@
+{
+  "bindings": {
+    "bytes": 180097,
+    "sha256": "148a1ee700b5f0b6d4748e7633a194906bbc78436d73fd5aa9cec561b231bd02"
+  },
+  "external_exact_public_originals": 16,
+  "external_originals_included_in_reconstruction_count": false,
+  "held_payloads_read": false,
+  "manifest": {
+    "bytes": 38219,
+    "sha256": "64e56c381790c69c4365b4ac8f93baf347c1a4638f67d2a3a967da989e53f05a"
+  },
+  "materialization_RDC_terminal_status": "NOT_RECEIVED_NoSession",
+  "materializer_exit_code": 0,
+  "native_execution": false,
+  "original_bytes": 11475446,
+  "originals": 263,
+  "package_bytes": 11124762,
+  "package_files": 177,
+  "private_roles": 10,
+  "qualification_inherited": false,
+  "reconstruction_receipt": {
+    "bytes": 48273,
+    "sha256": "55a53620eb63c0131ecd9ff6d1047d340758e9c388de1ad8d1396086717f5a6b"
+  },
+  "renderer_exit_code": 0,
+  "renderer_sha256": "4e173518a76227537063209a4004c2f3154efb6845fd4a2cec56e195dddb9d92",
+  "schema": "final-tail-root-DATA-receiving-v1",
+  "status": "EXACT_DATA_RECONSTRUCTED_AND_INDEPENDENTLY_REHASHED"
+}

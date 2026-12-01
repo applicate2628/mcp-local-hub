@@ -1,0 +1,121 @@
+{
+  "schema": "source13-four-area-commit28-data-candidate-v1",
+  "status": "PROPOSED_ONLY_NOT_BOUND_NOT_EXECUTED",
+  "parent_config": {
+    "path": "cache-acceptance-commit-20261128-v27.json",
+    "bytes": 12373,
+    "sha256": "09ebce89f7f8417247efa00d29dc887c9af1d6d0d6a32066bfb3b74f0cde816c"
+  },
+  "starting_head": "e7d8ad888689cc76d5fd51bbd27601a3e4d764b0",
+  "base_tree": "d14ccd52281804c77dbe1541e1a53a8fed9cf69d",
+  "trees_record": {
+    "path": "source13-four-area-commit28-expected-trees-v1.json",
+    "bytes": 6259,
+    "sha256": "4eaa57009188cbb2f50bdf9ef1e9b96703ae92cd56caac1d78989c87ee007736"
+  },
+  "groups": [
+    {
+      "area": "contract-fixtures",
+      "paths": [
+        "internal/api/state_dacl_repair_windows_test.go",
+        "internal/api/supervisor_intent_build_test.go",
+        "internal/gui/supervisor_restart_spawn_windows_test.go"
+      ],
+      "message": "test(api): align state and supervisor contract fixtures",
+      "expected_tree": "6dca64a8f41b968b8858d7dec18a4afad16edbca"
+    },
+    {
+      "area": "test-cleanup",
+      "paths": [
+        "internal/api/daemon_intent_test.go",
+        "internal/api/manifest_test_remote_test.go"
+      ],
+      "message": "test(api): release fixture workers after assertions",
+      "expected_tree": "4234dd4e2bd9806cdf46201bef513039968899a0"
+    },
+    {
+      "area": "targeted-repair",
+      "paths": [
+        "internal/api/serena_intent_repair.go",
+        "internal/api/serena_intent_repair_test.go",
+        "internal/api/serena_intent_repair_native_root_windows_test.go"
+      ],
+      "message": "refactor(api): isolate targeted repair capture operations",
+      "expected_tree": "7798993883cff7c20ddeafe21e7e07dca9f169bf"
+    },
+    {
+      "area": "secrets-recovery",
+      "paths": [
+        "internal/api/secrets_init_recovery.go",
+        "internal/api/secrets_init_recovery_test.go",
+        "internal/api/supervisor_intent_lock_ownership_test.go"
+      ],
+      "message": "fix(api): retain recovery lock release failures",
+      "expected_tree": "d0f0136ac7338b94ffd5722fc4571d4d733b9f6a"
+    }
+  ],
+  "source_paths": 11,
+  "existing_paths": 10,
+  "new_paths": 1,
+  "explicit_steps": 47,
+  "expected_commands": 48,
+  "expected_captures": 96,
+  "observed_inputs": 18,
+  "future_bindings": {
+    "stage71_receiving": null,
+    "current_root_review": null,
+    "actual_commit_ids": [
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "immutable_native_contract": {
+    "launcher": {
+      "bytes": 3969,
+      "sha256": "33ff93cbe689c45e8f7d30a7c8fc3774292c07a5648c2a80af000bdc83350deb"
+    },
+    "runner": {
+      "bytes": 8463,
+      "sha256": "74ddf8a3610dc6c8f1bfcda4dbc349833bf334baf0f695999196fe5bd340b5fe"
+    },
+    "guard_sha256": "56d6ccee190472cbdacd5f0ec5f7636df3487f27ec208e0776c20c12a22b72f2",
+    "single_commit_restriction_found": false,
+    "source_input_maps_must_remain_unchanged": true,
+    "metadata_timeout_seconds": 30,
+    "commit_timeout_seconds": 120
+  },
+  "validation": {
+    "eleven_source_pins_match_stage71_frozen_metadata": true,
+    "expected_tree_chain_consistent": true,
+    "groups_are_exact_disjoint_partition": true,
+    "stdout_contains_arrays": true,
+    "unique_capture_names": true,
+    "no_mutates_inputs": true,
+    "no_step_files_source_writer": true
+  },
+  "author_actions": {
+    "Source_read": false,
+    "cache_read": false,
+    "Go": false,
+    "Git": false,
+    "native": false,
+    "tests": false,
+    "source_mutated": false
+  },
+  "publication": false,
+  "push21_finding": "UNRESOLVED",
+  "files": [
+    {
+      "path": "source13-four-area-commit28-config.json",
+      "bytes": 37741,
+      "sha256": "88d0b802d7a19d63d583d185fd7e68253a05972e5b62f2a733b9a63889ad19b5"
+    },
+    {
+      "path": "README.md",
+      "bytes": 12251,
+      "sha256": "8944ce153bd28dae987526f0c2ca061f27affba74d82f9b3d360bea10b8c6a6b"
+    }
+  ]
+}

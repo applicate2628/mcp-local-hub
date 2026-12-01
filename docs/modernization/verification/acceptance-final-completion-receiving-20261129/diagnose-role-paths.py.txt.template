@@ -1,0 +1,86 @@
+"""Inspect the exact already-admitted DATA inventory with unchanged path classification."""
+import hashlib, json, re, runpy
+from pathlib import Path
+
+REC = Path(r"@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1")
+SOURCE = REC / "final-evidence-materializer-candidate-v3" / "materialize_evidence.py"
+INVENTORY = REC / "acceptance-final-completion-materializer-candidate-v1" / "input-inventory.json"
+ROLES = REC / "acceptance-completion-explicit-roles-candidate-v2.json"
+OUTPUT = REC / "completion-materializer-role-diagnostic-v1.json"
+PINS = {
+    SOURCE: "882ff10082583b99c46d276ccec56f329509d288bbd6cefcd48e3db8641578d3",
+    INVENTORY: "ada27e0d8c541e6bbaf59f4eeb83f528e2c057d09c49cb3624f7c0e80c75fa24",
+    ROLES: "9029edc10a4f2ef4cc7c57f77224947073bbc31261f4579d17df3af293acd9f3",
+}
+for path, expected in PINS.items():
+    assert hashlib.sha256(path.read_bytes()).hexdigest() == expected
+assert not OUTPUT.exists()
+module = runpy.run_path(str(SOURCE), run_name="reviewed_materializer_data_diagnostic")
+read = module["read_original"]
+classify = module["classify_machine_path_match"]
+encode = module["encoded_role"]
+inventory_raw = read(INVENTORY, PINS[INVENTORY])
+plan = json.loads(inventory_raw)
+roles = json.loads(read(ROLES, PINS[ROLES]))
+assert len(plan["gates"]) == 59 and len(plan["files"]) == 357
+assert set(roles) == set(plan["required_roles"]) and len(roles) == 33
+cache = {}
+for gate in plan["gates"]:
+    raw = read(gate["path"], gate["sha256"])
+    data = json.loads(raw)
+    for key, expected in gate["expected"].items():
+        assert key in data and type(data[key]) is type(expected) and data[key] == expected
+    cache[gate["path"]] = raw
+replacements, spellings = [], {}
+for name, value in roles.items():
+    for transform, suffix in (("literal", "RAW"), ("double_backslashes", "JSON"),
+                              ("quadruple_backslashes", "NESTED_JSON")):
+        old = encode(value, transform)
+        if old in spellings:
+            assert spellings[old] == name
+            continue
+        spellings[old] = name
+        replacements.append((old, ("@@RECOVERY_FINAL_" + name.upper() + "_" + suffix + "@@").encode("ascii")))
+replacements.sort(key=lambda row: (-len(row[0]), row[1]))
+prepared = []
+for row in plan["files"]:
+    assert row["sha256"] is not None and row["bytes"] is not None
+    raw = cache.get(row["path"])
+    if raw is None:
+        raw = read(row["path"], row["sha256"], row["bytes"])
+        cache[row["path"]] = raw
+    assert hashlib.sha256(raw).hexdigest() == row["sha256"] and len(raw) == row["bytes"]
+    prepared.append((row["original_role_path"], raw))
+prepared.append(("materializer/input-inventory.json", inventory_raw))
+matches, collisions = [], []
+for role, raw in prepared:
+    published = raw
+    for old, marker in replacements:
+        if old in published:
+            if marker in raw:
+                collisions.append({"role": role, "marker": marker.decode("ascii")})
+            published = published.replace(old, marker)
+    raw_lines = raw.decode("utf-8-sig").splitlines()
+    for match in re.finditer(rb"[A-Za-z]:[\\/]", published):
+        if classify(published, match) != "absolute-machine-path":
+            continue
+        line = published[:match.start()].count(b"\n") + 1
+        matches.append({"role": role, "line": line,
+                        "original_line": raw_lines[line - 1],
+                        "original_sha256": hashlib.sha256(raw).hexdigest()})
+result = {"schema": "completion-materializer-role-diagnostic-v1",
+          "status": "EXACT_CLOSED_INVENTORY_SCANNED_NO_PUBLICATION",
+          "inventory_sha256": PINS[INVENTORY], "materializer_sha256": PINS[SOURCE],
+          "gates_verified": 59, "originals_scanned": len(prepared),
+          "unmapped_occurrences": len(matches), "matches": matches,
+          "marker_collisions": collisions, "classifier_changed": False,
+          "original_inputs_changed": False, "materialized_outputs_created": False,
+          "Source_cache_images_or_ungranted_raw_read": False,
+          "preserved_sources_executed": False, "native_Go_Git_started": False}
+data = (json.dumps(result, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+with OUTPUT.open("xb") as stream:
+    stream.write(data)
+assert OUTPUT.read_bytes() == data
+print(json.dumps({"status": result["status"], "matches": len(matches),
+                  "collisions": len(collisions), "bytes": len(data),
+                  "sha256": hashlib.sha256(data).hexdigest()}))

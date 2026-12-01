@@ -1,0 +1,652 @@
+diff --git a/internal/api/attach_client_apply.go b/internal/api/attach_client_apply.go
+index a8fc4d90629cd69ed6a33bd1d16c4f382cab100f..614c5a73a93d495e64622bec0bd534227df49209 100644
+--- a/internal/api/attach_client_apply.go
++++ b/internal/api/attach_client_apply.go
+@@ -263,11 +263,12 @@ func (a *API) applyRestoreThenAttachClientPlanWithHooks(ctx context.Context, pla
+ 	return result, nil
+ }
+ 
+-// These in-package fault hooks are nil in product calls. The release fault
++// These in-package test hooks are nil in product calls. The release fault
+ // runs only after the real locking client returns and can only downgrade its
+ // confirmed result; it cannot replace the lock or the selected writer.
+ type attachApplyHooks struct {
+ 	afterPrelock, beforeWrite func()
++	afterFinalAdmission       func(time.Duration)
+ 	writeReceiptFile          func(string, []byte) error
+ 	readReceiptFile           func(string) ([]byte, error)
+ 	readTarget                func(string) ([]byte, error)
+@@ -507,7 +508,14 @@ func (a *API) applyAttachClientPlan(ctx context.Context, plan *AttachClientPlan,
+ 			if err := writeReceipt(receiptLeaf, receipt); err != nil {
+ 				return attachApplyFailure("ATTACH_PREPARE_FAILED", "receipt-prepare", false, true, err)
+ 			}
++			var finalAdmissionStarted time.Time
++			if hooks != nil && hooks.afterFinalAdmission != nil {
++				finalAdmissionStarted = time.Now()
++			}
+ 			finalPlan, err := a.buildAttachClientPlan(ctx, req, &origin)
++			if hooks != nil && hooks.afterFinalAdmission != nil {
++				hooks.afterFinalAdmission(time.Since(finalAdmissionStarted))
++			}
+ 			if ctxErr := ctx.Err(); ctxErr != nil {
+ 				return attachApplyFailure("ATTACH_PREWRITE_CANCELLED", "final-admission", false, false, errors.Join(ctxErr, err))
+ 			}
+diff --git a/internal/api/attach_client_plan_windows_test.go b/internal/api/attach_client_plan_windows_test.go
+index 871b90e935ca5306848cbd498c91d909c5522cd1..bae14b71b73caa1dc357689f83704fb65c78ea73 100644
+--- a/internal/api/attach_client_plan_windows_test.go
++++ b/internal/api/attach_client_plan_windows_test.go
+@@ -428,16 +428,20 @@ func runAttachExistingOccupiedPortFixtureMode(t *testing.T, wrongImage, apply, s
+ 		return
+ 	}
+ 	if lockScenario == "foreground-timeout" {
+-		var foregroundStart time.Time
+-		result, err := a.applyAttachClientPlan(context.Background(), plan, &attachApplyHooks{afterPrelock: func() {
+-			foregroundStart = time.Now()
+-			stallFinalStatus.Store(true)
+-		}})
+-		elapsed := time.Since(foregroundStart)
+-		t.Logf("foreground final admission settled in %s; result=%v err=%v", elapsed, result, err)
++		var elapsed time.Duration
++		finalAdmissionCalls := 0
++		applyStart := time.Now()
++		result, err := a.applyAttachClientPlan(context.Background(), plan, &attachApplyHooks{
++			afterPrelock: func() { stallFinalStatus.Store(true) },
++			afterFinalAdmission: func(duration time.Duration) {
++				finalAdmissionCalls++
++				elapsed = duration
++			},
++		})
++		t.Logf("foreground final admission settled in %s; complete apply in %s; result=%v err=%v", elapsed, time.Since(applyStart), result, err)
+ 		var failure *AttachClientApplyError
+-		if result != nil || !errors.As(err, &failure) || failure.Code != "ATTACH_FINAL_ADMISSION_DRIFT" || failure.Invoked || failure.RecoveryRequired || elapsed < 4700*time.Millisecond || elapsed > 6800*time.Millisecond {
+-			t.Fatalf("foreground timeout did not veto after five seconds: result=%+v err=%v elapsed=%s", result, err, elapsed)
++		if finalAdmissionCalls != 1 || result != nil || !errors.As(err, &failure) || failure.Code != "ATTACH_FINAL_ADMISSION_DRIFT" || failure.Invoked || failure.RecoveryRequired || elapsed < 4700*time.Millisecond || elapsed > 6800*time.Millisecond {
++			t.Fatalf("foreground timeout did not veto after five seconds: result=%+v err=%v elapsed=%s observations=%d", result, err, elapsed, finalAdmissionCalls)
+ 		}
+ 		current, readErr := os.ReadFile(selected)
+ 		if readErr != nil || string(current) != string(selectedBefore) {
+diff --git a/internal/api/default_client_scope_test.go b/internal/api/default_client_scope_test.go
+index a8afd2b9579abde79424455a4ee3fdc0eff0b299..2f7eb1bc628a37e125bb089ff57a6f7854cc5d06 100644
+--- a/internal/api/default_client_scope_test.go
++++ b/internal/api/default_client_scope_test.go
+@@ -306,6 +306,7 @@ func readinessHasInstallPlanBlocker(rep *ReadinessReport) bool {
+ // unconditionally would be the wrong fix: an untargeted opt-in binding must
+ // still NOT block a bare install (readiness.go, Codex #377 r7).
+ func TestCheckServerReadinessWithScope_ValidatesExplicitlySelectedClients(t *testing.T) {
++	preparePreflightBinaryChecks(t)
+ 	tmpState := t.TempDir()
+ 	t.Setenv("LOCALAPPDATA", tmpState)
+ 	t.Setenv("XDG_DATA_HOME", tmpState)
+diff --git a/internal/api/install_hub_reconcile_test.go b/internal/api/install_hub_reconcile_test.go
+index 800241a9b672f80d42c666268d6fbc806f51cd2c..4877b97516959c464cf3689ff8debab0f5b9ea04 100644
+--- a/internal/api/install_hub_reconcile_test.go
++++ b/internal/api/install_hub_reconcile_test.go
+@@ -551,6 +551,7 @@ func TestApplyHubReconcileReportsSkipListedClient(t *testing.T) {
+ // pipeline; per-server installs only touch their own per-(server,
+ // client) bindings.
+ func TestPerServerInstallSkipsHubEntryRemoval(t *testing.T) {
++	preparePreflightBinaryChecks(t)
+ 	m := genericMultiDaemonManifest()
+ 	p, err := BuildPlanWithOpts(m, BuildPlanOpts{IncludeAllClients: true, GUIPort: 9125})
+ 	if err != nil {
+diff --git a/internal/api/install_parsed_manifest_lane_b_test.go b/internal/api/install_parsed_manifest_lane_b_test.go
+index f4756e97580d61110636f3fc7a7da46f2621d39b..e3107daf6a1007db1362baa33ba54e152fbacedc 100644
+--- a/internal/api/install_parsed_manifest_lane_b_test.go
++++ b/internal/api/install_parsed_manifest_lane_b_test.go
+@@ -131,7 +131,7 @@ func TestInstallParsedManifest_KillsDroppedWorkspaceRowAfterNudgeOnly(t *testing
+ 	wsKeep := t.TempDir()
+ 	dropEntry := WorkspaceEntry{WorkspaceKey: WorkspaceKey(wsDrop), WorkspacePath: wsDrop, Language: SerenaLanguageSentinel, Backend: "serena", Port: 9401}
+ 	keepEntry := WorkspaceEntry{WorkspaceKey: WorkspaceKey(wsKeep), WorkspacePath: wsKeep, Language: SerenaLanguageSentinel, Backend: "serena", Port: 9402}
+-	m := serenaTemplateManifest()
++	m := serenaTemplateManifestNamed(parsedInstallFixtureServer)
+ 
+ 	priorRows := BuildSupervisorDaemonsForSerena(m, []WorkspaceEntry{dropEntry, keepEntry}, "seed", "mcphub")
+ 	if len(priorRows) != 2 {
+@@ -368,7 +368,7 @@ func TestInstallParsedManifest_PrunesStopsForDroppedWorkspaceRows(t *testing.T)
+ 	wsKeep := t.TempDir()
+ 	dropEntry := WorkspaceEntry{WorkspaceKey: WorkspaceKey(wsDrop), WorkspacePath: wsDrop, Language: SerenaLanguageSentinel, Backend: "serena", Port: 9403}
+ 	keepEntry := WorkspaceEntry{WorkspaceKey: WorkspaceKey(wsKeep), WorkspacePath: wsKeep, Language: SerenaLanguageSentinel, Backend: "serena", Port: 9404}
+-	m := serenaTemplateManifest()
++	m := serenaTemplateManifestNamed(parsedInstallFixtureServer)
+ 
+ 	priorRows := BuildSupervisorDaemonsForSerena(m, []WorkspaceEntry{dropEntry, keepEntry}, "seed", "mcphub")
+ 	if len(priorRows) != 2 {
+diff --git a/internal/api/install_parsed_manifest_test.go b/internal/api/install_parsed_manifest_test.go
+index f1ff936968edacd37e1e3e1e766848c8c238847f..cd549fe9ebd19ee3cac918551e7845051bb43d51 100644
+--- a/internal/api/install_parsed_manifest_test.go
++++ b/internal/api/install_parsed_manifest_test.go
+@@ -23,6 +23,11 @@ import (
+ 
+ const testExactManifestHash = "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+ 
++// These install-foundation fixtures exercise dynamic-pool intent, audit and
++// lock behavior. Real Serena additionally requires an issued preparation owner;
++// its preparation and invocation admission tests retain the name "serena".
++const parsedInstallFixtureServer = "parsed-install-fixture"
++
+ func TestRuntimeImageErrorsReachTimerFanoutAndDryRunWithoutMutation(t *testing.T) {
+ 	if runtime.GOOS != "windows" {
+ 		t.Skip("Product admission failure oracle is Windows-specific")
+@@ -552,7 +557,7 @@ func TestInstallParsedManifest_NoSchedulerOnNoWork(t *testing.T) {
+ 		Port:          9401,
+ 	}}
+ 
+-	m := serenaTemplateManifest()
++	m := serenaTemplateManifestNamed(parsedInstallFixtureServer)
+ 	a := NewAPI()
+ 	var buf bytes.Buffer
+ 	intentPath, err := a.InstallParsedManifest(context.Background(), m, InstallParsedManifestOpts{
+@@ -589,7 +594,7 @@ func TestInstallParsedManifest_DefersDaemonSpawn(t *testing.T) {
+ 		Port:          9401,
+ 	}}
+ 
+-	m := serenaTemplateManifest()
++	m := serenaTemplateManifestNamed(parsedInstallFixtureServer)
+ 	a := NewAPI()
+ 	var buf bytes.Buffer
+ 	intentPath, err := a.InstallParsedManifest(context.Background(), m, InstallParsedManifestOpts{
+@@ -693,7 +698,7 @@ func TestInstallParsedManifest_FansOutPerWorkspaceDaemons(t *testing.T) {
+ 		},
+ 	}
+ 
+-	m := serenaTemplateManifest()
++	m := serenaTemplateManifestNamed(parsedInstallFixtureServer)
+ 	a := NewAPI()
+ 	var buf bytes.Buffer
+ 	gotPath, err := a.InstallParsedManifest(context.Background(), m, InstallParsedManifestOpts{
+@@ -718,7 +723,7 @@ func TestInstallParsedManifest_FansOutPerWorkspaceDaemons(t *testing.T) {
+ 	var siblingFound bool
+ 	for _, d := range written.Daemons {
+ 		switch d.Server {
+-		case "serena":
++		case m.Name:
+ 			serenaRows = append(serenaRows, d)
+ 		case "memory":
+ 			siblingFound = true
+@@ -833,7 +838,7 @@ func TestInstallParsedManifest_FanOut_AuditsWorkspaceTasks(t *testing.T) {
+ 			{WorkspaceKey: WorkspaceKey(wsBeta), WorkspacePath: wsBeta, Language: SerenaLanguageSentinel, Backend: "serena", Port: 9402},
+ 		}
+ 
+-		m := serenaTemplateManifest()
++		m := serenaTemplateManifestNamed(parsedInstallFixtureServer)
+ 		a := NewAPI()
+ 		var buf bytes.Buffer
+ 		if _, err := a.InstallParsedManifest(context.Background(), m, InstallParsedManifestOpts{
+@@ -871,8 +876,9 @@ func TestInstallParsedManifest_FanOut_AuditsWorkspaceTasks(t *testing.T) {
+ 		installFakeScheduler(t, f)
+ 		// Fail every server-install audit append → the pre-mutation audit must
+ 		// fail-close and abort the install before any intent mutation.
++		inducedAuditFailure := errors.New("induced audit failure")
+ 		r := &recordingAuditWriter{failActions: map[string]error{
+-			AuditActionServerInstall: errors.New("induced audit failure"),
++			AuditActionServerInstall: inducedAuditFailure,
+ 		}}
+ 		installRecordingAudit(t, r)
+ 
+@@ -881,15 +887,16 @@ func TestInstallParsedManifest_FanOut_AuditsWorkspaceTasks(t *testing.T) {
+ 			{WorkspaceKey: WorkspaceKey(wsAlpha), WorkspacePath: wsAlpha, Language: SerenaLanguageSentinel, Backend: "serena", Port: 9401},
+ 		}
+ 
+-		m := serenaTemplateManifest()
++		m := serenaTemplateManifestNamed(parsedInstallFixtureServer)
+ 		a := NewAPI()
+ 		var buf bytes.Buffer
+ 		_, err := a.InstallParsedManifest(context.Background(), m, InstallParsedManifestOpts{
+-			Writer:     &buf,
+-			Workspaces: workspaces,
++			ManifestHash: testExactManifestHash,
++			Writer:       &buf,
++			Workspaces:   workspaces,
+ 		})
+-		if err == nil {
+-			t.Fatalf("InstallParsedManifest must fail when the pre-mutation audit fails; got nil error")
++		if !errors.Is(err, inducedAuditFailure) {
++			t.Fatalf("InstallParsedManifest must retain the original pre-mutation audit failure; got %v", err)
+ 		}
+ 		// No supervisor-intent.json may exist — the abort happened before the
+ 		// intent write (no daemon rows committed). The intent was never
+@@ -1040,15 +1047,16 @@ func TestInstallParsedManifest_PreservesPriorMaintenanceTimers(t *testing.T) {
+ 	preparePreflightBinaryChecks(t)
+ 	f := newInstallFakeScheduler()
+ 	installFakeScheduler(t, f)
++	m := serenaTemplateManifestNamed(parsedInstallFixtureServer)
+ 
+ 	disabled := false
+ 	intentPath := filepath.Join(stateDir, "supervisor-intent.json")
+ 	targetTimer := MaintenanceTimer{
+-		Name:    "\\mcp-local-hub-serena-weekly-refresh",
++		Name:    "\\mcp-local-hub-" + m.Name + "-weekly-refresh",
+ 		Kind:    "server-weekly-refresh",
+-		Server:  "serena", // same server the install targets
++		Server:  m.Name, // same server the install targets
+ 		Command: "mcphub.exe",
+-		Args:    []string{"restart", "--server", "serena"},
++		Args:    []string{"restart", "--server", m.Name},
+ 		Enabled: &disabled, // operator-disabled; must survive verbatim
+ 	}
+ 	siblingTimer := MaintenanceTimer{
+@@ -1079,7 +1087,6 @@ func TestInstallParsedManifest_PreservesPriorMaintenanceTimers(t *testing.T) {
+ 		Port:          9401,
+ 	}}
+ 
+-	m := serenaTemplateManifest() // Name "serena"
+ 	a := NewAPI()
+ 	var buf bytes.Buffer
+ 	if _, err := a.InstallParsedManifest(context.Background(), m, InstallParsedManifestOpts{
+@@ -1341,11 +1348,12 @@ func TestInstallParsedManifest_WorkspaceScoped_SkipsPrune(t *testing.T) {
+ 	daemonIntentTestHelper(t)
+ 	preparePreflightBinaryChecks(t)
+ 	f := newInstallFakeScheduler()
++	m := serenaTemplateManifestNamed(parsedInstallFixtureServer)
+ 	// Seed an existing serena scheduler task for a registered workspace. If the
+ 	// prune ran (the bug), executeInstallTo would Delete it because it is
+ 	// absent from the empty planned set.
+ 	wsExisting := t.TempDir()
+-	seededTaskBare := "mcp-local-hub-serena-" + WorkspaceKey(wsExisting)
++	seededTaskBare := "mcp-local-hub-" + m.Name + "-" + WorkspaceKey(wsExisting)
+ 	f.listSeed = []scheduler.TaskStatus{{Name: "\\" + seededTaskBare}}
+ 	installFakeScheduler(t, f)
+ 
+@@ -1357,7 +1365,6 @@ func TestInstallParsedManifest_WorkspaceScoped_SkipsPrune(t *testing.T) {
+ 		Port:          9401,
+ 	}}
+ 
+-	m := serenaTemplateManifest()
+ 	a := NewAPI()
+ 	var buf bytes.Buffer
+ 	if _, err := a.InstallParsedManifest(context.Background(), m, InstallParsedManifestOpts{
+@@ -1375,7 +1382,7 @@ func TestInstallParsedManifest_WorkspaceScoped_SkipsPrune(t *testing.T) {
+ 		}
+ 	}
+ 	// And it still appears in a subsequent List (Delete removes from listSeed).
+-	remaining, _ := f.List("mcp-local-hub-serena-")
++	remaining, _ := f.List("mcp-local-hub-" + m.Name + "-")
+ 	var stillThere bool
+ 	for _, t2 := range remaining {
+ 		if strings.TrimPrefix(t2.Name, "\\") == seededTaskBare {
+@@ -1417,7 +1424,7 @@ func TestInstallParsedManifest_FiltersStaleWorkspaceRows(t *testing.T) {
+ 		},
+ 	}
+ 
+-	m := serenaTemplateManifest()
++	m := serenaTemplateManifestNamed(parsedInstallFixtureServer)
+ 	a := NewAPI()
+ 	var buf bytes.Buffer
+ 	intentPath, err := a.InstallParsedManifest(context.Background(), m, InstallParsedManifestOpts{
+@@ -1435,7 +1442,7 @@ func TestInstallParsedManifest_FiltersStaleWorkspaceRows(t *testing.T) {
+ 	}
+ 	var serenaRows []SupervisorDaemon
+ 	for _, d := range written.Daemons {
+-		if d.Server == "serena" {
++		if d.Server == m.Name {
+ 			serenaRows = append(serenaRows, d)
+ 		}
+ 	}
+@@ -1678,7 +1685,7 @@ func TestInstallParsedManifest_RefusesSpecBearingWriteWhileSupervisorRunning(t *
+ 		Backend:       "serena",
+ 		Port:          9401,
+ 	}}
+-	m := serenaTemplateManifest()
++	m := serenaTemplateManifestNamed(parsedInstallFixtureServer)
+ 	a := NewAPI()
+ 	var buf bytes.Buffer
+ 	_, err = a.InstallParsedManifest(context.Background(), m, InstallParsedManifestOpts{
+@@ -1788,7 +1795,7 @@ func TestInstallParsedManifest_SpecBearingWrite_BypassedWhenCallerHoldsMatchingL
+ 		Backend:       "serena",
+ 		Port:          9401,
+ 	}}
+-	m := serenaTemplateManifest()
++	m := serenaTemplateManifestNamed(parsedInstallFixtureServer)
+ 	a := NewAPI()
+ 	var buf bytes.Buffer
+ 	intentPath, err := a.InstallParsedManifest(context.Background(), m, InstallParsedManifestOpts{
+@@ -1843,7 +1850,7 @@ func TestInstallParsedManifest_SpecBearingWrite_StillRefusesWithoutToken(t *test
+ 		Backend:       "serena",
+ 		Port:          9401,
+ 	}}
+-	m := serenaTemplateManifest()
++	m := serenaTemplateManifestNamed(parsedInstallFixtureServer)
+ 	a := NewAPI()
+ 	var buf bytes.Buffer
+ 	// Zero-value SupervisorLockBypass (omitted) — exactly the 14 existing sites.
+@@ -1865,11 +1872,9 @@ func TestInstallParsedManifest_SpecBearingWrite_StillRefusesWithoutToken(t *test
+ }
+ 
+ // TestInstallParsedManifest_SpecBearingWrite_RefusesWhenBypassLockPathMismatches
+-// is the in-gate Crux-3 guard: a token minted from a lock whose leaf does NOT
+-// match the gate's own stateDir/supervisor.lock is REJECTED — the gate treats it
+-// as no-bypass, the probe runs, and the spec-bearing write REFUSES. This folds
+-// the path-mismatch check INTO the gate so a misconfigured Phase-2 call site
+-// (wrong resolver) cannot silently re-open the split-brain.
++// rejects a token whose leaf does not match stateDir/supervisor.lock. Runtime
++// image preflight now validates that exclusion before preparation or the
++// spec-bearing gate, so require its typed refusal and no intent mutation.
+ func TestInstallParsedManifest_SpecBearingWrite_RefusesWhenBypassLockPathMismatches(t *testing.T) {
+ 	stateDir := daemonIntentTestHelper(t)
+ 	preparePreflightBinaryChecks(t)
+@@ -1911,19 +1916,19 @@ func TestInstallParsedManifest_SpecBearingWrite_RefusesWhenBypassLockPathMismatc
+ 		Workspaces:           workspaces,
+ 		SupervisorLockBypass: otherLk.AllowSpecBearingWriteBypass(),
+ 	})
+-	if err == nil {
+-		t.Fatal("expected §7.1 refuse when the bypass token's lock leaf mismatches the gate path, got nil")
++	var imageErr *RuntimeProductImageError
++	if !errors.As(err, &imageErr) || imageErr.Cause == nil || !strings.Contains(imageErr.Cause.Error(), "runtime product supervisor exclusion") {
++		t.Fatalf("path-mismatch token must fail runtime-image exclusion before the spec-bearing gate, got: %v", err)
+ 	}
+-	if !strings.Contains(err.Error(), "refusing to write spec-bearing") {
+-		t.Errorf("refuse error %q missing the gate signature (path-mismatch token must NOT bypass)", err.Error())
++	if _, statErr := os.Stat(filepath.Join(stateDir, supervisorIntentFileLeaf)); !os.IsNotExist(statErr) {
++		t.Fatalf("invalid bypass token must not write supervisor intent: %v", statErr)
+ 	}
+ }
+ 
+ // TestInstallParsedManifest_SpecBearingWrite_RefusesWhenBypassLockAlreadyReleased
+-// proves the identity check verifies the lock is STILL HELD, not merely that the
+-// handle once existed. A token minted from a matching lock that is then released
+-// (Release() nils .fl) is stale and must be REJECTED — the gate falls through to
+-// the probe and refuses.
++// proves runtime-image exclusion requires the original lock to remain held.
++// A matching token minted before Release() is stale even when a fresh handle
++// now holds the same path; preflight must refuse it before any intent write.
+ func TestInstallParsedManifest_SpecBearingWrite_RefusesWhenBypassLockAlreadyReleased(t *testing.T) {
+ 	stateDir := daemonIntentTestHelper(t)
+ 	preparePreflightBinaryChecks(t)
+@@ -1965,11 +1970,12 @@ func TestInstallParsedManifest_SpecBearingWrite_RefusesWhenBypassLockAlreadyRele
+ 		Workspaces:           workspaces,
+ 		SupervisorLockBypass: token, // stale: minted then released
+ 	})
+-	if err == nil {
+-		t.Fatal("expected §7.1 refuse when the bypass token's lock was already released, got nil")
++	var imageErr *RuntimeProductImageError
++	if !errors.As(err, &imageErr) || imageErr.Cause == nil || !strings.Contains(imageErr.Cause.Error(), "runtime product supervisor exclusion") {
++		t.Fatalf("released token must fail runtime-image exclusion before the spec-bearing gate, got: %v", err)
+ 	}
+-	if !strings.Contains(err.Error(), "refusing to write spec-bearing") {
+-		t.Errorf("refuse error %q missing the gate signature (released token must NOT bypass)", err.Error())
++	if _, statErr := os.Stat(filepath.Join(stateDir, supervisorIntentFileLeaf)); !os.IsNotExist(statErr) {
++		t.Fatalf("invalid bypass token must not write supervisor intent: %v", statErr)
+ 	}
+ }
+ 
+@@ -3281,6 +3287,7 @@ func TestBuildMergedSupervisorIntent_FilteredInstall_PreservesSiblingStop(t *tes
+ // blank-row precedent) so the assertion isolates the merge contract.
+ func TestBuildMergedSupervisorIntent_FullInstall_BlankServerRowNotDuplicated(t *testing.T) {
+ 	stateDir := daemonIntentTestHelper(t)
++	preparePreflightBinaryChecks(t)
+ 	intentPath := filepath.Join(stateDir, supervisorIntentFileLeaf)
+ 
+ 	seed := &SupervisorIntentFile{
+diff --git a/internal/api/install_test.go b/internal/api/install_test.go
+index 51bc0486322f19c1ea9aac3c972c0bfc85df520a..dc5fd7c6536b413d667c1a98d1213abc8e6e2cc1 100644
+--- a/internal/api/install_test.go
++++ b/internal/api/install_test.go
+@@ -144,119 +144,152 @@ func TestBuildPlanWithOpts_SerenaRouterEntryNotRevertedToLegacyURL(t *testing.T)
+ }
+ 
+ func TestBuildPlanWithOpts_CodexCrossLayerCollisionFreezesAlias(t *testing.T) {
+-	preparePreflightBinaryChecks(t)
+-	globalPath, err := clients.ConfigPathForName("codex-cli")
+-	if err != nil {
+-		t.Fatalf("resolve sandboxed Codex config path: %v", err)
+-	}
+-	globalBefore, err := os.ReadFile(globalPath)
+-	globalExisted := err == nil
+-	if err != nil && !os.IsNotExist(err) {
+-		t.Fatalf("read sandboxed Codex config before fixture: %v", err)
+-	}
+-	t.Cleanup(func() {
+-		if globalExisted {
+-			if err := os.WriteFile(globalPath, globalBefore, 0o600); err != nil {
+-				t.Errorf("restore sandboxed Codex config: %v", err)
++	for _, tc := range []struct {
++		name, globalPolicy string
++		repeatConflict     bool
++	}{
++		{name: "canonical alias repeats", globalPolicy: "startup_timeout_sec = 10\n"},
++		{name: "operator policy requires proof", globalPolicy: "enabled = false\n", repeatConflict: true},
++	} {
++		t.Run(tc.name, func(t *testing.T) {
++			preparePreflightBinaryChecks(t)
++			globalPath, err := clients.ConfigPathForName("codex-cli")
++			if err != nil {
++				t.Fatalf("resolve sandboxed Codex config path: %v", err)
++			}
++			globalBefore, err := os.ReadFile(globalPath)
++			globalExisted := err == nil
++			if err != nil && !os.IsNotExist(err) {
++				t.Fatalf("read sandboxed Codex config before fixture: %v", err)
++			}
++			t.Cleanup(func() {
++				if globalExisted {
++					if err := os.WriteFile(globalPath, globalBefore, 0o600); err != nil {
++						t.Errorf("restore sandboxed Codex config: %v", err)
++					}
++					return
++				}
++				if err := os.Remove(globalPath); err != nil && !os.IsNotExist(err) {
++					t.Errorf("remove sandboxed Codex fixture: %v", err)
++				}
++			})
++			if err := os.MkdirAll(filepath.Dir(globalPath), 0o700); err != nil {
++				t.Fatalf("create sandboxed Codex config parent: %v", err)
++			}
++			if err := os.WriteFile(globalPath, []byte("[mcp_servers.serena-latest]\nurl = \"http://127.0.0.1:9292/mcp\"\n"+tc.globalPolicy), 0o600); err != nil {
++				t.Fatalf("write global HTTP fixture: %v", err)
+ 			}
+-			return
+-		}
+-		if err := os.Remove(globalPath); err != nil && !os.IsNotExist(err) {
+-			t.Errorf("remove sandboxed Codex fixture: %v", err)
+-		}
+-	})
+-	if err := os.MkdirAll(filepath.Dir(globalPath), 0o700); err != nil {
+-		t.Fatalf("create sandboxed Codex config parent: %v", err)
+-	}
+-	if err := os.WriteFile(globalPath, []byte("[mcp_servers.serena-latest]\nurl = \"http://127.0.0.1:9292/mcp\"\nenabled = false\n"), 0o600); err != nil {
+-		t.Fatalf("write global HTTP fixture: %v", err)
+-	}
+ 
+-	projectRoot := t.TempDir()
+-	workingDir := filepath.Join(projectRoot, "nested", "working")
+-	projectPath := filepath.Join(projectRoot, ".codex", "config.toml")
+-	if err := os.MkdirAll(filepath.Dir(projectPath), 0o700); err != nil {
+-		t.Fatalf("create project Codex config parent: %v", err)
+-	}
+-	projectBytes := []byte("[mcp_servers.serena-latest]\ncommand = \"uvx\"\nargs = [\"serena\"]\nenabled = true\n")
+-	if err := os.WriteFile(projectPath, projectBytes, 0o600); err != nil {
+-		t.Fatalf("write project stdio fixture: %v", err)
+-	}
+-	if err := os.MkdirAll(workingDir, 0o700); err != nil {
+-		t.Fatalf("create working directory: %v", err)
+-	}
++			projectRoot := t.TempDir()
++			workingDir := filepath.Join(projectRoot, "nested", "working")
++			projectPath := filepath.Join(projectRoot, ".codex", "config.toml")
++			if err := os.MkdirAll(filepath.Dir(projectPath), 0o700); err != nil {
++				t.Fatalf("create project Codex config parent: %v", err)
++			}
++			projectBytes := []byte("[mcp_servers.serena-latest]\ncommand = \"uvx\"\nargs = [\"serena\"]\nenabled = true\n")
++			if err := os.WriteFile(projectPath, projectBytes, 0o600); err != nil {
++				t.Fatalf("write project stdio fixture: %v", err)
++			}
++			if err := os.MkdirAll(workingDir, 0o700); err != nil {
++				t.Fatalf("create working directory: %v", err)
++			}
+ 
+-	m := genericMultiDaemonManifest()
+-	m.Name = "serena-latest"
+-	m.ClientBindings = []config.ClientBinding{{Client: "codex-cli", Daemon: "codex", URLPath: "/mcp"}}
+-	plan, err := BuildPlanWithOpts(m, BuildPlanOpts{
+-		IncludeAllClients: true,
+-		CodexProjectRoot:  projectRoot,
+-		CodexWorkingDir:   workingDir,
+-	})
+-	if err != nil {
+-		t.Fatalf("BuildPlanWithOpts: %v", err)
+-	}
+-	if len(plan.ClientUpdates) != 1 {
+-		t.Fatalf("ClientUpdates = %+v, want one Codex update", plan.ClientUpdates)
+-	}
+-	if got := plan.ClientUpdates[0].EntryName; got != "serena-latest-mcphub" {
+-		t.Fatalf("Codex target entry = %q, want frozen alias %q", got, "serena-latest-mcphub")
+-	}
+-	projectAfter, err := os.ReadFile(projectPath)
+-	if err != nil {
+-		t.Fatalf("read project config after plan: %v", err)
+-	}
+-	if !bytes.Equal(projectAfter, projectBytes) {
+-		t.Fatalf("project config changed during planning:\nwant %q\n got %q", projectBytes, projectAfter)
+-	}
++			m := genericMultiDaemonManifest()
++			m.Name = "serena-latest"
++			m.ClientBindings = []config.ClientBinding{{Client: "codex-cli", Daemon: "codex", URLPath: "/mcp"}}
++			plan, err := BuildPlanWithOpts(m, BuildPlanOpts{
++				IncludeAllClients: true,
++				CodexProjectRoot:  projectRoot,
++				CodexWorkingDir:   workingDir,
++			})
++			if err != nil {
++				t.Fatalf("BuildPlanWithOpts: %v", err)
++			}
++			if len(plan.ClientUpdates) != 1 {
++				t.Fatalf("ClientUpdates = %+v, want one Codex update", plan.ClientUpdates)
++			}
++			if got := plan.ClientUpdates[0].EntryName; got != "serena-latest-mcphub" {
++				t.Fatalf("Codex target entry = %q, want frozen alias %q", got, "serena-latest-mcphub")
++			}
++			projectAfter, err := os.ReadFile(projectPath)
++			if err != nil {
++				t.Fatalf("read project config after plan: %v", err)
++			}
++			if !bytes.Equal(projectAfter, projectBytes) {
++				t.Fatalf("project config changed during planning:\nwant %q\n got %q", projectBytes, projectAfter)
++			}
+ 
+-	var output bytes.Buffer
+-	if err := executeInstallToWithSymlinkConsents(&output, m, plan, 0, false, nil, true, true, nil); err != nil {
+-		t.Fatalf("execute frozen Codex plan: %v", err)
+-	}
+-	globalAfter, err := os.ReadFile(globalPath)
+-	if err != nil {
+-		t.Fatalf("read global config after apply: %v", err)
+-	}
+-	if bytes.Contains(globalAfter, []byte("[mcp_servers.serena-latest]")) {
+-		t.Fatalf("old logical global table remains after alias relocation:\n%s", globalAfter)
+-	}
+-	if !bytes.Contains(globalAfter, []byte("[mcp_servers.serena-latest-mcphub]")) || bytes.Contains(globalAfter, []byte("command")) {
+-		t.Fatalf("global alias is not a standalone HTTP table:\n%s", globalAfter)
+-	}
+-	projectAfterApply, err := os.ReadFile(projectPath)
+-	if err != nil {
+-		t.Fatalf("read project config after apply: %v", err)
+-	}
+-	if !bytes.Equal(projectAfterApply, projectBytes) {
+-		t.Fatalf("project config changed during apply:\nwant %q\n got %q", projectBytes, projectAfterApply)
+-	}
++			var output bytes.Buffer
++			if err := executeInstallToWithSymlinkConsents(&output, m, plan, 0, false, nil, true, true, nil); err != nil {
++				t.Fatalf("execute frozen Codex plan: %v", err)
++			}
++			globalAfter, err := os.ReadFile(globalPath)
++			if err != nil {
++				t.Fatalf("read global config after apply: %v", err)
++			}
++			if bytes.Contains(globalAfter, []byte("[mcp_servers.serena-latest]")) {
++				t.Fatalf("old logical global table remains after alias relocation:\n%s", globalAfter)
++			}
++			if !bytes.Contains(globalAfter, []byte("[mcp_servers.serena-latest-mcphub]")) || bytes.Contains(globalAfter, []byte("command")) {
++				t.Fatalf("global alias is not a standalone HTTP table:\n%s", globalAfter)
++			}
++			if !bytes.Contains(globalAfter, []byte(tc.globalPolicy)) {
++				t.Fatalf("relocation changed original nontransport policy:\n%s", globalAfter)
++			}
++			if tc.repeatConflict && bytes.Contains(globalAfter, []byte("startup_timeout_sec")) {
++				t.Fatalf("relocation introduced an omitted startup timeout:\n%s", globalAfter)
++			}
++			projectAfterApply, err := os.ReadFile(projectPath)
++			if err != nil {
++				t.Fatalf("read project config after apply: %v", err)
++			}
++			if !bytes.Equal(projectAfterApply, projectBytes) {
++				t.Fatalf("project config changed during apply:\nwant %q\n got %q", projectBytes, projectAfterApply)
++			}
+ 
+-	repeatPlan, err := BuildPlanWithOpts(m, BuildPlanOpts{
+-		IncludeAllClients: true,
+-		CodexProjectRoot:  projectRoot,
+-		CodexWorkingDir:   workingDir,
+-	})
+-	if err != nil {
+-		t.Fatalf("repeat BuildPlanWithOpts: %v", err)
+-	}
+-	if len(repeatPlan.ClientUpdates) != 1 || repeatPlan.ClientUpdates[0].EntryName != "serena-latest-mcphub" {
+-		t.Fatalf("repeat plan did not retain frozen target: %+v", repeatPlan.ClientUpdates)
+-	}
+-	var repeatOutput bytes.Buffer
+-	if err := executeInstallToWithSymlinkConsents(&repeatOutput, m, repeatPlan, 0, false, nil, true, true, nil); err != nil {
+-		t.Fatalf("repeat execute frozen Codex plan: %v", err)
+-	}
+-	globalAfterRepeat, err := os.ReadFile(globalPath)
+-	if err != nil {
+-		t.Fatalf("read global config after repeat: %v", err)
+-	}
+-	if !bytes.Equal(globalAfterRepeat, globalAfter) {
+-		t.Fatalf("repeat changed settled global config:\nwant %q\n got %q", globalAfter, globalAfterRepeat)
+-	}
+-	if !strings.Contains(repeatOutput.String(), "already configured") {
+-		t.Fatalf("repeat result is not explicit: %q", repeatOutput.String())
++			repeatPlan, err := BuildPlanWithOpts(m, BuildPlanOpts{
++				IncludeAllClients: true,
++				CodexProjectRoot:  projectRoot,
++				CodexWorkingDir:   workingDir,
++			})
++			if tc.repeatConflict {
++				// The original policy is preserved by relocation. Its shape alone
++				// does not authorize a later install to claim the resulting alias.
++				if !errors.Is(err, clients.ErrCodexTargetNameConflict) {
++					t.Fatalf("unproven policy alias repeat = %v, want target-name conflict", err)
++				}
++				if got, readErr := os.ReadFile(globalPath); readErr != nil || !bytes.Equal(got, globalAfter) {
++					t.Fatalf("refused repeat changed global config: %q, %v", got, readErr)
++				}
++				if got, readErr := os.ReadFile(projectPath); readErr != nil || !bytes.Equal(got, projectBytes) {
++					t.Fatalf("refused repeat changed project config: %q, %v", got, readErr)
++				}
++				return
++			}
++			if err != nil {
++				t.Fatalf("repeat BuildPlanWithOpts: %v", err)
++			}
++			if len(repeatPlan.ClientUpdates) != 1 || repeatPlan.ClientUpdates[0].EntryName != "serena-latest-mcphub" {
++				t.Fatalf("repeat plan did not retain frozen target: %+v", repeatPlan.ClientUpdates)
++			}
++			var repeatOutput bytes.Buffer
++			if err := executeInstallToWithSymlinkConsents(&repeatOutput, m, repeatPlan, 0, false, nil, true, true, nil); err != nil {
++				t.Fatalf("repeat execute frozen Codex plan: %v", err)
++			}
++			globalAfterRepeat, err := os.ReadFile(globalPath)
++			if err != nil {
++				t.Fatalf("read global config after repeat: %v", err)
++			}
++			if !bytes.Equal(globalAfterRepeat, globalAfter) {
++				t.Fatalf("repeat changed settled global config:\nwant %q\n got %q", globalAfter, globalAfterRepeat)
++			}
++			if got, readErr := os.ReadFile(projectPath); readErr != nil || !bytes.Equal(got, projectBytes) {
++				t.Fatalf("canonical repeat changed project config: %q, %v", got, readErr)
++			}
++			if !strings.Contains(repeatOutput.String(), "already configured") {
++				t.Fatalf("repeat result is not explicit: %q", repeatOutput.String())
++			}
++		})
+ 	}
+ }
+ 
+@@ -558,6 +591,7 @@ func TestInstallAddEntryBodyErrorStillRunsPrearmedRestore(t *testing.T) {
+ }
+ 
+ func TestPrintPlanTo_SerenaDryRunShowsRouterURLAndDeferredNotice(t *testing.T) {
++	preparePreflightBinaryChecks(t)
+ 	m := serenaManifest()
+ 	wantURL := SerenaRouterClientURL(9125)
+ 

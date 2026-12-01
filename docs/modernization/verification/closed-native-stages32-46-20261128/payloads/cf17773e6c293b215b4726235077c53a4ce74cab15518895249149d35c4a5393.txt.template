@@ -1,0 +1,42 @@
+{
+    "schema":  "publication-original-root-data-audit-v1",
+    "status":  "FAIL/CLOSED",
+    "physical_complete":  true,
+    "scope":  "cache-acceptance-stage-20261128-v37",
+    "config_sha256":  "5f2a6f5d3a085ba592fa83d6028c9eb2d2bf613f08702088a780b205d73623b1",
+    "receipt_sha256":  "21e640dea29e84dd75c1feab9268732aee009c3c77ee2ff557d4681c42c0893b",
+    "root_sha256":  "215465fb019d71d47ddaaba8ddc6405d8fb4b00c6aeb41cc1185a4205c18a963",
+    "outer_sha256":  "c85c2d4404428ccbfce76cf04232f63a95d235346f0d34b6b218768919bd6e47",
+    "commands_verified":  2,
+    "captures_verified":  4,
+    "results":  [
+                    {
+                        "name":  "head.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\cmd\\git.exe",
+                                     "rev-parse",
+                                     "HEAD"
+                                 ],
+                        "seconds":  0.03681239997968078,
+                        "exit_code":  0,
+                        "stdout_sha256":  "d050a395829f37d3ec564649dd9654c602949607ddd37e6eb9b679c06481ec34",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "a130f1582bdd5b844c2ab5389e0ebc6b3734fdeb\n"
+                    },
+                    {
+                        "name":  "unmerged-index-before-resolution.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\cmd\\git.exe",
+                                     "ls-files",
+                                     "--unmerged"
+                                 ],
+                        "seconds":  0.03659999999217689,
+                        "exit_code":  0,
+                        "stdout_sha256":  "edd7d4e642e72cbd4284bcca5ce05233909c738afc97f2802816f239b2f87cd5",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "100644 14abb540847502c65473ed2a75446e34a73d16d3 1\tinternal/cli/supervisor_controller_orphan_reap_test.go\n100644 57937cb9ea9c2c20afb498cfef0a75cbf414f2cf 2\tinternal/cli/supervisor_controller_orphan_reap_test.go\n100644 fd6a9e2e0c4b1b80ebc60143408559ae2208fef0 3\tinternal/cli/supervisor_controller_orphan_reap_test.go\n100644 17e60f3fbc598c8d608180c0334ec25a2651f12c 1\tinternal/process/run_strictly_contained_windows_test.go\n100644 3034a398598215aa8162a08b6884354e6408e7e3 2\tinternal/process/run_strictly_contained_windows_test.go\n100644 689a75798135eb55556c964e5ea366ff4ca09cdd 3\tinternal/process/run_strictly_contained_windows_test.go\n"
+                    }
+                ],
+    "tests_executed":  false,
+    "reviewed_utc":  "2026-11-28T18:23:49.6095192Z"
+}

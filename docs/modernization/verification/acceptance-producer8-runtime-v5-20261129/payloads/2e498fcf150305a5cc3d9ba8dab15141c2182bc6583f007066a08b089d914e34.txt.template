@@ -1,0 +1,266 @@
+{
+  "schema": "source13-stage66-root-acceptance-v1",
+  "status": "PASS",
+  "physical_complete": true,
+  "scope": "FOUR_API_FIXTURES_THIRTEEN_ROOTS_TWO_MODES",
+  "source": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13",
+  "base_commit": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+  "original_native_session": 123260,
+  "original_native_finished": true,
+  "original_native_exit": 0,
+  "original_parent": {
+    "controller_exit_code": 0,
+    "original_controller_reaped": true,
+    "controller_capture_handles_closed": true,
+    "seconds": 156.22286630002782,
+    "receipt_sha256": "16698ec3344420c0726dfd1e161effec57ca637370e4735d22ce3582fa94e757"
+  },
+  "original_outer": {
+    "mode": "cache-acceptance-stage-20261128-v66.json",
+    "config_sha256": "56d35f1c3e0dc15354a39ca5eb15560fb95ea4a395328ead59011ef039dbf664",
+    "expected_start_head": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+    "same_process_start_object": true,
+    "original_pid": 130544,
+    "exit_code": 0,
+    "wait_returned": true,
+    "original_process_object_disposed": true,
+    "new_job_or_tree_wait": false,
+    "wait_errors": []
+  },
+  "receiving_session": 114352,
+  "receiving_finished": true,
+  "audit": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v66\\independent-root-data-audit.json",
+    "bytes": 35263,
+    "sha256": "e7c781345abecd3207cd5726708ef913d8de014ee8033be6a5a9b127679cbe71"
+  },
+  "receipt": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v66\\receipt.json",
+    "bytes": 180062,
+    "sha256": "16698ec3344420c0726dfd1e161effec57ca637370e4735d22ce3582fa94e757"
+  },
+  "commands": 17,
+  "captures": 34,
+  "focused": [
+    {
+      "file": "source13-focused-api-default.stdout.txt",
+      "pin": {
+        "bytes": 2404,
+        "sha256": "7fe91509d52c52ba3eba3446348d81478854a2c5d19e336c669bf29e1694921d"
+      },
+      "roots": [
+        {
+          "status": "PASS",
+          "test": "TestCheckServerReadinessWithScope_DryRunSkipsUnselectedDaemonBinding",
+          "seconds": 0.01
+        },
+        {
+          "status": "PASS",
+          "test": "TestUnregister_SchedulerNotImplementedRemovesIntentAndRegistryWithWarning",
+          "seconds": 0.03
+        },
+        {
+          "status": "PASS",
+          "test": "TestSwapWeeklyTrigger_FreshInstall_Success",
+          "seconds": 0.01
+        },
+        {
+          "status": "PASS",
+          "test": "TestSwapWeeklyTrigger_HadPriorTask_Success",
+          "seconds": 0
+        },
+        {
+          "status": "PASS",
+          "test": "TestSwapWeeklyTrigger_FreshInstall_CreateFails_NoRollback",
+          "seconds": 0
+        },
+        {
+          "status": "PASS",
+          "test": "TestSwapWeeklyTrigger_HadPriorTask_CreateFails_RestoreOK",
+          "seconds": 0
+        },
+        {
+          "status": "PASS",
+          "test": "TestSwapWeeklyTrigger_HadPriorTask_CreateFails_RestoreFails_Degraded",
+          "seconds": 0
+        },
+        {
+          "status": "PASS",
+          "test": "TestStatusInternal_SerenaProjectionReusesHeldStatusSnapshot",
+          "seconds": 0.07
+        },
+        {
+          "status": "PASS",
+          "test": "TestStatusInternal_LegacySerenaWireReturnsUnreadyRow",
+          "seconds": 0.01
+        },
+        {
+          "status": "PASS",
+          "test": "TestStatusInternal_LegacySerenaStoppedWireReturnsStoppedRow",
+          "seconds": 0.02
+        },
+        {
+          "status": "PASS",
+          "test": "TestProjectSerenaWorkspaceSnapshotCurrent_LegacyWireReturnsUnreadyWorkspace",
+          "seconds": 0.01
+        },
+        {
+          "status": "PASS",
+          "test": "TestStatusInternal_SerenaProjectionPropagatesProxyPortMismatches",
+          "seconds": 0.03
+        },
+        {
+          "status": "PASS",
+          "test": "TestProjectSerenaWorkspaceSnapshotHeld_ProjectsRegisteredRowAndUnreadyEndpoint",
+          "seconds": 0.01
+        }
+      ],
+      "package_seconds": 0.538,
+      "native_command_seconds": 59.34656550001819
+    },
+    {
+      "file": "source13-focused-api-tagged.stdout.txt",
+      "pin": {
+        "bytes": 2406,
+        "sha256": "98d826b14b48a874686a8e81408d0c1297b828bcbeebe9ef93f4d2e3824b3711"
+      },
+      "roots": [
+        {
+          "status": "PASS",
+          "test": "TestCheckServerReadinessWithScope_DryRunSkipsUnselectedDaemonBinding",
+          "seconds": 0.01
+        },
+        {
+          "status": "PASS",
+          "test": "TestUnregister_SchedulerNotImplementedRemovesIntentAndRegistryWithWarning",
+          "seconds": 17.72
+        },
+        {
+          "status": "PASS",
+          "test": "TestSwapWeeklyTrigger_FreshInstall_Success",
+          "seconds": 0.03
+        },
+        {
+          "status": "PASS",
+          "test": "TestSwapWeeklyTrigger_HadPriorTask_Success",
+          "seconds": 0
+        },
+        {
+          "status": "PASS",
+          "test": "TestSwapWeeklyTrigger_FreshInstall_CreateFails_NoRollback",
+          "seconds": 0
+        },
+        {
+          "status": "PASS",
+          "test": "TestSwapWeeklyTrigger_HadPriorTask_CreateFails_RestoreOK",
+          "seconds": 0
+        },
+        {
+          "status": "PASS",
+          "test": "TestSwapWeeklyTrigger_HadPriorTask_CreateFails_RestoreFails_Degraded",
+          "seconds": 0
+        },
+        {
+          "status": "PASS",
+          "test": "TestStatusInternal_SerenaProjectionReusesHeldStatusSnapshot",
+          "seconds": 6.77
+        },
+        {
+          "status": "PASS",
+          "test": "TestStatusInternal_LegacySerenaWireReturnsUnreadyRow",
+          "seconds": 0.02
+        },
+        {
+          "status": "PASS",
+          "test": "TestStatusInternal_LegacySerenaStoppedWireReturnsStoppedRow",
+          "seconds": 0.63
+        },
+        {
+          "status": "PASS",
+          "test": "TestProjectSerenaWorkspaceSnapshotCurrent_LegacyWireReturnsUnreadyWorkspace",
+          "seconds": 0.01
+        },
+        {
+          "status": "PASS",
+          "test": "TestStatusInternal_SerenaProjectionPropagatesProxyPortMismatches",
+          "seconds": 0.54
+        },
+        {
+          "status": "PASS",
+          "test": "TestProjectSerenaWorkspaceSnapshotHeld_ProjectsRegisteredRowAndUnreadyEndpoint",
+          "seconds": 0.01
+        }
+      ],
+      "package_seconds": 27.057,
+      "native_command_seconds": 94.0055400999263
+    }
+  ],
+  "step_inputs": {
+    "maps": 16,
+    "keys": 17,
+    "changes": [
+      {
+        "after_step": "source13-four-fixture-patch-apply",
+        "before_step": "source13-postimage-blobs",
+        "changed": [
+          "internal/api/readiness_test.go",
+          "internal/api/register_test.go",
+          "internal/api/scheduler_swap_test.go",
+          "internal/api/serena_client_reconcile_test.go"
+        ]
+      }
+    ],
+    "immutable_inputs_stable": true,
+    "source_pins_match": true
+  },
+  "native_diff_replay": [
+    {
+      "path": "internal/api/readiness_test.go",
+      "exact_reviewed_afterimage": true
+    },
+    {
+      "path": "internal/api/register_test.go",
+      "exact_reviewed_afterimage": true
+    },
+    {
+      "path": "internal/api/scheduler_swap_test.go",
+      "exact_reviewed_afterimage": true
+    },
+    {
+      "path": "internal/api/serena_client_reconcile_test.go",
+      "exact_reviewed_afterimage": true
+    }
+  ],
+  "exact_four_modified_paths": true,
+  "unexpected_untracked_paths": 0,
+  "head_unchanged": true,
+  "full_index_unchanged_sha256": "ed55e0861c11bb241148ac1e2c396c5a0d0a51668b0265f79367302924b45d43",
+  "empty_gofmt_whitespace_cached_diff": true,
+  "visual_cpp_discovery": {
+    "status": "REGISTERED_QUALIFIED_INSTALLATION_OBSERVED",
+    "is_compiler_or_frontend_test_pass": false,
+    "original_tool_sha256": "c54f3b7c9164ea9a0db8641e81ecdda80c2664ef5a47c4191406f848cc07c662",
+    "captures": [
+      {
+        "name": "visual-cpp-registered-installations.stdout.txt",
+        "bytes": 2839,
+        "sha256": "33fef3af8c102f8a76397b6344ab92b68c76c14829bd6699a24f10e96ce50beb"
+      },
+      {
+        "name": "visual-cpp-qualified-including-prerelease.stdout.txt",
+        "bytes": 2839,
+        "sha256": "33fef3af8c102f8a76397b6344ab92b68c76c14829bd6699a24f10e96ce50beb"
+      }
+    ],
+    "installation_path": "@@RECOVERY_FINAL_PROGRAM_FILES_64_JSON@@\\Microsoft Visual Studio\\18\\Community",
+    "installation_version": "18.12.12412.261",
+    "complete": true,
+    "prerelease": false,
+    "full_run_environment_difference_not_yet_attributed": true
+  },
+  "full_acceptance_qualified": false,
+  "timeout_problem_resolved": false,
+  "held_r12_source_cache_images_accessed": false,
+  "old_fail_or_unknown_reclassified": false,
+  "reviewed_utc": "2026-11-29T11:28:00Z"
+}

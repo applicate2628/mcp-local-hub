@@ -1,0 +1,20 @@
+{
+  "schema": "source11-freezer-single-marker-binding-v1",
+  "status": "EXACT_BINDING_VERIFIED",
+  "utc": "2026-11-29T02:43:40.1233369Z",
+  "template_sha256": "b13c637d5ba3b407e96e5373be417ddde6dfa4e734c5c9cf960a0813ace9a393",
+  "config_sha256": "8cc694e31d09418b654222e6755cde8742869dba9e2023323fe322f9e8b86220",
+  "checkout_audit_sha256": "73a5edbdb953fb153af54bbc783aec1a260da203b74bf5c5f53f31da26e56d5b",
+  "marker": "@@STAGE59_CHECKOUT_AUDIT_SHA256@@",
+  "replacements": 1,
+  "exact_reverse_verified": true,
+  "parse_errors": 0,
+  "bound_script": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-freeze-bound-v3\\freeze_independent_source.ps1",
+    "bytes": 12057,
+    "sha256": "9bf14a868fab798add85b9ef48999d3543f5f1157db50589581ad8e115de9641"
+  },
+  "source_payload_read": false,
+  "source_mutated": false,
+  "native_launched": false
+}

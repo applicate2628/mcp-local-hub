@@ -1,0 +1,32 @@
+# Donor7: bounded review for producer9
+
+**DATA review only. No cache handoff or execution grant is issued by this artifact.**
+
+## 1. Evidence
+
+[donor7-review.json](donor7-review.json) records exact full paths, sizes, SHA256 values, measurement methods and parent control locators. It separates complete text/size checks from the three runtime4 sources reconstructed exactly to the accepted manifest pins. Runtime4 core was also reread in full and matched that reconstruction. The accepted runtime5 views were retained in memory and their actual sizes were rechecked.
+
+Only the small, original r11 bootstrap and copy-receipt CONTROL records were reopened under the held run. No cache inventory, cache bytes, Source, images, test captures, PID lookup or native process was accessed.
+
+## 2. Why the late readers are separate
+
+Table 1. Cache relationships.
+
+| Owned operation | Read source | Cache used by later work |
+|---|---|---|
+| r11 initial synchronous copy | producer7 private build/module caches | r11/full-final-v4 private caches |
+| producer8 original preparation, received CLOSED | producer7 private build/module caches | producer8 private caches |
+| r12 full/package/CLI path | producer8 private caches | r12/full-final-v5 private caches |
+| focused module copy | producer7 private module cache only | independent source12-focused-inputs-v1 private module cache |
+
+The proof includes the later call path. In both frozen runtimes, `clean_environment` requires the full-run owner and explicitly assigns `GOCACHE` and `GOMODCACHE` to that owner's private directories. The initial driver invokes the synchronous copier before creating its Run and starting native commands. Each later package/CLI case instead passes the original driver as `cache_owner`, verifies its exact bootstrap path/SHA and takes the branch that does not invoke the copier. Driver receiver overrides preserve the same module-cache operand.
+
+The copier validates ordinary, disjoint source/destination roots and uses synchronous `with` file contexts: source read-only, new destination exclusive-create. Those handles are closed before the receipt is written and the function returns. The observed r11 bootstrap is pinned to that exact copy receipt. Producer8's received root separately pins its completed copy operation. The focused module copier follows the same file-lifetime pattern and copies no build cache.
+
+Previous before/after inventory equality supports copy integrity; it is **not** used as proof that no later reader exists. The immutable environment assignment and late-case branch establish the separation for these specific workflows.
+
+## 3. Boundary
+
+The JSON does not prove the absence of an unknown external consumer or create a global process census. Root must combine this bounded proof with the original donor7 PASS/CLOSED receipt and the complete known consumer history before deciding a new handoff. Producer8/r12 remain excluded as successor donors under the existing held-scope rule. r11/r12 FAIL/UNKNOWN histories, payload restrictions and cleanup restrictions remain unchanged.
+
+No source is copied into this review package. All large source bodies and parent originals remain referenced by exact pins for root's own review and later evidence publication.

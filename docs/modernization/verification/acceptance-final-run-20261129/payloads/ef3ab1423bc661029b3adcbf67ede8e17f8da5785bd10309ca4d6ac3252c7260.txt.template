@@ -1,0 +1,45 @@
+# Fresh src11 producer receiving candidate v6
+
+Status: DATA_PREPARED_NOT_BOUND_NOT_EXECUTED. Actual producer6 results and the
+approved plan SHA remain unbound. This candidate grants no native launch authority.
+
+The immutable parent is producer-final-receiving-candidate-v5, manifest
+f546c2180ed3cc3f2570eb2d9aa590762980ad429e97dda5bef5b09f37bbcc77.
+Only candidate/bound/output/Source operands and the dependent template SHA change.
+Both operational files reproduce their parents exactly in reverse; the
+v5-v6-path-delta.patch also replays exactly forward and backward.
+
+Source is @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\src11; intended commit
+a81628ec65cd2d1946ff00dd6cd2b44725166a70, tree
+a0e0ef6f94e5d10811c8761763e68c9ed5c94742, 4891 tracked files.
+Root first receives stage59 and the exact binding-v3 freeze.
+No actual Source, image, cache or receiver result pin is invented here.
+
+Producer candidate: @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\producer-final-candidate-v7
+Bound root: @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\producer-final-bound-v6
+Independent output: @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\final-product-helper-inputs-v6
+Future root request: @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\producer6-root-source-request-v1.json
+
+Receiver phase 1 stays byte-identical apart from fixed operands: original plan,
+parent, outer and execution checks precede capture or output access.
+Original same-owner Wait/Dispose, native/IO closure, 24 command capture checks,
+complete input pins and every Product/helper/SourceEpoch predicate remain.
+Only actual independent PASS/CLOSED receiving may grant cache_handoff_eligible.
+An original FAIL or absent access proof remains a refusal.
+
+Bind bind_producer_receiver_data.py only to the root-approved 12-command
+producer6 plan using --approved-plan-sha256. It creates fresh
+receive_final_producer_data.ps1 and producer-receiver-binding.json under bound-v6
+from pinned DATA; it does not launch a producer. Root owns the original launch
+and the separate postclosure receiver invocation.
+
+Stage42 is the only cache donor. Former Source
+@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\pub666-final-ram-20261128, its .scratch, r10 and other held
+outputs are not inputs. Historical FAIL/UNKNOWN remains. No native owner,
+receiver algorithm, cleanup requirement, deadline, helper pin or full criterion
+changes. This package does not bind or run runtime r11.
+
+Author checks cover DATA text/hash/size/set and exact forward/reverse derivation.
+Prepared scripts were not imported or run; Source/cache/images/syso/runtime
+payload was not read. Root measures actual candidate hashes and receives the
+actual original run before runtime binding.

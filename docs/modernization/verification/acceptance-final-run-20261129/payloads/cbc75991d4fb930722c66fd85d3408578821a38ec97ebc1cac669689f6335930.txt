@@ -1,0 +1,50 @@
+{
+  "schema": "final-tail-data-apply-candidate-artifacts-v1",
+  "revision": "acceptance-final-v1-fixed-operands",
+  "status": "PREPARED_NOT_BOUND_NOT_EXECUTED",
+  "base_candidate": "final-tail-apply-recovery-candidate-v2",
+  "base_applier": {
+    "bytes": 14055,
+    "sha256": "448a02a04b8978953d22c82067deec5c309a5a866e101f06f8c7694a57e48ae6"
+  },
+  "base_manifest_sha256": "5e42fe0d4a59cfa082e0c8ee569fa8c9ab9b2ab08110852584416d770fba5cd4",
+  "exact_code_substitutions": 4,
+  "exact_template_substitutions": 6,
+  "files": [
+    {
+      "path": "apply_final_tail.py",
+      "bytes": 14047,
+      "sha256": "3e69230f6dce2abd467ba2fb565d2a2f53076b5a13ca4ec846b5ebdeb7377bfb"
+    },
+    {
+      "path": "config.template.json",
+      "bytes": 1510,
+      "sha256": "4c17e41191fcde5189de7f347fae0914cee7080d5748b35fa477a9d8dda5e6d2"
+    },
+    {
+      "path": "source-provenance.json",
+      "bytes": 5685,
+      "sha256": "5ad1f771282e6f183d73bd6583a9d1c14fc2a407984742c6930ca0c382c56cfc"
+    },
+    {
+      "path": "recovery-v2-to-acceptance-v1.patch",
+      "bytes": 2596,
+      "sha256": "4015aad621977be75f0d0d24f632b2f129ceae790616ac15862e4026e64d362e"
+    },
+    {
+      "path": "README.md",
+      "bytes": 3853,
+      "sha256": "11bae232ed04e9371edfceb50fc5457beb3d2dae4b6a288046dd83f175e57546"
+    }
+  ],
+  "artifact_count_including_manifest": 6,
+  "exact_forward_and_reverse_delta_verified": true,
+  "config_template_executable": false,
+  "actual_package_binding": false,
+  "root_actual_byte_hashing_and_binding_required": true,
+  "checkout_access_during_authoring": false,
+  "applier_execution": false,
+  "native_Git_Go_or_process_launches": 0,
+  "held_raw_Source_cache_access": false,
+  "full_acceptance_granted": false
+}

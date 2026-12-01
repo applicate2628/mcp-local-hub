@@ -1,0 +1,69 @@
+{
+  "schema": "successor-product-helper-root-receiving-v1",
+  "status": "FAIL",
+  "closure": "CLOSED",
+  "physical_complete": true,
+  "cache_handoff_eligible": false,
+  "cache_handoff_scope": "Only the received final producer; root must exclude a later live consumer.",
+  "original_parent_status": "FAIL",
+  "original_execution_status": "FAIL",
+  "original_exit_code": 1,
+  "source_commit": "b8c9db8452e1c7ea7aef4e92b05b5efe3e3e623f",
+  "source_tree": "f59cdd6c253bce93082fff77044c664c41fc1eca",
+  "source_file_count": 4891,
+  "planned_input_files": 4938,
+  "plan_sha256": "700fa94ad6650cb3fd0d959762f48b1836e5c2e78c5b89593aa71b4bef606baf",
+  "parent_sha256": "8d108d6237c924bc926d27a8cd2a75c9403195de0d183af4cac3d825055e037d",
+  "outer_sha256": "e93561bb9b06c6637b9c3ae6a44e6eba564fcd3d3388731f35c4db691845a9c4",
+  "execution_sha256": "1cd2e2dceae95c6528b212412bbe70d74e135006bec262b0a9e9ce54e57b805d",
+  "actual_commands": 1,
+  "planned_commands": 12,
+  "input_files_verified": 4938,
+  "step_maps_verified": 2,
+  "command_captures_verified": 2,
+  "parent_captures": {
+    "stdout": {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v1\\controller.stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stderr": {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v1\\controller.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "commands": [
+    {
+      "name": "copy-closed-baseline-caches",
+      "seconds": 1.628094100044109,
+      "exit_code": 1,
+      "closure": "CLOSED",
+      "command_passed": false,
+      "captures": {
+        "stdout": {
+          "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v1\\commands\\copy-closed-baseline-caches.stdout.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stderr": {
+          "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v1\\commands\\copy-closed-baseline-caches.stderr.txt",
+          "bytes": 1452,
+          "sha256": "61fc0eb7462a0eed39744928f26c495886f8a378336d573ecfa8ae93df5ec86e"
+        }
+      }
+    }
+  ],
+  "input_issues": [],
+  "compiled_outputs": {},
+  "output_receiving_errors": [],
+  "auxiliary_parser_tests_executed": false,
+  "source_epoch": "502f5a0aa67743aedb42bc1b1187d67af26414aab3fb5604de111025b152741a",
+  "publisher_snapshot_sha256": "81870e430ae846619ff8adbe7cd1472c9277a8993b7f2d2a6f762b599ccd61bd",
+  "source_epoch_algorithm_sha256": "708fd75b5373c5e15a3e7586bc6b83b6ec3c71c2e9f53e13c372130c108d1e7b",
+  "full_acceptance_executed": false,
+  "full_acceptance_pass": false,
+  "original_status_changed": false,
+  "receiving_scope": "Original ordinary CLOSED commands; compile FAIL remains FAIL. No late-UNKNOWN or prestart/pre-resume reinterpretation.",
+  "reviewed_utc": "2026-11-28T19:40:44.4806895Z"
+}

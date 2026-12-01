@@ -1,0 +1,70 @@
+$ErrorActionPreference='Stop'
+function Need($V,[string]$M){if(-not$V){throw $M}}
+function BSHA([byte[]]$B){$H=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($H.ComputeHash($B)).Replace('-','').ToLowerInvariant()}finally{$H.Dispose()}}
+function SHA([string]$P){BSHA ([IO.File]::ReadAllBytes($P))}
+$Rec='@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_LITERAL@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1'
+$Top='@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_LITERAL@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1'
+$Source='@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_LITERAL@@\pub664-363b'
+$Base='docs/modernization/verification/closed-native-stages21-28-20261128'
+$Target=Join-Path $Source $Base
+$Old=$Rec+'\closed-native-stages21-28-evidence-v1'
+$New=$Rec+'\closed-native-stages21-28-evidence-v3'
+Need ((SHA ($Rec+'\closed-native-stages21-28-root-data-v3.json'))-ceq'fbf8539d712f480967cf4748e95e0f0a8f9840de95746428f32b1f87b5ca833c') 'Root full124/197 verification'
+Need ((SHA ($New+'\artifact-manifest.json'))-ceq'9167d4f1f7f51aef51ce419279371c672d407088cd1aa6e4d4ffbbf01be34d4a') 'New exact capsule'
+Need ((SHA ($Target+'\artifact-manifest.json'))-ceq'491937bd9d00867c84d52d207450515bdebad239669b60fe7477b6db4f6a6676') 'Exact unmodified rejected capsule'
+$M1=[IO.File]::ReadAllText($Old+'\artifact-manifest.json')|ConvertFrom-Json
+$M3=[IO.File]::ReadAllText($New+'\artifact-manifest.json')|ConvertFrom-Json
+foreach($F in $M1.files){Need ((SHA (Join-Path $Target $F.path))-ceq$F.sha256) 'Rejected capsule matches frozen source'}
+foreach($F in $M3.files){Need ((SHA (Join-Path $New $F.path))-ceq$F.sha256) 'Accepted capsule bytes unchanged'}
+$ReportRelative='.plans/2026-11/open-pr-integration-20261117.md'
+$Report=Join-Path $Source $ReportRelative
+Need ((SHA $Report)-ceq'b37cf4edb7225c0dd2b9285aef85d2fbbcd02cf727548b6658781a0cbf41170c') 'Exact old report'
+$Text=[IO.File]::ReadAllText($Report)
+$Marker='<!-- full-v6-closure-and-preparation-20261128:end -->'
+$At=$Text.IndexOf($Marker,[StringComparison]::Ordinal)
+Need ($At-ge0-and$Text.IndexOf($Marker,$At+1,[StringComparison]::Ordinal)-eq-1) 'Unique own report marker'
+$Suffix=$Text.Substring($At+$Marker.Length)
+$Encoding=[Text.UTF8Encoding]::new($false,$true)
+Need ((BSHA ($Encoding.GetBytes($Suffix)))-ceq'9ac730a909babe9dcd4fedebaeb0417231a62de79912db7acc85c0d64d8a6ace'-and$Encoding.GetByteCount($Suffix)-eq253350) 'Protected foreign suffix'
+$Header=[IO.File]::ReadAllText($Rec+'\checkpoint-report-header-v4.md').TrimEnd([char]10)
+Need ($Header.EndsWith($Marker,[StringComparison]::Ordinal)-and$Header-notmatch'@@') 'Complete exact replacement header'
+$Before=@{};$After=@{};$Status=@{}
+$OldNames=@{}
+foreach($F in $M1.files){$OldNames[$F.path]=$F.sha256}
+$OldNames['artifact-manifest.json']=SHA ($Target+'\artifact-manifest.json')
+$NewNames=@{}
+foreach($F in $M3.files){$NewNames[$F.path]=$F.sha256}
+$NewNames['artifact-manifest.json']=SHA ($New+'\artifact-manifest.json')
+$Removed=@($OldNames.Keys|Where-Object{-not$NewNames.ContainsKey($_)})
+Need ($Removed.Count-eq1-and$Removed[0]-ceq'payloads/5e3a6517a9fed3a329cea60d12915965720b37c2bb6a865880d3c0c05ed48feb.txt') 'Only replaced raw payload removed'
+$TrashRoot=if(Test-Path -LiteralPath '@@RECOVERY_CLOSED_TAIL_REPLAY_TRASH_BASE_LITERAL@@'){'@@RECOVERY_CLOSED_TAIL_REPLAY_TRASH_BASE_LITERAL@@'}else{'@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_LITERAL@@\trash'}
+$Trash=$TrashRoot+'\mcp-acceptance-push11-rejected-payload-20261128'
+Need (-not(Test-Path -LiteralPath $Trash)) 'Fresh trash transfer'
+[void][IO.Directory]::CreateDirectory($Trash)
+$RemovedPath=Join-Path $Target $Removed[0]
+$RemovedSHA=SHA $RemovedPath
+Need ($RemovedSHA-ceq(SHA (Join-Path $Old $Removed[0]))) 'Verified duplicate retained frozen'
+$TrashFile=$Trash+'\'+[IO.Path]::GetFileName($RemovedPath)
+[IO.File]::Move($RemovedPath,$TrashFile)
+Need ((SHA $TrashFile)-ceq$RemovedSHA-and-not(Test-Path -LiteralPath $RemovedPath)) 'Actual trash move received'
+$Before[$Base+'/'+$Removed[0]]=$RemovedSHA;$Status[$Base+'/'+$Removed[0]]='D'
+foreach($Rel in $NewNames.Keys){
+ if($OldNames.ContainsKey($Rel)-and$OldNames[$Rel]-ceq$NewNames[$Rel]){continue}
+ $Abs=Join-Path $Target $Rel;$Full=$Base+'/'+$Rel
+ if($OldNames.ContainsKey($Rel)){$Before[$Full]=$OldNames[$Rel];$Status[$Full]='M'}else{Need (-not(Test-Path -LiteralPath $Abs)) 'Fresh template/provenance path';$Status[$Full]='A'}
+ [IO.File]::WriteAllBytes($Abs,[IO.File]::ReadAllBytes((Join-Path $New $Rel)))
+ Need ((SHA $Abs)-ceq$NewNames[$Rel]) 'Changed public bytes exact'
+ $After[$Full]=$NewNames[$Rel]
+}
+$Before[$ReportRelative]=SHA $Report
+[IO.File]::WriteAllText($Report,$Header+$Suffix,$Encoding)
+$After[$ReportRelative]=SHA $Report;$Status[$ReportRelative]='M'
+Need ([IO.File]::ReadAllText($Report).Substring($Header.Length)-ceq$Suffix) 'Foreign report section unchanged'
+$Actual=@(Get-ChildItem -LiteralPath $Target -Recurse -File -Force)
+Need ($Actual.Count-eq124-and$Status.Count-eq13-and$After.Count-eq12) 'Exact revised public scope'
+foreach($Rel in $NewNames.Keys){Need ((SHA (Join-Path $Target $Rel))-ceq$NewNames[$Rel]) 'Final complete124 capsule exact'}
+$Data=[ordered]@{schema='root-fixture-template-v3-transfer-v1';status='PASS';original_head='e143234d78cf76bcc31820c231bce9e200ef1dfc';original_publication='FAIL/CLOSED';target_capsule_files=124;original_contracts=197;expected_status=$Status;before_files=$Before;files=$After;report_header_sha256=(SHA ($Rec+'\checkpoint-report-header-v4.md'));protected_suffix_sha256=(BSHA ($Encoding.GetBytes($Suffix)));trash=[ordered]@{path=$TrashFile;sha256=$RemovedSHA;bytes=([IO.FileInfo]$TrashFile).Length;disposition='verified duplicate retained in frozen v1 and reconstructible v3';permanent_deletion=$false};native_execution=$false}
+$Out=$Top+'\docs124-v3-file-scope.json'
+Need (-not(Test-Path -LiteralPath $Out)) 'Fresh transfer scope'
+[IO.File]::WriteAllText($Out,($Data|ConvertTo-Json -Depth 9)+[char]10,$Encoding)
+[ordered]@{status='PASS';scope_sha256=(SHA $Out);report_sha256=$After[$ReportRelative];changed_paths=$Status.Count;after_files=$After.Count;capsule_files=124;trash_bytes=$Data.trash.bytes;protected_suffix_exact=$true}|ConvertTo-Json

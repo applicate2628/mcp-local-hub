@@ -1,0 +1,123 @@
+{
+  "schema": "publication-original-root-data-audit-v1",
+  "status": "PASS",
+  "physical_complete": true,
+  "scope": "cache-acceptance-stage-20261128-v51",
+  "config_sha256": "226489dfc6d5cb1df4237c847eb9ee41c1360a426b961e5710c0130c986f62d5",
+  "receipt_sha256": "0308c6811a37e41211090fc7dd98abad46c2bd091ea3ab36f9fb46948080a6ec",
+  "root_sha256": "80c5271fae4eb4be6664e7eef67d7efe23e70ccdfad10e78ea873bfc84e8a224",
+  "outer_sha256": "2dc9a5db072ebec4d30c0a53ea3f1e7fa5ae13ff15a05b7825959fd49716cdeb",
+  "commands_verified": 8,
+  "captures_verified": 16,
+  "results": [
+    {
+      "name": "head.stdout.txt",
+      "argv": [
+        "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+        "rev-parse",
+        "HEAD"
+      ],
+      "seconds": 0.04101319995243102,
+      "exit_code": 0,
+      "stdout_sha256": "694a75b6c614dfc41296bd912b034dafab0a21e024c2472f5c654a3d507ba740",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_preview": "a611d03773a905f5d61a89ae1afeb15f1702a2e2\n"
+    },
+    {
+      "name": "preserve-unpublished-ancestry-ref.stdout.txt",
+      "argv": [
+        "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+        "branch",
+        "recovery/source-before-portable-fixtures-20261128",
+        "a611d03773a905f5d61a89ae1afeb15f1702a2e2"
+      ],
+      "seconds": 0.04881910001859069,
+      "exit_code": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_preview": ""
+    },
+    {
+      "name": "preserved-ancestry-ref-identity.stdout.txt",
+      "argv": [
+        "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+        "rev-parse",
+        "refs/heads/recovery/source-before-portable-fixtures-20261128"
+      ],
+      "seconds": 0.04310909996274859,
+      "exit_code": 0,
+      "stdout_sha256": "694a75b6c614dfc41296bd912b034dafab0a21e024c2472f5c654a3d507ba740",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_preview": "a611d03773a905f5d61a89ae1afeb15f1702a2e2\n"
+    },
+    {
+      "name": "rebase-unpublished-index-on-public-head.stdout.txt",
+      "argv": [
+        "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+        "reset",
+        "--soft",
+        "9482a744e2a36175034f379181513b925d3db94b"
+      ],
+      "seconds": 0.05016159999649972,
+      "exit_code": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_preview": ""
+    },
+    {
+      "name": "unchanged-staged-source-tree.stdout.txt",
+      "argv": [
+        "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+        "write-tree"
+      ],
+      "seconds": 0.052415499929338694,
+      "exit_code": 0,
+      "stdout_sha256": "d209913e6f6510f03706c7327fb41fe361ea5f011a643850469337db11d92a0d",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_preview": "f59cdd6c253bce93082fff77044c664c41fc1eca\n"
+    },
+    {
+      "name": "public-base-head.stdout.txt",
+      "argv": [
+        "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+        "rev-parse",
+        "HEAD"
+      ],
+      "seconds": 0.04815099993720651,
+      "exit_code": 0,
+      "stdout_sha256": "996655d668fb4b29dc00186560bc59ee98156ff97c9c8876eb269a551203ad8a",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_preview": "9482a744e2a36175034f379181513b925d3db94b\n"
+    },
+    {
+      "name": "portable-fixture-base-diff.stdout.txt",
+      "argv": [
+        "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+        "diff",
+        "--cached",
+        "--stat"
+      ],
+      "seconds": 0.07828260003589094,
+      "exit_code": 0,
+      "stdout_sha256": "2b5cffb8bac35cae6fdbd89d8f960369a84be5581d63210bc7e021c9b681753a",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_preview": " .../cli-helper-dispatch-2026-11-21/README.md       | 123 ----------\n .../cli-evidence.zip                               | Bin 861392 -> 0 bytes\n .../source-inputs.json                             |  65 ------\n internal/api/attach_client_apply.go                |  10 +-\n internal/api/attach_client_plan_windows_test.go    |  22 +-\n internal/api/default_client_scope_test.go          |   1 +\n internal/api/install_hub_reconcile_test.go         |   1 +\n .../api/install_parsed_manifest_lane_b_test.go     |   4 +-\n internal/api/install_parsed_manifest_test.go       |  89 ++++----\n internal/api/install_test.go                       | 250 ++++++++++++---------\n .../attach_client_real_supervisor_windows_test.go  |   2 +-\n internal/cli/migrate_serena_test.go                |   4 +-\n .../cli/process_identity_match_windows_test.go     |  79 +++++--\n internal/cli/settings_registry_test.go             |   5 +\n .../cli/supervise_prespawn_binary_gate_test.go     |  19 +-\n internal/cli/supervise_reconcile_ipc_test.go       |   9 +-\n internal/cli/supervise_respawn_arm_gen_test.go     |  29 ++-\n internal/cli/supervise_test.go                     | 121 ++++------\n .../cli/supervisor_controller_orphan_reap_test.go  |  13 +-\n ...rvisor_launch_successor_runtime_windows_test.go |   2 +-\n .../cli/supervisor_spawn_breakaway_windows_test.go |   6 +-\n internal/cli/upgrade_gui_fence_windows_test.go     |   4 +-\n .../upgrade_gui_qualified_fixture_windows_test.go  |  51 ++++-\n ...nonical_entry_gui_native_replay_windows_test.go |   2 +-\n ...dows_product_preflight_original_windows_test.go |   2 +-\n internal/cli/workspace_cmd_test.go                 |  14 +-\n internal/process/jobobject_windows_test.go         |  48 ++++\n .../process/run_strictly_contained_windows_test.go |  79 +++++--\n 28 files changed, 536 insertions(+), 518 deletions(-)\n"
+    },
+    {
+      "name": "portable-fixture-base-status.stdout.txt",
+      "argv": [
+        "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+        "status",
+        "--porcelain=v1",
+        "--untracked-files=all"
+      ],
+      "seconds": 0.11537380004301667,
+      "exit_code": 0,
+      "stdout_sha256": "61f106d50ad26354498d5c864e3369fc2e1364cee28c3f6fcdc0743a30c37cf1",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_preview": "D  docs/modernization/verification/cli-helper-dispatch-2026-11-21/README.md\nD  docs/modernization/verification/cli-helper-dispatch-2026-11-21/cli-evidence.zip\nD  docs/modernization/verification/cli-helper-dispatch-2026-11-21/source-inputs.json\nM  internal/api/attach_client_apply.go\nM  internal/api/attach_client_plan_windows_test.go\nM  internal/api/default_client_scope_test.go\nM  internal/api/install_hub_reconcile_test.go\nM  internal/api/install_parsed_manifest_lane_b_test.go\nM  internal/api/install_parsed_manifest_test.go\nM  internal/api/install_test.go\nM  internal/cli/attach_client_real_supervisor_windows_test.go\nM  internal/cli/migrate_serena_test.go\nM  internal/cli/process_identity_match_windows_test.go\nM  internal/cli/settings_registry_test.go\nM  internal/cli/supervise_prespawn_binary_gate_test.go\nM  internal/cli/supervise_reconcile_ipc_test.go\nM  internal/cli/supervise_respawn_arm_gen_test.go\nM  internal/cli/supervise_test.go\nM  internal/cli/supervisor_controller_orphan_reap_test.go\nM  internal/cli/supervisor_launch_successor_runtime_windows_test.go\nM  internal/cli/supervisor_spawn_breakaway_windows_test.go\nM  internal/cli/upgrade_gui_fence_windows_test.go\nM  internal/cli/upgrade_gui_qualified_fixture_windows_test.go\nM  internal/cli/windows_canonical_entry_gui_native_replay_windows_test.go\nM  internal/cli/windows_product_preflight_original_windows_test.go\nM  internal/cli/workspace_cmd_test.go\nM  internal/process/jobobject_windows_test.go\nM  internal/process/run_strictly_contained_windows_test.go\n"
+    }
+  ],
+  "tests_executed": false,
+  "reviewed_utc": "2026-11-28T21:02:39.0758270Z"
+}

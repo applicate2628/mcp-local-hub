@@ -1,0 +1,254 @@
+diff --git a/bind_final_runtime_data.py b/bind_final_runtime_data.py
+--- a/bind_final_runtime_data.py
++++ b/bind_final_runtime_data.py
+@@ -6,15 +6,15 @@
+ 
+ TASK=Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1")
+ TOP=TASK/"inputs-successor33-v1"
+-CANDIDATE=TOP/"runtime-final-candidate-v2"
+-CANDIDATE_SHA="43c601306e5dac23d02f4a9dd2d532a2211fb8c88f0e2324ba6ed75844295634"
+-PBOUND=TOP/"producer-final-bound-v2"
+-PRODUCER=TASK/"final-product-helper-inputs-v2"
+-BOUND=TOP/"runtime-final-bound-v1"
+-RUNTIME=TOP/"runtime-final-prepared-v1"
+-SOURCE=Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\pub666-cli-fixtures-20261128")
+-RUNS,SHORT=Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\r8"),Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\o8")
+-FINAL=("b8c9db8452e1c7ea7aef4e92b05b5efe3e3e623f","f59cdd6c253bce93082fff77044c664c41fc1eca",4891)
++CANDIDATE=TOP/"runtime-final-candidate-v3"
++CANDIDATE_SHA="4302408a34e2e4073f0cf1e9cb1934a13383adc430a3356d73e41ee2093d75ef"
++PBOUND=TOP/"producer-final-bound-v3"
++PRODUCER=TASK/"final-product-helper-inputs-v3"
++BOUND=TOP/"runtime-final-bound-v2"
++RUNTIME=TOP/"runtime-final-prepared-v2"
++SOURCE=Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\pub666-final-recovery-20261128")
++RUNS,SHORT=Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\r9"),Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\o9")
++FINAL=None  # Set only from the SHA-pinned actual request in main().
+ READ_PINS={}
+ 
+ def need(ok,message):
+@@ -49,7 +49,7 @@
+     need("@@" not in text,"unresolved template marker")
+     return text
+ def fresh():
+-    for path in (RUNS,SHORT,TOP/"full-final-outer-original.json",TASK/"full-final-parent.json",RUNTIME):
++    for path in (RUNS,SHORT,TOP/"full-final-v2-outer-original.json",TASK/"full-final-v2-parent.json",RUNTIME):
+         need(not os.path.lexists(path),"final runtime already has state: "+str(path))
+     ordinary(BOUND.parent,True)
+ def candidate():
+@@ -64,7 +64,7 @@
+          and request.get("status")=="ROOT_PRODUCER_RECEIVED"
+          and tuple(request.get(k) for k in ("source_commit","source_tree","source_file_count"))==FINAL
+          and isinstance(plan_sha,str) and re.fullmatch("[0-9a-f]{64}",plan_sha),"exact received final request required")
+-    root_path=PBOUND/"final-product-helper-inputs-v2-root-receiving.json"
++    root_path=PBOUND/"final-product-helper-inputs-v3-root-receiving.json"
+     need(request["producer_receiving"]["path"]==str(root_path),"fixed root receiving path required")
+     root=data(root_path,request["producer_receiving"]["sha256"])
+     need(root.get("schema")=="successor-product-helper-root-receiving-v1"
+@@ -80,14 +80,14 @@
+          and all(root.get(k) is False for k in ("full_acceptance_executed","full_acceptance_pass","original_status_changed")),
+          "final producer is not original PASS12/CLOSED; no payload access")
+     controls={str(root_path):request["producer_receiving"]["sha256"],
+-              str(PBOUND/"final-product-helper-inputs-v2-plan.json"):plan_sha,
++              str(PBOUND/"final-product-helper-inputs-v3-plan.json"):plan_sha,
+               str(PRODUCER/"parent.json"):root["parent_sha256"],
+               str(PRODUCER/"commands"/"execution.json"):root["execution_sha256"],
+-              str(PBOUND/"final-product-helper-inputs-v2-outer-original.json"):root["outer_sha256"]}
+-    plan=data(PBOUND/"final-product-helper-inputs-v2-plan.json",plan_sha)
++              str(PBOUND/"final-product-helper-inputs-v3-outer-original.json"):root["outer_sha256"]}
++    plan=data(PBOUND/"final-product-helper-inputs-v3-plan.json",plan_sha)
+     parent=data(PRODUCER/"parent.json",root["parent_sha256"])
+     execution=data(PRODUCER/"commands"/"execution.json",root["execution_sha256"])
+-    outer=data(PBOUND/"final-product-helper-inputs-v2-outer-original.json",root["outer_sha256"])
++    outer=data(PBOUND/"final-product-helper-inputs-v3-outer-original.json",root["outer_sha256"])
+     need(plan.get("schema")=="fresh-owned-commands-v1" and plan.get("reviewed") is True
+          and plan.get("output")==str(PRODUCER) and len(plan.get("commands",[]))==12
+          and root.get("input_files_verified")==root.get("planned_input_files")==len(plan["input_files"]),
+@@ -237,7 +237,7 @@
+            "adapter_successor.py","driver_successor.py","launch_successor.py"}
+     need(set(runtime.get("files",{}))==names,"actual runtime file inventory differs")
+     for name,digest in runtime["files"].items():raw(RUNTIME/name,digest)
+-    for path in (RUNS,SHORT,TOP/"full-final-outer-original.json",TASK/"full-final-parent.json"):
++    for path in (RUNS,SHORT,TOP/"full-final-v2-outer-original.json",TASK/"full-final-v2-parent.json"):
+         need(not os.path.lexists(path),"full run already has state: "+str(path))
+     values={"SOURCE_COMMIT":FINAL[0],"SOURCE_TREE":FINAL[1],"SOURCE_FILE_COUNT":FINAL[2],
+             "RUNTIME_MANIFEST_SHA256":args.runtime_manifest_sha256,"RUNTIME_CONFIG_SHA256":cfg_pair["sha256"]}
+@@ -256,7 +256,8 @@
+     print(json.dumps({"delivery":receipt,"files":files,"status":"PREPARED_NOT_EXECUTED"},indent=2))
+ 
+ def main():
+-    need(os.name=="nt" and Path(__file__).absolute()==TOP/"runtime-final-data-binder-v1"/"bind_final_runtime_data.py",
++    global FINAL
++    need(os.name=="nt" and Path(__file__).absolute()==TOP/"runtime-final-data-binder-v2"/"bind_final_runtime_data.py",
+          "fixed Windows DATA binder required")
+     parser=argparse.ArgumentParser(description=__doc__)
+     parser.add_argument("phase",choices=("inputs","delivery"))
+@@ -264,6 +265,9 @@
+     parser.add_argument("--binding-sha256");parser.add_argument("--runtime-manifest-sha256")
+     args=parser.parse_args()
+     request_pin=pair(args.request,args.request_sha256);request=data(args.request,args.request_sha256)
++    FINAL=tuple(request.get(k) for k in ("source_commit","source_tree","source_file_count"))
++    need(all(isinstance(value,str) and re.fullmatch("[0-9a-f]{40}",value) for value in FINAL[:2])
++         and type(FINAL[2]) is int and FINAL[2]>0,"exact root-bound Source tuple required")
+     if args.phase=="inputs":
+         need(args.binding_sha256 is None and args.runtime_manifest_sha256 is None,"delivery operands are not inputs")
+         inputs(request,request_pin)
+diff --git a/runtime-binding-request.template.json b/runtime-binding-request.template.json
+--- a/runtime-binding-request.template.json
++++ b/runtime-binding-request.template.json
+@@ -1,24 +1,24 @@
+ {
+   "schema": "final-runtime-data-binding-request-v1",
+   "status": "PRODUCER_RECEIVING_NOT_BOUND",
+-  "source_commit": "b8c9db8452e1c7ea7aef4e92b05b5efe3e3e623f",
+-  "source_tree": "f59cdd6c253bce93082fff77044c664c41fc1eca",
+-  "source_file_count": 4891,
++  "source_commit": "@@SOURCE_COMMIT@@",
++  "source_tree": "@@SOURCE_TREE@@",
++  "source_file_count": "@@SOURCE_FILE_COUNT@@",
+   "source_context": {
+-    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-final-binding\\root-source-final-freeze.json",
+-    "sha256": "2a1d8c7a9671cc5bc308a48a9e375399b07ee9b5b235b4869826effa064a841f"
++    "path": "@@SOURCE_CONTEXT_PATH@@",
++    "sha256": "@@SOURCE_CONTEXT_SHA256@@"
+   },
+   "source_map": {
+-    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-final-binding\\source-final-input-sha256.json",
+-    "sha256": "dd4dd0f56f448e743fe55cb81c4cbae8d4c4728dd0399aac734d54c68c39ee12"
++    "path": "@@SOURCE_MAP_PATH@@",
++    "sha256": "@@SOURCE_MAP_SHA256@@"
+   },
+   "source_git_map": {
+-    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-final-binding\\source-final-git-map.json",
+-    "sha256": "12715940553f4c3c5bd085a7a5b28be2263d23fc9b939811fcc3b521534e992c"
++    "path": "@@SOURCE_GIT_MAP_PATH@@",
++    "sha256": "@@SOURCE_GIT_MAP_SHA256@@"
+   },
+-  "producer_plan_sha256": "b384afa56841719e0889266036fee531bb3cde9b46e3c3f9a4c8008da7dfae5a",
++  "producer_plan_sha256": "@@PRODUCER_PLAN_SHA256@@",
+   "producer_receiving": {
+-    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v2\\final-product-helper-inputs-v2-root-receiving.json",
+-    "sha256": "NOT_BOUND"
++    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v3\\final-product-helper-inputs-v3-root-receiving.json",
++    "sha256": "@@PRODUCER_ROOT_RECEIVING_SHA256@@"
+   }
+ }
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -1,73 +1,65 @@
+-# Final runtime DATA binder
+-
+-## Scope
+-
+-This is a small new DATA composition for final Source b8c9db8452e1c7ea7aef4e92b05b5efe3e3e623f, tree f59cdd6c253bce93082fff77044c664c41fc1eca, all 4891 tracked files. It fills the existing frozen runtime-final-candidate-v2 templates. It never imports the core, adapter, driver, cache copier or receiver, starts processes, reads cache contents, changes Source, or acquires native authority.
+-
+-The failed producer-v1 and all old UNKNOWN resources remain untouched. The only producer role is the new final-product-helper-inputs-v2 with producer-final-bound-v2. Its actual PASS12 root receipt is still required; the request template cannot be used until that original receiving exists.
+-
+-Contents: [Barrier](#barrier), [Inputs phase](#inputs-phase), [Existing preparation](#existing-preparation), [Delivery phase](#delivery-phase), [Preserved contracts](#preserved-contracts).
+-
+-## Barrier
+-
+-The request pins the final Source map/Git map/root freeze, approved producer plan and root receiving. The binder first reads only the root record and its pinned original plan, parent, execution and outer controls. It requires PASS/CLOSED, all 12 original commands, 24 before/after maps, 24 command captures, all planned input hashes verified, both empty issue arrays, original terminal exit 0 and original .NET Wait/Dispose, and the exact final Source identity/count. A FAIL prefix or UNKNOWN cannot create a bound runtime.
+-
+-Only after this barrier does it read the Source map and publisher/runtime snapshot DATA, confirming whole-table equality and the original helper bindings. Product/helper pins are copied from the independently received compiled_outputs inventory; their payload files are not read by this binder. The existing preparer verifies the actual bytes before creating the runtime. All fixed tool pins, environment values, root names and non-placeholder fields come unchanged from the pinned runtime config template.
+-
+-The cache script is rendered from the frozen template with actual producer plan/execution/outer/root hashes and final Source fields. It is AST-parsed as text, never imported or called. The donor must still have no later live consumer when the existing full launcher eventually copies it.
+-
+-## Inputs phase
+-
+-Create a new request outside this frozen candidate, for example TOP\runtime-final-binding-request.json, from runtime-binding-request.template.json. Preserve the already pinned final Source and approved producer-v2 plan. Fill only the actual producer root receipt SHA256 and set status=ROOT_PRODUCER_RECEIVED after receiving its normal PASS12 result. Hash the exact new request.
++# Future recovery runtime DATA binder
+ 
+-Run the existing pinned Python with -I -S -B and:
++Status: **SOURCE_AND_PRODUCER_RECEIVING_NOT_BOUND_NOT_EXECUTED**. This is a narrow derivative of runtime-final-data-binder-v1/bind_final_runtime_data.py, SHA256 b4632bfff21accec3f654025d35e8db643647f71fe41157f9f61a11fe42051c2. It does not run or import the runtime, start native commands, hash Source payloads, or access cache contents.
+ 
+-    bind_final_runtime_data.py inputs --request ACTUAL_REQUEST_PATH --request-sha256 ACTUAL_REQUEST_SHA256
++## Contents
+ 
+-The fixed binder location is TOP\runtime-final-data-binder-v1\bind_final_runtime_data.py. TOP means TASK\inputs-successor33-v1, and TASK is @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1.
++1. [Fixed roles](#fixed-roles)
++2. [Source tuple from the pinned request](#source-tuple-from-the-pinned-request)
++3. [Receiving order](#receiving-order)
++4. [Two existing DATA phases](#two-existing-data-phases)
++5. [Scope and verification](#scope-and-verification)
+ 
+-The binder exclusively creates TOP\runtime-final-bound-v1, which must be absent. It writes:
+-- copy_closed_final_caches.py;
+-- runtime-inputs.json;
+-- templates-manifest.candidate.json, with reviewed=false;
+-- binding.json, containing exact hashes of those three files and the metadata provenance.
++## Fixed roles
+ 
+-It does not create r8, o8, the runtime output, Source/.scratch or any native process. It rejects existing full-run parent/outer/run/temp state. Runtime candidate v2 and every earlier candidate remain unchanged.
++The Source path is @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\pub666-final-recovery-20261128.
+ 
+-## Existing preparation
++| Role | Path |
++|---|---|
++| Runtime candidate | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\runtime-final-candidate-v3 |
++| Candidate manifest SHA256 | 4302408a34e2e4073f0cf1e9cb1934a13383adc430a3356d73e41ee2093d75ef |
++| Producer binding | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\producer-final-bound-v3 |
++| Producer native output | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\final-product-helper-inputs-v3 |
++| Future bound runtime DATA | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\runtime-final-bound-v2 |
++| Future prepared runtime | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\runtime-final-prepared-v2 |
++| Full owner | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\r9\full-final-v2 |
++| Short temporary parent | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\o9 |
++| Python parent | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\full-final-v2-parent.json |
++| Original outer | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\full-final-v2-outer-original.json |
+ 
+-Root reviews the concrete config, cache substitutions and template manifest. Make a separate templates-manifest.reviewed.json changing only reviewed false to true; the binder does not write that review decision.
++These are fixed operands, not general user-selected roots. Core, scope, primitives, adapter, driver and the Python launcher stay at their original reviewed pins. The new candidate identifies the selected diagnostic auxiliary sources; actual helper binary pins must come from the future received producer.
+ 
+-Use the unchanged runtime-final-candidate-v2\prepare_final_runtime.py:
++## Source tuple from the pinned request
+ 
+-    prepare_final_runtime.py --bindings TOP\runtime-final-bound-v1\runtime-inputs.json --bindings-sha256 ACTUAL_BINDINGS_SHA256 --templates TOP\runtime-final-bound-v1\templates-manifest.reviewed.json --templates-sha256 ACTUAL_REVIEWED_TEMPLATES_SHA256 --output TOP\runtime-final-prepared-v1 --reviewed
++The former binder hard-coded the already selected b8c9/f59/4891 tuple. The derivative initializes FINAL only after reading the explicit request through its SHA256 pin. It requires the commit and tree to each match 40 lowercase hexadecimal characters and the tracked count to be a positive Python int, excluding bool. This is the only non-path plumbing change.
+ 
+-This is the existing DATA-only composition: it checks actual Product/helper/tool/input bytes and source snapshots, renders the six runtime modules, and writes their original runtime manifest. It does not execute tests or import the composed runtime. Record the actual manifest SHA256 and the binding.json SHA256 printed by the first binder phase.
++All subsequent equalities remain intact: request to root receipt; root receipt to original plan/parent/execution/outer; tuple to root Source freeze, full Source map, helper binding and runtime/publisher snapshots; Product SourceEpoch and compiled output roles to their original receiving. The Source path remains fixed. No supplied tuple can override an inconsistent producer or Source proof.
+ 
+-## Delivery phase
++runtime-binding-request.template.json intentionally leaves the actual tuple, Source map/context path+SHA pairs, producer plan SHA and receiving SHA unresolved. A usable request must be created separately by root after the actual producer is received. Set status to ROOT_PRODUCER_RECEIVED only on that new, actual request, then pin its complete bytes. No old Source or producer PASS is copied into the template.
+ 
+-After the existing preparer succeeds, use the same request and:
++## Receiving order
+ 
+-    bind_final_runtime_data.py delivery --request ACTUAL_REQUEST_PATH --request-sha256 ACTUAL_REQUEST_SHA256 --binding-sha256 ACTUAL_BINDING_JSON_SHA256 --runtime-manifest-sha256 ACTUAL_RUNTIME_MANIFEST_SHA256
++1. Read the exact request and validate its Source tuple.
++2. Receive the fixed producer root receipt as PASS/CLOSED with 12 actual/planned commands, 24 maps and captures, unchanged inputs, empty issue arrays, original exit 0 and cache handoff eligibility. Its three full-acceptance/status-change flags must remain false.
++3. Read and crosscheck the exact original approved plan, retained parent, execution and retained .NET outer. This barrier precedes all remaining preparation metadata.
++4. Receive pinned Source freeze/map, helper bindings and complete runtime/publisher snapshots. Gather actual output paths and hashes from the root's received compiled-output record.
++5. Fill the frozen runtime config/cache-template placeholders as DATA. Source, helpers, Products and cache payloads are not read by this binder; the original preparer performs its own later exact-byte receiving after its producer barrier.
+ 
+-This phase rechecks the original producer metadata and actual seven-file runtime manifest. Its configuration must exactly equal the first phase's sorted JSON bytes, and its reviewed template manifest must differ from the concrete candidate solely in reviewed=true.
++The same barrier is required again by delivery. A focused/parser or preparation PASS is never a full gate PASS.
+ 
+-It writes three new files in runtime-final-bound-v1:
+-- launch_full_final_original.ps1: only the existing Source-commit marker is filled;
+-- receive_full_final_closed.py: only final commit/tree/count and actual runtime manifest/config hashes are filled;
+-- delivery.json: exact file hashes and PREPARED_NOT_EXECUTED scope.
++## Two existing DATA phases
+ 
+-The postclosure receiver is AST-parsed without imports or execution. The launcher is the existing retained original .NET Process lifecycle, with no new wrapper, Job, process lookup or kill route. Root can later call it with -ManifestSHA ACTUAL_RUNTIME_MANIFEST_SHA256. The binder does not launch it.
++The entry point retains its existing inputs/delivery interface. Root will supply a separately reviewed request; the following are shapes, not already runnable commands:
+ 
+-## Preserved contracts
++    python.exe -I -S -B bind_final_runtime_data.py inputs --request ACTUAL_REQUEST_PATH --request-sha256 ACTUAL_REQUEST_SHA256
++    python.exe -I -S -B bind_final_runtime_data.py delivery --request ACTUAL_REQUEST_PATH --request-sha256 ACTUAL_REQUEST_SHA256 --binding-sha256 ACTUAL_BINDING_SHA256 --runtime-manifest-sha256 ACTUAL_PREPARED_RUNTIME_SHA256
+ 
+-The two literal commands remain exactly:
++inputs creates only fresh runtime-final-bound-v2 files. The existing prepare_final_runtime.py composes runtime-final-prepared-v2 under root's separate reviewed DATA invocation. delivery verifies the exact prepared runtime, unchanged template review transition, runtime file inventory and byte pins before creating the outer/receiver/delivery files. All outputs remain NOT_RUN / NOT_EXECUTED.
+ 
+-    go build ./... && go vet ./... && go test -count=1 -timeout 5m ./...
+-    go test -tags=test_state_path_env -count=1 -timeout 5m ./internal/api/ ./internal/cli/
++The original Python launcher's run-name-derived parent files are fresh because run_name is full-final-v2. No fifth launcher transformation, new process waiter, new native owner or broader cleanup route was added.
+ 
+-The config keeps 14 migration roots, 2 canonical controls, original API stderr 3 and extra CLI stderr 3 in each mode: 44 required observations. There is no sharding, selector, deadline increase or qualification inherited from producer/focused results. Marked incoming CLI and unmarked tagged native Product roles remain separate. SourceEpoch comes from the independently received full Source producer; no fixture is relabelled.
++## Scope and verification
+ 
+-r8\full-final, o8, runtime-final-bound-v1 and runtime-final-prepared-v1 are the previously selected fresh scopes. The binder carries no current full-PASS claim. Root must receive the actual full original owners and ledgers before reporting qualification.
++v1-v2-delta.patch reconstructs each changed existing file from its pinned predecessor. semantic-change-inventory.json records old/new pins and the exact tuple-binding addition. Static comparison confirmed receive(), inputs(), delivery() and all helper functions are unchanged after only the named operand substitutions; main() adds tuple initialization/validation. All closure, 5m/5s, same-image, original handle/IO and 22-roots-per-mode conditions remain unchanged.
+ 
+-Author verification is source/DATA review and exact remote readback only; no binder, generated cache code, runtime, native command or test was executed by the author. This private operational candidate uses exact paths; publication must use the existing transparent role-template renderer, preserving original byte hashes.
++No binder, preparer, runtime, native command or tests have been executed for this candidate. Root must independently verify the actual final tuple and all generated pins. The old candidates, held full-run payloads, Source and caches remain untouched.

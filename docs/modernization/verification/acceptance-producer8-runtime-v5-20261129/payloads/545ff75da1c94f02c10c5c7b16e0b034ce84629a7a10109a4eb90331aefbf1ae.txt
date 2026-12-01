@@ -1,0 +1,25 @@
+# Two reviewed supervisor flock owners
+
+**PROPOSED_ONLY_NOT_APPLIED_NOT_TESTED.** This is a two-row followup to the frozen Secrets ownership-test postimage. It changes one test file and no production function, matcher, AST traversal, assertion, importer-cache code, timeout or acceptance requirement.
+
+## Exact scope
+
+The accepted stage68 diagnostic stopped at the first missing owner, `AcquireSupervisorLockQuietObserved`. Independent review of the complete fixed public supervisor lock source found a second real constructor in `ReadOccupiedSupervisorLockOwner/func-lit#1`. Both constructors predate this followup. The root reviewed and authorized exactly these two census entries, each with a count of one.
+
+The public source at commit `ac5fc23b75963c1b5a28294cbda5bdb90db8d893` has five actual `flock.New` calls. Three already occur in the parent reviewed map: `AcquireSupervisorLock`, `AcquireSupervisorLockQuiet`, and `SupervisorRunningUnderStateDir/func-lit#1`. This file adds the two missing owners; the map grows from 27 to 29 rows. These are explicit reviewed owners, not a generic exemption. The complete five-call mapping and exact source fingerprint are in `source-provenance.json`.
+
+## Original ownership and release
+
+The observed quiet acquisition preserves the same original owner on an attempted partial failure, never writes the owner sidecar, validates path/acquisition generation before use, and returns the original `ReleaseObserved` result through `ReleaseQuietObserved`. Completion, pending state, allocated-file closure and generation checks remain unchanged. Its legacy `Release()` wrapper still discards the returned error; this proposal does not grant closure through that wrapper.
+
+The occupied-owner diagnostic opens its original probe read-only. The existing shared probe propagates acquisition errors and, if it acquired the lock, propagates the original Unlock error. A busy result reads owner metadata; repeated PID and birth values remain hints until the peer proves identity. No PID probe was performed by this author.
+
+The separate state-file observed lease uses its existing Borrow/CloseObserved protocol; it is not a replacement quiet-lock receipt. Poison-map state, a census count, or a legacy Unlock return does not independently prove native handle closure. No native/full completion is claimed here.
+
+## Reproducibility and verification boundary
+
+The parent source is exactly 18,289 bytes / `0f100bffe5b6b6174eee06132bfd7246874ab6b9ab32476d237fc605cd02872c`. The complete new postimage and the patch restore that parent byte-for-byte in reverse. The edit is one insertion containing exactly two rows. All other bytes, including the 14-case AST fixture matrix, existing assertions and per-invocation importer cache, are preserved. No new test root is introduced.
+
+Stage68 remains FAIL/CLOSED. Its 30.40-second cold ownership-inventory observation is not a speedup measurement. The candidate does not reclassify the unrelated missing private namespace binding, strict fixture parent-DACL failure or gofmt diagnostic. Focused/default/tagged and full validation belong to a later original root-owned execution.
+
+No Go, Git, native process, AST execution, compilation, application or tests were run while preparing this DATA candidate. Working Source13, held Source12/r12, caches and images were not read. The frozen evidence inventory v2 was not changed.

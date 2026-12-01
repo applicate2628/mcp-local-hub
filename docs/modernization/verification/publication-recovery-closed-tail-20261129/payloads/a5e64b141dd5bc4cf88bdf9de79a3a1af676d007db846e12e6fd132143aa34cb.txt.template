@@ -1,0 +1,23 @@
+{
+  "full_acceptance_qualified": false,
+  "native_execution": false,
+  "plan": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v4\\final-product-helper-inputs-v4-plan.json",
+    "sha256": "9adf5b877c7cd92f56d7f9e262b22aa967e0329ebe86bc83057cd96fc01611fb"
+  },
+  "planned_input_files": 4935,
+  "producer_results_received": false,
+  "publisher_snapshot_sha256": "6e5c7f97ea72e6bcf42011f06320078509568a783e9c311135a6f34354cc3ecc",
+  "publisher_source_epoch": "fb95ef6ccfe6ffc314d0d6fe178908f80045eeac69b8f5e9b49383261173a4ef",
+  "receiver": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v4\\receive_final_producer_data.ps1",
+    "sha256": "e83dee83da75dd6e1d75e40cc1afa696dd8358c0fe90d7bcab8f57f70c8dd413"
+  },
+  "schema": "final-producer-receiver-binding-v1",
+  "source_commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+  "source_epoch_algorithm_path": "internal/binaryadmission/source_epoch.go",
+  "source_epoch_algorithm_sha256": "708fd75b5373c5e15a3e7586bc6b83b6ec3c71c2e9f53e13c372130c108d1e7b",
+  "source_file_count": 4891,
+  "source_tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+  "status": "PREPARED_NOT_EXECUTED"
+}

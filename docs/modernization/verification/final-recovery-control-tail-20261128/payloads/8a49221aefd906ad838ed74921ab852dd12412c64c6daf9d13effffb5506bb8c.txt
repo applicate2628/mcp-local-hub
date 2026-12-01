@@ -1,0 +1,230 @@
+{
+  "schema": "portable-prespawn-fixtures-candidate-v1",
+  "status": "DATA_CANDIDATE_NOT_EXECUTED",
+  "source_relative_path": "internal/cli/supervise_prespawn_binary_gate_test.go",
+  "preimage": {
+    "bytes": 32663,
+    "sha256": "5e3a6517a9fed3a329cea60d12915965720b37c2bb6a865880d3c0c05ed48feb",
+    "source_read_context": {
+      "commit": "a611d03773a905f5d61a89ae1afeb15f1702a2e2",
+      "tree": "f59cdd6c253bce93082fff77044c664c41fc1eca",
+      "qualification": "root-authorized safe worktree; exact file bytes independently hash matched"
+    }
+  },
+  "afterimage": {
+    "path": "supervise_prespawn_binary_gate_test.go.txt",
+    "bytes": 32726,
+    "sha256": "6b3f7f4e82dc9047c2b0462178970ecf5e6ba2a97d8a277a706aea26ad5ed392"
+  },
+  "delta": {
+    "template_path": "source-delta.patch.template",
+    "template_bytes": 3297,
+    "template_sha256": "ca758e3d1afd71aeec8a4aa0994a2fb3389ce6168c4ae287a3f91615eaeb03e7",
+    "reconstructed_patch_bytes": 3195,
+    "reconstructed_patch_sha256": "5a3fc81314adee8f7b5cc4eb76a7f82be1065c4fb90aa3986115a6b450986535",
+    "hunks": 7,
+    "removed_lines": 7,
+    "added_lines": 8,
+    "template_is_directly_applicable": false,
+    "old_values_embedded_or_encoded": false,
+    "substitutions": [
+      {
+        "role": "prespawn_missing_windows_fixture",
+        "marker": "@@RECOVERY_PRESPAWN_MISSING_WINDOWS_FIXTURE@@",
+        "occurrences": 4,
+        "original_utf8_bytes": 34,
+        "original_sha256": "01597905f39163c69296a1c714c7b96f9ea01a5f1cec1b3bd844189fbc9fc4bb",
+        "public_before_lines": [
+          342,
+          419,
+          456,
+          638
+        ],
+        "afterimage_lines": [
+          349,
+          426,
+          463,
+          645
+        ],
+        "public_before_lexical_ranges": [
+          {
+            "line": 342,
+            "column_start_0": 44,
+            "column_end_exclusive_0": 78
+          },
+          {
+            "line": 419,
+            "column_start_0": 12,
+            "column_end_exclusive_0": 46
+          },
+          {
+            "line": 456,
+            "column_start_0": 14,
+            "column_end_exclusive_0": 48
+          },
+          {
+            "line": 638,
+            "column_start_0": 19,
+            "column_end_exclusive_0": 53
+          }
+        ],
+        "afterimage_lexical_ranges": [
+          {
+            "line": 349,
+            "column_start_0": 44,
+            "column_end_exclusive_0": 78
+          },
+          {
+            "line": 426,
+            "column_start_0": 12,
+            "column_end_exclusive_0": 46
+          },
+          {
+            "line": 463,
+            "column_start_0": 14,
+            "column_end_exclusive_0": 48
+          },
+          {
+            "line": 645,
+            "column_start_0": 19,
+            "column_end_exclusive_0": 53
+          }
+        ],
+        "unchanged_from_public_beforeimage": true
+      },
+      {
+        "role": "prespawn_hostile_unix_fixture",
+        "marker": "@@RECOVERY_PRESPAWN_HOSTILE_UNIX_FIXTURE@@",
+        "occurrences": 1,
+        "original_utf8_bytes": 30,
+        "original_sha256": "d85543097ab57e54c3e31a261f17b900710ce20d157d857f370d5f01b918a415",
+        "public_before_lines": [
+          513
+        ],
+        "afterimage_lines": [
+          520
+        ],
+        "public_before_lexical_ranges": [
+          {
+            "line": 513,
+            "column_start_0": 14,
+            "column_end_exclusive_0": 44
+          }
+        ],
+        "afterimage_lexical_ranges": [
+          {
+            "line": 520,
+            "column_start_0": 14,
+            "column_end_exclusive_0": 44
+          }
+        ],
+        "unchanged_from_public_beforeimage": true
+      },
+      {
+        "role": "prespawn_hold_windows_fixture",
+        "marker": "@@RECOVERY_PRESPAWN_HOLD_WINDOWS_FIXTURE@@",
+        "occurrences": 2,
+        "original_utf8_bytes": 19,
+        "original_sha256": "6a6bbc1bc43ca276e22701fd207e467ee7ad91d3a6af07a810683bb7541d5462",
+        "public_before_lines": [
+          539,
+          545
+        ],
+        "afterimage_lines": [
+          546,
+          552
+        ],
+        "public_before_lexical_ranges": [
+          {
+            "line": 539,
+            "column_start_0": 23,
+            "column_end_exclusive_0": 42
+          },
+          {
+            "line": 545,
+            "column_start_0": 71,
+            "column_end_exclusive_0": 90
+          }
+        ],
+        "afterimage_lexical_ranges": [
+          {
+            "line": 546,
+            "column_start_0": 23,
+            "column_end_exclusive_0": 42
+          },
+          {
+            "line": 552,
+            "column_start_0": 71,
+            "column_end_exclusive_0": 90
+          }
+        ],
+        "unchanged_from_public_beforeimage": true
+      }
+    ]
+  },
+  "prior_public_provenance": {
+    "before": {
+      "public_commit": "5ad374eb60cadb8ad56ea167e3fb06edb44bdc18",
+      "relative_path": "internal/cli/supervise_prespawn_binary_gate_test.go",
+      "public_blob": "9d4a403e4d45794681a960ba357301506ef652eb",
+      "public_url": "https://github.com/applicate2628/mcp-local-hub/blob/5ad374eb60cadb8ad56ea167e3fb06edb44bdc18/internal/cli/supervise_prespawn_binary_gate_test.go",
+      "blob_api_url": "https://api.github.com/repos/applicate2628/mcp-local-hub/git/blobs/9d4a403e4d45794681a960ba357301506ef652eb",
+      "bytes": 32425,
+      "sha256": "e6f4c4f1304f8d29064e034694155bf378cd248ce7ebc25f6be8e3707a777acc",
+      "whole_blob_fetched_and_sha256_verified": true
+    },
+    "corrected_afterimage_template": {
+      "path": "payloads/5e3a6517a9fed3a329cea60d12915965720b37c2bb6a865880d3c0c05ed48feb.txt.template",
+      "bytes": 32765,
+      "sha256": "2228acf2690b9fb7472c9ad9af5805cb08f009dda006a8c9406a34b14a61fb7a"
+    },
+    "note": "The public before blob predates the already-preserved FIFO barrier change. The candidate patch applies only to the 32663-byte preimage pin above, not to that earlier public blob."
+  },
+  "changed_roots": [
+    "TestClassifySpawnPath_UnavailableVolumeIsNotAMissingFile",
+    "TestDeriveFleetWideSpawnHold",
+    "TestPrintSpawnHoldNotice",
+    "TestSupervisorStatusDaemons_EmitsSpawnHoldWireFields"
+  ],
+  "semantic_checks": {
+    "classifier": "Same C volume and supplied stat function; POSIX arm unchanged.",
+    "aggregation": "The same absent path is used in all three rows and expected output; mixed-path inequality unchanged.",
+    "notice": "ESC, BEL, suffix evil and terminal-control assertions unchanged; the same workspace variable feeds row and assertion.",
+    "wire_fields": "Same hardened state root, real intent write/read, tracker state, exact wire keys and absent-key assertions.",
+    "missing_children_created": false,
+    "new_temp_directories": 3,
+    "new_native_children": false,
+    "production_source_changed": false,
+    "imports_changed": false,
+    "root_test_names_changed": false
+  },
+  "verification": {
+    "before_sha256_matched": true,
+    "template_reverse_reconstructs_exact_patch": true,
+    "patch_applies_in_memory_to_exact_afterimage": true,
+    "all_three_old_literal_values_absent_in_afterimage": true,
+    "source_or_git_modified": false,
+    "go_build_or_test_executed": false,
+    "gofmt_executed": false,
+    "native_publication_scan_executed": false,
+    "full_acceptance": "NOT_FULLY_QUALIFIED"
+  },
+  "future_test_scope": {
+    "preferred": "Retain the existing 12-command producer and strict producer-to-full cache handoff; observe these four roots in both required complete test modes. A focused follow-up is optional only after closed full execution if a concrete need remains.",
+    "focused_roots": [
+      "TestClassifySpawnPath_UnavailableVolumeIsNotAMissingFile",
+      "TestDeriveFleetWideSpawnHold",
+      "TestPrintSpawnHoldNotice",
+      "TestSupervisorStatusDaemons_EmitsSpawnHoldWireFields"
+    ],
+    "focused_selector": "^(TestClassifySpawnPath_UnavailableVolumeIsNotAMissingFile|TestDeriveFleetWideSpawnHold|TestPrintSpawnHoldNotice|TestSupervisorStatusDaemons_EmitsSpawnHoldWireFields)$",
+    "package": "./internal/cli/",
+    "modes": [
+      "default",
+      "test_state_path_env"
+    ],
+    "timeout": "5m",
+    "closed_cache_required": true,
+    "ambient_helper_optins": false
+  }
+}

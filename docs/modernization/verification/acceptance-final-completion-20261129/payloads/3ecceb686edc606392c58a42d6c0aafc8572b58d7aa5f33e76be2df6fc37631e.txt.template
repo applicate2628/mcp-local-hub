@@ -1,0 +1,306 @@
+{
+  "schema": "runtime-producer7-candidate-author-data-readback-v1",
+  "status": "TEXT_SIZE_SET_AND_EXACT_DELTA_MATCH",
+  "completed_utc": "2026-11-29 03:13:42 UTC",
+  "candidate_roots": [
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v7",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-data-binder-v6"
+  ],
+  "manifests": [
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v7\\artifact-manifest.json",
+      "bytes": 4403,
+      "sha256": "85752001c63933f72238ee81b1602288d0b4e75e74ea504e7d3067dca5ec1b2c"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-data-binder-v6\\artifact-manifest.json",
+      "bytes": 1452,
+      "sha256": "036b49e582ef2a6bf81cfacb5315a37606961af6bf891865a3832d39b36c2cea"
+    }
+  ],
+  "checked_file_count": 17,
+  "total_candidate_bytes": 219236,
+  "actual_text_checks": 17,
+  "actual_size_checks": 17,
+  "actual_directory_set_checks": 2,
+  "members": [
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v7\\prepare_final_runtime.py",
+      "bytes": 16119,
+      "sha256_of_received_text": "6ca93f9f4d09893dca35b91d5e27e715f3f6d9979215405342a050cd1dea7b1f",
+      "actual_get_file_info_size": 16119,
+      "text_matches": true,
+      "size_matches": true
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v7\\copy_closed_final_caches.py.in",
+      "bytes": 13059,
+      "sha256_of_received_text": "d7c847e5c29a83066799ebb9425b7a95b540a4e7d44e4621d31a5c706adfaa03",
+      "actual_get_file_info_size": 13059,
+      "text_matches": true,
+      "size_matches": true
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v7\\runtime-inputs.template.json",
+      "bytes": 14631,
+      "sha256_of_received_text": "601d5c799afab927cfeb22d79805c8f61e70890065526a78432a0c4301ffdb29",
+      "actual_get_file_info_size": 14631,
+      "text_matches": true,
+      "size_matches": true
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v7\\templates-manifest.candidate.json",
+      "bytes": 3099,
+      "sha256_of_received_text": "53e4edaa76ffe7b36ba1e6a27545d90d09558b905ca0e2ae7992a6e56d0e5884",
+      "actual_get_file_info_size": 3099,
+      "text_matches": true,
+      "size_matches": true
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v7\\driver_successor.py.in",
+      "bytes": 38942,
+      "sha256_of_received_text": "3d7d6d1897ad53d28cb2a944d766044c6b6dab961eff78254c4f1b05065bf5fc",
+      "actual_get_file_info_size": 38942,
+      "text_matches": true,
+      "size_matches": true
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v7\\launch_full_final_original.ps1.in",
+      "bytes": 3753,
+      "sha256_of_received_text": "e93d0d66435d5ca51d6ebb78c926aa93b4a74c70703d6f54b43e412a77368b30",
+      "actual_get_file_info_size": 3753,
+      "text_matches": true,
+      "size_matches": true
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v7\\receive_full_final_closed.py.in",
+      "bytes": 57693,
+      "sha256_of_received_text": "1ab1ec89780c4f206ebe4d69dc29d400cdc1389d1cbe5e90a6c77a9c5e710272",
+      "actual_get_file_info_size": 57693,
+      "text_matches": true,
+      "size_matches": true
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v7\\v6-v7-delta.patch",
+      "bytes": 16220,
+      "sha256_of_received_text": "ed361bc7bddd513f1adc78df6259c17d4e14b74bd8d309057fd2aadfeceb0055",
+      "actual_get_file_info_size": 16220,
+      "text_matches": true,
+      "size_matches": true
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v7\\semantic-change-inventory.json",
+      "bytes": 11909,
+      "sha256_of_received_text": "6f5a9505c0998b0a6d184e8b2e779475888bbcd28e9863b80930b7bf3a1afa75",
+      "actual_get_file_info_size": 11909,
+      "text_matches": true,
+      "size_matches": true
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v7\\README.md",
+      "bytes": 4079,
+      "sha256_of_received_text": "636d72a2ccf6130b7eb19021c6ecd1d3127220cfeb9d0965b3943d0e7af46a73",
+      "actual_get_file_info_size": 4079,
+      "text_matches": true,
+      "size_matches": true
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v7\\artifact-manifest.json",
+      "bytes": 4403,
+      "sha256_of_received_text": "85752001c63933f72238ee81b1602288d0b4e75e74ea504e7d3067dca5ec1b2c",
+      "actual_get_file_info_size": 4403,
+      "text_matches": true,
+      "size_matches": true
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-data-binder-v6\\bind_final_runtime_data.py",
+      "bytes": 19236,
+      "sha256_of_received_text": "e90f5727f0fffc8aeac7a7c7715cc1a2f92644a8281c0f3eef33db4ec61320a1",
+      "actual_get_file_info_size": 19236,
+      "text_matches": true,
+      "size_matches": true
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-data-binder-v6\\runtime-binding-request.template.json",
+      "bytes": 1110,
+      "sha256_of_received_text": "8b74cd2aa8ec52d9e1fe938d71e3b1f155300a93a21fc8abaabab6be645ff719",
+      "actual_get_file_info_size": 1110,
+      "text_matches": true,
+      "size_matches": true
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-data-binder-v6\\v5-v6-delta.patch",
+      "bytes": 4113,
+      "sha256_of_received_text": "e217e19ce4dceb01df656f67de5ff27241b1224b65351cfa4cfaf6273f77a527",
+      "actual_get_file_info_size": 4113,
+      "text_matches": true,
+      "size_matches": true
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-data-binder-v6\\semantic-change-inventory.json",
+      "bytes": 5223,
+      "sha256_of_received_text": "367d6d5347f06360b752818f723eeae522812adc7c3e7e55310fca7a700bd62e",
+      "actual_get_file_info_size": 5223,
+      "text_matches": true,
+      "size_matches": true
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-data-binder-v6\\README.md",
+      "bytes": 4195,
+      "sha256_of_received_text": "dacbc72c916c86693e09a2d98b4fed7e2f2934c1200187bc202902d4707e33dc",
+      "actual_get_file_info_size": 4195,
+      "text_matches": true,
+      "size_matches": true
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-data-binder-v6\\artifact-manifest.json",
+      "bytes": 1452,
+      "sha256_of_received_text": "036b49e582ef2a6bf81cfacb5315a37606961af6bf891865a3832d39b36c2cea",
+      "actual_get_file_info_size": 1452,
+      "text_matches": true,
+      "size_matches": true
+    }
+  ],
+  "directory_sets": [
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v7",
+      "files": [
+        "README.md",
+        "artifact-manifest.json",
+        "copy_closed_final_caches.py.in",
+        "driver_successor.py.in",
+        "launch_full_final_original.ps1.in",
+        "prepare_final_runtime.py",
+        "receive_full_final_closed.py.in",
+        "runtime-inputs.template.json",
+        "semantic-change-inventory.json",
+        "templates-manifest.candidate.json",
+        "v6-v7-delta.patch"
+      ],
+      "count": 11,
+      "matches": true
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-data-binder-v6",
+      "files": [
+        "README.md",
+        "artifact-manifest.json",
+        "bind_final_runtime_data.py",
+        "runtime-binding-request.template.json",
+        "semantic-change-inventory.json",
+        "v5-v6-delta.patch"
+      ],
+      "count": 6,
+      "matches": true
+    }
+  ],
+  "exact_delta": {
+    "changed_operative_files": 6,
+    "replacement_rules": 14,
+    "replacement_occurrences": 58,
+    "unified_hunks": 14,
+    "received_text_forward_reverse_checks": [
+      {
+        "candidate": "runtime-final-candidate-v7",
+        "path": "prepare_final_runtime.py",
+        "hunks": 1,
+        "forward_reproduces_received": true,
+        "reverse_restores_base": true
+      },
+      {
+        "candidate": "runtime-final-candidate-v7",
+        "path": "copy_closed_final_caches.py.in",
+        "hunks": 1,
+        "forward_reproduces_received": true,
+        "reverse_restores_base": true
+      },
+      {
+        "candidate": "runtime-final-candidate-v7",
+        "path": "runtime-inputs.template.json",
+        "hunks": 6,
+        "forward_reproduces_received": true,
+        "reverse_restores_base": true
+      },
+      {
+        "candidate": "runtime-final-candidate-v7",
+        "path": "templates-manifest.candidate.json",
+        "hunks": 1,
+        "forward_reproduces_received": true,
+        "reverse_restores_base": true
+      },
+      {
+        "candidate": "runtime-final-data-binder-v6",
+        "path": "bind_final_runtime_data.py",
+        "hunks": 4,
+        "forward_reproduces_received": true,
+        "reverse_restores_base": true
+      },
+      {
+        "candidate": "runtime-final-data-binder-v6",
+        "path": "runtime-binding-request.template.json",
+        "hunks": 1,
+        "forward_reproduces_received": true,
+        "reverse_restores_base": true
+      }
+    ],
+    "all_other_code_bytes_preserved": true
+  },
+  "dependent_pins": {
+    "binder_candidate_sha256": "85752001c63933f72238ee81b1602288d0b4e75e74ea504e7d3067dca5ec1b2c",
+    "driver_template": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v7\\driver_successor.py.in",
+      "sha256": "3d7d6d1897ad53d28cb2a944d766044c6b6dab961eff78254c4f1b05065bf5fc"
+    },
+    "driver_bytes": 38942,
+    "binder_candidate_pin_matches_actual_received_manifest": true,
+    "driver_path_and_sha_match_actual_received_file": true,
+    "acceptance_contract_is_hardcoded": false,
+    "acceptance_contract_flow": "The unchanged binder receive function carries actual producer plan.input_files pins into known. No future producer pin was filled."
+  },
+  "preserved": {
+    "source_dir": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src11",
+    "source_commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+    "source_tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+    "source_file_count": 4891,
+    "source_identity_basis": "Preserved frozen parent template target, clarified by root; not a Source measurement by this author.",
+    "source_freeze_group": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v3",
+    "full_owner": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4",
+    "short_temp_parent": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\p0",
+    "runtime_bound": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v4",
+    "runtime_prepared": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v4",
+    "early_path_limit": 31,
+    "mandatory_observations": 44,
+    "test_timeout": "5m",
+    "full_outer_seconds": 7200,
+    "actual_request_null_sha_fields": 5,
+    "negative_v5_unchanged": true
+  },
+  "measurement_scope": {
+    "size": "Actual get_file_info size for every saved file.",
+    "sha256": "Computed in memory from complete read_file text, restoring its omitted terminal LF where required; not independent native raw-byte hashing.",
+    "file_set": "Actual depth=1 list_directory for exactly the two new candidate roots; no additional entries.",
+    "syntax_or_runtime_execution": false,
+    "root_actual_byte_review_still_required": true
+  },
+  "execution": {
+    "python_powershell_ast_or_runtime_import": false,
+    "binding_preparation_delivery": false,
+    "native_commands_started": 0,
+    "source_cache_images_raw_or_old_producer_payload_reads": false,
+    "full_or_negative_run_started": false,
+    "source_or_existing_candidate_mutation": false
+  },
+  "resources": {
+    "created_candidates_only": true,
+    "readback_record_is_separate_from_manifest_sets": true,
+    "temporary_or_disposable_files_created": false,
+    "original_owners_modified": false
+  },
+  "qualification": {
+    "producer7_pass_claimed": false,
+    "full_pass_claimed": false,
+    "negative_pass_claimed": false,
+    "cache_handoff_issued": false,
+    "actual_future_producer_pins_filled": false
+  }
+}

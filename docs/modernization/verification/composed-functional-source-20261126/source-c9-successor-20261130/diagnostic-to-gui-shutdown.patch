@@ -1,0 +1,191 @@
+diff --git a/internal/gui/hub_listener.go b/internal/gui/hub_listener.go
+index 52d23523c9582669757964bafa5e6524ac996318..702d3e3d060d278c4b69b4781ed7d5fc3f9a00a4 100644
+--- a/internal/gui/hub_listener.go
++++ b/internal/gui/hub_listener.go
+@@ -742,0 +743,6 @@ func ShutdownHubListener(parentCtx context.Context, c *HubListenerComponents) {
++	_ = shutdownHubListenerObserved(parentCtx, c)
++}
++
++// shutdownHubListenerObserved preserves the transport outcome for Server's
++// terminal return while the existing restart callback keeps its void signature.
++func shutdownHubListenerObserved(parentCtx context.Context, c *HubListenerComponents) error {
+@@ -744 +750 @@ func ShutdownHubListener(parentCtx context.Context, c *HubListenerComponents) {
+-		return
++		return nil
+@@ -749 +755 @@ func ShutdownHubListener(parentCtx context.Context, c *HubListenerComponents) {
+-	c.listener.Shutdown(parentCtx)
++	return c.listener.ShutdownObserved(parentCtx)
+diff --git a/internal/gui/hub_shutdown_outcome_test.go b/internal/gui/hub_shutdown_outcome_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..0e3fa2122ce085a8f9528a1033580230fd33cf2a
+--- /dev/null
++++ b/internal/gui/hub_shutdown_outcome_test.go
+@@ -0,0 +1,139 @@
++package gui
++
++import (
++	"context"
++	"errors"
++	"fmt"
++	"net"
++	"net/http"
++	"os"
++	"testing"
++	"time"
++
++	"mcp-local-hub/internal/api"
++	"mcp-local-hub/internal/api/apitest"
++)
++
++// The error comes from a real ordinary Hub's failed token cleanup, not an
++// injected Server return. All three terminal Server paths must preserve it.
++func TestServerReturnsOrdinaryHubShutdownOutcome(t *testing.T) {
++	serveFailure := errors.New("fixture GUI serve failure")
++	for _, tc := range []struct {
++		name     string
++		failHub  bool
++		serveErr error
++	}{
++		{name: "clean cancellation"},
++		{name: "hub failure on cancellation", failHub: true},
++		{name: "hub failure on server closed", failHub: true, serveErr: http.ErrServerClosed},
++		{name: "hub and serve failures", failHub: true, serveErr: serveFailure},
++	} {
++		t.Run(tc.name, func(t *testing.T) {
++			state := apitest.HardenedTempDir(t)
++			t.Cleanup(api.SetDaemonStateRootForTest(state))
++			t.Setenv("MCPHUB_STATE_DIR_OVERRIDE", state)
++			t.Setenv("MCPHUB_MANIFEST_DIR_OVERRIDE", t.TempDir())
++			resetResolverSnapshot(t)
++			t.Cleanup(func() { api.PublishResolverSnapshot(nil) })
++			startReadySupervisorFixture(t, state, nil)
++
++			hubContext, cancelHub := context.WithCancel(t.Context())
++			defer cancelHub()
++			a := api.NewAPI()
++			a.HealthStatusFn = func(api.StatusOpts) ([]api.DaemonStatus, error) { return nil, nil }
++			hub, err := startHubMcpListener(hubContext, true, a)
++			if err != nil {
++				t.Fatal(err)
++			}
++			defer ShutdownHubListener(context.Background(), hub)
++			endpoint, err := api.LoadHubEndpoint()
++			if err != nil {
++				t.Fatal(err)
++			}
++			beforeToken, err := api.ReadHubMcpControlToken()
++			if err != nil {
++				t.Fatal(err)
++			}
++
++			if tc.failHub {
++				cancelled, cancel := context.WithCancel(context.Background())
++				cancel()
++				// Legacy shutdown retires memory before the cancelled lock
++				// acquisition and retains its first cleanup failure.
++				if err := hub.listener.ShutdownObserved(cancelled); !errors.Is(err, context.Canceled) {
++					t.Fatalf("ordinary Hub cleanup cause = %v", err)
++				}
++				token, err := api.ReadHubMcpControlToken()
++				if err != nil || token != beforeToken {
++					t.Fatalf("failed cleanup did not retain this fixture's leaf: %v", err)
++				}
++			}
++
++			s := NewServer(Config{})
++			// Reuse the actual already-created ordinary component. Do not
++			// create a second Hub or introduce a shutdown-error test seam.
++			s.hubEndpointGateFn = func(*api.API) bool { return false }
++			s.hubMcpComp.Store(hub)
++			serverContext, stopServer := context.WithCancel(context.Background())
++			defer stopServer()
++			serveErrors := make(chan error, 1)
++			if tc.serveErr != nil {
++				serveErrors <- tc.serveErr
++			} else {
++				stopServer()
++			}
++			err = s.runActivatedGUIListener(serverContext, serveErrors)
++			// Join the existing sync.Once advisory before fixture state restoration.
++			detectSeparateProcessOnce(s)
++			if tc.failHub && !errors.Is(err, context.Canceled) {
++				t.Errorf("Server discarded ordinary Hub cleanup failure: %v", err)
++			}
++			if !tc.failHub && err != nil {
++				t.Errorf("clean shutdown = %v", err)
++			}
++			if tc.serveErr == serveFailure && !errors.Is(err, serveFailure) {
++				t.Errorf("Server discarded original serve failure: %v", err)
++			}
++
++			expectedEndpoint := endpoint
++			if tc.failHub {
++				token, err := api.ReadHubMcpControlToken()
++				if err != nil || token != beforeToken {
++					t.Fatalf("receiving the error rewrote the retained leaf: %v", err)
++				}
++				// Recover through the existing Product startup/owned shutdown
++				// path. Never retry the retired handler across a new generation.
++				replacement, err := startHubMcpListener(hubContext, true, a)
++				if err != nil {
++					t.Fatal(err)
++				}
++				defer ShutdownHubListener(context.Background(), replacement)
++				replacementEndpoint := replacement.listener.Endpoint()
++				if replacementEndpoint.Port != endpoint.Port || replacementEndpoint.InstanceID != endpoint.InstanceID {
++					t.Fatal("ordinary replacement changed persistent route identity")
++				}
++				// PID and StartedAt legitimately belong to the new accepted bind.
++				expectedEndpoint = replacementEndpoint
++				currentToken, err := api.ReadHubMcpControlToken()
++				if err != nil || currentToken == beforeToken {
++					t.Fatalf("new ordinary Hub did not replace the fixture's stale generation: %v", err)
++				}
++				ShutdownHubListener(context.Background(), replacement)
++			}
++			if _, err := api.ReadHubMcpControlToken(); !errors.Is(err, os.ErrNotExist) {
++				t.Fatalf("owned normal shutdown did not remove its token: %v", err)
++			}
++			currentEndpoint, err := api.LoadHubEndpoint()
++			if err != nil || currentEndpoint != expectedEndpoint {
++				t.Fatalf("ordinary lifecycle changed saved endpoint: %v", err)
++			}
++			probeContext, cancelProbe := context.WithTimeout(context.Background(), time.Second)
++			defer cancelProbe()
++			conn, err := (&net.Dialer{}).DialContext(probeContext, "tcp", net.JoinHostPort("127.0.0.1", fmt.Sprint(endpoint.Port)))
++			if err == nil {
++				_ = conn.Close()
++				t.Fatal("owned shutdown left the Hub listener open")
++			}
++		})
++	}
++}
+diff --git a/internal/gui/server.go b/internal/gui/server.go
+index f51011e755534d1ad071165beb1c268f858d78a9..1e453954fa63fd17130e383f206dd6abb33803ea 100644
+--- a/internal/gui/server.go
++++ b/internal/gui/server.go
+@@ -513,0 +514 @@ type hubProducerShutdownBarrier struct {
++	shutdownErr  error
+@@ -558 +559 @@ func (b *hubProducerShutdownBarrier) publish(slot *atomic.Pointer[HubListenerCom
+-func (b *hubProducerShutdownBarrier) shutdown(ctx context.Context, slot *atomic.Pointer[HubListenerComponents]) {
++func (b *hubProducerShutdownBarrier) shutdown(ctx context.Context, slot *atomic.Pointer[HubListenerComponents]) error {
+@@ -583 +584 @@ func (b *hubProducerShutdownBarrier) shutdown(ctx context.Context, slot *atomic.
+-		ShutdownHubListener(ctx, slot.Swap(nil))
++		b.shutdownErr = shutdownHubListenerObserved(ctx, slot.Swap(nil))
+@@ -587,0 +589 @@ func (b *hubProducerShutdownBarrier) shutdown(ctx context.Context, slot *atomic.
++	return b.shutdownErr
+@@ -1224 +1226 @@ func (s *Server) runActivatedGUIListener(ctx context.Context, errCh <-chan error
+-		s.closeOwnHubListenerForRestart(hubCtx)
++		hubErr := s.hubProducerShutdown.shutdown(hubCtx, &s.hubMcpComp)
+@@ -1249 +1251 @@ func (s *Server) runActivatedGUIListener(ctx context.Context, errCh <-chan error
+-		return errors.Join(shutdownErr, settlementErr)
++		return errors.Join(hubErr, shutdownErr, settlementErr)
+@@ -1257 +1259 @@ func (s *Server) runActivatedGUIListener(ctx context.Context, errCh <-chan error
+-		s.closeOwnHubListenerForRestart(drainCtx)
++		hubErr := s.hubProducerShutdown.shutdown(drainCtx, &s.hubMcpComp)
+@@ -1269 +1271 @@ func (s *Server) runActivatedGUIListener(ctx context.Context, errCh <-chan error
+-			return settlementErr
++			return errors.Join(hubErr, guiDrainErr, settlementErr)
+@@ -1271 +1273 @@ func (s *Server) runActivatedGUIListener(ctx context.Context, errCh <-chan error
+-		return errors.Join(err, settlementErr)
++		return errors.Join(err, hubErr, guiDrainErr, settlementErr)

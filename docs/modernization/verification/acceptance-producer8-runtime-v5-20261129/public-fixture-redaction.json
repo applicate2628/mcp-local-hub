@@ -1,0 +1,222 @@
+{
+  "schema": "publication-view-public-fixture-redaction-v1",
+  "scope": "representation-only: do not publish raw test credential/path values",
+  "old_composite_manifest": {
+    "bytes": 121598,
+    "sha256": "2f55f66ec56e2f8f47792cd2b09a8807df26fa7fa6d41cc98f93a750ac7d4dcd"
+  },
+  "old_bindings": {
+    "bytes": 355325,
+    "sha256": "82523c5002f7b69ed75421450480acd81652ea9341d4ec6ff6f96af06b0dd856"
+  },
+  "new_bindings": {
+    "bytes": 361930,
+    "sha256": "207face114bba40b731b86163e3c77ddf211b5b86a3d716ec38fa7f977b75a7b"
+  },
+  "original_contracts_preserved": 416,
+  "unchanged_binding_rows": 411,
+  "affected_payloads": [
+    {
+      "path": "payloads/32a55e6642d05b79bcc29c2789bbdf4994254c8bde1f49254612a87bc614d337.txt.template",
+      "before": {
+        "bytes": 4575455,
+        "sha256": "82b895fd5d32587f781d4c3719ad3c585247e0db401ccf49ffdafa7dd10a24de"
+      },
+      "after": {
+        "bytes": 4575441,
+        "sha256": "6d603e4e3b80e7d022633361839371f51affea7c3ecbf5b6a658e65c3e645f9b"
+      },
+      "original_role_path": "r12/scoped-four/root-receiving.json",
+      "original": {
+        "bytes": 4567748,
+        "sha256": "32a55e6642d05b79bcc29c2789bbdf4994254c8bde1f49254612a87bc614d337"
+      },
+      "omitted_public_fixture_occurrences": 3,
+      "exact_original_reconstruction_verified": true
+    },
+    {
+      "path": "payloads/59a967107e8b2e26f3c424434969d7350d3d44d836506fb81ec3d27ce63b96af.txt.template",
+      "before": {
+        "bytes": 14202,
+        "sha256": "d2222882aa0b48ee4130b40936993ce60fc5c36c6f671822fdca4bfdb6f1982e"
+      },
+      "after": {
+        "bytes": 14188,
+        "sha256": "70e19abfd324b8eaa7939a8c50aee62c68fb40ede11eefdca2a53b623f870894"
+      },
+      "original_role_path": "r12/scoped-four/default-gui/captures/suite/stderr.txt",
+      "original": {
+        "bytes": 13190,
+        "sha256": "59a967107e8b2e26f3c424434969d7350d3d44d836506fb81ec3d27ce63b96af"
+      },
+      "omitted_public_fixture_occurrences": 3,
+      "exact_original_reconstruction_verified": true
+    },
+    {
+      "path": "payloads/64668013479b92d62ff97cf85073a784aa1af79b03ad45d4c93e24f02526887c.txt.template",
+      "before": {
+        "bytes": 14306,
+        "sha256": "a695f4fe16f61c9866dbd074c196c929c4cfd845bcd1df157c53f6cae5c6b9b8"
+      },
+      "after": {
+        "bytes": 14292,
+        "sha256": "c52640592f5acedcabe6f1203af81c62bbd410753535b0b8fd1a8d6f4bd593e0"
+      },
+      "original_role_path": "r12/scoped-four/default-gui/captures/suite-owner.stderr.txt",
+      "original": {
+        "bytes": 13294,
+        "sha256": "64668013479b92d62ff97cf85073a784aa1af79b03ad45d4c93e24f02526887c"
+      },
+      "omitted_public_fixture_occurrences": 3,
+      "exact_original_reconstruction_verified": true
+    },
+    {
+      "path": "payloads/9651552f70571e82c740892eb50aaa79340656b557bce8c77a4b5e11e621e786.go.txt",
+      "before": {
+        "bytes": 21752,
+        "sha256": "9651552f70571e82c740892eb50aaa79340656b557bce8c77a4b5e11e621e786"
+      },
+      "after": {
+        "bytes": 21828,
+        "sha256": "3226411af0c0e84dfcb2f275f845469d9bf0935055886394d5dad139a4aafafd"
+      },
+      "original_role_path": "source13/candidates/cleanup/internal/api/manifest_test_remote_test.go",
+      "original": {
+        "bytes": 21752,
+        "sha256": "9651552f70571e82c740892eb50aaa79340656b557bce8c77a4b5e11e621e786"
+      },
+      "omitted_public_fixture_occurrences": 5,
+      "exact_original_reconstruction_verified": true
+    },
+    {
+      "path": "payloads/afbaeefe732c5bd8a24ffd2d17bc3e169b379049b3de11f590588b1074959664.go.txt",
+      "before": {
+        "bytes": 21744,
+        "sha256": "afbaeefe732c5bd8a24ffd2d17bc3e169b379049b3de11f590588b1074959664"
+      },
+      "after": {
+        "bytes": 21820,
+        "sha256": "83d1ee6415a30d65aa981248e1dcf912bcc95796be4d13a50c613cee7964af11"
+      },
+      "original_role_path": "source13/followup-candidates/api-test-formatter/postimages/internal/api/manifest_test_remote_test.go",
+      "original": {
+        "bytes": 21744,
+        "sha256": "afbaeefe732c5bd8a24ffd2d17bc3e169b379049b3de11f590588b1074959664"
+      },
+      "omitted_public_fixture_occurrences": 5,
+      "exact_original_reconstruction_verified": true
+    }
+  ],
+  "public_fixture_roles": {
+    "public_test_fixture_1": {
+      "description": "Public test fixture omitted from archival DATA; obtain exact bytes from pinned public source only.",
+      "operator_value_required": true,
+      "representation_only": true,
+      "public_source": {
+        "commit": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+        "path": "internal/gui/catalog_manifest_get_test.go",
+        "blob_sha1": "ca6dfd361d7682563ce76a10947188e7ee7f78b3",
+        "source_pin": {
+          "bytes": 6325,
+          "sha256": "c1de2803efaf3bff838431ef29dcd943aebd32bde07b42444f7a9253713b2114"
+        },
+        "start_byte": 5051,
+        "end_byte_exclusive": 5113,
+        "line": 136
+      },
+      "value_pin": {
+        "bytes": 62,
+        "sha256": "9ababbb3e8c2fa2860dc72f581aaf83204e9d1a7afe871de5ca8d6151512e0e5"
+      }
+    },
+    "public_test_fixture_2": {
+      "description": "Public test fixture omitted from archival DATA; obtain exact bytes from pinned public source only.",
+      "operator_value_required": true,
+      "representation_only": true,
+      "public_source": {
+        "commit": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+        "path": "internal/api/register_test.go",
+        "blob_sha1": "abbc61e9b69c45a266b489f7044666392b6aac5d",
+        "source_pin": {
+          "bytes": 345681,
+          "sha256": "a84816a18def5f767cd2080de1b5bd96be332d3694ecc1efe390ed9665e536ae"
+        },
+        "start_byte": 165789,
+        "end_byte_exclusive": 165805,
+        "line": 4425
+      },
+      "value_pin": {
+        "bytes": 16,
+        "sha256": "42c842031e73fa74cb753b09101a15f4c0d7844be5f37bfa4af9b9ac435c6ca4"
+      }
+    },
+    "public_test_fixture_3": {
+      "description": "Public test fixture omitted from archival DATA; obtain exact bytes from pinned public source only.",
+      "operator_value_required": true,
+      "representation_only": true,
+      "public_source": {
+        "commit": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+        "path": "internal/gui/status_test.go",
+        "blob_sha1": "d5f5329baa3a062c573f4a038af4ed5abfa63647",
+        "source_pin": {
+          "bytes": 9171,
+          "sha256": "8c2fb1ee10870665366e1938c1fd5bc5714c7695cc3bfb3aefe31c17fec0f9ec"
+        },
+        "start_byte": 7025,
+        "end_byte_exclusive": 7063,
+        "line": 181
+      },
+      "value_pin": {
+        "bytes": 38,
+        "sha256": "d0abc130b2ca11d6b16d1ef69eb7a958362f44b1c54c4aa4220f7390e218b389"
+      }
+    },
+    "public_test_fixture_4": {
+      "description": "Public test fixture omitted from archival DATA; obtain exact bytes from pinned public source only.",
+      "operator_value_required": true,
+      "representation_only": true,
+      "public_source": {
+        "commit": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+        "path": "internal/api/manifest_test_remote_test.go",
+        "blob_sha1": "f95462ebd0846ff161e53ab5b3d3b821239e8d7c",
+        "source_pin": {
+          "bytes": 21473,
+          "sha256": "14412387e453256f6ab953c84d161dad777cc5fd1cc3e481ed932009d85cce74"
+        },
+        "start_byte": 2604,
+        "end_byte_exclusive": 2624,
+        "line": 75
+      },
+      "value_pin": {
+        "bytes": 20,
+        "sha256": "09a4acebc2963f63df27ff45ae5907ba70482c7b9c54e6a1116513a77d41f897"
+      }
+    },
+    "public_test_fixture_5": {
+      "description": "Public test fixture omitted from archival DATA; obtain exact bytes from pinned public source only.",
+      "operator_value_required": true,
+      "representation_only": true,
+      "public_source": {
+        "commit": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+        "path": "internal/api/manifest_test_remote_test.go",
+        "blob_sha1": "f95462ebd0846ff161e53ab5b3d3b821239e8d7c",
+        "source_pin": {
+          "bytes": 21473,
+          "sha256": "14412387e453256f6ab953c84d161dad777cc5fd1cc3e481ed932009d85cce74"
+        },
+        "start_byte": 4137,
+        "end_byte_exclusive": 4154,
+        "line": 103
+      },
+      "value_pin": {
+        "bytes": 17,
+        "sha256": "346957c60716bc823f5ee44c86a146dcb9163c4050e66130fd24ee07c70cbe23"
+      }
+    }
+  },
+  "original_test_and_capture_bytes_unchanged": true,
+  "exact_five_originals_reconstructed": true,
+  "actual_secret_or_host_values_embedded": false,
+  "gate_policy_changed": false,
+  "publication_authority": false
+}

@@ -1,0 +1,87 @@
+{
+  "schema": "two-exact-ram-subtrees-proposal-artifacts-v1",
+  "status": "PROPOSAL_ONLY_NOT_APPROVED_NOT_EXECUTED",
+  "files": [
+    {
+      "path": ".gitattributes",
+      "bytes": 8,
+      "sha256": "705fd4d6451a31d36b3df7de96f83f30ac976c9b4a6d1e51671d8e2f33e2d0da"
+    },
+    {
+      "path": "README.md",
+      "bytes": 7954,
+      "sha256": "de6ebc9463651aa4586b9170b4e95ec8efa17cb90529ac4069663c57d694b184"
+    },
+    {
+      "path": "boundary-inventory.json",
+      "bytes": 7721,
+      "sha256": "48c9fcc0d7abefa895c5be6b04eb9eb18d6b98a4d5f885f6f410191b88b35097"
+    },
+    {
+      "path": "scope-proposal.json",
+      "bytes": 3927,
+      "sha256": "e4efdded51cd8eca39eb107527e1acd1470254199507be3658c59c201ee600a2"
+    },
+    {
+      "path": "boundary-cases.json",
+      "bytes": 2370,
+      "sha256": "b22a37ad59297e286a547ca5968854c3d94ab8913fa49cb3d873cbe9fef61162"
+    },
+    {
+      "path": "source-delta.patch",
+      "bytes": 2438,
+      "sha256": "5bf48f681ddb9d0f42477de0ca09e3b2d150b02e4ec9bc621dd8e00beacc1a3c"
+    },
+    {
+      "path": "foreground-main_windows.go.txt",
+      "bytes": 31379,
+      "sha256": "42e85ac1af32c3cf7579b1f2d731affbe10ce8952a6b47a8c85f52e231ed45c4"
+    },
+    {
+      "path": "contained-main_windows.go.txt",
+      "bytes": 17614,
+      "sha256": "32a74e6981764d0a618bbf90cd602d2ca0446b76082effb6c1a718a0e0e669ff"
+    }
+  ],
+  "source_transforms": [
+    {
+      "role": "foreground",
+      "parent": {
+        "bytes": 31148,
+        "sha256": "df81efe01d5cdcdeaccb18b25814c9c1718c7ac2dca57311e6d6880117cdf9ea"
+      },
+      "proposal": {
+        "bytes": 31379,
+        "sha256": "42e85ac1af32c3cf7579b1f2d731affbe10ce8952a6b47a8c85f52e231ed45c4"
+      },
+      "status": "PROPOSED_NOT_APPROVED_NOT_COMPILED_NOT_EXECUTED"
+    },
+    {
+      "role": "contained",
+      "parent": {
+        "bytes": 17383,
+        "sha256": "59fa2cc432b887114497c3c6625731d4dcde207e38b412371eb5fa83b39ed8a9"
+      },
+      "proposal": {
+        "bytes": 17614,
+        "sha256": "32a74e6981764d0a618bbf90cd602d2ca0446b76082effb6c1a718a0e0e669ff"
+      },
+      "status": "PROPOSED_NOT_APPROVED_NOT_COMPILED_NOT_EXECUTED"
+    }
+  ],
+  "approval_required_before_application": true,
+  "approved_roots_proposed": [
+    "@@RECOVERY_FINAL_PROPOSED_RAM_RUN_ROOT_JSON@@",
+    "@@RECOVERY_FINAL_PROPOSED_RAM_TEMP_ROOT_JSON@@"
+  ],
+  "approved_D_work_area_unchanged": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@",
+  "native_publication_gate_changed": false,
+  "old_helpers_modified": false,
+  "source_or_held_payload_access": false,
+  "R_filesystem_access": false,
+  "native_commands_started": 0,
+  "compiled": false,
+  "executed": false,
+  "full_acceptance_granted": false,
+  "validation_scope": "Static pinned text and exact reverse delta only. Boundary behavior table is not an executed test result."
+}

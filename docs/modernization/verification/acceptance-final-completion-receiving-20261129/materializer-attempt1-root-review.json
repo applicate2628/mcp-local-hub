@@ -1,0 +1,204 @@
+{
+  "schema": "completion-materializer-root-review-v1",
+  "status": "EXACT_FROZEN_INVENTORY_ACCEPTED_FOR_DATA_MATERIALIZATION",
+  "inventory": {
+    "bytes": 933937,
+    "sha256": "ada27e0d8c541e6bbaf59f4eeb83f528e2c057d09c49cb3624f7c0e80c75fa24"
+  },
+  "candidate_manifest": {
+    "bytes": 2048,
+    "sha256": "21b5fc33aebfc96566a138b21872845f8d61e0e659145ee4c120020f444977c8"
+  },
+  "review": {
+    "status": "PASS",
+    "serialized_marker_values": 6,
+    "affected_public_refs": 4,
+    "all_parsed_data_unchanged": true,
+    "logical_rows": 516,
+    "materializer_inputs": 357,
+    "public_refs": 159,
+    "roles": 33,
+    "private_value_pins_exact": true,
+    "source_tuple_exact": true,
+    "removed_old_roots_acquired": 0,
+    "forbidden_payloads": 0,
+    "parent286_rows_exact": true,
+    "append140_rows_exact": true,
+    "first68_public_refs_exact": true,
+    "all159_public_refs_match_actual_pinned_DOCS_bindings": true,
+    "reference_qualification_inherited": false,
+    "new_inputs_all_have_explicit_pins": true,
+    "parent43_gate_objects_exact": true,
+    "new16_actual_gate_checks": [
+      {
+        "id": "source12-code-publication-static",
+        "pin": {
+          "bytes": 4342,
+          "sha256": "b4f400e58b12e0b64c6f39400190090c3946e3e8515830e615e2801b9b60518b"
+        },
+        "expected_fields": 9,
+        "typed_values_match": true
+      },
+      {
+        "id": "source12-commit25-preparation-static",
+        "pin": {
+          "bytes": 6276,
+          "sha256": "e480642d5a37d918a340ef00fab4fffeafd18c0f53e375e49b6eb1cdf2dba778"
+        },
+        "expected_fields": 14,
+        "typed_values_match": true
+      },
+      {
+        "id": "native-commit25-audit",
+        "pin": {
+          "bytes": 20306,
+          "sha256": "6c8b4e4f194c4302428a169f8555ea625931516dfe7e2dd1b1ccdaea15cc8239"
+        },
+        "expected_fields": 11,
+        "typed_values_match": true
+      },
+      {
+        "id": "native-original-root-cache-acceptance-commit-20261128-v25",
+        "pin": {
+          "bytes": 243,
+          "sha256": "176811536dbbcca07d633fef4d1696bd32cc7963e33c1e4cd40af83b02f4f9c9"
+        },
+        "expected_fields": 4,
+        "typed_values_match": true
+      },
+      {
+        "id": "source12-commit25-scoped-semantic",
+        "pin": {
+          "bytes": 5446,
+          "sha256": "d22a050c577f552c74712e86ed1bd05d92bc53509719a137e77582748ae30c56"
+        },
+        "expected_fields": 28,
+        "typed_values_match": true
+      },
+      {
+        "id": "source12-push19-preparation-static",
+        "pin": {
+          "bytes": 9757,
+          "sha256": "7c7ff7b9292004d969f462e715ef370915568889e65f650022c8e7fd9f9363de"
+        },
+        "expected_fields": 15,
+        "typed_values_match": true
+      },
+      {
+        "id": "native-push19-audit",
+        "pin": {
+          "bytes": 13149,
+          "sha256": "9d7760aa228f29189a3f9a17c7557a6c8adabe9670d8f950474eeec1a9a04773"
+        },
+        "expected_fields": 11,
+        "typed_values_match": true
+      },
+      {
+        "id": "native-original-root-cache-acceptance-push-20261128-v19",
+        "pin": {
+          "bytes": 243,
+          "sha256": "9d4f017d36b7e631ffcb3368958f701ec0e1d7c4c89849b01f212d4163378c00"
+        },
+        "expected_fields": 4,
+        "typed_values_match": true
+      },
+      {
+        "id": "source12-push19-scoped-semantic",
+        "pin": {
+          "bytes": 6672,
+          "sha256": "c938de652793f238c7b0caf2fd340b31a38ee074cdcd4714e7f5af5dbeceb8be"
+        },
+        "expected_fields": 30,
+        "typed_values_match": true
+      },
+      {
+        "id": "source12-public-code-readback",
+        "pin": {
+          "bytes": 4704,
+          "sha256": "f25fc67dc99731bc253604c15a3bf7b2ac1eb2ff054734459b14fc0a9159f732"
+        },
+        "expected_fields": 14,
+        "typed_values_match": true
+      },
+      {
+        "id": "source12-focused-commit-actions-static",
+        "pin": {
+          "bytes": 77122,
+          "sha256": "68ad28bcd03d33134f7a2ebe2fedf9f663bb3273dd7fcd25887405b9d254e5b9"
+        },
+        "expected_fields": 8,
+        "typed_values_match": true
+      },
+      {
+        "id": "source12-freezer-preparation-static",
+        "pin": {
+          "bytes": 5681,
+          "sha256": "8f7504c997d911e6a5be0ffadc438497af598dc508bcc1e1fb2dda108e500811"
+        },
+        "expected_fields": 17,
+        "typed_values_match": true
+      },
+      {
+        "id": "source12-freezer-original-data",
+        "pin": {
+          "bytes": 3248,
+          "sha256": "98c28c54e4e5175c8897b6180d9d41da0df48a4f912df79aa4c39f819bbddf60"
+        },
+        "expected_fields": 10,
+        "typed_values_match": true
+      },
+      {
+        "id": "source12-final-source-metadata-acceptance",
+        "pin": {
+          "bytes": 4079,
+          "sha256": "4cf0967e076ab00a3fa6af4731d2edab581cb2a2d40566450e55c15cb82e13fa"
+        },
+        "expected_fields": 22,
+        "typed_values_match": true
+      },
+      {
+        "id": "source12-publication-freeze-actions-static",
+        "pin": {
+          "bytes": 49955,
+          "sha256": "379be2115c106925f6ed6d2b46fbe152c0280b318dfae45a09053435e9559cc1"
+        },
+        "expected_fields": 15,
+        "typed_values_match": true
+      },
+      {
+        "id": "cleanup8066-remaining-static-source-review",
+        "pin": {
+          "bytes": 2964,
+          "sha256": "ff5cf974b0aae3e324ca70d983f62142f71b6dec655cd8519919b31a981d0195"
+        },
+        "expected_fields": 28,
+        "typed_values_match": true
+      }
+    ],
+    "native_captures": [
+      {
+        "scope": "cache-acceptance-commit-20261128-v25",
+        "commands": 14,
+        "captures": 28,
+        "all_paths_and_SHA_exact": true
+      },
+      {
+        "scope": "cache-acceptance-push-20261128-v19",
+        "commands": 10,
+        "captures": 20,
+        "all_paths_and_SHA_exact": true
+      }
+    ],
+    "all59_gates_required_before_any_materializer_payload": true,
+    "materializer_unchanged": true,
+    "renderer_single_assignment_only": true,
+    "public_readme_scope_reviewed": true,
+    "own_source_review_completed": true,
+    "source12_full": "NOT_RUN",
+    "r11_full": "FAIL_UNKNOWN",
+    "full_acceptance_granted": false,
+    "private_role_values_included": false
+  },
+  "author_metadata_files_are_not_extra_acquisition_inputs": true,
+  "execution_started": false
+}

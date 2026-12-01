@@ -1,0 +1,147 @@
+{
+  "schema": "acceptance-checkpoint-resource-state-v1",
+  "status": "CONTROL_BASED_CUSTODY_SNAPSHOT_BEFORE_PUBLICATION",
+  "snapshot_utc": "2026-11-29T03:44:34Z",
+  "qualification": {
+    "full_r11": "NOT_RUN",
+    "producer7": "PREPARED_NOT_RUN",
+    "historical_expected_refusal": "UNIDENTIFIED_NOT_RUN",
+    "PR664_draft": true,
+    "PR666_draft": true,
+    "merge_performed": false
+  },
+  "source": {
+    "commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+    "tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+    "tracked_files": 4891,
+    "source11": "ACTIVE_KEEP_FOR_PRODUCER7_AND_FULL_R11",
+    "source11_freeze_sha256": "fccbd2cdfbb34dd25be0f5fcbea8243a62fda2af637e63915469cfbcbdf03f74"
+  },
+  "accepted_pending_publication": [
+    {
+      "name": "publication-recovery-closed-tail-20261129",
+      "files": 177,
+      "bytes": 11124762,
+      "originals": 263,
+      "receiving_sha256": "ee79f5ddd5c76da7b9d41eac7eebda202988d1f30cf4b434a3c612494cfdf060"
+    },
+    {
+      "name": "acceptance-final-run-20261129",
+      "files": 258,
+      "bytes": 40490855,
+      "originals": 289,
+      "receiving_sha256": "0d8a87bd0a7d68b421e6b13e6d74d878eeb4b67f0e01bf4a6b835f5ea3c6cd7d"
+    }
+  ],
+  "active_and_recovery_keep": [
+    {
+      "scope": "producer7-bound-and-output",
+      "state": "BOUND_PLAN_APPROVED_OUTPUT_NOT_CREATED",
+      "plan_sha256": "ff79a799b0633e1367b2e0c5dd87f75f9137ee52ec9d8de83cce267d5c598dda",
+      "reason": "Required for the next authorized native producer; no new run result yet."
+    },
+    {
+      "scope": "runtime7-candidates-and-binder6",
+      "state": "REVIEWED_NOT_BOUND",
+      "reason": "Required for later exact producer7 cache handoff and full r11."
+    },
+    {
+      "scope": "producer6-failed-cache-and-partial-export",
+      "state": "FAIL_CLOSED_KEEP_PENDING_DIAGNOSTIC_PUBLICATION_AND_DISPOSABILITY_REVIEW",
+      "cache_handoff_eligible": false
+    },
+    {
+      "scope": "new-checkpoint-and-closed-tail-reconstruction-directories",
+      "state": "KEEP_UNTIL_PUBLIC_READBACK",
+      "reason": "Independent reconstruction proof; becomes disposable only after exact public preservation and no active dependency."
+    },
+    {
+      "scope": "explicit-private-operator-role-inputs",
+      "state": "KEEP_PRIVATE",
+      "reason": "Exact inverse reconstruction inputs; not raw public payload."
+    },
+    {
+      "scope": "publication-worktree-and-common-Git-storage",
+      "state": "ACTIVE_SHARED_KEEP",
+      "reason": "Required native publication route and shared worktree administration."
+    },
+    {
+      "scope": "unique-unpublished-proof-records-and-next-append-preparation",
+      "state": "KEEP_UNTIL_EXACT_PUBLIC_PRESERVATION",
+      "reason": "No unique evidence is moved on a filename or age assumption."
+    }
+  ],
+  "held_scopes": [
+    {
+      "scope": "r7/full59f",
+      "status": "UNKNOWN",
+      "disposition": "HELD"
+    },
+    {
+      "scope": "r8/full-final",
+      "status": "UNKNOWN",
+      "disposition": "HELD"
+    },
+    {
+      "scope": "r9/full-final-v2",
+      "status": "FAIL_UNKNOWN",
+      "disposition": "HELD"
+    },
+    {
+      "scope": "r10/full-final-v3 and its old Source/temp/cache/images/raw",
+      "status": "FAIL_STRUCTURAL_UNKNOWN",
+      "disposition": "HELD"
+    },
+    {
+      "scope": "producer4",
+      "status": "ORIGINAL_FAIL_UNKNOWN_LATE_PHYSICAL_CLOSURE",
+      "disposition": "PAYLOAD_ACCESS_DENIED"
+    }
+  ],
+  "held_current_liveness_not_probed": true,
+  "held_owners_not_edited": true,
+  "completed_cleanup": {
+    "moved_files": 658,
+    "moved_bytes": 113096216,
+    "method": "TRASH_MOVE",
+    "original_mover_tool_terminal": "NOT_RECEIVED_NoSession",
+    "independent_actual_postcheck": "ALL_658_MOVES_INDEPENDENTLY_VERIFIED",
+    "journal": {
+      "bytes": 155229,
+      "sha256": "7066dd2a84d6d8ce4a8606abad98b68388de392aeee0531ae79bc9e9e3ddbc7a"
+    },
+    "postcheck": {
+      "bytes": 534,
+      "sha256": "90cc16251f25fdfb22d9274009a3ba41077db26fc7d05521b7caaf237ad5848e"
+    },
+    "original_receipts_retained": 3,
+    "trash_emptied": false
+  },
+  "proposed_later_cleanup": {
+    "state": "NOT_EXECUTED_METADATA_ONLY_REVIEW",
+    "candidate_directories": 5,
+    "manifest_declared_bytes": 216072385,
+    "payload_bytes_or_recursive_file_set_rechecked": false,
+    "before_move_requirements": [
+      "Exact public preservation and reconstruction lineage",
+      "Actual member bytes and file-set verification",
+      "No reference in active final producer/runtime/publication input maps"
+    ],
+    "names": [
+      "closed-native-stages32-46-evidence-v2",
+      "final-source-acceptance-evidence-v1",
+      "final-recovery-control-tail-evidence-v1",
+      "final-binding-publication-tail-publication-view-v3",
+      "final-binding-publication-tail-evidence-v2"
+    ],
+    "separate_keep": {
+      "name": "closed-native-stages32-46-evidence-v1",
+      "manifest_declared_bytes": 35223251,
+      "unconfirmed_metadata_files": 3,
+      "unconfirmed_metadata_bytes": 93695
+    }
+  },
+  "optional_RAM_proposal": "NOT_APPROVED_NOT_EXECUTED",
+  "no_new_VM_WSL_or_persistent_environment_created": true,
+  "full_acceptance_granted": false
+}

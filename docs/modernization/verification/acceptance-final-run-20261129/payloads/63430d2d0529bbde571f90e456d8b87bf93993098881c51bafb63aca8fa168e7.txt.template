@@ -1,0 +1,118 @@
+{
+  "schema": "checkpoint-publication-preparation-root-actions-v1",
+  "status": "MATERIALIZATION_V2_REFUSED_BEFORE_PACKAGE_OUTPUT_NEW_EXACT_ROLES_DIAGNOSED",
+  "chronology_basis": "Structured record of root tool calls and separately received durable DATA records; not a verbatim native stdout capture.",
+  "current_checkpoint_native_or_test_commands_started": false,
+  "inventory_review": {
+    "original_RDC": 137136,
+    "terminal": "FINISHED",
+    "script": {
+      "path": "review-checkpoint-inventory-root-v2.py",
+      "bytes": 5669,
+      "sha256": "ee58837341f63f1463112d6152f9e56b96ed5e5cb42435d3a79b376538fd4496"
+    },
+    "result": {
+      "path": "acceptance-final-run-root-inventory-review-v2.json",
+      "bytes": 79071,
+      "sha256": "dd7a254c7e82df5a6e1db21e82dc39d68ceb73340c1c355fae0ba5752cbfc3cc"
+    },
+    "members": 8,
+    "member_bytes": 498859,
+    "typed_gates": 49,
+    "old_input_rows_preserved": 156,
+    "old_gates_preserved": 26,
+    "command": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@'\nfunction S([string]$p){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}\n$py='@@RECOVERY_FINAL_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe'\n$p='@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\review-checkpoint-inventory-root-v2.py'\nif((S $py)-cne'd4e19e9a33268fb0ce575a24ab2d4b85972524f1933df008a6befc14dce19fbd'){throw 'Python pin'}\nif((S $p)-cne'ee58837341f63f1463112d6152f9e56b96ed5e5cb42435d3a79b376538fd4496'){throw 'Review pin'}\n$env:TEMP='@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1'\n$env:TMP=$env:TEMP\n& $py -E -S -B $p\nif($LASTEXITCODE-ne0){throw 'Checkpoint inventory root review failed'}\n"
+  },
+  "materialization_attempt": {
+    "original_RDC": 85060,
+    "original_command": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@'\nfunction S([string]$p){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}\n$py='@@RECOVERY_FINAL_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe'\n$rec='@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1'\n$script=Join-Path $rec 'final-evidence-materializer-candidate-v3\\materialize_evidence.py'\n$inv=Join-Path $rec 'acceptance-final-run-materializer-candidate-v2\\input-inventory.json'\n$roles=Join-Path $rec 'acceptance-final-run-explicit-roles-candidate-v2.json'\n$record=Join-Path $rec 'acceptance-final-run-root-materialization-v1.json'\nif([IO.File]::Exists($record)-or[IO.Directory]::Exists((Join-Path $rec 'acceptance-final-run-evidence-v1'))){throw 'Fresh original DATA materialization required'}\nif((S $py)-cne'd4e19e9a33268fb0ce575a24ab2d4b85972524f1933df008a6befc14dce19fbd'){throw 'Python pin'}\nif((S $script)-cne'882ff10082583b99c46d276ccec56f329509d288bbd6cefcd48e3db8641578d3'){throw 'Materializer pin'}\nif((S $inv)-cne'abb70d7664cc44b599feedc0893918d8e308bbbc12f3cbb5394d949c6549e87e'){throw 'Inventory pin'}\nif((S $roles)-cne'ec04c3570da2271d68a6c1f3b275b8d695704f3cfe76aa7e22dc820d1a0061d2'){throw 'Roles pin'}\n$env:TEMP=$rec\n$env:TMP=$rec\n$started=[DateTime]::UtcNow.ToString('o')\n& $py -E -S -B $script --inventory $inv --inventory-sha256 abb70d7664cc44b599feedc0893918d8e308bbbc12f3cbb5394d949c6549e87e --roles-json $roles\n$code=$LASTEXITCODE\n$recordObject=[ordered]@{schema='root-final-run-DATA-materialization-v1';started_utc=$started;finished_utc=[DateTime]::UtcNow.ToString('o');materializer_sha256='882ff10082583b99c46d276ccec56f329509d288bbd6cefcd48e3db8641578d3';inventory_sha256='abb70d7664cc44b599feedc0893918d8e308bbbc12f3cbb5394d949c6549e87e';exit_code=$code;native_Go_or_Git_executed=$false;held_payloads_acquired=$false;full_acceptance_granted=$false}\n$bytes=(New-Object Text.UTF8Encoding($false)).GetBytes(($recordObject|ConvertTo-Json -Depth 8)+[char]10)\n$f=[IO.File]::Open($record,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)\ntry{$f.Write($bytes,0,$bytes.Length);$f.Flush($true)}finally{$f.Dispose()}\n[Console]::WriteLine(($recordObject|ConvertTo-Json -Compress))\nif($code-ne0){throw 'DATA materialization failed; retain exact refusal'}\n",
+    "original_tool_start": "RUNNING",
+    "original_tool_stderr_received": true,
+    "original_tool_terminal": "NOT_RECEIVED_NoSession",
+    "durable_original_wrapper_exit_code": 1,
+    "record": {
+      "path": "acceptance-final-run-root-materialization-v1.json",
+      "bytes": 503,
+      "sha256": "0340360e26e441db97499a8c3084f334685d2ea3959127ce0f3758146b52b780"
+    },
+    "failure": "ValueError: unmapped absolute machine path remains: diagnostics/materializer-v2/diagnose_classifier.py:76",
+    "failure_before_first_output_write": true,
+    "output_absence_observation": {
+      "original_RDC": 140348,
+      "terminal": "FINISHED",
+      "package_output_exists": false
+    },
+    "candidate_v2_unchanged": true,
+    "original_status_changed": false
+  },
+  "diagnostic_v1": {
+    "original_RDC": 467908,
+    "terminal": "FINISHED",
+    "exit_code": 0,
+    "seconds": 11.67,
+    "original_command": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@'\nfunction S([string]$p){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}\n$py='@@RECOVERY_FINAL_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe'\n$p='@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\diagnose-checkpoint-role-collision-root-v1.py'\nif((S $py)-cne'd4e19e9a33268fb0ce575a24ab2d4b85972524f1933df008a6befc14dce19fbd'){throw 'Python pin'}\nif((S $p)-cne'4c80cf7e19e292dea2f07ecdbb5c9a4d9487875257b580bca58a6a8fd69373bc'){throw 'Review pin'}\n$env:TEMP='@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1'\n$env:TMP=$env:TEMP\n& $py -E -S -B $p\nif($LASTEXITCODE-ne0){throw 'Checkpoint role diagnostic failed'}\n",
+    "script": {
+      "path": "diagnose-checkpoint-role-collision-root-v1.py",
+      "bytes": 5930,
+      "sha256": "4c80cf7e19e292dea2f07ecdbb5c9a4d9487875257b580bca58a6a8fd69373bc"
+    },
+    "checked_originals": 274,
+    "checked_bytes": 35188453,
+    "unmapped_with_24_roles": 6,
+    "unmapped_with_two_complete_UTC_roles": 3,
+    "remaining_kinds": [
+      "two exact quoted optional volume-root literals",
+      "one JSON-escaped complete Python membership clause"
+    ],
+    "verbose_output": {
+      "bytes": 73019,
+      "sha256": "81d0536af84e6c291a28c21eb52284c121be5af3ba1f0e2e0f0fcb7fb41bb6dc",
+      "disposition": "Reproducible intermediate expanded context; concise findings and exact reproducing source retained, not a necessary standalone publication result."
+    }
+  },
+  "diagnostic_v2": {
+    "original_call_id": "011111ed-e9f6-43b2-9e0b-f6694a338e27",
+    "original_RDC": 226876,
+    "original_command": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@'\nfunction S([string]$p){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}\n$py='@@RECOVERY_FINAL_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe'\n$p='@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\diagnose-checkpoint-role-collision-root-v2.py'\nif((S $py)-cne'd4e19e9a33268fb0ce575a24ab2d4b85972524f1933df008a6befc14dce19fbd'){throw 'Python pin'}\nif((S $p)-cne'a79eb6feb315c9e82869acc839585a92b3bbbeb26135ca469cb23da1a4e212ab'){throw 'Review pin'}\n$env:TEMP='@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1'\n$env:TMP=$env:TEMP\n& $py -E -S -B $p\nif($LASTEXITCODE-ne0){throw 'Checkpoint role diagnostic failed'}\n",
+    "original_call_not_replayed": true,
+    "terminal": "FINISHED",
+    "exit_code": 0,
+    "seconds": 11.85,
+    "script": {
+      "path": "diagnose-checkpoint-role-collision-root-v2.py",
+      "bytes": 6193,
+      "sha256": "a79eb6feb315c9e82869acc839585a92b3bbbeb26135ca469cb23da1a4e212ab"
+    },
+    "result": {
+      "path": "acceptance-checkpoint-role-collision-diagnostic-v2.json",
+      "bytes": 4033,
+      "sha256": "827e49a80e462f4cab09ae22fb59628a21931b23bc4ff4f0e537ce7cbce71eca"
+    },
+    "checked_originals": 274,
+    "checked_bytes": 35188453,
+    "old_roles": 24,
+    "additional_complete_literal_roles": 4,
+    "new_roles": 28,
+    "unmapped_after": 0,
+    "all_inverse_bytes_exact": true,
+    "materializer_main_executed": false,
+    "unchanged_materializer_definitions_executed": true
+  },
+  "independent_review": {
+    "completed_utc": "2026-11-29T03:26:31Z",
+    "agent": "source_final_review",
+    "scope": "Frozen v2 catalogue, original control metadata and unchanged materializer source",
+    "members": 8,
+    "member_bytes": 498859,
+    "old_rows_and_gates_exact": true,
+    "confirmed_additional_catalogue_or_gate_defects": [],
+    "known_root_materializer_refusal_preserved": true,
+    "measurement_limit": "Complete text readback with restored line endings and separate actual file sizes; not a raw-byte native hash claim.",
+    "heavy_execution_map_or_raw_capture_reacquisition": false
+  },
+  "next_step": "Create candidate-v3 by preserving v2 rows/gates and adding exact provenance plus four explicitly named complete literals. Reapply unchanged materializer and independently reconstruct before native publication.",
+  "source_cache_images_or_held_raw_payloads_read": false,
+  "native_Go_Git_or_tests_executed": false,
+  "guard_scanner_materializer_changed": false,
+  "full_acceptance_granted": false
+}

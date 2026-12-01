@@ -1,0 +1,11 @@
+--- a/adapter_successor.py
++++ b/adapter_successor.py
+@@ -1185,6 +1185,8 @@
+                 return
+             if (abandoned_slot(path).exists() or self.stop.is_set()
+                     or time.monotonic_ns() >= response["replay_deadline_monotonic_ns"]):
++                if ack_slot(path).exists():
++                    continue
+                 raise RuntimeError("consumer ended without timely exact raw replay; no new admission")
+             self.stop.wait(0.01)
+ 

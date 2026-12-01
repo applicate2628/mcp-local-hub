@@ -1,0 +1,43 @@
+{
+  "binding_sha256": "a6d27ea9184a8014caf905f3bf2ead54d2acdcf8392c1855fe8fab3846d5a8d9",
+  "full_acceptance_pass": false,
+  "mandatory_observations": 44,
+  "maximum_temp_child_length": 31,
+  "native_commands_started": false,
+  "reviewed_utc": "2026-11-29T04:18:36.118408+00:00",
+  "runtime_files": {
+    "adapter_successor.py": {
+      "bytes": 86367,
+      "sha256": "a40a38da4482be325d25210d618acbb48a3f3b87acf5c4759290b3d85047b4ca"
+    },
+    "core_successor.py": {
+      "bytes": 35256,
+      "sha256": "7d2d789e88e4ae0e886aea62da8f8d61eb15f123e306edd5a286016ef9a6aeee"
+    },
+    "driver_successor.py": {
+      "bytes": 39253,
+      "sha256": "566d0cff60548783a19efa922b65b6a481d541d15ff40107d3c63af36a1bf8d5"
+    },
+    "launch_successor.py": {
+      "bytes": 7708,
+      "sha256": "a074eb0b9e1c704602c16cdb50b4ba67ac1acb0ae94c3536f9509b0cafbb46e8"
+    },
+    "primitives_successor.py": {
+      "bytes": 9995,
+      "sha256": "b12e941dac0c37f1dd9d71f39bd05bb7f2f88d6f79d1f338f7aa76557bfce945"
+    },
+    "private_run_scope.py": {
+      "bytes": 12475,
+      "sha256": "b81566b43757e5d1c8b1430c05c81a9b543b3f24a0386e561c652609d116fab5"
+    },
+    "runtime-inputs.json": {
+      "bytes": 16803,
+      "sha256": "596d94634813650d14ae5d9c6312cfc6892e9e269bc42fdfa2e729c9e9d3ab2f"
+    }
+  },
+  "runtime_manifest_sha256": "1ef4777acf9383676cf9675eed69de8f09adbfbd1daf8137243ecf5245e5202f",
+  "schema": "runtime7-root-prepared-data-review-v1",
+  "source_commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+  "source_tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+  "status": "ALL_GENERATED_RUNTIME_BYTES_RECONSTRUCTED_AND_REHASHED"
+}

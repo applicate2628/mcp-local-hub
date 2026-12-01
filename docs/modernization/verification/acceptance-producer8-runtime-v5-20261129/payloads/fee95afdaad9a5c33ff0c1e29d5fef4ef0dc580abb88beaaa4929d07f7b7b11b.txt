@@ -1,0 +1,413 @@
+{
+  "schema": "secrets-recovery-release-and-ownership-candidate-v1",
+  "status": "PROPOSED_ONLY",
+  "source": {
+    "repository": "applicate2628/mcp-local-hub",
+    "commit": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+    "tree": "150e7f079b0133d9436f8bc03f4256b3be1ef195",
+    "preimage_origin": "public GitHub fixed commit; UTF-8 text and size/Git blob matched to fixed public recursive tree",
+    "working_source_read": false,
+    "working_source_mutated": false
+  },
+  "execution": {
+    "go": false,
+    "git": false,
+    "gofmt": false,
+    "native": false,
+    "test": false,
+    "benchmark": false,
+    "applied": false
+  },
+  "source_files": [
+    {
+      "path": "internal/api/secrets_init_recovery.go",
+      "mode": "100644",
+      "preimage": {
+        "bytes": 22027,
+        "sha256": "e585d5fc9c3b6a82f66b557b7fa50937fddfa2b94d7d473870d2cd1ae8971544",
+        "git_blob": "39caf9cc5d2a0162ac6b0ca5df73e0af3bb6e56d"
+      },
+      "postimage": {
+        "bytes": 22060,
+        "sha256": "29990a13b5d5394711cfc92b8eae993eea92a551c762198684f6b6d8a5556691",
+        "git_blob": "76e2e309190df0970aaba58737e6a9514e581ae1"
+      },
+      "preimage_public_tree_exact": true
+    },
+    {
+      "path": "internal/api/supervisor_intent_lock_ownership_test.go",
+      "mode": "100644",
+      "preimage": {
+        "bytes": 18116,
+        "sha256": "cdf470ba04b5ac59b32aca4792de906d92c8d23e1c7286cb46ee7249f1003975",
+        "git_blob": "c924bbbf57c8350c7ee6fde4b92c24f2bcc518ba"
+      },
+      "postimage": {
+        "bytes": 18289,
+        "sha256": "0f100bffe5b6b6174eee06132bfd7246874ab6b9ab32476d237fc605cd02872c",
+        "git_blob": "b223bdf6e6125dd870fbf1012a9e4ee261e6e025"
+      },
+      "preimage_public_tree_exact": true
+    },
+    {
+      "path": "internal/api/secrets_init_recovery_test.go",
+      "mode": "100644",
+      "preimage": {
+        "bytes": 27581,
+        "sha256": "350eb3cfb95248e58ac89ba737a03caf93fac5d29067ce9df79e45c305f64965",
+        "git_blob": "90b596965456187271d6092596fa3dd037397bae"
+      },
+      "postimage": {
+        "bytes": 35551,
+        "sha256": "3df1c8d5abf2d36ea74e0fe0ac93df7e2c51ef9545c8fd58efe5fa51d8972d1c",
+        "git_blob": "a90d1c5ccc0356de4d65edfa6d236cbcdcf6ee7e"
+      },
+      "preimage_public_tree_exact": true
+    }
+  ],
+  "literal_rules": [
+    {
+      "path": "internal/api/secrets_init_recovery.go",
+      "id": "remove_only_raw_flock_import",
+      "old": "\t\"unicode/utf8\"\n\n\t\"github.com/gofrs/flock\"\n)",
+      "new": "\t\"unicode/utf8\"\n)",
+      "occurrences": 1
+    },
+    {
+      "path": "internal/api/secrets_init_recovery.go",
+      "id": "ledgered_recovery_release",
+      "old": "func (o *secretsInitRecoveryOwner) locked(fn func() error) error {\n\tif o == nil || o.root == \"\" || !filepath.IsAbs(o.root) || o.write == nil {\n\t\treturn errors.New(\"invalid recovery owner\")\n\t}\n\tlock := flock.New(filepath.Join(o.root, \"secrets-init-recovery.lock\"))\n\tif err := lock.Lock(); err != nil {\n\t\treturn err\n\t}\n\tdefer func() { _ = lock.Unlock() }()\n\treturn fn()\n}",
+      "new": "func (o *secretsInitRecoveryOwner) locked(fn func() error) (resultErr error) {\n\tif o == nil || o.root == \"\" || !filepath.IsAbs(o.root) || o.write == nil {\n\t\treturn errors.New(\"invalid recovery owner\")\n\t}\n\trelease, err := lockLeafLedgered(filepath.Join(o.root, \"secrets-init-recovery.lock\"))\n\tif err != nil {\n\t\treturn err\n\t}\n\tdefer ReleaseAndJoin(&resultErr, release, \"release secrets initialization recovery lock\")\n\treturn fn()\n}",
+      "occurrences": 1
+    },
+    {
+      "path": "internal/api/supervisor_intent_lock_ownership_test.go",
+      "id": "relocate_reviewed_logger_constructor",
+      "old": "\t\"internal/api/hub_mcp_log.go:func:appendHubMcpLogLine\":                                           1,",
+      "new": "\t\"internal/api/hub_mcp_log.go:func:hubMcpLogProductionEffects/func-lit#2\":                         1,",
+      "occurrences": 1
+    },
+    {
+      "path": "internal/api/supervisor_intent_lock_ownership_test.go",
+      "id": "reviewed_observed_lease_constructor",
+      "old": "\t\"internal/api/state_file_helper.go:func:WriteStateFileBytesAtomic\":                               1,",
+      "new": "\t\"internal/api/state_file_helper.go:func:WriteStateFileBytesAtomic\":                               1,\n\t\"internal/api/state_file_observed_lease.go:func:acquireStateFileObservedLease\":                   1,",
+      "occurrences": 1
+    },
+    {
+      "path": "internal/api/supervisor_intent_lock_ownership_test.go",
+      "id": "one_fallback_per_inventory",
+      "old": "func rawFlockOwnerInventory(repoRoot string) (map[string]int, error) {\n",
+      "new": "func rawFlockOwnerInventory(repoRoot string) (map[string]int, error) {\n\tfallback := importer.Default()\n",
+      "occurrences": 1
+    },
+    {
+      "path": "internal/api/supervisor_intent_lock_ownership_test.go",
+      "id": "bind_shared_invocation_importer",
+      "old": "Importer: ownershipTestImporter{},",
+      "new": "Importer: ownershipTestImporter{fallback: fallback},",
+      "occurrences": 1
+    },
+    {
+      "path": "internal/api/supervisor_intent_lock_ownership_test.go",
+      "id": "importer_fallback_field",
+      "old": "type ownershipTestImporter struct{}",
+      "new": "type ownershipTestImporter struct {\n\tfallback types.Importer\n}",
+      "occurrences": 1
+    },
+    {
+      "path": "internal/api/supervisor_intent_lock_ownership_test.go",
+      "id": "reuse_default_import_cache",
+      "old": "func (ownershipTestImporter) Import(path string) (*types.Package, error) {\n\tif path != flockImportPath {\n\t\treturn importer.Default().Import(path)\n\t}",
+      "new": "func (i ownershipTestImporter) Import(path string) (*types.Package, error) {\n\tif path != flockImportPath {\n\t\treturn i.fallback.Import(path)\n\t}",
+      "occurrences": 1
+    },
+    {
+      "path": "internal/api/secrets_init_recovery_test.go",
+      "id": "test_imports_time_flock",
+      "old": "\t\"testing\"\n\n",
+      "new": "\t\"testing\"\n\t\"time\"\n\n\t\"github.com/gofrs/flock\"\n\n",
+      "occurrences": 1
+    },
+    {
+      "path": "internal/api/secrets_init_recovery_test.go",
+      "id": "release_and_durable_consumer_tests",
+      "old": "\"actor handles before=%d after=%d; visible closed-file and primary/secondary causes\", beforeHandles, afterHandles)\n\t}\n}\n",
+      "new": "\"actor handles before=%d after=%d; visible closed-file and primary/secondary causes\", beforeHandles, afterHandles)\n\t}\n}\n\n// recoveryUnlockFault retains only this fixture's actual original flocks.\n// Cleanup uses those same owners; it never reacquires the poisoned leaf.\nfunc recoveryUnlockFault(t *testing.T, lockPath string, failAt int, cause error) *int {\n\tt.Helper()\n\tprevious := flockUnlockFn\n\tcalls := 0\n\tvar retained []*flock.Flock\n\tflockUnlockFn = func(fl *flock.Flock) error {\n\t\tif fl.Path() != lockPath {\n\t\t\treturn previous(fl)\n\t\t}\n\t\tcalls++\n\t\tif calls == failAt {\n\t\t\tretained = append(retained, fl)\n\t\t\treturn cause\n\t\t}\n\t\terr := previous(fl)\n\t\tif err != nil {\n\t\t\tretained = append(retained, fl)\n\t\t}\n\t\treturn err\n\t}\n\tt.Cleanup(func() {\n\t\tflockUnlockFn = previous\n\t\tclosed := true\n\t\tfor _, fl := range retained {\n\t\t\tif err := fl.Unlock(); err != nil {\n\t\t\t\tclosed = false\n\t\t\t\tt.Errorf(\"release original recovery fixture lock: %v\", err)\n\t\t\t}\n\t\t}\n\t\tif closed {\n\t\t\tunconfirmedLockReleasesMu.Lock()\n\t\t\tdelete(unconfirmedLockReleases, lockPath)\n\t\t\tunconfirmedLockReleasesMu.Unlock()\n\t\t}\n\t})\n\treturn &calls\n}\n\nfunc TestSecretsInit_RecoveryLockReleaseDisposition(t *testing.T) {\n\tfor _, tc := range []struct {\n\t\tname        string\n\t\tprimary     error\n\t\tfailRelease bool\n\t}{\n\t\t{\"success\", nil, false},\n\t\t{\"body-error\", errors.New(\"original recovery callback failure\"), false},\n\t\t{\"release-error\", nil, true},\n\t\t{\"body-and-release-error\", errors.New(\"original recovery callback failure\"), true},\n\t} {\n\t\tt.Run(tc.name, func(t *testing.T) {\n\t\t\to := &secretsInitRecoveryOwner{root: hardenedTempDir(t), write: SecureWriteClientConfig}\n\t\t\treleaseCause := errors.New(\"original recovery unlock failure\")\n\t\t\tfailAt := 0\n\t\t\tif tc.failRelease {\n\t\t\t\tfailAt = 1\n\t\t\t}\n\t\t\treleases := recoveryUnlockFault(t, filepath.Join(o.root, \"secrets-init-recovery.lock\"), failAt, releaseCause)\n\t\t\tbodyCalls := 0\n\t\t\terr := o.locked(func() error { bodyCalls++; return tc.primary })\n\t\t\tif bodyCalls != 1 || *releases != 1 {\n\t\t\t\tt.Fatalf(\"body/release calls=%d/%d, want 1/1\", bodyCalls, *releases)\n\t\t\t}\n\t\t\tif tc.primary != nil && !errors.Is(err, tc.primary) {\n\t\t\t\tt.Fatalf(\"original callback error lost: %v\", err)\n\t\t\t}\n\t\t\tif errors.Is(err, releaseCause) != tc.failRelease || errors.Is(err, ErrLockReleaseUnconfirmed) != tc.failRelease {\n\t\t\t\tt.Fatalf(\"release cause/poison differs: %v\", err)\n\t\t\t}\n\t\t\tif errors.Is(err, ErrAppliedLockReleaseUnconfirmed) {\n\t\t\t\tt.Fatalf(\"recovery callback invented applied disposition: %v\", err)\n\t\t\t}\n\t\t\tif tc.primary == nil && !tc.failRelease && err != nil {\n\t\t\t\tt.Fatalf(\"normal release failed: %v\", err)\n\t\t\t}\n\n\t\t\tstarted := time.Now()\n\t\t\tsecond := o.locked(func() error { bodyCalls++; return nil })\n\t\t\tif tc.failRelease {\n\t\t\t\tif elapsed := time.Since(started); elapsed >= 500*time.Millisecond {\n\t\t\t\t\tt.Fatalf(\"poisoned-leaf call took %s, want immediate refusal\", elapsed)\n\t\t\t\t}\n\t\t\t\tif !errors.Is(second, releaseCause) || !errors.Is(second, ErrLockReleaseUnconfirmed) || bodyCalls != 1 || *releases != 1 {\n\t\t\t\t\tt.Fatalf(\"poisoned leaf entered another body/release: body=%d release=%d err=%v\", bodyCalls, *releases, second)\n\t\t\t\t}\n\t\t\t} else if second != nil || bodyCalls != 2 || *releases != 2 {\n\t\t\t\tt.Fatalf(\"confirmed release did not permit next call: body=%d release=%d err=%v\", bodyCalls, *releases, second)\n\t\t\t}\n\t\t})\n\t}\n}\n\nfunc TestSecretsInit_RecoveryUnlockFailurePreservesEvidence(t *testing.T) {\n\tfor _, phase := range []string{\"prepared\", \"complete\", \"retired\"} {\n\t\tfor _, afterWriteError := range []bool{false, true} {\n\t\t\tsuffix := \"published\"\n\t\t\tif afterWriteError {\n\t\t\t\tsuffix = \"written-before-error\"\n\t\t\t}\n\t\t\tt.Run(phase+\"/\"+suffix, func(t *testing.T) {\n\t\t\t\to, c := recoveryFixture(t)\n\t\t\t\treleaseCause := errors.New(\"original recovery unlock failure\")\n\t\t\t\twriteCause := errors.New(\"recovery writer failed after durable bytes\")\n\t\t\t\tinitCause := errors.New(\"original init failure\")\n\t\t\t\tfailAt := 2\n\t\t\t\tif phase == \"prepared\" {\n\t\t\t\t\tfailAt = 1\n\t\t\t\t}\n\t\t\t\treleases := recoveryUnlockFault(t, filepath.Join(o.root, \"secrets-init-recovery.lock\"), failAt, releaseCause)\n\t\t\t\tpublished := map[string][]byte{}\n\t\t\t\to.write = func(path string, raw []byte) error {\n\t\t\t\t\tif err := SecureWriteClientConfig(path, raw); err != nil {\n\t\t\t\t\t\treturn err\n\t\t\t\t\t}\n\t\t\t\t\tpublished[path] = append([]byte(nil), raw...)\n\t\t\t\t\tif afterWriteError && strings.HasSuffix(path, \".\"+phase+\".json\") {\n\t\t\t\t\t\treturn writeCause\n\t\t\t\t\t}\n\t\t\t\t\treturn nil\n\t\t\t\t}\n\t\t\t\tpreviousInit := initVaultFn\n\t\t\t\tt.Cleanup(func() { initVaultFn = previousInit })\n\t\t\t\tinitCalls, removeCalls := 0, 0\n\t\t\t\tinitVaultFn = func(key, vault string) error {\n\t\t\t\t\tinitCalls++\n\t\t\t\t\tif key != c.key.AbsolutePath || vault != c.vault.AbsolutePath {\n\t\t\t\t\t\tt.Fatal(\"recovery capture changed before initialization\")\n\t\t\t\t\t}\n\t\t\t\t\tif phase != \"retired\" {\n\t\t\t\t\t\treturn initCause\n\t\t\t\t\t}\n\t\t\t\t\tif err := os.WriteFile(key, []byte(\"SYNTHETIC-KEY\"), 0o600); err != nil {\n\t\t\t\t\t\treturn err\n\t\t\t\t\t}\n\t\t\t\t\treturn os.WriteFile(vault, []byte(\"SYNTHETIC-VAULT\"), 0o600)\n\t\t\t\t}\n\t\t\t\tresult, err := (&API{}).secretsInitWithRecovery(\n\t\t\t\t\tfunc(string) error { removeCalls++; return os.ErrNotExist },\n\t\t\t\t\tfunc() (*secretsInitRecoveryOwner, error) { return o, nil })\n\t\t\t\tvar persistence *SecretsRecoveryPersistenceError\n\t\t\t\tif !errors.As(err, &persistence) || !errors.Is(persistence.PersistenceCause, releaseCause) ||\n\t\t\t\t\t!errors.Is(persistence.PersistenceCause, ErrLockReleaseUnconfirmed) ||\n\t\t\t\t\terrors.Is(persistence.PersistenceCause, writeCause) != afterWriteError {\n\t\t\t\t\tt.Fatalf(\"recovery persistence causes lost: %v\", err)\n\t\t\t\t}\n\t\t\t\tif result.VaultState != \"\" || errors.Is(persistence.PersistenceCause, ErrAppliedLockReleaseUnconfirmed) {\n\t\t\t\t\tt.Fatalf(\"uncertain recovery release reported success/applied: result=%+v cause=%v\", result, persistence.PersistenceCause)\n\t\t\t\t}\n\t\t\t\tif *releases != failAt || len(published) != failAt {\n\t\t\t\t\tt.Fatalf(\"producer retried after persistence error: releases=%d writes=%d\", *releases, len(published))\n\t\t\t\t}\n\t\t\t\tids, readErr := o.candidateIDs()\n\t\t\t\tif readErr != nil || len(ids) != 1 {\n\t\t\t\t\tt.Fatalf(\"durable recovery attempt missing: ids=%v error=%v\", ids, readErr)\n\t\t\t\t}\n\t\t\t\tref := persistence.RecoveryReference()\n\t\t\t\twantState := \"prepared\"\n\t\t\t\tswitch phase {\n\t\t\t\tcase \"prepared\":\n\t\t\t\t\tif initCalls != 0 || removeCalls != 0 || ref.Status != \"unavailable\" || ref.ID != \"\" {\n\t\t\t\t\t\tt.Fatalf(\"failed reserve admitted initialization: init=%d remove=%d ref=%+v\", initCalls, removeCalls, ref)\n\t\t\t\t\t}\n\t\t\t\tcase \"complete\":\n\t\t\t\t\twantState = \"init_failed\"\n\t\t\t\t\tif initCalls != 1 || removeCalls != 2 || ref.Status != \"incomplete\" || ref.ID != ids[0] || !errors.Is(err, initCause) {\n\t\t\t\t\t\tt.Fatalf(\"terminal failure lost init cause or status: init=%d remove=%d ref=%+v err=%v\", initCalls, removeCalls, ref, err)\n\t\t\t\t\t}\n\t\t\t\tcase \"retired\":\n\t\t\t\t\twantState = \"retired\"\n\t\t\t\t\tif initCalls != 1 || removeCalls != 0 || ref.Status != \"incomplete\" || ref.ID != ids[0] {\n\t\t\t\t\t\tt.Fatalf(\"retirement uncertainty changed success targets: init=%d remove=%d ref=%+v\", initCalls, removeCalls, ref)\n\t\t\t\t\t}\n\t\t\t\t\tfor _, path := range []string{c.key.AbsolutePath, c.vault.AbsolutePath} {\n\t\t\t\t\t\tif _, readErr := os.ReadFile(path); readErr != nil {\n\t\t\t\t\t\t\tt.Fatalf(\"initialized target lost: %v\", readErr)\n\t\t\t\t\t\t}\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t\trecord, readErr := o.read(ids[0])\n\t\t\t\tif readErr != nil || record.State != wantState {\n\t\t\t\t\tt.Fatalf(\"independent durable evidence differs: state=%q want=%q error=%v\", record.State, wantState, readErr)\n\t\t\t\t}\n\t\t\t\tfor path, before := range published {\n\t\t\t\t\tafter, readErr := os.ReadFile(path)\n\t\t\t\t\tif readErr != nil || !bytes.Equal(before, after) {\n\t\t\t\t\t\tt.Fatalf(\"release failure changed durable recovery bytes %s: %v\", path, readErr)\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t\tsecondBody := false\n\t\t\t\tsecond := o.locked(func() error { secondBody = true; return nil })\n\t\t\t\tif secondBody || !errors.Is(second, ErrLockReleaseUnconfirmed) || !errors.Is(second, releaseCause) || *releases != failAt {\n\t\t\t\t\tt.Fatalf(\"same recovery leaf admitted a second body: body=%t releases=%d error=%v\", secondBody, *releases, second)\n\t\t\t\t}\n\t\t\t})\n\t\t}\n\t}\n}\n",
+      "occurrences": 1
+    }
+  ],
+  "counts": {
+    "rules": 10,
+    "literal_occurrences": 10,
+    "source_modified_files": 3,
+    "new_source_files": 0,
+    "source_bytes_delta": 8176,
+    "new_test_roots": 2,
+    "new_test_subcases": 10,
+    "mandatory_acceptance_roots_changed": 0
+  },
+  "rationale": {
+    "recovery_release": "The previous locked method discarded Unlock errors. The proposed named result preserves the callback error and joins the exact original ledgered release error. Existing one-shot release and poisoned-leaf refusal are reused.",
+    "no_applied_marker": "A publication writer can persist bytes before returning an error; terminal also marks reservation settled before publication. Neither callback success nor reservation.settled proves the applied disposition. The candidate never calls an applied classifier.",
+    "ownership_map": "A raw owner is admitted only after the exact constructor and release path are reviewed. No secrets raw owner is admitted because its direct flock.New call is removed.",
+    "import_cache": "The previous non-flock Import created importer.Default for every import. The candidate constructs one fallback inside each rawFlockOwnerInventory invocation and shares that fallback between the invocation's serial file checks. No global lifetime or AST/path/count exclusion is added."
+  },
+  "consumer_review": [
+    {
+      "path": "internal/api/secrets_init_recovery.go",
+      "function": "publish",
+      "condition": "writer returns an error after writing durable bytes",
+      "consequence": "The durable record can exist while publication reports failure; the original writer error is preserved."
+    },
+    {
+      "path": "internal/api/secrets_init_recovery.go",
+      "function": "Reserve",
+      "condition": "callback or final original release returns an error",
+      "consequence": "Reserve returns its current reservation plus the error; secretsInitWithRecovery refuses initialization immediately on that error and does not reacquire the recovery leaf."
+    },
+    {
+      "path": "internal/api/secrets_init_recovery.go",
+      "function": "terminal",
+      "condition": "original release fails after terminal record publication, or writer fails after bytes",
+      "consequence": "The reference remains incomplete even when an independent read finds complete/retired bytes. settled is set before publication; no second terminal attempt is made by this consumer."
+    },
+    {
+      "path": "internal/api/secrets.go",
+      "function": "secretsInitWithRecovery",
+      "condition": "Reserve, Complete, or retire returns persistence error",
+      "consequence": "The consumer returns recoveryPersistenceFailure immediately. Init/cleanup behavior before that boundary remains unchanged; retirement persistence failure does not remove successfully initialized targets."
+    },
+    {
+      "path": "internal/api/secrets_init_recovery.go",
+      "function": "SecretsRecoveryPersistenceError.Unwrap",
+      "condition": "InitError is nonnil",
+      "consequence": "The public unwrap keeps the original init error. Release, poison and writer causes remain inspectable through PersistenceCause; this existing API is not changed."
+    }
+  ],
+  "owner_reviews": [
+    {
+      "old": "internal/api/hub_mcp_log.go:func:appendHubMcpLogLine",
+      "new": "internal/api/hub_mcp_log.go:func:hubMcpLogProductionEffects/func-lit#2",
+      "count": 1,
+      "evidence": "The constructor is the second function literal in hubMcpLogProductionEffects. The first literal validates policy. Ordinary legacy best-effort delivery retains its prior ignored Unlock behavior; required/observed delivery uses the existing original generation and observed-release checks. These implementations are not modified or requalified by the census correction."
+    },
+    {
+      "new": "internal/api/state_file_observed_lease.go:func:acquireStateFileObservedLease",
+      "count": 1,
+      "evidence": "Reviewed validation and context cancellation, per-leaf gate and existing poison, original TryLockContextObserved acquisition, retained owner on incomplete acquisition, Borrow count, pending Close/last-borrower closure, ReleaseObserved matching generation and Pending/Complete checks, memoized close, poison on uncertainty, and one gate release."
+    },
+    {
+      "removed_production_constructor": "internal/api/secrets_init_recovery.go:method:*secretsInitRecoveryOwner.locked",
+      "new_allowlist_entry": false,
+      "evidence": "Direct raw constructor replaced by existing lockLeafLedgered; original release errors joined by ReleaseAndJoin."
+    }
+  ],
+  "tests": {
+    "helper": "recoveryUnlockFault: path-specific existing flockUnlockFn seam; retain each faulted actual *flock.Flock; cleanup directly unlocks those same owners and reports errors; only successful cleanup removes this exact fixture poison. No reacquisition or synthetic native closure.",
+    "release_disposition": {
+      "root": "TestSecretsInit_RecoveryLockReleaseDisposition",
+      "cases": [
+        "success",
+        "body-error",
+        "release-error",
+        "body-and-release-error"
+      ],
+      "assertions": [
+        "one body and one original release",
+        "errors.Is preserves primary, release cause, and ErrLockReleaseUnconfirmed as applicable",
+        "ErrAppliedLockReleaseUnconfirmed absent",
+        "normal release allows next body even when first body failed",
+        "same poisoned leaf refuses without another body or unlock; synchronous call measured below 500 ms"
+      ]
+    },
+    "durable_evidence": {
+      "root": "TestSecretsInit_RecoveryUnlockFailurePreservesEvidence",
+      "phases": [
+        "prepared",
+        "complete",
+        "retired"
+      ],
+      "writer_results": [
+        "published",
+        "written-before-error"
+      ],
+      "assertions": [
+        "real SecureWriteClientConfig writes and protected readback remain",
+        "typed persistence cause retains original release/poison and optional post-write error",
+        "Reserve failure prevents initialization",
+        "Complete failure preserves original init error and truthful incomplete reference",
+        "retire failure preserves successfully initialized targets and truthful incomplete reference",
+        "exact one attempt, expected write/release counts and durable bytes",
+        "same poisoned leaf refuses the second callback"
+      ]
+    },
+    "limitations": [
+      "No new tests or existing tests were executed by this author.",
+      "The 500 ms assertion measures one expected immediate poison refusal; it does not change a production wait or the full-suite 5m timeout.",
+      "Failure injection and direct cleanup are test-only; they do not claim original native closure for any external acceptance run.",
+      "Existing initialization refusal branch remains covered by its existing tests; the new end-to-end matrix targets prepared, failed-init completion and successful-init retirement persistence boundaries."
+    ],
+    "suggested_focused_roots": [
+      "TestSecretsInit_RecoveryLockReleaseDisposition",
+      "TestSecretsInit_RecoveryUnlockFailurePreservesEvidence",
+      "TestSecretsInit_RecoveryStages",
+      "TestSecretsInit_RecoveryProducerPersistenceFailures",
+      "TestSupervisorIntentLockOwnershipProductionInventory",
+      "TestSupervisorIntentLockOwnershipFixtureMatrix",
+      "TestAppliedReleaseClassifierFixtureRejectsSibling"
+    ],
+    "modes": [
+      "default",
+      "test_state_path_env"
+    ],
+    "requested_full_command_timeout": "5m (unchanged)",
+    "passes_claimed": false
+  },
+  "performance": {
+    "reported_baseline_seconds": 18.68,
+    "source": "Root task reports measured ownership inventory duration; this candidate author did not independently repeat that measurement.",
+    "candidate_measurement": null,
+    "expectation": "Reusing the importer's per-instance cache removes repeated importer construction/cache reset. Actual wall-time reduction and full-suite completion remain unmeasured.",
+    "no_global_cache": true,
+    "no_file_or_ast_skips": true,
+    "fixture_matrix_unchanged": true
+  },
+  "static_checks": {
+    "literal_forward_reverse_exact": true,
+    "public_preimage_blob_size_exact": true,
+    "existing_fixture_matrix_byte_identical": true,
+    "fixture_matrix_pin": {
+      "bytes": 4987,
+      "sha256": "d48704bcb6cb93b51fb12d8421b2cbbc4df8dd7a41bc8d871fb337c8a8a92b6b"
+    },
+    "unchanged_functions": [
+      {
+        "name": "func productionOwnedCallInventory(",
+        "bytes": 971,
+        "sha256": "900545a8e65aa11b2594d9965cff50e6fa0f24ae96dd915d361e65185a086426"
+      },
+      {
+        "name": "func inventoryOwnedCalls(",
+        "bytes": 2242,
+        "sha256": "8f349244d7fbb2ca89c34b4813c581d65448bfdfd4759b9d626ddedbd5fdbd51"
+      },
+      {
+        "name": "func functionOwner(",
+        "bytes": 687,
+        "sha256": "64ab91758961e6e30dd55f2ee2c1b0f385664826ce1cd0fc7d21bd851febae88"
+      },
+      {
+        "name": "func compareOwnerInventory(",
+        "bytes": 470,
+        "sha256": "bc43d8f65c5676ac031e3c0cbfc066f25fff9e5c3f131ad58b86a0656dff3936"
+      },
+      {
+        "name": "func appliedReleaseClassifierInventory(",
+        "bytes": 377,
+        "sha256": "7ce2406f46cca7cd4f4e362caac4de80f8be71c359a8b40dac4a00acc79a846c"
+      },
+      {
+        "name": "func productionSupervisorLockSuffixReferences(",
+        "bytes": 1127,
+        "sha256": "831584009fc72af562ad6bcbd764dff92480583bc2f99476d3cb39a4fd6043bf"
+      },
+      {
+        "name": "func (o *secretsInitRecoveryOwner) publish(",
+        "bytes": 496,
+        "sha256": "4c6397399553e2bc59d4b311a8bc6cf7d19a15e2338e13d561c09a6e2f2cae44"
+      },
+      {
+        "name": "func (o *secretsInitRecoveryOwner) Reserve(",
+        "bytes": 1027,
+        "sha256": "6e697013f86178304f392a100085861654c06ed6770f8fd33458834b22fc38db"
+      },
+      {
+        "name": "func (o *secretsInitRecoveryOwner) terminal(",
+        "bytes": 1013,
+        "sha256": "b6587cbf90a8a94c70bd6583d51b1a1d858068f43d0ecc7a68c4a5ec98ae5192"
+      },
+      {
+        "name": "func (o *secretsInitRecoveryOwner) Complete(",
+        "bytes": 1369,
+        "sha256": "c45c24ac0773497c5e6babced4229ce7f9361876e58e51317e3785b666f127fe"
+      },
+      {
+        "name": "func (o *secretsInitRecoveryOwner) retire(",
+        "bytes": 368,
+        "sha256": "ad0d2c165eaae6c238dc3f18b92b159ff87500eff08061ed8f8d7c8a71b023fb"
+      },
+      {
+        "name": "func recoveryPersistenceFailure(",
+        "bytes": 319,
+        "sha256": "bfc97a7f396b12d5096c586ff6bf16e82daa88a39b60b66125ca006e430e7dc0"
+      }
+    ],
+    "reviewed_raw_owner_count_before": 26,
+    "reviewed_raw_owner_count_after": 27,
+    "sole_importer_default_call_per_inventory": true,
+    "no_new_raw_secrets_owner": true,
+    "no_new_applied_classifier": true,
+    "source_file_delta": 0,
+    "source_bytes_delta": 8176,
+    "unified_patch_forward_reverse_exact": true
+  },
+  "reviewed_dependencies": [
+    {
+      "path": "internal/api/lock_release_ledger.go",
+      "bytes": 6025,
+      "sha256": "6989d9e1bfed3c4d4071ed9bb31498749fe1c7f3dd5ae5fd6b501d2dc2cc702d",
+      "git_blob": "95fb1916da57bffab8c1e87c1801c972c028f91e",
+      "url": "https://github.com/applicate2628/mcp-local-hub/blob/ac5fc23b75963c1b5a28294cbda5bdb90db8d893/internal/api/lock_release_ledger.go"
+    },
+    {
+      "path": "internal/api/lock_release_ledger_test.go",
+      "bytes": 5192,
+      "sha256": "686231b6961d5d3695e42f723b2006bc9903efde720d7362b35969bff9a90ac8",
+      "git_blob": "93d53c1bf105c02cf0ba82617406f6ad288ef863",
+      "url": "https://github.com/applicate2628/mcp-local-hub/blob/ac5fc23b75963c1b5a28294cbda5bdb90db8d893/internal/api/lock_release_ledger_test.go"
+    },
+    {
+      "path": "internal/api/secrets.go",
+      "bytes": 36627,
+      "sha256": "d3fb7996265cbebba8042857534651c8d21065ed3107b14f13c0ca477ff542a7",
+      "git_blob": "4350c30f166022f097fa44348fd8a12f8f7f5900",
+      "url": "https://github.com/applicate2628/mcp-local-hub/blob/ac5fc23b75963c1b5a28294cbda5bdb90db8d893/internal/api/secrets.go"
+    },
+    {
+      "path": "internal/api/hub_mcp_log.go",
+      "bytes": 12621,
+      "sha256": "cf52ccb1e47990af267487ecd19e04b7d43d2ab4696ba1e51ede71985584b921",
+      "git_blob": "78dde2115e323881de2db0f5ea7dfc54870607f9",
+      "url": "https://github.com/applicate2628/mcp-local-hub/blob/ac5fc23b75963c1b5a28294cbda5bdb90db8d893/internal/api/hub_mcp_log.go"
+    },
+    {
+      "path": "internal/api/hub_mcp_log_observation.go",
+      "bytes": 16476,
+      "sha256": "406e13b7201445441adc36062ef61e6879734e75d5ed1d30a641599411152dd6",
+      "git_blob": "873c7dca2c99f5a82ed6062bbe44efdd5d9c27a1",
+      "url": "https://github.com/applicate2628/mcp-local-hub/blob/ac5fc23b75963c1b5a28294cbda5bdb90db8d893/internal/api/hub_mcp_log_observation.go"
+    },
+    {
+      "path": "internal/api/state_file_observed_lease.go",
+      "bytes": 7234,
+      "sha256": "621c96eefdce60db50d5345aeb01227410585364d3eb1b88654f16b201a8335a",
+      "git_blob": "15e11ac8bd4ab19e1d0374020c081f6f34b10882",
+      "url": "https://github.com/applicate2628/mcp-local-hub/blob/ac5fc23b75963c1b5a28294cbda5bdb90db8d893/internal/api/state_file_observed_lease.go"
+    },
+    {
+      "path": "third_party/gofrs-flock/flock_observed.go",
+      "bytes": 8178,
+      "sha256": "d6008e2449d062c43e642d643bf64a277b32318b16400cfd781c20f55910d833",
+      "git_blob": "5c2759ef99ad8238b252f19ff1d2ce0a2986a5a7",
+      "url": "https://github.com/applicate2628/mcp-local-hub/blob/ac5fc23b75963c1b5a28294cbda5bdb90db8d893/third_party/gofrs-flock/flock_observed.go"
+    }
+  ],
+  "review_limits": [
+    "Static public source and in-memory exact text checks only.",
+    "No current Source12/Source13, full-run/capture, cache, image or held payload reads.",
+    "No generic ledger, observed/native implementation, acceptance wrapper, budget or guard changes.",
+    "Actual candidate write readback and actual sizes are reported separately after files are saved; native byte rehash and compilation remain root-owned."
+  ],
+  "full_qualification_claimed": false
+}

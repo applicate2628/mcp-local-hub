@@ -1,0 +1,27 @@
+{
+  "error": null,
+  "exit_code": 0,
+  "issuer_nonce": "ca908e24834c4e79bad1fde37de41738",
+  "original_custody_complete": true,
+  "package": "mcp-local-hub/cmd/mcphub",
+  "phase": "default",
+  "plan_sha256": "ffad5644dba8136877be642f35ae58be04aeba0231a311c686aa1b2a3c061c81",
+  "qualification_deadlines_extended": false,
+  "receipt_sha256": "64385b62208736a0ad0e8ea958a0a6a1e03c57351bd73860fcfce6758353b53a",
+  "replay": {
+    "stderr": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\xecf8f651d9cf\\suite-owner.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stdout": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\xecf8f651d9cf\\suite-owner.stdout.txt",
+      "sha256": "42679d0f45cdb0a0f30d0566276385240be20262e5c67555ca09bb6f496f4d6a"
+    }
+  },
+  "replay_deadline_monotonic_ns": 640717971473000,
+  "request_nonce": "e2e7523622784bf5b356ee2e2c1e3b66",
+  "request_sha256": "2e5f5411cd48ca76a409ff5a77202b003e44937a2d457c82126fb9152cb7216d",
+  "run": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\xecf8f651d9cf",
+  "schema": "literal-original-owner-response-v1",
+  "status": "PASS"
+}

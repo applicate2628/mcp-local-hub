@@ -1,0 +1,77 @@
+{
+    "schema":  "publication-original-root-data-audit-v1",
+    "status":  "PASS",
+    "physical_complete":  true,
+    "scope":  "cache-acceptance-push-20261128-v12",
+    "config_sha256":  "ce91fb287b784fcf2c383f729437cfcf4928f0e6c0d379b82b94e1fd43780cbd",
+    "receipt_sha256":  "098013389f37bf22707688f74148fb3b952c4de00ca2601a0a0569d418ff052c",
+    "root_sha256":  "83f2ee91cf53e654a478d315b8f8a202070ecdf116be07de64a96beacce756a5",
+    "outer_sha256":  "aa80530187342e4c66bd3e33dba74c9f3479781bbd928ff47a76c14bc206e4fa",
+    "commands_verified":  4,
+    "captures_verified":  8,
+    "results":  [
+                    {
+                        "name":  "head.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\cmd\\git.exe",
+                                     "rev-parse",
+                                     "HEAD"
+                                 ],
+                        "seconds":  0.6574167999206111,
+                        "exit_code":  0,
+                        "stdout_sha256":  "554637ed5d7c008c6308f3a0a17a2556e68c99d0ba8b30fcccaa22fd82a2c3d9",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "f78059f582ea0bef8f2b1cd2adc89c18ff0cac82\n"
+                    },
+                    {
+                        "name":  "native-evidence-supplement-publication.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_NATIVE_USER_PROFILE_DOUBLE_BACKSLASHES@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe",
+                                     "-E",
+                                     "-S",
+                                     "-B",
+                                     "@@RECOVERY_CLOSED_TAIL_ORCHESTRARIUM_INSTALLATION_ROOT_DOUBLE_BACKSLASHES@@\\releases\\dad4875f\\app\\scripts\\universal-hooks\\scripts\\check-git-push-gate.py",
+                                     "--target-local-push",
+                                     "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\pub664-363b",
+                                     "origin",
+                                     "f78059f582ea0bef8f2b1cd2adc89c18ff0cac82",
+                                     "refs/heads/fix/p0-test-entry-preserve-20261121"
+                                 ],
+                        "seconds":  50.20211339998059,
+                        "exit_code":  0,
+                        "stdout_sha256":  "7c9b8ab5167074d52a92ac0cea7a632eb4b47760d0ff755d0d286b58e7fee0bc",
+                        "stderr_sha256":  "06380e1515738f4d6bfd0975cdafc4e077aada8bf62287fb534978fe3cd04ff3",
+                        "stdout_preview":  "publication-safety: clean (range, receipt=v3, commits=1, commit-set=492343f08209afa1ef65aefe1d170405bf9096bb37623b6861603d7eb853a9c8, messages=complete, objects=309, object-set=4e7f2332a45633fdb6e068b2001e3c252bc97e52f97b39d30af8ece2235cd174, blobs=267, blob-set=f41c8dcd5865a149ab1296c38a448c3c5b9d54e22f64580cc1b070d1687ae080, blob-bytes=33800592, text=267, binary=0, subjects=269, subject-set=21379bcd26f44124ce1dd411eb782d41f3e391caee473ac1ff856f4164fae7b5, paths=269, path-set=814b913e2df76b4a655de3c73a85c31e105f208efb3ca8b9bc2f886f2ac050b0, history=complete, remote=origin, dst=refs%2Fheads%2Ffix%2Fp0-test-entry-preserve-20261121, src=f78059f582ea0bef8f2b1cd2adc89c18ff0cac82, tip=f78059f582ea0bef8f2b1cd2adc89c18ff0cac82)\r\r\n{\"binary\":0,\"blobBytes\":33800592,\"blobSetSha256\":\"f41c8dcd5865a149ab1296c38a448c3c5b9d54e22f64580cc1b070d1687ae080\",\"blobs\":267,\"commitSetSha256\":\"492343f08209afa1ef65aefe1d170405bf9096bb37623b6861603d7eb853a9c8\",\"commits\":1,\"coverageKind\":\"objects\",\"coverageSha256\":\"0b1190b1454702b90382248a35b8654a3f86afd3989c59cb61a0d4d5e8d51ecc\",\"endpointIdentity\":\"sha256:ec6e8b135f9ba57a21a2b523646572e00d39bdfdd9d936611c543d9b5b07c08b\",\"inputSha256\":\"9d3e1cb1cf31cf32d435c9d916c762c0cfb30edad84abaa88cb51dbef069edff\",\"kind\":\"publication-safety-native\",\"objectFormat\":\"sha1\",\"objectSetSha256\":\"4e7f2332a45633fdb6e068b2001e3c252bc97e52f97b39d30af8ece2235cd174\",\"objects\":309,\"pathSetSha256\":\"814b913e2df76b4a655de3c73a85c31e105f208efb3ca8b9bc2f886f2ac050b0\",\"paths\":269,\"repositoryObservationSha256\":\"065ca773091ba020cb3880e95210abf4c8fa58eaae7c8329724c458ca4afdf2a\",\"review\":null,\"selectionSha256\":\"3669c944aedea6389a0e002ba5e0f4ce50ee32f7e3ebca8897dc57a9362ab0c6\",\"status\":\"clean\",\"subjectSetSha256\":\"21379bcd26f44124ce1dd411eb782d41f3e391caee473ac1ff856f4164fae7b5\",\"subjects\":269,\"tags\":0,\"text\":267,\"updateSetSha256\":\"077f40d890f0a066248450b8206640f7a6233e7128cf0bdca671ea07cf7431fc\",\"updates\":1,\"version\":4}\r\r\n"
+                    },
+                    {
+                        "name":  "source-after-publication.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\cmd\\git.exe",
+                                     "show",
+                                     "-s",
+                                     "--format=%H%n%T%n%P"
+                                 ],
+                        "seconds":  0.03967679990455508,
+                        "exit_code":  0,
+                        "stdout_sha256":  "80e7e8fa0b5ac5c8a54f4940938b71e11afecb0cbf77e0df2029ea02145db016",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "f78059f582ea0bef8f2b1cd2adc89c18ff0cac82\n9ec7ebca8882e7d16cc8698f45db0278eab17cf3\n747cc17a966b0a0cbcdfbe4607e392c771009ba4\n"
+                    },
+                    {
+                        "name":  "state-after-publication.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\cmd\\git.exe",
+                                     "status",
+                                     "--porcelain=v1",
+                                     "--untracked-files=all"
+                                 ],
+                        "seconds":  0.13813510001637042,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    }
+                ],
+    "tests_executed":  false,
+    "reviewed_utc":  "2026-11-28T19:23:22.0463771Z"
+}

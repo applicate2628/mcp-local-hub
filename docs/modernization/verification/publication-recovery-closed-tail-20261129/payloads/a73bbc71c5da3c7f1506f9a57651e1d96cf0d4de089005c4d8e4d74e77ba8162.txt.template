@@ -1,0 +1,163 @@
+{
+  "schema": "d-only-retry-producer-semantic-change-inventory-v1",
+  "status": "PREPARED_NOT_BOUND_NOT_EXECUTED",
+  "parent_candidate": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v4\\artifact-manifest.json",
+    "sha256": "b2e0b9103bb5b93812e6129e0b4e7794629bbef16a15a7c87d18e28f56e821ca"
+  },
+  "source": {
+    "root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-ram-20261128",
+    "commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+    "tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+    "files": 4891,
+    "freeze_sha256": "952a50597f461f66ae168bc079ba28f76bd042c69993e20cff08fe1f5580639d",
+    "full_qualification": false
+  },
+  "literal_substitutions": [
+    {
+      "file": "bind_final_producer_data.py",
+      "from": "producer-final-candidate-v4",
+      "to": "producer-final-candidate-v5",
+      "occurrences": 1
+    },
+    {
+      "file": "bind_final_producer_data.py",
+      "from": "producer-final-bound-v3",
+      "to": "producer-final-bound-v4",
+      "occurrences": 1
+    },
+    {
+      "file": "bind_final_producer_data.py",
+      "from": "final-product-helper-inputs-v3",
+      "to": "final-product-helper-inputs-v4",
+      "occurrences": 3
+    },
+    {
+      "file": "bind_final_producer_data.py",
+      "from": "pub666-final-recovery-20261128",
+      "to": "pub666-final-ram-20261128",
+      "occurrences": 1
+    },
+    {
+      "file": "composition-templates.json",
+      "from": "producer-final-candidate-v4",
+      "to": "producer-final-candidate-v5",
+      "occurrences": 4
+    },
+    {
+      "file": "composition-templates.json",
+      "from": "producer-final-bound-v3",
+      "to": "producer-final-bound-v4",
+      "occurrences": 12
+    },
+    {
+      "file": "composition-templates.json",
+      "from": "final-product-helper-inputs-v3",
+      "to": "final-product-helper-inputs-v4",
+      "occurrences": 32
+    },
+    {
+      "file": "composition-templates.json",
+      "from": "pub666-final-recovery-20261128",
+      "to": "pub666-final-ram-20261128",
+      "occurrences": 14
+    },
+    {
+      "file": "copy_closed_trace42_caches.py",
+      "from": "final-product-helper-inputs-v3",
+      "to": "final-product-helper-inputs-v4",
+      "occurrences": 1
+    },
+    {
+      "file": "launch_final_product_helper.ps1",
+      "from": "producer-final-bound-v3",
+      "to": "producer-final-bound-v4",
+      "occurrences": 2
+    },
+    {
+      "file": "launch_final_product_helper.ps1",
+      "from": "final-product-helper-inputs-v3",
+      "to": "final-product-helper-inputs-v4",
+      "occurrences": 3
+    },
+    {
+      "file": "prepare_final_inputs.py.in",
+      "from": "producer-final-candidate-v4",
+      "to": "producer-final-candidate-v5",
+      "occurrences": 1
+    },
+    {
+      "file": "prepare_final_inputs.py.in",
+      "from": "producer-final-bound-v3",
+      "to": "producer-final-bound-v4",
+      "occurrences": 1
+    },
+    {
+      "file": "prepare_final_inputs.py.in",
+      "from": "final-product-helper-inputs-v3",
+      "to": "final-product-helper-inputs-v4",
+      "occurrences": 1
+    },
+    {
+      "file": "prepare_final_inputs.py.in",
+      "from": "pub666-final-recovery-20261128",
+      "to": "pub666-final-ram-20261128",
+      "occurrences": 1
+    },
+    {
+      "file": "private_producer_scope.py",
+      "from": "final-product-helper-inputs-v3",
+      "to": "final-product-helper-inputs-v4",
+      "occurrences": 1
+    },
+    {
+      "file": "private_producer_scope.py",
+      "from": "pub666-final-recovery-20261128",
+      "to": "pub666-final-ram-20261128",
+      "occurrences": 1
+    }
+  ],
+  "structured_changes": [
+    "composition helper namespace prebuilt source changes from 1d9673... diagnostic v1 to 508ca7... ephemeral v2; namespace main bytes/path remain 9ae3... diagnostic v1",
+    "composition plan input_files removes only the old namespace prebuilt input and adds the new exact prebuilt input",
+    "scope-helper and cache-copier SHA references are refreshed after fixed D operand substitutions",
+    "namespace capability text describes omitted temporary image Sync; it does not remove application/proof/capture durability",
+    "acceptance remaining-runtime operand text updates stale r8/o8 to fresh D r10/o10; test names, ownership contracts and counts unchanged",
+    "source request template contains received independent Source metadata, null build date and nonlaunchable status",
+    "old candidate patch archives and old authoring projections are retained at the pinned parent, not recopied as new executable inputs"
+  ],
+  "code_delta": {
+    "file": "v4-v5-delta.patch",
+    "bytes": 31774,
+    "sha256": "779e37c350ca3aba86ceca2d4ea41844c8a04955ce10a15b935e3e00b854a834"
+  },
+  "unchanged_contract": {
+    "commands": 12,
+    "command_work_seconds": 3720,
+    "parent_seconds": 4100,
+    "cleanup_seconds": 10,
+    "required_per_mode": 22,
+    "required_total": 44,
+    "selectors_or_shards": false,
+    "source_go_changes": false,
+    "foreground_sha256": "df81efe01d5cdcdeaccb18b25814c9c1718c7ac2dca57311e6d6880117cdf9ea",
+    "contained_sha256": "59fa2cc432b887114497c3c6625731d4dcde207e38b412371eb5fa83b39ed8a9",
+    "namespace_main_sha256": "9ae3aa43c8ec8d03401b6a837db448d7a001fcbd17ef1bac11150bfdc425a013",
+    "new_namespace_prebuilt_sha256": "508ca7e9010ac8e69dcd5466121f704bad8eecb9d11bc754d05695daead21ba1"
+  },
+  "cache_source": {
+    "scope": "closed stage42 baseline cache, unchanged donor",
+    "root_receiving_sha256": "10e9c1435184514ba6eb16c93b1ddb549365f173adac75eda1760ac5aba8bb76",
+    "r7_r8_r9_or_producer3_payload_read": false
+  },
+  "review_boundary": {
+    "native_or_python_processes_started": false,
+    "source_payload_read": false,
+    "R_drive_access": false,
+    "helpers_compiled": false,
+    "receiver_qualification_changed": false,
+    "root_actual_byte_hashing_pending": true,
+    "root_plan_review_pending": true,
+    "full_runtime_requires_separate_root_release": true
+  }
+}

@@ -1,0 +1,14 @@
+{
+    "schema":  "final-product-helper-original-parent-v1",
+    "plan_sha256":  "b384afa56841719e0889266036fee531bb3cde9b46e3c3f9a4c8008da7dfae5a",
+    "same_process_start_object":  true,
+    "original_pid":  517964,
+    "exit_code":  0,
+    "wait_returned":  true,
+    "original_process_object_disposed":  true,
+    "new_job_or_tree_wait":  false,
+    "create_no_window":  true,
+    "wait_errors":  [
+
+                    ]
+}

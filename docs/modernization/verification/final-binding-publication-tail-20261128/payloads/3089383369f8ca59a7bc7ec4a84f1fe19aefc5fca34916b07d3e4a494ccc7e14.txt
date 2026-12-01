@@ -1,0 +1,22 @@
+{
+  "schema": "independent-source-freeze-candidate-v2",
+  "status": "PREPARED_NOT_EXECUTED",
+  "baseline_script_sha256": "5abb135f35eb2db09bc6553305ab8918dcd52ffe0f31b1aef0ba2dc7349e35ee",
+  "changes": [
+    "Fresh source/output operands",
+    "Original stage54 checkout closure and exact captures before Source access",
+    "Prior attempt FAIL_UNKNOWN retained in qualification metadata"
+  ],
+  "files": [
+    {
+      "path": "freeze_independent_source.ps1",
+      "bytes": 12077,
+      "sha256": "dc00c0a3b3650c4ce50e70083ca1b071ef0d2139c3a9b839d6354d8d3b4fb40c"
+    },
+    {
+      "path": "independent-source-freeze.json",
+      "bytes": 2474,
+      "sha256": "dedc98a5e276e25347bd7b9077b865b229bfd266ef086a196698836d52141127"
+    }
+  ]
+}

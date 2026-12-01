@@ -1,0 +1,8 @@
+commit a611d03773a905f5d61a89ae1afeb15f1702a2e2
+tree f59cdd6c253bce93082fff77044c664c41fc1eca
+parent b8c9db8452e1c7ea7aef4e92b05b5efe3e3e623f
+parent 9482a744e2a36175034f379181513b925d3db94b
+author applicate2628 <dima_den@inbox.ru> 1795898237 +0300
+committer applicate2628 <dima_den@inbox.ru> 1795898237 +0300
+
+    merge: preserve current PR 666 ancestry

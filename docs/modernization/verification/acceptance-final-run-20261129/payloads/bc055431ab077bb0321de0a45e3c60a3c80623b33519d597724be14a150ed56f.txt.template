@@ -1,0 +1,81 @@
+# Move reconstructed duplicates after public checkpoint 06cc
+
+Status: **CANDIDATE_NOT_EXECUTED**. Root owns review and the single future invocation. No payload has been hashed, moved or deleted while authoring this candidate.
+
+## Contents
+
+1. [Exact scope and preserved inputs](#exact-scope-and-preserved-inputs)
+2. [Preflight and movement](#preflight-and-movement)
+3. [Invocation and failure handling](#invocation-and-failure-handling)
+4. [Verification limits](#verification-limits)
+
+## Exact scope and preserved inputs
+
+`REC` means `@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1`. The only movable files are the `files[]` entries in the three pinned `reconstruction-receipt.json` files under the roots in Table 1. Each row carries an exact relative path, byte count and SHA-256. Receipt hashes, full paths and public role bindings are recorded in `scope-provenance.json` and fixed in the script.
+
+**Table 1. Fixed payload scope under REC.**
+
+| Reconstructed root | Files | Bytes | Public receipt role |
+|---|---:|---:|---|
+| `final-recovery-control-tail-root-reconstructed-v1` | 238 | 34654748 | `recoveryReceipt` |
+| `final-binding-publication-tail-root-reconstructed-v2` | 210 | 39220734 | `bindingReceipt` |
+| `final-binding-publication-view-root-reconstructed-v3` | 210 | 39220734 | `viewReceipt` |
+| **Total** | **658** | **113096216** | |
+
+All three reconstruction receipts remain at their original paths. Source directories and empty subdirectories also remain. The second and third receipts describe the same 210 payload rows; both physical duplicate sets are separately in scope.
+
+The existing root readback is `REC\tail06cc-publication-readback-v1.json`, 2192 bytes, SHA-256 `f202182431e78de95487f2a763bb1c79adafa6b1fae3a44d469f41795c391070`. It binds PR 664 commit `06ccdc2cd92711e4c84ba442712e009441c3d516` and tree `885abf7469cf122f10644121db3befa9ed574777`. Each local receipt pin must equal its independently hashed public raw counterpart.
+
+Agent `/root/evidence_resume` confirmed that it does not use, or plan to use for the prepared archive, payload files from these three reconstructed roots. It still needs the three receipts. Its exact confirmation is retained in provenance.
+
+Evidence/view packages, private role JSON, native controls, frozen candidates, Git worktrees/common repository, Source, caches, images and historical UNKNOWN payload remain outside this operation. The public readback's held-resource release flag remains false; this cleanup concerns only the specified reconstructed duplicates.
+
+## Preflight and movement
+
+Before the first write, the script:
+
+- Verifies the pinned public readback and exact commit/tree.
+- Verifies all three receipt SHA/size pairs and their public role bindings.
+- Builds the allowlist from the pinned rows, rejecting path escape, aliases, reserved names, duplicate paths and receipt inclusion.
+- Checks ordinary paths, every payload SHA and size, and the complete file set in each root: exactly the allowed payload plus its receipt. Extra files or any reparse entry cause refusal.
+- Checks the fixed totals and absent destinations/journal, then rechecks the public readback and preserved receipt pins.
+
+The destination is one fresh directory:
+
+```text
+@@RECOVERY_FINAL_REPLAY_TRASH_BASE_RAW@@\mcp-tail06cc-reconstruction-duplicates-20261129
+```
+
+If R: does not exist, the exact fallback is:
+
+```text
+@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\trash\mcp-tail06cc-reconstruction-duplicates-20261129
+```
+
+An existing R: must be ordinary. Access/reparse errors stop the operation; there is no drive or mount creation and no destination switch after writes start.
+
+Each moved path keeps its reconstructed-root basename and relative path. The script rechecks the source immediately before `Move-Item -LiteralPath`, refuses an occupied destination, and verifies source absence plus destination SHA/size after the move. At completion, each original root must contain only its unchanged receipt as a file; the fresh trash tree must contain exactly the 658 allowed files.
+
+No explicit delete command or directory cleanup exists. A cross-volume move is still verified at the destination; the original directories are not moved.
+
+## Invocation and failure handling
+
+Use the established root native route with the pinned existing PowerShell 7.5+ environment and D: working directory.
+
+Without `-Apply`, the script performs DATA preflight only, prints `PREFLIGHT_ONLY_NOT_MOVED`, and creates no journal or directory. Root can directly use the single apply invocation after reviewing the candidate:
+
+```text
+<pinned PowerShell> -NoLogo -NoProfile -NonInteractive -File "@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1\cleanup-tail06cc-reconstruction-candidate-v1\move_reconstructed_payloads.ps1" -Apply
+```
+
+The apply invocation exclusively creates `REC\cleanup-tail06cc-reconstruction-move-v1.jsonl` outside trash. It records the complete preflight identity, successful verified moves and final status. The stream is flushed durably at the initial record and final close; individual move rows do not add a separate synchronous disk flush.
+
+A failed or interrupted move must not be retried automatically. Preserve both source and destination plus the journal. The fixed fresh destination and journal checks refuse a second invocation. If a move or destination verification fails, the final record distinguishes the attempted member from the completed-move count; root must reconcile it against the unchanged receipt. No automatic rollback or cleanup follows.
+
+The journal is a new result for root publication and stays outside trash. Trash contains only published, reconstructible duplicate payload.
+
+## Verification limits
+
+The author verified receipt contents, sizes, hashes, public bindings, path lists and totals and reviewed the script as text. Actual payload hashes, live complete file sets, trash availability, PowerShell parsing and filesystem mutations remain future execution checks. No native command or test PASS is claimed.
+
+The root readback establishes public availability through the immutable Git tree and locally verified blob identities, plus seven exact raw-document hashes. It explicitly does not claim that every public payload body was separately downloaded. This candidate preserves that scope.

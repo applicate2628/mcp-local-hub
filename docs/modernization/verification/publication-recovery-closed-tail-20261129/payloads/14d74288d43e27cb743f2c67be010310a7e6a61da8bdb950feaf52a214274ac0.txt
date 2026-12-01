@@ -1,0 +1,9 @@
+commit 552211831d1b8126c227296f8680ece346cb292f
+tree c3619a81d5ec2943843c6b77fd72a15cafa28650
+parent d92001d88a605a2286a146fea6ad2776fe6ce43d
+author applicate2628 <dima_den@inbox.ru> 1795909287 +0300
+committer applicate2628 <dima_den@inbox.ru> 1795909287 +0300
+
+    docs: preserve final acceptance tails and retained failure evidence
+    
+    Publish 448 reconstructed originals, six receiving and resource records, and the owned report update. Preserve r9 FAIL/UNKNOWN and historical failure scopes; the exact Source a816 still requires full qualification.

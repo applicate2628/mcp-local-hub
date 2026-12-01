@@ -1,0 +1,17 @@
+{
+  "bindings_sha256": "148a1ee700b5f0b6d4748e7633a194906bbc78436d73fd5aa9cec561b231bd02",
+  "manifest_sha256": "64e56c381790c69c4365b4ac8f93baf347c1a4638f67d2a3a967da989e53f05a",
+  "native_execution": false,
+  "originals": 263,
+  "package_bytes": 11124762,
+  "package_files": 177,
+  "private_role_count": 10,
+  "private_subset_pin": {
+    "bytes": 481,
+    "sha256": "646546307aaa6f9060d1c7e160847a04aab6b525810888f0ce12a152faeec616"
+  },
+  "qualification_inherited": false,
+  "renderer_sha256": "4e173518a76227537063209a4004c2f3154efb6845fd4a2cec56e195dddb9d92",
+  "schema": "root-closed-tail-reconstruction-preflight-v1",
+  "status": "ALL_PUBLIC_MEMBERS_VERIFIED_RENDERER_NOT_RUN"
+}

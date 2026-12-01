@@ -1,0 +1,185 @@
+{
+  "schema": "source12-final-owned-report-root-review-v1",
+  "status": "PASS",
+  "scope": "Only three existing owned sections; source publication and cleanup results, no full acceptance granted",
+  "base_composition_review": {
+    "status": "PASS",
+    "checks": [
+      {
+        "target": "report",
+        "before": {
+          "bytes": 263317,
+          "sha256": "238eca01d8938bb0e938ebcc902fb75706534dbd59b31869cc9c0400d303567a"
+        },
+        "after": {
+          "bytes": 265037,
+          "sha256": "2e035742d8a84bca4a96c0ece5b4c628fd0f866c475a3ad18b53b0459a494e41"
+        },
+        "prefix": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "suffix": {
+          "bytes": 253350,
+          "sha256": "9ac730a909babe9dcd4fedebaeb0417231a62de79912db7acc85c0d64d8a6ace"
+        },
+        "owned": {
+          "bytes": 11687,
+          "sha256": "a3a61cd5ba38689199d421ae553cebe952e33d905f2386b8c14a512015e39599"
+        },
+        "forward_inverse_exact": true,
+        "body_characters": null
+      },
+      {
+        "target": "pr664",
+        "before": {
+          "bytes": 93100,
+          "sha256": "96b762c62129281a26b17a7efe7e2b40a1076588842282bfa37cf973b84f2506"
+        },
+        "after": {
+          "bytes": 92592,
+          "sha256": "de88a992927d1af50ca0204449b4da26e32aacbf07b65c9f2238a86f689c10b8"
+        },
+        "prefix": {
+          "bytes": 1847,
+          "sha256": "8623e6c18da6d9e63621c6b4525d420e1458ca7b8af9201de2a70f0629adc6ed"
+        },
+        "suffix": {
+          "bytes": 86872,
+          "sha256": "0f44a2a95aeccde2e68be5406490ef3e2cea242b39608ba137319f684e0f966b"
+        },
+        "owned": {
+          "bytes": 3873,
+          "sha256": "3655c65b92a434e8c8a69f8614a6359df26edb2ff16305ad1db6713e276b51f5"
+        },
+        "forward_inverse_exact": true,
+        "body_characters": 64662
+      },
+      {
+        "target": "pr666",
+        "before": {
+          "bytes": 23970,
+          "sha256": "39d1248c3e510f4c021e5e25532b72515cb39d7d7e67ccbab42cb4f99b32eff7"
+        },
+        "after": {
+          "bytes": 26282,
+          "sha256": "48c60fec7838837b986de7f648b2b63c19bd32a67a69538a843b919e5027a87f"
+        },
+        "prefix": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "suffix": {
+          "bytes": 19603,
+          "sha256": "e2280428746e6c967a995043416129f2d55a74457d545859292ba978c951e81c"
+        },
+        "owned": {
+          "bytes": 6679,
+          "sha256": "ed16cc9f2c071cbc42454dcb1ee3e3b41052243818afa0b4e1cb5bc8428cfb13"
+        },
+        "forward_inverse_exact": true,
+        "body_characters": 18414
+      }
+    ],
+    "foreign_bytes_unchanged": true,
+    "all_fact_limits_reviewed": true
+  },
+  "root_refinements": [
+    {
+      "target": "report",
+      "prior_owned": {
+        "bytes": 11688,
+        "sha256": "e50b831a07543abd5a068e186786b7939fe374df2af9aca0e22caeed4a6c972d"
+      },
+      "final_owned": {
+        "bytes": 11981,
+        "sha256": "88c19a742e7bd8410910bc7c95f6d23e3bed28ff01c83b6b84f1d87e5d475b6c"
+      },
+      "prior_full": {
+        "bytes": 265037,
+        "sha256": "2e035742d8a84bca4a96c0ece5b4c628fd0f866c475a3ad18b53b0459a494e41"
+      },
+      "final_full": {
+        "bytes": 265330,
+        "sha256": "698975095d04187a76d2763129c7c44a9e60919aa4824f167dcc0d00531c5ab3"
+      },
+      "characters": 176769,
+      "changes": [
+        {
+          "before": "точные пути и границы приведены в [пакете предложения]",
+          "after": "границы и контрольные суммы предложения приведены в [пакете]"
+        },
+        {
+          "before": "[Снимок ресурсов до публикации](../../docs/modernization/verification/acceptance-final-completion-receiving-20261129/resource-state.json) фиксирует две завершённые волны уборки: 1544 файла / 329168601 B. Новая уборка — NOT_RUN; активные и удерживаемые материалы учитываются отдельно.",
+          "after": "[Снимок ресурсов до публикации](../../docs/modernization/verification/acceptance-final-completion-receiving-20261129/resource-state.json) фиксирует три завершённые волны уборки: **2533 файла / 428204347 B**. Последняя волна — 989 копий / 99035746 B; перенос, контрольные суммы и отсутствие исходных папок проверены. Копии текущего пакета ожидают публикации и последнего использования; активные и удерживаемые материалы учитываются отдельно."
+        }
+      ],
+      "forward_inverse_exact": true,
+      "foreign_parts_unchanged": true
+    },
+    {
+      "target": "pr664",
+      "prior_owned": {
+        "bytes": 3874,
+        "sha256": "a4f24ccb79cfca2e431fb79aa9e65b343106f10b49eab85c09dd65667ce13210"
+      },
+      "final_owned": {
+        "bytes": 3927,
+        "sha256": "2def061f5eb2ea4af585c92fa8a1ff09df38737e9de07a6bc8d188822cdf761d"
+      },
+      "prior_full": {
+        "bytes": 92592,
+        "sha256": "de88a992927d1af50ca0204449b4da26e32aacbf07b65c9f2238a86f689c10b8"
+      },
+      "final_full": {
+        "bytes": 92645,
+        "sha256": "24994208eb8e295e9895f1675462a8a9799ca7dcff722c6138353dac08d30279"
+      },
+      "characters": 64690,
+      "changes": [
+        {
+          "before": "Точные пути — в пакете ниже.",
+          "after": "Границы и контрольные суммы предложения — в пакете ниже."
+        }
+      ],
+      "forward_inverse_exact": true,
+      "foreign_parts_unchanged": true
+    },
+    {
+      "target": "pr666",
+      "prior_owned": {
+        "bytes": 6680,
+        "sha256": "96879c4e70ca544e93ece2055012823c4ec11ed6c8b245073b8fcf9d78c0814d"
+      },
+      "final_owned": {
+        "bytes": 6715,
+        "sha256": "d3c72bef1f28c09a9e5d6c379f7c99ca96a72609e7816c5b3e5922dd1d9e5436"
+      },
+      "prior_full": {
+        "bytes": 26282,
+        "sha256": "48c60fec7838837b986de7f648b2b63c19bd32a67a69538a843b919e5027a87f"
+      },
+      "final_full": {
+        "bytes": 26317,
+        "sha256": "01cef64f223ea7d17a1f50ff845c01ce58963a294e37960ecbc87de9c51e26ba"
+      },
+      "characters": 18432,
+      "changes": [
+        {
+          "before": "Точные пути и границы приведены в пакете по ссылке ниже.",
+          "after": "Границы и контрольные суммы предложения приведены в пакете по ссылке ниже."
+        }
+      ],
+      "forward_inverse_exact": true,
+      "foreign_parts_unchanged": true
+    }
+  ],
+  "latest_resource_state": {
+    "bytes": 8606,
+    "sha256": "a83d5b325e32fb17dc0aa37aa8139ea6a1721ca6309acdf710a90ac1a61402a7"
+  },
+  "full_commands": "NOT_RUN_ON_CURRENT_COMMIT",
+  "mandatory_observations": "44_REQUIRED_NOT_QUALIFIED",
+  "expected_refusal": "NOT_RUN",
+  "merged": false
+}

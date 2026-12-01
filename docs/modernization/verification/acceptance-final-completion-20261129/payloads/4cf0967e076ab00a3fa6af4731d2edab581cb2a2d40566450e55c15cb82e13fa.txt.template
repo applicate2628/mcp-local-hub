@@ -1,0 +1,61 @@
+{
+    "schema":  "source12-final-source-root-acceptance-v1",
+    "status":  "PASS",
+    "scope":  "DATA exact committed and published Source12",
+    "utc":  "2026-11-29T06:55:02.2903742Z",
+    "commit":  "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+    "tree":  "150e7f079b0133d9436f8bc03f4256b3be1ef195",
+    "sole_parent":  "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+    "tracked_files":  4891,
+    "total_bytes":  225267918,
+    "changed_files":  4,
+    "unchanged_files":  4887,
+    "actual_metadata_pins":  [
+                                 {
+                                     "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-freezer-root-execution-v1.json",
+                                     "bytes":  3248,
+                                     "sha256":  "98c28c54e4e5175c8897b6180d9d41da0df48a4f912df79aa4c39f819bbddf60"
+                                 },
+                                 {
+                                     "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v4\\root-source-final-freeze.json",
+                                     "bytes":  2641,
+                                     "sha256":  "658ebccec77bea6055e2f44983b248d16685d30d47d2d233bf2872067ae870dc"
+                                 },
+                                 {
+                                     "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v4\\source-final-git-map.json",
+                                     "bytes":  1390108,
+                                     "sha256":  "f811dd730295564bb15173ff74b63ed53f741d554753d81f4be51540726cf1be"
+                                 },
+                                 {
+                                     "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v4\\source-final-index.txt",
+                                     "bytes":  591671,
+                                     "sha256":  "ed55e0861c11bb241148ac1e2c396c5a0d0a51668b0265f79367302924b45d43"
+                                 },
+                                 {
+                                     "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v4\\source-final-input-sha256.json",
+                                     "bytes":  719082,
+                                     "sha256":  "17c4e447f487e56c3d42e22f1fa2418391aaf4fa8a1373f9718ceac65d07b976"
+                                 },
+                                 {
+                                     "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-publication-public-readback-v1.json",
+                                     "bytes":  4704,
+                                     "sha256":  "f25fc67dc99731bc253604c15a3bf7b2ac1eb2ff054734459b14fc0a9159f732"
+                                 },
+                                 {
+                                     "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v3\\source-final-git-map.json",
+                                     "bytes":  1390108,
+                                     "sha256":  "6d26d137fd2de90961cf22dc7e26867002ffcceb6603f5bb4c3df31c7d18bfb8"
+                                 }
+                             ],
+    "original_exit_code":  0,
+    "synchronous_original_child_returned":  true,
+    "NoSession_is_not_closure_proof":  true,
+    "source_map_and_git_map_and_public_index_agree":  true,
+    "public_four_files_actual_bytes_match":  true,
+    "full_commands":  "NOT_RUN_ON_THIS_COMMIT",
+    "full_acceptance_qualified":  false,
+    "native_go_git_started":  false,
+    "source_payload_reread_by_this_metadata_review":  false,
+    "historical_failures_reclassified":  false,
+    "old_held_scope_access":  false
+}

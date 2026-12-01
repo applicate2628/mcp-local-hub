@@ -1,0 +1,9 @@
+commit 0886174dfadafce7af3bfc510bd818369aa41caf
+tree 7798993883cff7c20ddeafe21e7e07dca9f169bf
+parent d47367fecaa412b3ebb59eb2db6a157625a0dc9b
+author applicate2628 <dima_den@inbox.ru> 1795956940 +0300
+committer applicate2628 <dima_den@inbox.ru> 1795956940 +0300
+
+    refactor(api): isolate targeted repair capture operations
+    
+    Separate native capture operations from private repair orchestration while retaining production validation order. Keep strict manifest files and explicit native-root refusal coverage in the fixtures.

@@ -1,0 +1,88 @@
+{
+  "schema": "successor-product-helper-root-receiving-v1",
+  "status": "FAIL",
+  "closure": "CLOSED",
+  "physical_complete": true,
+  "cache_handoff_eligible": false,
+  "cache_handoff_scope": "Only the received final producer; root must exclude a later live consumer.",
+  "original_parent_status": "FAIL",
+  "original_execution_status": "FAIL",
+  "original_exit_code": 1,
+  "source_commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+  "source_tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+  "source_file_count": 4891,
+  "planned_input_files": 4935,
+  "plan_sha256": "aa9ec6f29a16bbcea850b78210e1f7326826d2125af07458169c1caf951f11aa",
+  "parent_sha256": "62c7b3a092997599c9e46ae564cde1c9cf01df84a03cd5907b35d82da2c23fc6",
+  "outer_sha256": "9a52a6aece2cfe23b675ae79284ac2368dc6b8482b2a145d464dda117c138039",
+  "execution_sha256": "73cbcfd2ca967da2c924393f5d1bcd67fb813532c7ade07d6ca105faa44dcd48",
+  "actual_commands": 2,
+  "planned_commands": 12,
+  "input_files_verified": 4935,
+  "step_maps_verified": 4,
+  "command_captures_verified": 4,
+  "parent_captures": {
+    "stdout": {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v6\\controller.stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stderr": {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v6\\controller.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "commands": [
+    {
+      "name": "copy-closed-baseline-caches",
+      "seconds": 219.00708659994416,
+      "exit_code": 0,
+      "closure": "CLOSED",
+      "command_passed": true,
+      "captures": {
+        "stdout": {
+          "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v6\\commands\\copy-closed-baseline-caches.stdout.txt",
+          "bytes": 780,
+          "sha256": "6475a7ecafd7eb3a9293b959cd4269bec7ff17700f36c312778d19faee112568"
+        },
+        "stderr": {
+          "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v6\\commands\\copy-closed-baseline-caches.stderr.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    },
+    {
+      "name": "stage-exact-source-and-helpers",
+      "seconds": 120.02359050000086,
+      "exit_code": 1,
+      "closure": "CLOSED",
+      "command_passed": false,
+      "captures": {
+        "stdout": {
+          "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v6\\commands\\stage-exact-source-and-helpers.stdout.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stderr": {
+          "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v6\\commands\\stage-exact-source-and-helpers.stderr.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    }
+  ],
+  "input_issues": [],
+  "compiled_outputs": {},
+  "output_receiving_errors": [],
+  "auxiliary_parser_tests_executed": false,
+  "source_epoch": "fb95ef6ccfe6ffc314d0d6fe178908f80045eeac69b8f5e9b49383261173a4ef",
+  "publisher_snapshot_sha256": "6e5c7f97ea72e6bcf42011f06320078509568a783e9c311135a6f34354cc3ecc",
+  "source_epoch_algorithm_sha256": "708fd75b5373c5e15a3e7586bc6b83b6ec3c71c2e9f53e13c372130c108d1e7b",
+  "full_acceptance_executed": false,
+  "full_acceptance_pass": false,
+  "original_status_changed": false,
+  "receiving_scope": "Original ordinary CLOSED commands; compile FAIL remains FAIL. No late-UNKNOWN or prestart/pre-resume reinterpretation.",
+  "reviewed_utc": "2026-11-29T03:03:09.7120917Z"
+}

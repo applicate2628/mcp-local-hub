@@ -1,0 +1,83 @@
+{
+  "schema": "source12-runtime-prepared-delivery-root-review-v1",
+  "status": "PASS_DATA_REVIEW_ONLY",
+  "source_commit": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+  "source_tree": "150e7f079b0133d9436f8bc03f4256b3be1ef195",
+  "producer_receiving": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v8\\final-product-helper-inputs-v8-root-receiving.json",
+    "sha256": "699a4e3f5e7158aaf27341520019cf922e2058b379b4a935802bd9d2bebe30c2"
+  },
+  "binding": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v5\\binding.json",
+    "sha256": "f64b4a74f4149e4973598ef812e7b2a056c0c936361161465636add1b879acbf"
+  },
+  "runtime_manifest": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v5\\runtime-manifest.json",
+    "sha256": "3d9f6faaab52773c48602e88214937e02e216a97c743857ea865760ec7d89218"
+  },
+  "delivery": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v5\\delivery.json",
+    "sha256": "1fb4d5d29b9b4f80b288bb9bd7f4f17450f6c0c1ac04ea8bf0feff41232f3fe3"
+  },
+  "independently_composed_prepared_files": [
+    {
+      "name": "runtime-inputs.json",
+      "bytes": 16803,
+      "sha256": "272f0314f82bdd18d00eda90dad2f82d2c6dea01aafa79e7150a6e8b7458ece4"
+    },
+    {
+      "name": "private_run_scope.py",
+      "bytes": 12475,
+      "sha256": "a3fc5c658c2c464dac064dc949ea7bf55790137d6c4a6a017253b7cd7e120afd"
+    },
+    {
+      "name": "core_successor.py",
+      "bytes": 35256,
+      "sha256": "529f6e438403d3bf2f91e75d5f2a60ef2e78fd89a64a85503c5fca4c244f2bc5"
+    },
+    {
+      "name": "primitives_successor.py",
+      "bytes": 9995,
+      "sha256": "40e7bc83bd308736f8e4d93a9678ad0cc56faac0e8a051ee145cee7509346bdc"
+    },
+    {
+      "name": "adapter_successor.py",
+      "bytes": 86367,
+      "sha256": "4822506c53a4c5c6ac36305c2de13ac7b78a8a9ee2ea8f2cee96937b5bd9ad58"
+    },
+    {
+      "name": "driver_successor.py",
+      "bytes": 39253,
+      "sha256": "52400ef36be6ea939b895c10d166305af1015091620675c342225cd4eeba1c61"
+    },
+    {
+      "name": "launch_successor.py",
+      "bytes": 7708,
+      "sha256": "a074eb0b9e1c704602c16cdb50b4ba67ac1acb0ae94c3536f9509b0cafbb46e8"
+    }
+  ],
+  "independently_composed_delivery_files": [
+    {
+      "role": "outer",
+      "bytes": 3776,
+      "sha256": "e942c15a46661d8c3cba142a12f0b0539afb73ae9755644f3602eb1cc04dfb0c"
+    },
+    {
+      "role": "receiver",
+      "bytes": 57800,
+      "sha256": "0aa70be2e421ece4f33e40f15b33dbf06180c405fc265dae9fcb8b2b185dbbe4"
+    }
+  ],
+  "all_afterimages_exact": true,
+  "prepared_file_count": 7,
+  "delivery_code_file_count": 2,
+  "template_marker_substitution_only": true,
+  "launcher_four_previously_reviewed_transformations_preserved": true,
+  "literal_commands_preserved": true,
+  "mandatory_observations": 44,
+  "unknown_custody_stops_work": true,
+  "no_R_runtime_or_ACK_changes": true,
+  "native_runtime_started": false,
+  "full_acceptance_executed": false,
+  "full_acceptance_pass": false
+}

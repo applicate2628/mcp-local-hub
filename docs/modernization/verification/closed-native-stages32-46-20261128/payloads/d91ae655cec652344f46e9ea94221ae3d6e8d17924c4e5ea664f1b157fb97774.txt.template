@@ -1,0 +1,11 @@
+$ErrorActionPreference='Stop'
+function SHA([string]$p){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}
+$Dir='@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_LITERAL@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1\api-parsed-admission-fixture-candidate-v2'
+$Target='@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_LITERAL@@\pub666-cli-fixtures-20261128\internal\api\install_parsed_manifest_test.go'
+if((SHA ($Dir+'\candidate.json'))-cne'8ffbe71fe1266729231a19179545f15bc487ae63612433a9a19afa3b96d03801'){throw 'Candidate pin'}
+if((SHA $Target)-cne'8a472f2ebf5122cd892cbdff0760bd8b0b9cacef3dde51433e76cf036ab842f7'){throw 'Exact current preimage'}
+$After=$Dir+'\install_parsed_manifest_test.go.after.txt'
+if((SHA $After)-cne'54e77f3fc7bb1fc5cd31af4b357afb785c0d94ca5763da4ab83ad6afc3177573'){throw 'Exact reviewed afterimage'}
+[IO.File]::Copy($After,$Target,$true)
+if((SHA $Target)-cne'54e77f3fc7bb1fc5cd31af4b357afb785c0d94ca5763da4ab83ad6afc3177573'){throw 'Actual write mismatch'}
+[ordered]@{status='EXACT_AFTERIMAGE_APPLIED';changed_files=1;assertions_changed=2;production_changes=0;source_sha256=(SHA $Target)}|ConvertTo-Json

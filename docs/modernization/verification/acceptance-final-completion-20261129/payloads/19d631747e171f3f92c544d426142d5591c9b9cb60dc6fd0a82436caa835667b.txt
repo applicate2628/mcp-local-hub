@@ -1,0 +1,4 @@
+ M internal/api/managed_registration_install_test.go
+ M internal/api/managed_registration_synthetic_receiving_test.go
+ M internal/api/no_client_config_contract_test.go
+ M internal/api/phase_f_lifecycle_test.go

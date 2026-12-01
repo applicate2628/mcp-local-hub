@@ -1,0 +1,11 @@
+# Source12 producer8 receiver DATA candidate
+
+Status: DATA_PREPARED_NOT_BOUND_NOT_EXECUTED.
+
+This is the accepted receiving-v7 algorithm with only fixed Source12, producer8 bound/output paths, receiver candidate path and dependent template SHA substitutions. SourceEpoch serialization and its source algorithm pin are unchanged. The actual epoch and input count are derived from the approved ac5 plan and complete Source map; neither is inherited from producer7.
+
+After root independently approves producer-final-bound-v8/final-product-helper-inputs-v8-plan.json, run bind_producer_receiver_data.py --approved-plan-sha256 with its exact SHA. This DATA binder reads only the approved plan and immutable bound/source metadata, then writes receive_final_producer_data.ps1 and producer-receiver-binding.json in bound-v8. It does not read producer results or start native work.
+
+After the SAME original producer invocation has terminal/physical control records, root invokes the generated receive_final_producer_data.ps1 -ApprovedPlanSHA256 with that exact SHA. Existing phase1 refusal, original outer/parent/native/IO custody, actual input maps/captures and Source/Product/helper identity checks are unchanged. No FAIL/UNKNOWN is relabelled and no new wait or PID lookup is introduced.
+
+source-derivation.json gives both pinned parents, exact ordered substitutions and their inverse offsets. No approved-plan hash or output result is invented here. This sibling receiver directory does not alter the frozen producer candidate set. No Source/cache/image/capture payload or native process was accessed by the author.

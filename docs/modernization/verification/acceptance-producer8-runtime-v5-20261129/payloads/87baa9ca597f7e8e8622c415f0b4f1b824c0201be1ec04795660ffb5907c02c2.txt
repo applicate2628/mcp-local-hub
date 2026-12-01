@@ -1,0 +1,147 @@
+{
+  "schema": "supervisor-observed-raw-owner-followup-provenance-v1",
+  "status": "PROPOSED_ONLY_NOT_APPLIED_NOT_TESTED",
+  "base_public_commit": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+  "parent": {
+    "candidate": "secrets-recovery-lock-ownership-candidate-v1",
+    "manifest": {
+      "bytes": 2071,
+      "sha256": "90f3ba010d382fa24516eb4af388fd5741e0cb67d43c9eafc469593a3d570f02"
+    },
+    "path": "postimages/internal/api/supervisor_intent_lock_ownership_test.go",
+    "bytes": 18289,
+    "sha256": "0f100bffe5b6b6174eee06132bfd7246874ab6b9ab32476d237fc605cd02872c"
+  },
+  "postimage": {
+    "path": "internal/api/supervisor_intent_lock_ownership_test.go",
+    "bytes": 18493,
+    "sha256": "a249a64b9031cc1b6ef1dd744ddd24fdaa4db2a7c02be0aec7fab5d97d9d403d"
+  },
+  "exact_edit": {
+    "kind": "two_explicit_reviewed_owner_rows",
+    "occurrences": 1,
+    "old": "\t\"internal/api/supervisor_lock.go:func:AcquireSupervisorLockQuiet\":                                1,\n",
+    "new": "\t\"internal/api/supervisor_lock.go:func:AcquireSupervisorLockQuiet\":                                1,\n\t\"internal/api/supervisor_lock.go:func:AcquireSupervisorLockQuietObserved\":                        1,\n\t\"internal/api/supervisor_lock.go:func:ReadOccupiedSupervisorLockOwner/func-lit#1\":                1,\n",
+    "added_owners": [
+      "internal/api/supervisor_lock.go:func:AcquireSupervisorLockQuietObserved",
+      "internal/api/supervisor_lock.go:func:ReadOccupiedSupervisorLockOwner/func-lit#1"
+    ],
+    "each_expected_calls": 1,
+    "preimage_raw_owner_rows": 27,
+    "postimage_raw_owner_rows": 29,
+    "forward_exact": true,
+    "inverse_exact": true,
+    "all_other_bytes_unchanged": true
+  },
+  "public_source_census": {
+    "source": {
+      "path": "internal/api/supervisor_lock.go",
+      "bytes": 22829,
+      "sha256": "222c4522ca19945151d539154170a47c15717f8957ab4710c67ccbb2e01e8d6a",
+      "git_blob": "1022c0512b1e4c5d0969c83a5e869a6ea4f808e5",
+      "url": "https://github.com/applicate2628/mcp-local-hub/blob/ac5fc23b75963c1b5a28294cbda5bdb90db8d893/internal/api/supervisor_lock.go"
+    },
+    "total_flock_new_calls": 5,
+    "method": "Manual lexical source review of all five calls and existing ownership oracle; no Go/AST execution",
+    "owners": [
+      {
+        "name": "AcquireSupervisorLock",
+        "line": 72,
+        "owner_key": "func:AcquireSupervisorLock",
+        "old_count": 1,
+        "new_count": 1
+      },
+      {
+        "name": "AcquireSupervisorLockQuiet",
+        "line": 147,
+        "owner_key": "func:AcquireSupervisorLockQuiet",
+        "old_count": 1,
+        "new_count": 1
+      },
+      {
+        "name": "AcquireSupervisorLockQuietObserved",
+        "line": 171,
+        "owner_key": "func:AcquireSupervisorLockQuietObserved",
+        "old_count": 0,
+        "new_count": 1
+      },
+      {
+        "name": "SupervisorRunningUnderStateDir",
+        "line": 361,
+        "owner_key": "func:SupervisorRunningUnderStateDir/func-lit#1",
+        "old_count": 1,
+        "new_count": 1
+      },
+      {
+        "name": "ReadOccupiedSupervisorLockOwner",
+        "line": 376,
+        "owner_key": "func:ReadOccupiedSupervisorLockOwner/func-lit#1",
+        "old_count": 0,
+        "new_count": 1
+      }
+    ]
+  },
+  "contract_review": [
+    {
+      "owner": "internal/api/supervisor_lock.go:func:AcquireSupervisorLockQuietObserved",
+      "lines": "161-214",
+      "details": "Nil/canceled context and invalid path are rejected before acquisition. The new original flock calls single Windows TryLockObserved; after an attempted partial acquisition the original owner is returned with the error. ValidateQuietObservedHeld binds quiet flags, exact path, original attempted/returned/held/error/generation and actual Locked(). ReleaseQuietObserved invokes that same original flock.ReleaseObserved and rejects wrong generation, absent acquisition return, unclosed allocated files, Pending or incomplete previously-held release. It does not touch the owner sidecar."
+    },
+    {
+      "owner": "internal/api/supervisor_lock.go:func:ReadOccupiedSupervisorLockOwner/func-lit#1",
+      "lines": "367-397,421-447",
+      "details": "Windows-only diagnostic requires canonical absolute stateDir. Its sole first function literal constructs the probe with O_RDONLY, so it does not create a lock leaf. The shared probe returns native errors, and if it acquires a flock it calls the same owner's Unlock and returns any release error rather than claiming not-running. On contention it reads the sidecar; PID/birth are re-read and compared but remain hints until the real peer proves identity. No process probe or native call was performed by this author."
+    },
+    {
+      "owner": "related existing protocols",
+      "details": "The quiet original pair uses ReleaseQuietObserved, not StateFileObservedLease.CloseObserved. The latter's Borrow/CloseObserved lifecycle and same-generation receipt validation were independently read in the prior Secrets review; that separate protocol is not substituted for this quiet owner. Legacy SupervisorLock.Release still discards the observed release result, and ordinary probe Unlock nil is not independent evidence of every native close. No current native completion claim follows from either census row."
+    }
+  ],
+  "related_public_sources": [
+    {
+      "path": "third_party/gofrs-flock/flock_observed.go",
+      "bytes": 8178,
+      "sha256": "d6008e2449d062c43e642d643bf64a277b32318b16400cfd781c20f55910d833",
+      "git_blob": "5c2759ef99ad8238b252f19ff1d2ce0a2986a5a7",
+      "url": "https://github.com/applicate2628/mcp-local-hub/blob/ac5fc23b75963c1b5a28294cbda5bdb90db8d893/third_party/gofrs-flock/flock_observed.go"
+    },
+    {
+      "path": "internal/api/state_file_observed_lease.go",
+      "bytes": 7234,
+      "sha256": "621c96eefdce60db50d5345aeb01227410585364d3eb1b88654f16b201a8335a",
+      "git_blob": "15e11ac8bd4ab19e1d0374020c081f6f34b10882",
+      "url": "https://github.com/applicate2628/mcp-local-hub/blob/ac5fc23b75963c1b5a28294cbda5bdb90db8d893/internal/api/state_file_observed_lease.go"
+    }
+  ],
+  "prior_independent_review": {
+    "relative_path": "secrets-recovery-lock-ownership-independent-review-v1.json",
+    "bytes": 11690,
+    "sha256": "afa1b69dc8de49d34b5c0546f755ee2d00113537b5558a1bcd2e2aea5093eb7c"
+  },
+  "preservation": {
+    "oracle_matcher_or_paths_changed": false,
+    "AST_fixture_matrix_changed": false,
+    "assertions_changed": false,
+    "importer_cache_changed": false,
+    "production_sources_changed": false,
+    "applied_classifier_map_changed": false,
+    "fixture_matrix_bytes": 4987,
+    "fixture_matrix_sha256": "d48704bcb6cb93b51fb12d8421b2cbbc4df8dd7a41bc8d871fb337c8a8a92b6b"
+  },
+  "observed_history": {
+    "stage68": "FAIL/CLOSED; root reported 48 PASS, 5 FAIL, 1 SKIP; tagged/GUI/postchecks not run",
+    "inventory_runtime_seconds": 30.4,
+    "speedup_proven": false,
+    "stage68_result_reclassified": false
+  },
+  "execution": {
+    "Go": false,
+    "Git": false,
+    "native": false,
+    "AST": false,
+    "applied": false,
+    "tests": false,
+    "working_Source_or_cache_or_images_or_held_payload_read": false
+  },
+  "qualification_claimed": false
+}

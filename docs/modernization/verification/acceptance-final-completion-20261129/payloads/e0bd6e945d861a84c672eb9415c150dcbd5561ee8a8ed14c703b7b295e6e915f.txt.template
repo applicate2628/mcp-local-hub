@@ -1,0 +1,195 @@
+{
+  "schema": "root-producer7-candidates-review-v1",
+  "status": "EXACT_SOURCE11_CANDIDATES_REVIEWED_NO_CONFIRMED_DEFECT",
+  "actual_members": [
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v8\\artifact-manifest.json",
+      "bytes": 2220,
+      "sha256": "42025205396cbf624ab71fcb45b7d366e74f6fca3a7473f95aab31acd47c3877"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v8\\README.md",
+      "bytes": 8354,
+      "sha256": "48f36e75c5c144a735c9e5f97e361e86febe344e61524a776f40e253547c75e4"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v8\\acceptance-contract.json",
+      "bytes": 5637,
+      "sha256": "256ceb780ede1aec92f0de4fbf2ffd4a73549988408874f88cb80400a205cc1e"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v8\\bind_final_producer_data.py",
+      "bytes": 12550,
+      "sha256": "9864b3c2992c1ed8a63e7b7c1689d35eaf2ce3f4d78cbfb4d9a72bff2485a2f4"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v8\\build_final_products.ps1.in",
+      "bytes": 16989,
+      "sha256": "f112ce0dfab94538baf5e1626c5f39d68016c76366c2a863708de4b24c0e2b0f"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v8\\composition-templates.json",
+      "bytes": 24399,
+      "sha256": "1d2744e68686bccc710664c93d080eee6e26323e204366c4b6f60b06dec556f9"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v8\\copy_closed_trace42_caches.py",
+      "bytes": 16738,
+      "sha256": "c9867d343bfc0192fcc9fb673caffef487b8a554358feb9d233aafb1486870dc"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v8\\launch_final_product_helper.ps1",
+      "bytes": 3733,
+      "sha256": "c50b701c2e6e39d6b63122ce20c80f9ccfcca451c866f7b6b34e2def38d55158"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v8\\prepare_final_inputs.py.in",
+      "bytes": 12909,
+      "sha256": "77ee7f230c18e816d6a4d348e86fb0ed520a37d0fb967eb5bed3489b9f791667"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v8\\private_producer_scope.py",
+      "bytes": 12544,
+      "sha256": "1dfd056b610f30b6e84e6603b8cbf5ecc190a9e01afbadf59ef12dee87bb4504"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v8\\semantic-change-inventory.json",
+      "bytes": 32658,
+      "sha256": "62e687a5cdf9c38a62607aa81f1a3f8fa47fab96fb450c1e9e1ba2fdfdc7a6bc"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v8\\source-binding.request.template.json",
+      "bytes": 1047,
+      "sha256": "c130aed94b60ca4e8c74f9796fe4e1e4e108b9594a1956f50d4782ea2e134194"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v8\\v7-v8-delta.patch",
+      "bytes": 24414,
+      "sha256": "08b5d02cd40b00e8e3c1478f5ced8c538daa86d9cef89280b8cbe584a92636aa"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-receiving-candidate-v7\\artifact-manifest.json",
+      "bytes": 5086,
+      "sha256": "7d6f0981d3461d9844ef0d0795d68e9eea3aa55a3714d5026f60cf4827a660ee"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-receiving-candidate-v7\\README.md",
+      "bytes": 3377,
+      "sha256": "dee06d5fdb78418830bb35b1d5e11381b77eab8d3e4227e679d7feeaae366d34"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-receiving-candidate-v7\\bind_producer_receiver_data.py",
+      "bytes": 7502,
+      "sha256": "b9d2150d212fce4c11176536491b2c37a600009856cd7bd91c2017a17cf40ea3"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-receiving-candidate-v7\\receive_final_producer_data.ps1.in",
+      "bytes": 19723,
+      "sha256": "9260b210311d25bf7b3d6af3933812b893b9f86c9dafafd69cb4c5e4b76a55a3"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-receiving-candidate-v7\\v6-v7-path-delta.patch",
+      "bytes": 2992,
+      "sha256": "fd148dd9b5f04b950de16e112a264f6ed0c956df134f865f71fa7743f63ff453"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer7-root-source-request-v1.json",
+      "bytes": 1233,
+      "sha256": "4d55f33a9707efc2d96e804e61bed965f26b00530f60ae09fa7144d38899184f"
+    }
+  ],
+  "exact_file_sets": true,
+  "derivations": [
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v8\\copy_closed_trace42_caches.py",
+      "before_sha256": "0eb9a18196c2b6249abd6421ca3ea544549f1576c594648a04da432536c53d34",
+      "after_sha256": "c9867d343bfc0192fcc9fb673caffef487b8a554358feb9d233aafb1486870dc",
+      "exact_forward": true,
+      "exact_reverse": true
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v8\\private_producer_scope.py",
+      "before_sha256": "c8c7f46650a5d94f8208aa4a5a4486bb566f29420cbb0cd74d4a1148a2711a07",
+      "after_sha256": "1dfd056b610f30b6e84e6603b8cbf5ecc190a9e01afbadf59ef12dee87bb4504",
+      "exact_forward": true,
+      "exact_reverse": true
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v8\\prepare_final_inputs.py.in",
+      "before_sha256": "ef272caeb194b26f5487daf236d56788daa6573ee8c8825ca265badca369e290",
+      "after_sha256": "77ee7f230c18e816d6a4d348e86fb0ed520a37d0fb967eb5bed3489b9f791667",
+      "exact_forward": true,
+      "exact_reverse": true
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v8\\launch_final_product_helper.ps1",
+      "before_sha256": "0ddc6d0d5e755ee2e59e130fc21255c9306641fdef8793f1a5c0cf03000c4ca0",
+      "after_sha256": "c50b701c2e6e39d6b63122ce20c80f9ccfcca451c866f7b6b34e2def38d55158",
+      "exact_forward": true,
+      "exact_reverse": true
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v8\\bind_final_producer_data.py",
+      "before_sha256": "a3852b5711ce83c54dc03f4c0e3ecfeed9823b721737584f80d3dc9eb29e090c",
+      "after_sha256": "9864b3c2992c1ed8a63e7b7c1689d35eaf2ce3f4d78cbfb4d9a72bff2485a2f4",
+      "exact_forward": true,
+      "exact_reverse": true
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v8\\composition-templates.json",
+      "before_sha256": "a742b8b30102577485be4b4bb4d426357903452e676ed3c88785cd33185b375d",
+      "after_sha256": "1d2744e68686bccc710664c93d080eee6e26323e204366c4b6f60b06dec556f9",
+      "exact_forward": true,
+      "exact_reverse": true
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v8\\build_final_products.ps1.in",
+      "before_sha256": "f112ce0dfab94538baf5e1626c5f39d68016c76366c2a863708de4b24c0e2b0f",
+      "after_sha256": "f112ce0dfab94538baf5e1626c5f39d68016c76366c2a863708de4b24c0e2b0f",
+      "exact_forward": true,
+      "exact_reverse": true
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v8\\acceptance-contract.json",
+      "before_sha256": "256ceb780ede1aec92f0de4fbf2ffd4a73549988408874f88cb80400a205cc1e",
+      "after_sha256": "256ceb780ede1aec92f0de4fbf2ffd4a73549988408874f88cb80400a205cc1e",
+      "exact_forward": true,
+      "exact_reverse": true
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v8\\source-binding.request.template.json",
+      "before_sha256": "c130aed94b60ca4e8c74f9796fe4e1e4e108b9594a1956f50d4782ea2e134194",
+      "after_sha256": "c130aed94b60ca4e8c74f9796fe4e1e4e108b9594a1956f50d4782ea2e134194",
+      "exact_forward": true,
+      "exact_reverse": true
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-receiving-candidate-v7\\receive_final_producer_data.ps1.in",
+      "before_sha256": "4c122ab3d2d9f639d05c53ad42c8cedd5c1fb324c479bf4822fc1618cccb3a08",
+      "after_sha256": "9260b210311d25bf7b3d6af3933812b893b9f86c9dafafd69cb4c5e4b76a55a3",
+      "exact_forward": true,
+      "exact_reverse": true
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-receiving-candidate-v7\\bind_producer_receiver_data.py",
+      "before_sha256": "99b5f40bbbcc8c63cf6fcb1ed81ea40432645a69f734689617b748ebe126ae8e",
+      "after_sha256": "b9d2150d212fce4c11176536491b2c37a600009856cd7bd91c2017a17cf40ea3",
+      "exact_forward": true,
+      "exact_reverse": true
+    }
+  ],
+  "request_sha256": "4d55f33a9707efc2d96e804e61bed965f26b00530f60ae09fa7144d38899184f",
+  "source_commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+  "source_tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+  "source_file_count": 4891,
+  "source_metadata_pins_verified": true,
+  "closed_cache_donor": "stage42",
+  "commands": 12,
+  "work_seconds": 3900,
+  "parent_seconds": 4300,
+  "root_review_scope": "Actual frozen DATA bytes, exact forward and reverse substitutions, same Source11 metadata; only staging120 to300, work3900, parent4300 and fresh producer7 paths/pins/build date; other semantics unchanged",
+  "source_payload_read": false,
+  "cache_payload_read": false,
+  "native_started": false,
+  "full_pass_claimed": false
+}

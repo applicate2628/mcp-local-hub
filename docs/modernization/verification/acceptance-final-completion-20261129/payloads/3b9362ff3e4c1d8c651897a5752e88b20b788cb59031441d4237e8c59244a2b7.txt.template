@@ -1,0 +1,223 @@
+{
+    "schema":  "full-r11-original-control-pins-v1",
+    "utc":  "2026-11-29T04:56:35.8552734Z",
+    "status":  "CONTROL_METADATA_ONLY_NO_PAYLOAD_GRANT",
+    "source_commit":  "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+    "control_count":  26,
+    "files":  [
+                  {
+                      "role":  "original_outer",
+                      "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\full-final-v4-outer-original.json",
+                      "bytes":  490,
+                      "sha256":  "7c66d15ef17913d37884efd0876364b078f5b81b65ed20e0b578e19e5dfccab6",
+                      "schema":  "successor-literal-full-original-parent-v1",
+                      "expected_pin_matched":  true
+                  },
+                  {
+                      "role":  "original_parent",
+                      "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\full-final-v4-parent.json",
+                      "bytes":  1958,
+                      "sha256":  "1bbe869b2fe10ff73ae0b6b678784bb5402f9f078a3b7c906b0a94e1adf19d00",
+                      "schema":  "original-literal-successor-parent-v1",
+                      "expected_pin_matched":  true
+                  },
+                  {
+                      "role":  "original_main",
+                      "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\receipt.json",
+                      "bytes":  806678,
+                      "sha256":  "772d02fc46dc581f161f42c7ef2fdec34f8f9902402e46813ebc54bc3c908038",
+                      "schema":  "literal-go-prepush-gate-v1",
+                      "expected_pin_matched":  true
+                  },
+                  {
+                      "role":  "original_failed_physical",
+                      "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\failed-original-physical-closure.json",
+                      "bytes":  8328,
+                      "sha256":  "5a18176a6b998efe61664de1dfce475cb4af0220aa8d3cad8ef9de229f143bfa",
+                      "schema":  "literal-full-failed-original-physical-closure-v1",
+                      "expected_pin_matched":  false
+                  },
+                  {
+                      "role":  "original_unsafe_stop",
+                      "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\unsafe-stop.json",
+                      "bytes":  170,
+                      "sha256":  "1eb97e8463cd8052b0fd71e10ddcc6e7c942c207b803698d5f17c63973d15831",
+                      "schema":  "literal-unsafe-stop-v1",
+                      "expected_pin_matched":  false
+                  },
+                  {
+                      "role":  "default_plan",
+                      "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\plan-default.json",
+                      "bytes":  85588,
+                      "sha256":  "ffad5644dba8136877be642f35ae58be04aeba0231a311c686aa1b2a3c061c81",
+                      "schema":  "literal-go-test-plan-v1",
+                      "expected_pin_matched":  true
+                  },
+                  {
+                      "role":  "state_plan",
+                      "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\plan-state.json",
+                      "bytes":  49631,
+                      "sha256":  "256ed0419f82e12d3a21c0f6cab938c4afda4997346b4af2bf4815f09a70496c",
+                      "schema":  "literal-go-test-plan-v1",
+                      "expected_pin_matched":  true
+                  },
+                  {
+                      "role":  "api_receipt",
+                      "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\x8b006b75759c\\receipt.json",
+                      "bytes":  1925784,
+                      "sha256":  "1e194135209840c92b43a18282415d8e1ba23a02aeeafd88d49e7944fae61862",
+                      "schema":  "literal-go-exec-invocation-v1",
+                      "expected_pin_matched":  true
+                  },
+                  {
+                      "role":  "launcher_receipt",
+                      "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\x08ed47843e70\\receipt.json",
+                      "bytes":  65410,
+                      "sha256":  "5b78e55eb236885b494d0ac5911923bd6d96467b819f0fe14d64e1067146bd08",
+                      "schema":  "literal-go-exec-invocation-v1",
+                      "expected_pin_matched":  true
+                  },
+                  {
+                      "role":  "mcphub_receipt",
+                      "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\xecf8f651d9cf\\receipt.json",
+                      "bytes":  78427,
+                      "sha256":  "64385b62208736a0ad0e8ea958a0a6a1e03c57351bd73860fcfce6758353b53a",
+                      "schema":  "literal-go-exec-invocation-v1",
+                      "expected_pin_matched":  true
+                  },
+                  {
+                      "role":  "api_namespace_original",
+                      "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\n8035a3f62fee\\n\\namespace-suite-receipt.json",
+                      "bytes":  11219,
+                      "sha256":  "7213bb4c91d8b224003042fe46d456f6d3d2910476404ef947a2f9f19a2b7901",
+                      "schema":  "api-namespace-full-suite-v2",
+                      "expected_pin_matched":  true
+                  },
+                  {
+                      "role":  "20de3352b54d310a0063823babc07f6d961a1e915d68b24be476bfdf404cb70e.started",
+                      "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\invocations-default\\20de3352b54d310a0063823babc07f6d961a1e915d68b24be476bfdf404cb70e.started.json",
+                      "bytes":  567,
+                      "sha256":  "acb1db7a1f8d96cfead1d72b0199892c6b22ccc3d035cb5d2cd2de92c1ef9acf",
+                      "schema":  null,
+                      "expected_pin_matched":  false
+                  },
+                  {
+                      "role":  "20de3352b54d310a0063823babc07f6d961a1e915d68b24be476bfdf404cb70e.completed",
+                      "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\invocations-default\\20de3352b54d310a0063823babc07f6d961a1e915d68b24be476bfdf404cb70e.completed.json",
+                      "bytes":  408,
+                      "sha256":  "d1cb15ffc5cabb4f0b915f0631813aaa98975498b95607463f3edd56027bd497",
+                      "schema":  null,
+                      "expected_pin_matched":  false
+                  },
+                  {
+                      "role":  "20de3352b54d310a0063823babc07f6d961a1e915d68b24be476bfdf404cb70e.request",
+                      "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\invocations-default\\requests\\20de3352b54d310a0063823babc07f6d961a1e915d68b24be476bfdf404cb70e.request.json",
+                      "bytes":  947,
+                      "sha256":  "5f7fb1ecc1e03abf87d18c8bc95ff7a2693a32f668b89854899c80096c117487",
+                      "schema":  "literal-original-owner-request-v1",
+                      "expected_pin_matched":  false
+                  },
+                  {
+                      "role":  "20de3352b54d310a0063823babc07f6d961a1e915d68b24be476bfdf404cb70e.response",
+                      "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\invocations-default\\requests\\20de3352b54d310a0063823babc07f6d961a1e915d68b24be476bfdf404cb70e.response.json",
+                      "bytes":  1187,
+                      "sha256":  "c355a02ae0aa4bae73fe47df48d668bb3121ac5dd6d00defc4e41fda7cd54cf5",
+                      "schema":  "literal-original-owner-response-v1",
+                      "expected_pin_matched":  false
+                  },
+                  {
+                      "role":  "20de3352b54d310a0063823babc07f6d961a1e915d68b24be476bfdf404cb70e.replayed",
+                      "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\invocations-default\\requests\\20de3352b54d310a0063823babc07f6d961a1e915d68b24be476bfdf404cb70e.replayed.json",
+                      "bytes":  899,
+                      "sha256":  "baa8c7d648cd5a33d93e3815e5d9b6af86f804f9a843f6bc3d841b10e8b302ee",
+                      "schema":  "literal-original-owner-replay-v1",
+                      "expected_pin_matched":  false
+                  },
+                  {
+                      "role":  "872b7082b11f7ce627d2c1d6595c6b627f9daecabdc2a1ace9642adca5435ad0.started",
+                      "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\invocations-default\\872b7082b11f7ce627d2c1d6595c6b627f9daecabdc2a1ace9642adca5435ad0.started.json",
+                      "bytes":  593,
+                      "sha256":  "ee6d12e19225817383eef83b12b312a5cfb2933ae6a27a8f8d584d50c455c6d8",
+                      "schema":  null,
+                      "expected_pin_matched":  false
+                  },
+                  {
+                      "role":  "872b7082b11f7ce627d2c1d6595c6b627f9daecabdc2a1ace9642adca5435ad0.completed",
+                      "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\invocations-default\\872b7082b11f7ce627d2c1d6595c6b627f9daecabdc2a1ace9642adca5435ad0.completed.json",
+                      "bytes":  415,
+                      "sha256":  "b8e5d01e123f08b0d9c3b84bcc61afad7bb15db649854a01ac4527deb3f89610",
+                      "schema":  null,
+                      "expected_pin_matched":  false
+                  },
+                  {
+                      "role":  "872b7082b11f7ce627d2c1d6595c6b627f9daecabdc2a1ace9642adca5435ad0.request",
+                      "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\invocations-default\\requests\\872b7082b11f7ce627d2c1d6595c6b627f9daecabdc2a1ace9642adca5435ad0.request.json",
+                      "bytes":  973,
+                      "sha256":  "05dabf32d6b3eaaa0fa5fe5afb6e05027fd0973540711806d4cf2cdf7aa43fcd",
+                      "schema":  "literal-original-owner-request-v1",
+                      "expected_pin_matched":  false
+                  },
+                  {
+                      "role":  "872b7082b11f7ce627d2c1d6595c6b627f9daecabdc2a1ace9642adca5435ad0.response",
+                      "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\invocations-default\\requests\\872b7082b11f7ce627d2c1d6595c6b627f9daecabdc2a1ace9642adca5435ad0.response.json",
+                      "bytes":  1118,
+                      "sha256":  "c2caa108c6ccd097e64cec506aa1dffdc010f3824c817e30c1f4096a4ae49b06",
+                      "schema":  "literal-original-owner-response-v1",
+                      "expected_pin_matched":  false
+                  },
+                  {
+                      "role":  "872b7082b11f7ce627d2c1d6595c6b627f9daecabdc2a1ace9642adca5435ad0.replayed",
+                      "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\invocations-default\\requests\\872b7082b11f7ce627d2c1d6595c6b627f9daecabdc2a1ace9642adca5435ad0.replayed.json",
+                      "bytes":  899,
+                      "sha256":  "cf85db979ec9581668bf99520bc7f98204b7067a2b05a43db3143919600e3e8d",
+                      "schema":  "literal-original-owner-replay-v1",
+                      "expected_pin_matched":  false
+                  },
+                  {
+                      "role":  "ea5f24423e7778ac11fd281982d9d2f8bcca104f6e8249a8f32b58b736c6ebd5.started",
+                      "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\invocations-default\\ea5f24423e7778ac11fd281982d9d2f8bcca104f6e8249a8f32b58b736c6ebd5.started.json",
+                      "bytes":  566,
+                      "sha256":  "819f045ab9d3416faeadfc840722a68bc87d042c1e18a66a4827826bef3813d3",
+                      "schema":  null,
+                      "expected_pin_matched":  false
+                  },
+                  {
+                      "role":  "ea5f24423e7778ac11fd281982d9d2f8bcca104f6e8249a8f32b58b736c6ebd5.completed",
+                      "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\invocations-default\\ea5f24423e7778ac11fd281982d9d2f8bcca104f6e8249a8f32b58b736c6ebd5.completed.json",
+                      "bytes":  406,
+                      "sha256":  "d8e18ebe3110ecbe5c6c4dbe4922e259c117c7d7f27c13b9976c3308d1f4ea7d",
+                      "schema":  null,
+                      "expected_pin_matched":  false
+                  },
+                  {
+                      "role":  "ea5f24423e7778ac11fd281982d9d2f8bcca104f6e8249a8f32b58b736c6ebd5.request",
+                      "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\invocations-default\\requests\\ea5f24423e7778ac11fd281982d9d2f8bcca104f6e8249a8f32b58b736c6ebd5.request.json",
+                      "bytes":  946,
+                      "sha256":  "2e5f5411cd48ca76a409ff5a77202b003e44937a2d457c82126fb9152cb7216d",
+                      "schema":  "literal-original-owner-request-v1",
+                      "expected_pin_matched":  false
+                  },
+                  {
+                      "role":  "ea5f24423e7778ac11fd281982d9d2f8bcca104f6e8249a8f32b58b736c6ebd5.response",
+                      "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\invocations-default\\requests\\ea5f24423e7778ac11fd281982d9d2f8bcca104f6e8249a8f32b58b736c6ebd5.response.json",
+                      "bytes":  1109,
+                      "sha256":  "37aa6107986ca46bdd006f6e865b6916ce68dbeeb6fdfa100e4f5561d8e74479",
+                      "schema":  "literal-original-owner-response-v1",
+                      "expected_pin_matched":  false
+                  },
+                  {
+                      "role":  "ea5f24423e7778ac11fd281982d9d2f8bcca104f6e8249a8f32b58b736c6ebd5.replayed",
+                      "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\invocations-default\\requests\\ea5f24423e7778ac11fd281982d9d2f8bcca104f6e8249a8f32b58b736c6ebd5.replayed.json",
+                      "bytes":  899,
+                      "sha256":  "4c6d1f13e4e2e6babd5bbef1c1158f059563f44a6f775a1b46217be0cd1d2c4b",
+                      "schema":  "literal-original-owner-replay-v1",
+                      "expected_pin_matched":  false
+                  }
+              ],
+    "raw_captures_read":  false,
+    "source_or_cache_payload_read":  false,
+    "images_read":  false,
+    "new_wait_or_pid_probe":  false,
+    "original_files_modified":  false,
+    "qualification_passed":  false
+}

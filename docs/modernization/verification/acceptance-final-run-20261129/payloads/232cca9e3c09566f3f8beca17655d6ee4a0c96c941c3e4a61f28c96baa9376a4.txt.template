@@ -1,0 +1,22 @@
+{
+  "all_resolved_values_derived_from_actual_received_pins": true,
+  "binding_sha256": "32303c3fe9c5d24490617a9c12741be94537cc637b2780fc4901ad6239ac02a1",
+  "cache_copy_sha256": "8adcbfb477ef95113d47a9e68ce0df57d04163900bfde2ac371c1e1b6cd70512",
+  "candidate_templates_sha256": "0ad225f569954c7b5f2def6c047d2b735da92d947ed920970eceef7cef6269ae",
+  "configuration_sha256": "916803b7be36fa50fbf71365b5a1f3af664584297bef8d883df7a72a1192aaa9",
+  "mandatory_roots_per_mode": 22,
+  "metadata_input_files_rehashed": 15,
+  "native_or_test_commands_started": false,
+  "outer_seconds": 7200,
+  "reviewed_templates": {
+    "bytes": 3107,
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v3\\templates-manifest.reviewed.json",
+    "sha256": "73cacfe356b51305c5603bd8a0197c0bb63ec733c13255f3f72fdf0f7c67cc0f"
+  },
+  "schema": "root-runtime5-bound-inputs-review-v1",
+  "six_original_templates_rehashed": true,
+  "source_commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+  "source_tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+  "status": "EXACT_BINDING_AND_TEMPLATES_REVIEWED",
+  "template_approval_only_change": true
+}

@@ -1,0 +1,70 @@
+# Source12 fixture application and focused stage61
+
+Status: **DATA_CANDIDATE_NOT_EXECUTED**. This directory contains four DATA files and no new executable wrapper. Only root may bind the reviewed config to the existing native route and launch it.
+
+## Contents
+
+- [Purpose and scope](#purpose-and-scope)
+- [Before native launch](#before-native-launch)
+- [Native commands and receiving](#native-commands-and-receiving)
+- [Required root acceptance](#required-root-acceptance)
+- [Separate commit and existing PR](#separate-commit-and-existing-pr)
+
+## Purpose and scope
+
+Create the fresh detached worktree `@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\src12` from public `a81628ec65cd2d1946ff00dd6cd2b44725166a70`, initial tree `a0e0ef6f94e5d10811c8761763e68c9ed5c94742` (4891 files / 225267759 bytes). Native command ownership remains at `@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\pub664-tail-recovery-20261128`, HEAD `80660ea427128f8fff07ccf8fed51d40d6b7f639`. Git `-C` and Go `-C` address Source12.
+
+Apply only `@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1\api-fixture-followup-candidate-v1\delta.patch`, 5193 bytes / `cea618e6a9283a28fdad9c6c0fa9c01d8d661fcbff2415dfafead22f58f243d7`. Its exact four preimage/postimage byte, SHA-256 and Git blob pins are preserved in the original fixture manifest and `source-provenance.json`. The patch adds two uses of an existing test fixture and renames a generic W10 fixture consistently. It does not change production code, runtime ownership, guards, assertions, call counts, the 45-second value, or the five-minute test budget.
+
+The selected eight roots run in both default and `test_state_path_env` modes. Seven roots exercise changed fixtures; the unchanged frozen Serena alias root is the control. A focused PASS applies only to these roots and does not qualify either mandatory full command or resolve the observed full API timeout.
+
+## Before native launch
+
+Root must independently review all four candidate files and the seven original fixture files, then verify their actual bytes/hashes. The root action record is `@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1\api-r11-scoped-receiving-and-fixture-root-actions-v1.json`, 24175 bytes / `0b710bf9840021c7fc64e01da6d9e10d28025baf349feccc85da9a1b04945f44`.
+
+Immediately before mutation, require Source12 to be absent, the stage61 run/config/outer-original outputs fresh, and the owner checkout at the expected current HEAD. Require the unchanged launcher, runner, guard and receiver pins. The approved fixture, action record and stage59 predecessor config are the nine immutable observed inputs; each native step records and checks them. The root compares those records to the reviewed pins during receiving.
+
+Copy `checkout-and-focused-stage61.json` byte-for-byte to `@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\functional-route-20261126\cache-acceptance-stage-20261128-v61.json` only after review; do not reserialize it. Its candidate pin is 18578 bytes / `f53c60f46afbf911db7aa3f98934d3ee784dab5adde7ed2aecba5cbe14418a96`.
+
+The existing runner supplies a fresh D: temp directory below the stage61 run, its established Go caches, `GOPROXY=off`, `GOSUMDB=off`, `GOTOOLCHAIN=local`, `GOFLAGS=-mod=readonly`, and `CGO_ENABLED=0`, and clears inherited `MCPHUB_*` values. No payload from r11, Source11 or their consumer caches/images is an input; the focused commands use the established native route caches.
+
+## Native commands and receiving
+
+There are 28 configured steps plus the runner's original owner HEAD check: **29 commands / 58 command captures**, plus two parent captures. Source preparation, preimages, patch application and focused tests share this established owner; no separate stage62 is required for Go `-C`.
+
+The sequence preserves initial HEAD/tree/clean status/index and captures each public preimage before applying the patch. Both `git apply --check` and actual apply use `--whitespace=error-all`. Native raw `git hash-object --no-filters` checks all four expected preimage and postimage blobs. The stage runs `gofmt -l`, `git diff --check`, exact-path inventory and full diff before the tests, then verifies the final four postimages, status, index and HEAD after them. The two focused commands use `-v -count=1 -timeout 5m`, the exact eight-root anchored regexp, and an outer native command work budget of 360 seconds. All `stdout_contains` predicates are arrays; each focused command has eight full PASS prefixes.
+
+The declared command work budgets sum to 1680 seconds, including the initial native HEAD command. This is a sum of individual work windows, not a new overall deadline; the existing native owner and cleanup semantics are unchanged.
+
+Root-only launch after binding and review:
+
+```powershell
+& '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\functional-route-20261126\launch-cache-acceptance-publication-20261128.ps1' -ConfigName 'cache-acceptance-stage-20261128-v61.json' -ConfigSHA 'f53c60f46afbf911db7aa3f98934d3ee784dab5adde7ed2aecba5cbe14418a96'
+```
+
+After the same original invocation closes, use the unchanged DATA receiver:
+
+```powershell
+& '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\receive_publication_original_data.ps1' -Stem 'cache-acceptance-stage-20261128-v61' -ExpectedCount 29 -ExpectedConfigSHA 'f53c60f46afbf911db7aa3f98934d3ee784dab5adde7ed2aecba5cbe14418a96'
+```
+
+Original control locators are `@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\functional-route-20261126\cache-acceptance-stage-20261128-v61-outer-original.json` and `@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\functional-route-20261126\runs\cache-acceptance-stage-20261128-v61\`: `launch.json`, `receipt.json`, `root-receiving.json`, `independent-root-data-audit.json`, `controller.stdout`, `controller.stderr`, and the 58 named command captures. An original failure remains a failure; this candidate grants no new wait, PID lookup or gate relaxation.
+
+## Required root acceptance
+
+The native receiver establishes original command and parent closure. Root must also check the source/result predicates encoded in `root_review`:
+
+1. Initial HEAD/tree/index match public a816, initial status is empty, and all four raw working-file preimage hashes and saved preimage captures match the original fixture manifest.
+2. All nine immutable observed input pins match before and after every applicable command.
+3. `gofmt -l` stdout and both `git diff --check` captures are empty. The native runner does not infer emptiness merely from exit zero.
+4. Default and tagged stdout each contain exactly the eight selected root PASS records, all selected roots are present, and no selected root fails or skips. Descendant subtest records are separate from the root count.
+5. Final porcelain output is exactly four unstaged modifications, with no untracked or extra paths. Final HEAD and index equal their saved initial values.
+6. All four final raw Git blob, SHA-256 and byte counts equal the reviewed postimages; the complete diff equals the reviewed patch in content. Preserve all originals, receipts, captures and the clean preimages for the final PR evidence.
+
+No commit occurs in this stage, including on test success. Root receiving establishes actual source facts; this author has not created or read Source12.
+
+## Separate commit and existing PR
+
+After accepted stage61 results, root can use the established native route to stage exactly these four files, verify the staged path set and full diff, and create a separate local commit with expected parent a816. Capture the actual new tree and commit. Publish through the established push gate to the already existing PR **#666**, using its actual branch and expected remote parent determined by root. The detached worktree needs no new PR or new long-lived environment; no branch name, commit ID or push success is invented here. Full acceptance and the final evidence/report publication remain separate outstanding work.
+
+Historical r11 FAIL/UNKNOWN, other held runs, the scoped API FAIL/CLOSED result, and all previous receipts stay unchanged.

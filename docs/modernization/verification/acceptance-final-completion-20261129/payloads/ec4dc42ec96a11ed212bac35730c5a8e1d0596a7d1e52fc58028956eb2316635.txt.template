@@ -1,0 +1,24 @@
+{
+    "schema":  "original-scoped-api-data-receiving-execution-v1",
+    "started_utc":  "2026-11-29T05:03:23.2621172Z",
+    "finished_utc":  "2026-11-29T05:03:23.7284720Z",
+    "synchronous_original_return_received":  true,
+    "exit_code":  0,
+    "seconds":  0.45957119999999996,
+    "receiver":  {
+                     "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\closed-api-r11-receiving-candidate-v1\\receive_closed_api_r11.py",
+                     "sha256":  "5c2cb0a1975f75fc05a6d3e6fe43e008dc273eabb18e77c73086925119fa8d2b"
+                 },
+    "review":  {
+                   "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\api-r11-receiving-root-source-review-v1.json",
+                   "sha256":  "864da716c8f50c1cdfab5cd2b0cf7a228d796cd006342fbdcb4ea0a153ffae7c"
+               },
+    "original_receipt_sha256":  "1e194135209840c92b43a18282415d8e1ba23a02aeeafd88d49e7944fae61862",
+    "result":  {
+                   "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\closed-api-r11-receiving-candidate-v1\\api-r11-root-receiving-v1.json",
+                   "bytes":  1558955,
+                   "sha256":  "c06c75c2063f2ed9c2ad0056e1ab11acd9aaeda47b559251e84a29c61240a09d"
+               },
+    "native_or_test_commands_started":  false,
+    "original_failure_reclassified":  false
+}

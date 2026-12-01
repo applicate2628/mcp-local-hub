@@ -1,0 +1,287 @@
+{
+  "schema": "native-source12-stage61-data-provenance-v1",
+  "status": "DATA_CANDIDATE_NOT_EXECUTED",
+  "created_utc": "2026-11-29 05:25:40 UTC",
+  "parent_config": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\cache-acceptance-stage-20261128-v59.json",
+    "bytes": 3027,
+    "sha256": "97514ebfb4aac6a7fcef274e181e66077d58ef7b0687a79b1e81fff4ebf22de6"
+  },
+  "previous_owner_head": "06ccdc2cd92711e4c84ba442712e009441c3d516",
+  "current_owner_head": "80660ea427128f8fff07ccf8fed51d40d6b7f639",
+  "unchanged_top_level_fields": [
+    "source",
+    "environment"
+  ],
+  "exact_derivation": {
+    "replacement_top_level_fields": [
+      "run",
+      "head",
+      "observed_files",
+      "steps",
+      "root_review"
+    ],
+    "old_values_for_inverse": {
+      "run": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v59",
+      "head": "06ccdc2cd92711e4c84ba442712e009441c3d516",
+      "observed_files": [
+        "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-portable-final-binding-v1\\root-source-final-freeze.json",
+        "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-push-20261128-v14\\independent-root-data-audit.json"
+      ],
+      "steps": [
+        {
+          "name": "public-a816-object",
+          "argv": [
+            "git",
+            "show",
+            "--format=raw",
+            "--no-patch",
+            "a81628ec65cd2d1946ff00dd6cd2b44725166a70"
+          ],
+          "timeout": 30
+        },
+        {
+          "name": "create-independent-d-test-source",
+          "argv": [
+            "git",
+            "worktree",
+            "add",
+            "--detach",
+            "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src11",
+            "a81628ec65cd2d1946ff00dd6cd2b44725166a70"
+          ],
+          "timeout": 180
+        },
+        {
+          "name": "independent-source-head",
+          "argv": [
+            "git",
+            "-C",
+            "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src11",
+            "rev-parse",
+            "HEAD"
+          ],
+          "timeout": 30,
+          "stdout_contains": "a81628ec65cd2d1946ff00dd6cd2b44725166a70"
+        },
+        {
+          "name": "independent-source-tree",
+          "argv": [
+            "git",
+            "-C",
+            "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src11",
+            "write-tree"
+          ],
+          "timeout": 30,
+          "stdout_contains": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742"
+        },
+        {
+          "name": "independent-source-status",
+          "argv": [
+            "git",
+            "-C",
+            "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src11",
+            "status",
+            "--porcelain=v1",
+            "--untracked-files=all"
+          ],
+          "timeout": 30
+        },
+        {
+          "name": "independent-source-index",
+          "argv": [
+            "git",
+            "-C",
+            "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src11",
+            "ls-files",
+            "--stage"
+          ],
+          "timeout": 30
+        }
+      ],
+      "root_review": {
+        "purpose": "Create a fresh detached Source from the already-published exact Git object for the next acceptance attempt. Existing Source owners are retained.",
+        "source_commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+        "expected_tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+        "expected_source_files": 4891,
+        "tests_executed": false,
+        "ram_files_created": false,
+        "new_permanent_environment": false,
+        "merged": false,
+        "force_push": false,
+        "unknown_scopes_untouched": [
+          "r7/full59f",
+          "r8/full-final",
+          "r9/full-final-v2",
+          "pub666-recovered-20261128",
+          "pub666-cli-fixtures-20261128",
+          "pub666-final-recovery-20261128",
+          "r10/full-final-v3",
+          "pub666-final-ram-20261128"
+        ]
+      }
+    },
+    "new_values": "Read these exact keys from checkout-and-focused-stage61.json.",
+    "parent_serialization": "JSON indent 2, CRLF between lines, one final LF.",
+    "candidate_serialization": "UTF-8 without BOM, JSON indent 2, LF and one final LF.",
+    "forward_exact": true,
+    "reverse_exact": true
+  },
+  "source": {
+    "new_path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12",
+    "public_commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+    "initial_tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+    "initial_files": 4891,
+    "initial_bytes": 225267759,
+    "created_by_author": false
+  },
+  "reviewed_fixture": {
+    "root": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-fixture-followup-candidate-v1",
+    "manifest": {
+      "bytes": 11422,
+      "sha256": "82ba2d5f1257c0be8fa25231c7331c4e3440316deee9921ad422f31f17570504"
+    },
+    "patch": {
+      "path": "delta.patch",
+      "bytes": 5193,
+      "sha256": "cea618e6a9283a28fdad9c6c0fa9c01d8d661fcbff2415dfafead22f58f243d7",
+      "hunks": 5,
+      "forward_exact": true,
+      "reverse_exact": true,
+      "old_git_blob_match": true
+    },
+    "source_files": [
+      {
+        "path": "internal/api/no_client_config_contract_test.go",
+        "source_url": "https://github.com/applicate2628/mcp-local-hub/blob/a81628ec65cd2d1946ff00dd6cd2b44725166a70/internal/api/no_client_config_contract_test.go",
+        "preimage": {
+          "bytes": 9358,
+          "sha256": "dea5f8488910cb200cd8df829f60306c23e7611ba530998063aad553661533ab",
+          "git_blob_sha1": "572a5ffb354a0961e3f9dde692e2ef946fb09bf3",
+          "github_reported_blob_sha1": "572a5ffb354a0961e3f9dde692e2ef946fb09bf3",
+          "github_blob_matches": true
+        },
+        "postimage": {
+          "bytes": 9391,
+          "sha256": "4fb8c57ad41319343ae5370130960e23b9e4ddf2bcb4ccc129d8e4daab416167",
+          "git_blob_sha1": "189e8fceca1a62d2ec5dc393a622d52d701e91bc"
+        }
+      },
+      {
+        "path": "internal/api/phase_f_lifecycle_test.go",
+        "source_url": "https://github.com/applicate2628/mcp-local-hub/blob/a81628ec65cd2d1946ff00dd6cd2b44725166a70/internal/api/phase_f_lifecycle_test.go",
+        "preimage": {
+          "bytes": 54933,
+          "sha256": "d1aa7b28f985d0613b521eeacfb51bf9381ab324d3b5f358440e3fe8f44af97b",
+          "git_blob_sha1": "1f8384abbed40071f9d91570ba5ae9c6e47765a7",
+          "github_reported_blob_sha1": "1f8384abbed40071f9d91570ba5ae9c6e47765a7",
+          "github_blob_matches": true
+        },
+        "postimage": {
+          "bytes": 54966,
+          "sha256": "080f0884d37221daa3a8eb946d95ae3b03546590fea5087b0f1243f66dc826cc",
+          "git_blob_sha1": "79e5211ef0cc5418529cb7b13b57fec7469ef361"
+        }
+      },
+      {
+        "path": "internal/api/managed_registration_install_test.go",
+        "source_url": "https://github.com/applicate2628/mcp-local-hub/blob/a81628ec65cd2d1946ff00dd6cd2b44725166a70/internal/api/managed_registration_install_test.go",
+        "preimage": {
+          "bytes": 15849,
+          "sha256": "6a606ef7ec9c1e5637d0412a526f40e6e42491ea411e2c6761a37c83b4d63f1d",
+          "git_blob_sha1": "b1e96f5be2eecdadb4f7744afbe6dc13b48dcdd7",
+          "github_reported_blob_sha1": "b1e96f5be2eecdadb4f7744afbe6dc13b48dcdd7",
+          "github_blob_matches": true
+        },
+        "postimage": {
+          "bytes": 15904,
+          "sha256": "35ab540ae33e814728c57735f91dde41c3b12ad2a2e3f8ced16f6a9000ec7a88",
+          "git_blob_sha1": "007117dcf22c2fa6125aef397349be063a88f52b"
+        }
+      },
+      {
+        "path": "internal/api/managed_registration_synthetic_receiving_test.go",
+        "source_url": "https://github.com/applicate2628/mcp-local-hub/blob/a81628ec65cd2d1946ff00dd6cd2b44725166a70/internal/api/managed_registration_synthetic_receiving_test.go",
+        "preimage": {
+          "bytes": 4684,
+          "sha256": "f33ce88a758b1095c3ca3299e1622c7f23ac9899f861be0c5b3c9ce37fe7ad75",
+          "git_blob_sha1": "8c5fef963fd26cc9d2672e63dac9da320776378e",
+          "github_reported_blob_sha1": "8c5fef963fd26cc9d2672e63dac9da320776378e",
+          "github_blob_matches": true
+        },
+        "postimage": {
+          "bytes": 4694,
+          "sha256": "44fae5cbaa2aeebc4ac6b6b2c9dc81be8df3d327b2127035da7101813a983faf",
+          "git_blob_sha1": "3540a71c050c29a514e663ab754a7ae3ded72ac3"
+        }
+      }
+    ]
+  },
+  "root_action_record": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r11-scoped-receiving-and-fixture-root-actions-v1.json",
+    "bytes": 24175,
+    "sha256": "0b710bf9840021c7fc64e01da6d9e10d28025baf349feccc85da9a1b04945f44"
+  },
+  "operative_inventory": {
+    "public_git_object_unchanged": true,
+    "initial_checkout_shape": "Fresh detached worktree; no prior Source is reused. Focused Go commands use the unchanged native route's established caches.",
+    "native_runner_launcher_guard_and_receiving_unchanged": true,
+    "new_executable_helper": false,
+    "patch_effect": "Exactly four API test files; two existing binary-fixture setup calls and scoped generic W10 fixture identity substitutions.",
+    "production_or_runtime_changes": false,
+    "assertions_call_counts_and_timeouts_unchanged": true,
+    "test_selection": {
+      "roots": [
+        "TestDefaultInstallScopeUnchanged",
+        "TestInstallPlanCore_GlobalDaemonlessFullInstallDropsStaleSupervisorRows",
+        "TestW10_FrozenCodexAliasAndTimeoutReconcilesWithoutReresolve",
+        "TestW10_InstallCompositionFreezesPhysicalAliasAndTimeout",
+        "TestW10_CommandCoordinatorMutationThenReceiverOnce",
+        "TestW10_InstallCompositionSkipsManagedForEmptyDryRunOrNoClientConfig",
+        "TestW10_PRCoreFailureSkipsManagedSettlement",
+        "TestW10_SyntheticReceivingCrossesFrozenInstallFileBoundary"
+      ],
+      "root_count": 8,
+      "modes": [
+        "default",
+        "test_state_path_env"
+      ],
+      "go_timeout": "5m",
+      "native_work_seconds": 360,
+      "positive_oracle": "ARRAY of exactly eight full root PASS prefixes in each command; root receiving checks exact root set."
+    },
+    "command_counts": {
+      "configured_steps": 28,
+      "automatic_owner_head": 1,
+      "total_commands": 29,
+      "command_captures": 58,
+      "parent_captures": 2
+    },
+    "declared_command_work_budget_sum_seconds": 1680,
+    "whole_stage_deadline": "No new parent or global deadline is introduced; existing native command ownership and cleanup remain unchanged.",
+    "observed_immutable_inputs": [
+      "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-fixture-followup-candidate-v1\\README.md",
+      "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-fixture-followup-candidate-v1\\artifact-manifest.json",
+      "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-fixture-followup-candidate-v1\\delta.patch",
+      "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-fixture-followup-candidate-v1\\internal\\api\\managed_registration_install_test.go",
+      "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-fixture-followup-candidate-v1\\internal\\api\\managed_registration_synthetic_receiving_test.go",
+      "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-fixture-followup-candidate-v1\\internal\\api\\no_client_config_contract_test.go",
+      "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-fixture-followup-candidate-v1\\internal\\api\\phase_f_lifecycle_test.go",
+      "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r11-scoped-receiving-and-fixture-root-actions-v1.json",
+      "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\cache-acceptance-stage-20261128-v59.json"
+    ],
+    "initial_preimages": "Four git show captures plus raw git hash-object --no-filters markers before git apply --check/apply.",
+    "final_checks": "Raw postimage blobs before/after focused tests; gofmt -l empty; diff --check empty; exact four changed paths/status; initial/final HEAD and index equal.",
+    "full_qualification": false,
+    "whole_api_performance_fix_claimed": false,
+    "commit_or_push": false
+  },
+  "followup": "After root receives this closed stage and exact source postimages, stage/commit exactly four files through the same native route, then publish to the existing PR666 branch. Concrete commit/push config and expected new tree/commit require actual results.",
+  "exclusions": [
+    "No Source11/r11 payload reads, mutation or cleanup.",
+    "The author reads no cache or image payload; future focused Go commands use only the established native route caches.",
+    "No full retry, producer start or Source freeze.",
+    "No runtime/controller/guard changes.",
+    "No new permanent environment, force push or new PR."
+  ]
+}

@@ -1,0 +1,189 @@
+{
+  "schema": "scoped-original-api-receiving-candidate-v1",
+  "status": "DATA_CANDIDATE_NOT_EXECUTED",
+  "parent": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\closed-api-receiving-v1\\receive_closed_api59f_v3.py",
+    "bytes": 34071,
+    "sha256": "f14af77ed163c041980cfa08cd91d9c1c70be2117133c87e98e4897856237b1c"
+  },
+  "parent_boundary_documents": [
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\closed-api-receiving-v1\\README.md",
+      "bytes": 2815,
+      "sha256": "d8910488c28aae2232e1f5e86ee09089c260312aacce87b05f20defb32337457"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\closed-api-receiving-v1\\README-v2-addendum.md",
+      "bytes": 1253,
+      "sha256": "e1cd4043032f74d0301f2dcc007a37c275535590c94f1e272ecb87a86fc05956"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\closed-api-receiving-v1\\README-v3-addendum.md",
+      "bytes": 1611,
+      "sha256": "a1981c3875dc36fa856d8e22a3a30a4d7e9a74b4daacb918dec42129f2857106"
+    }
+  ],
+  "derivation": {
+    "operational_file": "receive_closed_api_r11.py",
+    "parent_file": "receive_closed_api59f_v3.py",
+    "literal_substitutions": [
+      {
+        "from": "RUNTIME=TOP/\"runtime-prepared-v1\"",
+        "to": "RUNTIME=TOP/\"runtime-final-prepared-v4\"",
+        "occurrences": 1,
+        "kind": "fixed_operand_or_pin"
+      },
+      {
+        "from": "RUNS=Path(r\"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r7\")",
+        "to": "RUNS=Path(r\"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\")",
+        "occurrences": 1,
+        "kind": "fixed_operand_or_pin"
+      },
+      {
+        "from": "RUN=RUNS/\"full59f\"",
+        "to": "RUN=RUNS/\"full-final-v4\"",
+        "occurrences": 1,
+        "kind": "fixed_operand_or_pin"
+      },
+      {
+        "from": "CASE=RUNS/\"x149e4a76727c\"",
+        "to": "CASE=RUNS/\"x8b006b75759c\"",
+        "occurrences": 1,
+        "kind": "fixed_operand_or_pin"
+      },
+      {
+        "from": "SOURCE=Path(r\"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\pub666-recovered-20261128\")",
+        "to": "SOURCE=Path(r\"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src11\")",
+        "occurrences": 1,
+        "kind": "fixed_operand_or_pin"
+      },
+      {
+        "from": "COMMIT=\"59f618ebfbf6d9f52c6994d68586e3c2ebc202a8\"",
+        "to": "COMMIT=\"a81628ec65cd2d1946ff00dd6cd2b44725166a70\"",
+        "occurrences": 1,
+        "kind": "fixed_operand_or_pin"
+      },
+      {
+        "from": "TREE=\"03e8488a44e67f1ea7e8dc2ef0ece53fee5ae8e1\"",
+        "to": "TREE=\"a0e0ef6f94e5d10811c8761763e68c9ed5c94742\"",
+        "occurrences": 1,
+        "kind": "fixed_operand_or_pin"
+      },
+      {
+        "from": "MANIFEST_SHA=\"bb532e4fec38ea60cad8a105ed2fad7495ee76440f9546a5100802f604fd0f7d\"",
+        "to": "MANIFEST_SHA=\"1ef4777acf9383676cf9675eed69de8f09adbfbd1daf8137243ecf5245e5202f\"",
+        "occurrences": 1,
+        "kind": "fixed_operand_or_pin"
+      },
+      {
+        "from": "CONFIG_SHA=\"53c5e8d351c70a184a851b7da4170e0bafdccfdedc262fe931030ffaf83f65d2\"",
+        "to": "CONFIG_SHA=\"596d94634813650d14ae5d9c6312cfc6892e9e269bc42fdfa2e729c9e9d3ab2f\"",
+        "occurrences": 1,
+        "kind": "fixed_operand_or_pin"
+      },
+      {
+        "from": "cfg[\"run_name\"]==\"full59f\"",
+        "to": "cfg[\"run_name\"]==\"full-final-v4\"",
+        "occurrences": 1,
+        "kind": "fixed_operand_or_pin"
+      }
+    ],
+    "forward_bytes_equal": true,
+    "reverse_bytes_equal": true,
+    "patch_forward_bytes_equal": true,
+    "patch_reverse_bytes_equal": true,
+    "changed_line_count": 10,
+    "non_operand_changes": false
+  },
+  "source": {
+    "root": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src11",
+    "commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+    "tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+    "file_count": 4891,
+    "authority": "Root-supplied metadata; no Source payload access or new source qualification"
+  },
+  "fixed_controls": {
+    "runtime_manifest": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v4\\runtime-manifest.json",
+      "sha256": "1ef4777acf9383676cf9675eed69de8f09adbfbd1daf8137243ecf5245e5202f"
+    },
+    "runtime_configuration": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v4\\runtime-inputs.json",
+      "sha256": "596d94634813650d14ae5d9c6312cfc6892e9e269bc42fdfa2e729c9e9d3ab2f"
+    },
+    "api_receipt": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\x8b006b75759c\\receipt.json",
+      "bytes": 1925784,
+      "sha256": "1e194135209840c92b43a18282415d8e1ba23a02aeeafd88d49e7944fae61862"
+    },
+    "phase_plan": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\plan-default.json",
+      "sha256": "ffad5644dba8136877be642f35ae58be04aeba0231a311c686aa1b2a3c061c81"
+    },
+    "namespace_receipt": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\n8035a3f62fee\\n\\namespace-suite-receipt.json",
+      "sha256": "7213bb4c91d8b224003042fe46d456f6d3d2910476404ef947a2f9f19a2b7901"
+    },
+    "binding_note": "Expected fixed controls supplied by root; original receiver predicates bind plan and namespace receipt through the exact API receipt. These extra manifest pins do not replace those predicates."
+  },
+  "root_reported_ack_preflight": {
+    "independently_read_by_author": false,
+    "request_started_ns": 640729696446700,
+    "request_deadline_ns": 641084696446700,
+    "consumer_delta_ns": 355000000000,
+    "ack_finished_monotonic_ns": 641045412718600,
+    "response_replay_deadline_monotonic_ns": 641046530060000,
+    "remaining_ns": 1117341400,
+    "ack_schema": "literal-original-owner-replay-v1",
+    "replayed_identical": true,
+    "exit_code": 2,
+    "request_sha256": "5f7fb1ecc1e03abf87d18c8bc95ff7a2693a32f668b89854899c80096c117487",
+    "request_nonce": "fc90d461842c40e08ffef0367bbd2aae",
+    "response_sha256": "c355a02ae0aa4bae73fe47df48d668bb3121ac5dd6d00defc4e41fda7cd54cf5",
+    "issuer_race_absence_proved": false
+  },
+  "preserved": {
+    "receiver_functions_and_predicates": true,
+    "consumer_deadline_seconds": 355,
+    "go_test_timeout_seconds": 300,
+    "inventory_timeout_seconds": 90,
+    "control_read_bounds": true,
+    "replay_ack_checks": true,
+    "native_io_and_command_checks": true,
+    "original_output_write_new_and_fsync": true,
+    "full_qualification_or_source_cache_authority": false,
+    "api_mandatory_roots": 7,
+    "api_stderr_roots": 3,
+    "full44_contract_replaced": false
+  },
+  "author_review": {
+    "prepared_receiver_executed": false,
+    "python_import_or_AST_execution": false,
+    "r11_control_or_payload_read": false,
+    "Source_cache_image_read": false,
+    "existing_full_status_changed": false,
+    "root_own_review_and_execution_pending": true
+  },
+  "future_output": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\closed-api-r11-receiving-candidate-v1\\api-r11-root-receiving-v1.json",
+    "created": false,
+    "source": "Original required fresh JSON sibling contract"
+  },
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 4272,
+      "sha256": "fdfb95377e48991d5babc89c711b0f54cf578acd654047a05caf3b6adfb5b7be"
+    },
+    {
+      "path": "original-vs-r11.patch",
+      "bytes": 1992,
+      "sha256": "2a24cc85e9b39988e118db589701c74fd45724f4ae6376dadb77acbe62aa185b"
+    },
+    {
+      "path": "receive_closed_api_r11.py",
+      "bytes": 34070,
+      "sha256": "5c2cb0a1975f75fc05a6d3e6fe43e008dc273eabb18e77c73086925119fa8d2b"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "schema": "source12-runtime-bound-root-review-v1",
+  "status": "PASS_DATA_REVIEW_ONLY",
+  "source_commit": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+  "source_tree": "150e7f079b0133d9436f8bc03f4256b3be1ef195",
+  "binding": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v5\\binding.json",
+    "sha256": "f64b4a74f4149e4973598ef812e7b2a056c0c936361161465636add1b879acbf"
+  },
+  "request": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-source12-actual-request-v1.json",
+    "bytes": 1415,
+    "sha256": "19e83462b2c8d2a4a949d55d154ec1f09f2ef84357c3db53963e3a7cff8508cb"
+  },
+  "independent_compositions": [
+    "copy_closed_final_caches.py",
+    "runtime-inputs.json",
+    "templates-manifest.candidate.json"
+  ],
+  "all_three_afterimages_byte_equal": true,
+  "reviewed_templates_only_flag_change": true,
+  "reviewed_templates": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v5\\templates-manifest.reviewed.json",
+    "bytes": 3105,
+    "sha256": "f26e1aa17ad757576e8e46982ced8a233b8036a9c2b45c65a19668fdfa98918d"
+  },
+  "full_acceptance_executed": false
+}

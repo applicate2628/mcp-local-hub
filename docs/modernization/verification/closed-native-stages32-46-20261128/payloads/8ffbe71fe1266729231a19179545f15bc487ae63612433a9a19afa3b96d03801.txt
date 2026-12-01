@@ -1,0 +1,21 @@
+{
+    "schema":  "api-parsed-admission-boundary-candidate-v2",
+    "status":  "PREPARED_NOT_APPLIED",
+    "base_commit":  "267f076500b982475b57be45e8a7d8a03edcc2a6",
+    "base_delta":  "Seven reviewed afterimages applied at stage33",
+    "stage33_root_data_sha256":  "49bef2eccc06cf2fa0772994bedbb2a99e687f204d17cca15d239db5f87eeca0",
+    "path":  "internal/api/install_parsed_manifest_test.go",
+    "before_sha256":  "8a472f2ebf5122cd892cbdff0760bd8b0b9cacef3dde51433e76cf036ab842f7",
+    "after_path":  "install_parsed_manifest_test.go.after.txt",
+    "after_sha256":  "54e77f3fc7bb1fc5cd31af4b357afb785c0d94ca5763da4ab83ad6afc3177573",
+    "after_bytes":  147069,
+    "assertions_changed":  2,
+    "production_changes":  0,
+    "preserved_foreign_or_released_tokens":  true,
+    "preserved_no_intent_write":  true,
+    "contract":  "InstallParsedManifest wraps AdmissionError; preflight retains structured ID and exact Reason, not the internal RuntimeProductImageError object",
+    "test_names":  [
+                       "TestInstallParsedManifest_SpecBearingWrite_RefusesWhenBypassLockPathMismatches",
+                       "TestInstallParsedManifest_SpecBearingWrite_RefusesWhenBypassLockAlreadyReleased"
+                   ]
+}

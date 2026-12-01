@@ -1,0 +1,107 @@
+{
+  "run": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v59",
+  "source": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub664-tail-recovery-20261128",
+  "head": "06ccdc2cd92711e4c84ba442712e009441c3d516",
+  "environment": {
+    "GIT_OPTIONAL_LOCKS": "0",
+    "GIT_TERMINAL_PROMPT": "0",
+    "GIT_NO_REPLACE_OBJECTS": "1",
+    "GIT_NO_LAZY_FETCH": "1"
+  },
+  "observed_files": [
+    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-portable-final-binding-v1\\root-source-final-freeze.json",
+    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-push-20261128-v14\\independent-root-data-audit.json"
+  ],
+  "steps": [
+    {
+      "name": "public-a816-object",
+      "argv": [
+        "git",
+        "show",
+        "--format=raw",
+        "--no-patch",
+        "a81628ec65cd2d1946ff00dd6cd2b44725166a70"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "create-independent-d-test-source",
+      "argv": [
+        "git",
+        "worktree",
+        "add",
+        "--detach",
+        "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\src11",
+        "a81628ec65cd2d1946ff00dd6cd2b44725166a70"
+      ],
+      "timeout": 180
+    },
+    {
+      "name": "independent-source-head",
+      "argv": [
+        "git",
+        "-C",
+        "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\src11",
+        "rev-parse",
+        "HEAD"
+      ],
+      "timeout": 30,
+      "stdout_contains": "a81628ec65cd2d1946ff00dd6cd2b44725166a70"
+    },
+    {
+      "name": "independent-source-tree",
+      "argv": [
+        "git",
+        "-C",
+        "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\src11",
+        "write-tree"
+      ],
+      "timeout": 30,
+      "stdout_contains": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742"
+    },
+    {
+      "name": "independent-source-status",
+      "argv": [
+        "git",
+        "-C",
+        "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\src11",
+        "status",
+        "--porcelain=v1",
+        "--untracked-files=all"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "independent-source-index",
+      "argv": [
+        "git",
+        "-C",
+        "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\src11",
+        "ls-files",
+        "--stage"
+      ],
+      "timeout": 30
+    }
+  ],
+  "root_review": {
+    "purpose": "Create a fresh detached Source from the already-published exact Git object for the next acceptance attempt. Existing Source owners are retained.",
+    "source_commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+    "expected_tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+    "expected_source_files": 4891,
+    "tests_executed": false,
+    "ram_files_created": false,
+    "new_permanent_environment": false,
+    "merged": false,
+    "force_push": false,
+    "unknown_scopes_untouched": [
+      "r7/full59f",
+      "r8/full-final",
+      "r9/full-final-v2",
+      "pub666-recovered-20261128",
+      "pub666-cli-fixtures-20261128",
+      "pub666-final-recovery-20261128",
+      "r10/full-final-v3",
+      "pub666-final-ram-20261128"
+    ]
+  }
+}

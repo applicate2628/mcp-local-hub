@@ -1,0 +1,23 @@
+{
+  "ambient_present": [],
+  "argv": [
+    "-test.paniconexit0",
+    "-test.v=test2json",
+    "-test.count=1",
+    "-test.timeout=5m0s"
+  ],
+  "binary": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\o8\\d\\go-build1519153619\\b449\\cli.test.exe",
+  "binary_sha256": "546a11d8ed238070ce90c80bffe5ec1ac2a8c08c832940f8cde971db17515904",
+  "commit": "b8c9db8452e1c7ea7aef4e92b05b5efe3e3e623f",
+  "cwd": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-cli-fixtures-20261128\\internal\\cli",
+  "deadline_ns": 610987354070300,
+  "issuer_nonce": "eb20465c89ab4b22a559e8e68d94c948",
+  "nonce": "6a257e1cf3da4233a74e5e25ef174706",
+  "package": "mcp-local-hub/internal/cli",
+  "phase": "default",
+  "plan": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\r8\\full-final\\plan-default.json",
+  "plan_sha256": "057e930ed02bb1d2cdc79d748c9d47b6346cb0602feaaa3e0ff55b7736f9021c",
+  "schema": "literal-original-owner-request-v1",
+  "source_snapshot_sha256": "9a065a785db25770b726baf607b5ce7278fc45b49b9f905e8fe976920b92685a",
+  "started_ns": 610632354070300
+}

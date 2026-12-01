@@ -1,0 +1,75 @@
+{
+  "schema": "namespace-execution-copy-control-projection-v2",
+  "scope": "CONTROL_METADATA_ONLY_NO_CAPTURE_SOURCE_IMAGE_OR_CACHE_ACCESS",
+  "original": {
+    "run_role": "r9/full-final-v2",
+    "case_role": "xbca3a04722f4",
+    "namespace_parent_role": "n75364d9b308d/n",
+    "control_leaf": "namespace-suite-receipt.json",
+    "bytes": 5800,
+    "sha256": "067b6abf36f17449d5498d9d06b56f67dcd235b10e11f2728d18f356a374d122",
+    "schema": "api-namespace-prechild-refusal-v1",
+    "contained_stage_entered": false,
+    "request_sha256": "2b114d109be907b4a8f3888c173bbeb1974d48659a83c9e05db5704550d8432a",
+    "expected_image_sha256": "68cc4441fc1a74808fbbe19b7b0efe2306ad7b9707b9cc18a6f203adffd0463d",
+    "test_state_path_env": false,
+    "args": [
+      "-test.paniconexit0",
+      "-test.v=test2json",
+      "-test.count=1",
+      "-test.timeout=5m0s"
+    ],
+    "failure_cause": "context deadline exceeded"
+  },
+  "observations": [
+    {
+      "stage": "source-open",
+      "begin_elapsed_ns": 53986500,
+      "end_elapsed_ns": 53986500,
+      "duration_ns": 0
+    },
+    {
+      "stage": "target-open",
+      "begin_elapsed_ns": 53986500,
+      "end_elapsed_ns": 53986500,
+      "duration_ns": 0
+    },
+    {
+      "stage": "copy-hash",
+      "begin_elapsed_ns": 53986500,
+      "end_elapsed_ns": 85775700,
+      "duration_ns": 31789200
+    },
+    {
+      "stage": "sync",
+      "begin_elapsed_ns": 85775700,
+      "end_elapsed_ns": 12061196400,
+      "duration_ns": 11975420700
+    },
+    {
+      "stage": "target-close",
+      "begin_elapsed_ns": 12061196400,
+      "end_elapsed_ns": 12062097000,
+      "duration_ns": 900600
+    },
+    {
+      "stage": "source-close",
+      "begin_elapsed_ns": 12062097000,
+      "end_elapsed_ns": 12062097000,
+      "duration_ns": 0
+    }
+  ],
+  "total_copy_ns": 12008110500,
+  "refusal_elapsed_ns": 12062097000,
+  "interpretation": {
+    "observed_dominant_operation": "target.Sync",
+    "storage_filter_or_device_cause": "NOT_DETERMINED",
+    "buffer_speedup_claim": false,
+    "future_completion_under_5s": "NOT_TESTED",
+    "root_reported_api_case_status": "FAIL/CLOSED",
+    "proof_alone_is_full_run_closure": false,
+    "qualification_granted": false,
+    "payload_access_granted": false
+  },
+  "source_of_data": "Allowed original control JSON; no raw captures, Source, image or cache were read."
+}

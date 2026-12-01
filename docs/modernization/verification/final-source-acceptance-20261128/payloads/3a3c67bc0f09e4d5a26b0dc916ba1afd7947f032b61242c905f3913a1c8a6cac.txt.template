@@ -1,0 +1,35 @@
+{
+  "schema": "stage42-recorded-source-key-data-v1",
+  "source_commit": "5cf16febc74e208ce5864efa976741dd6c47306e",
+  "source_tree": "10bdda2f5f009ce275fd50b79b76111510179ea7",
+  "source_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-cli-fixtures-20261128",
+  "source_files": 3882,
+  "observed_files": 3895,
+  "relative_source_keys_match": 3882,
+  "absolute_source_keys_match": 0,
+  "additional_absolute_input_keys": 13,
+  "all_extra_keys_absolute": true,
+  "snapshot_matches_config": true,
+  "mismatches": [],
+  "runner": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\run_wave_commands_v2.py",
+    "sha256": "74ddf8a3610dc6c8f1bfcda4dbc349833bf334baf0f695999196fe5bd340b5fe",
+    "bytes": 8463
+  },
+  "native_execution_performed": false,
+  "source_or_cache_payload_read": false,
+  "controls": {
+    "config": [
+      "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\cache-acceptance-stage-20261128-v42.json",
+      "3312a50cb30c84fbe823253e30008167a330a579e9ad3223d2e3907d5bc1e2ee"
+    ],
+    "receipt": {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v42\\receipt.json",
+      "sha256": "f7d4b423d773512a3a26f8bf23b680c53df8e23c54f1fb393f001e9673fdd473"
+    },
+    "gitmap": {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source5cf-binding\\source5cf-git-map.json",
+      "sha256": "f866f9243a9175e2dfa7aadbb6a128983cf2c15721d819fa73bf1ee18266db05"
+    }
+  }
+}

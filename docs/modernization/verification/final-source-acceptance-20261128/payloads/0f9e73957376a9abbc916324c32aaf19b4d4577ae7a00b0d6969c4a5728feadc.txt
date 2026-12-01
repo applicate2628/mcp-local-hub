@@ -1,0 +1,16 @@
+{
+  "schema": "final-source-union-stage48-data-comparison-v1",
+  "status": "PASS_CAPTURED_INDEX_ONLY",
+  "scope": "No actual Source payload read by author; root executes the pinned verifier next",
+  "actual_paths": 4891,
+  "expected_paths": 4891,
+  "non_documentation_paths": 3186,
+  "documentation_plan_paths": 1705,
+  "all_mode_blob_rows_equal": true,
+  "extras": [],
+  "missing": [],
+  "changed": [],
+  "stage48_audit_sha256": "ff2aa660d5c0451cff407e41c18227902c75e2f8c2e699b3c38438bc050907d6",
+  "index_sha256": "2c37c80cb2378773980ec9f1469ce6793f6119ca12d205ac19aaa44fc090eaa3",
+  "full_acceptance_qualified": false
+}

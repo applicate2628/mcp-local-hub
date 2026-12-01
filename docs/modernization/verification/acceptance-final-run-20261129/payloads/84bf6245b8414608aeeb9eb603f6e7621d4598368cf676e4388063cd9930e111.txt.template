@@ -1,0 +1,277 @@
+"""Bind reviewed final runtime DATA; never imports runtime or starts native commands."""
+import sys
+sys.dont_write_bytecode=True
+import argparse,ast,hashlib,json,os,re,stat
+from pathlib import Path
+
+TASK=Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1")
+TOP=TASK/"inputs-successor33-v1"
+CANDIDATE=TOP/"runtime-final-candidate-v6"
+CANDIDATE_SHA="94358c4ec174e80c9387a761f2f2aaa0830b1dce74c16f2cd82b7711e8ab21d6"
+PBOUND=TOP/"producer-final-bound-v6"
+PRODUCER=TASK/"final-product-helper-inputs-v6"
+BOUND=TOP/"runtime-final-bound-v4"
+RUNTIME=TOP/"runtime-final-prepared-v4"
+SOURCE=Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\src11")
+RUNS,SHORT=Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\r11"),Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\p0")
+FINAL=None  # Set only from the SHA-pinned actual request in main().
+READ_PINS={}
+
+def need(ok,message):
+    if not ok:raise RuntimeError(message)
+def sha(raw):return hashlib.sha256(raw).hexdigest()
+def ordinary(path,directory=False):
+    path=Path(path)
+    need(path.is_absolute() and ".." not in path.parts,"absolute clean path required")
+    for item in (*reversed(path.parents),path):
+        info=item.lstat()
+        need(not stat.S_ISLNK(info.st_mode) and not getattr(info,"st_file_attributes",0)&0x400,"ordinary input required")
+    need(path.is_dir() if directory else path.is_file(),"input kind differs")
+    return path
+def raw(path,digest):
+    need(isinstance(digest,str) and re.fullmatch("[0-9a-f]{64}",digest),"actual SHA256 required")
+    path=ordinary(path);value=path.read_bytes()
+    need(sha(value)==digest,"input SHA differs: "+str(path))
+    need(str(path) not in READ_PINS or READ_PINS[str(path)]==digest,"input changed during DATA composition")
+    READ_PINS[str(path)]=digest
+    return value
+def data(path,digest):return json.loads(raw(path,digest).decode("utf-8-sig"))
+def encoded(value):return (json.dumps(value,indent=2,sort_keys=True)+"\n").encode("utf-8")
+def pair(path,digest):return {"path":str(path),"sha256":digest}
+def write(path,value):
+    with path.open("xb") as stream:
+        stream.write(value);stream.flush();os.fsync(stream.fileno())
+    return pair(path,sha(value))
+def render(text,values):
+    for token in set(re.findall(r"@@[A-Z0-9_]+@@",text)):
+        need(token[2:-2] in values,"unbound marker: "+token)
+        text=text.replace(token,str(values[token[2:-2]]))
+    need("@@" not in text,"unresolved template marker")
+    return text
+def fresh():
+    for path in (RUNS,SHORT,TOP/"full-final-v4-outer-original.json",TASK/"full-final-v4-parent.json",RUNTIME):
+        need(not os.path.lexists(path),"final runtime already has state: "+str(path))
+    ordinary(BOUND.parent,True)
+def candidate():
+    manifest=data(CANDIDATE/"artifact-manifest.json",CANDIDATE_SHA)
+    rows={row["path"]:row for row in manifest["files"]}
+    def read(name):return raw(CANDIDATE/name,rows[name]["sha256"]).decode("utf-8")
+    return read
+
+def receive(request):
+    plan_sha=request.get("producer_plan_sha256","")
+    need(request.get("schema")=="final-runtime-data-binding-request-v1"
+         and request.get("status")=="ROOT_PRODUCER_RECEIVED"
+         and tuple(request.get(k) for k in ("source_commit","source_tree","source_file_count"))==FINAL
+         and isinstance(plan_sha,str) and re.fullmatch("[0-9a-f]{64}",plan_sha),"exact received final request required")
+    root_path=PBOUND/"final-product-helper-inputs-v6-root-receiving.json"
+    need(request["producer_receiving"]["path"]==str(root_path),"fixed root receiving path required")
+    root=data(root_path,request["producer_receiving"]["sha256"])
+    need(root.get("schema")=="successor-product-helper-root-receiving-v1"
+         and root.get("status")=="PASS" and root.get("closure")=="CLOSED"
+         and root.get("physical_complete") is True and root.get("cache_handoff_eligible") is True
+         and root.get("original_parent_status")==root.get("original_execution_status")=="PASS"
+         and root.get("original_exit_code")==0
+         and root.get("actual_commands")==root.get("planned_commands")==12
+         and root.get("step_maps_verified")==root.get("command_captures_verified")==24
+         and all(root.get(k)==[] for k in ("input_issues","output_receiving_errors"))
+         and tuple(root.get(k) for k in ("source_commit","source_tree","source_file_count"))==FINAL
+         and root.get("plan_sha256")==plan_sha
+         and all(root.get(k) is False for k in ("full_acceptance_executed","full_acceptance_pass","original_status_changed")),
+         "final producer is not original PASS12/CLOSED; no payload access")
+    controls={str(root_path):request["producer_receiving"]["sha256"],
+              str(PBOUND/"final-product-helper-inputs-v6-plan.json"):plan_sha,
+              str(PRODUCER/"parent.json"):root["parent_sha256"],
+              str(PRODUCER/"commands"/"execution.json"):root["execution_sha256"],
+              str(PBOUND/"final-product-helper-inputs-v6-outer-original.json"):root["outer_sha256"]}
+    plan=data(PBOUND/"final-product-helper-inputs-v6-plan.json",plan_sha)
+    parent=data(PRODUCER/"parent.json",root["parent_sha256"])
+    execution=data(PRODUCER/"commands"/"execution.json",root["execution_sha256"])
+    outer=data(PBOUND/"final-product-helper-inputs-v6-outer-original.json",root["outer_sha256"])
+    need(plan.get("schema")=="fresh-owned-commands-v1" and plan.get("reviewed") is True
+         and plan.get("output")==str(PRODUCER) and len(plan.get("commands",[]))==12
+         and root.get("input_files_verified")==root.get("planned_input_files")==len(plan["input_files"]),
+         "original approved producer plan differs")
+    need(parent.get("schema")=="fresh-owned-commands-v1-parent"
+         and parent.get("status")==parent.get("child_status")=="PASS" and parent.get("exit_code")==0
+         and parent.get("deadline_exceeded") is False
+         and all(parent.get(k) is True for k in ("terminal_exit_received","parent_capture_files_closed","physical_complete"))
+         and parent.get("plan_sha256")==plan_sha and parent.get("execution_sha256")==root["execution_sha256"],
+         "original producer parent is not terminal and closed")
+    need(execution.get("schema")=="fresh-owned-commands-v1" and execution.get("status")=="PASS"
+         and execution.get("plan_sha256")==plan_sha and execution.get("payload")==plan["payload"]
+         and execution.get("commands_quiescent") is True and execution.get("input_files_unchanged") is True
+         and execution.get("command_quiescence",{}).get("complete") is True
+         and len(execution.get("commands",[]))==12,"original execution/root binding differs")
+    need(outer.get("schema")=="final-product-helper-original-parent-v1" and outer.get("plan_sha256")==plan_sha
+         and type(outer.get("original_pid")) is int and outer["original_pid"]>0 and outer.get("exit_code")==0
+         and outer.get("wait_errors")==[] and outer.get("new_job_or_tree_wait") is False
+         and all(outer.get(k) is True for k in
+                 ("same_process_start_object","wait_returned","original_process_object_disposed","create_no_window")),
+         "original outer process object is not received")
+    # The pinned original/root barrier precedes all remaining preparation metadata.
+    known={}
+    def add(path,digest):
+        parsed=Path(path)
+        need(parsed.is_absolute() and ".." not in parsed.parts,"absolute received path required")
+        path=str(parsed)
+        need(re.fullmatch("[0-9a-f]{64}",digest or "") and (path not in known or known[path]==digest),"conflicting received pin")
+        known[path]=digest
+    for path,digest in plan["input_files"].items():add(path,digest)
+    for path,digest in controls.items():add(path,digest)
+    for role in ("source_context","source_map","source_git_map"):
+        row=request[role];add(row["path"],row["sha256"])
+    freeze=data(request["source_context"]["path"],request["source_context"]["sha256"])
+    need(freeze.get("schema")=="root-committed-source-freeze-v1" and freeze.get("status")=="PASS"
+         and freeze.get("source_root")==str(SOURCE) and freeze.get("source")==FINAL[0]
+         and freeze.get("tree")==FINAL[1] and freeze.get("tracked_files")==FINAL[2]
+         and freeze.get("source_map_sha256")==request["source_map"]["sha256"]
+         and freeze.get("git_map_sha256")==request["source_git_map"]["sha256"],"root Source freeze differs")
+    source=data(request["source_map"]["path"],request["source_map"]["sha256"])
+    need(source.get("schema")=="source-input-sha256-v1" and source.get("source_root")==str(SOURCE)
+         and source.get("commit")==FINAL[0] and source.get("tree")==FINAL[1]
+         and source.get("tracked_files")==len(source.get("files",{}))==FINAL[2]
+         and all(plan["input_files"].get(str(SOURCE/rel))==digest for rel,digest in source["files"].items()),
+         "complete final Source map/producer pin set differs")
+    helper_path=PBOUND/"helper-build-bindings.json"
+    helper=data(helper_path,known[str(helper_path)])
+    need(helper.get("source_commit")==FINAL[0] and helper.get("source_tree")==FINAL[1]
+         and helper.get("source_root")==str(SOURCE) and helper.get("output_root")==str(PRODUCER)
+         and all(helper.get(role)==request[role] for role in ("source_context","source_map","source_git_map")),
+         "request Source metadata differs from the original helper binding")
+    runtime_path=PBOUND/"runtime-source-snapshot.json"
+    publisher_path=PBOUND/"publisher-source-snapshot.json"
+    runtime=data(runtime_path,known[str(runtime_path)])
+    publisher=data(publisher_path,known[str(publisher_path)])
+    need(runtime=={"head":FINAL[0],"files":source["files"]}
+         and publisher.get("schema")=="reused-graphify-source-snapshot-v1"
+         and {name:row["sha256"] for name,row in publisher["files"].items()}==source["files"]
+         and root.get("publisher_snapshot_sha256")==known[str(publisher_path)]
+         and root.get("source_epoch_algorithm_sha256")==source["files"].get("internal/binaryadmission/source_epoch.go")
+         and helper.get("runtime_snapshot")==pair(runtime_path,known[str(runtime_path)]),
+         "runtime/publisher snapshots do not equal the complete final Source")
+    outputs=root["compiled_outputs"]
+    need(set(outputs["binaries"])=={"cli","contained","job","namespace","test2json","validator"}
+         and len(outputs["staged_sources"])==7 and set(outputs["products"])=={"product","native_product"}
+         and outputs.get("export_source_files_verified")==FINAL[2]
+         and re.fullmatch("[0-9a-f]{64}",root.get("source_epoch",""))
+         and outputs["products"]["product"].get("source_epoch")==root["source_epoch"]
+         and outputs["products"]["native_product"].get("source_epoch")==""
+         and all(row.get("qualification")=="COMPILED_INPUT_DATA_ONLY" for row in outputs["products"].values()),
+         "received helper/Product role inventory differs")
+    def collect(value):
+        if isinstance(value,dict):
+            if "path" in value and "sha256" in value:add(value["path"],value["sha256"])
+            for nested in value.values():collect(nested)
+        elif isinstance(value,list):
+            for nested in value:collect(nested)
+    collect(outputs)
+    return root,known
+
+def inputs(request,request_pin):
+    fresh();need(not os.path.lexists(BOUND),"fresh bound DATA directory required")
+    root,known=receive(request);read=candidate()
+    values={"SOURCE_COMMIT":FINAL[0],"SOURCE_TREE":FINAL[1],"SOURCE_FILE_COUNT":FINAL[2],
+            "SOURCE_MAP_PATH_REPR":repr(request["source_map"]["path"]),
+            "SOURCE_MAP_SHA256":request["source_map"]["sha256"],"PRODUCER_PLAN_SHA256":request["producer_plan_sha256"],
+            "PRODUCER_EXECUTION_SHA256":root["execution_sha256"],"PRODUCER_OUTER_SHA256":root["outer_sha256"],
+            "PRODUCER_ROOT_RECEIVING_SHA256":request["producer_receiving"]["sha256"]}
+    cache=render(read("copy_closed_final_caches.py.in"),values).encode("utf-8")
+    ast.parse(cache,filename="copy_closed_final_caches.py")
+    known[str(BOUND/"copy_closed_final_caches.py")]=sha(cache)
+    cfg=json.loads(read("runtime-inputs.template.json"))
+    cfg.update(source_commit=FINAL[0],source_tree=FINAL[1],source_file_count=FINAL[2],source_context=request["source_context"])
+    path_markers={"@@SOURCE_MAP_PATH@@":request["source_map"]["path"],
+                  "@@SOURCE_GIT_MAP_PATH@@":request["source_git_map"]["path"]}
+    cfg["input_files"]={path_markers.get(path,path):digest for path,digest in cfg["input_files"].items()}
+    for path,digest in cfg["input_files"].items():
+        if digest.startswith("@@"):
+            need(path in known,"missing received input pin: "+path);cfg["input_files"][path]=known[path]
+    def fill(value):
+        if isinstance(value,dict):
+            if set(value)=={"path","sha256"} and value["sha256"].startswith("@@"):
+                need(value["path"] in known,"missing received role pin: "+value["path"])
+                value["sha256"]=known[value["path"]]
+            for nested in value.values():fill(nested)
+        elif isinstance(value,list):
+            for nested in value:fill(nested)
+    fill(cfg)
+    need("@@" not in json.dumps(cfg),"runtime config has an unresolved role")
+    manifest=json.loads(read("templates-manifest.candidate.json"))
+    manifest.update(source_commit=FINAL[0],source_tree=FINAL[1],source_file_count=FINAL[2],
+                    scope="BOUND_DATA_NOT_EXECUTED",reviewed=False)
+    need("@@" not in json.dumps(manifest),"runtime templates have unresolved Source fields")
+    # Products/helpers are NOT read here; the unchanged preparer verifies their actual bytes.
+    BOUND.mkdir()
+    files={"cache_copy":write(BOUND/"copy_closed_final_caches.py",cache),
+           "bindings":write(BOUND/"runtime-inputs.json",encoded(cfg)),
+           "templates":write(BOUND/"templates-manifest.candidate.json",encoded(manifest))}
+    result={"schema":"final-runtime-data-binding-v1","status":"BOUND_NOT_EXECUTED","request":request_pin,
+            "source_commit":FINAL[0],"source_tree":FINAL[1],"source_file_count":FINAL[2],
+            "producer_receiving":request["producer_receiving"],"candidate_manifest":pair(CANDIDATE/"artifact-manifest.json",CANDIDATE_SHA),
+            "files":files,"read_metadata_pins":READ_PINS,"product_or_helper_payloads_read":False,
+            "source_payloads_read":False,"cache_payloads_read":False,"native_commands_started":False,
+            "full_acceptance_executed":False,"full_acceptance_pass":False}
+    result_pin=write(BOUND/"binding.json",encoded(result))
+    print(json.dumps({"binding":result_pin,"files":files,"status":"BOUND_NOT_EXECUTED"},indent=2))
+
+def delivery(request,request_pin,args):
+    root,_=receive(request);read=candidate()
+    binding=data(BOUND/"binding.json",args.binding_sha256)
+    need(binding.get("request")==request_pin and binding.get("producer_receiving")==request["producer_receiving"],
+         "delivery must use the exact original DATA binding")
+    cfg_pair=binding["files"]["bindings"];cfg=data(cfg_pair["path"],cfg_pair["sha256"])
+    manifest_path=RUNTIME/"runtime-manifest.json"
+    runtime=data(manifest_path,args.runtime_manifest_sha256)
+    need(runtime.get("schema")=="literal-successor-runtime-v1" and runtime.get("reviewed") is True
+         and runtime.get("source_commit")==FINAL[0] and runtime.get("source_tree")==FINAL[1]
+         and runtime.get("qualification")=="NOT_RUN" and runtime.get("native_or_test_commands_started") is False
+         and runtime.get("configuration")==pair(RUNTIME/"runtime-inputs.json",cfg_pair["sha256"]),
+         "exact reviewed DATA-composed runtime required")
+    need(data(RUNTIME/"runtime-inputs.json",cfg_pair["sha256"])==cfg,"prepared configuration differs")
+    candidate_pair=binding["files"]["templates"]
+    expected=data(candidate_pair["path"],candidate_pair["sha256"]);expected["reviewed"]=True
+    actual=data(runtime["template_manifest"]["path"],runtime["template_manifest"]["sha256"])
+    need(actual==expected,"reviewed template manifest changed beyond its review flag")
+    names={"runtime-inputs.json","private_run_scope.py","core_successor.py","primitives_successor.py",
+           "adapter_successor.py","driver_successor.py","launch_successor.py"}
+    need(set(runtime.get("files",{}))==names,"actual runtime file inventory differs")
+    for name,digest in runtime["files"].items():raw(RUNTIME/name,digest)
+    for path in (RUNS,SHORT,TOP/"full-final-v4-outer-original.json",TASK/"full-final-v4-parent.json"):
+        need(not os.path.lexists(path),"full run already has state: "+str(path))
+    values={"SOURCE_COMMIT":FINAL[0],"SOURCE_TREE":FINAL[1],"SOURCE_FILE_COUNT":FINAL[2],
+            "RUNTIME_MANIFEST_SHA256":args.runtime_manifest_sha256,"RUNTIME_CONFIG_SHA256":cfg_pair["sha256"]}
+    outer=render(read("launch_full_final_original.ps1.in"),values).encode("utf-8")
+    receiver=render(read("receive_full_final_closed.py.in"),values).encode("utf-8")
+    ast.parse(receiver,filename="receive_full_final_closed.py")
+    targets=[BOUND/name for name in ("launch_full_final_original.ps1","receive_full_final_closed.py","delivery.json")]
+    need(not any(os.path.lexists(path) for path in targets),"fresh delivery files required")
+    files={"outer":write(targets[0],outer),"receiver":write(targets[1],receiver)}
+    result={"schema":"final-runtime-delivery-data-v1","status":"PREPARED_NOT_EXECUTED",
+            "binding":pair(BOUND/"binding.json",args.binding_sha256),"runtime_manifest":pair(manifest_path,args.runtime_manifest_sha256),
+            "configuration":cfg_pair,"files":files,"producer_receiving":request["producer_receiving"],
+            "source_commit":FINAL[0],"source_tree":FINAL[1],"source_file_count":FINAL[2],
+            "only_frozen_template_marker_substitutions":True,"native_commands_started":False,"full_acceptance_pass":False}
+    receipt=write(targets[2],encoded(result))
+    print(json.dumps({"delivery":receipt,"files":files,"status":"PREPARED_NOT_EXECUTED"},indent=2))
+
+def main():
+    global FINAL
+    need(os.name=="nt" and Path(__file__).absolute()==TOP/"runtime-final-data-binder-v5"/"bind_final_runtime_data.py",
+         "fixed Windows DATA binder required")
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("phase",choices=("inputs","delivery"))
+    parser.add_argument("--request",required=True);parser.add_argument("--request-sha256",required=True)
+    parser.add_argument("--binding-sha256");parser.add_argument("--runtime-manifest-sha256")
+    args=parser.parse_args()
+    request_pin=pair(args.request,args.request_sha256);request=data(args.request,args.request_sha256)
+    FINAL=tuple(request.get(k) for k in ("source_commit","source_tree","source_file_count"))
+    need(all(isinstance(value,str) and re.fullmatch("[0-9a-f]{40}",value) for value in FINAL[:2])
+         and type(FINAL[2]) is int and FINAL[2]>0,"exact root-bound Source tuple required")
+    if args.phase=="inputs":
+        need(args.binding_sha256 is None and args.runtime_manifest_sha256 is None,"delivery operands are not inputs")
+        inputs(request,request_pin)
+    else:
+        need(args.binding_sha256 and args.runtime_manifest_sha256,"actual binding/runtime manifest pins required")
+        delivery(request,request_pin,args)
+if __name__=="__main__":main()

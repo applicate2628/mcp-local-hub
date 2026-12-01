@@ -1,0 +1,188 @@
+{
+  "schema": "public-overlap-composition-candidate-v1",
+  "status": "DATA_CANDIDATE_NOT_APPLIED_NOT_EXECUTED",
+  "source_repository": "applicate2628/mcp-local-hub",
+  "common_ancestor": {
+    "commit": "5ad374eb60cadb8ad56ea167e3fb06edb44bdc18",
+    "confirmation": "Root native stage34 reports common ancestor; public d97d first-parent metadata matches."
+  },
+  "ours_reference": {
+    "commit": "267f076500b982475b57be45e8a7d8a03edcc2a6",
+    "tree": "d9636aa81dbcb995934a5ee1e51331b0a10af55f",
+    "scope": "Two pinned file preimages. The seven independent API changes do not include either path."
+  },
+  "theirs_reference": {
+    "commit": "d97d2430f0e7f2ff2f985372e609210f427d8f65",
+    "tree": "3ae45dba31a6f93d5dd35acf47714c1bd1d9636e",
+    "parents": [
+      "5ad374eb60cadb8ad56ea167e3fb06edb44bdc18",
+      "5a15e4f4bbf64442677e3443054a1bdb277505bd"
+    ]
+  },
+  "final_composed_source": {
+    "commit": null,
+    "tree": null,
+    "status": "NOT_BOUND_UNTIL_NATIVE_COMPOSITION"
+  },
+  "original_recovered_commits_preserved": [
+    "06f77b3856e43ec5e8e3736123aedb896ae58817",
+    "33eaf8af8fc46cb231f48c70f4775922393245b1"
+  ],
+  "public_orphan_reconstruction": {
+    "input_base_git_blob": "14abb540847502c65473ed2a75446e34a73d16d3",
+    "patch_url": "https://github.com/applicate2628/mcp-local-hub/blob/747cc17a966b0a0cbcdfbe4607e392c771009ba4/docs/modernization/verification/recovered-cli-commits-20261128/06f77b3856e43ec5e8e3736123aedb896ae58817.patch",
+    "patch_git_blob": "7b2f45ba0c30c18111a9787f4df88fdfbd8a8558",
+    "patch_bytes": 13846,
+    "patch_sha256": "c9e7eda48363283f846ddfd08088927ae23b94f5df3bc7580ef67086923e8f43",
+    "applied_file_hunks": 5,
+    "result": {
+      "bytes": 127134,
+      "sha256": "c5659a7da6192e4ac7d57d3d8734643befd7a9ecf16670f4c043540238be24f3",
+      "blob": "57937cb9ea9c2c20afb498cfef0a75cbf414f2cf",
+      "hunks": 5
+    },
+    "direct_ours_blob_lookup": "GitHub returned404; exact public patch reconstruction used instead. No working-tree fallback."
+  },
+  "files": [
+    {
+      "path": "internal/cli/supervisor_controller_orphan_reap_test.go",
+      "mode": "100644",
+      "base": {
+        "bytes": 126966,
+        "sha256": "3a642f72e01763f5c7db435229c2724adf2611b940e276920a46ae59d2fc6b7e",
+        "git_blob": "14abb540847502c65473ed2a75446e34a73d16d3"
+      },
+      "ours": {
+        "bytes": 127134,
+        "sha256": "c5659a7da6192e4ac7d57d3d8734643befd7a9ecf16670f4c043540238be24f3",
+        "git_blob": "57937cb9ea9c2c20afb498cfef0a75cbf414f2cf"
+      },
+      "theirs": {
+        "bytes": 127515,
+        "sha256": "034e4baf23c5f87ceb9a141449b64f94e59f6045d3da80e7a017ca073b97a420",
+        "git_blob": "fd6a9e2e0c4b1b80ebc60143408559ae2208fef0"
+      },
+      "after": {
+        "bytes": 127581,
+        "sha256": "2f72edcd4012e897b59bc42098c0f988a5343a40d2491338018bfbbd2b76711e",
+        "git_blob": "2645f98f7ecf128a7ecadd0cd8594300b457b16c"
+      },
+      "afterimage": "after/internal/cli/supervisor_controller_orphan_reap_test.go",
+      "source_retrieval": "Public GitHub blobs; orphan ours reconstructed as described above."
+    },
+    {
+      "path": "internal/process/run_strictly_contained_windows_test.go",
+      "mode": "100644",
+      "base": {
+        "bytes": 21131,
+        "sha256": "2dc43619ae8665713e2975d4dc99ab5dec47db6a74d920ad49efb410516e1132",
+        "git_blob": "17e60f3fbc598c8d608180c0334ec25a2651f12c"
+      },
+      "ours": {
+        "bytes": 23136,
+        "sha256": "bb9a34680c414559562e38fd90342d5efb654b7222dcd2514e42c0fc2f331893",
+        "git_blob": "3034a398598215aa8162a08b6884354e6408e7e3"
+      },
+      "theirs": {
+        "bytes": 22078,
+        "sha256": "d1bbca38fac0fbc8253b739c6a3046e861334404a95c1210f0bd0a975eaceb6d",
+        "git_blob": "689a75798135eb55556c964e5ea366ff4ca09cdd"
+      },
+      "after": {
+        "bytes": 23154,
+        "sha256": "3ad1ffa90f2b719a21388812b0c6f45d893cf38be97b6dc701b789f2ee7941a4",
+        "git_blob": "199c1e2ddb5a678fff166bcd902ff81a5c462340"
+      },
+      "afterimage": "after/internal/process/run_strictly_contained_windows_test.go",
+      "source_retrieval": "Public GitHub blobs; orphan ours reconstructed as described above."
+    }
+  ],
+  "decisions": [
+    {
+      "path": "internal/cli/supervisor_controller_orphan_reap_test.go",
+      "take_from_theirs": [
+        "os and runtime imports",
+        "exact two-line cleanup ordering comment",
+        "exact four-line stack-dump block before test failure"
+      ],
+      "keep_from_ours": [
+        "testing.T field and constructor binding",
+        "t.Helper and t.Fatal",
+        "single cancel/join of the original loop, existing callback registration position"
+      ],
+      "not_taken": [
+        "reversion from t.Fatal to panic",
+        "duplicate join or cleanup callback"
+      ],
+      "reason": "Both branches already join the same original loop. Add pre-cleanup diagnostic stacks without reverting the recovered per-test failure handling.",
+      "limit": "A permanently blocked handler can still block cleanup; no bounded-loop-cancellation claim is made."
+    },
+    {
+      "path": "internal/process/run_strictly_contained_windows_test.go",
+      "take_from_theirs": [
+        "NoConsole(cmd)"
+      ],
+      "keep_from_ours": [
+        "real same-Job accounting",
+        "borrowed original TerminateAll-owned member handle",
+        "one shared 5 s native signal/accounting synchronization deadline",
+        "virtual proof-window clock only after native synchronization",
+        "nativeSignalReceived assertion and original realSignaled positive assertion"
+      ],
+      "not_taken": [
+        "synthetic post-termination accounting with implicit ActiveProcesses zero",
+        "replacement of our observed native accounting by a modeled value"
+      ],
+      "reason": "Retain actual native prerequisites while incorporating independent child console configuration.",
+      "limit": "The fixture and this DATA composition do not provide new runtime qualification."
+    }
+  ],
+  "verification": {
+    "all_six_input_git_blob_ids_recomputed": true,
+    "all_six_input_sha256_computed": true,
+    "orphan_ours_reconstructed_from_public_patch": true,
+    "patch_roundtrip": [
+      {
+        "path": "internal/cli/supervisor_controller_orphan_reap_test.go",
+        "forward_exact": true,
+        "reverse_exact": true,
+        "hunks": 3,
+        "added_lines": 8,
+        "after_sha256": "2f72edcd4012e897b59bc42098c0f988a5343a40d2491338018bfbbd2b76711e",
+        "source_runtime_execution": false
+      },
+      {
+        "path": "internal/process/run_strictly_contained_windows_test.go",
+        "forward_exact": true,
+        "reverse_exact": true,
+        "hunks": 1,
+        "added_lines": 1,
+        "after_sha256": "3ad1ffa90f2b719a21388812b0c6f45d893cf38be97b6dc701b789f2ee7941a4",
+        "source_runtime_execution": false
+      }
+    ],
+    "added_lines": 9,
+    "removed_lines": 0,
+    "native_commands_started": false,
+    "go_build_vet_test_started": false,
+    "source_or_git_mutations": false,
+    "runtime_or_cache_access": false,
+    "author_tooling": "In-memory text composition and hashing; remote artifact writes/readbacks only."
+  },
+  "application": {
+    "required_before": "Commit independent API changes first; root owns native merge --no-commit of exact d97d commit. Confirm stage 2/stage 3 blobs for both conflicted paths match ours/theirs pins.",
+    "resolution": "Use exact afterimages only for these two paths after preimage checks. The ours-to-composed patch documents the minimal change against ours and is not an instruction to apply blindly over merge markers.",
+    "required_after": "Recompute both afterimage SHA256/Git blob IDs; review the complete merge including other files; root records the resulting exact tree/commit and runs required gates.",
+    "literal_acceptance_commands": [
+      "go build ./... && go vet ./... && go test -count=1 -timeout 5m ./...",
+      "go test -tags=test_state_path_env -count=1 -timeout 5m ./internal/api/ ./internal/cli/"
+    ],
+    "acceptance_transfer": false,
+    "trace_and_cache_producer_candidates": "Existing frozen Source-unbound candidates unchanged."
+  },
+  "patch": {
+    "path": "ours-to-composed.patch",
+    "bytes": 1940,
+    "sha256": "66e5738df9b91a8ea21ab27edf781e8481b550beef681553e8c9b9d5918d40e2"
+  }
+}

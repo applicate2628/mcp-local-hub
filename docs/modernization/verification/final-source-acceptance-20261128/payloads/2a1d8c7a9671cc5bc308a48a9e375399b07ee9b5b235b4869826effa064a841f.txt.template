@@ -1,0 +1,22 @@
+{
+  "schema": "root-committed-source-freeze-v1",
+  "status": "PASS",
+  "scope": "DATA exact final code5cf plus docs/plans f780; public8dad preserved as direct ancestor",
+  "source": "b8c9db8452e1c7ea7aef4e92b05b5efe3e3e623f",
+  "tree": "f59cdd6c253bce93082fff77044c664c41fc1eca",
+  "source_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-cli-fixtures-20261128",
+  "tracked_files": 4891,
+  "total_bytes": 225267696,
+  "composition_proof_sha256": "59be726241ca7a00157e626c68fdcbc4a228f9e0c233731a0a2eb7018312ff56",
+  "native_commit_audit_sha256": "efcfb9c41e8f4deda7b6f7e86a99cd8d0e6eddc2358890a98ad9f5374fc64c37",
+  "expected_parents": [
+    "5cf16febc74e208ce5864efa976741dd6c47306e",
+    "8dad3c0001a5cee5f25616c6a761f6bfdc8f30ab",
+    "f78059f582ea0bef8f2b1cd2adc89c18ff0cac82"
+  ],
+  "source_map_sha256": "dd4dd0f56f448e743fe55cb81c4cbae8d4c4728dd0399aac734d54c68c39ee12",
+  "git_map_sha256": "12715940553f4c3c5bd085a7a5b28be2263d23fc9b939811fcc3b521534e992c",
+  "index_sha256": "2c37c80cb2378773980ec9f1469ce6793f6119ca12d205ac19aaa44fc090eaa3",
+  "full_commands": "NOT_RUN_ON_FINAL_SOURCE",
+  "remaining_documentation_go_suffix_fix": 0
+}

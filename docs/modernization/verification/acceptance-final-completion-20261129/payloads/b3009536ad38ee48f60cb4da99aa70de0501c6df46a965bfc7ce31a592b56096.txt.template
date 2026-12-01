@@ -1,0 +1,33 @@
+{
+  "accepted_before_after_destination_inventories_equal": true,
+  "accepted_inventory_branch": "GOMODCACHE",
+  "accepted_inventory_bytes": 2944670,
+  "accepted_inventory_sha256": "3b660c381b3029df4b2a77b546a225e9a0d937ffa4a7684cd7eeea2abc55b7da",
+  "bytes": 105167881,
+  "cache_consumer_execution_performed": false,
+  "destination": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\source12-focused-inputs-v1\\private\\go-mod",
+  "files": 3778,
+  "full_acceptance_qualification_transferred": false,
+  "gocache_copied": false,
+  "input_pins": {
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v7\\commands\\execution.json": "762193076d5e57ea042c24ec7bf9005b53c16e54f14f4f4d77ef109c73755214",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v7\\parent.json": "115ce37f4cb750a01ad1d82c22646dc46d687df64b0973cf1c7d796693a9a1bf",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v7\\final-product-helper-inputs-v7-outer-original.json": "e1fb291c2f49862862b3139615afd099a8b60fab948609d8cfc6ea683080f27c",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v7\\final-product-helper-inputs-v7-plan.json": "ff79a799b0633e1367b2e0c5dd87f75f9137ee52ec9d8de83cce267d5c598dda",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v7\\final-product-helper-inputs-v7-root-receiving.json": "b5061397c6ae00af40662c127917bc453123db3152910f20e4e6117dfd5f147a",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v4\\copy_closed_final_caches.py": "adceb994a1e129bb3e3c78a82b4c174cc02e8390af0971cc2916505f968d204c",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-focused-stage62-candidate-v1\\copy_closed_producer7_modules.py": "72913431a0f77ff70b67748355f825bdb6df192c1aafe30b080a5d743c5c41c2",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\cache-copy-inventory.json": "3b660c381b3029df4b2a77b546a225e9a0d937ffa4a7684cd7eeea2abc55b7da"
+  },
+  "inventory": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\source12-focused-inputs-v1\\module-copy-inventory.json",
+  "inventory_sha256": "e26d8188a29ba9ce4ab765bb840b13d724c71cbcfedeb6dd14ded8e8f83a35ab",
+  "original_producer_status": "PASS/CLOSED",
+  "prior_modified": false,
+  "r11_cache_payload_access": false,
+  "schema": "source12-focused-module-cache-copy-v1",
+  "scope": "GOMODCACHE_ONLY",
+  "source": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v7\\private\\go-mod",
+  "source_payload_access": false,
+  "status": "COPIED",
+  "utc": "2026-11-29T06:09:53.950754+00:00"
+}

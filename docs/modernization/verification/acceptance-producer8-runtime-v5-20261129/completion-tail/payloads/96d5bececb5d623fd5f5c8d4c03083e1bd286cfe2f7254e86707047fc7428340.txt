@@ -1,0 +1,54 @@
+{
+  "schema": "source13-evidence-stage73-root-receiving-v1",
+  "status": "FAIL",
+  "closure": "CLOSED",
+  "physical_complete": true,
+  "original_rdc_id": 441516,
+  "original_outer_pid": 269752,
+  "original_exit_code": 1,
+  "seconds": 12.763669300009497,
+  "config": {
+    "bytes": 4637,
+    "sha256": "1cfa169ea1c17e00cddb589780c1ee2fc29719ff4aeb38926c1ebcbce4324ab8"
+  },
+  "receipt": {
+    "bytes": 16432,
+    "sha256": "7ac5cf93615a0bab0e1b1cc6548e9b3f418666f6a27e0ab15d672de54994fa2c"
+  },
+  "root": {
+    "bytes": 243,
+    "sha256": "80a79eca8c95c2aed4bcfa582cae9649d431df8b9a7e57629679955c922b92ff"
+  },
+  "outer": {
+    "bytes": 482,
+    "sha256": "2e78541df612d8d1f892d1f2897d475e4f6095dace32ca70bf8904d589698a13"
+  },
+  "commands": 2,
+  "captures": 4,
+  "root_read_all_captures_exact": true,
+  "input_maps_verified": 1,
+  "input_files_verified": 3,
+  "failure": {
+    "kind": "UNMAPPED_ABSOLUTE_MACHINE_PATH",
+    "original_role_path": "r12/scoped-four/root-receiving.json",
+    "original_line": 113713,
+    "stderr": {
+      "bytes": 864,
+      "sha256": "f99db50099dc601d463bf9ff23ce8b102f0eb87ffbe362df071c0b1bd9fa1ced"
+    }
+  },
+  "first_write_not_reached": true,
+  "materialized_output_created": false,
+  "original_materializer_rdc139128": {
+    "status": "UNKNOWN",
+    "closure_confirmed": false,
+    "replayed": false
+  },
+  "full_acceptance_executed": false,
+  "full_acceptance_pass": false,
+  "publication": false,
+  "limits": [
+    "This separate diagnostic does not establish the original materializer process status.",
+    "Classifier, role matching and local inverse checks remained unchanged."
+  ]
+}

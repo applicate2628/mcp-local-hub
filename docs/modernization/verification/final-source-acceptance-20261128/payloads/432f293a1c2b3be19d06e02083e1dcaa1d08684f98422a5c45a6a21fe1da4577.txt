@@ -1,0 +1,3 @@
+D	docs/modernization/verification/cli-helper-dispatch-2026-11-21/README.md
+D	docs/modernization/verification/cli-helper-dispatch-2026-11-21/cli-evidence.zip
+D	docs/modernization/verification/cli-helper-dispatch-2026-11-21/source-inputs.json

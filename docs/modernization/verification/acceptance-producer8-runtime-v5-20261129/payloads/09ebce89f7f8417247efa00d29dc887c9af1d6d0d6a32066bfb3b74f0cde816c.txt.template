@@ -1,0 +1,338 @@
+{
+  "run": "runs/cache-acceptance-commit-20261128-v27",
+  "source": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13",
+  "head": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+  "environment": {
+    "GIT_OPTIONAL_LOCKS": "0",
+    "GIT_TERMINAL_PROMPT": "0",
+    "GIT_NO_REPLACE_OBJECTS": "1",
+    "GIT_NO_LAZY_FETCH": "1"
+  },
+  "observed_files": [
+    "internal/api/readiness_test.go",
+    "internal/api/register_test.go",
+    "internal/api/scheduler_swap_test.go",
+    "internal/api/serena_client_reconcile_test.go",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-stage66-root-acceptance-v1.json",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-four-fixture-root-review-v1.json",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r12-fixture-followup-candidate-v1\\artifact-manifest.json",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r12-fixture-followup-candidate-v1\\delta.patch"
+  ],
+  "steps": [
+    {
+      "name": "source13-reviewed-working-blobs",
+      "argv": [
+        "git",
+        "hash-object",
+        "--no-filters",
+        "--",
+        "internal/api/readiness_test.go",
+        "internal/api/register_test.go",
+        "internal/api/scheduler_swap_test.go",
+        "internal/api/serena_client_reconcile_test.go"
+      ],
+      "timeout": 30,
+      "stdout_contains": [
+        "95a904ec425e1e521c6cdb35a9e0cd4a3c644b0e",
+        "ddae32fb62b5877adf947d861b4dd7ca5683b0a3",
+        "f925169566c62b297029e6278a2d8605fb6c734e",
+        "9fbb9f44a0942d0fbf3f027adf34b9c2c9bdba7a"
+      ]
+    },
+    {
+      "name": "source13-initial-index-clean",
+      "argv": [
+        "git",
+        "diff",
+        "--cached",
+        "--no-ext-diff",
+        "--no-textconv",
+        "--exit-code",
+        "--"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source13-stage-four-reviewed-tests",
+      "argv": [
+        "git",
+        "add",
+        "--",
+        "internal/api/readiness_test.go",
+        "internal/api/register_test.go",
+        "internal/api/scheduler_swap_test.go",
+        "internal/api/serena_client_reconcile_test.go"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source13-staged-paths",
+      "argv": [
+        "git",
+        "diff",
+        "--cached",
+        "--name-only",
+        "--no-renames",
+        "--"
+      ],
+      "timeout": 30,
+      "stdout_contains": [
+        "internal/api/readiness_test.go",
+        "internal/api/register_test.go",
+        "internal/api/scheduler_swap_test.go",
+        "internal/api/serena_client_reconcile_test.go"
+      ]
+    },
+    {
+      "name": "source13-staged-four-blobs",
+      "argv": [
+        "git",
+        "ls-files",
+        "--stage",
+        "--",
+        "internal/api/readiness_test.go",
+        "internal/api/register_test.go",
+        "internal/api/scheduler_swap_test.go",
+        "internal/api/serena_client_reconcile_test.go"
+      ],
+      "timeout": 30,
+      "stdout_contains": [
+        "100644 95a904ec425e1e521c6cdb35a9e0cd4a3c644b0e 0\tinternal/api/readiness_test.go",
+        "100644 ddae32fb62b5877adf947d861b4dd7ca5683b0a3 0\tinternal/api/register_test.go",
+        "100644 f925169566c62b297029e6278a2d8605fb6c734e 0\tinternal/api/scheduler_swap_test.go",
+        "100644 9fbb9f44a0942d0fbf3f027adf34b9c2c9bdba7a 0\tinternal/api/serena_client_reconcile_test.go"
+      ]
+    },
+    {
+      "name": "source13-staged-whitespace",
+      "argv": [
+        "git",
+        "diff",
+        "--cached",
+        "--check",
+        "--"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source13-staged-exact-diff",
+      "argv": [
+        "git",
+        "diff",
+        "--cached",
+        "--no-ext-diff",
+        "--no-textconv",
+        "--binary",
+        "--full-index",
+        "--no-renames",
+        "--"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source13-verify-staged-tree",
+      "argv": [
+        "git",
+        "write-tree"
+      ],
+      "timeout": 30,
+      "stdout_contains": [
+        "d14ccd52281804c77dbe1541e1a53a8fed9cf69d"
+      ]
+    },
+    {
+      "name": "source13-commit-reviewed-api-fixtures",
+      "argv": [
+        "git",
+        "commit",
+        "-m",
+        "test(api): align recovery and scheduler fixtures with contracts",
+        "-m",
+        "Supply canonical test descriptors and valid legacy intent versions; preserve unowned client entries and require their diagnostics. Strengthen scheduler failure assertions to retain exact causes. Thirteen focused roots pass in each mode; full acceptance remains pending."
+      ],
+      "timeout": 120
+    },
+    {
+      "name": "source13-actual-commit-header",
+      "argv": [
+        "git",
+        "show",
+        "--format=raw",
+        "--no-patch",
+        "HEAD"
+      ],
+      "timeout": 30,
+      "stdout_contains": [
+        "tree d14ccd52281804c77dbe1541e1a53a8fed9cf69d",
+        "parent ac5fc23b75963c1b5a28294cbda5bdb90db8d893"
+      ]
+    },
+    {
+      "name": "source13-postcommit-full-index",
+      "argv": [
+        "git",
+        "ls-files",
+        "--stage"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source13-postcommit-status",
+      "argv": [
+        "git",
+        "status",
+        "--porcelain=v1",
+        "--untracked-files=all"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source13-postcommit-tree",
+      "argv": [
+        "git",
+        "rev-parse",
+        "HEAD^{tree}"
+      ],
+      "timeout": 30,
+      "stdout_contains": [
+        "d14ccd52281804c77dbe1541e1a53a8fed9cf69d"
+      ]
+    }
+  ],
+  "root_review": {
+    "status": "REVIEWED_FOR_NATIVE_COMMIT",
+    "target_pr": 666,
+    "existing_branch": "fix/cli-test-helper-dispatch-20261121",
+    "expected_command_count_including_head": 14,
+    "expected_captures": 28,
+    "focused_receiving": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-stage66-root-acceptance-v1.json",
+      "bytes": 8701,
+      "sha256": "2e498fcf150305a5cc3d9ba8dab15141c2182bc6583f007066a08b089d914e34"
+    },
+    "source_review": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-four-fixture-root-review-v1.json",
+      "bytes": 15513,
+      "sha256": "02f146381d23d2f39cb96d911e739d987ec7704600929bbb7916391d5dcfe64e"
+    },
+    "independent_tree_derivation": {
+      "schema": "source13-four-fixture-tree-data-derivation-v1",
+      "base_commit": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+      "base_tree": "150e7f079b0133d9436f8bc03f4256b3be1ef195",
+      "public_recursive_tree_entries": 5409,
+      "public_blob_count": 4891,
+      "public_tree_recomputed": true,
+      "new_blob_sha1_recomputed": true,
+      "changed_blobs": {
+        "internal/api/readiness_test.go": "95a904ec425e1e521c6cdb35a9e0cd4a3c644b0e",
+        "internal/api/register_test.go": "ddae32fb62b5877adf947d861b4dd7ca5683b0a3",
+        "internal/api/scheduler_swap_test.go": "f925169566c62b297029e6278a2d8605fb6c734e",
+        "internal/api/serena_client_reconcile_test.go": "9fbb9f44a0942d0fbf3f027adf34b9c2c9bdba7a"
+      },
+      "changed_trees": [
+        {
+          "path": "internal/api",
+          "before": "8788349ad3bb833429d4a9331ac4c004f1b7a5a8",
+          "after": "f46f6c6ebbe58bee1acc971c05a498b9e818d6f3"
+        },
+        {
+          "path": "internal",
+          "before": "918f0b91341e9a9687e9c6161a68698f00215dca",
+          "after": "52febaf992faa46575937e8bee75108c1a1aef53"
+        },
+        {
+          "path": ".",
+          "before": "150e7f079b0133d9436f8bc03f4256b3be1ef195",
+          "after": "d14ccd52281804c77dbe1541e1a53a8fed9cf69d"
+        }
+      ],
+      "proposed_tree": "d14ccd52281804c77dbe1541e1a53a8fed9cf69d",
+      "git_executed": false,
+      "committed": false
+    },
+    "expected_staged_paths": [
+      "internal/api/readiness_test.go",
+      "internal/api/register_test.go",
+      "internal/api/scheduler_swap_test.go",
+      "internal/api/serena_client_reconcile_test.go"
+    ],
+    "expected_before_after_source": [
+      {
+        "path": "internal/api/readiness_test.go",
+        "public_url": "https://github.com/applicate2628/mcp-local-hub/blob/ac5fc23b75963c1b5a28294cbda5bdb90db8d893/internal/api/readiness_test.go",
+        "public_raw_url": "https://raw.githubusercontent.com/applicate2628/mcp-local-hub/ac5fc23b75963c1b5a28294cbda5bdb90db8d893/internal/api/readiness_test.go",
+        "preimage": {
+          "bytes": 25898,
+          "sha256": "92e7d46f7b8237fd8e202c4959bc679a3d13cd231f8874bad4cb1f670d349251",
+          "git_blob_sha": "486a77a2a90e3909f05d25b023f5de94a77e40ac"
+        },
+        "proposed_afterimage": {
+          "bytes": 26208,
+          "sha256": "decd406449102335e54867cc09dbb14c379520ebe0632dbb6f5bdfaa73c02920",
+          "git_blob_sha": "95a904ec425e1e521c6cdb35a9e0cd4a3c644b0e"
+        }
+      },
+      {
+        "path": "internal/api/register_test.go",
+        "public_url": "https://github.com/applicate2628/mcp-local-hub/blob/ac5fc23b75963c1b5a28294cbda5bdb90db8d893/internal/api/register_test.go",
+        "public_raw_url": "https://raw.githubusercontent.com/applicate2628/mcp-local-hub/ac5fc23b75963c1b5a28294cbda5bdb90db8d893/internal/api/register_test.go",
+        "preimage": {
+          "bytes": 345681,
+          "sha256": "a84816a18def5f767cd2080de1b5bd96be332d3694ecc1efe390ed9665e536ae",
+          "git_blob_sha": "abbc61e9b69c45a266b489f7044666392b6aac5d"
+        },
+        "proposed_afterimage": {
+          "bytes": 346490,
+          "sha256": "0787f89dac136369e9406b27aab3bda65848f5e0907bb8fdc7ab1325e1f2c485",
+          "git_blob_sha": "ddae32fb62b5877adf947d861b4dd7ca5683b0a3"
+        }
+      },
+      {
+        "path": "internal/api/scheduler_swap_test.go",
+        "public_url": "https://github.com/applicate2628/mcp-local-hub/blob/ac5fc23b75963c1b5a28294cbda5bdb90db8d893/internal/api/scheduler_swap_test.go",
+        "public_raw_url": "https://raw.githubusercontent.com/applicate2628/mcp-local-hub/ac5fc23b75963c1b5a28294cbda5bdb90db8d893/internal/api/scheduler_swap_test.go",
+        "preimage": {
+          "bytes": 4053,
+          "sha256": "c26687d07227d7bf7eb76ee698204ab826cf58ac5dabca3fdfd8da823125b685",
+          "git_blob_sha": "840e736a7fc239107d370e24533ea066ce7aa150"
+        },
+        "proposed_afterimage": {
+          "bytes": 4966,
+          "sha256": "1cd003c6a3a9e109d2f6ff525f2ca89239012c649878561ea23a9e18ba526f65",
+          "git_blob_sha": "f925169566c62b297029e6278a2d8605fb6c734e"
+        }
+      },
+      {
+        "path": "internal/api/serena_client_reconcile_test.go",
+        "public_url": "https://github.com/applicate2628/mcp-local-hub/blob/ac5fc23b75963c1b5a28294cbda5bdb90db8d893/internal/api/serena_client_reconcile_test.go",
+        "public_raw_url": "https://raw.githubusercontent.com/applicate2628/mcp-local-hub/ac5fc23b75963c1b5a28294cbda5bdb90db8d893/internal/api/serena_client_reconcile_test.go",
+        "preimage": {
+          "bytes": 85863,
+          "sha256": "248e98badc84b2819b7f7bb76005c9e7f0d56fbee6380d0d6dad0cde8c696b1f",
+          "git_blob_sha": "e6b76597618866a01e05331b2c72d47512d53c36"
+        },
+        "proposed_afterimage": {
+          "bytes": 85875,
+          "sha256": "a408388a16700f847414b36764f87a71d2956eff3e149f56b1f1abd2c670677a",
+          "git_blob_sha": "9fbb9f44a0942d0fbf3f027adf34b9c2c9bdba7a"
+        }
+      }
+    ],
+    "expected_git_diff_sha256": "eed303c21d4a7206b2d95a27acc4d5b698f512466f69063d3f7c356bd47f7793",
+    "production_files_changed": 0,
+    "full_acceptance_claimed": false,
+    "old_fail_unknown_reclassified": false,
+    "guard_native_receiver_ack_budgets_changed": false,
+    "held_source_cache_images_accessed": false,
+    "source13_new_worktree_already_received": true,
+    "commit_only_push_separate": true,
+    "no_force_push": true,
+    "merge": false,
+    "root_receiving_must_check": [
+      "Fourteen original commands/captures and parent/outer all CLOSED/PASS.",
+      "Exact four staged files/blobs and recomputed tree d14ccd52281804c77dbe1541e1a53a8fed9cf69d; full diff equals Stage66 accepted native diff.",
+      "Actual commit has exactly ac5 parent and expected tree; postcommit status empty, complete index matches exact four replacements.",
+      "All observed source/candidate/review input maps unchanged."
+    ]
+  }
+}

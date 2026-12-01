@@ -1,0 +1,208 @@
+{
+  "schema": "reconstructed-prechild-sha-refusal-provenance-v1",
+  "revision": "v4-r10-operands-dependent-pins",
+  "status": "NOT_BOUND_NOT_EXECUTED",
+  "control": "RECONSTRUCTED_GENERIC_PRECHILD_SHA_REFUSAL",
+  "historical_expected_refusal": "UNRESOLVED",
+  "historical_evidence_sha256": "e91c565132ef03f65b9970b8a991239e8e5a6ce4e4b77f7cd778a69adcfe45f4",
+  "parent": {
+    "candidate": "reconstructed-prechild-sha-refusal-candidate-v3",
+    "manifest": {
+      "file": "artifact-manifest.json",
+      "bytes": 2488,
+      "sha256": "62b6b7f0635320ee3cda92d820e3206ca146c289e0dc10432959d189798334a4"
+    }
+  },
+  "exact_changes": [
+    {
+      "file": "run_prechild_sha_refusal.py.in",
+      "from": "runtime[\"runs_root\"] == r\"@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\r9\"",
+      "to": "runtime[\"runs_root\"] == r\"@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\r10\"",
+      "occurrences": 1,
+      "purpose": "exact primary runs root"
+    },
+    {
+      "file": "run_prechild_sha_refusal.py.in",
+      "from": "runtime[\"run_name\"] == \"full-final-v2\"",
+      "to": "runtime[\"run_name\"] == \"full-final-v3\"",
+      "occurrences": 1,
+      "purpose": "exact primary full owner"
+    },
+    {
+      "file": "run_prechild_sha_refusal.py.in",
+      "from": "primary API case is not the original r9 case",
+      "to": "primary API case is not the original r10 case",
+      "occurrences": 1,
+      "purpose": "matching diagnostic only"
+    },
+    {
+      "file": "run_prechild_sha_refusal.py.in",
+      "from": "pub666-final-recovery-20261128",
+      "to": "pub666-final-ram-20261128",
+      "occurrences": 1,
+      "purpose": "fixed Source operand"
+    },
+    {
+      "file": "private_scope.py",
+      "from": "pub666-final-recovery-20261128",
+      "to": "pub666-final-ram-20261128",
+      "occurrences": 1,
+      "purpose": "fixed Source artifact parent"
+    },
+    {
+      "file": "launch_prechild_sha_refusal_original.ps1.in",
+      "from": "98e23f91672bd3d9c55c969fe065c38b8c21687f0333aca348e32d36d721303c",
+      "to": "3ab4dc1f5ec07b7cdcedd711fa085d1a9cf166ddf1521893ef5b6de935a090ed",
+      "occurrences": 1,
+      "purpose": "dependent caller pin"
+    },
+    {
+      "file": "receive_prechild_sha_refusal.py.in",
+      "from": "98e23f91672bd3d9c55c969fe065c38b8c21687f0333aca348e32d36d721303c",
+      "to": "3ab4dc1f5ec07b7cdcedd711fa085d1a9cf166ddf1521893ef5b6de935a090ed",
+      "occurrences": 1,
+      "purpose": "dependent caller pin"
+    },
+    {
+      "file": "runtime-inputs.template.json",
+      "from": "pub666-final-recovery-20261128",
+      "to": "pub666-final-ram-20261128",
+      "occurrences": 1,
+      "purpose": "fixed Source operand"
+    },
+    {
+      "file": "runtime-inputs.template.json",
+      "from": "runtime-final-prepared-v2",
+      "to": "runtime-final-prepared-v3",
+      "occurrences": 1,
+      "purpose": "exact primary prepared config"
+    },
+    {
+      "file": "runtime-inputs.template.json",
+      "from": "32b4a0104a2afc8e169fd89a5d12db4357adac67f9bc6fdbeff9351a0e17562c",
+      "to": "5d57e5c5ee842401ea568590bc3c68900fbda7b1bd0174c3f179d0a5c0f30137",
+      "occurrences": 1,
+      "purpose": "dependent private scope pin"
+    }
+  ],
+  "code_and_template": {
+    "run_prechild_sha_refusal.py.in": {
+      "v3": {
+        "bytes": 24630,
+        "sha256": "98e23f91672bd3d9c55c969fe065c38b8c21687f0333aca348e32d36d721303c"
+      },
+      "v4": {
+        "bytes": 24627,
+        "sha256": "3ab4dc1f5ec07b7cdcedd711fa085d1a9cf166ddf1521893ef5b6de935a090ed"
+      },
+      "reverse_delta_restores_exact_v3_bytes": true
+    },
+    "private_scope.py": {
+      "v3": {
+        "bytes": 12531,
+        "sha256": "32b4a0104a2afc8e169fd89a5d12db4357adac67f9bc6fdbeff9351a0e17562c"
+      },
+      "v4": {
+        "bytes": 12526,
+        "sha256": "5d57e5c5ee842401ea568590bc3c68900fbda7b1bd0174c3f179d0a5c0f30137"
+      },
+      "reverse_delta_restores_exact_v3_bytes": true
+    },
+    "launch_prechild_sha_refusal_original.ps1.in": {
+      "v3": {
+        "bytes": 3843,
+        "sha256": "c1bc82d7956edb35ce20234f3816391afc0daef618756071ef56d29775c7390e"
+      },
+      "v4": {
+        "bytes": 3843,
+        "sha256": "bfd2d63a2d7da07973454920a6fb20f3768d2fd914098b022e4a74a47d48d241"
+      },
+      "reverse_delta_restores_exact_v3_bytes": true
+    },
+    "receive_prechild_sha_refusal.py.in": {
+      "v3": {
+        "bytes": 14673,
+        "sha256": "9ff1e1aa8c2950e58ad89e842a1f7570ecdea10b65237b76b744999418612c2e"
+      },
+      "v4": {
+        "bytes": 14673,
+        "sha256": "919f6d11ff04d0a22f9c420014e373af6439f3cd955ae6d9bf1f219dfae69f72"
+      },
+      "reverse_delta_restores_exact_v3_bytes": true
+    },
+    "runtime-inputs.template.json": {
+      "v3": {
+        "bytes": 8027,
+        "sha256": "affa5127a75d2aab81405c2eac6c94c58388dab0b6c03cffc9b9d3a1042d7805"
+      },
+      "v4": {
+        "bytes": 8022,
+        "sha256": "2447214411181c31e61b26904547dfabdaab975521e693a8897d1c776c5e5007"
+      },
+      "reverse_delta_restores_exact_v3_bytes": true
+    }
+  },
+  "delta": {
+    "file": "v3-v4-delta.patch",
+    "bytes": 5670,
+    "sha256": "99e2f25f775ba10f6e69312f35b04fcafbdc2934151abb7ca9355cffec102bba",
+    "format": "unified diff, three context lines",
+    "forward_replay_equals_v4_bytes": true,
+    "reverse_replay_equals_v3_bytes": true
+  },
+  "verification": {
+    "method": "Pure in-memory DATA comparison: single-occurrence replacements and a separate parser replay of the authored unified diff in both directions. Not Python, PowerShell or native execution.",
+    "exact_transformed_file_count": 5,
+    "single_occurrence_replacement_count": 10,
+    "template_placeholders_unchanged": [
+      "@@DERIVED_WRONG_EXPECTED_SHA256@@",
+      "@@NAMESPACE_SHA256@@",
+      "@@PRIMARY_DEFAULT_API_IMAGE_BYTES@@",
+      "@@PRIMARY_DEFAULT_API_IMAGE_SHA256@@",
+      "@@PRIMARY_DEFAULT_API_NAMESPACE_RECEIPT_PATH@@",
+      "@@PRIMARY_DEFAULT_API_NAMESPACE_RECEIPT_SHA256@@",
+      "@@PRIMARY_DEFAULT_API_RECEIPT_PATH@@",
+      "@@PRIMARY_DEFAULT_API_RECEIPT_SHA256@@",
+      "@@PRIMARY_DEFAULT_API_RETAINED_EXECUTION_IMAGE_PATH@@",
+      "@@PRIMARY_FULL_ROOT_RECEIVING_PATH@@",
+      "@@PRIMARY_FULL_ROOT_RECEIVING_SHA256@@",
+      "@@PRIMARY_NAMESPACE_HELPER_PATH@@",
+      "@@PRIMARY_RUNTIME_CONFIG_SHA256@@",
+      "@@SOURCE_COMMIT@@",
+      "@@SOURCE_FILE_COUNT@@",
+      "@@SOURCE_TREE@@"
+    ],
+    "unchanged_config_fields": [
+      "output",
+      "namespace_scope",
+      "namespace_parent",
+      "private_runs_root",
+      "args",
+      "tools",
+      "request_policy",
+      "environment",
+      "preserved_deadlines",
+      "qualification_limit",
+      "status",
+      "reviewed",
+      "historical_expected_refusal"
+    ],
+    "unchanged_negative_operands": [
+      "reconstructed-prechild-sha-refusal-bound-v2",
+      "reconstructed-prechild-sha-refusal-run-v2",
+      "reconstructed-prechild-sha-refusal-namespace-v2"
+    ],
+    "all_other_code_bytes_unchanged": true
+  },
+  "limits": {
+    "candidate_binding_performed": false,
+    "actual_primary_full_pins_filled": false,
+    "native_or_test_execution_performed": false,
+    "source_or_cache_payload_read": false,
+    "original_owners_modified": false,
+    "primary_pass_claimed": false,
+    "expected_refusal_pass_claimed": false,
+    "historical_identity_recovered": false,
+    "future_execution_prerequisite": "Independently received exact r10/full-final-v3 complete full PASS/CLOSED and root review of concrete original-origin bindings."
+  }
+}

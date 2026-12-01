@@ -1,0 +1,26 @@
+$ErrorActionPreference='Stop'
+function DocsPush17SHA([string]$Path){$D=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($D.ComputeHash([IO.File]::ReadAllBytes($Path))).Replace('-','').ToLowerInvariant()}finally{$D.Dispose()}}
+$Route='@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\functional-route-20261126'
+$Base=$Route+'\cache-acceptance-commit-20261128-v23.json'
+$Audit=$Route+'\runs\cache-acceptance-commit-20261128-v23\independent-root-data-audit.json'
+$Output=$Route+'\cache-acceptance-push-20261128-v17.json'
+$Source='@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\pub664-tail-recovery-20261128'
+$Commit='06ccdc2cd92711e4c84ba442712e009441c3d516'
+$Gate='@@RECOVERY_FINAL_ORCHESTRARIUM_INSTALLATION_ROOT_RAW@@\releases\dad4875f\app\scripts\universal-hooks\scripts\check-git-push-gate.py'
+if(Test-Path -LiteralPath $Output){throw 'Fresh publication config required'}
+if((DocsPush17SHA $Base)-cne 'eb0afcd2337997fa09e43385d8fa0c2f181d240055d707ed0cddb5d325552f80' -or (DocsPush17SHA $Audit)-cne '8c921bcd53ce6433685787c0339323b8bdabef2dfaf58ddc4564768a7cf2b947' -or (DocsPush17SHA $Gate)-cne '04285948382b6e42c2a1fed826ea98fec3ca5ff98373549361da7ad363f72c7f'){throw 'Closed commit or native gate provenance differs'}
+$Previous=[IO.File]::ReadAllText($Base)|ConvertFrom-Json
+$A=[IO.File]::ReadAllText($Audit)|ConvertFrom-Json
+if($A.status-cne 'PASS' -or -not $A.physical_complete -or $A.commands_verified-ne 7){throw 'Commit23 closure required'}
+if([IO.File]::ReadAllBytes($Route+'\runs\cache-acceptance-commit-20261128-v23\tail-commit-status.stdout.txt').Length-ne 0){throw 'Publication worktree must be clean'}
+$Config=[ordered]@{
+ run='runs/cache-acceptance-push-20261128-v17';source=$Source;head=$Commit;environment=$Previous.environment;observed_files=(@($Previous.observed_files)+@($Audit,$Gate))
+ steps=@(
+  [ordered]@{name='native-tail-publication';argv=@('@@RECOVERY_FINAL_NATIVE_USER_PROFILE_RAW@@\AppData\Local\Python\pythoncore-3.15-64\python.exe','-E','-S','-B',$Gate,'--target-local-push',$Source,'origin',$Commit,'refs/heads/fix/p0-test-entry-preserve-20261121');timeout=600},
+  [ordered]@{name='tail-after-publication';argv=@('git','show','-s','--format=%H%n%T%n%P');timeout=30},
+  [ordered]@{name='tail-state-after-publication';argv=@('git','status','--porcelain=v1','--untracked-files=all');timeout=30}
+ )
+ root_review=[ordered]@{purpose='Publish exact 331-path evidence tail to existing draft PR664';expected_public_ancestor='d92001d88a605a2286a146fea6ad2776fe6ce43d';tree='885abf7469cf122f10644121db3befa9ed574777';file_bytes_and_staged_Git_blobs_verified=331;full_acceptance_claim=$false;force_push=$false;PR_merge=$false;gate_changed=$false}
+}
+[IO.File]::WriteAllText($Output,($Config|ConvertTo-Json -Depth 12)+[char]10,[Text.UTF8Encoding]::new($false))
+[ordered]@{config_sha256=(DocsPush17SHA $Output);head=$Commit;observed_files=@($Config.observed_files).Count;planned_commands=4}|ConvertTo-Json

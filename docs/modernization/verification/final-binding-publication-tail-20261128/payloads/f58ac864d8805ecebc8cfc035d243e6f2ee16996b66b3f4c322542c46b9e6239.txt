@@ -1,0 +1,40 @@
+# Exact checkpoint422 DATA apply candidate
+
+## Scope
+
+This recipe is prepared only, not executed by its author. It copies exactly421 new DATA files and replaces the one owned report range in the inactive publication checkout. It does not run Git, Go, tests, a renderer, any preserved source, a subprocess or a network operation. Root owns native launch and publication; no new approval flag is introduced.
+
+The existing v1 publication plan and v2 overlay are pinned inputs. Their287+131 files and three small public records are copied byte-for-byte. The report has one exact byte substitution. No whole-tree scan or lookup in held Source/cache/UNKNOWN roots is used. New paths ending in .go are refused.
+
+## Preflight and report bytes
+
+Before the first write, the script reads both pinned manifests, checks all421 new file inputs and absent ordinary destinations, verifies every existing ancestor within the approved work area has no reparse point, and checks the entire old report and both protected ranges. Verified bytes are retained in memory, approximately92MB, so later copy operations do not reread potentially changed inputs.
+
+| Report part | Bytes | SHA-256 |
+|---|---:|---|
+| Old complete report |277497|ef92b9fd546a9670a396cb2c3f1478ccd032488f4fb3a20d5bca5c5cce93d621|
+| Protected prefix |0|e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855|
+| Old owned range, end marker included, following LF excluded |24147|3ea618dd55ff4222883ea70e94034694176ffda118cf78070e8e9f9e2a18f275|
+| Protected suffix, including its initial LF |253350|9ac730a909babe9dcd4fedebaeb0417231a62de79912db7acc85c0d64d8a6ace|
+| New owned range after removing exactly one final LF |26908|b715e9cf5433f8658207f9530550efe87387ea6a785c98a8809f7bf5705f5b10|
+| Expected complete report |280258|d1a6685c5621de5f776a0786dd373a7214ecf08cbe7b7166807e2ecedf36ea84|
+
+The author independently read the inactive report and reproduced all these exact pins before drafting. The old report is rechecked immediately before mutation and again before replacement. The new report is verified in the fresh outside-checkout output directory, then moved over the report on the same volume and read back. No newline normalization occurs.
+
+## Fixed outputs outside checkout
+
+Under the config's fresh checkpoint422-apply-v1-output directory:
+
+- paths.txt: exactly422 sorted relative paths, one per LF line;61339B/SHAda54ef8451f0250da760819ad12f94ba270c44b1ee41789dee8ccdd68daaf3ca.
+- files.json: exact expected path/size/SHA inventory;117983B/SHAd089015c72bd9d7eb7f582e820abe6c1f8b8d5e7b14e909b0062ce2560b49c21.
+- apply-receipt.json: actual DATA copy/readback result and protected report pins. This receipt is created only after successful transfer.
+
+The final422 bytes total is92465501. The list and file-inventory hashes were independently derived from the two reviewed manifests and the four selected draft outputs. The emitted path list is suitable for root's native Git literal-pathspec handling; this script never calls Git.
+
+## Native integration and failure behavior
+
+Root must verify HEAD f78059f582ea0bef8f2b1cd2adc89c18ff0cac82 and the expected checkout/index before execution; the script honestly records Git HEAD verification as an external native precondition. Invoke the pinned Python interpreter with apply_checkpoint.py, --config pointing to config.json and --config-sha256 equal to that file's exact hash from artifact-manifest.json. Root's existing native runner supplies original process/IO receiving and planned mutation scope.
+
+All new files use exclusive creation. Multi-file publication copying is not transactional: if an I/O or concurrency check fails after writes start, partial new files remain for root review; there is no deletion, automatic rollback or retry. The original report is checked again before its atomic path replacement. The temporary report file is outside checkout and disappears on successful replacement. Original source packets and draft files are never modified.
+
+After success, root stages only the422 listed paths, runs the unchanged native publication gate, and updates existing PR blocks after public readback. The recipe neither grants full acceptance nor changes any FAIL/UNKNOWN result.

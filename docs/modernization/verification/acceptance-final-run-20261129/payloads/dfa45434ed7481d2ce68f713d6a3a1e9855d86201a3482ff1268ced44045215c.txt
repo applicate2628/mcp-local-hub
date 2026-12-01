@@ -1,0 +1,5 @@
+{
+  "schema": "literal-unsafe-stop-v1",
+  "reason": "RuntimeError: one fresh bounded temp child required",
+  "owner": "original root issuer"
+}

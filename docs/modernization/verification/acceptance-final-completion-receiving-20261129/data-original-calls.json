@@ -1,0 +1,68 @@
+{
+  "schema": "completion-data-original-call-receiving-v3",
+  "status": "SYNCHRONOUS_DATA_CHILD_RESULTS_ACCEPTED",
+  "materialization": {
+    "original_rdc_pid": 366708,
+    "start_returned_running": true,
+    "later_rdc_followup": "No session found for PID 366708",
+    "followup_is_closure_proof": false,
+    "original_synchronous_child_exit_code": 0,
+    "original_seconds": 13.5584571,
+    "original_record": {
+      "bytes": 1377,
+      "sha256": "2c969dd6a5bc81d1b8560a76011acd0e5ed3732c0a76094a09b087c9003102f1"
+    },
+    "original_command": {
+      "bytes": 6463,
+      "sha256": "ee6f30ee52f339003fc07a0451fd63d2c680844dc46aa7ee28098eb378748c02"
+    },
+    "original_call_replayed": false
+  },
+  "independent_actual_byte_review": {
+    "original_rdc_pid": 102768,
+    "start_returned_running": true,
+    "later_rdc_followup": "No session found for PID 102768",
+    "followup_is_closure_proof": false,
+    "original_synchronous_child_exit_code": 0,
+    "original_seconds": 23.012385899999998,
+    "original_record": {
+      "bytes": 840,
+      "sha256": "f4b082da8b950e03be3506c53809c7ace758af0496420d0f4cd468fe95d034b8"
+    },
+    "original_command": {
+      "bytes": 3467,
+      "sha256": "f2a66fbbc47081184ed70a0792106afcf301d041edb8f72c91bf3999c57f150f"
+    },
+    "original_call_replayed": false,
+    "renderer_executed_in_this_review": false
+  },
+  "actual_renderer": {
+    "original_rdc_pid": 44280,
+    "original_rdc_state": "FINISHED",
+    "original_synchronous_child_exit_code": 0,
+    "original_seconds": 0.6708892,
+    "original_root_receiving": {
+      "bytes": 1378,
+      "sha256": "16d16e02b0a999cc8298b73397c36fe156d87137ddce7554f0dec8c2126890a1"
+    },
+    "original_command": {
+      "bytes": 5816,
+      "sha256": "60ead8807ecb9b296918b76a2f4681c77ef62ba784eeba03489725a63559434b"
+    },
+    "original_call_replayed": false,
+    "all358_written_originals_independently_rehashed": true
+  },
+  "accepted_scope": {
+    "package_files": 340,
+    "package_bytes": 49193802,
+    "originals": 358,
+    "original_bytes": 46732092,
+    "materializer_sha256": "882ff10082583b99c46d276ccec56f329509d288bbd6cefcd48e3db8641578d3",
+    "inventory_sha256": "abdd66e6e7e80fdbf142a981df4f82690ea6820b69f93d4457903d574e9fc150",
+    "bindings_sha256": "d81f5d2aa55d22a75617410fb98ceee1cc468d19327d6f9a58a63db673de5b82"
+  },
+  "outer_rdc_exit_code_inferred_from_NoSession": false,
+  "preserved_sources_executed": false,
+  "Go_Git_or_full_tests_executed": false,
+  "full_acceptance_granted": false
+}

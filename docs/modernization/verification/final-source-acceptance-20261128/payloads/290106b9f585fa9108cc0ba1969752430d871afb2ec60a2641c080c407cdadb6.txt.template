@@ -1,0 +1,63 @@
+{
+  "run": "runs/cache-acceptance-commit-20261128-v18",
+  "source": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-cli-fixtures-20261128",
+  "head": "5cf16febc74e208ce5864efa976741dd6c47306e",
+  "environment": {
+    "GIT_OPTIONAL_LOCKS": "0",
+    "GIT_TERMINAL_PROMPT": "0",
+    "GIT_NO_REPLACE_OBJECTS": "1",
+    "GIT_NO_LAZY_FETCH": "1"
+  },
+  "observed_files": [],
+  "steps": [
+    {
+      "name": "commit-final-source-composition",
+      "argv": [
+        "git",
+        "commit",
+        "-m",
+        "merge: bind final code and published evidence Source"
+      ],
+      "timeout": 180
+    },
+    {
+      "name": "final-source-commit-identity",
+      "argv": [
+        "git",
+        "show",
+        "--format=raw",
+        "--no-patch",
+        "HEAD"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "final-source-committed-index",
+      "argv": [
+        "git",
+        "ls-files",
+        "--stage"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "final-source-committed-status",
+      "argv": [
+        "git",
+        "status",
+        "--porcelain=v1",
+        "--untracked-files=all"
+      ],
+      "timeout": 30
+    }
+  ],
+  "root_review": {
+    "purpose": "Freeze local exact reviewed Source before acceptance; no PR merge or push",
+    "expected_parents": [
+      "5cf16febc74e208ce5864efa976741dd6c47306e",
+      "8dad3c0001a5cee5f25616c6a761f6bfdc8f30ab",
+      "f78059f582ea0bef8f2b1cd2adc89c18ff0cac82"
+    ],
+    "composition_gate": "Root complete SHA256/Git blob union verification required before creating execution config"
+  }
+}

@@ -1,0 +1,136 @@
+{
+  "schema": "publication-recovery-closed-tail-inventory-candidate-v1",
+  "status": "PREPARED_NOT_MATERIALIZED",
+  "files": [
+    {
+      "path": "input-inventory.json",
+      "bytes": 223870,
+      "sha256": "3566188d3ce81bd31af06236d2adad2cd4f730a18b8ed72056a66c7ccb61108a"
+    },
+    {
+      "path": "README.md",
+      "bytes": 12951,
+      "sha256": "7fc420c8ca1cf357641bf2b769dcec724c8bddb0c5d5951b23d5dde8f5948258"
+    }
+  ],
+  "file_count_including_manifest": 3,
+  "counts": {
+    "all_selected_input_rows_before_external_dedup": 278,
+    "closed_native_events": 8,
+    "closed_native_commands": 51,
+    "closed_native_command_captures": 102,
+    "native_rows": 166,
+    "immutable_data_rows_before_external_dedup": 112,
+    "external_exact_originals": 16,
+    "external_original_bytes": 1761309,
+    "input_rows": 262,
+    "fully_pinned_rows": 238,
+    "original_closed_controller_first_measurements": 24,
+    "expected_reconstructed_originals_with_inventory": 263,
+    "closure_and_preparation_gates": 46,
+    "packaging_roles": 19
+  },
+  "selected_Source": {
+    "commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+    "tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+    "tracked_files": 4891,
+    "original_bytes": 225267759,
+    "source_payload_reacquired": false,
+    "qualification_inherited": false
+  },
+  "boundary": {
+    "native_events": [
+      "stage55",
+      "commit22",
+      "push16",
+      "stage56",
+      "stage57",
+      "stage58",
+      "commit23",
+      "push17"
+    ],
+    "last_native_event": "push17",
+    "public_commit": "06ccdc2cd92711e4c84ba442712e009441c3d516",
+    "public_parent": "d92001d88a605a2286a146fea6ad2776fe6ce43d",
+    "public_readback_sha256": "f202182431e78de95487f2a763bb1c79adafa6b1fae3a44d469f41795c391070",
+    "public_payload_body_readback_claimed_complete": false,
+    "producer4_control_only": true,
+    "producer4_original_status": "FAIL_UNKNOWN",
+    "producer4_late_physical_status": "CLOSED_ACCESS_NOT_ISSUED",
+    "producer5_and_later_excluded": true,
+    "cleanup_moves_claimed": false
+  },
+  "dependencies": {
+    "materializer": {
+      "relative_locator": "final-evidence-materializer-candidate-v3/materialize_evidence.py",
+      "bytes": 17332,
+      "sha256": "882ff10082583b99c46d276ccec56f329509d288bbd6cefcd48e3db8641578d3",
+      "changed": false
+    },
+    "renderer": {
+      "relative_locator": "source267f-api-publication-tail-evidence-v1/reconstruct_sources.py",
+      "bytes": 7555,
+      "sha256": "6b47405ddea9db091e1d41b2b5f9e71e2ba016fedc16dcfd3c29586210139907",
+      "changed": false
+    },
+    "private_operator_input": {
+      "relative_locator": "publication-recovery-closed-tail-explicit-roles-v1.json",
+      "bytes": 977,
+      "sha256": "f497b808fd5d45580b0539a77e0fab66753e7cb33ac99c9d6af3c3f54486cf44",
+      "roles": 19,
+      "values_private": true,
+      "not_a_public_member": true
+    }
+  },
+  "future_materialization": {
+    "output_basename": "publication-recovery-closed-tail-evidence-v1",
+    "public_basename": "publication-recovery-closed-tail-20261129",
+    "inventory_schema": "final-source-acceptance-evidence-inventory-v1",
+    "all_15_required_plan_keys_present": true,
+    "expected_originals_including_inventory": 263,
+    "external_exact_originals_separate": 16,
+    "independent_root_materialization_required": true,
+    "independent_root_reconstruction_required": true,
+    "generated_role_subset_required_for_renderer": true
+  },
+  "authoring_review": {
+    "status": "STATIC_SCHEMA_AND_PINNED_GATE_REVIEW_RECEIVED",
+    "actual_pinned_gates_verified": 46,
+    "metadata_files_rehashed": 112,
+    "private_role_fingerprints_verified": 19,
+    "native_commands_catalogued_from_closed_controls": 51,
+    "command_capture_rows_catalogued": 102,
+    "closed_first_measurements_permitted": 24,
+    "all_selected_paths_bounded_to_approved_work_area": true,
+    "all_rows_have_unique_original_roles_and_existing_gates": true,
+    "exact_public_external_retrievals": 16,
+    "source_and_capture_payloads_read": false,
+    "materializer_renderer_or_native_code_executed": false,
+    "materializer_script_imported": false,
+    "new_output_absence_observed": true,
+    "README_matches_exact_future_generated_README_bytes": true,
+    "original_DATA_sessions_reported_finished": [
+      88844,
+      162716,
+      492336,
+      167512,
+      227204,
+      350488,
+      217812,
+      51848,
+      71100,
+      47040,
+      214396,
+      333732,
+      227144
+    ],
+    "tool_exit_codes_not_separately_exposed": true
+  },
+  "native_gate_changed": false,
+  "native_scanner_changed": false,
+  "source_modified": false,
+  "full_acceptance_granted": false,
+  "root_review_required": true,
+  "publication_performed_by_author": false,
+  "cleanup_performed": false
+}

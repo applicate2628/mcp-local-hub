@@ -1,0 +1,27 @@
+Type: delay
+Showing nodes accounting for 21563.75ms, 100% of 21571.27ms total
+Dropped 95 nodes (cum <= 107.86ms)
+      flat  flat%   sum%        cum   cum%
+11189.49ms 51.87% 51.87% 11189.49ms 51.87%  runtime.selectgo
+10374.26ms 48.09%   100% 10374.26ms 48.09%  runtime.chanrecv1
+         0     0%   100%  4803.58ms 22.27%  runtime.(*wakeableSleep).sleep
+         0     0%   100%  4435.51ms 20.56%  net/http.(*persistConn).writeLoop
+         0     0%   100%  3024.91ms 14.02%  testing.tRunner
+         0     0%   100%  2808.26ms 13.02%  main.main
+         0     0%   100%  2808.26ms 13.02%  mcp-local-hub/internal/api.TestMain
+         0     0%   100%  2808.26ms 13.02%  testing.(*M).Run
+         0     0%   100%  2808.26ms 13.02%  testing.(*T).Run
+         0     0%   100%  2808.26ms 13.02%  testing.runTests
+         0     0%   100%  2808.26ms 13.02%  testing.runTests.func1
+         0     0%   100%  2805.59ms 13.01%  runtime.traceStartReadCPU.func1
+         0     0%   100%  2767.08ms 12.83%  github.com/Microsoft/go-winio.(*win32PipeListener).listenerRoutine
+         0     0%   100%  2764.29ms 12.81%  github.com/Microsoft/go-winio.(*win32File).asyncIO
+         0     0%   100%  2764.12ms 12.81%  mcp-local-hub/internal/api.runAttachExistingOccupiedPortFixtureMode.func2
+         0     0%   100%  2762.24ms 12.81%  github.com/Microsoft/go-winio.(*win32PipeListener).Accept
+         0     0%   100%  2760.99ms 12.80%  github.com/Microsoft/go-winio.(*win32PipeListener).makeConnectedServerPipe
+         0     0%   100%  2760.73ms 12.80%  github.com/Microsoft/go-winio.(*win32PipeListener).makeConnectedServerPipe.func1
+         0     0%   100%  2760.72ms 12.80%  github.com/Microsoft/go-winio.connectPipe
+         0     0%   100%  2003.72ms  9.29%  runtime.(*traceAdvancerState).start.func1
+         0     0%   100%  1008.12ms  4.67%  os/exec.(*Cmd).watchCtx
+         0     0%   100%   216.64ms  1.00%  mcp-local-hub/internal/api.runAttachExistingOccupiedPortFixtureMode
+         0     0%   100%   209.03ms  0.97%  mcp-local-hub/internal/api.TestAttachExisting_FinalInLockAdmissionVetoesIntentDrift

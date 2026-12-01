@@ -1,0 +1,111 @@
+{
+  "schema": "source13-stage71-native-config-candidate-v1",
+  "status": "PROPOSED_ONLY_NOT_EXECUTED_ROOT_REVIEW_REQUIRED",
+  "base_config": {
+    "path": "source13-followup-stage68-config-v1.json",
+    "bytes": 57121,
+    "sha256": "ae1364db4c6059cdaea8990dad17a542128b6824fcea083438478e68cc3fd177"
+  },
+  "stage": 71,
+  "source_root": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13",
+  "source_head": "e7d8ad888689cc76d5fd51bbd27601a3e4d764b0",
+  "cache_closure_control": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-c-frontend-stage70-root-acceptance-v1.json",
+    "bytes": 15936,
+    "sha256": "75eb509bd6271a06d7e9abae4d5b0c104f1f3e20d000db322d41e801394ec9b5"
+  },
+  "source_paths": 11,
+  "source_changes": 3,
+  "source_unchanged": 8,
+  "explicit_steps": 21,
+  "expected_commands_including_head": 22,
+  "expected_captures": 44,
+  "observed_inputs": 61,
+  "patch_candidates": [
+    {
+      "name": "targeted-repair-manifest-directory-fixture-candidate-v1",
+      "manifest": {
+        "bytes": 6513,
+        "sha256": "d53262ea3bb57a08a1183bf1ee78297d9f4aee579c8fd3b7990b57eadf25e7dd"
+      },
+      "source_path": "internal/api/serena_intent_repair_test.go",
+      "preimage_blob": "987c227ca6bc7546ab7e84aecef3338033148218",
+      "postimage_blob": "83d8ceaf90b41edd948b28ddf545437b7ed44ca6"
+    },
+    {
+      "name": "supervisor-observed-raw-owner-followup-candidate-v1",
+      "manifest": {
+        "bytes": 1034,
+        "sha256": "7c43ea4a1e4a7f2117cc66e10ee691d508c3997c27075e9bd43dcd0595e8fec5"
+      },
+      "source_path": "internal/api/supervisor_intent_lock_ownership_test.go",
+      "preimage_blob": "b223bdf6e6125dd870fbf1012a9e4ee261e6e025",
+      "postimage_blob": "37c6159b3c57e6ce7a23a3c9c87ef2bad6a9b2dc"
+    },
+    {
+      "name": "api-r12-test-gofmt-candidate-v1",
+      "manifest": {
+        "bytes": 3578,
+        "sha256": "c86814762d3aa7ba4fe3e7ffcfbb6ffb8d40601d150c91344ae47ff75a41ce55"
+      },
+      "source_path": "internal/api/manifest_test_remote_test.go",
+      "preimage_blob": "6a6334d3c6f436e33219edbc3b365f4db25918fc",
+      "postimage_blob": "60c8dfda8cc71dd43700299c03e2ee1b072db14b"
+    }
+  ],
+  "derivation": {
+    "source_environment_and_HEAD_unchanged": true,
+    "initial_clean_worktree_check_replaced_with_exact_dirty_status_and_eleven_preimage_blobs": true,
+    "previous_four_patch_check_and_apply_pairs_replaced_by_three_followup_pairs": true,
+    "only_three_apply_steps_mutate_inputs": true,
+    "all_eleven_postimage_and_final_blob_checks": true,
+    "gofmt_l_all_eleven": true,
+    "api_roots_before": 54,
+    "api_roots_after": 51,
+    "omitted_only_from_plain_focused_route": [
+      "TestSecretsInit_RecoveryNamespaceBoundary",
+      "TestSecretsInit_RecoveryNamespaceRetainedDirectory",
+      "TestSecretsInit_RecoveryNamespaceFailurePaths"
+    ],
+    "gui_default_roots": 3,
+    "go_timeout": "5m",
+    "native_test_timeout_seconds": 360,
+    "other_step_timeout_seconds": 30,
+    "native_launcher_runner_receiver_guard_gate_unchanged": true,
+    "stdout_contains_all_arrays": true,
+    "exact_empty_output_status_index_and_event_oracles_require_root_semantic_receiving": true,
+    "original_stage68_and_stage69_FAILURE_preserved": true,
+    "mandatory_full_commands_and_44_observations_unchanged": true
+  },
+  "own_review": {
+    "metadata_only": true,
+    "stage70_control_full_text_and_pin_matched": true,
+    "eleven_preimage_SHA256_matched_stage70_observed_files": true,
+    "source_dirty_prepost_blobs_matched_frozen_candidates": true,
+    "unique_step_names": true,
+    "unique_observed_inputs": true,
+    "root_count_regex_and_run_markers_exact": true,
+    "three_apply_mutation_flags_only": true
+  },
+  "authored_execution": {
+    "Source13_read": false,
+    "cache_read": false,
+    "Source_modified": false,
+    "Go": false,
+    "Git": false,
+    "native": false,
+    "tests": false
+  },
+  "files": [
+    {
+      "path": "source13-followup-stage71-config.json",
+      "bytes": 66633,
+      "sha256": "f0b4cdf925cee4d9e99c846ed600fed6972d4744b8a130706c972fa99d58dec8"
+    },
+    {
+      "path": "README.md",
+      "bytes": 11779,
+      "sha256": "9dba779d185e598a9a124a999e20dac878447f6cca3cc58e42839b9c1e37c69b"
+    }
+  ]
+}

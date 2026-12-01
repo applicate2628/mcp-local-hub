@@ -1,0 +1,35 @@
+# R11 final runtime DATA binder
+
+Status: **NOT_BOUND_NOT_EXECUTED**. The request template is **SOURCE_AND_PRODUCER_PENDING**.
+
+The parent is `runtime-final-data-binder-v4`, manifest SHA-256 `498f87e4beac200e1d9d58a1218280bd61a4814373968afcadcd964eb7e13b3f`. This derivative changes fixed paths and candidate pins only; its admission, read-pin, Source-map, original PASS12/CLOSED, delivery and freshness predicates remain byte-identical after reversing those substitutions.
+
+## Exact route
+
+- Runtime candidate: `TOP\runtime-final-candidate-v6`, manifest SHA-256 `94358c4ec174e80c9387a761f2f2aaa0830b1dce74c16f2cd82b7711e8ab21d6`.
+- Source: `@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\src11`, received through `TOP\source-independent-final-binding-v3`.
+- Producer output: `TASK\final-product-helper-inputs-v6`; controls and root receiving: `TOP\producer-final-bound-v6`.
+- Future full owner: `@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\r11\full-final-v4`; temp parent: `@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\p0`.
+- Bound DATA: `TOP\runtime-final-bound-v4`; prepared runtime: `TOP\runtime-final-prepared-v4`.
+
+`TASK` is the existing acceptance task directory under `@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@`; `TOP` is its `inputs-successor33-v1` child.
+
+## Actual pins remain pending
+
+The Source freeze, complete Source map, Source Git map, producer plan and root producer receiving SHA fields are all null. The intended a816 commit/tree/count are retained as the target, not as a claim that the new Source was received. Old Source-map and producer pins are not inherited. Root must measure actual metadata after the new original routes close and create a separate concrete request with status `ROOT_PRODUCER_RECEIVED`.
+
+The unchanged receive function requires original producer PASS12/CLOSED, physical completion, cache handoff eligibility, verified captures and maps, exact Source freeze and snapshots, and no inherited full acceptance. The binder itself reads metadata only.
+
+## Later invocation, after root review
+
+The existing two-phase interface is unchanged:
+
+1. `<pinned Python> -I -S -B <this directory>\bind_final_runtime_data.py inputs --request <actual request> --request-sha256 <actual SHA>`.
+2. Root reviews the concrete templates/config and invokes the reviewed preparer through the established route. Its new maximum adapter temp-path check precedes every output directory/write.
+3. `<pinned Python> -I -S -B <this directory>\bind_final_runtime_data.py delivery --request <same request> --request-sha256 <same SHA> --binding-sha256 <actual binding SHA> --runtime-manifest-sha256 <actual prepared manifest SHA>`.
+
+The delivery phase still compares the exact actual runtime/configuration and template review flag, verifies all seven prepared file pins, and refuses any pre-existing full runtime state. It writes a fresh launcher/receiver only after those checks.
+
+## Scope and verification
+
+The two-file unified patch and substitution inventory replay exactly forward and backward. No binding, preparation, delivery, native process, runtime import or test was executed. All old r10 files and custody remain unchanged. Neither this candidate nor a terminal old Go process grants access to old held Source, cache, images or captures. A reconstructed negative-control derivative remains deferred until actual full PASS/CLOSED.

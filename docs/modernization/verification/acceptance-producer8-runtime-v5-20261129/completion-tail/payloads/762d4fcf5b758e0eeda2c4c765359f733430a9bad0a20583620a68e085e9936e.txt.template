@@ -1,0 +1,265 @@
+{
+  "schema": "runtime-source13-binder-literal-derivation-v1",
+  "status": "SOURCE_RECEIVED_PRODUCER_PENDING_NOT_BOUND_NOT_EXECUTED",
+  "parent": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-source12-candidate-v1\\binder\\artifact-manifest.json",
+    "bytes": 1818,
+    "sha256": "2566e9581f8556da3d972ccf234e7bdd0f4b4aba2eb1d2c5624035a62a283e8b"
+  },
+  "runtime_candidate": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-source13-candidate-v1\\artifact-manifest.json",
+    "bytes": 4711,
+    "sha256": "5034da61dc68afa3bcc1c57a75c5c62e26d97f3dd7e08dcd617ecb9d1cc74621"
+  },
+  "derivations": [
+    {
+      "path": "binder/bind_final_runtime_data.py",
+      "parent_path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-source12-candidate-v1\\binder\\bind_final_runtime_data.py",
+      "preimage": {
+        "bytes": 19247,
+        "sha256": "71356ff3f3ef082ce8ed51f03d0fddbe2eb91a70e5c691b5ff8aa76b01a905b7",
+        "git_blob": "39f0f20e0702316c4eafdc3d9dc13200b3c5b92d"
+      },
+      "postimage": {
+        "bytes": 19247,
+        "sha256": "ff75d7c57d69c21099e3c67511ef08e00c94b14636890bb92381a75fb965f685",
+        "git_blob": "6a962cf108eaeb021958e201de199c3c0fe6b5ce"
+      },
+      "changed": true,
+      "rules": [
+        {
+          "purpose": "candidate self path",
+          "from": "runtime-source12-candidate-v1",
+          "to": "runtime-source13-candidate-v1",
+          "occurrences": 2
+        },
+        {
+          "purpose": "producer bound path",
+          "from": "producer-final-bound-v8",
+          "to": "producer-final-bound-v9",
+          "occurrences": 1
+        },
+        {
+          "purpose": "producer output/stem",
+          "from": "final-product-helper-inputs-v8",
+          "to": "final-product-helper-inputs-v9",
+          "occurrences": 6
+        },
+        {
+          "purpose": "runtime bound path",
+          "from": "runtime-final-bound-v5",
+          "to": "runtime-final-bound-v6",
+          "occurrences": 1
+        },
+        {
+          "purpose": "runtime prepared path",
+          "from": "runtime-final-prepared-v5",
+          "to": "runtime-final-prepared-v6",
+          "occurrences": 1
+        },
+        {
+          "purpose": "run/outer/parent name",
+          "from": "full-final-v5",
+          "to": "full-final-v6",
+          "occurrences": 4
+        },
+        {
+          "purpose": "Source plain path",
+          "from": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12",
+          "to": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13",
+          "occurrences": 1
+        },
+        {
+          "purpose": "runs plain path",
+          "from": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r12",
+          "to": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r13",
+          "occurrences": 1
+        },
+        {
+          "purpose": "short temp plain path",
+          "from": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\p1",
+          "to": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\p2",
+          "occurrences": 1
+        },
+        {
+          "purpose": "dependent root candidate manifest pin",
+          "from": "eb4631a41d5854a161f6162ba6789b18d15d5d191677d3d5f2c53a984809a3f0",
+          "to": "5034da61dc68afa3bcc1c57a75c5c62e26d97f3dd7e08dcd617ecb9d1cc74621",
+          "occurrences": 1
+        }
+      ],
+      "forward_exact": true,
+      "reverse_exact": true
+    },
+    {
+      "path": "binder/runtime-binding-request.template.json",
+      "parent_path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-source12-candidate-v1\\binder\\runtime-binding-request.template.json",
+      "preimage": {
+        "bytes": 1110,
+        "sha256": "940df4ce71554469bf28ef77e5e68cceacdaed15d45d83836828df6ab981f9a3",
+        "git_blob": "46d9fd5c7a0e916e4291a74e6a61edc42aef82be"
+      },
+      "postimage": {
+        "bytes": 1301,
+        "sha256": "6afae9594f11b52887ae2ade7809cfa14a0d5400e89422f3319b5517c7d39dad",
+        "git_blob": "61d3994209baa1c65f2d0037aa3ee18f629e539b"
+      },
+      "changed": true,
+      "rules": [
+        {
+          "purpose": "producer bound path",
+          "from": "producer-final-bound-v8",
+          "to": "producer-final-bound-v9",
+          "occurrences": 1
+        },
+        {
+          "purpose": "producer output/stem",
+          "from": "final-product-helper-inputs-v8",
+          "to": "final-product-helper-inputs-v9",
+          "occurrences": 1
+        },
+        {
+          "purpose": "request unbound producer status",
+          "from": "SOURCE_AND_PRODUCER_PENDING",
+          "to": "SOURCE_RECEIVED_PRODUCER_PENDING",
+          "occurrences": 1
+        },
+        {
+          "purpose": "Source actual commit",
+          "from": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+          "to": "55c156c2f7b74ef38baccf33750b9dce0bcbf2d8",
+          "occurrences": 1
+        },
+        {
+          "purpose": "Source actual tree",
+          "from": "150e7f079b0133d9436f8bc03f4256b3be1ef195",
+          "to": "d0f0136ac7338b94ffd5722fc4571d4d733b9f6a",
+          "occurrences": 1
+        },
+        {
+          "purpose": "Source actual tracked count",
+          "from": "\"source_file_count\": 4891",
+          "to": "\"source_file_count\": 4892",
+          "occurrences": 1
+        },
+        {
+          "purpose": "Source freeze version",
+          "from": "source-independent-final-binding-v4",
+          "to": "source-independent-final-binding-v5",
+          "occurrences": 3
+        },
+        {
+          "purpose": "root-received Source metadata pin",
+          "from": "root-source-final-freeze.json\",\n    \"sha256\": null",
+          "to": "root-source-final-freeze.json\",\n    \"sha256\": \"c52c587926cb71a363d2c8b3231a59bdc85d756536d88102b558eb76e4b68831\"",
+          "occurrences": 1
+        },
+        {
+          "purpose": "root-received Source metadata pin",
+          "from": "source-final-input-sha256.json\",\n    \"sha256\": null",
+          "to": "source-final-input-sha256.json\",\n    \"sha256\": \"025fee9517e0442e699d9b281a5de2a792a611a5f0cd4b8fbbad57dcd56e8220\"",
+          "occurrences": 1
+        },
+        {
+          "purpose": "root-received Source metadata pin",
+          "from": "source-final-git-map.json\",\n    \"sha256\": null",
+          "to": "source-final-git-map.json\",\n    \"sha256\": \"6b0955a21c9d88fb66ea2f55b526e3fd1e44b02796ca049bae1706d1a751b41a\"",
+          "occurrences": 1
+        }
+      ],
+      "forward_exact": true,
+      "reverse_exact": true
+    }
+  ],
+  "summary": {
+    "changed_files": 2,
+    "literal_rules": 20,
+    "replacement_occurrences": 31,
+    "patch_hunks": 7,
+    "forward_exact": true,
+    "inverse_exact": true
+  },
+  "request_template": {
+    "schema": "final-runtime-data-binding-request-v1",
+    "status": "SOURCE_RECEIVED_PRODUCER_PENDING",
+    "source_commit": "55c156c2f7b74ef38baccf33750b9dce0bcbf2d8",
+    "source_tree": "d0f0136ac7338b94ffd5722fc4571d4d733b9f6a",
+    "source_file_count": 4892,
+    "source_context": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v5\\root-source-final-freeze.json",
+      "sha256": "c52c587926cb71a363d2c8b3231a59bdc85d756536d88102b558eb76e4b68831"
+    },
+    "source_map": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v5\\source-final-input-sha256.json",
+      "sha256": "025fee9517e0442e699d9b281a5de2a792a611a5f0cd4b8fbbad57dcd56e8220"
+    },
+    "source_git_map": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v5\\source-final-git-map.json",
+      "sha256": "6b0955a21c9d88fb66ea2f55b526e3fd1e44b02796ca049bae1706d1a751b41a"
+    },
+    "producer_plan_sha256": null,
+    "producer_receiving": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v9\\final-product-helper-inputs-v9-root-receiving.json",
+      "sha256": null
+    }
+  },
+  "actual_source_pin_attribution": "Source commit/tree/count and three actual metadata pins are supplied by root from its accepted Source13 freeze. This author did not reread Source or freeze-map payloads in this task.",
+  "future_request_changes_only": [
+    "status SOURCE_RECEIVED_PRODUCER_PENDING -> ROOT_PRODUCER_RECEIVED after actual original producer9 root acceptance",
+    "producer_plan_sha256 null -> exact approved producer9 plan SHA256",
+    "producer_receiving.sha256 null -> exact root receiving SHA256"
+  ],
+  "producer_gate": {
+    "schema": "successor-product-helper-root-receiving-v1",
+    "status": "PASS",
+    "closure": "CLOSED",
+    "physical_complete": true,
+    "cache_handoff_eligible": true,
+    "original_parent_status": "PASS",
+    "original_execution_status": "PASS",
+    "original_exit_code": 0,
+    "actual_commands": 12,
+    "planned_commands": 12,
+    "step_maps_verified": 24,
+    "command_captures_verified": 24,
+    "input_issues": [],
+    "output_receiving_errors": [],
+    "source_tuple": "55c156c2f7b74ef38baccf33750b9dce0bcbf2d8/d0f0136ac7338b94ffd5722fc4571d4d733b9f6a/4892",
+    "input_count": "Dynamic exact equality to approved plan input_files; no inherited count",
+    "full_acceptance_executed": false,
+    "full_acceptance_pass": false,
+    "original_status_changed": false
+  },
+  "unchanged_functions": [
+    "ordinary/raw/data/write/render/fresh/candidate/receive/inputs/delivery/main control flow",
+    "original parent/execution/outer receiving predicates",
+    "source-freeze schema and source-map bijection",
+    "freshness and unresolved-token refusal",
+    "reviewed manifest exact equality and seven runtime files",
+    "all original guard, native owner and ACK behavior"
+  ],
+  "actual_binding_executed": false,
+  "runtime_prepared": false,
+  "source_payload_read": false,
+  "cache_payload_read": false,
+  "image_payload_read": false,
+  "held_payload_read": false,
+  "native_or_test_command_started": false,
+  "full_acceptance_pass": false,
+  "patch": {
+    "path": "runtime5-runtime6-delta.patch",
+    "bytes": 7791,
+    "sha256": "1052ffcc1725875fc43933e18454069ece19b294558bfca319fa6bea683ec19f"
+  },
+  "verification_method": "Full parent text readback with SHA256/byte equality; pure in-memory literal and unified-patch forward/inverse replay. No script import, AST execution, binding, native operation or future-output read.",
+  "root_review_pending": true,
+  "approved_plan_reported_by_root": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v9\\final-product-helper-inputs-v9-plan.json",
+    "bytes": 873309,
+    "sha256": "cbfe5f7ba08b3bde89c89c74c88c09d719d84998b913d9fc73473f70c96942f1",
+    "method": "Root message after one original launch RDC431564; no author read of active output.",
+    "producer_status": "ACTIVE_NOT_RECEIVED",
+    "original_control_receiving": false,
+    "qualification_inherited": false
+  }
+}

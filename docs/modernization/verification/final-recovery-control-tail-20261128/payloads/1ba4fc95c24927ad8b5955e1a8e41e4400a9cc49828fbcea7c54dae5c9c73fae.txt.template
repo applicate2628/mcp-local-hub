@@ -1,0 +1,184 @@
+{
+  "schema": "final-runtime-binder-v2-semantic-change-inventory-v1",
+  "status": "SOURCE_AND_PRODUCER_RECEIVING_NOT_BOUND_NOT_EXECUTED",
+  "base_binder": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-data-binder-v1\\bind_final_runtime_data.py",
+    "bytes": 18976,
+    "sha256": "b4632bfff21accec3f654025d35e8db643647f71fe41157f9f61a11fe42051c2"
+  },
+  "candidate_manifest": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v3\\artifact-manifest.json",
+    "bytes": 6081,
+    "sha256": "4302408a34e2e4073f0cf1e9cb1934a13383adc430a3356d73e41ee2093d75ef"
+  },
+  "operands": [
+    {
+      "before": "pub666-cli-fixtures-20261128",
+      "after": "pub666-final-recovery-20261128"
+    },
+    {
+      "before": "producer-final-bound-v2",
+      "after": "producer-final-bound-v3"
+    },
+    {
+      "before": "final-product-helper-inputs-v2",
+      "after": "final-product-helper-inputs-v3"
+    },
+    {
+      "before": "runtime-final-bound-v1",
+      "after": "runtime-final-bound-v2"
+    },
+    {
+      "before": "runtime-final-prepared-v1",
+      "after": "runtime-final-prepared-v2"
+    },
+    {
+      "before": "full-final",
+      "after": "full-final-v2"
+    },
+    {
+      "before": "runtime-final-candidate-v2",
+      "after": "runtime-final-candidate-v3"
+    },
+    {
+      "before": "runtime-final-data-binder-v1",
+      "after": "runtime-final-data-binder-v2"
+    },
+    {
+      "before": "43c601306e5dac23d02f4a9dd2d532a2211fb8c88f0e2324ba6ed75844295634",
+      "after": "4302408a34e2e4073f0cf1e9cb1934a13383adc430a3356d73e41ee2093d75ef"
+    },
+    {
+      "before": "r8",
+      "after": "r9"
+    },
+    {
+      "before": "o8",
+      "after": "o9"
+    }
+  ],
+  "only_non_operand_change": {
+    "before": "FINAL=(\"b8c9db8452e1c7ea7aef4e92b05b5efe3e3e623f\",\"f59cdd6c253bce93082fff77044c664c41fc1eca\",4891)",
+    "after": "FINAL is initialized only from the SHA-pinned actual request, requiring 40hex/40hex/positive non-bool int before producer metadata receiving.",
+    "crosschecks_preserved": true,
+    "fixed_source_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-recovery-20261128"
+  },
+  "function_comparison": [
+    {
+      "name": "need",
+      "equal_after_operand_only": true
+    },
+    {
+      "name": "sha",
+      "equal_after_operand_only": true
+    },
+    {
+      "name": "ordinary",
+      "equal_after_operand_only": true
+    },
+    {
+      "name": "raw",
+      "equal_after_operand_only": true
+    },
+    {
+      "name": "data",
+      "equal_after_operand_only": true
+    },
+    {
+      "name": "encoded",
+      "equal_after_operand_only": true
+    },
+    {
+      "name": "pair",
+      "equal_after_operand_only": true
+    },
+    {
+      "name": "write",
+      "equal_after_operand_only": true
+    },
+    {
+      "name": "render",
+      "equal_after_operand_only": true
+    },
+    {
+      "name": "fresh",
+      "equal_after_operand_only": true
+    },
+    {
+      "name": "candidate",
+      "equal_after_operand_only": true
+    },
+    {
+      "name": "receive",
+      "equal_after_operand_only": true
+    },
+    {
+      "name": "inputs",
+      "equal_after_operand_only": true
+    },
+    {
+      "name": "delivery",
+      "equal_after_operand_only": true
+    }
+  ],
+  "candidate_leaf_reads": [
+    "copy_closed_final_caches.py.in",
+    "runtime-inputs.template.json",
+    "templates-manifest.candidate.json",
+    "launch_full_final_original.ps1.in",
+    "receive_full_final_closed.py.in"
+  ],
+  "unchanged_closure_requirements": {
+    "schema": "successor-product-helper-root-receiving-v1",
+    "status": "PASS",
+    "closure": "CLOSED",
+    "commands": 12,
+    "maps": 24,
+    "captures": 24,
+    "full_acceptance_inherited": false,
+    "source_or_payload_access_before_barrier": false
+  },
+  "changed_existing_members": [
+    {
+      "path": "bind_final_runtime_data.py",
+      "before": {
+        "sha256": "b4632bfff21accec3f654025d35e8db643647f71fe41157f9f61a11fe42051c2",
+        "bytes": 18976
+      },
+      "after": {
+        "sha256": "b72085cb13cb42bb2142a17c7960df0a961aee45c5faca1978c2d8130a1ec736",
+        "bytes": 19260
+      }
+    },
+    {
+      "path": "runtime-binding-request.template.json",
+      "before": {
+        "sha256": "9492e39077bc6d54d56a725a5f1cd9b1a1ee97be225075d7f2065bc82ef4a09a",
+        "bytes": 1321
+      },
+      "after": {
+        "sha256": "ab7097d41b7cc3695058f537a8694484aeab662aaa9c6ccb07447f35b72c6ce2",
+        "bytes": 840
+      }
+    },
+    {
+      "path": "README.md",
+      "before": {
+        "sha256": "c71ee4cb5b1b3c14f9b23c6e30eb23c13cb00c9796d9bde66714e7833a1e81dd",
+        "bytes": 6882
+      },
+      "after": {
+        "sha256": "27c01648ccc7c1a2e7947b26f439127b28d3f55315181fb8c549a098301df048",
+        "bytes": 6246
+      }
+    }
+  ],
+  "author_scope": {
+    "native_commands_started": false,
+    "runtime_imported": false,
+    "source_payload_accessed": false,
+    "cache_payload_accessed": false,
+    "held_payload_accessed": false,
+    "source_mutated": false
+  }
+}

@@ -1,0 +1,238 @@
+{
+  "schema": "source12-focused-stage62-data-provenance-v1",
+  "status": "DATA_CANDIDATE_NOT_EXECUTED",
+  "created_utc": "2026-11-29 06:01:09 UTC",
+  "predecessor_stage61": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-fixture-source12-stage61-candidate-v1\\checkout-and-focused-stage61.json",
+    "bytes": 18578,
+    "sha256": "f53c60f46afbf911db7aa3f98934d3ee784dab5adde7ed2aecba5cbe14418a96",
+    "commands_planned": 29,
+    "commands_completed": 22,
+    "original_result": "FAIL/CLOSED",
+    "failure_scope": "Module resolution setup; all eight selected test roots NOT_RUN; tagged command NOT_RUN.",
+    "receiving": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-stage61-failed-root-receiving-v1.json",
+      "bytes": 20385,
+      "sha256": "f9ea291449ae9d672adabfdb645437c72b90e53232c43d7520191a225cb9b9bd"
+    }
+  },
+  "copy_implementation": {
+    "original_frozen_module": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v4\\copy_closed_final_caches.py",
+      "bytes": 13399,
+      "sha256": "adceb994a1e129bb3e3c78a82b4c174cc02e8390af0971cc2916505f968d204c"
+    },
+    "source_reuse": "Load the exact pinned module under a non-main module name, then call its unchanged need/ordinary/pinned/inventory/digest/write_json functions. Never call copy_closed_caches.",
+    "reuse": {
+      "primitives": [
+        {
+          "name": "need",
+          "bytes": 75,
+          "sha256": "2845292dbd0d91507119c4c8f36bf55d535598a7bfc6e0e7ecf339b16f239196"
+        },
+        {
+          "name": "ordinary",
+          "bytes": 569,
+          "sha256": "a7eb4a928c271b49d2541646304cae64b923dda330ab18b39a1d49305719951e"
+        },
+        {
+          "name": "digest",
+          "bytes": 126,
+          "sha256": "a0ee64ddc629ea393f3b0c7be1d0889b2dd53ec2344ade6a23ee39934a21931d"
+        },
+        {
+          "name": "pinned",
+          "bytes": 196,
+          "sha256": "bc7066476f707cfd9ebb7a7f6c21d91a19f8ab75828641d0ea461ac18ee1de03"
+        },
+        {
+          "name": "inventory",
+          "bytes": 1367,
+          "sha256": "635f01159716ac5b40dbecca10936c9b24337a8700880ae999f1c3427550b197"
+        },
+        {
+          "name": "write_json",
+          "bytes": 291,
+          "sha256": "0e9eb58da39bce7e5c5fbe1c51f60d5af030a54d5ff0f6b3dde231f177c213da"
+        }
+      ],
+      "original_loop": {
+        "bytes": 713,
+        "sha256": "8b406f5c3d7b9d3fe135a9e4ac43fecb2838235086e6a135682a45ede3f1817a"
+      },
+      "derived_loop": {
+        "bytes": 674,
+        "sha256": "362a6e1a16768daab4768e3435eb4beca9e8aed7e80e2b49b1b212702dca91e1"
+      },
+      "indent_rebase_spaces": -4,
+      "module_qualification": {
+        "from": " & REPARSE",
+        "to": " & original.REPARSE",
+        "occurrences": 1
+      },
+      "copy_loop_forward_exact": true,
+      "copy_loop_reverse_exact": true,
+      "original_full_entrypoint_called": false
+    },
+    "new_operation": "One fixed fresh GOMODCACHE copy using existing primitives; no native owner, wait, subprocess, cache consumer or full receiver is added.",
+    "operation_differences": [
+      "Validate exact already-accepted producer7 plan/execution/parent/root-receiving/outer controls. Use the pinned root acceptance of 4935 inputs, 24 step maps and 24 command captures; do not re-read Source11 or compiled payload.",
+      "Read only accepted r11 cache-copy-inventory JSON metadata; beforeDonor must equal its GOMODCACHE branch before creating the new output.",
+      "Copy only fixed producer7/private/go-mod into fixed source12-focused-inputs-v1/private/go-mod; source rb, destination xb, ordinary/nonreparse ancestors and entries; output must be absent.",
+      "Require accepted beforeDonor == afterDonor == destination inventory, exactly 3778 files / 105167881 bytes, and unchanged control pins after copying.",
+      "Write only two fresh scoped proof JSON files using the unchanged durable write_json; source/cache qualification and consumer execution remain false."
+    ],
+    "existing_file_copy_flush_semantics": "The inherited copy loop closes each destination file before inventory hashing; no per-cache-file fsync is added or removed. Proof JSON keeps flush and os.fsync from the original helper.",
+    "input_control_pins": [
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v7\\final-product-helper-inputs-v7-plan.json",
+        "bytes": 872892,
+        "sha256": "ff79a799b0633e1367b2e0c5dd87f75f9137ee52ec9d8de83cce267d5c598dda"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v7\\commands\\execution.json",
+        "sha256": "762193076d5e57ea042c24ec7bf9005b53c16e54f14f4f4d77ef109c73755214"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v7\\parent.json",
+        "bytes": 1504,
+        "sha256": "115ce37f4cb750a01ad1d82c22646dc46d687df64b0973cf1c7d796693a9a1bf"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v7\\final-product-helper-inputs-v7-root-receiving.json",
+        "bytes": 21987,
+        "sha256": "b5061397c6ae00af40662c127917bc453123db3152910f20e4e6117dfd5f147a"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v7\\final-product-helper-inputs-v7-outer-original.json",
+        "bytes": 386,
+        "sha256": "e1fb291c2f49862862b3139615afd099a8b60fab948609d8cfc6ea683080f27c"
+      }
+    ],
+    "accepted_inventory": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\cache-copy-inventory.json",
+      "bytes": 2944670,
+      "sha256": "3b660c381b3029df4b2a77b546a225e9a0d937ffa4a7684cd7eeea2abc55b7da",
+      "selected_branch": "GOMODCACHE",
+      "metadata_only": true
+    },
+    "root_supplied_independence_facts": {
+      "bootstrap": {
+        "bytes": 1277,
+        "sha256": "0b723acb249d648e4371b2ce210eec3881f78a393a7df3356383b3bdaa0da6f0"
+      },
+      "original_copy_receipt": {
+        "bytes": 2728,
+        "sha256": "c7a7fda7122b9003abff1c2508ad2edabf9fa692a25e1d573baecd372fe2b46f"
+      },
+      "observation": "Root accepted that r11 used separate writable private caches; producer7 donor was opened only for COPY reads and remained byte-identical. The producer7 donor does not inherit r11 full qualification or custody status.",
+      "re_read_by_this_author": false
+    }
+  },
+  "native_config_derivation": {
+    "source_owner": {
+      "from": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\pub664-tail-recovery-20261128",
+      "to": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12"
+    },
+    "head": {
+      "from": "80660ea427128f8fff07ccf8fed51d40d6b7f639",
+      "to": "a81628ec65cd2d1946ff00dd6cd2b44725166a70"
+    },
+    "run": {
+      "from": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v61",
+      "to": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v62"
+    },
+    "added_environment": {
+      "GOMODCACHE": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\source12-focused-inputs-v1\\private\\go-mod"
+    },
+    "other_environment_exact": true,
+    "retained_step_names": [
+      "source12-postimage-blobs",
+      "source12-focused-api-default",
+      "source12-focused-api-tagged",
+      "source12-final-postimage-blobs",
+      "source12-gofmt-list",
+      "source12-final-whitespace-check",
+      "source12-final-status",
+      "source12-final-index",
+      "source12-fixture-diff",
+      "source12-final-head",
+      "source12-final-index-clean"
+    ],
+    "all_retained_step_objects_verbatim": true,
+    "configured_steps": 11,
+    "automatic_owner_head": 1,
+    "commands": 12,
+    "command_captures": 24,
+    "parent_captures": 2,
+    "observed_files": [
+      "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12\\internal\\api\\no_client_config_contract_test.go",
+      "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12\\internal\\api\\phase_f_lifecycle_test.go",
+      "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12\\internal\\api\\managed_registration_install_test.go",
+      "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12\\internal\\api\\managed_registration_synthetic_receiving_test.go",
+      "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-fixture-followup-candidate-v1\\artifact-manifest.json",
+      "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-fixture-followup-candidate-v1\\delta.patch",
+      "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-stage61-failed-root-receiving-v1.json",
+      "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-focused-stage62-candidate-v1\\copy_closed_producer7_modules.py",
+      "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v4\\copy_closed_final_caches.py",
+      "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\source12-focused-inputs-v1\\module-copy-receipt.json",
+      "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\source12-focused-inputs-v1\\module-copy-inventory.json"
+    ],
+    "focused_commands_and_regexp_unchanged": true,
+    "positive_markers_are_arrays": true,
+    "positive_markers_per_mode": 8,
+    "go_test_timeout": "5m",
+    "native_test_work_seconds": 360,
+    "declared_work_budget_sum_seconds": 1020,
+    "checks": "After original DATA copy receiving, native tests use fresh copied GOMODCACHE and unchanged route GOCACHE, offline/read-only module settings; source and proof inputs are observed for every step."
+  },
+  "fixture_manifest": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-fixture-followup-candidate-v1\\artifact-manifest.json",
+    "bytes": 11422,
+    "sha256": "82ba2d5f1257c0be8fa25231c7331c4e3440316deee9921ad422f31f17570504"
+  },
+  "source_postimage_expectations": [
+    {
+      "path": "internal/api/no_client_config_contract_test.go",
+      "bytes": 9391,
+      "sha256": "4fb8c57ad41319343ae5370130960e23b9e4ddf2bcb4ccc129d8e4daab416167",
+      "git_blob_sha1": "189e8fceca1a62d2ec5dc393a622d52d701e91bc"
+    },
+    {
+      "path": "internal/api/phase_f_lifecycle_test.go",
+      "bytes": 54966,
+      "sha256": "080f0884d37221daa3a8eb946d95ae3b03546590fea5087b0f1243f66dc826cc",
+      "git_blob_sha1": "79e5211ef0cc5418529cb7b13b57fec7469ef361"
+    },
+    {
+      "path": "internal/api/managed_registration_install_test.go",
+      "bytes": 15904,
+      "sha256": "35ab540ae33e814728c57735f91dde41c3b12ad2a2e3f8ced16f6a9000ec7a88",
+      "git_blob_sha1": "007117dcf22c2fa6125aef397349be063a88f52b"
+    },
+    {
+      "path": "internal/api/managed_registration_synthetic_receiving_test.go",
+      "bytes": 4694,
+      "sha256": "44fae5cbaa2aeebc4ac6b6b2c9dc81be8df3d327b2127035da7101813a983faf",
+      "git_blob_sha1": "3540a71c050c29a514e663ab754a7ae3ded72ac3"
+    }
+  ],
+  "future_outputs": {
+    "scope": "NOT_CREATED_BY_AUTHOR",
+    "root": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\source12-focused-inputs-v1",
+    "receipt": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\source12-focused-inputs-v1\\module-copy-receipt.json",
+    "inventory": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\source12-focused-inputs-v1\\module-copy-inventory.json",
+    "actual_sha256": null
+  },
+  "authority_limits": {
+    "native_execution": false,
+    "import_or_compile_execution": false,
+    "source12_read": false,
+    "source11_read": false,
+    "donor_payload_read": false,
+    "r11_cache_payload_read": false,
+    "copy_performed": false,
+    "full_qualification": false,
+    "original_failure_reclassified": false
+  }
+}

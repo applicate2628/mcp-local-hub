@@ -1,0 +1,14 @@
+{
+    "mode":  "cache-acceptance-stage-20261128-v46.json",
+    "config_sha256":  "16eba131a2ed7169e2b21e5033d8eab344185b4893e5c0a758d2a0c5d94cce90",
+    "expected_start_head":  "e143234d78cf76bcc31820c231bce9e200ef1dfc",
+    "same_process_start_object":  true,
+    "original_pid":  42304,
+    "exit_code":  0,
+    "wait_returned":  true,
+    "original_process_object_disposed":  true,
+    "new_job_or_tree_wait":  false,
+    "wait_errors":  [
+
+                    ]
+}

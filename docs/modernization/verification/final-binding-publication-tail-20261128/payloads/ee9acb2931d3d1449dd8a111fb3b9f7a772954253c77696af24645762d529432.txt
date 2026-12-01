@@ -1,0 +1,14 @@
+{
+    "mode":  "cache-acceptance-commit-20261128-v21.json",
+    "config_sha256":  "5b85a1aac423b9596e5dd735119c623b0c01589230f06fd801be32e5aa3da042",
+    "expected_start_head":  "f78059f582ea0bef8f2b1cd2adc89c18ff0cac82",
+    "same_process_start_object":  true,
+    "original_pid":  107016,
+    "exit_code":  0,
+    "wait_returned":  true,
+    "original_process_object_disposed":  true,
+    "new_job_or_tree_wait":  false,
+    "wait_errors":  [
+
+                    ]
+}

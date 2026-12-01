@@ -1,0 +1,36 @@
+$ErrorActionPreference='Stop'
+function Need($ok,[string]$why){if(-not$ok){throw $why}}
+function SHA([string]$p){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}
+$Source='@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_LITERAL@@\pub666-cli-fixtures-20261128'
+$Top='@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_LITERAL@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1'
+$Rec='@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_LITERAL@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1'
+$MapPath=$Top+'\source267f-binding\source267f-input-sha256.json'
+Need ((SHA $MapPath)-ceq'41c4d0a1ac1eb1919e3ece91df43722770f9e184abcff770eecb1b35414979cc') 'Exact base Source map'
+$Map=[IO.File]::ReadAllText($MapPath)|ConvertFrom-Json
+Need (@($Map.files.PSObject.Properties).Count-eq3369) 'Exact Source inventory'
+foreach($F in $Map.files.PSObject.Properties){Need ((SHA (Join-Path $Source $F.Name))-ceq$F.Value) 'All original Source bytes unchanged'}
+$PlannerDir=$Rec+'\api-planner-fixture-candidate-v2'
+$ParsedDir=$Rec+'\api-parsed-fixture-candidate-v1'
+$ForegroundDir=$Rec+'\attach-foreground-interval-candidate-v1'
+Need ((SHA ($PlannerDir+'\candidate.json'))-ceq'c0ebdd7137473c6950c75650ad37261eae9cf7f620e0692e93a6fb9448ae9048') 'Planner candidate'
+Need ((SHA ($ParsedDir+'\candidate.json'))-ceq'bc77fca1a18c7056c3477b757c9c52d7d78809f4a3d6f547df63d81c1dd789a5') 'Parsed fixture candidate'
+Need ((SHA ($ForegroundDir+'\candidate.json'))-ceq'c451b76ab9377edb8e59a30f24b38b3fcbf0aecf5105e9c05a7a6a04efc9312e') 'Foreground candidate'
+$Planner=[IO.File]::ReadAllText($PlannerDir+'\candidate.json')|ConvertFrom-Json
+$Parsed=[IO.File]::ReadAllText($ParsedDir+'\candidate.json')|ConvertFrom-Json
+$Foreground=[IO.File]::ReadAllText($ForegroundDir+'\candidate.json')|ConvertFrom-Json
+$Files=@()
+foreach($F in $Planner.files){$Files+=[pscustomobject]@{path=$F.relative_path;before_sha256=$F.before_sha256;after_sha256=$F.after_sha256;after_bytes=$F.after_bytes;candidate=(Join-Path $PlannerDir $F.after_path)}}
+foreach($F in $Parsed.files){$Files+=[pscustomobject]@{path=$F.path;before_sha256=$F.before.sha256;after_sha256=$F.after.sha256;after_bytes=$F.after.bytes;candidate=(Join-Path $ParsedDir $F.afterimage)}}
+foreach($F in $Foreground.changes){$Files+=[pscustomobject]@{path=$F.path;before_sha256=$F.before.sha256;after_sha256=$F.after.sha256;after_bytes=$F.after.bytes;candidate=(Join-Path ($ForegroundDir+'\after') ([IO.Path]::GetFileName($F.path)))}}
+Need ($Files.Count-eq7 -and @($Files.path|Select-Object -Unique).Count-eq7) 'Seven exact changed paths'
+foreach($F in $Files){
+ Need ($F.before_sha256-ceq$Map.files.PSObject.Properties[$F.path].Value) 'Candidate preimage equals Source'
+ Need ((Get-Item -LiteralPath $F.candidate).Length-eq$F.after_bytes -and (SHA $F.candidate)-ceq$F.after_sha256) 'Reviewed afterimage exact bytes'
+}
+$Out=$Top+'\api-fixture-apply-v1'
+Need (-not(Test-Path -LiteralPath $Out)) 'Fresh application result'
+[void][IO.Directory]::CreateDirectory($Out)
+foreach($F in $Files){$Target=Join-Path $Source $F.path;Need ((SHA $Target)-ceq$F.before_sha256) 'No concurrent Source edit';[IO.File]::Copy($F.candidate,$Target,$true);Need ((SHA $Target)-ceq$F.after_sha256) 'Applied afterimage actual readback'}
+$Result=[ordered]@{schema='reviewed-api-fixture-application-v1';status='EXACT_AFTERIMAGES_APPLIED';base=$Map.commit;base_tree=$Map.tree;files=$Files;changed_files=7;test_files_changed=6;production_files_changed=1;production_scope='Local nil-in-product final-admission duration observation; original plan call and all deadlines unchanged';native_gofmt_done=$false;tests_done=$false;full_qualification=$false}
+[IO.File]::WriteAllText($Out+'\applied-inputs.json',($Result|ConvertTo-Json -Depth 8)+[char]10,[Text.UTF8Encoding]::new($false))
+[ordered]@{status=$Result.status;files=7;receipt_sha256=(SHA ($Out+'\applied-inputs.json'))}|ConvertTo-Json

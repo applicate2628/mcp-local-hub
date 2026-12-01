@@ -1,0 +1,4 @@
+100644 e28a36372047bc50200558bed24e4f4980f6df08 0	internal/api/managed_registration_install_test.go
+100644 fdfbbf466f85050e9114acf68de9915b77b74b2b 0	internal/api/managed_registration_synthetic_receiving_test.go
+100644 189e8fceca1a62d2ec5dc393a622d52d701e91bc 0	internal/api/no_client_config_contract_test.go
+100644 79e5211ef0cc5418529cb7b13b57fec7469ef361 0	internal/api/phase_f_lifecycle_test.go

@@ -1,0 +1,66 @@
+{
+  "schema": "checkpoint-v3-fixed-DATA-text-readback-v1",
+  "status": "ALL_SEVEN_TEXT_VIEWS_RECONSTRUCTED_TO_EXPECTED_ORIGINAL_FINGERPRINTS",
+  "files": [
+    {
+      "key": "role-collision-diagnostic-v2",
+      "bytes": 4033,
+      "sha256": "827e49a80e462f4cab09ae22fb59628a21931b23bc4ff4f0e537ce7cbce71eca",
+      "exact_variant": [
+        "LF"
+      ]
+    },
+    {
+      "key": "root-materialization-v1",
+      "bytes": 503,
+      "sha256": "0340360e26e441db97499a8c3084f334685d2ea3959127ce0f3758146b52b780",
+      "exact_variant": [
+        "CRLF-final-LF"
+      ]
+    },
+    {
+      "key": "role-collision-source-v2",
+      "bytes": 6193,
+      "sha256": "a79eb6feb315c9e82869acc839585a92b3bbbeb26135ca469cb23da1a4e212ab",
+      "exact_variant": [
+        "LF"
+      ]
+    },
+    {
+      "key": "root-inventory-review-v2",
+      "bytes": 79071,
+      "sha256": "dd7a254c7e82df5a6e1db21e82dc39d68ceb73340c1c355fae0ba5752cbfc3cc",
+      "exact_variant": [
+        "LF"
+      ]
+    },
+    {
+      "key": "root-inventory-review-source-v2",
+      "bytes": 5669,
+      "sha256": "ee58837341f63f1463112d6152f9e56b96ed5e5cb42435d3a79b376538fd4496",
+      "exact_variant": [
+        "LF"
+      ]
+    },
+    {
+      "key": "root-actions-v1",
+      "bytes": 9845,
+      "sha256": "63430d2d0529bbde571f90e456d8b87bf93993098881c51bafb63aca8fa168e7",
+      "exact_variant": [
+        "LF"
+      ]
+    },
+    {
+      "key": "role-collision-source-v1",
+      "bytes": 5930,
+      "sha256": "4c80cf7e19e292dea2f07ecdbb5c9a4d9487875257b580bca58a6a8fd69373bc",
+      "exact_variant": [
+        "LF"
+      ]
+    }
+  ],
+  "method": "Read only seven explicit fixed DATA files. Reconstructed normalized text line endings and accepted only exact expected byte length plus SHA256. This is not described as a separate native filesystem hashing invocation.",
+  "root_supplied_expected_pins": true,
+  "source_cache_image_held_raw_read": false,
+  "materializer_or_diagnostic_definitions_executed_by_author": false
+}

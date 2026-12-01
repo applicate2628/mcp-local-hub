@@ -1,0 +1,8 @@
+commit 5cf16febc74e208ce5864efa976741dd6c47306e
+tree 10bdda2f5f009ce275fd50b79b76111510179ea7
+parent a130f1582bdd5b844c2ab5389e0ebc6b3734fdeb
+parent d97d2430f0e7f2ff2f985372e609210f427d8f65
+author applicate2628 <dima_den@inbox.ru> 1795890403 +0300
+committer applicate2628 <dima_den@inbox.ru> 1795890403 +0300
+
+    Merge current PR 666 and preserve original process evidence

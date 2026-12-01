@@ -1,0 +1,29 @@
+# Source13 producer9 DATA candidate
+
+Status: **DATA_PREPARED_NOT_BOUND_NOT_EXECUTED**.
+
+This is a fixed-path derivative of the pinned Source12/producer8 preparation sources. It prepares the next producer against Source13 without executing a producer, accessing Source files, opening a cache, or admitting any held result. The predecessor directory remains immutable.
+
+## Exact Source and cache authority
+
+The request template points to the expected independent Source freeze directory, revision 5. Its actual commit, tree, tracked-file count, three Source metadata hashes, and UTC Product build date are null. The proposed count 4892 and proposed tree `d0f0136ac7338b94ffd5722fc4571d4d733b9f6a` are planning metadata only. Root must receive the complete committed Source and bind these fields before the existing composer accepts a request.
+
+The only cache donor remains producer7. Its plan, execution, parent, original outer record, root receiving, runner, and historical Source11 map pins are unchanged. The copier changes only its fresh producer destination and the same destination in its diagnostic message. It retains the prior inventories, ordinary-file checks, exact closure predicates, copy algorithm, post-copy comparison, and `prior_modified=false` contract. Producer8 and r12 caches are excluded. The Stage71 native route cache is not a producer-schema substitute. Root must confirm the donor has no conflicting later consumer before authorizing this new handoff.
+
+Source13 metadata and producer input counts are different quantities. The Source count covers tracked files; the generated plan also includes tools, auxiliary sources, candidate files, frozen controls, and generated DATA. The actual plan input count is derived by the unchanged composer and receiver, never copied from the predecessor's 4934 inputs.
+
+## Narrow derivative
+
+The operative substitutions bind the new candidate directory, Source13, producer9 output, and producer9 bound directory. The private scope helper has exactly two changed operands: its RUNS root and ARTIFACTS root. All its other bytes and checks remain unchanged. The copied build template is byte-identical. The receiver template SHA and the composition's private-helper/copier hashes are recomputed from their exact new bytes.
+
+The old fixed Source12 acceptance input is replaced by the existing Source freeze path/hash tokens. The unchanged renderer obtains this pair from the actual request's source_context and adds the same pair once. The old acceptance pin is preserved only in derivation provenance; it does not qualify Source13. No new execution branch, wrapper, matcher, import, or guard was added.
+
+The command list remains twelve commands, 3900 seconds of work budgets and a 4300-second parent budget. Staging remains 300 seconds. The 5-minute test deadline, 5-second admission, 10-second cleanup, native/Job/IO custody, ACK handling, original receiver conditions, and failure retention are unchanged. Both mandatory full commands and all 44 observations remain exact. The future runtime names r13/full-final-v6 and p2 are unbound references, not created directories or executed tests.
+
+## Review and next binding
+
+`semantic-change-inventory.json` records exact parent/result sizes and SHA256, literal replacements and counts, preservation checks, and unresolved dependencies. `source12-producer8-to-source13-producer9.patch` applies forward and in reverse to all eight changed operative producer files; the unchanged build template is separately pinned.
+
+After root accepts actual Source freeze and donor authority, the existing binder takes `--request`, `--request-sha256`, and `--manifest-sha256`. It creates a fresh bound plan with reviewed=false. Root reviews and explicitly approves that exact plan before using the existing launch route. The independent receiver is bound to the actual approved plan SHA and receives only its original closed execution. This candidate does not perform any of those steps.
+
+Historical FAIL/UNKNOWN states, including r12, remain unchanged. Neither producer preparation nor focused results substitute for both required full commands, the mandatory observations, the separate expected-refusal check, or original closure. Historical negative argv remains unresolved.

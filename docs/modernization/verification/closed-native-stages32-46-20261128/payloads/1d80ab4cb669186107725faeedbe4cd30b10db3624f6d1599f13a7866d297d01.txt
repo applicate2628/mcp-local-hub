@@ -1,0 +1,50 @@
+Type: delay
+Showing nodes accounting for 7878.77ms, 100% of 7878.77ms total
+Dropped 572 nodes (cum <= 39.39ms)
+Showing top 45 nodes out of 98
+      flat  flat%   sum%        cum   cum%
+ 7878.77ms   100%   100%  7878.77ms   100%  syscall.syscalln
+         0     0%   100%  7877.49ms   100%  syscall.SyscallN
+         0     0%   100%  2793.46ms 35.46%  github.com/Microsoft/go-winio.getQueuedCompletionStatus
+         0     0%   100%  2793.46ms 35.46%  github.com/Microsoft/go-winio.ioCompletionProcessor
+         0     0%   100%  2564.46ms 32.55%  testing.tRunner
+         0     0%   100%  2560.14ms 32.49%  mcp-local-hub/internal/api.runAttachExistingOccupiedPortFixtureMode
+         0     0%   100%  2300.61ms 29.20%  mcp-local-hub/internal/api.(*API).applyAttachClientPlan
+         0     0%   100%  2271.75ms 28.83%  internal/poll.(*FD).execIO
+         0     0%   100%  2216.79ms 28.14%  internal/poll.(*FD).Read
+         0     0%   100%  2216.06ms 28.13%  internal/poll.(*FD).Read.func1
+         0     0%   100%  2216.06ms 28.13%  os.(*File).Read
+         0     0%   100%  2216.06ms 28.13%  os.(*File).read
+         0     0%   100%  2216.06ms 28.13%  syscall.ReadFile
+         0     0%   100%  2216.06ms 28.13%  syscall.readFile
+         0     0%   100%  2214.27ms 28.10%  os/exec.(*Cmd).Start.func2
+         0     0%   100%  2214.27ms 28.10%  os/exec.(*Cmd).writerDescriptor.func1
+         0     0%   100%  2213.53ms 28.09%  io.Copy
+         0     0%   100%  2213.53ms 28.09%  io.copyBuffer
+         0     0%   100%  2213.53ms 28.09%  os.(*File).WriteTo
+         0     0%   100%  2213.53ms 28.09%  os.genericWriteTo
+         0     0%   100%  1524.56ms 19.35%  mcp-local-hub/internal/api.TestAttachExisting_CommittedApplyRepeatSourceDrift
+         0     0%   100%  1363.49ms 17.31%  mcp-local-hub/internal/api.(*API).ApplyAttachClientPlan
+         0     0%   100%  1324.86ms 16.82%  mcp-local-hub/internal/clients.(*lockingClient).ConditionalEntryMutation
+         0     0%   100%  1324.86ms 16.82%  mcp-local-hub/internal/clients.(*lockingClient).conditionalEntryMutationLocked
+         0     0%   100%  1324.86ms 16.82%  mcp-local-hub/internal/clients.withConfigLockExecutionContext
+         0     0%   100%  1324.86ms 16.82%  mcp-local-hub/internal/clients.withConfigLockExecutionContextMode
+         0     0%   100%  1324.86ms 16.82%  mcp-local-hub/internal/clients.withConfigLockExecutionContextPolicy
+         0     0%   100%  1186.23ms 15.06%  mcp-local-hub/internal/api.LoopbackPortOwnerPIDContext
+         0     0%   100%  1186.23ms 15.06%  mcp-local-hub/internal/api.loopbackPortOwnerPIDContext
+         0     0%   100%  1177.09ms 14.94%  os/exec.(*Cmd).Output
+         0     0%   100%  1177.09ms 14.94%  os/exec.(*Cmd).Run
+         0     0%   100%  1140.32ms 14.47%  os.(*Process).Wait
+         0     0%   100%  1140.32ms 14.47%  os.(*Process).wait
+         0     0%   100%  1140.32ms 14.47%  os/exec.(*Cmd).Wait
+         0     0%   100%  1140.20ms 14.47%  syscall.WaitForSingleObject
+         0     0%   100%  1085.36ms 13.78%  bytes.(*Buffer).ReadFrom
+         0     0%   100%  1077.06ms 13.67%  mcp-local-hub/internal/api.(*API).buildAttachClientPlan
+         0     0%   100%  1016.73ms 12.90%  mcp-local-hub/internal/clients.(*lockingClient).conditionalEntryMutationLocked.func1
+         0     0%   100%   828.40ms 10.51%  mcp-local-hub/internal/api.TestAttachExisting_WriteTimeSymlinkRefusedUnderGlobalOptIn
+         0     0%   100%   783.82ms  9.95%  mcp-local-hub/internal/api.secureWriteClientConfigImpl
+         0     0%   100%   783.82ms  9.95%  mcp-local-hub/internal/api.secureWriteClientConfigImplObserved
+         0     0%   100%   783.56ms  9.95%  mcp-local-hub/internal/api.secureWriteClientConfigToResolvedParentObserved
+         0     0%   100%   779.81ms  9.90%  mcp-local-hub/internal/api.SecureWriteClientConfig
+         0     0%   100%   779.81ms  9.90%  mcp-local-hub/internal/api.secureWriteStateFileWithParentRelax
+         0     0%   100%   768.78ms  9.76%  golang.org/x/sys/windows.FlushFileBuffers

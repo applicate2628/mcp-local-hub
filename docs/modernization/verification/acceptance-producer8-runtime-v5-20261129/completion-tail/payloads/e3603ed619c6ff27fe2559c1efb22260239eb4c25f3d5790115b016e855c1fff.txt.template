@@ -1,0 +1,164 @@
+{
+  "run": "runs/cache-acceptance-stage-20261128-v75",
+  "source": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\pub664-tail-recovery-20261128",
+  "head": "83f56f95f4b94d02a54e609eb4ad47441722c2ae",
+  "observed_files": [
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\final-evidence-materializer-candidate-v3\\materialize_evidence.py",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-producer8-runtime-v5-inventory-prepared-v3.json",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-completion-explicit-roles-candidate-v7.json"
+  ],
+  "environment": {
+    "GIT_OPTIONAL_LOCKS": "0",
+    "GIT_TERMINAL_PROMPT": "0",
+    "GIT_NO_REPLACE_OBJECTS": "1",
+    "GIT_NO_LAZY_FETCH": "1"
+  },
+  "steps": [
+    {
+      "name": "materialize-reviewed-evidence-v4",
+      "argv": [
+        "@@RECOVERY_FINAL_COMPLETION_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe",
+        "-I",
+        "-S",
+        "-B",
+        "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\final-evidence-materializer-candidate-v3\\materialize_evidence.py",
+        "--inventory",
+        "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-producer8-runtime-v5-inventory-prepared-v3.json",
+        "--inventory-sha256",
+        "ecde14fb9826c408936c5cb0b82316997b3b8d55c14434085e2c252f0f322c6e",
+        "--roles-json",
+        "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-completion-explicit-roles-candidate-v7.json"
+      ],
+      "timeout": 120,
+      "mutates_inputs": false,
+      "stdout_contains": [
+        "\"native_execution\": false",
+        "\"qualification_inherited\": false"
+      ]
+    }
+  ],
+  "root_review": {
+    "status": "APPROVED_SINGLE_ORIGINAL_MATERIALIZATION_NOT_EXECUTED",
+    "parent_route_config": {
+      "bytes": 5138,
+      "sha256": "b155db61bbb5708e6972075b0cb3b249c07b4cbdcf2c82a1065ec2edf9471769"
+    },
+    "expected_inputs": [
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\final-evidence-materializer-candidate-v3\\materialize_evidence.py",
+        "bytes": 17332,
+        "sha256": "882ff10082583b99c46d276ccec56f329509d288bbd6cefcd48e3db8641578d3"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-producer8-runtime-v5-inventory-prepared-v3.json",
+        "bytes": 1166586,
+        "sha256": "ecde14fb9826c408936c5cb0b82316997b3b8d55c14434085e2c252f0f322c6e"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-completion-explicit-roles-candidate-v7.json",
+        "bytes": 2978,
+        "sha256": "72153bc7872c26471062e9b6142e09339b61b0549e79c7c7edd0e14e8a34e3c6"
+      }
+    ],
+    "fresh_output": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-producer8-runtime-v5-evidence-v3",
+    "original_materializer_unchanged": true,
+    "classifier_unchanged": true,
+    "existing_native_route_unchanged": true,
+    "preserved_catalogue_rows": 697,
+    "preserved_material_rows": 415,
+    "preserved_gates": 89,
+    "preserved_private_role_values": 42,
+    "added_full_literal_roles": [
+      {
+        "name": "language_server_test_path_1",
+        "original_role_path": "r12/control-only/main-receipt.json",
+        "line": 99432,
+        "test_root": "TestIsLanguageServerBinary",
+        "source_line": {
+          "bytes": 98,
+          "sha256": "c1436fb7e082481f24e877b421afb1db131f2766276a8d0773bb898c47d4d13b"
+        },
+        "utf8_bytes": 45,
+        "sha256": "a23022a8557510d2b4a61a99d00108eb79a952f2f86a6fa6f9c6fa7af7deea03",
+        "full_literal_suffix": true
+      },
+      {
+        "name": "language_server_test_path_2",
+        "original_role_path": "r12/control-only/main-receipt.json",
+        "line": 99437,
+        "test_root": "TestIsLanguageServerBinary",
+        "source_line": {
+          "bytes": 78,
+          "sha256": "b642961aa1de19727aef0c89db5c20e75eee64a69f2dbe359688596f01d7d5ab"
+        },
+        "utf8_bytes": 28,
+        "sha256": "e96e85bb0e9f3cea85db7a20e124520c7b7ef1a5748ddf9dcec915b401c72607",
+        "full_literal_suffix": true
+      },
+      {
+        "name": "install_probe_test_path_1",
+        "original_role_path": "r12/control-only/main-receipt.json",
+        "line": 104882,
+        "test_root": "TestValidate_InstallProbe_CrossPlatformFilePathAccepted",
+        "source_line": {
+          "bytes": 158,
+          "sha256": "ac02c207b0e8777e9c2992d15d5b83f54f9b882a9b8bdeff3caccb9a7794613a"
+        },
+        "utf8_bytes": 58,
+        "sha256": "2a5fd77a40eb578d3ab2fc4eb0d64039652c6ce78378e89eadac1cd834c3498e",
+        "full_literal_suffix": true
+      },
+      {
+        "name": "install_probe_test_path_2",
+        "original_role_path": "r12/control-only/main-receipt.json",
+        "line": 104887,
+        "test_root": "TestValidate_InstallProbe_CrossPlatformFilePathAccepted",
+        "source_line": {
+          "bytes": 159,
+          "sha256": "c9eabb0ddf05e2a8abdacf9a4cb21cd371eea4a7e8df5a90ddb56b0064e99a95"
+        },
+        "utf8_bytes": 57,
+        "sha256": "989f98fbe9fb766fe2f7cadf7328f04b98d6d7eafca1963451f8372536eec0e2",
+        "full_literal_suffix": true
+      },
+      {
+        "name": "install_probe_test_path_3",
+        "original_role_path": "r12/control-only/main-receipt.json",
+        "line": 104907,
+        "test_root": "TestValidate_InstallProbe_CrossPlatformFilePathAccepted",
+        "source_line": {
+          "bytes": 100,
+          "sha256": "0465926467e0a2fbca2ff348e0051d7823638957c41c442a346276799cf4e576"
+        },
+        "utf8_bytes": 9,
+        "sha256": "99afca51db38af681f4d9fbe56714bbeeddce8b79c982a27bb66d833ae07c3bb",
+        "full_literal_suffix": true
+      }
+    ],
+    "required_roles": 47,
+    "prior_diagnostic_receiving": {
+      "bytes": 1806,
+      "sha256": "b0d516576367ed1c5533403e711baaf9083f06bc4ac73d4d1d1e90876b354431"
+    },
+    "old_materializer_attempt": {
+      "rdc_id": 139128,
+      "status": "UNKNOWN",
+      "replayed": false,
+      "old_output_untouched": true
+    },
+    "expected_commands": 2,
+    "expected_captures": 4,
+    "full_acceptance_pass": false,
+    "publication": false,
+    "main_own_proof": {
+      "original_sha256": "44520c5ddd49edce93c52b8f6c81fcf6f61837df1d179a5261d49ac364ddcd51",
+      "original_bytes": 6020277,
+      "representation_role_count": 47,
+      "used_spellings": 15,
+      "occurrences": 621,
+      "remaining_absolute_machine_path_tokens": 0,
+      "full_inverse_equal": true,
+      "scope": "In-memory mirror of unchanged lexical classifier on the already received main control; no PC reads and no global materializer/renderer execution."
+    }
+  }
+}

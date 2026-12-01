@@ -1,0 +1,209 @@
+{
+  "run": "runs/cache-acceptance-push-20261128-v19",
+  "source": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12",
+  "head": null,
+  "environment": {
+    "GIT_OPTIONAL_LOCKS": "0",
+    "GIT_TERMINAL_PROMPT": "0",
+    "GIT_NO_REPLACE_OBJECTS": "1",
+    "GIT_NO_LAZY_FETCH": "1"
+  },
+  "observed_files": [
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12\\internal\\api\\no_client_config_contract_test.go",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12\\internal\\api\\phase_f_lifecycle_test.go",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12\\internal\\api\\managed_registration_install_test.go",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12\\internal\\api\\managed_registration_synthetic_receiving_test.go",
+    "@@FINAL_FOCUSED_RECEIVING_PATH@@",
+    "@@COMMIT25_ROOT_RECEIVING_PATH@@",
+    "@@PUSH19_ROOT_REVIEW_PATH@@"
+  ],
+  "steps": [
+    {
+      "name": "source12-exact-code-head-before-push",
+      "argv": [
+        "git",
+        "show",
+        "--format=raw",
+        "--no-patch",
+        "HEAD"
+      ],
+      "timeout": 30,
+      "stdout_contains": [
+        "commit @@ACTUAL_SOURCE12_COMMIT_SHA1@@",
+        "tree @@EXPECTED_STAGED_TREE_SHA1@@",
+        "parent a81628ec65cd2d1946ff00dd6cd2b44725166a70"
+      ]
+    },
+    {
+      "name": "source12-working-tree-clean-before-push",
+      "argv": [
+        "git",
+        "diff",
+        "--no-ext-diff",
+        "--no-textconv",
+        "--exit-code",
+        "--"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source12-index-clean-before-push",
+      "argv": [
+        "git",
+        "diff",
+        "--cached",
+        "--no-ext-diff",
+        "--no-textconv",
+        "--exit-code",
+        "--"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source12-preserve-public-parent",
+      "argv": [
+        "git",
+        "merge-base",
+        "--is-ancestor",
+        "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+        "HEAD"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source12-exact-public-head-before-push",
+      "argv": [
+        "git",
+        "ls-remote",
+        "--exit-code",
+        "origin",
+        "refs/heads/fix/cli-test-helper-dispatch-20261121"
+      ],
+      "timeout": 120,
+      "stdout_contains": [
+        "a81628ec65cd2d1946ff00dd6cd2b44725166a70\trefs/heads/fix/cli-test-helper-dispatch-20261121"
+      ]
+    },
+    {
+      "name": "source12-native-existing-pr666-publication",
+      "argv": [
+        "@@RECOVERY_FINAL_COMPLETION_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe",
+        "-E",
+        "-S",
+        "-B",
+        "@@RECOVERY_FINAL_ORCHESTRARIUM_INSTALLATION_ROOT_JSON@@\\releases\\dad4875f\\app\\scripts\\universal-hooks\\scripts\\check-git-push-gate.py",
+        "--target-local-push",
+        "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12",
+        "origin",
+        null,
+        "refs/heads/fix/cli-test-helper-dispatch-20261121"
+      ],
+      "timeout": 600
+    },
+    {
+      "name": "source12-actual-code-header-after-push",
+      "argv": [
+        "git",
+        "show",
+        "--format=raw",
+        "--no-patch",
+        "HEAD"
+      ],
+      "timeout": 30,
+      "stdout_contains": [
+        "commit @@ACTUAL_SOURCE12_COMMIT_SHA1@@",
+        "tree @@EXPECTED_STAGED_TREE_SHA1@@",
+        "parent a81628ec65cd2d1946ff00dd6cd2b44725166a70"
+      ]
+    },
+    {
+      "name": "source12-state-after-publication",
+      "argv": [
+        "git",
+        "status",
+        "--porcelain=v1",
+        "--untracked-files=all"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source12-public-head-after-push",
+      "argv": [
+        "git",
+        "ls-remote",
+        "--exit-code",
+        "origin",
+        "refs/heads/fix/cli-test-helper-dispatch-20261121"
+      ],
+      "timeout": 120,
+      "stdout_contains": [
+        "@@ACTUAL_SOURCE12_COMMIT_SHA1@@\trefs/heads/fix/cli-test-helper-dispatch-20261121"
+      ]
+    }
+  ],
+  "root_review": {
+    "status": "DRAFT_NOT_BOUND_NOT_EXECUTED",
+    "purpose": "Publish only the actual received Source12 fixture commit through the unchanged target-local-push gate into existing PR666.",
+    "target_remote": "origin",
+    "target_ref": "refs/heads/fix/cli-test-helper-dispatch-20261121",
+    "PR": 666,
+    "expected_public_ancestor": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+    "expected_public_head_before_push": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+    "public_head_fact_scope": "Last accepted public source head; the native ls-remote precondition must still match it before the unchanged gate runs.",
+    "actual_received_code_commit": null,
+    "actual_received_code_tree": null,
+    "expected_single_parent": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+    "final_focused_receiving": {
+      "path": null,
+      "sha256": null,
+      "default": "PENDING",
+      "tagged": "PENDING"
+    },
+    "commit25_receiving": {
+      "path": null,
+      "sha256": null,
+      "status": "PENDING",
+      "physical_complete": null
+    },
+    "final_source_postimages": [
+      {
+        "path": "internal/api/no_client_config_contract_test.go",
+        "bytes": null,
+        "sha256": null,
+        "git_blob_sha1": null
+      },
+      {
+        "path": "internal/api/phase_f_lifecycle_test.go",
+        "bytes": null,
+        "sha256": null,
+        "git_blob_sha1": null
+      },
+      {
+        "path": "internal/api/managed_registration_install_test.go",
+        "bytes": null,
+        "sha256": null,
+        "git_blob_sha1": null
+      },
+      {
+        "path": "internal/api/managed_registration_synthetic_receiving_test.go",
+        "bytes": null,
+        "sha256": null,
+        "git_blob_sha1": null
+      }
+    ],
+    "native_commands_including_head": 10,
+    "command_captures": 20,
+    "parent_captures": 2,
+    "exact_code_head_readback_required_before_push": true,
+    "remote_ref_readback_required_after_push": true,
+    "gate_path": "@@RECOVERY_FINAL_ORCHESTRARIUM_INSTALLATION_ROOT_JSON@@\\releases\\dad4875f\\app\\scripts\\universal-hooks\\scripts\\check-git-push-gate.py",
+    "gate_sha256": "04285948382b6e42c2a1fed826ea98fec3ca5ff98373549361da7ad363f72c7f",
+    "gate_arguments_unchanged_except_source_and_actual_commit": true,
+    "full_acceptance_claim": false,
+    "force_push": false,
+    "PR_merge": false,
+    "create_new_pr": false,
+    "gate_changed": false,
+    "binding_note": "Push is a separate fresh binding after actual commit25 receiving. head and gate argv commit remain null here. Never substitute a proposed tree or pending test outcome for an actual commit/readback."
+  }
+}

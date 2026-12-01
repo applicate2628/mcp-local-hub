@@ -1,0 +1,21 @@
+{
+    "schema":  "root-final-tail-precommit-v1",
+    "status":  "EXACT_STAGED_BYTES_VERIFIED",
+    "head_before":  "d92001d88a605a2286a146fea6ad2776fe6ce43d",
+    "staged_tree":  "885abf7469cf122f10644121db3befa9ed574777",
+    "files":  331,
+    "bytes":  81944483,
+    "Git_blob_hashes_checked":  331,
+    "mode":  "100644",
+    "new_files":  330,
+    "modified_files":  1,
+    "file_pins_sha256":  "780486ee0b30db176508c98b7a0d20223e204cb29b97f9e147208736c7cda787",
+    "paths_sha256":  "82ac789e6ec18b167611637ff46c2e360c1985550a905492ef90ceeba7fd4b7f",
+    "stage58_audit_sha256":  "f0f4941c91b3472adc4524182208fc17e001a2921093d2b9fe3561ed6c0b7a3d",
+    "rejected_raw_commit_sha256":  "942796df830c9ee9ed3fec22d51d15336e11865e9a3a9374df4784740511e354",
+    "rejected_raw_commit_bytes":  498,
+    "rejected_commit_object":  "552211831d1b8126c227296f8680ece346cb292f",
+    "apply_receipt_sha256":  "b94823570923abec380d04ee9a200448c9ab009f949821f6f1e082a8028e99c2",
+    "foreign_report_suffix_sha256":  "9ac730a909babe9dcd4fedebaeb0417231a62de79912db7acc85c0d64d8a6ace",
+    "full_acceptance_granted":  false
+}

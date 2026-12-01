@@ -1,0 +1,38 @@
+--- a/receive_closed_api_r11.py
++++ b/receive_closed_api_r11.py
+@@ -8,17 +8,17 @@
+ from pathlib import Path
+ TASK=Path(r"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1")
+ TOP=TASK/"inputs-successor33-v1"
+-RUNTIME=TOP/"runtime-prepared-v1"
++RUNTIME=TOP/"runtime-final-prepared-v4"
+-RUNS=Path(r"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\r7")
++RUNS=Path(r"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\r11")
+-RUN=RUNS/"full59f"
++RUN=RUNS/"full-final-v4"
+-CASE=RUNS/"x149e4a76727c"
++CASE=RUNS/"x8b006b75759c"
+-SOURCE=Path(r"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\pub666-recovered-20261128")
++SOURCE=Path(r"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\src11")
+ API="mcp-local-hub/internal/api"
+ PHASE="default"
+-COMMIT="59f618ebfbf6d9f52c6994d68586e3c2ebc202a8"
++COMMIT="a81628ec65cd2d1946ff00dd6cd2b44725166a70"
+-TREE="03e8488a44e67f1ea7e8dc2ef0ece53fee5ae8e1"
++TREE="a0e0ef6f94e5d10811c8761763e68c9ed5c94742"
+-MANIFEST_SHA="bb532e4fec38ea60cad8a105ed2fad7495ee76440f9546a5100802f604fd0f7d"
++MANIFEST_SHA="1ef4777acf9383676cf9675eed69de8f09adbfbd1daf8137243ecf5245e5202f"
+-CONFIG_SHA="53c5e8d351c70a184a851b7da4170e0bafdccfdedc262fe931030ffaf83f65d2"
++CONFIG_SHA="596d94634813650d14ae5d9c6312cfc6892e9e269bc42fdfa2e729c9e9d3ab2f"
+ KEY=hashlib.sha256(API.encode()).hexdigest()
+ REGISTRY=RUN/"invocations-default"
+ ACK_SCHEMA="literal-original-owner-replay-v1"
+@@ -236,7 +236,7 @@
+     cfg=control(RUNTIME/"runtime-inputs.json",CONFIG_SHA)
+     need(manifest["configuration"]=={"path":str(RUNTIME/"runtime-inputs.json"),"sha256":CONFIG_SHA}
+          and cfg["source_commit"]==COMMIT and cfg["source_tree"]==TREE
+-         and cfg["source_dir"]==str(SOURCE) and cfg["runs_root"]==str(RUNS) and cfg["run_name"]=="full59f"
++         and cfg["source_dir"]==str(SOURCE) and cfg["runs_root"]==str(RUNS) and cfg["run_name"]=="full-final-v4"
+          and cfg["acceptance"]["api_stderr_roots"]==list(API_STDERR),"immutable API run configuration differs")
+     r=control(CASE/"receipt.json",receipt_sha)
+     need(r.get("schema")=="literal-go-exec-invocation-v1" and r.get("phase")==PHASE and r.get("package")==API

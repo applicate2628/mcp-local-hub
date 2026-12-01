@@ -1,0 +1,95 @@
+--- previous/bind_producer_receiver_data.py
++++ candidate/bind_producer_receiver_data.py
+@@ -12,11 +12,11 @@
+ import stat
+ 
+ TASK = Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1")
++INPUTS = TASK / "inputs-successor33-v1" / "producer-final-receiving-candidate-v5"
++BOUND = TASK / "inputs-successor33-v1" / "producer-final-bound-v5"
+-INPUTS = TASK / "inputs-successor33-v1" / "producer-final-receiving-candidate-v4"
+-BOUND = TASK / "inputs-successor33-v1" / "producer-final-bound-v4"
+ SOURCE = Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\pub666-final-ram-20261128")
++OUTPUT = TASK / "final-product-helper-inputs-v5"
++TEMPLATE_SHA = "2eca11386cce4532714a951ba1468150c17aa3e4dad9fdf0aef889b234f0d13f"
+-OUTPUT = TASK / "final-product-helper-inputs-v4"
+-TEMPLATE_SHA = "ecb098d2b6cd0e8ddfaf7c0ff8234e4b071c85df0c0f3c806daf952d9c0ad415"
+ ALGORITHM_PATH = "internal/binaryadmission/source_epoch.go"
+ ALGORITHM_SHA = "708fd75b5373c5e15a3e7586bc6b83b6ec3c71c2e9f53e13c372130c108d1e7b"
+ 
+@@ -59,7 +59,7 @@
+     args = parser.parse_args()
+     need(os.name == "nt" and Path(__file__).absolute() == INPUTS / "bind_producer_receiver_data.py",
+          "fixed Windows DATA binder required")
++    plan_path = BOUND / "final-product-helper-inputs-v5-plan.json"
+-    plan_path = BOUND / "final-product-helper-inputs-v4-plan.json"
+     plan = json.loads(read_pin(plan_path, args.approved_plan_sha256))
+     need(plan.get("schema") == "fresh-owned-commands-v1" and plan.get("reviewed") is True
+          and plan.get("output") == str(OUTPUT) and len(plan.get("commands", [])) == 12,
+--- previous/receive_final_producer_data.ps1.in
++++ candidate/receive_final_producer_data.ps1.in
+@@ -4,21 +4,21 @@
+ # No native command, process lookup, import, cleanup, retry or cache content read.
+ $ErrorActionPreference='Stop'
+ $Task='@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1'
++$InputRoot=$Task+'\inputs-successor33-v1\producer-final-bound-v5'
++$OutputRoot=$Task+'\final-product-helper-inputs-v5'
+-$InputRoot=$Task+'\inputs-successor33-v1\producer-final-bound-v4'
+-$OutputRoot=$Task+'\final-product-helper-inputs-v4'
+ $Source='@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\pub666-final-ram-20261128'
+ $Commit='@@SOURCE_COMMIT@@'
+ $Tree='@@SOURCE_TREE@@'
+ $SourceCount=@@SOURCE_FILE_COUNT@@
+ $ExpectedInputs=@@PLAN_INPUT_COUNT@@
+ $ExpectedEpoch='@@SOURCE_EPOCH@@'
++$PlanPath=$InputRoot+'\final-product-helper-inputs-v5-plan.json'
+-$PlanPath=$InputRoot+'\final-product-helper-inputs-v4-plan.json'
+ $PlanSHA='@@APPROVED_PLAN_SHA256@@'
+ if($ApprovedPlanSHA256-cne$PlanSHA){throw 'Fixed original approved plan binding differs'}
+ $ParentPath=$OutputRoot+'\parent.json'
++$OuterPath=$InputRoot+'\final-product-helper-inputs-v5-outer-original.json'
+-$OuterPath=$InputRoot+'\final-product-helper-inputs-v4-outer-original.json'
+ $ExecutionPath=$OutputRoot+'\commands\execution.json'
++$Target=$InputRoot+'\final-product-helper-inputs-v5-root-receiving.json'
+-$Target=$InputRoot+'\final-product-helper-inputs-v4-root-receiving.json'
+ 
+ function Require($Value,[string]$Message){if(-not $Value){throw $Message}}
+ function SHA([string]$Path){
+--- previous/README.md
++++ candidate/README.md
+@@ -1,18 +1,26 @@
++# Fresh D-only producer receiving candidate v5
++
++Status: **PREPARED_NOT_BOUND_NOT_EXECUTED**. This is DATA for one new producer-v5 plan. It does not execute or approve that plan and grants no cache handoff.
++
++## Exact derivation
++
++The immutable parent is producer-final-receiving-candidate-v4, manifest SHA256 6f563cc4c555ccee3e405e0b1554e762d57755c55e53c9ee1f12c1bd36a59bcd. Only fixed candidate/bound/output names advance to receiving candidate v5, producer-final-bound-v5 and final-product-helper-inputs-v5. The binder's template SHA256 is recomputed from the exact new template. Every other code byte is unchanged; forward/reverse substitution reproduces both parent files exactly.
++
++`v4-v5-path-delta.patch` contains the complete code and README differences. The manifest records parent pins, every literal substitution and new member pins. Prior patch/manifest authoring metadata remain preserved at the immutable parent.
+-# D-only retry producer receiving candidate v4
+ 
++Source stays `@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\pub666-final-ram-20261128`, commit a81628ec65cd2d1946ff00dd6cd2b44725166a70, tree a0e0ef6f94e5d10811c8761763e68c9ed5c94742, 4891 files, with the same stage54 freeze. The independent producer candidate is `TOP\producer-final-candidate-v6`; its future root-owned request is `TOP\producer5-root-source-request-v1.json`.
+-Status: **PREPARED_NOT_BOUND_NOT_EXECUTED**. The original producer-v4 plan and result do not yet exist. This candidate performs no producer execution and grants no cache handoff.
+ 
++## Preserved receiving contract
+-## Exact change
+ 
++All 12 commands, 24 command captures, exact input maps, original parent/outer/command closure, process and reader custody, compiled Product/helper byte identities, failure predicates and output-access boundaries remain unchanged. Phase 1 still rejects command_capture_access_issued=false before any command capture or compiled output access. A later physical closure does not rewrite the original execution result or grant access that the original parent denied.
+-Only fixed Source/bound/output/candidate operands advance to the independent D-only Source and fresh producer-v4. The template SHA reference is recalculated from the exact new template bytes. `v3-v4-path-delta.patch` contains the complete code difference. The original receipt schema, 12 commands, 24 command captures, input equality, per-command closure, original parent/outer checks, compiled Product/helper identity and error conditions remain unchanged.
+ 
++Producer-v4 controls, outputs and captures are not inputs to this receiver. Its FAIL and access refusal remain historical facts. Root must review its exact late physical closure separately before binding the new independent plan. Neither this candidate nor its derived receiver resumes producer-v4 or uses its destination cache.
+-Source is `@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\pub666-final-ram-20261128`. Bound files are in `TOP\producer-final-bound-v4`; native output is `TASK\final-product-helper-inputs-v4`. No R path or expanded helper guard is involved.
+ 
+ ## Root sequence
+ 
++1. Independently hash all actual candidate members and review the complete delta and unchanged Phase 1 predicates.
++2. After separate late-closure review and actual approval of the new producer-v5 plan, bind this receiver using only that new plan SHA256. The binder derives the actual input count and SourceEpoch; no historical count or approval is reused.
++3. Receive only the single new producer's original parent/outer/command observations. Original FAIL remains FAIL; missing closure or denied capture access remains ineligible.
++4. Only actual new producer PASS/CLOSED with independently accepted cache eligibility may feed a later runtime binder. Runtime r10/o10 and negative-refusal candidates are untouched at this stage.
+-1. Verify every actual candidate member against artifact-manifest.json and review the full delta.
+-2. After independent review creates the exact approved producer plan, bind this template using its actual approved-plan SHA. The binder derives the complete input count and SourceEpoch from the exact source map; do not substitute the old 4943 count or old runtime request.
+-3. Receive only the original producer launch after its terminal controls exist. Root independently verifies the original outcomes, captures and received outputs. An actual compile failure remains FAIL/CLOSED; missing original physical closure remains ineligible.
+-4. Only a newly received PASS/CLOSED producer may feed the separate runtime binder. This receiver does not authorize any later UNKNOWN consumer or grant full acceptance.
+ 
++Author work is pure DATA derivation and static review. Exact parent source pins, forward/reverse bytes, complete write readback and independent size metadata are checked; actual device hashes, binding, execution and receiving remain root responsibilities. No process, Source/cache/image/raw capture, failed producer output, PID probe or cleanup is accessed.
+-Both old source files were recovered to their exact prior SHA values before deterministic path substitutions. Complete write readback and sizes are checked separately; actual new byte hashing and execution remain root work. No process, Source/cache/image payload, raw capture, PID probe, cleanup or R access occurred.

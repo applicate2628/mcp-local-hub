@@ -1,0 +1,5440 @@
+{
+  "schema": "source12-final-tree-derivation-input-v1",
+  "source_commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+  "source_tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+  "source_public_tree": "https://api.github.com/repos/applicate2628/mcp-local-hub/git/trees/a0e0ef6f94e5d10811c8761763e68c9ed5c94742?recursive=1",
+  "parent_trees": [
+    {
+      "path": "internal/api",
+      "expected_sha": "4940481a0b831e46d19cc0a5a84ff54f08a4e5c9",
+      "entries": [
+        {
+          "name": "admission_check.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "949577edf1874e733e13b2ba8e0a03d35e347ea7"
+        },
+        {
+          "name": "admission_check_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "363cd0cbf9dd59e687623c31dc9b9dc0d07582a3"
+        },
+        {
+          "name": "adopt.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "3d0c798d13c96251c7f17d8de76a393fbb50b018"
+        },
+        {
+          "name": "adopt_a2_final_correction_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1510d6d390545cf44f971783558df2b6022d4784"
+        },
+        {
+          "name": "adopt_abort_preserve_provenance_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "d3344fe153ad097ed34394635d1b729305827671"
+        },
+        {
+          "name": "adopt_classifier_committed_signal_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "53be075716aaee23a89b038d730befccca4b72ea"
+        },
+        {
+          "name": "adopt_codex_transport_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "ef55fd131bf051c5dad6b20723c81b563aa0ccf4"
+        },
+        {
+          "name": "adopt_deadopt_lifecycle_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "37f34d636c1d0883dd988a1c5b84aca964dce7c5"
+        },
+        {
+          "name": "adopt_gate_on_reap_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "790e58ec544737c61d74777cc21a900225f5cc15"
+        },
+        {
+          "name": "adopt_gc_phase2_stale_candidate_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "204f0294732f0750d8933eb5fd6dc9930acce2ba"
+        },
+        {
+          "name": "adopt_h4_summary_signal_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "ab36c0df5efa705b28cb3a52dc707c1ec8f789eb"
+        },
+        {
+          "name": "adopt_lease_namespace.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b271e17b96e9705fc24a44fc68ee0dbfa2252b05"
+        },
+        {
+          "name": "adopt_lease_namespace_posix.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1841d6f75dba72a1a7c527c61725cde543fd3b7b"
+        },
+        {
+          "name": "adopt_lease_namespace_windows.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "a55c982ae356638d086cd8be634b59bd0949c36b"
+        },
+        {
+          "name": "adopt_lease_namespace_windows_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "374e43cc05b880ef3d8a6d62ce27485361201269"
+        },
+        {
+          "name": "adopt_lease_owner.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "97cc24dfaaf1410d6fb1d22308db6a3f96a44451"
+        },
+        {
+          "name": "adopt_lease_owner_posix.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "ae891ea36cf1d7db02fa6c31b792ab9d0a8c2116"
+        },
+        {
+          "name": "adopt_lease_owner_posix_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "9758932fe94a4e37eb2d307a7b0e7bcf25535ca8"
+        },
+        {
+          "name": "adopt_lease_owner_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "28f76fd00521c291d2d0a6fc0dee10133da549d3"
+        },
+        {
+          "name": "adopt_lease_owner_windows.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "98a77ff8bfd10df03c6e2285e7ecbfed59329255"
+        },
+        {
+          "name": "adopt_lease_owner_windows_hook_nonwindows_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "3b898e77924c0337b4db723ce00b6da82db5703d"
+        },
+        {
+          "name": "adopt_lease_owner_windows_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "3e96294041be41feb2e4554894d70e53756304e8"
+        },
+        {
+          "name": "adopt_managed_mcp_recipes_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "f81540b4881872a552551ec2c4de6ecb8f200433"
+        },
+        {
+          "name": "adopt_mcpcompat_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "a43df81f21c3107d149317cb5226f096b83208cc"
+        },
+        {
+          "name": "adopt_orphan_gc_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "bfb40709ae05fc4c0af3f1fd76964ccaba1e2e8e"
+        },
+        {
+          "name": "adopt_port.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "770c9a15aee626e45dd2041737d843357782b89b"
+        },
+        {
+          "name": "adopt_profile_update.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "3874aecbe6d24aa9e0ee458c7190a25a1b2170db"
+        },
+        {
+          "name": "adopt_profile_update_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "6779d65bf9a325118778f1315be05c5bd562ef95"
+        },
+        {
+          "name": "adopt_project_identity_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "9b816ab05b1468e85601c31ecbb5feb0e0a1cb48"
+        },
+        {
+          "name": "adopt_project_lifecycle_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "78c97391ef475a965b3e44b675ca19792ccde2eb"
+        },
+        {
+          "name": "adopt_project_plan_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b4eefa18a4490275829eef8217148f9b701047ec"
+        },
+        {
+          "name": "adopt_project_source.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "4a9bc082b89bd3e4c1177c3b8b003d64ee9bb3d4"
+        },
+        {
+          "name": "adopt_project_source_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "3e153762c7094b7777253744fe9c7684c24ef21a"
+        },
+        {
+          "name": "adopt_project_target.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "ccd178d83e43cccadfe24a5ea530c5d54cdf30cc"
+        },
+        {
+          "name": "adopt_project_target_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c860426355bbd7e4a05e19fe8b363af00e0d2fe1"
+        },
+        {
+          "name": "adopt_provenance_committed_row_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "a0c767276f25f0512fba13cbe1717d3688f5b918"
+        },
+        {
+          "name": "adopt_provenance_events.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "6b0229e6072fca9d2d283d35c6693e836cffedf1"
+        },
+        {
+          "name": "adopt_provenance_forget.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "64c58bd9a9ad8af69a9730eda7cb46bc6d95bb83"
+        },
+        {
+          "name": "adopt_provenance_forget_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "92a9b945702a83576626cb4fbd84bd5e64ac0d3f"
+        },
+        {
+          "name": "adopt_provenance_hardening_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "ba52507f24300f18d72a6fb898559645f4b54b0e"
+        },
+        {
+          "name": "adopt_provenance_mutators_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0a5617e9bee5d67a84cf041ea3f28b388665b4be"
+        },
+        {
+          "name": "adopt_provenance_r2_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "be9663c681437cdde686c6571d71912caedd7245"
+        },
+        {
+          "name": "adopt_provenance_seam_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b30c46bfe97bb439c7f6d78b5f18635acce929e6"
+        },
+        {
+          "name": "adopt_provenance_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "9f629b3d9c51656eba0c663fe0df9b5f30869a3e"
+        },
+        {
+          "name": "adopt_provider.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "43fc337fb54ff334fd199e54c7c1344c50ce6270"
+        },
+        {
+          "name": "adopt_provider_execution.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "afe5647cdde67a62614d7cae805e220552129ba5"
+        },
+        {
+          "name": "adopt_provider_process.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "68efb20a9c76cac23e6e03e89f2844e3fd879f48"
+        },
+        {
+          "name": "adopt_provider_process_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "989e1cca8c7a9eda47ac64866f9fbbd0ba100905"
+        },
+        {
+          "name": "adopt_provider_recovery_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "d1173639f84e554686b1569543781428ac30fdb4"
+        },
+        {
+          "name": "adopt_provider_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "e7927acc774e5c306498da73d61e311933aa2b48"
+        },
+        {
+          "name": "adopt_provider_working_directory_unsupported.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1dd2e5a19b45577b8795942553eba5aae899a2f4"
+        },
+        {
+          "name": "adopt_provider_working_directory_windows.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "49015e954c3e96e464b0a20e8937b1c8f4ffc3a0"
+        },
+        {
+          "name": "adopt_provider_working_directory_windows_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "61fa3fe0aae2735f8ef2988cbb19501d0c6e447d"
+        },
+        {
+          "name": "adopt_secret_route.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "19f7ff0e9fe4ea311c23b883c783130bb1a8b9ba"
+        },
+        {
+          "name": "adopt_snapshot_dacl_posix_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "5bdda0c02b01aaf81376e6e1299f6ce527cc889c"
+        },
+        {
+          "name": "adopt_snapshot_dacl_windows_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "59cafe51d7f5a7a6670f51f103cb707823133aa2"
+        },
+        {
+          "name": "adopt_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "19a853e732cb1d30bc54692e05d72a1b56438161"
+        },
+        {
+          "name": "adopted_entries.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "ac3b632bb4df823dd74e68bee9ae8f963f3fbc5f"
+        },
+        {
+          "name": "adopted_entries_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b0771cf04af9059fdefa89e548ecae8728ccb653"
+        },
+        {
+          "name": "api.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "938adb8bce844805a0c431ef88e0195c9e454b38"
+        },
+        {
+          "name": "api_surfaces.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "cd88c0f6531252909454b5a565d294eb9a930d5d"
+        },
+        {
+          "name": "api_surfaces_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1571360e89b27029f49aeedbe04c1346a3cbedde"
+        },
+        {
+          "name": "api_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b43745064fec110e28da0dc1bdd2222b2f121c71"
+        },
+        {
+          "name": "apitest",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "2391256fde4d23ae390925fb858fd610aa0c7ee6"
+        },
+        {
+          "name": "attach_client_apply.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "614c5a73a93d495e64622bec0bd534227df49209"
+        },
+        {
+          "name": "attach_client_competing.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "7f50e113e6aa2c987bc97a61af779fcac8bca5e7"
+        },
+        {
+          "name": "attach_client_fault_windows_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0aad63e2bdfa3cc968142c50a3bff1135939ef85"
+        },
+        {
+          "name": "attach_client_plan.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1211c4350cf9b7fd616442dec9e99a32aed91c7a"
+        },
+        {
+          "name": "attach_client_plan_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "2e2bd74dc77d16507a790d193219c4cced4a759e"
+        },
+        {
+          "name": "attach_client_plan_windows_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "bae14b71b73caa1dc357689f83704fb65c78ea73"
+        },
+        {
+          "name": "attach_client_public_cli_receiving_windows_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "9f1ff4104a81b0b2bd295729daf8232f08df3a05"
+        },
+        {
+          "name": "attach_client_rollback.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b68a83e4529576993d01e626ec5c6d7dc7d11721"
+        },
+        {
+          "name": "attach_manifest_source.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b4271d7f8000e2d8e5f938f9befbf43dd2782690"
+        },
+        {
+          "name": "attach_manifest_source_windows_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "377a46c85295cc44e0139b1c801dac568eb4f0d8"
+        },
+        {
+          "name": "autostart_caller_path_windows_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "097dffe6e8227f3faa30bec116eadb20e7369cc2"
+        },
+        {
+          "name": "availability_admission_paths_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "21944862c98d9f61800a27eccd1f31695d7e6630"
+        },
+        {
+          "name": "availability_probe_platform_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "f06135ecbdfcc168354cab3c5273926c780a496d"
+        },
+        {
+          "name": "availability_probe_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "f57aa256cb415e40aa9d549d28b7c3caa972df4e"
+        },
+        {
+          "name": "backup_keep.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "619c14e2727672a6bafdf409cd2268f7586c9437"
+        },
+        {
+          "name": "backup_keep_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "62f4fe3c22fd055735e2827fadbc8f33600adbcf"
+        },
+        {
+          "name": "backups.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0385729bb81f07278a8e96af9d2240860099d52f"
+        },
+        {
+          "name": "backups_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "5276002e5245c911a4b7928c3eb13bb7c5e9fd15"
+        },
+        {
+          "name": "binary_discovery",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "f9f2247f4dbdd3472e4190ed83b5e07326fa95db"
+        },
+        {
+          "name": "binary_rename_aside.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "2aea01b44ac3a47830b3e0d348cf56ed52dccd1d"
+        },
+        {
+          "name": "binary_rename_aside_posix.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "d7cfdbaaefd38838733930047916a59f5a78569a"
+        },
+        {
+          "name": "binary_rename_aside_retain_windows_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "64a48ca3e2186d500d189e473729f30eb7d625aa"
+        },
+        {
+          "name": "binary_rename_aside_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "6c7f530c514e09ee5e156b05672a4d88e6518c48"
+        },
+        {
+          "name": "binary_rename_aside_windows.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b26e5aad817bc9906720abbdd5d5e7a433599d0a"
+        },
+        {
+          "name": "builtin_route_daemon.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "9a37ae39ea31f5a65ad8d6e20aa9b41ce8b98ffe"
+        },
+        {
+          "name": "builtin_route_daemon_pr588_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "16baa2018717f7a47e39440a24a1b9fd7eb7b9bf"
+        },
+        {
+          "name": "builtin_route_daemon_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "2b9c4c756466734c6a1ccfb334ca10a4296acbf3"
+        },
+        {
+          "name": "catalog_manifest_get_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "8efb4c9b797c11e9fe0b021fe35062064a941af9"
+        },
+        {
+          "name": "cleanup.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "dab3787309d44aab0f82ed42d64f660be4a7cb9e"
+        },
+        {
+          "name": "cleanup_aggressive_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b889c29c41898bd94c55527fccedc58c2ca777ef"
+        },
+        {
+          "name": "cleanup_config_absence_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "fe4d4089d1b27105aa0ae86a2f14c15bf9b455a1"
+        },
+        {
+          "name": "cleanup_identity_other.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c3adf8c6821f5683438c2756a1b7e43e3a39b13a"
+        },
+        {
+          "name": "cleanup_identity_windows.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "2ccd436ade1ff359a24ced6b3777ca05a948da2d"
+        },
+        {
+          "name": "cleanup_reap_identity_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "67a554bf50042ffdb06cb4762c7039d865c6ddf4"
+        },
+        {
+          "name": "cleanup_scan_clients_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "8e7403e417bc62d0cf09b0d16d4e141ebc6f8def"
+        },
+        {
+          "name": "cleanup_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "77b90556ab96f8498bd39f3148d00816991d9890"
+        },
+        {
+          "name": "cleanup_walk_failclosed_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "dcab458e4bd88b4eb4c834e1373becdb9ab4d54c"
+        },
+        {
+          "name": "client_capabilities.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "5bb7eba715c2f2f6b6905b6666daaa821a29a051"
+        },
+        {
+          "name": "client_capabilities_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "f0b4dddab7eae3045e460f55f635a33f2f674d5c"
+        },
+        {
+          "name": "client_config_env_isolation_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "ccc9b2bbd38da9d3fc53e156afd49849478ffc96"
+        },
+        {
+          "name": "client_config_settlement.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1526c54372e6d3065c7ba7293938ad4740fd2319"
+        },
+        {
+          "name": "client_config_settlement_owner_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "3a66b39c37b1fbd182e7ff958d79ab71dae8baf3"
+        },
+        {
+          "name": "client_entry_remove.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "3287ffbf3839bca6a2c4668fa7a464c76803e1a6"
+        },
+        {
+          "name": "client_entry_remove_guarded_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "90d209a67e34a1cf94ad09b8edf383784e9de748"
+        },
+        {
+          "name": "client_entry_remove_parent_windows_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "3a77bf3aea303444a80aca006c632afb9ffa6bd2"
+        },
+        {
+          "name": "client_entry_remove_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c7cfd1e0464d3dd7f9a70f33657ba67db6511209"
+        },
+        {
+          "name": "client_install_prefs.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "ebe62d97671edc80a57ea42b7ce2259aa30ea20f"
+        },
+        {
+          "name": "client_install_prefs_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "892e7ee2760bf5fc81563b85024420a41494b773"
+        },
+        {
+          "name": "client_write_consent_surface.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "76d2eed3ee84cb542bc343967875957a8914e36b"
+        },
+        {
+          "name": "client_write_consent_surface_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "5f1314e0ca6a079ae2f7ff25994f8d4509ab95a7"
+        },
+        {
+          "name": "client_write_init.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "5055bac8cd49e8286a3cfa3d42fdd6f1f82f3498"
+        },
+        {
+          "name": "client_write_init_a3_counters_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "686a8d82825f470faeed876c41ddf4bff876d061"
+        },
+        {
+          "name": "client_write_init_a3_toctou_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b251fd669fb6031c249a86fbe9c03f79e21b1177"
+        },
+        {
+          "name": "client_write_init_sec301_posix_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "bea0b59520c094d6dc479678f020a908614c3175"
+        },
+        {
+          "name": "client_write_init_sec301_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b980fd535c9e9d744feca391fe1e17ac2cd1ff58"
+        },
+        {
+          "name": "client_write_init_sec301_windows_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "22fe1c8aa8225c64828c3292832968e3ec5c327e"
+        },
+        {
+          "name": "client_write_init_secf2_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "a02b38cf79f76958e0596c350e7dcdc349c4a8bf"
+        },
+        {
+          "name": "client_write_init_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "6ceae8fc20f535a4f14347d8c103ab07b607ba75"
+        },
+        {
+          "name": "client_write_init_windows_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "206bb05cf1d034630c4a0806b7a1d50cfbb21430"
+        },
+        {
+          "name": "client_write_resolve_f1_posix_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "caf59a86051e995aa448e604275aefb33bc57e89"
+        },
+        {
+          "name": "client_write_resolve_f1_traverseonly_windows_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b53bb694f5200ceb20a24ebf3595d4f3efc13ffe"
+        },
+        {
+          "name": "client_write_resolve_f1_windows_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "38ace4ed4bb5417d47604da7a41498cdfe61d65a"
+        },
+        {
+          "name": "client_write_resolve_posix.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "34840ed514bb190155a322200f2ec03cb4abb3d0"
+        },
+        {
+          "name": "client_write_resolve_searchonly_darwin.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "304757b50e4415c1df1c6289c82c56a945053126"
+        },
+        {
+          "name": "client_write_resolve_searchonly_linux.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "7b39af41f5442ae2a6f9d91748ae026d69b5aa82"
+        },
+        {
+          "name": "client_write_resolve_windows.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0e3a01617c19b6c0d36a4927280210d29bc63b11"
+        },
+        {
+          "name": "client_write_resolve_windows_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "10a652efb4667d3ed8f20756a158c2b5f4d4688b"
+        },
+        {
+          "name": "codex_followup_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "e3d54ab11ea7c02f81d7864ac91400c1c0061fc3"
+        },
+        {
+          "name": "codex_project_config_mutation_owner.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "3acfd5b314f0df795a38e9338db51c78ede42fa3"
+        },
+        {
+          "name": "codex_project_config_mutation_owner_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "ef28b7eb73a20f237eb3aac9a3e04ce8d0e8ebfb"
+        },
+        {
+          "name": "codex_project_config_read_context_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b58bc3c386cf9bb7567de42a0a75e11ca303161f"
+        },
+        {
+          "name": "companion_install_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b9d7d6345c72632b893e89b3175ec97248594b51"
+        },
+        {
+          "name": "config_parent_policy_observed.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "2d3db0fd8f780f9ffe72f39af002c55c054d8d18"
+        },
+        {
+          "name": "config_parent_policy_observed_other.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "bdae969007f0aae80169064f29c0664df32bba2f"
+        },
+        {
+          "name": "config_parent_policy_observed_windows.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "9a65d5ab69a7853e521be538202774d76980beed"
+        },
+        {
+          "name": "dacl_create_observed_windows.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "86c7ba5cbe3ed1451058412dea1a30629d03fc97"
+        },
+        {
+          "name": "dacl_shared_windows.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "681f38b764333317a70ce95b7c950124b7dd95e5"
+        },
+        {
+          "name": "dacl_shared_windows_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "81795f88c2a141fe8d9011476f905b3aa7bd05ee"
+        },
+        {
+          "name": "daemon_display_name.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0f94eaf2d8f82eec456988d7f1c4b89073f0170f"
+        },
+        {
+          "name": "daemon_display_name_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "6784a8667d1c74acc2716aaac24ae774bc907231"
+        },
+        {
+          "name": "daemon_env_overlay",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "2eb40a01d1b0c0cb9a80d237bb90c1a151780a8d"
+        },
+        {
+          "name": "daemon_intent.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1587da42b559505c106548f57edb6c3ab465b3b5"
+        },
+        {
+          "name": "daemon_intent_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "ae25a6d52b5427d242606438f6c745a269d34b7e"
+        },
+        {
+          "name": "daemon_restart_watcher.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "95ca68cb387e78f38a27334842920946c320e0ea"
+        },
+        {
+          "name": "daemon_restart_watcher_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "99b42e1e3c4d73706442c06eb19e4e50cbcabb12"
+        },
+        {
+          "name": "daemon_state.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "20054b1f032f26fe2249b9a91b782af9ca66b3ec"
+        },
+        {
+          "name": "daemon_state_consistency_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "f55e983c7b33b25dadeca297bb15013b51ab58da"
+        },
+        {
+          "name": "daemon_state_golden_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "9f5f935fb98a9c26b92e17d9f0acd32e71a813cd"
+        },
+        {
+          "name": "daemon_state_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "8b2038a74cb4c5c06989317b5a591b6987bb3fde"
+        },
+        {
+          "name": "deadopt.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b33a999fcd14428451df6ba68144feaf9cfcaa34"
+        },
+        {
+          "name": "deadopt_codex_provenance_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "ff1a2ea96e66b3fa1ea140b069745384dd287fe8"
+        },
+        {
+          "name": "deadopt_events.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "57e7ccdc997eb43a0270f6ae1083201dc3dd94a6"
+        },
+        {
+          "name": "deadopt_execute_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "a553519a8b46133ed0594c96c0a76d32bb8a8090"
+        },
+        {
+          "name": "deadopt_preinstall_recovery_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "71a540f394c2346f9983269193473a0bd45e770e"
+        },
+        {
+          "name": "deadopt_project_target_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "865f29f28a2a6bf5ab1b74aad57aad2e8f04e48d"
+        },
+        {
+          "name": "deadopt_provider_preinstall.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0c65dd05cba8d2ef9f73045d867b44e1e9c8f1c9"
+        },
+        {
+          "name": "deadopt_provider_recovery_plan.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c68ed374be4e200b7770fed8b3e15a225069c82f"
+        },
+        {
+          "name": "deadopt_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0921ff376c46244e411524ec07526a1b17ef9789"
+        },
+        {
+          "name": "default_client_scope_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "2f7eb1bc628a37e125bb089ff57a6f7854cc5d06"
+        },
+        {
+          "name": "default_workspace_marker.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "ae45cbea1d8e07d3c81a4b4669354a319c29cc42"
+        },
+        {
+          "name": "default_workspace_marker_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "694185edb5ba52ccef8b586a948741a94ba1d96a"
+        },
+        {
+          "name": "demigrate.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "8ebf7647a51459bb3646125267031f781ad912e9"
+        },
+        {
+          "name": "demigrate_legacy_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b995b53478692b7d9f2b76a5661fe52d588c060f"
+        },
+        {
+          "name": "demigrate_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "d44355d7ff66f5fa56e4949b8e008e9b11231c46"
+        },
+        {
+          "name": "dismiss.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "d899e05cbd85f5280d4aae20992c38e702997ce3"
+        },
+        {
+          "name": "dismiss_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0782fc7b450691b0236ffcc8e522a2f3f57fdbc3"
+        },
+        {
+          "name": "embed_manifest_precedence_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0dd12d7f3747dbaaee58e546e35e8a3507b24b95"
+        },
+        {
+          "name": "events.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "49a16152005ea4bc464a370cb7f4a82043382ea6"
+        },
+        {
+          "name": "export_bundle.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "99fc2adb56f4a173a313ac38443cd18b080a4883"
+        },
+        {
+          "name": "export_bundle_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "454c4095e1f9de985cb1c41dcacaacdc0e8a1a95"
+        },
+        {
+          "name": "force_materialize_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "54f41440a11be3fe3a962c97177b60dca798b217"
+        },
+        {
+          "name": "global_port_alloc.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c05c2e6d7b1943043a9e1de1a4135cf784286f74"
+        },
+        {
+          "name": "global_port_alloc_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "3cb9264ce1376719b5bd7f1761d4be4a196116c1"
+        },
+        {
+          "name": "graphify_launch_preparation.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "25a076406fdfd2e88fc1f33c8283c4732820192c"
+        },
+        {
+          "name": "graphify_manifest_observation_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "22f50dc828b50edab0c47c74ef2df486140edef9"
+        },
+        {
+          "name": "graphify_project_provenance.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "841d9720337fd4fa391346f19549f1478fbe31ec"
+        },
+        {
+          "name": "graphify_project_provenance_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "e60add732359ba43b8e9682dcab2dab9e35a3311"
+        },
+        {
+          "name": "gui_event_log.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b1893445831477efc39a7fc515aa47d53bd87fa8"
+        },
+        {
+          "name": "gui_event_log_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "5a80a3cb0374bedb6c887965c12c96543fa15c40"
+        },
+        {
+          "name": "gui_owner_control.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "9b13717c953b48f93180e9aea745fbfc79501dad"
+        },
+        {
+          "name": "hardened_tempdir_posix_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "fa2ed402b4db2223df9a5bce2c73b336ee9a62b0"
+        },
+        {
+          "name": "hardened_tempdir_windows_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "6a05c8220ba0520df199746db6a7a7fff78fc886"
+        },
+        {
+          "name": "health.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "95b166ff9df6416bd8cce5f5f595f13cf195cf26"
+        },
+        {
+          "name": "health_capability_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0de5aba9ff29fd5949fc29372fbdd1332f69b1c4"
+        },
+        {
+          "name": "health_error_redact.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "8d0e3b73821792a011f6b87355c9b6d5139eb0e6"
+        },
+        {
+          "name": "health_error_redact_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "d2c27ac8fda4a11927247510376b32f15243acd4"
+        },
+        {
+          "name": "health_probe_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "94cb20877141450c7ec78e31fdb91bd33020167b"
+        },
+        {
+          "name": "health_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "d98906133120ea0180ab5753502f045c5c25d3a6"
+        },
+        {
+          "name": "hotswap_eligibility.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "07c90018b63a839e1592d855cfc8fa4d97e1b1c0"
+        },
+        {
+          "name": "hotswap_eligibility_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c215f2f1cf2fac2c474413ecef79f92f1e29ca77"
+        },
+        {
+          "name": "hub_enrollment_client.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "774c0624bd26c45176140f150ac60048fe841071"
+        },
+        {
+          "name": "hub_enrollment_client_other.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "3e6d981d297c4ef706d8fbc9dac762ae79604043"
+        },
+        {
+          "name": "hub_enrollment_client_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "61101b39a342db0bfaa46a4b71b4899f982eabca"
+        },
+        {
+          "name": "hub_enrollment_client_windows.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "408155d758d1efdc58138086cb4ae67de9f5cc24"
+        },
+        {
+          "name": "hub_gate_detect.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "00d517fe29f46dc119fdf3430da043e8c717318f"
+        },
+        {
+          "name": "hub_gate_detect_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "cfc20d59ab5f5c531f49f473face9bbb0ce68da4"
+        },
+        {
+          "name": "hub_listener_health_watcher.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "2f501bc730858b8a5daacaaa196267c186f144ce"
+        },
+        {
+          "name": "hub_listener_health_watcher_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "9adfa55c1b35e22db82dfe20281a431171e56de0"
+        },
+        {
+          "name": "hub_mcp_aggregator.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "6ab9f8fa45f6815553c600792e035c3a10c73932"
+        },
+        {
+          "name": "hub_mcp_aggregator_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "53c337c51b06c4db6b99c71e3021084ed89bb9d1"
+        },
+        {
+          "name": "hub_mcp_bind.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "74ec52d1d757b25134cc28a437ab7c12ef8c6b71"
+        },
+        {
+          "name": "hub_mcp_bind_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "e317e86481bcc73ec39c52d606803730681521bf"
+        },
+        {
+          "name": "hub_mcp_control.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "69baddcb64ef5ee33b222b90b10fb9f745d016c8"
+        },
+        {
+          "name": "hub_mcp_e2e_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "ca4e57d85a04688fdb2e3e906e111cc7ac40c4ac"
+        },
+        {
+          "name": "hub_mcp_groups.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "dde0ed8cd380546d3b97e92582886126f56930f4"
+        },
+        {
+          "name": "hub_mcp_groups_p3c_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "ec628c832a32357327adcbab5059e244a8aca447"
+        },
+        {
+          "name": "hub_mcp_groups_phase3_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "d3d81c700f6569ca0129f83fa313f469f52975cb"
+        },
+        {
+          "name": "hub_mcp_groups_phase4b_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "588d12ecf79aafe6b1744fede4a6916207b93f00"
+        },
+        {
+          "name": "hub_mcp_groups_phase5a_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "28781e432d530af34850c9e0c5440a8f655a4cdd"
+        },
+        {
+          "name": "hub_mcp_groups_round2_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "f6e0b0ff910943724d6d493da437315ec8faef0a"
+        },
+        {
+          "name": "hub_mcp_groups_round4_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "146e29d505b4d05058352c83df3f86a01e446ab6"
+        },
+        {
+          "name": "hub_mcp_groups_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "79914cbf48fda0f676260b7d83e22286d95e3c03"
+        },
+        {
+          "name": "hub_mcp_groups_token_rotate_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "29908c8fe9f0cb7044880b0268928663e1953345"
+        },
+        {
+          "name": "hub_mcp_handler.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "da576ab5db9520c067ff85a4111608db7f3e44ac"
+        },
+        {
+          "name": "hub_mcp_handler_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "ba3d388d4eaab524aef7f30bffbfcd239365d3e1"
+        },
+        {
+          "name": "hub_mcp_instance.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b341813d696b180476ad43e71dc91f00f845893d"
+        },
+        {
+          "name": "hub_mcp_instance_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "f4f24e869c5c298c63b9907da15c5c4c53cf1e43"
+        },
+        {
+          "name": "hub_mcp_internal_reload_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "6b6dd374ca1aa83b6f9a303853611da19a94ea76"
+        },
+        {
+          "name": "hub_mcp_listener_posix.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "a22cbbbf217ed62b52b5110deb718952868ba94b"
+        },
+        {
+          "name": "hub_mcp_listener_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0cfb3e6e4d7ed393fa99ff13ebea22623c92be70"
+        },
+        {
+          "name": "hub_mcp_listener_windows.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "ddeeb26055d1800f1b7d44a2ea6e6b1c442083e3"
+        },
+        {
+          "name": "hub_mcp_lock_freeze_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0a89713deb1b8359e9da2276e11c10eb701f5619"
+        },
+        {
+          "name": "hub_mcp_log.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "78dde2115e323881de2db0f5ea7dfc54870607f9"
+        },
+        {
+          "name": "hub_mcp_log_delivery_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "28908b381a184510bda1f6c0fcec7f688861496c"
+        },
+        {
+          "name": "hub_mcp_log_observation.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "873c7dca2c99f5a82ed6062bbe44efdd5d9c27a1"
+        },
+        {
+          "name": "hub_mcp_log_parent_observed_other.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "79b843e0a5cc5f4db33db88f8c8ac377c9ee9699"
+        },
+        {
+          "name": "hub_mcp_log_parent_observed_windows.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "283ca32f04797483434a81684836f31d2fd6b0dc"
+        },
+        {
+          "name": "hub_mcp_log_redact.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0345a4434e803f9c4084336164403e0cc8e9e441"
+        },
+        {
+          "name": "hub_mcp_log_redaction_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "29b7180d908c141376b8ac26fa86547953800e0a"
+        },
+        {
+          "name": "hub_mcp_project_authority.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "11a244f47b40eceb119fd1115d369ddf70cc90ce"
+        },
+        {
+          "name": "hub_mcp_project_authority_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "ad6e4f311223532dc8fbaf2f606d9d0f8ea8aa22"
+        },
+        {
+          "name": "hub_mcp_request_id.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "3d107fc36b283c9be1750775df90defd0e2da3bd"
+        },
+        {
+          "name": "hub_mcp_request_id_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "8d6f7335084219466d1785c6f03cbd7494329c7e"
+        },
+        {
+          "name": "hub_mcp_resolver.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "759762bfa9539f0284a4ce1a482e528c09525155"
+        },
+        {
+          "name": "hub_mcp_resolver_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0e991e1ad45d3a72f9f30932c5c53d62e12e2f5f"
+        },
+        {
+          "name": "hub_mcp_retry_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "182b655bff0796a749908043adc44b08b7e842ed"
+        },
+        {
+          "name": "hub_mcp_scope_characterization_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "57737e0b4560b1b2e77cd43ebfd8828ea9243320"
+        },
+        {
+          "name": "hub_mcp_session.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "08dc39d14d207737c23b14d7835fed04389d9996"
+        },
+        {
+          "name": "hub_mcp_session_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "a8a7f85f59cc336e938ba15d4cbd4752e0a5910b"
+        },
+        {
+          "name": "hub_mcp_state.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1d17184c65e29afc33dd611708f99e6475f9b5a6"
+        },
+        {
+          "name": "hub_mcp_state_dacl.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "2b0c8f44b6df5c14242c8242cf75438213a01d83"
+        },
+        {
+          "name": "hub_mcp_state_dacl_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "cf76aaef3b283395dac14e37553d80e514688aa5"
+        },
+        {
+          "name": "hub_mcp_state_dacl_windows.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "e18ea0e7419957bafd3e44fbb63412ca48236985"
+        },
+        {
+          "name": "hub_mcp_state_dacl_windows_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "73f3344d93f4be835bc9269386a9e070da6b0a12"
+        },
+        {
+          "name": "hub_mcp_state_parent_write_check_posix.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "919da13ada9f466f05608a2d51ca1cbb472ff44e"
+        },
+        {
+          "name": "hub_mcp_state_parent_write_check_windows.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "15c17a11905fc6a5903cbe4a989497de9c20b2ca"
+        },
+        {
+          "name": "hub_mcp_state_posix.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "e120a134b9a6ea2ea71a21826937013823f13533"
+        },
+        {
+          "name": "hub_mcp_state_read_inode_posix.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b785ab8312dc37fcf14b3a8ae104bef53d538f39"
+        },
+        {
+          "name": "hub_mcp_state_read_inode_posix_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1db23bde2b530107fa9c8110eab5bc4d520b01f7"
+        },
+        {
+          "name": "hub_mcp_state_read_inode_windows.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "a195ce33e11c5a0090f00a4d6df535094bcac318"
+        },
+        {
+          "name": "hub_mcp_state_read_policy_windows_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "f981b0a0649002e4f6c1c5f10e0d8b3eb90bc826"
+        },
+        {
+          "name": "hub_mcp_state_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "2c303b6ae5a0acff3e95a28219938fa16008e3f1"
+        },
+        {
+          "name": "hub_mcp_state_windows.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "48f77347b3ec5e6fe2b77dea09eb4b90871371c6"
+        },
+        {
+          "name": "hub_mcp_tokens.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "724915714315d15e7a40502dc84f2e0fa4bda86a"
+        },
+        {
+          "name": "hub_mcp_tokens_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "88a64aea04e4297e8389bd9e78d73771c5e6ff1d"
+        },
+        {
+          "name": "hub_port_dependencies.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "8251038a7d9a201ded4922e15b70420fc52d7216"
+        },
+        {
+          "name": "hub_port_dependencies_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "23d4b8a6385a3bf260d920216900a20613e6df6c"
+        },
+        {
+          "name": "idle_prune_bridge_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "bbad24d5dcd19d7f649784ac2197be64fe96801f"
+        },
+        {
+          "name": "idle_prune_gui_external_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b1067eff6a876e4d673c66732c986b52c1a64728"
+        },
+        {
+          "name": "image_identity_probe_notwindows.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "51645a848b410a133f7bc47ab9940b6dada85d0b"
+        },
+        {
+          "name": "image_identity_probe_windows.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "16fb8f42a746d46326756d385d1830c057704ddf"
+        },
+        {
+          "name": "import_vscode.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "2ebab43ea2c078d86a397587c01c704333e00474"
+        },
+        {
+          "name": "import_vscode_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "100c2e7d365a79d42b7fa7cd4058eecfa75d5dd2"
+        },
+        {
+          "name": "install.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "bb45b6e98e4f040934fb68d366c5e1ba7001169a"
+        },
+        {
+          "name": "install_hub_reconcile.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "5bea531efe3ae98e81e710cf88d4bfb5a629c8aa"
+        },
+        {
+          "name": "install_hub_reconcile_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "4877b97516959c464cf3689ff8debab0f5b9ea04"
+        },
+        {
+          "name": "install_hyphen_family_ownership_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1160197c18d05a110d3d68b364dd1a43a0da6cb2"
+        },
+        {
+          "name": "install_intent.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "f3b5171462921e8182e7182f6005c254848014ad"
+        },
+        {
+          "name": "install_intent_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "4393210b4913ca2cf5c4fbbfb87107689d8a3de5"
+        },
+        {
+          "name": "install_internal_port_probe_timeout_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "94c76478df572ae5d7b6ad24e3f8b5724c2eb583"
+        },
+        {
+          "name": "install_loopback_url_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "e8d969666531f4c848cabe8637eff9dcfdb26759"
+        },
+        {
+          "name": "install_manifest_lease_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "524798cbd751095a0ab0f8b3c3234748224b8892"
+        },
+        {
+          "name": "install_own_port_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "fa8a6439fc546a5464d8dfac1e5d08d7ef2e88fc"
+        },
+        {
+          "name": "install_owner_predicates_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "2eb63875858f6a554a138b8ff801a01655455832"
+        },
+        {
+          "name": "install_parsed_manifest.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "e4ec3ca2f8d048b4504aab26d4e9664a8480f11a"
+        },
+        {
+          "name": "install_parsed_manifest_lane_b_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "e3107daf6a1007db1362baa33ba54e152fbacedc"
+        },
+        {
+          "name": "install_parsed_manifest_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c4d944699e8ddc8d80b5cde0e50f8586d36509d9"
+        },
+        {
+          "name": "install_supervisor_intent_target.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "456ba8e901aa64b9c62bfd32a82b5b24b4b9dce9"
+        },
+        {
+          "name": "install_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "dc5fd7c6536b413d667c1a98d1213abc8e6e2cc1"
+        },
+        {
+          "name": "intent_audit.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c1fe9e2bfc74d71993f33c3aec393aa5e8638ee5"
+        },
+        {
+          "name": "intent_audit_caller_darwin.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "3a3e97de022fb7be6b0b99824df982afc7b0cfdf"
+        },
+        {
+          "name": "intent_audit_caller_linux.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "107c55361db0c392572e32a4d3f71d3be0ba8a83"
+        },
+        {
+          "name": "intent_audit_caller_oracle_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "267856a46c7ad7553b1d0bdf3d9a824c06ec02cd"
+        },
+        {
+          "name": "intent_audit_caller_other.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "7e11f498872a616b71b8dc868c5af55ded67f921"
+        },
+        {
+          "name": "intent_audit_caller_windows.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "e85056d5d40926307c2c1f61971cdcaa3111308b"
+        },
+        {
+          "name": "intent_audit_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "cd6513ea8a2e4bc99769f208728671ea69b90939"
+        },
+        {
+          "name": "intent_collapse.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "4f95582e4d84a1a016ba63f163b9e2a8e204e729"
+        },
+        {
+          "name": "intent_collapse_e2_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "76b63f6dcf3f1230d31c065d3d10686b890d71fc"
+        },
+        {
+          "name": "intent_collapse_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "258b627aa420e7083f6239bb7782e7f4f513ae3c"
+        },
+        {
+          "name": "jsonlines.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "80d096c88adc79b4507382f755d2ee9078cb1f6d"
+        },
+        {
+          "name": "lane_a_internal_review_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "9adec9a21ba351452c9099efabd246d02461f127"
+        },
+        {
+          "name": "legacy_detect.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "444e73468891e5f316127ea7c0ab657540baa953"
+        },
+        {
+          "name": "legacy_detect_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "e04525e29c9ac90de8ff665d4394773a3ba4129c"
+        },
+        {
+          "name": "legacy_migrate.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "d5f397d8d2da7ce23ad949a60bf6c7a2c6b1b567"
+        },
+        {
+          "name": "legacy_migrate_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c932de77c50e707e52951d0d28fc82619ff69e65"
+        },
+        {
+          "name": "liveness_principal_sid_nonwindows.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "f9b13d5e0b6558963f0bd054a5f05429b272b9f1"
+        },
+        {
+          "name": "liveness_principal_sid_nonwindows_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "eeae8f9a1e644d91ce987537985ea2d8ad1fda82"
+        },
+        {
+          "name": "liveness_principal_sid_windows.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0d0fca615daea761749ce8283944503141cf63aa"
+        },
+        {
+          "name": "liveness_principal_sid_windows_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "44342165df1b951cda0201a577e6b3bbacebe92a"
+        },
+        {
+          "name": "liveness_task.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "12ee5d9020756948ca54a3e9c4e4c851c530fde0"
+        },
+        {
+          "name": "liveness_task_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "3df92d53696ae71442268676b977ca7d13ffdaad"
+        },
+        {
+          "name": "lock_release_ledger.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "95fb1916da57bffab8c1e87c1801c972c028f91e"
+        },
+        {
+          "name": "lock_release_ledger_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "93d53c1bf105c02cf0ba82617406f6ad288ef863"
+        },
+        {
+          "name": "log_watchers.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "20b7f911ae186743cac01c6c021ec8e202117445"
+        },
+        {
+          "name": "log_watchers_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1b7ca481507accd84c50c351260524f88f7066a6"
+        },
+        {
+          "name": "logs.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b3cfd9bff7495cb8768887989d61940e10f0e72a"
+        },
+        {
+          "name": "logs_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "e878104f44e330aac642327001cf207a479ab5e9"
+        },
+        {
+          "name": "loopback_port_owner.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "f2ce9f8f7f4b98c90198f745a8538f8bc3ce5d75"
+        },
+        {
+          "name": "lsp_auto_register.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "d8095b711f711c1645fc0076cb67d01d96d5fe48"
+        },
+        {
+          "name": "lsp_auto_register_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0e3d4fc5af82ee3f7f607ffd3d40f2cb1c43797f"
+        },
+        {
+          "name": "lsp_client_router.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "f3dca55eaa74eebf3941b464d8cf80775219410a"
+        },
+        {
+          "name": "lsp_client_router_multilayer_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "d35d767b8ed48c2a56661b4582ce55edb92afd42"
+        },
+        {
+          "name": "lsp_client_router_plan_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "d787be497331d84a22a50666a84cf41fc1957092"
+        },
+        {
+          "name": "lsp_client_router_readback_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "6b26ab2a088624e7503d8d01ea10b9fd13d8c359"
+        },
+        {
+          "name": "lsp_client_router_snapshot.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "9024d970e3536141f52fb8bb3c3659f052aac3f1"
+        },
+        {
+          "name": "lsp_client_router_snapshot_legacy_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "09c29e9b6639b386a864b2ec467bb236f0d39f6a"
+        },
+        {
+          "name": "lsp_client_router_snapshot_review_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "41681c353607488844f27412ac6fd712623881fd"
+        },
+        {
+          "name": "lsp_client_router_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "77853d63c15309010bf8644bccd720aef69e3f0e"
+        },
+        {
+          "name": "lsp_inherited_classify_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0e565becf18d094a867d7fc702584a5005f6b2b1"
+        },
+        {
+          "name": "lsp_router_readiness.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0236d0ca9ff7306088cabb1732ba33822662ad3d"
+        },
+        {
+          "name": "lsp_routing",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "76fbfd6ed611e2897bf73453c9f134f0a031efe2"
+        },
+        {
+          "name": "lsp_trusted_roots.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "7719ab3059e944a6d0e2031d55569861cf55914c"
+        },
+        {
+          "name": "lsp_trusted_roots_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1f705c7a978c09952f80693da421860f63d57fb3"
+        },
+        {
+          "name": "main_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0aebe605b377efd27cbcf8b57d4c417b151ce298"
+        },
+        {
+          "name": "managed_backend_install.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1f5130993cddd5f2e1fd7c1697e5f51c1048cc6c"
+        },
+        {
+          "name": "managed_entries.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "2725a0233334b634cd69ab8dc61b1373da12d380"
+        },
+        {
+          "name": "managed_entries_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "821c745ee495533b042e90c13c7ffd465cfe4a2f"
+        },
+        {
+          "name": "managed_registration_backup_io.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "f9d2c9fbc4ca7284c0c1d52ee97f773324221f5f"
+        },
+        {
+          "name": "managed_registration_backup_io_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "584b405faa8458b35f38a3de7f699900eccb2684"
+        },
+        {
+          "name": "managed_registration_core_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "846eec7a3aba592c41b7c7bb7c7d6d2419e82191"
+        },
+        {
+          "name": "managed_registration_install.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "e72be335ae913501497cc6558093bfda57225786"
+        },
+        {
+          "name": "managed_registration_install_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b1e96f5be2eecdadb4f7744afbe6dc13b48dcdd7"
+        },
+        {
+          "name": "managed_registration_journal.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "a7d844dd55237dca9ba6c922976869ee8b1b77f5"
+        },
+        {
+          "name": "managed_registration_legacy_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "83478761836435e0ad6ff2cfd5df23257afbd053"
+        },
+        {
+          "name": "managed_registration_projection.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "39e47327e212a41bceb6fe39ce0458e7a68dc3d1"
+        },
+        {
+          "name": "managed_registration_reconciler.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "97889616830b14ed3a9d4409539e186604eaa25a"
+        },
+        {
+          "name": "managed_registration_reconciler_backup_fault_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c3f4855216efe335aec9c184c94671f8f3a44b4b"
+        },
+        {
+          "name": "managed_registration_resolver.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "80be749c3f7a8e56c1a2df6bb386cd88be98fc0b"
+        },
+        {
+          "name": "managed_registration_runtime.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "83d5dc6ee91000e973b244a0c1696e7aad9aa057"
+        },
+        {
+          "name": "managed_registration_runtime_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "8c359735663293eac71d1762b67dd97aacbd6b2d"
+        },
+        {
+          "name": "managed_registration_synthetic_receiving_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "8c5fef963fd26cc9d2672e63dac9da320776378e"
+        },
+        {
+          "name": "managed_registration_types.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "6dc63d56294953b08ed03c1465bda86ff2fa0f86"
+        },
+        {
+          "name": "managed_registration_v2_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "320b28788e5a87fe13ed6e4ebfdc1c46b980ebff"
+        },
+        {
+          "name": "manifest.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "25f68c1bccdf99cebd8411528faff11d6cd5f084"
+        },
+        {
+          "name": "manifest_canonical_root_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1f8905d50d0460b107c0db59d1c1f0a749e82659"
+        },
+        {
+          "name": "manifest_hash.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "7816332469ca953dc7f7f4460bd6410a1d675e73"
+        },
+        {
+          "name": "manifest_hash_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "ed6f8a53129bae610bc1051c7830d38102e18e0a"
+        },
+        {
+          "name": "manifest_lsp_lookup.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "14032f5e6303a751ffae6a7a77b35ef614ef7f55"
+        },
+        {
+          "name": "manifest_lsp_lookup_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "d4871371a7b45520c5bdf8ee5d1d641b361861e4"
+        },
+        {
+          "name": "manifest_restore.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0beef30532946086d9ac1ed5cfada808ecd25b7a"
+        },
+        {
+          "name": "manifest_restore_other.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "3a3d6a66ce4d6910653e39ee74096347b05586a3"
+        },
+        {
+          "name": "manifest_restore_windows.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "3a04d3f87701fac89375d829a006e41c8b17f3b7"
+        },
+        {
+          "name": "manifest_restore_windows_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "54bbb638a221d8fc9a9267c406237ee3a37faa40"
+        },
+        {
+          "name": "manifest_source.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "661583a691d72b3de37b5d8564999383d20fa9af"
+        },
+        {
+          "name": "manifest_source_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c07dcae3efc05b9336f104397f750e8d783c4a92"
+        },
+        {
+          "name": "manifest_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "57e87eeabe09a8f31e8f32bfac4260380a139879"
+        },
+        {
+          "name": "manifest_test_remote.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "f4f9123e280cb67e28d589a19a156815fc5c606c"
+        },
+        {
+          "name": "manifest_test_remote_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "f95462ebd0846ff161e53ab5b3d3b821239e8d7c"
+        },
+        {
+          "name": "manifest_test_remote_testhook.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "ddd5c8f9b032652f38211f7dd3bc49d43e65cfe4"
+        },
+        {
+          "name": "manifest_validation_modes_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "cf7826cb3a15c7ed6f7325b306a86eaab614565e"
+        },
+        {
+          "name": "marketplace_cache.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "ec219eaf5de4d053e6989677731da521d7f33402"
+        },
+        {
+          "name": "marketplace_cache_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "04039c71bbf8faa5a5c55272e6c12cd18869e10f"
+        },
+        {
+          "name": "marketplace_catalog.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "f2fa21b9050907ff45f8ed7b87c375a800c2f444"
+        },
+        {
+          "name": "marketplace_catalog_platform_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "508ea50ed1252ec237f08e79c9ed6e7d2717efa2"
+        },
+        {
+          "name": "marketplace_catalog_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "40481e6dee5c5006f743e5353e156596127e0cd0"
+        },
+        {
+          "name": "marketplace_catalog_vendored_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b71fa6597be808067b22a738c60b6d42435e4010"
+        },
+        {
+          "name": "marketplace_docs_only_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "cbf3e4fb9eab7baa4a8eb4b0339ffa1e06af4071"
+        },
+        {
+          "name": "marketplace_generate.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "22d366ada852b81ebc41dd84ebaa444dc41fa310"
+        },
+        {
+          "name": "marketplace_generate_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "038c9ebdabee21752a431bff47e8b032d885f16f"
+        },
+        {
+          "name": "marketplace_generate_vendored_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "d56aecb6cc45e8694dda3f8e71fb6e67e59fd189"
+        },
+        {
+          "name": "marketplace_http.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "34a3dcef3a8c58bc57bbbafe55c44f9b888e1e07"
+        },
+        {
+          "name": "marketplace_http_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "40593b4419dc6c779f3707dfeda765d2d4e0126b"
+        },
+        {
+          "name": "marketplace_safety.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "ba7eafd15a0fd7d9d4ae16b399d48bcb1fd21d0c"
+        },
+        {
+          "name": "marketplace_testhook.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "4b83be25de319db477feaf23239f31bd34f19bd6"
+        },
+        {
+          "name": "marketplace_tier1_catalog_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0a7cdd53e6c2f580fd9223dfe2c6d2440a981d50"
+        },
+        {
+          "name": "matching_process_context_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "a772c402a0477275872072a39187a7924b276ab3"
+        },
+        {
+          "name": "mcp_front_port.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "e380b9fc3a9d2bebadb5aebb7e56fb614120c1fe"
+        },
+        {
+          "name": "mcp_front_port_gui_visibility_pr588_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1e728ff2c3d69ac43e5b7af21721e54dd466ff69"
+        },
+        {
+          "name": "mcp_front_port_ownership.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "9ec9fa1e8b843e340e90e025024fd37ca8446af3"
+        },
+        {
+          "name": "mcp_front_port_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "93a40a079964170bc2f68760de635bf9e7ead521"
+        },
+        {
+          "name": "mcp_front_routes.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "7e29d65920a4aa5d2295814c2f83113b13389610"
+        },
+        {
+          "name": "mcp_front_routes_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "d8815f23a90cdd63be4403d0a4e55796f24a0110"
+        },
+        {
+          "name": "mcp_front_routing_target.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "dfc886f56a45fd74d8947e63ae8f48f78fe51408"
+        },
+        {
+          "name": "mcp_front_routing_target_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "6f705ee56355c3129f6997e8fd5efe5447380e90"
+        },
+        {
+          "name": "mcp_probe_session_lifecycle.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "8d99be9d504b5f1c1ae20ea84c9f3c42ac4d1d4e"
+        },
+        {
+          "name": "mcp_probe_session_lifecycle_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "eaec0a6d0b6dd122afafeddeca4a88d488faac17"
+        },
+        {
+          "name": "mcp_readiness.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "f5649ed3c7ed1cf65ef93ac0ae114b910d5f69e7"
+        },
+        {
+          "name": "mcp_readiness_host_projection_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "2f126bf0e55a27d1be89d8a755fafed97fc50eb5"
+        },
+        {
+          "name": "mcp_readiness_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "887aa51d4a08b92f98a161d84260c3bae25ca42d"
+        },
+        {
+          "name": "membership.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "d0f8c58b05a9d4ca765f4382c711f83e67fefad5"
+        },
+        {
+          "name": "membership_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "11ec3b23bea67ee0bb33974fa9164e9333965969"
+        },
+        {
+          "name": "migrate.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "e6d6318e2dd5e2092e587b66b09c0cb0043b1eb3"
+        },
+        {
+          "name": "migrate_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "22afe9ce78c6b6a3005dd699c3379830b72e1e2e"
+        },
+        {
+          "name": "mimocode_inherited_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "091ea09c7eb13f076e0bf4cc822dee7804f49efe"
+        },
+        {
+          "name": "mimocode_pr420_r16_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c0fd84fbe5e9d5f59c6d1d335e9da9f8b7165129"
+        },
+        {
+          "name": "mimocode_pr420_r17_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "582f58593a314f9bf4e11c822304c58313c3d2ca"
+        },
+        {
+          "name": "mimocode_pr420_r18_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "9edc3dcc3899e9a014ae9bf20e35ae0c2a83179a"
+        },
+        {
+          "name": "mimocode_presence_postprobe_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "d825d6367e78a7ba5c30c04f685b656bff14d895"
+        },
+        {
+          "name": "mimocode_register_parentdir_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0fd1d47a6b2adb3a06fe1d07bd92e687c4a577b1"
+        },
+        {
+          "name": "netsh_no_console_windows_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "613dd65feab5c5079f75dd9978de952b8d55e21a"
+        },
+        {
+          "name": "no_client_config_contract_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "572a5ffb354a0961e3f9dde692e2ef946fb09bf3"
+        },
+        {
+          "name": "paper_search_catalog_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "751bded61296481232d9ac1c0e88424e6ba6f40b"
+        },
+        {
+          "name": "phase_f_lifecycle_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1f8384abbed40071f9d91570ba5ae9c6e47765a7"
+        },
+        {
+          "name": "port_alloc.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "f5c4609dbef7e4a323955d629cfe5410ce7a677d"
+        },
+        {
+          "name": "port_alloc_excluded_other.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "86062fe56385c2df5f8c382169cc1a66ba7c5f96"
+        },
+        {
+          "name": "port_alloc_excluded_windows.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "5214ec62b6855dc78ce552b0b9ad3358eabc176c"
+        },
+        {
+          "name": "port_alloc_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "4702b0121c3264df3190e18171d9ac2ca4cac6eb"
+        },
+        {
+          "name": "port_alloc_windows_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b27549bf7b0b99ba2aff82ca6037dea839050319"
+        },
+        {
+          "name": "port_bind_refused_other.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "32f71a691bc4e76e709e96c76c591071c29a399a"
+        },
+        {
+          "name": "port_bind_refused_windows.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1f622e8aba85c56c8b61bf9389e4c269f88982fe"
+        },
+        {
+          "name": "port_kill_guard_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "84867fdc87aa4097a856fb9e5b79020786903d84"
+        },
+        {
+          "name": "pr588_current_findings_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "e98e60f8917cae25fa178322bc19187f9b641a44"
+        },
+        {
+          "name": "process_alive_unix.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "633cac4ca1af601daabfc767ca9a3ca607ea7b70"
+        },
+        {
+          "name": "process_alive_windows.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0e97ef61b08c70a4a3f132973ed8182fab6388d2"
+        },
+        {
+          "name": "process_owner_sid.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c8f5c7cb24281098d70af1d12000ee9670afc9d4"
+        },
+        {
+          "name": "process_owner_sid_other.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "d248bf7da9f48d00b82d2fc050ab5eb528fdee8a"
+        },
+        {
+          "name": "process_owner_sid_testhelper_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "66fb3de0479e059b4286473d82b9b79680f9c600"
+        },
+        {
+          "name": "process_owner_sid_windows.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "2626bf6f1b4221cf019fce5c73adb1ce43ee24d3"
+        },
+        {
+          "name": "process_probe_exec.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "7169aec764067aa63bee52fa47466ea579f92cd5"
+        },
+        {
+          "name": "process_probe_exec_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0319efc5912bf2b5aa1c3fcecc5388835700cab8"
+        },
+        {
+          "name": "processes.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "01452ca00998eb941d6bafdfd03c0593bb22c853"
+        },
+        {
+          "name": "processes_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "776c052adecd575a0dae4080e8ac7dd953e903cb"
+        },
+        {
+          "name": "project_claude_local.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1411c619c76e93c1302c2729a361d19b455ed2a2"
+        },
+        {
+          "name": "project_claude_local_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "75657c44fdf2744ea8cd8d4135a23d2abcdc1f28"
+        },
+        {
+          "name": "project_client_attachment_capsule.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "3c7d9b57f9715345bfc16e3fa9f24bc030f0e770"
+        },
+        {
+          "name": "project_client_attachment_install.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0e1c7550201a3b8d9b5d2ae8dd5e080fc0d59450"
+        },
+        {
+          "name": "project_client_attachment_plan.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "3af4f749c3224e97ea9b56c4ae5d066d3efc8bf9"
+        },
+        {
+          "name": "project_client_attachment_rollback.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "8e6679f4d9e3c7a26692357ec37cf8929a6a2ea6"
+        },
+        {
+          "name": "project_codex_adapter_composition_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "79d80031a708238ae26e41c91cbc557265ffe6d5"
+        },
+        {
+          "name": "project_service.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "e992a8c87e3525f67266a8322fd7febf51543cd9"
+        },
+        {
+          "name": "project_service_provider.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "74a41620fda42f57762cf312cf8c6373638133c0"
+        },
+        {
+          "name": "provider_admission_no_spawn_review_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "dabba1eb72d82670acd4579cdd9cbfadf47b7145"
+        },
+        {
+          "name": "provider_cleanup_resume_review_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "a8eb3e9eeb78697a93cad95dedbad8a94b3ba864"
+        },
+        {
+          "name": "provider_extra_ownership_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "5a61a2dde5c389f5cdfd61e9ba8c364238ae50d9"
+        },
+        {
+          "name": "provider_generation_audit_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "eb65e133c815c5318033cff99c7ce1d63e88929b"
+        },
+        {
+          "name": "provider_install_admission_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "121210c8ff10d5424f3d1e26e72622ca2334b43e"
+        },
+        {
+          "name": "provider_install_phase.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "18978b356cd0752678b7da9c7b732d34b8229176"
+        },
+        {
+          "name": "provider_install_phase_claim_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "a127bb268a5e954d8e6681c82c7370af9ae7210b"
+        },
+        {
+          "name": "provider_install_phase_restore_gate_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b7ee3dbe029033d5130b980dca7d9ffd7d6d42e2"
+        },
+        {
+          "name": "provider_install_rollback_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "d6256f156791b5f1093dde899ffef5e4e3f86a68"
+        },
+        {
+          "name": "provider_inventory_lock_review_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "035f20f2ccb18dd3f26798f152783122a8632acb"
+        },
+        {
+          "name": "provider_lease_suffix_review_windows_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "2dccc1ccc5aba3d5ca154fc2bd85fb647f560a49"
+        },
+        {
+          "name": "provider_legacy_ownership_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c2a203905da2ef4f35343b5884e640d8b2693782"
+        },
+        {
+          "name": "provider_legacy_recovery_runtime.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "e41bf4781b91cb08deaa539259a257a9aa4c282d"
+        },
+        {
+          "name": "provider_markerless_history_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "782e2fa9b4c97a6cae4adfe29ad47509f724ae68"
+        },
+        {
+          "name": "provider_provenance_cleanup_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "6b7212df95900ce095db735a64455cf4ee571e4f"
+        },
+        {
+          "name": "provider_recovery_audit_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "854b115e82b4c8f0667159a905f8b010c475db06"
+        },
+        {
+          "name": "provider_recovery_boundary_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "80a1188739004e79ca0a0a6913b390b7f6b97443"
+        },
+        {
+          "name": "provider_recovery_routing.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b7716af0d3e37909ca3edb75025b059eada79756"
+        },
+        {
+          "name": "provider_restore_client_guard.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "6ddfcc6e6c2fddfc73e62cda4966a9540e0ee7cf"
+        },
+        {
+          "name": "provider_restore_client_race_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "a50f44ee2450175069a4e0fc3169aa6869faab72"
+        },
+        {
+          "name": "provider_supervisor_generation.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c3e9c4b9551c08d1eb681b00827ddba5e36e555f"
+        },
+        {
+          "name": "provider_supervisor_generation_stop_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "82bcc1dcb7b8e907330ccbb3162f3e5e62a35679"
+        },
+        {
+          "name": "prune_tasks_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "9569cb0158d7051788bf47e63cbc352ef84cfd35"
+        },
+        {
+          "name": "prune_workspace.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b80b37fd15d43c91c7f692729e58acbd61b82b89"
+        },
+        {
+          "name": "prune_workspace_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "7f336d3af3d3c5bad65a400ea91f88136641a3cc"
+        },
+        {
+          "name": "r33_lane_a_fixes_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "2d7670154b45db59c889564f6494d743b360f406"
+        },
+        {
+          "name": "r34_serena_teardown_owner_probe_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "06667f8df38ac2e38fb855daaa0dd309c8cbed7c"
+        },
+        {
+          "name": "r36_lane_a2_fixes_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b890390163b004386f95331d65ca0da4b5968f5b"
+        },
+        {
+          "name": "readiness.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "14ed40e1a809a5fa0b86db8c1f92fd4356cbf97c"
+        },
+        {
+          "name": "readiness_budget_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "d31e841971ac834c268eee40909d7e9563127861"
+        },
+        {
+          "name": "readiness_command.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "f69c94b2ddd81a33363af9aef926decc64d36819"
+        },
+        {
+          "name": "readiness_command_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1ccfcd009243c08690a274a395a9443a36cbeea9"
+        },
+        {
+          "name": "readiness_consumers.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "872905d73ca4522cdc2568debe8f540d99958d87"
+        },
+        {
+          "name": "readiness_consumers_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "3c7fe5859f8c71580a42aeca6849fae83f4f5c71"
+        },
+        {
+          "name": "readiness_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "486a77a2a90e3909f05d25b023f5de94a77e40ac"
+        },
+        {
+          "name": "readiness_v1.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "53a4a8cf7c265f1ae13db15678693aefa12ee7c2"
+        },
+        {
+          "name": "readiness_v1_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1498f8b74c4ec3ee3a9abef31711be825a65be9f"
+        },
+        {
+          "name": "readiness_wire_v1.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "fe553ed2724951cd95bfa0b13b1ac9a1bc17f500"
+        },
+        {
+          "name": "reallocate_dynamic_pool.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0c0837c33c162a3792d56f83405156dd5299da48"
+        },
+        {
+          "name": "reallocate_dynamic_pool_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0710583d328a5dd0a9f26a0f2fe38acc04e86662"
+        },
+        {
+          "name": "register.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "e8383d2219a9a9ef1b46100031da307acb922da2"
+        },
+        {
+          "name": "register_pr425_followup_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c5d5a1b2f7c51c7ac5519f8f30c482849f2a6534"
+        },
+        {
+          "name": "register_supervisor.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1153277060ce2745a15c3c511d62759bc687dce7"
+        },
+        {
+          "name": "register_supervisor_lsp_orphan_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "8ba18c46364d061fe231247834ac54f2605a09a7"
+        },
+        {
+          "name": "register_supervisor_rollback_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "403b9735f81a49bf273a993ca9244b7f85c81f4a"
+        },
+        {
+          "name": "register_supervisor_unregister_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "a46ffad1cd8961680ba366df5e0e9029ad01e188"
+        },
+        {
+          "name": "register_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "abbc61e9b69c45a266b489f7044666392b6aac5d"
+        },
+        {
+          "name": "register_transaction.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "3abda1d58de46dd0a20f86ebf6b4289aa8b1e2d4"
+        },
+        {
+          "name": "register_transaction_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "d42d8fccab411b593eb9d4471d2c2b8c31b812f7"
+        },
+        {
+          "name": "registration_diagnostics.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "3b850c4ae355433f5c173264b6bfd0174376e94b"
+        },
+        {
+          "name": "registration_diagnostics_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "3437ab24c24c5e552f6ddc502718bc88793d55a0"
+        },
+        {
+          "name": "remote_http_matrix.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "a570cdd420a0b22ea761dfbce6032a71f236d92d"
+        },
+        {
+          "name": "remote_http_mimocode_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "259301646f1946d6edc6d8423446a5d8a5d0b003"
+        },
+        {
+          "name": "remote_http_secret_host_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "99c240fd296b21f90d8f26c71cacc99c4941f2af"
+        },
+        {
+          "name": "remote_http_secret_url.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "4781423cbf37ef2ea08f49f99eca285e46a501d1"
+        },
+        {
+          "name": "required_secret_gate_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "5c3e99cfabdc09983f7136979be3f739af761800"
+        },
+        {
+          "name": "restart_supervisor.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "5defab6b30027f417cfa0fe44ffc0075ca1b3cda"
+        },
+        {
+          "name": "restart_supervisor_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "26c61a76c1cc8c45f6c2c39876665f5c47801021"
+        },
+        {
+          "name": "retained_task_material_custody_windows_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "6678cb3847836d851dea000a4c78e535b5ffab25"
+        },
+        {
+          "name": "retained_task_material_windows.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "72373b617a88152f9fd4c095d6f5a75bcef0833a"
+        },
+        {
+          "name": "retained_task_material_windows_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "dc8d2745c7ab0b5b5a448d9e008a5498322d2977"
+        },
+        {
+          "name": "retry.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "10333254714d2989cc4e2e36dd94709a83142213"
+        },
+        {
+          "name": "retry_classifier.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "ae32eacec96fd5be03f920bd207bbea98787fcc4"
+        },
+        {
+          "name": "retry_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "263331768f2ab650b7b0450f1ac103722db665ea"
+        },
+        {
+          "name": "route_readonly_sink.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "e5aa6416fc52f9f87ded96e63321f214258c0182"
+        },
+        {
+          "name": "runtime_product_interlock.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "8f48b13e87ce71138904f6b1db111e385ee9be87"
+        },
+        {
+          "name": "runtime_product_interlock_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "6cda166a7d8a0fc53829873bc585d441475a6b43"
+        },
+        {
+          "name": "scan.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "2aee477345f85dc55a24dc76f088631b5ac41466"
+        },
+        {
+          "name": "scan_antidrift.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0507b93bdd0f9d3924626aab4c8465b714fffb56"
+        },
+        {
+          "name": "scan_antidrift_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "d972f23dbc80e8709461d3694e32ef261e44a7e3"
+        },
+        {
+          "name": "scan_extract_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "de50dedeccda6ec80e7a4f42737454e698bb1fd3"
+        },
+        {
+          "name": "scan_jsonc_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "6e4ad4eb64103e0e25d8acceb789c6c510a17546"
+        },
+        {
+          "name": "scan_readiness.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "7a05e3aea5c816fee8f56e7ea73d70008cf86560"
+        },
+        {
+          "name": "scan_readiness_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "2e17c72867caacd958e39ec516ff816a4e88c2f9"
+        },
+        {
+          "name": "scan_registry_drift_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "ffdc420256aea3205c68d0cd9a09be7b478f3b9e"
+        },
+        {
+          "name": "scan_shadow_notification.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "e1612b13348d3f56bf32a29daf5c2f599fcc8318"
+        },
+        {
+          "name": "scan_shadow_notification_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "4cdcc615ff523cdbf08a846fa426cd359c504e20"
+        },
+        {
+          "name": "scan_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "494781fe2edecf5178717290c088dc1dc64396ee"
+        },
+        {
+          "name": "schedule_parser.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1467c0d65e311fb91a589bfd2376d1df37745d11"
+        },
+        {
+          "name": "schedule_parser_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b5d839b7fea70ae6fbba8217c827c40d016d581b"
+        },
+        {
+          "name": "scheduler_mgmt.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "e1b4e4a1d48185bd27ebc4defedab338dff54cfb"
+        },
+        {
+          "name": "scheduler_mgmt_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "715c9920805c5e18c56500fc4633a210e4e0133b"
+        },
+        {
+          "name": "scheduler_mgmt_validation_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "dee982a2006cb6a78f8ba932ef8a79ee1e85e62f"
+        },
+        {
+          "name": "scheduler_swap.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "91f6808364b974a8260abeb6da4223d519c66ed9"
+        },
+        {
+          "name": "scheduler_swap_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "840e736a7fc239107d370e24533ea066ce7aa150"
+        },
+        {
+          "name": "secrets.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "4350c30f166022f097fa44348fd8a12f8f7f5900"
+        },
+        {
+          "name": "secrets_init_recovery.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "39caf9cc5d2a0162ac6b0ca5df73e0af3bb6e56d"
+        },
+        {
+          "name": "secrets_init_recovery_directory_posix.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "94a9de7b3ace528a6a22990b4cf9b2dfc36ff8a3"
+        },
+        {
+          "name": "secrets_init_recovery_directory_windows.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "16c17b7daa08ad513549a3677fee670c2fc01300"
+        },
+        {
+          "name": "secrets_init_recovery_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "90b596965456187271d6092596fa3dd037397bae"
+        },
+        {
+          "name": "secrets_placeholder.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "264aa060c61fe1b036ea5c8dcc05a75ce380901d"
+        },
+        {
+          "name": "secrets_placeholder_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "60b8c0934fd25fd22e34301480328cdc7ae96260"
+        },
+        {
+          "name": "secrets_scan.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "bd2f4abe983fd1664e0fbe89f3e5e2bcdf2b9dd3"
+        },
+        {
+          "name": "secrets_scan_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1f20104b73c91dc9c01466188491efbd3403c716"
+        },
+        {
+          "name": "secrets_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "2454c53a777b727d386c7a28ccd886e9d2b0d9d9"
+        },
+        {
+          "name": "secure_create_client_config.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "d8b44268f26e615d98c7bfef63b3691fa8118e38"
+        },
+        {
+          "name": "secure_create_client_config_parent.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "f3f04b11ce6bbcaef13c05f0496c0d0df49b150f"
+        },
+        {
+          "name": "secure_create_client_config_parent_posix.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "678065e8d9db7211451801151bd4848d11862d5f"
+        },
+        {
+          "name": "secure_create_client_config_parent_posix_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1590e3d6eaa67f1c356db86e7530400fe3104089"
+        },
+        {
+          "name": "secure_create_client_config_parent_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "68a94d868f92a6c5aa30dd92e5574b3dcbbe5bac"
+        },
+        {
+          "name": "secure_create_client_config_parent_windows.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c2452d7bb184b6bce95ff5582a53fd462c55bd8e"
+        },
+        {
+          "name": "secure_create_client_config_parent_windows_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "83ab63a6a38f7f3bbe3a35c114779b515e553ec5"
+        },
+        {
+          "name": "secure_create_client_config_posix.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "598d38f783afebacb166b1cefeb37380a1aaff3d"
+        },
+        {
+          "name": "secure_create_client_config_windows.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c59902ef324c8493f640304791362b46ef663fcb"
+        },
+        {
+          "name": "secure_create_parent_anywhere.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0660daf691b87ee9cf4962032649fa261adecc6d"
+        },
+        {
+          "name": "secure_create_parent_anywhere_posix.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "885439b8b324bb2b3021c94d58aaf1b42b5654ee"
+        },
+        {
+          "name": "secure_create_parent_anywhere_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "bf2c1b2a17e89b6e4079b3a04dcf5df7c0690c13"
+        },
+        {
+          "name": "secure_create_parent_anywhere_windows.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "ca778abafbe92077e9ad37fb5b166ef3213d4f4b"
+        },
+        {
+          "name": "secure_create_parent_anywhere_windows_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "02d7bcb10f39a92507b9e189b01a36e45f97ae47"
+        },
+        {
+          "name": "secure_write_client_config.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "131fbd4c3e0b77f58f8e0b1f6bd629f702e5fdea"
+        },
+        {
+          "name": "secure_write_client_config_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "8502154d40b0c184bc9c878ded717fed3b831550"
+        },
+        {
+          "name": "secure_write_concurrent_race_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "9cb2da9ba443f73c91fecd8e1b5a12a12a136c9e"
+        },
+        {
+          "name": "secure_write_counters_aftag.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c55aab4638e4e98e48f77d703db6878667146e0b"
+        },
+        {
+          "name": "secure_write_counters_prod.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c5d777dacfa52283299364e1b34a485ea12c0788"
+        },
+        {
+          "name": "secure_write_posix.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "45efc023d7032787990875d33fb5ba2a0da1e68c"
+        },
+        {
+          "name": "secure_write_post_rename_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "3d32702f86cb887b00faa838a4af42c1313cbb03"
+        },
+        {
+          "name": "secure_write_post_rename_windows_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "8149f858e5f59dfc48583099a9af75db13f33e2e"
+        },
+        {
+          "name": "secure_write_windows.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "9459cd42d6389b28c14dfd86727eef493f6aa69f"
+        },
+        {
+          "name": "secure_write_windows_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "bbad5d66efcef5f37ebcf261d569d271722fac02"
+        },
+        {
+          "name": "serena_auto_register.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "99487b5ad246d404ac2eef4dcd7fc28959299a10"
+        },
+        {
+          "name": "serena_auto_register_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "433d56c0ca2907c5db1df1f4bcfc432ee8fe4144"
+        },
+        {
+          "name": "serena_build_environment.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "35af40886d457d10e7de63edec99b11262a0006c"
+        },
+        {
+          "name": "serena_build_environment_source.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "dac996afbb422ec9d97eff7cc9710853c314a39f"
+        },
+        {
+          "name": "serena_client_reconcile.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "7c76b7a48d2942801fca1fe18c916e24cb6d4a0b"
+        },
+        {
+          "name": "serena_client_reconcile_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "e6b76597618866a01e05331b2c72d47512d53c36"
+        },
+        {
+          "name": "serena_cold_publication.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c469b75b85f4cc1fc00663b66c4979573910ce79"
+        },
+        {
+          "name": "serena_cold_publication_read.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "001036e2eda8ad8f7bd164be0682bda896f4db7a"
+        },
+        {
+          "name": "serena_consumer_coordinator.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b39982a3e993bf518f9a442113d1ff8bf08e2178"
+        },
+        {
+          "name": "serena_consumer_environment.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "89e3bf40b0d94a7e62a430db98d659c07c2ed206"
+        },
+        {
+          "name": "serena_consumer_invocation.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "31468a609d5fa8d7f71eb2679501f8cde91ca899"
+        },
+        {
+          "name": "serena_direct_url.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c1347e6eadf34ca28cfb564bb03a984fb5d2625b"
+        },
+        {
+          "name": "serena_direct_url_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "58ac1c1b90c1f367ed05f28201aba2a87b99077f"
+        },
+        {
+          "name": "serena_dynamic_pool.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b7d7d0561977ac596c8a943b4556a377cd907d41"
+        },
+        {
+          "name": "serena_dynamic_pool_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "f9a0e7381da53aeb9ca24590f2b868f7f2d0be12"
+        },
+        {
+          "name": "serena_idle_shutdown.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "a33bc787835449e49cd5770c68b857ef75babc38"
+        },
+        {
+          "name": "serena_idle_shutdown_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "d11899f5b225520dea4a593d9d7b966f5d1e039e"
+        },
+        {
+          "name": "serena_intent_repair.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "da1deebec53810322af7a385656c2abfbb244ab6"
+        },
+        {
+          "name": "serena_intent_repair_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0aba0c2dc2ac8c3fc6c60d91684e48d33c4ce7ab"
+        },
+        {
+          "name": "serena_marker_read.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "eb292db6a3048317cc69f0662038dd3e48ab08c2"
+        },
+        {
+          "name": "serena_owned_tree.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c69b1943fd64c2459038e43cca0d36db1b6e79ed"
+        },
+        {
+          "name": "serena_owned_tree_streams.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "adf20bb2e83f19c964287b591271572203606812"
+        },
+        {
+          "name": "serena_owned_tree_unsupported.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "6d3c1a035ab8ea47b29c9e0c271f375b066e0731"
+        },
+        {
+          "name": "serena_owned_tree_windows.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "6d4a2e8982654c10132cb3e0c863e5acc73cb358"
+        },
+        {
+          "name": "serena_package_namespace_identity.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "41f84b329809575744e3963b0348c8921719f476"
+        },
+        {
+          "name": "serena_parsed_intent_observed.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "f5f1175ccc93f6f95d973ce82db47e56089879fd"
+        },
+        {
+          "name": "serena_parsed_preparation.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "7b6d33b2ed30ffbe1b4736a9d0947fb8f02d7f0b"
+        },
+        {
+          "name": "serena_parsed_preparation_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "a7910e133ebf218ce73a6274f1d06785d221c7a3"
+        },
+        {
+          "name": "serena_parsed_scope_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "cb494dda4524ab6044e66489579209c6df870988"
+        },
+        {
+          "name": "serena_pending_removal_lease_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "e514c96b228801d81fd74c8fd90f77ab0b832026"
+        },
+        {
+          "name": "serena_port_owner_linux.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "7afafd89305c26a37eb07c17697097cb014d22ca"
+        },
+        {
+          "name": "serena_port_owner_linux_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "3d9772852f62f1ee8b904e04dc23c1632f3586f5"
+        },
+        {
+          "name": "serena_port_owner_other.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "68cb23f6f6e978efce3fc15fd0a2e2c4b05ef764"
+        },
+        {
+          "name": "serena_port_owner_windows.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0d9bb4cd62ddd9ec1ddaa123828a893065da2476"
+        },
+        {
+          "name": "serena_preparation_assembly.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "740539f6d7c5912751c03ee82f48c44ec6d8efa4"
+        },
+        {
+          "name": "serena_preparation_close.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "f5704d605927c3330f67da17ee1b200124ec713f"
+        },
+        {
+          "name": "serena_preparation_context_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "d74e7baf631a5232c2f750b9262ee578a1129747"
+        },
+        {
+          "name": "serena_preparation_ids.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "6059efd85522be101bba9e4ebf003c22e21d2430"
+        },
+        {
+          "name": "serena_preparation_intent_metadata.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "53e36721a7ccc5dd4181ec184ca8674ea5b05540"
+        },
+        {
+          "name": "serena_preparation_operation.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "feb19bf0beffc67009fca1d6a4d8abf3e89e1529"
+        },
+        {
+          "name": "serena_preparation_policy.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0c24f69be5a2e80ffb5f2c10643c138b6e5e4222"
+        },
+        {
+          "name": "serena_preparation_policy_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "7ab986cc7ac7bb5a49ca8fcf2a2a46ecb6098222"
+        },
+        {
+          "name": "serena_prepared_acquisition.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "3cb72448d854ebd76f79647d54d35a8c70fe7733"
+        },
+        {
+          "name": "serena_prepared_consumer.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1a806b399dc9a6be1ad50a756ef1f2e65a05f3ee"
+        },
+        {
+          "name": "serena_prepared_consumer_ticket.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c8984d40a2591e84489d0939dcca2cb16232701c"
+        },
+        {
+          "name": "serena_prepared_effects.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "05eff3480bbf929f7b9eace482cb3cd52f5acfa9"
+        },
+        {
+          "name": "serena_prepared_execution.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c471c34f910195bc1ceec5e6fa0db5a6299f7a39"
+        },
+        {
+          "name": "serena_prepared_file_unsupported.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "58fffea91b00a37c9e881446fef1c083d7322227"
+        },
+        {
+          "name": "serena_prepared_file_windows.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "9b7fbd1270420a05ad1e2e825ff0291192d722d1"
+        },
+        {
+          "name": "serena_prepared_inputs.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "8c5e13ae17037761d42be026dc0991a62be17ca1"
+        },
+        {
+          "name": "serena_prepared_install_effects.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1cb841f32af85f0367fd7ae5f6b6c3e3500baec0"
+        },
+        {
+          "name": "serena_prepared_install_materialize.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "6a0c7b5348f6be01d5d9ebb07ac2e2a3be2a8c87"
+        },
+        {
+          "name": "serena_prepared_intent_binding.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "667c03c3a9bab889c7e50bd2fda4d9286c81aee2"
+        },
+        {
+          "name": "serena_prepared_intent_binding_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "ed1d2e30b2251db5ae8bec366b45b2555fb954bf"
+        },
+        {
+          "name": "serena_prepared_intent_store.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "e3bdd96ae29f038170ecc842b5ab110eb355abac"
+        },
+        {
+          "name": "serena_prepared_intent_validation.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "5851057753c2ec486a924c42cf1b6ce76f21f195"
+        },
+        {
+          "name": "serena_prepared_launch.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c16a6c4d9d4f0bbf5dd5ad39b6143531c2bfc06f"
+        },
+        {
+          "name": "serena_prepared_materialize.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "713825c9886aaa19136e826772a4a072fafeb59d"
+        },
+        {
+          "name": "serena_prepared_metadata.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "3d7bf5594f2dfdb3c963d43b1fc4a056ec5dd725"
+        },
+        {
+          "name": "serena_prepared_metadata_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "7de7fa9622d76c646ad35e28bc19d00c7d808e98"
+        },
+        {
+          "name": "serena_prepared_publication.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "865c7b948d4f2c3fc38c562c52ce69e5ed6324ed"
+        },
+        {
+          "name": "serena_prepared_qualification.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "ff7cd293a7e64707b1c48f84ae8a87b03254e224"
+        },
+        {
+          "name": "serena_prepared_record_io.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "3cb3bd01b7c8bffee1d18eab1fbbda4ae68e03eb"
+        },
+        {
+          "name": "serena_prepared_runtime.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "da74b9d3a183204d64a420ef4c57a8bbbe625702"
+        },
+        {
+          "name": "serena_prepared_runtime_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "f4892f1a0289c5020e8c7c590f4a90f7ea850c95"
+        },
+        {
+          "name": "serena_project_schema.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "ff12c218c446855cbfb260119c8e57efd2640497"
+        },
+        {
+          "name": "serena_project_schema_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "4384af396c0ebfca742537cb611724cf2d34b6e3"
+        },
+        {
+          "name": "serena_published_generation.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "f00f37a466bdde4bc7112db2a126a683b659ef70"
+        },
+        {
+          "name": "serena_publisher_image.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b25944a782c32d724f5090b6a9902d3f77d10053"
+        },
+        {
+          "name": "serena_publisher_image_observation_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "695a129b32bb53fd70831de07ea68a26ac3c54e5"
+        },
+        {
+          "name": "serena_qualification_resources.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "fb195efd4a277155437d0a91f7beb81c1dda8cbb"
+        },
+        {
+          "name": "serena_record_namespace_unsupported.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "3fa53b26771da8041bda1ebf3601ea4ea829f734"
+        },
+        {
+          "name": "serena_record_namespace_windows.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "a2c65f7d52c7f92dfaadf5f4da791f979dcbe3a0"
+        },
+        {
+          "name": "serena_removal_fence.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "41bf1b9b8b63f65dd12c91277f24742191d6120b"
+        },
+        {
+          "name": "serena_removal_fence_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "fd42a559e850b289e37ca8d1f2d8d82d8d4993ab"
+        },
+        {
+          "name": "serena_router_url_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1a90793e13aaa58d212a914fabe983204df20acc"
+        },
+        {
+          "name": "serena_routing",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "7f67e5fa9a731a31216ab095a7a40d06d3386b92"
+        },
+        {
+          "name": "serena_tcp_rows_observed.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "d142fd7cd5636c6f307c7776963c0a8904dc09d9"
+        },
+        {
+          "name": "serena_tcp_rows_observed_other.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c0fd4f437ab1ddb5fb8e7a41e9351fa31a3c997b"
+        },
+        {
+          "name": "serena_tcp_rows_observed_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "a96e799794b5347f9bf251df80e6051be2cf0f29"
+        },
+        {
+          "name": "serena_tcp_rows_observed_windows.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "39c2e453fd8ca7d9c1bdaea567b19ab26286021e"
+        },
+        {
+          "name": "serena_workspace_projection_adapter.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "16e2e9e4d4970a20f1dda776920b8c4225d6505c"
+        },
+        {
+          "name": "serena_workspace_projection_adapter_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b4fabcd68bd7dcdd21c8e3ead6c5a4b984bb1a3f"
+        },
+        {
+          "name": "settings.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "479e82ea0d9f0a85233476be52399d9dd989f908"
+        },
+        {
+          "name": "settings_registry.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "71905a6b11406d4cd321f9daefb70998b2104de3"
+        },
+        {
+          "name": "settings_registry_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "5bd2a550a422e5b7b400c409815016a4a5f9de49"
+        },
+        {
+          "name": "settings_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "5500235f5bbcacbe935d0afa58cf9b9fe0810278"
+        },
+        {
+          "name": "sonnet_catalog_readiness_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "11d0b1975c91769d110268dbef02af634f654538"
+        },
+        {
+          "name": "sse.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1f2019d2b5c04b0d36198a445ea1691b4663e336"
+        },
+        {
+          "name": "sse_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "5efd8c85e31c74b17e37a466122b4a98bda18baf"
+        },
+        {
+          "name": "start_time_identity_probe_supported.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "f1d155dd51304a26ffb0c6fe259d5637b1cd2f06"
+        },
+        {
+          "name": "start_time_identity_probe_unsupported.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "6127e5e46e607cb7b3bb2ef5b32a7b24e5c64e9f"
+        },
+        {
+          "name": "state_dacl_repair.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "297c58567c2e1b3bdf2a55bbf31cd322b0b09eb0"
+        },
+        {
+          "name": "state_dacl_repair_chmod_linux.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "703be3a8341c38617ed9ab680ff1a1bfc31bdafb"
+        },
+        {
+          "name": "state_dacl_repair_chmod_posix.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "2471781b0e6a4d17d64e81445c82fa86e7fa96fa"
+        },
+        {
+          "name": "state_dacl_repair_linux_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "326cb0087bddfa4f0fd64b00510e99965afe80f4"
+        },
+        {
+          "name": "state_dacl_repair_posix.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "f69f66c7016a9697a2b0a35d29ff679d75f6efc2"
+        },
+        {
+          "name": "state_dacl_repair_posix_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "d4a7ba8ab1185fabdeac57a424af509e59ab282c"
+        },
+        {
+          "name": "state_dacl_repair_windows.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "a417ba6fb40a836bc9b2e15fd48023fce988af76"
+        },
+        {
+          "name": "state_dacl_repair_windows_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "503f14b9eca30193e061a2ec624bd9d263776664"
+        },
+        {
+          "name": "state_dir_locks.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "e1b7567d245ac6399545d44b9d81c3f9ae79c5c8"
+        },
+        {
+          "name": "state_dir_resolution_observed.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "4d17e680e55d2b8aa9652206909df9b0a44f0b18"
+        },
+        {
+          "name": "state_dir_resolution_observed_other.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "703053fbee44ccf1ce70dabbedcf47b394eaac65"
+        },
+        {
+          "name": "state_dir_resolution_observed_windows.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "045902a8e93af9c4395e876275bd53d28cce587f"
+        },
+        {
+          "name": "state_file_fresh_creation.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "653ad497b5a4d77a0cd5ec8fe14d53637509ad63"
+        },
+        {
+          "name": "state_file_helper.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b47ce874f4e106c6874945bbad87dab45cfc4133"
+        },
+        {
+          "name": "state_file_helper_posix_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "520bc7bbdc25eec88c5d6b927d2a8d80db8b0206"
+        },
+        {
+          "name": "state_file_helper_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "5905af70b8ea50105eb828db0eec5baa59449777"
+        },
+        {
+          "name": "state_file_helper_windows_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "04994e7758e79da5e493642afb2354dcb47531f3"
+        },
+        {
+          "name": "state_file_io_observed.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "13a3e4098b71e277eafa71da83cac54c44df2c58"
+        },
+        {
+          "name": "state_file_io_observed_unsupported.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "31b36424231bcae2d8d82a16fe8272dac3900933"
+        },
+        {
+          "name": "state_file_io_observed_windows.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "098fec7dae975a5cec42d77c388f0c53111e7fdb"
+        },
+        {
+          "name": "state_file_observed_lease.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "15e11ac8bd4ab19e1d0374020c081f6f34b10882"
+        },
+        {
+          "name": "state_paths.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "d0dcdee3e22afe2c6ac6b0b53a0a7c7a6d35231e"
+        },
+        {
+          "name": "state_paths_envfallback.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "8f9fc1b30f350c6a2fae928e4efb6fbc2db75703"
+        },
+        {
+          "name": "state_paths_envfallback_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "081f68f399cbe7bebf93b25b6a70d56aa8c673c4"
+        },
+        {
+          "name": "state_paths_hubmcp_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "9fb07a42a9eb1f479cd37590307697b56ed477da"
+        },
+        {
+          "name": "state_paths_prod.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "ed289c40a76ace353aaadf63ea218bce1b1e15c8"
+        },
+        {
+          "name": "state_paths_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "dbfa1fc486a7abac945867cff54b55ce8901d8e6"
+        },
+        {
+          "name": "state_paths_unix.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "db9e5c6e4f0ea1072bf4d3e6a9504dd05ee4d2d2"
+        },
+        {
+          "name": "state_paths_windows.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0620cf53bf308078bc514ed49956d231a224ebe7"
+        },
+        {
+          "name": "state_read_beneath_root_common.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "392abea6304be7004852439090ccb9b41ee880f2"
+        },
+        {
+          "name": "state_read_beneath_root_common_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "e1015b7abe9e6e8b23c3d2fd81e309045b6ac9c7"
+        },
+        {
+          "name": "state_read_beneath_root_posix.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "2643129a50d491be0be879cd0a489a68133b9435"
+        },
+        {
+          "name": "state_read_beneath_root_posix_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "7f38e23211cfb5fd7c20a49e4d1162d229ceea07"
+        },
+        {
+          "name": "state_read_beneath_root_windows.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "82047cdfebfc7334f4f7a7c158df3e8cc8b722cd"
+        },
+        {
+          "name": "state_read_beneath_root_windows_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "fd77b8d0ae2896dac1dd5eb8c912887e8a3c1244"
+        },
+        {
+          "name": "state_read_caps.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "196cfa92da759ae32c84524b1259d57c17c3b96b"
+        },
+        {
+          "name": "state_read_caps_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1b6503c2ede5f7a38ef55406d1a60d2529ed5924"
+        },
+        {
+          "name": "state_read_dacl_observed_windows.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "19efd7fffc1b51100ff8bb4d3a88627a099be58f"
+        },
+        {
+          "name": "state_read_inode_anchor.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "7dc7150e046ce2faf69afea5c063fbbbd3870ec3"
+        },
+        {
+          "name": "state_read_inode_anchor_callers_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "f32621e7dc67b92434edcd2d5bc7c9d24e187bf9"
+        },
+        {
+          "name": "state_read_inode_anchor_max_bytes_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "3e79ebc464cd9b3011f6fa81619e5a7ea0ac2423"
+        },
+        {
+          "name": "state_read_inode_anchor_nonce_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "6aec618b8d28d8f844d7c4e6c515d33f104bfabb"
+        },
+        {
+          "name": "state_read_observation.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "6ee914cf02d3d61a447aea384b7304319685e1ff"
+        },
+        {
+          "name": "state_read_observation_posix.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "ab1b1eb62483a53d31b10d553e06b7104cc76516"
+        },
+        {
+          "name": "state_read_observation_windows.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "461e320319160aa6d6bce44944f0298b19115c94"
+        },
+        {
+          "name": "state_read_parent_fallback_reporter.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0840085f6114a2cca3a6c028b211712c7351f5d0"
+        },
+        {
+          "name": "state_read_parent_fallback_reporter_log_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "e4464ffdf637032049b0ddc61830ac6b79b3c49a"
+        },
+        {
+          "name": "state_read_parent_fallback_reporter_posix_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "9882d86fb369078a66d21cd3b77a77ea29463e59"
+        },
+        {
+          "name": "state_read_parent_fallback_reporter_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c3ee33d7b3594ff88db1e75b055c2f1360ab0d0c"
+        },
+        {
+          "name": "state_read_parent_fallback_reporter_windows_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "23ba9660f74ad7418554dd843403c814f5d8f26c"
+        },
+        {
+          "name": "state_read_policy_observation.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "aff4bc7455f446dcd4d66f783b8f5ed30271eb20"
+        },
+        {
+          "name": "status_enrich.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "367577cadbc4ae783e22e02d946e2307b40c64ec"
+        },
+        {
+          "name": "status_enrich_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "52914fe0967551f03843a3379021438eb7c7f935"
+        },
+        {
+          "name": "status_internal_fail_loud_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "f3470ed6d1763bd9afdb4dd1fa383014e8118a69"
+        },
+        {
+          "name": "status_observation_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "05849e88582acce49538c6ead9064ab0f4b8ac59"
+        },
+        {
+          "name": "status_seam_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0aa72e56e932f5935321f488c928b29d417a8c88"
+        },
+        {
+          "name": "status_spawn_hold_surfaces_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "60b1c6bfc204caf4280b4fd185376ef723d79aab"
+        },
+        {
+          "name": "status_supervisor_only_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "49246732eb08c98c66ad7755e081f87da6a0a099"
+        },
+        {
+          "name": "status_workspace_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "247f3c92a657fa8238350f9f078b844a9214b70c"
+        },
+        {
+          "name": "stdio_bridge_admission.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "ce9dad2616bc1cf00bc910f8e8ce766e44bf8a3c"
+        },
+        {
+          "name": "stdio_bridge_admission_custody_windows_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "95f2858c705243ab8f9d2e567ccbcbe5472a1718"
+        },
+        {
+          "name": "stdio_bridge_admission_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "9ed96aa0309498f0aa923f450b47e6b51dcceb3c"
+        },
+        {
+          "name": "stop_force_supervisor.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "6067efff2856e176b97468f731a1780172eb3b28"
+        },
+        {
+          "name": "stop_force_supervisor_other.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "bd88bbc896fe1b8fee0b9af87df8fe0ede03582c"
+        },
+        {
+          "name": "stop_force_supervisor_other_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "f6a161021095c6e182d0c819b08c10b476941c36"
+        },
+        {
+          "name": "stop_force_supervisor_sentinel_windows_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "e54b9ca4d03628e59f2474826e21406c5415f9b5"
+        },
+        {
+          "name": "stop_force_supervisor_windows.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "7c7cea3ff295e15d14c3c1b0919cf189e81740ee"
+        },
+        {
+          "name": "stop_force_supervisor_windows_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "a486611631a85a8947a6c5ba9f871a5820ba7b3b"
+        },
+        {
+          "name": "stop_intent_subblock.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "da4b6d5e7a4037b2bd2be154a3528a0ca866ea54"
+        },
+        {
+          "name": "stop_intent_subblock_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0d13237b2ab1a8fcd3be60e19561589a98238388"
+        },
+        {
+          "name": "stop_supervisor.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "75c3fc468f6bc7e9c0b0f245ea098e1f6f501d0b"
+        },
+        {
+          "name": "stop_supervisor_lane_b_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b29c630bcb40dee8372031dfa41439f614137d23"
+        },
+        {
+          "name": "stop_supervisor_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c5c48e38b2f02183274c453fbd73627263f84099"
+        },
+        {
+          "name": "supervisor_backend_hold_passive_windows_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "736b7ce13750418b6054ff708dcedfa788e40179"
+        },
+        {
+          "name": "supervisor_backend_run_hold.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "acc44a2009eb573449ed88c893c2e6daf7b0f073"
+        },
+        {
+          "name": "supervisor_control_admission.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c237e8c70b559084fe32ecd3bc7799b01572bd97"
+        },
+        {
+          "name": "supervisor_control_admission_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "5d6d1692044206e7223cc22b81905ef60e65ac93"
+        },
+        {
+          "name": "supervisor_control_status_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "8b356dd28a0cdf39b7e8ffe59e8f07c0fda2c564"
+        },
+        {
+          "name": "supervisor_cst_identity.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1ab9ebdd17ff8d6a9e7f99c7f5f6e33b5dc2dfbd"
+        },
+        {
+          "name": "supervisor_cst_identity_client.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "7e283d50884844fc0cdc1ee91406b564d03aec09"
+        },
+        {
+          "name": "supervisor_cst_identity_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "48a2d4805f33e0f2b7126a57ae3825db4ef34617"
+        },
+        {
+          "name": "supervisor_event_lock_health.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "a479f8965efc60eba564af84151e5f3f1ff40471"
+        },
+        {
+          "name": "supervisor_event_lock_health_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "459849bde4d8800237c4e24850c107c1c7844eeb"
+        },
+        {
+          "name": "supervisor_event_loop.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "743c521bedc9ca428801274beceaefde57eade9d"
+        },
+        {
+          "name": "supervisor_event_loop_panic_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0024d849fce66155b31b3505b9df5fc4cfb68f2e"
+        },
+        {
+          "name": "supervisor_event_loop_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "10c3702af851a3a9f3c98de9baf1bfbe74452d73"
+        },
+        {
+          "name": "supervisor_events.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0305eecd458ffad165ff9a996b8efeb1257fb28a"
+        },
+        {
+          "name": "supervisor_events_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "001694dce1f189004ecfb5668b03c7329f2f4d8e"
+        },
+        {
+          "name": "supervisor_file_mutation_observed.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "eda8ef291ea7755f647d44fa9c006bbd3b8ab4b2"
+        },
+        {
+          "name": "supervisor_frozen_port_capture_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c19210dcc63537afcc03fd7551e80e5de55bc9cc"
+        },
+        {
+          "name": "supervisor_frozen_port_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1849e8e91f56b685ff16521387776bc5897b3f57"
+        },
+        {
+          "name": "supervisor_intent.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "de079b2c518198c94efe62f790789a1442453f93"
+        },
+        {
+          "name": "supervisor_intent_absence_observed.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c16b88f3140ca699499d43c79901e7551439fe25"
+        },
+        {
+          "name": "supervisor_intent_absence_observed_unsupported.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "e681ce2bc3bd17a4c585cf39ef185a6daecc7143"
+        },
+        {
+          "name": "supervisor_intent_absence_observed_windows.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "6d5df6a294a284a9bf2075b4a34671101c065037"
+        },
+        {
+          "name": "supervisor_intent_build.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "4ebcc74c14459763b27c7aa6558ec316645f1553"
+        },
+        {
+          "name": "supervisor_intent_build_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "d0bd26179ea3cf7c4e5f8fec3b14ecc873d5c206"
+        },
+        {
+          "name": "supervisor_intent_lock.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "cab9a37aaa092bff92cb0107308c1fadc80bf4fb"
+        },
+        {
+          "name": "supervisor_intent_lock_ownership_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c924bbbf57c8350c7ee6fde4b92c24f2bcc518ba"
+        },
+        {
+          "name": "supervisor_intent_mutate.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "ae825017ec427fe5393bb2c76e8fe9b599f1e40b"
+        },
+        {
+          "name": "supervisor_intent_ownership_disambiguator_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "6b3b099ff10056629b7dfa48882348221df51924"
+        },
+        {
+          "name": "supervisor_intent_runtimespec_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "3abcc8cd03f136c08f585f5698f7d92be0f97d80"
+        },
+        {
+          "name": "supervisor_intent_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1c1080b5c5e731f9e6d54b2a8fe139ac9434c12a"
+        },
+        {
+          "name": "supervisor_ipc.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "a726b0dd27082e7b436f9c5bed97d1257651dc1d"
+        },
+        {
+          "name": "supervisor_ipc_address_posix.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "4e263b214559aa9282f67ca937a3d78e4e393fc1"
+        },
+        {
+          "name": "supervisor_ipc_address_windows.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "78e9f77abb3158516dbfba2c930bc587f22a5522"
+        },
+        {
+          "name": "supervisor_ipc_aggregate_status.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "ea4d7b51fcf7fd387f852a00c3886fe3ab29d732"
+        },
+        {
+          "name": "supervisor_ipc_capabilities_client.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "a5e8864e16f5a3af09e7a681fc371bbfafe1657e"
+        },
+        {
+          "name": "supervisor_ipc_capabilities_client_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "5c64aac4277b007502f6b33190ef2cd6e5f7635b"
+        },
+        {
+          "name": "supervisor_ipc_dial_posix.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b2836fe722227ad98f7935bdff92fd340c9c1dbf"
+        },
+        {
+          "name": "supervisor_ipc_dial_windows.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "61d73c7af5ca8e98a464c7e42c01b4fe13e2f8c9"
+        },
+        {
+          "name": "supervisor_ipc_exit_client.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "e9ca67818b04f930beba92500a3155bfc96239be"
+        },
+        {
+          "name": "supervisor_ipc_exit_client_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "7f067d00e0a14ae04c9dc62adee47eea1c54e218"
+        },
+        {
+          "name": "supervisor_ipc_lazy_readiness_client.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "d223cfe224b2173a872ed96fa6bb710a4dd04a48"
+        },
+        {
+          "name": "supervisor_ipc_peer_counterexample_windows_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "563a8544cf6816c546a67673c7765ba1ebfe947e"
+        },
+        {
+          "name": "supervisor_ipc_peer_transport_windows_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "9d649f1a09023512c8078413807f24c06daef5aa"
+        },
+        {
+          "name": "supervisor_ipc_ram_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "57bb8bd4b5149a6cd90d974917c2322abdb433f6"
+        },
+        {
+          "name": "supervisor_ipc_reconcile_client.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "77ae2c6f700f278e3a40f282fcad54b25d729f9c"
+        },
+        {
+          "name": "supervisor_ipc_reconcile_client_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "f354a884fb4888e79b869a9cdc16e1c2d32b3441"
+        },
+        {
+          "name": "supervisor_ipc_respawn_client.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "65eb5cba9456f9706f2b016cacb71e479b782e4c"
+        },
+        {
+          "name": "supervisor_ipc_respawn_client_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c3b8937eb485c75184071090d9afb2df2b71f4ee"
+        },
+        {
+          "name": "supervisor_ipc_serena_activity_client.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "acd7251d59ced3e34687f1853d87a156f3c44e1b"
+        },
+        {
+          "name": "supervisor_ipc_serena_activity_client_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "9a72a9c624ef30251dfa13e85892747aac5cb9f7"
+        },
+        {
+          "name": "supervisor_ipc_socket_path_posix.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "f031b5a7089e769b51b11798f4bedb1bb5fef051"
+        },
+        {
+          "name": "supervisor_ipc_socket_path_posix_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "a9ee38600826a17e698a006a37f7ef54021a47a4"
+        },
+        {
+          "name": "supervisor_ipc_spawn_hold_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0dc0d2dde31834b02f37f44e5da1f1776f4ccb4f"
+        },
+        {
+          "name": "supervisor_ipc_status_client.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "82e408d41309f7fda6cbf3d9eb7bb851df152674"
+        },
+        {
+          "name": "supervisor_ipc_status_client_posix_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "e58e4a65add764ebbba403264f0071a951227dd5"
+        },
+        {
+          "name": "supervisor_ipc_status_client_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "5430c88dad6222fcf23ae7be5a067987aa353592"
+        },
+        {
+          "name": "supervisor_ipc_status_client_windows_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "273bac7dbcf221e7638de1e3c978b6205fa060de"
+        },
+        {
+          "name": "supervisor_ipc_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "780f7587eeb290e9b706475b69bbefd674ca42af"
+        },
+        {
+          "name": "supervisor_ipc_types.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "649a975342f91b3448ac48b1ac4a5bc1034807b5"
+        },
+        {
+          "name": "supervisor_lock.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1022c0512b1e4c5d0969c83a5e869a6ea4f808e5"
+        },
+        {
+          "name": "supervisor_lock_occupied_windows_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "9f04f6b3fad4a147faef501f66ba57a62822ed8d"
+        },
+        {
+          "name": "supervisor_lock_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "3539a243905afb5d82a671f5ca10bdd3d1ee4ec1"
+        },
+        {
+          "name": "supervisor_mutation_cause.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "889b8b1a69aaf56ccf495ca884dd479a80ffb98e"
+        },
+        {
+          "name": "supervisor_mutation_wire.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "ed15b7d0322e2ede5f7e0e86b09d00b58f835be6"
+        },
+        {
+          "name": "supervisor_port_owner.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1a6c7c619717684c56e2142c25f08456747bd905"
+        },
+        {
+          "name": "supervisor_port_owner_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "52b4a775fae1f4cdafb38b3a141dd29f9d13d75d"
+        },
+        {
+          "name": "supervisor_reap.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "46f6c958b87443da38eb744b7479c803a3c27cde"
+        },
+        {
+          "name": "supervisor_reap_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "53458c1f7a725006995aed74644931ac410f7d86"
+        },
+        {
+          "name": "supervisor_recovery_status_client.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "8f4877c83d225df6feb9bb09a29cb10a9fd9ae6f"
+        },
+        {
+          "name": "supervisor_rollback_fence_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "823b1186e9963a90a824b0929efdda6eb2beb672"
+        },
+        {
+          "name": "supervisor_seal_guard_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "f15060fa97fca2b1281acb15d354f265a1348540"
+        },
+        {
+          "name": "supervisor_startup_bind_deadline_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "d7cc7240697f42f35a5d74f2b1c6f9e1e7bcdc67"
+        },
+        {
+          "name": "supervisor_state.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "93aff93619f437b80c8d793e01bd82189c418869"
+        },
+        {
+          "name": "supervisor_state_machine.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "5aa5d6b431d5e141b825b12efb22031302fcfcc2"
+        },
+        {
+          "name": "supervisor_state_machine_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "07e20958dd702a0c1c04af6718b4ae47d54cca15"
+        },
+        {
+          "name": "supervisor_state_namespace_observed.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "476a09694cc06371e48725fd4c4618e29fcf0f78"
+        },
+        {
+          "name": "supervisor_state_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "40b23fede4fc3127efcd3330b34b45809e1853ca"
+        },
+        {
+          "name": "supervisor_status_server_identity_other.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0e9786598fb709cd65a65795fb322b75e3bbd23d"
+        },
+        {
+          "name": "supervisor_status_server_identity_windows.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "0d020a94cff0fc33003038fd7b2a5bae2f5fdb35"
+        },
+        {
+          "name": "supervisor_stderr_sink.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "547fa049522c6083dff702c5aabcec7be9f3354b"
+        },
+        {
+          "name": "supervisor_stderr_sink_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "39142cc73a25f9fdc92d6ebaf89b43967851e9b4"
+        },
+        {
+          "name": "task_classifiers.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "7af8c2eaf5170b7c4d808fb83fb43362e84a95e2"
+        },
+        {
+          "name": "task_classifiers_liveness_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "8a36e018074d01fc45533e83f6ce27442f802afe"
+        },
+        {
+          "name": "test_leftover_preview.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c279ee8bd5dd8a10dcbf7c62a65ecebc8d10219c"
+        },
+        {
+          "name": "test_leftover_preview_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "5c6245e79d57d13bd16d403d2b6b6fb7224283d5"
+        },
+        {
+          "name": "testdata",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "40ccc8712b59fc73b6bbf961feef36fd81d89b86"
+        },
+        {
+          "name": "testhooks.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "e9e97971f62b6a4f964794794e2cef9433385d7e"
+        },
+        {
+          "name": "testhooks_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "dbdbe2d8e3c291aa5cc783db2619bd32d539b051"
+        },
+        {
+          "name": "tool_catalog.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "768a1270addb425381e65bd9bba6e23105b2fa26"
+        },
+        {
+          "name": "tool_catalog_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "7c038dd326adafb10f3b3d9423adc01b4c698f65"
+        },
+        {
+          "name": "types.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "fea04f80d0be9026eac99271939af0266b3809ae"
+        },
+        {
+          "name": "types_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c4b6e26fc260434856cc07149ac59bc787e4d788"
+        },
+        {
+          "name": "upgrade_fence.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "3cccddd8ab9c015eb8aa6099c19e81db72d06da5"
+        },
+        {
+          "name": "upgrade_fence_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "25b49eae7c38e154e72973102f0282ca57e70dd6"
+        },
+        {
+          "name": "vault_read_hardening_posix_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "d5d2601835069581dbf9d3c3ab1c5c6aa3f2e02d"
+        },
+        {
+          "name": "vault_read_hardening_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "5f886a5d1880de42fd4241053ac24f3f13d07215"
+        },
+        {
+          "name": "vault_read_hardening_windows_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "73fae6fd22b1fb33c74072afdec3c824f4460a43"
+        },
+        {
+          "name": "weekly_refresh.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "7e6be38ab49246f8c38577302b8bfd255ac7409d"
+        },
+        {
+          "name": "weekly_refresh_atomic_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c5f3ea22dd616cf12dddba7638925262bd07f7ed"
+        },
+        {
+          "name": "weekly_refresh_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "4520dc6ac50885cbc66587a45ab33bd4433de748"
+        },
+        {
+          "name": "workspace_path.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "69f61e56cd03080676127bff0610d99e8feb613e"
+        },
+        {
+          "name": "workspace_path_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c60e2160bd04a5b9a5fffd115f85b29040fdda82"
+        },
+        {
+          "name": "workspace_prune.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b8ddc1e053a7eb09b1eb4ca991c7a872b7aedd78"
+        },
+        {
+          "name": "workspace_prune_classify_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "68af2e7546fc11bcb845d42eb46203626a8002d2"
+        },
+        {
+          "name": "workspace_prune_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "8c2238448ccace764dbc813afec13ab4baf763ab"
+        },
+        {
+          "name": "workspace_registry.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "2bd9254445d0fe6ae25f41818adebd17fef7bb9f"
+        },
+        {
+          "name": "workspace_registry_read_hardening_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "73399c235762da4b0383d9a750cbab46286289e2"
+        },
+        {
+          "name": "workspace_registry_snapshot.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b662e5e7d550c3e6942f8e4a1c47701460bc66af"
+        },
+        {
+          "name": "workspace_registry_snapshot_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "190c5b8fedd366159929966f12c55b87732670a3"
+        },
+        {
+          "name": "workspace_registry_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "527a2e257fad6a2b8f52debbf2fb95095a02b9bf"
+        },
+        {
+          "name": "workspace_registry_write_hardening_windows_test.go",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "ae93cb8bb0370a382ac5369101f4ab4cdac6603c"
+        }
+      ]
+    },
+    {
+      "path": "internal",
+      "expected_sha": "c2c875bb2ce0270a35e3bf522252f79ddbcf4329",
+      "entries": [
+        {
+          "name": "api",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "4940481a0b831e46d19cc0a5a84ff54f08a4e5c9"
+        },
+        {
+          "name": "archguard",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "c16511507b26b831b8345cd9a914c71f061dc080"
+        },
+        {
+          "name": "autostart",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "35de83f241462313e4b3812573e6bd066bb08929"
+        },
+        {
+          "name": "binaryadmission",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "1662429d19846261139b3ce3ec6f84523e1e147e"
+        },
+        {
+          "name": "branding",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "19d7f6fa5b09ceb4184069fceb30a318b9cb9039"
+        },
+        {
+          "name": "buildinfo",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "577fe172433153f57aa90015a5335a2a997d4a76"
+        },
+        {
+          "name": "cbuild",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "805a2ededb9165730235d936ed4c7c43cef60d93"
+        },
+        {
+          "name": "cli",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "b1925ff96124cc3808d563c9caaae62d2a4c74a1"
+        },
+        {
+          "name": "clients",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "2e50a1dbc5d18db6613e6ee05b4b51dd957785d4"
+        },
+        {
+          "name": "cmakegraph",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "84ea5700bdbe2f4810c8588a456731456992b941"
+        },
+        {
+          "name": "config",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "8cfbb6893687338addc514c31a79070f706b8dbf"
+        },
+        {
+          "name": "daemon",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "252214777b4eb28b69ae18860a242d10798343aa"
+        },
+        {
+          "name": "daemonrecovery",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "c9901b1e1e8a17ca9681766b01a8c9a90737c868"
+        },
+        {
+          "name": "drmemory",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "84cd87e421696a44531b34d06d51eccd40a42f2d"
+        },
+        {
+          "name": "e2e",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "9759d6666c901137bb544f2255e5d93fcf722462"
+        },
+        {
+          "name": "gdb",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "b15d324c37f4cc75b73ed95ded28d8c762c93a8e"
+        },
+        {
+          "name": "godbolt",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "8334c6cb10b9eaa99620d688f80623a7795d8933"
+        },
+        {
+          "name": "gui",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "640aff8ccbd614c4fbf3650377318f60077763a8"
+        },
+        {
+          "name": "hubtemp",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "f16ad2f78ed995e0e5dc46428e2286d2e2b931e4"
+        },
+        {
+          "name": "kimi",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "8d1816b3f1650905bff492c936a95779fe9c69b7"
+        },
+        {
+          "name": "lldb",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "eefc4ab37a0a6d43062d2ba1f098963316e41965"
+        },
+        {
+          "name": "mcpcompat",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "c58243c81159ba18d9ec3434f3240052ecf96c27"
+        },
+        {
+          "name": "mcproute",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "a1c80025a4b1b988660d93d00c8e6d2d4f841c3c"
+        },
+        {
+          "name": "oneapi",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "80b7b8a92d6cf29d33f54792915c48a666fe82ab"
+        },
+        {
+          "name": "oneapirun",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "189bbd736629efb535b672dbacdfa0c80a97797a"
+        },
+        {
+          "name": "perftools",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "0c461ac587acc8f1a8006d614e13cd6a45c93497"
+        },
+        {
+          "name": "process",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "ec096508b61ebb4d3b331715712c05f28c1e9f62"
+        },
+        {
+          "name": "releasegen",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "898de76f6856caadba815dcd96cde015e8a2e89e"
+        },
+        {
+          "name": "scheduler",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "641e5272ba51cce7575ba7a2cb705fb6b75374d7"
+        },
+        {
+          "name": "secrets",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "95610f094e34a8926282c2e46daa5c844029d9f3"
+        },
+        {
+          "name": "sonnet",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "d28d92532519d37197a823b6590022c44af74fa5"
+        },
+        {
+          "name": "supervisorowner",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "e616e51aa26b9bb303d9270aedc24b561258ac64"
+        },
+        {
+          "name": "testkit",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "d3946e68e984834e0674bee181fdc413d13075b2"
+        },
+        {
+          "name": "toolchain",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "6cd8a5ac816a6a8ad8f1bbc1f55c6806ef89882e"
+        },
+        {
+          "name": "tray",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "e56a87c6ceb84741e3906014fa0eea2202f4c81e"
+        },
+        {
+          "name": "unsafegate",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "41bda17984c0bcd8e5defc8a1e623d8cf9d030dd"
+        },
+        {
+          "name": "urlredact",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "aaf07b10bad0860e48d9aa109c352122acab5578"
+        },
+        {
+          "name": "vcpkgmcp",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "d81aed517d39fb0410807c2c7a0e0cfe5b4399f0"
+        },
+        {
+          "name": "vtune",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "bca61ee9bd4b81277380e8af8518c323b0f54373"
+        }
+      ]
+    },
+    {
+      "path": "",
+      "expected_sha": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+      "entries": [
+        {
+          "name": ".github",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "7521e567d3f90d69db3544851db631b6c947cc4a"
+        },
+        {
+          "name": ".gitignore",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "fb1584ca2e05e964341ea8cb03ae691d3f3b493b"
+        },
+        {
+          "name": ".plans",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "d80fb71ea21e0d9d2acfef3641050340c622e7fb"
+        },
+        {
+          "name": "AGENTS.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "cc889dd7c9679985fab7ae55d82d76597bbebcdc"
+        },
+        {
+          "name": "CHANGELOG.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "d9327a25bc83c5caaf78dd133e59821203d6dc36"
+        },
+        {
+          "name": "CLAUDE.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "43c994c2d3617f947bcb5adf1933e21dabe46bb5"
+        },
+        {
+          "name": "CODE_OF_CONDUCT.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "253ebc116a376dadc67f1bb201858720f68d4076"
+        },
+        {
+          "name": "CONTRIBUTING.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c44704c7d2341e6c0c5be1767bcb0737a88546a4"
+        },
+        {
+          "name": "INSTALL.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "2f5eb5fb51e1b6541936357761a9835013205f7b"
+        },
+        {
+          "name": "LICENSE",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "d0a1fa1482eea82e19510e7920cbe3a03e41f691"
+        },
+        {
+          "name": "README.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "c23154b651f6eca265cdf4be692e6faabf09db29"
+        },
+        {
+          "name": "SECURITY.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "9f798567674fd1aa93b7c0afd4fd8b04a3d00ecf"
+        },
+        {
+          "name": "architecture",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "7e244d481011bd023c5583103d9a011b920198e8"
+        },
+        {
+          "name": "build.ps1",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "8d042c8e8417b579bf7ace90da1a73d8b5484b2e"
+        },
+        {
+          "name": "build.sh",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "2cfb4a2036bd729c168cb0a0d70db1434c7040e9"
+        },
+        {
+          "name": "cmd",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "96061dfa68c40212c9a6be545830778716177af7"
+        },
+        {
+          "name": "configs",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "6f5721c3bf695a098377fb5d4b27d5bdb3b79737"
+        },
+        {
+          "name": "docs",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "60289f0f4b50c580a4977502108d06093f0eb411"
+        },
+        {
+          "name": "go.mod",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "b9b488ddf9ed0f2ac78e8bdcab90f77a57f2b7d3"
+        },
+        {
+          "name": "go.sum",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "a43e43ef814c853dc311aec7558da391b24c6972"
+        },
+        {
+          "name": "internal",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "c2c875bb2ce0270a35e3bf522252f79ddbcf4329"
+        },
+        {
+          "name": "marketplace",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "fea3033848026375e3a6a8af559baa7d289f9e25"
+        },
+        {
+          "name": "npm",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "2d55e90c67d379dd0d682286ce6a245b47dd098b"
+        },
+        {
+          "name": "scripts",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "c980dd3a0f43262e1f8735db2ec4950456a016a6"
+        },
+        {
+          "name": "servers",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "b766a91758f5b61d452eb694858c1bd196eb6654"
+        },
+        {
+          "name": "third_party",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "d44c75eeee2c4882c0281b6a9ce035d2c5e25dea"
+        },
+        {
+          "name": "tools",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "5fe46856631874ee2f49cf0a90239e21a6a76bb9"
+        },
+        {
+          "name": "windows-product-artifacts.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "354c765c8a1ed862e61ef0c005dabd7a32523184"
+        },
+        {
+          "name": "work-items",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "1f8c4065910a6c5582a9184894f8f90317287299"
+        }
+      ]
+    }
+  ],
+  "postimages": [
+    {
+      "relative": "internal/api/no_client_config_contract_test.go",
+      "data_path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-fixture-followup-candidate-v1\\internal\\api\\no_client_config_contract_test.go",
+      "bytes": 9391,
+      "sha256": "4fb8c57ad41319343ae5370130960e23b9e4ddf2bcb4ccc129d8e4daab416167"
+    },
+    {
+      "relative": "internal/api/phase_f_lifecycle_test.go",
+      "data_path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-fixture-followup-candidate-v1\\internal\\api\\phase_f_lifecycle_test.go",
+      "bytes": 54966,
+      "sha256": "080f0884d37221daa3a8eb946d95ae3b03546590fea5087b0f1243f66dc826cc"
+    },
+    {
+      "relative": "internal/api/managed_registration_install_test.go",
+      "data_path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-synthetic-receiving-followup-candidate-v1\\internal\\api\\managed_registration_install_test.go",
+      "bytes": 15927,
+      "sha256": "a9bcb2c651975883464a0331860f21036915771e5a3454692dab8a2d16beea91"
+    },
+    {
+      "relative": "internal/api/managed_registration_synthetic_receiving_test.go",
+      "data_path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-synthetic-receiving-followup-candidate-v1\\internal\\api\\managed_registration_synthetic_receiving_test.go",
+      "bytes": 4699,
+      "sha256": "3bd42cdf3721d01180cbfcf4c00853c1159ddcd5b15ecba0d6c2e9c5a50ba653"
+    }
+  ]
+}

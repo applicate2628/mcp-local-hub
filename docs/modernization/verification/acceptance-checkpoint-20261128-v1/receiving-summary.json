@@ -1,0 +1,444 @@
+{
+  "schema": "acceptance-checkpoint-receiving-summary-v1",
+  "scope": "Two closed DATA-preservation packets and explicitly unclosed r8 control observation",
+  "created_by": "evidence-draft-author; source facts independently read where stated; native execution receiving owned by root",
+  "full_acceptance_granted": false,
+  "packages": [
+    {
+      "public_path": "docs/modernization/verification/closed-native-stages32-46-20261128",
+      "root_receipt": "bounded22-root-data-v2.json",
+      "root_receipt_sha256": "9dd87878a99515115b1e04c49b75a79fb2aacf3f5cfb76cb215f4d1907627df4",
+      "root_receipt_bytes": 1446,
+      "schema": "closed-native-stages32-46-root-data-v2",
+      "status": "EXACT_DATA_VERIFIED",
+      "capsule_manifest_sha256": "737f08dad53ad3aefb907eef207739c8e7a77e3532bea4d1749bf7babd30114d",
+      "bindings_sha256": "1fb5a0573a95cb5aa80836cce875a573a5361310993f34c9c963b4a394944c8f",
+      "renderer_sha256": "06551fee2467a718cfe91e360fcaf6d3b4966cb61a791acb54c7ef389401a7f3",
+      "public_manifest_members_verified": 286,
+      "public_member_bytes": 35165387,
+      "original_files_verified": 499,
+      "original_bytes_verified": 37781937,
+      "reconstruction_receipt_sha256": "fde681bc6152b90611b7873960260d866891c3ddf406871322f68418bbc8bfed",
+      "original_native_events": 22,
+      "original_native_commands": 127,
+      "original_command_captures": 254,
+      "original_controller_captures": 44,
+      "failed_original_events": 5,
+      "stage44_substantive_result": "DIAGNOSTIC_FINDINGS/CLOSED",
+      "prior_root_receiving_sha256": "e8b144de39039271ca11c7b086e6ec03e70685e0bd4f526af5d7b65c18845704",
+      "editorial_correction_sha256": "4e4d88fa1ca319ab7856aa6f85b0dce8767aa43165939ad035a0e27dc9104309",
+      "preliminary_read_only_verification": {
+        "status": "FAILED",
+        "reason": "PowerShell H function name collided with Get-History alias",
+        "mutations": 0,
+        "qualification_granted": false,
+        "corrected": "RootDataSHA and terminating errors"
+      },
+      "full_acceptance_granted": false,
+      "sources_executed": false,
+      "Source_cache_UNKNOWN_read": false
+    },
+    {
+      "public_path": "docs/modernization/verification/final-source-acceptance-20261128",
+      "root_receipt": "final-preparation-root-data-v1.json",
+      "root_receipt_sha256": "399f8e8982141ccee7ec05ba87828376811a8efcac5d07a861984665612d210b",
+      "root_receipt_bytes": 1100,
+      "schema": "root-final-preparation-evidence-data-receiving-v1",
+      "status": "EXACT_DATA_RECONSTRUCTED",
+      "observed_utc": "2026-11-28T21:01:51.9739355Z",
+      "manifest_sha256": "03c1bf5c8fb76e8864a64a8ca33b057285a4830613408acf71398f273b852e09",
+      "bindings_sha256": "19b743e55cd8a1c3bdaae0a8ad89deb1f04cbe62fc3db1e97541f0fdab45146f",
+      "renderer_sha256": "cf83980fe1ce839b1625ae263b4fed945f8a39d032287b7065627417605cfdbc",
+      "manifest_members": 130,
+      "physical_public_files": 131,
+      "public_member_bytes": 56908466,
+      "original_files": 188,
+      "original_bytes": 53574546,
+      "reconstruction_exit_code": 0,
+      "reconstruction_receipt_sha256": "fae9ac7c3386497ca6f24ded8685cf7a32d9c4329b1837796ff9dc399eb56b0d",
+      "private_roles_count": 11,
+      "materializer_tool_exit": "NOT_RECEIVED",
+      "all_public_members_and_originals_independently_hashed": true,
+      "preserved_sources_executed": false,
+      "cache_payload_read": false,
+      "full_acceptance_granted": false,
+      "source_commit": "b8c9db8452e1c7ea7aef4e92b05b5efe3e3e623f",
+      "source_tree": "f59cdd6c253bce93082fff77044c664c41fc1eca"
+    }
+  ],
+  "source": {
+    "commit": "b8c9db8452e1c7ea7aef4e92b05b5efe3e3e623f",
+    "tree": "f59cdd6c253bce93082fff77044c664c41fc1eca",
+    "tracked_files": 4891,
+    "tracked_bytes": 225267696,
+    "authority": "root-received immutable freeze; tuple supplied by final evidence author",
+    "role": "Exact Source of r8 attempt; future portable-fixture successor not yet bound"
+  },
+  "producer_v2": {
+    "status": "PASS/CLOSED",
+    "commands": 12,
+    "input_maps": 24,
+    "captures": 24,
+    "input_files": 4941,
+    "duration_seconds": 779.5987,
+    "parent_sha256": "17e06ee8e12c8ffb839672ba156a0be31c179607cc5a42fbc4e0dfd1c45e8b79",
+    "outer_sha256": "a97b79c3a310db7ba85d664c1c39c8ea8ba2cbf452e49d1d500f473f1997b3eb",
+    "execution_sha256": "cb433fe25207b790125ea240a1bea4373a8ef4bdaf4e4ff042b8a794b7ee88b9",
+    "root_receiving_sha256": "272aa15e9f19fa353db9569024fa93ae4d8700888eeb2f4eed2774d22e96a69c",
+    "scope": "Closed helper/Product preparation only; no inherited full acceptance"
+  },
+  "r8_cli_control": {
+    "status": "POINT_IN_TIME_UNKNOWN",
+    "observed_at_utc": "2026-11-28T20:40:06Z",
+    "original_observation_role": "inputs/foreground-progress-diagnostic-candidate-v1/current-r8-unknown-control-observation.json",
+    "original_observation_sha256": "159ba43484a1826265b248477b5082c1097617a7696270bf42be3f735a1d18f7",
+    "original_observation_bytes": 8383,
+    "exact_raw_observation_publication": "Transparent original representation belongs to the separate next control/provenance tail; this file is an explicit path-free semantic projection, not a reconstruction.",
+    "source_commit": "b8c9db8452e1c7ea7aef4e92b05b5efe3e3e623f",
+    "source_tree": "f59cdd6c253bce93082fff77044c664c41fc1eca",
+    "source_file_count": 4891,
+    "case_role": "r8/default-cli",
+    "phase": "default",
+    "package": "mcp-local-hub/internal/cli",
+    "issuer_nonce": "eb20465c89ab4b22a559e8e68d94c948",
+    "request_nonce": "6a257e1cf3da4233a74e5e25ef174706",
+    "request_sha256": "7d297c698be5ccd8e83178a38c5b662ad2e01000fe461274773da95a524137db",
+    "input_sha256_reported_by_original_controls": "546a11d8ed238070ce90c80bffe5ec1ac2a8c08c832940f8cde971db17515904",
+    "input_image_read_or_rehashed": false,
+    "original_args": [
+      "-test.paniconexit0",
+      "-test.v=test2json",
+      "-test.count=1",
+      "-test.timeout=5m0s"
+    ],
+    "original_control_files": {
+      "started": {
+        "role": "r8/default-cli/started",
+        "sha256": "77cd41406d2654744f9774a0b5a7a13bcdeb3e6a04e0aa1666b9c808eb98436e",
+        "bytes": 589,
+        "basis": "complete original JSON control readback; native byte size equals Python JSON+LF rendering"
+      },
+      "completed": {
+        "role": "r8/default-cli/completed",
+        "sha256": "b85bef0ed1aef8b70a8ae46fd406c41a577431ae37834d30c4d292840e31a187",
+        "bytes": 409,
+        "basis": "complete original JSON control readback; native byte size equals Python JSON+LF rendering"
+      },
+      "response": {
+        "role": "r8/default-cli/response",
+        "sha256": "e723650426d88567d58ebb0194b064fca03efc6162f3211358bc8951317c5d5d",
+        "bytes": 1384,
+        "basis": "complete original JSON control readback; native byte size equals Python JSON+LF rendering"
+      },
+      "abandoned": {
+        "role": "r8/default-cli/abandoned",
+        "sha256": "7442a9ef2ce9973d99401c497e519e1749b5d30f4d1d46263741a6dfdbb78f02",
+        "bytes": 235,
+        "basis": "complete original JSON control readback; native byte size equals Python JSON+LF rendering"
+      },
+      "request": {
+        "role": "r8/default-cli/request",
+        "sha256": "7d297c698be5ccd8e83178a38c5b662ad2e01000fe461274773da95a524137db",
+        "bytes": 966,
+        "basis": "complete control readback matches original request pin"
+      },
+      "foreground_result": {
+        "role": "r8/default-cli/foreground_result",
+        "bytes": 7809,
+        "sha256": "881514e977e30f1695ff7cae62d897f65d9a035dbd14c6a7df4cbfd7a6f3496c",
+        "basis": "complete JSON control readback; source-defined MarshalIndent+LF and actual native file size matched"
+      },
+      "invocation_receipt": {
+        "role": "r8/default-cli/invocation_receipt",
+        "sha256": "9caaf357c218d1db58d0ed029802feae74ce4637ab57785f3e7e13e34e942a1d",
+        "basis": "reported by exact completed/response controls; only header/tail read by this reviewer, not independent whole-file byte verification"
+      }
+    },
+    "original_helper_source": {
+      "role": "frozen-helper/foreground-candidate-v4/main_windows.go",
+      "sha256": "77949871b3c0cbea570241409cd40840be9c88db9f4e83fe71044db80f2155d7",
+      "bytes": 27303
+    },
+    "observed": {
+      "started_utc": "2026-11-28T20:14:31.4801129Z",
+      "finished_utc": "2026-11-28T20:19:31.6588442Z",
+      "elapsed_seconds_from_control_timestamps": 300.1787313,
+      "root_exit_code": 2,
+      "root_wait_known": true,
+      "native_complete": true,
+      "io_complete": true,
+      "no_child_known": false,
+      "job_final_active": 0,
+      "original_native_handles_closed": true,
+      "pending": null,
+      "cancelled": false,
+      "cleanup_tests": {
+        "TestCanonicalGUIRuntimeRecoveryNativeIndependentReplay": {
+          "Runs": 0,
+          "Passes": 0,
+          "Fails": 0,
+          "Skips": 0
+        },
+        "TestCanonicalGUIRuntimeRecoveryNativeIndependentReplay/cleanup-uses-current-operation-context": {
+          "Runs": 0,
+          "Passes": 0,
+          "Fails": 0,
+          "Skips": 0
+        },
+        "TestCanonicalSuccessorNativeControlRetainsOriginalFiles": {
+          "Runs": 0,
+          "Passes": 0,
+          "Fails": 0,
+          "Skips": 0
+        },
+        "TestCanonicalSuccessorNativeControlRetainsOriginalFiles/absent": {
+          "Runs": 0,
+          "Passes": 0,
+          "Fails": 0,
+          "Skips": 0
+        },
+        "TestCanonicalSuccessorNativeControlRetainsOriginalFiles/different-identity": {
+          "Runs": 0,
+          "Passes": 0,
+          "Fails": 0,
+          "Skips": 0
+        },
+        "TestCanonicalSuccessorNativeControlRetainsOriginalFiles/identical": {
+          "Runs": 0,
+          "Passes": 0,
+          "Fails": 0,
+          "Skips": 0
+        },
+        "TestStartSupervisorDetachedBreakaway_AddsFlagOnSuccess": {
+          "Runs": 0,
+          "Passes": 0,
+          "Fails": 0,
+          "Skips": 0
+        }
+      },
+      "escaped_cleanup_proved": false,
+      "sinks_finalized": false,
+      "path_pins_closed": false,
+      "path_pin_groups": [
+        {
+          "directory": false,
+          "acquired": 8,
+          "closes": null
+        },
+        {
+          "directory": true,
+          "acquired": 6,
+          "closes": null
+        },
+        {
+          "directory": true,
+          "acquired": 5,
+          "closes": null
+        },
+        {
+          "directory": true,
+          "acquired": 6,
+          "closes": null
+        }
+      ],
+      "physical_complete": false,
+      "capture_access": false,
+      "custody_retained": true,
+      "qualification": "UNKNOWN",
+      "failure": "original IO or source-pinned escaped cleanup unproved; owner and sinks retained",
+      "adapter_timeout_seconds": 320,
+      "replay": null,
+      "native_scope": "original-root-and-original-job-members",
+      "escaped_cleanup_scope": "source-pinned-test-owned-original-wait-and-release-path",
+      "job_initial_total": 147,
+      "sink_slot_fields_unset_until_original_finalize": true
+    },
+    "source_bound_cause": [
+      "Existing stdout reader parsed every read chunk; seven zero entries were copied from its completed capture result, not left by an early return.",
+      "Helper7794 lines611–613 requires the existing escaped cleanup proof before sink finalization.",
+      "Helper7794 lines111–124 retains the same owner without a recheck or external release channel."
+    ],
+    "limits": [
+      "No raw captures, Source, cache or image payload read.",
+      "No PID probes, reopened handles, kill, cleanup, replay, test or native launch.",
+      "Exit2 at approximately5m is observed; the responsible test and underlying timeout/panic text are not proved by available controls.",
+      "Native/IO completeness covers original root/Job members; it does not prove escaped actor cleanup.",
+      "No full closure, capture access, cache handoff or test qualification is granted.",
+      "Future frame progress is diagnostic only and is not retroactively reconstructed from this stream.",
+      "The 300.1787313s interval is between receiver started_utc/finished_utc; the control has no separate native exit timestamp."
+    ],
+    "full_physical_closure_granted": false,
+    "raw_capture_access_granted": false,
+    "source_or_cache_access_granted": false,
+    "test_qualification_granted": false,
+    "candidate_applied_to_current_owner": false,
+    "source_binding_basis": {
+      "root_source_freeze_sha256": "2a1d8c7a9671cc5bc308a48a9e375399b07ee9b5b235b4869826effa064a841f",
+      "basis": "Previously accepted immutable Source binding; no current Source payload read"
+    },
+    "compiled_helper_provenance": {
+      "role": "received-producer2/literal-foreground-cli.exe",
+      "sha256": "2ddae9e292ed4115e4fcf1df8a20a737bca16d207927325fb35e8df8a6ccade0",
+      "basis": "Previously accepted producer2 root receipt272aa15e; no current binary read"
+    }
+  },
+  "r8_other_controls_reported_by_root": {
+    "qualification": "FAIL/UNKNOWN",
+    "build_exit_code": 0,
+    "vet_exit_code": 0,
+    "default_api": {
+      "status": "PRECHILD_REFUSAL",
+      "error": "context deadline exceeded",
+      "admission_seconds_approx": 10.744,
+      "execution_copy_seconds_approx": 10.089,
+      "API_test_process_started": false
+    },
+    "default_completed_control_counter": 14,
+    "counter_is_not_migration_PASS_count": true,
+    "tagged": "NOT_RUN",
+    "parent_physical_complete": false,
+    "outer_original_receipt": "ABSENT_AT_ROOT_OBSERVATION",
+    "evidence_basis": "Root reported control observations; not inferred from the CLI-only snapshot and not independently reread by this draft author.",
+    "exact_parent_observation_time": null
+  },
+  "source_publication_observation": {
+    "observed_pr664_head": "f78059f582ea0bef8f2b1cd2adc89c18ff0cac82",
+    "observed_pr666_head": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+    "observed_pr666_tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+    "observed_pr666_parents": [
+      "9482a744e2a36175034f379181513b925d3db94b"
+    ],
+    "stage49": {
+      "state": "PASS/CLOSED",
+      "commands": 11,
+      "captures": 22,
+      "root_audit_sha256": "19f9050878a9af846d0edd549efbaf05d08a4d91af58b5322babb280218f56b8",
+      "source_identity_receipt_sha256": "a4ccee0a949da69ce710f6a5f8a6060572d482910332ec204d16544f01cec87f",
+      "tracked_files": 4891,
+      "tracked_bytes": 225267696,
+      "held_Source_changed": false
+    },
+    "new_docs_publication_commit": null,
+    "new_pr666_publication_head": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+    "commit19": {
+      "state": "PASS/CLOSED",
+      "commands": 5,
+      "captures": 10,
+      "root_audit_sha256": "4e53e799be632340111651066630794b09b7a02fe5e5d145d7ac03eaa8ea96a4",
+      "commit": "a611d03773a905f5d61a89ae1afeb15f1702a2e2",
+      "tree": "f59cdd6c253bce93082fff77044c664c41fc1eca",
+      "parents": [
+        "b8c9db8452e1c7ea7aef4e92b05b5efe3e3e623f",
+        "9482a744e2a36175034f379181513b925d3db94b"
+      ]
+    },
+    "push13": {
+      "state": "FAIL/CLOSED",
+      "commands": 2,
+      "captures": 4,
+      "root_audit_sha256": "0290755a335308d204653f5072499f3c258c12a3fd319f9461a6c7ff06368e41",
+      "reason": "PGG-SCAN-FINDING range-coverage",
+      "remote_changed": false
+    },
+    "stage50": {
+      "native_state": "PASS",
+      "meaning": "DIAGNOSTIC_FINDINGS/CLOSED",
+      "expected_exit_code": 1,
+      "root_audit_sha256": "1675cdd58ba3a854e97034a3df3d1548ab2844090c6732fbde950abaa3d37974",
+      "machine_path_findings": 7,
+      "source_file": "internal/cli/supervise_prespawn_binary_gate_test.go",
+      "original_sha256": "5e3a6517a9fed3a329cea60d12915965720b37c2bb6a865880d3c0c05ed48feb",
+      "lines": [
+        349,
+        426,
+        463,
+        520,
+        546,
+        552,
+        645
+      ]
+    },
+    "future_successor": {
+      "state": "PUBLISHED_NOT_FULL_TESTED",
+      "commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+      "tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+      "base": "9482a744e2a36175034f379181513b925d3db94b",
+      "tracked_files": 4891,
+      "tracked_bytes": 225267759,
+      "delta_from_b8": "seven portable fixture literals in one test file; no full qualification transfer",
+      "preserve_unpublished_b8_and_a611_in_named_refs_and_reconstructible_evidence": true,
+      "force_push": false,
+      "gate_changed": false
+    },
+    "stage51": {
+      "state": "PASS/CLOSED",
+      "commands": 8,
+      "captures": 16,
+      "elapsed_seconds": 6.96,
+      "exit_code": 0,
+      "root_audit_sha256": "d1b8dda1c4857413dc53d9a311d2e748dd9ce8099e622860b0b56ec13dcb291c",
+      "config_sha256": "226489dfc6d5cb1df4237c847eb9ee41c1360a426b961e5710c0130c986f62d5",
+      "input_files": 4895,
+      "preserved_local_ref": "recovery/source-before-portable-fixtures-20261128",
+      "preserved_commit": "a611d03773a905f5d61a89ae1afeb15f1702a2e2",
+      "publication_worktree_head": "9482a744e2a36175034f379181513b925d3db94b",
+      "index_tree": "f59cdd6c253bce93082fff77044c664c41fc1eca",
+      "payload_changed": false,
+      "source_fixture_fix": "PENDING"
+    },
+    "commit20": {
+      "state": "PASS/CLOSED",
+      "commands": 6,
+      "captures": 12,
+      "elapsed_seconds": 4.75,
+      "root_audit_sha256": "f530d413e1bcf111215b6153ec2c5c7a2d42b715f613d2f6091f4fa0450a1b45",
+      "commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+      "tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+      "parent": "9482a744e2a36175034f379181513b925d3db94b",
+      "full_tests_run": false
+    },
+    "pr666_previous_public_snapshot": {
+      "head": "9482a744e2a36175034f379181513b925d3db94b",
+      "tree": "32af1458c78d9b6dbb2ece68dea000758a39f9f9",
+      "parents": [
+        "8dad3c0001a5cee5f25616c6a761f6bfdc8f30ab",
+        "f78059f582ea0bef8f2b1cd2adc89c18ff0cac82"
+      ]
+    },
+    "push14": {
+      "state": "PASS/CLOSED",
+      "commands": 4,
+      "captures": 8,
+      "elapsed_seconds": 13.409,
+      "config_sha256": "5ffbbee6d9682ba64a4d70f3f010bd691340b6932925c163f62ba65f496c2d69",
+      "receipt_sha256": "ecf5eaeb480f18ee725d936093866baa373b5a3b733ca1d2966028cb90e1c326",
+      "root_audit_sha256": "f2672cfbad6b3e1e50a2334eb5593e2e45dc5b1cfbe6e801564f5517bfec6b1d",
+      "GitHub_readback": {
+        "authority": "root independently fetched existing PR666",
+        "head": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+        "state": "open",
+        "draft": true
+      },
+      "gate_changed": false,
+      "force_push": false,
+      "full_acceptance_granted": false
+    }
+  },
+  "preserved_historical_statuses": {
+    "cli717": "712 PASS + 5 SKIP across four runs and three Sources",
+    "full_v6": "FAIL/CLOSED",
+    "old_full_v8": "UNKNOWN",
+    "full59f": "FAIL/UNKNOWN retained",
+    "original_expected_refusal": "UNIDENTIFIED / NOT_RUN"
+  },
+  "resource_disposition": "KEEP all active/UNKNOWN, unique originals and held consumer dependencies; no move performed by this author.",
+  "remaining_unique_tail": "Exact stage49–52/commit19–20/push13–14 originals and permitted r8 control original representation belong to the separate peer-owned next tail. Statuses/pins here do not claim those evidence bytes already published.",
+  "author_actions": {
+    "native_launches": 0,
+    "git_mutations": 0,
+    "publication_mutations": 0,
+    "current_UNKNOWN_raw_reads": 0,
+    "Source_or_cache_payload_reads": 0,
+    "trash_moves": 0
+  }
+}

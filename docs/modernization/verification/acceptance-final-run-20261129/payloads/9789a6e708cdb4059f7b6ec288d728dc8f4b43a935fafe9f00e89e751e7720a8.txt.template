@@ -1,0 +1,41 @@
+$ErrorActionPreference='Stop'
+Set-Location -LiteralPath '@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@'
+$Top='@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1'
+function CandidateHash([byte[]]$B){$H=[Security.Cryptography.SHA256]::Create();try{([BitConverter]::ToString($H.ComputeHash($B))).Replace('-','').ToLowerInvariant()}finally{$H.Dispose()}}
+$Groups=@(
+ @{folder='producer-final-candidate-v6';sha='2bd3e683280ff359faee1f7800851e455ea471abc7ed7240b1e79ab225f5da82';files=13;bytes=159070},
+ @{folder='producer-final-receiving-candidate-v5';sha='f546c2180ed3cc3f2570eb2d9aa590762980ad429e97dda5bef5b09f37bbcc77';files=5;bytes=42560},
+ @{folder='reconstructed-prechild-sha-refusal-candidate-v4';sha='587a828b858d59be349a7fdf85a99954d99a961f73ee0e0221ef4f0d1b3562c9';files=9;bytes=86330}
+)
+$Results=@()
+foreach($G in $Groups){
+ $Root=$Top+'\'+$G.folder;$MB=[IO.File]::ReadAllBytes($Root+'\artifact-manifest.json');if((CandidateHash $MB)-cne$G.sha){throw 'candidate manifest pin'}
+ $M=[Text.Encoding]::UTF8.GetString($MB)|ConvertFrom-Json;$Expected=@('artifact-manifest.json');[long]$Total=$MB.Length
+ $Rows=if($M.files-is[Array]){@($M.files)}else{@($M.files.PSObject.Properties|ForEach-Object{@{path=$_.Name;bytes=$_.Value.bytes;sha256=$_.Value.sha256}})}
+ foreach($F in $Rows){if($F.path-cmatch'[\\/:]' -or $F.path-in@('.','..')){throw 'one-leaf member required'};$P=$Root+'\'+$F.path;$I=Get-Item -LiteralPath $P -Force;for($A=$I;$null-ne$A;){if(($A.Attributes-band[IO.FileAttributes]::ReparsePoint)-ne0){throw 'candidate reparse'};$A=if($A-is[IO.FileInfo]){$A.Directory}else{$A.Parent}};$B=[IO.File]::ReadAllBytes($P);if($B.Length-ne$F.bytes-or(CandidateHash $B)-cne$F.sha256){throw ('member pin '+$P)};$Total+=$B.Length;$Expected+=$F.path}
+ $Items=@(Get-ChildItem -LiteralPath $Root -Force);if(@($Items|Where-Object{$_.PSIsContainer}).Count-ne0 -or @($Items).Count-ne$G.files -or $Total-ne$G.bytes -or @(Compare-Object ($Expected|Sort-Object) (@($Items.Name)|Sort-Object)).Count-ne0){throw 'candidate fileset/count/bytes'}
+ $Results+=@{folder=$G.folder;manifest_sha256=$G.sha;files=$G.files;bytes=$Total;all_actual_hashes_verified=$true}
+}
+$Transforms=@(
+ @{old='producer-final-candidate-v5';new='producer-final-candidate-v6'},
+ @{old='producer-final-bound-v4';new='producer-final-bound-v5'},
+ @{old='final-product-helper-inputs-v4';new='final-product-helper-inputs-v5'},
+ @{old='d4e4731b644dc5299fd2dc304035c8c60cb552c75d81ca7f0b816f9ae58c3d29';new='8b28cd35efc6793f93d24bc8a50cd87627b91fd26b0320c6bd7ab1c7c3db5714'},
+ @{old='6cbe685451b87b93cc78f47313b78aa8573bc1a7917105183e9a9e5a02746e8b';new='0ef8013726b590f5c07808d84a9038ecfa64487a305435c88580adb5da8691e4'}
+)
+$OldManifestPath=$Top+'\producer-final-candidate-v5\artifact-manifest.json'
+$OldManifestBytes=[IO.File]::ReadAllBytes($OldManifestPath);if((CandidateHash $OldManifestBytes)-cne'72ed61dd663abcbd81d84f823ada005d4f24486242f84ab5d9e4a06c62a370df'){throw 'base producer manifest'}
+$OldM=[Text.Encoding]::UTF8.GetString($OldManifestBytes)|ConvertFrom-Json
+$Operational=@('acceptance-contract.json','bind_final_producer_data.py','build_final_products.ps1.in','composition-templates.json','copy_closed_trace42_caches.py','launch_final_product_helper.ps1','prepare_final_inputs.py.in','private_producer_scope.py','source-binding.request.template.json')
+foreach($Name in $Operational){$Row=@($OldM.files|Where-Object{$_.path-ceq$Name});if($Row.Count-ne1){throw 'base operational row'};$Old=[IO.File]::ReadAllBytes($Top+'\producer-final-candidate-v5\'+$Name);if($Old.Length-ne$Row[0].bytes-or(CandidateHash $Old)-cne$Row[0].sha256){throw 'base operational pin'};$Expected=[Text.Encoding]::UTF8.GetString($Old);foreach($T in $Transforms){$Expected=$Expected.Replace($T.old,$T.new)};$Actual=[IO.File]::ReadAllBytes($Top+'\producer-final-candidate-v6\'+$Name);$ExpectedBytes=[Text.Encoding]::UTF8.GetBytes($Expected);if($Actual.Length-ne$ExpectedBytes.Length-or(CandidateHash $Actual)-cne(CandidateHash $ExpectedBytes)){throw ('unexpected producer change '+$Name)}}
+$OldReceiveBytes=[IO.File]::ReadAllBytes($Top+'\producer-final-receiving-candidate-v4\artifact-manifest.json');if((CandidateHash $OldReceiveBytes)-cne'6f563cc4c555ccee3e405e0b1554e762d57755c55e53c9ee1f12c1bd36a59bcd'){throw 'base receiver manifest'}
+$OldR=[Text.Encoding]::UTF8.GetString($OldReceiveBytes)|ConvertFrom-Json
+foreach($Name in @('bind_producer_receiver_data.py','receive_final_producer_data.ps1.in')){
+ $Row=@($OldR.files|Where-Object{$_.path-ceq$Name});if($Row.Count-ne1){throw 'base receiver row'}
+ $Old=[IO.File]::ReadAllBytes($Top+'\producer-final-receiving-candidate-v4\'+$Name);if($Old.Length-ne$Row[0].bytes-or(CandidateHash $Old)-cne$Row[0].sha256){throw 'base receiver pin'}
+ $Expected=([Text.Encoding]::UTF8.GetString($Old)).Replace('producer-final-receiving-candidate-v4','producer-final-receiving-candidate-v5').Replace('producer-final-bound-v4','producer-final-bound-v5').Replace('final-product-helper-inputs-v4','final-product-helper-inputs-v5').Replace('ecb098d2b6cd0e8ddfaf7c0ff8234e4b071c85df0c0f3c806daf952d9c0ad415','2eca11386cce4532714a951ba1468150c17aa3e4dad9fdf0aef889b234f0d13f')
+ $ExpectedBytes=[Text.Encoding]::UTF8.GetBytes($Expected);$Actual=[IO.File]::ReadAllBytes($Top+'\producer-final-receiving-candidate-v5\'+$Name);if($Actual.Length-ne$ExpectedBytes.Length-or(CandidateHash $Actual)-cne(CandidateHash $ExpectedBytes)){throw 'unexpected receiver change'}
+}
+$Review=[ordered]@{schema='producer5-candidate-root-byte-review-v1';status='EXACT_DATA_DERIVATION_VERIFIED_NOT_BOUND';groups=$Results;producer_operational_files=9;receiver_operational_files=2;only_fixed_operands_and_dependent_pins_changed=$true;negative_hashes_only=$true;prior_readonly_preflight=@{tool_session=345580;failure='Negative manifest files is an object map, unlike the two producer arrays';outputs_written=$false;corrected='Handle both explicit manifest shapes without changing any candidate'};producer4_payload_accessed=$false;Source_payload_accessed=$false;native_commands_started=$false;full_acceptance_granted=$false}
+$Data=[Text.Encoding]::UTF8.GetBytes(($Review|ConvertTo-Json -Depth 10)+[char]10);$Target=$Top+'\producer5-candidate-root-review-v1.json';$Stream=[IO.File]::Open($Target,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None);try{$Stream.Write($Data,0,$Data.Length)}finally{$Stream.Dispose()};if((CandidateHash ([IO.File]::ReadAllBytes($Target)))-cne(CandidateHash $Data)){throw 'review readback'}
+[ordered]@{groups=$Results;operational_files=11;review_bytes=$Data.Length;review_sha256=(CandidateHash $Data)}|ConvertTo-Json -Depth 6

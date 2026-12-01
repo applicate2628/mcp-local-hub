@@ -1,0 +1,271 @@
+"""Run only AST-extracted ACK decisions with in-memory fakes; never import the runtime."""
+import sys
+if not (sys.flags.isolated and sys.flags.no_site and sys.flags.dont_write_bytecode):
+    raise RuntimeError("Use the reviewed interpreter with -I -S -B")
+import ast
+import copy
+import hashlib
+import json
+from pathlib import Path
+from types import SimpleNamespace
+
+PREIMAGE_PATH = r"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\runtime-final-prepared-v4\adapter_successor.py"
+PREIMAGE_SHA = "a40a38da4482be325d25210d618acbb48a3f3b87acf5c4759290b3d85047b4ca"
+POSTIMAGE_SHA = "3b24f84d57a06c3e44d423292af334ddcc90142552274eb4f72ce98a1ca9100f"
+OLD_NEEDLE = "            if (abandoned_slot(path).exists() or self.stop.is_set()\n                    or time.monotonic_ns() >= response[\"replay_deadline_monotonic_ns\"]):\n                raise RuntimeError(\"consumer ended without timely exact raw replay; no new admission\")"
+INSERTION = "                if ack_slot(path).exists():\n                    continue\n"
+NEW_NEEDLE = OLD_NEEDLE.replace("                raise RuntimeError(", INSERTION + "                raise RuntimeError(")
+MISSING = "consumer ended without timely exact raw replay; no new admission"
+INVALID = "original raw replay acknowledgment is missing, late or unbound"
+NS = 1_000_000_000
+MS = 1_000_000
+DEADLINE = 340 * NS
+
+def need(ok, message):
+    if not ok:
+        raise AssertionError(message)
+
+def digest(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+def only(nodes, predicate, description):
+    found = [node for node in nodes if predicate(node)]
+    need(len(found) == 1, "Expected exactly one " + description)
+    return found[0]
+
+def handle(module):
+    owner = only(module.body, lambda n: isinstance(n, ast.ClassDef) and n.name == "OriginalInvocationIssuer", "original issuer class")
+    return only(owner.body, lambda n: isinstance(n, ast.FunctionDef) and n.name == "_handle", "original _handle")
+
+def ack_loop(module):
+    method = handle(module)
+    loop = method.body[-1]
+    need(isinstance(loop, ast.While) and isinstance(loop.test, ast.Constant) and loop.test.value is True, "Final _handle statement is not the expected ACK loop")
+    need(len(loop.body) == 3 and isinstance(loop.body[0], ast.If) and isinstance(loop.body[1], ast.If), "ACK loop structure changed")
+    return loop
+
+def validator(module):
+    return only(module.body, lambda n: isinstance(n, ast.FunctionDef) and n.name == "validate_replay_ack", "actual ACK validator")
+
+def schema_and_budgets(module):
+    schema = None
+    budgets = None
+    for node in module.body:
+        if not isinstance(node, ast.Assign):
+            continue
+        if len(node.targets) == 1 and isinstance(node.targets[0], ast.Name) and node.targets[0].id == "ACK_SCHEMA":
+            schema = ast.literal_eval(node.value)
+        if len(node.targets) == 1 and isinstance(node.targets[0], ast.Tuple):
+            names = [item.id for item in node.targets[0].elts if isinstance(item, ast.Name)]
+            if names == ["PREP_SECONDS", "OWNER_SECONDS", "FINAL_SECONDS", "TOTAL_SECONDS"]:
+                budgets = ast.literal_eval(node.value)
+    need(schema == "literal-original-owner-replay-v1" and budgets == (30, 320, 10, 355), "Schema or budgets changed")
+    return schema, budgets
+
+def extracted_program(module, filename):
+    # No module import or _handle setup/execute/response publication is evaluated.
+    loop = copy.deepcopy(ack_loop(module))
+    args = ast.arguments(posonlyargs=[], args=[ast.arg(arg=name) for name in
+        ("self", "request", "response", "response_sha256", "path", "record")],
+        vararg=None, kwonlyargs=[], kw_defaults=[], kwarg=None, defaults=[])
+    decision = ast.FunctionDef(name="decision_slice", args=args, body=[loop],
+        decorator_list=[], returns=None, type_comment=None, type_params=[])
+    ast.copy_location(decision, loop)
+    program = ast.Module(body=[copy.deepcopy(validator(module)), decision], type_ignores=[])
+    ast.fix_missing_locations(program)
+    return compile(program, filename, "exec")
+
+class FakeLock:
+    def __enter__(self):
+        return self
+    def __exit__(self, *args):
+        return False
+
+class Scenario:
+    def __init__(self, case, schema):
+        self.case = case
+        self.now = DEADLINE + case.get("initial_offset_ns", -3 * MS)
+        self.trace = []
+        self.ack_checks = 0
+        self.clock_reads = 0
+        self.wait_calls = 0
+        self.channel_reads = 0
+        self.request = {"nonce": "a" * 32, "started_ns": 0}
+        self.response_sha = "b" * 64
+        self.response = {
+            "request_sha256": "c" * 64,
+            "run": "in-memory-original-invocation",
+            "receipt_sha256": "d" * 64,
+            "exit_code": 0,
+            "replay": {
+                "stdout": {"path": "in-memory-stdout", "sha256": "e" * 64},
+                "stderr": {"path": "in-memory-stderr", "sha256": "f" * 64}},
+            "replay_deadline_monotonic_ns": DEADLINE}
+        self.ack = {
+            "schema": schema,
+            "request_nonce": self.request["nonce"],
+            "request_sha256": self.response["request_sha256"],
+            "response_sha256": self.response_sha,
+            "run": self.response["run"],
+            "receipt_sha256": self.response["receipt_sha256"],
+            "exit_code": self.response["exit_code"],
+            "streams": self.response["replay"],
+            "replayed_identical": True,
+            "finished_monotonic_ns": DEADLINE + case.get("finished_offset_ns", -5 * MS)}
+        if case.get("wrong_binding"):
+            self.ack["response_sha256"] = "0" * 64
+        self.ack_path = FakeAckPath(self)
+        self.abandoned_path = FakeAbandonedPath(self)
+        self.stop = FakeStop(self)
+
+    def note(self, event, **values):
+        self.trace.append({"event": event, "relative_to_deadline_ns": self.now - DEADLINE, **values})
+
+    def advance(self, offset):
+        target = DEADLINE + offset
+        need(target >= self.now, "Fake monotonic clock went backwards")
+        self.now = target
+
+    def visible(self):
+        publication = self.case.get("publication_offset_ns")
+        return publication is not None and self.now >= DEADLINE + publication
+
+    def monotonic_ns(self):
+        self.advance(MS)
+        self.clock_reads += 1
+        self.note("terminal-clock-read")
+        return self.now
+
+    def read_channel_json(self, path):
+        need(path is self.ack_path and self.visible(), "Unexpected channel read")
+        self.channel_reads += 1
+        self.note("read-immutable-ack")
+        return copy.deepcopy(self.ack), "in-memory-unused-ack-digest"
+
+class FakeAckPath:
+    def __init__(self, scenario):
+        self.s = scenario
+    def exists(self):
+        self.s.ack_checks += 1
+        present = self.s.visible()
+        self.s.note("ack-exists", present=present)
+        return present
+
+class FakeAbandonedPath:
+    def __init__(self, scenario):
+        self.s = scenario
+    def exists(self):
+        # The selected publication event occurs between the first ACK sample
+        # and the existing terminal-condition branch. No OS file is involved.
+        self.s.advance(self.s.case.get("between_offset_ns", -2 * MS))
+        value = self.s.case.get("abandoned", False)
+        self.s.note("abandoned-exists", present=value, ack_now_visible=self.s.visible())
+        return value
+
+class FakeStop:
+    def __init__(self, scenario):
+        self.s = scenario
+    def is_set(self):
+        value = self.s.case.get("stop", False)
+        self.s.note("stop-is-set", value=value)
+        return value
+    def wait(self, seconds):
+        self.s.wait_calls += 1
+        raise AssertionError("These terminal decision scenarios must not wait")
+
+def run_one(program, case, schema):
+    scenario = Scenario(case, schema)
+    namespace = {
+        "__builtins__": {"set": set, "int": int, "type": type, "any": any, "RuntimeError": RuntimeError},
+        "ACK_SCHEMA": schema,
+        "ack_slot": lambda path: scenario.ack_path,
+        "abandoned_slot": lambda path: scenario.abandoned_path,
+        "read_channel_json": scenario.read_channel_json,
+        "time": SimpleNamespace(monotonic_ns=scenario.monotonic_ns)}
+    exec(program, namespace)
+    record = {}
+    try:
+        namespace["decision_slice"](SimpleNamespace(stop=scenario.stop, lock=FakeLock()),
+            scenario.request, scenario.response, scenario.response_sha, object(), record)
+    except RuntimeError as error:
+        message = str(error)
+        need(message in (MISSING, INVALID), "Unexpected refusal: " + message)
+        outcome = "missing-refused" if message == MISSING else "invalid-refused"
+        need("ack" not in record, "Refusal retained an accepted ACK")
+    else:
+        outcome, message = "accepted", None
+        need(record.get("ack") == scenario.ack, "Accepted ACK was not retained exactly")
+        need(scenario.channel_reads == 1, "ACK was not read exactly once")
+    need(scenario.wait_calls == 0, "Decision introduced an extra wait")
+    return {"outcome": outcome, "error": message, "ack_exists_calls": scenario.ack_checks,
+        "clock_reads": scenario.clock_reads, "wait_calls": scenario.wait_calls,
+        "channel_reads": scenario.channel_reads, "trace": scenario.trace}
+
+def main():
+    need(len(sys.argv) == 2, "Usage: decision_test.py CANDIDATE_DIRECTORY")
+    folder = Path(sys.argv[1])
+    manifest = json.loads((folder / "artifact-manifest.json").read_bytes())
+    need(manifest["schema"] == "ack-replay-recheck-candidate-v1", "Manifest schema differs")
+    need(manifest["preimage"]["path"] == PREIMAGE_PATH and manifest["preimage"]["sha256"] == PREIMAGE_SHA, "Preimage binding differs")
+    for item in manifest["members"]:
+        relative = Path(item["path"])
+        need(not relative.is_absolute() and ".." not in relative.parts, "Candidate member escapes")
+        raw = (folder / relative).read_bytes()
+        need(len(raw) == item["bytes"] and digest(raw) == item["sha256"], "Candidate member changed: " + item["path"])
+    old_raw = Path(PREIMAGE_PATH).read_bytes()
+    new_raw = (folder / "adapter_successor.py").read_bytes()
+    need(len(old_raw) == 86367 and digest(old_raw) == PREIMAGE_SHA, "Actual frozen preimage differs")
+    need(len(new_raw) == 86440 and digest(new_raw) == POSTIMAGE_SHA, "Actual postimage differs")
+    old, new = old_raw.decode("utf-8"), new_raw.decode("utf-8")
+    need(old.count(OLD_NEEDLE) == 1 and old.replace(OLD_NEEDLE, NEW_NEEDLE) == new, "Not the exact two-line forward change")
+    need(new.count(NEW_NEEDLE) == 1 and new.replace(NEW_NEEDLE, OLD_NEEDLE) == old, "Two-line reverse differs")
+    old_ast, new_ast = ast.parse(old), ast.parse(new)
+    old_schema, old_budgets = schema_and_budgets(old_ast)
+    need(schema_and_budgets(new_ast) == (old_schema, old_budgets), "Budget/schema drift")
+    need(ast.dump(validator(old_ast), include_attributes=False) == ast.dump(validator(new_ast), include_attributes=False), "Actual ACK validator changed")
+    restored = copy.deepcopy(new_ast)
+    terminal = ack_loop(restored).body[1]
+    need(len(terminal.body) == 2, "New terminal branch shape differs")
+    added = terminal.body.pop(0)
+    expected_test = ast.parse("ack_slot(path).exists()", mode="eval").body
+    need(isinstance(added, ast.If) and not added.orelse and len(added.body) == 1
+        and isinstance(added.body[0], ast.Continue)
+        and ast.dump(added.test, include_attributes=False) == ast.dump(expected_test, include_attributes=False), "Added AST is not the specified recheck/continue")
+    need(ast.dump(restored, include_attributes=False) == ast.dump(old_ast, include_attributes=False), "Other runtime AST changed")
+    old_program = extracted_program(old_ast, "<actual-frozen-ack-decision>")
+    new_program = extracted_program(new_ast, "<actual-candidate-ack-decision>")
+    cases = [
+        {"name": "timely_ack_between_first_check_and_deadline", "publication_offset_ns": -2 * MS, "old": "missing-refused", "new": "accepted"},
+        {"name": "timely_ack_between_first_check_and_stop", "publication_offset_ns": -2 * MS, "stop": True, "old": "missing-refused", "new": "accepted"},
+        {"name": "timely_ack_between_first_check_and_abandoned", "publication_offset_ns": -2 * MS, "abandoned": True, "old": "missing-refused", "new": "accepted"},
+        {"name": "ack_absent", "publication_offset_ns": None, "old": "missing-refused", "new": "missing-refused"},
+        {"name": "ack_wrong_binding", "publication_offset_ns": -2 * MS, "wrong_binding": True, "old": "missing-refused", "new": "invalid-refused"},
+        {"name": "ack_late_finished_timestamp", "publication_offset_ns": 500_000, "between_offset_ns": 500_000, "finished_offset_ns": 250_000, "old": "missing-refused", "new": "invalid-refused"},
+        {"name": "timely_finish_late_publication_between_checks", "publication_offset_ns": 500_000, "between_offset_ns": 500_000, "old": "missing-refused", "new": "accepted"},
+        {"name": "timely_ack_visible_on_first_check", "publication_offset_ns": -4 * MS, "old": "accepted", "new": "accepted"},
+        {"name": "timely_finish_late_publication_visible_on_first_check", "publication_offset_ns": 500_000, "initial_offset_ns": MS, "old": "accepted", "new": "accepted"}]
+    need([case["name"] for case in cases] == manifest["decision_cases"], "Declared case inventory differs")
+    results = []
+    for case in cases:
+        actual = {"name": case["name"], "old": run_one(old_program, case, old_schema),
+            "new": run_one(new_program, case, old_schema)}
+        need(actual["old"]["outcome"] == case["old"] and actual["new"]["outcome"] == case["new"], "Decision counterexample/regression differs: " + case["name"])
+        results.append(actual)
+    output = {
+        "schema": "ack-replay-recheck-isolated-decision-result-v1", "status": "PASS",
+        "preimage_sha256": digest(old_raw), "postimage_sha256": digest(new_raw),
+        "implementation": "Actual AST-extracted ACK while block and validate_replay_ack; surrounding owner/runtime not executed",
+        "two_inserted_lines_only": True, "other_module_ast_unchanged": True, "validator_ast_unchanged": True,
+        "budgets_seconds": {"preparation": 30, "owner_host_watchdog": 320, "final_replay": 10, "adapter_total": 355},
+        "literal_test_timeout_unchanged": "5m; entire remaining module text/AST unchanged",
+        "case_count": len(results), "cases": results, "all_fake_wait_calls_zero": True,
+        "clock": "Deterministic fake monotonic nanoseconds; deadline is 340e9 ns within the unchanged 355-second request bound",
+        "deadline_semantics": "finished_monotonic_ns bounds raw replay completion; ACK publication/arrival-by-deadline is not proved by this existing format",
+        "r11_cause_proven": False, "r11_historical_status_changed": False,
+        "native_processes_or_test_fixtures_started": False, "filesystem_fixture_io": False,
+        "source_cache_or_raw_captures_read": False, "input_reads": "Only manifest/candidate members and the pinned frozen runtime preimage",
+        "full_owner_runtime_correctness_claimed": False, "qualification_pass_transferred": False}
+    print(json.dumps(output, indent=2, sort_keys=True))
+
+if __name__ == "__main__":
+    main()

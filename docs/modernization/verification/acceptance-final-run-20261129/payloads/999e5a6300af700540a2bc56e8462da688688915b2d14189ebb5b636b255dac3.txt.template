@@ -1,0 +1,93 @@
+"""Root DATA verification of producer5 composition; writes only the approved plan and review receipt."""
+import hashlib,json,os,re
+from pathlib import Path
+TASK=Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1")
+TOP=TASK/"inputs-successor33-v1";CAND=TOP/"producer-final-candidate-v6";BOUND=TOP/"producer-final-bound-v5"
+SOURCE=Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\pub666-final-ram-20261128")
+def need(ok,message):
+    if not ok:raise RuntimeError(message)
+def sha(raw):return hashlib.sha256(raw).hexdigest()
+def raw(path,digest):
+    value=Path(path).read_bytes();need(sha(value)==digest,"SHA differs: "+str(path));return value
+def data(path,digest):return json.loads(raw(path,digest))
+def render(value,tokens):
+    if isinstance(value,str):
+        if value in tokens:return tokens[value]
+        for a,b in tokens.items():value=value.replace(a,str(b))
+        return value
+    if isinstance(value,list):return [render(v,tokens) for v in value]
+    if isinstance(value,dict):return {render(k,tokens):render(v,tokens) for k,v in value.items()}
+    return value
+def put(path,value):
+    with path.open("xb") as s:s.write(value);s.flush();os.fsync(s.fileno())
+    need(path.read_bytes()==value,"new DATA readback differs")
+    return {"path":str(path),"bytes":len(value),"sha256":sha(value)}
+late=data(TOP/"producer4-late-physical-root-review-v1.json","1e518b9393c33debc42b14770d493d3c1ffd044504f27170d7ad47eaddbb75e3")
+need(late["status"]=="FAILED_ORIGINAL_PHYSICAL_CLOSURE_RECEIVED" and late["command_capture_access_issued"] is False and late["new_commands_authorized_by_this_receipt"] is False,"preserved old failure review")
+for role,path in (("parent",TASK/"final-product-helper-inputs-v4/parent.json"),("execution",TASK/"final-product-helper-inputs-v4/commands/execution.json"),("late_physical",TASK/"final-product-helper-inputs-v4/commands/failed-physical-closure.json"),("outer",TOP/"producer-final-bound-v4/final-product-helper-inputs-v4-outer-original.json")):
+    value=raw(path,late["controls"][role]["sha256"]);need(len(value)==late["controls"][role]["bytes"],"old control size")
+candidate_review=data(TOP/"producer5-candidate-root-review-v1.json","843e83036625208ee91e9901b576016e9054ffa821845194dcf1106ec3fcb5dc")
+need(candidate_review["status"]=="EXACT_DATA_DERIVATION_VERIFIED_NOT_BOUND" and candidate_review["only_fixed_operands_and_dependent_pins_changed"] is True,"new candidate derivation review")
+cm=data(CAND/"artifact-manifest.json","2bd3e683280ff359faee1f7800851e455ea471abc7ed7240b1e79ab225f5da82")
+candidate={}
+for row in cm["files"]:
+    value=raw(CAND/row["path"],row["sha256"]);need(len(value)==row["bytes"],"candidate size");candidate[row["path"]]=value
+need({p.name for p in CAND.iterdir()}==set(candidate)|{"artifact-manifest.json"},"candidate set")
+bm=data(BOUND/"bound-artifact-manifest.json","089fbfed71f0a506556480cc4583d1917c7a73d4f670ea7b192a00992b817fc0")
+bound={}
+for row in bm["files"]:
+    value=raw(BOUND/row["path"],row["sha256"]);need(len(value)==row["bytes"],"bound size");bound[row["path"]]=value
+need({p.name for p in BOUND.iterdir()}==set(bound)|{"bound-artifact-manifest.json"} and len(bound)==9,"bound set")
+request_path=TOP/"producer5-root-source-request-v1.json"
+request=data(request_path,"64be5bfe5184c43cea40bdbb1a393ba7f93f64af037f336bd5a3af4e01d24b07")
+need(request["status"]=="ROOT_SOURCE_RECEIVED" and request["source_root"]==str(SOURCE),"root request")
+source=data(request["source_map"]["path"],request["source_map"]["sha256"])
+freeze=data(request["source_context"]["path"],request["source_context"]["sha256"])
+gitmap=data(request["source_git_map"]["path"],request["source_git_map"]["sha256"])
+need(request["source_commit"]==source["commit"]==freeze["source"]==gitmap["commit"]=="a81628ec65cd2d1946ff00dd6cd2b44725166a70","Source commit")
+need(request["source_tree"]==source["tree"]==freeze["tree"]==gitmap["tree"]=="a0e0ef6f94e5d10811c8761763e68c9ed5c94742","Source tree")
+need(len(source["files"])==4891 and set(source["files"])==set(gitmap["files"]),"Source complete map")
+need(all(gitmap["files"][k]["sha256"]==v for k,v in source["files"].items()),"Source map agreement")
+catalog=json.loads(candidate["composition-templates.json"])
+need(all(source["files"].get(k)==v for k,v in catalog["compatibility_source_pins"].items()),"producer compatibility")
+need(json.loads(bound["runtime-source-snapshot.json"])=={"head":request["source_commit"],"files":source["files"]},"runtime snapshot")
+need(json.loads(bound["publisher-source-snapshot.json"])=={"schema":"reused-graphify-source-snapshot-v1","files":{k:{"sha256":v} for k,v in source["files"].items()}},"publisher snapshot")
+tokens={"@@SOURCE_COMMIT@@":request["source_commit"],"@@SOURCE_TREE@@":request["source_tree"],"@@SOURCE_FILE_COUNT@@":4891,"@@RELEASE_BUILD_DATE@@":request["release_build_date"]}
+for role,prefix in (("source_map","SOURCE_MAP"),("source_git_map","SOURCE_GIT_MAP"),("source_context","SOURCE_FREEZE")):
+    tokens["@@"+prefix+"_PATH@@"]=request[role]["path"];tokens["@@"+prefix+"_SHA256@@"]=request[role]["sha256"]
+for name,token in (("runtime-source-snapshot.json","RUNTIME_SNAPSHOT_SHA256"),("publisher-source-snapshot.json","PUBLISHER_SNAPSHOT_SHA256"),("product-build-config.json","PRODUCT_CONFIG_SHA256"),("helper-build-bindings.json","HELPER_BINDINGS_SHA256")):tokens["@@"+token+"@@"]=sha(bound[name])
+for template,target in (("prepare_final_inputs.py.in","prepare_final_inputs.py"),("build_final_products.ps1.in","build_final_products.ps1")):
+    need(render(candidate[template].decode("utf-8"),tokens).encode("utf-8")==bound[target],"generated executable DATA differs")
+need(candidate["launch_final_product_helper.ps1"]==bound["launch_final_product_helper.ps1"],"original outer differs")
+for field,name in (("product_config","product-build-config.json"),("helper_bindings","helper-build-bindings.json")):
+    need(render(catalog[field],tokens)==json.loads(bound[name]),"generated role binding differs")
+expected=render(catalog["plan"],tokens)
+expected["schema"]="fresh-owned-commands-v1";expected["reviewed"]=False
+for k in ("intended_execution_schema","status","blocker"):expected.pop(k,None)
+expected["cache_handoff"]["status"]="EXACT_CLOSED_CONSUMER_BOUND"
+pins=expected["input_files"]
+for p,d in catalog["closed_cache_controls"].values():pins[p]=d
+for k,d in source["files"].items():pins[str(SOURCE/k)]=d
+for pair in ({"path":str(request_path),"sha256":sha(request_path.read_bytes())},request["source_map"],request["source_git_map"],request["source_context"]):pins[pair["path"]]=pair["sha256"]
+pins[str(CAND/"artifact-manifest.json")]="2bd3e683280ff359faee1f7800851e455ea471abc7ed7240b1e79ab225f5da82"
+for k,v in candidate.items():pins[str(CAND/k)]=sha(v)
+for k in ("runtime-source-snapshot.json","publisher-source-snapshot.json","prepare_final_inputs.py","build_final_products.ps1","product-build-config.json","helper-build-bindings.json"):pins[str(BOUND/k)]=sha(bound[k])
+plan_raw=bound["final-product-helper-inputs-v5-plan.candidate.json"];actual=json.loads(plan_raw)
+need(actual==expected and len(pins)==4935 and len(actual["commands"])==12,"actual complete plan differs")
+need(actual["parent_seconds"]==4100 and sum(c["seconds"] for c in actual["commands"])==3720,"budget")
+metadata_count=0
+for p,d in pins.items():
+    if not Path(p).is_relative_to(SOURCE):raw(p,d);metadata_count+=1
+need(metadata_count==44,"non-Source input count")
+need(not (SOURCE/".scratch").exists() and not (TASK/"final-product-helper-inputs-v5").exists(),"native scope already has state")
+need(plan_raw.count(b'"reviewed": false')==1,"single approval field")
+approved=plan_raw.replace(b'"reviewed": false',b'"reviewed": true',1)
+out=BOUND/"final-product-helper-inputs-v5-plan.json";receipt=TOP/"producer5-root-plan-review-v1.json"
+need(not os.path.lexists(out) and not os.path.lexists(receipt),"fresh approval outputs")
+plan_pin=put(out,approved)
+result={"schema":"root-producer5-plan-review-v1","status":"EXACT_DATA_REVIEWED_NOT_EXECUTED","candidate_manifest_sha256":"2bd3e683280ff359faee1f7800851e455ea471abc7ed7240b1e79ab225f5da82","bound_manifest_sha256":"089fbfed71f0a506556480cc4583d1917c7a73d4f670ea7b192a00992b817fc0","candidate_plan_sha256":sha(plan_raw),"approved_plan":plan_pin,"source_commit":request["source_commit"],"source_tree":request["source_tree"],"source_map_sha256":request["source_map"]["sha256"],"actual_inputs":4935,"source_rows":4891,"non_source_inputs_rehashed":metadata_count,"commands":12,"work_seconds":3720,"parent_seconds":4100,"generated_scripts_exact_template_substitutions":True,"approval_only_byte_change":True,"native_commands_started":False,"source_payloads_read_by_this_review":False,"held_scope_payloads_read":False,"full_acceptance_pass":False}
+result["prior_physical_control_review_sha256"]="1e518b9393c33debc42b14770d493d3c1ffd044504f27170d7ad47eaddbb75e3"
+result["candidate_derivation_review_sha256"]="843e83036625208ee91e9901b576016e9054ffa821845194dcf1106ec3fcb5dc"
+result["new_run_authorization"]="Separate fresh root plan under the user task; no prior failed output/capture authority inherited"
+receipt_pin=put(receipt,(json.dumps(result,sort_keys=True,indent=2)+"\n").encode())
+print(json.dumps({"plan":plan_pin,"review":receipt_pin,"actual_inputs":4935,"status":result["status"]},indent=2))
