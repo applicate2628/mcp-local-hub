@@ -121,27 +121,28 @@ func mustParsePort(t *testing.T, rawURL string) int {
 }
 
 func TestAutoCleanupTickOnlyPreviewsUnprovenProcesses(t *testing.T) {
-	requests := make(chan bool, 1)
+	requests := make(chan [2]bool, 1)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost || r.URL.Path != "/api/cleanup/orphans" {
 			http.Error(w, "unexpected route", http.StatusBadRequest)
 			return
 		}
 		var payload struct {
-			Apply bool `json:"apply"`
+			Apply       bool `json:"apply"`
+			SummaryOnly bool `json:"summary_only"`
 		}
 		if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
 			http.Error(w, "invalid request", http.StatusBadRequest)
 			return
 		}
-		requests <- payload.Apply
-		_, _ = w.Write([]byte(`{"orphans":[{"pid":9}],"killed":0,"skipped":0}`))
+		requests <- [2]bool{payload.Apply, payload.SummaryOnly}
+		_, _ = w.Write([]byte(`{"candidates":1}`))
 	}))
 	t.Cleanup(srv.Close)
 	fireAutoCleanupTick(context.Background(), mustParsePort(t, srv.URL))
 	select {
-	case apply := <-requests:
-		if apply {
+	case flags := <-requests:
+		if flags != ([2]bool{false, true}) {
 			t.Fatal("unattended scan requested process termination without creator/lease proof")
 		}
 	default:
@@ -154,8 +155,8 @@ func TestAutoCleanupTickLogsPreviewCandidateCount(t *testing.T) {
 		name, body, level string
 		want              int
 	}{
-		{"quiet", `{"orphans":[],"killed":0,"skipped":0}`, "debug", 0},
-		{"candidates", `{"orphans":[{"pid":9},{"pid":10}],"killed":0,"skipped":0}`, "info", 2},
+		{"quiet", `{"candidates":0}`, "debug", 0},
+		{"candidates", `{"candidates":512}`, "info", 512},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			dir := t.TempDir()

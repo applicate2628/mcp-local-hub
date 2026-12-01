@@ -982,3 +982,55 @@ func TestCleanupAggressiveHandler_RealAdapterRetirementAuthorityUnavailable(t *t
 		}
 	}
 }
+
+func TestCleanupOrphansSummaryIsPreviewOnly(t *testing.T) {
+	calls := 0
+	s := newCleanupTestServer(t, fakeCleanupAPI{CleanupOrphansFn: func(opts api.CleanupOpts) ([]api.OrphanProcess, error) {
+		calls++
+		if !opts.DryRun {
+			t.Fatal("summary must be preview")
+		}
+		rows := make([]api.OrphanProcess, 512)
+		for i := range rows {
+			rows[i] = api.OrphanProcess{PID: i + 1, Server: "fixture", CmdlineDisplay: "fixture-mcp-server.exe", StartedAt: "2026-12-01T04:30:00.1234567Z", ReapVerdict: "protected"}
+		}
+		return rows, nil
+	}})
+	for _, tc := range []struct {
+		body   string
+		status int
+	}{
+		{"{\"summary_only\":true}", http.StatusOK},
+		{"{\"summary_only\":true,\"apply\":true}", http.StatusBadRequest},
+	} {
+		req := httptest.NewRequest(http.MethodPost, "/api/cleanup/orphans", strings.NewReader(tc.body))
+		req.Header.Set("Origin", "http://127.0.0.1:9125")
+		req.Header.Set("Content-Type", "application/json")
+		rr := httptest.NewRecorder()
+		s.mux.ServeHTTP(rr, req)
+		if rr.Code != tc.status {
+			t.Fatalf("status=%d want=%d", rr.Code, tc.status)
+		}
+		if rr.Code == http.StatusOK {
+			var got map[string]json.RawMessage
+			if err := json.Unmarshal(rr.Body.Bytes(), &got); err != nil {
+				t.Fatal(err)
+			}
+			if string(got["candidates"]) != "512" || got["orphans"] != nil || rr.Body.Len() > 128 {
+				t.Fatalf("summary shape/size: %d bytes, count=%s", rr.Body.Len(), got["candidates"])
+			}
+		}
+	}
+	req := httptest.NewRequest(http.MethodPost, "/api/cleanup/orphans", strings.NewReader("{}"))
+	req.Header.Set("Origin", "http://127.0.0.1:9125")
+	req.Header.Set("Content-Type", "application/json")
+	rr := httptest.NewRecorder()
+	s.mux.ServeHTTP(rr, req)
+	var full cleanupResponse
+	if rr.Code != http.StatusOK || rr.Body.Len() <= 64*1024 || json.Unmarshal(rr.Body.Bytes(), &full) != nil || len(full.Orphans) != 512 {
+		t.Fatalf("manual preview lost detail: HTTP %d, %d bytes, %d rows", rr.Code, rr.Body.Len(), len(full.Orphans))
+	}
+	if calls != 2 {
+		t.Fatalf("backend calls=%d want=2", calls)
+	}
+}
