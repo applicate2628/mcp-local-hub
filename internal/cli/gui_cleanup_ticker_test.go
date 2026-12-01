@@ -6,10 +6,14 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
+	"path/filepath"
 	"strconv"
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"mcp-local-hub/internal/api"
 )
 
 // TestAutoCleanupTicker_OptOutEnvSkipsPOST verifies that
@@ -142,5 +146,44 @@ func TestAutoCleanupTickOnlyPreviewsUnprovenProcesses(t *testing.T) {
 		}
 	default:
 		t.Fatal("expected one read-only candidate scan")
+	}
+}
+
+func TestAutoCleanupTickLogsPreviewCandidateCount(t *testing.T) {
+	for _, c := range []struct {
+		name, body, level string
+		want              int
+	}{
+		{"quiet", `{"orphans":[],"killed":0,"skipped":0}`, "debug", 0},
+		{"candidates", `{"orphans":[{"pid":9},{"pid":10}],"killed":0,"skipped":0}`, "info", 2},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			dir := t.TempDir()
+			t.Cleanup(api.SetDaemonStateRootForTest(dir))
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				_, _ = w.Write([]byte(c.body))
+			}))
+			t.Cleanup(srv.Close)
+			fireAutoCleanupTick(context.Background(), mustParsePort(t, srv.URL))
+			b, err := os.ReadFile(filepath.Join(dir, "hub-mcp.log"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			var rec struct {
+				Level      string `json:"level"`
+				Event      string `json:"event"`
+				Preview    bool   `json:"preview_only"`
+				Candidates *int   `json:"candidates"`
+				Killed     int    `json:"killed"`
+				Skipped    int    `json:"skipped"`
+			}
+			if err := json.Unmarshal(b, &rec); err != nil {
+				t.Fatal(err)
+			}
+			if rec.Event != "auto-cleanup-tick" || rec.Level != c.level || !rec.Preview ||
+				rec.Candidates == nil || *rec.Candidates != c.want || rec.Killed != 0 || rec.Skipped != 0 {
+				t.Fatalf("expected %s preview event with candidates=%d and no apply outcomes; got %s", c.level, c.want, b)
+			}
+		})
 	}
 }

@@ -63,8 +63,9 @@ const autoCleanupOptOutEnv = "MCPHUB_DISABLE_AUTO_CLEANUP"
 // Duplicated here because internal/cli importing internal/gui would
 // create a cycle.
 type autoCleanupTickerResponse struct {
-	Killed  int `json:"killed"`
-	Skipped int `json:"skipped"`
+	Orphans []struct{} `json:"orphans"`
+	Killed  int        `json:"killed"`
+	Skipped int        `json:"skipped"`
 }
 
 // runAutoCleanupTicker fires a tick every autoCleanupInterval until
@@ -171,17 +172,15 @@ func fireAutoCleanupTick(ctx context.Context, port int) {
 		return
 	}
 
-	// Downgrade quiet ticks to debug so an idle machine doesn't
-	// accrue an info-level record every 5 min. Active ticks (any
-	// kill or skip) emit at info so operators can audit the
-	// auto-cleanup activity in mcphub hub-mcp status.
+	// Preview always has zero apply outcomes, so count observations instead.
 	level := "info"
-	if out.Killed == 0 && out.Skipped == 0 {
+	if len(out.Orphans) == 0 && out.Killed == 0 && out.Skipped == 0 {
 		level = "debug"
 	}
 	_ = api.LogHubMcpEvent(level, "auto-cleanup-tick", map[string]any{
 		"killed":       out.Killed,
 		"skipped":      out.Skipped,
 		"preview_only": true,
+		"candidates":   len(out.Orphans),
 	})
 }
