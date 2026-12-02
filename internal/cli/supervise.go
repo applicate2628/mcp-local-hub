@@ -1059,6 +1059,9 @@ func runSuperviseWithIPCOptions(ctx context.Context, noIPC bool, strictMode bool
 	// parse/schema failures are fail-closed: a corrupt stop/quarantine
 	// file must not collapse to daemonIntent==nil, because Reconcile
 	// treats nil as "no stops" and would restart suppressed daemons.
+	// Observe before reading startup intent so a newer write between startup
+	// load and watcher launch cannot be marked as already consumed.
+	watchBaseline := observeIntentWatchFiles(stateDir)
 	intent, daemonIntent, intentErr := loadIntentFiles(stateDir, events, &intentFilesLoaded)
 	if intentErr != nil {
 		_ = events.Emit(api.SupervisorEvent{
@@ -1506,7 +1509,7 @@ func runSuperviseWithIPCOptions(ctx context.Context, noIPC bool, strictMode bool
 	// cache was seeded with (Phase 4-E1), so the first watcher delta compares
 	// against the unified snapshot, not the raw daemon-intent.json.
 	previousDaemonIntent := unifiedStops
-	watcher := NewIntentWatcher(stateDir, 60*time.Second, func() {
+	watcher := newAcknowledgingIntentWatcher(stateDir, 60*time.Second, func() bool {
 		// Re-read supervisor-intent.json. Errors are warn-only; a
 		// transient read failure should NOT clear the cached
 		// snapshot (clearing would make every subsequent
@@ -1586,7 +1589,10 @@ func runSuperviseWithIPCOptions(ctx context.Context, noIPC bool, strictMode bool
 			loop.Post(api.LoopEvent{Kind: api.EvIntentUpdate, TaskName: taskName})
 		}
 		previousDaemonIntent = updatedDaemonIntent
+		return supErr == nil && !readFailed
 	})
+	watcher.last = watchBaseline
+	watcher.primed = true
 	go func() {
 		defer guardSupervisorGoroutine(events, "intent-watcher", "")
 		watcher.Run(loopCtx)

@@ -480,3 +480,118 @@ func TestResolveWatcherDaemonIntent_FailClosedContract(t *testing.T) {
 		})
 	}
 }
+
+func TestIntentWatcherKeepsWriteMadeDuringReloadPending(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "supervisor-intent.json")
+	const before = "before"
+	const first = "first observed change"
+	const second = "second write occurred in callback"
+	if err := os.WriteFile(path, []byte(before), 0600); err != nil {
+		t.Fatal(err)
+	}
+	seen := make(chan string, 4)
+	errCh := make(chan error, 1)
+	w := NewIntentWatcher(dir, 20*time.Millisecond, func() {
+		b, err := os.ReadFile(path)
+		if err == nil && string(b) == first {
+			err = os.WriteFile(path, []byte(second), 0600)
+		}
+		if err != nil {
+			select {
+			case errCh <- err:
+			default:
+			}
+			return
+		}
+		select {
+		case seen <- string(b):
+		default:
+		}
+	})
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() {
+		w.Run(ctx)
+		close(done)
+	}()
+	t.Cleanup(func() { cancel(); <-done })
+	// Match the existing loop-level watcher fixtures: establish quiet
+	// baseline before the first write. Different sizes also guard mtime.
+	time.Sleep(150 * time.Millisecond)
+	if err := os.WriteFile(path, []byte(first), 0600); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{first, second} {
+		select {
+		case err := <-errCh:
+			t.Fatal(err)
+		case got := <-seen:
+			if got != want {
+				t.Fatalf("consumed %q, want %q", got, want)
+			}
+		case <-time.After(time.Second):
+			t.Fatalf("watcher silently acknowledged unread generation %q", want)
+		}
+	}
+}
+
+func TestIntentWatcherRetriesUnacknowledgedReadWithoutAnotherWrite(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, watchedIntentFiles[0])
+	if err := os.WriteFile(path, []byte("before"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	attempts := 0
+	w := newAcknowledgingIntentWatcher(dir, time.Hour, func() bool {
+		attempts++
+		return attempts > 1
+	})
+	w.snapshotMtimes()
+	if err := os.WriteFile(path, []byte("changed data"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	w.poll(ctx)
+	if attempts != 1 || !w.detectChange() {
+		t.Fatalf("failed reload acknowledged content: attempts=%d pending=%t", attempts, w.detectChange())
+	}
+	w.poll(ctx)
+	w.poll(ctx)
+	if attempts != 2 || w.detectChange() {
+		t.Fatalf("retry did not settle at one accepted reload: attempts=%d pending=%t", attempts, w.detectChange())
+	}
+}
+
+func TestIntentWatcherKeepsWriteBetweenStartupLoadAndLaunchPending(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, watchedIntentFiles[0])
+	if err := os.WriteFile(path, []byte("startup"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	baseline := observeIntentWatchFiles(dir)
+	if baseline == nil {
+		t.Fatal("missing startup observation")
+	}
+	if err := os.WriteFile(path, []byte("changed after startup load"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	ch := make(chan struct{}, 1)
+	w := newAcknowledgingIntentWatcher(dir, 20*time.Millisecond, func() bool {
+		select {
+		case ch <- struct{}{}:
+		default:
+		}
+		return true
+	})
+	w.primed, w.last = true, baseline
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() { w.Run(ctx); close(done) }()
+	t.Cleanup(func() { cancel(); <-done })
+	select {
+	case <-ch:
+	case <-time.After(time.Second):
+		t.Fatal("watcher launch acknowledged the write without a reload")
+	}
+}
