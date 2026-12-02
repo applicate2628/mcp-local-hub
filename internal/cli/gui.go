@@ -1185,9 +1185,7 @@ func startGuiServerWithStartup(cmd *cobra.Command, ctx context.Context, stop con
 			}
 			return api.SerenaIdleShutdownThreshold(v)
 		},
-		func(taskName string, now time.Time) (bool, error) {
-			return guiAPI.WriteSerenaIdleStopResult(taskName, now)
-		},
+		guiAPI.WriteSerenaIdleStopResult,
 		func(ctx context.Context, admittedTick func() int) (int, error) {
 			stopped := 0
 			err := guiAPI.WithClientRoutingAuthorityLease(ctx, api.StableGUICompatibility(), func(api.ClientRoutingTarget) error {

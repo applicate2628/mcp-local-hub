@@ -41,9 +41,9 @@ func withIdleSweeperSeams(t *testing.T, threshold time.Duration, enabled bool, s
 	origThresh, origStop, origAuthority, origAudit, origStatus := serenaIdleThresholdFn, serenaIdleStopFn, serenaIdleRoutingAuthorityFn, serenaIdleAuditFn, serenaBackendStatusFn
 	captured := &[]string{}
 	serenaIdleThresholdFn = func() (time.Duration, bool) { return threshold, enabled }
-	serenaIdleStopFn = func(taskName string, _ time.Time) (bool, error) {
+	serenaIdleStopFn = func(taskName string, _ time.Time) (api.SerenaIdleStopOutcome, error) {
 		*captured = append(*captured, taskName)
-		return true, nil
+		return api.SerenaIdleStopWritten, nil
 	}
 	serenaIdleRoutingAuthorityFn = func(_ context.Context, admittedTick func() int) (int, error) {
 		return admittedTick(), nil
@@ -249,12 +249,12 @@ func TestIdleSweeper_RoutingTargetGuardsIdleStop(t *testing.T) {
 			authorityCalls, statusCalls, stopCalls, auditCalls := 0, 0, 0, 0
 			var auditEvents []string
 			serenaIdleThresholdFn = func() (time.Duration, bool) { return time.Minute, tc.enabled }
-			serenaIdleStopFn = func(gotTaskName string, _ time.Time) (bool, error) {
+			serenaIdleStopFn = func(gotTaskName string, _ time.Time) (api.SerenaIdleStopOutcome, error) {
 				stopCalls++
 				if gotTaskName != taskName {
 					t.Fatalf("stop task name = %q, want %q", gotTaskName, taskName)
 				}
-				return true, nil
+				return api.SerenaIdleStopWritten, nil
 			}
 			if tc.routingAuthorityFn == nil {
 				serenaIdleRoutingAuthorityFn = nil
@@ -327,11 +327,11 @@ func TestIdleSweeper_RoutingAuthorityLeaseBlocksGUIToFrontPreparingThroughStop(t
 		})
 		return stopped, err
 	}
-	serenaIdleStopFn = func(taskName string, gotNow time.Time) (bool, error) {
+	serenaIdleStopFn = func(taskName string, gotNow time.Time) (api.SerenaIdleStopOutcome, error) {
 		stopArgsOK = taskName == ws.TaskName && gotNow.Equal(now)
 		close(stopEntered)
 		<-releaseStop
-		return true, nil
+		return api.SerenaIdleStopWritten, nil
 	}
 
 	sweepDone := make(chan int, 1)
