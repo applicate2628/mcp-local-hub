@@ -510,15 +510,30 @@ func (a *API) WeeklyRefreshAll() (*WeeklyRefreshReport, error) {
 		if !e.WeeklyRefresh {
 			continue
 		}
-		// Kill the stale proxy first. Failure to kill is non-fatal —
-		// the subsequent Run may still succeed if the old process is
-		// already gone or was never running. Errors go to Warnings so
-		// operators see them in the report.
-		if killByPortFn != nil && e.Port != 0 {
-			if err := killByPortFn(e.Port, 5*time.Second); err != nil {
+		// A failed or unavailable observation is not absence. Use the
+		// explicit outcome, not the legacy adapter that returns nil for
+		// both no listener and unavailable lookup.
+		if e.Port != 0 {
+			outcome := portKillLookupUnavailable
+			var stopErr error
+			if stop := forceKillByPortFn; stop != nil {
+				outcome, stopErr = stop(e.Port, 5*time.Second)
+			}
+			if stopErr == nil {
+				switch outcome {
+				case portKillNoListener, portKillKilled:
+					// A port outcome is not proof of original-tree settlement.
+				case portKillLookupUnavailable:
+					stopErr = errPortKillUnsupported
+				default:
+					stopErr = errors.New("port release not confirmed")
+				}
+			}
+			if stopErr != nil {
 				report.Warnings = append(report.Warnings,
-					fmt.Sprintf("kill proxy on port %d (task %s): %v",
-						e.Port, e.TaskName, err))
+					fmt.Sprintf("stop proxy on port %d (task %s): %v; start not submitted",
+						e.Port, e.TaskName, stopErr))
+				continue
 			}
 		}
 		if err := sch.Run(e.TaskName); err != nil {

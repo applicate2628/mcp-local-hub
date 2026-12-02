@@ -14,18 +14,16 @@ func TestWeeklyRefreshRunAcknowledgmentDoesNotProveRestart(t *testing.T) {
 		t.Fatal(err)
 	}
 	stops := 0
-	previous := killByPortFn
-	defer func() { killByPortFn = previous }()
-	killByPortFn = func(int, time.Duration) error {
+	stubWeeklyStopOutcome(t, func(int, time.Duration) (portKillOutcome, error) {
 		stops++
-		return &OriginalProcessOwnerRequiredError{}
-	}
+		return portKillNoListener, nil
+	})
 	report, err := NewAPI().WeeklyRefreshAll()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if stops != 1 || len(report.Warnings) == 0 {
-		t.Fatalf("fixture did not observe one refused stop: stops=%d report=%+v", stops, report)
+	if stops != 1 || len(report.Warnings) != 0 {
+		t.Fatalf("fixture did not observe one absent-port observation: stops=%d report=%+v", stops, report)
 	}
 	// The fake Run can only acknowledge a request. It never replaces any process.
 	if len(report.Submitted) != 1 || report.Submitted[0] != "fixture-task" {
