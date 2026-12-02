@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"os"
 	"os/exec"
 	"sort"
@@ -47,7 +46,7 @@ type GdbServer struct {
 	resolveGdbPath func() string
 	startSession   startSessionFunc
 	probeVersion   versionProbeFunc
-	commandTimings io.Writer // explicit diagnostic opt-in, never protocol stdout
+	commandTimings func(commandTiming) // opt-in, nonblocking in the production CLI
 
 	mu       sync.Mutex
 	sessions map[string]*session
@@ -60,7 +59,9 @@ type GdbServer struct {
 func Run(ctx context.Context) error {
 	gs := newServer()
 	if os.Getenv("MCPHUB_GDB_COMMAND_TIMING") == "1" {
-		gs.commandTimings = os.Stderr
+		timingCtx, cancel := context.WithCancel(ctx)
+		defer cancel()
+		gs.commandTimings = startCommandTimingReporter(timingCtx, os.Stderr)
 	}
 	return gs.run(ctx, &mcp.StdioTransport{})
 }
@@ -270,9 +271,12 @@ func (gs *GdbServer) trackSession(sess *session) string {
 // returning the console output (or a tool error for an unknown session / a gdb
 // error result).
 func (gs *GdbServer) commandTool(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-	if sink := gs.commandTimings; sink != nil {
+	if publish := gs.commandTimings; publish != nil {
 		timing := &commandTiming{entered: time.Now()}
-		defer timing.report(sink)
+		defer func() {
+			timing.finished = time.Now()
+			publish(*timing)
+		}()
 		ctx = context.WithValue(ctx, commandTimingKey{}, timing)
 	}
 	var args struct {

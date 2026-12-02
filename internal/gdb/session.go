@@ -270,10 +270,39 @@ func (s *session) Command(ctx context.Context, command string) (string, error) {
 // commandTiming holds elapsed milestones for one diagnostic request. Writes
 // and reads overlap; neither is assumed to complete first.
 type commandTiming struct {
-	entered, acquired, written, replied time.Time
+	entered, acquired, written, replied, finished time.Time
 }
 
 type commandTimingKey struct{}
+
+// startCommandTimingReporter belongs to one CLI invocation. One blocked
+// stderr write may outlive cancellation, but never delays MCP replies or
+// keeps the CLI alive. Optional records are dropped on backpressure.
+func startCommandTimingReporter(ctx context.Context, sink io.Writer) func(commandTiming) {
+	pending := make(chan commandTiming, 1)
+	go func() {
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case record := <-pending:
+				if ctx.Err() != nil {
+					return
+				}
+				record.report(sink)
+			}
+		}
+	}()
+	return func(record commandTiming) {
+		if ctx.Err() != nil {
+			return
+		}
+		select {
+		case pending <- record:
+		default:
+		}
+	}
+}
 
 func (t *commandTiming) report(w io.Writer) {
 	elapsed := func(at time.Time) int64 {
@@ -285,7 +314,7 @@ func (t *commandTiming) report(w io.Writer) {
 	// Fixed keys and durations only. Never include requests, session identity,
 	// commands, output, paths, error strings, or wall-clock values.
 	_, _ = fmt.Fprintf(w, "gdb-command-timing acquired_us=%d write_done_us=%d reply_done_us=%d total_us=%d\n",
-		elapsed(t.acquired), elapsed(t.written), elapsed(t.replied), elapsed(time.Now()))
+		elapsed(t.acquired), elapsed(t.written), elapsed(t.replied), elapsed(t.finished))
 }
 
 func (s *session) command(ctx context.Context, command string, console *strings.Builder) (miReply, error) {

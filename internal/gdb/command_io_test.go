@@ -68,7 +68,7 @@ func TestCommandToolReportsOnlyElapsedMilestonesAfterReply(t *testing.T) {
 	var log bytes.Buffer
 	gs := newServer()
 	gs.sessions["private-fixture-session"] = s
-	gs.commandTimings = &log
+	gs.commandTimings = func(record commandTiming) { record.report(&log) }
 	req := newRequest(t, map[string]any{"session_id": "private-fixture-session", "command": "private-fixture-command"})
 	done := make(chan error, 1)
 	go func() {
