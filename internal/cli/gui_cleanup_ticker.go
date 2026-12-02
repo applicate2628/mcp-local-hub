@@ -75,11 +75,18 @@ const autoCleanupOptOutEnv = "MCPHUB_DISABLE_AUTO_CLEANUP"
 func runAutoCleanupTicker(ctx context.Context, port int) {
 	t := time.NewTicker(autoCleanupInterval)
 	defer t.Stop()
+	runAutoCleanupTicks(ctx, port, t.C)
+}
+
+func runAutoCleanupTicks(ctx context.Context, port int, ticks <-chan time.Time) {
 	for {
 		select {
 		case <-ctx.Done():
 			return
-		case <-t.C:
+		case _, open := <-ticks:
+			if !open {
+				return
+			}
 			if autoCleanupOptedOut() {
 				continue
 			}
@@ -149,7 +156,7 @@ func fireAutoCleanupTick(ctx context.Context, port int) {
 			map[string]any{"skipped_reason": "not_supported_on_this_os"})
 		return
 	}
-	if resp.StatusCode >= 400 {
+	if resp.StatusCode != http.StatusOK {
 		_ = api.LogHubMcpEvent("warn", "auto-cleanup-tick",
 			map[string]any{"error": fmt.Sprintf("HTTP %d", resp.StatusCode)})
 		return
@@ -158,9 +165,11 @@ func fireAutoCleanupTick(ctx context.Context, port int) {
 	var out struct {
 		Candidates *int `json:"candidates"`
 	}
-	if err := json.NewDecoder(io.LimitReader(resp.Body, 64*1024)).Decode(&out); err != nil {
+	const maxSummaryBytes = 64 * 1024
+	payload, err := io.ReadAll(io.LimitReader(resp.Body, maxSummaryBytes+1))
+	if err != nil || len(payload) > maxSummaryBytes || json.Unmarshal(payload, &out) != nil {
 		_ = api.LogHubMcpEvent("warn", "auto-cleanup-tick",
-			map[string]any{"error": "decode response: " + err.Error()})
+			map[string]any{"error": "invalid or oversized preview summary"})
 		return
 	}
 
