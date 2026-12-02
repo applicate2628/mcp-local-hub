@@ -30,6 +30,9 @@ func GenerateDraftManifest(e *MarketplaceEntry, opts GenerateOpts) (string, []st
 	if e.Kind == MarketplaceProjectProviderKind {
 		return "", nil, fmt.Errorf("entry %q describes a project provider and cannot generate a server manifest", e.ID)
 	}
+	if e.ManagedRecipe != "" {
+		return "", nil, fmt.Errorf("entry %q uses managed recipe %q; this client cannot generate a generic manifest for it", e.ID, e.ManagedRecipe)
+	}
 	switch e.Transport {
 	case "stdio":
 		return generateCommandDraft(e, opts, config.TransportStdioBridge)
