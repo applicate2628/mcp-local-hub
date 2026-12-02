@@ -376,7 +376,14 @@ type ClientUpdatePlan struct {
 }
 
 // InstallOpts controls an install invocation.
+// InstallWindowsAutostartBinding is immutable command-composition evidence.
+type InstallWindowsAutostartBinding struct {
+	Binding binaryadmission.WindowsCanonicalEntryBuildBindingV1
+	Err     error
+}
+
 type InstallOpts struct {
+	WindowsAutostart           *InstallWindowsAutostartBinding
 	sessionLocal               *sessionLocalInstallTarget
 	requireExistingStdioBridge bool
 	ProjectClientRollback      *InstallProjectClientRollback
@@ -402,6 +409,7 @@ type InstallOpts struct {
 
 // InstallAllOpts controls a bulk install.
 type InstallAllOpts struct {
+	WindowsAutostart  *InstallWindowsAutostartBinding
 	ManifestDir       string
 	ClientsInclude    []string
 	IncludeAllClients bool
@@ -791,6 +799,7 @@ func (a *API) InstallAllWithOpts(opts InstallAllOpts) []InstallResult {
 			Writer:            opts.Writer,
 			GUIPort:           opts.GUIPort,
 			RoutingTarget:     opts.RoutingTarget,
+			WindowsAutostart:  opts.WindowsAutostart,
 		}, func(frozen InstallMutationReceiptV1) { receipt = frozen })
 		results = append(results, InstallResult{Server: name, Err: err, ClientConfigSettlements: append([]ClientConfigSettlementV1(nil), receipt.ClientConfigSettlements...)})
 	}
@@ -838,6 +847,7 @@ func (a *API) InstallAllFrom(opts InstallAllOpts) []InstallResult {
 			Writer:            opts.Writer,
 			GUIPort:           opts.GUIPort,
 			RoutingTarget:     opts.RoutingTarget,
+			WindowsAutostart:  opts.WindowsAutostart,
 		}, opts.ManifestDir, func(frozen InstallMutationReceiptV1) { receipt = frozen })
 		results = append(results, InstallResult{Server: e.Name(), Err: err, ClientConfigSettlements: append([]ClientConfigSettlementV1(nil), receipt.ClientConfigSettlements...)})
 	}
@@ -976,7 +986,7 @@ func (a *API) installPlanCoreWithRoutingTargetLease(
 	w io.Writer,
 ) error {
 	run := func() error {
-		return a.installPlanCoreWithSymlinkConsents(ctx, m, plan, opts.DaemonFilter, opts.DryRun, w, opts.SymlinkConsents)
+		return a.installPlanCoreWithSymlinkConsents(ctx, m, plan, opts.DaemonFilter, opts.DryRun, w, opts.SymlinkConsents, opts.WindowsAutostart)
 	}
 	return a.withInstallRoutingTargetLease(ctx, m, opts, authorityRequest, run)
 }
@@ -4165,7 +4175,7 @@ clientUpdates:
 			if err := sch.Run(ct.spec.Name); err != nil {
 				fmt.Fprintf(w, "\u26a0 failed to start %s immediately: %v (will start at next logon)\n", ct.spec.Name, err)
 			} else {
-				fmt.Fprintf(w, "\u2713 Started: %s\n", ct.spec.Name)
+				fmt.Fprintf(w, "\u2713 Run request submitted: %s\n", ct.spec.Name)
 			}
 		}
 	}
@@ -4603,7 +4613,7 @@ func (a *API) restartWithFrozenDispatch(ctx context.Context, server, daemonFilte
 		// supervisor-intent.json `stops` sub-block via WriteStopIntent, NOT
 		// the legacy daemon-intent.json — see install_intent.go.
 		a.recordRestartIntentForTask(normalized, nil)
-		results = append(results, RestartResult{TaskName: t.Name})
+		results = append(results, RestartResult{TaskName: t.Name, StartRequested: true})
 	}
 	return results, nil
 }
@@ -4714,7 +4724,9 @@ type RestartResult struct {
 	TaskName string `json:"task_name"`
 	Err      string `json:"error"`
 	Warning  string `json:"warning,omitempty"`
-	Code     string `json:"-"`
+	// StartRequested means the legacy Scheduler accepted Run, not that a process started.
+	StartRequested bool   `json:"start_requested,omitempty"`
+	Code           string `json:"-"`
 }
 
 func schedulerBlockedRestartTaskNames(results []RestartResult) map[string]struct{} {
@@ -4837,7 +4849,7 @@ func (a *API) restartAllWithFrozenDispatch(ctx context.Context) ([]RestartResult
 			results = append(results, RestartResult{TaskName: t.Name, Err: err.Error()})
 			continue
 		}
-		results = append(results, RestartResult{TaskName: t.Name})
+		results = append(results, RestartResult{TaskName: t.Name, StartRequested: true})
 	}
 	return results, nil
 }
@@ -4996,10 +5008,11 @@ func killDaemonByPortOutcome(port int, timeout time.Duration) (portKillOutcome, 
 	if port == 0 {
 		return portKillNoPort, nil
 	}
-	if lookupPortPID == nil {
+	lookup := lookupPortPID
+	if lookup == nil {
 		return portKillLookupUnavailable, nil
 	}
-	pid, found, err := lookupPortPID(port)
+	pid, found, err := lookup(port)
 	if err != nil {
 		return portKillProbeUnknown, fmt.Errorf("query port %d before kill: %w", port, err)
 	}
@@ -5008,15 +5021,15 @@ func killDaemonByPortOutcome(port int, timeout time.Duration) (portKillOutcome, 
 	}
 	if err := requireMcphubPortOwnerPID(port, pid); err != nil {
 		if errors.Is(err, process.ErrProcessAlreadyExited) {
-			// pr301 r5 Finding 2: the PID owning this port exited between
-			// lookupPortPID and the owner-SID gate's OpenProcess (a TOCTOU
-			// window). The owner-SID arm surfaces the canonical
-			// ErrProcessAlreadyExited sentinel. A gone port owner is the
-			// already-released SUCCESS condition — there is nothing left to
-			// taskkill — so return the benign no-listener outcome (nil error),
-			// identical to the !ok no-listener branch above. Treating it as a
-			// portKillIdentityMismatch FAILURE would report a failed kill for a
-			// daemon that is already gone.
+			// The original PID's exit does not establish that the port is clear.
+			// Observe again without selecting or stopping another listener.
+			_, found, err := lookup(port)
+			if err != nil {
+				return portKillProbeUnknown, fmt.Errorf("recheck port %d after observed owner exited: %w", port, err)
+			}
+			if found {
+				return portKillProbeUnknown, fmt.Errorf("port %d still has a listener after observed owner exited", port)
+			}
 			return portKillNoListener, nil
 		}
 		return portKillIdentityMismatch, err

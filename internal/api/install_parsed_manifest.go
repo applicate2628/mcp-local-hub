@@ -729,7 +729,7 @@ func (a *API) InstallParsedManifest(ctx context.Context, m *config.ServerManifes
 // for each planned task exactly as the legacy path did
 // (recordInstallIntentPostSuccess).
 func (a *API) installPlanCore(ctx context.Context, m *config.ServerManifest, plan *Plan, daemonFilter string, dryRun bool, w io.Writer) error {
-	return a.installPlanCoreWithSymlinkConsents(ctx, m, plan, daemonFilter, dryRun, w, nil)
+	return a.installPlanCoreWithSymlinkConsents(ctx, m, plan, daemonFilter, dryRun, w, nil, nil)
 }
 
 // selectGlobalInstallExecutionPhase owns the existing global branch/options
@@ -747,7 +747,7 @@ func selectGlobalInstallExecutionPhase(m *config.ServerManifest, plan *Plan, dae
 	return selectInstallExecutionPhase(m, plan, opts, superviseGlobal, false)
 }
 
-func (a *API) installPlanCoreWithSymlinkConsents(ctx context.Context, m *config.ServerManifest, plan *Plan, daemonFilter string, dryRun bool, w io.Writer, symlinkConsents []ResolvedSymlinkConsent) error {
+func (a *API) installPlanCoreWithSymlinkConsents(ctx context.Context, m *config.ServerManifest, plan *Plan, daemonFilter string, dryRun bool, w io.Writer, symlinkConsents []ResolvedSymlinkConsent, windowsAutostart *InstallWindowsAutostartBinding) error {
 	if plan.sessionLocal != nil {
 		return a.materializeSessionLocalInstall(ctx, m, plan, daemonFilter, dryRun, w, symlinkConsents)
 	}
@@ -1120,7 +1120,11 @@ func (a *API) installPlanCoreWithSymlinkConsents(ctx context.Context, m *config.
 			return errors.Join(err, ownedBackend.persist(ctx, "late-effects-drift", "pending"))
 		}
 		if ensureAutostartAfterInstall && ownedBackend == nil {
-			ensureGlobalInstallAutostartOwner(w, autostartStrictMode, autostartOwnerMode)
+			if runtime.GOOS == "windows" && windowsAutostart != nil {
+				ensureBoundGlobalInstallAutostartOwner(ctx, w, autostartStrictMode, autostartOwnerMode, *windowsAutostart)
+			} else {
+				ensureGlobalInstallAutostartOwner(w, autostartStrictMode, autostartOwnerMode)
+			}
 		}
 	} else {
 		// Global manifest with no daemons (e.g. remote-http): client-config

@@ -64,173 +64,106 @@ var watchedIntentFiles = []string{
 	"supervisor-intent.json",
 }
 
-// IntentWatcher polls the two intent files under <state-dir> for
-// mtime changes and fires an onChange callback when either file's
-// mtime (or presence) differs from the last observed snapshot.
-//
-// The watcher is intentionally minimal: no fsnotify, no event
-// queueing, no de-duplication. The reconcile loop owns
-// coalescing — if onChange is invoked twice in quick succession
-// (one fs event followed by a poll tick that observed the same
-// change), the reconcile pass simply runs twice with the same
-// input and converges to the same final state.
-//
-// Construction is via NewIntentWatcher; the zero value is not
-// usable because a nil onChange would silently swallow every
-// detected change.
+// IntentWatcher polls the canonical intent file. It remembers only the
+// observation that prompted an accepted reload, not a later stat that
+// could describe a write the callback never read.
 type IntentWatcher struct {
 	stateDir     string
 	pollInterval time.Duration
-	onChange     func()
-
-	// lastMtimes records the last observed mtime per tracked file.
-	// Keys are filenames (NOT full paths); a missing key means the
-	// file was absent at the last snapshot. Mutated only by Run's
-	// own goroutine, so no locking is needed.
-	lastMtimes map[string]time.Time
-
-	// lastPresent records whether each tracked file was present at
-	// the last snapshot. Separating presence from mtime lets the
-	// detection distinguish "file deleted (was present, now absent)"
-	// from "file still absent (no-op)" without conflating the two
-	// against time.Time{} sentinel comparisons.
-	lastPresent map[string]bool
-
-	// lastSizes records the last observed file size (bytes) per tracked file.
-	// Paired with lastMtimes so a replace-in-place write that lands within the
-	// filesystem mtime-granularity window (same mtime, different content) is
-	// still detected when the byte length changed — the common case for a
-	// JSON intent edit (deep-review P4). Mutated only by Run's goroutine.
-	lastSizes map[string]int64
+	onChange     func() bool
+	last         intentWatchSnapshot
+	primed       bool
 }
 
-// NewIntentWatcher returns a watcher that polls supervisor-intent.json
-// and daemon-intent.json under stateDir every pollInterval. If
-// pollInterval is 0 or negative, defaults to 60 seconds per spec
-// §"Reconcile loop" — clamping avoids accidental zero-interval
-// busy-loops if a future caller forgets to set the field.
-//
-// The onChange callback MUST be non-nil; nil is allowed at the type
-// level only so tests can exercise the zero-value defensively, but
-// Run will skip invocation when onChange is nil (the watcher then
-// behaves as a pure-observation no-op, which is occasionally useful
-// in integration tests that only want to assert the watcher does
-// NOT panic on a missing state dir).
+type intentWatchSnapshot map[string]os.FileInfo
+
+// NewIntentWatcher adapts callbacks that have no read failure to report.
 func NewIntentWatcher(stateDir string, pollInterval time.Duration, onChange func()) *IntentWatcher {
+	if onChange == nil {
+		return newAcknowledgingIntentWatcher(stateDir, pollInterval, nil)
+	}
+	return newAcknowledgingIntentWatcher(stateDir, pollInterval, func() bool {
+		onChange()
+		return true
+	})
+}
+
+func newAcknowledgingIntentWatcher(stateDir string, pollInterval time.Duration, onChange func() bool) *IntentWatcher {
 	if pollInterval <= 0 {
 		pollInterval = 60 * time.Second
 	}
-	return &IntentWatcher{
-		stateDir:     stateDir,
-		pollInterval: pollInterval,
-		onChange:     onChange,
-		lastMtimes:   map[string]time.Time{},
-		lastPresent:  map[string]bool{},
-		lastSizes:    map[string]int64{},
-	}
+	return &IntentWatcher{stateDir: stateDir, pollInterval: pollInterval, onChange: onChange}
 }
 
-// Run blocks until ctx is canceled. On every poll tick it checks
-// each tracked intent file's mtime + presence against the last
-// snapshot; on any difference it invokes onChange and re-baselines.
-//
-// The initial baseline is taken BEFORE the first tick so the watcher
-// does NOT fire on startup just because lastMtimes was zero-valued.
-// This matches operator expectation: the supervisor's startup-path
-// reconcile (Task 6.2 stub + Task 7.1) already loads intent once;
-// the watcher exists only for *subsequent* changes.
-//
-// ctx cancellation is honored within one pollInterval of receipt —
-// the ticker fires independently of ctx so a long-running onChange
-// callback won't starve the cancel signal. On exit, the function
-// returns cleanly without firing onChange; pending changes are
-// dropped (the next supervisor startup will pick them up via the
-// startup-path reconcile).
+// Run polls until ctx is canceled. Production primes the observation before
+// loading its initial intent; independent callers otherwise take a quiet
+// initial baseline. An unknown baseline is retried, not acknowledged.
 func (w *IntentWatcher) Run(ctx context.Context) {
-	// Initial baseline: record current mtimes WITHOUT firing onChange.
-	// Without this step, the first tick would see lastMtimes empty and
-	// fire onChange against any pre-existing intent files, causing a
-	// spurious reconcile pass that duplicates the startup-path read.
-	w.snapshotMtimes()
-
+	if !w.primed {
+		w.snapshotMtimes()
+	}
 	ticker := time.NewTicker(w.pollInterval)
 	defer ticker.Stop()
-
 	for {
 		select {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
-			if w.detectChange() {
-				if w.onChange != nil {
-					w.onChange()
-				}
-				// Re-baseline AFTER firing so the next tick measures
-				// against the new state. If onChange races with a
-				// concurrent in-flight write, the next tick will see
-				// a fresh mtime and fire again — that's the intended
-				// at-least-once semantics; reconcile is idempotent.
-				w.snapshotMtimes()
-			}
+			w.poll(ctx)
 		}
 	}
 }
 
-// snapshotMtimes records the current mtime + presence for every
-// tracked file. Errors other than os.ErrNotExist are treated as
-// "absent" — a transient permission denial would otherwise be
-// stored as a zero-valued time.Time and the next successful stat
-// would unconditionally trigger onChange.
+func (w *IntentWatcher) poll(ctx context.Context) {
+	if ctx.Err() != nil {
+		return
+	}
+	snapshot := observeIntentWatchFiles(w.stateDir)
+	if snapshot == nil || !w.differs(snapshot) {
+		return
+	}
+	if w.onChange != nil && !w.onChange() {
+		return // failed reload: keep pending even if the file does not change again
+	}
+	if ctx.Err() == nil {
+		w.last = snapshot
+	}
+}
+
+// observeIntentWatchFiles returns nil if presence cannot be established.
+// Missing files are a valid, present map with the missing entries omitted.
+func observeIntentWatchFiles(stateDir string) intentWatchSnapshot {
+	snapshot := make(intentWatchSnapshot, len(watchedIntentFiles))
+	for _, name := range watchedIntentFiles {
+		info, err := observeIntentWatchFile(filepath.Join(stateDir, name))
+		if os.IsNotExist(err) {
+			continue
+		}
+		if err != nil {
+			return nil
+		}
+		snapshot[name] = info
+	}
+	return snapshot
+}
+
 func (w *IntentWatcher) snapshotMtimes() {
-	for _, name := range watchedIntentFiles {
-		path := filepath.Join(w.stateDir, name)
-		info, err := os.Stat(path)
-		if err == nil {
-			w.lastMtimes[name] = info.ModTime()
-			w.lastPresent[name] = true
-			w.lastSizes[name] = info.Size()
-		} else {
-			delete(w.lastMtimes, name)
-			w.lastPresent[name] = false
-			delete(w.lastSizes, name)
-		}
-	}
+	w.last = observeIntentWatchFiles(w.stateDir)
 }
 
-// detectChange returns true if any tracked file's mtime or presence
-// differs from the last snapshot. The check is intentionally cheap
-// (one os.Stat per file, no read or hash) so a 60s tick budget is
-// well under any practical state-dir contention threshold.
-//
-// A file that toggles absent → present (or vice versa) ALWAYS counts
-// as a change, even if the mtime fields would otherwise compare
-// equal (both effectively zero on the absent side).
 func (w *IntentWatcher) detectChange() bool {
-	for _, name := range watchedIntentFiles {
-		path := filepath.Join(w.stateDir, name)
-		info, err := os.Stat(path)
-		currentPresent := err == nil
-		var currentMtime time.Time
-		if currentPresent {
-			currentMtime = info.ModTime()
-		}
+	snapshot := observeIntentWatchFiles(w.stateDir)
+	return snapshot != nil && w.differs(snapshot)
+}
 
-		// Presence transition is always a change.
-		if currentPresent != w.lastPresent[name] {
+func (w *IntentWatcher) differs(snapshot intentWatchSnapshot) bool {
+	if w.last == nil || len(snapshot) != len(w.last) {
+		return true
+	}
+	for name, now := range snapshot {
+		before, ok := w.last[name]
+		if !ok || !now.ModTime().Equal(before.ModTime()) || now.Size() != before.Size() || !os.SameFile(now, before) {
 			return true
-		}
-		// Both present: mtime OR size difference is a change. Use !Equal
-		// not != because time.Time carries a monotonic-clock reading on
-		// some platforms and direct equality compares the monotonic
-		// portion, which is not what file mtime semantics want. The size
-		// check catches a replace-in-place write that lands within the
-		// filesystem mtime-granularity window (same mtime, different
-		// content) — the common case for a byte-length-changing JSON
-		// intent edit (deep-review P4).
-		if currentPresent {
-			if !currentMtime.Equal(w.lastMtimes[name]) || info.Size() != w.lastSizes[name] {
-				return true
-			}
 		}
 	}
 	return false

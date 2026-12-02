@@ -41,9 +41,9 @@ func withIdleSweeperSeams(t *testing.T, threshold time.Duration, enabled bool, s
 	origThresh, origStop, origAuthority, origAudit, origStatus := serenaIdleThresholdFn, serenaIdleStopFn, serenaIdleRoutingAuthorityFn, serenaIdleAuditFn, serenaBackendStatusFn
 	captured := &[]string{}
 	serenaIdleThresholdFn = func() (time.Duration, bool) { return threshold, enabled }
-	serenaIdleStopFn = func(taskName string, _ time.Time) (bool, error) {
+	serenaIdleStopFn = func(taskName string, _ time.Time) (api.SerenaIdleStopOutcome, error) {
 		*captured = append(*captured, taskName)
-		return true, nil
+		return api.SerenaIdleStopWritten, nil
 	}
 	serenaIdleRoutingAuthorityFn = func(_ context.Context, admittedTick func() int) (int, error) {
 		return admittedTick(), nil
@@ -95,7 +95,7 @@ func TestIdleSweeper_RecentlyActive_NotKilled(t *testing.T) {
 	// the baseline, so it is NOT idle despite the long uptime.
 	captured := withIdleSweeperSeams(t, time.Minute, true,
 		func(context.Context) ([]api.DaemonStatus, error) {
-			return []api.DaemonStatus{{Server: "serena", Workspace: wsPath, State: "Running", PID: 1000, Port: 9201, UptimeSec: 7200}}, nil
+			return []api.DaemonStatus{{Server: "serena", Workspace: wsPath, TaskName: ws.TaskName, State: "Running", PID: 1000, Port: 9201, UptimeSec: 7200}}, nil
 		},
 	)
 	s.recordSerenaActivity("alpha", now.Add(-10*time.Second))
@@ -118,7 +118,7 @@ func TestIdleSweeper_Idle_Stopped(t *testing.T) {
 	now := time.Date(2026, 6, 11, 12, 0, 0, 0, time.UTC)
 	captured := withIdleSweeperSeams(t, 30*time.Minute, true,
 		func(context.Context) ([]api.DaemonStatus, error) {
-			return []api.DaemonStatus{{Server: "serena", Workspace: wsPath, State: "Running", PID: 1000, Port: 9202, UptimeSec: 7200}}, nil
+			return []api.DaemonStatus{{Server: "serena", Workspace: wsPath, TaskName: ws.TaskName, State: "Running", PID: 1000, Port: 9202, UptimeSec: 7200}}, nil
 		},
 	)
 	// Last activity 45 minutes ago — past the 30m threshold.
@@ -145,7 +145,7 @@ func TestIdleSweeper_Off_Disabled(t *testing.T) {
 	now := time.Now().UTC()
 	captured := withIdleSweeperSeams(t, 0, false, // "off"
 		func(context.Context) ([]api.DaemonStatus, error) {
-			return []api.DaemonStatus{{Server: "serena", Workspace: wsPath, State: "Running", PID: 1000, Port: 9203, UptimeSec: 99999}}, nil
+			return []api.DaemonStatus{{Server: "serena", Workspace: wsPath, TaskName: ws.TaskName, State: "Running", PID: 1000, Port: 9203, UptimeSec: 99999}}, nil
 		},
 	)
 	s.recordSerenaActivity("gamma", now.Add(-99*time.Hour))
@@ -249,12 +249,12 @@ func TestIdleSweeper_RoutingTargetGuardsIdleStop(t *testing.T) {
 			authorityCalls, statusCalls, stopCalls, auditCalls := 0, 0, 0, 0
 			var auditEvents []string
 			serenaIdleThresholdFn = func() (time.Duration, bool) { return time.Minute, tc.enabled }
-			serenaIdleStopFn = func(gotTaskName string, _ time.Time) (bool, error) {
+			serenaIdleStopFn = func(gotTaskName string, _ time.Time) (api.SerenaIdleStopOutcome, error) {
 				stopCalls++
 				if gotTaskName != taskName {
 					t.Fatalf("stop task name = %q, want %q", gotTaskName, taskName)
 				}
-				return true, nil
+				return api.SerenaIdleStopWritten, nil
 			}
 			if tc.routingAuthorityFn == nil {
 				serenaIdleRoutingAuthorityFn = nil
@@ -276,7 +276,7 @@ func TestIdleSweeper_RoutingTargetGuardsIdleStop(t *testing.T) {
 			}
 			serenaBackendStatusFn = func(context.Context) ([]api.DaemonStatus, error) {
 				statusCalls++
-				return []api.DaemonStatus{{Server: "serena", Workspace: wsPath, State: "Running", PID: 1000, Port: 9208, UptimeSec: 7200}}, nil
+				return []api.DaemonStatus{{Server: "serena", Workspace: wsPath, TaskName: ws.TaskName, State: "Running", PID: 1000, Port: 9208, UptimeSec: 7200}}, nil
 			}
 
 			gotStops := s.SweepIdleSerenaDaemons(context.Background(), now)
@@ -317,7 +317,7 @@ func TestIdleSweeper_RoutingAuthorityLeaseBlocksGUIToFrontPreparingThroughStop(t
 	withIdleSweeperSeams(t, time.Minute, true, func(context.Context) ([]api.DaemonStatus, error) {
 		close(statusEntered)
 		<-releaseStatus
-		return []api.DaemonStatus{{Server: "serena", Workspace: wsPath, State: "Running", PID: 1000, Port: ws.Port, UptimeSec: 7200}}, nil
+		return []api.DaemonStatus{{Server: "serena", Workspace: wsPath, TaskName: ws.TaskName, State: "Running", PID: 1000, Port: ws.Port, UptimeSec: 7200}}, nil
 	})
 	serenaIdleRoutingAuthorityFn = func(ctx context.Context, admittedTick func() int) (int, error) {
 		stopped := 0
@@ -327,11 +327,11 @@ func TestIdleSweeper_RoutingAuthorityLeaseBlocksGUIToFrontPreparingThroughStop(t
 		})
 		return stopped, err
 	}
-	serenaIdleStopFn = func(taskName string, gotNow time.Time) (bool, error) {
+	serenaIdleStopFn = func(taskName string, gotNow time.Time) (api.SerenaIdleStopOutcome, error) {
 		stopArgsOK = taskName == ws.TaskName && gotNow.Equal(now)
 		close(stopEntered)
 		<-releaseStop
-		return true, nil
+		return api.SerenaIdleStopWritten, nil
 	}
 
 	sweepDone := make(chan int, 1)
@@ -420,7 +420,7 @@ func TestIdleSweeper_NeverCalled_FreshUptime_NotKilled(t *testing.T) {
 	// Uptime 20s, threshold 1m, NO activity recorded → not idle yet.
 	captured := withIdleSweeperSeams(t, time.Minute, true,
 		func(context.Context) ([]api.DaemonStatus, error) {
-			return []api.DaemonStatus{{Server: "serena", Workspace: wsPath, State: "Running", PID: 1000, Port: 9204, UptimeSec: 20}}, nil
+			return []api.DaemonStatus{{Server: "serena", Workspace: wsPath, TaskName: ws.TaskName, State: "Running", PID: 1000, Port: 9204, UptimeSec: 20}}, nil
 		},
 	)
 	if n := s.SweepIdleSerenaDaemons(context.Background(), now); n != 0 {
@@ -445,7 +445,7 @@ func TestIdleSweeper_NeverCalled_LongUptime_Killed(t *testing.T) {
 	s.startedAt = now.Add(-time.Hour)
 	captured := withIdleSweeperSeams(t, time.Minute, true,
 		func(context.Context) ([]api.DaemonStatus, error) {
-			return []api.DaemonStatus{{Server: "serena", Workspace: wsPath, State: "Running", PID: 1000, Port: 9205, UptimeSec: 600}}, nil
+			return []api.DaemonStatus{{Server: "serena", Workspace: wsPath, TaskName: ws.TaskName, State: "Running", PID: 1000, Port: 9205, UptimeSec: 600}}, nil
 		},
 	)
 	if n := s.SweepIdleSerenaDaemons(context.Background(), now); n != 1 {
@@ -474,7 +474,7 @@ func TestIdleSweeper_GUIRestartBaseline_LongUptimeNotKilled(t *testing.T) {
 	s.startedAt = now.Add(-30 * time.Second)
 	captured := withIdleSweeperSeams(t, time.Minute, true,
 		func(context.Context) ([]api.DaemonStatus, error) {
-			return []api.DaemonStatus{{Server: "serena", Workspace: wsPath, State: "Running", PID: 1000, Port: 9210, UptimeSec: 3 * 3600}}, nil
+			return []api.DaemonStatus{{Server: "serena", Workspace: wsPath, TaskName: ws.TaskName, State: "Running", PID: 1000, Port: 9210, UptimeSec: 3 * 3600}}, nil
 		},
 	)
 	if n := s.SweepIdleSerenaDaemons(context.Background(), now); n != 0 {
@@ -505,7 +505,7 @@ func TestIdleSweeper_InFlightForward_NotKilledMidCall(t *testing.T) {
 	now := time.Now().UTC()
 	captured := withIdleSweeperSeams(t, time.Minute, true,
 		func(context.Context) ([]api.DaemonStatus, error) {
-			return []api.DaemonStatus{{Server: "serena", Workspace: wsPath, State: "Running", PID: 1000, Port: 9211, UptimeSec: 7200}}, nil
+			return []api.DaemonStatus{{Server: "serena", Workspace: wsPath, TaskName: ws.TaskName, State: "Running", PID: 1000, Port: 9211, UptimeSec: 7200}}, nil
 		},
 	)
 	// Activity was stamped at call-start, 45m ago (well past the 1m threshold) —
@@ -549,7 +549,7 @@ func TestIdleSweeper_InFlightCounter_Balanced(t *testing.T) {
 	now := time.Now().UTC()
 	captured := withIdleSweeperSeams(t, time.Minute, true,
 		func(context.Context) ([]api.DaemonStatus, error) {
-			return []api.DaemonStatus{{Server: "serena", Workspace: wsPath, State: "Running", PID: 1000, Port: 9212, UptimeSec: 7200}}, nil
+			return []api.DaemonStatus{{Server: "serena", Workspace: wsPath, TaskName: ws.TaskName, State: "Running", PID: 1000, Port: 9212, UptimeSec: 7200}}, nil
 		},
 	)
 	s.recordSerenaActivity("counter", now.Add(-45*time.Minute))
@@ -922,7 +922,7 @@ func TestIdleSweeper_NotRunning_Skipped(t *testing.T) {
 	now := time.Now().UTC()
 	captured := withIdleSweeperSeams(t, time.Minute, true,
 		func(context.Context) ([]api.DaemonStatus, error) {
-			return []api.DaemonStatus{{Server: "serena", Workspace: wsPath, State: "Stopped", PID: 0, Port: 9206, UptimeSec: 0}}, nil
+			return []api.DaemonStatus{{Server: "serena", Workspace: wsPath, TaskName: ws.TaskName, State: "Stopped", PID: 0, Port: 9206, UptimeSec: 0}}, nil
 		},
 	)
 	s.recordSerenaActivity("zeta", now.Add(-99*time.Hour))

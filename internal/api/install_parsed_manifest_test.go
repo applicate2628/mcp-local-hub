@@ -297,6 +297,9 @@ func TestExecuteInstallTo_PassAPassB_Separation(t *testing.T) {
 		if f.runCount != 0 {
 			t.Errorf("Run calls = %d, want 0 (Pass B gated off by startTasks=false)", f.runCount)
 		}
+		if strings.Contains(buf.String(), "Run request submitted:") {
+			t.Errorf("deferred installation must not report a submitted start")
+		}
 	})
 
 	t.Run("startTasks_true_runs_only_logon_tasks", func(t *testing.T) {
@@ -325,6 +328,9 @@ func TestExecuteInstallTo_PassAPassB_Separation(t *testing.T) {
 		for _, n := range f.runNames {
 			if strings.Contains(n, "weekly-refresh") {
 				t.Errorf("weekly-refresh task %q must NOT be started by Pass B", n)
+			}
+			if !strings.Contains(buf.String(), "Run request submitted: "+n) || strings.Contains(buf.String(), "Started: "+n) {
+				t.Errorf("nil Scheduler Run must report submission, not completion for %q", n)
 			}
 		}
 	})
@@ -355,6 +361,9 @@ func TestExecuteInstallTo_PassAPassB_Separation(t *testing.T) {
 		// The warning is printed to the writer.
 		if !strings.Contains(buf.String(), "failed to start") {
 			t.Errorf("expected a warning about the failed Run in output, got:\n%s", buf.String())
+		}
+		if strings.Contains(buf.String(), "Run request submitted: "+f.failRunForTask) {
+			t.Errorf("failed Run must not report successful submission")
 		}
 	})
 }

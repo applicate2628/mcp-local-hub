@@ -62,7 +62,7 @@ import (
 // to a live api.API; tests inject a fake to assert the exact (taskName) it is
 // called with WITHOUT touching the real state dir. A nil seam disables the
 // stop-write half of the sweep (the GUI is unwired).
-var serenaIdleStopFn func(taskName string, now time.Time) (bool, error)
+var serenaIdleStopFn func(taskName string, now time.Time) (api.SerenaIdleStopOutcome, error)
 
 // serenaIdleRoutingAuthorityFunc admits one complete enabled idle-sweep tick
 // while canonical MCP front routing remains stably GUI. The callback owns no
@@ -92,7 +92,7 @@ var serenaIdleThresholdFn func() (time.Duration, bool)
 // capability. Passing nil for any dependency disables the sweep.
 func SetSerenaIdleShutdownFns(
 	threshold func() (time.Duration, bool),
-	stop func(taskName string, now time.Time) (bool, error),
+	stop func(taskName string, now time.Time) (api.SerenaIdleStopOutcome, error),
 	routingAuthority serenaIdleRoutingAuthorityFunc,
 ) {
 	serenaIdleThresholdFn = threshold
@@ -588,8 +588,8 @@ func (s *WorkspaceRoutes) SweepIdleSerenaDaemons(ctx context.Context, now time.T
 		stopped := 0
 		for _, row := range rows {
 			sr, want := byPath[row.Workspace]
-			if !want {
-				continue // not a serena pool daemon the router knows.
+			if !want || !serenaStatusMatchesTask(row, sr.taskName) {
+				continue // not the registered Serena daemon for this workspace.
 			}
 			if !isRunningDaemonState(row.State) {
 				continue // already stopped / failed / restarting — nothing to idle.
@@ -606,7 +606,7 @@ func (s *WorkspaceRoutes) SweepIdleSerenaDaemons(ctx context.Context, now time.T
 			type idleStopResult struct {
 				gated   bool
 				idleFor time.Duration
-				wrote   bool
+				outcome api.SerenaIdleStopOutcome
 				err     error
 			}
 			result := func() idleStopResult {
@@ -626,8 +626,8 @@ func (s *WorkspaceRoutes) SweepIdleSerenaDaemons(ctx context.Context, now time.T
 				if result.idleFor < threshold {
 					return result
 				}
-				result.wrote, result.err = stopFn(sr.taskName, now)
-				if result.err != nil || !result.wrote {
+				result.outcome, result.err = stopFn(sr.taskName, now)
+				if result.err != nil || result.outcome != api.SerenaIdleStopWritten {
 					return result
 				}
 				// Drop the activity baseline so a stale timestamp does not linger for a
@@ -658,13 +658,16 @@ func (s *WorkspaceRoutes) SweepIdleSerenaDaemons(ctx context.Context, now time.T
 				})
 				continue
 			}
-			if !result.wrote {
+			if result.outcome == api.SerenaIdleStopProtected {
 				_ = serenaIdleAuditFn("info", "serena-idle-skipped-operator-stop-active", map[string]any{
 					"task_name":      sr.taskName,
 					"workspace_key":  sr.key,
 					"idle_secs":      int(idleFor / time.Second),
 					"threshold_secs": int(threshold / time.Second),
 				})
+				continue
+			}
+			if result.outcome != api.SerenaIdleStopWritten {
 				continue
 			}
 			stopped++

@@ -60,7 +60,7 @@ func TestRestartServer_InvokesAPI(t *testing.T) {
 func TestRestart_PartialFailureReturns207(t *testing.T) {
 	fr := &fakeRestart{
 		results: []api.RestartResult{
-			{TaskName: "mcp-local-hub-server-a-default", Err: ""},
+			{TaskName: "mcp-local-hub-server-a-default", Err: "", StartRequested: true},
 			{TaskName: "mcp-local-hub-server-b-default", Err: "scheduler timeout"},
 		},
 	}
@@ -80,7 +80,7 @@ func TestRestart_PartialFailureReturns207(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
 		t.Fatalf("unmarshal: %v", err)
 	}
-	if len(body.RestartResults) != 2 || body.RestartResults[1].Err != "scheduler timeout" {
+	if len(body.RestartResults) != 2 || body.RestartResults[1].Err != "scheduler timeout" || !body.RestartResults[0].StartRequested || body.RestartResults[1].StartRequested {
 		t.Errorf("results = %+v", body.RestartResults)
 	}
 }
@@ -448,7 +448,7 @@ func TestStopAll_MethodNotAllowed(t *testing.T) {
 // triggered fan-outs would be invisible to the Dashboard's bulk-action
 // UI state.
 func TestRestartAll_PublishesSseLifecycleEvents(t *testing.T) {
-	fr := &fakeRestart{results: []api.RestartResult{{TaskName: "mcp-local-hub-memory-default"}}}
+	fr := &fakeRestart{results: []api.RestartResult{{TaskName: "mcp-local-hub-memory-default", StartRequested: true}}}
 	s := newEphemeralServer(t, Config{})
 	s.restart = fr
 
@@ -474,6 +474,10 @@ func TestRestartAll_PublishesSseLifecycleEvents(t *testing.T) {
 	}
 	if got[1].Type != "bulk-action" || got[1].Body["phase"] != "completed" || got[1].Body["action"] != "restart" {
 		t.Errorf("event[1] = %+v, want {bulk-action completed restart}", got[1])
+	}
+	rows, ok := got[1].Body["results"].([]api.RestartResult)
+	if !ok || len(rows) != 1 || rows[0].StartRequested != true {
+		t.Errorf("unexpected request status on bulk event: %+v", got[1].Body["results"])
 	}
 }
 
@@ -501,6 +505,10 @@ func TestStopAll_PublishesSseLifecycleEvents(t *testing.T) {
 	}
 	if got[1].Body["phase"] != "completed" || got[1].Body["action"] != "stop" {
 		t.Errorf("event[1] = %+v, want completed/stop", got[1])
+	}
+	rows, ok := got[1].Body["results"].([]api.RestartResult)
+	if !ok || len(rows) != 1 || rows[0].StartRequested != false {
+		t.Errorf("unexpected request status on bulk event: %+v", got[1].Body["results"])
 	}
 }
 

@@ -1,3 +1,4 @@
+import { decodeRestartResults as decodeRestartOutcome, restartOutcomeText } from "./restart-outcome";
 import { describe, expect, it, beforeEach, vi } from "vitest";
 import { addSecret, deleteSecret, getSecrets, restartSecret, rotateSecret, secretsInit } from "./secrets-api";
 
@@ -190,6 +191,22 @@ describe("rotateSecret", () => {
 });
 
 describe("restartSecret", () => {
+  it("preserves only a literal true submission marker and keeps per-row errors", async () => {
+    mockFetch.mockResolvedValue({
+      status: 207,
+      json: async () => ({ restart_results: [
+        { task_name: "legacy", error: "", start_requested: true },
+        { task_name: "older", error: "" },
+        { task_name: "failed", error: "failure", start_requested: "true" },
+      ] }),
+    });
+    const res = await restartSecret("K1");
+    expect(res.restart_results).toEqual([
+      { task_name: "legacy", error: "", start_requested: true },
+      { task_name: "older", error: "" },
+      { task_name: "failed", error: "failure" },
+    ]);
+  });
   it("returns body on 200", async () => {
     mockFetch.mockResolvedValue({
       ok: true,
@@ -246,4 +263,26 @@ describe("deleteSecret", () => {
       }),
     });
   });
+});
+
+it("does not claim a restart after scheduler acknowledgment, unmarked success, or no rows", () => {
+  const mixed = restartOutcomeText([
+    { task_name: "legacy", error: "", start_requested: true },
+    { task_name: "old", error: "" },
+    { task_name: "failed", error: "rejected" },
+  ]);
+  expect(mixed).toContain("accepted for 1 daemon(s); startup unverified");
+  expect(mixed).toContain("Restart completion was not verified for 1 daemon(s)");
+  expect(mixed).not.toMatch(/restarted/i);
+  expect(restartOutcomeText([])).toBe("No restart outcome was reported.");
+});
+
+it("retains partial failure without a complete result row or response body", () => {
+  expect(decodeRestartOutcome([{ error: "scheduler declined" }], true)).toEqual([
+    { task_name: "Unknown daemon", error: "scheduler declined" },
+  ]);
+  const partial = decodeRestartOutcome([{ task_name: "one", error: "", start_requested: true }], true);
+  expect(partial).toHaveLength(2);
+  expect(partial[1].error).toContain("partial failure");
+  expect(decodeRestartOutcome(null, true)).toHaveLength(1);
 });

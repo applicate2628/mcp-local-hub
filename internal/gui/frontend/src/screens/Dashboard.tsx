@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
+import { decodeRestartResults, summarizeRestartResults } from "../lib/restart-outcome";
 import {
   acknowledgeDaemonRecoverReceipt,
   cleanupOrphans,
@@ -71,7 +72,24 @@ function hubHealthMessage(h: HubHealth): string {
 // the same HTTP endpoint and produces the same SSE events. The UI
 // state below is a pure projection of those events.
 type BulkAction = "restart" | "stop";
-type BulkOutcome = { action: BulkAction; state: "done" | "error" };
+type RestartReport = "submitted" | "partlySubmitted" | "unverified" | "unreported";
+type BulkOutcome = { action: BulkAction; state: "done" | "error" | RestartReport };
+
+function restartReport(value: unknown): RestartReport {
+  const rows = decodeRestartResults(value);
+  if (rows.length === 0) return "unreported";
+  const { requested } = summarizeRestartResults(rows);
+  if (requested === rows.length) return "submitted";
+  if (requested > 0) return "partlySubmitted";
+  return "unverified";
+}
+
+const restartReportLabel: Record<RestartReport, string> = {
+  submitted: "Start request submitted",
+  partlySubmitted: "Some start requests submitted",
+  unverified: "Restart not verified",
+  unreported: "No restart results",
+};
 
 type AuditLockWarning = "pending" | "stranded";
 
@@ -846,6 +864,7 @@ export function DashboardScreen() {
     const body = JSON.parse(ev.data) as {
       phase: "started" | "completed" | "error";
       action: BulkAction;
+      results?: unknown;
     };
     if (body.phase === "started") {
       // Idempotent confirmation — local click already optimistically
@@ -870,7 +889,8 @@ export function DashboardScreen() {
     setBulkInflight((cur) => (cur === body.action ? null : cur));
     setBulkOutcome({
       action: body.action,
-      state: body.phase === "error" ? "error" : "done",
+      state: body.phase === "error" ? "error"
+        : body.action === "restart" ? restartReport(body.results) : "done",
     });
     if (bulkResetTimerRef.current) clearTimeout(bulkResetTimerRef.current);
     bulkResetTimerRef.current = setTimeout(() => {
@@ -1120,6 +1140,7 @@ export function DashboardScreen() {
       if (!resp.ok) {
         throw new Error(body.error ?? String(resp.status));
       }
+      return action === "restart" ? restartReport(body[resultsKey]) : undefined;
     } catch (e) {
       console.error(`${action} ${server}/${daemon ?? "*"}: ${(e as Error).message}`);
       throw e;
@@ -1183,7 +1204,7 @@ export function DashboardScreen() {
     // it's for the SAME action (idempotent on real partial-fail
     // where SSE 'error' already arrived); otherwise set new error.
     setBulkOutcome((prev) =>
-      prev && prev.action === action ? prev : { action, state: "error" },
+      prev?.action === action && prev.state === "error" ? prev : { action, state: "error" },
     );
     if (bulkResetTimerRef.current) clearTimeout(bulkResetTimerRef.current);
     bulkResetTimerRef.current = setTimeout(() => {
@@ -1193,6 +1214,9 @@ export function DashboardScreen() {
   }, []);
   function fireBulk(action: BulkAction): Promise<void> {
     if (bulkInflight !== null) return Promise.resolve();
+    if (bulkResetTimerRef.current) clearTimeout(bulkResetTimerRef.current);
+    bulkResetTimerRef.current = null;
+    setBulkOutcome(null);
     setBulkInflight(action); // optimistic: locks UI immediately
     return postBulkAction(action).catch(() => setLocalErrorFallback(action));
   }
@@ -1508,7 +1532,7 @@ export function DashboardScreen() {
 // Run all fires its HTTP POST immediately. Stop all first opens the shared
 // ConfirmModal; only its explicit confirmation fires the existing POST path.
 // Neither action writes outcome state here: visual state
-// (Starting…/Started/Failed) flows in via SSE. This is the ONE source of
+// (Starting…/restart report/Failed) flows in via SSE. This is the ONE source of
 // truth: backend is canonical, UI is a projection.
 //
 // Mutual exclusion is preserved by the shared inflight prop — while
@@ -1526,7 +1550,9 @@ function BulkActionsRow(props: {
   function labelFor(action: BulkAction, idle: string, working: string, done: string): string {
     if (props.inflight === action) return working;
     if (props.outcome && props.outcome.action === action) {
-      return props.outcome.state === "done" ? done : "Failed";
+      const { state } = props.outcome;
+      if (state === "error") return "Failed";
+      return state === "done" ? done : restartReportLabel[state];
     }
     return idle;
   }
@@ -1542,7 +1568,7 @@ function BulkActionsRow(props: {
         disabled={lockDisabled}
         aria-busy={props.inflight === "restart"}
       >
-        {labelFor("restart", "Run all", "Starting…", "Started")}
+        {labelFor("restart", "Run all", "Starting…", "Restart not verified")}
       </button>
       <button
         onClick={() => {
@@ -1577,14 +1603,14 @@ function BulkActionsRow(props: {
   );
 }
 
-type ActionState = "idle" | "working" | "done" | "error";
+type ActionState = "idle" | "working" | "done" | "error" | RestartReport;
 
 // useActionButton owns one button's state machine: idle → working →
 // done|error → snap-back-to-idle after 1.5s. Stable across the timer
 // lifecycle (cancels a pending reset before queueing a new one) and
 // cleans up on unmount.
 function useActionButton(
-  run: () => Promise<void>,
+  run: () => Promise<RestartReport | void>,
 ): { state: ActionState; click: () => Promise<void> } {
   const [state, setState] = useState<ActionState>("idle");
   const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -1599,8 +1625,7 @@ function useActionButton(
     if (state !== "idle") return;
     setState("working");
     try {
-      await run();
-      setState("done");
+      setState((await run()) ?? "done");
     } catch {
       setState("error");
     }
@@ -1616,9 +1641,9 @@ function useActionButton(
 
 function Card(props: {
   daemon: DaemonStatus;
-  onRestart: () => Promise<void>;
+  onRestart: () => Promise<RestartReport | void>;
   onRecover: () => Promise<void>;
-  onStop: () => Promise<void>;
+  onStop: () => Promise<RestartReport | void>;
   // Bulk action signals from the parent — when a Run all / Stop all
   // is in flight, every Card's matching button reflects it. By
   // definition Run all === click each per-card Restart, so the
@@ -1708,7 +1733,15 @@ function Card(props: {
   function effective(local: ActionState, action: BulkAction): ActionState {
     if (local === "working") return "working";
     if (bulkInflight === action) return "working";
-    if (bulkOutcome && bulkOutcome.action === action) return bulkOutcome.state;
+    if (bulkOutcome && bulkOutcome.action === action) {
+      // Bulk rows are named by Scheduler task, not the card's server/daemon
+      // pair. Report the aggregate only in the header, never on every card.
+      const { state } = bulkOutcome;
+      if (action === "restart" && state !== "error") {
+        return state === "unreported" ? "unreported" : "unverified";
+      }
+      return state;
+    }
     return local;
   }
   const restartEffective = effective(restartBtn.state, "restart");
@@ -1731,14 +1764,16 @@ function Card(props: {
   const restartLabel = {
     idle: "Restart",
     working: "Restarting…",
-    done: "Restarted",
+    done: "Restart not verified",
     error: "Failed",
+    ...restartReportLabel,
   }[restartEffective];
   const stopLabel = {
     idle: "Stop",
     working: "Stopping…",
     done: "Stopped",
     error: "Failed",
+    ...restartReportLabel,
   }[stopEffective];
 
   return (

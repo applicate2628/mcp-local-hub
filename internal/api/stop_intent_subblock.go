@@ -174,12 +174,27 @@ func (a *API) WriteStopIntentIdleGuarded(taskName string, intent DaemonIntent, w
 // that must distinguish an actually written idle stop from a guarded refusal.
 // The returned bool is true only when the stops sub-block changed.
 func (a *API) WriteStopIntentIdleGuardedResult(taskName string, intent DaemonIntent, who string, now time.Time) (bool, error) {
+	outcome, err := a.writeStopIntentIdleGuarded(taskName, intent, who, now, false)
+	return outcome == SerenaIdleStopWritten, err
+}
+
+// SerenaIdleStopOutcome distinguishes writes from distinct durable no-ops.
+type SerenaIdleStopOutcome uint8
+
+const (
+	SerenaIdleStopUnchanged SerenaIdleStopOutcome = iota
+	SerenaIdleStopWritten
+	SerenaIdleStopAlreadyPending
+	SerenaIdleStopProtected
+)
+
+func (a *API) writeStopIntentIdleGuarded(taskName string, intent DaemonIntent, who string, now time.Time, keepPending bool) (SerenaIdleStopOutcome, error) {
 	if len(who) > IdentityFieldByteCap {
-		return false, ErrEntryOversize
+		return SerenaIdleStopUnchanged, ErrEntryOversize
 	}
 	taskName = canonicalIntentTaskKey(taskName)
 	if len(taskName) > IdentityFieldByteCap {
-		return false, ErrEntryOversize
+		return SerenaIdleStopUnchanged, ErrEntryOversize
 	}
 
 	intent.UpdatedAt = intent.UpdatedAt.UTC()
@@ -188,6 +203,8 @@ func (a *API) WriteStopIntentIdleGuardedResult(taskName string, intent DaemonInt
 	}
 
 	var refused *DaemonIntent
+	outcome := SerenaIdleStopUnchanged
+	requestActive, requestReason := intent.IsActiveStop(now.UTC())
 	before, after, changed, err := mutateStopSubBlock(taskName, func(stops map[string]DaemonIntent) {
 		// FIX-2a: arbitration under the flock. If an ACTIVE non-idle stop is
 		// already present, REFUSE the idle SET (operator reasons win). Read the
@@ -199,27 +216,33 @@ func (a *API) WriteStopIntentIdleGuardedResult(taskName string, intent DaemonInt
 				// active: leave it untouched. Do NOT downgrade it to idle.
 				p := prior
 				refused = &p
+				outcome = SerenaIdleStopProtected
+				return
+			}
+			if keepPending && active && reason == IntentReasonIdle && requestActive && requestReason == IntentReasonIdle {
+				// A lagging Running snapshot is not a new idle decision.
+				outcome = SerenaIdleStopAlreadyPending
 				return
 			}
 		}
 		// No active non-idle stop blocking us: SET when the directive is itself
 		// an active stop, else DROP (matches WriteStopIntent's re-enable path).
-		active, _ := intent.IsActiveStop(now.UTC())
-		if active {
+		if requestActive {
 			stops[taskName] = intent
 		} else {
 			delete(stops, taskName)
 		}
 	})
 	if err != nil {
-		return false, err
+		return SerenaIdleStopUnchanged, err
 	}
 	if changed {
 		emitStopIntentAudit(before, after, taskName, who)
+		return SerenaIdleStopWritten, nil
 	} else if refused != nil {
 		emitIdleStopRefusedAudit(refused, taskName, who)
 	}
-	return changed, nil
+	return outcome, nil
 }
 
 // ClearStopIntentIfReason is the compare-and-clear stop clearer (FIX-2b). It

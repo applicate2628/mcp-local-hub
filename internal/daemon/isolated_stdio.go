@@ -366,6 +366,10 @@ func (s *isolatedStdioSession) retire() {
 	s.owner.mu.Unlock()
 }
 
+// Settlement output is best-effort, and writers may block indefinitely.
+// Admit only one across providers; later settled workers drop their sample.
+var isolatedStdioSettlementDiagnosticMu sync.Mutex
+
 func (s *isolatedStdioSession) run() {
 	p := s.owner
 	select {
@@ -419,6 +423,10 @@ func (s *isolatedStdioSession) run() {
 	p.mu.Unlock()
 
 	// Best-effort diagnostics must not delay the receipt or slot release.
+	if !isolatedStdioSettlementDiagnosticMu.TryLock() {
+		return
+	}
+	defer isolatedStdioSettlementDiagnosticMu.Unlock()
 	terminalAction := "unreceived"
 	if s.receipt.NativeSettlement != nil {
 		terminalAction = s.receipt.NativeSettlement.Snapshot().TerminalAction

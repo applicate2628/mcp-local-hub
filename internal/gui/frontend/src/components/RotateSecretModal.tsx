@@ -1,7 +1,7 @@
 // internal/gui/frontend/src/components/RotateSecretModal.tsx
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { SecretsRotateResult } from "../lib/secrets-api";
-import { rotateSecret } from "../lib/secrets-api";
+import { restartOutcomeText, rotateSecret } from "../lib/secrets-api";
 // (Codex plan-R1 P2: removed unused RestartResult import — the banner
 // only references types via SecretsRotateResult.restart_results.)
 
@@ -136,15 +136,14 @@ export function RotateResultBanner(props: {
   // "0 daemons restarted" success banner — surface the error and
   // offer retry.
   if (props.result.error || props.result.code === "RESTART_FAILED") {
-    const partialOK = props.result.restart_results.length - failed.length;
     const partialFailed = failed.length;
     return (
       <div class="banner banner-error" data-testid="rotate-banner-orchestration-error">
         <p>
           Vault updated for the new value, but the restart sequence aborted: <code>{props.result.error ?? "RESTART_FAILED"}</code>.
         </p>
-        {(partialOK > 0 || partialFailed > 0) && (
-          <p>{partialOK}/{props.result.restart_results.length} daemons were restarted before the abort.{" "}
+        {props.result.restart_results.length > 0 && (
+          <p>{restartOutcomeText(props.result.restart_results)}{" "}
             {partialFailed > 0 && `${partialFailed} reported errors:`}
           </p>
         )}
@@ -179,16 +178,14 @@ export function RotateResultBanner(props: {
   if (failed.length === 0) {
     return (
       <div class="banner banner-success" data-testid="rotate-banner">
-        <p>Vault updated. {props.result.restart_results.length} daemon(s) restarted.</p>
+        <p>Vault updated. {restartOutcomeText(props.result.restart_results)}</p>
         <button type="button" onClick={() => props.onDismiss()}>Dismiss</button>
       </div>
     );
   }
-  const total = props.result.restart_results.length;
-  const ok = total - failed.length;
   return (
     <div class="banner banner-warn" data-testid="rotate-banner-partial">
-      <p>Vault updated. {ok}/{total} daemons restarted. {failed.length} still need restart to use the new value.</p>
+      <p>Vault updated. {restartOutcomeText(props.result.restart_results)} {failed.length} still need restart to use the new value.</p>
       <ul>
         {failed.map((f) => <li key={f.task_name}><code>{f.task_name}</code>: {f.error}</li>)}
       </ul>

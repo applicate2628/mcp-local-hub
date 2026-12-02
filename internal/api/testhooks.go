@@ -363,6 +363,14 @@ func SetTestCurrentWindowsUserFn(fn func() (string, error)) (restore func()) {
 	return func() { currentWindowsUserFn = orig }
 }
 
+// SetTestLivenessPrincipalSIDFn supplies the SID used by the fake setup scheduler
+// fixture. Native setup always uses the platform resolver.
+func SetTestLivenessPrincipalSIDFn(fn func() (string, error)) (restore func()) {
+	prev := livenessPrincipalSIDFn
+	livenessPrincipalSIDFn = fn
+	return func() { livenessPrincipalSIDFn = prev }
+}
+
 // SetClientWriteFallbackForTest reverts the client-adapter writer hook
 // (clients.WriteConfigFile) to a plain os.WriteFile-style fallback for
 // the duration of a test that exercises adapter writes through

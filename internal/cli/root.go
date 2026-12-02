@@ -61,10 +61,11 @@ func NewRootCmd() *cobra.Command {
 // only in the commands that can publish a Windows canonical entry set. A
 // constructor error is retained until one of those operations is requested.
 func NewRootCmdWithWindowsCanonicalEntryBinding(binding binaryadmission.WindowsCanonicalEntryBuildBindingV1, bindingErr error) *cobra.Command {
-	return newRootCmdWithWindowsCanonicalEntryInput(windowsCanonicalEntryCommandInput{binding: binding, bindingErr: bindingErr})
+	return newRootCmdWithWindowsCanonicalEntryInput(windowsCanonicalEntryCommandInput{binding: binding, bindingErr: bindingErr, supplied: true})
 }
 
 type windowsCanonicalEntryCommandInput struct {
+	supplied     bool
 	binding      binaryadmission.WindowsCanonicalEntryBuildBindingV1
 	bindingErr   error
 	cleanInstall bool

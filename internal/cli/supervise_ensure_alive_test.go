@@ -409,13 +409,18 @@ func TestEnsureAlive_FreeLock_RelaunchesOnce(t *testing.T) {
 	if got := atomic.LoadInt32(&relaunches); got != 1 {
 		t.Errorf("relaunch seam called %d times on a FREE lock; want exactly 1", got)
 	}
-	if !strings.Contains(out.String(), "relaunched owner") {
-		t.Errorf("output should report the relaunch; got %q", out.String())
+	if !strings.Contains(out.String(), "owner start request submitted") || strings.Contains(out.String(), "relaunched owner") {
+		t.Errorf("output must distinguish submission from relaunch: %q", out.String())
 	}
-	// Durable observability (PR #283 review P3-d): the relaunch-success outcome
-	// is mirrored to supervisor-events.log so a tick is diagnosable even though
-	// Task Scheduler discards stdout.
-	assertSupervisorEvent(t, stateDir, "liveness-relaunched-owner")
+	if got := countSupervisorEventBody(t, stateDir, "liveness-relaunched-owner", ""); got != 0 {
+		t.Errorf("fake admission tried to claim a completed relaunch: %d rows", got)
+	}
+	if got := countSupervisorEventBody(t, stateDir, "liveness-owner-start-requested", "startup/readiness unverified"); got != 1 {
+		t.Errorf("wanted exactly one request-only event, got %d", got)
+	}
+	if running, _, err := api.SupervisorRunningUnderStateDir(stateDir); err != nil || running {
+		t.Errorf("fake submission must not create an owner: running=%v err=%v", running, err)
+	}
 }
 
 // TestEnsureAlive_FreeLock_LiveGUIOwner_RelaunchesStandalone covers the §5

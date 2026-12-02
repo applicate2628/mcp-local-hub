@@ -156,8 +156,8 @@ Expected output:
 ✓ claude-code → http://localhost:9121/mcp
   backup: C:\Users\<you>\.codex\config.toml.bak-mcp-local-hub-<timestamp>
 ✓ codex-cli → http://localhost:9122/mcp
-✓ Started: mcp-local-hub-serena-claude
-✓ Started: mcp-local-hub-serena-codex
+✓ Run request submitted: mcp-local-hub-serena-claude
+✓ Run request submitted: mcp-local-hub-serena-codex
 
 Install complete.
 ```

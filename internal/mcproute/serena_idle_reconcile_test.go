@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -630,10 +631,12 @@ func TestIdleSweeper_InvalidatesDaemonSessionOnlyAfterIdleStop(t *testing.T) {
 	seedBoundSerenaSession(s, sessions, ws, sid, "daemon-session-before-idle")
 
 	now := time.Now().UTC().Truncate(time.Second)
+	s.startedAt = now.Add(-time.Hour) // mature GUI; startup cap does not hide delayed reconcile
 	serenaIdleThresholdFn = func() (time.Duration, bool) { return 30 * time.Minute, true }
 	serenaIdleStopFn = api.NewAPI().WriteSerenaIdleStopResult
+	pid := 1000
 	serenaBackendStatusFn = func(context.Context) ([]api.DaemonStatus, error) {
-		return []api.DaemonStatus{{Server: "serena", Workspace: wsPath, TaskName: ws.TaskName, State: "Running", PID: 1000, Port: ws.Port, UptimeSec: 7200}}, nil
+		return []api.DaemonStatus{{Server: "serena", Workspace: wsPath, TaskName: ws.TaskName, State: "Running", PID: pid, Port: ws.Port, UptimeSec: 7200}}, nil
 	}
 	s.recordSerenaActivity(ws.WorkspaceKey, now.Add(-45*time.Minute))
 
@@ -647,6 +650,57 @@ func TestIdleSweeper_InvalidatesDaemonSessionOnlyAfterIdleStop(t *testing.T) {
 		t.Fatalf("daemon-session lookup after idle stop = %q; want miss and re-handshake", dsid)
 	}
 	assertSerenaSessionLive(t, s, sessions, ws.WorkspaceKey, sid)
+	intentPath, err := api.DefaultSupervisorIntentPath()
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, err := os.ReadFile(intentPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The reconciler can lag intent persistence: the fake keeps returning
+	// the same Running row. This is not a second newly-idle daemon.
+	if n := s.SweepIdleSerenaDaemons(context.Background(), now.Add(time.Minute)); n != 0 {
+		t.Errorf("repeated Running snapshot rewrote the idle stop: got %d new stops, want 0", n)
+	}
+	second, err := os.ReadFile(intentPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(first) != string(second) {
+		t.Errorf("an existing durable stop was modified after the same Running snapshot")
+	}
+	events, err := api.RecentHubMcpEvents(20)
+	if err != nil {
+		t.Fatal(err)
+	}
+	queued := 0
+	for _, e := range events {
+		switch e["event"] {
+		case "serena-idle-stopped":
+			queued++
+		case "serena-idle-skipped-operator-stop-active":
+			t.Error("an existing idle directive must not be reported as operator refusal")
+		}
+	}
+	if queued != 1 {
+		t.Errorf("idle stop written event count = %d, want 1", queued)
+	}
+	// Once this directive is explicitly cleared, a later provider generation
+	// must still be eligible. The pending directive is not a permanent stop latch.
+	cleared, err := api.NewAPI().ClearStopIntentIfReason(ws.TaskName, api.IntentReasonIdle, "test-owner-wake")
+	if err != nil || !cleared {
+		t.Fatalf("clear observed idle directive: cleared=%t err=%v", cleared, err)
+	}
+	pid++
+	completed := now.Add(2 * time.Minute)
+	s.recordSerenaActivity(ws.WorkspaceKey, completed)
+	if n := s.SweepIdleSerenaDaemons(context.Background(), completed.Add(30*time.Minute-time.Second)); n != 0 {
+		t.Fatalf("new provider generation stopped before idle threshold: %d", n)
+	}
+	if n := s.SweepIdleSerenaDaemons(context.Background(), completed.Add(30*time.Minute)); n != 1 {
+		t.Fatalf("new provider generation did not acquire an idle stop after threshold: %d", n)
+	}
 }
 
 func TestSerenaRouter_IdleStopConcurrentWakeDoesNotReuseStaleDaemonSession(t *testing.T) {
@@ -682,9 +736,9 @@ func TestSerenaRouter_IdleStopConcurrentWakeDoesNotReuseStaleDaemonSession(t *te
 		return []api.DaemonStatus{statusRow}, nil
 	}
 	serenaIdleThresholdFn = func() (time.Duration, bool) { return 30 * time.Minute, true }
-	serenaIdleStopFn = func(taskName string, now time.Time) (bool, error) {
+	serenaIdleStopFn = func(taskName string, now time.Time) (api.SerenaIdleStopOutcome, error) {
 		wrote, err := api.NewAPI().WriteSerenaIdleStopResult(taskName, now)
-		if err != nil || !wrote {
+		if err != nil || wrote != api.SerenaIdleStopWritten {
 			return wrote, err
 		}
 		allowed, err := api.NewAPI().ClearStopIntentIfReason(taskName, api.IntentReasonIdle, "test-concurrent-wake")
@@ -789,11 +843,11 @@ func TestSerenaRouter_IdleStopOldWorkspacePreservesActiveSwitchReservation(t *te
 
 	now := time.Now().UTC().Truncate(time.Second)
 	serenaIdleThresholdFn = func() (time.Duration, bool) { return time.Minute, true }
-	serenaIdleStopFn = func(taskName string, _ time.Time) (bool, error) {
+	serenaIdleStopFn = func(taskName string, _ time.Time) (api.SerenaIdleStopOutcome, error) {
 		if taskName != wsA.TaskName {
 			t.Fatalf("idle stop task = %q, want %q", taskName, wsA.TaskName)
 		}
-		return true, nil
+		return api.SerenaIdleStopWritten, nil
 	}
 	serenaBackendStatusFn = func(context.Context) ([]api.DaemonStatus, error) {
 		return []api.DaemonStatus{{Server: "serena", Workspace: wsA.WorkspacePath, TaskName: wsA.TaskName, State: "Running", Port: wsA.Port, UptimeSec: 7200}}, nil

@@ -39,9 +39,10 @@ func registerCleanupRoutes(s *Server) {
 // the prior `DryRun bool` shape inverted safety polarity — a `{}` body
 // triggered the kill path. Renamed to `Apply` so zero value = safe.
 type cleanupRequest struct {
-	Apply     bool   `json:"apply"`
-	MinAgeSec int64  `json:"min_age_sec"`
-	Server    string `json:"server"`
+	SummaryOnly bool   `json:"summary_only"`
+	Apply       bool   `json:"apply"`
+	MinAgeSec   int64  `json:"min_age_sec"`
+	Server      string `json:"server"`
 	// Expect, on an apply, binds the kill to the exact {pid, started_at} identities
 	// the operator confirmed in the GUI modal, so a candidate whose reap verdict
 	// drifted to eligible while the dialog was open — or a PID recycled onto a
@@ -110,6 +111,10 @@ func (s *Server) cleanupOrphansHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, decodeBodyErrorText(err), decodeBodyStatusCode(err))
 		return
 	}
+	if req.SummaryOnly && req.Apply {
+		http.Error(w, "summary_only requires preview", http.StatusBadRequest)
+		return
+	}
 	if req.MinAgeSec < 0 {
 		http.Error(w, "min_age_sec must be >= 0", http.StatusBadRequest)
 		return
@@ -152,6 +157,13 @@ func (s *Server) cleanupOrphansHandler(w http.ResponseWriter, r *http.Request) {
 			"error": err.Error(),
 			"code":  "CLEANUP_ORPHANS_FAILED",
 		})
+		return
+	}
+
+	if req.SummaryOnly {
+		writeJSON(w, http.StatusOK, struct {
+			Candidates int `json:"candidates"`
+		}{Candidates: len(orphans)})
 		return
 	}
 
