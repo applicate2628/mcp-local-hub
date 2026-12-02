@@ -12,60 +12,31 @@ import (
 	"time"
 )
 
-// TestAutoCleanupTicker_OptOutEnvSkipsPOST verifies that
-// fireAutoCleanupTick is not called when the operator sets
-// MCPHUB_DISABLE_AUTO_CLEANUP=1.
-//
-// Strategy:
-//   - Spin up a tiny httptest.Server that increments an atomic
-//     counter on every inbound request. The ticker's POST target
-//     becomes this loopback server's port.
-//   - With env var set to "1", drive runAutoCleanupTicker briefly:
-//     even if the 5-min ticker fired (it won't in 100ms), the
-//     opt-out gate must short-circuit before any HTTP request lands.
-//   - Assert: 0 requests after 100ms.
-//
-// We don't shrink the 5-min interval here — the test is verifying
-// the gate, not the timer. With t.Setenv("MCPHUB_DISABLE_AUTO_CLEANUP",
-// "1") the gate fires before any POST attempt regardless of the
-// ticker cadence, so the test stays fast and deterministic.
+// Deliver a real loop tick to exercise the opt-out gate, not a wait
+// too short for the normal five-minute ticker to fire.
 func TestAutoCleanupTicker_OptOutEnvSkipsPOST(t *testing.T) {
-	t.Setenv("MCPHUB_DISABLE_AUTO_CLEANUP", "1")
-
-	var hits atomic.Int32
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		hits.Add(1)
-		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte(`{"killed":0,"skipped":0}`))
-	}))
-	t.Cleanup(srv.Close)
-
-	port := mustParsePort(t, srv.URL)
-
-	ctx, cancel := context.WithCancel(context.Background())
-	t.Cleanup(cancel)
-
-	done := make(chan struct{})
-	go func() {
-		runAutoCleanupTicker(ctx, port)
-		close(done)
-	}()
-
-	// Give the goroutine time to enter its select loop; the 5-min
-	// ticker cannot fire within 100ms, but if a future regression
-	// added a startup tick, the opt-out env gate would still skip
-	// the POST and `hits` would remain 0.
-	time.Sleep(100 * time.Millisecond)
-
-	if got := hits.Load(); got != 0 {
-		t.Fatalf("expected 0 HTTP requests with MCPHUB_DISABLE_AUTO_CLEANUP=1, got %d", got)
-	}
-
-	cancel()
-	select {
-	case <-done:
-	case <-time.After(2 * time.Second):
-		t.Fatal("runAutoCleanupTicker did not exit after ctx cancel")
+	for _, tc := range []struct {
+		env  string
+		want int32
+	}{{"1", 0}, {"", 1}} {
+		t.Run("opt-out="+tc.env, func(t *testing.T) {
+			t.Setenv("MCPHUB_DISABLE_AUTO_CLEANUP", tc.env)
+			var hits atomic.Int32
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				hits.Add(1)
+				_, _ = w.Write([]byte(`{"orphans":[],"killed":0,"skipped":0}`))
+			}))
+			t.Cleanup(srv.Close)
+			ticks := make(chan time.Time, 1)
+			ticks <- time.Now()
+			close(ticks)
+			ctx, cancel := context.WithTimeout(t.Context(), 2*time.Second)
+			defer cancel()
+			runAutoCleanupTicks(ctx, mustParsePort(t, srv.URL), ticks)
+			if got := hits.Load(); got != tc.want {
+				t.Fatalf("requests during one tick = %d, want %d", got, tc.want)
+			}
+		})
 	}
 }
 

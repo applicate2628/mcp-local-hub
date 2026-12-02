@@ -84,11 +84,18 @@ type autoCleanupTickerResponse struct {
 func runAutoCleanupTicker(ctx context.Context, port int) {
 	t := time.NewTicker(autoCleanupInterval)
 	defer t.Stop()
+	runAutoCleanupTicks(ctx, port, t.C)
+}
+
+func runAutoCleanupTicks(ctx context.Context, port int, ticks <-chan time.Time) {
 	for {
 		select {
 		case <-ctx.Done():
 			return
-		case <-t.C:
+		case _, open := <-ticks:
+			if !open {
+				return
+			}
 			if autoCleanupOptedOut() {
 				continue
 			}
