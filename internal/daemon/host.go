@@ -54,6 +54,10 @@ type HostConfig struct {
 	// MCPProtocolCompatibilityProfile is resolved exactly once by NewStdioHost.
 	// It is sourced from the selected daemon manifest field by the CLI layer.
 	MCPProtocolCompatibilityProfile string
+	// DrainOriginalOnEOF opts a cooperative provider into a bounded wait for
+	// its original Windows process after stdin closes. The owning Job and
+	// the existing absolute stop deadline remain authoritative.
+	DrainOriginalOnEOF bool
 }
 
 // composeChildEnv builds a subprocess environment: os.Environ() with every key
