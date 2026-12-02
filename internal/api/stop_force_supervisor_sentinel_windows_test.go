@@ -158,8 +158,18 @@ func TestKillDaemonByPortOutcome_OwnerSIDSentinel_ReportsNoListener(t *testing.T
 		taskkillProcessTreeByPIDFn = origTaskkill
 	})
 
-	// A listener exists at probe time.
-	lookupPortPID = func(int) (int, bool, error) { return pid, true, nil }
+	// The original listener is visible only in the first observation.
+	lookups := 0
+	lookupPortPID = func(gotPort int) (int, bool, error) {
+		if gotPort != port {
+			t.Fatalf("lookup for port %d, want %d", gotPort, port)
+		}
+		lookups++
+		if lookups == 1 {
+			return pid, true, nil
+		}
+		return 0, false, nil
+	}
 	// Image gate passes so the owner-SID arm is reached.
 	processIdentityByPID = func(int) (string, string, bool) {
 		return mcphubProcessImageName, "svchost.exe", true
@@ -175,6 +185,9 @@ func TestKillDaemonByPortOutcome_OwnerSIDSentinel_ReportsNoListener(t *testing.T
 	}
 
 	outcome, err := killDaemonByPortOutcome(port, 1*time.Second)
+	if lookups != 2 {
+		t.Fatalf("lookups = %d, want 2", lookups)
+	}
 	if err != nil {
 		t.Fatalf("pr301 r5 Finding 2 regression: an already-gone port owner must yield a benign "+
 			"no-error outcome; got err=%v", err)
