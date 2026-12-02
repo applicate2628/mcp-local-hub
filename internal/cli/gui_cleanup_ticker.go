@@ -1,8 +1,8 @@
 // internal/cli/gui_cleanup_ticker.go
 //
 // Background ticker that periodically POSTs to the GUI's
-// /api/cleanup/orphans endpoint to reap orphan mcp-language-server
-// processes accumulated from un-migrated agent direct-stdio.
+// /api/cleanup/orphans endpoint to observe possible orphan MCP servers.
+// Discovery alone does not authorize unattended process termination.
 //
 // Design notes:
 //
@@ -16,8 +16,8 @@
 //     guarantees a single code path: any future change to
 //     /api/cleanup/orphans applies to the auto-ticker too.
 //   - Opt-out via env var MCPHUB_DISABLE_AUTO_CLEANUP. The env var is
-//     consulted PER TICK so an operator can disable the ticker live
-//     (set the env var, no restart needed) without killing the GUI.
+//     consulted PER TICK in the GUI process environment. User-level
+//     environment changes apply to a GUI started with the new environment.
 //   - Tick cadence: 5 minutes. Tunable only via the package constant;
 //     not a user-facing setting (operators who want different cadence
 //     run cleanup from a scheduled task or the Dashboard button).
@@ -50,11 +50,7 @@ import (
 	"mcp-local-hub/internal/api"
 )
 
-// autoCleanupInterval is the cadence between cleanup ticks. 5 min is
-// a compromise: short enough that orphan accumulation stays bounded
-// (a heavy agent session that spawns 4-5 orphan mcp-language-server
-// per minute caps at ~20-25 between ticks), long enough that the
-// cleanup overhead is invisible on a quiet machine.
+// autoCleanupInterval is the cadence between read-only scans.
 const autoCleanupInterval = 5 * time.Minute
 
 // autoCleanupOptOutEnv is the env var operators set to disable the
@@ -73,7 +69,7 @@ type autoCleanupTickerResponse struct {
 
 // runAutoCleanupTicker fires a tick every autoCleanupInterval until
 // ctx is cancelled. Each tick POSTs to the GUI's own
-// /api/cleanup/orphans with {"apply": true}, then emits an
+// /api/cleanup/orphans in preview mode, then emits an
 // observability event. The ticker does NOT fire an immediate startup
 // tick — the first tick fires after the interval elapses, so a fresh
 // GUI launch doesn't compete with agent-side daemon spawns during the
@@ -104,8 +100,7 @@ func runAutoCleanupTicker(ctx context.Context, port int) {
 // autoCleanupOptedOut reads MCPHUB_DISABLE_AUTO_CLEANUP and returns
 // true when the operator has disabled the ticker. Recognized values
 // are "1" and "true" (case-insensitive after TrimSpace). Reading the
-// env var per-tick (instead of once at start) lets an operator flip
-// the toggle without restarting the GUI.
+// process environment per tick does not reload the user registry.
 func autoCleanupOptedOut() bool {
 	v := strings.ToLower(strings.TrimSpace(os.Getenv(autoCleanupOptOutEnv)))
 	return v == "1" || v == "true"
@@ -123,7 +118,9 @@ func fireAutoCleanupTick(ctx context.Context, port int) {
 	reqCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 
-	body := `{"apply":true}`
+	// A scan may nominate a live client-owned server. Only a creator with
+	// release authority may retire it; this ticker has no such proof.
+	body := `{"apply":false}`
 	req, err := http.NewRequestWithContext(reqCtx, http.MethodPost,
 		fmt.Sprintf("http://127.0.0.1:%d/api/cleanup/orphans", port),
 		strings.NewReader(body))
@@ -183,7 +180,8 @@ func fireAutoCleanupTick(ctx context.Context, port int) {
 		level = "debug"
 	}
 	_ = api.LogHubMcpEvent(level, "auto-cleanup-tick", map[string]any{
-		"killed":  out.Killed,
-		"skipped": out.Skipped,
+		"killed":       out.Killed,
+		"skipped":      out.Skipped,
+		"preview_only": true,
 	})
 }

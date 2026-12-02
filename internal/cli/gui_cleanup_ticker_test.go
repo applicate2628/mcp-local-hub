@@ -2,6 +2,7 @@ package cli
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -80,7 +81,7 @@ func TestAutoCleanupOptedOut_RecognizedValues(t *testing.T) {
 		{"true", true},
 		{"TRUE", true},
 		{"True", true},
-		{"  1  ", true},  // TrimSpace
+		{"  1  ", true}, // TrimSpace
 		{"  true  ", true},
 		{"", false},
 		{"0", false},
@@ -113,4 +114,33 @@ func mustParsePort(t *testing.T, rawURL string) int {
 		t.Fatalf("atoi port %q: %v", u.Port(), err)
 	}
 	return port
+}
+
+func TestAutoCleanupTickOnlyPreviewsUnprovenProcesses(t *testing.T) {
+	requests := make(chan bool, 1)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost || r.URL.Path != "/api/cleanup/orphans" {
+			http.Error(w, "unexpected route", http.StatusBadRequest)
+			return
+		}
+		var payload struct {
+			Apply bool `json:"apply"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
+			http.Error(w, "invalid request", http.StatusBadRequest)
+			return
+		}
+		requests <- payload.Apply
+		_, _ = w.Write([]byte(`{"orphans":[{"pid":9}],"killed":0,"skipped":0}`))
+	}))
+	t.Cleanup(srv.Close)
+	fireAutoCleanupTick(context.Background(), mustParsePort(t, srv.URL))
+	select {
+	case apply := <-requests:
+		if apply {
+			t.Fatal("unattended scan requested process termination without creator/lease proof")
+		}
+	default:
+		t.Fatal("expected one read-only candidate scan")
+	}
 }
