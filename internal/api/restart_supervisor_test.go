@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -250,6 +251,23 @@ func TestRestartAllFallsThroughToLegacySchedulerAndSkipsSupervisorHandledTasks(t
 	}
 	if results[0].TaskName != supervisorTask || results[1].TaskName != legacyTask {
 		t.Fatalf("results = %+v, want supervisor then legacy", results)
+	}
+	encoded, err := json.Marshal(results)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var wire []map[string]json.RawMessage
+	if err := json.Unmarshal(encoded, &wire); err != nil {
+		t.Fatal(err)
+	}
+	if string(wire[0]["error"]) != `""` || string(wire[1]["error"]) != string(wire[0]["error"]) {
+		t.Fatalf("existing empty error on both branches must be preserved: %s", encoded)
+	}
+	if _, ok := wire[0]["start_requested"]; ok {
+		t.Errorf("supervisor result must not be marked as a Scheduler submission: %s", encoded)
+	}
+	if string(wire[1]["start_requested"]) != "true" {
+		t.Errorf("legacy nil Run must encode the submission without claiming readiness: %s", encoded)
 	}
 	// The legacy task's kill + wait were dispatched for its real manifest port
 	// (memory-default → 9123) THROUGH the seams — never a real taskkill against the

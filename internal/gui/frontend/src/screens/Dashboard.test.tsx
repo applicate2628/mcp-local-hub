@@ -342,7 +342,11 @@ describe("DashboardScreen — Stop button", () => {
   // daemon filter — backend interpreted that as "all daemons" and
   // restarted both. Frontend must include ?daemon=<daemon-name> in the
   // URL so the backend can narrow the restart to the clicked card only.
-  it("multi-daemon: Restart on codex card sends ?daemon=codex (not all)", async () => {
+  it.each([
+    { rows: [], label: "No restart results" },
+    { rows: [{ task_name: "mcp-local-hub-serena-codex", error: "" }], label: "Restart not verified" },
+    { rows: [{ task_name: "mcp-local-hub-serena-codex", error: "", start_requested: true }], label: "Start request submitted" },
+  ])("multi-daemon: Restart on codex card sends ?daemon=codex, displays $label", async ({ rows, label }) => {
     const serenaClaude: DaemonStatus = {
       server: "serena",
       daemon: "claude",
@@ -366,7 +370,7 @@ describe("DashboardScreen — Stop button", () => {
         }
         if (url === "/api/servers/serena/restart?daemon=codex") {
           return Promise.resolve(
-            jsonResponse(200, { restart_results: [{ task_name: "mcp-local-hub-serena-codex", error: "" }] }),
+            jsonResponse(200, { restart_results: rows }),
           );
         }
         return Promise.reject(new Error(`unexpected fetch: ${url}`));
@@ -385,7 +389,7 @@ describe("DashboardScreen — Stop button", () => {
     const codexRestartBtn = buttons[4] as HTMLButtonElement;
 
     fireEvent.click(codexRestartBtn);
-    await waitFor(() => expect(codexRestartBtn.textContent).toBe("Restarted"));
+    await waitFor(() => expect(codexRestartBtn.textContent).toBe(label));
 
     // The request MUST carry ?daemon=codex. A bare /restart would (per
     // backend api.Restart with empty daemonFilter) restart claude too —
@@ -413,7 +417,7 @@ describe("DashboardScreen — Stop button", () => {
   // backend publishes "started" → frontend animates. The test
   // simulates the SSE round-trip with dispatchSse so the assertion
   // mirrors how a real backend drives the UI.
-  it("Run all posts to /api/restart-all and flashes Started on SSE completion", async () => {
+  it("Run all posts to /api/restart-all and does not infer a start from SSE completion", async () => {
     const fetchSpy = vi
       .spyOn(globalThis, "fetch")
       .mockImplementation((input: Request | string | URL) => {
@@ -443,7 +447,7 @@ describe("DashboardScreen — Stop button", () => {
     await waitFor(() => expect(runAllBtn.textContent).toBe("Starting…"));
 
     dispatchSse("bulk-action", { phase: "completed", action: "restart" });
-    await waitFor(() => expect(runAllBtn.textContent).toBe("Started"));
+    await waitFor(() => expect(runAllBtn.textContent).toBe("No restart results"));
   });
 
   it("Stop all requires confirmation before one POST and then follows the existing SSE flow", async () => {
@@ -518,7 +522,7 @@ describe("DashboardScreen — Stop button", () => {
     expect(stopAllBtn.disabled).toBe(true);
 
     dispatchSse("bulk-action", { phase: "completed", action: "restart" });
-    await waitFor(() => expect(runAllBtn.textContent).toBe("Started"));
+    await waitFor(() => expect(runAllBtn.textContent).toBe("No restart results"));
     expect(stopAllBtn.disabled).toBe(false);
   });
 
@@ -653,13 +657,17 @@ describe("DashboardScreen — Stop button", () => {
       expect((b as HTMLButtonElement).disabled).toBe(true);
     }
 
-    // Bulk completes — outcome flash cascades to every Restart.
-    dispatchSse("bulk-action", { phase: "completed", action: "restart" });
+    // Mixed results: only the header may describe the aggregate.
+    dispatchSse("bulk-action", { phase: "completed", action: "restart", results: [
+      { task_name: "mcp-local-hub-serena-claude", error: "", start_requested: true },
+      { task_name: "mcp-local-hub-serena-codex", error: "" },
+    ] });
     buttons = await findAllByRole("button");
     await waitFor(() => {
       const btns = (Array.from(document.querySelectorAll("button"))) as HTMLButtonElement[];
-      expect(btns[2].textContent).toBe("Restarted");
-      expect(btns[4].textContent).toBe("Restarted");
+      expect(btns[0].textContent).toBe("Some start requests submitted");
+      expect(btns[2].textContent).toBe("Restart not verified");
+      expect(btns[4].textContent).toBe("Restart not verified");
     });
   });
 
@@ -698,12 +706,12 @@ describe("DashboardScreen — Stop button", () => {
     // Tray triggers Run all DURING the 1.5s "Stopped" flash window.
     // Card's Restart button is also in stale-idle, but its Stop is
     // showing "Stopped" — when the bulk Restart completes, every
-    // card's Restart MUST show the bulk outcome ("Restarted").
+    // card's Restart MUST show the bulk outcome ("No restart results").
     dispatchSse("bulk-action", { phase: "started", action: "restart" });
     dispatchSse("bulk-action", { phase: "completed", action: "restart" });
     await waitFor(() => {
       const btns = (Array.from(document.querySelectorAll("button"))) as HTMLButtonElement[];
-      expect(btns[2].textContent).toBe("Restarted"); // bulk cascade wins
+      expect(btns[2].textContent).toBe("No restart results"); // bulk cascade wins
     });
     // Stop button's local "Stopped" flash is unaffected (different
     // action than the bulk one).
@@ -747,7 +755,7 @@ describe("DashboardScreen — Stop button", () => {
 
     // Restart finally completes — NOW our tracked terminal arrives.
     dispatchSse("bulk-action", { phase: "completed", action: "restart" });
-    await waitFor(() => expect(runAllBtn.textContent).toBe("Started"));
+    await waitFor(() => expect(runAllBtn.textContent).toBe("No restart results"));
     expect(runAllBtn.disabled).toBe(false);
     expect(stopAllBtn.disabled).toBe(false);
   });
@@ -782,15 +790,15 @@ describe("DashboardScreen — Stop button", () => {
     fireEvent.click(runAllBtn);
     dispatchSse("bulk-action", { phase: "started", action: "restart" });
     dispatchSse("bulk-action", { phase: "completed", action: "restart" });
-    await waitFor(() => expect(runAllBtn.textContent).toBe("Started"));
+    await waitFor(() => expect(runAllBtn.textContent).toBe("No restart results"));
 
     // Second action: Stop all REJECTS — different action than the
     // stale outcome (which is restart=done). New error MUST win;
-    // prior `Started` flash on Run all gets cleared.
+    // prior restart-result flash on Run all gets cleared.
     fireEvent.click(stopAllBtn);
     fireEvent.click(getByTestId("dashboard-stop-all-confirm-confirm"));
     await waitFor(() => expect(stopAllBtn.textContent).toBe("Failed"));
-    // Run all button should NOT still show "Started" — outcome is now
+    // Run all button should NOT still show "No restart results" — outcome is now
     // for stop, so it falls back to idle.
     buttons = await findAllByRole("button");
     runAllBtn = buttons[0] as HTMLButtonElement;
@@ -896,7 +904,7 @@ describe("DashboardScreen — Stop button", () => {
 
     // Backend completes; lock releases.
     dispatchSse("bulk-action", { phase: "completed", action: "restart" });
-    await waitFor(() => expect(runAllBtn.textContent).toBe("Started"));
+    await waitFor(() => expect(runAllBtn.textContent).toBe("No restart results"));
     expect(stopAllBtn.disabled).toBe(false);
   });
 

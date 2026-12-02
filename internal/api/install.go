@@ -4603,7 +4603,7 @@ func (a *API) restartWithFrozenDispatch(ctx context.Context, server, daemonFilte
 		// supervisor-intent.json `stops` sub-block via WriteStopIntent, NOT
 		// the legacy daemon-intent.json — see install_intent.go.
 		a.recordRestartIntentForTask(normalized, nil)
-		results = append(results, RestartResult{TaskName: t.Name})
+		results = append(results, RestartResult{TaskName: t.Name, StartRequested: true})
 	}
 	return results, nil
 }
@@ -4714,7 +4714,9 @@ type RestartResult struct {
 	TaskName string `json:"task_name"`
 	Err      string `json:"error"`
 	Warning  string `json:"warning,omitempty"`
-	Code     string `json:"-"`
+	// StartRequested means the legacy Scheduler accepted Run, not that a process started.
+	StartRequested bool   `json:"start_requested,omitempty"`
+	Code           string `json:"-"`
 }
 
 func schedulerBlockedRestartTaskNames(results []RestartResult) map[string]struct{} {
@@ -4837,7 +4839,7 @@ func (a *API) restartAllWithFrozenDispatch(ctx context.Context) ([]RestartResult
 			results = append(results, RestartResult{TaskName: t.Name, Err: err.Error()})
 			continue
 		}
-		results = append(results, RestartResult{TaskName: t.Name})
+		results = append(results, RestartResult{TaskName: t.Name, StartRequested: true})
 	}
 	return results, nil
 }

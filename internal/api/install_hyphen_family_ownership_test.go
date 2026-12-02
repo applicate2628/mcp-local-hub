@@ -346,8 +346,12 @@ func TestRestart_ServerDaemon_DoesNotKillSiblingPort(t *testing.T) {
 	}
 	t.Cleanup(func() { lookupPortPID = origLookup })
 
-	if _, err := NewAPI().Restart("demo", "beta"); err != nil {
+	results, err := NewAPI().Restart("demo", "beta")
+	if err != nil {
 		t.Fatalf("Restart(demo, beta): %v", err)
+	}
+	if len(results) != 1 || results[0].Err != "" || !results[0].StartRequested {
+		t.Fatalf("legacy task must return request-only success: %+v", results)
 	}
 
 	for _, p := range queriedPorts {

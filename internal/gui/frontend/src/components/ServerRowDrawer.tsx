@@ -1,3 +1,4 @@
+import { decodeRestartResults, restartOutcomeText } from "../lib/restart-outcome";
 // ServerRowDrawer — a Flowbite right-placement Drawer opened per server row
 // in the Servers matrix. Three panes on one daemon-group:
 //
@@ -118,18 +119,23 @@ export function ServerRowDrawer(props: ServerRowDrawerProps) {
     if (daemon && daemon !== "default") url += `?daemon=${encodeURIComponent(daemon)}`;
     try {
       const resp = await fetch(url, { method: "POST" });
-      const body = (await resp.json().catch(() => ({}))) as {
+      const body = ((await resp.json().catch(() => ({}))) ?? {}) as {
         error?: string;
         [k: string]: unknown;
       };
       if (resp.status === 207) {
-        const rows = (body[`${action}_results`] as Array<{ task_name: string; error: string }>) ?? [];
+        const rows = action === "restart"
+          ? decodeRestartResults(body.restart_results, true)
+          : (body.stop_results as Array<{ task_name: string; error: string }>) ?? [];
         const failed = rows.filter((r) => r.error !== "");
         throw new Error(`partial ${action} failure: ${failed.map((r) => `${r.task_name}: ${r.error}`).join("; ")}`);
       }
       if (!resp.ok) throw new Error(body.error ?? String(resp.status));
       if (!mountedRef.current) return;
-      setActionMsg({ text: `${action === "stop" ? "Stopped" : "Restarted"} ${serverName}.`, kind: "ok" });
+      const text = action === "stop"
+        ? `Stopped ${serverName}.`
+        : restartOutcomeText(decodeRestartResults(body.restart_results));
+      setActionMsg({ text, kind: "ok" });
     } catch (err) {
       if (!mountedRef.current) return;
       setActionMsg({ text: (err as Error).message, kind: "error" });
