@@ -182,6 +182,10 @@ func spawnLldb(lldbPath, host string, port int) (*spawnedLldb, error) {
 // spawned subprocess is watched in parallel — if LLDB dies before opening
 // its port, we fail fast instead of blocking the full timeout.
 func waitForPort(addr string, s *spawnedLldb) (net.Conn, error) {
+	return waitForPortWithDial(addr, s, net.DialTimeout)
+}
+
+func waitForPortWithDial(addr string, s *spawnedLldb, dial func(string, string, time.Duration) (net.Conn, error)) (net.Conn, error) {
 	deadline := time.Now().Add(lldbSpawnTimeout)
 	for time.Now().Before(deadline) {
 		select {
@@ -189,9 +193,15 @@ func waitForPort(addr string, s *spawnedLldb) (net.Conn, error) {
 			return nil, s.startupExit()
 		default:
 		}
-		sock, err := net.DialTimeout("tcp", addr, lldbConnectTimeout)
+		sock, err := dial("tcp", addr, lldbConnectTimeout)
 		if err == nil {
-			return sock, nil
+			select {
+			case <-s.done:
+				_ = sock.Close()
+				return nil, s.startupExit()
+			default:
+				return sock, nil
+			}
 		}
 		select {
 		case <-s.done:
