@@ -1943,10 +1943,10 @@ func runEnsureAliveContext(ctx context.Context, stateDir string, out io.Writer) 
 			})
 		return nil
 	}
-	fmt.Fprintf(out, "ensure-alive: supervisor not running; relaunched owner via %s\n", autostart.WindowsTaskName)
+	fmt.Fprintf(out, "ensure-alive: supervisor not running; owner start request submitted via %s; startup/readiness unverified\n", autostart.WindowsTaskName)
 	emitLivenessEvent(stateDir, api.SupervisorEventSeverityInfo,
-		"liveness-relaunched-owner",
-		"supervisor down (no live GUI owner); re-fired the autostart task to relaunch the owner",
+		"liveness-owner-start-requested",
+		"supervisor down (no live GUI owner); autostart run request submitted; owner startup/readiness unverified",
 		map[string]any{"relaunch_target": autostart.WindowsTaskName})
 	return nil
 }

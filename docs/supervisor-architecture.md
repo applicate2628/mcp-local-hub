@@ -62,6 +62,16 @@ This handoff provides a process-exit-safe carrier and exactly one retained row
 within the active-plus-`.1` history. It does not claim power-loss durability or
 exactly-once identity after the row rotates beyond that bounded history.
 
+### Interpreting owner start events
+
+For an absent GUI owner, liveness emits `liveness-owner-start-requested`
+after the Windows Scheduler accepts the autostart run request. This does not
+verify startup or readiness. Historical `liveness-relaunched-owner` rows
+from that branch also represented only a Scheduler acknowledgment. Count
+both keys when measuring acknowledged attempts across versions. Do not use
+either key alone to count recoveries; require a separate observation of the
+new owner generation and its readiness.
+
 ## GUI recovery receipt safety
 
 The graphical user interface (GUI) recovery route extends the existing backend
