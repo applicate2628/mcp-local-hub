@@ -166,6 +166,8 @@ func (a *API) InstallLivenessTask() error {
 	return err
 }
 
+var livenessPrincipalSIDFn = livenessPrincipalSID
+
 // EnsureLivenessTask accepts a matching liveness definition or creates one after
 // confirmed absence. It retains and refuses an observed differing definition.
 // The caller proves the separate supervisor target; this owner never mutates it.
@@ -178,7 +180,7 @@ func (a *API) EnsureLivenessTask() (LivenessTaskReceipt, error) {
 	if err != nil {
 		return LivenessTaskReceipt{}, err
 	}
-	principalSID, err := livenessPrincipalSID()
+	principalSID, err := livenessPrincipalSIDFn()
 	if err != nil {
 		return LivenessTaskReceipt{}, fmt.Errorf("liveness principal SID: %w", err)
 	}

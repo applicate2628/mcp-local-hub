@@ -193,6 +193,11 @@ func setupWatchdogTestHelper(t *testing.T) (string, *setupFakeScheduler) {
 		return "test-user", nil
 	})
 	t.Cleanup(restoreUser)
+	if runtime.GOOS != "windows" {
+		t.Cleanup(api.SetTestLivenessPrincipalSIDFn(func() (string, error) {
+			return "S-1-5-21-101-202-303-404", nil
+		}))
+	}
 
 	prevElev := setupIsElevatedFn
 	prevReg := setupRegisterEventLogFn
