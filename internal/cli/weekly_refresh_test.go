@@ -2,6 +2,9 @@ package cli
 
 import (
 	"bytes"
+	"encoding/json"
+
+	"mcp-local-hub/internal/api"
 	"runtime"
 	"strings"
 	"testing"
@@ -64,7 +67,7 @@ func TestWeeklyRefreshCmd_InvokesWeeklyRefreshAll(t *testing.T) {
 		t.Fatalf("Execute: %v", err)
 	}
 	out := buf.String()
-	if !strings.Contains(out, "Weekly refresh: restarted 0 task(s)") {
+	if !strings.Contains(out, "Weekly refresh: submitted 0 run request(s)") {
 		t.Errorf("expected restart-count line; got:\n%s", out)
 	}
 }
@@ -93,5 +96,33 @@ func TestWeeklyRefreshCmd_JSONOutput(t *testing.T) {
 	// Key shape — "restarted" is always present in the JSON report.
 	if !strings.Contains(got, "\"restarted\"") {
 		t.Errorf("JSON output missing 'restarted' key:\n%s", got)
+	}
+}
+
+func TestWeeklyRefreshReportDistinguishesSubmissionFromRestart(t *testing.T) {
+	cmd := newWeeklyRefreshCmdReal()
+	var out, err bytes.Buffer
+	cmd.SetOut(&out)
+	cmd.SetErr(&err)
+	report := &api.WeeklyRefreshReport{Submitted: []string{"fixture-task"}, Warnings: []string{"original owner required"}}
+	if e := writeWeeklyRefreshReport(cmd, report, false); e != nil {
+		t.Fatal(e)
+	}
+	if !strings.Contains(out.String(), "submitted: fixture-task") || strings.Contains(out.String(), "restarted:") || strings.Contains(out.String(), "warning:") || !strings.Contains(err.String(), "original owner required") {
+		t.Fatalf("unexpected human report: %q / %q", out.String(), err.String())
+	}
+	out.Reset()
+	if e := writeWeeklyRefreshReport(cmd, report, true); e != nil {
+		t.Fatal(e)
+	}
+	var wire map[string]json.RawMessage
+	if e := json.Unmarshal(out.Bytes(), &wire); e != nil {
+		t.Fatal(e)
+	}
+	if string(wire["restarted"]) != "null" || string(wire["submitted"]) != "[\"fixture-task\"]" {
+		var tasks []string
+		if string(wire["restarted"]) != "null" || json.Unmarshal(wire["submitted"], &tasks) != nil || len(tasks) != 1 || tasks[0] != "fixture-task" {
+			t.Fatalf("unexpected wire output: %s", out.String())
+		}
 	}
 }

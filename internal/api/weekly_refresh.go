@@ -75,11 +75,12 @@ type weeklyRefreshTransactionResult struct {
 	finalXML      []byte
 }
 
-// WeeklyRefreshReport lists the task names that were (re)started by this
-// run. Per-entry failures go in Warnings; the overall call still returns
-// nil unless registry/scheduler construction fails up-front.
+// WeeklyRefreshReport describes scheduler submissions, not observed starts.
+// Per-entry failures go in Warnings. The call fails only on initial setup.
 type WeeklyRefreshReport struct {
+	// Deprecated: retained for JSON compatibility; this action cannot confirm restarts.
 	Restarted []string `json:"restarted"`
+	Submitted []string `json:"submitted,omitempty"`
 	Warnings  []string `json:"warnings,omitempty"`
 }
 
@@ -487,16 +488,10 @@ func stripTaskXMLDeclaration(raw []byte) []byte {
 	return trimmed
 }
 
-// WeeklyRefreshAll reads the registry and restarts every per-(workspace,
-// language) scheduler task whose WeeklyRefresh flag is true. Best-effort:
-// per-entry failures are recorded in Warnings without aborting the run.
-//
-// Refresh is kill-then-run: the live proxy (if any) is terminated by port
-// so the replacement one launched by sch.Run binds cleanly. Task
-// Scheduler's Run semantics on an already-running task are unreliable
-// (MultipleInstancesPolicy=IgnoreNew makes it a no-op) and the Phase 2
-// install/restart paths established killDaemonByPort as the correct
-// pattern. kill-on-absent is expected and produces no warning.
+// WeeklyRefreshAll requests a scheduler run for each opted-in workspace proxy.
+// A nil Scheduler.Run error only acknowledges a request; the prior instance
+// may still be running or conditions may prevent a start. This action does
+// not verify a replacement generation or readiness.
 func (a *API) WeeklyRefreshAll() (*WeeklyRefreshReport, error) {
 	regPath, err := registryPathForRegister()
 	if err != nil {
@@ -531,7 +526,7 @@ func (a *API) WeeklyRefreshAll() (*WeeklyRefreshReport, error) {
 				fmt.Sprintf("run %s: %v", e.TaskName, err))
 			continue
 		}
-		report.Restarted = append(report.Restarted, e.TaskName)
+		report.Submitted = append(report.Submitted, e.TaskName)
 	}
 	return report, nil
 }

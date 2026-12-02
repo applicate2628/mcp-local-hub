@@ -30,11 +30,11 @@ func TestWeeklyRefreshAll_RestartsEnabledEntries(t *testing.T) {
 	if err != nil {
 		t.Fatalf("WeeklyRefreshAll: %v", err)
 	}
-	if len(report.Restarted) != 2 {
-		t.Fatalf("expected 2 restarts, got %d: %+v", len(report.Restarted), report.Restarted)
+	if len(report.Submitted) != 2 {
+		t.Fatalf("expected 2 restarts, got %d: %+v", len(report.Submitted), report.Submitted)
 	}
 	wantSet := map[string]bool{"tA": true, "tC": true}
-	for _, r := range report.Restarted {
+	for _, r := range report.Submitted {
 		if !wantSet[r] {
 			t.Errorf("unexpected task restarted: %s", r)
 		}
@@ -42,7 +42,7 @@ func TestWeeklyRefreshAll_RestartsEnabledEntries(t *testing.T) {
 }
 
 // TestWeeklyRefreshAll_SkipsDisabledEntries verifies an all-disabled registry
-// produces an empty Restarted list with no errors.
+// produces an empty Submitted list with no errors.
 func TestWeeklyRefreshAll_SkipsDisabledEntries(t *testing.T) {
 	h := newRegisterHarness(t)
 	defer h.restore()
@@ -58,8 +58,8 @@ func TestWeeklyRefreshAll_SkipsDisabledEntries(t *testing.T) {
 	if err != nil {
 		t.Fatalf("WeeklyRefreshAll: %v", err)
 	}
-	if len(report.Restarted) != 0 {
-		t.Errorf("expected 0 restarts (all disabled), got %d: %+v", len(report.Restarted), report.Restarted)
+	if len(report.Submitted) != 0 {
+		t.Errorf("expected 0 restarts (all disabled), got %d: %+v", len(report.Submitted), report.Submitted)
 	}
 	if len(report.Warnings) != 0 {
 		t.Errorf("expected 0 warnings, got %d: %+v", len(report.Warnings), report.Warnings)
@@ -87,8 +87,8 @@ func TestWeeklyRefreshAll_AggregatesPartialFailures(t *testing.T) {
 	if err != nil {
 		t.Fatalf("WeeklyRefreshAll: %v", err)
 	}
-	if len(report.Restarted) != 2 {
-		t.Fatalf("expected 2 successful restarts, got %d: %+v", len(report.Restarted), report.Restarted)
+	if len(report.Submitted) != 2 {
+		t.Fatalf("expected 2 successful restarts, got %d: %+v", len(report.Submitted), report.Submitted)
 	}
 	if len(report.Warnings) == 0 {
 		t.Fatal("expected at least 1 warning for tB failure")
@@ -145,8 +145,8 @@ func TestWeeklyRefreshAll_KillsStaleProxyBeforeRun(t *testing.T) {
 	if err != nil {
 		t.Fatalf("WeeklyRefreshAll: %v", err)
 	}
-	if len(report.Restarted) != 2 {
-		t.Fatalf("expected 2 restarts, got %d: %+v", len(report.Restarted), report.Restarted)
+	if len(report.Submitted) != 2 {
+		t.Fatalf("expected 2 restarts, got %d: %+v", len(report.Submitted), report.Submitted)
 	}
 	// Each entry must kill BEFORE run. Iterate through events in order and
 	// require every kill event for a port precedes the run event for the
