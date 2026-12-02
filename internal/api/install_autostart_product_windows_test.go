@@ -13,8 +13,8 @@ import (
 )
 
 func TestBoundGlobalInstallAutostartProjectsOffWithoutProduct(t *testing.T) {
-	local := hardenedTempDir(t)
-	t.Setenv("LOCALAPPDATA", local)
+	fake := &fakeInstallAutostartBackend{statusReturn: autostart.StateEnabledStopped}
+	installFakeAutostartBackend(t, fake)
 	path := SettingsPath()
 	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
 		t.Fatal(err)
@@ -23,8 +23,14 @@ func TestBoundGlobalInstallAutostartProjectsOffWithoutProduct(t *testing.T) {
 	if err := os.WriteFile(path, before, 0600); err != nil {
 		t.Fatal(err)
 	}
-	fake := &fakeInstallAutostartBackend{statusReturn: autostart.StateEnabledStopped}
-	installFakeAutostartBackend(t, fake)
+	if err := (&API{}).WithGUIOwnerControl(func(control GUIOwnerControl) error {
+		if control.AutorunEnabled == nil || *control.AutorunEnabled {
+			return errors.New("fixture did not persist explicit GUI autorun OFF")
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
 	var warnings bytes.Buffer
 	ensureBoundGlobalInstallAutostartOwner(context.Background(), &warnings, true, OwnerModeGUI, InstallWindowsAutostartBinding{Err: errors.New("fixture binding unavailable")})
 	if warnings.Len() != 0 || fake.enableCalls != 0 || fake.disableCalls != 1 ||
