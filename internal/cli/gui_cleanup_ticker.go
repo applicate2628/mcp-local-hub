@@ -21,9 +21,9 @@
 //   - Tick cadence: 5 minutes. Tunable only via the package constant;
 //     not a user-facing setting (operators who want different cadence
 //     run cleanup from a scheduled task or the Dashboard button).
-//   - Observability: each tick that kills/skips at least one process
+//   - Observability: a tick with any preview candidates
 //     emits an auto-cleanup-tick event to hub-mcp.log at info level.
-//     Quiet ticks (killed=0, skipped=0) downgrade to debug to avoid
+//     Quiet ticks (candidates=0) downgrade to debug to avoid
 //     polluting the log with no-op records. Failed POSTs emit warn.
 //
 // The handler at internal/gui/cleanup.go already enforces:
@@ -57,15 +57,6 @@ const autoCleanupInterval = 5 * time.Minute
 // background ticker. Recognized values: "1", "true" (case-insensitive).
 // Any other value (including empty/unset) leaves the ticker enabled.
 const autoCleanupOptOutEnv = "MCPHUB_DISABLE_AUTO_CLEANUP"
-
-// autoCleanupTickerResponse mirrors the success-path JSON shape of
-// /api/cleanup/orphans (cleanupResponse in internal/gui/cleanup.go).
-// Duplicated here because internal/cli importing internal/gui would
-// create a cycle.
-type autoCleanupTickerResponse struct {
-	Killed  int `json:"killed"`
-	Skipped int `json:"skipped"`
-}
 
 // runAutoCleanupTicker fires a tick every autoCleanupInterval until
 // ctx is cancelled. Each tick POSTs to the GUI's own
@@ -127,7 +118,7 @@ func fireAutoCleanupTick(ctx context.Context, port int) {
 
 	// A scan may nominate a live client-owned server. Only a creator with
 	// release authority may retire it; this ticker has no such proof.
-	body := `{"apply":false}`
+	body := `{"apply":false,"summary_only":true}`
 	req, err := http.NewRequestWithContext(reqCtx, http.MethodPost,
 		fmt.Sprintf("http://127.0.0.1:%d/api/cleanup/orphans", port),
 		strings.NewReader(body))
@@ -165,30 +156,37 @@ func fireAutoCleanupTick(ctx context.Context, port int) {
 			map[string]any{"skipped_reason": "not_supported_on_this_os"})
 		return
 	}
-	if resp.StatusCode >= 400 {
+	if resp.StatusCode != http.StatusOK {
 		_ = api.LogHubMcpEvent("warn", "auto-cleanup-tick",
 			map[string]any{"error": fmt.Sprintf("HTTP %d", resp.StatusCode)})
 		return
 	}
 
-	var out autoCleanupTickerResponse
-	if err := json.NewDecoder(io.LimitReader(resp.Body, 64*1024)).Decode(&out); err != nil {
+	var out struct {
+		Candidates *int `json:"candidates"`
+	}
+	const maxSummaryBytes = 64 * 1024
+	payload, err := io.ReadAll(io.LimitReader(resp.Body, maxSummaryBytes+1))
+	if err != nil || len(payload) > maxSummaryBytes || json.Unmarshal(payload, &out) != nil {
 		_ = api.LogHubMcpEvent("warn", "auto-cleanup-tick",
-			map[string]any{"error": "decode response: " + err.Error()})
+			map[string]any{"error": "invalid or oversized preview summary"})
 		return
 	}
 
-	// Downgrade quiet ticks to debug so an idle machine doesn't
-	// accrue an info-level record every 5 min. Active ticks (any
-	// kill or skip) emit at info so operators can audit the
-	// auto-cleanup activity in mcphub hub-mcp status.
+	if out.Candidates == nil || *out.Candidates < 0 {
+		_ = api.LogHubMcpEvent("warn", "auto-cleanup-tick", map[string]any{"error": "invalid preview candidate count"})
+		return
+	}
+
+	// Preview outcomes are never terminations.
 	level := "info"
-	if out.Killed == 0 && out.Skipped == 0 {
+	if *out.Candidates == 0 {
 		level = "debug"
 	}
 	_ = api.LogHubMcpEvent(level, "auto-cleanup-tick", map[string]any{
-		"killed":       out.Killed,
-		"skipped":      out.Skipped,
+		"killed":       0,
+		"skipped":      0,
 		"preview_only": true,
+		"candidates":   *out.Candidates,
 	})
 }
