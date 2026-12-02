@@ -299,31 +299,63 @@ func (r *daemonCreatorRecords) forceStopOperation(target api.ForceStopTargetV1) 
 	return nil, false
 }
 
-// completeTerminal joins, rather than retries, the one native terminal call.
-// A canceled join does not overwrite the original result or discard its owner.
-// The record mutex is never held across a native call, wait, or publication.
+type daemonCreatorTerminalAttempt struct {
+	done   chan struct{}
+	result *process.CreatorTerminalResult
+	err    error
+}
+
+func (a *daemonCreatorTerminalAttempt) wait(ctx context.Context) (*process.CreatorTerminalResult, error) {
+	select {
+	case <-a.done:
+		return a.result, a.err
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+}
+
+// completeTerminal joins one attempt. Only a direct no-entry receipt makes a later attempt possible.
 func (r *daemonCreatorRecords) completeTerminal(ctx context.Context, operation *daemonCreatorOperation, finish func(context.Context) (*process.CreatorTerminalResult, error)) (*process.CreatorTerminalResult, error) {
 	r.mu.Lock()
-	if done := operation.terminalDone; done != nil {
+	if a := operation.terminalAttempt; a != nil {
 		r.mu.Unlock()
-		select {
-		case <-done:
-			r.mu.Lock()
-			result, err := operation.terminal, operation.terminalErr
-			r.mu.Unlock()
-			return result, err
-		case <-ctx.Done():
-			return nil, ctx.Err()
-		}
+		return a.wait(ctx)
 	}
-	operation.terminalDone = make(chan struct{})
+	a := &daemonCreatorTerminalAttempt{done: make(chan struct{})}
+	operation.terminalAttempt = a
 	r.mu.Unlock()
 	result, err := finish(ctx)
 	r.mu.Lock()
-	operation.terminal, operation.terminalErr = result, err
-	close(operation.terminalDone)
+	a.result, a.err = result, err
+	if result == nil && process.CreatorTerminalCanceledBeforeEntry(err) {
+		operation.terminalAttempt = nil
+	} else {
+		operation.terminal, operation.terminalErr = result, err
+	}
+	close(a.done)
 	r.mu.Unlock()
 	return result, err
+}
+
+// The natural waiter may be the last retained owner available to settle the original.
+func (r *daemonCreatorRecords) completeObservedCreatorTerminal(ctx context.Context, operation *daemonCreatorOperation, owner *process.ProvisionalProcess, root process.CreatorRootExitSnapshot, finish func(context.Context) (*process.CreatorTerminalResult, error)) (*process.CreatorTerminalResult, error) {
+	result, err := r.completeTerminal(ctx, operation, finish)
+	if result != nil || !root.Known || ctx.Err() != nil || !process.CreatorTerminalCanceledBeforeEntry(err) {
+		return result, err
+	}
+	r.mu.Lock()
+	retained := false
+	for _, v := range r.operations {
+		if v == operation && owner != nil && v.owner == owner && v.generation > 0 && v.pid == root.OriginalPID && v.startedAt.UTC().Format(time.RFC3339Nano) == root.OriginalStartedAt {
+			retained = true
+			break
+		}
+	}
+	r.mu.Unlock()
+	if !retained {
+		return result, err
+	}
+	return r.completeTerminal(ctx, operation, finish)
 }
 
 // Other lifecycle requests may arrive after force-stop and before its real

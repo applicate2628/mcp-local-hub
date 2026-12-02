@@ -153,7 +153,7 @@ func TestForceStopAuthenticatedWindowsPipeOriginalCompletion(t *testing.T) {
 				defer capture.Close()
 				records.mu.Lock()
 				operation := records.operations[0]
-				preparedWithoutAction := operation.removalRetainers == 1 && !operation.forceStopRequested && operation.terminalDone == nil
+				preparedWithoutAction := operation.removalRetainers == 1 && !operation.forceStopRequested && operation.terminalAttempt == nil
 				records.mu.Unlock()
 				if !preparedWithoutAction {
 					t.Fatal("preparation performed native termination")

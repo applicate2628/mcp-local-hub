@@ -117,8 +117,8 @@ func TestForceStopRemovalReconcileJoinsOriginalFailure(t *testing.T) {
 	started := time.Date(2026, 11, 24, 0, 0, 0, 0, time.UTC)
 	cause := errors.New("original completion failure")
 	operation := &daemonCreatorOperation{task: `\mcp-local-hub-force-fixture-default`, pid: 4242, generation: 7, startedAt: started,
-		owner: &process.ProvisionalProcess{}, removalRetainers: 1, terminalDone: make(chan struct{}), terminalErr: cause}
-	close(operation.terminalDone)
+		owner: &process.ProvisionalProcess{}, removalRetainers: 1, terminalAttempt: &daemonCreatorTerminalAttempt{done: make(chan struct{}), err: cause}, terminalErr: cause}
+	close(operation.terminalAttempt.done)
 	records := &daemonCreatorRecords{operations: []*daemonCreatorOperation{operation}}
 	guard := guardForceStopTermination(records, func(api.SupervisorDaemon, terminationExpectedTuple) terminationOutcome {
 		t.Fatal("reconcile reacquired an observed PID instead of joining the retained original")

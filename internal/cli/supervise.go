@@ -3776,7 +3776,7 @@ type daemonCreatorOperation struct {
 	// Natural exit and force-stop join this one original terminal operation.
 	// The native owner itself rejects concurrent terminal calls; it does not
 	// join them. This completion cell preserves the sole waiter's exit publish.
-	terminalDone             chan struct{}
+	terminalAttempt          *daemonCreatorTerminalAttempt
 	forceStopRequested       bool
 	removalRetainers         int
 	otherTerminationSelected bool
@@ -4581,7 +4581,7 @@ func makeProductionSpawnFnWithCreatorRecords(events *api.SupervisorEventLog, tra
 				creatorRoot = &root
 				waitErr = rootErr
 				terminalCtx, cancel := context.WithTimeout(context.Background(), daemonCreatorTerminalObservationBudget)
-				_, terminalErr := creators.completeTerminal(terminalCtx, operation, func(ctx context.Context) (*process.CreatorTerminalResult, error) {
+				_, terminalErr := creators.completeObservedCreatorTerminal(terminalCtx, operation, creator, root, func(ctx context.Context) (*process.CreatorTerminalResult, error) {
 					if !root.Known {
 						return nil, errors.New("daemon original root exit is unavailable for terminal policy")
 					}

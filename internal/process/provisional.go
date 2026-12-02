@@ -487,12 +487,30 @@ func (p *ProvisionalProcess) CompleteCreatorAfterExit(ctx context.Context, apply
 	return result, view.Error
 }
 
+type creatorTerminalCanceledBeforeEntry struct{ cause error }
+
+func (e *creatorTerminalCanceledBeforeEntry) Error() string { return e.cause.Error() }
+func (e *creatorTerminalCanceledBeforeEntry) Unwrap() error { return e.cause }
+
+// CreatorTerminalCanceledBeforeEntry reports direct, owner-issued proof that a
+// canceled attempt never entered terminal admission. It does not unwrap errors.
+func CreatorTerminalCanceledBeforeEntry(err error) bool {
+	_, ok := err.(*creatorTerminalCanceledBeforeEntry)
+	return ok
+}
+func creatorTerminalBeforeEntry(err error) error {
+	if err == context.Canceled || err == context.DeadlineExceeded {
+		return &creatorTerminalCanceledBeforeEntry{cause: err}
+	}
+	return err
+}
+
 // TerminateCreatorAndWait consumes only the original at-create Job capability
 // under an admitted full-supervisor shutdown. The original waiter and terminal
 // observer share this cached one-shot result; a partial action never replays.
 func (p *ProvisionalProcess) TerminateCreatorAndWait(ctx context.Context) (*CreatorTerminalResult, error) {
 	if err := creatorClosureContext(ctx); err != nil {
-		return nil, err
+		return nil, creatorTerminalBeforeEntry(err)
 	}
 	if p == nil || p.cmd == nil || p.job == nil || p.owner == nil || p.waitDone == nil {
 		return nil, creatorClosureUnavailable(errors.New("original shutdown creator is unavailable"))
@@ -503,7 +521,7 @@ func (p *ProvisionalProcess) TerminateCreatorAndWait(ctx context.Context) (*Crea
 		return nil, creatorClosureUnavailable(errors.New("original shutdown observation is unsupported"))
 	}
 	if err := p.lockCreatorContext(ctx); err != nil {
-		return nil, err
+		return nil, creatorTerminalBeforeEntry(err)
 	}
 	select {
 	case <-p.waitDone:

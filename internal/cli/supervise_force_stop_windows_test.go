@@ -61,7 +61,7 @@ func TestForceStopControllerRefusesBeforeAction(t *testing.T) {
 				want = api.ForceStopControllerBusy
 			}
 			result := controller.forceStopOnLoop(ctx, command)
-			if result.State != api.ForceStopRefused || result.Reason != want || operation.forceStopRequested || operation.terminalDone != nil {
+			if result.State != api.ForceStopRefused || result.Reason != want || operation.forceStopRequested || operation.terminalAttempt != nil {
 				t.Fatalf("refusal entered native terminal operation: result=%+v operation=%+v", result, operation)
 			}
 		})
@@ -73,13 +73,13 @@ func TestForceStopDuplicateRetainsIncompleteOriginalAfterSuccessor(t *testing.T)
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 	defer cancel()
 	first := controller.forceStopOnLoop(ctx, command)
-	if first.State != api.ForceStopIncomplete || first.Error == "" || operation.terminalDone == nil {
+	if first.State != api.ForceStopIncomplete || first.Error == "" || operation.terminalAttempt == nil {
 		t.Fatalf("zero owner fabricated closure: %+v", first)
 	}
-	done := operation.terminalDone
+	done := operation.terminalAttempt
 	controller.tracker.MarkSpawned(command.Target.TaskName, command.Target.PID, time.Now().UTC())
 	second := controller.forceStopOnLoop(ctx, command)
-	if first != second || operation.terminalDone != done {
+	if first != second || operation.terminalAttempt != done {
 		t.Fatalf("retry changed the original result or retargeted successor: first=%+v second=%+v", first, second)
 	}
 }
@@ -96,7 +96,7 @@ func TestForceStopRemovedCaptureAdmissionAndOriginalResult(t *testing.T) {
 			if mode != "not-prepared" {
 				command.RemovalPhase = api.ForceStopRetainRemoved
 				result := controller.forceStopWithRemovalOnLoop(context.Background(), command, capture)
-				if result.State != api.ForceStopRetained || original.removalRetainers != 1 || original.forceStopRequested || original.terminalDone != nil {
+				if result.State != api.ForceStopRetained || original.removalRetainers != 1 || original.forceStopRequested || original.terminalAttempt != nil {
 					t.Fatalf("preparation performed an action or lost original: %+v", result)
 				}
 			}
@@ -125,21 +125,22 @@ func TestForceStopRemovedCaptureAdmissionAndOriginalResult(t *testing.T) {
 			case "original-after-successor":
 				// Original failure already belongs to its sole terminal cell.
 				// Reused numeric PID and a newer tracker/record must not replace it.
-				original.terminalDone = make(chan struct{})
-				close(original.terminalDone)
+				original.terminalAttempt = &daemonCreatorTerminalAttempt{done: make(chan struct{})}
 				original.terminalErr = errors.New("original terminal failure")
+				original.terminalAttempt.err = original.terminalErr
+				close(original.terminalAttempt.done)
 				started := original.startedAt.Add(time.Second)
 				generation := controller.tracker.MarkSpawned(command.Target.TaskName, command.Target.PID, started)
 				successor := &daemonCreatorOperation{task: original.task, pid: original.pid, generation: generation, startedAt: started, owner: &process.ProvisionalProcess{}}
 				controller.daemonCreators.operations = append(controller.daemonCreators.operations, successor)
 				result := controller.forceStopWithRemovalOnLoop(context.Background(), command, capture)
-				if result.State != api.ForceStopIncomplete || result.Error != original.terminalErr.Error() || result.Target != command.Target || successor.forceStopRequested || successor.terminalDone != nil {
+				if result.State != api.ForceStopIncomplete || result.Error != original.terminalErr.Error() || result.Target != command.Target || successor.forceStopRequested || successor.terminalAttempt != nil {
 					t.Fatalf("cleanup lost original result or touched successor: %+v", result)
 				}
 				return
 			}
 			result := controller.forceStopWithRemovalOnLoop(context.Background(), command, capture)
-			if result.State != api.ForceStopRefused || result.Reason != want || original.forceStopRequested || original.terminalDone != nil {
+			if result.State != api.ForceStopRefused || result.Reason != want || original.forceStopRequested || original.terminalAttempt != nil {
 				t.Fatalf("refusal reached native effect: mode=%s result=%+v", mode, result)
 			}
 		})
