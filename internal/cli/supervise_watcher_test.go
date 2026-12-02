@@ -595,3 +595,59 @@ func TestIntentWatcherKeepsWriteBetweenStartupLoadAndLaunchPending(t *testing.T)
 		t.Fatal("watcher launch acknowledged the write without a reload")
 	}
 }
+
+func TestIntentWatcherDetectsReplaceWithUnchangedSizeAndMtime(t *testing.T) {
+	dir := t.TempDir()
+	name := filepath.Join(dir, watchedIntentFiles[0])
+	replacement := filepath.Join(dir, "next-intent.json")
+	oldBytes := []byte(`{"version":1,"daemons":[],"strict_mode":false}`)
+	newBytes := []byte(`{"version":1,"daemons":[],"strict_mode":true }`)
+	if len(oldBytes) != len(newBytes) {
+		t.Fatal("fixture contents must have the same size")
+	}
+	stamp := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	for path, data := range map[string][]byte{name: oldBytes, replacement: newBytes} {
+		if err := os.WriteFile(path, data, 0600); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chtimes(path, stamp, stamp); err != nil {
+			t.Fatal(err)
+		}
+	}
+	before, err := os.Stat(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var observed []byte
+	reloads := 0
+	w := newAcknowledgingIntentWatcher(dir, time.Hour, func() bool {
+		reloads++
+		got, err := os.ReadFile(name)
+		if err != nil {
+			t.Errorf("read replacement during callback: %v", err)
+			return false
+		}
+		observed = got
+		return true
+	})
+	w.snapshotMtimes()
+	w.poll(context.Background())
+	if reloads != 0 {
+		t.Fatalf("unchanged initial intent unexpectedly reloaded %d times", reloads)
+	}
+	if err := os.Rename(replacement, name); err != nil {
+		t.Fatalf("replace owned fixture: %v", err)
+	}
+	after, err := os.Stat(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if before.Size() != after.Size() || !before.ModTime().Equal(after.ModTime()) {
+		t.Fatal("replacement must preserve mtime and size")
+	}
+	w.poll(context.Background())
+	w.poll(context.Background())
+	if reloads != 1 || string(observed) != string(newBytes) {
+		t.Errorf("same-size same-mtime replacement was not consumed exactly once: reloads=%d", reloads)
+	}
+}

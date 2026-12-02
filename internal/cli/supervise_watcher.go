@@ -75,12 +75,7 @@ type IntentWatcher struct {
 	primed       bool
 }
 
-type intentWatchStamp struct {
-	modTime time.Time
-	size    int64
-}
-
-type intentWatchSnapshot map[string]intentWatchStamp
+type intentWatchSnapshot map[string]os.FileInfo
 
 // NewIntentWatcher adapts callbacks that have no read failure to report.
 func NewIntentWatcher(stateDir string, pollInterval time.Duration, onChange func()) *IntentWatcher {
@@ -140,14 +135,14 @@ func (w *IntentWatcher) poll(ctx context.Context) {
 func observeIntentWatchFiles(stateDir string) intentWatchSnapshot {
 	snapshot := make(intentWatchSnapshot, len(watchedIntentFiles))
 	for _, name := range watchedIntentFiles {
-		info, err := os.Stat(filepath.Join(stateDir, name))
+		info, err := observeIntentWatchFile(filepath.Join(stateDir, name))
 		if os.IsNotExist(err) {
 			continue
 		}
 		if err != nil {
 			return nil
 		}
-		snapshot[name] = intentWatchStamp{modTime: info.ModTime(), size: info.Size()}
+		snapshot[name] = info
 	}
 	return snapshot
 }
@@ -167,7 +162,7 @@ func (w *IntentWatcher) differs(snapshot intentWatchSnapshot) bool {
 	}
 	for name, now := range snapshot {
 		before, ok := w.last[name]
-		if !ok || !now.modTime.Equal(before.modTime) || now.size != before.size {
+		if !ok || !now.ModTime().Equal(before.ModTime()) || now.Size() != before.Size() || !os.SameFile(now, before) {
 			return true
 		}
 	}
