@@ -19,47 +19,56 @@ type ioOutcome struct {
 	err error
 }
 type joinedIO struct {
-	done   chan ioOutcome
+	owner  pipeEOFReader
 	result ioOutcome
-	joined bool
 }
 
-// Only test-owned file endpoints are interrupted here. This helper is not a
-// new library pipe/pump abstraction and never closes an arbitrary caller stream.
+// Only test-owned file endpoints are interrupted here. Reuse the EOF helper's
+// original reader/closer custody and strict receipt deadlines; an expected I/O
+// error belongs to the caller's result, not to endpoint cleanup.
 func beginOwnedIO(t *testing.T, file *os.File, work func() ioOutcome) *joinedIO {
 	t.Helper()
-	job := &joinedIO{done: make(chan ioOutcome, 1)}
-	go func() { job.done <- work() }()
+	job := &joinedIO{owner: pipeEOFReader{closeFile: file.Close}}
 	t.Cleanup(func() {
-		if !job.joined {
-			_ = file.Close()
-			select {
-			case job.result = <-job.done:
-				job.joined = true
-			case <-time.After(3 * time.Second):
-				t.Error("owned test I/O failed to join after explicit endpoint close")
+		if !job.owner.readReceived || job.owner.closeDone != nil {
+			if err := job.owner.closeAndReceive(3 * time.Second); err != nil {
+				t.Errorf("owned test I/O cleanup: %v", err)
 			}
 		}
+	})
+	job.owner.start(func() error {
+		job.result = work()
+		return nil
 	})
 	return job
 }
 func (j *joinedIO) await(t *testing.T) ioOutcome {
 	t.Helper()
-	if !j.joined {
-		select {
-		case j.result = <-j.done:
-			j.joined = true
-		case <-time.After(3 * time.Second):
-			t.Fatal("I/O did not settle before watchdog")
+	if !j.owner.readReceived {
+		if err := j.owner.await(3*time.Second, 3*time.Second); err != nil {
+			t.Fatalf("owned test I/O: %v", err)
 		}
+	}
+	if j.owner.timedOut || j.owner.cleanupTimedOut {
+		t.Fatal("owned test I/O previously exceeded its receipt deadline")
 	}
 	return j.result
 }
+func (j *joinedIO) closeAndAwait(t *testing.T) ioOutcome {
+	t.Helper()
+	if err := j.owner.closeAndReceive(3 * time.Second); err != nil {
+		t.Fatalf("owned test I/O interruption: %v", err)
+	}
+	return j.await(t)
+}
 func (j *joinedIO) stillPending(t *testing.T) {
 	t.Helper()
+	if j.owner.readReceived {
+		t.Fatalf("expected live I/O, already got %+v", j.result)
+	}
 	select {
-	case j.result = <-j.done:
-		j.joined = true
+	case j.owner.readErr = <-j.owner.readDone:
+		j.owner.readReceived = true
 		t.Fatalf("expected live I/O, already got %+v", j.result)
 	default:
 	}
@@ -146,10 +155,9 @@ func TestIOCancelWaitDoesNotCloseBlockedWriter(t *testing.T) {
 	job.stillPending(t)
 	observeDeadline(t, owner)
 	job.stillPending(t)
-	if e = w.Close(); e != nil {
-		t.Fatal(e)
-	} // only the actual endpoint owner requests interruption
-	got := job.await(t)
+	// Only the actual endpoint owner requests interruption. Its close and the
+	// original Write must both be received within the cleanup deadline.
+	got := job.closeAndAwait(t)
 	if !errors.Is(got.err, os.ErrClosed) || got.n < 0 || got.n > int64(len(data)) {
 		t.Fatalf("owned writer did not observe interruption: %+v", got)
 	}
@@ -310,10 +318,8 @@ func TestIOEndpointOwnerCanInterruptReadWithoutStoppingChild(t *testing.T) {
 	reader := beginOwnedIO(t, r, func() ioOutcome { n, e := io.Copy(io.Discard, io.LimitReader(r, 1)); return ioOutcome{n, e} })
 	observeDeadline(t, owner)
 	reader.stillPending(t)
-	if e = r.Close(); e != nil {
-		t.Fatal(e)
-	} // actual endpoint owner, not FinishContext
-	got := reader.await(t)
+	// Actual endpoint owner, not FinishContext; receive the original close/read.
+	got := reader.closeAndAwait(t)
 	if !errors.Is(got.err, os.ErrClosed) || got.n != 0 {
 		t.Fatalf("owned read interruption was not reported/joined: %+v", got)
 	}

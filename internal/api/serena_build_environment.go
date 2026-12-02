@@ -6,6 +6,7 @@ import (
 	"errors"
 	"mcp-local-hub/internal/secrets"
 	"net/url"
+	"runtime"
 	"sort"
 	"strconv"
 	"strings"
@@ -100,6 +101,7 @@ func (p SerenaBuildEnvironmentProjectionV1) SHA256() (string, error) {
 }
 
 const serenaUVNetworkOmissionRule = "serena-uv-tool-network-rule-v1:package-network-default:offline=false"
+const serenaWindowsExecutableRule = "serena-windows-executable-rule-v1:pathext=.EXE"
 
 func BuildSerenaBuildEnvironmentProjection(ctx context.Context, source SerenaPreparationEnvironmentSource, policy SerenaPreparationPolicyV2) (projection SerenaBuildEnvironmentProjectionV1, execution SerenaPreparationEnvironment, retErr error) {
 	policySHA, err := policy.IdentitySHA256()
@@ -212,6 +214,16 @@ func buildSerenaBuildEnvironmentProjection(ctx context.Context, source SerenaPre
 	}
 	values["PYTHONDONTWRITEBYTECODE"] = "1"
 	values["UV_PYTHON_DOWNLOADS"] = "never"
+	if runtime.GOOS == "windows" {
+		// UV's Git lookup needs PATHEXT. Own the executable-only value so host
+		// and runtime declarations cannot broaden package preparation.
+		values["PATHEXT"] = ".EXE"
+		projection.Entries = append(projection.Entries, SerenaBuildEnvironmentEntryV1{
+			Key: "PATHEXT", ValueKind: "policy", SourceKind: "hub-policy",
+			SourceRefSHA256: preparedSerenaHash([]byte(serenaWindowsExecutableRule)),
+			ValueSHA256:     preparedSerenaHash([]byte(values["PATHEXT"])),
+		})
+	}
 	if network.decisionSource == "uv-default" {
 		network.entry = SerenaBuildEnvironmentEntryV1{Key: "UV_OFFLINE", ValueKind: "boolean", SourceKind: "uv-default", SourceRefSHA256: preparedSerenaHash([]byte(omissionRule)), ValueSHA256: preparedSerenaHash([]byte("false"))}
 		projection.Entries = append(projection.Entries, network.entry)

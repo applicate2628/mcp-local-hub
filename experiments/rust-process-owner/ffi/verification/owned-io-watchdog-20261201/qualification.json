@@ -1,0 +1,145 @@
+{
+  "schema": "c631-owned-io-runtime-qualification-v1",
+  "status": "SCOPED_FUNCTIONAL_ACCEPTED",
+  "ordinary_go_exit": 0,
+  "controlled_go_exit": 1,
+  "controlled_scope": "Expected failures remain actual FAIL; originals received.",
+  "original_receiving": {
+    "commands": [
+      {
+        "name": "head",
+        "original_pid": 64032,
+        "exit_code": 0,
+        "lifecycle_state": "CLOSED"
+      },
+      {
+        "name": "admit-owned-io-runtime",
+        "original_pid": 77772,
+        "exit_code": 0,
+        "lifecycle_state": "CLOSED"
+      },
+      {
+        "name": "ordinary-five-io-roots",
+        "original_pid": 18864,
+        "exit_code": 0,
+        "lifecycle_state": "CLOSED"
+      },
+      {
+        "name": "controlled-io-receiving",
+        "original_pid": 69484,
+        "exit_code": 1,
+        "lifecycle_state": "CLOSED"
+      },
+      {
+        "name": "readback-owned-io-runtime",
+        "original_pid": 75888,
+        "exit_code": 0,
+        "lifecycle_state": "CLOSED"
+      }
+    ],
+    "capture_files": 10,
+    "capture_bytes": 14287,
+    "reader_joins": 10
+  },
+  "maps": 4,
+  "pins_per_map": 91,
+  "ordinary": {
+    "test_results": [
+      {
+        "name": "TestIOCancelWaitDoesNotCloseBlockedWriter",
+        "actual_status": "pass",
+        "elapsed_seconds": 0.06
+      },
+      {
+        "name": "TestIOCanceledObserverCanResumeNormalDrainWithoutStop",
+        "actual_status": "pass",
+        "elapsed_seconds": 0.06
+      },
+      {
+        "name": "TestIORootExitIsNotOutputEOFWhileDescendantLives",
+        "actual_status": "pass",
+        "elapsed_seconds": 0.07
+      },
+      {
+        "name": "TestIONativeSettlementDoesNotDiscardUnreadFinalBytes",
+        "actual_status": "pass",
+        "elapsed_seconds": 0.04
+      },
+      {
+        "name": "TestIOEndpointOwnerCanInterruptReadWithoutStoppingChild",
+        "actual_status": "pass",
+        "elapsed_seconds": 0.06
+      }
+    ],
+    "package_actual_status": "pass",
+    "package_elapsed_seconds": 1.317,
+    "event_count": 24
+  },
+  "controlled": {
+    "test_results": [
+      {
+        "name": "TestOwnedIOControlledTimeouts/reader",
+        "actual_status": "fail",
+        "elapsed_seconds": 6
+      },
+      {
+        "name": "TestOwnedIOControlledTimeouts/closer",
+        "actual_status": "fail",
+        "elapsed_seconds": 6
+      },
+      {
+        "name": "TestOwnedIOControlledTimeouts",
+        "actual_status": "fail",
+        "elapsed_seconds": 12
+      },
+      {
+        "name": "TestOwnedIOControlledStickyDeadline/work",
+        "actual_status": "fail",
+        "elapsed_seconds": 0
+      },
+      {
+        "name": "TestOwnedIOControlledStickyDeadline/cleanup",
+        "actual_status": "fail",
+        "elapsed_seconds": 0
+      },
+      {
+        "name": "TestOwnedIOControlledStickyDeadline",
+        "actual_status": "fail",
+        "elapsed_seconds": 0
+      },
+      {
+        "name": "TestOwnedIOControlledInterruption",
+        "actual_status": "pass",
+        "elapsed_seconds": 0
+      }
+    ],
+    "package_actual_status": "fail",
+    "package_elapsed_seconds": 12.029,
+    "event_count": 45
+  },
+  "control_observations": [
+    "OWNED_IO_CONTROL_PASS held_reader originals_received=true close_attempts=1 timeout_preserved=true",
+    "OWNED_IO_CONTROL_PASS held_closer originals_received=true close_attempts=1 timeout_preserved=true",
+    "OWNED_IO_CONTROL_PASS late_work original_received=true timeout_preserved=true",
+    "OWNED_IO_CONTROL_PASS late_cleanup originals_received=true timeout_preserved=true",
+    "OWNED_IO_CONTROL_PASS interruption originals_received=true close_attempts=1 expected_error_preserved=true"
+  ],
+  "native_receipt": {
+    "bytes": 105782,
+    "sha256": "e678534dca3eff208bfa00b4b2a23c2b13ef9253a7aafcdd523d4dd644fc9896"
+  },
+  "controller_receipt": {
+    "bytes": 242,
+    "sha256": "5d9bafe2ffafd68f29633d040427ca1280ec7319f93e301cbd915f0fe5ba7574"
+  },
+  "config": {
+    "bytes": 14326,
+    "sha256": "4f4711bd320007d9a385756c6d05a6f9821596dc50937e082551cd1314fc0af8"
+  },
+  "input_pins": {
+    "bytes": 16100,
+    "sha256": "a6c84d94e76a6ed20de2817e25dccd647d5e0aa0b27d0a6b6b39bcf4c90de370"
+  },
+  "receiver_sha256": "571d391a2b1377fef8f93ee8f8abb93f12ffbb2ad652a6d35f791d2c0ed9ae1e",
+  "limits": "Five affected IO roots only; no full ordinary rerun, Rust rebuild, natural FreeLibrary failure, old-v6 recovery, or whole-C acceptance."
+}

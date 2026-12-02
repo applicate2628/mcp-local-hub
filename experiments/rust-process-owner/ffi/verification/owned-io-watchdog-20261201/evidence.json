@@ -1,0 +1,1644 @@
+{
+  "schema": "c631-owned-io-portable-evidence-v1",
+  "scope": "Received native Windows amd64 focused IO correction; controlled failures are preserved. Portable projections do not replace retained original receipts/configs/captures.",
+  "baseline_head": "cfd43402251b5840a0271ac7b67fb2cc037b8972",
+  "code": {
+    "path": "experiments/rust-process-owner/ffi/go/io_lifecycle_windows_test.go",
+    "before": {
+      "bytes": 8881,
+      "sha256": "797fdd4b33b40e14264d8e107d488a649e14cad500f9002f60803d21a970f74b"
+    },
+    "after": {
+      "bytes": 9418,
+      "sha256": "e9f62dfa0bd6ac0f606abaafc6f0bdf41248efa3345f9cb3e4cae09482931c8e"
+    },
+    "unchanged_eof_owner": {
+      "path": "experiments/rust-process-owner/ffi/go/stdio_windows_test.go",
+      "bytes": 17123,
+      "sha256": "fd0687135a12d3e822254097d4dcdd8c432031a796e1a0060471d8848efd3c3a"
+    },
+    "gofmt_candidate_unchanged": true
+  },
+  "qualification": {
+    "bytes": 4408,
+    "sha256": "35c4f5959aa51d163a15e46ca192f803a4c31ab35302e95b0b53882e219f0c67"
+  },
+  "semantic_receiver": {
+    "bytes": 5593,
+    "sha256": "dca68ca3d97d6a2978a1e2784e8a55ec3a66b1635c858206187ba0ee87f9d379"
+  },
+  "generic_original_receiver_sha256": "571d391a2b1377fef8f93ee8f8abb93f12ffbb2ad652a6d35f791d2c0ed9ae1e",
+  "native_runner_sha256": "74ddf8a3610dc6c8f1bfcda4dbc349833bf334baf0f695999196fe5bd340b5fe",
+  "guard_sha256": "56d6ccee190472cbdacd5f0ec5f7636df3487f27ec208e0776c20c12a22b72f2",
+  "native_job_owner_sha256": "e3986f6fae259dccc07653bd1c48e1a1796019550a978f67dbc953dc9583b788",
+  "native_ordinary_artifacts": [
+    {
+      "bytes": 160256,
+      "sha256": "94728e98bb303298c6fe476f6e2ceed34236660db0f9c4ab9f91a40a007f6e5b",
+      "name": "mcphub_owner_ffi_spike.dll"
+    },
+    {
+      "bytes": 271872,
+      "sha256": "ddd93967bc69580807b4aa3c9037c7b5cd18cc33e66f49c2037145006eda48fe",
+      "name": "owner_child.exe"
+    }
+  ],
+  "artifact_provenance": {
+    "ordinary_receipt_sha256": "72b63c7df99e1d9e84b81f252dfad3393f3e29656fe328fc4b88b2e684844f00",
+    "current_head45_receipt_sha256": "efc3613686d54c4f251cc47bba1ba3b1e32395a6298675ce154d7028aee514e2",
+    "current_exact_SOURCE_BINDINGS_sha256": "306fd4b40d5a05211dc898388e42e410733ab6210634b3a878449349d5b3fca4"
+  },
+  "unchanged_rust_cargo_sources": [
+    {
+      "path": "Cargo.toml",
+      "bytes": 405,
+      "sha256": "6825aaf98858d1eab0c00c0c0717c49f5eea77bdab785704897bedca7cba7cce"
+    },
+    {
+      "path": "Cargo.lock",
+      "bytes": 633,
+      "sha256": "4198fa4fdbc041142493b86b1183f3446b1e5c24236cfab1020a888bbb46c63c"
+    },
+    {
+      "path": "ffi/Cargo.toml",
+      "bytes": 257,
+      "sha256": "2fde14f2248eeed1aaebe61bceabe9324bbc53ed63bcc887496e4b849f7e8659"
+    },
+    {
+      "path": "ffi/Cargo.lock",
+      "bytes": 746,
+      "sha256": "76b59b101ff09d63eca5fe56751167ef2dab1cbf1dfded80c771e0f7c475e30d"
+    },
+    {
+      "path": "src/bin/owner_child.rs",
+      "bytes": 11081,
+      "sha256": "7fc460b9e0b0f3318ae7985a0e93ee46099e72dc1a5c3f21a7f8d02d6616d869"
+    },
+    {
+      "path": "src/bin/owner_crash_fixture.rs",
+      "bytes": 9044,
+      "sha256": "12b12ec814778c6de86eb7cf959c4d5f24f94bad785437f878862e4bb073323e"
+    },
+    {
+      "path": "src/launch_context.rs",
+      "bytes": 7707,
+      "sha256": "be4874f76d694b9cada9aceb31c3e77954cdbff4b1af408b30cce60f5fe4c207"
+    },
+    {
+      "path": "src/lib.rs",
+      "bytes": 1562,
+      "sha256": "2866937f43f9ae35bb6b7743e0d1c92a4b669fad009baf9604e8666d0a9f855f"
+    },
+    {
+      "path": "src/native_failure_tests.rs",
+      "bytes": 29582,
+      "sha256": "f400d6406ae7954843f2ce5f2bcbd93e6b1cf9d4f199f83edcc1bc9027fc14f5"
+    },
+    {
+      "path": "src/token_user.rs",
+      "bytes": 13337,
+      "sha256": "e42eb6063b51e7b8e7284c460548b3f182ff4f9097880e379370e989cb44f839"
+    },
+    {
+      "path": "src/windows.rs",
+      "bytes": 31041,
+      "sha256": "527a626d4cb641d8fbce812759a58dca53b535b515d4dc70c5d8c728022e5f15"
+    },
+    {
+      "path": "ffi/src/identity.rs",
+      "bytes": 38507,
+      "sha256": "16a41952de8982fe8194c6622337ca212f28a77b2993d451be9c741af1bc1fec"
+    },
+    {
+      "path": "ffi/src/lib.rs",
+      "bytes": 20639,
+      "sha256": "a3526d3c00ff66a2501fa6355a4556e4f527c74d71b011b12762d349c370fc9b"
+    },
+    {
+      "path": "ffi/src/tests.rs",
+      "bytes": 11462,
+      "sha256": "b68eef6fb0a832a7cab132c3021f60fec965d45459a52f960526fe9f1869c734"
+    }
+  ],
+  "original_baseline_sources": [
+    {
+      "path": "ffi/go/admission_windows.go",
+      "bytes": 2439,
+      "sha256": "4a3185d4edd221e943ffae73192c7a4b75501c9a80624426612ce88078e939c2"
+    },
+    {
+      "path": "ffi/go/admission_windows_test.go",
+      "bytes": 7843,
+      "sha256": "650c67c78d4a69d999493735a05e6203859f8805c5f64b95d2d41e8226da9575"
+    },
+    {
+      "path": "ffi/go/bridge_windows.go",
+      "bytes": 20903,
+      "sha256": "e9fd41af6e967049be6ee596f6c71acf22a5c26b9d9df2eb66529fd1f6943646"
+    },
+    {
+      "path": "ffi/go/bridge_windows_test.go",
+      "bytes": 9907,
+      "sha256": "8799e927850c814cac1d781759bf4e5aa7f660e0ed084b0e5cf5743741d6ce82"
+    },
+    {
+      "path": "ffi/go/environment_windows.go",
+      "bytes": 718,
+      "sha256": "668c882783b0a9120a6e706652bd2fce25e435be846a2f03ef6319abc17b011f"
+    },
+    {
+      "path": "ffi/go/environment_windows_test.go",
+      "bytes": 10010,
+      "sha256": "b09048f7ce6fb84430c91dc27211fefbd514ca89404893bc1ae30e8f341b2860"
+    },
+    {
+      "path": "ffi/go/faults_windows_test.go",
+      "bytes": 7173,
+      "sha256": "f86055711182508898a6f042404dada703e7da228c1fb9e42676da38773756df"
+    },
+    {
+      "path": "ffi/go/finish_context_windows.go",
+      "bytes": 2581,
+      "sha256": "64046068cab96d7a0e587091a3e0b2a7909a8870ddc7ccbfa28d1bdbe43a271d"
+    },
+    {
+      "path": "ffi/go/finish_context_windows_test.go",
+      "bytes": 8915,
+      "sha256": "aadfaccf34fe5b69a7b7f2e3f9e600544a843ca0dbdcdaeb0777722c6dcc1cad"
+    },
+    {
+      "path": "ffi/go/go.mod",
+      "bytes": 42,
+      "sha256": "99502c9ced07df2ba8052a397081e34f6254cd91c7f0d3d47388a060538bef93"
+    },
+    {
+      "path": "ffi/go/identity_faults_windows_test.go",
+      "bytes": 4134,
+      "sha256": "3837e83330fafdfca18ee150339d9a3ec9e3010544f9b34255105293dd65be47"
+    },
+    {
+      "path": "ffi/go/identity_legacy_windows_test.go",
+      "bytes": 1329,
+      "sha256": "6021fbefba3b648901452f653aa0f5cf4b40490a8fd85965f0f4b4b917d74e7b"
+    },
+    {
+      "path": "ffi/go/identity_query_faults_windows_test.go",
+      "bytes": 3588,
+      "sha256": "0c75608426bed59371b909e96fb6beee02299945251cab83ae443f26faa9e606"
+    },
+    {
+      "path": "ffi/go/identity_query_legacy_windows_test.go",
+      "bytes": 1922,
+      "sha256": "20f5da3df0585bc14ae80864c8fccf5527144e0cb7f613c3d0acc66a5fc64cab"
+    },
+    {
+      "path": "ffi/go/identity_query_windows_test.go",
+      "bytes": 5780,
+      "sha256": "516a00ec2164dcfc50e2af62ee3e773c689dbe23589d180ba428b1ea44a87ce3"
+    },
+    {
+      "path": "ffi/go/identity_windows.go",
+      "bytes": 8928,
+      "sha256": "6f8aa81ce971dd0c58c18685654b246a49d626136784c69e4cf0986fc5dab901"
+    },
+    {
+      "path": "ffi/go/identity_windows_test.go",
+      "bytes": 7692,
+      "sha256": "971dda44ecf56c3b115f4613b39726a030b67b166d8a98e237813d27e58c79c8"
+    },
+    {
+      "path": "ffi/go/io_lifecycle_windows_test.go",
+      "bytes": 8881,
+      "sha256": "797fdd4b33b40e14264d8e107d488a649e14cad500f9002f60803d21a970f74b"
+    },
+    {
+      "path": "ffi/go/loader_windows_test.go",
+      "bytes": 8501,
+      "sha256": "08d1649a02b5e6533cceb2a744927d2e6d462c1724080eff7716c265a714c692"
+    },
+    {
+      "path": "ffi/go/native_cleanup_windows_test.go",
+      "bytes": 8644,
+      "sha256": "69be43ea2c6e56fc0dad4f9ff0aea314830c571f2f0f5885a9a954f11f5eb58d"
+    },
+    {
+      "path": "ffi/go/outcome_faults_windows_test.go",
+      "bytes": 6444,
+      "sha256": "c845ca54de23948753f10d73d73bb4c464bd7d4dd61eeef9d5684846c4b38e96"
+    },
+    {
+      "path": "ffi/go/outcome_windows.go",
+      "bytes": 2095,
+      "sha256": "e8601628693497e436d1ab8a69060f6a521f84e9471620126ea20c96aaf0e400"
+    },
+    {
+      "path": "ffi/go/outcome_windows_test.go",
+      "bytes": 2878,
+      "sha256": "d7173c0903b69d2314cecc2c1f47c55feaabef4c2c3f3e0711601ba832ea25bf"
+    },
+    {
+      "path": "ffi/go/stdio_windows.go",
+      "bytes": 3148,
+      "sha256": "d1fada91384230ff84d68dd3359ce5f066637cf0ca6448976d078f37bd11a2d9"
+    },
+    {
+      "path": "ffi/go/stdio_windows_test.go",
+      "bytes": 17123,
+      "sha256": "fd0687135a12d3e822254097d4dcdd8c432031a796e1a0060471d8848efd3c3a"
+    },
+    {
+      "path": "ffi/include/identity_v1.h",
+      "bytes": 6618,
+      "sha256": "b8a9124b47d901e5389a3271848c4f6535d93ecb6d02a43d003ed7f053edc55a"
+    },
+    {
+      "path": "ffi/include/owner_v1.h",
+      "bytes": 6909,
+      "sha256": "716d0c9b27fb827560171ddad4b5a477532a9e999bf1b5fa81a7e2fde23ea440"
+    },
+    {
+      "path": "Cargo.toml",
+      "bytes": 405,
+      "sha256": "6825aaf98858d1eab0c00c0c0717c49f5eea77bdab785704897bedca7cba7cce"
+    },
+    {
+      "path": "Cargo.lock",
+      "bytes": 633,
+      "sha256": "4198fa4fdbc041142493b86b1183f3446b1e5c24236cfab1020a888bbb46c63c"
+    },
+    {
+      "path": "ffi/Cargo.toml",
+      "bytes": 257,
+      "sha256": "2fde14f2248eeed1aaebe61bceabe9324bbc53ed63bcc887496e4b849f7e8659"
+    },
+    {
+      "path": "ffi/Cargo.lock",
+      "bytes": 746,
+      "sha256": "76b59b101ff09d63eca5fe56751167ef2dab1cbf1dfded80c771e0f7c475e30d"
+    },
+    {
+      "path": "src/bin/owner_child.rs",
+      "bytes": 11081,
+      "sha256": "7fc460b9e0b0f3318ae7985a0e93ee46099e72dc1a5c3f21a7f8d02d6616d869"
+    },
+    {
+      "path": "src/bin/owner_crash_fixture.rs",
+      "bytes": 9044,
+      "sha256": "12b12ec814778c6de86eb7cf959c4d5f24f94bad785437f878862e4bb073323e"
+    },
+    {
+      "path": "src/launch_context.rs",
+      "bytes": 7707,
+      "sha256": "be4874f76d694b9cada9aceb31c3e77954cdbff4b1af408b30cce60f5fe4c207"
+    },
+    {
+      "path": "src/lib.rs",
+      "bytes": 1562,
+      "sha256": "2866937f43f9ae35bb6b7743e0d1c92a4b669fad009baf9604e8666d0a9f855f"
+    },
+    {
+      "path": "src/native_failure_tests.rs",
+      "bytes": 29582,
+      "sha256": "f400d6406ae7954843f2ce5f2bcbd93e6b1cf9d4f199f83edcc1bc9027fc14f5"
+    },
+    {
+      "path": "src/token_user.rs",
+      "bytes": 13337,
+      "sha256": "e42eb6063b51e7b8e7284c460548b3f182ff4f9097880e379370e989cb44f839"
+    },
+    {
+      "path": "src/windows.rs",
+      "bytes": 31041,
+      "sha256": "527a626d4cb641d8fbce812759a58dca53b535b515d4dc70c5d8c728022e5f15"
+    },
+    {
+      "path": "ffi/src/identity.rs",
+      "bytes": 38507,
+      "sha256": "16a41952de8982fe8194c6622337ca212f28a77b2993d451be9c741af1bc1fec"
+    },
+    {
+      "path": "ffi/src/lib.rs",
+      "bytes": 20639,
+      "sha256": "a3526d3c00ff66a2501fa6355a4556e4f527c74d71b011b12762d349c370fc9b"
+    },
+    {
+      "path": "ffi/src/tests.rs",
+      "bytes": 11462,
+      "sha256": "b68eef6fb0a832a7cab132c3021f60fec965d45459a52f960526fe9f1869c734"
+    },
+    {
+      "path": "ffi/verification/zero-code-contract-20261130/README.md",
+      "bytes": 5609,
+      "sha256": "b773d3abd892a86a2106a1197fa7d85aee0d31fdf4fd39cb3314be1b9e7d1ab5"
+    },
+    {
+      "path": "ffi/include/identity_v2.h",
+      "bytes": 2881,
+      "sha256": "2c6ab65fcc9e31731a3578e95c4359e00f3cdac41e443325d4dca482071d482f"
+    },
+    {
+      "path": "ffi/README.md",
+      "bytes": 56277,
+      "sha256": "8cfeeed2d2bfedcc3577246e6193684927d569962f760541c77bf9d3f60cd2c6"
+    },
+    {
+      "path": "ffi/verification/identity2-contract-20261130/README.md",
+      "bytes": 6863,
+      "sha256": "c07bfd355819fcbc6219aea85d39472687cf70dd49a1a0275f89afd56dc4dc23"
+    }
+  ],
+  "source_freeze": {
+    "original": {
+      "bytes": 5359,
+      "sha256": "f551b3bbaa0942f23f4d5ce1f5baa2539330fadf2cf9d76621b763ab2ca19e68"
+    },
+    "portable": {
+      "bytes": 5381,
+      "sha256": "3e2d2a4748630bb4b9687fe9508c1b1a5461e76bb96d76267493c459f8a75a17"
+    }
+  },
+  "controls": {
+    "formatted": {
+      "bytes": 6870,
+      "sha256": "04bb1a52af3e32e5eca609b07dae3087a822ec708f3a17da5886456cd3202b2a"
+    },
+    "pre_gofmt": {
+      "bytes": 6869,
+      "sha256": "b80371fad2981821b4c9769ea66fd728aa5b6ecb0ebbf6fe541f9026cbc4f9a5"
+    },
+    "gofmt_delta": "One alignment space only."
+  },
+  "runtime_config": {
+    "bytes": 14326,
+    "sha256": "4f4711bd320007d9a385756c6d05a6f9821596dc50937e082551cd1314fc0af8"
+  },
+  "input_pins": {
+    "bytes": 16100,
+    "sha256": "a6c84d94e76a6ed20de2817e25dccd647d5e0aa0b27d0a6b6b39bcf4c90de370"
+  },
+  "native_cohorts": [
+    {
+      "cohort": "preparation",
+      "config": {
+        "bytes": 8963,
+        "sha256": "a9f5a1763df88d45c5cabdb7f690babb2a83423f8851690a1a74d3fffb8e0745"
+      },
+      "receipt": {
+        "bytes": 62069,
+        "sha256": "868e014ae58fb92a4d5817ce0e7c9e74884976ef8cdc91ff6bea48e3d407e249"
+      },
+      "outer_controller": {
+        "pin": {
+          "bytes": 243,
+          "sha256": "90e0bafc4b7275925ae42c3e23e4d7e1aa44429fb6ef490b11cea096ce11e9d2"
+        },
+        "record": {
+          "controller_exit_code": 0,
+          "original_controller_reaped": true,
+          "controller_capture_handles_closed": true,
+          "seconds": 1.7237220000006346,
+          "receipt_sha256": "868e014ae58fb92a4d5817ce0e7c9e74884976ef8cdc91ff6bea48e3d407e249"
+        }
+      },
+      "command_count": 4,
+      "capture_count": 8,
+      "input_maps": 3,
+      "pins_per_map": 57,
+      "commands": [
+        {
+          "name": "head",
+          "original_pid": 49920,
+          "exit_code": 0,
+          "command_success": true,
+          "seconds": 0.03940409999995609,
+          "work_seconds": 30,
+          "cleanup_seconds": 10,
+          "work_deadline_exceeded": false,
+          "cleanup_deadline_exceeded": false,
+          "quiescence_state": "complete",
+          "original_owner_retained": true,
+          "original_readers_retained": true,
+          "original_readers_joined": true,
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "lifecycle_state": "CLOSED",
+          "streams": {
+            "stdout": {
+              "capture": {
+                "bytes": 41,
+                "sha256": "ef7bb94a889c58e224e0f530d07f9509d40a82b138c27d56a2f17fec6cc07d8c"
+              },
+              "received": {
+                "acquired": true,
+                "worker_started": true,
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true,
+                "error": null,
+                "bytes_seen": 41,
+                "bytes_stored": 41,
+                "limit_bytes": null,
+                "limit_exceeded": false,
+                "worker_complete_monotonic": 5778.0499416
+              },
+              "join": {
+                "name": "head-stdout",
+                "ident": 59728,
+                "native_id": 59728,
+                "alive_before": false,
+                "alive_after": false,
+                "stream_before": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "join_attempted": true,
+                "join_attempt_count": 1,
+                "join_error_count": 0,
+                "join_timeout_seconds": 0,
+                "joined": true,
+                "entered_seconds": 0.039368899999317364,
+                "remaining_seconds": 9.999767199999951,
+                "last_entered_seconds": 0.039368899999317364,
+                "last_remaining_seconds": 9.999767199999951,
+                "returned_seconds": 0.03937820000010106,
+                "stream_after": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "worker_complete_seconds": 0.038606699999945704
+              }
+            },
+            "stderr": {
+              "capture": {
+                "bytes": 0,
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+              },
+              "received": {
+                "acquired": true,
+                "worker_started": true,
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true,
+                "error": null,
+                "bytes_seen": 0,
+                "bytes_stored": 0,
+                "limit_bytes": null,
+                "limit_exceeded": false,
+                "worker_complete_monotonic": 5778.0499133
+              },
+              "join": {
+                "name": "head-stderr",
+                "ident": 25100,
+                "native_id": 25100,
+                "alive_before": false,
+                "alive_after": false,
+                "stream_before": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "join_attempted": true,
+                "join_attempt_count": 1,
+                "join_error_count": 0,
+                "join_timeout_seconds": 0,
+                "joined": true,
+                "entered_seconds": 0.03938289999950939,
+                "remaining_seconds": 9.999753199999759,
+                "last_entered_seconds": 0.03938289999950939,
+                "last_remaining_seconds": 9.999753199999759,
+                "returned_seconds": 0.03938819999984844,
+                "stream_after": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "worker_complete_seconds": 0.038578400000005786
+              }
+            }
+          }
+        },
+        {
+          "name": "prepare-owned-io",
+          "original_pid": 42248,
+          "exit_code": 0,
+          "command_success": true,
+          "seconds": 0.07386239999959798,
+          "work_seconds": 90,
+          "cleanup_seconds": 10,
+          "work_deadline_exceeded": false,
+          "cleanup_deadline_exceeded": false,
+          "quiescence_state": "complete",
+          "original_owner_retained": true,
+          "original_readers_retained": true,
+          "original_readers_joined": true,
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "lifecycle_state": "CLOSED",
+          "streams": {
+            "stdout": {
+              "capture": {
+                "bytes": 26,
+                "sha256": "4afff5aeee01053465b672f89f809a8893b64acd152ac402e74f48518546adb5"
+              },
+              "received": {
+                "acquired": true,
+                "worker_started": true,
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true,
+                "error": null,
+                "bytes_seen": 26,
+                "bytes_stored": 26,
+                "limit_bytes": null,
+                "limit_exceeded": false,
+                "worker_complete_monotonic": 5779.39388
+              },
+              "join": {
+                "name": "prepare-owned-io-stdout",
+                "ident": 55664,
+                "native_id": 55664,
+                "alive_before": false,
+                "alive_after": false,
+                "stream_before": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "join_attempted": true,
+                "join_attempt_count": 1,
+                "join_error_count": 0,
+                "join_timeout_seconds": 0,
+                "joined": true,
+                "entered_seconds": 0.07383959999970102,
+                "remaining_seconds": 9.99984459999996,
+                "last_entered_seconds": 0.07383959999970102,
+                "last_remaining_seconds": 9.99984459999996,
+                "returned_seconds": 0.07384480000018812,
+                "stream_after": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "worker_complete_seconds": 0.07282859999941138
+              }
+            },
+            "stderr": {
+              "capture": {
+                "bytes": 0,
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+              },
+              "received": {
+                "acquired": true,
+                "worker_started": true,
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true,
+                "error": null,
+                "bytes_seen": 0,
+                "bytes_stored": 0,
+                "limit_bytes": null,
+                "limit_exceeded": false,
+                "worker_complete_monotonic": 5779.393851
+              },
+              "join": {
+                "name": "prepare-owned-io-stderr",
+                "ident": 54324,
+                "native_id": 54324,
+                "alive_before": false,
+                "alive_after": false,
+                "stream_before": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "join_attempted": true,
+                "join_attempt_count": 1,
+                "join_error_count": 0,
+                "join_timeout_seconds": 0,
+                "joined": true,
+                "entered_seconds": 0.07384749999982887,
+                "remaining_seconds": 9.999836699999832,
+                "last_entered_seconds": 0.07384749999982887,
+                "last_remaining_seconds": 9.999836699999832,
+                "returned_seconds": 0.07384869999987131,
+                "stream_after": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "worker_complete_seconds": 0.07279959999959829
+              }
+            }
+          }
+        },
+        {
+          "name": "format-owned-io",
+          "original_pid": 33216,
+          "exit_code": 0,
+          "command_success": true,
+          "seconds": 0.01710000000002765,
+          "work_seconds": 30,
+          "cleanup_seconds": 10,
+          "work_deadline_exceeded": false,
+          "cleanup_deadline_exceeded": false,
+          "quiescence_state": "complete",
+          "original_owner_retained": true,
+          "original_readers_retained": true,
+          "original_readers_joined": true,
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "lifecycle_state": "CLOSED",
+          "streams": {
+            "stdout": {
+              "capture": {
+                "bytes": 0,
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+              },
+              "received": {
+                "acquired": true,
+                "worker_started": true,
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true,
+                "error": null,
+                "bytes_seen": 0,
+                "bytes_stored": 0,
+                "limit_bytes": null,
+                "limit_exceeded": false,
+                "worker_complete_monotonic": 5779.4593551
+              },
+              "join": {
+                "name": "format-owned-io-stdout",
+                "ident": 55752,
+                "native_id": 55752,
+                "alive_before": false,
+                "alive_after": false,
+                "stream_before": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "join_attempted": true,
+                "join_attempt_count": 1,
+                "join_error_count": 0,
+                "join_timeout_seconds": 0,
+                "joined": true,
+                "entered_seconds": 0.01707940000051167,
+                "remaining_seconds": 9.999864699999307,
+                "last_entered_seconds": 0.01707940000051167,
+                "last_remaining_seconds": 9.999864699999307,
+                "returned_seconds": 0.017085100000258535,
+                "stream_after": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "worker_complete_seconds": 0.01619699999992008
+              }
+            },
+            "stderr": {
+              "capture": {
+                "bytes": 0,
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+              },
+              "received": {
+                "acquired": true,
+                "worker_started": true,
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true,
+                "error": null,
+                "bytes_seen": 0,
+                "bytes_stored": 0,
+                "limit_bytes": null,
+                "limit_exceeded": false,
+                "worker_complete_monotonic": 5779.4593843
+              },
+              "join": {
+                "name": "format-owned-io-stderr",
+                "ident": 63096,
+                "native_id": 63096,
+                "alive_before": false,
+                "alive_after": false,
+                "stream_before": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "join_attempted": true,
+                "join_attempt_count": 1,
+                "join_error_count": 0,
+                "join_timeout_seconds": 0,
+                "joined": true,
+                "entered_seconds": 0.017087899999751244,
+                "remaining_seconds": 9.999856200000067,
+                "last_entered_seconds": 0.017087899999751244,
+                "last_remaining_seconds": 9.999856200000067,
+                "returned_seconds": 0.017089200000555138,
+                "stream_after": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "worker_complete_seconds": 0.01622620000034658
+              }
+            }
+          }
+        },
+        {
+          "name": "freeze-owned-io",
+          "original_pid": 59416,
+          "exit_code": 0,
+          "command_success": true,
+          "seconds": 0.08620719999998983,
+          "work_seconds": 90,
+          "cleanup_seconds": 10,
+          "work_deadline_exceeded": false,
+          "cleanup_deadline_exceeded": false,
+          "quiescence_state": "complete",
+          "original_owner_retained": true,
+          "original_readers_retained": true,
+          "original_readers_joined": true,
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "lifecycle_state": "CLOSED",
+          "streams": {
+            "stdout": {
+              "capture": {
+                "bytes": 118,
+                "sha256": "c2935abc3fd9c237966375c73cf647b328377dda510e1ba1ec7be5e413a205d4"
+              },
+              "received": {
+                "acquired": true,
+                "worker_started": true,
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true,
+                "error": null,
+                "bytes_seen": 118,
+                "bytes_stored": 118,
+                "limit_bytes": null,
+                "limit_exceeded": false,
+                "worker_complete_monotonic": 5779.5924095
+              },
+              "join": {
+                "name": "freeze-owned-io-stdout",
+                "ident": 50612,
+                "native_id": 50612,
+                "alive_before": false,
+                "alive_after": false,
+                "stream_before": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "join_attempted": true,
+                "join_attempt_count": 1,
+                "join_error_count": 0,
+                "join_timeout_seconds": 0,
+                "joined": true,
+                "entered_seconds": 0.08618359999945824,
+                "remaining_seconds": 9.999834100000044,
+                "last_entered_seconds": 0.08618359999945824,
+                "last_remaining_seconds": 9.999834100000044,
+                "returned_seconds": 0.08619050000015704,
+                "stream_after": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "worker_complete_seconds": 0.08516729999973904
+              }
+            },
+            "stderr": {
+              "capture": {
+                "bytes": 0,
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+              },
+              "received": {
+                "acquired": true,
+                "worker_started": true,
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true,
+                "error": null,
+                "bytes_seen": 0,
+                "bytes_stored": 0,
+                "limit_bytes": null,
+                "limit_exceeded": false,
+                "worker_complete_monotonic": 5779.5923827
+              },
+              "join": {
+                "name": "freeze-owned-io-stderr",
+                "ident": 60360,
+                "native_id": 60360,
+                "alive_before": false,
+                "alive_after": false,
+                "stream_before": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "join_attempted": true,
+                "join_attempt_count": 1,
+                "join_error_count": 0,
+                "join_timeout_seconds": 0,
+                "joined": true,
+                "entered_seconds": 0.08619379999981902,
+                "remaining_seconds": 9.999823899999683,
+                "last_entered_seconds": 0.08619379999981902,
+                "last_remaining_seconds": 9.999823899999683,
+                "returned_seconds": 0.08619519999956538,
+                "stream_after": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "worker_complete_seconds": 0.08514049999939743
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "cohort": "runtime",
+      "config": {
+        "bytes": 14326,
+        "sha256": "4f4711bd320007d9a385756c6d05a6f9821596dc50937e082551cd1314fc0af8"
+      },
+      "receipt": {
+        "bytes": 105782,
+        "sha256": "e678534dca3eff208bfa00b4b2a23c2b13ef9253a7aafcdd523d4dd644fc9896"
+      },
+      "outer_controller": {
+        "pin": {
+          "bytes": 242,
+          "sha256": "5d9bafe2ffafd68f29633d040427ca1280ec7319f93e301cbd915f0fe5ba7574"
+        },
+        "record": {
+          "controller_exit_code": 0,
+          "original_controller_reaped": true,
+          "controller_capture_handles_closed": true,
+          "seconds": 69.60437020000063,
+          "receipt_sha256": "e678534dca3eff208bfa00b4b2a23c2b13ef9253a7aafcdd523d4dd644fc9896"
+        }
+      },
+      "command_count": 5,
+      "capture_count": 10,
+      "input_maps": 4,
+      "pins_per_map": 91,
+      "commands": [
+        {
+          "name": "head",
+          "original_pid": 64032,
+          "exit_code": 0,
+          "command_success": true,
+          "seconds": 0.10910659999990457,
+          "work_seconds": 30,
+          "cleanup_seconds": 10,
+          "work_deadline_exceeded": false,
+          "cleanup_deadline_exceeded": false,
+          "quiescence_state": "complete",
+          "original_owner_retained": true,
+          "original_readers_retained": true,
+          "original_readers_joined": true,
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "lifecycle_state": "CLOSED",
+          "streams": {
+            "stdout": {
+              "capture": {
+                "bytes": 41,
+                "sha256": "ef7bb94a889c58e224e0f530d07f9509d40a82b138c27d56a2f17fec6cc07d8c"
+              },
+              "received": {
+                "acquired": true,
+                "worker_started": true,
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true,
+                "error": null,
+                "bytes_seen": 41,
+                "bytes_stored": 41,
+                "limit_bytes": null,
+                "limit_exceeded": false,
+                "worker_complete_monotonic": 6274.8642173
+              },
+              "join": {
+                "name": "head-stdout",
+                "ident": 60896,
+                "native_id": 60896,
+                "alive_before": true,
+                "alive_after": false,
+                "stream_before": {
+                  "worker_complete": false,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": false
+                },
+                "join_attempted": true,
+                "join_attempt_count": 15,
+                "join_error_count": 0,
+                "join_timeout_seconds": 0,
+                "joined": true,
+                "entered_seconds": 0.034106299999621115,
+                "remaining_seconds": 9.99985640000068,
+                "last_entered_seconds": 0.10906230000000505,
+                "last_remaining_seconds": 9.924900400000297,
+                "returned_seconds": 0.10907440000028146,
+                "stream_after": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "worker_complete_seconds": 0.1062272999997731
+              }
+            },
+            "stderr": {
+              "capture": {
+                "bytes": 0,
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+              },
+              "received": {
+                "acquired": true,
+                "worker_started": true,
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true,
+                "error": null,
+                "bytes_seen": 0,
+                "bytes_stored": 0,
+                "limit_bytes": null,
+                "limit_exceeded": false,
+                "worker_complete_monotonic": 6274.8642945
+              },
+              "join": {
+                "name": "head-stderr",
+                "ident": 74972,
+                "native_id": 74972,
+                "alive_before": true,
+                "alive_after": false,
+                "stream_before": {
+                  "worker_complete": false,
+                  "eof": false,
+                  "pipe_close_returned": false,
+                  "capture_close_returned": false
+                },
+                "join_attempted": true,
+                "join_attempt_count": 15,
+                "join_error_count": 0,
+                "join_timeout_seconds": 0,
+                "joined": true,
+                "entered_seconds": 0.03412750000006781,
+                "remaining_seconds": 9.999835200000234,
+                "last_entered_seconds": 0.10907829999996466,
+                "last_remaining_seconds": 9.924884400000337,
+                "returned_seconds": 0.10908039999958419,
+                "stream_after": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "worker_complete_seconds": 0.1063045000000784
+              }
+            }
+          }
+        },
+        {
+          "name": "admit-owned-io-runtime",
+          "original_pid": 77772,
+          "exit_code": 0,
+          "command_success": true,
+          "seconds": 0.07599859999936598,
+          "work_seconds": 90,
+          "cleanup_seconds": 10,
+          "work_deadline_exceeded": false,
+          "cleanup_deadline_exceeded": false,
+          "quiescence_state": "complete",
+          "original_owner_retained": true,
+          "original_readers_retained": true,
+          "original_readers_joined": true,
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "lifecycle_state": "CLOSED",
+          "streams": {
+            "stdout": {
+              "capture": {
+                "bytes": 34,
+                "sha256": "9cf2c0db1e691140a2760eee27ced5071eec7dbb52e12242e97327dc57198e3e"
+              },
+              "received": {
+                "acquired": true,
+                "worker_started": true,
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true,
+                "error": null,
+                "bytes_seen": 34,
+                "bytes_stored": 34,
+                "limit_bytes": null,
+                "limit_exceeded": false,
+                "worker_complete_monotonic": 6274.9700289
+              },
+              "join": {
+                "name": "admit-owned-io-runtime-stdout",
+                "ident": 73156,
+                "native_id": 73156,
+                "alive_before": false,
+                "alive_after": false,
+                "stream_before": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "join_attempted": true,
+                "join_attempt_count": 1,
+                "join_error_count": 0,
+                "join_timeout_seconds": 0,
+                "joined": true,
+                "entered_seconds": 0.07596269999976357,
+                "remaining_seconds": 9.999768799999401,
+                "last_entered_seconds": 0.07596269999976357,
+                "last_remaining_seconds": 9.999768799999401,
+                "returned_seconds": 0.07597089999944728,
+                "stream_after": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "worker_complete_seconds": 0.07489989999976387
+              }
+            },
+            "stderr": {
+              "capture": {
+                "bytes": 0,
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+              },
+              "received": {
+                "acquired": true,
+                "worker_started": true,
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true,
+                "error": null,
+                "bytes_seen": 0,
+                "bytes_stored": 0,
+                "limit_bytes": null,
+                "limit_exceeded": false,
+                "worker_complete_monotonic": 6274.9699901
+              },
+              "join": {
+                "name": "admit-owned-io-runtime-stderr",
+                "ident": 63232,
+                "native_id": 63232,
+                "alive_before": false,
+                "alive_after": false,
+                "stream_before": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "join_attempted": true,
+                "join_attempt_count": 1,
+                "join_error_count": 0,
+                "join_timeout_seconds": 0,
+                "joined": true,
+                "entered_seconds": 0.07597639999949024,
+                "remaining_seconds": 9.999755099999675,
+                "last_entered_seconds": 0.07597639999949024,
+                "last_remaining_seconds": 9.999755099999675,
+                "returned_seconds": 0.07597889999942709,
+                "stream_after": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "worker_complete_seconds": 0.07486109999990731
+              }
+            }
+          }
+        },
+        {
+          "name": "ordinary-five-io-roots",
+          "original_pid": 18864,
+          "exit_code": 0,
+          "command_success": true,
+          "seconds": 44.92424420000043,
+          "work_seconds": 120,
+          "cleanup_seconds": 10,
+          "work_deadline_exceeded": false,
+          "cleanup_deadline_exceeded": false,
+          "quiescence_state": "complete",
+          "original_owner_retained": true,
+          "original_readers_retained": true,
+          "original_readers_joined": true,
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "lifecycle_state": "CLOSED",
+          "streams": {
+            "stdout": {
+              "capture": {
+                "bytes": 4713,
+                "sha256": "c725c83f5f85e92f6814ff6ee613f6fea47f7b96087188450b7d44f90c9a0494"
+              },
+              "received": {
+                "acquired": true,
+                "worker_started": true,
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true,
+                "error": null,
+                "bytes_seen": 4713,
+                "bytes_stored": 4713,
+                "limit_bytes": null,
+                "limit_exceeded": false,
+                "worker_complete_monotonic": 6319.9421765
+              },
+              "join": {
+                "name": "ordinary-five-io-roots-stdout",
+                "ident": 58892,
+                "native_id": 58892,
+                "alive_before": false,
+                "alive_after": false,
+                "stream_before": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "join_attempted": true,
+                "join_attempt_count": 1,
+                "join_error_count": 0,
+                "join_timeout_seconds": 0,
+                "joined": true,
+                "entered_seconds": 44.92420880000009,
+                "remaining_seconds": 9.999706500000684,
+                "last_entered_seconds": 44.92420880000009,
+                "last_remaining_seconds": 9.999706500000684,
+                "returned_seconds": 44.9242176000007,
+                "stream_after": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "worker_complete_seconds": 44.920082900000125
+              }
+            },
+            "stderr": {
+              "capture": {
+                "bytes": 0,
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+              },
+              "received": {
+                "acquired": true,
+                "worker_started": true,
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true,
+                "error": null,
+                "bytes_seen": 0,
+                "bytes_stored": 0,
+                "limit_bytes": null,
+                "limit_exceeded": false,
+                "worker_complete_monotonic": 6319.9421378
+              },
+              "join": {
+                "name": "ordinary-five-io-roots-stderr",
+                "ident": 63592,
+                "native_id": 63592,
+                "alive_before": false,
+                "alive_after": false,
+                "stream_before": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "join_attempted": true,
+                "join_attempt_count": 1,
+                "join_error_count": 0,
+                "join_timeout_seconds": 0,
+                "joined": true,
+                "entered_seconds": 44.92422290000013,
+                "remaining_seconds": 9.99969240000064,
+                "last_entered_seconds": 44.92422290000013,
+                "last_remaining_seconds": 9.99969240000064,
+                "returned_seconds": 44.92422550000083,
+                "stream_after": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "worker_complete_seconds": 44.92004420000012
+              }
+            }
+          }
+        },
+        {
+          "name": "controlled-io-receiving",
+          "original_pid": 69484,
+          "exit_code": 1,
+          "command_success": false,
+          "seconds": 23.979362000000037,
+          "work_seconds": 90,
+          "cleanup_seconds": 10,
+          "work_deadline_exceeded": false,
+          "cleanup_deadline_exceeded": false,
+          "quiescence_state": "complete",
+          "original_owner_retained": true,
+          "original_readers_retained": true,
+          "original_readers_joined": true,
+          "native": {
+            "direct_exit_code": 1,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "lifecycle_state": "CLOSED",
+          "streams": {
+            "stdout": {
+              "capture": {
+                "bytes": 9465,
+                "sha256": "91fac4a5a95a1e7c0782807471bba7c6d20adee779732c9d9d7f510c0ee8004b"
+              },
+              "received": {
+                "acquired": true,
+                "worker_started": true,
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true,
+                "error": null,
+                "bytes_seen": 9465,
+                "bytes_stored": 9465,
+                "limit_bytes": null,
+                "limit_exceeded": false,
+                "worker_complete_monotonic": 6343.9888689
+              },
+              "join": {
+                "name": "controlled-io-receiving-stdout",
+                "ident": 69740,
+                "native_id": 69740,
+                "alive_before": false,
+                "alive_after": false,
+                "stream_before": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "join_attempted": true,
+                "join_attempt_count": 1,
+                "join_error_count": 0,
+                "join_timeout_seconds": 0,
+                "joined": true,
+                "entered_seconds": 23.979321400000117,
+                "remaining_seconds": 9.999708600000304,
+                "last_entered_seconds": 23.979321400000117,
+                "last_remaining_seconds": 9.999708600000304,
+                "returned_seconds": 23.979332900000372,
+                "stream_after": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "worker_complete_seconds": 23.975535700000364
+              }
+            },
+            "stderr": {
+              "capture": {
+                "bytes": 0,
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+              },
+              "received": {
+                "acquired": true,
+                "worker_started": true,
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true,
+                "error": null,
+                "bytes_seen": 0,
+                "bytes_stored": 0,
+                "limit_bytes": null,
+                "limit_exceeded": false,
+                "worker_complete_monotonic": 6343.9888223
+              },
+              "join": {
+                "name": "controlled-io-receiving-stderr",
+                "ident": 74376,
+                "native_id": 74376,
+                "alive_before": false,
+                "alive_after": false,
+                "stream_before": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "join_attempted": true,
+                "join_attempt_count": 1,
+                "join_error_count": 0,
+                "join_timeout_seconds": 0,
+                "joined": true,
+                "entered_seconds": 23.979339000000436,
+                "remaining_seconds": 9.999690999999984,
+                "last_entered_seconds": 23.979339000000436,
+                "last_remaining_seconds": 9.999690999999984,
+                "returned_seconds": 23.979342000000543,
+                "stream_after": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "worker_complete_seconds": 23.97548910000023
+              }
+            }
+          }
+        },
+        {
+          "name": "readback-owned-io-runtime",
+          "original_pid": 75888,
+          "exit_code": 0,
+          "command_success": true,
+          "seconds": 0.12461110000003828,
+          "work_seconds": 90,
+          "cleanup_seconds": 10,
+          "work_deadline_exceeded": false,
+          "cleanup_deadline_exceeded": false,
+          "quiescence_state": "complete",
+          "original_owner_retained": true,
+          "original_readers_retained": true,
+          "original_readers_joined": true,
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "lifecycle_state": "CLOSED",
+          "streams": {
+            "stdout": {
+              "capture": {
+                "bytes": 34,
+                "sha256": "9cf2c0db1e691140a2760eee27ced5071eec7dbb52e12242e97327dc57198e3e"
+              },
+              "received": {
+                "acquired": true,
+                "worker_started": true,
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true,
+                "error": null,
+                "bytes_seen": 34,
+                "bytes_stored": 34,
+                "limit_bytes": null,
+                "limit_exceeded": false,
+                "worker_complete_monotonic": 6344.1882857
+              },
+              "join": {
+                "name": "readback-owned-io-runtime-stdout",
+                "ident": 56900,
+                "native_id": 56900,
+                "alive_before": false,
+                "alive_after": false,
+                "stream_before": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "join_attempted": true,
+                "join_attempt_count": 1,
+                "join_error_count": 0,
+                "join_timeout_seconds": 0,
+                "joined": true,
+                "entered_seconds": 0.12455229999977746,
+                "remaining_seconds": 9.99963790000038,
+                "last_entered_seconds": 0.12455229999977746,
+                "last_remaining_seconds": 9.99963790000038,
+                "returned_seconds": 0.12456480000037118,
+                "stream_after": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "worker_complete_seconds": 0.1222330000000511
+              }
+            },
+            "stderr": {
+              "capture": {
+                "bytes": 0,
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+              },
+              "received": {
+                "acquired": true,
+                "worker_started": true,
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true,
+                "error": null,
+                "bytes_seen": 0,
+                "bytes_stored": 0,
+                "limit_bytes": null,
+                "limit_exceeded": false,
+                "worker_complete_monotonic": 6344.1882343
+              },
+              "join": {
+                "name": "readback-owned-io-runtime-stderr",
+                "ident": 74476,
+                "native_id": 74476,
+                "alive_before": false,
+                "alive_after": false,
+                "stream_before": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "join_attempted": true,
+                "join_attempt_count": 1,
+                "join_error_count": 0,
+                "join_timeout_seconds": 0,
+                "joined": true,
+                "entered_seconds": 0.12457259999973758,
+                "remaining_seconds": 9.99961760000042,
+                "last_entered_seconds": 0.12457259999973758,
+                "last_remaining_seconds": 9.99961760000042,
+                "returned_seconds": 0.12457559999984369,
+                "stream_after": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "worker_complete_seconds": 0.12218159999974887
+              }
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "go_commands": [
+    {
+      "name": "ordinary-five-io-roots",
+      "argv": [
+        "<pinned-windows-go>",
+        "-C",
+        "<isolated-source>/ffi/go",
+        "test",
+        "-v",
+        "-json",
+        "-race",
+        "-count=1",
+        "-p=1",
+        "-parallel=1",
+        "-run=^TestIO(CancelWaitDoesNotCloseBlockedWriter|CanceledObserverCanResumeNormalDrainWithoutStop|RootExitIsNotOutputEOFWhileDescendantLives|NativeSettlementDoesNotDiscardUnreadFinalBytes|EndpointOwnerCanInterruptReadWithoutStoppingChild)$",
+        "-timeout=45s",
+        "."
+      ],
+      "outer_seconds": 120,
+      "expected_exit": 0
+    },
+    {
+      "name": "controlled-io-receiving",
+      "argv": [
+        "<pinned-windows-go>",
+        "-C",
+        "<isolated-source>/ffi/go",
+        "test",
+        "-v",
+        "-json",
+        "-race",
+        "-count=1",
+        "-p=1",
+        "-parallel=1",
+        "-tags=ffi_owned_io_controls",
+        "-run=^TestOwnedIOControlled(Timeouts|StickyDeadline|Interruption)$",
+        "-timeout=30s",
+        "."
+      ],
+      "outer_seconds": 90,
+      "expected_exit": 1
+    }
+  ],
+  "runtime_environment": {
+    "goos": "windows",
+    "goarch": "amd64",
+    "cgo_enabled": 1,
+    "gomaxprocs": 2,
+    "goproxy": "off",
+    "gosumdb": "off",
+    "gotoolchain": "local",
+    "goenv": "off",
+    "gowork": "off",
+    "goflags": "-mod=readonly",
+    "godebug": "asynctimerchan=0",
+    "inherited_mcphub_selectors_cleared": true,
+    "explicit_selectors": [
+      "normal DLL",
+      "original child"
+    ],
+    "fault_selectors": [],
+    "temporary_files": "Own D: scope"
+  },
+  "limitations": [
+    "Five affected roots only; prior whole ordinary package stays bound to its earlier unchanged source cohort.",
+    "Held/late controls are deterministic fault cases, not naturally observed kernel failures.",
+    "No pristine pre-fix counterfactual campaign in this cohort.",
+    "No Rust rebuild, full root standard/tagged suite, other platform, old-v6 original recovery, natural FreeLibrary failure, or whole-C acceptance."
+  ]
+}

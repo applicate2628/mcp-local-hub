@@ -1,0 +1,24 @@
+{"Time":"2026-12-02T00:52:27.5633979+03:00","Action":"start","Package":"mcphub-owner-ffi-caller"}
+{"Time":"2026-12-02T00:52:27.5846702+03:00","Action":"run","Package":"mcphub-owner-ffi-caller","Test":"TestIOCancelWaitDoesNotCloseBlockedWriter"}
+{"Time":"2026-12-02T00:52:27.5846702+03:00","Action":"output","Package":"mcphub-owner-ffi-caller","Test":"TestIOCancelWaitDoesNotCloseBlockedWriter","Output":"=== RUN   TestIOCancelWaitDoesNotCloseBlockedWriter\n","OutputType":"frame"}
+{"Time":"2026-12-02T00:52:27.6472448+03:00","Action":"output","Package":"mcphub-owner-ffi-caller","Test":"TestIOCancelWaitDoesNotCloseBlockedWriter","Output":"--- PASS: TestIOCancelWaitDoesNotCloseBlockedWriter (0.06s)\n","OutputType":"frame"}
+{"Time":"2026-12-02T00:52:27.6472448+03:00","Action":"pass","Package":"mcphub-owner-ffi-caller","Test":"TestIOCancelWaitDoesNotCloseBlockedWriter","Elapsed":0.06}
+{"Time":"2026-12-02T00:52:27.6472448+03:00","Action":"run","Package":"mcphub-owner-ffi-caller","Test":"TestIOCanceledObserverCanResumeNormalDrainWithoutStop"}
+{"Time":"2026-12-02T00:52:27.6472448+03:00","Action":"output","Package":"mcphub-owner-ffi-caller","Test":"TestIOCanceledObserverCanResumeNormalDrainWithoutStop","Output":"=== RUN   TestIOCanceledObserverCanResumeNormalDrainWithoutStop\n","OutputType":"frame"}
+{"Time":"2026-12-02T00:52:27.7052302+03:00","Action":"output","Package":"mcphub-owner-ffi-caller","Test":"TestIOCanceledObserverCanResumeNormalDrainWithoutStop","Output":"--- PASS: TestIOCanceledObserverCanResumeNormalDrainWithoutStop (0.06s)\n","OutputType":"frame"}
+{"Time":"2026-12-02T00:52:27.7052302+03:00","Action":"pass","Package":"mcphub-owner-ffi-caller","Test":"TestIOCanceledObserverCanResumeNormalDrainWithoutStop","Elapsed":0.06}
+{"Time":"2026-12-02T00:52:27.7052302+03:00","Action":"run","Package":"mcphub-owner-ffi-caller","Test":"TestIORootExitIsNotOutputEOFWhileDescendantLives"}
+{"Time":"2026-12-02T00:52:27.7052302+03:00","Action":"output","Package":"mcphub-owner-ffi-caller","Test":"TestIORootExitIsNotOutputEOFWhileDescendantLives","Output":"=== RUN   TestIORootExitIsNotOutputEOFWhileDescendantLives\n","OutputType":"frame"}
+{"Time":"2026-12-02T00:52:27.7787129+03:00","Action":"output","Package":"mcphub-owner-ffi-caller","Test":"TestIORootExitIsNotOutputEOFWhileDescendantLives","Output":"--- PASS: TestIORootExitIsNotOutputEOFWhileDescendantLives (0.07s)\n","OutputType":"frame"}
+{"Time":"2026-12-02T00:52:27.7787129+03:00","Action":"pass","Package":"mcphub-owner-ffi-caller","Test":"TestIORootExitIsNotOutputEOFWhileDescendantLives","Elapsed":0.07}
+{"Time":"2026-12-02T00:52:27.7787129+03:00","Action":"run","Package":"mcphub-owner-ffi-caller","Test":"TestIONativeSettlementDoesNotDiscardUnreadFinalBytes"}
+{"Time":"2026-12-02T00:52:27.7787129+03:00","Action":"output","Package":"mcphub-owner-ffi-caller","Test":"TestIONativeSettlementDoesNotDiscardUnreadFinalBytes","Output":"=== RUN   TestIONativeSettlementDoesNotDiscardUnreadFinalBytes\n","OutputType":"frame"}
+{"Time":"2026-12-02T00:52:27.8176038+03:00","Action":"output","Package":"mcphub-owner-ffi-caller","Test":"TestIONativeSettlementDoesNotDiscardUnreadFinalBytes","Output":"--- PASS: TestIONativeSettlementDoesNotDiscardUnreadFinalBytes (0.04s)\n","OutputType":"frame"}
+{"Time":"2026-12-02T00:52:27.8176038+03:00","Action":"pass","Package":"mcphub-owner-ffi-caller","Test":"TestIONativeSettlementDoesNotDiscardUnreadFinalBytes","Elapsed":0.04}
+{"Time":"2026-12-02T00:52:27.8176038+03:00","Action":"run","Package":"mcphub-owner-ffi-caller","Test":"TestIOEndpointOwnerCanInterruptReadWithoutStoppingChild"}
+{"Time":"2026-12-02T00:52:27.8176038+03:00","Action":"output","Package":"mcphub-owner-ffi-caller","Test":"TestIOEndpointOwnerCanInterruptReadWithoutStoppingChild","Output":"=== RUN   TestIOEndpointOwnerCanInterruptReadWithoutStoppingChild\n","OutputType":"frame"}
+{"Time":"2026-12-02T00:52:27.8754535+03:00","Action":"output","Package":"mcphub-owner-ffi-caller","Test":"TestIOEndpointOwnerCanInterruptReadWithoutStoppingChild","Output":"--- PASS: TestIOEndpointOwnerCanInterruptReadWithoutStoppingChild (0.06s)\n","OutputType":"frame"}
+{"Time":"2026-12-02T00:52:27.8754535+03:00","Action":"pass","Package":"mcphub-owner-ffi-caller","Test":"TestIOEndpointOwnerCanInterruptReadWithoutStoppingChild","Elapsed":0.06}
+{"Time":"2026-12-02T00:52:27.8754535+03:00","Action":"output","Package":"mcphub-owner-ffi-caller","Output":"PASS\n","OutputType":"frame"}
+{"Time":"2026-12-02T00:52:28.8795602+03:00","Action":"output","Package":"mcphub-owner-ffi-caller","Output":"ok  \tmcphub-owner-ffi-caller\t1.316s\n"}
+{"Time":"2026-12-02T00:52:28.8800969+03:00","Action":"pass","Package":"mcphub-owner-ffi-caller","Elapsed":1.317}

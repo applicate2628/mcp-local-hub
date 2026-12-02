@@ -1,0 +1,194 @@
+//go:build windows && amd64 && cgo && ffi_owned_io_controls
+
+package caller
+
+import (
+	"errors"
+	"os"
+	"sync/atomic"
+	"testing"
+	"time"
+)
+
+// This opt-in overlay intentionally fails the timeout subtests. Its original Go
+// exit is 1. A receiver must require every OWNED_IO_CONTROL_PASS marker below,
+// the expected FAIL/PASS records, and original process/stream closure separately.
+func TestOwnedIOControlledTimeouts(t *testing.T) {
+	for _, held := range []string{"reader", "closer"} {
+		t.Run(held, func(t *testing.T) {
+			r, w, err := os.Pipe()
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() { _ = w.Close() })
+			gate, release := make(chan struct{}), make(chan struct{})
+			gateDone := make(chan bool, 1)
+			go func() {
+				timer := time.NewTimer(10 * time.Second)
+				defer timer.Stop()
+				forced := false
+				select {
+				case <-release:
+				case <-timer.C:
+					forced = true
+				}
+				close(gate)
+				gateDone <- forced
+			}()
+			var closes atomic.Int32
+			started := make(chan struct{})
+			job := beginOwnedIO(t, r, func() ioOutcome {
+				close(started)
+				n, e := r.Read(make([]byte, 1))
+				if held == "reader" {
+					<-gate // preserve the original reader, including its actual error
+				}
+				return ioOutcome{int64(n), e}
+			})
+			job.owner.closeFile = func() error {
+				closes.Add(1)
+				if held == "closer" {
+					<-gate // preserve the sole original Close attempt
+				}
+				return r.Close()
+			}
+			originalRead := job.owner.readDone
+			entered, returned := false, false
+			// Register after beginOwnedIO: release the controlled gate and receive
+			// late originals before its registered cleanup re-enters the same owner.
+			t.Cleanup(func() {
+				workLate, cleanupLate := job.owner.timedOut, job.owner.cleanupTimedOut
+				deadline, originalClose := job.owner.cleanupDeadline, job.owner.closeDone
+				invalid := false
+				close(release)
+				joinTimer := time.NewTimer(time.Second)
+				defer joinTimer.Stop()
+				select {
+				case forced := <-gateDone:
+					if forced {
+						t.Error("control escape gate fired before local timeout returned")
+						invalid = true
+					}
+				case <-joinTimer.C:
+					t.Error("original gate controller did not join")
+					invalid = true
+				}
+				// This is a physical-receiving window, never a new acceptance
+				// deadline. closeAndReceive must keep its first expired deadline.
+				joinDeadline := time.Now().Add(time.Second)
+				for {
+					err := job.owner.closeAndReceive(time.Second)
+					if err == nil || !job.owner.cleanupTimedOut ||
+						job.owner.cleanupDeadline != deadline ||
+						job.owner.readDone != originalRead || job.owner.closeDone != originalClose {
+						if !invalid {
+							t.Error("late receiving replaced an owner/deadline or erased failure")
+						}
+						invalid = true
+					}
+					if job.owner.readReceived && job.owner.closeReceived {
+						break
+					}
+					if !time.Now().Before(joinDeadline) {
+						t.Error("original read/close owners did not join after gate release")
+						return
+					}
+					time.Sleep(time.Millisecond)
+				}
+				if !entered || returned || !workLate || !cleanupLate || closes.Load() != 1 ||
+					job.result.n != 0 || !errors.Is(job.result.err, os.ErrClosed) {
+					t.Errorf("invalid control outcome: entered=%t returned=%t work_late=%t cleanup_late=%t closes=%d result=%+v",
+						entered, returned, workLate, cleanupLate, closes.Load(), job.result)
+					return
+				}
+				if !invalid {
+					t.Logf("OWNED_IO_CONTROL_PASS held_%s originals_received=true close_attempts=1 timeout_preserved=true", held)
+				}
+			})
+			select {
+			case <-started:
+			case <-time.After(time.Second):
+				t.Fatal("original reader did not enter")
+			}
+			entered = true
+			job.await(t) // expected Fatal after the original work/cleanup deadlines
+			returned = true
+			t.Fatal("controlled held operation unexpectedly became successful")
+		})
+	}
+}
+
+func TestOwnedIOControlledStickyDeadline(t *testing.T) {
+	t.Run("work", func(t *testing.T) {
+		var closes int
+		job := &joinedIO{owner: pipeEOFReader{closeFile: func() error { closes++; return nil }}}
+		job.owner.readDone = make(chan error, 1)
+		job.owner.readDone <- nil
+		// A constructed ready result and an expired receipt deadline deliberately
+		// make timer selection irrelevant: either selection must stay failed.
+		if err := job.owner.await(0, time.Second); !errors.Is(err, errPipeEOFTimeout) ||
+			!job.owner.timedOut || !job.owner.readReceived || !job.owner.closeReceived || closes != 1 {
+			t.Fatalf("late work control setup: %v %+v closes=%d", err, job.owner, closes)
+		}
+		returned := false
+		t.Cleanup(func() {
+			if returned || !t.Failed() || !job.owner.timedOut {
+				t.Error("cached late work was returned as success")
+				return
+			}
+			t.Log("OWNED_IO_CONTROL_PASS late_work original_received=true timeout_preserved=true")
+		})
+		job.await(t)
+		returned = true
+		t.Fatal("late work unexpectedly became successful")
+	})
+	t.Run("cleanup", func(t *testing.T) {
+		job := &joinedIO{owner: pipeEOFReader{
+			closeFile: func() error { t.Error("late receiving issued a second Close"); return nil },
+			readDone:  make(chan error, 1), closeDone: make(chan error, 1),
+			cleanupDeadline: time.Now().Add(-time.Second),
+		}}
+		job.owner.readDone <- nil
+		job.owner.closeDone <- nil
+		deadline := job.owner.cleanupDeadline
+		if err := job.owner.closeAndReceive(time.Hour); err == nil || !job.owner.cleanupTimedOut ||
+			!job.owner.readReceived || !job.owner.closeReceived || job.owner.cleanupDeadline != deadline {
+			t.Fatalf("late cleanup control setup: %v %+v", err, job.owner)
+		}
+		returned := false
+		t.Cleanup(func() {
+			if returned || !t.Failed() || !job.owner.cleanupTimedOut || job.owner.cleanupDeadline != deadline {
+				t.Error("cached late cleanup was returned as success")
+				return
+			}
+			t.Log("OWNED_IO_CONTROL_PASS late_cleanup originals_received=true timeout_preserved=true")
+		})
+		job.await(t)
+		returned = true
+		t.Fatal("late cleanup unexpectedly became successful")
+	})
+}
+
+func TestOwnedIOControlledInterruption(t *testing.T) {
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = w.Close() })
+	var closes atomic.Int32
+	job := beginOwnedIO(t, r, func() ioOutcome {
+		n, e := r.Read(make([]byte, 1))
+		return ioOutcome{int64(n), e}
+	})
+	job.owner.closeFile = func() error { closes.Add(1); return r.Close() }
+	got := job.closeAndAwait(t)
+	if got.n != 0 || !errors.Is(got.err, os.ErrClosed) ||
+		!job.owner.readReceived || !job.owner.closeReceived || closes.Load() != 1 {
+		t.Fatalf("expected interruption lost its original result: %+v %+v closes=%d", got, job.owner, closes.Load())
+	}
+	again := job.closeAndAwait(t)
+	if again != got || closes.Load() != 1 {
+		t.Fatal("receiving a completed interruption repeated Close or changed the result")
+	}
+	t.Log("OWNED_IO_CONTROL_PASS interruption originals_received=true close_attempts=1 expected_error_preserved=true")
+}
