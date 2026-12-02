@@ -376,7 +376,14 @@ type ClientUpdatePlan struct {
 }
 
 // InstallOpts controls an install invocation.
+// InstallWindowsAutostartBinding is immutable command-composition evidence.
+type InstallWindowsAutostartBinding struct {
+	Binding binaryadmission.WindowsCanonicalEntryBuildBindingV1
+	Err     error
+}
+
 type InstallOpts struct {
+	WindowsAutostart           *InstallWindowsAutostartBinding
 	sessionLocal               *sessionLocalInstallTarget
 	requireExistingStdioBridge bool
 	ProjectClientRollback      *InstallProjectClientRollback
@@ -402,6 +409,7 @@ type InstallOpts struct {
 
 // InstallAllOpts controls a bulk install.
 type InstallAllOpts struct {
+	WindowsAutostart  *InstallWindowsAutostartBinding
 	ManifestDir       string
 	ClientsInclude    []string
 	IncludeAllClients bool
@@ -791,6 +799,7 @@ func (a *API) InstallAllWithOpts(opts InstallAllOpts) []InstallResult {
 			Writer:            opts.Writer,
 			GUIPort:           opts.GUIPort,
 			RoutingTarget:     opts.RoutingTarget,
+			WindowsAutostart:  opts.WindowsAutostart,
 		}, func(frozen InstallMutationReceiptV1) { receipt = frozen })
 		results = append(results, InstallResult{Server: name, Err: err, ClientConfigSettlements: append([]ClientConfigSettlementV1(nil), receipt.ClientConfigSettlements...)})
 	}
@@ -838,6 +847,7 @@ func (a *API) InstallAllFrom(opts InstallAllOpts) []InstallResult {
 			Writer:            opts.Writer,
 			GUIPort:           opts.GUIPort,
 			RoutingTarget:     opts.RoutingTarget,
+			WindowsAutostart:  opts.WindowsAutostart,
 		}, opts.ManifestDir, func(frozen InstallMutationReceiptV1) { receipt = frozen })
 		results = append(results, InstallResult{Server: e.Name(), Err: err, ClientConfigSettlements: append([]ClientConfigSettlementV1(nil), receipt.ClientConfigSettlements...)})
 	}
@@ -976,7 +986,7 @@ func (a *API) installPlanCoreWithRoutingTargetLease(
 	w io.Writer,
 ) error {
 	run := func() error {
-		return a.installPlanCoreWithSymlinkConsents(ctx, m, plan, opts.DaemonFilter, opts.DryRun, w, opts.SymlinkConsents)
+		return a.installPlanCoreWithSymlinkConsents(ctx, m, plan, opts.DaemonFilter, opts.DryRun, w, opts.SymlinkConsents, opts.WindowsAutostart)
 	}
 	return a.withInstallRoutingTargetLease(ctx, m, opts, authorityRequest, run)
 }

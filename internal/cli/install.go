@@ -318,6 +318,10 @@ See also: status, restart, uninstall, rollback, scheduler upgrade.`,
 					}
 				}
 			}
+			var windowsAutostart *api.InstallWindowsAutostartBinding
+			if runtime.GOOS == "windows" && input.supplied && projectClient == nil {
+				windowsAutostart = &api.InstallWindowsAutostartBinding{Binding: input.binding, Err: input.bindingErr}
+			}
 			if all {
 				if server != "" || daemonFilter != "" {
 					return fmt.Errorf("--all is mutually exclusive with --server/--daemon")
@@ -327,6 +331,7 @@ See also: status, restart, uninstall, rollback, scheduler upgrade.`,
 					return err
 				}
 				bulkOpts := api.InstallAllOpts{
+					WindowsAutostart:  windowsAutostart,
 					ClientsInclude:    include,
 					IncludeAllClients: allClients,
 					DryRun:            dryRun,
@@ -395,6 +400,7 @@ See also: status, restart, uninstall, rollback, scheduler upgrade.`,
 				Writer:                 cmd.OutOrStdout(),
 				GUIPort:                resolveInstallGUIPort(),
 				ProjectClientCreate:    projectClient,
+				WindowsAutostart:       windowsAutostart,
 			})
 			if renderErr := renderCommandSettlement(cmd.OutOrStdout(), settlement); renderErr != nil {
 				return renderErr
