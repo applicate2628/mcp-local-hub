@@ -62,6 +62,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"mcp-local-hub/internal/mcpcompat"
 	"net"
 	"net/http"
 	"sort"
@@ -1611,6 +1612,14 @@ func doDaemonPost(ctx context.Context, target hubDaemonRequest, body []byte, dae
 // framing-padded SSE daemon cannot evade (bot PR #517 r4). doDaemonPost keeps
 // its original signature for the other five callers.
 func doDaemonPostSized(ctx context.Context, target hubDaemonRequest, body []byte, daemonSID, protoVer string, timeout time.Duration, expectResponse bool) (payload []byte, bytesRead int, header http.Header, err error) {
+	var expected mcpcompat.RequestIDKey
+	if expectResponse {
+		kind, id, err := mcpcompat.ClassifyRPCFrame(body)
+		if err != nil || kind != mcpcompat.RPCRequest {
+			return nil, 0, nil, mcpcompat.ErrRPCResponseUnpaired
+		}
+		expected = id
+	}
 	url := clients.HubLoopbackURL(target.ref.Port, "/mcp")
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
 	if err != nil {
@@ -1664,7 +1673,7 @@ func doDaemonPostSized(ctx context.Context, target hubDaemonRequest, body []byte
 		// ignored notification/comment framing, and that read cost must be
 		// charged to the cumulative budget (bot PR #517 r4).
 		cr := &countingReader{r: resp.Body}
-		payload, err := readSSEResponse(cr, maxAggregatorResponseBytes)
+		payload, err := readMatchedSSEResponse(cr, maxAggregatorResponseBytes, expected)
 		if err != nil {
 			return nil, cr.n, resp.Header, err
 		}
@@ -1678,17 +1687,17 @@ func doDaemonPostSized(ctx context.Context, target hubDaemonRequest, body []byte
 	if len(raw) > maxAggregatorResponseBytes {
 		return nil, len(raw), resp.Header, fmt.Errorf("response too large (> %d bytes)", maxAggregatorResponseBytes)
 	}
+	if err := mcpcompat.CheckRPCReply(raw, expected); err != nil {
+		return nil, len(raw), resp.Header, err
+	}
 	return raw, len(raw), resp.Header, nil
 }
 
 // postInitialize sends an initialize call to a single daemon and
 // returns the Mcp-Session-Id from the response header.
 //
-// The outbound JSON-RPC id is hard-coded to 1: a fresh HTTP connection
-// is opened per call (no multiplexed responses), and the daemon's
-// response id is not validated — we extract the Mcp-Session-Id header
-// only. Phase 4 keeps the same shape; downstream callers see the
-// hub-generated client_session_id, not this internal id.
+// The outbound JSON-RPC id is 1 and is matched before extracting the
+// daemon session; downstream clients see their hub-generated session id.
 //
 // The envelope is built with json.Marshal — never fmt.Sprintf into a
 // JSON template literal — so a protocolVersion containing `"` or `\`
@@ -2013,6 +2022,13 @@ func isSSEContentType(ct string) bool {
 // a runaway daemon can't OOM the hub.
 func readSSEResponse(r io.Reader, maxBytes int) ([]byte, error) {
 	return readSSESelectedResponse(r, maxBytes, selectJSONRPCResponse, "JSON-RPC response event")
+}
+
+func readMatchedSSEResponse(r io.Reader, maxBytes int, expected mcpcompat.RequestIDKey) ([]byte, error) {
+	return readSSESelectedResponse(r, maxBytes, func(lines [][]byte) ([]byte, bool) {
+		body := bytes.Join(lines, []byte("\n"))
+		return body, mcpcompat.MatchesRPCReply(body, expected)
+	}, "matching JSON-RPC response event")
 }
 
 func readSSESelectedResponse(r io.Reader, maxBytes int, selectResponse func([][]byte) ([]byte, bool), responseDescription string) ([]byte, error) {

@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"mcp-local-hub/internal/mcpcompat"
 	"net/http"
 	"strings"
 	"sync"
@@ -200,6 +201,8 @@ func (r *HTTPToStdioRelay) stdinPump(ctx context.Context, wg *sync.WaitGroup) er
 // not hang awaiting a reply.
 func (r *HTTPToStdioRelay) handlePOST(ctx context.Context, body []byte) {
 	meta, metaErr := decodeJSONRPCMeta(body)
+	kind, expected, frameErr := mcpcompat.ClassifyRPCFrame(body)
+	wantsReply := frameErr == nil && kind == mcpcompat.RPCRequest
 
 	req, err := http.NewRequestWithContext(ctx, "POST", r.URL, bytes.NewReader(body))
 	if err != nil {
@@ -235,7 +238,15 @@ func (r *HTTPToStdioRelay) handlePOST(ctx context.Context, body []byte) {
 	case http.StatusOK:
 		contentType := resp.Header.Get("Content-Type")
 		if strings.HasPrefix(contentType, "text/event-stream") {
-			if err := r.pipeSSE(ctx, resp.Body); err != nil {
+			if wantsReply {
+				received, err := r.pipeMatchedPOSTSSE(ctx, resp.Body, expected)
+				if err != nil {
+					r.logErr("POST SSE pipe: %v", err)
+				}
+				if !received && ctx.Err() == nil {
+					r.sendSyntheticError(meta, metaErr, mcpcompat.ErrRPCResponseUnpaired)
+				}
+			} else if err := r.pipeSSE(ctx, resp.Body); err != nil {
 				r.logErr("POST SSE pipe: %v", err)
 			}
 			return
@@ -245,6 +256,10 @@ func (r *HTTPToStdioRelay) handlePOST(ctx context.Context, body []byte) {
 		if err != nil {
 			r.logErr("read POST response body: %v", err)
 			r.sendSyntheticError(meta, metaErr, err)
+			return
+		}
+		if wantsReply && !mcpcompat.MatchesRPCReply(msg, expected) {
+			r.sendSyntheticError(meta, metaErr, mcpcompat.ErrRPCResponseUnpaired)
 			return
 		}
 		r.writeLine(msg)
@@ -408,6 +423,27 @@ func readRelaySSE(ctx context.Context, body io.Reader, startID string, maxEventB
 // (long-running request). The payload framing is identical to the GET
 // case, but a separate code path keeps the POST handler focused on
 // request-scoped responses.
+func (r *HTTPToStdioRelay) pipeMatchedPOSTSSE(ctx context.Context, body io.Reader, expected mcpcompat.RequestIDKey) (bool, error) {
+	received := false
+	_, err := readRelaySSE(ctx, body, "", 0, func(payload []byte) (bool, error) {
+		kind, id, err := mcpcompat.ClassifyRPCFrame(payload)
+		if err != nil {
+			return false, nil
+		}
+		switch kind {
+		case mcpcompat.RPCRequest, mcpcompat.RPCNotification:
+			r.writeLine(payload)
+		case mcpcompat.RPCReply:
+			if !received && id == expected {
+				received = true
+				r.writeLine(payload)
+			}
+		}
+		return false, nil
+	})
+	return received, err
+}
+
 func (r *HTTPToStdioRelay) pipeSSE(ctx context.Context, body io.Reader) error {
 	r.readSSEStream(ctx, body, "")
 	return nil
