@@ -2,6 +2,7 @@ package gui
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"log"
@@ -36,7 +37,7 @@ func (f fakeCleanupAPI) CleanupOrphansSupported() bool {
 	return true
 }
 
-func (f fakeCleanupAPI) CleanupOrphans(opts api.CleanupOpts) ([]api.OrphanProcess, error) {
+func (f fakeCleanupAPI) CleanupOrphans(_ context.Context, opts api.CleanupOpts) ([]api.OrphanProcess, error) {
 	return f.CleanupOrphansFn(opts)
 }
 
