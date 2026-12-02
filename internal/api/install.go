@@ -4165,7 +4165,7 @@ clientUpdates:
 			if err := sch.Run(ct.spec.Name); err != nil {
 				fmt.Fprintf(w, "\u26a0 failed to start %s immediately: %v (will start at next logon)\n", ct.spec.Name, err)
 			} else {
-				fmt.Fprintf(w, "\u2713 Started: %s\n", ct.spec.Name)
+				fmt.Fprintf(w, "\u2713 Run request submitted: %s\n", ct.spec.Name)
 			}
 		}
 	}
