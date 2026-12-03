@@ -1,126 +1,111 @@
-# mcp-local-hub
+# MCP Local Hub
 
-**Manage Model Context Protocol (MCP) servers on your workstation.**
+**Run and manage local Model Context Protocol (MCP) servers from one place.**
 
-`mcphub` connects supported clients to locally managed MCP servers. Compatible clients can reuse a server process. Servers that need per-client or per-project state can keep separate instances.
+When several editors or agents use the same MCP server, each client can end up launching its own copy. MCP Local Hub lets compatible clients reuse a managed instance instead. The Hub supervises the servers it starts. Server configurations that require separate state or runtimes can use separate instances.
 
-![mcp-local-hub dashboard and server catalog](docs/assets/hero-gui.gif)
+![MCP Local Hub dashboard and server catalog](docs/assets/hero-gui.gif)
 
 > [!NOTE]
-> The Hub is in preview. Windows 11 x64 is the primary desktop path. Check the status of the server and client you use, and preview configuration changes before applying them.
+> MCP Local Hub is in preview. Windows 11 x64 is the primary desktop target. The npm release and the repository's default branch are different snapshots; check `mcphub version` before following source-branch instructions.
 
-## Install (npm)
+## Install on Windows
 
-The published npm package targets **Windows x64** and requires **Node.js 18 or newer**. Use a maintained Node.js release and keep npm optional dependencies enabled so npm can install the native Windows binary.
+The published [npm package](https://www.npmjs.com/package/mcp-local-hub/v/0.4.41) described here is **0.4.41**. It targets **Windows x64** and requires **Node.js 18 or newer**. Use a maintained Node.js release and leave npm optional dependencies enabled.
 
 ~~~powershell
-npm install -g mcp-local-hub@latest
+npm install -g mcp-local-hub@0.4.41 --ignore-scripts
 mcphub version
 mcphub gui
 ~~~
 
-You can check the npm release version without a global installation.
+The package is named `mcp-local-hub`; the installed command is `mcphub`. npm supplies the native Windows executable through a platform dependency. The npm launcher runs that copy directly; `mcphub setup` is a separate, opt-in local installation, not an npm prerequisite.
+
+To run the version command without a global install:
 
 ~~~powershell
-npx mcp-local-hub@latest version
+npx --ignore-scripts mcp-local-hub@0.4.41 version
 ~~~
-
-npm installs the package **`mcp-local-hub`** and exposes the command **`mcphub`**. The shim runs the native executable from npm's installed platform package. `mcphub setup` is available for an explicit local installation from a source build.
 
 ## Connect a client
 
-The GUI provides a dashboard and a server catalog. You can also install and manage servers from the command line with the GUI closed. The example below previews adding the Memory server to Codex CLI.
+Start with one server and one client. For example, with Codex CLI installed, scan existing configuration and preview adding Memory:
 
 ~~~powershell
 mcphub scan
 mcphub install --server memory --clients codex-cli --dry-run
 ~~~
 
-Review the proposed changes, then remove `--dry-run` to apply them.
+If the preview names the client and server you expect, apply the change:
 
 ~~~powershell
 mcphub install --server memory --clients codex-cli
 mcphub status
 ~~~
 
-Reload the MCP configuration in the selected client and check that it can use the server. The Memory server uses a per-user store shared by clients connected to that instance. Choose a server whose runtime and any external tools it needs are available on your machine.
+Reload the MCP configuration in Codex CLI and check that its Memory tools are available. Memory uses Node.js and a per-user store. Clients connected to the same instance share that store. Check each recipe's dependencies before applying it.
 
-Claude Code and Codex CLI are the default install targets. Use `--clients` to select a subset. Other targets include Cursor, VS Code, Gemini CLI, Qwen Code CLI, Antigravity, Zed, Kiro, Windsurf, Cline, Kilo Code, OpenCode, Hermes and OpenClaw. See the setup guide for client-specific configuration and preview limits. [Client setup](INSTALL.md#per-client-notes)
+Default and optional client bindings depend on the server manifest. Claude Code and Codex CLI are the usual default targets. Pass `--clients` when you want an explicit subset; use [client setup](INSTALL.md#per-client-notes) and the preview to check the exact entry.
 
-## Manage servers
+## CLI surface
 
 | Command | Use |
 | --- | --- |
-| `mcphub gui` | Open the local dashboard and catalog. |
-| `mcphub status` | Check the state of managed servers. |
-| `mcphub scan` | Inspect MCP entries in supported client configurations. |
+| `mcphub gui` | Open the local dashboard and server catalog. |
+| `mcphub status` | Inspect the state of managed servers. |
+| `mcphub scan` | Inspect supported client configurations. |
 | `mcphub marketplace search` | Browse catalog recipes and documentation entries. |
-| `mcphub install --server memory --no-client-config` | Set up the selected server without reading or writing MCP client configurations. |
-| `mcphub rollback` | Deliberately restore client configuration files from backup. This can replace edits made after the backup. |
+| `mcphub manifest show memory` | Read the Memory server recipe. |
+| `mcphub stop --server memory` | Stop the managed Memory instance. |
 
-The catalog includes embedded Go servers and adapters that run external tools. For example, GDB and LLDB need the corresponding debugger, and engineering adapters may require vendor software. Read the server's requirements before installing it. [CLI reference](docs/cli-reference.md) · [Server requirements](INSTALL.md#per-server-notes-beyond-serena)
+For adoption of existing stdio entries, workspace registration, backups, and rollback, see the [CLI reference](docs/cli-reference.md). Catalog listings are not a guarantee that a server is installed or ready. Some entries document external tools or services that you must supply separately.
 
 ## Update or uninstall
 
-For an npm installation, rerun the global install command with `@latest` and check the result with `mcphub version`. This replaces the npm-managed package files. If you also have an explicit local installation, use `Get-Command mcphub` in PowerShell to see which command your PATH selects. [Source-built setup](INSTALL.md#setup-canonical-install)
+For an npm installation, install the specific published version you intend to use and check it with `mcphub version`. That updates the npm copy, not a separately installed local copy or necessarily the already-running Supervisor. In PowerShell, `Get-Command mcphub -All` shows which launchers your shell can find. For a source-built local installation, see [setup and managed upgrade](INSTALL.md#setup-canonical-install).
 
-Before removing the npm package, stop each managed server you want to remove with `mcphub stop --server <name>` and remove its registration and client entries with `mcphub uninstall --server <name>`. Then remove the npm package.
+Before removing npm, use `mcphub stop --server <name>` for the managed servers you want to stop and `mcphub uninstall --server <name>` for the registrations and client entries you want to remove. Then remove the npm package:
 
 ~~~powershell
 npm uninstall -g mcp-local-hub
 ~~~
 
-[Uninstall and rollback](INSTALL.md#uninstall--rollback)
+Removing the npm package alone is not a rollback of client settings. See [uninstall and rollback](INSTALL.md#uninstall--rollback) before restoring backups; a restore can replace newer client edits.
 
-## How it works
+## Architecture highlights
 
-Clients reach managed servers over Streamable HTTP on the loopback interface. A native Go bridge can expose a standard-input/output server over HTTP. When a client needs a standard-input/output entry, a relay forwards its requests to the Hub. The Supervisor manages the lifetime of the servers it starts.
+Managed endpoints use Streamable HTTP on loopback. A bridge can expose a standard-input/output (stdio) server over HTTP; a relay serves clients that need a stdio entry. The Supervisor manages the server processes it launches, including when it starts or stops them. Sharing depends on the server's configured scope; it is not a rule to combine all processes with the same name.
 
-Sharing follows the server's scope. Global servers can serve compatible clients from one managed instance. Servers that require isolated configuration or state use separate instances. [Supervisor architecture](docs/supervisor-architecture.md) · [Architecture overview](docs/architecture-highlights.md)
+The Hub is designed for a local workstation, not as a public network gateway. Review any server's filesystem, network, and credential requirements before enabling it. See the [Supervisor architecture](docs/supervisor-architecture.md) and [architecture overview](docs/architecture-highlights.md).
 
-## Building from source
+## Build from source
 
-Use the repository's PowerShell build script on Windows.
+Use Go **1.26.2 or newer** as declared in [go.mod](go.mod).
+
+**Windows (PowerShell 7):**
 
 ~~~powershell
-pwsh ./build.ps1
+pwsh -NoProfile -File ./build.ps1
 .\bin\mcphub.exe version
 ~~~
 
-The build guide covers the toolchain and other build entry points. [Prerequisites](INSTALL.md#prerequisites) · [Build](INSTALL.md#build) · [Go toolchain declaration](go.mod) · [Contributing](CONTRIBUTING.md)
+Use `build.ps1` for the Windows product payload. A plain `go build` is a compile check, not the supported Windows installation artifact.
 
-## Feature & readiness matrix
+**Linux and macOS (Bash):**
 
-The npm instructions apply to the published package. This matrix describes the features in the repository. Preview features have partial runtime coverage or open compatibility work. [Review criteria](CONTRIBUTING.md#review)
+~~~bash
+bash ./build.sh
+./bin/mcphub version
+~~~
 
-| Surface | Status | Scope |
-| --- | --- | --- |
-| Run on Windows | ⚠ Preview | Windows 11 x64 is the primary desktop path and the published npm target. |
-| Run on Linux | ⚠ Preview | Source builds and a systemd user-service backend are available. |
-| Run on macOS | ⚠ Preview | Source builds and a LaunchAgent backend are available. |
-| Auto-start on logon — Windows | ⚠ Preview | Uses Windows Task Scheduler. |
-| Auto-start on logon — Linux | ⚠ Preview | Uses a systemd user unit. |
-| Auto-start on logon — macOS | ⚠ Preview | Uses a LaunchAgent. |
-| Default client install | ⚠ Preview | Claude Code and Codex CLI. |
-| Opt-in client install | ⚠ Preview | Other supported clients can be selected explicitly. |
-| GUI dashboard | ⚠ Preview | Local dashboard and server controls. |
-| GUI logs viewer | ⚠ Preview | View and follow server logs. |
-| Workspace-scoped LSP lazy proxies | ⚠ Preview | Workspace registration and on-demand language-server startup. |
-| Encrypted secrets vault | ⚠ Preview | Encrypted storage for server credentials. |
-| Local manifest authoring | ⚠ Preview | Create and import local server configurations. |
-| Backups, rollback and migration | ⚠ Preview | Client configuration backups and explicit restore and migration commands. |
-| Per-server HTTP API | ⚠ Preview | Managed servers expose a local MCP endpoint. |
-| Unified health and status | ⚠ Preview | Dashboard view of managed-server state. |
-| Capability browser | ⚠ Preview | Inspect a server's declared tools, resources and prompts. |
-| Catalog and marketplace | ⚠ Preview | Browse server recipes and documentation from the GUI or CLI. |
+Linux and macOS have a source build path, not a current npm package. Do not assume Windows installer, scheduling, or desktop parity. The Linux and macOS task-scheduler backends are stubs; Supervisor logon autostart is a separate mechanism.
 
-## Documentation and releases
+## Documentation
 
-- [Client setup](INSTALL.md#per-client-notes) and [troubleshooting](INSTALL.md#troubleshooting)
-- [CLI reference](docs/cli-reference.md)
-- [Changelog](CHANGELOG.md)
-- [GitHub Releases](https://github.com/applicate2628/mcp-local-hub/releases)
-- [Issue tracker](https://github.com/applicate2628/mcp-local-hub/issues) and [security reporting](SECURITY.md)
+- [Installation and troubleshooting](INSTALL.md)
+- [CLI reference](docs/cli-reference.md) and [server requirements](INSTALL.md#per-server-notes-beyond-serena)
+- [npm versions](https://www.npmjs.com/package/mcp-local-hub?activeTab=versions) and [changelog](CHANGELOG.md)
+- [Contributing](CONTRIBUTING.md), [issue tracker](https://github.com/applicate2628/mcp-local-hub/issues), and [security reporting](SECURITY.md)
 
 ## License
 
