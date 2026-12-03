@@ -67,9 +67,9 @@ func TestObserveSupervisorReadiness_DeterministicCurrentGeneration(t *testing.T)
 				now = now.Add(delay)
 				return true
 			},
-			inspect: func(api.SupervisorDaemon, DaemonRuntimeEntry, time.Time) (bool, bool) {
+			inspect: func(api.SupervisorDaemon, DaemonRuntimeEntry, time.Time) supervisorLivenessVerdict {
 				inspectCalls++
-				return inspectCalls >= 2, inspectCalls >= 2
+				return supervisorLivenessVerdict{Live: inspectCalls >= 2, PortBound: inspectCalls >= 2}
 			},
 			probe: func(_ context.Context, port int) api.MCPReadinessResult {
 				probeCalls++
@@ -120,8 +120,8 @@ func TestObserveSupervisorReadiness_RetryableColdTransientConvergesSameGeneratio
 				now = now.Add(delay)
 				return true
 			},
-			inspect: func(api.SupervisorDaemon, DaemonRuntimeEntry, time.Time) (bool, bool) {
-				return true, true
+			inspect: func(api.SupervisorDaemon, DaemonRuntimeEntry, time.Time) supervisorLivenessVerdict {
+				return supervisorLivenessVerdict{Live: true, PortBound: true}
 			},
 			probe: func(context.Context, int) api.MCPReadinessResult {
 				probeCalls++
@@ -172,8 +172,8 @@ func TestObserveSupervisorReadiness_RouteFrontUsesRouteAwareProbe(t *testing.T) 
 	observeSupervisorReadinessWithDeps(context.Background(), tracker, nil, d, generation, 4321, started, supervisorReadinessObserverDeps{
 		now:  func() time.Time { return started },
 		wait: func(context.Context, time.Duration) bool { t.Fatal("ready route front must not wait"); return false },
-		inspect: func(api.SupervisorDaemon, DaemonRuntimeEntry, time.Time) (bool, bool) {
-			return true, true
+		inspect: func(api.SupervisorDaemon, DaemonRuntimeEntry, time.Time) supervisorLivenessVerdict {
+			return supervisorLivenessVerdict{Live: true, PortBound: true}
 		},
 		probe: func(context.Context, int) api.MCPReadinessResult {
 			genericProbeCalls++
@@ -230,9 +230,11 @@ func TestObserveSupervisorReadiness_RouteFrontPreservesTypedRouteFailure(t *test
 			}
 
 			observeSupervisorReadinessWithDeps(context.Background(), tracker, events, d, generation, 4321, started, supervisorReadinessObserverDeps{
-				now:     func() time.Time { return started },
-				wait:    func(context.Context, time.Duration) bool { t.Fatal("bound route front must not wait"); return false },
-				inspect: func(api.SupervisorDaemon, DaemonRuntimeEntry, time.Time) (bool, bool) { return true, true },
+				now:  func() time.Time { return started },
+				wait: func(context.Context, time.Duration) bool { t.Fatal("bound route front must not wait"); return false },
+				inspect: func(api.SupervisorDaemon, DaemonRuntimeEntry, time.Time) supervisorLivenessVerdict {
+					return supervisorLivenessVerdict{Live: true, PortBound: true}
+				},
 				probe: func(context.Context, int) api.MCPReadinessResult {
 					t.Fatal("route front must not use generic /mcp probe")
 					return api.MCPReadinessResult{}
@@ -283,7 +285,9 @@ func TestObserveSupervisorReadiness_OrdinaryDaemonKeepsGenericProbe(t *testing.T
 			t.Fatal("ready ordinary daemon must not wait")
 			return false
 		},
-		inspect: func(api.SupervisorDaemon, DaemonRuntimeEntry, time.Time) (bool, bool) { return true, true },
+		inspect: func(api.SupervisorDaemon, DaemonRuntimeEntry, time.Time) supervisorLivenessVerdict {
+			return supervisorLivenessVerdict{Live: true, PortBound: true}
+		},
 		probe: func(context.Context, int) api.MCPReadinessResult {
 			genericProbeCalls++
 			return api.MCPReadinessResult{SchemaVersion: "mcp-readiness-v1", State: api.MCPReadinessReady}
@@ -326,8 +330,8 @@ func TestObserveSupervisorReadiness_BlockedProbeCannotSettleExitedSameGeneration
 			supervisorReadinessObserverDeps{
 				now:  func() time.Time { return started },
 				wait: func(context.Context, time.Duration) bool { return true },
-				inspect: func(api.SupervisorDaemon, DaemonRuntimeEntry, time.Time) (bool, bool) {
-					return true, true
+				inspect: func(api.SupervisorDaemon, DaemonRuntimeEntry, time.Time) supervisorLivenessVerdict {
+					return supervisorLivenessVerdict{Live: true, PortBound: true}
 				},
 				probe: func(context.Context, int) api.MCPReadinessResult {
 					close(probeEntered)

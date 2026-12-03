@@ -18,9 +18,8 @@ func observeSupervisorReadiness(ctx context.Context, tracker *DaemonRuntimeTrack
 	observeSupervisorReadinessWithDeps(ctx, tracker, events, d, generation, pid, startedAt, supervisorReadinessObserverDeps{
 		now:  func() time.Time { return time.Now().UTC() },
 		wait: waitSupervisorReadiness,
-		inspect: func(d api.SupervisorDaemon, entry DaemonRuntimeEntry, now time.Time) (bool, bool) {
-			live, _, bound, _ := supervisorDaemonEntryLiveWithProbe(d, entry, now, supervisorLivenessProbeFns, 0)
-			return live, bound
+		inspect: func(d api.SupervisorDaemon, entry DaemonRuntimeEntry, now time.Time) supervisorLivenessVerdict {
+			return supervisorDaemonLivenessVerdictWithProbe(d, entry, now, supervisorLivenessProbeFns, 0)
 		},
 		probe:      api.ProbeMCPReadinessContext,
 		routeProbe: api.AssertMCPFrontRoutesLive,
@@ -30,7 +29,7 @@ func observeSupervisorReadiness(ctx context.Context, tracker *DaemonRuntimeTrack
 type supervisorReadinessObserverDeps struct {
 	now     func() time.Time
 	wait    func(context.Context, time.Duration) bool
-	inspect func(api.SupervisorDaemon, DaemonRuntimeEntry, time.Time) (live, bound bool)
+	inspect func(api.SupervisorDaemon, DaemonRuntimeEntry, time.Time) supervisorLivenessVerdict
 	probe   func(context.Context, int) api.MCPReadinessResult
 	// routeProbe is the API-owned, combined readiness predicate for the
 	// supervisor's one reserved route-front descriptor. It owns the Serena and
@@ -87,11 +86,11 @@ func observeSupervisorReadinessWithDeps(ctx context.Context, tracker *DaemonRunt
 			emitReadinessSettlement(events, tracker, observation)
 			return
 		}
-		live, bound := deps.inspect(d, entry, deps.now())
+		verdict := deps.inspect(d, entry, deps.now())
 		if _, ok := current(); !ok {
 			return
 		}
-		observation.ListenerReady = live && bound
+		observation.ListenerReady = verdict.Live && verdict.PortBound
 		if observation.ListenerReady {
 			if policy == api.ReadinessPolicyProcessOnly {
 				emitReadinessSettlement(events, tracker, observation)
@@ -120,6 +119,9 @@ func observeSupervisorReadinessWithDeps(ctx context.Context, tracker *DaemonRunt
 		}
 		if !deps.now().Before(listenerDeadline) {
 			observation.DeadlineExceeded = true
+			if failure := upstreamListenerOwnershipFailure(d, verdict.Reason); failure != nil {
+				observation.Failures = []api.ReadinessFailureV1{*failure}
+			}
 			emitReadinessSettlement(events, tracker, observation)
 			return
 		}
@@ -190,6 +192,21 @@ func observeSupervisorReadinessWithDeps(ctx context.Context, tracker *DaemonRunt
 			return
 		}
 	}
+}
+
+// Preserve ownership refusals without carrying probe details or changing who
+// can qualify a listener. A different owner is not an unbound port.
+func upstreamListenerOwnershipFailure(d api.SupervisorDaemon, reason string) *api.ReadinessFailureV1 {
+	var id string
+	switch reason {
+	case supervisorLivenessReasonPortOwnerMismatch, supervisorLivenessReasonPortOwnerSelf:
+		id = "upstream_listener_owner_mismatch"
+	case supervisorLivenessReasonPortOwnerUnverified:
+		id = "upstream_listener_owner_unverified"
+	default:
+		return nil
+	}
+	return &api.ReadinessFailureV1{Stage: api.ReadinessStageUpstreamListener, FailureID: id, TaskName: d.TaskName, Port: d.Port}
 }
 
 func waitSupervisorReadiness(ctx context.Context, delay time.Duration) bool {

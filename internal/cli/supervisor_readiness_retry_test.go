@@ -49,8 +49,8 @@ func TestObserveSupervisorReadiness_RetryableBudgetExhaustionRecoversSlowlySameG
 				now = now.Add(delay)
 				return true
 			},
-			inspect: func(api.SupervisorDaemon, DaemonRuntimeEntry, time.Time) (bool, bool) {
-				return true, true
+			inspect: func(api.SupervisorDaemon, DaemonRuntimeEntry, time.Time) supervisorLivenessVerdict {
+				return supervisorLivenessVerdict{Live: true, PortBound: true}
 			},
 			probe: func(context.Context, int) api.MCPReadinessResult {
 				probeCalls++
@@ -256,7 +256,9 @@ func TestObserveSupervisorReadiness_RetryableHostFailureStatusAndScanRecoverSame
 			now = now.Add(delay)
 			return true
 		},
-		inspect: func(api.SupervisorDaemon, DaemonRuntimeEntry, time.Time) (bool, bool) { return true, true },
+		inspect: func(api.SupervisorDaemon, DaemonRuntimeEntry, time.Time) supervisorLivenessVerdict {
+			return supervisorLivenessVerdict{Live: true, PortBound: true}
+		},
 		probe: func(context.Context, int) api.MCPReadinessResult {
 			probes++
 			if probes == 1 {
@@ -299,9 +301,9 @@ func TestObserveSupervisorReadiness_InitialProtocolDeadlineAnchorsAfterListenerD
 				}
 				return true
 			},
-			inspect: func(api.SupervisorDaemon, DaemonRuntimeEntry, time.Time) (bool, bool) {
+			inspect: func(api.SupervisorDaemon, DaemonRuntimeEntry, time.Time) supervisorLivenessVerdict {
 				inspectCalls++
-				return inspectCalls >= 2, inspectCalls >= 2
+				return supervisorLivenessVerdict{Live: inspectCalls >= 2, PortBound: inspectCalls >= 2}
 			},
 			probe: func(context.Context, int) api.MCPReadinessResult {
 				probeCalls++
@@ -354,8 +356,8 @@ func TestObserveSupervisorReadiness_NonretryableFailuresSettleOnce(t *testing.T)
 						t.Fatal("terminal failure retried")
 						return false
 					},
-					inspect: func(api.SupervisorDaemon, DaemonRuntimeEntry, time.Time) (bool, bool) {
-						return true, true
+					inspect: func(api.SupervisorDaemon, DaemonRuntimeEntry, time.Time) supervisorLivenessVerdict {
+						return supervisorLivenessVerdict{Live: true, PortBound: true}
 					},
 					probe: func(context.Context, int) api.MCPReadinessResult {
 						probes++
@@ -399,8 +401,8 @@ func TestObserveSupervisorReadiness_CancellationDropsBlockedProbe(t *testing.T) 
 			supervisorReadinessObserverDeps{
 				now:  func() time.Time { return started },
 				wait: func(context.Context, time.Duration) bool { return true },
-				inspect: func(api.SupervisorDaemon, DaemonRuntimeEntry, time.Time) (bool, bool) {
-					return true, true
+				inspect: func(api.SupervisorDaemon, DaemonRuntimeEntry, time.Time) supervisorLivenessVerdict {
+					return supervisorLivenessVerdict{Live: true, PortBound: true}
 				},
 				probe: func(ctx context.Context, _ int) api.MCPReadinessResult {
 					close(entered)
@@ -443,8 +445,8 @@ func TestObserveSupervisorReadiness_GenerationReplacementDropsBlockedProbe(t *te
 			supervisorReadinessObserverDeps{
 				now:  func() time.Time { return started },
 				wait: func(context.Context, time.Duration) bool { return true },
-				inspect: func(api.SupervisorDaemon, DaemonRuntimeEntry, time.Time) (bool, bool) {
-					return true, true
+				inspect: func(api.SupervisorDaemon, DaemonRuntimeEntry, time.Time) supervisorLivenessVerdict {
+					return supervisorLivenessVerdict{Live: true, PortBound: true}
 				},
 				probe: func(context.Context, int) api.MCPReadinessResult {
 					close(entered)
@@ -487,8 +489,8 @@ func TestObserveSupervisorReadiness_ListenerTimeoutNeverProbesMCP(t *testing.T) 
 				now = now.Add(delay)
 				return true
 			},
-			inspect: func(api.SupervisorDaemon, DaemonRuntimeEntry, time.Time) (bool, bool) {
-				return true, false
+			inspect: func(api.SupervisorDaemon, DaemonRuntimeEntry, time.Time) supervisorLivenessVerdict {
+				return supervisorLivenessVerdict{Live: true}
 			},
 			probe: func(context.Context, int) api.MCPReadinessResult {
 				t.Fatal("listener timeout invoked MCP probe")
@@ -541,8 +543,8 @@ func TestObserveSupervisorReadiness_CancellationDuringRetryWaitPreservesLastObse
 							<-ctx.Done()
 							return false
 						},
-						inspect: func(api.SupervisorDaemon, DaemonRuntimeEntry, time.Time) (bool, bool) {
-							return true, true
+						inspect: func(api.SupervisorDaemon, DaemonRuntimeEntry, time.Time) supervisorLivenessVerdict {
+							return supervisorLivenessVerdict{Live: true, PortBound: true}
 						},
 						probe: func(context.Context, int) api.MCPReadinessResult {
 							if tc.atDeadline {
@@ -604,8 +606,8 @@ func TestObserveSupervisorReadiness_GenerationReplacementDuringRetryWaitWritesNo
 					<-releaseWait
 					return true
 				},
-				inspect: func(api.SupervisorDaemon, DaemonRuntimeEntry, time.Time) (bool, bool) {
-					return true, true
+				inspect: func(api.SupervisorDaemon, DaemonRuntimeEntry, time.Time) supervisorLivenessVerdict {
+					return supervisorLivenessVerdict{Live: true, PortBound: true}
 				},
 				probe: func(context.Context, int) api.MCPReadinessResult {
 					return api.MCPReadinessResult{
@@ -684,8 +686,8 @@ func TestObserveSupervisorReadiness_SessionCleanupFailureIsTerminalWithoutSecond
 				t.Fatal("session cleanup failure retried")
 				return false
 			},
-			inspect: func(api.SupervisorDaemon, DaemonRuntimeEntry, time.Time) (bool, bool) {
-				return true, true
+			inspect: func(api.SupervisorDaemon, DaemonRuntimeEntry, time.Time) supervisorLivenessVerdict {
+				return supervisorLivenessVerdict{Live: true, PortBound: true}
 			},
 			probe: api.ProbeMCPReadinessContext,
 		},
@@ -767,8 +769,8 @@ func TestObserveSupervisorReadiness_LoopbackColdServerConvergesStatusSameGenerat
 			wait: func(ctx context.Context, _ time.Duration) bool {
 				return ctx.Err() == nil
 			},
-			inspect: func(api.SupervisorDaemon, DaemonRuntimeEntry, time.Time) (bool, bool) {
-				return true, true
+			inspect: func(api.SupervisorDaemon, DaemonRuntimeEntry, time.Time) supervisorLivenessVerdict {
+				return supervisorLivenessVerdict{Live: true, PortBound: true}
 			},
 			probe: api.ProbeMCPReadinessContext,
 		},
