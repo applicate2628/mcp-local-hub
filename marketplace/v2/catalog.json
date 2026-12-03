@@ -31,7 +31,7 @@
       "transport": "stdio",
       "command": "uvx",
       "args": [
-        "mcp-server-git==2026.6.16",
+        "mcp-server-git==2026.11.27",
         "--repository",
         "${workspaceFolder}"
       ],
@@ -47,13 +47,13 @@
       "name": "Fetch MCP server",
       "summary": "Fetch arbitrary HTTP URLs and return content.",
       "homepage": "https://github.com/modelcontextprotocol/servers/tree/main/src/fetch",
-      "readme_url": "https://raw.githubusercontent.com/modelcontextprotocol/servers/c799c8552b0f27b7a33a7b9233773da144dddcf5/src/fetch/README.md",
+      "readme_url": "https://raw.githubusercontent.com/modelcontextprotocol/servers/b502fd9fc711de7285977396db3b8a732d1c9f64/src/fetch/README.md",
       "transport": "stdio",
       "command": "uvx",
       "args": [
         "--with",
         "mcp==2.3.0",
-        "mcp-server-fetch@2026.11.18"
+        "mcp-server-fetch@2026.11.27"
       ],
       "env": {},
       "categories": [
@@ -1268,10 +1268,10 @@
     {
       "id": "graphify",
       "name": "Graphify MCP server (docs/onboarding)",
-      "summary": "Query a local Graphify knowledge graph from an AI client. Graphify-Labs/graphify (Python, Apache-2.0), published to PyPI as graphifyy and PINNED to v0.9.53. DOCS/ONBOARDING ONLY: the graph JSON path and any environment profile are instance data, so the hub does NOT ship or one-click install a fixed manifest. Install the pinned MCP extra, configure one enabled stdio entry per exact graph/profile identity with command graphify-mcp and the graph JSON as its argument, then adopt that exact entry through the existing transaction. An optional per-call project_path is forwarded with upstream semantics; MCPHub does not turn it into a path-authorization boundary.",
+      "summary": "Query a local Graphify knowledge graph from an AI client. Graphify-Labs/graphify (Python, Apache-2.0), published to PyPI as graphifyy and PINNED to v0.9.124. DOCS/ONBOARDING ONLY: the graph JSON path and any environment profile are instance data, so the hub does NOT ship or one-click install a fixed manifest. Install the pinned MCP extra, configure one enabled stdio entry per exact graph/profile identity with command graphify-mcp and the graph JSON as its argument, then adopt that exact entry through the existing transaction. An optional per-call project_path is forwarded with upstream semantics; MCPHub does not turn it into a path-authorization boundary.",
       "homepage": "https://github.com/Graphify-Labs/graphify",
-      "readme_url": "https://raw.githubusercontent.com/Graphify-Labs/graphify/v0.9.53/README.md",
-      "manual_install": "Install the exact MCP-capable package with `uv tool install \"graphifyy[mcp]==0.9.53\"`. Configure an ENABLED stdio client entry with a unique name, command `graphify-mcp`, and args [`<graph-json>`]; keep that entry's exact environment profile. Preview `mcphub adopt <exact-entry-name> --client <source-client> --port <port> --clients <client-a>,<client-b>`, review the projected command/args/env and omissions, then repeat with `--yes`. Use a distinct entry name and adopt transaction for every graph/profile identity. Roll back with `mcphub de-adopt <exact-entry-name> --yes`. No graph file, pool, path filter, or fixed manifest is installed by this catalog row.",
+      "readme_url": "https://raw.githubusercontent.com/Graphify-Labs/graphify/v0.9.124/README.md",
+      "manual_install": "Requires Python 3.11.5 or newer, below 3.15. Install the exact MCP-capable package with `uv tool install \"graphifyy[mcp]==0.9.124\"`. Configure an ENABLED stdio client entry with a unique name, command `graphify-mcp`, and args [`<graph-json>`]; keep that entry's exact environment profile. Preview `mcphub adopt <exact-entry-name> --client <source-client> --port <port> --clients <client-a>,<client-b>`, review the projected command/args/env and omissions, then repeat with `--yes`. Use a distinct entry name and adopt transaction for every graph/profile identity. Roll back with `mcphub de-adopt <exact-entry-name> --yes`. No graph file, pool, path filter, or fixed manifest is installed by this catalog row.",
       "license": "Apache-2.0",
       "categories": [
         "developer-tools",
