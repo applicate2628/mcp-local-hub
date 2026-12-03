@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"runtime"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -1269,8 +1270,8 @@ func pruneOldTimestamped(livePath string, keepN int, protectedPath string) {
 	pruneOldTimestampedWithRemove(livePath, keepN, protectedPath, os.Remove)
 }
 
-func pruneOldTimestampedWithRemove(livePath string, keepN int, protectedPath string, remove func(string) error) {
-	paths, err := timestampedBackupRetentionCandidates(livePath, keepN, protectedPath)
+func pruneOldTimestampedWithRemove(livePath string, keepN int, protectedPath string, remove func(string) error, promisedNames ...string) {
+	paths, err := timestampedBackupRetentionCandidates(livePath, keepN, protectedPath, promisedNames...)
 	if err != nil {
 		return
 	}
@@ -1287,13 +1288,12 @@ func TimestampedBackupRetentionCandidates(livePath string, keepN int) ([]string,
 	return timestampedBackupRetentionCandidates(livePath, keepN, "")
 }
 
-func timestampedBackupRetentionCandidates(livePath string, keepN int, protectedPath string) ([]string, error) {
+func timestampedBackupRetentionCandidates(livePath string, keepN int, protectedPath string, promisedNames ...string) ([]string, error) {
 	if protectedPath != "" {
 		if keepN <= 0 {
 			return nil, fmt.Errorf("protecting a backup requires a retained slot")
 		}
 		protectedPath = filepath.Clean(protectedPath)
-		keepN--
 	}
 	if keepN < 0 {
 		return nil, fmt.Errorf("keepN must be >= 0")
@@ -1322,6 +1322,15 @@ func timestampedBackupRetentionCandidates(livePath string, keepN int, protectedP
 		candidate := filepath.Join(dir, e.Name())
 		if candidate == protectedPath {
 			protectedSeen = true
+			keepN--
+			continue
+		}
+		// A match in another directory may retain an extra copy, but
+		// an alternate spelling of this directory cannot lose a promise.
+		if slices.ContainsFunc(promisedNames, func(name string) bool {
+			return strings.EqualFold(e.Name(), name)
+		}) {
+			keepN--
 			continue
 		}
 		candidates = append(candidates, row{candidate, fi.ModTime()})
@@ -1329,7 +1338,7 @@ func timestampedBackupRetentionCandidates(livePath string, keepN int, protectedP
 	if !protectedSeen {
 		return nil, fmt.Errorf("newly created backup not in retention inventory")
 	}
-	if len(candidates) <= keepN {
+	if keepN < 0 || len(candidates) <= keepN {
 		return nil, nil
 	}
 	sort.Slice(candidates, func(i, j int) bool {
@@ -1349,8 +1358,9 @@ func timestampedBackupRetentionCandidates(livePath string, keepN int, protectedP
 // PruneBackupsForBackupPath applies the rolling timestamped-backup retention
 // cap for the live config that produced backupPath. It is best-effort like
 // BackupKeep pruning: malformed/non-mcphub paths and remove/list failures do
-// not fail the already-successful caller.
-func PruneBackupsForBackupPath(backupPath string, keepN int) error {
+// not fail the already-successful caller. The named backup and names promised
+// in the same transaction are excluded from pruning in every visited series.
+func PruneBackupsForBackupPath(backupPath string, keepN int, otherPromisedPaths ...string) error {
 	if keepN <= 0 {
 		return nil
 	}
@@ -1359,7 +1369,14 @@ func PruneBackupsForBackupPath(backupPath string, keepN int) error {
 		return nil
 	}
 	return withConfigLock(livePath, func() error {
-		pruneOldTimestamped(livePath, keepN, "")
+		names := make([]string, 0, len(otherPromisedPaths))
+		for _, p := range otherPromisedPaths {
+			if info, err := os.Lstat(p); err != nil || !info.Mode().IsRegular() {
+				return nil // Preserve fallbacks if any advertised copy is unobservable.
+			}
+			names = append(names, filepath.Base(p))
+		}
+		pruneOldTimestampedWithRemove(livePath, keepN, backupPath, os.Remove, names...)
 		return nil
 	})
 }
