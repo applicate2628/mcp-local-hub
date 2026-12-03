@@ -100,27 +100,14 @@ func (w *windowsBackend) Enable(opts Options) error {
 	if err != nil {
 		return err
 	}
-	spec := scheduler.TaskSpec{
-		Name:         WindowsTaskName,
-		Description:  "mcp-local-hub supervisor (autostart shim, plan §2531-2541)",
-		Command:      cmd,
-		Args:         args,
-		LogonTrigger: true,
-		// RestartOnFailure intentionally false: the supervisor's own
-		// crash policy is handled by the supervise runtime (Job
-		// Object child reaping + watchdog tick). Task Scheduler's
-		// RestartOnFailure historically races with our recovery
-		// state machine (see CLAUDE.md "Watchdog (Phase 3B-II)"
-		// section on RestartOnFailure / IgnoreNew); we keep that
-		// decision narrow to the watchdog task and out of autostart.
-		RestartOnFailure: false,
-	}
+	spec := windowsAutostartTaskSpec(cmd, args)
 	prior, err := observeWindowsAutostartDefinition(sched)
 	if err != nil {
 		return err
 	}
 	if len(prior) != 0 {
-		return checkExistingWindowsAutostart(sched, prior, spec)
+		_, err := checkExistingWindowsAutostart(sched, prior, spec)
+		return err
 	}
 	if err := sched.Create(spec); err != nil {
 		createErr := fmt.Errorf("create autostart task %s: %w", WindowsTaskName, err)
@@ -136,33 +123,76 @@ func (w *windowsBackend) Enable(opts Options) error {
 	return nil
 }
 
-func checkExistingWindowsAutostart(sched scheduler.Scheduler, observed []byte, spec scheduler.TaskSpec) error {
+// ObserveExistingWindowsAutostart checks the exact existing logon task
+// and its runtime state against an explicitly admitted Product path.
+// It never registers or runs a task and is not authority over a later occupant.
+func ObserveExistingWindowsAutostart(opts Options) (scheduler.TaskStatus, error) {
+	if strings.TrimSpace(opts.MCPHubPath) == "" {
+		return scheduler.TaskStatus{}, errors.New("explicit installed Product path required")
+	}
+	args, err := superviseArgs(opts)
+	if err != nil {
+		return scheduler.TaskStatus{}, err
+	}
+	sched, err := schedulerFactoryFn()
+	if err != nil {
+		return scheduler.TaskStatus{}, fmt.Errorf("scheduler factory: %w", err)
+	}
+	prior, err := observeWindowsAutostartDefinition(sched)
+	if err != nil {
+		return scheduler.TaskStatus{}, err
+	}
+	if len(prior) == 0 {
+		return scheduler.TaskStatus{}, fmt.Errorf("observe autostart task %s: %w", WindowsTaskName, scheduler.ErrTaskNotFound)
+	}
+	return checkExistingWindowsAutostart(sched, prior, windowsAutostartTaskSpec(opts.MCPHubPath, args))
+}
+
+func windowsAutostartTaskSpec(cmd string, args []string) scheduler.TaskSpec {
+	return scheduler.TaskSpec{
+		Name:         WindowsTaskName,
+		Description:  "mcp-local-hub supervisor (autostart shim, plan §2531-2541)",
+		Command:      cmd,
+		Args:         args,
+		LogonTrigger: true,
+		// RestartOnFailure intentionally false: the supervisor's own
+		// crash policy is handled by the supervise runtime (Job
+		// Object child reaping + watchdog tick). Task Scheduler's
+		// RestartOnFailure historically races with our recovery
+		// state machine (see CLAUDE.md "Watchdog (Phase 3B-II)"
+		// section on RestartOnFailure / IgnoreNew); we keep that
+		// decision narrow to the watchdog task and out of autostart.
+		RestartOnFailure: false,
+	}
+}
+
+func checkExistingWindowsAutostart(sched scheduler.Scheduler, observed []byte, spec scheduler.TaskSpec) (scheduler.TaskStatus, error) {
 	refusal := NewObservedTaskReplacementRefusal(WindowsTaskName, observed, nil)
 	match, err := scheduler.WindowsTaskSpecMatchesXML(observed, spec)
 	if err != nil {
 		refusal.Cause = fmt.Errorf("compare existing autostart definition: %w", err)
-		return refusal
+		return scheduler.TaskStatus{}, refusal
 	}
 	if !match {
-		return refusal
+		return scheduler.TaskStatus{}, refusal
 	}
 	status, err := sched.Status(WindowsTaskName)
 	if err != nil {
 		refusal.Cause = fmt.Errorf("observe existing autostart runtime state: %w", err)
-		return refusal
+		return scheduler.TaskStatus{}, refusal
 	}
 	if status.RuntimeState == scheduler.TaskRuntimeDisabled || strings.EqualFold(status.State, "Disabled") {
 		refusal.Cause = errors.New("existing autostart task is disabled")
-		return refusal
+		return scheduler.TaskStatus{}, refusal
 	}
 	switch status.RuntimeState {
 	case scheduler.TaskRuntimeReady, scheduler.TaskRuntimeRunning, scheduler.TaskRuntimeQueued:
 		// Equality permits this no-op only. It grants no replacement or cleanup
 		// authority over the observed registration or a later occupant.
-		return nil
+		return status, nil
 	default:
 		refusal.Cause = errors.New("existing autostart task runtime state is unknown")
-		return refusal
+		return scheduler.TaskStatus{}, refusal
 	}
 }
 
