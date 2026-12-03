@@ -140,3 +140,91 @@ func TestAuditManagedRegistrationKeepsJournaledBackup(t *testing.T) {
 		})
 	}
 }
+
+type auditRecoveryExistingBackupOnly struct{ auditManagedBackupDisk }
+
+func (auditRecoveryExistingBackupOnly) Create(context.Context, string, string, []byte, string) (ManagedRegistrationBackupCreateReceipt, error) {
+	return ManagedRegistrationBackupCreateReceipt{}, errors.New("exact recovery attempted to create a second backup")
+}
+
+func TestAuditManagedRecoveryPreservesPreparedBackupID(t *testing.T) {
+	for _, mode := range []string{"exact-existing-backup", "changed-prepared-backup"} {
+		t.Run(mode, func(t *testing.T) {
+			dir := t.TempDir()
+			live := filepath.Join(dir, "config.toml")
+			initial := []byte("# original preimage\n[mcp_servers.sibling]\nurl = \"http://127.0.0.1:47511/mcp\"\n")
+			prepared := live + backupSuffixPrefix + "20000101-020101"
+			older := live + backupSuffixPrefix + "20000101-010101"
+			retained := initial
+			if mode == "changed-prepared-backup" {
+				retained = append([]byte(nil), initial...)
+				retained[0] ^= 1
+			}
+			for p, b := range map[string][]byte{live: initial, prepared: retained, older: []byte("previous ordinary backup")} {
+				if err := os.WriteFile(p, b, 0600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			future := time.Now().Add(24 * time.Hour)
+			if err := os.Chtimes(older, future, future); err != nil {
+				t.Fatal(err)
+			}
+			id, err := ParseManagedRegistrationBackupID(filepath.Base(prepared))
+			if err != nil {
+				t.Fatal(err)
+			}
+			ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+			defer cancel()
+			l := newLockingClient(&codexCLI{path: live})
+			managed := requireW10ManagedRegistrationClient(t, l)
+			before, err := managed.SnapshotManagedRegistration(ctx, "recovered_fixture")
+			if err != nil || before.Exists {
+				t.Fatalf("fixture baseline is not absent: %+v %v", before, err)
+			}
+			desired := MCPEntry{Name: "recovered_fixture", URL: "http://127.0.0.1:47512/mcp", ToolTimeoutSec: 15}
+			target, err := ManagedRegistrationTargetFingerprint(desired, false)
+			if err != nil {
+				t.Fatal(err)
+			}
+			observedReceipt := false
+			result := managed.ConditionalManagedRegistrationExactCreate(ctx, ManagedRegistrationMutationRequest{
+				EntryName: desired.Name, ExpectedConfigSHA256: before.ConfigSHA256, ExpectedEntrySHA256: before.EntrySHA256, ExpectedConfigPathSHA256: before.ConfigPathSHA256, ExpectedEntryKeySHA256: before.EntryKeySHA256, ExpectedBaseline: before, ExpectedTargetSHA256: target, PreparedBackupID: id, Desired: desired, BackupKeepN: 1, BackupIO: auditRecoveryExistingBackupOnly{},
+				BeforeWrite: func(p ManagedRegistrationMutationPreparation) error {
+					if p.BackupID != id {
+						return errors.New("exact recovery changed prepared backup identity")
+					}
+					observedReceipt = true
+					return nil
+				},
+			})
+			if mode == "changed-prepared-backup" {
+				if observedReceipt || result.Invoked || result.Failure != ManagedRegistrationFailureBackupReferenceInvalid {
+					t.Fatalf("changed receipt not refused: %+v", result)
+				}
+				b, err := os.ReadFile(live)
+				if err != nil || string(b) != string(initial) {
+					t.Fatalf("refusal modified live config: %v", err)
+				}
+				if _, err := os.Stat(older); err != nil {
+					t.Fatalf("refusal pruned prior backup: %v", err)
+				}
+			} else {
+				if !observedReceipt || !result.Invoked || result.Settlement != ManagedRegistrationSettlementVerified {
+					t.Fatalf("exact retry did not settle: %+v", result)
+				}
+				entry, err := l.GetEntry(desired.Name)
+				if err != nil || entry == nil || entry.URL != desired.URL {
+					t.Fatalf("verified readback missing: %+v %v", entry, err)
+				}
+				paths, err := filepath.Glob(live + backupSuffixPrefix + "*")
+				if err != nil || len(paths) != 1 || paths[0] != prepared {
+					t.Fatalf("expected one prepared backup and no new file: %v %v", paths, err)
+				}
+			}
+			got, err := os.ReadFile(prepared)
+			if err != nil || string(got) != string(retained) {
+				t.Fatalf("prepared file was overwritten or lost: %v", err)
+			}
+		})
+	}
+}
