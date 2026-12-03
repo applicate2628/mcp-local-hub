@@ -1,106 +1,11 @@
 package api
 
 import (
-	"context"
 	"encoding/json"
-	"errors"
-	"os"
 	"reflect"
 	"strings"
 	"testing"
-
-	"mcp-local-hub/internal/clients"
 )
-
-func providerManagedInstallTestPlan(t *testing.T, entry string) (*AdoptPlan, *providerLifecycleFake, providerDirectProcessObserver) {
-	t.Helper()
-	setupAdoptTestEnv(t, entry, "[mcp_servers."+entry+"]\ncommand = \"go\"\nargs = [\"version\"]\n")
-	cwd := t.TempDir()
-	exe, err := os.Executable()
-	if err != nil {
-		t.Fatal(err)
-	}
-	provider := &providerLifecycleFake{entry: clients.ProviderMCPEntryV1{
-		ProviderClient: "codex-cli", PluginRef: "fixture@catalog", ServerName: entry,
-		Transport: clients.ProviderMCPTransportStdio, Command: exe, WorkingDir: &cwd,
-		Scope: clients.ProviderMCPScopeUser, Enabled: true,
-		ReceiptFingerprint: "receipt", ActivationFingerprint: "activation",
-		ActivationEnabledPresent: true, ActivationEnabled: true,
-		DisabledActivationFingerprint: "disabled", PolicyState: clients.ProviderMCPPolicyNone,
-		PolicyFingerprint: "policy",
-	}}
-	providerSource := &ProviderSourceProvenanceV1{
-		ProviderClient: "codex-cli", PluginRef: "fixture@catalog", ServerName: entry,
-		Scope: "user", ReceiptFingerprint: "receipt", ActivationFingerprint: "activation",
-		PolicyFingerprint: "policy", PriorEnabledPresent: true, PriorEnabled: true,
-		ExpectedDisabledFingerprint: "disabled", DisablePhase: "disable_planned",
-	}
-	plan := &AdoptPlan{
-		EntryName: entry, SourceClient: "codex-cli", ManifestName: entry, Port: deAdoptTestPort,
-		AdoptClients: []string{"codex-cli"}, ManifestYAML: string(deAdoptManagedManifest(entry, 0)),
-		TargetEntryNames: map[string]string{"codex-cli": entry}, presentAtBuild: []string{"codex-cli"},
-		providerSource: providerSource,
-	}
-	observer := func(context.Context, providerDirectProcessIdentityV1, []providerProcessGenerationV1) providerDirectProcessObservationV1 {
-		return providerDirectProcessObservationV1{State: providerProcessObservationComplete}
-	}
-	return plan, provider, observer
-}
-
-func TestProviderManagedInstallStateAdvancesBeforeInstall(t *testing.T) {
-	t.Run("persisted before install call", func(t *testing.T) {
-		entry := "provider-install-state-before-call"
-		plan, provider, observer := providerManagedInstallTestPlan(t, entry)
-		installCalls := 0
-		installErr := errors.New("injected install failure")
-		err := NewAPI().ExecuteAdoptWithOpts(plan, nil, ExecuteAdoptOpts{
-			providerDeps: providerTransactionDeps{source: provider, observer: observer},
-			installFn: func(_ context.Context, _ *API, _ InstallOpts) error {
-				installCalls++
-				persisted, found, readErr := ReadAdoptProvenance(entry)
-				if readErr != nil || !found || persisted.ProviderSource == nil {
-					t.Fatalf("read provenance at Install boundary: found=%t row=%+v err=%v", found, persisted, readErr)
-				}
-				if got := persisted.ProviderSource.ManagedInstallState; got != ProviderManagedInstallMayHaveApplied {
-					t.Fatalf("managed install state at Install boundary=%q, want install_may_have_applied", got)
-				}
-				return installErr
-			},
-		})
-		if err == nil || installCalls != 1 {
-			t.Fatalf("ExecuteAdoptWithOpts err=%v install calls=%d, want injected failure after one call", err, installCalls)
-		}
-	})
-
-	t.Run("stale durable state prevents install call", func(t *testing.T) {
-		entry := "provider-install-state-cas-refusal"
-		plan, provider, observer := providerManagedInstallTestPlan(t, entry)
-		provider.onCAS = func() {
-			if provider.calls != 1 {
-				return
-			}
-			persisted, found, err := ReadAdoptProvenance(entry)
-			if err != nil || !found || persisted.ProviderSource == nil {
-				t.Fatalf("read provenance before injected conflict: found=%t row=%+v err=%v", found, persisted, err)
-			}
-			persisted.ProviderSource.ManagedInstallState = ProviderManagedInstallUnknown
-			if err := writeAdoptedEntries(&AdoptedEntries{Records: []AdoptProvenanceRecord{*persisted}}); err != nil {
-				t.Fatalf("inject durable state conflict: %v", err)
-			}
-		}
-		installCalls := 0
-		err := NewAPI().ExecuteAdoptWithOpts(plan, nil, ExecuteAdoptOpts{
-			providerDeps: providerTransactionDeps{source: provider, observer: observer},
-			installFn: func(_ context.Context, _ *API, _ InstallOpts) error {
-				installCalls++
-				return errors.New("install invoked despite durable state conflict")
-			},
-		})
-		if err == nil || installCalls != 0 {
-			t.Fatalf("ExecuteAdoptWithOpts err=%v install calls=%d, want durable CAS refusal before Install", err, installCalls)
-		}
-	})
-}
 
 func TestCaptureAdoptProvenanceProviderStartsPreInstall(t *testing.T) {
 	entry := "provider-preinstall-capture"

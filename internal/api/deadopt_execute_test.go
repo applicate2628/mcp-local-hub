@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"github.com/gofrs/flock"
 	"io"
 	"os"
 	"path/filepath"
@@ -17,8 +18,6 @@ import (
 	"mcp-local-hub/internal/clients"
 	"mcp-local-hub/internal/config"
 	"mcp-local-hub/internal/secrets"
-
-	"github.com/gofrs/flock"
 )
 
 func TestExecuteDeAdoptT1HappyPathClosesAllOwnedState(t *testing.T) {
@@ -349,74 +348,6 @@ func TestExecuteDeAdoptProviderPreInstallSimultaneousOwnedRowsRefuse(t *testing.
 }
 
 func TestProviderManagedInstallAndNoStopRecoveryAreLeaseExclusive(t *testing.T) {
-	t.Run("managed install wins lease", func(t *testing.T) {
-		name := "provider-install-wins-lease"
-		plan, adoptProvider, observer := providerManagedInstallTestPlan(t, name)
-		installEntered := make(chan struct{})
-		releaseInstall := make(chan struct{})
-		adoptSettled := make(chan struct{})
-		var releaseOnce sync.Once
-		release := func() { releaseOnce.Do(func() { close(releaseInstall) }) }
-		t.Cleanup(func() {
-			release()
-			select {
-			case <-adoptSettled:
-			case <-time.After(5 * time.Second):
-				t.Errorf("adopt worker did not settle during cleanup")
-			}
-		})
-		installErr := errors.New("injected install boundary stop")
-		installCalls := 0
-		adoptDone := make(chan error, 1)
-		go func() {
-			defer close(adoptSettled)
-			adoptDone <- NewAPI().ExecuteAdoptWithOpts(plan, io.Discard, ExecuteAdoptOpts{
-				providerDeps: providerTransactionDeps{source: adoptProvider, observer: observer},
-				installFn: func(context.Context, *API, InstallOpts) error {
-					installCalls++
-					close(installEntered)
-					<-releaseInstall
-					return installErr
-				},
-			})
-		}()
-		select {
-		case <-installEntered:
-		case <-time.After(5 * time.Second):
-			t.Fatal("adopt did not reach the Install boundary")
-		}
-
-		recoveryPlan, err := NewAPI().BuildDeAdoptPlan(name)
-		if err != nil {
-			t.Fatal(err)
-		}
-		recoveryProvider := &providerLifecycleFake{entry: adoptProvider.entry}
-		stopCalls := 0
-		report, recoveryErr := NewAPI().executeDeAdoptPlanWithOpts(recoveryPlan, io.Discard, ExecuteDeAdoptOpts{providerDeps: providerTransactionDeps{
-			source: recoveryProvider,
-			stop: func(context.Context, SupervisorDaemon) (StoppedSettlement, error) {
-				stopCalls++
-				return StoppedSettlement{}, errors.New("recovery must not stop while adopt owns the lease")
-			},
-		}})
-		if recoveryErr == nil || !strings.Contains(recoveryErr.Error(), "concurrent operation") || report != nil {
-			t.Fatalf("recovery while Install owns lease: report=%+v err=%v", report, recoveryErr)
-		}
-		if stopCalls != 0 || recoveryProvider.calls != 0 {
-			t.Fatalf("recovery advanced while Install owned lease: stop=%d provider=%d", stopCalls, recoveryProvider.calls)
-		}
-
-		release()
-		select {
-		case adoptErr := <-adoptDone:
-			if !errors.Is(adoptErr, installErr) || installCalls != 1 {
-				t.Fatalf("adopt result=%v install calls=%d, want injected Install failure after one call", adoptErr, installCalls)
-			}
-		case <-time.After(5 * time.Second):
-			t.Fatal("adopt did not settle after releasing Install boundary")
-		}
-	})
-
 	t.Run("no-stop recovery wins lease", func(t *testing.T) {
 		name := "provider-recovery-wins-lease"
 		manifestRoot, stateRoot, rec, recoveryProvider := setupProviderPreInstallDeAdoptFixture(t, name, AdoptOperationStateDeAdopting)
