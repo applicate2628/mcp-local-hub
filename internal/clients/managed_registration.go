@@ -816,8 +816,14 @@ func (l *lockingClient) conditionalManagedRegistrationMutation(ctx context.Conte
 			observed.Failure = ManagedRegistrationFailureBeforeWrite
 			return nil
 		}
-		if request.BackupKeepN > 0 {
-			pruneOldTimestamped(l.Client.ConfigPath(), request.BackupKeepN)
+		// A causal journal acknowledgement is not proof the retained file
+		// survived the callback. Recheck before pruning older copies or writing.
+		retained, retainedErr := readManagedRegistrationBackup(ctx, request.BackupIO, rawBefore.configPath, backupID, before.ConfigSHA256.String())
+		clear(retained)
+		if retainedErr != nil {
+			observed.Phase = ManagedRegistrationPhaseBackup
+			observed.Failure = ManagedRegistrationFailureBackupReferenceInvalid
+			return nil
 		}
 		if ctx.Err() != nil {
 			observed.Phase = ManagedRegistrationPhaseBackup
@@ -836,6 +842,25 @@ func (l *lockingClient) conditionalManagedRegistrationMutation(ctx context.Conte
 			observed.Failure = ManagedRegistrationFailurePreconditionConflict
 			observed.PreconditionConflict = true
 			observed.Settlement = ManagedRegistrationSettlementConflict
+			return nil
+		}
+		if ctx.Err() != nil {
+			observed.Phase = ManagedRegistrationPhaseBackup
+			observed.Failure = ManagedRegistrationFailureBackup
+			return nil
+		}
+		if request.BackupKeepN > 0 {
+			parent, leaf, ok := managedRegistrationBackupLocation(rawBefore.configPath, backupID)
+			if !ok {
+				observed.Phase = ManagedRegistrationPhaseBackup
+				observed.Failure = ManagedRegistrationFailureBackupReferenceInvalid
+				return nil
+			}
+			pruneOldTimestamped(rawBefore.configPath, request.BackupKeepN, filepath.Join(parent, leaf))
+		}
+		if ctx.Err() != nil {
+			observed.Phase = ManagedRegistrationPhaseBackup
+			observed.Failure = ManagedRegistrationFailureBackup
 			return nil
 		}
 		observed.Invoked = true

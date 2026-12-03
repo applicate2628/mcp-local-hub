@@ -4080,7 +4080,7 @@ clientUpdates:
 	}
 	postCommitWarnings := false
 	for _, backupPath := range installBackupPaths {
-		if err := pruneBackupsForBackupPath(backupPath, keepN); err != nil {
+		if err := pruneBackupsForBackupPath(backupPath, keepN, installBackupPaths...); err != nil {
 			postCommitWarnings = true
 			fmt.Fprintf(w, "warning: backup retention lock lifecycle failed; install changes remain committed: %v\n", err)
 		}
