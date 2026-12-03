@@ -10,6 +10,7 @@ import {
   isAuditLockReceiptStatus,
   isAuditLockTerminationState,
   isDaemonRecoverErrorCode,
+  newBulkActionRequestID,
   newDaemonRecoverCorrelation,
   postDaemonRecover,
   projectSupervisorRestartFeedback,
@@ -72,7 +73,13 @@ function hubHealthMessage(h: HubHealth): string {
 // the same HTTP endpoint and produces the same SSE events. The UI
 // state below is a pure projection of those events.
 type BulkAction = "restart" | "stop";
-type BulkFlight = { action: BulkAction };
+type BulkFlight = { action: BulkAction; requestID?: string; operationID?: string };
+
+class BulkTerminalError extends Error {
+  constructor(message: string, readonly operationID: unknown, readonly requestID: unknown) {
+    super(message);
+  }
+}
 type RestartReport = "submitted" | "partlySubmitted" | "unverified" | "unreported";
 type BulkOutcome = { action: BulkAction; state: "done" | "error" | RestartReport };
 
@@ -299,6 +306,7 @@ export function DashboardScreen() {
   // into the UI; the ref makes admission/settlement synchronous.
   const [bulkOwner, setBulkOwner] = useState<BulkFlight | null>(null);
   const bulkOwnerRef = useRef<BulkFlight | null>(null);
+  const correlatedBulkEventsRef = useRef(false);
   const bulkInflight = bulkOwner?.action ?? null;
   const [bulkOutcome, setBulkOutcome] = useState<BulkOutcome | null>(null);
   const [unmanagedStdioCount, setUnmanagedStdioCount] = useState(0);
@@ -336,9 +344,8 @@ export function DashboardScreen() {
     bulkResetTimerRef.current = null;
   }, []);
 
-  const claimBulk = useCallback((action: BulkAction): BulkFlight | null => {
+  const claimBulk = useCallback((owner: BulkFlight): BulkFlight | null => {
     if (bulkOwnerRef.current !== null) return null;
-    const owner = { action };
     bulkOwnerRef.current = owner;
     setBulkOwner(owner);
     return owner;
@@ -889,28 +896,52 @@ export function DashboardScreen() {
   // we mirror that into local UI state. The outcome flash auto-clears
   // after 1.5s so the button label snaps back to "Run all"/"Stop all".
   const onBulkAction = useCallback((ev: MessageEvent) => {
-    const body = JSON.parse(ev.data) as {
-      phase: "started" | "completed" | "error";
-      action: BulkAction;
-      results?: unknown;
-    };
+    let body: { phase: unknown; action: unknown; operation_id?: unknown; request_id?: unknown; results?: unknown };
+    try {
+      body = JSON.parse(ev.data);
+    } catch {
+      return;
+    }
+    if (!body || (body.action !== "restart" && body.action !== "stop") ||
+        (body.phase !== "started" && body.phase !== "completed" && body.phase !== "error")) return;
+    const action = body.action;
+    const operationID = body.operation_id;
+    const owner = bulkOwnerRef.current;
+    if (operationID !== undefined) {
+      if (typeof operationID !== "string" || !/^[A-Z2-7]{26,64}$/.test(operationID)) return;
+      correlatedBulkEventsRef.current = true;
+      if (owner === null) {
+        if (body.phase !== "started") return;
+        claimBulk({ action, operationID });
+      } else {
+        if (owner.action !== action) return;
+        if (owner.operationID !== undefined) {
+          if (owner.operationID !== operationID) return;
+        } else {
+          // The first matching event may be terminal if the start was lost.
+          if (owner.requestID === undefined || owner.requestID !== body.request_id) return;
+          owner.operationID = operationID;
+        }
+        if (body.phase !== "started" && !releaseBulk(owner)) return;
+      }
+    } else {
+      // Older paired builds emit only the verb. Never downgrade after the
+      // first well-formed correlated event on this mounted dashboard.
+      if (body.request_id !== undefined || correlatedBulkEventsRef.current) return;
+      if (body.phase === "started") claimBulk({ action });
+      else if (owner?.action === action) releaseBulk(owner);
+    }
     if (body.phase === "started") {
-      // A tray-triggered operation can claim an idle view, but must not
-      // overwrite the operation already being tracked.
-      claimBulk(body.action);
+      clearBulkOutcomeTimer();
       setBulkOutcome(null);
       return;
     }
-    // The existing SSE protocol identifies only the action verb. A local
-    // HTTP failure and timeout can use the stricter object identity.
-    const owner = bulkOwnerRef.current;
-    if (owner?.action === body.action) releaseBulk(owner);
     flashBulkOutcome({
-      action: body.action,
+      action,
       state: body.phase === "error" ? "error"
-        : body.action === "restart" ? restartReport(body.results) : "done",
+        : action === "restart" ? restartReport(body.results) : "done",
     });
-  }, [claimBulk, releaseBulk, flashBulkOutcome]);
+  }, [claimBulk, releaseBulk, clearBulkOutcomeTimer, flashBulkOutcome]);
 
   // SSE handler for poller-error. The backend StatusPoller routes
   // through the fail-loud supervisor-IPC snapshot; when the supervisor
@@ -1166,23 +1197,23 @@ export function DashboardScreen() {
   // Bulk actions back the Dashboard header buttons. Backend routes
   // /api/restart-all and /api/stop-all share the same 200/207/500
   // contract as per-server actions, only without ?daemon scoping.
-  async function postBulkAction(action: "restart" | "stop") {
+  async function postBulkAction(action: BulkAction, requestID: string): Promise<void> {
     const resultsKey = `${action}_results` as const;
     try {
-      const resp = await fetch(`/api/${action}-all`, { method: "POST" });
+      const resp = await fetch(`/api/${action}-all`, { method: "POST", headers: { "X-MCPHub-Bulk-Request": requestID } });
       const body = (await resp.json().catch(() => ({}))) as {
         error?: string;
         code?: string;
         [k: string]: unknown;
       };
       if (resp.status === 500) {
-        throw new Error(body.error ?? String(resp.status));
+        throw new BulkTerminalError(body.error ?? String(resp.status), body.operation_id, body.request_id);
       }
       if (resp.status === 207) {
         const rows = (body[resultsKey] as Array<{ task_name: string; error: string }>) ?? [];
         const failed = rows.filter((r) => r.error !== "");
         const summary = failed.map((r) => `${r.task_name}: ${r.error}`).join("; ");
-        throw new Error(`partial ${action}-all failure: ${summary}`);
+        throw new BulkTerminalError(`partial ${action}-all failure: ${summary}`, body.operation_id, body.request_id);
       }
       if (!resp.ok) {
         throw new Error(body.error ?? String(resp.status));
@@ -1193,11 +1224,23 @@ export function DashboardScreen() {
     }
   }
   function fireBulk(action: BulkAction): Promise<void> {
-    const owner = claimBulk(action);
+    if (bulkOwnerRef.current !== null) return Promise.resolve();
+    let requestID: string;
+    try {
+      requestID = newBulkActionRequestID();
+    } catch {
+      flashBulkOutcome({ action, state: "error" });
+      return Promise.resolve();
+    }
+    const owner = claimBulk({ action, requestID });
     if (owner === null) return Promise.resolve();
     clearBulkOutcomeTimer();
     setBulkOutcome(null);
-    return postBulkAction(action).catch(() => {
+    return postBulkAction(action, requestID).catch((error: unknown) => {
+      // Once SSE proved admission, a rejected transport is not completion.
+      // Only a matched terminal SSE or HTTP report can settle it early.
+      if (owner.operationID !== undefined && (!(error instanceof BulkTerminalError) ||
+          error.operationID !== owner.operationID || error.requestID !== owner.requestID)) return;
       // SSE may have settled this request before its HTTP response arrived.
       // Never touch the current lock, outcome or timer for a retired owner.
       if (releaseBulk(owner)) flashBulkOutcome({ action, state: "error" });

@@ -652,6 +652,130 @@ describe("DashboardScreen — Stop button", () => {
     },
   );
 
+  it("bulk SSE identity: a same-action peer cannot settle an optimistic local action", async () => {
+    let requestID = "";
+    vi.spyOn(globalThis, "fetch").mockImplementation((input: Request | string | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url === "/api/status") return Promise.resolve(statusResponse([runningRow]));
+      if (url === "/api/restart-all") {
+        requestID = new Headers(init?.headers).get("X-MCPHub-Bulk-Request") ?? "";
+        return Promise.resolve({ status: 200, ok: true, json: async () => ({}) } as Response);
+      }
+      return Promise.reject(new Error("unexpected: " + url));
+    });
+    const { findAllByRole } = render(<DashboardScreen />);
+    await waitFor(async () => expect((await findAllByRole("button")).length).toBe(4));
+    const [runAllBtn, stopAllBtn] = await findAllByRole("button") as HTMLButtonElement[];
+    fireEvent.click(runAllBtn);
+    await waitFor(() => expect(runAllBtn.disabled).toBe(true));
+    // A partial correlated envelope is not a legacy event.
+    await act(async () => dispatchSse("bulk-action", {
+      phase: "error", action: "restart", request_id: requestID,
+    }));
+    expect(runAllBtn.disabled).toBe(true);
+    const peer = "BBBBBBBBBBBBBBBBBBBBBBBBBB";
+    await act(async () => {
+      dispatchSse("bulk-action", { phase: "started", action: "restart", operation_id: peer });
+      dispatchSse("bulk-action", { phase: "error", action: "restart", operation_id: peer });
+    });
+    expect(runAllBtn.disabled).toBe(true);
+    expect(stopAllBtn.disabled).toBe(true);
+    expect(runAllBtn.textContent).toBe("Starting…");
+
+    expect(requestID).toMatch(/^[0-9a-f]{8}-/);
+    const local = { action: "restart", operation_id: "AAAAAAAAAAAAAAAAAAAAAAAAAA", request_id: requestID };
+    // An older/no-ID event on the observed modern stream cannot settle.
+    await act(async () => dispatchSse("bulk-action", { phase: "error", action: "restart" }));
+    expect(runAllBtn.disabled).toBe(true);
+    // The matching terminal still works when the SSE started event was lost.
+    dispatchSse("bulk-action", { ...local, phase: "completed" });
+    await waitFor(() => expect(runAllBtn.textContent).toBe("No restart results"));
+    expect(stopAllBtn.disabled).toBe(false);
+
+    fireEvent.click(runAllBtn);
+    await waitFor(() => expect(runAllBtn.disabled).toBe(true));
+    const next = { action: "restart", operation_id: "CCCCCCCCCCCCCCCCCCCCCCCCCC", request_id: requestID };
+    await act(async () => dispatchSse("bulk-action", { ...next, phase: "started" }));
+    await act(async () => dispatchSse("bulk-action", {
+      ...next, operation_id: peer, phase: "error",
+    }));
+    expect(runAllBtn.disabled).toBe(true);
+    dispatchSse("bulk-action", { ...next, phase: "completed" });
+    await waitFor(() => expect(stopAllBtn.disabled).toBe(false));
+  });
+
+  it("bulk SSE identity: external actions wait for their own server operation", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(statusResponse([runningRow]));
+    const { findAllByRole } = render(<DashboardScreen />);
+    await waitFor(async () => expect((await findAllByRole("button")).length).toBe(4));
+    const [runAllBtn, stopAllBtn] = await findAllByRole("button") as HTMLButtonElement[];
+    const first = { action: "restart", operation_id: "AAAAAAAAAAAAAAAAAAAAAAAAAA" };
+    dispatchSse("bulk-action", { ...first, phase: "started" });
+    await waitFor(() => expect(runAllBtn.disabled).toBe(true));
+    await act(async () => {
+      dispatchSse("bulk-action", {
+        phase: "error", action: "restart", operation_id: "BBBBBBBBBBBBBBBBBBBBBBBBBB",
+      });
+    });
+    expect(runAllBtn.disabled).toBe(true);
+    expect(stopAllBtn.disabled).toBe(true);
+    expect(runAllBtn.textContent).toBe("Starting…");
+    dispatchSse("bulk-action", { ...first, phase: "completed" });
+    await waitFor(() => expect(runAllBtn.textContent).toBe("No restart results"));
+  });
+
+  it.each(["transport lost", "wrong report", "own report"] as const)(
+    "bulk SSE identity: only a terminal reply for admitted action can settle %s", async (mode) => {
+    let requestID = "";
+    let rejectRequest!: (reason: Error) => void;
+    let resolveRequest!: (response: Response) => void;
+    const pending = new Promise<Response>((resolve, reject) => {
+      resolveRequest = resolve;
+      rejectRequest = reject;
+    });
+    vi.spyOn(globalThis, "fetch").mockImplementation((input: Request | string | URL, init?: RequestInit) => {
+      if (String(input) === "/api/status") return Promise.resolve(statusResponse([runningRow]));
+      if (String(input) === "/api/restart-all") {
+        requestID = new Headers(init?.headers).get("X-MCPHub-Bulk-Request") ?? "";
+        return pending;
+      }
+      return Promise.reject(new Error("unexpected: " + input));
+    });
+    const report = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { findAllByRole } = render(<DashboardScreen />);
+    await waitFor(async () => expect((await findAllByRole("button")).length).toBe(4));
+    const [runAllBtn, stopAllBtn] = await findAllByRole("button") as HTMLButtonElement[];
+    fireEvent.click(runAllBtn);
+    await waitFor(() => expect(runAllBtn.disabled).toBe(true));
+    const correlation = { action: "restart", operation_id: "AAAAAAAAAAAAAAAAAAAAAAAAAA", request_id: requestID };
+    await act(async () => dispatchSse("bulk-action", { ...correlation, phase: "started" }));
+    await act(async () => {
+      if (mode === "transport lost") {
+        rejectRequest(new Error("response lost"));
+      } else {
+        resolveRequest({ status: 207, ok: true, json: async () => ({
+          operation_id: mode === "own report" ? correlation.operation_id : "BBBBBBBBBBBBBBBBBBBBBBBBBB",
+          request_id: correlation.request_id,
+          restart_results: [{ task_name: "fixture", error: "not ready" }],
+        }) } as Response);
+      }
+      for (let tick = 0; tick < 8; tick++) await Promise.resolve();
+    });
+    expect(report).toHaveBeenCalledWith(expect.stringContaining(
+      mode === "transport lost" ? "response lost" : "partial restart-all failure",
+    ));
+    if (mode === "own report") {
+      expect(runAllBtn.textContent).toBe("Failed");
+      expect(stopAllBtn.disabled).toBe(false);
+      return;
+    }
+    expect(runAllBtn.disabled).toBe(true);
+    expect(stopAllBtn.disabled).toBe(true);
+    dispatchSse("bulk-action", { ...correlation, phase: "error" });
+    await waitFor(() => expect(runAllBtn.textContent).toBe("Failed"));
+    expect(stopAllBtn.disabled).toBe(false);
+  });
+
   // Codex bot PR #38 P1 (round 2): backpressure-dropped SSE event
   // recovery. The implementation is a 5min safety-net useEffect in
   // DashboardScreen. End-to-end verification is brittle in vitest +
