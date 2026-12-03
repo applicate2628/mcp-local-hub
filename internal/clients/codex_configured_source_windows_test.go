@@ -140,13 +140,36 @@ func configuredSourceFixture(t *testing.T) (*lockingClient, codexConfiguredReadI
 }
 
 func TestCodexConfiguredSourceIssuesAndReentersBoundFactory(t *testing.T) {
-	for _, version := range []string{"0.162.0", "0.162.1"} {
-		t.Run(version, func(t *testing.T) {
+	for _, tc := range []struct {
+		version, commit, defaultsSHA string
+		defaultsSize                 int
+	}{
+		{"0.162.0", "c1382380de69521303b416720a52f42d51af6248", "c669759d7422f378c724256737eda9613b4b4a6760c59a1715ed6e7813bf7214", 554},
+		{"0.162.1", "092d3acd6bec3e3a14bdc7e7a2810ab628ab759d", "c669759d7422f378c724256737eda9613b4b4a6760c59a1715ed6e7813bf7214", 554},
+		{"0.173.0", "fcff6f6317b59220fa4a928b10c8f75cc706960d", "51e3b9b8d967a28ced509afb018a74c7aa7e7886ee417d83f77143e5f85596a7", 594},
+	} {
+		t.Run(tc.version, func(t *testing.T) {
+			version := tc.version
+			uri := "https://raw.githubusercontent.com/openai/codex/" + tc.commit + "/codex-rs/config/defaults.toml"
+			definition, err := codexConfiguredProducerDefinition(version)
+			if err != nil || definition.commit != tc.commit || definition.defaultsURI != uri ||
+				len(definition.defaults) != tc.defaultsSize || codexAttachmentSHA([]byte(definition.defaults)) != tc.defaultsSHA {
+				t.Fatal("cohort does not have its exact pinned source defaults")
+			}
 			client, readIO, runner, _, _ := configuredSourceFixture(t)
 			configuredFixtureVersion(t, readIO, version)
 			first, err := client.readConfiguredProjectProfile(context.Background(), "graphify", readIO)
 			if err != nil || first == nil {
 				t.Fatalf("positive issuer: %v", err)
+			}
+			identity := codexAttachmentSHA([]byte(uri + "|" + first.before.routeSHA))
+			defaultsLayer := codexConfiguredFile{layer: codexConfiguredLayer{
+				PathSHA256: codexAttachmentSHA([]byte(uri)), Present: true,
+				IdentitySHA256: &identity, ContentSHA256: &tc.defaultsSHA,
+			}}
+			wantLayer, err := codexConfiguredLayerDigest(append(append([]codexConfiguredFile(nil), first.before.files[:2]...), defaultsLayer))
+			if err != nil || first.binding.LayerSetSHA256 != wantLayer {
+				t.Fatalf("issued profile did not bind the pinned defaults layer: %v", err)
 			}
 			second, err := client.readConfiguredProjectProfile(context.Background(), "graphify", readIO)
 			if err != nil || first.fingerprint != second.fingerprint || runner.reads != 2 {
@@ -574,4 +597,58 @@ func TestCodexConfiguredSourceRefusesChangedInputsAndIncompleteOutcomes(t *testi
 			t.Fatal("parser and original Close causes were not both received")
 		}
 	})
+}
+
+func TestCodexConfiguredSourceRefusesUnknownOrChangedCohort(t *testing.T) {
+	for _, version := range []string{"0.173.1", "0.173.0-alpha.5", "0.173.0"} {
+		t.Run(version, func(t *testing.T) {
+			client, readIO, _, _, _ := configuredSourceFixture(t)
+			configuredFixtureVersion(t, readIO, version)
+			run := readIO.run
+			calls := 0
+			readIO.run = func(ctx context.Context, args process.StrictRunInvocation) (process.StrictRunResult, error) {
+				calls++
+				configuredFixtureVersion(t, readIO, "0.162.1")
+				return run(ctx, args)
+			}
+			profile, err := client.readConfiguredProjectProfile(t.Context(), "graphify", readIO)
+			if profile != nil || err == nil {
+				t.Fatal("unknown or changed configured-source cohort issued a profile")
+			}
+			wantCalls := 0
+			if version == "0.173.0" {
+				wantCalls = 1
+				if !errors.Is(err, ErrProjectClientPlanStale) {
+					t.Fatalf("changed cohort should invalidate the in-flight snapshot: %v", err)
+				}
+			}
+			if calls != wantCalls {
+				t.Fatalf("native getter calls=%d, want %d", calls, wantCalls)
+			}
+		})
+	}
+}
+
+func TestCodexConfiguredSourceRefusesSameVersionRouteDrift(t *testing.T) {
+	client, readIO, _, _, _ := configuredSourceFixture(t)
+	configuredFixtureVersion(t, readIO, "0.173.0")
+	native, err := readIO.lookup("codex")
+	if err != nil {
+		t.Fatal(err)
+	}
+	old := readIO.run
+	calls := 0
+	readIO.run = func(ctx context.Context, invocation process.StrictRunInvocation) (process.StrictRunResult, error) {
+		calls++
+		result, err := old(ctx, invocation)
+		// Change only synthetic image bytes. Both package versions stay 0.173.0.
+		if writeErr := os.WriteFile(native, []byte("changed synthetic image; never executed\n"), 0o600); writeErr != nil {
+			t.Fatal(writeErr)
+		}
+		return result, err
+	}
+	profile, err := client.readConfiguredProjectProfile(t.Context(), "graphify", readIO)
+	if calls != 1 || profile != nil || !errors.Is(err, ErrProjectClientPlanStale) {
+		t.Fatalf("changed image must invalidate the same-version snapshot: getter calls=%d, profile present=%t, error=%v", calls, profile != nil, err)
+	}
 }

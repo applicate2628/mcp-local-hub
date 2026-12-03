@@ -202,7 +202,7 @@ func captureCodexConfiguredContext(ctx context.Context, root, globalPath, projec
 	// source bytes/URI and the actual observed package/image route supply the
 	// definition correlation; this is not a disk-path or byte-build attestation.
 	defaultsIdentity := codexAttachmentSHA([]byte(definition.defaultsURI + "|" + out.routeSHA))
-	defaultsContent := codexAttachmentSHA([]byte(codexConfiguredPackagedDefaults))
+	defaultsContent := codexAttachmentSHA([]byte(definition.defaults))
 	defaults := codexConfiguredFile{layer: codexConfiguredLayer{
 		PathSHA256: codexAttachmentSHA([]byte(definition.defaultsURI)), Present: true,
 		IdentitySHA256: &defaultsIdentity, ContentSHA256: &defaultsContent,

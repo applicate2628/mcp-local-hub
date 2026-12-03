@@ -21,32 +21,37 @@ import (
 // build attestation or deployed image fingerprint. Route bytes are observed per
 // operation. Unsupported releases require a separately reviewed definition.
 type codexConfiguredDefinition struct {
-	version, commit, defaultsURI string
+	version, commit, defaultsURI, defaults string
 }
 
 func codexConfiguredProducerDefinition(version string) (codexConfiguredDefinition, error) {
 	var commit string
+	defaults := codexConfiguredPackagedDefaults162
 	switch version {
 	case "0.162.0":
 		commit = "c1382380de69521303b416720a52f42d51af6248"
 	case "0.162.1":
 		commit = "092d3acd6bec3e3a14bdc7e7a2810ab628ab759d"
+	case "0.173.0":
+		commit = "fcff6f6317b59220fa4a928b10c8f75cc706960d"
+		defaults = codexConfiguredPackagedDefaults173
 	default:
 		return codexConfiguredDefinition{}, errors.New("native package definition version unsupported")
 	}
-	return codexConfiguredDefinition{version: version, commit: commit,
+	return codexConfiguredDefinition{version: version, commit: commit, defaults: defaults,
 		defaultsURI: "https://raw.githubusercontent.com/openai/codex/" + commit + "/codex-rs/config/defaults.toml"}, nil
 }
 
-// Byte-exact inspected source definition (554 bytes, SHA256 C669759D...).
-// This binds the embedded-default semantics of the supported package/version;
-// it does not assert a reproducible build of the observed deployed native image.
-const codexConfiguredPackagedDefaults = `# Fixed defaults for packaged Codex clients.
+// These are the inspected source bytes at the exact pinned commits above.
+// This correlates reviewed embedded-default semantics, not a reproducible build
+// or a byte attestation of the observed deployed image.
+const codexConfiguredPackagedDefaultsPrefix = `# Fixed defaults for packaged Codex clients.
 include_permissions_instructions = true
 include_apps_instructions = true
 include_collaboration_mode_instructions = true
 include_environment_context = true
-cli_auth_credentials_store = "file"
+`
+const codexConfiguredPackagedDefaultsSuffix = `cli_auth_credentials_store = "file"
 mcp_oauth_credentials_store = "auto"
 project_doc_max_bytes = 32768
 project_doc_fallback_filenames = []
@@ -59,6 +64,10 @@ project_root_markers = [".git"]
 [history]
 persistence = "save-all"
 `
+
+const codexConfiguredPackagedDefaults162 = codexConfiguredPackagedDefaultsPrefix + codexConfiguredPackagedDefaultsSuffix
+const codexConfiguredPackagedDefaults173 = codexConfiguredPackagedDefaultsPrefix +
+	"include_environment_context_time = true\n" + codexConfiguredPackagedDefaultsSuffix
 
 type CodexConfiguredProjectProfileReader interface {
 	ReadConfiguredProjectProfile(context.Context, string) (*CodexConfiguredProjectProfile, error)
