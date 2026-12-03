@@ -19,7 +19,9 @@ func TestRelayMatchedPOSTSSEPreservesControlFrames(t *testing.T) {
 		"data: {\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"duplicate\":true}}\n\n"
 	var buf bytes.Buffer
 	relay := HTTPToStdioRelay{Stdout: &buf}
-	ok, err := relay.pipeMatchedPOSTSSE(t.Context(), strings.NewReader(input), want)
+	ok, err := relay.pipeMatchedPOSTSSE(t.Context(), strings.NewReader(input), want, func(payload []byte, _ bool) error {
+		return relay.writeLine(payload)
+	})
 	s := buf.String()
 	if !ok || err != nil || strings.Count(s, "\n") != 3 || !strings.Contains(s, "right") || !strings.Contains(s, "peer/request") || !strings.Contains(s, "notifications/progress") || strings.Contains(s, "other") || strings.Contains(s, "duplicate") {
 		t.Fatalf("wrong request-scoped stream: %v %v %s", ok, err, s)
