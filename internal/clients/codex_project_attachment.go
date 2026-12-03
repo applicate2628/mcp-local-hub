@@ -209,6 +209,15 @@ func (c *codexCLI) PrepareProjectHTTPAttachment(logical string, entry MCPEntry, 
 		if !ok {
 			return nil, ErrProjectClientInvalid
 		}
+		// A policy-only row need not declare a transport. A declared transport
+		// must be valid because this global entry is retained, not rewritten.
+		_, hasCommand := source["command"]
+		_, hasURL := source["url"]
+		if hasCommand || hasURL {
+			if _, _, err := codexTransportOfEntry(source, logical); err != nil {
+				return nil, err
+			}
+		}
 		fields = codexHTTPReplacement(source, entry)
 	case "native-defaults":
 		fields = codexNewHTTPEntryFields(entry)
