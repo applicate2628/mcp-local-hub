@@ -67,14 +67,25 @@ func TestStdioOriginalHelper(t *testing.T) {
 		if err := scanner.Err(); err != nil {
 			t.Fatal(err)
 		}
-	case "wrapper":
+	case "cooperative":
+		marker("root-ready")
+		if _, err := io.Copy(io.Discard, os.Stdin); err != nil {
+			t.Fatal(err)
+		}
+		time.Sleep(35 * time.Millisecond)
+		marker("root-drained")
+	case "wrapper", "cooperative-wrapper", "cooperative-finite-wrapper":
 		exe, err := os.Executable()
 		if err != nil {
 			t.Fatal(err)
 		}
 		child := exec.Command(exe, "-test.run=^TestStdioOriginalHelper$")
 		process.NoConsole(child)
-		child.Env = composeChildEnv(map[string]string{stdioOriginalHelperMode: "descendant", stdioOriginalHelperRoot: root}, nil)
+		descendantMode := "descendant"
+		if mode == "cooperative-finite-wrapper" {
+			descendantMode = "finite-descendant"
+		}
+		child.Env = composeChildEnv(map[string]string{stdioOriginalHelperMode: descendantMode, stdioOriginalHelperRoot: root}, nil)
 		child.Stdout, child.Stderr = os.Stdout, os.Stderr
 		if err := child.Start(); err != nil {
 			t.Fatal(err)
@@ -82,8 +93,20 @@ func TestStdioOriginalHelper(t *testing.T) {
 		defer child.Process.Release()
 		wait("descendant-ready")
 		marker("root-ready")
+		if mode == "cooperative-wrapper" || mode == "cooperative-finite-wrapper" {
+			if _, err := io.Copy(io.Discard, os.Stdin); err != nil {
+				t.Fatal(err)
+			}
+			marker("root-drained")
+			return
+		}
 		wait("root-release")
 		os.Exit(17)
+	case "finite-descendant":
+		marker("descendant-ready")
+		wait("root-drained")
+		time.Sleep(75 * time.Millisecond)
+		marker("descendant-drained")
 	case "descendant":
 		marker("descendant-ready")
 		wait("descendant-release")
@@ -299,6 +322,14 @@ func TestStdioOriginalFinalReplyPrecedesExit(t *testing.T) {
 	default:
 		t.Fatal("child exit published before final reply receipt")
 	}
+	settlement, err := h.StopObserved(context.Background())
+	if err != nil || !settlement.Complete() || !settlement.RootWait.Known || settlement.RootWait.ExitCode != 0 {
+		t.Fatalf("incomplete clean original exit: %+v / %v", settlement, err)
+	}
+	native := settlement.NativeSettlement.Snapshot()
+	if !native.AccountingKnown || !native.MembersExited || native.FinalActive != 0 || native.TerminalAction != "not-requested" {
+		t.Fatalf("clean original exit required forced Job termination: %+v", native)
+	}
 }
 
 func TestStdioOriginalDelayedReaderRetainsPendingAttempt(t *testing.T) {
@@ -447,5 +478,107 @@ func TestStdioOriginalCanceledAcquisitionAndConcurrentStop(t *testing.T) {
 	r, err := h.StopObserved(context.Background())
 	if err != nil || !r.NoNativeAttempt || !r.Complete() || !errors.Is(r.PrimaryError, context.Canceled) {
 		t.Fatalf("same partial owner/close/cancel outcome not retained: %+v %v", r, err)
+	}
+}
+
+func TestSharedOriginalStdioEOFDrainUsesOriginalBudget(t *testing.T) {
+	for _, tc := range []struct {
+		name, mode, action string
+		optIn, drained     bool
+		exit               int
+	}{
+		{"cooperative", "cooperative", "not-requested", true, true, 0},
+		{"default unchanged", "cooperative", "request-succeeded", false, false, 1},
+		{"stubborn", "sentinel", "request-succeeded", true, false, 1},
+		{"retained member", "cooperative-wrapper", "request-succeeded", true, true, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			h, root := originalTestHost(t, tc.mode)
+			h.cfg.DrainOriginalOnEOF = tc.optIn
+			if err := h.Start(t.Context()); err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() { _ = h.Stop() })
+			originalTestBarrier(t, filepath.Join(root, "root-ready"))
+			ctx, cancel := context.WithTimeout(t.Context(), 1500*time.Millisecond)
+			defer cancel()
+			deadline, _ := ctx.Deadline()
+			got, err := h.StopObserved(ctx)
+			if err != nil || !got.Complete() || !got.RootWait.Known || got.RootWait.ExitCode != tc.exit ||
+				!got.OriginalIdentity.Known || got.OriginalIdentity.NativeBirthFILETIME == 0 || got.Deadline.After(deadline) {
+				t.Fatalf("original settlement mismatch: %+v / %v", got, err)
+			}
+			native := got.NativeSettlement.Snapshot()
+			if native.TerminalAction != tc.action || !native.AccountingKnown || native.FinalActive != 0 || !native.MembersExited {
+				t.Fatalf("native settlement mismatch: %+v", native)
+			}
+			_, markerErr := os.Stat(filepath.Join(root, "root-drained"))
+			if (tc.drained && markerErr != nil) || (!tc.drained && !errors.Is(markerErr, os.ErrNotExist)) {
+				t.Fatalf("drain marker mismatch: %v", markerErr)
+			}
+		})
+	}
+}
+
+func TestOwnedEOFStopOrderingWithFiniteMember(t *testing.T) {
+	for _, tc := range []struct {
+		name                      string
+		cancelFirst, rootAtSample bool
+	}{
+		{"explicit-first", false, false},
+		{"cancel-first-root-pending", true, false},
+		{"cancel-first-root-known", true, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			h, root := originalTestHost(t, "cooperative-finite-wrapper")
+			h.cfg.DrainOriginalOnEOF = true
+			if err := h.Start(t.Context()); err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() { _ = h.Stop() })
+			originalTestBarrier(t, filepath.Join(root, "root-ready"))
+			ctx, cancel := context.WithTimeout(t.Context(), 1500*time.Millisecond)
+			defer cancel()
+			if tc.rootAtSample {
+				// Keep the normal stdin Close receipt pending until the real
+				// original root wait completes. This forces the first sample
+				// after Close to see the exited root, without a production hook.
+				p := h.original
+				f := p.input.file
+				acquired := make(chan struct{})
+				go f.closeOnce.Do(func() {
+					close(acquired)
+					select {
+					case <-h.done:
+					case <-ctx.Done():
+						f.closeError = ctx.Err()
+						return
+					}
+					f.closeError = errors.Join(f.file.Close(), originalJoin(ctx, p.rootDone))
+				})
+				select {
+				case <-acquired:
+				case <-ctx.Done():
+					t.Fatal(ctx.Err())
+				}
+			}
+			if tc.cancelFirst {
+				h.beginOriginalStop(ctx, context.Canceled)
+			}
+			got, err := h.StopObserved(ctx)
+			if err != nil || !got.Complete() || !got.RootWait.Known || got.RootWait.ExitCode != 0 {
+				t.Fatalf("settlement: %+v / %v", got, err)
+			}
+			if errors.Is(got.PrimaryError, context.Canceled) != tc.cancelFirst {
+				t.Fatalf("wrong winner: %v", got.PrimaryError)
+			}
+			native := got.NativeSettlement.Snapshot()
+			if !native.AccountingKnown || native.FinalActive != 0 || native.TerminalAction != "not-requested" {
+				t.Fatalf("finite owned descendant should settle inside original allowance: %+v", native)
+			}
+			if _, err := os.Stat(filepath.Join(root, "descendant-drained")); err != nil {
+				t.Fatal(err)
+			}
+		})
 	}
 }

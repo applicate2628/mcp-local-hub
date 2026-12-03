@@ -234,17 +234,28 @@ func StartProvisionalWithJobContext(ctx context.Context, job *Job, cmd *exec.Cmd
 }
 
 func startProvisionalWithJobContext(ctx context.Context, job *Job, cmd *exec.Cmd, retain func(*ProvisionalProcess) error) (*ProvisionalProcess, error) {
+	return startProvisionalWithCreatorPreparation(ctx, job, cmd, retain, nil)
+}
+
+type provisionalCreatorPreparation func(*exec.Cmd) (containedChild, func() error, error)
+
+func startProvisionalWithCreatorPreparation(ctx context.Context, job *Job, cmd *exec.Cmd,
+	retain func(*ProvisionalProcess) error, prepare provisionalCreatorPreparation,
+) (*ProvisionalProcess, error) {
 	if job == nil || cmd == nil || cmd.Path == "" || cmd.Process != nil || cmd.ProcessState != nil || retain == nil {
 		return nil, &ProvisionalNoProcessError{cause: errors.New("retained creator start requires a fresh dedicated Job, command and retention callback")}
 	}
 	if cmd.Stdin != nil || cmd.Stdout != nil || cmd.Stderr != nil {
 		return nil, &ProvisionalNoProcessError{cause: creatorClosureUnavailable(errors.New("configured standard streams are unsupported by retained creator start"))}
 	}
-	starter, ok := any(job).(provisionalCreatorStarter)
-	if !ok {
-		return nil, &ProvisionalNoProcessError{cause: creatorClosureUnavailable(errors.New("retained creator start is unsupported on this platform"))}
+	if prepare == nil {
+		starter, ok := any(job).(provisionalCreatorStarter)
+		if !ok {
+			return nil, &ProvisionalNoProcessError{cause: creatorClosureUnavailable(errors.New("retained creator start is unsupported on this platform"))}
+		}
+		prepare = starter.prepareCreatorStart
 	}
-	child, start, err := starter.prepareCreatorStart(cmd)
+	child, start, err := prepare(cmd)
 	if err != nil {
 		return nil, &ProvisionalNoProcessError{cause: err}
 	}

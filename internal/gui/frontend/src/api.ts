@@ -980,13 +980,13 @@ export type DaemonRecoverResult =
   | DaemonRecoverResponse
   | DaemonRecoverInFlightResponse;
 
-function newCanonicalUUIDv4(): string {
+function newCanonicalUUIDv4(action = "recovery"): string {
   const browserCrypto = globalThis.crypto;
   if (typeof browserCrypto?.randomUUID === "function") {
     return browserCrypto.randomUUID().toLowerCase();
   }
   if (typeof browserCrypto?.getRandomValues !== "function") {
-    throw new Error("Web Crypto is unavailable; recovery was not started.");
+    throw new Error("Web Crypto is unavailable; " + action + " was not started.");
   }
   const bytes = new Uint8Array(16);
   browserCrypto.getRandomValues(bytes);
@@ -994,6 +994,10 @@ function newCanonicalUUIDv4(): string {
   bytes[8] = (bytes[8]! & 0x3f) | 0x80;
   const hex = Array.from(bytes, (value) => value.toString(16).padStart(2, "0")).join("");
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+export function newBulkActionRequestID(): string {
+  return newCanonicalUUIDv4("bulk action");
 }
 
 export function newDaemonRecoverCorrelation(serverInstance: string): DaemonRecoverCorrelation {

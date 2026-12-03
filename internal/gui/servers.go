@@ -2,8 +2,10 @@
 package gui
 
 import (
+	"crypto/rand"
 	"encoding/json"
 	"net/http"
+	"regexp"
 	"strings"
 
 	"mcp-local-hub/internal/api"
@@ -104,6 +106,10 @@ func parseDaemonQuery(w http.ResponseWriter, r *http.Request) (daemon string, ok
 	return values[0], true
 }
 
+const bulkRequestIDHeader = "X-MCPHub-Bulk-Request"
+
+var bulkRequestIDPattern = regexp.MustCompile("^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$")
+
 // writeBulkActionResult is the shared response writer for /api/restart-all
 // and /api/stop-all. It wraps the per-task fan-out with SSE lifecycle
 // events on the existing Broadcaster so any connected Dashboard sees
@@ -111,12 +117,13 @@ func parseDaemonQuery(w http.ResponseWriter, r *http.Request) (daemon string, ok
 // tray menu, future API call).
 //
 // Event sequence:
-//   bulk-action {phase: "started", action: "restart"|"stop"}
-//   bulk-action {phase: "completed", action, results}        (200 / 207)
-//   bulk-action {phase: "error", action, results, error}     (500)
 //
-// Frontend listens to "bulk-action" events and drives BulkActionsRow
-// state from them, instead of from a local onClick state machine.
+//	bulk-action {phase: "started", action: "restart"|"stop"}
+//	bulk-action {phase: "completed", action, results}        (200 / 207)
+//	bulk-action {phase: "error", action, results, error}     (500)
+//
+// Each invocation has a server-owned operation ID. A dashboard's optional
+// request ID is only correlation data; it is neither authorization nor deduplication.
 func writeBulkActionResult(
 	w http.ResponseWriter, r *http.Request, events *Broadcaster, action string,
 	run func() ([]api.RestartResult, error),
@@ -127,17 +134,30 @@ func writeBulkActionResult(
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
+	operationID := rand.Text()
+	requestID := ""
+	if values := r.Header.Values(bulkRequestIDHeader); len(values) == 1 &&
+		len(values[0]) == 36 && bulkRequestIDPattern.MatchString(values[0]) {
+		requestID = values[0]
+	}
+	correlate := func(body map[string]any) map[string]any {
+		body["operation_id"] = operationID
+		if requestID != "" {
+			body["request_id"] = requestID
+		}
+		return body
+	}
 	if events != nil {
-		events.Publish(Event{Type: "bulk-action", Body: map[string]any{
+		events.Publish(Event{Type: "bulk-action", Body: correlate(map[string]any{
 			"phase":  "started",
 			"action": action,
-		}})
+		})})
 	}
 	results, err := run()
 	if results == nil {
 		results = []api.RestartResult{}
 	}
-	body := map[string]any{resultsKey: results}
+	body := correlate(map[string]any{resultsKey: results})
 	// Compute per-task partial-failure first; the SSE phase must
 	// reflect it. Codex bot review on PR #38 P1: previously phase was
 	// hard-coded to "completed" before evaluating per-task errors,
@@ -150,11 +170,11 @@ func writeBulkActionResult(
 			break
 		}
 	}
-	finalBody := map[string]any{
+	finalBody := correlate(map[string]any{
 		"phase":   "completed",
 		"action":  action,
 		"results": results,
-	}
+	})
 	if err != nil {
 		body["error"] = err.Error()
 		body["code"] = errCode

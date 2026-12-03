@@ -1907,13 +1907,7 @@ func (p *LazyProxy) reapIdleBackend(now time.Time) {
 	p.resetDocRefs()
 	if err := p.cfg.Lifecycle.Stop(); err != nil {
 		fmt.Fprintf(daemonDiagWriter(), "warn: lazy_proxy: idle lifecycle stop: %v\n", err)
-		_ = api.NewRegistry(p.cfg.RegistryPath).PutLifecycle(
-			p.cfg.WorkspaceKey, p.cfg.Language, api.LifecycleFailed,
-			fmt.Sprintf("idle reaper lifecycle stop: %v", err))
-		p.publishReadinessInvalidation(gen, "failed")
-		p.mu.Lock()
-		p.reaping = false
-		p.mu.Unlock()
+		p.finishFailedReap(gen, fmt.Sprintf("idle reaper lifecycle stop: %v", err))
 		return
 	}
 	p.gate.Forget(p.inflightKey())
@@ -2065,12 +2059,7 @@ func (p *LazyProxy) teardownWedgedLifecycle(reason string, epoch uint64) {
 		fmt.Fprintf(daemonDiagWriter(), "warn: lazy_proxy: probation watchdog lifecycle stop: %v\n", err)
 	}
 	p.gate.Forget(p.inflightKey())
-	_ = api.NewRegistry(p.cfg.RegistryPath).PutLifecycle(
-		p.cfg.WorkspaceKey, p.cfg.Language, api.LifecycleFailed, reason)
-	p.publishReadinessInvalidation(epoch, "failed")
-	p.mu.Lock()
-	p.reaping = false
-	p.mu.Unlock()
+	p.finishFailedReap(epoch, reason)
 }
 
 // registryRowIsStarting reports whether this proxy's registry row is currently
@@ -2144,9 +2133,23 @@ func (p *LazyProxy) onSendFailure(gen uint64, err error) {
 		err = fmt.Errorf("%w; lifecycle stop: %v", err, stopErr)
 	}
 	p.gate.Forget(p.inflightKey())
-	_ = api.NewRegistry(p.cfg.RegistryPath).PutLifecycle(
-		p.cfg.WorkspaceKey, p.cfg.Language, api.LifecycleFailed, err.Error())
-	p.publishReadinessInvalidation(epoch, "failed")
+	p.finishFailedReap(epoch, err.Error())
+}
+
+// finishFailedReap records failure only for the generation still owned by
+// this proxy. Lifecycle.Stop runs outside p.mu; a concurrent Stop may have
+// closed this proxy and advanced its generation while teardown was blocked.
+func (p *LazyProxy) finishFailedReap(epoch uint64, reason string) {
+	p.mu.Lock()
+	current := !p.closed.Load() && p.endpointGeneration == epoch
+	if current {
+		_ = api.NewRegistry(p.cfg.RegistryPath).PutLifecycle(
+			p.cfg.WorkspaceKey, p.cfg.Language, api.LifecycleFailed, reason)
+	}
+	p.mu.Unlock()
+	if current {
+		p.publishReadinessInvalidation(epoch, "failed")
+	}
 	p.mu.Lock()
 	p.reaping = false
 	p.mu.Unlock()

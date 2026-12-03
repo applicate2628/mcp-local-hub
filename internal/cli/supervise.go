@@ -365,7 +365,7 @@ running (or liveness is undeterminable) it is a no-op. Always exits 0.
 			// supervisor). It resolves the state dir, probes liveness, and
 			// relaunches the owner only when no live lock holder exists.
 			if ensureAlive {
-				return runEnsureAliveFromState(cmd.Context())
+				return runEnsureAliveFromState(cmd.Context(), input)
 			}
 			return runSuperviseWithIPCOptions(cmd.Context(), noIPC, strictMode, strictJobProtection, ipcRunOptions{entryInput: input})
 		},
@@ -434,6 +434,8 @@ func (g *gracefulCounter) InProgress() bool { return g.n.Load() > 0 }
 // handleIPCConn would obscure the contract; the bundle keeps the
 // dependency surface visible.
 type ipcDispatchDeps struct {
+	// Allocated only by the connection owner; never shared across connections.
+	forceStopRemoval *forceStopRemovalCapture
 	// The original singleton remains held until IPC handlers join on shutdown.
 	supervisorLock *api.SupervisorLock
 	aggregateConn  net.Conn
@@ -452,6 +454,7 @@ type ipcDispatchDeps struct {
 	stallDump         *stallDumpTrigger
 	runtimeTracker    *DaemonRuntimeTracker
 	statusCoalescer   *statusPortOwnersCoalescer
+	statusCtx         context.Context
 	reconcileReady    *atomic.Bool
 	intentFilesLoaded *atomic.Bool
 	// gracefulInProgress is a refcount-style counter (codex-r4-b-p2)
@@ -1057,6 +1060,9 @@ func runSuperviseWithIPCOptions(ctx context.Context, noIPC bool, strictMode bool
 	// parse/schema failures are fail-closed: a corrupt stop/quarantine
 	// file must not collapse to daemonIntent==nil, because Reconcile
 	// treats nil as "no stops" and would restart suppressed daemons.
+	// Observe before reading startup intent so a newer write between startup
+	// load and watcher launch cannot be marked as already consumed.
+	watchBaseline := observeIntentWatchFiles(stateDir)
 	intent, daemonIntent, intentErr := loadIntentFiles(stateDir, events, &intentFilesLoaded)
 	if intentErr != nil {
 		_ = events.Emit(api.SupervisorEvent{
@@ -1228,6 +1234,7 @@ func runSuperviseWithIPCOptions(ctx context.Context, noIPC bool, strictMode bool
 			stallDump:          stallDump,
 			runtimeTracker:     runtimeTracker,
 			statusCoalescer:    newStatusPortOwnersCoalescer(runtimeTracker),
+			statusCtx:          loopCtx,
 			reconcileReady:     &reconcileReady,
 			intentFilesLoaded:  &intentFilesLoaded,
 			gracefulInProgress: &gracefulInProgress,
@@ -1301,12 +1308,13 @@ func runSuperviseWithIPCOptions(ctx context.Context, noIPC bool, strictMode bool
 	oneAPIInj := buildOneAPIInjector(events)
 	spawnFn := reconcileSpawnFn
 	if spawnFn == nil {
-		spawnFn = makeProductionSpawnFnWithCreatorRecords(events, runtimeTracker, statePath, overlay, filepath.Join(stateDir, "daemon-env-overrides.yaml"), crashCh, loopCtx, oneAPIInj, strictJobProtection, nil, daemonCreators)
+		spawnFn = makeProductionSpawnFnWithCreatorRecords(events, runtimeTracker, statePath, overlay, filepath.Join(stateDir, "daemon-env-overrides.yaml"), crashCh, loopCtx, oneAPIInj, strictJobProtection, nil, daemonCreators, newSupervisorProductDispatchStart(options.entryInput))
 	}
 	terminateFn := reconcileTerminateFn
 	var terminateOutcomeFn terminationOutcomeFunc
 	if terminateFn == nil {
 		terminateOutcomeFn = makeProductionTerminationOutcomeFn(events, runningPIDs, runtimeTracker, statePath)
+		terminateOutcomeFn = guardForceStopTermination(daemonCreators, terminateOutcomeFn)
 		terminateFn = func(d api.SupervisorDaemon) error {
 			return terminateOutcomeFn(d, terminationExpectedTupleForTask(runtimeTracker, d.TaskName)).legacyError()
 		}
@@ -1335,6 +1343,7 @@ func runSuperviseWithIPCOptions(ctx context.Context, noIPC bool, strictMode bool
 		spawn:               spawnFn,
 		terminate:           terminateFn,
 		terminateOutcome:    terminateOutcomeFn,
+		daemonCreators:      daemonCreators,
 		statePath:           statePath,
 		ctx:                 loopCtx,
 		targetRegistryPath:  api.DefaultRegistryPath,
@@ -1473,7 +1482,7 @@ func runSuperviseWithIPCOptions(ctx context.Context, noIPC bool, strictMode bool
 		}
 		go func() {
 			defer guardSupervisorGoroutine(events, "supervisor-liveness-monitor", "")
-			startSupervisorLivenessMonitor(loopCtx.Done(), stateDir, intent, runtimeTracker, loop, events, squatterReapFn, f3StoppedFn)
+			startSupervisorLivenessMonitor(loopCtx, stateDir, intent, runtimeTracker, loop, events, squatterReapFn, f3StoppedFn, api.LoopbackPortOwnersSnapshotContext)
 		}()
 		// F2: quarantine parole monitor. A threshold-quarantined daemon used to
 		// stay dead "until supervisor restart"; this ticks the in-memory parole
@@ -1502,7 +1511,7 @@ func runSuperviseWithIPCOptions(ctx context.Context, noIPC bool, strictMode bool
 	// cache was seeded with (Phase 4-E1), so the first watcher delta compares
 	// against the unified snapshot, not the raw daemon-intent.json.
 	previousDaemonIntent := unifiedStops
-	watcher := NewIntentWatcher(stateDir, 60*time.Second, func() {
+	watcher := newAcknowledgingIntentWatcher(stateDir, 60*time.Second, func() bool {
 		// Re-read supervisor-intent.json. Errors are warn-only; a
 		// transient read failure should NOT clear the cached
 		// snapshot (clearing would make every subsequent
@@ -1582,7 +1591,10 @@ func runSuperviseWithIPCOptions(ctx context.Context, noIPC bool, strictMode bool
 			loop.Post(api.LoopEvent{Kind: api.EvIntentUpdate, TaskName: taskName})
 		}
 		previousDaemonIntent = updatedDaemonIntent
+		return supErr == nil && !readFailed
 	})
+	watcher.last = watchBaseline
+	watcher.primed = true
 	go func() {
 		defer guardSupervisorGoroutine(events, "intent-watcher", "")
 		watcher.Run(loopCtx)
@@ -2223,6 +2235,8 @@ func handleIPCConn(conn net.Conn, deps ipcDispatchDeps) {
 
 	// Replay the discriminator byte verbatim before entering the original
 	// legacy read loop, including all subsequent frames on this connection.
+	deps.forceStopRemoval = &forceStopRemovalCapture{}
+	defer deps.forceStopRemoval.close()
 	reader := bufio.NewReader(io.MultiReader(bytes.NewReader(first[:]), conn))
 	for firstFrame := true; ; firstFrame = false {
 		if !firstFrame {
@@ -2329,7 +2343,7 @@ func dispatchIPCRequest(conn net.Conn, req api.IPCRequest, deps ipcDispatchDeps)
 			ID: req.ID, Error: &api.IPCErr{Code: "UNKNOWN_COMMAND", Message: "aggregate-status requires its private IPC mode"}, Final: true,
 		})
 	case "status":
-		daemons, err := supervisorStatusDaemons(deps.stateDir, deps.runtimeTracker, deps.statusCoalescer)
+		daemons, err := supervisorStatusDaemons(deps.stateDir, deps.runtimeTracker, deps.statusCoalescer, supervisorStatusProductListener{ctx: deps.statusCtx, match: deps.daemonCreators.matchOriginalProductDispatch})
 		if err != nil {
 			return writeIPCFrame(conn, api.IPCResponse{
 				ID: req.ID,
@@ -2379,6 +2393,8 @@ func dispatchIPCRequest(conn net.Conn, req api.IPCRequest, deps ipcDispatchDeps)
 		return handleExit(conn, req, deps)
 	case "respawn":
 		return handleRespawn(conn, req, deps)
+	case "force_stop", "force_stop_removed":
+		return handleForceStop(conn, req, deps)
 	case "reconcile":
 		// Phase A.3 (plan v10 §A.3, 2026-05-20): operator-triggered
 		// in-place drift cleanup. Reads supervisor-intent.json + the
@@ -3740,6 +3756,23 @@ type crashEvent struct {
 	WaitErr   error
 }
 
+// daemonWaitExitCode gives the original creator snapshot precedence over an
+// optional ExitError. Unknown keeps the existing diagnostic default; the caller
+// retains its wait error and refuses terminal publication.
+func daemonWaitExitCode(root *process.CreatorRootExitSnapshot, waitErr error) int {
+	if root != nil {
+		if root.Known {
+			return root.ExitCode
+		}
+		return 0
+	}
+	var exitErr *exec.ExitError
+	if errors.As(waitErr, &exitErr) {
+		return exitErr.ExitCode()
+	}
+	return 0
+}
+
 // spawnWorkerObserver is an optional, per-factory fixture boundary. Production
 // callers pass nil; the returned SpawnFunc and its child policy are unchanged.
 type spawnWorkerObserver interface {
@@ -3761,10 +3794,16 @@ type daemonCreatorRecords struct {
 	routeAggregate *routeAggregateSupervisor
 }
 
+type supervisorProductDispatchStart func(context.Context, *process.Job, *exec.Cmd,
+	func(*process.ProvisionalProcess) error,
+) (*process.ProvisionalProcess, *os.File, bool, error)
+
 type daemonCreatorOperation struct {
 	id                 uint64
 	task               string
 	generation         int
+	pid                int
+	startedAt          time.Time
 	role               string
 	owner              *process.ProvisionalProcess
 	starting           bool
@@ -3777,14 +3816,40 @@ type daemonCreatorOperation struct {
 	rootErr            error
 	terminal           *process.CreatorTerminalResult
 	terminalErr        error
-	readinessDone      bool
-	readinessErr       error
-	waiterDone         bool
-	waiterErr          error
-	complete           bool
+	// Natural exit and force-stop join this one original terminal operation.
+	// The native owner itself rejects concurrent terminal calls; it does not
+	// join them. This completion cell preserves the sole waiter's exit publish.
+	terminalDone             chan struct{}
+	forceStopRequested       bool
+	removalRetainers         int
+	otherTerminationSelected bool
+	readinessDone            bool
+	readinessErr             error
+	waiterDone               bool
+	waiterErr                error
+	complete                 bool
 
 	routeAggregateStarted chan struct{}
 	routeDescriptorSHA256 string
+	productDispatch       process.ProductDispatchIdentity // exact admitted generation only
+}
+
+// Product receipt data is associated with the existing creator; storage alone
+// does not establish live ownership of a socket or change stopping authority.
+func (r *daemonCreatorRecords) recordProductDispatch(operation *daemonCreatorOperation, generation, rootPID int,
+	identity process.ProductDispatchIdentity,
+) {
+	if r == nil || operation == nil || generation <= 0 || rootPID <= 0 ||
+		identity.PID == 0 || int(identity.PID) == rootPID || identity.NativeBirthFILETIME == 0 {
+		return
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if operation.owner == nil || operation.generation != generation || operation.pid != rootPID ||
+		operation.complete || operation.root.Known || operation.terminal != nil || operation.productDispatch.PID != 0 {
+		return
+	}
+	operation.productDispatch = identity
 }
 
 func (r *daemonCreatorRecords) begin(task string) (*daemonCreatorOperation, error) {
@@ -3910,7 +3975,7 @@ func makeProductionSpawnFnWithWorkers(events *api.SupervisorEventLog, tracker *D
 	return makeProductionSpawnFnWithCreatorRecords(events, tracker, statePath, overlay, overlayPath, crashCh, supervisorCtx, oneAPIInj, strictJobProtection, workers, nil)
 }
 
-func makeProductionSpawnFnWithCreatorRecords(events *api.SupervisorEventLog, tracker *DaemonRuntimeTracker, statePath string, overlay *daemon_env_overlay.Overlay, overlayPath string, crashCh chan<- crashEvent, supervisorCtx context.Context, oneAPIInj *oneAPIInjector, strictJobProtection bool, workers spawnWorkerObserver, creators *daemonCreatorRecords) SpawnFunc {
+func makeProductionSpawnFnWithCreatorRecords(events *api.SupervisorEventLog, tracker *DaemonRuntimeTracker, statePath string, overlay *daemon_env_overlay.Overlay, overlayPath string, crashCh chan<- crashEvent, supervisorCtx context.Context, oneAPIInj *oneAPIInjector, strictJobProtection bool, workers spawnWorkerObserver, creators *daemonCreatorRecords, dispatchStarts ...supervisorProductDispatchStart) SpawnFunc {
 	if supervisorCtx == nil {
 		supervisorCtx = context.Background()
 	}
@@ -4307,6 +4372,12 @@ func makeProductionSpawnFnWithCreatorRecords(events *api.SupervisorEventLog, tra
 			}
 		}()
 
+		var dispatchReader *os.File
+		defer func() {
+			if dispatchReader != nil {
+				_ = dispatchReader.Close()
+			}
+		}()
 		var (
 			pid                int
 			startErr           error
@@ -4315,12 +4386,19 @@ func makeProductionSpawnFnWithCreatorRecords(events *api.SupervisorEventLog, tra
 			startupReceipt     bool
 		)
 		if daemonJob != nil && creators != nil && runtime.GOOS == "windows" {
-			creator, startErr = process.StartProvisionalWithJob(daemonJob, cmd, func(owner *process.ProvisionalProcess) error {
+			retain := func(owner *process.ProvisionalProcess) error {
 				// The callback receives transferred custody: clear the caller's
 				// close alias before registering the very same original owner.
 				handedOff, daemonJob = true, nil
 				return creators.retain(operation, owner)
-			})
+			}
+			matched := false
+			if len(dispatchStarts) > 0 && dispatchStarts[0] != nil {
+				creator, dispatchReader, matched, startErr = dispatchStarts[0](supervisorCtx, daemonJob, cmd, retain)
+			}
+			if !matched {
+				creator, startErr = process.StartProvisionalWithJob(daemonJob, cmd, retain)
+			}
 			if creator != nil {
 				handedOff, daemonJob = true, nil
 			}
@@ -4508,12 +4586,15 @@ func makeProductionSpawnFnWithCreatorRecords(events *api.SupervisorEventLog, tra
 		if creators != nil {
 			creators.mu.Lock()
 			operation.generation = spawnGen
+			operation.pid, operation.startedAt = pid, startedAt
 			creators.mu.Unlock()
 		}
 		if workers != nil {
 			workers.childStarted(cmd.Process) // count both workers before either launch
 		}
-		go func(descriptor api.SupervisorDaemon, generation, childPID int, childStartedAt time.Time) {
+		productReceiptReader := dispatchReader
+		dispatchReader = nil // Transfer pipe custody to the counted readiness goroutine.
+		go func(descriptor api.SupervisorDaemon, generation, childPID int, childStartedAt time.Time, receipt *os.File) {
 			if workers != nil {
 				defer workers.workerDone()
 			}
@@ -4522,8 +4603,16 @@ func makeProductionSpawnFnWithCreatorRecords(events *api.SupervisorEventLog, tra
 				var workerErr error
 				defer creators.finishWorker(operation, true, &workerErr)
 			}
-			observeSupervisorReadiness(supervisorCtx, tracker, events, descriptor, generation, childPID, childStartedAt)
-		}(d, spawnGen, pid, startedAt)
+			if receipt != nil {
+				receiptCtx, cancel := context.WithTimeout(supervisorCtx, 2*time.Second)
+				identity, err := process.ReceiveProductDispatchFrame(receiptCtx, receipt)
+				cancel()
+				if err == nil {
+					creators.recordProductDispatch(operation, generation, childPID, identity)
+				}
+			}
+			observeSupervisorReadiness(supervisorCtx, tracker, events, descriptor, generation, childPID, childStartedAt, creators)
+		}(d, spawnGen, pid, startedAt, productReceiptReader)
 		taskName := d.TaskName
 		spawnedPID := pid
 		// Emit daemon-spawned BEFORE starting the wait goroutine. A
@@ -4578,20 +4667,21 @@ func makeProductionSpawnFnWithCreatorRecords(events *api.SupervisorEventLog, tra
 			}
 			<-spawnLogged
 			var waitErr error
+			var creatorRoot *process.CreatorRootExitSnapshot
 			if creator != nil {
 				root, rootErr := creator.WaitCreatorRoot()
+				creatorRoot = &root
 				waitErr = rootErr
-				var terminal *process.CreatorTerminalResult
-				var terminalErr error
-				if root.Known {
-					terminalCtx, cancel := context.WithTimeout(context.Background(), daemonCreatorTerminalObservationBudget)
-					terminal, terminalErr = creator.CompleteCreatorAfterExit(terminalCtx, true)
-					cancel()
-				} else {
-					terminalErr = errors.New("daemon original root exit is unavailable for terminal policy")
-				}
+				terminalCtx, cancel := context.WithTimeout(context.Background(), daemonCreatorTerminalObservationBudget)
+				_, terminalErr := creators.completeTerminal(terminalCtx, operation, func(ctx context.Context) (*process.CreatorTerminalResult, error) {
+					if !root.Known {
+						return nil, errors.New("daemon original root exit is unavailable for terminal policy")
+					}
+					return creator.CompleteCreatorAfterExit(ctx, true)
+				})
+				cancel()
 				creators.mu.Lock()
-				operation.root, operation.rootErr, operation.terminal, operation.terminalErr = root, rootErr, terminal, terminalErr
+				operation.root, operation.rootErr = root, rootErr
 				creators.mu.Unlock()
 				creators.retireRouteAggregateBinding(operation)
 				workerErr = terminalErr
@@ -4612,11 +4702,7 @@ func makeProductionSpawnFnWithCreatorRecords(events *api.SupervisorEventLog, tra
 			// pid_generation and the operator has zero data on why.
 			// Emitting daemon-exited with pid + exit_code + wait_err
 			// closes that diagnostic gap.
-			exitCode := 0
-			var ee *exec.ExitError
-			if errors.As(waitErr, &ee) {
-				exitCode = ee.ExitCode()
-			}
+			exitCode := daemonWaitExitCode(creatorRoot, waitErr)
 			severity := "info"
 			if waitErr != nil || exitCode != 0 {
 				severity = "warn"

@@ -310,6 +310,10 @@ See also: install, logs, restart, status.`,
 					// the host's Start().
 					WorkingDir:                      spec.Cwd,
 					MCPProtocolCompatibilityProfile: spec.MCPProtocolCompatibilityProfile,
+					// The CBuild self-path launch can drain active tools on EOF.
+					// This selects a wait policy, not executable image identity.
+					DrainOriginalOnEOF: launchCapability == nil && m.Command == "mcphub" && cmdPath != m.Command &&
+						len(childArgs) == 1 && childArgs[0] == "cbuild",
 				})
 				if err != nil {
 					return fmt.Errorf("NewStdioHost: %w", err)

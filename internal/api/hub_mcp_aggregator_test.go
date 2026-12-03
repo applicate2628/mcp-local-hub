@@ -84,6 +84,22 @@ type stubDaemon struct {
 	lastCallBody []byte
 }
 
+type mcpFixtureRequestID struct{}
+
+// A stub that intends to answer this request must echo its exact raw ID.
+func writeMatchingMCPFixtureReply(t *testing.T, w http.ResponseWriter, r *http.Request, payload string) {
+	t.Helper()
+	if strings.Contains(payload, "__fixture_request_id__") {
+		id, _ := r.Context().Value(mcpFixtureRequestID{}).(json.RawMessage)
+		if len(id) == 0 {
+			t.Error("MCP fixture cannot reply without the request ID")
+			return
+		}
+		payload = strings.Replace(payload, "__fixture_request_id__", string(id), 1)
+	}
+	_, _ = io.WriteString(w, payload)
+}
+
 func newStubDaemon(t *testing.T, sessionID string) *stubDaemon {
 	t.Helper()
 	sd := &stubDaemon{sessionID: sessionID}
@@ -102,6 +118,11 @@ func newStubDaemon(t *testing.T, sessionID string) *stubDaemon {
 			return
 		}
 		body, _ := readAllBody(r)
+		var request struct {
+			ID json.RawMessage `json:"id"`
+		}
+		_ = json.Unmarshal(body, &request)
+		r = r.WithContext(context.WithValue(r.Context(), mcpFixtureRequestID{}, request.ID))
 		method := peekMethod(body)
 		switch method {
 		case "initialize":
@@ -128,7 +149,7 @@ func newStubDaemon(t *testing.T, sessionID string) *stubDaemon {
 			}
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusOK)
-			_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"read","description":"d1"},{"name":"write","description":"d2"}]}}`))
+			writeMatchingMCPFixtureReply(t, w, r, `{"jsonrpc":"2.0","id":__fixture_request_id__,"result":{"tools":[{"name":"read","description":"d1"},{"name":"write","description":"d2"}]}}`)
 		case "tools/call":
 			sd.callCount.Add(1)
 			sd.bodyMu.Lock()
@@ -1389,7 +1410,7 @@ func TestAggregateToolsListUsesLiveResolverSnapshotForHiddenTools(t *testing.T) 
 		publishOrdinaryHubTestSnapshot(republished)
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"read","description":"must stay hidden"}]}}`))
+		writeMatchingMCPFixtureReply(t, w, r, `{"jsonrpc":"2.0","id":__fixture_request_id__,"result":{"tools":[{"name":"read","description":"must stay hidden"}]}}`)
 	}
 
 	sess := &hubSession{
@@ -1624,15 +1645,15 @@ func TestAggregateToolsListMixedHiddenAndCollisionNotAllToolsHidden(t *testing.T
 	refA := canonicalDaemonRef{Server: "srv1", Daemon: "daemon-a", Port: dA.port}
 	refB := canonicalDaemonRef{Server: "srv1", Daemon: "daemon-b", Port: dB.port}
 
-	dA.onList = func(w http.ResponseWriter, _ *http.Request) {
+	dA.onList = func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"collide","description":"a"},{"name":"hideme","description":"hidden"}]}}`))
+		writeMatchingMCPFixtureReply(t, w, r, `{"jsonrpc":"2.0","id":__fixture_request_id__,"result":{"tools":[{"name":"collide","description":"a"},{"name":"hideme","description":"hidden"}]}}`)
 	}
-	dB.onList = func(w http.ResponseWriter, _ *http.Request) {
+	dB.onList = func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"collide","description":"b"}]}}`))
+		writeMatchingMCPFixtureReply(t, w, r, `{"jsonrpc":"2.0","id":__fixture_request_id__,"result":{"tools":[{"name":"collide","description":"b"}]}}`)
 	}
 
 	snap := &ResolverSnapshot{
@@ -1704,12 +1725,12 @@ func TestAggregateToolsListFailedFanoutWithHiddenNotAllToolsHidden(t *testing.T)
 	refA := canonicalDaemonRef{Server: "srv1", Daemon: "daemon-a", Port: dA.port}
 	refB := canonicalDaemonRef{Server: "srv2", Daemon: "daemon-b", Port: dB.port}
 
-	dA.onList = func(w http.ResponseWriter, _ *http.Request) {
+	dA.onList = func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"hideme","description":"hidden"}]}}`))
+		writeMatchingMCPFixtureReply(t, w, r, `{"jsonrpc":"2.0","id":__fixture_request_id__,"result":{"tools":[{"name":"hideme","description":"hidden"}]}}`)
 	}
-	dB.onList = func(w http.ResponseWriter, _ *http.Request) {
+	dB.onList = func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusServiceUnavailable) // tools/list FAILS
 	}
 
@@ -1922,7 +1943,7 @@ func TestAggregateToolsCallMovedWithCachedFreshSessionDispatches(t *testing.T) {
 		}
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":"daemon","result":{"content":[{"type":"text","text":"called=read"}]}}`))
+		writeMatchingMCPFixtureReply(t, w, r, `{"jsonrpc":"2.0","id":__fixture_request_id__,"result":{"content":[{"type":"text","text":"called=read"}]}}`)
 	}
 
 	sess := sessionWithParticipants(t, oldDaemon)
@@ -2968,14 +2989,14 @@ func TestAggregateToolsListDeterministicOrdering(t *testing.T) {
 		time.Sleep(time.Duration(time.Now().UnixNano()%5) * time.Millisecond)
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"zeta","description":"d1-zeta"}]}}`))
+		writeMatchingMCPFixtureReply(t, w, r, `{"jsonrpc":"2.0","id":__fixture_request_id__,"result":{"tools":[{"name":"zeta","description":"d1-zeta"}]}}`)
 	}
 	d2 := newStubDaemon(t, "d2-sid")
 	d2.onList = func(w http.ResponseWriter, r *http.Request) {
 		time.Sleep(time.Duration(time.Now().UnixNano()%5) * time.Millisecond)
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"alpha","description":"d2-alpha"}]}}`))
+		writeMatchingMCPFixtureReply(t, w, r, `{"jsonrpc":"2.0","id":__fixture_request_id__,"result":{"tools":[{"name":"alpha","description":"d2-alpha"}]}}`)
 	}
 
 	// Sessions: srv1 → d1, srv2 → d2. The exposed names will be
@@ -3043,8 +3064,8 @@ func TestAggregateToolsListDeterministicOrdering(t *testing.T) {
 // drops to 0 (r6 P1 closure) when every daemon fails the parse.
 func TestAggregateToolsListRejectsMalformedDaemonResponse(t *testing.T) {
 	cases := map[string]string{
-		"missing-result-tools": `{"jsonrpc":"2.0","id":2,"result":{}}`,
-		"missing-result":       `{"jsonrpc":"2.0","id":2}`,
+		"missing-result-tools": `{"jsonrpc":"2.0","id":__fixture_request_id__,"result":{}}`,
+		"missing-result":       `{"jsonrpc":"2.0","id":__fixture_request_id__}`,
 	}
 	for name, daemonBody := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -3052,7 +3073,7 @@ func TestAggregateToolsListRejectsMalformedDaemonResponse(t *testing.T) {
 			d1.onList = func(w http.ResponseWriter, r *http.Request) {
 				w.Header().Set("Content-Type", "application/json")
 				w.WriteHeader(http.StatusOK)
-				_, _ = w.Write([]byte(daemonBody))
+				writeMatchingMCPFixtureReply(t, w, r, daemonBody)
 			}
 
 			sess := sessionWithParticipants(t, d1)
@@ -3126,7 +3147,7 @@ func TestNegotiatedProtocolVersionPropagates(t *testing.T) {
 		w.Header().Set("Mcp-Session-Id", "d1-sid")
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"` + negotiatedProto + `","capabilities":{},"serverInfo":{"name":"stub","version":"1"}}}`))
+		writeMatchingMCPFixtureReply(t, w, r, `{"jsonrpc":"2.0","id":__fixture_request_id__,"result":{"protocolVersion":"`+negotiatedProto+`","capabilities":{},"serverInfo":{"name":"stub","version":"1"}}}`)
 	}
 	d1.onList = func(w http.ResponseWriter, r *http.Request) {
 		hdrMu.Lock()
@@ -3134,7 +3155,7 @@ func TestNegotiatedProtocolVersionPropagates(t *testing.T) {
 		hdrMu.Unlock()
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"read"}]}}`))
+		writeMatchingMCPFixtureReply(t, w, r, `{"jsonrpc":"2.0","id":__fixture_request_id__,"result":{"tools":[{"name":"read"}]}}`)
 	}
 	d1.onCall = func(w http.ResponseWriter, r *http.Request) {
 		hdrMu.Lock()
@@ -3261,7 +3282,7 @@ func TestAggregateToolsListIntraDaemonDuplicateNotCollision(t *testing.T) {
 	d1.onList = func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"read","description":"first"},{"name":"read","description":"second"}]}}`))
+		writeMatchingMCPFixtureReply(t, w, r, `{"jsonrpc":"2.0","id":__fixture_request_id__,"result":{"tools":[{"name":"read","description":"first"},{"name":"read","description":"second"}]}}`)
 	}
 
 	sess := sessionWithParticipants(t, d1)
@@ -3350,13 +3371,13 @@ func TestAggregateToolsListNamespaceCollision(t *testing.T) {
 	d1.onList = func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"read","description":"d1-read"},{"name":"write","description":"d1-write"}]}}`))
+		writeMatchingMCPFixtureReply(t, w, r, `{"jsonrpc":"2.0","id":__fixture_request_id__,"result":{"tools":[{"name":"read","description":"d1-read"},{"name":"write","description":"d1-write"}]}}`)
 	}
 	d2 := newStubDaemon(t, "d2-sid")
 	d2.onList = func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"read","description":"d2-read"},{"name":"format","description":"d2-format"}]}}`))
+		writeMatchingMCPFixtureReply(t, w, r, `{"jsonrpc":"2.0","id":__fixture_request_id__,"result":{"tools":[{"name":"read","description":"d2-read"},{"name":"format","description":"d2-format"}]}}`)
 	}
 
 	// Both daemons must report Server="srv1". sessionWithParticipants
@@ -3554,7 +3575,7 @@ func TestPostInitializeRejectsMissingResultEnvelope(t *testing.T) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
 		// No `result` field, no `error` field — protocol violation.
-		_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":1}`))
+		writeMatchingMCPFixtureReply(t, w, r, `{"jsonrpc":"2.0","id":__fixture_request_id__}`)
 	}
 
 	sess := sessionWithParticipants(t, d1)
@@ -4183,7 +4204,7 @@ func TestSelfHealRetryInFlightCancellationUsesReplacementPort(t *testing.T) {
 		<-releaseCall
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":"retry","result":{"content":[{"type":"text","text":"ok"}]}}`))
+		writeMatchingMCPFixtureReply(t, w, r, `{"jsonrpc":"2.0","id":__fixture_request_id__,"result":{"content":[{"type":"text","text":"ok"}]}}`)
 	}
 	d2.onNotify = func(w http.ResponseWriter, r *http.Request, body []byte) {
 		if peekMethod(body) == "notifications/cancelled" {
@@ -4325,7 +4346,7 @@ func TestAggregateToolsCall_ProactiveReinitDeletesSessionWhenInitializedFails(t 
 		}
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-11-25","capabilities":{"tools":{}},"serverInfo":{"name":"stub","version":"1"}}}`))
+		writeMatchingMCPFixtureReply(t, w, r, `{"jsonrpc":"2.0","id":__fixture_request_id__,"result":{"protocolVersion":"2025-11-25","capabilities":{"tools":{}},"serverInfo":{"name":"stub","version":"1"}}}`)
 	}
 	d1.onNotify = func(w http.ResponseWriter, r *http.Request, body []byte) {
 		if d1.notifyCount.Load() >= 2 {
@@ -4354,7 +4375,7 @@ func TestAggregateToolsCall_ProactiveReinitDeletesSessionWhenInitializedFails(t 
 		callMu.Unlock()
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":"daemon","result":{"content":[{"type":"text","text":"called=read"}]}}`))
+		writeMatchingMCPFixtureReply(t, w, r, `{"jsonrpc":"2.0","id":__fixture_request_id__,"result":{"content":[{"type":"text","text":"called=read"}]}}`)
 	}
 
 	sess := sessionWithParticipants(t, d1)
@@ -4558,12 +4579,12 @@ func TestPostToolsListDrainsPaginatedDaemon(t *testing.T) {
 		w.WriteHeader(http.StatusOK)
 		switch env.Params.Cursor {
 		case "":
-			_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"p1a"},{"name":"p1b"}],"nextCursor":"c1"}}`))
+			writeMatchingMCPFixtureReply(t, w, r, `{"jsonrpc":"2.0","id":__fixture_request_id__,"result":{"tools":[{"name":"p1a"},{"name":"p1b"}],"nextCursor":"c1"}}`)
 		case "c1":
-			_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"p2a"},{"name":"p2b"}]}}`))
+			writeMatchingMCPFixtureReply(t, w, r, `{"jsonrpc":"2.0","id":__fixture_request_id__,"result":{"tools":[{"name":"p2a"},{"name":"p2b"}]}}`)
 		default:
 			t.Errorf("unexpected cursor %q", env.Params.Cursor)
-			_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":2,"result":{"tools":[]}}`))
+			writeMatchingMCPFixtureReply(t, w, r, `{"jsonrpc":"2.0","id":__fixture_request_id__,"result":{"tools":[]}}`)
 		}
 	}
 	ref := canonicalDaemonRef{Server: "stub", Daemon: "default", Port: sd.port}
@@ -4603,7 +4624,7 @@ func TestPostToolsListRepeatedCursorRejected(t *testing.T) {
 	sd.onList = func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"x"}],"nextCursor":"always"}}`))
+		writeMatchingMCPFixtureReply(t, w, r, `{"jsonrpc":"2.0","id":__fixture_request_id__,"result":{"tools":[{"name":"x"}],"nextCursor":"always"}}`)
 	}
 	ref := canonicalDaemonRef{Server: "stub", Daemon: "default", Port: sd.port}
 	_, err := postToolsList(context.Background(), ordinaryListTargetForTest(t, ref), "loop-sid", "2025-11-25")
@@ -4639,7 +4660,7 @@ func TestPostToolsListCumulativeByteCapRejected(t *testing.T) {
 		// distinct cursors each page so the repeated-cursor guard does NOT fire —
 		// the byte budget is what must stop this.
 		page++
-		_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"` + big + `"}],"nextCursor":"c` + string(rune('0'+page)) + `"}}`))
+		writeMatchingMCPFixtureReply(t, w, r, `{"jsonrpc":"2.0","id":__fixture_request_id__,"result":{"tools":[{"name":"`+big+`"}],"nextCursor":"c`+string(rune('0'+page))+`"}}`)
 	}
 	ref := canonicalDaemonRef{Server: "stub", Daemon: "default", Port: sd.port}
 	_, err := postToolsList(context.Background(), ordinaryListTargetForTest(t, ref), "bytes-sid", "2025-11-25")
@@ -4680,10 +4701,10 @@ func TestPostToolsListEmptyStringCursorContinues(t *testing.T) {
 		w.WriteHeader(http.StatusOK)
 		if env.Params == nil {
 			// page 1: present-but-empty nextCursor — must continue, not stop.
-			_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"a"}],"nextCursor":""}}`))
+			writeMatchingMCPFixtureReply(t, w, r, `{"jsonrpc":"2.0","id":__fixture_request_id__,"result":{"tools":[{"name":"a"}],"nextCursor":""}}`)
 		} else {
 			// page 2 (cursor ""): final page, nextCursor ABSENT.
-			_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"b"}]}}`))
+			writeMatchingMCPFixtureReply(t, w, r, `{"jsonrpc":"2.0","id":__fixture_request_id__,"result":{"tools":[{"name":"b"}]}}`)
 		}
 	}
 	ref := canonicalDaemonRef{Server: "stub", Daemon: "default", Port: sd.port}
@@ -4718,7 +4739,7 @@ func TestPostToolsListLargeCursorCapped(t *testing.T) {
 		page++
 		// empty tools, but a large UNIQUE cursor (~400+ bytes) each page.
 		bigCursor := strings.Repeat("z", 400) + string(rune('0'+page))
-		_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":2,"result":{"tools":[],"nextCursor":"` + bigCursor + `"}}`))
+		writeMatchingMCPFixtureReply(t, w, r, `{"jsonrpc":"2.0","id":__fixture_request_id__,"result":{"tools":[],"nextCursor":"`+bigCursor+`"}}`)
 	}
 	ref := canonicalDaemonRef{Server: "stub", Daemon: "default", Port: sd.port}
 	_, err := postToolsList(context.Background(), ordinaryListTargetForTest(t, ref), "bigcursor-sid", "2025-11-25")
@@ -4749,7 +4770,7 @@ func TestPostToolsListSSEFramingCharged(t *testing.T) {
 		// framing were NOT charged, the drain would continue and hit the
 		// repeated-cursor guard instead — so asserting the byte-cap error proves
 		// the framing is counted.
-		_, _ = w.Write([]byte(": " + padding + "\ndata: {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"tools\":[{\"name\":\"a\"}],\"nextCursor\":\"c1\"}}\n\n"))
+		writeMatchingMCPFixtureReply(t, w, r, ": "+padding+"\ndata: {\"jsonrpc\":\"2.0\",\"id\":__fixture_request_id__,\"result\":{\"tools\":[{\"name\":\"a\"}],\"nextCursor\":\"c1\"}}\n\n")
 	}
 	ref := canonicalDaemonRef{Server: "stub", Daemon: "default", Port: sd.port}
 	_, err := postToolsList(context.Background(), ordinaryListTargetForTest(t, ref), "sse-sid", "2025-11-25")

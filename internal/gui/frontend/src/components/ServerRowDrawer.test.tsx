@@ -133,7 +133,7 @@ describe("ServerRowDrawer (Flowbite Drawer)", () => {
     expect(screen.queryByTestId("server-row-drawer")).toBeNull();
   });
 
-  it("Restart posts to /api/servers/<name>/restart and shows a success message", async () => {
+  it("Restart posts and does not claim an empty result was a restart", async () => {
     const fetchSpy = vi
       .spyOn(globalThis, "fetch")
       .mockResolvedValue(new Response(JSON.stringify({ restart_results: [] }), { status: 200 }));
@@ -141,10 +141,31 @@ describe("ServerRowDrawer (Flowbite Drawer)", () => {
     fireEvent.click(screen.getByTestId("server-row-drawer-restart"));
     await waitFor(() => {
       const msg = screen.getByTestId("server-row-drawer-action-msg");
-      expect(msg.textContent).toContain("Restarted memory");
+      expect(msg.textContent).toContain("No restart outcome was reported.");
     });
     expect(fetchSpy).toHaveBeenCalledWith("/api/servers/memory/restart", { method: "POST" });
     fetchSpy.mockRestore();
+  });
+
+  it("distinguishes submitted and unknown restart rows", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({
+      restart_results: [
+        { task_name: "legacy", error: "", start_requested: true },
+        { task_name: "older", error: "" },
+      ],
+    }), { status: 200 }));
+    try {
+      render(<ServerRowDrawer serverName="memory" daemons={[RUNNING_ROW]} onClose={() => {}} />);
+      fireEvent.click(screen.getByTestId("server-row-drawer-restart"));
+      await waitFor(() => {
+        const text = screen.getByTestId("server-row-drawer-action-msg").textContent;
+        expect(text).toContain("Scheduler start requests accepted for 1 daemon(s); startup unverified.");
+        expect(text).toContain("Restart completion was not verified for 1 daemon(s).");
+        expect(text).not.toContain("Restarted memory");
+      });
+    } finally {
+      fetchSpy.mockRestore();
+    }
   });
 
   it("Stop posts to /api/servers/<name>/stop", async () => {

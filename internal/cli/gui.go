@@ -1185,9 +1185,7 @@ func startGuiServerWithStartup(cmd *cobra.Command, ctx context.Context, stop con
 			}
 			return api.SerenaIdleShutdownThreshold(v)
 		},
-		func(taskName string, now time.Time) (bool, error) {
-			return guiAPI.WriteSerenaIdleStopResult(taskName, now)
-		},
+		guiAPI.WriteSerenaIdleStopResult,
 		func(ctx context.Context, admittedTick func() int) (int, error) {
 			stopped := 0
 			err := guiAPI.WithClientRoutingAuthorityLease(ctx, api.StableGUICompatibility(), func(api.ClientRoutingTarget) error {
@@ -1656,13 +1654,9 @@ func startGuiServerWithStartup(cmd *cobra.Command, ctx context.Context, stop con
 		return trayReportErr
 	})
 
-	// Auto-cleanup ticker: every 5 min, POST to the GUI's own
-	// /api/cleanup/orphans with {apply:true} so orphan
-	// mcp-language-server processes left behind by un-migrated
-	// agent direct-stdio don't accumulate. Opt out by setting
-	// MCPHUB_DISABLE_AUTO_CLEANUP=1. Runs as a sibling goroutine
-	// to the tray loop (NOT inside it) so the ticker fires even
-	// when --no-tray suppresses the tray.
+	// Preview possible orphan MCP servers every five minutes without
+	// stopping any processes. The tick runs even when --no-tray is set;
+	// MCPHUB_DISABLE_AUTO_CLEANUP=1 disables it.
 	go runAutoCleanupTicker(ctx, int(s.Port()))
 
 	return <-errCh

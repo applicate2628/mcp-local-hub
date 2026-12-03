@@ -47,7 +47,7 @@ type DaemonStatus struct {
 	ReadinessFailure *ReadinessFailureV1 `json:"readiness_failure,omitempty"`
 	Port             int                 `json:"port"`
 	LastResult       int32               `json:"last_result"`
-	NextRun          string              `json:"next_run"` // backend-specific text (e.g. "Sunday, April 19, 2026 3:00:00 AM" on Windows; "N/A" when no trigger)
+	NextRun          string              `json:"next_run"` // Windows: observed local yyyy-MM-ddTHH:mm:ss.fffffff; empty means observed no calendar forecast; legacy backends may use N/A
 	PID              int                 `json:"pid,omitempty"`
 	RAMBytes         uint64              `json:"ram_bytes,omitempty"`
 	UptimeSec        int64               `json:"uptime_sec,omitempty"`
@@ -64,10 +64,10 @@ type DaemonStatus struct {
 	// (P2 surface-orphan-PID-through-status-clients).
 	OrphanPID int `json:"orphan_pid,omitempty"`
 
-	// StalePID is the wedged PID of a port-stale running daemon the
-	// supervisor is terminate-restarting (state "Restarting"). Diagnostic
-	// only via `mcphub status --json`; zero (omitted) on the happy path.
-	// Sourced from the supervisor IPC status response (deep-sec #268 Reg-F1).
+	// StalePID is the former current PID of a running entry whose status
+	// liveness check returned a negative observation. It explains the legacy
+	// "Restarting" projection; it does not confirm restart or process exit.
+	// Zero is omitted from public status JSON.
 	StalePID int `json:"stale_pid,omitempty"`
 
 	// JobProtection records the per-spawn Windows Job Object

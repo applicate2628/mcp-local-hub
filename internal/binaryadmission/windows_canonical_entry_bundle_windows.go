@@ -263,15 +263,35 @@ func (o *WindowsCanonicalEntryDispatchSetV2) VerifyOriginalProductProcessHandle(
 // VerifyCurrentProductProcessPath compares the retained current file with the
 // running handle's reported image path. It does not read the mapped image.
 func (o *WindowsCanonicalEntryDispatchSetV2) VerifyCurrentProductProcessPath(ctx context.Context, borrowedProcessHandle uintptr) error {
+	return o.verifyCurrentProcessPath(ctx, borrowedProcessHandle, false)
+}
+
+// VerifyCurrentLauncherProcessPath compares the retained Launcher file with the
+// image path reported by the borrowed original process handle. It does not read
+// the mapped image or take ownership of the process handle.
+func (o *WindowsCanonicalEntryDispatchSetV2) VerifyCurrentLauncherProcessPath(ctx context.Context, borrowedProcessHandle uintptr) error {
+	return o.verifyCurrentProcessPath(ctx, borrowedProcessHandle, true)
+}
+
+func (o *WindowsCanonicalEntryDispatchSetV2) verifyCurrentProcessPath(ctx context.Context, borrowedProcessHandle uintptr, launcher bool) error {
 	if o == nil || ctx == nil {
 		return errors.New("missing current canonical entry owner or operation context")
 	}
 	o.mu.Lock()
 	defer o.mu.Unlock()
 	if err := o.verifyLocked(ctx); err != nil {
+		if launcher {
+			return errors.Join(errors.New("current canonical Launcher owner verification failed"), ctx.Err())
+		}
 		return err
 	}
-	return errors.Join(verifyCanonicalEntryOriginalProductProcessHandle(o.product, borrowedProcessHandle, nil), ctx.Err())
+	if !launcher {
+		return errors.Join(verifyCanonicalEntryOriginalProductProcessHandle(o.product, borrowedProcessHandle, nil), ctx.Err())
+	}
+	if err := verifyCanonicalEntryOriginalProductProcessHandle(o.entry, borrowedProcessHandle, nil); err != nil {
+		return errors.Join(errors.New("actual original process image did not prove retained Launcher"), ctx.Err())
+	}
+	return ctx.Err()
 }
 
 type ProductProcessImageObservation struct {

@@ -55,23 +55,30 @@ See also: stop, status, logs, supervise.`,
 			if err != nil {
 				return err
 			}
-			anyFail := false
-			for _, r := range results {
-				if r.Err != "" {
-					anyFail = true
-					fmt.Fprintf(cmd.OutOrStderr(), "✗ %s: %s\n", r.TaskName, r.Err)
-				} else {
-					fmt.Fprintf(cmd.OutOrStdout(), "✓ Restarted %s\n", r.TaskName)
-				}
-			}
-			if anyFail {
-				return fmt.Errorf("one or more daemons failed to restart")
-			}
-			return nil
+			return writeRestartResults(cmd, results)
 		},
 	}
 	c.Flags().StringVar(&server, "server", "", "restart only daemons for this server")
 	c.Flags().StringVar(&daemonFilter, "daemon", "", "daemon name within the server manifest")
 	c.Flags().BoolVar(&all, "all", false, "restart all mcp-local-hub daemons")
 	return c
+}
+
+func writeRestartResults(cmd *cobra.Command, results []api.RestartResult) error {
+	anyFail := false
+	for _, r := range results {
+		switch {
+		case r.Err != "":
+			anyFail = true
+			fmt.Fprintf(cmd.OutOrStderr(), "\u2717 %s: %s\n", r.TaskName, r.Err)
+		case r.StartRequested:
+			fmt.Fprintf(cmd.OutOrStdout(), "\u2713 Start request submitted: %s\n", r.TaskName)
+		default:
+			fmt.Fprintf(cmd.OutOrStdout(), "\u2713 Restart request completed; startup not verified: %s\n", r.TaskName)
+		}
+	}
+	if anyFail {
+		return fmt.Errorf("one or more daemons failed to restart")
+	}
+	return nil
 }

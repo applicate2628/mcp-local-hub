@@ -25,6 +25,7 @@ export function useSettingsSnapshot(): SettingsSnapshot {
       if (myGen !== generation.current) return;
       hasOkRef.current = true;
       setState({ status: "ok", data, error: null });
+      return data;
     } catch (e) {
       if (myGen !== generation.current) return;
       // Codex PR #20 r4 P2: preserve last-good data on refresh failure.

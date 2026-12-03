@@ -170,14 +170,14 @@ func nativeIsolatedStdio(t *testing.T, mode string, slots int) (*IsolatedStdioSe
 		MaxRequestIDs: 16, MaxIDBytes: 32, Startup: 4 * time.Second,
 		Operation: 2 * time.Second, Idle: 10 * time.Second,
 		Teardown: 4 * time.Second, EOFGrace: 500 * time.Millisecond,
-	}, func(r *http.Request) IsolatedStdioRole {
+	}, func(r *http.Request) IsolatedStdioAuthorization {
 		switch r.Header.Get("X-Owned-Fixture-Grant") {
 		case "hub":
-			return IsolatedStdioHub
+			return IsolatedStdioAuthorization{Role: IsolatedStdioHub, Session: ctx}
 		case "discovery":
-			return IsolatedStdioDiscovery
+			return IsolatedStdioAuthorization{Role: IsolatedStdioDiscovery, Session: ctx}
 		default:
-			return IsolatedStdioDenied
+			return IsolatedStdioAuthorization{}
 		}
 	})
 	if err != nil {
@@ -294,6 +294,81 @@ func TestOwnedIsolatedStdioSessionStateAndStderr(t *testing.T) {
 	if strings.Contains(logged, "synth") || !strings.Contains(logged, "stderr_bytes=2097152 stderr_eof=true") {
 		t.Fatalf("wrong private diagnostics: %q", logged)
 	}
+}
+
+func TestOwnedIsolatedStdioBindsSameRoleToOriginalFrontLifetime(t *testing.T) {
+	p, _ := nativeIsolatedStdio(t, "cooperative", 2)
+	a, cancelA := context.WithCancel(context.Background())
+	b, cancelB := context.WithCancel(context.Background())
+	defer cancelA()
+	defer cancelB()
+	p.authorize = func(r *http.Request) IsolatedStdioAuthorization {
+		switch r.Header.Get("X-Owned-Fixture-Grant") {
+		case "client-a":
+			return IsolatedStdioAuthorization{Role: IsolatedStdioHub, Session: a}
+		case "client-b":
+			return IsolatedStdioAuthorization{Role: IsolatedStdioHub, Session: b}
+		default:
+			return IsolatedStdioAuthorization{}
+		}
+	}
+	aSID := ownedIsolatedInit(t, p, "client-a")
+	bSID := ownedIsolatedInit(t, p, "client-b")
+	if got := ownedIsolatedRequest(p, http.MethodPost, "client-b", aSID, `{"jsonrpc":"2.0","id":2,"method":"tools/list"}`); got.Code != http.StatusNotFound {
+		t.Fatalf("same-role cross-front SID was accepted: %d", got.Code)
+	}
+	aOriginal, bOriginal := p.RetirementForSession(a), p.RetirementForSession(b)
+	aBySID, bBySID := p.Retirement(aSID), p.Retirement(bSID)
+	if aOriginal == nil || bOriginal == nil || aBySID == nil || bBySID == nil ||
+		aOriginal.s != aBySID.s || bOriginal.s != bBySID.s ||
+		aOriginal.s == bOriginal.s {
+		t.Fatal("missing distinct native holders for the original fronts")
+	}
+	liveOriginal := func(label string, holder *IsolatedStdioRetirement) process.ContainedRootIdentity {
+		t.Helper()
+		identity, wait, ok := holder.s.host.NativeExit()
+		if !ok || !identity.Known || identity.PID <= 0 || identity.NativeBirthFILETIME == 0 || wait.Known || wait.Error != nil {
+			t.Fatalf("%s original is not an observed live generation: identity=%+v wait=%+v", label, identity, wait)
+		}
+		return identity
+	}
+	aIdentity := liveOriginal("A before close", aOriginal)
+	bIdentity := liveOriginal("B before A closes", bOriginal)
+	if aIdentity.PID == bIdentity.PID {
+		t.Fatal("the two live fronts unexpectedly share a provider process")
+	}
+	if got := ownedIsolatedRequest(p, http.MethodPost, "client-b", bSID, `{"jsonrpc":"2.0","id":2,"method":"tools/call"}`); got.Code != http.StatusOK || !strings.Contains(got.Body.String(), `"count":1`) {
+		t.Fatalf("B did not establish its own state: %d %s", got.Code, got.Body.String())
+	}
+	natural := func(label string, holder *IsolatedStdioRetirement, want process.ContainedRootIdentity) {
+		t.Helper()
+		ctx, release := context.WithTimeout(context.Background(), 5*time.Second)
+		defer release()
+		settled, err := holder.Await(ctx)
+		if err != nil || settled.NoNativeAttempt || !settled.Complete() || settled.OriginalIdentity != want ||
+			!settled.RootWait.Known || settled.RootWait.ExitCode != 0 || settled.RootWait.Error != nil ||
+			!settled.PrivateStderrEOF || settled.PrivateStderrReadFailed || settled.StdoutReadFailed || settled.StdoutProtocolInvalid {
+			t.Fatalf("%s original did not exit naturally with both streams settled: %+v / %v", label, settled, err)
+		}
+		native := settled.NativeSettlement.Snapshot()
+		if native.RootIdentity != want || native.NoChildKnown || !native.RootWaitKnown || native.RootExitCode != 0 ||
+			!native.AccountingKnown || !native.MembersExited || native.FinalActive != 0 || native.TerminalAction != "not-requested" {
+			t.Fatalf("%s original Job did not settle to observed zero without force: %+v", label, native)
+		}
+	}
+	cancelA()
+	natural("A", aOriginal, aIdentity)
+	if got := ownedIsolatedRequest(p, http.MethodPost, "client-a", "", privateInitFixture); got.Code != http.StatusForbidden {
+		t.Fatalf("revoked original front admitted a late initialize: %d", got.Code)
+	}
+	if got := ownedIsolatedRequest(p, http.MethodPost, "client-b", bSID, `{"jsonrpc":"2.0","id":3,"method":"tools/call"}`); got.Code != http.StatusOK || !strings.Contains(got.Body.String(), `"count":2`) {
+		t.Fatalf("A cancellation affected the live B state: %d %s", got.Code, got.Body.String())
+	}
+	if got := p.RetirementForSession(b); got == nil || got.s != bOriginal.s || liveOriginal("B after A closes", got) != bIdentity {
+		t.Fatal("B changed its original generation after A closed")
+	}
+	cancelB()
+	natural("B", bOriginal, bIdentity)
 }
 
 func TestOwnedIsolatedStdioInitializeIDIsSessionScoped(t *testing.T) {

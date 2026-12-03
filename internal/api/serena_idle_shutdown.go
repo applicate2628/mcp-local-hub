@@ -91,18 +91,18 @@ func SerenaIdleShutdownThreshold(settingValue string) (time.Duration, bool) {
 //
 // `now` is the evaluation clock (injected for tests); production passes
 // time.Now().UTC(). IsActiveStop(now) classifies the idle stop as ACTIVE (it
-// never TTL-expires), so the entry is SET when no operator stop blocks it.
+// never TTL-expires). An existing active idle directive is retained unchanged.
 func (a *API) WriteSerenaIdleStop(taskName string, now time.Time) error {
 	_, err := a.WriteSerenaIdleStopResult(taskName, now)
 	return err
 }
 
-func (a *API) WriteSerenaIdleStopResult(taskName string, now time.Time) (bool, error) {
-	return a.WriteStopIntentIdleGuardedResult(taskName, DaemonIntent{
+func (a *API) WriteSerenaIdleStopResult(taskName string, now time.Time) (SerenaIdleStopOutcome, error) {
+	return a.writeStopIntentIdleGuarded(taskName, DaemonIntent{
 		Desired:   IntentDesiredStopped,
 		Reason:    IntentReasonIdle,
 		UpdatedAt: now.UTC(),
-	}, "serena-idle-sweeper", now)
+	}, "serena-idle-sweeper", now, true)
 }
 
 // serenaWakeReconcileFn is the seam over DialSupervisorIPCReconcile used by

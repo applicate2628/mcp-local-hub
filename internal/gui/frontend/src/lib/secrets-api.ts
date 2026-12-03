@@ -1,5 +1,10 @@
 // internal/gui/frontend/src/lib/secrets-api.ts
 
+import { decodeRestartResults } from "./restart-outcome";
+import type { RestartResult } from "./restart-outcome";
+export { decodeRestartResults, restartOutcomeText } from "./restart-outcome";
+export type { RestartResult } from "./restart-outcome";
+
 // "access_denied" (P2.1): the vault files exist and are intact, but the
 // fail-closed read-hardening refused them because of a broadened DACL /
 // wrong owner (the corp/sandbox %LOCALAPPDATA% case). This is a remediable
@@ -33,11 +38,6 @@ export interface SecretsEnvelope {
   // internal/api/secrets.go) is the sole author of this actionable guidance;
   // AccessDeniedView renders it verbatim instead of re-authoring its own copy.
   remediation?: string;
-}
-
-export interface RestartResult {
-  task_name: string;
-  error: string;
 }
 
 export interface SecretsRotateResult {
@@ -185,24 +185,24 @@ export async function rotateSecret(name: string, value: string, restart: boolean
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ value, restart }),
   });
-  const body = await parseJSONBody(resp);
+  const body = (await parseJSONBody(resp)) ?? {};
   // 200 + 207: success (with or without per-task restart failures).
-  if (resp.status === 200 || resp.status === 207) return body as SecretsRotateResult;
+  if (resp.status === 200 || resp.status === 207) return { ...body, restart_results: decodeRestartResults(body.restart_results, resp.status === 207) };
   // 500 RESTART_FAILED with vault_updated:true is a committed-vault +
   // orchestration-aborted path (memo §5.4). The vault is already
   // updated; the modal should close so the UI's banner can render the
   // partial state with retry. Throwing here would keep the modal open
   // and prompt the user to re-rotate, double-writing the new value.
   if (resp.status === 500 && body.vault_updated === true && body.code === "RESTART_FAILED") {
-    return body as SecretsRotateResult;
+    return { ...body, restart_results: decodeRestartResults(body.restart_results) };
   }
   throw makeAPIError(resp.status, body.code, body.error ?? `rotate failed: ${resp.status}`, body);
 }
 
 export async function restartSecret(name: string): Promise<{ restart_results: RestartResult[] }> {
   const resp = await fetch(`/api/secrets/${encodeURIComponent(name)}/restart`, { method: "POST" });
-  const body = await parseJSONBody(resp);
-  if (resp.status === 200 || resp.status === 207) return body as { restart_results: RestartResult[] };
+  const body = (await parseJSONBody(resp)) ?? {};
+  if (resp.status === 200 || resp.status === 207) return { ...body, restart_results: decodeRestartResults(body.restart_results, resp.status === 207) };
   throw makeAPIError(resp.status, body.code, body.error ?? `restart failed: ${resp.status}`, body);
 }
 

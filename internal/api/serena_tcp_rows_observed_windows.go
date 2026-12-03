@@ -81,7 +81,7 @@ func observeQualifiedLoopbackTCPFrame(ctx context.Context, end time.Time, path s
 	if err := ctx.Err(); err != nil {
 		return o, err
 	}
-	o, err = runOriginalLoopbackTCPFrame(ctx, end, time.Until(end).Truncate(time.Millisecond), file, o, run)
+	o, err = runOriginalLoopbackTCPFrame(ctx, end, time.Until(end), file, o, run)
 	if err != nil {
 		return o, err
 	}
@@ -90,6 +90,8 @@ func observeQualifiedLoopbackTCPFrame(ctx context.Context, end time.Time, path s
 
 func runOriginalLoopbackTCPFrame(ctx context.Context, end time.Time, remaining time.Duration, file PreparedSerenaFile, o *LoopbackTCPRowsObservation,
 	run func(context.Context, *exec.Cmd, process.ContainedStreamOptions, func(io.Reader) error) (process.ContainedStreamReceiptV1, error)) (*LoopbackTCPRowsObservation, error) {
+	// Containment accepts whole milliseconds. Drop the fraction without renewing the deadline.
+	remaining = remaining.Truncate(time.Millisecond)
 	o.sourceSHA256 = file.SHA256
 	if remaining <= 0 {
 		return o, context.DeadlineExceeded

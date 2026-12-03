@@ -17,6 +17,20 @@ import (
 // lifetime context never supplies a timeout for a healthy stdio service.
 const stdioOriginalCleanupTimeout = 2 * time.Second
 
+// A successful original can exit just before its remaining Job members do.
+// Keep this grace inside, and shorter than, the existing post-exit deadline.
+const stdioOriginalCleanExitGrace = 250 * time.Millisecond
+
+func stdioOriginalEOFDrainDeadline(now, deadline time.Time) time.Time {
+	// Leave one of the existing one-second phases for terminal fallback,
+	// final Job accounting, and pipe joins. Only surplus can be lent to EOF.
+	surplus := deadline.Sub(now) - stdioOriginalCleanupTimeout/2
+	if surplus <= 0 {
+		return time.Time{}
+	}
+	return now.Add(min(stdioOriginalCleanExitGrace, surplus))
+}
+
 // StdioHostSettlement is a receiving view of this host's retained attempt.
 // It is not a native capability or a constructor for process-settlement proof.
 type StdioHostSettlement struct {
@@ -339,13 +353,40 @@ func (h *StdioHost) finishOriginalStop(p *stdioOriginalLifecycle, deadline time.
 			natural = p.root.Known
 		default:
 		}
+		var originalDrainDeadline time.Time
+		if (!natural || result.PrimaryError != nil) && h.private == nil && h.cfg.DrainOriginalOnEOF && p.input != nil &&
+			result.CleanupError == nil && p.primary == nil &&
+			(result.PrimaryError == nil || errors.Is(result.PrimaryError, context.Canceled)) {
+			now := time.Now()
+			originalDrainDeadline = stdioOriginalEOFDrainDeadline(now, deadline)
+			if !natural && originalDrainDeadline.After(now) {
+				grace, cancelGrace := context.WithDeadline(ctx, originalDrainDeadline)
+				if originalJoin(grace, p.rootDone) == nil {
+					natural = p.root.Known
+				}
+				cancelGrace()
+			}
+		}
 		if err := ctx.Err(); err != nil && h.private != nil {
 			add(fmt.Errorf("stdio original terminal deadline: %w", err))
 		} else {
 			var native process.ContainedNativeSnapshot
 			var err error
+			now := time.Now()
+			grace := now.Add(min(stdioOriginalCleanExitGrace, deadline.Sub(now)/2))
+			// A root drain already used this same allowance; don't restart it
+			// for retained members. Their original Job remains the fallback.
+			if !originalDrainDeadline.IsZero() && originalDrainDeadline.Before(grace) {
+				grace = originalDrainDeadline
+			}
+			// A canceled start watcher can win the stop race after ordinary EOF.
+			// Reuse only the already-admitted original allowance; do not reset it.
+			primaryAllowsDrain := result.PrimaryError == nil || !originalDrainDeadline.IsZero()
 			if h.private != nil && natural {
 				native, err = p.original.ObserveOriginalAfterEOF(ctx, h.private.graceDeadline)
+			} else if h.private == nil && natural && p.root.ExitCode == 0 &&
+				primaryAllowsDrain && result.CleanupError == nil && grace.After(now) {
+				native, err = p.original.ObserveOriginalAfterEOF(ctx, grace)
 			} else {
 				native, err = p.observeOriginal(p.original, ctx, natural)
 			}

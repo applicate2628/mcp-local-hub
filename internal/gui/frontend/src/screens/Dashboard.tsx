@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
+import { decodeRestartResults, summarizeRestartResults } from "../lib/restart-outcome";
 import {
   acknowledgeDaemonRecoverReceipt,
   cleanupOrphans,
@@ -9,6 +10,7 @@ import {
   isAuditLockReceiptStatus,
   isAuditLockTerminationState,
   isDaemonRecoverErrorCode,
+  newBulkActionRequestID,
   newDaemonRecoverCorrelation,
   postDaemonRecover,
   projectSupervisorRestartFeedback,
@@ -71,7 +73,31 @@ function hubHealthMessage(h: HubHealth): string {
 // the same HTTP endpoint and produces the same SSE events. The UI
 // state below is a pure projection of those events.
 type BulkAction = "restart" | "stop";
-type BulkOutcome = { action: BulkAction; state: "done" | "error" };
+type BulkFlight = { action: BulkAction; requestID?: string; operationID?: string };
+
+class BulkTerminalError extends Error {
+  constructor(message: string, readonly operationID: unknown, readonly requestID: unknown) {
+    super(message);
+  }
+}
+type RestartReport = "submitted" | "partlySubmitted" | "unverified" | "unreported";
+type BulkOutcome = { action: BulkAction; state: "done" | "error" | RestartReport };
+
+function restartReport(value: unknown): RestartReport {
+  const rows = decodeRestartResults(value);
+  if (rows.length === 0) return "unreported";
+  const { requested } = summarizeRestartResults(rows);
+  if (requested === rows.length) return "submitted";
+  if (requested > 0) return "partlySubmitted";
+  return "unverified";
+}
+
+const restartReportLabel: Record<RestartReport, string> = {
+  submitted: "Start request submitted",
+  partlySubmitted: "Some start requests submitted",
+  unverified: "Restart not verified",
+  unreported: "No restart results",
+};
 
 type AuditLockWarning = "pending" | "stranded";
 
@@ -276,12 +302,12 @@ export function DashboardScreen() {
   // the value itself never affects rendering, only the useEffect
   // dependency that consults it on every bump.
   const [reloadTrigger, setReloadTrigger] = useState<number>(0);
-  // Bulk-action state driven ENTIRELY by SSE "bulk-action" events. A
-  // local click sends HTTP POST → server publishes "started" → this
-  // handler flips inflight; "completed"/"error" clears inflight and
-  // sets outcome for the flash. Tray-triggered runs reach the same
-  // event stream so any open Dashboard sees the same animation.
-  const [bulkInflight, setBulkInflight] = useState<BulkAction | null>(null);
+  // An individual flight owns the local lock. State projects its action
+  // into the UI; the ref makes admission/settlement synchronous.
+  const [bulkOwner, setBulkOwner] = useState<BulkFlight | null>(null);
+  const bulkOwnerRef = useRef<BulkFlight | null>(null);
+  const correlatedBulkEventsRef = useRef(false);
+  const bulkInflight = bulkOwner?.action ?? null;
   const [bulkOutcome, setBulkOutcome] = useState<BulkOutcome | null>(null);
   const [unmanagedStdioCount, setUnmanagedStdioCount] = useState(0);
   // Phase-0 item 1: honest hub-aggregate health. Fetched on mount, then updated
@@ -312,12 +338,39 @@ export function DashboardScreen() {
   const hubHealthAppliedSeqRef = useRef(0);
   const hubHealthMountedRef = useRef(false);
   const bulkResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(
-    () => () => {
-      if (bulkResetTimerRef.current) clearTimeout(bulkResetTimerRef.current);
-    },
-    [],
-  );
+  const clearBulkOutcomeTimer = useCallback(() => {
+    const timer = bulkResetTimerRef.current;
+    if (timer !== null) clearTimeout(timer);
+    bulkResetTimerRef.current = null;
+  }, []);
+
+  const claimBulk = useCallback((owner: BulkFlight): BulkFlight | null => {
+    if (bulkOwnerRef.current !== null) return null;
+    bulkOwnerRef.current = owner;
+    setBulkOwner(owner);
+    return owner;
+  }, []);
+
+  const releaseBulk = useCallback((owner: BulkFlight): boolean => {
+    if (bulkOwnerRef.current !== owner) return false;
+    bulkOwnerRef.current = null;
+    setBulkOwner(null);
+    return true;
+  }, []);
+
+  const flashBulkOutcome = useCallback((outcome: BulkOutcome) => {
+    clearBulkOutcomeTimer();
+    setBulkOutcome(outcome);
+    bulkResetTimerRef.current = setTimeout(() => {
+      setBulkOutcome(null);
+      bulkResetTimerRef.current = null;
+    }, 1500);
+  }, [clearBulkOutcomeTimer]);
+
+  useEffect(() => () => {
+    bulkOwnerRef.current = null;
+    clearBulkOutcomeTimer();
+  }, [clearBulkOutcomeTimer]);
 
   const applyAuditLockSnapshot = useCallback((snapshot: AuditLockSnapshot) => {
     setAuditLockView((current) => {
@@ -843,41 +896,52 @@ export function DashboardScreen() {
   // we mirror that into local UI state. The outcome flash auto-clears
   // after 1.5s so the button label snaps back to "Run all"/"Stop all".
   const onBulkAction = useCallback((ev: MessageEvent) => {
-    const body = JSON.parse(ev.data) as {
-      phase: "started" | "completed" | "error";
-      action: BulkAction;
-    };
+    let body: { phase: unknown; action: unknown; operation_id?: unknown; request_id?: unknown; results?: unknown };
+    try {
+      body = JSON.parse(ev.data);
+    } catch {
+      return;
+    }
+    if (!body || (body.action !== "restart" && body.action !== "stop") ||
+        (body.phase !== "started" && body.phase !== "completed" && body.phase !== "error")) return;
+    const action = body.action;
+    const operationID = body.operation_id;
+    const owner = bulkOwnerRef.current;
+    if (operationID !== undefined) {
+      if (typeof operationID !== "string" || !/^[A-Z2-7]{26,64}$/.test(operationID)) return;
+      correlatedBulkEventsRef.current = true;
+      if (owner === null) {
+        if (body.phase !== "started") return;
+        claimBulk({ action, operationID });
+      } else {
+        if (owner.action !== action) return;
+        if (owner.operationID !== undefined) {
+          if (owner.operationID !== operationID) return;
+        } else {
+          // The first matching event may be terminal if the start was lost.
+          if (owner.requestID === undefined || owner.requestID !== body.request_id) return;
+          owner.operationID = operationID;
+        }
+        if (body.phase !== "started" && !releaseBulk(owner)) return;
+      }
+    } else {
+      // Older paired builds emit only the verb. Never downgrade after the
+      // first well-formed correlated event on this mounted dashboard.
+      if (body.request_id !== undefined || correlatedBulkEventsRef.current) return;
+      if (body.phase === "started") claimBulk({ action });
+      else if (owner?.action === action) releaseBulk(owner);
+    }
     if (body.phase === "started") {
-      // Idempotent confirmation — local click already optimistically
-      // set bulkInflight. SSE re-confirms for tray-triggered fan-out
-      // (no local click) and event reordering.
-      //
-      // Codex bot PR #38 P1 (commit ef0f4ea, "Correlate bulk-action
-      // terminal events before unlocking UI"): with the shared SSE
-      // pipeline, concurrent triggers (Dashboard + tray, or two
-      // Dashboards) can interleave events. Don't OVERWRITE the
-      // currently-tracked inflight action from a different
-      // started — keep the first-tracked action so terminal-match
-      // logic below stays sound.
-      setBulkInflight((cur) => cur ?? body.action);
+      clearBulkOutcomeTimer();
       setBulkOutcome(null);
       return;
     }
-    // Terminal phase. Only clear inflight if the event's action
-    // matches what we're tracking — otherwise this is a sibling
-    // operation's terminal and the locally-tracked operation may
-    // still be running.
-    setBulkInflight((cur) => (cur === body.action ? null : cur));
-    setBulkOutcome({
-      action: body.action,
-      state: body.phase === "error" ? "error" : "done",
+    flashBulkOutcome({
+      action,
+      state: body.phase === "error" ? "error"
+        : action === "restart" ? restartReport(body.results) : "done",
     });
-    if (bulkResetTimerRef.current) clearTimeout(bulkResetTimerRef.current);
-    bulkResetTimerRef.current = setTimeout(() => {
-      setBulkOutcome(null);
-      bulkResetTimerRef.current = null;
-    }, 1500);
-  }, []);
+  }, [claimBulk, releaseBulk, clearBulkOutcomeTimer, flashBulkOutcome]);
 
   // SSE handler for poller-error. The backend StatusPoller routes
   // through the fail-loud supervisor-IPC snapshot; when the supervisor
@@ -1070,12 +1134,10 @@ export function DashboardScreen() {
   // UI doesn't trap the user indefinitely. Codex bot review on commit
   // d92aa2c P1 ("Keep bulk-action lock until terminal SSE event").
   useEffect(() => {
-    if (bulkInflight === null) return;
-    const t = setTimeout(() => {
-      setBulkInflight(null);
-    }, 300_000);
+    if (bulkOwner === null) return;
+    const t = setTimeout(() => releaseBulk(bulkOwner), 300_000);
     return () => clearTimeout(t);
-  }, [bulkInflight]);
+  }, [bulkOwner, releaseBulk]);
 
   // Backend contract:
   //   POST /api/servers/<server>/<action>             — all daemons
@@ -1120,6 +1182,7 @@ export function DashboardScreen() {
       if (!resp.ok) {
         throw new Error(body.error ?? String(resp.status));
       }
+      return action === "restart" ? restartReport(body[resultsKey]) : undefined;
     } catch (e) {
       console.error(`${action} ${server}/${daemon ?? "*"}: ${(e as Error).message}`);
       throw e;
@@ -1134,23 +1197,23 @@ export function DashboardScreen() {
   // Bulk actions back the Dashboard header buttons. Backend routes
   // /api/restart-all and /api/stop-all share the same 200/207/500
   // contract as per-server actions, only without ?daemon scoping.
-  async function postBulkAction(action: "restart" | "stop") {
+  async function postBulkAction(action: BulkAction, requestID: string): Promise<void> {
     const resultsKey = `${action}_results` as const;
     try {
-      const resp = await fetch(`/api/${action}-all`, { method: "POST" });
+      const resp = await fetch(`/api/${action}-all`, { method: "POST", headers: { "X-MCPHub-Bulk-Request": requestID } });
       const body = (await resp.json().catch(() => ({}))) as {
         error?: string;
         code?: string;
         [k: string]: unknown;
       };
       if (resp.status === 500) {
-        throw new Error(body.error ?? String(resp.status));
+        throw new BulkTerminalError(body.error ?? String(resp.status), body.operation_id, body.request_id);
       }
       if (resp.status === 207) {
         const rows = (body[resultsKey] as Array<{ task_name: string; error: string }>) ?? [];
         const failed = rows.filter((r) => r.error !== "");
         const summary = failed.map((r) => `${r.task_name}: ${r.error}`).join("; ");
-        throw new Error(`partial ${action}-all failure: ${summary}`);
+        throw new BulkTerminalError(`partial ${action}-all failure: ${summary}`, body.operation_id, body.request_id);
       }
       if (!resp.ok) {
         throw new Error(body.error ?? String(resp.status));
@@ -1160,41 +1223,28 @@ export function DashboardScreen() {
       throw e;
     }
   }
-  // Codex bot PR #38 P2 (rejected fetch fallback) + P1 (re-entrant
-  // double-click). Optimistic-update pattern handles BOTH:
-  //
-  //   click → setBulkInflight("restart") IMMEDIATELY → buttons
-  //   disable, re-entrant click is gated by the same state check.
-  //   SSE "started" arrives ~50ms later; idempotent setter no-ops.
-  //   SSE terminal arrives → clear inflight, set outcome.
-  //
-  // A rejected fetch (network failure, no SSE will arrive) lands in
-  // .catch → setLocalErrorFallback restores idle + flashes Failed.
-  // For 207/500 fetch also rejects, but SSE error event already set
-  // outcome=error so prev ?? wins (idempotent).
-  const setLocalErrorFallback = useCallback((action: BulkAction) => {
-    setBulkInflight(null);
-    // Codex bot PR #38 P2 (commit ff656fe): prev ?? error preserved
-    // STALE outcomes from prior actions. If user clicked Run all
-    // (success → outcome=done flash), then clicked Stop all within
-    // the 1.5s flash window and Stop's POST rejected → prev=done
-    // (restart) ?? would suppress the new error → user sees no
-    // feedback for the failed Stop click. Fix: only keep prev if
-    // it's for the SAME action (idempotent on real partial-fail
-    // where SSE 'error' already arrived); otherwise set new error.
-    setBulkOutcome((prev) =>
-      prev && prev.action === action ? prev : { action, state: "error" },
-    );
-    if (bulkResetTimerRef.current) clearTimeout(bulkResetTimerRef.current);
-    bulkResetTimerRef.current = setTimeout(() => {
-      setBulkOutcome(null);
-      bulkResetTimerRef.current = null;
-    }, 1500);
-  }, []);
   function fireBulk(action: BulkAction): Promise<void> {
-    if (bulkInflight !== null) return Promise.resolve();
-    setBulkInflight(action); // optimistic: locks UI immediately
-    return postBulkAction(action).catch(() => setLocalErrorFallback(action));
+    if (bulkOwnerRef.current !== null) return Promise.resolve();
+    let requestID: string;
+    try {
+      requestID = newBulkActionRequestID();
+    } catch {
+      flashBulkOutcome({ action, state: "error" });
+      return Promise.resolve();
+    }
+    const owner = claimBulk({ action, requestID });
+    if (owner === null) return Promise.resolve();
+    clearBulkOutcomeTimer();
+    setBulkOutcome(null);
+    return postBulkAction(action, requestID).catch((error: unknown) => {
+      // Once SSE proved admission, a rejected transport is not completion.
+      // Only a matched terminal SSE or HTTP report can settle it early.
+      if (owner.operationID !== undefined && (!(error instanceof BulkTerminalError) ||
+          error.operationID !== owner.operationID || error.requestID !== owner.requestID)) return;
+      // SSE may have settled this request before its HTTP response arrived.
+      // Never touch the current lock, outcome or timer for a retired owner.
+      if (releaseBulk(owner)) flashBulkOutcome({ action, state: "error" });
+    });
   }
   const runAll = () => fireBulk("restart");
   const stopAll = () => fireBulk("stop");
@@ -1508,7 +1558,7 @@ export function DashboardScreen() {
 // Run all fires its HTTP POST immediately. Stop all first opens the shared
 // ConfirmModal; only its explicit confirmation fires the existing POST path.
 // Neither action writes outcome state here: visual state
-// (Starting…/Started/Failed) flows in via SSE. This is the ONE source of
+// (Starting…/restart report/Failed) flows in via SSE. This is the ONE source of
 // truth: backend is canonical, UI is a projection.
 //
 // Mutual exclusion is preserved by the shared inflight prop — while
@@ -1526,7 +1576,9 @@ function BulkActionsRow(props: {
   function labelFor(action: BulkAction, idle: string, working: string, done: string): string {
     if (props.inflight === action) return working;
     if (props.outcome && props.outcome.action === action) {
-      return props.outcome.state === "done" ? done : "Failed";
+      const { state } = props.outcome;
+      if (state === "error") return "Failed";
+      return state === "done" ? done : restartReportLabel[state];
     }
     return idle;
   }
@@ -1542,7 +1594,7 @@ function BulkActionsRow(props: {
         disabled={lockDisabled}
         aria-busy={props.inflight === "restart"}
       >
-        {labelFor("restart", "Run all", "Starting…", "Started")}
+        {labelFor("restart", "Run all", "Starting…", "Restart not verified")}
       </button>
       <button
         onClick={() => {
@@ -1577,14 +1629,14 @@ function BulkActionsRow(props: {
   );
 }
 
-type ActionState = "idle" | "working" | "done" | "error";
+type ActionState = "idle" | "working" | "done" | "error" | RestartReport;
 
 // useActionButton owns one button's state machine: idle → working →
 // done|error → snap-back-to-idle after 1.5s. Stable across the timer
 // lifecycle (cancels a pending reset before queueing a new one) and
 // cleans up on unmount.
 function useActionButton(
-  run: () => Promise<void>,
+  run: () => Promise<RestartReport | void>,
 ): { state: ActionState; click: () => Promise<void> } {
   const [state, setState] = useState<ActionState>("idle");
   const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -1599,8 +1651,7 @@ function useActionButton(
     if (state !== "idle") return;
     setState("working");
     try {
-      await run();
-      setState("done");
+      setState((await run()) ?? "done");
     } catch {
       setState("error");
     }
@@ -1616,9 +1667,9 @@ function useActionButton(
 
 function Card(props: {
   daemon: DaemonStatus;
-  onRestart: () => Promise<void>;
+  onRestart: () => Promise<RestartReport | void>;
   onRecover: () => Promise<void>;
-  onStop: () => Promise<void>;
+  onStop: () => Promise<RestartReport | void>;
   // Bulk action signals from the parent — when a Run all / Stop all
   // is in flight, every Card's matching button reflects it. By
   // definition Run all === click each per-card Restart, so the
@@ -1708,7 +1759,15 @@ function Card(props: {
   function effective(local: ActionState, action: BulkAction): ActionState {
     if (local === "working") return "working";
     if (bulkInflight === action) return "working";
-    if (bulkOutcome && bulkOutcome.action === action) return bulkOutcome.state;
+    if (bulkOutcome && bulkOutcome.action === action) {
+      // Bulk rows are named by Scheduler task, not the card's server/daemon
+      // pair. Report the aggregate only in the header, never on every card.
+      const { state } = bulkOutcome;
+      if (action === "restart" && state !== "error") {
+        return state === "unreported" ? "unreported" : "unverified";
+      }
+      return state;
+    }
     return local;
   }
   const restartEffective = effective(restartBtn.state, "restart");
@@ -1731,14 +1790,16 @@ function Card(props: {
   const restartLabel = {
     idle: "Restart",
     working: "Restarting…",
-    done: "Restarted",
+    done: "Restart not verified",
     error: "Failed",
+    ...restartReportLabel,
   }[restartEffective];
   const stopLabel = {
     idle: "Stop",
     working: "Stopping…",
     done: "Stopped",
     error: "Failed",
+    ...restartReportLabel,
   }[stopEffective];
 
   return (

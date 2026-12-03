@@ -174,7 +174,46 @@ func (c *statusPortOwnersCoalescer) currentGeneration() uint64 {
 	return c.genFn()
 }
 
-func supervisorStatusDaemons(stateDir string, tracker *DaemonRuntimeTracker, coalescer *statusPortOwnersCoalescer) ([]map[string]any, error) {
+// statusProductListenerRefreshTimeout caps the whole supplemental phase, not
+// each mismatched row. Direct status and its coalesced snapshot are unchanged.
+const statusProductListenerRefreshTimeout = 750 * time.Millisecond
+
+type supervisorStatusProductListener struct {
+	ctx        context.Context
+	match      func(context.Context, string, DaemonRuntimeEntry, int, func() bool) bool
+	freshOwner func(context.Context, int) (int, bool, error)
+}
+
+func (o supervisorStatusProductListener) observe(d api.SupervisorDaemon, trackedTask string, entry DaemonRuntimeEntry,
+	base supervisorLivenessVerdict, tracker *DaemonRuntimeTracker, budget func(context.Context) context.Context,
+) supervisorLivenessVerdict {
+	if base.Reason != supervisorLivenessReasonPortOwnerMismatch || o.ctx == nil || o.match == nil {
+		return base
+	}
+	isCurrent := func() bool {
+		current, found := tracker.Get(trackedTask)
+		_, stopping := tracker.StopSettlementReceipt(trackedTask)
+		return found && !stopping && current.State == daemonRuntimeStateRunning &&
+			current.CurrentPID == entry.CurrentPID && current.PIDGeneration == entry.PIDGeneration &&
+			current.StartedAt.Equal(entry.StartedAt)
+	}
+	if !isCurrent() {
+		return base
+	}
+	freshOwner := o.freshOwner
+	if freshOwner == nil {
+		freshOwner = api.LoopbackPortOwnerPIDContext
+	}
+	observed := observeAdmittedProductListener(budget(o.ctx), d, entry, base, o.match, freshOwner)
+	if observed.OwnershipProof != supervisorLivenessProofAdmittedProductListener || !isCurrent() {
+		return base
+	}
+	return observed
+}
+
+func supervisorStatusDaemons(stateDir string, tracker *DaemonRuntimeTracker, coalescer *statusPortOwnersCoalescer,
+	productListener ...supervisorStatusProductListener,
+) ([]map[string]any, error) {
 	intentPath := filepath.Join(stateDir, "supervisor-intent.json")
 	intent, err := api.ReadSupervisorIntent(intentPath)
 	if err != nil {
@@ -189,41 +228,56 @@ func supervisorStatusDaemons(stateDir string, tracker *DaemonRuntimeTracker, coa
 
 	daemonStates := tracker.Snapshot()
 	statusNow := time.Now().UTC()
+	var productCtx context.Context
+	var cancelProduct context.CancelFunc
+	productBudget := func(parent context.Context) context.Context {
+		if productCtx == nil {
+			productCtx, cancelProduct = context.WithTimeout(parent, statusProductListenerRefreshTimeout)
+		}
+		return productCtx
+	}
+	defer func() {
+		if cancelProduct != nil {
+			cancelProduct()
+		}
+	}()
 
-	// Perf: take ONE OS port-owner snapshot for the whole refresh and resolve
-	// every daemon against it, instead of letting each daemon's liveness check
-	// spawn its own `netstat -ano` (15 running daemons → 15 spawns → ~730ms
-	// cold /api/status; same anti-pattern scan.go already fixed). Only when the
-	// global liveness probe HAS an OS-level port-owner lookup (Windows/Linux);
-	// when it is nil (macOS / other POSIX) we keep today's PortLive TCP fallback
-	// unchanged — no snapshot, no behavior change.
+	// Resolve every needed port from one snapshot per refresh. Inactive rows
+	// need no port observation and must not wait for a cold netstat query.
+	// Running liveness and pending-stop diagnostics share the same snapshot.
 	livenessProbe := supervisorLivenessProbeFns
 	var portOwnerSnapshot map[int]int
+	var loadPortOwners func()
 	if livenessProbe.PortOwnerPID != nil {
-		var snapshot map[int]int
 		var snapErr error
-		if coalescer != nil {
-			snapshot, snapErr = coalescer.Get()
-		} else {
-			// nil coalescer -> direct non-ctx probe, byte-identical to pre-fix
-			// (keeps the existing direct-call status tests valid).
-			snapshot, snapErr = loopbackPortOwnersSnapshotFn()
+		snapshotLoaded := false
+		loadPortOwners = func() {
+			if snapshotLoaded {
+				return
+			}
+			snapshotLoaded = true
+			if coalescer != nil {
+				portOwnerSnapshot, snapErr = coalescer.Get()
+			} else {
+				// Keep the existing direct-call seam when no coalescer is supplied.
+				portOwnerSnapshot, snapErr = loopbackPortOwnersSnapshotFn()
+			}
 		}
-		portOwnerSnapshot = snapshot
 		// Replace the per-port netstat lookup with a closure that resolves from
 		// the single shared snapshot. Semantics match the per-port path EXACTLY:
 		//   - snapshot error → every port returns that err → the daemon is
 		//     classified port_owner_unverified (within bind grace → live), the
 		//     same fail-closed outcome as a per-port netstat failure;
-		//   - port in map → its owner PID (== tracked PID → live; != → mismatch;
-		//     == supervisor self → port_owner_self);
+		//   - port in map → (owner PID, true, nil), classified by the existing
+		//     liveness predicate against the tracked daemon and supervisor;
 		//   - port NOT in map → (0, false, nil) = port_unbound, exactly what a
 		//     per-port netstat finding nothing returns.
 		livenessProbe.PortOwnerPID = func(port int) (int, bool, error) {
+			loadPortOwners()
 			if snapErr != nil {
 				return 0, false, snapErr
 			}
-			if pid, ok := snapshot[port]; ok {
+			if pid, ok := portOwnerSnapshot[port]; ok {
 				return pid, true, nil
 			}
 			return 0, false, nil
@@ -285,9 +339,11 @@ func supervisorStatusDaemons(stateDir string, tracker *DaemonRuntimeTracker, coa
 		if daemon == "" {
 			daemon = "default"
 		}
-		runtimeState, ok := daemonStates[taskName]
+		trackedTask := taskName
+		runtimeState, ok := daemonStates[trackedTask]
 		if !ok {
-			runtimeState, ok = daemonStates[strings.TrimPrefix(taskName, `\`)]
+			trackedTask = strings.TrimPrefix(taskName, `\`)
+			runtimeState, ok = daemonStates[trackedTask]
 		}
 		stateText := "Idle"
 		if ok {
@@ -320,12 +376,17 @@ func supervisorStatusDaemons(stateDir string, tracker *DaemonRuntimeTracker, coa
 		port, deadlineSecs, _ := portResolver.Resolve(effDesc)
 		stalePID := 0
 		if ok && !stopPending && runtimeState.State == daemonRuntimeStateRunning {
+			// Keep the port snapshot before a potentially blocking process query.
+			// Inactive requests still avoid it entirely.
+			if loadPortOwners != nil {
+				loadPortOwners()
+			}
 			// Status has no bind latch (it is a stateless per-refresh view), so
 			// pass the descriptor's P1b startup deadline as grace and discard the
 			// portBoundByCurrentPID return. Tradeoff: a bound-then-lost port shows
 			// Stale in status only after the deadline instead of 5s — display-only;
 			// restart decisions run exclusively through the latch-owning sweep.
-			live, reason, _, _ := supervisorDaemonEntryLiveWithProbe(api.SupervisorDaemon{
+			liveDesc := api.SupervisorDaemon{
 				TaskName:                   d.TaskName,
 				Server:                     server,
 				Daemon:                     daemon,
@@ -333,12 +394,17 @@ func supervisorStatusDaemons(stateDir string, tracker *DaemonRuntimeTracker, coa
 				Port:                       port,
 				Args:                       d.Args,
 				StartupBindDeadlineSeconds: deadlineSecs,
-			}, runtimeState, time.Now().UTC(), livenessProbe, time.Duration(deadlineSecs)*time.Second)
+			}
+			verdict := supervisorDaemonLivenessVerdictWithProbe(liveDesc, runtimeState, time.Now().UTC(),
+				livenessProbe, time.Duration(deadlineSecs)*time.Second)
+			if len(productListener) != 0 {
+				verdict = productListener[0].observe(liveDesc, trackedTask, runtimeState, verdict, tracker, productBudget)
+			}
 			// port_owner_unverified is a probe ERROR (e.g. netstat blocked),
 			// not a restart: the liveness sweep deliberately only observes it
 			// (no EvManualRestart), so the status must not report "Restarting"
 			// for it — keep the running view (deep-sec #268).
-			if !live && reason != supervisorLivenessReasonPortOwnerUnverified {
+			if !verdict.Live && verdict.Reason != supervisorLivenessReasonPortOwnerUnverified {
 				stalePID = runtimeState.CurrentPID
 				stateText = "Restarting"
 				runtimeState.CurrentPID = 0
@@ -362,6 +428,7 @@ func supervisorStatusDaemons(stateDir string, tracker *DaemonRuntimeTracker, coa
 			"state":             stateText,
 			"current_pid":       runtimeState.CurrentPID,
 			"started_at":        daemonRuntimeStartedAt(runtimeState.StartedAt),
+			"pid_generation":    runtimeState.PIDGeneration,
 			"is_maintenance":    isSupervisorMaintenanceTask(taskName),
 			"crashes_in_window": tracker.CrashCountInWindow(taskName, statusNow, respawnFailureWindow),
 		}
@@ -390,6 +457,9 @@ func supervisorStatusDaemons(stateDir string, tracker *DaemonRuntimeTracker, coa
 			}
 			if stopReceipt.FailureDetail != "" {
 				diagnostic["failure_detail"] = stopReceipt.FailureDetail
+			}
+			if loadPortOwners != nil {
+				loadPortOwners()
 			}
 			if ownerPID, ownerKnown := portOwnerSnapshot[port]; ownerKnown && ownerPID > 0 {
 				diagnostic["observed_port_owner_pid"] = ownerPID

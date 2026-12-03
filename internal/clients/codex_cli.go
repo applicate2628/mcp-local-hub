@@ -61,13 +61,14 @@ const (
 )
 
 var (
-	ErrCodexDesiredTransportInvalid  = errors.New("CODEX_DESIRED_TRANSPORT_INVALID")
-	ErrCodexLayerRootUnresolved      = errors.New("CODEX_LAYER_ROOT_UNRESOLVED")
-	ErrCodexLayerParseFailed         = errors.New("CODEX_LAYER_PARSE_FAILED")
-	ErrCodexTargetNameConflict       = errors.New("CODEX_TARGET_NAME_CONFLICT")
-	ErrCodexLayerCollisionUnowned    = errors.New("CODEX_LAYER_COLLISION_UNOWNED_GLOBAL")
-	ErrCodexConfigReadbackFailed     = errors.New("CODEX_CLIENT_CONFIG_READBACK_FAILED")
-	ErrCodexConfigRollbackIncomplete = errors.New("CODEX_CLIENT_CONFIG_ROLLBACK_INCOMPLETE")
+	ErrCodexDesiredTransportInvalid   = errors.New("CODEX_DESIRED_TRANSPORT_INVALID")
+	ErrCodexLayerRootUnresolved       = errors.New("CODEX_LAYER_ROOT_UNRESOLVED")
+	ErrCodexLayerParseFailed          = errors.New("CODEX_LAYER_PARSE_FAILED")
+	ErrCodexProjectTransportInherited = errors.New("CODEX_PROJECT_TRANSPORT_INHERITED: the project entry inherits its transport; automatic relocation is refused")
+	ErrCodexTargetNameConflict        = errors.New("CODEX_TARGET_NAME_CONFLICT")
+	ErrCodexLayerCollisionUnowned     = errors.New("CODEX_LAYER_COLLISION_UNOWNED_GLOBAL")
+	ErrCodexConfigReadbackFailed      = errors.New("CODEX_CLIENT_CONFIG_READBACK_FAILED")
+	ErrCodexConfigRollbackIncomplete  = errors.New("CODEX_CLIENT_CONFIG_ROLLBACK_INCOMPLETE")
 )
 
 // CodexTransportTarget is the planner-owned physical Codex key for one logical
@@ -263,11 +264,20 @@ func (c *codexCLI) ResolveTransportTarget(req CodexTransportTargetRequest) (Code
 		}
 	}
 	for _, projectPath := range projectPaths {
-		transport, present, readErr := codexTransportAtOptional(projectPath, req.LogicalEntryName)
+		raw, present, readErr := codexRawEntryAtOptional(projectPath, req.LogicalEntryName)
 		if readErr != nil {
 			return result, readErr
 		}
 		if present {
+			transport, _, transportErr := codexTransportOfEntry(raw, req.LogicalEntryName)
+			if transportErr != nil {
+				// A flag-only project entry is not a relocation source. Moving
+				// its inherited global source could strand the project entry.
+				if enabled, ok := raw["enabled"].(bool); globalPresent && len(raw) == 1 && ok && enabled {
+					return result, fmt.Errorf("%w: %w", transportErr, ErrCodexProjectTransportInherited)
+				}
+				return result, transportErr
+			}
 			result.ProjectLayerPresent = true
 			if codexOppositeTransport(req.DesiredTransport, transport) {
 				result.CrossLayerCollision = true

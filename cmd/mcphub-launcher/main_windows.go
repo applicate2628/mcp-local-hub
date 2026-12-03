@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"time"
 
 	"mcp-local-hub/internal/api"
 	"mcp-local-hub/internal/binaryadmission"
@@ -62,27 +63,51 @@ type dispatchFence interface{ Release() error }
 // fence lease. Close is exactly once, with both first close outcomes preserved.
 // It holds no mutex over child execution or native wait.
 type dispatchAdmission struct {
-	set        dispatchEntrySet
-	fence      dispatchFence
-	closeOnce  sync.Once
-	closeError error
+	set           dispatchEntrySet
+	fence         dispatchFence
+	closeOnce     sync.Once
+	closeError    error
+	reportOnce    sync.Once
+	reportProduct func(process.ContainedRootIdentity)
 }
 
 func (a *dispatchAdmission) AfterCreateBeforeResume(original *process.AtCreateJobProcess) error {
-	if a == nil || a.set == nil || a.fence == nil || original == nil {
+	if original == nil {
+		return errors.New("original dispatch admission unavailable")
+	}
+	return a.admitProductBeforeResume(original.BorrowOriginalProcessHandle, original.Identity)
+}
+
+func (a *dispatchAdmission) admitProductBeforeResume(borrow func(func(uintptr) error) error,
+	observe func() (process.ContainedRootIdentity, error),
+) error {
+	if a == nil || a.set == nil || a.fence == nil || borrow == nil {
 		return errors.New("original dispatch admission unavailable")
 	}
 	// This synchronously borrows the actual creator's process handle while all
 	// source/name guards and the same upgrade fence are still held.
-	if err := original.BorrowOriginalProcessHandle(a.set.VerifyOriginalProductProcessHandle); err != nil {
+	if err := borrow(a.set.VerifyOriginalProductProcessHandle); err != nil {
 		return fmt.Errorf("original Product image admission: %w", err)
 	}
 	if err := a.set.VerifyUnchanged(); err != nil {
 		return fmt.Errorf("original entry set changed before resume: %w", err)
 	}
+	var identity process.ContainedRootIdentity
+	if a.reportProduct != nil && observe != nil {
+		if observed, err := observe(); err == nil && observed.Known &&
+			observed.PID > 0 && observed.NativeBirthFILETIME != 0 {
+			identity = observed
+		}
+	}
 	// The real child may itself perform setup/upgrade and acquire this fence.
-	// All failures here forbid ResumeThread; foreground settles its originals.
-	return a.Close()
+	// Admission failures forbid ResumeThread; foreground settles its originals.
+	if err := a.Close(); err != nil {
+		return err
+	}
+	if identity.Known {
+		a.reportOnce.Do(func() { a.reportProduct(identity) })
+	}
+	return nil
 }
 
 func (a *dispatchAdmission) Close() error {
@@ -103,15 +128,35 @@ func (a *dispatchAdmission) Close() error {
 }
 
 type launcherDependencies struct {
-	stateDir func() (string, error)
-	tryFence func(context.Context, string) (dispatchFence, bool, error)
-	acquire  func(context.Context, string) (dispatchEntrySet, error)
-	run      func(context.Context, *exec.Cmd, *os.File, *os.File, *os.File, process.ForegroundCreateAdmission) (process.ForegroundResult, error)
+	stateDir      func() (string, error)
+	tryFence      func(context.Context, string) (dispatchFence, bool, error)
+	acquire       func(context.Context, string) (dispatchEntrySet, error)
+	run           func(context.Context, *exec.Cmd, *os.File, *os.File, *os.File, process.ForegroundCreateAdmission) (process.ForegroundResult, error)
+	reportProduct func(process.ContainedRootIdentity)
 }
 
 func runLauncher(ctx context.Context, args []string, stdin, stdout, stderr *os.File) (process.ForegroundResult, error) {
+	writer, _ := process.TakeInheritedProductDispatchWriter()
+	defer func() {
+		if writer != nil {
+			_ = writer.Close()
+		}
+	}()
+	var reportProduct func(process.ContainedRootIdentity)
+	if writer != nil && ctx != nil {
+		reportProduct = func(identity process.ContainedRootIdentity) {
+			file := writer
+			writer = nil // The one-shot sender consumes this exact writer.
+			deadline, cancel := context.WithTimeout(ctx, 500*time.Millisecond)
+			defer cancel()
+			// Missing evidence cannot qualify a listener; it also does not
+			// change the already verified Product admission outcome.
+			_ = process.SendProductDispatchFrame(deadline, file, identity)
+		}
+	}
 	return runLauncherWithDependencies(ctx, args, stdin, stdout, stderr, productRelativePath, publicEntrySetBuildID, launcherDependencies{
-		stateDir: api.DaemonStateDir,
+		stateDir:      api.DaemonStateDir,
+		reportProduct: reportProduct,
 		tryFence: func(ctx context.Context, stateDir string) (dispatchFence, bool, error) {
 			lease, acquired, err := api.TryAcquireUpgradeFence(ctx, stateDir)
 			if lease == nil {
@@ -160,7 +205,7 @@ func runLauncherWithDependencies(ctx context.Context, args []string, stdin, stdo
 		return result, fmt.Errorf("dispatch state directory: %w", err)
 	}
 	fence, acquired, err := deps.tryFence(ctx, stateDir)
-	admission := &dispatchAdmission{fence: fence}
+	admission := &dispatchAdmission{fence: fence, reportProduct: deps.reportProduct}
 	// Until RunForegroundAdmitted takes receiving ownership, this composition
 	// retains every partial acquisition and its exact cached close result.
 	transferred := false

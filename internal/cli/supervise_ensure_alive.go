@@ -141,6 +141,23 @@ var livenessRelaunchFn = relaunchSupervisorOwner
 // supervise owner still matches the one canonical autostart task before a
 // liveness tick re-fires it. GUI ownership preserves the historical path and
 // therefore does not pay this extra scheduler observation.
+// A nil submit preserves legacy readback and existing Run behavior. A bound
+// Windows policy supplies the single guarded submission inside final settings
+// admission; merely resolving persisted owner mode is not a task proof.
+type ensureAliveOwnerTaskSubmit func(run func() error) (pending bool, err error)
+type ensureAliveOwnerTaskPrepare func(autostart.Options) (ensureAliveOwnerTaskSubmit, error)
+
+func prepareEnsureAliveLegacyOwnerTask(opts autostart.Options) (ensureAliveOwnerTaskSubmit, error) {
+	state, err := ensureAliveOwnerTaskStateFn(opts)
+	if err != nil {
+		return nil, fmt.Errorf("observe supervise autostart task: %w", err)
+	}
+	if state != autostart.StateEnabledRunning && state != autostart.StateEnabledStopped {
+		return nil, fmt.Errorf("supervise autostart task is %s", state)
+	}
+	return nil, nil
+}
+
 var ensureAliveOwnerTaskStateFn = func(opts autostart.Options) (autostart.State, error) {
 	backend, err := autostart.New()
 	if err != nil {
@@ -155,34 +172,34 @@ func setEnsureAliveOwnerTaskStateForTest(fn func(autostart.Options) (autostart.S
 	return func() { ensureAliveOwnerTaskStateFn = previous }
 }
 
-// resolveEnsureAliveOwnerMode reads the additive intent-owned mode. Missing
-// files predate the field and retain GUI behavior. A persisted supervise mode
-// must additionally prove that the canonical task has matching argv; otherwise
-// firing it could unexpectedly start a GUI owner, so liveness fails closed.
 func resolveEnsureAliveOwnerMode(stateDir string) (api.OwnerMode, error) {
+	mode, _, err := resolveEnsureAliveOwnerTask(stateDir, prepareEnsureAliveLegacyOwnerTask)
+	return mode, err
+}
+
+// Missing intent files retain GUI behavior. A headless submission is either
+// prechecked by the legacy readback or guarded by a bound final submission.
+func resolveEnsureAliveOwnerTask(stateDir string, prepare ensureAliveOwnerTaskPrepare) (api.OwnerMode, ensureAliveOwnerTaskSubmit, error) {
 	intentPath := filepath.Join(stateDir, "supervisor-intent.json")
 	intent, err := api.ReadSupervisorIntent(intentPath)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
-			return api.OwnerModeGUI, nil
+			return api.OwnerModeGUI, nil, nil
 		}
-		return "", fmt.Errorf("read supervisor intent: %w", err)
+		return "", nil, fmt.Errorf("read supervisor intent: %w", err)
 	}
 	mode := intent.EffectiveOwnerMode()
 	if !mode.Valid() {
-		return "", fmt.Errorf("invalid persisted owner mode %q", mode)
+		return "", nil, fmt.Errorf("invalid persisted owner mode %q", mode)
 	}
 	if mode == api.OwnerModeGUI {
-		return mode, nil
+		return mode, nil, nil
 	}
-	state, err := ensureAliveOwnerTaskStateFn(autostart.Options{OwnerMode: autostart.OwnerModeSupervise, StrictMode: intent.StrictMode})
+	submit, err := prepare(autostart.Options{OwnerMode: autostart.OwnerModeSupervise, StrictMode: intent.StrictMode})
 	if err != nil {
-		return "", fmt.Errorf("observe supervise autostart task: %w", err)
+		return "", nil, err
 	}
-	if state != autostart.StateEnabledRunning && state != autostart.StateEnabledStopped {
-		return "", fmt.Errorf("supervise autostart task is %s", state)
-	}
-	return mode, nil
+	return mode, submit, nil
 }
 
 // ensureAliveHeadlessFleetNowFn supplies the wall-clock observation paired
@@ -1706,7 +1723,7 @@ func runEnsureAlive(stateDir string, out io.Writer) error {
 	return runEnsureAliveContext(context.Background(), stateDir, out)
 }
 
-func runEnsureAliveContext(ctx context.Context, stateDir string, out io.Writer) error {
+func runEnsureAliveContext(ctx context.Context, stateDir string, out io.Writer, prepares ...ensureAliveOwnerTaskPrepare) error {
 	fence, acquired, fenceErr := api.TryAcquireUpgradeFence(ctx, stateDir)
 	if fenceErr != nil {
 		fmt.Fprintf(out, "ensure-alive: liveness-upgrade-fence-unverifiable; no action: %v\n", fenceErr)
@@ -1734,7 +1751,11 @@ func runEnsureAliveContext(ctx context.Context, stateDir string, out io.Writer) 
 		}
 	}()
 
-	ownerMode, ownerModeErr := resolveEnsureAliveOwnerMode(stateDir)
+	prepare := prepareEnsureAliveLegacyOwnerTask
+	if len(prepares) != 0 {
+		prepare = prepares[0]
+	}
+	ownerMode, boundSubmit, ownerModeErr := resolveEnsureAliveOwnerTask(stateDir, prepare)
 	if ownerModeErr != nil {
 		fmt.Fprintf(out, "ensure-alive: persisted owner mode is unverifiable; no action: %v\n", ownerModeErr)
 		emitLivenessEvent(stateDir, api.SupervisorEventSeverityWarn,
@@ -1751,6 +1772,23 @@ func runEnsureAliveContext(ctx context.Context, stateDir string, out io.Writer) 
 		}
 		if running {
 			fmt.Fprintf(out, "ensure-alive: supervise owner supervisor running (pid=%d); no action\n", pid)
+			return nil
+		}
+		if boundSubmit != nil {
+			attempted, submitted, pending := false, false, false
+			err := api.NewAPI().AdmitGUIAutomaticStart(func() error {
+				alreadyPending, submitErr := boundSubmit(func() error {
+					attempted = true
+					if err := livenessRelaunchFn(); err != nil {
+						return err
+					}
+					submitted = true
+					return nil
+				})
+				pending = alreadyPending
+				return submitErr
+			})
+			reportEnsureAliveBoundHeadlessSubmission(stateDir, out, attempted, submitted, pending, err)
 			return nil
 		}
 		if relaunchErr := api.NewAPI().AdmitGUIAutomaticStart(livenessRelaunchFn); relaunchErr != nil {
@@ -1943,10 +1981,10 @@ func runEnsureAliveContext(ctx context.Context, stateDir string, out io.Writer) 
 			})
 		return nil
 	}
-	fmt.Fprintf(out, "ensure-alive: supervisor not running; relaunched owner via %s\n", autostart.WindowsTaskName)
+	fmt.Fprintf(out, "ensure-alive: supervisor not running; owner start request submitted via %s; startup/readiness unverified\n", autostart.WindowsTaskName)
 	emitLivenessEvent(stateDir, api.SupervisorEventSeverityInfo,
-		"liveness-relaunched-owner",
-		"supervisor down (no live GUI owner); re-fired the autostart task to relaunch the owner",
+		"liveness-owner-start-requested",
+		"supervisor down (no live GUI owner); autostart run request submitted; owner startup/readiness unverified",
 		map[string]any{"relaunch_target": autostart.WindowsTaskName})
 	return nil
 }
@@ -1965,7 +2003,49 @@ func runEnsureAliveContext(ctx context.Context, stateDir string, out io.Writer) 
 // `test_state_path_env` build-tag gate), so calling it directly here would
 // resolve a DIFFERENT dir than the supervisor's actual lock under any
 // override — the lone divergence this fix removes.
-func runEnsureAliveFromState(ctx context.Context) error {
+// reportEnsureAliveBoundHeadlessSubmission never equates a Scheduler
+// acknowledgment with a running owner. A later release error cannot erase it.
+func reportEnsureAliveBoundHeadlessSubmission(stateDir string, out io.Writer, attempted, submitted, pending bool, err error) {
+	body := map[string]any{"relaunch_target": autostart.WindowsTaskName}
+	if pending && !submitted {
+		if err != nil {
+			body["error"] = err.Error()
+			fmt.Fprintf(out, "ensure-alive: verified headless task already active or queued; no start request; cleanup unconfirmed: %v\n", err)
+			emitLivenessEvent(stateDir, api.SupervisorEventSeverityWarn, "liveness-supervise-owner-pending-cleanup-unconfirmed",
+				"headless task was already active or queued; no start request submitted; cleanup unconfirmed", body)
+			return
+		}
+		fmt.Fprintln(out, "ensure-alive: verified headless task already active or queued; no start request")
+		return
+	}
+	if !submitted && err == nil {
+		err = errors.New("headless Scheduler acknowledgment unavailable")
+	}
+	if err != nil {
+		body["error"] = err.Error()
+		if submitted {
+			fmt.Fprintf(out, "ensure-alive: verified headless owner start request submitted; cleanup unconfirmed; startup/readiness unverified: %v\n", err)
+			emitLivenessEvent(stateDir, api.SupervisorEventSeverityWarn, "liveness-supervise-owner-run-cleanup-unconfirmed",
+				"headless owner start request was submitted; cleanup and startup/readiness are unconfirmed", body)
+			return
+		}
+		if attempted {
+			fmt.Fprintf(out, "ensure-alive: headless owner start request acknowledgment unconfirmed; startup/readiness unverified: %v\n", err)
+			emitLivenessEvent(stateDir, api.SupervisorEventSeverityWarn, "liveness-supervise-owner-run-acknowledgment-unconfirmed",
+				"headless owner Run was invoked but acknowledgment and startup/readiness are unconfirmed", body)
+			return
+		}
+		fmt.Fprintf(out, "ensure-alive: headless owner start request not submitted: %v\n", err)
+		emitLivenessEvent(stateDir, api.SupervisorEventSeverityWarn, "liveness-supervise-owner-run-not-submitted",
+			"headless owner start request was not submitted because admission did not permit Run", body)
+		return
+	}
+	fmt.Fprintln(out, "ensure-alive: verified headless owner start request submitted; startup/readiness unverified")
+	emitLivenessEvent(stateDir, api.SupervisorEventSeverityInfo, "liveness-supervise-owner-run-request-submitted",
+		"verified headless owner start request was submitted; startup/readiness unverified", body)
+}
+
+func runEnsureAliveFromState(ctx context.Context, input windowsCanonicalEntryCommandInput) error {
 	stateDir, err := stateDirFunc()
 	if err != nil {
 		// Cannot resolve the state dir → cannot probe. Fail closed (no
@@ -1977,5 +2057,5 @@ func runEnsureAliveFromState(ctx context.Context) error {
 		fmt.Fprintf(os.Stderr, "ensure-alive: resolve state dir failed; no action: %v\n", err)
 		return nil
 	}
-	return runEnsureAliveContext(ctx, stateDir, os.Stdout)
+	return runEnsureAliveContext(ctx, stateDir, os.Stdout, newEnsureAliveOwnerTaskPrepare(ctx, input))
 }

@@ -1,6 +1,8 @@
 package api
 
 import (
+	"bytes"
+	"errors"
 	"fmt"
 	"strings"
 	"sync"
@@ -10,11 +12,19 @@ import (
 	"mcp-local-hub/internal/scheduler"
 )
 
+func stubWeeklyStopOutcome(t *testing.T, stop func(int, time.Duration) (portKillOutcome, error)) {
+	t.Helper()
+	previous := forceKillByPortFn
+	forceKillByPortFn = stop
+	t.Cleanup(func() { forceKillByPortFn = previous })
+}
+
 // TestWeeklyRefreshAll_RestartsEnabledEntries seeds three registry rows and
 // asserts WeeklyRefreshAll restarts only the two with WeeklyRefresh=true.
 func TestWeeklyRefreshAll_RestartsEnabledEntries(t *testing.T) {
 	h := newRegisterHarness(t)
 	defer h.restore()
+	stubWeeklyStopOutcome(t, func(int, time.Duration) (portKillOutcome, error) { return portKillNoListener, nil })
 
 	reg := NewRegistry(h.regPath)
 	reg.Put(WorkspaceEntry{WorkspaceKey: "a", Language: "python", TaskName: "tA", WeeklyRefresh: true, Port: 9200, Backend: "mcp-language-server"})
@@ -28,11 +38,11 @@ func TestWeeklyRefreshAll_RestartsEnabledEntries(t *testing.T) {
 	if err != nil {
 		t.Fatalf("WeeklyRefreshAll: %v", err)
 	}
-	if len(report.Restarted) != 2 {
-		t.Fatalf("expected 2 restarts, got %d: %+v", len(report.Restarted), report.Restarted)
+	if len(report.Submitted) != 2 {
+		t.Fatalf("expected 2 restarts, got %d: %+v", len(report.Submitted), report.Submitted)
 	}
 	wantSet := map[string]bool{"tA": true, "tC": true}
-	for _, r := range report.Restarted {
+	for _, r := range report.Submitted {
 		if !wantSet[r] {
 			t.Errorf("unexpected task restarted: %s", r)
 		}
@@ -40,7 +50,7 @@ func TestWeeklyRefreshAll_RestartsEnabledEntries(t *testing.T) {
 }
 
 // TestWeeklyRefreshAll_SkipsDisabledEntries verifies an all-disabled registry
-// produces an empty Restarted list with no errors.
+// produces an empty Submitted list with no errors.
 func TestWeeklyRefreshAll_SkipsDisabledEntries(t *testing.T) {
 	h := newRegisterHarness(t)
 	defer h.restore()
@@ -56,8 +66,8 @@ func TestWeeklyRefreshAll_SkipsDisabledEntries(t *testing.T) {
 	if err != nil {
 		t.Fatalf("WeeklyRefreshAll: %v", err)
 	}
-	if len(report.Restarted) != 0 {
-		t.Errorf("expected 0 restarts (all disabled), got %d: %+v", len(report.Restarted), report.Restarted)
+	if len(report.Submitted) != 0 {
+		t.Errorf("expected 0 restarts (all disabled), got %d: %+v", len(report.Submitted), report.Submitted)
 	}
 	if len(report.Warnings) != 0 {
 		t.Errorf("expected 0 warnings, got %d: %+v", len(report.Warnings), report.Warnings)
@@ -70,6 +80,7 @@ func TestWeeklyRefreshAll_SkipsDisabledEntries(t *testing.T) {
 func TestWeeklyRefreshAll_AggregatesPartialFailures(t *testing.T) {
 	h := newRegisterHarness(t)
 	defer h.restore()
+	stubWeeklyStopOutcome(t, func(int, time.Duration) (portKillOutcome, error) { return portKillNoListener, nil })
 
 	// Seed three enabled entries. Middle one's Run call will fail.
 	reg := NewRegistry(h.regPath)
@@ -85,8 +96,8 @@ func TestWeeklyRefreshAll_AggregatesPartialFailures(t *testing.T) {
 	if err != nil {
 		t.Fatalf("WeeklyRefreshAll: %v", err)
 	}
-	if len(report.Restarted) != 2 {
-		t.Fatalf("expected 2 successful restarts, got %d: %+v", len(report.Restarted), report.Restarted)
+	if len(report.Submitted) != 2 {
+		t.Fatalf("expected 2 successful restarts, got %d: %+v", len(report.Submitted), report.Submitted)
 	}
 	if len(report.Warnings) == 0 {
 		t.Fatal("expected at least 1 warning for tB failure")
@@ -106,17 +117,15 @@ func TestWeeklyRefreshAll_KillsStaleProxyBeforeRun(t *testing.T) {
 	h := newRegisterHarness(t)
 	defer h.restore()
 
-	origKill := killByPortFn
-	defer func() { killByPortFn = origKill }()
 	// Record each (taskName, action, tIndex) tuple so we can assert ordering.
 	var mu sync.Mutex
 	var events []string
-	killByPortFn = func(port int, timeout time.Duration) error {
+	stubWeeklyStopOutcome(t, func(port int, _ time.Duration) (portKillOutcome, error) {
 		mu.Lock()
 		events = append(events, fmt.Sprintf("kill:%d", port))
 		mu.Unlock()
-		return nil
-	}
+		return portKillKilled, nil
+	})
 
 	reg := NewRegistry(h.regPath)
 	reg.Put(WorkspaceEntry{WorkspaceKey: "a", Language: "python", TaskName: "tA", WeeklyRefresh: true, Port: 9200, Backend: "mcp-language-server"})
@@ -143,8 +152,8 @@ func TestWeeklyRefreshAll_KillsStaleProxyBeforeRun(t *testing.T) {
 	if err != nil {
 		t.Fatalf("WeeklyRefreshAll: %v", err)
 	}
-	if len(report.Restarted) != 2 {
-		t.Fatalf("expected 2 restarts, got %d: %+v", len(report.Restarted), report.Restarted)
+	if len(report.Submitted) != 2 {
+		t.Fatalf("expected 2 restarts, got %d: %+v", len(report.Submitted), report.Submitted)
 	}
 	// Each entry must kill BEFORE run. Iterate through events in order and
 	// require every kill event for a port precedes the run event for the
@@ -193,15 +202,10 @@ func (r *recordingScheduler) ImportXML(name string, xml []byte) error {
 	return r.inner.ImportXML(name, xml)
 }
 
-// TestEnsureWeeklyRefreshTask_PreservesPriorOnCreateFailure guards the
-// "transient Create glitch silently disables weekly refresh" regression.
-// Old behavior: Delete → Create. A Create failure left the previous
-// task gone, and Register treats EnsureWeeklyRefreshTask errors as
-// non-fatal warnings. Every registered workspace silently loses
-// weekly-refresh scheduling until someone re-registers successfully.
-// New behavior: snapshot priorXML before Delete; on Create failure,
-// ImportXML to restore the prior schedule.
-func TestEnsureWeeklyRefreshTask_PreservesPriorOnCreateFailure(t *testing.T) {
+// An existing task must be refused before Create, regardless of whether that
+// unreachable creation would succeed or fail. Register retains the refusal as
+// a diagnostic; it must never silently remove the shared schedule.
+func TestEnsureWeeklyRefreshTask_PreservesPriorBeforeReplacement(t *testing.T) {
 	h := newRegisterHarness(t)
 	defer h.restore()
 
@@ -210,23 +214,26 @@ func TestEnsureWeeklyRefreshTask_PreservesPriorOnCreateFailure(t *testing.T) {
 	if err := a.EnsureWeeklyRefreshTask(); err != nil {
 		t.Fatalf("seed Ensure: %v", err)
 	}
-	// Force the NEXT Create to fail (transient scheduler glitch).
+	prior, err := h.fakeSch.ExportXML(WeeklyRefreshTaskName)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Configure a creation failure that a refused replacement must not reach.
 	h.fakeSch.failCreateForName = WeeklyRefreshTaskName
 
-	err := a.EnsureWeeklyRefreshTask()
-	if err == nil {
-		t.Fatal("expected Ensure to error on Create failure")
+	err = a.EnsureWeeklyRefreshTask()
+	if !errors.Is(err, ErrSchedulerReplacementUnowned) {
+		t.Fatalf("Ensure error = %v, want existing-task refusal", err)
 	}
-	// The prior task's XML must have been restored via ImportXML.
 	xml, xerr := h.fakeSch.ExportXML(WeeklyRefreshTaskName)
-	if xerr != nil || len(xml) == 0 {
-		t.Errorf("prior task not restored after Create failure: xerr=%v xml-len=%d", xerr, len(xml))
+	if xerr != nil || !bytes.Equal(xml, prior) {
+		t.Errorf("refused replacement changed prior task: xerr=%v xml=%q", xerr, xml)
 	}
 }
 
-// TestEnsureWeeklyRefreshTask_Idempotent verifies EnsureWeeklyRefreshTask can
-// be called repeatedly without error and produces exactly one shared task.
-func TestEnsureWeeklyRefreshTask_Idempotent(t *testing.T) {
+// Matching observed fields do not establish ownership of a task generation.
+// Repeated Ensure therefore reports a refusal without registering it again.
+func TestEnsureWeeklyRefreshTask_RepeatedCallRefusesReplacement(t *testing.T) {
 	h := newRegisterHarness(t)
 	defer h.restore()
 
@@ -234,8 +241,8 @@ func TestEnsureWeeklyRefreshTask_Idempotent(t *testing.T) {
 	if err := a.EnsureWeeklyRefreshTask(); err != nil {
 		t.Fatalf("first EnsureWeeklyRefreshTask: %v", err)
 	}
-	if err := a.EnsureWeeklyRefreshTask(); err != nil {
-		t.Fatalf("second EnsureWeeklyRefreshTask: %v", err)
+	if err := a.EnsureWeeklyRefreshTask(); !errors.Is(err, ErrSchedulerReplacementUnowned) {
+		t.Fatalf("second EnsureWeeklyRefreshTask = %v, want existing-task refusal", err)
 	}
 	// Exactly one shared task by the expected name.
 	count := 0
@@ -246,10 +253,8 @@ func TestEnsureWeeklyRefreshTask_Idempotent(t *testing.T) {
 			spec = fmt.Sprintf("%+v", s.Args)
 		}
 	}
-	if count != 2 {
-		// fakeScheduler tracks every Create call; the second Ensure should
-		// Delete-then-Create again, so we expect 2 Create entries.
-		t.Errorf("expected 2 Create calls for %s (idempotent replace), got %d", WeeklyRefreshTaskName, count)
+	if count != 1 {
+		t.Errorf("expected one fresh Create for %s, got %d", WeeklyRefreshTaskName, count)
 	}
 	// The args should invoke the hidden `workspace-weekly-refresh` CLI path
 	// that M5 Task 17 will wire. Until M5 this task fails at runtime; that
