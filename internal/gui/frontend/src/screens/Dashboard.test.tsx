@@ -596,6 +596,62 @@ describe("DashboardScreen — Stop button", () => {
     await waitFor(() => expect(runAllBtn.textContent).toBe("Failed"));
   });
 
+  it.each(["restart", "stop"] as const)(
+    "bulk ownership: late 207 from the previous restart does not unlock a new %s",
+    async (nextAction) => {
+      let resolveA!: (response: Response) => void;
+      let resolveB!: (response: Response) => void;
+      const a = new Promise<Response>((resolve) => { resolveA = resolve; });
+      const b = new Promise<Response>((resolve) => { resolveB = resolve; });
+      let posts = 0;
+      vi.spyOn(globalThis, "fetch").mockImplementation((input: Request | string | URL) => {
+        const url = String(input);
+        if (url === "/api/status") return Promise.resolve(statusResponse([runningRow]));
+        if (url === "/api/restart-all" || url === "/api/stop-all") return ++posts === 1 ? a : b;
+        return Promise.reject(new Error("unexpected: " + url));
+      });
+      const report = vi.spyOn(console, "error").mockImplementation(() => {});
+      const { findAllByRole, getByTestId } = render(<DashboardScreen />);
+      await waitFor(async () => expect((await findAllByRole("button")).length).toBe(4));
+      const [runAllBtn, stopAllBtn] = await findAllByRole("button") as HTMLButtonElement[];
+
+      fireEvent.click(runAllBtn);
+      await waitFor(() => expect(posts).toBe(1));
+      dispatchSse("bulk-action", { phase: "error", action: "restart" });
+      await waitFor(() => expect(runAllBtn.disabled).toBe(false));
+
+      if (nextAction === "restart") {
+        fireEvent.click(runAllBtn);
+      } else {
+        fireEvent.click(stopAllBtn);
+        fireEvent.click(getByTestId("dashboard-stop-all-confirm-confirm"));
+      }
+      await waitFor(() => {
+        expect(posts).toBe(2);
+        expect(runAllBtn.disabled).toBe(true);
+        expect(stopAllBtn.disabled).toBe(true);
+      });
+      await act(async () => {
+        resolveA({ status: 207, ok: true, json: async () => ({
+          restart_results: [{ task_name: "fixture", error: "earlier action failed" }],
+        }) } as Response);
+        for (let tick = 0; tick < 8; tick++) await Promise.resolve();
+      });
+      expect(report).toHaveBeenCalledWith(expect.stringContaining("partial restart-all failure"));
+      expect(runAllBtn.disabled).toBe(true);
+      expect(stopAllBtn.disabled).toBe(true);
+      expect(nextAction === "restart" ? runAllBtn.textContent : stopAllBtn.textContent)
+        .toBe(nextAction === "restart" ? "Starting…" : "Stopping…");
+
+      dispatchSse("bulk-action", { phase: "completed", action: nextAction });
+      await waitFor(() => expect(stopAllBtn.disabled).toBe(false));
+      await act(async () => {
+        resolveB({ status: 200, ok: true, json: async () => ({}) } as Response);
+        await b;
+      });
+    },
+  );
+
   // Codex bot PR #38 P1 (round 2): backpressure-dropped SSE event
   // recovery. The implementation is a 5min safety-net useEffect in
   // DashboardScreen. End-to-end verification is brittle in vitest +
