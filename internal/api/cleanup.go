@@ -1052,6 +1052,15 @@ func stripExtension(name string) string {
 // pattern but whose parent is NOT our `mcp.exe daemon` wrapper. Reports them
 // (dry-run) or kills them (non-dry-run).
 func (a *API) CleanupOrphans(opts CleanupOpts) ([]OrphanProcess, error) {
+	return a.CleanupOrphansContext(context.Background(), opts)
+}
+
+// CleanupOrphansContext allows a preview caller to cancel discovery.
+func (a *API) CleanupOrphansContext(ctx context.Context, opts CleanupOpts) ([]OrphanProcess, error) {
+	return a.cleanupOrphans(ctx, opts, runProcessSnapshotContext)
+}
+
+func (a *API) cleanupOrphans(ctx context.Context, opts CleanupOpts, snapshot func(context.Context) (string, error)) ([]OrphanProcess, error) {
 	// Codex bot r3 P1 / r4 P2 on PR #190: --scan-clients and
 	// --server are incompatible. Client stdio entries are identified
 	// by entry name + (command, args); they carry NO manifest-server
@@ -1074,6 +1083,9 @@ func (a *API) CleanupOrphans(opts CleanupOpts) ([]OrphanProcess, error) {
 		// (`mcp cleanup` just prints "No orphan processes found.").
 		return nil, nil
 	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	if opts.MinAgeSec == 0 {
 		opts.MinAgeSec = 60
 	}
@@ -1094,8 +1106,12 @@ func (a *API) CleanupOrphans(opts CleanupOpts) ([]OrphanProcess, error) {
 	// Snapshot processes. wmic was the historical tool but Windows 11 24H2+
 	// ships without it; PowerShell's Get-CimInstance works on every modern
 	// Windows and produces equivalent data.
-	out, err := runProcessSnapshot()
+	out, err := snapshot(ctx)
 	if err != nil {
+		return nil, err
+	}
+
+	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
 
@@ -1158,8 +1174,16 @@ func (a *API) CleanupOrphans(opts CleanupOpts) ([]OrphanProcess, error) {
 		filtered = filterToExpectedIdentities(filtered, opts.Expect)
 	}
 
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	applyReapEligibilityGate(filtered, opts.DryRun, snapErr != nil)
-
+	// A synchronous adapter read cannot be interrupted, but an abandoned preview must not publish a result.
+	if opts.DryRun {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+	}
 	return filtered, nil
 }
 
@@ -1180,6 +1204,9 @@ func (a *API) CleanupOrphans(opts CleanupOpts) ([]OrphanProcess, error) {
 // it reaps live-rooted processes under an operator-confirmed scope and must not inherit the
 // config-absence gate (which would make it inert — a live client's config is still present).
 func applyReapEligibilityGate(filtered []OrphanProcess, dryRun bool, snapshotDegraded bool) {
+	if len(filtered) == 0 {
+		return
+	}
 	cfgPatterns, degradedClients := scanClientConfigsFailClosed()
 	for i := range filtered {
 		verdict, skipReason := classifyReapVerdict(filtered[i], cfgPatterns, degradedClients, snapshotDegraded)

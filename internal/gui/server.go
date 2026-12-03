@@ -467,7 +467,7 @@ type cleanupAPI interface {
 	// Codex Cloud bot P1 on PR #131 (commit 460e7ff) — moved here from
 	// a hard-coded handler check that short-circuited the test seam.
 	CleanupOrphansSupported() bool
-	CleanupOrphans(opts api.CleanupOpts) ([]api.OrphanProcess, error)
+	CleanupOrphans(ctx context.Context, opts api.CleanupOpts) ([]api.OrphanProcess, error)
 	CleanupLogWatchers(opts api.LogWatcherCleanupOpts) ([]api.LogWatcher, error)
 
 	// CleanupAggressiveSupported / AggressiveCleanup back the
@@ -486,8 +486,8 @@ func (realCleanupAPI) CleanupOrphansSupported() bool {
 	return runtime.GOOS == "windows"
 }
 
-func (realCleanupAPI) CleanupOrphans(opts api.CleanupOpts) ([]api.OrphanProcess, error) {
-	return api.NewAPI().CleanupOrphans(opts)
+func (realCleanupAPI) CleanupOrphans(ctx context.Context, opts api.CleanupOpts) ([]api.OrphanProcess, error) {
+	return api.NewAPI().CleanupOrphansContext(ctx, opts)
 }
 
 func (realCleanupAPI) CleanupLogWatchers(opts api.LogWatcherCleanupOpts) ([]api.LogWatcher, error) {

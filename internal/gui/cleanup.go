@@ -2,6 +2,7 @@
 package gui
 
 import (
+	"context"
 	"net/http"
 	"slices"
 
@@ -24,14 +25,14 @@ func registerCleanupRoutes(s *Server) {
 // cleanupRequest is the JSON body for POST /api/cleanup/orphans.
 //
 //   - Apply=false → preview (DRY-RUN); lists candidates, kills nothing.
-//                   This is the SAFE default — Go's zero value for
-//                   omitted bool is false, so `{}` or any body that
-//                   omits `apply` lands on the dry-run path.
+//     This is the SAFE default — Go's zero value for
+//     omitted bool is false, so `{}` or any body that
+//     omits `apply` lands on the dry-run path.
 //   - Apply=true  → execute; kills the matched processes. Requires
-//                   explicit operator opt-in.
+//     explicit operator opt-in.
 //   - MinAgeSec   → ignore processes younger than this. 0 → backend
-//                   default (60s). Anti-foot-gun for legitimate
-//                   in-flight installs.
+//     default (60s). Anti-foot-gun for legitimate
+//     in-flight installs.
 //   - Server      → optional manifest-name filter. Empty → all manifests.
 //
 // Codex Cloud bot P2 on PR #131 / kosyak
@@ -39,9 +40,10 @@ func registerCleanupRoutes(s *Server) {
 // the prior `DryRun bool` shape inverted safety polarity — a `{}` body
 // triggered the kill path. Renamed to `Apply` so zero value = safe.
 type cleanupRequest struct {
-	Apply     bool   `json:"apply"`
-	MinAgeSec int64  `json:"min_age_sec"`
-	Server    string `json:"server"`
+	SummaryOnly bool   `json:"summary_only"`
+	Apply       bool   `json:"apply"`
+	MinAgeSec   int64  `json:"min_age_sec"`
+	Server      string `json:"server"`
 	// Expect, on an apply, binds the kill to the exact {pid, started_at} identities
 	// the operator confirmed in the GUI modal, so a candidate whose reap verdict
 	// drifted to eligible while the dialog was open — or a PID recycled onto a
@@ -110,6 +112,10 @@ func (s *Server) cleanupOrphansHandler(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, decodeBodyErrorText(err), decodeBodyStatusCode(err))
 		return
 	}
+	if req.SummaryOnly && req.Apply {
+		http.Error(w, "summary_only requires preview", http.StatusBadRequest)
+		return
+	}
 	if req.MinAgeSec < 0 {
 		http.Error(w, "min_age_sec must be >= 0", http.StatusBadRequest)
 		return
@@ -140,7 +146,11 @@ func (s *Server) cleanupOrphansHandler(w http.ResponseWriter, r *http.Request) {
 	if req.Apply {
 		expect = req.Expect
 	}
-	orphans, err := s.cleanup.CleanupOrphans(api.CleanupOpts{
+	ctx := context.Background()
+	if !req.Apply {
+		ctx = r.Context()
+	}
+	orphans, err := s.cleanup.CleanupOrphans(ctx, api.CleanupOpts{
 		ManifestDir: "",
 		Server:      req.Server,
 		DryRun:      !req.Apply,
@@ -152,6 +162,13 @@ func (s *Server) cleanupOrphansHandler(w http.ResponseWriter, r *http.Request) {
 			"error": err.Error(),
 			"code":  "CLEANUP_ORPHANS_FAILED",
 		})
+		return
+	}
+
+	if req.SummaryOnly {
+		writeJSON(w, http.StatusOK, struct {
+			Candidates int `json:"candidates"`
+		}{Candidates: len(orphans)})
 		return
 	}
 
@@ -180,13 +197,13 @@ func (s *Server) cleanupOrphansHandler(w http.ResponseWriter, r *http.Request) {
 // logWatcherRequest is the JSON body for POST /api/cleanup/log-watchers.
 //
 //   - Apply=false     → preview (DRY-RUN); lists candidates, kills
-//                       nothing. SAFE default — Go's zero value for
-//                       omitted bool is false.
+//     nothing. SAFE default — Go's zero value for
+//     omitted bool is false.
 //   - Apply=true      → kills matched processes (subject to IncludeLive).
-//                       Requires explicit operator opt-in.
+//     Requires explicit operator opt-in.
 //   - IncludeLive     → also kill path-matched processes whose parent
-//                       is still alive. Default false: those almost
-//                       always represent CURRENT active agent sessions.
+//     is still alive. Default false: those almost
+//     always represent CURRENT active agent sessions.
 //   - PathRegex       → optional override for the path-shape match.
 //   - OrphanGrepRegex → optional override for the orphan-grep token list.
 //
