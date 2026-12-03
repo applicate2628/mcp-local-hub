@@ -1,6 +1,6 @@
-import { useState, useEffect, useMemo, useRef } from "preact/hooks";
+import { useState, useEffect, useLayoutEffect, useMemo, useRef } from "preact/hooks";
 import { putSetting } from "../../lib/settings-api";
-import type { SettingsSnapshot, ConfigSettingDTO } from "../../lib/settings-types";
+import type { SettingsSnapshot, SettingsEnvelope, ConfigSettingDTO } from "../../lib/settings-types";
 
 export type SaveOutcome = {
   failures: Record<string, string>;
@@ -18,6 +18,10 @@ export function useSectionSaveFlow(
   // without requiring a nested functional-setState trick.
   // Codex r12 P2: used for CAS gating of failure errors.
   const editsRef = useRef<Record<string, string>>({});
+  // Non-null owns the save until its refresh completes. Before settlement it
+  // also keeps edits to a pending key distinct from "no edit".
+  const pendingSave = useRef<Record<string, string> | null>(null);
+  const unconfirmed = useRef(new Set<string>());
   // Codex r9 P2: keys that have been successfully PUT but whose new value
   // has not yet been confirmed by a fresh snapshot (refresh failed). These
   // are NOT dirty (work is done) but effective() must surface them so the
@@ -39,20 +43,28 @@ export function useSectionSaveFlow(
     return out;
   }, [snapshot, sectionKeys]);
 
-  // When persisted catches up with lastSent (refresh succeeded later),
-  // drop the now-redundant lastSent entry. Avoids stale fallback.
+  const disk = useRef({ persisted, lastSent });
+  useLayoutEffect(() => {
+    disk.current.persisted = persisted;
+  }, [persisted]);
+
+  function committedValue(key: string): string {
+    return disk.current.lastSent[key] ?? disk.current.persisted[key] ?? "";
+  }
+
+  function rememberCommitted(values: Record<string, string>) {
+    disk.current.lastSent = values;
+    setLastSent(values);
+  }
+
+  // A fresh snapshot can replace a confirmed value only once it agrees.
   useEffect(() => {
-    setLastSent((prev) => {
-      let changed = false;
-      const next = { ...prev };
-      for (const k of Object.keys(prev)) {
-        if (persisted[k] === prev[k]) {
-          delete next[k];
-          changed = true;
-        }
-      }
-      return changed ? next : prev;
-    });
+    const old = disk.current.lastSent;
+    const next = { ...old };
+    for (const k of Object.keys(old)) {
+      if (persisted[k] === old[k]) delete next[k];
+    }
+    if (Object.keys(next).length !== Object.keys(old).length) rememberCommitted(next);
   }, [persisted]);
 
   const dirty = Object.keys(edits).length > 0;
@@ -65,20 +77,16 @@ export function useSectionSaveFlow(
   }
 
   function setLocal(key: string, value: string) {
-    setEdits((prev) => {
-      const next = { ...prev };
-      // The "baseline" the user is editing relative to. lastSent (if any)
-      // takes precedence over persisted because lastSent represents what's
-      // really on disk after a refresh failure.
-      const baseline = lastSent[key] ?? persisted[key] ?? "";
-      if (baseline === value) {
-        delete next[key];
-      } else {
-        next[key] = value;
-      }
-      editsRef.current = next; // keep ref in sync
-      return next;
-    });
+    const next = { ...editsRef.current };
+    if (committedValue(key) === value &&
+        pendingSave.current?.[key] === undefined &&
+        !unconfirmed.current.has(key)) {
+      delete next[key];
+    } else {
+      next[key] = value;
+    }
+    editsRef.current = next;
+    setEdits(next);
     setErrors((prev) => {
       if (!(key in prev)) return prev;
       const next = { ...prev };
@@ -97,19 +105,36 @@ export function useSectionSaveFlow(
     setBanner(null);
   }
 
+  function observeUnconfirmed(readback: SettingsEnvelope) {
+    if (unconfirmed.current.size === 0) return;
+    const observed = { ...disk.current.lastSent };
+    let changed = false;
+    for (const key of unconfirmed.current) {
+      const actual = readback.settings.find((setting) => setting.key === key);
+      if (!actual || actual.type === "action") continue;
+      // A GET observes a value; it does not prove the disconnected PUT
+      // finished. Update the baseline, but keep the explicit edit pending.
+      if (disk.current.persisted[key] === actual.value) {
+        if (observed[key] === undefined) continue;
+        delete observed[key];
+      } else {
+        if (observed[key] === actual.value) continue;
+        observed[key] = actual.value;
+      }
+      changed = true;
+    }
+    if (changed) rememberCommitted(observed);
+  }
+
   async function save(): Promise<void> {
-    if (!dirty) return;
+    if (pendingSave.current !== null) return;
+    const snapshotEdits = { ...editsRef.current };
+    const dirtyKeys = Object.keys(snapshotEdits);
+    if (dirtyKeys.length === 0) return;
+    pendingSave.current = snapshotEdits;
     setBusy(true);
     setBanner(null);
 
-    // Snapshot the values being saved BEFORE async work. Codex PR review P1:
-    // form fields stay editable during in-flight PUT. If the user edits a
-    // key again after Save click but before the PUT returns, the newer edit
-    // must NOT be silently dropped from `edits`. We track what value was
-    // SENT for each successful key, and only clear it from edits if the
-    // current local value still matches.
-    const snapshotEdits: Record<string, string> = { ...edits };
-    const dirtyKeys = Object.keys(snapshotEdits);
     const failures: Record<string, string> = {};
     const successes: { key: string; sentValue: string }[] = [];
 
@@ -117,72 +142,58 @@ export function useSectionSaveFlow(
     for (const k of dirtyKeys) {
       try {
         await putSetting(k, snapshotEdits[k]);
+        unconfirmed.current.delete(k);
         successes.push({ key: k, sentValue: snapshotEdits[k] });
       } catch (e: any) {
         const reason = e?.body?.reason ?? e?.message ?? "save failed";
         failures[k] = String(reason);
+        // The keyed validation refusal occurs before the settings owner
+        // writes. A missing response or other failure does not prove that.
+        if (!(e?.status === 400 && e?.body?.error === "validation_failed" && e?.body?.key === k)) {
+          unconfirmed.current.add(k);
+        }
       }
     }
 
-    // Read live edits from the ref — set synchronously by setLocal/reset,
-    // so it accurately reflects any mid-PUT re-edits the user made.
-    // Codex r12 P2: used for CAS gating of failure errors and lastSent writes.
-    const liveEdits = editsRef.current;
+    // A successful PUT establishes the disk baseline even if the user has
+    // already edited this field again. Reset must never fall back to stale data.
+    if (successes.length > 0) {
+      const stored = { ...disk.current.lastSent };
+      for (const { key, sentValue } of successes) stored[key] = sentValue;
+      rememberCommitted(stored);
+    }
 
-    // Memo §4.4 + Codex r7 P2: errors map clears successes BEFORE merging
-    // new failures (retry-success drops stale errors).
-    // Codex r12 P2: only attach a failure error if the live edit still
-    // matches the sent value. If the user re-edited during the in-flight PUT,
-    // the failure referenced an OLD value they have moved on from; drop it.
+    // Compare the latest intent to what actually committed, not to the old
+    // snapshot or the attempted value. A proved pre-write rejection keeps its
+    // baseline; an uncertain result must not discard a newer explicit intent.
+    const remaining = { ...editsRef.current };
+    for (const key of dirtyKeys) {
+      if (!unconfirmed.current.has(key) && remaining[key] === committedValue(key)) delete remaining[key];
+    }
+    editsRef.current = remaining;
+    setEdits(remaining);
+    pendingSave.current = {}; // still owns refresh, but no PUT is pending
+
     setErrors((prev) => {
       const next = { ...prev };
-      for (const { key } of successes) delete next[key]; // clear stale errors on retry-success
-      for (const [k, v] of Object.entries(failures)) {
-        // liveEdits[k] is the value visible in the field right now;
-        // snapshotEdits[k] is what was actually sent to the server.
-        // Match = user hasn't re-edited; mismatch = stale failure, drop it.
-        if (liveEdits[k] === snapshotEdits[k]) {
-          next[k] = v;
-        }
-      }
-      return next;
-    });
-
-    // CAS-clear successful keys from edits (r6 P2).
-    setEdits((prev) => {
-      const next = { ...prev };
-      for (const { key, sentValue } of successes) {
-        if (next[key] === sentValue) {
-          delete next[key];
-        }
-      }
-      editsRef.current = next; // keep ref in sync with cleared successes
-      return next;
-    });
-
-    // Move successful keys to lastSent (Codex r9 P2 architecture).
-    // CAS: only record in lastSent if the user hasn't re-edited (live value
-    // still equals what was sent). If they re-edited, their newer value is
-    // in edits and effective() reads edits first — no lastSent needed.
-    setLastSent((prev) => {
-      const next = { ...prev };
-      for (const { key, sentValue } of successes) {
-        if (liveEdits[key] === sentValue) {
-          next[key] = sentValue;
-        }
+      for (const key of dirtyKeys) delete next[key];
+      for (const [key, reason] of Object.entries(failures)) {
+        if (remaining[key] === snapshotEdits[key]) next[key] = reason;
       }
       return next;
     });
 
     let refreshOK = true;
     try {
-      await snapshot.refresh();
+      const readback = await snapshot.refresh();
+      if (readback) observeUnconfirmed(readback);
     } catch {
       refreshOK = false;
     }
     // The persisted-catches-up effect above will clear lastSent entries
     // whose snapshot value now matches; no manual cleanup needed here.
 
+    pendingSave.current = null;
     setBusy(false);
     if (Object.keys(failures).length === 0) {
       if (refreshOK) {
@@ -197,6 +208,13 @@ export function useSectionSaveFlow(
           text: "Saved on disk. The live view didn't refresh — reload or revisit Settings to confirm.",
         });
       }
+    } else if (Object.keys(failures).some((key) => unconfirmed.current.has(key))) {
+      setBanner({
+        kind: "partial",
+        text: Object.keys(editsRef.current).length > 0
+          ? "The server did not confirm the save. Your edits are still available."
+          : "The server did not confirm the save. Reload to verify the current values.",
+      });
     } else {
       setBanner({
         kind: "partial",

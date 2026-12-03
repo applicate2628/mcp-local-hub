@@ -18,7 +18,7 @@ const env: SettingsEnvelope = {
   ],
 };
 
-function makeSnapshot(refresh = vi.fn(async () => {})): SettingsSnapshot {
+function makeSnapshot(refresh: SettingsSnapshot["refresh"] = vi.fn(async () => {})): SettingsSnapshot {
   return { status: "ok", data: env, error: null, refresh };
 }
 
@@ -71,7 +71,8 @@ describe("SectionAppearance", () => {
     vi.spyOn(api, "putSetting").mockImplementation(async (key) => {
       if (key === "appearance.density") {
         const err: any = new Error("invalid value");
-        err.body = { reason: "not in enum" };
+        err.status = 400;
+        err.body = { error: "validation_failed", key, reason: "not in enum" };
         throw err;
       }
     });
@@ -118,7 +119,7 @@ describe("SectionAppearance", () => {
     fireEvent.change(container.querySelector("#appearance\\.shell") as HTMLSelectElement, { target: { value: "bash" } });
     // First Save: BOTH fail → 2 alerts.
     fireEvent.click(Array.from(container.querySelectorAll("button")).find((b) => b.textContent === "Save")!);
-    expect(await findByText(/Saved 0 of 2 settings/)).toBeTruthy();
+    expect(await findByText(/server did not confirm the save/)).toBeTruthy();
     await waitFor(() => expect(container.querySelectorAll("[role=alert]").length).toBe(2));
     // Second Save WITHOUT editing — density succeeds, shell still fails.
     fireEvent.click(Array.from(container.querySelectorAll("button")).find((b) => b.textContent === "Save")!);
@@ -277,4 +278,108 @@ describe("SectionAppearance", () => {
     const saveBtn = Array.from(container.querySelectorAll("button")).find((b) => b.textContent === "Save")!;
     expect(saveBtn.disabled).toBe(false);
   });
+  it.each([true, false])("reconciles an edit back to the previous value when the pending PUT succeeds=%s", async (succeeds) => {
+    let settle!: () => void;
+    const gate = new Promise<void>((resolve) => { settle = resolve; });
+    const put = vi.spyOn(api, "putSetting").mockImplementation(async (_key, value) => {
+      if (value !== "dark") return;
+      await gate;
+      if (!succeeds) throw Object.assign(new Error("the older value was refused"), {
+        status: 400,
+        body: { error: "validation_failed", key: "appearance.theme" },
+      });
+    });
+    const refresh = vi.fn(async () => {});
+    const onDirty = vi.fn();
+    const { container } = render(<SectionAppearance snapshot={makeSnapshot(refresh)} onDirtyChange={onDirty} />);
+    const select = container.querySelector("#appearance\\.theme") as HTMLSelectElement;
+    const save = Array.from(container.querySelectorAll("button")).find(b => b.textContent === "Save")!;
+    fireEvent.change(select, { target: { value: "dark" } });
+    await waitFor(() => expect(save.disabled).toBe(false));
+    fireEvent.click(save);
+    await waitFor(() => expect(put).toHaveBeenCalledWith("appearance.theme", "dark"));
+    fireEvent.change(select, { target: { value: "system" } });
+    settle();
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(onDirty).toHaveBeenLastCalledWith(succeeds));
+    expect(select.value).toBe("system");
+    expect(save.disabled).toBe(!succeeds);
+    if (succeeds) {
+      fireEvent.click(save);
+      await waitFor(() => expect(put).toHaveBeenLastCalledWith("appearance.theme", "system"));
+    }
+  });
+
+  it("reset after a newer edit keeps the confirmed saved value if refresh fails", async () => {
+    let settle!: () => void;
+    const gate = new Promise<void>((resolve) => { settle = resolve; });
+    const put = vi.spyOn(api, "putSetting").mockImplementation(() => gate);
+    const refresh = vi.fn(async () => { throw new Error("offline"); });
+    const { container } = render(<SectionAppearance snapshot={makeSnapshot(refresh)} onDirtyChange={() => {}} />);
+    const scope = within(container as HTMLElement);
+    const select = container.querySelector("#appearance\\.theme") as HTMLSelectElement;
+    const save = Array.from(container.querySelectorAll("button")).find(b => b.textContent === "Save")!;
+    fireEvent.change(select, { target: { value: "dark" } });
+    await waitFor(() => expect(save.disabled).toBe(false));
+    fireEvent.click(save);
+    await waitFor(() => expect(put).toHaveBeenCalledWith("appearance.theme", "dark"));
+    fireEvent.change(select, { target: { value: "light" } });
+    settle();
+    await scope.findByText(/Saved on disk/);
+    expect(select.value).toBe("light");
+    fireEvent.click(scope.getByRole("button", { name: "Reset" }));
+    await waitFor(() => expect(select.value).toBe("dark"));
+  });
+
+  it.each([
+    [true, "dark", true],
+    [true, "system", true],
+    [true, null, true],
+    [false, "dark", true],
+  ] as const)("reconciles an uncertain PUT: reversion=%s, readback=%s", async (reverted, diskValue, dirtyAfterReadback) => {
+    let reject!: (e: Error) => void;
+    const inFlight = new Promise<void>((_, fail) => { reject = fail; });
+    const put = vi.spyOn(api, "putSetting").mockImplementation(() => inFlight);
+    const onDirty = vi.fn();
+    const refresh = vi.fn(async (): Promise<typeof env | void> => {
+      if (diskValue === null) return;
+      const data = {
+        ...env,
+        settings: env.settings.map(row =>
+          row.type !== "action" && row.key === "appearance.theme" ? { ...row, value: diskValue } : row),
+      };
+      view.rerender(<SectionAppearance snapshot={{ status: "ok", data, error: null, refresh }} onDirtyChange={onDirty} />);
+      return data;
+    });
+    const view = render(<SectionAppearance snapshot={makeSnapshot(refresh)} onDirtyChange={onDirty} />);
+    const select = view.container.querySelector("#appearance\\.theme") as HTMLSelectElement;
+    const save = Array.from(view.container.querySelectorAll("button")).find(b => b.textContent === "Save")!;
+    fireEvent.change(select, { target: { value: "dark" } });
+    await waitFor(() => expect(save.disabled).toBe(false));
+    fireEvent.click(save);
+    await waitFor(() => expect(put).toHaveBeenCalledWith("appearance.theme", "dark"));
+    if (reverted) fireEvent.change(select, { target: { value: "system" } });
+    reject(new TypeError("response lost"));
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+    await waitFor(() => {
+      expect(select.value).toBe(reverted ? "system" : "dark");
+      expect(save.disabled).toBe(!dirtyAfterReadback);
+      expect(onDirty).toHaveBeenLastCalledWith(dirtyAfterReadback);
+    });
+    const scope = within(view.container as HTMLElement);
+    expect(await scope.findByText("The server did not confirm the save. Your edits are still available.")).toBeTruthy();
+    expect(scope.queryByText(/Fix errors below/)).toBeNull();
+    if (reverted && diskValue === "system") {
+      // The original disconnected handler can still finish after this GET.
+      const later = {
+        ...env,
+        settings: env.settings.map(row =>
+          row.type !== "action" && row.key === "appearance.theme" ? { ...row, value: "dark" } : row),
+      };
+      view.rerender(<SectionAppearance snapshot={{ status: "ok", data: later, error: null, refresh }} onDirtyChange={onDirty}/>);
+      expect(select.value).toBe("system");
+      expect(save.disabled).toBe(false);
+    }
+  });
+
 });

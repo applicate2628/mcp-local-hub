@@ -47,7 +47,8 @@ export type SettingsSnapshotState =
   | { status: "error"; data: null; error: APIError | Error };
 
 export type SettingsSnapshot = SettingsSnapshotState & {
-  refresh: () => Promise<void>;
+  // A superseded or failed initial refresh supplies no confirmed readback.
+  refresh: () => Promise<SettingsEnvelope | void>;
 };
 
 export function isAction(s: SettingDTO): s is ActionSettingDTO {
