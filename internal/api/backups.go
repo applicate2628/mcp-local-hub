@@ -5,9 +5,7 @@ import (
 	"mcp-local-hub/internal/clients"
 	"os"
 	"path/filepath"
-	"sort"
 	"strings"
-	"time"
 )
 
 // BackupsList returns all mcp-local-hub backups found next to managed client
@@ -110,63 +108,27 @@ func (a *API) BackupsCleanIn(dir, liveName string, keepN int) ([]string, error) 
 	return a.backupsCleanInImpl(dir, liveName, keepN, false)
 }
 
-// backupsCleanInImpl is the shared core for BackupsCleanIn and the dry-run path.
+// BackupsCleanPreviewIn previews the same per-client plan used by apply.
+func (a *API) BackupsCleanPreviewIn(dir, liveName string, keepN int) ([]string, error) {
+	return a.backupsCleanInImpl(dir, liveName, keepN, true)
+}
+
+// backupsCleanInImpl uses the ordinary backup owner's plan for preview and apply.
 func (a *API) backupsCleanInImpl(dir, liveName string, keepN int, dryRun bool) ([]string, error) {
-	entries, err := os.ReadDir(dir)
-	if err != nil {
-		return nil, err
+	if liveName == "" || liveName == "." || liveName == ".." || filepath.Base(liveName) != liveName || filepath.VolumeName(liveName) != "" || strings.ContainsAny(liveName, "/\\") {
+		return nil, fmt.Errorf("backup live name must be a single file name")
 	}
-	prefix := liveName + ".bak-mcp-local-hub-"
-	type bak struct {
-		path    string
-		modTime time.Time
+	paths, err := clients.TimestampedBackupRetentionCandidates(filepath.Join(dir, liveName), keepN)
+	if err != nil || dryRun {
+		return paths, err
 	}
-	var ts []bak
-	for _, e := range entries {
-		if e.IsDir() {
-			continue
-		}
-		name := e.Name()
-		if !strings.HasPrefix(name, prefix) {
-			continue
-		}
-		if strings.HasSuffix(name, "-original") {
-			continue
-		}
-		fi, err := e.Info()
-		if err != nil {
-			continue
-		}
-		ts = append(ts, bak{path: filepath.Join(dir, name), modTime: fi.ModTime()})
-	}
-	if len(ts) <= keepN {
-		return nil, nil
-	}
-	sort.Slice(ts, func(i, j int) bool { return ts[i].modTime.After(ts[j].modTime) })
 	var removed []string
-	for _, b := range ts[keepN:] {
-		if dryRun {
-			// Dry-run: return the would-be-deleted path without touching
-			// the filesystem. Caller lists these so the user can audit
-			// the prune set before re-running without --dry-run.
-			removed = append(removed, b.path)
-			continue
-		}
-		if err := os.Remove(b.path); err == nil {
-			removed = append(removed, b.path)
+	for _, path := range paths {
+		if err := os.Remove(path); err == nil {
+			removed = append(removed, path)
 		} else {
-			// Do not silently drop a failed delete. A backup the user previewed
-			// as eligible but that os.Remove rejected (Windows sharing violation,
-			// ACL denial, file locked by AV/editor) would otherwise vanish from
-			// the reported "cleaned" count with no trace — the operator sees
-			// "cleaned: 5" and cannot tell 3 deletions failed. Emit a warn event
-			// so the failure is at least diagnosable. (Full per-file surfacing
-			// into the GUI response errors[] field is a tracked follow-up; it
-			// needs a signature change across BackupsClean/CleanIn/the backupsAPI
-			// interface + CLI callers, out of scope for this fix.)
-			_ = LogHubMcpEvent("warn", "backup-clean-remove-failed", map[string]any{
-				"path": b.path, "err": err.Error(),
-			})
+			// Keep the existing operational diagnostic for a failed eligible removal.
+			_ = LogHubMcpEvent("warn", "backup-clean-remove-failed", map[string]any{"path": path, "err": err.Error()})
 		}
 	}
 	return removed, nil

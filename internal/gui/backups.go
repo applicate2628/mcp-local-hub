@@ -45,27 +45,20 @@ func (realBackupsAPI) CleanPreview(n int) ([]string, error) {
 }
 func (realBackupsAPI) Clean(n int) ([]string, error) { return api.NewAPI().BackupsClean(n) }
 
-// CleanPreviewInClient resolves the client's config path and previews
-// what BackupsCleanIn(dir, basename, keepN) would prune (dryRun=true
-// inside BackupsCleanIn would require a flag the API doesn't expose;
-// the api.BackupsCleanPreview helper iterates ALL clients, so for the
-// per-client preview we use BackupsListIn + the same retention math
-// the bulk path uses).
+// CleanPreviewInClient lists the same ordinary retention candidates as apply.
 func (realBackupsAPI) CleanPreviewInClient(client string, keepN int) ([]string, error) {
 	if keepN < 0 {
 		return nil, fmt.Errorf("keepN must be >= 0")
 	}
-	cfgPath, err := clients.ConfigPathForName(client)
+	path, err := clients.ConfigPathForName(client)
 	if err != nil {
 		return nil, err
 	}
-	dir := filepath.Dir(cfgPath)
-	live := filepath.Base(cfgPath)
-	rows, err := api.NewAPI().BackupsListIn(dir, live)
-	if err != nil {
-		return nil, err
+	rows, err := api.NewAPI().BackupsCleanPreviewIn(filepath.Dir(path), filepath.Base(path), keepN)
+	if rows == nil && err == nil {
+		rows = []string{}
 	}
-	return previewTimestampedRetention(rows, keepN), nil
+	return rows, err
 }
 
 // CleanInClient delegates to api.BackupsCleanIn after resolving the
@@ -78,39 +71,6 @@ func (realBackupsAPI) CleanInClient(client string, keepN int) ([]string, error) 
 	dir := filepath.Dir(cfgPath)
 	live := filepath.Base(cfgPath)
 	return api.NewAPI().BackupsCleanIn(dir, live, keepN)
-}
-
-// previewTimestampedRetention computes the would-be-pruned paths from
-// a per-client BackupInfo list. Mirrors the retention math in
-// api.backupsCleanInImpl: sort timestamped backups newest-first, keep
-// the first keepN, return the rest. Sentinels never appear in the
-// result. Pure helper for testability — no filesystem side effects.
-func previewTimestampedRetention(rows []api.BackupInfo, keepN int) []string {
-	type ts struct {
-		path    string
-		modTime time.Time
-	}
-	var stamped []ts
-	for _, r := range rows {
-		if r.Kind != "timestamped" {
-			continue
-		}
-		stamped = append(stamped, ts{path: r.Path, modTime: r.ModTime})
-	}
-	if len(stamped) <= keepN {
-		return []string{}
-	}
-	// Newest first (same as api.backupsCleanInImpl).
-	for i := 1; i < len(stamped); i++ {
-		for j := i; j > 0 && stamped[j].modTime.After(stamped[j-1].modTime); j-- {
-			stamped[j], stamped[j-1] = stamped[j-1], stamped[j]
-		}
-	}
-	out := make([]string, 0, len(stamped)-keepN)
-	for _, b := range stamped[keepN:] {
-		out = append(out, b.path)
-	}
-	return out
 }
 
 // backupDTO is the JSON shape of one entry in GET /api/backups.
