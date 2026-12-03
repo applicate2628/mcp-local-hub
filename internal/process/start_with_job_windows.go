@@ -506,6 +506,12 @@ func startProvisionalWithJobObserver(job *Job, cmd *exec.Cmd, findProcess func(i
 }
 
 func (job *Job) prepareCreatorStart(cmd *exec.Cmd) (containedChild, func() error, error) {
+	return job.prepareCreatorStartWithLaunch(cmd, func(child *provisionalWindowsChild) error {
+		return startPreparedProvisionalWithJob(child, nil)
+	})
+}
+
+func (job *Job) prepareCreatorStartWithLaunch(cmd *exec.Cmd, launch func(*provisionalWindowsChild) error) (containedChild, func() error, error) {
 	if job == nil || job.handle == 0 || cmd == nil || cmd.Process != nil {
 		return nil, nil, creatorClosureUnavailable(errors.New("invalid fresh creator Job or command"))
 	}
@@ -518,7 +524,7 @@ func (job *Job) prepareCreatorStart(cmd *exec.Cmd) (containedChild, func() error
 		return child, nil, err
 	}
 	return child, func() error {
-		return child.startPreparedCreator(func() error { return startPreparedProvisionalWithJob(child, nil) })
+		return child.startPreparedCreator(func() error { return launch(child) })
 	}, nil
 }
 
@@ -539,13 +545,19 @@ func (child *provisionalWindowsChild) startPreparedCreator(start func() error) e
 }
 
 func startPreparedProvisionalWithJob(child *provisionalWindowsChild, findProcess func(int) (*os.Process, error)) error {
+	return startPreparedProvisionalWithJobOptions(child, findProcess, nil)
+}
+
+func startPreparedProvisionalWithJobOptions(child *provisionalWindowsChild, findProcess func(int) (*os.Process, error),
+	dispatch *productDispatchCreation,
+) error {
 	job, cmd := child.job, child.cmd
 	lookup := findProcess
 	if lookup == nil {
 		lookup = os.FindProcess
 	}
 	var wrapperErr error
-	_, err := startWithJobFilesObserved(job, cmd, nil, nil, nil, &startWithJobObserverOptions{
+	options := &startWithJobObserverOptions{
 		attributeListClosed: func(view ProcThreadAttributeListCloseObservation) { child.attributeClose = view },
 		retainCreated: func(pi windows.ProcessInformation) {
 			child.process, child.thread = pi.Process, pi.Thread
@@ -565,7 +577,18 @@ func startPreparedProvisionalWithJob(child *provisionalWindowsChild, findProcess
 			wrapperErr = err
 			return process, err
 		},
-	})
+	}
+	if dispatch != nil {
+		options.childHandles = []windows.Handle{dispatch.writer}
+		options.resumeContext = dispatch.ctx
+		options.beforeResume = func() error {
+			if child.process == 0 {
+				return errors.New("original Launcher process handle not retained")
+			}
+			return dispatch.verify(dispatch.ctx, uintptr(child.process))
+		}
+	}
+	_, err := startWithJobFilesObserved(job, cmd, nil, nil, nil, options)
 	return errors.Join(err, wrapperErr)
 }
 

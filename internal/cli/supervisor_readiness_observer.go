@@ -14,12 +14,14 @@ import (
 // retryable post-budget failure remains in this same generation-scoped
 // goroutine at the existing liveness cadence. It does not mutate tasks,
 // intents, ports, DACLs, or client configuration.
-func observeSupervisorReadiness(ctx context.Context, tracker *DaemonRuntimeTracker, events *api.SupervisorEventLog, d api.SupervisorDaemon, generation int, pid int, startedAt time.Time) {
+func observeSupervisorReadiness(ctx context.Context, tracker *DaemonRuntimeTracker, events *api.SupervisorEventLog, d api.SupervisorDaemon, generation int, pid int, startedAt time.Time, creators *daemonCreatorRecords) {
 	observeSupervisorReadinessWithDeps(ctx, tracker, events, d, generation, pid, startedAt, supervisorReadinessObserverDeps{
 		now:  func() time.Time { return time.Now().UTC() },
 		wait: waitSupervisorReadiness,
 		inspect: func(d api.SupervisorDaemon, entry DaemonRuntimeEntry, now time.Time) supervisorLivenessVerdict {
-			return supervisorDaemonLivenessVerdictWithProbe(d, entry, now, supervisorLivenessProbeFns, 0)
+			base := supervisorDaemonLivenessVerdictWithProbe(d, entry, now, supervisorLivenessProbeFns, 0)
+			return observeAdmittedProductListener(ctx, d, entry, base, creators.matchOriginalProductDispatch,
+				api.LoopbackPortOwnerPIDContext)
 		},
 		probe:      api.ProbeMCPReadinessContext,
 		routeProbe: api.AssertMCPFrontRoutesLive,
@@ -73,6 +75,51 @@ func observeSupervisorReadinessWithDeps(ctx context.Context, tracker *DaemonRunt
 		}
 		return entry, true
 	}
+	settleListener := func(observation *api.DaemonReadinessObservationV1, verdict supervisorLivenessVerdict, deadline time.Time) {
+		observation.ListenerReady = false
+		observation.DeadlineExceeded = !deps.now().Before(deadline)
+		if failure := upstreamListenerOwnershipFailure(d, verdict.Reason); failure != nil {
+			failure.Retryable = !observation.DeadlineExceeded
+			observation.Failures = []api.ReadinessFailureV1{*failure}
+		}
+		emitReadinessSettlement(events, tracker, *observation)
+	}
+	// A protocol response alone cannot establish delegated listener ownership.
+	// A listener may disappear or change while initialize/tools/list is running.
+	delegated := false
+	recheckDelegated := func(observation *api.DaemonReadinessObservationV1) bool {
+		entry, ok := current()
+		if !ok {
+			return false
+		}
+		if !delegated {
+			return true
+		}
+		verdict := deps.inspect(d, entry, deps.now())
+		if _, ok := current(); !ok {
+			return false
+		}
+		if verdict.Live && verdict.PortBound && verdict.OwnershipProof == supervisorLivenessProofAdmittedProductListener {
+			return true
+		}
+		settleListener(observation, verdict, initialProtocolDeadline)
+		return false
+	}
+	// On delegated proof loss, discard the protocol response and reacquire
+	// ownership before another request. Past startup use the existing slow
+	// readiness cadence, not an independent retry or restart mechanism.
+	waitReacquire := func() bool {
+		if _, ok := current(); !ok {
+			return false
+		}
+		delay := 100 * time.Millisecond
+		if !deps.now().Before(initialProtocolDeadline) {
+			delay = supervisorLivenessInterval
+		}
+		return deps.wait(ctx, delay)
+	}
+	reacquiring := false
+listener:
 	for {
 		entry, ok := current()
 		if !ok {
@@ -92,6 +139,7 @@ func observeSupervisorReadinessWithDeps(ctx context.Context, tracker *DaemonRunt
 		}
 		observation.ListenerReady = verdict.Live && verdict.PortBound
 		if observation.ListenerReady {
+			delegated = verdict.OwnershipProof == supervisorLivenessProofAdmittedProductListener
 			if policy == api.ReadinessPolicyProcessOnly {
 				emitReadinessSettlement(events, tracker, observation)
 				return
@@ -101,7 +149,11 @@ func observeSupervisorReadinessWithDeps(ctx context.Context, tracker *DaemonRunt
 					return
 				}
 				err := deps.routeProbe(ctx, d.Port)
-				if _, ok := current(); !ok {
+				if !recheckDelegated(&observation) {
+					reacquiring = true
+					if waitReacquire() {
+						continue
+					}
 					return
 				}
 				if err == nil {
@@ -117,12 +169,15 @@ func observeSupervisorReadinessWithDeps(ctx context.Context, tracker *DaemonRunt
 			}
 			break
 		}
-		if !deps.now().Before(listenerDeadline) {
-			observation.DeadlineExceeded = true
-			if failure := upstreamListenerOwnershipFailure(d, verdict.Reason); failure != nil {
-				observation.Failures = []api.ReadinessFailureV1{*failure}
+		if reacquiring || !deps.now().Before(listenerDeadline) {
+			deadline := listenerDeadline
+			if reacquiring {
+				deadline = initialProtocolDeadline
 			}
-			emitReadinessSettlement(events, tracker, observation)
+			settleListener(&observation, verdict, deadline)
+			if reacquiring && waitReacquire() {
+				continue
+			}
 			return
 		}
 		if _, ok := current(); !ok {
@@ -136,7 +191,7 @@ func observeSupervisorReadinessWithDeps(ctx context.Context, tracker *DaemonRunt
 		}
 	}
 
-	deadlineExceeded := false
+	deadlineExceeded := reacquiring && !deps.now().Before(initialProtocolDeadline)
 	for {
 		if _, ok := current(); !ok {
 			return
@@ -150,11 +205,15 @@ func observeSupervisorReadinessWithDeps(ctx context.Context, tracker *DaemonRunt
 		}
 		result := deps.probe(attemptCtx, d.Port)
 		cancel()
-		if _, ok := current(); !ok {
-			return
-		}
 		observation := newObservation()
 		observation.ListenerReady = true
+		if !recheckDelegated(&observation) {
+			reacquiring = true
+			if waitReacquire() {
+				goto listener
+			}
+			return
+		}
 		if result.State == api.MCPReadinessReady {
 			observation.MCPInitializeReady, observation.MCPToolsListReady = true, true
 			emitReadinessSettlement(events, tracker, observation)

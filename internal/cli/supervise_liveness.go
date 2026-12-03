@@ -849,6 +849,7 @@ const (
 	supervisorLivenessProofPortOwnerPID
 	supervisorLivenessProofPIDIdentityAndTCP
 	supervisorLivenessProofTCPOnly
+	supervisorLivenessProofAdmittedProductListener // read-only readiness, never a stop/target proof
 )
 
 // supervisorLivenessVerdict preserves ordinary operational liveness while also
@@ -862,6 +863,7 @@ type supervisorLivenessVerdict struct {
 	Reason                     string
 	PortBound                  bool
 	IdentityDetail             string
+	ObservedPortOwnerPID       int // positive socket lookup; not authority
 	OwnershipProof             supervisorLivenessOwnershipProof
 	StrongOwnershipUnavailable bool
 }
@@ -997,7 +999,7 @@ func supervisorDaemonLivenessVerdictWithProbe(d api.SupervisorDaemon, entry Daem
 			return supervisorLivenessVerdict{Reason: supervisorLivenessReasonPortOwnerSelf}
 		}
 		if ownerPID != entry.CurrentPID {
-			return supervisorLivenessVerdict{Reason: supervisorLivenessReasonPortOwnerMismatch}
+			return supervisorLivenessVerdict{Reason: supervisorLivenessReasonPortOwnerMismatch, ObservedPortOwnerPID: ownerPID}
 		}
 		// Verified: the tracked current PID owns the port. This is the positive
 		// first-bind proof the sweep latches on so subsequent unbound windows
