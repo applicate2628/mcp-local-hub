@@ -175,16 +175,13 @@ func filterWorkspaceScoped(rows []api.DaemonStatus) []api.DaemonStatus {
 	return out
 }
 
-// printDefaultStatusTable renders the original (pre-M5) status layout.
-// Kept intact so global-daemon operators see stable output.
+// printDefaultStatusTable preserves the legacy layout for rows with no
+// supervisor readiness observation.
 func printDefaultStatusTable(cmd *cobra.Command, rows []api.DaemonStatus, probeHealth bool) error {
-	headerFmt := "%-45s %-10s %-6s %-8s %-8s %-10s %s\n"
-	headerArgs := []any{"NAME", "STATE", "PORT", "PID", "RAM(MB)", "UPTIME", "NEXT RUN"}
-	if probeHealth {
-		headerFmt = "%-45s %-10s %-6s %-8s %-8s %-10s %-20s %s\n"
-		headerArgs = []any{"NAME", "STATE", "PORT", "PID", "RAM(MB)", "UPTIME", "HEALTH", "NEXT RUN"}
-	}
-	fmt.Fprintf(cmd.OutOrStdout(), headerFmt, headerArgs...)
+	columns := statusObservationColumnsFor(rows, probeHealth)
+	lineFmt, header := columns.layout("%-45s %-10s %-6s %-8s %-8s %-10s ",
+		[]any{"NAME", "STATE", "PORT", "PID", "RAM(MB)", "UPTIME"}, "NEXT RUN")
+	fmt.Fprintf(cmd.OutOrStdout(), lineFmt, header...)
 	for _, r := range rows {
 		ram := ""
 		if r.RAMBytes > 0 {
@@ -202,15 +199,8 @@ func printDefaultStatusTable(cmd *cobra.Command, rows []api.DaemonStatus, probeH
 		if r.PID > 0 {
 			pid = fmt.Sprintf("%d", r.PID)
 		}
-		name := statusDisplayName(r)
-		if probeHealth {
-			health := renderHealthCell(r)
-			fmt.Fprintf(cmd.OutOrStdout(), headerFmt,
-				name, r.State, port, pid, ram, uptime, health, r.NextRun)
-		} else {
-			fmt.Fprintf(cmd.OutOrStdout(), headerFmt,
-				name, r.State, port, pid, ram, uptime, r.NextRun)
-		}
+		prefix := []any{statusDisplayName(r), renderStatusProcessState(r), port, pid, ram, uptime}
+		fmt.Fprintf(cmd.OutOrStdout(), lineFmt, columns.values(prefix, r, r.NextRun)...)
 	}
 	printSpawnHoldNotice(cmd, rows)
 	return nil
@@ -333,16 +323,13 @@ func stripTerminalControls(s string) string {
 }
 
 // printWorkspaceScopedTable renders the --workspace-scoped layout. Columns:
-// NAME, STATE, PORT, LIFECYCLE, LAST_USED, LAST_ERROR (+ HEALTH when
-// --health is set).
+// NAME, STATE, PORT, LIFECYCLE, LAST_USED, LAST_ERROR, plus recorded
+// READINESS when available and HEALTH when --health is set.
 func printWorkspaceScopedTable(cmd *cobra.Command, rows []api.DaemonStatus, probeHealth bool) error {
-	headerFmt := "%-45s %-10s %-6s %-11s %-10s %s\n"
-	headerArgs := []any{"NAME", "STATE", "PORT", "LIFECYCLE", "LAST_USED", "LAST_ERROR"}
-	if probeHealth {
-		headerFmt = "%-45s %-10s %-6s %-11s %-10s %-20s %s\n"
-		headerArgs = []any{"NAME", "STATE", "PORT", "LIFECYCLE", "LAST_USED", "HEALTH", "LAST_ERROR"}
-	}
-	fmt.Fprintf(cmd.OutOrStdout(), headerFmt, headerArgs...)
+	columns := statusObservationColumnsFor(rows, probeHealth)
+	lineFmt, header := columns.layout("%-45s %-10s %-6s %-11s %-10s ",
+		[]any{"NAME", "STATE", "PORT", "LIFECYCLE", "LAST_USED"}, "LAST_ERROR")
+	fmt.Fprintf(cmd.OutOrStdout(), lineFmt, header...)
 	for _, r := range rows {
 		port := ""
 		if r.Port > 0 {
@@ -354,15 +341,8 @@ func printWorkspaceScopedTable(cmd *cobra.Command, rows []api.DaemonStatus, prob
 		}
 		lastUsed := relativeStatusLastUsed(r.LastToolsCallAt)
 		lastErr := firstN(r.LastError, 40)
-		name := statusDisplayName(r)
-		if probeHealth {
-			health := renderHealthCell(r)
-			fmt.Fprintf(cmd.OutOrStdout(), headerFmt,
-				name, r.State, port, lifecycle, lastUsed, health, lastErr)
-		} else {
-			fmt.Fprintf(cmd.OutOrStdout(), headerFmt,
-				name, r.State, port, lifecycle, lastUsed, lastErr)
-		}
+		prefix := []any{statusDisplayName(r), renderStatusProcessState(r), port, lifecycle, lastUsed}
+		fmt.Fprintf(cmd.OutOrStdout(), lineFmt, columns.values(prefix, r, lastErr)...)
 	}
 	// Same notice as printDefaultStatusTable. Its absence here was an
 	// asymmetry, not a decision: `--workspace-scoped` is the view most likely
@@ -370,6 +350,60 @@ func printWorkspaceScopedTable(cmd *cobra.Command, rows []api.DaemonStatus, prob
 	// table that should stay silent about it.
 	printSpawnHoldNotice(cmd, rows)
 	return nil
+}
+
+// The supervisor emits StalePID when its status probe could not confirm the
+// running entry, not as a receipt for active restart. Leave JSON unchanged.
+func renderStatusProcessState(r api.DaemonStatus) string {
+	if r.State == "Restarting" && r.StalePID > 0 && r.PID == 0 {
+		return "Stale"
+	}
+	return r.State
+}
+
+type statusObservationColumns struct {
+	readiness bool
+	health    bool
+}
+
+func statusObservationColumnsFor(rows []api.DaemonStatus, health bool) statusObservationColumns {
+	columns := statusObservationColumns{health: health}
+	for _, row := range rows {
+		if row.ReadinessObservation != nil && row.ServiceState != "" {
+			columns.readiness = true
+			break
+		}
+	}
+	return columns
+}
+
+func (c statusObservationColumns) layout(prefix string, head []any, last string) (string, []any) {
+	if c.readiness {
+		prefix += "%-36s "
+		head = append(head, "READINESS")
+	}
+	if c.health {
+		prefix += "%-20s "
+		head = append(head, "HEALTH")
+	}
+	return prefix + "%s\n", append(head, last)
+}
+
+func (c statusObservationColumns) values(prefix []any, row api.DaemonStatus, last string) []any {
+	if c.readiness {
+		value := "—"
+		if row.ReadinessObservation != nil && row.ServiceState != "" {
+			value = string(row.ServiceState)
+			if row.ReadinessStage != "" {
+				value += "/" + string(row.ReadinessStage)
+			}
+		}
+		prefix = append(prefix, value)
+	}
+	if c.health {
+		prefix = append(prefix, renderHealthCell(row))
+	}
+	return append(prefix, last)
 }
 
 // renderMCPReadinessCell renders the typed, bounded readiness projection. It
