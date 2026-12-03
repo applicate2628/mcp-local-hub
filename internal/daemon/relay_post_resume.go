@@ -2,7 +2,6 @@ package daemon
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -31,18 +30,6 @@ func relayLegacyResumption(version string) bool {
 	default:
 		return false
 	}
-}
-
-func relayResponseMatches(requestID json.RawMessage, payload []byte) bool {
-	var reply struct {
-		JSONRPC string          `json:"jsonrpc"`
-		ID      json.RawMessage `json:"id"`
-		Method  json.RawMessage `json:"method"`
-		Result  json.RawMessage `json:"result"`
-		Error   json.RawMessage `json:"error"`
-	}
-	return json.Unmarshal(payload, &reply) == nil && reply.JSONRPC == "2.0" && len(reply.Method) == 0 &&
-		((len(reply.Result) > 0) != (len(reply.Error) > 0)) && relayJSONRPCIDsEqual(requestID, reply.ID)
 }
 
 // pipePOSTSSE owns the original response and each GET continuation. It never

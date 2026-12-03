@@ -3,6 +3,7 @@ package daemon
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -178,8 +179,23 @@ func TestRelayProtocolVersionRejectsUnrelatedResponses(t *testing.T) {
 			})}
 			r.handlePOST(context.Background(), []byte(`{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25"}}`))
 			r.handlePOST(context.Background(), []byte(`{"jsonrpc":"2.0","method":"notifications/initialized"}`))
-			if observed != "" || r.getSessionID() != "" || output.String() != tc.body+"\n" {
+			if observed != "" || r.getSessionID() != "" {
 				t.Fatalf("unrelated/invalid result established session: version=%q session=%q output=%q", observed, r.getSessionID(), output.String())
+			}
+			switch tc.name {
+			case "result_and_error", "wrong_id", "missing_id", "notification", "wrong_jsonrpc":
+				var got struct {
+					ID     json.RawMessage
+					Error  json.RawMessage
+					Result json.RawMessage
+				}
+				if err := json.Unmarshal(output.Bytes(), &got); err != nil || string(got.ID) != "1" || len(got.Error) == 0 || len(got.Result) != 0 {
+					t.Fatalf("expected one original-request error, got %s (%v)", output.String(), err)
+				}
+			default:
+				if output.String() != tc.body+"\n" {
+					t.Fatalf("matching reply with unaccepted protocol changed: %s", output.String())
+				}
 			}
 		})
 	}

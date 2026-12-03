@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"mcp-local-hub/internal/mcpcompat"
 	"net/http"
 	"strconv"
 	"strings"
@@ -423,7 +424,18 @@ func (r *HTTPToStdioRelay) handlePOST(ctx context.Context, body []byte) {
 			r.deleteSession(sid, cleanupVersion)
 		}
 	}()
+	isStream := strings.HasPrefix(resp.Header.Get("Content-Type"), "text/event-stream")
+	wantsReply := metaErr == nil && meta.Method != "" && relayJSONRPCIDsEqual(meta.ID, meta.ID)
 	forward := func(payload []byte) (bool, error) {
+		kind, id, err := mcpcompat.InspectRPCFrame(payload)
+		paired := wantsReply && err == nil && kind == mcpcompat.RPCReply && relayJSONRPCIDsEqual(meta.ID, id)
+		control := isStream && err == nil && (kind == mcpcompat.RPCRequest || kind == mcpcompat.RPCNotification)
+		if !paired && !control {
+			if wantsReply && !isStream {
+				r.sendSyntheticError(meta, metaErr, mcpcompat.ErrRPCResponseUnpaired)
+			}
+			return false, nil
+		}
 		version := ""
 		if initializing {
 			version = relayInitializeVersion(meta.ID, payload)
@@ -447,15 +459,17 @@ func (r *HTTPToStdioRelay) handlePOST(ctx context.Context, body []byte) {
 			r.sessionMu.Unlock()
 			initializing = false
 		}
-		return metaErr == nil && relayResponseMatches(meta.ID, payload), nil
+		return paired, nil
 	}
 
 	switch resp.StatusCode {
-	case http.StatusAccepted: // 202 — no body for notifications/responses
+	case http.StatusAccepted: // 202 acknowledges only one-way messages.
+		if wantsReply {
+			r.sendSyntheticError(meta, metaErr, errors.New("POST returned HTTP 202 without a JSON-RPC response"))
+		}
 		return
 	case http.StatusOK:
-		contentType := resp.Header.Get("Content-Type")
-		if strings.HasPrefix(contentType, "text/event-stream") {
+		if isStream {
 			// The request-scoped stream owns every response body from here.
 			closeResponse = false
 			if err := r.pipePOSTSSE(requestCtx, &client, req, resp, meta, metaErr, forward); err != nil {
