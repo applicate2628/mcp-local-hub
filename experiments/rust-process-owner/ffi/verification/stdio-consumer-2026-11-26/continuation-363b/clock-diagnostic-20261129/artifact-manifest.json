@@ -1,0 +1,92 @@
+{
+  "schema": "c-clock-publication-artifact-manifest-v2",
+  "status": "PREPARED_NOT_RUN",
+  "date": "2026-11-29",
+  "campaign_status": "NOT_RUN",
+  "build_status": "NOT_RUN",
+  "functional_status": "NOT_RUN",
+  "format_status": "PASS_CLOSED",
+  "source_commit": "3ebe335a2f666a5279d7fafc31a6f4dc3feedff4",
+  "source_tree": "67c13b8fc1317b4fd60e3135a3eb8a376fe01817",
+  "native_handoff": "NOT_ESTABLISHED",
+  "publication_performed_by_this_agent": false,
+  "publication_files": [
+    "README.md",
+    "clock-diagnostic.patch",
+    "oracle-plan.json",
+    "static-checks.json",
+    "review-notes.json",
+    "artifact-manifest.json",
+    "format-reference.json"
+  ],
+  "publication_file_count": 7,
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 23092,
+      "sha256": "e06269542d657518a4b121049f13d08906656f6e37fc69fe0ba7c46dac299aac"
+    },
+    {
+      "path": "clock-diagnostic.patch",
+      "bytes": 12002,
+      "sha256": "dfb29f476291606a67460e30412db8c436708adb1647e44ddb717a7c0484318c"
+    },
+    {
+      "path": "oracle-plan.json",
+      "bytes": 5326,
+      "sha256": "5fd16df67039af7566ec591875a1a65097619e3b6dfda44db0356baeb6331569"
+    },
+    {
+      "path": "static-checks.json",
+      "bytes": 2276,
+      "sha256": "17fcd2738849ba484eff3e5f44d2ff722822e7b11610f7256eaa3e886e33fc9f"
+    },
+    {
+      "path": "review-notes.json",
+      "bytes": 2979,
+      "sha256": "dd40331c9edb4ea9c66b4a77c1f8d37758b04e19e8baf9985da6e6f046aff94c"
+    },
+    {
+      "path": "format-reference.json",
+      "bytes": 44171,
+      "sha256": "fb8a8479ecadde69dfe47e1f35d029695722be04ce137337af8cb064cde560c4"
+    }
+  ],
+  "manifest_self_hash_policy": "Self hash omitted; bind this manifest by its Git blob/commit or parent publication receipt.",
+  "existing_preimage": {
+    "url": "https://github.com/applicate2628/mcp-local-hub/blob/bfe37702502ac6122131997cb9c1418ab33183f4/experiments/rust-process-owner/ffi/verification/stdio-consumer-2026-11-26/continuation-363b/testdata/zz_rust_adoption_stdio_consumer_windows_test.go",
+    "bytes": 11107,
+    "sha256": "c7218f274e9ef00906eff79975ca439f48974ef0fd9593f7198fc27a65a7b6c8",
+    "git_blob_sha1": "4732e00fc3dd5ac00a3ee590ec9f7c34cdfa391f",
+    "copy_into_new_publication": false
+  },
+  "reconstructed_candidate": {
+    "production_path": "internal/daemon/zz_rust_adoption_stdio_consumer_windows_test.go",
+    "bytes": 20103,
+    "sha256": "4a3bd69e328a0c534473e2925f67ce5529db137066f1d948aab6cdefdd07a8a9",
+    "git_blob_sha1": "8728a5adf08293539515ea07578ae948e688f2ab",
+    "reconstruction": "Apply clock-diagnostic.patch to existing_preimage at production_path",
+    "exact_in_memory_round_trip_verified": true,
+    "copy_full_postimage_into_new_publication": false
+  },
+  "existing_go_mod": {
+    "url": "https://github.com/applicate2628/mcp-local-hub/blob/bfe37702502ac6122131997cb9c1418ab33183f4/go.mod",
+    "bytes": 1045,
+    "sha256": "805a7dd76431a24ebd6ce346682e7bc321e4dae0e37488448811bfa624122edd",
+    "git_blob_sha1": "b9b488ddf9ed0f2ac78e8bdcab90f77a57f2b7d3",
+    "x_sys": "v0.47.0",
+    "copy_into_new_publication": false
+  },
+  "native_format_original_receipt": {
+    "bytes": 37466,
+    "sha256": "b7779fcee6ed3fa123dc79c1794796fb21b97b0ae12cddb0325e72acebd91894",
+    "published_semantic_projection": "format-reference.json",
+    "projection_is_original_bytes": false,
+    "controller_cwd_is_C_source": false
+  },
+  "pre_format_candidate_history": {
+    "status": "HISTORY_ONLY_SUPERSEDED_BY_GOFMT",
+    "bytes": 20118,
+    "sha256": "aff9f83b296eb6e6762f73c3640efe89e59917d12624d3a2a3ce69a140085da6"
+  }
+}

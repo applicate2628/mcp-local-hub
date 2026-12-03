@@ -1,0 +1,155 @@
+//go:build windows && amd64 && cgo && ffi_loader_faults
+
+package caller
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"syscall"
+	"testing"
+)
+
+// This oracle runs only with the recorded bridge overlay. It acquires real
+// Windows module references and substitutes one FreeLibrary result/effect.
+// It does not claim a real kernel FreeLibrary failure was induced.
+func TestLibraryRefusalRetainsUnloadFailure(t *testing.T) {
+	for _, fixture := range []struct {
+		name    string
+		file    string
+		primary syscall.Errno
+	}{{"missing8", "missing-8.dll", 127}, {"version2", "version-2.dll", 1306}} {
+		for _, code := range []uint32{5, 0} {
+			t.Run(fmt.Sprintf("%s_code%d", fixture.name, code), func(t *testing.T) {
+				defer quietLoaderThread(t)()
+				path := filepath.Join(loaderRoot(t), fixture.file)
+				assertNotMapped(t, path)
+				go01ArmFreeFailure(code)
+				lib, err := Open(path)
+				closeLibrary := ownLibrary(t, lib)
+				if lib == nil {
+					t.Fatalf("GO01_CUSTODY_LOST primary=%d secondary=%d err=%v mapped=%v",
+						fixture.primary, code, err, loaderMapped(t, path))
+				}
+				raw := lib.raw
+				if raw == nil || lib.live != 0 || !go01SameFailedReference(lib) ||
+					go01FreeCalls() != 1 || !loaderMapped(t, path) {
+					t.Fatal("failed refusal did not retain the exact original module reference")
+				}
+				joined, ok := err.(interface{ Unwrap() []error })
+				if !ok || len(joined.Unwrap()) != 2 {
+					t.Fatalf("validation and unload causes were not separate: %v", err)
+				}
+				causes := joined.Unwrap()
+				if !errors.Is(causes[0], fixture.primary) ||
+					!errors.Is(causes[1], syscall.Errno(code)) ||
+					!strings.Contains(causes[1].Error(), "FreeLibrary failed") {
+					t.Fatalf("primary/secondary cause mismatch: %v", err)
+				}
+				go01RejectConstructors(t, lib)
+				if lib.raw != raw || go01FreeCalls() != 1 || !go01SameFailedReference(lib) {
+					t.Fatal("constructor refusal changed retained custody")
+				}
+				if err := closeLibrary(); err != nil {
+					t.Fatalf("explicit recovery of original reference: %v", err)
+				}
+				if lib.raw != nil || go01FreeCalls() != 2 || !go01ReleasedFailedReference() {
+					t.Fatal("explicit recovery did not release the same original reference")
+				}
+				assertNotMapped(t, path)
+				if err := closeLibrary(); err != nil || go01FreeCalls() != 2 {
+					t.Fatalf("closed library was not idempotent: %v", err)
+				}
+				t.Logf("GO01_REFUSAL_CUSTODY_RECOVERED primary=%d secondary=%d constructors=3 same_reference=true attempts=2",
+					fixture.primary, code)
+			})
+		}
+	}
+}
+
+func go01RejectConstructors(t *testing.T, lib *Library) {
+	t.Helper()
+	child := os.Getenv("MCPHUB_RX02_FFI_CHILD")
+	if !filepath.IsAbs(child) {
+		t.Fatal("explicit existing child required")
+	}
+	dir := t.TempDir()
+	streams := streamFiles(t, dir)
+	calls := []struct {
+		name   string
+		invoke func() (*Owner, Outcome, error)
+	}{
+		{"New", func() (*Owner, Outcome, error) { return lib.New(child, dir, nil) }},
+		{"NewWithEnvironment", func() (*Owner, Outcome, error) {
+			return lib.NewWithEnvironment(child, dir, nil, []EnvironmentEntry{{"A", "value"}})
+		}},
+		{"NewWithStdio", func() (*Owner, Outcome, error) {
+			return lib.NewWithStdio(child, dir, nil, nil, streams)
+		}},
+	}
+	before := go01WideEntries
+	for _, call := range calls {
+		owner, out, err := call.invoke()
+		if owner != nil {
+			own(t, owner)
+		}
+		if owner != nil || out != (Outcome{}) || err == nil ||
+			err.Error() != "library was not opened successfully; only Close is allowed" {
+			t.Fatalf("%s did not refuse partial library: owner=%v out=%+v err=%v", call.name, owner != nil, out, err)
+		}
+		if go01WideEntries != before {
+			t.Fatalf("%s reached wide/C allocation before refusing the partial library", call.name)
+		}
+	}
+}
+
+func TestLibraryExplicitCloseFailurePreservesCustody(t *testing.T) {
+	for _, code := range []uint32{5, 0} {
+		t.Run(fmt.Sprintf("code%d", code), func(t *testing.T) {
+			var lib *Library
+			var closeLibrary func() error
+			path := os.Getenv("MCPHUB_RX02_FFI_DLL")
+			assertNotMapped(t, path)
+			passed := t.Run("explicit-failure", func(t *testing.T) {
+				lib, _, _, closeLibrary = setupWithClose(t)
+				raw := lib.raw
+				go01ArmFreeFailure(code)
+				err := closeLibrary()
+				if err == nil {
+					t.Fatalf("GO01_FALSE_SUCCESS code=%d raw_retained=%v mapped=%v",
+						code, lib.raw == raw, loaderMapped(t, path))
+				}
+				if !errors.Is(err, syscall.Errno(code)) {
+					t.Fatalf("native false code lost: %v", err)
+				}
+				if lib.raw != raw || go01FreeCalls() != 1 ||
+					!go01SameFailedReference(lib) || !loaderMapped(t, path) {
+					t.Fatal("failed explicit Close discarded original reference")
+				}
+				t.Logf("GO01_EXPLICIT_FALSE_RETAINED code=%d attempts=1", code)
+			})
+			if !passed {
+				return // baseline failure stays explicit; the original test process bounds its leak
+			}
+			// The inner test has run all its cleanup callbacks. No caller retry
+			// has been made yet, so a second native call here would be hidden.
+			if lib.raw == nil || go01FreeCalls() != 1 ||
+				!go01SameFailedReference(lib) || !loaderMapped(t, path) {
+				t.Fatal("GO01_HIDDEN_TEARDOWN_RETRY after explicit failed Close")
+			}
+			if err := closeLibrary(); err != nil {
+				t.Fatalf("explicit caller retry failed: %v", err)
+			}
+			if lib.raw != nil || go01FreeCalls() != 2 || !go01ReleasedFailedReference() {
+				t.Fatal("explicit caller retry did not release original reference")
+			}
+			assertNotMapped(t, path)
+			if err := closeLibrary(); err != nil || go01FreeCalls() != 2 {
+				t.Fatalf("successful explicit Close not idempotent: %v", err)
+			}
+			t.Logf("GO01_EXPLICIT_RECOVERED code=%d same_reference=true hidden_retry=false attempts=2", code)
+		})
+	}
+}

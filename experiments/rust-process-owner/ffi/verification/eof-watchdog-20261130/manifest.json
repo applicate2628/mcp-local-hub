@@ -1,0 +1,55 @@
+{
+  "schema": "gt3-public-file-manifest-v1",
+  "base_head": "b5526b62d50a58eeece1075c1dfcbcee9234c2da",
+  "excludes_self": true,
+  "files": [
+    {
+      "path": "experiments/rust-process-owner/ffi/go/stdio_windows_test.go",
+      "bytes": 17123,
+      "sha256": "fd0687135a12d3e822254097d4dcdd8c432031a796e1a0060471d8848efd3c3a",
+      "git_blob_sha1": "4e06f7d20b1b3d0a38c264f7b8b3f8a2afcd2a8a"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/verification/eof-watchdog-20261130/README.md",
+      "bytes": 14287,
+      "sha256": "661d12fabe0107e10f362ab5fb72bc80aa3aa5cf8959a2896c7cd83e30da5d94",
+      "git_blob_sha1": "11f63fb2610ade7386e28599a12cab8d2f1effed"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/verification/eof-watchdog-20261130/control-mutations.json",
+      "bytes": 5849,
+      "sha256": "35fe58ccdb221968b0bdc8885580d607aaadda38579225199c54e02b3cb706ed",
+      "git_blob_sha1": "e423028b70e4c22aa7a1ea6eb80fdce95acec8ef"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/verification/eof-watchdog-20261130/first-repair.patch",
+      "bytes": 5127,
+      "sha256": "e0e7b36e15cb54cc498fe2de8447d785a073279aebd9ecaee26aca34de75fe79",
+      "git_blob_sha1": "d292b177c8c5c3cf22fac02c282c2b342a740f6d"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/verification/eof-watchdog-20261130/oracle.go.txt",
+      "bytes": 7888,
+      "sha256": "8c742b9fb99d1a780d47d9ebfd32dc0de605fc2eab20c0c8c7380ce2f6323de0",
+      "git_blob_sha1": "38a50e830540a82ed9b471a7b45efeb36a9e9ade"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/verification/eof-watchdog-20261130/qualification.json",
+      "bytes": 53650,
+      "sha256": "631207f4992656504c319e08a9eb32ce204d0e3df0bb0488c305b44060637198",
+      "git_blob_sha1": "bfaddbc22bbe40c6323253c4c58bf9151b11338e"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/verification/eof-watchdog-20261130/receive-originals.py",
+      "bytes": 11899,
+      "sha256": "4f49df477b04e913c8e4ea1b97efdd51b19830f49ff04d2f718fdc253e0bbb31",
+      "git_blob_sha1": "b96700b2c07c2c66fdd477c6497441cac72199f5"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/verification/eof-watchdog-20261130/source-delta.patch",
+      "bytes": 5859,
+      "sha256": "30a98602c9c4068d95be2b99e231fff99de44f08c49b76bfdca88b26a98ec3a8",
+      "git_blob_sha1": "0a15173d66ced33aa8a7362c3d044a8a31a41e64"
+    }
+  ]
+}

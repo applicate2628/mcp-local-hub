@@ -1,0 +1,1106 @@
+{
+  "schema": "c-clock-native-format-semantic-reference-v1",
+  "status": "FORMAT_PASS_CLOSED_CAMPAIGN_NOT_RUN",
+  "representation": "Complete parsed original receipt and config, with absolute machine paths projected to semantic roles; this JSON is not the original receipt bytes.",
+  "original_receipt": {
+    "bytes": 37466,
+    "sha256": "b7779fcee6ed3fa123dc79c1794796fb21b97b0ae12cddb0325e72acebd91894",
+    "encoding": "UTF-8",
+    "newline": "CRLF",
+    "terminal_newline": true,
+    "native_bytes_reconstruction_verified": true,
+    "parsed_raw_equals_supplied_receipt": true
+  },
+  "projection_policy": {
+    "replace": "absolute machine path strings and dictionary keys only",
+    "other_values_preserved": true,
+    "inverse_substitution_matches_supplied_objects": true,
+    "path_role_count": 21,
+    "role_definitions": {
+      "<controller-worktree-A49d2>": "Existing A worktree used only as controller cwd/HEAD guard. It is not C Source3ebe or a C qualification tree.",
+      "<git-executable>": "Installed Git used only for controller HEAD guard.",
+      "<python-executable>": "Installed Python used for staging and hashing the isolated candidate.",
+      "<reviewed-data-staging-script>": "Previously reviewed data-only staging script.",
+      "<clock-candidate-staging-payload>": "Pinned payload for the isolated pre-format candidate.",
+      "<gofmt-executable>": "Installed gofmt invoked only on the isolated D-drive candidate file.",
+      "<isolated-D-clock-candidate.go>": "Standalone candidate file outside the controller worktree and outside any C Source checkout.",
+      "<original-native-owner-script>": "Pinned original process/Job/stream owner used by the controller.",
+      "<format-capture:head:stdout>": "Original stdout capture of the head command.",
+      "<format-capture:head:stderr>": "Original stderr capture of the head command.",
+      "<format-capture:stage-reviewed-clock-candidate:stdout>": "Original stdout capture of the stage-reviewed-clock-candidate command.",
+      "<format-capture:stage-reviewed-clock-candidate:stderr>": "Original stderr capture of the stage-reviewed-clock-candidate command.",
+      "<format-capture:format-candidate:stdout>": "Original stdout capture of the format-candidate command.",
+      "<format-capture:format-candidate:stderr>": "Original stderr capture of the format-candidate command.",
+      "<format-capture:candidate-postimage:stdout>": "Original stdout capture of the candidate-postimage command.",
+      "<format-capture:candidate-postimage:stderr>": "Original stderr capture of the candidate-postimage command.",
+      "<controller-inherited-module-cache-env>": "Inherited controller environment value; no compile/build/cache qualification command was run.",
+      "<controller-inherited-build-cache-env>": "Inherited controller environment value; no compile/build/cache qualification command was run.",
+      "<controller-runner-script>": "Controller-observed input, retained for guard provenance; not evidence of C compilation or execution.",
+      "<original-owner-guard-script>": "Controller-observed input, retained for guard provenance; not evidence of C compilation or execution.",
+      "<go-executable-observed-only>": "Controller-observed input, retained for guard provenance; not evidence of C compilation or execution."
+    }
+  },
+  "scope": {
+    "purpose": "gofmt of a separate D-drive candidate plus staging/hash/HEAD guard",
+    "controller_worktree_head": "49d2d8add91d3d57339b1f4dbe713c2e34f2c293",
+    "controller_worktree_is_C_source": false,
+    "C_source_commit": "3ebe335a2f666a5279d7fafc31a6f4dc3feedff4",
+    "C_source_used_or_qualified_by_this_format_run": false,
+    "build": "NOT_RUN",
+    "functional": "NOT_RUN",
+    "clock_campaign": "NOT_RUN",
+    "stop_deadlines_and_capture_facts_apply_to": "the four formatting-workflow commands only"
+  },
+  "pre_format_candidate_history": {
+    "status": "HISTORY_ONLY_SUPERSEDED_BY_GOFMT",
+    "bytes": 20118,
+    "sha256": "aff9f83b296eb6e6762f73c3640efe89e59917d12624d3a2a3ce69a140085da6"
+  },
+  "postimage": {
+    "bytes": 20103,
+    "sha256": "4a3bd69e328a0c534473e2925f67ce5529db137066f1d948aab6cdefdd07a8a9",
+    "git_blob_sha1": "8728a5adf08293539515ea07578ae948e688f2ab"
+  },
+  "format_delta": {
+    "changed_lines": [
+      119,
+      337,
+      338,
+      339,
+      348,
+      349,
+      350,
+      351,
+      352,
+      353,
+      354,
+      365,
+      366,
+      367,
+      371,
+      373,
+      374,
+      375,
+      376,
+      377
+    ],
+    "only_spacing_outside_quoted_literals": true,
+    "independent_source_review_confirmed_unchanged_logic": true
+  },
+  "receiving_summary": {
+    "commands": 4,
+    "streams": 8,
+    "status": "PASS",
+    "lifecycle_state": "CLOSED",
+    "all_original_readers_joined": true,
+    "all_direct_processes_reaped": true,
+    "all_jobs_active_zero": true,
+    "job_termination_used": false,
+    "root": {
+      "controller_exit_code": 0,
+      "original_controller_reaped": true,
+      "controller_capture_handles_closed": true,
+      "seconds": 1.4146160000236705,
+      "receipt_sha256": "b7779fcee6ed3fa123dc79c1794796fb21b97b0ae12cddb0325e72acebd91894"
+    }
+  },
+  "receipt_semantic_projection": {
+    "commands": [
+      {
+        "argv": [
+          "<git-executable>",
+          "rev-parse",
+          "HEAD"
+        ],
+        "cwd": "<controller-worktree-A49d2>",
+        "stdout": "<format-capture:head:stdout>",
+        "stderr": "<format-capture:head:stderr>",
+        "captures_measured": true,
+        "command_success": true,
+        "io": {
+          "stdout": {
+            "acquired": true,
+            "worker_started": true,
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true,
+            "error": null,
+            "bytes_seen": 41,
+            "bytes_stored": 41,
+            "limit_bytes": null,
+            "limit_exceeded": false,
+            "worker_complete_monotonic": 670179.3103472
+          },
+          "stderr": {
+            "acquired": true,
+            "worker_started": true,
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true,
+            "error": null,
+            "bytes_seen": 0,
+            "bytes_stored": 0,
+            "limit_bytes": null,
+            "limit_exceeded": false,
+            "worker_complete_monotonic": 670179.3102982
+          }
+        },
+        "work_seconds": 30,
+        "cleanup_seconds": 10,
+        "native_owner": {
+          "path": "<original-native-owner-script>",
+          "sha256": "e3986f6fae259dccc07653bd1c48e1a1796019550a978f67dbc953dc9583b788"
+        },
+        "console": {
+          "attached": true,
+          "visible": false
+        },
+        "stdin_mode": "null",
+        "before_resume_entered": true,
+        "before_resume_returned": true,
+        "before_resume_deadline_exceeded": false,
+        "phases_elapsed_seconds": {
+          "initial_save_started": 4.130008164793253e-05,
+          "initial_save_finished": 0.027430200017988682,
+          "launch_entered": 0.027437200071290135,
+          "before_resume_entered": 0.03729530004784465,
+          "before_resume_returned": 0.03730000008363277,
+          "launch_returned": 0.03734440007247031,
+          "launch_exception": null,
+          "external_settle_end": 0.15600800001993775
+        },
+        "quiescence_state": "complete",
+        "original_pid": 100160,
+        "timed_out": false,
+        "work_deadline_exceeded": false,
+        "work_elapsed_seconds": 0.1540253000566736,
+        "cleanup_interval_seconds": 10,
+        "native": {
+          "direct_exit_code": 0,
+          "direct_reaped": true,
+          "active_zero": true,
+          "job_terminated": false,
+          "handles_closed": true,
+          "issues": []
+        },
+        "exit_code": 0,
+        "worker_join_observations": [
+          {
+            "name": "head-stdout",
+            "ident": 526436,
+            "native_id": 526436,
+            "alive_before": false,
+            "alive_after": false,
+            "stream_before": {
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true
+            },
+            "join_attempted": true,
+            "join_attempt_count": 1,
+            "join_error_count": 0,
+            "join_timeout_seconds": 0,
+            "joined": true,
+            "entered_seconds": 0.15612960001453757,
+            "remaining_seconds": 9.997895700042136,
+            "last_entered_seconds": 0.15612960001453757,
+            "last_remaining_seconds": 9.997895700042136,
+            "returned_seconds": 0.15614900004584342,
+            "stream_after": {
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true
+            },
+            "worker_complete_seconds": 0.15317030006553978
+          },
+          {
+            "name": "head-stderr",
+            "ident": 183492,
+            "native_id": 183492,
+            "alive_before": false,
+            "alive_after": false,
+            "stream_before": {
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true
+            },
+            "join_attempted": true,
+            "join_attempt_count": 1,
+            "join_error_count": 0,
+            "join_timeout_seconds": 0,
+            "joined": true,
+            "entered_seconds": 0.15616000001318753,
+            "remaining_seconds": 9.997865300043486,
+            "last_entered_seconds": 0.15616000001318753,
+            "last_remaining_seconds": 9.997865300043486,
+            "returned_seconds": 0.156169900088571,
+            "stream_after": {
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true
+            },
+            "worker_complete_seconds": 0.15312130004167557
+          }
+        ],
+        "seconds": 0.15619750006590039,
+        "cleanup_deadline_exceeded": false,
+        "original_owner_retained": true,
+        "original_readers_retained": true,
+        "original_readers_joined": true,
+        "original_input_writers_retained": true,
+        "original_input_writer_joined": false,
+        "completion_receiving": {
+          "schema": "ordinary-original-native-io-completion-v1",
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "io": {
+            "stdout": {
+              "acquired": true,
+              "worker_started": true,
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null,
+              "bytes_seen": 41,
+              "bytes_stored": 41,
+              "limit_bytes": null,
+              "limit_exceeded": false,
+              "worker_complete_monotonic": 670179.3103472
+            },
+            "stderr": {
+              "acquired": true,
+              "worker_started": true,
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null,
+              "bytes_seen": 0,
+              "bytes_stored": 0,
+              "limit_bytes": null,
+              "limit_exceeded": false,
+              "worker_complete_monotonic": 670179.3102982
+            }
+          },
+          "stdin_mode": "null",
+          "stdin": {},
+          "original_owner_retained": true,
+          "original_readers_joined": true,
+          "original_input_writer_joined": false,
+          "lifecycle_state": "CLOSED"
+        },
+        "stdout_sha256": "931186ba901edb4c1dd68f6023be3ffb4abedcd5e3c3559b04a0339f0162f35f",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "argv": [
+          "<python-executable>",
+          "-I",
+          "-S",
+          "-B",
+          "<reviewed-data-staging-script>",
+          "<clock-candidate-staging-payload>"
+        ],
+        "cwd": "<controller-worktree-A49d2>",
+        "stdout": "<format-capture:stage-reviewed-clock-candidate:stdout>",
+        "stderr": "<format-capture:stage-reviewed-clock-candidate:stderr>",
+        "captures_measured": true,
+        "command_success": true,
+        "io": {
+          "stdout": {
+            "acquired": true,
+            "worker_started": true,
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true,
+            "error": null,
+            "bytes_seen": 225,
+            "bytes_stored": 225,
+            "limit_bytes": null,
+            "limit_exceeded": false,
+            "worker_complete_monotonic": 670179.4654126
+          },
+          "stderr": {
+            "acquired": true,
+            "worker_started": true,
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true,
+            "error": null,
+            "bytes_seen": 0,
+            "bytes_stored": 0,
+            "limit_bytes": null,
+            "limit_exceeded": false,
+            "worker_complete_monotonic": 670179.4652764
+          }
+        },
+        "work_seconds": 30,
+        "cleanup_seconds": 10,
+        "native_owner": {
+          "path": "<original-native-owner-script>",
+          "sha256": "e3986f6fae259dccc07653bd1c48e1a1796019550a978f67dbc953dc9583b788"
+        },
+        "console": {
+          "attached": true,
+          "visible": false
+        },
+        "stdin_mode": "null",
+        "before_resume_entered": true,
+        "before_resume_returned": true,
+        "before_resume_deadline_exceeded": false,
+        "phases_elapsed_seconds": {
+          "initial_save_started": 5.370005965232849e-05,
+          "initial_save_finished": 0.0009613999864086509,
+          "launch_entered": 0.000965900020673871,
+          "before_resume_entered": 0.01634940004441887,
+          "before_resume_returned": 0.01635430008172989,
+          "launch_returned": 0.016398900072090328,
+          "launch_exception": null,
+          "external_settle_end": 0.12669280008412898
+        },
+        "quiescence_state": "complete",
+        "original_pid": 314272,
+        "timed_out": false,
+        "work_deadline_exceeded": false,
+        "work_elapsed_seconds": 0.12481240008492023,
+        "cleanup_interval_seconds": 10,
+        "native": {
+          "direct_exit_code": 0,
+          "direct_reaped": true,
+          "active_zero": true,
+          "job_terminated": false,
+          "handles_closed": true,
+          "issues": []
+        },
+        "exit_code": 0,
+        "worker_join_observations": [
+          {
+            "name": "stage-reviewed-clock-candidate-stdout",
+            "ident": 107008,
+            "native_id": 107008,
+            "alive_before": false,
+            "alive_after": false,
+            "stream_before": {
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true
+            },
+            "join_attempted": true,
+            "join_attempt_count": 1,
+            "join_error_count": 0,
+            "join_timeout_seconds": 0,
+            "joined": true,
+            "entered_seconds": 0.12676010001450777,
+            "remaining_seconds": 9.998052300070412,
+            "last_entered_seconds": 0.12676010001450777,
+            "last_remaining_seconds": 9.998052300070412,
+            "returned_seconds": 0.126773800002411,
+            "stream_after": {
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true
+            },
+            "worker_complete_seconds": 0.12340919999405742
+          },
+          {
+            "name": "stage-reviewed-clock-candidate-stderr",
+            "ident": 42876,
+            "native_id": 42876,
+            "alive_before": false,
+            "alive_after": false,
+            "stream_before": {
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true
+            },
+            "join_attempted": true,
+            "join_attempt_count": 1,
+            "join_error_count": 0,
+            "join_timeout_seconds": 0,
+            "joined": true,
+            "entered_seconds": 0.1267813000595197,
+            "remaining_seconds": 9.9980311000254,
+            "last_entered_seconds": 0.1267813000595197,
+            "last_remaining_seconds": 9.9980311000254,
+            "returned_seconds": 0.1267841000808403,
+            "stream_after": {
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true
+            },
+            "worker_complete_seconds": 0.12327300000470132
+          }
+        ],
+        "seconds": 0.12681000004522502,
+        "cleanup_deadline_exceeded": false,
+        "original_owner_retained": true,
+        "original_readers_retained": true,
+        "original_readers_joined": true,
+        "original_input_writers_retained": true,
+        "original_input_writer_joined": false,
+        "completion_receiving": {
+          "schema": "ordinary-original-native-io-completion-v1",
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "io": {
+            "stdout": {
+              "acquired": true,
+              "worker_started": true,
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null,
+              "bytes_seen": 225,
+              "bytes_stored": 225,
+              "limit_bytes": null,
+              "limit_exceeded": false,
+              "worker_complete_monotonic": 670179.4654126
+            },
+            "stderr": {
+              "acquired": true,
+              "worker_started": true,
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null,
+              "bytes_seen": 0,
+              "bytes_stored": 0,
+              "limit_bytes": null,
+              "limit_exceeded": false,
+              "worker_complete_monotonic": 670179.4652764
+            }
+          },
+          "stdin_mode": "null",
+          "stdin": {},
+          "original_owner_retained": true,
+          "original_readers_joined": true,
+          "original_input_writer_joined": false,
+          "lifecycle_state": "CLOSED"
+        },
+        "stdout_sha256": "3348a45b4c8863cd2d3905d33be3849e7ccef48a6775808460f9e54e5e038cd9",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "argv": [
+          "<gofmt-executable>",
+          "-w",
+          "<isolated-D-clock-candidate.go>"
+        ],
+        "cwd": "<controller-worktree-A49d2>",
+        "stdout": "<format-capture:format-candidate:stdout>",
+        "stderr": "<format-capture:format-candidate:stderr>",
+        "captures_measured": true,
+        "command_success": true,
+        "io": {
+          "stdout": {
+            "acquired": true,
+            "worker_started": true,
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true,
+            "error": null,
+            "bytes_seen": 0,
+            "bytes_stored": 0,
+            "limit_bytes": null,
+            "limit_exceeded": false,
+            "worker_complete_monotonic": 670179.7684524
+          },
+          "stderr": {
+            "acquired": true,
+            "worker_started": true,
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true,
+            "error": null,
+            "bytes_seen": 0,
+            "bytes_stored": 0,
+            "limit_bytes": null,
+            "limit_exceeded": false,
+            "worker_complete_monotonic": 670179.7683873
+          }
+        },
+        "work_seconds": 30,
+        "cleanup_seconds": 10,
+        "native_owner": {
+          "path": "<original-native-owner-script>",
+          "sha256": "e3986f6fae259dccc07653bd1c48e1a1796019550a978f67dbc953dc9583b788"
+        },
+        "console": {
+          "attached": true,
+          "visible": false
+        },
+        "stdin_mode": "null",
+        "before_resume_entered": true,
+        "before_resume_returned": true,
+        "before_resume_deadline_exceeded": false,
+        "phases_elapsed_seconds": {
+          "initial_save_started": 5.450006574392319e-05,
+          "initial_save_finished": 0.0012227999977767467,
+          "launch_entered": 0.0012296000495553017,
+          "before_resume_entered": 0.011471600038930774,
+          "before_resume_returned": 0.011474900064058602,
+          "launch_returned": 0.0115104999858886,
+          "launch_exception": null,
+          "external_settle_end": 0.24434400000609457
+        },
+        "quiescence_state": "complete",
+        "original_pid": 333112,
+        "timed_out": false,
+        "work_deadline_exceeded": false,
+        "work_elapsed_seconds": 0.24188550002872944,
+        "cleanup_interval_seconds": 10,
+        "native": {
+          "direct_exit_code": 0,
+          "direct_reaped": true,
+          "active_zero": true,
+          "job_terminated": false,
+          "handles_closed": true,
+          "issues": []
+        },
+        "exit_code": 0,
+        "worker_join_observations": [
+          {
+            "name": "format-candidate-stdout",
+            "ident": 321708,
+            "native_id": 321708,
+            "alive_before": false,
+            "alive_after": false,
+            "stream_before": {
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true
+            },
+            "join_attempted": true,
+            "join_attempt_count": 1,
+            "join_error_count": 0,
+            "join_timeout_seconds": 0,
+            "joined": true,
+            "entered_seconds": 0.2444101000437513,
+            "remaining_seconds": 9.997475399984978,
+            "last_entered_seconds": 0.2444101000437513,
+            "last_remaining_seconds": 9.997475399984978,
+            "returned_seconds": 0.24442380003165454,
+            "stream_after": {
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true
+            },
+            "worker_complete_seconds": 0.24059960001613945
+          },
+          {
+            "name": "format-candidate-stderr",
+            "ident": 424424,
+            "native_id": 424424,
+            "alive_before": false,
+            "alive_after": false,
+            "stream_before": {
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true
+            },
+            "join_attempted": true,
+            "join_attempt_count": 1,
+            "join_error_count": 0,
+            "join_timeout_seconds": 0,
+            "joined": true,
+            "entered_seconds": 0.24443049996625632,
+            "remaining_seconds": 9.997455000062473,
+            "last_entered_seconds": 0.24443049996625632,
+            "last_remaining_seconds": 9.997455000062473,
+            "returned_seconds": 0.2444322999799624,
+            "stream_after": {
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true
+            },
+            "worker_complete_seconds": 0.24053449998609722
+          }
+        ],
+        "seconds": 0.24447470006998628,
+        "cleanup_deadline_exceeded": false,
+        "original_owner_retained": true,
+        "original_readers_retained": true,
+        "original_readers_joined": true,
+        "original_input_writers_retained": true,
+        "original_input_writer_joined": false,
+        "completion_receiving": {
+          "schema": "ordinary-original-native-io-completion-v1",
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "io": {
+            "stdout": {
+              "acquired": true,
+              "worker_started": true,
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null,
+              "bytes_seen": 0,
+              "bytes_stored": 0,
+              "limit_bytes": null,
+              "limit_exceeded": false,
+              "worker_complete_monotonic": 670179.7684524
+            },
+            "stderr": {
+              "acquired": true,
+              "worker_started": true,
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null,
+              "bytes_seen": 0,
+              "bytes_stored": 0,
+              "limit_bytes": null,
+              "limit_exceeded": false,
+              "worker_complete_monotonic": 670179.7683873
+            }
+          },
+          "stdin_mode": "null",
+          "stdin": {},
+          "original_owner_retained": true,
+          "original_readers_joined": true,
+          "original_input_writer_joined": false,
+          "lifecycle_state": "CLOSED"
+        },
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "argv": [
+          "<python-executable>",
+          "-I",
+          "-S",
+          "-B",
+          "-c",
+          "import sys,hashlib,json\nfrom pathlib import Path\nb=Path(sys.argv[1]).read_bytes(); print(json.dumps({'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}))",
+          "<isolated-D-clock-candidate.go>"
+        ],
+        "cwd": "<controller-worktree-A49d2>",
+        "stdout": "<format-capture:candidate-postimage:stdout>",
+        "stderr": "<format-capture:candidate-postimage:stderr>",
+        "captures_measured": true,
+        "command_success": true,
+        "io": {
+          "stdout": {
+            "acquired": true,
+            "worker_started": true,
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true,
+            "error": null,
+            "bytes_seen": 96,
+            "bytes_stored": 96,
+            "limit_bytes": null,
+            "limit_exceeded": false,
+            "worker_complete_monotonic": 670179.943792
+          },
+          "stderr": {
+            "acquired": true,
+            "worker_started": true,
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true,
+            "error": null,
+            "bytes_seen": 0,
+            "bytes_stored": 0,
+            "limit_bytes": null,
+            "limit_exceeded": false,
+            "worker_complete_monotonic": 670179.9437351
+          }
+        },
+        "work_seconds": 30,
+        "cleanup_seconds": 10,
+        "native_owner": {
+          "path": "<original-native-owner-script>",
+          "sha256": "e3986f6fae259dccc07653bd1c48e1a1796019550a978f67dbc953dc9583b788"
+        },
+        "console": {
+          "attached": true,
+          "visible": false
+        },
+        "stdin_mode": "null",
+        "before_resume_entered": true,
+        "before_resume_returned": true,
+        "before_resume_deadline_exceeded": false,
+        "phases_elapsed_seconds": {
+          "initial_save_started": 7.82000133767724e-05,
+          "initial_save_finished": 0.0018884999444708228,
+          "launch_entered": 0.0018951999954879284,
+          "before_resume_entered": 0.01788759999908507,
+          "before_resume_returned": 0.017891100025735795,
+          "launch_returned": 0.017981800017878413,
+          "launch_exception": null,
+          "external_settle_end": 0.1147536999778822
+        },
+        "quiescence_state": "complete",
+        "original_pid": 200952,
+        "timed_out": false,
+        "work_deadline_exceeded": false,
+        "work_elapsed_seconds": 0.11165680002886802,
+        "cleanup_interval_seconds": 10,
+        "native": {
+          "direct_exit_code": 0,
+          "direct_reaped": true,
+          "active_zero": true,
+          "job_terminated": false,
+          "handles_closed": true,
+          "issues": []
+        },
+        "exit_code": 0,
+        "worker_join_observations": [
+          {
+            "name": "candidate-postimage-stdout",
+            "ident": 116356,
+            "native_id": 116356,
+            "alive_before": false,
+            "alive_after": false,
+            "stream_before": {
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true
+            },
+            "join_attempted": true,
+            "join_attempt_count": 1,
+            "join_error_count": 0,
+            "join_timeout_seconds": 0,
+            "joined": true,
+            "entered_seconds": 0.11482320004142821,
+            "remaining_seconds": 9.99683359998744,
+            "last_entered_seconds": 0.11482320004142821,
+            "last_remaining_seconds": 9.99683359998744,
+            "returned_seconds": 0.11483869992662221,
+            "stream_after": {
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true
+            },
+            "worker_complete_seconds": 0.11045149993151426
+          },
+          {
+            "name": "candidate-postimage-stderr",
+            "ident": 47644,
+            "native_id": 47644,
+            "alive_before": false,
+            "alive_after": false,
+            "stream_before": {
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true
+            },
+            "join_attempted": true,
+            "join_attempt_count": 1,
+            "join_error_count": 0,
+            "join_timeout_seconds": 0,
+            "joined": true,
+            "entered_seconds": 0.11484769999515265,
+            "remaining_seconds": 9.996809100033715,
+            "last_entered_seconds": 0.11484769999515265,
+            "last_remaining_seconds": 9.996809100033715,
+            "returned_seconds": 0.11485090001951903,
+            "stream_after": {
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true
+            },
+            "worker_complete_seconds": 0.11039459996391088
+          }
+        ],
+        "seconds": 0.11487189994659275,
+        "cleanup_deadline_exceeded": false,
+        "original_owner_retained": true,
+        "original_readers_retained": true,
+        "original_readers_joined": true,
+        "original_input_writers_retained": true,
+        "original_input_writer_joined": false,
+        "completion_receiving": {
+          "schema": "ordinary-original-native-io-completion-v1",
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "io": {
+            "stdout": {
+              "acquired": true,
+              "worker_started": true,
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null,
+              "bytes_seen": 96,
+              "bytes_stored": 96,
+              "limit_bytes": null,
+              "limit_exceeded": false,
+              "worker_complete_monotonic": 670179.943792
+            },
+            "stderr": {
+              "acquired": true,
+              "worker_started": true,
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null,
+              "bytes_seen": 0,
+              "bytes_stored": 0,
+              "limit_bytes": null,
+              "limit_exceeded": false,
+              "worker_complete_monotonic": 670179.9437351
+            }
+          },
+          "stdin_mode": "null",
+          "stdin": {},
+          "original_owner_retained": true,
+          "original_readers_joined": true,
+          "original_input_writer_joined": false,
+          "lifecycle_state": "CLOSED"
+        },
+        "stdout_sha256": "1e931431f2d0ca7fd38c6c95bc7d7506d7c06500c812631abfcaee00e6d878fb",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ],
+    "guard_sha256": "56d6ccee190472cbdacd5f0ec5f7636df3487f27ec208e0776c20c12a22b72f2",
+    "config_sha256": "49bba896fe21f3974bddb4f39243138ebafedc51fda20533f44d9605e2a63ce9",
+    "expected_head": "49d2d8add91d3d57339b1f4dbe713c2e34f2c293",
+    "source": "<controller-worktree-A49d2>",
+    "status": "PASS",
+    "command_quiescence": {
+      "complete": true,
+      "commands": [
+        {
+          "name": "head",
+          "state": "complete",
+          "reason": "",
+          "direct_exit_known": true
+        },
+        {
+          "name": "stage-reviewed-clock-candidate",
+          "state": "complete",
+          "reason": "",
+          "direct_exit_known": true
+        },
+        {
+          "name": "format-candidate",
+          "state": "complete",
+          "reason": "",
+          "direct_exit_known": true
+        },
+        {
+          "name": "candidate-postimage",
+          "state": "complete",
+          "reason": "",
+          "direct_exit_known": true
+        }
+      ]
+    },
+    "step_inputs": [
+      {
+        "name": "stage-reviewed-clock-candidate",
+        "files": {
+          "internal/api/gui_owner_control.go": "f5c831b97dd0289cad7c2ca021927bae9e165d5aebe373738b7c49cfe48a2c2b",
+          "internal/api/settings.go": "5e8f2c1a40a8e2a53dae9f387bee3a397576195cd1b2b529c3f9b1cfbab04fc0",
+          "internal/api/settings_test.go": "de605593439496166233e150fa422089f47e5ea2506c8778b4ac68713458a62c",
+          "internal/api/settings_registry.go": "142158e4981a5a4d63c91d171ec9070a474f20d992104afbcf8aa6d638a9558e",
+          "internal/api/lock_release_ledger.go": "6989d9e1bfed3c4d4071ed9bb31498749fe1c7f3dd5ae5fd6b501d2dc2cc702d",
+          "internal/api/main_test.go": "a34d3b8e14f610945662a7aeee122068641b931af19ffd9535ba6e24b186d869",
+          "internal/clients/config_path_sandbox_testenv.go": "93bfafda2dd944efb8ea11f2186acb77280217a410f76cd0b6a6c8620a010fce",
+          "go.mod": "805a7dd76431a24ebd6ce346682e7bc321e4dae0e37488448811bfa624122edd",
+          "go.sum": "61f4a30f006f3bc99b1d2500646d9fd381c3c8d72050ca76dce2f9321c3ecae2",
+          "<controller-runner-script>": "74ddf8a3610dc6c8f1bfcda4dbc349833bf334baf0f695999196fe5bd340b5fe",
+          "<original-owner-guard-script>": "56d6ccee190472cbdacd5f0ec5f7636df3487f27ec208e0776c20c12a22b72f2",
+          "<go-executable-observed-only>": "0176dbac02ff27ef54c6bc5b316c7c2a2a89f7c8cf5fd314a0e03d6d2b924113",
+          "internal/cli/settings_registry_test.go": "23679e76e5bb36a9ce380bee8ad13cec4f1080cc05a59d0ebe13cbcc5991e3af",
+          "internal/cli/supervise_ensure_alive.go": "b35bd81155af2c5c4c64508fdc16e163304f064640680a366114e1cacd28a50a",
+          "internal/cli/supervise_ensure_alive_test.go": "ccf45fb6cc0ff9e09013f9beb6dd183a274c48e505b4578f4c86da42c40594af",
+          "internal/cli/testmain_helpers_test.go": "18e7fa2e1030ad6d8f877902f6325671decf81fceb2ab53cc08dcd9cd2a02bda",
+          "internal/cli/supervise_ensure_alive_admission_test.go": "3a46f415c7d8e347db14d41d6b48b049d7ac4ce0d99aad699e1794f5c3517f91",
+          "<reviewed-data-staging-script>": "27793a50a717597a8f83d49105653df958d95a93c28be8ae3d0a8f92f5778ced",
+          "<clock-candidate-staging-payload>": "a1d66c101d1a6eabc55df93e578207a7dfeaa4fd1a9dfcd0a54dbd6beb06d003"
+        }
+      },
+      {
+        "name": "format-candidate",
+        "files": {
+          "internal/api/gui_owner_control.go": "f5c831b97dd0289cad7c2ca021927bae9e165d5aebe373738b7c49cfe48a2c2b",
+          "internal/api/settings.go": "5e8f2c1a40a8e2a53dae9f387bee3a397576195cd1b2b529c3f9b1cfbab04fc0",
+          "internal/api/settings_test.go": "de605593439496166233e150fa422089f47e5ea2506c8778b4ac68713458a62c",
+          "internal/api/settings_registry.go": "142158e4981a5a4d63c91d171ec9070a474f20d992104afbcf8aa6d638a9558e",
+          "internal/api/lock_release_ledger.go": "6989d9e1bfed3c4d4071ed9bb31498749fe1c7f3dd5ae5fd6b501d2dc2cc702d",
+          "internal/api/main_test.go": "a34d3b8e14f610945662a7aeee122068641b931af19ffd9535ba6e24b186d869",
+          "internal/clients/config_path_sandbox_testenv.go": "93bfafda2dd944efb8ea11f2186acb77280217a410f76cd0b6a6c8620a010fce",
+          "go.mod": "805a7dd76431a24ebd6ce346682e7bc321e4dae0e37488448811bfa624122edd",
+          "go.sum": "61f4a30f006f3bc99b1d2500646d9fd381c3c8d72050ca76dce2f9321c3ecae2",
+          "<controller-runner-script>": "74ddf8a3610dc6c8f1bfcda4dbc349833bf334baf0f695999196fe5bd340b5fe",
+          "<original-owner-guard-script>": "56d6ccee190472cbdacd5f0ec5f7636df3487f27ec208e0776c20c12a22b72f2",
+          "<go-executable-observed-only>": "0176dbac02ff27ef54c6bc5b316c7c2a2a89f7c8cf5fd314a0e03d6d2b924113",
+          "internal/cli/settings_registry_test.go": "23679e76e5bb36a9ce380bee8ad13cec4f1080cc05a59d0ebe13cbcc5991e3af",
+          "internal/cli/supervise_ensure_alive.go": "b35bd81155af2c5c4c64508fdc16e163304f064640680a366114e1cacd28a50a",
+          "internal/cli/supervise_ensure_alive_test.go": "ccf45fb6cc0ff9e09013f9beb6dd183a274c48e505b4578f4c86da42c40594af",
+          "internal/cli/testmain_helpers_test.go": "18e7fa2e1030ad6d8f877902f6325671decf81fceb2ab53cc08dcd9cd2a02bda",
+          "internal/cli/supervise_ensure_alive_admission_test.go": "3a46f415c7d8e347db14d41d6b48b049d7ac4ce0d99aad699e1794f5c3517f91",
+          "<reviewed-data-staging-script>": "27793a50a717597a8f83d49105653df958d95a93c28be8ae3d0a8f92f5778ced",
+          "<clock-candidate-staging-payload>": "a1d66c101d1a6eabc55df93e578207a7dfeaa4fd1a9dfcd0a54dbd6beb06d003"
+        }
+      },
+      {
+        "name": "candidate-postimage",
+        "files": {
+          "internal/api/gui_owner_control.go": "f5c831b97dd0289cad7c2ca021927bae9e165d5aebe373738b7c49cfe48a2c2b",
+          "internal/api/settings.go": "5e8f2c1a40a8e2a53dae9f387bee3a397576195cd1b2b529c3f9b1cfbab04fc0",
+          "internal/api/settings_test.go": "de605593439496166233e150fa422089f47e5ea2506c8778b4ac68713458a62c",
+          "internal/api/settings_registry.go": "142158e4981a5a4d63c91d171ec9070a474f20d992104afbcf8aa6d638a9558e",
+          "internal/api/lock_release_ledger.go": "6989d9e1bfed3c4d4071ed9bb31498749fe1c7f3dd5ae5fd6b501d2dc2cc702d",
+          "internal/api/main_test.go": "a34d3b8e14f610945662a7aeee122068641b931af19ffd9535ba6e24b186d869",
+          "internal/clients/config_path_sandbox_testenv.go": "93bfafda2dd944efb8ea11f2186acb77280217a410f76cd0b6a6c8620a010fce",
+          "go.mod": "805a7dd76431a24ebd6ce346682e7bc321e4dae0e37488448811bfa624122edd",
+          "go.sum": "61f4a30f006f3bc99b1d2500646d9fd381c3c8d72050ca76dce2f9321c3ecae2",
+          "<controller-runner-script>": "74ddf8a3610dc6c8f1bfcda4dbc349833bf334baf0f695999196fe5bd340b5fe",
+          "<original-owner-guard-script>": "56d6ccee190472cbdacd5f0ec5f7636df3487f27ec208e0776c20c12a22b72f2",
+          "<go-executable-observed-only>": "0176dbac02ff27ef54c6bc5b316c7c2a2a89f7c8cf5fd314a0e03d6d2b924113",
+          "internal/cli/settings_registry_test.go": "23679e76e5bb36a9ce380bee8ad13cec4f1080cc05a59d0ebe13cbcc5991e3af",
+          "internal/cli/supervise_ensure_alive.go": "b35bd81155af2c5c4c64508fdc16e163304f064640680a366114e1cacd28a50a",
+          "internal/cli/supervise_ensure_alive_test.go": "ccf45fb6cc0ff9e09013f9beb6dd183a274c48e505b4578f4c86da42c40594af",
+          "internal/cli/testmain_helpers_test.go": "18e7fa2e1030ad6d8f877902f6325671decf81fceb2ab53cc08dcd9cd2a02bda",
+          "internal/cli/supervise_ensure_alive_admission_test.go": "3a46f415c7d8e347db14d41d6b48b049d7ac4ce0d99aad699e1794f5c3517f91",
+          "<reviewed-data-staging-script>": "27793a50a717597a8f83d49105653df958d95a93c28be8ae3d0a8f92f5778ced",
+          "<clock-candidate-staging-payload>": "a1d66c101d1a6eabc55df93e578207a7dfeaa4fd1a9dfcd0a54dbd6beb06d003"
+        }
+      }
+    ],
+    "steps_received": [
+      "stage-reviewed-clock-candidate",
+      "format-candidate",
+      "candidate-postimage"
+    ]
+  },
+  "config_semantic_projection": {
+    "source": "<controller-worktree-A49d2>",
+    "head": "49d2d8add91d3d57339b1f4dbe713c2e34f2c293",
+    "run": "runs/c631-clock-format-20261129-v1",
+    "environment": {
+      "GOMODCACHE": "<controller-inherited-module-cache-env>",
+      "GOCACHE": "<controller-inherited-build-cache-env>",
+      "GOENV": "off",
+      "GOWORK": "off",
+      "GOTOOLCHAIN": "local",
+      "GOPROXY": "off",
+      "GOSUMDB": "off",
+      "GOFLAGS": "-mod=readonly",
+      "CGO_ENABLED": "0",
+      "MCPHUB_E2E_SCHEDULER": "none",
+      "MCPHUB_TARGET_LIVENESS_QA": "",
+      "MCPHUB_GUI_SPAWN_TESTS": ""
+    },
+    "observed_files": [
+      "internal/api/gui_owner_control.go",
+      "internal/api/settings.go",
+      "internal/api/settings_test.go",
+      "internal/api/settings_registry.go",
+      "internal/api/lock_release_ledger.go",
+      "internal/api/main_test.go",
+      "internal/clients/config_path_sandbox_testenv.go",
+      "go.mod",
+      "go.sum",
+      "<controller-runner-script>",
+      "<original-owner-guard-script>",
+      "<go-executable-observed-only>",
+      "internal/cli/settings_registry_test.go",
+      "internal/cli/supervise_ensure_alive.go",
+      "internal/cli/supervise_ensure_alive_test.go",
+      "internal/cli/testmain_helpers_test.go",
+      "internal/cli/supervise_ensure_alive_admission_test.go",
+      "<reviewed-data-staging-script>",
+      "<clock-candidate-staging-payload>"
+    ],
+    "steps": [
+      {
+        "name": "stage-reviewed-clock-candidate",
+        "argv": [
+          "<python-executable>",
+          "-I",
+          "-S",
+          "-B",
+          "<reviewed-data-staging-script>",
+          "<clock-candidate-staging-payload>"
+        ],
+        "timeout": 30,
+        "expected_exit": 0
+      },
+      {
+        "name": "format-candidate",
+        "argv": [
+          "gofmt",
+          "-w",
+          "<isolated-D-clock-candidate.go>"
+        ],
+        "timeout": 30,
+        "expected_exit": 0
+      },
+      {
+        "name": "candidate-postimage",
+        "argv": [
+          "<python-executable>",
+          "-I",
+          "-S",
+          "-B",
+          "-c",
+          "import sys,hashlib,json\nfrom pathlib import Path\nb=Path(sys.argv[1]).read_bytes(); print(json.dumps({'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}))",
+          "<isolated-D-clock-candidate.go>"
+        ],
+        "timeout": 30,
+        "expected_exit": 0
+      }
+    ]
+  }
+}

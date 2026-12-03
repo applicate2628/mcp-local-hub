@@ -1,0 +1,1 @@
+{"status": "VALIDATOR_BUILT", "path": "@C_SCOPE@\\compiled\\tools\\windows-product-validate.exe", "bytes": 6475776, "sha256": "2c1f022198502c76f049c422488a30a5243dfb30788714d822369ded0064cc34"}

@@ -1,0 +1,45 @@
+{
+  "schema": "gt1-packet-files-v1",
+  "files": [
+    {
+      "path": "change.patch",
+      "bytes": 456,
+      "sha256": "b5f213bec01ebd4380a86e822c2c83ea1da62363cffb2b0f5dcbb44fb2f666bb"
+    },
+    {
+      "path": "commands.projected.json",
+      "bytes": 24362,
+      "sha256": "a9e75618c8017b5eeb7c206617012a90835e426033c150ff0593c1430811fb33"
+    },
+    {
+      "path": "helpers/prepare_gt1.py",
+      "bytes": 4746,
+      "sha256": "4c14e051102099070fe2f1349f946fe11a51c4e61d40f402b84d65dfb8328c35"
+    },
+    {
+      "path": "native-artifacts.json",
+      "bytes": 715,
+      "sha256": "dac5d4da140b6e232a33204d43187417a850be8a75f1952e89016ba050b7ce98"
+    },
+    {
+      "path": "qualification.json",
+      "bytes": 53305,
+      "sha256": "73bc4dca43e93b430a8bd3fb2dc9c7a08e2dfc55f5baf191426c1d2cb360ad1f"
+    },
+    {
+      "path": "README.md",
+      "bytes": 12195,
+      "sha256": "26f751ef84719a92bd6dad6ba2d42f789602b51704f14b69b76948c6127058b5"
+    },
+    {
+      "path": "source-bindings.json",
+      "bytes": 73133,
+      "sha256": "a367318fa316efdee0ddc8e8452a585ac5bd9588868baeac682ca6771904f3d7"
+    },
+    {
+      "path": "testdata/ordinary_cleanup_oracle_windows_test.go.txt",
+      "bytes": 1166,
+      "sha256": "cf0bb700c0890cd13d77af680a2904e01fb85e96af0f8195bd3731df8fbb285a"
+    }
+  ]
+}

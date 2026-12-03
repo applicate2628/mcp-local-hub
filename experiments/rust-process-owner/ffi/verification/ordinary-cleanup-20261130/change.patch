@@ -1,0 +1,8 @@
+diff --git a/experiments/rust-process-owner/ffi/go/bridge_windows_test.go b/experiments/rust-process-owner/ffi/go/bridge_windows_test.go
+index 084b46d6..30bf5c6c 100644
+--- a/experiments/rust-process-owner/ffi/go/bridge_windows_test.go
++++ b/experiments/rust-process-owner/ffi/go/bridge_windows_test.go
+@@ -53,0 +54,3 @@ func own(t *testing.T, o *Owner) {
++		if out.State == cleanupFailed {
++			t.Errorf("own fixture native cleanup failed: %+v", out)
++		}

@@ -1,0 +1,146 @@
+{
+  "schema": "c-clock-diagnostic-admission-plan-v1",
+  "status": "PREPARED_NOT_RUN",
+  "workdir_on_windows": "<authorized-windows-work-root>",
+  "production_source_commit": "3ebe335a2f666a5279d7fafc31a6f4dc3feedff4",
+  "production_tree": "67c13b8fc1317b4fd60e3135a3eb8a376fe01817",
+  "base_overlay": {
+    "bytes": 11107,
+    "sha256": "c7218f274e9ef00906eff79975ca439f48974ef0fd9593f7198fc27a65a7b6c8"
+  },
+  "candidate_overlay": {
+    "path": "internal/daemon/zz_rust_adoption_stdio_consumer_windows_test.go",
+    "bytes": 20103,
+    "sha256": "4a3bd69e328a0c534473e2925f67ce5529db137066f1d948aab6cdefdd07a8a9",
+    "git_blob_sha1": "8728a5adf08293539515ea07578ae948e688f2ab"
+  },
+  "native_dll": {
+    "bytes": 192512,
+    "sha256": "dfa87a10a39e9110cda735ae6a987bfa64b03446529072710723e9b6ea0dca56",
+    "source_commit": "efa73c0e23f7af16b8aa2ccb047b745a58ba4f71",
+    "live_input_reverification": "pending"
+  },
+  "helper_sha256": "46873d88b3b14a80d44abe437169ce41714389bdf30a660c4bcbc414ee2bf5e0",
+  "dependencies_added": [],
+  "x_sys": {
+    "version": "v0.47.0",
+    "official_commit": "9e7e939dcafac07e8ab4cffa6e5fc74908413f00",
+    "source_go_mod_git_blob": "b9b488ddf9ed0f2ac78e8bdcab90f77a57f2b7d3"
+  },
+  "expected_order": [
+    "go",
+    "rust",
+    "rust",
+    "go"
+  ],
+  "expected_cases": [
+    {
+      "name": "healthy-after-canceled-observers",
+      "rpc_count": 64
+    },
+    {
+      "name": "final-reply",
+      "rpc_count": 1
+    },
+    {
+      "name": "lifetime-cancel",
+      "rpc_count": 1
+    }
+  ],
+  "total_cases": 12,
+  "total_rpc": 264,
+  "preserve_existing_budgets_seconds": {
+    "host_stop": 2,
+    "natural_drain": 5,
+    "observer": 10,
+    "outer_work": 190,
+    "test_timeout": 180,
+    "cleanup": 10
+  },
+  "clock": {
+    "frequency": "one actual QueryPerformanceFrequency result per process",
+    "origin": "time.Now; same-origin time.Since(...).Nanoseconds",
+    "placement": "origin-before; QPC-before; unchanged original RPC timer and loop; QPC-after; origin-after",
+    "read_cost_samples_per_kind": 32,
+    "transition_max_samples": 64,
+    "transition_requested_budget_ns": 50000000,
+    "transition_budget_ticks": "ceil(qpc_frequency_hz/20)",
+    "transition_requested_pause_ns": 1000000,
+    "maximum_qpc_calls_per_process": 328,
+    "hard_real_time_budget_claim": false,
+    "keep_raw_zeros": true,
+    "subtract_overhead": false,
+    "frequency_field": "qpc_frequency_hz"
+  },
+  "receipt_rules": {
+    "original_per_command": 1,
+    "clock_per_command": 1,
+    "clock_marker": "RUST_ADOPTION_CLOCK_DIAGNOSTIC",
+    "same_stdout_capture": true,
+    "require_arm_source_helper_mark_match": true,
+    "require_case_count_order_rpc_ns_match": true,
+    "require_complete_untruncated_capture": true,
+    "require_original_owner_terminal_receiving": true,
+    "exit_zero_sufficient_for_clock_qualification": false,
+    "reject_clock_stop_reasons": [
+      "counter_failure",
+      "counter_order_ambiguous_or_reversed"
+    ],
+    "sample_cap_without_transitions": "inconclusive",
+    "raw_integer_parse": "lossless integers; reject bool and intermediate float64/JavaScript Number rounding"
+  },
+  "admission_pending": [
+    "saved Source/DLL/helper bytes and private input bindings",
+    "new Go and Rust host binary hashes bound to exact candidate overlay",
+    "frozen controller/receiver integration for the additional complete diagnostic receipt",
+    "original owner/admission/terminal closure",
+    "Go type checking/build and native clock campaign execution"
+  ],
+  "conclusions_not_permitted": [
+    "historical exact cause of all seven zero samples",
+    "hardware clock quantum from observed minimum step",
+    "isolated RPC duration from enclosing QPC interval",
+    "performance improvement from old-vs-new or zero ratios",
+    "Rust adoption or general Go/Rust API equivalence"
+  ],
+  "reader_or_a217_requalification": false,
+  "native_handoff": {
+    "status": "NOT_ESTABLISHED",
+    "native_root": null,
+    "native_search_stopped": true,
+    "historical_v6_measure_plan_sha256": "fee8d396a39a4e9f235513f04d438ebe7336626d9ba53adbc1c69979156385cc",
+    "historical_v6_original_receipt_sha256": "26595afe69d4a034cec040afadf3b4abe6bd51648681deccc262d0b4b92ae245",
+    "historical_v6_campaign_inputs_sha256": "8dbb95d722b843cffa743ee3d044006af908d51454f971eef7f9f6cfcd43845d",
+    "older_v3_status": "PREPARED_NOT_EXECUTED",
+    "older_v3_substitution_permitted": false
+  },
+  "native_campaign_execution_performed": false,
+  "compile_performed": false,
+  "native_format_performed": true,
+  "format": {
+    "status": "PASS_CLOSED",
+    "original_receipt_sha256": "b7779fcee6ed3fa123dc79c1794796fb21b97b0ae12cddb0325e72acebd91894",
+    "original_receipt_bytes": 37466,
+    "commands": 4,
+    "streams": 8,
+    "reference": "format-reference.json",
+    "native_format_only": true,
+    "C_source_qualification": false
+  },
+  "publication": {
+    "mode": "existing exact v6 preimage plus new patch and plan",
+    "base_overlay_already_published": true,
+    "copy_base_overlay": false,
+    "copy_full_candidate": false,
+    "copy_existing_go_mod": false,
+    "files": [
+      "README.md",
+      "clock-diagnostic.patch",
+      "oracle-plan.json",
+      "static-checks.json",
+      "review-notes.json",
+      "artifact-manifest.json",
+      "format-reference.json"
+    ]
+  }
+}
