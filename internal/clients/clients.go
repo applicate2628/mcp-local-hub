@@ -1154,7 +1154,16 @@ func writeBackup(livePath, clientName string, keepN int) (string, error) {
 	}
 
 	if keepN > 0 {
-		pruneOldTimestamped(livePath, keepN)
+		// The caller relies on the path returned by this operation. Reserve its
+		// slot before ranking older copies, even if their file times run ahead.
+		pruneOldTimestampedWithRemove(livePath, keepN, bakPath, os.Remove)
+	}
+	info, err := os.Lstat(bakPath)
+	if err != nil {
+		return "", fmt.Errorf("verify returned backup: %w", err)
+	}
+	if !info.Mode().IsRegular() {
+		return "", fmt.Errorf("verify returned backup: not a regular file")
 	}
 	return bakPath, nil
 }
@@ -1257,11 +1266,11 @@ func copyFile(src, dst string, perm os.FileMode) error {
 // Errors during listing or removal are intentionally swallowed — pruning is
 // best-effort; a failed unlink must not break a successful Backup call.
 func pruneOldTimestamped(livePath string, keepN int) {
-	pruneOldTimestampedWithRemove(livePath, keepN, os.Remove)
+	pruneOldTimestampedWithRemove(livePath, keepN, "", os.Remove)
 }
 
-func pruneOldTimestampedWithRemove(livePath string, keepN int, remove func(string) error) {
-	paths, err := TimestampedBackupRetentionCandidates(livePath, keepN)
+func pruneOldTimestampedWithRemove(livePath string, keepN int, protectedPath string, remove func(string) error) {
+	paths, err := timestampedBackupRetentionCandidates(livePath, keepN, protectedPath)
 	if err != nil {
 		return
 	}
@@ -1275,6 +1284,17 @@ func pruneOldTimestampedWithRemove(livePath string, keepN int, remove func(strin
 // sentinel, protected checkpoints, and unclassified names stay outside the
 // set. Callers still own serialization, removal, and outcome reporting.
 func TimestampedBackupRetentionCandidates(livePath string, keepN int) ([]string, error) {
+	return timestampedBackupRetentionCandidates(livePath, keepN, "")
+}
+
+func timestampedBackupRetentionCandidates(livePath string, keepN int, protectedPath string) ([]string, error) {
+	if protectedPath != "" {
+		if keepN <= 0 {
+			return nil, fmt.Errorf("protecting a backup requires a retained slot")
+		}
+		protectedPath = filepath.Clean(protectedPath)
+		keepN--
+	}
 	if keepN < 0 {
 		return nil, fmt.Errorf("keepN must be >= 0")
 	}
@@ -1289,6 +1309,7 @@ func TimestampedBackupRetentionCandidates(livePath string, keepN int) ([]string,
 		modTime time.Time
 	}
 	var candidates []row
+	protectedSeen := protectedPath == ""
 	for _, e := range entries {
 		suffix, hasPrefix := strings.CutPrefix(e.Name(), prefix)
 		if !hasPrefix || !isTimestampedBackupSuffix(suffix) {
@@ -1298,7 +1319,15 @@ func TimestampedBackupRetentionCandidates(livePath string, keepN int) ([]string,
 		if err != nil || !fi.Mode().IsRegular() {
 			continue
 		}
-		candidates = append(candidates, row{filepath.Join(dir, e.Name()), fi.ModTime()})
+		candidate := filepath.Join(dir, e.Name())
+		if candidate == protectedPath {
+			protectedSeen = true
+			continue
+		}
+		candidates = append(candidates, row{candidate, fi.ModTime()})
+	}
+	if !protectedSeen {
+		return nil, fmt.Errorf("newly created backup not in retention inventory")
 	}
 	if len(candidates) <= keepN {
 		return nil, nil
