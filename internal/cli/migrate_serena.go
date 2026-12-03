@@ -401,7 +401,7 @@ func defaultMigrateSerenaSupervisorRunning() (bool, error) {
 // command existed (stdio→HTTP rewrite), via a delegating RunE that re-prepends
 // the consumed `serena` token. The dynamic-pool migration lives under the
 // `legacy-to-dynamic-pool` child.
-func newMigrateSerenaCmd() *cobra.Command {
+func newMigrateSerenaCmd(inputs ...windowsCanonicalEntryCommandInput) *cobra.Command {
 	var clientsFlag string
 	var dryRun, jsonOut bool
 	c := &cobra.Command{
@@ -425,7 +425,7 @@ existed. The dynamic-pool migration lives under the
 	c.Flags().StringVar(&clientsFlag, "clients", "", "comma-separated subset of clients (default: every binding in the manifest)")
 	c.Flags().BoolVar(&dryRun, "dry-run", false, "show what would change, don't write")
 	c.Flags().BoolVar(&jsonOut, "json", false, "machine-readable JSON output")
-	c.AddCommand(newMigrateSerenaDynamicPoolCmd(defaultMigrateSerenaRunDeps()))
+	c.AddCommand(newMigrateSerenaDynamicPoolCmd(defaultMigrateSerenaRunDeps(inputs...)))
 	return c
 }
 
@@ -509,14 +509,18 @@ func installPreparedMigrateSerena(ctx context.Context, installer *api.API, prepa
 	return intentPath, installErr, cleanupErr
 }
 
-func defaultMigrateSerenaRunDeps() migrateSerenaRunDeps {
+func defaultMigrateSerenaRunDeps(inputs ...windowsCanonicalEntryCommandInput) migrateSerenaRunDeps {
+	input, err := singleWindowsCanonicalEntryInput(inputs)
+	if err != nil {
+		input.bindingErr = err
+	}
 	return migrateSerenaRunDeps{
 		isAppliedInstallError: api.IsAppliedLockReleaseUnconfirmed,
 		acquireInitialRegistry: func(reg *api.Registry) (func() error, error) {
 			return reg.Lock()
 		},
 		newInstallAPI: func() *api.API {
-			return api.NewAPIWithSerenaPreparation(newSerenaPreparationAssembly())
+			return api.NewAPIWithSerenaPreparation(newSerenaPreparationAssembly(), input.installedAutostartInput())
 		},
 		newInstallOperation: newPreparedMigrateSerenaInstallOperation,
 	}

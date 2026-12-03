@@ -78,8 +78,15 @@ func (a *API) prepareSerenaInstallPlan(ctx context.Context, m *config.ServerMani
 	return nil
 }
 
-func NewAPIWithSerenaPreparation(assembly SerenaPreparationAssembly) *API {
+func NewAPIWithSerenaPreparation(assembly SerenaPreparationAssembly, installed ...InstalledWindowsEntryInput) *API {
 	a := NewAPI()
+	switch len(installed) {
+	case 0:
+	case 1:
+		a.installedWindowsEntryInput = installed[0]
+	default:
+		a.installedWindowsEntryInput.BindingError = errors.New("one installed Windows entry input is required")
+	}
 	a.serenaPreparationAssembly = assembly
 	a.serenaPreparationPublication = NewPreparedSerenaPublicationOwner()
 	return a

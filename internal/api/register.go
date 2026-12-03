@@ -37,6 +37,7 @@ import (
 	"strings"
 	"time"
 
+	"mcp-local-hub/internal/binaryadmission"
 	"mcp-local-hub/internal/clients"
 	"mcp-local-hub/internal/config"
 	"mcp-local-hub/internal/scheduler"
@@ -301,6 +302,11 @@ type registeredLanguageResult struct {
 
 // RegisterOpts controls a Register invocation.
 type RegisterOpts struct {
+	// This immutable linker binding is supplied by the CLI/GUI composition,
+	// never by project configuration or a request. The weekly operation acquires
+	// and settles the installed V4 originals only on the legacy scheduler path.
+	WindowsCanonicalEntryBinding binaryadmission.WindowsCanonicalEntryBuildBindingV1
+
 	// WeeklyRefreshExplicit selects between two interpretation modes:
 	//   - true:  use WeeklyRefresh literally (caller has decided).
 	//   - false: ignore WeeklyRefresh; read daemons.weekly_refresh_default
@@ -570,7 +576,7 @@ func (a *API) registerWithManifest(m *config.ServerManifest, workspacePath strin
 	report := &RegisterReport{Workspace: canonical, WorkspaceKey: wsKey}
 	defer report.projectCompatibilityWarnings()
 	if !opts.SupervisedProxy {
-		if err := a.EnsureWeeklyRefreshTask(); err != nil {
+		if err := a.EnsureWeeklyRefreshTaskForInstalledProduct(context.Background(), opts.WindowsCanonicalEntryBinding); err != nil {
 			fmt.Fprintf(w, "warning: ensure shared weekly-refresh task: %v\n", err)
 			report.addDiagnostic(NewRegistrationDiagnostic(
 				RegistrationCodeWeeklyRefreshFailed, "weekly-refresh", "scheduler", err,

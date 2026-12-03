@@ -13,8 +13,12 @@ import (
 )
 
 func newAdoptCmdReal() *cobra.Command {
+	return newAdoptCmdRealWithWindowsCanonicalEntryInput(windowsCanonicalEntryCommandInput{})
+}
+
+func newAdoptCmdRealWithWindowsCanonicalEntryInput(input windowsCanonicalEntryCommandInput) *cobra.Command {
 	return newAdoptCmdWithDeps(func() *api.API {
-		return api.NewAPIWithSerenaAndProjectServicePreparation(nil, newProjectServiceLaunchPreparationReader())
+		return api.NewAPIWithSerenaAndProjectServicePreparation(nil, newProjectServiceLaunchPreparationReader(), input.installedAutostartInput())
 	}, nil, nil)
 }
 

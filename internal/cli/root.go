@@ -1,10 +1,13 @@
 package cli
 
 import (
+	"errors"
 	"os"
+	"runtime"
 
 	"github.com/spf13/cobra"
 
+	"mcp-local-hub/internal/api"
 	"mcp-local-hub/internal/binaryadmission"
 	"mcp-local-hub/internal/buildinfo"
 	"mcp-local-hub/internal/cbuild"
@@ -58,7 +61,8 @@ func NewRootCmd() *cobra.Command {
 }
 
 // NewRootCmdWithWindowsCanonicalEntryBinding captures immutable build inputs
-// only in the commands that can publish a Windows canonical entry set. A
+// in commands that publish a Windows canonical entry set or borrow an installed
+// set for persistent task composition. A
 // constructor error is retained until one of those operations is requested.
 func NewRootCmdWithWindowsCanonicalEntryBinding(binding binaryadmission.WindowsCanonicalEntryBuildBindingV1, bindingErr error) *cobra.Command {
 	return newRootCmdWithWindowsCanonicalEntryInput(windowsCanonicalEntryCommandInput{binding: binding, bindingErr: bindingErr})
@@ -67,6 +71,29 @@ func NewRootCmdWithWindowsCanonicalEntryBinding(binding binaryadmission.WindowsC
 type windowsCanonicalEntryCommandInput struct {
 	binding    binaryadmission.WindowsCanonicalEntryBuildBindingV1
 	bindingErr error
+}
+
+func (input windowsCanonicalEntryCommandInput) installedAutostartInput() api.InstalledWindowsEntryInput {
+	return api.InstalledWindowsEntryInput{Binding: input.binding, BindingError: input.bindingErr}
+}
+
+func (input windowsCanonicalEntryCommandInput) persistentTaskBindingError() error {
+	if runtime.GOOS == "windows" {
+		return input.bindingErr
+	}
+	return nil
+}
+
+// Legacy test/embedding constructors omit the optional input. Production root
+// composition supplies exactly one immutable linker binding.
+func singleWindowsCanonicalEntryInput(inputs []windowsCanonicalEntryCommandInput) (windowsCanonicalEntryCommandInput, error) {
+	if len(inputs) == 0 {
+		return windowsCanonicalEntryCommandInput{}, nil
+	}
+	if len(inputs) != 1 {
+		return windowsCanonicalEntryCommandInput{}, errors.New("one Windows canonical entry command input is required")
+	}
+	return inputs[0], nil
 }
 
 func newRootCmdWithWindowsCanonicalEntryInput(input windowsCanonicalEntryCommandInput) *cobra.Command {
@@ -100,20 +127,20 @@ Run "mcphub" with no arguments to start the hub and open the GUI.` + windowsCons
 		newInstallCmdRealWithWindowsCanonicalEntryInput(input),
 		newUninstallCmd(),
 		newUpgradeCmdRealWithWindowsCanonicalEntryInput(input),
-		newAutostartCmd(),
+		newAutostartCmd(input),
 		newImportCmd(),
 	)
 	addGrouped(root, groupServers,
 		newScanCmd(),
-		newAdoptCmd(),
+		newAdoptCmdRealWithWindowsCanonicalEntryInput(input),
 		newAttachClientCmd(),
 		newDeAdoptCmd(),
-		newMigrateCmd(),
+		newMigrateCmdReal(input),
 		newManifestCmd(),
 		newMarketplaceCmd(),
 		newLanguageServerCmd(),
 		newLSPRouterCmd(),
-		newRegisterCmd(),
+		newRegisterCmdRealWithWindowsCanonicalEntryInput(input),
 		newUnregisterCmd(),
 		newWorkspaceCmd(),
 		newWorkspacesCmd(),
@@ -121,7 +148,7 @@ Run "mcphub" with no arguments to start the hub and open the GUI.` + windowsCons
 		newUntrustCmd(),
 	)
 	addGrouped(root, groupRuntime,
-		newGuiCmd(),
+		newGuiCmdRealWithWindowsCanonicalEntryInput(input),
 		newQuitCmd(),
 		newStatusCmd(),
 		newRestartCmd(),
@@ -145,7 +172,7 @@ Run "mcphub" with no arguments to start the hub and open the GUI.` + windowsCons
 		// error, so the listing and shell completion are their only
 		// discovery surfaces. Each constructor carries the visibility
 		// rationale next to its own decision.
-		newSchedulerCmd(),
+		newSchedulerCmdRealWithWindowsCanonicalEntryInput(input),
 		newReconcileCmd(),
 	)
 
@@ -168,7 +195,7 @@ Run "mcphub" with no arguments to start the hub and open the GUI.` + windowsCons
 		newRelayCmd(),
 		newWeeklyRefreshCmd(),
 		newIntentCollapseCmd(),
-		newStrictModeCmd(),
+		newStrictModeCmd(input),
 		newRepairStateDACLCmd(),
 		newHubMcpCmdWithWindowsCanonicalEntryInput(input),
 		newAdoptProvenanceCmd(),

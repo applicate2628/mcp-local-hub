@@ -171,10 +171,15 @@ func (s *Server) toggleWorkspaceLSP(w http.ResponseWriter, req projectToggleRequ
 	a := api.NewAPI()
 	resp := projectToggleResponse{Scope: req.Scope, Server: req.Server}
 	if req.Enable {
+		if s.cfg.WindowsCanonicalEntryBindingError != nil {
+			writeAPIErrorRedacted(w, s.cfg.WindowsCanonicalEntryBindingError, http.StatusInternalServerError, "PROJECT_TOGGLE_FAILED", "/api/projects/toggle installed entry binding")
+			return
+		}
 		pidportPath, _ := PidportPathNoCreate()
 		currentExecutable, _ := os.Executable()
 		rep, err := projectsToggleRegister(a, req.Root, req.Languages, api.RegisterOpts{
-			ManagedRouterAuthorizer: NewManagedRouterAuthorizer(pidportPath, currentExecutable, s.cfg.Version),
+			WindowsCanonicalEntryBinding: s.cfg.WindowsCanonicalEntryBinding,
+			ManagedRouterAuthorizer:      NewManagedRouterAuthorizer(pidportPath, currentExecutable, s.cfg.Version),
 		})
 		if err != nil {
 			diagnostic := api.ClassifyRegistrationError(err, "workspace-toggle", "register")

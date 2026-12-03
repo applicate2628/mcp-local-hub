@@ -45,6 +45,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 
@@ -209,7 +210,8 @@ type StrictModeDeps struct {
 // argument + flag inspection so the cobra tree stays flat (matching the
 // spec which calls them "strict-mode enable", "strict-mode disable",
 // and "strict-mode --recover").
-func newStrictModeCmd() *cobra.Command {
+func newStrictModeCmd(inputs ...windowsCanonicalEntryCommandInput) *cobra.Command {
+	input, inputErr := singleWindowsCanonicalEntryInput(inputs)
 	var recover bool
 	cmd := &cobra.Command{
 		Use:   "strict-mode {enable|disable}",
@@ -242,16 +244,34 @@ Exit codes:
                                   and operator must run --recover.`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if inputErr != nil {
+				return inputErr
+			}
+			execute := func(deps StrictModeDeps) error {
+				deps.Stdout = cmd.OutOrStdout()
+				deps.Stderr = cmd.ErrOrStderr()
+				if recover {
+					return RunStrictModeRecover(deps)
+				}
+				return RunStrictMode(args, deps)
+			}
+			if len(inputs) != 0 && runtime.GOOS == "windows" {
+				if err := input.persistentTaskBindingError(); err != nil {
+					return err
+				}
+				return api.WithInstalledAutostartBackend(cmd.Context(), input.binding, autostartBackendFactoryFn, func(backend autostart.Backend) error {
+					deps, err := defaultStrictModeDeps(backend)
+					if err != nil {
+						return fmt.Errorf("strict-mode deps: %w", err)
+					}
+					return execute(deps)
+				})
+			}
 			deps, err := defaultStrictModeDeps()
 			if err != nil {
 				return fmt.Errorf("strict-mode deps: %w", err)
 			}
-			deps.Stdout = cmd.OutOrStdout()
-			deps.Stderr = cmd.ErrOrStderr()
-			if recover {
-				return RunStrictModeRecover(deps)
-			}
-			return RunStrictMode(args, deps)
+			return execute(deps)
 		},
 	}
 	cmd.Flags().BoolVar(&recover, "recover", false,
@@ -262,14 +282,25 @@ Exit codes:
 // defaultStrictModeDeps assembles the production StrictModeDeps. State
 // dir comes from the api.DaemonStateDir() resolver so the same path the
 // supervisor uses is used here; autostart backend is autostart.New().
-func defaultStrictModeDeps() (StrictModeDeps, error) {
+func defaultStrictModeDeps(backends ...autostart.Backend) (StrictModeDeps, error) {
 	stateDir, err := api.DaemonStateDir()
 	if err != nil {
 		return StrictModeDeps{}, fmt.Errorf("state dir: %w", err)
 	}
-	backend, err := autostartBackendFactoryFn()
-	if err != nil {
-		return StrictModeDeps{}, fmt.Errorf("autostart backend: %w", err)
+	var backend autostart.Backend
+	switch len(backends) {
+	case 0:
+		backend, err = autostartBackendFactoryFn()
+		if err != nil {
+			return StrictModeDeps{}, fmt.Errorf("autostart backend: %w", err)
+		}
+	case 1:
+		backend = backends[0]
+	default:
+		return StrictModeDeps{}, errors.New("one autostart backend is required")
+	}
+	if backend == nil {
+		return StrictModeDeps{}, errors.New("autostart backend is required")
 	}
 	return StrictModeDeps{
 		StateDir:         stateDir,

@@ -227,21 +227,21 @@ func TestEnsureGlobalInstallAutostartOwner_ExplicitWindowsOffPreserved(t *testin
 	if err := os.WriteFile(path, before, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	ensureGlobalInstallAutostartOwner(io.Discard, false, OwnerModeGUI)
+	NewAPI().ensureGlobalInstallAutostartOwner(context.Background(), io.Discard, false, OwnerModeGUI)
 	if fb.enableCalls != 0 || fb.disableCalls != 1 || len(fb.statusOpts) != 1 {
 		t.Fatalf("OFF projection: enable=%d disable=%d status=%d", fb.enableCalls, fb.disableCalls, len(fb.statusOpts))
 	}
 	if state, err := fb.Status(autostart.Options{}); err != nil || state != autostart.StateAbsent {
 		t.Fatalf("restored shim survived OFF: state=%s err=%v", state, err)
 	}
-	ensureGlobalInstallAutostartOwner(io.Discard, false, OwnerModeGUI)
+	NewAPI().ensureGlobalInstallAutostartOwner(context.Background(), io.Discard, false, OwnerModeGUI)
 	if fb.disableCalls != 2 || fb.enableCalls != 0 || fb.statusReturn != autostart.StateAbsent {
 		t.Fatalf("absent OFF not idempotent: disable=%d enable=%d state=%s", fb.disableCalls, fb.enableCalls, fb.statusReturn)
 	}
 	fb.statusReturn = autostart.StateEnabledStopped
 	fb.disableErr = errors.New("injected restored Task removal failure")
 	var warnings bytes.Buffer
-	ensureGlobalInstallAutostartOwner(&warnings, false, OwnerModeGUI)
+	NewAPI().ensureGlobalInstallAutostartOwner(context.Background(), &warnings, false, OwnerModeGUI)
 	if fb.disableCalls != 3 || fb.enableCalls != 0 || fb.statusReturn != autostart.StateEnabledStopped || !strings.Contains(warnings.String(), fb.disableErr.Error()) {
 		t.Fatalf("OFF removal failure lost: disable=%d enable=%d state=%s warning=%q", fb.disableCalls, fb.enableCalls, fb.statusReturn, warnings.String())
 	}
@@ -2404,7 +2404,7 @@ func TestEnsureGlobalInstallAutostartOwner_UsesCanonicalPath(t *testing.T) {
 	fb := &fakeInstallAutostartBackend{statusReturn: autostart.StateDrifted}
 	installFakeAutostartBackend(t, fb)
 
-	ensureGlobalInstallAutostartOwner(io.Discard, true, OwnerModeGUI)
+	NewAPI().ensureGlobalInstallAutostartOwner(context.Background(), io.Discard, true, OwnerModeGUI)
 
 	if fb.enableCalls != 1 {
 		t.Fatalf("autostart Enable calls = %d, want 1 for drifted owner", fb.enableCalls)
@@ -2432,7 +2432,7 @@ func TestEnsureGlobalInstallAutostartOwner_EnabledStatesDoNotRewriteShim(t *test
 			fb := &fakeInstallAutostartBackend{statusReturn: state}
 			installFakeAutostartBackend(t, fb)
 
-			ensureGlobalInstallAutostartOwner(io.Discard, false, OwnerModeGUI)
+			NewAPI().ensureGlobalInstallAutostartOwner(context.Background(), io.Discard, false, OwnerModeGUI)
 
 			if fb.enableCalls != 0 || len(fb.statusOpts) != 1 {
 				t.Fatalf("projection for %s: enable=%d status=%d", state, fb.enableCalls, len(fb.statusOpts))

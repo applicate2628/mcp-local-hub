@@ -396,6 +396,7 @@ func TestRestartV3_ParentCompositionPrivilegedActualPortRefused(t *testing.T) {
 func TestRestartV3_ChildStartupUsesStandbyContinuationAndCommits(t *testing.T) {
 	stateDir := apitest.HardenedTempDir(t)
 	t.Setenv("MCPHUB_STATE_DIR", stateDir)
+	weeklyInput, weeklyProbe := weeklyGUIBindingProbe(t)
 	probe, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatalf("reserve test port: %v", err)
@@ -438,9 +439,15 @@ func TestRestartV3_ChildStartupUsesStandbyContinuationAndCommits(t *testing.T) {
 	done := make(chan error, 1)
 	go func() {
 		done <- runRestartV3ChildStartup(ctx, restartV3ChildStartupConfig{
-			Handoff: raw, PID: os.Getpid(), PidportPath: filepath.Join(stateDir, "gui.pidport"),
+			CanonicalEntryInput: weeklyInput,
+			Handoff:             raw, PID: os.Getpid(), PidportPath: filepath.Join(stateDir, "gui.pidport"),
 			Port: targetPort, Version: "phase-f-test", Deadlines: deadlines,
 			StartRuntime: func(ctx context.Context, server *gui.Server, owner *gui.GUIListenerOwner, bound net.Listener, lease gui.SingleInstanceLease) error {
+				if weeklyProbe != nil {
+					if err := weeklyProbe(server, targetPort); err != nil {
+						t.Error(err)
+					}
+				}
 				ready := make(chan struct{})
 				defer lease.Release()
 				return server.ContinueWithGUIListener(ctx, ready, owner, bound)

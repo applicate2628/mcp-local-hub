@@ -30,6 +30,7 @@ import (
 	"strings"
 	"time"
 
+	"mcp-local-hub/internal/binaryadmission"
 	"mcp-local-hub/internal/scheduler"
 )
 
@@ -91,12 +92,12 @@ type WeeklyRefreshReport struct {
 // WeeklyRefreshAll. The CLI subcommand itself is wired in M5 Task 17; until
 // then a manual run of this task will error cleanly, which is acceptable
 // because the schedule only fires weekly.
-func (a *API) EnsureWeeklyRefreshTask() error {
+func (a *API) EnsureWeeklyRefreshTask(installed ...*binaryadmission.WindowsCanonicalEntryDispatchSetV2) error {
 	sch, err := schedulerNewForRegister()
 	if err != nil {
 		return err
 	}
-	canonical, err := canonicalMcphubPath()
+	canonical, err := persistentWeeklyEntrypoint(installed...)
 	if err != nil {
 		return err
 	}
@@ -122,7 +123,7 @@ func (a *API) EnsureWeeklyRefreshTask() error {
 // whose lock release failed from an unapplied or rolled-back change.
 // An existing scheduler task is never replaced: the provisional settings write
 // is rolled back, and the original task definition is retained for inspection.
-func (a *API) ApplyWeeklyRefreshSchedule(schedule *ScheduleSpec) (restoreStatus string, err error) {
+func (a *API) ApplyWeeklyRefreshSchedule(schedule *ScheduleSpec, installed ...*binaryadmission.WindowsCanonicalEntryDispatchSetV2) (restoreStatus string, err error) {
 	if schedule == nil || schedule.Kind != ScheduleWeekly {
 		return "n/a", errors.New("weekly schedule is required")
 	}
@@ -130,7 +131,7 @@ func (a *API) ApplyWeeklyRefreshSchedule(schedule *ScheduleSpec) (restoreStatus 
 	if err != nil {
 		return "n/a", err
 	}
-	canonicalPath, err := canonicalMcphubPath()
+	canonicalPath, err := persistentWeeklyEntrypoint(installed...)
 	if err != nil {
 		return "n/a", err
 	}

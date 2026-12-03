@@ -910,7 +910,7 @@ func (a *API) installPlanCoreWithSymlinkConsents(ctx context.Context, m *config.
 					if ownedBackend.capsule.Ownership == "reused" {
 						return ownedBackend.receiveLocked(ctx)
 					}
-					if err := checkProjectBackendLateEffects(m, daemonFilter, desiredIntent); err != nil {
+					if err := a.checkProjectBackendLateEffects(ctx, m, daemonFilter, desiredIntent); err != nil {
 						return errors.Join(err, ownedBackend.persist(ctx, "late-effects-admission", "pending"))
 					}
 				}
@@ -1107,11 +1107,11 @@ func (a *API) installPlanCoreWithSymlinkConsents(ctx context.Context, m *config.
 		emitDaemonInstalledEvents(m.Name, installedSupervisorRows)
 		if ownedBackend == nil {
 			cleanupLegacySchedulerTasksForSupervisorInstall(m, daemonFilter, w)
-		} else if err := checkProjectBackendLateEffects(m, daemonFilter, ownedBackend.desired); err != nil {
+		} else if err := a.checkProjectBackendLateEffects(ctx, m, daemonFilter, ownedBackend.desired); err != nil {
 			return errors.Join(err, ownedBackend.persist(ctx, "late-effects-drift", "pending"))
 		}
 		if ensureAutostartAfterInstall && ownedBackend == nil {
-			ensureGlobalInstallAutostartOwner(w, autostartStrictMode, autostartOwnerMode)
+			a.ensureGlobalInstallAutostartOwner(ctx, w, autostartStrictMode, autostartOwnerMode)
 		}
 	} else {
 		// Global manifest with no daemons (e.g. remote-http): client-config
@@ -1334,48 +1334,64 @@ func legacySchedulerTasksForSupervisorInstall(sch schedulerLister, m *config.Ser
 	return out, nil
 }
 
-func ensureGlobalInstallAutostartOwner(w io.Writer, strictMode bool, ownerMode OwnerMode) {
+func (a *API) ensureGlobalInstallAutostartOwner(ctx context.Context, w io.Writer, strictMode bool, ownerMode OwnerMode) {
 	backend, err := installAutostartBackendFactoryFn()
 	if err != nil {
 		warnAutostartOwner(w, "resolve backend", err)
 		return
 	}
-	opts := autostart.Options{StrictMode: strictMode, OwnerMode: ownerMode}
-	entrypoint, err := CanonicalAutostartEntrypoint()
-	if err != nil {
-		warnAutostartOwner(w, "resolve canonical entrypoint", err)
-		return
-	}
-	opts.MCPHubPath = entrypoint
 	err = withInstallAutostartGUIControl(func(allow bool) error {
+		opts := autostart.Options{StrictMode: strictMode, OwnerMode: ownerMode}
 		if !allow {
+			// OFF removes the owned Task and verifies absence. Its comparison
+			// path grants no launch authority and needs no installed-image lease.
+			entry, err := LocalInstallMcphubPath()
+			if err != nil {
+				return err
+			}
+			opts.MCPHubPath = entry
 			return autostart.ProjectAutorunDisabled(&allow, backend, opts)
 		}
-		if runtime.GOOS == "windows" {
-			if err := RetainAutostartTaskReplacementRefusal(backend.Enable(opts)); err != nil {
-				return fmt.Errorf("enable: %w", err)
+		if runtime.GOOS == "windows" && a.installedWindowsEntryInput.BindingError != nil {
+			return a.installedWindowsEntryInput.BindingError
+		}
+		return WithInstalledAutostartBackend(ctx, a.installedWindowsEntryInput.Binding, func() (autostart.Backend, error) {
+			return backend, nil
+		}, func(bound autostart.Backend) error {
+			if runtime.GOOS == "windows" {
+				if err := RetainAutostartTaskReplacementRefusal(bound.Enable(opts)); err != nil {
+					return fmt.Errorf("enable: %w", err)
+				}
+				return nil
+			}
+			entry, err := CanonicalAutostartEntrypoint()
+			if err != nil {
+				return err
+			}
+			opts.MCPHubPath = entry
+			state, err := bound.Status(opts)
+			if err != nil {
+				return fmt.Errorf("read status: %w", err)
+			}
+			switch state {
+			case autostart.StateAbsent, autostart.StateDrifted:
+				if err := bound.Enable(opts); err != nil {
+					return fmt.Errorf("enable: %w", err)
+				}
+			case autostart.StateEnabledRunning, autostart.StateEnabledStopped:
+				return nil
+			default:
+				if w != nil {
+					fmt.Fprintf(w, "  warning: supervisor autostart owner is %s; run `mcphub autostart enable` to reconcile\n", state)
+				}
 			}
 			return nil
-		}
-		state, err := backend.Status(opts)
-		if err != nil {
-			return fmt.Errorf("read status: %w", err)
-		}
-		switch state {
-		case autostart.StateAbsent, autostart.StateDrifted:
-			if err := backend.Enable(opts); err != nil {
-				return fmt.Errorf("enable: %w", err)
-			}
-		case autostart.StateEnabledRunning, autostart.StateEnabledStopped:
-			return nil
-		default:
-			if w != nil {
-				fmt.Fprintf(w, "  warning: supervisor autostart owner is %s; run `mcphub autostart enable` to reconcile\n", state)
-			}
-		}
-		return nil
+		})
 	})
 	if err != nil {
+		// Autostart remains a best-effort late install effect. In particular,
+		// preserve a confirmed projection when Verify/Close reports a warning;
+		// do not recast the committed installation as a failed install.
 		warnAutostartOwner(w, "reconcile policy", err)
 	}
 }
@@ -1394,6 +1410,10 @@ func withInstallAutostartGUIControl(fn func(allow bool) error) error {
 
 func warnAutostartOwner(w io.Writer, action string, err error) {
 	if w == nil {
+		return
+	}
+	if errors.Is(err, ErrPersistentTaskAppliedEntrySettlementUnconfirmed) {
+		fmt.Fprintf(w, "  warning: supervisor autostart owner was applied; installed entry settlement is unconfirmed: %v (inspect `mcphub autostart status --details` before retrying)\n", err)
 		return
 	}
 	if errors.Is(err, ErrSchedulerReplacementUnowned) {

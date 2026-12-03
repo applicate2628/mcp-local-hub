@@ -8,6 +8,7 @@ package api
 import (
 	"fmt"
 
+	"mcp-local-hub/internal/binaryadmission"
 	"mcp-local-hub/internal/scheduler"
 )
 
@@ -23,12 +24,12 @@ type schedulerSwap interface {
 
 // SwapWeeklyTrigger is the production entrypoint. It loads the real
 // scheduler and delegates to swapWeeklyTriggerWith.
-func SwapWeeklyTrigger(spec *ScheduleSpec, priorXML []byte) (restoreStatus string, err error) {
+func SwapWeeklyTrigger(spec *ScheduleSpec, priorXML []byte, installed ...*binaryadmission.WindowsCanonicalEntryDispatchSetV2) (restoreStatus string, err error) {
 	sch, sErr := schedulerNewForRegister()
 	if sErr != nil {
 		return "n/a", fmt.Errorf("scheduler init: %w", sErr)
 	}
-	return swapWeeklyTriggerWith(sch, spec, priorXML)
+	return swapWeeklyTriggerWith(sch, spec, priorXML, installed...)
 }
 
 // swapWeeklyTriggerWith is the test-seam variant. Returns disjoint
@@ -43,11 +44,11 @@ func SwapWeeklyTrigger(spec *ScheduleSpec, priorXML []byte) (restoreStatus strin
 // Definition readback does not establish native task-generation ownership.
 // The caller's truth table at D8 step 8 maps these to response
 // `restore_status` after combining with settings-YAML rollback.
-func swapWeeklyTriggerWith(sch schedulerSwap, spec *ScheduleSpec, priorXML []byte) (restoreStatus string, err error) {
+func swapWeeklyTriggerWith(sch schedulerSwap, spec *ScheduleSpec, priorXML []byte, installed ...*binaryadmission.WindowsCanonicalEntryDispatchSetV2) (restoreStatus string, err error) {
 	if spec == nil || spec.Kind != ScheduleWeekly {
 		return "n/a", fmt.Errorf("weekly schedule is required")
 	}
-	canonical, perr := canonicalMcphubPath()
+	canonical, perr := persistentWeeklyEntrypoint(installed...)
 	if perr != nil {
 		return "n/a", fmt.Errorf("canonical path: %w", perr)
 	}

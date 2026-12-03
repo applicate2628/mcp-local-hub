@@ -26,6 +26,7 @@ import (
 // resource-owning operations. Other resource-free adapters may construct fresh
 // handles; NewAPI itself starts no background work.
 type API struct {
+	installedWindowsEntryInput       InstalledWindowsEntryInput
 	projectServicePreparationFactory *projectServicePreparationFactory
 	preparedSerenaMu                 sync.Mutex
 	preparedSerenaOwner              *PreparedSerenaRuntimeOwner

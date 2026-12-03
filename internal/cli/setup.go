@@ -449,7 +449,7 @@ See also: install, uninstall, autostart, supervise.`,
 			// materialized. Reuses the exact `mcphub install --server` code
 			// path (api.Install) so install logic is not reinvented here. A
 			// no-op when --server is empty.
-			return runSetupInstallServer(cmd.OutOrStdout(), installServer)
+			return runSetupInstallServer(cmd.OutOrStdout(), installServer, input)
 		},
 	}
 	c.Flags().BoolVar(&allowElevated, "allow-elevated", false,
@@ -540,10 +540,14 @@ var setupInstallServerFn func(opts api.InstallOpts) error
 // default install clients (claude-code, codex-cli). A no-op when
 // server is empty. Callers MUST have run validateSetupServerArg first; this
 // function trusts the name is a known manifest.
-func runSetupInstallServer(out io.Writer, server string) error {
+func runSetupInstallServer(out io.Writer, server string, inputs ...windowsCanonicalEntryCommandInput) error {
 	name := strings.TrimSpace(server)
 	if name == "" {
 		return nil
+	}
+	input, err := singleWindowsCanonicalEntryInput(inputs)
+	if err != nil {
+		return err
 	}
 	opts := api.InstallOpts{
 		Server:  name,
@@ -553,7 +557,7 @@ func runSetupInstallServer(out io.Writer, server string) error {
 	if setupInstallServerFn != nil {
 		return setupInstallServerFn(opts)
 	}
-	return api.NewAPI().Install(opts)
+	return api.NewAPIWithSerenaPreparation(nil, input.installedAutostartInput()).Install(opts)
 }
 
 func runSetupBootstrap(out io.Writer) error {

@@ -177,8 +177,8 @@ func (e projectServiceLaunchObservationFailure) Format(s fmt.State, verb rune) {
 	fmt.Fprint(s, e.Error())
 }
 
-func NewAPIWithSerenaAndProjectServicePreparation(assembly SerenaPreparationAssembly, reader ProjectServiceLaunchPreparationReader) *API {
-	a := NewAPIWithSerenaPreparation(assembly)
+func NewAPIWithSerenaAndProjectServicePreparation(assembly SerenaPreparationAssembly, reader ProjectServiceLaunchPreparationReader, installed ...InstalledWindowsEntryInput) *API {
+	a := NewAPIWithSerenaPreparation(assembly, installed...)
 	a.projectServicePreparationFactory = &projectServicePreparationFactory{api: a, reader: reader}
 	return a
 }

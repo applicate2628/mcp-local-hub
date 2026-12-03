@@ -13,7 +13,7 @@ func newAutostartBackendForCLI() (autostart.Backend, error) {
 	if err != nil {
 		return nil, err
 	}
-	return newCanonicalAutostartBackend(backend, api.CanonicalAutostartEntrypoint), nil
+	return newCanonicalAutostartBackend(backend, func() (string, error) { return api.CanonicalAutostartEntrypoint() }), nil
 }
 
 type canonicalAutostartBackend struct {

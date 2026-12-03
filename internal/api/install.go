@@ -251,15 +251,8 @@ func ensureRuntimeMcphubPresent(bypass *InstallParsedManifestBypass) (string, er
 
 // CanonicalAutostartEntrypoint returns the installed executable entrypoint
 // owned by setup for the current platform without mutating it.
-func CanonicalAutostartEntrypoint() (string, error) {
-	canonical, err := ensureCanonicalMcphubPresent()
-	if err != nil {
-		return "", err
-	}
-	if runtime.GOOS == "windows" {
-		return canonical, nil
-	}
-	return canonical, nil
+func CanonicalAutostartEntrypoint(installed ...*binaryadmission.WindowsCanonicalEntryDispatchSetV2) (string, error) {
+	return persistentSchedulerEntrypoint(installed...)
 }
 
 // Plan describes the side effects that `mcp install --server X` would produce.

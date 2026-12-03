@@ -218,3 +218,55 @@ func TestWeeklyScheduleHandler_RealApplyReleaseSettlement(t *testing.T) {
 		})
 	}
 }
+
+// This test owns only the API outcome. The registered HTTP route must retain
+// the committed prefix for each independently classified settlement failure,
+// including simultaneous file-owner and flock failures, without leaking causes.
+func TestWeeklyScheduleHandler_InstalledEntrySettlementProjection(t *testing.T) {
+	cause := errors.New("private-installed-entry-cause")
+	for _, tc := range []struct {
+		name        string
+		failure     error
+		wantApplied bool
+		wantWarning string
+	}{
+		{name: "entry", failure: errors.Join(api.ErrPersistentTaskAppliedEntrySettlementUnconfirmed, cause), wantApplied: true, wantWarning: "installed_entry_settlement_unconfirmed"},
+		{name: "lock", failure: errors.Join(api.ErrAppliedLockReleaseUnconfirmed, cause), wantApplied: true, wantWarning: "lock_release_unconfirmed"},
+		{name: "both", failure: errors.Join(api.ErrPersistentTaskAppliedEntrySettlementUnconfirmed, api.ErrAppliedLockReleaseUnconfirmed, cause), wantApplied: true, wantWarning: "lock_and_installed_entry_settlement_unconfirmed"},
+		{name: "unapplied", failure: cause},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			prior := applyWeeklyScheduleForRoute
+			applyWeeklyScheduleForRoute = func(*api.ScheduleSpec) (string, error) { return "n/a", tc.failure }
+			t.Cleanup(func() { applyWeeklyScheduleForRoute = prior })
+			srv := &Server{mux: http.NewServeMux()}
+			srv.port.Store(9125)
+			registerDaemonsRoutes(srv)
+			req := httptest.NewRequest(http.MethodPut, "http://127.0.0.1:9125/api/daemons/weekly-schedule", strings.NewReader(`{"schedule":"weekly Tue 14:30"}`))
+			req.Header = sameOriginHeaders()
+			rec := httptest.NewRecorder()
+			srv.ServeHTTP(rec, req)
+			wantStatus := http.StatusInternalServerError
+			if tc.wantApplied {
+				wantStatus = http.StatusOK
+			}
+			var got map[string]any
+			if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+				t.Fatal(err)
+			}
+			if rec.Code != wantStatus || got["updated"] != tc.wantApplied || got["restore_status"] != "n/a" {
+				t.Fatalf("settlement projection status=%d body=%s", rec.Code, rec.Body.String())
+			}
+			hint, hasHint := got["manual_recovery"].(string)
+			if tc.wantApplied && (got["warning"] != tc.wantWarning || got["schedule"] != "weekly Tue 14:30" || !hasHint || hint == "") {
+				t.Fatalf("applied settlement lost its recovery disposition: %s", rec.Body.String())
+			}
+			if !tc.wantApplied && (got["error"] != "scheduler_swap_failed" || got["detail"] != "internal error" || got["warning"] != nil) {
+				t.Fatalf("unapplied failure was promoted: %s", rec.Body.String())
+			}
+			if strings.Contains(rec.Body.String(), cause.Error()) {
+				t.Fatalf("HTTP response exposed private settlement cause: %s", rec.Body.String())
+			}
+		})
+	}
+}

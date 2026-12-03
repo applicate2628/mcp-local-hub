@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 
+	"mcp-local-hub/internal/binaryadmission"
 	"mcp-local-hub/internal/config"
 	"mcp-local-hub/internal/scheduler"
 )
@@ -26,8 +27,8 @@ type SchedulerUpgradeResult struct {
 // the scheduler cannot condition their replacement on an observed generation.
 // A task that is absent when exported can be registered with Create's atomic
 // name-conflict check. Other task rows continue after an individual refusal.
-func (a *API) SchedulerUpgrade() ([]SchedulerUpgradeResult, error) {
-	canonicalPath, err := ensureCanonicalMcphubPresent()
+func (a *API) SchedulerUpgrade(installed ...*binaryadmission.WindowsCanonicalEntryDispatchSetV2) ([]SchedulerUpgradeResult, error) {
+	canonicalPath, err := persistentSchedulerEntrypoint(installed...)
 	if err != nil {
 		return nil, err
 	}
@@ -305,12 +306,12 @@ func upgradeLazyProxyTask(sch scheduler.Scheduler, taskName, normalizedName, can
 // An existing registration is retained because replacement cannot be bound to
 // its observed generation. Schedule format is "<DAY> <HH:MM>" where DAY is a
 // 3-letter abbreviation (SUN|MON|...|SAT, case-insensitive).
-func (a *API) WeeklyRefreshSet(schedule string) error {
+func (a *API) WeeklyRefreshSet(schedule string, installed ...*binaryadmission.WindowsCanonicalEntryDispatchSetV2) error {
 	day, hr, min, err := parseWeeklyRefreshSchedule(schedule)
 	if err != nil {
 		return err
 	}
-	canonicalPath, err := ensureCanonicalMcphubPresent()
+	canonicalPath, err := persistentSchedulerEntrypoint(installed...)
 	if err != nil {
 		return err
 	}
@@ -328,6 +329,7 @@ func (a *API) WeeklyRefreshSet(schedule string) error {
 		Description:      "mcp-local-hub: weekly refresh (restart --all)",
 		Command:          canonicalPath,
 		Args:             []string{"restart", "--all"},
+		WorkingDir:       filepath.Dir(canonicalPath),
 		WeeklyTrigger:    &scheduler.WeeklyTrigger{DayOfWeek: day, HourLocal: hr, MinuteLocal: min},
 		RestartOnFailure: false,
 	}, priorXML)

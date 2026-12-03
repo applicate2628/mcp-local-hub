@@ -66,13 +66,14 @@ type restartV3ChildRuntimeStarter func(
 ) error
 
 type restartV3ChildStartupConfig struct {
-	Handoff      string
-	PID          int
-	PidportPath  string
-	Port         int
-	Version      string
-	Deadlines    gui.RestartDeadlines
-	StartRuntime restartV3ChildRuntimeStarter
+	CanonicalEntryInput windowsCanonicalEntryCommandInput
+	Handoff             string
+	PID                 int
+	PidportPath         string
+	Port                int
+	Version             string
+	Deadlines           gui.RestartDeadlines
+	StartRuntime        restartV3ChildRuntimeStarter
 }
 
 type releaseOnceLease struct {
@@ -279,12 +280,14 @@ func runRestartV3ChildStartup(ctx context.Context, cfg restartV3ChildStartupConf
 	}
 
 	server := gui.NewServer(gui.Config{
-		SerenaPreparation:               newSerenaPreparationAssembly(),
-		ProjectServiceLaunchPreparation: newProjectServiceLaunchPreparationReader(),
-		Port:                            cfg.Port,
-		Version:                         cfg.Version,
-		PID:                             cfg.PID,
-		RestartV3Enabled:                true,
+		WindowsCanonicalEntryBinding:      cfg.CanonicalEntryInput.binding,
+		WindowsCanonicalEntryBindingError: cfg.CanonicalEntryInput.persistentTaskBindingError(),
+		SerenaPreparation:                 newSerenaPreparationAssembly(),
+		ProjectServiceLaunchPreparation:   newProjectServiceLaunchPreparationReader(),
+		Port:                              cfg.Port,
+		Version:                           cfg.Version,
+		PID:                               cfg.PID,
+		RestartV3Enabled:                  true,
 	})
 	defer server.Broadcaster().Close()
 	owner := server.GUIListenerOwner()
@@ -466,6 +469,10 @@ func inputIsTerminal(r io.Reader) bool {
 }
 
 func newGuiCmdReal() *cobra.Command {
+	return newGuiCmdRealWithWindowsCanonicalEntryInput(windowsCanonicalEntryCommandInput{})
+}
+
+func newGuiCmdRealWithWindowsCanonicalEntryInput(input windowsCanonicalEntryCommandInput) *cobra.Command {
 	var (
 		port       int
 		noBrowser  bool
@@ -700,6 +707,7 @@ mcphub gui --resume for an explicit start; it does not enable logon autorun.`,
 				return startRestartV3GUIChild(
 					cmd, ctx, stop, handoff, pidportPath, descriptor.TargetPort,
 					noBrowser, noTray, strictMode, releaseConsole,
+					input,
 				)
 			}
 
@@ -757,7 +765,7 @@ mcphub gui --resume for an explicit start; it does not enable logon autorun.`,
 							// Take-over succeeded: continue into Phase B
 							// with the freshly-acquired lock. Helper
 							// extraction (no goto) keeps repo style intact.
-							return startGuiServer(cmd, ctx, stop, newLock, port, noBrowser, noTray, strictMode, releaseConsole, pidportPath)
+							return startGuiServer(cmd, ctx, stop, newLock, port, noBrowser, noTray, strictMode, releaseConsole, pidportPath, input)
 						}
 						return forceExit(exitCode)
 					}
@@ -778,7 +786,7 @@ mcphub gui --resume for an explicit start; it does not enable logon autorun.`,
 				fmt.Fprintln(cmd.OutOrStdout(), "activated existing mcphub gui")
 				return nil
 			}
-			return startGuiServer(cmd, ctx, stop, lock, port, noBrowser, noTray, strictMode, releaseConsole, pidportPath)
+			return startGuiServer(cmd, ctx, stop, lock, port, noBrowser, noTray, strictMode, releaseConsole, pidportPath, input)
 		},
 	}
 	c.Flags().IntVar(&port, "port", 0, "TCP port on 127.0.0.1 in [1024,65535] (0 = auto-pick from ephemeral)")
@@ -925,9 +933,10 @@ func activateDashboardFromTray(
 // Helper-extraction approach (preferred over goto + label) keeps the
 // repo's existing control-flow style. See plan task 4 §"alternative".
 func startGuiServer(cmd *cobra.Command, ctx context.Context, stop context.CancelFunc,
-	lock *gui.SingleInstanceLock, port int, noBrowser, noTray, strictMode, releaseConsole bool, pidportPath string) error {
+	lock *gui.SingleInstanceLock, port int, noBrowser, noTray, strictMode, releaseConsole bool, pidportPath string, inputs ...windowsCanonicalEntryCommandInput) error {
 	return startGuiServerWithStartup(
 		cmd, ctx, stop, lock, port, noBrowser, noTray, strictMode, releaseConsole, pidportPath, nil,
+		inputs...,
 	)
 }
 
@@ -946,16 +955,23 @@ func composeGuiServerRestartV3(
 	startup *guiServerStartup,
 	argv []string,
 	runtime restartV3ParentRuntime,
+	inputs ...windowsCanonicalEntryCommandInput,
 ) (*gui.Server, error) {
+	input, err := singleWindowsCanonicalEntryInput(inputs)
+	if err != nil {
+		return nil, err
+	}
 	restartV3Enabled := gui.RestartV3Enabled()
 	var s *gui.Server
 	if startup == nil {
 		s = gui.NewServer(gui.Config{
-			SerenaPreparation:               newSerenaPreparationAssembly(),
-			ProjectServiceLaunchPreparation: newProjectServiceLaunchPreparationReader(),
-			Port:                            port,
-			Version:                         versionString(),
-			RestartV3Enabled:                restartV3Enabled,
+			WindowsCanonicalEntryBinding:      input.binding,
+			WindowsCanonicalEntryBindingError: input.persistentTaskBindingError(),
+			SerenaPreparation:                 newSerenaPreparationAssembly(),
+			ProjectServiceLaunchPreparation:   newProjectServiceLaunchPreparationReader(),
+			Port:                              port,
+			Version:                           versionString(),
+			RestartV3Enabled:                  restartV3Enabled,
 		})
 	} else {
 		s = startup.server
@@ -990,15 +1006,21 @@ func startRestartV3GUIChild(
 	noTray bool,
 	strictMode bool,
 	releaseConsole bool,
+	inputs ...windowsCanonicalEntryCommandInput,
 ) error {
+	input, err := singleWindowsCanonicalEntryInput(inputs)
+	if err != nil {
+		return err
+	}
 	deadlines := gui.DefaultRestartDeadlines()
 	return runRestartV3ChildStartup(ctx, restartV3ChildStartupConfig{
-		Handoff:     handoff,
-		PID:         os.Getpid(),
-		PidportPath: pidportPath,
-		Port:        port,
-		Version:     versionString(),
-		Deadlines:   deadlines,
+		CanonicalEntryInput: input,
+		Handoff:             handoff,
+		PID:                 os.Getpid(),
+		PidportPath:         pidportPath,
+		Port:                port,
+		Version:             versionString(),
+		Deadlines:           deadlines,
 		StartRuntime: func(
 			runtimeCtx context.Context,
 			server *gui.Server,
@@ -1018,6 +1040,7 @@ func startRestartV3GUIChild(
 				releaseConsole,
 				pidportPath,
 				&guiServerStartup{server: server, listenerOwner: owner, bound: bound},
+				input,
 			)
 		},
 	})
@@ -1111,7 +1134,7 @@ func trayLifecycleGUIEvent(report tray.LifecycleReport) gui.Event {
 
 func startGuiServerWithStartup(cmd *cobra.Command, ctx context.Context, stop context.CancelFunc,
 	lock gui.SingleInstanceLease, port int, noBrowser, noTray, strictMode, releaseConsole bool, pidportPath string,
-	startup *guiServerStartup) (resultErr error) {
+	startup *guiServerStartup, inputs ...windowsCanonicalEntryCommandInput) (resultErr error) {
 	ownedLease, ok := lock.(*releaseOnceLease)
 	if !ok {
 		ownedLease = &releaseOnceLease{lease: lock}
@@ -1205,6 +1228,7 @@ func startGuiServerWithStartup(cmd *cobra.Command, ctx context.Context, stop con
 		startup,
 		os.Args[1:],
 		defaultRestartV3ParentRuntime(&selfRestartExitRequested),
+		inputs...,
 	)
 	if err != nil {
 		return err
