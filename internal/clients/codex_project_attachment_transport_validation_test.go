@@ -31,10 +31,17 @@ func TestCodexProjectAttachmentValidatesSelectedInheritedTransport(t *testing.T)
 		{"stdio", "command = 'fixture'\nargs = ['serve']\nenv = { FIXTURE = 'value' }\n", "", false},
 		{"HTTP", "url = 'http://127.0.0.1:9301/mcp'\n", "", false},
 		{"policy only", "", "", false},
-		{"native defaults independent", "command = 'fixture'\nurl = 'http://127.0.0.1:9301/mcp'\n", "", true},
+		{"native defaults mixed disabled", "enabled = false\ncommand = 'fixture'\nurl = 'http://127.0.0.1:9301/mcp'\n", "transport_mixed", true},
+		{"native defaults invalid URL", "url = 1\n", "transport_type_invalid", true},
+		{"native defaults policy only", "", "", true},
+		{"native defaults selected absent", "", "", true},
+		{"native defaults valid stdio", "command = 'fixture'\n", "", true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			global := []byte("[mcp_servers.codegraph]\n" + tc.selected + "tool_timeout_sec = 19\n\n[mcp_servers.unrelated]\ncommand = 1\n")
+			if tc.name == "native defaults selected absent" {
+				global = []byte("[mcp_servers.unrelated]\ncommand = 1\n")
+			}
 			before := bytes.Clone(global)
 			source := "inherited-global"
 			if tc.defaults {

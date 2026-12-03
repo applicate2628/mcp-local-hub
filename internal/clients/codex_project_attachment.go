@@ -199,30 +199,27 @@ func (c *codexCLI) PrepareProjectHTTPAttachment(logical string, entry MCPEntry, 
 	if _, collision := selected[entry.Name]; collision {
 		return nil, ErrProjectClientEntryConflict
 	}
+	if policySource != "inherited-global" && policySource != "native-defaults" {
+		return nil, ErrProjectClientInvalid
+	}
+	source, hasSource := selected[logical].(map[string]any)
+	// A policy-only row need not declare a transport. If declared, validate it
+	// for either policy because the selected global entry is retained.
+	_, hasCommand := source["command"]
+	_, hasURL := source["url"]
+	if hasCommand || hasURL {
+		if _, _, err := codexTransportOfEntry(source, logical); err != nil {
+			return nil, err
+		}
+	}
 	var fields map[string]any
-	switch policySource {
-	case "inherited-global":
-		if selected == nil {
+	if policySource == "inherited-global" {
+		if !hasSource {
 			return nil, ErrProjectClientInvalid
-		}
-		source, ok := selected[logical].(map[string]any)
-		if !ok {
-			return nil, ErrProjectClientInvalid
-		}
-		// A policy-only row need not declare a transport. A declared transport
-		// must be valid because this global entry is retained, not rewritten.
-		_, hasCommand := source["command"]
-		_, hasURL := source["url"]
-		if hasCommand || hasURL {
-			if _, _, err := codexTransportOfEntry(source, logical); err != nil {
-				return nil, err
-			}
 		}
 		fields = codexHTTPReplacement(source, entry)
-	case "native-defaults":
+	} else {
 		fields = codexNewHTTPEntryFields(entry)
-	default:
-		return nil, ErrProjectClientInvalid
 	}
 	if present {
 		fields["enabled"] = true
