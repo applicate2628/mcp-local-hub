@@ -1204,6 +1204,9 @@ func (a *API) cleanupOrphans(ctx context.Context, opts CleanupOpts, snapshot fun
 // it reaps live-rooted processes under an operator-confirmed scope and must not inherit the
 // config-absence gate (which would make it inert — a live client's config is still present).
 func applyReapEligibilityGate(filtered []OrphanProcess, dryRun bool, snapshotDegraded bool) {
+	if len(filtered) == 0 {
+		return
+	}
 	cfgPatterns, degradedClients := scanClientConfigsFailClosed()
 	for i := range filtered {
 		verdict, skipReason := classifyReapVerdict(filtered[i], cfgPatterns, degradedClients, snapshotDegraded)
