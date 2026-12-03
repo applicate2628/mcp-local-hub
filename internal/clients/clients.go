@@ -1156,7 +1156,7 @@ func writeBackup(livePath, clientName string, keepN int) (string, error) {
 	if keepN > 0 {
 		// The caller relies on the path returned by this operation. Reserve its
 		// slot before ranking older copies, even if their file times run ahead.
-		pruneOldTimestampedWithRemove(livePath, keepN, bakPath, os.Remove)
+		pruneOldTimestamped(livePath, keepN, bakPath)
 	}
 	info, err := os.Lstat(bakPath)
 	if err != nil {
@@ -1265,8 +1265,8 @@ func copyFile(src, dst string, perm os.FileMode) error {
 // of livePath. The pristine `-original` sentinel is always preserved.
 // Errors during listing or removal are intentionally swallowed — pruning is
 // best-effort; a failed unlink must not break a successful Backup call.
-func pruneOldTimestamped(livePath string, keepN int) {
-	pruneOldTimestampedWithRemove(livePath, keepN, "", os.Remove)
+func pruneOldTimestamped(livePath string, keepN int, protectedPath string) {
+	pruneOldTimestampedWithRemove(livePath, keepN, protectedPath, os.Remove)
 }
 
 func pruneOldTimestampedWithRemove(livePath string, keepN int, protectedPath string, remove func(string) error) {
@@ -1359,7 +1359,7 @@ func PruneBackupsForBackupPath(backupPath string, keepN int) error {
 		return nil
 	}
 	return withConfigLock(livePath, func() error {
-		pruneOldTimestamped(livePath, keepN)
+		pruneOldTimestamped(livePath, keepN, "")
 		return nil
 	})
 }
