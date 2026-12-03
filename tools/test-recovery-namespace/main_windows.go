@@ -71,12 +71,18 @@ func run() (returned error) {
 		}
 	}()
 	for _, entry := range []struct {
+		role      string
 		path      string
 		directory bool
-	}{{repo, true}, {parent, true}, {goPath, false}, {pwsh, false}} {
+	}{
+		{"repository", repo, true},
+		{"fixture parent", parent, true},
+		{"Go executable", goPath, false},
+		{"PowerShell executable", pwsh, false},
+	} {
 		held, err := pinOrdinaryPath(entry.path, entry.directory)
 		if err != nil {
-			return err
+			return fmt.Errorf("pin %s: %w", entry.role, err)
 		}
 		pins = append(pins, held...)
 	}
