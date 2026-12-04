@@ -378,7 +378,13 @@ func (a *API) PreviewSerenaIntentRepairFromRegistry(stateDir string) (SerenaInte
 // missing target. The caller receives the original invocation and owns its
 // CloseObserved after target settlement, including partial failure returns.
 func (a *API) ReconcileSerenaIntentForSupervisor(ctx context.Context, stateDir string, supervisor *SupervisorLock, target ReconcileTarget, apply bool) (result SerenaIntentRepairResult, invocation *PreparedSerenaConsumerInvocation, err error) {
-	selection := &serenaSupervisorRepair{ctx: ctx, supervisor: supervisor, target: target}
+	return a.reconcileSerenaIntentForSupervisor(ctx, stateDir, supervisor, target, apply, resolveSerenaRepairStateDir)
+}
+
+// The orchestration receives a per-operation root resolver. The public entry
+// always supplies native resolution and its original observation validation.
+func (a *API) reconcileSerenaIntentForSupervisor(ctx context.Context, stateDir string, supervisor *SupervisorLock, target ReconcileTarget, apply bool, resolveStateDir func(context.Context) (string, error)) (result SerenaIntentRepairResult, invocation *PreparedSerenaConsumerInvocation, err error) {
+	selection := &serenaSupervisorRepair{ctx: ctx, supervisor: supervisor, target: target, resolveStateDir: resolveStateDir}
 	defer func() {
 		if err != nil {
 			result.Outcome = SerenaIntentRepairOutcomeError
@@ -468,6 +474,7 @@ type serenaSupervisorRepair struct {
 	ctx                    context.Context
 	supervisor             *SupervisorLock
 	target                 ReconcileTarget
+	resolveStateDir        func(context.Context) (string, error)
 	row                    WorkspaceEntry
 	beforeRaw, manifestRaw []byte
 	beforeDefined, missing bool
@@ -475,6 +482,17 @@ type serenaSupervisorRepair struct {
 	invocation             *PreparedSerenaConsumerInvocation
 	descriptors            []SupervisorDaemon
 	readers                []*StateFileReadObservation
+}
+
+func resolveSerenaRepairStateDir(ctx context.Context) (string, error) {
+	root, observation, err := ResolveDaemonStateDirObserved(ctx)
+	if err != nil {
+		return "", err
+	}
+	if err = observation.Validate(ctx, root); err != nil {
+		return "", err
+	}
+	return root, nil
 }
 
 func (s *serenaSupervisorRepair) validateOwner(stateDir string) error {
@@ -496,11 +514,11 @@ func (s *serenaSupervisorRepair) validateOwner(stateDir string) error {
 	if !known || parseErr != nil || !started.Equal(declared) {
 		return errors.New("SERENA_REPAIR_SUPERVISOR_GENERATION_UNVERIFIED")
 	}
-	root, observation, err := ResolveDaemonStateDirObserved(s.ctx)
-	if err != nil {
-		return err
+	if s.resolveStateDir == nil {
+		return errors.New("SERENA_REPAIR_STATE_ROOT_RESOLVER_MISSING")
 	}
-	if err = observation.Validate(s.ctx, root); err != nil {
+	root, err := s.resolveStateDir(s.ctx)
+	if err != nil {
 		return err
 	}
 	if root != stateDir {

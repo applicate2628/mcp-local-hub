@@ -72,6 +72,15 @@ func TestCanonicalSuccessorNativeControlRetainsOriginalFiles(t *testing.T) {
 				t.Fatalf("held successor accepted a different requested Product: ready=%v err=%v", ready, err)
 			}
 			assertHeld()
+			creator, ok := launch.(*ownedSupervisorLaunch)
+			if !ok {
+				t.Fatalf("native successor did not retain its creator: %T", launch)
+			}
+			// Exit consumes the already-accepted creator/peer binding even when
+			// a fresh owner observation is unavailable. The real peer IPC stays in use.
+			creator.deps.readOwner = func(string) (api.SupervisorLockOwner, error) {
+				return api.SupervisorLockOwner{}, errors.New("owner observation unavailable after control binding")
+			}
 			if err := abortStartedSupervisor(launch); err != nil {
 				t.Fatalf("settle exact test-created successor: %v", err)
 			}
