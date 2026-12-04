@@ -283,7 +283,8 @@ func newW10InstallCompositionFixture(t *testing.T) w10InstallCompositionFixture 
 		t.Fatal(err)
 	}
 	t.Setenv("CODEX_HOME", codexHome)
-	if err := os.WriteFile(filepath.Join(codexHome, "config.toml"), []byte("[mcp_servers.w10-fixture]\ncommand = \"uvx\"\nargs = [\"w10-fixture\"]\n"), 0o600); err != nil {
+	// Codex relocation preserves policy; seed the timeout frozen into the plan.
+	if err := os.WriteFile(filepath.Join(codexHome, "config.toml"), []byte("[mcp_servers.w10-fixture]\ncommand = \"uvx\"\nargs = [\"w10-fixture\"]\ntool_timeout_sec = 45\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	client, err := clients.NewCodexCLI()
