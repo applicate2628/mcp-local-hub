@@ -411,8 +411,11 @@ func TestRunV5UpgradeWindows_UnreadableIntentAbortsUpgrade(t *testing.T) {
 	if err == nil {
 		t.Fatal("runV5UpgradeWindows must return non-nil error when supervisor-intent.json is unreadable; got nil")
 	}
-	if !strings.Contains(err.Error(), "supervisor-intent.json present but unreadable") {
-		t.Fatalf("error must name the unreadable-intent cause so operators can diagnose; got %v", err)
+	// The backend-hold inspection can reject corrupt intent before staging.
+	// Either guard must retain the original path and typed decoder cause.
+	var syntaxErr *json.SyntaxError
+	if !errors.As(err, &syntaxErr) || !strings.Contains(err.Error(), intentPath) {
+		t.Fatalf("error must retain the unreadable-intent path and JSON syntax cause; got %v", err)
 	}
 	if runnerCalls != 0 {
 		t.Fatalf("unreadable intent entered upgrade runner %d times", runnerCalls)

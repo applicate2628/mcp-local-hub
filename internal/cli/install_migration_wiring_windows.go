@@ -1988,7 +1988,6 @@ func runV5UpgradeWindowsWithPathsAndDepsAndInput(cmd *cobra.Command, exe, target
 			// Reconcile OFF only after that proof returns, while the outer fence
 			// remains held; preserve both the original proof and policy outcomes.
 			if project := projectOnFinish; project != nil {
-				projectOnFinish = nil
 				err = errors.Join(err, project())
 			}
 			if err != nil {

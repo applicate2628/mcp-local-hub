@@ -2,7 +2,9 @@ package cli
 
 import (
 	"context"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"runtime"
 	"testing"
 	"time"
@@ -10,28 +12,132 @@ import (
 	"mcp-local-hub/internal/api"
 )
 
-// spawnShortLivedChild starts a child process that exits in ~100ms.
-// Returns the *exec.Cmd so the test can capture the PID and Wait on
-// reaping at the end. Cross-platform: PowerShell `Start-Sleep` on
-// Windows; `sleep` on POSIX.
-//
-// 100ms is short enough that the 5-second Drain test deadline has
-// margin, long enough that the child is observable as alive at the
-// start of Drain (50ms initial probe granularity).
-func spawnShortLivedChild(t *testing.T) *exec.Cmd {
+// These waits bound fixture startup and receiving; Drain retains its own deadline.
+const quiesceFixtureTimeout = 5 * time.Second
+
+// spawnQuiesceChild holds a real child until release is called. Readiness is
+// established before Drain starts, so process startup consumes no drain budget.
+// One Wait owns reaping, including failure paths and POSIX zombie removal.
+func spawnQuiesceChild(t *testing.T) (*exec.Cmd, func()) {
 	t.Helper()
-	var cmd *exec.Cmd
-	if runtime.GOOS == "windows" {
-		// PowerShell takes ~100-150ms to spawn; Start-Sleep 0.2 gives
-		// the test a bounded but observable window.
-		cmd = exec.Command("powershell", "-NoProfile", "-Command", "Start-Sleep -Milliseconds 200")
-	} else {
-		cmd = exec.Command("sleep", "0.2")
+	root, err := filepath.Abs(t.TempDir())
+	if err != nil {
+		t.Fatalf("quiesce child temp path: %v", err)
 	}
+	releasePath := filepath.Join(root, "release")
+	readyPath := filepath.Join(root, "ready")
+	cmd := exec.Command(os.Args[0], "-test.run=^TestStaleExitReleaseHelper$")
+	cmd.Env = append(os.Environ(),
+		staleExitHelperSentinelEnv+"=1",
+		staleExitHelperReleaseEnv+"="+releasePath,
+		staleExitHelperReadyEnv+"="+readyPath,
+		staleExitCustodyFixtureEnv+"=",
+	)
 	if err := cmd.Start(); err != nil {
-		t.Skipf("cannot spawn short-lived child: %v", err)
+		t.Fatalf("start quiesce child: %v", err)
 	}
-	return cmd
+	done := make(chan struct{})
+	var waitErr error
+	go func() {
+		waitErr = cmd.Wait()
+		close(done)
+	}()
+	t.Cleanup(func() {
+		select {
+		case <-done:
+			return
+		default:
+		}
+		killErr := cmd.Process.Kill()
+		select {
+		case <-done:
+		case <-time.After(quiesceFixtureTimeout):
+			t.Errorf("quiesce child Wait did not finish after Kill (Kill: %v)", killErr)
+		}
+	})
+
+	deadline := time.NewTimer(quiesceFixtureTimeout)
+	defer deadline.Stop()
+	tick := time.NewTicker(10 * time.Millisecond)
+	defer tick.Stop()
+	for {
+		if _, err := os.Stat(readyPath); err == nil {
+			break
+		} else if !os.IsNotExist(err) {
+			t.Fatalf("read quiesce child ready signal: %v", err)
+		}
+		select {
+		case <-done:
+			t.Fatalf("quiesce child exited before ready: %v", waitErr)
+		case <-deadline.C:
+			t.Fatal("quiesce child did not become ready")
+		case <-tick.C:
+		}
+	}
+	return cmd, func() {
+		if !isPIDAlive(cmd.Process.Pid) {
+			t.Fatal("quiesce child exited before release during Drain")
+		}
+		if err := os.WriteFile(releasePath, []byte("go"), 0o600); err != nil {
+			t.Fatalf("release quiesce child: %v", err)
+		}
+		select {
+		case <-done:
+			if waitErr != nil {
+				t.Fatalf("released quiesce child did not exit 0: %v", waitErr)
+			}
+		case <-time.After(quiesceFixtureTimeout):
+			t.Fatal("released quiesce child Wait did not finish")
+		}
+	}
+}
+
+// drainQuiesceWithRelease preserves the live-to-exited transition during Drain.
+// Cancellation and receiving also join the Drain goroutine on assertion failure.
+func drainQuiesceWithRelease(t *testing.T, handler *QuiesceHandler, timeoutMs int, release func()) QuiesceResult {
+	t.Helper()
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	var result QuiesceResult
+	go func() {
+		result = handler.Drain(ctx, timeoutMs)
+		close(done)
+	}()
+	defer func() {
+		cancel()
+		select {
+		case <-done:
+		case <-time.After(quiesceFixtureTimeout):
+			t.Error("Drain goroutine did not finish after cancellation")
+		}
+	}()
+
+	deadline := time.NewTimer(quiesceFixtureTimeout)
+	defer deadline.Stop()
+	tick := time.NewTicker(time.Millisecond)
+	defer tick.Stop()
+	for !handler.InProgress() {
+		select {
+		case <-done:
+			t.Fatal("Drain returned before child release")
+		case <-deadline.C:
+			t.Fatal("Drain did not become active")
+		case <-tick.C:
+		}
+	}
+	select {
+	case <-done:
+		t.Fatal("Drain returned before child release")
+	default:
+	}
+	release()
+	select {
+	case <-done:
+		return result
+	case <-deadline.C:
+		t.Fatal("Drain did not finish within the receiving deadline")
+	}
+	return QuiesceResult{}
 }
 
 // spawnLongLivedChild starts a child process that runs for ~60s.
@@ -100,12 +206,7 @@ func TestQuiesceHandler_NilStateReturnsImmediately(t *testing.T) {
 // child, registers it as a transient PID, then verifies that Drain
 // observes its exit within the timeout and reports drained=1.
 func TestQuiesceHandler_DrainsTransients(t *testing.T) {
-	cmd := spawnShortLivedChild(t)
-	defer func() {
-		if cmd.Process != nil {
-			_ = cmd.Process.Kill()
-		}
-	}()
+	cmd, release := spawnQuiesceChild(t)
 
 	state := &api.SupervisorStateFile{
 		Version: 1,
@@ -123,8 +224,8 @@ func TestQuiesceHandler_DrainsTransients(t *testing.T) {
 		t.Fatal("InProgress should be false before Drain")
 	}
 
-	// 5-second timeout — child should exit in ~200ms.
-	result := handler.Drain(context.Background(), 5000)
+	// The ready child exits while Drain is active; its 5-second budget is unchanged.
+	result := drainQuiesceWithRelease(t, handler, 5000, release)
 
 	if handler.InProgress() {
 		t.Fatal("InProgress should be false after Drain returns")
@@ -135,8 +236,6 @@ func TestQuiesceHandler_DrainsTransients(t *testing.T) {
 	if len(result.StillRunning) != 0 {
 		t.Fatalf("expected still_running empty, got %v", result.StillRunning)
 	}
-
-	_ = cmd.Wait() // reap.
 }
 
 // TestQuiesceHandler_TimeoutWithStillRunning spawns a long-lived
@@ -281,16 +380,8 @@ func TestQuiesceHandler_InProgressFlag(t *testing.T) {
 // drained count math when SOME transients exit and OTHERS don't:
 // drained = (initial count) - (still_alive at deadline).
 func TestQuiesceHandler_MixedDrainedAndStillRunning(t *testing.T) {
-	shortChild := spawnShortLivedChild(t)
-	longChild := spawnLongLivedChild(t)
-	defer func() {
-		if shortChild.Process != nil {
-			_ = shortChild.Process.Kill()
-		}
-		if longChild.Process != nil {
-			_ = longChild.Process.Kill()
-		}
-	}()
+	shortChild, release := spawnQuiesceChild(t)
+	longChild, _ := spawnQuiesceChild(t)
 
 	state := &api.SupervisorStateFile{
 		Version: 1,
@@ -301,9 +392,8 @@ func TestQuiesceHandler_MixedDrainedAndStillRunning(t *testing.T) {
 	}
 	handler := NewQuiesceHandler(state, "")
 
-	// 2-second timeout — short child exits in ~200ms, long child
-	// keeps running.
-	result := handler.Drain(context.Background(), 2000)
+	// Only the first ready child is released during the unchanged 2-second Drain.
+	result := drainQuiesceWithRelease(t, handler, 2000, release)
 
 	if result.Drained != 1 {
 		t.Fatalf("expected drained=1 (short child), got %d (still_running=%v)", result.Drained, result.StillRunning)
@@ -311,10 +401,6 @@ func TestQuiesceHandler_MixedDrainedAndStillRunning(t *testing.T) {
 	if len(result.StillRunning) != 1 || result.StillRunning[0] != longChild.Process.Pid {
 		t.Fatalf("expected still_running=[%d] (long child), got %v", longChild.Process.Pid, result.StillRunning)
 	}
-
-	_ = shortChild.Wait() // already exited.
-	_ = longChild.Process.Kill()
-	_ = longChild.Wait()
 }
 
 // TestQuiesceHandler_DeadPIDsTreatedAsDrained verifies that PIDs
