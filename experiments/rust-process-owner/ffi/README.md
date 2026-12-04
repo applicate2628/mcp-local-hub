@@ -188,6 +188,11 @@ outcome. The seven nonempty protected-close combinations are exercised on
 the exact protected objects. It does not grant the production adapter blanket
 recovery authority over arbitrary stale handles.
 
+The [public creation and copy-close qualification](verification/stdio-create-close-20261204/README.md)
+exercises the return from `NewWithStdio` after a real stdout-copy close failure.
+It records both the missing-executable error and the close error in one case,
+and retention and settlement of a successfully created owner in the other.
+
 Qualified cases use local regular files, native synchronous anonymous pipes
 and ordinary Go `os.Pipe` for a bounded binary transfer. Pipe EOF proves there
 is no hidden parent writer in those cases. It does not prove arbitrary overlapped

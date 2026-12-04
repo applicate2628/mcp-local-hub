@@ -1,0 +1,153 @@
+{
+  "source": {
+    "commit": "51f177b4038434b78011f20c2f35a54e0906e09f",
+    "tree": "409efb87c6488e7ddacb73252fa5763dbeac5c29",
+    "platform": "windows/amd64",
+    "go_module": "experiments/rust-process-owner/ffi/go",
+    "package_and_header_files_sha256": {
+      "experiments/rust-process-owner/ffi/go/admission_windows.go": "4a3185d4edd221e943ffae73192c7a4b75501c9a80624426612ce88078e939c2",
+      "experiments/rust-process-owner/ffi/go/admission_windows_test.go": "650c67c78d4a69d999493735a05e6203859f8805c5f64b95d2d41e8226da9575",
+      "experiments/rust-process-owner/ffi/go/bridge_windows.go": "e9fd41af6e967049be6ee596f6c71acf22a5c26b9d9df2eb66529fd1f6943646",
+      "experiments/rust-process-owner/ffi/go/bridge_windows_test.go": "8799e927850c814cac1d781759bf4e5aa7f660e0ed084b0e5cf5743741d6ce82",
+      "experiments/rust-process-owner/ffi/go/environment_windows.go": "668c882783b0a9120a6e706652bd2fce25e435be846a2f03ef6319abc17b011f",
+      "experiments/rust-process-owner/ffi/go/environment_windows_test.go": "b09048f7ce6fb84430c91dc27211fefbd514ca89404893bc1ae30e8f341b2860",
+      "experiments/rust-process-owner/ffi/go/faults_windows_test.go": "f86055711182508898a6f042404dada703e7da228c1fb9e42676da38773756df",
+      "experiments/rust-process-owner/ffi/go/finish_context_windows.go": "64046068cab96d7a0e587091a3e0b2a7909a8870ddc7ccbfa28d1bdbe43a271d",
+      "experiments/rust-process-owner/ffi/go/finish_context_windows_test.go": "aadfaccf34fe5b69a7b7f2e3f9e600544a843ca0dbdcdaeb0777722c6dcc1cad",
+      "experiments/rust-process-owner/ffi/go/go.mod": "99502c9ced07df2ba8052a397081e34f6254cd91c7f0d3d47388a060538bef93",
+      "experiments/rust-process-owner/ffi/go/identity_faults_windows_test.go": "3837e83330fafdfca18ee150339d9a3ec9e3010544f9b34255105293dd65be47",
+      "experiments/rust-process-owner/ffi/go/identity_legacy_windows_test.go": "6021fbefba3b648901452f653aa0f5cf4b40490a8fd85965f0f4b4b917d74e7b",
+      "experiments/rust-process-owner/ffi/go/identity_query_faults_windows_test.go": "0c75608426bed59371b909e96fb6beee02299945251cab83ae443f26faa9e606",
+      "experiments/rust-process-owner/ffi/go/identity_query_legacy_windows_test.go": "20f5da3df0585bc14ae80864c8fccf5527144e0cb7f613c3d0acc66a5fc64cab",
+      "experiments/rust-process-owner/ffi/go/identity_query_windows_test.go": "516a00ec2164dcfc50e2af62ee3e773c689dbe23589d180ba428b1ea44a87ce3",
+      "experiments/rust-process-owner/ffi/go/identity_windows.go": "6f8aa81ce971dd0c58c18685654b246a49d626136784c69e4cf0986fc5dab901",
+      "experiments/rust-process-owner/ffi/go/identity_windows_test.go": "971dda44ecf56c3b115f4613b39726a030b67b166d8a98e237813d27e58c79c8",
+      "experiments/rust-process-owner/ffi/go/io_lifecycle_windows_test.go": "e9f62dfa0bd6ac0f606abaafc6f0bdf41248efa3345f9cb3e4cae09482931c8e",
+      "experiments/rust-process-owner/ffi/go/loader_windows_test.go": "08d1649a02b5e6533cceb2a744927d2e6d462c1724080eff7716c265a714c692",
+      "experiments/rust-process-owner/ffi/go/native_cleanup_windows_test.go": "69be43ea2c6e56fc0dad4f9ff0aea314830c571f2f0f5885a9a954f11f5eb58d",
+      "experiments/rust-process-owner/ffi/go/outcome_faults_windows_test.go": "c845ca54de23948753f10d73d73bb4c464bd7d4dd61eeef9d5684846c4b38e96",
+      "experiments/rust-process-owner/ffi/go/outcome_windows.go": "e8601628693497e436d1ab8a69060f6a521f84e9471620126ea20c96aaf0e400",
+      "experiments/rust-process-owner/ffi/go/outcome_windows_test.go": "d7173c0903b69d2314cecc2c1f47c55feaabef4c2c3f3e0711601ba832ea25bf",
+      "experiments/rust-process-owner/ffi/go/stdio_windows.go": "d1fada91384230ff84d68dd3359ce5f066637cf0ca6448976d078f37bd11a2d9",
+      "experiments/rust-process-owner/ffi/go/stdio_windows_test.go": "fd0687135a12d3e822254097d4dcdd8c432031a796e1a0060471d8848efd3c3a",
+      "experiments/rust-process-owner/ffi/include/identity_v1.h": "b8a9124b47d901e5389a3271848c4f6535d93ecb6d02a43d003ed7f053edc55a",
+      "experiments/rust-process-owner/ffi/include/identity_v2.h": "2c6ab65fcc9e31731a3578e95c4359e00f3cdac41e443325d4dca482071d482f",
+      "experiments/rust-process-owner/ffi/include/owner_v1.h": "716d0c9b27fb827560171ddad4b5a477532a9e999bf1b5fa81a7e2fde23ea440"
+    }
+  },
+  "qualification_overlay": [
+    {
+      "target": "experiments/rust-process-owner/ffi/go/stdio_windows.go",
+      "backing": "testdata/stdio_windows.go",
+      "base_sha256": "d1fada91384230ff84d68dd3359ce5f066637cf0ca6448976d078f37bd11a2d9",
+      "backing_sha256": "43da1a82b2f8f2fd498d81f00befb4f067e2f1e4db590eb9a3e3dcd351bbae8e"
+    },
+    {
+      "target": "experiments/rust-process-owner/ffi/go/qualified_stdio_custody_windows_test.go",
+      "backing": "testdata/qualified_stdio_custody_windows_test.go",
+      "base_sha256": null,
+      "backing_sha256": "033dbb9d099041bec77598a121ed15b005ebd3272807419cba724b47b4a9a137"
+    }
+  ],
+  "execution": {
+    "utc_date": "2026-12-04",
+    "go_command": [
+      "go",
+      "-C",
+      "<ffi-go-package>",
+      "test",
+      "-v",
+      "-json",
+      "-race",
+      "-count=1",
+      "-timeout=60s",
+      "-p=1",
+      "-parallel=1",
+      "-tags=ffi_native_faults",
+      "-overlay=<qualification-overlay-map>",
+      "-run=^TestPublicStdioCreationPreservesTemporaryCloseFailure$",
+      "."
+    ],
+    "go_environment": {
+      "GOENV": "off",
+      "GOWORK": "off",
+      "GOOS": "windows",
+      "GOARCH": "amd64",
+      "CGO_ENABLED": "1",
+      "GOMAXPROCS": "2",
+      "GODEBUG": "asynctimerchan=0",
+      "GOPROXY": "off",
+      "GOSUMDB": "off",
+      "GOTOOLCHAIN": "local",
+      "GOFLAGS": "-mod=readonly"
+    },
+    "physical_artifacts_sha256": {
+      "go.exe": "0176dbac02ff27ef54c6bc5b316c7c2a2a89f7c8cf5fd314a0e03d6d2b924113",
+      "gcc.exe": "f6ff9378c1edb591131304518eac6456708d28720284105930d0d687136bcdd3",
+      "run_wave_commands_v2.py": "74ddf8a3610dc6c8f1bfcda4dbc349833bf334baf0f695999196fe5bd340b5fe",
+      "guard-custody.py": "56d6ccee190472cbdacd5f0ec5f7636df3487f27ec208e0776c20c12a22b72f2",
+      "mcphub_owner_ffi_spike.dll": "94728e98bb303298c6fe476f6e2ceed34236660db0f9c4ab9f91a40a007f6e5b",
+      "owner_child.exe": "ddd93967bc69580807b4aa3c9037c7b5cd18cc33e66f49c2037145006eda48fe"
+    }
+  },
+  "observations": [
+    {
+      "case": "missing-image",
+      "creation": "native failure",
+      "call_error_status": 3,
+      "native_create_code": 2,
+      "owner_returned": false,
+      "stdout_close_slot": 1,
+      "stdout_close_code": 6,
+      "same_outcome_as_unprotected_control": true,
+      "copy_recovered": true,
+      "live_owners_after": 0
+    },
+    {
+      "case": "transferred-owner",
+      "creation": "success",
+      "native_create_code": 0,
+      "owner_returned": true,
+      "original_pid_nonzero": true,
+      "stdout_close_slot": 1,
+      "stdout_close_code": 6,
+      "unload_refused_while_owner_live": true,
+      "deny_requested": true,
+      "original_stop_exit": 73,
+      "active_members_at_finish": 0,
+      "owner_released": true,
+      "copy_recovered": true,
+      "live_owners_after": 0
+    }
+  ],
+  "original_evidence": {
+    "go_events": 18,
+    "root_pass": 1,
+    "subtest_pass": 2,
+    "fail": 0,
+    "skip": 0,
+    "race_reports": 0,
+    "native_commands_closed": 5,
+    "captures": 10,
+    "capture_bytes": 4491,
+    "step_input_maps": 4,
+    "inputs_per_map": 5,
+    "physical_pinned_inputs": 38,
+    "raw_go_events": {
+      "bytes": 4000,
+      "sha256": "e243e24e7469483f9a4a7b1c6d8ad4eb525f16a8d39d65a9509dd1aa5f7d113c"
+    },
+    "native_receipt": {
+      "bytes": 42054,
+      "sha256": "82f721a068ce9d3eef10a2d50c1e2208942b3b00cd99afcc6cf4fe596cee9dba"
+    },
+    "controller_receiving": {
+      "bytes": 243,
+      "sha256": "fbe48ed93c5405066a38a38622315e11522b29c8261cfc836892d27a1cae6289"
+    },
+    "independent_root_acceptance": {
+      "bytes": 5277,
+      "sha256": "6aef8e154cc92d642cd7c3f68f1535e462643e904d52cbf546325367b8143c8e"
+    }
+  }
+}
