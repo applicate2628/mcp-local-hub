@@ -48,16 +48,29 @@ type windowsCanonicalEntryFixture struct {
 // absent publisher-source metadata; it never relaxes file or binding admission.
 func loadWindowsCanonicalEntryFixture(t *testing.T, requiredEnv string) *windowsCanonicalEntryFixture {
 	t.Helper()
+	return loadWindowsCanonicalEntryFixtureFromEnv(t, requiredEnv, "MCPHUB_CANONICAL_ENTRY_FIXTURE")
+}
+
+// Native replay receives the separately qualified state-isolated Product.
+func loadWindowsCanonicalNativeEntryFixture(t *testing.T, requiredEnv string) *windowsCanonicalEntryFixture {
+	t.Helper()
+	fixture := loadWindowsCanonicalEntryFixtureFromEnv(t, requiredEnv, "MCPHUB_CANONICAL_NATIVE_ENTRY_FIXTURE")
+	requireCanonicalGUIReplayStateIsolation(t, fixture.Targets.ProductPath)
+	return fixture
+}
+
+func loadWindowsCanonicalEntryFixtureFromEnv(t *testing.T, requiredEnv, inputEnv string) *windowsCanonicalEntryFixture {
+	t.Helper()
 	required, requireSet := os.LookupEnv(requiredEnv)
 	if requireSet && required != "1" {
 		t.Fatalf("%s must be 1 when supplied", requiredEnv)
 	}
-	inputPath, inputSet := os.LookupEnv("MCPHUB_CANONICAL_ENTRY_FIXTURE")
+	inputPath, inputSet := os.LookupEnv(inputEnv)
 	if !inputSet && !requireSet {
 		t.Skip("requires an explicitly supplied qualified Windows canonical entry fixture")
 	}
 	if !filepath.IsAbs(inputPath) {
-		t.Fatal("MCPHUB_CANONICAL_ENTRY_FIXTURE requires an absolute fixture input file")
+		t.Fatalf("%s requires an absolute fixture input file", inputEnv)
 	}
 	raw, err := os.ReadFile(inputPath)
 	if err != nil {

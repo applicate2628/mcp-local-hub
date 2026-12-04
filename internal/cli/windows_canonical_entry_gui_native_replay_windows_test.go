@@ -24,8 +24,7 @@ import (
 // Only the GUI boundary is headless: it proves continuation to GUI start, not a
 // running GUI, its health endpoint, or Windows Task Scheduler integration.
 func TestCanonicalGUIRuntimeRecoveryNativeIndependentReplay(t *testing.T) {
-	fixture := loadWindowsCanonicalEntryFixture(t, "MCPHUB_CANONICAL_ENTRY_FIXTURE_REQUIRED")
-	requireCanonicalGUIReplayStateIsolation(t, fixture.Targets.ProductPath)
+	fixture := loadWindowsCanonicalNativeEntryFixture(t, "MCPHUB_CANONICAL_ENTRY_FIXTURE_REQUIRED")
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
 

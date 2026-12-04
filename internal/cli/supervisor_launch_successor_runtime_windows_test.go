@@ -25,8 +25,7 @@ import (
 // native stage/prior FileObjects and supervisor creator/control/readiness. Only
 // task storage is in-process; no GUI, task registration or daemon is started.
 func TestCanonicalSuccessorNativeControlRetainsOriginalFiles(t *testing.T) {
-	built := loadWindowsCanonicalEntryFixture(t, "MCPHUB_CANONICAL_ENTRY_FIXTURE_REQUIRED")
-	requireCanonicalGUIReplayStateIsolation(t, built.Targets.ProductPath)
+	built := loadWindowsCanonicalNativeEntryFixture(t, "MCPHUB_CANONICAL_ENTRY_FIXTURE_REQUIRED")
 	for _, priorKind := range []string{"absent", "identical", "different-identity"} {
 		t.Run(priorKind, func(t *testing.T) {
 			ctx, cancel := context.WithTimeout(t.Context(), 60*time.Second)
@@ -148,7 +147,7 @@ func newNativeCanonicalSuccessorFixture(t *testing.T, ctx context.Context, built
 	var order []string
 	txn := &WindowsProductTxn{Opts: WindowsProductTxnOpts{
 		JournalAllowance: productJournalFixtureAllowance(),
-		Context: ctx, StateDir: stateDir, Mode: WindowsProductPairModeUpgrade,
+		Context:          ctx, StateDir: stateDir, Mode: WindowsProductPairModeUpgrade,
 		EntrySet:           &stagedWindowsCanonicalEntrySetV1{original: stage},
 		CanonicalEntryPath: targets.CanonicalEntryPath, ProductPath: targets.ProductPath, IdentityPath: targets.IdentityPath,
 		StagedProduct: paths.ProductPath, LegacyWindowlessPath: filepath.Join(filepath.Dir(targets.CanonicalEntryPath), "mcphub-windowless.exe"),
