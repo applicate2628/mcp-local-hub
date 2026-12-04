@@ -389,21 +389,22 @@ fn native_read_failure_after_partial_read_preserves_error_and_releases_lock() {
         payload
     );
 }
+fn process_handle_count() -> u32 {
+    use windows_sys::Win32::System::Threading::{GetCurrentProcess, GetProcessHandleCount};
+    let mut n = 0; /* SAFETY: valid pseudo-handle and writable count. */
+    assert_ne!(
+        unsafe { GetProcessHandleCount(GetCurrentProcess(), &mut n) },
+        0
+    );
+    n
+}
+
 #[test]
 fn repeated_success_and_failure_do_not_leak_handles() {
-    use windows_sys::Win32::System::Threading::{GetCurrentProcess, GetProcessHandleCount};
-    fn handles() -> u32 {
-        let mut n = 0; /* SAFETY: valid pseudo-handle and writable count. */
-        assert_ne!(
-            unsafe { GetProcessHandleCount(GetCurrentProcess(), &mut n) },
-            0
-        );
-        n
-    }
     let f = Fixture::new();
     f.file("data", b"test");
     drop(read(&f, &["data"], 32, b"test").unwrap());
-    let before = handles();
+    let before = process_handle_count();
     for _ in 0..32 {
         drop(read(&f, &["data"], 32, b"test").unwrap());
         check_category(read(&f, &["data"], 32, b"bad"), Category::ChecksumMismatch);
@@ -414,7 +415,7 @@ fn repeated_success_and_failure_do_not_leak_handles() {
         check_category(read(&f, &["data"], 1, b"test"), Category::TooLarge)
     }
     assert_eq!(
-        handles(),
+        process_handle_count(),
         before,
         "native read handles grew across settled calls"
     )

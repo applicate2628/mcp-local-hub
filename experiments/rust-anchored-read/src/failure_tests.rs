@@ -1,5 +1,8 @@
 use super::*;
 use std::{cell::RefCell, collections::BTreeMap};
+use windows_sys::Win32::Foundation::{
+    CloseHandle, GetHandleInformation, SetHandleInformation, HANDLE, HANDLE_FLAG_PROTECT_FROM_CLOSE,
+};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Role {
@@ -24,6 +27,92 @@ enum Input {
     NativeReadFailure,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum CloseFailureMode {
+    Substituted,
+    NativeProtected,
+}
+
+// Same fixture-only custody rule as ProtectedToken in the native owner tests:
+// protection proves this exact handle cannot have closed or been recycled.
+// There is never a second OwnedHandle alias.
+struct ProtectedReaderHandle {
+    handle: Option<OwnedHandle>,
+    raw: HANDLE,
+}
+
+impl ProtectedReaderHandle {
+    fn new(handle: OwnedHandle) -> Self {
+        let raw = handle.as_raw_handle();
+        // SAFETY: this fixture exclusively controls the live original handle.
+        assert_ne!(
+            unsafe {
+                SetHandleInformation(
+                    raw,
+                    HANDLE_FLAG_PROTECT_FROM_CLOSE,
+                    HANDLE_FLAG_PROTECT_FROM_CLOSE,
+                )
+            },
+            0
+        );
+        Self {
+            handle: Some(handle),
+            raw,
+        }
+    }
+}
+
+impl Drop for ProtectedReaderHandle {
+    fn drop(&mut self) {
+        let mut flags = 0;
+        // SAFETY: only still-present protection proves original handle identity.
+        if unsafe { GetHandleInformation(self.raw, &mut flags) } == 0
+            || flags & HANDLE_FLAG_PROTECT_FROM_CLOSE == 0
+        {
+            eprintln!("reader fixture protection lost; refusing numeric-handle cleanup");
+            return;
+        }
+        // SAFETY: clear only the bit established by this fixture.
+        if unsafe { SetHandleInformation(self.raw, HANDLE_FLAG_PROTECT_FROM_CLOSE, 0) } == 0 {
+            eprintln!("reader fixture could not remove close protection");
+            return;
+        }
+        if self.handle.is_none() {
+            // SAFETY: close_once consumed the sole owner, but protection proves
+            // the failed call left this same handle live. Only the fixture
+            // reclaims it; the production reader never retries a failed close.
+            if unsafe { CloseHandle(self.raw) } == 0 {
+                eprintln!("reader fixture final close failed");
+            }
+        }
+    }
+}
+
+fn close_with_native_protection(handle: OwnedHandle) -> Result<(), NativeCode> {
+    let with_handle = process_handle_count();
+    let mut fixture = ProtectedReaderHandle::new(handle);
+    let result = close_once(fixture.handle.take().unwrap());
+    let mut flags = 0;
+    // Receive proof before fixture recovery; preserve the actual close result.
+    let still_protected = unsafe { GetHandleInformation(fixture.raw, &mut flags) } != 0
+        && flags & HANDLE_FLAG_PROTECT_FROM_CLOSE != 0;
+    drop(fixture);
+    assert_eq!(
+        process_handle_count(),
+        with_handle - 1,
+        "protected reader fixture did not release its handle; native result: {result:?}"
+    );
+    assert!(
+        still_protected,
+        "failed close lost fixture custody: {result:?}"
+    );
+    assert!(
+        result.is_err(),
+        "protected native close unexpectedly succeeded"
+    );
+    result
+}
+
 #[derive(Default)]
 struct OperationsLog {
     acquired: Vec<Role>,
@@ -32,6 +121,7 @@ struct OperationsLog {
     max_live: usize,
     native_metadata_succeeded: Vec<Role>,
     native_close_succeeded: Vec<Role>,
+    native_close_failed: Vec<(Role, NativeCode)>,
     read_requests: Vec<usize>,
 }
 
@@ -41,6 +131,7 @@ fn exercise(
     input: Input,
     metadata_failure: Option<Role>,
     close_failures: &[Role],
+    close_failure_mode: CloseFailureMode,
 ) -> (ReadResult, OperationsLog) {
     let fixture = Fixture::new();
     fs::create_dir(fixture.root.join("first")).unwrap();
@@ -132,12 +223,22 @@ fn exercise(
                     log.closed.push(role);
                     role
                 };
-                // Consume the actual OwnedHandle exactly once. A substituted
-                // failure never leaves a real handle open or closes a stale
-                // number: it follows a successful native close on this handle.
+                if close_failure_mode == CloseFailureMode::NativeProtected
+                    && close_failures.contains(&role)
+                {
+                    let result = close_with_native_protection(handle);
+                    if let Err(code) = result {
+                        log.borrow_mut().native_close_failed.push((role, code));
+                    }
+                    return result;
+                }
+                // Synthetic failures still follow successful native closes.
+                // NativeProtected selects genuine failures only in its branch.
                 close_once(handle)?;
                 log.borrow_mut().native_close_succeeded.push(role);
-                if close_failures.contains(&role) {
+                if close_failure_mode == CloseFailureMode::Substituted
+                    && close_failures.contains(&role)
+                {
                     Err(close_code(role))
                 } else {
                     Ok(())
@@ -165,7 +266,16 @@ fn assert_operations(log: &OperationsLog, acquired: &[Role], closed: &[Role]) {
         "more than two live handles were retained"
     );
     assert_eq!(log.native_metadata_succeeded.as_slice(), acquired);
-    assert_eq!(log.native_close_succeeded.as_slice(), closed);
+    let succeeded: Vec<Role> = closed
+        .iter()
+        .copied()
+        .filter(|role| {
+            !log.native_close_failed
+                .iter()
+                .any(|(failed, _)| failed == role)
+        })
+        .collect();
+    assert_eq!(log.native_close_succeeded, succeeded);
 }
 
 fn assert_error(
@@ -186,7 +296,7 @@ fn assert_error(
 
 #[test]
 fn native_success_keeps_original_handles_and_verified_bytes() {
-    let (result, log) = exercise(Input::Valid, None, &[]);
+    let (result, log) = exercise(Input::Valid, None, &[], CloseFailureMode::Substituted);
     assert_eq!(result.unwrap().as_slice(), PAYLOAD);
     assert_operations(
         &log,
@@ -244,7 +354,12 @@ fn metadata_failure_keeps_primary_and_each_cleanup_combination() {
                 .enumerate()
                 .filter_map(|(index, role)| (mask & (1 << index) != 0).then_some(*role))
                 .collect();
-            let (result, log) = exercise(Input::Valid, Some(case.target), &failures);
+            let (result, log) = exercise(
+                Input::Valid,
+                Some(case.target),
+                &failures,
+                CloseFailureMode::Substituted,
+            );
             let closed: Vec<Role> = case
                 .closed_before_failure
                 .iter()
@@ -332,7 +447,12 @@ fn close_failure_never_returns_bytes_and_retains_later_cleanup_errors() {
         },
     ];
     for case in cases {
-        let (result, log) = exercise(Input::Valid, None, case.failures);
+        let (result, log) = exercise(
+            Input::Valid,
+            None,
+            case.failures,
+            CloseFailureMode::Substituted,
+        );
         assert_operations(&log, case.acquired, case.closed);
         assert_error(
             &result.unwrap_err(),
@@ -360,7 +480,7 @@ fn non_io_primary_failures_survive_both_cleanup_failures() {
         (Input::TooSmall, Category::TooLarge, "stat-final"),
     ] {
         let failures = &[Role::File, Role::Parent];
-        let (result, log) = exercise(input, None, failures);
+        let (result, log) = exercise(input, None, failures, CloseFailureMode::Substituted);
         assert_operations(
             &log,
             &[Role::Root, Role::First, Role::Parent, Role::File],
@@ -382,7 +502,12 @@ fn native_partial_read_failure_survives_each_cleanup_failure_combination() {
         &[Role::Parent][..],
         &[Role::File, Role::Parent][..],
     ] {
-        let (result, log) = exercise(Input::NativeReadFailure, None, failures);
+        let (result, log) = exercise(
+            Input::NativeReadFailure,
+            None,
+            failures,
+            CloseFailureMode::Substituted,
+        );
         assert_eq!(log.read_requests, vec![4096, 2]);
         assert_operations(
             &log,
@@ -396,5 +521,62 @@ fn native_partial_read_failure_survives_each_cleanup_failure_combination() {
             Some(NativeCode::Win32(ERROR_LOCK_VIOLATION as i32)),
             failures,
         );
+    }
+}
+
+#[test]
+fn genuine_close_failures_preserve_results_and_release_protected_fixtures() {
+    use windows_sys::Win32::Foundation::ERROR_LOCK_VIOLATION;
+
+    // Distinct early-parent, successful-result cleanup, and primary-read-error
+    // paths. Existing synthetic metadata and cleanup permutations stay separate.
+    for (input, failures) in [
+        (Input::Valid, &[Role::Root][..]),
+        (Input::Valid, &[Role::File][..]),
+        (Input::Valid, &[Role::Parent][..]),
+        (Input::Valid, &[Role::File, Role::Parent][..]),
+        (Input::NativeReadFailure, &[Role::File][..]),
+        (Input::NativeReadFailure, &[Role::Parent][..]),
+        (Input::NativeReadFailure, &[Role::File, Role::Parent][..]),
+    ] {
+        let (result, log) = exercise(input, None, failures, CloseFailureMode::NativeProtected);
+        assert_eq!(
+            log.native_close_failed
+                .iter()
+                .map(|(role, _)| *role)
+                .collect::<Vec<_>>(),
+            failures
+        );
+        let actual_codes: Vec<NativeCode> = log
+            .native_close_failed
+            .iter()
+            .map(|(_, code)| *code)
+            .collect();
+        let error = result.unwrap_err(); // No successful or partial byte result.
+        assert_eq!(error.category, Category::UnsafeObjectOrIo);
+        if failures.contains(&Role::Root) {
+            assert_operations(&log, &[Role::Root, Role::First], &[Role::Root, Role::First]);
+            assert_eq!(error.operation, "close-parent");
+            assert_eq!(error.native, actual_codes.first().copied());
+            assert!(error.cleanup_failures.is_empty());
+        } else {
+            assert_operations(
+                &log,
+                &[Role::Root, Role::First, Role::Parent, Role::File],
+                &[Role::Root, Role::First, Role::File, Role::Parent],
+            );
+            assert_eq!(error.cleanup_failures, actual_codes);
+            if input == Input::NativeReadFailure {
+                assert_eq!(log.read_requests, vec![4096, 2]);
+                assert_eq!(error.operation, "read-final");
+                assert_eq!(
+                    error.native,
+                    Some(NativeCode::Win32(ERROR_LOCK_VIOLATION as i32))
+                );
+            } else {
+                assert_eq!(error.operation, "close");
+                assert_eq!(error.native, actual_codes.first().copied());
+            }
+        }
     }
 }

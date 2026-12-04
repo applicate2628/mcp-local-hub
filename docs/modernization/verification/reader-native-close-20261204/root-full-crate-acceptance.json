@@ -1,0 +1,89 @@
+{
+  "schema": "reader627-full-crate-root-acceptance-v1",
+  "status": "PASS",
+  "native_original": 37204,
+  "source_base_commit": "f8a40d56c22f2b864e19583b926a000e557d2c46",
+  "source_files": 8,
+  "source_bytes": 66633,
+  "source_before_equals_after": true,
+  "source_after_sha256": "6cfb1dea5732a8d48abf509d1ce88425b049c4e7f3dec04db276b0d00708cc60",
+  "commands": 4,
+  "capture_files": 8,
+  "capture_bytes": 2949,
+  "original_reader_joins": 8,
+  "input_maps": 3,
+  "physical_pins_verified": 48,
+  "tests_passed": 22,
+  "tests_failed": 0,
+  "tests_ignored": 0,
+  "tests_filtered": 0,
+  "test_seconds": 0.03,
+  "cargo_invocations": 1,
+  "reruns": 0,
+  "new_native_close_schedules": 7,
+  "native_stat_failure_qualified": false,
+  "production_code_changed": false,
+  "go_primary_unchanged": true,
+  "native_receipt_sha256": "604e3897058903ae6274b98ea186e1f0b3f3de522075c7fdbdfbe63e2539e850",
+  "outer_receipt_sha256": "2c5c8afdf7062a3cd0211291039b0d17fcbc4a017ce90ef1f7ecbe20ddd27b4f",
+  "admission_sha256": "715a188be16b2f93620adf3974408f0d22fd8965c0da9ab9aa7634795526b658",
+  "test_names": [
+    "windows::tests::canceled_before_open_has_typed_result",
+    "windows::tests::checksum_mismatch_and_initial_size_limit_return_no_data",
+    "windows::tests::component_swapped_to_link_before_open_is_rejected",
+    "windows::tests::exact_cap_still_checks_eof_and_returns_complete_payload",
+    "windows::tests::failures::close_failure_never_returns_bytes_and_retains_later_cleanup_errors",
+    "windows::tests::failures::genuine_close_failures_preserve_results_and_release_protected_fixtures",
+    "windows::tests::failures::metadata_failure_keeps_primary_and_each_cleanup_combination",
+    "windows::tests::failures::native_partial_read_failure_survives_each_cleanup_failure_combination",
+    "windows::tests::failures::native_success_keeps_original_handles_and_verified_bytes",
+    "windows::tests::failures::non_io_primary_failures_survive_both_cleanup_failures",
+    "windows::tests::final_directory_and_missing_file_preserve_native_failure",
+    "windows::tests::growth_after_stat_hits_one_byte_sentinel_without_returning_data",
+    "windows::tests::injected_native_phase_error_preserves_category_and_closes_handles",
+    "windows::tests::mid_read_cancellation_returns_no_partial_result",
+    "windows::tests::native_read_failure_after_partial_read_preserves_error_and_releases_lock",
+    "windows::tests::reads_exact_verified_bytes_empty_and_unicode",
+    "windows::tests::rejects_invalid_input_before_open",
+    "windows::tests::repeated_success_and_failure_do_not_leak_handles",
+    "windows::tests::retained_final_handle_reads_original_after_path_replacement",
+    "windows::tests::retained_parent_does_not_reopen_changed_path",
+    "windows::tests::root_ancestor_reparse_is_not_silently_followed",
+    "windows::tests::root_and_intermediate_and_final_reparse_are_rejected"
+  ],
+  "source_after": {
+    ".gitignore": {
+      "bytes": 9,
+      "sha256": "306fd52e74fca6746e12acc750f232de15e71da917756a1270d74c91f5eb7368"
+    },
+    "Cargo.lock": {
+      "bytes": 3056,
+      "sha256": "6cd7b98899c6afe742b1ca177e947b360e78b2662c4b6b7778eb1e32e619e026"
+    },
+    "Cargo.toml": {
+      "bytes": 392,
+      "sha256": "37b8d9e94146f8a889838b5e06bd6a9474549660331ccc475ebaabcccb85302c"
+    },
+    "README.md": {
+      "bytes": 12652,
+      "sha256": "15e9ffd3adcf2564633284ff0ea81e59e58d356fb8d1defcc30678e83c91ffb4"
+    },
+    "src/failure_tests.rs": {
+      "bytes": 20336,
+      "sha256": "b64480c81875942fbecd0fb7b2c7cc703f7a42c5a678ea929e3ff0a7c725e2eb"
+    },
+    "src/lib.rs": {
+      "bytes": 1857,
+      "sha256": "7ab79fa5526e760c04f7326747f3fb09a1b713ce2b13a03925909f780b3a6672"
+    },
+    "src/read_tests.rs": {
+      "bytes": 14760,
+      "sha256": "c19260b230f34f5314906f1c46a3061e9ad9551a13967509e7d0c73513769074"
+    },
+    "src/windows.rs": {
+      "bytes": 13571,
+      "sha256": "d736e2e0723247d96cb7dc6c02b423adc5fd6761cf3179e9629859b902b8f33f"
+    }
+  },
+  "published": false
+}
