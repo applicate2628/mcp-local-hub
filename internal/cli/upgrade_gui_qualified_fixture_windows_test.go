@@ -425,11 +425,16 @@ func startQualifiedUpgradeGUIActors(t *testing.T, f *qualifiedUpgradeGUICommandF
 		_ = a.supervisor.Close()
 		t.Fatal("native supervisor observation lacks Job membership evidence")
 	}
+	// Resolve the three held generations in one operation-local query.
+	details, err := process.LookupProcessIdentitiesContext(ctx, []int{pids.GUI, pids.Tray, pids.Supervisor})
+	if err != nil {
+		t.Fatalf("query qualified GUI actor generations: %v", err)
+	}
 	a.held.Identity = upgradeGUIIdentitySnapshot{
 		Target:     f.target,
-		GUI:        qualifiedUpgradeGUIActorIdentity(t, ctx, a.held.GUI, pids.GUI, f.target, "gui"),
-		Tray:       qualifiedUpgradeGUIActorIdentity(t, ctx, a.held.Tray, pids.Tray, f.target, "tray"),
-		Supervisor: qualifiedUpgradeGUIActorIdentity(t, ctx, a.held.Supervisor, pids.Supervisor, f.target, "supervise"),
+		GUI:        qualifiedUpgradeGUIActorIdentity(t, a.held.GUI, details[pids.GUI], pids.GUI, f.target, "gui"),
+		Tray:       qualifiedUpgradeGUIActorIdentity(t, a.held.Tray, details[pids.Tray], pids.Tray, f.target, "tray"),
+		Supervisor: qualifiedUpgradeGUIActorIdentity(t, a.held.Supervisor, details[pids.Supervisor], pids.Supervisor, f.target, "supervise"),
 	}
 	a.held.Identity.SupervisorInAnyJob, err = a.held.Supervisor.InAnyJob()
 	if err != nil {
@@ -442,17 +447,16 @@ func startQualifiedUpgradeGUIActors(t *testing.T, f *qualifiedUpgradeGUICommandF
 	return a
 }
 
-func qualifiedUpgradeGUIActorIdentity(t *testing.T, ctx context.Context, held interface {
+func qualifiedUpgradeGUIActorIdentity(t *testing.T, held interface {
 	VerifyIdentity(process.PIDIdentityProof) error
-}, pid int, target, role string) upgradeGUIProcessIdentity {
+}, detail process.ProcessIdentity, pid int, target, role string) upgradeGUIProcessIdentity {
 	t.Helper()
 	id, err := heldUpgradeGUIIdentity(held, pid, target, time.Time{}, process.LookupPIDHandleIdentity)
 	if err != nil {
 		t.Fatal(err)
 	}
-	detail, err := process.LookupProcessIdentityContext(ctx, pid)
-	if err != nil || !samePath(detail.ExecutablePath, target) || detail.CreationDateUnix != id.StartedAt.Unix() || supervisorCommandLineSubcommand(detail.CommandLine) != role {
-		t.Fatalf("native %s command generation differs: %v", role, err)
+	if detail.PID != pid || !samePath(detail.ExecutablePath, target) || detail.CreationDateUnix != id.StartedAt.Unix() || supervisorCommandLineSubcommand(detail.CommandLine) != role {
+		t.Fatalf("native %s command generation differs: %+v", role, detail)
 	}
 	sameUser, err := process.ProcessOwnerSIDMatchesCurrent(pid)
 	if err != nil || !sameUser {

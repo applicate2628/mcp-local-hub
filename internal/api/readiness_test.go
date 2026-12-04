@@ -675,6 +675,7 @@ func TestCheckServerReadinessWithScope_SkipsUnselectedDaemonEntryScript(t *testi
 }
 
 func TestCheckServerReadinessWithScope_DryRunSkipsUnselectedDaemonBinding(t *testing.T) {
+	preparePreflightBinaryChecks(t)
 	// The install-plan dry-run (BuildPlanWithOpts) must be daemon-scoped: a
 	// SIBLING daemon's invalid client binding (bad url_path) is skipped by
 	// BuildPlanWithOpts(DaemonFilter), so a daemon-filtered readiness must not

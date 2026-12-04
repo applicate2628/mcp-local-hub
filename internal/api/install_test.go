@@ -168,7 +168,7 @@ func TestBuildPlanWithOpts_CodexCrossLayerCollisionFreezesAlias(t *testing.T) {
 	if err := os.MkdirAll(filepath.Dir(globalPath), 0o700); err != nil {
 		t.Fatalf("create sandboxed Codex config parent: %v", err)
 	}
-	if err := os.WriteFile(globalPath, []byte("[mcp_servers.serena-latest]\nurl = \"http://127.0.0.1:9292/mcp\"\nenabled = false\n"), 0o600); err != nil {
+	if err := os.WriteFile(globalPath, []byte("[mcp_servers.serena-latest]\nurl = \"http://127.0.0.1:9292/mcp\"\nstartup_timeout_sec = 10\n"), 0o600); err != nil {
 		t.Fatalf("write global HTTP fixture: %v", err)
 	}
 
@@ -558,6 +558,7 @@ func TestInstallAddEntryBodyErrorStillRunsPrearmedRestore(t *testing.T) {
 }
 
 func TestPrintPlanTo_SerenaDryRunShowsRouterURLAndDeferredNotice(t *testing.T) {
+	preparePreflightBinaryChecks(t)
 	m := serenaManifest()
 	wantURL := SerenaRouterClientURL(9125)
 

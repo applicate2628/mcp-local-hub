@@ -279,8 +279,16 @@ func (l *ownedSupervisorLaunch) Abort(ctx context.Context) error {
 			errs = append(errs, errSupervisorPeerIPCSenderRequired)
 		} else if !graceful && l.proof != nil {
 			limit, cancel := context.WithTimeout(ctx, time.Duration(defaultExitTimeoutMs)*time.Millisecond)
-			owner, err := l.observeControl(limit, l.proof.expected)
-			if err == nil && owner == l.proof.owner {
+			// BindControl already accepted this exact creator and native peer.
+			// Reuse that private proof for exit; a new WMI/sidecar observation
+			// must not spend the graceful-exit budget or select a replacement.
+			owner := l.proof.owner
+			err := l.validateControlExpectation(l.proof.expected)
+			if err == nil && (l.proof.issuer != l || l.proof.creator != l.cmd.Process || l.proof.peer != l.peer ||
+				owner.PID != l.original.PID || owner.StartedAt != l.original.StartedAt.UTC().Format(time.RFC3339Nano)) {
+				err = errSupervisorControlBinding
+			}
+			if err == nil {
 				select {
 				case <-l.waitDone:
 					graceful = true // Retained original outcome: do not contact a replacement.

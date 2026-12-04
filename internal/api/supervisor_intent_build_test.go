@@ -16,7 +16,8 @@ func fixtureWorkspacePath(name string) string {
 	return fixtureWorkspaceRoot + `\` + name
 }
 
-func TestSerenaOrPlanDaemonsCarriesManifestHash(t *testing.T) {
+func TestCollectSupervisorDaemonsForInstallCarriesManifestHash(t *testing.T) {
+	preparePreflightBinaryChecks(t)
 	hash := strings.Repeat("d", 64)
 	workspace := t.TempDir()
 	dynamic := &config.ServerManifest{
@@ -24,17 +25,23 @@ func TestSerenaOrPlanDaemonsCarriesManifestHash(t *testing.T) {
 		Command: "uvx", BaseArgs: []string{"serena"},
 		DaemonTemplate: &config.DaemonTemplate{Context: "codex", ExtraArgsTemplate: []string{"--project", config.WorkspacePathToken}},
 	}
-	rows, err := serenaOrPlanDaemons(dynamic, nil, hash, []WorkspaceEntry{{WorkspaceKey: "abc", WorkspacePath: workspace, Language: SerenaLanguageSentinel, Port: 9482}}, "", io.Discard)
+	rows, err := collectSupervisorDaemonsForInstall(dynamic, nil, hash, []WorkspaceEntry{{WorkspaceKey: "abc", WorkspacePath: workspace, Language: SerenaLanguageSentinel, Port: 9482}}, "", io.Discard)
 	if err != nil || len(rows) != 1 || rows[0].ManifestHash != hash {
 		t.Fatalf("dynamic rows=%#v err=%v, want exact hash %q", rows, err, hash)
 	}
-	if _, err := serenaOrPlanDaemons(dynamic, nil, "", []WorkspaceEntry{{WorkspaceKey: "abc", WorkspacePath: workspace, Language: SerenaLanguageSentinel, Port: 9482}}, "", io.Discard); err == nil {
+	if _, err := collectSupervisorDaemonsForInstall(dynamic, nil, "", []WorkspaceEntry{{WorkspaceKey: "abc", WorkspacePath: workspace, Language: SerenaLanguageSentinel, Port: 9482}}, "", io.Discard); err == nil {
 		t.Fatal("dynamic row with empty hash succeeded")
+	}
+
+	// Collection owns the hash; the full pipeline also requires a qualified
+	// prepared selection. A hash-only plan must not authorize that pipeline.
+	if rows, err := serenaOrPlanDaemons(dynamic, nil, hash, []WorkspaceEntry{{WorkspaceKey: "abc", WorkspacePath: workspace, Language: SerenaLanguageSentinel, Port: 9482}}, "", io.Discard); len(rows) != 0 || err == nil || err.Error() != "SERENA_INSTALL_QUALIFIED_SELECTION_REQUIRED" {
+		t.Fatalf("unqualified full materialization: rows=%#v err=%v, want qualified-selection refusal", rows, err)
 	}
 
 	static := &config.ServerManifest{Name: "static", Kind: config.KindGlobal, Daemons: []config.DaemonSpec{{Name: "alpha", Port: 9483}}}
 	plan := &Plan{supervisorIntentHashesBound: true, SupervisorIntent: []SupervisorIntentEntry{{Name: "mcp-local-hub-static-alpha", Command: "test-mcphub", Args: []string{"daemon", "--server", "static", "--daemon", "alpha"}, WorkingDir: "/test-frozen-working-dir", StartupBindDeadlineSeconds: 60, manifestHash: hash}}}
-	rows, err = serenaOrPlanDaemons(static, plan, "", nil, "", io.Discard)
+	rows, err = collectSupervisorDaemonsForInstall(static, plan, "", nil, "", io.Discard)
 	if err != nil || len(rows) != 1 || rows[0].ManifestHash != hash {
 		t.Fatalf("static rows=%#v err=%v, want exact hash %q", rows, err, hash)
 	}

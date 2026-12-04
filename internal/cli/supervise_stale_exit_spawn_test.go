@@ -28,6 +28,7 @@ import (
 const (
 	staleExitHelperSentinelEnv = "MCPHUB_STALE_EXIT_RELEASE_HELPER"
 	staleExitHelperReleaseEnv  = "MCPHUB_STALE_EXIT_RELEASE_PATH"
+	staleExitHelperReadyEnv    = "MCPHUB_STALE_EXIT_READY_PATH"
 	staleExitCustodyFixtureEnv = "MCPHUB_STALE_EXIT_CUSTODY_FIXTURE"
 )
 
@@ -48,6 +49,16 @@ func TestStaleExitReleaseHelper(t *testing.T) {
 	if fixture := os.Getenv(staleExitCustodyFixtureEnv); fixture != "" {
 		runStaleExitCustodyFixture(t, fixture, releasePath)
 		return
+	}
+	// Optional readiness is only for the bare helper; custody fixtures above
+	// retain their existing protocol. Never write a relative caller-supplied path.
+	if readyPath := os.Getenv(staleExitHelperReadyEnv); readyPath != "" {
+		if !filepath.IsAbs(readyPath) {
+			os.Exit(3)
+		}
+		if err := os.WriteFile(readyPath, []byte("ready"), 0o600); err != nil {
+			os.Exit(3)
+		}
 	}
 	// Poll for the release file. Bounded so a broken test cannot hang a child
 	// forever (the test process itself has a package timeout anyway).

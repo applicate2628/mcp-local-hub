@@ -20,6 +20,7 @@ func TestRepairStateFileDACL_WindowsRepairsBroadCurrentUserFileAndHardenedReadPa
 	if err := os.WriteFile(target, []byte("version: 1\nworkspaces: []\n"), 0o600); err != nil {
 		t.Fatalf("write stale registry: %v", err)
 	}
+	setCurrentUserOwnerForTest(t, target, false)
 	applyFileDACLWithAuthUsersWriteACE(t, target)
 
 	if _, err := readStateFileInodeAnchored(target); err == nil {
@@ -60,6 +61,7 @@ func TestRepairStateFileDACL_WindowsHeldOpenFileRefusesAndLeavesDACLUnchanged(t 
 	if err := os.WriteFile(target, []byte("version: 1\nworkspaces: []\n"), 0o600); err != nil {
 		t.Fatalf("write stale registry: %v", err)
 	}
+	setCurrentUserOwnerForTest(t, target, false)
 	applyFileDACLWithAuthUsersWriteACE(t, target)
 
 	held := openWindowsFileForShareConflictTest(t, target)
@@ -91,6 +93,7 @@ func TestRepairStateFileDACL_WindowsRefusesCurrentUserWriteDACOnlyStaleDACLWithR
 	if err := os.WriteFile(target, []byte("version: 1\nworkspaces: []\n"), 0o600); err != nil {
 		t.Fatalf("write stale registry: %v", err)
 	}
+	setCurrentUserOwnerForTest(t, target, false)
 	applyRepairableCurrentUserWriteDACOnlyDACL(t, target)
 
 	parentHandle, err := openDirHandleNoReparse(filepath.Dir(target))
@@ -131,6 +134,7 @@ func TestRepairStateFileDACL_WindowsReportsAllRemovedSIDs(t *testing.T) {
 	if err := os.WriteFile(target, []byte("version: 1\nworkspaces: []\n"), 0o600); err != nil {
 		t.Fatalf("write stale registry: %v", err)
 	}
+	setCurrentUserOwnerForTest(t, target, false)
 	applyFileDACLWithAuthUsersAndEveryoneWriteACEs(t, target)
 
 	report, err := RepairStateFileDACL(target)
@@ -155,6 +159,7 @@ func TestRepairStateFileDACL_WindowsForeignOwnerPredicateAndIntegration(t *testi
 	if err := os.WriteFile(target, []byte("x"), 0o600); err != nil {
 		t.Fatalf("write target: %v", err)
 	}
+	setCurrentUserOwnerForTest(t, target, false)
 	applyAllowlistOnlyDACL(t, target)
 
 	h := openWindowsFileForDACLTest(t, target, windows.READ_CONTROL|windows.WRITE_OWNER)

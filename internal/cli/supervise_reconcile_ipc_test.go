@@ -182,6 +182,8 @@ type reconcileTestFixture struct {
 
 func newReconcileTestFixture(t *testing.T, intent *api.SupervisorIntentFile) *reconcileTestFixture {
 	t.Helper()
+	// These tests own the supplied daemon set; route seeding has separate coverage.
+	t.Cleanup(setBuiltinRouteSeedingDisabledForTest())
 	tmpHome := apitest.HardenedTempDir(t)
 	// handleReconcile's apply-mode branch now calls
 	// RepairSerenaIntentFromRegistry(deps.stateDir), which resolves the
