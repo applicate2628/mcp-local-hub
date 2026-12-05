@@ -211,6 +211,96 @@ func TestLoaderSeparateLibrariesKeepIndependentReferences(t *testing.T) {
 	}
 	assertNotMapped(t, path)
 }
+func TestClosingPeerLibraryPreservesLiveOwner(t *testing.T) {
+	path := os.Getenv("MCPHUB_RX02_FFI_DLL")
+	child := os.Getenv("MCPHUB_RX02_FFI_CHILD")
+	if !filepath.IsAbs(path) || !filepath.IsAbs(child) {
+		t.Fatal("absolute paths to the owned DLL and child are required")
+	}
+	assertNotMapped(t, path)
+	dir := t.TempDir()
+
+	// A failed assertion can mean that the DLL disappeared. Never dispatch
+	// cleanup through a missing module or repeat an explicit native attempt.
+	type reference struct {
+		*Library
+		fallback bool
+	}
+	open := func() *reference {
+		t.Helper()
+		lib, err := Open(path)
+		ref := &reference{Library: lib, fallback: lib != nil}
+		t.Cleanup(func() {
+			if ref.fallback && loaderMapped(t, path) {
+				if err := lib.Close(); err != nil {
+					t.Error(err)
+				}
+			}
+		})
+		if err != nil || lib == nil {
+			t.Fatalf("open ordinary owner library: %v", err)
+		}
+		return ref
+	}
+	holding, peer := open(), open()
+	marker := filepath.Join(dir, "peer-close.txt")
+	const payload = "admitted after peer close"
+	owner, initial, err := holding.New(child, dir, []string{"exit", marker, "37", payload})
+	needsSettlement := owner != nil
+	defer func() {
+		if needsSettlement && loaderMapped(t, path) {
+			own(t, owner)
+		}
+	}()
+	if err != nil || owner == nil || initial.PID == 0 {
+		t.Fatalf("create suspended owner: %+v, %v", initial, err)
+	}
+	before, err := owner.Finish(0)
+	if err != nil || before.State != pending || before.PID != initial.PID || before.Flags&1 != 0 {
+		t.Fatalf("original owner before peer close: %+v, %v", before, err)
+	}
+	t.Logf("peer close starts with suspended original PID %d", initial.PID)
+	peer.fallback = false
+	if err := peer.Close(); err != nil {
+		t.Fatalf("close independent library while original PID %d is suspended: %v", initial.PID, err)
+	}
+	if !loaderMapped(t, path) {
+		t.Fatalf("module disappeared with suspended original PID %d; cannot call its owner", initial.PID)
+	}
+	holding.fallback = false
+	refusal := holding.Close()
+	if refusal == nil {
+		needsSettlement = false // The successful Close consumed the calling bridge.
+		t.Fatalf("holding library closed with original PID %d still suspended", initial.PID)
+	}
+	if refusal.Error() != "cannot unload library with live owners" {
+		t.Fatalf("expected live-owner refusal for original PID %d, got %v", initial.PID, refusal)
+	}
+	holding.fallback = true // The live-owner guard returned before the native unload.
+	absent(t, marker)
+	if _, err := owner.Admit(true); err != nil {
+		t.Fatalf("admit original owner after peer close: %v", err)
+	}
+	terminal, err := owner.Finish(3000)
+	if err != nil || terminal.State != complete || terminal.PID != initial.PID ||
+		terminal.Flags&1 == 0 || terminal.RootExit != 37 {
+		t.Fatalf("finish original owner after peer close: %+v, %v", terminal, err)
+	}
+	if data, err := os.ReadFile(marker); err != nil || string(data) != payload {
+		t.Fatalf("original child's marker: %q, %v", data, err)
+	}
+	if err := owner.Release(); err != nil {
+		t.Fatalf("release original owner: %v", err)
+	}
+	needsSettlement = false
+	holding.fallback = false
+	if err := holding.Close(); err != nil {
+		t.Fatalf("close last library reference: %v", err)
+	}
+	assertNotMapped(t, path)
+	t.Logf("peer close preserved original PID %d through exit %d and final unload", initial.PID, terminal.RootExit)
+}
+
 func TestLoaderUnicodePathAndDllDirectoryDependency(t *testing.T) {
 	root := loaderRoot(t)
 	for _, name := range []string{filepath.Join("unicode-λ-🦀", "valid.dll"), filepath.Join("with-dependency", "needs-dependency.dll")} {
