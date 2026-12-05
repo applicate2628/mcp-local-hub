@@ -1,0 +1,202 @@
+{
+  "scope": "Experimental Windows AMD64 Go FFI caller. The ordinary candidate changes only Library.Close and its error type. Controlled test overlays are separate from the candidate.",
+  "base_commit": "de5645f5095dcd0e07fd8a9c5520c1e489375de1",
+  "base_tree": "a9d6ce03ea67e372fcd2b727b79126f5ca961119",
+  "bridge_sha256": {
+    "baseline": "e9fd41af6e967049be6ee596f6c71acf22a5c26b9d9df2eb66529fd1f6943646",
+    "candidate": "0cada6ea53d03773e74047a578b8bca49397430d8bee722737c74f2fad5f5bd6"
+  },
+  "controlled_bridge_sha256": {
+    "baseline": "e161cdadcef5a69fcbadb0058e724c2ce727cda7c968e62b6e72bb9d62532bd9",
+    "candidate": "5f46580fa560fd9c95dc76780073a8b8e0eaba438c3693eca2360b61226c3b31"
+  },
+  "source_patch_sha256": "e197aee47ad8c9d98849b5a7e7a0ac1729db1772bf09d2dbadf631346f7bc82c",
+  "control_inputs": {
+    "tracked_template": {
+      "bytes": 8115,
+      "sha256": "a362c24f3fc4d9243f99a2983b68c9078dc5465257379b20721d84024903368e"
+    },
+    "prior_oracle": {
+      "bytes": 5699,
+      "sha256": "805ad1e862b20840f8ae2cfce6c6ae1b69b966b32c8ce28389abb37cd0bbc163"
+    },
+    "new_oracle": {
+      "bytes": 2874,
+      "sha256": "c006a9456df090ab41a418089afb31cc53bb37cb41746891e8b3e540d1f7d6ef"
+    }
+  },
+  "runtime_inputs": {
+    "ordinary_owner_dll": {
+      "bytes": 160256,
+      "sha256": "94728e98bb303298c6fe476f6e2ceed34236660db0f9c4ab9f91a40a007f6e5b"
+    },
+    "owner_child": {
+      "bytes": 271872,
+      "sha256": "ddd93967bc69580807b4aa3c9037c7b5cd18cc33e66f49c2037145006eda48fe"
+    },
+    "fixture_manifest": {
+      "bytes": 11380,
+      "sha256": "53b5c553843533ea9a1af59b5841e161b6dfded9584be7f8a63a78e8fd9836ff"
+    },
+    "go_sha256": "0176dbac02ff27ef54c6bc5b316c7c2a2a89f7c8cf5fd314a0e03d6d2b924113",
+    "c_compiler_sha256": "f6ff9378c1edb591131304518eac6456708d28720284105930d0d687136bcdd3"
+  },
+  "mode": {
+    "platform": "windows/amd64",
+    "cgo": true,
+    "race_detector": true,
+    "workspace": "off",
+    "repeat": 1,
+    "build_parallelism": 1,
+    "test_parallelism": 1
+  },
+  "original_runs": {
+    "baseline": {
+      "native_receipt": {
+        "bytes": 146763,
+        "sha256": "8a155fabf823807fd2076ffe9b42417bdae226da9a082215b12ce4190d667dd9"
+      },
+      "outer_receiving": {
+        "bytes": 243,
+        "sha256": "99aa51ecc4f87b11927442d0205c6f913ae4581d4c7c006bb8a1af019e2fc5c4"
+      },
+      "commands": 8,
+      "stdout_stderr_captures": 16,
+      "input_maps": 7,
+      "pins_per_map": 66,
+      "controller_exit_code": 0
+    },
+    "candidate": {
+      "native_receipt": {
+        "bytes": 227102,
+        "sha256": "39578f0c888f307daabf6d3721635bbf4e228a1ea86b4c205142f2d71e36d3e6"
+      },
+      "outer_receiving": {
+        "bytes": 243,
+        "sha256": "f3a11f7d6a96da99366567475d57ef70d6b4762152f724b05271e781a4e1df5a"
+      },
+      "commands": 12,
+      "stdout_stderr_captures": 24,
+      "input_maps": 11,
+      "pins_per_map": 66,
+      "controller_exit_code": 0
+    },
+    "ordinary_full": {
+      "native_receipt": {
+        "bytes": 197348,
+        "sha256": "44a5ff45ab214c646c14cfa5a4851a5975b317e9e3d61814f461bed93b7c318f"
+      },
+      "outer_receiving": {
+        "bytes": 243,
+        "sha256": "dfe49664c2f8960e7278ed05260128e8888797e9b43926d482372789182728c9"
+      },
+      "commands": 10,
+      "stdout_stderr_captures": 20,
+      "input_maps": 9,
+      "pins_per_map": 72,
+      "controller_exit_code": 0
+    }
+  },
+  "go_invocations": [
+    {
+      "run": "baseline",
+      "selection": "retry regression on baseline",
+      "exit_code": 1,
+      "go_events": 20,
+      "roots": 1,
+      "subtests": 2,
+      "failed_roots": 1,
+      "failed_subtests": 2,
+      "skipped": 0,
+      "stdout": {
+        "bytes": 3961,
+        "sha256": "4496332af0ac76dc12ce531eb8befcaca3ec8fd778c8dee8e4f29aa480501b24"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "run": "candidate",
+      "selection": "retry regression on candidate",
+      "exit_code": 0,
+      "go_events": 18,
+      "roots": 1,
+      "subtests": 2,
+      "failed_roots": 0,
+      "failed_subtests": 0,
+      "skipped": 0,
+      "stdout": {
+        "bytes": 3513,
+        "sha256": "d2584fb47eb3978c4f5c99161cb84ba704c55d0034e4fdc605201c0cadabd195"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "run": "candidate",
+      "selection": "prior loader-custody controls",
+      "exit_code": 0,
+      "go_events": 52,
+      "roots": 2,
+      "subtests": 8,
+      "failed_roots": 0,
+      "failed_subtests": 0,
+      "skipped": 0,
+      "stdout": {
+        "bytes": 11689,
+        "sha256": "2611049f99c5176097fd193b1b5694ca943480729e86812d251f9bcbbeb211b8"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "run": "candidate",
+      "selection": "ordinary owner and release siblings",
+      "exit_code": 0,
+      "go_events": 18,
+      "roots": 3,
+      "subtests": 0,
+      "failed_roots": 0,
+      "failed_subtests": 0,
+      "skipped": 0,
+      "stdout": {
+        "bytes": 3462,
+        "sha256": "b517550a7e8fc63e1ac268ad2f8704cd2dad9f8d6d2fb3edb612749be1759340"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "run": "ordinary_full",
+      "selection": "entire ordinary FFI caller package",
+      "exit_code": 0,
+      "go_events": 576,
+      "roots": 57,
+      "subtests": 86,
+      "failed_roots": 0,
+      "failed_subtests": 0,
+      "skipped": 0,
+      "stdout": {
+        "bytes": 128856,
+        "sha256": "5892f999d08755cbfaec4c2a579fdc8baa6761d3542c884f5e3fb81b99798aaa"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  ],
+  "scope_limits": {
+    "natural_FreeLibrary_failure": "unobserved",
+    "full_repository_default_and_tagged_go_tests": "NOT_RUN in this qualification",
+    "product_runtime": "Go"
+  }
+}

@@ -216,6 +216,21 @@ func Open(path string) (*Library, error) {
 	}
 	return lib, nil
 }
+
+// A failed native unload keeps the original module reference in library.
+// Unwrap preserves the original diagnostic, including a zero Windows code.
+type retainedLibraryCloseError struct {
+	error
+	library *Library
+}
+
+func (e *retainedLibraryCloseError) Unwrap() error { return e.error }
+
+func (e *retainedLibraryCloseError) RetryLibraryClose() error { return e.library.Close() }
+
+// Close refuses while any owner is live. If native unloading returns FALSE,
+// errors.As can recover interface{ RetryLibraryClose() error } from the error.
+// An explicit retry uses this Library and leaves prior settlement errors intact.
 func (l *Library) Close() error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -227,7 +242,10 @@ func (l *Library) Close() error {
 	}
 	var code C.uint32_t
 	if C.bridge_close(l.raw, &code) == 0 {
-		return fmt.Errorf("FreeLibrary failed (code=%d): %w", uint32(code), syscall.Errno(code))
+		return &retainedLibraryCloseError{
+			error:   fmt.Errorf("FreeLibrary failed (code=%d): %w", uint32(code), syscall.Errno(code)),
+			library: l,
+		}
 	}
 	l.raw = nil
 	l.ready = false
