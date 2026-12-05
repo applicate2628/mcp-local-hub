@@ -532,6 +532,7 @@ fn genuine_close_failures_preserve_results_and_release_protected_fixtures() {
     // paths. Existing synthetic metadata and cleanup permutations stay separate.
     for (input, failures) in [
         (Input::Valid, &[Role::Root][..]),
+        (Input::Valid, &[Role::Root, Role::First][..]),
         (Input::Valid, &[Role::File][..]),
         (Input::Valid, &[Role::Parent][..]),
         (Input::Valid, &[Role::File, Role::Parent][..]),
@@ -558,7 +559,8 @@ fn genuine_close_failures_preserve_results_and_release_protected_fixtures() {
             assert_operations(&log, &[Role::Root, Role::First], &[Role::Root, Role::First]);
             assert_eq!(error.operation, "close-parent");
             assert_eq!(error.native, actual_codes.first().copied());
-            assert!(error.cleanup_failures.is_empty());
+            assert_eq!(error.cleanup_failures.as_slice(), &actual_codes[1..]);
+            assert!(log.read_requests.is_empty());
         } else {
             assert_operations(
                 &log,
