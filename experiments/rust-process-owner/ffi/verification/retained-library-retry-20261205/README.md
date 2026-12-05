@@ -6,7 +6,7 @@ On Windows AMD64 the experimental FFI caller returns a retry capability when `Li
 
 ## Contract
 
-`errors.As(joined, &retry)`, with `var retry interface{ RetryLibraryClose() error }`, recovers the operation for the same library. `retry.RetryLibraryClose()` calls the existing mutex-protected `Library.Close`. A successful retry consumes the original module reference. Repeating it after success is idempotent. A live owner still prevents native unload. The primary error and the original unload error remain inspectable after recovery.
+`errors.As(joined, &retry)`, with `var retry interface{ RetryLibraryClose() error }`, recovers the operation for the same library. On `FALSE`, the error retains that `*Library`, whose bridge records the `HMODULE` passed to `FreeLibrary`. `retry.RetryLibraryClose()` calls the existing mutex-protected `Library.Close`. A successful close clears the bridge, so later retries make no native call. A live owner still prevents native unload. The primary error and the original unload error remain inspectable after recovery.
 
 ## Qualification
 
@@ -20,13 +20,13 @@ On Windows AMD64 the experimental FFI caller returns a retry capability when `Li
 | Ordinary owner and release siblings | All three roots passed, including a peer close while the original child remained suspended. |
 | Full ordinary FFI caller package | All 57 roots and 86 subtests ran and passed. The original JSON stream contained 576 events, with zero failures, skips or race reports. |
 
-The control substitutes one failing `FreeLibrary` result and leaves the Windows module reference intact. Windows performs the subsequent successful release. A naturally occurring unload failure remains unobserved. Full repository Go verification is a separate pre-push requirement. [Qualification data and original capture digests](qualification.json)
+The control keeps the original Windows module reference intact when it substitutes `FALSE`. The retry released that reference through the real `FreeLibrary` call. Microsoft specifies the failure return and `GetLastError` without a reference-count postcondition for that case. A natural `FALSE` and its effect on the original reference remain **UNKNOWN**. Full repository Go verification is a separate pre-push requirement. [Microsoft FreeLibrary contract](https://learn.microsoft.com/en-us/windows/win32/api/libloaderapi/nf-libloaderapi-freelibrary) · [Qualification data and original capture digests](qualification.json)
 
 ## Reproduction
 
 Use the Windows AMD64 cgo toolchain, the ordinary owner DLL and child, and the benign loader fixtures identified in the qualification data. Set `GOWORK=off`, `CGO_ENABLED=1`, `MCPHUB_RX02_FFI_DLL`, `MCPHUB_RX02_FFI_CHILD` and `MCPHUB_FFI_LOADER_FIXTURES` for this run. Set `MCPHUB_RX02_IDENTITY_FIXTURES` to a fresh private directory for the ordinary package tests. The fixture uses a serialized, process-local failure control.
 
-Run the following Python source from the repository root with a vacant output directory as its argument. It materializes the two controlled sources from the existing GO01 template and fails if either source differs from the qualified bytes.
+Run the following Python source from the repository root with a vacant output directory as its argument. It reads both historical bridge versions from Git and checks the generated overlay bytes. To reproduce the complete historical Go run, use the surrounding source and fixtures at `87564fa6bb47d6c7abdbc7d1c7f04b0d8f876759`.
 
 ~~~python
 import hashlib
@@ -46,7 +46,7 @@ template = json.loads((prior / "control-template.json").read_bytes())
 bridge = pkg / "bridge_windows.go"
 rel = bridge.relative_to(Path.cwd()).as_posix()
 baseline = subprocess.check_output(["git", "show", info["base_commit"] + ":" + rel])
-ordinary = bridge.read_bytes()
+ordinary = subprocess.check_output(["git", "show", "87564fa6bb47d6c7abdbc7d1c7f04b0d8f876759:" + rel])
 
 def overlay(name, replacements):
     mapping = {"Replace": {str(k): str(v) for k, v in replacements.items()}}

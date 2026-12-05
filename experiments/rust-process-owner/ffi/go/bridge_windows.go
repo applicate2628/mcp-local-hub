@@ -217,7 +217,7 @@ func Open(path string) (*Library, error) {
 	return lib, nil
 }
 
-// A failed native unload keeps the original module reference in library.
+// On FALSE, the error retains the Library whose bridge records the HMODULE used for that call.
 // Unwrap preserves the original diagnostic, including a zero Windows code.
 type retainedLibraryCloseError struct {
 	error

@@ -13,7 +13,7 @@ This packet qualifies the narrow A217-GO-01 change in the isolated Windows AMD64
 
 ## 1. Contract and source change
 
-`Open` can return both a non-nil `*Library` and an error when DLL validation fails and the attempted `FreeLibrary` also fails. A caller must retain every non-nil result before handling the error. The returned carrier still owns the original module reference and permits only explicit `Close`. The primary validation error and the secondary unload error remain separate causes in the returned joined error.
+`Open` can return both a non-nil `*Library` and an error when DLL validation fails and the attempted `FreeLibrary` also fails. A caller must retain every non-nil result before handling the error. The returned carrier records the `HMODULE` passed to `FreeLibrary` and permits only explicit `Close`. Section 3 describes how the fixture preserved the Windows module reference. The primary validation error and the secondary unload error remain separate causes in the returned joined error.
 
 The C bridge returns the retained carrier instead of freeing it after the failed unload. The Go carrier records whether validation completed. The common constructor path rejects a partial library before input conversion, C allocation, stream duplication, or an ABI call. This covers `New`, `NewWithEnvironment`, and `NewWithStdio`.
 
