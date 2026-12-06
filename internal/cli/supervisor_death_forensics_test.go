@@ -248,6 +248,7 @@ func waitForEventLogHandlesReleased(t *testing.T, logPath string) {
 // events.Emit(...) and this test FAILS (times out waiting for the re-raise)
 // while every other guard test still passes.
 func TestGuardSupervisorGoroutine_ReRaisesWhenEventLogWedged(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	logPath := filepath.Join(dir, api.SupervisorEventLogFileLeaf)
 	events, release := wedgeSupervisorEventLog(t, logPath)
@@ -281,6 +282,7 @@ func TestGuardSupervisorGoroutine_ReRaisesWhenEventLogWedged(t *testing.T) {
 // the declared budget rather than merely "eventually". A budget that silently
 // grew to minutes would still pass the test above while badly delaying death.
 func TestGuardSupervisorGoroutine_BoundedEmitBudgetIsRespected(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir()
 	logPath := filepath.Join(dir, api.SupervisorEventLogFileLeaf)
 	events, release := wedgeSupervisorEventLog(t, logPath)

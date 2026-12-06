@@ -50,10 +50,10 @@ func TestSerenaPreparationPolicySelection(t *testing.T) {
 		t.Fatal("raised complete override", e)
 	}
 	args := raised.pythonFindArgs()
-	if !reflect.DeepEqual(args, []string{"python", "find", "--no-project", "--system", "--no-config", "--no-python-downloads", "--offline", ">=3.12"}) {
+	if !reflect.DeepEqual(args, []string{"python", "find", "--no-project", "--system", "--no-config", "--no-python-downloads", "--offline", "--resolve-links", ">=3.12"}) {
 		t.Fatal(args)
 	}
-	if p.pythonFindArgs()[7] != ">=3.11" {
+	if p.pythonFindArgs()[8] != ">=3.11" {
 		t.Fatal("default discovery floor")
 	}
 	baseline, _ := p.IdentitySHA256()

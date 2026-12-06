@@ -132,6 +132,7 @@ func exeSuffix() string {
 // also broken, so put it first to fail fast on build/launch
 // regressions before more elaborate scenarios run.
 func TestReliability_VersionCommandExitsZero(t *testing.T) {
+	t.Parallel()
 	preparationStarted := time.Now()
 	bin := ensureMcphubBinary(t)
 	preparationElapsed := time.Since(preparationStarted)
@@ -179,6 +180,7 @@ func TestReliability_VersionCommandExitsZero(t *testing.T) {
 // only routine coverage of main.go's exit-code
 // translation and the launch-failure log write.
 func TestReliability_DaemonCmdUnknownServerExitsNonZeroQuickly(t *testing.T) {
+	t.Parallel()
 	bin := ensureMcphubBinary(t)
 	tmpHome := t.TempDir()
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -226,6 +228,7 @@ func TestReliability_DaemonCmdUnknownServerExitsNonZeroQuickly(t *testing.T) {
 // panics inside a Long-text template would surface here. Cheap
 // safety net for binary integrity.
 func TestReliability_HelpDaemonExitsZero(t *testing.T) {
+	t.Parallel()
 	bin := ensureMcphubBinary(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()

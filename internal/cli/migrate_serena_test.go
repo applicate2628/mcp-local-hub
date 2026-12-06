@@ -253,7 +253,7 @@ func migrateSerenaTestEnv(t *testing.T, opts ...migrateSerenaTestEnvOptions) (st
 	// strict verdict — retained as the correct production-mirroring posture.
 	// HOME must satisfy the client-parent gate before any descendants are
 	// created. Only manifestDir stays plain, outside the state-file pipeline.
-	stateDir = apitest.HardenedTempDir(t)
+	stateDir = serenaIntegrationStateDir(t)
 	manifestDir = filepath.Join(root, "manifests")
 	home := apitest.HardenedDir(t, filepath.Join(root, "home"))
 	for _, d := range []string{manifestDir} {
@@ -405,6 +405,12 @@ func seedNativeSerenaManifest(t *testing.T, manifestDir, body string) string {
 	default:
 		t.Fatal("native Serena fixture requires the known legacy or dynamic-pool manifest")
 	}
+	// These real integration fixtures use the admitted system PATH. Keep the
+	// choice in the manifest so it participates in package build identity.
+	if !strings.Contains(body, "\nenv:\n") {
+		body += "env:\n"
+	}
+	body = strings.Replace(body, "\nenv:\n", "\nenv:\n  UV_PYTHON_PREFERENCE: only-system\n", 1)
 	return seedSerenaManifest(t, manifestDir, strings.Replace(body, "\ncommand: go\n", "\ncommand: uvx\n", 1))
 }
 
@@ -764,6 +770,10 @@ func loadRegistrySerenaPorts(t *testing.T, regPath string) map[string]int {
 // runtime check, leaving the legacy clients/supervisor in place with no way to
 // run the cutover.)
 func TestMigrateSerena_CatalogDynamicPool_RuntimeLegacyMissing_Proceeds(t *testing.T) {
+	if runSerenaIntegrationChild(t) {
+		return
+	}
+
 	stateDir, manifestDir := migrateSerenaTestEnv(t)
 	// CATALOG is ALREADY dynamic-pool shape (daemon_template present, no
 	// daemons[]) → detectSerenaSourceState classifies it serenaSourceAlreadyMigrated.
@@ -808,7 +818,7 @@ func TestMigrateSerena_CatalogDynamicPool_RuntimeLegacyMissing_Proceeds(t *testi
 	defer restoreStart()
 
 	var buf bytes.Buffer
-	if err := runMigrateSerenaDynamicPool(context.Background(), &buf); err != nil {
+	if err := runMigrateSerenaIntegrationFixture(t, context.Background(), &buf); err != nil {
 		t.Fatalf("catalog-dynamic-pool + runtime-missing must PROCEED with the migration; got error: %v", err)
 	}
 
@@ -939,6 +949,10 @@ func TestMigrateSerena_EmptyRegistry_InstallsZeroWorkspaceIntent(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 func TestMigrateSerena_CallsInstallParsedManifest_NotDiskWrite(t *testing.T) {
+	if runSerenaIntegrationChild(t) {
+		return
+	}
+
 	stateDir, manifestDir := migrateSerenaTestEnv(t, migrateSerenaTestEnvOptions{canonicalRuntimeFixture: true})
 	manifestPath := seedNativeSerenaManifest(t, manifestDir, legacy2DaemonManifestYAML)
 	before, err := os.ReadFile(manifestPath)
@@ -981,7 +995,7 @@ func TestMigrateSerena_CallsInstallParsedManifest_NotDiskWrite(t *testing.T) {
 	defer restoreStart()
 
 	var buf bytes.Buffer
-	if err := runMigrateSerenaDynamicPool(context.Background(), &buf); err != nil {
+	if err := runMigrateSerenaIntegrationFixture(t, context.Background(), &buf); err != nil {
 		t.Fatalf("migrate must succeed; got error: %v (out=%s)", err, buf.String())
 	}
 
@@ -1292,6 +1306,10 @@ func TestMigrateSerena_RegistryRollback_SkipsConcurrentlyUnregisteredKey(t *test
 // ---------------------------------------------------------------------------
 
 func TestMigrateSerena_DrivesSupervisorRestart(t *testing.T) {
+	if runSerenaIntegrationChild(t) {
+		return
+	}
+
 	stateDir, manifestDir := migrateSerenaTestEnv(t)
 	seedNativeSerenaManifest(t, manifestDir, legacy2DaemonManifestYAML)
 	ws := t.TempDir()
@@ -1340,7 +1358,7 @@ func TestMigrateSerena_DrivesSupervisorRestart(t *testing.T) {
 		defer restoreStart()
 
 		var buf bytes.Buffer
-		if err := runMigrateSerenaDynamicPool(context.Background(), &buf); err != nil {
+		if err := runMigrateSerenaIntegrationFixture(t, context.Background(), &buf); err != nil {
 			t.Fatalf("migrate must succeed: %v (out=%s)", err, buf.String())
 		}
 		if !reapCalled || !startCalled {
@@ -1393,7 +1411,7 @@ func TestMigrateSerena_DrivesSupervisorRestart(t *testing.T) {
 		deps := defaultMigrateSerenaRunDeps()
 		deps.newInstallOperation = callerMigrateSerenaInstallOperationForTest
 		var buf bytes.Buffer
-		err := runMigrateSerenaDynamicPoolWithDeps(context.Background(), &buf, deps)
+		err := runMigrateSerenaIntegrationFixtureWithDeps(t, context.Background(), &buf, deps, false)
 		if err == nil {
 			t.Fatal("migrate must FAIL LOUD when the supervisor reap fails")
 		}
@@ -1547,6 +1565,10 @@ func TestMigrateSerena_ReapVerifiesPortsOnGracefulExit(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 func TestMigrateSerena_NilSpecRowsHealedBeforeSpawn(t *testing.T) {
+	if runSerenaIntegrationChild(t) {
+		return
+	}
+
 	stateDir, manifestDir := migrateSerenaTestEnv(t)
 	seedNativeSerenaManifest(t, manifestDir, legacy2DaemonManifestYAML)
 
@@ -1600,7 +1622,7 @@ func TestMigrateSerena_NilSpecRowsHealedBeforeSpawn(t *testing.T) {
 	defer restoreStart()
 
 	var buf bytes.Buffer
-	if err := runMigrateSerenaDynamicPool(context.Background(), &buf); err != nil {
+	if err := runMigrateSerenaIntegrationFixture(t, context.Background(), &buf); err != nil {
 		t.Fatalf("migrate must succeed: %v (out=%s)", err, buf.String())
 	}
 
@@ -1649,6 +1671,10 @@ func stubRestoreReconcile(t *testing.T, fn func(report *api.MigrateReport) error
 // ---------------------------------------------------------------------------
 
 func TestMigrateSerena_LiveSupervisor_ReapClearsTheGateBeforeWrite(t *testing.T) {
+	if runSerenaIntegrationChild(t) {
+		return
+	}
+
 	stateDir, manifestDir := migrateSerenaTestEnv(t)
 	seedNativeSerenaManifest(t, manifestDir, legacy2DaemonManifestYAML)
 	ws := t.TempDir()
@@ -1696,7 +1722,7 @@ func TestMigrateSerena_LiveSupervisor_ReapClearsTheGateBeforeWrite(t *testing.T)
 	defer restoreStart()
 
 	var buf bytes.Buffer
-	if err := runMigrateSerenaDynamicPool(context.Background(), &buf); err != nil {
+	if err := runMigrateSerenaIntegrationFixture(t, context.Background(), &buf); err != nil {
 		t.Fatalf("reap-first migrate must succeed (the reap clears the gate before the write); got error: %v (out=%s)", err, buf.String())
 	}
 	if !reapFiredBeforeWrite {
@@ -2036,6 +2062,10 @@ func TestMigrateSerena_PartialReconcile_FailsBeforeReap_RestoresClientsAndRegist
 // ---------------------------------------------------------------------------
 
 func TestMigrateSerena_StartFailureAfterIntentCommit_DoesNotRollBackRegistry(t *testing.T) {
+	if runSerenaIntegrationChild(t) {
+		return
+	}
+
 	stateDir, manifestDir := migrateSerenaTestEnv(t)
 	seedNativeSerenaManifest(t, manifestDir, legacy2DaemonManifestYAML)
 
@@ -2068,7 +2098,7 @@ func TestMigrateSerena_StartFailureAfterIntentCommit_DoesNotRollBackRegistry(t *
 	})()
 
 	var buf bytes.Buffer
-	err = runMigrateSerenaDynamicPool(context.Background(), &buf)
+	err = runMigrateSerenaIntegrationFixture(t, context.Background(), &buf)
 	if err == nil {
 		t.Fatal("a post-commit start failure must surface as a migrate error")
 	}
@@ -2108,6 +2138,10 @@ func TestMigrateSerena_StartFailureAfterIntentCommit_DoesNotRollBackRegistry(t *
 // to a warning and return nil (exit 0) — NOT the scary exit-1 a hard start
 // failure produces.
 func TestMigrateSerena_PostCommitReconcileReadyTimeout_ExitsZeroWithWarning(t *testing.T) {
+	if runSerenaIntegrationChild(t) {
+		return
+	}
+
 	stateDir, manifestDir := migrateSerenaTestEnv(t)
 	seedNativeSerenaManifest(t, manifestDir, legacy2DaemonManifestYAML)
 
@@ -2139,7 +2173,7 @@ func TestMigrateSerena_PostCommitReconcileReadyTimeout_ExitsZeroWithWarning(t *t
 	})()
 
 	var buf bytes.Buffer
-	err = runMigrateSerenaDynamicPool(context.Background(), &buf)
+	err = runMigrateSerenaIntegrationFixture(t, context.Background(), &buf)
 	if err != nil {
 		t.Fatalf("a post-commit reconcile-ready TIMEOUT must NOT fail the migrate (it is committed); got err=%v", err)
 	}
@@ -2238,6 +2272,10 @@ func TestMigrateSerena_PostCommitRecoveryStartTimeout_StillFailsLoud(t *testing.
 // because exit-0 would falsely report a working migration with a committed
 // intent and no supervisor running.
 func TestMigrateSerena_PostCommitTimeoutSupervisorNotAlive_FailsLoud(t *testing.T) {
+	if runSerenaIntegrationChild(t) {
+		return
+	}
+
 	cases := []struct {
 		name       string
 		probe      func() (bool, error)
@@ -2293,7 +2331,7 @@ func TestMigrateSerena_PostCommitTimeoutSupervisorNotAlive_FailsLoud(t *testing.
 			})()
 
 			var buf bytes.Buffer
-			err = runMigrateSerenaDynamicPool(context.Background(), &buf)
+			err = runMigrateSerenaIntegrationFixture(t, context.Background(), &buf)
 			if err == nil {
 				t.Fatal("a post-commit reconcile-ready timeout with a NOT-demonstrably-alive supervisor must fail loud, not exit 0")
 			}
@@ -2431,6 +2469,10 @@ func TestMigrateSerena_RegistryLockReleasedBeforeReap(t *testing.T) {
 // the intent IS written (the gate passes — no supervisor), and a supervisor IS
 // started afterward (still needed to bring the dynamic-pool intent live).
 func TestMigrateSerena_NoRunningSupervisor_SkipsReap_WritesAndStarts(t *testing.T) {
+	if runSerenaIntegrationChild(t) {
+		return
+	}
+
 	stateDir, manifestDir := migrateSerenaTestEnv(t)
 	seedNativeSerenaManifest(t, manifestDir, legacy2DaemonManifestYAML)
 	// One registered serena workspace (rooted at an existing dir, with a port) so
@@ -2455,7 +2497,7 @@ func TestMigrateSerena_NoRunningSupervisor_SkipsReap_WritesAndStarts(t *testing.
 	defer stubStart(t, func(ctx context.Context, w io.Writer) error { startInvoked = true; return nil })()
 
 	var buf bytes.Buffer
-	if err := runMigrateSerenaDynamicPool(context.Background(), &buf); err != nil {
+	if err := runMigrateSerenaIntegrationFixture(t, context.Background(), &buf); err != nil {
 		t.Fatalf("a no-supervisor cutover must succeed (write + start, no reap); got error: %v (out=%s)", err, buf.String())
 	}
 	// THE finding #3 guard: the reap is NOT called (no supervisor to reap)…
@@ -2493,6 +2535,10 @@ func TestMigrateSerena_NoRunningSupervisor_SkipsReap_WritesAndStarts(t *testing.
 // over the current rows), so the concurrently-registered workspace appears in the
 // committed intent's daemon rows.
 func TestMigrateSerena_ConcurrentRegisterInWindow_AppearsInCommittedIntent(t *testing.T) {
+	if runSerenaIntegrationChild(t) {
+		return
+	}
+
 	stateDir, manifestDir := migrateSerenaTestEnv(t)
 	seedNativeSerenaManifest(t, manifestDir, legacy2DaemonManifestYAML)
 
@@ -2526,7 +2572,7 @@ func TestMigrateSerena_ConcurrentRegisterInWindow_AppearsInCommittedIntent(t *te
 	defer stubStart(t, func(ctx context.Context, w io.Writer) error { return nil })()
 
 	var buf bytes.Buffer
-	if err := runMigrateSerenaDynamicPool(context.Background(), &buf); err != nil {
+	if err := runMigrateSerenaIntegrationFixture(t, context.Background(), &buf); err != nil {
 		t.Fatalf("migrate must succeed: %v (out=%s)", err, buf.String())
 	}
 
@@ -2708,6 +2754,10 @@ func TestMigrateSerena_PostCommitVerifyError_RecoveryStartAlsoFails(t *testing.T
 // ---------------------------------------------------------------------------
 
 func TestMigrateSerena_EmptyFirstSnapshot_WorkspaceRegisteredInWindow_RecomputesStart(t *testing.T) {
+	if runSerenaIntegrationChild(t) {
+		return
+	}
+
 	stateDir, manifestDir := migrateSerenaTestEnv(t)
 	seedNativeSerenaManifest(t, manifestDir, legacy2DaemonManifestYAML)
 
@@ -2741,7 +2791,7 @@ func TestMigrateSerena_EmptyFirstSnapshot_WorkspaceRegisteredInWindow_Recomputes
 	defer stubStart(t, func(ctx context.Context, w io.Writer) error { startInvoked = true; return nil })()
 
 	var buf bytes.Buffer
-	if err := runMigrateSerenaDynamicPool(context.Background(), &buf); err != nil {
+	if err := runMigrateSerenaIntegrationFixture(t, context.Background(), &buf); err != nil {
 		t.Fatalf("migrate must succeed: %v (out=%s)", err, buf.String())
 	}
 	if !reconcileInvoked {
@@ -2806,6 +2856,10 @@ func seedDynamicPoolIntentForWorkspaces(t *testing.T, stateDir string, wsPaths .
 }
 
 func TestMigrateSerena_AlreadyMigrated_RegistryDrift_RefansOut(t *testing.T) {
+	if runSerenaIntegrationChild(t) {
+		return
+	}
+
 	stateDir, manifestDir := migrateSerenaTestEnv(t)
 	// CATALOG is still legacy — only the runtime intent says dynamic-pool.
 	seedNativeSerenaManifest(t, manifestDir, legacy2DaemonManifestYAML)
@@ -2842,7 +2896,7 @@ func TestMigrateSerena_AlreadyMigrated_RegistryDrift_RefansOut(t *testing.T) {
 	defer stubStart(t, func(ctx context.Context, w io.Writer) error { startInvoked = true; return nil })()
 
 	var buf bytes.Buffer
-	if err := runMigrateSerenaDynamicPool(context.Background(), &buf); err != nil {
+	if err := runMigrateSerenaIntegrationFixture(t, context.Background(), &buf); err != nil {
 		t.Fatalf("drift re-fanout must succeed; got error: %v (out=%s)", err, buf.String())
 	}
 	// THE finding #2 guard: drift drives a re-fanout (install runs), NOT a no-op.
@@ -3208,6 +3262,10 @@ weekly_refresh: false
 // ---------------------------------------------------------------------------
 
 func TestMigrateSerena_EmptyFirstSnapshot_SupervisorRunning_LateReapClearsGate(t *testing.T) {
+	if runSerenaIntegrationChild(t) {
+		return
+	}
+
 	stateDir, manifestDir := migrateSerenaTestEnv(t)
 	seedNativeSerenaManifest(t, manifestDir, legacy2DaemonManifestYAML)
 
@@ -3274,7 +3332,7 @@ func TestMigrateSerena_EmptyFirstSnapshot_SupervisorRunning_LateReapClearsGate(t
 	defer stubStart(t, func(ctx context.Context, w io.Writer) error { startInvoked = true; return nil })()
 
 	var buf bytes.Buffer
-	if err := runMigrateSerenaDynamicPool(context.Background(), &buf); err != nil {
+	if err := runMigrateSerenaIntegrationFixture(t, context.Background(), &buf); err != nil {
 		t.Fatalf("the late-reap cutover must succeed (the §7.1 gate must pass after the late reap); got error: %v (out=%s)", err, buf.String())
 	}
 
@@ -3422,6 +3480,10 @@ func readInterlockEventsLog(t *testing.T, stateDir string) string {
 // spec-bearing write still commits (the typed bypass token passes the §7.1 gate
 // because the held lock is the migrate's own handle).
 func TestMigrateSerena_Interlock_BlocksConcurrentSupervisorStartInWindow(t *testing.T) {
+	if runSerenaIntegrationChild(t) {
+		return
+	}
+
 	stateDir, manifestDir := migrateSerenaTestEnv(t)
 	seedNativeSerenaManifest(t, manifestDir, legacy2DaemonManifestYAML)
 	ws := t.TempDir()
@@ -3456,7 +3518,7 @@ func TestMigrateSerena_Interlock_BlocksConcurrentSupervisorStartInWindow(t *test
 	defer stubStart(t, func(ctx context.Context, w io.Writer) error { return nil })()
 
 	var buf bytes.Buffer
-	if err := runMigrateSerenaDynamicPool(context.Background(), &buf); err != nil {
+	if err := runMigrateSerenaIntegrationFixture(t, context.Background(), &buf); err != nil {
 		t.Fatalf("migrate must succeed (the bypass token clears the §7.1 gate under the caller's own lock); got error: %v (out=%s)", err, buf.String())
 	}
 	if !concurrentProbed {

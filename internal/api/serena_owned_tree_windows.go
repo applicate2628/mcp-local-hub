@@ -40,6 +40,7 @@ func (h *serenaTreeHandle) closeOnce() (SerenaTreeClose, error) {
 type windowsSerenaOwnedTree struct {
 	readExisting                 bool
 	inventoryCloseError          error
+	fileReadCloseError           error
 	request                      SerenaOwnedTreeRequest
 	parent, root                 *serenaTreeHandle
 	parentIdentity, rootIdentity SerenaTreeObject
@@ -139,7 +140,7 @@ func acquireSerenaTreePlatformMode(ctx context.Context, r SerenaOwnedTreeRequest
 		if err != nil {
 			return result, err
 		}
-		access |= windows.DELETE
+		access |= windows.DELETE | windows.FILE_WRITE_ATTRIBUTES
 		disposition = windows.FILE_CREATE
 	}
 	directory := true
@@ -154,6 +155,9 @@ func acquireSerenaTreePlatformMode(ctx context.Context, r SerenaOwnedTreeRequest
 func (w *windowsSerenaOwnedTree) checkRoot(ctx context.Context) error {
 	if err := ctx.Err(); err != nil {
 		return err
+	}
+	if w.fileReadCloseError != nil {
+		return errors.Join(w.fileReadCloseError, errors.New("SERENA_TREE_FILE_READ_CLOSE_PENDING"))
 	}
 	if w.root == nil || w.parent == nil || w.root.close.Attempted || w.parent.close.Attempted {
 		return errors.New("SERENA_TREE_ROOT_UNAVAILABLE")
@@ -247,7 +251,7 @@ func (w *windowsSerenaOwnedTree) openEntry(parent windows.Handle, name string) (
 	}
 	access := uint32(windows.FILE_LIST_DIRECTORY | windows.FILE_READ_ATTRIBUTES)
 	if !w.readExisting {
-		access |= windows.DELETE
+		access |= windows.DELETE | windows.FILE_WRITE_ATTRIBUTES
 	}
 	h, err := ntOpenStateReadRelativeMode(parent, name, access, nil, windows.FILE_OPEN, windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE, nil)
 	if err != nil {
@@ -271,6 +275,11 @@ func (w *windowsSerenaOwnedTree) observeStreams(ctx context.Context, handle wind
 				return nil, err
 			}
 			return decodeSerenaTreeStreams(raw, w.request.Limits)
+		}
+		// FileStreamInfo reports ERROR_HANDLE_EOF when there are no data streams.
+		// Directories normally have no data streams; other errors remain failures.
+		if errors.Is(err, windows.ERROR_HANDLE_EOF) {
+			return nil, ctx.Err()
 		}
 		if !errors.Is(err, windows.ERROR_MORE_DATA) && !errors.Is(err, windows.ERROR_INSUFFICIENT_BUFFER) {
 			return nil, err
@@ -430,6 +439,22 @@ func (w *windowsSerenaOwnedTree) inventory(ctx context.Context) (v SerenaTreeInv
 	return v, nil
 }
 
+// Only an admitted owned-tree cleanup may ignore READONLY. FILE_WRITE_ATTRIBUTES
+// is required on the retained handle; no shared file attribute is changed.
+// Keep normal close semantics and the legacy refusal of mapped image sections.
+// MS-FSA 2.1.5.15.4 and MS-FSCC 2.4.12 define the access and flag requirements.
+func setSerenaTreeDeleteOnClose(handle windows.Handle) error {
+	const (
+		fileDispositionInformationEx   uint32 = 64
+		fileDispositionDelete          uint32 = 0x00000001
+		fileDispositionForceImageCheck uint32 = 0x00000004
+		fileDispositionIgnoreReadonly  uint32 = 0x00000010
+	)
+	flags := fileDispositionDelete | fileDispositionForceImageCheck | fileDispositionIgnoreReadonly
+	var iosb windows.IO_STATUS_BLOCK
+	return windows.NtSetInformationFile(handle, &iosb, (*byte)(unsafe.Pointer(&flags)), uint32(unsafe.Sizeof(flags)), fileDispositionInformationEx)
+}
+
 func (w *windowsSerenaOwnedTree) remove(ctx context.Context, closure PreparedSerenaExecutionClosure) (receipt SerenaTreeCleanupReceipt, retErr error) {
 	if w.readExisting {
 		return receipt, errors.New("SERENA_PUBLISHED_READ_HAS_NO_DELETE_AUTHORITY")
@@ -528,7 +553,7 @@ func (w *windowsSerenaOwnedTree) remove(ctx context.Context, closure PreparedSer
 			}
 			if err == nil {
 				receipt.DeleteAttempts++
-				err = setFileDeleteOnClose(h.handle)
+				err = setSerenaTreeDeleteOnClose(h.handle)
 			}
 			closed, closeErr := h.closeOnce()
 			receipt.Closes = append(receipt.Closes, closed)
@@ -561,7 +586,7 @@ func (w *windowsSerenaOwnedTree) remove(ctx context.Context, closure PreparedSer
 		return receipt, err
 	}
 	receipt.DeleteAttempts++
-	if err = setFileDeleteOnClose(w.root.handle); err != nil {
+	if err = setSerenaTreeDeleteOnClose(w.root.handle); err != nil {
 		return receipt, err
 	}
 	closed, err := w.root.closeOnce()
@@ -591,7 +616,7 @@ func (w *windowsSerenaOwnedTree) close() (SerenaTreeClose, error) {
 	w.closeResult.Attempted = true
 	_, a := w.root.closeOnce()
 	_, b := w.parent.closeOnce()
-	w.closeResult.Error = errors.Join(a, b, w.inventoryCloseError)
+	w.closeResult.Error = errors.Join(a, b, w.inventoryCloseError, w.fileReadCloseError)
 	if w.creation == nil || !w.creation.finalized || !w.creation.view.OwnedResourcesComplete || !w.creation.view.BorrowedResourcesComplete {
 		w.closeResult.Error = errors.Join(w.closeResult.Error, errors.New("SERENA_TREE_ACQUISITION_RESOURCES_PENDING"))
 	}

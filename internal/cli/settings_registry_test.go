@@ -300,6 +300,10 @@ func TestMain(m *testing.M) {
 		_, _ = os.Stderr.WriteString("internal/cli: invalid test helper dispatch\n")
 		os.Exit(3)
 	}
+	if err := beginMigrateSerenaIntegrationChild(dispatch); err != nil {
+		_, _ = os.Stderr.WriteString("internal/cli integration admission: " + err.Error() + "\n")
+		os.Exit(3)
+	}
 	// Same-test-binary endpoint for the production hidden confirmation-marker
 	// command. The parent still uses the real current executable and strict
 	// process containment; this branch only replaces Cobra's ordinary main,
@@ -512,7 +516,13 @@ func TestMain(m *testing.M) {
 	// the report-mode knob: internal/clients/config_path_sandbox_audit.go.
 	auditRestore := clients.EnforceSandboxedConfigPaths(tmp)
 
-	code := m.Run()
+	code := 1
+	if err := prepareMigrateSerenaIntegrationRun(); err != nil {
+		_, _ = os.Stderr.WriteString("internal/cli integration deadline: " + err.Error() + "\n")
+	} else {
+		code = m.Run()
+	}
+	retainSerenaIntegrationUnknown()
 
 	if escapes := auditRestore(); escapes > 0 && code == 0 {
 		code = 1
@@ -526,6 +536,10 @@ func TestMain(m *testing.M) {
 			code = 1
 		}
 		_, _ = os.Stderr.WriteString("internal/cli TestMain cleanup: " + cleanupErr.Error() + "\n")
+	}
+	if err := finishMigrateSerenaIntegrationChild(code); err != nil {
+		_, _ = os.Stderr.WriteString("internal/cli integration receiving: " + err.Error() + "\n")
+		code = 1
 	}
 	os.Exit(code)
 }

@@ -13,6 +13,7 @@ import (
 	"github.com/gofrs/flock"
 
 	"mcp-local-hub/internal/api"
+	"mcp-local-hub/internal/api/apitest"
 	"mcp-local-hub/internal/process"
 )
 
@@ -170,7 +171,8 @@ func TestGUIOwnerUnknownConfirmationMarkerWorker_ResultAndRunFailureClassificati
 }
 
 func TestGUIOwnerUnknownConfirmationMarkerWorker_HeldLockTimesOutAndReaps(t *testing.T) {
-	stateDir := ensureAliveTestStateDir(t)
+	t.Parallel()
+	stateDir := apitest.HardenedTempDir(t)
 	markerPath := filepath.Join(stateDir, guiOwnerUnknownConfirmationFileLeaf)
 	holder := flock.New(markerPath + ".lock")
 	if err := holder.Lock(); err != nil {
@@ -265,6 +267,10 @@ func TestGUIOwnerUnknownConfirmationMarkerResetSerializesAfterPublishedWrite(t *
 }
 
 func TestGUIOwnerUnknownConfirmationMarkerWorker_HeldLockBoundsAllWriteSites(t *testing.T) {
+	// Keep the process-wide probe constant while the isolated subtests run.
+	// This parent stays serial and restores the probe after their joins.
+	restore := setGUIOwnerLockUnheldProbeFnForTest(func() (bool, error) { return true, nil })
+	t.Cleanup(restore)
 	for _, test := range []struct {
 		name      string
 		prepare   func(t *testing.T, stateDir, markerPath string)
@@ -274,8 +280,6 @@ func TestGUIOwnerUnknownConfirmationMarkerWorker_HeldLockBoundsAllWriteSites(t *
 		{
 			name: "first arm",
 			invoke: func(stateDir, _ string, observedAt time.Time) error {
-				restore := setGUIOwnerLockUnheldProbeFnForTest(func() (bool, error) { return true, nil })
-				defer restore()
 				if runEnsureAliveGUIOwnerUnknownEscalationAt(stateDir, &bytes.Buffer{}, 4242, 0, 0, false, observedAt) {
 					return errors.New("first arm escalated")
 				}
@@ -291,8 +295,6 @@ func TestGUIOwnerUnknownConfirmationMarkerWorker_HeldLockBoundsAllWriteSites(t *
 				}
 			},
 			invoke: func(stateDir, _ string, observedAt time.Time) error {
-				restore := setGUIOwnerLockUnheldProbeFnForTest(func() (bool, error) { return true, nil })
-				defer restore()
 				if runEnsureAliveGUIOwnerUnknownEscalationAt(stateDir, &bytes.Buffer{}, 4242, 0, 0, false, observedAt) {
 					return errors.New("future repair escalated")
 				}
@@ -313,7 +315,8 @@ func TestGUIOwnerUnknownConfirmationMarkerWorker_HeldLockBoundsAllWriteSites(t *
 		},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			stateDir := ensureAliveTestStateDir(t)
+			t.Parallel()
+			stateDir := apitest.HardenedTempDir(t)
 			markerPath := filepath.Join(stateDir, guiOwnerUnknownConfirmationFileLeaf)
 			if test.prepare != nil {
 				test.prepare(t, stateDir, markerPath)

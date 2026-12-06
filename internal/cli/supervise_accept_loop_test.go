@@ -593,6 +593,7 @@ func TestAcceptLoop_ResetCounterOnSuccess(t *testing.T) {
 // reason. Tests use the production constant directly so a future
 // retune of the budget keeps the test honest.
 func TestAcceptLoop_BudgetBreakerExitsOnFlood(t *testing.T) {
+	t.Parallel()
 	deps, logPath := makeTestDeps(t)
 	transient := errors.New("kernel pool exhaustion")
 	q := make([]fakeAcceptResult, 0, maxConsecutiveAcceptErrs+5)

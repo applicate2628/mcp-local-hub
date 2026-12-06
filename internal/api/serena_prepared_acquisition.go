@@ -12,12 +12,12 @@ import (
 // package effects owner. Original tree capabilities remain retained here;
 // returned path/identity DTOs never become deletion authority.
 type preparedSerenaAcquisition struct {
-	mu                  sync.Mutex
-	inputs              SerenaPreparationInputs
-	qualifier           PreparedSerenaQualificationPort
-	generation, attempt *SerenaOwnedTree
-	roots               PreparedSerenaOwnedRoots
-	started, acquiring  bool
+	mu                                    sync.Mutex
+	inputs                                SerenaPreparationInputs
+	qualifier                             PreparedSerenaQualificationPort
+	generation, attempt                   *SerenaOwnedTree
+	roots                                 PreparedSerenaOwnedRoots
+	started, acquiring                    bool
 	generationAttempted, attemptAttempted bool
 }
 
@@ -48,8 +48,8 @@ func (a *preparedSerenaAcquisition) acquireRoots(ctx context.Context, r Prepared
 		a.roots = roots
 		a.mu.Unlock()
 	}()
-	a.generationAttempted=true
-	a.generation, err = AcquireSerenaOwnedTree(ctx, SerenaOwnedTreeRequest{Namespace: r.Namespace, PackageIdentitySHA256: key, OperationID: r.OperationID, GenerationID: r.GenerationID, Kind: "generation", Limits: r.OwnedTreeLimits})
+	a.generationAttempted = true
+	a.generation, err = acquireSerenaPreparationTree(ctx, r.AbsoluteCleanupDeadline, SerenaOwnedTreeRequest{Namespace: r.Namespace, PackageIdentitySHA256: key, OperationID: r.OperationID, GenerationID: r.GenerationID, Kind: "generation", Limits: r.OwnedTreeLimits})
 	if err != nil {
 		return roots, err
 	}
@@ -61,8 +61,8 @@ func (a *preparedSerenaAcquisition) acquireRoots(ctx context.Context, r Prepared
 	if err != nil {
 		return roots, err
 	}
-	a.attemptAttempted=true
-	a.attempt, err = AcquireSerenaOwnedTree(ctx, SerenaOwnedTreeRequest{Namespace: r.Namespace, PackageIdentitySHA256: key, OperationID: r.OperationID, GenerationID: r.GenerationID, Kind: "attempt", Limits: r.OwnedTreeLimits, survivors: []*SerenaOwnedTree{a.generation}})
+	a.attemptAttempted = true
+	a.attempt, err = acquireSerenaPreparationTree(ctx, r.AbsoluteCleanupDeadline, SerenaOwnedTreeRequest{Namespace: r.Namespace, PackageIdentitySHA256: key, OperationID: r.OperationID, GenerationID: r.GenerationID, Kind: "attempt", Limits: r.OwnedTreeLimits, survivors: []*SerenaOwnedTree{a.generation}})
 	if err != nil {
 		return roots, err
 	}
@@ -111,7 +111,7 @@ func (a *preparedSerenaAcquisition) install(ctx context.Context, r PreparedSeren
 	}
 	a.started = true
 	a.mu.Unlock()
-	installed, retErr = installPreparedSerena(ctx, a.inputs, roots)
+	installed, retErr = installPreparedSerena(ctx, a.inputs, roots, a.generation)
 	if !installed.Closure.complete(r.OperationID) {
 		return installed, retErr
 	}
@@ -160,7 +160,7 @@ func (a *preparedSerenaAcquisition) qualify(ctx context.Context, r PreparedSeren
 		}
 		return qualification, acquireErr
 	}
-	request := PreparedSerenaQualificationRequest{QualificationID: id, Request: r, Inputs: a.inputs, Roots: roots, Installation: installed, WorkDeadline: r.WorkDeadline, CleanupDeadline: r.AbsoluteCleanupDeadline, Resources: resources}
+	request := PreparedSerenaQualificationRequest{QualificationID: id, Request: r, Inputs: a.inputs, Roots: roots, Installation: installed, WorkDeadline: r.WorkDeadline, CleanupDeadline: r.AbsoluteCleanupDeadline, Resources: resources, generation: a.generation}
 	observation, qualifyErr := a.qualifier.QualifyUnpublished(ctx, request)
 	if observation == nil {
 		_, closeErr := resources.CloseUnstartedObserved(cleanupCtx)

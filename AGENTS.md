@@ -47,7 +47,7 @@ go test -tags=test_state_path_env -count=1 -timeout 5m ./internal/api/ ./interna
 
 ## Planning, evidence and terminology
 
-- For the current open-PR quality and count-reduction work, see the [audited concise work plan](.plans/2026-11/open-pr-integration-20261117.md). That plan is a snapshot of observed GitHub state; query GitHub again before any PR action.
+- For open-PR quality and count-reduction work, use the current MCPHub Orchestrarium work item as the planning source; query GitHub again before any PR action.
 - At the end of each material implementation or integration step record **what changed, what ran and passed/failed, remaining blockers, and the updated residual plan**. Do not repeat already completed checks on unchanged inputs without a distinct boundary reason.
 - Apply relevant available skills to the actual change: Git worktrees and versioning, architecture and contract review for cross-owner changes, Go testing/concurrency for relevant code, simplicity review to remove duplicate fixes. No fixed count of skills is a correctness gate.
 - Expand new abbreviations on first use in human-facing documentation. Keep formulas, identities, file paths, dates, and claims tied to explicit sources and avoid invented verification receipts.

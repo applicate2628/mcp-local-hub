@@ -122,6 +122,7 @@ func canonicalPriorRuntimeRecoveryFixture(t *testing.T, live bool) (windowsProdu
 }
 
 func TestCanonicalRuntimeRecoveryRestartsStoppedPriorAndReceivesReadiness(t *testing.T) {
+	t.Parallel()
 	for _, test := range []struct {
 		name      string
 		failReady bool
@@ -167,6 +168,7 @@ func TestCanonicalRuntimeRecoveryRestartsStoppedPriorAndReceivesReadiness(t *tes
 }
 
 func TestCanonicalRuntimeRecoveryAbsenceOnlySettlesOriginallyAbsent(t *testing.T) {
+	t.Parallel()
 	journal, _ := canonicalPriorRuntimeRecoveryFixture(t, false)
 	stateDir := apitest.HardenedTempDir(t)
 	if err := recoverWindowsCanonicalEntryPriorRuntimeWithLaunch(context.Background(), stateDir, journal, nil, nil, nil); err != nil {

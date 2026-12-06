@@ -440,10 +440,23 @@ func (a *API) reconcileSerenaIntentForSupervisorWithCapture(ctx context.Context,
 	if err = ctx.Err(); err != nil {
 		return result, nil, err
 	}
-	if err = Preflight(dynamic, ""); err != nil {
+	installOperation, scopeErr := integrationStateOperationFromContext(ctx)
+	if scopeErr != nil {
+		return result, nil, scopeErr
+	}
+	scope := scopeForPreflight("")
+	scope.integration = installOperation
+	planOpts := a.installBuildPlanOpts(InstallOpts{})
+	planOpts.integration = installOperation
+	if installOperation != nil {
+		// Exclusion and command Product remain independent original owners.
+		bypass := &InstallParsedManifestBypass{lk: supervisor}
+		scope.runtimeProduct, planOpts.runtimeProduct = bypass, bypass
+	}
+	if err = preflightWithScope(dynamic, scope); err != nil {
 		return result, nil, err
 	}
-	plan, planErr := BuildPlanWithOpts(dynamic, a.installBuildPlanOpts(InstallOpts{}))
+	plan, planErr := BuildPlanWithOpts(dynamic, planOpts)
 	if planErr != nil {
 		return result, nil, planErr
 	}
@@ -456,7 +469,7 @@ func (a *API) reconcileSerenaIntentForSupervisorWithCapture(ctx context.Context,
 	if err = phase.admitPrepared(dynamic, plan, opts, false); err != nil {
 		return result, nil, err
 	}
-	image, imageErr := RuntimeMcphubExecutable()
+	image, imageErr := resolveInstallRuntimeProductForOperation(planOpts.runtimeProduct, installOperation)
 	if imageErr != nil {
 		return result, nil, imageErr
 	}
@@ -719,6 +732,11 @@ func repairSerenaIntentFromRegistry(stateDir string, commit bool, selected ...*s
 	regPath, err := DefaultRegistryPath()
 	if err != nil {
 		return failedSerenaIntentRepairResult(fmt.Errorf("serena intent repair: resolve registry path: %w", err))
+	}
+	if selection != nil {
+		if err = validateIntegrationRepairRegistry(selection.ctx, regPath); err != nil {
+			return failedSerenaIntentRepairResult(err)
+		}
 	}
 	intentPath := joinStateFilePath(stateDir, supervisorIntentFileLeaf)
 	// The per-workspace unregister fences are co-located with the registry (the

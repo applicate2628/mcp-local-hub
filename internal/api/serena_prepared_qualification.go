@@ -17,6 +17,7 @@ type PreparedSerenaQualificationRequest struct {
 	Installation                  PreparedSerenaInstallation
 	WorkDeadline, CleanupDeadline time.Time
 	Resources                     *PreparedSerenaQualificationResources
+	generation                    *SerenaOwnedTree
 }
 type PreparedSerenaQualificationPort interface {
 	QualifyUnpublished(context.Context, PreparedSerenaQualificationRequest) (*PreparedSerenaQualificationObservation, error)
@@ -260,6 +261,9 @@ func (r PreparedSerenaQualificationRequest) validate(ctx context.Context, receiv
 	if err != nil {
 		return err
 	}
+	if r.generation == nil || r.generation.request.Kind != "generation" || r.generation.request.Namespace != r.Request.Namespace || r.generation.request.PackageIdentitySHA256 != key || r.generation.request.OperationID != r.Request.OperationID || r.generation.request.GenerationID != r.Request.GenerationID {
+		return errors.New("SERENA_UNPUBLISHED_GENERATION_UNAVAILABLE")
+	}
 	if !preparedSerenaFile(r.Roots.Generation) || !preparedSerenaFile(r.Roots.Attempt) || r.Roots.Generation.Path != filepath.Join(r.Request.Namespace, key, "generations", r.Request.GenerationID) || r.Roots.Attempt.Path != filepath.Join(r.Request.Namespace, key, "attempts", r.Request.OperationID) || !r.Installation.Closure.complete(r.Request.OperationID) || !r.Installation.Closure.RootExitKnown || r.Installation.Closure.RootExitCode != 0 || !preparedSerenaFile(r.Installation.Entrypoint) || !preparedSerenaDigest(r.Installation.InventorySHA256) {
 		return errors.New("SERENA_UNPUBLISHED_INSTALLATION_UNQUALIFIED")
 	}
@@ -280,5 +284,5 @@ func ValidateUnpublishedSerenaQualificationRequest(ctx context.Context, r Prepar
 	if err := r.validate(ctx, false); err != nil {
 		return err
 	}
-	return revalidatePreparedSerenaFile(ctx, r.Installation.Entrypoint)
+	return r.generation.revalidateFile(ctx, r.Installation.Entrypoint)
 }

@@ -111,7 +111,7 @@ func DialSupervisorIPCStatus(ctx context.Context) ([]DaemonStatus, error) {
 		ctx, cancel = context.WithTimeout(ctx, 5*time.Second)
 		defer cancel()
 	}
-	stateDir, err := DaemonStateDir()
+	stateDir, err := stateDirForIntegrationOperation(ctx)
 	if err != nil {
 		// Local setup failure (state dir unresolvable) — wrap the sentinel
 		// alongside the cause so the startup probe treats it as a local fault to
