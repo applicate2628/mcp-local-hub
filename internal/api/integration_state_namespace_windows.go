@@ -13,6 +13,9 @@ import (
 
 type windowsIntegrationStateNamespace struct {
 	parent, root                 *serenaTreeHandle
+	publisherImage               *serenaTreeHandle
+	publisherFile                PreparedSerenaFile
+	publisherCloseErr            error
 	parentIdentity, rootIdentity SerenaTreeObject
 	principal                    string
 	principalProof               *process.SIDFormatObservation
@@ -33,6 +36,9 @@ func acquireIntegrationStateNamespacePlatform(ctx context.Context, source *Integ
 	}
 	if principal == "" || proof == nil || proof.Validate(principal) != nil || preparedSerenaHash([]byte(principal)) != source.publisher.Snapshot().Native.PrincipalSIDSHA256 {
 		return result, errors.New("INTEGRATION_STATE_PRINCIPAL_UNQUALIFIED")
+	}
+	if err := w.holdPublisherImage(ctx, source.publisher.qualification.file); err != nil {
+		return result, err
 	}
 	canonical, resolution, err := ResolveDaemonStateDirObserved(ctx)
 	if err != nil {
@@ -91,6 +97,66 @@ func acquireIntegrationStateNamespacePlatform(ctx context.Context, source *Integ
 	return result, nil
 }
 
+// The duplicate keeps the original file object open with read-only sharing,
+// even after the strict pathname walk releases its own leaf and final parent.
+func (w *windowsIntegrationStateNamespace) holdPublisherImage(ctx context.Context, expected PreparedSerenaFile) error {
+	err := withPreparedSerenaPath(ctx, expected.Path, false, func(leaf windows.Handle) error {
+		var retained windows.Handle
+		if err := windows.DuplicateHandle(windows.CurrentProcess(), leaf, windows.CurrentProcess(), &retained, 0, false, windows.DUPLICATE_SAME_ACCESS); err != nil {
+			return err
+		}
+		// Install the original before a byte read or comparison can fail.
+		w.publisherImage = &serenaTreeHandle{handle: retained}
+		actual, _, err := qualifyPreparedSerenaHandle(ctx, expected.Path, 64<<20, false, retained)
+		if err != nil {
+			return err
+		}
+		if actual != expected {
+			return errors.New("SERENA_PREPARED_FILE_IDENTITY_DRIFT")
+		}
+		w.publisherFile = expected
+		return ctx.Err()
+	})
+	return w.receivePublisherPathError(err)
+}
+
+func (w *windowsIntegrationStateNamespace) receivePublisherPathError(err error) error {
+	var closeErr *preparedSerenaFileCloseError
+	if errors.As(err, &closeErr) {
+		// Preserve the original errors, including each unsettled handle.
+		w.publisherCloseErr = errors.Join(w.publisherCloseErr, err)
+	}
+	return err
+}
+
+func (w *windowsIntegrationStateNamespace) validatePublisherImage(ctx context.Context) error {
+	if w.publisherCloseErr != nil {
+		return w.publisherCloseErr
+	}
+	if w.publisherImage == nil || w.publisherImage.close.Attempted {
+		return errors.New("INTEGRATION_STATE_PUBLISHER_IMAGE_UNAVAILABLE")
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	check := func(handle windows.Handle) error {
+		current, err := serenaTreeHandleIdentity(handle, nil)
+		if err != nil {
+			return err
+		}
+		if current.Directory || current.Device != w.publisherFile.Device || current.FileID != w.publisherFile.FileID {
+			return errors.New("INTEGRATION_STATE_PUBLISHER_IMAGE_DRIFT")
+		}
+		return ctx.Err()
+	}
+	if err := check(w.publisherImage.handle); err != nil {
+		return err
+	}
+	// Reopen every component with the original access and sharing rules.
+	// The retained leaf excludes writers and deleters throughout the borrow.
+	return w.receivePublisherPathError(withPreparedSerenaPath(ctx, w.publisherFile.Path, false, check))
+}
+
 func (w *windowsIntegrationStateNamespace) validate(ctx context.Context) error {
 	if w == nil || ctx == nil || w.parent == nil || w.root == nil || w.parent.close.Attempted || w.root.close.Attempted || w.bootstrap == nil || !w.bootstrap.finalized || !w.bootstrap.view.OwnedResourcesComplete || !w.bootstrap.view.BorrowedResourcesComplete || w.principalProof == nil {
 		return errors.New("INTEGRATION_STATE_NATIVE_SOURCE_UNAVAILABLE")
@@ -112,7 +178,7 @@ func (w *windowsIntegrationStateNamespace) validate(ctx context.Context) error {
 	if !sameSerenaNamespaceID(parent, w.parentIdentity) || !sameSerenaNamespaceID(root, w.rootIdentity) {
 		return errors.New("INTEGRATION_STATE_NATIVE_IDENTITY_DRIFT")
 	}
-	return nil
+	return w.validatePublisherImage(ctx)
 }
 
 func (w *windowsIntegrationStateNamespace) identities() (SerenaTreeObject, SerenaTreeObject) {
@@ -127,7 +193,8 @@ func (w *windowsIntegrationStateNamespace) close() (err error) {
 	if w == nil {
 		return errors.New("INTEGRATION_STATE_NATIVE_SOURCE_UNAVAILABLE")
 	}
-	for _, handle := range []*serenaTreeHandle{w.root, w.parent} {
+	err = w.publisherCloseErr
+	for _, handle := range []*serenaTreeHandle{w.root, w.parent, w.publisherImage} {
 		if handle != nil {
 			closed, closeErr := handle.closeOnce()
 			err = errors.Join(err, closeErr)

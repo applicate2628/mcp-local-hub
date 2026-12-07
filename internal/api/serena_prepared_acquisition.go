@@ -166,7 +166,11 @@ func (a *preparedSerenaAcquisition) qualify(ctx context.Context, r PreparedSeren
 		_, closeErr := resources.CloseUnstartedObserved(cleanupCtx)
 		return qualification, errors.Join(qualifyErr, closeErr, errors.New("SERENA_UNPUBLISHED_OBSERVATION_MISSING"))
 	}
-	qualification.Closure = observation.closure
+	// Failed qualification can still settle the resources issued for this request.
+	if observation.request.Resources == resources && observation.request.Request == r && observation.request.QualificationID == id {
+		qualification.Closure = observation.closure
+		qualification.observation = observation
+	}
 	if err := observation.Validate(cleanupCtx, request); err != nil {
 		return qualification, errors.Join(qualifyErr, err)
 	}
@@ -178,6 +182,5 @@ func (a *preparedSerenaAcquisition) qualify(ctx context.Context, r PreparedSeren
 	qualification.RuntimeProtocolQualified = true
 	qualification.IndependentOfAttemptRoots = observation.resourceClose.tree.Complete()
 	qualification.FinalEnvironmentInventorySHA256 = inventory.SHA256
-	qualification.observation = observation
 	return qualification, qualifyErr
 }

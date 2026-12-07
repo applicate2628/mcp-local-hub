@@ -84,7 +84,8 @@ func (p *PreparedSerenaPublicationOwner) ReceivePreparationClose(ctx context.Con
 	return nil
 }
 func (p *PreparedSerenaPublicationOwner) readyWritten(ctx context.Context, operation string, writer *StateFilePublicationObservation, reader *StateFileReadObservation, raw []byte) error {
-	if p == nil || !writer.Complete() || reader == nil || writer.SHA256() != preparedSerenaHash(raw) || reader.Validate(ctx, writer.path, 1048576, raw, writer.SHA256()) != nil {
+	// The writer reads back exactly its content length. Independent Ready reads use the record-wide limit.
+	if p == nil || !writer.Complete() || reader == nil || reader != writer.readback || len(raw) > 1<<20 || writer.SHA256() != preparedSerenaHash(raw) || reader.Validate(ctx, writer.path, int64(len(raw)), raw, writer.SHA256()) != nil {
 		return errors.New("SERENA_PREPARED_PUBLICATION_WRITER_UNSETTLED")
 	}
 	p.mu.Lock()

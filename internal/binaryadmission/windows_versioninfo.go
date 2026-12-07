@@ -71,13 +71,19 @@ func readWindowsBuildIdentityAt(r io.ReaderAt, size int64) (windowsBuildIdentity
 	return parseWindowsBuildIdentity(resource)
 }
 
+// A failed original read leaves the role unknown even for a legacy prior
+// whose successfully read bytes need not contain recognized VERSIONINFO.
+type windowsVersionResourceReadError struct{ error }
+
+func (e windowsVersionResourceReadError) Unwrap() error { return e.error }
+
 func readWindowsVersionResource(r io.ReaderAt, size int64) ([]byte, error) {
 	if r == nil || size < 64 {
 		return nil, fmt.Errorf("truncated DOS header")
 	}
 	var dos [64]byte
 	if _, err := r.ReadAt(dos[:], 0); err != nil {
-		return nil, fmt.Errorf("read DOS header: %w", err)
+		return nil, fmt.Errorf("read DOS header: %w", windowsVersionResourceReadError{err})
 	}
 	if string(dos[:2]) != "MZ" {
 		return nil, fmt.Errorf("missing MZ signature")
@@ -88,7 +94,7 @@ func readWindowsVersionResource(r io.ReaderAt, size int64) ([]byte, error) {
 	}
 	var coff [24]byte
 	if _, err := r.ReadAt(coff[:], peOffset); err != nil {
-		return nil, fmt.Errorf("read PE/COFF header: %w", err)
+		return nil, fmt.Errorf("read PE/COFF header: %w", windowsVersionResourceReadError{err})
 	}
 	if string(coff[:4]) != "PE\x00\x00" {
 		return nil, fmt.Errorf("missing PE signature")
@@ -108,7 +114,7 @@ func readWindowsVersionResource(r io.ReaderAt, size int64) ([]byte, error) {
 	}
 	header := make([]byte, headerBytes)
 	if _, err := r.ReadAt(header, headerOffset); err != nil {
-		return nil, fmt.Errorf("read optional/section headers: %w", err)
+		return nil, fmt.Errorf("read optional/section headers: %w", windowsVersionResourceReadError{err})
 	}
 	optional := header[:optionalSize]
 	magic := binary.LittleEndian.Uint16(optional[:2])
@@ -145,7 +151,7 @@ func readWindowsVersionResource(r io.ReaderAt, size int64) ([]byte, error) {
 	}
 	resource := make([]byte, resourceSize)
 	if _, err := r.ReadAt(resource, resourceOffset); err != nil {
-		return nil, fmt.Errorf("read PE resource directory: %w", err)
+		return nil, fmt.Errorf("read PE resource directory: %w", windowsVersionResourceReadError{err})
 	}
 	typeEntry, err := findSingleResourceEntry(resource, 0, windowsPEResourceTypeVersion)
 	if err != nil {
@@ -186,7 +192,7 @@ func readWindowsVersionResource(r io.ReaderAt, size int64) ([]byte, error) {
 	}
 	payload := make([]byte, payloadSize)
 	if _, err := r.ReadAt(payload, payloadOffset); err != nil {
-		return nil, fmt.Errorf("read RT_VERSION payload: %w", err)
+		return nil, fmt.Errorf("read RT_VERSION payload: %w", windowsVersionResourceReadError{err})
 	}
 	return payload, nil
 }

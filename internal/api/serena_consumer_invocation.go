@@ -214,7 +214,7 @@ func (o *PreparedSerenaRuntimeOwner) AcquireConsumerInvocation(ctx context.Conte
 	scope.io.intentNamespace = scope.intentNamespace
 	scope.io.intentRequestSHA256 = sha
 	scope.publishedAttempted = true
-	scope.published, err = AcquireSerenaPublishedGenerationObserved(ctx, scope.record, scope.selectedContext.limits)
+	scope.published, err = acquireSerenaPublishedGenerationObserved(ctx, scope.record, scope.selectedContext.limits, integration)
 	if err != nil {
 		return scope, err
 	}
