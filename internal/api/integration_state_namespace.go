@@ -46,24 +46,25 @@ type integrationStateNamespacePlatform interface {
 	close() error
 }
 
-// IntegrationStateNamespaceObservation owns only its original directory
-// observations/handles. It is distinct from the canonical Known Folder issuer.
+// IntegrationStateNamespaceObservation owns its original namespace directories
+// and qualified publisher image. It is distinct from the canonical Known Folder issuer.
 type IntegrationStateNamespaceObservation struct {
-	mu                sync.Mutex
-	publisher         *IntegrationPublisherImageObservation
-	request           IntegrationStateNamespaceRequest
-	root              string
-	deadline          time.Time
-	platform          integrationStateNamespacePlatform
-	namespaceSHA      string
-	acquired          bool
-	api               *API
-	borrows           int
-	closeRequested    bool
-	closeProof        *IntegrationStateNamespaceCloseObservation
-	preparationInputs []*integrationPreparationInputsCustody
-	preparationOwners []*integrationPreparationOwnerCustody
-	consumers         []*PreparedSerenaConsumerInvocation
+	mu                      sync.Mutex
+	publisher               *IntegrationPublisherImageObservation
+	request                 IntegrationStateNamespaceRequest
+	root                    string
+	deadline                time.Time
+	platform                integrationStateNamespacePlatform
+	namespaceSHA            string
+	acquired                bool
+	api                     *API
+	borrows                 int
+	closeRequested          bool
+	closeProof              *IntegrationStateNamespaceCloseObservation
+	preparationInputs       []*integrationPreparationInputsCustody
+	preparationOwners       []*integrationPreparationOwnerCustody
+	consumers               []*PreparedSerenaConsumerInvocation
+	unsettledPublishedReads []*SerenaPublishedGenerationObservation
 }
 
 // These retain the actual issuers even when preparation returns before the API
@@ -113,6 +114,17 @@ func (o *IntegrationStateNamespaceObservation) receivePreparationConstructor(ent
 // Inspect the original cached receipts. Never retry closes, reopen a path,
 // resample a deadline, or turn an UNKNOWN receipt into a closed observation.
 func (o *IntegrationStateNamespaceObservation) preparationCustodyClosedLocked() bool {
+	for _, read := range o.unsettledPublishedReads {
+		if read == nil || read.integration != o {
+			return false
+		}
+		read.mu.Lock()
+		proof := read.closed
+		read.mu.Unlock()
+		if proof.Validate(read) != nil {
+			return false
+		}
+	}
 	for _, entry := range o.preparationInputs {
 		if entry == nil || !entry.returned {
 			return false
@@ -192,7 +204,7 @@ func AcquireIntegrationStateNamespaceObserved(ctx context.Context, publisher *In
 	if !finite {
 		return nil, errors.New("INTEGRATION_STATE_NAMESPACE_DEADLINE_REQUIRED")
 	}
-	if err := publisher.Validate(ctx); err != nil {
+	if err := publisher.validateSource(ctx); err != nil {
 		return nil, err
 	}
 	if publisher.Purpose() != buildinfo.PublisherPurposeIntegration {
@@ -236,7 +248,7 @@ func (o *IntegrationStateNamespaceObservation) validateLocked(ctx context.Contex
 	if !finite || deadline.After(o.deadline) || !time.Now().Before(o.deadline) {
 		return errors.New("INTEGRATION_STATE_NAMESPACE_DEADLINE_RENEWED")
 	}
-	if err := o.publisher.Validate(ctx); err != nil {
+	if err := o.publisher.validateSource(ctx); err != nil {
 		return err
 	}
 	if o.publisher.Purpose() != buildinfo.PublisherPurposeIntegration || o.publisher.Snapshot().Native.PrincipalSIDSHA256 != o.platform.principalSHA256() {

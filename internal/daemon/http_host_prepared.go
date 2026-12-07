@@ -1,9 +1,11 @@
 package daemon
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"os/exec"
@@ -226,6 +228,7 @@ type httpHostPreparedStream struct {
 	started bool
 	done    chan struct{}
 	bytes   atomic.Int64
+	prefix  []byte
 	eof     atomic.Bool
 	err     error
 }
@@ -289,6 +292,60 @@ func (h *HTTPHost) ReceiveQualificationProtocol(ctx context.Context, observation
 	return nil
 }
 
+const preparedHostDiagnosticPrefixLimit = 16 << 10
+
+// HTTPHostPreparedDiagnosticStream preserves an original stream prefix and its
+// full native byte count. The bytes can contain private child output.
+type HTTPHostPreparedDiagnosticStream struct {
+	Prefix []byte
+	Bytes  int64
+}
+
+func (s HTTPHostPreparedDiagnosticStream) Truncated() bool {
+	return s.Bytes > int64(len(s.Prefix))
+}
+
+// HTTPHostPreparedEarlyExitError reports the original wait without placing
+// child output into ordinary errors or JSON. Diagnostics confer no readiness.
+type HTTPHostPreparedEarlyExitError struct {
+	wait           process.OriginalRootWait
+	stdout, stderr HTTPHostPreparedDiagnosticStream
+	streamsClosed  bool
+}
+
+func (e *HTTPHostPreparedEarlyExitError) Error() string {
+	if e.wait.Known {
+		return fmt.Sprintf("original prepared subprocess exit code %d (settled stream capture: %t)", e.wait.ExitCode, e.streamsClosed)
+	}
+	return fmt.Sprintf("original prepared subprocess exit code unavailable (settled stream capture: %t)", e.streamsClosed)
+}
+
+// GoString keeps Go-syntax formatting from expanding the private stream bytes.
+func (e *HTTPHostPreparedEarlyExitError) GoString() string { return e.Error() }
+
+// OriginalDiagnostic returns private copies only after both original streams
+// and the native process handles closed. A known wait can precede that proof.
+func (e *HTTPHostPreparedEarlyExitError) OriginalDiagnostic() (process.OriginalRootWait, HTTPHostPreparedDiagnosticStream, HTTPHostPreparedDiagnosticStream, bool) {
+	stdout, stderr := e.stdout, e.stderr
+	stdout.Prefix = bytes.Clone(stdout.Prefix)
+	stderr.Prefix = bytes.Clone(stderr.Prefix)
+	return e.wait, stdout, stderr, e.streamsClosed
+}
+
+func (p *httpHostPreparedState) earlyExitDiagnostic(terminal HTTPHostTerminalReceipt) *HTTPHostPreparedEarlyExitError {
+	// Only the childExited case requests this diagnostic. That notification
+	// follows WaitOriginal, even if the cleanup deadline subsequently expired.
+	e := &HTTPHostPreparedEarlyExitError{wait: p.rootWait}
+	streams := terminal.IOSettlement
+	if terminal.NativeSettlement.Complete() && streams.Stdout.WorkerStarted && streams.Stderr.WorkerStarted &&
+		streams.Complete() && terminal.LogClosed && terminal.LogCloseError == nil {
+		e.stdout = HTTPHostPreparedDiagnosticStream{Prefix: p.out.prefix, Bytes: streams.Stdout.Bytes}
+		e.stderr = HTTPHostPreparedDiagnosticStream{Prefix: p.stderr.prefix, Bytes: streams.Stderr.Bytes}
+		e.streamsClosed = true
+	}
+	return e
+}
+
 func preparedHostStream(reader *httpHostPreparedSlot, writer io.Writer, state *httpHostPreparedStream) {
 	state.started = true
 	state.done = make(chan struct{})
@@ -297,6 +354,9 @@ func preparedHostStream(reader *httpHostPreparedSlot, writer io.Writer, state *h
 		for {
 			n, err := reader.file.Read(buf)
 			if n > 0 {
+				if remaining := preparedHostDiagnosticPrefixLimit - len(state.prefix); remaining > 0 {
+					state.prefix = append(state.prefix, buf[:min(remaining, n)]...)
+				}
 				written, writeErr := writer.Write(buf[:n])
 				state.bytes.Add(int64(written))
 				if writeErr != nil {
@@ -365,6 +425,9 @@ func (h *HTTPHost) StartObserved(ctx context.Context) (receipt HTTPHostStartRece
 			cleanup, cancel := context.WithDeadline(context.Background(), h.cfg.PreparedStartupCleanupDeadline)
 			defer cancel()
 			terminal, cleanupErr := h.StopObserved(cleanup)
+			if errors.Is(err, errPreparedChildExitedBeforeListener) {
+				err = errors.Join(err, p.earlyExitDiagnostic(terminal))
+			}
 			err = errors.Join(err, cleanupErr, terminal.Error)
 			receipt.Error = err
 		}

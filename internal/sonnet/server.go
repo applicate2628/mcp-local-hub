@@ -1187,7 +1187,7 @@ func cleanOutputFolder(folder string) bool {
 	if len(folder) >= 2 && folder[1] == ':' {
 		return false
 	}
-	if folder == "" || filepath.IsAbs(folder) || filepath.VolumeName(folder) != "" || strings.HasPrefix(folder, `\\`) || strings.ContainsAny(folder, "$%{}") || strings.Contains(folder, "//") || strings.Contains(folder, `\\`) {
+	if folder == "" || filepath.IsAbs(folder) || filepath.VolumeName(folder) != "" || strings.HasPrefix(folder, `\`) || strings.HasPrefix(folder, "/") || strings.ContainsAny(folder, "$%{}") || strings.Contains(folder, "//") || strings.Contains(folder, `\\`) {
 		return false
 	}
 	for _, part := range strings.FieldsFunc(folder, func(r rune) bool { return r == '/' || r == '\\' }) {

@@ -89,6 +89,8 @@ func (h *HTTPHost) ReleaseOriginalEndpointObserved(ctx context.Context) (*HTTPHo
 	})
 	return p.endpointRelease, p.endpointRelease.view.Error
 }
+var errPreparedChildExitedBeforeListener = errors.New("subprocess exited before original listener ready")
+
 func (h *HTTPHost) waitForPreparedOriginalListener(ctx context.Context, p *httpHostPreparedState, start *HTTPHostStartReceipt) error {
 	end := time.Now().Add(h.cfg.HealthTimeout)
 	if deadline, ok := ctx.Deadline(); ok && deadline.Before(end) {
@@ -127,7 +129,7 @@ func (h *HTTPHost) waitForPreparedOriginalListener(ctx context.Context, p *httpH
 			return errors.Join(err, work.Err())
 		case <-h.childExited:
 			timer.Stop()
-			return errors.Join(err, errors.New("subprocess exited before original listener ready"))
+			return errors.Join(err, errPreparedChildExitedBeforeListener)
 		case <-timer.C:
 		}
 		if !time.Now().Before(end) {

@@ -134,7 +134,10 @@ if (-not [string]::IsNullOrEmpty($SourceSnapshotPath)) {
     $SourceSnapshotPath = [IO.Path]::GetFullPath($SourceSnapshotPath)
     $sourcePrefix = [IO.Path]::GetFullPath($PSScriptRoot).TrimEnd([IO.Path]::DirectorySeparatorChar) + [IO.Path]::DirectorySeparatorChar
     $outputAbsolute = [IO.Path]::GetFullPath($outDir)
-    if ($outputAbsolute.StartsWith($sourcePrefix, [StringComparison]::OrdinalIgnoreCase) -or $outputAbsolute.TrimEnd([IO.Path]::DirectorySeparatorChar) -ceq $sourcePrefix.TrimEnd([IO.Path]::DirectorySeparatorChar)) {
+    if ($outputAbsolute.StartsWith($sourcePrefix, [StringComparison]::OrdinalIgnoreCase) -or
+        $outputAbsolute.TrimEnd([IO.Path]::DirectorySeparatorChar).Equals(
+            $sourcePrefix.TrimEnd([IO.Path]::DirectorySeparatorChar),
+            [StringComparison]::OrdinalIgnoreCase)) {
         throw "PUBLISHER_SOURCE_TABLE_INVALID: output must be outside Source"
     }
     $publisherSource = Get-VerifiedPublisherSourceInput
