@@ -17,6 +17,7 @@ type SerenaPublishedGenerationObservation struct {
 	recordSHA256       string
 	deadline           time.Time
 	platform           serenaTreePlatform
+	integration        *IntegrationStateNamespaceObservation
 	rootPath           string
 	entered            int
 	sealed, finalizing bool
@@ -33,6 +34,10 @@ type SerenaPublishedGenerationCloseObservation struct {
 }
 
 func AcquireSerenaPublishedGenerationObserved(ctx context.Context, record PreparedSerenaRuntimeRecord, limits SerenaTreeLimits) (*SerenaPublishedGenerationObservation, error) {
+	return acquireSerenaPublishedGenerationObserved(ctx, record, limits, nil)
+}
+
+func acquireSerenaPublishedGenerationObserved(ctx context.Context, record PreparedSerenaRuntimeRecord, limits SerenaTreeLimits, integration *IntegrationStateNamespaceObservation) (*SerenaPublishedGenerationObservation, error) {
 	if ctx == nil || ctx.Err() != nil || !limits.valid() || !preparedSerenaID(record.OperationID) || !preparedSerenaID(record.GenerationID) {
 		return nil, errors.New("SERENA_PUBLISHED_READ_INPUT_INVALID")
 	}
@@ -43,18 +48,33 @@ func AcquireSerenaPublishedGenerationObserved(ctx context.Context, record Prepar
 	if _, err = record.Binding(raw); err != nil {
 		return nil, err
 	}
-	namespace, resolver, err := ResolveDaemonStateDirObserved(ctx)
-	if err != nil {
-		return nil, err
+	var namespace string
+	if integration == nil {
+		if err := rejectIntegrationStateContext(ctx); err != nil {
+			return nil, err
+		}
+		var resolver *StateDirResolutionObservation
+		namespace, resolver, err = ResolveDaemonStateDirObserved(ctx)
+		if err == nil {
+			err = resolver.Validate(ctx, namespace)
+		}
+	} else {
+		if err := integration.validateOperationContext(ctx); err != nil {
+			return nil, err
+		}
+		if record.SourceSHA256 != integration.publisher.SourceEpoch() {
+			return nil, errors.New("INTEGRATION_STATE_PUBLISHED_GENERATION_SOURCE_DRIFT")
+		}
+		namespace, err = integration.StateDir(ctx)
 	}
-	if err = resolver.Validate(ctx, namespace); err != nil {
+	if err != nil {
 		return nil, err
 	}
 	deadline, finite := ctx.Deadline()
 	if !finite {
 		return nil, errors.New("SERENA_PUBLISHED_READ_DEADLINE_REQUIRED")
 	}
-	o := &SerenaPublishedGenerationObservation{record: record, recordSHA256: preparedSerenaHash(raw), deadline: deadline, rootPath: filepath.Join(namespace, record.RequestIdentitySHA256, "generations", record.GenerationID)}
+	o := &SerenaPublishedGenerationObservation{record: record, recordSHA256: preparedSerenaHash(raw), deadline: deadline, integration: integration, rootPath: filepath.Join(namespace, record.RequestIdentitySHA256, "generations", record.GenerationID)}
 	r := SerenaOwnedTreeRequest{Namespace: namespace, PackageIdentitySHA256: record.RequestIdentitySHA256, OperationID: record.OperationID, GenerationID: record.GenerationID, Kind: "generation", Limits: limits}
 	o.platform, err = acquireSerenaPublishedGenerationPlatform(ctx, r)
 	o.primary = err
@@ -63,6 +83,11 @@ func AcquireSerenaPublishedGenerationObserved(ctx context.Context, record Prepar
 func (o *SerenaPublishedGenerationObservation) enter(ctx context.Context) error {
 	if o == nil || ctx == nil || ctx.Err() != nil {
 		return errors.New("SERENA_PUBLISHED_READ_CONTEXT_INVALID")
+	}
+	if o.integration != nil {
+		if err := o.integration.validateOperationContext(ctx); err != nil {
+			return err
+		}
 	}
 	o.mu.Lock()
 	defer o.mu.Unlock()
@@ -123,6 +148,21 @@ func (o *SerenaPublishedGenerationObservation) ValidatePublished(ctx context.Con
 	}
 	return errors.New("SERENA_PUBLISHED_ENTRYPOINT_ABSENT")
 }
+
+// The post-preparation record check owns this short-lived read. Its namespace
+// must retain an uncertain original even after the enclosing API borrow ends.
+func (o *SerenaPublishedGenerationObservation) closeAfterRecordValidation() error {
+	proof, closeErr := o.CloseObserved()
+	err := errors.Join(closeErr, proof.Validate(o))
+	if err != nil && o != nil && o.integration != nil {
+		namespace := o.integration
+		namespace.mu.Lock()
+		namespace.unsettledPublishedReads = append(namespace.unsettledPublishedReads, o)
+		namespace.mu.Unlock()
+	}
+	return err
+}
+
 func (o *SerenaPublishedGenerationObservation) finalize() {
 	var view SerenaTreeClose
 	var err error

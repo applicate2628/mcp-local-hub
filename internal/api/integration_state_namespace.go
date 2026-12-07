@@ -49,21 +49,22 @@ type integrationStateNamespacePlatform interface {
 // IntegrationStateNamespaceObservation owns its original namespace directories
 // and qualified publisher image. It is distinct from the canonical Known Folder issuer.
 type IntegrationStateNamespaceObservation struct {
-	mu                sync.Mutex
-	publisher         *IntegrationPublisherImageObservation
-	request           IntegrationStateNamespaceRequest
-	root              string
-	deadline          time.Time
-	platform          integrationStateNamespacePlatform
-	namespaceSHA      string
-	acquired          bool
-	api               *API
-	borrows           int
-	closeRequested    bool
-	closeProof        *IntegrationStateNamespaceCloseObservation
-	preparationInputs []*integrationPreparationInputsCustody
-	preparationOwners []*integrationPreparationOwnerCustody
-	consumers         []*PreparedSerenaConsumerInvocation
+	mu                      sync.Mutex
+	publisher               *IntegrationPublisherImageObservation
+	request                 IntegrationStateNamespaceRequest
+	root                    string
+	deadline                time.Time
+	platform                integrationStateNamespacePlatform
+	namespaceSHA            string
+	acquired                bool
+	api                     *API
+	borrows                 int
+	closeRequested          bool
+	closeProof              *IntegrationStateNamespaceCloseObservation
+	preparationInputs       []*integrationPreparationInputsCustody
+	preparationOwners       []*integrationPreparationOwnerCustody
+	consumers               []*PreparedSerenaConsumerInvocation
+	unsettledPublishedReads []*SerenaPublishedGenerationObservation
 }
 
 // These retain the actual issuers even when preparation returns before the API
@@ -113,6 +114,17 @@ func (o *IntegrationStateNamespaceObservation) receivePreparationConstructor(ent
 // Inspect the original cached receipts. Never retry closes, reopen a path,
 // resample a deadline, or turn an UNKNOWN receipt into a closed observation.
 func (o *IntegrationStateNamespaceObservation) preparationCustodyClosedLocked() bool {
+	for _, read := range o.unsettledPublishedReads {
+		if read == nil || read.integration != o {
+			return false
+		}
+		read.mu.Lock()
+		proof := read.closed
+		read.mu.Unlock()
+		if proof.Validate(read) != nil {
+			return false
+		}
+	}
 	for _, entry := range o.preparationInputs {
 		if entry == nil || !entry.returned {
 			return false
