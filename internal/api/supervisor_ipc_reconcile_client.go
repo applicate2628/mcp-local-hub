@@ -128,7 +128,7 @@ func dialSupervisorIPCReconcile(ctx context.Context, apply bool, target *Reconci
 		ctx, cancel = context.WithTimeout(ctx, timeout)
 		defer cancel()
 	}
-	stateDir, err := DaemonStateDir()
+	stateDir, err := stateDirForIntegrationOperation(ctx)
 	if err != nil {
 		return ReconcileResponse{}, fmt.Errorf("supervisor IPC reconcile: resolve state dir: %w", err)
 	}

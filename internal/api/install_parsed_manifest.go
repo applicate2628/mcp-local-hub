@@ -233,6 +233,17 @@ func (a *API) InstallParsedManifest(ctx context.Context, m *config.ServerManifes
 		return "", err
 	}
 
+	operationContext, releaseIntegration, integrationErr := a.integrationStateOperation(ctx)
+	if integrationErr != nil {
+		return "", integrationErr
+	}
+	defer func() { err = errors.Join(err, releaseIntegration()) }()
+	ctx = operationContext
+	operation, integrationErr := integrationStateOperationFromContext(ctx)
+	if integrationErr != nil {
+		return "", integrationErr
+	}
+
 	// 1a. Preflight: check-only gate shared with the legacy install paths.
 	// Before the pre-flight intent write and before any mutation, so a missing
 	// command or unresolved secret: ref fails fast.
@@ -242,6 +253,7 @@ func (a *API) InstallParsedManifest(ctx context.Context, m *config.ServerManifes
 	}
 	scope := scopeForPreflight("")
 	scope.runtimeProduct = runtimeProduct
+	scope.integration = operation
 	if err := preflightWithScope(m, scope); err != nil {
 		return "", fmt.Errorf("preflight: %w", err)
 	}
@@ -249,6 +261,7 @@ func (a *API) InstallParsedManifest(ctx context.Context, m *config.ServerManifes
 		ClientsInclude: opts.ClientsInclude, IncludeAllClients: opts.IncludeAllClients,
 	})
 	planOpts.runtimeProduct = runtimeProduct
+	planOpts.integration = operation
 
 	// 1b. Dry-run short-circuit — runs BEFORE the state-dir resolve, the
 	// intent flock, and the read-merge. A dry run must print the plan and make
@@ -336,7 +349,10 @@ func (a *API) InstallParsedManifest(ctx context.Context, m *config.ServerManifes
 		}
 	}
 	if IsSerenaServer(m.Name) && len(opts.Workspaces) > 0 {
-		live := filterExistingWorkspaceRows(m.Name, opts.Workspaces, w)
+		live, filterErr := filterExistingWorkspaceRowsForOperation(operation, m.Name, opts.Workspaces, w)
+		if filterErr != nil {
+			return "", filterErr
+		}
 		opts.Workspaces = live
 		if len(live) > 0 {
 			if err := selected.admitPrepared(m, plan, selected.opts, false); err != nil {
@@ -361,8 +377,8 @@ func (a *API) InstallParsedManifest(ctx context.Context, m *config.ServerManifes
 				ctx = bounded
 				operationID = request.OperationID
 			}
-			preparedPlan = &Plan{serenaPreparedBinding: &binding, serenaPreparedRecord: &record, runtimeProduct: runtimeProduct}
-			image, imageErr := resolveInstallRuntimeProduct(runtimeProduct)
+			preparedPlan = &Plan{serenaPreparedBinding: &binding, serenaPreparedRecord: &record, runtimeProduct: runtimeProduct, integration: operation}
+			image, imageErr := resolveInstallRuntimeProductForOperation(runtimeProduct, operation)
 			if imageErr != nil {
 				return "", imageErr
 			}
@@ -404,6 +420,8 @@ func (a *API) InstallParsedManifest(ctx context.Context, m *config.ServerManifes
 	stateDir := ""
 	if invocation != nil {
 		stateDir = invocation.io.Root
+	} else if operation != nil {
+		stateDir, err = operation.namespace.StateDir(ctx)
 	} else {
 		stateDir, err = DaemonStateDir()
 	}
@@ -573,15 +591,15 @@ func (a *API) InstallParsedManifest(ctx context.Context, m *config.ServerManifes
 				// Verified bypass: the caller holds this gate's exact lock. Emit the
 				// info audit row (mirrors emitSpecBearingInstallRefusedEvent) and skip
 				// the probe so the spec-bearing write proceeds.
-				emitSpecBearingInstallAllowedUnderLockEvent(m.Name, gateLockPath)
+				emitSpecBearingInstallAllowedUnderLockEventInStateDir(stateDir, m.Name, gateLockPath)
 			} else {
 				running, pid, probeErr := SupervisorRunningUnderStateDir(stateDir)
 				switch {
 				case probeErr != nil:
-					emitSpecBearingInstallRefusedEvent(m.Name, "supervisor-liveness-undeterminable", 0)
+					emitSpecBearingInstallRefusedEventInStateDir(stateDir, m.Name, "supervisor-liveness-undeterminable", 0)
 					return "", fmt.Errorf("InstallParsedManifest: refusing to write spec-bearing serena dynamic-pool descriptors (runtime_spec) for %q: could not determine whether a supervisor is running (%v) — failing closed to avoid split-brain with an older supervisor whose intent watcher uses DisallowUnknownFields. Stop any running supervisor and resolve the probe error, then re-run the install (design §7.1)", m.Name, probeErr)
 				case running:
-					emitSpecBearingInstallRefusedEvent(m.Name, "supervisor-running", pid)
+					emitSpecBearingInstallRefusedEventInStateDir(stateDir, m.Name, "supervisor-running", pid)
 					pidNote := ""
 					if pid > 0 {
 						pidNote = fmt.Sprintf(" (pid %d)", pid)
@@ -685,7 +703,11 @@ func (a *API) InstallParsedManifest(ctx context.Context, m *config.ServerManifes
 		}
 		committed = true
 		if len(removedSupervisorTargetsAfterInstall) > 0 {
-			nudgeResult := nudgeSupervisorReconcileAfterRemovedTargets(context.Background())
+			nudgeContext := context.Background()
+			if operation != nil {
+				nudgeContext = ctx
+			}
+			nudgeResult := nudgeSupervisorReconcileAfterRemovedTargets(nudgeContext)
 			killRemovedSupervisorTargetsAfterGlobalInstall(
 				removedSupervisorTargetsAfterInstall,
 				removedSupervisorPIDByTask,
@@ -1432,7 +1454,7 @@ func nudgeSupervisorReconcileAfterGlobalInstall(ctx context.Context, w io.Writer
 }
 
 func nudgeSupervisorReconcileAfterRemovedTargets(ctx context.Context) supervisorReconcileNudgeResult {
-	return demoteIPCUnavailableWhenOwnerAlive(nudgeSupervisorReconcileApply(ctx))
+	return demoteIPCUnavailableWhenOwnerAliveWithContext(ctx, nudgeSupervisorReconcileApply(ctx))
 }
 
 // demoteIPCUnavailableWhenOwnerAlive guards the removed-target force-kill path
@@ -1455,10 +1477,14 @@ func nudgeSupervisorReconcileAfterRemovedTargets(ctx context.Context) supervisor
 // removed-target / uninstall path is terminating a daemon, not bringing a fresh
 // descriptor online, so there is no owner to start here.
 func demoteIPCUnavailableWhenOwnerAlive(result supervisorReconcileNudgeResult) supervisorReconcileNudgeResult {
+	return demoteIPCUnavailableWhenOwnerAliveWithContext(context.Background(), result)
+}
+
+func demoteIPCUnavailableWhenOwnerAliveWithContext(ctx context.Context, result supervisorReconcileNudgeResult) supervisorReconcileNudgeResult {
 	if result.status != supervisorReconcileNudgeIPCUnavailable {
 		return result
 	}
-	stateDir, err := DaemonStateDir()
+	stateDir, err := stateDirForIntegrationOperation(ctx)
 	if err != nil {
 		// Cannot resolve the state dir → cannot probe the lock owner. Fail
 		// closed against the kill: a live wedged supervisor is the dangerous
@@ -2721,14 +2747,21 @@ func collectSupervisorDaemonsForInstall(m *config.ServerManifest, plan *Plan, dy
 		// unconditionally before cmd.Start, so a removed/moved workspace dir
 		// makes the daemon spawn-loop. Filter here and emit an operator-
 		// visible warn per dropped row so the prune is never silent.
-		live := filterExistingWorkspaceRows(m.Name, workspaces, w)
+		var integration *integrationStateOperation
+		if plan != nil {
+			integration = plan.integration
+		}
+		live, filterErr := filterExistingWorkspaceRowsForOperation(integration, m.Name, workspaces, w)
+		if filterErr != nil {
+			return nil, filterErr
+		}
 		// Fan-out must retain the admitted runtime-image authority and its
 		// causal errors; a PATH script is not a native product fallback.
 		var runtimeProduct *InstallParsedManifestBypass
 		if plan != nil {
 			runtimeProduct = plan.runtimeProduct
 		}
-		mcphubPath, perr := resolveInstallRuntimeProduct(runtimeProduct)
+		mcphubPath, perr := resolveInstallRuntimeProductForOperation(runtimeProduct, integration)
 		if perr != nil {
 			return nil, fmt.Errorf("resolve workspace runtime image: %w", perr)
 		}
@@ -2777,13 +2810,33 @@ func workspacePathStale(path string) bool {
 // path) gets a warn emitted to w AND to supervisor-events.log (best-effort)
 // so the skipped row is operator-visible rather than silently pruned.
 func filterExistingWorkspaceRows(server string, workspaces []WorkspaceEntry, w io.Writer) []WorkspaceEntry {
+	return filterExistingWorkspaceRowsWithEvent(server, workspaces, w, emitStaleWorkspaceSkippedEvent)
+}
+
+func filterExistingWorkspaceRowsForOperation(operation *integrationStateOperation, server string, workspaces []WorkspaceEntry, w io.Writer) ([]WorkspaceEntry, error) {
+	if operation == nil {
+		return filterExistingWorkspaceRows(server, workspaces, w), nil
+	}
+	if !operation.active.Load() {
+		return nil, errors.New("INTEGRATION_STATE_INSTALL_OPERATION_UNAVAILABLE")
+	}
+	root, err := operation.namespace.StateDir(operation.ctx)
+	if err != nil {
+		return nil, err
+	}
+	return filterExistingWorkspaceRowsWithEvent(server, workspaces, w, func(server, path string) {
+		emitStaleWorkspaceSkippedEventInStateDir(root, server, path)
+	}), nil
+}
+
+func filterExistingWorkspaceRowsWithEvent(server string, workspaces []WorkspaceEntry, w io.Writer, emit func(string, string)) []WorkspaceEntry {
 	live := make([]WorkspaceEntry, 0, len(workspaces))
 	for _, ws := range workspaces {
 		if workspacePathStale(ws.WorkspacePath) {
 			if w != nil {
 				fmt.Fprintf(w, "⚠ Skipping stale workspace %q (path no longer exists): %s daemon row dropped from supervisor-intent\n", ws.WorkspacePath, server)
 			}
-			emitStaleWorkspaceSkippedEvent(server, ws.WorkspacePath)
+			emit(server, ws.WorkspacePath)
 			continue
 		}
 		live = append(live, ws)
@@ -2853,6 +2906,10 @@ func emitStaleWorkspaceSkippedEvent(server, workspacePath string) {
 	if sdErr != nil {
 		return
 	}
+	emitStaleWorkspaceSkippedEventInStateDir(stateDir, server, workspacePath)
+}
+
+func emitStaleWorkspaceSkippedEventInStateDir(stateDir string, server, workspacePath string) {
 	logger, openErr := OpenSupervisorEventLog(filepath.Join(stateDir, SupervisorEventLogFileLeaf))
 	if openErr != nil {
 		return
@@ -2885,6 +2942,10 @@ func emitSpecBearingInstallRefusedEvent(server, reason string, pid int) {
 	if sdErr != nil {
 		return
 	}
+	emitSpecBearingInstallRefusedEventInStateDir(stateDir, server, reason, pid)
+}
+
+func emitSpecBearingInstallRefusedEventInStateDir(stateDir string, server, reason string, pid int) {
 	logger, openErr := OpenSupervisorEventLog(filepath.Join(stateDir, SupervisorEventLogFileLeaf))
 	if openErr != nil {
 		return
@@ -2921,6 +2982,10 @@ func emitSpecBearingInstallAllowedUnderLockEvent(server, lockPath string) {
 	if sdErr != nil {
 		return
 	}
+	emitSpecBearingInstallAllowedUnderLockEventInStateDir(stateDir, server, lockPath)
+}
+
+func emitSpecBearingInstallAllowedUnderLockEventInStateDir(stateDir string, server, lockPath string) {
 	logger, openErr := OpenSupervisorEventLog(filepath.Join(stateDir, SupervisorEventLogFileLeaf))
 	if openErr != nil {
 		return

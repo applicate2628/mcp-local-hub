@@ -7,12 +7,10 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
-
-	"mcp-local-hub/internal/api/apitest"
 )
 
 func TestSupervisorControlStatusExplicitAdmission(t *testing.T) {
-	stateDir := apitest.HardenedTempDir(t)
+	stateDir := supervisorControlStatusStateDir(t)
 	owner := SupervisorLockOwner{PID: 4242, StartedAt: "2026-10-09T00:00:00Z"}
 	withDaemonStateRootOverride(t, stateDir)
 	writeSupervisorOwnerForTest(t, stateDir, owner)
@@ -70,7 +68,7 @@ func TestSupervisorControlStatusSingleFrameQualification(t *testing.T) {
 		{"non-ok", map[string]any{"state": "running", "daemons": []any{}}, false, false, true, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			stateDir := apitest.HardenedTempDir(t)
+			stateDir := supervisorControlStatusStateDir(t)
 			owner := SupervisorLockOwner{PID: 4242, StartedAt: "2026-10-09T00:00:00Z"}
 			writeSupervisorOwnerForTest(t, stateDir, owner)
 			hello := owner
@@ -102,7 +100,7 @@ func TestSupervisorControlStatusSingleFrameQualification(t *testing.T) {
 }
 
 func TestSupervisorControlStatusOwnerMismatchAndMissingReply(t *testing.T) {
-	stateDir := apitest.HardenedTempDir(t)
+	stateDir := supervisorControlStatusStateDir(t)
 	owner := SupervisorLockOwner{PID: 4242, StartedAt: "2026-10-09T00:00:00Z"}
 	writeSupervisorOwnerForTest(t, stateDir, SupervisorLockOwner{PID: 4243, StartedAt: owner.StartedAt})
 	if err := VerifySupervisorControlGenerationFromStateDir(context.Background(), stateDir, owner); err == nil {

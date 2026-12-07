@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"mcp-local-hub/internal/buildinfo"
 	"mcp-local-hub/internal/config"
 	"mcp-local-hub/internal/secrets"
@@ -18,6 +19,20 @@ import (
 // reconstructed already-applied overlay or final decrypted environment map.
 // Root assembly supplies its SAME resolver; this method does not open a vault.
 func NewSerenaPreparationEnvironmentSource(ctx context.Context, manifest *config.ServerManifest, resolver *secrets.Resolver, winningDeclarations map[string]string, originKinds map[string]string, bootstrapDeclarations map[string]string, consumer ...SerenaConsumerEnvironmentSourceBinding) (SerenaPreparationEnvironmentSource, error) {
+	if err := rejectIntegrationStateContext(ctx); err != nil {
+		return nil, err
+	}
+	return newSerenaPreparationEnvironmentSource(ctx, nil, manifest, resolver, winningDeclarations, originKinds, bootstrapDeclarations, consumer...)
+}
+
+func NewIntegrationSerenaPreparationEnvironmentSource(ctx context.Context, namespace *IntegrationStateNamespaceObservation, manifest *config.ServerManifest, resolver *secrets.Resolver, winningDeclarations map[string]string, originKinds map[string]string, bootstrapDeclarations map[string]string, consumer ...SerenaConsumerEnvironmentSourceBinding) (SerenaPreparationEnvironmentSource, error) {
+	if err := namespace.validateOperationContext(ctx); err != nil {
+		return nil, err
+	}
+	return newSerenaPreparationEnvironmentSource(ctx, namespace, manifest, resolver, winningDeclarations, originKinds, bootstrapDeclarations, consumer...)
+}
+
+func newSerenaPreparationEnvironmentSource(ctx context.Context, integration *IntegrationStateNamespaceObservation, manifest *config.ServerManifest, resolver *secrets.Resolver, winningDeclarations map[string]string, originKinds map[string]string, bootstrapDeclarations map[string]string, consumer ...SerenaConsumerEnvironmentSourceBinding) (SerenaPreparationEnvironmentSource, error) {
 	if ctx == nil || manifest == nil || manifest.Name != SerenaServerName || resolver == nil {
 		return nil, errors.New("SERENA_BUILD_DECLARATION_SOURCE_UNAVAILABLE")
 	}
@@ -109,7 +124,12 @@ func NewSerenaPreparationEnvironmentSource(ctx context.Context, manifest *config
 		if err := validateConsumerSourceReads(binding.Reads); err != nil {
 			return nil, err
 		}
-		marked, err := buildinfo.CurrentPublisherSource()
+		var marked *buildinfo.PublisherSourceObservation
+		if integration == nil {
+			marked, err = buildinfo.CurrentPublisherSource()
+		} else {
+			marked, err = integrationPublisherSource(ctx, integration)
+		}
 		if err != nil {
 			return nil, err
 		}
@@ -168,31 +188,31 @@ func acquireSerenaBuildBootstrap(ctx context.Context, declarations map[string]st
 	}
 	root, err := qualifyPreparedSerenaDirectory(ctx, values["SYSTEMROOT"])
 	if err != nil {
-		return "", nil, err
+		return "", nil, fmt.Errorf("serena bootstrap SYSTEMROOT qualification: %w", err)
 	}
 	windir, err := qualifyPreparedSerenaDirectory(ctx, values["WINDIR"])
 	if err != nil {
-		return "", nil, err
+		return "", nil, fmt.Errorf("serena bootstrap WINDIR qualification: %w", err)
 	}
 	if root.Device != windir.Device || root.FileID != windir.FileID {
 		return "", nil, errors.New("SERENA_BUILD_BOOTSTRAP_OS_ROOT_MISMATCH")
 	}
 	command, _, err := qualifyPreparedSerenaFile(ctx, values["COMSPEC"], 64<<20)
 	if err != nil {
-		return "", nil, err
+		return "", nil, fmt.Errorf("serena bootstrap COMSPEC qualification: %w", err)
 	}
 	paths := filepath.SplitList(values["PATH"])
 	if len(paths) == 0 {
 		return "", nil, errors.New("SERENA_BUILD_BOOTSTRAP_PATH_EMPTY")
 	}
 	qualified := make([]PreparedSerenaFile, 0, len(paths))
-	for _, path := range paths {
+	for i, path := range paths {
 		if !filepath.IsAbs(path) || filepath.Clean(path) != path {
 			return "", nil, errors.New("SERENA_BUILD_BOOTSTRAP_PATH_UNQUALIFIED")
 		}
 		directory, err := qualifyPreparedSerenaDirectory(ctx, path)
 		if err != nil {
-			return "", nil, err
+			return "", nil, fmt.Errorf("serena bootstrap PATH entry %d qualification: %w", i+1, err)
 		}
 		qualified = append(qualified, directory)
 	}

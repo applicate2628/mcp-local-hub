@@ -184,7 +184,14 @@ func newReconcileTestFixture(t *testing.T, intent *api.SupervisorIntentFile) *re
 	t.Helper()
 	// These tests own the supplied daemon set; route seeding has separate coverage.
 	t.Cleanup(setBuiltinRouteSeedingDisabledForTest())
-	tmpHome := apitest.HardenedTempDir(t)
+	return newReconcileTestFixtureWithStateDir(t, intent, "")
+}
+
+func newReconcileTestFixtureWithStateDir(t *testing.T, intent *api.SupervisorIntentFile, tmpHome string) *reconcileTestFixture {
+	t.Helper()
+	if tmpHome == "" {
+		tmpHome = apitest.HardenedTempDir(t)
+	}
 	// handleReconcile's apply-mode branch now calls
 	// RepairSerenaIntentFromRegistry(deps.stateDir), which resolves the
 	// WORKSPACE REGISTRY through api.DefaultRegistryPath() — a resolver
@@ -1168,6 +1175,76 @@ func TestReconcileIPC_ApplyPreservesDaemonIntentCacheOnMissingSupervisorIntent(t
 	logRaw := readEventLogForTest(t, fx.deps.stateDir)
 	if !strings.Contains(logRaw, `"event":"supervisor-intent-cache-refresh-skipped"`) {
 		t.Fatalf("missing supervisor-intent cache-preserve audit event; log:\n%s", logRaw)
+	}
+}
+
+// TestReconcileIPC_ParentCancellationReachesSchedulerList verifies the production
+// scheduler-list path propagates parent cancellation after the list operation
+// begins. TestReconcileIPC_HandlerTimeout separately checks the configured
+// deadline; this test does not rely on a timer expiring during setup.
+func TestReconcileIPC_ParentCancellationReachesSchedulerList(t *testing.T) {
+	taskName := `\mcp-local-hub-foo-default`
+	intent := &api.SupervisorIntentFile{
+		Version: 1,
+		Daemons: []api.SupervisorDaemon{
+			{TaskName: taskName, Server: "foo", Daemon: "default"},
+		},
+	}
+	fx := newReconcileTestFixture(t, intent)
+
+	parentCtx, cancelParent := context.WithCancel(fx.ctrl.ctx)
+	t.Cleanup(cancelParent)
+	fx.ctrl.ctx = parentCtx
+
+	ctxCanceled := make(chan error, 1)
+	fakeScheduler := &reconcileContextSchedulerForTest{
+		listContext: func(ctx context.Context, prefix string) ([]scheduler.TaskStatus, error) {
+			if prefix != "mcp-local-hub-" {
+				t.Errorf("scheduler prefix = %q, want mcp-local-hub-", prefix)
+			}
+			if err := ctx.Err(); err != nil {
+				t.Fatalf("scheduler ListContext started with stopped context: %v", err)
+			}
+			cancelParent()
+			select {
+			case <-ctx.Done():
+			case <-time.After(time.Second):
+				t.Fatal("scheduler ListContext did not receive parent cancellation")
+			}
+			err := ctx.Err()
+			ctxCanceled <- err
+			return nil, err
+		},
+	}
+	uninstall := setReconcileSchedulerNewFnForTest(func() (scheduler.Scheduler, error) {
+		return fakeScheduler, nil
+	})
+	defer uninstall()
+
+	req := api.IPCRequest{
+		ID:   25,
+		Cmd:  "reconcile",
+		Args: map[string]any{"apply": false},
+	}
+	conn := newFakeIPCConn()
+	if err := handleReconcile(conn, req, fx.deps); err != nil {
+		t.Fatalf("handleReconcile: %v", err)
+	}
+	resp := conn.lastResponse(t)
+	if resp.Error == nil {
+		t.Fatalf("expected cancellation response, got %+v", resp)
+	}
+	if resp.Error.Code != "RECONCILE_TIMEOUT" {
+		t.Fatalf("response code = %q, want RECONCILE_TIMEOUT", resp.Error.Code)
+	}
+
+	select {
+	case err := <-ctxCanceled:
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("scheduler ListContext saw ctx err %v, want Canceled", err)
+		}
+	default:
+		t.Fatal("scheduler ListContext did not observe parent cancellation")
 	}
 }
 

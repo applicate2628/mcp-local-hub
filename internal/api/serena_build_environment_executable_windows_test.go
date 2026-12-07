@@ -18,6 +18,12 @@ import (
 func TestSerenaBuildEnvironmentWindowsExecutablePolicy(t *testing.T) {
 	// Runtime and host settings must not broaden package preparation.
 	t.Setenv("PATHEXT", ".BAT;.CMD")
+	t.Setenv("GIT_CONFIG_COUNT", "2")
+	t.Setenv("GIT_CONFIG_KEY_0", "core.longpaths")
+	t.Setenv("GIT_CONFIG_VALUE_0", "false")
+	t.Setenv("GIT_CONFIG_KEY_1", "core.pager")
+	t.Setenv("GIT_CONFIG_VALUE_1", "false")
+	t.Setenv("GIT_CONFIG_PARAMETERS", "'core.longpaths=false'")
 	keys := SerenaBuildBootstrapDeclarationKeys()
 	if !reflect.DeepEqual(keys, []string{"SYSTEMROOT", "WINDIR", "COMSPEC", "PATH"}) {
 		t.Fatalf("caller bootstrap contract changed: %v", keys)
@@ -73,6 +79,11 @@ func TestSerenaBuildEnvironmentWindowsExecutablePolicy(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			for key := range values {
+				if strings.HasPrefix(key, "GIT_") && key != "GIT_CONFIG_COUNT" && key != "GIT_CONFIG_KEY_0" && key != "GIT_CONFIG_VALUE_0" {
+					t.Fatalf("ambient Git setting entered package preparation: %s", key)
+				}
+			}
 			if baselineSHA == "" {
 				baselineSHA = identity
 			} else if identity != baselineSHA {
@@ -80,6 +91,9 @@ func TestSerenaBuildEnvironmentWindowsExecutablePolicy(t *testing.T) {
 			}
 			for _, policy := range []struct{ key, value, rule, different string }{
 				{"PATHEXT", ".EXE", "serena-windows-executable-rule-v1:pathext=.EXE", ".BAT;.CMD"},
+				{"GIT_CONFIG_COUNT", "1", "serena-windows-git-config-rule-v1:count=1;key.0=core.longpaths;value.0=true", "2"},
+				{"GIT_CONFIG_KEY_0", "core.longpaths", "serena-windows-git-config-rule-v1:count=1;key.0=core.longpaths;value.0=true", "core.pager"},
+				{"GIT_CONFIG_VALUE_0", "true", "serena-windows-git-config-rule-v1:count=1;key.0=core.longpaths;value.0=true", "false"},
 			} {
 				if values[policy.key] != policy.value {
 					t.Fatalf("package subprocess policy %s = %q, want %q", policy.key, values[policy.key], policy.value)
@@ -119,5 +133,125 @@ func TestSerenaBuildEnvironmentWindowsExecutablePolicy(t *testing.T) {
 				}
 			}
 		})
+	}
+	for _, declarations := range []map[string]string{
+		{"GIT_CONFIG_COUNT": "1"},
+		{"git_config_key_0": "core.longpaths"},
+		{"GIT_CONFIG_VALUE_0": "true"},
+		{"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "core.longpaths", "GIT_CONFIG_VALUE_0": "true"},
+		{"GIT_CONFIG_KEY_1": "core.pager"},
+		{"GIT_CONFIG_PARAMETERS": "'core.longpaths=true'"},
+	} {
+		source, err := NewSerenaPreparationEnvironmentSource(ctx, manifest, secrets.NewResolver(nil, nil), declarations, nil, bootstrap)
+		if err == nil {
+			_, _, err = BuildSerenaBuildEnvironmentProjection(ctx, source, DefaultSerenaPreparationPolicy())
+		}
+		if err == nil || !strings.Contains(err.Error(), "SERENA_BUILD_INPUT_UNSUPPORTED") {
+			t.Fatalf("manifest Git configuration was not refused: %v", err)
+		}
+	}
+}
+
+func TestSerenaBuildEnvironmentPythonPreference(t *testing.T) {
+	bootstrap := map[string]string{}
+	for _, key := range SerenaBuildBootstrapDeclarationKeys() {
+		bootstrap[key] = os.Getenv(key)
+		if bootstrap[key] == "" {
+			t.Fatalf("required bootstrap input unavailable: %s", key)
+		}
+	}
+	bootstrap["PATH"] = filepath.Dir(bootstrap["COMSPEC"])
+	raw, err := NewAPI().CatalogManifestGet("serena")
+	if err != nil {
+		t.Fatal(err)
+	}
+	manifest, err := config.ParseManifest(strings.NewReader(raw))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	project := func(declarations map[string]string) (SerenaBuildEnvironmentProjectionV1, SerenaPreparationEnvironment, error) {
+		source, err := NewSerenaPreparationEnvironmentSource(ctx, manifest, secrets.NewResolver(nil, nil), declarations, nil, bootstrap)
+		if err != nil {
+			return SerenaBuildEnvironmentProjectionV1{}, SerenaPreparationEnvironment{}, err
+		}
+		return BuildSerenaBuildEnvironmentProjection(ctx, source, DefaultSerenaPreparationPolicy())
+	}
+	identities := map[string]string{}
+	var baseline map[string]string
+	for _, tc := range []struct {
+		name, key, value string
+	}{
+		{"omitted", "", ""},
+		{"managed", "UV_PYTHON_PREFERENCE", "managed"},
+		{"only-managed", "UV_PYTHON_PREFERENCE", "only-managed"},
+		{"system", "UV_PYTHON_PREFERENCE", "system"},
+		{"only-system", "UV_PYTHON_PREFERENCE", "only-system"},
+		{"mixed-case-key", "uV_pYtHoN_pReFeReNcE", "system"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			declarations := map[string]string{}
+			if tc.key != "" {
+				if !IsSerenaPreparationBuildDeclaration(tc.key) {
+					t.Fatal("interpreter preference lost build classification")
+				}
+				declarations[tc.key] = tc.value
+			}
+			projection, execution, err := project(declarations)
+			if err != nil {
+				t.Fatal(err)
+			}
+			values := preparedSerenaEnvironmentMap(execution.values)
+			if err := ValidatePreparedSerenaEnvironment(values); err != nil {
+				t.Fatal(err)
+			}
+			got, present := values["UV_PYTHON_PREFERENCE"]
+			if present != (tc.key != "") || got != tc.value {
+				t.Fatalf("execution preference = %q, present=%t", got, present)
+			}
+			delete(values, "UV_PYTHON_PREFERENCE")
+			if baseline == nil {
+				baseline = values
+			} else if !reflect.DeepEqual(values, baseline) {
+				t.Fatal("interpreter preference changed unrelated build inputs")
+			}
+			entries := 0
+			for _, entry := range projection.Entries {
+				if entry.Key != "UV_PYTHON_PREFERENCE" {
+					continue
+				}
+				entries++
+				want := SerenaBuildEnvironmentEntryV1{
+					Key: "UV_PYTHON_PREFERENCE", ValueKind: "enum", SourceKind: "literal",
+					SourceRefSHA256: preparedSerenaHash([]byte("literal:UV_PYTHON_PREFERENCE")),
+					ValueSHA256:     preparedSerenaHash([]byte(tc.value)),
+				}
+				if entry != want {
+					t.Fatalf("preference provenance differs: %+v", entry)
+				}
+			}
+			if (tc.key == "" && entries != 0) || (tc.key != "" && entries != 1) {
+				t.Fatalf("preference projection entries = %d", entries)
+			}
+			identity, err := projection.SHA256()
+			if err != nil {
+				t.Fatal(err)
+			}
+			for value, known := range identities {
+				if (value == tc.value) != (known == identity) {
+					t.Fatal("omitted/different preference or key spelling lost canonical identity")
+				}
+			}
+			identities[tc.value] = identity
+		})
+	}
+	for _, value := range []string{"", "SYSTEM", "Only-System", " system", "system ", "automatic", "only_system"} {
+		if _, _, err := project(map[string]string{"UV_PYTHON_PREFERENCE": value}); err == nil {
+			t.Fatalf("invalid preference admitted: %q", value)
+		}
+	}
+	if _, _, err := project(map[string]string{"UV_PYTHON_PREFERENCE": "system", "uv_python_preference": "system"}); err == nil {
+		t.Fatal("case aliases admitted as distinct declarations")
 	}
 }

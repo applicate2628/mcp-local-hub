@@ -186,6 +186,7 @@ func TestSupervisorController_HandleEvChildExit_TransitionsToBackoffWaiting(t *t
 // crashes through the tracker then fires the 10th via the controller;
 // expects daemon-quarantined audit row and no spawn fire.
 func TestSupervisorController_HandleEvChildExit_TransitionsToQuarantinedAfterThreshold(t *testing.T) {
+	t.Parallel()
 	tmpHome := apitest.HardenedTempDir(t)
 	eventsPath := filepath.Join(tmpHome, "supervisor-events.log")
 	events, err := api.OpenSupervisorEventLog(eventsPath)
@@ -294,6 +295,7 @@ func TestSupervisorController_HandleEvChildExit_TransitionsToQuarantinedAfterThr
 // suppression semantic: a daemon with active stop intent should NOT
 // have its spawn fn invoked even after EvChildExit + backoff timer.
 func TestSupervisorController_HandleEvChildExit_SuppressesOnStopIntent(t *testing.T) {
+	t.Parallel()
 	tmpHome := apitest.HardenedTempDir(t)
 	eventsPath := filepath.Join(tmpHome, "supervisor-events.log")
 	events, err := api.OpenSupervisorEventLog(eventsPath)
@@ -379,6 +381,7 @@ func TestSupervisorController_HandleEvChildExit_SuppressesOnStopIntent(t *testin
 // an error; the next EvChildExit (simulating a fail-fast crash) must
 // schedule another respawn (backoff timer fires spawn again).
 func TestSupervisorController_HandleEvChildExit_RetriesOnSpawnFailure(t *testing.T) {
+	t.Parallel()
 	tmpHome := apitest.HardenedTempDir(t)
 	eventsPath := filepath.Join(tmpHome, "supervisor-events.log")
 	events, err := api.OpenSupervisorEventLog(eventsPath)
@@ -478,6 +481,7 @@ func TestSupervisorController_HandleEvChildExit_RetriesOnSpawnFailure(t *testing
 // (this test compiling means the controller exists AND the dispatcher
 // symbol does not).
 func TestStateMachineWiring_DoesNotDoubleRespawnWithLegacyDispatcher(t *testing.T) {
+	t.Parallel()
 	// Compile-time regression guard: if runRespawnDispatcher were
 	// re-introduced, the package would have two consumers of
 	// crashCh (the dispatcher AND the controller's runCrashEventBridge),

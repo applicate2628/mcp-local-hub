@@ -36,6 +36,8 @@ const (
 	WindowsArtifactRoleCLI        WindowsArtifactRole = "cli"
 	WindowsArtifactRoleWindowless WindowsArtifactRole = "windowless"
 	WindowsArtifactRoleProduct    WindowsArtifactRole = "product"
+	// A Go-test publisher is never an ordinary Product or canonical entry.
+	WindowsArtifactRoleIntegrationPublisher WindowsArtifactRole = "integration-publisher"
 )
 
 // WindowsArtifact binds product metadata and exact bytes to one explicit role.
@@ -209,6 +211,11 @@ func AdmitWindowsUpgradePrior(path string) error {
 			Actual:      subsystem,
 		}
 	}
+	// Preserve historical unmarked PE admission, but never reinterpret a
+	// recognized integration publisher as a retained canonical Product.
+	if identity, err := readWindowsBuildIdentity(path); err == nil && identity.Role == WindowsArtifactRoleIntegrationPublisher {
+		return fmt.Errorf("PUBLISHER_IMAGE_PURPOSE_MISMATCH: integration publisher is not a canonical prior")
+	}
 	return nil
 }
 
@@ -287,8 +294,8 @@ func formatError(path string, err error) error {
 }
 
 type windowsPEHeader struct {
-	machine   uint16
-	subsystem uint16
+	machine         uint16
+	subsystem       uint16
 	characteristics uint16
 }
 
@@ -339,8 +346,8 @@ func readWindowsPEHeader(r io.ReaderAt, size int64) (windowsPEHeader, error) {
 		return windowsPEHeader{}, fmt.Errorf("unsupported optional-header magic %#x", magic)
 	}
 	return windowsPEHeader{
-		machine:   binary.LittleEndian.Uint16(header[4:6]),
-		subsystem: binary.LittleEndian.Uint16(header[24+68 : 24+70]),
+		machine:         binary.LittleEndian.Uint16(header[4:6]),
+		subsystem:       binary.LittleEndian.Uint16(header[24+68 : 24+70]),
 		characteristics: binary.LittleEndian.Uint16(header[22:24]),
 	}, nil
 }

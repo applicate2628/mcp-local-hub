@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"bytes"
 	"context"
 	"fmt"
 	"net"
@@ -21,39 +20,6 @@ import (
 	"mcp-local-hub/internal/config"
 	processowner "mcp-local-hub/internal/process"
 )
-
-func TestNPMNativeNetstatFixtureDiagnostic(t *testing.T) {
-	root := apitest.HardenedTempDir(t)
-	for _, assignment := range childStateEnv(root) {
-		key, value, _ := strings.Cut(assignment, "=")
-		t.Setenv(key, value)
-	}
-	t.Setenv("USERPROFILE", filepath.Join(root, "home"))
-	t.Setenv("HOME", filepath.Join(root, "home"))
-	resolved, err := exec.LookPath("netstat")
-	if err != nil {
-		t.Fatal(err)
-	}
-	hash, err := executableSHA256(resolved)
-	if err != nil {
-		t.Fatal(err)
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	cmd := exec.CommandContext(ctx, resolved, "-ano")
-	processowner.NoConsole(cmd)
-	var stdout, stderr bytes.Buffer
-	cmd.Stdout, cmd.Stderr = &stdout, &stderr
-	err = cmd.Run()
-	exit := -1
-	if cmd.ProcessState != nil {
-		exit = cmd.ProcessState.ExitCode()
-	}
-	t.Logf("resolved=%q sha256=%s argv=[-ano] exit=%d stdout-bytes=%d stderr=%q", resolved, hash, exit, stdout.Len(), stderr.String())
-	if err != nil {
-		t.Fatalf("fixture netstat direct probe: %v", err)
-	}
-}
 
 func TestNPMNativeRuntimeImageReceiving(t *testing.T) {
 	image := os.Getenv("MCPHUB_TEST_NPM_NATIVE_IMAGE")

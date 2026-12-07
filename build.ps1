@@ -23,6 +23,7 @@
 
 param(
     [switch]$PrintPlanJson,
+    [switch]$PrintIntegrationPublisherPlanJson,
     [switch]$TestStateIsolatedProduct,
     [ValidateSet("amd64", "arm64")]
     [string]$WindowsTargetArch,
@@ -34,6 +35,15 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+
+if ($PrintIntegrationPublisherPlanJson -and
+    ($PrintPlanJson -or $TestStateIsolatedProduct -or
+     [string]::IsNullOrWhiteSpace($SourceSnapshotPath) -or
+     [string]::IsNullOrWhiteSpace($WindowsTargetArch) -or
+     -not $PSBoundParameters.ContainsKey("OutputDirectory") -or
+     $OutputDirectory -notmatch '^(?:[A-Za-z]:[\\/]|\\\\[^\\/]+[\\/][^\\/]+(?:[\\/]|$))')) {
+    throw "INTEGRATION_PUBLISHER_PLAN_INVALID: explicit Source, target, outside-Source output and exclusive mode required"
+}
 
 $version = "0.4.66"
 try { $commit = (git -C $PSScriptRoot rev-parse HEAD 2>$null) } catch { $commit = "unknown" }
@@ -128,6 +138,79 @@ if (-not [string]::IsNullOrEmpty($SourceSnapshotPath)) {
         throw "PUBLISHER_SOURCE_TABLE_INVALID: output must be outside Source"
     }
     $publisherSource = Get-VerifiedPublisherSourceInput
+}
+if ($PrintIntegrationPublisherPlanJson) {
+    # This distinct plan supplies resource/linker inputs to the literal Go-test
+    # compilation. It builds no Product, creates no namespace and grants no
+    # native-image authority. The actual image is admitted by the separate
+    # integration reader after that original compilation.
+    $integrationPurpose = "serena-integration-v1"
+    $integrationRole = "integration-publisher"
+    $integrationConfig = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $PSScriptRoot "cmd/mcphub/versioninfo.json") | ConvertFrom-Json
+    $integrationComments = [string]$integrationConfig.StringFileInfo.Comments
+    if ($integrationComments.Contains("mcphub-source-v1;sha256=") -or
+        $integrationComments.ToUpperInvariant().Contains("MCPHUB-CANONICAL-ENTRY-")) {
+        throw "INTEGRATION_PUBLISHER_PLAN_INVALID: source or canonical-entry marker already present"
+    }
+    $integrationResourceArgs = @("-64")
+    if ($WindowsTargetArch -eq "arm64") { $integrationResourceArgs += "-arm" }
+    $integrationVersionInfo = [ordered]@{
+        ProductName = "mcp-local-hub"
+        ProductVersion = $version
+        PrivateBuild = "mcphub-build-v1;commit=$commit;build_date=$buildDate"
+        SpecialBuild = "mcphub-role-v1;role=$integrationRole"
+        InternalName = "mcphub-integration-publisher"
+        OriginalFilename = "mcphub-integration-publisher.exe"
+        Comments = $integrationComments + [char]10 + "mcphub-source-v1;sha256=$($publisherSource.source_epoch)"
+    }
+    $integrationConfig.IconPath = Join-Path $PSScriptRoot "cmd/mcphub/mcphub.ico"
+    foreach ($integrationVersionField in @("FileVersion", "ProductVersion")) {
+        $integrationConfig.FixedFileInfo.($integrationVersionField).Major = [int]$versionCore[0]
+        $integrationConfig.FixedFileInfo.($integrationVersionField).Minor = [int]$versionCore[1]
+        $integrationConfig.FixedFileInfo.($integrationVersionField).Patch = [int]$versionCore[2]
+        $integrationConfig.FixedFileInfo.($integrationVersionField).Build = 0
+    }
+    $integrationConfig.StringFileInfo.FileVersion = "$($versionCore[0]).$($versionCore[1]).$($versionCore[2]).0"
+    foreach ($integrationEntry in $integrationVersionInfo.GetEnumerator()) {
+        if ($integrationConfig.StringFileInfo.PSObject.Properties.Name -contains $integrationEntry.Key) {
+            $integrationConfig.StringFileInfo.($integrationEntry.Key) = $integrationEntry.Value
+        } else {
+            $integrationConfig.StringFileInfo | Add-Member -NotePropertyName $integrationEntry.Key -NotePropertyValue $integrationEntry.Value
+        }
+    }
+    [ordered]@{
+        schema = "windows-integration-publisher-plan-v1"
+        purpose = $integrationPurpose
+        role = $integrationRole
+        testOnly = $true
+        version = $version
+        commit = $commit
+        buildDate = $buildDate
+        windowsTargetArch = $WindowsTargetArch
+        expectedMachine = $(if ($WindowsTargetArch -eq "arm64") { 0xaa64 } else { 0x8664 })
+        subsystem = 3
+        publisherSource = [ordered]@{
+            source_epoch = [string]$publisherSource.source_epoch
+            source_snapshot_sha256 = [string]$publisherSource.source_snapshot_sha256
+            file_count = [int]$publisherSource.file_count
+        }
+        linkerFlags = @(
+            "-s", "-w",
+            "-X=mcp-local-hub/internal/buildinfo.version=$version",
+            "-X=mcp-local-hub/internal/buildinfo.commit=$commit",
+            "-X=mcp-local-hub/internal/buildinfo.date=$buildDate",
+            "-X=mcp-local-hub/internal/buildinfo.publisherSourceEpoch=$($publisherSource.source_epoch)",
+            "-X=mcp-local-hub/internal/buildinfo.publisherSourcePurpose=$integrationPurpose"
+        )
+        resourceGenerator = "github.com/josephspurrier/goversioninfo/cmd/goversioninfo@v1.5.0"
+        resourceGeneratorArgs = $integrationResourceArgs
+        resourceOutput = Join-Path ([IO.Path]::GetFullPath($outDir)) "integration-publisher.syso"
+        versionInfo = $integrationVersionInfo
+        resourceConfig = $integrationConfig
+        nativeImageQualified = $false
+        namespaceAdmitted = $false
+    } | ConvertTo-Json -Depth 6
+    exit 0
 }
 $contractPath = Join-Path $PSScriptRoot "windows-product-artifacts.json"
 $contract = Get-Content -Raw -LiteralPath $contractPath | ConvertFrom-Json

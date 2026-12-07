@@ -7,7 +7,18 @@ import (
 	"os"
 	"testing"
 	"time"
+
+	"mcp-local-hub/internal/api/apitest"
 )
+
+func supervisorControlStatusStateDir(t *testing.T) string {
+	t.Helper()
+	stateDir := apitest.SupervisorIPCFixtureStateDir(t)
+	if err := ValidateSupervisorIPCSocketPathLen(SupervisorIPCAddress(stateDir)); err != nil {
+		t.Fatalf("isolated supervisor control status fixture: %v", err)
+	}
+	return stateDir
+}
 
 func startFakeSupervisorIPCStatusServer(t *testing.T, stateDir string, hello SupervisorLockOwner, handler func(IPCRequest) IPCResponse) func() {
 	return startFakeSupervisorIPCStatusServerWithConnection(t, stateDir, func(conn net.Conn) {

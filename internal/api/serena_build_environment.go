@@ -102,6 +102,7 @@ func (p SerenaBuildEnvironmentProjectionV1) SHA256() (string, error) {
 
 const serenaUVNetworkOmissionRule = "serena-uv-tool-network-rule-v1:package-network-default:offline=false"
 const serenaWindowsExecutableRule = "serena-windows-executable-rule-v1:pathext=.EXE"
+const serenaWindowsGitLongPathsRule = "serena-windows-git-config-rule-v1:count=1;key.0=core.longpaths;value.0=true"
 
 func BuildSerenaBuildEnvironmentProjection(ctx context.Context, source SerenaPreparationEnvironmentSource, policy SerenaPreparationPolicyV2) (projection SerenaBuildEnvironmentProjectionV1, execution SerenaPreparationEnvironment, retErr error) {
 	policySHA, err := policy.IdentitySHA256()
@@ -215,14 +216,22 @@ func buildSerenaBuildEnvironmentProjection(ctx context.Context, source SerenaPre
 	values["PYTHONDONTWRITEBYTECODE"] = "1"
 	values["UV_PYTHON_DOWNLOADS"] = "never"
 	if runtime.GOOS == "windows" {
-		// UV's Git lookup needs PATHEXT. Own the executable-only value so host
-		// and runtime declarations cannot broaden package preparation.
-		values["PATHEXT"] = ".EXE"
-		projection.Entries = append(projection.Entries, SerenaBuildEnvironmentEntryV1{
-			Key: "PATHEXT", ValueKind: "policy", SourceKind: "hub-policy",
-			SourceRefSHA256: preparedSerenaHash([]byte(serenaWindowsExecutableRule)),
-			ValueSHA256:     preparedSerenaHash([]byte(values["PATHEXT"])),
-		})
+		// UV's Git subprocess needs executable-only lookup and long paths for
+		// the owned package/cache roots. These fixed values are hub policy;
+		// manifest GIT_* declarations remain unsupported.
+		for _, policy := range []struct{ key, value, rule string }{
+			{"PATHEXT", ".EXE", serenaWindowsExecutableRule},
+			{"GIT_CONFIG_COUNT", "1", serenaWindowsGitLongPathsRule},
+			{"GIT_CONFIG_KEY_0", "core.longpaths", serenaWindowsGitLongPathsRule},
+			{"GIT_CONFIG_VALUE_0", "true", serenaWindowsGitLongPathsRule},
+		} {
+			values[policy.key] = policy.value
+			projection.Entries = append(projection.Entries, SerenaBuildEnvironmentEntryV1{
+				Key: policy.key, ValueKind: "policy", SourceKind: "hub-policy",
+				SourceRefSHA256: preparedSerenaHash([]byte(policy.rule)),
+				ValueSHA256:     preparedSerenaHash([]byte(policy.value)),
+			})
+		}
 	}
 	if network.decisionSource == "uv-default" {
 		network.entry = SerenaBuildEnvironmentEntryV1{Key: "UV_OFFLINE", ValueKind: "boolean", SourceKind: "uv-default", SourceRefSHA256: preparedSerenaHash([]byte(omissionRule)), ValueSHA256: preparedSerenaHash([]byte("false"))}
@@ -252,6 +261,8 @@ func normalizeSerenaBuildValue(key, value string) (string, string, error) {
 			return "", "", errors.New("SERENA_BUILD_BOOLEAN_INVALID")
 		}
 		return "boolean", value, nil
+	case "UV_PYTHON_PREFERENCE":
+		return serenaBuildEnum(value, "managed", "only-managed", "system", "only-system")
 	case "UV_RESOLUTION":
 		return serenaBuildEnum(value, "highest", "lowest", "lowest-direct")
 	case "UV_PRERELEASE":
@@ -291,6 +302,9 @@ func normalizeSerenaBuildValue(key, value string) (string, string, error) {
 		return "ordered-index-list", strings.Join(entries, " "), nil
 	case "UV_FIND_LINKS", "UV_CONSTRAINT", "UV_BUILD_CONSTRAINT", "UV_OVERRIDE":
 		return "", "", errors.New("SERENA_BUILD_ARTIFACT_SOURCE_UNQUALIFIED")
+	case "PYTHONUNBUFFERED":
+		// Runtime stream buffering does not select or build the package.
+		return "runtime-only", "", nil
 	case "PYTHONDONTWRITEBYTECODE":
 		if value != "1" {
 			return "", "", errors.New("SERENA_BUILD_BYTECODE_POLICY_CONFLICT")
