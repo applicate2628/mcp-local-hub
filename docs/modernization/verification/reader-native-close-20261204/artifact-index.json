@@ -26,8 +26,8 @@
         "native_receipt_or_capture": false
       },
       "public": {
-        "bytes": 13333,
-        "sha256": "c1a1846d56206ef9231f865fd22aba06326ba104da9cecf93c106a7adca253df"
+        "bytes": 13914,
+        "sha256": "8b16a89e0f55be6e3ceeb9f9eac90db9fcdab8c1af3f495dbbc1c617495a1163"
       },
       "representation": "PUBLIC_REPORT_NOT_NATIVE_CAPTURE",
       "transformation": "Report adjusted to explicitly distinguish private originals/public role projections, refer to selected public files, and state actual mandatory Go/publication blockers. Not an unchanged native document."

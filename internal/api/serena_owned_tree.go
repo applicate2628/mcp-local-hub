@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"time"
 )
 
 type SerenaTreeLimits struct {
@@ -84,6 +85,7 @@ type serenaTreePlatform interface {
 	remove(context.Context, PreparedSerenaExecutionClosure) (SerenaTreeCleanupReceipt, error)
 	close() (SerenaTreeClose, error)
 	workingDirectory(context.Context) (string, error)
+	qualifyFile(context.Context, string, int64) (PreparedSerenaFile, []byte, error)
 }
 
 func (t *SerenaOwnedTree) WorkingDirectory(ctx context.Context) (string, error) {
@@ -91,6 +93,27 @@ func (t *SerenaOwnedTree) WorkingDirectory(ctx context.Context) (string, error) 
 		return "", errors.New("SERENA_TREE_CAPABILITY_MISSING")
 	}
 	return t.platform.workingDirectory(ctx)
+}
+
+// qualifyFile borrows the original generation capability; a pathname never
+// reconstructs that authority. The platform reader owns only its temporary
+// duplicate and no-follow descendants, leaving this tree retained by its owner.
+func (t *SerenaOwnedTree) qualifyFile(ctx context.Context, path string, capBytes int64) (PreparedSerenaFile, []byte, error) {
+	if t == nil || t.platform == nil || t.request.Kind != "generation" {
+		return PreparedSerenaFile{}, nil, errors.New("SERENA_PREPARED_GENERATION_UNAVAILABLE")
+	}
+	return t.platform.qualifyFile(ctx, path, capBytes)
+}
+
+func (t *SerenaOwnedTree) revalidateFile(ctx context.Context, expected PreparedSerenaFile) error {
+	actual, _, err := t.qualifyFile(ctx, expected.Path, 64<<20)
+	if err != nil {
+		return err
+	}
+	if actual != expected {
+		return errors.New("SERENA_PREPARED_FILE_IDENTITY_DRIFT")
+	}
+	return nil
 }
 
 // There is no public constructor from pathname/serialized identity/handle.
@@ -105,6 +128,43 @@ func AcquireSerenaOwnedTree(ctx context.Context, r SerenaOwnedTreeRequest) (*Ser
 	}
 	return acquireSerenaTreePlatform(ctx, r)
 }
+
+// acquireSerenaPreparationTree fixes the observation lifetime before acquisition.
+// The original work cancellation remains linked until acquisition returns; only
+// later receiving and cleanup may use the already declared cleanup deadline.
+func acquireSerenaPreparationTree(work context.Context, cleanupDeadline time.Time, r SerenaOwnedTreeRequest) (*SerenaOwnedTree, error) {
+	if work == nil {
+		return nil, errors.New("SERENA_TREE_WORK_CONTEXT_REQUIRED")
+	}
+	if err := work.Err(); err != nil {
+		return nil, err
+	}
+	workDeadline, finite := work.Deadline()
+	if !finite || cleanupDeadline.IsZero() || cleanupDeadline.Before(workDeadline) {
+		return nil, errors.New("SERENA_TREE_LIFETIME_DEADLINE_INVALID")
+	}
+	if !time.Now().Before(workDeadline) {
+		return nil, context.DeadlineExceeded
+	}
+	resources, cancel := context.WithDeadline(context.WithoutCancel(work), cleanupDeadline)
+	stop := context.AfterFunc(work, cancel)
+	defer func() {
+		stop()
+		cancel()
+	}()
+	tree, err := AcquireSerenaOwnedTree(resources, r)
+	// Even if acquisition just completed, work cancellation cannot issue a
+	// successful capability. Return the original tree for the caller's close
+	// path and retain any acquisition error alongside the original work cause.
+	if workErr := work.Err(); workErr != nil {
+		return tree, errors.Join(err, workErr)
+	}
+	if !time.Now().Before(workDeadline) {
+		return tree, errors.Join(err, context.DeadlineExceeded)
+	}
+	return tree, err
+}
+
 func (t *SerenaOwnedTree) Inventory(ctx context.Context) (SerenaTreeInventory, error) {
 	if t == nil || t.platform == nil {
 		return SerenaTreeInventory{}, errors.New("SERENA_TREE_CAPABILITY_MISSING")

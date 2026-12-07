@@ -99,7 +99,7 @@ func (a *API) prepareSerenaInstall(ctx context.Context, m *config.ServerManifest
 	work, cancel := context.WithDeadline(ctx, inputs.Request.WorkDeadline)
 	defer cancel()
 	intentPath := joinStateFilePath(inputs.Request.Namespace, supervisorIntentFileLeaf)
-	owner, err := NewPreparedSerenaRuntimeComposition(work, inputs, intentPath, a.serenaPreparationAssembly.QualificationPort(), a.serenaPreparationPublication)
+	owner, err := newPreparedSerenaRuntimeComposition(work, a.integrationStateNamespace, inputs, intentPath, a.serenaPreparationAssembly.QualificationPort(), a.serenaPreparationPublication)
 	if err != nil {
 		return PreparedSerenaRuntimeBinding{}, PreparedSerenaRuntimeRecord{}, PreparedSerenaRequest{}, err
 	}

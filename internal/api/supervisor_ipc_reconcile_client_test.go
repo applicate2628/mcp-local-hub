@@ -11,9 +11,6 @@ import (
 	"mcp-local-hub/internal/api/apitest"
 )
 
-// Keep the test identity short: Go folds it into t.TempDir(), which in turn
-// becomes the Unix-domain-socket path. The production path-length contract is
-// covered separately; this roundtrip fixture must stay below sun_path.
 func TestIPCReconcileRoundtrip(t *testing.T) {
 	tests := []struct {
 		name  string
@@ -78,7 +75,7 @@ func TestIPCReconcileRoundtrip(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			stateDir := apitest.HardenedTempDir(t)
+			stateDir := apitest.SupervisorIPCFixtureStateDir(t)
 			withDaemonStateRootOverride(t, stateDir)
 			owner := SupervisorLockOwner{PID: 4242, StartedAt: "2026-05-21T10:00:00Z"}
 			writeSupervisorOwnerForTest(t, stateDir, owner)
@@ -143,7 +140,7 @@ func TestIPCReconcileRoundtrip(t *testing.T) {
 }
 
 func TestDialSupervisorIPCReconcileTarget_Roundtrip(t *testing.T) {
-	stateDir := apitest.HardenedTempDir(t)
+	stateDir := apitest.SupervisorIPCFixtureStateDir(t)
 	withDaemonStateRootOverride(t, stateDir)
 	owner := SupervisorLockOwner{PID: 4242, StartedAt: "2026-08-02T10:00:00Z"}
 	writeSupervisorOwnerForTest(t, stateDir, owner)
@@ -309,7 +306,7 @@ func TestIPCReconcilePartial(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			stateDir := apitest.HardenedTempDir(t)
+			stateDir := apitest.SupervisorIPCFixtureStateDir(t)
 			withDaemonStateRootOverride(t, stateDir)
 			owner := SupervisorLockOwner{PID: 4242, StartedAt: "2026-05-21T10:00:00Z"}
 			writeSupervisorOwnerForTest(t, stateDir, owner)

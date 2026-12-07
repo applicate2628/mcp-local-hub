@@ -76,7 +76,9 @@ For a deliberate new run, use an already available compatible Windows toolchain 
 
 This qualifies controlled native `CloseHandle` failures on the owned protected handles in Table 1, including a genuine primary read error combined with native cleanup errors. It does not qualify every naturally occurring close failure, more filesystems, or more Windows versions.
 
-No safe genuine `GetFileInformationByHandle` failure on a contract-valid retained handle was established. The existing metadata matrix still substitutes its error after a successful inspect. Invalidating the reader's handle underneath it would violate the ownership contract, so no such probe was added and no native stat pass is claimed.
+The native runs used ordinary files on a local Windows filesystem. The Reader accepts drive-absolute roots and retains the regular-file handle it opens. We found no documented way on the qualified filesystem to make `GetFileInformationByHandle` fail after acquisition while the retained handle still identifies that file. Invalidating the handle breaks ownership, a named pipe changes the object type, and a UNC root falls outside the accepted path syntax. Microsoft documents that a network filesystem or server can return an error or partial information. [GetFileInformationByHandle](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-getfileinformationbyhandle)
+
+**Native metadata failure and its combination with cleanup failure remain unqualified.** The existing metadata tests substitute an error after successful inspection. The confirmed native read and close failures are listed in Table 1.
 
 There is no Go adapter, product integration, installed release, or product-lifecycle acceptance in this change. The production API, dependencies, and version are unchanged by this test-only qualification.
 

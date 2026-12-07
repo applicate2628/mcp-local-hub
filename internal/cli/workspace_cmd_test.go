@@ -21,7 +21,9 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"mcp-local-hub/internal/api"
+	"mcp-local-hub/internal/api/apitest"
 	"mcp-local-hub/internal/config"
+	"mcp-local-hub/internal/process"
 	"mcp-local-hub/internal/scheduler"
 )
 
@@ -1305,7 +1307,9 @@ func mixedKeyWorkspaceAliasForUnregisterCmd(t *testing.T) (string, string, strin
 			{label: "junction", flag: "/J"},
 		} {
 			alias := filepath.Join(t.TempDir(), "alias")
-			out, err := exec.Command("cmd", "/c", "mklink", attempt.flag, alias, realDir).CombinedOutput()
+			cmd := exec.Command("cmd", "/c", "mklink", attempt.flag, alias, realDir)
+			process.NoConsole(cmd)
+			out, err := cmd.CombinedOutput()
 			if err != nil {
 				diagnostics = append(diagnostics, attempt.label+" failed: "+err.Error()+" output="+strings.TrimSpace(string(out)))
 				continue
@@ -1966,9 +1970,65 @@ func yamlUnmarshalForTest(data []byte, v any) error {
 // Transport, trust acknowledgement, client projection and runtime settlement
 // are explicit existing MODEL seams; this is not a native Functional oracle.
 func TestWorkspaceRegisterSerena_NativePreparationProducerToTerminalFrame(t *testing.T) {
-	image, err := api.SelfMcphubExecutable()
+	if runSerenaIntegrationChild(t) {
+		return
+	}
+	selfImage, err := api.SelfMcphubExecutable()
 	if err != nil {
 		t.Fatal(err)
+	}
+	image := selfImage
+	// Native dependency builds add deep paths below this owned state root.
+	// Avoid t.TempDir's long test-name prefix while retaining a private DACL.
+	shortRoot, err := os.MkdirTemp("", "wp-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	integration := serenaIntegrationFixtureActive()
+	t.Cleanup(func() {
+		// Own namespace handles closing does not settle a failed preparation child.
+		if integration && (t.Failed() || t.Skipped() || !serenaIntegrationNamespaceClosedForTest(t)) {
+			t.Logf("isolated workspace parent retained after failed/skipped test or unreceived namespace close: %s", shortRoot)
+			return
+		}
+		if err := os.RemoveAll(shortRoot); err != nil {
+			t.Errorf("remove isolated workspace state: %v", err)
+		}
+	})
+	stateDir := apitest.HardenedDir(t, shortRoot)
+	var integrationAPI *api.API
+	var integrationWork context.Context
+	if integration {
+		stateDir = serenaIntegrationStateDirWithParent(t, stateDir)
+		var cancelWork context.CancelFunc
+		integrationWork, cancelWork, err = serenaIntegrationWorkContext(context.Background())
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer cancelWork()
+		integrationAPI, err = serenaIntegrationAPIForTest(t, integrationWork)
+		if err != nil {
+			t.Fatal(err)
+		}
+		// The integration publisher remains its own image. Command rows borrow
+		// the separate physically admitted ordinary Product's original owner.
+		image, err = integrationAPI.IntegrationCommandProductPath(integrationWork)
+		if err != nil {
+			t.Fatal(err)
+		}
+		product, err := serenaIntegrationCommandProductForTest(t)
+		if err != nil {
+			t.Fatal(err)
+		}
+		productSnapshot, err := product.Snapshot()
+		if err != nil || productSnapshot.Product.Path != image {
+			t.Fatalf("original command Product owner differs from borrowed image: %v", err)
+		}
+		selfInfo, selfErr := os.Stat(selfImage)
+		productInfo, productErr := os.Stat(image)
+		if selfErr != nil || productErr != nil || os.SameFile(selfInfo, productInfo) {
+			t.Fatalf("integration publisher and ordinary Product are not separate original images: %v", errors.Join(selfErr, productErr))
+		}
 	}
 	before := &api.SupervisorIntentFile{Version: 1, IntentGeneration: 15, OwnerMode: api.OwnerModeSupervise}
 	// The admitted packet shape has eight unrelated native rows and route-front.
@@ -1979,7 +2039,11 @@ func TestWorkspaceRegisterSerena_NativePreparationProducerToTerminalFrame(t *tes
 		})
 	}
 	before.Daemons = append(before.Daemons, api.BuildBuiltinRouteDaemon(image, DefaultRouteDaemonPort))
-	fx := newReconcileTestFixture(t, before)
+	fx := newReconcileTestFixtureWithStateDir(t, before, stateDir)
+	if integration {
+		fx.ctrl.ctx = integrationWork
+		fx.deps.serenaIntegrationAPI = integrationAPI
+	}
 	before, err = api.ReadSupervisorIntent(filepath.Join(fx.deps.stateDir, "supervisor-intent.json"))
 	if err != nil || before.HasRuntimeSpecRow() {
 		t.Fatal("original absence capture failed")
@@ -2018,7 +2082,12 @@ func TestWorkspaceRegisterSerena_NativePreparationProducerToTerminalFrame(t *tes
 		}
 	}()
 	defer session.stop() // settle real handlers before the fixture restores any globals
-	admitted, err := api.RuntimeMcphubExecutable()
+	var admitted string
+	if integration {
+		admitted, err = integrationAPI.IntegrationCommandProductPath(integrationWork)
+	} else {
+		admitted, err = api.RuntimeMcphubExecutable()
+	}
 	if err != nil || admitted != image {
 		t.Fatalf("original product-image fixture prerequisite unreceived: %v", err)
 	}
@@ -2059,7 +2128,18 @@ func TestWorkspaceRegisterSerena_NativePreparationProducerToTerminalFrame(t *tes
 		fx.ctrl.tracker.MarkSpawned(target.TaskName, 6042, registered.Add(time.Second))
 		// The actual producer target crosses the real HELLO/request/frame/receiver
 		// channel. No direct decode bypasses error-plus-result receiving here.
-		response, receiveErr := api.DialSupervisorIPCReconcileTarget(ctx, apply, target)
+		var response api.ReconcileResponse
+		var receiveErr error
+		if integration {
+			bounded, cancel, boundErr := serenaIntegrationWorkContext(ctx)
+			if boundErr != nil {
+				return response, boundErr
+			}
+			defer cancel()
+			response, receiveErr = integrationAPI.DialIntegrationSupervisorIPCReconcileTarget(bounded, apply, target)
+		} else {
+			response, receiveErr = api.DialSupervisorIPCReconcileTarget(ctx, apply, target)
+		}
 		if receiveErr != nil {
 			return response, receiveErr
 		}
@@ -2077,7 +2157,10 @@ func TestWorkspaceRegisterSerena_NativePreparationProducerToTerminalFrame(t *tes
 	}
 	t.Cleanup(func() { serenaRegisterReconcileFn = previousReconcile })
 	workspace := makeWorkspaceDir(t, fx.deps.stateDir, []string{"python"})
-	if _, err = runWorkspaceCmd(t, "register", workspace, "--backend", "serena"); err != nil {
+	// This task-scoped declaration is read by the original anchored overlay
+	// consumer before real package preparation and remains part of its identity.
+	seedSerenaOverlay(t, fx.deps.stateDir, api.SerenaTaskNameForWorkspace(workspace), map[string]string{"UV_PYTHON_PREFERENCE": "only-system"})
+	if _, err = runWorkspaceCmd(t, "register", workspace); err != nil {
 		t.Fatalf("original workspace producer: %v", err)
 	}
 	if len(responses) != 1 || responses[0].SerenaOrphansRepaired != 1 {

@@ -448,8 +448,12 @@ func TestAdoptLeaseReleaseRemoveIdentitySwapDoesNotDeleteForeignInode(t *testing
 		if !errors.As(err, &leaseFailure) || leaseFailure.FailureID != adoptLeaseFailureSlotReplaced || !leaseFailure.RecoveryRequired {
 			t.Fatalf("identity swap error=%v, want recovery-required %s", err, adoptLeaseFailureSlotReplaced)
 		}
-		if !errors.Is(err, deleteMarkCause) || !deleteMarkCalled {
-			t.Fatalf("identity swap did not report retained-handle delete-on-close cleanup: called=%v err=%v", deleteMarkCalled, err)
+		if runtime.GOOS == "windows" {
+			if !errors.Is(err, deleteMarkCause) || !deleteMarkCalled {
+				t.Fatalf("identity swap did not report retained-handle delete-on-close cleanup: called=%v err=%v", deleteMarkCalled, err)
+			}
+		} else if deleteMarkCalled || errors.Is(err, deleteMarkCause) {
+			t.Fatalf("POSIX identity-swap cleanup reached Windows delete-on-close: called=%v err=%v", deleteMarkCalled, err)
 		}
 	}
 	got, err := os.ReadFile(leasePath)
