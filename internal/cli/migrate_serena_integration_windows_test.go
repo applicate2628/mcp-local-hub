@@ -418,7 +418,7 @@ func runSerenaIntegrationChild(t *testing.T) bool {
 		child.result.RootFailed = t.Failed()
 		child.result.RootSkipped = t.Skipped()
 	})
-	product := loadWindowsCanonicalEntryFixture(t, migrateIntegrationProductEnv, migrateIntegrationProductRequiredEnv)
+	product := loadWindowsCanonicalEntryFixtureFromEnv(t, migrateIntegrationProductRequiredEnv, migrateIntegrationProductEnv)
 	if product.Observation.SourceEpoch != child.publisher.SourceEpoch() || product.Observation.EntrySet.ProductArtifact.Version != child.fixture.Version || product.Observation.EntrySet.ProductArtifact.Commit != child.fixture.Commit || product.Observation.EntrySet.ProductArtifact.BuildDate != child.fixture.BuildDate {
 		t.Fatal("ordinary command Product Source differs from integration Source")
 	}
