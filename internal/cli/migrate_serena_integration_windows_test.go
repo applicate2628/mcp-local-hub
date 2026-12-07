@@ -27,6 +27,7 @@ import (
 	"mcp-local-hub/internal/api/apitest"
 	"mcp-local-hub/internal/binaryadmission"
 	"mcp-local-hub/internal/buildinfo"
+	"mcp-local-hub/internal/daemon"
 	"mcp-local-hub/internal/process"
 )
 
@@ -558,7 +559,8 @@ func serenaIntegrationStateDirWithParent(t *testing.T, parent string) string {
 		t.Fatal(err)
 	}
 	id := hex.EncodeToString(nonce[:])
-	namespace, err := api.AcquireIntegrationStateNamespaceObserved(child.admissionContext, child.publisher, api.IntegrationStateNamespaceRequest{ParentDirectory: parent, LeafName: id, OperationID: id})
+	// Every caller owns a fresh parent. Keep the leaf short for Windows native module loads.
+	namespace, err := api.AcquireIntegrationStateNamespaceObserved(child.admissionContext, child.publisher, api.IntegrationStateNamespaceRequest{ParentDirectory: parent, LeafName: "s", OperationID: id})
 	scope.namespace = namespace
 	if namespace != nil {
 		t.Cleanup(func() {
@@ -618,7 +620,16 @@ func runMigrateSerenaIntegrationFixtureWithDeps(t *testing.T, ctx context.Contex
 	deps.newInstallAPI = func() *api.API { return installer }
 	// newInstallOperation is deliberately retained, including the one existing
 	// caller-only reap-refusal subtest. No real preparation is replaced by a stub.
-	return runMigrateSerenaDynamicPoolWithDeps(bounded, w, deps)
+	err = runMigrateSerenaDynamicPoolWithDeps(bounded, w, deps)
+	var early *daemon.HTTPHostPreparedEarlyExitError
+	if errors.As(err, &early) {
+		_, stdout, stderr, complete := early.OriginalDiagnostic()
+		if complete {
+			t.Logf("private prepared host stdout (%d bytes, truncated=%t): %q", stdout.Bytes, stdout.Truncated(), stdout.Prefix)
+			t.Logf("private prepared host stderr (%d bytes, truncated=%t): %q", stderr.Bytes, stderr.Truncated(), stderr.Prefix)
+		}
+	}
+	return err
 }
 
 func serenaIntegrationScopeForTest(t *testing.T) *migrateIntegrationScope {
