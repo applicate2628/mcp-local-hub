@@ -26,7 +26,7 @@ type IntegrationPublisherImageSnapshotV1 struct {
 }
 
 // These immutable projections are DATA. Namespace admission must also retain
-// this original observation and call Validate for every authority borrow.
+// this original observation and validate it against its retained image handle on every borrow.
 func (o *IntegrationPublisherImageObservation) SourceEpoch() string {
 	if o == nil || o.qualification == nil {
 		return ""
@@ -75,6 +75,13 @@ func (o *IntegrationPublisherImageObservation) Snapshot() IntegrationPublisherIm
 }
 
 func (o *IntegrationPublisherImageObservation) Validate(ctx context.Context) error {
+	if err := o.validateSource(ctx); err != nil {
+		return err
+	}
+	return revalidatePreparedSerenaFile(ctx, o.qualification.file)
+}
+
+func (o *IntegrationPublisherImageObservation) validateSource(ctx context.Context) error {
 	if !testing.Testing() || ctx == nil || o == nil || o.native == nil || o.qualification == nil ||
 		o.qualification.source == nil || o.qualification.source.Purpose() != buildinfo.PublisherPurposeIntegration {
 		return errors.New("SERENA_INTEGRATION_PUBLISHER_UNAVAILABLE")
@@ -83,6 +90,6 @@ func (o *IntegrationPublisherImageObservation) Validate(ctx context.Context) err
 		return err
 	}
 	q := o.qualification
-	return validatePublisherImageQualification(ctx, q.source, q.file, q.view, q.finishedInBound,
+	return validatePublisherImageBinding(ctx, q.source, q.file, q.view, q.finishedInBound,
 		o.native.NativeImagePathForQualification(), q.view.SourceEpoch)
 }

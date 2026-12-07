@@ -195,6 +195,13 @@ func (o *PublisherImageObservation) Validate(ctx context.Context, capture *proce
 }
 
 func validatePublisherImageQualification(ctx context.Context, source *buildinfo.PublisherSourceObservation, file PreparedSerenaFile, view PublisherImageSnapshotV1, finishedInBound bool, path string, expectedSourceEpoch string) error {
+	if err := validatePublisherImageBinding(ctx, source, file, view, finishedInBound, path, expectedSourceEpoch); err != nil {
+		return err
+	}
+	return revalidatePreparedSerenaFile(ctx, file)
+}
+
+func validatePublisherImageBinding(ctx context.Context, source *buildinfo.PublisherSourceObservation, file PreparedSerenaFile, view PublisherImageSnapshotV1, finishedInBound bool, path string, expectedSourceEpoch string) error {
 	if ctx == nil || source == nil || !finishedInBound || !view.ResourcesClosed || !preparedSerenaFile(file) || view.ImageSHA256 != file.SHA256 || !preparedSerenaDigest(view.ImageIdentitySHA256) || view.SourceEpoch != expectedSourceEpoch || path != file.Path {
 		return errors.New("SERENA_PUBLISHER_IMAGE_OBSERVATION_UNAVAILABLE")
 	}
@@ -208,7 +215,7 @@ func validatePublisherImageQualification(ctx context.Context, source *buildinfo.
 	if version != view.Version || commit != view.Commit || date != view.BuildDate {
 		return errors.New("SERENA_PUBLISHER_RUNTIME_TUPLE_DRIFT")
 	}
-	return revalidatePreparedSerenaFile(ctx, file)
+	return nil
 }
 
 func BindPublisherIncarnation(ctx context.Context, binding process.PublisherIncarnationBinding, capture *process.PublisherIncarnation, image *PublisherImageObservation, namespace *SerenaRecordNamespaceObservation) (process.PublisherIncarnationRecordV1, error) {

@@ -46,8 +46,8 @@ type integrationStateNamespacePlatform interface {
 	close() error
 }
 
-// IntegrationStateNamespaceObservation owns only its original directory
-// observations/handles. It is distinct from the canonical Known Folder issuer.
+// IntegrationStateNamespaceObservation owns its original namespace directories
+// and qualified publisher image. It is distinct from the canonical Known Folder issuer.
 type IntegrationStateNamespaceObservation struct {
 	mu                sync.Mutex
 	publisher         *IntegrationPublisherImageObservation
@@ -192,7 +192,7 @@ func AcquireIntegrationStateNamespaceObserved(ctx context.Context, publisher *In
 	if !finite {
 		return nil, errors.New("INTEGRATION_STATE_NAMESPACE_DEADLINE_REQUIRED")
 	}
-	if err := publisher.Validate(ctx); err != nil {
+	if err := publisher.validateSource(ctx); err != nil {
 		return nil, err
 	}
 	if publisher.Purpose() != buildinfo.PublisherPurposeIntegration {
@@ -236,7 +236,7 @@ func (o *IntegrationStateNamespaceObservation) validateLocked(ctx context.Contex
 	if !finite || deadline.After(o.deadline) || !time.Now().Before(o.deadline) {
 		return errors.New("INTEGRATION_STATE_NAMESPACE_DEADLINE_RENEWED")
 	}
-	if err := o.publisher.Validate(ctx); err != nil {
+	if err := o.publisher.validateSource(ctx); err != nil {
 		return err
 	}
 	if o.publisher.Purpose() != buildinfo.PublisherPurposeIntegration || o.publisher.Snapshot().Native.PrincipalSIDSHA256 != o.platform.principalSHA256() {
