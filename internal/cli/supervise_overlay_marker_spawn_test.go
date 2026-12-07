@@ -44,6 +44,24 @@ func TestSpawnEnvDumpHelper(t *testing.T) {
 	_ = os.WriteFile(dumpPath, []byte(strings.Join(os.Environ(), "\n")), 0o600)
 }
 
+// Keep the fixture directory and environment until the readiness and exit workers settle.
+func newOverlayMarkerTestSpawn(t *testing.T, dir, statePath string) SpawnFunc {
+	t.Helper()
+	events, err := api.OpenSupervisorEventLog(filepath.Join(dir, "supervisor-events.log"))
+	if err != nil {
+		t.Fatalf("open event log: %v", err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	workers := &fixtureSpawnWorkers{}
+	t.Cleanup(func() {
+		settleFixtureSpawnWorkers(t, workers, cancel)
+		if err := events.Close(); err != nil {
+			t.Errorf("close event log: %v", err)
+		}
+	})
+	return makeProductionSpawnFnWithWorkers(events, NewDaemonRuntimeTracker(), statePath, nil, "", make(chan crashEvent, 8), ctx, nil, false, workers)
+}
+
 // TestProductionSpawnFn_NoOverlayRowStillEmitsAppliedMarker is the PR #403
 // bot-edge regression guard. The supervisor used to append the
 // MCPHUB_DAEMON_ENV_OVERLAY_APPLIED marker only INSIDE `if overlayApplied`,
@@ -54,7 +72,7 @@ func TestSpawnEnvDumpHelper(t *testing.T) {
 // appends the marker UNCONDITIONALLY for every supervised daemon (keeping the
 // KEYS injection gated on overlayApplied).
 //
-// This drives the REAL production spawn closure (makeProductionSpawnFnWithStatePath)
+// This drives the REAL production spawn closure (makeProductionSpawnFnWithWorkers)
 // with a no-overlay-row global descriptor, launching an env-dump child that
 // writes the closure's composed cmd.Env to a file. It asserts:
 //   - the marker IS present (so the child takes the non-fatal degrade branch),
@@ -87,17 +105,7 @@ func TestProductionSpawnFn_NoOverlayRowStillEmitsAppliedMarker(t *testing.T) {
 	t.Setenv(overlayMarkerHelperSentinelEnv, "1")
 	t.Setenv(overlayMarkerHelperDumpPathEnv, dumpPath)
 
-	eventsPath := filepath.Join(tmpHome, "supervisor-events.log")
-	events, err := api.OpenSupervisorEventLog(eventsPath)
-	if err != nil {
-		t.Fatalf("open event log: %v", err)
-	}
-	defer events.Close()
-
-	crashCh := make(chan crashEvent, 8)
-	spawnFn := makeProductionSpawnFnWithStatePath(
-		events, NewDaemonRuntimeTracker(), "", nil, "", crashCh, context.Background(), nil, false,
-	)
+	spawnFn := newOverlayMarkerTestSpawn(t, tmpHome, "")
 
 	// Global-shape descriptor with NO d.Env (manifest env empty) and NO
 	// overlay row → overlayApplied=false, mergeDaemonEnv returns nil. This is
@@ -188,17 +196,7 @@ func TestProductionSpawnFn_NoOverlayRowNeutralizesInheritedKeys(t *testing.T) {
 	t.Setenv(overlayMarkerHelperSentinelEnv, "1")
 	t.Setenv(overlayMarkerHelperDumpPathEnv, dumpPath)
 
-	eventsPath := filepath.Join(tmpHome, "supervisor-events.log")
-	events, err := api.OpenSupervisorEventLog(eventsPath)
-	if err != nil {
-		t.Fatalf("open event log: %v", err)
-	}
-	defer events.Close()
-
-	crashCh := make(chan crashEvent, 8)
-	spawnFn := makeProductionSpawnFnWithStatePath(
-		events, NewDaemonRuntimeTracker(), "", nil, "", crashCh, context.Background(), nil, false,
-	)
+	spawnFn := newOverlayMarkerTestSpawn(t, tmpHome, "")
 
 	descriptor := api.SupervisorDaemon{
 		TaskName: reconcileWiringTestTaskName,
@@ -286,17 +284,7 @@ func TestProductionSpawnFn_NoOverlayRowImmuneToInheritedOverlayControlVars(t *te
 	t.Setenv(overlayMarkerHelperSentinelEnv, "1")
 	t.Setenv(overlayMarkerHelperDumpPathEnv, dumpPath)
 
-	eventsPath := filepath.Join(tmpHome, "supervisor-events.log")
-	events, err := api.OpenSupervisorEventLog(eventsPath)
-	if err != nil {
-		t.Fatalf("open event log: %v", err)
-	}
-	defer events.Close()
-
-	crashCh := make(chan crashEvent, 8)
-	spawnFn := makeProductionSpawnFnWithStatePath(
-		events, NewDaemonRuntimeTracker(), "", nil, "", crashCh, context.Background(), nil, false,
-	)
+	spawnFn := newOverlayMarkerTestSpawn(t, tmpHome, "")
 
 	// Global-shape (NON-serena) descriptor, NO d.Env, NO overlay row.
 	descriptor := api.SupervisorDaemon{
@@ -368,23 +356,13 @@ func TestProductionSpawnFn_SerenaProxyTrustedOverlayPathBeatsInheritedSpoof(t *t
 	t.Setenv(overlayMarkerHelperDumpPathEnv, dumpPath)
 	t.Setenv(cliProductionArgvHelperEnv, "1")
 
-	eventsPath := filepath.Join(tmpHome, "supervisor-events.log")
-	events, err := api.OpenSupervisorEventLog(eventsPath)
-	if err != nil {
-		t.Fatalf("open event log: %v", err)
-	}
-	defer events.Close()
-
 	// statePath is a real path inside tmpHome; the trusted overlay path is its
 	// sibling daemon-env-overrides.yaml (resolveSpawnOverlayChannelPath with a
 	// non-empty statePath). The file need not exist — the channel only NAMES it.
 	statePath := filepath.Join(tmpHome, "supervisor-state.json")
 	wantTrustedPath := filepath.Join(tmpHome, overlayBaseName)
 
-	crashCh := make(chan crashEvent, 8)
-	spawnFn := makeProductionSpawnFnWithStatePath(
-		events, NewDaemonRuntimeTracker(), statePath, nil, "", crashCh, context.Background(), nil, false,
-	)
+	spawnFn := newOverlayMarkerTestSpawn(t, tmpHome, statePath)
 
 	// Serena-proxy-shaped descriptor: Args[0..1] = `daemon serena-proxy` so
 	// isSerenaProxyDescriptor(d) is true and the closure injects the trusted
