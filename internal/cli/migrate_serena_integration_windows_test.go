@@ -27,6 +27,7 @@ import (
 	"mcp-local-hub/internal/api/apitest"
 	"mcp-local-hub/internal/binaryadmission"
 	"mcp-local-hub/internal/buildinfo"
+	"mcp-local-hub/internal/daemon"
 	"mcp-local-hub/internal/process"
 )
 
@@ -139,9 +140,62 @@ type migrateIntegrationChild struct {
 
 var migrateIntegrationCurrentChild *migrateIntegrationChild
 var migrateIntegrationParentMu sync.Mutex
-var migrateIntegrationRetained []struct {
+var migrateIntegrationRetained []*migrateIntegrationParentOriginal
+
+type migrateIntegrationCapture struct {
+	file            *os.File
+	closeAttempted  bool
+	uncertainHandle uintptr
+	closeErr        error
+}
+
+func (c *migrateIntegrationCapture) close() error {
+	if c.file != nil && !c.closeAttempted {
+		// File.Close invalidates its Go descriptor even when native CloseHandle fails.
+		original := c.file.Fd()
+		c.closeAttempted = true
+		c.closeErr = c.file.Close()
+		if c.closeErr != nil {
+			c.uncertainHandle = original
+		}
+	}
+	return c.closeErr
+}
+
+type migrateIntegrationParentOriginal struct {
 	receipt        process.ContainedStreamReceiptV1
-	stdout, stderr *os.File
+	stdout, stderr migrateIntegrationCapture
+	retained       bool
+}
+
+func (o *migrateIntegrationParentOriginal) retain() {
+	migrateIntegrationParentMu.Lock()
+	defer migrateIntegrationParentMu.Unlock()
+	if !o.retained {
+		migrateIntegrationRetained = append(migrateIntegrationRetained, o)
+		o.retained = true
+	}
+}
+
+func (o *migrateIntegrationParentOriginal) openStderr(path string) error {
+	file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	if err != nil {
+		return errors.Join(err, o.closeCaptures(false))
+	}
+	o.stderr.file = file
+	return nil
+}
+
+func (o *migrateIntegrationParentOriginal) closeCaptures(syncFiles bool) error {
+	var syncErr error
+	if syncFiles {
+		syncErr = errors.Join(o.stdout.file.Sync(), o.stderr.file.Sync())
+	}
+	closeErr := errors.Join(o.stdout.close(), o.stderr.close())
+	if closeErr != nil {
+		o.retain()
+	}
+	return errors.Join(syncErr, closeErr)
 }
 
 func migrateIntegrationDigest(raw []byte) string {
@@ -157,19 +211,55 @@ func readMigrateIntegrationFile(pin migrateIntegrationFile, limit int64) ([]byte
 	if err != nil || !before.Mode().IsRegular() || before.Size() != pin.Bytes {
 		return nil, errors.Join(err, errors.New("integration file is not the pinned ordinary file"))
 	}
-	f, err := os.Open(pin.Path)
+	raw, err := readMigrateIntegrationBytes(pin.Path, before, os.Open)
 	if err != nil {
 		return nil, err
 	}
-	held, statErr := f.Stat()
-	raw, readErr := io.ReadAll(io.LimitReader(f, limit+1))
-	closeErr := f.Close()
-	after, afterErr := os.Lstat(pin.Path)
-	if err = errors.Join(statErr, readErr, closeErr, afterErr); err != nil {
+	if migrateIntegrationDigest(raw) != pin.SHA256 {
+		return nil, errors.New("integration file differs from its exact pin")
+	}
+	return raw, nil
+}
+
+func readMigrateIntegrationRequest(path string) ([]byte, error) {
+	info, err := os.Lstat(path)
+	if err != nil || !info.Mode().IsRegular() || info.Size() > 64<<10 {
+		return nil, errors.Join(err, errors.New("invalid integration request file"))
+	}
+	return readMigrateIntegrationBytes(path, info, os.Open)
+}
+
+// Both callers have admitted the original regular-file size against their own limit.
+func readMigrateIntegrationBytes(path string, before os.FileInfo, open func(string) (*os.File, error)) (raw []byte, err error) {
+	if !os.SameFile(before, before) { // Resolve the Windows Lstat file ID before opening for data.
+		return nil, errors.New("integration file identity unavailable")
+	}
+	file, err := open(path)
+	if err != nil {
 		return nil, err
 	}
-	if !os.SameFile(before, held) || !os.SameFile(held, after) || !after.Mode().IsRegular() || before.Size() != after.Size() || !before.ModTime().Equal(after.ModTime()) || int64(len(raw)) != pin.Bytes || migrateIntegrationDigest(raw) != pin.SHA256 {
-		return nil, errors.New("integration file changed or differs from its exact pin")
+	defer func() {
+		if closeErr := file.Close(); closeErr != nil {
+			raw, err = nil, errors.Join(err, closeErr)
+		}
+	}()
+	held, err := file.Stat()
+	if err != nil {
+		return nil, err
+	}
+	if !held.Mode().IsRegular() || !os.SameFile(before, held) || held.Size() != before.Size() || !held.ModTime().Equal(before.ModTime()) {
+		return nil, errors.New("integration file changed before read")
+	}
+	raw, err = io.ReadAll(io.LimitReader(file, held.Size()+1))
+	if err != nil {
+		return nil, err
+	}
+	after, err := os.Lstat(path)
+	if err != nil {
+		return nil, err
+	}
+	if !after.Mode().IsRegular() || !os.SameFile(held, after) || after.Size() != held.Size() || !after.ModTime().Equal(held.ModTime()) || int64(len(raw)) != held.Size() {
+		return nil, errors.New("integration file changed during read")
 	}
 	return raw, nil
 }
@@ -252,11 +342,7 @@ func beginMigrateSerenaIntegrationChild(dispatch cliTestHelperDispatch) error {
 	if sourceErr != nil || dispatch != (cliTestHelperDispatch{}) || os.Getenv(qualifiedUpgradeGUIActorEnv) != "" || !filepath.IsAbs(path) || filepath.Base(path) != "request.json" {
 		return errors.Join(sourceErr, errors.New("integration child conflicts with helper dispatch or purpose"))
 	}
-	info, err := os.Lstat(path)
-	if err != nil || !info.Mode().IsRegular() || info.Size() > 64<<10 {
-		return errors.Join(err, errors.New("invalid integration request file"))
-	}
-	raw, err := os.ReadFile(path)
+	raw, err := readMigrateIntegrationRequest(path)
 	if err != nil {
 		return err
 	}
@@ -473,7 +559,8 @@ func serenaIntegrationStateDirWithParent(t *testing.T, parent string) string {
 		t.Fatal(err)
 	}
 	id := hex.EncodeToString(nonce[:])
-	namespace, err := api.AcquireIntegrationStateNamespaceObserved(child.admissionContext, child.publisher, api.IntegrationStateNamespaceRequest{ParentDirectory: parent, LeafName: id, OperationID: id})
+	// Every caller owns a fresh parent. Keep the leaf short for Windows native module loads.
+	namespace, err := api.AcquireIntegrationStateNamespaceObserved(child.admissionContext, child.publisher, api.IntegrationStateNamespaceRequest{ParentDirectory: parent, LeafName: "s", OperationID: id})
 	scope.namespace = namespace
 	if namespace != nil {
 		t.Cleanup(func() {
@@ -533,7 +620,16 @@ func runMigrateSerenaIntegrationFixtureWithDeps(t *testing.T, ctx context.Contex
 	deps.newInstallAPI = func() *api.API { return installer }
 	// newInstallOperation is deliberately retained, including the one existing
 	// caller-only reap-refusal subtest. No real preparation is replaced by a stub.
-	return runMigrateSerenaDynamicPoolWithDeps(bounded, w, deps)
+	err = runMigrateSerenaDynamicPoolWithDeps(bounded, w, deps)
+	var early *daemon.HTTPHostPreparedEarlyExitError
+	if errors.As(err, &early) {
+		_, stdout, stderr, complete := early.OriginalDiagnostic()
+		if complete {
+			t.Logf("private prepared host stdout (%d bytes, truncated=%t): %q", stdout.Bytes, stdout.Truncated(), stdout.Prefix)
+			t.Logf("private prepared host stderr (%d bytes, truncated=%t): %q", stderr.Bytes, stderr.Truncated(), stderr.Prefix)
+		}
+	}
+	return err
 }
 
 func serenaIntegrationScopeForTest(t *testing.T) *migrateIntegrationScope {
@@ -764,29 +860,30 @@ func runMigrateSerenaIntegrationParent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	stderr, err := os.OpenFile(filepath.Join(directory, "stderr.txt"), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
-	if err != nil {
-		t.Fatal(errors.Join(err, stdout.Close()))
+	original := &migrateIntegrationParentOriginal{stdout: migrateIntegrationCapture{file: stdout}}
+	if err := original.openStderr(filepath.Join(directory, "stderr.txt")); err != nil {
+		if original.retained {
+			t.Errorf("integration capture ownership UNKNOWN; evidence %s: %v", directory, err)
+			retainSerenaIntegrationUnknown()
+		}
+		t.Fatal(err)
 	}
+	stderr := original.stderr.file
 	ctx, cancel := context.WithDeadline(t.Context(), workDeadline)
 	defer cancel()
 	cmd := exec.Command(fixture.Image.Path, args[1:]...)
 	cmd.Env = integrationEnvironment(os.Environ(), map[string]string{migrateIntegrationChildEnv: requestPath, migrateIntegrationProductEnv: fixture.CommandProductFixture.Path, migrateIntegrationProductRequiredEnv: "1"})
 	cmd.Dir = workingDirectory
 	receipt, runErr := process.RunContainedStreamObserved(ctx, cmd, process.ContainedStreamOptions{CleanupTimeout: 10 * time.Second, AbsoluteCleanupDeadline: deadline, StdoutByteLimit: 64 << 20, StderrByteLimit: 16 << 20, Stderr: stderr}, func(reader io.Reader) error { _, err := io.Copy(stdout, reader); return err })
+	original.receipt = receipt
 	nativeComplete, ioComplete := receipt.NativeSettlement.Complete(), receipt.IOSettlement.Complete()
 	native := receipt.NativeSettlement.Snapshot()
 	var outputErr error
 	if ioComplete {
-		outputErr = errors.Join(stdout.Sync(), stderr.Sync(), stdout.Close(), stderr.Close())
+		outputErr = original.closeCaptures(true)
 	}
 	if !nativeComplete || !ioComplete {
-		migrateIntegrationParentMu.Lock()
-		migrateIntegrationRetained = append(migrateIntegrationRetained, struct {
-			receipt        process.ContainedStreamReceiptV1
-			stdout, stderr *os.File
-		}{receipt, stdout, stderr})
-		migrateIntegrationParentMu.Unlock()
+		original.retain()
 	}
 	var result migrateIntegrationResult
 	var resultErr error
@@ -841,19 +938,14 @@ func runMigrateSerenaIntegrationParent(t *testing.T) {
 		report.Status = "FAIL"
 		report.Error = joinedErr.Error()
 	}
-	if !nativeComplete || !ioComplete || result.Qualification == "UNKNOWN" {
+	if result.Qualification == "UNKNOWN" {
+		original.retain()
+	}
+	if original.retained {
 		report.Status = "UNKNOWN"
 	}
 	writeErr := writeMigrateIntegrationJSON(filepath.Join(directory, "owner-receipt.json"), report)
 	if report.Status == "UNKNOWN" {
-		if nativeComplete && ioComplete {
-			migrateIntegrationParentMu.Lock()
-			migrateIntegrationRetained = append(migrateIntegrationRetained, struct {
-				receipt        process.ContainedStreamReceiptV1
-				stdout, stderr *os.File
-			}{receipt, stdout, stderr})
-			migrateIntegrationParentMu.Unlock()
-		}
 		t.Errorf("integration child original UNKNOWN; evidence %s: %v", directory, errors.Join(joinedErr, writeErr))
 		retainSerenaIntegrationUnknown()
 	}

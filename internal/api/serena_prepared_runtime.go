@@ -316,6 +316,13 @@ func (o *PreparedSerenaRuntimeOwner) Prepare(ctx context.Context, r PreparedSere
 	}
 	cleanup, cleanupCancel := context.WithDeadline(cleanupParent, cleanupEnd)
 	defer cleanupCancel()
+	// FinishPreparation receives the original writer while its work context is still live.
+	var cancelWork context.CancelFunc
+	defer func() {
+		if cancelWork != nil {
+			cancelWork()
+		}
+	}()
 	var lastOutcome *StateFilePublicationObservation
 	var candidate PreparedSerenaRuntimeBinding
 	var candidateRecord PreparedSerenaRuntimeRecord
@@ -356,7 +363,7 @@ func (o *PreparedSerenaRuntimeOwner) Prepare(ctx context.Context, r PreparedSere
 		end = d
 	}
 	work, cancel := context.WithDeadline(ctx, end)
-	defer cancel()
+	cancelWork = cancel
 	if err = work.Err(); err != nil {
 		return binding, err
 	}

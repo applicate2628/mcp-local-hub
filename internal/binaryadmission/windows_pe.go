@@ -8,6 +8,7 @@ import (
 	"crypto/sha256"
 	"encoding/binary"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -231,10 +232,30 @@ func AdmitWindowsProductPair(cli, windowless WindowsArtifact) (WindowsProductPai
 // executing it. Historical product binaries may use either WINDOWS_GUI (2)
 // or WINDOWS_CUI (3); all other subsystem values and malformed PE images are
 // rejected.
-func AdmitWindowsUpgradePrior(path string) error {
-	subsystem, err := readWindowsPESubsystemFile(path)
+func AdmitWindowsUpgradePrior(path string) (err error) {
+	file, err := os.Open(path)
 	if err != nil {
-		return err
+		return formatError(path, err)
+	}
+	defer func() {
+		if closeErr := file.Close(); closeErr != nil {
+			err = errors.Join(err, formatError(path, closeErr))
+		}
+	}()
+	info, err := file.Stat()
+	if err != nil {
+		return formatError(path, err)
+	}
+	if !info.Mode().IsRegular() {
+		return formatError(path, fmt.Errorf("not a regular file"))
+	}
+	return admitWindowsUpgradePriorAt(path, file, info.Size())
+}
+
+func admitWindowsUpgradePriorAt(path string, file io.ReaderAt, size int64) error {
+	subsystem, err := ReadWindowsPESubsystem(file, size)
+	if err != nil {
+		return formatError(path, err)
 	}
 	if subsystem != WindowsGUISubsystem && subsystem != WindowsCUISubsystem {
 		return &Error{
@@ -246,7 +267,12 @@ func AdmitWindowsUpgradePrior(path string) error {
 	}
 	// Preserve historical unmarked PE admission, but never reinterpret a
 	// recognized integration publisher as a retained canonical Product.
-	if identity, err := readWindowsBuildIdentity(path); err == nil && identity.Role == WindowsArtifactRoleIntegrationPublisher {
+	identity, err := readWindowsBuildIdentityAt(file, size)
+	var readFailure windowsVersionResourceReadError
+	if errors.As(err, &readFailure) {
+		return formatError(path, err)
+	}
+	if err == nil && identity.Role == WindowsArtifactRoleIntegrationPublisher {
 		return fmt.Errorf("PUBLISHER_IMAGE_PURPOSE_MISMATCH: integration publisher is not a canonical prior")
 	}
 	return nil

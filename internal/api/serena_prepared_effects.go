@@ -74,7 +74,7 @@ func (e *preparedSerenaRuntimeEffects) LockPackage(ctx context.Context, key stri
 		}
 		e.priorContext = &selected
 		e.priorPublishedReadAttempted = true
-		e.priorPublishedRead, err = AcquireSerenaPublishedGenerationObserved(ctx, record, e.priorContext.limits)
+		e.priorPublishedRead, err = acquireSerenaPublishedGenerationObserved(ctx, record, e.priorContext.limits, e.integrationNamespace)
 		if err != nil {
 			return nil, err
 		}
@@ -472,11 +472,10 @@ func (e *preparedSerenaRuntimeEffects) ValidateRecord(ctx context.Context, r Pre
 		} else {
 			return errors.New("SERENA_SELECTED_CONTEXT_UNAVAILABLE_AFTER_CLOSE")
 		}
-		read, err := AcquireSerenaPublishedGenerationObserved(ctx, r, limits)
+		read, err := acquireSerenaPublishedGenerationObserved(ctx, r, limits, e.integrationNamespace)
 		if read != nil {
 			defer func() {
-				proof, closeErr := read.CloseObserved()
-				retErr = errors.Join(retErr, closeErr, proof.Validate(read), ctx.Err())
+				retErr = errors.Join(retErr, read.closeAfterRecordValidation(), ctx.Err())
 			}()
 		}
 		if err != nil {

@@ -20,7 +20,7 @@ import (
 )
 
 type MCPOriginalHostEndpointEvidence interface {
-	ValidateOriginalEndpoint(context.Context, string, string) error
+	ValidateOriginalEndpoint(ctx context.Context, endpointSHA, startSHA string) error
 	ValidateOriginalConnection(context.Context, *MCPHTTPOriginalConnection) error
 	CloseObserved(context.Context) (*process.OriginalJobMemberCloseObservation, error)
 	ValidateOriginalClose(context.Context, *process.OriginalJobMemberCloseObservation, string) error
@@ -115,6 +115,8 @@ type mcpHTTPQualificationOwner struct {
 
 func qualificationSHA(raw []byte) string { v := sha256.Sum256(raw); return hex.EncodeToString(v[:]) }
 func qualificationDigest(v string) bool  { b, e := hex.DecodeString(v); return e == nil && len(b) == 32 }
+
+// validate checks binding fields that remain verifiable after the original endpoint closes.
 func (b MCPHTTPQualificationBinding) validate(ctx context.Context, endpoint string) error {
 	if ctx == nil || ctx.Err() != nil {
 		return errors.New("MCP_QUALIFICATION_CONTEXT_INVALID")
@@ -134,7 +136,7 @@ func (b MCPHTTPQualificationBinding) validate(ctx context.Context, endpoint stri
 	if e != nil || u.Scheme != "http" || u.User != nil || u.Hostname() != "127.0.0.1" || u.Port() == "" || u.Path != "/mcp" || u.RawQuery != "" || u.Fragment != "" || qualificationSHA([]byte(endpoint)) != b.EndpointSHA256 {
 		return errors.New("MCP_QUALIFICATION_ENDPOINT_INVALID")
 	}
-	return b.EndpointSource.ValidateOriginalEndpoint(ctx, endpoint, b.HostStartSHA256)
+	return nil
 }
 func qualificationBindingSHA(b MCPHTTPQualificationBinding) string {
 	raw, _ := json.Marshal(struct{ OperationID, QualificationID, RequestIdentitySHA256, GenerationID, SourceSHA256, HostStartSHA256, EndpointSHA256 string }{b.OperationID, b.QualificationID, b.RequestIdentitySHA256, b.GenerationID, b.SourceSHA256, b.HostStartSHA256, b.EndpointSHA256})
@@ -142,6 +144,9 @@ func qualificationBindingSHA(b MCPHTTPQualificationBinding) string {
 }
 func (r *HTTPToStdioRelay) QualifyMCPObserved(ctx context.Context, b MCPHTTPQualificationBinding) (observation *MCPHTTPQualificationObservation, retErr error) {
 	if err := b.validate(ctx, r.URL); err != nil {
+		return nil, err
+	}
+	if err := b.EndpointSource.ValidateOriginalEndpoint(ctx, b.EndpointSHA256, b.HostStartSHA256); err != nil {
 		return nil, err
 	}
 	r.qualificationMu.Lock()
@@ -152,44 +157,7 @@ func (r *HTTPToStdioRelay) QualifyMCPObserved(ctx context.Context, b MCPHTTPQual
 	o := &mcpHTTPQualificationOwner{relay: r, binding: b}
 	o.snapshot = MCPHTTPQualificationSnapshot{Schema: "mcp-http-qualification-v1", Version: 1, BindingSHA256: qualificationBindingSHA(b), Bodies: []MCPHTTPBodyObservation{}, Connections: []MCPHTTPConnectionObservation{}}
 	o.transport = &http.Transport{Proxy: nil, DisableKeepAlives: true, ForceAttemptHTTP2: false}
-	o.transport.DialContext = func(c context.Context, network, address string) (net.Conn, error) {
-		o.mu.Lock()
-		if o.closing {
-			o.mu.Unlock()
-			return nil, errors.New("MCP_QUALIFICATION_TRANSPORT_CLOSING")
-		}
-		o.activeDials++
-		o.mu.Unlock()
-		raw, e := (&net.Dialer{}).DialContext(c, network, address)
-		o.mu.Lock()
-		defer o.mu.Unlock()
-		o.activeDials--
-		if raw == nil {
-			return nil, e
-		}
-		conn := &mcpObservedConnection{Conn: raw, idle: make(chan struct{})}
-		close(conn.idle)
-		o.conns = append(o.conns, conn)
-		// Return from metadata exclusion before membership/scanner IO.
-		o.mu.Unlock()
-		local, localOK := raw.LocalAddr().(*net.TCPAddr)
-		remote, remoteOK := raw.RemoteAddr().(*net.TCPAddr)
-		if e == nil && localOK && remoteOK && local.IP.To4() != nil && remote.IP.To4() != nil {
-			actual := &MCPHTTPOriginalConnection{owner: o, connection: conn, local: *local, remote: *remote, bindingSHA: qualificationBindingSHA(b)}
-			actual.local.IP = append(net.IP(nil), local.IP...)
-			actual.remote.IP = append(net.IP(nil), remote.IP...)
-			e = b.EndpointSource.ValidateOriginalConnection(c, actual)
-		} else if e == nil {
-			e = errors.New("MCP_QUALIFICATION_CONNECTION_ADDRESS_UNQUALIFIED")
-		}
-		if e != nil {
-			e = errors.Join(e, conn.Close())
-			o.mu.Lock()
-			return nil, e
-		}
-		o.mu.Lock()
-		return conn, nil
-	}
+	o.transport.DialContext = o.dialContext
 	o.client = &http.Client{Transport: o.transport, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	r.qualification = o
 	r.qualificationMu.Unlock()
@@ -256,6 +224,69 @@ func (r *HTTPToStdioRelay) QualifyMCPObserved(ctx context.Context, b MCPHTTPQual
 	return observation, nil
 }
 
+// The HTTP transport keeps request values when it detaches a dial from the
+// request deadline. The qualification must honor both original lifetimes.
+type qualificationRequestContextKey struct{}
+
+func qualificationRequestContext(ctx context.Context) context.Context {
+	return context.WithValue(ctx, qualificationRequestContextKey{}, ctx)
+}
+
+func (o *mcpHTTPQualificationOwner) dialContext(transportCtx context.Context, network, address string) (net.Conn, error) {
+	requestCtx, ok := transportCtx.Value(qualificationRequestContextKey{}).(context.Context)
+	if !ok {
+		return nil, errors.New("MCP_QUALIFICATION_DIAL_REQUEST_MISSING")
+	}
+	o.mu.Lock()
+	if o.closing {
+		o.mu.Unlock()
+		return nil, errors.New("MCP_QUALIFICATION_TRANSPORT_CLOSING")
+	}
+	o.activeDials++
+	o.mu.Unlock()
+	defer func() { o.mu.Lock(); o.activeDials--; o.mu.Unlock() }()
+
+	ctx, cancel := context.WithCancel(requestCtx)
+	callbackDone := make(chan struct{})
+	stop := context.AfterFunc(transportCtx, func() {
+		cancel()
+		close(callbackDone)
+	})
+	defer func() {
+		if !stop() {
+			<-callbackDone
+		}
+		cancel()
+	}()
+	if err := transportCtx.Err(); err != nil {
+		return nil, err
+	}
+	raw, err := (&net.Dialer{}).DialContext(ctx, network, address)
+	if raw == nil {
+		return nil, err
+	}
+	conn := &mcpObservedConnection{Conn: raw, idle: make(chan struct{})}
+	close(conn.idle)
+	o.mu.Lock()
+	o.conns = append(o.conns, conn)
+	o.mu.Unlock()
+	local, localOK := raw.LocalAddr().(*net.TCPAddr)
+	remote, remoteOK := raw.RemoteAddr().(*net.TCPAddr)
+	if err == nil && localOK && remoteOK && local.IP.To4() != nil && remote.IP.To4() != nil {
+		actual := &MCPHTTPOriginalConnection{owner: o, connection: conn, local: *local, remote: *remote, bindingSHA: qualificationBindingSHA(o.binding)}
+		actual.local.IP = append(net.IP(nil), local.IP...)
+		actual.remote.IP = append(net.IP(nil), remote.IP...)
+		err = o.binding.EndpointSource.ValidateOriginalConnection(ctx, actual)
+	} else if err == nil {
+		err = errors.New("MCP_QUALIFICATION_CONNECTION_ADDRESS_UNQUALIFIED")
+	}
+	if err = errors.Join(err, ctx.Err()); err != nil {
+		_, closeErr := conn.closeObserved(ctx)
+		return nil, errors.Join(err, closeErr)
+	}
+	return conn, nil
+}
+
 func (o *mcpHTTPQualificationOwner) exchange(ctx context.Context, method, id string, params any, notification bool) (result json.RawMessage, retErr error) {
 	msg := struct {
 		JSONRPC string          `json:"jsonrpc"`
@@ -271,7 +302,7 @@ func (o *mcpHTTPQualificationOwner) exchange(ctx context.Context, method, id str
 	if e != nil {
 		return nil, e
 	}
-	request, e := http.NewRequestWithContext(ctx, http.MethodPost, o.relay.URL, bytes.NewReader(payload))
+	request, e := http.NewRequestWithContext(qualificationRequestContext(ctx), http.MethodPost, o.relay.URL, bytes.NewReader(payload))
 	if e != nil {
 		return nil, e
 	}
@@ -425,7 +456,7 @@ func (r *HTTPToStdioRelay) CloseSessionObserved(ctx context.Context) (*MCPHTTPQu
 	}
 	if sid := r.takeSessionID(); sid != "" {
 		if err == nil {
-			req, e := http.NewRequestWithContext(ctx, http.MethodDelete, r.URL, nil)
+			req, e := http.NewRequestWithContext(qualificationRequestContext(ctx), http.MethodDelete, r.URL, nil)
 			if e == nil {
 				req.Header.Set(mcpSessionIDHeader, sid)
 				req.Header.Set("MCP-Protocol-Version", o.snapshot.ProtocolVersion)
@@ -513,7 +544,7 @@ func (o *MCPHTTPQualificationObservation) ReceiveClose(ctx context.Context, clos
 	return nil
 }
 func (o *MCPHTTPQualificationObservation) Validate(ctx context.Context, b MCPHTTPQualificationBinding) error {
-	if o == nil || o.owner == nil || !reflect.DeepEqual(o.owner.binding, b) {
+	if o == nil || o.owner == nil || o.owner.binding.EndpointSource != b.EndpointSource || !reflect.DeepEqual(o.owner.binding, b) {
 		return errors.New("MCP_QUALIFICATION_BINDING_DRIFT")
 	}
 	if e := b.validate(ctx, o.owner.relay.URL); e != nil {
@@ -536,11 +567,12 @@ func (o *MCPHTTPQualificationObservation) ReceiptSHA256() string {
 
 type mcpObservedConnection struct {
 	net.Conn
-	mu                         sync.Mutex
-	active                     int
-	idle                       chan struct{}
-	closing, attempted, closed bool
-	closeErr                   error
+	mu              sync.Mutex
+	active          int
+	idle            chan struct{}
+	closing, closed bool
+	closeDone       chan struct{}
+	closeErr        error
 }
 
 func (c *mcpObservedConnection) enter() error {
@@ -577,44 +609,51 @@ func (c *mcpObservedConnection) Write(p []byte) (int, error) {
 	defer c.leave()
 	return c.Conn.Write(p)
 }
-func (c *mcpObservedConnection) Close() error {
+func (c *mcpObservedConnection) startClose() <-chan struct{} {
 	c.mu.Lock()
-	if c.attempted {
-		e := c.closeErr
-		if !c.closed && e == nil {
-			e = errors.New("MCP_CONNECTION_CLOSE_PENDING")
-		}
-		c.mu.Unlock()
-		return e
+	defer c.mu.Unlock()
+	if c.closeDone == nil {
+		c.closing = true
+		c.closeDone = make(chan struct{})
+		go func() {
+			err := c.Conn.Close()
+			c.mu.Lock()
+			c.closeErr = err
+			c.closed = err == nil
+			close(c.closeDone)
+			c.mu.Unlock()
+		}()
 	}
-	c.attempted = true
-	c.closing = true
-	c.mu.Unlock()
-	e := c.Conn.Close()
-	c.mu.Lock()
-	c.closeErr = e
-	c.closed = e == nil
-	c.mu.Unlock()
-	return e
+	return c.closeDone
 }
+
+func (c *mcpObservedConnection) Close() error {
+	<-c.startClose()
+	return c.closeErr
+}
+
 func (c *mcpObservedConnection) closeObserved(ctx context.Context) (MCPHTTPConnectionObservation, error) {
-	e := c.Close()
+	closeDone := c.startClose()
 	c.mu.Lock()
 	idle := c.idle
 	c.mu.Unlock()
 	select {
+	case <-closeDone:
+	case <-ctx.Done():
+	}
+	select {
 	case <-idle:
 	case <-ctx.Done():
-		e = errors.Join(e, ctx.Err())
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	v := MCPHTTPConnectionObservation{CloseAttempted: c.attempted, Closed: c.closed, IOComplete: c.active == 0}
-	if e != nil {
-		v.Error = e.Error()
-	}
+	v := MCPHTTPConnectionObservation{CloseAttempted: true, Closed: c.closed, IOComplete: c.active == 0}
+	err := errors.Join(c.closeErr, ctx.Err())
 	if !v.Closed || !v.IOComplete {
-		e = errors.Join(e, errors.New("MCP_CONNECTION_CLOSURE_UNSETTLED"))
+		err = errors.Join(err, errors.New("MCP_CONNECTION_CLOSURE_UNSETTLED"))
 	}
-	return v, e
+	if err != nil {
+		v.Error = err.Error()
+	}
+	return v, err
 }

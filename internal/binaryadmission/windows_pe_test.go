@@ -300,6 +300,59 @@ func TestWindowsUpgradePriorAdmission(t *testing.T) {
 	}
 }
 
+type closingPriorFile struct {
+	*os.File
+	failOffset int64
+	closed     bool
+}
+
+func (f *closingPriorFile) ReadAt(p []byte, off int64) (int, error) {
+	if off == f.failOffset && !f.closed {
+		if err := f.File.Close(); err != nil {
+			return 0, err
+		}
+		f.closed = true
+	}
+	return f.File.ReadAt(p, off)
+}
+
+func TestWindowsUpgradePriorRequiresCompletedIdentityRead(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		offset int64
+	}{{"resource directory", 0x200}, {"VERSIONINFO payload", 0x280}} {
+		t.Run(tc.name, func(t *testing.T) {
+			path := writePublisherPurposeFixture(t, WindowsArtifactRoleIntegrationPublisher, WindowsCUISubsystem, strings.Repeat("b", 64))
+			original, err := os.Open(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			file := &closingPriorFile{File: original, failOffset: tc.offset}
+			t.Cleanup(func() {
+				if !file.closed {
+					if err := file.Close(); err != nil {
+						t.Error(err)
+					}
+				}
+			})
+			info, err := file.Stat()
+			if err != nil {
+				t.Fatal(err)
+			}
+			err = admitWindowsUpgradePriorAt(path, file, info.Size())
+			var typed *Error
+			if !file.closed || !errors.Is(err, os.ErrClosed) || !errors.As(err, &typed) || typed.ID != WindowsPEFormatErrorID {
+				t.Fatal("an unavailable original resource read was accepted or lost its cause", err)
+			}
+		})
+	}
+	// The historical subsystem check did admit fully read but unrecognized metadata.
+	legacy := writeWindowsPEVersionFixture(t, WindowsArtifactRoleCLI, "0.4.36", "abc1234", "2026-09-01T12:34:56Z", true)
+	if err := AdmitWindowsUpgradePrior(legacy); err != nil {
+		t.Fatal("fully read legacy VERSIONINFO was refused", err)
+	}
+}
+
 func TestWindowsProductPairAdmissionBindsRolesMetadataAndHashes(t *testing.T) {
 	cli := writeWindowsPEVersionFixture(t, WindowsArtifactRoleCLI, "0.4.36", "abc1234", "2026-09-01T12:34:56Z", false)
 	windowless := writeWindowsPEVersionFixture(t, WindowsArtifactRoleWindowless, "0.4.36", "abc1234", "2026-09-01T12:34:56Z", false)

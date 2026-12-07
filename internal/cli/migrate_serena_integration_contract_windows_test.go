@@ -3,8 +3,14 @@
 package cli
 
 import (
+	"errors"
+	"os"
+	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
+
+	"golang.org/x/sys/windows"
 
 	"mcp-local-hub/internal/api"
 	"mcp-local-hub/internal/binaryadmission"
@@ -85,5 +91,140 @@ func TestSerenaIntegrationResultRejectsMissingAndUnclosedBody(t *testing.T) {
 				t.Fatal("nonqualifying body DATA accepted")
 			}
 		})
+	}
+}
+
+func TestSerenaIntegrationParentCaptureCloseCustody(t *testing.T) {
+	for _, phase := range []string{"stderr creation refused", "terminal stderr close refused", "sync failed with both closes settled"} {
+		t.Run(phase, func(t *testing.T) {
+			dir := t.TempDir()
+			path := filepath.Join(dir, "stdout.txt")
+			stdout, err := os.Create(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if phase == "sync failed with both closes settled" {
+				if err := stdout.Close(); err != nil {
+					t.Fatal(err)
+				}
+				stdout, err = os.Open(path) // FlushFileBuffers requires write access.
+				if err != nil {
+					t.Fatal(err)
+				}
+			}
+			o := &migrateIntegrationParentOriginal{stdout: migrateIntegrationCapture{file: stdout}}
+			t.Cleanup(func() {
+				migrateIntegrationParentMu.Lock()
+				migrateIntegrationRetained = slices.DeleteFunc(migrateIntegrationRetained, func(p *migrateIntegrationParentOriginal) bool { return p == o })
+				migrateIntegrationParentMu.Unlock()
+				for _, c := range []*migrateIntegrationCapture{&o.stdout, &o.stderr} {
+					if c.file != nil && !c.closeAttempted {
+						if err := c.file.Close(); err != nil {
+							t.Error(err)
+						}
+					}
+				}
+			})
+			stderrPath := filepath.Join(dir, "stderr.txt")
+			if phase != "stderr creation refused" {
+				if err := o.openStderr(stderrPath); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if phase == "sync failed with both closes settled" {
+				err := o.closeCaptures(true)
+				if !errors.Is(err, windows.ERROR_ACCESS_DENIED) || o.retained || !o.stdout.closeAttempted || !o.stderr.closeAttempted || o.stdout.closeErr != nil || o.stderr.closeErr != nil {
+					t.Fatal("sync error lost or misclassified as unresolved capture ownership", err)
+				}
+				return
+			}
+
+			target := &o.stderr
+			if phase == "stderr creation refused" {
+				if err := os.WriteFile(stderrPath, nil, 0600); err != nil {
+					t.Fatal(err)
+				}
+				target = &o.stdout
+			}
+			const protect = 2 // HANDLE_FLAG_PROTECT_FROM_CLOSE
+			handle := windows.Handle(target.file.Fd())
+			if err := windows.SetHandleInformation(handle, protect, protect); err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() {
+				// Only this fixture may remove the protection imposed on its exact handle.
+				if err := windows.SetHandleInformation(handle, protect, 0); err != nil {
+					t.Error(err)
+				} else if target.closeAttempted {
+					if err := windows.CloseHandle(handle); err != nil {
+						t.Error(err)
+					}
+				}
+			})
+
+			if phase == "stderr creation refused" {
+				err = o.openStderr(stderrPath)
+				if !errors.Is(err, os.ErrExist) || o.stderr.file != nil || o.receipt.StartAttempted {
+					t.Fatal("partial acquisition lost its original open failure or started work", err)
+				}
+			} else {
+				err = o.closeCaptures(true)
+				if !o.stdout.closeAttempted || o.stdout.closeErr != nil {
+					t.Fatal("sibling capture did not settle", o.stdout.closeErr)
+				}
+			}
+			migrateIntegrationParentMu.Lock()
+			found := slices.Contains(migrateIntegrationRetained, o)
+			migrateIntegrationParentMu.Unlock()
+			if !found || !o.retained || !target.closeAttempted || target.uncertainHandle != uintptr(handle) || target.closeErr == nil || !errors.Is(err, target.closeErr) {
+				t.Fatal("failed native capture close lost its original handle, cause, or parent ownership", err)
+			}
+			firstErr := target.closeErr
+			if target.close() != firstErr || target.uncertainHandle != uintptr(handle) {
+				t.Fatal("a later close replaced the original uncertainty")
+			}
+		})
+	}
+}
+
+func TestSerenaIntegrationRequestReadsBoundedOriginal(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "request.json")
+	const limit = 64 << 10
+	payload := strings.Repeat("x", limit)
+	if err := os.WriteFile(path, []byte(payload), 0600); err != nil {
+		t.Fatal(err)
+	}
+	raw, err := readMigrateIntegrationRequest(path)
+	if err != nil || string(raw) != payload {
+		t.Fatal("request bytes at the limit", err)
+	}
+	before, err := os.Lstat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err = readMigrateIntegrationBytes(path, before, func(path string) (*os.File, error) {
+		if err := os.Rename(path, path+".original"); err != nil {
+			return nil, err
+		}
+		if err := os.WriteFile(path, []byte(payload), 0600); err != nil {
+			return nil, err
+		}
+		if err := os.Chtimes(path, before.ModTime(), before.ModTime()); err != nil {
+			return nil, err
+		}
+		return os.Open(path)
+	})
+	if raw != nil || err == nil || !strings.Contains(err.Error(), "changed before read") {
+		t.Fatal("request accepted a same-size, same-time replacement", err)
+	}
+	if err := os.Truncate(path, limit+1); err != nil {
+		t.Fatal(err)
+	}
+	if raw, err := readMigrateIntegrationRequest(path); raw != nil || err == nil {
+		t.Fatal("request admitted more than its declared bound")
+	}
+	pin := migrateIntegrationFile{Path: path, Bytes: limit + 1, SHA256: strings.Repeat("0", 64)}
+	if raw, err := readMigrateIntegrationFile(pin, limit+1); raw != nil || err == nil {
+		t.Fatal("fixture bytes were admitted without the required SHA-256")
 	}
 }
