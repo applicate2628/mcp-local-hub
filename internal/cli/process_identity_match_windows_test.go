@@ -3,11 +3,14 @@
 package cli
 
 import (
+	"bytes"
+	"context"
 	"fmt"
 	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -160,4 +163,37 @@ func sharedPIDMatchTestBinary(t *testing.T) string {
 		t.Fatal(pidMatchTestBinary.err)
 	}
 	return pidMatchTestBinary.path
+}
+
+func TestNPMNativeNetstatFixtureDiagnostic(t *testing.T) {
+	root := apitest.HardenedTempDir(t)
+	for _, assignment := range childStateEnv(root) {
+		key, value, _ := strings.Cut(assignment, "=")
+		t.Setenv(key, value)
+	}
+	t.Setenv("USERPROFILE", filepath.Join(root, "home"))
+	t.Setenv("HOME", filepath.Join(root, "home"))
+	resolved, err := exec.LookPath("netstat")
+	if err != nil {
+		t.Fatal(err)
+	}
+	hash, err := executableSHA256(resolved)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, resolved, "-ano")
+	process.NoConsole(cmd)
+	var stdout, stderr bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &stdout, &stderr
+	err = cmd.Run()
+	exit := -1
+	if cmd.ProcessState != nil {
+		exit = cmd.ProcessState.ExitCode()
+	}
+	t.Logf("resolved=%q sha256=%s argv=[-ano] exit=%d stdout-bytes=%d stderr=%q", resolved, hash, exit, stdout.Len(), stderr.String())
+	if err != nil {
+		t.Fatalf("fixture netstat direct probe: %v", err)
+	}
 }

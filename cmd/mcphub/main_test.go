@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"reflect"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -86,8 +87,15 @@ func TestPrepareInvocationNormalizedDebugBareStaysInline(t *testing.T) {
 
 	original := []string{"mcphub", cli.WindowsDebugConsolePrefix}
 	policy, normalized := cli.ResolveWindowsConsolePolicy(original)
-	if policy != cli.WindowsConsoleDebugExplicit || !reflect.DeepEqual(normalized, []string{"mcphub"}) {
-		t.Fatalf("normalization premise=(%v,%q), want explicit debug and bare argv", policy, normalized)
+	if runtime.GOOS == "windows" {
+		if policy != cli.WindowsConsoleDebugExplicit || !reflect.DeepEqual(normalized, []string{"mcphub"}) {
+			t.Fatalf("normalization premise=(%v,%q), want explicit debug and bare argv", policy, normalized)
+		}
+	} else {
+		if policy != cli.WindowsConsoleDisabled || !reflect.DeepEqual(normalized, original) {
+			t.Fatalf("non-Windows console policy=(%v,%q), want disabled and original argv", policy, normalized)
+		}
+		policy, normalized = cli.WindowsConsoleDebugExplicit, []string{"mcphub"}
 	}
 	args, handled, err := prepareInvocation(normalized, policy)
 	if err != nil || handled || calls != 0 || !reflect.DeepEqual(args, []string{"mcphub", "gui"}) {

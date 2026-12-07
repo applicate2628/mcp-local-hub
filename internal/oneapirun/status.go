@@ -4,7 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"path/filepath"
+	"path"
 	"strings"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -120,19 +120,21 @@ func componentsFromDLLDirs(dllDirs []string) []string {
 	return out
 }
 
-// componentOf extracts the "<component>" segment from a
-// "<root>/<component>/latest/bin" DLL dir, normalizing separators so both
-// Windows ("\") and POSIX ("/") layouts resolve. Returns "" when the path is
-// too short or does not end in the expected "latest/<bin>" tail.
+// componentOf extracts the "<component>" segment from a DLL dir ending in
+// "<component>/latest/bin". The result preserves the component spelling.
 func componentOf(dir string) string {
-	cleaned := filepath.ToSlash(filepath.Clean(dir))
-	parts := strings.Split(cleaned, "/")
-	// Expect […, <component>, "latest", "bin"] — at least 3 trailing segments.
-	if len(parts) < 3 {
+	// Explicit Windows roots and backslash-only paths use Windows separators.
+	// Keep literal backslashes in POSIX paths instead of reinterpreting names.
+	const driveLetters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"
+	windowsDrive := len(dir) >= 3 && dir[1] == ':' && (dir[2] == '\\' || dir[2] == '/') &&
+		strings.ContainsRune(driveLetters, rune(dir[0]))
+	if windowsDrive || strings.HasPrefix(dir, `\\`) || !strings.Contains(dir, "/") {
+		dir = strings.ReplaceAll(dir, `\`, "/")
+	}
+	parts := strings.Split(path.Clean(dir), "/")
+	n := len(parts)
+	if n < 3 || !strings.EqualFold(parts[n-2], "latest") || !strings.EqualFold(parts[n-1], "bin") {
 		return ""
 	}
-	if !strings.EqualFold(parts[len(parts)-2], "latest") {
-		return ""
-	}
-	return parts[len(parts)-3]
+	return parts[n-3]
 }

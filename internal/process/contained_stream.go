@@ -106,6 +106,14 @@ type containedWaitResult struct {
 	exitCode int
 	exited   bool
 	err      error
+	// Only the final POSIX cmd.Wait attaches this projection. It does not
+	// change the numerical exit receipt used by stream and dispatch callers.
+	posixReap *creatorReapEvidence
+}
+
+type creatorReapEvidence struct {
+	owner   containedChild
+	waitErr error // nil or the original, same-ProcessState *exec.ExitError
 }
 
 type containedChild interface {
