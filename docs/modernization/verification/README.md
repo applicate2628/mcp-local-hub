@@ -16,6 +16,8 @@ These nine archives were present at commit `15bd59a7cd2f0a5a4495215eb8f5dcf3c20a
 | `serena-source-preparation-20261122` | `bundle.zip` |
 | `status-observation-2026-11-19` | `evidence-redacted.zip` |
 
+The `original-v7-preparation-20261128` packet also omits `templates/inputs-original-v6/original-private-compile-v7-plan.json.template`. Its renderer requires all 51 source files and stops before creating output when this template is absent. The [historical source inventory](original-v7-preparation-20261128/source-bindings.json) records its digest; the file was present at the same path in commit `15bd59a7cd2f0a5a4495215eb8f5dcf3c20a54d4`.
+
 Links to the former internal work plan are historical as well. That plan is not part of this source snapshot.
 
 For current B work, use [the receiving PR (#666)](https://github.com/applicate2628/mcp-local-hub/pull/666) and [the acceptance handoff (#664)](https://github.com/applicate2628/mcp-local-hub/pull/664). A checkpoint is not final acceptance.
