@@ -22,9 +22,12 @@ type preparedSerenaRuntimeEffects struct {
 	publisher                                            process.PublisherIncarnationRecordV1
 	capture                                              *process.PublisherIncarnation
 	image                                                *PublisherImageObservation
+	integrationImage                                     *IntegrationPublisherCaptureObservation
+	integrationNamespace                                 *IntegrationStateNamespaceObservation
 	publisherBinding                                     process.PublisherIncarnationBinding
 	installation                                         PreparedSerenaInstallation
 	qualification                                        PreparedSerenaQualification
+	qualificationAttempted                               bool
 	cleanup                                              PreparedSerenaCleanup
 	localCloseOnce                                       sync.Once
 	localCloseErr                                        error
@@ -142,11 +145,33 @@ func (e *preparedSerenaRuntimeEffects) closeLocalResources(ctx context.Context) 
 // One unlocked install assembly supplies actual inputs and the CLI qualifier.
 // The default compiled source is received BEFORE any namespace acquisition.
 // Unmarked/cold products visibly refuse instead of inventing an epoch.
-func NewPreparedSerenaRuntimeComposition(ctx context.Context, inputs SerenaPreparationInputs, intentPath string, qualifier PreparedSerenaQualificationPort, publication *PreparedSerenaPublicationOwner) (owner *PreparedSerenaRuntimeOwner, retErr error) {
+func NewPreparedSerenaRuntimeComposition(ctx context.Context, inputs SerenaPreparationInputs, intentPath string, qualifier PreparedSerenaQualificationPort, publication *PreparedSerenaPublicationOwner) (*PreparedSerenaRuntimeOwner, error) {
+	if err := rejectIntegrationStateContext(ctx); err != nil {
+		return nil, err
+	}
+	return newPreparedSerenaRuntimeComposition(ctx, nil, inputs, intentPath, qualifier, publication)
+}
+
+func newPreparedSerenaRuntimeComposition(ctx context.Context, integration *IntegrationStateNamespaceObservation, inputs SerenaPreparationInputs, intentPath string, qualifier PreparedSerenaQualificationPort, publication *PreparedSerenaPublicationOwner) (owner *PreparedSerenaRuntimeOwner, retErr error) {
 	if ctx == nil || qualifier == nil || publication == nil {
 		return nil, errors.New("SERENA_PREPARED_COMPOSITION_INPUT_MISSING")
 	}
+	contextNamespace, contextErr := integrationStateNamespaceFromContext(ctx)
+	if contextErr != nil {
+		return nil, contextErr
+	}
+	if inputs.integration != integration || contextNamespace != integration {
+		return nil, errors.New("INTEGRATION_STATE_PREPARATION_SOURCE_MISMATCH")
+	}
 	r := inputs.Request
+	if integration != nil {
+		if err := integration.validateOperationContext(ctx); err != nil {
+			return nil, err
+		}
+		if r.Namespace != integration.root {
+			return nil, errors.New("INTEGRATION_STATE_PREPARATION_ROOT_DRIFT")
+		}
+	}
 	if _, err := r.preparationContext.qualification(r); err != nil {
 		return nil, err
 	}
@@ -157,7 +182,12 @@ func NewPreparedSerenaRuntimeComposition(ctx context.Context, inputs SerenaPrepa
 	if err = ctx.Err(); err != nil {
 		return nil, err
 	}
-	source, err := buildinfo.CurrentPublisherSource()
+	var source *buildinfo.PublisherSourceObservation
+	if integration == nil {
+		source, err = buildinfo.CurrentPublisherSource()
+	} else {
+		source, err = integrationPublisherSource(ctx, integration)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -170,10 +200,23 @@ func NewPreparedSerenaRuntimeComposition(ctx context.Context, inputs SerenaPrepa
 	}
 	resources, cancel := context.WithDeadline(context.WithoutCancel(ctx), r.AbsoluteCleanupDeadline)
 	defer cancel()
-	effects := &preparedSerenaRuntimeEffects{PreparedSerenaRecordIO: recordIO, publication: publication, acquisition: preparedSerenaAcquisition{inputs: inputs, qualifier: qualifier}}
+	effects := &preparedSerenaRuntimeEffects{PreparedSerenaRecordIO: recordIO, publication: publication, acquisition: preparedSerenaAcquisition{inputs: inputs, qualifier: qualifier}, integrationNamespace: integration}
+	var integrationOwner *PreparedSerenaRuntimeOwner
+	var retained *integrationPreparationOwnerCustody
+	if integration != nil {
+		integrationOwner, err = NewPreparedSerenaRuntimeOwner(effects)
+		if err != nil {
+			return nil, err
+		}
+		// Retain this exact owner before any local acquisition or Prepare call.
+		retained = integration.retainPreparationOwner(integrationOwner)
+	}
 	defer func() {
 		if retErr != nil {
 			retErr = errors.Join(retErr, effects.closeLocalResources(resources))
+		}
+		if retained != nil {
+			integration.receivePreparationConstructor(retained, retErr != nil)
 		}
 	}()
 	effects.readyNamespaceAttempted = true
@@ -201,11 +244,17 @@ func NewPreparedSerenaRuntimeComposition(ctx context.Context, inputs SerenaPrepa
 	if err != nil {
 		return nil, err
 	}
-	effects.image, err = CapturePublisherImageObserved(ctx, effects.capture, source.Epoch())
-	if err != nil {
-		return nil, err
+	if integration == nil {
+		effects.image, err = CapturePublisherImageObserved(ctx, effects.capture, source.Epoch())
+		if err == nil {
+			effects.publisher, err = BindPublisherIncarnation(ctx, binding, effects.capture, effects.image, namespace)
+		}
+	} else {
+		effects.integrationImage, err = CaptureIntegrationPublisherImageObserved(ctx, effects.capture, integration.publisher, integration)
+		if err == nil {
+			effects.publisher, err = BindIntegrationPublisherIncarnation(ctx, binding, effects.capture, effects.integrationImage, namespace, integration)
+		}
 	}
-	effects.publisher, err = BindPublisherIncarnation(ctx, binding, effects.capture, effects.image, namespace)
 	if err != nil {
 		return nil, err
 	}
@@ -214,6 +263,9 @@ func NewPreparedSerenaRuntimeComposition(ctx context.Context, inputs SerenaPrepa
 	effects.operationNamespace, err = effects.PreparedSerenaRecordIO.AcquireOperationNamespaceObserved(resources, key, r.OperationID, true)
 	if err != nil {
 		return nil, err
+	}
+	if integrationOwner != nil {
+		return integrationOwner, nil
 	}
 	return NewPreparedSerenaRuntimeOwner(effects)
 }
@@ -225,8 +277,20 @@ func (e *preparedSerenaRuntimeEffects) BeginOperation(ctx context.Context, r Pre
 	if err := e.capture.ValidateCapture(ctx, e.publisherBinding); err != nil {
 		return PreparedSerenaOperationUpdateV2{}, err
 	}
-	if err := e.image.Validate(ctx, e.capture, e.sourceSHA256); err != nil {
-		return PreparedSerenaOperationUpdateV2{}, err
+	if e.integrationNamespace == nil {
+		if e.integrationImage != nil {
+			return PreparedSerenaOperationUpdateV2{}, errors.New("INTEGRATION_STATE_PUBLISHER_COMPOSITION_DRIFT")
+		}
+		if err := e.image.Validate(ctx, e.capture, e.sourceSHA256); err != nil {
+			return PreparedSerenaOperationUpdateV2{}, err
+		}
+	} else {
+		if e.image != nil || e.integrationImage == nil {
+			return PreparedSerenaOperationUpdateV2{}, errors.New("INTEGRATION_STATE_PUBLISHER_COMPOSITION_DRIFT")
+		}
+		if err := e.integrationImage.Validate(ctx, e.capture, e.sourceSHA256); err != nil {
+			return PreparedSerenaOperationUpdateV2{}, err
+		}
 	}
 	common, err := e.operationNamespace.NamespaceSHA256(ctx)
 	if err != nil {
@@ -270,6 +334,7 @@ func (e *preparedSerenaRuntimeEffects) CleanupAttempt(ctx context.Context, roots
 	return result, err
 }
 func (e *preparedSerenaRuntimeEffects) Qualify(ctx context.Context, r PreparedSerenaRequest, roots PreparedSerenaOwnedRoots, installed PreparedSerenaInstallation) (PreparedSerenaQualification, error) {
+	e.qualificationAttempted = true
 	result, err := e.acquisition.qualify(ctx, r, roots, installed)
 	e.qualification = result
 	if err == nil {
@@ -369,10 +434,16 @@ func (e *preparedSerenaRuntimeEffects) ValidateRecord(ctx context.Context, r Pre
 	if _, err = r.Binding(raw); err != nil {
 		return err
 	}
-	if err = revalidatePreparedSerenaFile(ctx, r.EntrypointIdentity); err != nil {
+	originalGeneration := e.finishObservation == nil && r.GenerationID == e.acquisition.inputs.Request.GenerationID && e.acquisition.generation != nil
+	if originalGeneration {
+		err = e.acquisition.generation.revalidateFile(ctx, r.EntrypointIdentity)
+	} else {
+		err = revalidatePreparedSerenaFile(ctx, r.EntrypointIdentity)
+	}
+	if err != nil {
 		return err
 	}
-	if e.finishObservation != nil || r.GenerationID != e.acquisition.inputs.Request.GenerationID || e.acquisition.generation == nil {
+	if !originalGeneration {
 		if e.finishObservation == nil && e.priorPublishedRead != nil {
 			selected, err := e.receivePriorSelectedContext(ctx, r)
 			if err != nil {

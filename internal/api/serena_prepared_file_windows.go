@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"strings"
+	"unicode/utf16"
 
 	"golang.org/x/sys/windows"
 )
@@ -52,7 +53,12 @@ func qualifyPreparedSerenaPath(ctx context.Context, path string, capBytes int64,
 	if err != nil {
 		return result, nil, err
 	}
-	parentOwned := true
+	return qualifyPreparedSerenaPathFromParent(ctx, path, parts, capBytes, directory, parent, true)
+}
+
+// The caller either transfers this parent or retains it for the whole read.
+// Descendant opens keep the same no-follow and sharing policy in both cases.
+func qualifyPreparedSerenaPathFromParent(ctx context.Context, path string, parts []string, capBytes int64, directory bool, parent windows.Handle, parentOwned bool) (result PreparedSerenaFile, raw []byte, err error) {
 	defer func() {
 		if parentOwned {
 			err = errors.Join(err, preparedSerenaCloseFileHandle(parent))
@@ -70,8 +76,12 @@ func qualifyPreparedSerenaPath(ctx context.Context, path string, capBytes int64,
 		if openErr != nil {
 			return result, nil, openErr
 		}
-		closeErr := preparedSerenaCloseFileHandle(parent)
+		var closeErr error
+		if parentOwned {
+			closeErr = preparedSerenaCloseFileHandle(parent)
+		}
 		parent = next
+		parentOwned = true
 		if closeErr != nil {
 			return result, nil, closeErr
 		}
@@ -132,6 +142,56 @@ func qualifyPreparedSerenaPath(ctx context.Context, path string, capBytes int64,
 	h := sha256.Sum256(raw)
 	result = PreparedSerenaFile{Path: path, SHA256: hex.EncodeToString(h[:]), Device: before.Device, FileID: before.FileID}
 	return result, raw, nil
+}
+
+// A live DELETE-owning root cannot be reopened by the strict absolute reader:
+// Windows applies sharing checks in both directions. Duplicate the original
+// capability instead, retaining it until every descendant read has closed.
+func (w *windowsSerenaOwnedTree) qualifyFile(ctx context.Context, path string, capBytes int64) (result PreparedSerenaFile, raw []byte, err error) {
+	if ctx == nil || w.readExisting || w.request.Kind != "generation" || !filepath.IsAbs(path) || filepath.Clean(path) != path || capBytes <= 0 {
+		return result, nil, errors.New("SERENA_PREPARED_GENERATION_FILE_INPUT_INVALID")
+	}
+	rootPath, err := w.workingDirectory(ctx)
+	if err != nil {
+		return result, nil, err
+	}
+	relative, err := filepath.Rel(rootPath, path)
+	if err != nil || relative == "." || relative == ".." || filepath.IsAbs(relative) || strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
+		return result, nil, errors.Join(err, errors.New("SERENA_PREPARED_FILE_OUTSIDE_GENERATION"))
+	}
+	parts := strings.Split(relative, string(filepath.Separator))
+	// This walk holds the original parent/root, one root duplicate, and a
+	// leaf. A nested leaf also needs one retained descendant parent; earlier
+	// descendant handles close as the walk advances.
+	openHandles := 4
+	if len(parts) > 1 {
+		openHandles++
+	}
+	if len(parts) > w.request.Limits.Depth || openHandles > w.request.Limits.OpenHandles {
+		return result, nil, errors.New("SERENA_TREE_DEPTH_HANDLE_LIMIT")
+	}
+	var pathBytes int64
+	for _, part := range parts {
+		encodedBytes := int64(len(utf16.Encode([]rune(part)))) * 2
+		if encodedBytes > w.request.Limits.EncodedPathBytes-pathBytes {
+			return result, nil, errors.New("SERENA_TREE_RECORD_LIMIT")
+		}
+		pathBytes += encodedBytes
+	}
+	var parent windows.Handle
+	if err = windows.DuplicateHandle(windows.CurrentProcess(), w.root.handle, windows.CurrentProcess(), &parent, 0, false, windows.DUPLICATE_SAME_ACCESS); err != nil {
+		return result, nil, err
+	}
+	defer func() {
+		err = errors.Join(err, preparedSerenaCloseFileHandle(parent))
+		var closeErr *preparedSerenaFileCloseError
+		if errors.As(err, &closeErr) {
+			// The same original owner retains an uncertain temporary close.
+			// Neither a successful later read nor root close can erase it.
+			w.fileReadCloseError = errors.Join(w.fileReadCloseError, err)
+		}
+	}()
+	return qualifyPreparedSerenaPathFromParent(ctx, path, parts, capBytes, false, parent, false)
 }
 
 func revalidatePreparedSerenaFile(ctx context.Context, expected PreparedSerenaFile) error {

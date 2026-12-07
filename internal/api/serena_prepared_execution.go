@@ -19,6 +19,7 @@ import (
 type preparedSerenaInvocation struct {
 	OperationID              string
 	Executable               PreparedSerenaFile
+	generation               *SerenaOwnedTree
 	Args                     []string
 	Environment              []string
 	WorkingDir               string
@@ -38,7 +39,19 @@ func runPreparedSerenaInvocation(ctx context.Context, r preparedSerenaInvocation
 	if !preparedSerenaID(r.OperationID) || !preparedSerenaFile(r.Executable) || len(r.Environment) == 0 || !filepath.IsAbs(r.WorkingDir) || !preparedSerenaDigest(r.PolicySHA256) || r.StdoutLimit <= 0 || r.StderrLimit <= 0 {
 		return result, errors.New("SERENA_PREPARED_INVOCATION_INVALID")
 	}
-	if err = revalidatePreparedSerenaFile(ctx, r.Executable); err != nil {
+	if r.generation == nil {
+		err = revalidatePreparedSerenaFile(ctx, r.Executable)
+	} else {
+		generationRoot, rootErr := r.generation.WorkingDirectory(ctx)
+		if rootErr != nil {
+			return result, rootErr
+		}
+		if r.generation.request.OperationID != r.OperationID || generationRoot != r.WorkingDir {
+			return result, errors.New("SERENA_PREPARED_INVOCATION_GENERATION_DRIFT")
+		}
+		err = r.generation.revalidateFile(ctx, r.Executable)
+	}
+	if err != nil {
 		return result, err
 	}
 	cmd := &exec.Cmd{Path: r.Executable.Path, Args: append([]string{r.Executable.Path}, r.Args...), Env: append([]string(nil), r.Environment...), Dir: r.WorkingDir}

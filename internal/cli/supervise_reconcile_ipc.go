@@ -208,8 +208,13 @@ func handleReconcile(conn net.Conn, req api.IPCRequest, deps ipcDispatchDeps) (e
 	// generic drift/settlement path keeps its independent operational contract.
 	var serenaRepairErr string
 	if args.Apply && args.SettleTarget != nil {
-		repairAPI = api.NewAPIWithSerenaPreparation(newSerenaPreparationAssembly())
-		serenaRepairResult, prepared, serenaRepairCause = repairAPI.ReconcileSerenaIntentForSupervisor(ctx, deps.stateDir, deps.supervisorLock, *args.SettleTarget, true)
+		if deps.serenaIntegrationAPI == nil {
+			repairAPI = api.NewAPIWithSerenaPreparation(newSerenaPreparationAssembly())
+			serenaRepairResult, prepared, serenaRepairCause = repairAPI.ReconcileSerenaIntentForSupervisor(ctx, deps.stateDir, deps.supervisorLock, *args.SettleTarget, true)
+		} else {
+			repairAPI = deps.serenaIntegrationAPI
+			serenaRepairResult, prepared, serenaRepairCause = repairAPI.ReconcileIntegrationSerenaIntentForSupervisor(ctx, deps.stateDir, deps.supervisorLock, *args.SettleTarget, true)
+		}
 		emitSerenaIntentRepairOutcome(deps.events, serenaRepairResult, serenaRepairCause)
 		if serenaRepairCause != nil {
 			serenaRepairErr = serenaRepairCause.Error()

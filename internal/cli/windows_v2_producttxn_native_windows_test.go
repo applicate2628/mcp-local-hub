@@ -6,15 +6,21 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
+	"path"
 	"path/filepath"
 	"reflect"
+	"slices"
+	"sort"
 	"strings"
 	"testing"
+	"time"
+	"unicode/utf16"
 
 	"golang.org/x/sys/windows"
 
@@ -260,7 +266,13 @@ func TestWindowsV2ProductTxnNativeEntryBundle(t *testing.T) {
 	if !finite {
 		t.Fatal("native V2 transaction fixture requires a runner deadline")
 	}
-	for _, phase := range []string{"wrong_or_missing_admission_has_no_effects", "launcher_last_predecision_inverse", "commit_decided_cold_forward_and_repeat"} {
+	for _, phase := range []string{
+		"wrong_or_missing_admission_has_no_effects",
+		"upgrade_full_selector_first_write_absent",
+		"launcher_last_predecision_inverse",
+		"retained_runtime_requires_native_witness",
+		"commit_decided_cold_forward_and_repeat",
+	} {
 		t.Run(phase, func(t *testing.T) {
 			ctx, cancel := context.WithDeadline(t.Context(), deadline)
 			t.Cleanup(cancel)
@@ -340,15 +352,28 @@ func TestWindowsV2ProductTxnNativeEntryBundle(t *testing.T) {
 				t.Fatal(err)
 			}
 
+			retainedRuntime := phase == "retained_runtime_requires_native_witness"
 			var prior map[string]binaryadmission.WindowsCanonicalEntryFileIdentityV2
-			if phase == "launcher_last_predecision_inverse" {
+			if phase == "launcher_last_predecision_inverse" || retainedRuntime {
 				prior = v2TxnSeedPrior(t, input, dst, seed)
+			}
+			if phase == "launcher_last_predecision_inverse" {
 				if err := os.WriteFile(convertedReceiptPath, []byte("retained fixture receipt"), 0600); err != nil {
 					t.Fatal(err)
 				}
 			}
-			stage, err := source.Stage(ctx, dst.CanonicalEntryPath)
-			txn.Opts.EntryBundle.original = stage
+			firstWriteAbsent := phase == "upgrade_full_selector_first_write_absent"
+			var stage *binaryadmission.StagedWindowsCanonicalEntrySetV2
+			if firstWriteAbsent {
+				carrier, stageErr := stageCurrentEntryBundleForUpgrade(ctx, source, dst.CanonicalEntryPath)
+				txn.Opts.EntryBundle, err = carrier, stageErr
+				if carrier != nil {
+					stage = carrier.original
+				}
+			} else {
+				stage, err = source.Stage(ctx, dst.CanonicalEntryPath)
+				txn.Opts.EntryBundle.original = stage
+			}
 			t.Cleanup(func() {
 				if err := txn.Close(); err != nil {
 					t.Error(err)
@@ -379,6 +404,50 @@ func TestWindowsV2ProductTxnNativeEntryBundle(t *testing.T) {
 				t.Fatal("Product stage member unavailable")
 			}
 
+			if firstWriteAbsent {
+				carrier := txn.Opts.EntryBundle
+				if carrier.selective || !carrier.stageOwnsPrior || carrier.prior == nil {
+					t.Fatal("absent target did not select the native full pair")
+				}
+				cut := errors.New("first writer deliberately leaves both journal names absent")
+				writes := 0
+				txn.Opts.Deps.WriteRecoveryJournal = func(name string, raw []byte) error {
+					writes++
+					journal, err := decodeWindowsProductRecoveryJournalV3(raw)
+					if err != nil {
+						return err
+					}
+					if name != journalPath || journal.EntryBundle == nil ||
+						journal.EntryBundle.Bundle.BeforeKind != binaryadmission.WindowsCanonicalEntryBeforeAbsentV2 ||
+						!journal.EntryBundle.Bundle.Disposition.Transferred || !stage.Disposition().Transferred ||
+						len(journal.EntryBundle.Bundle.Directories) == 0 || len(journal.EntryBundle.Moves) != 0 {
+						t.Fatal("first write lacks the exact transferred stage or directory evidence")
+					}
+					return cut
+				}
+				if err := txn.Prepare(); !errors.Is(err, cut) || writes != 1 {
+					t.Fatal("first writer failure was not received exactly once", err, writes)
+				}
+				for _, d := range txn.prepared.journal.EntryBundle.Bundle.Directories {
+					if !d.Original.Created || d.State != "absence_received" || d.Disposition == nil || !d.Disposition.Applied || !d.Disposition.Readback {
+						t.Fatal("original created directory did not settle before lender closure", d.State)
+					}
+				}
+				entries, err := os.ReadDir(target)
+				if err != nil || len(entries) != 0 || !stage.Disposition().CloseEntered || stage.Disposition().CloseError != nil ||
+					!carrier.prior.Disposition().CloseEntered || carrier.prior.Disposition().CloseError != nil ||
+					tasks.exports != 1 || tasks.rewrites != 0 || tasks.restores != 0 || len(events) != 0 {
+					t.Fatal("unpublished full pair did not settle at the first-write boundary", err)
+				}
+				if err := v2TxnFixtureAbsent(journalPath); err != nil {
+					t.Fatal(err)
+				}
+				return
+			}
+			if retainedRuntime {
+				v2TxnAssertRetainedRuntimeRequiresNativeWitness(t, ctx, txn, journalPath)
+				return
+			}
 			var txnID string
 			cut := errors.New("stop private V2 transaction at selected boundary")
 			var observed []WindowsProductStage
@@ -583,5 +652,776 @@ func TestWindowsV2ProductTxnNativeEntryBundle(t *testing.T) {
 			v2TxnAssertFixtureRoot(t, target, dst)
 			t.Log("one durable V2 decision received by fresh cold owner without an inverse or repeated effects")
 		})
+	}
+}
+
+func TestWindowsV2ProductTxnSelectivePlan(t *testing.T) {
+	input, seed, _ := v2TxnFixtureInput(t)
+	for _, tc := range []struct {
+		name                 string
+		changedIdentity      bool
+		changedProduct       bool
+		changedLauncher      bool
+		changedLauncherAttrs bool
+		changedAttrs         bool
+	}{
+		{name: "all_equal"},
+		{name: "identity_bytes_changed", changedIdentity: true},
+		{name: "product_and_identity_changed", changedProduct: true},
+		{name: "launcher_product_and_identity_changed", changedLauncher: true, changedProduct: true},
+		{name: "launcher_attributes_and_identity_changed_product_retained", changedLauncherAttrs: true, changedIdentity: true},
+		{name: "identity_attributes_changed", changedAttrs: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := t.Context()
+			target := apitest.HardenedTempDir(t)
+			dst, err := binaryadmission.CanonicalEntryTargetsV2(filepath.Join(target, binaryadmission.WindowsCanonicalEntryRelativePathV1))
+			if err != nil {
+				t.Fatal(err)
+			}
+			priorIDs := v2TxnSeedPrior(t, input, dst, seed)
+			oldIdentity := seed.IdentityBytes
+			oldProduct := mustReadFile(t, dst.ProductPath)
+			oldLauncher := mustReadFile(t, dst.CanonicalEntryPath)
+			if tc.changedLauncher {
+				oldLauncher = append(oldLauncher, []byte("fixture original Launcher")...)
+				if err := os.WriteFile(dst.CanonicalEntryPath, oldLauncher, 0600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if tc.changedLauncherAttrs {
+				p, err := windows.UTF16PtrFromString(dst.CanonicalEntryPath)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if err := windows.SetFileAttributes(p, windows.FILE_ATTRIBUTE_HIDDEN); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if tc.changedProduct {
+				oldProduct = append(oldProduct, []byte("fixture original Product")...)
+				identity, err := binaryadmission.ParseWindowsProductIdentityV2(oldIdentity)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if tc.changedLauncher {
+					// The fixture's Product VERSIONINFO embeds the Launcher digest.
+					// Replace only that exact fixed-width UTF-16 field in the predecessor.
+					digest := v2TxnFixtureDigest(oldLauncher)
+					encodedBefore, err := binary.Append(nil, binary.LittleEndian, utf16.Encode([]rune(identity.LauncherSHA256)))
+					if err != nil {
+						t.Fatal(err)
+					}
+					encodedAfter, err := binary.Append(nil, binary.LittleEndian, utf16.Encode([]rune(digest)))
+					if err != nil || bytes.Count(oldProduct, encodedBefore) != 1 || len(encodedAfter) != len(encodedBefore) {
+						t.Fatal("synthetic predecessor lacks the exact build-issued Launcher digest", err)
+					}
+					oldProduct = bytes.Replace(oldProduct, encodedBefore, encodedAfter, 1)
+					identity.LauncherSHA256 = digest
+				}
+				if err := os.WriteFile(dst.ProductPath, oldProduct, 0600); err != nil {
+					t.Fatal(err)
+				}
+				identity.SHA256 = v2TxnFixtureDigest(oldProduct)
+				oldIdentity, err = json.Marshal(identity)
+				if err != nil {
+					t.Fatal(err)
+				}
+			}
+			if tc.changedIdentity {
+				oldIdentity = append(append([]byte(nil), oldIdentity...), '\n')
+			}
+			if tc.changedProduct || tc.changedIdentity {
+				if err := os.WriteFile(dst.IdentityPath, oldIdentity, 0600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if tc.changedAttrs {
+				p, err := windows.UTF16PtrFromString(dst.IdentityPath)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if err := windows.SetFileAttributes(p, windows.FILE_ATTRIBUTE_HIDDEN); err != nil {
+					t.Fatal(err)
+				}
+			}
+			initial, err := os.ReadDir(target)
+			if err != nil {
+				t.Fatal(err)
+			}
+			source, err := binaryadmission.AcquireWindowsCanonicalEntrySetV2(ctx, input, seed)
+			if source != nil {
+				t.Cleanup(func() {
+					if err := source.Close(); err != nil {
+						t.Error(err)
+					}
+				})
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			carrier, err := stageCurrentEntryBundleForUpgrade(ctx, source, dst.CanonicalEntryPath)
+			if carrier != nil {
+				t.Cleanup(func() {
+					if err := carrier.Close(); err != nil {
+						t.Error(err)
+					}
+				})
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := source.Close(); err != nil {
+				t.Fatal(err)
+			}
+			members, err := carrier.original.Members()
+			if err != nil {
+				t.Fatal(err)
+			}
+			physical, err := os.ReadDir(target)
+			if err != nil {
+				t.Fatal(err)
+			}
+			wantCount, wantDisposition := 0, windowsProductTargetIdentical
+			switch {
+			case tc.changedProduct:
+				wantCount, wantDisposition = 2, windowsProductTargetReplace
+			case tc.changedIdentity || tc.changedAttrs:
+				wantCount, wantDisposition = 1, windowsProductTargetReplace
+			}
+			if tc.changedLauncher || tc.changedLauncherAttrs {
+				wantCount++
+				wantDisposition = windowsProductTargetReplace
+			}
+			if len(members) != wantCount || len(physical)-len(initial) != wantCount {
+				t.Fatal("native Stage created files beyond the actual changed bytes")
+			}
+			opts := WindowsProductTxnOpts{Context: ctx, EntryBundle: carrier, Mode: WindowsProductPairModeUpgrade,
+				CanonicalEntryPath: dst.CanonicalEntryPath, ProductPath: dst.ProductPath, IdentityPath: dst.IdentityPath,
+				LegacyWindowlessPath: filepath.Join(target, "mcphub-windowless.exe")}
+			opts.StagedProduct, err = currentStageProductPath(carrier.original)
+			if err != nil || (opts.StagedProduct != "") != tc.changedProduct {
+				t.Fatal("selector returned an inexact issued Product stage", err)
+			}
+			preflight, err := inspectCurrentEntryPreflight(opts)
+			if err != nil || preflight.Disposition.CLI != wantDisposition || !preflight.PriorCLI.Present {
+				t.Fatal("selective preflight did not classify actual changed bytes and exact prior", err)
+			}
+			plan, arm, err := prepareCanonicalEntryBundle(opts, strings.Repeat("a", 32))
+			if err != nil {
+				t.Fatal(err)
+			}
+			witness, err := carrier.original.RetainedMembersWitness(ctx)
+			if err != nil || arm.Bundle.Retained == nil || arm.Bundle.Retained.MembersSHA256 != witness.MembersSHA256 ||
+				!reflect.DeepEqual(arm.Bundle.Retained.Singletons, witness.Singletons) {
+				t.Fatal("selective journal plan lost its original native witness", err)
+			}
+			if len(arm.Bundle.Members) != wantCount || len(plan.stagedLocations) != wantCount || len(plan.priorLocations) != wantCount ||
+				(arm.StagedEntry != (windowsProductRecoveryStagedV3{})) != (tc.changedLauncher || tc.changedLauncherAttrs) ||
+				(currentEntryMember(arm, arm.Expected.ProductRelativePath) != nil) != tc.changedProduct ||
+				(currentEntryMember(arm, arm.Expected.CanonicalEntryRelativePath) != nil) != (tc.changedLauncher || tc.changedLauncherAttrs) ||
+				!arm.CanonicalEntry.PriorPresent || arm.CanonicalEntry.PriorSHA256 != v2TxnFixtureDigest(oldLauncher) ||
+				arm.PriorRuntime == nil || !arm.PriorRuntime.Present || arm.PriorRuntime.Path != dst.ProductPath {
+				t.Fatal("selective plan fabricated a retained core file stage or lost the exact prior")
+			}
+			for _, issued := range members {
+				row := currentEntryMember(arm, issued.Member)
+				if row == nil || row.Staged == nil || *row.Staged != issued || row.Prior == nil ||
+					row.PriorAsideRelative == nil || row.SuccessorAsideRelative == nil {
+					t.Fatal("changed row is not the exact issued stage and prior")
+				}
+				switch issued.Member {
+				case seed.IdentityRelativePath:
+					if row.Staged.File.SHA256 != seed.Identity.SHA256 || row.Prior.File.SHA256 != v2TxnFixtureDigest(oldIdentity) ||
+						tc.changedAttrs && (row.Staged.File.SHA256 != row.Prior.File.SHA256 || row.Staged.Attributes == row.Prior.Attributes) {
+						t.Fatal("identity byte or attribute change did not preserve native evidence")
+					}
+				case seed.ProductRelativePath:
+					if !tc.changedProduct || row.Staged.File.SHA256 != seed.Product.SHA256 ||
+						row.Prior.File.SHA256 != v2TxnFixtureDigest(oldProduct) ||
+						!sameWindowsProductPath(opts.StagedProduct, filepath.Join(target, filepath.FromSlash(row.Staged.File.Path))) {
+						t.Fatal("changed Product did not carry the exact issued staged path and bytes")
+					}
+				case seed.CanonicalEntryRelativePath:
+					if !(tc.changedLauncher || tc.changedLauncherAttrs) || row.Staged.File.SHA256 != seed.CanonicalEntry.SHA256 ||
+						row.Prior.File.SHA256 != v2TxnFixtureDigest(oldLauncher) ||
+						tc.changedLauncherAttrs && row.Prior.Attributes == row.Staged.Attributes {
+						t.Fatal("changed Launcher did not carry the exact issued stage and prior bytes")
+					}
+				default:
+					t.Fatal("unexpected runtime stage")
+				}
+			}
+			if tc.changedProduct || tc.changedLauncher || tc.changedLauncherAttrs {
+				v2TxnRunSelectiveUpgrade(t, input, seed, opts, preflight, arm.Bundle.Retained, members, priorIDs)
+				return
+			}
+			if err := carrier.Close(); err != nil {
+				t.Fatal(err)
+			}
+			closed, err := os.ReadDir(target)
+			if err != nil || len(closed) != len(initial) {
+				t.Fatal("ordinary cleanup did not settle the selective stage", err)
+			}
+			for name, id := range priorIDs {
+				if v2TxnFixtureIdentity(t, name) != id {
+					t.Fatal("selective close changed a retained original")
+				}
+			}
+			if !bytes.Equal(mustReadFile(t, dst.IdentityPath), oldIdentity) || !bytes.Equal(mustReadFile(t, dst.ProductPath), oldProduct) {
+				t.Fatal("preflight or cleanup changed unstaged original bytes")
+			}
+		})
+	}
+}
+
+func v2TxnRunSelectiveUpgrade(t *testing.T, input binaryadmission.WindowsCanonicalEntrySetTargetsV2, seed binaryadmission.WindowsCanonicalEntrySetSnapshotV2, opts WindowsProductTxnOpts, preflight windowsProductPairPreflightV1, witness *windowsCanonicalEntryRetainedRuntimeV2, staged []binaryadmission.WindowsCanonicalEntryMemberEvidenceV2, priorIDs map[string]binaryadmission.WindowsCanonicalEntryFileIdentityV2) {
+	t.Helper()
+	state := apitest.HardenedTempDir(t)
+	t.Cleanup(api.SetDaemonStateRootForTest(state))
+	tasks := &v2TxnFixtureTasks{root: apitest.HardenedDir(t, filepath.Join(state, "tasks")), currentXML: "<Task>fixture prior</Task>"}
+	opts.StateDir, opts.Tasks, opts.JournalAllowance = state, tasks, productJournalFixtureAllowance()
+	opts.ReceiptV3Path, opts.ReceiptV2Path = filepath.Join(state, UpgradeReceiptSchemaV3+".json"), filepath.Join(state, UpgradeReceiptSchemaV2+".json")
+	opts.FrozenPorts = []windowsProductIntentPortV1{}
+	opts.PreSettlement = &windowsProductQuiescenceObservationV1{
+		GUIOwner: windowsProductGUIOwnerConfirmedAbsent, Supervisor: windowsProductSupervisorSettlementV1{State: windowsProductSupervisorKnownAbsent},
+		Ports: []windowsProductPortSettlementV1{}, SupervisorLockReleased: true,
+	}
+	opts.ReplacementAuthority.Disposition = preflight.Disposition
+	receipt := &windowsProductQuiescenceReceiptV1{
+		ReceiptID: "private-selective-upgrade", Scope: windowsProductQuiescenceScopeV1, ObservationSHA256: v2TxnFixtureDigest([]byte("fixture observation")),
+		CanonicalCLIPath: opts.ProductPath, CanonicalWindowlessPath: opts.LegacyWindowlessPath,
+		PriorCLI: preflight.PriorCLI, PriorWindowless: preflight.PriorWindowless,
+		GUIOwner: opts.PreSettlement.GUIOwner, Supervisor: opts.PreSettlement.Supervisor,
+		Ports: opts.PreSettlement.Ports, SupervisorLockReleased: true, SettledAtUTC: time.Unix(1, 0).UTC(),
+	}
+	txn := &WindowsProductTxn{Opts: opts, constructorStore: tasks}
+	journalPath := filepath.Join(state, WindowsProductRecoveryFileLeafV3)
+	var prepared, settled windowsProductRecoveryJournalV3
+	txn.Opts.Deps.WriteRecoveryJournal = func(name string, raw []byte) error {
+		j, err := decodeWindowsProductRecoveryJournalV3(raw)
+		if err != nil {
+			return err
+		}
+		if name != journalPath || !reflect.DeepEqual(j.EntryBundle.Bundle.Retained, witness) {
+			return errors.New("selective writer changed recovery destination or witness")
+		}
+		if prepared.TransactionID == "" {
+			if j.Phase != WindowsProductRecoveryPrepared || len(j.EntryBundle.Moves) != 0 || tasks.rewrites != 0 ||
+				!opts.EntryBundle.original.Disposition().Transferred || !bytes.Equal(raw, txn.prepared.entryBundle.firstJournalBytes) {
+				return errors.New("first selective write preceded native transfer or followed an effect")
+			}
+			if opts.StagedProduct == "" && (j.Staged != (windowsProductRecoveryStagedV3{}) ||
+				!bytes.Contains(raw, []byte("\"staged\": null"))) {
+				return errors.New("retained Product acquired staged journal evidence")
+			}
+			prepared = j
+		}
+		if j.Phase == WindowsProductRecoverySettledCommit {
+			settled = j
+		}
+		return api.WriteStateFileBytesAtomic(name, raw)
+	}
+	txn.Opts.Deps.PublishCommitted = windowsProductEventPublisher(state)
+	runtimeVerified := false
+	txn.Opts.Deps.WaitSupervisorReady = func(ctx context.Context, path string, artifact binaryadmission.WindowsArtifact) error {
+		runtime, err := opts.EntryBundle.original.SuccessorRuntimeProduct(ctx)
+		if err != nil {
+			return err
+		}
+		if runtime.Artifact().Path != path || runtime.Artifact().SHA256 != artifact.SHA256 {
+			return errors.New("published successor runtime differs from the changed Product")
+		}
+		err = runtime.ValidateOriginal(ctx)
+		runtimeVerified = err == nil
+		return err
+	}
+	if err := txn.Prepare(); err != nil || !bytes.Equal(mustReadFile(t, journalPath), txn.prepared.entryBundle.firstJournalBytes) {
+		t.Fatal("first selective V3 write/readback differed", err)
+	}
+	txn.Opts.ReplacementAuthority.Quiescence = receipt
+	result, err := txn.Run(opts.Context)
+	if err != nil || result.Outcome != WindowsProductPairCommittedOutcome || !runtimeVerified || settled.TransactionID != prepared.TransactionID ||
+		len(settled.EntryBundle.Moves) != 2*len(staged) || len(settled.EntryBundle.Cleanup) != len(staged) ||
+		tasks.exports != 1 || tasks.rewrites != 1 || tasks.restores != 0 || tasks.discards != 1 {
+		t.Fatal("synthetic selective upgrade did not commit and clean its changed pair", err)
+	}
+	changed := make(map[string]bool, len(staged))
+	root := filepath.Dir(opts.CanonicalEntryPath)
+	for _, member := range staged {
+		final := filepath.Join(root, filepath.FromSlash(member.Member))
+		changed[member.Member] = true
+		delete(priorIDs, final)
+		if v2TxnFixtureIdentity(t, final) != member.NativeIdentity ||
+			v2TxnFixtureDigest(mustReadFile(t, final)) != member.File.SHA256 {
+			t.Fatal("changed final differs from the original staged file", member.Member)
+		}
+	}
+	for name, id := range priorIDs {
+		if v2TxnFixtureIdentity(t, name) != id {
+			t.Fatal("retained file moved or was replaced", filepath.Base(name))
+		}
+	}
+	for _, move := range settled.EntryBundle.Moves {
+		if !changed[move.Member] || !move.Applied || !move.Readback {
+			t.Fatal("move touched a retained or inexact member", move.Member)
+		}
+	}
+	for _, cleanup := range settled.EntryBundle.Cleanup {
+		if !changed[cleanup.Member] || cleanup.State != "absence_received" ||
+			v2TxnFixtureAbsent(filepath.Join(root, filepath.FromSlash(cleanup.SourceRelative))) != nil {
+			t.Fatal("changed original's cleanup is unverified", cleanup.Member)
+		}
+	}
+	if err := v2TxnFixtureAbsent(journalPath); err != nil {
+		t.Fatal(err)
+	}
+	if opts.StagedProduct == "" {
+		source, err := binaryadmission.AcquireWindowsCanonicalEntrySetV2(opts.Context, input, seed)
+		if source != nil {
+			t.Cleanup(func() {
+				if err := source.Close(); err != nil {
+					t.Error(err)
+				}
+			})
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		repeated, err := stageCurrentEntryBundleForUpgrade(opts.Context, source, opts.CanonicalEntryPath)
+		if repeated != nil {
+			t.Cleanup(func() {
+				if err := repeated.Close(); err != nil {
+					t.Error(err)
+				}
+			})
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		if path, err := currentStageProductPath(repeated.original); err != nil || path != "" {
+			t.Fatal("zero-change repeated upgrade produced a Product stage", err)
+		}
+		repeatTasks := &v2TxnFixtureTasks{root: apitest.HardenedDir(t, filepath.Join(state, "repeat-tasks")), currentXML: tasks.currentXML}
+		same, err := reconcileWindowsCurrentEntryNoop(opts.Context, state, opts.Mode, repeated, repeatTasks)
+		if err != nil || !same || repeatTasks.exports != 1 || repeatTasks.rewrites != 0 || repeatTasks.discards != 1 ||
+			repeated.original.Disposition().Transferred {
+			t.Fatal("zero-change upgrade did not receive the original receipt and Task readback as a no-op", err)
+		}
+		missingState := apitest.HardenedTempDir(t)
+		same, err = reconcileWindowsCurrentEntryNoop(opts.Context, missingState, opts.Mode, repeated, repeatTasks)
+		if same || err == nil || !strings.Contains(err.Error(), "matching V3 receipt") || repeatTasks.exports != 1 {
+			t.Fatal("missing receipt allowed a zero-change upgrade to continue", err)
+		}
+	}
+}
+
+// This fixture independently tests strict V3 receiving and a generic writer
+// without native ownership.
+func v2TxnAssertRetainedRuntimeRequiresNativeWitness(t *testing.T, ctx context.Context, txn *WindowsProductTxn, journalPath string) {
+	t.Helper()
+	txn.Opts.Mode = WindowsProductPairModeUpgrade
+	txn.Opts.FrozenPorts = []windowsProductIntentPortV1{}
+	txn.Opts.PreSettlement = &windowsProductQuiescenceObservationV1{
+		GUIOwner:   windowsProductGUIOwnerConfirmedAbsent,
+		Supervisor: windowsProductSupervisorSettlementV1{State: windowsProductSupervisorKnownAbsent},
+		Ports:      []windowsProductPortSettlementV1{}, SupervisorLockReleased: true,
+	}
+	if err := txn.Prepare(); err != nil {
+		t.Fatal(err)
+	}
+	before := mustReadFile(t, journalPath)
+	old, err := decodeWindowsProductRecoveryJournalV3(before)
+	if err != nil || old.Phase != WindowsProductRecoveryPrepared || old.Quiescence != nil || old.EntryBundle.Bundle.Retained != nil {
+		t.Fatal("existing exact BUNDLE prepared record did not round trip", err)
+	}
+	if encoded, err := encodeWindowsProductRecoveryJournalV3(old); err != nil || !bytes.Equal(encoded, before) {
+		t.Fatal("existing exact-member wire bytes changed", err)
+	}
+	if projection, err := projectCurrentRecoveryJournal(old, binaryadmission.WindowsCanonicalRecoveryRollbackV2); err != nil || projection.Retained != nil {
+		t.Fatal("existing exact-member projection acquired selective evidence", err)
+	}
+	makeSparse := func(t *testing.T) windowsProductRecoveryJournalV3 {
+		t.Helper()
+		j, err := decodeWindowsProductRecoveryJournalV3(before)
+		if err != nil {
+			t.Fatal(err)
+		}
+		e := j.EntryBundle
+		e.Bundle.Retained = &windowsCanonicalEntryRetainedRuntimeV2{
+			MembersSHA256: strings.Repeat("a", 64),
+			Singletons:    []string{e.Expected.RuntimePayload.Path},
+		}
+		files, _, err := currentEntryRetainedRuntime(e)
+		if err != nil || len(files) != 9 {
+			t.Fatal("exact fixture must select eight component files and one index", err)
+		}
+		changed := e.Bundle.Members[:0]
+		for _, row := range e.Bundle.Members {
+			if !files[row.Member] {
+				changed = append(changed, row)
+			}
+		}
+		e.Bundle.Members = changed
+		for _, key := range []string{e.Expected.CanonicalEntryRelativePath, e.Expected.ProductRelativePath, e.Expected.IdentityRelativePath} {
+			if row := currentEntryMember(e, key); row == nil || row.Prior == nil || row.Staged == nil {
+				t.Fatal("a required changed core file lost its original rows")
+			}
+		}
+		return j
+	}
+	sparse := makeSparse(t)
+	raw, err := json.Marshal(sparse)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var typed windowsProductRecoveryJournalV3
+	if err := decodeStrictCanonicalProductRecord(raw, &typed); err != nil {
+		t.Fatal("strict V3 retained wire did not receive typed evidence", err)
+	}
+	if err := validateCanonicalEntryBundleJournal(typed); err != nil {
+		t.Fatal("valid selective V3 structure was not recognized", err)
+	}
+	received, err := decodeWindowsProductRecoveryJournalV3(raw)
+	if err != nil || !reflect.DeepEqual(received, typed) {
+		t.Fatal("strict selective V3 receiving changed or rejected the original", err)
+	}
+	wantRetained := binaryadmission.WindowsCanonicalEntryRetainedMembersV2{
+		MembersSHA256: typed.EntryBundle.Bundle.Retained.MembersSHA256,
+		Singletons:    slices.Clone(typed.EntryBundle.Bundle.Retained.Singletons),
+	}
+	coldRaw := bytes.Clone(raw)
+	coldWrites := 0
+	req := windowsProductRecoveryRequest{Context: ctx, JournalAllowance: txn.Opts.JournalAllowance}
+	source, err := prepareCurrentCanonicalRecoverySource(req, windowsProductRecoveryDeps{
+		ReadJournal: func(string) ([]byte, error) { return bytes.Clone(coldRaw), nil },
+		WriteJournal: func(_ string, body []byte) error {
+			coldWrites++
+			coldRaw = bytes.Clone(body)
+			return nil
+		},
+	}, journalPath, received, canonicalRecoveryRollback)
+	if err != nil {
+		t.Fatal("cold source did not receive sealed selective V3 bytes", err)
+	}
+	defer func() { source.active = false }()
+	for _, side := range []binaryadmission.WindowsCanonicalRecoverySideV1{binaryadmission.WindowsCanonicalRecoveryPriorV1, binaryadmission.WindowsCanonicalRecoverySuccessorV1} {
+		if err := source.WithOriginalMemberRecoveryInput(ctx, side, func(input binaryadmission.WindowsCanonicalEntryMembersRecoveryInputV2) error {
+			if input.Retained == nil || !reflect.DeepEqual(*input.Retained, wantRetained) ||
+				input.TransactionID != received.TransactionID || input.Purpose != binaryadmission.WindowsCanonicalRecoveryRollbackV2 ||
+				len(input.Members) != len(received.EntryBundle.Bundle.Members) || len(input.Moves) != len(received.EntryBundle.Moves) {
+				t.Fatal("cold bank did not receive the exact original witness and lineage")
+			}
+			input.Retained.MembersSHA256 = strings.Repeat("f", 64)
+			input.Retained.Singletons[0] = "foreign.exe"
+			return nil
+		}); err != nil {
+			t.Fatal("sealed cold input did not settle", err)
+		}
+	}
+	next, err := cloneCurrentRecoveryJournal(source.journal)
+	if err != nil {
+		t.Fatal(err)
+	}
+	next.EntryBundle.Bundle.Retained.MembersSHA256 = strings.Repeat("f", 64)
+	if err := source.persistCurrent(next); !errors.Is(err, ErrWindowsProductRecoveryIdentity) || coldWrites != 0 || !bytes.Equal(coldRaw, raw) {
+		t.Fatal("cold continuation replaced the original witness", err)
+	}
+	next.EntryBundle.Bundle.Retained.MembersSHA256 = wantRetained.MembersSHA256
+	next.EntryBundle.Bundle.Disposition.State = "rollback-pending"
+	if err := source.persistCurrent(next); err != nil || coldWrites != 1 {
+		t.Fatal("cold continuation could not persist and receive a valid update", err)
+	}
+	readback, err := decodeWindowsProductRecoveryJournalV3(coldRaw)
+	if err != nil || !reflect.DeepEqual(readback, next) {
+		t.Fatal("cold update did not retain its exact strict V3 record", err)
+	}
+	writes, reads := 0, 0
+	err = persistWindowsProductRecoveryJournalV3(ctx, txn.Opts.JournalAllowance, journalPath, typed,
+		func(string, []byte) error { writes++; return nil },
+		func(string) ([]byte, error) { reads++; return nil, nil })
+	if !errors.Is(err, errCurrentEntryRuntimeRetentionUnavailable) || writes != 0 || reads != 0 {
+		t.Fatal("selective warm writer reached effects without native retention", err)
+	}
+	for _, tc := range []struct {
+		name    string
+		corrupt func(*windowsCanonicalEntrySetJournalV2)
+	}{
+		{"missing witness", func(e *windowsCanonicalEntrySetJournalV2) { e.Bundle.Retained = nil }},
+		{"invalid digest", func(e *windowsCanonicalEntrySetJournalV2) { e.Bundle.Retained.MembersSHA256 = "" }},
+		{"foreign singleton", func(e *windowsCanonicalEntrySetJournalV2) {
+			e.Bundle.Retained.Singletons = []string{path.Join(e.Bundle.RelativePath, "fixture-foreign")}
+		}},
+		{"changed old index", func(e *windowsCanonicalEntrySetJournalV2) {
+			for i := range e.Bundle.BeforeInventory.Objects {
+				if e.Bundle.BeforeInventory.Objects[i].Path == path.Base(e.Expected.RuntimePayload.Path) {
+					e.Bundle.BeforeInventory.Objects[i].SHA256 = strings.Repeat("0", 64)
+				}
+			}
+		}},
+		{"foreign component leaf", func(e *windowsCanonicalEntrySetJournalV2) {
+			payload, err := binaryadmission.ParseRuntimePayload(e.Expected.RuntimePayloadBytes)
+			if err != nil {
+				t.Fatal(err)
+			}
+			n := int64(1)
+			original := &e.Bundle.BeforeInventory.Objects
+			*original = append(*original, binaryadmission.RuntimeObjectV1{Path: path.Join(payload.Components[0].Root, "fixture-foreign"), Kind: "file", Size: &n, SHA256: strings.Repeat("b", 64)})
+			sort.Slice(*original, func(i, j int) bool { return (*original)[i].Path < (*original)[j].Path })
+		}},
+		{"retained directory scheduled for disposal", func(e *windowsCanonicalEntrySetJournalV2) {
+			for i := range e.Bundle.Directories {
+				if e.Bundle.Directories[i].Original.RelativePath == e.Bundle.RelativePath {
+					e.Bundle.Directories[i].State = "dispose_intent"
+				}
+			}
+		}},
+		{"retained file selected for move", func(e *windowsCanonicalEntrySetJournalV2) {
+			e.Moves = append(e.Moves, windowsCanonicalEntryMoveRecordV2{Member: e.Expected.RuntimePayload.Path, Prior: true,
+				SourceRelative: e.Expected.RuntimePayload.Path, DestinationRelative: "fixture-aside.stage"})
+		}},
+		{"retained file selected for cleanup", func(e *windowsCanonicalEntrySetJournalV2) {
+			e.Cleanup = append(e.Cleanup, windowsCanonicalEntryCleanupV2{Member: e.Expected.RuntimePayload.Path, TransactionID: e.TransactionID,
+				Side: "prior", ExpectedSHA256: e.Expected.RuntimePayload.SHA256, SourceRelative: "fixture-aside.stage",
+				State: "discard_intent", Purpose: binaryadmission.WindowsCanonicalRecoveryCommittedForwardV2})
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			j := makeSparse(t)
+			tc.corrupt(j.EntryBundle)
+			if err := validateCanonicalEntryBundleJournal(j); err == nil {
+				t.Fatal("corrupted selective V3 was accepted")
+			}
+		})
+	}
+	for _, tc := range []struct {
+		name                        string
+		launcher, product, identity bool
+	}{
+		{name: "retained Launcher", launcher: true},
+		{name: "retained Product", product: true},
+		{name: "all equal core files", launcher: true, product: true, identity: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			j := makeSparse(t)
+			e := j.EntryBundle
+			if tc.launcher {
+				e.Bundle.Retained.Singletons = append(e.Bundle.Retained.Singletons, e.Expected.CanonicalEntryRelativePath)
+				e.StagedEntry = windowsProductRecoveryStagedV3{}
+			}
+			if tc.product {
+				e.Bundle.Retained.Singletons = append(e.Bundle.Retained.Singletons, e.Expected.ProductRelativePath)
+				j.Staged = windowsProductRecoveryStagedV3{}
+			}
+			if tc.identity {
+				e.Bundle.Retained.Singletons = append(e.Bundle.Retained.Singletons, e.Expected.IdentityRelativePath)
+			}
+			sort.Strings(e.Bundle.Retained.Singletons)
+			e.Bundle.Members = slices.DeleteFunc(e.Bundle.Members, func(row windowsCanonicalEntryMemberJournalV2) bool {
+				return e.retainsSingleton(row.Member)
+			})
+			if err := validateCanonicalEntryBundleJournal(j); err != nil {
+				t.Fatal("retained core originals did not validate without stage rows", err)
+			}
+			raw, err := json.Marshal(j)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var wire struct {
+				Staged   json.RawMessage `json:"staged"`
+				EntrySet struct {
+					StagedEntry json.RawMessage `json:"staged_entry"`
+				} `json:"entry_set"`
+			}
+			if err := json.Unmarshal(raw, &wire); err != nil {
+				t.Fatal(err)
+			}
+			if (string(wire.Staged) == "null") != tc.product || (string(wire.EntrySet.StagedEntry) == "null") != tc.launcher {
+				t.Fatal("retained core file did not record its exact absent stage")
+			}
+			var received windowsProductRecoveryJournalV3
+			if err := decodeStrictCanonicalProductRecord(raw, &received); err != nil {
+				t.Fatal("selective core wire did not receive its absent stages", err)
+			}
+			if err := validateCanonicalEntryBundleJournal(received); err != nil {
+				t.Fatal("selective core wire lost its exact original proof", err)
+			}
+			cold, err := decodeWindowsProductRecoveryJournalV3(raw)
+			if err != nil || !reflect.DeepEqual(cold, received) {
+				t.Fatal("cold core retention lost its strict V3 proof", err)
+			}
+			projected, err := projectCurrentRecoveryJournal(cold, binaryadmission.WindowsCanonicalRecoveryRollbackV2)
+			if err != nil || projected.Retained == nil || !reflect.DeepEqual(projected.Retained.Singletons, e.Bundle.Retained.Singletons) {
+				t.Fatal("cold core projection lost its retained singletons", err)
+			}
+			if _, err := encodeWindowsProductRecoveryJournalV3(received); !errors.Is(err, errCurrentEntryRuntimeRetentionUnavailable) {
+				t.Fatal("warm core retention reached the writer without native authority", err)
+			}
+
+			if tc.launcher {
+				received.EntryBundle.CanonicalEntry.PriorSHA256 = strings.Repeat("0", 64)
+			} else {
+				received.Product.PriorSHA256 = strings.Repeat("0", 64)
+			}
+			if err := validateCanonicalEntryBundleJournal(received); err == nil {
+				t.Fatal("retained core accepted a different original digest")
+			}
+
+			if tc.product {
+				j.Staged = old.Staged
+			} else {
+				e.StagedEntry = old.EntryBundle.StagedEntry
+			}
+			if _, err := json.Marshal(j); err == nil {
+				t.Fatal("retained core accepted a fabricated staged path")
+			}
+		})
+	}
+	if !bytes.Equal(mustReadFile(t, journalPath), before) {
+		t.Fatal("refused journal admission changed the exact prepared record")
+	}
+	t.Run("selective_committed_recovery", func(t *testing.T) {
+		v2TxnAssertSelectiveCommittedRecovery(t, ctx, txn, journalPath, old)
+	})
+}
+
+func v2TxnAssertSelectiveCommittedRecovery(t *testing.T, ctx context.Context, txn *WindowsProductTxn, journalPath string, journal windowsProductRecoveryJournalV3) {
+	t.Helper()
+	// Use exact native evidence from the unmodified prior bundle to isolate
+	// cold committed recovery at both durable checkpoints.
+	launcher := journal.EntryBundle.Expected.CanonicalEntryRelativePath
+	plan := currentEntryMember(journal.EntryBundle, launcher)
+	if plan == nil || plan.PriorAsideRelative == nil {
+		t.Fatal("fixture lacks the changed Launcher's original aside")
+	}
+	if err := txn.moveCurrentEntryOriginal(ctx, true, launcher, *plan.PriorAsideRelative); err != nil {
+		t.Fatal(err)
+	}
+	if err := txn.moveCurrentEntryOriginal(ctx, false, launcher, launcher); err != nil {
+		t.Fatal(err)
+	}
+	journal, err := v2TxnReadFixtureJournal(journalPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	bundle := journal.EntryBundle
+	var originals []binaryadmission.WindowsCanonicalEntryMemberEvidenceV2
+	for _, member := range bundle.Bundle.Members {
+		if member.Member == launcher {
+			continue
+		}
+		if member.Prior == nil {
+			t.Fatal("fixture has no recorded original member")
+		}
+		originals = append(originals, *member.Prior)
+	}
+	witnessBytes, err := binaryadmission.CanonicalRuntimeJSON(originals)
+	if err != nil {
+		t.Fatal(err)
+	}
+	singletons := []string{bundle.Expected.ProductRelativePath, bundle.Expected.IdentityRelativePath, bundle.Expected.RuntimePayload.Path}
+	sort.Strings(singletons)
+	bundle.Bundle.Retained = &windowsCanonicalEntryRetainedRuntimeV2{MembersSHA256: v2TxnFixtureDigest(witnessBytes), Singletons: singletons}
+	bundle.Bundle.Members = []windowsCanonicalEntryMemberJournalV2{*currentEntryMember(bundle, launcher)}
+	journal.Staged = windowsProductRecoveryStagedV3{}
+	journal.Mode = WindowsProductPairModeCanonicalize
+	journal.PreSettlement = nil
+	journal.FrozenPorts = nil
+	journal.Phase = WindowsProductRecoveryCommitDecided
+	coldTasks := &v2TxnFixtureTasks{root: journal.Tasks.StoreRoot, currentXML: "<Task>existing fixture task</Task>"}
+	journal.TaskSetSHA256, err = coldTasks.VerifyRuntimeSHA256()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := txn.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	publish, reconcile, discard, remove := 0, 0, 0, 0
+	leaveSettled := true
+	req := windowsProductRecoveryRequest{
+		Context: ctx, JournalAllowance: txn.Opts.JournalAllowance, StateDir: txn.Opts.StateDir,
+		CanonicalEntryPath: bundle.CanonicalEntry.Target, ProductPath: journal.Product.Target, IdentityPath: bundle.Expected.Identity.Path,
+		LegacyWindowlessPath:  journal.LegacyWindowless.Target,
+		Legacy:                windowsProductPairRecoveryRequest{Context: ctx, JournalAllowance: txn.Opts.JournalAllowance, StateDir: txn.Opts.StateDir},
+		ObserveSuccessorReady: func(context.Context, string, string) (bool, error) { return true, nil },
+		StartSupervisor: func(string) (SupervisorLaunch, error) {
+			t.Fatal("cold fixture must not start a Product")
+			return nil, nil
+		},
+		WaitSupervisorReady: func(context.Context, string, string) error { return errors.New("unexpected Product wait") },
+		ReconcileCommitted: func(received windowsProductRecoveryJournalV3) error {
+			reconcile++
+			if received.TransactionID != journal.TransactionID || received.Phase != WindowsProductRecoverySettledCommit {
+				t.Fatal("settled reconciliation received a different original")
+			}
+			return nil
+		},
+		Deps: windowsProductRecoveryDeps{
+			ReopenEntryBundleTasks: func(context.Context, WindowsProductPairTaskRecovery, binaryadmission.WindowsCanonicalEntrySetTargetsV2) (WindowsProductTaskTxn, error) {
+				return coldTasks, nil
+			},
+			DiscardTaskStore: func(WindowsProductPairTaskRecovery) error { discard++; return nil },
+			PublishCommitted: func(WindowsProductCommitEvent) (string, error) {
+				publish++
+				return strings.Repeat("c", 64), nil
+			},
+			RemoveJournal: func(path string) error {
+				remove++
+				if leaveSettled {
+					return errors.New("leave settled fixture journal for the next run")
+				}
+				return os.Remove(path)
+			},
+		},
+	}
+	writeFixture := func(value windowsProductRecoveryJournalV3) {
+		t.Helper()
+		raw, err := encodeReceivedWindowsProductRecoveryJournalV3(value)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := api.WriteStateFileBytesAtomic(journalPath, raw); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	wrong, err := cloneCurrentRecoveryJournal(journal)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wrong.EntryBundle.Bundle.Retained.MembersSHA256 = strings.Repeat("f", 64)
+	for _, phase := range []WindowsProductRecoveryPhase{WindowsProductRecoveryCommitDecided, WindowsProductRecoverySettledCommit} {
+		wrong.Phase = phase
+		writeFixture(wrong)
+		before := mustReadFile(t, journalPath)
+		if result, err := reconcileWindowsProductRecovery(req); err == nil || !strings.Contains(err.Error(), "canonical retained original identity witness changed") || result != nil ||
+			publish != 0 || reconcile != 0 || discard != 0 || remove != 0 || coldTasks.discards != 0 ||
+			!bytes.Equal(mustReadFile(t, journalPath), before) {
+			t.Fatalf("%s with a mismatched retained witness reached a committed effect: %v", phase, err)
+		}
+	}
+
+	writeFixture(journal)
+	if _, err := reconcileWindowsProductRecovery(req); err == nil || !strings.Contains(err.Error(), "leave settled fixture journal") ||
+		publish != 1 || coldTasks.discards != 1 || remove != 1 {
+		t.Fatal("cold owner did not write and receive the settled commit before cleanup", err)
+	}
+	settled, err := v2TxnReadFixtureJournal(journalPath)
+	if err != nil || settled.Phase != WindowsProductRecoverySettledCommit ||
+		!reflect.DeepEqual(settled.EntryBundle.Bundle.Retained, journal.EntryBundle.Bundle.Retained) {
+		t.Fatal("settled cold journal lost the original retained witness", err)
+	}
+	leaveSettled = false
+	if result, err := reconcileWindowsProductRecovery(req); err != nil || result == nil ||
+		result.Outcome != WindowsProductPairRecoverySettledCommit || result.TransactionID != journal.TransactionID ||
+		publish != 1 || reconcile != 1 || discard != 1 || remove != 2 {
+		t.Fatal("settled selective recovery did not receive and finish the same transaction", err)
+	}
+	for _, original := range originals {
+		target := filepath.Join(filepath.Dir(bundle.CanonicalEntry.Target), filepath.FromSlash(original.Member))
+		if v2TxnFixtureIdentity(t, target) != original.NativeIdentity || v2TxnFixtureDigest(mustReadFile(t, target)) != original.File.SHA256 {
+			t.Fatal("cold committed recovery changed a retained file")
+		}
 	}
 }

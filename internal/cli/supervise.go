@@ -432,10 +432,13 @@ func (g *gracefulCounter) InProgress() bool { return g.n.Load() > 0 }
 type ipcDispatchDeps struct {
 	// The original singleton remains held until IPC handlers join on shutdown.
 	supervisorLock *api.SupervisorLock
-	aggregateConn  net.Conn
-	daemonCreators *daemonCreatorRecords
-	stateDir       string
-	events         *api.SupervisorEventLog
+	// Only an explicitly composed integration child supplies this original API.
+	// Ordinary supervisor entry and its canonical root issuer leave it nil.
+	serenaIntegrationAPI *api.API
+	aggregateConn        net.Conn
+	daemonCreators       *daemonCreatorRecords
+	stateDir             string
+	events               *api.SupervisorEventLog
 	// Per-invocation test barrier at the accept-result boundary. Production
 	// leaves this nil; it has no effect on the IPC wire or event policy.
 	afterAccept       func(net.Conn, error)

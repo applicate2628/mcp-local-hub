@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"golang.org/x/sync/singleflight"
+	"mcp-local-hub/internal/binaryadmission"
 )
 
 // API is the orchestration handle held by cli and gui. Methods are safe for
@@ -27,6 +28,8 @@ import (
 // handles; NewAPI itself starts no background work.
 type API struct {
 	installedWindowsEntryInput       InstalledWindowsEntryInput
+	integrationStateNamespace        *IntegrationStateNamespaceObservation
+	integrationRuntimeProduct        *binaryadmission.WindowsCanonicalEntrySetV1
 	projectServicePreparationFactory *projectServicePreparationFactory
 	preparedSerenaMu                 sync.Mutex
 	preparedSerenaOwner              *PreparedSerenaRuntimeOwner
