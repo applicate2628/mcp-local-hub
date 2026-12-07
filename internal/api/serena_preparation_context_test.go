@@ -457,6 +457,17 @@ func TestSerenaPreparationRuntimeOnlyPythonEnvironment(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	for _, entry := range baseline.Entries {
+		if strings.EqualFold(entry.Key, "PYTHONUNBUFFERED") {
+			t.Fatalf("runtime-only %q appeared in the build projection", entry.Key)
+		}
+	}
+	for _, assignment := range baselineExecution.values {
+		key, _, _ := strings.Cut(assignment, "=")
+		if strings.EqualFold(key, "PYTHONUNBUFFERED") {
+			t.Fatalf("runtime-only %q appeared in the build execution environment", key)
+		}
+	}
 	for _, key := range []string{"PYTHONUNBUFFERED", "pythonunbuffered"} {
 		declarations := map[string]string{key: "1"}
 		source, err := NewSerenaPreparationEnvironmentSource(ctx, manifest, resolver, declarations, nil, bootstrap)
