@@ -461,7 +461,7 @@ func TestDialSupervisorIPCStatus_TransportTransitionsNeverReturnEmptySuccess(t *
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			stateDir := apitest.HardenedTempDir(t)
+			stateDir := supervisorControlStatusStateDir(t)
 			withDaemonStateRootOverride(t, stateDir)
 			writeSupervisorOwnerForTest(t, stateDir, owner)
 			stop := startFakeSupervisorIPCStatusServerWithConnection(t, stateDir, tc.serve)

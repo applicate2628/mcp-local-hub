@@ -293,3 +293,38 @@ func TestComponentOf(t *testing.T) {
 		}
 	}
 }
+
+func TestComponentOf_PreservesComponentAcrossLayouts(t *testing.T) {
+	for _, layout := range []struct {
+		name, prefix, sep, want string
+	}{
+		{"windows-drive", `C:\Program Files\oneAPI\mkl`, `\`, "mkl"},
+		{"windows-drive-mixed", `D:/oneAPI\Compiler`, "/", "Compiler"},
+		{"windows-unc", `\\server\share\oneAPI\MKL`, `\`, "MKL"},
+		{"windows-relative", `oneAPI\tbb`, `\`, "tbb"},
+		{"posix", `/opt/intel/oneapi/vendor\name`, "/", `vendor\name`},
+		{"posix-relative", `1:/oneapi/vendor\name`, "/", `vendor\name`},
+	} {
+		t.Run(layout.name, func(t *testing.T) {
+			for _, latest := range []string{"latest", "LATEST"} {
+				for _, bin := range []string{"bin", "BIN"} {
+					dir := layout.prefix + layout.sep + latest + layout.sep + bin
+					if got := componentOf(dir); got != layout.want {
+						t.Errorf("componentOf(%q) = %q, want %q", dir, got, layout.want)
+					}
+				}
+			}
+		})
+	}
+}
+
+func TestComponentOf_RejectsWrongBinTail(t *testing.T) {
+	for _, dir := range []string{
+		`C:\oneAPI\mkl\latest\lib`,
+		"/opt/intel/oneapi/mkl/latest/lib",
+	} {
+		if got := componentOf(dir); got != "" {
+			t.Errorf("componentOf(%q) = %q, want empty", dir, got)
+		}
+	}
+}
