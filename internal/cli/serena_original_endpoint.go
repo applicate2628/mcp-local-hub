@@ -67,12 +67,7 @@ func observeSerenaOriginalEndpoint(ctx context.Context, h *daemon.HTTPHost, star
 		return nil, err
 	}
 	e := &serenaOriginalEndpoint{host: h, start: start, port: uint16(port), startSHA: preparedQualificationSHA(raw), endpointSHA: preparedQualificationSHA([]byte(endpoint))}
-	e.source, err = h.OriginalMemberSource(ctx)
-	if err != nil {
-		e.primary = err
-		return e, err
-	}
-	e.members, err = h.ObserveOriginalMembers(ctx)
+	e.source, e.members, err = h.ObserveOriginalListenerMembers(ctx, start)
 	if err != nil {
 		e.primary = err
 		return e, err
@@ -111,6 +106,7 @@ func observeSerenaOriginalEndpoint(ctx context.Context, h *daemon.HTTPHost, star
 	}
 	return e, e.members.ValidateSource(ctx, e.source)
 }
+
 func (e *serenaOriginalEndpoint) ValidateOriginalEndpoint(ctx context.Context, endpointSHA, startSHA string) error {
 	if e == nil {
 		return errors.New("SERENA_ORIGINAL_ENDPOINT_BINDING_INVALID")

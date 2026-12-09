@@ -185,11 +185,15 @@ func acquireOriginalJobMemberHandles(ctx context.Context, binding func() (origin
 	if err != nil {
 		return err
 	}
-	if pre.TotalProcesses != post.TotalProcesses || pre.ActiveProcesses != post.ActiveProcesses || !sameOriginalMemberPIDs(list.PIDs, after.PIDs) {
-		return errors.New("original Job membership changed during acquisition")
-	}
 	o.view.PostTotal = post.TotalProcesses
 	o.view.PostActive = post.ActiveProcesses
+	if pre.TotalProcesses != post.TotalProcesses || pre.ActiveProcesses != post.ActiveProcesses || !sameOriginalMemberPIDs(list.PIDs, after.PIDs) {
+		prePIDs, _ := json.Marshal(list.PIDs)
+		postPIDs, _ := json.Marshal(after.PIDs)
+		o.view.PreMemberPIDsSHA256 = sidFormatObservationDigest(prePIDs)
+		o.view.PostMemberPIDsSHA256 = sidFormatObservationDigest(postPIDs)
+		return errOriginalJobMemberSetChanged
+	}
 	o.view.OriginalCreationSHA256 = sidFormatObservationDigest([]byte(fmt.Sprintf("original-creation-v1|%d|%s", root.original.pid, root.startedAt)))
 	o.view.OriginalJobSHA256 = sidFormatObservationDigest([]byte(fmt.Sprintf("original-job-custody-v1|%s|%x", o.view.OriginalCreationSHA256, root.job.handle)))
 	raw, _ := json.Marshal(o.view.Rows)
