@@ -115,11 +115,12 @@ func TestUpgradeSupervisorReadinessFollowsStartedBranchForIdenticalProduct(t *te
 		if err != nil || os.SameFile(before, after) {
 			t.Fatalf("same-byte successor did not become a different native object: %v", err)
 		}
-		owner := api.SupervisorLockOwner{PID: 4242, StartedAt: time.Now().UTC().Format(time.RFC3339Nano)}
+		started := time.Now().UTC()
+		owner := api.SupervisorLockOwner{PID: 4242, StartedAt: started.Format(time.RFC3339Nano)}
 		if err := api.WriteStateFileAtomic(filepath.Join(req.StateDir, "supervisor.lock.owner.json"), owner); err != nil {
 			t.Fatal(err)
 		}
-		createdUnix := time.Now().Add(-time.Second).Unix()
+		createdUnix := started.Add(-time.Second).Unix()
 		processLookupIdentityFn = func(int) (process.ProcessIdentity, error) {
 			return process.ProcessIdentity{ExecutablePath: req.ProductPath, CommandLine: `"` + req.ProductPath + `" supervise`, CreationDateUnix: createdUnix}, nil
 		}
