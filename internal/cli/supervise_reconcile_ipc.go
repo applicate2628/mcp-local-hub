@@ -44,7 +44,7 @@ var reconcileHandlerTimeout = 25 * time.Second
 
 func reconcileRequestTimeout(args api.ReconcileArgs) time.Duration {
 	if args.SettleTarget != nil {
-		return api.DefaultTargetedReconcileTimeout
+		return api.TargetedReconcileTimeout(args.Apply)
 	}
 	return reconcileHandlerTimeout
 }

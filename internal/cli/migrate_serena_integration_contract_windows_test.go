@@ -3,6 +3,7 @@
 package cli
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"os"
@@ -10,6 +11,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"testing/synctest"
+	"time"
 
 	"golang.org/x/sys/windows"
 
@@ -18,6 +21,93 @@ import (
 	"mcp-local-hub/internal/buildinfo"
 	"mcp-local-hub/internal/process"
 )
+
+func TestSerenaIntegrationOriginalDeadlines(t *testing.T) {
+	now := time.Now()
+	end := now.Add(5 * time.Minute)
+	bounds := migrateIntegrationDeadlinesFor(end)
+	if !bounds.validForAdmission(now) {
+		t.Fatal("the original five-minute package bound was rejected")
+	}
+	request := migrateIntegrationRequest{Schema: "serena-integration-test-invocation-v1", migrateIntegrationDeadlines: bounds}
+	raw, err := json.Marshal(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &fields); err != nil {
+		t.Fatal(err)
+	}
+	keys := []string{"schema", "nonce", "root", "fixture", "evidence_directory", "working_directory", "work_deadline", "cleanup_deadline", "test_timeout"}
+	if len(fields) != len(keys) {
+		t.Fatalf("request has %d top-level fields, want %d", len(fields), len(keys))
+	}
+	for _, key := range keys {
+		if fields[key] == nil {
+			t.Fatalf("request lacks top-level field %q", key)
+		}
+	}
+	var decoded migrateIntegrationRequest
+	if err := decodeMigrateIntegration(raw, &decoded); err != nil || decoded != request {
+		t.Fatalf("request round trip = %+v, error = %v", decoded, err)
+	}
+	child := newMigrateIntegrationChild(decoded)
+	t.Cleanup(child.cancel)
+	for _, test := range []struct {
+		name string
+		ctx  context.Context
+		want time.Time
+	}{
+		{"work", child.workContext, end.Add(-20 * time.Second)},
+		{"namespace cleanup", child.namespaceContext, end.Add(-10 * time.Second)},
+		{"publisher and enclosing child", child.admissionContext, end.Add(-5 * time.Second)},
+	} {
+		got, ok := test.ctx.Deadline()
+		if !ok || !got.Equal(test.want) {
+			t.Errorf("%s deadline = %v, want %v", test.name, got, test.want)
+		}
+	}
+	if got := bounds.testTimeoutAt(bounds.WorkDeadline); got != 15*time.Second-time.Millisecond {
+		t.Errorf("child testing alarm at work deadline = %s", got)
+	}
+	if got := bounds.testTimeoutAt(bounds.CleanupDeadline); got != 5*time.Second-time.Millisecond {
+		t.Errorf("child testing alarm at namespace cleanup deadline = %s", got)
+	}
+	if got := bounds.testTimeoutAt(bounds.ownerDeadline()); got >= 0 {
+		t.Errorf("expired child testing alarm was renewed: %s", got)
+	}
+	if got := end.Sub(bounds.ownerDeadline()); got != process.RetainedTerminationAllowance() {
+		t.Errorf("enclosing original Job settlement allowance = %s", got)
+	}
+	// Exercise the original context chain after work expires, inside its
+	// cleanup window. The isolated clock never waits for wall time.
+	synctest.Test(t, func(t *testing.T) {
+		d := migrateIntegrationDeadlinesFor(time.Now().Add(20*time.Second - time.Nanosecond))
+		settling := newMigrateIntegrationChild(migrateIntegrationRequest{migrateIntegrationDeadlines: d})
+		t.Cleanup(settling.cancel)
+		if !errors.Is(settling.workContext.Err(), context.DeadlineExceeded) || settling.namespaceContext.Err() != nil || settling.admissionContext.Err() != nil {
+			t.Fatal("expiry of work canceled the original namespace or publisher observation")
+		}
+		settling.cancel()
+		if !errors.Is(settling.workContext.Err(), context.DeadlineExceeded) || !errors.Is(settling.namespaceContext.Err(), context.Canceled) || !errors.Is(settling.admissionContext.Err(), context.Canceled) {
+			t.Fatal("finishing the original child lost the work cause or left a receiving context open")
+		}
+	})
+	for _, test := range []struct {
+		name   string
+		now    time.Time
+		bounds migrateIntegrationDeadlines
+	}{
+		{"work expired", bounds.WorkDeadline, bounds},
+		{"empty cleanup", now, migrateIntegrationDeadlines{WorkDeadline: bounds.WorkDeadline, CleanupDeadline: bounds.WorkDeadline}},
+		{"cleanup renewed", now, migrateIntegrationDeadlines{WorkDeadline: bounds.WorkDeadline, CleanupDeadline: bounds.CleanupDeadline.Add(time.Nanosecond)}},
+		{"package renewed", now, migrateIntegrationDeadlinesFor(end.Add(time.Nanosecond))},
+	} {
+		if test.bounds.validForAdmission(test.now) {
+			t.Errorf("%s admitted", test.name)
+		}
+	}
+}
 
 func TestSerenaIntegrationTranscriptRequiresActualUnskippedRoot(t *testing.T) {
 	const root = "TestMigrateSerena_CatalogDynamicPool_RuntimeLegacyMissing_Proceeds"

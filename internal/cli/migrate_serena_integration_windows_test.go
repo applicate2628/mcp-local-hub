@@ -78,6 +78,35 @@ type migrateIntegrationFixture struct {
 	CommandProductFixture migrateIntegrationFile `json:"command_product_fixture"`
 }
 
+const migrateIntegrationCleanupWindow = 10 * time.Second
+
+// The attempt's work and namespace cleanup end before the child must return its
+// result. The original enclosing Job still has its own terminal allowance.
+type migrateIntegrationDeadlines struct {
+	WorkDeadline    time.Time `json:"work_deadline"`
+	CleanupDeadline time.Time `json:"cleanup_deadline"`
+}
+
+func migrateIntegrationDeadlinesFor(packageDeadline time.Time) migrateIntegrationDeadlines {
+	cleanup := packageDeadline.Add(-2 * process.RetainedTerminationAllowance()).UTC()
+	return migrateIntegrationDeadlines{WorkDeadline: cleanup.Add(-migrateIntegrationCleanupWindow), CleanupDeadline: cleanup}
+}
+
+func (d migrateIntegrationDeadlines) ownerDeadline() time.Time {
+	return d.CleanupDeadline.Add(process.RetainedTerminationAllowance())
+}
+
+func (d migrateIntegrationDeadlines) validForAdmission(now time.Time) bool {
+	window := d.CleanupDeadline.Sub(d.WorkDeadline)
+	packageDeadline := d.ownerDeadline().Add(process.RetainedTerminationAllowance())
+	return now.Before(d.WorkDeadline) && window > 0 && window <= migrateIntegrationCleanupWindow &&
+		packageDeadline.Sub(now) <= 5*time.Minute
+}
+
+func (d migrateIntegrationDeadlines) testTimeoutAt(now time.Time) time.Duration {
+	return d.ownerDeadline().Sub(now) - time.Millisecond
+}
+
 type migrateIntegrationRequest struct {
 	Schema            string                 `json:"schema"`
 	Nonce             string                 `json:"nonce"`
@@ -85,9 +114,8 @@ type migrateIntegrationRequest struct {
 	Fixture           migrateIntegrationFile `json:"fixture"`
 	EvidenceDirectory string                 `json:"evidence_directory"`
 	WorkingDirectory  string                 `json:"working_directory"`
-	WorkDeadline      time.Time              `json:"work_deadline"`
-	CleanupDeadline   time.Time              `json:"cleanup_deadline"`
-	TestTimeout       string                 `json:"test_timeout"`
+	migrateIntegrationDeadlines
+	TestTimeout string `json:"test_timeout"`
 }
 
 type migrateIntegrationScopeResult struct {
@@ -130,9 +158,9 @@ type migrateIntegrationChild struct {
 	request          migrateIntegrationRequest
 	fixture          migrateIntegrationFixture
 	admissionContext context.Context
+	namespaceContext context.Context
 	workContext      context.Context
-	cancelAdmission  context.CancelFunc
-	cancelWork       context.CancelFunc
+	cancel           context.CancelFunc
 	publisher        *api.IntegrationPublisherImageObservation
 	product          *binaryadmission.WindowsCanonicalEntrySetV1
 	result           migrateIntegrationResult
@@ -334,6 +362,20 @@ func migrateIntegrationArgs(request migrateIntegrationRequest) []string {
 	return []string{"-test.run=^" + regexp.QuoteMeta(request.Root) + "$", "-test.count=1", "-test.v=test2json", "-test.timeout=" + request.TestTimeout}
 }
 
+func newMigrateIntegrationChild(request migrateIntegrationRequest) *migrateIntegrationChild {
+	admission, cancelAdmission := context.WithDeadline(context.Background(), request.ownerDeadline())
+	namespace, cancelNamespace := context.WithDeadline(admission, request.CleanupDeadline)
+	work, cancelWork := context.WithDeadline(namespace, request.WorkDeadline)
+	return &migrateIntegrationChild{
+		request: request, admissionContext: admission, namespaceContext: namespace, workContext: work,
+		cancel: func() {
+			cancelWork()
+			cancelNamespace()
+			cancelAdmission()
+		},
+	}
+}
+
 // This runs before helper fast paths, but it does not run m.Run. An admitted
 // child continues through the same normal package bootstrap and cleanup below.
 func beginMigrateSerenaIntegrationChild(dispatch cliTestHelperDispatch) error {
@@ -357,7 +399,7 @@ func beginMigrateSerenaIntegrationChild(dispatch cliTestHelperDispatch) error {
 		return err
 	}
 	testTimeout, timeoutErr := time.ParseDuration(request.TestTimeout)
-	if request.Schema != "serena-integration-test-invocation-v1" || !validLowerHexSHA256(request.Nonce) || !migrateIntegrationRoots[request.Root] || request.EvidenceDirectory != filepath.Dir(path) || !request.WorkDeadline.Before(request.CleanupDeadline) || request.CleanupDeadline.Sub(request.WorkDeadline) > 10*time.Second || !time.Now().Before(request.WorkDeadline) || time.Until(request.CleanupDeadline) > 5*time.Minute || timeoutErr != nil || testTimeout <= 0 || testTimeout > 5*time.Minute {
+	if request.Schema != "serena-integration-test-invocation-v1" || !validLowerHexSHA256(request.Nonce) || !migrateIntegrationRoots[request.Root] || request.EvidenceDirectory != filepath.Dir(path) || !request.validForAdmission(time.Now()) || timeoutErr != nil || testTimeout <= 0 || testTimeout > 5*time.Minute {
 		return errors.New("integration invocation identity or original deadline is invalid")
 	}
 	wantArgs := migrateIntegrationArgs(request)
@@ -383,34 +425,32 @@ func beginMigrateSerenaIntegrationChild(dispatch cliTestHelperDispatch) error {
 	if os.Getenv(migrateIntegrationProductEnv) != fixture.CommandProductFixture.Path || os.Getenv(migrateIntegrationProductRequiredEnv) != "1" {
 		return errors.New("integration command Product input differs")
 	}
-	admission, cancelAdmission := context.WithDeadline(context.Background(), request.CleanupDeadline)
-	work, cancelWork := context.WithDeadline(admission, request.WorkDeadline)
-	native, err := process.ObserveCurrentPublisherNative(admission)
+	child := newMigrateIntegrationChild(request)
+	native, err := process.ObserveCurrentPublisherNative(child.admissionContext)
 	if err != nil {
-		cancelWork()
-		cancelAdmission()
+		child.cancel()
 		return err
 	}
-	publisher, err := api.NewCurrentIntegrationPublisherImageObservation(admission, native)
+	publisher, err := api.NewCurrentIntegrationPublisherImageObservation(child.admissionContext, native)
 	if err != nil {
-		cancelWork()
-		cancelAdmission()
+		child.cancel()
 		return err
 	}
 	view := publisher.Snapshot()
 	if view.Image.ImageSHA256 != fixture.Image.SHA256 || publisher.SourceEpoch() != fixture.SourceEpoch || view.Image.Version != fixture.Version || view.Image.Commit != fixture.Commit || view.Image.BuildDate != fixture.BuildDate {
-		cancelWork()
-		cancelAdmission()
+		child.cancel()
 		return errors.New("actual current integration publisher differs from the fixture")
 	}
 	self, err := os.Stat(native.NativeImagePathForQualification())
 	issued, issuedErr := os.Stat(fixture.Image.Path)
 	if err != nil || issuedErr != nil || !os.SameFile(self, issued) {
-		cancelWork()
-		cancelAdmission()
+		child.cancel()
 		return errors.Join(err, issuedErr, errors.New("integration fixture is not actual native self"))
 	}
-	migrateIntegrationCurrentChild = &migrateIntegrationChild{request: request, fixture: fixture, admissionContext: admission, workContext: work, cancelAdmission: cancelAdmission, cancelWork: cancelWork, publisher: publisher, scopes: make(map[string]*migrateIntegrationScope), result: migrateIntegrationResult{Schema: "serena-integration-test-result-v1", Nonce: request.Nonce, Root: request.Root, Mode: fixture.Mode, FixtureSHA256: pin.SHA256, Publisher: view, Scopes: make(map[string]*migrateIntegrationScopeResult)}}
+	child.fixture, child.publisher = fixture, publisher
+	child.scopes = make(map[string]*migrateIntegrationScope)
+	child.result = migrateIntegrationResult{Schema: "serena-integration-test-result-v1", Nonce: request.Nonce, Root: request.Root, Mode: fixture.Mode, FixtureSHA256: pin.SHA256, Publisher: view, Scopes: make(map[string]*migrateIntegrationScopeResult)}
+	migrateIntegrationCurrentChild = child
 	return nil
 }
 
@@ -425,7 +465,7 @@ func prepareMigrateSerenaIntegrationRun() error {
 	if !flag.Parsed() {
 		flag.Parse()
 	}
-	remaining := time.Until(child.request.WorkDeadline) - time.Millisecond
+	remaining := child.request.testTimeoutAt(time.Now())
 	if remaining <= 0 {
 		return context.DeadlineExceeded
 	}
@@ -439,12 +479,11 @@ func finishMigrateSerenaIntegrationChild(code int) error {
 	if child == nil {
 		return nil
 	}
-	defer child.cancelWork()
-	defer child.cancelAdmission()
+	defer child.cancel()
 	child.result.PackageExitCode = code
 	child.result.Qualification = "PASS"
-	// Final receiving may use the original cleanup horizon; it starts no work
-	// and never extends the admission context established before native launch.
+	// The original publisher remains available for final receiving after the
+	// namespace cleanup horizon. This check starts no preparation work.
 	if err := child.publisher.Validate(child.admissionContext); err != nil {
 		child.result.PackageExitCode = 1
 	}
@@ -527,6 +566,9 @@ func serenaIntegrationStateDir(t *testing.T) string {
 	if child == nil {
 		return apitest.HardenedTempDir(t)
 	}
+	if err := child.workContext.Err(); err != nil {
+		t.Fatal(err)
+	}
 	parent, err := os.MkdirTemp("", "sp-")
 	if err != nil {
 		t.Fatal(err)
@@ -566,7 +608,10 @@ func serenaIntegrationStateDirWithParent(t *testing.T, parent string) string {
 	}
 	id := hex.EncodeToString(nonce[:])
 	// Every caller owns a fresh parent. Keep the leaf short for Windows native module loads.
-	namespace, err := api.AcquireIntegrationStateNamespaceObserved(child.admissionContext, child.publisher, api.IntegrationStateNamespaceRequest{ParentDirectory: parent, LeafName: "s", OperationID: id})
+	if err := child.workContext.Err(); err != nil {
+		t.Fatal(err)
+	}
+	namespace, err := api.AcquireIntegrationStateNamespaceObserved(child.namespaceContext, child.publisher, api.IntegrationStateNamespaceRequest{ParentDirectory: parent, LeafName: "s", OperationID: id})
 	scope.namespace = namespace
 	if namespace != nil {
 		t.Cleanup(func() {
@@ -829,8 +874,8 @@ func runMigrateSerenaIntegrationParent(t *testing.T) {
 	if !finite {
 		t.Fatal("integration child requires the original finite test deadline")
 	}
-	workDeadline := deadline.Add(-10 * time.Second)
-	if time.Until(workDeadline) <= time.Second {
+	bounds := migrateIntegrationDeadlinesFor(deadline)
+	if time.Until(bounds.WorkDeadline) <= time.Second {
 		t.Fatal("insufficient original budget for integration work and cleanup")
 	}
 	fixture, fixturePin, err := readMigrateIntegrationFixture()
@@ -862,7 +907,7 @@ func runMigrateSerenaIntegrationParent(t *testing.T) {
 	if err != nil || !filepath.IsAbs(workingDirectory) {
 		t.Fatalf("integration parent working directory: %v", err)
 	}
-	request := migrateIntegrationRequest{Schema: "serena-integration-test-invocation-v1", Nonce: hex.EncodeToString(nonce[:]), Root: t.Name(), Fixture: fixturePin, EvidenceDirectory: directory, WorkingDirectory: workingDirectory, WorkDeadline: workDeadline.UTC(), CleanupDeadline: deadline.UTC(), TestTimeout: time.Until(workDeadline).String()}
+	request := migrateIntegrationRequest{Schema: "serena-integration-test-invocation-v1", Nonce: hex.EncodeToString(nonce[:]), Root: t.Name(), Fixture: fixturePin, EvidenceDirectory: directory, WorkingDirectory: workingDirectory, migrateIntegrationDeadlines: bounds, TestTimeout: bounds.testTimeoutAt(time.Now()).String()}
 	requestPath := filepath.Join(directory, "request.json")
 	if err = writeMigrateIntegrationJSON(requestPath, request); err != nil {
 		t.Fatal(err)
@@ -884,14 +929,14 @@ func runMigrateSerenaIntegrationParent(t *testing.T) {
 		t.Fatal(err)
 	}
 	stderr := original.stderr.file
-	ctx, cancel := context.WithDeadline(t.Context(), workDeadline)
+	ctx, cancel := context.WithDeadline(t.Context(), request.ownerDeadline())
 	defer cancel()
 	cmd := exec.Command(fixture.Image.Path, args[1:]...)
 	cmd.Env = integrationEnvironment(os.Environ(), map[string]string{migrateIntegrationChildEnv: requestPath, migrateIntegrationProductEnv: fixture.CommandProductFixture.Path, migrateIntegrationProductRequiredEnv: "1"})
 	cmd.Dir = workingDirectory
 	cmd.Env = cmd.Environ()
 	options := process.ContainedStreamOptions{
-		CleanupTimeout:          10 * time.Second,
+		CleanupTimeout:          process.RetainedTerminationAllowance(),
 		AbsoluteCleanupDeadline: deadline,
 		StdoutByteLimit:         64 << 20,
 		StderrByteLimit:         16 << 20,
