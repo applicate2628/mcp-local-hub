@@ -18,7 +18,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
-	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -852,16 +851,8 @@ func migrateIntegrationOriginalSucceeded(receipt process.ContainedStreamReceiptV
 
 func runMigrateSerenaIntegrationParent(t *testing.T) {
 	t.Helper()
-	// Isolated native children can work while serial CLI tests are running.
-	// With fewer slots, let Go admit each root through its parallel barrier.
-	startBeforeParallel := false
-	if parallel := flag.Lookup("test.parallel"); parallel != nil {
-		limit, err := strconv.Atoi(parallel.Value.String())
-		startBeforeParallel = err == nil && limit >= len(migrateIntegrationRoots)
-	}
-	if !startBeforeParallel {
-		t.Parallel()
-	}
+	t.Parallel()
+
 	// Admission marks this root as in flight before any original is acquired.
 	// An admitted root keeps its own local owners until settlement or retention.
 	migrateIntegrationParentMu.Lock()
@@ -942,21 +933,11 @@ func runMigrateSerenaIntegrationParent(t *testing.T) {
 		StderrByteLimit:         16 << 20,
 		Stderr:                  stderr,
 	}
-	finished := make(chan migrateIntegrationOriginalResult, 1)
-	runOriginal := func() {
-		receipt, runErr := process.RunContainedStreamObserved(ctx, cmd, options, func(reader io.Reader) error {
-			_, err := io.Copy(stdout, reader)
-			return err
-		})
-		finished <- original.receiveCompletion(request, fixture, receipt, runErr)
-	}
-	if startBeforeParallel {
-		go runOriginal()
-		t.Parallel()
-	} else {
-		runOriginal()
-	}
-	outcome := <-finished
+	receipt, runErr := process.RunContainedStreamObserved(ctx, cmd, options, func(reader io.Reader) error {
+		_, err := io.Copy(stdout, reader)
+		return err
+	})
+	outcome := original.receiveCompletion(request, fixture, receipt, runErr)
 	if outcome.status == "UNKNOWN" {
 		t.Errorf("integration child original UNKNOWN; evidence %s: %v", directory, outcome.err)
 		retainSerenaIntegrationUnknown()

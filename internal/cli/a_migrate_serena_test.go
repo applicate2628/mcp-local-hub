@@ -1,6 +1,3 @@
-// The Go tool registers these isolated native roots early in the unshuffled
-// suite so their children can run alongside serial CLI tests.
-
 package cli
 
 import (
