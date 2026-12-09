@@ -155,10 +155,11 @@ $row=[ordered]@{name=$t.Name;state=[int]$t.State;xml=[string]$t.Xml;owner=[strin
 if($r.operation -eq 'status'){$row['owner']=Get-OwnerSID ([string]$row['owner']);$row['last_result']=Get-TaskLastResult $t;$row['next_run']=Get-TaskNextRun $t}
 [pscustomobject]@{ok=$true;task=[pscustomobject]$row}|ConvertTo-Json -Compress -Depth 4
 }catch{
+ $accessDenied='80070005'
  if($r.operation -eq 'create_xml_if_absent'){
   $h=Get-NativeHRESULT $_.Exception;$code='{0:X8}' -f $h;$kind='scheduler_unavailable'
   if($phase -eq 'xml_decode'){$kind='task_corrupt'}
-  elseif($code -eq '80070005'){$kind='permission_denied'}
+  elseif($code -eq $accessDenied){$kind='permission_denied'}
   elseif($phase -eq 'xml_register'){
    switch($code){
     '800700B7' {$kind='task_already_exists'}
@@ -168,7 +169,12 @@ if($r.operation -eq 'status'){$row['owner']=Get-OwnerSID ([string]$row['owner'])
   if([string]::IsNullOrEmpty($phase)){$phase='com'}
   [pscustomobject]@{ok=$false;kind=$kind;phase=$phase;hresult=$h}|ConvertTo-Json -Compress
  }else{
-  [pscustomobject]@{ok=$false;kind='scheduler_unavailable';phase='com';hresult=[uint32]([int64]$_.Exception.HResult -band 0xffffffffL)}|ConvertTo-Json -Compress
+  $h=[uint32]([int64]$_.Exception.HResult -band 0xffffffffL);$kind='scheduler_unavailable'
+  if($r.operation -in @('list','status')){
+   $native=Get-NativeHRESULT $_.Exception
+   if(('{0:X8}' -f $native) -eq $accessDenied){$h=$native;$kind='permission_denied'}
+  }
+  [pscustomobject]@{ok=$false;kind=$kind;phase='com';hresult=$h}|ConvertTo-Json -Compress
  }
 }`
 
