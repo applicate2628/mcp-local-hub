@@ -31,7 +31,10 @@ func (h *HTTPHost) ObserveOriginalListenerMembers(ctx context.Context, start *HT
 	}
 	h.mu.Lock()
 	p := h.prepared
-	if h.stopped || p == nil || p.original == nil || !p.acceptsListenerObservation(start) || !start.OriginalCreated() {
+	// A refused concurrent StartObserved also returns a receipt owned by h.
+	// Only the active listener ticket can read the published creator.
+	if h.stopped || p == nil || !p.acceptsListenerObservation(start) ||
+		!start.StartAttempted || !start.OriginalStart.Complete() || p.original == nil {
 		h.mu.Unlock()
 		return nil, nil, errors.New("HTTPHOST_ORIGINAL_LISTENER_START_UNAVAILABLE")
 	}

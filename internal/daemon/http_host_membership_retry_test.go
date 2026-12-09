@@ -5,14 +5,100 @@ package daemon
 import (
 	"context"
 	"errors"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
+
+	"golang.org/x/sys/windows"
 )
 
 type startupMembershipPollTicket struct {
 	preparedDiagnosticTicket
 	observe func() (MCPOriginalHostEndpointEvidence, error)
+}
+
+type concurrentStartAdmission struct {
+	preparedDiagnosticTicket
+	entered chan struct{}
+	proceed chan struct{}
+}
+
+func (a *concurrentStartAdmission) BeforeCreate(ctx context.Context, _ HTTPHostPreparedInput) (HTTPHostPreparedTicket, error) {
+	close(a.entered)
+	select {
+	case <-a.proceed:
+		return &a.preparedDiagnosticTicket, nil
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+}
+
+func TestPreparedListenerRejectsConcurrentStartReceipt(t *testing.T) {
+	dir := t.TempDir()
+	system, err := windows.GetSystemDirectory()
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+	end, err := PreparedHTTPHostStartupCleanupDeadline(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := &concurrentStartAdmission{entered: make(chan struct{}), proceed: make(chan struct{})}
+	a.release = filepath.Join(dir, "release.marker")
+	host, err := NewHTTPHost(HTTPHostConfig{
+		Command: filepath.Join(system, "cmd.exe"), Args: []string{"/d", "/q", "/c", "exit", "23"},
+		WorkingDir: dir, UpstreamPort: 1, LogPath: filepath.Join(dir, "host.log"),
+		PreparedAdmission: a, PreparedStartupCleanupDeadline: end,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan HTTPHostStartReceipt, 1)
+	go func() {
+		first, _ := host.StartObserved(ctx)
+		done <- first
+	}()
+	select {
+	case <-a.entered:
+	case <-ctx.Done():
+		<-done
+		t.Fatal(ctx.Err())
+	}
+	second, duplicateErr := host.StartObserved(ctx)
+	if duplicateErr == nil || second.ValidateOriginalHost(ctx, host) != nil {
+		close(a.proceed)
+		<-done
+		t.Fatal("expected a refused second start on the same host")
+	}
+	readDone := make(chan struct{})
+	go func() {
+		defer close(readDone)
+		<-a.proceed
+		source, members, err := host.ObserveOriginalListenerMembers(ctx, &second)
+		if err == nil || source != nil || members != nil {
+			t.Error("a refused start acquired listener members")
+		}
+		// Canceled calls inspect the creator while it is being published
+		// without acquiring native member handles of their own.
+		stopped, stop := context.WithCancel(ctx)
+		stop()
+		if src, err := host.OriginalMemberSource(stopped); src != nil || err == nil {
+			t.Error("canceled source request succeeded")
+		}
+		if observation, err := host.ObserveOriginalMembers(stopped); observation != nil || err == nil {
+			t.Error("canceled member observation succeeded")
+		}
+	}()
+	close(a.proceed)
+	first := <-done
+	<-readDone
+	if !first.StartAttempted || !a.terminal.RootWait.Known || a.terminal.RootWait.ExitCode != 23 ||
+		!a.terminal.NativeSettlement.Complete() || !a.terminal.IOSettlement.Complete() {
+		t.Fatal("first start did not retain and settle its original process and streams")
+	}
 }
 
 func (p *startupMembershipPollTicket) ObserveOriginalListener(context.Context, *HTTPHost, *HTTPHostStartReceipt) (MCPOriginalHostEndpointEvidence, error) {
