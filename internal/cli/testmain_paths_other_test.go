@@ -7,6 +7,8 @@ import (
 	"os"
 )
 
+func receiveCanonicalColdMoveProducer(cliTestHelperDispatch) (bool, error) { return false, nil }
+
 // The parent owns freshness and containment. This checks the admitted leaf,
 // not ancestor ownership or resistance to a concurrent namespace replacement.
 func checkCLITestHelperPath(path string, kind cliTestHelperPathKind) error {

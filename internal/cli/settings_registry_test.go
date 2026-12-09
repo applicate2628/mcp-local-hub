@@ -304,6 +304,12 @@ func TestMain(m *testing.M) {
 		_, _ = os.Stderr.WriteString("internal/cli integration admission: " + err.Error() + "\n")
 		os.Exit(3)
 	}
+	if selected, err := receiveCanonicalColdMoveProducer(dispatch); err != nil {
+		_, _ = os.Stderr.WriteString("internal/cli cold move admission: " + err.Error() + "\n")
+		os.Exit(3)
+	} else if selected {
+		dispatch.runSelectedTest = true
+	}
 	// Same-test-binary endpoint for the production hidden confirmation-marker
 	// command. The parent still uses the real current executable and strict
 	// process containment; this branch only replaces Cobra's ordinary main,
