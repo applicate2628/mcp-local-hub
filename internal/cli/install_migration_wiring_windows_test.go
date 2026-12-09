@@ -420,7 +420,7 @@ func TestRunV5UpgradeWindows_UnreadableIntentAbortsUpgrade(t *testing.T) {
 	if runnerCalls != 0 {
 		t.Fatalf("unreadable intent entered upgrade runner %d times", runnerCalls)
 	}
-	if got, readErr := os.ReadFile(f.target); readErr != nil || !bytes.Equal(got, f.priorBytes) {
+	if got, readErr := os.ReadFile(f.priorProductPath); readErr != nil || !bytes.Equal(got, f.priorBytes) {
 		t.Fatalf("unreadable intent changed prior Product: %v", readErr)
 	}
 	if got, readErr := os.ReadFile(intentPath); readErr != nil || !bytes.Equal(got, corruptIntent) {

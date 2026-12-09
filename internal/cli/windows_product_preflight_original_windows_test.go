@@ -7,6 +7,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"golang.org/x/sys/windows"
@@ -17,6 +18,11 @@ import (
 func newOriginalPreflightFixture(t *testing.T, built *windowsCanonicalEntryFixture, priorKind string) *WindowsProductTxn {
 	t.Helper()
 	root := t.TempDir()
+	if built.current != nil {
+		entry := filepath.Join(root, binaryadmission.WindowsCanonicalEntryRelativePathV1)
+		txn, _ := newStagedQualifiedUpgradeTxn(t, t.Context(), built, t.TempDir(), entry, priorKind)
+		return txn
+	}
 	targets, err := binaryadmission.CanonicalEntryTargetsV1(filepath.Join(root, binaryadmission.WindowsCanonicalEntryRelativePathV1))
 	if err != nil {
 		t.Fatal(err)
@@ -85,6 +91,29 @@ func TestWindowsProductPreflightOriginalEntrySet(t *testing.T) {
 		{"complete", windowsProductTargetIdentical},
 	} {
 		t.Run(tc.prior, func(t *testing.T) {
+			if built.current != nil && tc.prior == "legacy-root" {
+				root := t.TempDir()
+				entry := filepath.Join(root, binaryadmission.WindowsCanonicalEntryRelativePathV1)
+				body := mustReadFile(t, built.productPath())
+				if v2TxnFixtureDigest(body) != built.Input.ProductSHA256 {
+					t.Fatal("wrong source Product before manifestless-root refusal")
+				}
+				if err := os.WriteFile(entry, body, 0o600); err != nil {
+					t.Fatal(err)
+				}
+				carrier, err := stageCurrentEntryBundleForUpgrade(t.Context(), built.current, entry)
+				if carrier != nil {
+					t.Cleanup(func() {
+						if err := carrier.Close(); err != nil {
+							t.Error(err)
+						}
+					})
+				}
+				if err == nil || !strings.Contains(err.Error(), "current runtime Product cannot enter the manifestless legacy root mode") {
+					t.Fatal("manifestless current Product did not receive its specific refusal", err)
+				}
+				return
+			}
 			txn := newOriginalPreflightFixture(t, built, tc.prior)
 			coldCalls := 0
 			txn.Opts.Deps.AdmitProduct = func(binaryadmission.WindowsArtifact) (binaryadmission.WindowsArtifact, error) {
@@ -93,7 +122,11 @@ func TestWindowsProductPreflightOriginalEntrySet(t *testing.T) {
 			}
 			// These are real retained DELETE owners: ordinary pathname readers
 			// cannot acquire the same objects while this transaction owns them.
-			guarded := []string{txn.Opts.StagedProduct}
+			product := txn.Opts.StagedProduct
+			if txn.Opts.EntryBundle != nil && txn.Opts.EntryBundle.selective {
+				product = txn.Opts.ProductPath
+			}
+			guarded := []string{product}
 			if tc.prior != "absent" {
 				guarded = append(guarded, txn.Opts.CanonicalEntryPath)
 			}
@@ -117,7 +150,12 @@ func TestWindowsProductPreflightOriginalEntrySet(t *testing.T) {
 				if err != nil || got != want || coldCalls != 0 {
 					t.Fatalf("original preflight attempt %d: got=%+v want=%+v cold=%d err=%v", attempt, got, want, coldCalls, err)
 				}
-				if err := txn.Opts.EntrySet.original.VerifyUnchanged(); err != nil {
+				if txn.Opts.EntryBundle != nil {
+					err = txn.Opts.EntryBundle.original.VerifyUnchanged(t.Context())
+				} else {
+					err = txn.Opts.EntrySet.original.VerifyUnchanged()
+				}
+				if err != nil {
 					t.Fatalf("preflight released or changed the original stage: %v", err)
 				}
 			}
@@ -138,7 +176,13 @@ func TestWindowsProductPreflightOriginalEntrySet(t *testing.T) {
 		}{
 			{"nil-context", func(o *WindowsProductTxnOpts) { o.Context = nil }},
 			{"cancelled-context", func(o *WindowsProductTxnOpts) { o.Context = cancelled }},
-			{"missing-stage", func(o *WindowsProductTxnOpts) { o.EntrySet = &stagedWindowsCanonicalEntrySetV1{} }},
+			{"missing-stage", func(o *WindowsProductTxnOpts) {
+				if o.EntryBundle != nil {
+					o.EntryBundle = &stagedWindowsCanonicalEntrySetV2{}
+				} else {
+					o.EntrySet = &stagedWindowsCanonicalEntrySetV1{}
+				}
+			}},
 			{"foreign-stage", func(o *WindowsProductTxnOpts) { o.StagedProduct += ".foreign" }},
 			{"foreign-product", func(o *WindowsProductTxnOpts) { o.ProductPath += ".foreign" }},
 			{"foreign-entry", func(o *WindowsProductTxnOpts) { o.CanonicalEntryPath += ".foreign" }},
@@ -155,13 +199,19 @@ func TestWindowsProductPreflightOriginalEntrySet(t *testing.T) {
 		if _, err := inspectWindowsProductPreflight(txn); err != nil {
 			t.Fatalf("failed inspections changed original ownership: %v", err)
 		}
-		if err := txn.Opts.EntrySet.prior.Close(); err != nil {
+		var closePrior, closeStage func() error
+		if txn.Opts.EntryBundle != nil {
+			closePrior, closeStage = txn.Opts.EntryBundle.prior.Close, txn.Opts.EntryBundle.original.Close
+		} else {
+			closePrior, closeStage = txn.Opts.EntrySet.prior.Close, txn.Opts.EntrySet.original.Close
+		}
+		if err := closePrior(); err != nil {
 			t.Fatal(err)
 		}
 		if _, err := inspectWindowsProductPreflight(txn); err == nil || coldCalls != 0 {
 			t.Fatalf("closed prior owner accepted or reopened: cold=%d err=%v", coldCalls, err)
 		}
-		if err := txn.Opts.EntrySet.original.Close(); err != nil {
+		if err := closeStage(); err != nil {
 			t.Fatal(err)
 		}
 		if _, err := inspectWindowsProductPreflight(txn); err == nil || coldCalls != 0 {

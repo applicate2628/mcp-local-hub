@@ -46,55 +46,37 @@ func TestCanonicalGUIRuntimeRecoveryNativeIndependentReplay(t *testing.T) {
 		t.Fatal("native replay requires an isolated supervisor pipe")
 	}
 
-	targets, err := binaryadmission.CanonicalEntryTargetsV1(filepath.Join(root, "product", "mcphub.exe"))
-	if err != nil {
-		t.Fatal(err)
+	entry := filepath.Join(apitest.HardenedDir(t, filepath.Join(root, "product")), binaryadmission.WindowsCanonicalEntryRelativePathV1)
+	priorKind := "identical"
+	if fixture.current != nil {
+		// A changed identity produces a real current transaction journal.
+		// The same promoted Product bytes remain the held prior runtime.
+		priorKind = "different-identity"
 	}
-	apitest.HardenedDir(t, filepath.Dir(targets.CanonicalEntryPath))
-	apitest.HardenedDir(t, filepath.Dir(targets.ProductPath))
-	for _, pair := range [][2]string{
-		{fixture.Targets.CanonicalEntryPath, targets.CanonicalEntryPath},
-		{fixture.Targets.ProductPath, targets.ProductPath},
-		{fixture.Targets.IdentityPath, targets.IdentityPath},
-	} {
-		body, err := os.ReadFile(pair[0])
-		if err != nil {
-			t.Fatal(err)
+	txn, _ := newStagedQualifiedUpgradeTxn(t, ctx, fixture, apitest.HardenedDir(t, filepath.Join(root, "transaction-state")), entry, priorKind)
+	var original *binaryadmission.WindowsCanonicalEntryPriorRuntimeV1
+	var closePrior func() error
+	var err error
+	if txn.Opts.EntryBundle != nil {
+		if err := txn.Prepare(); err != nil {
+			t.Fatal("prepare native current replay transaction", err)
 		}
-		if err := os.WriteFile(pair[1], body, 0o600); err != nil {
-			t.Fatal(err)
+		prior := txn.Opts.EntryBundle.prior
+		original, err = prior.RuntimeProduct(ctx)
+		closePrior = prior.Close
+	} else {
+		prior, priorErr := txn.Opts.EntrySet.acquirePrior(ctx)
+		if priorErr != nil || prior == nil {
+			t.Fatalf("acquire native replay prior: %v", priorErr)
 		}
+		original, err = prior.RuntimeProduct(ctx)
+		closePrior = prior.Close
 	}
-	// Staging acquires the existing complete set as a native original prior.
-	// The borrowed runtime remains backed by those handles throughout replay.
-	stage, err := fixture.Original.Stage(ctx, targets.CanonicalEntryPath)
-	if stage != nil {
-		t.Cleanup(func() {
-			if err := stage.Close(); err != nil {
-				t.Error(err)
-			}
-		})
-	}
-	if err != nil || stage == nil {
-		t.Fatalf("stage native replay fixture: %v", err)
-	}
-	prior, err := stage.AcquireOriginalPriorSet(ctx)
-	if prior != nil {
-		t.Cleanup(func() {
-			if err := prior.Close(); err != nil {
-				t.Error(err)
-			}
-		})
-	}
-	if err != nil || prior == nil {
-		t.Fatalf("acquire native replay prior: %v", err)
-	}
-	original, err := prior.RuntimeProduct(ctx)
 	if err != nil || original == nil {
 		t.Fatalf("receive native replay Product: %v", err)
 	}
 	artifact := original.Artifact()
-	if !samePath(artifact.Path, targets.ProductPath) || artifact.SHA256 != fixture.Input.ProductSHA256 {
+	if !samePath(artifact.Path, txn.Opts.ProductPath) || artifact.SHA256 != fixture.Input.ProductSHA256 {
 		t.Fatal("native prior runtime differs from the qualified Product")
 	}
 
@@ -109,7 +91,7 @@ func TestCanonicalGUIRuntimeRecoveryNativeIndependentReplay(t *testing.T) {
 	// A real stopped descriptor makes production fleet observation meaningful
 	// without starting a backend. The built-in startup seeder observes the same
 	// Product/port and retains this durable stop before its first reconcile.
-	daemon := api.BuildBuiltinRouteDaemon(targets.ProductPath, port)
+	daemon := api.BuildBuiltinRouteDaemon(txn.Opts.ProductPath, port)
 	if err := api.WriteStateFileAtomic(api.SettingsPath(), map[string]string{
 		api.GUIRunDesiredKey:                api.GUIRunRunning,
 		api.MCPFrontPortSettingKey:          strconv.Itoa(port),
@@ -127,12 +109,12 @@ func TestCanonicalGUIRuntimeRecoveryNativeIndependentReplay(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	deps := buildV5UpgradeDeps(targets.ProductPath, stateDir)
+	deps := buildV5UpgradeDeps(txn.Opts.ProductPath, stateDir)
 	deps.originalRuntime, deps.originalContext = original, ctx
-	expected := supervisorExpectation(stateDir, targets.ProductPath, artifact.SHA256)
+	expected := supervisorExpectation(stateDir, txn.Opts.ProductPath, artifact.SHA256)
 	start := func() (*ownedSupervisorLaunch, SupervisorControlBinding) {
 		t.Helper()
-		launch, err := deps.StartSupervisor(targets.ProductPath)
+		launch, err := deps.StartSupervisor(txn.Opts.ProductPath)
 		retainCanonicalGUIReplayCleanup(t, launch)
 		if err != nil || launch == nil {
 			t.Fatalf("start native replay supervisor: %v", err)
@@ -145,7 +127,7 @@ func TestCanonicalGUIRuntimeRecoveryNativeIndependentReplay(t *testing.T) {
 		if err != nil || binding.proof == nil {
 			t.Fatalf("bind native replay supervisor: %v", err)
 		}
-		if err := deps.WaitSupervisorReady(ctx, defaultSupervisorLockReleaseTimeout, targets.ProductPath, UpgradeCandidateV1{SHA256: artifact.SHA256}); err != nil {
+		if err := deps.WaitSupervisorReady(ctx, defaultSupervisorLockReleaseTimeout, txn.Opts.ProductPath, UpgradeCandidateV1{SHA256: artifact.SHA256}); err != nil {
 			t.Fatalf("native replay supervisor readiness: %v", err)
 		}
 		return owned, binding
@@ -174,7 +156,7 @@ func TestCanonicalGUIRuntimeRecoveryNativeIndependentReplay(t *testing.T) {
 		if err == nil || !strings.Contains(err.Error(), "original supervisor runtime path/SHA-256 mismatch") {
 			t.Fatalf("creator accepted a different Product digest: %v", err)
 		}
-		ready, err := deps.probeUpgradeReadyOnce(ctx, targets.ProductPath, UpgradeCandidateV1{SHA256: wrong.ProductSHA256})
+		ready, err := deps.probeUpgradeReadyOnce(ctx, txn.Opts.ProductPath, UpgradeCandidateV1{SHA256: wrong.ProductSHA256})
 		if ready || err == nil || !strings.Contains(err.Error(), "original supervisor runtime path/SHA-256 mismatch") {
 			t.Fatalf("prior runtime confirmed a successor digest at the same path: ready=%t err=%v", ready, err)
 		}
@@ -189,18 +171,13 @@ func TestCanonicalGUIRuntimeRecoveryNativeIndependentReplay(t *testing.T) {
 			t.Fatal(err)
 		}
 		changed.StartedAt = started.Add(time.Second).Format(time.RFC3339Nano)
-		if _, err := observeOriginalSupervisorRuntime(ctx, targets.ProductPath, artifact.SHA256, changed, original); err == nil || !strings.Contains(err.Error(), "verify original supervisor generation") {
+		if _, err := observeOriginalSupervisorRuntime(ctx, txn.Opts.ProductPath, artifact.SHA256, changed, original); err == nil || !strings.Contains(err.Error(), "verify original supervisor generation") {
 			t.Fatalf("original runtime accepted a different process generation: %v", err)
 		}
 	})
 	journal := windowsProductRecoveryJournalV3{
-		Mode:    WindowsProductPairModeUpgrade,
-		Product: windowsProductRecoveryArtifactV3{Target: targets.ProductPath, PriorPresent: true, PriorSHA256: artifact.SHA256},
-		EntrySet: &windowsCanonicalEntrySetJournalV1{
-			CanonicalEntry: windowsProductRecoveryArtifactV3{Target: targets.CanonicalEntryPath, PriorPresent: true, PriorSHA256: fixture.Input.CanonicalEntrySHA256},
-			Identity:       windowsProductRecoveryArtifactV3{Target: targets.IdentityPath, PriorPresent: true, PriorSHA256: fixture.Input.IdentitySHA256},
-			PriorRuntime:   &windowsCanonicalEntryRuntimePreimageV1{Path: targets.ProductPath, Present: true, SHA256: artifact.SHA256},
-		},
+		Mode:             WindowsProductPairModeUpgrade,
+		Product:          windowsProductRecoveryArtifactV3{Target: txn.Opts.ProductPath, PriorPresent: true, PriorSHA256: artifact.SHA256},
 		LegacyWindowless: windowsProductRecoveryLegacyWindowlessV3{Target: filepath.Join(root, "product", "mcphub-windowless.exe")},
 		Receipts: windowsProductRecoveryReceiptsV3{
 			V3: windowsProductPairRecoveryReceipt{Path: filepath.Join(stateDir, UpgradeReceiptSchemaV3+".json")},
@@ -214,6 +191,15 @@ func TestCanonicalGUIRuntimeRecoveryNativeIndependentReplay(t *testing.T) {
 			Ports: []windowsProductPortSettlementV1{{TaskName: daemon.TaskName, Port: port, PreState: windowsProductPortUnbound}},
 		},
 	}
+	if txn.Opts.EntryBundle != nil {
+		journal.EntryBundle = txn.prepared.journal.EntryBundle
+	} else {
+		journal.EntrySet = &windowsCanonicalEntrySetJournalV1{
+			CanonicalEntry: windowsProductRecoveryArtifactV3{Target: txn.Opts.CanonicalEntryPath, PriorPresent: true, PriorSHA256: fixture.Input.CanonicalEntrySHA256},
+			Identity:       windowsProductRecoveryArtifactV3{Target: txn.Opts.IdentityPath, PriorPresent: true, PriorSHA256: fixture.Input.IdentitySHA256},
+			PriorRuntime:   &windowsCanonicalEntryRuntimePreimageV1{Path: txn.Opts.ProductPath, Present: true, SHA256: artifact.SHA256},
+		}
+	}
 	recorded := *journal.PreSettlement.Supervisor.Generation
 	guiPath := filepath.Join(apitest.HardenedDir(t, filepath.Join(root, "headless-gui")), "gui.pidport")
 	for _, failGUIStart := range []bool{true, false} {
@@ -222,7 +208,7 @@ func TestCanonicalGUIRuntimeRecoveryNativeIndependentReplay(t *testing.T) {
 			name = "failed-headless-start-preserves-generation"
 		}
 		t.Run(name, func(t *testing.T) {
-			ops, err := buildGUIOwnedPriorRecoveryOps(ctx, stateDir, targets.ProductPath, journal, nil, nil, original)
+			ops, err := buildGUIOwnedPriorRecoveryOps(ctx, stateDir, txn.Opts.ProductPath, journal, nil, nil, original)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -339,13 +325,13 @@ func TestCanonicalGUIRuntimeRecoveryNativeIndependentReplay(t *testing.T) {
 	if err := abortStartedSupervisor(creator); err != nil {
 		t.Fatalf("settle native creator before closing original admission: %v", err)
 	}
-	if err := prior.Close(); err != nil {
+	if err := closePrior(); err != nil {
 		t.Fatal(err)
 	}
 	t.Run("closed-original-refuses-runtime-proof", func(t *testing.T) {
 		proofCtx, proofCancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer proofCancel()
-		_, err := deps.validateUpgradeSupervisorIdentity(proofCtx, targets.ProductPath, UpgradeCandidateV1{SHA256: artifact.SHA256}, owner)
+		_, err := deps.validateUpgradeSupervisorIdentity(proofCtx, txn.Opts.ProductPath, UpgradeCandidateV1{SHA256: artifact.SHA256}, owner)
 		if err == nil || !strings.Contains(err.Error(), "validate original supervisor runtime") || !strings.Contains(err.Error(), "closed") {
 			t.Fatalf("closed original retained runtime authority: %v", err)
 		}
