@@ -50,6 +50,11 @@ type windowsCanonicalEntryFixture struct {
 // absent publisher-source metadata; it never relaxes file or binding admission.
 func loadWindowsCanonicalEntryFixture(t *testing.T, fixtureEnv, requiredEnv string) *windowsCanonicalEntryFixture {
 	t.Helper()
+	return loadWindowsCanonicalEntryFixtureWithContext(t, t.Context(), fixtureEnv, requiredEnv)
+}
+
+func loadWindowsCanonicalEntryFixtureWithContext(t *testing.T, ctx context.Context, fixtureEnv, requiredEnv string) *windowsCanonicalEntryFixture {
+	t.Helper()
 	required, requireSet := os.LookupEnv(requiredEnv)
 	if requireSet && required != "1" {
 		t.Fatalf("%s must be 1 when supplied", requiredEnv)
@@ -60,6 +65,9 @@ func loadWindowsCanonicalEntryFixture(t *testing.T, fixtureEnv, requiredEnv stri
 	}
 	if !filepath.IsAbs(inputPath) {
 		t.Fatalf("%s requires an absolute fixture input file", fixtureEnv)
+	}
+	if err := ctx.Err(); err != nil {
+		t.Fatalf("canonical fixture work admission: %v", err)
 	}
 	raw, err := os.ReadFile(inputPath)
 	if err != nil {
@@ -92,7 +100,7 @@ func loadWindowsCanonicalEntryFixture(t *testing.T, fixtureEnv, requiredEnv stri
 	if err != nil {
 		t.Fatal(err)
 	}
-	f.Observation, err = binaryadmission.CheckWindowsCanonicalEntryBuildV1(t.Context(), f.Targets.CanonicalEntryPath, f.Binding)
+	f.Observation, err = binaryadmission.CheckWindowsCanonicalEntryBuildV1(ctx, f.Targets.CanonicalEntryPath, f.Binding)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -101,7 +109,7 @@ func loadWindowsCanonicalEntryFixture(t *testing.T, fixtureEnv, requiredEnv stri
 		expected.CanonicalEntry.SHA256 != input.CanonicalEntrySHA256 || expected.Product.SHA256 != input.ProductSHA256 || expected.Identity.SHA256 != input.IdentitySHA256 {
 		t.Fatal("qualified build differs from supplied epoch, version, or artifact hashes")
 	}
-	f.Original, err = binaryadmission.AcquireWindowsCanonicalEntrySetV1(t.Context(), f.Targets, expected)
+	f.Original, err = binaryadmission.AcquireWindowsCanonicalEntrySetV1(ctx, f.Targets, expected)
 	if f.Original != nil {
 		t.Cleanup(func() {
 			if err := f.Original.Close(); err != nil {

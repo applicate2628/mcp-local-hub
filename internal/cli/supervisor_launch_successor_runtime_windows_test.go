@@ -25,12 +25,18 @@ import (
 // native stage/prior FileObjects and supervisor creator/control/readiness. Only
 // task storage is in-process; no GUI, task registration or daemon is started.
 func TestCanonicalSuccessorNativeControlRetainsOriginalFiles(t *testing.T) {
-	built := loadWindowsCanonicalEntryFixture(t, "MCPHUB_CANONICAL_NATIVE_ENTRY_FIXTURE", "MCPHUB_CANONICAL_ENTRY_FIXTURE_REQUIRED")
-	requireCanonicalGUIReplayStateIsolation(t, built.Targets.ProductPath)
+	deadline, _ := t.Deadline()
+	admission, cancelAdmission := canonicalNativeWorkContext(t.Context(), deadline, 60*time.Second)
+	defer cancelAdmission()
+	built := loadWindowsCanonicalEntryFixtureWithContext(t, admission, "MCPHUB_CANONICAL_NATIVE_ENTRY_FIXTURE", "MCPHUB_CANONICAL_ENTRY_FIXTURE_REQUIRED")
+	requireCanonicalGUIReplayStateIsolation(t, admission, built.Targets.ProductPath)
 	for _, priorKind := range []string{"absent", "identical", "different-identity"} {
 		t.Run(priorKind, func(t *testing.T) {
-			ctx, cancel := context.WithTimeout(t.Context(), 60*time.Second)
+			ctx, cancel := canonicalNativeWorkContext(t.Context(), deadline, 60*time.Second)
 			defer cancel()
+			if err := ctx.Err(); err != nil {
+				t.Fatalf("canonical successor work admission: %v", err)
+			}
 			txn, deps := newNativeCanonicalSuccessorFixture(t, ctx, built, priorKind)
 			assertHeld := func() {
 				t.Helper()
@@ -73,7 +79,7 @@ func TestCanonicalSuccessorNativeControlRetainsOriginalFiles(t *testing.T) {
 				t.Fatalf("held successor accepted a different requested Product: ready=%v err=%v", ready, err)
 			}
 			assertHeld()
-			if err := abortStartedSupervisor(launch); err != nil {
+			if err := abortCanonicalNativeFixtureSupervisor(t, launch); err != nil {
 				t.Fatalf("settle exact test-created successor: %v", err)
 			}
 			if err := txn.Close(); err != nil {
@@ -111,6 +117,9 @@ func newNativeCanonicalSuccessorFixture(t *testing.T, ctx context.Context, built
 	if priorKind != "absent" {
 		apitest.HardenedDir(t, filepath.Dir(targets.ProductPath))
 		for _, pair := range [][2]string{{built.Targets.CanonicalEntryPath, targets.CanonicalEntryPath}, {built.Targets.ProductPath, targets.ProductPath}, {built.Targets.IdentityPath, targets.IdentityPath}} {
+			if err := ctx.Err(); err != nil {
+				t.Fatal(err)
+			}
 			body, err := os.ReadFile(pair[0])
 			if err != nil {
 				t.Fatal(err)
@@ -148,7 +157,7 @@ func newNativeCanonicalSuccessorFixture(t *testing.T, ctx context.Context, built
 	var order []string
 	txn := &WindowsProductTxn{Opts: WindowsProductTxnOpts{
 		JournalAllowance: productJournalFixtureAllowance(),
-		Context: ctx, StateDir: stateDir, Mode: WindowsProductPairModeUpgrade,
+		Context:          ctx, StateDir: stateDir, Mode: WindowsProductPairModeUpgrade,
 		EntrySet:           &stagedWindowsCanonicalEntrySetV1{original: stage},
 		CanonicalEntryPath: targets.CanonicalEntryPath, ProductPath: targets.ProductPath, IdentityPath: targets.IdentityPath,
 		StagedProduct: paths.ProductPath, LegacyWindowlessPath: filepath.Join(filepath.Dir(targets.CanonicalEntryPath), "mcphub-windowless.exe"),

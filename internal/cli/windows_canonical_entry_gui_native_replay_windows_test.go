@@ -8,6 +8,7 @@ import (
 	"errors"
 	"net"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -18,16 +19,18 @@ import (
 	"mcp-local-hub/internal/api/apitest"
 	"mcp-local-hub/internal/binaryadmission"
 	"mcp-local-hub/internal/gui"
+	"mcp-local-hub/internal/process"
 )
 
 // This regression receives the actual Product and native supervisor generation.
 // Only the GUI boundary is headless: it proves continuation to GUI start, not a
 // running GUI, its health endpoint, or Windows Task Scheduler integration.
 func TestCanonicalGUIRuntimeRecoveryNativeIndependentReplay(t *testing.T) {
-	fixture := loadWindowsCanonicalEntryFixture(t, "MCPHUB_CANONICAL_NATIVE_ENTRY_FIXTURE", "MCPHUB_CANONICAL_ENTRY_FIXTURE_REQUIRED")
-	requireCanonicalGUIReplayStateIsolation(t, fixture.Targets.ProductPath)
-	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	deadline, _ := t.Deadline()
+	ctx, cancel := canonicalNativeWorkContext(t.Context(), deadline, 90*time.Second)
 	defer cancel()
+	fixture := loadWindowsCanonicalEntryFixtureWithContext(t, ctx, "MCPHUB_CANONICAL_NATIVE_ENTRY_FIXTURE", "MCPHUB_CANONICAL_ENTRY_FIXTURE_REQUIRED")
+	requireCanonicalGUIReplayStateIsolation(t, ctx, fixture.Targets.ProductPath)
 
 	root := apitest.HardenedTempDir(t)
 	home := apitest.HardenedDir(t, filepath.Join(root, "home"))
@@ -58,6 +61,9 @@ func TestCanonicalGUIRuntimeRecoveryNativeIndependentReplay(t *testing.T) {
 		{fixture.Targets.ProductPath, targets.ProductPath},
 		{fixture.Targets.IdentityPath, targets.IdentityPath},
 	} {
+		if err := ctx.Err(); err != nil {
+			t.Fatal(err)
+		}
 		body, err := os.ReadFile(pair[0])
 		if err != nil {
 			t.Fatal(err)
@@ -155,7 +161,7 @@ func TestCanonicalGUIRuntimeRecoveryNativeIndependentReplay(t *testing.T) {
 	// retain a separately created independent generation solely for test cleanup.
 	first, firstBinding := start()
 	firstOwner := firstBinding.proof.owner
-	if err := abortStartedSupervisor(first); err != nil {
+	if err := abortCanonicalNativeFixtureSupervisor(t, first); err != nil {
 		t.Fatalf("settle earlier test-owned generation: %v", err)
 	}
 	creator, binding := start()
@@ -329,7 +335,7 @@ func TestCanonicalGUIRuntimeRecoveryNativeIndependentReplay(t *testing.T) {
 	}
 	t.Run("cleanup-uses-current-operation-context", func(t *testing.T) {
 		cancel()
-		cleanupCtx, cleanupCancel := context.WithTimeout(context.Background(), 60*time.Second)
+		cleanupCtx, cleanupCancel := canonicalNativeCleanupContext(ctx, deadline, defaultSupervisorLockReleaseTimeout)
 		defer cleanupCancel()
 		if err := creator.Abort(cleanupCtx); err != nil {
 			t.Fatalf("original creator cleanup reused the cancelled launch context: %v", err)
@@ -337,14 +343,14 @@ func TestCanonicalGUIRuntimeRecoveryNativeIndependentReplay(t *testing.T) {
 	})
 	// Release the native prior only after its test-owned process is settled.
 	// Its historical Artifact data must never remain sufficient for readiness.
-	if err := abortStartedSupervisor(creator); err != nil {
+	if err := abortCanonicalNativeFixtureSupervisor(t, creator); err != nil {
 		t.Fatalf("settle native creator before closing original admission: %v", err)
 	}
 	if err := prior.Close(); err != nil {
 		t.Fatal(err)
 	}
 	t.Run("closed-original-refuses-runtime-proof", func(t *testing.T) {
-		proofCtx, proofCancel := context.WithTimeout(context.Background(), 5*time.Second)
+		proofCtx, proofCancel := canonicalNativeCleanupContext(ctx, deadline, 5*time.Second)
 		defer proofCancel()
 		_, err := deps.validateUpgradeSupervisorIdentity(proofCtx, targets.ProductPath, UpgradeCandidateV1{SHA256: artifact.SHA256}, owner)
 		if err == nil || !strings.Contains(err.Error(), "validate original supervisor runtime") || !strings.Contains(err.Error(), "closed") {
@@ -353,14 +359,20 @@ func TestCanonicalGUIRuntimeRecoveryNativeIndependentReplay(t *testing.T) {
 	})
 }
 
-func requireCanonicalGUIReplayStateIsolation(t *testing.T, productPath string) {
+func requireCanonicalGUIReplayStateIsolation(t *testing.T, ctx context.Context, productPath string) {
 	t.Helper()
 	if os.Getenv("MCPHUB_CANONICAL_FIXTURE_TEST_PRODUCT") != "1" {
 		t.Fatal("native replay requires the explicitly qualified state-isolated test Product")
 	}
+	if err := ctx.Err(); err != nil {
+		t.Fatalf("canonical fixture build-tag admission: %v", err)
+	}
 	info, err := buildinfo.ReadFile(productPath)
 	if err != nil {
 		t.Fatalf("read Product build settings before native launch: %v", err)
+	}
+	if err := ctx.Err(); err != nil {
+		t.Fatalf("canonical fixture build-tag receiving: %v", err)
 	}
 	for _, setting := range info.Settings {
 		if setting.Key != "-tags" {
@@ -381,8 +393,105 @@ func retainCanonicalGUIReplayCleanup(t *testing.T, launch SupervisorLaunch) {
 		return
 	}
 	t.Cleanup(func() {
-		if err := abortStartedSupervisor(launch); err != nil {
+		if err := abortCanonicalNativeFixtureSupervisor(t, launch); err != nil {
 			t.Errorf("settle test-created native replay supervisor: %v", err)
 		}
 	})
+}
+
+// The package alarm runs in a separate goroutine and cannot run this fixture's
+// cleanup for it. Leave the real Abort interval, then the retained-owner allowance
+// for file/control receiving. A disabled package alarm still keeps each local cap.
+func canonicalNativePhaseDeadline(packageEnd time.Time, limit, reserve time.Duration) time.Time {
+	end := time.Now().Add(limit)
+	if !packageEnd.IsZero() {
+		if latest := packageEnd.Add(-reserve); latest.Before(end) {
+			end = latest
+		}
+	}
+	return end
+}
+
+func canonicalNativeWorkContext(parent context.Context, packageEnd time.Time, limit time.Duration) (context.Context, context.CancelFunc) {
+	reserve := defaultSupervisorLockReleaseTimeout + process.RetainedTerminationAllowance()
+	return context.WithDeadline(parent, canonicalNativePhaseDeadline(packageEnd, limit, reserve))
+}
+
+func canonicalNativeCleanupContext(parent context.Context, packageEnd time.Time, limit time.Duration) (context.Context, context.CancelFunc) {
+	end := canonicalNativePhaseDeadline(packageEnd, limit, process.RetainedTerminationAllowance())
+	return context.WithDeadline(context.WithoutCancel(parent), end)
+}
+
+func abortCanonicalNativeFixtureSupervisor(t *testing.T, original SupervisorLaunch) error {
+	t.Helper()
+	deadline, _ := t.Deadline()
+	ctx, cancel := canonicalNativeCleanupContext(t.Context(), deadline, defaultSupervisorLockReleaseTimeout)
+	defer cancel()
+	return original.Abort(ctx)
+}
+
+func TestCanonicalNativeFixtureWorkAndCleanupDeadlines(t *testing.T) {
+	// Use a short remaining package interval. Work may already be inadmissible
+	// while the same original is still entitled to its bounded cleanup.
+	now := time.Now()
+	receiptAllowance := process.RetainedTerminationAllowance()
+	packageEnd := now.Add(defaultSupervisorLockReleaseTimeout / 2)
+	work, cancelWork := canonicalNativeWorkContext(t.Context(), packageEnd, time.Minute)
+	defer cancelWork()
+	workEnd, _ := work.Deadline()
+	if !errors.Is(work.Err(), context.DeadlineExceeded) || !workEnd.Equal(packageEnd.Add(-receiptAllowance-defaultSupervisorLockReleaseTimeout)) {
+		t.Fatalf("late work admission: deadline %v, error %v", workEnd, work.Err())
+	}
+	cleanup, cancelCleanup := canonicalNativeCleanupContext(work, packageEnd, defaultSupervisorLockReleaseTimeout)
+	defer cancelCleanup()
+	cleanupEnd, ok := cleanup.Deadline()
+	if !ok || !cleanupEnd.Equal(packageEnd.Add(-receiptAllowance)) || cleanup.Err() != nil {
+		t.Fatalf("original cleanup after expired work: deadline %v, error %v", cleanupEnd, cleanup.Err())
+	}
+
+	parent, cancelParent := context.WithCancel(t.Context())
+	cancelParent()
+	canceledWork, release := canonicalNativeWorkContext(parent, time.Time{}, time.Minute)
+	defer release()
+	if !errors.Is(canceledWork.Err(), context.Canceled) {
+		t.Fatal("external cancellation did not stop canonical work")
+	}
+	short, releaseShort := canonicalNativeCleanupContext(parent, time.Time{}, time.Second)
+	defer releaseShort()
+	shortEnd, ok := short.Deadline()
+	if !ok || short.Err() != nil || shortEnd.Before(now.Add(time.Second)) || shortEnd.After(time.Now().Add(time.Second)) {
+		t.Fatalf("local cleanup cap without package alarm: deadline %v, error %v", shortEnd, short.Err())
+	}
+}
+
+// A context timer can be queued at the instant its absolute deadline is crossed.
+type canonicalNativePastDeadline struct{ context.Context }
+
+func (canonicalNativePastDeadline) Deadline() (time.Time, bool) { return time.Unix(1, 0), true }
+
+func TestCanonicalOriginalSupervisorStartAdmission(t *testing.T) {
+	canceled, cancel := context.WithCancel(t.Context())
+	cancel()
+	startErr := errors.New("actual exec.Cmd.Start fixture error")
+	original := &binaryadmission.WindowsCanonicalEntryRuntimeV1{}
+	for _, tc := range []struct {
+		name     string
+		original *binaryadmission.WindowsCanonicalEntryRuntimeV1
+		ctx      context.Context
+		want     error
+	}{
+		{"canceled", original, canceled, context.Canceled},
+		{"elapsed-before-cancel-signal", original, canonicalNativePastDeadline{t.Context()}, context.DeadlineExceeded},
+		{"admitted-original", original, t.Context(), startErr},
+		{"legacy-nil-context", original, nil, startErr},
+		{"no-original", nil, canceled, startErr},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			deps := v5UpgradeDeps{originalRuntime: tc.original, originalContext: tc.ctx}
+			cmd := &exec.Cmd{Err: startErr}
+			if err := deps.startSupervisorCommand(cmd); !errors.Is(err, tc.want) || cmd.Process != nil {
+				t.Fatalf("native start: got %v, process %v, want %v", err, cmd.Process, tc.want)
+			}
+		})
+	}
 }
