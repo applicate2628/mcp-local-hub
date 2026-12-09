@@ -364,8 +364,9 @@ func useQualifiedUpgradeCommandSuccessorBackend(t *testing.T, f *qualifiedUpgrad
 const qualifiedUpgradeGUIActorEnv = "MCPHUB_CANONICAL_COMMAND_ACTOR"
 
 type qualifiedUpgradeGUIActorInput struct {
-	Image    string    `json:"image"`
-	Deadline time.Time `json:"deadline"`
+	Image    string                    `json:"image"`
+	Deadline time.Time                 `json:"deadline"`
+	Owner    process.PIDHandleIdentity `json:"owner"`
 }
 
 type qualifiedUpgradeGUIActorPIDs struct {
@@ -386,20 +387,25 @@ func init() {
 }
 
 func runQualifiedUpgradeGUIActor(inputPath string) error {
-	if !cleanAbsolutePath(inputPath) || len(os.Args) != 2 || (os.Args[1] != "gui" && os.Args[1] != "tray" && os.Args[1] != "supervise") {
+	dir, err := os.Getwd()
+	if err != nil || !cleanAbsolutePath(inputPath) || !samePath(filepath.Dir(inputPath), dir) || filepath.Base(inputPath) != "actor.json" ||
+		len(os.Args) != 2 || (os.Args[1] != "gui" && os.Args[1] != "tray" && os.Args[1] != "supervise") {
 		return errors.New("invalid explicit test actor input or argv")
 	}
-	raw, err := os.ReadFile(inputPath)
+	raw, err := readMigrateIntegrationRequest(inputPath)
 	if err != nil {
 		return err
 	}
 	var input qualifiedUpgradeGUIActorInput
-	if err := json.Unmarshal(raw, &input); err != nil {
+	if err := decodeMigrateIntegration(raw, &input); err != nil {
 		return err
 	}
 	executable, err := os.Executable()
-	if err != nil || !cleanAbsolutePath(input.Image) || !samePath(executable, input.Image) || time.Until(input.Deadline) <= 0 || time.Until(input.Deadline) > 2*time.Minute {
+	if err != nil || !cleanAbsolutePath(input.Image) || !samePath(executable, input.Image) || !time.Now().Before(input.Deadline) {
 		return errors.New("test actor image or bounded lifetime differs")
+	}
+	if err := verifyUpgradeGUIActorOwner(input, os.Args[1]); err != nil {
+		return err
 	}
 	ctx, cancel := context.WithDeadline(context.Background(), input.Deadline)
 	defer cancel()
@@ -453,15 +459,166 @@ type qualifiedUpgradeGUIActors struct {
 	supervisor process.HeldPIDObservation
 }
 
-func startQualifiedUpgradeGUIActors(t *testing.T, f *qualifiedUpgradeGUICommandFixture) *qualifiedUpgradeGUIActors {
-	t.Helper()
-	root := t.TempDir()
-	inputPath := filepath.Join(root, "actor.json")
-	raw, err := json.Marshal(qualifiedUpgradeGUIActorInput{Image: f.priorProductPath, Deadline: time.Now().Add(90 * time.Second)})
+// The test owns the original GUI through a kill-on-close Job. The GUI owns
+// its two children the same way. Validate that exact live lineage before
+// borrowing the test deadline, including on late admission of a tray/worker.
+func verifyUpgradeGUIActorOwner(input qualifiedUpgradeGUIActorInput, role string) (retErr error) {
+	parent := os.Getppid()
+	if role != "gui" {
+		gui, err := process.LookupPIDHandleIdentity(parent)
+		if err != nil || !samePath(gui.ExecutablePath, input.Image) {
+			return errors.Join(err, errors.New("actor GUI parent image differs"))
+		}
+		parent, err = retainedGenerationParentPID(parent)
+		if err != nil {
+			return err
+		}
+	}
+	if parent != input.Owner.PID || !cleanAbsolutePath(input.Owner.ExecutablePath) || input.Owner.StartedAt.IsZero() {
+		return errors.New("actor test parent differs")
+	}
+	owner, err := process.HoldPIDForObservation(parent)
+	if err != nil {
+		return err
+	}
+	defer func() { retErr = errors.Join(retErr, owner.Close()) }()
+	if err := owner.VerifyIdentity(process.PIDIdentityProof{PID: parent, ExecutablePath: input.Owner.ExecutablePath, StartedAt: input.Owner.StartedAt.UTC().Format(time.RFC3339Nano), StartTolerance: time.Nanosecond}); err != nil {
+		return errors.Join(err, errors.New("actor test parent generation differs"))
+	}
+	wait, err := owner.Wait()
+	if err != nil || wait.Result != uint32(windows.WAIT_TIMEOUT) {
+		return errors.Join(err, errors.New("actor test parent is not live"))
+	}
+	self, err := process.HoldPIDForJobObservation(os.Getpid())
+	if err != nil {
+		return err
+	}
+	defer func() { retErr = errors.Join(retErr, self.Close()) }()
+	id, err := process.LookupPIDHandleIdentity(os.Getpid())
+	if err != nil {
+		return err
+	}
+	if err := self.VerifyIdentity(process.PIDIdentityProof{PID: id.PID, ExecutablePath: input.Image, StartedAt: id.StartedAt.UTC().Format(time.RFC3339Nano), StartTolerance: time.Nanosecond}); err != nil {
+		return err
+	}
+	inJob, err := self.InAnyJob()
+	if err != nil || !inJob {
+		return errors.Join(err, errors.New("actor is outside its test Job"))
+	}
+	return nil
+}
+
+func TestQualifiedUpgradeGUIActorLifetime(t *testing.T) {
+	image, err := os.Executable()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(inputPath, raw, 0o600); err != nil {
+	owner, err := process.LookupPIDHandleIdentity(os.Getpid())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name      string
+		action    string
+		errorText string
+	}{
+		{"issuer deadline", "cutoff", ""},
+		{"parent cancellation", "cancel", ""},
+		{"expired before dispatch", "expired", "actor image or bounded lifetime differs"},
+		{"wrong native generation", "wrong-owner", "actor test parent generation differs"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			deadline, finite := t.Deadline()
+			if !finite {
+				t.Fatal("native GUI fixture requires the test deadline")
+			}
+			ctx, cancel := context.WithDeadline(t.Context(), deadline.Add(-10*time.Second))
+			defer cancel()
+			input := qualifiedUpgradeGUIActorInput{Image: image, Deadline: deadline, Owner: owner}
+			switch tc.action {
+			case "cutoff":
+				input.Deadline = time.Now().Add(3 * time.Second)
+			case "expired":
+				input.Deadline = time.Now().Add(-time.Second)
+			case "wrong-owner":
+				input.Owner.StartedAt = input.Owner.StartedAt.Add(time.Second)
+			}
+			dir := apitest.HardenedTempDir(t)
+			path := filepath.Join(dir, "actor.json")
+			if err := writeMigrateIntegrationJSON(path, input); err != nil {
+				t.Fatal(err)
+			}
+			cmd := exec.Command(image, "gui")
+			cmd.Dir = dir
+			cmd.Env = integrationEnvironment(withoutCLITestHelperEnvironment(os.Environ()), map[string]string{qualifiedUpgradeGUIActorEnv: path})
+			readyPath := filepath.Join(dir, "ready.json")
+			watchDone := make(chan struct{})
+			if tc.action == "cancel" {
+				go func() {
+					defer close(watchDone)
+					tick := time.NewTicker(20 * time.Millisecond)
+					defer tick.Stop()
+					for {
+						if _, err := os.Stat(readyPath); err == nil {
+							cancel()
+							return
+						}
+						select {
+						case <-ctx.Done():
+							return
+						case <-tick.C:
+						}
+					}
+				}()
+			} else {
+				close(watchDone)
+			}
+			var stderr bytes.Buffer
+			receipt, runErr := process.RunContainedStreamObserved(ctx, cmd, process.ContainedStreamOptions{CleanupTimeout: 10 * time.Second, AbsoluteCleanupDeadline: deadline, StdoutByteLimit: 1 << 20, StderrByteLimit: 1 << 20, Stderr: &stderr}, func(r io.Reader) error { _, err := io.Copy(io.Discard, r); return err })
+			cancel()
+			<-watchDone
+			native := receipt.NativeSettlement.Snapshot()
+			if !receipt.NativeSettlement.Complete() || !receipt.IOSettlement.Complete() || !receipt.IOSettlement.Stdout.EOF || !receipt.IOSettlement.Stderr.EOF || !native.RootWaitKnown || !native.RootIdentity.Known {
+				t.Fatalf("GUI fixture original or streams unresolved: native=%+v IO=%+v: %v", native, receipt.IOSettlement, runErr)
+			}
+			if tc.errorText != "" {
+				if native.RootExitCode != 3 || !strings.Contains(stderr.String(), tc.errorText) || v2TxnFixtureAbsent(readyPath) != nil {
+					t.Fatalf("incorrect admission: exit=%d stderr=%q", native.RootExitCode, stderr.String())
+				}
+				return
+			}
+			var roles qualifiedUpgradeGUIActorPIDs
+			ready, err := os.ReadFile(readyPath)
+			if err != nil {
+				t.Fatalf("GUI admission before ready: native=%+v stderr=%q error=%v: %v", native, stderr.Bytes(), runErr, err)
+			}
+			if err := decodeMigrateIntegration(ready, &roles); err != nil || roles.GUI != native.RootIdentity.PID || roles.Tray <= 0 || roles.Supervisor <= 0 || roles.Tray == roles.Supervisor {
+				t.Fatal("actual GUI and peers differ", err, roles)
+			}
+			if tc.action == "cutoff" && (time.Now().Before(input.Deadline) || !migrateIntegrationOriginalSucceeded(receipt) || runErr != nil) {
+				t.Fatal("fixture did not join at its own cutoff", native, runErr)
+			}
+			if tc.action == "cancel" && !errors.Is(runErr, context.Canceled) {
+				t.Fatal("fixture lost original cancellation", native, runErr)
+			}
+			t.Logf("GUI=%d tray=%d supervisor=%d action=%s finalActive=%d nativeClosed=%t stdoutEOF=%t stderrEOF=%t", roles.GUI, roles.Tray, roles.Supervisor, native.TerminalAction, native.FinalActive, native.HandlesClosed, receipt.IOSettlement.Stdout.EOF, receipt.IOSettlement.Stderr.EOF)
+		})
+	}
+}
+
+func startQualifiedUpgradeGUIActors(t *testing.T, f *qualifiedUpgradeGUICommandFixture) *qualifiedUpgradeGUIActors {
+	t.Helper()
+	root := apitest.HardenedTempDir(t)
+	inputPath := filepath.Join(root, "actor.json")
+	deadline, finite := t.Deadline()
+	if !finite || !time.Now().Before(deadline) {
+		t.Fatal("GUI actors require their original test deadline")
+	}
+	owner, err := process.LookupPIDHandleIdentity(os.Getpid())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := writeMigrateIntegrationJSON(inputPath, qualifiedUpgradeGUIActorInput{Image: f.priorProductPath, Deadline: deadline, Owner: owner}); err != nil {
 		t.Fatal(err)
 	}
 	job, err := process.NewKillOnCloseJob()
