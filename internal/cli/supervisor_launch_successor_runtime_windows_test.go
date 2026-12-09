@@ -24,7 +24,8 @@ import (
 
 // Unlike the command-order fixtures, this uses the actual production Product,
 // native stage/prior FileObjects and supervisor creator/control/readiness. Only
-// task storage is in-process; no GUI, task registration or daemon is started.
+// Task Scheduler operations are in-process. The recovery store is a real
+// private native directory. No GUI, task registration or daemon is started.
 func TestCanonicalSuccessorNativeControlRetainsOriginalFiles(t *testing.T) {
 	built := loadWindowsCanonicalNativeEntryFixture(t, "MCPHUB_CANONICAL_ENTRY_FIXTURE_REQUIRED")
 	for _, priorKind := range []string{"absent", "identical", "different-identity"} {
@@ -181,10 +182,18 @@ func newNativeCanonicalSuccessorFixture(t *testing.T, ctx context.Context, built
 func newStagedQualifiedUpgradeTxn(t *testing.T, ctx context.Context, built *windowsCanonicalEntryFixture, stateDir, entry, priorKind string) (*WindowsProductTxn, windowsCanonicalSuccessorRuntimeSource) {
 	t.Helper()
 	var order []string
-	txn := &WindowsProductTxn{Opts: WindowsProductTxnOpts{
+	store, err := newWindowsProductPairTaskStore(stateDir)
+	if err != nil {
+		if store != nil {
+			err = errors.Join(err, store.Close())
+		}
+		t.Fatal(err)
+	}
+	tasks := &qualifiedUpgradeFixtureTasks{productPairTaskFake: &productPairTaskFake{order: &order}, store: store}
+	txn := &WindowsProductTxn{constructorStore: store, Opts: WindowsProductTxnOpts{
 		JournalAllowance: productJournalFixtureAllowance(),
 		Context:          ctx, StateDir: stateDir, Mode: WindowsProductPairModeUpgrade,
-		Tasks: &productPairTaskFake{order: &order}, FrozenPorts: []windowsProductIntentPortV1{},
+		Tasks: tasks, FrozenPorts: []windowsProductIntentPortV1{},
 		PreSettlement: &windowsProductQuiescenceObservationV1{GUIOwner: windowsProductGUIOwnerConfirmedAbsent,
 			Supervisor: windowsProductSupervisorSettlementV1{State: windowsProductSupervisorKnownAbsent}, Ports: []windowsProductPortSettlementV1{}, SupervisorLockReleased: true},
 		Deps: WindowsProductTxnDeps{PublishCommitted: windowsProductEventPublisher(stateDir)},
@@ -198,6 +207,19 @@ func newStagedQualifiedUpgradeTxn(t *testing.T, ctx context.Context, built *wind
 	source := stageQualifiedUpgradeFixture(t, ctx, built, entry, priorKind, &txn.Opts)
 	return txn, source
 }
+
+// The ordinary transaction decides when the real store may be discarded.
+// A journal that still names it needs the same directory after process exit.
+type qualifiedUpgradeFixtureTasks struct {
+	*productPairTaskFake
+	store *api.RetainedTaskXMLMaterialStore
+}
+
+func (f *qualifiedUpgradeFixtureTasks) RecoveryDescriptor() (WindowsProductPairTaskRecovery, error) {
+	return WindowsProductPairTaskRecovery{StoreRoot: f.store.RootPath(), Backups: []WindowsProductPairTaskBackup{}}, nil
+}
+
+func (f *qualifiedUpgradeFixtureTasks) DiscardRecoveryStore() error { return f.store.Close() }
 
 // Seed only admitted objects into a private target. Keep the production staging
 // and prior owners in the transaction even when staging returns an error.
