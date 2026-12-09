@@ -633,6 +633,38 @@ Set-Alias -Name go -Value '$escapedFakeGoScript' -Scope Local
                 (Test-Path -LiteralPath (Join-Path $fixtureRoot "cmd/mcphub/zz_product_versioninfo.syso"))) {
                 throw "current actor lost its actual Source/runtime binding or original resource disposition"
             }
+            foreach ($mode in @("default", "test_state_path_env")) {
+                $commandOutput = Join-Path $privateOutputsRoot "current-command-$mode"
+                $env:MCPHUB_FAKE_GO_LOG = Join-Path $privateOutputsRoot "current-command-$mode.jsonl"
+                $modeArgs = @()
+                if ($mode -ceq "test_state_path_env") { $modeArgs += "-CurrentStateIsolatedTestProduct" }
+                & $pwsh -NoProfile -File (Join-Path $fixtureRoot "build.ps1") @privateCommon @modeArgs -CurrentWindowsPackage -CanonicalEntryCommandTestProduct -RuntimeArchiveDirectory $runtimeArchives -OutputDirectory $commandOutput | Out-Null
+                if ($LASTEXITCODE -ne 0) { throw "current $mode command Product build failed" }
+                $calls = @(Get-Content -LiteralPath $env:MCPHUB_FAKE_GO_LOG | ForEach-Object { $_ | ConvertFrom-Json } | Where-Object { $_.argv[0] -ceq "test" })
+                if ($calls.Count -ne 1 -or $calls[0].argv -notcontains "-c" -or $calls[0].argv[-1] -cne "./internal/cli" -or $calls[0].goflags -cne "-mod=readonly") {
+                    throw "current $mode command Product must compile its private CLI test executable"
+                }
+                $argsUsed = [string[]]$calls[0].argv
+                $tagAt = [Array]::IndexOf($argsUsed, "-tags")
+                if (($tagAt -ge 0) -ne ($mode -ceq "test_state_path_env") -or ($tagAt -ge 0 -and $argsUsed[$tagAt+1] -cne $mode)) {
+                    throw "current command Product compiled in the wrong mode"
+                }
+                $flagsAt = [Array]::IndexOf($argsUsed, "-ldflags")
+                if ($flagsAt -lt 0 -or -not $argsUsed[$flagsAt+1].Contains("compiledWindowsProductRegistryBase64=$registryBase64") -or -not $argsUsed[$flagsAt+1].Contains("buildinfo.publisherSourceEpoch=" + ("a" * 64))) {
+                    throw "current command Product lost its source or registry binding"
+                }
+                $issued = Get-Content -Raw -LiteralPath (Join-Path $commandOutput "windows-canonical-command-test-fixture.json") | ConvertFrom-Json
+                if ($issued.entry_set.source_epoch -cne ("a" * 64) -or $issued.entry_set.product_root -cne $commandOutput -or
+                    $issued.runtime_payload_sha256 -cne (Get-FileHash (Join-Path $commandOutput "mcphub-product/runtime-payload.json") -Algorithm SHA256).Hash.ToLowerInvariant() -or
+                    (Test-Path -LiteralPath (Join-Path $commandOutput "private-serena-runtime-product.json"))) {
+                    throw "current command Product issued the wrong fixture"
+                }
+                foreach ($field in $actorFiles.Keys) {
+                    if ($issued.entry_set.$field -cne (Get-FileHash (Join-Path $commandOutput $actorFiles[$field]) -Algorithm SHA256).Hash.ToLowerInvariant()) {
+                        throw "current $mode command Product has a different $field"
+                    }
+                }
+            }
             $env:MCPHUB_FAKE_RUNTIME_MISMATCH = "1"
             $badRuntimeOutput = Join-Path $privateOutputsRoot "foreign-runtime"
             $env:MCPHUB_FAKE_GO_LOG = Join-Path $privateOutputsRoot "foreign-runtime.jsonl"

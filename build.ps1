@@ -42,7 +42,9 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$privateTestBuild = [bool]($TestStateIsolatedProduct -or $CurrentStateIsolatedTestProduct)
+$currentCommandTestProduct = [bool]($CurrentWindowsPackage -and $CanonicalEntryCommandTestProduct)
+$privateCurrentBuild = [bool]($CurrentStateIsolatedTestProduct -or $currentCommandTestProduct)
+$privateTestBuild = [bool]($TestStateIsolatedProduct -or $privateCurrentBuild)
 
 if ($PrintIntegrationPublisherPlanJson -and
     ($PrintPlanJson -or $privateTestBuild -or $CurrentWindowsPackage -or
@@ -75,7 +77,7 @@ if ($PrepareCLIPrivatePreparationInputs) {
         }
     }
 }
-if ($PrepareCLIPrivatePreparationInputs -or $CurrentStateIsolatedTestProduct) {
+if ($PrepareCLIPrivatePreparationInputs -or $privateCurrentBuild) {
     if (-not [string]::IsNullOrWhiteSpace($env:GOFLAGS) -and $env:GOFLAGS -cne "-mod=readonly") {
         throw "Private current builds refuse ambient Go compiler overrides"
     }
@@ -123,8 +125,8 @@ $buildDate = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
 $releaseTupleSupplied = -not [string]::IsNullOrWhiteSpace($ReleaseVersion) -or
     -not [string]::IsNullOrWhiteSpace($ReleaseCommit) -or
     -not [string]::IsNullOrWhiteSpace($ReleaseBuildDate)
-if ($CanonicalEntryCommandTestProduct -and -not $TestStateIsolatedProduct) {
-    throw "CanonicalEntryCommandTestProduct requires TestStateIsolatedProduct"
+if ($CanonicalEntryCommandTestProduct -and -not $privateTestBuild) {
+    throw "CanonicalEntryCommandTestProduct requires TestStateIsolatedProduct or CurrentWindowsPackage"
 }
 if ($TestStateIsolatedProduct -and $releaseTupleSupplied) {
     throw "TestStateIsolatedProduct does not accept release metadata"
@@ -409,9 +411,13 @@ $artifacts = @(
             $flags += "-X main.version=$version"
             $flags += "-X main.commit=$commit"
             $flags += "-X main.buildDate=$buildDate"
-            if ($null -ne $publisherSource) {
-                $flags += "-X mcp-local-hub/internal/buildinfo.publisherSourceEpoch=$($publisherSource.source_epoch)"
-            }
+        } elseif ($artifact.role -ceq "product" -and $currentCommandTestProduct) {
+            $flags += "-X mcp-local-hub/internal/buildinfo.version=$version"
+            $flags += "-X mcp-local-hub/internal/buildinfo.commit=$commit"
+            $flags += "-X mcp-local-hub/internal/buildinfo.date=$buildDate"
+        }
+        if ($artifact.role -ceq "product" -and $null -ne $publisherSource) {
+            $flags += "-X mcp-local-hub/internal/buildinfo.publisherSourceEpoch=$($publisherSource.source_epoch)"
         }
         if ($artifact.role -ceq "launcher") {
             $flags += "-X main.productRelativePath=$productRelativePath"
@@ -632,7 +638,7 @@ $canonicalCommandFixturePath = if ($CanonicalEntryCommandTestProduct) {
 } else { $null }
 $plan = [ordered]@{
     schemaVersion = 3
-    testOnly = [bool]($TestStateIsolatedProduct -or $CurrentStateIsolatedTestProduct)
+    testOnly = $privateTestBuild
     buildTags = @($buildTags)
     version = $version
     commit = $commit
@@ -655,7 +661,9 @@ if ($CanonicalEntryCommandTestProduct) {
 }
 if ($CurrentStateIsolatedTestProduct) {
     $plan.currentStateIsolatedTestProduct = $true
-    $plan.canonicalRuntimeActorFixture = [IO.Path]::GetFullPath((Join-Path $outDir "private-serena-runtime-product.json"))
+    if (-not $CanonicalEntryCommandTestProduct) {
+        $plan.canonicalRuntimeActorFixture = [IO.Path]::GetFullPath((Join-Path $outDir "private-serena-runtime-product.json"))
+    }
 }
 if ($null -ne $publisherSource) {
     $plan.publisherSource = [ordered]@{
@@ -706,7 +714,7 @@ $hadGOFLAGS = Test-Path Env:GOFLAGS
 $priorGOFLAGS = $env:GOFLAGS
 if ($TestStateIsolatedProduct) {
     $env:GOFLAGS = ""
-} elseif ($CurrentStateIsolatedTestProduct) {
+} elseif ($privateCurrentBuild) {
     $env:GOFLAGS = "-mod=readonly"
 }
 $builderPrimaryError = $null
@@ -808,7 +816,7 @@ try {
         if ($hadGOARCH) { $env:GOARCH = $priorGOARCH } elseif (Test-Path Env:GOARCH) { Remove-Item Env:GOARCH -ErrorAction Stop }
     } catch { $builderCleanupErrors.Add($_.Exception) }
     try {
-        if ($TestStateIsolatedProduct -or $CurrentStateIsolatedTestProduct) {
+        if ($privateTestBuild) {
             if ($hadGOFLAGS) { $env:GOFLAGS = $priorGOFLAGS } elseif (Test-Path Env:GOFLAGS) { Remove-Item Env:GOFLAGS -ErrorAction Stop }
         }
     } catch { $builderCleanupErrors.Add($_.Exception) }
@@ -996,13 +1004,14 @@ $expectedExecutables = @($artifacts | ForEach-Object { $_.filename } | Sort-Obje
 if (-not [string]::Equals(($mcpHubExecutables -join [char]0), ($expectedExecutables -join [char]0), [StringComparison]::Ordinal)) {
     throw "Windows output must contain exactly the registry's CUI and GUI executable paths"
 }
-if ($CanonicalEntryCommandTestProduct) {
-    if (Test-Path -LiteralPath $canonicalCommandFixturePath) {
-        throw "Canonical command fixture output appeared before issuance"
+if ($CanonicalEntryCommandTestProduct -or $CurrentStateIsolatedTestProduct) {
+    $fixturePath = if ($CanonicalEntryCommandTestProduct) { $canonicalCommandFixturePath } else { $plan.canonicalRuntimeActorFixture }
+    if (Test-Path -LiteralPath $fixturePath) {
+        throw "Private entry fixture output appeared before complete build issuance"
     }
     $fixtureInput = [ordered]@{
         product_root = [IO.Path]::GetFullPath($outDir)
-        source_epoch = ""
+        source_epoch = $(if ($bundleBuild) { [string]$publisherSource.source_epoch } else { "" })
         product_version = $version
         build_id = $entrySetBuildID
         reverse_projection = $canonicalEntryReverseProjection
@@ -1010,30 +1019,11 @@ if ($CanonicalEntryCommandTestProduct) {
         product_sha256 = $candidateHash
         identity_sha256 = $identityHash
     }
-    [IO.File]::WriteAllText(
-        $canonicalCommandFixturePath,
-        (($fixtureInput | ConvertTo-Json -Compress) + [char]10),
-        (New-Object Text.UTF8Encoding($false)))
-}
-if ($CurrentStateIsolatedTestProduct) {
-    if (Test-Path -LiteralPath $plan.canonicalRuntimeActorFixture) {
-        throw "Current native actor fixture appeared before complete build issuance"
+    if ($bundleBuild) {
+        $fixtureInput = [ordered]@{ entry_set = $fixtureInput; runtime_payload_sha256 = $runtimePayloadSHA256 }
     }
-    $runtimeActorInput = [ordered]@{
-        entry_set = [ordered]@{
-            product_root = [IO.Path]::GetFullPath($outDir)
-            source_epoch = [string]$publisherSource.source_epoch
-            product_version = $version
-            build_id = $entrySetBuildID
-            reverse_projection = $canonicalEntryReverseProjection
-            canonical_entry_sha256 = $plan.canonicalEntry.expectedCanonicalEntrySHA256
-            product_sha256 = $candidateHash
-            identity_sha256 = $identityHash
-        }
-        runtime_payload_sha256 = $runtimePayloadSHA256
-    }
-    [IO.File]::WriteAllText($plan.canonicalRuntimeActorFixture,
-        (($runtimeActorInput | ConvertTo-Json -Depth 6 -Compress) + [char]10),
+    [IO.File]::WriteAllText($fixturePath,
+        (($fixtureInput | ConvertTo-Json -Depth 6 -Compress) + [char]10),
         (New-Object Text.UTF8Encoding($false)))
 }
 if ([System.Environment]::OSVersion.Platform -eq [System.PlatformID]::Win32NT) {
