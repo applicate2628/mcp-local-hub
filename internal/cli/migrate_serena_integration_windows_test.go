@@ -18,6 +18,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -160,6 +161,11 @@ func (c *migrateIntegrationCapture) close() error {
 		}
 	}
 	return c.closeErr
+}
+
+type migrateIntegrationOriginalResult struct {
+	status string
+	err    error
 }
 
 type migrateIntegrationParentOriginal struct {
@@ -801,7 +807,16 @@ func migrateIntegrationOriginalSucceeded(receipt process.ContainedStreamReceiptV
 
 func runMigrateSerenaIntegrationParent(t *testing.T) {
 	t.Helper()
-	t.Parallel()
+	// Isolated native children can work while serial CLI tests are running.
+	// With fewer slots, let Go admit each root through its parallel barrier.
+	startBeforeParallel := false
+	if parallel := flag.Lookup("test.parallel"); parallel != nil {
+		limit, err := strconv.Atoi(parallel.Value.String())
+		startBeforeParallel = err == nil && limit >= len(migrateIntegrationRoots)
+	}
+	if !startBeforeParallel {
+		t.Parallel()
+	}
 	// Admission marks this root as in flight before any original is acquired.
 	// An admitted root keeps its own local owners until settlement or retention.
 	migrateIntegrationParentMu.Lock()
@@ -874,24 +889,59 @@ func runMigrateSerenaIntegrationParent(t *testing.T) {
 	cmd := exec.Command(fixture.Image.Path, args[1:]...)
 	cmd.Env = integrationEnvironment(os.Environ(), map[string]string{migrateIntegrationChildEnv: requestPath, migrateIntegrationProductEnv: fixture.CommandProductFixture.Path, migrateIntegrationProductRequiredEnv: "1"})
 	cmd.Dir = workingDirectory
-	receipt, runErr := process.RunContainedStreamObserved(ctx, cmd, process.ContainedStreamOptions{CleanupTimeout: 10 * time.Second, AbsoluteCleanupDeadline: deadline, StdoutByteLimit: 64 << 20, StderrByteLimit: 16 << 20, Stderr: stderr}, func(reader io.Reader) error { _, err := io.Copy(stdout, reader); return err })
+	cmd.Env = cmd.Environ()
+	options := process.ContainedStreamOptions{
+		CleanupTimeout:          10 * time.Second,
+		AbsoluteCleanupDeadline: deadline,
+		StdoutByteLimit:         64 << 20,
+		StderrByteLimit:         16 << 20,
+		Stderr:                  stderr,
+	}
+	finished := make(chan migrateIntegrationOriginalResult, 1)
+	runOriginal := func() {
+		receipt, runErr := process.RunContainedStreamObserved(ctx, cmd, options, func(reader io.Reader) error {
+			_, err := io.Copy(stdout, reader)
+			return err
+		})
+		finished <- original.receiveCompletion(request, fixture, receipt, runErr)
+	}
+	if startBeforeParallel {
+		go runOriginal()
+		t.Parallel()
+	} else {
+		runOriginal()
+	}
+	outcome := <-finished
+	if outcome.status == "UNKNOWN" {
+		t.Errorf("integration child original UNKNOWN; evidence %s: %v", directory, outcome.err)
+		retainSerenaIntegrationUnknown()
+	}
+	if outcome.err != nil {
+		t.Fatalf("integration child evidence %s: %v", directory, outcome.err)
+	}
+	t.Logf("integration child original settled; evidence=%s", directory)
+}
+
+func (original *migrateIntegrationParentOriginal) receiveCompletion(request migrateIntegrationRequest, fixture migrateIntegrationFixture, receipt process.ContainedStreamReceiptV1, runErr error) migrateIntegrationOriginalResult {
+	directory := request.EvidenceDirectory
 	original.receipt = receipt
 	nativeComplete, ioComplete := receipt.NativeSettlement.Complete(), receipt.IOSettlement.Complete()
 	native := receipt.NativeSettlement.Snapshot()
+	if !nativeComplete || !ioComplete {
+		original.retain()
+	}
 	var outputErr error
 	if ioComplete {
 		outputErr = original.closeCaptures(true)
-	}
-	if !nativeComplete || !ioComplete {
-		original.retain()
 	}
 	var result migrateIntegrationResult
 	var resultErr error
 	var stdoutBytes, stderrBytes []byte
 	if ioComplete && outputErr == nil {
 		stdoutBytes, outputErr = os.ReadFile(filepath.Join(directory, "stdout.txt"))
-		stderrBytes, err = os.ReadFile(filepath.Join(directory, "stderr.txt"))
-		outputErr = errors.Join(outputErr, err)
+		var stderrErr error
+		stderrBytes, stderrErr = os.ReadFile(filepath.Join(directory, "stderr.txt"))
+		outputErr = errors.Join(outputErr, stderrErr)
 		if int64(len(stdoutBytes)) != receipt.IOSettlement.Stdout.Bytes || int64(len(stderrBytes)) != receipt.IOSettlement.Stderr.Bytes {
 			outputErr = errors.Join(outputErr, errors.New("settled integration capture size differs from original IO accounting"))
 		}
@@ -945,12 +995,5 @@ func runMigrateSerenaIntegrationParent(t *testing.T) {
 		report.Status = "UNKNOWN"
 	}
 	writeErr := writeMigrateIntegrationJSON(filepath.Join(directory, "owner-receipt.json"), report)
-	if report.Status == "UNKNOWN" {
-		t.Errorf("integration child original UNKNOWN; evidence %s: %v", directory, errors.Join(joinedErr, writeErr))
-		retainSerenaIntegrationUnknown()
-	}
-	if joinedErr != nil || writeErr != nil {
-		t.Fatalf("integration child evidence %s: %v", directory, errors.Join(joinedErr, writeErr))
-	}
-	t.Logf("integration child original settled; evidence=%s", directory)
+	return migrateIntegrationOriginalResult{status: report.Status, err: errors.Join(joinedErr, writeErr)}
 }

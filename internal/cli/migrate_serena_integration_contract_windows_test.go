@@ -3,6 +3,7 @@
 package cli
 
 import (
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
@@ -95,7 +96,8 @@ func TestSerenaIntegrationResultRejectsMissingAndUnclosedBody(t *testing.T) {
 }
 
 func TestSerenaIntegrationParentCaptureCloseCustody(t *testing.T) {
-	for _, phase := range []string{"stderr creation refused", "terminal stderr close refused", "sync failed with both closes settled"} {
+	const incompleteOriginal = "incomplete original before completion receive"
+	for _, phase := range []string{"stderr creation refused", "terminal stderr close refused", "sync failed with both closes settled", incompleteOriginal} {
 		t.Run(phase, func(t *testing.T) {
 			dir := t.TempDir()
 			path := filepath.Join(dir, "stdout.txt")
@@ -130,6 +132,44 @@ func TestSerenaIntegrationParentCaptureCloseCustody(t *testing.T) {
 				if err := o.openStderr(stderrPath); err != nil {
 					t.Fatal(err)
 				}
+			}
+			if phase == incompleteOriginal {
+				listed := func() bool {
+					migrateIntegrationParentMu.Lock()
+					defer migrateIntegrationParentMu.Unlock()
+					return slices.Contains(migrateIntegrationRetained, o)
+				}
+				if listed() || o.retained {
+					t.Fatal("fresh original was already retained")
+				}
+				request := migrateIntegrationRequest{EvidenceDirectory: dir}
+				finished := make(chan migrateIntegrationOriginalResult, 1)
+				finished <- o.receiveCompletion(request, migrateIntegrationFixture{}, process.ContainedStreamReceiptV1{}, nil)
+
+				// A paused test has not received the completion yet. The next
+				// admission must already see this unresolved native original.
+				if !listed() || !o.retained {
+					t.Fatal("unresolved original was not retained before completion receive")
+				}
+				if !o.stdout.closeAttempted || !o.stderr.closeAttempted || o.stdout.closeErr != nil || o.stderr.closeErr != nil {
+					t.Fatal("ordinary capture handles did not both settle", o.stdout.closeErr, o.stderr.closeErr)
+				}
+				raw, err := os.ReadFile(filepath.Join(dir, "owner-receipt.json"))
+				if err != nil {
+					t.Fatal("original receipt before completion receive", err)
+				}
+				var report struct {
+					Status         string
+					NativeComplete bool `json:"native_complete"`
+					IOComplete     bool `json:"io_complete"`
+				}
+				if err := json.Unmarshal(raw, &report); err != nil || report.Status != "UNKNOWN" || report.NativeComplete || !report.IOComplete {
+					t.Fatalf("original receipt before completion receive: %+v, %v", report, err)
+				}
+				if result := <-finished; result.status != report.Status || result.err == nil {
+					t.Fatalf("published original result: %+v", result)
+				}
+				return
 			}
 			if phase == "sync failed with both closes settled" {
 				err := o.closeCaptures(true)
