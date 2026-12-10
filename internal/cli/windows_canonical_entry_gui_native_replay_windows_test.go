@@ -5,11 +5,14 @@ package cli
 import (
 	"context"
 	"debug/buildinfo"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime/debug"
 	"strconv"
 	"strings"
 	"testing"
@@ -359,7 +362,37 @@ func TestCanonicalGUIRuntimeRecoveryNativeIndependentReplay(t *testing.T) {
 	})
 }
 
+const reliabilityNativeFixtureEnv = "MCPHUB_CANONICAL_NATIVE_ENTRY_FIXTURE"
+const reliabilityRequiredFixtureEnv = "MCPHUB_CANONICAL_ENTRY_FIXTURE_REQUIRED"
+
+func qualifiedReliabilityProduct(t *testing.T) string {
+	t.Helper()
+	_, supplied := os.LookupEnv(reliabilityNativeFixtureEnv)
+	_, required := os.LookupEnv(reliabilityRequiredFixtureEnv)
+	if !supplied && !required {
+		return ""
+	}
+
+	fixture := loadWindowsCanonicalEntryFixture(t, reliabilityNativeFixtureEnv, reliabilityRequiredFixtureEnv)
+	current, err := fixture.Original.Snapshot()
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The fixture holds the original files and their path components until
+	// this test's cleanup. Launch the command Product produced by cmd/mcphub.
+	requireCanonicalNativeProduct(t, t.Context(), current.Product.Path, "mcp-local-hub/cmd/mcphub")
+	if err := fixture.Original.VerifyUnchanged(); err != nil {
+		t.Fatalf("reliability command Product changed: %v", err)
+	}
+	return current.Product.Path
+}
+
 func requireCanonicalGUIReplayStateIsolation(t *testing.T, ctx context.Context, productPath string) {
+	t.Helper()
+	requireCanonicalNativeProduct(t, ctx, productPath, "")
+}
+
+func requireCanonicalNativeProduct(t *testing.T, ctx context.Context, productPath, expectedPackage string) {
 	t.Helper()
 	if os.Getenv("MCPHUB_CANONICAL_FIXTURE_TEST_PRODUCT") != "1" {
 		t.Fatal("native replay requires the explicitly qualified state-isolated test Product")
@@ -374,17 +407,112 @@ func requireCanonicalGUIReplayStateIsolation(t *testing.T, ctx context.Context, 
 	if err := ctx.Err(); err != nil {
 		t.Fatalf("canonical fixture build-tag receiving: %v", err)
 	}
+	if err := canonicalNativeBuildInfoError(info, expectedPackage); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func canonicalNativeBuildInfoError(info *buildinfo.BuildInfo, expectedPackage string) error {
+	if expectedPackage != "" && info.Path != expectedPackage {
+		return fmt.Errorf("reliability fixture executable package = %q, want %s", info.Path, expectedPackage)
+	}
 	for _, setting := range info.Settings {
 		if setting.Key != "-tags" {
 			continue
 		}
 		for _, tag := range strings.FieldsFunc(setting.Value, func(r rune) bool { return r == ',' || r == ' ' }) {
 			if tag == "test_state_path_env" {
-				return
+				return nil
 			}
 		}
 	}
-	t.Fatal("native replay Product was not built with test_state_path_env; refusing launch")
+	return errors.New("native replay Product was not built with test_state_path_env; refusing launch")
+}
+
+func TestReliabilityNativeProductSelection(t *testing.T) {
+	t.Run("fixture-path", func(t *testing.T) {
+		for _, key := range []string{reliabilityNativeFixtureEnv, reliabilityRequiredFixtureEnv} {
+			t.Setenv(key, "")
+			if err := os.Unsetenv(key); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if qualifiedReliabilityProduct(t) != "" {
+			t.Fatal("absent qualification selected a native Product")
+		}
+		fixturePath := filepath.Join(t.TempDir(), "actor.json")
+		for _, tc := range []struct {
+			name, want, wantError string
+			env                   map[string]string
+		}{
+			{name: "absent"},
+			{name: "required-missing", env: map[string]string{reliabilityRequiredFixtureEnv: "1"}, wantError: reliabilityNativeFixtureEnv},
+			{name: "empty-supplied", env: map[string]string{reliabilityNativeFixtureEnv: ""}, wantError: reliabilityNativeFixtureEnv},
+			{name: "relative", env: map[string]string{reliabilityNativeFixtureEnv: "actor.json"}, wantError: reliabilityNativeFixtureEnv},
+			{name: "malformed-required", env: map[string]string{reliabilityRequiredFixtureEnv: "0"}, wantError: reliabilityRequiredFixtureEnv},
+			{name: "configured", env: map[string]string{reliabilityNativeFixtureEnv: fixturePath, reliabilityRequiredFixtureEnv: "1"}, want: fixturePath},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				for key, value := range tc.env {
+					t.Setenv(key, value)
+				}
+				path, err := windowsCanonicalEntryFixturePath(reliabilityNativeFixtureEnv, reliabilityRequiredFixtureEnv)
+				if tc.wantError != "" {
+					if err == nil || !strings.Contains(err.Error(), tc.wantError) || path != "" {
+						t.Fatalf("fixture path = %q, error = %v", path, err)
+					}
+					return
+				}
+				if err != nil || path != tc.want {
+					t.Fatalf("fixture path = %q, error = %v, want %q", path, err, tc.want)
+				}
+			})
+		}
+	})
+	t.Run("build-information", func(t *testing.T) {
+		const command = "mcp-local-hub/cmd/mcphub"
+		for _, tc := range []struct {
+			name, main, tags, expected string
+			wantError                  bool
+		}{
+			{"isolated-command", command, "one,test_state_path_env two", command, false},
+			{"ordinary-command", command, "", command, true},
+			{"lookalike-tag", command, "test_state_path_environment", command, true},
+			{"wrong-command", "mcp-local-hub/internal/cli.test", "test_state_path_env", command, true},
+			{"replay-existing-tag-contract", "mcp-local-hub/internal/cli.test", "test_state_path_env", "", false},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				info := &buildinfo.BuildInfo{Path: tc.main, Settings: []debug.BuildSetting{{Key: "-tags", Value: tc.tags}}}
+				if err := canonicalNativeBuildInfoError(info, tc.expected); (err != nil) != tc.wantError {
+					t.Fatalf("build information error = %v, want error = %t", err, tc.wantError)
+				}
+			})
+		}
+	})
+	t.Run("selected-command", func(t *testing.T) {
+		path, err := windowsCanonicalEntryFixturePath(reliabilityNativeFixtureEnv, reliabilityRequiredFixtureEnv)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if path == "" {
+			t.Skip("requires the qualified native command Product")
+		}
+		raw, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var input windowsCanonicalEntryFixtureInput
+		if err := json.Unmarshal(raw, &input); err != nil {
+			t.Fatal(err)
+		}
+		targets, err := binaryadmission.CanonicalEntryTargetsV1(filepath.Join(input.ProductRoot, binaryadmission.WindowsCanonicalEntryRelativePathV1))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := ensureMcphubBinary(t); !samePath(got, targets.ProductPath) {
+			t.Fatalf("selected command = %q, want qualified native Product %q", got, targets.ProductPath)
+		}
+	})
 }
 
 func retainCanonicalGUIReplayCleanup(t *testing.T, launch SupervisorLaunch) {

@@ -40,8 +40,8 @@ import (
 //   - Help system reachable on a real subcommand (catches cobra
 //     subcommand registration regressions in NewRootCmd).
 //
-// Build-time impact: ~5-10s on cold cache for the one-time
-// `go build`. Subsequent scenarios reuse mcphubBin via sync.Once.
+// Qualified Windows runs borrow the supplied state-isolated command Product.
+// A local build serves callers without that fixture.
 
 var (
 	mcphubBin       string
@@ -49,11 +49,13 @@ var (
 	mcphubBuildErr  error
 )
 
-// ensureMcphubBinary builds cmd/mcphub once per test process and
-// returns the binary path. Build errors fail the calling test rather
-// than panic the process so the TestMain-less package contract holds.
+// ensureMcphubBinary returns the qualified command Product or builds cmd/mcphub
+// once for the test process. Each qualified caller retains its own fixture.
 func ensureMcphubBinary(t *testing.T) string {
 	t.Helper()
+	if path := qualifiedReliabilityProduct(t); path != "" {
+		return path
+	}
 	mcphubBuildOnce.Do(func() {
 		f, err := os.CreateTemp("", "mcphub-reliability-*"+exeSuffix())
 		if err != nil {

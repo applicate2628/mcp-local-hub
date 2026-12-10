@@ -400,16 +400,28 @@ func ParseWindowsIntegrationPublisherSourceIdentity(raw []byte) (WindowsPublishe
 	return parseWindowsPublisherSourceIdentity(raw, true)
 }
 
+// ParseWindowsIntegrationPublisherSourceIdentityAt reads the integration PE headers and
+// VERSIONINFO from a stable caller-owned image. The caller owns the full-image digest.
+func ParseWindowsIntegrationPublisherSourceIdentityAt(r io.ReaderAt, size int64) (WindowsPublisherSourceIdentity, error) {
+	return parseWindowsPublisherSourceIdentityAt(r, size, true)
+}
+
 func parseWindowsPublisherSourceIdentity(raw []byte, integration bool) (WindowsPublisherSourceIdentity, error) {
-	r := bytes.NewReader(raw)
-	h, err := readWindowsPEHeader(r, int64(len(raw)))
+	return parseWindowsPublisherSourceIdentityAt(bytes.NewReader(raw), int64(len(raw)), integration)
+}
+
+func parseWindowsPublisherSourceIdentityAt(r io.ReaderAt, size int64, integration bool) (WindowsPublisherSourceIdentity, error) {
+	if r == nil {
+		return WindowsPublisherSourceIdentity{}, fmt.Errorf("publisher source image reader is required")
+	}
+	h, err := readWindowsPEHeader(r, size)
 	if err != nil {
 		return WindowsPublisherSourceIdentity{}, err
 	}
 	if h.characteristics&windowsPEDLLCharacteristic != 0 {
 		return WindowsPublisherSourceIdentity{}, fmt.Errorf("PUBLISHER_IMAGE_IDENTITY_DRIFT: DLL")
 	}
-	i, err := readWindowsBuildIdentityAt(r, int64(len(raw)))
+	i, err := readWindowsBuildIdentityAt(r, size)
 	if err != nil {
 		return WindowsPublisherSourceIdentity{}, err
 	}

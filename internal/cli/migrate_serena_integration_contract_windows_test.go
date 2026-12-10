@@ -358,3 +358,36 @@ func TestSerenaIntegrationRequestReadsBoundedOriginal(t *testing.T) {
 		t.Fatal("fixture bytes were admitted without the required SHA-256")
 	}
 }
+
+func TestSerenaIntegrationImageBindsAllBytesOfOneStableFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "image.exe")
+	body := make([]byte, 96<<10)
+	if err := os.WriteFile(path, body, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	pin := migrateIntegrationFile{Path: path, Bytes: int64(len(body)), SHA256: migrateIntegrationDigest(body)}
+	writer, err := os.OpenFile(path, os.O_WRONLY, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, readErr := readMigrateIntegrationImage(pin)
+	_, writeErr := writer.WriteAt([]byte{1}, pin.Bytes-1)
+	closeErr := writer.Close()
+	if writeErr != nil || closeErr != nil {
+		t.Fatal(errors.Join(writeErr, closeErr))
+	}
+	if !errors.Is(readErr, windows.ERROR_SHARING_VIOLATION) {
+		t.Fatalf("image admitted with writable original: %v", readErr)
+	}
+	if _, err = readMigrateIntegrationImage(pin); err == nil || !strings.Contains(err.Error(), "exact pin") {
+		t.Fatalf("changed final image byte escaped the full-image digest: %v", err)
+	}
+	body[len(body)-1] = 1
+	pin.SHA256 = migrateIntegrationDigest(body)
+	if _, err = readMigrateIntegrationImage(pin); err == nil || strings.Contains(err.Error(), "exact pin") {
+		t.Fatalf("matched digest of malformed PE did not reach identity validation: %v", err)
+	}
+	if err := os.Remove(path); err != nil {
+		t.Fatalf("original image handle remained open after refusal: %v", err)
+	}
+}

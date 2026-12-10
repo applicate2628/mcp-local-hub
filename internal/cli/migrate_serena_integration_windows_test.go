@@ -23,6 +23,8 @@ import (
 	"testing"
 	"time"
 
+	"golang.org/x/sys/windows"
+
 	"mcp-local-hub/internal/api"
 	"mcp-local-hub/internal/api/apitest"
 	"mcp-local-hub/internal/binaryadmission"
@@ -236,13 +238,21 @@ func migrateIntegrationDigest(raw []byte) string {
 	return hex.EncodeToString(sum[:])
 }
 
-func readMigrateIntegrationFile(pin migrateIntegrationFile, limit int64) ([]byte, error) {
+func statMigrateIntegrationPin(pin migrateIntegrationFile, limit int64) (os.FileInfo, error) {
 	if !filepath.IsAbs(pin.Path) || filepath.Clean(pin.Path) != pin.Path || pin.Bytes <= 0 || pin.Bytes > limit || !validLowerHexSHA256(pin.SHA256) {
 		return nil, errors.New("invalid integration file pin")
 	}
 	before, err := os.Lstat(pin.Path)
 	if err != nil || !before.Mode().IsRegular() || before.Size() != pin.Bytes {
 		return nil, errors.Join(err, errors.New("integration file is not the pinned ordinary file"))
+	}
+	return before, nil
+}
+
+func readMigrateIntegrationFile(pin migrateIntegrationFile, limit int64) ([]byte, error) {
+	before, err := statMigrateIntegrationPin(pin, limit)
+	if err != nil {
+		return nil, err
 	}
 	raw, err := readMigrateIntegrationBytes(pin.Path, before, os.Open)
 	if err != nil {
@@ -262,39 +272,101 @@ func readMigrateIntegrationRequest(path string) ([]byte, error) {
 	return readMigrateIntegrationBytes(path, info, os.Open)
 }
 
-// Both callers have admitted the original regular-file size against their own limit.
-func readMigrateIntegrationBytes(path string, before os.FileInfo, open func(string) (*os.File, error)) (raw []byte, err error) {
-	if !os.SameFile(before, before) { // Resolve the Windows Lstat file ID before opening for data.
-		return nil, errors.New("integration file identity unavailable")
-	}
-	file, err := open(path)
+// JSON callers have already bounded the original size. Image verification uses a streaming reader.
+func readMigrateIntegrationBytes(path string, before os.FileInfo, open func(string) (*os.File, error)) ([]byte, error) {
+	var raw []byte
+	err := withMigrateIntegrationFile(path, before, open, func(file *os.File) error {
+		var readErr error
+		raw, readErr = io.ReadAll(io.LimitReader(file, before.Size()+1))
+		if readErr == nil && int64(len(raw)) != before.Size() {
+			return errors.New("integration file changed during read")
+		}
+		return readErr
+	})
 	if err != nil {
 		return nil, err
 	}
+	return raw, nil
+}
+
+func withMigrateIntegrationFile(path string, before os.FileInfo, open func(string) (*os.File, error), read func(*os.File) error) (err error) {
+	if !os.SameFile(before, before) { // Resolve the Windows Lstat file ID before opening for data.
+		return errors.New("integration file identity unavailable")
+	}
+	file, err := open(path)
+	if err != nil {
+		return err
+	}
 	defer func() {
 		if closeErr := file.Close(); closeErr != nil {
-			raw, err = nil, errors.Join(err, closeErr)
+			err = errors.Join(err, closeErr)
 		}
 	}()
 	held, err := file.Stat()
 	if err != nil {
-		return nil, err
+		return err
 	}
 	if !held.Mode().IsRegular() || !os.SameFile(before, held) || held.Size() != before.Size() || !held.ModTime().Equal(before.ModTime()) {
-		return nil, errors.New("integration file changed before read")
+		return errors.New("integration file changed before read")
 	}
-	raw, err = io.ReadAll(io.LimitReader(file, held.Size()+1))
-	if err != nil {
-		return nil, err
+	if err := read(file); err != nil {
+		return err
 	}
 	after, err := os.Lstat(path)
 	if err != nil {
+		return err
+	}
+	if !after.Mode().IsRegular() || !os.SameFile(held, after) || after.Size() != held.Size() || !after.ModTime().Equal(held.ModTime()) {
+		return errors.New("integration file changed during read")
+	}
+	return nil
+}
+
+func openMigrateIntegrationImage(path string) (*os.File, error) {
+	nativePath := path
+	// Keep long absolute DOS and UNC fixture paths usable with CreateFileW.
+	if len(path) >= 248 && !strings.HasPrefix(path, `\\?\`) && !strings.HasPrefix(path, `\\.\`) {
+		if strings.HasPrefix(path, `\\`) {
+			nativePath = `\\?\UNC\` + path[2:]
+		} else {
+			nativePath = `\\?\` + path
+		}
+	}
+	name, err := windows.UTF16PtrFromString(nativePath)
+	if err != nil {
 		return nil, err
 	}
-	if !after.Mode().IsRegular() || !os.SameFile(held, after) || after.Size() != held.Size() || !after.ModTime().Equal(held.ModTime()) || int64(len(raw)) != held.Size() {
-		return nil, errors.New("integration file changed during read")
+	// Hold one read-only original across both hash and PE reads; writers and replacements cannot enter.
+	h, err := windows.CreateFile(name, windows.GENERIC_READ, windows.FILE_SHARE_READ, nil,
+		windows.OPEN_EXISTING, windows.FILE_FLAG_OPEN_REPARSE_POINT, 0)
+	if err != nil {
+		return nil, err
 	}
-	return raw, nil
+	return os.NewFile(uintptr(h), path), nil
+}
+
+func readMigrateIntegrationImage(pin migrateIntegrationFile) (binaryadmission.WindowsPublisherSourceIdentity, error) {
+	var identity binaryadmission.WindowsPublisherSourceIdentity
+	before, err := statMigrateIntegrationPin(pin, 64<<20)
+	if err != nil {
+		return identity, err
+	}
+	err = withMigrateIntegrationFile(pin.Path, before, openMigrateIntegrationImage, func(file *os.File) error {
+		hash := sha256.New()
+		n, err := io.Copy(hash, io.LimitReader(file, pin.Bytes+1))
+		if err != nil {
+			return err
+		}
+		if n != pin.Bytes || hex.EncodeToString(hash.Sum(nil)) != pin.SHA256 {
+			return errors.New("integration image differs from its exact pin")
+		}
+		identity, err = binaryadmission.ParseWindowsIntegrationPublisherSourceIdentityAt(file, pin.Bytes)
+		return err
+	})
+	if err != nil {
+		return binaryadmission.WindowsPublisherSourceIdentity{}, err
+	}
+	return identity, nil
 }
 
 func decodeMigrateIntegration(raw []byte, value any) error {
@@ -340,11 +412,7 @@ func readMigrateIntegrationFixture() (migrateIntegrationFixture, migrateIntegrat
 	if fixture.Schema != "serena-integration-test-fixture-v1" || fixture.Mode != migrateIntegrationBuildMode || !validLowerHexSHA256(fixture.SourceEpoch) {
 		return fixture, pin, errors.New("integration fixture schema, mode or source is invalid")
 	}
-	image, err := readMigrateIntegrationFile(fixture.Image, 64<<20)
-	if err != nil {
-		return fixture, pin, err
-	}
-	actual, err := binaryadmission.ParseWindowsIntegrationPublisherSourceIdentity(image)
+	actual, err := readMigrateIntegrationImage(fixture.Image)
 	if err != nil {
 		return fixture, pin, err
 	}

@@ -53,18 +53,29 @@ func loadWindowsCanonicalEntryFixture(t *testing.T, fixtureEnv, requiredEnv stri
 	return loadWindowsCanonicalEntryFixtureWithContext(t, t.Context(), fixtureEnv, requiredEnv)
 }
 
-func loadWindowsCanonicalEntryFixtureWithContext(t *testing.T, ctx context.Context, fixtureEnv, requiredEnv string) *windowsCanonicalEntryFixture {
-	t.Helper()
+func windowsCanonicalEntryFixturePath(fixtureEnv, requiredEnv string) (string, error) {
 	required, requireSet := os.LookupEnv(requiredEnv)
 	if requireSet && required != "1" {
-		t.Fatalf("%s must be 1 when supplied", requiredEnv)
+		return "", fmt.Errorf("%s must be 1 when supplied", requiredEnv)
 	}
 	inputPath, inputSet := os.LookupEnv(fixtureEnv)
 	if !inputSet && !requireSet {
-		t.Skip("requires an explicitly supplied qualified Windows canonical entry fixture")
+		return "", nil
 	}
 	if !filepath.IsAbs(inputPath) {
-		t.Fatalf("%s requires an absolute fixture input file", fixtureEnv)
+		return "", fmt.Errorf("%s requires an absolute fixture input file", fixtureEnv)
+	}
+	return inputPath, nil
+}
+
+func loadWindowsCanonicalEntryFixtureWithContext(t *testing.T, ctx context.Context, fixtureEnv, requiredEnv string) *windowsCanonicalEntryFixture {
+	t.Helper()
+	inputPath, err := windowsCanonicalEntryFixturePath(fixtureEnv, requiredEnv)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if inputPath == "" {
+		t.Skip("requires an explicitly supplied qualified Windows canonical entry fixture")
 	}
 	if err := ctx.Err(); err != nil {
 		t.Fatalf("canonical fixture work admission: %v", err)

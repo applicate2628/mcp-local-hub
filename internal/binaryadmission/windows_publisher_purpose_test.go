@@ -1,6 +1,7 @@
 package binaryadmission
 
 import (
+	"bytes"
 	"encoding/binary"
 	"os"
 	"strings"
@@ -66,6 +67,12 @@ func TestPublisherPurposeAdmissionSeparatesIntegrationFromProduct(t *testing.T) 
 			}
 			ordinary, ordinaryErr := ParseWindowsPublisherSourceIdentity(raw)
 			test, integrationErr := ParseWindowsIntegrationPublisherSourceIdentity(raw)
+			// The test image's headers and version resource occupy this prefix. A
+			// large overlay can be hash-checked by the caller without the PE parser reading it.
+			fromReader, readerErr := ParseWindowsIntegrationPublisherSourceIdentityAt(bytes.NewReader(raw), 64<<20)
+			if fromReader != test || (readerErr == nil) != (integrationErr == nil) {
+				t.Fatalf("integration identity differs for the bounded PE reader: %v, %v", fromReader, readerErr)
+			}
 			if integration {
 				if ordinaryErr == nil || integrationErr != nil || test.Role != role || test.SourceEpoch != epoch {
 					t.Fatalf("purpose readers: ordinary=%v integration=%v", ordinaryErr, integrationErr)
