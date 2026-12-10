@@ -237,7 +237,10 @@ func runStrictlyContainedWithJobCloseFault(ctx context.Context, invocation Stric
 
 	inputDone := make(chan error, 1)
 	go func() {
-		_, writeErr := stdinParent.Write(invocation.Input)
+		var writeErr error
+		if len(invocation.Input) > 0 {
+			_, writeErr = stdinParent.Write(invocation.Input)
+		}
 		inputDone <- errors.Join(writeErr, stdinParent.Close())
 	}()
 	stdoutDone := make(chan error, 1)
