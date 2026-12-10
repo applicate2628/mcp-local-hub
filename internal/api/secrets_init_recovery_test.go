@@ -711,6 +711,16 @@ func recoveryNamespaceHandleCount(t *testing.T) int {
 	return count
 }
 
+func requireRecoveryDirectoryClosed(t *testing.T, original *os.File) {
+	t.Helper()
+	if original == nil {
+		t.Fatal("validated recovery directory was not observed")
+	}
+	if err := original.Close(); !errors.Is(err, os.ErrClosed) {
+		t.Fatalf("validated recovery directory was not already closed: Close returned %v", err)
+	}
+}
+
 func TestSecretsInit_RecoveryNamespaceRetainedDirectory(t *testing.T) {
 	base := t.TempDir()
 	root, moved := filepath.Join(base, "namespace"), filepath.Join(base, "validated-object")
@@ -722,9 +732,11 @@ func TestSecretsInit_RecoveryNamespaceRetainedDirectory(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		beforeHandles = recoveryNamespaceHandleCount(t)
 	}
+	var original *os.File
 	callbacks := 0
 	entries, err := readSecretsInitRecoveryDirectoryAfterValidation(root, func(file *os.File) error {
 		callbacks++
+		original = file
 		if file == nil {
 			return errors.New("validated file missing")
 		}
@@ -747,15 +759,13 @@ func TestSecretsInit_RecoveryNamespaceRetainedDirectory(t *testing.T) {
 	if err != nil || callbacks != 1 || len(entries) != 1 || entries[0].Name() != "original.marker" {
 		t.Fatalf("enumeration did not retain validated object: %+v callbacks=%d err=%v", entries, callbacks, err)
 	}
+	requireRecoveryDirectoryClosed(t, original)
 	if entries, err := readSecretsInitRecoveryDirectory(root); err == nil || entries != nil {
 		t.Fatalf("replacement pathname became protected evidence: %+v %v", entries, err)
 	}
 	if runtime.GOOS == "windows" {
 		afterHandles := recoveryNamespaceHandleCount(t)
-		if beforeHandles != afterHandles {
-			t.Fatalf("directory handle residue before=%d after=%d", beforeHandles, afterHandles)
-		}
-		t.Logf("actor handles before=%d after=%d; retained object returned original.marker", beforeHandles, afterHandles)
+		t.Logf("actor handle observations before=%d after=%d", beforeHandles, afterHandles)
 	}
 }
 
@@ -774,21 +784,32 @@ func TestSecretsInit_RecoveryNamespaceFailurePaths(t *testing.T) {
 		t.Fatal("failed open created directory")
 	}
 	cause := errors.New("synthetic post-validation error")
-	entries, err := readSecretsInitRecoveryDirectoryAfterValidation(root, func(*os.File) error { return cause })
-	if entries != nil || !errors.Is(err, cause) {
-		t.Fatalf("callback error hidden: %+v %v", entries, err)
+	var original *os.File
+	entries, err := readSecretsInitRecoveryDirectoryAfterValidation(root, func(file *os.File) error {
+		original = file
+		return cause
+	})
+	if entries != nil || err != cause {
+		t.Fatalf("expected only the original callback error: %+v %v", entries, err)
 	}
-	entries, err = readSecretsInitRecoveryDirectoryAfterValidation(root, func(file *os.File) error {
+	requireRecoveryDirectoryClosed(t, original)
+	closeInCallback := func(file *os.File) error {
+		original = file
 		if err := file.Close(); err != nil {
+			t.Errorf("first close of the validated directory: %v", err)
 			return err
 		}
 		return nil
-	})
+	}
+	original = nil
+	entries, err = readSecretsInitRecoveryDirectoryAfterValidation(root, closeInCallback)
 	if entries != nil || !errors.Is(err, os.ErrClosed) {
 		t.Fatalf("closed enumeration/close failure became success: %+v %v", entries, err)
 	}
+	requireRecoveryDirectoryClosed(t, original)
+	original = nil
 	entries, err = readSecretsInitRecoveryDirectoryAfterValidation(root, func(file *os.File) error {
-		if err := file.Close(); err != nil {
+		if err := closeInCallback(file); err != nil {
 			return err
 		}
 		return cause
@@ -796,12 +817,10 @@ func TestSecretsInit_RecoveryNamespaceFailurePaths(t *testing.T) {
 	if entries != nil || !errors.Is(err, cause) || !errors.Is(err, os.ErrClosed) {
 		t.Fatalf("primary or secondary close cause lost: %+v %v", entries, err)
 	}
+	requireRecoveryDirectoryClosed(t, original)
 	if runtime.GOOS == "windows" {
 		afterHandles := recoveryNamespaceHandleCount(t)
-		if beforeHandles != afterHandles {
-			t.Fatalf("failure-path handle residue before=%d after=%d", beforeHandles, afterHandles)
-		}
-		t.Logf("actor handles before=%d after=%d; visible closed-file and primary/secondary causes", beforeHandles, afterHandles)
+		t.Logf("actor handle observations before=%d after=%d", beforeHandles, afterHandles)
 	}
 }
 

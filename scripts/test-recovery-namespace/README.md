@@ -111,10 +111,12 @@ test logs **UNVERIFIED actual wrong-owner receiving**, and the launcher repeats
 that limitation. A refused assignment is not evidence that the production
 reader rejected an actual foreign owner.
 
-The two handle tests require equality of their actual before/after counts.
-The launcher additionally requires all four observations to match the original
-PID and creation time returned by the contained process owner. An expected
-count is never substituted for an observed count.
+Both tests retain the `*os.File` passed to the validation callback. After the
+directory reader returns, they check that another `Close` on that file reports
+`os.ErrClosed`. The before and after handle counts cover the entire test process
+and may differ. The launcher requires four positive measurements and matches
+each sample's PID, creation `FILETIME`, and executable path to the original
+contained test process.
 
 ## Evidence and limits
 
