@@ -59,3 +59,15 @@ func (b *canonicalAutostartBackend) StatusSnapshot(opts autostart.Options) (auto
 	}
 	return b.backend.StatusSnapshot(resolved)
 }
+
+// verifyEnsureAliveGUIOwnerTask compares the observed registration with the
+// canonical launcher namespace. This read-only comparison does not acquire an
+// installed Product capability or authorize Task replacement or execution.
+func verifyEnsureAliveGUIOwnerTask(opts autostart.Options) error {
+	path, err := api.LocalInstallMcphubPath()
+	if err != nil {
+		return fmt.Errorf("resolve canonical GUI autostart path: %w", err)
+	}
+	opts.MCPHubPath = path
+	return autostart.VerifyExistingWindowsGUIAutostart(opts)
+}

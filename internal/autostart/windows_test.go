@@ -953,3 +953,61 @@ func mustWindowsStatusSnapshotFingerprint(t *testing.T, xmlBlob []byte, state st
 	}
 	return snapshot.SpecFingerprint
 }
+
+func TestVerifyExistingWindowsGUIAutostartIsReadOnly(t *testing.T) {
+	opts := Options{MCPHubPath: "fixture-mcphub.exe", OwnerMode: OwnerModeGUI}
+	canonical := buildEnabledAutostartXML(t, opts.MCPHubPath, "gui --no-browser")
+	disabled := []byte(strings.Replace(string(canonical), "<Settings>", "<Settings><Enabled>false</Enabled>", 1))
+	observationFailure := errors.New("controlled task observation failure")
+	for _, tc := range []struct {
+		name                 string
+		opts                 Options
+		xml                  []byte
+		exportErr, statusErr error
+		status               scheduler.TaskStatus
+		want                 error
+		wantOK               bool
+	}{
+		{name: "ready", opts: opts, xml: canonical, status: scheduler.TaskStatus{RuntimeState: scheduler.TaskRuntimeReady}, wantOK: true},
+		{name: "running", opts: opts, xml: canonical, status: scheduler.TaskStatus{RuntimeState: scheduler.TaskRuntimeRunning}, wantOK: true},
+		{name: "queued", opts: opts, xml: canonical, status: scheduler.TaskStatus{RuntimeState: scheduler.TaskRuntimeQueued}, wantOK: true},
+		{name: "strict", opts: Options{MCPHubPath: opts.MCPHubPath, StrictMode: true}, xml: buildEnabledAutostartXML(t, opts.MCPHubPath, "gui --no-browser --strict-mode"), status: scheduler.TaskStatus{RuntimeState: scheduler.TaskRuntimeReady}, wantOK: true},
+		{name: "absent", opts: opts, exportErr: scheduler.ErrTaskNotFound, want: scheduler.ErrTaskNotFound},
+		{name: "xml_error", opts: opts, exportErr: observationFailure, want: observationFailure},
+		{name: "empty_xml", opts: opts, want: scheduler.ErrTaskCorrupt},
+		{name: "incomplete_xml", opts: opts, xml: buildMatchingXML(opts.MCPHubPath, false), want: scheduler.ErrTaskCorrupt},
+		{name: "wrong_command", opts: opts, xml: buildEnabledAutostartXML(t, "different-mcphub.exe", "gui --no-browser"), want: scheduler.ErrTaskReplacementUnowned},
+		{name: "wrong_owner", opts: opts, xml: buildEnabledAutostartXML(t, opts.MCPHubPath, "supervise"), want: scheduler.ErrTaskReplacementUnowned},
+		{name: "strict_drift", opts: Options{MCPHubPath: opts.MCPHubPath, StrictMode: true}, xml: canonical, want: scheduler.ErrTaskReplacementUnowned},
+		{name: "xml_disabled", opts: opts, xml: disabled, want: scheduler.ErrTaskReplacementUnowned},
+		{name: "runtime_disabled", opts: opts, xml: canonical, status: scheduler.TaskStatus{RuntimeState: scheduler.TaskRuntimeDisabled}, want: scheduler.ErrTaskReplacementUnowned},
+		{name: "display_disabled", opts: opts, xml: canonical, status: scheduler.TaskStatus{RuntimeState: scheduler.TaskRuntimeReady, State: "Disabled"}, want: scheduler.ErrTaskReplacementUnowned},
+		{name: "runtime_unknown", opts: opts, xml: canonical, status: scheduler.TaskStatus{RuntimeState: scheduler.TaskRuntimeUnknown, State: "Ready"}, want: scheduler.ErrTaskReplacementUnowned},
+		{name: "runtime_error", opts: opts, xml: canonical, statusErr: observationFailure, want: observationFailure},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := &fakeScheduler{xmlReturn: bytes.Clone(tc.xml), xmlErr: tc.exportErr, statusReturn: tc.status, statusErr: tc.statusErr}
+			withFakeScheduler(t, f)
+			err := VerifyExistingWindowsGUIAutostart(tc.opts)
+			if (err == nil) != tc.wantOK || (tc.want != nil && !errors.Is(err, tc.want)) {
+				t.Fatalf("error=%v, wantOK=%t wantCause=%v", err, tc.wantOK, tc.want)
+			}
+			if len(f.createCalls) != 0 || len(f.deleteCalls) != 0 || len(f.exportCalls) != 1 || !bytes.Equal(f.xmlReturn, tc.xml) {
+				t.Fatalf("observation mutated Task or read unexpected scope: %#v", f)
+			}
+			if tc.wantOK && len(f.statusCalls) != 1 {
+				t.Fatalf("positive observation lacked runtime state: %#v", f)
+			}
+		})
+	}
+	t.Run("refuse_non_gui_before_scheduler", func(t *testing.T) {
+		f := &fakeScheduler{}
+		withFakeScheduler(t, f)
+		if err := VerifyExistingWindowsGUIAutostart(Options{OwnerMode: OwnerModeSupervise}); err == nil {
+			t.Fatal("accepted supervise Task as GUI authority")
+		}
+		if len(f.exportCalls) != 0 || len(f.statusCalls) != 0 || len(f.createCalls) != 0 || len(f.deleteCalls) != 0 {
+			t.Fatalf("wrong owner touched scheduler: %#v", f)
+		}
+	})
+}

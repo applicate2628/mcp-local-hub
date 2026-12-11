@@ -100,21 +100,7 @@ func (w *windowsBackend) Enable(opts Options) error {
 	if err != nil {
 		return err
 	}
-	spec := scheduler.TaskSpec{
-		Name:         WindowsTaskName,
-		Description:  "mcp-local-hub supervisor (autostart shim, plan §2531-2541)",
-		Command:      cmd,
-		Args:         args,
-		LogonTrigger: true,
-		// RestartOnFailure intentionally false: the supervisor's own
-		// crash policy is handled by the supervise runtime (Job
-		// Object child reaping + watchdog tick). Task Scheduler's
-		// RestartOnFailure historically races with our recovery
-		// state machine (see CLAUDE.md "Watchdog (Phase 3B-II)"
-		// section on RestartOnFailure / IgnoreNew); we keep that
-		// decision narrow to the watchdog task and out of autostart.
-		RestartOnFailure: false,
-	}
+	spec := windowsAutostartTaskSpec(cmd, args)
 	prior, err := observeWindowsAutostartDefinition(sched)
 	if err != nil {
 		return err
@@ -134,6 +120,53 @@ func (w *windowsBackend) Enable(opts Options) error {
 		return createErr
 	}
 	return nil
+}
+
+// VerifyExistingWindowsGUIAutostart observes one enabled, fully matching GUI
+// autostart registration. It never creates, repairs, runs, or removes a Task.
+// Success is a current observation, not custody over a later registration.
+func VerifyExistingWindowsGUIAutostart(opts Options) error {
+	if opts.OwnerMode != "" && opts.OwnerMode != OwnerModeGUI {
+		return fmt.Errorf("GUI autostart observation requires GUI owner mode, got %q", opts.OwnerMode)
+	}
+	args, err := superviseArgs(opts)
+	if err != nil {
+		return err
+	}
+	sched, err := schedulerFactoryFn()
+	if err != nil {
+		return fmt.Errorf("scheduler factory: %w", err)
+	}
+	cmd, err := resolveWindowsOwnedEntrypoint(opts)
+	if err != nil {
+		return err
+	}
+	observed, err := observeWindowsAutostartDefinition(sched)
+	if err != nil {
+		return err
+	}
+	if len(observed) == 0 {
+		return fmt.Errorf("observe GUI autostart task %s: %w", WindowsTaskName, scheduler.ErrTaskNotFound)
+	}
+	return checkExistingWindowsAutostart(sched, observed, windowsAutostartTaskSpec(cmd, args))
+}
+
+func windowsAutostartTaskSpec(cmd string, args []string) scheduler.TaskSpec {
+	return scheduler.TaskSpec{
+		Name:         WindowsTaskName,
+		Description:  "mcp-local-hub supervisor (autostart shim, plan §2531-2541)",
+		Command:      cmd,
+		Args:         args,
+		LogonTrigger: true,
+		// RestartOnFailure intentionally false: the supervisor's own
+		// crash policy is handled by the supervise runtime (Job
+		// Object child reaping + watchdog tick). Task Scheduler's
+		// RestartOnFailure historically races with our recovery
+		// state machine (see CLAUDE.md "Watchdog (Phase 3B-II)"
+		// section on RestartOnFailure / IgnoreNew); we keep that
+		// decision narrow to the watchdog task and out of autostart.
+		RestartOnFailure: false,
+	}
 }
 
 func checkExistingWindowsAutostart(sched scheduler.Scheduler, observed []byte, spec scheduler.TaskSpec) error {
