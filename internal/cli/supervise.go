@@ -322,7 +322,8 @@ func setSuperviseTestExitCh(ch chan struct{}) func() {
 // land in subsequent tasks (6.2, 7.x, 9.2). The handlers registered
 // here are no-op audit-only stubs so the supervisor binary is testable
 // end-to-end at this phase without depending on those later layers.
-func newSuperviseCmd() *cobra.Command {
+func newSuperviseCmd(inputs ...windowsCanonicalEntryCommandInput) *cobra.Command {
+	input, inputErr := singleWindowsCanonicalEntryInput(inputs)
 	var (
 		noIPC               bool
 		strictMode          bool
@@ -361,7 +362,10 @@ running (or liveness is undeterminable) it is a no-op. Always exits 0.
 			// supervisor). It resolves the state dir, probes liveness, and
 			// relaunches the owner only when no live lock holder exists.
 			if ensureAlive {
-				return runEnsureAliveFromState(cmd.Context())
+				if inputErr != nil {
+					return inputErr
+				}
+				return runEnsureAliveFromState(cmd.Context(), input)
 			}
 			return runSupervise(cmd.Context(), noIPC, strictMode, strictJobProtection)
 		},
