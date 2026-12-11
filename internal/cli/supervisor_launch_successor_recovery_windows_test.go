@@ -162,7 +162,7 @@ func TestCanonicalSuccessorColdRecoveryAfterUnrecordedMove(t *testing.T) {
 		!receipt.StartAttempted || !receipt.RootIdentity.Known || !receipt.RootWaitKnown || receipt.RootExitCode != coldMoveCutExitCode ||
 		receipt.RootExitError != nil || receipt.CleanupError != nil || !errors.Is(receipt.PrimaryError, cut.Cause) ||
 		!native.RootIdentity.Known || native.RootIdentity.NativeBirthFILETIME == 0 || native.NoChildKnown ||
-		!native.RootWaitKnown || native.RootExitCode != coldMoveCutExitCode || native.TerminalAction != "not_requested" ||
+		!native.RootWaitKnown || native.RootExitCode != coldMoveCutExitCode || native.TerminalAction != "not-requested" ||
 		!bytes.Contains(stdout, []byte("withheld the native move result")) {
 		t.Fatalf("original producer: native=%+v IO=%+v stdout=%q stderr=%q: %v", native, streams, stdout, stderr, err)
 	}
