@@ -7,8 +7,10 @@
 package autostart
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
+	"os/user"
 	"strings"
 	"testing"
 
@@ -24,6 +26,8 @@ import (
 // expansion.
 type fakeScheduler struct {
 	createCalls     []scheduler.TaskSpec
+	exportCalls     []string
+	statusCalls     []string
 	deleteCalls     []string
 	statusReturn    scheduler.TaskStatus
 	statusErr       error
@@ -48,6 +52,7 @@ func (f *fakeScheduler) Delete(name string) error {
 }
 
 func (f *fakeScheduler) Status(name string) (scheduler.TaskStatus, error) {
+	f.statusCalls = append(f.statusCalls, name)
 	if err, ok := f.statusErrByName[name]; ok {
 		return scheduler.TaskStatus{}, err
 	}
@@ -58,6 +63,7 @@ func (f *fakeScheduler) Status(name string) (scheduler.TaskStatus, error) {
 }
 
 func (f *fakeScheduler) ExportXML(name string) ([]byte, error) {
+	f.exportCalls = append(f.exportCalls, name)
 	if err, ok := f.xmlErrByName[name]; ok {
 		return nil, err
 	}
@@ -725,4 +731,78 @@ func mustWindowsStatusSnapshotFingerprint(t *testing.T, xmlBlob []byte, state st
 		t.Fatal("StatusSnapshot SpecFingerprint is empty, want installed shim fingerprint")
 	}
 	return snapshot.SpecFingerprint
+}
+
+// buildEnabledAutostartXML is a native-style readback with default-valued fields
+// omitted. The scheduler tests separately compare the actual Create XML writer.
+func buildEnabledAutostartXML(t *testing.T, command, args string) []byte {
+	t.Helper()
+	current, err := user.Current()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return []byte(fmt.Sprintf(`<Task version="1.4" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
+<Triggers><LogonTrigger><UserId>%s</UserId></LogonTrigger></Triggers>
+<Principals><Principal id="Author"><UserId>%s</UserId><LogonType>InteractiveToken</LogonType></Principal></Principals>
+<Settings><MultipleInstancesPolicy>StopExisting</MultipleInstancesPolicy><DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries><StopIfGoingOnBatteries>false</StopIfGoingOnBatteries><IdleSettings><StopOnIdleEnd>false</StopOnIdleEnd></IdleSettings><ExecutionTimeLimit>PT0S</ExecutionTimeLimit></Settings>
+<Actions Context="Author"><Exec><Command>%s</Command><Arguments>%s</Arguments></Exec></Actions>
+</Task>`, current.Uid, current.Uid, command, args))
+}
+
+func TestVerifyExistingWindowsGUIAutostartIsReadOnly(t *testing.T) {
+	opts := Options{MCPHubPath: "fixture-mcphub.exe", OwnerMode: OwnerModeGUI}
+	canonical := buildEnabledAutostartXML(t, opts.MCPHubPath, "gui --no-browser")
+	disabled := []byte(strings.Replace(string(canonical), "<Settings>", "<Settings><Enabled>false</Enabled>", 1))
+	observationFailure := errors.New("controlled task observation failure")
+	for _, tc := range []struct {
+		name                 string
+		opts                 Options
+		xml                  []byte
+		exportErr, statusErr error
+		status               scheduler.TaskStatus
+		want                 error
+		wantOK               bool
+	}{
+		{name: "ready", opts: opts, xml: canonical, status: scheduler.TaskStatus{RuntimeState: scheduler.TaskRuntimeReady}, wantOK: true},
+		{name: "running", opts: opts, xml: canonical, status: scheduler.TaskStatus{RuntimeState: scheduler.TaskRuntimeRunning}, wantOK: true},
+		{name: "queued", opts: opts, xml: canonical, status: scheduler.TaskStatus{RuntimeState: scheduler.TaskRuntimeQueued}, wantOK: true},
+		{name: "strict", opts: Options{MCPHubPath: opts.MCPHubPath, StrictMode: true}, xml: buildEnabledAutostartXML(t, opts.MCPHubPath, "gui --no-browser --strict-mode"), status: scheduler.TaskStatus{RuntimeState: scheduler.TaskRuntimeReady}, wantOK: true},
+		{name: "absent", opts: opts, exportErr: scheduler.ErrTaskNotFound, want: scheduler.ErrTaskNotFound},
+		{name: "xml_error", opts: opts, exportErr: observationFailure, want: observationFailure},
+		{name: "empty_xml", opts: opts, want: scheduler.ErrTaskCorrupt},
+		{name: "incomplete_xml", opts: opts, xml: buildMatchingXML(opts.MCPHubPath, false), want: scheduler.ErrTaskCorrupt},
+		{name: "wrong_command", opts: opts, xml: buildEnabledAutostartXML(t, "different-mcphub.exe", "gui --no-browser")},
+		{name: "wrong_owner", opts: opts, xml: buildEnabledAutostartXML(t, opts.MCPHubPath, "supervise")},
+		{name: "strict_drift", opts: Options{MCPHubPath: opts.MCPHubPath, StrictMode: true}, xml: canonical},
+		{name: "xml_disabled", opts: opts, xml: disabled},
+		{name: "runtime_disabled", opts: opts, xml: canonical, status: scheduler.TaskStatus{RuntimeState: scheduler.TaskRuntimeDisabled}},
+		{name: "display_disabled", opts: opts, xml: canonical, status: scheduler.TaskStatus{RuntimeState: scheduler.TaskRuntimeReady, State: "Disabled"}},
+		{name: "runtime_unknown", opts: opts, xml: canonical, status: scheduler.TaskStatus{RuntimeState: scheduler.TaskRuntimeUnknown, State: "Ready"}},
+		{name: "runtime_error", opts: opts, xml: canonical, statusErr: observationFailure, want: observationFailure},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := &fakeScheduler{xmlReturn: bytes.Clone(tc.xml), xmlErr: tc.exportErr, statusReturn: tc.status, statusErr: tc.statusErr}
+			withFakeScheduler(t, f)
+			err := VerifyExistingWindowsGUIAutostart(tc.opts)
+			if (err == nil) != tc.wantOK || (tc.want != nil && !errors.Is(err, tc.want)) {
+				t.Fatalf("error=%v, wantOK=%t wantCause=%v", err, tc.wantOK, tc.want)
+			}
+			if len(f.createCalls) != 0 || len(f.deleteCalls) != 0 || len(f.exportCalls) != 1 || !bytes.Equal(f.xmlReturn, tc.xml) {
+				t.Fatalf("observation mutated Task or read unexpected scope: %#v", f)
+			}
+			if tc.wantOK && len(f.statusCalls) != 1 {
+				t.Fatalf("positive observation lacked runtime state: %#v", f)
+			}
+		})
+	}
+	t.Run("refuse_non_gui_before_scheduler", func(t *testing.T) {
+		f := &fakeScheduler{}
+		withFakeScheduler(t, f)
+		if err := VerifyExistingWindowsGUIAutostart(Options{OwnerMode: OwnerModeSupervise}); err == nil {
+			t.Fatal("accepted supervise Task as GUI authority")
+		}
+		if len(f.exportCalls) != 0 || len(f.statusCalls) != 0 || len(f.createCalls) != 0 || len(f.deleteCalls) != 0 {
+			t.Fatalf("wrong owner touched scheduler: %#v", f)
+		}
+	})
 }
