@@ -545,6 +545,10 @@ func (a *API) applyValidatedLSPRouterClientPlanUnderAuthority(
 				return prepareCallbackErr
 			},
 		}
+		// The planner checks ownership before admitting a disabled canonical add.
+		request.EnableDisabledCodex = mutation == clients.EntryMutationAdd && op.PreState.Disabled &&
+			op.Client == "codex-cli" && strings.TrimSpace(plan.opts.ForceClientName) == op.Client &&
+			op.EntryName == LSPRouterEntryName(op.Language)
 		var observed clients.EntryMutationObserved
 		conflictScope := ""
 		conflictEntryName := ""
