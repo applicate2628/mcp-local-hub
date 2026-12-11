@@ -154,7 +154,7 @@ Run "mcphub" with no arguments to start the hub and open the GUI.` + windowsCons
 		newRestartCmd(),
 		newStopCmd(),
 		newLogsCmd(),
-		newSuperviseCmd(),
+		newSuperviseCmd(input),
 	)
 	addGrouped(root, groupSecrets,
 		newSecretsCmd(),

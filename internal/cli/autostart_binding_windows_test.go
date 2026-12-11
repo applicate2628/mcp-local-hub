@@ -199,3 +199,56 @@ func TestAutostartInstalledEntryDisableNeedsNoBinding(t *testing.T) {
 		t.Fatalf("disable lost persisted OFF: value=%q err=%v", value, err)
 	}
 }
+
+// No fixture executable or real Task is launched. The existing qualified V4
+// cohort supplies actual retained originals; only Task-query outcomes are
+// controlled. The fast unit table covers synthetic owner failures separately.
+func TestEnsureAliveGUIIncumbentInstalledOriginals(t *testing.T) {
+	for _, rejectProduct := range []bool{false, true} {
+		name := "matching_product"
+		if rejectProduct {
+			name = "rejected_product"
+		}
+		t.Run(name, func(t *testing.T) {
+			input, entry, files := autostartCLIInstalledInput(t)
+			product := filepath.Join(filepath.Dir(entry), "mcphub-product", "mcphub.exe")
+			canonicalRefusal := autostart.NewObservedTaskReplacementRefusal(autostart.WindowsTaskName, []byte("controlled Product registration"), nil)
+			productRefusal := errors.New("controlled full Product Task rejection")
+			previous := ensureAliveGUIAutostartObserveFn
+			t.Cleanup(func() { ensureAliveGUIAutostartObserveFn = previous })
+			queries := 0
+			ensureAliveGUIAutostartObserveFn = func(opts autostart.Options) error {
+				queries++
+				if opts.OwnerMode != autostart.OwnerModeGUI || opts.StrictMode {
+					t.Fatalf("GUI observation changed policy: %+v", opts)
+				}
+				switch opts.MCPHubPath {
+				case entry:
+					assertAutostartCLIOriginals(t, files, false)
+					return canonicalRefusal
+				case product:
+					assertAutostartCLIOriginals(t, files, true)
+					if rejectProduct {
+						return productRefusal
+					}
+					return nil
+				default:
+					t.Fatalf("observation escaped qualified namespace: %+v", opts)
+					return nil
+				}
+			}
+			err := verifyEnsureAliveGUIOwnerTask(t.Context(), input, autostart.Options{OwnerMode: autostart.OwnerModeGUI})
+			if rejectProduct {
+				if !errors.Is(err, canonicalRefusal) || !errors.Is(err, productRefusal) {
+					t.Fatalf("original rejection causes changed: %v", err)
+				}
+			} else if err != nil {
+				t.Fatal(err)
+			}
+			if queries != 2 {
+				t.Fatalf("full task comparisons=%d, want2", queries)
+			}
+			assertAutostartCLIOriginals(t, files, false)
+		})
+	}
+}

@@ -13,6 +13,7 @@ import (
 
 	"mcp-local-hub/internal/api"
 	"mcp-local-hub/internal/autostart"
+	"mcp-local-hub/internal/binaryadmission"
 	"mcp-local-hub/internal/gui"
 	"mcp-local-hub/internal/scheduler"
 )
@@ -166,6 +167,62 @@ func TestEnsureAlive_StandaloneRecoveryRequiresPositiveAuthority(t *testing.T) {
 			}
 			if tc.authority != "" {
 				assertSupervisorEventBody(t, stateDir, "liveness-relaunched-supervisor-under-gui", `"recovery_authority":"`+tc.authority+`"`)
+			}
+		})
+	}
+}
+
+func TestEnsureAliveRootPreservesTaskObservationInput(t *testing.T) {
+	for _, invalid := range []bool{false, true} {
+		name := "valid"
+		if invalid {
+			name = "binding_error"
+		}
+		t.Run(name, func(t *testing.T) {
+			stateDir := ensureAliveTestStateDir(t)
+			previousState := stateDirFunc
+			stateDirFunc = func() (string, error) { return stateDir, nil }
+			t.Cleanup(func() { stateDirFunc = previousState })
+			t.Cleanup(setEnsureAliveGUIRecoveryDependenciesForTest(ensureAliveGUIRecoveryDependencies{restartV3Enabled: func() bool { return false }}))
+			t.Cleanup(setGUIOwnerAliveFnForTest(func() (guiOwnerProbeState, int, int) { return guiOwnerStateUnknown, 0, 0 }))
+			t.Cleanup(setGUIOwnerLockUnheldProbeFnForTest(func() (bool, error) { return true, nil }))
+			binding, err := binaryadmission.NewWindowsCanonicalEntryBuildBindingV1(strings.Repeat("a", 32), strings.Repeat("b", 64), binaryadmission.WindowsCanonicalEntryReverseProjectionV1)
+			if err != nil {
+				t.Fatal(err)
+			}
+			input := windowsCanonicalEntryCommandInput{binding: binding}
+			if invalid {
+				input.bindingErr = errors.New("controlled original root binding refusal")
+			}
+			expected := input
+			command := newRootCmdWithWindowsCanonicalEntryInput(input)
+			input.binding = binaryadmission.WindowsCanonicalEntryBuildBindingV1{}
+			input.bindingErr = errors.New("later caller mutation must not replace captured input")
+			type probeKey struct{}
+			ctx := context.WithValue(t.Context(), probeKey{}, "original root context")
+			command.SetContext(ctx)
+			command.SetArgs([]string{"supervise", "--ensure-alive"})
+			previousVerify := ensureAliveGUIOwnerTaskVerifyFn
+			observations, launches := 0, 0
+			ensureAliveGUIOwnerTaskVerifyFn = func(got context.Context, gotInput windowsCanonicalEntryCommandInput, opts autostart.Options) error {
+				observations++
+				if got.Value(probeKey{}) != ctx.Value(probeKey{}) || gotInput != expected || opts.OwnerMode != autostart.OwnerModeGUI {
+					t.Fatalf("root input/context changed: input=%+v opts=%+v", gotInput, opts)
+				}
+				return gotInput.bindingErr
+			}
+			t.Cleanup(func() { ensureAliveGUIOwnerTaskVerifyFn = previousVerify })
+			t.Cleanup(setStandaloneRelaunchFnForTest(func() error { launches++; return nil }))
+			t.Cleanup(setLivenessRelaunchFnForTest(func() error { t.Fatal("binding probe fired a Task"); return nil }))
+			if err := command.Execute(); err != nil {
+				t.Fatal(err)
+			}
+			wantLaunch := 1
+			if invalid {
+				wantLaunch = 0
+			}
+			if observations != 1 || launches != wantLaunch {
+				t.Fatalf("root observation/launch=%d/%d, want1/%d", observations, launches, wantLaunch)
 			}
 		})
 	}

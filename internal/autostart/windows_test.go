@@ -972,6 +972,8 @@ func TestVerifyExistingWindowsGUIAutostartIsReadOnly(t *testing.T) {
 		{name: "running", opts: opts, xml: canonical, status: scheduler.TaskStatus{RuntimeState: scheduler.TaskRuntimeRunning}, wantOK: true},
 		{name: "queued", opts: opts, xml: canonical, status: scheduler.TaskStatus{RuntimeState: scheduler.TaskRuntimeQueued}, wantOK: true},
 		{name: "strict", opts: Options{MCPHubPath: opts.MCPHubPath, StrictMode: true}, xml: buildEnabledAutostartXML(t, opts.MCPHubPath, "gui --no-browser --strict-mode"), status: scheduler.TaskStatus{RuntimeState: scheduler.TaskRuntimeReady}, wantOK: true},
+		{name: "qualified_product", opts: Options{MCPHubPath: "D:\\fixture\\mcphub-product\\mcphub.exe", OwnerMode: OwnerModeGUI}, xml: buildEnabledAutostartXML(t, "D:\\fixture\\mcphub-product\\mcphub.exe", "gui --no-browser"), status: scheduler.TaskStatus{RuntimeState: scheduler.TaskRuntimeReady}, wantOK: true},
+		{name: "qualified_product_strict", opts: Options{MCPHubPath: "D:\\fixture\\mcphub-product\\mcphub.exe", OwnerMode: OwnerModeGUI, StrictMode: true}, xml: buildEnabledAutostartXML(t, "D:\\fixture\\mcphub-product\\mcphub.exe", "gui --no-browser --strict-mode"), status: scheduler.TaskStatus{RuntimeState: scheduler.TaskRuntimeReady}, wantOK: true},
 		{name: "absent", opts: opts, exportErr: scheduler.ErrTaskNotFound, want: scheduler.ErrTaskNotFound},
 		{name: "xml_error", opts: opts, exportErr: observationFailure, want: observationFailure},
 		{name: "empty_xml", opts: opts, want: scheduler.ErrTaskCorrupt},
