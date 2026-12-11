@@ -348,9 +348,6 @@ func breakQualifiedUpgradeAfterMove(t *testing.T, state, entry string) {
 	if fixture.current == nil || currentColdMoveProducer == nil || fixture.Input.SourceEpoch != currentColdMoveProducer.SourceEpoch {
 		t.Fatal("current native Product and command must share the issued source epoch")
 	}
-	if err := api.WriteStateFileAtomic(api.SettingsPath(), map[string]string{api.GUIRunDesiredKey: api.GUIRunStopped, api.GUIStopCauseKey: "cli-quit"}); err != nil {
-		t.Fatal(err)
-	}
 	if err := api.WriteSupervisorIntent(filepath.Join(state, "supervisor-intent.json"), &api.SupervisorIntentFile{Version: 1, Daemons: []api.SupervisorDaemon{}}); err != nil {
 		t.Fatal(err)
 	}
@@ -375,6 +372,9 @@ func breakQualifiedUpgradeAfterMove(t *testing.T, state, entry string) {
 	}
 	guiReleased = true
 	if err := guiOwner.ReleaseErr(); err != nil {
+		t.Fatal(err)
+	}
+	if err := api.WriteStateFileAtomic(api.SettingsPath(), map[string]string{api.GUIRunDesiredKey: api.GUIRunStopped, api.GUIStopCauseKey: "cli-quit"}); err != nil {
 		t.Fatal(err)
 	}
 	txn, _ := newStagedQualifiedUpgradeTxn(t, t.Context(), fixture, state, entry, "different-identity")
