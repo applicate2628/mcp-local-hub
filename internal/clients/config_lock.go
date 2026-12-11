@@ -471,6 +471,9 @@ type ConditionalEntryMutationRequest struct {
 	// RemovalSourceToken opts explicit removal into the physical compare/splice
 	// owner. It grants no historical restore or stdio cleanup capability.
 	RemovalSourceToken string
+	// EnableDisabledCodex requests activation of the captured ordinary global
+	// Codex entry together with its Add. Other adds retain the native policy.
+	EnableDisabledCodex bool
 }
 
 // EntryMutationDependency is one additional live-entry predicate that must
@@ -602,6 +605,15 @@ func (l *lockingClient) ConditionalEntryGroupMutation(req ConditionalEntryGroupM
 }
 
 func (l *lockingClient) conditionalEntryMutationLocked(req ConditionalEntryGroupMutationRequest) (observed ConditionalEntryGroupMutationObserved) {
+	var enableCodex *codexCLI
+	if req.EnableDisabledCodex {
+		var projectBound bool
+		enableCodex, projectBound = l.projectCodex()
+		if enableCodex == nil || projectBound || req.Operation != EntryMutationAdd {
+			observed.PreparationErr = errors.New("conditional entry mutation: activation requires an ordinary global Codex add")
+			return observed
+		}
+	}
 	physicalRemoval := req.Operation == EntryMutationRemove && req.RemovalSourceToken != ""
 	if req.Context != nil && req.ConfigWriter == nil && !physicalRemoval {
 		observed.PreparationErr = errors.New("conditional entry mutation: bounded lock requires scoped writer")
@@ -667,7 +679,7 @@ func (l *lockingClient) conditionalEntryMutationLocked(req ConditionalEntryGroup
 			observed.ObservationErr = readErr
 			return nil
 		}
-		if !req.ExpectedLive(before) {
+		if !req.ExpectedLive(before) || (enableCodex != nil && (before == nil || !before.Disabled)) {
 			observed.PreconditionConflict = true
 			observed.PreparationErr = ErrEntryMutationPreconditionConflict
 			observed.ConflictScope = "target"
@@ -742,7 +754,11 @@ func (l *lockingClient) conditionalEntryMutationLocked(req ConditionalEntryGroup
 		observed.Invoked = true
 		switch req.Operation {
 		case EntryMutationAdd:
-			observed.MutationErr = AddEntryWithConfigWriter(l.Client, req.Entry, req.ConfigWriter)
+			if enableCodex != nil {
+				observed.MutationErr = enableCodex.addEntryWithConfigWriter(req.Entry, req.ConfigWriter, before)
+			} else {
+				observed.MutationErr = AddEntryWithConfigWriter(l.Client, req.Entry, req.ConfigWriter)
+			}
 		case EntryMutationRemove:
 			if physicalRemoval {
 				data, err := l.readConfigBytesForLockedOperation()
