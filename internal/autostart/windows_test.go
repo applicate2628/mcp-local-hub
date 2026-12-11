@@ -762,19 +762,22 @@ func TestVerifyExistingWindowsGUIAutostartIsReadOnly(t *testing.T) {
 		status               scheduler.TaskStatus
 		want                 error
 		wantOK               bool
+		wantMismatch         bool
 	}{
 		{name: "ready", opts: opts, xml: canonical, status: scheduler.TaskStatus{RuntimeState: scheduler.TaskRuntimeReady}, wantOK: true},
 		{name: "running", opts: opts, xml: canonical, status: scheduler.TaskStatus{RuntimeState: scheduler.TaskRuntimeRunning}, wantOK: true},
 		{name: "queued", opts: opts, xml: canonical, status: scheduler.TaskStatus{RuntimeState: scheduler.TaskRuntimeQueued}, wantOK: true},
 		{name: "strict", opts: Options{MCPHubPath: opts.MCPHubPath, StrictMode: true}, xml: buildEnabledAutostartXML(t, opts.MCPHubPath, "gui --no-browser --strict-mode"), status: scheduler.TaskStatus{RuntimeState: scheduler.TaskRuntimeReady}, wantOK: true},
+		{name: "qualified_product", opts: Options{MCPHubPath: "D:\\fixture\\mcphub-product\\mcphub.exe", OwnerMode: OwnerModeGUI}, xml: buildEnabledAutostartXML(t, "D:\\fixture\\mcphub-product\\mcphub.exe", "gui --no-browser"), status: scheduler.TaskStatus{RuntimeState: scheduler.TaskRuntimeReady}, wantOK: true},
+		{name: "qualified_product_strict", opts: Options{MCPHubPath: "D:\\fixture\\mcphub-product\\mcphub.exe", OwnerMode: OwnerModeGUI, StrictMode: true}, xml: buildEnabledAutostartXML(t, "D:\\fixture\\mcphub-product\\mcphub.exe", "gui --no-browser --strict-mode"), status: scheduler.TaskStatus{RuntimeState: scheduler.TaskRuntimeReady}, wantOK: true},
 		{name: "absent", opts: opts, exportErr: scheduler.ErrTaskNotFound, want: scheduler.ErrTaskNotFound},
 		{name: "xml_error", opts: opts, exportErr: observationFailure, want: observationFailure},
 		{name: "empty_xml", opts: opts, want: scheduler.ErrTaskCorrupt},
 		{name: "incomplete_xml", opts: opts, xml: buildMatchingXML(opts.MCPHubPath, false), want: scheduler.ErrTaskCorrupt},
-		{name: "wrong_command", opts: opts, xml: buildEnabledAutostartXML(t, "different-mcphub.exe", "gui --no-browser")},
-		{name: "wrong_owner", opts: opts, xml: buildEnabledAutostartXML(t, opts.MCPHubPath, "supervise")},
-		{name: "strict_drift", opts: Options{MCPHubPath: opts.MCPHubPath, StrictMode: true}, xml: canonical},
-		{name: "xml_disabled", opts: opts, xml: disabled},
+		{name: "wrong_command", opts: opts, xml: buildEnabledAutostartXML(t, "different-mcphub.exe", "gui --no-browser"), wantMismatch: true},
+		{name: "wrong_owner", opts: opts, xml: buildEnabledAutostartXML(t, opts.MCPHubPath, "supervise"), wantMismatch: true},
+		{name: "strict_drift", opts: Options{MCPHubPath: opts.MCPHubPath, StrictMode: true}, xml: canonical, wantMismatch: true},
+		{name: "xml_disabled", opts: opts, xml: disabled, wantMismatch: true},
 		{name: "runtime_disabled", opts: opts, xml: canonical, status: scheduler.TaskStatus{RuntimeState: scheduler.TaskRuntimeDisabled}},
 		{name: "display_disabled", opts: opts, xml: canonical, status: scheduler.TaskStatus{RuntimeState: scheduler.TaskRuntimeReady, State: "Disabled"}},
 		{name: "runtime_unknown", opts: opts, xml: canonical, status: scheduler.TaskStatus{RuntimeState: scheduler.TaskRuntimeUnknown, State: "Ready"}},
@@ -787,11 +790,49 @@ func TestVerifyExistingWindowsGUIAutostartIsReadOnly(t *testing.T) {
 			if (err == nil) != tc.wantOK || (tc.want != nil && !errors.Is(err, tc.want)) {
 				t.Fatalf("error=%v, wantOK=%t wantCause=%v", err, tc.wantOK, tc.want)
 			}
+			if (err == ErrWindowsGUIAutostartDefinitionMismatch) != tc.wantMismatch {
+				t.Fatalf("readonly mismatch classification=%v, wantMismatch=%t", err, tc.wantMismatch)
+			}
 			if len(f.createCalls) != 0 || len(f.deleteCalls) != 0 || len(f.exportCalls) != 1 || !bytes.Equal(f.xmlReturn, tc.xml) {
 				t.Fatalf("observation mutated Task or read unexpected scope: %#v", f)
 			}
 			if tc.wantOK && len(f.statusCalls) != 1 {
 				t.Fatalf("positive observation lacked runtime state: %#v", f)
+			}
+		})
+	}
+
+	for _, tc := range []struct {
+		name     string
+		disabled bool
+	}{
+		{name: "product_projection_mismatch_then_full_match"},
+		{name: "disabled_product_projection_stays_refused", disabled: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			product := "D:\\fixture\\mcphub-product\\mcphub.exe"
+			raw := buildEnabledAutostartXML(t, product, "gui --no-browser")
+			if tc.disabled {
+				raw = []byte(strings.Replace(string(raw), "<Settings>", "<Settings><Enabled>false</Enabled>", 1))
+			}
+			f := &fakeScheduler{xmlReturn: bytes.Clone(raw), statusReturn: scheduler.TaskStatus{RuntimeState: scheduler.TaskRuntimeReady}}
+			withFakeScheduler(t, f)
+			// This is the exact direct-equality predicate used by the CLI.
+			if err := VerifyExistingWindowsGUIAutostart(opts); err != ErrWindowsGUIAutostartDefinitionMismatch {
+				t.Fatalf("canonical full mismatch did not emit the fallback discriminator: %v", err)
+			}
+			productOpts := opts
+			productOpts.MCPHubPath = product
+			err := VerifyExistingWindowsGUIAutostart(productOpts)
+			if tc.disabled {
+				if err != ErrWindowsGUIAutostartDefinitionMismatch || len(f.statusCalls) != 0 {
+					t.Fatalf("disabled Product definition was admitted: err=%v status=%v", err, f.statusCalls)
+				}
+			} else if err != nil || len(f.statusCalls) != 1 {
+				t.Fatalf("matching Product observation failed: err=%v status=%v", err, f.statusCalls)
+			}
+			if len(f.exportCalls) != 2 || len(f.createCalls) != 0 || len(f.deleteCalls) != 0 || !bytes.Equal(f.xmlReturn, raw) {
+				t.Fatalf("two read-only comparisons mutated or lost the observed XML: %#v", f)
 			}
 		})
 	}

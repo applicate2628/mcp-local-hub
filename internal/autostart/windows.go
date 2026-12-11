@@ -142,6 +142,11 @@ func (w *windowsBackend) Enable(opts Options) error {
 	return nil
 }
 
+// ErrWindowsGUIAutostartDefinitionMismatch identifies only a successful full
+// definition comparison that did not match. It is a read-only observation,
+// never authority to replace, enable, or run a Task. Other errors stay distinct.
+var ErrWindowsGUIAutostartDefinitionMismatch = errors.New("existing GUI autostart definition does not match")
+
 // VerifyExistingWindowsGUIAutostart observes one enabled, fully matching GUI
 // autostart registration. It never creates, repairs, runs, or removes a Task.
 // Success is a current observation, not custody over a later registration.
@@ -195,7 +200,7 @@ func checkExistingWindowsAutostart(sched scheduler.Scheduler, observed []byte, s
 		return fmt.Errorf("compare existing autostart definition: %w", err)
 	}
 	if !match {
-		return errors.New("existing GUI autostart definition does not match")
+		return ErrWindowsGUIAutostartDefinitionMismatch
 	}
 	status, err := sched.Status(WindowsTaskName)
 	if err != nil {

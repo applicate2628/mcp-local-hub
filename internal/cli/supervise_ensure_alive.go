@@ -161,7 +161,9 @@ var ensureAliveGUIOwnerTaskVerifyFn = verifyEnsureAliveGUIOwnerTask
 
 func setEnsureAliveGUIOwnerTaskVerifyForTest(fn func(autostart.Options) error) func() {
 	previous := ensureAliveGUIOwnerTaskVerifyFn
-	ensureAliveGUIOwnerTaskVerifyFn = fn
+	ensureAliveGUIOwnerTaskVerifyFn = func(_ context.Context, _ windowsCanonicalEntryCommandInput, opts autostart.Options) error {
+		return fn(opts)
+	}
 	return func() { ensureAliveGUIOwnerTaskVerifyFn = previous }
 }
 
@@ -1701,7 +1703,7 @@ func probeGUIServingWithinTimeout(port int) bool {
 
 // admitEnsureAliveStandaloneRelaunch keeps manual GUI recovery independent of
 // logon policy. Unknown state needs separate positive evidence on Windows.
-func admitEnsureAliveStandaloneRelaunch(stateDir string, guiState guiOwnerProbeState, allowGUIHolderProbe bool) (string, error) {
+func admitEnsureAliveStandaloneRelaunch(ctx context.Context, input windowsCanonicalEntryCommandInput, stateDir string, guiState guiOwnerProbeState, allowGUIHolderProbe bool) (string, error) {
 	a := api.NewAPI()
 	if guiState == guiOwnerStateAlive {
 		return "live_gui", a.AdmitGUIAutomaticStart(standaloneRelaunchFn)
@@ -1733,7 +1735,7 @@ func admitEnsureAliveStandaloneRelaunch(stateDir string, guiState guiOwnerProbeS
 			}
 			opts.StrictMode = intent.StrictMode
 		}
-		if err := ensureAliveGUIOwnerTaskVerifyFn(opts); err != nil {
+		if err := ensureAliveGUIOwnerTaskVerifyFn(ctx, input, opts); err != nil {
 			return errors.Join(lockErr, fmt.Errorf("verify GUI autostart authority: %w", err))
 		}
 		authority = "verified_autorun_task"
@@ -1756,10 +1758,10 @@ func admitEnsureAliveStandaloneRelaunch(stateDir string, guiState guiOwnerProbeS
 // supervisor-events.log (Task Scheduler discards stdout). Returns nil on EVERY
 // branch — this is a best-effort recovery tick (exit 0), not a gate.
 func runEnsureAlive(stateDir string, out io.Writer) error {
-	return runEnsureAliveContext(context.Background(), stateDir, out)
+	return runEnsureAliveContext(context.Background(), stateDir, out, windowsCanonicalEntryCommandInput{})
 }
 
-func runEnsureAliveContext(ctx context.Context, stateDir string, out io.Writer) error {
+func runEnsureAliveContext(ctx context.Context, stateDir string, out io.Writer, input windowsCanonicalEntryCommandInput) error {
 	fence, acquired, fenceErr := api.TryAcquireUpgradeFence(ctx, stateDir)
 	if fenceErr != nil {
 		fmt.Fprintf(out, "ensure-alive: liveness-upgrade-fence-unverifiable; no action: %v\n", fenceErr)
@@ -1930,7 +1932,7 @@ func runEnsureAliveContext(ctx context.Context, stateDir string, out io.Writer) 
 		// task's StopExisting policy. A direct standalone `mcphub
 		// supervise` spawn takes the singleton flock (idempotent against a
 		// racing duplicate) and the GUI's poller reconnects to it via IPC.
-		authority, relaunchErr := admitEnsureAliveStandaloneRelaunch(stateDir, guiState, allowGUIOwnerRelaunch)
+		authority, relaunchErr := admitEnsureAliveStandaloneRelaunch(ctx, input, stateDir, guiState, allowGUIOwnerRelaunch)
 		if relaunchErr != nil {
 			status := "FAILED (will retry next tick)"
 			message := "supervisor down; standalone recovery admission or launch failed; will retry next tick"
@@ -2011,7 +2013,7 @@ func runEnsureAliveContext(ctx context.Context, stateDir string, out io.Writer) 
 // `test_state_path_env` build-tag gate), so calling it directly here would
 // resolve a DIFFERENT dir than the supervisor's actual lock under any
 // override — the lone divergence this fix removes.
-func runEnsureAliveFromState(ctx context.Context) error {
+func runEnsureAliveFromState(ctx context.Context, input windowsCanonicalEntryCommandInput) error {
 	stateDir, err := stateDirFunc()
 	if err != nil {
 		// Cannot resolve the state dir → cannot probe. Fail closed (no
@@ -2023,5 +2025,5 @@ func runEnsureAliveFromState(ctx context.Context) error {
 		fmt.Fprintf(os.Stderr, "ensure-alive: resolve state dir failed; no action: %v\n", err)
 		return nil
 	}
-	return runEnsureAliveContext(ctx, stateDir, os.Stdout)
+	return runEnsureAliveContext(ctx, stateDir, os.Stdout, input)
 }
