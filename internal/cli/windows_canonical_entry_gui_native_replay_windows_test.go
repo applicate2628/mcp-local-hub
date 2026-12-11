@@ -332,8 +332,8 @@ func TestCanonicalGUIRuntimeRecoveryNativeIndependentReplay(t *testing.T) {
 		proofCtx, proofCancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer proofCancel()
 		_, err := deps.validateUpgradeSupervisorIdentity(proofCtx, txn.Opts.ProductPath, UpgradeCandidateV1{SHA256: artifact.SHA256}, owner)
-		if err == nil || !strings.Contains(err.Error(), "validate original supervisor runtime") || !strings.Contains(err.Error(), "closed") {
-			t.Fatalf("closed original retained runtime authority: %v", err)
+		if err == nil || !strings.Contains(err.Error(), "validate original supervisor runtime") || !strings.Contains(err.Error(), "original member owner is not ready/open") {
+			t.Fatalf("closed original did not refuse its native runtime proof: %v", err)
 		}
 	})
 }

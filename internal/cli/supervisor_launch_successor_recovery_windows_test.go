@@ -21,6 +21,7 @@ import (
 	"mcp-local-hub/internal/api"
 	"mcp-local-hub/internal/api/apitest"
 	"mcp-local-hub/internal/binaryadmission"
+	"mcp-local-hub/internal/gui"
 	"mcp-local-hub/internal/process"
 )
 
@@ -163,6 +164,13 @@ func TestCanonicalSuccessorColdRecoveryAfterUnrecordedMove(t *testing.T) {
 	}
 	t.Logf("original PID=%d birth=%d exit=%d membersExited=%t active=%d handlesClosed=%t stdout=%d/EOF/%s stderr=%d/EOF/%s", child.PID, native.RootIdentity.NativeBirthFILETIME, native.RootExitCode, native.MembersExited, native.FinalActive, native.HandlesClosed, streams.Stdout.Bytes, v2TxnFixtureDigest(stdout), streams.Stderr.Bytes, v2TxnFixtureDigest(stderr))
 	state, entry := setCanonicalColdFixtureNamespace(t, filepath.Join(root, "case-"+request.Nonce[:12]))
+	guiOwner, err := gui.ReadGUIOwnerRecord(filepath.Join(state, gui.PidportFileLeaf))
+	if err != nil {
+		t.Fatal("read the original producer's terminal GUI record", err)
+	}
+	if _, terminal, err := guiOwner.ReservationEndpoint(); err != nil || !terminal || guiOwner.PID != child.PID || !guiOwner.StartTime.Equal(child.StartedAt) {
+		t.Fatal("terminal GUI record differs from the settled native producer", err)
+	}
 	journalPath := filepath.Join(state, WindowsProductRecoveryFileLeafV3)
 	raw := mustReadFile(t, journalPath)
 	j, err := decodeWindowsProductRecoveryJournalV3(raw)
@@ -344,6 +352,29 @@ func breakQualifiedUpgradeAfterMove(t *testing.T, state, entry string) {
 		t.Fatal(err)
 	}
 	if err := api.WriteSupervisorIntent(filepath.Join(state, "supervisor-intent.json"), &api.SupervisorIntentFile{Version: 1, Daemons: []api.SupervisorDaemon{}}); err != nil {
+		t.Fatal(err)
+	}
+	guiOwner, err := gui.AcquireSingleInstanceAt(filepath.Join(state, gui.PidportFileLeaf), 9125)
+	if err != nil {
+		t.Fatal(err)
+	}
+	guiReleased := false
+	t.Cleanup(func() {
+		if !guiReleased {
+			if err := guiOwner.ReleaseErr(); err != nil {
+				t.Error(err)
+			}
+		}
+	})
+	lifecycle := guiOwner.OwnerLifecycle()
+	if lifecycle == nil {
+		t.Fatal("original GUI acquisition did not retain its lifecycle")
+	}
+	if err := lifecycle.TerminalSettle(); err != nil {
+		t.Fatal(err)
+	}
+	guiReleased = true
+	if err := guiOwner.ReleaseErr(); err != nil {
 		t.Fatal(err)
 	}
 	txn, _ := newStagedQualifiedUpgradeTxn(t, t.Context(), fixture, state, entry, "different-identity")
