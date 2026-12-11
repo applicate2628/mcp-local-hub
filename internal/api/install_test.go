@@ -329,7 +329,10 @@ func TestInstallPruneReleaseFailureIsPostCommitWarning(t *testing.T) {
 	fake.runHook = func(name string) { events = append(events, "run:"+name) }
 	installFakeScheduler(t, fake)
 	previousPrune := pruneBackupsForBackupPath
-	pruneBackupsForBackupPath = func(string, int) error {
+	pruneBackupsForBackupPath = func(backup string, keepN int, promised ...string) error {
+		if keepN != 1 || len(promised) != 1 || promised[0] != backup || backup == "" {
+			t.Fatalf("post-commit prune received backup %q, keep %d, promises %q", backup, keepN, promised)
+		}
 		if len(fake.createdSpecs) != 1 {
 			t.Fatalf("prune warning observed before exactly one planned task was created: %+v", fake.createdSpecs)
 		}
@@ -391,7 +394,7 @@ func TestInstallAppliedReleaseUnconfirmedForwardCommitsIntent(t *testing.T) {
 	installFakeScheduler(t, fake)
 	previousPrune := pruneBackupsForBackupPath
 	pruneCalls := 0
-	pruneBackupsForBackupPath = func(string, int) error {
+	pruneBackupsForBackupPath = func(string, int, ...string) error {
 		pruneCalls++
 		return nil
 	}
