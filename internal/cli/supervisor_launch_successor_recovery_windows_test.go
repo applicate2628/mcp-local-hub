@@ -27,6 +27,7 @@ import (
 
 const coldMoveTestName = "TestCanonicalSuccessorColdRecoveryAfterUnrecordedMove"
 const coldMoveProducerArg = "--canonical-unrecorded-move-producer"
+const coldMoveCutExitCode = 86
 
 type canonicalColdMoveRequest struct {
 	Nonce, ProductSHA256, SourceEpoch, TestTimeout string
@@ -80,9 +81,9 @@ func receiveCanonicalColdMoveProducer(dispatch cliTestHelperDispatch) (bool, err
 	return true, nil
 }
 
-// An original process moves the prior identity and deliberately fails the
-// following journal write. The parent reopens the physical objects from the
-// surviving intent only after the producer's process and handles have exited.
+// An original process enters the ordinary transaction, moves the prior identity,
+// and deliberately exits before the following journal write. The parent reopens
+// the physical objects only after the producer's process and handles have exited.
 func TestCanonicalSuccessorColdRecoveryAfterUnrecordedMove(t *testing.T) {
 	command := loadWindowsCanonicalEntryFixture(t, "MCPHUB_CANONICAL_ENTRY_FIXTURE_REQUIRED")
 	if command.current == nil {
@@ -112,7 +113,6 @@ func TestCanonicalSuccessorColdRecoveryAfterUnrecordedMove(t *testing.T) {
 			t.Fatal(err)
 		}
 		state, entry := setCanonicalColdFixtureNamespace(t, apitest.HardenedDir(t, caseRoot))
-		breakQualifiedUpgradeAfterMove(t, state, entry)
 		identity, err := process.LookupPIDHandleIdentity(os.Getpid())
 		if err != nil {
 			t.Fatal(err)
@@ -120,7 +120,8 @@ func TestCanonicalSuccessorColdRecoveryAfterUnrecordedMove(t *testing.T) {
 		if err := writeMigrateIntegrationJSON(filepath.Join(dir, "result-"+request.Nonce+".json"), identity); err != nil {
 			t.Fatal(err)
 		}
-		return
+		breakQualifiedUpgradeAfterMove(t, state, entry)
+		t.Fatal("original producer returned without the controlled post-move exit")
 	}
 	root := apitest.HardenedTempDir(t)
 	deadline, ok := t.Deadline()
@@ -155,7 +156,14 @@ func TestCanonicalSuccessorColdRecoveryAfterUnrecordedMove(t *testing.T) {
 	receipt, stdout, stderr, err := runCanonicalColdOriginal(t, ctx, deadline, cmd)
 	native := receipt.NativeSettlement.Snapshot()
 	streams := receipt.IOSettlement
-	if err != nil || !migrateIntegrationOriginalSucceeded(receipt) || !bytes.Contains(stdout, []byte("withheld the native move result")) {
+	var cut *process.ContainedRunError
+	if !errors.As(err, &cut) || cut.Stage != process.ContainedStageExit || cut.ExitCode == nil || *cut.ExitCode != coldMoveCutExitCode ||
+		cut.Cause == nil || cut.CleanupCause != nil || receipt.Stage != process.ContainedStageExit ||
+		!receipt.StartAttempted || !receipt.RootIdentity.Known || !receipt.RootWaitKnown || receipt.RootExitCode != coldMoveCutExitCode ||
+		receipt.RootExitError != nil || receipt.CleanupError != nil || !errors.Is(receipt.PrimaryError, cut.Cause) ||
+		!native.RootIdentity.Known || native.RootIdentity.NativeBirthFILETIME == 0 || native.NoChildKnown ||
+		!native.RootWaitKnown || native.RootExitCode != coldMoveCutExitCode || native.TerminalAction != "not_requested" ||
+		!bytes.Contains(stdout, []byte("withheld the native move result")) {
 		t.Fatalf("original producer: native=%+v IO=%+v stdout=%q stderr=%q: %v", native, streams, stdout, stderr, err)
 	}
 	var child process.PIDHandleIdentity
@@ -176,6 +184,11 @@ func TestCanonicalSuccessorColdRecoveryAfterUnrecordedMove(t *testing.T) {
 	j, err := decodeWindowsProductRecoveryJournalV3(raw)
 	if err != nil || j.EntryBundle == nil || j.EntryBundle.Bundle.Retained == nil || len(j.EntryBundle.Moves) != 1 {
 		t.Fatal("cold original did not retain the selective plan and one move intent", err)
+	}
+	if j.Quiescence == nil || j.QuiescenceReceiptSHA256 == "" || j.PriorFleetReaped ||
+		j.Quiescence.Supervisor.State != windowsProductSupervisorKnownAbsent ||
+		j.Quiescence.GUIOwner != windowsProductGUIOwnerConfirmedAbsent || !j.Quiescence.SupervisorLockReleased {
+		t.Fatal("cold original moved without its observed quiescence receipt")
 	}
 	m := j.EntryBundle.Moves[0]
 	row := currentEntryMember(j.EntryBundle, m.Member)
@@ -378,7 +391,16 @@ func breakQualifiedUpgradeAfterMove(t *testing.T, state, entry string) {
 		t.Fatal(err)
 	}
 	txn, _ := newStagedQualifiedUpgradeTxn(t, t.Context(), fixture, state, entry, "different-identity")
-	cut := errors.New("withheld the native move result")
+	preflight, err := inspectWindowsProductPreflight(txn)
+	if err != nil {
+		t.Fatal("inspect the actual staged and prior members", err)
+	}
+	observation, err := observeWindowsProductPairQuiescence(t.Context(), state, txn.Opts.ProductPath, txn.Opts.FrozenPorts)
+	if err != nil || observation.Supervisor.State != windowsProductSupervisorKnownAbsent {
+		t.Fatal("observe the private cold fixture's quiescence", err)
+	}
+	txn.Opts.PreSettlement = &observation
+	txn.Opts.ReplacementAuthority.Disposition = preflight.Disposition
 	txn.Opts.Deps.WriteRecoveryJournal = func(name string, data []byte) error {
 		j, err := decodeWindowsProductRecoveryJournalV3(data)
 		if err != nil {
@@ -387,7 +409,8 @@ func breakQualifiedUpgradeAfterMove(t *testing.T, state, entry string) {
 		if j.EntryBundle != nil && len(j.EntryBundle.Moves) == 1 {
 			m := j.EntryBundle.Moves[0]
 			if m.Prior && m.Applied && m.Readback && m.NativeStatusKnown {
-				return cut
+				t.Log("withheld the native move result")
+				os.Exit(coldMoveCutExitCode)
 			}
 		}
 		return api.WriteStateFileBytesAtomic(name, data)
@@ -395,8 +418,11 @@ func breakQualifiedUpgradeAfterMove(t *testing.T, state, entry string) {
 	if err := txn.Prepare(); err != nil {
 		t.Fatal(err)
 	}
-	if err := txn.promoteCurrentEntryBundle(t.Context()); !errors.Is(err, cut) {
-		t.Fatal("did not interrupt after the real move", err)
+	receipt, err := mintWindowsProductQuiescenceReceipt(txn.Opts.ProductPath, txn.Opts.LegacyWindowlessPath, preflight, observation, nil)
+	if err != nil {
+		t.Fatal("bind the actual quiescence observation", err)
 	}
-	t.Log(cut)
+	txn.Opts.ReplacementAuthority.Quiescence = &receipt
+	_, err = txn.Run(t.Context())
+	t.Fatal("ordinary transaction did not reach the controlled post-move exit", err)
 }

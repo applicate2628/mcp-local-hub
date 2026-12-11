@@ -2453,8 +2453,11 @@ func validateWindowsProductRecoveryJournalV3(j windowsProductRecoveryJournalV3) 
 			return fmt.Errorf("invalid V3 pre-settlement observation: %w", err)
 		}
 		if j.Quiescence == nil {
+			// Preparation may abort before quiescence. A completed inverse can
+			// settle that initial form without granting forward authority or
+			// claiming that the prior fleet was reaped.
 			if (j.Phase != WindowsProductRecoveryPrepared && j.Phase != WindowsProductRecoveryGUIOwnedStopPending &&
-				!(guiOwned && j.Phase == WindowsProductRecoverySettledRollback)) || j.PriorFleetReaped || j.QuiescenceReceiptSHA256 != "" {
+				j.Phase != WindowsProductRecoverySettledRollback) || j.PriorFleetReaped || j.QuiescenceReceiptSHA256 != "" {
 				return errors.New("invalid initial prepared V3 recovery form")
 			}
 			return nil
