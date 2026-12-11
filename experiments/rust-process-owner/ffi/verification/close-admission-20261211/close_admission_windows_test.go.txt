@@ -1,0 +1,85 @@
+//go:build windows && amd64 && cgo && ffi_loader_faults
+
+package caller
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"syscall"
+	"testing"
+)
+
+// This test uses the GO01 verification overlay. Only the armed FreeLibrary
+// failure is synthetic. Recovery must release the original real reference.
+func TestLibraryCloseFailureRefusesConstructorsAndKeepsRetry(t *testing.T) {
+	for _, code := range []uint32{5, 0} {
+		t.Run(fmt.Sprintf("code%d", code), func(t *testing.T) {
+			path := os.Getenv("MCPHUB_RX02_FFI_DLL")
+			assertNotMapped(t, path)
+			lib, _, _, closeLibrary := setupWithClose(t)
+			original := lib.raw
+			go01ArmFreeFailure(code)
+			closeErr := closeLibrary()
+
+			// If a regression prevents recovery through the error, this fixture
+			// still owns the reference and must release it before the next case.
+			t.Cleanup(func() {
+				if lib.raw == nil {
+					return
+				}
+				if !loaderMapped(t, path) {
+					t.Error("retained library points at an unmapped module")
+					return
+				}
+				if err := closeLibrary(); err != nil {
+					t.Errorf("fixture emergency close: %v", err)
+					return
+				}
+				if go01FreeCalls() != 2 || !go01ReleasedFailedReference() {
+					t.Error("fixture emergency close did not release the original reference exactly once")
+					return
+				}
+				assertNotMapped(t, path)
+				t.Logf("EMERGENCY_REFERENCE_RELEASED code=%d", code)
+			})
+
+			if closeErr == nil || !errors.Is(closeErr, syscall.Errno(code)) ||
+				original == nil || lib.raw != original || go01FreeCalls() != 1 ||
+				!go01SameFailedReference(lib) || !loaderMapped(t, path) {
+				t.Fatalf("native failure failed to retain the original reference, code=%d: %v", code, closeErr)
+			}
+			primary := errors.New("primary operation failure")
+			joined := errors.Join(primary, closeErr)
+			if !errors.Is(joined, primary) || !errors.Is(joined, syscall.Errno(code)) {
+				t.Fatalf("joined error lost a cause, code=%d: %v", code, joined)
+			}
+			var retry interface{ RetryLibraryClose() error }
+			if !errors.As(joined, &retry) {
+				t.Fatalf("RETRY_CAPABILITY_MISSING code=%d", code)
+			}
+			if go01FreeCalls() != 1 || !go01SameFailedReference(lib) {
+				t.Fatal("error inspection changed the pending native reference")
+			}
+			go01RejectConstructors(t, lib)
+			if lib.raw != original || lib.live != 0 || go01FreeCalls() != 1 ||
+				!go01SameFailedReference(lib) {
+				t.Fatal("constructor refusal changed retained library custody")
+			}
+			if err := retry.RetryLibraryClose(); err != nil {
+				t.Fatalf("explicit retry: %v", err)
+			}
+			if lib.raw != nil || go01FreeCalls() != 2 || !go01ReleasedFailedReference() {
+				t.Fatal("retry did not release exactly the original native reference")
+			}
+			assertNotMapped(t, path)
+			if err := retry.RetryLibraryClose(); err != nil || go01FreeCalls() != 2 {
+				t.Fatalf("repeated retry dispatched another native unload: %v", err)
+			}
+			if !errors.Is(joined, primary) || !errors.Is(joined, syscall.Errno(code)) {
+				t.Fatalf("recovery changed the recorded causes: %v", joined)
+			}
+			t.Logf("EXPLICIT_RETRY_RELEASED code=%d native_attempts=2 same_reference=true", code)
+		})
+	}
+}

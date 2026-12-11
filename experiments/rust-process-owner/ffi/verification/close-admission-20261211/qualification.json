@@ -1,0 +1,364 @@
+{
+  "baseline_bridge_sha256": "1444d19144584d9aca4a90f2953c0ddd073fc4a44a85ffbe4a3042b9778e63e3",
+  "campaigns": [
+    {
+      "command_receipt_sha256": "39ade7532c4a3beae3d797d880b4b2b80551adb3f1e208b6702c06d4c9b7191b",
+      "controller_seconds": 54.89449739999691,
+      "file": "baseline-receiving.json",
+      "original_tool_session": 57577,
+      "parent_receipt_sha256": "691a06dd335a98550d0b8725c084af105d41474e2e249b65bcf8c36459816cfe",
+      "role": "red",
+      "sha256": "74710d1ba1f808ee68742f07eaa126bce1dd89afd3412a819da8c7b9ec54155b",
+      "status": "EXPECTED_REGRESSION_CONFIRMED"
+    },
+    {
+      "command_receipt_sha256": "2de0e9156691aac911a4b9295f644afb205df02d691bce50b8fd202a8ad4fe2d",
+      "controller_seconds": 8.551005999994231,
+      "file": "candidate-receiving.json",
+      "original_tool_session": 62690,
+      "parent_receipt_sha256": "b94d95e7a1425e20228b3cb08086a463e3459ce7a98a6be2fdae788c244d54ac",
+      "role": "green",
+      "sha256": "9de50fbcc73175245d670e300d63f33207fa4daaaa5c649383a3967fe88170e5",
+      "status": "PASS_CONTROLLED_ADMISSION_AND_RETRY"
+    },
+    {
+      "command_receipt_sha256": "642cb0fa588cfb87331ce898d13ce40aef3e0005c85e1b1f2a468a4357d7232b",
+      "controller_seconds": 36.12854399999924,
+      "file": "siblings-and-ordinary-receiving.json",
+      "original_tool_session": 72848,
+      "parent_receipt_sha256": "e0922619e46370dec019b88e9f3224b06abdae902b8325b3087405e39b489489",
+      "role": "siblings",
+      "sha256": "9093e3607e7f7d8b58ef16e5947144a7dc26e7996bd7c7a7de1453146a99a91d",
+      "status": "PASS_SCOPED_CURRENT_FFI_PACKAGE"
+    }
+  ],
+  "candidate_bridge_sha256": "e23457bdbce688ef680398bcff82c0dbafa5da3eefb70f3a6036096d320c5b99",
+  "component_base": "eb8693bd01b0df766ea0668cd8934517402975a2",
+  "constructor_oracle_sha256": "805ad1e862b20840f8ae2cfce6c6ae1b69b966b32c8ce28389abb37cd0bbc163",
+  "control_template_sha256": "a362c24f3fc4d9243f99a2983b68c9078dc5465257379b20721d84024903368e",
+  "followup_test_selections": [
+    {
+      "failures": 0,
+      "name": "ffi-control-siblings",
+      "race_reports": 0,
+      "root_passes": 2,
+      "roots": [
+        "TestLibraryExplicitCloseFailurePreservesCustody",
+        "TestLibraryRefusalRetainsUnloadFailure"
+      ],
+      "skips": 0,
+      "subtest_passes": 8
+    },
+    {
+      "failures": 0,
+      "name": "ffi-native-owner-siblings",
+      "race_reports": 0,
+      "root_passes": 3,
+      "roots": [
+        "TestClosingPeerLibraryPreservesLiveOwner",
+        "TestForeignReleaseClearsHandleAndDisallowsUse",
+        "TestLoaderSeparateLibrariesKeepIndependentReferences"
+      ],
+      "skips": 0,
+      "subtest_passes": 0
+    },
+    {
+      "failures": 0,
+      "name": "ffi-ordinary-full-package",
+      "race_reports": 0,
+      "root_passes": 57,
+      "roots": [
+        "TestCheckedAdmissionCancellationRejectsBeforeResume",
+        "TestCheckedAdmissionCannotObserveStoppedOrReleasedOwner",
+        "TestCheckedAdmissionDenialPreservesPolicyErrorAndOwner",
+        "TestCheckedAdmissionNilPolicyDoesNotConsumeAdmission",
+        "TestCheckedAdmissionObservesOriginalBeforeChildRuns",
+        "TestCheckedAdmissionPolicyPanicDeniesWithoutCrossingFFI",
+        "TestCheckedAdmissionSerializesPolicyWithOtherOwnerCalls",
+        "TestExplicitEnvironmentBudgetCountsAllTerminators",
+        "TestExplicitEnvironmentConcurrentChildrenStaySeparated",
+        "TestExplicitEnvironmentCopiesValuesWithoutParentInheritance",
+        "TestExplicitEnvironmentDenialRetainsOwnerWithoutEffect",
+        "TestExplicitEnvironmentEmptyRemainsEmptyAndLegacyCompatible",
+        "TestExplicitEnvironmentPreservesNativeFailure",
+        "TestExplicitEnvironmentRejectsInvalidBeforeNativeEffect",
+        "TestFinishContextCanCancelWhileAdmissionPolicyOwnsLock",
+        "TestFinishContextCanceledBeforeObservationHasNoEffect",
+        "TestFinishContextCanceledWaitDoesNotConsumeTerminalResult",
+        "TestFinishContextDeadlineRetainsSuspendedOwner",
+        "TestFinishContextDoesNotWaitOnBusyOwnerAfterCancel",
+        "TestFinishContextNilRejectedWithoutNativeEffect",
+        "TestFinishContextOneObserverCancelDoesNotCancelAnother",
+        "TestFinishContextRootExitDoesNotImplyDescendantSettlement",
+        "TestForeignBudgetsDoNotConsumeAdmission",
+        "TestForeignCallerSerializesConcurrentUse",
+        "TestForeignDeniedAdmissionHasNoEffect",
+        "TestForeignErrorsAreTypedAndNoOwnerEscapes",
+        "TestForeignExplicitContextDoesNotInheritOrMutateParent",
+        "TestForeignLifecycleRetainsOwnerAndCopiesInput",
+        "TestForeignReleaseClearsHandleAndDisallowsUse",
+        "TestForeignRootExitDoesNotReleaseLiveDescendant",
+        "TestIOCancelWaitDoesNotCloseBlockedWriter",
+        "TestIOCanceledObserverCanResumeNormalDrainWithoutStop",
+        "TestIOEndpointOwnerCanInterruptReadWithoutStoppingChild",
+        "TestIONativeSettlementDoesNotDiscardUnreadFinalBytes",
+        "TestIORootExitIsNotOutputEOFWhileDescendantLives",
+        "TestIdentityAdmissionDenialAndPanicRetainOwner",
+        "TestIdentityAdmissionNilPolicyAndReleasedOwner",
+        "TestIdentityAdmissionObservesOriginalFacts",
+        "TestIdentityAdmissionSerializesPolicyAndOwner",
+        "TestIdentityAdmissionStoppedOwnerHasNoObservation",
+        "TestIdentityQueryAfterAdmissionAndDenial",
+        "TestIdentityQueryConcurrentWithAdmission",
+        "TestIdentityQueryPreservesAdmissionAndOwnsCopies",
+        "TestOutcomeAcceptsDefinedStatesWithoutCollapsingCleanup",
+        "TestOutcomeRejectsIncoherentFields",
+        "TestStdioCallerMayCloseSourcesAfterCreate",
+        "TestStdioComposesWithEnvironmentAndCheckedAdmission",
+        "TestStdioCopiesNonInheritableSourcesAndPreservesOwnership",
+        "TestStdioDenialAndNativeFailureKeepSourceFiles",
+        "TestStdioGoPipesCarryBinaryInputAndReachEOF",
+        "TestStdioInheritanceExcludesUnrelatedParentEvent",
+        "TestStdioMissingOrClosedSourceNeverStartsChild",
+        "TestStdioPartialDuplicationReleasesEarlierCopies",
+        "TestStdioPipeEOFHasNoHiddenParentWriter",
+        "TestStdioSharedOutputUsesOneUnderlyingFilePosition",
+        "TestStdioTemporaryCloseFailuresRemainSeparateAndAreNotRetried",
+        "TestTextBoundaryRejectsInvalidUTF8InsteadOfReplacing"
+      ],
+      "skips": 0,
+      "subtest_passes": 86
+    }
+  ],
+  "go": "go1.27.5 windows/amd64",
+  "installed_Product_qualified": false,
+  "native_and_io": "CLOSED",
+  "native_artifacts": [
+    {
+      "bytes": 160256,
+      "filename": "mcphub_owner_ffi_spike.dll",
+      "sha256": "94728e98bb303298c6fe476f6e2ceed34236660db0f9c4ab9f91a40a007f6e5b"
+    },
+    {
+      "bytes": 271872,
+      "filename": "owner_child.exe",
+      "sha256": "ddd93967bc69580807b4aa3c9037c7b5cd18cc33e66f49c2037145006eda48fe"
+    },
+    {
+      "bytes": 6542,
+      "filename": "missing-0.dll",
+      "sha256": "cf67601a28db605091205d171f8753c71f84b323a7dba47b5c9ba55b7726ade1"
+    },
+    {
+      "bytes": 6543,
+      "filename": "missing-1.dll",
+      "sha256": "23ef9605d40c537484c42a7f81d821e459fce8ec80f75bdbb46219d3ee58dce0"
+    },
+    {
+      "bytes": 6544,
+      "filename": "missing-2.dll",
+      "sha256": "55b2ec6a3e4fd2875da33a23eb81c3add46165ee9c12cd549669262652e89bf0"
+    },
+    {
+      "bytes": 6554,
+      "filename": "missing-3.dll",
+      "sha256": "145c51c0812a45d2c52d9513d360ffba53ca7adddf1b0978c18b7736bdf09b06"
+    },
+    {
+      "bytes": 6543,
+      "filename": "missing-4.dll",
+      "sha256": "a2a0b6d1aac4d6b7d191583bc914d1e3cb64e08e048fde582300f1dc23ca6708"
+    },
+    {
+      "bytes": 6542,
+      "filename": "missing-5.dll",
+      "sha256": "c902d33966f919652635c9f5ac56a5845d06b383b7e879dc389b4199f90308cb"
+    },
+    {
+      "bytes": 6536,
+      "filename": "missing-6.dll",
+      "sha256": "b1016f84242aeb6af59f4cfe9bf047cc314a48bdb1e1772bd718794a01f9ec15"
+    },
+    {
+      "bytes": 6539,
+      "filename": "missing-7.dll",
+      "sha256": "6524b6fdd20a9df455201976ba93bc64edb7abec5eed8525de9930d57cae14a7"
+    },
+    {
+      "bytes": 6540,
+      "filename": "missing-8.dll",
+      "sha256": "3f349409cb658a684981766eb27aec488e9c7ad57b9e173b13d9d1a082f60ded"
+    },
+    {
+      "bytes": 6590,
+      "filename": "valid.dll",
+      "sha256": "b808a3ce2ba52023b0fdf091a5cba2d80b1a475e271710505c44d13771f89dfa"
+    },
+    {
+      "bytes": 6590,
+      "filename": "version-0.dll",
+      "sha256": "3e990271e1ee8a4d5a73339d5070a9bb85a9152c67e4a5000a6fb9d3f7719c8c"
+    },
+    {
+      "bytes": 6590,
+      "filename": "version-2.dll",
+      "sha256": "f4c612b024258b092ba8599b50405ccda549e40f6acf169fd0de54675025c2a6"
+    },
+    {
+      "bytes": 6590,
+      "filename": "version-max.dll",
+      "sha256": "64220ccb35bae757889226b7989fcbae96e7b010599a62f0278422cb5be6ff7d"
+    }
+  ],
+  "natural_FreeLibrary_failure": "UNKNOWN",
+  "original_commands": 8,
+  "private_identity_marker_payload_included": false,
+  "raw_capture_identities": [
+    {
+      "bytes": 41,
+      "original_sha256": "9b41689922a467e31fdff18d51e9059cf14fcf7018a76f4fc7ea578758b8168f",
+      "relative_original_capture": "run-baseline/head.stdout.txt",
+      "role": "red"
+    },
+    {
+      "bytes": 0,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "relative_original_capture": "run-baseline/head.stderr.txt",
+      "role": "red"
+    },
+    {
+      "bytes": 4515,
+      "original_sha256": "790bc910b28a3f2e0c9e0f7a8ed1aba605ebc3068bcc2e0b59a63243772d681e",
+      "relative_original_capture": "run-baseline/ffi-close-admission-baseline.stdout.txt",
+      "role": "red"
+    },
+    {
+      "bytes": 0,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "relative_original_capture": "run-baseline/ffi-close-admission-baseline.stderr.txt",
+      "role": "red"
+    },
+    {
+      "bytes": 41,
+      "original_sha256": "9b41689922a467e31fdff18d51e9059cf14fcf7018a76f4fc7ea578758b8168f",
+      "relative_original_capture": "run-candidate/head.stdout.txt",
+      "role": "green"
+    },
+    {
+      "bytes": 0,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "relative_original_capture": "run-candidate/head.stderr.txt",
+      "role": "green"
+    },
+    {
+      "bytes": 3778,
+      "original_sha256": "a3211bc29099499530f6c31b261b1b316f9614d416e4058a111715a7302ecf17",
+      "relative_original_capture": "run-candidate/ffi-close-admission-candidate.stdout.txt",
+      "role": "green"
+    },
+    {
+      "bytes": 0,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "relative_original_capture": "run-candidate/ffi-close-admission-candidate.stderr.txt",
+      "role": "green"
+    },
+    {
+      "bytes": 41,
+      "original_sha256": "9b41689922a467e31fdff18d51e9059cf14fcf7018a76f4fc7ea578758b8168f",
+      "relative_original_capture": "run-siblings-and-ordinary/head.stdout.txt",
+      "role": "siblings"
+    },
+    {
+      "bytes": 0,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "relative_original_capture": "run-siblings-and-ordinary/head.stderr.txt",
+      "role": "siblings"
+    },
+    {
+      "bytes": 11683,
+      "original_sha256": "49ab68019d10959a8fe933745dc20ca580e53188f641ae798f739c2542b67b24",
+      "relative_original_capture": "run-siblings-and-ordinary/ffi-control-siblings.stdout.txt",
+      "role": "siblings"
+    },
+    {
+      "bytes": 0,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "relative_original_capture": "run-siblings-and-ordinary/ffi-control-siblings.stderr.txt",
+      "role": "siblings"
+    },
+    {
+      "bytes": 3460,
+      "original_sha256": "f21647d997e2d8f08035e764431be5fb6e12b1b660df1b8825808cac1ddda940",
+      "relative_original_capture": "run-siblings-and-ordinary/ffi-native-owner-siblings.stdout.txt",
+      "role": "siblings"
+    },
+    {
+      "bytes": 0,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "relative_original_capture": "run-siblings-and-ordinary/ffi-native-owner-siblings.stderr.txt",
+      "role": "siblings"
+    },
+    {
+      "bytes": 128857,
+      "original_sha256": "b8328c708d2614aa0229e77c98c6afed5470b69cf70b1b74b7c31ec6b2fe2273",
+      "relative_original_capture": "run-siblings-and-ordinary/ffi-ordinary-full-package.stdout.txt",
+      "role": "siblings"
+    },
+    {
+      "bytes": 0,
+      "original_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "relative_original_capture": "run-siblings-and-ordinary/ffi-ordinary-full-package.stderr.txt",
+      "role": "siblings"
+    }
+  ],
+  "raw_captures": 16,
+  "raw_file_identities_do_not_claim_public_payload_already_available": true,
+  "regression": {
+    "baseline_root_failures": 1,
+    "baseline_subtest_failures": 2,
+    "candidate_root_passes": 1,
+    "candidate_subtest_passes": 2,
+    "explicit_recovery_same_reference_confirmed": true,
+    "native_error_codes": [
+      5,
+      0
+    ],
+    "original_failed_reference_fixture_cleanup_confirmed": true,
+    "source_mapped_constructor_refusals": 6
+  },
+  "regression_sha256": "aae1159d90f3a82a940c5f63213b3ce8b3b5cc3b7c3bd0c1ede0083eb20f9f75",
+  "root_full_Go_commands_qualified": false,
+  "schema": "ffi-close-admission-public-qualification-v1",
+  "tools": [
+    {
+      "bytes": 17669120,
+      "filename": "go.exe",
+      "sha256": "cda035f9e5a2a0683c407d02c837912e4e8a9032a935fc5180b73b0bc9781b67"
+    },
+    {
+      "bytes": 3297015,
+      "filename": "gcc.exe",
+      "sha256": "f6ff9378c1edb591131304518eac6456708d28720284105930d0d687136bcdd3"
+    },
+    {
+      "bytes": 8463,
+      "filename": "run_wave_commands_v2.py",
+      "sha256": "74ddf8a3610dc6c8f1bfcda4dbc349833bf334baf0f695999196fe5bd340b5fe"
+    },
+    {
+      "bytes": 39283,
+      "filename": "guard-custody.py",
+      "sha256": "56d6ccee190472cbdacd5f0ec5f7636df3487f27ec208e0776c20c12a22b72f2"
+    },
+    {
+      "bytes": 105696,
+      "filename": "python.exe",
+      "sha256": "d4e19e9a33268fb0ce575a24ab2d4b85972524f1933df008a6befc14dce19fbd"
+    },
+    {
+      "bytes": 44872,
+      "filename": "git.exe",
+      "sha256": "177bc8a9af84fa3a400c694c975fda731d048279c074e1a93947ce8b067ebb48"
+    }
+  ]
+}

@@ -240,6 +240,9 @@ func (l *Library) Close() error {
 	if l.raw == nil {
 		return nil
 	}
+	// Once native unload is attempted, only explicit Close recovery is allowed.
+	// A FALSE result does not establish that constructor entry points remain usable.
+	l.ready = false
 	var code C.uint32_t
 	if C.bridge_close(l.raw, &code) == 0 {
 		return &retainedLibraryCloseError{
