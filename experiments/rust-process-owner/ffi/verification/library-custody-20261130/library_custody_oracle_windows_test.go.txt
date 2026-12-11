@@ -96,7 +96,7 @@ func go01RejectConstructors(t *testing.T, lib *Library) {
 			own(t, owner)
 		}
 		if owner != nil || out != (Outcome{}) || err == nil ||
-			err.Error() != "library was not opened successfully; only Close is allowed" {
+			err.Error() != "library is not ready; only Close is allowed" {
 			t.Fatalf("%s did not refuse partial library: owner=%v out=%+v err=%v", call.name, owner != nil, out, err)
 		}
 		if go01WideEntries != before {

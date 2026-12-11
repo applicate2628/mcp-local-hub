@@ -299,7 +299,7 @@ func (l *Library) newRequest(program, cwd string, args []string, version uint32,
 		return nil, Outcome{}, errors.New("library closed")
 	}
 	if !l.ready {
-		return nil, Outcome{}, errors.New("library was not opened successfully; only Close is allowed")
+		return nil, Outcome{}, errors.New("library is not ready; only Close is allowed")
 	}
 	if len(args) > 64 || len(environment) > 256 {
 		return nil, Outcome{}, &CallError{argument, 0}
