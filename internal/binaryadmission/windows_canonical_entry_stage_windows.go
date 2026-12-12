@@ -938,12 +938,12 @@ func canonicalEntryDiscardOriginal(ctx context.Context, root *WindowsCanonicalEn
 }
 
 func canonicalEntryDiscardOriginalWithClosePrefix(ctx context.Context, root *WindowsCanonicalEntrySetV1, parent, member *canonicalEntryNativeFile, memberName, expectedRelative, expectedHash string, prefix *canonicalEntryStageClosePrefixV2) (result WindowsCanonicalEntryMoveResultV1, retErr error) {
-	return canonicalEntryDiscardOriginalWithChecks(ctx, root, parent, member, memberName, expectedRelative, expectedHash, prefix, nil)
+	return canonicalEntryDiscardOriginalWithChecks(ctx, root, parent, member, memberName, expectedRelative, expectedHash, prefix, nil, nil)
 }
 
 // The optional scope supplies original namespace currentness for read probes.
 // Effect authorization remains the caller's separately qualified intent.
-func canonicalEntryDiscardOriginalWithChecks(ctx context.Context, root *WindowsCanonicalEntrySetV1, parent, member *canonicalEntryNativeFile, memberName, expectedRelative, expectedHash string, prefix *canonicalEntryStageClosePrefixV2, scope *canonicalEntryRecoveryReadScopeV2) (result WindowsCanonicalEntryMoveResultV1, retErr error) {
+func canonicalEntryDiscardOriginalWithChecks(ctx context.Context, root *WindowsCanonicalEntrySetV1, parent, member *canonicalEntryNativeFile, memberName, expectedRelative, expectedHash string, prefix *canonicalEntryStageClosePrefixV2, scope *canonicalEntryRecoveryReadScopeV2, bank *canonicalEntryMembersV2) (result WindowsCanonicalEntryMoveResultV1, retErr error) {
 	result.Member = memberName
 	result.SourceRelative = expectedRelative
 	result.OriginalOwnerPending = root != nil && !root.closed
@@ -970,7 +970,15 @@ func canonicalEntryDiscardOriginalWithChecks(ctx context.Context, root *WindowsC
 	var finalCloseErr, finalErr error
 	deferred := false
 	if prefix == nil {
-		if scope == nil {
+		if scope == nil && bank != nil && bank.source != nil {
+			// Only the final-name census shares a recovery read. Its closing
+			// proof must succeed before confirming or disposing of the member.
+			finalErr = bank.withRecoveryReadScope(ctx, func(read *canonicalEntryRecoveryReadScopeV2) error {
+				var probeErr error
+				finalCloseErr, probeErr = canonicalEntryRefuseFinalObjectRead(ctx, root, parent, member, read)
+				return probeErr
+			})
+		} else if scope == nil {
 			finalCloseErr, finalErr = canonicalEntryRefuseFinalObject(root, parent, member)
 		} else {
 			finalCloseErr, finalErr = canonicalEntryRefuseFinalObjectRead(ctx, root, parent, member, scope)

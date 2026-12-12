@@ -994,7 +994,7 @@ func (c *canonicalEntryMembersV2) discard(ctx context.Context, key, relative str
 }
 
 func (c *canonicalEntryMembersV2) discardIssuedOriginal(ctx context.Context, key, relative string, m *canonicalEntryOwnedMemberV2, scope *canonicalEntryRecoveryReadScopeV2) (WindowsCanonicalEntryMoveResultV1, error) {
-	r, err := canonicalEntryDiscardOriginalWithChecks(ctx, c.root, c.parent, m.original, key, relative, m.evidence.File.SHA256, nil, scope)
+	r, err := canonicalEntryDiscardOriginalWithChecks(ctx, c.root, c.parent, m.original, key, relative, m.evidence.File.SHA256, nil, scope, c)
 	c.cleanup = append(c.cleanup, r)
 	if r.Applied {
 		copy := r

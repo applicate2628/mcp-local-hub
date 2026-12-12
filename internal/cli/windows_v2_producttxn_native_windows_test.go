@@ -1528,10 +1528,59 @@ func v2TxnAssertSelectiveCommittedRecovery(t *testing.T, ctx context.Context, tx
 		}
 	}
 
+	// Measure reads between the two durable cleanup writes for this single
+	// root-level prior. Keep the production journal reader and its evidence.
+	req.journalReadEvidence = &windowsProductJournalReadEvidence{}
+	start, end := -1, -1
+	var intent []byte
+	req.Deps.WriteJournal = func(path string, raw []byte) error {
+		current, err := decodeWindowsProductRecoveryJournalV3(raw)
+		if err != nil {
+			return err
+		}
+		if path != journalPath || current.TransactionID != journal.TransactionID || current.EntryBundle == nil {
+			t.Fatal("cleanup write escaped the original transaction")
+		}
+		if err := api.WriteStateFileBytesAtomic(path, raw); err != nil {
+			return err
+		}
+		if i := currentCleanupIndex(current.EntryBundle, "prior", launcher); i >= 0 && end < 0 {
+			row := current.EntryBundle.Cleanup[i]
+			if row.TransactionID != journal.TransactionID || row.SourceRelative != *plan.PriorAsideRelative {
+				t.Fatal("cleanup row lost the prior Launcher aside")
+			}
+			switch row.State {
+			case "discard_intent":
+				if start != -1 {
+					t.Fatal("repeated discard intent")
+				}
+				start = len(req.journalReadEvidence.observations())
+				intent = bytes.Clone(raw)
+			case "absence_received":
+				end = len(req.journalReadEvidence.observations())
+			}
+		}
+		return nil
+	}
 	writeFixture(journal)
 	if _, err := reconcileWindowsProductRecovery(req); err == nil || !strings.Contains(err.Error(), "leave settled fixture journal") ||
 		publish != 1 || coldTasks.discards != 1 || remove != 1 {
 		t.Fatal("cold owner did not write and receive the settled commit before cleanup", err)
+	}
+	if start < 0 || end <= start {
+		t.Fatalf("missing prior Launcher cleanup boundaries: %d, %d", start, end)
+	}
+	digest := v2TxnFixtureDigest(intent)
+	for _, read := range req.journalReadEvidence.observations()[start:end] {
+		if err := read.Validate(ctx, journalPath, req.JournalAllowance.maxEncodedBytes, intent, digest); err != nil {
+			t.Fatal("incomplete or unrelated discard journal read", err)
+		}
+	}
+	// Intent readback + member check + four authorization reads + two
+	// final-probe boundaries + the absence write precheck.
+	t.Logf("prior Launcher discard journal reads=%d", end-start)
+	if end-start != 9 {
+		t.Fatalf("unexpected prior Launcher discard journal reads=%d, want 9", end-start)
 	}
 	settled, err := v2TxnReadFixtureJournal(journalPath)
 	if err != nil || settled.Phase != WindowsProductRecoverySettledCommit ||

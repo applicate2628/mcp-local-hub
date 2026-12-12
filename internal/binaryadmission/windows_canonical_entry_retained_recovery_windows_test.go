@@ -35,6 +35,103 @@ func (f *retainedRecoveryFixture) OriginalMemberDirectories(ctx context.Context)
 	return f.lenders, ctx.Err()
 }
 
+type retainedDiscardReadFixture struct {
+	retainedRecoveryFixture
+	afterRead func() error
+}
+
+func (f *retainedDiscardReadFixture) WithCanonicalRecoveryReadScope(ctx context.Context, use func(func(context.Context) error) error) error {
+	err := use(func(ctx context.Context) error { return ctx.Err() })
+	if f.afterRead != nil {
+		err = errors.Join(err, f.afterRead())
+	}
+	return errors.Join(err, ctx.Err())
+}
+
+func TestColdDiscardFinalProbeScope(t *testing.T) {
+	closingError := errors.New("discard closing journal proof failed")
+	for _, tc := range []struct {
+		name        string
+		wantScopes  int
+		wantApplied bool
+		wantError   error
+		wantText    string
+	}{
+		{name: "scoped", wantScopes: 1, wantApplied: true},
+		{name: "fallback", wantApplied: true},
+		{name: "missing intent", wantText: "exact current member discard intent not received"},
+		{name: "closing proof", wantScopes: 1, wantError: closingError},
+		{name: "canceled", wantScopes: 1, wantError: context.Canceled},
+		{name: "protected final", wantScopes: 1, wantText: "selected by a canonical final target"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+			input := seedCleanEffectFixture(t, ctx)
+			expected := *input.Members[0].Staged
+			input.Purpose = WindowsCanonicalRecoveryRollbackCleanupV2
+			f := &retainedDiscardReadFixture{retainedRecoveryFixture: retainedRecoveryFixture{input: input}}
+			var source WindowsCanonicalRecoverySourceV2 = f
+			if tc.name == "fallback" {
+				source = &f.retainedRecoveryFixture
+			}
+			bank, err := AcquireWindowsCanonicalEntryForRecoveryV2(ctx, source, WindowsCanonicalRecoverySuccessorV1)
+			defer func() {
+				if err := closeRetainedRecoveryFixture(bank); err != nil {
+					t.Error(err)
+				}
+			}()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if tc.name != "missing intent" {
+				f.input.Cleanup = []WindowsCanonicalEntryMemberCleanupRecordV2{{
+					TransactionID: input.TransactionID, Side: "unused-successor", Member: expected.Member,
+					SourceRelative: expected.File.Path, ExpectedSHA256: expected.File.SHA256,
+					State: "discard_intent", Purpose: input.Purpose,
+				}}
+			}
+			if tc.name == "protected final" {
+				root := bank.original.original.root
+				root.memberFinalPaths = append(root.memberFinalPaths, expected.File.Path)
+			}
+			original := filepath.Join(filepath.Dir(input.Targets.CanonicalEntryPath), expected.File.Path)
+			before := readRetainedFixtureFile(t, input.Targets.IdentityPath)
+			scopes := 0
+			f.afterRead = func() error {
+				scopes++
+				if _, err := os.Stat(original); err != nil {
+					t.Errorf("original unavailable before closing proof: %v", err)
+				}
+				if tc.name == "canceled" {
+					cancel()
+				}
+				if tc.name == "closing proof" {
+					return closingError
+				}
+				return nil
+			}
+			r, err := bank.DiscardOriginal(ctx, expected.Member, expected.File.Path)
+			f.afterRead = nil
+			if scopes != tc.wantScopes || (err == nil) != tc.wantApplied || tc.wantError != nil && !errors.Is(err, tc.wantError) ||
+				tc.wantText != "" && !strings.Contains(err.Error(), tc.wantText) {
+				t.Fatalf("discard read scopes=%d, error=%v", scopes, err)
+			}
+			if r.Attempted != tc.wantApplied || r.Applied != tc.wantApplied || r.Readback != tc.wantApplied || r.CloseError != nil ||
+				tc.wantApplied && (!r.NativeStatusKnown || r.NativeStatus != 0) {
+				t.Fatalf("discard result differs from actual effect: %+v", r)
+			}
+			_, err = os.Stat(original)
+			if tc.wantApplied && !errors.Is(err, os.ErrNotExist) || !tc.wantApplied && err != nil {
+				t.Fatalf("source disposition differs: %v", err)
+			}
+			if !bytes.Equal(readRetainedFixtureFile(t, input.Targets.IdentityPath), before) {
+				t.Fatal("discard modified the canonical predecessor")
+			}
+		})
+	}
+}
+
 type retainedCleanEffectFixture struct {
 	retainedRecoveryFixture
 	digest       string
