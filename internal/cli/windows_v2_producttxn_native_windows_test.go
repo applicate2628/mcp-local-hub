@@ -1013,6 +1013,132 @@ func v2TxnRunSelectiveUpgrade(t *testing.T, input binaryadmission.WindowsCanonic
 		if same || err == nil || !strings.Contains(err.Error(), "matching V3 receipt") || repeatTasks.exports != 1 {
 			t.Fatal("missing receipt allowed a zero-change upgrade to continue", err)
 		}
+		same, err = reconcileWindowsCurrentEntryNoop(opts.Context, state, WindowsProductPairModeSetup, repeated, repeatTasks)
+		if same || err == nil || !strings.Contains(err.Error(), "matching V3 receipt") || repeatTasks.exports != 1 {
+			t.Fatal("selective staging accepted an upgrade receipt for setup", err)
+		}
+		if err := repeated.Close(); err != nil {
+			t.Fatal(err)
+		}
+		t.Run("setup_after_upgrade", func(t *testing.T) {
+			v2TxnCheckSetupAfterUpgrade(t, source, opts, tasks.currentXML)
+		})
+	}
+}
+
+func v2TxnCheckSetupAfterUpgrade(t *testing.T, source *binaryadmission.WindowsCanonicalEntrySetV2, opts WindowsProductTxnOpts, xml string) {
+	t.Helper()
+	raw := mustReadFile(t, opts.ReceiptV3Path)
+	decoded, err := DecodeUpgradeReceipt(raw)
+	if err != nil || decoded.V3 == nil || decoded.V3.Mode != WindowsProductPairModeUpgrade {
+		t.Fatal("expected the committed upgrade receipt", err)
+	}
+	// Setup stages the full bundle and receives the original installed members.
+	stage := func() *stagedWindowsCanonicalEntrySetV2 {
+		staged, err := source.Stage(t.Context(), opts.CanonicalEntryPath)
+		full := &stagedWindowsCanonicalEntrySetV2{original: staged}
+		if staged != nil {
+			t.Cleanup(func() {
+				if err := full.Close(); err != nil {
+					t.Error(err)
+				}
+			})
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		return full
+	}
+	full := stage()
+	members, err := full.original.Members()
+	if err != nil || len(members) == 0 {
+		t.Fatal("setup did not stage the complete bundle", err)
+	}
+	before := make(map[string]binaryadmission.WindowsCanonicalEntryFileIdentityV2)
+	for _, member := range members {
+		name := filepath.Join(filepath.Dir(opts.CanonicalEntryPath), filepath.FromSlash(member.Member))
+		before[name] = v2TxnFixtureIdentity(t, name)
+	}
+	tasks := &v2TxnFixtureTasks{root: apitest.HardenedTempDir(t), currentXML: xml}
+	reconcile := func(state string, mode WindowsProductPairMode) (bool, error) {
+		return reconcileWindowsCurrentEntryNoop(t.Context(), state, mode, full, tasks)
+	}
+	if same, err := reconcile(opts.StateDir, WindowsProductPairModeCanonicalize); same || err != nil || tasks.exports != 0 {
+		t.Fatal("canonicalize reused an upgrade receipt", err)
+	}
+	other := apitest.HardenedTempDir(t)
+	if same, err := reconcile(other, WindowsProductPairModeSetup); same || err != nil || tasks.exports != 0 {
+		t.Fatal("setup skipped installation without a receipt", err)
+	}
+	writeReceipt := func(r UpgradeReceiptV3) {
+		data, err := json.Marshal(r)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := api.WriteStateFileBytesAtomic(filepath.Join(other, UpgradeReceiptSchemaV3+".json"), data); err != nil {
+			t.Fatal(err)
+		}
+	}
+	foreign := *decoded.V3
+	foreign.Mode = WindowsProductPairModeSetup
+	writeReceipt(foreign)
+	if same, err := reconcile(other, WindowsProductPairModeUpgrade); same || err != nil || tasks.exports != 0 {
+		t.Fatal("upgrade reused a setup receipt", err)
+	}
+	foreign.Mode = "unknown"
+	writeReceipt(foreign)
+	if same, err := reconcile(other, WindowsProductPairModeSetup); same || err == nil || !strings.Contains(err.Error(), "invalid mode") || tasks.exports != 0 {
+		t.Fatal("setup did not reject unknown receipt mode", err)
+	}
+	if err := api.WriteStateFileBytesAtomic(filepath.Join(other, UpgradeReceiptSchemaV3+".json"), raw[:len(raw)/2]); err != nil {
+		t.Fatal(err)
+	}
+	if same, err := reconcile(other, WindowsProductPairModeSetup); same || err == nil || tasks.exports != 0 {
+		t.Fatal("setup ignored a truncated upgrade receipt", err)
+	}
+	foreign = *decoded.V3
+	foreign.Artifact.Commit = strings.Repeat("1", 40)
+	writeReceipt(foreign)
+	if same, err := reconcile(other, WindowsProductPairModeSetup); same || err != nil || tasks.exports != 0 {
+		t.Fatal("setup accepted unrelated Product metadata with the same hash", err)
+	}
+	tasks.currentXML = "<Task>changed</Task>"
+	if same, err := reconcile(opts.StateDir, WindowsProductPairModeSetup); same || err == nil || !strings.Contains(err.Error(), "Task runtime differs") || tasks.discards != 0 {
+		t.Error("setup did not reject changed Task runtime", err)
+	}
+	tasks = &v2TxnFixtureTasks{root: apitest.HardenedTempDir(t), currentXML: xml}
+	log := filepath.Join(opts.StateDir, api.SupervisorEventLogFileLeaf)
+	events := readSupervisorEventLogLines(t, log)
+	if same, err := reconcile(opts.StateDir, WindowsProductPairModeSetup); err != nil || !same || tasks.exports != 1 || tasks.rewrites != 0 || tasks.discards != 1 || full.original.Disposition().Transferred {
+		t.Fatal("exact setup after upgrade did not reconcile as a no-op", err)
+	}
+	// Replay deduplicates the already committed event.
+	after := readSupervisorEventLogLines(t, log)
+	event := findSupervisorEventByName(after, "windows-product-committed")
+	if event == nil || !reflect.DeepEqual(events, after) || event.Body["mode"] != string(decoded.V3.Mode) ||
+		event.Body["transaction_id"] != decoded.V3.TransactionID || event.Body["receipt_sha256"] != v2TxnFixtureDigest(raw) {
+		t.Fatal("setup did not preserve the original upgrade event")
+	}
+	if !bytes.Equal(mustReadFile(t, opts.ReceiptV3Path), raw) || v2TxnFixtureAbsent(filepath.Join(opts.StateDir, WindowsProductRecoveryFileLeafV3)) != nil {
+		t.Fatal("setup replaced the upgrade receipt or left recovery pending")
+	}
+	if err := full.Close(); err != nil {
+		t.Fatal(err)
+	}
+	for name, id := range before {
+		if v2TxnFixtureIdentity(t, name) != id {
+			t.Fatal("setup replaced an installed member", filepath.Base(name))
+		}
+	}
+	// Change only a member of this test's private installed copy. The original
+	// source and its upgrade receipt still match one another.
+	if err := os.WriteFile(opts.IdentityPath, append(mustReadFile(t, opts.IdentityPath), '\n'), 0600); err != nil {
+		t.Fatal(err)
+	}
+	full = stage()
+	tasks = &v2TxnFixtureTasks{root: apitest.HardenedTempDir(t), currentXML: xml}
+	if same, err := reconcile(opts.StateDir, WindowsProductPairModeSetup); same || err != nil || tasks.exports != 0 {
+		t.Fatal("setup ignored changed installed identity bytes", err)
 	}
 }
 

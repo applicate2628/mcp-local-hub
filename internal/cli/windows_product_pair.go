@@ -380,6 +380,13 @@ type UpgradeReceiptArtifactV3 struct {
 	SHA256    string                              `json:"sha256"`
 }
 
+func windowsProductReceiptArtifact(artifact binaryadmission.WindowsArtifact) UpgradeReceiptArtifactV3 {
+	return UpgradeReceiptArtifactV3{
+		Role: artifact.Role, Subsystem: artifact.Subsystem, Version: artifact.Version,
+		Machine: artifact.Machine, Commit: artifact.Commit, BuildDate: artifact.BuildDate, SHA256: artifact.SHA256,
+	}
+}
+
 type UpgradeReceiptRetiredV3 struct {
 	WindowlessAbsent                 bool `json:"windowless_absent"`
 	AdmissionHelperAbsentFromPayload bool `json:"admission_helper_absent_from_payload"`
@@ -1644,10 +1651,7 @@ func (t *WindowsProductTxn) finishProductCommit(_ context.Context, artifact bina
 	receipt := UpgradeReceiptV3{
 		Schema: UpgradeReceiptSchemaV3, TransactionID: p.journal.TransactionID,
 		Mode: o.Mode, Admission: UpgradeAdmissionLocalProductV3,
-		Artifact: UpgradeReceiptArtifactV3{
-			Role: artifact.Role, Subsystem: artifact.Subsystem, Version: artifact.Version,
-			Machine: artifact.Machine, Commit: artifact.Commit, BuildDate: artifact.BuildDate, SHA256: artifact.SHA256,
-		},
+		Artifact:      windowsProductReceiptArtifact(artifact),
 		TaskSetSHA256: p.journal.TaskSetSHA256, Retired: retired, InstalledAt: now,
 	}
 	if p.journal.EntryBundle != nil {

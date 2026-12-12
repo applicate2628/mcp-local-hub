@@ -1609,7 +1609,14 @@ func reconcileStagedCurrentEntryNoop(ctx context.Context, stateDir string, mode 
 		return false, err
 	}
 	r := decoded.V3
-	if r == nil || r.EntryBundle == nil || r.EntrySet != nil || r.Admission != UpgradeAdmissionCanonicalEntryProductV2 || !windowsProductPairReceiptModeMatches(r.Mode, mode) {
+	if r == nil || r.EntryBundle == nil || r.EntrySet != nil || r.Admission != UpgradeAdmissionCanonicalEntryProductV2 {
+		return false, receiptMismatch
+	}
+	// Setup can verify an exact installed upgrade without replacing its own
+	// running Product. Keep the original transaction and mode for receiving.
+	setupAfterUpgrade := !source.selective && mode == WindowsProductPairModeSetup && r.Mode == WindowsProductPairModeUpgrade &&
+		r.Artifact == windowsProductReceiptArtifact(snapshot.ProductArtifact)
+	if !setupAfterUpgrade && !windowsProductPairReceiptModeMatches(r.Mode, mode) {
 		return false, receiptMismatch
 	}
 	e := r.EntryBundle
