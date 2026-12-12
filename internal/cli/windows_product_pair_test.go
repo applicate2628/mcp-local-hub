@@ -746,21 +746,25 @@ func TestWindowsProductTxnGUIOwnedPrepareWriteOrReadFailureLeavesUnprepared(t *t
 					Generation: &windowsProductSupervisorGenerationV1{PID: 4123, StartedAt: "2026-09-29T00:00:00Z"}},
 				Ports: []windowsProductPortSettlementV1{}, GUIOwner: windowsProductGUIOwnerConfirmedPresent,
 			}
-			readCalls := 0
+			injectedErr := fmt.Errorf("injected %s failure", failure)
+			injectionCalls := 0
 			if failure == "write" {
-				txn.Opts.Deps.WriteRecoveryJournal = func(string, []byte) error { return errors.New("injected write failure") }
+				txn.Opts.Deps.WriteRecoveryJournal = func(string, []byte) error {
+					injectionCalls++
+					return injectedErr
+				}
 			} else {
 				txn.Opts.Deps.journalReaderDefault = false
 				txn.Opts.Deps.ReadRecoveryJournal = func(string) ([]byte, error) {
-					readCalls++
-					return nil, errors.New("injected read failure")
+					injectionCalls++
+					return nil, injectedErr
 				}
 			}
-			if err := txn.Prepare(); err == nil || !errors.Is(err, ErrWindowsProductPairRecoveryPrepare) {
-				t.Fatalf("%s failure was not reported as preparation failure: %v", failure, err)
+			if err := txn.Prepare(); !errors.Is(err, ErrWindowsProductPairRecoveryPrepare) || !errors.Is(err, injectedErr) {
+				t.Fatalf("%s failure did not retain its injected cause as preparation failure: %v", failure, err)
 			}
-			if failure == "read" && readCalls != 1 {
-				t.Fatalf("custom read failure was not exercised exactly once: %d", readCalls)
+			if injectionCalls != 1 {
+				t.Fatalf("%s failure injection called %d times, want 1", failure, injectionCalls)
 			}
 			if txn.prepared != nil {
 				t.Fatalf("%s failure armed GUI stop", failure)
