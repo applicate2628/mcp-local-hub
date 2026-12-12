@@ -260,8 +260,12 @@ func TestWindowsV2ProductTxnNativeEntryBundle(t *testing.T) {
 	if !finite {
 		t.Fatal("native V2 transaction fixture requires a runner deadline")
 	}
-	for _, phase := range []string{"wrong_or_missing_admission_has_no_effects", "launcher_last_predecision_inverse", "commit_decided_cold_forward_and_repeat"} {
+	for _, phase := range []string{
+		"wrong_or_missing_admission_has_no_effects", "launcher_last_predecision_inverse", "commit_decided_cold_forward_and_repeat",
+		"commit_decided_cold_prior_discard", "commit_decided_cold_prior_closing_proof",
+	} {
 		t.Run(phase, func(t *testing.T) {
+			coldPrior := phase == "commit_decided_cold_prior_discard" || phase == "commit_decided_cold_prior_closing_proof"
 			ctx, cancel := context.WithDeadline(t.Context(), deadline)
 			t.Cleanup(cancel)
 			root := apitest.HardenedTempDir(t)
@@ -341,8 +345,10 @@ func TestWindowsV2ProductTxnNativeEntryBundle(t *testing.T) {
 			}
 
 			var prior map[string]binaryadmission.WindowsCanonicalEntryFileIdentityV2
-			if phase == "launcher_last_predecision_inverse" {
+			if phase == "launcher_last_predecision_inverse" || coldPrior {
 				prior = v2TxnSeedPrior(t, input, dst, seed)
+			}
+			if phase == "launcher_last_predecision_inverse" {
 				if err := os.WriteFile(convertedReceiptPath, []byte("retained fixture receipt"), 0600); err != nil {
 					t.Fatal(err)
 				}
@@ -430,7 +436,7 @@ func TestWindowsV2ProductTxnNativeEntryBundle(t *testing.T) {
 						return cut
 					}
 				case WindowsProductStageCommitDecided:
-					if phase == "commit_decided_cold_forward_and_repeat" {
+					if phase == "commit_decided_cold_forward_and_repeat" || coldPrior {
 						return cut
 					}
 				}
@@ -530,6 +536,19 @@ func TestWindowsV2ProductTxnNativeEntryBundle(t *testing.T) {
 					PublishCommitted: publish,
 				},
 			}
+			var checkDiscard func()
+			if coldPrior {
+				launcher := decision.EntryBundle.Expected.CanonicalEntryRelativePath
+				plan := currentEntryMember(decision.EntryBundle, launcher)
+				if plan == nil || plan.Prior == nil || plan.PriorAsideRelative == nil || plan.Prior.NativeIdentity != prior[dst.CanonicalEntryPath] {
+					t.Fatal("fixture lacks the issued prior Launcher and aside")
+				}
+				if phase == "commit_decided_cold_prior_closing_proof" {
+					v2TxnCheckDiscardClosingProof(t, req, journalPath, decision, plan)
+					return
+				}
+				checkDiscard = v2TxnObservePriorDiscard(t, &req, journalPath, decision, plan)
+			}
 			settled, err := reconcileWindowsProductRecovery(req)
 			if err != nil || settled == nil || settled.Outcome != WindowsProductPairRecoverySettledCommit ||
 				settled.TransactionID != txnID || reopens != 1 || cold.discards != 1 || cold.closes != 1 ||
@@ -582,6 +601,10 @@ func TestWindowsV2ProductTxnNativeEntryBundle(t *testing.T) {
 			}
 			v2TxnAssertFixtureRoot(t, target, dst)
 			t.Log("one durable V2 decision received by fresh cold owner without an inverse or repeated effects")
+			if checkDiscard != nil {
+				checkDiscard()
+				return
+			}
 			t.Run("setup_after_upgrade", func(t *testing.T) {
 				// This branch has no selective upgrade issuer. Model only the receipt
 				// mode in private state, retaining the real committed members and Tasks.
@@ -605,6 +628,121 @@ func TestWindowsV2ProductTxnNativeEntryBundle(t *testing.T) {
 				v2TxnCheckSetupAfterUpgrade(t, fresh, opts, tasks.currentXML)
 			})
 		})
+	}
+}
+
+func v2TxnObservePriorDiscard(t *testing.T, req *windowsProductRecoveryRequest, journalPath string, journal windowsProductRecoveryJournalV3, plan *windowsCanonicalEntryMemberJournalV2) func() {
+	t.Helper()
+	launcher := plan.Member
+	// Measure reads between the two durable cleanup writes for this single
+	// root-level prior. Keep the production journal reader and its evidence.
+	req.journalReadEvidence = &windowsProductJournalReadEvidence{}
+	start, end := -1, -1
+	var intent []byte
+	req.Deps.WriteJournal = func(path string, raw []byte) error {
+		current, err := decodeWindowsProductRecoveryJournalV3(raw)
+		if err != nil {
+			return err
+		}
+		if path != journalPath || current.TransactionID != journal.TransactionID || current.EntryBundle == nil {
+			t.Fatal("cleanup write escaped the original transaction")
+		}
+		if err := api.WriteStateFileBytesAtomic(path, raw); err != nil {
+			return err
+		}
+		if i := currentCleanupIndex(current.EntryBundle, "prior", launcher); i >= 0 && end < 0 {
+			row := current.EntryBundle.Cleanup[i]
+			if row.TransactionID != journal.TransactionID || row.SourceRelative != *plan.PriorAsideRelative {
+				t.Fatal("cleanup row lost the prior Launcher aside")
+			}
+			switch row.State {
+			case "discard_intent":
+				if start != -1 {
+					t.Fatal("repeated discard intent")
+				}
+				start = len(req.journalReadEvidence.observations())
+				intent = bytes.Clone(raw)
+			case "absence_received":
+				end = len(req.journalReadEvidence.observations())
+			}
+		}
+		return nil
+	}
+	return func() {
+		t.Helper()
+		if start < 0 || end <= start {
+			t.Fatalf("missing prior Launcher cleanup boundaries: %d, %d", start, end)
+		}
+		digest := v2TxnFixtureDigest(intent)
+		for _, read := range req.journalReadEvidence.observations()[start:end] {
+			if err := read.Validate(req.Context, journalPath, req.JournalAllowance.maxEncodedBytes, intent, digest); err != nil {
+				t.Fatal("incomplete or unrelated discard journal read", err)
+			}
+		}
+		// Intent readback + member check + four authorization reads + two
+		// final-probe boundaries + the absence write precheck.
+		t.Logf("prior Launcher discard journal reads=%d", end-start)
+		if end-start != 9 {
+			t.Fatalf("unexpected prior Launcher discard journal reads=%d, want 9", end-start)
+		}
+	}
+}
+
+type v2TxnDiscardScopeFixture struct {
+	*windowsCanonicalJournalRecoverySource
+	closing func() error
+}
+
+func (s *v2TxnDiscardScopeFixture) WithCanonicalRecoveryReadScope(ctx context.Context, use func(func(context.Context) error) error) error {
+	if err := s.windowsCanonicalJournalRecoverySource.WithCanonicalRecoveryReadScope(ctx, use); err != nil || s.closing == nil {
+		return err
+	}
+	return s.closing()
+}
+
+func v2TxnCheckDiscardClosingProof(t *testing.T, req windowsProductRecoveryRequest, path string, decision windowsProductRecoveryJournalV3, plan *windowsCanonicalEntryMemberJournalV2) {
+	t.Helper()
+	s, err := prepareCurrentCanonicalRecoverySource(req, boundWindowsProductRecoveryDefaults(req), path, decision, canonicalRecoveryCommittedCleanup)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := &v2TxnDiscardScopeFixture{windowsCanonicalJournalRecoverySource: s}
+	owner, err := binaryadmission.AcquireWindowsCanonicalEntryForRecoveryV2(req.Context, f, binaryadmission.WindowsCanonicalRecoveryPriorV1)
+	defer func() {
+		if err := errors.Join(s.closeCurrentMembers(owner), s.closeCurrentDirectories()); err != nil {
+			t.Error(err)
+		}
+		s.active = false
+	}()
+	if err != nil {
+		t.Fatal(err)
+	}
+	aside := *plan.PriorAsideRelative
+	if r, err := owner.DiscardOriginal(req.Context, plan.Member, aside); err == nil || !strings.Contains(err.Error(), "exact current member discard intent not received") || r.Attempted {
+		t.Fatalf("discard without an intent: %+v, %v", r, err)
+	}
+	closing := errors.New("fixture rejected the final closing proof")
+	original := filepath.Join(filepath.Dir(req.CanonicalEntryPath), filepath.FromSlash(aside))
+	f.closing = func() error {
+		i := currentCleanupIndex(s.journal.EntryBundle, "prior", plan.Member)
+		if i < 0 || s.journal.EntryBundle.Cleanup[i].State != "discard_intent" {
+			return nil
+		}
+		if _, err := os.Stat(original); err != nil {
+			t.Fatalf("prior disappeared before the closing proof: %v", err)
+		}
+		return closing
+	}
+	err = s.cleanupCurrentSide(req.Context, owner, true)
+	if !errors.Is(err, closing) || len(s.memberResults) == 0 {
+		t.Fatal("missing closing failure", err)
+	}
+	r := s.memberResults[len(s.memberResults)-1]
+	if r.Member != plan.Member || r.SourceRelative != aside || r.Attempted || r.Applied || r.Readback || r.CloseError != nil || !errors.Is(r.Error, closing) {
+		t.Fatalf("closing failure did not preserve the unattempted discard: %+v", r)
+	}
+	if _, err := os.Stat(original); err != nil {
+		t.Fatal("prior disappeared after the closing failure", err)
 	}
 }
 

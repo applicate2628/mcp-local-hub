@@ -660,7 +660,7 @@ func (c *canonicalEntryMembersV2) discard(ctx context.Context, key, relative str
 	if err := c.authorizeRecoveryEffect(ctx, key, relative, true); err != nil {
 		return WindowsCanonicalEntryMoveResultV1{Member: key, SourceRelative: relative, Error: err, OriginalOwnerPending: !c.closed}, err
 	}
-	r, err := canonicalEntryDiscardOriginal(ctx, c.root, c.parent, m.original, key, relative, m.evidence.File.SHA256)
+	r, err := canonicalEntryDiscardOriginalWithChecks(ctx, c.root, c.parent, m.original, key, relative, m.evidence.File.SHA256, nil, c)
 	c.cleanup = append(c.cleanup, r)
 	if r.Applied {
 		copy := r
@@ -750,7 +750,7 @@ func (s *StagedWindowsCanonicalEntrySetV2) Close() error {
 				c.closeError = errors.Join(c.closeError, e)
 				continue
 			}
-			r, e := canonicalEntryDiscardOriginalWithClosePrefix(context.Background(), c.root, c.parent, m.original, key, m.evidence.File.Path, m.evidence.File.SHA256, prefix)
+			r, e := canonicalEntryDiscardOriginalWithChecks(context.Background(), c.root, c.parent, m.original, key, m.evidence.File.Path, m.evidence.File.SHA256, prefix, nil)
 			c.cleanup = append(c.cleanup, r)
 			if r.Applied {
 				copy := r
