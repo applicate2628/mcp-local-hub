@@ -89,7 +89,7 @@ func TestCanonicalSuccessorNativeControlRetainsOriginalFiles(t *testing.T) {
 			if wrong == built.Input.ProductSHA256 {
 				wrong = strings.Repeat("1", 64)
 			}
-			if ready, err := deps.probeUpgradeReadyOnce(ctx, txn.Opts.ProductPath, UpgradeCandidateV1{SHA256: wrong}); ready || err == nil || !strings.Contains(err.Error(), "path/SHA-256 mismatch") {
+			if ready, err := deps.probeUpgradeReadyOnce(ctx, txn.Opts.ProductPath, UpgradeCandidateV1{SHA256: wrong}, false); ready || err == nil || !strings.Contains(err.Error(), "path/SHA-256 mismatch") {
 				t.Fatalf("held successor accepted a different requested Product: ready=%v err=%v", ready, err)
 			}
 			assertHeld()
