@@ -174,7 +174,7 @@ func TestCanonicalGUIRuntimeRecoveryNativeIndependentReplay(t *testing.T) {
 		if err == nil || !strings.Contains(err.Error(), "original supervisor runtime path/SHA-256 mismatch") {
 			t.Fatalf("creator accepted a different Product digest: %v", err)
 		}
-		ready, err := deps.probeUpgradeReadyOnce(ctx, targets.ProductPath, UpgradeCandidateV1{SHA256: wrong.ProductSHA256})
+		ready, err := deps.probeUpgradeReadyOnce(ctx, targets.ProductPath, UpgradeCandidateV1{SHA256: wrong.ProductSHA256}, false)
 		if ready || err == nil || !strings.Contains(err.Error(), "original supervisor runtime path/SHA-256 mismatch") {
 			t.Fatalf("prior runtime confirmed a successor digest at the same path: ready=%t err=%v", ready, err)
 		}
