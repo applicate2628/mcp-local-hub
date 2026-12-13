@@ -342,7 +342,7 @@ func ensureSupervisorRunningWithOperations(ctx context.Context, mcphubBin string
 	if operations.observeControl == nil {
 		operations.observeControl = func(ctx context.Context, target api.SupervisorLockOwner, identity api.SupervisorProcessIdentityV1) (api.SupervisorLockOwner, error) {
 			return observeCreatedSupervisorControl(ctx, expected, target, identity, func(candidate api.SupervisorLockOwner) error {
-				return validateCreatedSupervisorNativeControl(expected, candidate)
+				return validateCreatedSupervisorNativeControl(ctx, expected, candidate)
 			}, api.ReadSupervisorLockOwner)
 		}
 	}
@@ -361,13 +361,19 @@ func ensureSupervisorRunningWithOperations(ctx context.Context, mcphubBin string
 
 func (owner *supervisorOwner) awaitControl(ctx context.Context, expected SupervisorControlExpectation, peer api.SupervisorProcessIdentityV1, waitFor time.Duration, operations supervisorCreatorOperations) (*supervisorOwner, error) {
 	proc, original := owner.proc, owner.createdGeneration
-	deadline := time.Now().Add(waitFor)
-	contenderCtx, stop := context.WithDeadline(ctx, deadline)
+	// Windows role discovery can take longer than an IPC poll. Every native
+	// check, exchange and retry must share the same startup deadline.
+	controlCtx, stop := context.WithTimeout(ctx, waitFor)
 	defer stop()
+	observe := func(target api.SupervisorLockOwner, identity api.SupervisorProcessIdentityV1) (api.SupervisorLockOwner, error) {
+		current, err := operations.observeControl(controlCtx, target, identity)
+		if err == nil {
+			err = controlCtx.Err()
+		}
+		return current, err
+	}
 	for {
-		probeCtx, cancel := context.WithTimeout(ctx, 500*time.Millisecond)
-		current, bindErr := operations.observeControl(probeCtx, original, peer)
-		cancel()
+		current, bindErr := observe(original, peer)
 
 		// An old sidecar can outlive a crash until the new lock holder
 		// publishes its generation. Only a verified peer proves a race loss.
@@ -375,11 +381,11 @@ func (owner *supervisorOwner) awaitControl(ctx context.Context, expected Supervi
 		var contender api.SupervisorLockOwner
 		var contenderPeer api.SupervisorProcessIdentityV1
 		verified := false
-		if changed {
+		if changed && controlCtx.Err() == nil {
 			var err error
 			contender, contenderPeer, err = operations.readContender()
 			if err == nil && contender != original {
-				_, err = operations.observeControl(contenderCtx, contender, contenderPeer)
+				_, err = observe(contender, contenderPeer)
 				verified = err == nil
 			}
 			bindErr = errors.Join(bindErr, err)
@@ -410,7 +416,7 @@ func (owner *supervisorOwner) awaitControl(ctx context.Context, expected Supervi
 				return nil, errors.Join(bindErr, settleErr)
 			}
 			// Settlement can block. Recheck the same peer before adoption.
-			if _, err := operations.observeControl(contenderCtx, contender, contenderPeer); err != nil {
+			if _, err := observe(contender, contenderPeer); err != nil {
 				return nil, errors.Join(bindErr, err)
 			}
 			// Original child exit evidence remains on the same owner. Clearing
@@ -429,14 +435,14 @@ func (owner *supervisorOwner) awaitControl(ctx context.Context, expected Supervi
 		if !changed && !errors.Is(bindErr, os.ErrNotExist) && !errors.Is(bindErr, api.ErrSupervisorIPCUnavailable) && !errors.Is(bindErr, context.DeadlineExceeded) {
 			return nil, errors.Join(bindErr, operations.settleUnbound(owner))
 		}
-		if time.Now().After(deadline) {
+		select {
+		case <-controlCtx.Done():
+			if ctx.Err() != nil {
+				return nil, errors.Join(ctx.Err(), bindErr, operations.settleUnbound(owner))
+			}
 			// The monitor's Wait drains the stderr writer before we read it.
 			settleErr := operations.settleUnbound(owner)
-			return nil, errors.Join(fmt.Errorf("supervisor owner: original PID %d control not ready within %s; stderr: %s", proc.Pid, waitFor, strings.TrimSpace(owner.stderrBuf.String())), bindErr, settleErr)
-		}
-		select {
-		case <-ctx.Done():
-			return nil, errors.Join(ctx.Err(), bindErr, operations.settleUnbound(owner))
+			return nil, errors.Join(fmt.Errorf("supervisor owner: original PID %d control not ready within %s; stderr: %s", proc.Pid, waitFor, strings.TrimSpace(owner.stderrBuf.String())), bindErr, controlCtx.Err(), settleErr)
 		case <-time.After(supervisorReadyPollInterval):
 		}
 	}

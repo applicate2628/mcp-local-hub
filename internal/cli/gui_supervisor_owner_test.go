@@ -10,6 +10,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"mcp-local-hub/internal/api"
@@ -84,6 +85,8 @@ func TestGUISupervisorControlReadiness(t *testing.T) {
 		recheckErr          error
 		published           bool
 		interrupt           error
+		settlementInterrupt error
+		shortParent, zero   bool
 		wantCalls           string
 		wantErr             error
 	}{
@@ -99,9 +102,13 @@ func TestGUISupervisorControlReadiness(t *testing.T) {
 		{name: "original peer mismatch", readErr: api.ErrSupervisorControlPeerIdentity, wantCalls: "original settle", wantErr: api.ErrSupervisorControlPeerIdentity},
 		{name: "canceled", interrupt: context.Canceled, lookupErr: stale, wantCalls: "original lookup settle", wantErr: context.Canceled},
 		{name: "original exited", interrupt: waitErr, lookupErr: stale, wantCalls: "original lookup", wantErr: waitErr},
+		{name: "zero budget", zero: true, wantCalls: "original settle", wantErr: context.DeadlineExceeded},
+		{name: "shorter parent during poll", shortParent: true, readErr: os.ErrNotExist, wantCalls: "original settle", wantErr: context.DeadlineExceeded},
+		{name: "deadline during settlement", settlementInterrupt: context.DeadlineExceeded, wantCalls: "original lookup other settle other", wantErr: context.DeadlineExceeded},
+		{name: "canceled during settlement", settlementInterrupt: context.Canceled, wantCalls: "original lookup other settle other", wantErr: context.Canceled},
 		{name: "stale at deadline", interrupt: context.DeadlineExceeded, lookupErr: stale, wantCalls: "original lookup settle", wantErr: stale},
 	} {
-		t.Run(tc.name, func(t *testing.T) {
+		run := func(t *testing.T) {
 			owner := newSyntheticOwner(false)
 			owner.proc = &os.Process{Pid: original.PID}
 			owner.createdGeneration = original
@@ -110,8 +117,13 @@ func TestGUISupervisorControlReadiness(t *testing.T) {
 			ctx, cancel := context.WithCancel(context.Background())
 			defer cancel()
 			waitFor := time.Minute
-			if tc.interrupt == context.DeadlineExceeded {
+			if tc.zero {
 				waitFor = 0
+			}
+			if tc.shortParent {
+				var stop context.CancelFunc
+				ctx, stop = context.WithTimeout(ctx, supervisorReadyPollInterval/2)
+				defer stop()
 			}
 			var calls []string
 			ops := supervisorCreatorOperations{
@@ -141,6 +153,8 @@ func TestGUISupervisorControlReadiness(t *testing.T) {
 				readContender: func() (api.SupervisorLockOwner, api.SupervisorProcessIdentityV1, error) {
 					calls = append(calls, "lookup")
 					switch tc.interrupt {
+					case context.DeadlineExceeded:
+						time.Sleep(waitFor + time.Millisecond)
 					case context.Canceled:
 						cancel()
 					case waitErr:
@@ -157,6 +171,12 @@ func TestGUISupervisorControlReadiness(t *testing.T) {
 					calls = append(calls, "settle")
 					if s != owner || s.proc == nil || s.proc.Pid != original.PID || s.attempt.snapshot.WaitReceived {
 						t.Fatal("settlement repeated or retargeted")
+					}
+					switch tc.settlementInterrupt {
+					case context.DeadlineExceeded:
+						time.Sleep(waitFor + time.Millisecond)
+					case context.Canceled:
+						cancel()
 					}
 					s.receiveExitOutcome(nil)
 					return tc.settleErr
@@ -181,8 +201,58 @@ func TestGUISupervisorControlReadiness(t *testing.T) {
 					t.Fatal("original binding lost")
 				}
 			}
-		})
+		}
+		t.Run(tc.name, func(t *testing.T) { synctest.Test(t, run) })
 	}
+}
+
+func TestGUISupervisorControlCanceledLookup(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	err := validateCreatedSupervisorNativeControl(ctx, SupervisorControlExpectation{}, api.SupervisorLockOwner{PID: 41})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("native lookup did not honor cancellation: %v", err)
+	}
+}
+
+// The Windows role lookup can consume more than 500 ms before authenticated IPC.
+// A missing first owner record must leave the rest of the startup budget usable.
+func TestGUISupervisorControlLookupBudget(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		owner := newSyntheticOwner(false)
+		owner.proc = &os.Process{Pid: 41}
+		owner.createdGeneration = api.SupervisorLockOwner{PID: 41, StartedAt: "2026-01-02T00:00:00Z"}
+		owner.attempt = &supervisorCreationAttempt{}
+		owner.exitDone = make(chan struct{})
+		peer := api.SupervisorProcessIdentityV1{PID: 41, CreationTime: owner.createdGeneration.StartedAt}
+		var probes, settled int
+		wantDeadline := time.Now().Add(15 * time.Second)
+		ops := supervisorCreatorOperations{
+			observeControl: func(ctx context.Context, target api.SupervisorLockOwner, identity api.SupervisorProcessIdentityV1) (api.SupervisorLockOwner, error) {
+				if target != owner.createdGeneration || identity != peer {
+					t.Fatal("creator proof retargeted")
+				}
+				probes++
+				if probes == 1 {
+					return api.SupervisorLockOwner{}, os.ErrNotExist
+				}
+				time.Sleep(1500 * time.Millisecond)
+				if deadline, ok := ctx.Deadline(); ctx.Err() == nil && (!ok || !deadline.Equal(wantDeadline)) {
+					t.Fatal("control probe did not retain the startup deadline")
+				}
+				return target, ctx.Err()
+			},
+			settleUnbound: func(s *supervisorOwner) error {
+				settled++
+				s.receiveExitOutcome(nil)
+				return nil
+			},
+		}
+		got, err := owner.awaitControl(context.Background(), SupervisorControlExpectation{}, peer, 15*time.Second, ops)
+		if err != nil || got != owner || !owner.Spawned() || probes != 2 || settled != 0 {
+			t.Fatalf("slow original proof: probes=%d settled=%d err=%v", probes, settled, err)
+		}
+	})
 }
 
 // TestBoundedBuffer verifies the supervisor-stderr capture sink keeps

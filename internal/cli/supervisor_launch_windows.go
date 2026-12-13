@@ -56,11 +56,11 @@ type ownedSupervisorLaunch struct {
 	waitErr                      error
 }
 
-func validateSupervisorImageIdentity(binaryPath, expectedSHA256 string, owner api.SupervisorLockOwner) error {
+func validateSupervisorImageIdentity(binaryPath, expectedSHA256 string, owner api.SupervisorLockOwner, lookup func(int) (process.ProcessIdentity, error)) error {
 	if owner.PID <= 0 {
 		return fmt.Errorf("successor supervisor lock owner has invalid PID %d", owner.PID)
 	}
-	identity, err := processLookupIdentityFn(owner.PID)
+	identity, err := lookup(owner.PID)
 	if err != nil {
 		return fmt.Errorf("probe successor process identity: %w", err)
 	}
@@ -130,7 +130,7 @@ func (l *ownedSupervisorLaunch) observeControl(ctx context.Context, expected Sup
 			_, err := observeOriginalSupervisorRuntime(ctx, expected.ProductPath, expected.ProductSHA256, owner, l.deps.originalRuntime)
 			return err
 		}
-		return validateCreatedSupervisorNativeControl(expected, owner)
+		return validateCreatedSupervisorNativeControl(ctx, expected, owner)
 	}, l.deps.readOwner)
 }
 
@@ -352,8 +352,14 @@ func (l *ownedSupervisorLaunch) Abort(ctx context.Context) error {
 	return l.settleErr
 }
 
-func validateCreatedSupervisorNativeControl(expected SupervisorControlExpectation, owner api.SupervisorLockOwner) error {
-	if err := validateSupervisorImageIdentity(expected.ProductPath, expected.ProductSHA256, owner); err != nil {
+func validateCreatedSupervisorNativeControl(ctx context.Context, expected SupervisorControlExpectation, owner api.SupervisorLockOwner) error {
+	lookup := func(pid int) (process.ProcessIdentity, error) {
+		return process.LookupProcessIdentityContext(ctx, pid)
+	}
+	if err := validateSupervisorImageIdentity(expected.ProductPath, expected.ProductSHA256, owner, lookup); err != nil {
+		return err
+	}
+	if err := ctx.Err(); err != nil {
 		return err
 	}
 	sameUser, err := process.ProcessOwnerSIDMatchesCurrent(owner.PID)

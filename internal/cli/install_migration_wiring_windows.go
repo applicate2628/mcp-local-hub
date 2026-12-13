@@ -4762,7 +4762,7 @@ func (d *v5UpgradeDeps) validateUpgradeSupervisorIdentity(ctx context.Context, b
 	if d.originalRuntime != nil {
 		return observeOriginalSupervisorRuntime(ctx, binaryPath, candidate.SHA256, owner, d.originalRuntime)
 	}
-	return api.SupervisorProcessIdentityV1{}, validateSupervisorImageIdentity(binaryPath, candidate.SHA256, owner)
+	return api.SupervisorProcessIdentityV1{}, validateSupervisorImageIdentity(binaryPath, candidate.SHA256, owner, processLookupIdentityFn)
 }
 
 // sendIPCWithResponse is the response-returning IPC sender used by
