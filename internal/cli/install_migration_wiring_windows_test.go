@@ -494,8 +494,8 @@ func writeStateSidecarBytes(t *testing.T, path string, raw []byte) {
 func TestRunV5UpgradeWindows_UnreadableIntentAbortsUpgrade(t *testing.T) {
 	// This gate follows original executing-Product admission and native staging.
 	// Require its qualified test Product explicitly; never skip the intent oracle.
-	if !filepath.IsAbs(os.Getenv("MCPHUB_CANONICAL_ENTRY_FIXTURE")) {
-		t.Fatal("unreadable-intent regression requires the qualified CLI test Product and an absolute MCPHUB_CANONICAL_ENTRY_FIXTURE")
+	if inputEnv := canonicalCommandFixtureInputEnv(); !filepath.IsAbs(os.Getenv(inputEnv)) {
+		t.Fatalf("unreadable-intent regression requires the qualified CLI test Product and an absolute %s", inputEnv)
 	}
 	f := newQualifiedUpgradeGUICommandFixture(t)
 

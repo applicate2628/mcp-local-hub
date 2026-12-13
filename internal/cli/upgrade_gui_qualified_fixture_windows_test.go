@@ -48,12 +48,23 @@ type windowsCanonicalEntryFixture struct {
 	currentSnapshot binaryadmission.WindowsCanonicalEntrySetSnapshotV2
 }
 
+const canonicalCommandFixtureEnv = "MCPHUB_CANONICAL_COMMAND_FIXTURE"
+
+// Full runs reserve ENTRY for the V1 transaction. Older focused runs
+// supply the command fixture in ENTRY only.
+func canonicalCommandFixtureInputEnv() string {
+	if _, present := os.LookupEnv(canonicalCommandFixtureEnv); present {
+		return canonicalCommandFixtureEnv
+	}
+	return "MCPHUB_CANONICAL_ENTRY_FIXTURE"
+}
+
 // The supplied build data must independently agree with the public build
 // observer and a native acquisition. The explicit test-Product mode permits
 // absent publisher-source metadata; it never relaxes file or binding admission.
 func loadWindowsCanonicalEntryFixture(t *testing.T, requiredEnv string) *windowsCanonicalEntryFixture {
 	t.Helper()
-	return loadQualifiedWindowsEntry(t, requiredEnv, "MCPHUB_CANONICAL_ENTRY_FIXTURE", true)
+	return loadQualifiedWindowsEntry(t, requiredEnv, canonicalCommandFixtureInputEnv(), true)
 }
 
 // Native replay receives the separately qualified state-isolated Product.
@@ -96,7 +107,11 @@ func loadQualifiedWindowsEntry(t *testing.T, requiredEnv, inputEnv string, accep
 		t.Fatal(err)
 	}
 	var runtimeSHA string
-	if _, wrapped := envelope["entry_set"]; wrapped && acceptCurrent {
+	_, wrapped := envelope["entry_set"]
+	if inputEnv == canonicalCommandFixtureEnv && !wrapped {
+		t.Fatalf("%s requires a current command Product fixture", inputEnv)
+	}
+	if wrapped && acceptCurrent {
 		fields, err := canonicalCurrentObject(raw, "entry_set", "runtime_payload_sha256")
 		if err != nil {
 			t.Fatal(err)
