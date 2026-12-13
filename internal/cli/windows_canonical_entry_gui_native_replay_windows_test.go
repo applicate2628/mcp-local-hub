@@ -331,9 +331,11 @@ func TestCanonicalGUIRuntimeRecoveryNativeIndependentReplay(t *testing.T) {
 	t.Run("closed-original-refuses-runtime-proof", func(t *testing.T) {
 		proofCtx, proofCancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer proofCancel()
-		_, err := deps.validateUpgradeSupervisorIdentity(proofCtx, txn.Opts.ProductPath, UpgradeCandidateV1{SHA256: artifact.SHA256}, owner)
-		if err == nil || !strings.Contains(err.Error(), "validate original supervisor runtime") || !strings.Contains(err.Error(), "original member owner is not ready/open") {
-			t.Fatalf("closed original did not refuse its native runtime proof: %v", err)
+		peer, err := deps.validateUpgradeSupervisorIdentity(proofCtx, txn.Opts.ProductPath, UpgradeCandidateV1{SHA256: artifact.SHA256}, owner)
+		// The owning runtime layer supplies the cause. Refusal must occur at
+		// original validation, before any supervisor generation can be held.
+		if err == nil || !strings.Contains(err.Error(), "validate original supervisor runtime") || peer != (api.SupervisorProcessIdentityV1{}) {
+			t.Fatalf("closed original did not refuse its native runtime proof: peer=%+v error=%v", peer, err)
 		}
 	})
 }
