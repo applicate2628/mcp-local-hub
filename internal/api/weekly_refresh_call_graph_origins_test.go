@@ -1063,8 +1063,12 @@ func weeklyProductionNativeErrorContracts(t *testing.T, inventory weeklyTypedInv
 	}
 	const windowsPath = "golang.org/x/sys/windows"
 	module := inventory.packageModules[windowsPath]
-	if runtime.Version() != "go1.27.4" || module == nil || module.Path != "golang.org/x/sys" || module.Version != "v0.47.0" || module.Replace != nil {
-		t.Fatal("weekly error-origin proof requires reviewed Windows Go 1.27.4 and unreplaced golang.org/x/sys v0.47.0; a different SDK remains unqualified")
+	// Go 1.27.5 was separately compared with the retained Go 1.27.4 capture;
+	// all ten reviewed source bodies below are byte-identical. See
+	// docs/qualification/scheduler-error-origins-go1275-20261213/README.md.
+	goVersion := runtime.Version()
+	if (goVersion != "go1.27.4" && goVersion != "go1.27.5") || module == nil || module.Path != "golang.org/x/sys" || module.Version != "v0.47.0" || module.Replace != nil {
+		t.Fatal("weekly error-origin proof requires reviewed Windows Go 1.27.4 or 1.27.5 and unreplaced golang.org/x/sys v0.47.0; a different SDK remains unqualified")
 	}
 	// Full-file fingerprints bind the producer, conversion, formatting, native
 	// Error, and DLL helper bodies read in the installed-source capture. The

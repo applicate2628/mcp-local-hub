@@ -1,0 +1,192 @@
+{
+  "schema": "weekly-error-sdk-qualification/1",
+  "qualification_date": "2026-12-13",
+  "scope": "Windows native error-origin summaries used by TestWeeklyRefreshLockOrderInventory",
+  "source_base_commit": "d0d3b7452fd5cc82abbc904ef79d99f8149b3b08",
+  "owner": "internal/api/weekly_refresh_call_graph_origins_test.go",
+  "owner_before_sha256": "9ac71e383e2c9f79b4586fc1b6ab31820f97ebe36bc0cca3d874b544805dadcb",
+  "owner_after_sha256": "d11c08996f9dab97a1d2e4883c2ec6fb73af86d4bd273ffd20182e9d36ec3c26",
+  "toolchain": {
+    "runtime_version": "go1.27.5",
+    "go_version_output": "go version go1.27.5 windows/amd64",
+    "executable_sha256": "cda035f9e5a2a0683c407d02c837912e4e8a9032a935fc5180b73b0bc9781b67",
+    "VERSION_text": "go1.27.5\ntime 2026-12-04T21:51:27Z\n",
+    "VERSION_sha256": "f520d48b54f58847b062873044811fb9711b45a4b1f2f77902e57b7dfff7d5d9"
+  },
+  "module": {
+    "Path": "golang.org/x/sys",
+    "Version": "v0.47.0",
+    "Sum": "h1:o7XGOvZQCADBQQ4Y7VNq2dRWQR7JmOUW8Kxx4ZsNgWs=",
+    "GoModSum": "h1:4GL1E5IUh+htKOUEOaiffhrAeqysfVGipDYzABqnCmw=",
+    "replacement": null
+  },
+  "prior_qualification": {
+    "report": "../scheduler-generation-error-origins-20261123/README.md",
+    "report_sha256": "d75ef4f6f818ce91f48890cf898d2278f49a9254796ca032173ffb517ca20e14",
+    "source_archive": "../scheduler-generation-error-origins-20261123/scheduler-error-origins-20261123-57604a3a.zip",
+    "source_archive_sha256": "26501be50a4ba36c136963fd4e68f42984d1df12af49233b079fdee6540b9102",
+    "nested_captures": [
+      {
+        "member": "error-origin-inputs-20261123/installed-error-sources.zip",
+        "receipt_sha256": "1a04b64aea5086ad314db27c631df28b46cc234216bf902b768499894ac50090",
+        "sha256": "98c04d00b489f7c9339d5982046945144ff27c74974c35a819073f2579fe2cda"
+      },
+      {
+        "member": "error-origin-inputs-20261123-v3/installed-error-sources.zip",
+        "receipt_sha256": "e91b3c35b4e2e1059ae8ef8503e50323e314d5e4bd0a0094a57a60f3abf36141",
+        "sha256": "29c9151fe7d375137887ecb6e76162828a83fa12399b437a575a47c02735c861"
+      },
+      {
+        "member": "error-origin-inputs-20261123-v4/installed-error-sources.zip",
+        "receipt_sha256": "458800fe9c9f03227be78ee68cd119ef8b2eaae31dd0b95ffa1b1d53f9b7b636",
+        "sha256": "b9a70b78a244ee19ff8c00e8d19c0d21922b67485553271272a608649771030f"
+      }
+    ]
+  },
+  "full_byte_comparison": {
+    "files": 10,
+    "bytes": 602512,
+    "all_equal": true,
+    "sources": [
+      {
+        "source": "toolchain/src/errors/errors.go",
+        "bytes": 3091,
+        "sha256": "865b9cce008bf68d4d2cc4146455a9c5692756bbe57be29ee1ef0de345dafe1e",
+        "prior_capture_member": "error-origin-inputs-20261123-v3/installed-error-sources.zip!/toolchain/src/errors/errors.go",
+        "full_bytes_equal": true
+      },
+      {
+        "source": "toolchain/src/fmt/errors.go",
+        "bytes": 2299,
+        "sha256": "01fd304868493a3aa1198cc79a56274930f687353e9405211ca063c1b8195ea6",
+        "prior_capture_member": "error-origin-inputs-20261123-v3/installed-error-sources.zip!/toolchain/src/fmt/errors.go",
+        "full_bytes_equal": true
+      },
+      {
+        "source": "toolchain/src/fmt/print.go",
+        "bytes": 33315,
+        "sha256": "10d7cd625d83a15f70b6e61641d3cebd4e4d49d7e0f2a24d5d2b59988074d2f7",
+        "prior_capture_member": "error-origin-inputs-20261123-v3/installed-error-sources.zip!/toolchain/src/fmt/print.go",
+        "full_bytes_equal": true
+      },
+      {
+        "source": "toolchain/src/syscall/syscall_windows.go",
+        "bytes": 57661,
+        "sha256": "d1d263b03c6296ca78344bf981242020a9ec344c23e558b80c03fbc4ad777620",
+        "prior_capture_member": "error-origin-inputs-20261123-v3/installed-error-sources.zip!/toolchain/src/syscall/syscall_windows.go",
+        "full_bytes_equal": true
+      },
+      {
+        "source": "toolchain/src/syscall/zsyscall_windows.go",
+        "bytes": 57509,
+        "sha256": "111e00a4bf0cfad03076efb0067c014f349255015b455aa2f99709dd7c147c99",
+        "prior_capture_member": "error-origin-inputs-20261123-v4/installed-error-sources.zip!/toolchain/src/syscall/zsyscall_windows.go",
+        "full_bytes_equal": true
+      },
+      {
+        "source": "toolchain/src/syscall/dll_windows.go",
+        "bytes": 10484,
+        "sha256": "fea84c96a3b8cbe83e7670fdf87db829de71e192d099d9e8ef1539dd9991a5ca",
+        "prior_capture_member": "error-origin-inputs-20261123-v3/installed-error-sources.zip!/toolchain/src/syscall/dll_windows.go",
+        "full_bytes_equal": true
+      },
+      {
+        "source": "x-sys/windows/syscall_windows.go",
+        "bytes": 88929,
+        "sha256": "589a6e28bca016f69eb25b75e82a808162d707de98d3d50367337303dcdd7018",
+        "prior_capture_member": "error-origin-inputs-20261123-v3/installed-error-sources.zip!/x-sys/windows/syscall_windows.go",
+        "full_bytes_equal": true
+      },
+      {
+        "source": "x-sys/windows/zsyscall_windows.go",
+        "bytes": 209178,
+        "sha256": "c40bdeba110bf46782feb55976a00c88c2ae51d8c812de5ae023326eeb083c92",
+        "prior_capture_member": "error-origin-inputs-20261123-v3/installed-error-sources.zip!/x-sys/windows/zsyscall_windows.go",
+        "full_bytes_equal": true
+      },
+      {
+        "source": "x-sys/windows/types_windows.go",
+        "bytes": 129524,
+        "sha256": "afa1ce9faf38958759a3cabca512e105bf937970e8ed411e6d8a7a9fa9de4558",
+        "prior_capture_member": "error-origin-inputs-20261123-v3/installed-error-sources.zip!/x-sys/windows/types_windows.go",
+        "full_bytes_equal": true
+      },
+      {
+        "source": "x-sys/windows/dll_windows.go",
+        "bytes": 10522,
+        "sha256": "1c62d9345dd0c1d8e660792c1955a407b2049210c3bd2d8000004375f07afed9",
+        "prior_capture_member": "error-origin-inputs-20261123-v3/installed-error-sources.zip!/x-sys/windows/dll_windows.go",
+        "full_bytes_equal": true
+      }
+    ]
+  },
+  "unchanged_guards": [
+    "All ten complete source file SHA-256 checks",
+    "Exact Windows module path, v0.47.0 version, and absent Replace",
+    "Exact producer and fmt.Errorf package identities and signatures",
+    "Errno uintptr and NTStatus uint32 leaf types and prohibited custom methods",
+    "One wrapping verb and exact reviewed string operands",
+    "Unknown SDK versions rejected"
+  ],
+  "regression": {
+    "source_equivalence_sha256": "eeda8e995c6a3aff4af2410d0a49eccc9994681b9d9cb04baf27ce99c935d50d",
+    "independent_receiving_sha256": "b2b61a190197020580621b1b94f67a979f6e353806dce1385da6c0e8727c6f47",
+    "runner_receipt_sha256": "167c45e1e45bd1d745b2f4576d33886ec46527d176abcb2e00691a60f5a57fce",
+    "root_receiving_sha256": "14c28c7dbe5f3a0e2ac420536429e40a3981202fb18a325c9861cb2ba02298a4",
+    "configuration_sha256": "d7c44090ca3f8a34216132392e17ce9cc67fd5218375dd8b21f448366d480c52",
+    "root_controller_reaped": true,
+    "root_captures_closed": true,
+    "original_commands_naturally_closed": true,
+    "capture_hashes_verified": true,
+    "actual_test_source_hashes_verified": true,
+    "gofmt_clean": true,
+    "suites": [
+      {
+        "mode": "default",
+        "natural_exit": 0,
+        "root_passes": [
+          "TestWeeklyRefreshLockOrderInventory",
+          "TestWeeklyTypedNativeErrorContracts",
+          "TestWeeklyTypedNativeErrorFormatting",
+          "TestWeeklyTypedLocalLiteralOrigins",
+          "TestWeeklyTypedContextOrigins",
+          "TestWeeklyTypedErrorOrigins",
+          "TestWeeklyTypedImportedErrorOrigins"
+        ],
+        "subtest_passes": 80,
+        "failed": 0,
+        "skipped": 0,
+        "package_elapsed_seconds": 8.097,
+        "command_seconds": 39.08068739999726,
+        "stdout_sha256": "685eb902fc242d4fa21c2dc908d5126dd408457b7f294eab2c048f3acc71898c",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "mode": "state",
+        "natural_exit": 0,
+        "root_passes": [
+          "TestWeeklyRefreshLockOrderInventory",
+          "TestWeeklyTypedNativeErrorContracts",
+          "TestWeeklyTypedNativeErrorFormatting",
+          "TestWeeklyTypedLocalLiteralOrigins",
+          "TestWeeklyTypedContextOrigins",
+          "TestWeeklyTypedErrorOrigins",
+          "TestWeeklyTypedImportedErrorOrigins"
+        ],
+        "subtest_passes": 80,
+        "failed": 0,
+        "skipped": 0,
+        "package_elapsed_seconds": 8.5,
+        "command_seconds": 23.72970009999699,
+        "stdout_sha256": "288d6d79d89ba778b927b01494fc0f8ae4fd6de17e8269c60b7f0536a5096f6f",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ]
+  },
+  "limitations": [
+    "Scoped regression only; no new full-suite pass is claimed.",
+    "The earlier full-suite failure remains a recorded failure.",
+    "Go 1.27.4 was compared through retained source captures and was not executed again.",
+    "Admission remains specific to reviewed Windows source bodies and guarded signatures."
+  ]
+}
