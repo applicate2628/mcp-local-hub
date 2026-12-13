@@ -165,10 +165,16 @@ func v2TxnSeedPrior(t *testing.T, src, dst binaryadmission.WindowsCanonicalEntry
 		if err := os.MkdirAll(filepath.Dir(target), 0700); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(target, body, 0600); err != nil {
+		f, err := os.OpenFile(target, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0600)
+		if err != nil {
 			t.Fatal(err)
 		}
-		originals[target] = v2TxnFixtureIdentity(t, target)
+		_, writeErr := f.Write(body)
+		identity, observeErr := v2TxnFixtureFileIdentity(f)
+		if err := errors.Join(writeErr, observeErr, f.Close()); err != nil {
+			t.Fatal(err)
+		}
+		originals[target] = identity
 	}
 	copyMember(src.CanonicalEntryPath, dst.CanonicalEntryPath, snapshot.CanonicalEntry.SHA256)
 	for _, object := range snapshot.BundleInventory {
@@ -197,20 +203,83 @@ func v2TxnFixtureIdentity(t *testing.T, path string) binaryadmission.WindowsCano
 	if err != nil {
 		t.Fatal(err)
 	}
-	var info windows.ByHandleFileInformation
-	observeErr := windows.GetFileInformationByHandle(windows.Handle(f.Fd()), &info)
+	identity, observeErr := v2TxnFixtureFileIdentity(f)
 	if err := errors.Join(observeErr, f.Close()); err != nil {
 		t.Fatal(err)
 	}
+	return identity
+}
+
+func v2TxnFixtureFileIdentity(f *os.File) (binaryadmission.WindowsCanonicalEntryFileIdentityV2, error) {
+	var info windows.ByHandleFileInformation
+	if err := windows.GetFileInformationByHandle(windows.Handle(f.Fd()), &info); err != nil {
+		return binaryadmission.WindowsCanonicalEntryFileIdentityV2{}, err
+	}
 	if info.NumberOfLinks != 1 || info.FileAttributes&(windows.FILE_ATTRIBUTE_REPARSE_POINT|windows.FILE_ATTRIBUTE_DIRECTORY) != 0 {
-		t.Fatal("expected an ordinary, single-link original")
+		return binaryadmission.WindowsCanonicalEntryFileIdentityV2{}, errors.New("expected an ordinary, single-link original")
 	}
 	return binaryadmission.WindowsCanonicalEntryFileIdentityV2{
 		VolumeSerialNumber: info.VolumeSerialNumber,
 		FileIndexHigh:      info.FileIndexHigh,
 		FileIndexLow:       info.FileIndexLow,
 		CreationTime:       uint64(info.CreationTime.HighDateTime)<<32 | uint64(info.CreationTime.LowDateTime),
+	}, nil
+}
+
+func TestV2TxnFixtureIdentityFromOriginalWriter(t *testing.T) {
+	dir := apitest.HardenedTempDir(t)
+	name := filepath.Join(dir, "member")
+	body := []byte("written original")
+	writer, err := os.OpenFile(name, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0600)
+	if err != nil {
+		t.Fatal(err)
 	}
+	_, writeErr := writer.Write(body)
+	identity, observeErr := v2TxnFixtureFileIdentity(writer)
+	if err := errors.Join(writeErr, observeErr, writer.Close()); err != nil {
+		t.Fatal(err)
+	}
+	if identity != v2TxnFixtureIdentity(t, name) {
+		t.Fatal("write handle identity differs from the closed member's native readback")
+	}
+	if got, err := os.ReadFile(name); err != nil || !bytes.Equal(got, body) {
+		t.Fatal("identity receiving changed the copied bytes", err)
+	}
+
+	t.Run("closed handle", func(t *testing.T) {
+		if identity, err := v2TxnFixtureFileIdentity(writer); err == nil || identity != (binaryadmission.WindowsCanonicalEntryFileIdentityV2{}) {
+			t.Fatal("closed writer emitted original identity", err)
+		}
+	})
+	t.Run("multiple links", func(t *testing.T) {
+		if err := os.Link(name, name+".alias"); err != nil {
+			t.Fatal(err)
+		}
+		linked, err := os.OpenFile(name, os.O_WRONLY, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		identity, observeErr := v2TxnFixtureFileIdentity(linked)
+		if err := linked.Close(); err != nil {
+			t.Fatal(err)
+		}
+		if observeErr == nil || identity != (binaryadmission.WindowsCanonicalEntryFileIdentityV2{}) {
+			t.Fatal("multiply linked writer emitted ordinary original identity", observeErr)
+		}
+	})
+	t.Run("directory", func(t *testing.T) {
+		directory, err := os.Open(dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		identity, observeErr := v2TxnFixtureFileIdentity(directory)
+		if err := directory.Close(); err != nil {
+			t.Fatal(err)
+		}
+		if observeErr == nil || identity != (binaryadmission.WindowsCanonicalEntryFileIdentityV2{}) {
+			t.Fatal("directory emitted file identity", observeErr)
+		}
+	})
 }
 
 func v2TxnAssertFixtureRoot(t *testing.T, dir string, targets binaryadmission.WindowsCanonicalEntrySetTargetsV2) {
