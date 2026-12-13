@@ -2128,7 +2128,7 @@ func runV5UpgradeWindowsWithPathsAndDepsAndInput(cmd *cobra.Command, exe, target
 	if optIn {
 		completionText = "UPGRADE_GUI_TXN_SETTLED: requested Product transaction complete"
 	} else {
-		completionText = "v0.5 upgrade complete."
+		completionText = "Upgrade complete."
 	}
 	return nil
 }

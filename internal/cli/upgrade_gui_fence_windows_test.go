@@ -203,7 +203,7 @@ func TestUpgradeCurrentAutorunOffSettlesBeforeOuterFenceRelease(t *testing.T) {
 				if !errors.Is(err, readbackErr) || output.Len() != 0 {
 					t.Fatalf("policy failure/corresponding completion lost: err=%v output=%q", err, output.String())
 				}
-			} else if err != nil || output.String() != "v0.5 upgrade complete.\n" {
+			} else if err != nil || output.String() != "Upgrade complete.\n" {
 				t.Fatalf("clean OFF completion: err=%v output=%q", err, output.String())
 			}
 			if backend.disableCalls != 1 || backend.installed || len(backend.enableCalls) != 0 {
@@ -287,7 +287,7 @@ func TestUpgradeDefaultCompletionOutputCompatibility(t *testing.T) {
 			if err != nil {
 				t.Fatalf("default settled Product result changed on stdout failure: %v", err)
 			}
-			if attempted != "v0.5 upgrade complete.\n" {
+			if attempted != "Upgrade complete.\n" {
 				t.Fatalf("default completion attempt=%q", attempted)
 			}
 			if f.factoryCalls != 1 || f.txn == nil || f.tasks == nil || !f.tasks.closed || f.successorStarts != 1 || f.successorReady != 1 {
