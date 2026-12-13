@@ -1170,12 +1170,15 @@ func canonicalEntryBorrowMemberDirectoryReadV2(ctx context.Context, root *Window
 	if err := d.validateReadLocked(ctx, scope); err != nil {
 		return nil, false, err
 	}
-	actualParent, err := canonicalPayloadDirectoryIdentity(parent)
-	if err != nil {
-		return nil, false, err
-	}
-	if actualParent != d.memberSnapshot.ParentIdentity {
-		return nil, false, errors.New("member directory original parent changed")
+	// The locked validation already received this exact parent handle.
+	if parent != d.parent {
+		actualParent, err := canonicalPayloadDirectoryIdentity(parent)
+		if err != nil {
+			return nil, false, err
+		}
+		if actualParent != d.memberSnapshot.ParentIdentity {
+			return nil, false, errors.New("member directory original parent changed")
+		}
 	}
 	h, err := canonicalEntryOpenNative(windows.Handle(parent.file.Fd()), component, true, windows.FILE_TRAVERSE, windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE|windows.FILE_SHARE_DELETE, windows.FILE_OPEN)
 	if err != nil {
@@ -1398,7 +1401,7 @@ func (c *canonicalEntryMembersV2) openMemberWithAccess(ctx context.Context, key,
 	parts := strings.Split(relative, "/")
 	parent := c.parent
 	parentRelative := ""
-	for n, component := range parts[:len(parts)-1] {
+	for n := range parts[:len(parts)-1] {
 		dirRelative := strings.Join(parts[:n+1], "/")
 		d, err := c.directoryRead(ctx, dirRelative, false, nil, scope)
 		if errors.Is(err, windows.STATUS_OBJECT_NAME_NOT_FOUND) {
@@ -1408,13 +1411,17 @@ func (c *canonicalEntryMembersV2) openMemberWithAccess(ctx context.Context, key,
 		if err != nil {
 			return nil, nil, err
 		}
-		borrowed, matched, err := canonicalEntryBorrowMemberDirectoryReadV2(ctx, c.root, parent, component, scope)
-		if err != nil || !matched {
-			return nil, nil, errors.Join(err, errors.New("original member parent borrow missing"))
+		// directoryRead already checked the name and registered its borrow.
+		// Link this traversal's parent to that same retained original.
+		parentID, err := canonicalPayloadDirectoryIdentity(parent)
+		if err != nil {
+			return nil, nil, err
 		}
-		parent = borrowed
+		if parentID != d.memberSnapshot.ParentIdentity {
+			return nil, nil, errors.New("original member parent identity changed")
+		}
+		parent = d.directory
 		parentRelative = dirRelative
-		_ = d
 	}
 	h, err := canonicalEntryOpenNative(windows.Handle(parent.file.Fd()), parts[len(parts)-1], false, access, windows.FILE_SHARE_READ, windows.FILE_OPEN)
 	if errors.Is(err, windows.STATUS_OBJECT_NAME_NOT_FOUND) {
