@@ -11,6 +11,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"mcp-local-hub/internal/api"
 )
 
 // safeBuffer is a concurrency-safe stderr sink for the respawn-loop
@@ -61,6 +63,126 @@ func newTestManager(ctx context.Context, first *supervisorOwner, sink *safeBuffe
 	m.spawnFn, m.stderrSink = spawnFn, sink
 	m.backoffBase, m.backoffCap = time.Millisecond, 2*time.Millisecond
 	return m
+}
+
+// Run the post-capture decision with synthetic peers and no process or pipe.
+// The first mismatched record goes through the actual generation check.
+func TestGUISupervisorControlReadiness(t *testing.T) {
+	original := api.SupervisorLockOwner{PID: 41, StartedAt: "2026-01-02T00:00:00Z"}
+	other := api.SupervisorLockOwner{PID: 42, StartedAt: "2026-01-01T00:00:00Z"}
+	peer := api.SupervisorProcessIdentityV1{PID: original.PID, CreationTime: original.StartedAt}
+	otherPeer := api.SupervisorProcessIdentityV1{PID: other.PID, CreationTime: other.StartedAt}
+	dir := t.TempDir()
+	expected := supervisorExpectation(dir, dir, strings.Repeat("a", 64))
+	stale := errors.New("recorded process no longer exists")
+	corrupt := errors.New("malformed sidecar")
+	waitErr := errors.New("original Wait failed")
+	for _, tc := range []struct {
+		name                string
+		readErr, lookupErr  error
+		proofErr, settleErr error
+		recheckErr          error
+		published           bool
+		interrupt           error
+		wantCalls           string
+		wantErr             error
+	}{
+		{name: "stale then original", lookupErr: stale, wantCalls: "original lookup original"},
+		{name: "original published during reread", published: true, wantCalls: "original lookup original"},
+		{name: "unverified peer then original", proofErr: api.ErrSupervisorControlPeerIdentity, wantCalls: "original lookup other original"},
+		{name: "missing then original", readErr: os.ErrNotExist, wantCalls: "original original"},
+		{name: "verified winner", wantCalls: "original lookup other settle other"},
+		{name: "winner changed during settlement", recheckErr: errSupervisorControlBinding, wantCalls: "original lookup other settle other", wantErr: errSupervisorControlBinding},
+		{name: "settlement failed", settleErr: errSupervisorLaunchSettlement, wantCalls: "original lookup other settle", wantErr: errSupervisorLaunchSettlement},
+		{name: "corrupt sidecar", readErr: corrupt, wantCalls: "original settle", wantErr: corrupt},
+		{name: "refused sidecar", readErr: os.ErrPermission, wantCalls: "original settle", wantErr: os.ErrPermission},
+		{name: "original peer mismatch", readErr: api.ErrSupervisorControlPeerIdentity, wantCalls: "original settle", wantErr: api.ErrSupervisorControlPeerIdentity},
+		{name: "canceled", interrupt: context.Canceled, lookupErr: stale, wantCalls: "original lookup settle", wantErr: context.Canceled},
+		{name: "original exited", interrupt: waitErr, lookupErr: stale, wantCalls: "original lookup", wantErr: waitErr},
+		{name: "stale at deadline", interrupt: context.DeadlineExceeded, lookupErr: stale, wantCalls: "original lookup settle", wantErr: stale},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			owner := newSyntheticOwner(false)
+			owner.proc = &os.Process{Pid: original.PID}
+			owner.createdGeneration = original
+			owner.attempt = &supervisorCreationAttempt{}
+			owner.exitDone = make(chan struct{})
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			waitFor := time.Minute
+			if tc.interrupt == context.DeadlineExceeded {
+				waitFor = 0
+			}
+			var calls []string
+			ops := supervisorCreatorOperations{
+				observeControl: func(ctx context.Context, target api.SupervisorLockOwner, identity api.SupervisorProcessIdentityV1) (api.SupervisorLockOwner, error) {
+					if target == other && identity == otherPeer {
+						calls = append(calls, "other")
+						if owner.attempt.snapshot.WaitReceived {
+							return other, tc.recheckErr
+						}
+						return other, tc.proofErr
+					}
+					if target != original || identity != peer {
+						t.Fatal("creator proof retargeted")
+					}
+					calls = append(calls, "original")
+					if len(calls) > 1 {
+						return original, nil
+					}
+					if tc.readErr != nil {
+						return api.SupervisorLockOwner{}, tc.readErr
+					}
+					return observeCreatedSupervisorControl(ctx, expected, original, peer, func(api.SupervisorLockOwner) error {
+						t.Fatal("different metadata reached native validation")
+						return nil
+					}, func(string) (api.SupervisorLockOwner, error) { return other, nil })
+				},
+				readContender: func() (api.SupervisorLockOwner, api.SupervisorProcessIdentityV1, error) {
+					calls = append(calls, "lookup")
+					switch tc.interrupt {
+					case context.Canceled:
+						cancel()
+					case waitErr:
+						if !owner.attempt.snapshot.WaitReceived {
+							owner.receiveExitOutcome(waitErr)
+						}
+					}
+					if tc.published {
+						return original, api.SupervisorProcessIdentityV1{}, nil
+					}
+					return other, otherPeer, tc.lookupErr
+				},
+				settleUnbound: func(s *supervisorOwner) error {
+					calls = append(calls, "settle")
+					if s != owner || s.proc == nil || s.proc.Pid != original.PID || s.attempt.snapshot.WaitReceived {
+						t.Fatal("settlement repeated or retargeted")
+					}
+					s.receiveExitOutcome(nil)
+					return tc.settleErr
+				},
+			}
+			got, err := owner.awaitControl(ctx, expected, peer, waitFor, ops)
+			if strings.Join(calls, " ") != tc.wantCalls || !errors.Is(err, tc.wantErr) {
+				t.Fatalf("calls=%v err=%v, want %s err=%v", calls, err, tc.wantCalls, tc.wantErr)
+			}
+			switch {
+			case tc.wantErr != nil:
+				if got != nil || owner.control.proof != nil || owner.Spawned() {
+					t.Fatal("failed proof granted custody")
+				}
+			case owner.attempt.snapshot.WaitReceived:
+				if got != owner || got.Spawned() || got.proc != nil || got.control.proof != nil || got.Stop(ctx, 1) != nil {
+					t.Fatal("winner adoption transferred control")
+				}
+			default:
+				proof := owner.control.proof
+				if got != owner || !got.Spawned() || owner.proc == nil || proof == nil || proof.creator != owner.proc || proof.owner != original || proof.peer != peer || proof.validateCreator() != nil {
+					t.Fatal("original binding lost")
+				}
+			}
+		})
+	}
 }
 
 // TestBoundedBuffer verifies the supervisor-stderr capture sink keeps
