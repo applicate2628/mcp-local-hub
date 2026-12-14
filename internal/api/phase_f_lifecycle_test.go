@@ -775,6 +775,7 @@ func TestInstallPlanCore_GlobalInstallDeletesThisServersLegacyTasks(t *testing.T
 // client-config-only branch and the demo row survives while reconcileCalls
 // stays 0.
 func TestInstallPlanCore_GlobalDaemonlessFullInstallDropsStaleSupervisorRows(t *testing.T) {
+	preparePreflightBinaryChecks(t)
 	stateDir := phaseFStateDir(t)
 	intentPath := filepath.Join(stateDir, supervisorIntentFileLeaf)
 	seed := &SupervisorIntentFile{

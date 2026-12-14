@@ -48,8 +48,9 @@ type LSPClientRouterOpts struct {
 	// BackupKeepN optionally overrides the per-client backup retention count.
 	// Zero means EffectiveBackupKeepN().
 	BackupKeepN int
-	// ForceClientName bypasses inferred enablement evidence for one explicitly
-	// requested client. A persisted lsp_router_disabled opt-out still wins.
+	// ForceClientName permits an enabled replacement for one explicitly
+	// requested client and bypasses inferred enablement evidence. A persisted
+	// lsp_router_disabled opt-out still wins.
 	ForceClientName string
 	// McphubExePath is used only by relay-shaped clients such as Antigravity.
 	// Empty means canonicalMcphubPath().
@@ -300,6 +301,11 @@ func (a *API) planLSPRouterClientEntries(opts LSPClientRouterOpts, state *lspRou
 				plan.CaptureFailures = append(plan.CaptureFailures, lspFailure(clientName, language, targetName, "read", readErr))
 				continue
 			}
+			// Automatic reconciliation preserves an explicitly disabled entry,
+			// including its endpoint and any legacy fallback route.
+			if current != nil && current.Disabled && (forceClientName == "" || clientName != forceClientName) {
+				continue
+			}
 			canonicalPre := lspSnapshotFromEntry(clientName, language, targetName, current)
 			canonicalIntended := canonicalPre
 			if !entryMatchesLSPRouter(current, targetURL) {
@@ -539,6 +545,10 @@ func (a *API) applyValidatedLSPRouterClientPlanUnderAuthority(
 				return prepareCallbackErr
 			},
 		}
+		// The planner checks ownership before admitting a disabled canonical add.
+		request.EnableDisabledCodex = mutation == clients.EntryMutationAdd && op.PreState.Disabled &&
+			op.Client == "codex-cli" && strings.TrimSpace(plan.opts.ForceClientName) == op.Client &&
+			op.EntryName == LSPRouterEntryName(op.Language)
 		var observed clients.EntryMutationObserved
 		conflictScope := ""
 		conflictEntryName := ""

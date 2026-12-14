@@ -169,7 +169,7 @@ func (p SerenaPreparationPolicyV2) canonicalIdentitySHA256() (string, error) {
 	return preparedSerenaHash(raw), nil
 }
 func (p SerenaPreparationPolicyV2) pythonFindArgs() []string {
-	return []string{"python", "find", "--no-project", "--system", "--no-config", "--no-python-downloads", "--offline", ">=" + p.PythonMinimumVersion}
+	return []string{"python", "find", "--no-project", "--system", "--no-config", "--no-python-downloads", "--offline", "--resolve-links", ">=" + p.PythonMinimumVersion}
 }
 
 // The token grammar accepts stable, pre-release and build versions. A release

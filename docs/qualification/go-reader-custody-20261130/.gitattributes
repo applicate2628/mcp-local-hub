@@ -1,0 +1,4 @@
+# Keep this bounded qualification packet byte-exact in Git and worktrees.
+* -text
+inputs/candidate-v1-rejected.patch -whitespace
+inputs/candidate-v2-tested.patch -whitespace

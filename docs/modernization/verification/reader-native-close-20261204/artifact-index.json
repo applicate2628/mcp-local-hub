@@ -1,0 +1,196 @@
+{
+  "schema": "reader-native-close-public-artifact-index-v1",
+  "scope": "Public DATA record of accepted native Rust library qualification; whole-repository Go gates NOT_RUN; code publication blocked. No gate/exception/scanner invocation.",
+  "publication_base": {
+    "repository": "applicate2628/mcp-local-hub",
+    "pull_request": 627,
+    "branch": "spike/rx04-anchored-read-20261112",
+    "commit": "f8a40d56c22f2b864e19583b926a000e557d2c46"
+  },
+  "existing_representation": {
+    "path": "docs/qualification/go-reader-custody-20261130/README.md",
+    "git_blob_sha1": "cf880af4465d6dd76dc9cc60ea73f4ced0adb853",
+    "contract": "Declared logical-path roles in keys/string values; separate original/public identities; originals retained; projections not executable."
+  },
+  "existing_index": {
+    "path": "docs/qualification/source16-r16-20261130/artifact-index.json",
+    "git_blob_sha1": "347bcedb0daab84e3488f9548279a21da55dbfe2"
+  },
+  "files": [
+    {
+      "path": "README.md",
+      "original": {
+        "logical_name": "PRIVATE_REPORT.md",
+        "bytes": 9707,
+        "sha256": "63ec55ebcc5be645af6158ecd4446928a099452e90b4b73c87d96598f09e6c21",
+        "native_receipt_or_capture": false
+      },
+      "public": {
+        "bytes": 13914,
+        "sha256": "8b16a89e0f55be6e3ceeb9f9eac90db9fcdab8c1af3f495dbbc1c617495a1163"
+      },
+      "representation": "PUBLIC_REPORT_NOT_NATIVE_CAPTURE",
+      "transformation": "Report adjusted to explicitly distinguish private originals/public role projections, refer to selected public files, and state actual mandatory Go/publication blockers. Not an unchanged native document."
+    },
+    {
+      "path": "root-full-crate-acceptance.json",
+      "original": {
+        "bytes": 3995,
+        "sha256": "fddf453eeda4fab49abc9edf486d9b3af191564344e521a0b2128c83fc44ce64",
+        "logical_name": "root-full-crate-acceptance.json",
+        "native_receipt_or_capture": true
+      },
+      "public": {
+        "bytes": 3995,
+        "sha256": "fddf453eeda4fab49abc9edf486d9b3af191564344e521a0b2128c83fc44ce64"
+      },
+      "representation": "EXACT_RETAINED_ORIGINAL",
+      "transformation": "None; original and public byte identities are equal."
+    },
+    {
+      "path": "source-after.json",
+      "original": {
+        "bytes": 1007,
+        "sha256": "6cfb1dea5732a8d48abf509d1ce88425b049c4e7f3dec04db276b0d00708cc60",
+        "logical_name": "source-after.json",
+        "native_receipt_or_capture": true
+      },
+      "public": {
+        "bytes": 1007,
+        "sha256": "6cfb1dea5732a8d48abf509d1ce88425b049c4e7f3dec04db276b0d00708cc60"
+      },
+      "representation": "EXACT_RETAINED_ORIGINAL",
+      "transformation": "None; original and public byte identities are equal."
+    },
+    {
+      "path": "root-receiving.json",
+      "original": {
+        "bytes": 243,
+        "sha256": "2c5c8afdf7062a3cd0211291039b0d17fcbc4a017ce90ef1f7ecbe20ddd27b4f",
+        "logical_name": "root-receiving.json",
+        "native_receipt_or_capture": true
+      },
+      "public": {
+        "bytes": 243,
+        "sha256": "2c5c8afdf7062a3cd0211291039b0d17fcbc4a017ce90ef1f7ecbe20ddd27b4f"
+      },
+      "representation": "EXACT_RETAINED_ORIGINAL",
+      "transformation": "None; original and public byte identities are equal."
+    },
+    {
+      "path": "cargo-test.stdout.txt",
+      "original": {
+        "bytes": 2011,
+        "sha256": "867fed43e735f642424a86960977e427ad18babd06ef4530fe84f09f3ba8ee1a",
+        "logical_name": "cargo-test.stdout.txt",
+        "native_receipt_or_capture": true
+      },
+      "public": {
+        "bytes": 2011,
+        "sha256": "867fed43e735f642424a86960977e427ad18babd06ef4530fe84f09f3ba8ee1a"
+      },
+      "representation": "EXACT_RETAINED_ORIGINAL",
+      "transformation": "None; original and public byte identities are equal."
+    },
+    {
+      "path": "receipt.json",
+      "original": {
+        "bytes": 55240,
+        "sha256": "604e3897058903ae6274b98ea186e1f0b3f3de522075c7fdbdfbe63e2539e850",
+        "logical_name": "receipt.json",
+        "native_receipt_or_capture": true
+      },
+      "public": {
+        "bytes": 52489,
+        "sha256": "b3589a0e283f366bc2054dc8f997e5b3f3c0e489b37d64c7dd774d865aae24bd"
+      },
+      "representation": "LOGICAL_PATH_ROLE_PROJECTION_DATA_NOT_EXECUTABLE",
+      "transformation": "Parse JSON; replace declared physical prefixes in keys and string values; serialize indent=2 with LF. All other JSON values are unchanged. Hash and byte-count fields inside this projection retain their ORIGINAL native meaning."
+    },
+    {
+      "path": "admission.json",
+      "original": {
+        "bytes": 8511,
+        "sha256": "715a188be16b2f93620adf3974408f0d22fd8965c0da9ab9aa7634795526b658",
+        "logical_name": "admission.json",
+        "native_receipt_or_capture": true
+      },
+      "public": {
+        "bytes": 7416,
+        "sha256": "6de0eb12254489b60da4d5fd7f3d34aa49d5b3c79d809b89be800423f797db13"
+      },
+      "representation": "LOGICAL_PATH_ROLE_PROJECTION_DATA_NOT_EXECUTABLE",
+      "transformation": "Parse JSON; replace declared physical prefixes in keys and string values; serialize indent=2 with LF. All other JSON values are unchanged. Hash and byte-count fields inside this projection retain their ORIGINAL native meaning."
+    },
+    {
+      "path": "run.json",
+      "original": {
+        "bytes": 8968,
+        "sha256": "fdf9c94991afbbd66d6284a6b3e56de0fffcb1e6039b4caafc48dde4c15eb83d",
+        "logical_name": "run.json",
+        "native_receipt_or_capture": false
+      },
+      "public": {
+        "bytes": 7802,
+        "sha256": "a00ebb5e227b6d3008ed023bb3f2eb7f51935da964558fa2d38eed88c44c6132"
+      },
+      "representation": "LOGICAL_PATH_ROLE_PROJECTION_DATA_NOT_EXECUTABLE",
+      "transformation": "Parse JSON; replace declared physical prefixes in keys and string values; serialize indent=2 with LF. All other JSON values are unchanged. Hash and byte-count fields inside this projection retain their ORIGINAL native meaning."
+    },
+    {
+      "path": "cargo-test.stderr.txt",
+      "original": {
+        "bytes": 814,
+        "sha256": "400dffa44a220d927bbd8db3f08942a480f8c60c73c57027f75bd51536efd9d8",
+        "logical_name": "cargo-test.stderr.txt",
+        "native_receipt_or_capture": true
+      },
+      "public": {
+        "bytes": 822,
+        "sha256": "638aebd9c82213aa1693098acb1b491023df852f0e749b1534320cae339e4e9b"
+      },
+      "representation": "CAPTURE_LITERAL_ROLE_PROJECTION",
+      "transformation": "Only declared native path prefixes are replaced; every other byte, including original line endings, is retained. The public hash differs from the original capture hash in receipt.json."
+    },
+    {
+      "path": "PUBLIC.json",
+      "original": {
+        "bytes": 10599,
+        "sha256": "112efb4aec17cf42605170fb425cf36ff4f675ea6445ef61d4e52533fd215532",
+        "logical_name": "evidence.json",
+        "native_receipt_or_capture": false
+      },
+      "public": {
+        "bytes": 13050,
+        "sha256": "d2af940ae4ad74d70904cf52cd2d906793c15a2ad524ab064ded693f81fa191d"
+      },
+      "representation": "SELECTED_PUBLIC_DATA_PROJECTION",
+      "transformation": "Role-project the retained private summary; rename files to private_original_artifacts to preserve their native meaning; add explicit public representation and unchanged required publication gates. Not a native receipt."
+    },
+    {
+      "path": ".gitattributes",
+      "public": {
+        "bytes": 8,
+        "sha256": "705fd4d6451a31d36b3df7de96f83f30ac976c9b4a6d1e51671d8e2f33e2d0da"
+      },
+      "representation": "PUBLIC_PACKET_BYTES_ATTRIBUTE",
+      "transformation": "Local attributes preserve packet bytes; no global Git or scanner policy change."
+    }
+  ],
+  "private_role_map_sha256": "f8b13b069cbe688bb0a71817f9d91e757992f6ce54e5d31fedf0f79c6de64976",
+  "private_originals_retained": true,
+  "private_path_map_included": false,
+  "original_to_public_derivation_checked_privately": true,
+  "json_roundtrip_equal": true,
+  "stderr_roundtrip_byte_equal": true,
+  "public_hashes_are_not_native_original_hashes": true,
+  "self_hash_scope": "This index binds its content files; the reviewed external commit-preparation manifest also binds this index.",
+  "json_roundtrip_scope": [
+    "receipt.json",
+    "admission.json",
+    "run.json"
+  ],
+  "stderr_roundtrip_scope": [
+    "cargo-test.stderr.txt"
+  ]
+}

@@ -37,8 +37,8 @@ func ObserveOriginalLoopbackTCPRowsObserved(ctx context.Context) (o *LoopbackTCP
 	cmd := &exec.Cmd{Path: file.Path, Args: []string{file.Path, "-ano"}}
 	var stdout, stderr bytes.Buffer
 	o = &LoopbackTCPRowsObservation{issuer: &struct{ marker byte }{1}, sourceSHA256: file.SHA256}
-	remaining := time.Until(end)
-	if remaining <= 0 {
+	remaining := time.Until(end).Truncate(time.Millisecond)
+	if remaining < time.Millisecond {
 		return o, context.DeadlineExceeded
 	}
 	o.receipt, retErr = process.RunContainedStreamObserved(ctx, cmd, process.ContainedStreamOptions{CleanupTimeout: remaining, AbsoluteCleanupDeadline: end, StdoutByteLimit: 64 << 20, StderrByteLimit: 8 << 20, Stderr: &stderr}, func(r io.Reader) error { _, err := io.Copy(&stdout, r); return err })

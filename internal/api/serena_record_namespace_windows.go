@@ -162,7 +162,7 @@ func acquireSupervisorStateNamespacePlatform(ctx context.Context, source *Superv
 	}
 	w, err := acquireStateFreshPhysicalNamespace(ctx, source, filepath.Dir(source.root), filepath.Base(source.root), source.request.CreateMissing, filepath.Join(source.root, "supervisor-state.json"), mask)
 	if err == nil {
-		source.namespaceSHA256, err = supervisorNamespaceDigest(source.root, source.request.SourceEpoch, w.rootIdentity)
+		source.namespaceSHA256, err = source.namespaceDigest(ctx, w.rootIdentity)
 	}
 	return w, err
 }

@@ -1,0 +1,368 @@
+{
+  "schema": "go-reader-custody-source-bindings-v1",
+  "tested_base_commit": "1edc1eed990990f73e6a3bc586f7e9449a4c5a13",
+  "tested_composition": "Exact base commit plus candidate-v2 five-file patch; no new source commit is claimed for execution.",
+  "candidate_manifest": {
+    "bytes": 4659,
+    "sha256": "a96e5df6eb8629c3c150a4f5d393604fcba676164f6530d3dc5a410efc0d3924"
+  },
+  "candidate_patch": {
+    "bytes": 36035,
+    "sha256": "a358dbbed36fe836cfd0aa653f070242a830281d68c4e0de246ed7bb2dc15f5e"
+  },
+  "changed_files": [
+    {
+      "path": "internal/api/managed_backend_install.go",
+      "change": "modify",
+      "preimage": {
+        "bytes": 39012,
+        "sha256": "d48507883a3a29a2a84dee6a2469be27cb86c1380d0afd6d06740ad4b53b2945",
+        "git_blob_sha1": "1f5130993cddd5f2e1fd7c1697e5f51c1048cc6c"
+      },
+      "postimage": {
+        "bytes": 39475,
+        "sha256": "e7ab125b36a16dbef8ce94e0562db93717c800573e8176b4efc9a0269a30b75f",
+        "git_blob_sha1": "ebc35e5da18e2fc09e35abf80eb7a8f3ca31966a"
+      }
+    },
+    {
+      "path": "internal/api/state_read_beneath_root_common.go",
+      "change": "modify",
+      "preimage": {
+        "bytes": 5701,
+        "sha256": "ddd5742eea891f6176399b885bc7a37f9c63481e2b83b721422d040221ebfa2d",
+        "git_blob_sha1": "392abea6304be7004852439090ccb9b41ee880f2"
+      },
+      "postimage": {
+        "bytes": 7224,
+        "sha256": "d59e1110a6f0c69778cbce2f04b1ee23c625cd2fd386959e518b2931b70fee74",
+        "git_blob_sha1": "b0b832a322408f90403832ad21f27b57253f0387"
+      }
+    },
+    {
+      "path": "internal/api/state_read_beneath_root_custody_windows.go",
+      "change": "add",
+      "preimage": null,
+      "postimage": {
+        "bytes": 2468,
+        "sha256": "0b909f0bf8687698d345a21602e4090a1fff8a27deed926b078809486943b6c9",
+        "git_blob_sha1": "d5d60e3eeffda91e98393a741d8c6295394d7240"
+      }
+    },
+    {
+      "path": "internal/api/state_read_beneath_root_custody_windows_test.go",
+      "change": "add",
+      "preimage": null,
+      "postimage": {
+        "bytes": 23010,
+        "sha256": "f5186e60cc1cb6fe619167e46915806334b066fa4f7153acc6efda8f0d201bd8",
+        "git_blob_sha1": "76b636f05c0fa42c15570d51b77edd7609a7f605"
+      }
+    },
+    {
+      "path": "internal/api/state_read_beneath_root_windows.go",
+      "change": "modify",
+      "preimage": {
+        "bytes": 10285,
+        "sha256": "e49d0763bee4a7ccb95c6f4cd7d53929448cb6485a3c4769a195ad11b1ad2a83",
+        "git_blob_sha1": "82047cdfebfc7334f4f7a7c158df3e8cc8b722cd"
+      },
+      "postimage": {
+        "bytes": 10575,
+        "sha256": "85b63fe67334c29583f51430f58ac803ca206319effc1fc7ea74bbe47c4a4977",
+        "git_blob_sha1": "ebaf6efd9eb5f66109795ae4a072e81c433c0175"
+      }
+    }
+  ],
+  "unchanged_dependencies": [
+    {
+      "path": "internal/api/serena_owned_tree_windows.go",
+      "bytes": 21050,
+      "sha256": "6b17535da4a33983d73698d3823f3da4e9efad073cf11316f64b9fe3afa16324",
+      "git_blob_sha1": "6d4a2e8982654c10132cb3e0c863e5acc73cb358",
+      "change": "unchanged_dependency"
+    },
+    {
+      "path": "internal/api/serena_owned_tree.go",
+      "bytes": 4671,
+      "sha256": "25bad5f5e4c3914c62429875ad17c3d7b698f169893f1946f87d06f52d1e0d5f",
+      "git_blob_sha1": "c69b1943fd64c2459038e43cca0d36db1b6e79ed",
+      "change": "unchanged_dependency"
+    }
+  ],
+  "observed_input_maps": [
+    {
+      "name": "native-input-admission",
+      "files": {
+        "internal/api/managed_backend_install.go": "e7ab125b36a16dbef8ce94e0562db93717c800573e8176b4efc9a0269a30b75f",
+        "internal/api/state_read_beneath_root_common.go": "d59e1110a6f0c69778cbce2f04b1ee23c625cd2fd386959e518b2931b70fee74",
+        "internal/api/state_read_beneath_root_custody_windows.go": "0b909f0bf8687698d345a21602e4090a1fff8a27deed926b078809486943b6c9",
+        "internal/api/state_read_beneath_root_custody_windows_test.go": "f5186e60cc1cb6fe619167e46915806334b066fa4f7153acc6efda8f0d201bd8",
+        "internal/api/state_read_beneath_root_windows.go": "85b63fe67334c29583f51430f58ac803ca206319effc1fc7ea74bbe47c4a4977",
+        "internal/api/serena_owned_tree_windows.go": "6b17535da4a33983d73698d3823f3da4e9efad073cf11316f64b9fe3afa16324",
+        "internal/api/serena_owned_tree.go": "25bad5f5e4c3914c62429875ad17c3d7b698f169893f1946f87d06f52d1e0d5f",
+        "@GO_EXE@": "0176dbac02ff27ef54c6bc5b316c7c2a2a89f7c8cf5fd314a0e03d6d2b924113",
+        "go.mod": "805a7dd76431a24ebd6ce346682e7bc321e4dae0e37488448811bfa624122edd",
+        "go.sum": "61f4a30f006f3bc99b1d2500646d9fd381c3c8d72050ca76dce2f9321c3ecae2"
+      }
+    },
+    {
+      "name": "reader-default",
+      "files": {
+        "internal/api/managed_backend_install.go": "e7ab125b36a16dbef8ce94e0562db93717c800573e8176b4efc9a0269a30b75f",
+        "internal/api/state_read_beneath_root_common.go": "d59e1110a6f0c69778cbce2f04b1ee23c625cd2fd386959e518b2931b70fee74",
+        "internal/api/state_read_beneath_root_custody_windows.go": "0b909f0bf8687698d345a21602e4090a1fff8a27deed926b078809486943b6c9",
+        "internal/api/state_read_beneath_root_custody_windows_test.go": "f5186e60cc1cb6fe619167e46915806334b066fa4f7153acc6efda8f0d201bd8",
+        "internal/api/state_read_beneath_root_windows.go": "85b63fe67334c29583f51430f58ac803ca206319effc1fc7ea74bbe47c4a4977",
+        "internal/api/serena_owned_tree_windows.go": "6b17535da4a33983d73698d3823f3da4e9efad073cf11316f64b9fe3afa16324",
+        "internal/api/serena_owned_tree.go": "25bad5f5e4c3914c62429875ad17c3d7b698f169893f1946f87d06f52d1e0d5f",
+        "@GO_EXE@": "0176dbac02ff27ef54c6bc5b316c7c2a2a89f7c8cf5fd314a0e03d6d2b924113",
+        "go.mod": "805a7dd76431a24ebd6ce346682e7bc321e4dae0e37488448811bfa624122edd",
+        "go.sum": "61f4a30f006f3bc99b1d2500646d9fd381c3c8d72050ca76dce2f9321c3ecae2"
+      }
+    },
+    {
+      "name": "reader-tagged",
+      "files": {
+        "internal/api/managed_backend_install.go": "e7ab125b36a16dbef8ce94e0562db93717c800573e8176b4efc9a0269a30b75f",
+        "internal/api/state_read_beneath_root_common.go": "d59e1110a6f0c69778cbce2f04b1ee23c625cd2fd386959e518b2931b70fee74",
+        "internal/api/state_read_beneath_root_custody_windows.go": "0b909f0bf8687698d345a21602e4090a1fff8a27deed926b078809486943b6c9",
+        "internal/api/state_read_beneath_root_custody_windows_test.go": "f5186e60cc1cb6fe619167e46915806334b066fa4f7153acc6efda8f0d201bd8",
+        "internal/api/state_read_beneath_root_windows.go": "85b63fe67334c29583f51430f58ac803ca206319effc1fc7ea74bbe47c4a4977",
+        "internal/api/serena_owned_tree_windows.go": "6b17535da4a33983d73698d3823f3da4e9efad073cf11316f64b9fe3afa16324",
+        "internal/api/serena_owned_tree.go": "25bad5f5e4c3914c62429875ad17c3d7b698f169893f1946f87d06f52d1e0d5f",
+        "@GO_EXE@": "0176dbac02ff27ef54c6bc5b316c7c2a2a89f7c8cf5fd314a0e03d6d2b924113",
+        "go.mod": "805a7dd76431a24ebd6ce346682e7bc321e4dae0e37488448811bfa624122edd",
+        "go.sum": "61f4a30f006f3bc99b1d2500646d9fd381c3c8d72050ca76dce2f9321c3ecae2"
+      }
+    },
+    {
+      "name": "source-status-after-native",
+      "files": {
+        "internal/api/managed_backend_install.go": "e7ab125b36a16dbef8ce94e0562db93717c800573e8176b4efc9a0269a30b75f",
+        "internal/api/state_read_beneath_root_common.go": "d59e1110a6f0c69778cbce2f04b1ee23c625cd2fd386959e518b2931b70fee74",
+        "internal/api/state_read_beneath_root_custody_windows.go": "0b909f0bf8687698d345a21602e4090a1fff8a27deed926b078809486943b6c9",
+        "internal/api/state_read_beneath_root_custody_windows_test.go": "f5186e60cc1cb6fe619167e46915806334b066fa4f7153acc6efda8f0d201bd8",
+        "internal/api/state_read_beneath_root_windows.go": "85b63fe67334c29583f51430f58ac803ca206319effc1fc7ea74bbe47c4a4977",
+        "internal/api/serena_owned_tree_windows.go": "6b17535da4a33983d73698d3823f3da4e9efad073cf11316f64b9fe3afa16324",
+        "internal/api/serena_owned_tree.go": "25bad5f5e4c3914c62429875ad17c3d7b698f169893f1946f87d06f52d1e0d5f",
+        "@GO_EXE@": "0176dbac02ff27ef54c6bc5b316c7c2a2a89f7c8cf5fd314a0e03d6d2b924113",
+        "go.mod": "805a7dd76431a24ebd6ce346682e7bc321e4dae0e37488448811bfa624122edd",
+        "go.sum": "61f4a30f006f3bc99b1d2500646d9fd381c3c8d72050ca76dce2f9321c3ecae2"
+      }
+    }
+  ],
+  "observed_input_scope": "Exactly configured file observations; not a claim of full transitive build-input closure.",
+  "source_status_before_after_equal": true,
+  "gofmt": "PASS_UNCHANGED_BYTES",
+  "native_commands": [
+    {
+      "name": "native-input-admission",
+      "argv": [
+        "$PYTHON",
+        "-I",
+        "-S",
+        "-B",
+        "-c",
+        "import sys,json,hashlib\nfrom pathlib import Path\npins=json.loads(sys.argv[1])\nfor p,h in pins.items():assert hashlib.sha256(Path(p).read_bytes()).hexdigest()==h,p\nprior=Path(sys.argv[2]);assert hashlib.sha256(prior.read_bytes()).hexdigest()=='36c45113f56a3b867b7244131cad8814a57792242893ae268bf214d3dfc5d1d4'\nr=json.loads(prior.read_bytes());assert r['status']=='PASS' and r['command_quiescence']['complete'];assert all(c.get('completion_receiving',{}).get('lifecycle_state')=='CLOSED' for c in r['commands'])\nprint(json.dumps({'status':'READER_NATIVE_INPUTS_EXACT','files':len(pins),'prior':'PASS/CLOSED'}))\n",
+        "{\"internal/api/managed_backend_install.go\": \"e7ab125b36a16dbef8ce94e0562db93717c800573e8176b4efc9a0269a30b75f\", \"internal/api/state_read_beneath_root_common.go\": \"d59e1110a6f0c69778cbce2f04b1ee23c625cd2fd386959e518b2931b70fee74\", \"internal/api/state_read_beneath_root_custody_windows.go\": \"0b909f0bf8687698d345a21602e4090a1fff8a27deed926b078809486943b6c9\", \"internal/api/state_read_beneath_root_custody_windows_test.go\": \"f5186e60cc1cb6fe619167e46915806334b066fa4f7153acc6efda8f0d201bd8\", \"internal/api/state_read_beneath_root_windows.go\": \"85b63fe67334c29583f51430f58ac803ca206319effc1fc7ea74bbe47c4a4977\", \"internal/api/serena_owned_tree_windows.go\": \"6b17535da4a33983d73698d3823f3da4e9efad073cf11316f64b9fe3afa16324\", \"internal/api/serena_owned_tree.go\": \"25bad5f5e4c3914c62429875ad17c3d7b698f169893f1946f87d06f52d1e0d5f\", \"@GO_EXE@\": \"0176dbac02ff27ef54c6bc5b316c7c2a2a89f7c8cf5fd314a0e03d6d2b924113\"}",
+        "@NATIVE_RUNS@\\c627-reader-apply-20261130-root38-v1\\receipt.json"
+      ],
+      "timeout": 30,
+      "expected_exit": 0,
+      "stdout_contains": [
+        "READER_NATIVE_INPUTS_EXACT"
+      ]
+    },
+    {
+      "name": "reader-default",
+      "argv": [
+        "go",
+        "test",
+        "-json",
+        "-count=1",
+        "-p=1",
+        "-parallel=1",
+        "-timeout=120s",
+        "-run",
+        "^(TestStateReadCustody|TestReadStateFileBeneathRootNoFollow|TestReadClientConfigBackupBeneathRootNoFollow|TestMCPFrontV3_ExactPinBindingKeepsLoaderChecksumOracle$|TestMCPFrontV3_RowsExclusivelyOwnSerenaPins$)",
+        "./internal/api",
+        "./internal/cli"
+      ],
+      "timeout": 600,
+      "expected_exit": 0,
+      "stdout_contains": [
+        "TestStateReadCustodyCompensationDefaultRoute",
+        "TestStateReadCustodyConcurrentAdmission",
+        "TestMCPFrontV3_ExactPinBindingKeepsLoaderChecksumOracle",
+        "TestMCPFrontV3_RowsExclusivelyOwnSerenaPins"
+      ]
+    },
+    {
+      "name": "reader-tagged",
+      "argv": [
+        "go",
+        "test",
+        "-tags=test_state_path_env",
+        "-json",
+        "-count=1",
+        "-p=1",
+        "-parallel=1",
+        "-timeout=120s",
+        "-run",
+        "^(TestStateReadCustody|TestReadStateFileBeneathRootNoFollow|TestReadClientConfigBackupBeneathRootNoFollow|TestMCPFrontV3_ExactPinBindingKeepsLoaderChecksumOracle$|TestMCPFrontV3_RowsExclusivelyOwnSerenaPins$)",
+        "./internal/api",
+        "./internal/cli"
+      ],
+      "timeout": 600,
+      "expected_exit": 0,
+      "stdout_contains": [
+        "TestStateReadCustodyCompensationDefaultRoute",
+        "TestStateReadCustodyConcurrentAdmission",
+        "TestMCPFrontV3_ExactPinBindingKeepsLoaderChecksumOracle",
+        "TestMCPFrontV3_RowsExclusivelyOwnSerenaPins"
+      ]
+    },
+    {
+      "name": "source-status-after-native",
+      "argv": [
+        "git",
+        "status",
+        "--porcelain=v1"
+      ],
+      "timeout": 30,
+      "expected_exit": 0,
+      "stdout_contains": []
+    }
+  ],
+  "prior_candidate": {
+    "manifest": {
+      "bytes": 4430,
+      "sha256": "e1bcc7eb02e32e032273bd5f78f08b6649c28851aee5cd861ab8a7cece93a7e0"
+    },
+    "patch": {
+      "bytes": 32444,
+      "sha256": "7c4a7cf7dfc953be2725b8405e08eee5a34ea49b3221ce221fc886741059f24b"
+    },
+    "disposition": "REJECTED_BEFORE_NATIVE_EXECUTION"
+  },
+  "source3ebe_compensation_overlay": "NOT_APPLICABLE: whole compensation-file preimage differs; retain historical measurement source.",
+  "public_prior_candidate_patch": {
+    "path": "inputs/candidate-v1-rejected.patch",
+    "original": {
+      "bytes": 32444,
+      "sha256": "7c4a7cf7dfc953be2725b8405e08eee5a34ea49b3221ce221fc886741059f24b"
+    },
+    "public": {
+      "bytes": 32448,
+      "sha256": "e63953c24cb9f1a73c2e057a8031530450acebefc513774b39d7eb4d596ee137"
+    },
+    "representation": "HISTORICAL_PATCH_LITERAL_ROLE_PROJECTION_NOT_EXECUTED_BYTES",
+    "rehydration": "Use the separately retained original and verify its original SHA before exact historical replay; the published role copy is not an executed patch."
+  },
+  "public_candidate_patch": {
+    "path": "inputs/candidate-v2-tested.patch",
+    "original": {
+      "bytes": 36035,
+      "sha256": "a358dbbed36fe836cfd0aa653f070242a830281d68c4e0de246ed7bb2dc15f5e"
+    },
+    "public": {
+      "bytes": 36039,
+      "sha256": "a11f9bdc81ec9df1097decb8f4057ddb3f75b1e18ea5fcdea9f260a315f2b512"
+    },
+    "representation": "HISTORICAL_PATCH_LITERAL_ROLE_PROJECTION_NOT_EXECUTED_BYTES",
+    "rehydration": "Use the separately retained original and verify its original SHA before exact historical replay; the published role copy is not an executed patch."
+  },
+  "publication_source_adjustment": {
+    "basis": "One ordinary comment line after the original v2 native runs; no new run is claimed.",
+    "rejected_private_head": "5348541df0ede09359eb7aae40efcc279d373cf8",
+    "tested_candidate_v2_original_patch": {
+      "bytes": 36035,
+      "sha256": "a358dbbed36fe836cfd0aa653f070242a830281d68c4e0de246ed7bb2dc15f5e"
+    },
+    "public_source_files": [
+      {
+        "path": "internal/api/managed_backend_install.go",
+        "change": "unchanged",
+        "preimage": {
+          "bytes": 39475,
+          "sha256": "e7ab125b36a16dbef8ce94e0562db93717c800573e8176b4efc9a0269a30b75f",
+          "git_blob_sha1": "ebc35e5da18e2fc09e35abf80eb7a8f3ca31966a"
+        },
+        "postimage": {
+          "bytes": 39475,
+          "sha256": "e7ab125b36a16dbef8ce94e0562db93717c800573e8176b4efc9a0269a30b75f",
+          "git_blob_sha1": "ebc35e5da18e2fc09e35abf80eb7a8f3ca31966a"
+        }
+      },
+      {
+        "path": "internal/api/state_read_beneath_root_common.go",
+        "change": "unchanged",
+        "preimage": {
+          "bytes": 7224,
+          "sha256": "d59e1110a6f0c69778cbce2f04b1ee23c625cd2fd386959e518b2931b70fee74",
+          "git_blob_sha1": "b0b832a322408f90403832ad21f27b57253f0387"
+        },
+        "postimage": {
+          "bytes": 7224,
+          "sha256": "d59e1110a6f0c69778cbce2f04b1ee23c625cd2fd386959e518b2931b70fee74",
+          "git_blob_sha1": "b0b832a322408f90403832ad21f27b57253f0387"
+        }
+      },
+      {
+        "path": "internal/api/state_read_beneath_root_custody_windows.go",
+        "change": "unchanged",
+        "preimage": {
+          "bytes": 2468,
+          "sha256": "0b909f0bf8687698d345a21602e4090a1fff8a27deed926b078809486943b6c9",
+          "git_blob_sha1": "d5d60e3eeffda91e98393a741d8c6295394d7240"
+        },
+        "postimage": {
+          "bytes": 2468,
+          "sha256": "0b909f0bf8687698d345a21602e4090a1fff8a27deed926b078809486943b6c9",
+          "git_blob_sha1": "d5d60e3eeffda91e98393a741d8c6295394d7240"
+        }
+      },
+      {
+        "path": "internal/api/state_read_beneath_root_custody_windows_test.go",
+        "change": "comment-only",
+        "preimage": {
+          "bytes": 23010,
+          "sha256": "f5186e60cc1cb6fe619167e46915806334b066fa4f7153acc6efda8f0d201bd8",
+          "git_blob_sha1": "76b636f05c0fa42c15570d51b77edd7609a7f605"
+        },
+        "postimage": {
+          "bytes": 23004,
+          "sha256": "1d409e0cde65470ee95c0f512f92a82db44c7e25a12789c833c244532a688ee8",
+          "git_blob_sha1": "9847ca7ee2e6ffd9dfbd12b9f935dc8d866af5e8"
+        }
+      },
+      {
+        "path": "internal/api/state_read_beneath_root_windows.go",
+        "change": "unchanged",
+        "preimage": {
+          "bytes": 10575,
+          "sha256": "85b63fe67334c29583f51430f58ac803ca206319effc1fc7ea74bbe47c4a4977",
+          "git_blob_sha1": "ebaf6efd9eb5f66109795ae4a072e81c433c0175"
+        },
+        "postimage": {
+          "bytes": 10575,
+          "sha256": "85b63fe67334c29583f51430f58ac803ca206319effc1fc7ea74bbe47c4a4977",
+          "git_blob_sha1": "ebaf6efd9eb5f66109795ae4a072e81c433c0175"
+        }
+      }
+    ],
+    "changed_path": "internal/api/state_read_beneath_root_custody_windows_test.go",
+    "line": 43,
+    "new_comment": "// Native acceptance uses a caller-owned native work area. In that mode\n",
+    "non_comment_bytes_identical": true,
+    "build_constraints_and_compiler_directives_unchanged": true,
+    "native_application": "NOT_PERFORMED_BY_THIS_PREPARER",
+    "new_go_test_or_compile": "NOT_RUN",
+    "independent_comment_review": {
+      "bytes": 2630,
+      "sha256": "b39f40373aee7979413bb94139999324a5b5f7324c38d87b3809e520a790bdf5"
+    }
+  },
+  "public_projection": "projection-bindings.json; all original observed input hashes retain their native meaning."
+}

@@ -1,0 +1,1228 @@
+{
+  "schema": "go-reader-custody-trace-summary-v1",
+  "full_suite": false,
+  "modes": [
+    {
+      "mode": "default",
+      "trace": {
+        "bytes": 75658,
+        "sha256": "cf93f0793c2b17e4961ada868ea708441e1fbad79a90274ec0fd4e574c8decf8"
+      },
+      "jsonl_events": 287,
+      "test_pass": 52,
+      "roots": 14,
+      "subtests": 38,
+      "package_pass": [
+        "mcp-local-hub/internal/api",
+        "mcp-local-hub/internal/cli"
+      ],
+      "failures": 0,
+      "skips": 0,
+      "per_package": [
+        {
+          "package": "mcp-local-hub/internal/api",
+          "roots": 12,
+          "subtests": 38
+        },
+        {
+          "package": "mcp-local-hub/internal/cli",
+          "roots": 2,
+          "subtests": 0
+        }
+      ],
+      "new_roots": [
+        "TestStateReadCustodyClearsSuccessfulBytes",
+        "TestStateReadCustodyCompensationAbsenceGate",
+        "TestStateReadCustodyCompensationDefaultRoute",
+        "TestStateReadCustodyConcurrentAdmission",
+        "TestStateReadCustodyIntermediateFailure",
+        "TestStateReadCustodyMixedDiagnostics",
+        "TestStateReadCustodyNativeCloseOutcomes"
+      ],
+      "new_pass_events": 23,
+      "new_leaf_cases": 20,
+      "new_leaves": [
+        "TestStateReadCustodyClearsSuccessfulBytes",
+        "TestStateReadCustodyCompensationAbsenceGate/unconfirmed=false",
+        "TestStateReadCustodyCompensationAbsenceGate/unconfirmed=true",
+        "TestStateReadCustodyCompensationDefaultRoute",
+        "TestStateReadCustodyConcurrentAdmission",
+        "TestStateReadCustodyIntermediateFailure/both=false",
+        "TestStateReadCustodyIntermediateFailure/both=true",
+        "TestStateReadCustodyMixedDiagnostics",
+        "TestStateReadCustodyNativeCloseOutcomes/canceled/both",
+        "TestStateReadCustodyNativeCloseOutcomes/canceled/final",
+        "TestStateReadCustodyNativeCloseOutcomes/canceled/parent",
+        "TestStateReadCustodyNativeCloseOutcomes/checksum/both",
+        "TestStateReadCustodyNativeCloseOutcomes/checksum/final",
+        "TestStateReadCustodyNativeCloseOutcomes/checksum/parent",
+        "TestStateReadCustodyNativeCloseOutcomes/read-error/both",
+        "TestStateReadCustodyNativeCloseOutcomes/read-error/final",
+        "TestStateReadCustodyNativeCloseOutcomes/read-error/parent",
+        "TestStateReadCustodyNativeCloseOutcomes/success/both",
+        "TestStateReadCustodyNativeCloseOutcomes/success/final",
+        "TestStateReadCustodyNativeCloseOutcomes/success/parent"
+      ],
+      "all_passed_tests": [
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestReadClientConfigBackupBeneathRootNoFollowPolicy/exact-cap-capture-and-verified-rollback"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestReadClientConfigBackupBeneathRootNoFollowPolicy/cap-plus-one"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestReadClientConfigBackupBeneathRootNoFollowPolicy/cancellation"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestReadClientConfigBackupBeneathRootNoFollowPolicy/checksum-mismatch"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestReadClientConfigBackupBeneathRootNoFollowPolicy/non-regular-final-object"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestReadClientConfigBackupBeneathRootNoFollowPolicy"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestStateReadCustodyNativeCloseOutcomes/success/final"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestStateReadCustodyNativeCloseOutcomes/success/parent"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestStateReadCustodyNativeCloseOutcomes/success/both"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestStateReadCustodyNativeCloseOutcomes/read-error/final"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestStateReadCustodyNativeCloseOutcomes/read-error/parent"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestStateReadCustodyNativeCloseOutcomes/read-error/both"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestStateReadCustodyNativeCloseOutcomes/checksum/final"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestStateReadCustodyNativeCloseOutcomes/checksum/parent"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestStateReadCustodyNativeCloseOutcomes/checksum/both"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestStateReadCustodyNativeCloseOutcomes/canceled/final"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestStateReadCustodyNativeCloseOutcomes/canceled/parent"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestStateReadCustodyNativeCloseOutcomes/canceled/both"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestStateReadCustodyNativeCloseOutcomes"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestStateReadCustodyIntermediateFailure/both=false"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestStateReadCustodyIntermediateFailure/both=true"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestStateReadCustodyIntermediateFailure"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestStateReadCustodyClearsSuccessfulBytes"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestStateReadCustodyCompensationAbsenceGate/unconfirmed=false"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestStateReadCustodyCompensationAbsenceGate/unconfirmed=true"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestStateReadCustodyCompensationAbsenceGate"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestStateReadCustodyCompensationDefaultRoute"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestStateReadCustodyMixedDiagnostics"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestStateReadCustodyConcurrentAdmission"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestReadStateFileBeneathRootNoFollowWindowsReadsVerifiedFinalHandle"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestReadStateFileBeneathRootNoFollowWindowsSecurityMatrix/root-reparse"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestReadStateFileBeneathRootNoFollowWindowsSecurityMatrix/intermediate-reparse"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestReadStateFileBeneathRootNoFollowWindowsSecurityMatrix/final-reparse"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestReadStateFileBeneathRootNoFollowWindowsSecurityMatrix/directory-as-final"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestReadStateFileBeneathRootNoFollowWindowsSecurityMatrix/cancellation"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestReadStateFileBeneathRootNoFollowWindowsSecurityMatrix/mid-read-cancellation"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestReadStateFileBeneathRootNoFollowWindowsSecurityMatrix/injected-step-preserves-cause"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestReadStateFileBeneathRootNoFollowWindowsSecurityMatrix/checksum-mismatch"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestReadStateFileBeneathRootNoFollowWindowsSecurityMatrix/oversize"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestReadStateFileBeneathRootNoFollowWindowsSecurityMatrix/component-swap"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestReadStateFileBeneathRootNoFollowWindowsSecurityMatrix/growth-at-cap-uses-one-byte-sentinel"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestReadStateFileBeneathRootNoFollowWindowsSecurityMatrix"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestReadStateFileBeneathRootNoFollowWindowsClosesHandlesOnEveryReturn/success"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestReadStateFileBeneathRootNoFollowWindowsClosesHandlesOnEveryReturn/checksum-failure"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestReadStateFileBeneathRootNoFollowWindowsClosesHandlesOnEveryReturn/initial-oversize"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestReadStateFileBeneathRootNoFollowWindowsClosesHandlesOnEveryReturn/mid-read-cancellation"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestReadStateFileBeneathRootNoFollowWindowsClosesHandlesOnEveryReturn/injected-step-failure"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestReadStateFileBeneathRootNoFollowWindowsClosesHandlesOnEveryReturn/growth-at-cap"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestReadStateFileBeneathRootNoFollowWindowsClosesHandlesOnEveryReturn"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestReadClientConfigBackupBeneathRootNoFollowWindowsRejectsGrowthAfterStat"
+        },
+        {
+          "package": "mcp-local-hub/internal/cli",
+          "test": "TestMCPFrontV3_ExactPinBindingKeepsLoaderChecksumOracle"
+        },
+        {
+          "package": "mcp-local-hub/internal/cli",
+          "test": "TestMCPFrontV3_RowsExclusivelyOwnSerenaPins"
+        }
+      ],
+      "protected_originals": [
+        {
+          "test": "TestStateReadCustodyNativeCloseOutcomes/success/final",
+          "original_index": 0,
+          "native_error": 6,
+          "original_close": "FAILED",
+          "protection_after_return": true,
+          "separate_recovery": "CONFIRMED"
+        },
+        {
+          "test": "TestStateReadCustodyNativeCloseOutcomes/success/parent",
+          "original_index": 0,
+          "native_error": 6,
+          "original_close": "FAILED",
+          "protection_after_return": true,
+          "separate_recovery": "CONFIRMED"
+        },
+        {
+          "test": "TestStateReadCustodyNativeCloseOutcomes/success/both",
+          "original_index": 0,
+          "native_error": 6,
+          "original_close": "FAILED",
+          "protection_after_return": true,
+          "separate_recovery": "CONFIRMED"
+        },
+        {
+          "test": "TestStateReadCustodyNativeCloseOutcomes/success/both",
+          "original_index": 1,
+          "native_error": 6,
+          "original_close": "FAILED",
+          "protection_after_return": true,
+          "separate_recovery": "CONFIRMED"
+        },
+        {
+          "test": "TestStateReadCustodyNativeCloseOutcomes/read-error/final",
+          "original_index": 0,
+          "native_error": 6,
+          "original_close": "FAILED",
+          "protection_after_return": true,
+          "separate_recovery": "CONFIRMED"
+        },
+        {
+          "test": "TestStateReadCustodyNativeCloseOutcomes/read-error/parent",
+          "original_index": 0,
+          "native_error": 6,
+          "original_close": "FAILED",
+          "protection_after_return": true,
+          "separate_recovery": "CONFIRMED"
+        },
+        {
+          "test": "TestStateReadCustodyNativeCloseOutcomes/read-error/both",
+          "original_index": 0,
+          "native_error": 6,
+          "original_close": "FAILED",
+          "protection_after_return": true,
+          "separate_recovery": "CONFIRMED"
+        },
+        {
+          "test": "TestStateReadCustodyNativeCloseOutcomes/read-error/both",
+          "original_index": 1,
+          "native_error": 6,
+          "original_close": "FAILED",
+          "protection_after_return": true,
+          "separate_recovery": "CONFIRMED"
+        },
+        {
+          "test": "TestStateReadCustodyNativeCloseOutcomes/checksum/final",
+          "original_index": 0,
+          "native_error": 6,
+          "original_close": "FAILED",
+          "protection_after_return": true,
+          "separate_recovery": "CONFIRMED"
+        },
+        {
+          "test": "TestStateReadCustodyNativeCloseOutcomes/checksum/parent",
+          "original_index": 0,
+          "native_error": 6,
+          "original_close": "FAILED",
+          "protection_after_return": true,
+          "separate_recovery": "CONFIRMED"
+        },
+        {
+          "test": "TestStateReadCustodyNativeCloseOutcomes/checksum/both",
+          "original_index": 0,
+          "native_error": 6,
+          "original_close": "FAILED",
+          "protection_after_return": true,
+          "separate_recovery": "CONFIRMED"
+        },
+        {
+          "test": "TestStateReadCustodyNativeCloseOutcomes/checksum/both",
+          "original_index": 1,
+          "native_error": 6,
+          "original_close": "FAILED",
+          "protection_after_return": true,
+          "separate_recovery": "CONFIRMED"
+        },
+        {
+          "test": "TestStateReadCustodyNativeCloseOutcomes/canceled/final",
+          "original_index": 0,
+          "native_error": 6,
+          "original_close": "FAILED",
+          "protection_after_return": true,
+          "separate_recovery": "CONFIRMED"
+        },
+        {
+          "test": "TestStateReadCustodyNativeCloseOutcomes/canceled/parent",
+          "original_index": 0,
+          "native_error": 6,
+          "original_close": "FAILED",
+          "protection_after_return": true,
+          "separate_recovery": "CONFIRMED"
+        },
+        {
+          "test": "TestStateReadCustodyNativeCloseOutcomes/canceled/both",
+          "original_index": 0,
+          "native_error": 6,
+          "original_close": "FAILED",
+          "protection_after_return": true,
+          "separate_recovery": "CONFIRMED"
+        },
+        {
+          "test": "TestStateReadCustodyNativeCloseOutcomes/canceled/both",
+          "original_index": 1,
+          "native_error": 6,
+          "original_close": "FAILED",
+          "protection_after_return": true,
+          "separate_recovery": "CONFIRMED"
+        },
+        {
+          "test": "TestStateReadCustodyIntermediateFailure/both=false",
+          "original_index": 0,
+          "native_error": 6,
+          "original_close": "FAILED",
+          "protection_after_return": true,
+          "separate_recovery": "CONFIRMED"
+        },
+        {
+          "test": "TestStateReadCustodyIntermediateFailure/both=true",
+          "original_index": 0,
+          "native_error": 6,
+          "original_close": "FAILED",
+          "protection_after_return": true,
+          "separate_recovery": "CONFIRMED"
+        },
+        {
+          "test": "TestStateReadCustodyIntermediateFailure/both=true",
+          "original_index": 1,
+          "native_error": 6,
+          "original_close": "FAILED",
+          "protection_after_return": true,
+          "separate_recovery": "CONFIRMED"
+        },
+        {
+          "test": "TestStateReadCustodyClearsSuccessfulBytes",
+          "original_index": 0,
+          "native_error": 6,
+          "original_close": "FAILED",
+          "protection_after_return": true,
+          "separate_recovery": "CONFIRMED"
+        },
+        {
+          "test": "TestStateReadCustodyCompensationAbsenceGate/unconfirmed=true",
+          "original_index": 0,
+          "native_error": 6,
+          "original_close": "FAILED",
+          "protection_after_return": true,
+          "separate_recovery": "CONFIRMED"
+        },
+        {
+          "test": "TestStateReadCustodyConcurrentAdmission",
+          "original_index": 0,
+          "native_error": 6,
+          "original_close": "FAILED",
+          "protection_after_return": true,
+          "separate_recovery": "CONFIRMED"
+        },
+        {
+          "test": "TestStateReadCustodyConcurrentAdmission",
+          "original_index": 1,
+          "native_error": 6,
+          "original_close": "FAILED",
+          "protection_after_return": true,
+          "separate_recovery": "CONFIRMED"
+        }
+      ],
+      "aggregate_logs": [
+        {
+          "test": "TestStateReadCustodyNativeCloseOutcomes/success/final",
+          "retained": 1,
+          "attempts": 2,
+          "recoveries": 1
+        },
+        {
+          "test": "TestStateReadCustodyNativeCloseOutcomes/success/parent",
+          "retained": 1,
+          "attempts": 2,
+          "recoveries": 1
+        },
+        {
+          "test": "TestStateReadCustodyNativeCloseOutcomes/success/both",
+          "retained": 2,
+          "attempts": 2,
+          "recoveries": 2
+        },
+        {
+          "test": "TestStateReadCustodyNativeCloseOutcomes/read-error/final",
+          "retained": 1,
+          "attempts": 2,
+          "recoveries": 1
+        },
+        {
+          "test": "TestStateReadCustodyNativeCloseOutcomes/read-error/parent",
+          "retained": 1,
+          "attempts": 2,
+          "recoveries": 1
+        },
+        {
+          "test": "TestStateReadCustodyNativeCloseOutcomes/read-error/both",
+          "retained": 2,
+          "attempts": 2,
+          "recoveries": 2
+        },
+        {
+          "test": "TestStateReadCustodyNativeCloseOutcomes/checksum/final",
+          "retained": 1,
+          "attempts": 2,
+          "recoveries": 1
+        },
+        {
+          "test": "TestStateReadCustodyNativeCloseOutcomes/checksum/parent",
+          "retained": 1,
+          "attempts": 2,
+          "recoveries": 1
+        },
+        {
+          "test": "TestStateReadCustodyNativeCloseOutcomes/checksum/both",
+          "retained": 2,
+          "attempts": 2,
+          "recoveries": 2
+        },
+        {
+          "test": "TestStateReadCustodyNativeCloseOutcomes/canceled/final",
+          "retained": 1,
+          "attempts": 2,
+          "recoveries": 1
+        },
+        {
+          "test": "TestStateReadCustodyNativeCloseOutcomes/canceled/parent",
+          "retained": 1,
+          "attempts": 2,
+          "recoveries": 1
+        },
+        {
+          "test": "TestStateReadCustodyNativeCloseOutcomes/canceled/both",
+          "retained": 2,
+          "attempts": 2,
+          "recoveries": 2
+        },
+        {
+          "test": "TestStateReadCustodyIntermediateFailure/both=false",
+          "retained": 1,
+          "attempts": 2,
+          "recoveries": 1
+        },
+        {
+          "test": "TestStateReadCustodyIntermediateFailure/both=true",
+          "retained": 2,
+          "attempts": 2,
+          "recoveries": 2
+        },
+        {
+          "test": "TestStateReadCustodyClearsSuccessfulBytes",
+          "retained": 1,
+          "attempts": 1,
+          "recoveries": 1
+        },
+        {
+          "test": "TestStateReadCustodyCompensationAbsenceGate/unconfirmed=true",
+          "retained": 1,
+          "attempts": 1,
+          "recoveries": 1
+        },
+        {
+          "test": "TestStateReadCustodyConcurrentAdmission",
+          "retained": 2,
+          "attempts": 4,
+          "recoveries": 2
+        }
+      ],
+      "real_read_failures": [
+        {
+          "test": "TestStateReadCustodyNativeCloseOutcomes/read-error/final",
+          "native_error": 33,
+          "requests": [
+            4096,
+            2
+          ]
+        },
+        {
+          "test": "TestStateReadCustodyNativeCloseOutcomes/read-error/parent",
+          "native_error": 33,
+          "requests": [
+            4096,
+            2
+          ]
+        },
+        {
+          "test": "TestStateReadCustodyNativeCloseOutcomes/read-error/both",
+          "native_error": 33,
+          "requests": [
+            4096,
+            2
+          ]
+        }
+      ],
+      "first_attempts": {
+        "trace_logged": 34,
+        "additional_clean_missing_assertion": 1,
+        "source_asserted_total": 35,
+        "extra_assertion_test": "TestStateReadCustodyCompensationAbsenceGate/unconfirmed=false",
+        "independent_os_interception": false,
+        "note": "34 are trace-logged fixture counts. One clean-missing attempt is asserted by requireAttempts(1) in the passed exact source, without an aggregate log. Actual-default-route I/O is additional and uninstrumented."
+      },
+      "public_trace": {
+        "bytes": 74974,
+        "sha256": "b7cb135fbe9b4f6192f866c1ac8af3078e5dda8c44b9252b83fb96b881dcbbb7"
+      },
+      "representation": "DECLARED_LITERAL_ROLE_PROJECTION_OF_ORIGINAL_JSONL",
+      "projection": {
+        "binding": "projection-bindings.json",
+        "original_identity_field": "trace",
+        "changed_event_fields": [
+          "Output"
+        ],
+        "all_other_event_fields_unchanged": true,
+        "line_count_and_line_endings_unchanged": true,
+        "original_bytes_retained_privately": true
+      }
+    },
+    {
+      "mode": "tagged",
+      "trace": {
+        "bytes": 75615,
+        "sha256": "14723c327fc2f7c16e059a1a9f0490bd3f2787330b88ab637f9232e9567fe814"
+      },
+      "jsonl_events": 287,
+      "test_pass": 52,
+      "roots": 14,
+      "subtests": 38,
+      "package_pass": [
+        "mcp-local-hub/internal/api",
+        "mcp-local-hub/internal/cli"
+      ],
+      "failures": 0,
+      "skips": 0,
+      "per_package": [
+        {
+          "package": "mcp-local-hub/internal/api",
+          "roots": 12,
+          "subtests": 38
+        },
+        {
+          "package": "mcp-local-hub/internal/cli",
+          "roots": 2,
+          "subtests": 0
+        }
+      ],
+      "new_roots": [
+        "TestStateReadCustodyClearsSuccessfulBytes",
+        "TestStateReadCustodyCompensationAbsenceGate",
+        "TestStateReadCustodyCompensationDefaultRoute",
+        "TestStateReadCustodyConcurrentAdmission",
+        "TestStateReadCustodyIntermediateFailure",
+        "TestStateReadCustodyMixedDiagnostics",
+        "TestStateReadCustodyNativeCloseOutcomes"
+      ],
+      "new_pass_events": 23,
+      "new_leaf_cases": 20,
+      "new_leaves": [
+        "TestStateReadCustodyClearsSuccessfulBytes",
+        "TestStateReadCustodyCompensationAbsenceGate/unconfirmed=false",
+        "TestStateReadCustodyCompensationAbsenceGate/unconfirmed=true",
+        "TestStateReadCustodyCompensationDefaultRoute",
+        "TestStateReadCustodyConcurrentAdmission",
+        "TestStateReadCustodyIntermediateFailure/both=false",
+        "TestStateReadCustodyIntermediateFailure/both=true",
+        "TestStateReadCustodyMixedDiagnostics",
+        "TestStateReadCustodyNativeCloseOutcomes/canceled/both",
+        "TestStateReadCustodyNativeCloseOutcomes/canceled/final",
+        "TestStateReadCustodyNativeCloseOutcomes/canceled/parent",
+        "TestStateReadCustodyNativeCloseOutcomes/checksum/both",
+        "TestStateReadCustodyNativeCloseOutcomes/checksum/final",
+        "TestStateReadCustodyNativeCloseOutcomes/checksum/parent",
+        "TestStateReadCustodyNativeCloseOutcomes/read-error/both",
+        "TestStateReadCustodyNativeCloseOutcomes/read-error/final",
+        "TestStateReadCustodyNativeCloseOutcomes/read-error/parent",
+        "TestStateReadCustodyNativeCloseOutcomes/success/both",
+        "TestStateReadCustodyNativeCloseOutcomes/success/final",
+        "TestStateReadCustodyNativeCloseOutcomes/success/parent"
+      ],
+      "all_passed_tests": [
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestReadClientConfigBackupBeneathRootNoFollowPolicy/exact-cap-capture-and-verified-rollback"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestReadClientConfigBackupBeneathRootNoFollowPolicy/cap-plus-one"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestReadClientConfigBackupBeneathRootNoFollowPolicy/cancellation"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestReadClientConfigBackupBeneathRootNoFollowPolicy/checksum-mismatch"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestReadClientConfigBackupBeneathRootNoFollowPolicy/non-regular-final-object"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestReadClientConfigBackupBeneathRootNoFollowPolicy"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestStateReadCustodyNativeCloseOutcomes/success/final"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestStateReadCustodyNativeCloseOutcomes/success/parent"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestStateReadCustodyNativeCloseOutcomes/success/both"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestStateReadCustodyNativeCloseOutcomes/read-error/final"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestStateReadCustodyNativeCloseOutcomes/read-error/parent"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestStateReadCustodyNativeCloseOutcomes/read-error/both"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestStateReadCustodyNativeCloseOutcomes/checksum/final"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestStateReadCustodyNativeCloseOutcomes/checksum/parent"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestStateReadCustodyNativeCloseOutcomes/checksum/both"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestStateReadCustodyNativeCloseOutcomes/canceled/final"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestStateReadCustodyNativeCloseOutcomes/canceled/parent"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestStateReadCustodyNativeCloseOutcomes/canceled/both"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestStateReadCustodyNativeCloseOutcomes"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestStateReadCustodyIntermediateFailure/both=false"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestStateReadCustodyIntermediateFailure/both=true"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestStateReadCustodyIntermediateFailure"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestStateReadCustodyClearsSuccessfulBytes"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestStateReadCustodyCompensationAbsenceGate/unconfirmed=false"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestStateReadCustodyCompensationAbsenceGate/unconfirmed=true"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestStateReadCustodyCompensationAbsenceGate"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestStateReadCustodyCompensationDefaultRoute"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestStateReadCustodyMixedDiagnostics"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestStateReadCustodyConcurrentAdmission"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestReadStateFileBeneathRootNoFollowWindowsReadsVerifiedFinalHandle"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestReadStateFileBeneathRootNoFollowWindowsSecurityMatrix/root-reparse"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestReadStateFileBeneathRootNoFollowWindowsSecurityMatrix/intermediate-reparse"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestReadStateFileBeneathRootNoFollowWindowsSecurityMatrix/final-reparse"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestReadStateFileBeneathRootNoFollowWindowsSecurityMatrix/directory-as-final"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestReadStateFileBeneathRootNoFollowWindowsSecurityMatrix/cancellation"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestReadStateFileBeneathRootNoFollowWindowsSecurityMatrix/mid-read-cancellation"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestReadStateFileBeneathRootNoFollowWindowsSecurityMatrix/injected-step-preserves-cause"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestReadStateFileBeneathRootNoFollowWindowsSecurityMatrix/checksum-mismatch"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestReadStateFileBeneathRootNoFollowWindowsSecurityMatrix/oversize"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestReadStateFileBeneathRootNoFollowWindowsSecurityMatrix/component-swap"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestReadStateFileBeneathRootNoFollowWindowsSecurityMatrix/growth-at-cap-uses-one-byte-sentinel"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestReadStateFileBeneathRootNoFollowWindowsSecurityMatrix"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestReadStateFileBeneathRootNoFollowWindowsClosesHandlesOnEveryReturn/success"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestReadStateFileBeneathRootNoFollowWindowsClosesHandlesOnEveryReturn/checksum-failure"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestReadStateFileBeneathRootNoFollowWindowsClosesHandlesOnEveryReturn/initial-oversize"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestReadStateFileBeneathRootNoFollowWindowsClosesHandlesOnEveryReturn/mid-read-cancellation"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestReadStateFileBeneathRootNoFollowWindowsClosesHandlesOnEveryReturn/injected-step-failure"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestReadStateFileBeneathRootNoFollowWindowsClosesHandlesOnEveryReturn/growth-at-cap"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestReadStateFileBeneathRootNoFollowWindowsClosesHandlesOnEveryReturn"
+        },
+        {
+          "package": "mcp-local-hub/internal/api",
+          "test": "TestReadClientConfigBackupBeneathRootNoFollowWindowsRejectsGrowthAfterStat"
+        },
+        {
+          "package": "mcp-local-hub/internal/cli",
+          "test": "TestMCPFrontV3_ExactPinBindingKeepsLoaderChecksumOracle"
+        },
+        {
+          "package": "mcp-local-hub/internal/cli",
+          "test": "TestMCPFrontV3_RowsExclusivelyOwnSerenaPins"
+        }
+      ],
+      "protected_originals": [
+        {
+          "test": "TestStateReadCustodyNativeCloseOutcomes/success/final",
+          "original_index": 0,
+          "native_error": 6,
+          "original_close": "FAILED",
+          "protection_after_return": true,
+          "separate_recovery": "CONFIRMED"
+        },
+        {
+          "test": "TestStateReadCustodyNativeCloseOutcomes/success/parent",
+          "original_index": 0,
+          "native_error": 6,
+          "original_close": "FAILED",
+          "protection_after_return": true,
+          "separate_recovery": "CONFIRMED"
+        },
+        {
+          "test": "TestStateReadCustodyNativeCloseOutcomes/success/both",
+          "original_index": 0,
+          "native_error": 6,
+          "original_close": "FAILED",
+          "protection_after_return": true,
+          "separate_recovery": "CONFIRMED"
+        },
+        {
+          "test": "TestStateReadCustodyNativeCloseOutcomes/success/both",
+          "original_index": 1,
+          "native_error": 6,
+          "original_close": "FAILED",
+          "protection_after_return": true,
+          "separate_recovery": "CONFIRMED"
+        },
+        {
+          "test": "TestStateReadCustodyNativeCloseOutcomes/read-error/final",
+          "original_index": 0,
+          "native_error": 6,
+          "original_close": "FAILED",
+          "protection_after_return": true,
+          "separate_recovery": "CONFIRMED"
+        },
+        {
+          "test": "TestStateReadCustodyNativeCloseOutcomes/read-error/parent",
+          "original_index": 0,
+          "native_error": 6,
+          "original_close": "FAILED",
+          "protection_after_return": true,
+          "separate_recovery": "CONFIRMED"
+        },
+        {
+          "test": "TestStateReadCustodyNativeCloseOutcomes/read-error/both",
+          "original_index": 0,
+          "native_error": 6,
+          "original_close": "FAILED",
+          "protection_after_return": true,
+          "separate_recovery": "CONFIRMED"
+        },
+        {
+          "test": "TestStateReadCustodyNativeCloseOutcomes/read-error/both",
+          "original_index": 1,
+          "native_error": 6,
+          "original_close": "FAILED",
+          "protection_after_return": true,
+          "separate_recovery": "CONFIRMED"
+        },
+        {
+          "test": "TestStateReadCustodyNativeCloseOutcomes/checksum/final",
+          "original_index": 0,
+          "native_error": 6,
+          "original_close": "FAILED",
+          "protection_after_return": true,
+          "separate_recovery": "CONFIRMED"
+        },
+        {
+          "test": "TestStateReadCustodyNativeCloseOutcomes/checksum/parent",
+          "original_index": 0,
+          "native_error": 6,
+          "original_close": "FAILED",
+          "protection_after_return": true,
+          "separate_recovery": "CONFIRMED"
+        },
+        {
+          "test": "TestStateReadCustodyNativeCloseOutcomes/checksum/both",
+          "original_index": 0,
+          "native_error": 6,
+          "original_close": "FAILED",
+          "protection_after_return": true,
+          "separate_recovery": "CONFIRMED"
+        },
+        {
+          "test": "TestStateReadCustodyNativeCloseOutcomes/checksum/both",
+          "original_index": 1,
+          "native_error": 6,
+          "original_close": "FAILED",
+          "protection_after_return": true,
+          "separate_recovery": "CONFIRMED"
+        },
+        {
+          "test": "TestStateReadCustodyNativeCloseOutcomes/canceled/final",
+          "original_index": 0,
+          "native_error": 6,
+          "original_close": "FAILED",
+          "protection_after_return": true,
+          "separate_recovery": "CONFIRMED"
+        },
+        {
+          "test": "TestStateReadCustodyNativeCloseOutcomes/canceled/parent",
+          "original_index": 0,
+          "native_error": 6,
+          "original_close": "FAILED",
+          "protection_after_return": true,
+          "separate_recovery": "CONFIRMED"
+        },
+        {
+          "test": "TestStateReadCustodyNativeCloseOutcomes/canceled/both",
+          "original_index": 0,
+          "native_error": 6,
+          "original_close": "FAILED",
+          "protection_after_return": true,
+          "separate_recovery": "CONFIRMED"
+        },
+        {
+          "test": "TestStateReadCustodyNativeCloseOutcomes/canceled/both",
+          "original_index": 1,
+          "native_error": 6,
+          "original_close": "FAILED",
+          "protection_after_return": true,
+          "separate_recovery": "CONFIRMED"
+        },
+        {
+          "test": "TestStateReadCustodyIntermediateFailure/both=false",
+          "original_index": 0,
+          "native_error": 6,
+          "original_close": "FAILED",
+          "protection_after_return": true,
+          "separate_recovery": "CONFIRMED"
+        },
+        {
+          "test": "TestStateReadCustodyIntermediateFailure/both=true",
+          "original_index": 0,
+          "native_error": 6,
+          "original_close": "FAILED",
+          "protection_after_return": true,
+          "separate_recovery": "CONFIRMED"
+        },
+        {
+          "test": "TestStateReadCustodyIntermediateFailure/both=true",
+          "original_index": 1,
+          "native_error": 6,
+          "original_close": "FAILED",
+          "protection_after_return": true,
+          "separate_recovery": "CONFIRMED"
+        },
+        {
+          "test": "TestStateReadCustodyClearsSuccessfulBytes",
+          "original_index": 0,
+          "native_error": 6,
+          "original_close": "FAILED",
+          "protection_after_return": true,
+          "separate_recovery": "CONFIRMED"
+        },
+        {
+          "test": "TestStateReadCustodyCompensationAbsenceGate/unconfirmed=true",
+          "original_index": 0,
+          "native_error": 6,
+          "original_close": "FAILED",
+          "protection_after_return": true,
+          "separate_recovery": "CONFIRMED"
+        },
+        {
+          "test": "TestStateReadCustodyConcurrentAdmission",
+          "original_index": 0,
+          "native_error": 6,
+          "original_close": "FAILED",
+          "protection_after_return": true,
+          "separate_recovery": "CONFIRMED"
+        },
+        {
+          "test": "TestStateReadCustodyConcurrentAdmission",
+          "original_index": 1,
+          "native_error": 6,
+          "original_close": "FAILED",
+          "protection_after_return": true,
+          "separate_recovery": "CONFIRMED"
+        }
+      ],
+      "aggregate_logs": [
+        {
+          "test": "TestStateReadCustodyNativeCloseOutcomes/success/final",
+          "retained": 1,
+          "attempts": 2,
+          "recoveries": 1
+        },
+        {
+          "test": "TestStateReadCustodyNativeCloseOutcomes/success/parent",
+          "retained": 1,
+          "attempts": 2,
+          "recoveries": 1
+        },
+        {
+          "test": "TestStateReadCustodyNativeCloseOutcomes/success/both",
+          "retained": 2,
+          "attempts": 2,
+          "recoveries": 2
+        },
+        {
+          "test": "TestStateReadCustodyNativeCloseOutcomes/read-error/final",
+          "retained": 1,
+          "attempts": 2,
+          "recoveries": 1
+        },
+        {
+          "test": "TestStateReadCustodyNativeCloseOutcomes/read-error/parent",
+          "retained": 1,
+          "attempts": 2,
+          "recoveries": 1
+        },
+        {
+          "test": "TestStateReadCustodyNativeCloseOutcomes/read-error/both",
+          "retained": 2,
+          "attempts": 2,
+          "recoveries": 2
+        },
+        {
+          "test": "TestStateReadCustodyNativeCloseOutcomes/checksum/final",
+          "retained": 1,
+          "attempts": 2,
+          "recoveries": 1
+        },
+        {
+          "test": "TestStateReadCustodyNativeCloseOutcomes/checksum/parent",
+          "retained": 1,
+          "attempts": 2,
+          "recoveries": 1
+        },
+        {
+          "test": "TestStateReadCustodyNativeCloseOutcomes/checksum/both",
+          "retained": 2,
+          "attempts": 2,
+          "recoveries": 2
+        },
+        {
+          "test": "TestStateReadCustodyNativeCloseOutcomes/canceled/final",
+          "retained": 1,
+          "attempts": 2,
+          "recoveries": 1
+        },
+        {
+          "test": "TestStateReadCustodyNativeCloseOutcomes/canceled/parent",
+          "retained": 1,
+          "attempts": 2,
+          "recoveries": 1
+        },
+        {
+          "test": "TestStateReadCustodyNativeCloseOutcomes/canceled/both",
+          "retained": 2,
+          "attempts": 2,
+          "recoveries": 2
+        },
+        {
+          "test": "TestStateReadCustodyIntermediateFailure/both=false",
+          "retained": 1,
+          "attempts": 2,
+          "recoveries": 1
+        },
+        {
+          "test": "TestStateReadCustodyIntermediateFailure/both=true",
+          "retained": 2,
+          "attempts": 2,
+          "recoveries": 2
+        },
+        {
+          "test": "TestStateReadCustodyClearsSuccessfulBytes",
+          "retained": 1,
+          "attempts": 1,
+          "recoveries": 1
+        },
+        {
+          "test": "TestStateReadCustodyCompensationAbsenceGate/unconfirmed=true",
+          "retained": 1,
+          "attempts": 1,
+          "recoveries": 1
+        },
+        {
+          "test": "TestStateReadCustodyConcurrentAdmission",
+          "retained": 2,
+          "attempts": 4,
+          "recoveries": 2
+        }
+      ],
+      "real_read_failures": [
+        {
+          "test": "TestStateReadCustodyNativeCloseOutcomes/read-error/final",
+          "native_error": 33,
+          "requests": [
+            4096,
+            2
+          ]
+        },
+        {
+          "test": "TestStateReadCustodyNativeCloseOutcomes/read-error/parent",
+          "native_error": 33,
+          "requests": [
+            4096,
+            2
+          ]
+        },
+        {
+          "test": "TestStateReadCustodyNativeCloseOutcomes/read-error/both",
+          "native_error": 33,
+          "requests": [
+            4096,
+            2
+          ]
+        }
+      ],
+      "first_attempts": {
+        "trace_logged": 34,
+        "additional_clean_missing_assertion": 1,
+        "source_asserted_total": 35,
+        "extra_assertion_test": "TestStateReadCustodyCompensationAbsenceGate/unconfirmed=false",
+        "independent_os_interception": false,
+        "note": "34 are trace-logged fixture counts. One clean-missing attempt is asserted by requireAttempts(1) in the passed exact source, without an aggregate log. Actual-default-route I/O is additional and uninstrumented."
+      },
+      "public_trace": {
+        "bytes": 74931,
+        "sha256": "a0885e17e0bb0ff5b761fce00256f7528777229787a1a8b89395c8f84fe30fd1"
+      },
+      "representation": "DECLARED_LITERAL_ROLE_PROJECTION_OF_ORIGINAL_JSONL",
+      "projection": {
+        "binding": "projection-bindings.json",
+        "original_identity_field": "trace",
+        "changed_event_fields": [
+          "Output"
+        ],
+        "all_other_event_fields_unchanged": true,
+        "line_count_and_line_endings_unchanged": true,
+        "original_bytes_retained_privately": true
+      }
+    }
+  ]
+}

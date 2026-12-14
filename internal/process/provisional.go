@@ -953,17 +953,34 @@ func (p *ProvisionalProcess) terminateAndWaitObserved(timeout time.Duration) (ob
 	if !completed {
 		return false, errors.Join(ErrCleanupTimeout, errors.New("provisional creator wait remains unsettled"))
 	}
-	var exitErr *exec.ExitError
-	if result.err != nil && !errors.As(result.err, &exitErr) {
-		return false, result.err
-	}
-	if !result.exited {
-		return false, errors.New("provisional creator exit remains unproved")
+	if err := result.creatorCleanupError(p.owner); err != nil {
+		return false, err
 	}
 	if held {
 		return true, p.closeLegacyMetadataHeld()
 	}
 	return true, p.closeWithMemberPermit(permit)
+}
+
+func (r containedWaitResult) creatorCleanupError(owner containedChild) error {
+	if _, waitsForReap := owner.(containedDeferredReapChild); waitsForReap || r.posixReap != nil {
+		// A deferred observer can join an independent error after the reap.
+		// Only the unchanged, original wait outcome proves this owner's exit.
+		if proof := r.posixReap; proof != nil && proof.owner == owner && r.err == proof.waitErr {
+			return nil
+		}
+		return errors.Join(errors.New("provisional creator exit remains unproved"), r.err)
+	}
+	// Windows retains its native handle-wait contract. A POSIX exit
+	// observation before the reap carries no numerical exit proof.
+	var exitErr *exec.ExitError
+	if r.err != nil && !errors.As(r.err, &exitErr) {
+		return r.err
+	}
+	if !r.exited {
+		return errors.New("provisional creator exit remains unproved")
+	}
+	return nil
 }
 
 // Nonparticipating legacy cleanup retains its original serialized contract.

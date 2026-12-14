@@ -1,0 +1,375 @@
+{
+  "schema": "reader-native-close-public-data-v1",
+  "status": "PASS_NATIVE_CRATE",
+  "owner_pr": 627,
+  "reviewed_base": "f8a40d56c22f2b864e19583b926a000e557d2c46",
+  "source_scope": "@NATIVE_WORK_AREA@\\reader627-native-close-20261204-v1\\source\\experiments\\rust-anchored-read",
+  "run_scope": "@NATIVE_WORK_AREA@\\reader627-native-close-20261204-v1\\runs\\full-crate-v1",
+  "target": "x86_64-pc-windows-msvc",
+  "run_completion_file_mtime_utc": "2026-12-04T11:32:05.520879+00:00",
+  "native_original": 37204,
+  "root_acceptance_original": 73752,
+  "source_files_at_run": [
+    {
+      "path": ".gitignore",
+      "bytes": 9,
+      "sha256": "306fd52e74fca6746e12acc750f232de15e71da917756a1270d74c91f5eb7368"
+    },
+    {
+      "path": "Cargo.lock",
+      "bytes": 3056,
+      "sha256": "6cd7b98899c6afe742b1ca177e947b360e78b2662c4b6b7778eb1e32e619e026"
+    },
+    {
+      "path": "Cargo.toml",
+      "bytes": 392,
+      "sha256": "37b8d9e94146f8a889838b5e06bd6a9474549660331ccc475ebaabcccb85302c"
+    },
+    {
+      "path": "README.md",
+      "bytes": 12652,
+      "sha256": "15e9ffd3adcf2564633284ff0ea81e59e58d356fb8d1defcc30678e83c91ffb4"
+    },
+    {
+      "path": "src/failure_tests.rs",
+      "bytes": 20336,
+      "sha256": "b64480c81875942fbecd0fb7b2c7cc703f7a42c5a678ea929e3ff0a7c725e2eb"
+    },
+    {
+      "path": "src/lib.rs",
+      "bytes": 1857,
+      "sha256": "7ab79fa5526e760c04f7326747f3fb09a1b713ce2b13a03925909f780b3a6672"
+    },
+    {
+      "path": "src/read_tests.rs",
+      "bytes": 14760,
+      "sha256": "c19260b230f34f5314906f1c46a3061e9ad9551a13967509e7d0c73513769074"
+    },
+    {
+      "path": "src/windows.rs",
+      "bytes": 13571,
+      "sha256": "d736e2e0723247d96cb7dc6c02b423adc5fd6761cf3179e9629859b902b8f33f"
+    }
+  ],
+  "production_changed": false,
+  "public_api_changed": false,
+  "cargo_inputs_changed": false,
+  "dependencies_changed": false,
+  "documentation_after_test": {
+    "path": "experiments/rust-anchored-read/README.md",
+    "before_sha256": "15e9ffd3adcf2564633284ff0ea81e59e58d356fb8d1defcc30678e83c91ffb4",
+    "after_sha256": "f17c7eb3d7313ae0c82e0a2ce517654e69a322cc196833b5eb53f0d5c9ec328c",
+    "code_afterimages_unchanged": true
+  },
+  "test_counts": {
+    "passed": 22,
+    "failed": 0,
+    "ignored": 0,
+    "measured": 0,
+    "filtered": 0
+  },
+  "new_test_roots": 1,
+  "new_native_close_schedules": 7,
+  "native_stat_failure_qualified": false,
+  "native_close_qualification": "controlled HANDLE_FLAG_PROTECT_FROM_CLOSE on the original owned handle; actual CloseHandle error retained before fixture recovery",
+  "partial_read_qualification": "existing independent one-byte lock; actual ERROR_LOCK_VIOLATION remains primary with final/parent cleanup errors",
+  "libtest_seconds": 0.03,
+  "cargo_compile_seconds_reported": 2.06,
+  "controller_seconds": 2.8948600000003353,
+  "commands": [
+    {
+      "argv": [
+        "@GIT_INSTALL@\\cmd\\git.exe",
+        "rev-parse",
+        "HEAD"
+      ],
+      "original_pid": 33564,
+      "exit_code": 0,
+      "seconds": 0.03231919999961974,
+      "lifecycle_state": "CLOSED"
+    },
+    {
+      "argv": [
+        "@PYTHON_RUNTIME@\\python.exe",
+        "-I",
+        "-S",
+        "-B",
+        "@NATIVE_WORK_AREA@\\reader627-native-close-20261204-v1\\native_snapshot_current.py",
+        "before"
+      ],
+      "original_pid": 53096,
+      "exit_code": 0,
+      "seconds": 0.1670970999985002,
+      "lifecycle_state": "CLOSED"
+    },
+    {
+      "argv": [
+        "@RUST_TOOLCHAIN@\\bin\\cargo.exe",
+        "test",
+        "--manifest-path",
+        "@NATIVE_WORK_AREA@\\reader627-native-close-20261204-v1\\source\\experiments\\rust-anchored-read\\Cargo.toml",
+        "--offline",
+        "--locked",
+        "--lib",
+        "--target",
+        "x86_64-pc-windows-msvc",
+        "--",
+        "--test-threads=1"
+      ],
+      "original_pid": 73192,
+      "exit_code": 0,
+      "seconds": 2.129767799997353,
+      "lifecycle_state": "CLOSED"
+    },
+    {
+      "argv": [
+        "@PYTHON_RUNTIME@\\python.exe",
+        "-I",
+        "-S",
+        "-B",
+        "@NATIVE_WORK_AREA@\\reader627-native-close-20261204-v1\\native_snapshot_current.py",
+        "after"
+      ],
+      "original_pid": 69832,
+      "exit_code": 0,
+      "seconds": 0.2183050000021467,
+      "lifecycle_state": "CLOSED"
+    }
+  ],
+  "capture_files": 8,
+  "capture_bytes": 2949,
+  "original_reader_joins": 8,
+  "input_maps": 3,
+  "pins_per_map": 48,
+  "physical_pins_verified": 48,
+  "source_before_equals_after": true,
+  "vendor_packages": 13,
+  "vendor_archive_files": 797,
+  "vendor_archive_content_bytes": 24348685,
+  "preparation_original": 77176,
+  "preparation_receipt_sha256": "d5d81a9dd7b8ec8fc09d1d5cbd41536475f9024cbcb340c4663657adee6650f5",
+  "preparation_root_sha256": "d01f392fb2cffe0d6ea316cf89a6d7cadf76ecd8686141298d6ebdad69781e7d",
+  "cargo_invocations": 1,
+  "reruns": 0,
+  "downloads": false,
+  "installations": false,
+  "new_vm_or_wsl": false,
+  "go_primary_unchanged": true,
+  "product_qualification_claimed": false,
+  "published": false,
+  "disposable_disposition": {
+    "status": "MOVED_VERIFIED",
+    "native_original": 76460,
+    "receipt_sha256": "2a4238b39bd1de27406abe9112735c1a2c48bc240e3221d15d019ea7206f159a",
+    "scopes": 5,
+    "files": 1106,
+    "bytes": 72750096,
+    "reparse_entries": 4,
+    "all_sources_absent": true,
+    "all_destinations_present": true,
+    "R_trash_files": 1055,
+    "R_trash_bytes": 72704364,
+    "D_trash_files": 51,
+    "D_trash_bytes": 45732,
+    "source_and_control_retained": true,
+    "purge": false,
+    "reparse_targets": [
+      {
+        "relative": "fixtures/read-68852-3/pins",
+        "recorded_target": "\\\\?\\@NATIVE_WORK_AREA@\\reader627-native-close-20261204-v1\\runs\\full-crate-v1\\runtime\\fixtures\\read-68852-4",
+        "lexical_absolute_target": "@NATIVE_WORK_AREA@\\reader627-native-close-20261204-v1\\runs\\full-crate-v1\\runtime\\fixtures\\read-68852-4",
+        "under_original_closed_runtime": true,
+        "original_target_entry_present": false
+      },
+      {
+        "relative": "fixtures/read-68852-51/linked",
+        "recorded_target": "\\\\?\\@NATIVE_WORK_AREA@\\reader627-native-close-20261204-v1\\runs\\full-crate-v1\\runtime\\fixtures\\read-68852-52",
+        "lexical_absolute_target": "@NATIVE_WORK_AREA@\\reader627-native-close-20261204-v1\\runs\\full-crate-v1\\runtime\\fixtures\\read-68852-52",
+        "under_original_closed_runtime": true,
+        "original_target_entry_present": false
+      },
+      {
+        "relative": "fixtures/read-68852-53/file-link",
+        "recorded_target": "\\\\?\\@NATIVE_WORK_AREA@\\reader627-native-close-20261204-v1\\runs\\full-crate-v1\\runtime\\fixtures\\read-68852-54\\data",
+        "lexical_absolute_target": "@NATIVE_WORK_AREA@\\reader627-native-close-20261204-v1\\runs\\full-crate-v1\\runtime\\fixtures\\read-68852-54\\data",
+        "under_original_closed_runtime": true,
+        "original_target_entry_present": false
+      },
+      {
+        "relative": "fixtures/read-68852-53/root-link",
+        "recorded_target": "\\\\?\\@NATIVE_WORK_AREA@\\reader627-native-close-20261204-v1\\runs\\full-crate-v1\\runtime\\fixtures\\read-68852-54",
+        "lexical_absolute_target": "@NATIVE_WORK_AREA@\\reader627-native-close-20261204-v1\\runs\\full-crate-v1\\runtime\\fixtures\\read-68852-54",
+        "under_original_closed_runtime": true,
+        "original_target_entry_present": false
+      }
+    ],
+    "reparse_targets_under_closed_runtime": true,
+    "reparse_original_targets_absent": true
+  },
+  "private_original_artifacts": [
+    {
+      "path": ".gitattributes",
+      "bytes": 25,
+      "sha256": "eee31f63511ef7e43e7afe24a41003b895ad633fd32b01fbe82d0e5509544cd5"
+    },
+    {
+      "path": "admission-after.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "admission-after.stdout.txt",
+      "bytes": 41,
+      "sha256": "bffe0952ed43ae818fa42f0e114d688bd4c525a0d663e0124168abd7c05ca16c"
+    },
+    {
+      "path": "admission-before.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "admission-before.stdout.txt",
+      "bytes": 42,
+      "sha256": "df597768312913a578f6a7dbdd2acad2fe1a3c52c4dc06f2327f301c719738c5"
+    },
+    {
+      "path": "admission.json",
+      "bytes": 8511,
+      "sha256": "715a188be16b2f93620adf3974408f0d22fd8965c0da9ab9aa7634795526b658"
+    },
+    {
+      "path": "cargo-test.stderr.txt",
+      "bytes": 814,
+      "sha256": "400dffa44a220d927bbd8db3f08942a480f8c60c73c57027f75bd51536efd9d8"
+    },
+    {
+      "path": "cargo-test.stdout.txt",
+      "bytes": 2011,
+      "sha256": "867fed43e735f642424a86960977e427ad18babd06ef4530fe84f09f3ba8ee1a"
+    },
+    {
+      "path": "head.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "head.stdout.txt",
+      "bytes": 41,
+      "sha256": "401475d9cdb4b05b7dd01c8af9d9935d08ccc6ee85f92d3a1847b2df88f912e9"
+    },
+    {
+      "path": "input-pins.json",
+      "bytes": 12344,
+      "sha256": "ae56e7e424fef1d3a9a0b1cd1ac717e514f7f9ede53246c385ac644c3997b58b"
+    },
+    {
+      "path": "native-test-inputs.json",
+      "bytes": 14157,
+      "sha256": "b9a97db007e770edb71bd9cb2333774766670a0c42570696986f2c6fdd99aeed"
+    },
+    {
+      "path": "native_snapshot.py.txt",
+      "bytes": 6904,
+      "sha256": "c0c083b57a4bf53b2bc00374e1ab2f8fe91dcf02ff9bebd8558f67bbf6f8b31e"
+    },
+    {
+      "path": "receipt.json",
+      "bytes": 55240,
+      "sha256": "604e3897058903ae6274b98ea186e1f0b3f3de522075c7fdbdfbe63e2539e850"
+    },
+    {
+      "path": "root-full-crate-acceptance.json",
+      "bytes": 3995,
+      "sha256": "fddf453eeda4fab49abc9edf486d9b3af191564344e521a0b2128c83fc44ce64"
+    },
+    {
+      "path": "root-receiving.json",
+      "bytes": 243,
+      "sha256": "2c5c8afdf7062a3cd0211291039b0d17fcbc4a017ce90ef1f7ecbe20ddd27b4f"
+    },
+    {
+      "path": "run.json",
+      "bytes": 8968,
+      "sha256": "fdf9c94991afbbd66d6284a6b3e56de0fffcb1e6039b4caafc48dde4c15eb83d"
+    },
+    {
+      "path": "source-after.json",
+      "bytes": 1007,
+      "sha256": "6cfb1dea5732a8d48abf509d1ce88425b049c4e7f3dec04db276b0d00708cc60"
+    },
+    {
+      "path": "cleanup-result.json",
+      "bytes": 2996,
+      "sha256": "2a4238b39bd1de27406abe9112735c1a2c48bc240e3221d15d019ea7206f159a"
+    }
+  ],
+  "public_representation": {
+    "contract": "Existing #627 logical-path roles and original/public identities; see artifact-index.json.",
+    "executable": false,
+    "exact_private_originals_retained": true,
+    "private_role_map_sha256": "f8b13b069cbe688bb0a71817f9d91e757992f6ce54e5d31fedf0f79c6de64976",
+    "roles": [
+      {
+        "role": "@MSVC_TOOLCHAIN@",
+        "meaning": "Previously admitted installed MSVC toolchain."
+      },
+      {
+        "role": "@RUST_TOOLCHAIN@",
+        "meaning": "Previously admitted installed Rust toolchain."
+      },
+      {
+        "role": "@PYTHON_RUNTIME@",
+        "meaning": "Previously admitted installed Python runtime."
+      },
+      {
+        "role": "@WINDOWS_SDK@",
+        "meaning": "Previously admitted installed Windows SDK."
+      },
+      {
+        "role": "@INSTALLED_PROCESS_OWNER@",
+        "meaning": "Exact installed Windows Job owner release used by the guard."
+      },
+      {
+        "role": "@GIT_INSTALL@",
+        "meaning": "Previously admitted installed Git."
+      },
+      {
+        "role": "@NATIVE_WORK_AREA@",
+        "meaning": "Authorized existing native working area; Reader paths are inside its named private scope."
+      },
+      {
+        "role": "@WINDOWS_ROOT@",
+        "meaning": "Existing Windows system directory."
+      },
+      {
+        "role": "@DISPOSABLE_TRASH@",
+        "meaning": "Existing disposable trash location selected for completed reproducible data."
+      }
+    ],
+    "private_artifact_hashes_are_not_public_file_hashes": true
+  },
+  "publication_readiness": {
+    "native_library": "22_PASS_ROOT_ACCEPTED",
+    "whole_repository_go_build": "NOT_RUN",
+    "whole_repository_go_vet": "NOT_RUN",
+    "whole_repository_go_default_test": "NOT_RUN",
+    "whole_repository_go_tagged_test": "NOT_RUN",
+    "reason": "Only the Reader crate is materialized in this sparse worktree; it was not expanded for whole-project execution.",
+    "rule_source": {
+      "commit": "f8a40d56c22f2b864e19583b926a000e557d2c46",
+      "path": "CLAUDE.md",
+      "git_blob_sha1": "2bafe12915c29b935c6e9280c9a23817ba753286",
+      "section": "PR review + merge workflow (MANDATORY), Step 1"
+    },
+    "rust_only_exception": false,
+    "required_commands": [
+      "go build ./...",
+      "go vet ./...",
+      "go test -count=1 -timeout 5m ./...",
+      "go test -tags=test_state_path_env -count=1 -timeout 5m ./internal/api/ ./internal/cli/"
+    ],
+    "admitted_git_push_carrier_ready": false,
+    "ready_to_push": false,
+    "push_handoff_provided": false
+  }
+}

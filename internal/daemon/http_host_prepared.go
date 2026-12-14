@@ -1,9 +1,11 @@
 package daemon
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"os/exec"
@@ -76,23 +78,28 @@ func (r *HTTPHostStartReceipt) ExpectedEndpoint(ctx context.Context) (string, er
 	return r.owner.upstreamURL, nil
 }
 
-func (h *HTTPHost) OriginalMemberSource(ctx context.Context) (process.OriginalJobMemberSource, error) {
+func (h *HTTPHost) originalMemberCreator() (*process.AtCreateJobProcess, error) {
 	h.mu.Lock()
-	p := h.prepared
-	h.mu.Unlock()
-	if p == nil || p.original == nil {
+	defer h.mu.Unlock()
+	if h.prepared == nil || h.prepared.original == nil {
 		return nil, errors.New("HTTPHOST_ORIGINAL_MEMBER_SOURCE_UNAVAILABLE")
 	}
-	return p.original.OriginalMemberSource(ctx)
+	return h.prepared.original, nil
+}
+
+func (h *HTTPHost) OriginalMemberSource(ctx context.Context) (process.OriginalJobMemberSource, error) {
+	creator, err := h.originalMemberCreator()
+	if err != nil {
+		return nil, err
+	}
+	return creator.OriginalMemberSource(ctx)
 }
 func (h *HTTPHost) ObserveOriginalMembers(ctx context.Context) (*process.OriginalJobMemberObservation, error) {
-	h.mu.Lock()
-	p := h.prepared
-	h.mu.Unlock()
-	if p == nil || p.original == nil {
-		return nil, errors.New("HTTPHOST_ORIGINAL_MEMBER_SOURCE_UNAVAILABLE")
+	creator, err := h.originalMemberCreator()
+	if err != nil {
+		return nil, err
 	}
-	return p.original.ObserveOriginalMembers(ctx)
+	return creator.ObserveOriginalMembers(ctx)
 }
 
 func (r HTTPHostStartReceipt) OriginalCreated() bool {
@@ -226,6 +233,7 @@ type httpHostPreparedStream struct {
 	started bool
 	done    chan struct{}
 	bytes   atomic.Int64
+	prefix  []byte
 	eof     atomic.Bool
 	err     error
 }
@@ -253,6 +261,7 @@ type httpHostPreparedState struct {
 	endpointStart                               *HTTPHostStartReceipt
 	endpointReleaseOnce                         sync.Once
 	endpointRelease                             *HTTPHostEndpointReleaseObservation
+	startupMemberChange                         *httpHostStartupMemberChange
 	startDelivered                              bool
 	acquisitionDone                             chan struct{}
 	ticket                                      HTTPHostPreparedTicket
@@ -289,6 +298,60 @@ func (h *HTTPHost) ReceiveQualificationProtocol(ctx context.Context, observation
 	return nil
 }
 
+const preparedHostDiagnosticPrefixLimit = 16 << 10
+
+// HTTPHostPreparedDiagnosticStream preserves an original stream prefix and its
+// full native byte count. The bytes can contain private child output.
+type HTTPHostPreparedDiagnosticStream struct {
+	Prefix []byte
+	Bytes  int64
+}
+
+func (s HTTPHostPreparedDiagnosticStream) Truncated() bool {
+	return s.Bytes > int64(len(s.Prefix))
+}
+
+// HTTPHostPreparedEarlyExitError reports the original wait without placing
+// child output into ordinary errors or JSON. Diagnostics confer no readiness.
+type HTTPHostPreparedEarlyExitError struct {
+	wait           process.OriginalRootWait
+	stdout, stderr HTTPHostPreparedDiagnosticStream
+	streamsClosed  bool
+}
+
+func (e *HTTPHostPreparedEarlyExitError) Error() string {
+	if e.wait.Known {
+		return fmt.Sprintf("original prepared subprocess exit code %d (settled stream capture: %t)", e.wait.ExitCode, e.streamsClosed)
+	}
+	return fmt.Sprintf("original prepared subprocess exit code unavailable (settled stream capture: %t)", e.streamsClosed)
+}
+
+// GoString keeps Go-syntax formatting from expanding the private stream bytes.
+func (e *HTTPHostPreparedEarlyExitError) GoString() string { return e.Error() }
+
+// OriginalDiagnostic returns private copies only after both original streams
+// and the native process handles closed. A known wait can precede that proof.
+func (e *HTTPHostPreparedEarlyExitError) OriginalDiagnostic() (process.OriginalRootWait, HTTPHostPreparedDiagnosticStream, HTTPHostPreparedDiagnosticStream, bool) {
+	stdout, stderr := e.stdout, e.stderr
+	stdout.Prefix = bytes.Clone(stdout.Prefix)
+	stderr.Prefix = bytes.Clone(stderr.Prefix)
+	return e.wait, stdout, stderr, e.streamsClosed
+}
+
+func (p *httpHostPreparedState) earlyExitDiagnostic(terminal HTTPHostTerminalReceipt) *HTTPHostPreparedEarlyExitError {
+	// Only the childExited case requests this diagnostic. That notification
+	// follows WaitOriginal, even if the cleanup deadline subsequently expired.
+	e := &HTTPHostPreparedEarlyExitError{wait: p.rootWait}
+	streams := terminal.IOSettlement
+	if terminal.NativeSettlement.Complete() && streams.Stdout.WorkerStarted && streams.Stderr.WorkerStarted &&
+		streams.Complete() && terminal.LogClosed && terminal.LogCloseError == nil {
+		e.stdout = HTTPHostPreparedDiagnosticStream{Prefix: p.out.prefix, Bytes: streams.Stdout.Bytes}
+		e.stderr = HTTPHostPreparedDiagnosticStream{Prefix: p.stderr.prefix, Bytes: streams.Stderr.Bytes}
+		e.streamsClosed = true
+	}
+	return e
+}
+
 func preparedHostStream(reader *httpHostPreparedSlot, writer io.Writer, state *httpHostPreparedStream) {
 	state.started = true
 	state.done = make(chan struct{})
@@ -297,6 +360,9 @@ func preparedHostStream(reader *httpHostPreparedSlot, writer io.Writer, state *h
 		for {
 			n, err := reader.file.Read(buf)
 			if n > 0 {
+				if remaining := preparedHostDiagnosticPrefixLimit - len(state.prefix); remaining > 0 {
+					state.prefix = append(state.prefix, buf[:min(remaining, n)]...)
+				}
 				written, writeErr := writer.Write(buf[:n])
 				state.bytes.Add(int64(written))
 				if writeErr != nil {
@@ -334,7 +400,7 @@ func (h *HTTPHost) StartObserved(ctx context.Context) (receipt HTTPHostStartRece
 	p := &httpHostPreparedState{acquisitionDone: make(chan struct{}), stopDone: make(chan struct{}), endpointDone: make(chan struct{})}
 	h.prepared = p
 	h.mu.Unlock()
-	defer p.finishEndpointAcquisition()
+	defer p.finishEndpointAcquisition(h)
 	input := HTTPHostPreparedInput{Command: h.cfg.Command, Args: append([]string(nil), h.cfg.Args...), Environment: composeChildEnv(h.cfg.Env, h.cfg.UnsetEnv), WorkingDir: h.cfg.WorkingDir}
 	if h.cfg.PreparedClosedEnvironment != nil {
 		input.Environment = append([]string(nil), h.cfg.PreparedClosedEnvironment...)
@@ -342,7 +408,7 @@ func (h *HTTPHost) StartObserved(ctx context.Context) (receipt HTTPHostStartRece
 	p.ticket, err = h.cfg.PreparedAdmission.BeforeCreate(ctx, input)
 	if err != nil || p.ticket == nil {
 		close(p.acquisitionDone)
-		p.finishEndpointAcquisition()
+		p.finishEndpointAcquisition(h)
 		if p.ticket != nil {
 			cleanup, cancel := context.WithDeadline(context.Background(), h.cfg.PreparedStartupCleanupDeadline)
 			terminal, cleanupErr := h.StopObserved(cleanup)
@@ -353,7 +419,7 @@ func (h *HTTPHost) StartObserved(ctx context.Context) (receipt HTTPHostStartRece
 	}
 	defer func() {
 		if err != nil {
-			p.finishEndpointAcquisition()
+			p.finishEndpointAcquisition(h)
 			receipt.Error = err
 			if p.original != nil {
 				receipt.OriginalStart, _ = p.original.ObserveOriginalStart(ctx)
@@ -365,6 +431,9 @@ func (h *HTTPHost) StartObserved(ctx context.Context) (receipt HTTPHostStartRece
 			cleanup, cancel := context.WithDeadline(context.Background(), h.cfg.PreparedStartupCleanupDeadline)
 			defer cancel()
 			terminal, cleanupErr := h.StopObserved(cleanup)
+			if errors.Is(err, errPreparedChildExitedBeforeListener) {
+				err = errors.Join(err, p.earlyExitDiagnostic(terminal))
+			}
 			err = errors.Join(err, cleanupErr, terminal.Error)
 			receipt.Error = err
 		}
@@ -411,12 +480,13 @@ func (h *HTTPHost) StartObserved(ctx context.Context) (receipt HTTPHostStartRece
 	}
 	cmd := &exec.Cmd{Path: input.Command, Args: append([]string{input.Command}, input.Args...), Env: input.Environment, Dir: input.WorkingDir}
 	receipt.StartAttempted = true
-	p.original, err = process.StartWithJobFilesOriginal(job, cmd, p.stdin.file, p.outWrite.file, p.errWrite.file)
-	if p.original == nil {
+	original, err := process.StartWithJobFilesOriginal(job, cmd, p.stdin.file, p.outWrite.file, p.errWrite.file)
+	if original == nil {
 		close(p.acquisitionDone)
 		return receipt, errors.Join(err, job.Close())
 	}
 	h.mu.Lock()
+	p.original = original
 	h.cmd = cmd
 	h.job = job
 	h.started = true

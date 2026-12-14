@@ -1249,11 +1249,12 @@ func (t *WindowsProductTxn) rollbackCurrentEntryBundle(trigger error) error {
 			}
 		} else if p.journal.PriorFleetReaped && view != nil && p.deps.RestartPrior != nil {
 			artifact := view.Artifact()
-			launch, err := p.deps.RestartPrior(artifact.Path)
+			recoveryCtx, cancel := context.WithTimeout(ctx, defaultSupervisorLockReleaseTimeout)
+			launch, err := p.deps.RestartPrior(recoveryCtx, artifact.Path)
 			if err != nil {
+				cancel()
 				return errors.Join(trigger, err, abortStartedSupervisor(launch))
 			}
-			recoveryCtx, cancel := context.WithTimeout(context.Background(), defaultSupervisorLockReleaseTimeout)
 			err = receiveStartedSupervisor(recoveryCtx, launch, supervisorExpectation(o.StateDir, artifact.Path, artifact.SHA256), func() error {
 				if p.deps.WaitSupervisorReady != nil {
 					return p.deps.WaitSupervisorReady(recoveryCtx, artifact.Path, artifact)
@@ -1362,7 +1363,14 @@ func reconcileStagedCurrentEntryNoop(ctx context.Context, stateDir string, mode 
 		return false, err
 	}
 	r := decoded.V3
-	if r == nil || r.EntryBundle == nil || r.EntrySet != nil || r.Admission != UpgradeAdmissionCanonicalEntryProductV2 || !windowsProductPairReceiptModeMatches(r.Mode, mode) {
+	if r == nil || r.EntryBundle == nil || r.EntrySet != nil || r.Admission != UpgradeAdmissionCanonicalEntryProductV2 {
+		return false, nil
+	}
+	// Setup can verify an exact installed upgrade without replacing its own
+	// running Product. Keep the original transaction and mode for receiving.
+	setupAfterUpgrade := mode == WindowsProductPairModeSetup && r.Mode == WindowsProductPairModeUpgrade &&
+		r.Artifact == windowsProductReceiptArtifact(snapshot.ProductArtifact)
+	if !setupAfterUpgrade && !windowsProductPairReceiptModeMatches(r.Mode, mode) {
 		return false, nil
 	}
 	e := r.EntryBundle

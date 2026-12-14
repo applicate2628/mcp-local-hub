@@ -1,0 +1,132 @@
+{
+  "source": "@NATIVE_WORK_AREA@\\reader627-native-close-20261204-v1\\source",
+  "head": "f8a40d56c22f2b864e19583b926a000e557d2c46",
+  "run": "@NATIVE_WORK_AREA@\\reader627-native-close-20261204-v1\\runs\\full-crate-v1",
+  "environment": {
+    "PATH": "@RUST_TOOLCHAIN@\\bin;@MSVC_TOOLCHAIN@\\bin\\Hostx64\\x64;@WINDOWS_SDK@\\bin\\10.0.26100.0\\x64;@WINDOWS_ROOT@\\System32",
+    "LIB": "@MSVC_TOOLCHAIN@\\lib\\x64;@WINDOWS_SDK@\\Lib\\10.0.26100.0\\ucrt\\x64;@WINDOWS_SDK@\\Lib\\10.0.26100.0\\um\\x64",
+    "INCLUDE": "@MSVC_TOOLCHAIN@\\include;@WINDOWS_SDK@\\Include\\10.0.26100.0\\ucrt;@WINDOWS_SDK@\\Include\\10.0.26100.0\\shared;@WINDOWS_SDK@\\Include\\10.0.26100.0\\um",
+    "CARGO_HOME": "@NATIVE_WORK_AREA@\\reader627-native-close-20261204-v1\\cargo-home",
+    "CARGO_TARGET_DIR": "@NATIVE_WORK_AREA@\\reader627-native-close-20261204-v1\\cargo-target",
+    "CARGO_NET_OFFLINE": "true",
+    "CARGO_BUILD_JOBS": "2",
+    "RUSTC": "@RUST_TOOLCHAIN@\\bin\\rustc.exe",
+    "RUSTDOC": "@RUST_TOOLCHAIN@\\bin\\rustdoc.exe",
+    "RUSTUP_HOME": "@NATIVE_WORK_AREA@\\reader627-native-close-20261204-v1\\runs\\full-crate-v1\\runtime\\rustup-home",
+    "TEMP": "@NATIVE_WORK_AREA@\\reader627-native-close-20261204-v1\\runs\\full-crate-v1\\tmp",
+    "TMP": "@NATIVE_WORK_AREA@\\reader627-native-close-20261204-v1\\runs\\full-crate-v1\\tmp",
+    "TMPDIR": "@NATIVE_WORK_AREA@\\reader627-native-close-20261204-v1\\runs\\full-crate-v1\\tmp",
+    "GOTMPDIR": "@NATIVE_WORK_AREA@\\reader627-native-close-20261204-v1\\runs\\full-crate-v1\\tmp",
+    "USERPROFILE": "@NATIVE_WORK_AREA@\\reader627-native-close-20261204-v1\\runs\\full-crate-v1\\runtime\\profile",
+    "APPDATA": "@NATIVE_WORK_AREA@\\reader627-native-close-20261204-v1\\runs\\full-crate-v1\\runtime\\appdata",
+    "LOCALAPPDATA": "@NATIVE_WORK_AREA@\\reader627-native-close-20261204-v1\\runs\\full-crate-v1\\runtime\\localappdata",
+    "MCPHUB_RX04_FIXTURES": "@NATIVE_WORK_AREA@\\reader627-native-close-20261204-v1\\runs\\full-crate-v1\\runtime\\fixtures",
+    "RUSTFLAGS": "",
+    "CARGO_ENCODED_RUSTFLAGS": "",
+    "RUSTC_WRAPPER": "",
+    "RUSTC_WORKSPACE_WRAPPER": ""
+  },
+  "observed_files": [
+    "@NATIVE_WORK_AREA@\\reader627-native-close-20261204-v1\\source\\experiments\\rust-anchored-read\\.gitignore",
+    "@NATIVE_WORK_AREA@\\reader627-native-close-20261204-v1\\source\\experiments\\rust-anchored-read\\Cargo.lock",
+    "@NATIVE_WORK_AREA@\\reader627-native-close-20261204-v1\\source\\experiments\\rust-anchored-read\\Cargo.toml",
+    "@NATIVE_WORK_AREA@\\reader627-native-close-20261204-v1\\source\\experiments\\rust-anchored-read\\README.md",
+    "@NATIVE_WORK_AREA@\\reader627-native-close-20261204-v1\\source\\experiments\\rust-anchored-read\\src\\failure_tests.rs",
+    "@NATIVE_WORK_AREA@\\reader627-native-close-20261204-v1\\source\\experiments\\rust-anchored-read\\src\\lib.rs",
+    "@NATIVE_WORK_AREA@\\reader627-native-close-20261204-v1\\source\\experiments\\rust-anchored-read\\src\\read_tests.rs",
+    "@NATIVE_WORK_AREA@\\reader627-native-close-20261204-v1\\source\\experiments\\rust-anchored-read\\src\\windows.rs",
+    "@RUST_TOOLCHAIN@\\bin\\cargo.exe",
+    "@RUST_TOOLCHAIN@\\bin\\rustc.exe",
+    "@RUST_TOOLCHAIN@\\bin\\rustdoc.exe",
+    "@RUST_TOOLCHAIN@\\bin\\rustfmt.exe",
+    "@RUST_TOOLCHAIN@\\bin\\cargo-fmt.exe",
+    "@MSVC_TOOLCHAIN@\\bin\\Hostx64\\x64\\link.exe",
+    "@MSVC_TOOLCHAIN@\\bin\\Hostx64\\x64\\cl.exe",
+    "@MSVC_TOOLCHAIN@\\lib\\x64\\libcmt.lib",
+    "@WINDOWS_SDK@\\Lib\\10.0.26100.0\\um\\x64\\kernel32.lib",
+    "@WINDOWS_SDK@\\Lib\\10.0.26100.0\\ucrt\\x64\\ucrt.lib",
+    "@PYTHON_RUNTIME@\\python.exe",
+    "@INSTALLED_PROCESS_OWNER@\\app\\scripts\\process_supervision\\windows_job.py",
+    "@NATIVE_WORK_AREA@\\functional-route-20261126\\run_wave_commands_v2.py",
+    "@NATIVE_WORK_AREA@\\cache-continuation-20261124-owner-v3\\guard-custody.py",
+    "@GIT_INSTALL@\\cmd\\git.exe",
+    "@NATIVE_WORK_AREA@\\reader627-native-close-20261204-v1\\vendor\\block-buffer-0.10.4\\.cargo-checksum.json",
+    "@NATIVE_WORK_AREA@\\reader627-native-close-20261204-v1\\vendor\\cfg-if-1.0.4\\.cargo-checksum.json",
+    "@NATIVE_WORK_AREA@\\reader627-native-close-20261204-v1\\vendor\\cpufeatures-0.2.17\\.cargo-checksum.json",
+    "@NATIVE_WORK_AREA@\\reader627-native-close-20261204-v1\\vendor\\crypto-common-0.1.7\\.cargo-checksum.json",
+    "@NATIVE_WORK_AREA@\\reader627-native-close-20261204-v1\\vendor\\digest-0.10.7\\.cargo-checksum.json",
+    "@NATIVE_WORK_AREA@\\reader627-native-close-20261204-v1\\vendor\\generic-array-0.14.7\\.cargo-checksum.json",
+    "@NATIVE_WORK_AREA@\\reader627-native-close-20261204-v1\\vendor\\libc-0.2.186\\.cargo-checksum.json",
+    "@NATIVE_WORK_AREA@\\reader627-native-close-20261204-v1\\vendor\\sha2-0.10.9\\.cargo-checksum.json",
+    "@NATIVE_WORK_AREA@\\reader627-native-close-20261204-v1\\vendor\\typenum-1.20.1\\.cargo-checksum.json",
+    "@NATIVE_WORK_AREA@\\reader627-native-close-20261204-v1\\vendor\\version_check-0.9.5\\.cargo-checksum.json",
+    "@NATIVE_WORK_AREA@\\reader627-native-close-20261204-v1\\vendor\\windows-link-0.2.1\\.cargo-checksum.json",
+    "@NATIVE_WORK_AREA@\\reader627-native-close-20261204-v1\\vendor\\windows-sys-0.61.2\\.cargo-checksum.json",
+    "@NATIVE_WORK_AREA@\\reader627-native-close-20261204-v1\\vendor\\zeroize-1.9.0\\.cargo-checksum.json",
+    "@NATIVE_WORK_AREA@\\reader627-native-close-20261204-v1\\runs\\vendor-format-v1\\receipt.json",
+    "@NATIVE_WORK_AREA@\\reader627-native-close-20261204-v1\\runs\\vendor-format-v1\\root-receiving.json",
+    "@NATIVE_WORK_AREA@\\reader627-native-close-20261204-v1\\runs\\vendor-format-v1\\prepare-vendor.stdout.txt",
+    "@NATIVE_WORK_AREA@\\reader627-native-close-20261204-v1\\vendor-format-run.json",
+    "@NATIVE_WORK_AREA@\\reader627-native-close-20261204-v1\\vendor-format-input-pins.json",
+    "@NATIVE_WORK_AREA@\\reader627-native-close-20261204-v1\\materialization-receipt.json",
+    "@NATIVE_WORK_AREA@\\reader627-native-close-20261204-v1\\patch-application-receipt.json",
+    "@NATIVE_WORK_AREA@\\reader627-native-close-20261204-v1\\cargo-home\\config.toml",
+    "@NATIVE_WORK_AREA@\\reader627-native-close-20261204-v1\\native_snapshot_current.py",
+    "@NATIVE_WORK_AREA@\\reader627-native-close-20261204-v1\\native-test-inputs.json",
+    "@NATIVE_WORK_AREA@\\reader627-native-close-20261204-v1\\full-crate-run.json",
+    "@NATIVE_WORK_AREA@\\reader627-native-close-20261204-v1\\full-crate-input-pins.json"
+  ],
+  "steps": [
+    {
+      "name": "admission-before",
+      "argv": [
+        "@PYTHON_RUNTIME@\\python.exe",
+        "-I",
+        "-S",
+        "-B",
+        "@NATIVE_WORK_AREA@\\reader627-native-close-20261204-v1\\native_snapshot_current.py",
+        "before"
+      ],
+      "timeout": 90,
+      "stdout_contains": [
+        "READER627_CURRENT_INPUTS_ADMITTED before"
+      ]
+    },
+    {
+      "name": "cargo-test",
+      "argv": [
+        "@RUST_TOOLCHAIN@\\bin\\cargo.exe",
+        "test",
+        "--manifest-path",
+        "@NATIVE_WORK_AREA@\\reader627-native-close-20261204-v1\\source\\experiments\\rust-anchored-read\\Cargo.toml",
+        "--offline",
+        "--locked",
+        "--lib",
+        "--target",
+        "x86_64-pc-windows-msvc",
+        "--",
+        "--test-threads=1"
+      ],
+      "timeout": 360,
+      "stdout_contains": [
+        "running 22 tests",
+        "test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out"
+      ]
+    },
+    {
+      "name": "admission-after",
+      "argv": [
+        "@PYTHON_RUNTIME@\\python.exe",
+        "-I",
+        "-S",
+        "-B",
+        "@NATIVE_WORK_AREA@\\reader627-native-close-20261204-v1\\native_snapshot_current.py",
+        "after"
+      ],
+      "timeout": 90,
+      "stdout_contains": [
+        "READER627_CURRENT_INPUTS_ADMITTED after"
+      ]
+    }
+  ]
+}

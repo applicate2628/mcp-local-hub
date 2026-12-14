@@ -1,0 +1,826 @@
+diff --git a/internal/api/managed_backend_install.go b/internal/api/managed_backend_install.go
+index 1f5130993cddd5f2e1fd7c1697e5f51c1048cc6c..c5de0bf71fb49fdc44949c2bdd03e260664809a7 100644
+--- a/internal/api/managed_backend_install.go
++++ b/internal/api/managed_backend_install.go
+@@ -63,9 +63,13 @@
+ }
+ 
+ func prepareOwnedBackendCompensation(ctx context.Context, root string, ref *ManagedBackendInstallReceiptV1, target string) (managedBackendCompensationRecord, bool, error) {
++	return prepareOwnedBackendCompensationWithIO(ctx, root, ref, target, managedRegistrationBackupIO{})
++}
++
++func prepareOwnedBackendCompensationWithIO(ctx context.Context, root string, ref *ManagedBackendInstallReceiptV1, target string, backupIO clients.ManagedRegistrationBackupIO) (managedBackendCompensationRecord, bool, error) {
+ 	record := managedBackendCompensationRecord{Schema: "managed-backend-compensation-v1", CapsuleReference: ref.reference, CapsuleSHA256: ref.digest, TargetGroupSHA256: target, Received: ManagedBackendCompensationV1{Outcome: "pending"}}
+ 	leaf := ref.reference + ".inverse.json"
+-	b, err := ReadClientConfigBackupBeneathRootNoFollow(ctx, root, []string{leaf}, "")
++	b, err := backupIO.Read(ctx, root, leaf, "")
+ 	if err == nil {
+ 		var previous managedBackendCompensationRecord
+ 		if err := decodeProjectAttachmentJSON(b, &previous); err != nil {
+@@ -86,7 +90,7 @@
+ 	if err != nil {
+ 		return record, false, err
+ 	}
+-	_, err = (managedRegistrationBackupIO{}).Create(ctx, root, leaf, b, projectClientHash(b))
++	_, err = backupIO.Create(ctx, root, leaf, b, projectClientHash(b))
+ 	return record, false, err
+ }
+ 
+diff --git a/internal/api/state_read_beneath_root_common.go b/internal/api/state_read_beneath_root_common.go
+index 392abea6304be7004852439090ccb9b41ee880f2..b0b832a322408f90403832ad21f27b57253f0387 100644
+--- a/internal/api/state_read_beneath_root_common.go
++++ b/internal/api/state_read_beneath_root_common.go
+@@ -3,6 +3,7 @@
+ import (
+ 	"crypto/sha256"
+ 	"encoding/hex"
++	"errors"
+ 	"fmt"
+ 	"os"
+ 	"path/filepath"
+@@ -32,10 +33,16 @@
+ }
+ 
+ func (e *StateFileReadError) Error() string {
++	var message string
+ 	if e.Component != "" {
+-		return fmt.Sprintf("state file read %s during %s for component %q", e.Category, e.Operation, e.Component)
+-	}
+-	return fmt.Sprintf("state file read %s during %s", e.Category, e.Operation)
++		message = fmt.Sprintf("state file read %s during %s for component %q", e.Category, e.Operation, e.Component)
++	} else {
++		message = fmt.Sprintf("state file read %s during %s", e.Category, e.Operation)
++	}
++	if cleanup, ok := e.Cause.(*stateReadCleanupCause); ok {
++		message += "; " + cleanup.Error()
++	}
++	return message
+ }
+ 
+ func (e *StateFileReadError) Unwrap() error {
+@@ -60,6 +67,61 @@
+ 	return &StateFileReadError{Category: category, Operation: operation, Component: component, Cause: cause}
+ }
+ 
++// A mixed read/cleanup outcome is never proof of absence. Forward diagnostic
++// Is/As explicitly, without an Unwrap path that could restore that permission.
++// Native resource custody belongs to the Reader's receiver, not to this error.
++type stateReadCleanupCause struct {
++	primary error
++	closes  []*StateFileReadError
++}
++
++func (e *stateReadCleanupCause) Error() string {
++	return "native close unconfirmed"
++}
++
++func (e *stateReadCleanupCause) Is(target error) bool {
++	if target == os.ErrNotExist {
++		return false
++	}
++	if errors.Is(e.primary, target) {
++		return true
++	}
++	for _, closeErr := range e.closes {
++		if errors.Is(closeErr, target) {
++			return true
++		}
++	}
++	return false
++}
++
++func (e *stateReadCleanupCause) As(target any) bool {
++	if errors.As(e.primary, target) {
++		return true
++	}
++	for _, closeErr := range e.closes {
++		if errors.As(closeErr, target) {
++			return true
++		}
++	}
++	return false
++}
++
++func stateReadWithCleanupError(primary error, closes []*StateFileReadError) error {
++	if len(closes) == 0 {
++		return primary
++	}
++	if primary == nil {
++		primary = closes[0]
++	}
++	var original *StateFileReadError
++	if !errors.As(primary, &original) {
++		original = newStateFileReadError(StateFileReadErrorUnsafeObjectOrIO, "cleanup", "", primary)
++	}
++	combined := *original
++	combined.Cause = &stateReadCleanupCause{primary: original.Cause, closes: closes}
++	return &combined
++}
++
+ type stateReadBeneathRootPolicy struct {
+ 	maxBytes                 int
+ 	expectedSHA256           string
+diff --git a/internal/api/state_read_beneath_root_custody_windows.go b/internal/api/state_read_beneath_root_custody_windows.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..d5d60e3eeffda91e98393a741d8c6295394d7240
+--- /dev/null
++++ b/internal/api/state_read_beneath_root_custody_windows.go
+@@ -0,0 +1,77 @@
++//go:build windows
++
++package api
++
++import "sync"
++
++// The two beneath-root Readers also have stateless callers that discard errors.
++// Keep failed original owners independently of those errors, until process exit.
++// Unknown close failures confer no permission to retry a numeric handle.
++var stateReadProcessCustody stateReadHandleCustody
++
++type stateReadHandleCustody struct {
++	mu     sync.Mutex
++	failed []*serenaTreeHandle
++}
++
++func (c *stateReadHandleCustody) admit() error {
++	c.mu.Lock()
++	defer c.mu.Unlock()
++	if len(c.failed) == 0 {
++		return nil
++	}
++	return newStateFileReadError(StateFileReadErrorUnsafeObjectOrIO, "cleanup-unconfirmed", "", &stateReadCleanupCause{primary: c.failed[0].close.Error})
++}
++
++func (c *stateReadHandleCustody) retain(h *serenaTreeHandle) {
++	c.mu.Lock()
++	defer c.mu.Unlock()
++	// closeOnce has completed; its first result will never be changed. This
++	// publication is the admission barrier. Previously admitted calls still
++	// own their cleanup, even if they begin their native I/O after publication.
++	c.failed = append(c.failed, h)
++}
++
++type stateReadBeforeCloseFunc func(*serenaTreeHandle, string, string)
++
++// Only one invocation changes these slots. A closed intermediate parent is
++// discarded; a failed original is transferred before any caller sees its error.
++type stateReadHandles struct {
++	custody        *stateReadHandleCustody
++	current        *serenaTreeHandle
++	other          *serenaTreeHandle
++	otherOperation string
++	otherComponent string
++	closes         []*StateFileReadError
++	beforeClose    stateReadBeforeCloseFunc
++}
++
++func (r *stateReadHandles) close(h *serenaTreeHandle, operation, component string) error {
++	if h == nil {
++		return nil
++	}
++	if h.close.Attempted {
++		return h.close.Error
++	}
++	if r.beforeClose != nil {
++		r.beforeClose(h, operation, component)
++	}
++	_, err := h.closeOnce()
++	if err != nil {
++		// Account by this original owner, not by its error value: two handles
++		// may have the same native error. A cached visit never reaches here.
++		r.closes = append(r.closes, newStateFileReadError(StateFileReadErrorUnsafeObjectOrIO, operation, component, err))
++		r.custody.retain(h)
++	}
++	return err
++}
++
++func (r *stateReadHandles) finish(result []byte, primary error) ([]byte, error) {
++	_ = r.close(r.other, r.otherOperation, r.otherComponent)
++	_ = r.close(r.current, "close-parent", "")
++	if len(r.closes) == 0 {
++		return result, primary
++	}
++	zeroStateSecretBytes(result)
++	return nil, stateReadWithCleanupError(primary, r.closes)
++}
+diff --git a/internal/api/state_read_beneath_root_custody_windows_test.go b/internal/api/state_read_beneath_root_custody_windows_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..cd1fe2122a12c1fc556571211a1e9c4faf340f5d
+--- /dev/null
++++ b/internal/api/state_read_beneath_root_custody_windows_test.go
+@@ -0,0 +1,519 @@
++//go:build windows
++
++package api
++
++import (
++	"bytes"
++	"context"
++	"errors"
++	"fmt"
++	"os"
++	"path/filepath"
++	"runtime"
++	"sync"
++	"syscall"
++	"testing"
++	"time"
++
++	"golang.org/x/sys/windows"
++
++	"mcp-local-hub/internal/clients"
++)
++
++// Native acceptance sets this directory beneath @NATIVE_WORK_AREA@. In that mode
++// fixtures survive failure and are moved to trash by the external test owner.
++func stateReadCustodyTestRoot(t *testing.T) string {
++	t.Helper()
++	base := os.Getenv("MCPHUB_READER_CUSTODY_FIXTURES")
++	if base == "" {
++		return t.TempDir()
++	}
++	if !filepath.IsAbs(base) {
++		t.Fatal("MCPHUB_READER_CUSTODY_FIXTURES must be absolute")
++	}
++	if err := os.MkdirAll(base, 0o700); err != nil {
++		t.Fatal(err)
++	}
++	root, err := os.MkdirTemp(base, "go-reader-custody-")
++	if err != nil {
++		t.Fatal(err)
++	}
++	t.Logf("retained Reader fixture: %s", root)
++	return root
++}
++
++type stateReadProtectedOriginal struct {
++	owner             *serenaTreeHandle
++	recoveryAttempted bool
++	recoveryError     error
++}
++
++// Recovery has separate authority from the Reader: protection was installed on
++// this original before its first close. Never alter the Reader's first record.
++func (p *stateReadProtectedOriginal) recover() error {
++	if p.recoveryAttempted {
++		return p.recoveryError
++	}
++	p.recoveryAttempted = true
++	var flags uint32
++	if err := windows.GetHandleInformation(p.owner.handle, &flags); err != nil {
++		p.recoveryError = fmt.Errorf("query protected original: %w", err)
++		return p.recoveryError
++	}
++	if flags&windows.HANDLE_FLAG_PROTECT_FROM_CLOSE == 0 {
++		p.recoveryError = errors.New("original protection witness is missing")
++		return p.recoveryError
++	}
++	if err := windows.SetHandleInformation(p.owner.handle, windows.HANDLE_FLAG_PROTECT_FROM_CLOSE, 0); err != nil {
++		p.recoveryError = fmt.Errorf("clear original protection: %w", err)
++		return p.recoveryError
++	}
++	p.recoveryError = windows.CloseHandle(p.owner.handle)
++	return p.recoveryError
++}
++
++type stateReadCloseFixture struct {
++	t             *testing.T
++	selectClose   func(string, string, int) bool
++	calls         []*serenaTreeHandle
++	counts        map[*serenaTreeHandle]int
++	protected     []*stateReadProtectedOriginal
++	setupError    error
++	recoveryReady <-chan struct{}
++}
++
++func newStateReadCloseFixture(t *testing.T, selectClose func(string, string, int) bool) *stateReadCloseFixture {
++	return &stateReadCloseFixture{t: t, selectClose: selectClose, counts: make(map[*serenaTreeHandle]int)}
++}
++
++func (f *stateReadCloseFixture) beforeClose(h *serenaTreeHandle, operation, component string) {
++	index := len(f.calls)
++	f.calls = append(f.calls, h)
++	f.counts[h]++
++	if !f.selectClose(operation, component, index) {
++		return
++	}
++	if err := windows.SetHandleInformation(h.handle, windows.HANDLE_FLAG_PROTECT_FROM_CLOSE, windows.HANDLE_FLAG_PROTECT_FROM_CLOSE); err != nil {
++		// No Fatal/Goexit in this hook: the Reader must reach its close attempt.
++		f.setupError = errors.Join(f.setupError, fmt.Errorf("protect original: %w", err))
++		return
++	}
++	p := &stateReadProtectedOriginal{owner: h}
++	f.protected = append(f.protected, p)
++	// Register immediately, before any later assertion can abort the test.
++	f.t.Cleanup(func() {
++		if f.recoveryReady != nil {
++			select {
++			case <-f.recoveryReady:
++			default:
++				f.t.Error("Reader still running; original retained for process-exit cleanup")
++				return
++			}
++		}
++		if err := p.recover(); err != nil {
++			f.t.Errorf("fixture original recovery: %v", err)
++		}
++	})
++}
++
++func stateReadReceivedOwners(c *stateReadHandleCustody) []*serenaTreeHandle {
++	c.mu.Lock()
++	defer c.mu.Unlock()
++	return append([]*serenaTreeHandle(nil), c.failed...)
++}
++
++func (f *stateReadCloseFixture) requireAndRecover(c *stateReadHandleCustody, want int) {
++	f.t.Helper()
++	if f.setupError != nil {
++		f.t.Fatal(f.setupError)
++	}
++	received := stateReadReceivedOwners(c)
++	if len(received) != want || len(f.protected) != want {
++		f.t.Fatalf("retained=%d protected=%d, want %d originals", len(received), len(f.protected), want)
++	}
++	for _, count := range f.counts {
++		if count != 1 {
++			f.t.Errorf("wrapper-mediated first attempts=%d, want 1", count)
++		}
++	}
++	for index, p := range f.protected {
++		found := false
++		for _, h := range received {
++			if h == p.owner {
++				found = true
++			}
++		}
++		if !found {
++			f.t.Fatal("receiver lost the protected original owner")
++		}
++		first := p.owner.close
++		if !first.Attempted || first.Closed || first.Error == nil {
++			f.t.Fatalf("first close outcome=%+v, want attempted/unconfirmed", first)
++		}
++		var flags uint32
++		if err := windows.GetHandleInformation(p.owner.handle, &flags); err != nil || flags&windows.HANDLE_FLAG_PROTECT_FROM_CLOSE == 0 {
++			f.t.Fatalf("original after Reader return: flags=%x err=%v", flags, err)
++		}
++		if err := p.recover(); err != nil {
++			f.t.Fatal(err)
++		}
++		if p.owner.close != first {
++			f.t.Fatal("fixture recovery changed the Reader's first outcome")
++		}
++		var native syscall.Errno
++		if !errors.As(first.Error, &native) {
++			f.t.Fatal("original close did not retain its native diagnostic")
++		}
++		f.t.Logf("original=%d first_attempted=%t first_closed=%t native_error_present=true native_error=%d protected_after_return=true recovery_confirmed=true", index, first.Attempted, first.Closed, uint32(native))
++	}
++	if err := c.admit(); err == nil || errors.Is(err, os.ErrNotExist) {
++		f.t.Fatalf("late recovery erased unconfirmed admission: %v", err)
++	}
++	f.t.Logf("native protected close: %d retained originals; %d wrapper-mediated first attempts; %d separate fixture recoveries", want, len(f.calls), want)
++}
++
++func stateReadLockTestByte(t *testing.T, path string) {
++	t.Helper()
++	f, err := os.OpenFile(path, os.O_RDWR, 0)
++	if err != nil {
++		t.Fatal(err)
++	}
++	locked := false
++	overlapped := &windows.Overlapped{Offset: stateReadChunkSize}
++	t.Cleanup(func() {
++		if locked {
++			if err := windows.UnlockFileEx(windows.Handle(f.Fd()), 0, 1, 0, overlapped); err != nil {
++				t.Errorf("unlock fixture byte: %v", err)
++			}
++		}
++		if err := f.Close(); err != nil {
++			t.Errorf("close lock fixture: %v", err)
++		}
++	})
++	if err := windows.LockFileEx(windows.Handle(f.Fd()), windows.LOCKFILE_EXCLUSIVE_LOCK|windows.LOCKFILE_FAIL_IMMEDIATELY, 0, 1, 0, overlapped); err != nil {
++		t.Fatal(err)
++	}
++	locked = true
++}
++
++func TestStateReadCustodyNativeCloseOutcomes(t *testing.T) {
++	for _, primary := range []string{"success", "read-error", "checksum", "canceled"} {
++		for _, closed := range []string{"final", "parent", "both"} {
++			t.Run(primary+"/"+closed, func(t *testing.T) {
++				root := stateReadCustodyTestRoot(t)
++				data := bytes.Repeat([]byte("r"), stateReadChunkSize+1)
++				path := filepath.Join(root, "data")
++				if err := os.WriteFile(path, data, 0o600); err != nil {
++					t.Fatal(err)
++				}
++				if primary == "read-error" {
++					stateReadLockTestByte(t, path)
++				}
++				ctx, cancel := context.WithCancel(context.Background())
++				defer cancel()
++				policy := stateReadBeneathRootPolicy{maxBytes: len(data), expectedSHA256: stateReadDigest(data)}
++				if primary == "checksum" {
++					policy.expectedSHA256 = stateReadDigest([]byte("different"))
++				}
++				var requested []int
++				step := func(s stateReadBeneathRootStep) error {
++					if s.Event == stateReadBeneathRootBeforeRead {
++						requested = append(requested, s.Requested)
++						if primary == "canceled" {
++							cancel()
++						}
++					}
++					return nil
++				}
++				custody := &stateReadHandleCustody{}
++				fixture := newStateReadCloseFixture(t, func(operation, _ string, _ int) bool {
++					return closed == "both" || closed == "final" && operation == "close-final" || closed == "parent" && operation == "close-parent"
++				})
++				got, err := readStateFileBeneathRootWithCustody(ctx, root, []string{"data"}, policy, step, custody, fixture.beforeClose)
++				if got != nil || err == nil {
++					t.Fatalf("bytes=%v err=%v, want no bytes and failure", got, err)
++				}
++				var typed *StateFileReadError
++				if !errors.As(err, &typed) {
++					t.Fatal("lost public typed read error")
++				}
++				wantCategory := StateFileReadErrorUnsafeObjectOrIO
++				wantOperation := "close-final"
++				switch primary {
++				case "success":
++					if closed == "parent" {
++						wantOperation = "close-parent"
++					}
++				case "read-error":
++					wantOperation = "read-final"
++					if !errors.Is(err, windows.ERROR_LOCK_VIOLATION) {
++						t.Fatalf("lost native read failure: %v", err)
++					}
++					if len(requested) != 2 || requested[0] != stateReadChunkSize || requested[1] != 2 {
++						t.Fatalf("native read requests=%v, want [4096 2]", requested)
++					}
++				case "checksum":
++					wantCategory, wantOperation = StateFileReadErrorChecksumMismatch, "verify-checksum"
++				case "canceled":
++					wantCategory, wantOperation = StateFileReadErrorCanceled, "before-read"
++					if !errors.Is(err, context.Canceled) {
++						t.Fatal("lost cancellation cause")
++					}
++				}
++				if typed.Category != wantCategory || typed.Operation != wantOperation {
++					t.Fatalf("primary=%s/%s, want %s/%s", typed.Category, typed.Operation, wantCategory, wantOperation)
++				}
++				want := 1
++				if closed == "both" {
++					want = 2
++				}
++				mixed, ok := typed.Cause.(*stateReadCleanupCause)
++				if !ok || len(mixed.closes) != want {
++					t.Fatalf("cleanup cause=%T, want %d original failures", typed.Cause, want)
++				}
++				if primary == "checksum" && mixed.primary != nil {
++					t.Fatal("nil primary Cause was replaced")
++				}
++				var native syscall.Errno
++				if !errors.As(err, &native) {
++					t.Fatal("native diagnostic unavailable through errors.As")
++				}
++				if primary == "read-error" && native != windows.ERROR_LOCK_VIOLATION {
++					t.Fatalf("first native cause=%v, want lock violation", native)
++				}
++				t.Logf("primary_category=%s primary_operation=%s diagnostic_native_error=%d read_requests=%v", typed.Category, typed.Operation, uint32(native), requested)
++				if errors.Is(err, os.ErrNotExist) {
++					t.Fatal("unconfirmed cleanup qualified as absence")
++				}
++				received := stateReadReceivedOwners(custody)
++				if len(received) != want {
++					t.Fatalf("received %d owners, want %d", len(received), want)
++				}
++				if want == 2 && !errors.Is(received[0].close.Error, received[1].close.Error) {
++					t.Fatal("fixture did not establish two equal native close errors")
++				}
++				text := err.Error()
++				err, typed, mixed = nil, nil, nil
++				runtime.GC()
++				if text == "" {
++					t.Fatal("empty diagnostic projection")
++				}
++				fixture.requireAndRecover(custody, want)
++				calls := 0
++				got, err = readStateFileBeneathRootWithCustody(context.Background(), root, []string{"data"}, policy, nil, custody, func(*serenaTreeHandle, string, string) { calls++ })
++				if got != nil || err == nil || calls != 0 {
++					t.Fatalf("later admission: bytes=%v err=%v close hooks=%d", got, err, calls)
++				}
++				if !errors.As(err, &typed) || typed.Operation != "cleanup-unconfirmed" {
++					t.Fatalf("later read did not stop at admission: %v", err)
++				}
++			})
++		}
++	}
++}
++
++func TestStateReadCustodyIntermediateFailure(t *testing.T) {
++	for _, protectBoth := range []bool{false, true} {
++		t.Run(fmt.Sprintf("both=%t", protectBoth), func(t *testing.T) {
++			root := stateReadCustodyTestRoot(t)
++			if err := os.Mkdir(filepath.Join(root, "child"), 0o700); err != nil {
++				t.Fatal(err)
++			}
++			custody := &stateReadHandleCustody{}
++			fixture := newStateReadCloseFixture(t, func(_ string, _ string, index int) bool { return protectBoth || index == 0 })
++			got, err := readStateFileBeneathRootWithCustody(context.Background(), root, []string{"child", "never-opened"}, stateReadBeneathRootPolicy{maxBytes: 1, expectedSHA256: stateReadDigest(nil)}, nil, custody, fixture.beforeClose)
++			var typed *StateFileReadError
++			if got != nil || !errors.As(err, &typed) || typed.Operation != "close-parent" || typed.Component != "child" {
++				t.Fatalf("intermediate result: bytes=%v err=%v", got, err)
++			}
++			if len(fixture.calls) != 2 {
++				t.Fatalf("wrapper first attempts=%d, want old parent and next parent", len(fixture.calls))
++			}
++			want := 1
++			if protectBoth {
++				want = 2
++			}
++			fixture.requireAndRecover(custody, want)
++		})
++	}
++}
++
++func TestStateReadCustodyClearsSuccessfulBytes(t *testing.T) {
++	root := stateReadCustodyTestRoot(t)
++	h, err := ntOpenStateReadRoot(root)
++	if err != nil {
++		t.Fatal(err)
++	}
++	custody := &stateReadHandleCustody{}
++	fixture := newStateReadCloseFixture(t, func(string, string, int) bool { return true })
++	owned := stateReadHandles{custody: custody, current: &serenaTreeHandle{handle: h}, beforeClose: fixture.beforeClose}
++	secret := []byte("successful bytes withheld after close failure")
++	got, err := owned.finish(secret, nil)
++	if got != nil || err == nil || !bytes.Equal(secret, make([]byte, len(secret))) {
++		t.Fatal("cleanup failure did not zero and withhold successful bytes")
++	}
++	fixture.requireAndRecover(custody, 1)
++}
++
++type stateReadCompensationIO struct {
++	read    func(context.Context, string, string, string) ([]byte, error)
++	creates int
++}
++
++func (p *stateReadCompensationIO) Read(ctx context.Context, root, leaf, digest string) ([]byte, error) {
++	return p.read(ctx, root, leaf, digest)
++}
++
++func (p *stateReadCompensationIO) Create(context.Context, string, string, []byte, string) (clients.ManagedRegistrationBackupCreateReceipt, error) {
++	p.creates++
++	return clients.ManagedRegistrationBackupCreateReceipt{}, nil
++}
++
++func TestStateReadCustodyCompensationAbsenceGate(t *testing.T) {
++	for _, protect := range []bool{false, true} {
++		t.Run(fmt.Sprintf("unconfirmed=%t", protect), func(t *testing.T) {
++			root := stateReadCustodyTestRoot(t)
++			custody := &stateReadHandleCustody{}
++			fixture := newStateReadCloseFixture(t, func(string, string, int) bool { return protect })
++			var readErr error
++			port := &stateReadCompensationIO{read: func(ctx context.Context, root, leaf, digest string) ([]byte, error) {
++				got, err := readStateFileBeneathRootWithCustody(ctx, root, []string{leaf}, stateReadBeneathRootPolicy{maxBytes: MaxClientConfigBackupBytes, expectedSHA256: digest, allowEmptyExpectedSHA256: true}, nil, custody, fixture.beforeClose)
++				readErr = err
++				return got, err
++			}}
++			ref := &ManagedBackendInstallReceiptV1{reference: "reader-custody", digest: stateReadDigest(nil)}
++			_, _, err := prepareOwnedBackendCompensationWithIO(context.Background(), root, ref, stateReadDigest([]byte("target")), port)
++			if protect {
++				if err == nil || errors.Is(err, os.ErrNotExist) || port.creates != 0 {
++					t.Fatalf("unconfirmed absence reached create: err=%v creates=%d", err, port.creates)
++				}
++				var native windows.NTStatus
++				if !errors.As(err, &native) || !windowsAnchoredReadErrIsNotExist(native) {
++					t.Fatalf("original missing NTSTATUS was lost: %v", err)
++				}
++				fixture.requireAndRecover(custody, 1)
++			} else {
++				if err != nil || !errors.Is(readErr, os.ErrNotExist) || port.creates != 1 || len(stateReadReceivedOwners(custody)) != 0 {
++					t.Fatalf("clean absence control: read=%v result=%v creates=%d", readErr, err, port.creates)
++				}
++				if fixture.setupError != nil {
++					t.Fatal(fixture.setupError)
++				}
++			}
++		})
++	}
++}
++
++func TestStateReadCustodyMixedDiagnostics(t *testing.T) {
++	closeErr := newStateFileReadError(StateFileReadErrorUnsafeObjectOrIO, "close-parent", "", windows.ERROR_INVALID_HANDLE)
++	for _, cause := range []error{context.Canceled, context.DeadlineExceeded, fmt.Errorf("wrapped missing: %w", os.ErrNotExist), nil} {
++		original := newStateFileReadError(StateFileReadErrorCanceled, "before-read", "data", cause)
++		if got := stateReadWithCleanupError(original, nil); got != original {
++			t.Fatal("confirmed cleanup changed the original error object")
++		}
++		mixed := stateReadWithCleanupError(original, []*StateFileReadError{closeErr})
++		var typed *StateFileReadError
++		if !errors.As(mixed, &typed) || typed == original || typed.Category != original.Category || typed.Operation != original.Operation || typed.Component != original.Component {
++			t.Fatal("mixed error did not preserve primary fields in a new value")
++		}
++		if original.Cause != cause {
++			t.Fatal("mixed error mutated the original Cause")
++		}
++		if errors.Is(mixed, os.ErrNotExist) {
++			t.Fatal("generic unwrap restored absence through mixed cleanup")
++		}
++		if cause == context.Canceled || cause == context.DeadlineExceeded {
++			if !errors.Is(mixed, cause) {
++				t.Fatal("mixed error lost context diagnostic")
++			}
++		}
++		var native syscall.Errno
++		if !errors.As(mixed, &native) || native != windows.ERROR_INVALID_HANDLE {
++			t.Fatal("mixed error lost close diagnostic")
++		}
++	}
++}
++
++func TestStateReadCustodyConcurrentAdmission(t *testing.T) {
++	root := stateReadCustodyTestRoot(t)
++	data := []byte("admitted before failure")
++	if err := os.WriteFile(filepath.Join(root, "data"), data, 0o600); err != nil {
++		t.Fatal(err)
++	}
++	policy := stateReadBeneathRootPolicy{maxBytes: len(data), expectedSHA256: stateReadDigest(data)}
++	custody := &stateReadHandleCustody{}
++	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
++	defer cancel()
++	entered, release, joined := make(chan struct{}), make(chan struct{}), make(chan struct{})
++	var releaseOnce sync.Once
++	unblock := func() { releaseOnce.Do(func() { close(release) }) }
++	defer unblock()
++	firstFixture := newStateReadCloseFixture(t, func(operation, _ string, _ int) bool { return operation == "close-final" })
++	firstFixture.recoveryReady = joined
++	done := make(chan error, 1)
++	go func() {
++		defer close(joined)
++		_, err := readStateFileBeneathRootWithCustody(ctx, root, []string{"data"}, policy, func(s stateReadBeneathRootStep) error {
++			if s.Event == stateReadBeneathRootBeforeComponentOpen {
++				close(entered)
++				select {
++				case <-release:
++				case <-ctx.Done():
++					return ctx.Err()
++				}
++			}
++			return nil
++		}, custody, firstFixture.beforeClose)
++		done <- err
++	}()
++	defer func() {
++		unblock()
++		cancel()
++		select {
++		case <-joined:
++		case <-time.After(5 * time.Second):
++			t.Error("Reader join timed out; external process closure is required")
++		}
++	}()
++	select {
++	case <-entered:
++	case <-ctx.Done():
++		t.Fatal("first invocation did not reach its admitted barrier")
++	}
++	secondFixture := newStateReadCloseFixture(t, func(operation, _ string, _ int) bool { return operation == "close-final" })
++	_, secondErr := readStateFileBeneathRootWithCustody(ctx, root, []string{"data"}, policy, nil, custody, secondFixture.beforeClose)
++	if secondErr == nil || len(stateReadReceivedOwners(custody)) != 1 {
++		// Join the admitted invocation before an assertion can run cleanups.
++		unblock()
++		select {
++		case <-done:
++		case <-ctx.Done():
++		}
++		t.Fatal("second invocation did not publish a failed original")
++	}
++	laterSteps, laterCloses := 0, 0
++	_, laterErr := readStateFileBeneathRootWithCustody(ctx, root, []string{"data"}, policy, func(stateReadBeneathRootStep) error { laterSteps++; return nil }, custody, func(*serenaTreeHandle, string, string) { laterCloses++ })
++	unblock()
++	var firstErr error
++	select {
++	case firstErr = <-done:
++	case <-ctx.Done():
++		t.Fatal("admitted invocation did not finish cleanup")
++	}
++	if firstErr == nil || laterErr == nil || laterSteps != 0 || laterCloses != 0 {
++		t.Fatalf("admission: first=%v later=%v steps=%d closes=%d", firstErr, laterErr, laterSteps, laterCloses)
++	}
++	// Combine fixture observations only after the goroutine has joined. Both
++	// distinct originals must survive even when their native errors are equal.
++	combined := newStateReadCloseFixture(t, func(string, string, int) bool { return false })
++	combined.calls = append(firstFixture.calls, secondFixture.calls...)
++	for h, count := range firstFixture.counts {
++		combined.counts[h] = count
++	}
++	for h, count := range secondFixture.counts {
++		combined.counts[h] += count
++	}
++	combined.protected = append(firstFixture.protected, secondFixture.protected...)
++	combined.setupError = errors.Join(firstFixture.setupError, secondFixture.setupError)
++	combined.requireAndRecover(custody, 2)
++}
+diff --git a/internal/api/state_read_beneath_root_windows.go b/internal/api/state_read_beneath_root_windows.go
+index 82047cdfebfc7334f4f7a7c158df3e8cc8b722cd..ebaf6efd9eb5f66109795ae4a072e81c433c0175 100644
+--- a/internal/api/state_read_beneath_root_windows.go
++++ b/internal/api/state_read_beneath_root_windows.go
+@@ -52,28 +52,36 @@
+ 	policy stateReadBeneathRootPolicy,
+ 	step stateReadBeneathRootStepFunc,
+ ) (result []byte, retErr error) {
++	return readStateFileBeneathRootWithCustody(ctx, root, relativeComponents, policy, step, &stateReadProcessCustody, nil)
++}
++
++func readStateFileBeneathRootWithCustody(
++	ctx context.Context,
++	root string,
++	relativeComponents []string,
++	policy stateReadBeneathRootPolicy,
++	step stateReadBeneathRootStepFunc,
++	custody *stateReadHandleCustody,
++	beforeClose stateReadBeforeCloseFunc,
++) (result []byte, retErr error) {
+ 	if err := validateStateReadBeneathRootInputWithPolicy(root, relativeComponents, policy); err != nil {
+ 		return nil, err
+ 	}
+ 	if err := ctx.Err(); err != nil {
+ 		return nil, newStateFileReadError(StateFileReadErrorCanceled, "before-root-open", "", err)
+ 	}
++	if err := custody.admit(); err != nil {
++		return nil, err
++	}
+ 	rootHandle, err := ntOpenStateReadRoot(root)
+ 	if err != nil {
+ 		return nil, newStateFileReadError(StateFileReadErrorUnsafeObjectOrIO, "open-root", "", err)
+ 	}
++	owned := stateReadHandles{custody: custody, current: &serenaTreeHandle{handle: rootHandle}, beforeClose: beforeClose}
++	defer func() { result, retErr = owned.finish(result, retErr) }()
+ 	if err := refuseReparsePointHandle(rootHandle); err != nil {
+-		_ = windows.CloseHandle(rootHandle)
+ 		return nil, newStateFileReadError(StateFileReadErrorUnsafeObjectOrIO, "open-root", "", err)
+ 	}
+-	currentHandle := rootHandle
+-	defer func() {
+-		if closeErr := windows.CloseHandle(currentHandle); closeErr != nil && retErr == nil {
+-			zeroStateSecretBytes(result)
+-			result = nil
+-			retErr = newStateFileReadError(StateFileReadErrorUnsafeObjectOrIO, "close-parent", "", closeErr)
+-		}
+-	}()
+ 
+ 	for i, component := range relativeComponents[:len(relativeComponents)-1] {
+ 		if err := ctx.Err(); err != nil {
+@@ -84,19 +92,19 @@
+ 		}); err != nil {
+ 			return nil, err
+ 		}
+-		nextHandle, openErr := ntOpenStateReadRelative(currentHandle, component, windows.FILE_TRAVERSE|windows.FILE_READ_ATTRIBUTES, true)
++		nextHandle, openErr := ntOpenStateReadRelative(owned.current.handle, component, windows.FILE_TRAVERSE|windows.FILE_READ_ATTRIBUTES, true)
+ 		if openErr != nil {
+ 			return nil, newStateFileReadError(StateFileReadErrorUnsafeObjectOrIO, "open-component", component, openErr)
+ 		}
++		owned.other = &serenaTreeHandle{handle: nextHandle}
++		owned.otherOperation, owned.otherComponent = "close-parent", component
+ 		if infoErr := refuseReparsePointHandle(nextHandle); infoErr != nil {
+-			_ = windows.CloseHandle(nextHandle)
+ 			return nil, newStateFileReadError(StateFileReadErrorUnsafeObjectOrIO, "open-component", component, infoErr)
+ 		}
+-		if closeErr := windows.CloseHandle(currentHandle); closeErr != nil {
+-			_ = windows.CloseHandle(nextHandle)
++		if closeErr := owned.close(owned.current, "close-parent", component); closeErr != nil {
+ 			return nil, newStateFileReadError(StateFileReadErrorUnsafeObjectOrIO, "close-parent", component, closeErr)
+ 		}
+-		currentHandle = nextHandle
++		owned.current, owned.other = owned.other, nil
+ 	}
+ 	finalComponent := relativeComponents[len(relativeComponents)-1]
+ 	if err := ctx.Err(); err != nil {
+@@ -107,17 +115,12 @@
+ 	}); err != nil {
+ 		return nil, err
+ 	}
+-	finalHandle, err := ntOpenStateReadRelative(currentHandle, finalComponent, windows.FILE_READ_DATA|windows.FILE_READ_ATTRIBUTES, false)
++	finalHandle, err := ntOpenStateReadRelative(owned.current.handle, finalComponent, windows.FILE_READ_DATA|windows.FILE_READ_ATTRIBUTES, false)
+ 	if err != nil {
+ 		return nil, newStateFileReadError(StateFileReadErrorUnsafeObjectOrIO, "open-final", finalComponent, err)
+ 	}
+-	defer func() {
+-		if closeErr := windows.CloseHandle(finalHandle); closeErr != nil && retErr == nil {
+-			zeroStateSecretBytes(result)
+-			result = nil
+-			retErr = newStateFileReadError(StateFileReadErrorUnsafeObjectOrIO, "close-final", finalComponent, closeErr)
+-		}
+-	}()
++	owned.other = &serenaTreeHandle{handle: finalHandle}
++	owned.otherOperation, owned.otherComponent = "close-final", finalComponent
+ 	var info windows.ByHandleFileInformation
+ 	if err := windows.GetFileInformationByHandle(finalHandle, &info); err != nil {
+ 		return nil, newStateFileReadError(StateFileReadErrorUnsafeObjectOrIO, "stat-final", finalComponent, err)

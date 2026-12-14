@@ -1,0 +1,44 @@
+{
+  "schema": "source16-r16-public-artifact-index-v1",
+  "scope": "DATA publication of a closed functional FAIL; no source correction, rerun, installed acceptance, public-branch qualification transfer or historical HELD release.",
+  "source": {
+    "commit": "12f001ed2120209bd6909431a62feb10767b7009",
+    "tree": "3334e64cc208b8e19a0e492656acc0a73bec68a7"
+  },
+  "publication_base": {
+    "repository": "applicate2628/mcp-local-hub",
+    "pull_request": 627,
+    "branch": "spike/rx04-anchored-read-20261112",
+    "commit": "339abd20e201da9148f23f04c9d56c814684d7cd"
+  },
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 23741,
+      "sha256": "37f4419973b258cd37cd60b05091c274c7b0cf808d8de823cf14213982157926",
+      "git_blob_sha1": "29699c5adc93c4d287aa17121cbea5151468afe2",
+      "role": "Read-only diagnosis, original completion chain, grouped causes and bounded correction candidates.",
+      "original": {
+        "logical_name": "REPORT.md",
+        "bytes": 23742,
+        "sha256": "e9108864bf0fb0b3c449583df7cb5391303a700dbd87be80635c9986ac15d2b9"
+      },
+      "projection": "One final LF; body text unchanged."
+    },
+    {
+      "path": "PUBLIC.json",
+      "bytes": 23954,
+      "sha256": "6208bdf566a8f50765661f6e3876fa12b1ca4c90aebc4969381f5d2dcd92e04b",
+      "git_blob_sha1": "5adbe2f676c5ecc67042382543a85386c6295fd5",
+      "role": "Selected public DATA projection of retained Source16 evidence, failed inventory, group map and remaining B work.",
+      "original": {
+        "logical_name": "PUBLIC.json",
+        "bytes": 23968,
+        "sha256": "bf10a4629c4842e7daead810fc88d17fd47bec34260827b09505d3a6ed155dbf"
+      },
+      "projection": "One final LF; scope sentence no longer disclaims publication. All other JSON data unchanged."
+    }
+  ],
+  "private_originals_included": false,
+  "self_hash_scope": "This index binds the two content files. The external reviewed publication index also binds this index."
+}

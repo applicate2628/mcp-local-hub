@@ -858,16 +858,29 @@ func canonicalEntryIsFinalRelative(relative string) bool {
 // discard must additionally refuse the original native object selected by ANY
 // final canonical target, with original parent/file guards held continuously.
 func canonicalEntryRefuseFinalObject(root *WindowsCanonicalEntrySetV1, parent, member *canonicalEntryNativeFile) (error, error) {
+	return canonicalEntryRefuseFinalObjectRead(context.Background(), root, parent, member, nil)
+}
+
+func canonicalEntryRefuseFinalObjectRead(ctx context.Context, root *WindowsCanonicalEntrySetV1, parent, member *canonicalEntryNativeFile, scope *canonicalEntryRecoveryReadScopeV2) (error, error) {
 	finals := []string{WindowsCanonicalEntryRelativePathV1, WindowsCanonicalProductRelativePathV1, WindowsCanonicalIdentityRelativePathV1}
 	if root.memberFinalPaths != nil {
 		finals = root.memberFinalPaths
 	}
-	return canonicalEntryRefuseFinalPaths(root, parent, member, finals, nil)
+	return canonicalEntryRefuseFinalPathsRead(ctx, root, parent, member, finals, nil, scope)
 }
 
 func canonicalEntryRefuseFinalPaths(root *WindowsCanonicalEntrySetV1, parent, member *canonicalEntryNativeFile, finals []string, prior *canonicalEntryClosePriorParentsV2) (error, error) {
+	return canonicalEntryRefuseFinalPathsRead(context.Background(), root, parent, member, finals, prior, nil)
+}
+
+func canonicalEntryRefuseFinalPathsRead(ctx context.Context, root *WindowsCanonicalEntrySetV1, parent, member *canonicalEntryNativeFile, finals []string, prior *canonicalEntryClosePriorParentsV2, scope *canonicalEntryRecoveryReadScopeV2) (error, error) {
 	var closeErrors error
 	for _, relative := range finals {
+		if scope != nil {
+			if err := scope.validateBank(ctx, scope.bank); err != nil {
+				return closeErrors, err
+			}
+		}
 		var directory *canonicalEntryNativeFile
 		var leaf string
 		var err error
@@ -875,15 +888,18 @@ func canonicalEntryRefuseFinalPaths(root *WindowsCanonicalEntrySetV1, parent, me
 			directory, leaf, err = prior.finalParent(relative)
 		}
 		if directory == nil && err == nil {
-			directory, leaf, err = canonicalEntryRelativeParent(root, parent, relative)
+			directory, leaf, err = canonicalEntryRelativeParentRead(ctx, root, parent, relative, scope)
 		}
-		if errors.Is(err, windows.STATUS_OBJECT_NAME_NOT_FOUND) {
+		if err == windows.STATUS_OBJECT_NAME_NOT_FOUND || scope == nil && errors.Is(err, windows.STATUS_OBJECT_NAME_NOT_FOUND) {
 			continue
 		}
 		if err != nil {
 			return closeErrors, err
 		}
 		h, err := canonicalEntryOpenNative(windows.Handle(directory.file.Fd()), leaf, false, windows.FILE_READ_DATA, windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE|windows.FILE_SHARE_DELETE, windows.FILE_OPEN)
+		if scope != nil && err != nil && h != 0 {
+			return errors.Join(closeErrors, windows.CloseHandle(h)), err
+		}
 		if errors.Is(err, windows.STATUS_OBJECT_NAME_NOT_FOUND) {
 			continue
 		}
@@ -909,10 +925,10 @@ func canonicalEntryRefuseFinalPaths(root *WindowsCanonicalEntrySetV1, parent, me
 // The caller owns committed transaction intent. This native port merely
 // disposes its exact original non-final object and receives actual absence.
 func canonicalEntryDiscardOriginal(ctx context.Context, root *WindowsCanonicalEntrySetV1, parent, member *canonicalEntryNativeFile, memberName, expectedRelative, expectedHash string) (WindowsCanonicalEntryMoveResultV1, error) {
-	return canonicalEntryDiscardOriginalWithClosePrefix(ctx, root, parent, member, memberName, expectedRelative, expectedHash, nil)
+	return canonicalEntryDiscardOriginalWithChecks(ctx, root, parent, member, memberName, expectedRelative, expectedHash, nil, nil)
 }
 
-func canonicalEntryDiscardOriginalWithClosePrefix(ctx context.Context, root *WindowsCanonicalEntrySetV1, parent, member *canonicalEntryNativeFile, memberName, expectedRelative, expectedHash string, prefix *canonicalEntryStageClosePrefixV2) (result WindowsCanonicalEntryMoveResultV1, retErr error) {
+func canonicalEntryDiscardOriginalWithChecks(ctx context.Context, root *WindowsCanonicalEntrySetV1, parent, member *canonicalEntryNativeFile, memberName, expectedRelative, expectedHash string, prefix *canonicalEntryStageClosePrefixV2, bank *canonicalEntryMembersV2) (result WindowsCanonicalEntryMoveResultV1, retErr error) {
 	result.Member = memberName
 	result.SourceRelative = expectedRelative
 	result.OriginalOwnerPending = root != nil && !root.closed
@@ -938,7 +954,15 @@ func canonicalEntryDiscardOriginalWithClosePrefix(ctx context.Context, root *Win
 	}
 	var finalCloseErr, finalErr error
 	deferred := false
-	if prefix == nil {
+	if prefix == nil && bank != nil && bank.source != nil {
+		// Only the final-name census shares a recovery read. Its closing
+		// proof must succeed before confirming or disposing of the member.
+		finalErr = bank.withRecoveryReadScope(ctx, func(read *canonicalEntryRecoveryReadScopeV2) error {
+			var probeErr error
+			finalCloseErr, probeErr = canonicalEntryRefuseFinalObjectRead(ctx, root, parent, member, read)
+			return probeErr
+		})
+	} else if prefix == nil {
 		finalCloseErr, finalErr = canonicalEntryRefuseFinalObject(root, parent, member)
 	} else {
 		if prefix.root != root || prefix.parent != parent {

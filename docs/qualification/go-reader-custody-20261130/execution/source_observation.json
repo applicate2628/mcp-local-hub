@@ -1,0 +1,1167 @@
+{
+  "schema": "go-reader-custody-execution-projection-v1",
+  "campaign": "source_observation",
+  "process_result": "FAIL_CLOSED",
+  "original_receipt": {
+    "bytes": 37260,
+    "sha256": "4ae6d93bb79dcca0967dd10f57defffa5b349bc552a73c5203bef5ea18d9d357"
+  },
+  "original_config": {
+    "bytes": 1272,
+    "sha256": "2cc999bb205f23cdc0d874cc13731bcca070898f31693cec383d1dfbed5bd273"
+  },
+  "projection": "PUBLIC_LITERAL_ROLE_PROJECTION_REQUIRES_REHYDRATION: declared physical locators are replaced at every string depth including JSON keys. Original receipt/config/stream hashes remain identities of retained native bytes; public file hashes identify only these projected bytes. No projected command/config is represented as executed.",
+  "receipt": {
+    "commands": [
+      {
+        "argv": [
+          "@GIT_EXE@",
+          "rev-parse",
+          "HEAD"
+        ],
+        "cwd": "@NATIVE_WORK_AREA@\\a660pub29-root38-v1",
+        "stdout": "@NATIVE_RUNS@\\c627-worktree-source-observation-20261130-root38-v1\\head.stdout.txt",
+        "stderr": "@NATIVE_RUNS@\\c627-worktree-source-observation-20261130-root38-v1\\head.stderr.txt",
+        "captures_measured": true,
+        "command_success": true,
+        "io": {
+          "stdout": {
+            "acquired": true,
+            "worker_started": true,
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true,
+            "error": null,
+            "bytes_seen": 41,
+            "bytes_stored": 41,
+            "limit_bytes": null,
+            "limit_exceeded": false,
+            "worker_complete_monotonic": 22942.1350779
+          },
+          "stderr": {
+            "acquired": true,
+            "worker_started": true,
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true,
+            "error": null,
+            "bytes_seen": 0,
+            "bytes_stored": 0,
+            "limit_bytes": null,
+            "limit_exceeded": false,
+            "worker_complete_monotonic": 22942.1349614
+          }
+        },
+        "work_seconds": 30,
+        "cleanup_seconds": 10,
+        "native_owner": {
+          "path": "$SUPERVISOR_WINDOWS_JOB",
+          "sha256": "e3986f6fae259dccc07653bd1c48e1a1796019550a978f67dbc953dc9583b788"
+        },
+        "console": {
+          "attached": true,
+          "visible": false
+        },
+        "stdin_mode": "null",
+        "before_resume_entered": true,
+        "before_resume_returned": true,
+        "before_resume_deadline_exceeded": false,
+        "phases_elapsed_seconds": {
+          "initial_save_started": 3.190000279573724e-05,
+          "initial_save_finished": 0.0004259000015736092,
+          "launch_entered": 0.0004273000013199635,
+          "before_resume_entered": 0.0052627000004576985,
+          "before_resume_returned": 0.005265800002234755,
+          "launch_returned": 0.00528880000274512,
+          "launch_exception": null,
+          "external_settle_end": 0.03786260000197217
+        },
+        "quiescence_state": "complete",
+        "original_pid": 61436,
+        "timed_out": false,
+        "work_deadline_exceeded": false,
+        "work_elapsed_seconds": 0.037669700002879836,
+        "cleanup_interval_seconds": 10.0,
+        "native": {
+          "direct_exit_code": 0,
+          "direct_reaped": true,
+          "active_zero": true,
+          "job_terminated": false,
+          "handles_closed": true,
+          "issues": []
+        },
+        "exit_code": 0,
+        "worker_join_observations": [
+          {
+            "name": "head-stdout",
+            "ident": 8012,
+            "native_id": 8012,
+            "alive_before": false,
+            "alive_after": false,
+            "stream_before": {
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true
+            },
+            "join_attempted": true,
+            "join_attempt_count": 1,
+            "join_error_count": 0,
+            "join_timeout_seconds": 0,
+            "joined": true,
+            "entered_seconds": 0.0379257000022335,
+            "remaining_seconds": 9.999744000000646,
+            "last_entered_seconds": 0.0379257000022335,
+            "last_remaining_seconds": 9.999744000000646,
+            "returned_seconds": 0.03793729999961215,
+            "stream_after": {
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true
+            },
+            "worker_complete_seconds": 0.03709549999985029
+          },
+          {
+            "name": "head-stderr",
+            "ident": 61680,
+            "native_id": 61680,
+            "alive_before": false,
+            "alive_after": false,
+            "stream_before": {
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true
+            },
+            "join_attempted": true,
+            "join_attempt_count": 1,
+            "join_error_count": 0,
+            "join_timeout_seconds": 0,
+            "joined": true,
+            "entered_seconds": 0.03794440000274335,
+            "remaining_seconds": 9.999725300000136,
+            "last_entered_seconds": 0.03794440000274335,
+            "last_remaining_seconds": 9.999725300000136,
+            "returned_seconds": 0.03795180000088294,
+            "stream_after": {
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true
+            },
+            "worker_complete_seconds": 0.03697900000042864
+          }
+        ],
+        "seconds": 0.03797550000308547,
+        "cleanup_deadline_exceeded": false,
+        "original_owner_retained": true,
+        "original_readers_retained": true,
+        "original_readers_joined": true,
+        "original_input_writers_retained": true,
+        "original_input_writer_joined": false,
+        "completion_receiving": {
+          "schema": "ordinary-original-native-io-completion-v1",
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "io": {
+            "stdout": {
+              "acquired": true,
+              "worker_started": true,
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null,
+              "bytes_seen": 41,
+              "bytes_stored": 41,
+              "limit_bytes": null,
+              "limit_exceeded": false,
+              "worker_complete_monotonic": 22942.1350779
+            },
+            "stderr": {
+              "acquired": true,
+              "worker_started": true,
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null,
+              "bytes_seen": 0,
+              "bytes_stored": 0,
+              "limit_bytes": null,
+              "limit_exceeded": false,
+              "worker_complete_monotonic": 22942.1349614
+            }
+          },
+          "stdin_mode": "null",
+          "stdin": {},
+          "original_owner_retained": true,
+          "original_readers_joined": true,
+          "original_input_writer_joined": false,
+          "lifecycle_state": "CLOSED"
+        },
+        "stdout_sha256": "72943986692c0c4a2059c8c70d2390e63b87dea43b0e8defb8be33f7a0030e8f",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "argv": [
+          "@GIT_EXE@",
+          "status",
+          "--porcelain=v1"
+        ],
+        "cwd": "@NATIVE_WORK_AREA@\\a660pub29-root38-v1",
+        "stdout": "@NATIVE_RUNS@\\c627-worktree-source-observation-20261130-root38-v1\\source-status.stdout.txt",
+        "stderr": "@NATIVE_RUNS@\\c627-worktree-source-observation-20261130-root38-v1\\source-status.stderr.txt",
+        "captures_measured": true,
+        "command_success": true,
+        "io": {
+          "stdout": {
+            "acquired": true,
+            "worker_started": true,
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true,
+            "error": null,
+            "bytes_seen": 0,
+            "bytes_stored": 0,
+            "limit_bytes": null,
+            "limit_exceeded": false,
+            "worker_complete_monotonic": 22942.1836131
+          },
+          "stderr": {
+            "acquired": true,
+            "worker_started": true,
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true,
+            "error": null,
+            "bytes_seen": 0,
+            "bytes_stored": 0,
+            "limit_bytes": null,
+            "limit_exceeded": false,
+            "worker_complete_monotonic": 22942.1836532
+          }
+        },
+        "work_seconds": 30,
+        "cleanup_seconds": 10,
+        "native_owner": {
+          "path": "$SUPERVISOR_WINDOWS_JOB",
+          "sha256": "e3986f6fae259dccc07653bd1c48e1a1796019550a978f67dbc953dc9583b788"
+        },
+        "console": {
+          "attached": true,
+          "visible": false
+        },
+        "stdin_mode": "null",
+        "before_resume_entered": true,
+        "before_resume_returned": true,
+        "before_resume_deadline_exceeded": false,
+        "phases_elapsed_seconds": {
+          "initial_save_started": 4.239999907440506e-05,
+          "initial_save_finished": 0.00046800000200164504,
+          "launch_entered": 0.00046940000174799934,
+          "before_resume_entered": 0.0044287999990046956,
+          "before_resume_returned": 0.004431299999851035,
+          "launch_returned": 0.0044536999994306825,
+          "launch_exception": null,
+          "external_settle_end": 0.046495900001900736
+        },
+        "quiescence_state": "complete",
+        "original_pid": 67712,
+        "timed_out": false,
+        "work_deadline_exceeded": false,
+        "work_elapsed_seconds": 0.0463595000001078,
+        "cleanup_interval_seconds": 10.0,
+        "native": {
+          "direct_exit_code": 0,
+          "direct_reaped": true,
+          "active_zero": true,
+          "job_terminated": false,
+          "handles_closed": true,
+          "issues": []
+        },
+        "exit_code": 0,
+        "worker_join_observations": [
+          {
+            "name": "source-status-stdout",
+            "ident": 69144,
+            "native_id": 69144,
+            "alive_before": false,
+            "alive_after": false,
+            "stream_before": {
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true
+            },
+            "join_attempted": true,
+            "join_attempt_count": 1,
+            "join_error_count": 0,
+            "join_timeout_seconds": 0,
+            "joined": true,
+            "entered_seconds": 0.046525199999450706,
+            "remaining_seconds": 9.999834300000657,
+            "last_entered_seconds": 0.046525199999450706,
+            "last_remaining_seconds": 9.999834300000657,
+            "returned_seconds": 0.04653110000072047,
+            "stream_after": {
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true
+            },
+            "worker_complete_seconds": 0.04556289999891305
+          },
+          {
+            "name": "source-status-stderr",
+            "ident": 55548,
+            "native_id": 55548,
+            "alive_before": false,
+            "alive_after": false,
+            "stream_before": {
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true
+            },
+            "join_attempted": true,
+            "join_attempt_count": 1,
+            "join_error_count": 0,
+            "join_timeout_seconds": 0,
+            "joined": true,
+            "entered_seconds": 0.04653379999945173,
+            "remaining_seconds": 9.999825700000656,
+            "last_entered_seconds": 0.04653379999945173,
+            "last_remaining_seconds": 9.999825700000656,
+            "returned_seconds": 0.046535000001313165,
+            "stream_after": {
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true
+            },
+            "worker_complete_seconds": 0.045603000002302
+          }
+        ],
+        "seconds": 0.04654880000089179,
+        "cleanup_deadline_exceeded": false,
+        "original_owner_retained": true,
+        "original_readers_retained": true,
+        "original_readers_joined": true,
+        "original_input_writers_retained": true,
+        "original_input_writer_joined": false,
+        "completion_receiving": {
+          "schema": "ordinary-original-native-io-completion-v1",
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "io": {
+            "stdout": {
+              "acquired": true,
+              "worker_started": true,
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null,
+              "bytes_seen": 0,
+              "bytes_stored": 0,
+              "limit_bytes": null,
+              "limit_exceeded": false,
+              "worker_complete_monotonic": 22942.1836131
+            },
+            "stderr": {
+              "acquired": true,
+              "worker_started": true,
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null,
+              "bytes_seen": 0,
+              "bytes_stored": 0,
+              "limit_bytes": null,
+              "limit_exceeded": false,
+              "worker_complete_monotonic": 22942.1836532
+            }
+          },
+          "stdin_mode": "null",
+          "stdin": {},
+          "original_owner_retained": true,
+          "original_readers_joined": true,
+          "original_input_writer_joined": false,
+          "lifecycle_state": "CLOSED"
+        },
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "argv": [
+          "@GIT_EXE@",
+          "remote",
+          "-v"
+        ],
+        "cwd": "@NATIVE_WORK_AREA@\\a660pub29-root38-v1",
+        "stdout": "@NATIVE_RUNS@\\c627-worktree-source-observation-20261130-root38-v1\\source-remotes.stdout.txt",
+        "stderr": "@NATIVE_RUNS@\\c627-worktree-source-observation-20261130-root38-v1\\source-remotes.stderr.txt",
+        "captures_measured": true,
+        "command_success": true,
+        "io": {
+          "stdout": {
+            "acquired": true,
+            "worker_started": true,
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true,
+            "error": null,
+            "bytes_seen": 131,
+            "bytes_stored": 131,
+            "limit_bytes": null,
+            "limit_exceeded": false,
+            "worker_complete_monotonic": 22942.2242421
+          },
+          "stderr": {
+            "acquired": true,
+            "worker_started": true,
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true,
+            "error": null,
+            "bytes_seen": 0,
+            "bytes_stored": 0,
+            "limit_bytes": null,
+            "limit_exceeded": false,
+            "worker_complete_monotonic": 22942.2242123
+          }
+        },
+        "work_seconds": 30,
+        "cleanup_seconds": 10,
+        "native_owner": {
+          "path": "$SUPERVISOR_WINDOWS_JOB",
+          "sha256": "e3986f6fae259dccc07653bd1c48e1a1796019550a978f67dbc953dc9583b788"
+        },
+        "console": {
+          "attached": true,
+          "visible": false
+        },
+        "stdin_mode": "null",
+        "before_resume_entered": true,
+        "before_resume_returned": true,
+        "before_resume_deadline_exceeded": false,
+        "phases_elapsed_seconds": {
+          "initial_save_started": 3.529999958118424e-05,
+          "initial_save_finished": 0.0010900000015681144,
+          "launch_entered": 0.0011045999999623746,
+          "before_resume_entered": 0.007187600000179373,
+          "before_resume_returned": 0.007189800002379343,
+          "launch_returned": 0.0072089999994204845,
+          "launch_exception": null,
+          "external_settle_end": 0.037836800001969095
+        },
+        "quiescence_state": "complete",
+        "original_pid": 54400,
+        "timed_out": false,
+        "work_deadline_exceeded": false,
+        "work_elapsed_seconds": 0.03773000000001048,
+        "cleanup_interval_seconds": 10.0,
+        "native": {
+          "direct_exit_code": 0,
+          "direct_reaped": true,
+          "active_zero": true,
+          "job_terminated": false,
+          "handles_closed": true,
+          "issues": []
+        },
+        "exit_code": 0,
+        "worker_join_observations": [
+          {
+            "name": "source-remotes-stdout",
+            "ident": 57444,
+            "native_id": 57444,
+            "alive_before": false,
+            "alive_after": false,
+            "stream_before": {
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true
+            },
+            "join_attempted": true,
+            "join_attempt_count": 1,
+            "join_error_count": 0,
+            "join_timeout_seconds": 0,
+            "joined": true,
+            "entered_seconds": 0.03786260000197217,
+            "remaining_seconds": 9.999867399998038,
+            "last_entered_seconds": 0.03786260000197217,
+            "last_remaining_seconds": 9.999867399998038,
+            "returned_seconds": 0.037868300001719035,
+            "stream_after": {
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true
+            },
+            "worker_complete_seconds": 0.037275400001817616
+          },
+          {
+            "name": "source-remotes-stderr",
+            "ident": 59884,
+            "native_id": 59884,
+            "alive_before": false,
+            "alive_after": false,
+            "stream_before": {
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true
+            },
+            "join_attempted": true,
+            "join_attempt_count": 1,
+            "join_error_count": 0,
+            "join_timeout_seconds": 0,
+            "joined": true,
+            "entered_seconds": 0.037871000000450294,
+            "remaining_seconds": 9.99985899999956,
+            "last_entered_seconds": 0.037871000000450294,
+            "last_remaining_seconds": 9.99985899999956,
+            "returned_seconds": 0.03787220000231173,
+            "stream_after": {
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true
+            },
+            "worker_complete_seconds": 0.0372456000004604
+          }
+        ],
+        "seconds": 0.03788350000104401,
+        "cleanup_deadline_exceeded": false,
+        "original_owner_retained": true,
+        "original_readers_retained": true,
+        "original_readers_joined": true,
+        "original_input_writers_retained": true,
+        "original_input_writer_joined": false,
+        "completion_receiving": {
+          "schema": "ordinary-original-native-io-completion-v1",
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "io": {
+            "stdout": {
+              "acquired": true,
+              "worker_started": true,
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null,
+              "bytes_seen": 131,
+              "bytes_stored": 131,
+              "limit_bytes": null,
+              "limit_exceeded": false,
+              "worker_complete_monotonic": 22942.2242421
+            },
+            "stderr": {
+              "acquired": true,
+              "worker_started": true,
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null,
+              "bytes_seen": 0,
+              "bytes_stored": 0,
+              "limit_bytes": null,
+              "limit_exceeded": false,
+              "worker_complete_monotonic": 22942.2242123
+            }
+          },
+          "stdin_mode": "null",
+          "stdin": {},
+          "original_owner_retained": true,
+          "original_readers_joined": true,
+          "original_input_writer_joined": false,
+          "lifecycle_state": "CLOSED"
+        },
+        "stdout_sha256": "5dd1ecaf1a80ab857dcb39582dbf38b1b3bef11772d89644803ffa74946aa849",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "argv": [
+          "@GIT_EXE@",
+          "worktree",
+          "list",
+          "--porcelain"
+        ],
+        "cwd": "@NATIVE_WORK_AREA@\\a660pub29-root38-v1",
+        "stdout": "@NATIVE_RUNS@\\c627-worktree-source-observation-20261130-root38-v1\\worktrees.stdout.txt",
+        "stderr": "@NATIVE_RUNS@\\c627-worktree-source-observation-20261130-root38-v1\\worktrees.stderr.txt",
+        "captures_measured": true,
+        "command_success": true,
+        "io": {
+          "stdout": {
+            "acquired": true,
+            "worker_started": true,
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true,
+            "error": null,
+            "bytes_seen": 525,
+            "bytes_stored": 525,
+            "limit_bytes": null,
+            "limit_exceeded": false,
+            "worker_complete_monotonic": 22942.2652459
+          },
+          "stderr": {
+            "acquired": true,
+            "worker_started": true,
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true,
+            "error": null,
+            "bytes_seen": 0,
+            "bytes_stored": 0,
+            "limit_bytes": null,
+            "limit_exceeded": false,
+            "worker_complete_monotonic": 22942.2652122
+          }
+        },
+        "work_seconds": 30,
+        "cleanup_seconds": 10,
+        "native_owner": {
+          "path": "$SUPERVISOR_WINDOWS_JOB",
+          "sha256": "e3986f6fae259dccc07653bd1c48e1a1796019550a978f67dbc953dc9583b788"
+        },
+        "console": {
+          "attached": true,
+          "visible": false
+        },
+        "stdin_mode": "null",
+        "before_resume_entered": true,
+        "before_resume_returned": true,
+        "before_resume_deadline_exceeded": false,
+        "phases_elapsed_seconds": {
+          "initial_save_started": 2.600000152597204e-05,
+          "initial_save_finished": 0.0004064999993715901,
+          "launch_entered": 0.0004073999989486765,
+          "before_resume_entered": 0.0039920000017446,
+          "before_resume_returned": 0.003993000002083136,
+          "launch_returned": 0.004006999999546679,
+          "launch_exception": null,
+          "external_settle_end": 0.03864790000079665
+        },
+        "quiescence_state": "complete",
+        "original_pid": 70820,
+        "timed_out": false,
+        "work_deadline_exceeded": false,
+        "work_elapsed_seconds": 0.03853570000137552,
+        "cleanup_interval_seconds": 10.0,
+        "native": {
+          "direct_exit_code": 0,
+          "direct_reaped": true,
+          "active_zero": true,
+          "job_terminated": false,
+          "handles_closed": true,
+          "issues": []
+        },
+        "exit_code": 0,
+        "worker_join_observations": [
+          {
+            "name": "worktrees-stdout",
+            "ident": 54484,
+            "native_id": 54484,
+            "alive_before": false,
+            "alive_after": false,
+            "stream_before": {
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true
+            },
+            "join_attempted": true,
+            "join_attempt_count": 1,
+            "join_error_count": 0,
+            "join_timeout_seconds": 0,
+            "joined": true,
+            "entered_seconds": 0.03867470000113826,
+            "remaining_seconds": 9.999861000000237,
+            "last_entered_seconds": 0.03867470000113826,
+            "last_remaining_seconds": 9.999861000000237,
+            "returned_seconds": 0.03868050000164658,
+            "stream_after": {
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true
+            },
+            "worker_complete_seconds": 0.038115399998787325
+          },
+          {
+            "name": "worktrees-stderr",
+            "ident": 44628,
+            "native_id": 44628,
+            "alive_before": false,
+            "alive_after": false,
+            "stream_before": {
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true
+            },
+            "join_attempted": true,
+            "join_attempt_count": 1,
+            "join_error_count": 0,
+            "join_timeout_seconds": 0,
+            "joined": true,
+            "entered_seconds": 0.03868349999902421,
+            "remaining_seconds": 9.999852200002351,
+            "last_entered_seconds": 0.03868349999902421,
+            "last_remaining_seconds": 9.999852200002351,
+            "returned_seconds": 0.03868460000012419,
+            "stream_after": {
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true
+            },
+            "worker_complete_seconds": 0.038081700000475394
+          }
+        ],
+        "seconds": 0.03869670000131009,
+        "cleanup_deadline_exceeded": false,
+        "original_owner_retained": true,
+        "original_readers_retained": true,
+        "original_readers_joined": true,
+        "original_input_writers_retained": true,
+        "original_input_writer_joined": false,
+        "completion_receiving": {
+          "schema": "ordinary-original-native-io-completion-v1",
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "io": {
+            "stdout": {
+              "acquired": true,
+              "worker_started": true,
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null,
+              "bytes_seen": 525,
+              "bytes_stored": 525,
+              "limit_bytes": null,
+              "limit_exceeded": false,
+              "worker_complete_monotonic": 22942.2652459
+            },
+            "stderr": {
+              "acquired": true,
+              "worker_started": true,
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null,
+              "bytes_seen": 0,
+              "bytes_stored": 0,
+              "limit_bytes": null,
+              "limit_exceeded": false,
+              "worker_complete_monotonic": 22942.2652122
+            }
+          },
+          "stdin_mode": "null",
+          "stdin": {},
+          "original_owner_retained": true,
+          "original_readers_joined": true,
+          "original_input_writer_joined": false,
+          "lifecycle_state": "CLOSED"
+        },
+        "stdout_sha256": "356bf1ee9ed491f095bcba1ba428134853068ce2f6a6a5a49f6e892432aa7242",
+        "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "argv": [
+          "@GIT_EXE@",
+          "cat-file",
+          "-t",
+          "1edc1eed990990f73e6a3bc586f7e9449a4c5a13"
+        ],
+        "cwd": "@NATIVE_WORK_AREA@\\a660pub29-root38-v1",
+        "stdout": "@NATIVE_RUNS@\\c627-worktree-source-observation-20261130-root38-v1\\reader-commit-presence.stdout.txt",
+        "stderr": "@NATIVE_RUNS@\\c627-worktree-source-observation-20261130-root38-v1\\reader-commit-presence.stderr.txt",
+        "captures_measured": true,
+        "command_success": false,
+        "io": {
+          "stdout": {
+            "acquired": true,
+            "worker_started": true,
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true,
+            "error": null,
+            "bytes_seen": 0,
+            "bytes_stored": 0,
+            "limit_bytes": null,
+            "limit_exceeded": false,
+            "worker_complete_monotonic": 22942.3154136
+          },
+          "stderr": {
+            "acquired": true,
+            "worker_started": true,
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true,
+            "error": null,
+            "bytes_seen": 47,
+            "bytes_stored": 47,
+            "limit_bytes": null,
+            "limit_exceeded": false,
+            "worker_complete_monotonic": 22942.3154385
+          }
+        },
+        "work_seconds": 30,
+        "cleanup_seconds": 10,
+        "native_owner": {
+          "path": "$SUPERVISOR_WINDOWS_JOB",
+          "sha256": "e3986f6fae259dccc07653bd1c48e1a1796019550a978f67dbc953dc9583b788"
+        },
+        "console": {
+          "attached": true,
+          "visible": false
+        },
+        "stdin_mode": "null",
+        "before_resume_entered": true,
+        "before_resume_returned": true,
+        "before_resume_deadline_exceeded": false,
+        "phases_elapsed_seconds": {
+          "initial_save_started": 2.3799999326001853e-05,
+          "initial_save_finished": 0.00045929999760119244,
+          "launch_entered": 0.0004606000002240762,
+          "before_resume_entered": 0.004183199998806231,
+          "before_resume_returned": 0.004184699999314034,
+          "launch_returned": 0.004200199997285381,
+          "launch_exception": null,
+          "external_settle_end": 0.04760979999991832
+        },
+        "quiescence_state": "complete",
+        "original_pid": 57500,
+        "timed_out": false,
+        "work_deadline_exceeded": false,
+        "work_elapsed_seconds": 0.04751099999703001,
+        "cleanup_interval_seconds": 10.0,
+        "native": {
+          "direct_exit_code": 128,
+          "direct_reaped": true,
+          "active_zero": true,
+          "job_terminated": false,
+          "handles_closed": true,
+          "issues": []
+        },
+        "exit_code": 128,
+        "worker_join_observations": [
+          {
+            "name": "reader-commit-presence-stdout",
+            "ident": 51352,
+            "native_id": 51352,
+            "alive_before": false,
+            "alive_after": false,
+            "stream_before": {
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true
+            },
+            "join_attempted": true,
+            "join_attempt_count": 1,
+            "join_error_count": 0,
+            "join_timeout_seconds": 0,
+            "joined": true,
+            "entered_seconds": 0.04763209999873652,
+            "remaining_seconds": 9.999878899998293,
+            "last_entered_seconds": 0.04763209999873652,
+            "last_remaining_seconds": 9.999878899998293,
+            "returned_seconds": 0.04763729999831412,
+            "stream_after": {
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true
+            },
+            "worker_complete_seconds": 0.047057499999937136
+          },
+          {
+            "name": "reader-commit-presence-stderr",
+            "ident": 68836,
+            "native_id": 68836,
+            "alive_before": false,
+            "alive_after": false,
+            "stream_before": {
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true
+            },
+            "join_attempted": true,
+            "join_attempt_count": 1,
+            "join_error_count": 0,
+            "join_timeout_seconds": 0,
+            "joined": true,
+            "entered_seconds": 0.04763989999992191,
+            "remaining_seconds": 9.999871099997108,
+            "last_entered_seconds": 0.04763989999992191,
+            "last_remaining_seconds": 9.999871099997108,
+            "returned_seconds": 0.047640999997383915,
+            "stream_after": {
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true
+            },
+            "worker_complete_seconds": 0.04708240000036312
+          }
+        ],
+        "seconds": 0.04765119999865419,
+        "cleanup_deadline_exceeded": false,
+        "original_owner_retained": true,
+        "original_readers_retained": true,
+        "original_readers_joined": true,
+        "original_input_writers_retained": true,
+        "original_input_writer_joined": false,
+        "completion_receiving": {
+          "schema": "ordinary-original-native-io-completion-v1",
+          "native": {
+            "direct_exit_code": 128,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "io": {
+            "stdout": {
+              "acquired": true,
+              "worker_started": true,
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null,
+              "bytes_seen": 0,
+              "bytes_stored": 0,
+              "limit_bytes": null,
+              "limit_exceeded": false,
+              "worker_complete_monotonic": 22942.3154136
+            },
+            "stderr": {
+              "acquired": true,
+              "worker_started": true,
+              "worker_complete": true,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null,
+              "bytes_seen": 47,
+              "bytes_stored": 47,
+              "limit_bytes": null,
+              "limit_exceeded": false,
+              "worker_complete_monotonic": 22942.3154385
+            }
+          },
+          "stdin_mode": "null",
+          "stdin": {},
+          "original_owner_retained": true,
+          "original_readers_joined": true,
+          "original_input_writer_joined": false,
+          "lifecycle_state": "CLOSED"
+        },
+        "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr_sha256": "93051ef5e7bf1424b70ed514d3f012953c936894eec9c3018251c6cfb674dd83"
+      }
+    ],
+    "guard_sha256": "56d6ccee190472cbdacd5f0ec5f7636df3487f27ec208e0776c20c12a22b72f2",
+    "config_sha256": "2cc999bb205f23cdc0d874cc13731bcca070898f31693cec383d1dfbed5bd273",
+    "expected_head": "004c54b8f564d9cd93a9662a1f8def4f56bbc3d5",
+    "source": "@NATIVE_WORK_AREA@\\a660pub29-root38-v1",
+    "status": "FAIL",
+    "command_quiescence": {
+      "complete": true,
+      "commands": [
+        {
+          "name": "head",
+          "state": "complete",
+          "reason": "",
+          "direct_exit_known": true
+        },
+        {
+          "name": "source-status",
+          "state": "complete",
+          "reason": "",
+          "direct_exit_known": true
+        },
+        {
+          "name": "source-remotes",
+          "state": "complete",
+          "reason": "",
+          "direct_exit_known": true
+        },
+        {
+          "name": "worktrees",
+          "state": "complete",
+          "reason": "",
+          "direct_exit_known": true
+        },
+        {
+          "name": "reader-commit-presence",
+          "state": "complete",
+          "reason": "",
+          "direct_exit_known": true
+        }
+      ]
+    },
+    "step_inputs": [
+      {
+        "name": "source-status",
+        "files": {}
+      },
+      {
+        "name": "source-remotes",
+        "files": {}
+      },
+      {
+        "name": "worktrees",
+        "files": {}
+      },
+      {
+        "name": "reader-commit-presence",
+        "files": {}
+      }
+    ],
+    "steps_received": [
+      "source-status",
+      "source-remotes",
+      "worktrees"
+    ],
+    "error": "RuntimeError: reader-commit-presence exit 128 expected 0"
+  },
+  "config": {
+    "source": "@NATIVE_WORK_AREA@\\a660pub29-root38-v1",
+    "head": "004c54b8f564d9cd93a9662a1f8def4f56bbc3d5",
+    "run": "runs/c627-worktree-source-observation-20261130-root38-v1",
+    "environment": {
+      "GIT_TERMINAL_PROMPT": "0",
+      "GOMODCACHE": "@NATIVE_CONTROLLER_AREA@\\a660-liveness-deps-20261128-v1",
+      "GOENV": "off",
+      "GOWORK": "off"
+    },
+    "observed_files": [],
+    "steps": [
+      {
+        "name": "source-status",
+        "argv": [
+          "git",
+          "status",
+          "--porcelain=v1"
+        ],
+        "timeout": 30,
+        "expected_exit": 0,
+        "stdout_contains": []
+      },
+      {
+        "name": "source-remotes",
+        "argv": [
+          "git",
+          "remote",
+          "-v"
+        ],
+        "timeout": 30,
+        "expected_exit": 0,
+        "stdout_contains": []
+      },
+      {
+        "name": "worktrees",
+        "argv": [
+          "git",
+          "worktree",
+          "list",
+          "--porcelain"
+        ],
+        "timeout": 30,
+        "expected_exit": 0,
+        "stdout_contains": []
+      },
+      {
+        "name": "reader-commit-presence",
+        "argv": [
+          "git",
+          "cat-file",
+          "-t",
+          "1edc1eed990990f73e6a3bc586f7e9449a4c5a13"
+        ],
+        "timeout": 30,
+        "expected_exit": 0,
+        "stdout_contains": []
+      }
+    ]
+  },
+  "control": {
+    "root_receiving": {
+      "controller_exit_code": 1,
+      "original_controller_reaped": true,
+      "controller_capture_handles_closed": true,
+      "seconds": 0.32787009999810834,
+      "receipt_sha256": "4ae6d93bb79dcca0967dd10f57defffa5b349bc552a73c5203bef5ea18d9d357"
+    },
+    "controller_launch": {
+      "pid": 54544,
+      "original_controller_retained": true
+    },
+    "representation": "Complete parsed records; no independently pinned original-byte identity is claimed for them.",
+    "actual_transport_records": [
+      {
+        "name": "root",
+        "bytes": 558,
+        "sha256": "0a4aa0572f48cf015dce51b1a796f7061a01a629c03910983074ff74945335b5"
+      },
+      {
+        "name": "launch",
+        "bytes": 369,
+        "sha256": "aa595c1044686e23ca24fae40606c860ad32866f5e92c7caea89212641a36ca9"
+      }
+    ]
+  },
+  "explicit_line_ending_reconstructions": [],
+  "projection_binding": "projection-bindings.json"
+}

@@ -16,7 +16,7 @@ import (
 
 func apiConsumerSHA(raw []byte) string { sum := sha256.Sum256(raw); return hex.EncodeToString(sum[:]) }
 
-func (*serenaPreparationAssembly) ObserveConsumerEnvironment(ctx context.Context, manifest *config.ServerManifest, rawSHA, task string, override *api.SerenaPreparationPolicyV2) (*api.SerenaConsumerEnvironmentObservation, error) {
+func (a *serenaPreparationAssembly) ObserveConsumerEnvironment(ctx context.Context, manifest *config.ServerManifest, rawSHA, task string, override *api.SerenaPreparationPolicyV2) (*api.SerenaConsumerEnvironmentObservation, error) {
 	if ctx == nil || ctx.Err() != nil || manifest == nil || task == "" {
 		return nil, errors.New("SERENA_CONSUMER_ENVIRONMENT_INPUT_MISSING")
 	}
@@ -27,11 +27,17 @@ func (*serenaPreparationAssembly) ObserveConsumerEnvironment(ctx context.Context
 	if err != nil {
 		return nil, err
 	}
-	root, resolution, err := api.ResolveDaemonStateDirObserved(ctx)
-	if err != nil {
-		return nil, err
+	var root string
+	if a.integrationNamespace == nil {
+		var resolution *api.StateDirResolutionObservation
+		root, resolution, err = api.ResolveDaemonStateDirObserved(ctx)
+		if err == nil {
+			err = resolution.Validate(ctx, root)
+		}
+	} else {
+		root, err = a.integrationNamespace.StateDir(ctx)
 	}
-	if err = resolution.Validate(ctx, root); err != nil {
+	if err != nil {
 		return nil, err
 	}
 	overlayPath := filepath.Join(root, overlayBaseName)
@@ -96,7 +102,7 @@ func (*serenaPreparationAssembly) ObserveConsumerEnvironment(ctx context.Context
 		}
 		bootstrap[key] = value
 	}
-	source, err := buildSerenaEnvironmentSourceFromOverlay(ctx, manifest, secrets.NewResolver(vault, nil), task, manifest.EnvForwardLocal, bootstrap, overlay, api.SerenaConsumerEnvironmentSourceBinding{TaskName: task, RawManifestSHA256: rawSHA, Reads: reads})
+	source, err := buildSerenaEnvironmentSourceFromOverlayForNamespace(ctx, a.integrationNamespace, manifest, secrets.NewResolver(vault, nil), task, manifest.EnvForwardLocal, bootstrap, overlay, api.SerenaConsumerEnvironmentSourceBinding{TaskName: task, RawManifestSHA256: rawSHA, Reads: reads})
 	if err != nil {
 		return nil, err
 	}

@@ -278,6 +278,7 @@ func CanonicalAutostartEntrypoint() (string, error) {
 // Spec §"Q12 CLI/GUI status seam" + plan §2611-2644.
 type Plan struct {
 	runtimeProduct           *InstallParsedManifestBypass
+	integration              *integrationStateOperation
 	ownedBackendInstall      *managedBackendInstallOperation
 	projectAttachment        *projectClientAttachmentPlan
 	selectedExecutionPhase   *selectedInstallExecutionPhase
@@ -730,8 +731,10 @@ func freezeInstallRelayExePath(plan *Plan) error {
 		return nil
 	}
 	resolve := canonicalInstallRelayPathFn
-	if plan.runtimeProduct != nil {
-		resolve = func() (string, error) { return resolveInstallRuntimeProduct(plan.runtimeProduct) }
+	if plan.runtimeProduct != nil || plan.integration != nil {
+		resolve = func() (string, error) {
+			return resolveInstallRuntimeProductForOperation(plan.runtimeProduct, plan.integration)
+		}
 	}
 	path, err := resolve()
 	if err != nil {
@@ -2273,6 +2276,7 @@ func uninstallSchedulerTasksForServer(server string) (scheduler.Scheduler, []sch
 // BuildPlanOpts controls plan-time filtering.
 type BuildPlanOpts struct {
 	runtimeProduct      *InstallParsedManifestBypass
+	integration         *integrationStateOperation
 	ProjectClientCreate *InstallProjectClientCreate
 	DaemonFilter        string
 	ClientsInclude      []string
@@ -2352,13 +2356,13 @@ func BuildPlanWithOpts(m *config.ServerManifest, opts BuildPlanOpts) (*Plan, err
 	}
 	// Both direct supervisor intent and Windows Scheduler actions remain bound
 	// to the canonical one-executable product.
-	canonicalPath, err := resolveInstallRuntimeProduct(opts.runtimeProduct)
+	canonicalPath, err := resolveInstallRuntimeProductForOperation(opts.runtimeProduct, opts.integration)
 	if err != nil {
 		return nil, err
 	}
 	taskCommand := canonicalPath
 	workDir := filepath.Dir(canonicalPath)
-	p := &Plan{Server: m.Name, CanMigrate: canMigrateServer(m.Name), FullInstall: opts.DaemonFilter == "", runtimeProduct: opts.runtimeProduct}
+	p := &Plan{Server: m.Name, CanMigrate: canMigrateServer(m.Name), FullInstall: opts.DaemonFilter == "", runtimeProduct: opts.runtimeProduct, integration: opts.integration}
 	// Scheduler tasks — one per daemon (global) or lazy (workspace-scoped).
 	// SupervisorIntent mirrors SchedulerTasks during the v0.5.x transition
 	// (plan §2611-2644). Both fields stay in sync until the supervisor pivot
@@ -3725,7 +3729,7 @@ func executeInstallToWithSymlinkConsents(w io.Writer, m *config.ServerManifest, 
 	canonical := p.installRelayExePath
 	if canonical == "" {
 		var err error
-		canonical, err = resolveInstallRuntimeProduct(p.runtimeProduct)
+		canonical, err = resolveInstallRuntimeProductForOperation(p.runtimeProduct, p.integration)
 		if err != nil {
 			return err
 		}

@@ -9,6 +9,30 @@ import (
 	"golang.org/x/sys/windows"
 )
 
+// setCurrentUserOwnerForTest establishes the explicit current-user fixture
+// premise. An elevated token can create files owned by Administrators instead.
+// It changes only the fresh test object's owner, leaving its DACL untouched.
+func setCurrentUserOwnerForTest(t *testing.T, path string, directory bool) {
+	t.Helper()
+	current, err := currentUserSID()
+	if err != nil {
+		t.Fatalf("current fixture user SID: %v", err)
+	}
+	h := openWindowsPathForNamespaceTest(t, path, windows.READ_CONTROL|windows.WRITE_OWNER, directory)
+	defer windows.CloseHandle(h)
+	if err := windows.SetSecurityInfo(h, windows.SE_FILE_OBJECT, windows.OWNER_SECURITY_INFORMATION, current, nil, nil, nil); err != nil {
+		t.Fatalf("set current-user fixture owner: %v", err)
+	}
+	sd, err := windows.GetSecurityInfo(h, windows.SE_FILE_OBJECT, windows.OWNER_SECURITY_INFORMATION)
+	if err != nil {
+		t.Fatalf("read current-user fixture owner: %v", err)
+	}
+	owner, _, err := sd.Owner()
+	if err != nil || owner == nil || !owner.Equals(current) {
+		t.Fatalf("fixture owner differs from current user: %v", err)
+	}
+}
+
 // applyProtectedDACLFromEntries builds a DACL from the given
 // EXPLICIT_ACCESS entries and applies it to `target` as a PROTECTED
 // DACL (DACL_SECURITY_INFORMATION | PROTECTED_DACL_SECURITY_INFORMATION)

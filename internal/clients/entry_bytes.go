@@ -529,9 +529,10 @@ func extractTOMLEntryPhysicalTokenWithOwnedFooter(configBytes []byte, section, n
 // and, for relocation, the selected key in its contiguous named-table block.
 // Unknown fields are never interpreted or re-encoded.
 func replaceCodexTransportBytes(configBytes []byte, source, target string, entry MCPEntry) ([]byte, error) {
-	return replaceCodexTransportBytesForKind(configBytes, source, target, entry, CodexTransportHTTP)
+	return replaceCodexTransportBytesForKind(configBytes, source, target, entry, CodexTransportHTTP, nil)
 }
-func replaceCodexTransportBytesForKind(configBytes []byte, source, target string, entry MCPEntry, kind CodexTransport) ([]byte, error) {
+
+func replaceCodexTransportBytesForKind(configBytes []byte, source, target string, entry MCPEntry, kind CodexTransport, enableFrom *MCPEntry) ([]byte, error) {
 	token, present, err := extractTOMLEntryPhysicalToken(configBytes, "mcp_servers", source)
 	if err != nil || !present {
 		return nil, fmt.Errorf("%w: selected transport table is not byte-editable: %v", ErrCodexLayerParseFailed, err)
@@ -547,6 +548,19 @@ func replaceCodexTransportBytesForKind(configBytes []byte, source, target string
 	if kind == CodexTransportStdio {
 		expectedEntry = codexSharedStdioReplacement(raw, entry)
 		transportFields = codexSharedStdioTransportFields(entry)
+	}
+	replaceTransport := true
+	if enableFrom != nil {
+		if raw["url"] != enableFrom.URL || raw["enabled"] != false || raw["disabled"] == true {
+			return nil, ErrEntryMutationPreconditionConflict
+		}
+		// When the URL already matches, the operator's headers and all other
+		// transport bytes belong to the existing entry.
+		replaceTransport = enableFrom.URL != entry.URL
+		if !replaceTransport {
+			expectedEntry = cloneCodexRawEntry(raw)
+		}
+		expectedEntry["enabled"] = true
 	}
 	if source == target && reflect.DeepEqual(raw, expectedEntry) {
 		return append([]byte(nil), configBytes...), nil
@@ -603,7 +617,7 @@ func replaceCodexTransportBytesForKind(configBytes []byte, source, target string
 				return nil, fmt.Errorf("%w: selected table block changed", ErrCodexLayerParseFailed)
 			}
 			lineStart := bytes.LastIndexByte(block[:keys[0].Raw.Offset], '\n') + 1
-			if len(table) > 2 && codexTransportField(table[2]) {
+			if replaceTransport && len(table) > 2 && codexTransportField(table[2]) {
 				start := lineStart + bytes.IndexByte(block[lineStart:int(keys[0].Raw.Offset)], '[')
 				end := int(keys[len(keys)-1].Raw.Offset + keys[len(keys)-1].Raw.Length)
 				end += bytes.IndexByte(block[end:], ']') + 1
@@ -617,7 +631,7 @@ func replaceCodexTransportBytesForKind(configBytes []byte, source, target string
 				node := keys[1]
 				edits = append(edits, edit{start: int(node.Raw.Offset), end: int(node.Raw.Offset + node.Raw.Length), value: targetKey})
 			}
-			if len(table) == 2 {
+			if replaceTransport && len(table) == 2 {
 				lineEnd := bytes.IndexByte(block[lineStart:], '\n')
 				insertAt := len(block)
 				value := transport.Bytes()
@@ -639,9 +653,16 @@ func replaceCodexTransportBytesForKind(configBytes []byte, source, target string
 		remove := len(table) > 2 && codexTransportField(table[2])
 		if len(table) == 2 {
 			keys := expression.Key()
-			remove = keys.Next() && codexTransportField(string(keys.Node().Data))
+			if keys.Next() {
+				key := string(keys.Node().Data)
+				remove = codexTransportField(key)
+				if enableFrom != nil && key == "enabled" && !keys.Next() {
+					value := expression.Value().Raw
+					edits = append(edits, edit{start: int(value.Offset), end: int(value.Offset + value.Length), value: []byte("true")})
+				}
+			}
 		}
-		if remove {
+		if replaceTransport && remove {
 			start := int(expression.Raw.Offset)
 			end := start + int(expression.Raw.Length)
 			var comments []byte
@@ -1065,7 +1086,7 @@ func PrepareCodexSharedStdioTransportTokens(originalGlobal []byte, logicalEntryN
 	if err != nil || !present {
 		return nil, nil, errors.Join(ErrCodexSharedStdioReplayEvidenceInvalid, err)
 	}
-	rendered, err := replaceCodexTransportBytesForKind(originalGlobal, logicalEntryName, logicalEntryName, target, CodexTransportStdio)
+	rendered, err := replaceCodexTransportBytesForKind(originalGlobal, logicalEntryName, logicalEntryName, target, CodexTransportStdio, nil)
 	if err != nil {
 		return nil, nil, err
 	}

@@ -25,12 +25,17 @@ import (
 // native stage/prior FileObjects and supervisor creator/control/readiness. Only
 // task storage is in-process; no GUI, task registration or daemon is started.
 func TestCanonicalSuccessorNativeControlRetainsOriginalFiles(t *testing.T) {
-	built := loadWindowsCanonicalEntryFixture(t, "MCPHUB_CANONICAL_ENTRY_FIXTURE_REQUIRED")
-	requireCanonicalGUIReplayStateIsolation(t, built.Targets.ProductPath)
+	deadline, _ := t.Deadline()
+	admission, cancelAdmission := canonicalNativeWorkContext(t.Context(), deadline, 60*time.Second)
+	defer cancelAdmission()
+	built := loadWindowsCanonicalNativeEntryFixture(t, admission, "MCPHUB_CANONICAL_ENTRY_FIXTURE_REQUIRED")
 	for _, priorKind := range []string{"absent", "identical", "different-identity"} {
 		t.Run(priorKind, func(t *testing.T) {
-			ctx, cancel := context.WithTimeout(t.Context(), 60*time.Second)
+			ctx, cancel := canonicalNativeWorkContext(t.Context(), deadline, 60*time.Second)
 			defer cancel()
+			if err := ctx.Err(); err != nil {
+				t.Fatalf("canonical successor work admission: %v", err)
+			}
 			txn, deps := newNativeCanonicalSuccessorFixture(t, ctx, built, priorKind)
 			assertHeld := func() {
 				t.Helper()
@@ -69,11 +74,20 @@ func TestCanonicalSuccessorNativeControlRetainsOriginalFiles(t *testing.T) {
 			if wrong == built.Input.ProductSHA256 {
 				wrong = strings.Repeat("1", 64)
 			}
-			if ready, err := deps.probeUpgradeReadyOnce(ctx, txn.Opts.ProductPath, UpgradeCandidateV1{SHA256: wrong}); ready || err == nil || !strings.Contains(err.Error(), "path/SHA-256 mismatch") {
+			if ready, err := deps.probeUpgradeReadyOnce(ctx, txn.Opts.ProductPath, UpgradeCandidateV1{SHA256: wrong}, false); ready || err == nil || !strings.Contains(err.Error(), "path/SHA-256 mismatch") {
 				t.Fatalf("held successor accepted a different requested Product: ready=%v err=%v", ready, err)
 			}
 			assertHeld()
-			if err := abortStartedSupervisor(launch); err != nil {
+			creator, ok := launch.(*ownedSupervisorLaunch)
+			if !ok {
+				t.Fatalf("native successor did not retain its creator: %T", launch)
+			}
+			// Exit consumes the already-accepted creator/peer binding even when
+			// a fresh owner observation is unavailable. The real peer IPC stays in use.
+			creator.deps.readOwner = func(string) (api.SupervisorLockOwner, error) {
+				return api.SupervisorLockOwner{}, errors.New("owner observation unavailable after control binding")
+			}
+			if err := abortCanonicalNativeFixtureSupervisor(t, launch); err != nil {
 				t.Fatalf("settle exact test-created successor: %v", err)
 			}
 			if err := txn.Close(); err != nil {
@@ -111,6 +125,9 @@ func newNativeCanonicalSuccessorFixture(t *testing.T, ctx context.Context, built
 	if priorKind != "absent" {
 		apitest.HardenedDir(t, filepath.Dir(targets.ProductPath))
 		for _, pair := range [][2]string{{built.Targets.CanonicalEntryPath, targets.CanonicalEntryPath}, {built.Targets.ProductPath, targets.ProductPath}, {built.Targets.IdentityPath, targets.IdentityPath}} {
+			if err := ctx.Err(); err != nil {
+				t.Fatal(err)
+			}
 			body, err := os.ReadFile(pair[0])
 			if err != nil {
 				t.Fatal(err)
@@ -148,7 +165,7 @@ func newNativeCanonicalSuccessorFixture(t *testing.T, ctx context.Context, built
 	var order []string
 	txn := &WindowsProductTxn{Opts: WindowsProductTxnOpts{
 		JournalAllowance: productJournalFixtureAllowance(),
-		Context: ctx, StateDir: stateDir, Mode: WindowsProductPairModeUpgrade,
+		Context:          ctx, StateDir: stateDir, Mode: WindowsProductPairModeUpgrade,
 		EntrySet:           &stagedWindowsCanonicalEntrySetV1{original: stage},
 		CanonicalEntryPath: targets.CanonicalEntryPath, ProductPath: targets.ProductPath, IdentityPath: targets.IdentityPath,
 		StagedProduct: paths.ProductPath, LegacyWindowlessPath: filepath.Join(filepath.Dir(targets.CanonicalEntryPath), "mcphub-windowless.exe"),
