@@ -213,6 +213,21 @@ Supply the five `tools` pins listed above, `canonical_tools` pins for Windows `p
 
 Review the manifest and the request. Add the reviewed SHA-256 of `runtime-manifest.candidate.json` as `reviewed_candidate_sha256` to a new runtime request and rerun with its new request digest and without `--preview`. The fresh output goes to `$Inputs\full`. The existing outer entry is `launch_full_final_original.ps1 -ManifestSHA <digest>` using `runtime-prepared-v1/runtime-manifest.json`. The closed-data receiver takes `--outer-sha256`, `--parent-sha256`, `--main-sha256` and `--output`. Do not start a second attempt while the previous owner still holds a conflicting scope.
 
+For a launcher running from an elevated Windows PowerShell 5.1 console, use the existing interactive Explorer desktop. The dispatcher accepts physical absolute paths without spaces or quotes. Run the probe from the intended working directory with a fresh JSON destination, then use the returned values as `ordinary_context` before binding the runtime.
+
+```powershell
+$Dispatch = Join-Path $Workflow 'dispatch_ordinary.ps1'
+& $Dispatch -ProbeFile "$Workspace\ordinary-context.json"
+```
+
+After reviewing the bound outer script and the final manifest, dispatch once using both reviewed SHA-256 values.
+
+```powershell
+& $Dispatch -Full "$Inputs\full" -OuterSHA $OuterSHA -ManifestSHA $ManifestSHA
+```
+
+A dispatch acknowledgment only records the request to Explorer. Check the original outer and parent receipts for completion. The original launcher still validates the exact identity, session, job and runtime inputs. If a control is missing, determine the original owner's state before considering another attempt.
+
 ## Failure handling
 
 - Wait on the **original** owner before reading a mutable receipt, pending file or capture. While a process is writing, another reader can prevent Windows from replacing its file. A replacement error alone cannot identify the reader.
