@@ -1,0 +1,2607 @@
+{
+  "schema": "a660-installed-inventory-received-v1",
+  "date": "2026-11-29",
+  "data_result": "ACCEPTED",
+  "process_result": "PASS",
+  "product_acceptance": "NOT_CLAIMED",
+  "source_contract_head": "1285ed13480f38726b0210dc5c53f40bbb461fc0",
+  "source_contract_tree": "452502d8e39e0d5388d326d5f8e586bfdb9c39ba",
+  "campaigns": {
+    "prepare": {
+      "run": "@WORK@\\functional-route-20261126\\runs\\a660-installed-inventory-prepare-20261129-root38-v1",
+      "original_receipt": {
+        "bytes": 37128,
+        "sha256": "79d5a6b395a93dc4108782371b1dc51757d70ec9d6ebfbe1b0cb0fc396530ccf"
+      },
+      "receipt": {
+        "commands": [
+          {
+            "argv": [
+              "@GIT_HOME@\\cmd\\git.exe",
+              "rev-parse",
+              "HEAD"
+            ],
+            "cwd": "@WORK@\\a660pub29-root38-v1",
+            "stdout": "@WORK@\\functional-route-20261126\\runs\\a660-installed-inventory-prepare-20261129-root38-v1\\head.stdout.txt",
+            "stderr": "@WORK@\\functional-route-20261126\\runs\\a660-installed-inventory-prepare-20261129-root38-v1\\head.stderr.txt",
+            "captures_measured": true,
+            "command_success": true,
+            "io": {
+              "stdout": {
+                "acquired": true,
+                "worker_started": true,
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true,
+                "error": null,
+                "bytes_seen": 41,
+                "bytes_stored": 41,
+                "limit_bytes": null,
+                "limit_exceeded": false,
+                "worker_complete_monotonic": 8523.1449852
+              },
+              "stderr": {
+                "acquired": true,
+                "worker_started": true,
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true,
+                "error": null,
+                "bytes_seen": 0,
+                "bytes_stored": 0,
+                "limit_bytes": null,
+                "limit_exceeded": false,
+                "worker_complete_monotonic": 8523.144932
+              }
+            },
+            "work_seconds": 30,
+            "cleanup_seconds": 10,
+            "native_owner": {
+              "path": "@NATIVE_RELEASE@\\app\\scripts\\process_supervision\\windows_job.py",
+              "sha256": "e3986f6fae259dccc07653bd1c48e1a1796019550a978f67dbc953dc9583b788"
+            },
+            "console": {
+              "attached": true,
+              "visible": false
+            },
+            "stdin_mode": "null",
+            "before_resume_entered": true,
+            "before_resume_returned": true,
+            "before_resume_deadline_exceeded": false,
+            "phases_elapsed_seconds": {
+              "initial_save_started": 2.9499999072868377e-05,
+              "initial_save_finished": 0.00045080000018060673,
+              "launch_entered": 0.00045200000022305176,
+              "before_resume_entered": 0.004660299999159179,
+              "before_resume_returned": 0.004661499999201624,
+              "launch_returned": 0.004678299999795854,
+              "launch_exception": null,
+              "external_settle_end": 0.046033900000111316
+            },
+            "quiescence_state": "complete",
+            "original_pid": 23072,
+            "timed_out": false,
+            "work_deadline_exceeded": false,
+            "work_elapsed_seconds": 0.045820999999705236,
+            "cleanup_interval_seconds": 10.0,
+            "native": {
+              "direct_exit_code": 0,
+              "direct_reaped": true,
+              "active_zero": true,
+              "job_terminated": false,
+              "handles_closed": true,
+              "issues": []
+            },
+            "exit_code": 0,
+            "worker_join_observations": [
+              {
+                "name": "head-stdout",
+                "ident": 47436,
+                "native_id": 47436,
+                "alive_before": false,
+                "alive_after": false,
+                "stream_before": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "join_attempted": true,
+                "join_attempt_count": 1,
+                "join_error_count": 0,
+                "join_timeout_seconds": 0,
+                "joined": true,
+                "entered_seconds": 0.046101699999780976,
+                "remaining_seconds": 9.999719299999924,
+                "last_entered_seconds": 0.046101699999780976,
+                "last_remaining_seconds": 9.999719299999924,
+                "returned_seconds": 0.046114200000374694,
+                "stream_after": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "worker_complete_seconds": 0.04497540000011213
+              },
+              {
+                "name": "head-stderr",
+                "ident": 21920,
+                "native_id": 21920,
+                "alive_before": false,
+                "alive_after": false,
+                "stream_before": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "join_attempted": true,
+                "join_attempt_count": 1,
+                "join_error_count": 0,
+                "join_timeout_seconds": 0,
+                "joined": true,
+                "entered_seconds": 0.046121600000333274,
+                "remaining_seconds": 9.999699399999372,
+                "last_entered_seconds": 0.046121600000333274,
+                "last_remaining_seconds": 9.999699399999372,
+                "returned_seconds": 0.04613029999927676,
+                "stream_after": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "worker_complete_seconds": 0.04492219999883673
+              }
+            ],
+            "seconds": 0.04615219999868714,
+            "cleanup_deadline_exceeded": false,
+            "original_owner_retained": true,
+            "original_readers_retained": true,
+            "original_readers_joined": true,
+            "original_input_writers_retained": true,
+            "original_input_writer_joined": false,
+            "completion_receiving": {
+              "schema": "ordinary-original-native-io-completion-v1",
+              "native": {
+                "direct_exit_code": 0,
+                "direct_reaped": true,
+                "active_zero": true,
+                "job_terminated": false,
+                "handles_closed": true,
+                "issues": []
+              },
+              "io": {
+                "stdout": {
+                  "acquired": true,
+                  "worker_started": true,
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true,
+                  "error": null,
+                  "bytes_seen": 41,
+                  "bytes_stored": 41,
+                  "limit_bytes": null,
+                  "limit_exceeded": false,
+                  "worker_complete_monotonic": 8523.1449852
+                },
+                "stderr": {
+                  "acquired": true,
+                  "worker_started": true,
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true,
+                  "error": null,
+                  "bytes_seen": 0,
+                  "bytes_stored": 0,
+                  "limit_bytes": null,
+                  "limit_exceeded": false,
+                  "worker_complete_monotonic": 8523.144932
+                }
+              },
+              "stdin_mode": "null",
+              "stdin": {},
+              "original_owner_retained": true,
+              "original_readers_joined": true,
+              "original_input_writer_joined": false,
+              "lifecycle_state": "CLOSED"
+            },
+            "stdout_sha256": "e14bc478cdbde1a6e45b17cbb71a89b93fd4e81196ea52197d2d54c416aadacf",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "argv": [
+              "@PYTHON_HOME@\\python.exe",
+              "-I",
+              "-S",
+              "-B",
+              "-c",
+              "import sys,json,hashlib,base64,gzip,stat\nfrom pathlib import Path\npins=json.loads(sys.argv[1]);src=Path(sys.argv[2]);dst=Path(sys.argv[3]);root=Path(sys.argv[4]);scripts=json.loads(sys.argv[5]);assert not dst.exists()\nfor p in (src,dst,root):\n for q in [p,*p.parents]:\n  if q.exists():\n   s=q.lstat();assert not stat.S_ISLNK(s.st_mode) and not(getattr(s,'st_file_attributes',0)&1024),str(q)\nfor p,e in pins.items():assert hashlib.sha256(Path(p).read_bytes()).hexdigest()==e,'pin mismatch '+p\nraw=gzip.decompress(base64.b64decode(src.read_bytes(),validate=True));assert len(raw)==14442 and hashlib.sha256(raw).hexdigest()=='89831465c574ce6146ae7a2b1ffd8e5831b2830f2bc4d2bf0dbbfd78f04037ef'\np=json.loads(raw);assert set(p)=={'root','files','result_path'} and p['root']==str(root) and len(p['files'])==2 and not Path(p['result_path']).exists()\nfor r in p['files']:\n target=root/r['path'];assert set(r)=={'path','text'} and not target.exists();assert hashlib.sha256(r['text'].encode('utf-8')).hexdigest()==scripts[str(target)]\nwith dst.open('xb') as f:f.write(raw)\nprint(json.dumps(dict(status='INSTALLED_INVENTORY_PREIMAGES_PASS',script_count=2,payload_sha256=hashlib.sha256(raw).hexdigest())))",
+              "{\"@WORK@\\\\functional-route-20261126\\\\run_wave_commands_v2.py\":\"74ddf8a3610dc6c8f1bfcda4dbc349833bf334baf0f695999196fe5bd340b5fe\",\"@WORK@\\\\cache-continuation-20261124-owner-v3\\\\guard-custody.py\":\"56d6ccee190472cbdacd5f0ec5f7636df3487f27ec208e0776c20c12a22b72f2\",\"@WORK@\\\\functional-route-20261126\\\\stage_reviewed_data_20261128_v1.py\":\"27793a50a717597a8f83d49105653df958d95a93c28be8ae3d0a8f92f5778ced\",\"@WORK@\\\\functional-route-20261126\\\\verify_reviewed_index_20261128_v1.py\":\"988b0f50a2bd5391e6e568be1292289e3ae88f1c1a82db9c17a4368bd5ffc1bf\",\"@NATIVE_RELEASE@\\\\app\\\\scripts\\\\universal-hooks\\\\scripts\\\\check-git-push-gate.py\":\"04285948382b6e42c2a1fed826ea98fec3ca5ff98373549361da7ad363f72c7f\",\"@WORK@\\\\functional-route-20261126\\\\a660-installed-inventory-payload-20261129-root38-v1.json.gz.b64\":\"33e01ba1bceb1d64ea3812e52f0eb5ebd5b99777acd6aca66a54d8c645c095e6\"}",
+              "@WORK@\\functional-route-20261126\\a660-installed-inventory-payload-20261129-root38-v1.json.gz.b64",
+              "@WORK@\\functional-route-20261126\\a660-installed-inventory-payload-20261129-root38-v1.json",
+              "@WORK@\\functional-route-20261126",
+              "{\"@WORK@\\\\functional-route-20261126\\\\a660-installed-task-inventory-20261129-root38-v1.ps1\":\"9f52ae73014c4a0c3fa9e3c6b8e6b4e8698e51c57a47f70de04d1d547ceb0c7d\",\"@WORK@\\\\functional-route-20261126\\\\a660-installed-policy-inventory-20261129-root38-v1.py\":\"4b76aa1665757db9742febbaba267cf8faae1a28bcd816c62d5fad196617372d\"}"
+            ],
+            "cwd": "@WORK@\\a660pub29-root38-v1",
+            "stdout": "@WORK@\\functional-route-20261126\\runs\\a660-installed-inventory-prepare-20261129-root38-v1\\inventory-script-admission.stdout.txt",
+            "stderr": "@WORK@\\functional-route-20261126\\runs\\a660-installed-inventory-prepare-20261129-root38-v1\\inventory-script-admission.stderr.txt",
+            "captures_measured": true,
+            "command_success": true,
+            "io": {
+              "stdout": {
+                "acquired": true,
+                "worker_started": true,
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true,
+                "error": null,
+                "bytes_seen": 155,
+                "bytes_stored": 155,
+                "limit_bytes": null,
+                "limit_exceeded": false,
+                "worker_complete_monotonic": 8523.2016065
+              },
+              "stderr": {
+                "acquired": true,
+                "worker_started": true,
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true,
+                "error": null,
+                "bytes_seen": 0,
+                "bytes_stored": 0,
+                "limit_bytes": null,
+                "limit_exceeded": false,
+                "worker_complete_monotonic": 8523.20145
+              }
+            },
+            "work_seconds": 30,
+            "cleanup_seconds": 10,
+            "native_owner": {
+              "path": "@NATIVE_RELEASE@\\app\\scripts\\process_supervision\\windows_job.py",
+              "sha256": "e3986f6fae259dccc07653bd1c48e1a1796019550a978f67dbc953dc9583b788"
+            },
+            "console": {
+              "attached": true,
+              "visible": false
+            },
+            "stdin_mode": "null",
+            "before_resume_entered": true,
+            "before_resume_returned": true,
+            "before_resume_deadline_exceeded": false,
+            "phases_elapsed_seconds": {
+              "initial_save_started": 3.839999953925144e-05,
+              "initial_save_finished": 0.0006053999986761482,
+              "launch_entered": 0.0006072999985917704,
+              "before_resume_entered": 0.010822700000062468,
+              "before_resume_returned": 0.010825100000147359,
+              "launch_returned": 0.010845400000107475,
+              "launch_exception": null,
+              "external_settle_end": 0.052235499999369495
+            },
+            "quiescence_state": "complete",
+            "original_pid": 14900,
+            "timed_out": false,
+            "work_deadline_exceeded": false,
+            "work_elapsed_seconds": 0.05206659999930707,
+            "cleanup_interval_seconds": 10.0,
+            "native": {
+              "direct_exit_code": 0,
+              "direct_reaped": true,
+              "active_zero": true,
+              "job_terminated": false,
+              "handles_closed": true,
+              "issues": []
+            },
+            "exit_code": 0,
+            "worker_join_observations": [
+              {
+                "name": "inventory-script-admission-stdout",
+                "ident": 34596,
+                "native_id": 34596,
+                "alive_before": false,
+                "alive_after": false,
+                "stream_before": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "join_attempted": true,
+                "join_attempt_count": 1,
+                "join_error_count": 0,
+                "join_timeout_seconds": 0,
+                "joined": true,
+                "entered_seconds": 0.05226819999916188,
+                "remaining_seconds": 9.999798400000145,
+                "last_entered_seconds": 0.05226819999916188,
+                "last_remaining_seconds": 9.999798400000145,
+                "returned_seconds": 0.052274199999374105,
+                "stream_after": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "worker_complete_seconds": 0.05141120000007504
+              },
+              {
+                "name": "inventory-script-admission-stderr",
+                "ident": 40084,
+                "native_id": 40084,
+                "alive_before": false,
+                "alive_after": false,
+                "stream_before": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "join_attempted": true,
+                "join_attempt_count": 1,
+                "join_error_count": 0,
+                "join_timeout_seconds": 0,
+                "joined": true,
+                "entered_seconds": 0.05227849999937462,
+                "remaining_seconds": 9.999788099999932,
+                "last_entered_seconds": 0.05227849999937462,
+                "last_remaining_seconds": 9.999788099999932,
+                "returned_seconds": 0.0522806999997556,
+                "stream_after": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "worker_complete_seconds": 0.05125469999984489
+              }
+            ],
+            "seconds": 0.05229729999882693,
+            "cleanup_deadline_exceeded": false,
+            "original_owner_retained": true,
+            "original_readers_retained": true,
+            "original_readers_joined": true,
+            "original_input_writers_retained": true,
+            "original_input_writer_joined": false,
+            "completion_receiving": {
+              "schema": "ordinary-original-native-io-completion-v1",
+              "native": {
+                "direct_exit_code": 0,
+                "direct_reaped": true,
+                "active_zero": true,
+                "job_terminated": false,
+                "handles_closed": true,
+                "issues": []
+              },
+              "io": {
+                "stdout": {
+                  "acquired": true,
+                  "worker_started": true,
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true,
+                  "error": null,
+                  "bytes_seen": 155,
+                  "bytes_stored": 155,
+                  "limit_bytes": null,
+                  "limit_exceeded": false,
+                  "worker_complete_monotonic": 8523.2016065
+                },
+                "stderr": {
+                  "acquired": true,
+                  "worker_started": true,
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true,
+                  "error": null,
+                  "bytes_seen": 0,
+                  "bytes_stored": 0,
+                  "limit_bytes": null,
+                  "limit_exceeded": false,
+                  "worker_complete_monotonic": 8523.20145
+                }
+              },
+              "stdin_mode": "null",
+              "stdin": {},
+              "original_owner_retained": true,
+              "original_readers_joined": true,
+              "original_input_writer_joined": false,
+              "lifecycle_state": "CLOSED"
+            },
+            "stdout_sha256": "477b99bf1c4f013b68899b1201f0471f5c4495b18e7395b7a9279275b15cf9bf",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "argv": [
+              "@PYTHON_HOME@\\python.exe",
+              "-I",
+              "-S",
+              "-B",
+              "@WORK@\\functional-route-20261126\\stage_reviewed_data_20261128_v1.py",
+              "@WORK@\\functional-route-20261126\\a660-installed-inventory-payload-20261129-root38-v1.json"
+            ],
+            "cwd": "@WORK@\\a660pub29-root38-v1",
+            "stdout": "@WORK@\\functional-route-20261126\\runs\\a660-installed-inventory-prepare-20261129-root38-v1\\stage-inventory-scripts.stdout.txt",
+            "stderr": "@WORK@\\functional-route-20261126\\runs\\a660-installed-inventory-prepare-20261129-root38-v1\\stage-inventory-scripts.stderr.txt",
+            "captures_measured": true,
+            "command_success": true,
+            "io": {
+              "stdout": {
+                "acquired": true,
+                "worker_started": true,
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true,
+                "error": null,
+                "bytes_seen": 401,
+                "bytes_stored": 401,
+                "limit_bytes": null,
+                "limit_exceeded": false,
+                "worker_complete_monotonic": 8523.2876428
+              },
+              "stderr": {
+                "acquired": true,
+                "worker_started": true,
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true,
+                "error": null,
+                "bytes_seen": 0,
+                "bytes_stored": 0,
+                "limit_bytes": null,
+                "limit_exceeded": false,
+                "worker_complete_monotonic": 8523.2874998
+              }
+            },
+            "work_seconds": 30,
+            "cleanup_seconds": 10,
+            "native_owner": {
+              "path": "@NATIVE_RELEASE@\\app\\scripts\\process_supervision\\windows_job.py",
+              "sha256": "e3986f6fae259dccc07653bd1c48e1a1796019550a978f67dbc953dc9583b788"
+            },
+            "console": {
+              "attached": true,
+              "visible": false
+            },
+            "stdin_mode": "null",
+            "before_resume_entered": true,
+            "before_resume_returned": true,
+            "before_resume_deadline_exceeded": false,
+            "phases_elapsed_seconds": {
+              "initial_save_started": 2.080000012938399e-05,
+              "initial_save_finished": 0.00036870000076305587,
+              "launch_entered": 0.0003697000011015916,
+              "before_resume_entered": 0.008662200001708698,
+              "before_resume_returned": 0.008663500000693602,
+              "launch_returned": 0.008679400001710746,
+              "launch_exception": null,
+              "external_settle_end": 0.06408420000116166
+            },
+            "quiescence_state": "complete",
+            "original_pid": 21580,
+            "timed_out": false,
+            "work_deadline_exceeded": false,
+            "work_elapsed_seconds": 0.06398300000000745,
+            "cleanup_interval_seconds": 10.0,
+            "native": {
+              "direct_exit_code": 0,
+              "direct_reaped": true,
+              "active_zero": true,
+              "job_terminated": false,
+              "handles_closed": true,
+              "issues": []
+            },
+            "exit_code": 0,
+            "worker_join_observations": [
+              {
+                "name": "stage-inventory-scripts-stdout",
+                "ident": 51844,
+                "native_id": 51844,
+                "alive_before": false,
+                "alive_after": false,
+                "stream_before": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "join_attempted": true,
+                "join_attempt_count": 1,
+                "join_error_count": 0,
+                "join_timeout_seconds": 0,
+                "joined": true,
+                "entered_seconds": 0.06410550000146031,
+                "remaining_seconds": 9.999877499998547,
+                "last_entered_seconds": 0.06410550000146031,
+                "last_remaining_seconds": 9.999877499998547,
+                "returned_seconds": 0.0641103000016301,
+                "stream_after": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "worker_complete_seconds": 0.0632569000008516
+              },
+              {
+                "name": "stage-inventory-scripts-stderr",
+                "ident": 28088,
+                "native_id": 28088,
+                "alive_before": false,
+                "alive_after": false,
+                "stream_before": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "join_attempted": true,
+                "join_attempt_count": 1,
+                "join_error_count": 0,
+                "join_timeout_seconds": 0,
+                "joined": true,
+                "entered_seconds": 0.06411330000082671,
+                "remaining_seconds": 9.99986969999918,
+                "last_entered_seconds": 0.06411330000082671,
+                "last_remaining_seconds": 9.99986969999918,
+                "returned_seconds": 0.06411430000116525,
+                "stream_after": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "worker_complete_seconds": 0.0631139000015537
+              }
+            ],
+            "seconds": 0.06412560000171652,
+            "cleanup_deadline_exceeded": false,
+            "original_owner_retained": true,
+            "original_readers_retained": true,
+            "original_readers_joined": true,
+            "original_input_writers_retained": true,
+            "original_input_writer_joined": false,
+            "completion_receiving": {
+              "schema": "ordinary-original-native-io-completion-v1",
+              "native": {
+                "direct_exit_code": 0,
+                "direct_reaped": true,
+                "active_zero": true,
+                "job_terminated": false,
+                "handles_closed": true,
+                "issues": []
+              },
+              "io": {
+                "stdout": {
+                  "acquired": true,
+                  "worker_started": true,
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true,
+                  "error": null,
+                  "bytes_seen": 401,
+                  "bytes_stored": 401,
+                  "limit_bytes": null,
+                  "limit_exceeded": false,
+                  "worker_complete_monotonic": 8523.2876428
+                },
+                "stderr": {
+                  "acquired": true,
+                  "worker_started": true,
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true,
+                  "error": null,
+                  "bytes_seen": 0,
+                  "bytes_stored": 0,
+                  "limit_bytes": null,
+                  "limit_exceeded": false,
+                  "worker_complete_monotonic": 8523.2874998
+                }
+              },
+              "stdin_mode": "null",
+              "stdin": {},
+              "original_owner_retained": true,
+              "original_readers_joined": true,
+              "original_input_writer_joined": false,
+              "lifecycle_state": "CLOSED"
+            },
+            "stdout_sha256": "bc54fbc91ad49426a2a48c465996c8320fc967bc2360b80f1e52b2c3901fc52d",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "argv": [
+              "@PYTHON_HOME@\\python.exe",
+              "-I",
+              "-S",
+              "-B",
+              "-c",
+              "import sys,json,hashlib\nfrom pathlib import Path\npins=json.loads(sys.argv[1]);ps=Path(sys.argv[2]);assert ps.is_file()\nfor p,e in pins.items():assert hashlib.sha256(Path(p).read_bytes()).hexdigest()==e,'script mismatch '+p\nprint(json.dumps(dict(status='INSTALLED_INVENTORY_PREPARED',script_sha256=pins,powershell_executable=str(ps),powershell_sha256=hashlib.sha256(ps.read_bytes()).hexdigest(),scope='getter-only scripts prepared; not run')))",
+              "{\"@WORK@\\\\functional-route-20261126\\\\a660-installed-task-inventory-20261129-root38-v1.ps1\":\"9f52ae73014c4a0c3fa9e3c6b8e6b4e8698e51c57a47f70de04d1d547ceb0c7d\",\"@WORK@\\\\functional-route-20261126\\\\a660-installed-policy-inventory-20261129-root38-v1.py\":\"4b76aa1665757db9742febbaba267cf8faae1a28bcd816c62d5fad196617372d\"}",
+              "@WINDOWS@\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+            ],
+            "cwd": "@WORK@\\a660pub29-root38-v1",
+            "stdout": "@WORK@\\functional-route-20261126\\runs\\a660-installed-inventory-prepare-20261129-root38-v1\\inventory-script-pins.stdout.txt",
+            "stderr": "@WORK@\\functional-route-20261126\\runs\\a660-installed-inventory-prepare-20261129-root38-v1\\inventory-script-pins.stderr.txt",
+            "captures_measured": true,
+            "command_success": true,
+            "io": {
+              "stdout": {
+                "acquired": true,
+                "worker_started": true,
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true,
+                "error": null,
+                "bytes_seen": 632,
+                "bytes_stored": 632,
+                "limit_bytes": null,
+                "limit_exceeded": false,
+                "worker_complete_monotonic": 8523.3441493
+              },
+              "stderr": {
+                "acquired": true,
+                "worker_started": true,
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true,
+                "error": null,
+                "bytes_seen": 0,
+                "bytes_stored": 0,
+                "limit_bytes": null,
+                "limit_exceeded": false,
+                "worker_complete_monotonic": 8523.3441181
+              }
+            },
+            "work_seconds": 30,
+            "cleanup_seconds": 10,
+            "native_owner": {
+              "path": "@NATIVE_RELEASE@\\app\\scripts\\process_supervision\\windows_job.py",
+              "sha256": "e3986f6fae259dccc07653bd1c48e1a1796019550a978f67dbc953dc9583b788"
+            },
+            "console": {
+              "attached": true,
+              "visible": false
+            },
+            "stdin_mode": "null",
+            "before_resume_entered": true,
+            "before_resume_returned": true,
+            "before_resume_deadline_exceeded": false,
+            "phases_elapsed_seconds": {
+              "initial_save_started": 2.0799998310394585e-05,
+              "initial_save_finished": 0.0004253999995853519,
+              "launch_entered": 0.0004262999991624383,
+              "before_resume_entered": 0.00946739999926649,
+              "before_resume_returned": 0.009483199999522185,
+              "launch_returned": 0.009501199998339871,
+              "launch_exception": null,
+              "external_settle_end": 0.0502264999995532
+            },
+            "quiescence_state": "complete",
+            "original_pid": 24780,
+            "timed_out": false,
+            "work_deadline_exceeded": false,
+            "work_elapsed_seconds": 0.05007419999856211,
+            "cleanup_interval_seconds": 10.0,
+            "native": {
+              "direct_exit_code": 0,
+              "direct_reaped": true,
+              "active_zero": true,
+              "job_terminated": false,
+              "handles_closed": true,
+              "issues": []
+            },
+            "exit_code": 0,
+            "worker_join_observations": [
+              {
+                "name": "inventory-script-pins-stdout",
+                "ident": 25244,
+                "native_id": 25244,
+                "alive_before": false,
+                "alive_after": false,
+                "stream_before": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "join_attempted": true,
+                "join_attempt_count": 1,
+                "join_error_count": 0,
+                "join_timeout_seconds": 0,
+                "joined": true,
+                "entered_seconds": 0.05025819999900705,
+                "remaining_seconds": 9.999815999999555,
+                "last_entered_seconds": 0.05025819999900705,
+                "last_remaining_seconds": 9.999815999999555,
+                "returned_seconds": 0.05026539999926172,
+                "stream_after": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "worker_complete_seconds": 0.04925119999825256
+              },
+              {
+                "name": "inventory-script-pins-stderr",
+                "ident": 50684,
+                "native_id": 50684,
+                "alive_before": false,
+                "alive_after": false,
+                "stream_before": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "join_attempted": true,
+                "join_attempt_count": 1,
+                "join_error_count": 0,
+                "join_timeout_seconds": 0,
+                "joined": true,
+                "entered_seconds": 0.05026989999896614,
+                "remaining_seconds": 9.999804299999596,
+                "last_entered_seconds": 0.05026989999896614,
+                "last_remaining_seconds": 9.999804299999596,
+                "returned_seconds": 0.05027219999828958,
+                "stream_after": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "worker_complete_seconds": 0.04921999999896798
+              }
+            ],
+            "seconds": 0.05028669999956037,
+            "cleanup_deadline_exceeded": false,
+            "original_owner_retained": true,
+            "original_readers_retained": true,
+            "original_readers_joined": true,
+            "original_input_writers_retained": true,
+            "original_input_writer_joined": false,
+            "completion_receiving": {
+              "schema": "ordinary-original-native-io-completion-v1",
+              "native": {
+                "direct_exit_code": 0,
+                "direct_reaped": true,
+                "active_zero": true,
+                "job_terminated": false,
+                "handles_closed": true,
+                "issues": []
+              },
+              "io": {
+                "stdout": {
+                  "acquired": true,
+                  "worker_started": true,
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true,
+                  "error": null,
+                  "bytes_seen": 632,
+                  "bytes_stored": 632,
+                  "limit_bytes": null,
+                  "limit_exceeded": false,
+                  "worker_complete_monotonic": 8523.3441493
+                },
+                "stderr": {
+                  "acquired": true,
+                  "worker_started": true,
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true,
+                  "error": null,
+                  "bytes_seen": 0,
+                  "bytes_stored": 0,
+                  "limit_bytes": null,
+                  "limit_exceeded": false,
+                  "worker_complete_monotonic": 8523.3441181
+                }
+              },
+              "stdin_mode": "null",
+              "stdin": {},
+              "original_owner_retained": true,
+              "original_readers_joined": true,
+              "original_input_writer_joined": false,
+              "lifecycle_state": "CLOSED"
+            },
+            "stdout_sha256": "49fc814d304df3e6244c439b71254985c6a2676859bb9717d4d8b86e06fdce26",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ],
+        "guard_sha256": "56d6ccee190472cbdacd5f0ec5f7636df3487f27ec208e0776c20c12a22b72f2",
+        "config_sha256": "e3285e1cba1f32048fc20b2748b4c7037273d1c9b4ffcf294e179ba5467792bc",
+        "expected_head": "1285ed13480f38726b0210dc5c53f40bbb461fc0",
+        "source": "@WORK@\\a660pub29-root38-v1",
+        "status": "PASS",
+        "command_quiescence": {
+          "complete": true,
+          "commands": [
+            {
+              "name": "head",
+              "state": "complete",
+              "reason": "",
+              "direct_exit_known": true
+            },
+            {
+              "name": "inventory-script-admission",
+              "state": "complete",
+              "reason": "",
+              "direct_exit_known": true
+            },
+            {
+              "name": "stage-inventory-scripts",
+              "state": "complete",
+              "reason": "",
+              "direct_exit_known": true
+            },
+            {
+              "name": "inventory-script-pins",
+              "state": "complete",
+              "reason": "",
+              "direct_exit_known": true
+            }
+          ]
+        },
+        "step_inputs": [
+          {
+            "name": "inventory-script-admission",
+            "files": {
+              "@WORK@\\functional-route-20261126\\run_wave_commands_v2.py": "74ddf8a3610dc6c8f1bfcda4dbc349833bf334baf0f695999196fe5bd340b5fe",
+              "@WORK@\\cache-continuation-20261124-owner-v3\\guard-custody.py": "56d6ccee190472cbdacd5f0ec5f7636df3487f27ec208e0776c20c12a22b72f2",
+              "@WORK@\\functional-route-20261126\\stage_reviewed_data_20261128_v1.py": "27793a50a717597a8f83d49105653df958d95a93c28be8ae3d0a8f92f5778ced",
+              "@WORK@\\functional-route-20261126\\verify_reviewed_index_20261128_v1.py": "988b0f50a2bd5391e6e568be1292289e3ae88f1c1a82db9c17a4368bd5ffc1bf",
+              "@NATIVE_RELEASE@\\app\\scripts\\universal-hooks\\scripts\\check-git-push-gate.py": "04285948382b6e42c2a1fed826ea98fec3ca5ff98373549361da7ad363f72c7f",
+              "@WORK@\\functional-route-20261126\\a660-installed-inventory-payload-20261129-root38-v1.json.gz.b64": "33e01ba1bceb1d64ea3812e52f0eb5ebd5b99777acd6aca66a54d8c645c095e6"
+            }
+          },
+          {
+            "name": "stage-inventory-scripts",
+            "files": {
+              "@WORK@\\functional-route-20261126\\run_wave_commands_v2.py": "74ddf8a3610dc6c8f1bfcda4dbc349833bf334baf0f695999196fe5bd340b5fe",
+              "@WORK@\\cache-continuation-20261124-owner-v3\\guard-custody.py": "56d6ccee190472cbdacd5f0ec5f7636df3487f27ec208e0776c20c12a22b72f2",
+              "@WORK@\\functional-route-20261126\\stage_reviewed_data_20261128_v1.py": "27793a50a717597a8f83d49105653df958d95a93c28be8ae3d0a8f92f5778ced",
+              "@WORK@\\functional-route-20261126\\verify_reviewed_index_20261128_v1.py": "988b0f50a2bd5391e6e568be1292289e3ae88f1c1a82db9c17a4368bd5ffc1bf",
+              "@NATIVE_RELEASE@\\app\\scripts\\universal-hooks\\scripts\\check-git-push-gate.py": "04285948382b6e42c2a1fed826ea98fec3ca5ff98373549361da7ad363f72c7f",
+              "@WORK@\\functional-route-20261126\\a660-installed-inventory-payload-20261129-root38-v1.json.gz.b64": "33e01ba1bceb1d64ea3812e52f0eb5ebd5b99777acd6aca66a54d8c645c095e6"
+            }
+          },
+          {
+            "name": "inventory-script-pins",
+            "files": {
+              "@WORK@\\functional-route-20261126\\run_wave_commands_v2.py": "74ddf8a3610dc6c8f1bfcda4dbc349833bf334baf0f695999196fe5bd340b5fe",
+              "@WORK@\\cache-continuation-20261124-owner-v3\\guard-custody.py": "56d6ccee190472cbdacd5f0ec5f7636df3487f27ec208e0776c20c12a22b72f2",
+              "@WORK@\\functional-route-20261126\\stage_reviewed_data_20261128_v1.py": "27793a50a717597a8f83d49105653df958d95a93c28be8ae3d0a8f92f5778ced",
+              "@WORK@\\functional-route-20261126\\verify_reviewed_index_20261128_v1.py": "988b0f50a2bd5391e6e568be1292289e3ae88f1c1a82db9c17a4368bd5ffc1bf",
+              "@NATIVE_RELEASE@\\app\\scripts\\universal-hooks\\scripts\\check-git-push-gate.py": "04285948382b6e42c2a1fed826ea98fec3ca5ff98373549361da7ad363f72c7f",
+              "@WORK@\\functional-route-20261126\\a660-installed-inventory-payload-20261129-root38-v1.json.gz.b64": "33e01ba1bceb1d64ea3812e52f0eb5ebd5b99777acd6aca66a54d8c645c095e6"
+            }
+          }
+        ],
+        "steps_received": [
+          "inventory-script-admission",
+          "stage-inventory-scripts",
+          "inventory-script-pins"
+        ]
+      },
+      "original_config": {
+        "bytes": 5938,
+        "sha256": "e3285e1cba1f32048fc20b2748b4c7037273d1c9b4ffcf294e179ba5467792bc"
+      },
+      "config": {
+        "source": "@WORK@\\a660pub29-root38-v1",
+        "head": "1285ed13480f38726b0210dc5c53f40bbb461fc0",
+        "run": "runs/a660-installed-inventory-prepare-20261129-root38-v1",
+        "environment": {
+          "GIT_TERMINAL_PROMPT": "0",
+          "GOMODCACHE": "@WORK@\\functional-route-20261126\\a660-liveness-deps-20261128-v1"
+        },
+        "observed_files": [
+          "@WORK@\\functional-route-20261126\\run_wave_commands_v2.py",
+          "@WORK@\\cache-continuation-20261124-owner-v3\\guard-custody.py",
+          "@WORK@\\functional-route-20261126\\stage_reviewed_data_20261128_v1.py",
+          "@WORK@\\functional-route-20261126\\verify_reviewed_index_20261128_v1.py",
+          "@NATIVE_RELEASE@\\app\\scripts\\universal-hooks\\scripts\\check-git-push-gate.py",
+          "@WORK@\\functional-route-20261126\\a660-installed-inventory-payload-20261129-root38-v1.json.gz.b64"
+        ],
+        "steps": [
+          {
+            "name": "inventory-script-admission",
+            "argv": [
+              "@PYTHON_HOME@\\python.exe",
+              "-I",
+              "-S",
+              "-B",
+              "-c",
+              "import sys,json,hashlib,base64,gzip,stat\nfrom pathlib import Path\npins=json.loads(sys.argv[1]);src=Path(sys.argv[2]);dst=Path(sys.argv[3]);root=Path(sys.argv[4]);scripts=json.loads(sys.argv[5]);assert not dst.exists()\nfor p in (src,dst,root):\n for q in [p,*p.parents]:\n  if q.exists():\n   s=q.lstat();assert not stat.S_ISLNK(s.st_mode) and not(getattr(s,'st_file_attributes',0)&1024),str(q)\nfor p,e in pins.items():assert hashlib.sha256(Path(p).read_bytes()).hexdigest()==e,'pin mismatch '+p\nraw=gzip.decompress(base64.b64decode(src.read_bytes(),validate=True));assert len(raw)==14442 and hashlib.sha256(raw).hexdigest()=='89831465c574ce6146ae7a2b1ffd8e5831b2830f2bc4d2bf0dbbfd78f04037ef'\np=json.loads(raw);assert set(p)=={'root','files','result_path'} and p['root']==str(root) and len(p['files'])==2 and not Path(p['result_path']).exists()\nfor r in p['files']:\n target=root/r['path'];assert set(r)=={'path','text'} and not target.exists();assert hashlib.sha256(r['text'].encode('utf-8')).hexdigest()==scripts[str(target)]\nwith dst.open('xb') as f:f.write(raw)\nprint(json.dumps(dict(status='INSTALLED_INVENTORY_PREIMAGES_PASS',script_count=2,payload_sha256=hashlib.sha256(raw).hexdigest())))",
+              "{\"@WORK@\\\\functional-route-20261126\\\\run_wave_commands_v2.py\":\"74ddf8a3610dc6c8f1bfcda4dbc349833bf334baf0f695999196fe5bd340b5fe\",\"@WORK@\\\\cache-continuation-20261124-owner-v3\\\\guard-custody.py\":\"56d6ccee190472cbdacd5f0ec5f7636df3487f27ec208e0776c20c12a22b72f2\",\"@WORK@\\\\functional-route-20261126\\\\stage_reviewed_data_20261128_v1.py\":\"27793a50a717597a8f83d49105653df958d95a93c28be8ae3d0a8f92f5778ced\",\"@WORK@\\\\functional-route-20261126\\\\verify_reviewed_index_20261128_v1.py\":\"988b0f50a2bd5391e6e568be1292289e3ae88f1c1a82db9c17a4368bd5ffc1bf\",\"@NATIVE_RELEASE@\\\\app\\\\scripts\\\\universal-hooks\\\\scripts\\\\check-git-push-gate.py\":\"04285948382b6e42c2a1fed826ea98fec3ca5ff98373549361da7ad363f72c7f\",\"@WORK@\\\\functional-route-20261126\\\\a660-installed-inventory-payload-20261129-root38-v1.json.gz.b64\":\"33e01ba1bceb1d64ea3812e52f0eb5ebd5b99777acd6aca66a54d8c645c095e6\"}",
+              "@WORK@\\functional-route-20261126\\a660-installed-inventory-payload-20261129-root38-v1.json.gz.b64",
+              "@WORK@\\functional-route-20261126\\a660-installed-inventory-payload-20261129-root38-v1.json",
+              "@WORK@\\functional-route-20261126",
+              "{\"@WORK@\\\\functional-route-20261126\\\\a660-installed-task-inventory-20261129-root38-v1.ps1\":\"9f52ae73014c4a0c3fa9e3c6b8e6b4e8698e51c57a47f70de04d1d547ceb0c7d\",\"@WORK@\\\\functional-route-20261126\\\\a660-installed-policy-inventory-20261129-root38-v1.py\":\"4b76aa1665757db9742febbaba267cf8faae1a28bcd816c62d5fad196617372d\"}"
+            ],
+            "timeout": 30,
+            "expected_exit": 0,
+            "stdout_contains": [
+              "INSTALLED_INVENTORY_PREIMAGES_PASS"
+            ]
+          },
+          {
+            "name": "stage-inventory-scripts",
+            "argv": [
+              "@PYTHON_HOME@\\python.exe",
+              "-I",
+              "-S",
+              "-B",
+              "@WORK@\\functional-route-20261126\\stage_reviewed_data_20261128_v1.py",
+              "@WORK@\\functional-route-20261126\\a660-installed-inventory-payload-20261129-root38-v1.json"
+            ],
+            "timeout": 30,
+            "expected_exit": 0,
+            "stdout_contains": [
+              "STAGED_DATA_EXACT"
+            ]
+          },
+          {
+            "name": "inventory-script-pins",
+            "argv": [
+              "@PYTHON_HOME@\\python.exe",
+              "-I",
+              "-S",
+              "-B",
+              "-c",
+              "import sys,json,hashlib\nfrom pathlib import Path\npins=json.loads(sys.argv[1]);ps=Path(sys.argv[2]);assert ps.is_file()\nfor p,e in pins.items():assert hashlib.sha256(Path(p).read_bytes()).hexdigest()==e,'script mismatch '+p\nprint(json.dumps(dict(status='INSTALLED_INVENTORY_PREPARED',script_sha256=pins,powershell_executable=str(ps),powershell_sha256=hashlib.sha256(ps.read_bytes()).hexdigest(),scope='getter-only scripts prepared; not run')))",
+              "{\"@WORK@\\\\functional-route-20261126\\\\a660-installed-task-inventory-20261129-root38-v1.ps1\":\"9f52ae73014c4a0c3fa9e3c6b8e6b4e8698e51c57a47f70de04d1d547ceb0c7d\",\"@WORK@\\\\functional-route-20261126\\\\a660-installed-policy-inventory-20261129-root38-v1.py\":\"4b76aa1665757db9742febbaba267cf8faae1a28bcd816c62d5fad196617372d\"}",
+              "@WINDOWS@\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+            ],
+            "timeout": 30,
+            "expected_exit": 0,
+            "stdout_contains": [
+              "INSTALLED_INVENTORY_PREPARED"
+            ]
+          }
+        ]
+      },
+      "root_receiving": {
+        "controller_exit_code": 0,
+        "original_controller_reaped": true,
+        "controller_capture_handles_closed": true,
+        "seconds": 0.3496341999998549,
+        "receipt_sha256": "79d5a6b395a93dc4108782371b1dc51757d70ec9d6ebfbe1b0cb0fc396530ccf"
+      },
+      "controller_launch": {
+        "pid": 46652,
+        "original_controller_retained": true
+      },
+      "captures": [
+        {
+          "command_index_zero_based": 0,
+          "stream": "stdout",
+          "path": "@WORK@\\functional-route-20261126\\runs\\a660-installed-inventory-prepare-20261129-root38-v1\\head.stdout.txt",
+          "original": {
+            "bytes": 41,
+            "sha256": "e14bc478cdbde1a6e45b17cbb71a89b93fd4e81196ea52197d2d54c416aadacf"
+          },
+          "original_bytes_retained_and_verified": true,
+          "text": "1285ed13480f38726b0210dc5c53f40bbb461fc0\n"
+        },
+        {
+          "command_index_zero_based": 0,
+          "stream": "stderr",
+          "path": "@WORK@\\functional-route-20261126\\runs\\a660-installed-inventory-prepare-20261129-root38-v1\\head.stderr.txt",
+          "original": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "original_bytes_retained_and_verified": true,
+          "text": ""
+        },
+        {
+          "command_index_zero_based": 1,
+          "stream": "stdout",
+          "path": "@WORK@\\functional-route-20261126\\runs\\a660-installed-inventory-prepare-20261129-root38-v1\\inventory-script-admission.stdout.txt",
+          "original": {
+            "bytes": 155,
+            "sha256": "477b99bf1c4f013b68899b1201f0471f5c4495b18e7395b7a9279275b15cf9bf"
+          },
+          "original_bytes_retained_and_verified": true,
+          "text": "{\"status\": \"INSTALLED_INVENTORY_PREIMAGES_PASS\", \"script_count\": 2, \"payload_sha256\": \"89831465c574ce6146ae7a2b1ffd8e5831b2830f2bc4d2bf0dbbfd78f04037ef\"}\r\n"
+        },
+        {
+          "command_index_zero_based": 1,
+          "stream": "stderr",
+          "path": "@WORK@\\functional-route-20261126\\runs\\a660-installed-inventory-prepare-20261129-root38-v1\\inventory-script-admission.stderr.txt",
+          "original": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "original_bytes_retained_and_verified": true,
+          "text": ""
+        },
+        {
+          "command_index_zero_based": 2,
+          "stream": "stdout",
+          "path": "@WORK@\\functional-route-20261126\\runs\\a660-installed-inventory-prepare-20261129-root38-v1\\stage-inventory-scripts.stdout.txt",
+          "original": {
+            "bytes": 401,
+            "sha256": "bc54fbc91ad49426a2a48c465996c8320fc967bc2360b80f1e52b2c3901fc52d"
+          },
+          "original_bytes_retained_and_verified": true,
+          "text": "{\"schema\": \"reviewed-data-staging-v1\", \"files\": [{\"path\": \"a660-installed-task-inventory-20261129-root38-v1.ps1\", \"bytes\": 6341, \"sha256\": \"9f52ae73014c4a0c3fa9e3c6b8e6b4e8698e51c57a47f70de04d1d547ceb0c7d\"}, {\"path\": \"a660-installed-policy-inventory-20261129-root38-v1.py\", \"bytes\": 7346, \"sha256\": \"4b76aa1665757db9742febbaba267cf8faae1a28bcd816c62d5fad196617372d\"}], \"status\": \"STAGED_DATA_EXACT\"}\r\n"
+        },
+        {
+          "command_index_zero_based": 2,
+          "stream": "stderr",
+          "path": "@WORK@\\functional-route-20261126\\runs\\a660-installed-inventory-prepare-20261129-root38-v1\\stage-inventory-scripts.stderr.txt",
+          "original": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "original_bytes_retained_and_verified": true,
+          "text": ""
+        },
+        {
+          "command_index_zero_based": 3,
+          "stream": "stdout",
+          "path": "@WORK@\\functional-route-20261126\\runs\\a660-installed-inventory-prepare-20261129-root38-v1\\inventory-script-pins.stdout.txt",
+          "original": {
+            "bytes": 632,
+            "sha256": "49fc814d304df3e6244c439b71254985c6a2676859bb9717d4d8b86e06fdce26"
+          },
+          "original_bytes_retained_and_verified": true,
+          "text": "{\"status\": \"INSTALLED_INVENTORY_PREPARED\", \"script_sha256\": {\"@WORK@\\\\functional-route-20261126\\\\a660-installed-task-inventory-20261129-root38-v1.ps1\": \"9f52ae73014c4a0c3fa9e3c6b8e6b4e8698e51c57a47f70de04d1d547ceb0c7d\", \"@WORK@\\\\functional-route-20261126\\\\a660-installed-policy-inventory-20261129-root38-v1.py\": \"4b76aa1665757db9742febbaba267cf8faae1a28bcd816c62d5fad196617372d\"}, \"powershell_executable\": \"@WINDOWS@\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe\", \"powershell_sha256\": \"75f490d70f821afbbbb28d8ae45fa712c0ef39f73832af5ff0df284beb22a9fc\", \"scope\": \"getter-only scripts prepared; not run\"}\r\n"
+        },
+        {
+          "command_index_zero_based": 3,
+          "stream": "stderr",
+          "path": "@WORK@\\functional-route-20261126\\runs\\a660-installed-inventory-prepare-20261129-root38-v1\\inventory-script-pins.stderr.txt",
+          "original": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "original_bytes_retained_and_verified": true,
+          "text": ""
+        }
+      ],
+      "root_and_launch_representation": "Complete parsed original metadata; independent original-byte hashes are not asserted."
+    },
+    "run": {
+      "run": "@WORK@\\functional-route-20261126\\runs\\a660-installed-inventory-run-20261129-root38-v1",
+      "original_receipt": {
+        "bytes": 45165,
+        "sha256": "475e079c4a0999765df5a71c9cdfe96848e54b198cf81927086e77aec513ef38"
+      },
+      "receipt": {
+        "commands": [
+          {
+            "argv": [
+              "@GIT_HOME@\\cmd\\git.exe",
+              "rev-parse",
+              "HEAD"
+            ],
+            "cwd": "@WORK@\\a660pub29-root38-v1",
+            "stdout": "@WORK@\\functional-route-20261126\\runs\\a660-installed-inventory-run-20261129-root38-v1\\head.stdout.txt",
+            "stderr": "@WORK@\\functional-route-20261126\\runs\\a660-installed-inventory-run-20261129-root38-v1\\head.stderr.txt",
+            "captures_measured": true,
+            "command_success": true,
+            "io": {
+              "stdout": {
+                "acquired": true,
+                "worker_started": true,
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true,
+                "error": null,
+                "bytes_seen": 41,
+                "bytes_stored": 41,
+                "limit_bytes": null,
+                "limit_exceeded": false,
+                "worker_complete_monotonic": 8575.531712
+              },
+              "stderr": {
+                "acquired": true,
+                "worker_started": true,
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true,
+                "error": null,
+                "bytes_seen": 0,
+                "bytes_stored": 0,
+                "limit_bytes": null,
+                "limit_exceeded": false,
+                "worker_complete_monotonic": 8575.5317807
+              }
+            },
+            "work_seconds": 30,
+            "cleanup_seconds": 10,
+            "native_owner": {
+              "path": "@NATIVE_RELEASE@\\app\\scripts\\process_supervision\\windows_job.py",
+              "sha256": "e3986f6fae259dccc07653bd1c48e1a1796019550a978f67dbc953dc9583b788"
+            },
+            "console": {
+              "attached": true,
+              "visible": false
+            },
+            "stdin_mode": "null",
+            "before_resume_entered": true,
+            "before_resume_returned": true,
+            "before_resume_deadline_exceeded": false,
+            "phases_elapsed_seconds": {
+              "initial_save_started": 2.3999999029911123e-05,
+              "initial_save_finished": 0.00035029999889957253,
+              "launch_entered": 0.00035149999894201756,
+              "before_resume_entered": 0.004982999998901505,
+              "before_resume_returned": 0.004985300000043935,
+              "launch_returned": 0.005005499999242602,
+              "launch_exception": null,
+              "external_settle_end": 0.03183259999968868
+            },
+            "quiescence_state": "complete",
+            "original_pid": 10320,
+            "timed_out": false,
+            "work_deadline_exceeded": false,
+            "work_elapsed_seconds": 0.03170939999836264,
+            "cleanup_interval_seconds": 10.0,
+            "native": {
+              "direct_exit_code": 0,
+              "direct_reaped": true,
+              "active_zero": true,
+              "job_terminated": false,
+              "handles_closed": true,
+              "issues": []
+            },
+            "exit_code": 0,
+            "worker_join_observations": [
+              {
+                "name": "head-stdout",
+                "ident": 42748,
+                "native_id": 42748,
+                "alive_before": true,
+                "alive_after": false,
+                "stream_before": {
+                  "worker_complete": false,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": false
+                },
+                "join_attempted": true,
+                "join_attempt_count": 15,
+                "join_error_count": 0,
+                "join_timeout_seconds": 0,
+                "joined": true,
+                "entered_seconds": 0.03186979999918549,
+                "remaining_seconds": 9.999839599999177,
+                "last_entered_seconds": 0.10739409999951022,
+                "last_remaining_seconds": 9.924315299998852,
+                "returned_seconds": 0.10740449999866541,
+                "stream_after": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "worker_complete_seconds": 0.10261299999910989
+              },
+              {
+                "name": "head-stderr",
+                "ident": 37488,
+                "native_id": 37488,
+                "alive_before": true,
+                "alive_after": false,
+                "stream_before": {
+                  "worker_complete": false,
+                  "eof": false,
+                  "pipe_close_returned": false,
+                  "capture_close_returned": false
+                },
+                "join_attempted": true,
+                "join_attempt_count": 15,
+                "join_error_count": 0,
+                "join_timeout_seconds": 0,
+                "joined": true,
+                "entered_seconds": 0.03189299999939976,
+                "remaining_seconds": 9.999816399998963,
+                "last_entered_seconds": 0.10740789999908884,
+                "last_remaining_seconds": 9.924301499999274,
+                "returned_seconds": 0.10741059999963909,
+                "stream_after": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "worker_complete_seconds": 0.10268169999835663
+              }
+            ],
+            "seconds": 0.10743599999841535,
+            "cleanup_deadline_exceeded": false,
+            "original_owner_retained": true,
+            "original_readers_retained": true,
+            "original_readers_joined": true,
+            "original_input_writers_retained": true,
+            "original_input_writer_joined": false,
+            "completion_receiving": {
+              "schema": "ordinary-original-native-io-completion-v1",
+              "native": {
+                "direct_exit_code": 0,
+                "direct_reaped": true,
+                "active_zero": true,
+                "job_terminated": false,
+                "handles_closed": true,
+                "issues": []
+              },
+              "io": {
+                "stdout": {
+                  "acquired": true,
+                  "worker_started": true,
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true,
+                  "error": null,
+                  "bytes_seen": 41,
+                  "bytes_stored": 41,
+                  "limit_bytes": null,
+                  "limit_exceeded": false,
+                  "worker_complete_monotonic": 8575.531712
+                },
+                "stderr": {
+                  "acquired": true,
+                  "worker_started": true,
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true,
+                  "error": null,
+                  "bytes_seen": 0,
+                  "bytes_stored": 0,
+                  "limit_bytes": null,
+                  "limit_exceeded": false,
+                  "worker_complete_monotonic": 8575.5317807
+                }
+              },
+              "stdin_mode": "null",
+              "stdin": {},
+              "original_owner_retained": true,
+              "original_readers_joined": true,
+              "original_input_writer_joined": false,
+              "lifecycle_state": "CLOSED"
+            },
+            "stdout_sha256": "e14bc478cdbde1a6e45b17cbb71a89b93fd4e81196ea52197d2d54c416aadacf",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "argv": [
+              "@PYTHON_HOME@\\python.exe",
+              "-I",
+              "-S",
+              "-B",
+              "-c",
+              "import sys,json,hashlib,os\nfrom pathlib import Path\npins=json.loads(sys.argv[1]);\nfor p,e in pins.items():assert hashlib.sha256(Path(p).read_bytes()).hexdigest()==e,'input changed: '+p\nfor key in ('TEMP','TMP','TMPDIR','GOTMPDIR','GOCACHE','GOMODCACHE'):\n p=Path(os.environ[key]);assert str(p).casefold().startswith('@WORK@\\\\'),key+' escaped authorized workroot'\n assert not any(part.casefold() in ('r14','src14','p3') for part in p.parts),'B-held path: '+key\nprint(json.dumps(dict(status='INSTALLED_INVENTORY_INPUTS_BOUND',observed_inputs=len(pins),source_contract_head='1285ed13480f38726b0210dc5c53f40bbb461fc0',current_user_environment_not_overridden=True,scope='five fixed task getters and two policy files only')))",
+              "{\"@WORK@\\\\functional-route-20261126\\\\run_wave_commands_v2.py\":\"74ddf8a3610dc6c8f1bfcda4dbc349833bf334baf0f695999196fe5bd340b5fe\",\"@WORK@\\\\cache-continuation-20261124-owner-v3\\\\guard-custody.py\":\"56d6ccee190472cbdacd5f0ec5f7636df3487f27ec208e0776c20c12a22b72f2\",\"@WORK@\\\\functional-route-20261126\\\\stage_reviewed_data_20261128_v1.py\":\"27793a50a717597a8f83d49105653df958d95a93c28be8ae3d0a8f92f5778ced\",\"@WORK@\\\\functional-route-20261126\\\\verify_reviewed_index_20261128_v1.py\":\"988b0f50a2bd5391e6e568be1292289e3ae88f1c1a82db9c17a4368bd5ffc1bf\",\"@NATIVE_RELEASE@\\\\app\\\\scripts\\\\universal-hooks\\\\scripts\\\\check-git-push-gate.py\":\"04285948382b6e42c2a1fed826ea98fec3ca5ff98373549361da7ad363f72c7f\",\"@WORK@\\\\functional-route-20261126\\\\a660-installed-task-inventory-20261129-root38-v1.ps1\":\"9f52ae73014c4a0c3fa9e3c6b8e6b4e8698e51c57a47f70de04d1d547ceb0c7d\",\"@WORK@\\\\functional-route-20261126\\\\a660-installed-policy-inventory-20261129-root38-v1.py\":\"4b76aa1665757db9742febbaba267cf8faae1a28bcd816c62d5fad196617372d\",\"@WINDOWS@\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe\":\"75f490d70f821afbbbb28d8ae45fa712c0ef39f73832af5ff0df284beb22a9fc\"}"
+            ],
+            "cwd": "@WORK@\\a660pub29-root38-v1",
+            "stdout": "@WORK@\\functional-route-20261126\\runs\\a660-installed-inventory-run-20261129-root38-v1\\inventory-run-pins.stdout.txt",
+            "stderr": "@WORK@\\functional-route-20261126\\runs\\a660-installed-inventory-run-20261129-root38-v1\\inventory-run-pins.stderr.txt",
+            "captures_measured": true,
+            "command_success": true,
+            "io": {
+              "stdout": {
+                "acquired": true,
+                "worker_started": true,
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true,
+                "error": null,
+                "bytes_seen": 249,
+                "bytes_stored": 249,
+                "limit_bytes": null,
+                "limit_exceeded": false,
+                "worker_complete_monotonic": 8575.5834443
+              },
+              "stderr": {
+                "acquired": true,
+                "worker_started": true,
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true,
+                "error": null,
+                "bytes_seen": 0,
+                "bytes_stored": 0,
+                "limit_bytes": null,
+                "limit_exceeded": false,
+                "worker_complete_monotonic": 8575.5834036
+              }
+            },
+            "work_seconds": 30,
+            "cleanup_seconds": 10,
+            "native_owner": {
+              "path": "@NATIVE_RELEASE@\\app\\scripts\\process_supervision\\windows_job.py",
+              "sha256": "e3986f6fae259dccc07653bd1c48e1a1796019550a978f67dbc953dc9583b788"
+            },
+            "console": {
+              "attached": true,
+              "visible": false
+            },
+            "stdin_mode": "null",
+            "before_resume_entered": true,
+            "before_resume_returned": true,
+            "before_resume_deadline_exceeded": false,
+            "phases_elapsed_seconds": {
+              "initial_save_started": 2.550000135670416e-05,
+              "initial_save_finished": 0.00035170000046491623,
+              "launch_entered": 0.000352700000803452,
+              "before_resume_entered": 0.008796300000540214,
+              "before_resume_returned": 0.008797600001344108,
+              "launch_returned": 0.008813899999950081,
+              "launch_exception": null,
+              "external_settle_end": 0.04484340000090015
+            },
+            "quiescence_state": "complete",
+            "original_pid": 12856,
+            "timed_out": false,
+            "work_deadline_exceeded": false,
+            "work_elapsed_seconds": 0.044671900001048925,
+            "cleanup_interval_seconds": 10.0,
+            "native": {
+              "direct_exit_code": 0,
+              "direct_reaped": true,
+              "active_zero": true,
+              "job_terminated": false,
+              "handles_closed": true,
+              "issues": []
+            },
+            "exit_code": 0,
+            "worker_join_observations": [
+              {
+                "name": "inventory-run-pins-stdout",
+                "ident": 27400,
+                "native_id": 27400,
+                "alive_before": false,
+                "alive_after": false,
+                "stream_before": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "join_attempted": true,
+                "join_attempt_count": 1,
+                "join_error_count": 0,
+                "join_timeout_seconds": 0,
+                "joined": true,
+                "entered_seconds": 0.04488090000086231,
+                "remaining_seconds": 9.999791000000187,
+                "last_entered_seconds": 0.04488090000086231,
+                "last_remaining_seconds": 9.999791000000187,
+                "returned_seconds": 0.04488839999976335,
+                "stream_after": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "worker_complete_seconds": 0.04396980000092299
+              },
+              {
+                "name": "inventory-run-pins-stderr",
+                "ident": 50796,
+                "native_id": 50796,
+                "alive_before": false,
+                "alive_after": false,
+                "stream_before": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "join_attempted": true,
+                "join_attempt_count": 1,
+                "join_error_count": 0,
+                "join_timeout_seconds": 0,
+                "joined": true,
+                "entered_seconds": 0.04489340000145603,
+                "remaining_seconds": 9.999778499999593,
+                "last_entered_seconds": 0.04489340000145603,
+                "last_remaining_seconds": 9.999778499999593,
+                "returned_seconds": 0.04489579999972193,
+                "stream_after": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "worker_complete_seconds": 0.043929100000241306
+              }
+            ],
+            "seconds": 0.04491349999989325,
+            "cleanup_deadline_exceeded": false,
+            "original_owner_retained": true,
+            "original_readers_retained": true,
+            "original_readers_joined": true,
+            "original_input_writers_retained": true,
+            "original_input_writer_joined": false,
+            "completion_receiving": {
+              "schema": "ordinary-original-native-io-completion-v1",
+              "native": {
+                "direct_exit_code": 0,
+                "direct_reaped": true,
+                "active_zero": true,
+                "job_terminated": false,
+                "handles_closed": true,
+                "issues": []
+              },
+              "io": {
+                "stdout": {
+                  "acquired": true,
+                  "worker_started": true,
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true,
+                  "error": null,
+                  "bytes_seen": 249,
+                  "bytes_stored": 249,
+                  "limit_bytes": null,
+                  "limit_exceeded": false,
+                  "worker_complete_monotonic": 8575.5834443
+                },
+                "stderr": {
+                  "acquired": true,
+                  "worker_started": true,
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true,
+                  "error": null,
+                  "bytes_seen": 0,
+                  "bytes_stored": 0,
+                  "limit_bytes": null,
+                  "limit_exceeded": false,
+                  "worker_complete_monotonic": 8575.5834036
+                }
+              },
+              "stdin_mode": "null",
+              "stdin": {},
+              "original_owner_retained": true,
+              "original_readers_joined": true,
+              "original_input_writer_joined": false,
+              "lifecycle_state": "CLOSED"
+            },
+            "stdout_sha256": "ddfda12e5cf9f35f93677bf2ffb5af9ec2a03d579e8e908ef453a57b5902ae96",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "argv": [
+              "@WINDOWS@\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+              "-NoLogo",
+              "-NoProfile",
+              "-NonInteractive",
+              "-File",
+              "@WORK@\\functional-route-20261126\\a660-installed-task-inventory-20261129-root38-v1.ps1"
+            ],
+            "cwd": "@WORK@\\a660pub29-root38-v1",
+            "stdout": "@WORK@\\functional-route-20261126\\runs\\a660-installed-inventory-run-20261129-root38-v1\\installed-fixed-task-metadata.stdout.txt",
+            "stderr": "@WORK@\\functional-route-20261126\\runs\\a660-installed-inventory-run-20261129-root38-v1\\installed-fixed-task-metadata.stderr.txt",
+            "captures_measured": true,
+            "command_success": true,
+            "io": {
+              "stdout": {
+                "acquired": true,
+                "worker_started": true,
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true,
+                "error": null,
+                "bytes_seen": 2314,
+                "bytes_stored": 2314,
+                "limit_bytes": null,
+                "limit_exceeded": false,
+                "worker_complete_monotonic": 8575.9051999
+              },
+              "stderr": {
+                "acquired": true,
+                "worker_started": true,
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true,
+                "error": null,
+                "bytes_seen": 0,
+                "bytes_stored": 0,
+                "limit_bytes": null,
+                "limit_exceeded": false,
+                "worker_complete_monotonic": 8575.9051651
+              }
+            },
+            "work_seconds": 60,
+            "cleanup_seconds": 10,
+            "native_owner": {
+              "path": "@NATIVE_RELEASE@\\app\\scripts\\process_supervision\\windows_job.py",
+              "sha256": "e3986f6fae259dccc07653bd1c48e1a1796019550a978f67dbc953dc9583b788"
+            },
+            "console": {
+              "attached": true,
+              "visible": false
+            },
+            "stdin_mode": "null",
+            "before_resume_entered": true,
+            "before_resume_returned": true,
+            "before_resume_deadline_exceeded": false,
+            "phases_elapsed_seconds": {
+              "initial_save_started": 6.810000013501849e-05,
+              "initial_save_finished": 0.0007268999997904757,
+              "launch_entered": 0.0007280999998329207,
+              "before_resume_entered": 0.010452300000906689,
+              "before_resume_returned": 0.010454999999637948,
+              "launch_returned": 0.010475999999471242,
+              "launch_exception": null,
+              "external_settle_end": 0.321609399999943
+            },
+            "quiescence_state": "complete",
+            "original_pid": 51884,
+            "timed_out": false,
+            "work_deadline_exceeded": false,
+            "work_elapsed_seconds": 0.3215687000010803,
+            "cleanup_interval_seconds": 10.0,
+            "native": {
+              "direct_exit_code": 0,
+              "direct_reaped": true,
+              "active_zero": true,
+              "job_terminated": false,
+              "handles_closed": true,
+              "issues": []
+            },
+            "exit_code": 0,
+            "worker_join_observations": [
+              {
+                "name": "installed-fixed-task-metadata-stdout",
+                "ident": 45244,
+                "native_id": 45244,
+                "alive_before": false,
+                "alive_after": false,
+                "stream_before": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "join_attempted": true,
+                "join_attempt_count": 1,
+                "join_error_count": 0,
+                "join_timeout_seconds": 0,
+                "joined": true,
+                "entered_seconds": 0.3216351000010036,
+                "remaining_seconds": 9.999933600000077,
+                "last_entered_seconds": 0.3216351000010036,
+                "last_remaining_seconds": 9.999933600000077,
+                "returned_seconds": 0.3216408999996929,
+                "stream_after": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "worker_complete_seconds": 0.3155516000006173
+              },
+              {
+                "name": "installed-fixed-task-metadata-stderr",
+                "ident": 576,
+                "native_id": 576,
+                "alive_before": false,
+                "alive_after": false,
+                "stream_before": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "join_attempted": true,
+                "join_attempt_count": 1,
+                "join_error_count": 0,
+                "join_timeout_seconds": 0,
+                "joined": true,
+                "entered_seconds": 0.3216439000007085,
+                "remaining_seconds": 9.999924800000372,
+                "last_entered_seconds": 0.3216439000007085,
+                "last_remaining_seconds": 9.999924800000372,
+                "returned_seconds": 0.32164490000104706,
+                "stream_after": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "worker_complete_seconds": 0.3155168000012054
+              }
+            ],
+            "seconds": 0.32165600000007544,
+            "cleanup_deadline_exceeded": false,
+            "original_owner_retained": true,
+            "original_readers_retained": true,
+            "original_readers_joined": true,
+            "original_input_writers_retained": true,
+            "original_input_writer_joined": false,
+            "completion_receiving": {
+              "schema": "ordinary-original-native-io-completion-v1",
+              "native": {
+                "direct_exit_code": 0,
+                "direct_reaped": true,
+                "active_zero": true,
+                "job_terminated": false,
+                "handles_closed": true,
+                "issues": []
+              },
+              "io": {
+                "stdout": {
+                  "acquired": true,
+                  "worker_started": true,
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true,
+                  "error": null,
+                  "bytes_seen": 2314,
+                  "bytes_stored": 2314,
+                  "limit_bytes": null,
+                  "limit_exceeded": false,
+                  "worker_complete_monotonic": 8575.9051999
+                },
+                "stderr": {
+                  "acquired": true,
+                  "worker_started": true,
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true,
+                  "error": null,
+                  "bytes_seen": 0,
+                  "bytes_stored": 0,
+                  "limit_bytes": null,
+                  "limit_exceeded": false,
+                  "worker_complete_monotonic": 8575.9051651
+                }
+              },
+              "stdin_mode": "null",
+              "stdin": {},
+              "original_owner_retained": true,
+              "original_readers_joined": true,
+              "original_input_writer_joined": false,
+              "lifecycle_state": "CLOSED"
+            },
+            "stdout_sha256": "d30077d19de53a431929d3ea6962cc8a2300c9550eda040701616a195b6f3721",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "argv": [
+              "@PYTHON_HOME@\\python.exe",
+              "-I",
+              "-S",
+              "-B",
+              "@WORK@\\functional-route-20261126\\a660-installed-policy-inventory-20261129-root38-v1.py"
+            ],
+            "cwd": "@WORK@\\a660pub29-root38-v1",
+            "stdout": "@WORK@\\functional-route-20261126\\runs\\a660-installed-inventory-run-20261129-root38-v1\\installed-saved-policy-metadata.stdout.txt",
+            "stderr": "@WORK@\\functional-route-20261126\\runs\\a660-installed-inventory-run-20261129-root38-v1\\installed-saved-policy-metadata.stderr.txt",
+            "captures_measured": true,
+            "command_success": true,
+            "io": {
+              "stdout": {
+                "acquired": true,
+                "worker_started": true,
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true,
+                "error": null,
+                "bytes_seen": 1166,
+                "bytes_stored": 1166,
+                "limit_bytes": null,
+                "limit_exceeded": false,
+                "worker_complete_monotonic": 8575.9631598
+              },
+              "stderr": {
+                "acquired": true,
+                "worker_started": true,
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true,
+                "error": null,
+                "bytes_seen": 0,
+                "bytes_stored": 0,
+                "limit_bytes": null,
+                "limit_exceeded": false,
+                "worker_complete_monotonic": 8575.9631087
+              }
+            },
+            "work_seconds": 30,
+            "cleanup_seconds": 10,
+            "native_owner": {
+              "path": "@NATIVE_RELEASE@\\app\\scripts\\process_supervision\\windows_job.py",
+              "sha256": "e3986f6fae259dccc07653bd1c48e1a1796019550a978f67dbc953dc9583b788"
+            },
+            "console": {
+              "attached": true,
+              "visible": false
+            },
+            "stdin_mode": "null",
+            "before_resume_entered": true,
+            "before_resume_returned": true,
+            "before_resume_deadline_exceeded": false,
+            "phases_elapsed_seconds": {
+              "initial_save_started": 2.2700000045006163e-05,
+              "initial_save_finished": 0.0003752000011445489,
+              "launch_entered": 0.00037619999966409523,
+              "before_resume_entered": 0.006258200000957004,
+              "before_resume_returned": 0.006259499999941909,
+              "launch_returned": 0.0062723999999434454,
+              "launch_exception": null,
+              "external_settle_end": 0.04901310000059311
+            },
+            "quiescence_state": "complete",
+            "original_pid": 48364,
+            "timed_out": false,
+            "work_deadline_exceeded": false,
+            "work_elapsed_seconds": 0.04885640000065905,
+            "cleanup_interval_seconds": 10.0,
+            "native": {
+              "direct_exit_code": 0,
+              "direct_reaped": true,
+              "active_zero": true,
+              "job_terminated": false,
+              "handles_closed": true,
+              "issues": []
+            },
+            "exit_code": 0,
+            "worker_join_observations": [
+              {
+                "name": "installed-saved-policy-metadata-stdout",
+                "ident": 3992,
+                "native_id": 3992,
+                "alive_before": false,
+                "alive_after": false,
+                "stream_before": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "join_attempted": true,
+                "join_attempt_count": 1,
+                "join_error_count": 0,
+                "join_timeout_seconds": 0,
+                "joined": true,
+                "entered_seconds": 0.04904830000123184,
+                "remaining_seconds": 9.999808099999427,
+                "last_entered_seconds": 0.04904830000123184,
+                "last_remaining_seconds": 9.999808099999427,
+                "returned_seconds": 0.049055999999836786,
+                "stream_after": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "worker_complete_seconds": 0.04797340000004624
+              },
+              {
+                "name": "installed-saved-policy-metadata-stderr",
+                "ident": 42620,
+                "native_id": 42620,
+                "alive_before": false,
+                "alive_after": false,
+                "stream_before": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "join_attempted": true,
+                "join_attempt_count": 1,
+                "join_error_count": 0,
+                "join_timeout_seconds": 0,
+                "joined": true,
+                "entered_seconds": 0.04906060000030266,
+                "remaining_seconds": 9.999795800000356,
+                "last_entered_seconds": 0.04906060000030266,
+                "last_remaining_seconds": 9.999795800000356,
+                "returned_seconds": 0.04906300000038755,
+                "stream_after": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "worker_complete_seconds": 0.04792230000020936
+              }
+            ],
+            "seconds": 0.049078000000008615,
+            "cleanup_deadline_exceeded": false,
+            "original_owner_retained": true,
+            "original_readers_retained": true,
+            "original_readers_joined": true,
+            "original_input_writers_retained": true,
+            "original_input_writer_joined": false,
+            "completion_receiving": {
+              "schema": "ordinary-original-native-io-completion-v1",
+              "native": {
+                "direct_exit_code": 0,
+                "direct_reaped": true,
+                "active_zero": true,
+                "job_terminated": false,
+                "handles_closed": true,
+                "issues": []
+              },
+              "io": {
+                "stdout": {
+                  "acquired": true,
+                  "worker_started": true,
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true,
+                  "error": null,
+                  "bytes_seen": 1166,
+                  "bytes_stored": 1166,
+                  "limit_bytes": null,
+                  "limit_exceeded": false,
+                  "worker_complete_monotonic": 8575.9631598
+                },
+                "stderr": {
+                  "acquired": true,
+                  "worker_started": true,
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true,
+                  "error": null,
+                  "bytes_seen": 0,
+                  "bytes_stored": 0,
+                  "limit_bytes": null,
+                  "limit_exceeded": false,
+                  "worker_complete_monotonic": 8575.9631087
+                }
+              },
+              "stdin_mode": "null",
+              "stdin": {},
+              "original_owner_retained": true,
+              "original_readers_joined": true,
+              "original_input_writer_joined": false,
+              "lifecycle_state": "CLOSED"
+            },
+            "stdout_sha256": "a74b33ecbb019b734933197c01f7a06bbd226cdf37ae8d5b76b57b6b0e09d306",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "argv": [
+              "@GIT_HOME@\\cmd\\git.exe",
+              "status",
+              "--porcelain=v1"
+            ],
+            "cwd": "@WORK@\\a660pub29-root38-v1",
+            "stdout": "@WORK@\\functional-route-20261126\\runs\\a660-installed-inventory-run-20261129-root38-v1\\inventory-final-source-status.stdout.txt",
+            "stderr": "@WORK@\\functional-route-20261126\\runs\\a660-installed-inventory-run-20261129-root38-v1\\inventory-final-source-status.stderr.txt",
+            "captures_measured": true,
+            "command_success": true,
+            "io": {
+              "stdout": {
+                "acquired": true,
+                "worker_started": true,
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true,
+                "error": null,
+                "bytes_seen": 0,
+                "bytes_stored": 0,
+                "limit_bytes": null,
+                "limit_exceeded": false,
+                "worker_complete_monotonic": 8576.0447297
+              },
+              "stderr": {
+                "acquired": true,
+                "worker_started": true,
+                "worker_complete": true,
+                "eof": true,
+                "pipe_close_returned": true,
+                "capture_close_returned": true,
+                "error": null,
+                "bytes_seen": 0,
+                "bytes_stored": 0,
+                "limit_bytes": null,
+                "limit_exceeded": false,
+                "worker_complete_monotonic": 8576.0446784
+              }
+            },
+            "work_seconds": 30,
+            "cleanup_seconds": 10,
+            "native_owner": {
+              "path": "@NATIVE_RELEASE@\\app\\scripts\\process_supervision\\windows_job.py",
+              "sha256": "e3986f6fae259dccc07653bd1c48e1a1796019550a978f67dbc953dc9583b788"
+            },
+            "console": {
+              "attached": true,
+              "visible": false
+            },
+            "stdin_mode": "null",
+            "before_resume_entered": true,
+            "before_resume_returned": true,
+            "before_resume_deadline_exceeded": false,
+            "phases_elapsed_seconds": {
+              "initial_save_started": 4.149999949731864e-05,
+              "initial_save_finished": 0.00061939999977767,
+              "launch_entered": 0.000620699998762575,
+              "before_resume_entered": 0.005510999999387423,
+              "before_resume_returned": 0.005512599998837686,
+              "launch_returned": 0.005534300000363146,
+              "launch_exception": null,
+              "external_settle_end": 0.0751124999987951
+            },
+            "quiescence_state": "complete",
+            "original_pid": 16540,
+            "timed_out": false,
+            "work_deadline_exceeded": false,
+            "work_elapsed_seconds": 0.07495729999936884,
+            "cleanup_interval_seconds": 10.0,
+            "native": {
+              "direct_exit_code": 0,
+              "direct_reaped": true,
+              "active_zero": true,
+              "job_terminated": false,
+              "handles_closed": true,
+              "issues": []
+            },
+            "exit_code": 0,
+            "worker_join_observations": [
+              {
+                "name": "inventory-final-source-status-stdout",
+                "ident": 48572,
+                "native_id": 48572,
+                "alive_before": false,
+                "alive_after": false,
+                "stream_before": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "join_attempted": true,
+                "join_attempt_count": 1,
+                "join_error_count": 0,
+                "join_timeout_seconds": 0,
+                "joined": true,
+                "entered_seconds": 0.07514909999918018,
+                "remaining_seconds": 9.999808200000189,
+                "last_entered_seconds": 0.07514909999918018,
+                "last_remaining_seconds": 9.999808200000189,
+                "returned_seconds": 0.07515719999901194,
+                "stream_after": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "worker_complete_seconds": 0.07450499999868043
+              },
+              {
+                "name": "inventory-final-source-status-stderr",
+                "ident": 16452,
+                "native_id": 16452,
+                "alive_before": false,
+                "alive_after": false,
+                "stream_before": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "join_attempted": true,
+                "join_attempt_count": 1,
+                "join_error_count": 0,
+                "join_timeout_seconds": 0,
+                "joined": true,
+                "entered_seconds": 0.0751615999997739,
+                "remaining_seconds": 9.999795699999595,
+                "last_entered_seconds": 0.0751615999997739,
+                "last_remaining_seconds": 9.999795699999595,
+                "returned_seconds": 0.07516399999985879,
+                "stream_after": {
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true
+                },
+                "worker_complete_seconds": 0.07445369999913964
+              }
+            ],
+            "seconds": 0.07517929999994521,
+            "cleanup_deadline_exceeded": false,
+            "original_owner_retained": true,
+            "original_readers_retained": true,
+            "original_readers_joined": true,
+            "original_input_writers_retained": true,
+            "original_input_writer_joined": false,
+            "completion_receiving": {
+              "schema": "ordinary-original-native-io-completion-v1",
+              "native": {
+                "direct_exit_code": 0,
+                "direct_reaped": true,
+                "active_zero": true,
+                "job_terminated": false,
+                "handles_closed": true,
+                "issues": []
+              },
+              "io": {
+                "stdout": {
+                  "acquired": true,
+                  "worker_started": true,
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true,
+                  "error": null,
+                  "bytes_seen": 0,
+                  "bytes_stored": 0,
+                  "limit_bytes": null,
+                  "limit_exceeded": false,
+                  "worker_complete_monotonic": 8576.0447297
+                },
+                "stderr": {
+                  "acquired": true,
+                  "worker_started": true,
+                  "worker_complete": true,
+                  "eof": true,
+                  "pipe_close_returned": true,
+                  "capture_close_returned": true,
+                  "error": null,
+                  "bytes_seen": 0,
+                  "bytes_stored": 0,
+                  "limit_bytes": null,
+                  "limit_exceeded": false,
+                  "worker_complete_monotonic": 8576.0446784
+                }
+              },
+              "stdin_mode": "null",
+              "stdin": {},
+              "original_owner_retained": true,
+              "original_readers_joined": true,
+              "original_input_writer_joined": false,
+              "lifecycle_state": "CLOSED"
+            },
+            "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ],
+        "guard_sha256": "56d6ccee190472cbdacd5f0ec5f7636df3487f27ec208e0776c20c12a22b72f2",
+        "config_sha256": "bc934436908e0883f89b0bac35567c4e3e83520ce73676bcdbf50e402bb758cf",
+        "expected_head": "1285ed13480f38726b0210dc5c53f40bbb461fc0",
+        "source": "@WORK@\\a660pub29-root38-v1",
+        "status": "PASS",
+        "command_quiescence": {
+          "complete": true,
+          "commands": [
+            {
+              "name": "head",
+              "state": "complete",
+              "reason": "",
+              "direct_exit_known": true
+            },
+            {
+              "name": "inventory-run-pins",
+              "state": "complete",
+              "reason": "",
+              "direct_exit_known": true
+            },
+            {
+              "name": "installed-fixed-task-metadata",
+              "state": "complete",
+              "reason": "",
+              "direct_exit_known": true
+            },
+            {
+              "name": "installed-saved-policy-metadata",
+              "state": "complete",
+              "reason": "",
+              "direct_exit_known": true
+            },
+            {
+              "name": "inventory-final-source-status",
+              "state": "complete",
+              "reason": "",
+              "direct_exit_known": true
+            }
+          ]
+        },
+        "step_inputs": [
+          {
+            "name": "inventory-run-pins",
+            "files": {
+              "@WORK@\\functional-route-20261126\\run_wave_commands_v2.py": "74ddf8a3610dc6c8f1bfcda4dbc349833bf334baf0f695999196fe5bd340b5fe",
+              "@WORK@\\cache-continuation-20261124-owner-v3\\guard-custody.py": "56d6ccee190472cbdacd5f0ec5f7636df3487f27ec208e0776c20c12a22b72f2",
+              "@WORK@\\functional-route-20261126\\stage_reviewed_data_20261128_v1.py": "27793a50a717597a8f83d49105653df958d95a93c28be8ae3d0a8f92f5778ced",
+              "@WORK@\\functional-route-20261126\\verify_reviewed_index_20261128_v1.py": "988b0f50a2bd5391e6e568be1292289e3ae88f1c1a82db9c17a4368bd5ffc1bf",
+              "@NATIVE_RELEASE@\\app\\scripts\\universal-hooks\\scripts\\check-git-push-gate.py": "04285948382b6e42c2a1fed826ea98fec3ca5ff98373549361da7ad363f72c7f",
+              "@WORK@\\functional-route-20261126\\a660-installed-task-inventory-20261129-root38-v1.ps1": "9f52ae73014c4a0c3fa9e3c6b8e6b4e8698e51c57a47f70de04d1d547ceb0c7d",
+              "@WORK@\\functional-route-20261126\\a660-installed-policy-inventory-20261129-root38-v1.py": "4b76aa1665757db9742febbaba267cf8faae1a28bcd816c62d5fad196617372d",
+              "@WINDOWS@\\System32\\WindowsPowerShell\\v1.0\\powershell.exe": "75f490d70f821afbbbb28d8ae45fa712c0ef39f73832af5ff0df284beb22a9fc"
+            }
+          },
+          {
+            "name": "installed-fixed-task-metadata",
+            "files": {
+              "@WORK@\\functional-route-20261126\\run_wave_commands_v2.py": "74ddf8a3610dc6c8f1bfcda4dbc349833bf334baf0f695999196fe5bd340b5fe",
+              "@WORK@\\cache-continuation-20261124-owner-v3\\guard-custody.py": "56d6ccee190472cbdacd5f0ec5f7636df3487f27ec208e0776c20c12a22b72f2",
+              "@WORK@\\functional-route-20261126\\stage_reviewed_data_20261128_v1.py": "27793a50a717597a8f83d49105653df958d95a93c28be8ae3d0a8f92f5778ced",
+              "@WORK@\\functional-route-20261126\\verify_reviewed_index_20261128_v1.py": "988b0f50a2bd5391e6e568be1292289e3ae88f1c1a82db9c17a4368bd5ffc1bf",
+              "@NATIVE_RELEASE@\\app\\scripts\\universal-hooks\\scripts\\check-git-push-gate.py": "04285948382b6e42c2a1fed826ea98fec3ca5ff98373549361da7ad363f72c7f",
+              "@WORK@\\functional-route-20261126\\a660-installed-task-inventory-20261129-root38-v1.ps1": "9f52ae73014c4a0c3fa9e3c6b8e6b4e8698e51c57a47f70de04d1d547ceb0c7d",
+              "@WORK@\\functional-route-20261126\\a660-installed-policy-inventory-20261129-root38-v1.py": "4b76aa1665757db9742febbaba267cf8faae1a28bcd816c62d5fad196617372d",
+              "@WINDOWS@\\System32\\WindowsPowerShell\\v1.0\\powershell.exe": "75f490d70f821afbbbb28d8ae45fa712c0ef39f73832af5ff0df284beb22a9fc"
+            }
+          },
+          {
+            "name": "installed-saved-policy-metadata",
+            "files": {
+              "@WORK@\\functional-route-20261126\\run_wave_commands_v2.py": "74ddf8a3610dc6c8f1bfcda4dbc349833bf334baf0f695999196fe5bd340b5fe",
+              "@WORK@\\cache-continuation-20261124-owner-v3\\guard-custody.py": "56d6ccee190472cbdacd5f0ec5f7636df3487f27ec208e0776c20c12a22b72f2",
+              "@WORK@\\functional-route-20261126\\stage_reviewed_data_20261128_v1.py": "27793a50a717597a8f83d49105653df958d95a93c28be8ae3d0a8f92f5778ced",
+              "@WORK@\\functional-route-20261126\\verify_reviewed_index_20261128_v1.py": "988b0f50a2bd5391e6e568be1292289e3ae88f1c1a82db9c17a4368bd5ffc1bf",
+              "@NATIVE_RELEASE@\\app\\scripts\\universal-hooks\\scripts\\check-git-push-gate.py": "04285948382b6e42c2a1fed826ea98fec3ca5ff98373549361da7ad363f72c7f",
+              "@WORK@\\functional-route-20261126\\a660-installed-task-inventory-20261129-root38-v1.ps1": "9f52ae73014c4a0c3fa9e3c6b8e6b4e8698e51c57a47f70de04d1d547ceb0c7d",
+              "@WORK@\\functional-route-20261126\\a660-installed-policy-inventory-20261129-root38-v1.py": "4b76aa1665757db9742febbaba267cf8faae1a28bcd816c62d5fad196617372d",
+              "@WINDOWS@\\System32\\WindowsPowerShell\\v1.0\\powershell.exe": "75f490d70f821afbbbb28d8ae45fa712c0ef39f73832af5ff0df284beb22a9fc"
+            }
+          },
+          {
+            "name": "inventory-final-source-status",
+            "files": {
+              "@WORK@\\functional-route-20261126\\run_wave_commands_v2.py": "74ddf8a3610dc6c8f1bfcda4dbc349833bf334baf0f695999196fe5bd340b5fe",
+              "@WORK@\\cache-continuation-20261124-owner-v3\\guard-custody.py": "56d6ccee190472cbdacd5f0ec5f7636df3487f27ec208e0776c20c12a22b72f2",
+              "@WORK@\\functional-route-20261126\\stage_reviewed_data_20261128_v1.py": "27793a50a717597a8f83d49105653df958d95a93c28be8ae3d0a8f92f5778ced",
+              "@WORK@\\functional-route-20261126\\verify_reviewed_index_20261128_v1.py": "988b0f50a2bd5391e6e568be1292289e3ae88f1c1a82db9c17a4368bd5ffc1bf",
+              "@NATIVE_RELEASE@\\app\\scripts\\universal-hooks\\scripts\\check-git-push-gate.py": "04285948382b6e42c2a1fed826ea98fec3ca5ff98373549361da7ad363f72c7f",
+              "@WORK@\\functional-route-20261126\\a660-installed-task-inventory-20261129-root38-v1.ps1": "9f52ae73014c4a0c3fa9e3c6b8e6b4e8698e51c57a47f70de04d1d547ceb0c7d",
+              "@WORK@\\functional-route-20261126\\a660-installed-policy-inventory-20261129-root38-v1.py": "4b76aa1665757db9742febbaba267cf8faae1a28bcd816c62d5fad196617372d",
+              "@WINDOWS@\\System32\\WindowsPowerShell\\v1.0\\powershell.exe": "75f490d70f821afbbbb28d8ae45fa712c0ef39f73832af5ff0df284beb22a9fc"
+            }
+          }
+        ],
+        "steps_received": [
+          "inventory-run-pins",
+          "installed-fixed-task-metadata",
+          "installed-saved-policy-metadata",
+          "inventory-final-source-status"
+        ]
+      },
+      "original_config": {
+        "bytes": 4647,
+        "sha256": "bc934436908e0883f89b0bac35567c4e3e83520ce73676bcdbf50e402bb758cf"
+      },
+      "config": {
+        "source": "@WORK@\\a660pub29-root38-v1",
+        "head": "1285ed13480f38726b0210dc5c53f40bbb461fc0",
+        "run": "runs/a660-installed-inventory-run-20261129-root38-v1",
+        "environment": {
+          "GIT_TERMINAL_PROMPT": "0",
+          "GOMODCACHE": "@WORK@\\functional-route-20261126\\a660-liveness-deps-20261128-v1"
+        },
+        "observed_files": [
+          "@WORK@\\functional-route-20261126\\run_wave_commands_v2.py",
+          "@WORK@\\cache-continuation-20261124-owner-v3\\guard-custody.py",
+          "@WORK@\\functional-route-20261126\\stage_reviewed_data_20261128_v1.py",
+          "@WORK@\\functional-route-20261126\\verify_reviewed_index_20261128_v1.py",
+          "@NATIVE_RELEASE@\\app\\scripts\\universal-hooks\\scripts\\check-git-push-gate.py",
+          "@WORK@\\functional-route-20261126\\a660-installed-task-inventory-20261129-root38-v1.ps1",
+          "@WORK@\\functional-route-20261126\\a660-installed-policy-inventory-20261129-root38-v1.py",
+          "@WINDOWS@\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+        ],
+        "steps": [
+          {
+            "name": "inventory-run-pins",
+            "argv": [
+              "@PYTHON_HOME@\\python.exe",
+              "-I",
+              "-S",
+              "-B",
+              "-c",
+              "import sys,json,hashlib,os\nfrom pathlib import Path\npins=json.loads(sys.argv[1]);\nfor p,e in pins.items():assert hashlib.sha256(Path(p).read_bytes()).hexdigest()==e,'input changed: '+p\nfor key in ('TEMP','TMP','TMPDIR','GOTMPDIR','GOCACHE','GOMODCACHE'):\n p=Path(os.environ[key]);assert str(p).casefold().startswith('@WORK@\\\\'),key+' escaped authorized workroot'\n assert not any(part.casefold() in ('r14','src14','p3') for part in p.parts),'B-held path: '+key\nprint(json.dumps(dict(status='INSTALLED_INVENTORY_INPUTS_BOUND',observed_inputs=len(pins),source_contract_head='1285ed13480f38726b0210dc5c53f40bbb461fc0',current_user_environment_not_overridden=True,scope='five fixed task getters and two policy files only')))",
+              "{\"@WORK@\\\\functional-route-20261126\\\\run_wave_commands_v2.py\":\"74ddf8a3610dc6c8f1bfcda4dbc349833bf334baf0f695999196fe5bd340b5fe\",\"@WORK@\\\\cache-continuation-20261124-owner-v3\\\\guard-custody.py\":\"56d6ccee190472cbdacd5f0ec5f7636df3487f27ec208e0776c20c12a22b72f2\",\"@WORK@\\\\functional-route-20261126\\\\stage_reviewed_data_20261128_v1.py\":\"27793a50a717597a8f83d49105653df958d95a93c28be8ae3d0a8f92f5778ced\",\"@WORK@\\\\functional-route-20261126\\\\verify_reviewed_index_20261128_v1.py\":\"988b0f50a2bd5391e6e568be1292289e3ae88f1c1a82db9c17a4368bd5ffc1bf\",\"@NATIVE_RELEASE@\\\\app\\\\scripts\\\\universal-hooks\\\\scripts\\\\check-git-push-gate.py\":\"04285948382b6e42c2a1fed826ea98fec3ca5ff98373549361da7ad363f72c7f\",\"@WORK@\\\\functional-route-20261126\\\\a660-installed-task-inventory-20261129-root38-v1.ps1\":\"9f52ae73014c4a0c3fa9e3c6b8e6b4e8698e51c57a47f70de04d1d547ceb0c7d\",\"@WORK@\\\\functional-route-20261126\\\\a660-installed-policy-inventory-20261129-root38-v1.py\":\"4b76aa1665757db9742febbaba267cf8faae1a28bcd816c62d5fad196617372d\",\"@WINDOWS@\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe\":\"75f490d70f821afbbbb28d8ae45fa712c0ef39f73832af5ff0df284beb22a9fc\"}"
+            ],
+            "timeout": 30,
+            "expected_exit": 0,
+            "stdout_contains": [
+              "INSTALLED_INVENTORY_INPUTS_BOUND"
+            ]
+          },
+          {
+            "name": "installed-fixed-task-metadata",
+            "argv": [
+              "@WINDOWS@\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+              "-NoLogo",
+              "-NoProfile",
+              "-NonInteractive",
+              "-File",
+              "@WORK@\\functional-route-20261126\\a660-installed-task-inventory-20261129-root38-v1.ps1"
+            ],
+            "timeout": 60,
+            "expected_exit": 0,
+            "stdout_contains": [
+              "a-installed-task-role-observation-v1"
+            ]
+          },
+          {
+            "name": "installed-saved-policy-metadata",
+            "argv": [
+              "@PYTHON_HOME@\\python.exe",
+              "-I",
+              "-S",
+              "-B",
+              "@WORK@\\functional-route-20261126\\a660-installed-policy-inventory-20261129-root38-v1.py"
+            ],
+            "timeout": 30,
+            "expected_exit": 0,
+            "stdout_contains": [
+              "a-installed-saved-policy-observation-v1"
+            ]
+          },
+          {
+            "name": "inventory-final-source-status",
+            "argv": [
+              "git",
+              "status",
+              "--porcelain=v1"
+            ],
+            "timeout": 30,
+            "expected_exit": 0
+          }
+        ]
+      },
+      "root_receiving": {
+        "controller_exit_code": 0,
+        "original_controller_reaped": true,
+        "controller_capture_handles_closed": true,
+        "seconds": 0.7351295000007667,
+        "receipt_sha256": "475e079c4a0999765df5a71c9cdfe96848e54b198cf81927086e77aec513ef38"
+      },
+      "controller_launch": {
+        "pid": 39716,
+        "original_controller_retained": true
+      },
+      "captures": [
+        {
+          "command_index_zero_based": 0,
+          "stream": "stdout",
+          "path": "@WORK@\\functional-route-20261126\\runs\\a660-installed-inventory-run-20261129-root38-v1\\head.stdout.txt",
+          "original": {
+            "bytes": 41,
+            "sha256": "e14bc478cdbde1a6e45b17cbb71a89b93fd4e81196ea52197d2d54c416aadacf"
+          },
+          "original_bytes_retained_and_verified": true,
+          "text": "1285ed13480f38726b0210dc5c53f40bbb461fc0\n"
+        },
+        {
+          "command_index_zero_based": 0,
+          "stream": "stderr",
+          "path": "@WORK@\\functional-route-20261126\\runs\\a660-installed-inventory-run-20261129-root38-v1\\head.stderr.txt",
+          "original": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "original_bytes_retained_and_verified": true,
+          "text": ""
+        },
+        {
+          "command_index_zero_based": 1,
+          "stream": "stdout",
+          "path": "@WORK@\\functional-route-20261126\\runs\\a660-installed-inventory-run-20261129-root38-v1\\inventory-run-pins.stdout.txt",
+          "original": {
+            "bytes": 249,
+            "sha256": "ddfda12e5cf9f35f93677bf2ffb5af9ec2a03d579e8e908ef453a57b5902ae96"
+          },
+          "original_bytes_retained_and_verified": true,
+          "text": "{\"status\": \"INSTALLED_INVENTORY_INPUTS_BOUND\", \"observed_inputs\": 8, \"source_contract_head\": \"1285ed13480f38726b0210dc5c53f40bbb461fc0\", \"current_user_environment_not_overridden\": true, \"scope\": \"five fixed task getters and two policy files only\"}\r\n"
+        },
+        {
+          "command_index_zero_based": 1,
+          "stream": "stderr",
+          "path": "@WORK@\\functional-route-20261126\\runs\\a660-installed-inventory-run-20261129-root38-v1\\inventory-run-pins.stderr.txt",
+          "original": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "original_bytes_retained_and_verified": true,
+          "text": ""
+        },
+        {
+          "command_index_zero_based": 2,
+          "stream": "stdout",
+          "path": "@WORK@\\functional-route-20261126\\runs\\a660-installed-inventory-run-20261129-root38-v1\\installed-fixed-task-metadata.stdout.txt",
+          "original": {
+            "bytes": 2314,
+            "sha256": "d30077d19de53a431929d3ea6962cc8a2300c9550eda040701616a195b6f3721"
+          },
+          "original_bytes_retained_and_verified": true,
+          "text": "{\"schema\":\"a-installed-task-role-observation-v1\",\"requested_fixed_names\":5,\"current_user_sid\":\"@CURRENT_USER_SID@\",\"rows\":[{\"role\":\"autostart\",\"name\":\"\\\\mcp-local-hub-supervisor\",\"observation\":\"absent\",\"hresult_codes\":[\"0x80070002\"]},{\"role\":\"liveness\",\"name\":\"\\\\mcp-local-hub-liveness\",\"observation\":\"present\",\"runtime_state_code\":3,\"runtime_state\":\"Ready\",\"task_enabled\":true,\"settings_enabled_xml\":null,\"principals\":[{\"user_id\":\"@CURRENT_USER_SID@\",\"group_id\":null,\"logon_type\":\"InteractiveToken\"}],\"actions\":[{\"kind\":\"Exec\",\"command\":\"@INSTALLED_PRODUCT_BINARY@\",\"working_directory\":\"@INSTALLED_WORKING_DIRECTORY@\",\"observed_command_role\":\"supervise\",\"strict_mode_argument\":false,\"ensure_alive_argument\":true,\"no_browser_argument\":false,\"literal_command_under_work_area\":false}],\"triggers\":[{\"kind\":\"CalendarTrigger\",\"start_boundary\":\"2026-06-10T00:00:00\",\"enabled_xml\":null},{\"kind\":\"LogonTrigger\",\"start_boundary\":null,\"enabled_xml\":null}]},{\"role\":\"legacy-watchdog\",\"name\":\"\\\\mcp-local-hub-watchdog\",\"observation\":\"absent\",\"hresult_codes\":[\"0x80070002\"]},{\"role\":\"hub-weekly-refresh\",\"name\":\"\\\\mcp-local-hub-weekly-refresh\",\"observation\":\"absent\",\"hresult_codes\":[\"0x80070002\"]},{\"role\":\"workspace-weekly-refresh\",\"name\":\"\\\\mcp-local-hub-workspace-weekly-refresh\",\"observation\":\"present\",\"runtime_state_code\":3,\"runtime_state\":\"Ready\",\"task_enabled\":true,\"settings_enabled_xml\":null,\"principals\":[{\"user_id\":\"@CURRENT_USER_SID@\",\"group_id\":null,\"logon_type\":\"InteractiveToken\"}],\"actions\":[{\"kind\":\"Exec\",\"command\":\"@INSTALLED_PRODUCT_BINARY@\",\"working_directory\":\"@INSTALLED_WORKING_DIRECTORY@\",\"observed_command_role\":\"unrecognized\",\"strict_mode_argument\":false,\"ensure_alive_argument\":false,\"no_browser_argument\":false,\"literal_command_under_work_area\":false}],\"triggers\":[{\"kind\":\"CalendarTrigger\",\"start_boundary\":\"2026-01-04T03:00:00\",\"enabled_xml\":null}]}],\"scope\":\"Five exact root-folder getters only. No task mutation, process action, service change, or filesystem scan.\",\"representation\":\"Selected metadata only. Null XML values mean the element was absent; no effective-default or ownership inference. Action arguments are not dumped or executed.\"}\r\n"
+        },
+        {
+          "command_index_zero_based": 2,
+          "stream": "stderr",
+          "path": "@WORK@\\functional-route-20261126\\runs\\a660-installed-inventory-run-20261129-root38-v1\\installed-fixed-task-metadata.stderr.txt",
+          "original": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "original_bytes_retained_and_verified": true,
+          "text": ""
+        },
+        {
+          "command_index_zero_based": 3,
+          "stream": "stdout",
+          "path": "@WORK@\\functional-route-20261126\\runs\\a660-installed-inventory-run-20261129-root38-v1\\installed-saved-policy-metadata.stdout.txt",
+          "original": {
+            "bytes": 1166,
+            "sha256": "a74b33ecbb019b734933197c01f7a06bbd226cdf37ae8d5b76b57b6b0e09d306"
+          },
+          "original_bytes_retained_and_verified": true,
+          "text": "{\"schema\":\"a-installed-saved-policy-observation-v1\",\"settings_resolution\":\"LOCALAPPDATA\",\"settings\":{\"path\":\"@USER_STATE_ROOT@\\\\gui-preferences.yaml\",\"observation\":\"present\",\"bytes\":508,\"fields\":{\"gui.autorun_enabled\":{\"present\":true,\"value\":false,\"interpretation\":\"explicit\"},\"gui.run_desired\":{\"present\":true,\"value\":\"stopped\",\"absent_default\":null},\"parser_scope\":\"Simple flat map only; no full production YAML validation or locking admission is claimed.\"}},\"scope\":\"Two exact files, read only, no lockfile/state creation and no recursive scan. This process environment is observed; a running Product environment is not inferred.\",\"production_state_resolution\":\"SHGetKnownFolderPath(FOLDERID_LocalAppData), flags=0\",\"intent\":{\"path\":\"@USER_STATE_ROOT@\\\\supervisor-intent.json\",\"observation\":\"present\",\"bytes\":29172,\"fields\":{\"strict_mode\":{\"present\":true,\"value\":false},\"owner_mode\":{\"present\":true,\"value\":\"gui\",\"absent_or_empty_default\":null},\"scope\":\"Only these top-level fields; no daemons, environment, commands, tokens, or payload are printed.\"}},\"settings_and_intent_directory_paths_equal\":true}\n"
+        },
+        {
+          "command_index_zero_based": 3,
+          "stream": "stderr",
+          "path": "@WORK@\\functional-route-20261126\\runs\\a660-installed-inventory-run-20261129-root38-v1\\installed-saved-policy-metadata.stderr.txt",
+          "original": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "original_bytes_retained_and_verified": true,
+          "text": ""
+        },
+        {
+          "command_index_zero_based": 4,
+          "stream": "stdout",
+          "path": "@WORK@\\functional-route-20261126\\runs\\a660-installed-inventory-run-20261129-root38-v1\\inventory-final-source-status.stdout.txt",
+          "original": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "original_bytes_retained_and_verified": true,
+          "text": ""
+        },
+        {
+          "command_index_zero_based": 4,
+          "stream": "stderr",
+          "path": "@WORK@\\functional-route-20261126\\runs\\a660-installed-inventory-run-20261129-root38-v1\\inventory-final-source-status.stderr.txt",
+          "original": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "original_bytes_retained_and_verified": true,
+          "text": ""
+        }
+      ],
+      "root_and_launch_representation": "Complete parsed original metadata; independent original-byte hashes are not asserted."
+    }
+  },
+  "observations": {
+    "tasks": {
+      "schema": "a-installed-task-role-observation-v1",
+      "requested_fixed_names": 5,
+      "current_user_sid": "@CURRENT_USER_SID@",
+      "rows": [
+        {
+          "role": "autostart",
+          "name": "\\mcp-local-hub-supervisor",
+          "observation": "absent",
+          "hresult_codes": [
+            "0x80070002"
+          ]
+        },
+        {
+          "role": "liveness",
+          "name": "\\mcp-local-hub-liveness",
+          "observation": "present",
+          "runtime_state_code": 3,
+          "runtime_state": "Ready",
+          "task_enabled": true,
+          "settings_enabled_xml": null,
+          "principals": [
+            {
+              "user_id": "@CURRENT_USER_SID@",
+              "group_id": null,
+              "logon_type": "InteractiveToken"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "Exec",
+              "command": "@INSTALLED_PRODUCT_BINARY@",
+              "working_directory": "@INSTALLED_WORKING_DIRECTORY@",
+              "observed_command_role": "supervise",
+              "strict_mode_argument": false,
+              "ensure_alive_argument": true,
+              "no_browser_argument": false,
+              "literal_command_under_work_area": false
+            }
+          ],
+          "triggers": [
+            {
+              "kind": "CalendarTrigger",
+              "start_boundary": "2026-06-10T00:00:00",
+              "enabled_xml": null
+            },
+            {
+              "kind": "LogonTrigger",
+              "start_boundary": null,
+              "enabled_xml": null
+            }
+          ]
+        },
+        {
+          "role": "legacy-watchdog",
+          "name": "\\mcp-local-hub-watchdog",
+          "observation": "absent",
+          "hresult_codes": [
+            "0x80070002"
+          ]
+        },
+        {
+          "role": "hub-weekly-refresh",
+          "name": "\\mcp-local-hub-weekly-refresh",
+          "observation": "absent",
+          "hresult_codes": [
+            "0x80070002"
+          ]
+        },
+        {
+          "role": "workspace-weekly-refresh",
+          "name": "\\mcp-local-hub-workspace-weekly-refresh",
+          "observation": "present",
+          "runtime_state_code": 3,
+          "runtime_state": "Ready",
+          "task_enabled": true,
+          "settings_enabled_xml": null,
+          "principals": [
+            {
+              "user_id": "@CURRENT_USER_SID@",
+              "group_id": null,
+              "logon_type": "InteractiveToken"
+            }
+          ],
+          "actions": [
+            {
+              "kind": "Exec",
+              "command": "@INSTALLED_PRODUCT_BINARY@",
+              "working_directory": "@INSTALLED_WORKING_DIRECTORY@",
+              "observed_command_role": "unrecognized",
+              "strict_mode_argument": false,
+              "ensure_alive_argument": false,
+              "no_browser_argument": false,
+              "literal_command_under_work_area": false
+            }
+          ],
+          "triggers": [
+            {
+              "kind": "CalendarTrigger",
+              "start_boundary": "2026-01-04T03:00:00",
+              "enabled_xml": null
+            }
+          ]
+        }
+      ],
+      "scope": "Five exact root-folder getters only. No task mutation, process action, service change, or filesystem scan.",
+      "representation": "Selected metadata only. Null XML values mean the element was absent; no effective-default or ownership inference. Action arguments are not dumped or executed."
+    },
+    "saved_policy": {
+      "schema": "a-installed-saved-policy-observation-v1",
+      "settings_resolution": "LOCALAPPDATA",
+      "settings": {
+        "path": "@USER_STATE_ROOT@\\gui-preferences.yaml",
+        "observation": "present",
+        "bytes": 508,
+        "fields": {
+          "gui.autorun_enabled": {
+            "present": true,
+            "value": false,
+            "interpretation": "explicit"
+          },
+          "gui.run_desired": {
+            "present": true,
+            "value": "stopped",
+            "absent_default": null
+          },
+          "parser_scope": "Simple flat map only; no full production YAML validation or locking admission is claimed."
+        }
+      },
+      "scope": "Two exact files, read only, no lockfile/state creation and no recursive scan. This process environment is observed; a running Product environment is not inferred.",
+      "production_state_resolution": "SHGetKnownFolderPath(FOLDERID_LocalAppData), flags=0",
+      "intent": {
+        "path": "@USER_STATE_ROOT@\\supervisor-intent.json",
+        "observation": "present",
+        "bytes": 29172,
+        "fields": {
+          "strict_mode": {
+            "present": true,
+            "value": false
+          },
+          "owner_mode": {
+            "present": true,
+            "value": "gui",
+            "absent_or_empty_default": null
+          },
+          "scope": "Only these top-level fields; no daemons, environment, commands, tokens, or payload are printed."
+        }
+      },
+      "settings_and_intent_directory_paths_equal": true
+    }
+  },
+  "totals": {
+    "commands": 9,
+    "streams": 18,
+    "controllers": 2,
+    "all_original_resources_closed": true
+  },
+  "observed_input_scope": {
+    "prepare_count": 6,
+    "run_count": 8,
+    "maps_equal_within_each_campaign": true,
+    "limit": "Observed pins are not a complete transitive input closure. The installed Product executable was neither read, hashed, nor executed."
+  },
+  "source_working_status": "Empty exact git status --porcelain=v1 stdout after the getters.",
+  "representation": "Original receipt/config hashes and capture hashes identify unprojected original bytes. Full parsed records and full recovered capture text are retained here. Publication applies explicitly declared named-role substitutions; its file hashes are separate.",
+  "limits": [
+    "Task principal and action references are metadata, not ownership, DACL, authorization, generation, exclusivity, or executable-identity proof.",
+    "Null XML fields preserve element absence; they do not establish effective default values.",
+    "Argument booleans show recognized token presence only, not full argv or effective strict-mode validation.",
+    "Saved fields use bounded observation parsers, not complete production schema validation or successful persistence acceptance.",
+    "No Product process/task was started, stopped, registered, changed, or removed by this inventory.",
+    "Prepared restoration proposals, pair failures, Settings and native OFF results retain their separate scopes."
+  ],
+  "receiver_execution": "Local data processing only; no native command, Go test, remote mutation, or new installed observation.",
+  "received_inputs": {
+    "readbacks": {
+      "bytes": 220201,
+      "sha256": "b8e27018537cc6c6b95596f575dee9c0726e5d96f20cd365480df33c9a517e06"
+    },
+    "execution_spec": {
+      "bytes": 2647,
+      "sha256": "64df1a5805b86d248b08b8a8f47e8a4ba7cd2500d4fc1893d7981e6195aff75d"
+    },
+    "source_bindings": {
+      "bytes": 5218,
+      "sha256": "726ba7d9f62b61ef53463e95a94f9bc5afd834fed4720880daf409fc1654d32a"
+    },
+    "task_script": {
+      "bytes": 6341,
+      "sha256": "9f52ae73014c4a0c3fa9e3c6b8e6b4e8698e51c57a47f70de04d1d547ceb0c7d"
+    },
+    "policy_script": {
+      "bytes": 7346,
+      "sha256": "4b76aa1665757db9742febbaba267cf8faae1a28bcd816c62d5fad196617372d"
+    }
+  }
+}

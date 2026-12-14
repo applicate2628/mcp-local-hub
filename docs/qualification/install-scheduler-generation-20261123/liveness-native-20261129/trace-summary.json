@@ -1,0 +1,59 @@
+{
+  "schema": "native-liveness-accepted-traces-v1",
+  "modes": {
+    "default.jsonl": {
+      "bytes": 2703,
+      "sha256": "b5ad4dfa4499ce76cb402f9317b8817a550d4e239d5a3aea7281b153892efd8e",
+      "root_events": [
+        {
+          "Time": "2026-11-29T01:56:07.3978519+03:00",
+          "Action": "run",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_NativeXMLRoundTrip"
+        },
+        {
+          "Time": "2026-11-29T01:56:16.8406356+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_NativeXMLRoundTrip",
+          "Elapsed": 9.44
+        }
+      ],
+      "package_outcomes": [
+        {
+          "Time": "2026-11-29T01:56:17.0049296+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Elapsed": 9.639
+        }
+      ]
+    },
+    "tagged.jsonl": {
+      "bytes": 2698,
+      "sha256": "37844ec3297c41b22195f99b3d2f4cf7f47bca3aec7731d1400fae779adc344f",
+      "root_events": [
+        {
+          "Time": "2026-11-29T01:56:24.9881474+03:00",
+          "Action": "run",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_NativeXMLRoundTrip"
+        },
+        {
+          "Time": "2026-11-29T01:56:29.5623913+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestEnsureLivenessTaskResolved_NativeXMLRoundTrip",
+          "Elapsed": 4.57
+        }
+      ],
+      "package_outcomes": [
+        {
+          "Time": "2026-11-29T01:56:29.723715+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Elapsed": 4.954
+        }
+      ]
+    }
+  }
+}

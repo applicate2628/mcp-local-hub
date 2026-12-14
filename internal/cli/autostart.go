@@ -15,9 +15,11 @@ package cli
 
 import (
 	"fmt"
+	"runtime"
 
 	"github.com/spf13/cobra"
 
+	"mcp-local-hub/internal/api"
 	"mcp-local-hub/internal/autostart"
 )
 
@@ -29,7 +31,7 @@ var autostartBackendFactoryFn = newAutostartBackendForCLI
 // newAutostartCmd returns the parent `mcphub autostart` cobra command
 // with three subcommands attached. Registered in root.go next to
 // newSuperviseCmd() so operators discover it via `mcphub --help`.
-func newAutostartCmd() *cobra.Command {
+func newAutostartCmd(inputs ...windowsCanonicalEntryCommandInput) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "autostart {enable|disable|status}",
 		Short: "Manage supervisor autostart at logon",
@@ -45,16 +47,16 @@ persisted Windows owner mode is supervise.
 ` + "`status`" + ` prints one of: absent, enabled-running, enabled-stopped, drifted,
 stale-residue. Drifted means the on-disk shim's args or binary path
 disagree with what ` + "`mcphub autostart enable [--strict-mode]`" + ` would
-write today; re-run ` + "`mcphub autostart enable`" + ` to reconcile.
+write today.
 
 On Windows, enable/disable changes the logon preference without starting or
 stopping the current GUI. Quit remains effective until ` + "`mcphub gui --resume`" + `;
 enabling logon autorun does not resume a GUI stopped by the user.
 Linux and macOS retain their supervisor lifecycle start/stop behavior.`,
 	}
-	cmd.AddCommand(newAutostartEnableCmd())
+	cmd.AddCommand(newAutostartEnableCmd(inputs...))
 	cmd.AddCommand(newAutostartDisableCmd())
-	cmd.AddCommand(newAutostartStatusCmd())
+	cmd.AddCommand(newAutostartStatusCmd(inputs...))
 	return cmd
 }
 
@@ -64,33 +66,62 @@ Linux and macOS retain their supervisor lifecycle start/stop behavior.`,
 // shim's argv, so the supervisor process started by the shim sees the
 // same `--strict-mode` flag mcphub would pass during a foreground
 // `mcphub supervise` run.
-func newAutostartEnableCmd() *cobra.Command {
+func newAutostartEnableCmd(inputs ...windowsCanonicalEntryCommandInput) *cobra.Command {
+	input, inputErr := singleWindowsCanonicalEntryInput(inputs)
 	var strictMode bool
 	var ownerMode string
 	cmd := &cobra.Command{
 		Use:   "enable",
-		Short: "Install or replace the autostart shim",
-		Long: `Installs (or replaces) the autostart shim for the current OS. The
+		Short: "Install the autostart shim",
+		Long: `Installs the autostart shim for the current OS. The
 shim re-runs the persisted owner at each user logon: GUI by default, or
 supervise when ` + "`--owner-mode supervise`" + ` is selected.
 
-Idempotent — re-running with the same flags is safe and re-writes the
-intent plus canonical shim as one recoverable transaction. Without explicit
-flags, the persisted owner and strict policy are preserved.
-On Windows this records autorun ON without launching now or undoing Quit.`,
+On Windows this records autorun ON without launching now or undoing Quit.
+It creates the task when the name is absent. Repeating enable succeeds
+without changing an already enabled task whose complete definition matches.
+A disabled or different task is preserved and enable returns an error.
+To replace it, inspect the task and explicitly run mcphub autostart disable
+before running enable. Without explicit flags, enable uses the persisted
+owner and strict policy. On Linux and macOS, enable can rewrite
+the existing shim.`,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			return enableAutostartForPlatform(
-				autostart.OwnerMode(ownerMode),
-				cmd.Flags().Changed("owner-mode"),
-				strictMode,
-				cmd.Flags().Changed("strict-mode"),
-			)
+			if inputErr != nil {
+				return inputErr
+			}
+			owner := autostart.OwnerMode(ownerMode)
+			ownerExplicit := cmd.Flags().Changed("owner-mode")
+			strictExplicit := cmd.Flags().Changed("strict-mode")
+			if len(inputs) == 0 || runtime.GOOS != "windows" {
+				return enableAutostartForPlatform(owner, ownerExplicit, strictMode, strictExplicit)
+			}
+			if ownerExplicit && !owner.Valid() {
+				return fmt.Errorf("invalid owner mode %q", owner)
+			}
+			if err := input.persistentTaskBindingError(); err != nil {
+				return err
+			}
+			return api.WithInstalledAutostartBackend(cmd.Context(), input.binding, autostartBackendFactoryFn, func(backend autostart.Backend) error {
+				policy, _, err := autostartStatusOptionsForPlatform(strictMode, strictExplicit)
+				if err != nil {
+					return fmt.Errorf("autostart enable policy: %w", err)
+				}
+				if ownerExplicit {
+					policy.OwnerMode = owner
+				}
+				deps, err := defaultStrictModeDeps(backend)
+				if err != nil {
+					return err
+				}
+				deps.EnableAutorun = true
+				return RunAutostartOwnerMode(policy.OwnerMode, policy.StrictMode, deps)
+			})
 		},
 	}
 	cmd.Flags().BoolVar(&strictMode, "strict-mode", false,
 		"pass --strict-mode through to the supervisor process the shim launches")
 	cmd.Flags().StringVar(&ownerMode, "owner-mode", "gui",
-		"Windows owner mode: gui or supervise (persists atomically with the canonical task)")
+		"Windows owner mode: gui or supervise")
 	return cmd
 }
 
@@ -128,7 +159,8 @@ If the supervisor is already stopped, disable still succeeds.`,
 // Status resolves the persisted owner + strict policy before drift detection;
 // this prevents a plain status call from treating a valid supervise owner as
 // a GUI-shaped drift. --strict-mode remains an explicit comparison override.
-func newAutostartStatusCmd() *cobra.Command {
+func newAutostartStatusCmd(inputs ...windowsCanonicalEntryCommandInput) *cobra.Command {
+	input, inputErr := singleWindowsCanonicalEntryInput(inputs)
 	var strictMode bool
 	var details bool
 	cmd := &cobra.Command{
@@ -141,31 +173,43 @@ func newAutostartStatusCmd() *cobra.Command {
   enabled-stopped  — shim installed but supervisor is not currently running
   drifted          — shim installed but on-disk args/path disagree with
                      what ` + "`mcphub autostart enable [--strict-mode]`" + ` would
-                     write today; re-run enable to reconcile
+                     write today
   stale-residue    — leftover entries from a prior install (reserved)
 
 Pass --strict-mode to check drift against the strict-mode shim shape.`,
 		RunE: func(cmd *cobra.Command, _ []string) error {
+			if inputErr != nil {
+				return inputErr
+			}
+			run := func(b autostart.Backend) error {
+				opts, policyDetails, err := autostartStatusOptionsForPlatform(strictMode, cmd.Flags().Changed("strict-mode"))
+				if err != nil {
+					return fmt.Errorf("autostart status policy: %w", err)
+				}
+				state, err := b.Status(opts)
+				if err != nil {
+					return fmt.Errorf("autostart status: %w", err)
+				}
+				fmt.Fprintln(cmd.OutOrStdout(), state.String())
+				if details && policyDetails {
+					fmt.Fprintf(cmd.OutOrStdout(), "owner-mode=%s\nstrict-mode=%t\n", opts.OwnerMode, opts.StrictMode)
+					if err := writeAutostartPlatformDetails(cmd.OutOrStdout()); err != nil {
+						return fmt.Errorf("autostart GUI policy status: %w", err)
+					}
+				}
+				return nil
+			}
+			if len(inputs) != 0 && runtime.GOOS == "windows" {
+				if err := input.persistentTaskBindingError(); err != nil {
+					return err
+				}
+				return api.WithInstalledAutostartBackend(cmd.Context(), input.binding, autostartBackendFactoryFn, run)
+			}
 			b, err := autostartBackendFactoryFn()
 			if err != nil {
 				return fmt.Errorf("autostart backend: %w", err)
 			}
-			opts, policyDetails, err := autostartStatusOptionsForPlatform(strictMode, cmd.Flags().Changed("strict-mode"))
-			if err != nil {
-				return fmt.Errorf("autostart status policy: %w", err)
-			}
-			state, err := b.Status(opts)
-			if err != nil {
-				return fmt.Errorf("autostart status: %w", err)
-			}
-			fmt.Fprintln(cmd.OutOrStdout(), state.String())
-			if details && policyDetails {
-				fmt.Fprintf(cmd.OutOrStdout(), "owner-mode=%s\nstrict-mode=%t\n", opts.OwnerMode, opts.StrictMode)
-				if err := writeAutostartPlatformDetails(cmd.OutOrStdout()); err != nil {
-					return fmt.Errorf("autostart GUI policy status: %w", err)
-				}
-			}
-			return nil
+			return run(b)
 		},
 	}
 	cmd.Flags().BoolVar(&strictMode, "strict-mode", false,

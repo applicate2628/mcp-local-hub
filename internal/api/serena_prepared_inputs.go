@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os/exec"
 	"path/filepath"
 	"regexp"
@@ -39,6 +40,10 @@ type SerenaPreparationInputs struct {
 	uvVersionProbe, pythonFindProbe, interpreterProbe *preparedSerenaCommandResult
 	qualifiedUV, qualifiedInterpreter                 PreparedSerenaFile
 	source                                            SerenaPreparationEnvironmentSource
+	integration                                       *IntegrationStateNamespaceObservation
+	probeTree                                         *SerenaOwnedTree
+	probeTreeClose                                    SerenaTreeClose
+	probeTreeCloseError                               error
 }
 
 func preparedSerenaEnvironmentMap(values []string) map[string]string {
@@ -68,7 +73,24 @@ func preparedSerenaEnvironmentWith(values []string, overrides map[string]string)
 	return result
 }
 
-func BuildSerenaPreparationInputs(ctx context.Context, manifest *config.ServerManifest, rawManifestSHA string, admission SerenaPreparationAdmission, override *SerenaPreparationPolicyV2) (result SerenaPreparationInputs, err error) {
+func BuildSerenaPreparationInputs(ctx context.Context, manifest *config.ServerManifest, rawManifestSHA string, admission SerenaPreparationAdmission, override *SerenaPreparationPolicyV2) (SerenaPreparationInputs, error) {
+	if err := rejectIntegrationStateContext(ctx); err != nil {
+		return SerenaPreparationInputs{}, err
+	}
+	return buildSerenaPreparationInputs(ctx, nil, manifest, rawManifestSHA, admission, override)
+}
+
+func BuildIntegrationSerenaPreparationInputs(ctx context.Context, namespace *IntegrationStateNamespaceObservation, manifest *config.ServerManifest, rawManifestSHA string, admission SerenaPreparationAdmission, override *SerenaPreparationPolicyV2) (SerenaPreparationInputs, error) {
+	if err := namespace.validateOperationContext(ctx); err != nil {
+		return SerenaPreparationInputs{}, err
+	}
+	retained := namespace.retainPreparationInputs(admission.OperationID)
+	inputs, err := buildSerenaPreparationInputs(ctx, namespace, manifest, rawManifestSHA, admission, override)
+	namespace.receivePreparationInputs(retained, inputs)
+	return inputs, err
+}
+
+func buildSerenaPreparationInputs(ctx context.Context, integration *IntegrationStateNamespaceObservation, manifest *config.ServerManifest, rawManifestSHA string, admission SerenaPreparationAdmission, override *SerenaPreparationPolicyV2) (result SerenaPreparationInputs, err error) {
 	defer func() {
 		if err != nil {
 			err = &serenaPreparationInputsError{cause: err, inputs: result}
@@ -85,16 +107,33 @@ func BuildSerenaPreparationInputs(ctx context.Context, manifest *config.ServerMa
 	if deadline, ok := ctx.Deadline(); ok && deadline.Before(end) {
 		end = deadline
 	}
+	cleanupEnd := end.Add(policy.CleanupLimit)
+	if integration != nil && cleanupEnd.After(integration.deadline) {
+		cleanupEnd = integration.deadline
+	}
 	work, cancel := context.WithDeadline(ctx, end)
 	defer cancel()
 	ctx = work
-	result = SerenaPreparationInputs{Policy: policy, CleanupDeadline: end.Add(policy.CleanupLimit)}
-	namespace, rootObservation, rootErr := ResolveDaemonStateDirObserved(work)
-	if rootErr != nil {
-		return result, rootErr
-	}
-	if rootErr = rootObservation.Validate(work, namespace); rootErr != nil {
-		return result, rootErr
+	result = SerenaPreparationInputs{Policy: policy, CleanupDeadline: cleanupEnd}
+	var namespace string
+	if integration == nil {
+		root, rootObservation, rootErr := ResolveDaemonStateDirObserved(work)
+		if rootErr != nil {
+			return result, fmt.Errorf("serena preparation namespace resolve: %w", rootErr)
+		}
+		if rootErr = rootObservation.Validate(work, root); rootErr != nil {
+			return result, fmt.Errorf("serena preparation namespace validate: %w", rootErr)
+		}
+		namespace = root
+	} else {
+		root, rootErr := integration.StateDir(work)
+		if rootErr != nil {
+			return result, fmt.Errorf("serena preparation namespace resolve: %w", rootErr)
+		}
+		if rootErr = integration.validateOperationContext(work); rootErr != nil {
+			return result, fmt.Errorf("serena preparation namespace validate: %w", rootErr)
+		}
+		namespace = root
 	}
 	if len(manifest.BaseArgs) < 3 || manifest.BaseArgs[0] != "--from" || manifest.BaseArgs[2] != "serena" {
 		return result, errors.New("SERENA_PREPARED_SOURCE_PREFIX_INVALID")
@@ -121,8 +160,14 @@ func BuildSerenaPreparationInputs(ctx context.Context, manifest *config.ServerMa
 	if err != nil {
 		return result, err
 	}
-	result = SerenaPreparationInputs{Policy: policy, CleanupDeadline: end.Add(policy.CleanupLimit), Environment: append([]string(nil), admission.Environment...), EnvironmentProjectionSHA256: projectionSHA, execution: execution, source: admission.EnvironmentSource}
-	publisherSource, sourceErr := buildinfo.CurrentPublisherSource()
+	result = SerenaPreparationInputs{Policy: policy, CleanupDeadline: cleanupEnd, Environment: append([]string(nil), admission.Environment...), EnvironmentProjectionSHA256: projectionSHA, execution: execution, source: admission.EnvironmentSource, integration: integration}
+	var publisherSource *buildinfo.PublisherSourceObservation
+	var sourceErr error
+	if integration == nil {
+		publisherSource, sourceErr = buildinfo.CurrentPublisherSource()
+	} else {
+		publisherSource, sourceErr = integrationPublisherSource(work, integration)
+	}
 	if sourceErr != nil {
 		return result, sourceErr
 	}
@@ -134,45 +179,48 @@ func BuildSerenaPreparationInputs(ctx context.Context, manifest *config.ServerMa
 		return result, metadataErr
 	}
 	if metadataErr = preflightSerenaPreparationIntentMetadata(work, namespace, admission.OperationID, preparedSerenaHash(metadataRequestRaw), publisherSource.Epoch()); metadataErr != nil {
-		return result, metadataErr
+		return result, fmt.Errorf("serena preparation intent metadata: %w", metadataErr)
 	}
 	// Reuse the actual discovery order, then the existing exec.LookPath native
 	// command resolver. Presence is only a candidate, followed by anchored hash
 	// identity and original-owner version receiving below.
 	discovered, err := binary_discovery.Discover(work, []string{"uv"}, binary_discovery.DefaultHints())
 	if err != nil {
-		return result, err
+		return result, fmt.Errorf("serena preparation uv discovery: %w", err)
 	}
 	uvPath := discovered["uv"]
 	if uvPath == "" {
 		uvPath, err = exec.LookPath("uv")
 		if err != nil {
-			return result, errors.Join(err, errors.New("SERENA_RUNTIME_INSTALL_NEEDED"))
+			return result, fmt.Errorf("serena preparation uv lookup: %w", errors.Join(err, errors.New("SERENA_RUNTIME_INSTALL_NEEDED")))
 		}
 	}
 	uvPath, err = filepath.Abs(uvPath)
 	if err != nil {
-		return result, err
+		return result, fmt.Errorf("serena preparation uv absolute path: %w", err)
 	}
 	uv, _, err := qualifyPreparedSerenaFile(work, uvPath, 64<<20)
 	if err != nil {
-		return result, err
+		return result, fmt.Errorf("serena preparation uv qualification: %w", err)
 	}
 	result.qualifiedUV = uv
 	// Probe stores are an acquired attempt capability, not ambient UV cache.
 	probeKey := preparedSerenaHash([]byte(rawManifestSHA + policySHA))
-	probe, acquireErr := AcquireSerenaOwnedTree(work, SerenaOwnedTreeRequest{Namespace: namespace, PackageIdentitySHA256: probeKey, OperationID: admission.OperationID, GenerationID: admission.GenerationID, Kind: "attempt", Limits: policy.OwnedTreeLimits})
+	probe, acquireErr := acquireSerenaPreparationTree(work, result.CleanupDeadline, SerenaOwnedTreeRequest{Namespace: namespace, PackageIdentitySHA256: probeKey, OperationID: admission.OperationID, GenerationID: admission.GenerationID, Kind: "attempt", Limits: policy.OwnedTreeLimits})
+	result.probeTree = probe
 	if acquireErr != nil {
 		if probe != nil {
-			_, closeErr := probe.Close()
+			closed, closeErr := probe.Close()
+			result.probeTreeClose, result.probeTreeCloseError = closed, closeErr
 			acquireErr = errors.Join(acquireErr, closeErr)
 		}
-		return result, acquireErr
+		return result, fmt.Errorf("serena preparation probe tree acquire: %w", acquireErr)
 	}
 	probePath, workingErr := probe.WorkingDirectory(work)
 	if workingErr != nil {
-		_, closeErr := probe.Close()
-		return result, errors.Join(workingErr, closeErr)
+		closed, closeErr := probe.Close()
+		result.probeTreeClose, result.probeTreeCloseError = closed, closeErr
+		return result, fmt.Errorf("serena preparation probe working directory: %w", errors.Join(workingErr, closeErr))
 	}
 	env := preparedSerenaEnvironmentWith(admission.Environment, map[string]string{"UV_CACHE_DIR": filepath.Join(probePath, "cache"), "TMP": probePath, "TEMP": probePath, "PYTHONDONTWRITEBYTECODE": "1", "UV_PYTHON_DOWNLOADS": "never"})
 	var lastClosure PreparedSerenaExecutionClosure
@@ -188,7 +236,8 @@ func BuildSerenaPreparationInputs(ctx context.Context, manifest *config.ServerMa
 		} else {
 			err = errors.Join(err, errors.New("SERENA_PREPARATION_PROBE_CUSTODY_PENDING"))
 		}
-		_, closeErr := probe.Close()
+		closed, closeErr := probe.Close()
+		result.probeTreeClose, result.probeTreeCloseError = closed, closeErr
 		err = errors.Join(err, closeErr)
 	}()
 	run := func(args []string) (preparedSerenaCommandResult, error) {
@@ -212,10 +261,10 @@ func BuildSerenaPreparationInputs(ctx context.Context, manifest *config.ServerMa
 	}
 	interpreter, _, err := qualifyPreparedSerenaFile(work, filepath.Clean(path), 64<<20)
 	if err != nil {
-		return result, err
+		return result, fmt.Errorf("serena preparation interpreter qualification: %w", err)
 	}
 	result.qualifiedInterpreter = interpreter
-	qualified, err := runPreparedSerenaInvocation(work, preparedSerenaInvocation{OperationID: admission.OperationID, Executable: interpreter, Args: []string{"-I", "-B", "-c", `import json,platform,sys,sysconfig;print(json.dumps({'version':platform.python_version(),'version_info':list(sys.version_info[:3]),'platform':sys.platform,'machine':platform.machine(),'soabi':sysconfig.get_config_var('SOABI') or '', 'stdlib':sysconfig.get_path('stdlib')},sort_keys=True,separators=(',',':')))`}, Environment: env, WorkingDir: probePath, PolicySHA256: policySHA, CleanupLimit: policy.CleanupLimit, AbsoluteCleanupDeadline: result.CleanupDeadline, StdoutLimit: 1 << 20, StderrLimit: 1 << 20})
+	qualified, err := runPreparedSerenaInvocation(work, preparedSerenaInvocation{OperationID: admission.OperationID, Executable: interpreter, Args: []string{"-I", "-B", "-c", `import json,platform,sys,sysconfig;print(json.dumps({'version':platform.python_version(),'version_info':list(sys.version_info[:3]),'platform':sys.platform,'machine':{'win-amd64':'AMD64','win32':'x86','win-arm64':'ARM64','win-arm32':'ARM'}.get(sysconfig.get_platform(),''),'soabi':sysconfig.get_config_var('SOABI') or '', 'stdlib':sysconfig.get_path('stdlib')},sort_keys=True,separators=(',',':')))`}, Environment: env, WorkingDir: probePath, PolicySHA256: policySHA, CleanupLimit: policy.CleanupLimit, AbsoluteCleanupDeadline: result.CleanupDeadline, StdoutLimit: 1 << 20, StderrLimit: 1 << 20})
 	lastClosure = qualified.Closure
 	result.interpreterProbe = &qualified
 	abi, abiErr := decodeSerenaInterpreterABI(qualified.Stdout)
@@ -235,7 +284,7 @@ func BuildSerenaPreparationInputs(ctx context.Context, manifest *config.ServerMa
 			if preparedSerenaQualifiedFileMissing(qualifyErr) {
 				continue
 			}
-			return result, qualifyErr
+			return result, fmt.Errorf("serena preparation launcher qualification: %w", qualifyErr)
 		}
 		launcher = actual
 		break

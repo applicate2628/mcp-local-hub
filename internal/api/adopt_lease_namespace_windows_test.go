@@ -705,6 +705,7 @@ func TestAdoptLeaseNamespaceMigrationRefusesExplicitBroadDACLAndBusyNamespace(t 
 		if err := os.Mkdir(namespace, 0o700); err != nil {
 			t.Fatal(err)
 		}
+		setCurrentUserOwnerForTest(t, namespace, true)
 		applyFileDACLWithAuthUsersReadACE(t, namespace)
 		before := windowsSDDLForTest(t, namespace)
 		report, err := MigrateLegacyAdoptLeaseNamespace(AdoptLeaseNamespaceMigrationOpts{Yes: true})
@@ -737,6 +738,7 @@ func seedRecognizedLegacyLeaseNamespace(t *testing.T, leaves []string, safeSnaps
 	if err := os.Mkdir(stateDir, 0o700); err != nil {
 		t.Fatalf("create state root: %v", err)
 	}
+	setCurrentUserOwnerForTest(t, stateDir, true)
 	daemonStateRootOverride = stateDir
 	current, err := currentUserSID()
 	if err != nil {
@@ -774,12 +776,14 @@ func seedRecognizedLegacyLeaseNamespace(t *testing.T, leaves []string, safeSnaps
 	if err := os.Mkdir(namespace, 0o700); err != nil {
 		t.Fatalf("create inherited namespace: %v", err)
 	}
+	setCurrentUserOwnerForTest(t, namespace, true)
 	var firstLease string
 	for _, leaf := range leaves {
 		path := filepath.Join(namespace, leaf)
 		if err := os.WriteFile(path, nil, 0o600); err != nil {
 			t.Fatalf("create inherited lease %s: %v", leaf, err)
 		}
+		setCurrentUserOwnerForTest(t, path, false)
 		if firstLease == "" {
 			firstLease = path
 		}
@@ -789,6 +793,7 @@ func seedRecognizedLegacyLeaseNamespace(t *testing.T, leaves []string, safeSnaps
 		if err := os.Mkdir(snapshot, 0o700); err != nil {
 			t.Fatalf("create snapshot sibling: %v", err)
 		}
+		setCurrentUserOwnerForTest(t, snapshot, true)
 		h := openWindowsPathForNamespaceTest(t, snapshot, windows.READ_CONTROL|windows.WRITE_DAC, true)
 		if err := setRestrictiveDACL(h); err != nil {
 			_ = windows.CloseHandle(h)
@@ -823,11 +828,13 @@ func seedRecognizedLegacyStateRoot(t *testing.T, leaves []string) (string, strin
 		{AccessPermissions: windows.GENERIC_READ | windows.GENERIC_WRITE, AccessMode: windows.GRANT_ACCESS, Inheritance: windows.SUB_CONTAINERS_AND_OBJECTS_INHERIT,
 			Trustee: windows.TRUSTEE{TrusteeForm: windows.TRUSTEE_IS_SID, TrusteeType: windows.TRUSTEE_IS_WELL_KNOWN_GROUP, TrusteeValue: windows.TrusteeValueFromSID(authUsers)}},
 	}
+	setCurrentUserOwnerForTest(t, parent, true)
 	applyProtectedDACLFromEntries(t, parent, entries)
 	stateRoot := filepath.Join(parent, "state")
 	if err := os.Mkdir(stateRoot, 0o700); err != nil {
 		t.Fatal(err)
 	}
+	setCurrentUserOwnerForTest(t, stateRoot, true)
 	daemonStateRootOverride = stateRoot
 	root := openDirHandleNoReparseForTest(t, stateRoot)
 	legacy, err := windowsDACLIsRecognizedInheritedLegacy(root)
@@ -839,12 +846,14 @@ func seedRecognizedLegacyStateRoot(t *testing.T, leaves []string) (string, strin
 	if err := os.Mkdir(namespace, 0o700); err != nil {
 		t.Fatal(err)
 	}
+	setCurrentUserOwnerForTest(t, namespace, true)
 	var firstLease string
 	for _, leaf := range leaves {
 		path := filepath.Join(namespace, leaf)
 		if err := os.WriteFile(path, nil, 0o600); err != nil {
 			t.Fatal(err)
 		}
+		setCurrentUserOwnerForTest(t, path, false)
 		if firstLease == "" {
 			firstLease = path
 		}

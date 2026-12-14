@@ -1,0 +1,127 @@
+{
+  "schema": "a660-retained-snapshot-projection-v1",
+  "representation": "Original raw identities and projected text identities are different. No snapshot/XML execution or XML reserialization.",
+  "original_snapshot_storage": "Retained local byte files and native owned state directories; outside trash pending root-controlled evidence disposition.",
+  "opaque_whole_string_roles": [
+    {
+      "role": "@DEFAULT_SNAPSHOT_BASE64@",
+      "mode": "default",
+      "representation": "snapshot_base64",
+      "original_encoded_text": {
+        "bytes": 3816,
+        "sha256": "450fd1e7d5a997eda679a9e37e87ed6d7c9a8fe42654afc94d9165e7c71458ea"
+      },
+      "original_decoded_bytes": {
+        "bytes": 2860,
+        "sha256": "fe179e56603368e6e8f66715a97514cd1eea830a1d99b5ea9687490d716e189c"
+      },
+      "replacement_semantics": "One exact complete base64 string; no decoding by the literal stager."
+    },
+    {
+      "role": "@DEFAULT_XML_BASE64@",
+      "mode": "default",
+      "representation": "xml_base64",
+      "original_encoded_text": {
+        "bytes": 2648,
+        "sha256": "c7ef3c9c46cd8a825edd220af7be51ecee1c082f9edb806fb8e6127bf44398d5"
+      },
+      "original_decoded_bytes": {
+        "bytes": 1984,
+        "sha256": "78d5756e873f3fd3dc52b807204f988090fe5315cc917fdb47b46226a2074121"
+      },
+      "replacement_semantics": "One exact complete base64 string; no decoding by the literal stager."
+    },
+    {
+      "role": "@TAGGED_SNAPSHOT_BASE64@",
+      "mode": "test_state_path_env",
+      "representation": "snapshot_base64",
+      "original_encoded_text": {
+        "bytes": 3816,
+        "sha256": "ad37bd9e33b830372aec13a7c7c26776f41aa4cadac992f73b8bcf516945d8bd"
+      },
+      "original_decoded_bytes": {
+        "bytes": 2860,
+        "sha256": "eed49d6bd57c971f2fe6ff8c3a538922a83403c57b918c2de6cfefaa5474fd59"
+      },
+      "replacement_semantics": "One exact complete base64 string; no decoding by the literal stager."
+    },
+    {
+      "role": "@TAGGED_XML_BASE64@",
+      "mode": "test_state_path_env",
+      "representation": "xml_base64",
+      "original_encoded_text": {
+        "bytes": 2648,
+        "sha256": "2ee4b161caee28cf25e5f3d591ed4714170f012187202ba7f8b08f805e090f2b"
+      },
+      "original_decoded_bytes": {
+        "bytes": 1984,
+        "sha256": "f16741cd1a8de06fb3726ea63bebb509661e691fc341bbd7a65de44f15f192a4"
+      },
+      "replacement_semantics": "One exact complete base64 string; no decoding by the literal stager."
+    }
+  ],
+  "snapshots": [
+    {
+      "mode": "default",
+      "state_root_projected": "@DEFAULT_STATE_ROOT@",
+      "snapshot_path_projected": "@DEFAULT_STATE_ROOT@\\scheduler-recovery-4DJIJDKWKJ6VSAF2BJSGSAYCUC.json",
+      "original_snapshot": {
+        "bytes": 2860,
+        "sha256": "fe179e56603368e6e8f66715a97514cd1eea830a1d99b5ea9687490d716e189c"
+      },
+      "original_xml": {
+        "bytes": 1984,
+        "sha256": "78d5756e873f3fd3dc52b807204f988090fe5315cc917fdb47b46226a2074121"
+      },
+      "snapshot_base64_role": "@DEFAULT_SNAPSHOT_BASE64@",
+      "xml_base64_role": "@DEFAULT_XML_BASE64@",
+      "snapshot_record_projected": {
+        "version": 1,
+        "task_name": "\\mcp-local-hub-liveness",
+        "captured_at_utc": "2026-11-29T20:00:37.0014511Z",
+        "xml": "@DEFAULT_XML_BASE64@",
+        "xml_sha256": "78d5756e873f3fd3dc52b807204f988090fe5315cc917fdb47b46226a2074121"
+      },
+      "original_xml_byte_decoding": "UTF-8 without BOM",
+      "xml_declaration_encoding_preserved": "UTF-16",
+      "projected_xml_file": {
+        "path": "docs/qualification/install-scheduler-generation-20261123/native-public-recovery-20261129/default-task-projected.xml.txt",
+        "bytes": 1736,
+        "sha256": "22c2dc6a9f57dbcc9fc85a0d695a398d81ba92cd6d5af3e48bd8b483996dac68",
+        "actual_file_encoding": "UTF-8 without BOM",
+        "line_endings": "original CRLF preserved"
+      }
+    },
+    {
+      "mode": "test_state_path_env",
+      "state_root_projected": "@TAGGED_STATE_ROOT@",
+      "snapshot_path_projected": "@TAGGED_STATE_ROOT@\\scheduler-recovery-4FNIWET3EMHFFMVRSDLJXGJMTD.json",
+      "original_snapshot": {
+        "bytes": 2860,
+        "sha256": "eed49d6bd57c971f2fe6ff8c3a538922a83403c57b918c2de6cfefaa5474fd59"
+      },
+      "original_xml": {
+        "bytes": 1984,
+        "sha256": "f16741cd1a8de06fb3726ea63bebb509661e691fc341bbd7a65de44f15f192a4"
+      },
+      "snapshot_base64_role": "@TAGGED_SNAPSHOT_BASE64@",
+      "xml_base64_role": "@TAGGED_XML_BASE64@",
+      "snapshot_record_projected": {
+        "version": 1,
+        "task_name": "\\mcp-local-hub-liveness",
+        "captured_at_utc": "2026-11-29T20:01:03.3445006Z",
+        "xml": "@TAGGED_XML_BASE64@",
+        "xml_sha256": "f16741cd1a8de06fb3726ea63bebb509661e691fc341bbd7a65de44f15f192a4"
+      },
+      "original_xml_byte_decoding": "UTF-8 without BOM",
+      "xml_declaration_encoding_preserved": "UTF-16",
+      "projected_xml_file": {
+        "path": "docs/qualification/install-scheduler-generation-20261123/native-public-recovery-20261129/tagged-task-projected.xml.txt",
+        "bytes": 1734,
+        "sha256": "af8b8d34572cc8b68984ab0b020bb6637006ecfa941b03d3e0b3ca7154464d76",
+        "actual_file_encoding": "UTF-8 without BOM",
+        "line_endings": "original CRLF preserved"
+      }
+    }
+  ]
+}

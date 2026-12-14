@@ -119,9 +119,17 @@ func parseOriginalTCPEndpoint(value string) (string, uint16, error) {
 	if err != nil {
 		return "", 0, errors.New("ORIGINAL_TCP_ROW_ADDRESS_INVALID")
 	}
-	address := net.ParseIP(host)
+	literal, zone, scoped := strings.Cut(host, "%")
+	address := net.ParseIP(literal)
 	if address == nil {
 		return "", 0, errors.New("ORIGINAL_TCP_ROW_ADDRESS_INVALID")
+	}
+	if scoped {
+		// Windows uses a numeric interface index for fe80::/10 and a site
+		// identifier for fec0::/10. Together these occupy fe80::/9.
+		if _, err := strconv.ParseUint(zone, 10, 32); err != nil || address[0] != 0xfe || address[1]&0x80 == 0 {
+			return "", 0, errors.New("ORIGINAL_TCP_ROW_ADDRESS_INVALID")
+		}
 	}
 	number, err := strconv.ParseUint(portText, 10, 16)
 	if err != nil {

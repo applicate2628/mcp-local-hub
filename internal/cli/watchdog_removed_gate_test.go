@@ -21,6 +21,7 @@ import (
 // a surviving reference would mean Phase D is incomplete (the engine half-
 // deleted, or a reader still wired to the deleted recovery path).
 func TestGateD_NoWatchdogSymbolSurvivesInLiveCode(t *testing.T) {
+	t.Parallel()
 	repoRoot := findRepoRoot(t)
 
 	// Forbidden watchdog-engine identifiers. Word-bounded so substrings of a

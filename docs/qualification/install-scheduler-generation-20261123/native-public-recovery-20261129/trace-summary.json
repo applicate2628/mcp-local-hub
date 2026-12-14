@@ -1,0 +1,130 @@
+{
+  "schema": "a660-native-public-recovery-traces-v1",
+  "modes": {
+    "default": {
+      "step": "native-public-recovery-default",
+      "index": 3,
+      "command_result": "PASS",
+      "native_closure": "CLOSED",
+      "reader_closure": "CLOSED",
+      "go_result": "PASS",
+      "oracle_result": "PASS",
+      "oracle_errors": [],
+      "counts": {
+        "roots": {
+          "pass": 1
+        },
+        "subtests": {},
+        "packages": {
+          "pass": 1
+        }
+      },
+      "event_count": 14,
+      "terminal_events": [
+        {
+          "Time": "2026-11-29T23:00:39.3164204+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestLivenessTaskPublicRecoveryNativeRoundTrip",
+          "Elapsed": 5.61
+        },
+        {
+          "Time": "2026-11-29T23:00:39.3209508+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Elapsed": 7.416
+        }
+      ],
+      "markers": [
+        "native public recovery retained state root:",
+        "native public recovery fixture task:",
+        "native public Ensure export bytes=",
+        "native Restore retained observed registration; conflict=true; snapshot=exact; create=1",
+        "native public recovery QA cleanup confirmed typed absence",
+        "native Restore after cleanup confirmed absence; create=1"
+      ],
+      "markers_once_in_order": true,
+      "qa_name": "\\mcp-local-hub-qa-scheduler-liveness-recovery-1795982433709663800-e80d3d438f83a8a47b801ccb979e0dcc",
+      "state_root": "@DEFAULT_STATE_ROOT@",
+      "seed_xml": {
+        "bytes": 1984,
+        "sha256": "78d5756e873f3fd3dc52b807204f988090fe5315cc917fdb47b46226a2074121"
+      },
+      "stdout": {
+        "bytes": 3331,
+        "sha256": "cd9766f647abbae7830ad8f6c36efb1e36949e81e7b30362e1b19e22bb4d78ef"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "test_state_path_env": {
+      "step": "native-public-recovery-test_state_path_env",
+      "index": 4,
+      "command_result": "PASS",
+      "native_closure": "CLOSED",
+      "reader_closure": "CLOSED",
+      "go_result": "PASS",
+      "oracle_result": "PASS",
+      "oracle_errors": [],
+      "counts": {
+        "roots": {
+          "pass": 1
+        },
+        "subtests": {},
+        "packages": {
+          "pass": 1
+        }
+      },
+      "event_count": 14,
+      "terminal_events": [
+        {
+          "Time": "2026-11-29T23:01:06.2977651+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Test": "TestLivenessTaskPublicRecoveryNativeRoundTrip",
+          "Elapsed": 4.89
+        },
+        {
+          "Time": "2026-11-29T23:01:06.3028989+03:00",
+          "Action": "pass",
+          "Package": "mcp-local-hub/internal/api",
+          "Elapsed": 6.605
+        }
+      ],
+      "markers": [
+        "native public recovery retained state root:",
+        "native public recovery fixture task:",
+        "native public Ensure export bytes=",
+        "native Restore retained observed registration; conflict=true; snapshot=exact; create=1",
+        "native public recovery QA cleanup confirmed typed absence",
+        "native Restore after cleanup confirmed absence; create=1"
+      ],
+      "markers_once_in_order": true,
+      "qa_name": "\\mcp-local-hub-qa-scheduler-liveness-recovery-1795982461408134400-8cd4abfa2dff763f1338dd8b0cf39533",
+      "state_root": "@TAGGED_STATE_ROOT@",
+      "seed_xml": {
+        "bytes": 1984,
+        "sha256": "f16741cd1a8de06fb3726ea63bebb509661e691fc341bbd7a65de44f15f192a4"
+      },
+      "stdout": {
+        "bytes": 3331,
+        "sha256": "0cf7e4282e1cd37d61c7c520440fcaa128f9564992df9790d82ec6a99c9849f2"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  },
+  "totals": {
+    "roots": {
+      "pass": 2
+    },
+    "subtests": {},
+    "packages": {
+      "pass": 2
+    }
+  }
+}

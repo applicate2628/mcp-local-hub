@@ -1,0 +1,273 @@
+//go:build windows && a01_getter
+
+package main
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"path/filepath"
+	"time"
+
+	"mcp-local-hub/internal/api"
+	"mcp-local-hub/internal/binaryadmission"
+	"mcp-local-hub/internal/cli"
+)
+
+type readFunc func(context.Context, string, int64) ([]byte, fileResult, error)
+type peerFunc func(context.Context, request) peerResult
+
+func readObserved(ctx context.Context, path string, maxBytes int64) ([]byte, fileResult, error) {
+	raw, original, readErr := api.A01ReadStateFileObserved(ctx, path, maxBytes)
+	out := fileResult{Path: path, Stamp: fileStamp{State: "unknown"},
+		ResourcesFinalized: original.ResourcesFinalized(), Observation: original.Snapshot()}
+	if readErr != nil {
+		out.OriginalReadError = readErr.Error()
+	}
+	var err error
+	if original == nil || !out.ResourcesFinalized {
+		err = errors.Join(readErr, errors.New("original read resources not finalized"))
+	} else if readErr != nil {
+		absence := api.StateFileReadAbsence(out.Observation.Absence)
+		if (absence == api.StateFileReadParentNotFound || absence == api.StateFileReadLeafNotFound) && original.ValidateAbsence(ctx, path, absence) == nil {
+			out.Stamp.State = "absent"
+			return nil, out, nil
+		}
+		err = readErr
+	} else {
+		err = original.Validate(ctx, path, maxBytes, raw, digest(raw))
+		if err == nil {
+			out.Stamp = fileStamp{State: "present", SHA256: digest(raw)}
+			return raw, out, nil
+		}
+	}
+	out.Error = err.Error()
+	return nil, out, err
+}
+
+func readReceipt(ctx context.Context, stateDir string, read readFunc) (receiptResult, []byte, error) {
+	raw, file, err := read(ctx, filepath.Join(stateDir, receiptLeaf), receiptByteLimit)
+	out := receiptResult{File: file}
+	if err != nil || file.Stamp.State == "absent" {
+		return out, raw, err
+	}
+	if err = rejectDuplicateJSON(raw); err == nil {
+		var decoded cli.UpgradeReceipt
+		decoded, err = cli.DecodeUpgradeReceipt(raw)
+		if err == nil {
+			if decoded.V3 == nil {
+				err = errors.New("v3 receipt leaf does not contain a decoded V3 receipt")
+			} else {
+				out.Receipt = decoded.V3
+			}
+		}
+	}
+	if err != nil {
+		out.DecodeError = err.Error()
+	}
+	return out, raw, err
+}
+
+func validateExpectedReceipt(r *cli.UpgradeReceiptV3, expected expectedBundle) error {
+	if r == nil || r.Schema != cli.UpgradeReceiptSchemaV3 || r.Mode != cli.WindowsProductPairModeUpgrade ||
+		r.Admission != cli.UpgradeAdmissionCanonicalEntryProductV2 || r.EntryBundle == nil || r.EntrySet != nil {
+		return errors.New("current canonical-entry V2 upgrade V3 receipt required")
+	}
+	e := r.EntryBundle
+	if e.Schema != binaryadmission.WindowsCanonicalEntrySetSchemaV2 || e.TransactionID != r.TransactionID ||
+		e.BuildID != expected.BuildID || e.RegistryProjectionSHA256 != expected.RegistryProjectionSHA256 ||
+		e.CanonicalEntryPath != expected.CanonicalEntryPath || e.CanonicalEntrySHA256 != expected.CanonicalEntrySHA256 ||
+		e.ProductPath != expected.ProductPath || e.IdentityPath != expected.IdentityPath || e.IdentitySHA256 != expected.IdentitySHA256 ||
+		e.Machine != expected.Machine || r.Artifact.Machine != expected.Machine || r.Artifact.SHA256 != expected.ProductSHA256 ||
+		r.Artifact.Version != expected.Version || r.Artifact.Commit != expected.Commit || r.Artifact.BuildDate != expected.BuildDate {
+		return errors.New("decoded receipt differs from one or more exact expected bundle fields")
+	}
+	return nil
+}
+
+func recoveryLeaves() []string {
+	return []string{cli.WindowsProductRecoveryFileLeafV3, cli.WindowsProductPairRecoveryFileLeaf, aggregateRollbackLeaf}
+}
+
+func readRecovery(ctx context.Context, stateDir string, read readFunc) ([]recoveryResult, map[string][]byte, error) {
+	rows := make([]recoveryResult, 0, len(recoveryLeaves()))
+	raws := make(map[string][]byte)
+	var errs []error
+	for _, leaf := range recoveryLeaves() {
+		raw, file, err := read(ctx, filepath.Join(stateDir, leaf), recoveryByteLimit)
+		row := recoveryResult{File: file}
+		if err != nil {
+			errs = append(errs, fmt.Errorf("%s: %w", leaf, err))
+		}
+		if file.Stamp.State == "present" {
+			raws[leaf] = raw
+			// These are exact production field names, projected for diagnosis.
+			// Full unexported recovery decoders and recovery authority are not
+			// reconstructed. Every present journal blocks accepted A01 data.
+			var header struct {
+				Schema        string `json:"schema"`
+				TransactionID string `json:"transaction_id"`
+				Phase         string `json:"phase"`
+				Mode          string `json:"mode"`
+				PreSettlement *struct {
+					GUIOwner string `json:"gui_owner"`
+				} `json:"pre_settlement"`
+			}
+			err := rejectDuplicateJSON(raw)
+			if err == nil {
+				err = json.Unmarshal(raw, &header)
+			}
+			if err != nil {
+				row.HeaderError = err.Error()
+			} else {
+				row.Schema, row.TransactionID, row.Phase, row.Mode = header.Schema, header.TransactionID, header.Phase, header.Mode
+				if header.PreSettlement != nil {
+					row.GUIOwner = header.PreSettlement.GUIOwner
+				}
+			}
+			errs = append(errs, fmt.Errorf("%s is present; production recovery owner disposition required", leaf))
+		}
+		rows = append(rows, row)
+	}
+	return rows, raws, errors.Join(errs...)
+}
+
+func observePeer(ctx context.Context, req request) peerResult {
+	out := peerResult{Errors: []string{}}
+	add := func(stage string, err error) {
+		if err != nil {
+			out.Errors = append(out.Errors, stage+": "+err.Error())
+		}
+	}
+	owner, observation, err := api.ObserveOccupiedSupervisorLockOwner(ctx, req.StateDir)
+	out.FirstOwner, out.FirstOwnerObserved, out.FirstOwnerResourcesFinalized = owner, observation != nil, observation.ResourcesFinalized()
+	add("first owner", err)
+	if !out.FirstOwnerResourcesFinalized {
+		add("first owner", errors.New("original resources not finalized"))
+	}
+	if err != nil || !out.FirstOwnerResourcesFinalized {
+		return out
+	}
+	identity, identityErr := api.ObserveSupervisorProcessIdentityV1(owner.PID)
+	add("checked native identity", identityErr)
+	if identityErr == nil {
+		out.PID, out.CreationTime, out.ImagePath = identity.PID, identity.CreationTime, identity.ImagePath
+		out.SIDHash, out.SessionID = digest([]byte(identity.UserSID)), identity.SessionID
+		identityErr = api.ValidateSupervisorStatusServerIdentityV1(owner, identity, req.ExpectedPeerSID, *req.ExpectedPeerSessionID, req.Expected.ProductPath)
+		add("expected native peer", identityErr)
+		out.NativeIdentityAccepted = identityErr == nil
+		if identityErr == nil {
+			readback, readbackErr := api.A01ReadSupervisorReadinessObserved(ctx, req.StateDir, owner, identity)
+			out.Readback = &readback
+			add("authenticated readiness", readbackErr)
+			if !readback.Readiness.ReconcileReadyPresent || !readback.Readiness.ReconcileReadyValid || !readback.Readiness.ReconcileReady {
+				add("authenticated readiness", errors.New("explicit valid reconcile_ready=true required"))
+			}
+		}
+	}
+	finalOwner, finalObservation, finalErr := api.ObserveOccupiedSupervisorLockOwner(ctx, req.StateDir)
+	out.FinalOwner, out.FinalOwnerObserved, out.FinalOwnerResourcesFinalized = finalOwner, finalObservation != nil, finalObservation.ResourcesFinalized()
+	add("final owner", finalErr)
+	if !out.FinalOwnerResourcesFinalized {
+		add("final owner", errors.New("original resources not finalized"))
+	}
+	out.SameGeneration = finalErr == nil && out.FinalOwnerResourcesFinalized && finalOwner == owner
+	if !out.SameGeneration {
+		add("final owner", errors.New("original observed generation not retained"))
+	}
+	add("peer deadline", ctx.Err())
+	out.Accepted = len(out.Errors) == 0 && out.NativeIdentityAccepted && out.Readback != nil && out.SameGeneration
+	return out
+}
+
+func observe(ctx context.Context, req request, read readFunc, peer peerFunc) (out result) {
+	out = result{Schema: resultSchema, Phase: req.Phase, InvocationID: req.InvocationID,
+		StartedAt: time.Now().UTC().Format(time.RFC3339Nano), Errors: []string{}}
+	defer func() { out.FinishedAt = time.Now().UTC().Format(time.RFC3339Nano) }()
+	add := func(stage string, err error) {
+		if err != nil {
+			out.Errors = append(out.Errors, stage+": "+err.Error())
+		}
+	}
+	if ctx == nil {
+		add("input", errors.New("finite original context required"))
+		return out
+	}
+	if _, ok := ctx.Deadline(); !ok {
+		add("input", errors.New("finite original deadline required"))
+		return out
+	}
+	if err := req.validate(); err != nil {
+		add("input", err)
+		return out
+	}
+	out.BindingSHA256 = req.bindingDigest()
+	var raw []byte
+	var err error
+	out.Receipt, raw, err = readReceipt(ctx, req.StateDir, read)
+	add("receipt", err)
+	var recoveryRaw map[string][]byte
+	out.Recovery, recoveryRaw, err = readRecovery(ctx, req.StateDir, read)
+	add("recovery", err)
+	out.Events, err = readEvents(ctx, req, out.Receipt.Receipt, out.Receipt.File.Stamp.SHA256, read)
+	add("events", err)
+	if req.Phase == "after" {
+		add("expected receipt", validateExpectedReceipt(out.Receipt.Receipt, req.Expected))
+		if out.Receipt.Receipt != nil {
+			tx := out.Receipt.Receipt.TransactionID
+			out.FreshTransaction = tx != req.Baseline.ReceiptTransactionID && out.Receipt.File.Stamp.SHA256 != req.Baseline.Receipt.SHA256
+			for _, row := range req.Baseline.Events {
+				if row.TransactionID == tx {
+					out.FreshTransaction = false
+				}
+			}
+			if !out.FreshTransaction {
+				add("freshness", errors.New("receipt transaction or original exact event already existed before invocation"))
+			}
+			add("event comparison", compareEvents(req.Baseline, tx, out.Events))
+		}
+		if !out.Events.PublishedExact {
+			add("event publication", errors.New("exact complete receipt event not observed in pending, active or rotated carrier"))
+		}
+		p := peer(ctx, req)
+		out.Peer = &p
+		if !p.Accepted {
+			add("current peer", errors.New("independent native peer/readiness readback not accepted"))
+		}
+	}
+	finalRaw, finalFile, finalErr := read(ctx, filepath.Join(req.StateDir, receiptLeaf), receiptByteLimit)
+	out.FinalReceipt = finalFile
+	add("final receipt", finalErr)
+	var finalRecoveryRaw map[string][]byte
+	out.FinalRecovery, finalRecoveryRaw, err = readRecovery(ctx, req.StateDir, read)
+	add("final recovery", err)
+	out.StableReceiptAndRecovery = finalErr == nil && finalFile.Stamp.State != "unknown" &&
+		finalFile.Stamp == out.Receipt.File.Stamp && bytes.Equal(raw, finalRaw)
+	for i, first := range out.Recovery {
+		last := out.FinalRecovery[i]
+		leaf := filepath.Base(first.File.Path)
+		if first.File.Stamp.State == "unknown" || first.File.Stamp != last.File.Stamp || !bytes.Equal(recoveryRaw[leaf], finalRecoveryRaw[leaf]) {
+			out.StableReceiptAndRecovery = false
+		}
+	}
+	if !out.StableReceiptAndRecovery {
+		add("final readback", errors.New("receipt/recovery changed or remained unreadable during observation"))
+	}
+	add("deadline", ctx.Err())
+	out.DataAccepted = len(out.Errors) == 0
+	if req.Phase == "before" && out.DataAccepted {
+		b := &baseline{Schema: baselineSchema, InvocationID: req.InvocationID, BindingSHA256: out.BindingSHA256,
+			CapturedAt: time.Now().UTC().Format(time.RFC3339Nano), Receipt: out.Receipt.File.Stamp,
+			Recovery: map[string]fileStamp{}, Events: eventSet(out.Events)}
+		if out.Receipt.Receipt != nil {
+			b.ReceiptTransactionID = out.Receipt.Receipt.TransactionID
+		}
+		for _, row := range out.Recovery {
+			b.Recovery[filepath.Base(row.File.Path)] = row.File.Stamp
+		}
+		out.Baseline = b
+	}
+	return out
+}

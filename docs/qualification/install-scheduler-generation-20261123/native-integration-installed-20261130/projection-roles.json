@@ -1,0 +1,829 @@
+{
+  "schema": "literal-public-role-descriptors-v1",
+  "semantics": "Deterministic literal string and key substitutions; original literals are retained only in the local payload. Counts aggregate all actual variants of a role, matching the unchanged stager.",
+  "roles": [
+    {
+      "role": "@ORIGINAL_PARTIAL_SOURCE_EXPORT_INVENTORY@",
+      "kind": "WHOLE_ORIGINAL_OPERAND_REFERENCE",
+      "original_prefix_bytes": 1148157,
+      "original_prefix_sha256": "9ca27263f35af47491f884f4a4b1eac0d666ffe99c934db1a79c46455ad5ba9c",
+      "replacement_count_aggregated_by_role": 1,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@ORIGINAL_PARTIAL_WORKTREE_INVENTORY@",
+      "kind": "WHOLE_ORIGINAL_OPERAND_REFERENCE",
+      "original_prefix_bytes": 482423,
+      "original_prefix_sha256": "2518a009eaa1be8eed432ef6e712a84070b4681a5c6a4120f8961bf834dfa818",
+      "replacement_count_aggregated_by_role": 1,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@ORIGINAL_CLOSED_SOURCE_TREE_BASE64_TRANSPORT@",
+      "kind": "WHOLE_ORIGINAL_OPERAND_REFERENCE",
+      "original_prefix_bytes": 472598,
+      "original_prefix_sha256": "52a5f518041bb79069bcc292ca489ec53ca3508bc1b98f140c5ba736a461bf9b",
+      "replacement_count_aggregated_by_role": 1,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@ORIGINAL_SUCCESSFUL_SOURCE_SNAPSHOT@",
+      "kind": "WHOLE_ORIGINAL_OPERAND_REFERENCE",
+      "original_prefix_bytes": 443970,
+      "original_prefix_sha256": "8b87700aa20ae3a71063370de376ede23116bb3430ebc15a6e1c569911159ebd",
+      "replacement_count_aggregated_by_role": 1,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@ORIGINAL_FINAL_SOURCE_TREE_NUL@",
+      "kind": "WHOLE_ORIGINAL_OPERAND_REFERENCE",
+      "original_prefix_bytes": 349844,
+      "original_prefix_sha256": "fb51397cf019e18919abad4eaef154734576430440e1301a32047339e23dcc44",
+      "replacement_count_aggregated_by_role": 1,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@ORIGINAL_PARENT_SOURCE_TREE_TEXT@",
+      "kind": "WHOLE_ORIGINAL_OPERAND_REFERENCE",
+      "original_prefix_bytes": 349371,
+      "original_prefix_sha256": "e425192c1eeff3bee61c224901bfc1dbddef1bb6ea68037f04bfaf6861fb13e6",
+      "replacement_count_aggregated_by_role": 1,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@POWERSHELL7_PACKAGE@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 169,
+      "original_prefix_sha256": "a6728f601f10d156ce6828a80a885385afe2451423d74a79bec9ba7f1a3e412a",
+      "replacement_count_aggregated_by_role": 27,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@CLASSIC_POWERSHELL7@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 122,
+      "original_prefix_sha256": "59d4215432bbe74a04142632ed9d70c6ed621cd2e4e1a3014117d25276fdfce3",
+      "replacement_count_aggregated_by_role": 4,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@POWERSHELL7_PACKAGE@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 121,
+      "original_prefix_sha256": "b25f6267914d44288f02ebb4dc79ae911371a57e749ec1686a3f8fabcb3a5a59",
+      "replacement_count_aggregated_by_role": 27,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@POWERSHELL7_PACKAGE@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 97,
+      "original_prefix_sha256": "a4031c896ee584e32d08d12a9efef7b951df698c8e4826a2fd179172324adf2a",
+      "replacement_count_aggregated_by_role": 27,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@PYTHON_HOME@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 96,
+      "original_prefix_sha256": "0886d063b78ba93713d5795d481015dca86da30b8384431a87f979a0855584d1",
+      "replacement_count_aggregated_by_role": 101,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@INSTALLED_PRODUCT_BINARY@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 93,
+      "original_prefix_sha256": "dfc156ce5198507fdf2c17a8e538fa8980b06b0302b3648099d5a5065cda3281",
+      "replacement_count_aggregated_by_role": 11,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@POWERSHELL7_PACKAGE@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 85,
+      "original_prefix_sha256": "8d8d2e4264c76f4ce9d65863ff076186ff01b7953607c87fe5644c917aa7f748",
+      "replacement_count_aggregated_by_role": 27,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@POWERSHELL7_PACKAGE@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 79,
+      "original_prefix_sha256": "a62822acd41127ecc98962c70433c884a974f76be974e7b3b282ccee796c5e9a",
+      "replacement_count_aggregated_by_role": 27,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@USER_STATE_ROOT@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 77,
+      "original_prefix_sha256": "ba768565565dda6542ce91bf798af94fd3753b0cd47ddd474e02110b6d8863ca",
+      "replacement_count_aggregated_by_role": 26,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@POWERSHELL7_PACKAGE@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 76,
+      "original_prefix_sha256": "67c95521eae308a84512030b4528886810e294b8ab6c3332e19c64f1704c80f8",
+      "replacement_count_aggregated_by_role": 27,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@POWERSHELL7_PACKAGE@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 76,
+      "original_prefix_sha256": "8f98343cbd9ea5d66814b7fc16681886cc048b12294a7d76b4ed9dce900b8488",
+      "replacement_count_aggregated_by_role": 27,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@WORK@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 76,
+      "original_prefix_sha256": "34414a4204b8761fbc907377766412dbed2a763ebd00100dcf9954cfdeacb920",
+      "replacement_count_aggregated_by_role": 2242,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@WORK@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 76,
+      "original_prefix_sha256": "5881feae2091e34441d71c75460ced810bf159181e2f92278c15c03cd4b1ef67",
+      "replacement_count_aggregated_by_role": 2242,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@CLASSIC_POWERSHELL7@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 74,
+      "original_prefix_sha256": "fc69ad3b5d8cc739700c5ad012d721b32ee38934edf82efa2f6cfda40355c192",
+      "replacement_count_aggregated_by_role": 4,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@PYTHON_HOME@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 72,
+      "original_prefix_sha256": "d3c9d2c3915106b6506cbef246865f6f818bba97c399421df59ec1983306f91f",
+      "replacement_count_aggregated_by_role": 101,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@INSTALLED_PRODUCT_BINARY@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 69,
+      "original_prefix_sha256": "3131574f8db927fd296065f91c070d6fbd014c0c062816788d5280d6827dfc09",
+      "replacement_count_aggregated_by_role": 11,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@NATIVE_RELEASE@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 61,
+      "original_prefix_sha256": "3f446d819df0c0750cb74ff3a89b252bc09e8c9cde6790c210ee63c446b95d34",
+      "replacement_count_aggregated_by_role": 127,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@PYTHON_HOME@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 60,
+      "original_prefix_sha256": "3159db13178d60f8b0da12991ee16f86d4bde084de8632d5b4c75fdf2f926a46",
+      "replacement_count_aggregated_by_role": 101,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@INSTALLED_PRODUCT_BINARY@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 57,
+      "original_prefix_sha256": "35a1489bc173f7607130f3308ea32ab609b9aac646fa3dad854502067521c1e6",
+      "replacement_count_aggregated_by_role": 11,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@USER_STATE_ROOT@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 57,
+      "original_prefix_sha256": "175a44775da9cb695c71fd84077353b19cfafe98f19fcd173d4ad0350e47b7ab",
+      "replacement_count_aggregated_by_role": 26,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@PYTHON_HOME@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 54,
+      "original_prefix_sha256": "8042b7ab30602a6978d06cab17bbfc51b19cb86d1dbc046c934b55d451a6bb81",
+      "replacement_count_aggregated_by_role": 101,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@INSTALLED_WORKING_DIRECTORY@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 53,
+      "original_prefix_sha256": "d6571f7af1a481f9bb8d8813b65dfac6be40535c3ce41cb2a9e708cc636b3e29",
+      "replacement_count_aggregated_by_role": 19,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@INSTALLED_PRODUCT_BINARY@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 51,
+      "original_prefix_sha256": "10ffbf51276759c2cc3234cca3eba40ad58985704e4c17fc11b5293d512f6ade",
+      "replacement_count_aggregated_by_role": 11,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@CLASSIC_POWERSHELL7@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 50,
+      "original_prefix_sha256": "ada4688ab28ce7d4d3e84255cf1f6882b72aba001e6a70b69326ea1aba7d4c66",
+      "replacement_count_aggregated_by_role": 4,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@USER_STATE_ROOT@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 47,
+      "original_prefix_sha256": "eee932a12f237f8e731365e28e8faf339e8549ab131b164118bac2efda82cb1a",
+      "replacement_count_aggregated_by_role": 26,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@PROGRAM_FILES@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 47,
+      "original_prefix_sha256": "21ec88ab8d2248db4fe828b87237718c72741ea9180e95fad64437db71c33be7",
+      "replacement_count_aggregated_by_role": 5,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@CURRENT_USER_SID@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 46,
+      "original_prefix_sha256": "7388f80802b99186cc89755ecbb5da3ce6fd14a53dbcebcafeeab94abedccdb4",
+      "replacement_count_aggregated_by_role": 8,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@NATIVE_RELEASE@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 45,
+      "original_prefix_sha256": "19adb404694b9629d6a06091711dac084d457506c7914a433cda938f527d1769",
+      "replacement_count_aggregated_by_role": 127,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@PROGRAM_DATA@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 45,
+      "original_prefix_sha256": "058593575990593c6689aaf610a42d6949d6fbf666d44d2f498913916f8b6840",
+      "replacement_count_aggregated_by_role": 0,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@USER_STATE_ROOT@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 42,
+      "original_prefix_sha256": "1ac1f7284d2431881ddcdafcadf42f889f638524659adaedf9875c97cf9f0978",
+      "replacement_count_aggregated_by_role": 26,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@MSYS64@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 40,
+      "original_prefix_sha256": "a541a72a60bdabd29ac3b8a0569983c87233bbb05661275d760b8b5332175ad5",
+      "replacement_count_aggregated_by_role": 87,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@TRASH@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 39,
+      "original_prefix_sha256": "b6460551845ac9a9428655f98808530f922b1b84511510c0157391b9258c306b",
+      "replacement_count_aggregated_by_role": 17,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@CLASSIC_POWERSHELL7@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 38,
+      "original_prefix_sha256": "9378ee5bb0731a7ab0fdd33eff292a7c14f52367ade755c08686d1cd17638795",
+      "replacement_count_aggregated_by_role": 4,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@NATIVE_RELEASE@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 37,
+      "original_prefix_sha256": "983746895ae2205b61a9c8946736616e5c65541539f375749fd6c0e181bb7e5d",
+      "replacement_count_aggregated_by_role": 127,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@INSTALLED_WORKING_DIRECTORY@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 37,
+      "original_prefix_sha256": "4729aab4db3b48ef8c57e1504f0eabaaa2aea00cd33155f4371238a82ed7b2f8",
+      "replacement_count_aggregated_by_role": 19,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@GIT_HOME@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 34,
+      "original_prefix_sha256": "ac0dd93f064b563027fd4200ba3fa5aaf748970f4f6b77635b41e83d5894e959",
+      "replacement_count_aggregated_by_role": 78,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@NATIVE_RELEASE@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 33,
+      "original_prefix_sha256": "d91e1d4b4c5e773a665c7b312154eb73019d6e13c780554880585a1bfe432496",
+      "replacement_count_aggregated_by_role": 127,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@CLASSIC_POWERSHELL7@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 32,
+      "original_prefix_sha256": "6afd9e4f56403fee0b7e7b9ff191622574237f79667c21949aa59f252622fac4",
+      "replacement_count_aggregated_by_role": 4,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@LOCAL_EVIDENCE@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 31,
+      "original_prefix_sha256": "33e7094c7e183c1502bf13ab267b70af29b9498683d90be70827d289bac9a70b",
+      "replacement_count_aggregated_by_role": 12,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@PROGRAM_FILES@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 31,
+      "original_prefix_sha256": "2fa39bae7662778c3f7f34372aefb7d2122dc8382cf72e8ad26e9a81e51218fa",
+      "replacement_count_aggregated_by_role": 5,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@CLASSIC_POWERSHELL7@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 29,
+      "original_prefix_sha256": "0c5aae92a8d8085b591f7605d758a8dd04af9bab72d350dec0b4648ddda2ec39",
+      "replacement_count_aggregated_by_role": 4,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@CLASSIC_POWERSHELL7@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 29,
+      "original_prefix_sha256": "a3469153c2674dc9414662003d90bddd6e01205a58d371c1722b88b38c88704f",
+      "replacement_count_aggregated_by_role": 4,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@INSTALLED_WORKING_DIRECTORY@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 29,
+      "original_prefix_sha256": "aed84fe1b49ec2d8ad75b4227543b4e396193b8138877a3a43753df524e3c452",
+      "replacement_count_aggregated_by_role": 19,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@PROGRAM_DATA@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 29,
+      "original_prefix_sha256": "854643c645bf2f784701bd4bd4514797fa28f62342ef4975f46f312c1b093517",
+      "replacement_count_aggregated_by_role": 0,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@CURRENT_USER_HOME@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 28,
+      "original_prefix_sha256": "7fd7d28b9f100b39eb7f863f5d427185240dcb22c421133135a17e4abd80b00a",
+      "replacement_count_aggregated_by_role": 2,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@WORK@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 28,
+      "original_prefix_sha256": "41acd01fb0db26daa7c6963c49fc50c346a52669404a15ecb7326dfd297f40d0",
+      "replacement_count_aggregated_by_role": 2242,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@WORK@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 28,
+      "original_prefix_sha256": "fd9949ced5cdbdc93baa68067618e06c888553f378160dd3a13a7bec35849d2b",
+      "replacement_count_aggregated_by_role": 2242,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@GIT_HOME@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 26,
+      "original_prefix_sha256": "746b26a4ee771207645a6aa660683e50e030d07ebd21e1c2cee3f85bc2472783",
+      "replacement_count_aggregated_by_role": 78,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@INSTALLED_WORKING_DIRECTORY@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 25,
+      "original_prefix_sha256": "722d91bacfdf7d72a0b70844703374b735241edcb1a2c8b9d71199e0db223a74",
+      "replacement_count_aggregated_by_role": 19,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@MSYS64@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 24,
+      "original_prefix_sha256": "70e1156f1aa790ee1fc28e1cade7e004750dda9f770f36b0b8dd18ca3caeb729",
+      "replacement_count_aggregated_by_role": 87,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@PROGRAM_FILES@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 23,
+      "original_prefix_sha256": "ffbd774462d873658936c2e14c9c40b6ffbe0475b0ac75f087609b7431810bad",
+      "replacement_count_aggregated_by_role": 5,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@TRASH@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 23,
+      "original_prefix_sha256": "3488feae5401a8196eb427565212c48af35f60054790a934221593b19aa6a84e",
+      "replacement_count_aggregated_by_role": 17,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@GIT_HOME@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 22,
+      "original_prefix_sha256": "560672e253690b506fbe69c6a8ee0b7c2b06c939f9ffa769f6344a46959de7e8",
+      "replacement_count_aggregated_by_role": 78,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@PROGRAM_DATA@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 21,
+      "original_prefix_sha256": "a121bda171b1bf8acd5056b6fca07a30408f552387064d76c2c251199fda37be",
+      "replacement_count_aggregated_by_role": 0,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@GIT_HOME@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 20,
+      "original_prefix_sha256": "8884328d9ed9eabfa5ccabf3436c90dd88314716c2f1b04daa83d6114ec3bb95",
+      "replacement_count_aggregated_by_role": 78,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@CURRENT_USER_HOME@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 20,
+      "original_prefix_sha256": "bd403e1432acc89928b508c6d8278b39c0fd1e921cb62602a026499df15523b4",
+      "replacement_count_aggregated_by_role": 2,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@WORK@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 20,
+      "original_prefix_sha256": "cd9f9bfccd303495013af840f4636681dcda6d510e010048e37557a7ad4be31b",
+      "replacement_count_aggregated_by_role": 2242,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@WORK@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 20,
+      "original_prefix_sha256": "4bb6bd41b3d22a78aef5c21bc38bf11b07cd53b73e70c994749ed12f4e62f17b",
+      "replacement_count_aggregated_by_role": 2242,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@PROGRAM_FILES@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 19,
+      "original_prefix_sha256": "eb368065e46094d506ac5b3f0e70c151eb7449a2e8762d4012113c8470ec49c6",
+      "replacement_count_aggregated_by_role": 5,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@PROGRAM_FILES@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 17,
+      "original_prefix_sha256": "b28a132b73eb4fc8b87412e3aeb2cc1dfd1b549239c751144c7c807bdcec3160",
+      "replacement_count_aggregated_by_role": 5,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@PROGRAM_DATA@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 17,
+      "original_prefix_sha256": "3db1b7b9441790256ef44f95eb362c2ec94336bb5380c45bdd46b9a31f485b92",
+      "replacement_count_aggregated_by_role": 0,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@WINDOWS@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 17,
+      "original_prefix_sha256": "e84dcffd6adfa13b7449ef3fae3f00e53224985cf4e527724c8379ace9d0f1a3",
+      "replacement_count_aggregated_by_role": 97,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@GIT_OR_CONTACT_EMAIL_17B4F90095@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 17,
+      "original_prefix_sha256": "17b4f900955c5ccb7939121b67bfbb4a3007d5f1e3aae1790d2ead0ab4153761",
+      "replacement_count_aggregated_by_role": 2,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@PROGRAM_FILES@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 16,
+      "original_prefix_sha256": "0a36f341039fcca9c9b7983126fbf266fa2d5d39a86ddf9dde801c76396a40e1",
+      "replacement_count_aggregated_by_role": 5,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@PROGRAM_FILES@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 16,
+      "original_prefix_sha256": "c35aed82a5db83519ebe7a0d83da98fe924f2c162350379a1fa2c21501d3519e",
+      "replacement_count_aggregated_by_role": 5,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@CURRENT_USER_HOME@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 16,
+      "original_prefix_sha256": "e80b30c77c41f4fd767a910ba6d01ee567b9ea07c7eb26601b17c1fbb129c417",
+      "replacement_count_aggregated_by_role": 2,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@WORK@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 16,
+      "original_prefix_sha256": "37b6a964ec9732f132ff115ca0de3ba60ab5b4aea002442e0b0931de6295dcce",
+      "replacement_count_aggregated_by_role": 2242,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@MSYS64@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 16,
+      "original_prefix_sha256": "602e97448189239e51de6cb8c271c7c8eb5f53d58012b55d62763090031d53d6",
+      "replacement_count_aggregated_by_role": 87,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@WORK@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 16,
+      "original_prefix_sha256": "7bc8bda863ad25699d2ee39d8c085d21438020759a1e134a00bfc7f61c7bec5f",
+      "replacement_count_aggregated_by_role": 2242,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@PROGRAM_DATA@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 15,
+      "original_prefix_sha256": "ba64ce63e7fea7c76be50a6ac46899a05c8169751f840ba9f3f616a39ea7299f",
+      "replacement_count_aggregated_by_role": 0,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@TRASH@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 15,
+      "original_prefix_sha256": "f3c3940703f4a0e6abe691364acd586aca62ba10c4efe7b064307da50a06c08e",
+      "replacement_count_aggregated_by_role": 17,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@PROGRAM_DATA@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 14,
+      "original_prefix_sha256": "6ba36334418e7ba7cbfbc475fc5294f928e5213e9b4a780c0e69422904eff3aa",
+      "replacement_count_aggregated_by_role": 0,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@PROGRAM_DATA@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 14,
+      "original_prefix_sha256": "6bad29400e5eb9295e3773433b70d32f6f08b9a07e2dfa154df7b942012c7a5c",
+      "replacement_count_aggregated_by_role": 0,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@CURRENT_USER_HOME@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 14,
+      "original_prefix_sha256": "c7807bfac4194ed86bb7b3ed699152e19df32fa39113c185a51ed48d6d681587",
+      "replacement_count_aggregated_by_role": 2,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@WORK@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 14,
+      "original_prefix_sha256": "3dbf50362e6a1f47d64fe93a353da64cf2f18bd3080b40292082dc47e0ba28a7",
+      "replacement_count_aggregated_by_role": 2242,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@WORK@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 14,
+      "original_prefix_sha256": "0d00d6e3361faa70341f30c831fd9392da3de54ba54c6d7177be768d6cdab4c7",
+      "replacement_count_aggregated_by_role": 2242,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@WORK@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 14,
+      "original_prefix_sha256": "6be9fe7d3a8e6a4ded2c2fdcb4bddedba9c91d119b65fef9f55e8f113160d186",
+      "replacement_count_aggregated_by_role": 2242,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@WORK@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 14,
+      "original_prefix_sha256": "719f715aa6d2f3beaeeaebaadeb147313a82d71c8abeecd7c68ec2b395a7a5d3",
+      "replacement_count_aggregated_by_role": 2242,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@WINDOWS@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 13,
+      "original_prefix_sha256": "0fe4703828239f7c6763ef8cff933295631df65ae22c4f5a74f3b4c8dcc0622a",
+      "replacement_count_aggregated_by_role": 97,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@MSYS64@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 12,
+      "original_prefix_sha256": "802a0d5b93f7c30d7872f255ce3920be042af373b0cf12e243d0766452448d0c",
+      "replacement_count_aggregated_by_role": 87,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@WINDOWS@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 11,
+      "original_prefix_sha256": "6a72256ff826796ecf14600e298a17b913a7b6b3696d62afbd988f2b7b5ccec2",
+      "replacement_count_aggregated_by_role": 97,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@TRASH@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 11,
+      "original_prefix_sha256": "725371e839294263b5ec3cf492bc49281f4b8c7f7190c1ccb562438184063aad",
+      "replacement_count_aggregated_by_role": 17,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@WINDOWS@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 10,
+      "original_prefix_sha256": "4c754b6dc9cd24a7e1a0801560911fbf9a832bf0f5b3bcba0f3844a71356489c",
+      "replacement_count_aggregated_by_role": 97,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@MSYS64@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 10,
+      "original_prefix_sha256": "82cb8a62b2c4461b3d7739c8fc982e82566b5e46da2533a32b1749dd6bf3f2d6",
+      "replacement_count_aggregated_by_role": 87,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@MSYS64@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 9,
+      "original_prefix_sha256": "867abc65b2c1f78f77f662c0ff8b686d36a34bf976dd289d7cc5ead8d89d92c6",
+      "replacement_count_aggregated_by_role": 87,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@MSYS64@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 9,
+      "original_prefix_sha256": "e0afc000c537d0ab4a75b80fdd044a5e4bd1503bf0649762c16694334c3bd04a",
+      "replacement_count_aggregated_by_role": 87,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@TRASH@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 9,
+      "original_prefix_sha256": "02551806f99389e9594d31d4bc5bda55dde8c188ae4b48a5ef7e4d01ba507912",
+      "replacement_count_aggregated_by_role": 17,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@TRASH@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 8,
+      "original_prefix_sha256": "d9af7d9dc43a71cfd2e98910516231192a32cdf4ba779496b745423847238bb9",
+      "replacement_count_aggregated_by_role": 17,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    },
+    {
+      "role": "@TRASH@",
+      "kind": "LITERAL_NAMED_PATH_OR_IDENTITY_ROLE",
+      "original_prefix_bytes": 8,
+      "original_prefix_sha256": "d718e5780c3b2dcb385d043eb51a69a431ece07d58995dfd26ce67facb565654",
+      "replacement_count_aggregated_by_role": 17,
+      "literal_original_retained": "LOCAL_PAYLOAD_ONLY"
+    }
+  ],
+  "standalone_artifacts": [
+    {
+      "role": "@ORIGINAL_PARTIAL_WORKTREE_INVENTORY@",
+      "meaning": "Original postclosure partial checkout metadata; native original remains retained.",
+      "original": {
+        "bytes": 482423,
+        "sha256": "2518a009eaa1be8eed432ef6e712a84070b4681a5c6a4120f8961bf834dfa818"
+      },
+      "public_path": "docs/qualification/install-scheduler-generation-20261123/native-integration-installed-20261130/partial-worktree-inventory.json",
+      "method": "LITERAL_ROLE_PROJECTION"
+    },
+    {
+      "role": "@ORIGINAL_PARENT_SOURCE_TREE_TEXT@",
+      "meaning": "Original LF-delimited Git tree from the earlier parent/partial-worktree diagnostic; no NUL conversion applies to this operand.",
+      "original": {
+        "bytes": 349371,
+        "sha256": "e425192c1eeff3bee61c224901bfc1dbddef1bb6ea68037f04bfaf6861fb13e6"
+      },
+      "public_path": "docs/qualification/install-scheduler-generation-20261123/native-integration-installed-20261130/source-parent-tree.tsv",
+      "method": "BYTE_EXACT_TEXT"
+    },
+    {
+      "role": "@ORIGINAL_PARTIAL_SOURCE_EXPORT_INVENTORY@",
+      "meaning": "Original partial source-export inventory after v1 timeout; not a successful snapshot.",
+      "original": {
+        "bytes": 1148157,
+        "sha256": "9ca27263f35af47491f884f4a4b1eac0d666ffe99c934db1a79c46455ad5ba9c"
+      },
+      "public_path": "docs/qualification/install-scheduler-generation-20261123/native-integration-installed-20261130/partial-source-export.json",
+      "method": "LITERAL_ROLE_PROJECTION"
+    },
+    {
+      "role": "@ORIGINAL_SUCCESSFUL_SOURCE_SNAPSHOT@",
+      "meaning": "Original successful v2 source snapshot; 3484 file SHA256 entries.",
+      "original": {
+        "bytes": 443970,
+        "sha256": "8b87700aa20ae3a71063370de376ede23116bb3430ebc15a6e1c569911159ebd"
+      },
+      "public_path": "docs/qualification/install-scheduler-generation-20261123/native-integration-installed-20261130/source-snapshot.json",
+      "method": "LITERAL_ROLE_PROJECTION"
+    },
+    {
+      "role": "@ORIGINAL_FINAL_SOURCE_TREE_NUL@",
+      "meaning": "Original exact final-source NUL Git tree, obtained through the separate closed base64 bridge.",
+      "original": {
+        "bytes": 349844,
+        "sha256": "fb51397cf019e18919abad4eaef154734576430440e1301a32047339e23dcc44"
+      },
+      "public_path": "docs/qualification/install-scheduler-generation-20261123/native-integration-installed-20261130/source-final-tree.tsv",
+      "method": "NUL_TO_LF_BIJECTION"
+    },
+    {
+      "role": "@ORIGINAL_CLOSED_SOURCE_TREE_BASE64_TRANSPORT@",
+      "meaning": "Exact original transport bytes are reversibly derived with base64.encodebytes from the declared NUL tree; actual response and file retained locally.",
+      "original": {
+        "bytes": 472598,
+        "sha256": "52a5f518041bb79069bcc292ca489ec53ca3508bc1b98f140c5ba736a461bf9b"
+      },
+      "public_path": "docs/qualification/install-scheduler-generation-20261123/native-integration-installed-20261130/source-final-tree.tsv",
+      "method": "BASE64_ENCODEBYTES_OF_RECONSTRUCTED_NUL_TREE"
+    }
+  ],
+  "source_copy_mapping": "source-bindings.json"
+}

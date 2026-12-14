@@ -1,0 +1,12 @@
+{"Time":"2026-11-29T15:29:21.8556932+03:00","Action":"start","Package":"mcp-local-hub/internal/api"}
+{"Time":"2026-11-29T15:29:22.0725676+03:00","Action":"run","Package":"mcp-local-hub/internal/api","Test":"TestGUIAutomaticAdmissionRetainsPostAdmissionReleaseFailure"}
+{"Time":"2026-11-29T15:29:22.0725676+03:00","Action":"output","Package":"mcp-local-hub/internal/api","Test":"TestGUIAutomaticAdmissionRetainsPostAdmissionReleaseFailure","Output":"=== RUN   TestGUIAutomaticAdmissionRetainsPostAdmissionReleaseFailure\n","OutputType":"frame"}
+{"Time":"2026-11-29T15:29:22.767086+03:00","Action":"output","Package":"mcp-local-hub/internal/api","Test":"TestGUIAutomaticAdmissionRetainsPostAdmissionReleaseFailure","Output":"--- PASS: TestGUIAutomaticAdmissionRetainsPostAdmissionReleaseFailure (0.69s)\n","OutputType":"frame"}
+{"Time":"2026-11-29T15:29:22.767086+03:00","Action":"pass","Package":"mcp-local-hub/internal/api","Test":"TestGUIAutomaticAdmissionRetainsPostAdmissionReleaseFailure","Elapsed":0.69}
+{"Time":"2026-11-29T15:29:22.767086+03:00","Action":"run","Package":"mcp-local-hub/internal/api","Test":"TestGUIOwnerControlPreservesLegacyOffAndUnrelatedSettings"}
+{"Time":"2026-11-29T15:29:22.767086+03:00","Action":"output","Package":"mcp-local-hub/internal/api","Test":"TestGUIOwnerControlPreservesLegacyOffAndUnrelatedSettings","Output":"=== RUN   TestGUIOwnerControlPreservesLegacyOffAndUnrelatedSettings\n","OutputType":"frame"}
+{"Time":"2026-11-29T15:29:27.0887448+03:00","Action":"output","Package":"mcp-local-hub/internal/api","Test":"TestGUIOwnerControlPreservesLegacyOffAndUnrelatedSettings","Output":"--- PASS: TestGUIOwnerControlPreservesLegacyOffAndUnrelatedSettings (4.32s)\n","OutputType":"frame"}
+{"Time":"2026-11-29T15:29:27.0893944+03:00","Action":"pass","Package":"mcp-local-hub/internal/api","Test":"TestGUIOwnerControlPreservesLegacyOffAndUnrelatedSettings","Elapsed":4.32}
+{"Time":"2026-11-29T15:29:27.0893944+03:00","Action":"output","Package":"mcp-local-hub/internal/api","Output":"PASS\n","OutputType":"frame"}
+{"Time":"2026-11-29T15:29:27.2588966+03:00","Action":"output","Package":"mcp-local-hub/internal/api","Output":"ok  \tmcp-local-hub/internal/api\t5.403s\n"}
+{"Time":"2026-11-29T15:29:27.2588966+03:00","Action":"pass","Package":"mcp-local-hub/internal/api","Elapsed":5.4030000000000005}

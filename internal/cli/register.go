@@ -49,6 +49,10 @@ func relayStdioClientNamesForHelp() string {
 // Zero positional language args = default-all (every language declared in
 // the shipped mcp-language-server manifest).
 func newRegisterCmdReal() *cobra.Command {
+	return newRegisterCmdRealWithWindowsCanonicalEntryInput(windowsCanonicalEntryCommandInput{})
+}
+
+func newRegisterCmdRealWithWindowsCanonicalEntryInput(input windowsCanonicalEntryCommandInput) *cobra.Command {
 	var weekly bool
 	var noWeekly bool
 	var supervised bool
@@ -101,6 +105,11 @@ Examples:
 See also: unregister, workspaces, status.`,
 		Args: cobra.MinimumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if !supervised {
+				if err := input.persistentTaskBindingError(); err != nil {
+					return fmt.Errorf("persistent weekly entry: %w", err)
+				}
+			}
 			workspace := args[0]
 			var languages []string
 			if len(args) > 1 {
@@ -115,11 +124,12 @@ See also: unregister, workspaces, status.`,
 			explicit := weekly || noWeekly
 			a := api.NewAPI()
 			report, err := a.Register(workspace, languages, api.RegisterOpts{
-				WeeklyRefreshExplicit:   explicit,
-				WeeklyRefresh:           weekly,
-				SupervisedProxy:         supervised,
-				ManagedRouterAuthorizer: registerManagedRouterAuthorizer(),
-				Writer:                  cmd.OutOrStdout(),
+				WindowsCanonicalEntryBinding: input.binding,
+				WeeklyRefreshExplicit:        explicit,
+				WeeklyRefresh:                weekly,
+				SupervisedProxy:              supervised,
+				ManagedRouterAuthorizer:      registerManagedRouterAuthorizer(),
+				Writer:                       cmd.OutOrStdout(),
 			})
 			return finishRegisterCommand(cmd, report, err)
 		},

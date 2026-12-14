@@ -1,0 +1,378 @@
+//go:build windows && a01_getter
+
+// a01-result-getter reads DATA. It does not launch or recover Product and does
+// not certify the original controller's process or output-capture lifetime.
+package main
+
+import (
+	"bytes"
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"mcp-local-hub/internal/api"
+	"mcp-local-hub/internal/binaryadmission"
+	"mcp-local-hub/internal/cli"
+)
+
+const (
+	requestSchema         = "a01-result-getter-request-v1"
+	resultSchema          = "a01-result-getter-result-v1"
+	baselineSchema        = "a01-result-getter-baseline-v1"
+	receiptLeaf           = "upgrade-receipt-v3.json"
+	aggregateRollbackLeaf = "windows-product-aggregate-rollback-pending-v1.json"
+	requestByteLimit      = 4 << 20
+	receiptByteLimit      = 1 << 20
+	recoveryByteLimit     = 16 << 20
+	eventByteLimit        = 16*1024 + 1
+	defaultLogByteLimit   = 16 << 20
+	maxCommitIdentities   = 4096
+)
+
+type expectedBundle struct {
+	BuildID                  string `json:"build_id"`
+	RegistryProjectionSHA256 string `json:"registry_projection_sha256"`
+	CanonicalEntryPath       string `json:"canonical_entry_path"`
+	CanonicalEntrySHA256     string `json:"canonical_entry_sha256"`
+	ProductPath              string `json:"product_path"`
+	ProductSHA256            string `json:"product_sha256"`
+	IdentityPath             string `json:"identity_path"`
+	IdentitySHA256           string `json:"identity_sha256"`
+	Version                  string `json:"version"`
+	Commit                   string `json:"commit"`
+	BuildDate                string `json:"build_date"`
+	Machine                  uint16 `json:"machine"`
+}
+
+type request struct {
+	Schema                string         `json:"schema"`
+	Phase                 string         `json:"phase"`
+	InvocationID          string         `json:"invocation_id"`
+	StateDir              string         `json:"state_dir"`
+	DeadlineUTC           string         `json:"deadline_utc"`
+	MaxLogBytes           int64          `json:"max_log_bytes"`
+	Expected              expectedBundle `json:"expected"`
+	ExpectedPeerSID       string         `json:"expected_peer_sid"`
+	ExpectedPeerSessionID *uint32        `json:"expected_peer_session_id"`
+	Baseline              *baseline      `json:"baseline,omitempty"`
+}
+
+type fileStamp struct {
+	State  string `json:"state"` // present, absent, unknown
+	SHA256 string `json:"sha256,omitempty"`
+}
+
+type fileResult struct {
+	Path               string                      `json:"path"`
+	Stamp              fileStamp                   `json:"stamp"`
+	ResourcesFinalized bool                        `json:"resources_finalized"`
+	Observation        api.StateFileReadSnapshotV1 `json:"observation"`
+	OriginalReadError  string                      `json:"original_read_error,omitempty"`
+	Error              string                      `json:"error,omitempty"`
+}
+
+type receiptResult struct {
+	File        fileResult            `json:"file"`
+	Receipt     *cli.UpgradeReceiptV3 `json:"receipt,omitempty"`
+	DecodeError string                `json:"decode_error,omitempty"`
+}
+
+type recoveryResult struct {
+	File                          fileResult `json:"file"`
+	Schema                        string     `json:"schema,omitempty"`
+	TransactionID                 string     `json:"transaction_id,omitempty"`
+	Phase                         string     `json:"phase,omitempty"`
+	Mode                          string     `json:"mode,omitempty"`
+	GUIOwner                      string     `json:"gui_owner,omitempty"`
+	HeaderError                   string     `json:"header_error,omitempty"`
+	FullProductionSchemaValidated bool       `json:"full_production_schema_validated"`
+}
+
+type eventIdentity struct {
+	TransactionID string `json:"transaction_id"`
+	ReceiptSHA256 string `json:"receipt_sha256"`
+	EventSHA256   string `json:"event_sha256"`
+}
+
+type eventCarrier struct {
+	Kind           string          `json:"kind"`
+	File           fileResult      `json:"file"`
+	ExactMatches   int             `json:"exact_matches"`
+	IncompleteTail bool            `json:"incomplete_tail"`
+	Commits        []eventIdentity `json:"commits"`
+	Error          string          `json:"error,omitempty"`
+}
+
+type eventsResult struct {
+	ExpectedSHA256             string         `json:"expected_sha256,omitempty"`
+	Carriers                   []eventCarrier `json:"carriers"`
+	PublishedExact             bool           `json:"published_exact"`
+	PendingDirectoryEnumerated bool           `json:"pending_directory_enumerated"`
+}
+
+type peerResult struct {
+	FirstOwner                   api.SupervisorLockOwner      `json:"first_owner"`
+	FirstOwnerObserved           bool                         `json:"first_owner_observed"`
+	FirstOwnerResourcesFinalized bool                         `json:"first_owner_resources_finalized"`
+	NativeIdentityAccepted       bool                         `json:"native_identity_accepted"`
+	PID                          int                          `json:"pid"`
+	CreationTime                 string                       `json:"creation_time,omitempty"`
+	ImagePath                    string                       `json:"image_path,omitempty"`
+	SIDHash                      string                       `json:"sid_sha256,omitempty"`
+	SessionID                    uint32                       `json:"session_id"`
+	Readback                     *api.A01ReadinessObservation `json:"readback,omitempty"`
+	FinalOwner                   api.SupervisorLockOwner      `json:"final_owner"`
+	FinalOwnerObserved           bool                         `json:"final_owner_observed"`
+	FinalOwnerResourcesFinalized bool                         `json:"final_owner_resources_finalized"`
+	SameGeneration               bool                         `json:"same_generation"`
+	Accepted                     bool                         `json:"accepted"`
+	Errors                       []string                     `json:"errors"`
+}
+
+type baseline struct {
+	Schema               string               `json:"schema"`
+	InvocationID         string               `json:"invocation_id"`
+	BindingSHA256        string               `json:"binding_sha256"`
+	CapturedAt           string               `json:"captured_at"`
+	Receipt              fileStamp            `json:"receipt"`
+	ReceiptTransactionID string               `json:"receipt_transaction_id,omitempty"`
+	Recovery             map[string]fileStamp `json:"recovery"`
+	Events               []eventIdentity      `json:"events"`
+}
+
+type result struct {
+	Schema                      string           `json:"schema"`
+	Phase                       string           `json:"phase"`
+	InvocationID                string           `json:"invocation_id"`
+	BindingSHA256               string           `json:"binding_sha256,omitempty"`
+	StartedAt                   string           `json:"started_at"`
+	FinishedAt                  string           `json:"finished_at"`
+	DataAccepted                bool             `json:"data_accepted"`
+	OriginalInvocationAuthority bool             `json:"original_invocation_authority"`
+	Receipt                     receiptResult    `json:"receipt"`
+	Recovery                    []recoveryResult `json:"recovery"`
+	Events                      eventsResult     `json:"events"`
+	Peer                        *peerResult      `json:"peer,omitempty"`
+	FinalReceipt                fileResult       `json:"final_receipt"`
+	FinalRecovery               []recoveryResult `json:"final_recovery"`
+	FreshTransaction            bool             `json:"fresh_transaction"`
+	StableReceiptAndRecovery    bool             `json:"stable_receipt_and_recovery"`
+	Baseline                    *baseline        `json:"baseline,omitempty"`
+	Errors                      []string         `json:"errors"`
+}
+
+func digest(raw []byte) string { sum := sha256.Sum256(raw); return hex.EncodeToString(sum[:]) }
+
+func lowerHex(s string, length int) bool {
+	if len(s) != length || s != strings.ToLower(s) {
+		return false
+	}
+	_, err := hex.DecodeString(s)
+	return err == nil
+}
+
+func (r *request) validate() error {
+	if r.Schema != requestSchema || (r.Phase != "before" && r.Phase != "after") || !lowerHex(r.InvocationID, 32) {
+		return errors.New("exact request schema, before/after phase and 16-byte lowercase invocation ID required")
+	}
+	if !filepath.IsAbs(r.StateDir) || filepath.Clean(r.StateDir) != r.StateDir {
+		return errors.New("canonical absolute state_dir required")
+	}
+	if r.MaxLogBytes == 0 {
+		r.MaxLogBytes = defaultLogByteLimit
+	}
+	if r.MaxLogBytes <= 0 || r.MaxLogBytes > 64<<20 {
+		return errors.New("max_log_bytes must be positive and no greater than 64 MiB")
+	}
+	if err := api.ValidateStateFileReadCapacity(r.MaxLogBytes); err != nil {
+		return err
+	}
+	e := r.Expected
+	if !lowerHex(e.BuildID, 32) || !lowerHex(e.Commit, 40) || strings.TrimSpace(e.Version) == "" || strings.TrimSpace(e.BuildDate) == "" ||
+		(e.Machine != 0x8664 && e.Machine != 0xaa64) {
+		return errors.New("complete expected build ID/version/commit/date/machine required")
+	}
+	for _, sha := range []string{e.RegistryProjectionSHA256, e.CanonicalEntrySHA256, e.ProductSHA256, e.IdentitySHA256} {
+		if !lowerHex(sha, 64) {
+			return errors.New("all exact expected bundle SHA-256 values required")
+		}
+	}
+	for _, path := range []string{e.CanonicalEntryPath, e.ProductPath, e.IdentityPath} {
+		if !filepath.IsAbs(path) || filepath.Clean(path) != path {
+			return errors.New("canonical absolute bundle paths required")
+		}
+	}
+	targets, err := binaryadmission.CanonicalEntryTargetsV2(e.CanonicalEntryPath)
+	if err != nil {
+		return err
+	}
+	if targets.ProductPath != e.ProductPath || targets.IdentityPath != e.IdentityPath {
+		return errors.New("expected paths differ from current canonical-entry targets")
+	}
+	if r.ExpectedPeerSID == "" || r.ExpectedPeerSessionID == nil {
+		return errors.New("explicit private expected peer SID and session required")
+	}
+	if r.Phase == "before" && r.Baseline != nil {
+		return errors.New("before request must not supply a replacement baseline")
+	}
+	if r.Phase == "after" {
+		return r.validateBaseline()
+	}
+	return nil
+}
+
+func (r request) bindingDigest() string {
+	// A correlation digest of DATA, not a capability or a statement that the
+	// controller's original admission and command completed.
+	raw, _ := json.Marshal(struct {
+		InvocationID string
+		StateDir     string
+		Expected     expectedBundle
+		SIDHash      string
+		SessionID    uint32
+		MaxLogBytes  int64
+	}{r.InvocationID, r.StateDir, r.Expected, digest([]byte(r.ExpectedPeerSID)), *r.ExpectedPeerSessionID, r.MaxLogBytes})
+	return digest(raw)
+}
+
+func (r request) validateBaseline() error {
+	b := r.Baseline
+	if b == nil || b.Schema != baselineSchema || b.InvocationID != r.InvocationID || b.BindingSHA256 != r.bindingDigest() {
+		return errors.New("after requires the matching before DATA baseline")
+	}
+	if _, err := time.Parse(time.RFC3339Nano, b.CapturedAt); err != nil {
+		return errors.New("baseline capture time invalid")
+	}
+	if b.Receipt.State == "present" {
+		if !lowerHex(b.Receipt.SHA256, 64) || !lowerHex(b.ReceiptTransactionID, 32) {
+			return errors.New("present baseline receipt identity incomplete")
+		}
+	} else if b.Receipt.State != "absent" || b.Receipt.SHA256 != "" || b.ReceiptTransactionID != "" {
+		return errors.New("baseline receipt absence is not explicit")
+	}
+	if len(b.Recovery) != len(recoveryLeaves()) {
+		return errors.New("baseline recovery scope differs")
+	}
+	for _, leaf := range recoveryLeaves() {
+		stamp, ok := b.Recovery[leaf]
+		if !ok || stamp.State != "absent" || stamp.SHA256 != "" {
+			return errors.New("baseline has pending or unknown recovery")
+		}
+	}
+	for _, row := range b.Events {
+		if !lowerHex(row.TransactionID, 32) || !lowerHex(row.ReceiptSHA256, 64) || !lowerHex(row.EventSHA256, 64) {
+			return errors.New("baseline event identity incomplete")
+		}
+	}
+	return nil
+}
+
+// rejectDuplicateJSON rejects ambiguous identities without reserializing the
+// original bytes used by the production codecs and SHA-256 comparisons.
+func rejectDuplicateJSON(raw []byte) error {
+	d := json.NewDecoder(bytes.NewReader(raw))
+	d.UseNumber()
+	var visit func(int) error
+	visit = func(depth int) error {
+		if depth > 64 {
+			return errors.New("JSON nesting exceeds observer bound")
+		}
+		token, err := d.Token()
+		if err != nil {
+			return err
+		}
+		delim, composite := token.(json.Delim)
+		if !composite {
+			return nil
+		}
+		switch delim {
+		case '{':
+			keys := map[string]bool{}
+			for d.More() {
+				keyToken, err := d.Token()
+				if err != nil {
+					return err
+				}
+				key, ok := keyToken.(string)
+				if !ok || keys[key] {
+					return errors.New("duplicate or invalid JSON object key")
+				}
+				keys[key] = true
+				if err := visit(depth + 1); err != nil {
+					return err
+				}
+			}
+		case '[':
+			for d.More() {
+				if err := visit(depth + 1); err != nil {
+					return err
+				}
+			}
+		default:
+			return errors.New("unexpected JSON delimiter")
+		}
+		_, err = d.Token()
+		return err
+	}
+	if err := visit(0); err != nil {
+		return err
+	}
+	if _, err := d.Token(); !errors.Is(err, io.EOF) {
+		return errors.New("trailing JSON value or malformed suffix")
+	}
+	return nil
+}
+
+func decodeRequest(raw []byte) (request, error) {
+	var r request
+	if err := rejectDuplicateJSON(raw); err != nil {
+		return r, err
+	}
+	d := json.NewDecoder(bytes.NewReader(raw))
+	d.DisallowUnknownFields()
+	if err := d.Decode(&r); err != nil {
+		return r, err
+	}
+	err := r.validate()
+	return r, err
+}
+
+func main() {
+	raw, err := io.ReadAll(io.LimitReader(os.Stdin, requestByteLimit+1))
+	if err == nil && len(raw) > requestByteLimit {
+		err = errors.New("request exceeds 4 MiB bound")
+	}
+	var req request
+	if err == nil {
+		req, err = decodeRequest(raw)
+	}
+	var deadline time.Time
+	if err == nil {
+		deadline, err = time.Parse(time.RFC3339Nano, req.DeadlineUTC)
+		if err == nil && !deadline.After(time.Now()) {
+			err = errors.New("original getter deadline already expired")
+		}
+	}
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "A01 getter input:", err)
+		os.Exit(2)
+	}
+	ctx, cancel := context.WithDeadline(context.Background(), deadline)
+	out := observe(ctx, req, readObserved, observePeer)
+	cancel()
+	if err := json.NewEncoder(os.Stdout).Encode(out); err != nil {
+		fmt.Fprintln(os.Stderr, "A01 getter output:", err)
+		os.Exit(2)
+	}
+	if !out.DataAccepted {
+		os.Exit(1)
+	}
+}

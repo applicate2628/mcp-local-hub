@@ -2,6 +2,7 @@ import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { render, cleanup, fireEvent, waitFor } from "@testing-library/preact";
 import { SectionDaemons } from "./SectionDaemons";
 import type { SettingsSnapshot, SettingsEnvelope } from "../../lib/settings-types";
+import type { WeeklyScheduleSuccess } from "../../lib/api-daemons";
 
 // Snapshot fixture used across all tests. Mirrors the registry deltas
 // landed in PR #1 — knob is editable (not deferred), schedule is editable,
@@ -261,6 +262,84 @@ describe("SectionDaemons (editable, A4-b PR #1 / Task 11)", () => {
 
     // After remount and re-fetch, onDirtyChange must be called with false.
     await waitFor(() => expect(onDirty).toHaveBeenLastCalledWith(false));
+  });
+
+
+  it.each([
+    ["lock_release_unconfirmed", "The weekly schedule was committed, but its lock release could not be confirmed. Restart the running process before another schedule change."],
+    ["installed_entry_settlement_unconfirmed", "The weekly schedule was committed, but installed-entry settlement could not be confirmed. Inspect the installed files before another schedule change."],
+  ] as const)("retains an applied %s warning without retrying", async (warning, recovery) => {
+    const applied: WeeklyScheduleSuccess = {
+      updated: true, schedule: "weekly Tue 14:30", restore_status: "n/a",
+      warning, manual_recovery: recovery,
+    };
+    const submitted: RequestInit[] = [];
+    mockFetch.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes("/api/daemon/env")) return jsonResponse(defaultDaemonEnvResponse);
+      if (url.includes("/api/daemons/weekly-refresh-membership")) return jsonResponse({ rows: [] });
+      if (url.includes("/api/daemons/weekly-schedule") && init?.method === "PUT") {
+        submitted.push(init);
+        return jsonResponse(applied);
+      }
+      return jsonResponse({});
+    });
+    const refresh = vi.fn(async () => {});
+    const { findByTestId } = render(<SectionDaemons snapshot={snap(refresh)} />);
+    const cron = (await findByTestId("daemons-weekly-schedule-input")) as HTMLInputElement;
+    fireEvent.input(cron, { target: { value: applied.schedule } });
+    const save = (await findByTestId("daemons-save")) as HTMLButtonElement;
+    await waitFor(() => expect(save.disabled).toBe(false));
+    fireEvent.click(save);
+    const banner = await findByTestId("daemons-save-banner");
+    await waitFor(() => expect(banner.textContent).toContain(recovery));
+    expect(banner.textContent).toContain("Saved.");
+    expect(banner.textContent).not.toContain("failed");
+    expect(banner.classList.contains("partial")).toBe(true);
+    expect(refresh).toHaveBeenCalledTimes(1);
+    // An applied warning must survive the ordinary success-banner timeout.
+    await new Promise((resolve) => setTimeout(resolve, 2100));
+    expect((await findByTestId("daemons-save-banner")).textContent).toContain(recovery);
+    expect(submitted).toHaveLength(1);
+    expect(submitted[0].body).toBe(JSON.stringify({ schedule: applied.schedule }));
+  });
+
+  it("a prior clean-save timer cannot clear a later applied warning", async () => {
+    const recovery = "The schedule was committed. Inspect installed files before another schedule change.";
+    let writes = 0;
+    mockFetch.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes("/api/daemon/env")) return jsonResponse(defaultDaemonEnvResponse);
+      if (url.includes("/api/daemons/weekly-refresh-membership")) return jsonResponse({ rows: [] });
+      if (url.includes("/api/daemons/weekly-schedule") && init?.method === "PUT") {
+        writes++;
+        const body = JSON.parse(String(init.body));
+        const applied: WeeklyScheduleSuccess = {
+          updated: true, schedule: body.schedule, restore_status: "n/a",
+          ...(writes === 1 ? {} : {
+            warning: "installed_entry_settlement_unconfirmed" as const,
+            manual_recovery: recovery,
+          }),
+        };
+        return jsonResponse(applied);
+      }
+      return jsonResponse({});
+    });
+    const { findByTestId } = render(<SectionDaemons snapshot={snap()} />);
+    const cron = (await findByTestId("daemons-weekly-schedule-input")) as HTMLInputElement;
+    const save = (await findByTestId("daemons-save")) as HTMLButtonElement;
+    fireEvent.input(cron, { target: { value: "weekly Tue 14:30" } });
+    await waitFor(() => expect(save.disabled).toBe(false));
+    fireEvent.click(save);
+    await waitFor(async () => expect((await findByTestId("daemons-save-banner")).textContent).toBe("Saved."));
+
+    fireEvent.input(cron, { target: { value: "weekly Wed 15:30" } });
+    await waitFor(() => expect(save.disabled).toBe(false));
+    fireEvent.click(save);
+    await waitFor(async () => expect((await findByTestId("daemons-save-banner")).textContent).toContain(recovery));
+    await new Promise((resolve) => setTimeout(resolve, 2100));
+    expect((await findByTestId("daemons-save-banner")).textContent).toContain(recovery);
+    expect(writes).toBe(2);
   });
 
   it("shows 'Schedule unavailable' on snapshot error", () => {

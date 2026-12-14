@@ -1,0 +1,252 @@
+{
+  "schema": "a660-native-public-recovery-source-binding-v1",
+  "status": "ORIGINAL_CLOSED_SOURCE_BOUND",
+  "source_head": "1285ed13480f38726b0210dc5c53f40bbb461fc0",
+  "source_tree": "452502d8e39e0d5388d326d5f8e586bfdb9c39ba",
+  "composition_index_tree": "5512c3bab28aeb205e078d647f7add8093dfd78f",
+  "prior_pair_index_tree": "eec064a7848cddc588d0ed1adcb19d93710b3086",
+  "source_directory": "@WORK@\\a660pair29-root38-v1",
+  "candidate": {
+    "path": "internal/api/liveness_task_native_windows_test.go",
+    "identity": {
+      "bytes": 13434,
+      "sha256": "b97a79d11203b4e358d7709ffae3a3176af4a06eb6cd1c13ec235c847dff7a20"
+    },
+    "git_blob": "f326c77dc3d290a9dd8beea8532776d6a66c4127",
+    "preimage": {
+      "bytes": 6887,
+      "sha256": "2abf7cfad12d1d6e3d5023c32e01e4410e4dbedf4e8a95b70368af535b620e05",
+      "git_blob": "2740db8090b63a0e0671302eac42556aaddd4f08"
+    }
+  },
+  "overlay_files": [
+    {
+      "path": "internal/api/secrets_init_recovery.go",
+      "bytes": 22087,
+      "sha256": "f40c60a79affd1e9c1cb9b61a93c870eea2edec0899cf4c7766169aa1dfe3caf"
+    },
+    {
+      "path": "internal/api/secrets_init_recovery_lock_test.go",
+      "bytes": 4426,
+      "sha256": "db8569cfede6f1a265d1bd5935f62d2d6c010885780be5bc27b57b3d3ce1f4b1"
+    },
+    {
+      "path": "internal/api/supervisor_intent_lock_ownership_test.go",
+      "bytes": 18583,
+      "sha256": "968c875951ed3a1a8f2d4e1a3207dad504d18129cd027c1df8feb529e28f751e"
+    },
+    {
+      "path": "internal/api/liveness_task_native_windows_test.go",
+      "bytes": 13434,
+      "sha256": "b97a79d11203b4e358d7709ffae3a3176af4a06eb6cd1c13ec235c847dff7a20"
+    }
+  ],
+  "input_sha256": {
+    "internal/api/liveness_task.go": "083384f42927b6897383ce57f178414c666f24376ab9bcb09fe94ee63657ca75",
+    "internal/api/liveness_task_test.go": "f4ee80c59c92fa87b81671d8063682322fb1c6cf665acb7161122c43131d0039",
+    "internal/api/api.go": "69d481efbd45306ab91541d9361e91efbcb8063be10fdb808e3a5e845e5e0606",
+    "internal/api/api_surfaces_test.go": "efd01f65bbcc98715414007188c95648b10d9cb0e0150162d014dc807a7e5adc",
+    "internal/api/install_task_rollback.go": "580e61902e15c20ae76836c02abf73dc57a408c7305fbba87376cfcc3acb3dfe",
+    "internal/api/scheduler_replacement.go": "257f6840bc7bb6279ea9753dfaae494bc486f55e142578820eb6e7d8497eb731",
+    "internal/api/install_task_recovery.go": "edfd3bf0428534f931019a0b75b101b60ccce2ac257c8ab11e0947ebba444510",
+    "internal/api/install_task_recovery_test.go": "0d7705145a6066b99661b35cad62804d8bb39b978ef1b88052612a7dff5d90a6",
+    "internal/api/testhooks.go": "282fc70c59ea6026731518dfd607e7f22ccea54ca6cfbee8b88cb2b28c6b1e37",
+    "internal/api/state_paths.go": "45c781c52db1e26615091bc58ea332173360098bbef0fa8b811139cad7c4035a",
+    "internal/api/state_paths_windows.go": "455ecfc0d2b388d7e9e4bf87163d8e07055cbf678881b18bc85a8fe6d1d21395",
+    "internal/api/state_paths_prod.go": "72426da0181b64a196efd4bc00404cd45ac3330862195f555dc5797e8f4e49da",
+    "internal/api/dacl_shared_windows.go": "06573785c8b10ac1c104c6b0b03c34e168712a4d2faa41f11c7f6e09df13d039",
+    "internal/api/dacl_shared_windows_test.go": "592ff47b106989b425579d975d932097d8ecaf03e135d4c8110c547c815ad86b",
+    "internal/api/secrets_init_recovery.go": "f40c60a79affd1e9c1cb9b61a93c870eea2edec0899cf4c7766169aa1dfe3caf",
+    "internal/api/secrets_init_recovery_lock_test.go": "db8569cfede6f1a265d1bd5935f62d2d6c010885780be5bc27b57b3d3ce1f4b1",
+    "internal/api/supervisor_intent_lock_ownership_test.go": "968c875951ed3a1a8f2d4e1a3207dad504d18129cd027c1df8feb529e28f751e",
+    "internal/api/liveness_task_native_windows_test.go": "b97a79d11203b4e358d7709ffae3a3176af4a06eb6cd1c13ec235c847dff7a20",
+    "go.mod": "805a7dd76431a24ebd6ce346682e7bc321e4dae0e37488448811bfa624122edd",
+    "go.sum": "61f4a30f006f3bc99b1d2500646d9fd381c3c8d72050ca76dce2f9321c3ecae2",
+    "@WORK@\\functional-route-20261126\\run_wave_commands_v2.py": "74ddf8a3610dc6c8f1bfcda4dbc349833bf334baf0f695999196fe5bd340b5fe",
+    "@WORK@\\cache-continuation-20261124-owner-v3\\guard-custody.py": "56d6ccee190472cbdacd5f0ec5f7636df3487f27ec208e0776c20c12a22b72f2",
+    "@WORK@\\functional-route-20261126\\stage_reviewed_data_20261128_v1.py": "27793a50a717597a8f83d49105653df958d95a93c28be8ae3d0a8f92f5778ced",
+    "@WORK@\\functional-route-20261126\\verify_reviewed_index_20261128_v1.py": "988b0f50a2bd5391e6e568be1292289e3ae88f1c1a82db9c17a4368bd5ffc1bf",
+    "@NATIVE_RELEASE@\\app\\scripts\\universal-hooks\\scripts\\check-git-push-gate.py": "04285948382b6e42c2a1fed826ea98fec3ca5ff98373549361da7ad363f72c7f",
+    "@GO_ROOT@\\bin\\go.exe": "0176dbac02ff27ef54c6bc5b316c7c2a2a89f7c8cf5fd314a0e03d6d2b924113",
+    "@GO_ROOT@\\bin\\gofmt.exe": "95368e4aafefa20f962a345ab02f53ffc035ed69349612abbf385b52f4fb25c5",
+    "@WORK@\\functional-route-20261126\\a660-native-public-recovery-payload-20261129-root38-v2.json": "0ceaebe4518ed0d76c7f60089b58e638bad93272e2a1d7ef9475a62e0ddc3352",
+    "@WORK@\\functional-route-20261126\\a660-native-public-recovery-index-20261129-root38-v2.json": "91adc47c84ecab3a11e3e48517360d592290bfc1c6197a072272c9262bac772c"
+  },
+  "prepare_input_sha256": {
+    "@WORK@\\functional-route-20261126\\run_wave_commands_v2.py": "74ddf8a3610dc6c8f1bfcda4dbc349833bf334baf0f695999196fe5bd340b5fe",
+    "@WORK@\\cache-continuation-20261124-owner-v3\\guard-custody.py": "56d6ccee190472cbdacd5f0ec5f7636df3487f27ec208e0776c20c12a22b72f2",
+    "@WORK@\\functional-route-20261126\\stage_reviewed_data_20261128_v1.py": "27793a50a717597a8f83d49105653df958d95a93c28be8ae3d0a8f92f5778ced",
+    "@WORK@\\functional-route-20261126\\verify_reviewed_index_20261128_v1.py": "988b0f50a2bd5391e6e568be1292289e3ae88f1c1a82db9c17a4368bd5ffc1bf",
+    "@NATIVE_RELEASE@\\app\\scripts\\universal-hooks\\scripts\\check-git-push-gate.py": "04285948382b6e42c2a1fed826ea98fec3ca5ff98373549361da7ad363f72c7f",
+    "@WORK@\\functional-route-20261126\\a660-native-public-recovery-payload-20261129-root38-v2.json.gz.b64": "acd027f05374f9f231acf820f94f3dd19eb4e85b7549b9627678ecaf16325788",
+    "@WORK@\\functional-route-20261126\\a660-native-public-recovery-index-20261129-root38-v2.json": "91adc47c84ecab3a11e3e48517360d592290bfc1c6197a072272c9262bac772c",
+    "@GO_ROOT@\\bin\\gofmt.exe": "95368e4aafefa20f962a345ab02f53ffc035ed69349612abbf385b52f4fb25c5"
+  },
+  "campaigns": {
+    "prepare": {
+      "stem": "a660-native-public-recovery-prepare-20261129-root38-v2",
+      "receipt_sha256": "7be4be3ebebc1f81c5af4f3c60a4690b91d6b98e117faff55c5e8e33b19a977d",
+      "command_count": 15
+    },
+    "run": {
+      "stem": "a660-native-public-recovery-run-20261129-root38-v2",
+      "receipt_sha256": "dbaf08089e64c846ba966eee3ef0be20589051191de1afe9d1b19d9a92f027de",
+      "command_count": 10
+    },
+    "snapshots": {
+      "stem": "a660-native-public-recovery-snapshots-20261129-root38-v2",
+      "receipt_sha256": "51004a8f722653ebeda43e8ff0c2f67acc83efa415609a3f277d2883f763b3b0",
+      "command_count": 2
+    }
+  },
+  "mode_steps": {
+    "default": "native-public-recovery-default",
+    "test_state_path_env": "native-public-recovery-test_state_path_env"
+  },
+  "prepare_ready_observation": {
+    "status": "RESTORE_SOURCE_READY",
+    "base_head": "1285ed13480f38726b0210dc5c53f40bbb461fc0",
+    "base_tree": "452502d8e39e0d5388d326d5f8e586bfdb9c39ba",
+    "prior_pair_index_tree": "eec064a7848cddc588d0ed1adcb19d93710b3086",
+    "composition_index_tree": "5512c3bab28aeb205e078d647f7add8093dfd78f",
+    "overlay_files": [
+      {
+        "path": "internal/api/secrets_init_recovery.go",
+        "bytes": 22087,
+        "sha256": "f40c60a79affd1e9c1cb9b61a93c870eea2edec0899cf4c7766169aa1dfe3caf"
+      },
+      {
+        "path": "internal/api/secrets_init_recovery_lock_test.go",
+        "bytes": 4426,
+        "sha256": "db8569cfede6f1a265d1bd5935f62d2d6c010885780be5bc27b57b3d3ce1f4b1"
+      },
+      {
+        "path": "internal/api/supervisor_intent_lock_ownership_test.go",
+        "bytes": 18583,
+        "sha256": "968c875951ed3a1a8f2d4e1a3207dad504d18129cd027c1df8feb529e28f751e"
+      },
+      {
+        "path": "internal/api/liveness_task_native_windows_test.go",
+        "bytes": 13434,
+        "sha256": "b97a79d11203b4e358d7709ffae3a3176af4a06eb6cd1c13ec235c847dff7a20"
+      }
+    ]
+  },
+  "snapshots": {
+    "default": {
+      "snapshot": {
+        "bytes": 2860,
+        "sha256": "fe179e56603368e6e8f66715a97514cd1eea830a1d99b5ea9687490d716e189c"
+      },
+      "xml": {
+        "bytes": 1984,
+        "sha256": "78d5756e873f3fd3dc52b807204f988090fe5315cc917fdb47b46226a2074121"
+      }
+    },
+    "test_state_path_env": {
+      "snapshot": {
+        "bytes": 2860,
+        "sha256": "eed49d6bd57c971f2fe6ff8c3a538922a83403c57b918c2de6cfefaa5474fd59"
+      },
+      "xml": {
+        "bytes": 1984,
+        "sha256": "f16741cd1a8de06fb3726ea63bebb509661e691fc341bbd7a65de44f15f192a4"
+      }
+    }
+  },
+  "source_reference_files": [
+    {
+      "path": "internal/api/liveness_task.go",
+      "bytes": 26739,
+      "sha256": "083384f42927b6897383ce57f178414c666f24376ab9bcb09fe94ee63657ca75",
+      "git_blob": "051bada79de70221b641655e677ce38ae28000ce"
+    },
+    {
+      "path": "internal/api/liveness_task_test.go",
+      "bytes": 34055,
+      "sha256": "f4ee80c59c92fa87b81671d8063682322fb1c6cf665acb7161122c43131d0039",
+      "git_blob": "c9ac7dbd7f3f561cb192177cfa9158c13126a38d"
+    },
+    {
+      "path": "internal/api/api.go",
+      "bytes": 6178,
+      "sha256": "69d481efbd45306ab91541d9361e91efbcb8063be10fdb808e3a5e845e5e0606",
+      "git_blob": "938adb8bce844805a0c431ef88e0195c9e454b38"
+    },
+    {
+      "path": "internal/api/api_surfaces_test.go",
+      "bytes": 11304,
+      "sha256": "efd01f65bbcc98715414007188c95648b10d9cb0e0150162d014dc807a7e5adc",
+      "git_blob": "1571360e89b27029f49aeedbe04c1346a3cbedde"
+    },
+    {
+      "path": "internal/api/install_task_rollback.go",
+      "bytes": 3440,
+      "sha256": "580e61902e15c20ae76836c02abf73dc57a408c7305fbba87376cfcc3acb3dfe",
+      "git_blob": "224ddbf028ec7304276c0679a485309e7aa784c5"
+    },
+    {
+      "path": "internal/api/scheduler_replacement.go",
+      "bytes": 2321,
+      "sha256": "257f6840bc7bb6279ea9753dfaae494bc486f55e142578820eb6e7d8497eb731",
+      "git_blob": "a7d72b48a6c931e5a202e20d1d3753ad0d9b49cb"
+    },
+    {
+      "path": "internal/api/install_task_recovery.go",
+      "bytes": 3539,
+      "sha256": "edfd3bf0428534f931019a0b75b101b60ccce2ac257c8ab11e0947ebba444510",
+      "git_blob": "68455083e0e9bed1d1c186a2d1589ea8109584b3"
+    },
+    {
+      "path": "internal/api/install_task_recovery_test.go",
+      "bytes": 8156,
+      "sha256": "0d7705145a6066b99661b35cad62804d8bb39b978ef1b88052612a7dff5d90a6",
+      "git_blob": "532eccd5366310f17f2a944308f64e6f857af285"
+    },
+    {
+      "path": "internal/api/testhooks.go",
+      "bytes": 18363,
+      "sha256": "282fc70c59ea6026731518dfd607e7f22ccea54ca6cfbee8b88cb2b28c6b1e37",
+      "git_blob": "6dac4500fd4a59052531b96c4bb24a6526667d7f"
+    },
+    {
+      "path": "internal/api/state_paths.go",
+      "bytes": 12013,
+      "sha256": "45c781c52db1e26615091bc58ea332173360098bbef0fa8b811139cad7c4035a",
+      "git_blob": "d0dcdee3e22afe2c6ac6b0b53a0a7c7a6d35231e"
+    },
+    {
+      "path": "internal/api/state_paths_windows.go",
+      "bytes": 3215,
+      "sha256": "455ecfc0d2b388d7e9e4bf87163d8e07055cbf678881b18bc85a8fe6d1d21395",
+      "git_blob": "0620cf53bf308078bc514ed49956d231a224ebe7"
+    },
+    {
+      "path": "internal/api/state_paths_prod.go",
+      "bytes": 2941,
+      "sha256": "72426da0181b64a196efd4bc00404cd45ac3330862195f555dc5797e8f4e49da",
+      "git_blob": "ed289c40a76ace353aaadf63ea218bce1b1e15c8"
+    },
+    {
+      "path": "internal/api/dacl_shared_windows.go",
+      "bytes": 9273,
+      "sha256": "06573785c8b10ac1c104c6b0b03c34e168712a4d2faa41f11c7f6e09df13d039",
+      "git_blob": "681f38b764333317a70ce95b7c950124b7dd95e5"
+    },
+    {
+      "path": "internal/api/dacl_shared_windows_test.go",
+      "bytes": 5296,
+      "sha256": "592ff47b106989b425579d975d932097d8ecaf03e135d4c8110c547c815ad86b",
+      "git_blob": "81795f88c2a141fe8d9011476f905b3aa7bd05ee"
+    }
+  ],
+  "publication": {
+    "parent": "UNBOUND_ROOT_CONTROLLED",
+    "planned_code_paths": [
+      "internal/api/liveness_task_native_windows_test.go"
+    ],
+    "limit": "Actual native execution used this four-file temporary A+#669 composition. A later publication parent and any bridge must be bound explicitly; no post-publication/rebase execution is asserted."
+  },
+  "observed_input_limit": "29 observed native run inputs and 8 observed preparation inputs are recorded; neither is a complete transitive build-input inventory.",
+  "snapshot_policy": "Original snapshot/XML bytes remain retained outside trash; public projection must declare separate whole-string base64 roles and full decoded XML with original versus projected identities."
+}

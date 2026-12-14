@@ -77,7 +77,7 @@ func writeCanonicalPendingValidationJournal(t *testing.T, stateDir string, j win
 	}
 	// Use production publication and admission, including the Windows file DACL.
 	// Validation keeps its default inode-anchored reader without a test bypass.
-	if err := persistEncodedWindowsProductRecoveryJournalV3(productJournalFixtureContext(), productJournalFixtureAllowance(), filepath.Join(stateDir, WindowsProductRecoveryFileLeafV3), j, raw, api.WriteStateFileBytesAtomic, api.ReadStateFileInodeAnchored); err != nil {
+	if err := persistWindowsProductRecoveryJournalV3(productJournalFixtureContext(), productJournalFixtureAllowance(), filepath.Join(stateDir, WindowsProductRecoveryFileLeafV3), j, api.WriteStateFileBytesAtomic, api.ReadStateFileInodeAnchored); err != nil {
 		t.Fatal(err)
 	}
 	return raw

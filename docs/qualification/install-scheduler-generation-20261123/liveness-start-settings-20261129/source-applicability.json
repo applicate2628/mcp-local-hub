@@ -1,0 +1,148 @@
+{
+  "schema": "a660-liveness-start-settings-source-applicability-v1",
+  "base_commit": "c38cb98f7567b0ca995c0e23539f51c90e3caa93",
+  "base_tree": "ea65ad0aa12053d106ce59ad842f1f60d4eddd66",
+  "qualified_source": "Exact base plus these five postimages, not a standalone published head or the complete latest PR pair.",
+  "files": [
+    {
+      "path": "internal/api/liveness_task.go",
+      "base": {
+        "bytes": 24035,
+        "sha256": "c011726c19c2288fb456b1ccf8a7bbd46ea7003caf7bcc1a1586d3d897e1758b",
+        "git_blob": "bda92fe67a669538d7f24465c35892b94c62b601"
+      },
+      "qualified_postimage": {
+        "bytes": 26739,
+        "sha256": "083384f42927b6897383ce57f178414c666f24376ab9bcb09fe94ee63657ca75",
+        "git_blob": "051bada79de70221b641655e677ce38ae28000ce"
+      }
+    },
+    {
+      "path": "internal/scheduler/task_xml_match.go",
+      "base": {
+        "bytes": 9432,
+        "sha256": "61bff24e2abe59f100920fa3bd9c3303928c0e2d813e1bfdc51db788776c7b1e",
+        "git_blob": "26daf3782d99ffc82b535b89f757eb90746b08f9"
+      },
+      "qualified_postimage": {
+        "bytes": 10485,
+        "sha256": "e0b67e407a094958ad2f5fc9944ab1d1362ba7263f5b3ce41dfe8616de1e22c5",
+        "git_blob": "d4baa0e6f840cd3342d4c811ae1b1904e4f97029"
+      }
+    },
+    {
+      "path": "internal/api/liveness_task_settings_test.go",
+      "base": {
+        "present": false
+      },
+      "qualified_postimage": {
+        "bytes": 6047,
+        "sha256": "c1b7b1c951e535d9ae97a76a181d8413ff5f2fc7fdee9c9a5ceb01d26b4ba0b0",
+        "git_blob": "bea35609ac4bf2219e7b761f7b01b575d5e5fd50"
+      }
+    },
+    {
+      "path": "internal/scheduler/task_xml_setting_boolean_test.go",
+      "base": {
+        "present": false
+      },
+      "qualified_postimage": {
+        "bytes": 703,
+        "sha256": "db3786b4dc6bc5242d304939d4c71b18f49bfc0b2aa2dd6e2f15f8f02ed237b2",
+        "git_blob": "620cfb3fdcfd280cfa05eb87531ae4d20503fa76"
+      }
+    },
+    {
+      "path": "internal/api/liveness_task_native_windows_test.go",
+      "base": {
+        "bytes": 6426,
+        "sha256": "867eed75fb4c6fa0f4d94d9c6a096da0a15395752a92b9143b2d6486fe8e6d3b",
+        "git_blob": "27565a3d7547b1a65e98535a633a866b552e791e"
+      },
+      "qualified_postimage": {
+        "bytes": 6887,
+        "sha256": "2abf7cfad12d1d6e3d5023c32e01e4410e4dbedf4e8a95b70368af535b620e05",
+        "git_blob": "2740db8090b63a0e0671302eac42556aaddd4f08"
+      }
+    }
+  ],
+  "red_source": "Unmodified c38 production plus the new API settings test only.",
+  "green_source": "Both production changes, both new test files and the one-line native observation delta.",
+  "green_input_maps_equal": true,
+  "native_input_maps_equal": true,
+  "green_observed_repository_sha256": {
+    "internal/api/liveness_task.go": "083384f42927b6897383ce57f178414c666f24376ab9bcb09fe94ee63657ca75",
+    "internal/scheduler/task_xml_match.go": "e0b67e407a094958ad2f5fc9944ab1d1362ba7263f5b3ce41dfe8616de1e22c5",
+    "internal/scheduler/scheduler_liveness_xml.go": "2568c3ff86d57a82058e7b7888d6c616236ec9aad2da9e9612b6b0cd398348e0",
+    "go.mod": "805a7dd76431a24ebd6ce346682e7bc321e4dae0e37488448811bfa624122edd",
+    "go.sum": "61f4a30f006f3bc99b1d2500646d9fd381c3c8d72050ca76dce2f9321c3ecae2",
+    "internal/api/liveness_task_settings_test.go": "c1b7b1c951e535d9ae97a76a181d8413ff5f2fc7fdee9c9a5ceb01d26b4ba0b0",
+    "internal/api/liveness_task_native_windows_test.go": "2abf7cfad12d1d6e3d5023c32e01e4410e4dbedf4e8a95b70368af535b620e05",
+    "internal/scheduler/task_xml_setting_boolean_test.go": "db3786b4dc6bc5242d304939d4c71b18f49bfc0b2aa2dd6e2f15f8f02ed237b2",
+    "internal/api/liveness_task_test.go": "f4ee80c59c92fa87b81671d8063682322fb1c6cf665acb7161122c43131d0039",
+    "internal/api/liveness_task_end_boundary_test.go": "9965896712b729b4e649ab41a8acc71ead0b1584481cd15a113a768204c591bd",
+    "internal/api/main_test.go": "a34d3b8e14f610945662a7aeee122068641b931af19ffd9535ba6e24b186d869"
+  },
+  "native_observed_repository_sha256": {
+    "internal/api/liveness_task.go": "083384f42927b6897383ce57f178414c666f24376ab9bcb09fe94ee63657ca75",
+    "internal/scheduler/task_xml_match.go": "e0b67e407a094958ad2f5fc9944ab1d1362ba7263f5b3ce41dfe8616de1e22c5",
+    "internal/scheduler/scheduler_liveness_xml.go": "2568c3ff86d57a82058e7b7888d6c616236ec9aad2da9e9612b6b0cd398348e0",
+    "go.mod": "805a7dd76431a24ebd6ce346682e7bc321e4dae0e37488448811bfa624122edd",
+    "go.sum": "61f4a30f006f3bc99b1d2500646d9fd381c3c8d72050ca76dce2f9321c3ecae2",
+    "internal/api/liveness_task_settings_test.go": "c1b7b1c951e535d9ae97a76a181d8413ff5f2fc7fdee9c9a5ceb01d26b4ba0b0",
+    "internal/api/liveness_task_native_windows_test.go": "2abf7cfad12d1d6e3d5023c32e01e4410e4dbedf4e8a95b70368af535b620e05",
+    "internal/scheduler/task_xml_setting_boolean_test.go": "db3786b4dc6bc5242d304939d4c71b18f49bfc0b2aa2dd6e2f15f8f02ed237b2",
+    "internal/api/liveness_task_test.go": "f4ee80c59c92fa87b81671d8063682322fb1c6cf665acb7161122c43131d0039",
+    "internal/api/liveness_task_end_boundary_test.go": "9965896712b729b4e649ab41a8acc71ead0b1584481cd15a113a768204c591bd",
+    "internal/api/main_test.go": "a34d3b8e14f610945662a7aeee122068641b931af19ffd9535ba6e24b186d869"
+  },
+  "gofmt_transition": {
+    "api_staged_before_gofmt_sha256": "797b2988791292106af28c8d6ca8c954e4411d69f178aeab345b293a088c256a",
+    "api_after_gofmt_sha256": "083384f42927b6897383ce57f178414c666f24376ab9bcb09fe94ee63657ca75",
+    "formatting_change_preserved": true
+  },
+  "native_test_delta": {
+    "added_lines": 1,
+    "removed_lines": 0,
+    "behavior": "Adds one Logf for seven parsed Settings fields only; no control-flow change."
+  },
+  "final_status": [
+    " M internal/api/liveness_task.go",
+    " M internal/api/liveness_task_native_windows_test.go",
+    " M internal/scheduler/task_xml_match.go",
+    "?? internal/api/liveness_task_settings_test.go",
+    "?? internal/scheduler/task_xml_setting_boolean_test.go"
+  ],
+  "final_status_capture": {
+    "bytes": 228,
+    "sha256": "e7319c946397d96aa369b75c593901e2163a0d78e3084192d28e8a1d46de50e9"
+  },
+  "unchanged_dependency_and_writer_paths": [
+    "internal/scheduler/scheduler_liveness_xml.go",
+    "go.mod",
+    "go.sum"
+  ],
+  "source52": {
+    "commit": "52a2d9ef57b7c372b9fa149adf062ad7e503b22d",
+    "historical_464_preserved": true,
+    "historical_matrix_rerun": false,
+    "new_settings_fix_included": false,
+    "future_composition_required": true
+  },
+  "review_provenance": {
+    "source_author": "/root",
+    "independent_source_review": "Separate A reviewer; PASS reported by root, including exact one-line native log delta.",
+    "packet_author": "/root/b_source_reconciliation",
+    "packet_author_work": "Independent exact original-byte reconstruction, native closure/map validation, JSON event parsing and source/public-preimage comparison; no native execution or remote writes.",
+    "root_final_packet_review": "Required after this packet is handed back; not claimed by the packet author.",
+    "external_quota_review_claimed": false,
+    "model_identity": "Unspecified by runtime; no model-family attribution claimed."
+  },
+  "limits": [
+    "Native task uses a private QA name and a deliberately absent action; no product action, public installed-name Ensure, full install/update/cancel/recovery or logon execution is qualified.",
+    "Seven direct boolean Settings only; no complete XML matcher, duplicate/unknown-field equivalence, nested IdleSettings or registration generation ownership.",
+    "Blank parsed native fields do not distinguish omission from an empty XML element; raw strings and effective-default interpretation are separate.",
+    "Historical EndBoundary evidence remains; its regression was included in each current green mode.",
+    "No full package suite, Source52 or current #660+#669 composition PASS is claimed."
+  ]
+}

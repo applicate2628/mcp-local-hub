@@ -1,0 +1,30 @@
+{
+  "status": "MARKED_PRODUCT_OUTPUT_BYTES_BOUND",
+  "original_build_observation": {
+    "schema": "windows-canonical-entry-build-observation-v1",
+    "build_id": "b6d85ddf018c40d39c9a66ffeb4a4458",
+    "registry_projection_sha256": "d0f7737456d44b5c3b84b699c7623a00c08e8b00f504c2eef83a460adddf2604",
+    "canonical_entry_sha256": "c85ac9ad79d83780c8cd3d2eef3cf8f55c9735fccb6a7b8edb605937696545e8",
+    "product_sha256": "ce46c0542d0483953815da048a813212b362613c63bbfc36782fe7fe859f735f",
+    "identity_sha256": "9dfe9dc1b18ac52cd848440fc3009a766415b0e159c72a89a6943bf3fb8239a1",
+    "source_epoch": "0b3fa46ac416fcd00601089ad075ba778123e964e10bb47d2a0473bb39c75f2c"
+  },
+  "files": [
+    {
+      "path": "mcphub.exe",
+      "bytes": 10278912,
+      "sha256": "c85ac9ad79d83780c8cd3d2eef3cf8f55c9735fccb6a7b8edb605937696545e8"
+    },
+    {
+      "path": "mcphub-product/mcphub.exe",
+      "bytes": 46622208,
+      "sha256": "ce46c0542d0483953815da048a813212b362613c63bbfc36782fe7fe859f735f"
+    },
+    {
+      "path": "windows-product-identity.json",
+      "bytes": 295,
+      "sha256": "9dfe9dc1b18ac52cd848440fc3009a766415b0e159c72a89a6943bf3fb8239a1"
+    }
+  ],
+  "scope": "DATA original complete build; installed scenarios NOT_RUN"
+}

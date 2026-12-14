@@ -24,6 +24,14 @@ For install / per-client behaviour / troubleshooting see
 | `mcphub stop --server <n>` / `--all` | Persist stopped intent and settle the selected managed daemons |
 | `mcphub version` | Print version, commit, build metadata |
 
+On Windows, `mcphub status --workspace-scoped --json` distinguishes three Task Scheduler outcomes:
+
+- Access denied: the command exits nonzero without writing status rows to stdout.
+- Snapshot unavailable: rows from other sources may still be returned; stderr reports `{"code":"STATUS_SCHEDULER_UNAVAILABLE"}`.
+- Successful read with no matching tasks: no scheduler warning is emitted.
+
+Neither a denied nor an unavailable read proves there are no tasks. Plain `mcphub status` reads the supervisor instead.
+
 ## Discovery & migration
 
 | Command | What it does |

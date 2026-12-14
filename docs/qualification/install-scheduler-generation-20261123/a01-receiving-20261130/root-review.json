@@ -1,0 +1,47 @@
+{
+  "schema": "a01-receiving-root-review-v1",
+  "scope": "Caller implementation, exact getter composition, source review and original DATA receiving. Installed operation remains NOT_RUN.",
+  "caller_source_review": "PASS",
+  "caller_native_fixture_oracles": 3,
+  "caller_original_capture_streams": 6,
+  "caller_original_data_review_receipt_sha256": "c217b226410d154c4e9baa00d0ce612ae71baf933d967ae5600c5b07dad305e1",
+  "getter_source_review": {
+    "root": "PASS_IN_READ_SCOPE",
+    "independent_reviewer": "PASS_AFTER_INCOMPLETE_TAIL_FIX",
+    "confirmed_defect_fixed": "Incomplete event tail could be omitted from comparison while exact pending remained present; both before baseline and after acceptance now refuse.",
+    "tested_go_file_count": 6,
+    "separate_native_registry_binding_read": true,
+    "native_fixture_caller_source_read": true
+  },
+  "getter_original_data_review": {
+    "status": "PASS",
+    "receipt_sha256": "552f66c9de8dd4ebd91dc217ea6b6dcec33815f1064cb678a03ea5fef825c73d",
+    "original_run_receipts_checked": 7,
+    "original_commands_checked": 29,
+    "original_output_streams_checked": 58,
+    "original_stdin_writers_checked": 2,
+    "top_level_tests_passed": 14,
+    "subtests_passed": 12,
+    "native_absence_reads_checked": 20,
+    "same_before_baseline_in_after_request": true,
+    "source_status_stdout_bytes": 0,
+    "source_status_includes_untracked_files": true,
+    "original_controller_exit": 0,
+    "original_controller_reaped": true,
+    "original_controller_capture_handles_closed": true,
+    "runtime_repeated_by_review": false,
+    "prior_data_reader_failure": {
+      "receipt_sha256": "0304cfe6eb9cc32ae60881651d1a6c7b1be96e8524a35b8eda5b5b3c72350494",
+      "status": "FAIL",
+      "cause": "Review script assumed nil readback field was serialized; the declared omitempty field was absent. Corrected reader accepts the actual omitted optional field and checks peer refusal. Original runtime evidence was not rerun or reclassified.",
+      "original_controller_reaped": true,
+      "original_controller_capture_handles_closed": true
+    }
+  },
+  "limits": [
+    "Caller Popen context exit is not an observed native process-handle CloseHandle result.",
+    "Getter runtime fixture uses existing test namespace; production KnownFolder and positive live-peer IPC remain unqualified.",
+    "Saved-route observation is lexical DATA; full B HELD disposition and installed launch admission remain open.",
+    "Source-order transaction inference does not reconstruct original creator capability."
+  ]
+}

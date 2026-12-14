@@ -56,11 +56,11 @@ type ownedSupervisorLaunch struct {
 	waitErr                      error
 }
 
-func validateSupervisorImageIdentity(binaryPath, expectedSHA256 string, owner api.SupervisorLockOwner) error {
+func validateSupervisorImageIdentity(binaryPath, expectedSHA256 string, owner api.SupervisorLockOwner, lookup func(int) (process.ProcessIdentity, error)) error {
 	if owner.PID <= 0 {
 		return fmt.Errorf("successor supervisor lock owner has invalid PID %d", owner.PID)
 	}
-	identity, err := processLookupIdentityFn(owner.PID)
+	identity, err := lookup(owner.PID)
 	if err != nil {
 		return fmt.Errorf("probe successor process identity: %w", err)
 	}
@@ -84,6 +84,27 @@ func validateSupervisorImageIdentity(binaryPath, expectedSHA256 string, owner ap
 		}
 	}
 	return nil
+}
+
+// Check an original-backed start at its last admission boundary. Cmd.Start may
+// finish after that check; its returned creator still belongs to the caller.
+func (d *v5UpgradeDeps) startSupervisorCommand(cmd *exec.Cmd) error {
+	if d.originalRuntime != nil && d.originalContext != nil {
+		if err := d.originalContext.Err(); err != nil {
+			return err
+		}
+		if end, ok := d.originalContext.Deadline(); ok && !time.Now().Before(end) {
+			return context.DeadlineExceeded
+		}
+	}
+	return cmd.Start()
+}
+
+// Restoring the prior is a separate operation. Keep the original runtime
+// and its launch bindings, but use the rollback owner's remaining budget.
+func (d v5UpgradeDeps) restartPriorSupervisor(ctx context.Context, binaryPath string) (SupervisorLaunch, error) {
+	d.originalContext = ctx
+	return d.StartSupervisor(binaryPath)
 }
 
 func newOwnedSupervisorLaunch(cmd *exec.Cmd, deps supervisorLaunchDependencies, ports []int) (*ownedSupervisorLaunch, error) {
@@ -130,7 +151,7 @@ func (l *ownedSupervisorLaunch) observeControl(ctx context.Context, expected Sup
 			_, err := observeOriginalSupervisorRuntime(ctx, expected.ProductPath, expected.ProductSHA256, owner, l.deps.originalRuntime)
 			return err
 		}
-		return validateCreatedSupervisorNativeControl(expected, owner)
+		return validateCreatedSupervisorNativeControl(ctx, expected, owner)
 	}, l.deps.readOwner)
 }
 
@@ -279,8 +300,16 @@ func (l *ownedSupervisorLaunch) Abort(ctx context.Context) error {
 			errs = append(errs, errSupervisorPeerIPCSenderRequired)
 		} else if !graceful && l.proof != nil {
 			limit, cancel := context.WithTimeout(ctx, time.Duration(defaultExitTimeoutMs)*time.Millisecond)
-			owner, err := l.observeControl(limit, l.proof.expected)
-			if err == nil && owner == l.proof.owner {
+			// BindControl already accepted this exact creator and native peer.
+			// Reuse that private proof for exit; a new WMI/sidecar observation
+			// must not spend the graceful-exit budget or select a replacement.
+			owner := l.proof.owner
+			err := l.validateControlExpectation(l.proof.expected)
+			if err == nil && (l.proof.issuer != l || l.proof.creator != l.cmd.Process || l.proof.peer != l.peer ||
+				owner.PID != l.original.PID || owner.StartedAt != l.original.StartedAt.UTC().Format(time.RFC3339Nano)) {
+				err = errSupervisorControlBinding
+			}
+			if err == nil {
 				select {
 				case <-l.waitDone:
 					graceful = true // Retained original outcome: do not contact a replacement.
@@ -344,8 +373,14 @@ func (l *ownedSupervisorLaunch) Abort(ctx context.Context) error {
 	return l.settleErr
 }
 
-func validateCreatedSupervisorNativeControl(expected SupervisorControlExpectation, owner api.SupervisorLockOwner) error {
-	if err := validateSupervisorImageIdentity(expected.ProductPath, expected.ProductSHA256, owner); err != nil {
+func validateCreatedSupervisorNativeControl(ctx context.Context, expected SupervisorControlExpectation, owner api.SupervisorLockOwner) error {
+	lookup := func(pid int) (process.ProcessIdentity, error) {
+		return process.LookupProcessIdentityContext(ctx, pid)
+	}
+	if err := validateSupervisorImageIdentity(expected.ProductPath, expected.ProductSHA256, owner, lookup); err != nil {
+		return err
+	}
+	if err := ctx.Err(); err != nil {
 		return err
 	}
 	sameUser, err := process.ProcessOwnerSIDMatchesCurrent(owner.PID)

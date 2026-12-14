@@ -1,0 +1,576 @@
+{
+  "schema": "a-received-observations-v1",
+  "source_composition": {
+    "head": "2730871e9e806201a95bc2ebe4d70b675ab34c93",
+    "tree": "11d21ebc1133e91755af9131fc64d03071c9f6c4",
+    "parents": [
+      "004c54b8f564d9cd93a9662a1f8def4f56bbc3d5",
+      "9566953d00ba509686caff50ff050bad405731ce"
+    ],
+    "automatic_merge_tree": "6f6d68faaa397bef41e8bc2a50653c10cec724c1",
+    "adaptation": "One obsolete raw recovery-owner census row removed; native command pins d5b225... to 968c875...",
+    "private_commit_created": true,
+    "integration_worktree_status": "EMPTY",
+    "publication_clone_status": "EMPTY",
+    "functional_acceptance": "Exact focused default/tagged Go selector PASS on the private two-parent composition with the explicit one-row census adaptation.",
+    "public_branch_update": "NOT_PERFORMED_BY_THESE_CAMPAIGNS",
+    "qualification_limits": "No full A suite, installed Product behavior or unadapted direct merge acceptance is implied.",
+    "merge_base": "b74b15b7d85516cc75779b09484c0f7f24908f15",
+    "census_delta": {
+      "path": "internal/api/supervisor_intent_lock_ownership_test.go",
+      "preimage": {
+        "bytes": 18685,
+        "sha256": "d5b22597fc78a9304ac9c630adb759932cd430afae7568e241a5812eff853e47",
+        "git_blob": "36fe8eb94681900ec86823cca63724d8b78d5642"
+      },
+      "postimage": {
+        "bytes": 18583,
+        "sha256": "968c875951ed3a1a8f2d4e1a3207dad504d18129cd027c1df8feb529e28f751e",
+        "git_blob": "9b96f54782cdb2b30c5f9908d24cf71228445cab"
+      },
+      "removed_line": "\t\"internal/api/secrets_init_recovery.go:method:*secretsInitRecoveryOwner.locked\":                  1,\n",
+      "removed_bytes": 102,
+      "other_bytes_unchanged": true
+    },
+    "reproduction": "Exact source tree is reproducible from two parents and this delta; commit identity additionally requires original commit metadata."
+  },
+  "focused_profile": [
+    {
+      "profile": "pair-recovery-inventory-default",
+      "events": 44,
+      "root_pass": 4,
+      "subtest_pass": 6,
+      "package_pass": 1,
+      "fail": 0,
+      "skip": 0
+    },
+    {
+      "profile": "pair-recovery-inventory-tagged",
+      "events": 44,
+      "root_pass": 4,
+      "subtest_pass": 6,
+      "package_pass": 1,
+      "fail": 0,
+      "skip": 0
+    }
+  ],
+  "baseline": {
+    "original_manifest": {
+      "bytes": 13026,
+      "sha256": "2acb3106456effa81f111c56a407ef96d282be9d78dfffec52ba3ffc256ab682"
+    },
+    "selected_policy": {
+      "gui-preferences": {
+        "gui.autorun_enabled": {
+          "present": true,
+          "value": false,
+          "interpretation": "explicit"
+        },
+        "gui.run_desired": {
+          "present": true,
+          "value": "stopped",
+          "absent_default": null
+        },
+        "parser_scope": "Simple flat map only; no full production YAML validation or locking admission is claimed.",
+        "other_flat_map_value_sha256": "431f5e045bf9212979e834abd7182eb59a902dfdfdf940d3cd67f008616b0741",
+        "hash_excluded_keys": [
+          "gui.autorun_enabled"
+        ]
+      },
+      "supervisor-intent": {
+        "strict_mode": {
+          "present": true,
+          "value": false
+        },
+        "owner_mode": {
+          "present": true,
+          "value": "gui",
+          "absent_or_empty_default": null
+        },
+        "scope": "Only these top-level fields; no daemons, environment, commands, tokens, or payload are printed.",
+        "other_top_level_json_value_sha256": "ebded9ae8229b824a6f976010525719d68e79decac24eb847d6f570d5ea85c05",
+        "hash_excluded_keys": [
+          "intent_generation",
+          "owner_mode",
+          "strict_mode",
+          "updated_at"
+        ]
+      }
+    },
+    "task_observations": [
+      {
+        "role": "autostart",
+        "observation": "absent"
+      },
+      {
+        "role": "liveness",
+        "observation": "present",
+        "task_enabled": true,
+        "runtime_state_code": 3,
+        "xml_bytes": 3392,
+        "xml_sha256": "b3c06edb89d1f538979c567321b40c970a1e512de17ed0f7799e8f283567b33a",
+        "sddl_sha256": "36234c4744909fdf91c0564f4aa54c04c0d61067a71be68ac5e2311e9151cd6f"
+      },
+      {
+        "role": "legacy-watchdog",
+        "observation": "absent"
+      },
+      {
+        "role": "hub-weekly-refresh",
+        "observation": "absent"
+      },
+      {
+        "role": "workspace-weekly-refresh",
+        "observation": "present",
+        "task_enabled": true,
+        "runtime_state_code": 3,
+        "xml_bytes": 3262,
+        "xml_sha256": "6f00852d6cd0275b90dad13a0b8f1b5ae11d67e00238ef32ddaf461a5aeb855a",
+        "sddl_sha256": "36234c4744909fdf91c0564f4aa54c04c0d61067a71be68ac5e2311e9151cd6f"
+      }
+    ],
+    "product_identity_original_scope": {
+      "observation": "absent"
+    }
+  },
+  "source_preparation": {
+    "failed_original": {
+      "schema": "source-preparation-timeout-qualification-v1",
+      "original_receipt": {
+        "bytes": 37133,
+        "sha256": "184fedd296a42fbc85b77c4442b260c705f70ffca762ff92398af82fa76ab75d"
+      },
+      "data_result": "ACCEPTED_DATA",
+      "ordinary_process_result": "FAIL_CLOSED",
+      "source_qualified": false,
+      "command_index_zero_based": 3,
+      "ordinary_work_deadline_seconds": 240,
+      "timed_out": true,
+      "job_terminated": true,
+      "direct_reaped": true,
+      "active_zero": true,
+      "native_handles_closed": true,
+      "original_readers_joined": true,
+      "original_streams_measured": true,
+      "final_stdout_bytes": 0,
+      "final_stderr_bytes": 0,
+      "later_steps_not_run": [
+        "verify-exported-source",
+        "final-status"
+      ],
+      "original_records_unchanged": true,
+      "native_actions_by_receiver": false,
+      "scope": "The concrete timeout remains a failed source-preparation attempt. Complete resource closure and exact empty captures do not qualify the partial export."
+    },
+    "postclosure_partial": {
+      "original_manifest": {
+        "path": "@LOCAL_EVIDENCE@/a-integration-20261130/receiving/source-export-diagnostic-v1/supplemental-originals-local/partial-source-export.json",
+        "bytes": 1148157,
+        "sha256": "9ca27263f35af47491f884f4a4b1eac0d666ffe99c934db1a79c46455ad5ba9c"
+      },
+      "expected_git_files": 3484,
+      "observed_files": 3287,
+      "observed_bytes": 66833018,
+      "missing_count": 197,
+      "matching_rows": 3286,
+      "mismatch_count": 1,
+      "mismatch_rows": [
+        {
+          "path": "servers/electromagnetics-mcp/tests/_helpers/cst_saved_field_fixture_generation.py",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "git_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+          "expected_blob": "d138e984d6f395a6b6f46bd6f5e8924fa797ace7",
+          "mtime_ns": 1795992443269994800
+        }
+      ],
+      "snapshot_absent": true,
+      "source_qualified": false,
+      "scope": "Native diagnostic metadata checked against the exact original NUL-delimited Git tree. Receiver did not traverse or read partial-export files."
+    },
+    "successful": {
+      "native_result": {
+        "schema": "windows-publisher-source-preparation-v1",
+        "git_commit": "2730871e9e806201a95bc2ebe4d70b675ab34c93",
+        "git_tree": "11d21ebc1133e91755af9131fc64d03071c9f6c4",
+        "dirty_selected_source": false,
+        "source_input": {
+          "schema": "windows-publisher-source-input-v1",
+          "source_snapshot_sha256": "8b87700aa20ae3a71063370de376ede23116bb3430ebc15a6e1c569911159ebd",
+          "source_epoch": "0b3fa46ac416fcd00601089ad075ba778123e964e10bb47d2a0473bb39c75f2c",
+          "file_count": 3484
+        }
+      },
+      "independent_native_verification_result": {
+        "schema": "windows-publisher-source-input-v1",
+        "source_snapshot_sha256": "8b87700aa20ae3a71063370de376ede23116bb3430ebc15a6e1c569911159ebd",
+        "source_epoch": "0b3fa46ac416fcd00601089ad075ba778123e964e10bb47d2a0473bb39c75f2c",
+        "file_count": 3484
+      },
+      "exact_original_snapshot": {
+        "path": "@LOCAL_EVIDENCE@/a-integration-20261130/receiving/source-prepare-success-v2/supplemental-originals-local/source-snapshot.json",
+        "bytes": 443970,
+        "sha256": "8b87700aa20ae3a71063370de376ede23116bb3430ebc15a6e1c569911159ebd"
+      },
+      "snapshot_schema": "reused-graphify-source-snapshot-v1",
+      "snapshot_path_set_equals_git_tree": true,
+      "partial_valid_rows_sha256_equal_new_snapshot": 3286,
+      "formerly_partial_file_new_snapshot": {
+        "servers/electromagnetics-mcp/tests/_helpers/cst_saved_field_fixture_generation.py": {
+          "sha256": "dd7097261115c419417c0c3721c741991b5ac4243e54ad2f9665c3f0cc0b2646"
+        }
+      },
+      "source_status_before_after": "EMPTY",
+      "source_epoch_scope": "Epoch is bound by two agreeing original native validator outputs; no validator was re-executed by this data receiver.",
+      "build_or_installed_runtime_acceptance": "NOT_ESTABLISHED_BY_SOURCE_PREPARATION",
+      "goversioninfo_ziphash_present": false
+    }
+  },
+  "observer_original_scope": {
+    "absence_proved": false,
+    "finished_utc": "2026-11-29T23:16:07.5382986Z",
+    "gui": {
+      "failure": {
+        "error_text_sha256": "15d62b0a943be67d3ad5dca7ddca95ef250a40c8f0c32daf5fa1e838db451dac",
+        "error_type": "*errors.joinError",
+        "phase": "original-gui-observation",
+        "status": "UNKNOWN"
+      },
+      "pidport_path": "@USER_STATE_ROOT@\\gui.pidport",
+      "process": {
+        "alive": false,
+        "denied": false,
+        "image_path": "",
+        "indeterminate": false,
+        "retained_handle_observed": false,
+        "start_time": "0001-01-01T00:00:00Z"
+      },
+      "record": {
+        "generation_sha256": "e56e0febaa61bb847a92c0ee41b8af83e889169db9633989598fe171bc7a75fd",
+        "legacy": false,
+        "pid": 197564,
+        "port": 0,
+        "start_time": "2026-11-17T14:49:00.4095241Z",
+        "state": "tombstone"
+      },
+      "retained_process_close_confirmed": true,
+      "status": "UNKNOWN_NO_ABSENCE_CLAIM"
+    },
+    "installed": {
+      "canonical_entry_path": "@INSTALLED_WORKING_DIRECTORY@\\mcphub.exe",
+      "complete_entry_set_admission": "NOT_ADMITTED_BASELINE_IDENTITY_ABSENT",
+      "entry_after": {
+        "bytes": 10347008,
+        "expected_bytes": 10347008,
+        "expected_sha256": "07c60551568c356ab7418ee368271fb1eb83d62698adf532490d8b9d86e3bca0",
+        "go_buildinfo": {
+          "go_version": "go1.27.4",
+          "settings": [
+            {
+              "key": "GOARCH",
+              "value": "amd64"
+            },
+            {
+              "key": "GOOS",
+              "value": "windows"
+            }
+          ],
+          "status": "SOURCE_BUILD_DATA_ONLY"
+        },
+        "path": "@INSTALLED_WORKING_DIRECTORY@\\mcphub.exe",
+        "sha256": "07c60551568c356ab7418ee368271fb1eb83d62698adf532490d8b9d86e3bca0",
+        "status": "BASELINE_BYTES_AND_PE_SUBSYSTEM_OBSERVED",
+        "subsystem": 3
+      },
+      "entry_before": {
+        "bytes": 10347008,
+        "expected_bytes": 10347008,
+        "expected_sha256": "07c60551568c356ab7418ee368271fb1eb83d62698adf532490d8b9d86e3bca0",
+        "go_buildinfo": {
+          "go_version": "go1.27.4",
+          "settings": [
+            {
+              "key": "GOARCH",
+              "value": "amd64"
+            },
+            {
+              "key": "GOOS",
+              "value": "windows"
+            }
+          ],
+          "status": "SOURCE_BUILD_DATA_ONLY"
+        },
+        "path": "@INSTALLED_WORKING_DIRECTORY@\\mcphub.exe",
+        "sha256": "07c60551568c356ab7418ee368271fb1eb83d62698adf532490d8b9d86e3bca0",
+        "status": "BASELINE_BYTES_AND_PE_SUBSYSTEM_OBSERVED",
+        "subsystem": 3
+      },
+      "identity": {
+        "status": "BASELINE_ABSENCE_OBSERVED"
+      },
+      "identity_path": "@INSTALLED_WORKING_DIRECTORY@\\windows-product-identity.json",
+      "product_after": {
+        "bytes": 48395776,
+        "expected_bytes": 48395776,
+        "expected_sha256": "adfcfaa0c534650489f20c869251df84e527cd15880700ee2f71bb7022be2219",
+        "go_buildinfo": {
+          "go_version": "go1.27.4",
+          "settings": [
+            {
+              "key": "GOARCH",
+              "value": "amd64"
+            },
+            {
+              "key": "GOOS",
+              "value": "windows"
+            }
+          ],
+          "status": "SOURCE_BUILD_DATA_ONLY"
+        },
+        "path": "@INSTALLED_PRODUCT_BINARY@",
+        "sha256": "adfcfaa0c534650489f20c869251df84e527cd15880700ee2f71bb7022be2219",
+        "status": "BASELINE_BYTES_AND_PE_SUBSYSTEM_OBSERVED",
+        "subsystem": 2
+      },
+      "product_before": {
+        "bytes": 48395776,
+        "expected_bytes": 48395776,
+        "expected_sha256": "adfcfaa0c534650489f20c869251df84e527cd15880700ee2f71bb7022be2219",
+        "go_buildinfo": {
+          "go_version": "go1.27.4",
+          "settings": [
+            {
+              "key": "GOARCH",
+              "value": "amd64"
+            },
+            {
+              "key": "GOOS",
+              "value": "windows"
+            }
+          ],
+          "status": "SOURCE_BUILD_DATA_ONLY"
+        },
+        "path": "@INSTALLED_PRODUCT_BINARY@",
+        "sha256": "adfcfaa0c534650489f20c869251df84e527cd15880700ee2f71bb7022be2219",
+        "status": "BASELINE_BYTES_AND_PE_SUBSYSTEM_OBSERVED",
+        "subsystem": 2
+      },
+      "product_path": "@INSTALLED_PRODUCT_BINARY@",
+      "product_role": {
+        "build_date": "2026-11-24T19:32:51Z",
+        "commit": "b01b4969940bf3a3d8cc36f39e35de0043857081",
+        "machine": 34404,
+        "role": "product",
+        "sha256": "adfcfaa0c534650489f20c869251df84e527cd15880700ee2f71bb7022be2219",
+        "status": "ADMITTED_PRODUCT_ROLE_ONLY",
+        "subsystem": 2,
+        "version": "0.4.67"
+      },
+      "source_qualification": "NOT_ESTABLISHED_BY_METADATA",
+      "status": "OLD_TWO_FILE_PRODUCT_OBSERVED"
+    },
+    "lifecycle_mutation_authority": false,
+    "normal_logger_lock_and_10_mib_rotation_possible": true,
+    "normal_reader_audit_append_possible": true,
+    "policy_environment": "INHERITED_WITHOUT_OVERRIDE",
+    "product_invoked": false,
+    "schema": "a-installed-owner-observation-v1",
+    "started_utc": "2026-11-29T23:16:07.1659732Z",
+    "state_dir": "@USER_STATE_ROOT@",
+    "status": "COLLECTION_COMPLETE_REQUIRES_ROOT_DISPOSITION",
+    "supervisor": {
+      "error_text_sha256": "16cb75ccea75896d5fba01a3a068f7904f09ea64fe354f6745d4b62f27a0fb85",
+      "error_type": "*errors.errorString",
+      "phase": "occupied-supervisor-original",
+      "status": "UNKNOWN"
+    }
+  },
+  "observer_limits": {
+    "collection_complete": true,
+    "installed_functional_acceptance": false,
+    "absence_proved": false,
+    "lifecycle_mutation_authority": false,
+    "product_invoked": false,
+    "gui_status": "UNKNOWN_NO_ABSENCE_CLAIM",
+    "supervisor_status": "UNKNOWN",
+    "installed_source_qualification": "NOT_ESTABLISHED_BY_METADATA",
+    "complete_entry_set_admission": "NOT_ADMITTED_BASELINE_IDENTITY_ABSENT",
+    "product_role_metadata_only": {
+      "build_date": "2026-11-24T19:32:51Z",
+      "commit": "b01b4969940bf3a3d8cc36f39e35de0043857081",
+      "machine": 34404,
+      "role": "product",
+      "sha256": "adfcfaa0c534650489f20c869251df84e527cd15880700ee2f71bb7022be2219",
+      "status": "ADMITTED_PRODUCT_ROLE_ONLY",
+      "subsystem": 2,
+      "version": "0.4.67"
+    },
+    "installed_tuple_before_after_equal": true,
+    "installed_tuple_matches_prior_baseline_metadata": true
+  },
+  "audit_metadata_comparison": {
+    "before_original_capture": {
+      "path": "@LOCAL_EVIDENCE@/a-integration-20261130/receiving/audit-transport-v1/received-v1/originals-local/02-stdout.txt",
+      "bytes": 833,
+      "sha256": "cf4ad6c44a49e5eb399d151df21e31f4a581c2a4da264456e14ea7998a4c6f45"
+    },
+    "after_original_capture": {
+      "path": "@LOCAL_EVIDENCE@/a-installed-acceptance-20261130/receiving/audit-postflight-v1/received-v1/originals-local/02-stdout.txt",
+      "bytes": 832,
+      "sha256": "bc30fdf13bcb43a417b17621fc9b424070e08c2221c900bba2599f1be82c4202"
+    },
+    "two_exact_metadata_rows_equal": true,
+    "files": [
+      {
+        "path": "@USER_STATE_ROOT@\\hub-mcp.log",
+        "bytes": 1783764,
+        "mtime_ns": 1795550299943557200,
+        "status": "STABLE_METADATA_OBSERVATION",
+        "sha256": "8c30da7fab0d628b9262d71aa1472fd0df3a90d63c1c8009e6231dcddb83d278"
+      },
+      {
+        "path": "@USER_STATE_ROOT@\\hub-mcp.log.1",
+        "bytes": 10486058,
+        "mtime_ns": 1794692788295373800,
+        "status": "STABLE_METADATA_OBSERVATION",
+        "sha256": "76b9c44cd3bf77925fac4cfa53a2e5908747b54f5a3956b1dbf485a8bb0039ee"
+      }
+    ],
+    "log_contents_transferred_or_read": false,
+    "scope": "Comparison of two captured metadata rows only; no exclusive attribution of host effects or universal no-mutation claim."
+  },
+  "marked_build": {
+    "status": "MARKED_PRODUCT_OUTPUT_BYTES_BOUND",
+    "original_build_observation": {
+      "schema": "windows-canonical-entry-build-observation-v1",
+      "build_id": "b6d85ddf018c40d39c9a66ffeb4a4458",
+      "registry_projection_sha256": "d0f7737456d44b5c3b84b699c7623a00c08e8b00f504c2eef83a460adddf2604",
+      "canonical_entry_sha256": "c85ac9ad79d83780c8cd3d2eef3cf8f55c9735fccb6a7b8edb605937696545e8",
+      "product_sha256": "ce46c0542d0483953815da048a813212b362613c63bbfc36782fe7fe859f735f",
+      "identity_sha256": "9dfe9dc1b18ac52cd848440fc3009a766415b0e159c72a89a6943bf3fb8239a1",
+      "source_epoch": "0b3fa46ac416fcd00601089ad075ba778123e964e10bb47d2a0473bb39c75f2c"
+    },
+    "files": [
+      {
+        "path": "mcphub.exe",
+        "bytes": 10278912,
+        "sha256": "c85ac9ad79d83780c8cd3d2eef3cf8f55c9735fccb6a7b8edb605937696545e8"
+      },
+      {
+        "path": "mcphub-product/mcphub.exe",
+        "bytes": 46622208,
+        "sha256": "ce46c0542d0483953815da048a813212b362613c63bbfc36782fe7fe859f735f"
+      },
+      {
+        "path": "windows-product-identity.json",
+        "bytes": 295,
+        "sha256": "9dfe9dc1b18ac52cd848440fc3009a766415b0e159c72a89a6943bf3fb8239a1"
+      }
+    ],
+    "scope": "DATA original complete build; installed scenarios NOT_RUN"
+  },
+  "nested_identity": {
+    "schema": "a-installed-nested-identity-observation-v1",
+    "status": "STABLE_ORIGINAL_NESTED_DOCUMENTS_BOUND",
+    "observed_utc": "2026-11-29T23:42:13.4474748Z",
+    "original_baseline_sha256": "2acb3106456effa81f111c56a407ef96d282be9d78dfffec52ba3ffc256ab682",
+    "before": [
+      {
+        "path": "@INSTALLED_WORKING_DIRECTORY@\\mcphub.exe",
+        "bytes": 10347008,
+        "sha256": "07c60551568c356ab7418ee368271fb1eb83d62698adf532490d8b9d86e3bca0",
+        "mtime_utc": "2026-11-24T19:57:21.4407351Z"
+      },
+      {
+        "path": "@INSTALLED_PRODUCT_BINARY@",
+        "bytes": 48395776,
+        "sha256": "adfcfaa0c534650489f20c869251df84e527cd15880700ee2f71bb7022be2219",
+        "mtime_utc": "2026-11-24T19:57:21.3259934Z"
+      },
+      {
+        "path": "@INSTALLED_WORKING_DIRECTORY@\\mcphub-product\\windows-product-identity.json",
+        "bytes": 600,
+        "sha256": "077b6eb8f66e4986b32a9f827ee858a3529454432dee5ee324a3d94b7d1305cb",
+        "mtime_utc": "2026-11-24T19:57:21.4250783Z"
+      },
+      {
+        "path": "@INSTALLED_WORKING_DIRECTORY@\\mcphub-product\\runtime-payload.json",
+        "bytes": 1062,
+        "sha256": "7f5561da5892891bcf622bd831a95500008b7fdca0cf1649982eb32f9e9170bb",
+        "mtime_utc": "2026-11-20T21:57:45.9546101Z"
+      }
+    ],
+    "after": [
+      {
+        "path": "@INSTALLED_WORKING_DIRECTORY@\\mcphub.exe",
+        "bytes": 10347008,
+        "sha256": "07c60551568c356ab7418ee368271fb1eb83d62698adf532490d8b9d86e3bca0",
+        "mtime_utc": "2026-11-24T19:57:21.4407351Z"
+      },
+      {
+        "path": "@INSTALLED_PRODUCT_BINARY@",
+        "bytes": 48395776,
+        "sha256": "adfcfaa0c534650489f20c869251df84e527cd15880700ee2f71bb7022be2219",
+        "mtime_utc": "2026-11-24T19:57:21.3259934Z"
+      },
+      {
+        "path": "@INSTALLED_WORKING_DIRECTORY@\\mcphub-product\\windows-product-identity.json",
+        "bytes": 600,
+        "sha256": "077b6eb8f66e4986b32a9f827ee858a3529454432dee5ee324a3d94b7d1305cb",
+        "mtime_utc": "2026-11-24T19:57:21.4250783Z"
+      },
+      {
+        "path": "@INSTALLED_WORKING_DIRECTORY@\\mcphub-product\\runtime-payload.json",
+        "bytes": 1062,
+        "sha256": "7f5561da5892891bcf622bd831a95500008b7fdca0cf1649982eb32f9e9170bb",
+        "mtime_utc": "2026-11-20T21:57:45.9546101Z"
+      }
+    ],
+    "private_copies": [
+      {
+        "path": "@WORK@\\functional-route-20261126\\a-installed-baseline-20261130-root38-v3\\nested-identity-v2-supplement-20261130-root38-v1\\windows-product-identity.original.json",
+        "bytes": 600,
+        "sha256": "077b6eb8f66e4986b32a9f827ee858a3529454432dee5ee324a3d94b7d1305cb",
+        "mtime_utc": "2026-11-29T23:42:13.3475982Z"
+      },
+      {
+        "path": "@WORK@\\functional-route-20261126\\a-installed-baseline-20261130-root38-v3\\nested-identity-v2-supplement-20261130-root38-v1\\runtime-payload.original.json",
+        "bytes": 1062,
+        "sha256": "7f5561da5892891bcf622bd831a95500008b7fdca0cf1649982eb32f9e9170bb",
+        "mtime_utc": "2026-11-29T23:42:13.3486063Z"
+      }
+    ],
+    "installed_metadata": {
+      "schema": "windows-product-identity-v2",
+      "version": "0.4.67",
+      "commit": "b01b4969940bf3a3d8cc36f39e35de0043857081",
+      "build_date": "2026-11-24T19:32:51Z",
+      "source_epoch": "7ae7e0d2c98ecc2639f0a6c2d06e57fbef4b4833f15b679fc43fa89ba110aa20",
+      "runtime_payload_schema": "hub-runtime-payload-v1",
+      "runtime_components": [
+        "python",
+        "uv"
+      ]
+    },
+    "root_v1_path_previous_scope": "Only the V1 root identity path was absent; nested V2 identity exists.",
+    "full_runtime_tree_checked": false,
+    "full_v4_backup_complete": false,
+    "original_build_issuer_received": false,
+    "installed_mutation": false,
+    "scope": "Two original documents copied privately; four installed files stable across metadata observations. No Product execution, runtime-tree admission or lifecycle authority."
+  },
+  "private_supplement_manifest_metadata": {
+    "path": "@WORK@\\functional-route-20261126\\a-installed-baseline-20261130-root38-v3\\nested-identity-v2-supplement-20261130-root38-v1\\supplement-manifest.json",
+    "bytes": 5504,
+    "sha256": "76a8ac7ee0bfb3281a6b0ff8c99c2dfd438ecee893261064c662dc5e0f825bf5"
+  },
+  "erratum": {
+    "original_observer_scope": "V1 root identity path only",
+    "corrected_scope": "Existing nested V2 identity pinned by later closed getter",
+    "original_capture_unchanged": true,
+    "full_runtime_tree_qualified": false,
+    "full_v4_backup_qualified": false,
+    "original_build_issuer_received": false,
+    "marked_candidate_installed": false
+  }
+}

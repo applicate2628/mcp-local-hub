@@ -9,7 +9,7 @@ import (
 // This is canonical metadata admission before any owned probe/UV action. It
 // neither issues a native ABI qualification nor publishes an intent record.
 func preflightSerenaPreparationIntentMetadata(ctx context.Context, root, operation, requestSHA, sourceEpoch string) (err error) {
-	namespace, acquireErr := AcquireSupervisorStateNamespaceObserved(ctx, SupervisorStateNamespaceRequest{SourceOperationID: operation, RequestSHA256: requestSHA, SourceEpoch: sourceEpoch, LeafRoles: []SupervisorStateLeafRole{SupervisorIntentLeaf}, CreateMissing: true})
+	namespace, acquireErr := acquireSerenaSupervisorStateNamespace(ctx, SupervisorStateNamespaceRequest{SourceOperationID: operation, RequestSHA256: requestSHA, SourceEpoch: sourceEpoch, LeafRoles: []SupervisorStateLeafRole{SupervisorIntentLeaf}, CreateMissing: true})
 	if namespace != nil {
 		defer func() {
 			proof, closeErr := namespace.CloseObserved()

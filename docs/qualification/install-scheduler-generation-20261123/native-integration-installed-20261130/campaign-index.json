@@ -1,0 +1,3142 @@
+{
+  "schema": "a-native-campaign-index-v1",
+  "totals": {
+    "campaigns": 28,
+    "command_records": 126,
+    "original_measured_closed_commands": 124,
+    "original_measured_streams": 248,
+    "ordinary_unknown_records": 2,
+    "separately_measured_postclosure_streams": 2,
+    "campaign_receipt_status_counts": {
+      "PASS": 19,
+      "FAIL": 9
+    }
+  },
+  "campaigns": [
+    {
+      "phase": "integration",
+      "campaign": "observation_v1",
+      "process_status": {
+        "original_qualification": "PASS",
+        "original_native_and_readers": "CLOSED"
+      },
+      "native_receipt_status": "PASS",
+      "original_receipt": {
+        "bytes": 78228,
+        "sha256": "677a51664c8c34bd91c74ce8e37f3d7a404af2f26219049a491efb519a6f9e13"
+      },
+      "original_config": {
+        "bytes": 3403,
+        "sha256": "05783145427b38ded44393e056c02855bdcbf919ec4c0a4262bef3f9984575a3"
+      },
+      "source_head": "004c54b8f564d9cd93a9662a1f8def4f56bbc3d5",
+      "source_directory": "@WORK@\\a660pub29-root38-v1",
+      "run": "runs/a660-current-pair-observation-20261130-root38-v1",
+      "command_records": 10,
+      "measured_original_streams": 20,
+      "measured_original_commands": 10,
+      "original_parent_exit": 0,
+      "original_parent_reaped": true,
+      "original_parent_capture_handles_closed": true,
+      "ordinary_unknown_records": [],
+      "configured_steps": [
+        "integration-admission",
+        "source-status",
+        "shallow-status",
+        "origin-url",
+        "fetch-selected-669",
+        "selected-669-object",
+        "pair-merge-base",
+        "pair-merge-tree",
+        "source-status-after"
+      ],
+      "received_steps": [
+        "integration-admission",
+        "source-status",
+        "shallow-status",
+        "origin-url",
+        "fetch-selected-669",
+        "selected-669-object",
+        "pair-merge-base",
+        "pair-merge-tree",
+        "source-status-after"
+      ],
+      "original_error": null,
+      "receipt_pointer": "/phases/integration/campaigns/observation_v1",
+      "capture_pins": [
+        {
+          "command_index_zero_based": 0,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 41,
+            "sha256": "72943986692c0c4a2059c8c70d2390e63b87dea43b0e8defb8be33f7a0030e8f"
+          }
+        },
+        {
+          "command_index_zero_based": 0,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 1,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 105,
+            "sha256": "04ff39beb5cac50be9cb6bda41ac35b32e1979a1a4ada4de579d1f6e4877ab11"
+          }
+        },
+        {
+          "command_index_zero_based": 1,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 2,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 2,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 3,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 6,
+            "sha256": "2ed27c1421e6928dbe13dbfdb5c59e1045b30341fe7ebe05700006bc5ac572c0"
+          }
+        },
+        {
+          "command_index_zero_based": 3,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 4,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 51,
+            "sha256": "5704ed4893b0a153a8dc5de2d2193cef5f6fbcbe8fc119b0403c29e43f8b1f50"
+          }
+        },
+        {
+          "command_index_zero_based": 4,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 5,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 5,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 130,
+            "sha256": "c8412bb8740ab538f00cb964cc2d95f84a35c4c7305424566354458b3ec894c6"
+          }
+        },
+        {
+          "command_index_zero_based": 6,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 7,
+            "sha256": "50836eee574ecff79dea3b4fd40673d7d000f7a5f177d8a6a3000b59c78383b8"
+          }
+        },
+        {
+          "command_index_zero_based": 6,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 7,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 41,
+            "sha256": "15ec45079fa674f9ed1aeeb27200b019343eb04cd3d21f01ef46e1d685f6b514"
+          }
+        },
+        {
+          "command_index_zero_based": 7,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 8,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 42,
+            "sha256": "a9e6fc0b60eb10fd0feae523a75b3e186ec8f29ecfdf40653a510a686cf95c43"
+          }
+        },
+        {
+          "command_index_zero_based": 8,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 9,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 9,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "integration",
+      "campaign": "materialize_v1",
+      "process_status": {
+        "original_qualification": "FAIL",
+        "last_original_ordinary_quiescence": "unknown",
+        "later_physical_closure": "CLOSED",
+        "later_physical_qualification_passed": false
+      },
+      "native_receipt_status": "FAIL",
+      "original_receipt": {
+        "bytes": 29988,
+        "sha256": "d9685918e590d4a02dbfdd421184b6e623d80a6888c4f9c5b230b0e9bb78e26c"
+      },
+      "original_config": {
+        "bytes": 6401,
+        "sha256": "0c5730510315c08f2c2f41e75eb97aa02b1ea34ef27c6ea11d3bae2fbd42e091"
+      },
+      "source_head": "004c54b8f564d9cd93a9662a1f8def4f56bbc3d5",
+      "source_directory": "@WORK@\\a660pub29-root38-v1",
+      "run": "runs/a660-current-pair-materialize-20261130-root38-v1",
+      "command_records": 4,
+      "measured_original_streams": 6,
+      "measured_original_commands": 3,
+      "original_parent_exit": 1,
+      "original_parent_reaped": true,
+      "original_parent_capture_handles_closed": true,
+      "ordinary_unknown_records": [
+        3
+      ],
+      "configured_steps": [
+        "worktree-admission",
+        "private-ref-absent",
+        "private-worktree-create",
+        "selected-pair-merge",
+        "automatic-tree-binding",
+        "automatic-merge-diff",
+        "census-composition-adaptation",
+        "stage-census-adaptation",
+        "integration-diff-check",
+        "integration-tree",
+        "private-composition-commit",
+        "integration-head",
+        "integration-commit",
+        "integration-status",
+        "publication-clone-status"
+      ],
+      "received_steps": [
+        "worktree-admission",
+        "private-ref-absent"
+      ],
+      "original_error": "RuntimeError: original ordinary custody unresolved; captures retained unmeasured: private-worktree-create",
+      "receipt_pointer": "/phases/integration/campaigns/materialize_v1",
+      "capture_pins": [
+        {
+          "command_index_zero_based": 0,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 41,
+            "sha256": "72943986692c0c4a2059c8c70d2390e63b87dea43b0e8defb8be33f7a0030e8f"
+          }
+        },
+        {
+          "command_index_zero_based": 0,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 1,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 148,
+            "sha256": "d6c34d9b394ab1478ab9c037ba9f193ee958a482049e8a99c30490b9dfff75c0"
+          }
+        },
+        {
+          "command_index_zero_based": 1,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 2,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 2,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "integration",
+      "campaign": "postclosure_diagnostic_v1",
+      "process_status": {
+        "original_qualification": "PASS",
+        "original_native_and_readers": "CLOSED"
+      },
+      "native_receipt_status": "PASS",
+      "original_receipt": {
+        "bytes": 33952,
+        "sha256": "3b5aa5fd115e1146fd92ec45a2f94fe6c24998c45544f415124f89f2f2b1f648"
+      },
+      "original_config": {
+        "bytes": 4164,
+        "sha256": "968b79dfeeee219acbc5728ae3d8d34768e9b3d830874e897f04a9920cff9e13"
+      },
+      "source_head": "004c54b8f564d9cd93a9662a1f8def4f56bbc3d5",
+      "source_directory": "@WORK@\\a660pub29-root38-v1",
+      "run": "runs/a660-partial-worktree-diagnostic-20261130-root38-v1",
+      "command_records": 4,
+      "measured_original_streams": 8,
+      "measured_original_commands": 4,
+      "original_parent_exit": 0,
+      "original_parent_reaped": true,
+      "original_parent_capture_handles_closed": true,
+      "ordinary_unknown_records": [],
+      "configured_steps": [
+        "worktree-registration",
+        "source-tree",
+        "partial-files-inventory"
+      ],
+      "received_steps": [
+        "worktree-registration",
+        "source-tree",
+        "partial-files-inventory"
+      ],
+      "original_error": null,
+      "receipt_pointer": "/phases/integration/campaigns/postclosure_diagnostic_v1",
+      "capture_pins": [
+        {
+          "command_index_zero_based": 0,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 41,
+            "sha256": "72943986692c0c4a2059c8c70d2390e63b87dea43b0e8defb8be33f7a0030e8f"
+          }
+        },
+        {
+          "command_index_zero_based": 0,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 1,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 545,
+            "sha256": "ddbaacf26f04e61064f9656d8b573072d298a39123e52ef7209d1a75a5ca2f8e"
+          }
+        },
+        {
+          "command_index_zero_based": 1,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 2,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 349371,
+            "sha256": "e425192c1eeff3bee61c224901bfc1dbddef1bb6ea68037f04bfaf6861fb13e6"
+          }
+        },
+        {
+          "command_index_zero_based": 2,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 3,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 1369,
+            "sha256": "5541e588c9c01419f4bf546bcb20187fa34fcf5346305abdfd69755088fb77fb"
+          }
+        },
+        {
+          "command_index_zero_based": 3,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "integration",
+      "campaign": "recovery_v2",
+      "process_status": {
+        "original_qualification": "FAIL",
+        "original_native_and_readers": "CLOSED"
+      },
+      "native_receipt_status": "FAIL",
+      "original_receipt": {
+        "bytes": 18598,
+        "sha256": "f01ee5fa74d288b369f4a961f8632cae156b39be9aa34ec202c297b3cb219134"
+      },
+      "original_config": {
+        "bytes": 10643,
+        "sha256": "2a0b99718a208f1f739e5ec1f447ad49685a235b1cd5395749328f9acba17036"
+      },
+      "source_head": "004c54b8f564d9cd93a9662a1f8def4f56bbc3d5",
+      "source_directory": "@WORK@\\a660pub29-root38-v1",
+      "run": "runs/a660-current-pair-recovery-20261130-root38-v2",
+      "command_records": 2,
+      "measured_original_streams": 4,
+      "measured_original_commands": 2,
+      "original_parent_exit": 1,
+      "original_parent_reaped": true,
+      "original_parent_capture_handles_closed": true,
+      "ordinary_unknown_records": [],
+      "configured_steps": [
+        "partial-recovery-admission",
+        "finish-own-checkout",
+        "restored-base-diff",
+        "selected-pair-merge",
+        "automatic-tree-binding",
+        "automatic-merge-diff",
+        "census-composition-adaptation",
+        "stage-census-adaptation",
+        "integration-diff-check",
+        "integration-tree",
+        "private-composition-commit",
+        "integration-head",
+        "integration-commit",
+        "integration-status",
+        "settle-initializing-lock",
+        "publication-clone-status"
+      ],
+      "received_steps": "ABSENT_IN_ORIGINAL",
+      "original_error": "RuntimeError: partial-recovery-admission exit 1 expected 0",
+      "receipt_pointer": "/phases/integration/campaigns/recovery_v2",
+      "capture_pins": [
+        {
+          "command_index_zero_based": 0,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 41,
+            "sha256": "72943986692c0c4a2059c8c70d2390e63b87dea43b0e8defb8be33f7a0030e8f"
+          }
+        },
+        {
+          "command_index_zero_based": 0,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 1,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 1,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 839,
+            "sha256": "4c1617c09379c25bc03246347b7b7822b5328282e88d8f0c4e8699fca2281e9c"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "integration",
+      "campaign": "recovery_v3",
+      "process_status": {
+        "original_qualification": "PASS",
+        "original_native_and_readers": "CLOSED"
+      },
+      "native_receipt_status": "PASS",
+      "original_receipt": {
+        "bytes": 139709,
+        "sha256": "bb298eb38443ec6f881c4655427167e03f1683aafb699e1a645f1b08081fc3e0"
+      },
+      "original_config": {
+        "bytes": 12003,
+        "sha256": "4deea29fabf4563ba9d6517a3e32bbde79af06db396b6fae2a5fe20740c00dae"
+      },
+      "source_head": "004c54b8f564d9cd93a9662a1f8def4f56bbc3d5",
+      "source_directory": "@WORK@\\a660pub29-root38-v1",
+      "run": "runs/a660-current-pair-recovery-20261130-root38-v3",
+      "command_records": 17,
+      "measured_original_streams": 34,
+      "measured_original_commands": 17,
+      "original_parent_exit": 0,
+      "original_parent_reaped": true,
+      "original_parent_capture_handles_closed": true,
+      "ordinary_unknown_records": [],
+      "configured_steps": [
+        "partial-recovery-admission",
+        "finish-own-checkout",
+        "restored-base-diff",
+        "selected-pair-merge",
+        "automatic-tree-binding",
+        "automatic-merge-diff",
+        "census-composition-adaptation",
+        "stage-census-adaptation",
+        "integration-diff-check",
+        "integration-tree",
+        "private-composition-commit",
+        "integration-head",
+        "integration-commit",
+        "integration-status",
+        "settle-initializing-lock",
+        "publication-clone-status"
+      ],
+      "received_steps": [
+        "partial-recovery-admission",
+        "finish-own-checkout",
+        "restored-base-diff",
+        "selected-pair-merge",
+        "automatic-tree-binding",
+        "automatic-merge-diff",
+        "census-composition-adaptation",
+        "stage-census-adaptation",
+        "integration-diff-check",
+        "integration-tree",
+        "private-composition-commit",
+        "integration-head",
+        "integration-commit",
+        "integration-status",
+        "settle-initializing-lock",
+        "publication-clone-status"
+      ],
+      "original_error": null,
+      "receipt_pointer": "/phases/integration/campaigns/recovery_v3",
+      "capture_pins": [
+        {
+          "command_index_zero_based": 0,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 41,
+            "sha256": "72943986692c0c4a2059c8c70d2390e63b87dea43b0e8defb8be33f7a0030e8f"
+          }
+        },
+        {
+          "command_index_zero_based": 0,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 1,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 935,
+            "sha256": "bfb2d91b63776ded8f09fd887d73a980fe4a79cc6c5c5e7632e70e8f36951a85"
+          }
+        },
+        {
+          "command_index_zero_based": 1,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 2,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 2,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 3,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 3,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 4,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 4,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 66,
+            "sha256": "96bb6a194a796153cbd0c640642866371219451832063763d544b942a8d97c4e"
+          }
+        },
+        {
+          "command_index_zero_based": 5,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 41,
+            "sha256": "4450f7edebe53b77b40c969f6da4730dd9dbf4e947a0ec46bb79269c2da1b00e"
+          }
+        },
+        {
+          "command_index_zero_based": 5,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 6,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 396,
+            "sha256": "9b69151cc3c026a2744b0b36daad7d5283457c5de826d2b3fc73a0da300cecab"
+          }
+        },
+        {
+          "command_index_zero_based": 6,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 7,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 309,
+            "sha256": "9ee6e5d535caa3591e876796c1c1e6bb7fc7103a2f24b1a8fe5c2f7bce2c5bb1"
+          }
+        },
+        {
+          "command_index_zero_based": 7,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 8,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 8,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 9,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 9,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 10,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 41,
+            "sha256": "b50fb60de32f461ccff0cbbb4d27e36fc82a79f9ad24fdbeafedb30fb4fe7d1a"
+          }
+        },
+        {
+          "command_index_zero_based": 10,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 11,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 116,
+            "sha256": "cfc3d6160eb3cf6cebde8a365d70bce635c89c35091391480db00f03d8d07bab"
+          }
+        },
+        {
+          "command_index_zero_based": 11,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 12,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 41,
+            "sha256": "6f3320632f9b8fd340962c99b37fbc8f937e6c803a4bbf0e581767f6a92aad27"
+          }
+        },
+        {
+          "command_index_zero_based": 12,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 13,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 605,
+            "sha256": "5745471c1f2a800805ca3f08eb24fd75b754072c7c7d0b0cf970ed52090acab0"
+          }
+        },
+        {
+          "command_index_zero_based": 13,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 14,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 14,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 15,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 302,
+            "sha256": "aa3b02917abf59bc41274d9740a58249b11e6826b229ff66001c0f36dce49dda"
+          }
+        },
+        {
+          "command_index_zero_based": 15,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 16,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 16,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "integration",
+      "campaign": "focused_v1",
+      "process_status": "PASS_CLOSED",
+      "native_receipt_status": "PASS",
+      "original_receipt": {
+        "bytes": 71667,
+        "sha256": "681324c550a6e30a55733dd22b25fda459b637b80b8412cf199e5aa88a0b76a0"
+      },
+      "original_config": {
+        "bytes": 7118,
+        "sha256": "44655952add6b8351627c155cf9aac4864a1918f0746ecaea4373e562117831c"
+      },
+      "source_head": "2730871e9e806201a95bc2ebe4d70b675ab34c93",
+      "source_directory": "@WORK@\\a660-integration-20261130-root38-v1",
+      "run": "runs/a660-integration-focused-20261130-root38-v1",
+      "command_records": 8,
+      "measured_original_streams": 16,
+      "measured_original_commands": 8,
+      "original_parent_exit": 0,
+      "original_parent_reaped": true,
+      "original_parent_capture_handles_closed": true,
+      "ordinary_unknown_records": [],
+      "configured_steps": [
+        "initial-status",
+        "integration-tree",
+        "exact-pair-admission",
+        "pair-recovery-inventory-default",
+        "pair-recovery-inventory-tagged",
+        "focused-trace-summary",
+        "final-status"
+      ],
+      "received_steps": [
+        "initial-status",
+        "integration-tree",
+        "exact-pair-admission",
+        "pair-recovery-inventory-default",
+        "pair-recovery-inventory-tagged",
+        "focused-trace-summary",
+        "final-status"
+      ],
+      "original_error": null,
+      "receipt_pointer": "/phases/integration/campaigns/focused_v1",
+      "capture_pins": [
+        {
+          "command_index_zero_based": 0,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 41,
+            "sha256": "6f3320632f9b8fd340962c99b37fbc8f937e6c803a4bbf0e581767f6a92aad27"
+          }
+        },
+        {
+          "command_index_zero_based": 0,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 1,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 1,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 2,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 41,
+            "sha256": "b50fb60de32f461ccff0cbbb4d27e36fc82a79f9ad24fdbeafedb30fb4fe7d1a"
+          }
+        },
+        {
+          "command_index_zero_based": 2,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 3,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 1011,
+            "sha256": "862a3934122a0fb17ad6c9079ac53b549b63c57316f099276b78e64b4e7bfd0b"
+          }
+        },
+        {
+          "command_index_zero_based": 3,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 4,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 9432,
+            "sha256": "d2dba94af12bfd59f41c29a81e31b49d0922872f552b0a511b3d8c45dceb9709"
+          }
+        },
+        {
+          "command_index_zero_based": 4,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 5,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 9443,
+            "sha256": "9a0fdbfcf4a49349c8f7402ad3a756d6687c3097c99e891e6c3868777c8386d1"
+          }
+        },
+        {
+          "command_index_zero_based": 5,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 6,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 290,
+            "sha256": "a4bc3679ba55215bd1665e67fe1d441cfda439786cfc25539b1775a1a79a2cc8"
+          }
+        },
+        {
+          "command_index_zero_based": 6,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 7,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 7,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "baseline",
+      "campaign": "installed_prepare_v1",
+      "process_status": "PASS_CLOSED",
+      "native_receipt_status": "PASS",
+      "original_receipt": {
+        "bytes": 36904,
+        "sha256": "fb9c4656ca2a352ef60562eaea0cd1672a354869f6deacc4da41ecd0cecd6197"
+      },
+      "original_config": {
+        "bytes": 6169,
+        "sha256": "905c8f0fdb741a1f26042faaa70f3277a8d84763eda60c576097dd1defd7d9fd"
+      },
+      "source_head": "2730871e9e806201a95bc2ebe4d70b675ab34c93",
+      "source_directory": "@WORK@\\a660-integration-20261130-root38-v1",
+      "run": "runs/a-installed-baseline-prepare-20261130-root38-v1",
+      "command_records": 4,
+      "measured_original_streams": 8,
+      "measured_original_commands": 4,
+      "original_parent_exit": 0,
+      "original_parent_reaped": true,
+      "original_parent_capture_handles_closed": true,
+      "ordinary_unknown_records": [],
+      "configured_steps": [
+        "baseline-script-admission",
+        "stage-baseline-scripts",
+        "verify-baseline-scripts"
+      ],
+      "received_steps": [
+        "baseline-script-admission",
+        "stage-baseline-scripts",
+        "verify-baseline-scripts"
+      ],
+      "original_error": null,
+      "receipt_pointer": "/phases/baseline/campaigns/installed_prepare_v1",
+      "capture_pins": [
+        {
+          "command_index_zero_based": 0,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 41,
+            "sha256": "6f3320632f9b8fd340962c99b37fbc8f937e6c803a4bbf0e581767f6a92aad27"
+          }
+        },
+        {
+          "command_index_zero_based": 0,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 1,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 154,
+            "sha256": "bbe3b6ac11190d130076c6542c9411172b60dbed4099a4eeb8a70ec7178ea1d1"
+          }
+        },
+        {
+          "command_index_zero_based": 1,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 2,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 607,
+            "sha256": "8b29247f938b6502a1a79cdd799d16b7a7d25d112637c8fc2055cbf83b8aa3f8"
+          }
+        },
+        {
+          "command_index_zero_based": 2,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 3,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 720,
+            "sha256": "bf6f55a925d3ba98c894cd42994d8ecd1b9fb6edc0ddcd4fe9434aeccfca2985"
+          }
+        },
+        {
+          "command_index_zero_based": 3,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "baseline",
+      "campaign": "installed_run_v1",
+      "process_status": "FAIL_CLOSED",
+      "native_receipt_status": "FAIL",
+      "original_receipt": {
+        "bytes": 26939,
+        "sha256": "130371d159afb2199686a6adb588ef8be62a2363c8208edfabdcc52fcbc9b32b"
+      },
+      "original_config": {
+        "bytes": 4789,
+        "sha256": "3bd996a268c9e1a5a133947ae13f564d811deaad2f76f1db03a4cfc852fb95a1"
+      },
+      "source_head": "2730871e9e806201a95bc2ebe4d70b675ab34c93",
+      "source_directory": "@WORK@\\a660-integration-20261130-root38-v1",
+      "run": "runs/a-installed-baseline-run-20261130-root38-v1",
+      "command_records": 3,
+      "measured_original_streams": 6,
+      "measured_original_commands": 3,
+      "original_parent_exit": 1,
+      "original_parent_reaped": true,
+      "original_parent_capture_handles_closed": true,
+      "ordinary_unknown_records": [],
+      "configured_steps": [
+        "baseline-run-admission",
+        "installed-private-backup",
+        "verify-private-backup-and-policy",
+        "baseline-source-status"
+      ],
+      "received_steps": [
+        "baseline-run-admission"
+      ],
+      "original_error": "RuntimeError: installed-private-backup exit 1 expected 0",
+      "receipt_pointer": "/phases/baseline/campaigns/installed_run_v1",
+      "capture_pins": [
+        {
+          "command_index_zero_based": 0,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 41,
+            "sha256": "6f3320632f9b8fd340962c99b37fbc8f937e6c803a4bbf0e581767f6a92aad27"
+          }
+        },
+        {
+          "command_index_zero_based": 0,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 1,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 1272,
+            "sha256": "e80e66a5c1377294498d09902b7a7a2fe374029a34e34684535f9d410259df36"
+          }
+        },
+        {
+          "command_index_zero_based": 1,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 2,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 2,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 534,
+            "sha256": "12f74cf476ab7c5235c54d0035b67b4f687e63a5c36cc19bfa0926dc235b499a"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "baseline",
+      "campaign": "installed_psdiag_v1",
+      "process_status": "PASS_CLOSED",
+      "native_receipt_status": "PASS",
+      "original_receipt": {
+        "bytes": 36864,
+        "sha256": "4af1fa722510396df87cfabe16006ffa8ee8f317a7fcdb1eabbdd91a2c9b964f"
+      },
+      "original_config": {
+        "bytes": 5318,
+        "sha256": "370bb15505a42b5deb3dbe3012549bc5449d3128f6b94f6ff92ca79fa3946615"
+      },
+      "source_head": "2730871e9e806201a95bc2ebe4d70b675ab34c93",
+      "source_directory": "@WORK@\\a660-integration-20261130-root38-v1",
+      "run": "runs/a-installed-powershell-diagnostic-20261130-root38-v1",
+      "command_records": 4,
+      "measured_original_streams": 8,
+      "measured_original_commands": 4,
+      "original_parent_exit": 0,
+      "original_parent_reaped": true,
+      "original_parent_capture_handles_closed": true,
+      "ordinary_unknown_records": [],
+      "configured_steps": [
+        "baseline-run-admission",
+        "powershell-module-diagnostic",
+        "failed-baseline-output-observation"
+      ],
+      "received_steps": [
+        "baseline-run-admission",
+        "powershell-module-diagnostic",
+        "failed-baseline-output-observation"
+      ],
+      "original_error": null,
+      "receipt_pointer": "/phases/baseline/campaigns/installed_psdiag_v1",
+      "capture_pins": [
+        {
+          "command_index_zero_based": 0,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 41,
+            "sha256": "6f3320632f9b8fd340962c99b37fbc8f937e6c803a4bbf0e581767f6a92aad27"
+          }
+        },
+        {
+          "command_index_zero_based": 0,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 1,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 1272,
+            "sha256": "e80e66a5c1377294498d09902b7a7a2fe374029a34e34684535f9d410259df36"
+          }
+        },
+        {
+          "command_index_zero_based": 1,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 2,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 2545,
+            "sha256": "fa0611dd42e6d0a1b905079ab344b37d75a30d0c30f6965bd06db9bddd873405"
+          }
+        },
+        {
+          "command_index_zero_based": 2,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 3,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 132,
+            "sha256": "60a323393859b0de4879e2cf189d3e3655beb9be2a0de84d69fe19d177ffa160"
+          }
+        },
+        {
+          "command_index_zero_based": 3,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "baseline",
+      "campaign": "installed_run_v2",
+      "process_status": "FAIL_CLOSED",
+      "native_receipt_status": "FAIL",
+      "original_receipt": {
+        "bytes": 27692,
+        "sha256": "2748c008a89437b33d2f42fb54c3023dc97c8c03632e10d83b4fb1e0802d4e40"
+      },
+      "original_config": {
+        "bytes": 6141,
+        "sha256": "954285d9cfa4b25afb27a395cae89b37a115b9c10ad3c176b5b266c64abf4cac"
+      },
+      "source_head": "2730871e9e806201a95bc2ebe4d70b675ab34c93",
+      "source_directory": "@WORK@\\a660-integration-20261130-root38-v1",
+      "run": "runs/a-installed-baseline-run-20261130-root38-v2",
+      "command_records": 3,
+      "measured_original_streams": 6,
+      "measured_original_commands": 3,
+      "original_parent_exit": 1,
+      "original_parent_reaped": true,
+      "original_parent_capture_handles_closed": true,
+      "ordinary_unknown_records": [],
+      "configured_steps": [
+        "baseline-run-admission",
+        "windows-powershell-module-admission",
+        "installed-private-backup",
+        "verify-private-backup-and-policy",
+        "baseline-source-status"
+      ],
+      "received_steps": [
+        "baseline-run-admission"
+      ],
+      "original_error": "RuntimeError: windows-powershell-module-admission exit 1 expected 0",
+      "receipt_pointer": "/phases/baseline/campaigns/installed_run_v2",
+      "capture_pins": [
+        {
+          "command_index_zero_based": 0,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 41,
+            "sha256": "6f3320632f9b8fd340962c99b37fbc8f937e6c803a4bbf0e581767f6a92aad27"
+          }
+        },
+        {
+          "command_index_zero_based": 0,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 1,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 1272,
+            "sha256": "e80e66a5c1377294498d09902b7a7a2fe374029a34e34684535f9d410259df36"
+          }
+        },
+        {
+          "command_index_zero_based": 1,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 2,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 333,
+            "sha256": "5a30af716a1d837fbf05bc935442c975a3c4e941a7167cef45cd4915ad340f2b"
+          }
+        },
+        {
+          "command_index_zero_based": 2,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 1132,
+            "sha256": "1d9a11dacf327f611769f8f2030cd93bf829909b60172142c98844e13f294998"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "baseline",
+      "campaign": "installed_run_v3",
+      "process_status": "PASS_CLOSED",
+      "native_receipt_status": "PASS",
+      "original_receipt": {
+        "bytes": 54265,
+        "sha256": "5690bb7f9a31c1863fa0f2d75b874b73e2395071dae6ad02f6ed5d34d50ad7a0"
+      },
+      "original_config": {
+        "bytes": 6277,
+        "sha256": "baa1ea7a1b6f4dc52deff27edb8e4f2c6264acdb06c2f7851b247ead56983a0a"
+      },
+      "source_head": "2730871e9e806201a95bc2ebe4d70b675ab34c93",
+      "source_directory": "@WORK@\\a660-integration-20261130-root38-v1",
+      "run": "runs/a-installed-baseline-run-20261130-root38-v3",
+      "command_records": 6,
+      "measured_original_streams": 12,
+      "measured_original_commands": 6,
+      "original_parent_exit": 0,
+      "original_parent_reaped": true,
+      "original_parent_capture_handles_closed": true,
+      "ordinary_unknown_records": [],
+      "configured_steps": [
+        "baseline-run-admission",
+        "windows-powershell-module-admission",
+        "installed-private-backup",
+        "verify-private-backup-and-policy",
+        "baseline-source-status"
+      ],
+      "received_steps": [
+        "baseline-run-admission",
+        "windows-powershell-module-admission",
+        "installed-private-backup",
+        "verify-private-backup-and-policy",
+        "baseline-source-status"
+      ],
+      "original_error": null,
+      "receipt_pointer": "/phases/baseline/campaigns/installed_run_v3",
+      "capture_pins": [
+        {
+          "command_index_zero_based": 0,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 41,
+            "sha256": "6f3320632f9b8fd340962c99b37fbc8f937e6c803a4bbf0e581767f6a92aad27"
+          }
+        },
+        {
+          "command_index_zero_based": 0,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 1,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 1384,
+            "sha256": "b3e7bf1442ceffc3778dfb35ffa26e2690988bc5e3eea2d758b2cd526472714a"
+          }
+        },
+        {
+          "command_index_zero_based": 1,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 2,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 766,
+            "sha256": "3f814d3d861f3be54e1e827ef49f0114ee29e6d859f933c614b2eb7cc7baf3f5"
+          }
+        },
+        {
+          "command_index_zero_based": 2,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 3,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 430,
+            "sha256": "c926cbed63ed29d5f35f9e8cb129060182ca4e686ebe7afd26b420117438311d"
+          }
+        },
+        {
+          "command_index_zero_based": 3,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 4,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 2671,
+            "sha256": "3297b0efafc4b459ce7cb89bf2893716f5cc9daa28d2b29bf1e419ffcda33270"
+          }
+        },
+        {
+          "command_index_zero_based": 4,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 5,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 5,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "source",
+      "campaign": "source_prepare_v1",
+      "process_status": "FAIL_CLOSED",
+      "native_receipt_status": "FAIL",
+      "original_receipt": {
+        "bytes": 37133,
+        "sha256": "184fedd296a42fbc85b77c4442b260c705f70ffca762ff92398af82fa76ab75d"
+      },
+      "original_config": {
+        "bytes": 5668,
+        "sha256": "4722b8f577a6b0f8974ee93332e6d222c291dc83ed53f19896f96463a63342c1"
+      },
+      "source_head": "2730871e9e806201a95bc2ebe4d70b675ab34c93",
+      "source_directory": "@WORK@\\a660-integration-20261130-root38-v1",
+      "run": "runs/a660-product-source-prepare-20261130-root38-v1",
+      "command_records": 4,
+      "measured_original_streams": 8,
+      "measured_original_commands": 4,
+      "original_parent_exit": 1,
+      "original_parent_reaped": true,
+      "original_parent_capture_handles_closed": true,
+      "ordinary_unknown_records": [],
+      "configured_steps": [
+        "initial-status",
+        "source-preparation-admission",
+        "prepare-publisher-source",
+        "verify-exported-source",
+        "final-status"
+      ],
+      "received_steps": [
+        "initial-status",
+        "source-preparation-admission"
+      ],
+      "original_error": "RuntimeError: ordinary command failed after original native/IO closure: prepare-publisher-source",
+      "receipt_pointer": "/phases/source/campaigns/source_prepare_v1",
+      "capture_pins": [
+        {
+          "command_index_zero_based": 0,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 41,
+            "sha256": "6f3320632f9b8fd340962c99b37fbc8f937e6c803a4bbf0e581767f6a92aad27"
+          }
+        },
+        {
+          "command_index_zero_based": 0,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 1,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 1,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 2,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 931,
+            "sha256": "7d0c0eaf8cdd5b15d43f66a06925457b6c96f92df9d767704d4ceac01eaa8c77"
+          }
+        },
+        {
+          "command_index_zero_based": 2,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 3,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 3,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "source",
+      "campaign": "source_export_diagnostic_v1",
+      "process_status": "PASS_CLOSED",
+      "native_receipt_status": "PASS",
+      "original_receipt": {
+        "bytes": 36093,
+        "sha256": "f1de9ecc827367f9f37bb35d08d9bcab933db763b34fefbfcda4290759daba5e"
+      },
+      "original_config": {
+        "bytes": 3947,
+        "sha256": "9d772e4cd9b88053f249c1951c3232e6a3bfe432232d8cbc04b2fc202ce4e142"
+      },
+      "source_head": "2730871e9e806201a95bc2ebe4d70b675ab34c93",
+      "source_directory": "@WORK@\\a660-integration-20261130-root38-v1",
+      "run": "runs/a660-source-export-diagnostic-20261130-root38-v1",
+      "command_records": 4,
+      "measured_original_streams": 8,
+      "measured_original_commands": 4,
+      "original_parent_exit": 0,
+      "original_parent_reaped": true,
+      "original_parent_capture_handles_closed": true,
+      "ordinary_unknown_records": [],
+      "configured_steps": [
+        "source-tree",
+        "partial-export-inventory",
+        "source-status"
+      ],
+      "received_steps": [
+        "source-tree",
+        "partial-export-inventory",
+        "source-status"
+      ],
+      "original_error": null,
+      "receipt_pointer": "/phases/source/campaigns/source_export_diagnostic_v1",
+      "capture_pins": [
+        {
+          "command_index_zero_based": 0,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 41,
+            "sha256": "6f3320632f9b8fd340962c99b37fbc8f937e6c803a4bbf0e581767f6a92aad27"
+          }
+        },
+        {
+          "command_index_zero_based": 0,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 1,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 349844,
+            "sha256": "fb51397cf019e18919abad4eaef154734576430440e1301a32047339e23dcc44"
+          }
+        },
+        {
+          "command_index_zero_based": 1,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 2,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 501,
+            "sha256": "15910d9f627c9f538bbb0188726fb589d1fc32ffcf243dc12dac1bb4754f1bb2"
+          }
+        },
+        {
+          "command_index_zero_based": 2,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 3,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 3,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "source",
+      "campaign": "audit_transport_v1",
+      "process_status": "PASS_CLOSED",
+      "native_receipt_status": "PASS",
+      "original_receipt": {
+        "bytes": 34389,
+        "sha256": "7ce4199ea56ea5c447bed01693111a0d5597a350c885224ac2aa195e38725789"
+      },
+      "original_config": {
+        "bytes": 4016,
+        "sha256": "3e3becc4e14f026f2b27b9968ee1e7ffbc6ea90dc55e449301d79b15dc57b683"
+      },
+      "source_head": "004c54b8f564d9cd93a9662a1f8def4f56bbc3d5",
+      "source_directory": "@WORK@\\a660pub29-root38-v1",
+      "run": "runs/a-audit-preflight-and-closed-data-transport-20261130-root38-v1",
+      "command_records": 4,
+      "measured_original_streams": 8,
+      "measured_original_commands": 4,
+      "original_parent_exit": 0,
+      "original_parent_reaped": true,
+      "original_parent_capture_handles_closed": true,
+      "ordinary_unknown_records": [],
+      "configured_steps": [
+        "input-admission",
+        "audit-log-before",
+        "transport-closed-source-tree"
+      ],
+      "received_steps": [
+        "input-admission",
+        "audit-log-before",
+        "transport-closed-source-tree"
+      ],
+      "original_error": null,
+      "receipt_pointer": "/phases/source/campaigns/audit_transport_v1",
+      "capture_pins": [
+        {
+          "command_index_zero_based": 0,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 41,
+            "sha256": "72943986692c0c4a2059c8c70d2390e63b87dea43b0e8defb8be33f7a0030e8f"
+          }
+        },
+        {
+          "command_index_zero_based": 0,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 1,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 63,
+            "sha256": "1a19776e9a2b5f048c3a321012f297fbbc413b6820447e0b3ac848d02e52cab8"
+          }
+        },
+        {
+          "command_index_zero_based": 1,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 2,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 833,
+            "sha256": "cf4ad6c44a49e5eb399d151df21e31f4a581c2a4da264456e14ea7998a4c6f45"
+          }
+        },
+        {
+          "command_index_zero_based": 2,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 3,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 503,
+            "sha256": "5279837e41cb941004e4d481192c0e7f93abfee4d06b7b80d78fc61d32e76986"
+          }
+        },
+        {
+          "command_index_zero_based": 3,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "source",
+      "campaign": "source_prepare_v2",
+      "process_status": "PASS_CLOSED",
+      "native_receipt_status": "PASS",
+      "original_receipt": {
+        "bytes": 54688,
+        "sha256": "9edd1bfbb48c9d2410cb0815a685c80c4087982f38e2c6003540abf64284185b"
+      },
+      "original_config": {
+        "bytes": 5941,
+        "sha256": "35897254c038c120abbe0d518b15e5c2f745c3c809664b969251d5f3bb0febca"
+      },
+      "source_head": "2730871e9e806201a95bc2ebe4d70b675ab34c93",
+      "source_directory": "@WORK@\\a660-integration-20261130-root38-v1",
+      "run": "runs/a660-product-source-prepare-20261130-root38-v2",
+      "command_records": 6,
+      "measured_original_streams": 12,
+      "measured_original_commands": 6,
+      "original_parent_exit": 0,
+      "original_parent_reaped": true,
+      "original_parent_capture_handles_closed": true,
+      "ordinary_unknown_records": [],
+      "configured_steps": [
+        "initial-status",
+        "source-preparation-admission",
+        "prepare-publisher-source",
+        "verify-exported-source",
+        "final-status"
+      ],
+      "received_steps": [
+        "initial-status",
+        "source-preparation-admission",
+        "prepare-publisher-source",
+        "verify-exported-source",
+        "final-status"
+      ],
+      "original_error": null,
+      "receipt_pointer": "/phases/source/campaigns/source_prepare_v2",
+      "capture_pins": [
+        {
+          "command_index_zero_based": 0,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 41,
+            "sha256": "6f3320632f9b8fd340962c99b37fbc8f937e6c803a4bbf0e581767f6a92aad27"
+          }
+        },
+        {
+          "command_index_zero_based": 0,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 1,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 1,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 2,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 931,
+            "sha256": "c1f666190f085316df31c3fa60c1f82a4114a595c1de6f4bc3643cd6ea4edb9c"
+          }
+        },
+        {
+          "command_index_zero_based": 2,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 3,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 447,
+            "sha256": "01a25887173c87867022e4fc32b2e4451091107d3bb8b2c3dfd50e64c03d34e9"
+          }
+        },
+        {
+          "command_index_zero_based": 3,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 4,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 239,
+            "sha256": "7c5f0ce8efb8e4e95814d8ce1fd37a53a341f015df96e16fd268b4af728fa59a"
+          }
+        },
+        {
+          "command_index_zero_based": 4,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 5,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 5,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "observer",
+      "campaign": "owner_prepare_v1",
+      "process_status": "PASS_CLOSED",
+      "native_receipt_status": "PASS",
+      "original_receipt": {
+        "bytes": 115293,
+        "sha256": "51045a1c8d30944715614ddc70d9598054a63bb5926a7005284fb13c9cdcb30d"
+      },
+      "original_config": {
+        "bytes": 16989,
+        "sha256": "b57fd056c85b5d7e718df35f485e0d8a938c1ccf478cfcd925adf16bf0263d4f"
+      },
+      "source_head": "2730871e9e806201a95bc2ebe4d70b675ab34c93",
+      "source_directory": "@WORK@\\a660-integration-20261130-root38-v1",
+      "run": "runs/a-installed-owner-prepare-20261130-root38-v1",
+      "command_records": 8,
+      "measured_original_streams": 16,
+      "measured_original_commands": 8,
+      "original_parent_exit": 0,
+      "original_parent_reaped": true,
+      "original_parent_capture_handles_closed": true,
+      "ordinary_unknown_records": [],
+      "configured_steps": [
+        "integration-identity",
+        "observer-source-admission",
+        "stage-observer-files",
+        "verify-authored-observer",
+        "format-observer",
+        "observe-formatted-observer",
+        "source-status"
+      ],
+      "received_steps": [
+        "integration-identity",
+        "observer-source-admission",
+        "stage-observer-files",
+        "verify-authored-observer",
+        "format-observer",
+        "observe-formatted-observer",
+        "source-status"
+      ],
+      "original_error": null,
+      "receipt_pointer": "/phases/observer/campaigns/owner_prepare_v1",
+      "capture_pins": [
+        {
+          "command_index_zero_based": 0,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 41,
+            "sha256": "6f3320632f9b8fd340962c99b37fbc8f937e6c803a4bbf0e581767f6a92aad27"
+          }
+        },
+        {
+          "command_index_zero_based": 0,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 1,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 164,
+            "sha256": "fd08bd0afdbb98c91f82e23b7ef7cb35c7d9ad8c876e84ea5396c4937e9ff217"
+          }
+        },
+        {
+          "command_index_zero_based": 1,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 2,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 123,
+            "sha256": "6e7ad2a2396dc2e5317a478b036d5d1a417c55ce75323641e1e4348a33ed26e9"
+          }
+        },
+        {
+          "command_index_zero_based": 2,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 3,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 419,
+            "sha256": "38892f47eb79998d8d23299cd853d2b8ec6ea7628c2a13595576f0970b80834c"
+          }
+        },
+        {
+          "command_index_zero_based": 3,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 4,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 435,
+            "sha256": "1bd6e7b46430e2a91390f58ec82f5ce5ddcad9b0d6cb6409d6fb516fa2d31cb0"
+          }
+        },
+        {
+          "command_index_zero_based": 4,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 5,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 5,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 6,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 512,
+            "sha256": "1655ed4cb6972c35908d4be5959b65e1494d265b361c5d77fa53aeab42f13292"
+          }
+        },
+        {
+          "command_index_zero_based": 6,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 7,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 7,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "observer",
+      "campaign": "owner_build_v1",
+      "process_status": "PASS_CLOSED",
+      "native_receipt_status": "PASS",
+      "original_receipt": {
+        "bytes": 71388,
+        "sha256": "d7ba7d75ce50b16664429447b3f65933bb4ee2a47fa3d3d45c3a9f09a79fd717"
+      },
+      "original_config": {
+        "bytes": 13076,
+        "sha256": "620dbddd6b60517943ecd4d96896b47b8a0e49c2a5ae207724cabb685fe354e6"
+      },
+      "source_head": "2730871e9e806201a95bc2ebe4d70b675ab34c93",
+      "source_directory": "@WORK@\\a660-integration-20261130-root38-v1",
+      "run": "runs/a-installed-owner-build-20261130-root38-v1",
+      "command_records": 5,
+      "measured_original_streams": 10,
+      "measured_original_commands": 5,
+      "original_parent_exit": 0,
+      "original_parent_reaped": true,
+      "original_parent_capture_handles_closed": true,
+      "ordinary_unknown_records": [],
+      "configured_steps": [
+        "observer-build-admission",
+        "build-installed-owner-observer",
+        "observer-binary-record",
+        "source-status"
+      ],
+      "received_steps": [
+        "observer-build-admission",
+        "build-installed-owner-observer",
+        "observer-binary-record",
+        "source-status"
+      ],
+      "original_error": null,
+      "receipt_pointer": "/phases/observer/campaigns/owner_build_v1",
+      "capture_pins": [
+        {
+          "command_index_zero_based": 0,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 41,
+            "sha256": "6f3320632f9b8fd340962c99b37fbc8f937e6c803a4bbf0e581767f6a92aad27"
+          }
+        },
+        {
+          "command_index_zero_based": 0,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 1,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 164,
+            "sha256": "70d0351fce81e96e14d699b492c4153005b78864fc7207dccadb8dd3ba6bb388"
+          }
+        },
+        {
+          "command_index_zero_based": 1,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 2,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 2,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 3,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 249,
+            "sha256": "5c097dcf0395c78e3e69a08bdf8a4a661856a78dba6414a0ed30368e6c7765ae"
+          }
+        },
+        {
+          "command_index_zero_based": 3,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 4,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 4,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "observer",
+      "campaign": "owner_observe_v1",
+      "process_status": "PASS_CLOSED",
+      "native_receipt_status": "PASS",
+      "original_receipt": {
+        "bytes": 25617,
+        "sha256": "cdc571922e5eb07d8f6f64bb8f9fdbce7c9f2153845b663e43e672ac0aefffdd"
+      },
+      "original_config": {
+        "bytes": 3148,
+        "sha256": "e04f590d46f6c3a27535ab035d1e6d5ed6416cb487a83a352010970d4213e7eb"
+      },
+      "source_head": "2730871e9e806201a95bc2ebe4d70b675ab34c93",
+      "source_directory": "@WORK@\\a660-integration-20261130-root38-v1",
+      "run": "runs/a-installed-owner-observe-20261130-root38-v1",
+      "command_records": 3,
+      "measured_original_streams": 6,
+      "measured_original_commands": 3,
+      "original_parent_exit": 0,
+      "original_parent_reaped": true,
+      "original_parent_capture_handles_closed": true,
+      "ordinary_unknown_records": [],
+      "configured_steps": [
+        "observer-image-admission",
+        "observe-installed-owner"
+      ],
+      "received_steps": [
+        "observer-image-admission",
+        "observe-installed-owner"
+      ],
+      "original_error": null,
+      "receipt_pointer": "/phases/observer/campaigns/owner_observe_v1",
+      "capture_pins": [
+        {
+          "command_index_zero_based": 0,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 41,
+            "sha256": "6f3320632f9b8fd340962c99b37fbc8f937e6c803a4bbf0e581767f6a92aad27"
+          }
+        },
+        {
+          "command_index_zero_based": 0,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 1,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 272,
+            "sha256": "a7e1b580bc265b2ea2ce22f8e159c9b6e060f8010c46a43ae6997246062846da"
+          }
+        },
+        {
+          "command_index_zero_based": 1,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 2,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 4115,
+            "sha256": "b41a4cc8899d83d529bb7a52b4260f81bccce38a7e5f0b20db7b132ecc0008c2"
+          }
+        },
+        {
+          "command_index_zero_based": 2,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "observer",
+      "campaign": "audit_postflight_v1",
+      "process_status": "PASS_CLOSED",
+      "native_receipt_status": "PASS",
+      "original_receipt": {
+        "bytes": 24430,
+        "sha256": "7eb506c7542c9a6bbd68447309fb08f8538471eb781508de1c11e8637bdeb826"
+      },
+      "original_config": {
+        "bytes": 2273,
+        "sha256": "1f15cd071eb69f1b99f89e25342be5ea7d1673c4ed34b7025ac43972d8a294a7"
+      },
+      "source_head": "004c54b8f564d9cd93a9662a1f8def4f56bbc3d5",
+      "source_directory": "@WORK@\\a660pub29-root38-v1",
+      "run": "runs/a-installed-audit-postflight-20261130-root38-v1",
+      "command_records": 3,
+      "measured_original_streams": 6,
+      "measured_original_commands": 3,
+      "original_parent_exit": 0,
+      "original_parent_reaped": true,
+      "original_parent_capture_handles_closed": true,
+      "ordinary_unknown_records": [],
+      "configured_steps": [
+        "input-admission",
+        "audit-log-after"
+      ],
+      "received_steps": [
+        "input-admission",
+        "audit-log-after"
+      ],
+      "original_error": null,
+      "receipt_pointer": "/phases/observer/campaigns/audit_postflight_v1",
+      "capture_pins": [
+        {
+          "command_index_zero_based": 0,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 41,
+            "sha256": "72943986692c0c4a2059c8c70d2390e63b87dea43b0e8defb8be33f7a0030e8f"
+          }
+        },
+        {
+          "command_index_zero_based": 0,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 1,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 47,
+            "sha256": "cbb0aeed1f5ea1a123f14520b3eef63121f54fd7b2cde44d783137f3cc0d79b7"
+          }
+        },
+        {
+          "command_index_zero_based": 1,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 2,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 832,
+            "sha256": "bc30fdf13bcb43a417b17621fc9b424070e08c2221c900bba2599f1be82c4202"
+          }
+        },
+        {
+          "command_index_zero_based": 2,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "observer",
+      "campaign": "marked_product_build_v1",
+      "process_status": "FAIL_CLOSED",
+      "native_receipt_status": "FAIL",
+      "original_receipt": {
+        "bytes": 29145,
+        "sha256": "63a28334217d5d27a314ca4e1c04690169270d80a02d713353eed938499e951c"
+      },
+      "original_config": {
+        "bytes": 7880,
+        "sha256": "319194ff5196945f3766bae9d598d8d5baacae6ac4c231b9542703ca5411440d"
+      },
+      "source_head": "2730871e9e806201a95bc2ebe4d70b675ab34c93",
+      "source_directory": "@WORK@\\a660-integration-20261130-root38-v1",
+      "run": "runs/a660-marked-product-build-20261130-root38-v1",
+      "command_records": 3,
+      "measured_original_streams": 6,
+      "measured_original_commands": 3,
+      "original_parent_exit": 1,
+      "original_parent_reaped": true,
+      "original_parent_capture_handles_closed": true,
+      "ordinary_unknown_records": [],
+      "configured_steps": [
+        "marked-build-admission",
+        "marked-product-build",
+        "bind-built-entry-set",
+        "tracked-source-status"
+      ],
+      "received_steps": [
+        "marked-build-admission"
+      ],
+      "original_error": "RuntimeError: marked-product-build exit 1 expected 0",
+      "receipt_pointer": "/phases/observer/campaigns/marked_product_build_v1",
+      "capture_pins": [
+        {
+          "command_index_zero_based": 0,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 41,
+            "sha256": "6f3320632f9b8fd340962c99b37fbc8f937e6c803a4bbf0e581767f6a92aad27"
+          }
+        },
+        {
+          "command_index_zero_based": 0,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 1,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 439,
+            "sha256": "0cced4abb216ee4e5d713e86ab050b1944a39cafe0eb0fb7fac64cc984f69340"
+          }
+        },
+        {
+          "command_index_zero_based": 1,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 2,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 2,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 1001,
+            "sha256": "bad6352de816b5ae99338a7b3ed35cfb15ce2c4c6dbc9f8ff03d529e787f288b"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "build_nested",
+      "campaign": "runtime_admission_v1",
+      "process_status": "FAIL_CLOSED_BEFORE_FIRST_CONFIGURED_STEP",
+      "native_receipt_status": "FAIL",
+      "original_receipt": {
+        "bytes": 7786,
+        "sha256": "75a393fdd8c1646851d9548c43faed88728c8e552d3fe1208f3a49559bce74c3"
+      },
+      "original_config": {
+        "bytes": 1894,
+        "sha256": "51c1e00953a3aa66a41b62500c6f92beabee522cb5f40d1f1c7de89b6dad6226"
+      },
+      "source_head": "2730871e9e806201a95bc2ebe4d70b675ab34c93",
+      "source_directory": "@WORK@\\a660-integration-20261130-root38-v1",
+      "run": "runs/a660-build-runtime-admission-20261130-root38-v1",
+      "command_records": 1,
+      "measured_original_streams": 2,
+      "measured_original_commands": 1,
+      "original_parent_exit": 1,
+      "original_parent_reaped": true,
+      "original_parent_capture_handles_closed": true,
+      "ordinary_unknown_records": [],
+      "configured_steps": [
+        "powershell-runtime-and-parser"
+      ],
+      "received_steps": "ABSENT_IN_ORIGINAL",
+      "original_error": "FileNotFoundError: [Errno 2] No such file or directory: '@CLASSIC_POWERSHELL7@\\\\pwsh.exe'",
+      "receipt_pointer": "/phases/build_nested/campaigns/runtime_admission_v1",
+      "capture_pins": [
+        {
+          "command_index_zero_based": 0,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 41,
+            "sha256": "6f3320632f9b8fd340962c99b37fbc8f937e6c803a4bbf0e581767f6a92aad27"
+          }
+        },
+        {
+          "command_index_zero_based": 0,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "build_nested",
+      "campaign": "runtime_admission_v2",
+      "process_status": "FAIL_ORDINARY_UNKNOWN_PRESERVED_ADMIN_CONTROLLER_CLOSED",
+      "native_receipt_status": "FAIL",
+      "original_receipt": {
+        "bytes": 11919,
+        "sha256": "fdffc3f53fe9d3e6f9f97e18c9efe27a941b48d8581b1305ee9c28b7438cc0dc"
+      },
+      "original_config": {
+        "bytes": 2035,
+        "sha256": "9ebb9cfbf2106c16c20483501705e865bf2ad0baa157b9167c0fe376188a2735"
+      },
+      "source_head": "2730871e9e806201a95bc2ebe4d70b675ab34c93",
+      "source_directory": "@WORK@\\a660-integration-20261130-root38-v1",
+      "run": "runs/a660-build-runtime-admission-20261130-root38-v2",
+      "command_records": 2,
+      "measured_original_streams": 2,
+      "measured_original_commands": 1,
+      "original_parent_exit": 197,
+      "original_parent_reaped": true,
+      "original_parent_capture_handles_closed": true,
+      "ordinary_unknown_records": [
+        1
+      ],
+      "configured_steps": [
+        "powershell-runtime-and-parser"
+      ],
+      "received_steps": "ABSENT_IN_ORIGINAL",
+      "original_error": "RuntimeError: original ordinary custody unresolved; captures retained unmeasured: powershell-runtime-and-parser",
+      "receipt_pointer": "/phases/build_nested/campaigns/runtime_admission_v2",
+      "capture_pins": [
+        {
+          "command_index_zero_based": 0,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 41,
+            "sha256": "6f3320632f9b8fd340962c99b37fbc8f937e6c803a4bbf0e581767f6a92aad27"
+          }
+        },
+        {
+          "command_index_zero_based": 0,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "build_nested",
+      "campaign": "runtime_admission_v3",
+      "process_status": "PASS_CLOSED",
+      "native_receipt_status": "PASS",
+      "original_receipt": {
+        "bytes": 16832,
+        "sha256": "6940a36cc0e3568da9213fe584ee74935b1c39297a3ded9ffe1de6ccd87a7404"
+      },
+      "original_config": {
+        "bytes": 2254,
+        "sha256": "fc303c3e923e9479c43e1fc7d63eb639d414ef41f8017c2bcbe801a8e95bdc17"
+      },
+      "source_head": "2730871e9e806201a95bc2ebe4d70b675ab34c93",
+      "source_directory": "@WORK@\\a660-integration-20261130-root38-v1",
+      "run": "runs/a660-build-runtime-admission-20261130-root38-v3",
+      "command_records": 2,
+      "measured_original_streams": 4,
+      "measured_original_commands": 2,
+      "original_parent_exit": 0,
+      "original_parent_reaped": true,
+      "original_parent_capture_handles_closed": true,
+      "ordinary_unknown_records": [],
+      "configured_steps": [
+        "powershell-runtime-and-parser"
+      ],
+      "received_steps": [
+        "powershell-runtime-and-parser"
+      ],
+      "original_error": null,
+      "receipt_pointer": "/phases/build_nested/campaigns/runtime_admission_v3",
+      "capture_pins": [
+        {
+          "command_index_zero_based": 0,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 41,
+            "sha256": "6f3320632f9b8fd340962c99b37fbc8f937e6c803a4bbf0e581767f6a92aad27"
+          }
+        },
+        {
+          "command_index_zero_based": 0,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 1,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 438,
+            "sha256": "d040f3aeeaacc14e17683b330769315720b93dabffcda599ab645bd035e09bba"
+          }
+        },
+        {
+          "command_index_zero_based": 1,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "build_nested",
+      "campaign": "marked_product_build_v2",
+      "process_status": "FAIL_CLOSED",
+      "native_receipt_status": "FAIL",
+      "original_receipt": {
+        "bytes": 29883,
+        "sha256": "f8edc8fd632db1a69baaa511e81db46499e3ce05c5ab0a6a16d9ec0eed0a7cbc"
+      },
+      "original_config": {
+        "bytes": 8540,
+        "sha256": "fc8fefe4926f5c09787df63f905c2a424e58d37020723f4dfe5f82098ee4002f"
+      },
+      "source_head": "2730871e9e806201a95bc2ebe4d70b675ab34c93",
+      "source_directory": "@WORK@\\a660-integration-20261130-root38-v1",
+      "run": "runs/a660-marked-product-build-20261130-root38-v2",
+      "command_records": 3,
+      "measured_original_streams": 6,
+      "measured_original_commands": 3,
+      "original_parent_exit": 1,
+      "original_parent_reaped": true,
+      "original_parent_capture_handles_closed": true,
+      "ordinary_unknown_records": [],
+      "configured_steps": [
+        "marked-build-admission",
+        "marked-product-build",
+        "bind-built-entry-set",
+        "tracked-source-status"
+      ],
+      "received_steps": [
+        "marked-build-admission"
+      ],
+      "original_error": "RuntimeError: marked-product-build exit 1 expected 0",
+      "receipt_pointer": "/phases/build_nested/campaigns/marked_product_build_v2",
+      "capture_pins": [
+        {
+          "command_index_zero_based": 0,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 41,
+            "sha256": "6f3320632f9b8fd340962c99b37fbc8f937e6c803a4bbf0e581767f6a92aad27"
+          }
+        },
+        {
+          "command_index_zero_based": 0,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 1,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 439,
+            "sha256": "f880f51f01adf57a56bb653cde2c23601768212ff0554b2702ed665bf14b0e5d"
+          }
+        },
+        {
+          "command_index_zero_based": 1,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 2,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 561,
+            "sha256": "ee89d137db22c997811f92cc3e2beb9c43ad07a5ae8e31029b587908388ee5c8"
+          }
+        },
+        {
+          "command_index_zero_based": 2,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 358,
+            "sha256": "0c5cb76b32af010a4f875ed7dbb0a212d0c5b8baa96806cefe7f998ceb484ede"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "build_nested",
+      "campaign": "marked_product_build_v3",
+      "process_status": "PASS_CLOSED",
+      "native_receipt_status": "PASS",
+      "original_receipt": {
+        "bytes": 49489,
+        "sha256": "2c7c0eb1a752dd02f696505cd53e67a3af3030f6b2be63b3c7b5b8963d159d15"
+      },
+      "original_config": {
+        "bytes": 8827,
+        "sha256": "2b182d4cb806934dbb8c69fcf32f127db2f9b66f0525cc9affe5d7a7522145b7"
+      },
+      "source_head": "2730871e9e806201a95bc2ebe4d70b675ab34c93",
+      "source_directory": "@WORK@\\a660-integration-20261130-root38-v1",
+      "run": "runs/a660-marked-product-build-20261130-root38-v3",
+      "command_records": 5,
+      "measured_original_streams": 10,
+      "measured_original_commands": 5,
+      "original_parent_exit": 0,
+      "original_parent_reaped": true,
+      "original_parent_capture_handles_closed": true,
+      "ordinary_unknown_records": [],
+      "configured_steps": [
+        "marked-build-admission",
+        "marked-product-build",
+        "bind-built-entry-set",
+        "tracked-source-status"
+      ],
+      "received_steps": [
+        "marked-build-admission",
+        "marked-product-build",
+        "bind-built-entry-set",
+        "tracked-source-status"
+      ],
+      "original_error": null,
+      "receipt_pointer": "/phases/build_nested/campaigns/marked_product_build_v3",
+      "capture_pins": [
+        {
+          "command_index_zero_based": 0,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 41,
+            "sha256": "6f3320632f9b8fd340962c99b37fbc8f937e6c803a4bbf0e581767f6a92aad27"
+          }
+        },
+        {
+          "command_index_zero_based": 0,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 1,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 439,
+            "sha256": "f3964b1b9cebc8ad6974299e351a2e25c3e1a93c83845cbd51c0ee5ac906f29b"
+          }
+        },
+        {
+          "command_index_zero_based": 1,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 2,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 2127,
+            "sha256": "72664e9d6abc265d3035642a6cbb73cbc428da15ab46367938a002d636fd6602"
+          }
+        },
+        {
+          "command_index_zero_based": 2,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 3,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 1109,
+            "sha256": "2b9211d09430ca079828af80d17ec2e67fa5261b110cc55eaee11da09bafad9e"
+          }
+        },
+        {
+          "command_index_zero_based": 3,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 4,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 4,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "build_nested",
+      "campaign": "nested_identity_v1",
+      "process_status": "PASS_CLOSED",
+      "native_receipt_status": "PASS",
+      "original_receipt": {
+        "bytes": 24627,
+        "sha256": "cba6350ef7e258cf49dcc0c216b4a0a53b3a693a93a847f4dcb2ff7fd5bbb7b8"
+      },
+      "original_config": {
+        "bytes": 2369,
+        "sha256": "88e9f7abab4db4b7e343cd8d6b247c7cb35e9fbbe8404d4aea8bac267351a0ab"
+      },
+      "source_head": "004c54b8f564d9cd93a9662a1f8def4f56bbc3d5",
+      "source_directory": "@WORK@\\a660pub29-root38-v1",
+      "run": "runs/a-installed-nested-identity-20261130-root38-v1",
+      "command_records": 3,
+      "measured_original_streams": 6,
+      "measured_original_commands": 3,
+      "original_parent_exit": 0,
+      "original_parent_reaped": true,
+      "original_parent_capture_handles_closed": true,
+      "ordinary_unknown_records": [],
+      "configured_steps": [
+        "nested-identity-input-admission",
+        "observe-nested-original-documents"
+      ],
+      "received_steps": [
+        "nested-identity-input-admission",
+        "observe-nested-original-documents"
+      ],
+      "original_error": null,
+      "receipt_pointer": "/phases/build_nested/campaigns/nested_identity_v1",
+      "capture_pins": [
+        {
+          "command_index_zero_based": 0,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 41,
+            "sha256": "72943986692c0c4a2059c8c70d2390e63b87dea43b0e8defb8be33f7a0030e8f"
+          }
+        },
+        {
+          "command_index_zero_based": 0,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 1,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 30,
+            "sha256": "fb108e486d30a470512ca65c1180b5a6a244f89cfb32dcafc0710277dcf85c11"
+          }
+        },
+        {
+          "command_index_zero_based": 1,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 2,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 5505,
+            "sha256": "0e5d1d11fc846e97ed484efe50dc98b591b496b465cb3cb05e53347b0215e944"
+          }
+        },
+        {
+          "command_index_zero_based": 2,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "build_nested",
+      "campaign": "empty_controller_admin_recovery_v1",
+      "process_status": "PASS_CLOSED",
+      "native_receipt_status": "PASS",
+      "original_receipt": {
+        "bytes": 23533,
+        "sha256": "527294a3ee565151e2fdfbc1d7ed76397b061ee8eae0a1f05ed7477e862a04f4"
+      },
+      "original_config": {
+        "bytes": 1690,
+        "sha256": "d60a6236aa50b0120585078b72f84f1f693e81a5e334d6297ea6cdfdd829103e"
+      },
+      "source_head": "004c54b8f564d9cd93a9662a1f8def4f56bbc3d5",
+      "source_directory": "@WORK@\\a660pub29-root38-v1",
+      "run": "runs/a-empty-controller-admin-recovery-20261130-root38-v1",
+      "command_records": 3,
+      "measured_original_streams": 6,
+      "measured_original_commands": 3,
+      "original_parent_exit": 0,
+      "original_parent_reaped": true,
+      "original_parent_capture_handles_closed": true,
+      "ordinary_unknown_records": [],
+      "configured_steps": [
+        "recovery-input-admission",
+        "recover-verified-empty-worker"
+      ],
+      "received_steps": [
+        "recovery-input-admission",
+        "recover-verified-empty-worker"
+      ],
+      "original_error": null,
+      "receipt_pointer": "/phases/build_nested/campaigns/empty_controller_admin_recovery_v1",
+      "capture_pins": [
+        {
+          "command_index_zero_based": 0,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 41,
+            "sha256": "72943986692c0c4a2059c8c70d2390e63b87dea43b0e8defb8be33f7a0030e8f"
+          }
+        },
+        {
+          "command_index_zero_based": 0,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 1,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 40,
+            "sha256": "8df8c9512db8f55dc5472ea8e163630520b717652b74083b0e51ab36966691af"
+          }
+        },
+        {
+          "command_index_zero_based": 1,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 2,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 1455,
+            "sha256": "93e1c04f973598314486342a152d88a217b98807946b748d551589d38d8b3e28"
+          }
+        },
+        {
+          "command_index_zero_based": 2,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        }
+      ]
+    },
+    {
+      "phase": "build_nested",
+      "campaign": "supplemental_pins_v1",
+      "process_status": "PASS_CLOSED",
+      "native_receipt_status": "PASS",
+      "original_receipt": {
+        "bytes": 17637,
+        "sha256": "c5072e382bee7b2f7281fe86a4883d4c00140cd9fc364c021e5825e8b7611bbe"
+      },
+      "original_config": {
+        "bytes": 3140,
+        "sha256": "8b50d433e42fd5c228b27b7af9c520db4b1cbf653d8f36a6635c1171535159e3"
+      },
+      "source_head": "004c54b8f564d9cd93a9662a1f8def4f56bbc3d5",
+      "source_directory": "@WORK@\\a660pub29-root38-v1",
+      "run": "runs/a-closed-supplemental-data-pins-20261130-root38-v1",
+      "command_records": 2,
+      "measured_original_streams": 4,
+      "measured_original_commands": 2,
+      "original_parent_exit": 0,
+      "original_parent_reaped": true,
+      "original_parent_capture_handles_closed": true,
+      "ordinary_unknown_records": [],
+      "configured_steps": [
+        "supplemental-pins-and-original-parent"
+      ],
+      "received_steps": [
+        "supplemental-pins-and-original-parent"
+      ],
+      "original_error": null,
+      "receipt_pointer": "/phases/build_nested/campaigns/supplemental_pins_v1",
+      "capture_pins": [
+        {
+          "command_index_zero_based": 0,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 41,
+            "sha256": "72943986692c0c4a2059c8c70d2390e63b87dea43b0e8defb8be33f7a0030e8f"
+          }
+        },
+        {
+          "command_index_zero_based": 0,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        {
+          "command_index_zero_based": 1,
+          "stream": "stdout",
+          "native_original_byte_identity": {
+            "bytes": 1626,
+            "sha256": "d19506e675684e867ef05fcb8ae41d9b22262082f01745e7c122bb40e4656041"
+          }
+        },
+        {
+          "command_index_zero_based": 1,
+          "stream": "stderr",
+          "native_original_byte_identity": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        }
+      ]
+    }
+  ]
+}

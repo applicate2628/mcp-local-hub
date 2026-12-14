@@ -1,0 +1,255 @@
+{
+  "schema": "a660-census-pair-source-applicability-v1",
+  "base_head": "1285ed13480f38726b0210dc5c53f40bbb461fc0",
+  "base_head_tree": "452502d8e39e0d5388d326d5f8e586bfdb9c39ba",
+  "publication_parent": "UNBOUND_ROOT_CONTROLLED",
+  "composition_commit_created": false,
+  "publication_source_change": {
+    "path": "internal/api/supervisor_intent_lock_ownership_test.go",
+    "base_preimage": {
+      "bytes": 18481,
+      "sha256": "9a418e22322e1cdd1d0f6b5f0e111efcf2067c18a3f47f214a859f8eb3b9fad8",
+      "git_blob": "0e4b14055c6a909b441a81b46879d18822d06563"
+    },
+    "standalone_postimage": {
+      "bytes": 18685,
+      "sha256": "d5b22597fc78a9304ac9c630adb759932cd430afae7568e241a5812eff853e47",
+      "git_blob": "36fe8eb94681900ec86823cca63724d8b78d5642"
+    },
+    "added_lines": 2,
+    "deleted_lines": 0,
+    "all_other_original_bytes_preserved": true,
+    "changes": {
+      "added_owner_entries": {
+        "internal/api/supervisor_lock.go:func:AcquireSupervisorLockQuietObserved": 1,
+        "internal/api/supervisor_lock.go:func:ReadOccupiedSupervisorLockOwner/func-lit#1": 1
+      },
+      "added_lines": 2,
+      "deleted_lines": 0,
+      "all_previous_bytes_preserved": true,
+      "raw_entry_count_before": 28,
+      "raw_entry_count_after": 30,
+      "recovery_row_retained": true,
+      "legacy_quiet_row_retained": true,
+      "applied_release_classifier_map_unchanged": true,
+      "classifier_entries": 3,
+      "both_weekly_entries_retained": true,
+      "production_matcher_helper_changes": false
+    },
+    "transport_preimage": {
+      "bytes": 18685,
+      "sha256": "d5b22597fc78a9304ac9c630adb759932cd430afae7568e241a5812eff853e47",
+      "reason": "Root-authorized same-byte staging check of the already applied standalone candidate; not the base commit preimage."
+    }
+  },
+  "actual_compositions": {
+    "failed_pair_v1": {
+      "head": "1285ed13480f38726b0210dc5c53f40bbb461fc0",
+      "base_tree": "452502d8e39e0d5388d326d5f8e586bfdb9c39ba",
+      "composition_index_tree": "1bb10f68b16b8ce37bf73020923586ba47f42c19",
+      "directory": "@WORK@\\a660pair29-root38-v1",
+      "observed_input_count": 14,
+      "input_sha256": {
+        "internal/api/secrets_init_recovery.go": "f40c60a79affd1e9c1cb9b61a93c870eea2edec0899cf4c7766169aa1dfe3caf",
+        "internal/api/secrets_init_recovery_lock_test.go": "db8569cfede6f1a265d1bd5935f62d2d6c010885780be5bc27b57b3d3ce1f4b1",
+        "internal/api/supervisor_intent_lock_ownership_test.go": "be11d3765cd649225ea71479616cad742406f854729410ad36292567d15797a8",
+        "go.mod": "805a7dd76431a24ebd6ce346682e7bc321e4dae0e37488448811bfa624122edd",
+        "go.sum": "61f4a30f006f3bc99b1d2500646d9fd381c3c8d72050ca76dce2f9321c3ecae2",
+        "@WORK@\\functional-route-20261126\\run_wave_commands_v2.py": "74ddf8a3610dc6c8f1bfcda4dbc349833bf334baf0f695999196fe5bd340b5fe",
+        "@WORK@\\cache-continuation-20261124-owner-v3\\guard-custody.py": "56d6ccee190472cbdacd5f0ec5f7636df3487f27ec208e0776c20c12a22b72f2",
+        "@WORK@\\functional-route-20261126\\stage_reviewed_data_20261128_v1.py": "27793a50a717597a8f83d49105653df958d95a93c28be8ae3d0a8f92f5778ced",
+        "@WORK@\\functional-route-20261126\\verify_reviewed_index_20261128_v1.py": "988b0f50a2bd5391e6e568be1292289e3ae88f1c1a82db9c17a4368bd5ffc1bf",
+        "@NATIVE_RELEASE@\\app\\scripts\\universal-hooks\\scripts\\check-git-push-gate.py": "04285948382b6e42c2a1fed826ea98fec3ca5ff98373549361da7ad363f72c7f",
+        "@GO_ROOT@\\bin\\go.exe": "0176dbac02ff27ef54c6bc5b316c7c2a2a89f7c8cf5fd314a0e03d6d2b924113",
+        "@GO_ROOT@\\bin\\gofmt.exe": "95368e4aafefa20f962a345ab02f53ffc035ed69349612abbf385b52f4fb25c5",
+        "@WORK@\\functional-route-20261126\\a660-pr669-pair-payload-20261129-root38-v1.json": "e22bcc8c8f6ee2338ca92dbbb3dc2c9ecf8aadf3c42526e0156785e538b9721c",
+        "@WORK@\\functional-route-20261126\\a660-pr669-pair-reviewed-index-20261129-root38-v1.json": "0ba6da830d538dd1cfeb8d7442aeaa931df9d9a86a1aa8187ca3bdc84293a5e8"
+      },
+      "overlay_sha256": {
+        "internal/api/secrets_init_recovery.go": "f40c60a79affd1e9c1cb9b61a93c870eea2edec0899cf4c7766169aa1dfe3caf",
+        "internal/api/secrets_init_recovery_lock_test.go": "db8569cfede6f1a265d1bd5935f62d2d6c010885780be5bc27b57b3d3ce1f4b1",
+        "internal/api/supervisor_intent_lock_ownership_test.go": "be11d3765cd649225ea71479616cad742406f854729410ad36292567d15797a8"
+      },
+      "tree_receiving_limit": "Base tree is supplied by the source binding; composition index tree is checked against original git write-tree observations."
+    },
+    "standalone": {
+      "head": "1285ed13480f38726b0210dc5c53f40bbb461fc0",
+      "base_tree": "452502d8e39e0d5388d326d5f8e586bfdb9c39ba",
+      "composition_index_tree": "507c6d7fd93fca5358d6c22671d59aba592796a8",
+      "directory": "@WORK@\\a660pub29-root38-v1",
+      "observed_input_count": 13,
+      "input_sha256": {
+        "internal/api/supervisor_intent_lock_ownership_test.go": "d5b22597fc78a9304ac9c630adb759932cd430afae7568e241a5812eff853e47",
+        "internal/api/supervisor_lock.go": "222c4522ca19945151d539154170a47c15717f8957ab4710c67ccbb2e01e8d6a",
+        "go.mod": "805a7dd76431a24ebd6ce346682e7bc321e4dae0e37488448811bfa624122edd",
+        "go.sum": "61f4a30f006f3bc99b1d2500646d9fd381c3c8d72050ca76dce2f9321c3ecae2",
+        "@WORK@\\functional-route-20261126\\run_wave_commands_v2.py": "74ddf8a3610dc6c8f1bfcda4dbc349833bf334baf0f695999196fe5bd340b5fe",
+        "@WORK@\\cache-continuation-20261124-owner-v3\\guard-custody.py": "56d6ccee190472cbdacd5f0ec5f7636df3487f27ec208e0776c20c12a22b72f2",
+        "@WORK@\\functional-route-20261126\\stage_reviewed_data_20261128_v1.py": "27793a50a717597a8f83d49105653df958d95a93c28be8ae3d0a8f92f5778ced",
+        "@WORK@\\functional-route-20261126\\verify_reviewed_index_20261128_v1.py": "988b0f50a2bd5391e6e568be1292289e3ae88f1c1a82db9c17a4368bd5ffc1bf",
+        "@NATIVE_RELEASE@\\app\\scripts\\universal-hooks\\scripts\\check-git-push-gate.py": "04285948382b6e42c2a1fed826ea98fec3ca5ff98373549361da7ad363f72c7f",
+        "@GO_ROOT@\\bin\\go.exe": "0176dbac02ff27ef54c6bc5b316c7c2a2a89f7c8cf5fd314a0e03d6d2b924113",
+        "@GO_ROOT@\\bin\\gofmt.exe": "95368e4aafefa20f962a345ab02f53ffc035ed69349612abbf385b52f4fb25c5",
+        "@WORK@\\functional-route-20261126\\a660-standalone-census-payload-20261129-root38-v1.json": "52d7c675b88c580bb4da4fc43202b9907e3809b27c8f3e4449b05e92e1f08c1d",
+        "@WORK@\\functional-route-20261126\\a660-standalone-census-index-20261129-root38-v1.json": "61b1c1eece37afd6142c7685cc93b2727a740fd27f28a4c00e8f4d11e98888b9"
+      },
+      "overlay_sha256": {
+        "internal/api/supervisor_intent_lock_ownership_test.go": "d5b22597fc78a9304ac9c630adb759932cd430afae7568e241a5812eff853e47"
+      },
+      "tree_receiving_limit": "Base tree is supplied by the source binding; composition index tree is checked against original git write-tree observations."
+    },
+    "corrected_pair_v2": {
+      "head": "1285ed13480f38726b0210dc5c53f40bbb461fc0",
+      "base_tree": "452502d8e39e0d5388d326d5f8e586bfdb9c39ba",
+      "composition_index_tree": "eec064a7848cddc588d0ed1adcb19d93710b3086",
+      "directory": "@WORK@\\a660pair29-root38-v1",
+      "observed_input_count": 14,
+      "input_sha256": {
+        "internal/api/secrets_init_recovery.go": "f40c60a79affd1e9c1cb9b61a93c870eea2edec0899cf4c7766169aa1dfe3caf",
+        "internal/api/secrets_init_recovery_lock_test.go": "db8569cfede6f1a265d1bd5935f62d2d6c010885780be5bc27b57b3d3ce1f4b1",
+        "internal/api/supervisor_intent_lock_ownership_test.go": "968c875951ed3a1a8f2d4e1a3207dad504d18129cd027c1df8feb529e28f751e",
+        "go.mod": "805a7dd76431a24ebd6ce346682e7bc321e4dae0e37488448811bfa624122edd",
+        "go.sum": "61f4a30f006f3bc99b1d2500646d9fd381c3c8d72050ca76dce2f9321c3ecae2",
+        "@WORK@\\functional-route-20261126\\run_wave_commands_v2.py": "74ddf8a3610dc6c8f1bfcda4dbc349833bf334baf0f695999196fe5bd340b5fe",
+        "@WORK@\\cache-continuation-20261124-owner-v3\\guard-custody.py": "56d6ccee190472cbdacd5f0ec5f7636df3487f27ec208e0776c20c12a22b72f2",
+        "@WORK@\\functional-route-20261126\\stage_reviewed_data_20261128_v1.py": "27793a50a717597a8f83d49105653df958d95a93c28be8ae3d0a8f92f5778ced",
+        "@WORK@\\functional-route-20261126\\verify_reviewed_index_20261128_v1.py": "988b0f50a2bd5391e6e568be1292289e3ae88f1c1a82db9c17a4368bd5ffc1bf",
+        "@NATIVE_RELEASE@\\app\\scripts\\universal-hooks\\scripts\\check-git-push-gate.py": "04285948382b6e42c2a1fed826ea98fec3ca5ff98373549361da7ad363f72c7f",
+        "@GO_ROOT@\\bin\\go.exe": "0176dbac02ff27ef54c6bc5b316c7c2a2a89f7c8cf5fd314a0e03d6d2b924113",
+        "@GO_ROOT@\\bin\\gofmt.exe": "95368e4aafefa20f962a345ab02f53ffc035ed69349612abbf385b52f4fb25c5",
+        "@WORK@\\functional-route-20261126\\a660-pair-census-payload-20261129-root38-v1.json": "14c196a69345b724a7e863ed759e603733c56f2e4df01f4f2fdc7f0f58b90133",
+        "@WORK@\\functional-route-20261126\\a660-pair-census-index-20261129-root38-v1.json": "ff850ca97205f02707928e03d53d31bfe67beaa3ff7604fa0c416e168ee5bd07"
+      },
+      "overlay_sha256": {
+        "internal/api/secrets_init_recovery.go": "f40c60a79affd1e9c1cb9b61a93c870eea2edec0899cf4c7766169aa1dfe3caf",
+        "internal/api/secrets_init_recovery_lock_test.go": "db8569cfede6f1a265d1bd5935f62d2d6c010885780be5bc27b57b3d3ce1f4b1",
+        "internal/api/supervisor_intent_lock_ownership_test.go": "968c875951ed3a1a8f2d4e1a3207dad504d18129cd027c1df8feb529e28f751e"
+      },
+      "tree_receiving_limit": "Base tree is supplied by the source binding; composition index tree is checked against original git write-tree observations."
+    }
+  },
+  "two_pr669_files": [
+    {
+      "path": "internal/api/secrets_init_recovery.go",
+      "preimage": {
+        "kind": "exact_file",
+        "bytes": 22027,
+        "sha256": "e585d5fc9c3b6a82f66b557b7fa50937fddfa2b94d7d473870d2cd1ae8971544",
+        "git_blob": "39caf9cc5d2a0162ac6b0ca5df73e0af3bb6e56d"
+      },
+      "postimage": {
+        "bytes": 22087,
+        "sha256": "f40c60a79affd1e9c1cb9b61a93c870eea2edec0899cf4c7766169aa1dfe3caf",
+        "git_blob": "fdbf9f162d8f0b2ec1fe0847282ed68cb2ff22b9"
+      },
+      "origin": {
+        "kind": "unchanged_pr669_blob",
+        "commit": "9566953d00ba509686caff50ff050bad405731ce",
+        "url": "https://github.com/applicate2628/mcp-local-hub/blob/9566953d00ba509686caff50ff050bad405731ce/internal/api/secrets_init_recovery.go"
+      }
+    },
+    {
+      "path": "internal/api/secrets_init_recovery_lock_test.go",
+      "preimage": {
+        "kind": "absent",
+        "must_not_exist": true
+      },
+      "postimage": {
+        "bytes": 4426,
+        "sha256": "db8569cfede6f1a265d1bd5935f62d2d6c010885780be5bc27b57b3d3ce1f4b1",
+        "git_blob": "e3e8c209c168aafdfe03d644d4bd15d669555a46"
+      },
+      "origin": {
+        "kind": "unchanged_pr669_blob",
+        "commit": "9566953d00ba509686caff50ff050bad405731ce",
+        "url": "https://github.com/applicate2628/mcp-local-hub/blob/9566953d00ba509686caff50ff050bad405731ce/internal/api/secrets_init_recovery_lock_test.go"
+      }
+    }
+  ],
+  "static_cause": {
+    "original_diagnostic": {
+      "bytes": 4213,
+      "sha256": "137d5cab326a0561ec0977a9a20d9fdc40e2b0122056804e1de08a83694089c8"
+    },
+    "production_source": {
+      "path": "internal/api/supervisor_lock.go",
+      "commit": "1285ed13480f38726b0210dc5c53f40bbb461fc0",
+      "git_blob": "1022c0512b1e4c5d0969c83a5e869a6ea4f808e5",
+      "url": "https://github.com/applicate2628/mcp-local-hub/blob/1285ed13480f38726b0210dc5c53f40bbb461fc0/internal/api/supervisor_lock.go",
+      "bytes": 22829,
+      "sha256": "222c4522ca19945151d539154170a47c15717f8957ab4710c67ccbb2e01e8d6a"
+    },
+    "actual_raw_constructor_sites_in_this_file": [
+      {
+        "owner": "internal/api/supervisor_lock.go:func:AcquireSupervisorLock",
+        "line": 72,
+        "calls": 1,
+        "already_reviewed": true
+      },
+      {
+        "owner": "internal/api/supervisor_lock.go:func:AcquireSupervisorLockQuiet",
+        "line": 147,
+        "calls": 1,
+        "already_reviewed": true
+      },
+      {
+        "owner": "internal/api/supervisor_lock.go:func:AcquireSupervisorLockQuietObserved",
+        "line": 171,
+        "calls": 1,
+        "already_reviewed": false
+      },
+      {
+        "owner": "internal/api/supervisor_lock.go:func:SupervisorRunningUnderStateDir/func-lit#1",
+        "line": 361,
+        "calls": 1,
+        "already_reviewed": true
+      },
+      {
+        "owner": "internal/api/supervisor_lock.go:func:ReadOccupiedSupervisorLockOwner/func-lit#1",
+        "line": 376,
+        "calls": 1,
+        "already_reviewed": false
+      }
+    ],
+    "cause": "The published A source contains two additional direct raw flock constructors missing from its census. They are not a rename of the existing Quiet constructor and were not introduced by the two PR669 source blobs.",
+    "limit": "Static site explanation is separate from the final full inventory test and is not new lifecycle qualification."
+  },
+  "preparation_manifests": {
+    "standalone": {
+      "bytes": 3992,
+      "sha256": "6ea862175061d24098df167578d703e11daf1f43e062623ff79bb506e634952b"
+    },
+    "corrected_pair": {
+      "bytes": 9100,
+      "sha256": "1322b0d8a5a32b282d7eff0ea52cd02ae78d503b556ba8af3b29b99fa8666283"
+    }
+  },
+  "profile_labels": {
+    "standalone_proposed": {
+      "default": "standalone-census-default",
+      "tagged": "standalone-census-tagged"
+    },
+    "standalone_actual": {
+      "default": "standalone-inventory-default",
+      "tagged": "standalone-inventory-tagged"
+    },
+    "selected_argv_unchanged": true
+  },
+  "original_receiving_proofs": {
+    "worktree": {
+      "bytes": 17513,
+      "sha256": "9fd7951c2890f7d4bf6f7cd25f6b9835349fbbee9dfc575337ff8395f74448b6"
+    },
+    "initial_pair_preparation": {
+      "bytes": 23026,
+      "sha256": "938eb1e5abb8022dddc7a417c1ea49266fd2f0a857a70e24a5b7c5fc2f73f7ec"
+    },
+    "census_bridges_and_standalone": {
+      "bytes": 42061,
+      "sha256": "dbd161c45d6a9eda6964b69e03eb9d36afc58b9e84f5e4ddfd20deed6a69d2d3"
+    }
+  },
+  "current_directory_state_limit": "All source/index/status statements concern their closed campaigns. Subsequent Native Restore work in the pair worktree is excluded.",
+  "input_scope_limit": "13 standalone and 14 corrected-pair observed pins, not full transitive input closure.",
+  "publication_delta": "One existing census test file plus new dedicated evidence documents; no PR669 production/test overlay is published."
+}

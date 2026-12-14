@@ -23,6 +23,11 @@ import (
 
 const testExactManifestHash = "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
 
+// These install-foundation fixtures exercise dynamic-pool intent, audit and
+// lock behavior. Real Serena additionally requires an issued preparation owner;
+// its preparation and invocation admission tests retain the name "serena".
+const parsedInstallFixtureServer = "parsed-install-fixture"
+
 func TestRuntimeImageErrorsReachTimerFanoutAndDryRunWithoutMutation(t *testing.T) {
 	if runtime.GOOS != "windows" {
 		t.Skip("Product admission failure oracle is Windows-specific")
@@ -227,21 +232,21 @@ func TestEnsureGlobalInstallAutostartOwner_ExplicitWindowsOffPreserved(t *testin
 	if err := os.WriteFile(path, before, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	ensureGlobalInstallAutostartOwner(io.Discard, false, OwnerModeGUI)
+	NewAPI().ensureGlobalInstallAutostartOwner(context.Background(), io.Discard, false, OwnerModeGUI)
 	if fb.enableCalls != 0 || fb.disableCalls != 1 || len(fb.statusOpts) != 1 {
 		t.Fatalf("OFF projection: enable=%d disable=%d status=%d", fb.enableCalls, fb.disableCalls, len(fb.statusOpts))
 	}
 	if state, err := fb.Status(autostart.Options{}); err != nil || state != autostart.StateAbsent {
 		t.Fatalf("restored shim survived OFF: state=%s err=%v", state, err)
 	}
-	ensureGlobalInstallAutostartOwner(io.Discard, false, OwnerModeGUI)
+	NewAPI().ensureGlobalInstallAutostartOwner(context.Background(), io.Discard, false, OwnerModeGUI)
 	if fb.disableCalls != 2 || fb.enableCalls != 0 || fb.statusReturn != autostart.StateAbsent {
 		t.Fatalf("absent OFF not idempotent: disable=%d enable=%d state=%s", fb.disableCalls, fb.enableCalls, fb.statusReturn)
 	}
 	fb.statusReturn = autostart.StateEnabledStopped
 	fb.disableErr = errors.New("injected restored Task removal failure")
 	var warnings bytes.Buffer
-	ensureGlobalInstallAutostartOwner(&warnings, false, OwnerModeGUI)
+	NewAPI().ensureGlobalInstallAutostartOwner(context.Background(), &warnings, false, OwnerModeGUI)
 	if fb.disableCalls != 3 || fb.enableCalls != 0 || fb.statusReturn != autostart.StateEnabledStopped || !strings.Contains(warnings.String(), fb.disableErr.Error()) {
 		t.Fatalf("OFF removal failure lost: disable=%d enable=%d state=%s warning=%q", fb.disableCalls, fb.enableCalls, fb.statusReturn, warnings.String())
 	}
@@ -552,7 +557,7 @@ func TestInstallParsedManifest_NoSchedulerOnNoWork(t *testing.T) {
 		Port:          9401,
 	}}
 
-	m := serenaTemplateManifest()
+	m := serenaTemplateManifestNamed(parsedInstallFixtureServer)
 	a := NewAPI()
 	var buf bytes.Buffer
 	intentPath, err := a.InstallParsedManifest(context.Background(), m, InstallParsedManifestOpts{
@@ -589,7 +594,7 @@ func TestInstallParsedManifest_DefersDaemonSpawn(t *testing.T) {
 		Port:          9401,
 	}}
 
-	m := serenaTemplateManifest()
+	m := serenaTemplateManifestNamed(parsedInstallFixtureServer)
 	a := NewAPI()
 	var buf bytes.Buffer
 	intentPath, err := a.InstallParsedManifest(context.Background(), m, InstallParsedManifestOpts{
@@ -693,7 +698,7 @@ func TestInstallParsedManifest_FansOutPerWorkspaceDaemons(t *testing.T) {
 		},
 	}
 
-	m := serenaTemplateManifest()
+	m := serenaTemplateManifestNamed(parsedInstallFixtureServer)
 	a := NewAPI()
 	var buf bytes.Buffer
 	gotPath, err := a.InstallParsedManifest(context.Background(), m, InstallParsedManifestOpts{
@@ -718,7 +723,7 @@ func TestInstallParsedManifest_FansOutPerWorkspaceDaemons(t *testing.T) {
 	var siblingFound bool
 	for _, d := range written.Daemons {
 		switch d.Server {
-		case "serena":
+		case m.Name:
 			serenaRows = append(serenaRows, d)
 		case "memory":
 			siblingFound = true
@@ -833,7 +838,7 @@ func TestInstallParsedManifest_FanOut_AuditsWorkspaceTasks(t *testing.T) {
 			{WorkspaceKey: WorkspaceKey(wsBeta), WorkspacePath: wsBeta, Language: SerenaLanguageSentinel, Backend: "serena", Port: 9402},
 		}
 
-		m := serenaTemplateManifest()
+		m := serenaTemplateManifestNamed(parsedInstallFixtureServer)
 		a := NewAPI()
 		var buf bytes.Buffer
 		if _, err := a.InstallParsedManifest(context.Background(), m, InstallParsedManifestOpts{
@@ -871,8 +876,9 @@ func TestInstallParsedManifest_FanOut_AuditsWorkspaceTasks(t *testing.T) {
 		installFakeScheduler(t, f)
 		// Fail every server-install audit append → the pre-mutation audit must
 		// fail-close and abort the install before any intent mutation.
+		inducedAuditFailure := errors.New("induced audit failure")
 		r := &recordingAuditWriter{failActions: map[string]error{
-			AuditActionServerInstall: errors.New("induced audit failure"),
+			AuditActionServerInstall: inducedAuditFailure,
 		}}
 		installRecordingAudit(t, r)
 
@@ -881,15 +887,16 @@ func TestInstallParsedManifest_FanOut_AuditsWorkspaceTasks(t *testing.T) {
 			{WorkspaceKey: WorkspaceKey(wsAlpha), WorkspacePath: wsAlpha, Language: SerenaLanguageSentinel, Backend: "serena", Port: 9401},
 		}
 
-		m := serenaTemplateManifest()
+		m := serenaTemplateManifestNamed(parsedInstallFixtureServer)
 		a := NewAPI()
 		var buf bytes.Buffer
 		_, err := a.InstallParsedManifest(context.Background(), m, InstallParsedManifestOpts{
-			Writer:     &buf,
-			Workspaces: workspaces,
+			ManifestHash: testExactManifestHash,
+			Writer:       &buf,
+			Workspaces:   workspaces,
 		})
-		if err == nil {
-			t.Fatalf("InstallParsedManifest must fail when the pre-mutation audit fails; got nil error")
+		if !errors.Is(err, inducedAuditFailure) {
+			t.Fatalf("InstallParsedManifest must retain the original pre-mutation audit failure; got %v", err)
 		}
 		// No supervisor-intent.json may exist — the abort happened before the
 		// intent write (no daemon rows committed). The intent was never
@@ -1040,15 +1047,16 @@ func TestInstallParsedManifest_PreservesPriorMaintenanceTimers(t *testing.T) {
 	preparePreflightBinaryChecks(t)
 	f := newInstallFakeScheduler()
 	installFakeScheduler(t, f)
+	m := serenaTemplateManifestNamed(parsedInstallFixtureServer)
 
 	disabled := false
 	intentPath := filepath.Join(stateDir, "supervisor-intent.json")
 	targetTimer := MaintenanceTimer{
-		Name:    "\\mcp-local-hub-serena-weekly-refresh",
+		Name:    "\\mcp-local-hub-" + m.Name + "-weekly-refresh",
 		Kind:    "server-weekly-refresh",
-		Server:  "serena", // same server the install targets
+		Server:  m.Name, // same server the install targets
 		Command: "mcphub.exe",
-		Args:    []string{"restart", "--server", "serena"},
+		Args:    []string{"restart", "--server", m.Name},
 		Enabled: &disabled, // operator-disabled; must survive verbatim
 	}
 	siblingTimer := MaintenanceTimer{
@@ -1079,7 +1087,6 @@ func TestInstallParsedManifest_PreservesPriorMaintenanceTimers(t *testing.T) {
 		Port:          9401,
 	}}
 
-	m := serenaTemplateManifest() // Name "serena"
 	a := NewAPI()
 	var buf bytes.Buffer
 	if _, err := a.InstallParsedManifest(context.Background(), m, InstallParsedManifestOpts{
@@ -1341,11 +1348,12 @@ func TestInstallParsedManifest_WorkspaceScoped_SkipsPrune(t *testing.T) {
 	daemonIntentTestHelper(t)
 	preparePreflightBinaryChecks(t)
 	f := newInstallFakeScheduler()
+	m := serenaTemplateManifestNamed(parsedInstallFixtureServer)
 	// Seed an existing serena scheduler task for a registered workspace. If the
 	// prune ran (the bug), executeInstallTo would Delete it because it is
 	// absent from the empty planned set.
 	wsExisting := t.TempDir()
-	seededTaskBare := "mcp-local-hub-serena-" + WorkspaceKey(wsExisting)
+	seededTaskBare := "mcp-local-hub-" + m.Name + "-" + WorkspaceKey(wsExisting)
 	f.listSeed = []scheduler.TaskStatus{{Name: "\\" + seededTaskBare}}
 	installFakeScheduler(t, f)
 
@@ -1357,7 +1365,6 @@ func TestInstallParsedManifest_WorkspaceScoped_SkipsPrune(t *testing.T) {
 		Port:          9401,
 	}}
 
-	m := serenaTemplateManifest()
 	a := NewAPI()
 	var buf bytes.Buffer
 	if _, err := a.InstallParsedManifest(context.Background(), m, InstallParsedManifestOpts{
@@ -1375,7 +1382,7 @@ func TestInstallParsedManifest_WorkspaceScoped_SkipsPrune(t *testing.T) {
 		}
 	}
 	// And it still appears in a subsequent List (Delete removes from listSeed).
-	remaining, _ := f.List("mcp-local-hub-serena-")
+	remaining, _ := f.List("mcp-local-hub-" + m.Name + "-")
 	var stillThere bool
 	for _, t2 := range remaining {
 		if strings.TrimPrefix(t2.Name, "\\") == seededTaskBare {
@@ -1417,7 +1424,7 @@ func TestInstallParsedManifest_FiltersStaleWorkspaceRows(t *testing.T) {
 		},
 	}
 
-	m := serenaTemplateManifest()
+	m := serenaTemplateManifestNamed(parsedInstallFixtureServer)
 	a := NewAPI()
 	var buf bytes.Buffer
 	intentPath, err := a.InstallParsedManifest(context.Background(), m, InstallParsedManifestOpts{
@@ -1435,7 +1442,7 @@ func TestInstallParsedManifest_FiltersStaleWorkspaceRows(t *testing.T) {
 	}
 	var serenaRows []SupervisorDaemon
 	for _, d := range written.Daemons {
-		if d.Server == "serena" {
+		if d.Server == m.Name {
 			serenaRows = append(serenaRows, d)
 		}
 	}
@@ -1678,7 +1685,7 @@ func TestInstallParsedManifest_RefusesSpecBearingWriteWhileSupervisorRunning(t *
 		Backend:       "serena",
 		Port:          9401,
 	}}
-	m := serenaTemplateManifest()
+	m := serenaTemplateManifestNamed(parsedInstallFixtureServer)
 	a := NewAPI()
 	var buf bytes.Buffer
 	_, err = a.InstallParsedManifest(context.Background(), m, InstallParsedManifestOpts{
@@ -1788,7 +1795,7 @@ func TestInstallParsedManifest_SpecBearingWrite_BypassedWhenCallerHoldsMatchingL
 		Backend:       "serena",
 		Port:          9401,
 	}}
-	m := serenaTemplateManifest()
+	m := serenaTemplateManifestNamed(parsedInstallFixtureServer)
 	a := NewAPI()
 	var buf bytes.Buffer
 	intentPath, err := a.InstallParsedManifest(context.Background(), m, InstallParsedManifestOpts{
@@ -1843,7 +1850,7 @@ func TestInstallParsedManifest_SpecBearingWrite_StillRefusesWithoutToken(t *test
 		Backend:       "serena",
 		Port:          9401,
 	}}
-	m := serenaTemplateManifest()
+	m := serenaTemplateManifestNamed(parsedInstallFixtureServer)
 	a := NewAPI()
 	var buf bytes.Buffer
 	// Zero-value SupervisorLockBypass (omitted) — exactly the 14 existing sites.
@@ -1865,19 +1872,16 @@ func TestInstallParsedManifest_SpecBearingWrite_StillRefusesWithoutToken(t *test
 }
 
 // TestInstallParsedManifest_SpecBearingWrite_RefusesWhenBypassLockPathMismatches
-// is the in-gate Crux-3 guard: a token minted from a lock whose leaf does NOT
-// match the gate's own stateDir/supervisor.lock is REJECTED — the gate treats it
-// as no-bypass, the probe runs, and the spec-bearing write REFUSES. This folds
-// the path-mismatch check INTO the gate so a misconfigured Phase-2 call site
-// (wrong resolver) cannot silently re-open the split-brain.
+// proves a token minted from another state directory is rejected by runtime
+// product preflight before any spec-bearing write, even while the real state
+// directory's supervisor lock is held.
 func TestInstallParsedManifest_SpecBearingWrite_RefusesWhenBypassLockPathMismatches(t *testing.T) {
 	stateDir := daemonIntentTestHelper(t)
 	preparePreflightBinaryChecks(t)
 	f := newInstallFakeScheduler()
 	installFakeScheduler(t, f)
 
-	// Hold the gate's REAL lock so the probe reports running (the gate must
-	// refuse because the token does not match — not because no supervisor runs).
+	// Keep the real state directory's supervisor lock held during the refusal.
 	gateLk, err := AcquireSupervisorLock(filepath.Join(stateDir, "supervisor.lock"))
 	if err != nil {
 		t.Fatalf("acquire gate supervisor lock: %v", err)
@@ -1914,16 +1918,19 @@ func TestInstallParsedManifest_SpecBearingWrite_RefusesWhenBypassLockPathMismatc
 	if err == nil {
 		t.Fatal("expected §7.1 refuse when the bypass token's lock leaf mismatches the gate path, got nil")
 	}
-	if !strings.Contains(err.Error(), "refusing to write spec-bearing") {
-		t.Errorf("refuse error %q missing the gate signature (path-mismatch token must NOT bypass)", err.Error())
+	var admissionErr *AdmissionError
+	if !errors.As(err, &admissionErr) || admissionErr.ID != "canonical-mcphub" ||
+		!strings.HasPrefix(admissionErr.Reason, "E_RUNTIME_PRODUCT_IMAGE: runtime product supervisor exclusion") {
+		t.Errorf("path-mismatch token lost runtime-product exclusion refusal: %v", err)
+	}
+	if _, statErr := os.Stat(filepath.Join(stateDir, supervisorIntentFileLeaf)); !os.IsNotExist(statErr) {
+		t.Fatalf("path-mismatch token mutated supervisor intent: %v", statErr)
 	}
 }
 
 // TestInstallParsedManifest_SpecBearingWrite_RefusesWhenBypassLockAlreadyReleased
-// proves the identity check verifies the lock is STILL HELD, not merely that the
-// handle once existed. A token minted from a matching lock that is then released
-// (Release() nils .fl) is stale and must be REJECTED — the gate falls through to
-// the probe and refuses.
+// proves runtime product preflight requires the original lock to remain held.
+// A released token stays invalid after a fresh owner re-acquires the same path.
 func TestInstallParsedManifest_SpecBearingWrite_RefusesWhenBypassLockAlreadyReleased(t *testing.T) {
 	stateDir := daemonIntentTestHelper(t)
 	preparePreflightBinaryChecks(t)
@@ -1939,9 +1946,7 @@ func TestInstallParsedManifest_SpecBearingWrite_RefusesWhenBypassLockAlreadyRele
 	token := lk.AllowSpecBearingWriteBypass()
 	lk.Release()
 
-	// Re-hold the gate's lock from a fresh acquire so the probe still reports
-	// running (otherwise the refuse could be attributed to "no supervisor"
-	// rather than to the stale token being rejected).
+	// A fresh holder of the same path must not revive the released token.
 	gateLk, err := AcquireSupervisorLock(filepath.Join(stateDir, "supervisor.lock"))
 	if err != nil {
 		t.Fatalf("re-acquire supervisor lock after release: %v", err)
@@ -1968,8 +1973,13 @@ func TestInstallParsedManifest_SpecBearingWrite_RefusesWhenBypassLockAlreadyRele
 	if err == nil {
 		t.Fatal("expected §7.1 refuse when the bypass token's lock was already released, got nil")
 	}
-	if !strings.Contains(err.Error(), "refusing to write spec-bearing") {
-		t.Errorf("refuse error %q missing the gate signature (released token must NOT bypass)", err.Error())
+	var admissionErr *AdmissionError
+	if !errors.As(err, &admissionErr) || admissionErr.ID != "canonical-mcphub" ||
+		!strings.HasPrefix(admissionErr.Reason, "E_RUNTIME_PRODUCT_IMAGE: runtime product supervisor exclusion") {
+		t.Errorf("released token lost runtime-product exclusion refusal: %v", err)
+	}
+	if _, statErr := os.Stat(filepath.Join(stateDir, supervisorIntentFileLeaf)); !os.IsNotExist(statErr) {
+		t.Fatalf("released token mutated supervisor intent: %v", statErr)
 	}
 }
 
@@ -2040,12 +2050,19 @@ func TestInstallPlanCore_GlobalFreshInstall_WritesSupervisorIntent_NoSchedulerTa
 }
 
 func TestInstallPlanCore_GlobalDryRunPrintsSupervisorMutationPlan(t *testing.T) {
-	daemonIntentTestHelper(t)
+	stateDir := daemonIntentTestHelper(t)
 	preparePreflightBinaryChecks(t)
 	f := newInstallFakeScheduler()
 	installFakeScheduler(t, f)
 
 	m := globalTwoDaemonManifest()
+	const removedTask = `\mcp-local-hub-demo-gamma`
+	if err := WriteSupervisorIntent(filepath.Join(stateDir, supervisorIntentFileLeaf), &SupervisorIntentFile{
+		Version: 1,
+		Daemons: []SupervisorDaemon{{TaskName: removedTask, Server: m.Name, Daemon: "gamma", Command: "old", Port: 9213}},
+	}); err != nil {
+		t.Fatalf("seed supervisor intent: %v", err)
+	}
 	plan, err := BuildPlan(m, "")
 	if err != nil {
 		t.Fatalf("BuildPlan: %v", err)
@@ -2056,6 +2073,13 @@ func TestInstallPlanCore_GlobalDryRunPrintsSupervisorMutationPlan(t *testing.T) 
 		t.Fatalf("installPlanCore(global dry-run): %v", err)
 	}
 	out := buf.String()
+	removedHeading := "Removed supervisor targets to kill (1)"
+	if runtime.GOOS == "windows" {
+		removedHeading = "Removed supervisor intent targets (1; automatic force-stop refused on Windows)"
+		if strings.Contains(out, "Removed supervisor targets to kill") {
+			t.Errorf("Windows dry-run claimed a force-stop:\n%s", out)
+		}
+	}
 	for _, want := range []string{
 		"Supervisor intent rows to write",
 		"mcp-local-hub-demo-alpha",
@@ -2063,8 +2087,9 @@ func TestInstallPlanCore_GlobalDryRunPrintsSupervisorMutationPlan(t *testing.T) 
 		"Maintenance timers to ensure",
 		"mcp-local-hub-demo-weekly-refresh",
 		"Autostart owner to ensure",
-		"Legacy scheduler tasks to clean",
-		"Removed supervisor targets to kill",
+		"Legacy scheduler tasks retained",
+		removedHeading,
+		"mcp-local-hub-demo-gamma  [port 9213]",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("global dry-run output missing %q:\n%s", want, out)
@@ -2342,18 +2367,16 @@ func TestInstallPlanCore_GlobalInstall_AutostartEnableUsesCanonicalMcphubPath(t 
 	}
 }
 
-// TestInstallPlanCore_GlobalInstall_AutostartAlreadyEnabledNoops proves install
-// does not rewrite an existing logon owner merely because daemon scheduler tasks
-// are suppressed.
-//
-// Negative-control: unconditionally call Enable after the supervisor-path
-// install and the fake Enable count becomes 1, so this test fails.
-func TestInstallPlanCore_GlobalInstall_AutostartAlreadyEnabledNoops(t *testing.T) {
-	daemonIntentTestHelper(t)
+func TestInstallPlanCore_GlobalInstall_AutostartExistingTask(t *testing.T) {
+	root := daemonIntentTestHelper(t)
 	preparePreflightBinaryChecks(t)
 	f := newInstallFakeScheduler()
 	installFakeScheduler(t, f)
-	fb := &fakeInstallAutostartBackend{statusReturn: autostart.StateEnabledStopped}
+	prior := scheduler.EncodeXMLUTF16LEBOM("<Task>existing autostart</Task>")
+	fb := &fakeInstallAutostartBackend{
+		statusReturn: autostart.StateEnabledStopped,
+		enableErr:    autostart.NewObservedTaskReplacementRefusal(autostart.WindowsTaskName, prior, nil),
+	}
 	installFakeAutostartBackend(t, fb)
 	t.Cleanup(setSupervisorReconcileApplyHookForTest(func(ctx context.Context, apply bool) (ReconcileResponse, error) {
 		return ReconcileResponse{}, nil
@@ -2364,24 +2387,25 @@ func TestInstallPlanCore_GlobalInstall_AutostartAlreadyEnabledNoops(t *testing.T
 	if err != nil {
 		t.Fatalf("BuildPlan: %v", err)
 	}
-	if err := NewAPI().installPlanCore(context.Background(), m, bindTestPlanManifestHash(plan), "", false, io.Discard); err != nil {
+	var out bytes.Buffer
+	if err := NewAPI().installPlanCore(context.Background(), m, bindTestPlanManifestHash(plan), "", false, &out); err != nil {
 		t.Fatalf("installPlanCore(global install): %v", err)
 	}
 
-	if fb.enableCalls != 0 {
+	if runtime.GOOS == "windows" {
+		if fb.enableCalls != 1 || len(fb.statusOpts) != 0 || fb.disableCalls != 0 {
+			t.Fatalf("Windows existing-task projection: enable=%d status=%d disable=%d", fb.enableCalls, len(fb.statusOpts), fb.disableCalls)
+		}
+		readInstallRecoverySnapshot(t, root, autostart.WindowsTaskName, prior)
+		if !strings.Contains(out.String(), ErrSchedulerReplacementUnowned.Error()) || !strings.Contains(out.String(), "snapshot retained at") {
+			t.Fatalf("install did not report preserved task: %q", out.String())
+		}
+	} else if fb.enableCalls != 0 {
 		t.Fatalf("autostart Enable calls = %d, want 0 when owner is already enabled", fb.enableCalls)
 	}
 }
 
-// TestEnsureGlobalInstallAutostartOwner_RecreatesDriftedShimWithCanonicalPath
-// pins the install-time owner handoff for a drifted existing shim. StateDrifted
-// means the stored command line or binary path disagrees with the canonical
-// Enable(opts) body, so install must rewrite it before relying on that owner.
-//
-// Negative-control: pre-fix ensureGlobalInstallAutostartOwner only warned for
-// StateDrifted, so the fake Enable count stayed 0 and the canonical path was
-// never applied.
-func TestEnsureGlobalInstallAutostartOwner_RecreatesDriftedShimWithCanonicalPath(t *testing.T) {
+func TestEnsureGlobalInstallAutostartOwner_UsesCanonicalPath(t *testing.T) {
 	canonical := filepath.Join(t.TempDir(), MCPHubBinaryName())
 	if err := os.WriteFile(canonical, []byte("fixture"), 0o600); err != nil {
 		t.Fatal(err)
@@ -2390,7 +2414,7 @@ func TestEnsureGlobalInstallAutostartOwner_RecreatesDriftedShimWithCanonicalPath
 	fb := &fakeInstallAutostartBackend{statusReturn: autostart.StateDrifted}
 	installFakeAutostartBackend(t, fb)
 
-	ensureGlobalInstallAutostartOwner(io.Discard, true, OwnerModeGUI)
+	NewAPI().ensureGlobalInstallAutostartOwner(context.Background(), io.Discard, true, OwnerModeGUI)
 
 	if fb.enableCalls != 1 {
 		t.Fatalf("autostart Enable calls = %d, want 1 for drifted owner", fb.enableCalls)
@@ -2405,78 +2429,25 @@ func TestEnsureGlobalInstallAutostartOwner_RecreatesDriftedShimWithCanonicalPath
 }
 
 func TestEnsureGlobalInstallAutostartOwner_EnabledStatesDoNotRewriteShim(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows Enable performs its own create-only admission")
+	}
+	canonical := filepath.Join(t.TempDir(), MCPHubBinaryName())
+	if err := os.WriteFile(canonical, []byte("fixture"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(SetTestCanonicalMcphubPath(canonical))
 	for _, state := range []autostart.State{autostart.StateEnabledRunning, autostart.StateEnabledStopped} {
 		t.Run(state.String(), func(t *testing.T) {
 			fb := &fakeInstallAutostartBackend{statusReturn: state}
 			installFakeAutostartBackend(t, fb)
 
-			ensureGlobalInstallAutostartOwner(io.Discard, false, OwnerModeGUI)
+			NewAPI().ensureGlobalInstallAutostartOwner(context.Background(), io.Discard, false, OwnerModeGUI)
 
-			if fb.enableCalls != 0 {
-				t.Fatalf("autostart Enable calls = %d, want 0 for %s", fb.enableCalls, state)
+			if fb.enableCalls != 0 || len(fb.statusOpts) != 1 {
+				t.Fatalf("projection for %s: enable=%d status=%d", state, fb.enableCalls, len(fb.statusOpts))
 			}
 		})
-	}
-}
-
-func TestKillLegacySchedulerTaskDaemonByPortBestEffort_ForeignOwnerNotKilled(t *testing.T) {
-	origKill := killByPortFn
-	origForceKill := forceKillByPortFn
-	origLookup := lookupProcess
-	t.Cleanup(func() {
-		killByPortFn = origKill
-		forceKillByPortFn = origForceKill
-		lookupProcess = origLookup
-	})
-	lookupProcess = nil
-
-	legacyKillCalled := false
-	killByPortFn = func(port int, timeout time.Duration) error {
-		legacyKillCalled = true
-		return nil
-	}
-	forceKillByPortFn = func(port int, timeout time.Duration) (portKillOutcome, error) {
-		if port != 33031 {
-			t.Fatalf("forceKillByPortFn port = %d, want 33031", port)
-		}
-		return portKillIdentityMismatch, errors.New("port owned by foreign process")
-	}
-
-	var buf bytes.Buffer
-	killLegacySchedulerTaskDaemonByPortBestEffort("mcp-local-hub-demo-alpha", 33031, &buf)
-	if legacyKillCalled {
-		t.Fatal("legacy handoff used killByPortFn on a foreign owner; want identity-mismatch warning without kill")
-	}
-	out := buf.String()
-	if !strings.Contains(out, "port owned by foreign process") || !strings.Contains(out, "not killing") {
-		t.Fatalf("warning = %q, want foreign-owner not-killing warning", out)
-	}
-}
-
-func TestKillLegacySchedulerTaskDaemonByPortBestEffort_McphubOwnerKilled(t *testing.T) {
-	origKill := killByPortFn
-	origForceKill := forceKillByPortFn
-	origLookup := lookupProcess
-	t.Cleanup(func() {
-		killByPortFn = origKill
-		forceKillByPortFn = origForceKill
-		lookupProcess = origLookup
-	})
-	lookupProcess = nil
-
-	killByPortFn = func(port int, timeout time.Duration) error {
-		t.Fatalf("legacy handoff must use outcome-aware kill path, got killByPortFn(%d)", port)
-		return nil
-	}
-	var killedPorts []int
-	forceKillByPortFn = func(port int, timeout time.Duration) (portKillOutcome, error) {
-		killedPorts = append(killedPorts, port)
-		return portKillKilled, nil
-	}
-
-	killLegacySchedulerTaskDaemonByPortBestEffort("mcp-local-hub-demo-alpha", 33032, io.Discard)
-	if !reflect.DeepEqual(killedPorts, []int{33032}) {
-		t.Fatalf("killed ports = %v, want [33032]", killedPorts)
 	}
 }
 
@@ -2553,7 +2524,7 @@ func TestInstallPlanCore_GlobalFilteredInstall_ReplacesOnlySelectedDaemon(t *tes
 	}
 }
 
-func TestInstallPlanCore_GlobalFullReinstall_KillsRemovedSupervisorDaemon(t *testing.T) {
+func TestInstallPlanCore_GlobalFullReinstall_RemovesSupervisorDaemon(t *testing.T) {
 	fakeMcphubIdentityForTest(t)
 	stateDir := daemonIntentTestHelper(t)
 	preparePreflightBinaryChecks(t)
@@ -2661,17 +2632,20 @@ func TestInstallPlanCore_GlobalFullReinstall_KillsRemovedSupervisorDaemon(t *tes
 			t.Fatalf("removed daemon %s survived merged intent: %+v", betaTask, written.Daemons)
 		}
 	}
-	// The captured supervisor-reported PID (4244) is killed first. The
-	// descriptor port is only polled for release; it must not fall through to a
-	// blind port kill because the removed row's port may already be reused.
 	if len(killPorts) != 0 {
-		t.Fatalf("forceKillByPortFn ports = %v, want none after the PID kill", killPorts)
+		t.Fatalf("forceKillByPortFn ports = %v, want none", killPorts)
 	}
-	if len(killedPIDs) != 1 || killedPIDs[0] != 4244 {
-		t.Fatalf("PID kills = %v, want exactly [4244]", killedPIDs)
+	wantPIDs := []int{4244}
+	wantOrder := []string{"ipc-status", "nudge", "kill-pid"}
+	if runtime.GOOS == "windows" {
+		wantPIDs = nil
+		wantOrder = []string{"ipc-status", "nudge"}
 	}
-	if len(order) != 3 || order[0] != "ipc-status" || order[1] != "nudge" || order[2] != "kill-pid" {
-		t.Fatalf("ipc/reconcile/kill order = %v, want [ipc-status nudge kill-pid]", order)
+	if !reflect.DeepEqual(killedPIDs, wantPIDs) {
+		t.Fatalf("PID kills = %v, want %v", killedPIDs, wantPIDs)
+	}
+	if !reflect.DeepEqual(order, wantOrder) {
+		t.Fatalf("IPC / nudge / force-stop order = %v, want %v", order, wantOrder)
 	}
 	if _, ok := written.Stops[betaTask]; ok {
 		t.Fatalf("removed daemon %s retained a dangling stop entry: %+v", betaTask, written.Stops)
@@ -2684,6 +2658,103 @@ func TestInstallPlanCore_GlobalFullReinstall_KillsRemovedSupervisorDaemon(t *tes
 	}
 	if _, ok := written.LegacyStopWatermarks[otherTask]; ok {
 		t.Fatalf("sibling stop %s retained redundant legacy-stop watermark: %+v", otherTask, written.LegacyStopWatermarks)
+	}
+}
+
+func TestInstallPlanCore_WindowsFullReinstallRetainsLegacyGeneration(t *testing.T) {
+	if runtime.GOOS != "windows" {
+		t.Skip("Windows install force-stop refusal")
+	}
+	const legacyName = "mcp-local-hub-demo-beta"
+	const removedTask = `\` + legacyName
+	priorXML := []byte("<Task>original legacy registration</Task>")
+	for _, tc := range []struct {
+		name   string
+		listed bool
+		pid    int
+	}{
+		{name: "listed with port fallback", listed: true},
+		{name: "listed with captured PID", listed: true, pid: 4244},
+		{name: "unlisted with port fallback"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			fakeMcphubIdentityForTest(t)
+			stateDir := daemonIntentTestHelper(t)
+			preparePreflightBinaryChecks(t)
+			f := newInstallFakeScheduler()
+			f.tasks[legacyName], f.xml[legacyName] = true, bytes.Clone(priorXML)
+			if tc.listed {
+				f.listSeed = []scheduler.TaskStatus{{Name: removedTask}}
+			}
+			installFakeScheduler(t, f)
+			installFakeAutostartBackend(t, &fakeInstallAutostartBackend{statusReturn: autostart.StateEnabledStopped})
+
+			m := globalTwoDaemonManifest()
+			removed := m.Daemons[1]
+			m.Daemons = m.Daemons[:1]
+			m.WeeklyRefresh = false
+			intentPath := filepath.Join(stateDir, supervisorIntentFileLeaf)
+			if err := WriteSupervisorIntent(intentPath, &SupervisorIntentFile{
+				Version: 1,
+				Daemons: []SupervisorDaemon{{TaskName: removedTask, Server: m.Name, Daemon: removed.Name, Command: "old", Port: removed.Port}},
+			}); err != nil {
+				t.Fatalf("seed supervisor intent: %v", err)
+			}
+
+			origStatus, origPIDKill := supervisorIPCStatusFn, stopForceKillPIDFn
+			origPortKill, origLookup := forceKillByPortFn, lookupProcess
+			t.Cleanup(func() {
+				supervisorIPCStatusFn, stopForceKillPIDFn = origStatus, origPIDKill
+				forceKillByPortFn, lookupProcess = origPortKill, origLookup
+			})
+			supervisorIPCStatusFn = func(context.Context) ([]DaemonStatus, error) {
+				if tc.pid == 0 {
+					return nil, nil
+				}
+				return []DaemonStatus{{TaskName: removedTask, PID: tc.pid, State: "Running"}}, nil
+			}
+			stopForceKillPIDFn = func(pid int) error {
+				t.Errorf("automatic install attempted to kill PID %d", pid)
+				return nil
+			}
+			forceKillByPortFn = func(port int, _ time.Duration) (portKillOutcome, error) {
+				t.Errorf("automatic install attempted to kill the listener on port %d", port)
+				return portKillKilled, nil
+			}
+			lookupProcess = func(int) (int, uint64, int64, bool) { return 0, 0, 0, false }
+			var nudges int
+			t.Cleanup(setSupervisorReconcileApplyHookForTest(func(_ context.Context, apply bool) (ReconcileResponse, error) {
+				if !apply {
+					t.Error("install did not request reconcile apply")
+				}
+				nudges++
+				return ReconcileResponse{}, nil
+			}))
+
+			plan, err := BuildPlan(m, "")
+			if err != nil {
+				t.Fatalf("BuildPlan: %v", err)
+			}
+			var out bytes.Buffer
+			if err := NewAPI().installPlanCore(context.Background(), m, bindTestPlanManifestHash(plan), "", false, &out); err != nil {
+				t.Fatalf("installPlanCore: %v", err)
+			}
+			written, err := ReadSupervisorIntent(intentPath)
+			if err != nil || len(written.Daemons) != 1 || written.Daemons[0].Daemon != "alpha" {
+				t.Fatalf("install did not replace the old supervisor intent: %+v, err=%v", written, err)
+			}
+			if !f.tasks[legacyName] || !bytes.Equal(f.xml[legacyName], priorXML) || len(f.deleteNames) != 0 || len(f.importNames) != 0 || f.createCount != 0 || f.runCount != 0 {
+				t.Fatalf("install mutated the legacy scheduler: exists=%v XML=%q deletes=%v imports=%v creates=%d runs=%d", f.tasks[legacyName], f.xml[legacyName], f.deleteNames, f.importNames, f.createCount, f.runCount)
+			}
+			if tc.listed {
+				readInstallRecoverySnapshot(t, stateDir, legacyName, priorXML)
+			} else if snapshots, err := filepath.Glob(filepath.Join(stateDir, "scheduler-recovery-*.json")); err != nil || len(snapshots) != 0 {
+				t.Fatalf("install recorded an unobserved task: snapshots=%v err=%v", snapshots, err)
+			}
+			if nudges != 1 || !strings.Contains(out.String(), "force kill removed supervisor targets skipped on Windows ("+legacyName+")") {
+				t.Fatalf("nudges=%d, output:\n%s", nudges, out.String())
+			}
+		})
 	}
 }
 
@@ -2846,207 +2917,6 @@ func TestInstallPlanCore_GlobalFreshInstall_NoPerDaemonSchedulerTaskCreated(t *t
 	if got.Enabled != nil {
 		t.Errorf("materialized weekly-refresh timer Enabled = %v, want nil (default-on on a fresh install)", *got.Enabled)
 	}
-}
-
-func TestCleanupLegacySchedulerTasksForSupervisorInstall_DeletesTaskAndKillsPort(t *testing.T) {
-	t.Run("legacy daemon task is deleted before its manifest port is killed", func(t *testing.T) {
-		daemonIntentTestHelper(t)
-		f := newInstallFakeScheduler()
-		f.listSeed = []scheduler.TaskStatus{{Name: `\mcp-local-hub-demo-alpha`}}
-		installFakeScheduler(t, f)
-
-		origLookup := lookupProcess
-		lookupProcess = nil
-		t.Cleanup(func() { lookupProcess = origLookup })
-
-		var killed []int
-		origKill := forceKillByPortFn
-		forceKillByPortFn = func(port int, timeout time.Duration) (portKillOutcome, error) {
-			if len(f.deleteNames) == 0 {
-				t.Errorf("forceKillByPortFn called before deleting the legacy scheduler task")
-			}
-			if timeout != 5*time.Second {
-				t.Errorf("kill timeout = %s, want 5s", timeout)
-			}
-			killed = append(killed, port)
-			return portKillKilled, nil
-		}
-		t.Cleanup(func() { forceKillByPortFn = origKill })
-
-		m := &config.ServerManifest{
-			Name:      "demo",
-			Kind:      config.KindGlobal,
-			Transport: config.TransportStdioBridge,
-			Command:   "go",
-			Daemons: []config.DaemonSpec{
-				{Name: "alpha", Port: 9313},
-				{Name: "beta", Port: 33013},
-			},
-		}
-		var buf bytes.Buffer
-		cleanupLegacySchedulerTasksForSupervisorInstall(m, "", &buf)
-
-		if len(f.deleteNames) != 1 || f.deleteNames[0] != "mcp-local-hub-demo-alpha" {
-			t.Fatalf("deleted legacy tasks = %v, want [mcp-local-hub-demo-alpha]", f.deleteNames)
-		}
-		if len(killed) != 1 || killed[0] != 9313 {
-			t.Fatalf("forceKillByPortFn ports = %v, want only the listed legacy task port [9313]", killed)
-		}
-	})
-
-	t.Run("hyphenated daemon name uses exact manifest match for port kill", func(t *testing.T) {
-		daemonIntentTestHelper(t)
-		f := newInstallFakeScheduler()
-		f.listSeed = []scheduler.TaskStatus{{Name: `\mcp-local-hub-demo-vscode-css`}}
-		installFakeScheduler(t, f)
-
-		origLookup := lookupProcess
-		lookupProcess = nil
-		t.Cleanup(func() { lookupProcess = origLookup })
-
-		var killed []int
-		origKill := forceKillByPortFn
-		forceKillByPortFn = func(port int, timeout time.Duration) (portKillOutcome, error) {
-			if len(f.deleteNames) == 0 {
-				t.Errorf("forceKillByPortFn called before deleting the legacy scheduler task")
-			}
-			killed = append(killed, port)
-			return portKillKilled, nil
-		}
-		t.Cleanup(func() { forceKillByPortFn = origKill })
-
-		m := &config.ServerManifest{
-			Name:      "demo",
-			Kind:      config.KindGlobal,
-			Transport: config.TransportStdioBridge,
-			Command:   "go",
-			Daemons: []config.DaemonSpec{
-				{Name: "vscode-css", Port: 33017},
-			},
-		}
-		var buf bytes.Buffer
-		cleanupLegacySchedulerTasksForSupervisorInstall(m, "", &buf)
-
-		if len(f.deleteNames) != 1 || f.deleteNames[0] != "mcp-local-hub-demo-vscode-css" {
-			t.Fatalf("deleted legacy tasks = %v, want [mcp-local-hub-demo-vscode-css]", f.deleteNames)
-		}
-		if len(killed) != 1 || killed[0] != 33017 {
-			t.Fatalf("forceKillByPortFn ports = %v, want hyphenated daemon port [33017]", killed)
-		}
-	})
-
-	t.Run("zero port deletes task but skips kill with warning", func(t *testing.T) {
-		daemonIntentTestHelper(t)
-		f := newInstallFakeScheduler()
-		f.listSeed = []scheduler.TaskStatus{{Name: `\mcp-local-hub-demo-alpha`}}
-		installFakeScheduler(t, f)
-
-		origLookup := lookupProcess
-		lookupProcess = nil
-		t.Cleanup(func() { lookupProcess = origLookup })
-
-		var killed []int
-		origKill := forceKillByPortFn
-		forceKillByPortFn = func(port int, timeout time.Duration) (portKillOutcome, error) {
-			killed = append(killed, port)
-			return portKillKilled, nil
-		}
-		t.Cleanup(func() { forceKillByPortFn = origKill })
-
-		m := &config.ServerManifest{
-			Name:      "demo",
-			Kind:      config.KindGlobal,
-			Transport: config.TransportStdioBridge,
-			Command:   "go",
-			Daemons:   []config.DaemonSpec{{Name: "alpha", Port: 0}},
-		}
-		var buf bytes.Buffer
-		cleanupLegacySchedulerTasksForSupervisorInstall(m, "", &buf)
-
-		if len(f.deleteNames) != 1 || f.deleteNames[0] != "mcp-local-hub-demo-alpha" {
-			t.Fatalf("deleted legacy tasks = %v, want [mcp-local-hub-demo-alpha]", f.deleteNames)
-		}
-		if len(killed) != 0 {
-			t.Fatalf("forceKillByPortFn ports = %v, want none for port 0", killed)
-		}
-		if !strings.Contains(buf.String(), "daemon port unknown") {
-			t.Fatalf("cleanup warning = %q, want daemon port unknown warning", buf.String())
-		}
-	})
-
-	t.Run("filtered install skips absent legacy task without delete or kill", func(t *testing.T) {
-		daemonIntentTestHelper(t)
-		f := newInstallFakeScheduler()
-		installFakeScheduler(t, f)
-
-		origLookup := lookupProcess
-		lookupProcess = nil
-		t.Cleanup(func() { lookupProcess = origLookup })
-
-		var killed []int
-		origKill := forceKillByPortFn
-		forceKillByPortFn = func(port int, timeout time.Duration) (portKillOutcome, error) {
-			killed = append(killed, port)
-			return portKillKilled, nil
-		}
-		t.Cleanup(func() { forceKillByPortFn = origKill })
-
-		m := &config.ServerManifest{
-			Name:      "demo",
-			Kind:      config.KindGlobal,
-			Transport: config.TransportStdioBridge,
-			Command:   "go",
-			Daemons:   []config.DaemonSpec{{Name: "alpha", Port: 33031}},
-		}
-		var buf bytes.Buffer
-		cleanupLegacySchedulerTasksForSupervisorInstall(m, "alpha", &buf)
-
-		if len(f.deleteNames) != 0 {
-			t.Fatalf("deleted legacy tasks = %v, want none when filtered task is absent", f.deleteNames)
-		}
-		if len(killed) != 0 {
-			t.Fatalf("forceKillByPortFn ports = %v, want none when filtered task is absent", killed)
-		}
-	})
-
-	t.Run("filtered install deletes and kills when legacy task exists", func(t *testing.T) {
-		daemonIntentTestHelper(t)
-		f := newInstallFakeScheduler()
-		f.listSeed = []scheduler.TaskStatus{{Name: `\mcp-local-hub-demo-alpha`}}
-		installFakeScheduler(t, f)
-
-		origLookup := lookupProcess
-		lookupProcess = nil
-		t.Cleanup(func() { lookupProcess = origLookup })
-
-		var killed []int
-		origKill := forceKillByPortFn
-		forceKillByPortFn = func(port int, timeout time.Duration) (portKillOutcome, error) {
-			if len(f.deleteNames) == 0 {
-				t.Errorf("forceKillByPortFn called before deleting the filtered legacy scheduler task")
-			}
-			killed = append(killed, port)
-			return portKillKilled, nil
-		}
-		t.Cleanup(func() { forceKillByPortFn = origKill })
-
-		m := &config.ServerManifest{
-			Name:      "demo",
-			Kind:      config.KindGlobal,
-			Transport: config.TransportStdioBridge,
-			Command:   "go",
-			Daemons:   []config.DaemonSpec{{Name: "alpha", Port: 33032}},
-		}
-		var buf bytes.Buffer
-		cleanupLegacySchedulerTasksForSupervisorInstall(m, "alpha", &buf)
-
-		if len(f.deleteNames) != 1 || f.deleteNames[0] != "mcp-local-hub-demo-alpha" {
-			t.Fatalf("deleted legacy tasks = %v, want [mcp-local-hub-demo-alpha]", f.deleteNames)
-		}
-		if len(killed) != 1 || killed[0] != 33032 {
-			t.Fatalf("forceKillByPortFn ports = %v, want [33032]", killed)
-		}
-	})
 }
 
 // TestBuildMergedSupervisorIntent_PreservesStopsSubBlock locks in the
@@ -3280,6 +3150,7 @@ func TestBuildMergedSupervisorIntent_FilteredInstall_PreservesSiblingStop(t *tes
 // Driven directly against buildMergedSupervisorIntent (like the filtered
 // blank-row precedent) so the assertion isolates the merge contract.
 func TestBuildMergedSupervisorIntent_FullInstall_BlankServerRowNotDuplicated(t *testing.T) {
+	preparePreflightBinaryChecks(t)
 	stateDir := daemonIntentTestHelper(t)
 	intentPath := filepath.Join(stateDir, supervisorIntentFileLeaf)
 

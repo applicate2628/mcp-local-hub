@@ -62,39 +62,49 @@ func TestGUIStopCancellationAfterSettingsWaitCannotCommit(t *testing.T) {
 }
 
 func TestGUIAutomaticAdmissionRetainsPostAdmissionReleaseFailure(t *testing.T) {
-	t.Setenv("LOCALAPPDATA", t.TempDir())
-	lockPath := SettingsPath() + ".lock"
-	previousUnlock := flockUnlockFn
-	releaseCause := errors.New("controlled post-admission release failure")
-	var owned *flock.Flock
-	flockUnlockFn = func(lock *flock.Flock) error {
-		if lock.Path() == lockPath {
-			owned = lock
-			return releaseCause
-		}
-		return previousUnlock(lock)
-	}
-	t.Cleanup(func() {
-		flockUnlockFn = previousUnlock
-		if owned != nil {
-			if err := owned.Unlock(); err != nil {
-				t.Error(err)
-				return
+	for _, tc := range []struct {
+		name  string
+		admit func(*API, func() error) error
+	}{
+		{"gui", (*API).AdmitGUIAutomaticStart},
+		{"autorun", (*API).AdmitGUIAutomaticStartForAutorun},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv("LOCALAPPDATA", t.TempDir())
+			lockPath := SettingsPath() + ".lock"
+			previousUnlock := flockUnlockFn
+			releaseCause := errors.New("controlled post-admission release failure")
+			var owned *flock.Flock
+			flockUnlockFn = func(lock *flock.Flock) error {
+				if lock.Path() == lockPath {
+					owned = lock
+					return releaseCause
+				}
+				return previousUnlock(lock)
 			}
-			if err := owned.Close(); err != nil {
-				t.Error(err)
-				return
+			t.Cleanup(func() {
+				flockUnlockFn = previousUnlock
+				if owned != nil {
+					if err := owned.Unlock(); err != nil {
+						t.Error(err)
+						return
+					}
+					if err := owned.Close(); err != nil {
+						t.Error(err)
+						return
+					}
+				}
+				unconfirmedLockReleasesMu.Lock()
+				delete(unconfirmedLockReleases, lockPath)
+				unconfirmedLockReleasesMu.Unlock()
+			})
+			admissions := 0
+			err := tc.admit(NewAPI(), func() error { admissions++; return nil })
+			var outcome *GUIAutomaticStartError
+			if admissions != 1 || !errors.As(err, &outcome) || !outcome.Admitted || !errors.Is(err, ErrLockReleaseUnconfirmed) || !errors.Is(err, releaseCause) {
+				t.Fatalf("lost original admission: calls=%d error=%v", admissions, err)
 			}
-		}
-		unconfirmedLockReleasesMu.Lock()
-		delete(unconfirmedLockReleases, lockPath)
-		unconfirmedLockReleasesMu.Unlock()
-	})
-	admissions := 0
-	err := NewAPI().AdmitGUIAutomaticStart(func() error { admissions++; return nil })
-	var outcome *GUIAutomaticStartError
-	if admissions != 1 || !errors.As(err, &outcome) || !outcome.Admitted || !errors.Is(err, ErrLockReleaseUnconfirmed) || !errors.Is(err, releaseCause) {
-		t.Fatalf("lost original admission: calls=%d error=%v", admissions, err)
+		})
 	}
 }
 
@@ -154,25 +164,35 @@ func TestGUIOwnerControlPreservesLegacyOffAndUnrelatedSettings(t *testing.T) {
 }
 
 func TestGUIOwnerControlFinalAdmissionSerializesWithQuit(t *testing.T) {
-	t.Setenv("LOCALAPPDATA", t.TempDir())
-	a := NewAPI()
-	entered, release, launchDone, stopDone := make(chan struct{}), make(chan struct{}), make(chan error, 1), make(chan error, 1)
-	go func() { launchDone <- a.AdmitGUIAutomaticStart(func() error { close(entered); <-release; return nil }) }()
-	<-entered
-	go func() {
-		_, err := a.RecordGUIStop(context.Background(), strings.Repeat("b", 64), "cli-quit")
-		stopDone <- err
-	}()
-	close(release)
-	if err := <-launchDone; err != nil {
-		t.Fatal(err)
-	}
-	if err := <-stopDone; err != nil {
-		t.Fatal(err)
-	}
-	called := false
-	if err := a.AdmitGUIAutomaticStart(func() error { called = true; return nil }); !errors.Is(err, ErrGUIStoppedByUser) || called {
-		t.Fatalf("stale launch admitted: %v", err)
+	for _, tc := range []struct {
+		name  string
+		admit func(*API, func() error) error
+	}{
+		{"gui", (*API).AdmitGUIAutomaticStart},
+		{"autorun", (*API).AdmitGUIAutomaticStartForAutorun},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv("LOCALAPPDATA", t.TempDir())
+			a := NewAPI()
+			entered, release, launchDone, stopDone := make(chan struct{}), make(chan struct{}), make(chan error, 1), make(chan error, 1)
+			go func() { launchDone <- tc.admit(a, func() error { close(entered); <-release; return nil }) }()
+			<-entered
+			go func() {
+				_, err := a.RecordGUIStop(context.Background(), strings.Repeat("b", 64), "cli-quit")
+				stopDone <- err
+			}()
+			close(release)
+			if err := <-launchDone; err != nil {
+				t.Fatal(err)
+			}
+			if err := <-stopDone; err != nil {
+				t.Fatal(err)
+			}
+			called := false
+			if err := tc.admit(a, func() error { called = true; return nil }); !errors.Is(err, ErrGUIStoppedByUser) || called {
+				t.Fatalf("stale launch admitted: %v", err)
+			}
+		})
 	}
 }
 
@@ -909,5 +929,42 @@ func TestSettingsRegistry_ForceKillCustomRender(t *testing.T) {
 		if def.RenderKind != RenderCustom {
 			t.Errorf("key %q RenderKind = %q, want %q", k, def.RenderKind, RenderCustom)
 		}
+	}
+}
+
+func TestGUIAutorunAdmissionCurrentPolicy(t *testing.T) {
+	for _, tc := range []struct {
+		name, policy string
+		stopped      bool
+		want         error
+	}{
+		{name: "legacy"},
+		{name: "on", policy: "true"},
+		{name: "off", policy: "false", want: ErrGUIAutorunDisabled},
+		{name: "quit_on", policy: "true", stopped: true, want: ErrGUIStoppedByUser},
+		{name: "quit_off", policy: "false", stopped: true, want: ErrGUIStoppedByUser},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv("LOCALAPPDATA", t.TempDir())
+			if tc.policy != "" || tc.stopped {
+				if err := mutateRawSettingsMapLocked(SettingsPath(), func(raw map[string]string) error {
+					if tc.policy != "" {
+						raw[GUIAutorunEnabledKey] = tc.policy
+					}
+					if tc.stopped {
+						raw[GUIRunDesiredKey] = GUIRunStopped
+						raw[GUIStopCauseKey] = "cli-quit"
+					}
+					return nil
+				}); err != nil {
+					t.Fatal(err)
+				}
+			}
+			calls := 0
+			err := NewAPI().AdmitGUIAutomaticStartForAutorun(func() error { calls++; return nil })
+			if !errors.Is(err, tc.want) || (tc.want == nil && calls != 1) || (tc.want != nil && calls != 0) {
+				t.Fatalf("calls=%d error=%v, want=%v", calls, err, tc.want)
+			}
+		})
 	}
 }

@@ -1,0 +1,149 @@
+{
+  "schema": "a660-liveness-expiry-source-applicability-v1",
+  "source_commit": "162b3ac43762cbee7438a74708a505153a6de286",
+  "source_tree": "1a67bc9d6b943f09e3e9e5df09117526f448a268",
+  "red_source": {
+    "tracked": "exact clean base production",
+    "test_overlay": "internal/api/liveness_task_end_boundary_test.go"
+  },
+  "green_source": {
+    "tracked_modified": [
+      "internal/api/liveness_task.go"
+    ],
+    "new_test": [
+      "internal/api/liveness_task_end_boundary_test.go"
+    ]
+  },
+  "production": {
+    "path": "internal/api/liveness_task.go",
+    "base": {
+      "bytes": 23493,
+      "sha256": "7423c2a7fa8e20b117a5db72349e7840fa7adcbdc396ee26adf9caa5c0d09d61",
+      "git_blob": "6c852d6eb172b51708f2d5618163b8ebc4138ff2"
+    },
+    "qualified_postimage": {
+      "bytes": 24035,
+      "sha256": "c011726c19c2288fb456b1ccf8a7bbd46ea7003caf7bcc1a1586d3d897e1758b",
+      "git_blob": "bda92fe67a669538d7f24465c35892b94c62b601"
+    }
+  },
+  "test": {
+    "path": "internal/api/liveness_task_end_boundary_test.go",
+    "bytes": 4532,
+    "sha256": "9965896712b729b4e649ab41a8acc71ead0b1584481cd15a113a768204c591bd",
+    "git_blob": "d8f3235ad99b9c945a2f81c47bbc75aae97dc9b1",
+    "identical_in_red_and_both_green_modes": true
+  },
+  "existing_source_objects": [
+    {
+      "path": "internal/api/liveness_task.go",
+      "git_blob": "6c852d6eb172b51708f2d5618163b8ebc4138ff2",
+      "bytes": 23493
+    },
+    {
+      "path": "internal/api/liveness_task_test.go",
+      "git_blob": "c9ac7dbd7f3f561cb192177cfa9158c13126a38d",
+      "bytes": 34055
+    },
+    {
+      "path": "internal/api/liveness_task_native_windows_test.go",
+      "git_blob": "27565a3d7547b1a65e98535a633a866b552e791e",
+      "bytes": 6426
+    },
+    {
+      "path": "internal/api/install_task_rollback.go",
+      "git_blob": "224ddbf028ec7304276c0679a485309e7aa784c5",
+      "bytes": 3440
+    },
+    {
+      "path": "internal/api/scheduler_replacement.go",
+      "git_blob": "a7d72b48a6c931e5a202e20d1d3753ad0d9b49cb",
+      "bytes": 2321
+    },
+    {
+      "path": "internal/api/install_task_recovery_test.go",
+      "git_blob": "532eccd5366310f17f2a944308f64e6f857af285",
+      "bytes": 8156
+    },
+    {
+      "path": "internal/api/main_test.go",
+      "git_blob": "0aebe605b377efd27cbcf8b57d4c417b151ce298",
+      "bytes": 15816
+    },
+    {
+      "path": "internal/scheduler/scheduler_liveness_xml.go",
+      "git_blob": "e45ec163ac7827d5810c6d082c080343d43edd49",
+      "bytes": 8775
+    },
+    {
+      "path": "go.mod",
+      "git_blob": "b9b488ddf9ed0f2ac78e8bdcab90f77a57f2b7d3",
+      "bytes": 1045
+    },
+    {
+      "path": "go.sum",
+      "git_blob": "a43e43ef814c853dc311aec7558da391b24c6972",
+      "bytes": 6376
+    }
+  ],
+  "native_observed_repository_input_sha256": {
+    "internal/api/liveness_task.go": "c011726c19c2288fb456b1ccf8a7bbd46ea7003caf7bcc1a1586d3d897e1758b",
+    "internal/api/liveness_task_test.go": "f4ee80c59c92fa87b81671d8063682322fb1c6cf665acb7161122c43131d0039",
+    "internal/api/scheduler_replacement.go": "257f6840bc7bb6279ea9753dfaae494bc486f55e142578820eb6e7d8497eb731",
+    "internal/api/install_task_rollback.go": "580e61902e15c20ae76836c02abf73dc57a408c7305fbba87376cfcc3acb3dfe",
+    "internal/api/install_task_recovery_test.go": "0d7705145a6066b99661b35cad62804d8bb39b978ef1b88052612a7dff5d90a6",
+    "internal/api/main_test.go": "a34d3b8e14f610945662a7aeee122068641b931af19ffd9535ba6e24b186d869",
+    "go.mod": "805a7dd76431a24ebd6ce346682e7bc321e4dae0e37488448811bfa624122edd",
+    "go.sum": "61f4a30f006f3bc99b1d2500646d9fd381c3c8d72050ca76dce2f9321c3ecae2",
+    "internal/api/liveness_task_end_boundary_test.go": "9965896712b729b4e649ab41a8acc71ead0b1584481cd15a113a768204c591bd"
+  },
+  "green_all_four_step_input_maps_equal": true,
+  "final_status": [
+    " M internal/api/liveness_task.go",
+    "?? internal/api/liveness_task_end_boundary_test.go"
+  ],
+  "final_status_capture": {
+    "bytes": 84,
+    "sha256": "7cb70c5cdafdbb9f39432342125c3d281ebabb6fb69de6c050604e1d2437ce81"
+  },
+  "final_production_diff_capture": {
+    "bytes": 3364,
+    "sha256": "d9f7aef92aef89f46c0c2b810b7335f86423344ec77f2dafc8ffd018e6939023"
+  },
+  "native_gofmt_changed_bytes": false,
+  "dependency_files_changed": false,
+  "source52": {
+    "commit": "52a2d9ef57b7c372b9fa149adf062ad7e503b22d",
+    "historical_464_results_preserved": true,
+    "historical_matrix_rerun": false,
+    "new_production_fix_included": false,
+    "future_composition_required": true
+  },
+  "review_provenance": {
+    "root": {
+      "kind": "actual internal collaboration parent",
+      "scope": "Own reading of full production preimage, diff, new test, recording fixture, three retention owners and Microsoft primary documentation; native execution and receiving of original resources."
+    },
+    "independent_internal_reviewer": {
+      "agent": "/root/b_gate_handoff",
+      "result": "static PASS; no blocking findings",
+      "scope": "Calendar/Logon parser fields and comparisons; observed/post-create error chains, rollback retention helper, TestMain state fence, UTF-16/default semantics and all nine test oracles including SnapshotPath.",
+      "native_execution_performed": false,
+      "production_sha256": "c011726c19c2288fb456b1ccf8a7bbd46ea7003caf7bcc1a1586d3d897e1758b",
+      "test_sha256": "9965896712b729b4e649ab41a8acc71ead0b1584481cd15a113a768204c591bd"
+    },
+    "packet_author": {
+      "agent": "/root/a_next_contract",
+      "scope": "Static contract/draft and independent reconstruction, hashes, exact trace parsing and packet checks; no native execution."
+    },
+    "external_review_claimed": false,
+    "requested_or_resolved_model_profile": "Not specified by the runtime; no model attribution claimed."
+  },
+  "limits": [
+    "Recording Scheduler and temporary recovery files; not real Task Scheduler trigger execution.",
+    "No automatic repair or generation ownership by task name.",
+    "No full XML equivalence or acceptance of additional trigger types.",
+    "No installed setup/install/upgrade/recovery lifecycle or child readiness qualification.",
+    "No overall latest head, Source52 or #660+#669 composition PASS."
+  ]
+}

@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"strings"
 	"time"
 
@@ -595,23 +596,40 @@ func (op *managedBackendInstallOperation) receiveAfterMaterialization(ctx contex
 // Prospective attachment owns no Task/autostart migration. Existing positive
 // owner state and absence of the selected legacy Task make these late actions
 // unnecessary; otherwise refuse before definition publication.
-func checkProjectBackendLateEffects(m *config.ServerManifest, daemon string, intent *SupervisorIntentFile) error {
+func (a *API) checkProjectBackendLateEffects(ctx context.Context, m *config.ServerManifest, daemon string, intent *SupervisorIntentFile) error {
 	backend, err := installAutostartBackendFactoryFn()
-	if err != nil {
-		return err
-	}
-	entry, err := CanonicalAutostartEntrypoint()
 	if err != nil {
 		return err
 	}
 	return withInstallAutostartGUIControl(func(allow bool) error {
 		if allow {
-			state, err := backend.Status(autostart.Options{MCPHubPath: entry, StrictMode: intent.StrictMode, OwnerMode: intent.EffectiveOwnerMode()})
-			if err != nil {
-				return err
+			if runtime.GOOS == "windows" && a.installedWindowsEntryInput.BindingError != nil {
+				return a.installedWindowsEntryInput.BindingError
 			}
-			if state != autostart.StateEnabledRunning && state != autostart.StateEnabledStopped {
-				return fmt.Errorf("managed backend autostart inverse unavailable for current state %s", state)
+			// Each pre/post observation owns and closes its own admitted set.
+			// These two observations do not claim continuous ownership between
+			// them, nor authority to mutate or migrate the autostart Task.
+			if err := WithInstalledAutostartBackend(ctx, a.installedWindowsEntryInput.Binding, func() (autostart.Backend, error) {
+				return backend, nil
+			}, func(bound autostart.Backend) error {
+				opts := autostart.Options{StrictMode: intent.StrictMode, OwnerMode: intent.EffectiveOwnerMode()}
+				if runtime.GOOS != "windows" {
+					entry, err := CanonicalAutostartEntrypoint()
+					if err != nil {
+						return err
+					}
+					opts.MCPHubPath = entry
+				}
+				state, err := bound.Status(opts)
+				if err != nil {
+					return err
+				}
+				if state != autostart.StateEnabledRunning && state != autostart.StateEnabledStopped {
+					return fmt.Errorf("managed backend autostart inverse unavailable for current state %s", state)
+				}
+				return nil
+			}); err != nil {
+				return err
 			}
 		}
 		sch, err := newScheduler()

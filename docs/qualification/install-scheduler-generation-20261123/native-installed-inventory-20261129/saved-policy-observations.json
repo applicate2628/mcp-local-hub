@@ -1,0 +1,42 @@
+{
+  "schema": "a-installed-saved-policy-observation-v1",
+  "settings_resolution": "LOCALAPPDATA",
+  "settings": {
+    "path": "@USER_STATE_ROOT@\\gui-preferences.yaml",
+    "observation": "present",
+    "bytes": 508,
+    "fields": {
+      "gui.autorun_enabled": {
+        "present": true,
+        "value": false,
+        "interpretation": "explicit"
+      },
+      "gui.run_desired": {
+        "present": true,
+        "value": "stopped",
+        "absent_default": null
+      },
+      "parser_scope": "Simple flat map only; no full production YAML validation or locking admission is claimed."
+    }
+  },
+  "scope": "Two exact files, read only, no lockfile/state creation and no recursive scan. This process environment is observed; a running Product environment is not inferred.",
+  "production_state_resolution": "SHGetKnownFolderPath(FOLDERID_LocalAppData), flags=0",
+  "intent": {
+    "path": "@USER_STATE_ROOT@\\supervisor-intent.json",
+    "observation": "present",
+    "bytes": 29172,
+    "fields": {
+      "strict_mode": {
+        "present": true,
+        "value": false
+      },
+      "owner_mode": {
+        "present": true,
+        "value": "gui",
+        "absent_or_empty_default": null
+      },
+      "scope": "Only these top-level fields; no daemons, environment, commands, tokens, or payload are printed."
+    }
+  },
+  "settings_and_intent_directory_paths_equal": true
+}

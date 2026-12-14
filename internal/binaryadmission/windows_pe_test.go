@@ -181,6 +181,30 @@ func TestWindowsProductRoleAdmissionBindsExactIdentityAndHash(t *testing.T) {
 	}
 }
 
+func TestWindowsRoleHashRejectsGrowthAfterStat(t *testing.T) {
+	path := writeWindowsPEVersionFixture(t, WindowsArtifactRoleProduct, "0.4.66", "abc1234", "2026-11-23T16:36:05Z", false)
+	f, err := os.OpenFile(path, os.O_RDWR, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := f.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	stat, err := f.Stat()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.WriteAt([]byte{0}, stat.Size()); err != nil {
+		t.Fatal(err)
+	}
+	if digest, err := hashWindowsRoleFile(f, stat.Size()); digest != "" || err == nil ||
+		!strings.Contains(err.Error(), "file size changed during admission") {
+		t.Fatalf("hash accepted a stale extent: %v", err)
+	}
+}
+
 func writeWindowsPEFixture(t *testing.T, magic, subsystem uint16, mutate func([]byte)) string {
 	t.Helper()
 	data := make([]byte, 0x200)
@@ -273,6 +297,59 @@ func TestWindowsUpgradePriorAdmission(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), WindowsPESubsystemErrorID) ||
 		!strings.Contains(err.Error(), "expected one of [2 3], actual 9") {
 		t.Fatalf("unsupported subsystem error=%v, want %s with allowed/actual values", err, WindowsPESubsystemErrorID)
+	}
+}
+
+type closingPriorFile struct {
+	*os.File
+	failOffset int64
+	closed     bool
+}
+
+func (f *closingPriorFile) ReadAt(p []byte, off int64) (int, error) {
+	if off == f.failOffset && !f.closed {
+		if err := f.File.Close(); err != nil {
+			return 0, err
+		}
+		f.closed = true
+	}
+	return f.File.ReadAt(p, off)
+}
+
+func TestWindowsUpgradePriorRequiresCompletedIdentityRead(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		offset int64
+	}{{"resource directory", 0x200}, {"VERSIONINFO payload", 0x280}} {
+		t.Run(tc.name, func(t *testing.T) {
+			path := writePublisherPurposeFixture(t, WindowsArtifactRoleIntegrationPublisher, WindowsCUISubsystem, strings.Repeat("b", 64))
+			original, err := os.Open(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			file := &closingPriorFile{File: original, failOffset: tc.offset}
+			t.Cleanup(func() {
+				if !file.closed {
+					if err := file.Close(); err != nil {
+						t.Error(err)
+					}
+				}
+			})
+			info, err := file.Stat()
+			if err != nil {
+				t.Fatal(err)
+			}
+			err = admitWindowsUpgradePriorAt(path, file, info.Size())
+			var typed *Error
+			if !file.closed || !errors.Is(err, os.ErrClosed) || !errors.As(err, &typed) || typed.ID != WindowsPEFormatErrorID {
+				t.Fatal("an unavailable original resource read was accepted or lost its cause", err)
+			}
+		})
+	}
+	// The historical subsystem check did admit fully read but unrecognized metadata.
+	legacy := writeWindowsPEVersionFixture(t, WindowsArtifactRoleCLI, "0.4.36", "abc1234", "2026-09-01T12:34:56Z", true)
+	if err := AdmitWindowsUpgradePrior(legacy); err != nil {
+		t.Fatal("fully read legacy VERSIONINFO was refused", err)
 	}
 }
 

@@ -1,0 +1,34 @@
+{
+  "head": "2730871e9e806201a95bc2ebe4d70b675ab34c93",
+  "tree": "11d21ebc1133e91755af9131fc64d03071c9f6c4",
+  "parents": [
+    "004c54b8f564d9cd93a9662a1f8def4f56bbc3d5",
+    "9566953d00ba509686caff50ff050bad405731ce"
+  ],
+  "automatic_merge_tree": "6f6d68faaa397bef41e8bc2a50653c10cec724c1",
+  "adaptation": "One obsolete raw recovery-owner census row removed; native command pins d5b225... to 968c875...",
+  "private_commit_created": true,
+  "integration_worktree_status": "EMPTY",
+  "publication_clone_status": "EMPTY",
+  "functional_acceptance": "Exact focused default/tagged Go selector PASS on the private two-parent composition with the explicit one-row census adaptation.",
+  "public_branch_update": "NOT_PERFORMED_BY_THESE_CAMPAIGNS",
+  "qualification_limits": "No full A suite, installed Product behavior or unadapted direct merge acceptance is implied.",
+  "merge_base": "b74b15b7d85516cc75779b09484c0f7f24908f15",
+  "census_delta": {
+    "path": "internal/api/supervisor_intent_lock_ownership_test.go",
+    "preimage": {
+      "bytes": 18685,
+      "sha256": "d5b22597fc78a9304ac9c630adb759932cd430afae7568e241a5812eff853e47",
+      "git_blob": "36fe8eb94681900ec86823cca63724d8b78d5642"
+    },
+    "postimage": {
+      "bytes": 18583,
+      "sha256": "968c875951ed3a1a8f2d4e1a3207dad504d18129cd027c1df8feb529e28f751e",
+      "git_blob": "9b96f54782cdb2b30c5f9908d24cf71228445cab"
+    },
+    "removed_line": "\t\"internal/api/secrets_init_recovery.go:method:*secretsInitRecoveryOwner.locked\":                  1,\n",
+    "removed_bytes": 102,
+    "other_bytes_unchanged": true
+  },
+  "reproduction": "Exact source tree is reproducible from two parents and this delta; commit identity additionally requires original commit metadata."
+}

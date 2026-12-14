@@ -9,6 +9,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strconv"
 	"strings"
 	"testing"
@@ -23,15 +24,35 @@ import (
 
 // Unlike the command-order fixtures, this uses the actual production Product,
 // native stage/prior FileObjects and supervisor creator/control/readiness. Only
-// task storage is in-process; no GUI, task registration or daemon is started.
+// Task Scheduler operations are in-process. The recovery store is a real
+// private native directory. No GUI, task registration or daemon is started.
 func TestCanonicalSuccessorNativeControlRetainsOriginalFiles(t *testing.T) {
-	built := loadWindowsCanonicalEntryFixture(t, "MCPHUB_CANONICAL_ENTRY_FIXTURE_REQUIRED")
-	requireCanonicalGUIReplayStateIsolation(t, built.Targets.ProductPath)
+	deadline, _ := t.Deadline()
+	admission, cancelAdmission := canonicalNativeWorkContext(t.Context(), deadline, 60*time.Second)
+	defer cancelAdmission()
+	built := loadWindowsCanonicalNativeEntryFixture(t, admission, "MCPHUB_CANONICAL_ENTRY_FIXTURE_REQUIRED")
 	for _, priorKind := range []string{"absent", "identical", "different-identity"} {
 		t.Run(priorKind, func(t *testing.T) {
-			ctx, cancel := context.WithTimeout(t.Context(), 60*time.Second)
+			ctx, cancel := canonicalNativeWorkContext(t.Context(), deadline, 60*time.Second)
 			defer cancel()
-			txn, deps := newNativeCanonicalSuccessorFixture(t, ctx, built, priorKind)
+			if err := ctx.Err(); err != nil {
+				t.Fatalf("canonical successor work admission: %v", err)
+			}
+			txn, deps, source := newNativeCanonicalSuccessorFixture(t, ctx, built, priorKind)
+			if built.current != nil && priorKind == "identical" {
+				same, err := reconcileWindowsCurrentEntryNoop(ctx, txn.Opts.StateDir, txn.Opts.Mode, txn.Opts.EntryBundle, txn.Opts.Tasks)
+				if same || err == nil || !strings.Contains(err.Error(), "requires a matching V3 receipt") {
+					t.Fatal("identical files without a committed receipt authorized an upgrade", same, err)
+				}
+				view, err := source.SuccessorRuntimeProduct(ctx)
+				if view != nil || err == nil || !strings.Contains(err.Error(), "requires transferred custody") {
+					t.Fatal("zero-change input issued a successor without transfer", err)
+				}
+				if err := txn.Opts.EntryBundle.prior.VerifyUnchanged(ctx); err != nil {
+					t.Fatal(err)
+				}
+				return
+			}
 			assertHeld := func() {
 				t.Helper()
 				file, err := os.Open(txn.Opts.ProductPath)
@@ -43,12 +64,17 @@ func TestCanonicalSuccessorNativeControlRetainsOriginalFiles(t *testing.T) {
 				if !errors.Is(err, windows.ERROR_SHARING_VIOLATION) {
 					t.Fatalf("canonical Product lost its native original guard: %v", err)
 				}
-				if err := txn.verifyLiveCanonicalEntrySet(); err != nil {
+				if txn.Opts.EntryBundle != nil {
+					published, err := txn.Opts.EntryBundle.original.PublishedSnapshot(ctx)
+					if err != nil || !reflect.DeepEqual(published, txn.prepared.journal.EntryBundle.Expected) {
+						t.Fatal("published bundle differs from the exact retained original", err)
+					}
+				} else if err := txn.verifyLiveCanonicalEntrySet(); err != nil {
 					t.Fatal(err)
 				}
 			}
 			assertHeld()
-			launch, err := deps.startCanonicalEntrySuccessor(ctx, txn.Opts.ProductPath, txn.Opts.EntrySet)
+			launch, err := deps.startCanonicalEntrySuccessorFromOriginal(ctx, txn.Opts.ProductPath, source)
 			// Cleanup retains precisely the returned creator and runs before the
 			// file owners close, including when the original control probe fails.
 			retainCanonicalGUIReplayCleanup(t, launch)
@@ -69,11 +95,20 @@ func TestCanonicalSuccessorNativeControlRetainsOriginalFiles(t *testing.T) {
 			if wrong == built.Input.ProductSHA256 {
 				wrong = strings.Repeat("1", 64)
 			}
-			if ready, err := deps.probeUpgradeReadyOnce(ctx, txn.Opts.ProductPath, UpgradeCandidateV1{SHA256: wrong}); ready || err == nil || !strings.Contains(err.Error(), "path/SHA-256 mismatch") {
+			if ready, err := deps.probeUpgradeReadyOnce(ctx, txn.Opts.ProductPath, UpgradeCandidateV1{SHA256: wrong}, false); ready || err == nil || !strings.Contains(err.Error(), "path/SHA-256 mismatch") {
 				t.Fatalf("held successor accepted a different requested Product: ready=%v err=%v", ready, err)
 			}
 			assertHeld()
-			if err := abortStartedSupervisor(launch); err != nil {
+			creator, ok := launch.(*ownedSupervisorLaunch)
+			if !ok {
+				t.Fatalf("native successor did not retain its creator: %T", launch)
+			}
+			// Exit consumes the already-accepted creator/peer binding even when
+			// a fresh owner observation is unavailable. The real peer IPC stays in use.
+			creator.deps.readOwner = func(string) (api.SupervisorLockOwner, error) {
+				return api.SupervisorLockOwner{}, errors.New("owner observation unavailable after control binding")
+			}
+			if err := abortCanonicalNativeFixtureSupervisor(t, launch); err != nil {
 				t.Fatalf("settle exact test-created successor: %v", err)
 			}
 			if err := txn.Close(); err != nil {
@@ -86,7 +121,7 @@ func TestCanonicalSuccessorNativeControlRetainsOriginalFiles(t *testing.T) {
 	}
 }
 
-func newNativeCanonicalSuccessorFixture(t *testing.T, ctx context.Context, built *windowsCanonicalEntryFixture, priorKind string) (*WindowsProductTxn, *v5UpgradeDeps) {
+func newNativeCanonicalSuccessorFixture(t *testing.T, ctx context.Context, built *windowsCanonicalEntryFixture, priorKind string) (*WindowsProductTxn, *v5UpgradeDeps, windowsCanonicalSuccessorRuntimeSource) {
 	t.Helper()
 	root := apitest.HardenedTempDir(t)
 	neutralizeClientConfigPathEnv(t, apitest.HardenedDir(t, filepath.Join(root, "home")))
@@ -104,74 +139,27 @@ func newNativeCanonicalSuccessorFixture(t *testing.T, ctx context.Context, built
 	if !strings.Contains(api.SupervisorIPCAddress(stateDir), "-test-") {
 		t.Fatal("native successor fixture requires an isolated supervisor pipe")
 	}
-	targets, err := binaryadmission.CanonicalEntryTargetsV1(filepath.Join(apitest.HardenedDir(t, filepath.Join(root, "product")), "mcphub.exe"))
-	if err != nil {
-		t.Fatal(err)
+	entry := filepath.Join(apitest.HardenedDir(t, filepath.Join(root, "product")), binaryadmission.WindowsCanonicalEntryRelativePathV1)
+	txn, source := newStagedQualifiedUpgradeTxn(t, ctx, built, stateDir, entry, priorKind)
+	if built.current != nil && priorKind == "identical" {
+		return txn, nil, source
 	}
-	if priorKind != "absent" {
-		apitest.HardenedDir(t, filepath.Dir(targets.ProductPath))
-		for _, pair := range [][2]string{{built.Targets.CanonicalEntryPath, targets.CanonicalEntryPath}, {built.Targets.ProductPath, targets.ProductPath}, {built.Targets.IdentityPath, targets.IdentityPath}} {
-			body, err := os.ReadFile(pair[0])
-			if err != nil {
-				t.Fatal(err)
-			}
-			if pair[1] == targets.IdentityPath && priorKind == "different-identity" {
-				var value any
-				if err := json.Unmarshal(body, &value); err != nil {
-					t.Fatal(err)
-				}
-				body, err = json.MarshalIndent(value, "", "  ")
-				if err != nil {
-					t.Fatal(err)
-				}
-			}
-			if err := os.WriteFile(pair[1], body, 0o600); err != nil {
-				t.Fatal(err)
-			}
-		}
-	}
-	stage, err := built.Original.Stage(ctx, targets.CanonicalEntryPath)
-	if stage != nil {
-		t.Cleanup(func() {
-			if err := stage.Close(); err != nil {
-				t.Error(err)
-			}
-		})
-	}
-	if err != nil || stage == nil {
-		t.Fatalf("stage native successor fixture: %v", err)
-	}
-	paths, err := stage.Targets()
-	if err != nil {
-		t.Fatal(err)
-	}
-	var order []string
-	txn := &WindowsProductTxn{Opts: WindowsProductTxnOpts{
-		JournalAllowance: productJournalFixtureAllowance(),
-		Context: ctx, StateDir: stateDir, Mode: WindowsProductPairModeUpgrade,
-		EntrySet:           &stagedWindowsCanonicalEntrySetV1{original: stage},
-		CanonicalEntryPath: targets.CanonicalEntryPath, ProductPath: targets.ProductPath, IdentityPath: targets.IdentityPath,
-		StagedProduct: paths.ProductPath, LegacyWindowlessPath: filepath.Join(filepath.Dir(targets.CanonicalEntryPath), "mcphub-windowless.exe"),
-		Tasks: &productPairTaskFake{order: &order}, FrozenPorts: []windowsProductIntentPortV1{},
-		PreSettlement: &windowsProductQuiescenceObservationV1{GUIOwner: windowsProductGUIOwnerConfirmedAbsent,
-			Supervisor: windowsProductSupervisorSettlementV1{State: windowsProductSupervisorKnownAbsent}, Ports: []windowsProductPortSettlementV1{}, SupervisorLockReleased: true},
-		Deps: WindowsProductTxnDeps{PublishCommitted: windowsProductEventPublisher(stateDir)},
-	}}
-	t.Cleanup(func() {
-		if err := txn.Close(); err != nil {
-			t.Error(err)
-		}
-	})
 	if err := txn.Prepare(); err != nil {
 		t.Fatalf("prepare original successor transaction: %v", err)
 	}
-	if priorKind == "absent" {
-		if _, err := txn.promoteProductOriginal(ctx); err != nil {
+	if txn.Opts.EntryBundle != nil {
+		if err := txn.promoteCurrentEntryBundle(ctx); err != nil {
 			t.Fatal(err)
 		}
-	}
-	if err := txn.promoteCanonicalEntryCompanions(ctx); err != nil {
-		t.Fatal(err)
+	} else {
+		if priorKind == "absent" {
+			if _, err := txn.promoteProductOriginal(ctx); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := txn.promoteCanonicalEntryCompanions(ctx); err != nil {
+			t.Fatal(err)
+		}
 	}
 	reservation, err := net.Listen("tcp4", "127.0.0.1:0")
 	if err != nil {
@@ -181,7 +169,7 @@ func newNativeCanonicalSuccessorFixture(t *testing.T, ctx context.Context, built
 	if err := reservation.Close(); err != nil {
 		t.Fatal(err)
 	}
-	daemon := api.BuildBuiltinRouteDaemon(targets.ProductPath, port)
+	daemon := api.BuildBuiltinRouteDaemon(txn.Opts.ProductPath, port)
 	if err := api.WriteStateFileAtomic(api.SettingsPath(), map[string]string{
 		api.GUIRunDesiredKey: api.GUIRunRunning, api.MCPFrontPortSettingKey: strconv.Itoa(port),
 		api.MCPFrontRoutingTargetSettingKey: string(api.MCPFrontRoutingTargetGUI),
@@ -194,5 +182,127 @@ func newNativeCanonicalSuccessorFixture(t *testing.T, ctx context.Context, built
 	}); err != nil {
 		t.Fatal(err)
 	}
-	return txn, buildV5UpgradeDeps(targets.ProductPath, stateDir)
+	return txn, buildV5UpgradeDeps(txn.Opts.ProductPath, stateDir), source
+}
+
+func newStagedQualifiedUpgradeTxn(t *testing.T, ctx context.Context, built *windowsCanonicalEntryFixture, stateDir, entry, priorKind string) (*WindowsProductTxn, windowsCanonicalSuccessorRuntimeSource) {
+	t.Helper()
+	var order []string
+	store, err := newWindowsProductPairTaskStore(stateDir)
+	if err != nil {
+		if store != nil {
+			err = errors.Join(err, store.Close())
+		}
+		t.Fatal(err)
+	}
+	tasks := &qualifiedUpgradeFixtureTasks{productPairTaskFake: &productPairTaskFake{order: &order}, store: store}
+	txn := &WindowsProductTxn{constructorStore: store, Opts: WindowsProductTxnOpts{
+		JournalAllowance: productJournalFixtureAllowance(),
+		Context:          ctx, StateDir: stateDir, Mode: WindowsProductPairModeUpgrade,
+		Tasks: tasks, FrozenPorts: []windowsProductIntentPortV1{},
+		PreSettlement: &windowsProductQuiescenceObservationV1{GUIOwner: windowsProductGUIOwnerConfirmedAbsent,
+			Supervisor: windowsProductSupervisorSettlementV1{State: windowsProductSupervisorKnownAbsent}, Ports: []windowsProductPortSettlementV1{}, SupervisorLockReleased: true},
+		Deps: WindowsProductTxnDeps{PublishCommitted: windowsProductEventPublisher(stateDir)},
+	}}
+	t.Cleanup(func() {
+		if err := txn.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	txn.Opts.LegacyWindowlessPath = filepath.Join(filepath.Dir(entry), "mcphub-windowless.exe")
+	source := stageQualifiedUpgradeFixture(t, ctx, built, entry, priorKind, &txn.Opts)
+	return txn, source
+}
+
+// The ordinary transaction decides when the real store may be discarded.
+// A journal that still names it needs the same directory after process exit.
+type qualifiedUpgradeFixtureTasks struct {
+	*productPairTaskFake
+	store *api.RetainedTaskXMLMaterialStore
+}
+
+func (f *qualifiedUpgradeFixtureTasks) RecoveryDescriptor() (WindowsProductPairTaskRecovery, error) {
+	return WindowsProductPairTaskRecovery{StoreRoot: f.store.RootPath(), Backups: []WindowsProductPairTaskBackup{}}, nil
+}
+
+func (f *qualifiedUpgradeFixtureTasks) DiscardRecoveryStore() error { return f.store.Close() }
+
+// Seed only admitted objects into a private target. Keep the production staging
+// and prior owners in the transaction even when staging returns an error.
+func stageQualifiedUpgradeFixture(t *testing.T, ctx context.Context, built *windowsCanonicalEntryFixture, entry, priorKind string, opts *WindowsProductTxnOpts) windowsCanonicalSuccessorRuntimeSource {
+	t.Helper()
+	if built.current != nil {
+		targets, err := binaryadmission.CanonicalEntryTargetsV2(entry)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if priorKind != "absent" {
+			v2TxnSeedPrior(t, ctx, built.currentTargets, targets, built.currentSnapshot)
+			if priorKind == "different-identity" {
+				body := distinctNativeFixtureIdentity(t, mustReadFile(t, targets.IdentityPath))
+				if err := os.WriteFile(targets.IdentityPath, body, 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+		}
+		opts.EntryBundle, err = stageCurrentEntryBundleForUpgrade(ctx, built.current, entry)
+		if err != nil {
+			t.Fatal(err)
+		}
+		opts.CanonicalEntryPath, opts.ProductPath, opts.IdentityPath = targets.CanonicalEntryPath, targets.ProductPath, targets.IdentityPath
+		opts.StagedProduct, err = currentStageProductPath(opts.EntryBundle.original)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return opts.EntryBundle.original
+	}
+	targets, err := binaryadmission.CanonicalEntryTargetsV1(entry)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if priorKind != "absent" {
+		apitest.HardenedDir(t, filepath.Dir(targets.ProductPath))
+		for _, pair := range [][2]string{{built.Targets.CanonicalEntryPath, targets.CanonicalEntryPath}, {built.Targets.ProductPath, targets.ProductPath}, {built.Targets.IdentityPath, targets.IdentityPath}} {
+			if err := ctx.Err(); err != nil {
+				t.Fatal(err)
+			}
+			body, err := os.ReadFile(pair[0])
+			if err != nil {
+				t.Fatal(err)
+			}
+			if pair[1] == targets.IdentityPath && priorKind == "different-identity" {
+				body = distinctNativeFixtureIdentity(t, body)
+			}
+			if err := os.WriteFile(pair[1], body, 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	stage, err := built.Original.Stage(ctx, targets.CanonicalEntryPath)
+	if stage != nil {
+		opts.EntrySet = &stagedWindowsCanonicalEntrySetV1{original: stage}
+	}
+	if err != nil || stage == nil {
+		t.Fatalf("stage native successor fixture: %v", err)
+	}
+	paths, err := stage.Targets()
+	if err != nil {
+		t.Fatal(err)
+	}
+	opts.CanonicalEntryPath, opts.ProductPath, opts.IdentityPath = targets.CanonicalEntryPath, targets.ProductPath, targets.IdentityPath
+	opts.StagedProduct = paths.ProductPath
+	return stage
+}
+
+func distinctNativeFixtureIdentity(t *testing.T, body []byte) []byte {
+	t.Helper()
+	var value any
+	if err := json.Unmarshal(body, &value); err != nil {
+		t.Fatal(err)
+	}
+	different, err := json.MarshalIndent(value, "", "  ")
+	if err != nil || string(different) == string(body) {
+		t.Fatal("fixture requires a distinct valid identity encoding", err)
+	}
+	return different
 }

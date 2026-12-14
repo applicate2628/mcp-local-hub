@@ -1,0 +1,120 @@
+{
+  "schema": "a-local-original-receiving-provenance-v1",
+  "phases": [
+    {
+      "phase": "integration",
+      "original_packet": {
+        "path": "@LOCAL_EVIDENCE@/a-integration-20261130/receiving/original-data-packet-v4/original-receipt-local.json",
+        "bytes": 1445494,
+        "sha256": "8d59516f905cd659e6ea3f9e8c8b87e9fe069fae518015b43091776f916f3df0"
+      },
+      "receiving_report": {
+        "path": "@LOCAL_EVIDENCE@/a-integration-20261130/receiving/original-data-packet-v4/receiving-report.json",
+        "bytes": 3835,
+        "sha256": "19de2cd9dd16c750a6f9754a581e80b2d7bfae0f3728f6ba1729741f7d56dbcf"
+      },
+      "retained_file_manifest": {
+        "path": "@LOCAL_EVIDENCE@/a-integration-20261130/receiving/original-data-packet-v4/retained-file-manifest.json",
+        "bytes": 62528,
+        "sha256": "e95e5c57e84e4a672c98be1a38323dcf88c0e728fa1fba92684c2355c04961bf"
+      }
+    },
+    {
+      "phase": "baseline",
+      "original_packet": {
+        "path": "@LOCAL_EVIDENCE@/a-installed-acceptance-20261130/receiving/original-data-packet-v1/original-receipt-local.json",
+        "bytes": 298629,
+        "sha256": "6cee1ce75fbf2f67fbca11b00dd8fd6465dfab6fb2ae593d334741e8cb4b622b"
+      },
+      "receiving_report": {
+        "path": "@LOCAL_EVIDENCE@/a-installed-acceptance-20261130/receiving/original-data-packet-v1/receiving-report.json",
+        "bytes": 14607,
+        "sha256": "902136097f0f8989a42aec95a899530790c13e700eb449880105972d55e1cad3"
+      },
+      "retained_file_manifest": {
+        "path": "@LOCAL_EVIDENCE@/a-installed-acceptance-20261130/receiving/original-data-packet-v1/retained-file-manifest.json",
+        "bytes": 31892,
+        "sha256": "89c804d5d547ad1487d2ad3c665a0d8e162c45c73673af65a2f69e1626af0b1e"
+      }
+    },
+    {
+      "phase": "source",
+      "original_packet": {
+        "path": "@LOCAL_EVIDENCE@/a-integration-20261130/receiving/source-preparation-original-data-packet-v1/original-receipt-local.json",
+        "bytes": 2790010,
+        "sha256": "bc8fff754cfa506b0692b2dc2cd4d4824740eaa7e22d5c289a2cc6ba36ea9fc1"
+      },
+      "receiving_report": {
+        "path": "@LOCAL_EVIDENCE@/a-integration-20261130/receiving/source-preparation-original-data-packet-v1/receiving-report.json",
+        "bytes": 14470,
+        "sha256": "740f9856a349c5b9c354f88b63afc6a00f22d87de7c44a0ebcdf55304337f501"
+      },
+      "retained_file_manifest": {
+        "path": "@LOCAL_EVIDENCE@/a-integration-20261130/receiving/source-preparation-original-data-packet-v1/retained-file-manifest.json",
+        "bytes": 33447,
+        "sha256": "887e5814cc21e0b886de13d7b5d4fa88d6a86758256d32543214fcb5e5bb9ae3"
+      }
+    },
+    {
+      "phase": "observer",
+      "original_packet": {
+        "path": "@LOCAL_EVIDENCE@/a-installed-acceptance-20261130/receiving/observer-original-data-packet-v1/original-receipt-local.json",
+        "bytes": 386170,
+        "sha256": "06948bb22b817fd9a24c10a491efa1e13f3cff6e9a33912a41538fcfe967cf91"
+      },
+      "receiving_report": {
+        "path": "@LOCAL_EVIDENCE@/a-installed-acceptance-20261130/receiving/observer-original-data-packet-v1/receiving-report.json",
+        "bytes": 30124,
+        "sha256": "7cd6aacae704b058ff298736f5a553bc6cf8add6b2ad5e95fd6540ce2600f720"
+      },
+      "retained_file_manifest": {
+        "path": "@LOCAL_EVIDENCE@/a-installed-acceptance-20261130/receiving/observer-original-data-packet-v1/retained-file-manifest.json",
+        "bytes": 31576,
+        "sha256": "0c383987249b494f7f8a07bacbd29fd0881500560dbf9dc85c383586c262a003"
+      }
+    },
+    {
+      "phase": "build_nested",
+      "original_packet": {
+        "path": "@LOCAL_EVIDENCE@/a-installed-acceptance-20261130/receiving/build-nested-original-data-packet-v1/original-receipt-local.json",
+        "bytes": 293764,
+        "sha256": "097a177264f5c9114129eaea7e6f9f48b28c70b422fb9bdfa60daad347c9976f"
+      },
+      "receiving_report": {
+        "path": "@LOCAL_EVIDENCE@/a-installed-acceptance-20261130/receiving/build-nested-original-data-packet-v1/receiving-report.json",
+        "bytes": 11341,
+        "sha256": "881ee2bb9b9adf1b6e3c6ff57b0358aec8367e529eb4923bc532026049ebdfdd"
+      },
+      "retained_file_manifest": {
+        "path": "@LOCAL_EVIDENCE@/a-installed-acceptance-20261130/receiving/build-nested-original-data-packet-v1/retained-file-manifest.json",
+        "bytes": 45024,
+        "sha256": "7d966b8cf2524254b0b8bff51c0030a8ed3d1f9cdfe27268bd1d7e5e795a68a2"
+      }
+    }
+  ],
+  "original_utf8_leaf_count_verified": 317,
+  "totals": {
+    "campaigns": 28,
+    "command_records": 126,
+    "original_measured_closed_commands": 124,
+    "original_measured_streams": 248,
+    "ordinary_unknown_records": 2,
+    "separately_measured_postclosure_streams": 2,
+    "campaign_receipt_status_counts": {
+      "PASS": 19,
+      "FAIL": 9
+    }
+  },
+  "verification": "Every represented original leaf was independently rechecked against its native byte length/SHA before projection. All actual responses and originals remain local.",
+  "native_receiving_helper": {
+    "path": "@LOCAL_EVIDENCE@/a-pair-acceptance-20261129/receiving/publication-followup-preparation-v3/receive_closed_publication_campaign.py",
+    "sha256": "e33d9bb700a0d648f1635f56b38a9b943b75561bc5d5c2d8197f3749bb890e7f"
+  },
+  "materialization_unknown_preserved": true,
+  "runtime_v2_unknown_preserved": true,
+  "source_precision_bridge": "Exact raw manifest bytes retained, integer values parsed without loss, original Git-tree stream fully received via the explicit bridge; pending comparison resolved.",
+  "private_backup_settings_xml_images_log_contents_transferred": false,
+  "original_hash_scope": "Native original hashes describe retained originals; all public artifact hashes are separate.",
+  "raw_tool_response_contents_public": false,
+  "postpublication_gate_or_readback_claimed": false
+}

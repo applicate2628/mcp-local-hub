@@ -1,0 +1,98 @@
+{
+  "schema": "a660-native-autorun-off-source-applicability-v1",
+  "execution_head": "d602701fd9c3bd1c795041408e901619f5870cda",
+  "execution_base_tree": "4acd1a9cdf9f7c7ba5bfbd3e5b70c05dc7aaca00",
+  "execution_composition": "Exact historical d602 source plus the one uncommitted test-file overlay below.",
+  "intended_publication_parent": "23b5e1ab983fbabb909f23dc60ec2d8c32563b82",
+  "intended_publication_parent_tree": "406d9faae45fb7c40e2dcfb80aa2356079f59ae5",
+  "publication_parent_state": "Exact local amendment observed; publication/final OFF commit is root-controlled and not claimed here.",
+  "code_equivalence_bridge": {
+    "status": "OBSERVED_DOC_ONLY_CODE_EQUIVALENCE",
+    "original_receipt": {
+      "bytes": 143069,
+      "sha256": "c59c804f3f661d37466ff3b38a2ee5307224028dfc49aeb55211fae47351803d"
+    },
+    "selected_command_indices": [
+      11,
+      12,
+      14
+    ],
+    "changed_paths": [
+      "docs/qualification/install-scheduler-generation-20261123/liveness-start-settings-20261129/README.md",
+      "docs/qualification/install-scheduler-generation-20261123/liveness-start-settings-20261129/artifact-bindings.json",
+      "docs/qualification/install-scheduler-generation-20261123/liveness-start-settings-20261129/execution-receipt.json"
+    ],
+    "all_repository_code_tests_and_modules_unchanged": true,
+    "post_amendment_test_execution": false
+  },
+  "candidate": {
+    "path": "internal/autostart/windows_native_roundtrip_test.go",
+    "preimage": {
+      "bytes": 5141,
+      "sha256": "9c9a4db59573d74f6ec8f7933352f7b1907d0b511c033b8752a994af882deb18",
+      "git_blob": "241a6cebc04f821d7529f5e75d98423f689b9efa"
+    },
+    "executed_postimage": {
+      "bytes": 11124,
+      "sha256": "8290370748298c08d16e5edcc7c60e8278c62d607396f787bd8bb23225b9fc9a",
+      "git_blob": "400fd50c784aa4cc19073b3fe519f6e9ade4e9be"
+    },
+    "production_changes": false,
+    "dependency_changes": false,
+    "contract": "Real Delete forwarding only for the new owned QA fixture; test ProjectAutorunDisabled twice with independent Status and independent native ExportXML absence."
+  },
+  "observed_input_sha256": {
+    "internal/autostart/windows_native_roundtrip_test.go": "8290370748298c08d16e5edcc7c60e8278c62d607396f787bd8bb23225b9fc9a",
+    "internal/autostart/windows.go": "1332a7bceee2259f0db8c501f854431f5d7f9d8874076d13e15b3e6405ed9e3e",
+    "internal/autostart/autostart.go": "4cbcda2e6fa67fa64e1a4f49f59706662b036c7607b8d9b6269d0480c8657649",
+    "internal/autostart/windows_test.go": "ded4e1af9ac6b8fd11e36b0748b57e7048460144403422d8b1b5c2fd87093d18",
+    "internal/scheduler/scheduler_windows.go": "859a7c1519a4c0877683ebc04230cdb94705b1dbbd5bcfbf17c35a38f5fee8da",
+    "internal/scheduler/task_xml_match.go": "e0b67e407a094958ad2f5fc9944ab1d1362ba7263f5b3ce41dfe8616de1e22c5",
+    "go.mod": "805a7dd76431a24ebd6ce346682e7bc321e4dae0e37488448811bfa624122edd",
+    "go.sum": "61f4a30f006f3bc99b1d2500646d9fd381c3c8d72050ca76dce2f9321c3ecae2",
+    "@WORK@\\functional-route-20261126\\run_wave_commands_v2.py": "74ddf8a3610dc6c8f1bfcda4dbc349833bf334baf0f695999196fe5bd340b5fe",
+    "@WORK@\\cache-continuation-20261124-owner-v3\\guard-custody.py": "56d6ccee190472cbdacd5f0ec5f7636df3487f27ec208e0776c20c12a22b72f2",
+    "@WORK@\\functional-route-20261126\\stage_reviewed_data_20261128_v1.py": "27793a50a717597a8f83d49105653df958d95a93c28be8ae3d0a8f92f5778ced",
+    "@WORK@\\functional-route-20261126\\verify_reviewed_index_20261128_v1.py": "988b0f50a2bd5391e6e568be1292289e3ae88f1c1a82db9c17a4368bd5ffc1bf",
+    "@NATIVE_RELEASE@\\app\\scripts\\universal-hooks\\scripts\\check-git-push-gate.py": "04285948382b6e42c2a1fed826ea98fec3ca5ff98373549361da7ad363f72c7f",
+    "@GO_ROOT@\\bin\\go.exe": "0176dbac02ff27ef54c6bc5b316c7c2a2a89f7c8cf5fd314a0e03d6d2b924113",
+    "@WORK@\\functional-route-20261126\\a660-native-off-staging-payload-20261129-root38-v1.json": "c656a668e30cb0880ea48d90618c7258b96a7bb9e06f708adaf5de173ea7111e",
+    "@GO_ROOT@\\bin\\gofmt.exe": "95368e4aafefa20f962a345ab02f53ffc035ed69349612abbf385b52f4fb25c5"
+  },
+  "native_maps_equal_across_all_five_steps": true,
+  "final_prepare_map_matches_native_maps": true,
+  "native_gofmt_diff": "empty stdout and stderr, exit 0",
+  "final_status": [
+    " M internal/autostart/windows_native_roundtrip_test.go"
+  ],
+  "final_status_capture": {
+    "bytes": 55,
+    "sha256": "7ed9723fdd8794f322afd74bd7298dc0dae15c0bb6c62aba4f4f21ed9669423f"
+  },
+  "base_tree_capture": {
+    "bytes": 41,
+    "sha256": "87aed3137562ee0308caf4c8095654413d0d8fca5df9f59b7f8840008a4162f1"
+  },
+  "native_go_executable_sha256": "0176dbac02ff27ef54c6bc5b316c7c2a2a89f7c8cf5fd314a0e03d6d2b924113",
+  "receiver": {
+    "path": "docs/qualification/install-scheduler-generation-20261123/native-autorun-off-20261129/receive_results.py",
+    "bytes": 17287,
+    "sha256": "cbb5ac81201407bdec3d1a82aa9e1ec99957261340c0d6a142612a4d27ad328a",
+    "accepted_local_result": {
+      "bytes": 8822,
+      "sha256": "6166ffbe6c97fbfd5154dbcab8e3cb8e379bd2f805d80cf78c7fe6d239e5bed6"
+    },
+    "source_tree_note": "The reusable receiver checks HEAD and input maps but does not reconstruct the Git tree. This assembly additionally validates the exact original final-tree capture and three-command amendment bridge."
+  },
+  "review": {
+    "candidate": "Independently reviewed by root and a second reviewer before native execution.",
+    "packet": "Prepared from closed original data by /root/a_next_functional_contract. Root final packet/index review remains required and is not claimed by its author."
+  },
+  "scope_limits": [
+    "This is scoped native backend OFF coverage, not saved-preference or installed Product acceptance.",
+    "No Product action, generation ownership, concurrent writer, or real native failure injection is qualified.",
+    "Source52, 464 historical results, and Settings results are not reclassified.",
+    "No current full #660 + #669 composition or full package-suite acceptance.",
+    "No saved-autorun persistence, installed Product action/logon, concurrent writer, native error injection, or generation-ownership proof."
+  ]
+}

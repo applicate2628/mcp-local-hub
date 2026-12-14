@@ -42,11 +42,10 @@
 //     authoritative backstop that covers the adopted-then-died and wedged-GUI
 //     cases the GUI loop cannot.
 //
-// The original supervisor-recovery branch probes the GUI single-instance owner
-// (guiOwnerAliveFn) only to CHOOSE the recovery method (standalone `supervise`
-// vs the autostart gui task), no longer to SUPPRESS recovery. Independently,
-// the restart-v3 Phase-I branch may classify an expired GUI handoff, but it
-// never changes this supervisor-recovery policy.
+// The GUI probe chooses the recovery method. On Windows, an unknown GUI
+// record alone grants no launch authority: a held GUI singleton or a fully
+// matching enabled autostart Task under current policy must support recovery.
+// A Phase-I lease this tick may still retain is not evidence of another GUI.
 //
 // Mechanism (architect-verified; NOT RestartOnFailure — that is the Win11
 // 24H2 force-kill bug the watchdog was built around, §15 P1-b):
@@ -111,6 +110,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"time"
@@ -153,6 +153,18 @@ func setEnsureAliveOwnerTaskStateForTest(fn func(autostart.Options) (autostart.S
 	previous := ensureAliveOwnerTaskStateFn
 	ensureAliveOwnerTaskStateFn = fn
 	return func() { ensureAliveOwnerTaskStateFn = previous }
+}
+
+// ensureAliveGUIOwnerTaskVerifyFn is a read-only full definition/runtime check;
+// the best-effort Backend.Status result is not positive enabled-task evidence.
+var ensureAliveGUIOwnerTaskVerifyFn = verifyEnsureAliveGUIOwnerTask
+
+func setEnsureAliveGUIOwnerTaskVerifyForTest(fn func(autostart.Options) error) func() {
+	previous := ensureAliveGUIOwnerTaskVerifyFn
+	ensureAliveGUIOwnerTaskVerifyFn = func(_ context.Context, _ windowsCanonicalEntryCommandInput, opts autostart.Options) error {
+		return fn(opts)
+	}
+	return func() { ensureAliveGUIOwnerTaskVerifyFn = previous }
 }
 
 // resolveEnsureAliveOwnerMode reads the additive intent-owned mode. Missing
@@ -1689,6 +1701,49 @@ func probeGUIServingWithinTimeout(port int) bool {
 	return resp.StatusCode == http.StatusOK
 }
 
+// admitEnsureAliveStandaloneRelaunch keeps manual GUI recovery independent of
+// logon policy. Unknown state needs separate positive evidence on Windows.
+func admitEnsureAliveStandaloneRelaunch(ctx context.Context, input windowsCanonicalEntryCommandInput, stateDir string, guiState guiOwnerProbeState, allowGUIHolderProbe bool) (string, error) {
+	a := api.NewAPI()
+	if guiState == guiOwnerStateAlive {
+		return "live_gui", a.AdmitGUIAutomaticStart(standaloneRelaunchFn)
+	}
+	if runtime.GOOS != "windows" {
+		return "undetermined_gui", a.AdmitGUIAutomaticStart(standaloneRelaunchFn)
+	}
+
+	var lockErr error
+	if allowGUIHolderProbe {
+		unheld, err := guiOwnerLockUnheldProbeFn()
+		lockErr = err
+		if err == nil && !unheld {
+			return "held_gui_singleton", a.AdmitGUIAutomaticStart(standaloneRelaunchFn)
+		}
+	}
+	// A free/unknown singleton, or our own potentially retained Phase-I lease,
+	// does not identify a GUI owner. Only verified autorun authority remains.
+	authority := "unverified"
+	err := a.AdmitGUIAutomaticStartForAutorun(func() error {
+		opts := autostart.Options{OwnerMode: autostart.OwnerModeGUI}
+		intent, err := api.ReadSupervisorIntent(filepath.Join(stateDir, "supervisor-intent.json"))
+		if err != nil && !errors.Is(err, os.ErrNotExist) {
+			return fmt.Errorf("read GUI autostart intent: %w", err)
+		}
+		if err == nil {
+			if intent.EffectiveOwnerMode() != api.OwnerModeGUI {
+				return errors.New("GUI autostart owner mode changed before final admission")
+			}
+			opts.StrictMode = intent.StrictMode
+		}
+		if err := ensureAliveGUIOwnerTaskVerifyFn(ctx, input, opts); err != nil {
+			return errors.Join(lockErr, fmt.Errorf("verify GUI autostart authority: %w", err))
+		}
+		authority = "verified_autorun_task"
+		return standaloneRelaunchFn()
+	})
+	return authority, err
+}
+
 // runEnsureAlive is the body of `mcphub supervise --ensure-alive`. It is the
 // testable entrypoint: the cobra wrapper resolves the real state dir via
 // stateDirFunc() and passes it here. The unit test passes a temp dir directly
@@ -1703,10 +1758,10 @@ func probeGUIServingWithinTimeout(port int) bool {
 // supervisor-events.log (Task Scheduler discards stdout). Returns nil on EVERY
 // branch — this is a best-effort recovery tick (exit 0), not a gate.
 func runEnsureAlive(stateDir string, out io.Writer) error {
-	return runEnsureAliveContext(context.Background(), stateDir, out)
+	return runEnsureAliveContext(context.Background(), stateDir, out, windowsCanonicalEntryCommandInput{})
 }
 
-func runEnsureAliveContext(ctx context.Context, stateDir string, out io.Writer) error {
+func runEnsureAliveContext(ctx context.Context, stateDir string, out io.Writer, input windowsCanonicalEntryCommandInput) error {
 	fence, acquired, fenceErr := api.TryAcquireUpgradeFence(ctx, stateDir)
 	if fenceErr != nil {
 		fmt.Fprintf(out, "ensure-alive: liveness-upgrade-fence-unverifiable; no action: %v\n", fenceErr)
@@ -1845,18 +1900,10 @@ func runEnsureAliveContext(ctx context.Context, stateDir string, out io.Writer) 
 		return nil
 	}
 
-	// Supervisor is down. Distinguish the topologies and recover
-	// appropriately (§5 permanent fix PART 2 — the dead-supervisor-under-
-	// live-GUI case is no longer a suppressed deadlock):
-	//   - live GUI owner present, OR owner state undeterminable → the
-	//     supervisor CHILD died but the GUI owner may still be fine (or we
-	//     cannot prove otherwise). Recover the supervisor DIRECTLY via a
-	//     detached standalone `mcphub supervise` spawn — never the
-	//     GUI-owner-killing autostart relaunch, since P1-1's ambiguous-read
-	//     case applies here identically to the headless-fleet branch above.
-	//   - confirmed no live GUI owner → genuine OWNER death. Re-fire the
-	//     autostart GUI task to re-establish BOTH the GUI owner and its
-	//     supervisor.
+	// A live GUI can recover its supervisor child directly. Unknown GUI state
+	// must first establish a held singleton or verified autorun authority;
+	// it never permits the potentially GUI-killing Task relaunch. Confirmed
+	// owner death retains the canonical owner-task recovery path.
 	guiState, guiPID, _ := guiOwnerAliveFn()
 	// Round 4 review fix: the Unknown-confirmation window requires an
 	// UNINTERRUPTED run of Unknown observations (see
@@ -1885,9 +1932,10 @@ func runEnsureAliveContext(ctx context.Context, stateDir string, out io.Writer) 
 		// task's StopExisting policy. A direct standalone `mcphub
 		// supervise` spawn takes the singleton flock (idempotent against a
 		// racing duplicate) and the GUI's poller reconnects to it via IPC.
-		if relaunchErr := api.NewAPI().AdmitGUIAutomaticStart(standaloneRelaunchFn); relaunchErr != nil {
+		authority, relaunchErr := admitEnsureAliveStandaloneRelaunch(ctx, input, stateDir, guiState, allowGUIOwnerRelaunch)
+		if relaunchErr != nil {
 			status := "FAILED (will retry next tick)"
-			message := "supervisor down under a live-or-undeterminable GUI owner; the GUI-independent standalone supervisor relaunch failed; will retry next tick"
+			message := "supervisor down; standalone recovery admission or launch failed; will retry next tick"
 			var admission *api.GUIAutomaticStartError
 			if errors.As(relaunchErr, &admission) && admission.Admitted {
 				status = "ADMITTED; settings release unconfirmed"
@@ -1901,18 +1949,18 @@ func runEnsureAliveContext(ctx context.Context, stateDir string, out io.Writer) 
 			emitLivenessEvent(stateDir, api.SupervisorEventSeverityWarn,
 				"liveness-standalone-relaunch-failed",
 				message,
-				map[string]any{"gui_owner_pid": guiPID, "gui_owner_state_unknown": unknown, "error": relaunchErr.Error()})
+				map[string]any{"gui_owner_pid": guiPID, "gui_owner_state_unknown": unknown, "recovery_authority": authority, "error": relaunchErr.Error()})
 			return nil
 		}
 		if unknown {
-			fmt.Fprintf(out, "ensure-alive: supervisor down and GUI owner state undeterminable (pidport malformed/unresolvable); relaunched a detached standalone supervisor (GUI-independent recovery, will not risk killing a possibly-live GUI)\n")
+			fmt.Fprintf(out, "ensure-alive: supervisor down and GUI owner state undeterminable; relaunched a detached standalone supervisor with %s authority (GUI-independent recovery)\n", authority)
 		} else {
 			fmt.Fprintf(out, "ensure-alive: supervisor down under a live GUI owner (pid=%d); relaunched a detached standalone supervisor (GUI-independent recovery)\n", guiPID)
 		}
 		emitLivenessEvent(stateDir, api.SupervisorEventSeverityInfo,
 			"liveness-relaunched-supervisor-under-gui",
-			"supervisor down while a live-or-undeterminable GUI owner held the single-instance lock; spawned a detached standalone supervisor to recover it without disturbing the GUI",
-			map[string]any{"gui_owner_pid": guiPID, "gui_owner_state_unknown": unknown})
+			"supervisor down; spawned a detached standalone supervisor through the recorded recovery authority without disturbing the GUI",
+			map[string]any{"gui_owner_pid": guiPID, "gui_owner_state_unknown": unknown, "recovery_authority": authority})
 		return nil
 	}
 
@@ -1965,7 +2013,7 @@ func runEnsureAliveContext(ctx context.Context, stateDir string, out io.Writer) 
 // `test_state_path_env` build-tag gate), so calling it directly here would
 // resolve a DIFFERENT dir than the supervisor's actual lock under any
 // override — the lone divergence this fix removes.
-func runEnsureAliveFromState(ctx context.Context) error {
+func runEnsureAliveFromState(ctx context.Context, input windowsCanonicalEntryCommandInput) error {
 	stateDir, err := stateDirFunc()
 	if err != nil {
 		// Cannot resolve the state dir → cannot probe. Fail closed (no
@@ -1977,5 +2025,5 @@ func runEnsureAliveFromState(ctx context.Context) error {
 		fmt.Fprintf(os.Stderr, "ensure-alive: resolve state dir failed; no action: %v\n", err)
 		return nil
 	}
-	return runEnsureAliveContext(ctx, stateDir, os.Stdout)
+	return runEnsureAliveContext(ctx, stateDir, os.Stdout, input)
 }

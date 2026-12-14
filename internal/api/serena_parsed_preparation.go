@@ -28,7 +28,16 @@ type PreparedSerenaParsedInstall struct {
 // reaps the supervisor or acquires its exclusion lock. The final workspace set
 // may be re-read later; acquiring that exact consumer invocation performs only
 // observation and validation, never package installation or qualification.
-func (a *API) PrepareSerenaParsedInstall(ctx context.Context, m *config.ServerManifest, opts InstallParsedManifestOpts) (*PreparedSerenaParsedInstall, error) {
+func (a *API) PrepareSerenaParsedInstall(ctx context.Context, m *config.ServerManifest, opts InstallParsedManifestOpts) (prepared *PreparedSerenaParsedInstall, retErr error) {
+	operationContext, release, err := a.integrationStateOperation(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { retErr = errors.Join(retErr, release()) }()
+	return a.prepareSerenaParsedInstall(operationContext, m, opts)
+}
+
+func (a *API) prepareSerenaParsedInstall(ctx context.Context, m *config.ServerManifest, opts InstallParsedManifestOpts) (*PreparedSerenaParsedInstall, error) {
 	if ctx == nil {
 		return nil, errors.New("SERENA_PARSED_PREPARATION_CONTEXT_INVALID")
 	}
@@ -54,14 +63,25 @@ func (a *API) PrepareSerenaParsedInstall(ctx context.Context, m *config.ServerMa
 	if w == nil {
 		w = io.Discard
 	}
-	live := filterExistingWorkspaceRows(m.Name, opts.Workspaces, w)
+	operation, err := integrationStateOperationFromContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+	live, err := filterExistingWorkspaceRowsForOperation(operation, m.Name, opts.Workspaces, w)
+	if err != nil {
+		return nil, err
+	}
 	if len(live) == 0 {
 		return nil, nil
 	}
-	if err := Preflight(m, ""); err != nil {
+	scope := scopeForPreflight("")
+	scope.integration = operation
+	if err := preflightWithScope(m, scope); err != nil {
 		return nil, fmt.Errorf("preflight: %w", err)
 	}
-	plan, err := BuildPlanWithOpts(m, a.installBuildPlanOpts(InstallOpts{ClientsInclude: opts.ClientsInclude, IncludeAllClients: opts.IncludeAllClients}))
+	planOpts := a.installBuildPlanOpts(InstallOpts{ClientsInclude: opts.ClientsInclude, IncludeAllClients: opts.IncludeAllClients})
+	planOpts.integration = operation
+	plan, err := BuildPlanWithOpts(m, planOpts)
 	if err != nil {
 		return nil, err
 	}
@@ -117,6 +137,11 @@ func (prepared *PreparedSerenaParsedInstall) WithConsumerInvocation(ctx context.
 	}
 	work, cancel := context.WithDeadline(ctx, prepared.request.WorkDeadline)
 	defer cancel()
+	work, release, err := prepared.api.integrationStateOperation(work)
+	if err != nil {
+		return err, nil
+	}
+	defer func() { cleanupErr = errors.Join(cleanupErr, release()) }()
 	invocation, err := prepared.acquireConsumerInvocation(work, workspaces, bypass)
 	if err != nil {
 		return err, nil
@@ -144,7 +169,14 @@ func (prepared *PreparedSerenaParsedInstall) acquireConsumerInvocation(work cont
 	if workspaces == nil {
 		return nil, errors.New("SERENA_PARSED_PREPARATION_SOURCE_MISSING")
 	}
-	live := filterExistingWorkspaceRows(prepared.manifest.Name, workspaces, io.Discard)
+	operation, err := integrationStateOperationFromContext(work)
+	if err != nil {
+		return nil, err
+	}
+	live, err := filterExistingWorkspaceRowsForOperation(operation, prepared.manifest.Name, workspaces, io.Discard)
+	if err != nil {
+		return nil, err
+	}
 	if len(live) == 0 {
 		return nil, nil
 	}
@@ -166,7 +198,7 @@ func (prepared *PreparedSerenaParsedInstall) acquireConsumerInvocation(work cont
 	if bypass.lk != nil {
 		runtimeProduct = &bypass
 	}
-	image, err := resolveInstallRuntimeProduct(runtimeProduct)
+	image, err := resolveInstallRuntimeProductForOperation(runtimeProduct, operation)
 	if err != nil {
 		return nil, err
 	}

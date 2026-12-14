@@ -70,11 +70,14 @@ export async function putMembership(
 
 // --- weekly-schedule envelopes (memo D8) ----------------------------------
 
-/** 200 success — schedule swap committed cleanly; no rollback work. */
+/** 200 success — schedule swap committed; settlement warnings never undo it. */
 export type WeeklyScheduleSuccess = {
   updated: true;
   schedule: string;
   restore_status: "n/a";
+  warning?: "lock_release_unconfirmed" | "installed_entry_settlement_unconfirmed"
+    | "lock_and_installed_entry_settlement_unconfirmed";
+  manual_recovery?: string;
 };
 
 /** 400 parse error — never crossed the destructive boundary. */

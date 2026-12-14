@@ -1,10 +1,12 @@
 package api
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"mcp-local-hub/internal/clients"
@@ -213,6 +215,160 @@ func TestLSPRouterURLUsesIPv4Loopback(t *testing.T) {
 	got := LSPRouterURL(7777, "go")
 	if got != "http://127.0.0.1:7777/lsp/go/mcp" {
 		t.Fatalf("LSPRouterURL = %q, want IPv4 loopback URL", got)
+	}
+}
+
+func TestLSPRouterPlan_EntryDisabledIntent(t *testing.T) {
+	const targetURL = "http://127.0.0.1:7777/lsp/go/mcp"
+	const previousURL = "http://127.0.0.1:7778/lsp/go/mcp"
+	const entryName = "mcp-language-server-go"
+	const legacyName = "mcp-language-server-go-abcd"
+	cases := []struct {
+		name, currentURL, forceClient string
+		disabled, legacy              bool
+		wantAdd, wantRemove           bool
+	}{
+		{name: "disabled same endpoint", currentURL: targetURL, disabled: true},
+		{name: "disabled changed endpoint", currentURL: previousURL, disabled: true},
+		{name: "disabled retains legacy route", currentURL: targetURL, disabled: true, legacy: true},
+		{name: "other explicit client preserves disabled", currentURL: targetURL, disabled: true, forceClient: "claude-code"},
+		{name: "absent entry", wantAdd: true},
+		{name: "enabled same endpoint", currentURL: targetURL},
+		{name: "enabled changed endpoint", currentURL: previousURL, wantAdd: true},
+		{name: "enabled removes legacy route", currentURL: targetURL, legacy: true, wantRemove: true},
+		{name: "named explicit enable same endpoint", currentURL: targetURL, disabled: true, forceClient: "codex-cli", wantAdd: true},
+		{name: "named explicit enable changed endpoint", currentURL: previousURL, disabled: true, forceClient: "codex-cli", wantAdd: true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			seedLSPRouterManifest(t, []string{"go"})
+			home := hermeticHome(t)
+			t.Cleanup(SetDaemonStateRootForTest(filepath.Join(home, "state")))
+			restoreRegistry := overrideLSPRouterRegistry(t)
+			t.Cleanup(restoreRegistry)
+			adapter, err := clients.NewCodexCLI()
+			if err != nil {
+				t.Fatal(err)
+			}
+			configPath := adapter.ConfigPath()
+			relative, err := filepath.Rel(home, configPath)
+			if err != nil || !filepath.IsLocal(relative) {
+				t.Fatalf("Codex config escaped the owned test home: %q (%v)", configPath, err)
+			}
+			if err := os.MkdirAll(filepath.Dir(configPath), 0o700); err != nil {
+				t.Fatal(err)
+			}
+			body := "model = \"fixture-model\"\n"
+			if tc.currentURL != "" {
+				body += fmt.Sprintf("\n[mcp_servers.%s]\nurl = %q\nenabled = %t\n", entryName, tc.currentURL, !tc.disabled)
+			}
+			if tc.legacy {
+				body += fmt.Sprintf("\n[mcp_servers.%s]\nurl = \"http://localhost:9200/mcp\"\n", legacyName)
+				reg := NewRegistry(testRegistryPathOverride)
+				if err := reg.PutLSP(WorkspaceEntry{
+					WorkspaceKey: "abcd1234", WorkspacePath: filepath.Join(home, "project"),
+					Language: "go", Backend: "gopls-mcp", Port: 9200,
+					TaskName:      "mcp-local-hub-lsp-abcd1234-go",
+					ClientEntries: map[string]string{"codex-cli": legacyName},
+				}); err != nil {
+					t.Fatal(err)
+				}
+				if err := reg.Save(); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if err := os.WriteFile(configPath, []byte(body), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			snapshot := func() (os.FileInfo, []byte, []string) {
+				t.Helper()
+				info, err := os.Lstat(configPath)
+				if err != nil || !info.Mode().IsRegular() {
+					t.Fatalf("owned config is not a regular file: %v", err)
+				}
+				raw, err := os.ReadFile(configPath)
+				if err != nil {
+					t.Fatal(err)
+				}
+				members, err := os.ReadDir(filepath.Dir(configPath))
+				if err != nil {
+					t.Fatal(err)
+				}
+				names := make([]string, len(members))
+				for i, member := range members {
+					names[i] = member.Name()
+				}
+				return info, raw, names
+			}
+			beforeInfo, beforeBytes, beforeNames := snapshot()
+			a := NewAPI()
+			plan, err := a.PlanLSPRouterClientEntries(LSPClientRouterOpts{
+				GUIPort: 7777, Languages: []string{"go"},
+				Clients: map[string]clients.Client{"codex-cli": adapter}, ForceClientName: tc.forceClient,
+			})
+			if err != nil || plan == nil || len(plan.CaptureFailures) != 0 {
+				t.Fatalf("Plan: plan=%+v err=%v", plan, err)
+			}
+			afterInfo, afterBytes, afterNames := snapshot()
+			if !os.SameFile(beforeInfo, afterInfo) || !beforeInfo.ModTime().Equal(afterInfo.ModTime()) ||
+				!bytes.Equal(beforeBytes, afterBytes) || !slices.Equal(beforeNames, afterNames) {
+				t.Fatal("planning changed the config identity, bytes, timestamp or backup namespace")
+			}
+			wantOperations := 0
+			if tc.wantAdd {
+				wantOperations++
+			}
+			if tc.wantRemove {
+				wantOperations++
+			}
+			if len(plan.Operations) != wantOperations {
+				t.Fatalf("planned operations = %+v, want %d without automatically enabling disabled entries", plan.Operations, wantOperations)
+			}
+			for _, operation := range plan.Operations {
+				switch operation.Operation {
+				case "add":
+					if !tc.wantAdd || operation.EntryName != entryName || operation.IntendedState.Disabled ||
+						operation.IntendedState.URL != targetURL {
+						t.Fatalf("unexpected canonical operation: %+v", operation)
+					}
+				case "remove":
+					if !tc.wantRemove || operation.EntryName != legacyName {
+						t.Fatalf("unexpected legacy operation: %+v", operation)
+					}
+				default:
+					t.Fatalf("unexpected operation: %+v", operation)
+				}
+			}
+			if tc.forceClient == "codex-cli" {
+				// The explicit-enable planner contract remains distinct from
+				// this automatic reconciliation and its adapter settlement.
+				return
+			}
+			report, err := a.ApplyLSPRouterClientPlan(plan, LSPRouterApplyCallbacks{})
+			if err != nil || report == nil || len(report.Failed) != 0 {
+				t.Fatalf("Apply: report=%+v err=%v", report, err)
+			}
+			entry, err := adapter.GetEntry(entryName)
+			wantURL := tc.currentURL
+			if tc.wantAdd {
+				wantURL = targetURL
+			}
+			if err != nil || entry == nil || entry.URL != wantURL || entry.Disabled != tc.disabled {
+				t.Fatalf("canonical readback=%+v err=%v, want URL=%q disabled=%v", entry, err, wantURL, tc.disabled)
+			}
+			if wantOperations == 0 {
+				_, afterBytes, afterNames = snapshot()
+				if !bytes.Equal(beforeBytes, afterBytes) || !slices.Equal(beforeNames, afterNames) {
+					t.Fatal("empty automatic plan changed the config or backup namespace")
+				}
+			}
+			if tc.legacy {
+				legacy, err := adapter.GetEntry(legacyName)
+				if err != nil || (legacy == nil) != tc.wantRemove {
+					t.Fatalf("legacy readback=%+v err=%v, want removed=%v", legacy, err, tc.wantRemove)
+				}
+			}
+		})
 	}
 }
 

@@ -18,16 +18,17 @@ import (
 	"mcp-local-hub/internal/api/apitest"
 	"mcp-local-hub/internal/binaryadmission"
 	"mcp-local-hub/internal/gui"
+	"mcp-local-hub/internal/process"
 )
 
 // This regression receives the actual Product and native supervisor generation.
 // Only the GUI boundary is headless: it proves continuation to GUI start, not a
 // running GUI, its health endpoint, or Windows Task Scheduler integration.
 func TestCanonicalGUIRuntimeRecoveryNativeIndependentReplay(t *testing.T) {
-	fixture := loadWindowsCanonicalEntryFixture(t, "MCPHUB_CANONICAL_ENTRY_FIXTURE_REQUIRED")
-	requireCanonicalGUIReplayStateIsolation(t, fixture.Targets.ProductPath)
-	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	deadline, _ := t.Deadline()
+	ctx, cancel := canonicalNativeWorkContext(t.Context(), deadline, 90*time.Second)
 	defer cancel()
+	fixture := loadWindowsCanonicalNativeEntryFixture(t, ctx, "MCPHUB_CANONICAL_ENTRY_FIXTURE_REQUIRED")
 
 	root := apitest.HardenedTempDir(t)
 	home := apitest.HardenedDir(t, filepath.Join(root, "home"))
@@ -47,55 +48,37 @@ func TestCanonicalGUIRuntimeRecoveryNativeIndependentReplay(t *testing.T) {
 		t.Fatal("native replay requires an isolated supervisor pipe")
 	}
 
-	targets, err := binaryadmission.CanonicalEntryTargetsV1(filepath.Join(root, "product", "mcphub.exe"))
-	if err != nil {
-		t.Fatal(err)
+	entry := filepath.Join(apitest.HardenedDir(t, filepath.Join(root, "product")), binaryadmission.WindowsCanonicalEntryRelativePathV1)
+	priorKind := "identical"
+	if fixture.current != nil {
+		// A changed identity produces a real current transaction journal.
+		// The same promoted Product bytes remain the held prior runtime.
+		priorKind = "different-identity"
 	}
-	apitest.HardenedDir(t, filepath.Dir(targets.CanonicalEntryPath))
-	apitest.HardenedDir(t, filepath.Dir(targets.ProductPath))
-	for _, pair := range [][2]string{
-		{fixture.Targets.CanonicalEntryPath, targets.CanonicalEntryPath},
-		{fixture.Targets.ProductPath, targets.ProductPath},
-		{fixture.Targets.IdentityPath, targets.IdentityPath},
-	} {
-		body, err := os.ReadFile(pair[0])
-		if err != nil {
-			t.Fatal(err)
+	txn, _ := newStagedQualifiedUpgradeTxn(t, ctx, fixture, apitest.HardenedDir(t, filepath.Join(root, "transaction-state")), entry, priorKind)
+	var original *binaryadmission.WindowsCanonicalEntryPriorRuntimeV1
+	var closePrior func() error
+	var err error
+	if txn.Opts.EntryBundle != nil {
+		if err := txn.Prepare(); err != nil {
+			t.Fatal("prepare native current replay transaction", err)
 		}
-		if err := os.WriteFile(pair[1], body, 0o600); err != nil {
-			t.Fatal(err)
+		prior := txn.Opts.EntryBundle.prior
+		original, err = prior.RuntimeProduct(ctx)
+		closePrior = prior.Close
+	} else {
+		prior, priorErr := txn.Opts.EntrySet.acquirePrior(ctx)
+		if priorErr != nil || prior == nil {
+			t.Fatalf("acquire native replay prior: %v", priorErr)
 		}
+		original, err = prior.RuntimeProduct(ctx)
+		closePrior = prior.Close
 	}
-	// Staging acquires the existing complete set as a native original prior.
-	// The borrowed runtime remains backed by those handles throughout replay.
-	stage, err := fixture.Original.Stage(ctx, targets.CanonicalEntryPath)
-	if stage != nil {
-		t.Cleanup(func() {
-			if err := stage.Close(); err != nil {
-				t.Error(err)
-			}
-		})
-	}
-	if err != nil || stage == nil {
-		t.Fatalf("stage native replay fixture: %v", err)
-	}
-	prior, err := stage.AcquireOriginalPriorSet(ctx)
-	if prior != nil {
-		t.Cleanup(func() {
-			if err := prior.Close(); err != nil {
-				t.Error(err)
-			}
-		})
-	}
-	if err != nil || prior == nil {
-		t.Fatalf("acquire native replay prior: %v", err)
-	}
-	original, err := prior.RuntimeProduct(ctx)
 	if err != nil || original == nil {
 		t.Fatalf("receive native replay Product: %v", err)
 	}
 	artifact := original.Artifact()
-	if !samePath(artifact.Path, targets.ProductPath) || artifact.SHA256 != fixture.Input.ProductSHA256 {
+	if !samePath(artifact.Path, txn.Opts.ProductPath) || artifact.SHA256 != fixture.Input.ProductSHA256 {
 		t.Fatal("native prior runtime differs from the qualified Product")
 	}
 
@@ -110,7 +93,7 @@ func TestCanonicalGUIRuntimeRecoveryNativeIndependentReplay(t *testing.T) {
 	// A real stopped descriptor makes production fleet observation meaningful
 	// without starting a backend. The built-in startup seeder observes the same
 	// Product/port and retains this durable stop before its first reconcile.
-	daemon := api.BuildBuiltinRouteDaemon(targets.ProductPath, port)
+	daemon := api.BuildBuiltinRouteDaemon(txn.Opts.ProductPath, port)
 	if err := api.WriteStateFileAtomic(api.SettingsPath(), map[string]string{
 		api.GUIRunDesiredKey:                api.GUIRunRunning,
 		api.MCPFrontPortSettingKey:          strconv.Itoa(port),
@@ -128,12 +111,12 @@ func TestCanonicalGUIRuntimeRecoveryNativeIndependentReplay(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	deps := buildV5UpgradeDeps(targets.ProductPath, stateDir)
+	deps := buildV5UpgradeDeps(txn.Opts.ProductPath, stateDir)
 	deps.originalRuntime, deps.originalContext = original, ctx
-	expected := supervisorExpectation(stateDir, targets.ProductPath, artifact.SHA256)
+	expected := supervisorExpectation(stateDir, txn.Opts.ProductPath, artifact.SHA256)
 	start := func() (*ownedSupervisorLaunch, SupervisorControlBinding) {
 		t.Helper()
-		launch, err := deps.StartSupervisor(targets.ProductPath)
+		launch, err := deps.StartSupervisor(txn.Opts.ProductPath)
 		retainCanonicalGUIReplayCleanup(t, launch)
 		if err != nil || launch == nil {
 			t.Fatalf("start native replay supervisor: %v", err)
@@ -146,7 +129,7 @@ func TestCanonicalGUIRuntimeRecoveryNativeIndependentReplay(t *testing.T) {
 		if err != nil || binding.proof == nil {
 			t.Fatalf("bind native replay supervisor: %v", err)
 		}
-		if err := deps.WaitSupervisorReady(ctx, defaultSupervisorLockReleaseTimeout, targets.ProductPath, UpgradeCandidateV1{SHA256: artifact.SHA256}); err != nil {
+		if err := deps.WaitSupervisorReady(ctx, defaultSupervisorLockReleaseTimeout, txn.Opts.ProductPath, UpgradeCandidateV1{SHA256: artifact.SHA256}); err != nil {
 			t.Fatalf("native replay supervisor readiness: %v", err)
 		}
 		return owned, binding
@@ -155,7 +138,7 @@ func TestCanonicalGUIRuntimeRecoveryNativeIndependentReplay(t *testing.T) {
 	// retain a separately created independent generation solely for test cleanup.
 	first, firstBinding := start()
 	firstOwner := firstBinding.proof.owner
-	if err := abortStartedSupervisor(first); err != nil {
+	if err := abortCanonicalNativeFixtureSupervisor(t, first); err != nil {
 		t.Fatalf("settle earlier test-owned generation: %v", err)
 	}
 	creator, binding := start()
@@ -175,7 +158,7 @@ func TestCanonicalGUIRuntimeRecoveryNativeIndependentReplay(t *testing.T) {
 		if err == nil || !strings.Contains(err.Error(), "original supervisor runtime path/SHA-256 mismatch") {
 			t.Fatalf("creator accepted a different Product digest: %v", err)
 		}
-		ready, err := deps.probeUpgradeReadyOnce(ctx, targets.ProductPath, UpgradeCandidateV1{SHA256: wrong.ProductSHA256})
+		ready, err := deps.probeUpgradeReadyOnce(ctx, txn.Opts.ProductPath, UpgradeCandidateV1{SHA256: wrong.ProductSHA256}, false)
 		if ready || err == nil || !strings.Contains(err.Error(), "original supervisor runtime path/SHA-256 mismatch") {
 			t.Fatalf("prior runtime confirmed a successor digest at the same path: ready=%t err=%v", ready, err)
 		}
@@ -190,18 +173,13 @@ func TestCanonicalGUIRuntimeRecoveryNativeIndependentReplay(t *testing.T) {
 			t.Fatal(err)
 		}
 		changed.StartedAt = started.Add(time.Second).Format(time.RFC3339Nano)
-		if _, err := observeOriginalSupervisorRuntime(ctx, targets.ProductPath, artifact.SHA256, changed, original); err == nil || !strings.Contains(err.Error(), "verify original supervisor generation") {
+		if _, err := observeOriginalSupervisorRuntime(ctx, txn.Opts.ProductPath, artifact.SHA256, changed, original); err == nil || !strings.Contains(err.Error(), "verify original supervisor generation") {
 			t.Fatalf("original runtime accepted a different process generation: %v", err)
 		}
 	})
 	journal := windowsProductRecoveryJournalV3{
-		Mode:    WindowsProductPairModeUpgrade,
-		Product: windowsProductRecoveryArtifactV3{Target: targets.ProductPath, PriorPresent: true, PriorSHA256: artifact.SHA256},
-		EntrySet: &windowsCanonicalEntrySetJournalV1{
-			CanonicalEntry: windowsProductRecoveryArtifactV3{Target: targets.CanonicalEntryPath, PriorPresent: true, PriorSHA256: fixture.Input.CanonicalEntrySHA256},
-			Identity:       windowsProductRecoveryArtifactV3{Target: targets.IdentityPath, PriorPresent: true, PriorSHA256: fixture.Input.IdentitySHA256},
-			PriorRuntime:   &windowsCanonicalEntryRuntimePreimageV1{Path: targets.ProductPath, Present: true, SHA256: artifact.SHA256},
-		},
+		Mode:             WindowsProductPairModeUpgrade,
+		Product:          windowsProductRecoveryArtifactV3{Target: txn.Opts.ProductPath, PriorPresent: true, PriorSHA256: artifact.SHA256},
 		LegacyWindowless: windowsProductRecoveryLegacyWindowlessV3{Target: filepath.Join(root, "product", "mcphub-windowless.exe")},
 		Receipts: windowsProductRecoveryReceiptsV3{
 			V3: windowsProductPairRecoveryReceipt{Path: filepath.Join(stateDir, UpgradeReceiptSchemaV3+".json")},
@@ -215,6 +193,15 @@ func TestCanonicalGUIRuntimeRecoveryNativeIndependentReplay(t *testing.T) {
 			Ports: []windowsProductPortSettlementV1{{TaskName: daemon.TaskName, Port: port, PreState: windowsProductPortUnbound}},
 		},
 	}
+	if txn.Opts.EntryBundle != nil {
+		journal.EntryBundle = txn.prepared.journal.EntryBundle
+	} else {
+		journal.EntrySet = &windowsCanonicalEntrySetJournalV1{
+			CanonicalEntry: windowsProductRecoveryArtifactV3{Target: txn.Opts.CanonicalEntryPath, PriorPresent: true, PriorSHA256: fixture.Input.CanonicalEntrySHA256},
+			Identity:       windowsProductRecoveryArtifactV3{Target: txn.Opts.IdentityPath, PriorPresent: true, PriorSHA256: fixture.Input.IdentitySHA256},
+			PriorRuntime:   &windowsCanonicalEntryRuntimePreimageV1{Path: txn.Opts.ProductPath, Present: true, SHA256: artifact.SHA256},
+		}
+	}
 	recorded := *journal.PreSettlement.Supervisor.Generation
 	guiPath := filepath.Join(apitest.HardenedDir(t, filepath.Join(root, "headless-gui")), "gui.pidport")
 	for _, failGUIStart := range []bool{true, false} {
@@ -223,7 +210,7 @@ func TestCanonicalGUIRuntimeRecoveryNativeIndependentReplay(t *testing.T) {
 			name = "failed-headless-start-preserves-generation"
 		}
 		t.Run(name, func(t *testing.T) {
-			ops, err := buildGUIOwnedPriorRecoveryOps(ctx, stateDir, targets.ProductPath, journal, nil, nil, original)
+			ops, err := buildGUIOwnedPriorRecoveryOps(ctx, stateDir, txn.Opts.ProductPath, journal, nil, nil, original)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -329,7 +316,7 @@ func TestCanonicalGUIRuntimeRecoveryNativeIndependentReplay(t *testing.T) {
 	}
 	t.Run("cleanup-uses-current-operation-context", func(t *testing.T) {
 		cancel()
-		cleanupCtx, cleanupCancel := context.WithTimeout(context.Background(), 60*time.Second)
+		cleanupCtx, cleanupCancel := canonicalNativeCleanupContext(ctx, deadline, defaultSupervisorLockReleaseTimeout)
 		defer cleanupCancel()
 		if err := creator.Abort(cleanupCtx); err != nil {
 			t.Fatalf("original creator cleanup reused the cancelled launch context: %v", err)
@@ -337,30 +324,38 @@ func TestCanonicalGUIRuntimeRecoveryNativeIndependentReplay(t *testing.T) {
 	})
 	// Release the native prior only after its test-owned process is settled.
 	// Its historical Artifact data must never remain sufficient for readiness.
-	if err := abortStartedSupervisor(creator); err != nil {
+	if err := abortCanonicalNativeFixtureSupervisor(t, creator); err != nil {
 		t.Fatalf("settle native creator before closing original admission: %v", err)
 	}
-	if err := prior.Close(); err != nil {
+	if err := closePrior(); err != nil {
 		t.Fatal(err)
 	}
 	t.Run("closed-original-refuses-runtime-proof", func(t *testing.T) {
-		proofCtx, proofCancel := context.WithTimeout(context.Background(), 5*time.Second)
+		proofCtx, proofCancel := canonicalNativeCleanupContext(ctx, deadline, 5*time.Second)
 		defer proofCancel()
-		_, err := deps.validateUpgradeSupervisorIdentity(proofCtx, targets.ProductPath, UpgradeCandidateV1{SHA256: artifact.SHA256}, owner)
-		if err == nil || !strings.Contains(err.Error(), "validate original supervisor runtime") || !strings.Contains(err.Error(), "closed") {
-			t.Fatalf("closed original retained runtime authority: %v", err)
+		peer, err := deps.validateUpgradeSupervisorIdentity(proofCtx, txn.Opts.ProductPath, UpgradeCandidateV1{SHA256: artifact.SHA256}, owner)
+		// The owning runtime layer supplies the cause. Refusal must occur at
+		// original validation, before any supervisor generation can be held.
+		if err == nil || !strings.Contains(err.Error(), "validate original supervisor runtime") || peer != (api.SupervisorProcessIdentityV1{}) {
+			t.Fatalf("closed original did not refuse its native runtime proof: peer=%+v error=%v", peer, err)
 		}
 	})
 }
 
-func requireCanonicalGUIReplayStateIsolation(t *testing.T, productPath string) {
+func requireCanonicalGUIReplayStateIsolation(t *testing.T, ctx context.Context, productPath string) {
 	t.Helper()
 	if os.Getenv("MCPHUB_CANONICAL_FIXTURE_TEST_PRODUCT") != "1" {
 		t.Fatal("native replay requires the explicitly qualified state-isolated test Product")
 	}
+	if err := ctx.Err(); err != nil {
+		t.Fatalf("canonical fixture build-tag admission: %v", err)
+	}
 	info, err := buildinfo.ReadFile(productPath)
 	if err != nil {
 		t.Fatalf("read Product build settings before native launch: %v", err)
+	}
+	if err := ctx.Err(); err != nil {
+		t.Fatalf("canonical fixture build-tag receiving: %v", err)
 	}
 	for _, setting := range info.Settings {
 		if setting.Key != "-tags" {
@@ -381,8 +376,73 @@ func retainCanonicalGUIReplayCleanup(t *testing.T, launch SupervisorLaunch) {
 		return
 	}
 	t.Cleanup(func() {
-		if err := abortStartedSupervisor(launch); err != nil {
+		if err := abortCanonicalNativeFixtureSupervisor(t, launch); err != nil {
 			t.Errorf("settle test-created native replay supervisor: %v", err)
 		}
 	})
+}
+
+// The package alarm runs in a separate goroutine and cannot run this fixture's
+// cleanup for it. Leave the real Abort interval, then the retained-owner allowance
+// for file/control receiving. A disabled package alarm still keeps each local cap.
+func canonicalNativePhaseDeadline(packageEnd time.Time, limit, reserve time.Duration) time.Time {
+	end := time.Now().Add(limit)
+	if !packageEnd.IsZero() {
+		if latest := packageEnd.Add(-reserve); latest.Before(end) {
+			end = latest
+		}
+	}
+	return end
+}
+
+func canonicalNativeWorkContext(parent context.Context, packageEnd time.Time, limit time.Duration) (context.Context, context.CancelFunc) {
+	reserve := defaultSupervisorLockReleaseTimeout + process.RetainedTerminationAllowance()
+	return context.WithDeadline(parent, canonicalNativePhaseDeadline(packageEnd, limit, reserve))
+}
+
+func canonicalNativeCleanupContext(parent context.Context, packageEnd time.Time, limit time.Duration) (context.Context, context.CancelFunc) {
+	end := canonicalNativePhaseDeadline(packageEnd, limit, process.RetainedTerminationAllowance())
+	return context.WithDeadline(context.WithoutCancel(parent), end)
+}
+
+func abortCanonicalNativeFixtureSupervisor(t *testing.T, original SupervisorLaunch) error {
+	t.Helper()
+	deadline, _ := t.Deadline()
+	ctx, cancel := canonicalNativeCleanupContext(t.Context(), deadline, defaultSupervisorLockReleaseTimeout)
+	defer cancel()
+	return original.Abort(ctx)
+}
+
+func TestCanonicalNativeFixtureWorkAndCleanupDeadlines(t *testing.T) {
+	// Use a short remaining package interval. Work may already be inadmissible
+	// while the same original is still entitled to its bounded cleanup.
+	now := time.Now()
+	receiptAllowance := process.RetainedTerminationAllowance()
+	packageEnd := now.Add(defaultSupervisorLockReleaseTimeout / 2)
+	work, cancelWork := canonicalNativeWorkContext(t.Context(), packageEnd, time.Minute)
+	defer cancelWork()
+	workEnd, _ := work.Deadline()
+	if !errors.Is(work.Err(), context.DeadlineExceeded) || !workEnd.Equal(packageEnd.Add(-receiptAllowance-defaultSupervisorLockReleaseTimeout)) {
+		t.Fatalf("late work admission: deadline %v, error %v", workEnd, work.Err())
+	}
+	cleanup, cancelCleanup := canonicalNativeCleanupContext(work, packageEnd, defaultSupervisorLockReleaseTimeout)
+	defer cancelCleanup()
+	cleanupEnd, ok := cleanup.Deadline()
+	if !ok || !cleanupEnd.Equal(packageEnd.Add(-receiptAllowance)) || cleanup.Err() != nil {
+		t.Fatalf("original cleanup after expired work: deadline %v, error %v", cleanupEnd, cleanup.Err())
+	}
+
+	parent, cancelParent := context.WithCancel(t.Context())
+	cancelParent()
+	canceledWork, release := canonicalNativeWorkContext(parent, time.Time{}, time.Minute)
+	defer release()
+	if !errors.Is(canceledWork.Err(), context.Canceled) {
+		t.Fatal("external cancellation did not stop canonical work")
+	}
+	short, releaseShort := canonicalNativeCleanupContext(parent, time.Time{}, time.Second)
+	defer releaseShort()
+	shortEnd, ok := short.Deadline()
+	if !ok || short.Err() != nil || shortEnd.Before(now.Add(time.Second)) || shortEnd.After(time.Now().Add(time.Second)) {
+		t.Fatalf("local cleanup cap without package alarm: deadline %v, error %v", shortEnd, short.Err())
+	}
 }
