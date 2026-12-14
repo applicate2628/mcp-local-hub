@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"mcp-local-hub/internal/api/apitest"
 	"mcp-local-hub/internal/process"
 )
 
@@ -126,7 +127,7 @@ func TestSerenaAcquisitionRetainsOnlyItsOriginalQualification(t *testing.T) {
 	for _, mode := range []string{"no-child", "no-protocol", "foreign-resource", "owned-home"} {
 		t.Run(mode, func(t *testing.T) {
 			r := preparedRequest()
-			r.Namespace = hardenedTempDir(t)
+			r.Namespace = apitest.ShortHardenedTempDir(t)
 			t.Cleanup(SetDaemonStateRootForTest(r.Namespace))
 			r.WorkLimit, r.CleanupLimit = 30*time.Second, 10*time.Second
 			r.WorkDeadline = time.Now().Add(r.WorkLimit)

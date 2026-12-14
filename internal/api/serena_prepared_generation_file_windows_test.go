@@ -12,6 +12,8 @@ import (
 	"testing"
 	"time"
 
+	"mcp-local-hub/internal/api/apitest"
+
 	"golang.org/x/sys/windows"
 )
 
@@ -19,7 +21,7 @@ import (
 // retains DELETE access. The strict external reader must remain strict; only
 // the original opaque generation can read below its own retained root.
 func TestSerenaPreparedGenerationFileKeepsOriginalRoot(t *testing.T) {
-	namespace := hardenedTempDir(t)
+	namespace := apitest.ShortHardenedTempDir(t)
 	t.Cleanup(SetDaemonStateRootForTest(namespace))
 	work, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

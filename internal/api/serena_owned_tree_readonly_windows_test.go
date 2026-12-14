@@ -11,6 +11,8 @@ import (
 	"testing"
 	"time"
 
+	"mcp-local-hub/internal/api/apitest"
+
 	"golang.org/x/sys/windows"
 )
 
@@ -27,7 +29,7 @@ func TestSerenaOwnedTreeReadonlyCleanup(t *testing.T) {
 	}
 	for _, mode := range []string{"readonly-file", "readonly-survivor", "foreign-hardlink", "mapped-image"} {
 		t.Run(mode, func(t *testing.T) {
-			namespace := hardenedTempDir(t)
+			namespace := apitest.ShortHardenedTempDir(t)
 			t.Cleanup(SetDaemonStateRootForTest(namespace))
 			work, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 			defer cancel()

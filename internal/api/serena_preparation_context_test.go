@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"mcp-local-hub/internal/api/apitest"
 	"mcp-local-hub/internal/config"
 	"mcp-local-hub/internal/process"
 	"mcp-local-hub/internal/secrets"
@@ -506,7 +507,7 @@ func TestSerenaPreparationTreeOriginalWorkAndCleanupBounds(t *testing.T) {
 	}
 	for _, mode := range []string{"cancel", "deadline"} {
 		t.Run(mode, func(t *testing.T) {
-			namespace := hardenedTempDir(t)
+			namespace := apitest.ShortHardenedTempDir(t)
 			t.Cleanup(SetDaemonStateRootForTest(namespace))
 			work, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 			defer cancel()
