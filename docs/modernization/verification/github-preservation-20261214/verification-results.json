@@ -1,0 +1,416 @@
+{
+  "schema": "mcphub-source-verification-results-v1",
+  "scope": "Published source changes and bounded checks; full component acceptance remains open.",
+  "workflow_commit": "8d67698b8f65976d4cef451acd79989e3e22e258",
+  "independent_receiving": "Reported closed runs were received from their original controllers; native process completion, capture closure, stream lengths and SHA-256 were checked. Expected negative controls remain failures of the tested behavior.",
+  "components": {
+    "A": {
+      "pr": 660,
+      "production_fix_commit": "8621ce51a8592e090e0626d29fc493519586a081",
+      "production_fix_tree": "71777386703ae35f2632cf4f697afa50b1d8dfd4",
+      "changes": [
+        "Refuse supervisor start when the operation context is cancelled or its absolute deadline has elapsed.",
+        "Create a bounded recovery context before restarting the prior supervisor and use the same deadline for restart and readiness.",
+        "Preserve the original runtime binding and forward operation context."
+      ],
+      "build_vet": {
+        "status": "PASS",
+        "source_commit": "eb0ab293bab6af0207c3612dceedd9cb7f71184d",
+        "receipt_sha256": "261e0cbb65ff760ba044eab709ac9dbb10545f950ca437752944b2f50b159533",
+        "scope": "Full build and vet on eb0ab293. The later e8369ca7 change affects only the COM test; its package compile/vet and actual native test passed separately."
+      },
+      "checks": [
+        {
+          "scope": "Start/cancellation and rollback focused checks",
+          "modes": [
+            "default",
+            "test_state_path_env"
+          ],
+          "roots_per_mode": 18,
+          "subtests_per_mode": 26,
+          "status": "PASS"
+        },
+        {
+          "scope": "Actual V1/V2 rollback transactions and split-deadline negative controls",
+          "modes": [
+            "default",
+            "test_state_path_env"
+          ],
+          "roots_per_mode": 2,
+          "subtests_per_mode": 15,
+          "status": "PASS; mutated split deadlines refused",
+          "receipt_sha256": "35652400a7b9abd71970bc47b9457e1ab9f23077a34abe1428be3cccdc13ef80"
+        },
+        {
+          "scope": "Final native deadline helper and affected siblings",
+          "modes": [
+            "default",
+            "test_state_path_env"
+          ],
+          "roots_per_mode": 6,
+          "subtests_per_mode": 9,
+          "status": "PASS",
+          "receipt_sha256": "a13912452f9826c7ac7882495da4df4d9dab410ac72c629d157249f85db1c7e1"
+        }
+      ],
+      "full_acceptance": "OPEN",
+      "source_commit": "e8369ca7d37cfb54734743c09003ddb1d8301bdb",
+      "source_tree": "7cb06a92763955785f6f07f1ffc34d4385aa2c83",
+      "deadline_commit": "9d3e671d5f48df62972ce5935e3eba82caefeb0e",
+      "scheduler_cleanup_commit": "eb0ab293bab6af0207c3612dceedd9cb7f71184d",
+      "scheduler_action_commit": "e8369ca7d37cfb54734743c09003ddb1d8301bdb"
+    },
+    "B": {
+      "pr": 666,
+      "source_commit": "253e7b54b6c1e63b960c7865d97b4a7192b333f4",
+      "source_tree": "748132c4a9ba3d627a2568b58ce57170c407ba65",
+      "changes": [
+        {
+          "commit": "45093fddf9fb562a6696e0dc72cfaa24fd4ef634",
+          "summary": "The journal writer receives bytes.Clone(raw), preserving the authoritative encoded bytes when a callback modifies or reuses its input buffer. This fixes both false acceptance and false rejection."
+        },
+        {
+          "commit": "253e7b54b6c1e63b960c7865d97b4a7192b333f4",
+          "summary": "The prior-supervisor rollback callback receives the bounded recovery context before start and shares its deadline with readiness."
+        }
+      ],
+      "build_vet": {
+        "status": "PASS",
+        "source_commit": "253e7b54b6c1e63b960c7865d97b4a7192b333f4",
+        "receipt_sha256": "c05269386502774823feaca779a166985b9f17326d38ab11c3a6d6aa0cb4af10"
+      },
+      "checks": [
+        {
+          "scope": "Journal ownership regression",
+          "modes": [
+            "default",
+            "test_state_path_env"
+          ],
+          "roots_per_mode": 10,
+          "subtests_per_mode": 20,
+          "status": "PASS",
+          "receipt_sha256": "edfee76c46d092b1cea75941005c29ffe66ba09acaef1b3daf5e8f5660da66b0",
+          "negative_receipt_sha256": "d5eb0ca95c9649e66825c197a498f6a5b51cf77e5690cb9744a733aaad711a3f"
+        },
+        {
+          "scope": "Context/start/rollback checks and stale guard negative control",
+          "modes": [
+            "default",
+            "test_state_path_env"
+          ],
+          "roots_per_mode": 25,
+          "subtests_per_mode": 46,
+          "status": "PASS; stale guard refused",
+          "receipt_sha256": "20491e110dc3f441304b28c375abd94acc6e72c22552e89dc41be29bded74278"
+        },
+        {
+          "scope": "V2 prior/new inverse rollback",
+          "modes": [
+            "default",
+            "test_state_path_env"
+          ],
+          "roots_per_mode": 1,
+          "subtests_per_mode": 4,
+          "status": "PASS",
+          "receipt_sha256": "d2748b50effca47415635f26f7f16b43d68eb2d2f047981f6bf4239d60863370"
+        }
+      ],
+      "full_acceptance": "OPEN",
+      "latest_full_attempt": {
+        "source_commit": "253e7b54b6c1e63b960c7865d97b4a7192b333f4",
+        "source_tree": "748132c4a9ba3d627a2568b58ce57170c407ba65",
+        "scope": "full-b9x5",
+        "status": "FAIL; original escaped-cleanup custody remains unresolved",
+        "default_cli_exit": 2,
+        "default_cli_seconds": 300.081,
+        "adapter_timeout_seconds": 320,
+        "tagged_started": false,
+        "child_results": {
+          "total": 15,
+          "pass": 14,
+          "unknown": 1,
+          "unknown_root": "TestMigrateSerena_NilSpecRowsHealedBeforeSpawn",
+          "root_completed": true,
+          "root_failed": true,
+          "provider_calls": 1,
+          "api_created": true,
+          "namespace_close_error": "INTEGRATION_STATE_PREPARATION_CUSTODY_PENDING",
+          "namespace_own_handles_closed": false
+        },
+        "physical_observation": "Suite native Job and IO completed: RootWaitKnown, MembersExited, AccountingKnown, HandlesClosed true; FinalActive=0, EOF and no IO error. All 15 child Jobs and streams likewise completed. This does not establish escaped-supervisor or original-parent completion.",
+        "escaped_cleanup_proved": false,
+        "capture_access": false,
+        "custody_retained": true,
+        "path_pins_closed": false,
+        "controls": [
+          {
+            "name": "unsafe-stop",
+            "sha256": "e75c15d578b50a6a67e65047030f77ccd845611dec000b4d7037d6a073c4b465"
+          },
+          {
+            "name": "default-cli-completed",
+            "sha256": "6fc550db8a5025423f5c336eb8e539c359e096b8ad927cdab816fcf87c79aa71"
+          },
+          {
+            "name": "cli-receipt",
+            "sha256": "5020c4aea85fb1b47aa18f785d40ed907b73efc4068b314aae4ab6c4abddafd8"
+          },
+          {
+            "name": "suite-result",
+            "sha256": "6cef95dcba2080ab8dd32704e84a0c425a3cc3f52859843268b3aacbae8d0ed6"
+          },
+          {
+            "name": "nil-spec-owner",
+            "sha256": "5054b8282ea1764b3d2c0177d37ee5c321d463febdc07474ff1fb6f6d0772b03"
+          },
+          {
+            "name": "nil-spec-result",
+            "sha256": "bbbb82041d66d6733063293c36f600bfcf067505e9ed1b376aaebf0af3691e80"
+          }
+        ],
+        "causal_limit": "The preparation custody refusal is the observed stopping reason. Its underlying defect is under investigation; diagnostic migration success does not resolve it.",
+        "observed_at": "2026-12-15T01:03:00+03:00"
+      }
+    },
+    "C": {
+      "pr": 631,
+      "production_fix_commit": "592b58a5002d63f1fdb48c75f28f980a2c9ce0b9",
+      "production_fix_tree": "eff8b387e71d6fc765d996a67236eda1200dc9c1",
+      "build_vet": {
+        "status": "PASS",
+        "source_commit": "cd10ff8d782b133293adfb3a8c2cf9eb585a7b5c",
+        "environment": {
+          "CGO_ENABLED": "0"
+        },
+        "receipt_sha256": "ab779b4e99d56024a4b5c6d843d0c09ef6758528d1d5d78f5d93d0eb561cf4d8"
+      },
+      "checks": [
+        {
+          "scope": "Supervisor start/cancellation and rollback contexts",
+          "modes": [
+            "default",
+            "test_state_path_env"
+          ],
+          "roots_per_mode": 27,
+          "subtests_per_mode": 48,
+          "status": "PASS",
+          "receipt_sha256": "5535814dc8c0dec03781128ead2a2248ab56d9e0cee677bd7fefc605a17194b2"
+        },
+        {
+          "scope": "V2 prior/new inverse rollback and negative control",
+          "modes": [
+            "default",
+            "test_state_path_env"
+          ],
+          "roots_per_mode": 1,
+          "subtests_per_mode": 2,
+          "status": "PASS; stale context refused",
+          "receipt_sha256": "91eb07073c5cdffddf5654866993f324bf7f3335c0d4ee69a2b90261a666dda5"
+        },
+        {
+          "scope": "Native fixture work/cleanup deadlines and siblings",
+          "modes": [
+            "default",
+            "test_state_path_env"
+          ],
+          "roots_per_mode": 6,
+          "subtests_per_mode": 7,
+          "status": "PASS; late work refused before fixture read",
+          "receipt_sha256": "bf2ac965b69d724d65433cee55575939b79864e72e443854a323912931d6ad12"
+        }
+      ],
+      "full_acceptance": "OPEN",
+      "source_commit": "cd10ff8d782b133293adfb3a8c2cf9eb585a7b5c",
+      "source_tree": "3ea9116624ee6df0fc63dcd524b45800467196bb"
+    },
+    "Reader": {
+      "pr": 627,
+      "production_fix_commit": "728a95c4145d75753d9ba1955b22e28bbd98382f",
+      "production_fix_tree": "ad700ae48321cddb4ee6413cc8b3db5788635521",
+      "build_vet": {
+        "status": "PASS",
+        "source_commit": "e9d27273ca550e3588e6581676f3892520b7a0ae",
+        "environment": {
+          "CGO_ENABLED": "0"
+        },
+        "receipt_sha256": "e89b1095f987e724a2e23af5dfd40b1efb089cc839cf973e3db63ba056128b06"
+      },
+      "checks": [
+        {
+          "scope": "Supervisor start/cancellation and rollback contexts",
+          "modes": [
+            "default",
+            "test_state_path_env"
+          ],
+          "roots_per_mode": 27,
+          "subtests_per_mode": 48,
+          "status": "PASS",
+          "receipt_sha256": "9e49105ae074bb6e3bd304aaa29f1e710c05d0909ec6b0e3d7bd63d94a0cdcf3"
+        },
+        {
+          "scope": "V2 prior/new inverse rollback and negative control",
+          "modes": [
+            "default",
+            "test_state_path_env"
+          ],
+          "roots_per_mode": 1,
+          "subtests_per_mode": 2,
+          "status": "PASS; stale context refused",
+          "receipt_sha256": "752faa777fdf741b5e5e03c3284503182d2681609bd7eeb3888690e0cb78cf85"
+        },
+        {
+          "scope": "Native fixture work/cleanup deadlines and siblings",
+          "modes": [
+            "default",
+            "test_state_path_env"
+          ],
+          "roots_per_mode": 6,
+          "subtests_per_mode": 7,
+          "status": "PASS; late work refused before fixture read",
+          "receipt_sha256": "03a1ca9309fa3c33722dcf8038693ca1f89e438c81d42e2d1877cb2eee7e46fc"
+        }
+      ],
+      "full_acceptance": "OPEN",
+      "source_commit": "e9d27273ca550e3588e6581676f3892520b7a0ae",
+      "source_tree": "7d0ba7ef666809f61e8e8b4cab8097c669f04280"
+    }
+  },
+  "native_matrix_receiver": {
+    "commit": "8d67698b8f65976d4cef451acd79989e3e22e258",
+    "required_results": 54,
+    "scope": "5 native CLI roots plus 22 named children in each of default and tagged phases, both CLI-package and whole-phase streams.",
+    "refusals": [
+      "missing result",
+      "skip",
+      "duplicate result",
+      "extra child under a required root"
+    ],
+    "offline_checks": {
+      "prepare": 15,
+      "prior": 7,
+      "stock": 4,
+      "wrong_sha": 5,
+      "total": 31,
+      "status": "PASS",
+      "receipt_sha256": "2a3e672d1f33112981e854e760c2c744664464acf4b69e8fb900cfe3a1859538"
+    },
+    "runtime_acceptance": "NOT YET ESTABLISHED"
+  },
+  "migration_diagnostic": {
+    "source_commit": "253e7b54b6c1e63b960c7865d97b4a7192b333f4",
+    "source_tree": "748132c4a9ba3d627a2568b58ce57170c407ba65",
+    "scope": "All 15 existing migration integration roots in the ordinary mode; fresh isolated state, supplied Python 3.13.18 and uv 0.13.9; package timeout unchanged at five minutes. No full-suite credit.",
+    "status": "PASS",
+    "package_seconds": 194.442,
+    "roots": 15,
+    "native_children": 15,
+    "namespace_leaves": 16,
+    "skips": 0,
+    "failures": 0,
+    "receipt_sha256": "551f76a805873fab9da5e2d10190d305997278e6eeb469ce511be3501f599daf",
+    "receiver_receipt_sha256": "856ecd786a3c42f0b11293d520cc2775beae975775b61905b81eeecaa30daa37",
+    "publisher_sha256": "a95c25d5e3ee27eaeaa6eac32a86d1f484f7e96a72b7c0e477688824e1119368",
+    "source_epoch": "5bd226aa1a63ff5dfbad4de330bcd9a83a5bbc18d5fe07aec3847a0366951480",
+    "portable_reproduction": "scripts/acceptance/windows/profiles/b/migration-diagnostic.md",
+    "reproduction_limits": "The portable receiver passed against the closed original run and refused wrong digests, optimized Python and input mutations. The parameterized ordinary launcher passed parser/refusal checks; a second complete migration run with that launcher has not been performed."
+  },
+  "historical_holds": [
+    {
+      "run": "A R6",
+      "status": "FAIL with unresolved final physical completion; original controls and scoped recovery data are retained."
+    },
+    {
+      "run": "B full on 155f1a2a",
+      "status": "Default CLI package timed out after 300.098 seconds; tagged phase not run. Four migration child failures and late GUI work were observed. The outer owner has not proved escape cleanup/path closure; denied captures were not read."
+    },
+    {
+      "run": "A producer with WindowsApps shell",
+      "status": "Failed before child launch; original unresolved state retained."
+    }
+  ],
+  "fresh_continuation": "Use the component sources and scripts/acceptance/windows from GitHub. Rebuild helpers, publisher exports, official runtime distributions and fresh source-specific bindings. Receipt digests in this file are evidence identifiers, not reusable authorizations or required restore inputs.",
+  "rust_measurements": "reader-checks/README.md and reader-checks/measurements.json contain the already published reproducible measurements, exact source identities and limits.",
+  "native_scheduler": {
+    "source_base": "eb0ab293bab6af0207c3612dceedd9cb7f71184d",
+    "scope": "Five real Task Scheduler tests. The Autostart/API package inputs match eb0ab293; a separate COM-only working-tree change was present outside those packages during their runs. The COM test ran on the subsequently published e8369ca7 source. No installed-Hub lifecycle acceptance.",
+    "session": "Ordinary Windows user session on Wave",
+    "cases": [
+      {
+        "name": "TestWindowsBackend_EnableNativeRegistrationRoundTrip",
+        "status": "PASS",
+        "seconds": 3.03,
+        "observed_state": "Ready",
+        "task_xml_bytes": 1483,
+        "task_xml_sha256": "23d16d6c1bc757b46810d7a8d0504f7edabf81eba7e2fd627a89cedb3fb10955",
+        "cleanup": "typed absence"
+      },
+      {
+        "name": "TestWindowsBackend_ProjectAutorunDisabledNativeRoundTrip",
+        "status": "PASS",
+        "seconds": 3.33,
+        "observed_state": "Ready before OFF",
+        "task_xml_bytes": 1491,
+        "task_xml_sha256": "a56dbdb069bedcd93e3b83f87f447037f61634d4eca62f6ff2adde90716fb025",
+        "off_rounds": 2,
+        "cleanup": "independent export and typed absence"
+      },
+      {
+        "name": "TestEnsureLivenessTaskResolved_NativeXMLRoundTrip",
+        "status": "PASS",
+        "seconds": 2.93,
+        "observed_state": "Ready",
+        "task_xml_bytes": 1873,
+        "task_xml_sha256": "d888cf4949457b177077368c3c215beced3d8069007543587c186beae39739f3",
+        "calendar_start_boundary": "2026-06-10T00:00:00",
+        "calendar_enabled_xml": "",
+        "logon_enabled_xml": "",
+        "settings_enabled_xml": "",
+        "interval": "PT1M",
+        "days": "1",
+        "cleanup": "typed absence"
+      },
+      {
+        "name": "TestLivenessTaskPublicRecoveryNativeRoundTrip",
+        "status": "PASS",
+        "seconds": 4.03,
+        "task_xml_bytes": 1824,
+        "task_xml_sha256": "f4b98b74af1a1cc03f2580098dd9ecded6e773d6a6280ed95b3a3dbad42c77b3",
+        "restore": "conflict preserves exact observed registration; absence is confirmed after cleanup",
+        "cleanup": "typed absence"
+      },
+      {
+        "name": "TestSchedulerCOMTargetLifecycle",
+        "status": "PASS",
+        "seconds": 7.33,
+        "skips": 0,
+        "action": "Verified windowless internal/process test helper, exact image and argv, actual task start, bounded Stop and Delete.",
+        "action_sha256": "6470d43e7c97f5138c0931731da207001ecd93a0509ed35cf78582415d64b6af",
+        "closure": "A query/synchronize-only held native process handle was verified live before Stop. The same handle reached WAIT_OBJECT_0 after Task Stop and was closed. Typed task absence was confirmed.",
+        "scope": "The Scheduler action is outside the test Job; its completion is proved by the retained action handle, separately from the test owner's Job."
+      }
+    ],
+    "original_receipt_sha256": [
+      "a4b63fa2bb955b496496193a21a11009d1b63d1f973761c1623ec407841ea26c",
+      "04fd0b7357b0025e5648129d5623b5ccd0ccb3e0f49ee3f42777f01e2cc7a6ec",
+      "e28d37e2ed47a137473ea145029b2673a8036edec98d1241af1a6f25a10a5586"
+    ],
+    "original_commands": 12,
+    "closed_streams": 24,
+    "com_action": "PASS",
+    "installed_hub_lifecycle": "NOT COVERED",
+    "com_source_commit": "e8369ca7d37cfb54734743c09003ddb1d8301bdb"
+  },
+  "historical_migration_diagnostic": {
+    "source_commit": "155f1a2a43a891e087b192a9aa7a7997e51cda6c",
+    "scope": "Four previously failing migration scenarios only; isolated state, supplied stock Python 3.13.18 and uv 0.13.9. This does not qualify the final B commit.",
+    "status": "PASS",
+    "seconds": 137.6,
+    "roots": 4,
+    "skips": 0,
+    "failures": 0,
+    "scopes": 5,
+    "provider_calls_per_scope": 1,
+    "receipt_sha256": "86fe3b992695cdb9910f02bfea4acffd003cc4b5a78be7fd27639d3698ab52fd",
+    "receiver_receipt_sha256": "6f0d09676bbd518f56ab12ea1599bbc21ed13fb9f171f044174d440ca884d4c8"
+  }
+}

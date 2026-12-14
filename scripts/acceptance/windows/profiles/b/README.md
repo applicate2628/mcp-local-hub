@@ -2,6 +2,8 @@
 
 Use the [Windows workflow](../../README.md) with `"profile": "b"` in the producer and full-run requests. The selector is part of the helper bindings, and the two requests must agree. The source under test is a separate clean component checkout. Pin its exact commit and tree when preparing the source maps. All helper and Product inputs must come from that same source.
 
+For the complete ordinary migration group before the full run, use the [standalone migration diagnostic](migration-diagnostic.md). It preserves the five-minute package timeout and receives every original child before reading its captures. A diagnostic pass does not qualify either full command.
+
 ## Build and bind
 
 1. Follow [source identity](../../README.md#source-identity) and [module inputs](../../README.md#module-inputs). Use the [stock interpreter workflow](../../STOCK.md) for the independent interpreter and uv inventory. Profiles A and B may read the same release descriptors. B only needs those descriptors for the stock checks.

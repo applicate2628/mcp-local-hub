@@ -1,6 +1,6 @@
 # Windows functional acceptance from a checkout
 
-[Scope](#scope) | [Preflight](#preflight) | [Source identity](#source-identity) | [Module inputs](#module-inputs) | [Producer](#producer) | [Full run](#full-run) | [Failure handling](#failure-handling)
+[Scope](#scope) | [Preflight](#preflight) | [Source identity](#source-identity) | [Module inputs](#module-inputs) | [Producer](#producer) | [Full run](#full-run) | [Profile A after the full run](#profile-a-after-the-full-run) | [Failure handling](#failure-handling)
 
 ## Scope
 
@@ -229,6 +229,30 @@ After reviewing the bound outer script and the final manifest, dispatch once usi
 ```
 
 A dispatch acknowledgment only records the request to Explorer. Check the original outer and parent receipts for completion. The original launcher still validates the exact identity, session, job and runtime inputs. If a control is missing, determine the original owner's state before considering another attempt.
+
+## Profile A after the full run
+
+### Ordinary package
+
+The full run uses test images. To build the ordinary Windows package, start with the reviewed `build-native` configuration in `current-plan.json`. Recheck its source, tool and runtime distribution pins. Use a fresh direct run name such as `build-ordinary` and an unused sibling output `ordinary`. Redirect the build and both `go version -m -json` steps to that output. Use distinct step names. Keep `-CurrentWindowsPackage`, the release tuple, publisher snapshot and runtime distribution directory. Remove exactly `-CurrentStateIsolatedTestProduct`. Neither `-TestStateIsolatedProduct` nor `-CanonicalEntryCommandTestProduct` belongs in this build.
+
+Review and hash the new configuration using the same encoding as `current.py`. Use the pinned Python to run `& $Python -I -S -B "$Native\run_wave_commands_v2.py" build-ordinary.json`. Use [`native_roles.receive_run`](native_roles.py) with the actual configuration and parent digests and the reviewed input map before reading captures. Expect six commands, twelve closed streams, five input maps and an empty source status. Require `mcp-local-hub/cmd/mcphub` and `mcp-local-hub/cmd/mcphub-launcher` without test tags. Verify the launcher, Product and runtime hashes in `mcphub-product/windows-product-identity.json`, then the referenced descriptors, inventories and every declared payload file. For 0.4.66 with Python 3.13.18 and uv 0.13.9, expect 943 declared files. Check each file by size and digest.
+
+### Native Scheduler checks
+
+These tests register real, uniquely named Windows tasks. Run them within the authorized target, user-session and cleanup scope. Use a separate native owner per row, a private temporary directory and native Task Scheduler, with `MCPHUB_E2E_SCHEDULER` absent and only the listed opt-in set. Pass each selector as a single argument to `go test -p=1 -count=1 -mod=readonly -timeout=5m -v -run <selector> <package>`.
+
+| Package | Opt-in | Selector |
+| --- | --- | --- |
+| `./internal/autostart` | `MCPHUB_TARGET_SCHEDULER_QA=1` | `^(TestWindowsBackend_EnableNativeRegistrationRoundTrip\|TestWindowsBackend_ProjectAutorunDisabledNativeRoundTrip)$` |
+| `./internal/api` | `MCPHUB_TARGET_LIVENESS_QA=1` | `^(TestEnsureLivenessTaskResolved_NativeXMLRoundTrip\|TestLivenessTaskPublicRecoveryNativeRoundTrip)$` |
+| `./internal/scheduler` | `MCPHUB_TARGET_SCHEDULER_QA=1` | `^TestSchedulerCOMTargetLifecycle$` |
+
+Require a single pass per selected test, original process and stream closure and verified cleanup. The public liveness recovery fixture requires the approved temporary parent specified by the component's fixture contract; preserve its private recovery XML. The COM test may clean up only after successful creation of its task. It does not retry an explicit failed Delete from cleanup. For the COM action, compile the existing `internal/process` test helper with `-H=windowsgui` into the approved private TEMP parent as `process.test.exe`. Verify its package, test selector, exact arguments and digest and set `MCPHUB_TARGET_SCHEDULER_QA_ACTION_SHA256` to the digest expected by the source. The helper runs `TestProvisionalNoSpawnReviewHelper`, writes its marker and sleeps without spawning children. Keep the parent restricted to the current user, Administrators and SYSTEM. The test admits the exact image and command line, holds a query/synchronize-only native handle while the action is live, then requires that same handle to signal exit after Task Stop. Receive this action separately from the test Job. Registration visibility does not hide an action's console.
+
+### Installed lifecycle
+
+For the authorized installation and recovery scope, recheck the actual installation transaction, launcher, Product, identity, task XML, policy and recovery records before each operation. A missing autorun preference is legacy state. Establish explicit OFF through the Product and independent policy and task observations. For a dry run, compare the same records afterwards and require a single dry-run result with no client, task or policy mutations.
 
 ## Failure handling
 
