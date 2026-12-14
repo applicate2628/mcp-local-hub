@@ -24,10 +24,10 @@ import (
 )
 
 type v2TxnFixtureTasks struct {
-	root                         string
+	root                        string
 	currentXML, priorXML        string
 	exports, rewrites, restores int
-	closes, discards             int
+	closes, discards            int
 }
 
 func (f *v2TxnFixtureTasks) InventoryExport() error {
@@ -261,10 +261,12 @@ func TestWindowsV2ProductTxnNativeEntryBundle(t *testing.T) {
 		t.Fatal("native V2 transaction fixture requires a runner deadline")
 	}
 	for _, phase := range []string{
-		"wrong_or_missing_admission_has_no_effects", "launcher_last_predecision_inverse", "commit_decided_cold_forward_and_repeat",
+		"wrong_or_missing_admission_has_no_effects", "launcher_last_predecision_inverse", "upgrade_reaped_prior_inverse", "commit_decided_cold_forward_and_repeat",
 		"commit_decided_cold_prior_discard", "commit_decided_cold_prior_closing_proof",
 	} {
 		t.Run(phase, func(t *testing.T) {
+			upgrade := phase == "upgrade_reaped_prior_inverse"
+			inverse := upgrade || phase == "launcher_last_predecision_inverse"
 			coldPrior := phase == "commit_decided_cold_prior_discard" || phase == "commit_decided_cold_prior_closing_proof"
 			ctx, cancel := context.WithDeadline(t.Context(), deadline)
 			t.Cleanup(cancel)
@@ -345,10 +347,10 @@ func TestWindowsV2ProductTxnNativeEntryBundle(t *testing.T) {
 			}
 
 			var prior map[string]binaryadmission.WindowsCanonicalEntryFileIdentityV2
-			if phase == "launcher_last_predecision_inverse" || coldPrior {
+			if inverse || coldPrior {
 				prior = v2TxnSeedPrior(t, input, dst, seed)
 			}
-			if phase == "launcher_last_predecision_inverse" {
+			if inverse {
 				if err := os.WriteFile(convertedReceiptPath, []byte("retained fixture receipt"), 0600); err != nil {
 					t.Fatal(err)
 				}
@@ -432,7 +434,7 @@ func TestWindowsV2ProductTxnNativeEntryBundle(t *testing.T) {
 					}
 					observed = append(observed, at)
 				case WindowsProductStageTasksReadBack:
-					if phase == "launcher_last_predecision_inverse" {
+					if inverse {
 						return cut
 					}
 				case WindowsProductStageCommitDecided:
@@ -441,6 +443,10 @@ func TestWindowsV2ProductTxnNativeEntryBundle(t *testing.T) {
 					}
 				}
 				return nil
+			}
+			var checkRestart func(error, error)
+			if upgrade {
+				checkRestart = observePriorRestartBudget(t, txn)
 			}
 			// Prepare freezes the dependencies, including the fault callback.
 			if err := txn.Prepare(); err != nil {
@@ -453,11 +459,14 @@ func TestWindowsV2ProductTxnNativeEntryBundle(t *testing.T) {
 			}
 			txnID = prepared.TransactionID
 			_, runErr := txn.Run(ctx)
+			if upgrade {
+				checkRestart(runErr, cut)
+			}
 			wantOrder := []WindowsProductStage{WindowsProductStageIdentityPromoted, WindowsProductStageProductPromoted, WindowsProductStageCanonicalEntryPromoted}
 			if !reflect.DeepEqual(observed, wantOrder) || txnID == "" || tasks.exports != 1 || tasks.rewrites != 1 {
 				t.Fatal("real V2 publication/readback or Task rewrite was not reached", observed, runErr)
 			}
-			if phase == "launcher_last_predecision_inverse" {
+			if inverse {
 				if !errors.Is(runErr, cut) || errors.Is(runErr, ErrWindowsProductRecoveryPending) ||
 					tasks.restores != 1 || tasks.currentXML != priorTask || tasks.discards != 1 || len(events) != 0 {
 					t.Fatal("predecision did not restore the original V2 Task state and settle", runErr)
@@ -506,7 +515,7 @@ func TestWindowsV2ProductTxnNativeEntryBundle(t *testing.T) {
 			req := windowsProductRecoveryRequest{
 				Context: ctx, JournalAllowance: allowance, StateDir: state, CanonicalEntryPath: dst.CanonicalEntryPath,
 				ProductPath: dst.ProductPath, IdentityPath: dst.IdentityPath, LegacyWindowlessPath: txn.Opts.LegacyWindowlessPath,
-				Legacy: windowsProductPairRecoveryRequest{Context: ctx, JournalAllowance: allowance, StateDir: state},
+				Legacy:                windowsProductPairRecoveryRequest{Context: ctx, JournalAllowance: allowance, StateDir: state},
 				ExpectedJournalSHA256: v2TxnFixtureDigest(mustReadFile(t, journalPath)),
 				ObserveSuccessorReady: func(_ context.Context, path, digest string) (bool, error) {
 					if path != dst.ProductPath || digest != stagedSnapshot.Product.SHA256 {

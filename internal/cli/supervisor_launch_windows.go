@@ -86,6 +86,27 @@ func validateSupervisorImageIdentity(binaryPath, expectedSHA256 string, owner ap
 	return nil
 }
 
+// Check an original-backed start at its last admission boundary. Cmd.Start may
+// finish after that check; its returned creator still belongs to the caller.
+func (d *v5UpgradeDeps) startSupervisorCommand(cmd *exec.Cmd) error {
+	if d.originalRuntime != nil && d.originalContext != nil {
+		if err := d.originalContext.Err(); err != nil {
+			return err
+		}
+		if end, ok := d.originalContext.Deadline(); ok && !time.Now().Before(end) {
+			return context.DeadlineExceeded
+		}
+	}
+	return cmd.Start()
+}
+
+// Restoring the prior is a separate operation. Keep the original runtime
+// and its launch bindings, but use the rollback owner's remaining budget.
+func (d v5UpgradeDeps) restartPriorSupervisor(ctx context.Context, binaryPath string) (SupervisorLaunch, error) {
+	d.originalContext = ctx
+	return d.StartSupervisor(binaryPath)
+}
+
 func newOwnedSupervisorLaunch(cmd *exec.Cmd, deps supervisorLaunchDependencies, ports []int) (*ownedSupervisorLaunch, error) {
 	if cmd == nil || cmd.Process == nil {
 		return nil, errors.New("started supervisor creator is absent")

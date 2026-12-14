@@ -107,11 +107,13 @@ func TestUpgradeSupervisorReadinessFollowsStartedBranchForIdenticalProduct(t *te
 		restoreState := api.SetDaemonStateRootForTest(apitest.HardenedTempDir(t))
 		defer restoreState()
 		for _, branch := range []string{"successor", "prior", "successor"} {
-			start := req.StartSupervisor
+			var launch SupervisorLaunch
+			var startErr error
 			if branch == "prior" {
-				start = req.RestartPrior
+				launch, startErr = req.RestartPrior(t.Context(), req.ProductPath)
+			} else {
+				launch, startErr = req.StartSupervisor(req.ProductPath)
 			}
-			launch, startErr := start(req.ProductPath)
 			wantStart := "receive original successor runtime"
 			if branch == "prior" {
 				wantStart = "namespace/target differs"
