@@ -1,0 +1,34 @@
+{
+  "schema": "github-preservation-artifact-index-v1",
+  "artifacts": [
+    {
+      "path": "a/mcphub-a-windows-recovery-20261214-v1.tar.xz",
+      "bytes": 295776,
+      "sha256": "c9ceb8220b91763ee9cbc47ab8bbde04aafd34830637b8e9c5186bdfea4086f8",
+      "members": 112,
+      "expanded_bytes": 2244712
+    },
+    {
+      "path": "a/mcphub-a-p4-sdk6-r6-inputs-20261214-v1.tar.xz",
+      "bytes": 166800,
+      "sha256": "5b8d85543ad29ebbde63cd30d5cfa2b27e3bf06438447226877fa34895f87aa7",
+      "members": 110,
+      "expanded_bytes": 1164913
+    },
+    {
+      "path": "helpers/portable-helpers.tar.xz",
+      "bytes": 41672,
+      "sha256": "d92390ee579829a6c5cda730213b936ca1e4f5dad4164e032f7ffa52ecaaea68",
+      "members": 21,
+      "expanded_bytes": 372655
+    },
+    {
+      "path": "b-evidence/b-projected-evidence-public-v2.tar.xz",
+      "bytes": 11796872,
+      "sha256": "cca20717460121f2a7a3282ea634e362eb50bb89f4ff52a76e1583ac1416bda5",
+      "members": 1656,
+      "expanded_bytes": 414981701
+    }
+  ],
+  "acceptance": "Not granted. Historical results and source templates retain their original scope."
+}
