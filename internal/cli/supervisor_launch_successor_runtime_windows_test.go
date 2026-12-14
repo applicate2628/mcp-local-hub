@@ -25,11 +25,17 @@ import (
 // native stage/prior FileObjects and supervisor creator/control/readiness. Only
 // task storage is in-process; no GUI, task registration or daemon is started.
 func TestCanonicalSuccessorNativeControlRetainsOriginalFiles(t *testing.T) {
-	built := loadWindowsCanonicalNativeEntryFixture(t, "MCPHUB_CANONICAL_ENTRY_FIXTURE_REQUIRED")
+	deadline, _ := t.Deadline()
+	admission, cancelAdmission := canonicalNativeWorkContext(t.Context(), deadline, 60*time.Second)
+	defer cancelAdmission()
+	built := loadWindowsCanonicalNativeEntryFixture(t, admission, "MCPHUB_CANONICAL_ENTRY_FIXTURE_REQUIRED")
 	for _, priorKind := range []string{"absent", "identical", "different-identity"} {
 		t.Run(priorKind, func(t *testing.T) {
-			ctx, cancel := context.WithTimeout(t.Context(), 60*time.Second)
+			ctx, cancel := canonicalNativeWorkContext(t.Context(), deadline, 60*time.Second)
 			defer cancel()
+			if err := ctx.Err(); err != nil {
+				t.Fatalf("canonical successor work admission: %v", err)
+			}
 			txn, deps := newNativeCanonicalSuccessorFixture(t, ctx, built, priorKind)
 			assertHeld := func() {
 				t.Helper()
@@ -81,7 +87,7 @@ func TestCanonicalSuccessorNativeControlRetainsOriginalFiles(t *testing.T) {
 			creator.deps.readOwner = func(string) (api.SupervisorLockOwner, error) {
 				return api.SupervisorLockOwner{}, errors.New("owner observation unavailable after control binding")
 			}
-			if err := abortStartedSupervisor(launch); err != nil {
+			if err := abortCanonicalNativeFixtureSupervisor(t, launch); err != nil {
 				t.Fatalf("settle exact test-created successor: %v", err)
 			}
 			if err := txn.Close(); err != nil {
@@ -119,6 +125,9 @@ func newNativeCanonicalSuccessorFixture(t *testing.T, ctx context.Context, built
 	if priorKind != "absent" {
 		apitest.HardenedDir(t, filepath.Dir(targets.ProductPath))
 		for _, pair := range [][2]string{{built.Targets.CanonicalEntryPath, targets.CanonicalEntryPath}, {built.Targets.ProductPath, targets.ProductPath}, {built.Targets.IdentityPath, targets.IdentityPath}} {
+			if err := ctx.Err(); err != nil {
+				t.Fatal(err)
+			}
 			body, err := os.ReadFile(pair[0])
 			if err != nil {
 				t.Fatal(err)
