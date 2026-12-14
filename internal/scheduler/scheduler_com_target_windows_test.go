@@ -14,7 +14,7 @@ import (
 
 // TestSchedulerCOMTargetLifecycle is deliberately opt-in: it creates a
 // uniquely named task on the executing Windows host, then proves the COM
-// bridge's typed lifecycle and removes the task on every test exit path.
+// bridge's typed lifecycle and cleans up after a successful Create.
 // The random suffix is only a collision-avoidance token; test assertions do
 // not depend on its value.
 func TestSchedulerCOMTargetLifecycle(t *testing.T) {
@@ -33,19 +33,6 @@ func TestSchedulerCOMTargetLifecycle(t *testing.T) {
 	if err != nil {
 		t.Fatalf("scheduler.New: %v", err)
 	}
-	cleanup := func() {
-		t.Helper()
-		if err := s.Stop(name); err != nil {
-			t.Errorf("cleanup stop %q: %v", name, err)
-		}
-		if err := s.Delete(name); err != nil {
-			t.Errorf("cleanup delete %q: %v", name, err)
-		}
-		if _, err := s.Status(name); !errors.Is(err, ErrTaskNotFound) {
-			t.Errorf("cleanup status %q err=%v, want ErrTaskNotFound", name, err)
-		}
-	}
-	t.Cleanup(cleanup)
 
 	if _, err := s.Status(name); !errors.Is(err, ErrTaskNotFound) {
 		t.Fatalf("status absent err=%v, want ErrTaskNotFound", err)
@@ -73,6 +60,21 @@ func TestSchedulerCOMTargetLifecycle(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("create %q: %v", name, err)
 	}
+	// An absence check cannot rule out a conflict at creation. Once this
+	// test submits Delete, cleanup observes the result without retrying.
+	cleanupPending := true
+	t.Cleanup(func() {
+		if cleanupPending {
+			if err := s.Stop(name); err != nil {
+				t.Errorf("cleanup stop %q: %v", name, err)
+			} else if err := s.Delete(name); err != nil {
+				t.Errorf("cleanup delete %q: %v", name, err)
+			}
+		}
+		if _, err := s.Status(name); !errors.Is(err, ErrTaskNotFound) {
+			t.Errorf("cleanup status %q err=%v, want ErrTaskNotFound", name, err)
+		}
+	})
 
 	st, err := s.Status(name)
 	if err != nil {
@@ -128,6 +130,7 @@ func TestSchedulerCOMTargetLifecycle(t *testing.T) {
 	if err := s.Stop(name); err != nil {
 		t.Fatalf("stop running task twice: %v", err)
 	}
+	cleanupPending = false
 	if err := s.Delete(name); err != nil {
 		t.Fatalf("delete created task: %v", err)
 	}
