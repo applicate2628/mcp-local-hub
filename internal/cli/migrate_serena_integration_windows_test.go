@@ -18,6 +18,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -167,8 +168,37 @@ type migrateIntegrationChild struct {
 }
 
 var migrateIntegrationCurrentChild *migrateIntegrationChild
-var migrateIntegrationParentMu sync.Mutex
-var migrateIntegrationRetained []*migrateIntegrationParentOriginal
+
+type migrateIntegrationOwners struct {
+	mu       sync.Mutex
+	unknown  chan struct{}
+	retained []*migrateIntegrationParentOriginal
+}
+
+var migrateIntegrationParents = migrateIntegrationOwners{unknown: make(chan struct{})}
+var errMigrateIntegrationPriorUnknown = errors.New("prior integration original has unresolved native or IO ownership")
+
+// Only the selected, allowlisted parent roots can enqueue a native invocation.
+var migrateIntegrationSlots = sync.OnceValues(func() (chan struct{}, error) {
+	parallel := flag.Lookup("test.parallel")
+	if parallel == nil {
+		return nil, errors.New("integration requires the Go test parallel limit")
+	}
+	limit, err := strconv.Atoi(parallel.Value.String())
+	if err != nil || limit < 1 {
+		return nil, errors.New("integration requires a positive Go test parallel limit")
+	}
+	return make(chan struct{}, min(limit, len(migrateIntegrationRoots))), nil
+})
+
+func (owners *migrateIntegrationOwners) hasUnknown() bool {
+	select {
+	case <-owners.unknown:
+		return true
+	default:
+		return false
+	}
+}
 
 type migrateIntegrationCapture struct {
 	file            *os.File
@@ -190,19 +220,90 @@ func (c *migrateIntegrationCapture) close() error {
 	return c.closeErr
 }
 
+type migrateIntegrationOriginalResult struct {
+	status string
+	err    error
+}
+
 type migrateIntegrationParentOriginal struct {
+	owners         *migrateIntegrationOwners
 	receipt        process.ContainedStreamReceiptV1
 	stdout, stderr migrateIntegrationCapture
 	retained       bool
 }
 
 func (o *migrateIntegrationParentOriginal) retain() {
-	migrateIntegrationParentMu.Lock()
-	defer migrateIntegrationParentMu.Unlock()
+	o.owners.mu.Lock()
+	defer o.owners.mu.Unlock()
 	if !o.retained {
-		migrateIntegrationRetained = append(migrateIntegrationRetained, o)
+		o.owners.retained = append(o.owners.retained, o)
 		o.retained = true
+		if len(o.owners.retained) == 1 {
+			close(o.owners.unknown)
+		}
 	}
+}
+
+// Joining is repeatable. The worker settles its own original even if the
+// named test is paused or unwinds before receiving the result.
+func (o *migrateIntegrationParentOriginal) start(admission context.Context, slots chan struct{}, run func() migrateIntegrationOriginalResult) func() migrateIntegrationOriginalResult {
+	done := make(chan struct{})
+	var result migrateIntegrationOriginalResult
+	go func() {
+		defer close(done)
+		select {
+		case <-admission.Done():
+			result.err = admission.Err()
+			return
+		case <-o.owners.unknown:
+			result.err = errMigrateIntegrationPriorUnknown
+			return
+		case slots <- struct{}{}:
+		}
+		// A slot and cancellation or UNKNOWN can become ready together.
+		err := admission.Err()
+		if err == nil && o.owners.hasUnknown() {
+			err = errMigrateIntegrationPriorUnknown
+		}
+		if end, ok := admission.Deadline(); err == nil && ok && !time.Now().Before(end) {
+			err = context.DeadlineExceeded
+		}
+		if err != nil {
+			<-slots
+			result.err = err
+			return
+		}
+		result = migrateIntegrationOriginalResult{status: "UNKNOWN", err: errors.New("integration original interrupted before completion")}
+		defer func() {
+			if cause := recover(); cause != nil {
+				result.err = fmt.Errorf("integration original interrupted before completion: %v", cause)
+			}
+			if result.status == "UNKNOWN" {
+				o.retain()
+			} else {
+				<-slots
+			}
+		}()
+		result = run()
+	}()
+	return func() migrateIntegrationOriginalResult {
+		<-done
+		return result
+	}
+}
+
+func (o *migrateIntegrationParentOriginal) runBeforeParallel(t *testing.T, bounds migrateIntegrationDeadlines, slots chan struct{}, run func(context.Context) migrateIntegrationOriginalResult) migrateIntegrationOriginalResult {
+	t.Helper()
+	owner, cancelOwner := context.WithDeadline(t.Context(), bounds.ownerDeadline())
+	admission, cancelAdmission := context.WithDeadline(owner, bounds.WorkDeadline.Add(-time.Second))
+	join := o.start(admission, slots, func() migrateIntegrationOriginalResult { return run(owner) })
+	t.Cleanup(func() {
+		cancelAdmission()
+		cancelOwner()
+		join()
+	})
+	t.Parallel()
+	return join()
 }
 
 func (o *migrateIntegrationParentOriginal) openStderr(path string) error {
@@ -356,6 +457,23 @@ func migrateIntegrationArgs(request migrateIntegrationRequest) []string {
 	return []string{"-test.run=^" + regexp.QuoteMeta(request.Root) + "$", "-test.count=1", "-test.v=test2json", "-test.timeout=" + request.TestTimeout}
 }
 
+// The qualified command already holds its original directory and environment.
+// Bind the relative Go watchdog only after this selected root has a slot.
+func (request *migrateIntegrationRequest) bindCommand(cmd *exec.Cmd, requestPath string) error {
+	now := time.Now()
+	if request.WorkDeadline.Sub(now) <= time.Second {
+		return errors.New("insufficient original budget for integration work and cleanup")
+	}
+	request.TestTimeout = request.testTimeoutAt(now).String()
+	cmd.Args = append([]string{cmd.Path}, migrateIntegrationArgs(*request)...)
+	lookup := func(key string) (string, bool) { return lookupEnvValueCaseFold(cmd.Env, key) }
+	actor, _ := lookup(qualifiedUpgradeGUIActorEnv)
+	if classifyCLITestHelperDispatch(cmd.Args, lookup, checkCLITestHelperPath) != (cliTestHelperDispatch{}) || actor != "" {
+		return errors.New("integration child would inherit another test helper dispatch")
+	}
+	return writeMigrateIntegrationJSON(requestPath, *request)
+}
+
 func newMigrateIntegrationChild(request migrateIntegrationRequest) *migrateIntegrationChild {
 	admission, cancelAdmission := context.WithDeadline(context.Background(), request.ownerDeadline())
 	namespace, cancelNamespace := context.WithDeadline(admission, request.CleanupDeadline)
@@ -495,9 +613,7 @@ func finishMigrateSerenaIntegrationChild(code int) error {
 // The existing original outer owner retains its unchanged work/cleanup bounds.
 // Its later action is never reclassified here as an inner close proof.
 func retainSerenaIntegrationUnknown() {
-	migrateIntegrationParentMu.Lock()
-	unknown := len(migrateIntegrationRetained) != 0
-	migrateIntegrationParentMu.Unlock()
+	unknown := migrateIntegrationParents.hasUnknown()
 	child := migrateIntegrationCurrentChild
 	if child != nil {
 		for _, scope := range child.scopes {
@@ -846,14 +962,12 @@ func migrateIntegrationOriginalSucceeded(receipt process.ContainedStreamReceiptV
 
 func runMigrateSerenaIntegrationParent(t *testing.T) {
 	t.Helper()
-	t.Parallel()
-	// Admission marks this root as in flight before any original is acquired.
-	// An admitted root keeps its own local owners until settlement or retention.
-	migrateIntegrationParentMu.Lock()
-	priorUnknown := len(migrateIntegrationRetained) != 0
-	migrateIntegrationParentMu.Unlock()
-	if priorUnknown {
-		t.Fatal("prior integration original has unresolved native or IO ownership")
+	if migrateIntegrationParents.hasUnknown() {
+		t.Fatal(errMigrateIntegrationPriorUnknown)
+	}
+	slots, err := migrateIntegrationSlots()
+	if err != nil {
+		t.Fatal(err)
 	}
 	deadline, finite := t.Deadline()
 	if !finite {
@@ -892,51 +1006,71 @@ func runMigrateSerenaIntegrationParent(t *testing.T) {
 	if err != nil || !filepath.IsAbs(workingDirectory) {
 		t.Fatalf("integration parent working directory: %v", err)
 	}
-	request := migrateIntegrationRequest{Schema: "serena-integration-test-invocation-v1", Nonce: hex.EncodeToString(nonce[:]), Root: t.Name(), Fixture: fixturePin, EvidenceDirectory: directory, WorkingDirectory: workingDirectory, migrateIntegrationDeadlines: bounds, TestTimeout: bounds.testTimeoutAt(time.Now()).String()}
+	request := migrateIntegrationRequest{Schema: "serena-integration-test-invocation-v1", Nonce: hex.EncodeToString(nonce[:]), Root: t.Name(), Fixture: fixturePin, EvidenceDirectory: directory, WorkingDirectory: workingDirectory, migrateIntegrationDeadlines: bounds}
 	requestPath := filepath.Join(directory, "request.json")
-	if err = writeMigrateIntegrationJSON(requestPath, request); err != nil {
-		t.Fatal(err)
-	}
-	args := append([]string{fixture.Image.Path}, migrateIntegrationArgs(request)...)
-	if dispatch := classifyCLITestHelperDispatch(args, os.LookupEnv, checkCLITestHelperPath); dispatch != (cliTestHelperDispatch{}) || os.Getenv(qualifiedUpgradeGUIActorEnv) != "" {
-		t.Fatal("integration child would inherit another test helper dispatch")
-	}
-	stdout, err := os.OpenFile(filepath.Join(directory, "stdout.txt"), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
-	if err != nil {
-		t.Fatal(err)
-	}
-	original := &migrateIntegrationParentOriginal{stdout: migrateIntegrationCapture{file: stdout}}
-	if err := original.openStderr(filepath.Join(directory, "stderr.txt")); err != nil {
-		if original.retained {
-			t.Errorf("integration capture ownership UNKNOWN; evidence %s: %v", directory, err)
-			retainSerenaIntegrationUnknown()
-		}
-		t.Fatal(err)
-	}
-	stderr := original.stderr.file
-	ctx, cancel := context.WithDeadline(t.Context(), request.ownerDeadline())
-	defer cancel()
-	cmd := exec.Command(fixture.Image.Path, args[1:]...)
+	cmd := exec.Command(fixture.Image.Path)
 	cmd.Env = integrationEnvironment(os.Environ(), map[string]string{migrateIntegrationChildEnv: requestPath, migrateIntegrationProductEnv: fixture.CommandProductFixture.Path, migrateIntegrationProductRequiredEnv: "1"})
 	cmd.Dir = workingDirectory
-	receipt, runErr := process.RunContainedStreamObserved(ctx, cmd, process.ContainedStreamOptions{CleanupTimeout: process.RetainedTerminationAllowance(), AbsoluteCleanupDeadline: deadline, StdoutByteLimit: 64 << 20, StderrByteLimit: 16 << 20, Stderr: stderr}, func(reader io.Reader) error { _, err := io.Copy(stdout, reader); return err })
+	cmd.Env = cmd.Environ()
+	original := &migrateIntegrationParentOriginal{owners: &migrateIntegrationParents}
+	outcome := original.runBeforeParallel(t, bounds, slots, func(ctx context.Context) migrateIntegrationOriginalResult {
+		if err := request.bindCommand(cmd, requestPath); err != nil {
+			return migrateIntegrationOriginalResult{err: err}
+		}
+		stdout, err := os.OpenFile(filepath.Join(directory, "stdout.txt"), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+		if err != nil {
+			return migrateIntegrationOriginalResult{err: err}
+		}
+		original.stdout.file = stdout
+		if err := original.openStderr(filepath.Join(directory, "stderr.txt")); err != nil {
+			if original.retained {
+				return migrateIntegrationOriginalResult{status: "UNKNOWN", err: err}
+			}
+			return migrateIntegrationOriginalResult{err: err}
+		}
+		options := process.ContainedStreamOptions{
+			CleanupTimeout:          process.RetainedTerminationAllowance(),
+			AbsoluteCleanupDeadline: deadline,
+			StdoutByteLimit:         64 << 20,
+			StderrByteLimit:         16 << 20,
+			Stderr:                  original.stderr.file,
+		}
+		receipt, runErr := process.RunContainedStreamObserved(ctx, cmd, options, func(reader io.Reader) error {
+			_, err := io.Copy(stdout, reader)
+			return err
+		})
+		return original.receiveCompletion(request, fixture, receipt, runErr)
+	})
+	if outcome.status == "UNKNOWN" {
+		t.Errorf("integration child original UNKNOWN; evidence %s: %v", directory, outcome.err)
+		retainSerenaIntegrationUnknown()
+	}
+	if outcome.err != nil {
+		t.Fatalf("integration child evidence %s: %v", directory, outcome.err)
+	}
+	t.Logf("integration child original settled; evidence=%s", directory)
+}
+
+func (original *migrateIntegrationParentOriginal) receiveCompletion(request migrateIntegrationRequest, fixture migrateIntegrationFixture, receipt process.ContainedStreamReceiptV1, runErr error) migrateIntegrationOriginalResult {
+	directory := request.EvidenceDirectory
 	original.receipt = receipt
 	nativeComplete, ioComplete := receipt.NativeSettlement.Complete(), receipt.IOSettlement.Complete()
 	native := receipt.NativeSettlement.Snapshot()
+	if !nativeComplete || !ioComplete {
+		original.retain()
+	}
 	var outputErr error
 	if ioComplete {
 		outputErr = original.closeCaptures(true)
-	}
-	if !nativeComplete || !ioComplete {
-		original.retain()
 	}
 	var result migrateIntegrationResult
 	var resultErr error
 	var stdoutBytes, stderrBytes []byte
 	if ioComplete && outputErr == nil {
 		stdoutBytes, outputErr = os.ReadFile(filepath.Join(directory, "stdout.txt"))
-		stderrBytes, err = os.ReadFile(filepath.Join(directory, "stderr.txt"))
-		outputErr = errors.Join(outputErr, err)
+		var stderrErr error
+		stderrBytes, stderrErr = os.ReadFile(filepath.Join(directory, "stderr.txt"))
+		outputErr = errors.Join(outputErr, stderrErr)
 		if int64(len(stdoutBytes)) != receipt.IOSettlement.Stdout.Bytes || int64(len(stderrBytes)) != receipt.IOSettlement.Stderr.Bytes {
 			outputErr = errors.Join(outputErr, errors.New("settled integration capture size differs from original IO accounting"))
 		}
@@ -990,12 +1124,5 @@ func runMigrateSerenaIntegrationParent(t *testing.T) {
 		report.Status = "UNKNOWN"
 	}
 	writeErr := writeMigrateIntegrationJSON(filepath.Join(directory, "owner-receipt.json"), report)
-	if report.Status == "UNKNOWN" {
-		t.Errorf("integration child original UNKNOWN; evidence %s: %v", directory, errors.Join(joinedErr, writeErr))
-		retainSerenaIntegrationUnknown()
-	}
-	if joinedErr != nil || writeErr != nil {
-		t.Fatalf("integration child evidence %s: %v", directory, errors.Join(joinedErr, writeErr))
-	}
-	t.Logf("integration child original settled; evidence=%s", directory)
+	return migrateIntegrationOriginalResult{status: report.Status, err: errors.Join(joinedErr, writeErr)}
 }
