@@ -76,6 +76,7 @@ type OriginalJobMemberObservation struct {
 	closing, finalizerStarted, finalized bool
 	calls                                int
 	primaryErr, cleanupErr               error
+	departedImageErr                     error // diagnostics only, never authorizes a retry
 	closeObservation                     *OriginalJobMemberCloseObservation
 }
 
@@ -141,7 +142,7 @@ func observeOriginalJobMembers(ctx context.Context, source *originalMemberSource
 	exit()
 	if err != nil {
 		_, closeErr := o.CloseObserved()
-		return o, errors.Join(err, closeErr)
+		return o, errors.Join(err, o.departedImageErr, closeErr)
 	}
 	return o, nil
 }
