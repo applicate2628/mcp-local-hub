@@ -7,7 +7,9 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -185,8 +187,153 @@ func TestSerenaIntegrationResultRejectsMissingAndUnclosedBody(t *testing.T) {
 	}
 }
 
+func TestSerenaIntegrationOriginalStartsBeforeParallelBarrier(t *testing.T) {
+	owners := migrateIntegrationOwners{unknown: make(chan struct{})}
+	original := migrateIntegrationParentOriginal{owners: &owners}
+	started, release := make(chan struct{}), make(chan struct{})
+	defer close(release)
+	failure := errors.New("original child exited with a failure")
+	t.Run("selected-root", func(t *testing.T) {
+		// This synthetic owner needs only a start and release handshake. A
+		// short outer -test.timeout must not consume a real migration reserve.
+		bounds := migrateIntegrationDeadlinesFor(time.Now().Add(time.Minute))
+		result := original.runBeforeParallel(t, bounds, make(chan struct{}, 1), func(ctx context.Context) migrateIntegrationOriginalResult {
+			close(started)
+			select {
+			case <-release:
+				return migrateIntegrationOriginalResult{status: "FAIL", err: failure}
+			case <-ctx.Done():
+				return migrateIntegrationOriginalResult{err: ctx.Err()}
+			}
+		})
+		if result.status != "FAIL" || result.err != failure {
+			t.Errorf("named test received a different original result: %+v", result)
+		}
+	})
+	// The selected test cannot resume until this serial parent returns.
+	select {
+	case <-started:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the isolated original did not start during the serial phase")
+	}
+}
+
+func TestSerenaIntegrationQueueRespectsLimitAndCancellation(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		owners := migrateIntegrationOwners{unknown: make(chan struct{})}
+		slots := make(chan struct{}, 1)
+		started := make(chan string, 3)
+		release := make(chan struct{})
+		first := migrateIntegrationParentOriginal{owners: &owners}
+		failure := errors.New("first original failed")
+		joinFirst := first.start(t.Context(), slots, func() migrateIntegrationOriginalResult {
+			started <- "first"
+			<-release
+			return migrateIntegrationOriginalResult{status: "FAIL", err: failure}
+		})
+		synctest.Wait()
+		if len(started) != 1 || <-started != "first" {
+			t.Fatal("first original never acquired the slot")
+		}
+		waiting, cancel := context.WithCancel(t.Context())
+		second := migrateIntegrationParentOriginal{owners: &owners}
+		joinSecond := second.start(waiting, slots, func() migrateIntegrationOriginalResult {
+			started <- "cancelled"
+			return migrateIntegrationOriginalResult{}
+		})
+		third := migrateIntegrationParentOriginal{owners: &owners}
+		dir := t.TempDir()
+		requestPath := filepath.Join(dir, "request.json")
+		bounds := migrateIntegrationDeadlinesFor(time.Now().Add(2 * time.Minute))
+		request := migrateIntegrationRequest{Root: "TestMigrateSerena_DrivesSupervisorRestart", migrateIntegrationDeadlines: bounds}
+		cmd := &exec.Cmd{Path: filepath.Join(dir, "fixture.exe"), Dir: dir, Env: []string{}}
+		joinThird := third.start(t.Context(), slots, func() migrateIntegrationOriginalResult {
+			started <- "third"
+			if err := request.bindCommand(cmd, requestPath); err != nil {
+				return migrateIntegrationOriginalResult{err: err}
+			}
+			return migrateIntegrationOriginalResult{status: "PASS"}
+		})
+		synctest.Wait()
+		if _, err := os.Lstat(requestPath); !errors.Is(err, os.ErrNotExist) || len(started) != 0 {
+			t.Fatal("a queued original was issued while the only slot was occupied")
+		}
+		cancel()
+		if result := joinSecond(); !errors.Is(result.err, context.Canceled) {
+			t.Fatalf("cancelled admission: %+v", result)
+		}
+		t.Setenv(qualifiedUpgradeGUIActorEnv, "unrelated serial test")
+		time.Sleep(12 * time.Second) // Advances the bubble clock while the original slot is held.
+		admittedAt := time.Now()
+		close(release)
+		// An absent first receiver must not block the third original's turn.
+		if result := joinThird(); result.status != "PASS" || len(started) != 1 || <-started != "third" {
+			t.Fatalf("next admitted original: %+v", result)
+		}
+		var issued migrateIntegrationRequest
+		raw, err := os.ReadFile(requestPath)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := decodeMigrateIntegration(raw, &issued); err != nil {
+			t.Fatal(err)
+		}
+		remaining, err := time.ParseDuration(issued.TestTimeout)
+		if err != nil || !admittedAt.Add(remaining+time.Millisecond).Equal(bounds.ownerDeadline()) ||
+			!issued.WorkDeadline.Equal(bounds.WorkDeadline) || !issued.CleanupDeadline.Equal(bounds.CleanupDeadline) ||
+			len(cmd.Args) != 5 || cmd.Args[4] != "-test.timeout="+issued.TestTimeout {
+			t.Fatalf("queued original changed its absolute deadlines or Go watchdog: %+v, %q", issued, cmd.Args)
+		}
+		for range 2 {
+			if result := joinFirst(); result.status != "FAIL" || result.err != failure {
+				t.Fatalf("repeated join lost the original failure: %+v", result)
+			}
+		}
+	})
+}
+
+func TestSerenaIntegrationInterruptedOwnerStopsQueuedAdmissions(t *testing.T) {
+	for _, mode := range []string{"reported unknown", "worker exit", "panic"} {
+		t.Run(mode, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				owners := migrateIntegrationOwners{unknown: make(chan struct{})}
+				slots := make(chan struct{}, 1)
+				first := migrateIntegrationParentOriginal{owners: &owners}
+				release := make(chan struct{})
+				failure := errors.New("original settlement incomplete")
+				join := first.start(t.Context(), slots, func() migrateIntegrationOriginalResult {
+					<-release
+					switch mode {
+					case "worker exit":
+						runtime.Goexit()
+					case "panic":
+						panic("original interrupted")
+					}
+					return migrateIntegrationOriginalResult{status: "UNKNOWN", err: failure}
+				})
+				synctest.Wait()
+				next := migrateIntegrationParentOriginal{owners: &owners}
+				ran := false
+				joinNext := next.start(t.Context(), slots, func() migrateIntegrationOriginalResult {
+					ran = true
+					return migrateIntegrationOriginalResult{}
+				})
+				close(release)
+				result := join()
+				if result.status != "UNKNOWN" || result.err == nil || (mode == "reported unknown" && result.err != failure) {
+					t.Fatalf("unresolved original lost its outcome: %+v", result)
+				}
+				if nextResult := joinNext(); nextResult.err == nil || ran || len(slots) != 1 || len(owners.retained) != 1 || owners.retained[0] != &first {
+					t.Fatalf("unresolved original failed to retain its slot and stop the queue: %+v", nextResult)
+				}
+			})
+		})
+	}
+}
+
 func TestSerenaIntegrationParentCaptureCloseCustody(t *testing.T) {
-	for _, phase := range []string{"stderr creation refused", "terminal stderr close refused", "sync failed with both closes settled"} {
+	const incompleteOriginal = "incomplete original before completion receive"
+	for _, phase := range []string{"stderr creation refused", "terminal stderr close refused", "sync failed with both closes settled", incompleteOriginal} {
 		t.Run(phase, func(t *testing.T) {
 			dir := t.TempDir()
 			path := filepath.Join(dir, "stdout.txt")
@@ -203,11 +350,9 @@ func TestSerenaIntegrationParentCaptureCloseCustody(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			o := &migrateIntegrationParentOriginal{stdout: migrateIntegrationCapture{file: stdout}}
+			owners := migrateIntegrationOwners{unknown: make(chan struct{})}
+			o := &migrateIntegrationParentOriginal{owners: &owners, stdout: migrateIntegrationCapture{file: stdout}}
 			t.Cleanup(func() {
-				migrateIntegrationParentMu.Lock()
-				migrateIntegrationRetained = slices.DeleteFunc(migrateIntegrationRetained, func(p *migrateIntegrationParentOriginal) bool { return p == o })
-				migrateIntegrationParentMu.Unlock()
 				for _, c := range []*migrateIntegrationCapture{&o.stdout, &o.stderr} {
 					if c.file != nil && !c.closeAttempted {
 						if err := c.file.Close(); err != nil {
@@ -221,6 +366,42 @@ func TestSerenaIntegrationParentCaptureCloseCustody(t *testing.T) {
 				if err := o.openStderr(stderrPath); err != nil {
 					t.Fatal(err)
 				}
+			}
+			if phase == incompleteOriginal {
+				listed := func() bool {
+					return slices.Contains(owners.retained, o)
+				}
+				if listed() || o.retained {
+					t.Fatal("fresh original was already retained")
+				}
+				request := migrateIntegrationRequest{EvidenceDirectory: dir}
+				finished := make(chan migrateIntegrationOriginalResult, 1)
+				finished <- o.receiveCompletion(request, migrateIntegrationFixture{}, process.ContainedStreamReceiptV1{}, nil)
+
+				// A paused test has not received the completion yet. The next
+				// admission must already see this unresolved native original.
+				if !listed() || !o.retained {
+					t.Fatal("unresolved original was not retained before completion receive")
+				}
+				if !o.stdout.closeAttempted || !o.stderr.closeAttempted || o.stdout.closeErr != nil || o.stderr.closeErr != nil {
+					t.Fatal("ordinary capture handles did not both settle", o.stdout.closeErr, o.stderr.closeErr)
+				}
+				raw, err := os.ReadFile(filepath.Join(dir, "owner-receipt.json"))
+				if err != nil {
+					t.Fatal("original receipt before completion receive", err)
+				}
+				var report struct {
+					Status         string
+					NativeComplete bool `json:"native_complete"`
+					IOComplete     bool `json:"io_complete"`
+				}
+				if err := json.Unmarshal(raw, &report); err != nil || report.Status != "UNKNOWN" || report.NativeComplete || !report.IOComplete {
+					t.Fatalf("original receipt before completion receive: %+v, %v", report, err)
+				}
+				if result := <-finished; result.status != report.Status || result.err == nil {
+					t.Fatalf("published original result: %+v", result)
+				}
+				return
 			}
 			if phase == "sync failed with both closes settled" {
 				err := o.closeCaptures(true)
@@ -264,9 +445,7 @@ func TestSerenaIntegrationParentCaptureCloseCustody(t *testing.T) {
 					t.Fatal("sibling capture did not settle", o.stdout.closeErr)
 				}
 			}
-			migrateIntegrationParentMu.Lock()
-			found := slices.Contains(migrateIntegrationRetained, o)
-			migrateIntegrationParentMu.Unlock()
+			found := slices.Contains(owners.retained, o)
 			if !found || !o.retained || !target.closeAttempted || target.uncertainHandle != uintptr(handle) || target.closeErr == nil || !errors.Is(err, target.closeErr) {
 				t.Fatal("failed native capture close lost its original handle, cause, or parent ownership", err)
 			}
