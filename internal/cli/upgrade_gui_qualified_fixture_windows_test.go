@@ -52,14 +52,19 @@ func loadWindowsCanonicalEntryFixture(t *testing.T, requiredEnv string) *windows
 }
 
 // Native replay receives the separately qualified state-isolated Product.
-func loadWindowsCanonicalNativeEntryFixture(t *testing.T, requiredEnv string) *windowsCanonicalEntryFixture {
+func loadWindowsCanonicalNativeEntryFixture(t *testing.T, ctx context.Context, requiredEnv string) *windowsCanonicalEntryFixture {
 	t.Helper()
-	fixture := loadWindowsCanonicalEntryFixtureFromEnv(t, requiredEnv, "MCPHUB_CANONICAL_NATIVE_ENTRY_FIXTURE")
-	requireCanonicalGUIReplayStateIsolation(t, fixture.Targets.ProductPath)
+	fixture := loadWindowsCanonicalEntryFixtureWithContext(t, ctx, requiredEnv, "MCPHUB_CANONICAL_NATIVE_ENTRY_FIXTURE")
+	requireCanonicalGUIReplayStateIsolation(t, ctx, fixture.Targets.ProductPath)
 	return fixture
 }
 
 func loadWindowsCanonicalEntryFixtureFromEnv(t *testing.T, requiredEnv, inputEnv string) *windowsCanonicalEntryFixture {
+	t.Helper()
+	return loadWindowsCanonicalEntryFixtureWithContext(t, t.Context(), requiredEnv, inputEnv)
+}
+
+func loadWindowsCanonicalEntryFixtureWithContext(t *testing.T, ctx context.Context, requiredEnv, inputEnv string) *windowsCanonicalEntryFixture {
 	t.Helper()
 	required, requireSet := os.LookupEnv(requiredEnv)
 	if requireSet && required != "1" {
@@ -71,6 +76,9 @@ func loadWindowsCanonicalEntryFixtureFromEnv(t *testing.T, requiredEnv, inputEnv
 	}
 	if !filepath.IsAbs(inputPath) {
 		t.Fatalf("%s requires an absolute fixture input file", inputEnv)
+	}
+	if err := ctx.Err(); err != nil {
+		t.Fatalf("canonical fixture work admission: %v", err)
 	}
 	raw, err := os.ReadFile(inputPath)
 	if err != nil {
@@ -103,7 +111,7 @@ func loadWindowsCanonicalEntryFixtureFromEnv(t *testing.T, requiredEnv, inputEnv
 	if err != nil {
 		t.Fatal(err)
 	}
-	f.Observation, err = binaryadmission.CheckWindowsCanonicalEntryBuildV1(t.Context(), f.Targets.CanonicalEntryPath, f.Binding)
+	f.Observation, err = binaryadmission.CheckWindowsCanonicalEntryBuildV1(ctx, f.Targets.CanonicalEntryPath, f.Binding)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -112,7 +120,7 @@ func loadWindowsCanonicalEntryFixtureFromEnv(t *testing.T, requiredEnv, inputEnv
 		expected.CanonicalEntry.SHA256 != input.CanonicalEntrySHA256 || expected.Product.SHA256 != input.ProductSHA256 || expected.Identity.SHA256 != input.IdentitySHA256 {
 		t.Fatal("qualified build differs from supplied epoch, version, or artifact hashes")
 	}
-	f.Original, err = binaryadmission.AcquireWindowsCanonicalEntrySetV1(t.Context(), f.Targets, expected)
+	f.Original, err = binaryadmission.AcquireWindowsCanonicalEntrySetV1(ctx, f.Targets, expected)
 	if f.Original != nil {
 		t.Cleanup(func() {
 			if err := f.Original.Close(); err != nil {
