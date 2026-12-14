@@ -325,10 +325,16 @@ func TestWorkspaceRegisterSerena_TargetReadyExactThenFreshGenerationCheck(t *tes
 	withSerenaDynamicPoolCatalog(t)
 	withStateDir(t)
 
+	budget := api.TargetedReconcileTimeout(true)
+	earliest := time.Now().Add(budget)
 	var captured api.ReconcileTarget
 	reconcileReturned := false
 	origReconcile := serenaRegisterReconcileFn
-	serenaRegisterReconcileFn = func(_ context.Context, apply bool, target api.ReconcileTarget) (api.ReconcileResponse, error) {
+	serenaRegisterReconcileFn = func(ctx context.Context, apply bool, target api.ReconcileTarget) (api.ReconcileResponse, error) {
+		deadline, ok := ctx.Deadline()
+		if !ok || deadline.Before(earliest) || deadline.After(time.Now().Add(budget)) {
+			t.Fatalf("register reconcile deadline = %v, want the targeted Apply budget %s", deadline, budget)
+		}
 		if !apply {
 			t.Fatal("register must request apply=true")
 		}
