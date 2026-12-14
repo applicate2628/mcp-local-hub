@@ -1363,7 +1363,8 @@ func (t *WindowsProductTxn) persistProductJournal() error {
 			return errors.Join(ErrWindowsProductRecoveryPending, errCurrentEntryRuntimeRetentionUnavailable)
 		}
 	}
-	raw, err := encodeReceivedWindowsProductRecoveryJournalV3(p.journal)
+	encoded, err := encodeRecordedWindowsProductRecoveryJournalV3(p.journal)
+	raw := []byte(encoded.raw)
 	p.attemptedJournalBytes = append([]byte(nil), raw...)
 	if err != nil {
 		return err
@@ -1374,7 +1375,7 @@ func (t *WindowsProductTxn) persistProductJournal() error {
 		}
 		p.journalWriterEntered = true
 	}
-	if err := persistEncodedWindowsProductRecoveryJournalV3(p.journalContext, p.journalAllowance, filepath.Join(t.Opts.StateDir, WindowsProductRecoveryFileLeafV3), p.journal, raw, p.deps.WriteRecoveryJournal, p.deps.ReadRecoveryJournal); err != nil {
+	if err := persistEncodedWindowsProductRecoveryJournalV3(p.journalContext, p.journalAllowance, filepath.Join(t.Opts.StateDir, WindowsProductRecoveryFileLeafV3), encoded, p.deps.WriteRecoveryJournal, p.deps.ReadRecoveryJournal); err != nil {
 		return err
 	}
 	p.lastJournalBytes = append([]byte(nil), raw...)
@@ -2660,17 +2661,80 @@ func encodeReceivedWindowsProductRecoveryJournalV3(journal windowsProductRecover
 	return append(raw, '\n'), nil
 }
 
+// encodedWindowsProductRecoveryJournalV3 binds the private encoder's immutable
+// bytes to its typed input. It grants no native acquisition, retention or
+// publication authority.
+type encodedWindowsProductRecoveryJournalV3 struct {
+	raw     string
+	journal windowsProductRecoveryJournalV3
+}
+
+func encodeRecordedWindowsProductRecoveryJournalV3(journal windowsProductRecoveryJournalV3) (encodedWindowsProductRecoveryJournalV3, error) {
+	raw, err := encodeReceivedWindowsProductRecoveryJournalV3(journal)
+	return encodedWindowsProductRecoveryJournalV3{raw: string(raw), journal: journal}, err
+}
+
+// Only the private persistence owner calls this on encoder-owned bytes and
+// their exact-byte readback.
+// Struct tags fix keys, presence and types; the encoder's checked non-null
+// slices complete the current arm's shape proof. Expected retains its existing
+// strict custom decoder and wire representation. Cold/untrusted JSON never
+// enters here.
+func decodeCurrentWindowsProductJournalEncoding(raw []byte) (windowsProductRecoveryJournalV3, error) {
+	type plainJournal windowsProductRecoveryJournalV3
+	type plainEntry windowsCanonicalEntrySetJournalV2
+	var base plainJournal
+	var wire struct {
+		*plainJournal
+		EntrySet *plainEntry `json:"entry_set"`
+	}
+	wire.plainJournal = &base
+	if err := decodeStrictCanonicalProductRecord(raw, &wire); err != nil {
+		return windowsProductRecoveryJournalV3{}, err
+	}
+	if wire.EntrySet == nil || wire.EntrySet.Schema != binaryadmission.WindowsCanonicalEntrySetSchemaV2 {
+		return windowsProductRecoveryJournalV3{}, errors.New("encoded current entry arm is missing")
+	}
+	base.EntryBundle = (*windowsCanonicalEntrySetJournalV2)(wire.EntrySet)
+	return windowsProductRecoveryJournalV3(base), nil
+}
+
 func persistWindowsProductRecoveryJournalV3(ctx context.Context, allowance WindowsProductJournalAllowance, path string, journal windowsProductRecoveryJournalV3, write func(string, []byte) error, read func(string) ([]byte, error)) error {
-	raw, err := encodeWindowsProductRecoveryJournalV3(journal)
+	encoded, err := encodeRecordedWindowsProductRecoveryJournalV3(journal)
 	if err != nil {
 		return err
 	}
-	return persistEncodedWindowsProductRecoveryJournalV3(ctx, allowance, path, journal, raw, write, read)
+	if err := requireCurrentEntryNativeRetention(journal.EntryBundle); err != nil {
+		return err
+	}
+	return persistEncodedWindowsProductRecoveryJournalV3(ctx, allowance, path, encoded, write, read)
 }
 
-func persistEncodedWindowsProductRecoveryJournalV3(ctx context.Context, allowance WindowsProductJournalAllowance, path string, journal windowsProductRecoveryJournalV3, raw []byte, write func(string, []byte) error, read func(string) ([]byte, error)) error {
+func persistEncodedWindowsProductRecoveryJournalV3(ctx context.Context, allowance WindowsProductJournalAllowance, path string, encoded encodedWindowsProductRecoveryJournalV3, write func(string, []byte) error, read func(string) ([]byte, error)) error {
+	// Writer callbacks receive their own bytes; neither they nor the reader can
+	// change the immutable byte expectation used for admission and readback.
+	raw := []byte(encoded.raw)
 	if err := admitWindowsProductRecoveryJournalBytes(ctx, allowance, raw); err != nil {
 		return err
+	}
+	var expected *windowsProductRecoveryJournalV3
+	if encoded.journal.EntryBundle != nil {
+		// Semantic validation already covers Members, Directories, Moves,
+		// Cleanup and Retained.Singletons. The strict wire also requires this
+		// remaining slice to encode [] rather than null.
+		if encoded.journal.EntryBundle.CanonicalEntry.BaselineAsides == nil {
+			return errors.New("required current entry aside baseline is null")
+		}
+		detached, err := decodeCurrentWindowsProductJournalEncoding(raw)
+		if err != nil {
+			return err
+		}
+		// Prove the roundtrip before callbacks can mutate an aliased input.
+		// Invalid strings and other lossy encodings cannot become the baseline.
+		if !reflect.DeepEqual(detached, encoded.journal) {
+			return errors.New("V3 recovery journal encoded value differs")
+		}
+		expected = &detached
 	}
 	if err := write(path, raw); err != nil {
 		return err
@@ -2679,14 +2743,22 @@ func persistEncodedWindowsProductRecoveryJournalV3(ctx context.Context, allowanc
 	if err != nil {
 		return err
 	}
-	if !bytes.Equal(readBack, raw) {
+	if string(readBack) != encoded.raw {
 		return errors.New("V3 recovery journal exact-byte readback differs")
 	}
-	decoded, err := decodeWindowsProductRecoveryJournalV3(readBack)
+	var decoded windowsProductRecoveryJournalV3
+	if expected == nil {
+		decoded, err = decodeWindowsProductRecoveryJournalV3(readBack)
+	} else {
+		decoded, err = decodeCurrentWindowsProductJournalEncoding(readBack)
+		if err == nil {
+			err = validateWindowsProductRecoveryJournalV3(decoded)
+		}
+	}
 	if err != nil {
 		return err
 	}
-	if !reflect.DeepEqual(decoded, journal) {
+	if !reflect.DeepEqual(decoded, encoded.journal) || expected != nil && !reflect.DeepEqual(decoded, *expected) {
 		return errors.New("V3 recovery journal decoded value differs")
 	}
 	return nil

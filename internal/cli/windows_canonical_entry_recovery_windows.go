@@ -1108,15 +1108,15 @@ func (s *windowsCanonicalJournalRecoverySource) persistCurrent(next windowsProdu
 	if err != nil {
 		return err
 	}
-	raw, err := encodeReceivedWindowsProductRecoveryJournalV3(owned)
+	encoded, err := encodeRecordedWindowsProductRecoveryJournalV3(owned)
 	if err != nil {
 		return err
 	}
-	if err := persistEncodedWindowsProductRecoveryJournalV3(context.WithoutCancel(s.req.Context), s.req.JournalAllowance, s.path, owned, raw, s.deps.WriteJournal, s.deps.ReadJournal); err != nil {
+	if err := persistEncodedWindowsProductRecoveryJournalV3(context.WithoutCancel(s.req.Context), s.req.JournalAllowance, s.path, encoded, s.deps.WriteJournal, s.deps.ReadJournal); err != nil {
 		return err
 	}
 	s.journal = owned
-	s.raw = append([]byte(nil), raw...)
+	s.raw = []byte(encoded.raw)
 	return nil
 }
 
