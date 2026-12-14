@@ -830,5 +830,200 @@
       "The GUI work/cleanup and integration work/namespace/publisher reserves are unchanged.",
       "The old B5 actual member exit and escaped cleanup are still unknown; current fixes do not retroactively prove them."
     ]
+  },
+  "fresh_final_source_preparation": {
+    "A": {
+      "commit": "779a35300425edfe93560da2ca352ac4f2749a3b",
+      "tree": "eb9ab11709c58c17294565ffbb96f60903c36928",
+      "source_files": 3658,
+      "producer": {
+        "status": "PASS",
+        "closure": "CLOSED",
+        "commands": 12,
+        "captures": 24,
+        "input_files": 3858,
+        "data_sha256": "5cdce0233be313d1a9a359a5bf6345a24f54a0e91a0024680946457a3a822d60",
+        "root_acceptance_sha256": "43dd8dcbaac1ba1bacd234282381dcdee26e23c238ac54edfe9c16e5aaee5df9",
+        "cache_grant_sha256": "98b6c1d9b18f6881fca4c210e40b85dcb83726c1570231991b29cef5841104c3"
+      },
+      "stock": {
+        "python": "3.13.18",
+        "uv": "0.13.9",
+        "status": "PASS",
+        "commands": 3,
+        "package_install": false,
+        "inputs_sha256": "d5107b7ee635fa9e6f4b993d240f547fc1fc212fce27b9b17c6fcbc1e413dd9a"
+      },
+      "full_acceptance": "OPEN",
+      "current_compiler": {
+        "status": "PASS",
+        "closure": "CLOSED",
+        "original_commands": 14,
+        "captures": 28,
+        "inputs_sha256": "be91cbdc7c30b9f20eeb8877bdcaec88e5ccf951a1a38fe693910ecd93726da8",
+        "default_and_tagged_cli": true,
+        "independent_native": true,
+        "full_acceptance": false
+      },
+      "runtime_review_correction": {
+        "unlaunched_candidate": "bb3d67d69f37f6347a2f7f628a6f0a2e4ff261ce344223f42f996088e04e0b2f",
+        "remove_compiler_GOMAXPROCS_cap": true,
+        "normal_host_logical_processors": 28,
+        "add_Git_usr_bin_and_bash_pin": true,
+        "bash_sha256": "3fdb5db63b4182ae86a531fdcd26493dc3df92577c1f09a47bcf7a3f804acbef",
+        "affected_default_test": "internal/perftools/TestRunCaptureLimited_EnforcesStdoutLimit",
+        "source_rebuild_required": false
+      },
+      "runtime_prepared": {
+        "candidate_sha256": "57213a495b0343ef900c2e0326ab9cbc0b42bcd2068a913535160fac35bbe82c",
+        "configuration_sha256": "40969e6e1b68701f8bf9ffa29d4bed6e3edf6ce39ce97d3b715a8759e31da416",
+        "manifest_sha256": "00ffce2f2293d57693b67164c44ef9579d2482c6375173cf069f39bc8bf8ebd9",
+        "outer_sha256": "f7ddd790cb8a63836ec50ab6424cdda60e55d9a2974b98af2f1eb39001723e47",
+        "input_files": 18584,
+        "dispatch": "single desktop dispatch acknowledged",
+        "status": "RUNNING_ORIGINAL_NOT_YET_RECEIVED",
+        "literal_build": "CLOSED_EXIT_0",
+        "literal_vet": "CLOSED_EXIT_0",
+        "default_phase": "RUNNING_NOT_RECEIVED",
+        "tagged_phase": "NOT_YET_RECORDED"
+      },
+      "ordinary_package": {
+        "status": "CANDIDATE_REVIEWED_NOT_BUILT",
+        "candidate_sha256": "584ebdd0e3a7a9f41a194c07b40e35c6e25e9cbb8e7c78ed76bc0df68b2652b8",
+        "prerequisite": "Positive original full receiving and all 54 native observations on the same source. Installed baseline and package require their own receiving.",
+        "installed_acceptance": false
+      }
+    },
+    "B": {
+      "commit": "4285be8de516e995de8291c3ce98643f71125cab",
+      "tree": "3fd6255db5369394f7c32f0679a1aef9d797f48c",
+      "source_files": 4848,
+      "producer": {
+        "status": "PASS",
+        "closure": "CLOSED",
+        "commands": 12,
+        "captures": 24,
+        "input_files": 5050,
+        "data_sha256": "9a04fac5416c24a4f3d0de1ba3dde67c25e789c7ff2073c03c5384200d011704",
+        "root_acceptance_sha256": "0347d23dc757fc323880fa723503e4462b33c532e9bd55965056286c693c303f",
+        "cache_grant_sha256": "19a97b16b034bd1d7c7779159e4885c3a954f450d6c3adbda46c6f23c306c364"
+      },
+      "stock": {
+        "python": "3.13.18",
+        "uv": "0.13.9",
+        "status": "PASS",
+        "commands": 3,
+        "package_install": false,
+        "inputs_sha256": "2ade6d0c57aa14c522aab2f2b00eee0c17cc75a37b1d1d2e571afd4db79de5a4"
+      },
+      "full_acceptance": "OPEN",
+      "runtime_prepared": {
+        "candidate_sha256": "11712546bd14c23aed703e36fcc9ca784c74fadb6ea8496ae0d3dd6122247454",
+        "configuration_sha256": "de9210ddf755f054eafe388fdbe3a04d6cf2a125a89fbe8197d45f6bad42ed20",
+        "manifest_sha256": "44644169f5791f8ae08debe82111d5eea76e0f787dcd99ca50be53539ef158fa",
+        "outer_sha256": "e2966e38d2dd84ba7bf9efb6e8ab1da2af889aa8f797f63255a74b4f136980b5",
+        "bind_receipt_sha256": "96499a7b5ce2d4580a28d498fbd6b37b8ec58021f38127134563f69929f0315a",
+        "input_files": 11163,
+        "root_receiving": "CLOSED_3_COMMANDS_6_CAPTURES_MANIFEST_AND_7_FILES_MATCH",
+        "status": "BOUND_NOT_STARTED",
+        "full_started": false
+      }
+    },
+    "C": {
+      "commit": "763bb047bd0bfff442351b95b9f13a0a52ce273c",
+      "tree": "b8439c84116029526c000fb2b897a32ffc963d9d",
+      "source_files": 3578,
+      "producer": {
+        "status": "PASS",
+        "closure": "CLOSED",
+        "commands": 12,
+        "captures": 24,
+        "input_files": 3777,
+        "data_sha256": "5c6d65931637052721721790d35f18e37289b5be17dc579152c66c211add35f8",
+        "root_acceptance_sha256": "da34bcce0765751397aa908dd6eb00f7714cce8ba9f4979c191cdd18449a4315",
+        "cache_grant_sha256": "9e756ef07395482c268c8434ffafa8a2b4ca61ad49fa1fc20c23b9bcd5d142bb"
+      },
+      "stock": {
+        "python": "3.13.18",
+        "uv": "0.13.9",
+        "status": "PASS",
+        "commands": 3,
+        "package_install": false,
+        "inputs_sha256": "0e3f9933bf1ff4a563e1c32d826e8d17e6175de5404f15782b5481bfed04ad43"
+      },
+      "full_acceptance": "OPEN",
+      "runtime_prepared": {
+        "candidate_sha256": "3c6b3814c83bc5e1acc0e0ef72f874718dc69b697e4980b41f7d9803a218fd69",
+        "configuration_sha256": "a00897e0249ab043292fa841064f98eab716358b9157d8361ff85af9e9019c35",
+        "manifest_sha256": "2a9c660aa30ee0b955310a7fe6ac17db52ea05fd5f2a90da4124b7d6facbd731",
+        "outer_sha256": "2f8c7b103a61b7ac6bdc31823c91832990c950af7b865edd914bc15ccd079a23",
+        "bind_receipt_sha256": "8b159ac5154c5ab0be6b7e8621af1473e3c4bdf48b3edf4a884db4d74f48a1ed",
+        "input_files": 10704,
+        "root_receiving": "CLOSED_2_COMMANDS_4_CAPTURES_MANIFEST_AND_7_FILES_MATCH",
+        "status": "BOUND_NOT_STARTED",
+        "full_started": false
+      }
+    },
+    "Reader": {
+      "commit": "7c6b95616ab5a46eddc9a0e76b3647257dcae4d4",
+      "tree": "27d03644f7142b6785f22b2f39271167306c59c8",
+      "source_files": 3393,
+      "producer": {
+        "status": "PASS",
+        "closure": "CLOSED",
+        "commands": 12,
+        "captures": 24,
+        "input_files": 3592,
+        "data_sha256": "bf0700b567b8cd98a99016f543cac42069722a05796266aa5c8e78e6b54a27d9",
+        "root_acceptance_sha256": "c202442260dd71310700278f8253950af0ea373493e659d0cd9fd0b9429af4cb",
+        "cache_grant_sha256": "f02c32bb0a5c5ecbb49f095c38cb942323d1f9ae9fc1c0ef19148c97b1e9ae2e"
+      },
+      "stock": {
+        "python": "3.13.18",
+        "uv": "0.13.9",
+        "status": "PASS",
+        "commands": 3,
+        "package_install": false,
+        "inputs_sha256": "1d756eeb63f885f4106a337cfc18d94e63ddb86d6c3b1407cb57821aef8b80fb"
+      },
+      "full_acceptance": "OPEN",
+      "runtime_prepared": {
+        "candidate_sha256": "e9e460a1faa4ca7a669e42f127f5d3f87777998cf874942a46a0e6d9a174977f",
+        "configuration_sha256": "2d0ca3ee0678a3f66bde5ef7300aba00c39b792ef4694b0a4ad6c9a361392ae6",
+        "manifest_sha256": "37976802b6b48a70bfcfe2d8c177aabeb3d922a25123d395eead5f54be512ba0",
+        "outer_sha256": "9959834990a59a45a5aa5f60d7543bf787901704c3f7599973a2a36e8ccfea18",
+        "bind_receipt_sha256": "6ebbead68f7be508e11651666be92162e3123b4dbafc4a9a821882fd09f7e0dc",
+        "input_files": 10519,
+        "root_receiving": "CLOSED_2_COMMANDS_4_CAPTURES_MANIFEST_AND_7_FILES_MATCH",
+        "status": "BOUND_NOT_STARTED",
+        "full_started": false
+      }
+    },
+    "toolchain": {
+      "selected_MSVC": "14.52.37025",
+      "selected_Windows_SDK": "10.0.26100.0",
+      "CST_files": 2972,
+      "CST_bytes": 276762126,
+      "CST_map_sha256": "35f25014f4de1faf233b48e9f4bc8c35a703b5477cf7be1eef90894f8e81c6eb",
+      "root_independent_hash_verification": "PASS",
+      "old_Node_workdir_required": false
+    },
+    "execution_order": [
+      "A",
+      "B",
+      "C",
+      "Reader"
+    ],
+    "serial_reason": "The default CST frontend path uses a fixed named pipe; concurrent full runs would interfere.",
+    "full_environment": {
+      "GOMAXPROCS": "No inherited override; normal 28-logical-processor host setting. Compiler-only GOMAXPROCS=2 does not propagate.",
+      "bash": {
+        "path": "C:\\Program Files\\Git\\usr\\bin\\bash.exe",
+        "sha256": "3fdb5db63b4182ae86a531fdcd26493dc3df92577c1f09a47bcf7a3f804acbef"
+      },
+      "go_package_timeout": "5m (unchanged)",
+      "direct_node_native_tests": "Separate opt-in; no old Node work directory is an input."
+    },
+    "acceptance_warning": "Producer and runtime binding results are preparation. Full commands, exact native receiving and installed lifecycle remain unaccepted until their own terminal originals are received. Live/denied captures are not read. Historical UNKNOWN owners are not requalified."
   }
 }
