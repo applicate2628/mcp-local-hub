@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"sort"
 	"time"
 
@@ -46,7 +47,7 @@ func installOriginalMemberSource(job *Job, binding func() (originalMemberRootBin
 		return nil
 	}
 	source.acquire = func(ctx context.Context, o *OriginalJobMemberObservation) error {
-		return acquireOriginalJobMemberHandles(ctx, binding, o)
+		return acquireOriginalJobMemberHandles(ctx, binding, o, readOriginalJobMember)
 	}
 	source.revalidate = func(ctx context.Context, o *OriginalJobMemberObservation, pid uint32) error {
 		return revalidateOriginalJobMemberHandles(ctx, binding, o, pid)
@@ -140,7 +141,9 @@ func readOriginalJobMember(ctx context.Context, root originalMemberRootBinding, 
 	return row, ctx.Err()
 }
 
-func acquireOriginalJobMemberHandles(ctx context.Context, binding func() (originalMemberRootBinding, error), o *OriginalJobMemberObservation) error {
+func acquireOriginalJobMemberHandles(ctx context.Context, binding func() (originalMemberRootBinding, error), o *OriginalJobMemberObservation,
+	read func(context.Context, originalMemberRootBinding, uint32, windows.Handle) (OriginalJobMemberRowV1, error),
+) error {
 	root, err := binding()
 	if err != nil {
 		return err
@@ -151,6 +154,8 @@ func acquireOriginalJobMemberHandles(ctx context.Context, binding func() (origin
 	}
 	o.view.PreTotal = pre.TotalProcesses
 	o.view.PreActive = pre.ActiveProcesses
+	var departed uint32
+	var identityErr error
 	ops := root.job.terminationOperations()
 	for _, pid := range list.PIDs {
 		if err := ctx.Err(); err != nil {
@@ -173,9 +178,24 @@ func acquireOriginalJobMemberHandles(ctx context.Context, binding func() (origin
 			r.close = func() error { return ops.closeProcess(owned) }
 		}
 		o.resources = append(o.resources, r)
-		row, err := readOriginalJobMember(ctx, root, pid, handle)
+		row, err := read(ctx, root, pid, handle)
 		if err != nil {
-			return err
+			// Image lookup can lose a short-lived member during acquisition.
+			// VerifyIdentity returns the query error directly. Identity wraps
+			// it once. Never accept a joined error or another acquisition stage.
+			image, ok := err.(*pidImagePathQueryError)
+			if !ok {
+				image, ok = errors.Unwrap(err).(*pidImagePathQueryError)
+			}
+			if borrowed || !ok || image == nil || image.pid != int(pid) || image.err != windows.ERROR_ACCESS_DENIED || ctx.Err() != nil {
+				return err
+			}
+			wait, waitErr := ops.wait(handle)
+			if waitErr != nil || wait != windows.WAIT_OBJECT_0 || ctx.Err() != nil {
+				return errors.Join(err, waitErr, ctx.Err())
+			}
+			departed, identityErr = pid, err
+			break
 		}
 		r.native.(*originalMemberHeld).row = row
 		o.view.Rows = append(o.view.Rows, row)
@@ -183,7 +203,15 @@ func acquireOriginalJobMemberHandles(ctx context.Context, binding func() (origin
 	}
 	post, after, err := originalMemberAccountingAndList(ctx, root)
 	if err != nil {
+		if identityErr != nil {
+			return errors.Join(identityErr, err)
+		}
 		return err
+	}
+	// Only a changed original Job with the signaled member gone may
+	// reach ClosedMembershipChange after all acquired handles close.
+	if identityErr != nil && (slices.Contains(after.PIDs, departed) || !slices.Contains(after.PIDs, root.original.pid)) {
+		return identityErr
 	}
 	o.view.PostTotal = post.TotalProcesses
 	o.view.PostActive = post.ActiveProcesses
@@ -192,6 +220,7 @@ func acquireOriginalJobMemberHandles(ctx context.Context, binding func() (origin
 		postPIDs, _ := json.Marshal(after.PIDs)
 		o.view.PreMemberPIDsSHA256 = sidFormatObservationDigest(prePIDs)
 		o.view.PostMemberPIDsSHA256 = sidFormatObservationDigest(postPIDs)
+		o.departedImageErr = identityErr
 		return errOriginalJobMemberSetChanged
 	}
 	o.view.OriginalCreationSHA256 = sidFormatObservationDigest([]byte(fmt.Sprintf("original-creation-v1|%d|%s", root.original.pid, root.startedAt)))
