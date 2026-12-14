@@ -34,7 +34,7 @@ type windowsProductTxnRequest struct {
 	ReplacementAuthority windowsProductReplacementAuthority
 	StartSupervisor      func(string) (SupervisorLaunch, error)
 	WaitSupervisorReady  func(context.Context, string, binaryadmission.WindowsArtifact) error
-	RestartPrior         func(string) (SupervisorLaunch, error)
+	RestartPrior         func(context.Context, string) (SupervisorLaunch, error)
 	SettleSuccessor      func(string) error
 }
 
