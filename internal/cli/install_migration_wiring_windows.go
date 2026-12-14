@@ -3474,6 +3474,13 @@ func recoverGUIOwnedPriorSettlementWithOriginal(ctx context.Context, stateDir, p
 }
 
 func buildGUIOwnedPriorRecoveryOps(ctx context.Context, stateDir, productPath string, journal windowsProductRecoveryJournalV3, ownedLease gui.OwnedSingleInstanceLease, expectation *pendingRuntimeExpectation, original *binaryadmission.WindowsCanonicalEntryPriorRuntimeV1) (guiOwnedPriorRecoveryOps, error) {
+	return buildGUIOwnedPriorRecoveryOpsWithInputs(ctx, stateDir, productPath, journal, ownedLease, expectation, original, productionUpgradeGUIObservationInputs())
+}
+
+func buildGUIOwnedPriorRecoveryOpsWithInputs(ctx context.Context, stateDir, productPath string, journal windowsProductRecoveryJournalV3, ownedLease gui.OwnedSingleInstanceLease, expectation *pendingRuntimeExpectation, original *binaryadmission.WindowsCanonicalEntryPriorRuntimeV1, observationInputs upgradeGUIObservationInputs) (guiOwnedPriorRecoveryOps, error) {
+	if !observationInputs.complete() {
+		return guiOwnedPriorRecoveryOps{}, errors.New("prior GUI recovery observation inputs are incomplete")
+	}
 	selectedPath, selectedSHA, present, projectionErr := windowsProductRecoveryPriorRuntime(journal)
 	if projectionErr != nil {
 		return guiOwnedPriorRecoveryOps{}, projectionErr
@@ -3491,14 +3498,13 @@ func buildGUIOwnedPriorRecoveryOps(ctx context.Context, stateDir, productPath st
 	if expectation != nil {
 		frozen = expandWindowsProductFrozenPorts(expectation.intent.Ports)
 	}
-	observationInputs := productionUpgradeGUIObservationInputs()
 	if expectation != nil {
 		observationInputs.PendingRuntime = expectation.receiving
 		observationInputs.CurrentIdentity = lookupPendingHistoricalIdentity
 	}
 	capture := func(ctx context.Context, supervisorPID int) ([32]byte, []windowsProductIntentPortV1, []upgradeGUIPortOwner, error) {
 		if expectation == nil {
-			return captureUpgradeGUIPortOwners(ctx, stateDir, productPath, supervisorPID)
+			return observationInputs.PortOwners(ctx, stateDir, productPath, supervisorPID)
 		}
 		if err := expectation.validate(ctx); err != nil {
 			return [32]byte{}, nil, nil, err
@@ -3644,7 +3650,7 @@ func buildGUIOwnedPriorRecoveryOps(ctx context.Context, stateDir, productPath st
 				}
 				return guiOwnedPriorSupervisorAbsent, nil
 			}
-			owner, err := api.ReadSupervisorLockOwner(lockPath)
+			owner, err := observationInputs.SupervisorOwner(lockPath)
 			if err != nil {
 				return "", err
 			}
@@ -3656,7 +3662,7 @@ func buildGUIOwnedPriorRecoveryOps(ctx context.Context, stateDir, productPath st
 			if !sameGeneration && original == nil {
 				return "", errors.New("original supervisor generation changed")
 			}
-			held, err := process.HoldPIDForJobObservation(owner.PID)
+			held, err := observationInputs.HoldJob(owner.PID)
 			if err != nil {
 				return "", err
 			}
@@ -3680,11 +3686,14 @@ func buildGUIOwnedPriorRecoveryOps(ctx context.Context, stateDir, productPath st
 			if err != nil || inJob != sameGeneration {
 				return "", errors.Join(fmt.Errorf("prior supervisor Job membership unconfirmed: original=%v member=%v", sameGeneration, inJob), err)
 			}
-			sameUser, err := process.ProcessOwnerSIDMatchesCurrent(owner.PID)
+			sameUser, err := observationInputs.SIDMatches(owner.PID)
 			if err != nil || !sameUser {
 				return "", fmt.Errorf("original supervisor user changed: %v", err)
 			}
-			identity, err := process.LookupProcessIdentity(owner.PID)
+			identity, err := observationInputs.CommandIdentity(ctx, owner.PID)
+			if ctxErr := ctx.Err(); ctxErr != nil {
+				return "", errors.Join(err, ctxErr)
+			}
 			if err != nil || !samePath(identity.ExecutablePath, productPath) || supervisorCommandLineSubcommand(identity.CommandLine) != "supervise" {
 				return "", fmt.Errorf("original supervisor image or role changed: %v", err)
 			}
@@ -3692,7 +3701,7 @@ func buildGUIOwnedPriorRecoveryOps(ctx context.Context, stateDir, productPath st
 				if err := waitCanonicalRecoveredSupervisorReady(ctx, stateDir, productPath, owner, held); err != nil {
 					return "", err
 				}
-				current, err := api.ReadSupervisorLockOwner(lockPath)
+				current, err := observationInputs.SupervisorOwner(lockPath)
 				if err != nil || current != owner {
 					return "", errors.Join(errors.New("recovered independent supervisor changed during readiness"), err)
 				}
@@ -3764,7 +3773,7 @@ func buildGUIOwnedPriorRecoveryOps(ctx context.Context, stateDir, productPath st
 			defer cancel()
 			var lastErr error
 			for {
-				owner, err := api.ReadSupervisorLockOwner(filepath.Join(stateDir, "supervisor.lock"))
+				owner, err := observationInputs.SupervisorOwner(filepath.Join(stateDir, "supervisor.lock"))
 				if err != nil {
 					return err
 				}
@@ -3774,7 +3783,7 @@ func buildGUIOwnedPriorRecoveryOps(ctx context.Context, stateDir, productPath st
 				if recoveredSupervisor != nil && owner != *recoveredSupervisor {
 					return errors.New("recovered independent supervisor changed before fleet proof")
 				}
-				held, err := process.HoldPIDForJobObservation(owner.PID)
+				held, err := observationInputs.HoldJob(owner.PID)
 				if err != nil {
 					return err
 				}
@@ -3797,11 +3806,14 @@ func buildGUIOwnedPriorRecoveryOps(ctx context.Context, stateDir, productPath st
 					}
 					return fmt.Errorf("independent supervisor identity/Job unconfirmed: identity=%v job=%v member=%v close=%v", identityErr, jobErr, inJob, closeErr)
 				}
-				sameUser, err := process.ProcessOwnerSIDMatchesCurrent(owner.PID)
+				sameUser, err := observationInputs.SIDMatches(owner.PID)
 				if err != nil || !sameUser {
 					return fmt.Errorf("independent supervisor user unconfirmed: %v", err)
 				}
-				identity, err := process.LookupProcessIdentity(owner.PID)
+				identity, err := observationInputs.CommandIdentity(limit, owner.PID)
+				if ctxErr := limit.Err(); ctxErr != nil {
+					return errors.Join(err, ctxErr)
+				}
 				if err != nil || !samePath(identity.ExecutablePath, productPath) || supervisorCommandLineSubcommand(identity.CommandLine) != "supervise" {
 					return fmt.Errorf("independent supervisor image/role unconfirmed: %v", err)
 				}
