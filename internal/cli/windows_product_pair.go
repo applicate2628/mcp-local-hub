@@ -555,7 +555,7 @@ type WindowsProductTxnDeps struct {
 	RemoveExact            func(string) error
 	StartSupervisor        func(string) (SupervisorLaunch, error)
 	WaitSupervisorReady    func(context.Context, string, binaryadmission.WindowsArtifact) error
-	RestartPrior           func(string) (SupervisorLaunch, error)
+	RestartPrior           func(context.Context, string) (SupervisorLaunch, error)
 	RecoverPriorSettlement func(windowsProductRecoveryJournalV3) error
 	SettleSuccessor        func(string) error
 	WriteReceipt           func(string, []byte) error
@@ -1478,12 +1478,12 @@ func (t *WindowsProductTxn) rollback(trigger error) error {
 			return errors.Join(trigger, fmt.Errorf("%w: GUI-owned prior settlement: %v", ErrWindowsProductRecoveryPending, err))
 		}
 	} else if p.journal.PriorFleetReaped && priorRuntime.present && p.deps.RestartPrior != nil {
-		launch, err := p.deps.RestartPrior(priorRuntimePath)
+		recoveryCtx, cancel := context.WithTimeout(context.Background(), defaultSupervisorLockReleaseTimeout)
+		defer cancel()
+		launch, err := p.deps.RestartPrior(recoveryCtx, priorRuntimePath)
 		if err != nil {
 			return errors.Join(trigger, fmt.Errorf("%w: restart prior supervisor: %v", ErrWindowsProductPairRecoveryRollback, err), abortStartedSupervisor(launch))
 		}
-		recoveryCtx, cancel := context.WithTimeout(context.Background(), defaultSupervisorLockReleaseTimeout)
-		defer cancel()
 		if err := receiveStartedSupervisor(recoveryCtx, launch, supervisorExpectation(o.StateDir, priorRuntimePath, windowsProductPreimage(priorRuntime).SHA256), func() error {
 			if p.deps.WaitSupervisorReady != nil {
 				return p.deps.WaitSupervisorReady(recoveryCtx, priorRuntimePath, binaryadmission.WindowsArtifact{Path: priorRuntimePath, SHA256: windowsProductPreimage(priorRuntime).SHA256})

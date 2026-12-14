@@ -502,3 +502,27 @@ func TestSupervisorLaunchStalledCreatorCleanup(t *testing.T) {
 		})
 	}
 }
+
+func TestSupervisorLaunchPriorRestartUsesRollbackContext(t *testing.T) {
+	stateDir := withTempStateDir(t)
+	path := filepath.Join(stateDir, "missing-prior.exe")
+	forward, cancel := context.WithCancel(t.Context())
+	cancel()
+	deps := buildV5UpgradeDeps(path, stateDir)
+	deps.originalRuntime = &binaryadmission.WindowsCanonicalEntryRuntimeV1{}
+	deps.originalContext = forward
+	rollback, release := context.WithTimeout(context.WithoutCancel(forward), defaultSupervisorLockReleaseTimeout)
+	defer release()
+	launch, err := deps.restartPriorSupervisor(rollback, path)
+	var pathError *os.PathError
+	if launch != nil || !errors.As(err, &pathError) || !samePath(pathError.Path, path) {
+		t.Fatalf("expected start attempt at %q, got launch %v, error %v", path, launch, err)
+	}
+	if deps.originalContext != forward {
+		t.Fatal("rollback replaced the forward operation context")
+	}
+	launch, err = deps.restartPriorSupervisor(canonicalNativePastDeadline{rollback}, path)
+	if launch != nil || !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("expired rollback reached start: launch %v, error %v", launch, err)
+	}
+}

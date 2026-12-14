@@ -100,6 +100,13 @@ func (d *v5UpgradeDeps) startSupervisorCommand(cmd *exec.Cmd) error {
 	return cmd.Start()
 }
 
+// Restoring the prior is a separate operation. Keep the original runtime
+// and its launch bindings, but use the rollback owner's remaining budget.
+func (d v5UpgradeDeps) restartPriorSupervisor(ctx context.Context, binaryPath string) (SupervisorLaunch, error) {
+	d.originalContext = ctx
+	return d.StartSupervisor(binaryPath)
+}
+
 func newOwnedSupervisorLaunch(cmd *exec.Cmd, deps supervisorLaunchDependencies, ports []int) (*ownedSupervisorLaunch, error) {
 	if cmd == nil || cmd.Process == nil {
 		return nil, errors.New("started supervisor creator is absent")
