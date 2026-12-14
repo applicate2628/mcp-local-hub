@@ -1,0 +1,182 @@
+{
+  "scope": "Read-only check of the single previously unparsed Git blob named in the 6 December report on pull request 631.",
+  "reference_commit": "6588f0df2eb993929b30ccb8f9425b0d2e81f3e8",
+  "reference_directory": "experiments/rust-process-owner/ffi/verification/stdio-consumer-2026-11-26/continuation-363b/consumer-v6",
+  "prior_search_report": "https://github.com/applicate2628/mcp-local-hub/pull/631#issuecomment-7436741963",
+  "public_projections": {
+    "evidence.json": {
+      "git_blob": "2b151066acd4570beb5fae4e3f38f31a25248c4a",
+      "bytes": 41030,
+      "sha256": "3275829194279e1b476d22898b5103360e9bcf9c182a527004b2f03a9f77dc30"
+    },
+    "timings.json": {
+      "git_blob": "20a051bada2efa9df92ee11f530f9b470a4cdf97",
+      "bytes": 21445,
+      "sha256": "9da715bb879ce6dba2e20255d348dc419e4e7a302a7a4656ecf4a391b0c8f53a"
+    }
+  },
+  "source": "3ebe335a2f666a5279d7fafc31a6f4dc3feedff4",
+  "clock": "Go time.Since(...).Nanoseconds()",
+  "reported_clock_quantum_measured": false,
+  "historical_measurement_started_utc": "2026-11-26T15:10:47.268869+00:00",
+  "historical_measurement_finished_utc": "2026-11-26T15:10:52.056568+00:00",
+  "accepted": {
+    "accepted_runs": 4,
+    "accepted_cases": 12,
+    "accepted_rpc": 264
+  },
+  "seven_zero_rpc_ns_cases": [
+    [
+      1,
+      "go",
+      "final-reply"
+    ],
+    [
+      1,
+      "go",
+      "lifetime-cancel"
+    ],
+    [
+      2,
+      "rust",
+      "final-reply"
+    ],
+    [
+      2,
+      "rust",
+      "lifetime-cancel"
+    ],
+    [
+      3,
+      "rust",
+      "final-reply"
+    ],
+    [
+      3,
+      "rust",
+      "lifetime-cancel"
+    ],
+    [
+      4,
+      "go",
+      "final-reply"
+    ]
+  ],
+  "candidate_path_as_reported": "docs/qualification/known-folder-census-20261124/census-qualification-20261124-57604a3a.zip",
+  "candidate_git_object_type": "blob",
+  "source_binding": "The physical object in the canonical worktree object database passes the Git blob SHA-1 and byte SHA-256 checks. The named path is absent in the b74b15b7 master tree.",
+  "archive_check": {
+    "utc": "2026-12-10T17:38:36.734913+00:00",
+    "blob": "ccf0afd3866b80fa6649394f282577c685caa89f",
+    "blob_bytes": 786444,
+    "blob_sha256": "a63f32c994b1f6e301a3e78e24cc4e1bbee9e21b6cb91710724d9911843041a3",
+    "central": -1,
+    "eocd": -1,
+    "local_headers": 49,
+    "valid": 48,
+    "valid_uncompressed_bytes": 971595,
+    "bad": [
+      [
+        49,
+        272495,
+        "decompression error"
+      ]
+    ],
+    "verified_member_map_sha256": "3012febf33dec42201ad7c6862ead1398c156f1fc07269eab7ca1b078917e96d",
+    "nested_zip_magic": 0,
+    "unparsed_trailing_bytes": 329042,
+    "checked_sha256": {
+      "plan": "fee8d396a39a4e9f235513f04d438ebe7336626d9ba53adbc1c69979156385cc",
+      "receipt": "26595afe69d4a034cec040afadf3b4abe6bd51648681deccc262d0b4b92ae245",
+      "inputs": "8dbb95d722b843cffa743ee3d044006af908d51454f971eef7f9f6cfcd43845d",
+      "consumer-1-go": "c445a2a909cf655e67ace4d0b6b530fd8ac47341460dc945cef63e212fef178f",
+      "consumer-2-rust": "95258f78bc1e4e907073fb0be6501bcf47094cb8668d0826636370a7446f29f8",
+      "consumer-3-rust": "37545649e463d2bd0ca3eedabfbc64a434649d060e9d1cdccb0f4b75182327a2",
+      "consumer-4-go": "0dfaaa9a90a7fbb8d262f4b3fca5b95f68f93c9e74796268aedf1f1c6ae19622"
+    },
+    "matches": []
+  },
+  "validation": "Each complete local file record used raw DEFLATE, with the declared compressed/expanded lengths, end of stream and CRC-32 required before SHA-256 comparison. The SHA-256 of the ordered valid-member map uses lines of ASCII decimal header offset, decimal byte length and member SHA-256 separated by single spaces and terminated by LF.",
+  "unverified": "No central directory or end-of-central-directory signature. The 49th local record failed DEFLATE decoding and corresponds to the census tagged JSON. 329,042 bytes remain after the final locally declared member extent. The complete archive and unverified bytes cannot be excluded.",
+  "historical_physical_cause": "UNKNOWN",
+  "census_blob_reader_details": {
+    "all_local_header_general_purpose_flags": 0,
+    "all_local_header_compression_method": 8,
+    "method_name": "DEFLATE",
+    "first_missing_central_signature": true,
+    "first_missing_end_of_central_directory": true,
+    "bad_member_49": {
+      "declared_compressed_bytes": 184823,
+      "declared_expanded_bytes": 610241,
+      "zlib_error": "Error -3 while decompressing data: invalid block type"
+    },
+    "info_zip": {
+      "input": "seekable anonymous file, exact verified Git blob bytes",
+      "command": "unzip -t <archive>",
+      "exit": 9,
+      "diagnostic": "End-of-central-directory signature not found"
+    },
+    "libarchive": {
+      "version": "libarchive 3.7.4",
+      "format": "ZIP streamable",
+      "local_headers": 49,
+      "valid_members": 48,
+      "valid_bytes": 971595,
+      "matches": [],
+      "stop": {
+        "phase": "member_data",
+        "header_number": 49,
+        "name": "census-composed-tagged-v1-20261124-57604a3a.json",
+        "code": -30,
+        "error": "ZIP decompression failed (-3)"
+      },
+      "archive_read_free": 0
+    },
+    "seven_zip": {
+      "version": "7-Zip 26.06 (x64)",
+      "flags": [
+        "t",
+        "-tzip",
+        "-si",
+        "-bd"
+      ],
+      "input": "nonseekable standard input",
+      "exit": 2,
+      "diagnostic": "Cannot open the file as archive / Not implemented",
+      "scope": "The standard-input mode does not establish a verdict for a seekable file."
+    }
+  },
+  "source_and_reconstruction": {
+    "ref": "785c49dd2bc63a969318fe822b0b14652c25ce38",
+    "path": "experiments/rust-process-owner/ffi/verification/stdio-consumer-2026-11-26/continuation-363b/testdata/zz_rust_adoption_stdio_consumer_windows_test.go",
+    "git_blob": "4732e00fc3dd5ac00a3ee590ec9f7c34cdfa391f",
+    "bytes": 11107,
+    "sha256": "c7218f274e9ef00906eff79975ca439f48974ef0fd9593f7198fc27a65a7b6c8",
+    "source_relationship": "The acceptance overlay was added to the 3ebe335a production tree as a separately pinned test input.",
+    "output_lines": [
+      92,
+      96
+    ],
+    "output": "encoding/json.Marshal(report), then fmt.Printf(\"RUST_ADOPTION_RECEIPT %s\\n\", raw).",
+    "identity_lines": [
+      154,
+      157,
+      262
+    ],
+    "identity": "Each case writes the original identity struct after checking Known, positive PID and nonzero NativeBirthFILETIME.",
+    "timer_lines": [
+      185,
+      187,
+      189,
+      259
+    ],
+    "timer": "time.Now() before the real RPC loop and time.Since(rpcStarted).Nanoseconds() after it; the case publishes rpc_ns.",
+    "public_projection": "All 12 cases retain only the boolean original_identity_known. The two projections supply neither the original per-case PID nor its native creation file time.",
+    "exact_stdout_reconstruction_from_these_projections": "UNAVAILABLE_MISSING_ORIGINAL_IDENTITY_FIELDS",
+    "physical_cause": "UNKNOWN",
+    "clock_quantum_measured": false
+  },
+  "predecessor_receipt_sha256": "c1beb2fb0cfb9dad66b449928092b68cdfa5a6fb0f786f3bc1958078ec80a987",
+  "full_archive_verdict": "UNKNOWN",
+  "source_and_standard_readers_observed_utc": "2026-12-10T17:49:10.526660+00:00"
+}

@@ -379,6 +379,13 @@ type UpgradeReceiptArtifactV3 struct {
 	SHA256    string                              `json:"sha256"`
 }
 
+func windowsProductReceiptArtifact(artifact binaryadmission.WindowsArtifact) UpgradeReceiptArtifactV3 {
+	return UpgradeReceiptArtifactV3{
+		Role: artifact.Role, Subsystem: artifact.Subsystem, Version: artifact.Version,
+		Machine: artifact.Machine, Commit: artifact.Commit, BuildDate: artifact.BuildDate, SHA256: artifact.SHA256,
+	}
+}
+
 type UpgradeReceiptRetiredV3 struct {
 	WindowlessAbsent                 bool `json:"windowless_absent"`
 	AdmissionHelperAbsentFromPayload bool `json:"admission_helper_absent_from_payload"`
@@ -555,7 +562,7 @@ type WindowsProductTxnDeps struct {
 	RemoveExact            func(string) error
 	StartSupervisor        func(string) (SupervisorLaunch, error)
 	WaitSupervisorReady    func(context.Context, string, binaryadmission.WindowsArtifact) error
-	RestartPrior           func(string) (SupervisorLaunch, error)
+	RestartPrior           func(context.Context, string) (SupervisorLaunch, error)
 	RecoverPriorSettlement func(windowsProductRecoveryJournalV3) error
 	SettleSuccessor        func(string) error
 	WriteReceipt           func(string, []byte) error
@@ -1478,12 +1485,12 @@ func (t *WindowsProductTxn) rollback(trigger error) error {
 			return errors.Join(trigger, fmt.Errorf("%w: GUI-owned prior settlement: %v", ErrWindowsProductRecoveryPending, err))
 		}
 	} else if p.journal.PriorFleetReaped && priorRuntime.present && p.deps.RestartPrior != nil {
-		launch, err := p.deps.RestartPrior(priorRuntimePath)
+		recoveryCtx, cancel := context.WithTimeout(context.Background(), defaultSupervisorLockReleaseTimeout)
+		defer cancel()
+		launch, err := p.deps.RestartPrior(recoveryCtx, priorRuntimePath)
 		if err != nil {
 			return errors.Join(trigger, fmt.Errorf("%w: restart prior supervisor: %v", ErrWindowsProductPairRecoveryRollback, err), abortStartedSupervisor(launch))
 		}
-		recoveryCtx, cancel := context.WithTimeout(context.Background(), defaultSupervisorLockReleaseTimeout)
-		defer cancel()
 		if err := receiveStartedSupervisor(recoveryCtx, launch, supervisorExpectation(o.StateDir, priorRuntimePath, windowsProductPreimage(priorRuntime).SHA256), func() error {
 			if p.deps.WaitSupervisorReady != nil {
 				return p.deps.WaitSupervisorReady(recoveryCtx, priorRuntimePath, binaryadmission.WindowsArtifact{Path: priorRuntimePath, SHA256: windowsProductPreimage(priorRuntime).SHA256})
@@ -1615,10 +1622,7 @@ func (t *WindowsProductTxn) finishProductCommit(_ context.Context, artifact bina
 	receipt := UpgradeReceiptV3{
 		Schema: UpgradeReceiptSchemaV3, TransactionID: p.journal.TransactionID,
 		Mode: o.Mode, Admission: UpgradeAdmissionLocalProductV3,
-		Artifact: UpgradeReceiptArtifactV3{
-			Role: artifact.Role, Subsystem: artifact.Subsystem, Version: artifact.Version,
-			Machine: artifact.Machine, Commit: artifact.Commit, BuildDate: artifact.BuildDate, SHA256: artifact.SHA256,
-		},
+		Artifact:      windowsProductReceiptArtifact(artifact),
 		TaskSetSHA256: p.journal.TaskSetSHA256, Retired: retired, InstalledAt: now,
 	}
 	if p.journal.EntryBundle != nil {

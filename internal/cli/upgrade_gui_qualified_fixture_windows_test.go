@@ -48,16 +48,37 @@ type windowsCanonicalEntryFixture struct {
 // absent publisher-source metadata; it never relaxes file or binding admission.
 func loadWindowsCanonicalEntryFixture(t *testing.T, requiredEnv string) *windowsCanonicalEntryFixture {
 	t.Helper()
+	return loadWindowsCanonicalEntryFixtureFromEnv(t, requiredEnv, "MCPHUB_CANONICAL_ENTRY_FIXTURE")
+}
+
+// Native replay receives the separately qualified state-isolated Product.
+func loadWindowsCanonicalNativeEntryFixture(t *testing.T, ctx context.Context, requiredEnv string) *windowsCanonicalEntryFixture {
+	t.Helper()
+	fixture := loadWindowsCanonicalEntryFixtureWithContext(t, ctx, requiredEnv, "MCPHUB_CANONICAL_NATIVE_ENTRY_FIXTURE")
+	requireCanonicalGUIReplayStateIsolation(t, ctx, fixture.Targets.ProductPath)
+	return fixture
+}
+
+func loadWindowsCanonicalEntryFixtureFromEnv(t *testing.T, requiredEnv, inputEnv string) *windowsCanonicalEntryFixture {
+	t.Helper()
+	return loadWindowsCanonicalEntryFixtureWithContext(t, t.Context(), requiredEnv, inputEnv)
+}
+
+func loadWindowsCanonicalEntryFixtureWithContext(t *testing.T, ctx context.Context, requiredEnv, inputEnv string) *windowsCanonicalEntryFixture {
+	t.Helper()
 	required, requireSet := os.LookupEnv(requiredEnv)
 	if requireSet && required != "1" {
 		t.Fatalf("%s must be 1 when supplied", requiredEnv)
 	}
-	inputPath, inputSet := os.LookupEnv("MCPHUB_CANONICAL_ENTRY_FIXTURE")
+	inputPath, inputSet := os.LookupEnv(inputEnv)
 	if !inputSet && !requireSet {
 		t.Skip("requires an explicitly supplied qualified Windows canonical entry fixture")
 	}
 	if !filepath.IsAbs(inputPath) {
-		t.Fatal("MCPHUB_CANONICAL_ENTRY_FIXTURE requires an absolute fixture input file")
+		t.Fatalf("%s requires an absolute fixture input file", inputEnv)
+	}
+	if err := ctx.Err(); err != nil {
+		t.Fatalf("canonical fixture work admission: %v", err)
 	}
 	raw, err := os.ReadFile(inputPath)
 	if err != nil {
@@ -90,7 +111,7 @@ func loadWindowsCanonicalEntryFixture(t *testing.T, requiredEnv string) *windows
 	if err != nil {
 		t.Fatal(err)
 	}
-	f.Observation, err = binaryadmission.CheckWindowsCanonicalEntryBuildV1(t.Context(), f.Targets.CanonicalEntryPath, f.Binding)
+	f.Observation, err = binaryadmission.CheckWindowsCanonicalEntryBuildV1(ctx, f.Targets.CanonicalEntryPath, f.Binding)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -99,7 +120,7 @@ func loadWindowsCanonicalEntryFixture(t *testing.T, requiredEnv string) *windows
 		expected.CanonicalEntry.SHA256 != input.CanonicalEntrySHA256 || expected.Product.SHA256 != input.ProductSHA256 || expected.Identity.SHA256 != input.IdentitySHA256 {
 		t.Fatal("qualified build differs from supplied epoch, version, or artifact hashes")
 	}
-	f.Original, err = binaryadmission.AcquireWindowsCanonicalEntrySetV1(t.Context(), f.Targets, expected)
+	f.Original, err = binaryadmission.AcquireWindowsCanonicalEntrySetV1(ctx, f.Targets, expected)
 	if f.Original != nil {
 		t.Cleanup(func() {
 			if err := f.Original.Close(); err != nil {
@@ -412,11 +433,16 @@ func startQualifiedUpgradeGUIActors(t *testing.T, f *qualifiedUpgradeGUICommandF
 		_ = a.supervisor.Close()
 		t.Fatal("native supervisor observation lacks Job membership evidence")
 	}
+	// Resolve the three held generations in one operation-local query.
+	details, err := process.LookupProcessIdentitiesContext(ctx, []int{pids.GUI, pids.Tray, pids.Supervisor})
+	if err != nil {
+		t.Fatalf("query qualified GUI actor generations: %v", err)
+	}
 	a.held.Identity = upgradeGUIIdentitySnapshot{
 		Target:     f.target,
-		GUI:        qualifiedUpgradeGUIActorIdentity(t, ctx, a.held.GUI, pids.GUI, f.target, "gui"),
-		Tray:       qualifiedUpgradeGUIActorIdentity(t, ctx, a.held.Tray, pids.Tray, f.target, "tray"),
-		Supervisor: qualifiedUpgradeGUIActorIdentity(t, ctx, a.held.Supervisor, pids.Supervisor, f.target, "supervise"),
+		GUI:        qualifiedUpgradeGUIActorIdentity(t, a.held.GUI, details[pids.GUI], pids.GUI, f.target, "gui"),
+		Tray:       qualifiedUpgradeGUIActorIdentity(t, a.held.Tray, details[pids.Tray], pids.Tray, f.target, "tray"),
+		Supervisor: qualifiedUpgradeGUIActorIdentity(t, a.held.Supervisor, details[pids.Supervisor], pids.Supervisor, f.target, "supervise"),
 	}
 	a.held.Identity.SupervisorInAnyJob, err = a.held.Supervisor.InAnyJob()
 	if err != nil {
@@ -429,17 +455,16 @@ func startQualifiedUpgradeGUIActors(t *testing.T, f *qualifiedUpgradeGUICommandF
 	return a
 }
 
-func qualifiedUpgradeGUIActorIdentity(t *testing.T, ctx context.Context, held interface {
+func qualifiedUpgradeGUIActorIdentity(t *testing.T, held interface {
 	VerifyIdentity(process.PIDIdentityProof) error
-}, pid int, target, role string) upgradeGUIProcessIdentity {
+}, detail process.ProcessIdentity, pid int, target, role string) upgradeGUIProcessIdentity {
 	t.Helper()
 	id, err := heldUpgradeGUIIdentity(held, pid, target, time.Time{}, process.LookupPIDHandleIdentity)
 	if err != nil {
 		t.Fatal(err)
 	}
-	detail, err := process.LookupProcessIdentityContext(ctx, pid)
-	if err != nil || !samePath(detail.ExecutablePath, target) || detail.CreationDateUnix != id.StartedAt.Unix() || supervisorCommandLineSubcommand(detail.CommandLine) != role {
-		t.Fatalf("native %s command generation differs: %v", role, err)
+	if detail.PID != pid || !samePath(detail.ExecutablePath, target) || detail.CreationDateUnix != id.StartedAt.Unix() || supervisorCommandLineSubcommand(detail.CommandLine) != role {
+		t.Fatalf("native %s command generation differs: %+v", role, detail)
 	}
 	sameUser, err := process.ProcessOwnerSIDMatchesCurrent(pid)
 	if err != nil || !sameUser {

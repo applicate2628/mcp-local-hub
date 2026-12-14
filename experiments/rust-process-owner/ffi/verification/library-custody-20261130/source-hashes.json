@@ -1,0 +1,331 @@
+{
+  "schema": "go01-qualification-inputs-v1",
+  "source_head": "765dbb5a954500f5e9f34d88f62b5eae19da83dd",
+  "source_files": [
+    {
+      "path": "experiments/rust-process-owner/ffi/go/admission_windows.go",
+      "bytes": 2439,
+      "sha256": "4a3185d4edd221e943ffae73192c7a4b75501c9a80624426612ce88078e939c2"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/admission_windows_test.go",
+      "bytes": 7843,
+      "sha256": "650c67c78d4a69d999493735a05e6203859f8805c5f64b95d2d41e8226da9575"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/bridge_windows.go",
+      "bytes": 20839,
+      "sha256": "f971eb4d14dab6921645fc503379d2e0f0bc891436a889c5e41e00946802256c"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/bridge_windows_test.go",
+      "bytes": 9907,
+      "sha256": "8799e927850c814cac1d781759bf4e5aa7f660e0ed084b0e5cf5743741d6ce82"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/environment_windows.go",
+      "bytes": 718,
+      "sha256": "668c882783b0a9120a6e706652bd2fce25e435be846a2f03ef6319abc17b011f"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/environment_windows_test.go",
+      "bytes": 10010,
+      "sha256": "b09048f7ce6fb84430c91dc27211fefbd514ca89404893bc1ae30e8f341b2860"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/faults_windows_test.go",
+      "bytes": 6850,
+      "sha256": "b8322ad10286e62d8919b32c749fdff3be73941b404a3e8c697150f8f05cd5af"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/finish_context_windows.go",
+      "bytes": 2581,
+      "sha256": "64046068cab96d7a0e587091a3e0b2a7909a8870ddc7ccbfa28d1bdbe43a271d"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/finish_context_windows_test.go",
+      "bytes": 8915,
+      "sha256": "aadfaccf34fe5b69a7b7f2e3f9e600544a843ca0dbdcdaeb0777722c6dcc1cad"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/go.mod",
+      "bytes": 42,
+      "sha256": "99502c9ced07df2ba8052a397081e34f6254cd91c7f0d3d47388a060538bef93"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/identity_faults_windows_test.go",
+      "bytes": 2826,
+      "sha256": "e3bd5b296d13915f4d2d21748fea401e58f3f6301dea96006a53c1710696c997"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/identity_legacy_windows_test.go",
+      "bytes": 1329,
+      "sha256": "6021fbefba3b648901452f653aa0f5cf4b40490a8fd85965f0f4b4b917d74e7b"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/identity_query_faults_windows_test.go",
+      "bytes": 2496,
+      "sha256": "d0423f0cf7f6a42ac7516f06bec47f21d994b3f4ac18bb898068e8c93ca7939a"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/identity_query_legacy_windows_test.go",
+      "bytes": 1549,
+      "sha256": "1579ae6d3ed64083ec39611db1e121e2566dffee261f2a7aef2f52d5acefcc9d"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/identity_query_windows_test.go",
+      "bytes": 5780,
+      "sha256": "516a00ec2164dcfc50e2af62ee3e773c689dbe23589d180ba428b1ea44a87ce3"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/identity_windows.go",
+      "bytes": 8623,
+      "sha256": "9408ed59ccc01e0333d53e7347766ea49ba148138142fee67857ed3ca84f6b97"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/identity_windows_test.go",
+      "bytes": 7692,
+      "sha256": "971dda44ecf56c3b115f4613b39726a030b67b166d8a98e237813d27e58c79c8"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/io_lifecycle_windows_test.go",
+      "bytes": 8881,
+      "sha256": "797fdd4b33b40e14264d8e107d488a649e14cad500f9002f60803d21a970f74b"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/loader_windows_test.go",
+      "bytes": 8501,
+      "sha256": "08d1649a02b5e6533cceb2a744927d2e6d462c1724080eff7716c265a714c692"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/native_cleanup_windows_test.go",
+      "bytes": 8644,
+      "sha256": "69be43ea2c6e56fc0dad4f9ff0aea314830c571f2f0f5885a9a954f11f5eb58d"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/outcome_faults_windows_test.go",
+      "bytes": 4913,
+      "sha256": "8f9e317007d39ed7207dbdbb9c9b5892851a6df5debdb367853e37644fa22638"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/outcome_windows.go",
+      "bytes": 2115,
+      "sha256": "6ce7b2f82c52f163b6a17e93fef66cf65e76f2ee41cfdaa619e045cca0cb0448"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/outcome_windows_test.go",
+      "bytes": 2815,
+      "sha256": "0627df97b50054cc9382e35e461b8e28a6d5dbcb5407a35a56b2fccf78f41f18"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/stdio_windows.go",
+      "bytes": 3148,
+      "sha256": "d1fada91384230ff84d68dd3359ce5f066637cf0ca6448976d078f37bd11a2d9"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/stdio_windows_test.go",
+      "bytes": 14079,
+      "sha256": "5c1d333eabd8c700c343f2c415d859e022add6a91db1494a737858946837c68f"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/include/identity_v1.h",
+      "bytes": 6145,
+      "sha256": "8735b65a7fb2a58ced76d829b0ad7c66fab0fd35dbae304a7174c2586c260f1d"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/include/owner_v1.h",
+      "bytes": 6535,
+      "sha256": "8738798b1363f1fa891d56fdb0230796b937d1ecc79697fe1104b085eacaf5e0"
+    }
+  ],
+  "controlled_files": [
+    {
+      "path": "artifacts/baseline-controlled-bridge.go",
+      "bytes": 21526,
+      "sha256": "663cb66d9601652f3a34986896b401b8fc5eab72698c4975580a9230f4a4c3b4"
+    },
+    {
+      "path": "artifacts/baseline-overlay.json",
+      "bytes": 482,
+      "sha256": "44bff7f0f89f11908149ba34a7beb3c3b4a84792fbce1120a1dcf3f66a7945ed"
+    },
+    {
+      "path": "artifacts/candidate-controlled-bridge.go",
+      "bytes": 22522,
+      "sha256": "b0c976d9773f2546fd7d40da80995a41d0999c2a0c8249ccf7dfaac4c937a603"
+    },
+    {
+      "path": "artifacts/candidate-overlay.json",
+      "bytes": 483,
+      "sha256": "697eb2997553ad60e1777058b52d4a3edd8b46434a1490248584a659f6e03f55"
+    },
+    {
+      "path": "artifacts/library_custody_oracle_windows_test.go",
+      "bytes": 5699,
+      "sha256": "805ad1e862b20840f8ae2cfce6c6ae1b69b966b32c8ce28389abb37cd0bbc163"
+    }
+  ],
+  "fixture_files": [
+    {
+      "path": "fixtures/missing-0.dll",
+      "bytes": 6542,
+      "sha256": "cf67601a28db605091205d171f8753c71f84b323a7dba47b5c9ba55b7726ade1"
+    },
+    {
+      "path": "fixtures/missing-1.dll",
+      "bytes": 6543,
+      "sha256": "23ef9605d40c537484c42a7f81d821e459fce8ec80f75bdbb46219d3ee58dce0"
+    },
+    {
+      "path": "fixtures/missing-2.dll",
+      "bytes": 6544,
+      "sha256": "55b2ec6a3e4fd2875da33a23eb81c3add46165ee9c12cd549669262652e89bf0"
+    },
+    {
+      "path": "fixtures/missing-3.dll",
+      "bytes": 6554,
+      "sha256": "145c51c0812a45d2c52d9513d360ffba53ca7adddf1b0978c18b7736bdf09b06"
+    },
+    {
+      "path": "fixtures/missing-4.dll",
+      "bytes": 6543,
+      "sha256": "a2a0b6d1aac4d6b7d191583bc914d1e3cb64e08e048fde582300f1dc23ca6708"
+    },
+    {
+      "path": "fixtures/missing-5.dll",
+      "bytes": 6542,
+      "sha256": "c902d33966f919652635c9f5ac56a5845d06b383b7e879dc389b4199f90308cb"
+    },
+    {
+      "path": "fixtures/missing-6.dll",
+      "bytes": 6536,
+      "sha256": "b1016f84242aeb6af59f4cfe9bf047cc314a48bdb1e1772bd718794a01f9ec15"
+    },
+    {
+      "path": "fixtures/missing-7.dll",
+      "bytes": 6539,
+      "sha256": "6524b6fdd20a9df455201976ba93bc64edb7abec5eed8525de9930d57cae14a7"
+    },
+    {
+      "path": "fixtures/missing-8.dll",
+      "bytes": 6540,
+      "sha256": "3f349409cb658a684981766eb27aec488e9c7ad57b9e173b13d9d1a082f60ded"
+    },
+    {
+      "path": "fixtures/valid.dll",
+      "bytes": 6590,
+      "sha256": "b808a3ce2ba52023b0fdf091a5cba2d80b1a475e271710505c44d13771f89dfa"
+    },
+    {
+      "path": "fixtures/version-0.dll",
+      "bytes": 6590,
+      "sha256": "3e990271e1ee8a4d5a73339d5070a9bb85a9152c67e4a5000a6fb9d3f7719c8c"
+    },
+    {
+      "path": "fixtures/version-2.dll",
+      "bytes": 6590,
+      "sha256": "f4c612b024258b092ba8599b50405ccda549e40f6acf169fd0de54675025c2a6"
+    },
+    {
+      "path": "fixtures/version-max.dll",
+      "bytes": 6590,
+      "sha256": "64220ccb35bae757889226b7989fcbae96e7b010599a62f0278422cb5be6ff7d"
+    }
+  ],
+  "reused_native": [
+    {
+      "path": "target-normal/x86_64-pc-windows-msvc/release/owner_child.exe",
+      "bytes": 271872,
+      "sha256": "9f8d05dda305af52d8fdeb20e176c40d024fa8bdc3ce4b531b881eb1904c51bb"
+    },
+    {
+      "path": "target-normal/x86_64-pc-windows-msvc/release/mcphub_owner_ffi_spike.dll",
+      "bytes": 158720,
+      "sha256": "82a04616b2bee14c0fcdb02dd4d4b4a6d795e502003dc58e0de899f1cf47d6cd"
+    }
+  ],
+  "rust_source_files": [
+    {
+      "path": "Cargo.toml",
+      "bytes": 405,
+      "sha256": "6825aaf98858d1eab0c00c0c0717c49f5eea77bdab785704897bedca7cba7cce"
+    },
+    {
+      "path": "Cargo.lock",
+      "bytes": 633,
+      "sha256": "4198fa4fdbc041142493b86b1183f3446b1e5c24236cfab1020a888bbb46c63c"
+    },
+    {
+      "path": "ffi/Cargo.toml",
+      "bytes": 257,
+      "sha256": "2fde14f2248eeed1aaebe61bceabe9324bbc53ed63bcc887496e4b849f7e8659"
+    },
+    {
+      "path": "ffi/Cargo.lock",
+      "bytes": 746,
+      "sha256": "76b59b101ff09d63eca5fe56751167ef2dab1cbf1dfded80c771e0f7c475e30d"
+    },
+    {
+      "path": "src/bin/owner_child.rs",
+      "bytes": 11081,
+      "sha256": "7fc460b9e0b0f3318ae7985a0e93ee46099e72dc1a5c3f21a7f8d02d6616d869"
+    },
+    {
+      "path": "src/bin/owner_crash_fixture.rs",
+      "bytes": 9044,
+      "sha256": "12b12ec814778c6de86eb7cf959c4d5f24f94bad785437f878862e4bb073323e"
+    },
+    {
+      "path": "src/launch_context.rs",
+      "bytes": 7707,
+      "sha256": "be4874f76d694b9cada9aceb31c3e77954cdbff4b1af408b30cce60f5fe4c207"
+    },
+    {
+      "path": "src/lib.rs",
+      "bytes": 1562,
+      "sha256": "2866937f43f9ae35bb6b7743e0d1c92a4b669fad009baf9604e8666d0a9f855f"
+    },
+    {
+      "path": "src/native_failure_tests.rs",
+      "bytes": 29582,
+      "sha256": "f400d6406ae7954843f2ce5f2bcbd93e6b1cf9d4f199f83edcc1bc9027fc14f5"
+    },
+    {
+      "path": "src/token_user.rs",
+      "bytes": 13337,
+      "sha256": "e42eb6063b51e7b8e7284c460548b3f182ff4f9097880e379370e989cb44f839"
+    },
+    {
+      "path": "src/windows.rs",
+      "bytes": 31041,
+      "sha256": "527a626d4cb641d8fbce812759a58dca53b535b515d4dc70c5d8c728022e5f15"
+    },
+    {
+      "path": "ffi/src/identity.rs",
+      "bytes": 25005,
+      "sha256": "f4a091e54e31975482fcca4943c69085701caf30fbcc133faeaca452f7ba5ec5"
+    },
+    {
+      "path": "ffi/src/lib.rs",
+      "bytes": 20639,
+      "sha256": "a3526d3c00ff66a2501fa6355a4556e4f527c74d71b011b12762d349c370fc9b"
+    },
+    {
+      "path": "ffi/src/tests.rs",
+      "bytes": 11152,
+      "sha256": "ef9429d63295c50f93b44cc11c3be2b7350df3c0d7d69b646cd36ddca9c355bd"
+    }
+  ],
+  "preparation": {
+    "bytes": 6833,
+    "sha256": "2dde71aea806201676928041d3070d5b1b828b6efc4eab9e18e7c83190061916"
+  },
+  "source_revision": {
+    "bytes": 2083,
+    "sha256": "55d4df86f1e5993b661c633372e7511117e32cff361961a99136489f58a71c27"
+  },
+  "control_preparation": {
+    "bytes": 2297,
+    "sha256": "b45e0174f6ce3af9920063cb6cd8243ece294a6284d17db70e32c59aa327ddd1"
+  }
+}

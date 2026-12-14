@@ -1,0 +1,179 @@
+{
+  "representation": "semantic path-role projection; original bytes/hash below",
+  "original_bytes": 6810,
+  "original_sha256": "dedce99d70a96578c20ac9953559d9e91bcfe30d1334e566b7f48ff193c650ae",
+  "native": {
+    "scope": "@C_SCOPE@",
+    "source": "@C_SCOPE@\\source",
+    "manifest": "@CONTROL@\\c631-clock-campaign-inputs-20261129-v1.json",
+    "cases": [
+      "01-go",
+      "02-rust",
+      "03-rust",
+      "04-go"
+    ],
+    "artifacts": [
+      {
+        "role": "helper",
+        "path": "@C_SCOPE@\\compiled\\helper\\helper.exe",
+        "bytes": 18820096,
+        "sha256": "6cdf3efe3d5d469dc6dd66f27deaa5734276d75a1d75bac4857778b8b66e30ca"
+      },
+      {
+        "role": "go",
+        "path": "@C_SCOPE@\\compiled\\go\\mcphub.exe",
+        "bytes": 18820096,
+        "sha256": "6cdf3efe3d5d469dc6dd66f27deaa5734276d75a1d75bac4857778b8b66e30ca"
+      },
+      {
+        "role": "rust",
+        "path": "@C_SCOPE@\\compiled\\rust\\mcphub.exe",
+        "bytes": 18821120,
+        "sha256": "3f1eab6d896471599b99999d728029aa4cbe0d30098d7b0f9e5855eeaed20a68"
+      },
+      {
+        "role": "go_dll",
+        "path": "@C_SCOPE@\\compiled\\go\\mcphub-owner.dll",
+        "bytes": 192000,
+        "sha256": "3d26489a3a8e8e809fbff984a16f84aa8e30cd943da0025f150a7d6ecff05944"
+      },
+      {
+        "role": "go_identity",
+        "path": "@C_SCOPE@\\compiled\\go\\mcphub-owner-identity.json",
+        "bytes": 547,
+        "sha256": "77e1d72c048a7c600c2157fef41f447a4dea30b10a5fee017a8205bc1cd0d218"
+      },
+      {
+        "role": "rust_dll",
+        "path": "@C_SCOPE@\\compiled\\rust\\mcphub-owner.dll",
+        "bytes": 192000,
+        "sha256": "3d26489a3a8e8e809fbff984a16f84aa8e30cd943da0025f150a7d6ecff05944"
+      },
+      {
+        "role": "rust_identity",
+        "path": "@C_SCOPE@\\compiled\\rust\\mcphub-owner-identity.json",
+        "bytes": 547,
+        "sha256": "77e1d72c048a7c600c2157fef41f447a4dea30b10a5fee017a8205bc1cd0d218"
+      },
+      {
+        "role": "overlay",
+        "path": "@C_SCOPE@\\source\\internal\\daemon\\zz_rust_adoption_stdio_consumer_windows_test.go",
+        "bytes": 20103,
+        "sha256": "f262cf8691925242489097814760792dca6abcbc402dfce03e4c55a6fd56f571",
+        "git_blob": "44733ee065597dfe76a8f37baddc14d24511cfe3"
+      }
+    ],
+    "go_official_texts": [
+      {
+        "relative": "src/runtime/time_windows_amd64.s",
+        "path": "@GO_ROOT@\\src\\runtime\\time_windows_amd64.s",
+        "bytes": 786,
+        "sha256": "637661f93b27e0b416ba78f7358c36fd3b5b54de3684edc10ad175615e1d446d",
+        "git_blob_sha1": "d3fcf2e11ed7cb0b60ab53ec18edb8122d95cee5"
+      },
+      {
+        "relative": "src/runtime/sys_windows_amd64.s",
+        "path": "@GO_ROOT@\\src\\runtime\\sys_windows_amd64.s",
+        "bytes": 6807,
+        "sha256": "24efe0d0cc1f7743cd4bfc889fbc6dabb73409bd865c7ec7a1e86eaa01863516",
+        "git_blob_sha1": "e438599910f4ee06de9714f4b41d6581ffcacd80"
+      },
+      {
+        "relative": "src/runtime/time_windows.h",
+        "path": "@GO_ROOT@\\src\\runtime\\time_windows.h",
+        "bytes": 753,
+        "sha256": "f50c5452a69fda66f7fbf895aa73c5d50de0cd24f7b285637fbaa6837c8f300c",
+        "git_blob_sha1": "7c2e65c328b82a1d8b8468e1271033b2a04eb661"
+      },
+      {
+        "relative": "src/runtime/timeasm.go",
+        "path": "@GO_ROOT@\\src\\runtime\\timeasm.go",
+        "bytes": 418,
+        "sha256": "5c060a9c53fedf7c36023bbac52589626972ecad66b43a9672f8985eb43a7344",
+        "git_blob_sha1": "0421388686a253fa4e19dd6d1ccf55f22f56886c"
+      },
+      {
+        "relative": "src/runtime/time_nofake.go",
+        "path": "@GO_ROOT@\\src\\runtime\\time_nofake.go",
+        "bytes": 1606,
+        "sha256": "d42faad51f376b9d43b4944620b4208a24bcb48ce7c0d9ef1d7786e3467b1f42",
+        "git_blob_sha1": "130ff12816628054cee84b9ae44017f4b1fefe4b"
+      },
+      {
+        "relative": "src/runtime/os_windows.go",
+        "path": "@GO_ROOT@\\src\\runtime\\os_windows.go",
+        "bytes": 42045,
+        "sha256": "958086f0d0e2376e136f0eb3b2cf34fbc831f72d662c301c50f9499818ccb8d9",
+        "git_blob_sha1": "d89270bc4462cc041f86b426a0f990924d741fe6"
+      },
+      {
+        "relative": "src/runtime/time.go",
+        "path": "@GO_ROOT@\\src\\runtime\\time.go",
+        "bytes": 43649,
+        "sha256": "cf2ae4e953a3315c226499f553a8e8e1529d27ceac166b4fb75e8d7b3a4fa682",
+        "git_blob_sha1": "6c569b57c2f9c40911fa86d83321d50f8e7f0a7d"
+      },
+      {
+        "relative": "src/time/time.go",
+        "path": "@GO_ROOT@\\src\\time\\time.go",
+        "bytes": 63257,
+        "sha256": "7d992810b162f65e02cea4d60fd0d90af59b3cafa2c8926ca08083d5c73451dc",
+        "git_blob_sha1": "ca53848ae10721f6918ef0e745a476b4e60ee32b"
+      },
+      {
+        "relative": "VERSION",
+        "path": "@GO_ROOT@\\VERSION",
+        "bytes": 35,
+        "sha256": "28ff77ac2178f2faca8a4f535e60b1738e397c9086b3ecfc18c9955abe75634a",
+        "git_blob_sha1": "2a54d5251fd3f85feba83beb77569c4430239b17"
+      }
+    ],
+    "configs": [
+      {
+        "name": "01-go",
+        "arm": "go",
+        "path": "@CONTROL@\\c631-clock-consumer-01-go-20261129-v1.json",
+        "bytes": 3902,
+        "sha256": "1358172fcaa7ea7deed203fffe7f4b717c8e2c6a0b4f5ad5d397f711fdb9c943"
+      },
+      {
+        "name": "02-rust",
+        "arm": "rust",
+        "path": "@CONTROL@\\c631-clock-consumer-02-rust-20261129-v1.json",
+        "bytes": 3912,
+        "sha256": "fd88b56b6c6cb88c7f5cec6cde24293645c2c6c8647293b35390c29d8af0de75"
+      },
+      {
+        "name": "03-rust",
+        "arm": "rust",
+        "path": "@CONTROL@\\c631-clock-consumer-03-rust-20261129-v1.json",
+        "bytes": 3912,
+        "sha256": "9b621ba8dff1943d0a5182d1ddc7b53dc0a7c6d4c6c6df43a9c6b44dff829de4"
+      },
+      {
+        "name": "04-go",
+        "arm": "go",
+        "path": "@CONTROL@\\c631-clock-consumer-04-go-20261129-v1.json",
+        "bytes": 3902,
+        "sha256": "5b26dd58dfdd2f8104e27cd4a32507d05f31c2966cbf66695d39d15ac86eac84"
+      }
+    ],
+    "schema": "c-clock-frozen-native-inputs-v1",
+    "status": "INPUTS_FROZEN",
+    "source_commit": "3ebe335a2f666a5279d7fafc31a6f4dc3feedff4",
+    "source_tree": "67c13b8fc1317b4fd60e3135a3eb8a376fe01817",
+    "go_source_release_commit": "7b2881024c95a11ddb86663a616340aa3a88b67f",
+    "os_observation": {
+      "win32_ver": [
+        "11",
+        "10.0.26100",
+        "SP0",
+        "Multiprocessor Free"
+      ],
+      "machine": "AMD64",
+      "get_tick_count64_ms": 680037453,
+      "utc": "2026-11-29T15:31:01.102900+00:00"
+    },
+    "consumer_runs_performed": false
+  }
+}

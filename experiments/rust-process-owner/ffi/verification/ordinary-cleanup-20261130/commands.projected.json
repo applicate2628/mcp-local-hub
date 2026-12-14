@@ -1,0 +1,585 @@
+{
+  "schema": "gt1-original-commands-projected-v1",
+  "roles_are_placeholders_not_launchable_paths": true,
+  "campaigns": [
+    {
+      "name": "worktree",
+      "original_config": {
+        "bytes": 3201,
+        "sha256": "0f79ac722d1da328b9f3343397312511428a75eda5d4dfbc5221a911900837da"
+      },
+      "config": {
+        "source": "<borrowed-source>",
+        "head": "6fa3793cb38dcf76c5691fdde7c84bda385809e2",
+        "run": "runs/c631-gt1-worktree-20261130-audit-c-v1",
+        "environment": {
+          "GOENV": "off",
+          "GOWORK": "off",
+          "GIT_TERMINAL_PROMPT": "0",
+          "GIT_OPTIONAL_LOCKS": "0",
+          "GOCACHE": "<controller-root>\\runs\\c631-gt1-worktree-20261130-audit-c-v1\\go-build",
+          "GOMODCACHE": "<controller-root>\\runs\\c631-gt1-worktree-20261130-audit-c-v1\\go-mod"
+        },
+        "observed_files": [
+          "experiments/rust-process-owner/ffi/go/bridge_windows_test.go",
+          "experiments/rust-process-owner/ffi/go/stdio_windows_test.go",
+          "experiments/rust-process-owner/ffi/go/go.mod"
+        ],
+        "steps": [
+          {
+            "name": "borrowed-source-status",
+            "argv": [
+              "git",
+              "status",
+              "--porcelain=v1",
+              "--untracked-files=all"
+            ],
+            "timeout": 30
+          },
+          {
+            "name": "new-worktree-path",
+            "argv": [
+              "<python-install>\\python.exe",
+              "-I",
+              "-S",
+              "-B",
+              "-c",
+              "import sys,os,json,stat\nfrom pathlib import Path\np=Path(sys.argv[1]);assert not os.path.lexists(p)\nfor a in p.parents:\n s=a.lstat();assert stat.S_ISDIR(s.st_mode) and not(getattr(s,'st_file_attributes',0)&1024),a\nprint(json.dumps({'status':'FRESH_C_GT1_DESTINATION','path':str(p)}))",
+              "<source>"
+            ],
+            "timeout": 30,
+            "stdout_contains": [
+              "FRESH_C_GT1_DESTINATION"
+            ]
+          },
+          {
+            "name": "create-c-gt1-worktree",
+            "argv": [
+              "git",
+              "worktree",
+              "add",
+              "--detach",
+              "<source>",
+              "6fa3793cb38dcf76c5691fdde7c84bda385809e2"
+            ],
+            "timeout": 120
+          },
+          {
+            "name": "isolated-source-status",
+            "argv": [
+              "git",
+              "-C",
+              "<source>",
+              "status",
+              "--porcelain=v1",
+              "--untracked-files=all"
+            ],
+            "timeout": 30
+          },
+          {
+            "name": "ffi-available-inputs",
+            "argv": [
+              "<python-install>\\python.exe",
+              "-I",
+              "-S",
+              "-B",
+              "-c",
+              "import sys,json,hashlib,shutil,os\nfrom pathlib import Path\nroot=Path(sys.argv[1]); rows=[]\nfor n in ('gcc','clang','cc','go'):\n p=shutil.which(n);rows.append({'role':n,'path':p})\nfor p in [root/'experiments/rust-process-owner/ffi/go/go.mod',Path(r'<ucrt-toolchain>\\bin\\gcc.exe'),Path(r'<ucrt-toolchain>\\lib\\go\\bin\\go.exe'),Path(r'<retained-clock-inputs>\\compiled\\go\\mcphub-owner.dll')]:\n row={'path':str(p),'exists':p.is_file()}\n if row['exists']:\n  b=p.read_bytes();row.update(bytes=len(b),sha256=hashlib.sha256(b).hexdigest())\n rows.append(row)\nprint(json.dumps({'status':'C_GT1_INPUT_OBSERVATION','rows':rows}))",
+              "<source>"
+            ],
+            "timeout": 60,
+            "stdout_contains": [
+              "C_GT1_INPUT_OBSERVATION"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "build",
+      "original_config": {
+        "bytes": 6659,
+        "sha256": "cc53bb71b7c7723b04812748a0d393b98f7b66eed457e67a69fa9a3100614cc6"
+      },
+      "config": {
+        "source": "<source>",
+        "head": "6fa3793cb38dcf76c5691fdde7c84bda385809e2",
+        "run": "runs/c631-gt1-build-20261130-audit-c-v1",
+        "environment": {
+          "GOENV": "off",
+          "GOWORK": "off",
+          "CGO_ENABLED": "1",
+          "CC": "<ucrt-toolchain>\\bin\\gcc.exe",
+          "GOCACHE": "<runtime>\\go-build",
+          "GOMODCACHE": "<runtime>\\go-mod",
+          "CARGO_HOME": "<runtime>\\cargo-home",
+          "CARGO_NET_OFFLINE": "true",
+          "RUSTC": "<rust-toolchain>\\bin\\rustc.exe",
+          "CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER": "<rust-toolchain>\\lib\\rustlib\\x86_64-pc-windows-msvc\\bin\\rust-lld.exe",
+          "CARGO_ENCODED_RUSTFLAGS": "-Clinker-flavor=lld-link"
+        },
+        "observed_files": [
+          "experiments/rust-process-owner/ffi/go/bridge_windows_test.go",
+          "experiments/rust-process-owner/ffi/go/bridge_windows.go",
+          "experiments/rust-process-owner/ffi/src/lib.rs",
+          "experiments/rust-process-owner/src/windows.rs",
+          "experiments/rust-process-owner/ffi/Cargo.toml",
+          "experiments/rust-process-owner/ffi/Cargo.lock",
+          "<controller-root>\\c631-gt1-prepare-20261130-audit-c-v1.py",
+          "<controller-root>\\c631-gt1-oracle-20261130-audit-c-v1.go",
+          "<ucrt-toolchain>\\bin\\gcc.exe",
+          "<rust-toolchain>\\bin\\rustc.exe",
+          "<rust-toolchain>\\bin\\cargo.exe",
+          "<retained-clock-inputs>\\cargo-home\\config.toml"
+        ],
+        "steps": [
+          {
+            "name": "format-verification-oracle",
+            "argv": [
+              "gofmt",
+              "-w",
+              "<controller-root>\\c631-gt1-oracle-20261130-audit-c-v1.go"
+            ],
+            "timeout": 30,
+            "mutates_inputs": true
+          },
+          {
+            "name": "prepare-exact-gt1-candidate",
+            "argv": [
+              "<python-install>\\python.exe",
+              "-I",
+              "-S",
+              "-B",
+              "<controller-root>\\c631-gt1-prepare-20261130-audit-c-v1.py",
+              "<source>",
+              "<runtime>",
+              "<controller-root>\\c631-gt1-oracle-20261130-audit-c-v1.go"
+            ],
+            "timeout": 60,
+            "mutates_inputs": true,
+            "stdout_contains": [
+              "GT1_SOURCE_AND_EXISTING_CONTROL_PREPARED"
+            ]
+          },
+          {
+            "name": "verify-go-format",
+            "argv": [
+              "gofmt",
+              "-d",
+              "experiments/rust-process-owner/ffi/go/bridge_windows_test.go"
+            ],
+            "timeout": 30
+          },
+          {
+            "name": "compiler-version",
+            "argv": [
+              "<ucrt-toolchain>\\bin\\gcc.exe",
+              "--version"
+            ],
+            "timeout": 30
+          },
+          {
+            "name": "normal-native-helper",
+            "argv": [
+              "<rust-toolchain>\\bin\\cargo.exe",
+              "--config",
+              "<retained-clock-inputs>\\cargo-home\\config.toml",
+              "build",
+              "--manifest-path",
+              "<runtime>\\normal\\Cargo.toml",
+              "--release",
+              "--locked",
+              "--offline",
+              "--target",
+              "x86_64-pc-windows-msvc",
+              "--target-dir",
+              "<runtime>\\target-normal",
+              "--jobs",
+              "2",
+              "--bin",
+              "owner_child"
+            ],
+            "timeout": 180
+          },
+          {
+            "name": "normal-native-dll",
+            "argv": [
+              "<rust-toolchain>\\bin\\cargo.exe",
+              "--config",
+              "<retained-clock-inputs>\\cargo-home\\config.toml",
+              "build",
+              "--manifest-path",
+              "<runtime>\\normal\\ffi\\Cargo.toml",
+              "--release",
+              "--locked",
+              "--offline",
+              "--target",
+              "x86_64-pc-windows-msvc",
+              "--target-dir",
+              "<runtime>\\target-normal",
+              "--jobs",
+              "2",
+              "--package",
+              "mcphub-owner-ffi-spike"
+            ],
+            "timeout": 180
+          },
+          {
+            "name": "controlled-outcome-dll",
+            "argv": [
+              "<rust-toolchain>\\bin\\cargo.exe",
+              "--config",
+              "<retained-clock-inputs>\\cargo-home\\config.toml",
+              "build",
+              "--manifest-path",
+              "<runtime>\\control\\ffi\\Cargo.toml",
+              "--release",
+              "--locked",
+              "--offline",
+              "--target",
+              "x86_64-pc-windows-msvc",
+              "--target-dir",
+              "<runtime>\\target-control",
+              "--jobs",
+              "2",
+              "--package",
+              "mcphub-owner-ffi-spike"
+            ],
+            "timeout": 180
+          },
+          {
+            "name": "bind-native-artifacts",
+            "argv": [
+              "<python-install>\\python.exe",
+              "-I",
+              "-S",
+              "-B",
+              "-c",
+              "import sys,json,hashlib\nfrom pathlib import Path\nr=Path(sys.argv[1]); files=['target-normal/x86_64-pc-windows-msvc/release/owner_child.exe','target-normal/x86_64-pc-windows-msvc/release/mcphub_owner_ffi_spike.dll','target-control/x86_64-pc-windows-msvc/release/mcphub_owner_ffi_spike.dll']; rows=[]\nfor rel in files:\n b=(r/rel).read_bytes();assert b[:2]==b'MZ';rows.append({'path':rel,'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()})\nv={'schema':'gt1-native-artifacts-v1','status':'GT1_NATIVE_ARTIFACTS_BOUND','files':rows};(r/'native-artifacts.json').write_text(json.dumps(v,indent=2)+'\\n',encoding='utf-8');print(json.dumps(v))",
+              "<runtime>"
+            ],
+            "timeout": 30,
+            "stdout_contains": [
+              "GT1_NATIVE_ARTIFACTS_BOUND"
+            ]
+          },
+          {
+            "name": "candidate-diff",
+            "argv": [
+              "git",
+              "diff",
+              "--check"
+            ],
+            "timeout": 30
+          },
+          {
+            "name": "candidate-delta",
+            "argv": [
+              "git",
+              "diff",
+              "--",
+              "experiments/rust-process-owner/ffi/go/bridge_windows_test.go"
+            ],
+            "timeout": 30
+          }
+        ]
+      }
+    },
+    {
+      "name": "oracle",
+      "original_config": {
+        "bytes": 7382,
+        "sha256": "54648894e82f9afa03498756214b7943d6e447273edbe003f0452e48d18ef1c5"
+      },
+      "config": {
+        "source": "<source>",
+        "head": "6fa3793cb38dcf76c5691fdde7c84bda385809e2",
+        "run": "runs/c631-gt1-oracle-20261130-audit-c-v1",
+        "environment": {
+          "GOENV": "off",
+          "GOWORK": "off",
+          "CGO_ENABLED": "1",
+          "CC": "<ucrt-toolchain>\\bin\\gcc.exe",
+          "GOCACHE": "<runtime>\\go-build",
+          "GOMODCACHE": "<runtime>\\go-mod",
+          "MCPHUB_RX02_FFI_DLL": "<runtime>\\target-control\\x86_64-pc-windows-msvc\\release\\mcphub_owner_ffi_spike.dll",
+          "MCPHUB_RX02_FFI_CHILD": "<runtime>\\target-normal\\x86_64-pc-windows-msvc\\release\\owner_child.exe",
+          "MCPHUB_FFI_OUTCOME_CASE": "valid-cleanup-1",
+          "GOMAXPROCS": "2"
+        },
+        "observed_files": [
+          "experiments/rust-process-owner/ffi/go/admission_windows.go",
+          "experiments/rust-process-owner/ffi/go/admission_windows_test.go",
+          "experiments/rust-process-owner/ffi/go/bridge_windows.go",
+          "experiments/rust-process-owner/ffi/go/bridge_windows_test.go",
+          "experiments/rust-process-owner/ffi/go/environment_windows.go",
+          "experiments/rust-process-owner/ffi/go/environment_windows_test.go",
+          "experiments/rust-process-owner/ffi/go/faults_windows_test.go",
+          "experiments/rust-process-owner/ffi/go/finish_context_windows.go",
+          "experiments/rust-process-owner/ffi/go/finish_context_windows_test.go",
+          "experiments/rust-process-owner/ffi/go/go.mod",
+          "experiments/rust-process-owner/ffi/go/identity_faults_windows_test.go",
+          "experiments/rust-process-owner/ffi/go/identity_legacy_windows_test.go",
+          "experiments/rust-process-owner/ffi/go/identity_query_faults_windows_test.go",
+          "experiments/rust-process-owner/ffi/go/identity_query_legacy_windows_test.go",
+          "experiments/rust-process-owner/ffi/go/identity_query_windows_test.go",
+          "experiments/rust-process-owner/ffi/go/identity_windows.go",
+          "experiments/rust-process-owner/ffi/go/identity_windows_test.go",
+          "experiments/rust-process-owner/ffi/go/io_lifecycle_windows_test.go",
+          "experiments/rust-process-owner/ffi/go/loader_windows_test.go",
+          "experiments/rust-process-owner/ffi/go/native_cleanup_windows_test.go",
+          "experiments/rust-process-owner/ffi/go/outcome_faults_windows_test.go",
+          "experiments/rust-process-owner/ffi/go/outcome_windows.go",
+          "experiments/rust-process-owner/ffi/go/outcome_windows_test.go",
+          "experiments/rust-process-owner/ffi/go/stdio_windows.go",
+          "experiments/rust-process-owner/ffi/go/stdio_windows_test.go",
+          "experiments/rust-process-owner/ffi/include/owner_v1.h",
+          "experiments/rust-process-owner/ffi/include/identity_v1.h",
+          "<runtime>\\preparation.json",
+          "<runtime>\\native-artifacts.json",
+          "<runtime>\\artifacts\\ordinary_cleanup_oracle_windows_test.go",
+          "<runtime>\\artifacts\\bridge_windows_test.preimage.go",
+          "<runtime>\\artifacts\\baseline-overlay.json",
+          "<runtime>\\artifacts\\patched-overlay.json",
+          "<runtime>\\target-normal\\x86_64-pc-windows-msvc\\release\\owner_child.exe",
+          "<runtime>\\target-normal\\x86_64-pc-windows-msvc\\release\\mcphub_owner_ffi_spike.dll",
+          "<runtime>\\target-control\\x86_64-pc-windows-msvc\\release\\mcphub_owner_ffi_spike.dll",
+          "<ucrt-toolchain>\\lib\\go\\bin\\go.exe",
+          "<ucrt-toolchain>\\bin\\gcc.exe"
+        ],
+        "steps": [
+          {
+            "name": "test-input-admission",
+            "argv": [
+              "<python-install>\\python.exe",
+              "-I",
+              "-S",
+              "-B",
+              "-c",
+              "import sys,json,hashlib\nfrom pathlib import Path\nr=Path(sys.argv[1]);s=Path(sys.argv[2]);m=json.loads((r/'native-artifacts.json').read_bytes());p=json.loads((r/'preparation.json').read_bytes())\nfor v in m['files']:\n b=(r/v['path']).read_bytes();assert len(b)==v['bytes'] and hashlib.sha256(b).hexdigest()==v['sha256']\nassert hashlib.sha256((s/p['gt1']['path']).read_bytes()).hexdigest()==p['gt1']['postimage_sha256']\nassert hashlib.sha256((r/'artifacts/bridge_windows_test.preimage.go').read_bytes()).hexdigest()==p['gt1']['preimage_sha256']\nassert hashlib.sha256((r/'artifacts/ordinary_cleanup_oracle_windows_test.go').read_bytes()).hexdigest()==p['oracle']['sha256']\nprint(json.dumps({'status':'GT1_TEST_INPUTS_EXACT','artifacts':len(m['files']),'expected_control':'serialized-valid-cleanup-1'}))",
+              "<runtime>",
+              "<source>"
+            ],
+            "timeout": 30,
+            "stdout_contains": [
+              "GT1_TEST_INPUTS_EXACT"
+            ]
+          },
+          {
+            "name": "baseline-ordinary-oracle-misses-cleanup-failure",
+            "argv": [
+              "go",
+              "-C",
+              "<source>\\experiments\\rust-process-owner\\ffi\\go",
+              "test",
+              "-v",
+              "-count=1",
+              "-timeout=20s",
+              "-p=1",
+              "-parallel=1",
+              "-overlay",
+              "<runtime>\\artifacts\\baseline-overlay.json",
+              "-run",
+              "^TestOrdinaryFixtureCleanupOracle$",
+              "."
+            ],
+            "timeout": 300,
+            "expected_exit": 0,
+            "stdout_contains": [
+              "--- PASS: TestOrdinaryFixtureCleanupOracle",
+              "GT1_OWNER_RELEASED_LIBRARY_UNLOADED"
+            ]
+          },
+          {
+            "name": "patched-ordinary-oracle-rejects-cleanup-failure",
+            "argv": [
+              "go",
+              "-C",
+              "<source>\\experiments\\rust-process-owner\\ffi\\go",
+              "test",
+              "-v",
+              "-count=1",
+              "-timeout=20s",
+              "-p=1",
+              "-parallel=1",
+              "-overlay",
+              "<runtime>\\artifacts\\patched-overlay.json",
+              "-run",
+              "^TestOrdinaryFixtureCleanupOracle$",
+              "."
+            ],
+            "timeout": 300,
+            "expected_exit": 1,
+            "stdout_contains": [
+              "own fixture native cleanup failed",
+              "--- FAIL: TestOrdinaryFixtureCleanupOracle",
+              "GT1_OWNER_RELEASED_LIBRARY_UNLOADED"
+            ]
+          },
+          {
+            "name": "explicit-cleanup-failure-fixture-still-passes",
+            "argv": [
+              "go",
+              "-C",
+              "<source>\\experiments\\rust-process-owner\\ffi\\go",
+              "test",
+              "-v",
+              "-count=1",
+              "-timeout=20s",
+              "-p=1",
+              "-parallel=1",
+              "-tags",
+              "ffi_outcome_faults",
+              "-run",
+              "^TestOutcomePreservesValidCleanupReport$",
+              "."
+            ],
+            "timeout": 300,
+            "expected_exit": 0,
+            "stdout_contains": [
+              "--- PASS: TestOutcomePreservesValidCleanupReport"
+            ]
+          },
+          {
+            "name": "candidate-status-after-control",
+            "argv": [
+              "git",
+              "status",
+              "--porcelain=v1",
+              "--untracked-files=all"
+            ],
+            "timeout": 30
+          }
+        ]
+      }
+    },
+    {
+      "name": "normal",
+      "original_config": {
+        "bytes": 6322,
+        "sha256": "d602549cace6e3cb671375fdcf915dcdd34c93b9bc89fa819e455ecae72f207e"
+      },
+      "config": {
+        "source": "<source>",
+        "head": "6fa3793cb38dcf76c5691fdde7c84bda385809e2",
+        "run": "runs/c631-gt1-normal-20261130-audit-c-v1",
+        "environment": {
+          "GOENV": "off",
+          "GOWORK": "off",
+          "CGO_ENABLED": "1",
+          "CC": "<ucrt-toolchain>\\bin\\gcc.exe",
+          "GOCACHE": "<runtime>\\go-build",
+          "GOMODCACHE": "<runtime>\\go-mod",
+          "MCPHUB_RX02_FFI_DLL": "<runtime>\\target-normal\\x86_64-pc-windows-msvc\\release\\mcphub_owner_ffi_spike.dll",
+          "MCPHUB_RX02_FFI_CHILD": "<runtime>\\target-normal\\x86_64-pc-windows-msvc\\release\\owner_child.exe",
+          "MCPHUB_FFI_OUTCOME_CASE": "",
+          "GOMAXPROCS": "2"
+        },
+        "observed_files": [
+          "experiments/rust-process-owner/ffi/go/admission_windows.go",
+          "experiments/rust-process-owner/ffi/go/admission_windows_test.go",
+          "experiments/rust-process-owner/ffi/go/bridge_windows.go",
+          "experiments/rust-process-owner/ffi/go/bridge_windows_test.go",
+          "experiments/rust-process-owner/ffi/go/environment_windows.go",
+          "experiments/rust-process-owner/ffi/go/environment_windows_test.go",
+          "experiments/rust-process-owner/ffi/go/faults_windows_test.go",
+          "experiments/rust-process-owner/ffi/go/finish_context_windows.go",
+          "experiments/rust-process-owner/ffi/go/finish_context_windows_test.go",
+          "experiments/rust-process-owner/ffi/go/go.mod",
+          "experiments/rust-process-owner/ffi/go/identity_faults_windows_test.go",
+          "experiments/rust-process-owner/ffi/go/identity_legacy_windows_test.go",
+          "experiments/rust-process-owner/ffi/go/identity_query_faults_windows_test.go",
+          "experiments/rust-process-owner/ffi/go/identity_query_legacy_windows_test.go",
+          "experiments/rust-process-owner/ffi/go/identity_query_windows_test.go",
+          "experiments/rust-process-owner/ffi/go/identity_windows.go",
+          "experiments/rust-process-owner/ffi/go/identity_windows_test.go",
+          "experiments/rust-process-owner/ffi/go/io_lifecycle_windows_test.go",
+          "experiments/rust-process-owner/ffi/go/loader_windows_test.go",
+          "experiments/rust-process-owner/ffi/go/native_cleanup_windows_test.go",
+          "experiments/rust-process-owner/ffi/go/outcome_faults_windows_test.go",
+          "experiments/rust-process-owner/ffi/go/outcome_windows.go",
+          "experiments/rust-process-owner/ffi/go/outcome_windows_test.go",
+          "experiments/rust-process-owner/ffi/go/stdio_windows.go",
+          "experiments/rust-process-owner/ffi/go/stdio_windows_test.go",
+          "experiments/rust-process-owner/ffi/include/owner_v1.h",
+          "experiments/rust-process-owner/ffi/include/identity_v1.h",
+          "<runtime>\\preparation.json",
+          "<runtime>\\native-artifacts.json",
+          "<runtime>\\artifacts\\ordinary_cleanup_oracle_windows_test.go",
+          "<runtime>\\artifacts\\bridge_windows_test.preimage.go",
+          "<runtime>\\artifacts\\baseline-overlay.json",
+          "<runtime>\\artifacts\\patched-overlay.json",
+          "<runtime>\\target-normal\\x86_64-pc-windows-msvc\\release\\owner_child.exe",
+          "<runtime>\\target-normal\\x86_64-pc-windows-msvc\\release\\mcphub_owner_ffi_spike.dll",
+          "<runtime>\\target-control\\x86_64-pc-windows-msvc\\release\\mcphub_owner_ffi_spike.dll",
+          "<ucrt-toolchain>\\lib\\go\\bin\\go.exe",
+          "<ucrt-toolchain>\\bin\\gcc.exe"
+        ],
+        "steps": [
+          {
+            "name": "test-input-admission",
+            "argv": [
+              "<python-install>\\python.exe",
+              "-I",
+              "-S",
+              "-B",
+              "-c",
+              "import sys,json,hashlib\nfrom pathlib import Path\nr=Path(sys.argv[1]);s=Path(sys.argv[2]);m=json.loads((r/'native-artifacts.json').read_bytes());p=json.loads((r/'preparation.json').read_bytes())\nfor v in m['files']:\n b=(r/v['path']).read_bytes();assert len(b)==v['bytes'] and hashlib.sha256(b).hexdigest()==v['sha256']\nassert hashlib.sha256((s/p['gt1']['path']).read_bytes()).hexdigest()==p['gt1']['postimage_sha256']\nassert hashlib.sha256((r/'artifacts/bridge_windows_test.preimage.go').read_bytes()).hexdigest()==p['gt1']['preimage_sha256']\nassert hashlib.sha256((r/'artifacts/ordinary_cleanup_oracle_windows_test.go').read_bytes()).hexdigest()==p['oracle']['sha256']\nprint(json.dumps({'status':'GT1_TEST_INPUTS_EXACT','artifacts':len(m['files']),'expected_control':'serialized-valid-cleanup-1'}))",
+              "<runtime>",
+              "<source>"
+            ],
+            "timeout": 30,
+            "stdout_contains": [
+              "GT1_TEST_INPUTS_EXACT"
+            ]
+          },
+          {
+            "name": "ordinary-cleanup-and-neighbors",
+            "argv": [
+              "go",
+              "-C",
+              "<source>\\experiments\\rust-process-owner\\ffi\\go",
+              "test",
+              "-v",
+              "-count=1",
+              "-timeout=20s",
+              "-p=1",
+              "-parallel=1",
+              "-overlay",
+              "<runtime>\\artifacts\\patched-overlay.json",
+              "-run",
+              "^(TestOrdinaryFixtureCleanupOracle|TestCheckedAdmissionNilPolicyDoesNotConsumeAdmission|TestForeignLifecycleRetainsOwnerAndCopiesInput)$",
+              "."
+            ],
+            "timeout": 120,
+            "stdout_contains": [
+              "--- PASS: TestOrdinaryFixtureCleanupOracle",
+              "--- PASS: TestCheckedAdmissionNilPolicyDoesNotConsumeAdmission",
+              "--- PASS: TestForeignLifecycleRetainsOwnerAndCopiesInput",
+              "GT1_OWNER_RELEASED_LIBRARY_UNLOADED"
+            ]
+          },
+          {
+            "name": "final-patch-check",
+            "argv": [
+              "git",
+              "diff",
+              "--check"
+            ],
+            "timeout": 30
+          },
+          {
+            "name": "final-source-status",
+            "argv": [
+              "git",
+              "status",
+              "--porcelain=v1",
+              "--untracked-files=all"
+            ],
+            "timeout": 30
+          }
+        ]
+      }
+    }
+  ]
+}

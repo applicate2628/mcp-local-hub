@@ -1,0 +1,307 @@
+--- a/internal/daemon/zz_rust_adoption_stdio_consumer_windows_test.go
++++ b/internal/daemon/zz_rust_adoption_stdio_consumer_windows_test.go
+@@ -11,10 +11,11 @@
+ 	"os"
+ 	"path/filepath"
+ 	"syscall"
+ 	"testing"
+ 	"time"
++	"unsafe"
+ 
+ 	"golang.org/x/sys/windows"
+ 
+ 	"mcp-local-hub/internal/buildinfo"
+ 	"mcp-local-hub/internal/process"
+@@ -64,19 +65,23 @@
+ 		t.Fatal("shared helper image differs")
+ 	}
+ 	if info, err := os.Lstat(root); err != nil || !info.IsDir() {
+ 		t.Fatalf("exclusive campaign case root missing: %v", err)
+ 	}
++	clock := newRustAdoptionClock(t)
++	var clockCases []rustAdoptionRPCClock
+ 	var results []map[string]any
+ 	for _, name := range []string{"healthy-after-canceled-observers", "final-reply", "lifetime-cancel"} {
+ 		var result map[string]any
++		var clockCase rustAdoptionRPCClock
+ 		if !t.Run(name, func(t *testing.T) {
+-			result = rustAdoptionCase(t, arm, helper, root, name)
++			result = rustAdoptionCase(t, arm, helper, root, name, clock, &clockCase)
+ 		}) {
+ 			return
+ 		}
+ 		results = append(results, result)
++		clockCases = append(clockCases, clockCase)
+ 	}
+ 	report := map[string]any{
+ 		"schema":                           "rust-real-stdio-consumer-v1",
+ 		"arm":                              arm,
+ 		"source_commit":                    commit,
+@@ -92,13 +97,45 @@
+ 	raw, err := json.Marshal(report)
+ 	if err != nil {
+ 		t.Fatal(err)
+ 	}
+ 	fmt.Printf("RUST_ADOPTION_RECEIPT %s\n", raw)
+-}
+-
+-func rustAdoptionCase(t *testing.T, arm, helper, root, name string) map[string]any {
++
++	// All three original owners and their workers have closed before these
++	// diagnostic probes. The original receipt and its timers keep their schema.
++	readCosts := clock.readCosts()
++	transitions := clock.transitions()
++	clockReport := map[string]any{
++		"schema":                  "rust-real-stdio-consumer-clock-diagnostic-v1",
++		"arm":                     arm,
++		"source_commit":           commit,
++		"helper_sha256":           helperSHA,
++		"compiled_rust_mark":      mark,
++		"base_overlay_sha256":     "c7218f274e9ef00906eff79975ca439f48974ef0fd9593f7198fc27a65a7b6c8",
++		"qpc_frequency_hz":        clock.frequency,
++		"go_origin_qpc_bracket":   clock.originBracket,
++		"cases":                   clockCases,
++		"read_costs":              readCosts,
++		"transitions":             transitions,
++		"qpc_query_failures":      clock.queryFailures,
++		"probe_order":             "go-origin-before,qpc-before,original-rpc-timer-and-loop,qpc-after,go-origin-after",
++		"qpc_interval_scope":      "enclosing-original-rpc-and-its-Go-timer-reads",
++		"overhead_subtracted":     false,
++		"clock_quantum_asserted":  false,
++		"historical_cause_proved": false,
++	}
++	rawClock, err := json.Marshal(clockReport)
++	if err != nil {
++		t.Fatal(err)
++	}
++	fmt.Printf("RUST_ADOPTION_CLOCK_DIAGNOSTIC %s\n", rawClock)
++	if clock.queryFailures != 0 {
++		t.Errorf("clock diagnostic contains %d failed QPC queries; original closure receipt is separate", clock.queryFailures)
++	}
++}
++
++func rustAdoptionCase(t *testing.T, arm, helper, root, name string, clock *rustAdoptionClock, clockCase *rustAdoptionRPCClock) map[string]any {
+ 	t.Helper()
+ 	caseRoot := filepath.Join(root, name)
+ 	if err := os.Mkdir(caseRoot, 0700); err != nil {
+ 		t.Fatalf("case directory must be new: %v", err)
+ 	}
+@@ -180,15 +217,22 @@
+ 		owner.stopMu.Unlock()
+ 		if stopStarted {
+ 			t.Fatal("observer cancellation started lifetime termination")
+ 		}
+ 	}
++	// The origin-relative Go reads enclose the QPC pair. No diagnostic call
++	// is inserted between the original rpcStarted and rpcNS expressions.
++	*clockCase = rustAdoptionRPCClock{Name: name, RPCCount: rpcCount}
++	clockCase.GoOriginBeforeNS = time.Since(clock.origin).Nanoseconds()
++	clockCase.QPCBefore = clock.read()
+ 	rpcStarted := time.Now()
+ 	for index := 0; index < rpcCount; index++ {
+ 		stdioRustOriginalRPC(t, h, fmt.Sprintf("%s-%03d", name, index))
+ 	}
+ 	rpcNS := time.Since(rpcStarted).Nanoseconds()
++	clockCase.QPCAfter = clock.read()
++	clockCase.GoOriginAfterNS = time.Since(clock.origin).Nanoseconds()
+ 	if name == "lifetime-cancel" {
+ 		cancelLifetime()
+ 	}
+ 	stopStarted := time.Now()
+ 	observer, cancelObserver := context.WithTimeout(context.Background(), 10*time.Second)
+@@ -250,10 +294,11 @@
+ 		t.Fatalf("original process/tree/handle evidence incomplete: %+v", native)
+ 	}
+ 	if time.Now().After(settled.Deadline) {
+ 		t.Fatal("complete process, tree and worker evidence arrived after the original stop deadline")
+ 	}
++	clockCase.RPCNS = rpcNS
+ 	return map[string]any{
+ 		"name":                              name,
+ 		"rpc_count":                         rpcCount,
+ 		"start_ns":                          startNS,
+ 		"rpc_ns":                            rpcNS,
+@@ -276,5 +321,183 @@
+ 		"stop_deadline":                     settled.Deadline,
+ 		"primary_canceled":                  errors.Is(settled.PrimaryError, context.Canceled),
+ 		"complete":                          settled.Complete(),
+ 	}
+ }
++
++const (
++	rustAdoptionClockCostSamples       = 32
++	rustAdoptionClockTransitionSamples = 64
++	// One twentieth of a second is a 50 ms requested observation window.
++	// The integer sample cap also bounds a counter that stops advancing.
++	rustAdoptionClockBudgetDivisor = 20
++	rustAdoptionClockProbePause    = time.Millisecond
++)
++
++type rustAdoptionQPCRead struct {
++	Ticks int64  `json:"ticks"`
++	OK    bool   `json:"ok"`
++	Error string `json:"error,omitempty"`
++}
++
++type rustAdoptionQPCPair struct {
++	Before rustAdoptionQPCRead `json:"before"`
++	After  rustAdoptionQPCRead `json:"after"`
++}
++
++type rustAdoptionRPCClock struct {
++	Name             string              `json:"name"`
++	RPCCount         int                 `json:"rpc_count"`
++	RPCNS            int64               `json:"rpc_ns"`
++	GoOriginBeforeNS int64               `json:"go_origin_before_ns"`
++	QPCBefore        rustAdoptionQPCRead `json:"qpc_before"`
++	QPCAfter         rustAdoptionQPCRead `json:"qpc_after"`
++	GoOriginAfterNS  int64               `json:"go_origin_after_ns"`
++}
++
++type rustAdoptionGoClockProbe struct {
++	Before    rustAdoptionQPCRead `json:"before"`
++	GoValueNS int64               `json:"go_value_ns"`
++	After     rustAdoptionQPCRead `json:"after"`
++}
++
++type rustAdoptionClockCosts struct {
++	SamplesPerKind int                        `json:"samples_per_kind"`
++	QPCPairs       []rustAdoptionQPCPair      `json:"qpc_pairs"`
++	GoNowSince     []rustAdoptionGoClockProbe `json:"go_now_since"`
++	GoOriginSince  []rustAdoptionGoClockProbe `json:"go_origin_since"`
++}
++
++type rustAdoptionClockTransitions struct {
++	RequestedBudgetNS    int64                      `json:"requested_budget_ns"`
++	RequestedBudgetTicks int64                      `json:"requested_budget_ticks"`
++	MaxSamples           int                        `json:"max_samples"`
++	RequestedPauseNS     int64                      `json:"requested_pause_ns"`
++	Samples              []rustAdoptionGoClockProbe `json:"samples"`
++	ObservedQPCTicks     *uint64                    `json:"observed_qpc_elapsed_ticks"`
++	StopReason           string                     `json:"stop_reason"`
++}
++
++type rustAdoptionClock struct {
++	counter       *windows.LazyProc
++	frequency     int64
++	origin        time.Time
++	originBracket rustAdoptionQPCPair
++	queryFailures int
++}
++
++func newRustAdoptionClock(t *testing.T) *rustAdoptionClock {
++	t.Helper()
++	// x/sys/windows v0.47.0 does not export QPC/QPF wrappers. Resolve both
++	// system procedures before a helper is started, outside measured RPCs.
++	kernel32 := windows.NewLazySystemDLL("kernel32.dll")
++	counter := kernel32.NewProc("QueryPerformanceCounter")
++	frequency := kernel32.NewProc("QueryPerformanceFrequency")
++	if err := counter.Find(); err != nil {
++		t.Fatalf("resolve QPC: %v", err)
++	}
++	if err := frequency.Find(); err != nil {
++		t.Fatalf("resolve QPF: %v", err)
++	}
++	var hz int64
++	// Call is //go:uintptrescapes. The pointer conversion stays directly in
++	// the call expression and addresses only the WinAPI int64 output buffer.
++	ok, _, lastErr := frequency.Call(uintptr(unsafe.Pointer(&hz)))
++	if ok == 0 || hz <= 0 {
++		t.Fatalf("QPF failed or returned a nonpositive frequency: result=%d hz=%d last-error=%v", ok, hz, lastErr)
++	}
++	clock := &rustAdoptionClock{counter: counter, frequency: hz}
++	clock.originBracket.Before = clock.read()
++	clock.origin = time.Now()
++	clock.originBracket.After = clock.read()
++	if clock.queryFailures != 0 {
++		t.Fatal("initial QPC origin bracket unavailable")
++	}
++	return clock
++}
++
++func (clock *rustAdoptionClock) read() rustAdoptionQPCRead {
++	var ticks int64
++	ok, _, lastErr := clock.counter.Call(uintptr(unsafe.Pointer(&ticks)))
++	result := rustAdoptionQPCRead{Ticks: ticks, OK: ok != 0}
++	// LazyProc.Call's lastErr is always non-nil, even on successful WinAPI
++	// calls. BOOL, not lastErr alone, determines QPC success.
++	if ok == 0 {
++		clock.queryFailures++
++		result.Error = fmt.Sprintf("QueryPerformanceCounter returned FALSE; last-error=%v", lastErr)
++	}
++	return result
++}
++
++func (clock *rustAdoptionClock) readCosts() rustAdoptionClockCosts {
++	result := rustAdoptionClockCosts{SamplesPerKind: rustAdoptionClockCostSamples}
++	for index := 0; index < rustAdoptionClockCostSamples; index++ {
++		qpc := rustAdoptionQPCPair{Before: clock.read()}
++		qpc.After = clock.read()
++		result.QPCPairs = append(result.QPCPairs, qpc)
++
++		// Empty original timer expression: these are observed enclosing
++		// costs, not a guaranteed overhead bound to subtract from an RPC.
++		timer := rustAdoptionGoClockProbe{Before: clock.read()}
++		started := time.Now()
++		timer.GoValueNS = time.Since(started).Nanoseconds()
++		timer.After = clock.read()
++		result.GoNowSince = append(result.GoNowSince, timer)
++
++		origin := rustAdoptionGoClockProbe{Before: clock.read()}
++		origin.GoValueNS = time.Since(clock.origin).Nanoseconds()
++		origin.After = clock.read()
++		result.GoOriginSince = append(result.GoOriginSince, origin)
++	}
++	return result
++}
++
++func (clock *rustAdoptionClock) transitions() rustAdoptionClockTransitions {
++	// ceil(frequency / 20), without multiplying counts into nanoseconds.
++	budgetTicks := clock.frequency / rustAdoptionClockBudgetDivisor
++	if clock.frequency%rustAdoptionClockBudgetDivisor != 0 {
++		budgetTicks++
++	}
++	result := rustAdoptionClockTransitions{
++		RequestedBudgetNS:    int64(time.Second / rustAdoptionClockBudgetDivisor),
++		RequestedBudgetTicks: budgetTicks,
++		MaxSamples:           rustAdoptionClockTransitionSamples,
++		RequestedPauseNS:     int64(rustAdoptionClockProbePause),
++		StopReason:           "sample_cap",
++	}
++	for index := 0; index < rustAdoptionClockTransitionSamples; index++ {
++		sample := rustAdoptionGoClockProbe{Before: clock.read()}
++		sample.GoValueNS = time.Since(clock.origin).Nanoseconds()
++		sample.After = clock.read()
++		result.Samples = append(result.Samples, sample)
++		result.ObservedQPCTicks = nil
++		if !sample.Before.OK || !sample.After.OK {
++			result.StopReason = "counter_failure"
++			break
++		}
++		first := result.Samples[0].Before.Ticks
++		previousAfter := first
++		if len(result.Samples) > 1 {
++			previousAfter = result.Samples[len(result.Samples)-2].After.Ticks
++		}
++		if sample.Before.Ticks < previousAfter || sample.After.Ticks < sample.Before.Ticks {
++			result.StopReason = "counter_order_ambiguous_or_reversed"
++			break
++		}
++		// Unsigned subtraction represents the full nonnegative distance
++		// even if a valid signed QPC interval crosses zero.
++		elapsedTicks := uint64(sample.After.Ticks) - uint64(first)
++		result.ObservedQPCTicks = &elapsedTicks
++		if elapsedTicks >= uint64(budgetTicks) {
++			result.StopReason = "qpc_budget"
++			break
++		}
++		if index+1 == rustAdoptionClockTransitionSamples {
++			break
++		}
++		// Requested 1 ms pauses improve the chance of seeing transitions
++		// without a busy wait. The QPC bound is cooperative: scheduling or
++		// the last read/sleep may overshoot it; raw actual ticks are retained.
++		time.Sleep(rustAdoptionClockProbePause)
++	}
++	return result
++}

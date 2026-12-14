@@ -1,0 +1,1486 @@
+{
+  "schema": "gt3-eof-watchdog-qualification-v1",
+  "base_head": "b5526b62d50a58eeece1075c1dfcbcee9234c2da",
+  "scope": {
+    "finding": "GT3",
+    "changed_source": "experiments/rust-process-owner/ffi/go/stdio_windows_test.go",
+    "production_changed": false,
+    "old_v6_used_or_recovered": false,
+    "full_compatibility_acceptance": false,
+    "installed_actions": false,
+    "B_HELD_inputs_reused": false
+  },
+  "contract": {
+    "work_deadline": "Each test uses one await invocation, which sets its absolute receipt deadline; repeated await is outside this helper's exercised contract. A late selected read stays timed out.",
+    "cleanup_deadline": "Single absolute deadline for the one original endpoint close attempt; late physical receiving is allowed, timeout stays sticky.",
+    "originals": "Same reader and close result channels are retained; no second close or fresh cleanup interval.",
+    "errors": "Work timeout plus original read/close errors remain separately inspectable through errors.Join.",
+    "backstop": "Explicit incomplete-cleanup failure and original native test-process owner; no unconditional kernel completion guarantee."
+  },
+  "source_revisions": {
+    "base": {
+      "bytes": 14079,
+      "sha256": "5c1d333eabd8c700c343f2c415d859e022add6a91db1494a737858946837c68f"
+    },
+    "v1": {
+      "bytes": 16414,
+      "sha256": "d6d74829544fe1596e0fc9c1d3adbb349dd6c6654ef6cddbe3a7d8748075ab33",
+      "acceptance": "Four controlled subtests and seven ordinary roots observed; strict ready-both gap subsequently found."
+    },
+    "v2": {
+      "bytes": 16608,
+      "sha256": "9ca213bbd085f75d8ac4a01e559c39af69bdd0ebee273684fd5a5539e0a62496",
+      "acceptance": "Source freeze only; no functional execution."
+    },
+    "v3": {
+      "bytes": 17123,
+      "sha256": "fd0687135a12d3e822254097d4dcdd8c432031a796e1a0060471d8848efd3c3a",
+      "acceptance": "Three control roots/four subtests and the two actual EOF call-site roots passed."
+    }
+  },
+  "patches": {
+    "v1": {
+      "bytes": 6321,
+      "sha256": "a35bf646b2a9dd2984a9cd082d6b7b699c1980f2de0d7ae844cb9c13fd12bb6f"
+    },
+    "v3": {
+      "bytes": 7052,
+      "sha256": "a4fc77763368107ed6cdedff3172aaab320f30eca2abf29b659ce6d4fc413230"
+    }
+  },
+  "source_inputs_v3": [
+    {
+      "path": "experiments/rust-process-owner/ffi/go/admission_windows.go",
+      "bytes": 2439,
+      "sha256": "4a3185d4edd221e943ffae73192c7a4b75501c9a80624426612ce88078e939c2"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/admission_windows_test.go",
+      "bytes": 7843,
+      "sha256": "650c67c78d4a69d999493735a05e6203859f8805c5f64b95d2d41e8226da9575"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/bridge_windows.go",
+      "bytes": 20839,
+      "sha256": "f971eb4d14dab6921645fc503379d2e0f0bc891436a889c5e41e00946802256c"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/bridge_windows_test.go",
+      "bytes": 9907,
+      "sha256": "8799e927850c814cac1d781759bf4e5aa7f660e0ed084b0e5cf5743741d6ce82"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/environment_windows.go",
+      "bytes": 718,
+      "sha256": "668c882783b0a9120a6e706652bd2fce25e435be846a2f03ef6319abc17b011f"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/environment_windows_test.go",
+      "bytes": 10010,
+      "sha256": "b09048f7ce6fb84430c91dc27211fefbd514ca89404893bc1ae30e8f341b2860"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/faults_windows_test.go",
+      "bytes": 6850,
+      "sha256": "b8322ad10286e62d8919b32c749fdff3be73941b404a3e8c697150f8f05cd5af"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/finish_context_windows.go",
+      "bytes": 2581,
+      "sha256": "64046068cab96d7a0e587091a3e0b2a7909a8870ddc7ccbfa28d1bdbe43a271d"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/finish_context_windows_test.go",
+      "bytes": 8915,
+      "sha256": "aadfaccf34fe5b69a7b7f2e3f9e600544a843ca0dbdcdaeb0777722c6dcc1cad"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/go.mod",
+      "bytes": 42,
+      "sha256": "99502c9ced07df2ba8052a397081e34f6254cd91c7f0d3d47388a060538bef93"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/identity_faults_windows_test.go",
+      "bytes": 2826,
+      "sha256": "e3bd5b296d13915f4d2d21748fea401e58f3f6301dea96006a53c1710696c997"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/identity_legacy_windows_test.go",
+      "bytes": 1329,
+      "sha256": "6021fbefba3b648901452f653aa0f5cf4b40490a8fd85965f0f4b4b917d74e7b"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/identity_query_faults_windows_test.go",
+      "bytes": 2496,
+      "sha256": "d0423f0cf7f6a42ac7516f06bec47f21d994b3f4ac18bb898068e8c93ca7939a"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/identity_query_legacy_windows_test.go",
+      "bytes": 1549,
+      "sha256": "1579ae6d3ed64083ec39611db1e121e2566dffee261f2a7aef2f52d5acefcc9d"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/identity_query_windows_test.go",
+      "bytes": 5780,
+      "sha256": "516a00ec2164dcfc50e2af62ee3e773c689dbe23589d180ba428b1ea44a87ce3"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/identity_windows.go",
+      "bytes": 8623,
+      "sha256": "9408ed59ccc01e0333d53e7347766ea49ba148138142fee67857ed3ca84f6b97"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/identity_windows_test.go",
+      "bytes": 7692,
+      "sha256": "971dda44ecf56c3b115f4613b39726a030b67b166d8a98e237813d27e58c79c8"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/io_lifecycle_windows_test.go",
+      "bytes": 8881,
+      "sha256": "797fdd4b33b40e14264d8e107d488a649e14cad500f9002f60803d21a970f74b"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/loader_windows_test.go",
+      "bytes": 8501,
+      "sha256": "08d1649a02b5e6533cceb2a744927d2e6d462c1724080eff7716c265a714c692"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/native_cleanup_windows_test.go",
+      "bytes": 8644,
+      "sha256": "69be43ea2c6e56fc0dad4f9ff0aea314830c571f2f0f5885a9a954f11f5eb58d"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/outcome_faults_windows_test.go",
+      "bytes": 4913,
+      "sha256": "8f9e317007d39ed7207dbdbb9c9b5892851a6df5debdb367853e37644fa22638"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/outcome_windows.go",
+      "bytes": 2115,
+      "sha256": "6ce7b2f82c52f163b6a17e93fef66cf65e76f2ee41cfdaa619e045cca0cb0448"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/outcome_windows_test.go",
+      "bytes": 2815,
+      "sha256": "0627df97b50054cc9382e35e461b8e28a6d5dbcb5407a35a56b2fccf78f41f18"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/stdio_windows.go",
+      "bytes": 3148,
+      "sha256": "d1fada91384230ff84d68dd3359ce5f066637cf0ca6448976d078f37bd11a2d9"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/go/stdio_windows_test.go",
+      "bytes": 17123,
+      "sha256": "fd0687135a12d3e822254097d4dcdd8c432031a796e1a0060471d8848efd3c3a"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/include/identity_v1.h",
+      "bytes": 6145,
+      "sha256": "8735b65a7fb2a58ced76d829b0ad7c66fab0fd35dbae304a7174c2586c260f1d"
+    },
+    {
+      "path": "experiments/rust-process-owner/ffi/include/owner_v1.h",
+      "bytes": 6535,
+      "sha256": "8738798b1363f1fa891d56fdb0230796b937d1ecc79697fe1104b085eacaf5e0"
+    }
+  ],
+  "rust_sources_reused": [
+    {
+      "path": "Cargo.toml",
+      "bytes": 405,
+      "sha256": "6825aaf98858d1eab0c00c0c0717c49f5eea77bdab785704897bedca7cba7cce"
+    },
+    {
+      "path": "Cargo.lock",
+      "bytes": 633,
+      "sha256": "4198fa4fdbc041142493b86b1183f3446b1e5c24236cfab1020a888bbb46c63c"
+    },
+    {
+      "path": "ffi/Cargo.toml",
+      "bytes": 257,
+      "sha256": "2fde14f2248eeed1aaebe61bceabe9324bbc53ed63bcc887496e4b849f7e8659"
+    },
+    {
+      "path": "ffi/Cargo.lock",
+      "bytes": 746,
+      "sha256": "76b59b101ff09d63eca5fe56751167ef2dab1cbf1dfded80c771e0f7c475e30d"
+    },
+    {
+      "path": "src/bin/owner_child.rs",
+      "bytes": 11081,
+      "sha256": "7fc460b9e0b0f3318ae7985a0e93ee46099e72dc1a5c3f21a7f8d02d6616d869"
+    },
+    {
+      "path": "src/bin/owner_crash_fixture.rs",
+      "bytes": 9044,
+      "sha256": "12b12ec814778c6de86eb7cf959c4d5f24f94bad785437f878862e4bb073323e"
+    },
+    {
+      "path": "src/launch_context.rs",
+      "bytes": 7707,
+      "sha256": "be4874f76d694b9cada9aceb31c3e77954cdbff4b1af408b30cce60f5fe4c207"
+    },
+    {
+      "path": "src/lib.rs",
+      "bytes": 1562,
+      "sha256": "2866937f43f9ae35bb6b7743e0d1c92a4b669fad009baf9604e8666d0a9f855f"
+    },
+    {
+      "path": "src/native_failure_tests.rs",
+      "bytes": 29582,
+      "sha256": "f400d6406ae7954843f2ce5f2bcbd93e6b1cf9d4f199f83edcc1bc9027fc14f5"
+    },
+    {
+      "path": "src/token_user.rs",
+      "bytes": 13337,
+      "sha256": "e42eb6063b51e7b8e7284c460548b3f182ff4f9097880e379370e989cb44f839"
+    },
+    {
+      "path": "src/windows.rs",
+      "bytes": 31041,
+      "sha256": "527a626d4cb641d8fbce812759a58dca53b535b515d4dc70c5d8c728022e5f15"
+    },
+    {
+      "path": "ffi/src/identity.rs",
+      "bytes": 25005,
+      "sha256": "f4a091e54e31975482fcca4943c69085701caf30fbcc133faeaca452f7ba5ec5"
+    },
+    {
+      "path": "ffi/src/lib.rs",
+      "bytes": 20639,
+      "sha256": "a3526d3c00ff66a2501fa6355a4556e4f527c74d71b011b12762d349c370fc9b"
+    },
+    {
+      "path": "ffi/src/tests.rs",
+      "bytes": 11152,
+      "sha256": "ef9429d63295c50f93b44cc11c3be2b7350df3c0d7d69b646cd36ddca9c355bd"
+    }
+  ],
+  "native_artifacts_reused": [
+    {
+      "path": "target-normal/x86_64-pc-windows-msvc/release/owner_child.exe",
+      "bytes": 271872,
+      "sha256": "9f8d05dda305af52d8fdeb20e176c40d024fa8bdc3ce4b531b881eb1904c51bb"
+    },
+    {
+      "path": "target-normal/x86_64-pc-windows-msvc/release/mcphub_owner_ffi_spike.dll",
+      "bytes": 158720,
+      "sha256": "82a04616b2bee14c0fcdb02dd4d4b4a6d795e502003dc58e0de899f1cf47d6cd"
+    }
+  ],
+  "rust_rebuilt": false,
+  "toolchain": [
+    {
+      "path": "go/bin/go.exe",
+      "bytes": 17620480,
+      "sha256": "0176dbac02ff27ef54c6bc5b316c7c2a2a89f7c8cf5fd314a0e03d6d2b924113"
+    },
+    {
+      "path": "cc/bin/gcc.exe",
+      "bytes": 3297015,
+      "sha256": "f6ff9378c1edb591131304518eac6456708d28720284105930d0d687136bcdd3"
+    },
+    {
+      "path": "go/src/os/file_windows.go",
+      "bytes": 15453,
+      "sha256": "c22ecd7dd18b10a3091f7c1d7deae868a64e7adcf046c8ca62d3666e73edfcc7"
+    },
+    {
+      "path": "go/src/internal/poll/fd_windows.go",
+      "bytes": 43160,
+      "sha256": "654c7a4f13c5ab7a9a0a13fb241e8c67a8f8b48e2d1a52474fb91c5a8a0e1b9b"
+    },
+    {
+      "path": "go/src/runtime/race/internal/amd64v1/race_windows.syso",
+      "bytes": 562902,
+      "sha256": "4d88150f609dfdea4e55271917730199d9e22d10fa14ea044f96827d2317159e"
+    }
+  ],
+  "controlled_inputs": {
+    "v1": [
+      {
+        "path": "artifacts/baseline-stdio_windows_test.go",
+        "bytes": 16730,
+        "sha256": "8584aed9c38c04cd3196d88030bc46e55d8be18686810d5f1b5ea1b04e1c522c"
+      },
+      {
+        "path": "artifacts/pipe_eof_watchdog_oracle_windows_test.go",
+        "bytes": 5411,
+        "sha256": "2f1b190a32ce6a7fb6c79a8141895beee06d0eb00856953f5703456950083be2"
+      },
+      {
+        "path": "artifacts/baseline-overlay.json",
+        "bytes": 497,
+        "sha256": "780af22b45a8ceee3a9fcea16990c669085c4fb45fa4e2f12e041ef062afddd9"
+      },
+      {
+        "path": "artifacts/candidate-overlay.json",
+        "bytes": 277,
+        "sha256": "d107054b10bb6b1dbd3ec696cfadef636b9cbf4545c498de5a125be4b59bada5"
+      }
+    ],
+    "v3": [
+      {
+        "path": "artifacts/baseline-stdio_windows_test.go",
+        "bytes": 16426,
+        "sha256": "47f718255cf23edc7c54fe15173aba1e944ffec13260a838cc0fd6cc53f5c351"
+      },
+      {
+        "path": "artifacts/pipe_eof_watchdog_oracle_windows_test.go",
+        "bytes": 7888,
+        "sha256": "8c742b9fb99d1a780d47d9ebfd32dc0de605fc2eab20c0c8c7380ce2f6323de0"
+      },
+      {
+        "path": "artifacts/baseline-overlay.json",
+        "bytes": 497,
+        "sha256": "9cdd615ceb238101cf8264b856103440ab9a2a0b7e0ee3594500f995051b2284"
+      },
+      {
+        "path": "artifacts/candidate-overlay.json",
+        "bytes": 277,
+        "sha256": "0116d6337468d044dadad4c3e2dbaffd506573a3cf0a35891c3759493e630c60"
+      }
+    ]
+  },
+  "original_input_documents": {
+    "v1": {
+      "bytes": 10306,
+      "sha256": "e3e4e0247a8cd915924976e8b83cb2bd627d124222d853f89aac0c55c07c9ead"
+    },
+    "v3": {
+      "bytes": 10306,
+      "sha256": "9baaeebd162b4bbb5016b05b199d5787830b21fd523e9867493dfb1a9db5529c"
+    }
+  },
+  "tools": {
+    "runner_sha256": "74ddf8a3610dc6c8f1bfcda4dbc349833bf334baf0f695999196fe5bd340b5fe",
+    "guard_sha256": "56d6ccee190472cbdacd5f0ec5f7636df3487f27ec208e0776c20c12a22b72f2",
+    "native_owner_sha256": "e3986f6fae259dccc07653bd1c48e1a1796019550a978f67dbc953dc9583b788"
+  },
+  "run_settings": {
+    "platform": "windows/amd64/cgo",
+    "go_flags": [
+      "-race",
+      "-count=1",
+      "-timeout=30s",
+      "-p=1",
+      "-parallel=1"
+    ],
+    "v3_control_timer_setting": "GODEBUG=asynctimerchan=0",
+    "build_tags": []
+  },
+  "original_receiving": {
+    "result": {
+      "bytes": 35532,
+      "sha256": "c19dfffbbef4cff9217d48dfe8662254e6b5fc5c8389353de87f154601beca0e"
+    },
+    "commands": 18,
+    "streams": 36,
+    "actual_failed_commands": [
+      "old-order-eof-held-controls",
+      "first-repair-ready-both-control"
+    ],
+    "method": "Exact executed data-only receive-originals.py against retained files, native flags and per-step input maps."
+  },
+  "runs": [
+    {
+      "name": "c631-gt3-native-controls-20261130-audit-c-v1",
+      "revision": "v1",
+      "observed_input_files": 55,
+      "receipt": {
+        "bytes": 55965,
+        "sha256": "dd46bd574e4319473c5fa39442eb819fbf85f1f520d26a284f94c87e72d6cb7d"
+      },
+      "config": {
+        "bytes": 8186,
+        "sha256": "a8112ae644c05fb0de986ded6f99f5812151785dee883ee04b6ad31323b17a15"
+      },
+      "root_receiving": {
+        "bytes": 242,
+        "sha256": "650981d72bb01eba29f5e552a16f4b3c4d51e54d69b7c3565a46ee8c4f456fca"
+      },
+      "controller_exit_code": 0,
+      "original_controller_reaped": true,
+      "controller_capture_handles_closed": true,
+      "commands": [
+        {
+          "name": "head",
+          "expected_exit": 0,
+          "exit_code": 0,
+          "command_success": true,
+          "lifecycle_state": "CLOSED",
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "original_owner_and_readers_received": true,
+          "streams": {
+            "stdout": {
+              "bytes": 41,
+              "sha256": "3150a0d11dda0dbbf8dbc7127c718998219f70acdcb73c0cca08fdc29cb816a1",
+              "eof": true,
+              "pipe_closed": true,
+              "capture_closed": true,
+              "reader_joined": true
+            },
+            "stderr": {
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "eof": true,
+              "pipe_closed": true,
+              "capture_closed": true,
+              "reader_joined": true
+            }
+          }
+        },
+        {
+          "name": "admit-exact-eof-inputs",
+          "expected_exit": 0,
+          "exit_code": 0,
+          "command_success": true,
+          "lifecycle_state": "CLOSED",
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "original_owner_and_readers_received": true,
+          "streams": {
+            "stdout": {
+              "bytes": 143,
+              "sha256": "9fc4201f08e607d81bfce22079a73077db9f50abdc88bb8e4bb63c6a2c4f007d",
+              "eof": true,
+              "pipe_closed": true,
+              "capture_closed": true,
+              "reader_joined": true
+            },
+            "stderr": {
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "eof": true,
+              "pipe_closed": true,
+              "capture_closed": true,
+              "reader_joined": true
+            }
+          }
+        },
+        {
+          "name": "old-order-eof-held-controls",
+          "expected_exit": 1,
+          "exit_code": 1,
+          "command_success": false,
+          "lifecycle_state": "CLOSED",
+          "native": {
+            "direct_exit_code": 1,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "original_owner_and_readers_received": true,
+          "streams": {
+            "stdout": {
+              "bytes": 1106,
+              "sha256": "b887a738e45789b2199f6eda268c9672dd3dc8f0bceb8fde6fcbec41d9ceaa90",
+              "eof": true,
+              "pipe_closed": true,
+              "capture_closed": true,
+              "reader_joined": true
+            },
+            "stderr": {
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "eof": true,
+              "pipe_closed": true,
+              "capture_closed": true,
+              "reader_joined": true
+            }
+          },
+          "go_run_pattern": "^TestPipeEOFWatchdogHeldCompletion$",
+          "race_enabled": true,
+          "tests": [
+            {
+              "name": "TestPipeEOFWatchdogHeldCompletion",
+              "result": "FAIL"
+            },
+            {
+              "name": "TestPipeEOFWatchdogHeldCompletion/reader-held",
+              "result": "FAIL"
+            },
+            {
+              "name": "TestPipeEOFWatchdogHeldCompletion/close-held",
+              "result": "FAIL"
+            }
+          ],
+          "markers": [
+            "GT3_CONTROL_RESULT mode=reader-held returned_before_gate=false original_reader_received=true original_close_received=true close_calls=1 timeout_preserved=true",
+            "GT3_UNBOUNDED_COMPLETION: reader-held only returned after the external control released the hold",
+            "GT3_CONTROL_RESULT mode=close-held returned_before_gate=false original_reader_received=true original_close_received=true close_calls=1 timeout_preserved=true",
+            "GT3_UNBOUNDED_COMPLETION: close-held only returned after the external control released the hold"
+          ]
+        },
+        {
+          "name": "candidate-eof-controls",
+          "expected_exit": 0,
+          "exit_code": 0,
+          "command_success": true,
+          "lifecycle_state": "CLOSED",
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "original_owner_and_readers_received": true,
+          "streams": {
+            "stdout": {
+              "bytes": 1669,
+              "sha256": "42620cf23be0d44daab0e9db5ddb3261764ab06e066c7ca8ee5df6449395c6f6",
+              "eof": true,
+              "pipe_closed": true,
+              "capture_closed": true,
+              "reader_joined": true
+            },
+            "stderr": {
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "eof": true,
+              "pipe_closed": true,
+              "capture_closed": true,
+              "reader_joined": true
+            }
+          },
+          "go_run_pattern": "^TestPipeEOFWatchdog(HeldCompletion|LateCompletionKeepsTimeoutAndErrors)$",
+          "race_enabled": true,
+          "tests": [
+            {
+              "name": "TestPipeEOFWatchdogHeldCompletion",
+              "result": "PASS"
+            },
+            {
+              "name": "TestPipeEOFWatchdogHeldCompletion/reader-held",
+              "result": "PASS"
+            },
+            {
+              "name": "TestPipeEOFWatchdogHeldCompletion/close-held",
+              "result": "PASS"
+            },
+            {
+              "name": "TestPipeEOFWatchdogLateCompletionKeepsTimeoutAndErrors",
+              "result": "PASS"
+            },
+            {
+              "name": "TestPipeEOFWatchdogLateCompletionKeepsTimeoutAndErrors/late-EOF",
+              "result": "PASS"
+            },
+            {
+              "name": "TestPipeEOFWatchdogLateCompletionKeepsTimeoutAndErrors/late-errors",
+              "result": "PASS"
+            }
+          ],
+          "markers": [
+            "GT3_CONTROL_RESULT mode=reader-held returned_before_gate=true original_reader_received=true original_close_received=true close_calls=1 timeout_preserved=true",
+            "GT3_CONTROL_RESULT mode=close-held returned_before_gate=true original_reader_received=true original_close_received=true close_calls=1 timeout_preserved=true",
+            "GT3_LATE_RESULT mode=late-EOF original_reader_received=true original_close_received=true close_calls=1 timeout_preserved=true errors_preserved=true",
+            "GT3_LATE_RESULT mode=late-errors original_reader_received=true original_close_received=true close_calls=1 timeout_preserved=true errors_preserved=true"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "c631-gt3-native-normal-20261130-audit-c-v1",
+      "revision": "v1",
+      "observed_input_files": 55,
+      "receipt": {
+        "bytes": 71103,
+        "sha256": "6b548e96927bd816c45b3bda740b0292d017e9dd88305f70f4eea436eb254923"
+      },
+      "config": {
+        "bytes": 8054,
+        "sha256": "7073aae7772f090995978d7f8896d6fc18e39bb0c643457c6dff0b5f6ad2bce3"
+      },
+      "root_receiving": {
+        "bytes": 242,
+        "sha256": "84e059c054a1439858cc93efb057008df4b7ab6b633e8ee29783da74340f8a1e"
+      },
+      "controller_exit_code": 0,
+      "original_controller_reaped": true,
+      "controller_capture_handles_closed": true,
+      "commands": [
+        {
+          "name": "head",
+          "expected_exit": 0,
+          "exit_code": 0,
+          "command_success": true,
+          "lifecycle_state": "CLOSED",
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "original_owner_and_readers_received": true,
+          "streams": {
+            "stdout": {
+              "bytes": 41,
+              "sha256": "3150a0d11dda0dbbf8dbc7127c718998219f70acdcb73c0cca08fdc29cb816a1",
+              "eof": true,
+              "pipe_closed": true,
+              "capture_closed": true,
+              "reader_joined": true
+            },
+            "stderr": {
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "eof": true,
+              "pipe_closed": true,
+              "capture_closed": true,
+              "reader_joined": true
+            }
+          }
+        },
+        {
+          "name": "admit-exact-eof-inputs",
+          "expected_exit": 0,
+          "exit_code": 0,
+          "command_success": true,
+          "lifecycle_state": "CLOSED",
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "original_owner_and_readers_received": true,
+          "streams": {
+            "stdout": {
+              "bytes": 143,
+              "sha256": "9fc4201f08e607d81bfce22079a73077db9f50abdc88bb8e4bb63c6a2c4f007d",
+              "eof": true,
+              "pipe_closed": true,
+              "capture_closed": true,
+              "reader_joined": true
+            },
+            "stderr": {
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "eof": true,
+              "pipe_closed": true,
+              "capture_closed": true,
+              "reader_joined": true
+            }
+          }
+        },
+        {
+          "name": "normal-eof-readers-stop-and-root-exit",
+          "expected_exit": 0,
+          "exit_code": 0,
+          "command_success": true,
+          "lifecycle_state": "CLOSED",
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "original_owner_and_readers_received": true,
+          "streams": {
+            "stdout": {
+              "bytes": 913,
+              "sha256": "b91d0eeb35ddea83cad8a50404a42d77674334718f65b3f941e9a3d1ed63b054",
+              "eof": true,
+              "pipe_closed": true,
+              "capture_closed": true,
+              "reader_joined": true
+            },
+            "stderr": {
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "eof": true,
+              "pipe_closed": true,
+              "capture_closed": true,
+              "reader_joined": true
+            }
+          },
+          "go_run_pattern": "^(TestStdioPipeEOFHasNoHiddenParentWriter|TestStdioGoPipesCarryBinaryInputAndReachEOF|TestIOCancelWaitDoesNotCloseBlockedWriter|TestIOCanceledObserverCanResumeNormalDrainWithoutStop|TestIORootExitIsNotOutputEOFWhileDescendantLives|TestIONativeSettlementDoesNotDiscardUnreadFinalBytes|TestIOEndpointOwnerCanInterruptReadWithoutStoppingChild)$",
+          "race_enabled": true,
+          "tests": [
+            {
+              "name": "TestIOCancelWaitDoesNotCloseBlockedWriter",
+              "result": "PASS"
+            },
+            {
+              "name": "TestIOCanceledObserverCanResumeNormalDrainWithoutStop",
+              "result": "PASS"
+            },
+            {
+              "name": "TestIORootExitIsNotOutputEOFWhileDescendantLives",
+              "result": "PASS"
+            },
+            {
+              "name": "TestIONativeSettlementDoesNotDiscardUnreadFinalBytes",
+              "result": "PASS"
+            },
+            {
+              "name": "TestIOEndpointOwnerCanInterruptReadWithoutStoppingChild",
+              "result": "PASS"
+            },
+            {
+              "name": "TestStdioPipeEOFHasNoHiddenParentWriter",
+              "result": "PASS"
+            },
+            {
+              "name": "TestStdioGoPipesCarryBinaryInputAndReachEOF",
+              "result": "PASS"
+            }
+          ],
+          "markers": []
+        },
+        {
+          "name": "final-source-diff-check",
+          "expected_exit": 0,
+          "exit_code": 0,
+          "command_success": true,
+          "lifecycle_state": "CLOSED",
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "original_owner_and_readers_received": true,
+          "streams": {
+            "stdout": {
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "eof": true,
+              "pipe_closed": true,
+              "capture_closed": true,
+              "reader_joined": true
+            },
+            "stderr": {
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "eof": true,
+              "pipe_closed": true,
+              "capture_closed": true,
+              "reader_joined": true
+            }
+          }
+        },
+        {
+          "name": "final-source-status",
+          "expected_exit": 0,
+          "exit_code": 0,
+          "command_success": true,
+          "lifecycle_state": "CLOSED",
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "original_owner_and_readers_received": true,
+          "streams": {
+            "stdout": {
+              "bytes": 63,
+              "sha256": "226696dc9e34a1b4c1a8dd412f8b978e88c882a0f04a6eb2eeb0640a90a9217e",
+              "eof": true,
+              "pipe_closed": true,
+              "capture_closed": true,
+              "reader_joined": true
+            },
+            "stderr": {
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "eof": true,
+              "pipe_closed": true,
+              "capture_closed": true,
+              "reader_joined": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "c631-gt3-native-controls-20261130-audit-c-v3",
+      "revision": "v3",
+      "observed_input_files": 55,
+      "receipt": {
+        "bytes": 56023,
+        "sha256": "963835d3f88aab9e19e9fc92fc05cd47e0c413bbb17b0a02a3293add340a1fd7"
+      },
+      "config": {
+        "bytes": 8582,
+        "sha256": "a92966bfe69319933a3c1efb2ea8cfa1ce2d548db29a8fbfc4d6e1a7a26bc271"
+      },
+      "root_receiving": {
+        "bytes": 243,
+        "sha256": "bc4caa3e4ebc6987cfad8e3b55d4580f05f8a0c4f94eb3eedd6fd83ec3dcbc89"
+      },
+      "controller_exit_code": 0,
+      "original_controller_reaped": true,
+      "controller_capture_handles_closed": true,
+      "commands": [
+        {
+          "name": "head",
+          "expected_exit": 0,
+          "exit_code": 0,
+          "command_success": true,
+          "lifecycle_state": "CLOSED",
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "original_owner_and_readers_received": true,
+          "streams": {
+            "stdout": {
+              "bytes": 41,
+              "sha256": "3150a0d11dda0dbbf8dbc7127c718998219f70acdcb73c0cca08fdc29cb816a1",
+              "eof": true,
+              "pipe_closed": true,
+              "capture_closed": true,
+              "reader_joined": true
+            },
+            "stderr": {
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "eof": true,
+              "pipe_closed": true,
+              "capture_closed": true,
+              "reader_joined": true
+            }
+          }
+        },
+        {
+          "name": "admit-exact-eof-inputs",
+          "expected_exit": 0,
+          "exit_code": 0,
+          "command_success": true,
+          "lifecycle_state": "CLOSED",
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "original_owner_and_readers_received": true,
+          "streams": {
+            "stdout": {
+              "bytes": 143,
+              "sha256": "9fc4201f08e607d81bfce22079a73077db9f50abdc88bb8e4bb63c6a2c4f007d",
+              "eof": true,
+              "pipe_closed": true,
+              "capture_closed": true,
+              "reader_joined": true
+            },
+            "stderr": {
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "eof": true,
+              "pipe_closed": true,
+              "capture_closed": true,
+              "reader_joined": true
+            }
+          }
+        },
+        {
+          "name": "first-repair-ready-both-control",
+          "expected_exit": 1,
+          "exit_code": 1,
+          "command_success": false,
+          "lifecycle_state": "CLOSED",
+          "native": {
+            "direct_exit_code": 1,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "original_owner_and_readers_received": true,
+          "streams": {
+            "stdout": {
+              "bytes": 789,
+              "sha256": "a88510c598bedce364bca419c81e33bdc1a6a9cf7fdfda240334a25d637e1611",
+              "eof": true,
+              "pipe_closed": true,
+              "capture_closed": true,
+              "reader_joined": true
+            },
+            "stderr": {
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "eof": true,
+              "pipe_closed": true,
+              "capture_closed": true,
+              "reader_joined": true
+            }
+          },
+          "go_run_pattern": "^TestPipeEOFWatchdogReadyBothPreservesDeadlines$",
+          "race_enabled": true,
+          "tests": [
+            {
+              "name": "TestPipeEOFWatchdogReadyBothPreservesDeadlines",
+              "result": "FAIL"
+            }
+          ],
+          "markers": [
+            "GT3_READY_BOTH_WORK iterations=64 late_read_successes=31 original_results_received=true",
+            "GT3_LATE_READ_ACCEPTED: 31 original results were accepted after the work deadline",
+            "GT3_LATE_CLEANUP_ACCEPTED: first=<nil> second=<nil> expired=false read=true close=true new_attempts=0",
+            "GT3_READY_BOTH_CLEANUP expired=false original_reader_received=true original_close_received=true new_close_attempts=0 deadline_unchanged=true"
+          ],
+          "observed_late_work_successes": 31
+        },
+        {
+          "name": "candidate-eof-controls",
+          "expected_exit": 0,
+          "exit_code": 0,
+          "command_success": true,
+          "lifecycle_state": "CLOSED",
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "original_owner_and_readers_received": true,
+          "streams": {
+            "stdout": {
+              "bytes": 2122,
+              "sha256": "cb16b76e235fb284f3700f3c0c4f664439a0086afe8f47074b3743a5bec46871",
+              "eof": true,
+              "pipe_closed": true,
+              "capture_closed": true,
+              "reader_joined": true
+            },
+            "stderr": {
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "eof": true,
+              "pipe_closed": true,
+              "capture_closed": true,
+              "reader_joined": true
+            }
+          },
+          "go_run_pattern": "^TestPipeEOFWatchdog(HeldCompletion|LateCompletionKeepsTimeoutAndErrors|ReadyBothPreservesDeadlines)$",
+          "race_enabled": true,
+          "tests": [
+            {
+              "name": "TestPipeEOFWatchdogHeldCompletion",
+              "result": "PASS"
+            },
+            {
+              "name": "TestPipeEOFWatchdogHeldCompletion/reader-held",
+              "result": "PASS"
+            },
+            {
+              "name": "TestPipeEOFWatchdogHeldCompletion/close-held",
+              "result": "PASS"
+            },
+            {
+              "name": "TestPipeEOFWatchdogLateCompletionKeepsTimeoutAndErrors",
+              "result": "PASS"
+            },
+            {
+              "name": "TestPipeEOFWatchdogLateCompletionKeepsTimeoutAndErrors/late-EOF",
+              "result": "PASS"
+            },
+            {
+              "name": "TestPipeEOFWatchdogLateCompletionKeepsTimeoutAndErrors/late-errors",
+              "result": "PASS"
+            },
+            {
+              "name": "TestPipeEOFWatchdogReadyBothPreservesDeadlines",
+              "result": "PASS"
+            }
+          ],
+          "markers": [
+            "GT3_CONTROL_RESULT mode=reader-held returned_before_gate=true original_reader_received=true original_close_received=true close_calls=1 timeout_preserved=true",
+            "GT3_CONTROL_RESULT mode=close-held returned_before_gate=true original_reader_received=true original_close_received=true close_calls=1 timeout_preserved=true",
+            "GT3_LATE_RESULT mode=late-EOF original_reader_received=true original_close_received=true close_calls=1 timeout_preserved=true errors_preserved=true",
+            "GT3_LATE_RESULT mode=late-errors original_reader_received=true original_close_received=true close_calls=1 timeout_preserved=true errors_preserved=true",
+            "GT3_READY_BOTH_WORK iterations=64 late_read_successes=0 original_results_received=true",
+            "GT3_READY_BOTH_CLEANUP expired=true original_reader_received=true original_close_received=true new_close_attempts=0 deadline_unchanged=true"
+          ],
+          "observed_late_work_successes": 0
+        }
+      ]
+    },
+    {
+      "name": "c631-gt3-native-normal-20261130-audit-c-v3",
+      "revision": "v3",
+      "observed_input_files": 55,
+      "receipt": {
+        "bytes": 70807,
+        "sha256": "b931f417daa70178f03cf3c30ca96218ab545a7e38a33bd1455ee2815988086a"
+      },
+      "config": {
+        "bytes": 7434,
+        "sha256": "cc62a5f62a64cc99db831510d36c1391e3ab91148581f5f9da0aee6b55e8b209"
+      },
+      "root_receiving": {
+        "bytes": 242,
+        "sha256": "63b33b5fafb7480979555ad7a1abba4668fa0b0e9e1b028ceb8bca97e96c026c"
+      },
+      "controller_exit_code": 0,
+      "original_controller_reaped": true,
+      "controller_capture_handles_closed": true,
+      "commands": [
+        {
+          "name": "head",
+          "expected_exit": 0,
+          "exit_code": 0,
+          "command_success": true,
+          "lifecycle_state": "CLOSED",
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "original_owner_and_readers_received": true,
+          "streams": {
+            "stdout": {
+              "bytes": 41,
+              "sha256": "3150a0d11dda0dbbf8dbc7127c718998219f70acdcb73c0cca08fdc29cb816a1",
+              "eof": true,
+              "pipe_closed": true,
+              "capture_closed": true,
+              "reader_joined": true
+            },
+            "stderr": {
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "eof": true,
+              "pipe_closed": true,
+              "capture_closed": true,
+              "reader_joined": true
+            }
+          }
+        },
+        {
+          "name": "admit-exact-eof-inputs",
+          "expected_exit": 0,
+          "exit_code": 0,
+          "command_success": true,
+          "lifecycle_state": "CLOSED",
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "original_owner_and_readers_received": true,
+          "streams": {
+            "stdout": {
+              "bytes": 143,
+              "sha256": "9fc4201f08e607d81bfce22079a73077db9f50abdc88bb8e4bb63c6a2c4f007d",
+              "eof": true,
+              "pipe_closed": true,
+              "capture_closed": true,
+              "reader_joined": true
+            },
+            "stderr": {
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "eof": true,
+              "pipe_closed": true,
+              "capture_closed": true,
+              "reader_joined": true
+            }
+          }
+        },
+        {
+          "name": "final-strict-receipt-eof-roots",
+          "expected_exit": 0,
+          "exit_code": 0,
+          "command_success": true,
+          "lifecycle_state": "CLOSED",
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "original_owner_and_readers_received": true,
+          "streams": {
+            "stdout": {
+              "bytes": 265,
+              "sha256": "df1dd19272e9a401a682d443ecd5fe83011e8a580096e378afccbb208d476fb3",
+              "eof": true,
+              "pipe_closed": true,
+              "capture_closed": true,
+              "reader_joined": true
+            },
+            "stderr": {
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "eof": true,
+              "pipe_closed": true,
+              "capture_closed": true,
+              "reader_joined": true
+            }
+          },
+          "go_run_pattern": "^(TestStdioPipeEOFHasNoHiddenParentWriter|TestStdioGoPipesCarryBinaryInputAndReachEOF)$",
+          "race_enabled": true,
+          "tests": [
+            {
+              "name": "TestStdioPipeEOFHasNoHiddenParentWriter",
+              "result": "PASS"
+            },
+            {
+              "name": "TestStdioGoPipesCarryBinaryInputAndReachEOF",
+              "result": "PASS"
+            }
+          ],
+          "markers": []
+        },
+        {
+          "name": "final-source-diff-check",
+          "expected_exit": 0,
+          "exit_code": 0,
+          "command_success": true,
+          "lifecycle_state": "CLOSED",
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "original_owner_and_readers_received": true,
+          "streams": {
+            "stdout": {
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "eof": true,
+              "pipe_closed": true,
+              "capture_closed": true,
+              "reader_joined": true
+            },
+            "stderr": {
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "eof": true,
+              "pipe_closed": true,
+              "capture_closed": true,
+              "reader_joined": true
+            }
+          }
+        },
+        {
+          "name": "final-source-status",
+          "expected_exit": 0,
+          "exit_code": 0,
+          "command_success": true,
+          "lifecycle_state": "CLOSED",
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "original_owner_and_readers_received": true,
+          "streams": {
+            "stdout": {
+              "bytes": 63,
+              "sha256": "226696dc9e34a1b4c1a8dd412f8b978e88c882a0f04a6eb2eeb0640a90a9217e",
+              "eof": true,
+              "pipe_closed": true,
+              "capture_closed": true,
+              "reader_joined": true
+            },
+            "stderr": {
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "eof": true,
+              "pipe_closed": true,
+              "capture_closed": true,
+              "reader_joined": true
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "preparation_and_receiving_runs": [
+    {
+      "name": "c631-gt3-source-preparation-20261130-audit-c-v1",
+      "reported_status": "PASS",
+      "receipt": {
+        "bytes": 108215,
+        "sha256": "bdf30bd9e153b28042778bf1bf52fd2cf00453446c52c502559d4fa502411048"
+      },
+      "root_receiving": {
+        "bytes": 243,
+        "sha256": "7875d154ab5e7301d23e722ec6b035ea3acfbf6ce292674b2a7a985520328472"
+      }
+    },
+    {
+      "name": "c631-gt3-controls-preparation-20261130-audit-c-v1",
+      "reported_status": "PASS",
+      "receipt": {
+        "bytes": 45680,
+        "sha256": "d5bea32e81d07aba1b0f8215d290838df93b5bb5370ac7baa08fdbb6643a19ff"
+      },
+      "root_receiving": {
+        "bytes": 244,
+        "sha256": "a219d167814fb440e69f18213dbd6045db358c79d7904dd11d3b70bee08bcb11"
+      }
+    },
+    {
+      "name": "c631-gt3-source-revision-20261130-audit-c-v2",
+      "reported_status": "FAIL",
+      "receipt": {
+        "bytes": 20177,
+        "sha256": "7e51eb00ff5af31c9dd673ea246f2e55627cbe560a2a5412a615bb18280010bb"
+      },
+      "root_receiving": {
+        "bytes": 242,
+        "sha256": "0ef7d463ab90e71e5a7304f71e369a7465f2272ffe66b3aa435c7918d9089d52"
+      },
+      "scope": "Preparation exact replacement-count precondition failed before source write; corrected preparation retained separately; not a functional test run.",
+      "failed_commands": [
+        {
+          "argv0": "python.exe",
+          "exit_code": 1,
+          "command_success": false,
+          "stdout": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stderr": {
+            "bytes": 224,
+            "sha256": "0ce52d1a723a76e08e5f577aeba9acc97eb3465e60ca87572b85e7048227afa0"
+          }
+        }
+      ]
+    },
+    {
+      "name": "c631-gt3-source-revision-20261130-audit-c-v2b",
+      "reported_status": "PASS",
+      "receipt": {
+        "bytes": 80454,
+        "sha256": "e098ecdf6f0e2e03b9c93ad4fa930dc96d84dc51ff4ed9fd64ad4f790c9717fa"
+      },
+      "root_receiving": {
+        "bytes": 243,
+        "sha256": "8702a2ad9ab7c1e053b7115067e90904683cd01566235a8d0590b18ce9b2c00b"
+      }
+    },
+    {
+      "name": "c631-gt3-source-revision-20261130-audit-c-v3",
+      "reported_status": "PASS",
+      "receipt": {
+        "bytes": 80445,
+        "sha256": "1fe64088deccdbd823e0ee001b420c7acedcab5a80b5ab0b34ce7bac6abbb119"
+      },
+      "root_receiving": {
+        "bytes": 244,
+        "sha256": "408e6f5e4a007db9afd2486c0e905ecaa38b5eb1709a4391b2d22fed42682a44"
+      }
+    },
+    {
+      "name": "c631-gt3-controls-preparation-20261130-audit-c-v3",
+      "reported_status": "PASS",
+      "receipt": {
+        "bytes": 45003,
+        "sha256": "9ce030a200b02d2c268692af776803c1ebed2a8ced2f03cca2d548bc6932d6f0"
+      },
+      "root_receiving": {
+        "bytes": 243,
+        "sha256": "2a7633de3f54495edb17c01b5cb5ddfceaa19bbd0ab3025cbc26fe09cf60355b"
+      }
+    },
+    {
+      "name": "c631-gt3-original-receiving-20261130-audit-c-v1",
+      "reported_status": "PASS",
+      "receipt": {
+        "bytes": 16044,
+        "sha256": "5a162b119d1a791670e4fe1e293cebb715ad1e5ea0757dc1dd4e914dbb4ffc0b"
+      },
+      "root_receiving": {
+        "bytes": 244,
+        "sha256": "008e7ea7fdfee79414b16e9e379ce372e92ce81d7ffa443340ebfffb095f3e3f"
+      }
+    },
+    {
+      "name": "c631-gt3-public-packet-20261130-audit-c-v1",
+      "reported_status": "FAIL",
+      "receipt": {
+        "bytes": 16274,
+        "sha256": "8779601e28712135364d982057bf154bd6bdec6d3fdc951a96216ca024e82514"
+      },
+      "root_receiving": {
+        "bytes": 244,
+        "sha256": "3426e4020c1264ccb10aafda686c98fad2c8fb3ad64e31c9f44f60fac2661a87"
+      },
+      "scope": "Data-only packet precheck falsely matched JSON-escaped source newline as a drive path; stopped before public folder creation. Original failure retained; corrected check decodes JSON strings. Not a functional run or standard scanner change.",
+      "failed_commands": [
+        {
+          "argv0": "python.exe",
+          "exit_code": 1,
+          "command_success": false,
+          "stdout": {
+            "bytes": 0,
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "stderr": {
+            "bytes": 358,
+            "sha256": "8c56c8b4968e387bc2641e90cba9f38bb62f26e0f5fb88bfb699575cba889044"
+          }
+        }
+      ]
+    }
+  ],
+  "applicability": {
+    "v3_exact": [
+      "TestStdioPipeEOFHasNoHiddenParentWriter",
+      "TestStdioGoPipesCarryBinaryInputAndReachEOF",
+      "TestPipeEOFWatchdogHeldCompletion",
+      "TestPipeEOFWatchdogLateCompletionKeepsTimeoutAndErrors",
+      "TestPipeEOFWatchdogReadyBothPreservesDeadlines"
+    ],
+    "v1_mapped_unchanged_source": [
+      "TestIOCancelWaitDoesNotCloseBlockedWriter",
+      "TestIOCanceledObserverCanResumeNormalDrainWithoutStop",
+      "TestIORootExitIsNotOutputEOFWhileDescendantLives",
+      "TestIONativeSettlementDoesNotDiscardUnreadFinalBytes",
+      "TestIOEndpointOwnerCanInterruptReadWithoutStoppingChild"
+    ],
+    "mapping_limit": "Five existing lifecycle roots ran in V1, with byte-identical relevant test/helper and production sources through V3. They are not whole-final-package executions.",
+    "unresolved": [
+      "Exact old v6 originals and historical timing/zero-exit questions.",
+      "General Go/Rust exit semantics compatibility.",
+      "Other helper inline-close behavior, including beginOwnedIO."
+    ]
+  },
+  "review": {
+    "author_source_and_original_data": "PASS",
+    "independent": {
+      "status": "SOURCE_AND_NATIVE_EVIDENCE_REVIEWED",
+      "date": "2026-11-30",
+      "method": "Root directly read final patch (218 lines), final oracle (213 lines), verifier (155 lines), four full runtime receipts, four root-receiving records and six functional stdout files; independently checked native closure, original stream fields and actual failed exits.",
+      "separate_native_review_receipt": null
+    },
+    "public_projection": "PASS",
+    "public_projection_review": {
+      "date": "2026-11-30",
+      "method": "Root independently read README, full qualification projection and control mutations; oracle, original verifier and final source patch had already been read. The one requested documentation correction states the actual single-await caller contract; no source guard or new runtime claim added.",
+      "separate_native_review_receipt": null
+    }
+  },
+  "limits": [
+    "Held close/reader completion is not an induced spontaneous kernel failure.",
+    "Ready-both uses constructed result channels; work-arm selection is nondeterministic; cleanup ready pair is deterministic.",
+    "Receipt time, not kernel completion time, defines the deadline.",
+    "The original native test-process owner remains the containment backstop.",
+    "The two expected Go exit-1 outcomes remain failures; outer receipt PASS records successful receiving of those failures."
+  ],
+  "publication_format": {
+    "source_delta_unchanged": true,
+    "full_originals_preserved": true,
+    "representation": "Zero-context unified patches from original Git diff captures; normalized repository-relative headers; each applies to the exact base bytes and reproduces the pinned target bytes.",
+    "patches": {
+      "v1": {
+        "original_full": {
+          "bytes": 6321,
+          "sha256": "a35bf646b2a9dd2984a9cd082d6b7b699c1980f2de0d7ae844cb9c13fd12bb6f"
+        },
+        "published": {
+          "bytes": 5127,
+          "sha256": "e0e7b36e15cb54cc498fe2de8447d785a073279aebd9ecaee26aca34de75fe79"
+        },
+        "target": {
+          "bytes": 16414,
+          "sha256": "d6d74829544fe1596e0fc9c1d3adbb349dd6c6654ef6cddbe3a7d8748075ab33"
+        },
+        "capture": {
+          "bytes": 5303,
+          "sha256": "629b718d4d7a4ef2874f3998b9100e88d71620f0833a18d89fc8a81c2a20e871"
+        }
+      },
+      "v3": {
+        "original_full": {
+          "bytes": 7052,
+          "sha256": "a4fc77763368107ed6cdedff3172aaab320f30eca2abf29b659ce6d4fc413230"
+        },
+        "published": {
+          "bytes": 5859,
+          "sha256": "30a98602c9c4068d95be2b99e231fff99de44f08c49b76bfdca88b26a98ec3a8"
+        },
+        "target": {
+          "bytes": 17123,
+          "sha256": "fd0687135a12d3e822254097d4dcdd8c432031a796e1a0060471d8848efd3c3a"
+        },
+        "capture": {
+          "bytes": 5891,
+          "sha256": "297bfde9ac27973acdb0ed4261bdd7ad87c0342693fd7395b04dc045bf08d38e"
+        }
+      }
+    },
+    "prior_staging_refusal": {
+      "receipt": {
+        "bytes": 90283,
+        "sha256": "a49c3775b448fae8b5846a8715f835132b67db4366ae45e86e97f5eb861ba0b9"
+      },
+      "root_receiving": {
+        "bytes": 243,
+        "sha256": "b8ce485ebee2819061f660eb01f04b4c693610c401c9baffe509d35ac1f9406b"
+      },
+      "check": "git diff --cached --check",
+      "actual_exit": 2,
+      "reason": "Full patch context lines were diagnosed as space-before-tab/trailing whitespace in newly added evidence files.",
+      "stdout": {
+        "bytes": 12526,
+        "sha256": "26375fb9dabcb97388953a67bc823f25f854b4e25d1d65b8b7bc9c13b59bbf92"
+      },
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "scanner_and_push_gate_reached": false
+    },
+    "check_policy_unchanged": true
+  }
+}

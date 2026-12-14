@@ -1,0 +1,122 @@
+{
+  "schema": "c631-clock-run-result-state-v1",
+  "native_consumer_arms_closed": 4,
+  "order": [
+    "01-go",
+    "02-rust",
+    "03-rust",
+    "04-go"
+  ],
+  "clock_receiver_summary": {
+    "status": "CLOCK_QUALIFIED",
+    "original_consumer_cases": 12,
+    "original_rpc_count": 264,
+    "zero_rpc_case_blocks": 8,
+    "strong_distinguishing_zero_blocks": 8,
+    "historical": {
+      "exact_cause": "UNRESOLVED",
+      "reclassified": false,
+      "zero_samples": 7
+    },
+    "clock_quantum_asserted": false,
+    "overhead_subtracted": false,
+    "performance_improvement_asserted": false,
+    "receiver_sha256": "32ccebd1a9fbdc0299afcfb5b0469383d4a8cecb806737a447e8210b2a3e0909"
+  },
+  "measurement_status": "CLOCK_QUALIFIED",
+  "historical_seven_cause_established": false,
+  "performance_claim": false,
+  "clock_assets": [
+    {
+      "path": "receive_clock.py",
+      "bytes": 34499,
+      "sha256": "32ccebd1a9fbdc0299afcfb5b0469383d4a8cecb806737a447e8210b2a3e0909",
+      "git_blob_sha1": "2d60c3b222fdab17242938999db749d5710a867e"
+    },
+    {
+      "path": "test_receive_clock.py",
+      "bytes": 20871,
+      "sha256": "60dced3c2ef0f1bf342ed5d0ef9e3b504a1d3793d3b4bf94bdca94bda140a248",
+      "git_blob_sha1": "7420e0ff0ca2f7af5c6b00754c8c29b01e571383"
+    },
+    {
+      "path": "analysis.json",
+      "bytes": 55764,
+      "sha256": "79a1843b0d4188b4594acadb115bcf56968affc9ccb36795e17eb9960723ec6d",
+      "git_blob_sha1": "a7966943cd0d9da6cfd9b541136352569d16c2ee"
+    },
+    {
+      "path": "RECEIVER.md",
+      "bytes": 22775,
+      "sha256": "09327cec0a49d508dd03fdd37be0ba04e51ba2d595ff5abef64731314567836c",
+      "git_blob_sha1": "7761c9326856891453671ef6764ea25aaf9ae103"
+    },
+    {
+      "path": "verification-summary.json",
+      "bytes": 2199,
+      "sha256": "c699c50c2b029c9509511c4395188fc0d8e5bd5c7784aa9b862c9ef07a0ea5de",
+      "git_blob_sha1": "88f0907d0290c71ea8811920c5100a7c79e20687"
+    },
+    {
+      "path": "synthetic-verification.txt",
+      "bytes": 3464,
+      "sha256": "e38a4b1762cca0026f5cc309aa375e922198bd3d51ed917a5591f0409b23368f",
+      "git_blob_sha1": "bedc95b1f5f2db26f917f63d81139e2387fb9ac8"
+    },
+    {
+      "path": "captures/01-go.stdout.txt",
+      "bytes": 18617,
+      "sha256": "1f1021d2f21be11850baa21a01d994aba6660e20e0d5c700d9f1e6baf55ce53c",
+      "git_blob_sha1": "904552575f5d7f5fe9f58c8326b3f08d9dcceea8"
+    },
+    {
+      "path": "captures/01-go.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "git_blob_sha1": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    {
+      "path": "captures/02-rust.stdout.txt",
+      "bytes": 19309,
+      "sha256": "5a04937db07be62ec73ac51473cf18456ca892b277fd2e5a31b0c4faa6db8741",
+      "git_blob_sha1": "a49e677a61f92e4a110ac7e2b7440e1c9ab1f08a"
+    },
+    {
+      "path": "captures/02-rust.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "git_blob_sha1": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    {
+      "path": "captures/03-rust.stdout.txt",
+      "bytes": 18533,
+      "sha256": "954dfaecf91715ea582c196f31d9dfa3c8dd9d31b82f117694be105e8e77f244",
+      "git_blob_sha1": "fffd74dfb0581882796204fac899bf1ae178f4af"
+    },
+    {
+      "path": "captures/03-rust.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "git_blob_sha1": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    {
+      "path": "captures/04-go.stdout.txt",
+      "bytes": 18617,
+      "sha256": "e891c3bf06a5b305ed5b3158623634839d4658847b1e455b923c954d328b2b96",
+      "git_blob_sha1": "5be2e56ac77a95c670797c8fe654fb7b7507d59d"
+    },
+    {
+      "path": "captures/04-go.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "git_blob_sha1": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    }
+  ],
+  "outer_native_scope": {
+    "campaigns": 20,
+    "commands": 84,
+    "pass_campaigns": 18,
+    "failed_closed_campaigns": 2,
+    "output_streams": 168
+  }
+}

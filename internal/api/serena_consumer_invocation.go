@@ -35,6 +35,7 @@ type PreparedSerenaConsumerInvocation struct {
 	readers                                                                                   []*StateFileReadObservation
 	packageClose, intentClose                                                                 *StateFileLeaseCloseObservation
 	intentRelease                                                                             func() error
+	integrationRelease                                                                        func() error
 	readyAttempted, operationAttempted, intentAttempted, publishedAttempted, packageAttempted bool
 	entered                                                                                   int
 	sealed, finalizing                                                                        bool
@@ -103,6 +104,19 @@ func (o *PreparedSerenaRuntimeOwner) AcquireConsumerInvocation(ctx context.Conte
 		return nil, err
 	}
 	scope = &PreparedSerenaConsumerInvocation{owner: o, request: r, requestSHA: sha, deadline: end, publication: original.publication}
+	if operation, scopeErr := integrationStateOperationFromContext(ctx); scopeErr != nil {
+		return nil, scopeErr
+	} else if operation != nil {
+		// The returned invocation owns this borrow until its actual original
+		// resources close, including when the API call returns it to IPC.
+		ctx, scope.integrationRelease, err = operation.api.integrationStateOperation(ctx)
+		if err != nil {
+			return nil, err
+		}
+		operation.namespace.mu.Lock()
+		operation.namespace.consumers = append(operation.namespace.consumers, scope)
+		operation.namespace.mu.Unlock()
+	}
 	defer func() {
 		if retErr != nil {
 			scope.primary = retErr
@@ -110,11 +124,28 @@ func (o *PreparedSerenaRuntimeOwner) AcquireConsumerInvocation(ctx context.Conte
 			retErr = errors.Join(retErr, closeErr)
 		}
 	}()
-	root, resolver, err := ResolveDaemonStateDirObserved(ctx)
+	integration, err := integrationStateNamespaceFromContext(ctx)
 	if err != nil {
 		return scope, err
 	}
-	if err = resolver.Validate(ctx, root); err != nil {
+	effects, concrete := o.effects.(*preparedSerenaRuntimeEffects)
+	if integration != nil && !concrete || concrete && effects.integrationNamespace != integration {
+		return scope, errors.New("INTEGRATION_STATE_CONSUMER_OWNER_MISMATCH")
+	}
+	var root string
+	if integration == nil {
+		var resolver *StateDirResolutionObservation
+		root, resolver, err = ResolveDaemonStateDirObserved(ctx)
+		if err == nil {
+			err = resolver.Validate(ctx, root)
+		}
+	} else {
+		root, err = integration.StateDir(ctx)
+		if integration.publisher.SourceEpoch() != original.sourceEpoch {
+			return scope, errors.New("INTEGRATION_STATE_CONSUMER_SOURCE_DRIFT")
+		}
+	}
+	if err != nil {
 		return scope, err
 	}
 	if root != original.root {
@@ -176,14 +207,14 @@ func (o *PreparedSerenaRuntimeOwner) AcquireConsumerInvocation(ctx context.Conte
 		return scope, err
 	}
 	scope.intentAttempted = true
-	scope.intentNamespace, err = AcquireSupervisorStateNamespaceObserved(ctx, SupervisorStateNamespaceRequest{SourceOperationID: r.OperationID, RequestSHA256: sha, SourceEpoch: original.sourceEpoch, LeafRoles: []SupervisorStateLeafRole{SupervisorIntentLeaf}, CreateMissing: false})
+	scope.intentNamespace, err = acquireSerenaSupervisorStateNamespace(ctx, SupervisorStateNamespaceRequest{SourceOperationID: r.OperationID, RequestSHA256: sha, SourceEpoch: original.sourceEpoch, LeafRoles: []SupervisorStateLeafRole{SupervisorIntentLeaf}, CreateMissing: false})
 	if err != nil {
 		return scope, err
 	}
 	scope.io.intentNamespace = scope.intentNamespace
 	scope.io.intentRequestSHA256 = sha
 	scope.publishedAttempted = true
-	scope.published, err = AcquireSerenaPublishedGenerationObserved(ctx, scope.record, scope.selectedContext.limits)
+	scope.published, err = acquireSerenaPublishedGenerationObserved(ctx, scope.record, scope.selectedContext.limits, integration)
 	if err != nil {
 		return scope, err
 	}
@@ -355,6 +386,7 @@ func (s *PreparedSerenaConsumerInvocation) ReceiveIntentClose(proof *StateFileLe
 			}
 		}
 		view.Pending = !view.Complete
+		s.receiveIntegrationNamespaceClose(&view)
 		s.close.view = view
 	}
 	return receivingErr
@@ -509,8 +541,9 @@ func (s *PreparedSerenaConsumerInvocation) finalize() {
 	}
 	v.Error = err
 	s.mu.Lock()
+	s.receiveIntegrationNamespaceClose(&v)
 	s.close = &PreparedSerenaConsumerInvocationCloseObservation{owner: s, view: v}
-	s.cleanup = err
+	s.cleanup = v.Error
 	s.mu.Unlock()
 }
 func (p *PreparedSerenaConsumerInvocationCloseObservation) Snapshot() PreparedSerenaConsumerInvocationCloseSnapshot {
@@ -565,4 +598,18 @@ func (s *PreparedSerenaConsumerInvocation) validateProtectedOperation(ctx contex
 		s.selectedContext = &selected
 	}
 	return nil
+}
+
+// Called under the original invocation mutex. Pending or uncertain child
+// resources retain the namespace borrow; no detached receipt closes it.
+func (s *PreparedSerenaConsumerInvocation) receiveIntegrationNamespaceClose(view *PreparedSerenaConsumerInvocationCloseSnapshot) {
+	if s.integrationRelease == nil {
+		return
+	}
+	if view.Complete {
+		view.Error = errors.Join(view.Error, s.integrationRelease())
+		s.integrationRelease = nil
+		view.Complete = view.Error == nil
+	}
+	view.Pending = !view.Complete
 }

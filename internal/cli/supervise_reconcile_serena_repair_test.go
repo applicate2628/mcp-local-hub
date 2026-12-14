@@ -302,6 +302,7 @@ func TestReconcileIPC_DryRunDoesNotRepairSerenaIntentFromRegistry(t *testing.T) 
 // read-only. Both surfaces report the exact lock that prevented a Serena
 // classification so callers cannot mistake a zero repair count for completion.
 func TestReconcileIPC_SerenaRepairLockSkipsRemainOK(t *testing.T) {
+	t.Cleanup(setBuiltinRouteSeedingDisabledForTest())
 	type lockKind string
 	const (
 		registryLock lockKind = "registry"

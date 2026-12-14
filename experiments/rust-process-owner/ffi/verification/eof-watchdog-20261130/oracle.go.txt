@@ -1,0 +1,213 @@
+//go:build windows && amd64 && cgo
+
+package caller
+
+import (
+	"errors"
+	"io"
+	"os"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"testing"
+	"time"
+)
+
+// Qualification recovery receives the same original channels after releasing
+// the controlled hold. It never replaces a missed deadline with a PASS result.
+func receivePipeEOFControl(t *testing.T, r *pipeEOFReader) {
+	t.Helper()
+	if !r.readReceived && r.readDone != nil {
+		select {
+		case r.readErr = <-r.readDone:
+			r.readReceived = true
+		case <-time.After(time.Second):
+			t.Fatal("original controlled reader did not return after release")
+		}
+	}
+	if !r.closeReceived && r.closeDone != nil {
+		select {
+		case r.closeErr = <-r.closeDone:
+			r.closeReceived = true
+		case <-time.After(time.Second):
+			t.Fatal("original controlled close did not return after release")
+		}
+	}
+}
+
+func TestPipeEOFWatchdogHeldCompletion(t *testing.T) {
+	for _, mode := range []string{"reader-held", "close-held"} {
+		t.Run(mode, func(t *testing.T) {
+			file, writer, err := os.Pipe()
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer writer.Close()
+			gate := make(chan struct{})
+			var releaseOnce sync.Once
+			release := func() { releaseOnce.Do(func() { close(gate) }) }
+			defer release()
+			entered := make(chan struct{})
+			closeEntered := make(chan struct{})
+			var calls atomic.Int32
+			reader := &pipeEOFReader{}
+			reader.closeFile = func() error {
+				calls.Add(1)
+				close(closeEntered)
+				if mode == "close-held" {
+					<-gate
+				}
+				return file.Close()
+			}
+			reader.start(func() error {
+				close(entered)
+				_, readErr := io.ReadAll(io.LimitReader(file, 1))
+				if mode == "reader-held" {
+					<-gate
+				}
+				return readErr
+			})
+			<-entered
+			result := make(chan error, 1)
+			go func() { result <- reader.await(30*time.Millisecond, 80*time.Millisecond) }()
+			select {
+			case <-closeEntered:
+			case <-time.After(time.Second):
+				release()
+				t.Fatal("controlled close was not entered after the EOF deadline")
+			}
+
+			var observed error
+			returnedBeforeGate := false
+			select {
+			case observed = <-result:
+				returnedBeforeGate = true
+			case <-time.After(time.Second):
+			}
+			if returnedBeforeGate {
+				if !errors.Is(observed, errPipeEOFTimeout) || !strings.Contains(observed.Error(), "EOF cleanup deadline exceeded") {
+					t.Errorf("timeout or incomplete cleanup hidden: %v", observed)
+				}
+				if reader.readReceived || (mode == "reader-held" && !reader.closeReceived) || (mode == "close-held" && reader.closeReceived) {
+					t.Errorf("held completion falsely received: read=%t close=%t", reader.readReceived, reader.closeReceived)
+				}
+				deadline := reader.cleanupDeadline
+				again := reader.closeAndReceive(100 * time.Millisecond)
+				if again == nil || !reader.cleanupDeadline.Equal(deadline) || calls.Load() != 1 {
+					t.Errorf("cleanup retried or got a fresh interval: %v calls=%d", again, calls.Load())
+				}
+			}
+			release()
+			if !returnedBeforeGate {
+				select {
+				case observed = <-result:
+				case <-time.After(time.Second):
+					t.Fatal("original EOF wait did not return after controlled release")
+				}
+			}
+			receivePipeEOFControl(t, reader)
+			if !reader.timedOut || !errors.Is(observed, errPipeEOFTimeout) ||
+				!errors.Is(reader.readErr, os.ErrClosed) || reader.closeErr != nil ||
+				calls.Load() != 1 {
+				t.Errorf("original timeout/reader/close result lost: timeout=%t read=%v close=%v calls=%d result=%v",
+					reader.timedOut, reader.readErr, reader.closeErr, calls.Load(), observed)
+			}
+			t.Logf("GT3_CONTROL_RESULT mode=%s returned_before_gate=%t original_reader_received=%t original_close_received=%t close_calls=%d timeout_preserved=%t",
+				mode, returnedBeforeGate, reader.readReceived, reader.closeReceived, calls.Load(), reader.timedOut)
+			if !returnedBeforeGate {
+				t.Errorf("GT3_UNBOUNDED_COMPLETION: %s only returned after the external control released the hold", mode)
+			}
+		})
+	}
+}
+
+func TestPipeEOFWatchdogLateCompletionKeepsTimeoutAndErrors(t *testing.T) {
+	for _, withErrors := range []bool{false, true} {
+		name := "late-EOF"
+		if withErrors {
+			name = "late-errors"
+		}
+		t.Run(name, func(t *testing.T) {
+			closeEntered := make(chan struct{})
+			var readErr, closeErr error
+			if withErrors {
+				readErr = errors.New("controlled reader failure")
+				closeErr = errors.New("controlled close failure")
+			}
+			calls := 0
+			reader := &pipeEOFReader{closeFile: func() error {
+				calls++
+				close(closeEntered)
+				return closeErr
+			}}
+			reader.start(func() error { <-closeEntered; return readErr })
+			result := reader.await(30*time.Millisecond, time.Second)
+			if !reader.timedOut || !errors.Is(result, errPipeEOFTimeout) || !reader.readReceived || !reader.closeReceived {
+				t.Fatalf("late completion erased timeout or was not received: %v", result)
+			}
+			if withErrors && (!errors.Is(result, readErr) || !errors.Is(result, closeErr)) {
+				t.Fatalf("secondary errors lost: %v", result)
+			}
+			deadline := reader.cleanupDeadline
+			_ = reader.closeAndReceive(2 * time.Second)
+			if calls != 1 || !reader.cleanupDeadline.Equal(deadline) || !reader.timedOut {
+				t.Fatal("cleanup replay changed the original attempt/deadline")
+			}
+			t.Logf("GT3_LATE_RESULT mode=%s original_reader_received=true original_close_received=true close_calls=1 timeout_preserved=true errors_preserved=%t", name, !withErrors || (errors.Is(result, readErr) && errors.Is(result, closeErr)))
+		})
+	}
+}
+
+// Zero work budget makes the queued read result and the immediate timer ready.
+// Selection is intentionally nondeterministic; every selected arm must preserve
+// the strict receipt deadline. Cleanup uses a deterministic expired/ready pair.
+func TestPipeEOFWatchdogReadyBothPreservesDeadlines(t *testing.T) {
+	if os.Getenv("GODEBUG") != "asynctimerchan=0" {
+		t.Fatal("ready-both control requires synchronous timer-channel semantics")
+	}
+	const iterations = 64
+	lateReadSuccesses := 0
+	for i := 0; i < iterations; i++ {
+		calls := 0
+		reader := &pipeEOFReader{
+			readDone:  make(chan error, 1),
+			closeFile: func() error { calls++; return nil },
+		}
+		reader.readDone <- nil
+		result := reader.await(0, time.Second)
+		if result == nil {
+			lateReadSuccesses++
+		} else if !errors.Is(result, errPipeEOFTimeout) || !reader.timedOut {
+			t.Errorf("wrong deadline result at iteration %d: %v", i, result)
+		}
+		_ = reader.closeAndReceive(time.Second)
+		if !reader.readReceived || !reader.closeReceived || calls != 1 {
+			t.Fatalf("original ready-both completions lost at iteration %d", i)
+		}
+	}
+	t.Logf("GT3_READY_BOTH_WORK iterations=%d late_read_successes=%d original_results_received=true", iterations, lateReadSuccesses)
+	if lateReadSuccesses != 0 {
+		t.Errorf("GT3_LATE_READ_ACCEPTED: %d original results were accepted after the work deadline", lateReadSuccesses)
+	}
+
+	newCloseAttempts := 0
+	reader := &pipeEOFReader{
+		readDone:        make(chan error, 1),
+		closeDone:       make(chan error, 1),
+		closeFile:       func() error { newCloseAttempts++; return nil },
+		cleanupDeadline: time.Now().Add(-time.Millisecond),
+	}
+	reader.readDone <- nil
+	reader.closeDone <- nil
+	deadline := reader.cleanupDeadline
+	first := reader.closeAndReceive(time.Second)
+	second := reader.closeAndReceive(2 * time.Second)
+	if first == nil || second == nil || !reader.cleanupTimedOut ||
+		!reader.readReceived || !reader.closeReceived ||
+		!reader.cleanupDeadline.Equal(deadline) || newCloseAttempts != 0 {
+		t.Errorf("GT3_LATE_CLEANUP_ACCEPTED: first=%v second=%v expired=%t read=%t close=%t new_attempts=%d",
+			first, second, reader.cleanupTimedOut, reader.readReceived, reader.closeReceived, newCloseAttempts)
+	}
+	t.Logf("GT3_READY_BOTH_CLEANUP expired=%t original_reader_received=%t original_close_received=%t new_close_attempts=%d deadline_unchanged=%t",
+		reader.cleanupTimedOut, reader.readReceived, reader.closeReceived, newCloseAttempts, reader.cleanupDeadline.Equal(deadline))
+}

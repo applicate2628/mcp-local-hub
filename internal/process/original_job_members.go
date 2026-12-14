@@ -5,7 +5,10 @@ import (
 	"errors"
 )
 
-type OriginalJobMemberSource interface{ originalMemberSourceBinding() *originalMemberSource }
+type OriginalJobMemberSource interface {
+	originalMemberSourceBinding() *originalMemberSource
+	ObserveOriginalMembers(context.Context) (*OriginalJobMemberObservation, error)
+}
 type originalMemberSource struct {
 	gate       *originalMemberCustody
 	available  func() error
@@ -14,6 +17,12 @@ type originalMemberSource struct {
 }
 
 func (s *originalMemberSource) originalMemberSourceBinding() *originalMemberSource { return s }
+
+func (s *originalMemberSource) ObserveOriginalMembers(ctx context.Context) (*OriginalJobMemberObservation, error) {
+	return observeOriginalJobMembers(ctx, s)
+}
+
+var errOriginalJobMemberSetChanged = errors.New("original Job membership changed during acquisition")
 
 type OriginalJobMemberRowV1 struct {
 	PID                 uint32 `json:"pid"`
@@ -45,6 +54,8 @@ type OriginalJobMemberSnapshotV1 struct {
 	PreActive              uint32                        `json:"pre_active"`
 	PostTotal              uint32                        `json:"post_total"`
 	PostActive             uint32                        `json:"post_active"`
+	PreMemberPIDsSHA256    string                        `json:"pre_member_pids_sha256,omitempty"`
+	PostMemberPIDsSHA256   string                        `json:"post_member_pids_sha256,omitempty"`
 	Rows                   []OriginalJobMemberRowV1      `json:"rows"`
 	Resources              []OriginalJobMemberResourceV1 `json:"resources"`
 	Complete               bool                          `json:"complete"`
@@ -65,6 +76,7 @@ type OriginalJobMemberObservation struct {
 	closing, finalizerStarted, finalized bool
 	calls                                int
 	primaryErr, cleanupErr               error
+	departedImageErr                     error // diagnostics only, never authorizes a retry
 	closeObservation                     *OriginalJobMemberCloseObservation
 }
 
@@ -130,9 +142,27 @@ func observeOriginalJobMembers(ctx context.Context, source *originalMemberSource
 	exit()
 	if err != nil {
 		_, closeErr := o.CloseObserved()
-		return o, errors.Join(err, closeErr)
+		return o, errors.Join(err, o.departedImageErr, closeErr)
 	}
 	return o, nil
+}
+
+// ClosedMembershipChange returns the original close only for a completed cleanup
+// after the live membership changed between the two native acquisition samples.
+func (o *OriginalJobMemberObservation) ClosedMembershipChange(source OriginalJobMemberSource) *OriginalJobMemberCloseObservation {
+	if o == nil || source == nil || o.source == nil || o.source.gate == nil || o.source != source.originalMemberSourceBinding() {
+		return nil
+	}
+	o.source.gate.mu.Lock()
+	defer o.source.gate.mu.Unlock()
+	if o.primaryErr != errOriginalJobMemberSetChanged || o.view.Complete || !o.finalized {
+		return nil
+	}
+	proof := o.closeObservation
+	if proof.Validate(source) != nil {
+		return nil
+	}
+	return proof
 }
 
 func (o *OriginalJobMemberObservation) ValidateSource(ctx context.Context, source OriginalJobMemberSource) error {

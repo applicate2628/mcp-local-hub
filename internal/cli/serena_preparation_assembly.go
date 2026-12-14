@@ -10,15 +10,21 @@ import (
 	"time"
 )
 
-type serenaPreparationAssembly struct{}
+type serenaPreparationAssembly struct {
+	integrationNamespace *api.IntegrationStateNamespaceObservation
+}
 
 func newSerenaPreparationAssembly() api.SerenaPreparationAssembly {
 	return &serenaPreparationAssembly{}
 }
+func newIntegrationSerenaPreparationAssembly(namespace *api.IntegrationStateNamespaceObservation) api.SerenaPreparationAssembly {
+	return &serenaPreparationAssembly{integrationNamespace: namespace}
+}
+
 func (*serenaPreparationAssembly) QualificationPort() api.PreparedSerenaQualificationPort {
 	return &PreparedSerenaUnpublishedQualifier{EndpointEvidence: observeSerenaOriginalEndpoint}
 }
-func (*serenaPreparationAssembly) PrepareInputs(ctx context.Context, manifest *config.ServerManifest, rawSHA string, taskNames []string, override *api.SerenaPreparationPolicyV2) (api.SerenaPreparationInputs, error) {
+func (a *serenaPreparationAssembly) PrepareInputs(ctx context.Context, manifest *config.ServerManifest, rawSHA string, taskNames []string, override *api.SerenaPreparationPolicyV2) (api.SerenaPreparationInputs, error) {
 	if ctx == nil || manifest == nil || len(taskNames) == 0 {
 		return api.SerenaPreparationInputs{}, errors.New("SERENA_PREPARATION_TASK_SCOPE_MISSING")
 	}
@@ -54,7 +60,7 @@ func (*serenaPreparationAssembly) PrepareInputs(ctx context.Context, manifest *c
 			return api.SerenaPreparationInputs{}, errors.New("SERENA_PREPARATION_TASK_SCOPE_AMBIGUOUS")
 		}
 		seen[task] = true
-		source, sourceErr := buildSerenaPreparationEnvironmentSource(work, manifest, resolver, task, manifest.EnvForwardLocal, bootstrap)
+		source, sourceErr := buildSerenaPreparationEnvironmentSourceForNamespace(work, a.integrationNamespace, manifest, resolver, task, manifest.EnvForwardLocal, bootstrap)
 		if sourceErr != nil {
 			return api.SerenaPreparationInputs{}, errors.Join(sourceErr, vaultErr)
 		}
@@ -75,5 +81,9 @@ func (*serenaPreparationAssembly) PrepareInputs(ctx context.Context, manifest *c
 	}
 	// Unrelated runtime-only secrets do not participate in package preparation.
 	// A relevant reference failure above retains the original vault cause.
-	return api.BuildSerenaPreparationInputs(work, manifest, rawSHA, api.SerenaPreparationAdmission{OperationID: ids.OperationID, GenerationID: ids.GenerationID, EnvironmentSource: selected}, &policy)
+	admission := api.SerenaPreparationAdmission{OperationID: ids.OperationID, GenerationID: ids.GenerationID, EnvironmentSource: selected}
+	if a.integrationNamespace != nil {
+		return api.BuildIntegrationSerenaPreparationInputs(work, a.integrationNamespace, manifest, rawSHA, admission, &policy)
+	}
+	return api.BuildSerenaPreparationInputs(work, manifest, rawSHA, admission, &policy)
 }

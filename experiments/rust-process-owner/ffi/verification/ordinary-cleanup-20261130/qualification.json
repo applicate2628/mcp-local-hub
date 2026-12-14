@@ -1,0 +1,1570 @@
+{
+  "schema": "gt1-scoped-original-qualification-v1",
+  "status": "PASS_SCOPED_WITH_EXPECTED_NEGATIVE",
+  "source_head": "6fa3793cb38dcf76c5691fdde7c84bda385809e2",
+  "representation": "Compact semantic projection. Original configurations, full receipts and complete captures remain retained with recorded byte lengths and SHA-256. Machine prefixes are roles; no original exit or failure is reclassified.",
+  "campaigns": [
+    {
+      "name": "worktree",
+      "original_config": {
+        "bytes": 3201,
+        "sha256": "0f79ac722d1da328b9f3343397312511428a75eda5d4dfbc5221a911900837da"
+      },
+      "original_receipt": {
+        "bytes": 48165,
+        "sha256": "16249ffada300863e3ab35c7b3949acda17e301c6a400bcae06b2effc99b8795"
+      },
+      "original_root_receiving": {
+        "bytes": 243,
+        "sha256": "e6e7646fe238905da91bb6c965ef06c3b184f69258de2e40e007f3ca01ecd1a5"
+      },
+      "root_receiving": {
+        "controller_exit_code": 0,
+        "original_controller_reaped": true,
+        "controller_capture_handles_closed": true,
+        "seconds": 3.7053568999981508,
+        "receipt_sha256": "16249ffada300863e3ab35c7b3949acda17e301c6a400bcae06b2effc99b8795"
+      },
+      "commands": [
+        {
+          "name": "head",
+          "actual_exit": 0,
+          "expected_exit": 0,
+          "original_command_success": true,
+          "work_seconds": 30,
+          "cleanup_seconds": 10,
+          "work_deadline_exceeded": false,
+          "cleanup_deadline_exceeded": false,
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "original_owner_retained": true,
+          "original_readers_retained": true,
+          "original_readers_joined": true,
+          "lifecycle_state": "CLOSED",
+          "captures": {
+            "stdout": {
+              "bytes": 41,
+              "sha256": "68909f988510c9b0c6e35cfbe5b2ee7c4b74445d14f99e7c3b5b330b9b21f396",
+              "bytes_seen": 41,
+              "bytes_stored": 41,
+              "eof": true,
+              "worker_complete": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null
+            },
+            "stderr": {
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "bytes_seen": 0,
+              "bytes_stored": 0,
+              "eof": true,
+              "worker_complete": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null
+            }
+          }
+        },
+        {
+          "name": "borrowed-source-status",
+          "actual_exit": 0,
+          "expected_exit": 0,
+          "original_command_success": true,
+          "work_seconds": 30,
+          "cleanup_seconds": 10,
+          "work_deadline_exceeded": false,
+          "cleanup_deadline_exceeded": false,
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "original_owner_retained": true,
+          "original_readers_retained": true,
+          "original_readers_joined": true,
+          "lifecycle_state": "CLOSED",
+          "captures": {
+            "stdout": {
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "bytes_seen": 0,
+              "bytes_stored": 0,
+              "eof": true,
+              "worker_complete": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null
+            },
+            "stderr": {
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "bytes_seen": 0,
+              "bytes_stored": 0,
+              "eof": true,
+              "worker_complete": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null
+            }
+          }
+        },
+        {
+          "name": "new-worktree-path",
+          "actual_exit": 0,
+          "expected_exit": 0,
+          "original_command_success": true,
+          "work_seconds": 30,
+          "cleanup_seconds": 10,
+          "work_deadline_exceeded": false,
+          "cleanup_deadline_exceeded": false,
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "original_owner_retained": true,
+          "original_readers_retained": true,
+          "original_readers_joined": true,
+          "lifecycle_state": "CLOSED",
+          "captures": {
+            "stdout": {
+              "bytes": 97,
+              "sha256": "ddf70f5401abba8eaf9508a23261cb25941bfc40bf0efb687eea24b57824a5de",
+              "bytes_seen": 97,
+              "bytes_stored": 97,
+              "eof": true,
+              "worker_complete": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null
+            },
+            "stderr": {
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "bytes_seen": 0,
+              "bytes_stored": 0,
+              "eof": true,
+              "worker_complete": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null
+            }
+          }
+        },
+        {
+          "name": "create-c-gt1-worktree",
+          "actual_exit": 0,
+          "expected_exit": 0,
+          "original_command_success": true,
+          "work_seconds": 120,
+          "cleanup_seconds": 10,
+          "work_deadline_exceeded": false,
+          "cleanup_deadline_exceeded": false,
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "original_owner_retained": true,
+          "original_readers_retained": true,
+          "original_readers_joined": true,
+          "lifecycle_state": "CLOSED",
+          "captures": {
+            "stdout": {
+              "bytes": 87,
+              "sha256": "acc81b1221b6fef50742c81083b239896a210274630ff52da28b5e4ed1c000fa",
+              "bytes_seen": 87,
+              "bytes_stored": 87,
+              "eof": true,
+              "worker_complete": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null
+            },
+            "stderr": {
+              "bytes": 3197,
+              "sha256": "e3b1542bcedded94fdf48d1108a68a2316f9220aab83b7c74de52393727b34da",
+              "bytes_seen": 3197,
+              "bytes_stored": 3197,
+              "eof": true,
+              "worker_complete": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null
+            }
+          }
+        },
+        {
+          "name": "isolated-source-status",
+          "actual_exit": 0,
+          "expected_exit": 0,
+          "original_command_success": true,
+          "work_seconds": 30,
+          "cleanup_seconds": 10,
+          "work_deadline_exceeded": false,
+          "cleanup_deadline_exceeded": false,
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "original_owner_retained": true,
+          "original_readers_retained": true,
+          "original_readers_joined": true,
+          "lifecycle_state": "CLOSED",
+          "captures": {
+            "stdout": {
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "bytes_seen": 0,
+              "bytes_stored": 0,
+              "eof": true,
+              "worker_complete": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null
+            },
+            "stderr": {
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "bytes_seen": 0,
+              "bytes_stored": 0,
+              "eof": true,
+              "worker_complete": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null
+            }
+          }
+        },
+        {
+          "name": "ffi-available-inputs",
+          "actual_exit": 0,
+          "expected_exit": 0,
+          "original_command_success": true,
+          "work_seconds": 60,
+          "cleanup_seconds": 10,
+          "work_deadline_exceeded": false,
+          "cleanup_deadline_exceeded": false,
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "original_owner_retained": true,
+          "original_readers_retained": true,
+          "original_readers_joined": true,
+          "lifecycle_state": "CLOSED",
+          "captures": {
+            "stdout": {
+              "bytes": 1055,
+              "sha256": "5618e4d1e14b6022947f1c2526bea67edb461a26557015e9ff12aaa067ecf4b4",
+              "bytes_seen": 1055,
+              "bytes_stored": 1055,
+              "eof": true,
+              "worker_complete": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null
+            },
+            "stderr": {
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "bytes_seen": 0,
+              "bytes_stored": 0,
+              "eof": true,
+              "worker_complete": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "build",
+      "original_config": {
+        "bytes": 6659,
+        "sha256": "cc53bb71b7c7723b04812748a0d393b98f7b66eed457e67a69fa9a3100614cc6"
+      },
+      "original_receipt": {
+        "bytes": 101520,
+        "sha256": "28bdf113851f9ee327f24af42089746aab7edabf564d2fbe15fc1165b6920afa"
+      },
+      "original_root_receiving": {
+        "bytes": 243,
+        "sha256": "337dc218701370bf77e62d89f826d9558aa0a4822d5513464cdd4d1348200009"
+      },
+      "root_receiving": {
+        "controller_exit_code": 0,
+        "original_controller_reaped": true,
+        "controller_capture_handles_closed": true,
+        "seconds": 15.002440200012643,
+        "receipt_sha256": "28bdf113851f9ee327f24af42089746aab7edabf564d2fbe15fc1165b6920afa"
+      },
+      "commands": [
+        {
+          "name": "head",
+          "actual_exit": 0,
+          "expected_exit": 0,
+          "original_command_success": true,
+          "work_seconds": 30,
+          "cleanup_seconds": 10,
+          "work_deadline_exceeded": false,
+          "cleanup_deadline_exceeded": false,
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "original_owner_retained": true,
+          "original_readers_retained": true,
+          "original_readers_joined": true,
+          "lifecycle_state": "CLOSED",
+          "captures": {
+            "stdout": {
+              "bytes": 41,
+              "sha256": "68909f988510c9b0c6e35cfbe5b2ee7c4b74445d14f99e7c3b5b330b9b21f396",
+              "bytes_seen": 41,
+              "bytes_stored": 41,
+              "eof": true,
+              "worker_complete": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null
+            },
+            "stderr": {
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "bytes_seen": 0,
+              "bytes_stored": 0,
+              "eof": true,
+              "worker_complete": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null
+            }
+          }
+        },
+        {
+          "name": "format-verification-oracle",
+          "actual_exit": 0,
+          "expected_exit": 0,
+          "original_command_success": true,
+          "work_seconds": 30,
+          "cleanup_seconds": 10,
+          "work_deadline_exceeded": false,
+          "cleanup_deadline_exceeded": false,
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "original_owner_retained": true,
+          "original_readers_retained": true,
+          "original_readers_joined": true,
+          "lifecycle_state": "CLOSED",
+          "captures": {
+            "stdout": {
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "bytes_seen": 0,
+              "bytes_stored": 0,
+              "eof": true,
+              "worker_complete": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null
+            },
+            "stderr": {
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "bytes_seen": 0,
+              "bytes_stored": 0,
+              "eof": true,
+              "worker_complete": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null
+            }
+          }
+        },
+        {
+          "name": "prepare-exact-gt1-candidate",
+          "actual_exit": 0,
+          "expected_exit": 0,
+          "original_command_success": true,
+          "work_seconds": 60,
+          "cleanup_seconds": 10,
+          "work_deadline_exceeded": false,
+          "cleanup_deadline_exceeded": false,
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "original_owner_retained": true,
+          "original_readers_retained": true,
+          "original_readers_joined": true,
+          "lifecycle_state": "CLOSED",
+          "captures": {
+            "stdout": {
+              "bytes": 573,
+              "sha256": "9b83fe7bb904d064528a7121bdc2e0a2aa8e0060010f073112812990a5b4132b",
+              "bytes_seen": 573,
+              "bytes_stored": 573,
+              "eof": true,
+              "worker_complete": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null
+            },
+            "stderr": {
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "bytes_seen": 0,
+              "bytes_stored": 0,
+              "eof": true,
+              "worker_complete": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null
+            }
+          }
+        },
+        {
+          "name": "verify-go-format",
+          "actual_exit": 0,
+          "expected_exit": 0,
+          "original_command_success": true,
+          "work_seconds": 30,
+          "cleanup_seconds": 10,
+          "work_deadline_exceeded": false,
+          "cleanup_deadline_exceeded": false,
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "original_owner_retained": true,
+          "original_readers_retained": true,
+          "original_readers_joined": true,
+          "lifecycle_state": "CLOSED",
+          "captures": {
+            "stdout": {
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "bytes_seen": 0,
+              "bytes_stored": 0,
+              "eof": true,
+              "worker_complete": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null
+            },
+            "stderr": {
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "bytes_seen": 0,
+              "bytes_stored": 0,
+              "eof": true,
+              "worker_complete": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null
+            }
+          }
+        },
+        {
+          "name": "compiler-version",
+          "actual_exit": 0,
+          "expected_exit": 0,
+          "original_command_success": true,
+          "work_seconds": 30,
+          "cleanup_seconds": 10,
+          "work_deadline_exceeded": false,
+          "cleanup_deadline_exceeded": false,
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "original_owner_retained": true,
+          "original_readers_retained": true,
+          "original_readers_joined": true,
+          "lifecycle_state": "CLOSED",
+          "captures": {
+            "stdout": {
+              "bytes": 253,
+              "sha256": "7091e6a9e7da9f7119dba5d159300d5639e3cfc711974dc5c1bb12492220e3ac",
+              "bytes_seen": 253,
+              "bytes_stored": 253,
+              "eof": true,
+              "worker_complete": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null
+            },
+            "stderr": {
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "bytes_seen": 0,
+              "bytes_stored": 0,
+              "eof": true,
+              "worker_complete": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null
+            }
+          }
+        },
+        {
+          "name": "normal-native-helper",
+          "actual_exit": 0,
+          "expected_exit": 0,
+          "original_command_success": true,
+          "work_seconds": 180,
+          "cleanup_seconds": 10,
+          "work_deadline_exceeded": false,
+          "cleanup_deadline_exceeded": false,
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "original_owner_retained": true,
+          "original_readers_retained": true,
+          "original_readers_joined": true,
+          "lifecycle_state": "CLOSED",
+          "captures": {
+            "stdout": {
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "bytes_seen": 0,
+              "bytes_stored": 0,
+              "eof": true,
+              "worker_complete": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null
+            },
+            "stderr": {
+              "bytes": 235,
+              "sha256": "c98352cc6b98da1c7e5244ac75d036ffba814171021c211096591a2541d78faf",
+              "bytes_seen": 235,
+              "bytes_stored": 235,
+              "eof": true,
+              "worker_complete": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null
+            }
+          }
+        },
+        {
+          "name": "normal-native-dll",
+          "actual_exit": 0,
+          "expected_exit": 0,
+          "original_command_success": true,
+          "work_seconds": 180,
+          "cleanup_seconds": 10,
+          "work_deadline_exceeded": false,
+          "cleanup_deadline_exceeded": false,
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "original_owner_retained": true,
+          "original_readers_retained": true,
+          "original_readers_joined": true,
+          "lifecycle_state": "CLOSED",
+          "captures": {
+            "stdout": {
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "bytes_seen": 0,
+              "bytes_stored": 0,
+              "eof": true,
+              "worker_complete": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null
+            },
+            "stderr": {
+              "bytes": 342,
+              "sha256": "531c862d683fe0d96466331938c5003aaecdc50229ef9f2df3c6615d0b07ebdf",
+              "bytes_seen": 342,
+              "bytes_stored": 342,
+              "eof": true,
+              "worker_complete": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null
+            }
+          }
+        },
+        {
+          "name": "controlled-outcome-dll",
+          "actual_exit": 0,
+          "expected_exit": 0,
+          "original_command_success": true,
+          "work_seconds": 180,
+          "cleanup_seconds": 10,
+          "work_deadline_exceeded": false,
+          "cleanup_deadline_exceeded": false,
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "original_owner_retained": true,
+          "original_readers_retained": true,
+          "original_readers_joined": true,
+          "lifecycle_state": "CLOSED",
+          "captures": {
+            "stdout": {
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "bytes_seen": 0,
+              "bytes_stored": 0,
+              "eof": true,
+              "worker_complete": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null
+            },
+            "stderr": {
+              "bytes": 344,
+              "sha256": "f88cfa7570d155b2fa662ff3a08fed2ddf21cc1be15c77bc263ce5f2a5b9518a",
+              "bytes_seen": 344,
+              "bytes_stored": 344,
+              "eof": true,
+              "worker_complete": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null
+            }
+          }
+        },
+        {
+          "name": "bind-native-artifacts",
+          "actual_exit": 0,
+          "expected_exit": 0,
+          "original_command_success": true,
+          "work_seconds": 30,
+          "cleanup_seconds": 10,
+          "work_deadline_exceeded": false,
+          "cleanup_deadline_exceeded": false,
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "original_owner_retained": true,
+          "original_readers_retained": true,
+          "original_readers_joined": true,
+          "lifecycle_state": "CLOSED",
+          "captures": {
+            "stdout": {
+              "bytes": 620,
+              "sha256": "b40c775f0ce7e9fd7f230046b1942a823c1625cdce6bd2d3bd1a9bccc359ac39",
+              "bytes_seen": 620,
+              "bytes_stored": 620,
+              "eof": true,
+              "worker_complete": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null
+            },
+            "stderr": {
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "bytes_seen": 0,
+              "bytes_stored": 0,
+              "eof": true,
+              "worker_complete": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null
+            }
+          }
+        },
+        {
+          "name": "candidate-diff",
+          "actual_exit": 0,
+          "expected_exit": 0,
+          "original_command_success": true,
+          "work_seconds": 30,
+          "cleanup_seconds": 10,
+          "work_deadline_exceeded": false,
+          "cleanup_deadline_exceeded": false,
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "original_owner_retained": true,
+          "original_readers_retained": true,
+          "original_readers_joined": true,
+          "lifecycle_state": "CLOSED",
+          "captures": {
+            "stdout": {
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "bytes_seen": 0,
+              "bytes_stored": 0,
+              "eof": true,
+              "worker_complete": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null
+            },
+            "stderr": {
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "bytes_seen": 0,
+              "bytes_stored": 0,
+              "eof": true,
+              "worker_complete": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null
+            }
+          }
+        },
+        {
+          "name": "candidate-delta",
+          "actual_exit": 0,
+          "expected_exit": 0,
+          "original_command_success": true,
+          "work_seconds": 30,
+          "cleanup_seconds": 10,
+          "work_deadline_exceeded": false,
+          "cleanup_deadline_exceeded": false,
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "original_owner_retained": true,
+          "original_readers_retained": true,
+          "original_readers_joined": true,
+          "lifecycle_state": "CLOSED",
+          "captures": {
+            "stdout": {
+              "bytes": 590,
+              "sha256": "5d5a43e860c0596a75715a6f1d78187b01712f887a4b5b89743c519c58c48669",
+              "bytes_seen": 590,
+              "bytes_stored": 590,
+              "eof": true,
+              "worker_complete": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null
+            },
+            "stderr": {
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "bytes_seen": 0,
+              "bytes_stored": 0,
+              "eof": true,
+              "worker_complete": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "oracle",
+      "original_config": {
+        "bytes": 7382,
+        "sha256": "54648894e82f9afa03498756214b7943d6e447273edbe003f0452e48d18ef1c5"
+      },
+      "original_receipt": {
+        "bytes": 75932,
+        "sha256": "f9d17b7caee8224b995853cd3a4f463341ad95ebd2da11eac294090a3e06dcd0"
+      },
+      "original_root_receiving": {
+        "bytes": 243,
+        "sha256": "37c1f94130f4207c4735ce895b8abbb5a3424bdd4204ada392bc615f225a9cc2"
+      },
+      "root_receiving": {
+        "controller_exit_code": 0,
+        "original_controller_reaped": true,
+        "controller_capture_handles_closed": true,
+        "seconds": 39.835763899987796,
+        "receipt_sha256": "f9d17b7caee8224b995853cd3a4f463341ad95ebd2da11eac294090a3e06dcd0"
+      },
+      "commands": [
+        {
+          "name": "head",
+          "actual_exit": 0,
+          "expected_exit": 0,
+          "original_command_success": true,
+          "work_seconds": 30,
+          "cleanup_seconds": 10,
+          "work_deadline_exceeded": false,
+          "cleanup_deadline_exceeded": false,
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "original_owner_retained": true,
+          "original_readers_retained": true,
+          "original_readers_joined": true,
+          "lifecycle_state": "CLOSED",
+          "captures": {
+            "stdout": {
+              "bytes": 41,
+              "sha256": "68909f988510c9b0c6e35cfbe5b2ee7c4b74445d14f99e7c3b5b330b9b21f396",
+              "bytes_seen": 41,
+              "bytes_stored": 41,
+              "eof": true,
+              "worker_complete": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null
+            },
+            "stderr": {
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "bytes_seen": 0,
+              "bytes_stored": 0,
+              "eof": true,
+              "worker_complete": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null
+            }
+          }
+        },
+        {
+          "name": "test-input-admission",
+          "actual_exit": 0,
+          "expected_exit": 0,
+          "original_command_success": true,
+          "work_seconds": 30,
+          "cleanup_seconds": 10,
+          "work_deadline_exceeded": false,
+          "cleanup_deadline_exceeded": false,
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "original_owner_retained": true,
+          "original_readers_retained": true,
+          "original_readers_joined": true,
+          "lifecycle_state": "CLOSED",
+          "captures": {
+            "stdout": {
+              "bytes": 103,
+              "sha256": "5ee0982771d198897ea98447eb1c0ff283f16a5d5dd380437001b96512302cfa",
+              "bytes_seen": 103,
+              "bytes_stored": 103,
+              "eof": true,
+              "worker_complete": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null
+            },
+            "stderr": {
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "bytes_seen": 0,
+              "bytes_stored": 0,
+              "eof": true,
+              "worker_complete": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null
+            }
+          }
+        },
+        {
+          "name": "baseline-ordinary-oracle-misses-cleanup-failure",
+          "actual_exit": 0,
+          "expected_exit": 0,
+          "original_command_success": true,
+          "work_seconds": 300,
+          "cleanup_seconds": 10,
+          "work_deadline_exceeded": false,
+          "cleanup_deadline_exceeded": false,
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "original_owner_retained": true,
+          "original_readers_retained": true,
+          "original_readers_joined": true,
+          "lifecycle_state": "CLOSED",
+          "captures": {
+            "stdout": {
+              "bytes": 222,
+              "sha256": "ab811223f06cd6c7e994385f50d1f1bc76dbeb7231f4b371eeb3d6d18fdc4e13",
+              "bytes_seen": 222,
+              "bytes_stored": 222,
+              "eof": true,
+              "worker_complete": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null
+            },
+            "stderr": {
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "bytes_seen": 0,
+              "bytes_stored": 0,
+              "eof": true,
+              "worker_complete": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null
+            }
+          }
+        },
+        {
+          "name": "patched-ordinary-oracle-rejects-cleanup-failure",
+          "actual_exit": 1,
+          "expected_exit": 1,
+          "original_command_success": false,
+          "work_seconds": 300,
+          "cleanup_seconds": 10,
+          "work_deadline_exceeded": false,
+          "cleanup_deadline_exceeded": false,
+          "native": {
+            "direct_exit_code": 1,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "original_owner_retained": true,
+          "original_readers_retained": true,
+          "original_readers_joined": true,
+          "lifecycle_state": "CLOSED",
+          "captures": {
+            "stdout": {
+              "bytes": 392,
+              "sha256": "d64ac9a22b77eb7e0516d1b93ea086bb22a6f0328cb285a590cbc375ca39c4c6",
+              "bytes_seen": 392,
+              "bytes_stored": 392,
+              "eof": true,
+              "worker_complete": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null
+            },
+            "stderr": {
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "bytes_seen": 0,
+              "bytes_stored": 0,
+              "eof": true,
+              "worker_complete": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null
+            }
+          }
+        },
+        {
+          "name": "explicit-cleanup-failure-fixture-still-passes",
+          "actual_exit": 0,
+          "expected_exit": 0,
+          "original_command_success": true,
+          "work_seconds": 300,
+          "cleanup_seconds": 10,
+          "work_deadline_exceeded": false,
+          "cleanup_deadline_exceeded": false,
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "original_owner_retained": true,
+          "original_readers_retained": true,
+          "original_readers_joined": true,
+          "lifecycle_state": "CLOSED",
+          "captures": {
+            "stdout": {
+              "bytes": 397,
+              "sha256": "86c614021b21e1d07d7baa36415ae619d9c7368a27d67250e8974c6f6624d9a8",
+              "bytes_seen": 397,
+              "bytes_stored": 397,
+              "eof": true,
+              "worker_complete": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null
+            },
+            "stderr": {
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "bytes_seen": 0,
+              "bytes_stored": 0,
+              "eof": true,
+              "worker_complete": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null
+            }
+          }
+        },
+        {
+          "name": "candidate-status-after-control",
+          "actual_exit": 0,
+          "expected_exit": 0,
+          "original_command_success": true,
+          "work_seconds": 30,
+          "cleanup_seconds": 10,
+          "work_deadline_exceeded": false,
+          "cleanup_deadline_exceeded": false,
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "original_owner_retained": true,
+          "original_readers_retained": true,
+          "original_readers_joined": true,
+          "lifecycle_state": "CLOSED",
+          "captures": {
+            "stdout": {
+              "bytes": 64,
+              "sha256": "1b92d064812b31b8d7b40c5e969c889b4da2f0e7083bd23890d4670337be9574",
+              "bytes_seen": 64,
+              "bytes_stored": 64,
+              "eof": true,
+              "worker_complete": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null
+            },
+            "stderr": {
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "bytes_seen": 0,
+              "bytes_stored": 0,
+              "eof": true,
+              "worker_complete": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "normal",
+      "original_config": {
+        "bytes": 6322,
+        "sha256": "d602549cace6e3cb671375fdcf915dcdd34c93b9bc89fa819e455ecae72f207e"
+      },
+      "original_receipt": {
+        "bytes": 61653,
+        "sha256": "1331d71bee9e311d626ee8d641673fcd91462954a27a50b7faccb081d3d385dc"
+      },
+      "original_root_receiving": {
+        "bytes": 243,
+        "sha256": "1299c1d7727fdb3563a0746109521defff24cfb35f48c98379c998adbe029a3e"
+      },
+      "root_receiving": {
+        "controller_exit_code": 0,
+        "original_controller_reaped": true,
+        "controller_capture_handles_closed": true,
+        "seconds": 1.3968114000017522,
+        "receipt_sha256": "1331d71bee9e311d626ee8d641673fcd91462954a27a50b7faccb081d3d385dc"
+      },
+      "commands": [
+        {
+          "name": "head",
+          "actual_exit": 0,
+          "expected_exit": 0,
+          "original_command_success": true,
+          "work_seconds": 30,
+          "cleanup_seconds": 10,
+          "work_deadline_exceeded": false,
+          "cleanup_deadline_exceeded": false,
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "original_owner_retained": true,
+          "original_readers_retained": true,
+          "original_readers_joined": true,
+          "lifecycle_state": "CLOSED",
+          "captures": {
+            "stdout": {
+              "bytes": 41,
+              "sha256": "68909f988510c9b0c6e35cfbe5b2ee7c4b74445d14f99e7c3b5b330b9b21f396",
+              "bytes_seen": 41,
+              "bytes_stored": 41,
+              "eof": true,
+              "worker_complete": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null
+            },
+            "stderr": {
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "bytes_seen": 0,
+              "bytes_stored": 0,
+              "eof": true,
+              "worker_complete": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null
+            }
+          }
+        },
+        {
+          "name": "test-input-admission",
+          "actual_exit": 0,
+          "expected_exit": 0,
+          "original_command_success": true,
+          "work_seconds": 30,
+          "cleanup_seconds": 10,
+          "work_deadline_exceeded": false,
+          "cleanup_deadline_exceeded": false,
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "original_owner_retained": true,
+          "original_readers_retained": true,
+          "original_readers_joined": true,
+          "lifecycle_state": "CLOSED",
+          "captures": {
+            "stdout": {
+              "bytes": 103,
+              "sha256": "5ee0982771d198897ea98447eb1c0ff283f16a5d5dd380437001b96512302cfa",
+              "bytes_seen": 103,
+              "bytes_stored": 103,
+              "eof": true,
+              "worker_complete": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null
+            },
+            "stderr": {
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "bytes_seen": 0,
+              "bytes_stored": 0,
+              "eof": true,
+              "worker_complete": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null
+            }
+          }
+        },
+        {
+          "name": "ordinary-cleanup-and-neighbors",
+          "actual_exit": 0,
+          "expected_exit": 0,
+          "original_command_success": true,
+          "work_seconds": 120,
+          "cleanup_seconds": 10,
+          "work_deadline_exceeded": false,
+          "cleanup_deadline_exceeded": false,
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "original_owner_retained": true,
+          "original_readers_retained": true,
+          "original_readers_joined": true,
+          "lifecycle_state": "CLOSED",
+          "captures": {
+            "stdout": {
+              "bytes": 478,
+              "sha256": "af1663b53b115eac95d4b948e3880a667d085f34ba074b5325262978f24e0115",
+              "bytes_seen": 478,
+              "bytes_stored": 478,
+              "eof": true,
+              "worker_complete": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null
+            },
+            "stderr": {
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "bytes_seen": 0,
+              "bytes_stored": 0,
+              "eof": true,
+              "worker_complete": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null
+            }
+          }
+        },
+        {
+          "name": "final-patch-check",
+          "actual_exit": 0,
+          "expected_exit": 0,
+          "original_command_success": true,
+          "work_seconds": 30,
+          "cleanup_seconds": 10,
+          "work_deadline_exceeded": false,
+          "cleanup_deadline_exceeded": false,
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "original_owner_retained": true,
+          "original_readers_retained": true,
+          "original_readers_joined": true,
+          "lifecycle_state": "CLOSED",
+          "captures": {
+            "stdout": {
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "bytes_seen": 0,
+              "bytes_stored": 0,
+              "eof": true,
+              "worker_complete": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null
+            },
+            "stderr": {
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "bytes_seen": 0,
+              "bytes_stored": 0,
+              "eof": true,
+              "worker_complete": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null
+            }
+          }
+        },
+        {
+          "name": "final-source-status",
+          "actual_exit": 0,
+          "expected_exit": 0,
+          "original_command_success": true,
+          "work_seconds": 30,
+          "cleanup_seconds": 10,
+          "work_deadline_exceeded": false,
+          "cleanup_deadline_exceeded": false,
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "original_owner_retained": true,
+          "original_readers_retained": true,
+          "original_readers_joined": true,
+          "lifecycle_state": "CLOSED",
+          "captures": {
+            "stdout": {
+              "bytes": 64,
+              "sha256": "1b92d064812b31b8d7b40c5e969c889b4da2f0e7083bd23890d4670337be9574",
+              "bytes_seen": 64,
+              "bytes_stored": 64,
+              "eof": true,
+              "worker_complete": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null
+            },
+            "stderr": {
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "bytes_seen": 0,
+              "bytes_stored": 0,
+              "eof": true,
+              "worker_complete": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true,
+              "error": null
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "tests": [
+    {
+      "campaign": "oracle",
+      "command": "baseline-ordinary-oracle-misses-cleanup-failure",
+      "actual_exit": 0,
+      "expected_exit": 0,
+      "results": [
+        {
+          "status": "PASS",
+          "name": "TestOrdinaryFixtureCleanupOracle",
+          "reported_duration": "0.01s"
+        }
+      ],
+      "unexpected_cleanup_diagnostic": false,
+      "owner_release_and_library_unload_marker": true,
+      "stdout_original": {
+        "bytes": 222,
+        "sha256": "ab811223f06cd6c7e994385f50d1f1bc76dbeb7231f4b371eeb3d6d18fdc4e13"
+      }
+    },
+    {
+      "campaign": "oracle",
+      "command": "patched-ordinary-oracle-rejects-cleanup-failure",
+      "actual_exit": 1,
+      "expected_exit": 1,
+      "results": [
+        {
+          "status": "FAIL",
+          "name": "TestOrdinaryFixtureCleanupOracle",
+          "reported_duration": "0.01s"
+        }
+      ],
+      "unexpected_cleanup_diagnostic": true,
+      "owner_release_and_library_unload_marker": true,
+      "stdout_original": {
+        "bytes": 392,
+        "sha256": "d64ac9a22b77eb7e0516d1b93ea086bb22a6f0328cb285a590cbc375ca39c4c6"
+      }
+    },
+    {
+      "campaign": "oracle",
+      "command": "explicit-cleanup-failure-fixture-still-passes",
+      "actual_exit": 0,
+      "expected_exit": 0,
+      "results": [
+        {
+          "status": "PASS",
+          "name": "TestOutcomePreservesValidCleanupReport",
+          "reported_duration": "0.06s"
+        },
+        {
+          "status": "PASS",
+          "name": "TestOutcomePreservesValidCleanupReport/finite",
+          "reported_duration": "0.03s"
+        },
+        {
+          "status": "PASS",
+          "name": "TestOutcomePreservesValidCleanupReport/context",
+          "reported_duration": "0.03s"
+        }
+      ],
+      "unexpected_cleanup_diagnostic": false,
+      "owner_release_and_library_unload_marker": false,
+      "stdout_original": {
+        "bytes": 397,
+        "sha256": "86c614021b21e1d07d7baa36415ae619d9c7368a27d67250e8974c6f6624d9a8"
+      }
+    },
+    {
+      "campaign": "normal",
+      "command": "ordinary-cleanup-and-neighbors",
+      "actual_exit": 0,
+      "expected_exit": 0,
+      "results": [
+        {
+          "status": "PASS",
+          "name": "TestCheckedAdmissionNilPolicyDoesNotConsumeAdmission",
+          "reported_duration": "0.01s"
+        },
+        {
+          "status": "PASS",
+          "name": "TestForeignLifecycleRetainsOwnerAndCopiesInput",
+          "reported_duration": "0.03s"
+        },
+        {
+          "status": "PASS",
+          "name": "TestOrdinaryFixtureCleanupOracle",
+          "reported_duration": "0.01s"
+        }
+      ],
+      "unexpected_cleanup_diagnostic": false,
+      "owner_release_and_library_unload_marker": true,
+      "stdout_original": {
+        "bytes": 478,
+        "sha256": "af1663b53b115eac95d4b948e3880a667d085f34ba074b5325262978f24e0115"
+      }
+    }
+  ],
+  "historical_results_reclassified": false,
+  "real_native_close_failure_induced": false,
+  "whole_suite_qualified": false,
+  "independent_review": {
+    "source_delta": "PASS_REPORTED_BY_ROOT",
+    "native_results_and_publication_packet": "PASS_REPORTED_BY_ROOT",
+    "scope": "GT1 three-line delta, verification overlay, four original campaigns and compact packet",
+    "original_data_review": {
+      "campaign": "c631-root-original-review-20261130-v1",
+      "original_config": {
+        "bytes": 913,
+        "sha256": "9ba5e33153e46db60ac6ab35f2b21f89337d4260a97b6c75d3d7af7f97071387"
+      },
+      "original_receipt": {
+        "bytes": 15718,
+        "sha256": "e0aa2790e2d55fa498c8f1ec7d65d85515419abe6287a9a086cec602087fd97b"
+      },
+      "original_root_receiving": {
+        "bytes": 243,
+        "sha256": "aaa2c7f1b9a3ed26fc4e076fc71456b9f442c946aaab33a4760b8146aa54c3ee"
+      },
+      "original_verifier": {
+        "bytes": 2792,
+        "sha256": "abe7d0e4cdba031167e85c45c2a8a4d5e91698de2cd7b7cfb94dcf37b22aeaee"
+      },
+      "stdout": {
+        "bytes": 146,
+        "sha256": "e867feb9b9c1b7b6cf7aaf9b371592a1fbedf724c3fdf5246c746aeccc2f779b"
+      },
+      "reviewed_projection": {
+        "bytes": 50892,
+        "sha256": "734f7297f8b0eb2d06ecbe1f96a296e098cecfb36663ad87e5dfe2362ecf233b"
+      },
+      "reviewed_source_sha256": "63fd569622bc9cb8cddda4b6fafaa70231e41a27bdf10bed83cb87e0367a9754",
+      "result": {
+        "root_original_data_review": "PASS",
+        "campaigns": 4,
+        "commands": 28,
+        "streams": 56,
+        "negative_exit_preserved": true,
+        "runtime_repeated": false
+      },
+      "controller_exit_code": 0,
+      "original_controller_reaped": true,
+      "controller_capture_handles_closed": true
+    },
+    "external_review": "NOT_CLAIMED"
+  },
+  "counts": {
+    "campaigns": 4,
+    "commands": 28,
+    "streams": 56
+  },
+  "publication_format": {
+    "source_delta_unchanged": true,
+    "full_originals_preserved": true,
+    "patch": {
+      "representation": "git diff --cached --unified=0",
+      "original_full_diff": {
+        "bytes": 590,
+        "sha256": "5d5a43e860c0596a75715a6f1d78187b01712f887a4b5b89743c519c58c48669"
+      },
+      "published": {
+        "bytes": 456,
+        "sha256": "b5f213bec01ebd4380a86e822c2c83ea1da62363cffb2b0f5dcbb44fb2f666bb"
+      }
+    },
+    "native_artifacts": {
+      "representation": "UTF-8 JSON with LF",
+      "original": {
+        "bytes": 736,
+        "sha256": "b5df5ac59cef217366c758f611186dd46683e4ea1cd7ee77788a4f8e897cb8e3"
+      },
+      "published": {
+        "bytes": 715,
+        "sha256": "dac5d4da140b6e232a33204d43187417a850be8a75f1952e89016ba050b7ce98"
+      },
+      "json_value_unchanged": true
+    }
+  }
+}

@@ -1,0 +1,2006 @@
+{
+  "arms": [
+    {
+      "arm": "go",
+      "clock": {
+        "cases": [
+          {
+            "clock_evidence_qualified": true,
+            "go_origin_after_ns": 42298700,
+            "go_origin_before_ns": 38593700,
+            "go_origin_span_ns": 3705000,
+            "name": "healthy-after-canceled-observers",
+            "observation": "NONZERO_RPC_GO",
+            "qpc_after": 6800702575586,
+            "qpc_before": 6800702534570,
+            "qpc_delta_ticks": 41016,
+            "qpc_enclosing_ns": {
+              "denominator": 1,
+              "numerator": 4101600
+            },
+            "rpc_block_ns_per_rpc": {
+              "denominator": 8,
+              "numerator": 463125
+            },
+            "rpc_count": 64,
+            "rpc_ns": 3705000
+          },
+          {
+            "clock_evidence_qualified": true,
+            "go_origin_after_ns": 216461500,
+            "go_origin_before_ns": 216461500,
+            "go_origin_span_ns": 0,
+            "name": "final-reply",
+            "observation": "ZERO_GO_FLAT_QPC_ADVANCED",
+            "qpc_after": 6800704315355,
+            "qpc_before": 6800704312486,
+            "qpc_delta_ticks": 2869,
+            "qpc_enclosing_ns": {
+              "denominator": 1,
+              "numerator": 286900
+            },
+            "rpc_block_ns_per_rpc": {
+              "denominator": 1,
+              "numerator": 0
+            },
+            "rpc_count": 1,
+            "rpc_ns": 0
+          },
+          {
+            "clock_evidence_qualified": true,
+            "go_origin_after_ns": 377633500,
+            "go_origin_before_ns": 377633500,
+            "go_origin_span_ns": 0,
+            "name": "lifetime-cancel",
+            "observation": "ZERO_GO_FLAT_QPC_ADVANCED",
+            "qpc_after": 6800705926993,
+            "qpc_before": 6800705924997,
+            "qpc_delta_ticks": 1996,
+            "qpc_enclosing_ns": {
+              "denominator": 1,
+              "numerator": 199600
+            },
+            "rpc_block_ns_per_rpc": {
+              "denominator": 1,
+              "numerator": 0
+            },
+            "rpc_count": 1,
+            "rpc_ns": 0
+          }
+        ],
+        "empty_go_timer_ns": {
+          "max": {
+            "denominator": 1,
+            "numerator": 0
+          },
+          "mean": {
+            "denominator": 1,
+            "numerator": 0
+          },
+          "median": {
+            "denominator": 1,
+            "numerator": 0
+          },
+          "min": {
+            "denominator": 1,
+            "numerator": 0
+          },
+          "n": 32,
+          "sum": {
+            "denominator": 1,
+            "numerator": 0
+          },
+          "unit": "ns",
+          "zero_count": 32
+        },
+        "errors": [],
+        "frequency_hz": 10000000,
+        "origin_qpc_bracket": {
+          "after": 6800702147757,
+          "before": 6800702147754
+        },
+        "qpc_read_cost_enclosing_ns": {
+          "go_now_since": {
+            "max": {
+              "denominator": 1,
+              "numerator": 300
+            },
+            "mean": {
+              "denominator": 8,
+              "numerator": 475
+            },
+            "median": {
+              "denominator": 1,
+              "numerator": 100
+            },
+            "min": {
+              "denominator": 1,
+              "numerator": 0
+            },
+            "n": 32,
+            "sum": {
+              "denominator": 1,
+              "numerator": 1900
+            },
+            "unit": "ns",
+            "zero_count": 15
+          },
+          "go_origin_since": {
+            "max": {
+              "denominator": 1,
+              "numerator": 100
+            },
+            "mean": {
+              "denominator": 8,
+              "numerator": 375
+            },
+            "median": {
+              "denominator": 1,
+              "numerator": 0
+            },
+            "min": {
+              "denominator": 1,
+              "numerator": 0
+            },
+            "n": 32,
+            "sum": {
+              "denominator": 1,
+              "numerator": 1500
+            },
+            "unit": "ns",
+            "zero_count": 17
+          },
+          "qpc_pairs": {
+            "max": {
+              "denominator": 1,
+              "numerator": 100
+            },
+            "mean": {
+              "denominator": 1,
+              "numerator": 50
+            },
+            "median": {
+              "denominator": 1,
+              "numerator": 50
+            },
+            "min": {
+              "denominator": 1,
+              "numerator": 0
+            },
+            "n": 32,
+            "sum": {
+              "denominator": 1,
+              "numerator": 1600
+            },
+            "unit": "ns",
+            "zero_count": 16
+          }
+        },
+        "qpc_read_count": 278,
+        "qualified": true,
+        "raw_qpc_first": 6800702147754,
+        "raw_qpc_last": 6800708072394,
+        "transitions": {
+          "budget_ticks": 500000,
+          "derived_stop_reason": "qpc_budget",
+          "elapsed_ns": {
+            "denominator": 1,
+            "numerator": 50038400
+          },
+          "elapsed_ticks": 500384,
+          "go_steps_ns": [
+            1534700,
+            1504600,
+            1505200,
+            1504400,
+            1504600,
+            1009700,
+            1522600,
+            1512400,
+            1505300,
+            1513400,
+            1507400,
+            1508800,
+            1504800,
+            1035300,
+            1067400,
+            1044500,
+            1037500,
+            1057100,
+            1517600,
+            1513800,
+            1015400,
+            1114200,
+            1097600,
+            1057300,
+            1539300,
+            1506000,
+            1505700,
+            1519100,
+            1512700,
+            1512600,
+            1021000,
+            1048100,
+            1055100,
+            1047200,
+            1050200,
+            1047700,
+            1523900,
+            1506700
+          ],
+          "overshoot_ticks": 384,
+          "positive_steps_ns": {
+            "max": {
+              "denominator": 1,
+              "numerator": 1539300
+            },
+            "mean": {
+              "denominator": 19,
+              "numerator": 25045450
+            },
+            "median": {
+              "denominator": 1,
+              "numerator": 1504700
+            },
+            "min": {
+              "denominator": 1,
+              "numerator": 1009700
+            },
+            "n": 38,
+            "sum": {
+              "denominator": 1,
+              "numerator": 50090900
+            },
+            "unit": "ns",
+            "zero_count": 0
+          },
+          "sample_cap_without_transition": false,
+          "samples": 39,
+          "zero_step_count": 0
+        }
+      },
+      "native_receiving": {
+        "all_wrapper_commands_closed": 2,
+        "command_index": 1,
+        "controller_exit_code": 0,
+        "host_exit_code": 0,
+        "host_input_bindings_verified": true,
+        "native_receipt_sha256": "cba9ba22facf4c8d71258d2970c524dcba05e043f0a38e3a1c86814dc65f199e",
+        "original_controller_status": "PASS",
+        "root_receiving_sha256": "0fc06e710553e9a4ac86ec65dfeaa9cac172bdfb034d26fcc4f5458515cca805",
+        "stderr": {
+          "bytes": 0,
+          "path": "captures/01-go.stderr.txt",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 18617,
+          "path": "captures/01-go.stdout.txt",
+          "sha256": "1f1021d2f21be11850baa21a01d994aba6660e20e0d5c700d9f1e6baf55ce53c"
+        }
+      },
+      "ordinal": 1,
+      "original_cases": [
+        {
+          "accounting_known": true,
+          "case_ns": 192879700,
+          "complete": true,
+          "files_closed": 6,
+          "final_active": 0,
+          "go_job_selected": true,
+          "handles_closed": true,
+          "members_exited": true,
+          "name": "healthy-after-canceled-observers",
+          "original_exit_code": 1,
+          "original_identity": {
+            "Known": true,
+            "NativeBirthFILETIME": 134404398938479172,
+            "PID": 259716,
+            "StartedAt": "2026-11-29T15:31:33.8479172Z"
+          },
+          "original_job_exited": false,
+          "owned_completion_signals_received": 8,
+          "primary_canceled": false,
+          "received_before_stop_deadline": true,
+          "rpc_count": 64,
+          "rpc_ns": 3705000,
+          "same_original_owner": true,
+          "same_stop_deadline": true,
+          "same_terminal_receipt": true,
+          "start_ns": 38073900,
+          "stop_deadline": "2026-11-29T18:31:35.8863458+03:00",
+          "stop_ns": 151100800
+        },
+        {
+          "accounting_known": true,
+          "case_ns": 164991100,
+          "complete": true,
+          "files_closed": 6,
+          "final_active": 0,
+          "go_job_selected": true,
+          "handles_closed": true,
+          "members_exited": true,
+          "name": "final-reply",
+          "original_exit_code": 0,
+          "original_identity": {
+            "Known": true,
+            "NativeBirthFILETIME": 134404398940386720,
+            "PID": 395560,
+            "StartedAt": "2026-11-29T15:31:34.038672Z"
+          },
+          "original_job_exited": false,
+          "owned_completion_signals_received": 8,
+          "primary_canceled": false,
+          "received_before_stop_deadline": true,
+          "rpc_count": 1,
+          "rpc_ns": 0,
+          "same_original_owner": true,
+          "same_stop_deadline": true,
+          "same_terminal_receipt": true,
+          "start_ns": 22558900,
+          "stop_deadline": "2026-11-29T18:31:39.2022862+03:00",
+          "stop_ns": 142432200
+        },
+        {
+          "accounting_known": true,
+          "case_ns": 169206700,
+          "complete": true,
+          "files_closed": 6,
+          "final_active": 0,
+          "go_job_selected": true,
+          "handles_closed": true,
+          "members_exited": true,
+          "name": "lifetime-cancel",
+          "original_exit_code": 1,
+          "original_identity": {
+            "Known": true,
+            "NativeBirthFILETIME": 134404398942043879,
+            "PID": 216768,
+            "StartedAt": "2026-11-29T15:31:34.2043879Z"
+          },
+          "original_job_exited": false,
+          "owned_completion_signals_received": 8,
+          "primary_canceled": true,
+          "received_before_stop_deadline": true,
+          "rpc_count": 1,
+          "rpc_ns": 0,
+          "same_original_owner": true,
+          "same_stop_deadline": true,
+          "same_terminal_receipt": true,
+          "start_ns": 18234600,
+          "stop_deadline": "2026-11-29T18:31:36.2216882+03:00",
+          "stop_ns": 150972100
+        }
+      ],
+      "original_consumer_closure": "PASS",
+      "terminal": {
+        "pass_no_skip": true,
+        "terminal_events": [
+          {
+            "result": "PASS",
+            "test": "TestRustAdoptionStdioConsumer"
+          },
+          {
+            "result": "PASS",
+            "test": "TestRustAdoptionStdioConsumer/healthy-after-canceled-observers"
+          },
+          {
+            "result": "PASS",
+            "test": "TestRustAdoptionStdioConsumer/final-reply"
+          },
+          {
+            "result": "PASS",
+            "test": "TestRustAdoptionStdioConsumer/lifetime-cancel"
+          }
+        ]
+      }
+    },
+    {
+      "arm": "rust",
+      "clock": {
+        "cases": [
+          {
+            "clock_evidence_qualified": true,
+            "go_origin_after_ns": 30294700,
+            "go_origin_before_ns": 27137400,
+            "go_origin_span_ns": 3157300,
+            "name": "healthy-after-canceled-observers",
+            "observation": "NONZERO_RPC_GO",
+            "qpc_after": 6801324863502,
+            "qpc_before": 6801324829060,
+            "qpc_delta_ticks": 34442,
+            "qpc_enclosing_ns": {
+              "denominator": 1,
+              "numerator": 3444200
+            },
+            "rpc_block_ns_per_rpc": {
+              "denominator": 16,
+              "numerator": 789325
+            },
+            "rpc_count": 64,
+            "rpc_ns": 3157300
+          },
+          {
+            "clock_evidence_qualified": true,
+            "go_origin_after_ns": 187682000,
+            "go_origin_before_ns": 187682000,
+            "go_origin_span_ns": 0,
+            "name": "final-reply",
+            "observation": "ZERO_GO_FLAT_QPC_ADVANCED",
+            "qpc_after": 6801326436537,
+            "qpc_before": 6801326434063,
+            "qpc_delta_ticks": 2474,
+            "qpc_enclosing_ns": {
+              "denominator": 1,
+              "numerator": 247400
+            },
+            "rpc_block_ns_per_rpc": {
+              "denominator": 1,
+              "numerator": 0
+            },
+            "rpc_count": 1,
+            "rpc_ns": 0
+          },
+          {
+            "clock_evidence_qualified": true,
+            "go_origin_after_ns": 351456800,
+            "go_origin_before_ns": 351456800,
+            "go_origin_span_ns": 0,
+            "name": "lifetime-cancel",
+            "observation": "ZERO_GO_FLAT_QPC_ADVANCED",
+            "qpc_after": 6801328075123,
+            "qpc_before": 6801328072735,
+            "qpc_delta_ticks": 2388,
+            "qpc_enclosing_ns": {
+              "denominator": 1,
+              "numerator": 238800
+            },
+            "rpc_block_ns_per_rpc": {
+              "denominator": 1,
+              "numerator": 0
+            },
+            "rpc_count": 1,
+            "rpc_ns": 0
+          }
+        ],
+        "empty_go_timer_ns": {
+          "max": {
+            "denominator": 1,
+            "numerator": 0
+          },
+          "mean": {
+            "denominator": 1,
+            "numerator": 0
+          },
+          "median": {
+            "denominator": 1,
+            "numerator": 0
+          },
+          "min": {
+            "denominator": 1,
+            "numerator": 0
+          },
+          "n": 32,
+          "sum": {
+            "denominator": 1,
+            "numerator": 0
+          },
+          "unit": "ns",
+          "zero_count": 32
+        },
+        "errors": [],
+        "frequency_hz": 10000000,
+        "origin_qpc_bracket": {
+          "after": 6801324559597,
+          "before": 6801324559594
+        },
+        "qpc_read_cost_enclosing_ns": {
+          "go_now_since": {
+            "max": {
+              "denominator": 1,
+              "numerator": 400
+            },
+            "mean": {
+              "denominator": 8,
+              "numerator": 475
+            },
+            "median": {
+              "denominator": 1,
+              "numerator": 50
+            },
+            "min": {
+              "denominator": 1,
+              "numerator": 0
+            },
+            "n": 32,
+            "sum": {
+              "denominator": 1,
+              "numerator": 1900
+            },
+            "unit": "ns",
+            "zero_count": 16
+          },
+          "go_origin_since": {
+            "max": {
+              "denominator": 1,
+              "numerator": 100
+            },
+            "mean": {
+              "denominator": 4,
+              "numerator": 175
+            },
+            "median": {
+              "denominator": 1,
+              "numerator": 0
+            },
+            "min": {
+              "denominator": 1,
+              "numerator": 0
+            },
+            "n": 32,
+            "sum": {
+              "denominator": 1,
+              "numerator": 1400
+            },
+            "unit": "ns",
+            "zero_count": 18
+          },
+          "qpc_pairs": {
+            "max": {
+              "denominator": 1,
+              "numerator": 100
+            },
+            "mean": {
+              "denominator": 8,
+              "numerator": 375
+            },
+            "median": {
+              "denominator": 1,
+              "numerator": 0
+            },
+            "min": {
+              "denominator": 1,
+              "numerator": 0
+            },
+            "n": 32,
+            "sum": {
+              "denominator": 1,
+              "numerator": 1500
+            },
+            "unit": "ns",
+            "zero_count": 17
+          }
+        },
+        "qpc_read_count": 288,
+        "qualified": true,
+        "raw_qpc_first": 6801324559594,
+        "raw_qpc_last": 6801330099203,
+        "transitions": {
+          "budget_ticks": 500000,
+          "derived_stop_reason": "qpc_budget",
+          "elapsed_ns": {
+            "denominator": 1,
+            "numerator": 50681700
+          },
+          "elapsed_ticks": 506817,
+          "go_steps_ns": [
+            1041800,
+            1047400,
+            1057400,
+            1531600,
+            1518000,
+            1517600,
+            1506800,
+            1009200,
+            1537600,
+            1089000,
+            1040600,
+            1042700,
+            1050200,
+            1541700,
+            1516800,
+            1010800,
+            1521700,
+            1042200,
+            1072800,
+            1061300,
+            1060300,
+            1046000,
+            1064100,
+            1044000,
+            1079600,
+            1050900,
+            1039800,
+            1058400,
+            1051900,
+            1049700,
+            1044000,
+            1048200,
+            1224000,
+            1045300,
+            1053300,
+            1068500,
+            1090100,
+            1574500,
+            1516100,
+            1508400,
+            1014900,
+            1539300,
+            1070600
+          ],
+          "overshoot_ticks": 6817,
+          "positive_steps_ns": {
+            "max": {
+              "denominator": 1,
+              "numerator": 1574500
+            },
+            "mean": {
+              "denominator": 43,
+              "numerator": 51099100
+            },
+            "median": {
+              "denominator": 1,
+              "numerator": 1060300
+            },
+            "min": {
+              "denominator": 1,
+              "numerator": 1009200
+            },
+            "n": 43,
+            "sum": {
+              "denominator": 1,
+              "numerator": 51099100
+            },
+            "unit": "ns",
+            "zero_count": 0
+          },
+          "sample_cap_without_transition": false,
+          "samples": 44,
+          "zero_step_count": 0
+        }
+      },
+      "native_receiving": {
+        "all_wrapper_commands_closed": 2,
+        "command_index": 1,
+        "controller_exit_code": 0,
+        "host_exit_code": 0,
+        "host_input_bindings_verified": true,
+        "native_receipt_sha256": "0493e475131b62dd5befdbb71808cfba38b936fceb93c14fddad3ec153dd84b8",
+        "original_controller_status": "PASS",
+        "root_receiving_sha256": "2b0eda09156d86cc1ba0c01a2d5f4d7cae14ae3e0ba9fd68c1a75778f723e70b",
+        "stderr": {
+          "bytes": 0,
+          "path": "captures/02-rust.stderr.txt",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 19309,
+          "path": "captures/02-rust.stdout.txt",
+          "sha256": "5a04937db07be62ec73ac51473cf18456ca892b277fd2e5a31b0c4faa6db8741"
+        }
+      },
+      "ordinal": 2,
+      "original_cases": [
+        {
+          "accounting_known": false,
+          "case_ns": 162500800,
+          "complete": true,
+          "files_closed": 6,
+          "final_active": 0,
+          "go_job_selected": false,
+          "handles_closed": true,
+          "members_exited": false,
+          "name": "healthy-after-canceled-observers",
+          "original_exit_code": 0,
+          "original_identity": {
+            "Known": true,
+            "NativeBirthFILETIME": 134404399560900308,
+            "PID": 83696,
+            "StartedAt": "2026-11-29T15:32:36.0900308Z"
+          },
+          "original_job_exited": true,
+          "owned_completion_signals_received": 8,
+          "primary_canceled": false,
+          "received_before_stop_deadline": true,
+          "rpc_count": 64,
+          "rpc_ns": 3157300,
+          "same_original_owner": true,
+          "same_stop_deadline": true,
+          "same_terminal_receipt": true,
+          "start_ns": 26621900,
+          "stop_deadline": "2026-11-29T18:32:38.1166773+03:00",
+          "stop_ns": 132721600
+        },
+        {
+          "accounting_known": false,
+          "case_ns": 162653400,
+          "complete": true,
+          "files_closed": 6,
+          "final_active": 0,
+          "go_job_selected": false,
+          "handles_closed": true,
+          "members_exited": false,
+          "name": "final-reply",
+          "original_exit_code": 0,
+          "original_identity": {
+            "Known": true,
+            "NativeBirthFILETIME": 134404399562524117,
+            "PID": 250488,
+            "StartedAt": "2026-11-29T15:32:36.2524117Z"
+          },
+          "original_job_exited": true,
+          "owned_completion_signals_received": 8,
+          "primary_canceled": false,
+          "received_before_stop_deadline": true,
+          "rpc_count": 1,
+          "rpc_ns": 0,
+          "same_original_owner": true,
+          "same_stop_deadline": true,
+          "same_terminal_receipt": true,
+          "start_ns": 23963700,
+          "stop_deadline": "2026-11-29T18:32:41.412761+03:00",
+          "stop_ns": 138689700
+        },
+        {
+          "accounting_known": false,
+          "case_ns": 163490500,
+          "complete": true,
+          "files_closed": 6,
+          "final_active": 0,
+          "go_job_selected": false,
+          "handles_closed": true,
+          "members_exited": false,
+          "name": "lifetime-cancel",
+          "original_exit_code": 0,
+          "original_identity": {
+            "Known": true,
+            "NativeBirthFILETIME": 134404399564156952,
+            "PID": 168184,
+            "StartedAt": "2026-11-29T15:32:36.4156952Z"
+          },
+          "original_job_exited": true,
+          "owned_completion_signals_received": 8,
+          "primary_canceled": true,
+          "received_before_stop_deadline": true,
+          "rpc_count": 1,
+          "rpc_ns": 0,
+          "same_original_owner": true,
+          "same_stop_deadline": true,
+          "same_terminal_receipt": true,
+          "start_ns": 24580800,
+          "stop_deadline": "2026-11-29T18:32:38.4378466+03:00",
+          "stop_ns": 138909700
+        }
+      ],
+      "original_consumer_closure": "PASS",
+      "terminal": {
+        "pass_no_skip": true,
+        "terminal_events": [
+          {
+            "result": "PASS",
+            "test": "TestRustAdoptionStdioConsumer"
+          },
+          {
+            "result": "PASS",
+            "test": "TestRustAdoptionStdioConsumer/healthy-after-canceled-observers"
+          },
+          {
+            "result": "PASS",
+            "test": "TestRustAdoptionStdioConsumer/final-reply"
+          },
+          {
+            "result": "PASS",
+            "test": "TestRustAdoptionStdioConsumer/lifetime-cancel"
+          }
+        ]
+      }
+    },
+    {
+      "arm": "rust",
+      "clock": {
+        "cases": [
+          {
+            "clock_evidence_qualified": true,
+            "go_origin_after_ns": 31370400,
+            "go_origin_before_ns": 27163800,
+            "go_origin_span_ns": 4206600,
+            "name": "healthy-after-canceled-observers",
+            "observation": "NONZERO_RPC_GO",
+            "qpc_after": 6801585421743,
+            "qpc_before": 6801585379131,
+            "qpc_delta_ticks": 42612,
+            "qpc_enclosing_ns": {
+              "denominator": 1,
+              "numerator": 4261200
+            },
+            "rpc_block_ns_per_rpc": {
+              "denominator": 8,
+              "numerator": 525825
+            },
+            "rpc_count": 64,
+            "rpc_ns": 4206600
+          },
+          {
+            "clock_evidence_qualified": true,
+            "go_origin_after_ns": 202973100,
+            "go_origin_before_ns": 202973100,
+            "go_origin_span_ns": 0,
+            "name": "final-reply",
+            "observation": "ZERO_GO_FLAT_QPC_ADVANCED",
+            "qpc_after": 6801587140005,
+            "qpc_before": 6801587137249,
+            "qpc_delta_ticks": 2756,
+            "qpc_enclosing_ns": {
+              "denominator": 1,
+              "numerator": 275600
+            },
+            "rpc_block_ns_per_rpc": {
+              "denominator": 1,
+              "numerator": 0
+            },
+            "rpc_count": 1,
+            "rpc_ns": 0
+          },
+          {
+            "clock_evidence_qualified": true,
+            "go_origin_after_ns": 374005000,
+            "go_origin_before_ns": 374005000,
+            "go_origin_span_ns": 0,
+            "name": "lifetime-cancel",
+            "observation": "ZERO_GO_FLAT_QPC_ADVANCED",
+            "qpc_after": 6801588849253,
+            "qpc_before": 6801588847154,
+            "qpc_delta_ticks": 2099,
+            "qpc_enclosing_ns": {
+              "denominator": 1,
+              "numerator": 209900
+            },
+            "rpc_block_ns_per_rpc": {
+              "denominator": 1,
+              "numerator": 0
+            },
+            "rpc_count": 1,
+            "rpc_ns": 0
+          }
+        ],
+        "empty_go_timer_ns": {
+          "max": {
+            "denominator": 1,
+            "numerator": 0
+          },
+          "mean": {
+            "denominator": 1,
+            "numerator": 0
+          },
+          "median": {
+            "denominator": 1,
+            "numerator": 0
+          },
+          "min": {
+            "denominator": 1,
+            "numerator": 0
+          },
+          "n": 32,
+          "sum": {
+            "denominator": 1,
+            "numerator": 0
+          },
+          "unit": "ns",
+          "zero_count": 32
+        },
+        "errors": [],
+        "frequency_hz": 10000000,
+        "origin_qpc_bracket": {
+          "after": 6801585107259,
+          "before": 6801585107256
+        },
+        "qpc_read_cost_enclosing_ns": {
+          "go_now_since": {
+            "max": {
+              "denominator": 1,
+              "numerator": 300
+            },
+            "mean": {
+              "denominator": 4,
+              "numerator": 225
+            },
+            "median": {
+              "denominator": 1,
+              "numerator": 50
+            },
+            "min": {
+              "denominator": 1,
+              "numerator": 0
+            },
+            "n": 32,
+            "sum": {
+              "denominator": 1,
+              "numerator": 1800
+            },
+            "unit": "ns",
+            "zero_count": 16
+          },
+          "go_origin_since": {
+            "max": {
+              "denominator": 1,
+              "numerator": 100
+            },
+            "mean": {
+              "denominator": 4,
+              "numerator": 175
+            },
+            "median": {
+              "denominator": 1,
+              "numerator": 0
+            },
+            "min": {
+              "denominator": 1,
+              "numerator": 0
+            },
+            "n": 32,
+            "sum": {
+              "denominator": 1,
+              "numerator": 1400
+            },
+            "unit": "ns",
+            "zero_count": 18
+          },
+          "qpc_pairs": {
+            "max": {
+              "denominator": 1,
+              "numerator": 100
+            },
+            "mean": {
+              "denominator": 4,
+              "numerator": 175
+            },
+            "median": {
+              "denominator": 1,
+              "numerator": 0
+            },
+            "min": {
+              "denominator": 1,
+              "numerator": 0
+            },
+            "n": 32,
+            "sum": {
+              "denominator": 1,
+              "numerator": 1400
+            },
+            "unit": "ns",
+            "zero_count": 18
+          }
+        },
+        "qpc_read_count": 274,
+        "qualified": true,
+        "raw_qpc_first": 6801585107256,
+        "raw_qpc_last": 6801590898835,
+        "transitions": {
+          "budget_ticks": 500000,
+          "derived_stop_reason": "qpc_budget",
+          "elapsed_ns": {
+            "denominator": 1,
+            "numerator": 50944100
+          },
+          "elapsed_ticks": 509441,
+          "go_steps_ns": [
+            1523500,
+            1513700,
+            1505300,
+            1505300,
+            1512300,
+            1507000,
+            1009900,
+            1518500,
+            1506400,
+            1515700,
+            1506700,
+            1505400,
+            1504400,
+            1504300,
+            1504300,
+            1020100,
+            1534200,
+            1505300,
+            1512000,
+            1513400,
+            1513500,
+            1513100,
+            1015100,
+            1527500,
+            1505400,
+            1512300,
+            1514000,
+            1505100,
+            1512300,
+            1011400,
+            1524700,
+            1010200,
+            1115800,
+            1037800,
+            1528400,
+            1512100
+          ],
+          "overshoot_ticks": 9441,
+          "positive_steps_ns": {
+            "max": {
+              "denominator": 1,
+              "numerator": 1534200
+            },
+            "mean": {
+              "denominator": 3,
+              "numerator": 4257200
+            },
+            "median": {
+              "denominator": 1,
+              "numerator": 1506850
+            },
+            "min": {
+              "denominator": 1,
+              "numerator": 1009900
+            },
+            "n": 36,
+            "sum": {
+              "denominator": 1,
+              "numerator": 51086400
+            },
+            "unit": "ns",
+            "zero_count": 0
+          },
+          "sample_cap_without_transition": false,
+          "samples": 37,
+          "zero_step_count": 0
+        }
+      },
+      "native_receiving": {
+        "all_wrapper_commands_closed": 2,
+        "command_index": 1,
+        "controller_exit_code": 0,
+        "host_exit_code": 0,
+        "host_input_bindings_verified": true,
+        "native_receipt_sha256": "7ce315224b90c4fe17fc8e019de2bbd3d676ae6b53bb6dc794cb77f0fc144b63",
+        "original_controller_status": "PASS",
+        "root_receiving_sha256": "f0d07448c0c5444e2b8712816ec03391c6912cbf8cb46e4042096ecaa8fab9db",
+        "stderr": {
+          "bytes": 0,
+          "path": "captures/03-rust.stderr.txt",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 18533,
+          "path": "captures/03-rust.stdout.txt",
+          "sha256": "954dfaecf91715ea582c196f31d9dfa3c8dd9d31b82f117694be105e8e77f244"
+        }
+      },
+      "ordinal": 3,
+      "original_cases": [
+        {
+          "accounting_known": false,
+          "case_ns": 177586900,
+          "complete": true,
+          "files_closed": 6,
+          "final_active": 0,
+          "go_job_selected": false,
+          "handles_closed": true,
+          "members_exited": false,
+          "name": "healthy-after-canceled-observers",
+          "original_exit_code": 0,
+          "original_identity": {
+            "Known": true,
+            "NativeBirthFILETIME": 134404399821450573,
+            "PID": 272256,
+            "StartedAt": "2026-11-29T15:33:02.1450573Z"
+          },
+          "original_job_exited": true,
+          "owned_completion_signals_received": 8,
+          "primary_canceled": false,
+          "received_before_stop_deadline": true,
+          "rpc_count": 64,
+          "rpc_ns": 4206600,
+          "same_original_owner": true,
+          "same_stop_deadline": true,
+          "same_terminal_receipt": true,
+          "start_ns": 27163800,
+          "stop_deadline": "2026-11-29T18:33:04.1733289+03:00",
+          "stop_ns": 146216500
+        },
+        {
+          "accounting_known": false,
+          "case_ns": 169903400,
+          "complete": true,
+          "files_closed": 6,
+          "final_active": 0,
+          "go_job_selected": false,
+          "handles_closed": true,
+          "members_exited": false,
+          "name": "final-reply",
+          "original_exit_code": 0,
+          "original_identity": {
+            "Known": true,
+            "NativeBirthFILETIME": 134404399823229643,
+            "PID": 206512,
+            "StartedAt": "2026-11-29T15:33:02.3229643Z"
+          },
+          "original_job_exited": true,
+          "owned_completion_signals_received": 8,
+          "primary_canceled": false,
+          "received_before_stop_deadline": true,
+          "rpc_count": 1,
+          "rpc_ns": 0,
+          "same_original_owner": true,
+          "same_stop_deadline": true,
+          "same_terminal_receipt": true,
+          "start_ns": 24257900,
+          "stop_deadline": "2026-11-29T18:33:07.4905842+03:00",
+          "stop_ns": 145645500
+        },
+        {
+          "accounting_known": false,
+          "case_ns": 164829300,
+          "complete": true,
+          "files_closed": 6,
+          "final_active": 0,
+          "go_job_selected": false,
+          "handles_closed": true,
+          "members_exited": false,
+          "name": "lifetime-cancel",
+          "original_exit_code": 0,
+          "original_identity": {
+            "Known": true,
+            "NativeBirthFILETIME": 134404399824936135,
+            "PID": 40776,
+            "StartedAt": "2026-11-29T15:33:02.4936135Z"
+          },
+          "original_job_exited": true,
+          "owned_completion_signals_received": 8,
+          "primary_canceled": true,
+          "received_before_stop_deadline": true,
+          "rpc_count": 1,
+          "rpc_ns": 0,
+          "same_original_owner": true,
+          "same_stop_deadline": true,
+          "same_terminal_receipt": true,
+          "start_ns": 24383600,
+          "stop_deadline": "2026-11-29T18:33:04.5159712+03:00",
+          "stop_ns": 140445700
+        }
+      ],
+      "original_consumer_closure": "PASS",
+      "terminal": {
+        "pass_no_skip": true,
+        "terminal_events": [
+          {
+            "result": "PASS",
+            "test": "TestRustAdoptionStdioConsumer"
+          },
+          {
+            "result": "PASS",
+            "test": "TestRustAdoptionStdioConsumer/healthy-after-canceled-observers"
+          },
+          {
+            "result": "PASS",
+            "test": "TestRustAdoptionStdioConsumer/final-reply"
+          },
+          {
+            "result": "PASS",
+            "test": "TestRustAdoptionStdioConsumer/lifetime-cancel"
+          }
+        ]
+      }
+    },
+    {
+      "arm": "go",
+      "clock": {
+        "cases": [
+          {
+            "clock_evidence_qualified": true,
+            "go_origin_after_ns": 30947500,
+            "go_origin_before_ns": 26699700,
+            "go_origin_span_ns": 4247800,
+            "name": "healthy-after-canceled-observers",
+            "observation": "NONZERO_RPC_GO",
+            "qpc_after": 6801808191272,
+            "qpc_before": 6801808147043,
+            "qpc_delta_ticks": 44229,
+            "qpc_enclosing_ns": {
+              "denominator": 1,
+              "numerator": 4422900
+            },
+            "rpc_block_ns_per_rpc": {
+              "denominator": 8,
+              "numerator": 530975
+            },
+            "rpc_count": 64,
+            "rpc_ns": 4247800
+          },
+          {
+            "clock_evidence_qualified": true,
+            "go_origin_after_ns": 213828000,
+            "go_origin_before_ns": 213828000,
+            "go_origin_span_ns": 0,
+            "name": "final-reply",
+            "observation": "ZERO_GO_FLAT_QPC_ADVANCED",
+            "qpc_after": 6801810022101,
+            "qpc_before": 6801810018488,
+            "qpc_delta_ticks": 3613,
+            "qpc_enclosing_ns": {
+              "denominator": 1,
+              "numerator": 361300
+            },
+            "rpc_block_ns_per_rpc": {
+              "denominator": 1,
+              "numerator": 0
+            },
+            "rpc_count": 1,
+            "rpc_ns": 0
+          },
+          {
+            "clock_evidence_qualified": true,
+            "go_origin_after_ns": 392862800,
+            "go_origin_before_ns": 392862800,
+            "go_origin_span_ns": 0,
+            "name": "lifetime-cancel",
+            "observation": "ZERO_GO_FLAT_QPC_ADVANCED",
+            "qpc_after": 6801811811609,
+            "qpc_before": 6801811808696,
+            "qpc_delta_ticks": 2913,
+            "qpc_enclosing_ns": {
+              "denominator": 1,
+              "numerator": 291300
+            },
+            "rpc_block_ns_per_rpc": {
+              "denominator": 1,
+              "numerator": 0
+            },
+            "rpc_count": 1,
+            "rpc_ns": 0
+          }
+        ],
+        "empty_go_timer_ns": {
+          "max": {
+            "denominator": 1,
+            "numerator": 0
+          },
+          "mean": {
+            "denominator": 1,
+            "numerator": 0
+          },
+          "median": {
+            "denominator": 1,
+            "numerator": 0
+          },
+          "min": {
+            "denominator": 1,
+            "numerator": 0
+          },
+          "n": 32,
+          "sum": {
+            "denominator": 1,
+            "numerator": 0
+          },
+          "unit": "ns",
+          "zero_count": 32
+        },
+        "errors": [],
+        "frequency_hz": 10000000,
+        "origin_qpc_bracket": {
+          "after": 6801807883767,
+          "before": 6801807883763
+        },
+        "qpc_read_cost_enclosing_ns": {
+          "go_now_since": {
+            "max": {
+              "denominator": 1,
+              "numerator": 300
+            },
+            "mean": {
+              "denominator": 4,
+              "numerator": 275
+            },
+            "median": {
+              "denominator": 1,
+              "numerator": 100
+            },
+            "min": {
+              "denominator": 1,
+              "numerator": 0
+            },
+            "n": 32,
+            "sum": {
+              "denominator": 1,
+              "numerator": 2200
+            },
+            "unit": "ns",
+            "zero_count": 12
+          },
+          "go_origin_since": {
+            "max": {
+              "denominator": 1,
+              "numerator": 100
+            },
+            "mean": {
+              "denominator": 8,
+              "numerator": 625
+            },
+            "median": {
+              "denominator": 1,
+              "numerator": 100
+            },
+            "min": {
+              "denominator": 1,
+              "numerator": 0
+            },
+            "n": 32,
+            "sum": {
+              "denominator": 1,
+              "numerator": 2500
+            },
+            "unit": "ns",
+            "zero_count": 7
+          },
+          "qpc_pairs": {
+            "max": {
+              "denominator": 1,
+              "numerator": 100
+            },
+            "mean": {
+              "denominator": 2,
+              "numerator": 125
+            },
+            "median": {
+              "denominator": 1,
+              "numerator": 100
+            },
+            "min": {
+              "denominator": 1,
+              "numerator": 0
+            },
+            "n": 32,
+            "sum": {
+              "denominator": 1,
+              "numerator": 2000
+            },
+            "unit": "ns",
+            "zero_count": 12
+          }
+        },
+        "qpc_read_count": 278,
+        "qualified": true,
+        "raw_qpc_first": 6801807883763,
+        "raw_qpc_last": 6801813978647,
+        "transitions": {
+          "budget_ticks": 500000,
+          "derived_stop_reason": "qpc_budget",
+          "elapsed_ns": {
+            "denominator": 1,
+            "numerator": 50926400
+          },
+          "elapsed_ticks": 509264,
+          "go_steps_ns": [
+            1542900,
+            1508400,
+            1506300,
+            1014900,
+            1535100,
+            1534800,
+            1505500,
+            1018900,
+            1523300,
+            1505400,
+            1506200,
+            1505000,
+            1506400,
+            1504700,
+            1506700,
+            1509400,
+            1509600,
+            1022800,
+            1539900,
+            1509600,
+            1508900,
+            1017500,
+            1532300,
+            1507500,
+            1020400,
+            1531000,
+            1505500,
+            1013400,
+            1035800,
+            1033700,
+            1059400,
+            1043200,
+            1056200,
+            1034000,
+            1059200,
+            1526500,
+            1506400,
+            1509300
+          ],
+          "overshoot_ticks": 9264,
+          "positive_steps_ns": {
+            "max": {
+              "denominator": 1,
+              "numerator": 1542900
+            },
+            "mean": {
+              "denominator": 19,
+              "numerator": 25658000
+            },
+            "median": {
+              "denominator": 1,
+              "numerator": 1506250
+            },
+            "min": {
+              "denominator": 1,
+              "numerator": 1013400
+            },
+            "n": 38,
+            "sum": {
+              "denominator": 1,
+              "numerator": 51316000
+            },
+            "unit": "ns",
+            "zero_count": 0
+          },
+          "sample_cap_without_transition": false,
+          "samples": 39,
+          "zero_step_count": 0
+        }
+      },
+      "native_receiving": {
+        "all_wrapper_commands_closed": 2,
+        "command_index": 1,
+        "controller_exit_code": 0,
+        "host_exit_code": 0,
+        "host_input_bindings_verified": true,
+        "native_receipt_sha256": "46f87c1c5e3d111f632503ad5f60316921aaf4f28c99259f441cf6f15f4c8153",
+        "original_controller_status": "PASS",
+        "root_receiving_sha256": "30793a1cead183f6a0d0959d20ccfd43c797c120a8ee519aaf2a87dfed3754b1",
+        "stderr": {
+          "bytes": 0,
+          "path": "captures/04-go.stderr.txt",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 18617,
+          "path": "captures/04-go.stdout.txt",
+          "sha256": "e891c3bf06a5b305ed5b3158623634839d4658847b1e455b923c954d328b2b96"
+        }
+      },
+      "ordinal": 4,
+      "original_cases": [
+        {
+          "accounting_known": true,
+          "case_ns": 181502200,
+          "complete": true,
+          "files_closed": 6,
+          "final_active": 0,
+          "go_job_selected": true,
+          "handles_closed": true,
+          "members_exited": true,
+          "name": "healthy-after-canceled-observers",
+          "original_exit_code": 1,
+          "original_identity": {
+            "Known": true,
+            "NativeBirthFILETIME": 134404400044218386,
+            "PID": 232788,
+            "StartedAt": "2026-11-29T15:33:24.4218386Z"
+          },
+          "original_job_exited": false,
+          "owned_completion_signals_received": 8,
+          "primary_canceled": false,
+          "received_before_stop_deadline": true,
+          "rpc_count": 64,
+          "rpc_ns": 4247800,
+          "same_original_owner": true,
+          "same_stop_deadline": true,
+          "same_terminal_receipt": true,
+          "start_ns": 25658100,
+          "stop_deadline": "2026-11-29T18:33:26.4506718+03:00",
+          "stop_ns": 151596300
+        },
+        {
+          "accounting_known": true,
+          "case_ns": 185822000,
+          "complete": true,
+          "files_closed": 6,
+          "final_active": 0,
+          "go_job_selected": true,
+          "handles_closed": true,
+          "members_exited": true,
+          "name": "final-reply",
+          "original_exit_code": 0,
+          "original_identity": {
+            "Known": true,
+            "NativeBirthFILETIME": 134404400046045273,
+            "PID": 388448,
+            "StartedAt": "2026-11-29T15:33:24.6045273Z"
+          },
+          "original_job_exited": false,
+          "owned_completion_signals_received": 8,
+          "primary_canceled": false,
+          "received_before_stop_deadline": true,
+          "rpc_count": 1,
+          "rpc_ns": 0,
+          "same_original_owner": true,
+          "same_stop_deadline": true,
+          "same_terminal_receipt": true,
+          "start_ns": 30669900,
+          "stop_deadline": "2026-11-29T18:33:29.788712+03:00",
+          "stop_ns": 155152100
+        },
+        {
+          "accounting_known": true,
+          "case_ns": 175203700,
+          "complete": true,
+          "files_closed": 6,
+          "final_active": 0,
+          "go_job_selected": true,
+          "handles_closed": true,
+          "members_exited": true,
+          "name": "lifetime-cancel",
+          "original_exit_code": 1,
+          "original_identity": {
+            "Known": true,
+            "NativeBirthFILETIME": 134404400047903816,
+            "PID": 101280,
+            "StartedAt": "2026-11-29T15:33:24.7903816Z"
+          },
+          "original_job_exited": false,
+          "owned_completion_signals_received": 8,
+          "primary_canceled": true,
+          "received_before_stop_deadline": true,
+          "rpc_count": 1,
+          "rpc_ns": 0,
+          "same_original_owner": true,
+          "same_stop_deadline": true,
+          "same_terminal_receipt": true,
+          "start_ns": 23882700,
+          "stop_deadline": "2026-11-29T18:33:26.8125953+03:00",
+          "stop_ns": 151321000
+        }
+      ],
+      "original_consumer_closure": "PASS",
+      "terminal": {
+        "pass_no_skip": true,
+        "terminal_events": [
+          {
+            "result": "PASS",
+            "test": "TestRustAdoptionStdioConsumer"
+          },
+          {
+            "result": "PASS",
+            "test": "TestRustAdoptionStdioConsumer/healthy-after-canceled-observers"
+          },
+          {
+            "result": "PASS",
+            "test": "TestRustAdoptionStdioConsumer/final-reply"
+          },
+          {
+            "result": "PASS",
+            "test": "TestRustAdoptionStdioConsumer/lifetime-cancel"
+          }
+        ]
+      }
+    }
+  ],
+  "clock_context": {
+    "additional_boot_probe_required_by_receiver": false,
+    "boot_identity": "NOT_ESTABLISHED_FROM_OS_UPTIME_METADATA",
+    "os_observation": {
+      "get_tick_count64_ms": 680037453,
+      "machine": "AMD64",
+      "utc": "2026-11-29T15:31:01.102900+00:00",
+      "win32_ver": [
+        "11",
+        "10.0.26100",
+        "SP0",
+        "Multiprocessor Free"
+      ]
+    }
+  },
+  "clock_quantum_asserted": false,
+  "distributions": [
+    {
+      "arm": "go",
+      "case": "final-reply",
+      "observations": {
+        "ZERO_GO_FLAT_QPC_ADVANCED": 2
+      },
+      "qpc_enclosing_ns": {
+        "max": {
+          "denominator": 1,
+          "numerator": 361300
+        },
+        "mean": {
+          "denominator": 1,
+          "numerator": 324100
+        },
+        "median": {
+          "denominator": 1,
+          "numerator": 324100
+        },
+        "min": {
+          "denominator": 1,
+          "numerator": 286900
+        },
+        "n": 2,
+        "sum": {
+          "denominator": 1,
+          "numerator": 648200
+        },
+        "unit": "ns",
+        "zero_count": 0
+      },
+      "rpc_count_per_block": 1,
+      "rpc_go_ns": {
+        "max": {
+          "denominator": 1,
+          "numerator": 0
+        },
+        "mean": {
+          "denominator": 1,
+          "numerator": 0
+        },
+        "median": {
+          "denominator": 1,
+          "numerator": 0
+        },
+        "min": {
+          "denominator": 1,
+          "numerator": 0
+        },
+        "n": 2,
+        "sum": {
+          "denominator": 1,
+          "numerator": 0
+        },
+        "unit": "ns",
+        "zero_count": 2
+      },
+      "sample_unit": "one case RPC block"
+    },
+    {
+      "arm": "go",
+      "case": "healthy-after-canceled-observers",
+      "observations": {
+        "NONZERO_RPC_GO": 2
+      },
+      "qpc_enclosing_ns": {
+        "max": {
+          "denominator": 1,
+          "numerator": 4422900
+        },
+        "mean": {
+          "denominator": 1,
+          "numerator": 4262250
+        },
+        "median": {
+          "denominator": 1,
+          "numerator": 4262250
+        },
+        "min": {
+          "denominator": 1,
+          "numerator": 4101600
+        },
+        "n": 2,
+        "sum": {
+          "denominator": 1,
+          "numerator": 8524500
+        },
+        "unit": "ns",
+        "zero_count": 0
+      },
+      "rpc_count_per_block": 64,
+      "rpc_go_ns": {
+        "max": {
+          "denominator": 1,
+          "numerator": 4247800
+        },
+        "mean": {
+          "denominator": 1,
+          "numerator": 3976400
+        },
+        "median": {
+          "denominator": 1,
+          "numerator": 3976400
+        },
+        "min": {
+          "denominator": 1,
+          "numerator": 3705000
+        },
+        "n": 2,
+        "sum": {
+          "denominator": 1,
+          "numerator": 7952800
+        },
+        "unit": "ns",
+        "zero_count": 0
+      },
+      "sample_unit": "one case RPC block"
+    },
+    {
+      "arm": "go",
+      "case": "lifetime-cancel",
+      "observations": {
+        "ZERO_GO_FLAT_QPC_ADVANCED": 2
+      },
+      "qpc_enclosing_ns": {
+        "max": {
+          "denominator": 1,
+          "numerator": 291300
+        },
+        "mean": {
+          "denominator": 1,
+          "numerator": 245450
+        },
+        "median": {
+          "denominator": 1,
+          "numerator": 245450
+        },
+        "min": {
+          "denominator": 1,
+          "numerator": 199600
+        },
+        "n": 2,
+        "sum": {
+          "denominator": 1,
+          "numerator": 490900
+        },
+        "unit": "ns",
+        "zero_count": 0
+      },
+      "rpc_count_per_block": 1,
+      "rpc_go_ns": {
+        "max": {
+          "denominator": 1,
+          "numerator": 0
+        },
+        "mean": {
+          "denominator": 1,
+          "numerator": 0
+        },
+        "median": {
+          "denominator": 1,
+          "numerator": 0
+        },
+        "min": {
+          "denominator": 1,
+          "numerator": 0
+        },
+        "n": 2,
+        "sum": {
+          "denominator": 1,
+          "numerator": 0
+        },
+        "unit": "ns",
+        "zero_count": 2
+      },
+      "sample_unit": "one case RPC block"
+    },
+    {
+      "arm": "rust",
+      "case": "final-reply",
+      "observations": {
+        "ZERO_GO_FLAT_QPC_ADVANCED": 2
+      },
+      "qpc_enclosing_ns": {
+        "max": {
+          "denominator": 1,
+          "numerator": 275600
+        },
+        "mean": {
+          "denominator": 1,
+          "numerator": 261500
+        },
+        "median": {
+          "denominator": 1,
+          "numerator": 261500
+        },
+        "min": {
+          "denominator": 1,
+          "numerator": 247400
+        },
+        "n": 2,
+        "sum": {
+          "denominator": 1,
+          "numerator": 523000
+        },
+        "unit": "ns",
+        "zero_count": 0
+      },
+      "rpc_count_per_block": 1,
+      "rpc_go_ns": {
+        "max": {
+          "denominator": 1,
+          "numerator": 0
+        },
+        "mean": {
+          "denominator": 1,
+          "numerator": 0
+        },
+        "median": {
+          "denominator": 1,
+          "numerator": 0
+        },
+        "min": {
+          "denominator": 1,
+          "numerator": 0
+        },
+        "n": 2,
+        "sum": {
+          "denominator": 1,
+          "numerator": 0
+        },
+        "unit": "ns",
+        "zero_count": 2
+      },
+      "sample_unit": "one case RPC block"
+    },
+    {
+      "arm": "rust",
+      "case": "healthy-after-canceled-observers",
+      "observations": {
+        "NONZERO_RPC_GO": 2
+      },
+      "qpc_enclosing_ns": {
+        "max": {
+          "denominator": 1,
+          "numerator": 4261200
+        },
+        "mean": {
+          "denominator": 1,
+          "numerator": 3852700
+        },
+        "median": {
+          "denominator": 1,
+          "numerator": 3852700
+        },
+        "min": {
+          "denominator": 1,
+          "numerator": 3444200
+        },
+        "n": 2,
+        "sum": {
+          "denominator": 1,
+          "numerator": 7705400
+        },
+        "unit": "ns",
+        "zero_count": 0
+      },
+      "rpc_count_per_block": 64,
+      "rpc_go_ns": {
+        "max": {
+          "denominator": 1,
+          "numerator": 4206600
+        },
+        "mean": {
+          "denominator": 1,
+          "numerator": 3681950
+        },
+        "median": {
+          "denominator": 1,
+          "numerator": 3681950
+        },
+        "min": {
+          "denominator": 1,
+          "numerator": 3157300
+        },
+        "n": 2,
+        "sum": {
+          "denominator": 1,
+          "numerator": 7363900
+        },
+        "unit": "ns",
+        "zero_count": 0
+      },
+      "sample_unit": "one case RPC block"
+    },
+    {
+      "arm": "rust",
+      "case": "lifetime-cancel",
+      "observations": {
+        "ZERO_GO_FLAT_QPC_ADVANCED": 2
+      },
+      "qpc_enclosing_ns": {
+        "max": {
+          "denominator": 1,
+          "numerator": 238800
+        },
+        "mean": {
+          "denominator": 1,
+          "numerator": 224350
+        },
+        "median": {
+          "denominator": 1,
+          "numerator": 224350
+        },
+        "min": {
+          "denominator": 1,
+          "numerator": 209900
+        },
+        "n": 2,
+        "sum": {
+          "denominator": 1,
+          "numerator": 448700
+        },
+        "unit": "ns",
+        "zero_count": 0
+      },
+      "rpc_count_per_block": 1,
+      "rpc_go_ns": {
+        "max": {
+          "denominator": 1,
+          "numerator": 0
+        },
+        "mean": {
+          "denominator": 1,
+          "numerator": 0
+        },
+        "median": {
+          "denominator": 1,
+          "numerator": 0
+        },
+        "min": {
+          "denominator": 1,
+          "numerator": 0
+        },
+        "n": 2,
+        "sum": {
+          "denominator": 1,
+          "numerator": 0
+        },
+        "unit": "ns",
+        "zero_count": 2
+      },
+      "sample_unit": "one case RPC block"
+    }
+  ],
+  "errors": [],
+  "evidence_kind": "native-original",
+  "historical": {
+    "exact_cause": "UNRESOLVED",
+    "reclassified": false,
+    "zero_samples": 7
+  },
+  "input_admission": {
+    "accepted_by_root": true,
+    "candidate_sha256": "4a3bd69e328a0c534473e2925f67ce5529db137066f1d948aab6cdefdd07a8a9",
+    "dll": {
+      "bytes": 192000,
+      "sha256": "3d26489a3a8e8e809fbff984a16f84aa8e30cd943da0025f150a7d6ecff05944"
+    },
+    "evidence_sha256": "dedce99d70a96578c20ac9953559d9e91bcfe30d1334e566b7f48ff193c650ae",
+    "executed_overlay_sha256": "f262cf8691925242489097814760792dca6abcbc402dfce03e4c55a6fd56f571",
+    "helper": {
+      "bytes": 18820096,
+      "sha256": "6cdf3efe3d5d469dc6dd66f27deaa5734276d75a1d75bac4857778b8b66e30ca"
+    },
+    "hosts": {
+      "go": {
+        "bytes": 18820096,
+        "sha256": "6cdf3efe3d5d469dc6dd66f27deaa5734276d75a1d75bac4857778b8b66e30ca"
+      },
+      "rust": {
+        "bytes": 18821120,
+        "sha256": "3f1eab6d896471599b99999d728029aa4cbe0d30098d7b0f9e5855eeaed20a68"
+      }
+    },
+    "oracle_sha256": "5fd16df67039af7566ec591875a1a65097619e3b6dfda44db0356baeb6331569",
+    "source_commit": "3ebe335a2f666a5279d7fafc31a6f4dc3feedff4",
+    "source_tree": "67c13b8fc1317b4fd60e3135a3eb8a376fe01817"
+  },
+  "input_manifest_sha256": "8f06e50c8d8b34b515950039a0d38fecfd8b4a82960423271263ed9c524b0429",
+  "native_execution_performed_by_receiver": false,
+  "original_consumer_cases": 12,
+  "original_rpc_count": 264,
+  "overhead_subtracted": false,
+  "performance_improvement_asserted": false,
+  "raw_artifacts_modified": false,
+  "receiver_sha256": "32ccebd1a9fbdc0299afcfb5b0469383d4a8cecb806737a447e8210b2a3e0909",
+  "schema": "c-clock-receiver-report-v1",
+  "status": "CLOCK_QUALIFIED",
+  "strong_distinguishing_zero_blocks": 8,
+  "zero_not_reproduced": false,
+  "zero_rpc_case_blocks": 8
+}

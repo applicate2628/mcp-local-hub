@@ -27,6 +27,7 @@ type validatorOptions struct {
 	expectedCanonicalEntrySHA256    string
 	canonicalEntryReverseProjection string
 	candidate                       string
+	integrationPublisher            string
 	expectedVersion                 string
 	expectedCommit                  string
 	expectedBuildDate               string
@@ -67,6 +68,7 @@ func parseOptions(args []string, stderr io.Writer) (validatorOptions, bool) {
 	flags.StringVar(&options.expectedCanonicalEntrySHA256, "expected-canonical-entry-sha256", "", "actual received CUI SHA-256 from this build")
 	flags.StringVar(&options.canonicalEntryReverseProjection, "canonical-entry-reverse-projection", "", "registry-owned Product-to-entry projection")
 	flags.StringVar(&options.candidate, "candidate", "", "path to the candidate mcphub.exe")
+	flags.StringVar(&options.integrationPublisher, "integration-publisher", "", "captured integration Go-test image; never an ordinary Product")
 	flags.StringVar(&options.expectedVersion, "expected-version", "", "expected product version")
 	flags.StringVar(&options.expectedCommit, "expected-commit", "", "expected source commit")
 	flags.StringVar(&options.expectedBuildDate, "expected-build-date", "", "expected UTC build date")
@@ -82,6 +84,7 @@ func parseOptions(args []string, stderr io.Writer) (validatorOptions, bool) {
 		fmt.Fprintln(stderr, "       windows-product-validate --validate-entry-set <absolute-CUI> --expected-entry-set-build-id <id> --expected-canonical-entry-sha256 <sha256> --canonical-entry-reverse-projection <relative> --expected-version <version> --expected-commit <commit> --expected-build-date <UTC>")
 		fmt.Fprintln(stderr, "       windows-product-validate --validate-entry-set-build <absolute-CUI> --expected-entry-set-build-id <id> --expected-canonical-entry-sha256 <sha256> --canonical-entry-reverse-projection <relative> --expected-version <version> --expected-commit <commit> --expected-build-date <UTC> [--expected-source-epoch <epoch>]")
 		fmt.Fprintln(stderr, "Usage: windows-product-validate --candidate <mcphub.exe> --expected-version <version> --expected-commit <commit> --expected-build-date <UTC>")
+		fmt.Fprintln(stderr, "       windows-product-validate --integration-publisher <absolute-Go-test-image> --expected-version <version> --expected-commit <commit> --expected-build-date <UTC> --expected-source-epoch <epoch>")
 		fmt.Fprintln(stderr, "       windows-product-validate --source-snapshot <snapshot> --source-root <source>")
 		fmt.Fprintln(stderr, "       windows-product-validate --prepare-source <export> --source-checkout <checkout> --source-snapshot-output <snapshot> --expected-commit <commit> [--generated-source <file> ...]")
 	}
@@ -91,6 +94,19 @@ func parseOptions(args []string, stderr io.Writer) (validatorOptions, bool) {
 	}
 	present := map[string]bool{}
 	flags.Visit(func(f *flag.Flag) { present[f.Name] = true })
+	if present["integration-publisher"] {
+		allowed := map[string]bool{"integration-publisher": true, "expected-version": true, "expected-commit": true, "expected-build-date": true, "expected-source-epoch": true}
+		for name := range present {
+			if !allowed[name] {
+				return validatorOptions{}, false
+			}
+		}
+		if flags.NArg() != 0 || len(present) != len(allowed) || !filepath.IsAbs(options.integrationPublisher) || options.expectedVersion == "" || !validExpectedCommit(options.expectedCommit) || options.expectedBuildDate == "" || !validExpectedSourceEpoch(options.expectedSourceEpoch) {
+			fmt.Fprintln(stderr, "integration publisher requires the exclusive current Source tuple and epoch")
+			return validatorOptions{}, false
+		}
+		return options, true
+	}
 	if present["encode-entry-comments"] {
 		if flags.NArg() != 0 || len(present) != 1 || !filepath.IsAbs(options.encodeEntryComments) {
 			fmt.Fprintln(stderr, "entry comments encoder requires one absolute request and no other mode flags")
@@ -186,6 +202,9 @@ func run(args []string, stdout, stderr io.Writer) int {
 	options, ok := parseOptions(args, stderr)
 	if !ok {
 		return 2
+	}
+	if options.integrationPublisher != "" {
+		return runIntegrationPublisherValidation(options, stdout, stderr)
 	}
 	if options.encodeEntryComments != "" {
 		return runEntryCommentsEncoder(options.encodeEntryComments, stdout, stderr)

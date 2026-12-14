@@ -24,10 +24,10 @@ import (
 )
 
 type v2TxnFixtureTasks struct {
-	root                         string
+	root                        string
 	currentXML, priorXML        string
 	exports, rewrites, restores int
-	closes, discards             int
+	closes, discards            int
 }
 
 func (f *v2TxnFixtureTasks) InventoryExport() error {
@@ -260,8 +260,14 @@ func TestWindowsV2ProductTxnNativeEntryBundle(t *testing.T) {
 	if !finite {
 		t.Fatal("native V2 transaction fixture requires a runner deadline")
 	}
-	for _, phase := range []string{"wrong_or_missing_admission_has_no_effects", "launcher_last_predecision_inverse", "commit_decided_cold_forward_and_repeat"} {
+	for _, phase := range []string{
+		"wrong_or_missing_admission_has_no_effects", "launcher_last_predecision_inverse", "upgrade_reaped_prior_inverse", "commit_decided_cold_forward_and_repeat",
+		"commit_decided_cold_prior_discard", "commit_decided_cold_prior_closing_proof",
+	} {
 		t.Run(phase, func(t *testing.T) {
+			upgrade := phase == "upgrade_reaped_prior_inverse"
+			inverse := upgrade || phase == "launcher_last_predecision_inverse"
+			coldPrior := phase == "commit_decided_cold_prior_discard" || phase == "commit_decided_cold_prior_closing_proof"
 			ctx, cancel := context.WithDeadline(t.Context(), deadline)
 			t.Cleanup(cancel)
 			root := apitest.HardenedTempDir(t)
@@ -341,8 +347,10 @@ func TestWindowsV2ProductTxnNativeEntryBundle(t *testing.T) {
 			}
 
 			var prior map[string]binaryadmission.WindowsCanonicalEntryFileIdentityV2
-			if phase == "launcher_last_predecision_inverse" {
+			if inverse || coldPrior {
 				prior = v2TxnSeedPrior(t, input, dst, seed)
+			}
+			if inverse {
 				if err := os.WriteFile(convertedReceiptPath, []byte("retained fixture receipt"), 0600); err != nil {
 					t.Fatal(err)
 				}
@@ -426,15 +434,19 @@ func TestWindowsV2ProductTxnNativeEntryBundle(t *testing.T) {
 					}
 					observed = append(observed, at)
 				case WindowsProductStageTasksReadBack:
-					if phase == "launcher_last_predecision_inverse" {
+					if inverse {
 						return cut
 					}
 				case WindowsProductStageCommitDecided:
-					if phase == "commit_decided_cold_forward_and_repeat" {
+					if phase == "commit_decided_cold_forward_and_repeat" || coldPrior {
 						return cut
 					}
 				}
 				return nil
+			}
+			var checkRestart func(error, error)
+			if upgrade {
+				checkRestart = observePriorRestartBudget(t, txn)
 			}
 			// Prepare freezes the dependencies, including the fault callback.
 			if err := txn.Prepare(); err != nil {
@@ -447,11 +459,14 @@ func TestWindowsV2ProductTxnNativeEntryBundle(t *testing.T) {
 			}
 			txnID = prepared.TransactionID
 			_, runErr := txn.Run(ctx)
+			if upgrade {
+				checkRestart(runErr, cut)
+			}
 			wantOrder := []WindowsProductStage{WindowsProductStageIdentityPromoted, WindowsProductStageProductPromoted, WindowsProductStageCanonicalEntryPromoted}
 			if !reflect.DeepEqual(observed, wantOrder) || txnID == "" || tasks.exports != 1 || tasks.rewrites != 1 {
 				t.Fatal("real V2 publication/readback or Task rewrite was not reached", observed, runErr)
 			}
-			if phase == "launcher_last_predecision_inverse" {
+			if inverse {
 				if !errors.Is(runErr, cut) || errors.Is(runErr, ErrWindowsProductRecoveryPending) ||
 					tasks.restores != 1 || tasks.currentXML != priorTask || tasks.discards != 1 || len(events) != 0 {
 					t.Fatal("predecision did not restore the original V2 Task state and settle", runErr)
@@ -500,7 +515,7 @@ func TestWindowsV2ProductTxnNativeEntryBundle(t *testing.T) {
 			req := windowsProductRecoveryRequest{
 				Context: ctx, JournalAllowance: allowance, StateDir: state, CanonicalEntryPath: dst.CanonicalEntryPath,
 				ProductPath: dst.ProductPath, IdentityPath: dst.IdentityPath, LegacyWindowlessPath: txn.Opts.LegacyWindowlessPath,
-				Legacy: windowsProductPairRecoveryRequest{Context: ctx, JournalAllowance: allowance, StateDir: state},
+				Legacy:                windowsProductPairRecoveryRequest{Context: ctx, JournalAllowance: allowance, StateDir: state},
 				ExpectedJournalSHA256: v2TxnFixtureDigest(mustReadFile(t, journalPath)),
 				ObserveSuccessorReady: func(_ context.Context, path, digest string) (bool, error) {
 					if path != dst.ProductPath || digest != stagedSnapshot.Product.SHA256 {
@@ -529,6 +544,19 @@ func TestWindowsV2ProductTxnNativeEntryBundle(t *testing.T) {
 					},
 					PublishCommitted: publish,
 				},
+			}
+			var checkDiscard func()
+			if coldPrior {
+				launcher := decision.EntryBundle.Expected.CanonicalEntryRelativePath
+				plan := currentEntryMember(decision.EntryBundle, launcher)
+				if plan == nil || plan.Prior == nil || plan.PriorAsideRelative == nil || plan.Prior.NativeIdentity != prior[dst.CanonicalEntryPath] {
+					t.Fatal("fixture lacks the issued prior Launcher and aside")
+				}
+				if phase == "commit_decided_cold_prior_closing_proof" {
+					v2TxnCheckDiscardClosingProof(t, req, journalPath, decision, plan)
+					return
+				}
+				checkDiscard = v2TxnObservePriorDiscard(t, &req, journalPath, decision, plan)
 			}
 			settled, err := reconcileWindowsProductRecovery(req)
 			if err != nil || settled == nil || settled.Outcome != WindowsProductPairRecoverySettledCommit ||
@@ -582,6 +610,273 @@ func TestWindowsV2ProductTxnNativeEntryBundle(t *testing.T) {
 			}
 			v2TxnAssertFixtureRoot(t, target, dst)
 			t.Log("one durable V2 decision received by fresh cold owner without an inverse or repeated effects")
+			if checkDiscard != nil {
+				checkDiscard()
+				return
+			}
+			t.Run("setup_after_upgrade", func(t *testing.T) {
+				// This branch has no selective upgrade issuer. Model only the receipt
+				// mode in private state, retaining the real committed members and Tasks.
+				upgrade := *decoded.V3
+				upgrade.Mode = WindowsProductPairModeUpgrade
+				opts := WindowsProductTxnOpts{StateDir: apitest.HardenedTempDir(t), CanonicalEntryPath: dst.CanonicalEntryPath, IdentityPath: dst.IdentityPath}
+				t.Cleanup(api.SetDaemonStateRootForTest(opts.StateDir))
+				opts.ReceiptV3Path = filepath.Join(opts.StateDir, UpgradeReceiptSchemaV3+".json")
+				v2TxnWriteReceipt(t, opts.ReceiptV3Path, upgrade)
+				fresh, err := binaryadmission.AcquireWindowsCanonicalEntrySetV2(t.Context(), input, seed)
+				if fresh != nil {
+					t.Cleanup(func() {
+						if err := fresh.Close(); err != nil {
+							t.Error(err)
+						}
+					})
+				}
+				if err != nil {
+					t.Fatal(err)
+				}
+				v2TxnCheckSetupAfterUpgrade(t, fresh, opts, tasks.currentXML)
+			})
 		})
+	}
+}
+
+func v2TxnObservePriorDiscard(t *testing.T, req *windowsProductRecoveryRequest, journalPath string, journal windowsProductRecoveryJournalV3, plan *windowsCanonicalEntryMemberJournalV2) func() {
+	t.Helper()
+	launcher := plan.Member
+	// Measure reads between the two durable cleanup writes for this single
+	// root-level prior. Keep the production journal reader and its evidence.
+	req.journalReadEvidence = &windowsProductJournalReadEvidence{}
+	start, end := -1, -1
+	var intent []byte
+	req.Deps.WriteJournal = func(path string, raw []byte) error {
+		current, err := decodeWindowsProductRecoveryJournalV3(raw)
+		if err != nil {
+			return err
+		}
+		if path != journalPath || current.TransactionID != journal.TransactionID || current.EntryBundle == nil {
+			t.Fatal("cleanup write escaped the original transaction")
+		}
+		if err := api.WriteStateFileBytesAtomic(path, raw); err != nil {
+			return err
+		}
+		if i := currentCleanupIndex(current.EntryBundle, "prior", launcher); i >= 0 && end < 0 {
+			row := current.EntryBundle.Cleanup[i]
+			if row.TransactionID != journal.TransactionID || row.SourceRelative != *plan.PriorAsideRelative {
+				t.Fatal("cleanup row lost the prior Launcher aside")
+			}
+			switch row.State {
+			case "discard_intent":
+				if start != -1 {
+					t.Fatal("repeated discard intent")
+				}
+				start = len(req.journalReadEvidence.observations())
+				intent = bytes.Clone(raw)
+			case "absence_received":
+				end = len(req.journalReadEvidence.observations())
+			}
+		}
+		return nil
+	}
+	return func() {
+		t.Helper()
+		if start < 0 || end <= start {
+			t.Fatalf("missing prior Launcher cleanup boundaries: %d, %d", start, end)
+		}
+		digest := v2TxnFixtureDigest(intent)
+		for _, read := range req.journalReadEvidence.observations()[start:end] {
+			if err := read.Validate(req.Context, journalPath, req.JournalAllowance.maxEncodedBytes, intent, digest); err != nil {
+				t.Fatal("incomplete or unrelated discard journal read", err)
+			}
+		}
+		// Intent readback + member check + four authorization reads + two
+		// final-probe boundaries + the absence write precheck.
+		t.Logf("prior Launcher discard journal reads=%d", end-start)
+		if end-start != 9 {
+			t.Fatalf("unexpected prior Launcher discard journal reads=%d, want 9", end-start)
+		}
+	}
+}
+
+type v2TxnDiscardScopeFixture struct {
+	*windowsCanonicalJournalRecoverySource
+	closing func() error
+}
+
+func (s *v2TxnDiscardScopeFixture) WithCanonicalRecoveryReadScope(ctx context.Context, use func(func(context.Context) error) error) error {
+	if err := s.windowsCanonicalJournalRecoverySource.WithCanonicalRecoveryReadScope(ctx, use); err != nil || s.closing == nil {
+		return err
+	}
+	return s.closing()
+}
+
+func v2TxnCheckDiscardClosingProof(t *testing.T, req windowsProductRecoveryRequest, path string, decision windowsProductRecoveryJournalV3, plan *windowsCanonicalEntryMemberJournalV2) {
+	t.Helper()
+	s, err := prepareCurrentCanonicalRecoverySource(req, boundWindowsProductRecoveryDefaults(req), path, decision, canonicalRecoveryCommittedCleanup)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := &v2TxnDiscardScopeFixture{windowsCanonicalJournalRecoverySource: s}
+	owner, err := binaryadmission.AcquireWindowsCanonicalEntryForRecoveryV2(req.Context, f, binaryadmission.WindowsCanonicalRecoveryPriorV1)
+	defer func() {
+		if err := errors.Join(s.closeCurrentMembers(owner), s.closeCurrentDirectories()); err != nil {
+			t.Error(err)
+		}
+		s.active = false
+	}()
+	if err != nil {
+		t.Fatal(err)
+	}
+	aside := *plan.PriorAsideRelative
+	if r, err := owner.DiscardOriginal(req.Context, plan.Member, aside); err == nil || !strings.Contains(err.Error(), "exact current member discard intent not received") || r.Attempted {
+		t.Fatalf("discard without an intent: %+v, %v", r, err)
+	}
+	closing := errors.New("fixture rejected the final closing proof")
+	original := filepath.Join(filepath.Dir(req.CanonicalEntryPath), filepath.FromSlash(aside))
+	f.closing = func() error {
+		i := currentCleanupIndex(s.journal.EntryBundle, "prior", plan.Member)
+		if i < 0 || s.journal.EntryBundle.Cleanup[i].State != "discard_intent" {
+			return nil
+		}
+		if _, err := os.Stat(original); err != nil {
+			t.Fatalf("prior disappeared before the closing proof: %v", err)
+		}
+		return closing
+	}
+	err = s.cleanupCurrentSide(req.Context, owner, true)
+	if !errors.Is(err, closing) || len(s.memberResults) == 0 {
+		t.Fatal("missing closing failure", err)
+	}
+	r := s.memberResults[len(s.memberResults)-1]
+	if r.Member != plan.Member || r.SourceRelative != aside || r.Attempted || r.Applied || r.Readback || r.CloseError != nil || !errors.Is(r.Error, closing) {
+		t.Fatalf("closing failure did not preserve the unattempted discard: %+v", r)
+	}
+	if _, err := os.Stat(original); err != nil {
+		t.Fatal("prior disappeared after the closing failure", err)
+	}
+}
+
+func v2TxnWriteReceipt(t *testing.T, path string, receipt UpgradeReceiptV3) {
+	t.Helper()
+	raw, err := json.Marshal(receipt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := api.WriteStateFileBytesAtomic(path, raw); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func v2TxnCheckSetupAfterUpgrade(t *testing.T, source *binaryadmission.WindowsCanonicalEntrySetV2, opts WindowsProductTxnOpts, xml string) {
+	t.Helper()
+	raw := mustReadFile(t, opts.ReceiptV3Path)
+	decoded, err := DecodeUpgradeReceipt(raw)
+	if err != nil || decoded.V3 == nil || decoded.V3.Mode != WindowsProductPairModeUpgrade {
+		t.Fatal("expected the committed upgrade receipt", err)
+	}
+	// Setup stages a full bundle alongside the committed target.
+	staged, err := source.Stage(t.Context(), opts.CanonicalEntryPath)
+	full := &stagedWindowsCanonicalEntrySetV2{original: staged}
+	if staged != nil {
+		t.Cleanup(func() {
+			if err := full.Close(); err != nil {
+				t.Error(err)
+			}
+		})
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	members, err := staged.Members()
+	if err != nil || len(members) == 0 {
+		t.Fatal("setup did not stage the complete bundle", err)
+	}
+	before := make(map[string]binaryadmission.WindowsCanonicalEntryFileIdentityV2)
+	for _, member := range members {
+		name := filepath.Join(filepath.Dir(opts.CanonicalEntryPath), filepath.FromSlash(member.Member))
+		before[name] = v2TxnFixtureIdentity(t, name)
+	}
+	tasks := &v2TxnFixtureTasks{root: apitest.HardenedTempDir(t), currentXML: xml}
+	reconcile := func(state string, mode WindowsProductPairMode) (bool, error) {
+		return reconcileWindowsCurrentEntryNoop(t.Context(), state, mode, full, tasks)
+	}
+	if same, err := reconcile(opts.StateDir, WindowsProductPairModeCanonicalize); same || err != nil || tasks.exports != 0 {
+		t.Fatal("canonicalize reused an upgrade receipt", err)
+	}
+	other := apitest.HardenedTempDir(t)
+	if same, err := reconcile(other, WindowsProductPairModeSetup); same || err != nil || tasks.exports != 0 {
+		t.Fatal("setup skipped installation without a receipt", err)
+	}
+	path := filepath.Join(other, UpgradeReceiptSchemaV3+".json")
+	if err := api.WriteStateFileBytesAtomic(path, []byte("{")); err != nil {
+		t.Fatal(err)
+	}
+	if same, err := reconcile(other, WindowsProductPairModeSetup); same || err == nil || tasks.exports != 0 {
+		t.Fatal("setup accepted a corrupt receipt", err)
+	}
+	foreign := *decoded.V3
+	foreign.Mode = "unknown"
+	v2TxnWriteReceipt(t, path, foreign)
+	if same, err := reconcile(other, WindowsProductPairModeSetup); same || err == nil || tasks.exports != 0 {
+		t.Fatal("setup accepted an unknown receipt mode", err)
+	}
+	foreign.Mode = WindowsProductPairModeSetup
+	v2TxnWriteReceipt(t, path, foreign)
+	if same, err := reconcile(other, WindowsProductPairModeUpgrade); same || err != nil || tasks.exports != 0 {
+		t.Fatal("upgrade reused a setup receipt", err)
+	}
+	foreign = *decoded.V3
+	foreign.Artifact.Commit = strings.Repeat("1", 40)
+	v2TxnWriteReceipt(t, path, foreign)
+	if same, err := reconcile(other, WindowsProductPairModeSetup); same || err != nil || tasks.exports != 0 {
+		t.Fatal("setup accepted unrelated Product metadata with the same hash", err)
+	}
+	tasks.currentXML = "<Task>changed</Task>"
+	if same, err := reconcile(opts.StateDir, WindowsProductPairModeSetup); same || err == nil || !strings.Contains(err.Error(), "Task runtime differs") || tasks.discards != 0 {
+		t.Error("setup did not reject changed Task runtime", err)
+	}
+	tasks = &v2TxnFixtureTasks{root: apitest.HardenedTempDir(t), currentXML: xml}
+	log := filepath.Join(opts.StateDir, api.SupervisorEventLogFileLeaf)
+	events := readSupervisorEventLogLines(t, log)
+	if same, err := reconcile(opts.StateDir, WindowsProductPairModeSetup); err != nil || !same || tasks.exports != 1 || tasks.rewrites != 0 || tasks.discards != 1 || staged.Disposition().Transferred {
+		t.Fatal("exact setup after upgrade did not reconcile as a no-op", err)
+	}
+	// The private receipt starts without an event. Receiving must publish it once.
+	after := readSupervisorEventLogLines(t, log)
+	event := findSupervisorEventByName(after, "windows-product-committed")
+	if event == nil || len(events) != 0 || len(after) != 1 || event.Body["mode"] != string(decoded.V3.Mode) ||
+		event.Body["transaction_id"] != decoded.V3.TransactionID || event.Body["receipt_sha256"] != v2TxnFixtureDigest(raw) {
+		t.Fatal("setup did not preserve the original upgrade event")
+	}
+	if !bytes.Equal(mustReadFile(t, opts.ReceiptV3Path), raw) || v2TxnFixtureAbsent(filepath.Join(opts.StateDir, WindowsProductRecoveryFileLeafV3)) != nil {
+		t.Fatal("setup replaced the upgrade receipt or left recovery pending")
+	}
+	if err := full.Close(); err != nil {
+		t.Fatal(err)
+	}
+	for name, id := range before {
+		if v2TxnFixtureIdentity(t, name) != id {
+			t.Fatal("setup replaced an installed member", filepath.Base(name))
+		}
+	}
+
+	// Preserve a valid identity while changing the bytes of one installed member.
+	body := mustReadFile(t, opts.IdentityPath)
+	if err := os.WriteFile(opts.IdentityPath, append(body, '\n'), 0600); err != nil {
+		t.Fatal(err)
+	}
+	changed, err := source.Stage(t.Context(), opts.CanonicalEntryPath)
+	changedStage := &stagedWindowsCanonicalEntrySetV2{original: changed}
+	if changed != nil {
+		t.Cleanup(func() {
+			if err := changedStage.Close(); err != nil {
+				t.Error(err)
+			}
+		})
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	if same, err := reconcileWindowsCurrentEntryNoop(t.Context(), opts.StateDir, WindowsProductPairModeSetup, changedStage, tasks); same || err != nil || tasks.exports != 1 {
+		t.Fatal("setup reused an upgrade receipt after a member changed", err)
 	}
 }

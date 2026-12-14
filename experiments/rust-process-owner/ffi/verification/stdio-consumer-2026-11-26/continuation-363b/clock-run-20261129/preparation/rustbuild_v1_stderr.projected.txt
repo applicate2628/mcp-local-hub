@@ -1,0 +1,5 @@
+   Compiling windows-link v0.2.1
+   Compiling windows-sys v0.61.2
+   Compiling mcphub-process-owner-spike v0.0.0 (@C_SCOPE@\source\experiments\rust-process-owner)
+   Compiling mcphub-owner-ffi-spike v0.0.0 (@C_SCOPE@\source\experiments\rust-process-owner\ffi)
+    Finished `release` profile [optimized] target(s) in 2.17s

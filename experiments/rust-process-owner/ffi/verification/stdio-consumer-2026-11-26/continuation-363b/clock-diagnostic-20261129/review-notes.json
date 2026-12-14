@@ -1,0 +1,71 @@
+{
+  "schema": "c-clock-source-review-v1",
+  "status": "READ_ONLY_REVIEW_COMPLETE_POST_GOFMT_LOGIC_UNCHANGED",
+  "date": "2026-11-29",
+  "review_kind": "internal-independent-source-review",
+  "external_D_review_claimed": false,
+  "candidate_reviewed_sha256": "4a3bd69e328a0c534473e2925f67ce5529db137066f1d948aab6cdefdd07a8a9",
+  "files_changed_by_reviewer": false,
+  "confirmed": [
+    "original RPC timer and loop are literal-preserved",
+    "original cancellation/stop/closure/deadline block is literal-preserved",
+    "QPF BOOL and positive frequency validation",
+    "QPC BOOL handling independent of stale lastErr",
+    "unsafe.Pointer only for int64 output directly in uintptrescapes Call",
+    "post-closure read-cost and bounded transition diagnostics",
+    "sequential clock use without t.Parallel"
+  ],
+  "finding": {
+    "id": "QPC-ORDER-01",
+    "description": "Checking each current QPC pair only against first tick could miss rollback relative to the previous pair",
+    "example_ticks": [
+      [
+        100,
+        110
+      ],
+      [
+        120,
+        130
+      ],
+      [
+        115,
+        125
+      ]
+    ],
+    "resolution": "Current before is compared with previous after; current after is compared with current before; raw sample retained and stop reason becomes counter_order_ambiguous_or_reversed",
+    "observed_elapsed_fix": "Reset to null before validating each sample; no previous elapsed presented as final on failure/reversal",
+    "status": "FIXED_AND_REREAD"
+  },
+  "remaining_boundaries": [
+    "additional post-RPC probes delay cancellation and affect case timing",
+    "old receipt alone does not qualify new diagnostic; exact additional marker and field binding required",
+    "counter_order_ambiguous_or_reversed is invalid clock qualification even with exit code zero",
+    "Go-Rust-Rust-Go is imposed by frozen external controller, not by this test file",
+    "independent QPC interval encloses timer overhead; no subtraction or historical-cause claim"
+  ],
+  "compile_or_functional_execution": false,
+  "candidate_reviewed_bytes": 20103,
+  "format": {
+    "status": "PASS_CLOSED",
+    "original_receipt_sha256": "b7779fcee6ed3fa123dc79c1794796fb21b97b0ae12cddb0325e72acebd91894",
+    "original_receipt_bytes": 37466,
+    "commands": 4,
+    "streams": 8,
+    "reference": "format-reference.json",
+    "native_format_only": true,
+    "C_source_qualification": false
+  },
+  "pre_format_candidate_history": {
+    "status": "HISTORY_ONLY_SUPERSEDED_BY_GOFMT",
+    "bytes": 20118,
+    "sha256": "aff9f83b296eb6e6762f73c3640efe89e59917d12624d3a2a3ce69a140085da6"
+  },
+  "post_format_review": {
+    "performed": true,
+    "scope": "Read-only comparison of exact gofmt postimage and unchanged corrected QPC-order guard",
+    "only_alignment_spacing_in_new_fields": true,
+    "names_types_json_tags_expressions_and_execution_order_unchanged": true,
+    "prior_review_conclusions_remain_applicable": true,
+    "additional_findings": []
+  }
+}

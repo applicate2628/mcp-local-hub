@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"errors"
 	"os"
 
 	"github.com/spf13/cobra"
@@ -69,6 +70,18 @@ type windowsCanonicalEntryCommandInput struct {
 	bindingErr error
 }
 
+// Legacy test/embedding constructors omit the optional input. Production root
+// composition supplies exactly one immutable linker binding.
+func singleWindowsCanonicalEntryInput(inputs []windowsCanonicalEntryCommandInput) (windowsCanonicalEntryCommandInput, error) {
+	if len(inputs) == 0 {
+		return windowsCanonicalEntryCommandInput{}, nil
+	}
+	if len(inputs) != 1 {
+		return windowsCanonicalEntryCommandInput{}, errors.New("one Windows canonical entry command input is required")
+	}
+	return inputs[0], nil
+}
+
 func newRootCmdWithWindowsCanonicalEntryInput(input windowsCanonicalEntryCommandInput) *cobra.Command {
 	version, _, _ := buildinfo.Get()
 	root := &cobra.Command{
@@ -127,7 +140,7 @@ Run "mcphub" with no arguments to start the hub and open the GUI.` + windowsCons
 		newRestartCmd(),
 		newStopCmd(),
 		newLogsCmd(),
-		newSuperviseCmd(),
+		newSuperviseCmd(input),
 	)
 	addGrouped(root, groupSecrets,
 		newSecretsCmd(),

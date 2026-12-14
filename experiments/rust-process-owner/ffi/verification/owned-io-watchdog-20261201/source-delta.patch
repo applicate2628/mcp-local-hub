@@ -1,0 +1,83 @@
+--- a/experiments/rust-process-owner/ffi/go/io_lifecycle_windows_test.go
++++ b/experiments/rust-process-owner/ffi/go/io_lifecycle_windows_test.go
+@@ -22 +22 @@
+-	done   chan ioOutcome
++	owner  pipeEOFReader
+@@ -24,5 +24,5 @@
+-	joined bool
+-}
+-
+-// Only test-owned file endpoints are interrupted here. This helper is not a
+-// new library pipe/pump abstraction and never closes an arbitrary caller stream.
++}
++
++// Only test-owned file endpoints are interrupted here. Reuse the EOF helper's
++// original reader/closer custody and strict receipt deadlines; an expected I/O
++// error belongs to the caller's result, not to endpoint cleanup.
+@@ -31,2 +31 @@
+-	job := &joinedIO{done: make(chan ioOutcome, 1)}
+-	go func() { job.done <- work() }()
++	job := &joinedIO{owner: pipeEOFReader{closeFile: file.Close}}
+@@ -34,7 +33,3 @@
+-		if !job.joined {
+-			_ = file.Close()
+-			select {
+-			case job.result = <-job.done:
+-				job.joined = true
+-			case <-time.After(3 * time.Second):
+-				t.Error("owned test I/O failed to join after explicit endpoint close")
++		if !job.owner.readReceived || job.owner.closeDone != nil {
++			if err := job.owner.closeAndReceive(3 * time.Second); err != nil {
++				t.Errorf("owned test I/O cleanup: %v", err)
+@@ -42,0 +38,4 @@
++	})
++	job.owner.start(func() error {
++		job.result = work()
++		return nil
+@@ -48,7 +47,7 @@
+-	if !j.joined {
+-		select {
+-		case j.result = <-j.done:
+-			j.joined = true
+-		case <-time.After(3 * time.Second):
+-			t.Fatal("I/O did not settle before watchdog")
+-		}
++	if !j.owner.readReceived {
++		if err := j.owner.await(3*time.Second, 3*time.Second); err != nil {
++			t.Fatalf("owned test I/O: %v", err)
++		}
++	}
++	if j.owner.timedOut || j.owner.cleanupTimedOut {
++		t.Fatal("owned test I/O previously exceeded its receipt deadline")
+@@ -57,0 +57,7 @@
++func (j *joinedIO) closeAndAwait(t *testing.T) ioOutcome {
++	t.Helper()
++	if err := j.owner.closeAndReceive(3 * time.Second); err != nil {
++		t.Fatalf("owned test I/O interruption: %v", err)
++	}
++	return j.await(t)
++}
+@@ -59,0 +66,3 @@
++	if j.owner.readReceived {
++		t.Fatalf("expected live I/O, already got %+v", j.result)
++	}
+@@ -61,2 +70,2 @@
+-	case j.result = <-j.done:
+-		j.joined = true
++	case j.owner.readErr = <-j.owner.readDone:
++		j.owner.readReceived = true
+@@ -149,4 +158,3 @@
+-	if e = w.Close(); e != nil {
+-		t.Fatal(e)
+-	} // only the actual endpoint owner requests interruption
+-	got := job.await(t)
++	// Only the actual endpoint owner requests interruption. Its close and the
++	// original Write must both be received within the cleanup deadline.
++	got := job.closeAndAwait(t)
+@@ -313,4 +321,2 @@
+-	if e = r.Close(); e != nil {
+-		t.Fatal(e)
+-	} // actual endpoint owner, not FinishContext
+-	got := reader.await(t)
++	// Actual endpoint owner, not FinishContext; receive the original close/read.
++	got := reader.closeAndAwait(t)

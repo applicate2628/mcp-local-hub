@@ -28,6 +28,7 @@ type StateReadPolicyObservation struct {
 	view            StateReadPolicySnapshotV1
 	bootstrap       *StateFileReadObservation
 	resolution      *StateDirResolutionObservation
+	integration     *IntegrationStateNamespaceObservation
 	stateDir        string
 	deadline        time.Time
 	deadlineDefined bool
@@ -65,7 +66,7 @@ func (p *StateReadPolicyObservation) Validate(ctx context.Context, effectiveEnvI
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if err := p.resolution.Validate(ctx, p.stateDir); err != nil {
+	if err := p.validateNamespace(ctx); err != nil {
 		return err
 	}
 	if p.deadlineDefined {
@@ -75,6 +76,16 @@ func (p *StateReadPolicyObservation) Validate(ctx context.Context, effectiveEnvI
 		}
 	}
 	return nil
+}
+
+func (p *StateReadPolicyObservation) validateNamespace(ctx context.Context) error {
+	if p.integration != nil {
+		if p.resolution != nil || p.stateDir != p.integration.root {
+			return errors.New("INTEGRATION_STATE_POLICY_NAMESPACE_MISMATCH")
+		}
+		return p.integration.Validate(ctx)
+	}
+	return p.resolution.Validate(ctx, p.stateDir)
 }
 
 // This is the same policy owner and same ENV-only/no-audit bootstrap core.
@@ -93,15 +104,31 @@ func ResolveStateReadPolicyObserved(ctx context.Context) (policy *StateReadPolic
 		policy.view.FirstCause = &StateFileReadFailureV1{Code: "POLICY_CONTEXT_FAILED", Stage: "input", Slot: ""}
 		return policy, err
 	}
-	stateDir, resolution, err := ResolveDaemonStateDirObserved(ctx)
+	// Only the owning integration API can attach this private context source.
+	// The public Known Folder resolver remains unchanged and is never forged.
+	integration, err := integrationStateNamespaceFromContext(ctx)
+	var stateDir string
+	var resolution *StateDirResolutionObservation
+	if err == nil {
+		if integration != nil {
+			stateDir, err = integration.StateDir(ctx)
+		} else {
+			stateDir, resolution, err = ResolveDaemonStateDirObserved(ctx)
+		}
+	}
 	policy.resolution = resolution
+	policy.integration = integration
 	policy.stateDir = stateDir
 	if err != nil {
 		policy.view.FirstCause = &StateFileReadFailureV1{Code: "POLICY_NAMESPACE_UNAVAILABLE", Stage: "resolve", Slot: ""}
 		return policy, err
 	}
-	if err := resolution.Validate(ctx, stateDir); err != nil {
-		policy.view.FirstCause = &StateFileReadFailureV1{Code: "POLICY_NAMESPACE_CLOSURE_UNKNOWN", Stage: "resolve", Slot: "known-folder"}
+	if err := policy.validateNamespace(ctx); err != nil {
+		slot := "known-folder"
+		if integration != nil {
+			slot = "private-integration"
+		}
+		policy.view.FirstCause = &StateFileReadFailureV1{Code: "POLICY_NAMESPACE_CLOSURE_UNKNOWN", Stage: "resolve", Slot: slot}
 		return policy, err
 	}
 	path := joinStateFilePath(stateDir, supervisorIntentFileLeaf)

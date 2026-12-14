@@ -1287,9 +1287,26 @@ func TestExecuteBlockingPostCommitAuditCannotPreemptRespawn(t *testing.T) {
 		t.Fatalf("hold audit flock: %v", err)
 	}
 	locked := true
+	done := make(chan struct{})
+	var executeErr error
+	returned := false
+	observed := false
 	defer func() {
 		if locked {
-			_ = auditLock.Unlock()
+			if err := auditLock.Unlock(); err != nil {
+				t.Errorf("release audit flock during cleanup: %v", err)
+			}
+		}
+		// Release the original flock before joining this Execute call, even
+		// after Fatal. The package deadline bounds a genuinely stuck owner;
+		// TempDir cleanup must not run while that owner can still write.
+		<-done
+		if !observed {
+			if !returned {
+				t.Error("recovery exited without an execution result during cleanup")
+			} else if executeErr != nil {
+				t.Errorf("recovery completion during cleanup: %v", executeErr)
+			}
 		}
 	}()
 
@@ -1308,10 +1325,10 @@ func TestExecuteBlockingPostCommitAuditCannotPreemptRespawn(t *testing.T) {
 		close(respawnDispatched)
 		return api.RespawnResult{Success: true}, nil
 	}
-	done := make(chan error, 1)
 	go func() {
-		_, executeErr := ExecuteWithDependencies(context.Background(), d.TaskName, Options{Confirmed: true}, deps)
-		done <- executeErr
+		defer close(done)
+		_, executeErr = ExecuteWithDependencies(context.Background(), d.TaskName, Options{Confirmed: true}, deps)
+		returned = true
 	}()
 
 	select {
@@ -1320,7 +1337,11 @@ func TestExecuteBlockingPostCommitAuditCannotPreemptRespawn(t *testing.T) {
 		t.Fatal("respawn was not dispatched while the post-commit audit flock was held")
 	}
 	select {
-	case executeErr := <-done:
+	case <-done:
+		observed = true
+		if !returned {
+			t.Fatal("recovery exited without an execution result")
+		}
 		if executeErr != nil {
 			t.Fatalf("ExecuteWithDependencies: %v", executeErr)
 		}
@@ -1453,58 +1474,70 @@ func recoveryStallAuditWrite(t *testing.T, stateDir string) (release func()) {
 // acknowledges the durable carrier and returns while the original write
 // remains stalled. A blocking wait or a second blocking emit fails the bound.
 func TestExecuteDoesNotHangWhenAuditWorkerNeverSettles(t *testing.T) {
-	d := recoveryDescriptor()
-	const ownerPID = 44000
-	calls := &recoveryCallLog{}
-	deps := recoveryDependencies(t, calls, d)
-	deps.AuditEmitTimeout = 60 * time.Millisecond
-	probeCount := 0
-	deps.PortOwner = func(context.Context, int) (int, bool, error) {
-		probeCount++
-		if probeCount <= 2 {
-			return ownerPID, true, nil
+	// Match the neighboring test: logical deadlines, with owned writer settlement.
+	synctest.Test(t, func(t *testing.T) {
+		d := recoveryDescriptor()
+		const ownerPID = 44000
+		calls := &recoveryCallLog{}
+		deps := recoveryDependencies(t, calls, d)
+		deps.AuditEmitTimeout = 60 * time.Millisecond
+		probeCount := 0
+		deps.PortOwner = func(context.Context, int) (int, bool, error) {
+			probeCount++
+			if probeCount <= 2 {
+				return ownerPID, true, nil
+			}
+			return 0, false, nil
 		}
-		return 0, false, nil
-	}
 
-	stateDir, err := deps.StateDir()
-	if err != nil {
-		t.Fatalf("state dir: %v", err)
-	}
-	// Deliberately never released within this test: recovery must still
-	// return, proving the fold removed the unbounded second wait/write.
-	recoveryStallAuditWrite(t, stateDir)
-
-	respawnDispatched := make(chan struct{})
-	deps.Respawn = func(_ context.Context, task string, force bool) (api.RespawnResult, error) {
-		calls.order = append(calls.order, "respawn")
-		calls.respawn = append(calls.respawn, respawnCall{task: task, force: force})
-		close(respawnDispatched)
-		return api.RespawnResult{Success: true}, nil
-	}
-
-	done := make(chan error, 1)
-	go func() {
-		_, executeErr := ExecuteWithDependencies(context.Background(), d.TaskName, Options{Confirmed: true}, deps)
-		done <- executeErr
-	}()
-
-	select {
-	case <-respawnDispatched:
-	case <-time.After(time.Second):
-		t.Fatal("respawn was not dispatched while the audit write was stalled")
-	}
-	select {
-	case executeErr := <-done:
-		if executeErr != nil {
-			t.Fatalf("ExecuteWithDependencies: %v", executeErr)
+		stateDir, err := deps.StateDir()
+		if err != nil {
+			t.Fatalf("state dir: %v", err)
 		}
-	case <-time.After(4 * time.Second):
-		t.Fatal("recovery did not return even though the stalled audit write was never released -- the fallback is hung")
-	}
-	if got := recoveryPendingCarrierCount(t, stateDir); got != 1 {
-		t.Fatalf("pending committed-audit carriers=%d want=1 before recovery returns", got)
-	}
+		// Keep the write stalled until the recovery and carrier assertions finish.
+		// Then settle our writer before restoring the write hook or removing stateDir,
+		// including when an assertion calls Fatal.
+		release := recoveryStallAuditWrite(t, stateDir)
+		defer func() {
+			release()
+			synctest.Wait()
+			logPath := filepath.Join(stateDir, api.SupervisorEventLogFileLeaf)
+			if got := api.SupervisorEventLockStateForPath(logPath); got != api.SupervisorEventLockReleased {
+				t.Errorf("audit lock after fixture settlement=%q want=%q", got, api.SupervisorEventLockReleased)
+			}
+		}()
+
+		respawnDispatched := make(chan struct{})
+		deps.Respawn = func(_ context.Context, task string, force bool) (api.RespawnResult, error) {
+			calls.order = append(calls.order, "respawn")
+			calls.respawn = append(calls.respawn, respawnCall{task: task, force: force})
+			close(respawnDispatched)
+			return api.RespawnResult{Success: true}, nil
+		}
+
+		done := make(chan error, 1)
+		go func() {
+			_, executeErr := ExecuteWithDependencies(context.Background(), d.TaskName, Options{Confirmed: true}, deps)
+			done <- executeErr
+		}()
+
+		select {
+		case <-respawnDispatched:
+		case <-time.After(time.Second):
+			t.Fatal("respawn was not dispatched while the audit write was stalled")
+		}
+		select {
+		case executeErr := <-done:
+			if executeErr != nil {
+				t.Fatalf("ExecuteWithDependencies: %v", executeErr)
+			}
+		case <-time.After(4 * time.Second):
+			t.Fatal("recovery did not return even though the stalled audit write was never released -- the fallback is hung")
+		}
+		if got := recoveryPendingCarrierCount(t, stateDir); got != 1 {
+			t.Fatalf("pending committed-audit carriers=%d want=1 before recovery returns", got)
+		}
+	})
 }
 
 // TestExecuteLateAuditWorkerSettlingAfterReturnProducesExactlyOneRow proves a
@@ -1649,6 +1682,7 @@ func TestExecutePendingCommittedAuditSurvivesProcessExitAndReplaysOnce(t *testin
 
 	stateDir := t.TempDir()
 	cmd := exec.Command(os.Args[0], "-test.run=^TestExecutePendingCommittedAuditSurvivesProcessExitAndReplaysOnce$")
+	process.NoConsole(cmd)
 	cmd.Env = append(os.Environ(),
 		helperFlag+"=1",
 		helperStateDir+"="+stateDir,

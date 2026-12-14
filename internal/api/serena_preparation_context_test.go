@@ -12,6 +12,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"mcp-local-hub/internal/config"
 	"mcp-local-hub/internal/process"
@@ -427,5 +428,176 @@ func TestSerenaOriginalInputCommandOutcomes(t *testing.T) {
 	original := errors.New("late close cause")
 	if e = validateSerenaUVProbe(v, r.OperationID, p, original); !errors.Is(e, original) {
 		t.Fatal("late error suppressed", e)
+	}
+}
+
+func TestSerenaPreparationRuntimeOnlyPythonEnvironment(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), DefaultSerenaPreparationPolicy().WorkLimit)
+	defer cancel()
+	bootstrap := map[string]string{}
+	for _, key := range SerenaBuildBootstrapDeclarationKeys() {
+		value, ok := os.LookupEnv(key)
+		if !ok || value == "" {
+			t.Fatal("required bootstrap input unavailable", key)
+		}
+		bootstrap[key] = value
+	}
+	bootstrap["PATH"] = filepath.Dir(bootstrap["COMSPEC"])
+	manifest := &config.ServerManifest{
+		Name:     SerenaServerName,
+		BaseArgs: []string{"--from", "git+https://github.com/oraios/serena@5e4f5cd173c7ff3eed37ee3f1de6c266b937c5dc", "serena"},
+		Env:      map[string]string{"PYTHONUNBUFFERED": "1"},
+	}
+	resolver := secrets.NewResolver(nil, nil)
+	baselineSource, err := NewSerenaPreparationEnvironmentSource(ctx, manifest, resolver, nil, nil, bootstrap)
+	if err != nil {
+		t.Fatal(err)
+	}
+	baseline, baselineExecution, err := BuildSerenaBuildEnvironmentProjection(ctx, baselineSource, DefaultSerenaPreparationPolicy())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range baseline.Entries {
+		if strings.EqualFold(entry.Key, "PYTHONUNBUFFERED") {
+			t.Fatalf("runtime-only %q appeared in the build projection", entry.Key)
+		}
+	}
+	for _, assignment := range baselineExecution.values {
+		key, _, _ := strings.Cut(assignment, "=")
+		if strings.EqualFold(key, "PYTHONUNBUFFERED") {
+			t.Fatalf("runtime-only %q appeared in the build execution environment", key)
+		}
+	}
+	for _, key := range []string{"PYTHONUNBUFFERED", "pythonunbuffered"} {
+		declarations := map[string]string{key: "1"}
+		source, err := NewSerenaPreparationEnvironmentSource(ctx, manifest, resolver, declarations, nil, bootstrap)
+		if err != nil {
+			t.Fatal(key, err)
+		}
+		projection, execution, err := BuildSerenaBuildEnvironmentProjection(ctx, source, DefaultSerenaPreparationPolicy())
+		if err != nil || !reflect.DeepEqual(projection, baseline) || !reflect.DeepEqual(execution.values, baselineExecution.values) {
+			t.Fatal("runtime-only declaration changed package identity or build environment", key, err)
+		}
+		if manifest.Env["PYTHONUNBUFFERED"] != "1" || declarations[key] != "1" {
+			t.Fatal("runtime declaration was removed or rewritten")
+		}
+	}
+	for _, key := range []string{"PYTHONHOME", "PYTHONPATH", "PYTHONUNKNOWN", "UV_UNKNOWN", "PIP_UNKNOWN", "GIT_UNKNOWN"} {
+		source, err := NewSerenaPreparationEnvironmentSource(ctx, manifest, resolver, map[string]string{key: "1"}, nil, bootstrap)
+		if err == nil {
+			_, _, err = BuildSerenaBuildEnvironmentProjection(ctx, source, DefaultSerenaPreparationPolicy())
+		}
+		if err == nil {
+			t.Fatal("unrelated build/import declaration was relaxed", key)
+		}
+	}
+}
+
+func TestSerenaPreparationTreeOriginalWorkAndCleanupBounds(t *testing.T) {
+	qualification, cancelQualification := context.WithTimeout(context.Background(), DefaultSerenaPreparationPolicy().WorkLimit)
+	defer cancelQualification()
+	executable, _, err := qualifyPreparedSerenaFile(qualification, os.Getenv("COMSPEC"), 64<<20)
+	if err != nil {
+		t.Fatal("original inert command fixture", err)
+	}
+	policySHA, err := DefaultSerenaPreparationPolicy().IdentitySHA256()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, mode := range []string{"cancel", "deadline"} {
+		t.Run(mode, func(t *testing.T) {
+			namespace := hardenedTempDir(t)
+			t.Cleanup(SetDaemonStateRootForTest(namespace))
+			work, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			workDeadline, _ := work.Deadline()
+			cleanupDeadline := workDeadline.Add(10 * time.Second)
+			request := SerenaOwnedTreeRequest{Namespace: namespace, PackageIdentitySHA256: strings.Repeat("a", 64), OperationID: "tree-" + mode, GenerationID: "generation", Kind: "attempt", Limits: DefaultSerenaTreeLimits()}
+			tree, err := acquireSerenaPreparationTree(work, cleanupDeadline, request)
+			if tree != nil {
+				t.Cleanup(func() {
+					closed, err := tree.Close()
+					if err != nil || !closed.Attempted || !closed.Closed {
+						t.Error("original tree handles did not close", err)
+					}
+				})
+			}
+			if err != nil || tree == nil {
+				t.Fatal("real tree acquisition", err)
+			}
+			root, err := tree.WorkingDirectory(work)
+			if err != nil {
+				t.Fatal(err)
+			}
+			// Original contained command evidence owns this attempt's cleanup.
+			// No fake native closure or package-publication authority is issued.
+			command, err := runPreparedSerenaInvocation(work, preparedSerenaInvocation{
+				OperationID: request.OperationID, Executable: executable, Args: []string{"/d", "/c", "exit", "0"},
+				Environment: os.Environ(), WorkingDir: root, PolicySHA256: policySHA,
+				CleanupLimit: 10 * time.Second, AbsoluteCleanupDeadline: cleanupDeadline,
+				StdoutLimit: 1 << 20, StderrLimit: 1 << 20,
+			})
+			if err != nil || !command.Closure.complete(request.OperationID) || !command.Closure.RootExitKnown || command.Closure.RootExitCode != 0 {
+				t.Fatal("original command is not closed successfully", err)
+			}
+			renewed, cancelRenewed := context.WithDeadline(context.Background(), cleanupDeadline.Add(time.Second))
+			_, renewalErr := tree.Inventory(renewed)
+			cancelRenewed()
+			if renewalErr == nil || !strings.Contains(renewalErr.Error(), "policy receiving deadline renewed") {
+				t.Fatal("receiving extended the original cleanup deadline", renewalErr)
+			}
+			if mode == "cancel" {
+				cancel()
+				if !errors.Is(work.Err(), context.Canceled) {
+					t.Fatal("original work cancellation was not observed", work.Err())
+				}
+			} else {
+				<-work.Done()
+				if !errors.Is(work.Err(), context.DeadlineExceeded) {
+					t.Fatal("original work deadline was not observed", work.Err())
+				}
+			}
+			cleanup, cancelCleanup := context.WithDeadline(context.WithoutCancel(work), cleanupDeadline)
+			defer cancelCleanup()
+			if _, err := tree.Inventory(cleanup); err != nil {
+				t.Fatal("original observations did not survive within their cleanup window", err)
+			}
+			receipt, err := tree.RemoveOwned(cleanup, true, command.Closure)
+			if err != nil || !receipt.Complete() {
+				t.Fatal("original tree cleanup is incomplete", err)
+			}
+			if _, err := os.Lstat(root); !errors.Is(err, os.ErrNotExist) {
+				t.Fatal("owned attempt remains after completed cleanup", err)
+			}
+		})
+	}
+	for _, mode := range []string{"canceled-before-acquire", "expired-before-acquire"} {
+		t.Run(mode, func(t *testing.T) {
+			namespace := hardenedTempDir(t)
+			t.Cleanup(SetDaemonStateRootForTest(namespace))
+			workDeadline := time.Now().Add(time.Minute)
+			want := context.Canceled
+			if mode == "expired-before-acquire" {
+				workDeadline = time.Now().Add(-time.Second)
+				want = context.DeadlineExceeded
+			}
+			work, cancel := context.WithDeadline(context.Background(), workDeadline)
+			if mode == "canceled-before-acquire" {
+				cancel()
+			}
+			defer cancel()
+			request := SerenaOwnedTreeRequest{Namespace: namespace, PackageIdentitySHA256: strings.Repeat("b", 64), OperationID: mode, GenerationID: "generation", Kind: "attempt", Limits: DefaultSerenaTreeLimits()}
+			tree, err := acquireSerenaPreparationTree(work, workDeadline.Add(time.Minute), request)
+			if tree != nil {
+				_, _ = tree.Close()
+				t.Fatal("canceled work returned a tree capability")
+			}
+			if !errors.Is(err, want) {
+				t.Fatal("original work cause was lost", err)
+			}
+			if _, err := os.Lstat(filepath.Join(namespace, request.PackageIdentitySHA256)); !errors.Is(err, os.ErrNotExist) {
+				t.Fatal("canceled acquisition created a package namespace", err)
+			}
+		})
 	}
 }

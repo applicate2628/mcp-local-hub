@@ -85,11 +85,31 @@ func (c *posixContainedChild) waitCommand() containedWaitResult {
 	if c.cmd.ProcessState == nil {
 		return containedWaitResult{err: err}
 	}
+	state := c.cmd.ProcessState
 	return containedWaitResult{
-		exitCode: c.cmd.ProcessState.ExitCode(),
-		exited:   c.cmd.ProcessState.Exited(),
-		err:      err,
+		exitCode:  state.ExitCode(),
+		exited:    state.Exited(),
+		err:       err,
+		posixReap: c.creatorReapEvidence(state, state.Pid(), state.Sys(), err),
 	}
+}
+
+// ProcessState.Exited reports a numerical exit only. A signal also finishes
+// the original Cmd.Wait, but neither STOP/CONT nor a separate wait error does.
+func (c *posixContainedChild) creatorReapEvidence(state *os.ProcessState, pid int, rawStatus any, waitErr error) *creatorReapEvidence {
+	status, ok := rawStatus.(syscall.WaitStatus)
+	if !ok || state == nil || c == nil || c.cmd == nil || c.cmd.Process == nil ||
+		c.cmd.ProcessState != state || c.pid <= 0 || pid != c.pid || c.cmd.Process.Pid != c.pid || (!status.Exited() && !status.Signaled()) {
+		return nil
+	}
+	if status.Exited() && status.ExitStatus() == 0 {
+		if waitErr != nil {
+			return nil
+		}
+	} else if cause, ok := waitErr.(*exec.ExitError); !ok || cause == nil || cause.ProcessState != state {
+		return nil
+	}
+	return &creatorReapEvidence{owner: c, waitErr: waitErr}
 }
 
 func (c *posixContainedChild) terminate(timeoutMs uint32) error {

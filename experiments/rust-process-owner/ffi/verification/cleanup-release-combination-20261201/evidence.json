@@ -1,0 +1,559 @@
+{
+  "schema": "cleanup-release-combination-scoped-evidence-v1",
+  "status": "C_COMBINATION_SCOPED_PASS",
+  "published_head": "cfd43402251b5840a0271ac7b67fb2cc037b8972",
+  "ordinary_source_modified": false,
+  "qualification_only_afterimages": [
+    {
+      "path": "ffi/src/lib.rs",
+      "published_before": {
+        "bytes": 20639,
+        "sha256": "a3526d3c00ff66a2501fa6355a4556e4f527c74d71b011b12762d349c370fc9b"
+      },
+      "qualification_after": {
+        "bytes": 21802,
+        "sha256": "2c592f3c4acae21b4770b0ede8951a7afea3444b3ead5f85775b796dd26e97d2"
+      }
+    },
+    {
+      "path": "src/windows.rs",
+      "published_before": {
+        "bytes": 31041,
+        "sha256": "527a626d4cb641d8fbce812759a58dca53b535b515d4dc70c5d8c728022e5f15"
+      },
+      "qualification_after": {
+        "bytes": 31569,
+        "sha256": "060659f73dd77a1092974db6170dd214de58d70c92deb5b15d6791391188d49e"
+      }
+    },
+    {
+      "path": "ffi/go/cleanup_release_metadata_windows_test.go",
+      "published_before": null,
+      "qualification_after": {
+        "bytes": 6196,
+        "sha256": "069cea2ef2cfcb8cb4cbe5f0bbb4969a215aa32f7d69ac8ab43f6406b08d6e65"
+      }
+    }
+  ],
+  "qualification_dll": {
+    "bytes": 160256,
+    "sha256": "2454f89499af0423de47351b5a3ca2b0471c353e4de3b19ea661b84f767a3b79"
+  },
+  "ordinary_dll_preserved": {
+    "bytes": 160256,
+    "sha256": "94728e98bb303298c6fe476f6e2ceed34236660db0f9c4ab9f91a40a007f6e5b"
+  },
+  "original_child": {
+    "bytes": 271872,
+    "sha256": "ddd93967bc69580807b4aa3c9037c7b5cd18cc33e66f49c2037145006eda48fe"
+  },
+  "source_bindings_sha256": "306fd4b40d5a05211dc898388e42e410733ab6210634b3a878449349d5b3fca4",
+  "root_build_acceptance_sha256": "8ea444c4a9b578bfc1c37023555abbc5977bf5672167966d171cbeb6601cfb14",
+  "source_freeze_sha256": "9b7591f57813803448af71c79dba3400399423f98a3828116f443fa98a505ba5",
+  "source_files": 46,
+  "vendor_files": 267,
+  "vendor_before_after_sha256": "00fa680e46a36974ab9c1dbc5342f67baed6c60792c56742ee2d05c99f893215",
+  "runtime_bindings_sha256": "fdfe97f5b7c638c7b8763cd0e96c92db94cd9f1daae26444f3ad0c323bf6049c",
+  "runtime_input_map_sha256": "611adbed08eafc03fdfaa92fc9e2fbc9d926f3fd72b5d2b636001c2a613a5987",
+  "native_controls_projection": {
+    "build": {
+      "receipt": {
+        "bytes": 115463,
+        "sha256": "f90b169fbb626a2e0a9dc8e340e243daa4182405dd854d352118a8fb8008f663"
+      },
+      "root_receiving": {
+        "bytes": 243,
+        "sha256": "68726bfe9549c0a93aada5a4d1a2c376ca9915db324db4e34cc99c117c13aa00"
+      },
+      "config_sha256": "9fbbaa91588e3aa790e923698b16a19963f65d4a6f3eff48c01b32a301115bb6",
+      "controller": {
+        "controller_exit_code": 0,
+        "original_controller_reaped": true,
+        "controller_capture_handles_closed": true,
+        "seconds": 19.045569999987492,
+        "receipt_sha256": "f90b169fbb626a2e0a9dc8e340e243daa4182405dd854d352118a8fb8008f663"
+      },
+      "commands": [
+        {
+          "name": "head",
+          "original_pid": 111528,
+          "exit_code": 0,
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "lifecycle_state": "CLOSED",
+          "readers_joined": true,
+          "streams": {
+            "stdout": {
+              "sha256": "ef7bb94a889c58e224e0f530d07f9509d40a82b138c27d56a2f17fec6cc07d8c",
+              "bytes": 41,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true
+            },
+            "stderr": {
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "bytes": 0,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true
+            }
+          }
+        },
+        {
+          "name": "materialize-combination",
+          "original_pid": 121988,
+          "exit_code": 0,
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "lifecycle_state": "CLOSED",
+          "readers_joined": true,
+          "streams": {
+            "stdout": {
+              "sha256": "db54b44fbb3eb7f3c59ba087c9fd91ec9fe243aad6cfe4bdaa30632a4f0a4122",
+              "bytes": 5049,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true
+            },
+            "stderr": {
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "bytes": 0,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true
+            }
+          }
+        },
+        {
+          "name": "format-new-go-fixture",
+          "original_pid": 122404,
+          "exit_code": 0,
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "lifecycle_state": "CLOSED",
+          "readers_joined": true,
+          "streams": {
+            "stdout": {
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "bytes": 0,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true
+            },
+            "stderr": {
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "bytes": 0,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true
+            }
+          }
+        },
+        {
+          "name": "freeze-combination-source",
+          "original_pid": 122680,
+          "exit_code": 0,
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "lifecycle_state": "CLOSED",
+          "readers_joined": true,
+          "streams": {
+            "stdout": {
+              "sha256": "61e2b1c923044f31a47bde654c0155b6d7ab0f1ad901f207ba582002540d960d",
+              "bytes": 5049,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true
+            },
+            "stderr": {
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "bytes": 0,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true
+            }
+          }
+        },
+        {
+          "name": "build-combination-dll",
+          "original_pid": 122372,
+          "exit_code": 0,
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "lifecycle_state": "CLOSED",
+          "readers_joined": true,
+          "streams": {
+            "stdout": {
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "bytes": 0,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true
+            },
+            "stderr": {
+              "sha256": "117d78d8d0082a99b3d4cf6c4bde04035909ca2964e3412c8d6195c30ca7f008",
+              "bytes": 430,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true
+            }
+          }
+        },
+        {
+          "name": "bind-combination-dll",
+          "original_pid": 116300,
+          "exit_code": 0,
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "lifecycle_state": "CLOSED",
+          "readers_joined": true,
+          "streams": {
+            "stdout": {
+              "sha256": "9e9b27ad6b268079de78459f38a9901263490d0f7a23e98f966e75a348efea54",
+              "bytes": 1290,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true
+            },
+            "stderr": {
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "bytes": 0,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true
+            }
+          }
+        }
+      ],
+      "input_maps": 5,
+      "pins_per_map": 73
+    },
+    "runtime": {
+      "receipt": {
+        "bytes": 110002,
+        "sha256": "04b46fb08a2aab49a11cad18bb7b42dcbc7bd046df9e3b297a74b644db201ca8"
+      },
+      "root_receiving": {
+        "bytes": 241,
+        "sha256": "1f5aa0507fb6037044508ace0872a0067b32198c106eff70acc5fbbcb0d66f96"
+      },
+      "config_sha256": "2333e659349e259802b068137501c9a9d301947c3aacfa35ed51d0ea34b9d989",
+      "controller": {
+        "controller_exit_code": 0,
+        "original_controller_reaped": true,
+        "controller_capture_handles_closed": true,
+        "seconds": 96.4200936999996,
+        "receipt_sha256": "04b46fb08a2aab49a11cad18bb7b42dcbc7bd046df9e3b297a74b644db201ca8"
+      },
+      "commands": [
+        {
+          "name": "head",
+          "original_pid": 68336,
+          "exit_code": 0,
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "lifecycle_state": "CLOSED",
+          "readers_joined": true,
+          "streams": {
+            "stdout": {
+              "sha256": "ef7bb94a889c58e224e0f530d07f9509d40a82b138c27d56a2f17fec6cc07d8c",
+              "bytes": 41,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true
+            },
+            "stderr": {
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "bytes": 0,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true
+            }
+          }
+        },
+        {
+          "name": "admit-combination-runtime",
+          "original_pid": 59172,
+          "exit_code": 0,
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "lifecycle_state": "CLOSED",
+          "readers_joined": true,
+          "streams": {
+            "stdout": {
+              "sha256": "0c3fc6d864278fd3c19c3f2fa059451ca57e7556014341382a8c27aa85cf839f",
+              "bytes": 5067,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true
+            },
+            "stderr": {
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "bytes": 0,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true
+            }
+          }
+        },
+        {
+          "name": "cleanup-release-metadata-cases",
+          "original_pid": 71308,
+          "exit_code": 0,
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "lifecycle_state": "CLOSED",
+          "readers_joined": true,
+          "streams": {
+            "stdout": {
+              "sha256": "4d933e495aab48b3a67821d93b8159688321d3822713c9ca1d655aea318ea5e9",
+              "bytes": 8814,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true
+            },
+            "stderr": {
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "bytes": 0,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true
+            }
+          }
+        },
+        {
+          "name": "readback-combination-runtime",
+          "original_pid": 74816,
+          "exit_code": 0,
+          "native": {
+            "direct_exit_code": 0,
+            "direct_reaped": true,
+            "active_zero": true,
+            "job_terminated": false,
+            "handles_closed": true,
+            "issues": []
+          },
+          "lifecycle_state": "CLOSED",
+          "readers_joined": true,
+          "streams": {
+            "stdout": {
+              "sha256": "3a37a5806e6c47f65989c7475dc63bb65cf53a253388fbfe39cc46fcf149f401",
+              "bytes": 5066,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true
+            },
+            "stderr": {
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "bytes": 0,
+              "eof": true,
+              "pipe_close_returned": true,
+              "capture_close_returned": true
+            }
+          }
+        }
+      ],
+      "input_maps": 3,
+      "pins_per_map": 130
+    }
+  },
+  "semantic_receiving": {
+    "native_original_receiving": {
+      "commands": [
+        {
+          "name": "head",
+          "original_pid": 68336,
+          "exit_code": 0,
+          "lifecycle_state": "CLOSED"
+        },
+        {
+          "name": "admit-combination-runtime",
+          "original_pid": 59172,
+          "exit_code": 0,
+          "lifecycle_state": "CLOSED"
+        },
+        {
+          "name": "cleanup-release-metadata-cases",
+          "original_pid": 71308,
+          "exit_code": 0,
+          "lifecycle_state": "CLOSED"
+        },
+        {
+          "name": "readback-combination-runtime",
+          "original_pid": 74816,
+          "exit_code": 0,
+          "lifecycle_state": "CLOSED"
+        }
+      ],
+      "capture_files": 8,
+      "capture_bytes": 18988,
+      "reader_joins": 8
+    },
+    "status": "C_COMBINATION_SCOPED_PASS",
+    "events": 26,
+    "roots": 1,
+    "subtests": 2,
+    "records": 10,
+    "fail": 0,
+    "skip": 0,
+    "cases": [
+      {
+        "mode": "finite",
+        "original_pid": 61740,
+        "original_cleanup": {
+          "State": 3,
+          "Flags": 1,
+          "PID": 61740,
+          "RootExit": 259,
+          "Active": 0,
+          "NativeError": 0,
+          "CleanupMask": 7,
+          "CleanupCodes": [
+            6,
+            6,
+            6
+          ]
+        },
+        "release": {
+          "call_error": false,
+          "error": "invalid native outcome: incompatible layout",
+          "invalid_outcome": true,
+          "library_live_after": 0,
+          "library_live_before": 1,
+          "mode": "finite",
+          "phase": "release",
+          "release_attempts": 1,
+          "retained_original_outcome": {
+            "State": 3,
+            "Flags": 1,
+            "PID": 61740,
+            "RootExit": 259,
+            "Active": 0,
+            "NativeError": 0,
+            "CleanupMask": 7,
+            "CleanupCodes": [
+              6,
+              6,
+              6
+            ]
+          },
+          "schema": "native-cleanup-release-metadata-v1",
+          "slot_cleared": true
+        },
+        "record_count": 5
+      },
+      {
+        "mode": "context",
+        "original_pid": 13812,
+        "original_cleanup": {
+          "State": 3,
+          "Flags": 1,
+          "PID": 13812,
+          "RootExit": 259,
+          "Active": 0,
+          "NativeError": 0,
+          "CleanupMask": 7,
+          "CleanupCodes": [
+            6,
+            6,
+            6
+          ]
+        },
+        "release": {
+          "call_error": false,
+          "error": "invalid native outcome: incompatible layout",
+          "invalid_outcome": true,
+          "library_live_after": 0,
+          "library_live_before": 1,
+          "mode": "context",
+          "phase": "release",
+          "release_attempts": 1,
+          "retained_original_outcome": {
+            "State": 3,
+            "Flags": 1,
+            "PID": 13812,
+            "RootExit": 259,
+            "Active": 0,
+            "NativeError": 0,
+            "CleanupMask": 7,
+            "CleanupCodes": [
+              6,
+              6,
+              6
+            ]
+          },
+          "schema": "native-cleanup-release-metadata-v1",
+          "slot_cleared": true
+        },
+        "record_count": 5
+      }
+    ],
+    "limits": [
+      "Controlled Release metadata; protected original handles induce real CloseHandle errors.",
+      "No spontaneous FreeLibrary failure, old-v6 recovery, whole-package rerun or all-reader acceptance.",
+      "Successful primary Library.Close is not DLL-unmapped proof; probe has a separate reference."
+    ]
+  },
+  "semantic_receiving_sha256": "324c48166bf7fa88b602baa9af10f435bd0bc2c969174b705e2a884550cc0659",
+  "scope_limits": [
+    "The two Rust afterimages intentionally instrument only a disposable qualification DLL; do not apply them to ordinary product sources.",
+    "The Release layout is deliberately corrupted to size47; the three protected original handles cause actual CloseHandle failures.",
+    "Primary library Close does not prove DLL unmapping while the slot probe owns a separate reference.",
+    "No natural FreeLibrary failure, old-v6 recovery, broad reader acceptance, whole ordinary-suite rerun or changed production behavior is claimed."
+  ],
+  "projection_notice": "This portable projection does not replace the retained original receipts, capture bodies or full input maps."
+}

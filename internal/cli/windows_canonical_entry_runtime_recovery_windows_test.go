@@ -41,7 +41,7 @@ func TestCanonicalRuntimeRecoveryNonUpgradeSettlesWithoutPriorRuntime(t *testing
 			}
 			req.Deps.DiscardTaskStore = func(WindowsProductPairTaskRecovery) error { return nil }
 			tasks := &recoveryTaskTxnFake{}
-			settled, err := rollbackCanonicalEntryRecovery(req, withWindowsProductRecoveryDefaults(req.Deps), path, journal, tasks)
+			settled, err := rollbackCanonicalEntryRecovery(req, boundWindowsProductRecoveryDefaults(req), path, journal, tasks)
 			if err != nil || settled == nil || settled.Outcome != WindowsProductPairRecoverySettledRollback || calls != 1 || tasks.restoreCalls != 1 {
 				t.Fatalf("non-upgrade rollback did not settle: result=%+v calls=%d tasks=%+v error=%v", settled, calls, tasks, err)
 			}
@@ -122,6 +122,7 @@ func canonicalPriorRuntimeRecoveryFixture(t *testing.T, live bool) (windowsProdu
 }
 
 func TestCanonicalRuntimeRecoveryRestartsStoppedPriorAndReceivesReadiness(t *testing.T) {
+	t.Parallel()
 	for _, test := range []struct {
 		name      string
 		failReady bool
@@ -167,6 +168,7 @@ func TestCanonicalRuntimeRecoveryRestartsStoppedPriorAndReceivesReadiness(t *tes
 }
 
 func TestCanonicalRuntimeRecoveryAbsenceOnlySettlesOriginallyAbsent(t *testing.T) {
+	t.Parallel()
 	journal, _ := canonicalPriorRuntimeRecoveryFixture(t, false)
 	stateDir := apitest.HardenedTempDir(t)
 	if err := recoverWindowsCanonicalEntryPriorRuntimeWithLaunch(context.Background(), stateDir, journal, nil, nil, nil); err != nil {

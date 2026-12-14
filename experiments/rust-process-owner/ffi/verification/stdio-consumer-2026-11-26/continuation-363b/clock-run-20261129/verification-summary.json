@@ -1,0 +1,63 @@
+{
+  "schema": "c-clock-receiver-verification-v1",
+  "status": "PASS_FOR_EXACT_RECEIVER_AND_CLOSED_INPUTS",
+  "receiver": {
+    "bytes": 34499,
+    "sha256": "32ccebd1a9fbdc0299afcfb5b0469383d4a8cecb806737a447e8210b2a3e0909"
+  },
+  "tests": {
+    "bytes": 20871,
+    "sha256": "60dced3c2ef0f1bf342ed5d0ef9e3b504a1d3793d3b4bf94bdca94bda140a248"
+  },
+  "analysis": {
+    "bytes": 55764,
+    "sha256": "79a1843b0d4188b4594acadb115bcf56968affc9ccb36795e17eb9960723ec6d"
+  },
+  "native_execution_performed_by_receiver": false,
+  "synthetic_checks": {
+    "final_complete_suite_tests": 27,
+    "failures": 0,
+    "errors": 0,
+    "after_root_boot_metadata_steering_affected_checks": 3,
+    "affected_checks_result": "PASS",
+    "intermediate_history": [
+      "initial 21-test suite PASS",
+      "expanded 27-test run: 26 PASS and one test-authoring NameError from a misplaced three-line assertion block",
+      "assertion block moved back to its intended test; final 27-test suite PASS"
+    ],
+    "retained_log": "synthetic-verification.txt",
+    "actual_native_proof": false
+  },
+  "independent_review": {
+    "agent": "/root/a_next_contract",
+    "result": "PASS; no blocking findings",
+    "scope": "Full frozen receiver/test source and exact candidate/oracle; actual analysis, four stdout hashes, twelve raw case mappings, exact rational conversions, original closure preservation and limits.",
+    "native_or_synthetic_rerun": false,
+    "external_review_claimed": false
+  },
+  "actual_result": {
+    "status": "CLOCK_QUALIFIED",
+    "cases": 12,
+    "rpc": 264,
+    "zero_rpc_blocks": 8,
+    "strong_distinguishing_zero_blocks": 8,
+    "historical_zero_samples": {
+      "exact_cause": "UNRESOLVED",
+      "reclassified": false,
+      "zero_samples": 7
+    },
+    "performance_improvement_asserted": false
+  },
+  "root_reported_postcheck": {
+    "status": "PASS/CLOSED",
+    "commands": 3,
+    "production_files": 3508,
+    "overlay_files": 1,
+    "runtime_artifacts": 8,
+    "installed_go_source_files_plus_VERSION": 9,
+    "configs": 4,
+    "all_unchanged": true,
+    "handoff_sha256": "5cc664d0ca36d16a0e9a182ed2ab89c1200504773c68214dde725c11d30af30c",
+    "reexecuted_by_receiver": false
+  }
+}

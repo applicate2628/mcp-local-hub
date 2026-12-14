@@ -7,8 +7,6 @@ import (
 	"net"
 	"testing"
 	"time"
-
-	"mcp-local-hub/internal/api/apitest"
 )
 
 func TestDecodeLazyProxyReadinessResponse_RequiresCorrelatedFinalReceipt(t *testing.T) {
@@ -48,7 +46,7 @@ func TestDecodeLazyProxyReadinessResponse_RequiresCorrelatedFinalReceipt(t *test
 }
 
 func TestDialSupervisorIPCCommitLazyProxyReadiness_CancelClosesBlockedRead(t *testing.T) {
-	stateDir := apitest.HardenedTempDir(t)
+	stateDir := supervisorControlStatusStateDir(t)
 	withDaemonStateRootOverride(t, stateDir)
 	owner := SupervisorLockOwner{PID: 4242, StartedAt: "2026-09-12T16:00:00Z"}
 	writeSupervisorOwnerForTest(t, stateDir, owner)

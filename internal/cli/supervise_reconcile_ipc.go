@@ -44,7 +44,7 @@ var reconcileHandlerTimeout = 25 * time.Second
 
 func reconcileRequestTimeout(args api.ReconcileArgs) time.Duration {
 	if args.SettleTarget != nil {
-		return api.DefaultTargetedReconcileTimeout
+		return api.TargetedReconcileTimeout(args.Apply)
 	}
 	return reconcileHandlerTimeout
 }
@@ -208,8 +208,13 @@ func handleReconcile(conn net.Conn, req api.IPCRequest, deps ipcDispatchDeps) (e
 	// generic drift/settlement path keeps its independent operational contract.
 	var serenaRepairErr string
 	if args.Apply && args.SettleTarget != nil {
-		repairAPI = api.NewAPIWithSerenaPreparation(newSerenaPreparationAssembly())
-		serenaRepairResult, prepared, serenaRepairCause = repairAPI.ReconcileSerenaIntentForSupervisor(ctx, deps.stateDir, deps.supervisorLock, *args.SettleTarget, true)
+		if deps.serenaIntegrationAPI == nil {
+			repairAPI = api.NewAPIWithSerenaPreparation(newSerenaPreparationAssembly())
+			serenaRepairResult, prepared, serenaRepairCause = repairAPI.ReconcileSerenaIntentForSupervisor(ctx, deps.stateDir, deps.supervisorLock, *args.SettleTarget, true)
+		} else {
+			repairAPI = deps.serenaIntegrationAPI
+			serenaRepairResult, prepared, serenaRepairCause = repairAPI.ReconcileIntegrationSerenaIntentForSupervisor(ctx, deps.stateDir, deps.supervisorLock, *args.SettleTarget, true)
+		}
 		emitSerenaIntentRepairOutcome(deps.events, serenaRepairResult, serenaRepairCause)
 		if serenaRepairCause != nil {
 			serenaRepairErr = serenaRepairCause.Error()
@@ -267,7 +272,10 @@ func handleReconcile(conn net.Conn, req api.IPCRequest, deps ipcDispatchDeps) (e
 		// loop below still runs.
 		intent = &api.SupervisorIntentFile{}
 	}
-	if args.Apply && !supervisorIntentMissing {
+	// Keep the repair's bounded intent-lock skip: both apply convergence
+	// steps below reacquire that same lock. Continue ordinary drift from
+	// the fresh disk snapshot and leave intent mutations to a later pass.
+	if args.Apply && !supervisorIntentMissing && serenaRepairResult.Outcome != api.SerenaIntentRepairOutcomeSkippedIntentLock {
 		imageResult, imageErr := api.ConvergeGeneratedSupervisorImage(intentPath)
 		if imageErr != nil {
 			return writeFrame(api.IPCResponse{ID: req.ID, Error: &api.IPCErr{Code: "RECONCILE_RUNTIME_IMAGE_FAILED", Message: imageErr.Error()}, Final: true}, imageErr)

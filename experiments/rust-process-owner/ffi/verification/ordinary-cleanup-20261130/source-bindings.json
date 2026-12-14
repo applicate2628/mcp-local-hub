@@ -1,0 +1,724 @@
+{
+  "schema": "gt1-source-bindings-v1",
+  "preparation": {
+    "schema": "gt1-existing-fixture-preparation-v1",
+    "source_head": "6fa3793cb38dcf76c5691fdde7c84bda385809e2",
+    "files": [
+      {
+        "path": "Cargo.toml",
+        "bytes": 405,
+        "sha256": "6825aaf98858d1eab0c00c0c0717c49f5eea77bdab785704897bedca7cba7cce"
+      },
+      {
+        "path": "Cargo.lock",
+        "bytes": 633,
+        "sha256": "4198fa4fdbc041142493b86b1183f3446b1e5c24236cfab1020a888bbb46c63c"
+      },
+      {
+        "path": "ffi/Cargo.toml",
+        "bytes": 257,
+        "sha256": "2fde14f2248eeed1aaebe61bceabe9324bbc53ed63bcc887496e4b849f7e8659"
+      },
+      {
+        "path": "ffi/Cargo.lock",
+        "bytes": 746,
+        "sha256": "76b59b101ff09d63eca5fe56751167ef2dab1cbf1dfded80c771e0f7c475e30d"
+      },
+      {
+        "path": "src/bin/owner_child.rs",
+        "bytes": 11081,
+        "sha256": "7fc460b9e0b0f3318ae7985a0e93ee46099e72dc1a5c3f21a7f8d02d6616d869"
+      },
+      {
+        "path": "src/bin/owner_crash_fixture.rs",
+        "bytes": 9044,
+        "sha256": "12b12ec814778c6de86eb7cf959c4d5f24f94bad785437f878862e4bb073323e"
+      },
+      {
+        "path": "src/launch_context.rs",
+        "bytes": 7707,
+        "sha256": "be4874f76d694b9cada9aceb31c3e77954cdbff4b1af408b30cce60f5fe4c207"
+      },
+      {
+        "path": "src/lib.rs",
+        "bytes": 1562,
+        "sha256": "2866937f43f9ae35bb6b7743e0d1c92a4b669fad009baf9604e8666d0a9f855f"
+      },
+      {
+        "path": "src/native_failure_tests.rs",
+        "bytes": 29582,
+        "sha256": "f400d6406ae7954843f2ce5f2bcbd93e6b1cf9d4f199f83edcc1bc9027fc14f5"
+      },
+      {
+        "path": "src/token_user.rs",
+        "bytes": 13337,
+        "sha256": "e42eb6063b51e7b8e7284c460548b3f182ff4f9097880e379370e989cb44f839"
+      },
+      {
+        "path": "src/windows.rs",
+        "bytes": 31041,
+        "sha256": "527a626d4cb641d8fbce812759a58dca53b535b515d4dc70c5d8c728022e5f15"
+      },
+      {
+        "path": "ffi/src/identity.rs",
+        "bytes": 25005,
+        "sha256": "f4a091e54e31975482fcca4943c69085701caf30fbcc133faeaca452f7ba5ec5"
+      },
+      {
+        "path": "ffi/src/lib.rs",
+        "bytes": 20639,
+        "sha256": "a3526d3c00ff66a2501fa6355a4556e4f527c74d71b011b12762d349c370fc9b"
+      },
+      {
+        "path": "ffi/src/tests.rs",
+        "bytes": 11152,
+        "sha256": "ef9429d63295c50f93b44cc11c3be2b7350df3c0d7d69b646cd36ddca9c355bd"
+      }
+    ],
+    "control_mutation": {
+      "path": "ffi/src/lib.rs",
+      "before_sha256": "a3526d3c00ff66a2501fa6355a4556e4f527c74d71b011b12762d349c370fc9b",
+      "after_sha256": "1d1b02ec59d9ee174ed1b198b38c6d0689b57f80fe6b59ea6457d2ecd0f996db",
+      "before": "    snapshot(owner, out);\n    status\n}",
+      "after": "    snapshot(owner, out);\n    if out.state == COMPLETE || out.state == CLEANUP_FAILED { out.state = CLEANUP_FAILED; out.cleanup_mask = 1; out.cleanup_codes = [5,0,0]; return status; }\n    status\n}",
+      "native_failure_induced": false
+    },
+    "gt1": {
+      "path": "experiments/rust-process-owner/ffi/go/bridge_windows_test.go",
+      "preimage_bytes": 9104,
+      "preimage_sha256": "6dff0a3d8d8bbdd8e7e61e827347dc9ffbcb256c15aa4c6ddf32761532c59bef",
+      "postimage_bytes": 9201,
+      "postimage_sha256": "63fd569622bc9cb8cddda4b6fafaa70231e41a27bdf10bed83cb87e0367a9754"
+    },
+    "oracle": {
+      "bytes": 1166,
+      "sha256": "cf0bb700c0890cd13d77af680a2904e01fb85e96af0f8195bd3731df8fbb285a",
+      "file": "artifacts/ordinary_cleanup_oracle_windows_test.go"
+    }
+  },
+  "observed_inputs": [
+    {
+      "campaign": "worktree",
+      "observed_before_each_step": [
+        {
+          "name": "borrowed-source-status",
+          "files": {
+            "experiments/rust-process-owner/ffi/go/bridge_windows_test.go": "6dff0a3d8d8bbdd8e7e61e827347dc9ffbcb256c15aa4c6ddf32761532c59bef",
+            "experiments/rust-process-owner/ffi/go/stdio_windows_test.go": "5c1d333eabd8c700c343f2c415d859e022add6a91db1494a737858946837c68f",
+            "experiments/rust-process-owner/ffi/go/go.mod": "99502c9ced07df2ba8052a397081e34f6254cd91c7f0d3d47388a060538bef93"
+          }
+        },
+        {
+          "name": "new-worktree-path",
+          "files": {
+            "experiments/rust-process-owner/ffi/go/bridge_windows_test.go": "6dff0a3d8d8bbdd8e7e61e827347dc9ffbcb256c15aa4c6ddf32761532c59bef",
+            "experiments/rust-process-owner/ffi/go/stdio_windows_test.go": "5c1d333eabd8c700c343f2c415d859e022add6a91db1494a737858946837c68f",
+            "experiments/rust-process-owner/ffi/go/go.mod": "99502c9ced07df2ba8052a397081e34f6254cd91c7f0d3d47388a060538bef93"
+          }
+        },
+        {
+          "name": "create-c-gt1-worktree",
+          "files": {
+            "experiments/rust-process-owner/ffi/go/bridge_windows_test.go": "6dff0a3d8d8bbdd8e7e61e827347dc9ffbcb256c15aa4c6ddf32761532c59bef",
+            "experiments/rust-process-owner/ffi/go/stdio_windows_test.go": "5c1d333eabd8c700c343f2c415d859e022add6a91db1494a737858946837c68f",
+            "experiments/rust-process-owner/ffi/go/go.mod": "99502c9ced07df2ba8052a397081e34f6254cd91c7f0d3d47388a060538bef93"
+          }
+        },
+        {
+          "name": "isolated-source-status",
+          "files": {
+            "experiments/rust-process-owner/ffi/go/bridge_windows_test.go": "6dff0a3d8d8bbdd8e7e61e827347dc9ffbcb256c15aa4c6ddf32761532c59bef",
+            "experiments/rust-process-owner/ffi/go/stdio_windows_test.go": "5c1d333eabd8c700c343f2c415d859e022add6a91db1494a737858946837c68f",
+            "experiments/rust-process-owner/ffi/go/go.mod": "99502c9ced07df2ba8052a397081e34f6254cd91c7f0d3d47388a060538bef93"
+          }
+        },
+        {
+          "name": "ffi-available-inputs",
+          "files": {
+            "experiments/rust-process-owner/ffi/go/bridge_windows_test.go": "6dff0a3d8d8bbdd8e7e61e827347dc9ffbcb256c15aa4c6ddf32761532c59bef",
+            "experiments/rust-process-owner/ffi/go/stdio_windows_test.go": "5c1d333eabd8c700c343f2c415d859e022add6a91db1494a737858946837c68f",
+            "experiments/rust-process-owner/ffi/go/go.mod": "99502c9ced07df2ba8052a397081e34f6254cd91c7f0d3d47388a060538bef93"
+          }
+        }
+      ]
+    },
+    {
+      "campaign": "build",
+      "observed_before_each_step": [
+        {
+          "name": "format-verification-oracle",
+          "files": {
+            "experiments/rust-process-owner/ffi/go/bridge_windows_test.go": "6dff0a3d8d8bbdd8e7e61e827347dc9ffbcb256c15aa4c6ddf32761532c59bef",
+            "experiments/rust-process-owner/ffi/go/bridge_windows.go": "7b136f5d1d6f717ea97ace034c36bdd1636684b271bb84650e0fd64b65306892",
+            "experiments/rust-process-owner/ffi/src/lib.rs": "a3526d3c00ff66a2501fa6355a4556e4f527c74d71b011b12762d349c370fc9b",
+            "experiments/rust-process-owner/src/windows.rs": "527a626d4cb641d8fbce812759a58dca53b535b515d4dc70c5d8c728022e5f15",
+            "experiments/rust-process-owner/ffi/Cargo.toml": "2fde14f2248eeed1aaebe61bceabe9324bbc53ed63bcc887496e4b849f7e8659",
+            "experiments/rust-process-owner/ffi/Cargo.lock": "76b59b101ff09d63eca5fe56751167ef2dab1cbf1dfded80c771e0f7c475e30d",
+            "<controller-root>\\c631-gt1-prepare-20261130-audit-c-v1.py": "4c14e051102099070fe2f1349f946fe11a51c4e61d40f402b84d65dfb8328c35",
+            "<controller-root>\\c631-gt1-oracle-20261130-audit-c-v1.go": "ab73bda22655a5ec834d5c4968fc1860e13812637baaf0ea3b951e82349148d4",
+            "<ucrt-toolchain>\\bin\\gcc.exe": "f6ff9378c1edb591131304518eac6456708d28720284105930d0d687136bcdd3",
+            "<rust-toolchain>\\bin\\rustc.exe": "d4f8a0283de2dba0dc458cd13c333337d2b76c3649eb39e91c4acce618e661a1",
+            "<rust-toolchain>\\bin\\cargo.exe": "f381bae27c59588eacf69208e115b2c001a2998afed83a2e9084ea93620737b1",
+            "<retained-clock-inputs>\\cargo-home\\config.toml": "8f1ac47165da78f96fc1d795f82f0eb04f7b4f78b0cfc5080ca5e6227bc91983"
+          }
+        },
+        {
+          "name": "prepare-exact-gt1-candidate",
+          "files": {
+            "experiments/rust-process-owner/ffi/go/bridge_windows_test.go": "6dff0a3d8d8bbdd8e7e61e827347dc9ffbcb256c15aa4c6ddf32761532c59bef",
+            "experiments/rust-process-owner/ffi/go/bridge_windows.go": "7b136f5d1d6f717ea97ace034c36bdd1636684b271bb84650e0fd64b65306892",
+            "experiments/rust-process-owner/ffi/src/lib.rs": "a3526d3c00ff66a2501fa6355a4556e4f527c74d71b011b12762d349c370fc9b",
+            "experiments/rust-process-owner/src/windows.rs": "527a626d4cb641d8fbce812759a58dca53b535b515d4dc70c5d8c728022e5f15",
+            "experiments/rust-process-owner/ffi/Cargo.toml": "2fde14f2248eeed1aaebe61bceabe9324bbc53ed63bcc887496e4b849f7e8659",
+            "experiments/rust-process-owner/ffi/Cargo.lock": "76b59b101ff09d63eca5fe56751167ef2dab1cbf1dfded80c771e0f7c475e30d",
+            "<controller-root>\\c631-gt1-prepare-20261130-audit-c-v1.py": "4c14e051102099070fe2f1349f946fe11a51c4e61d40f402b84d65dfb8328c35",
+            "<controller-root>\\c631-gt1-oracle-20261130-audit-c-v1.go": "cf0bb700c0890cd13d77af680a2904e01fb85e96af0f8195bd3731df8fbb285a",
+            "<ucrt-toolchain>\\bin\\gcc.exe": "f6ff9378c1edb591131304518eac6456708d28720284105930d0d687136bcdd3",
+            "<rust-toolchain>\\bin\\rustc.exe": "d4f8a0283de2dba0dc458cd13c333337d2b76c3649eb39e91c4acce618e661a1",
+            "<rust-toolchain>\\bin\\cargo.exe": "f381bae27c59588eacf69208e115b2c001a2998afed83a2e9084ea93620737b1",
+            "<retained-clock-inputs>\\cargo-home\\config.toml": "8f1ac47165da78f96fc1d795f82f0eb04f7b4f78b0cfc5080ca5e6227bc91983"
+          }
+        },
+        {
+          "name": "verify-go-format",
+          "files": {
+            "experiments/rust-process-owner/ffi/go/bridge_windows_test.go": "63fd569622bc9cb8cddda4b6fafaa70231e41a27bdf10bed83cb87e0367a9754",
+            "experiments/rust-process-owner/ffi/go/bridge_windows.go": "7b136f5d1d6f717ea97ace034c36bdd1636684b271bb84650e0fd64b65306892",
+            "experiments/rust-process-owner/ffi/src/lib.rs": "a3526d3c00ff66a2501fa6355a4556e4f527c74d71b011b12762d349c370fc9b",
+            "experiments/rust-process-owner/src/windows.rs": "527a626d4cb641d8fbce812759a58dca53b535b515d4dc70c5d8c728022e5f15",
+            "experiments/rust-process-owner/ffi/Cargo.toml": "2fde14f2248eeed1aaebe61bceabe9324bbc53ed63bcc887496e4b849f7e8659",
+            "experiments/rust-process-owner/ffi/Cargo.lock": "76b59b101ff09d63eca5fe56751167ef2dab1cbf1dfded80c771e0f7c475e30d",
+            "<controller-root>\\c631-gt1-prepare-20261130-audit-c-v1.py": "4c14e051102099070fe2f1349f946fe11a51c4e61d40f402b84d65dfb8328c35",
+            "<controller-root>\\c631-gt1-oracle-20261130-audit-c-v1.go": "cf0bb700c0890cd13d77af680a2904e01fb85e96af0f8195bd3731df8fbb285a",
+            "<ucrt-toolchain>\\bin\\gcc.exe": "f6ff9378c1edb591131304518eac6456708d28720284105930d0d687136bcdd3",
+            "<rust-toolchain>\\bin\\rustc.exe": "d4f8a0283de2dba0dc458cd13c333337d2b76c3649eb39e91c4acce618e661a1",
+            "<rust-toolchain>\\bin\\cargo.exe": "f381bae27c59588eacf69208e115b2c001a2998afed83a2e9084ea93620737b1",
+            "<retained-clock-inputs>\\cargo-home\\config.toml": "8f1ac47165da78f96fc1d795f82f0eb04f7b4f78b0cfc5080ca5e6227bc91983"
+          }
+        },
+        {
+          "name": "compiler-version",
+          "files": {
+            "experiments/rust-process-owner/ffi/go/bridge_windows_test.go": "63fd569622bc9cb8cddda4b6fafaa70231e41a27bdf10bed83cb87e0367a9754",
+            "experiments/rust-process-owner/ffi/go/bridge_windows.go": "7b136f5d1d6f717ea97ace034c36bdd1636684b271bb84650e0fd64b65306892",
+            "experiments/rust-process-owner/ffi/src/lib.rs": "a3526d3c00ff66a2501fa6355a4556e4f527c74d71b011b12762d349c370fc9b",
+            "experiments/rust-process-owner/src/windows.rs": "527a626d4cb641d8fbce812759a58dca53b535b515d4dc70c5d8c728022e5f15",
+            "experiments/rust-process-owner/ffi/Cargo.toml": "2fde14f2248eeed1aaebe61bceabe9324bbc53ed63bcc887496e4b849f7e8659",
+            "experiments/rust-process-owner/ffi/Cargo.lock": "76b59b101ff09d63eca5fe56751167ef2dab1cbf1dfded80c771e0f7c475e30d",
+            "<controller-root>\\c631-gt1-prepare-20261130-audit-c-v1.py": "4c14e051102099070fe2f1349f946fe11a51c4e61d40f402b84d65dfb8328c35",
+            "<controller-root>\\c631-gt1-oracle-20261130-audit-c-v1.go": "cf0bb700c0890cd13d77af680a2904e01fb85e96af0f8195bd3731df8fbb285a",
+            "<ucrt-toolchain>\\bin\\gcc.exe": "f6ff9378c1edb591131304518eac6456708d28720284105930d0d687136bcdd3",
+            "<rust-toolchain>\\bin\\rustc.exe": "d4f8a0283de2dba0dc458cd13c333337d2b76c3649eb39e91c4acce618e661a1",
+            "<rust-toolchain>\\bin\\cargo.exe": "f381bae27c59588eacf69208e115b2c001a2998afed83a2e9084ea93620737b1",
+            "<retained-clock-inputs>\\cargo-home\\config.toml": "8f1ac47165da78f96fc1d795f82f0eb04f7b4f78b0cfc5080ca5e6227bc91983"
+          }
+        },
+        {
+          "name": "normal-native-helper",
+          "files": {
+            "experiments/rust-process-owner/ffi/go/bridge_windows_test.go": "63fd569622bc9cb8cddda4b6fafaa70231e41a27bdf10bed83cb87e0367a9754",
+            "experiments/rust-process-owner/ffi/go/bridge_windows.go": "7b136f5d1d6f717ea97ace034c36bdd1636684b271bb84650e0fd64b65306892",
+            "experiments/rust-process-owner/ffi/src/lib.rs": "a3526d3c00ff66a2501fa6355a4556e4f527c74d71b011b12762d349c370fc9b",
+            "experiments/rust-process-owner/src/windows.rs": "527a626d4cb641d8fbce812759a58dca53b535b515d4dc70c5d8c728022e5f15",
+            "experiments/rust-process-owner/ffi/Cargo.toml": "2fde14f2248eeed1aaebe61bceabe9324bbc53ed63bcc887496e4b849f7e8659",
+            "experiments/rust-process-owner/ffi/Cargo.lock": "76b59b101ff09d63eca5fe56751167ef2dab1cbf1dfded80c771e0f7c475e30d",
+            "<controller-root>\\c631-gt1-prepare-20261130-audit-c-v1.py": "4c14e051102099070fe2f1349f946fe11a51c4e61d40f402b84d65dfb8328c35",
+            "<controller-root>\\c631-gt1-oracle-20261130-audit-c-v1.go": "cf0bb700c0890cd13d77af680a2904e01fb85e96af0f8195bd3731df8fbb285a",
+            "<ucrt-toolchain>\\bin\\gcc.exe": "f6ff9378c1edb591131304518eac6456708d28720284105930d0d687136bcdd3",
+            "<rust-toolchain>\\bin\\rustc.exe": "d4f8a0283de2dba0dc458cd13c333337d2b76c3649eb39e91c4acce618e661a1",
+            "<rust-toolchain>\\bin\\cargo.exe": "f381bae27c59588eacf69208e115b2c001a2998afed83a2e9084ea93620737b1",
+            "<retained-clock-inputs>\\cargo-home\\config.toml": "8f1ac47165da78f96fc1d795f82f0eb04f7b4f78b0cfc5080ca5e6227bc91983"
+          }
+        },
+        {
+          "name": "normal-native-dll",
+          "files": {
+            "experiments/rust-process-owner/ffi/go/bridge_windows_test.go": "63fd569622bc9cb8cddda4b6fafaa70231e41a27bdf10bed83cb87e0367a9754",
+            "experiments/rust-process-owner/ffi/go/bridge_windows.go": "7b136f5d1d6f717ea97ace034c36bdd1636684b271bb84650e0fd64b65306892",
+            "experiments/rust-process-owner/ffi/src/lib.rs": "a3526d3c00ff66a2501fa6355a4556e4f527c74d71b011b12762d349c370fc9b",
+            "experiments/rust-process-owner/src/windows.rs": "527a626d4cb641d8fbce812759a58dca53b535b515d4dc70c5d8c728022e5f15",
+            "experiments/rust-process-owner/ffi/Cargo.toml": "2fde14f2248eeed1aaebe61bceabe9324bbc53ed63bcc887496e4b849f7e8659",
+            "experiments/rust-process-owner/ffi/Cargo.lock": "76b59b101ff09d63eca5fe56751167ef2dab1cbf1dfded80c771e0f7c475e30d",
+            "<controller-root>\\c631-gt1-prepare-20261130-audit-c-v1.py": "4c14e051102099070fe2f1349f946fe11a51c4e61d40f402b84d65dfb8328c35",
+            "<controller-root>\\c631-gt1-oracle-20261130-audit-c-v1.go": "cf0bb700c0890cd13d77af680a2904e01fb85e96af0f8195bd3731df8fbb285a",
+            "<ucrt-toolchain>\\bin\\gcc.exe": "f6ff9378c1edb591131304518eac6456708d28720284105930d0d687136bcdd3",
+            "<rust-toolchain>\\bin\\rustc.exe": "d4f8a0283de2dba0dc458cd13c333337d2b76c3649eb39e91c4acce618e661a1",
+            "<rust-toolchain>\\bin\\cargo.exe": "f381bae27c59588eacf69208e115b2c001a2998afed83a2e9084ea93620737b1",
+            "<retained-clock-inputs>\\cargo-home\\config.toml": "8f1ac47165da78f96fc1d795f82f0eb04f7b4f78b0cfc5080ca5e6227bc91983"
+          }
+        },
+        {
+          "name": "controlled-outcome-dll",
+          "files": {
+            "experiments/rust-process-owner/ffi/go/bridge_windows_test.go": "63fd569622bc9cb8cddda4b6fafaa70231e41a27bdf10bed83cb87e0367a9754",
+            "experiments/rust-process-owner/ffi/go/bridge_windows.go": "7b136f5d1d6f717ea97ace034c36bdd1636684b271bb84650e0fd64b65306892",
+            "experiments/rust-process-owner/ffi/src/lib.rs": "a3526d3c00ff66a2501fa6355a4556e4f527c74d71b011b12762d349c370fc9b",
+            "experiments/rust-process-owner/src/windows.rs": "527a626d4cb641d8fbce812759a58dca53b535b515d4dc70c5d8c728022e5f15",
+            "experiments/rust-process-owner/ffi/Cargo.toml": "2fde14f2248eeed1aaebe61bceabe9324bbc53ed63bcc887496e4b849f7e8659",
+            "experiments/rust-process-owner/ffi/Cargo.lock": "76b59b101ff09d63eca5fe56751167ef2dab1cbf1dfded80c771e0f7c475e30d",
+            "<controller-root>\\c631-gt1-prepare-20261130-audit-c-v1.py": "4c14e051102099070fe2f1349f946fe11a51c4e61d40f402b84d65dfb8328c35",
+            "<controller-root>\\c631-gt1-oracle-20261130-audit-c-v1.go": "cf0bb700c0890cd13d77af680a2904e01fb85e96af0f8195bd3731df8fbb285a",
+            "<ucrt-toolchain>\\bin\\gcc.exe": "f6ff9378c1edb591131304518eac6456708d28720284105930d0d687136bcdd3",
+            "<rust-toolchain>\\bin\\rustc.exe": "d4f8a0283de2dba0dc458cd13c333337d2b76c3649eb39e91c4acce618e661a1",
+            "<rust-toolchain>\\bin\\cargo.exe": "f381bae27c59588eacf69208e115b2c001a2998afed83a2e9084ea93620737b1",
+            "<retained-clock-inputs>\\cargo-home\\config.toml": "8f1ac47165da78f96fc1d795f82f0eb04f7b4f78b0cfc5080ca5e6227bc91983"
+          }
+        },
+        {
+          "name": "bind-native-artifacts",
+          "files": {
+            "experiments/rust-process-owner/ffi/go/bridge_windows_test.go": "63fd569622bc9cb8cddda4b6fafaa70231e41a27bdf10bed83cb87e0367a9754",
+            "experiments/rust-process-owner/ffi/go/bridge_windows.go": "7b136f5d1d6f717ea97ace034c36bdd1636684b271bb84650e0fd64b65306892",
+            "experiments/rust-process-owner/ffi/src/lib.rs": "a3526d3c00ff66a2501fa6355a4556e4f527c74d71b011b12762d349c370fc9b",
+            "experiments/rust-process-owner/src/windows.rs": "527a626d4cb641d8fbce812759a58dca53b535b515d4dc70c5d8c728022e5f15",
+            "experiments/rust-process-owner/ffi/Cargo.toml": "2fde14f2248eeed1aaebe61bceabe9324bbc53ed63bcc887496e4b849f7e8659",
+            "experiments/rust-process-owner/ffi/Cargo.lock": "76b59b101ff09d63eca5fe56751167ef2dab1cbf1dfded80c771e0f7c475e30d",
+            "<controller-root>\\c631-gt1-prepare-20261130-audit-c-v1.py": "4c14e051102099070fe2f1349f946fe11a51c4e61d40f402b84d65dfb8328c35",
+            "<controller-root>\\c631-gt1-oracle-20261130-audit-c-v1.go": "cf0bb700c0890cd13d77af680a2904e01fb85e96af0f8195bd3731df8fbb285a",
+            "<ucrt-toolchain>\\bin\\gcc.exe": "f6ff9378c1edb591131304518eac6456708d28720284105930d0d687136bcdd3",
+            "<rust-toolchain>\\bin\\rustc.exe": "d4f8a0283de2dba0dc458cd13c333337d2b76c3649eb39e91c4acce618e661a1",
+            "<rust-toolchain>\\bin\\cargo.exe": "f381bae27c59588eacf69208e115b2c001a2998afed83a2e9084ea93620737b1",
+            "<retained-clock-inputs>\\cargo-home\\config.toml": "8f1ac47165da78f96fc1d795f82f0eb04f7b4f78b0cfc5080ca5e6227bc91983"
+          }
+        },
+        {
+          "name": "candidate-diff",
+          "files": {
+            "experiments/rust-process-owner/ffi/go/bridge_windows_test.go": "63fd569622bc9cb8cddda4b6fafaa70231e41a27bdf10bed83cb87e0367a9754",
+            "experiments/rust-process-owner/ffi/go/bridge_windows.go": "7b136f5d1d6f717ea97ace034c36bdd1636684b271bb84650e0fd64b65306892",
+            "experiments/rust-process-owner/ffi/src/lib.rs": "a3526d3c00ff66a2501fa6355a4556e4f527c74d71b011b12762d349c370fc9b",
+            "experiments/rust-process-owner/src/windows.rs": "527a626d4cb641d8fbce812759a58dca53b535b515d4dc70c5d8c728022e5f15",
+            "experiments/rust-process-owner/ffi/Cargo.toml": "2fde14f2248eeed1aaebe61bceabe9324bbc53ed63bcc887496e4b849f7e8659",
+            "experiments/rust-process-owner/ffi/Cargo.lock": "76b59b101ff09d63eca5fe56751167ef2dab1cbf1dfded80c771e0f7c475e30d",
+            "<controller-root>\\c631-gt1-prepare-20261130-audit-c-v1.py": "4c14e051102099070fe2f1349f946fe11a51c4e61d40f402b84d65dfb8328c35",
+            "<controller-root>\\c631-gt1-oracle-20261130-audit-c-v1.go": "cf0bb700c0890cd13d77af680a2904e01fb85e96af0f8195bd3731df8fbb285a",
+            "<ucrt-toolchain>\\bin\\gcc.exe": "f6ff9378c1edb591131304518eac6456708d28720284105930d0d687136bcdd3",
+            "<rust-toolchain>\\bin\\rustc.exe": "d4f8a0283de2dba0dc458cd13c333337d2b76c3649eb39e91c4acce618e661a1",
+            "<rust-toolchain>\\bin\\cargo.exe": "f381bae27c59588eacf69208e115b2c001a2998afed83a2e9084ea93620737b1",
+            "<retained-clock-inputs>\\cargo-home\\config.toml": "8f1ac47165da78f96fc1d795f82f0eb04f7b4f78b0cfc5080ca5e6227bc91983"
+          }
+        },
+        {
+          "name": "candidate-delta",
+          "files": {
+            "experiments/rust-process-owner/ffi/go/bridge_windows_test.go": "63fd569622bc9cb8cddda4b6fafaa70231e41a27bdf10bed83cb87e0367a9754",
+            "experiments/rust-process-owner/ffi/go/bridge_windows.go": "7b136f5d1d6f717ea97ace034c36bdd1636684b271bb84650e0fd64b65306892",
+            "experiments/rust-process-owner/ffi/src/lib.rs": "a3526d3c00ff66a2501fa6355a4556e4f527c74d71b011b12762d349c370fc9b",
+            "experiments/rust-process-owner/src/windows.rs": "527a626d4cb641d8fbce812759a58dca53b535b515d4dc70c5d8c728022e5f15",
+            "experiments/rust-process-owner/ffi/Cargo.toml": "2fde14f2248eeed1aaebe61bceabe9324bbc53ed63bcc887496e4b849f7e8659",
+            "experiments/rust-process-owner/ffi/Cargo.lock": "76b59b101ff09d63eca5fe56751167ef2dab1cbf1dfded80c771e0f7c475e30d",
+            "<controller-root>\\c631-gt1-prepare-20261130-audit-c-v1.py": "4c14e051102099070fe2f1349f946fe11a51c4e61d40f402b84d65dfb8328c35",
+            "<controller-root>\\c631-gt1-oracle-20261130-audit-c-v1.go": "cf0bb700c0890cd13d77af680a2904e01fb85e96af0f8195bd3731df8fbb285a",
+            "<ucrt-toolchain>\\bin\\gcc.exe": "f6ff9378c1edb591131304518eac6456708d28720284105930d0d687136bcdd3",
+            "<rust-toolchain>\\bin\\rustc.exe": "d4f8a0283de2dba0dc458cd13c333337d2b76c3649eb39e91c4acce618e661a1",
+            "<rust-toolchain>\\bin\\cargo.exe": "f381bae27c59588eacf69208e115b2c001a2998afed83a2e9084ea93620737b1",
+            "<retained-clock-inputs>\\cargo-home\\config.toml": "8f1ac47165da78f96fc1d795f82f0eb04f7b4f78b0cfc5080ca5e6227bc91983"
+          }
+        }
+      ]
+    },
+    {
+      "campaign": "oracle",
+      "observed_before_each_step": [
+        {
+          "name": "test-input-admission",
+          "files": {
+            "experiments/rust-process-owner/ffi/go/admission_windows.go": "4a3185d4edd221e943ffae73192c7a4b75501c9a80624426612ce88078e939c2",
+            "experiments/rust-process-owner/ffi/go/admission_windows_test.go": "650c67c78d4a69d999493735a05e6203859f8805c5f64b95d2d41e8226da9575",
+            "experiments/rust-process-owner/ffi/go/bridge_windows.go": "7b136f5d1d6f717ea97ace034c36bdd1636684b271bb84650e0fd64b65306892",
+            "experiments/rust-process-owner/ffi/go/bridge_windows_test.go": "63fd569622bc9cb8cddda4b6fafaa70231e41a27bdf10bed83cb87e0367a9754",
+            "experiments/rust-process-owner/ffi/go/environment_windows.go": "668c882783b0a9120a6e706652bd2fce25e435be846a2f03ef6319abc17b011f",
+            "experiments/rust-process-owner/ffi/go/environment_windows_test.go": "b09048f7ce6fb84430c91dc27211fefbd514ca89404893bc1ae30e8f341b2860",
+            "experiments/rust-process-owner/ffi/go/faults_windows_test.go": "34419e6249fcc08b4a2fd7a0db022ec6cd14ad039afcd60c68af3497b0f5b3fc",
+            "experiments/rust-process-owner/ffi/go/finish_context_windows.go": "64046068cab96d7a0e587091a3e0b2a7909a8870ddc7ccbfa28d1bdbe43a271d",
+            "experiments/rust-process-owner/ffi/go/finish_context_windows_test.go": "aadfaccf34fe5b69a7b7f2e3f9e600544a843ca0dbdcdaeb0777722c6dcc1cad",
+            "experiments/rust-process-owner/ffi/go/go.mod": "99502c9ced07df2ba8052a397081e34f6254cd91c7f0d3d47388a060538bef93",
+            "experiments/rust-process-owner/ffi/go/identity_faults_windows_test.go": "e3bd5b296d13915f4d2d21748fea401e58f3f6301dea96006a53c1710696c997",
+            "experiments/rust-process-owner/ffi/go/identity_legacy_windows_test.go": "6021fbefba3b648901452f653aa0f5cf4b40490a8fd85965f0f4b4b917d74e7b",
+            "experiments/rust-process-owner/ffi/go/identity_query_faults_windows_test.go": "d0423f0cf7f6a42ac7516f06bec47f21d994b3f4ac18bb898068e8c93ca7939a",
+            "experiments/rust-process-owner/ffi/go/identity_query_legacy_windows_test.go": "1579ae6d3ed64083ec39611db1e121e2566dffee261f2a7aef2f52d5acefcc9d",
+            "experiments/rust-process-owner/ffi/go/identity_query_windows_test.go": "ae57f3fff161157fcfe8a93eefaa8691fe74c1e84b6b336bda22cda7aaf04caa",
+            "experiments/rust-process-owner/ffi/go/identity_windows.go": "9408ed59ccc01e0333d53e7347766ea49ba148138142fee67857ed3ca84f6b97",
+            "experiments/rust-process-owner/ffi/go/identity_windows_test.go": "cf95db6c1a2882e379d266f5f7862ec459655abd5796e1ef211313380e60201e",
+            "experiments/rust-process-owner/ffi/go/io_lifecycle_windows_test.go": "797fdd4b33b40e14264d8e107d488a649e14cad500f9002f60803d21a970f74b",
+            "experiments/rust-process-owner/ffi/go/loader_windows_test.go": "41a0450e6d0096f95b1514af3807deb0ace9474f7bb749c58cf04af7cd1e9263",
+            "experiments/rust-process-owner/ffi/go/native_cleanup_windows_test.go": "69be43ea2c6e56fc0dad4f9ff0aea314830c571f2f0f5885a9a954f11f5eb58d",
+            "experiments/rust-process-owner/ffi/go/outcome_faults_windows_test.go": "85d7340070eb96c24ee9406484c57dc0e338b57b9d12912de0425a996a58cfea",
+            "experiments/rust-process-owner/ffi/go/outcome_windows.go": "6ce7b2f82c52f163b6a17e93fef66cf65e76f2ee41cfdaa619e045cca0cb0448",
+            "experiments/rust-process-owner/ffi/go/outcome_windows_test.go": "0627df97b50054cc9382e35e461b8e28a6d5dbcb5407a35a56b2fccf78f41f18",
+            "experiments/rust-process-owner/ffi/go/stdio_windows.go": "d1fada91384230ff84d68dd3359ce5f066637cf0ca6448976d078f37bd11a2d9",
+            "experiments/rust-process-owner/ffi/go/stdio_windows_test.go": "5c1d333eabd8c700c343f2c415d859e022add6a91db1494a737858946837c68f",
+            "experiments/rust-process-owner/ffi/include/owner_v1.h": "8738798b1363f1fa891d56fdb0230796b937d1ecc79697fe1104b085eacaf5e0",
+            "experiments/rust-process-owner/ffi/include/identity_v1.h": "8735b65a7fb2a58ced76d829b0ad7c66fab0fd35dbae304a7174c2586c260f1d",
+            "<runtime>\\preparation.json": "c04260dfa2b3268910f4c16855ba96d2a902d119bb9ddfaa859980c1b7414239",
+            "<runtime>\\native-artifacts.json": "b5df5ac59cef217366c758f611186dd46683e4ea1cd7ee77788a4f8e897cb8e3",
+            "<runtime>\\artifacts\\ordinary_cleanup_oracle_windows_test.go": "cf0bb700c0890cd13d77af680a2904e01fb85e96af0f8195bd3731df8fbb285a",
+            "<runtime>\\artifacts\\bridge_windows_test.preimage.go": "6dff0a3d8d8bbdd8e7e61e827347dc9ffbcb256c15aa4c6ddf32761532c59bef",
+            "<runtime>\\artifacts\\baseline-overlay.json": "4cc864f0a0faf4b1cac9016a382dfc6b613ba2897b2d0af71732bda6f8b43f25",
+            "<runtime>\\artifacts\\patched-overlay.json": "dff56424435c6048734ac8162fee0905c43bd8b69ff8b64859aa3eeacbf76310",
+            "<runtime>\\target-normal\\x86_64-pc-windows-msvc\\release\\owner_child.exe": "9f8d05dda305af52d8fdeb20e176c40d024fa8bdc3ce4b531b881eb1904c51bb",
+            "<runtime>\\target-normal\\x86_64-pc-windows-msvc\\release\\mcphub_owner_ffi_spike.dll": "82a04616b2bee14c0fcdb02dd4d4b4a6d795e502003dc58e0de899f1cf47d6cd",
+            "<runtime>\\target-control\\x86_64-pc-windows-msvc\\release\\mcphub_owner_ffi_spike.dll": "db141f0f9e5e98ca0689b0d91de585c9c5e5133e69cf16a925e6124ac9fc036a",
+            "<ucrt-toolchain>\\lib\\go\\bin\\go.exe": "0176dbac02ff27ef54c6bc5b316c7c2a2a89f7c8cf5fd314a0e03d6d2b924113",
+            "<ucrt-toolchain>\\bin\\gcc.exe": "f6ff9378c1edb591131304518eac6456708d28720284105930d0d687136bcdd3"
+          }
+        },
+        {
+          "name": "baseline-ordinary-oracle-misses-cleanup-failure",
+          "files": {
+            "experiments/rust-process-owner/ffi/go/admission_windows.go": "4a3185d4edd221e943ffae73192c7a4b75501c9a80624426612ce88078e939c2",
+            "experiments/rust-process-owner/ffi/go/admission_windows_test.go": "650c67c78d4a69d999493735a05e6203859f8805c5f64b95d2d41e8226da9575",
+            "experiments/rust-process-owner/ffi/go/bridge_windows.go": "7b136f5d1d6f717ea97ace034c36bdd1636684b271bb84650e0fd64b65306892",
+            "experiments/rust-process-owner/ffi/go/bridge_windows_test.go": "63fd569622bc9cb8cddda4b6fafaa70231e41a27bdf10bed83cb87e0367a9754",
+            "experiments/rust-process-owner/ffi/go/environment_windows.go": "668c882783b0a9120a6e706652bd2fce25e435be846a2f03ef6319abc17b011f",
+            "experiments/rust-process-owner/ffi/go/environment_windows_test.go": "b09048f7ce6fb84430c91dc27211fefbd514ca89404893bc1ae30e8f341b2860",
+            "experiments/rust-process-owner/ffi/go/faults_windows_test.go": "34419e6249fcc08b4a2fd7a0db022ec6cd14ad039afcd60c68af3497b0f5b3fc",
+            "experiments/rust-process-owner/ffi/go/finish_context_windows.go": "64046068cab96d7a0e587091a3e0b2a7909a8870ddc7ccbfa28d1bdbe43a271d",
+            "experiments/rust-process-owner/ffi/go/finish_context_windows_test.go": "aadfaccf34fe5b69a7b7f2e3f9e600544a843ca0dbdcdaeb0777722c6dcc1cad",
+            "experiments/rust-process-owner/ffi/go/go.mod": "99502c9ced07df2ba8052a397081e34f6254cd91c7f0d3d47388a060538bef93",
+            "experiments/rust-process-owner/ffi/go/identity_faults_windows_test.go": "e3bd5b296d13915f4d2d21748fea401e58f3f6301dea96006a53c1710696c997",
+            "experiments/rust-process-owner/ffi/go/identity_legacy_windows_test.go": "6021fbefba3b648901452f653aa0f5cf4b40490a8fd85965f0f4b4b917d74e7b",
+            "experiments/rust-process-owner/ffi/go/identity_query_faults_windows_test.go": "d0423f0cf7f6a42ac7516f06bec47f21d994b3f4ac18bb898068e8c93ca7939a",
+            "experiments/rust-process-owner/ffi/go/identity_query_legacy_windows_test.go": "1579ae6d3ed64083ec39611db1e121e2566dffee261f2a7aef2f52d5acefcc9d",
+            "experiments/rust-process-owner/ffi/go/identity_query_windows_test.go": "ae57f3fff161157fcfe8a93eefaa8691fe74c1e84b6b336bda22cda7aaf04caa",
+            "experiments/rust-process-owner/ffi/go/identity_windows.go": "9408ed59ccc01e0333d53e7347766ea49ba148138142fee67857ed3ca84f6b97",
+            "experiments/rust-process-owner/ffi/go/identity_windows_test.go": "cf95db6c1a2882e379d266f5f7862ec459655abd5796e1ef211313380e60201e",
+            "experiments/rust-process-owner/ffi/go/io_lifecycle_windows_test.go": "797fdd4b33b40e14264d8e107d488a649e14cad500f9002f60803d21a970f74b",
+            "experiments/rust-process-owner/ffi/go/loader_windows_test.go": "41a0450e6d0096f95b1514af3807deb0ace9474f7bb749c58cf04af7cd1e9263",
+            "experiments/rust-process-owner/ffi/go/native_cleanup_windows_test.go": "69be43ea2c6e56fc0dad4f9ff0aea314830c571f2f0f5885a9a954f11f5eb58d",
+            "experiments/rust-process-owner/ffi/go/outcome_faults_windows_test.go": "85d7340070eb96c24ee9406484c57dc0e338b57b9d12912de0425a996a58cfea",
+            "experiments/rust-process-owner/ffi/go/outcome_windows.go": "6ce7b2f82c52f163b6a17e93fef66cf65e76f2ee41cfdaa619e045cca0cb0448",
+            "experiments/rust-process-owner/ffi/go/outcome_windows_test.go": "0627df97b50054cc9382e35e461b8e28a6d5dbcb5407a35a56b2fccf78f41f18",
+            "experiments/rust-process-owner/ffi/go/stdio_windows.go": "d1fada91384230ff84d68dd3359ce5f066637cf0ca6448976d078f37bd11a2d9",
+            "experiments/rust-process-owner/ffi/go/stdio_windows_test.go": "5c1d333eabd8c700c343f2c415d859e022add6a91db1494a737858946837c68f",
+            "experiments/rust-process-owner/ffi/include/owner_v1.h": "8738798b1363f1fa891d56fdb0230796b937d1ecc79697fe1104b085eacaf5e0",
+            "experiments/rust-process-owner/ffi/include/identity_v1.h": "8735b65a7fb2a58ced76d829b0ad7c66fab0fd35dbae304a7174c2586c260f1d",
+            "<runtime>\\preparation.json": "c04260dfa2b3268910f4c16855ba96d2a902d119bb9ddfaa859980c1b7414239",
+            "<runtime>\\native-artifacts.json": "b5df5ac59cef217366c758f611186dd46683e4ea1cd7ee77788a4f8e897cb8e3",
+            "<runtime>\\artifacts\\ordinary_cleanup_oracle_windows_test.go": "cf0bb700c0890cd13d77af680a2904e01fb85e96af0f8195bd3731df8fbb285a",
+            "<runtime>\\artifacts\\bridge_windows_test.preimage.go": "6dff0a3d8d8bbdd8e7e61e827347dc9ffbcb256c15aa4c6ddf32761532c59bef",
+            "<runtime>\\artifacts\\baseline-overlay.json": "4cc864f0a0faf4b1cac9016a382dfc6b613ba2897b2d0af71732bda6f8b43f25",
+            "<runtime>\\artifacts\\patched-overlay.json": "dff56424435c6048734ac8162fee0905c43bd8b69ff8b64859aa3eeacbf76310",
+            "<runtime>\\target-normal\\x86_64-pc-windows-msvc\\release\\owner_child.exe": "9f8d05dda305af52d8fdeb20e176c40d024fa8bdc3ce4b531b881eb1904c51bb",
+            "<runtime>\\target-normal\\x86_64-pc-windows-msvc\\release\\mcphub_owner_ffi_spike.dll": "82a04616b2bee14c0fcdb02dd4d4b4a6d795e502003dc58e0de899f1cf47d6cd",
+            "<runtime>\\target-control\\x86_64-pc-windows-msvc\\release\\mcphub_owner_ffi_spike.dll": "db141f0f9e5e98ca0689b0d91de585c9c5e5133e69cf16a925e6124ac9fc036a",
+            "<ucrt-toolchain>\\lib\\go\\bin\\go.exe": "0176dbac02ff27ef54c6bc5b316c7c2a2a89f7c8cf5fd314a0e03d6d2b924113",
+            "<ucrt-toolchain>\\bin\\gcc.exe": "f6ff9378c1edb591131304518eac6456708d28720284105930d0d687136bcdd3"
+          }
+        },
+        {
+          "name": "patched-ordinary-oracle-rejects-cleanup-failure",
+          "files": {
+            "experiments/rust-process-owner/ffi/go/admission_windows.go": "4a3185d4edd221e943ffae73192c7a4b75501c9a80624426612ce88078e939c2",
+            "experiments/rust-process-owner/ffi/go/admission_windows_test.go": "650c67c78d4a69d999493735a05e6203859f8805c5f64b95d2d41e8226da9575",
+            "experiments/rust-process-owner/ffi/go/bridge_windows.go": "7b136f5d1d6f717ea97ace034c36bdd1636684b271bb84650e0fd64b65306892",
+            "experiments/rust-process-owner/ffi/go/bridge_windows_test.go": "63fd569622bc9cb8cddda4b6fafaa70231e41a27bdf10bed83cb87e0367a9754",
+            "experiments/rust-process-owner/ffi/go/environment_windows.go": "668c882783b0a9120a6e706652bd2fce25e435be846a2f03ef6319abc17b011f",
+            "experiments/rust-process-owner/ffi/go/environment_windows_test.go": "b09048f7ce6fb84430c91dc27211fefbd514ca89404893bc1ae30e8f341b2860",
+            "experiments/rust-process-owner/ffi/go/faults_windows_test.go": "34419e6249fcc08b4a2fd7a0db022ec6cd14ad039afcd60c68af3497b0f5b3fc",
+            "experiments/rust-process-owner/ffi/go/finish_context_windows.go": "64046068cab96d7a0e587091a3e0b2a7909a8870ddc7ccbfa28d1bdbe43a271d",
+            "experiments/rust-process-owner/ffi/go/finish_context_windows_test.go": "aadfaccf34fe5b69a7b7f2e3f9e600544a843ca0dbdcdaeb0777722c6dcc1cad",
+            "experiments/rust-process-owner/ffi/go/go.mod": "99502c9ced07df2ba8052a397081e34f6254cd91c7f0d3d47388a060538bef93",
+            "experiments/rust-process-owner/ffi/go/identity_faults_windows_test.go": "e3bd5b296d13915f4d2d21748fea401e58f3f6301dea96006a53c1710696c997",
+            "experiments/rust-process-owner/ffi/go/identity_legacy_windows_test.go": "6021fbefba3b648901452f653aa0f5cf4b40490a8fd85965f0f4b4b917d74e7b",
+            "experiments/rust-process-owner/ffi/go/identity_query_faults_windows_test.go": "d0423f0cf7f6a42ac7516f06bec47f21d994b3f4ac18bb898068e8c93ca7939a",
+            "experiments/rust-process-owner/ffi/go/identity_query_legacy_windows_test.go": "1579ae6d3ed64083ec39611db1e121e2566dffee261f2a7aef2f52d5acefcc9d",
+            "experiments/rust-process-owner/ffi/go/identity_query_windows_test.go": "ae57f3fff161157fcfe8a93eefaa8691fe74c1e84b6b336bda22cda7aaf04caa",
+            "experiments/rust-process-owner/ffi/go/identity_windows.go": "9408ed59ccc01e0333d53e7347766ea49ba148138142fee67857ed3ca84f6b97",
+            "experiments/rust-process-owner/ffi/go/identity_windows_test.go": "cf95db6c1a2882e379d266f5f7862ec459655abd5796e1ef211313380e60201e",
+            "experiments/rust-process-owner/ffi/go/io_lifecycle_windows_test.go": "797fdd4b33b40e14264d8e107d488a649e14cad500f9002f60803d21a970f74b",
+            "experiments/rust-process-owner/ffi/go/loader_windows_test.go": "41a0450e6d0096f95b1514af3807deb0ace9474f7bb749c58cf04af7cd1e9263",
+            "experiments/rust-process-owner/ffi/go/native_cleanup_windows_test.go": "69be43ea2c6e56fc0dad4f9ff0aea314830c571f2f0f5885a9a954f11f5eb58d",
+            "experiments/rust-process-owner/ffi/go/outcome_faults_windows_test.go": "85d7340070eb96c24ee9406484c57dc0e338b57b9d12912de0425a996a58cfea",
+            "experiments/rust-process-owner/ffi/go/outcome_windows.go": "6ce7b2f82c52f163b6a17e93fef66cf65e76f2ee41cfdaa619e045cca0cb0448",
+            "experiments/rust-process-owner/ffi/go/outcome_windows_test.go": "0627df97b50054cc9382e35e461b8e28a6d5dbcb5407a35a56b2fccf78f41f18",
+            "experiments/rust-process-owner/ffi/go/stdio_windows.go": "d1fada91384230ff84d68dd3359ce5f066637cf0ca6448976d078f37bd11a2d9",
+            "experiments/rust-process-owner/ffi/go/stdio_windows_test.go": "5c1d333eabd8c700c343f2c415d859e022add6a91db1494a737858946837c68f",
+            "experiments/rust-process-owner/ffi/include/owner_v1.h": "8738798b1363f1fa891d56fdb0230796b937d1ecc79697fe1104b085eacaf5e0",
+            "experiments/rust-process-owner/ffi/include/identity_v1.h": "8735b65a7fb2a58ced76d829b0ad7c66fab0fd35dbae304a7174c2586c260f1d",
+            "<runtime>\\preparation.json": "c04260dfa2b3268910f4c16855ba96d2a902d119bb9ddfaa859980c1b7414239",
+            "<runtime>\\native-artifacts.json": "b5df5ac59cef217366c758f611186dd46683e4ea1cd7ee77788a4f8e897cb8e3",
+            "<runtime>\\artifacts\\ordinary_cleanup_oracle_windows_test.go": "cf0bb700c0890cd13d77af680a2904e01fb85e96af0f8195bd3731df8fbb285a",
+            "<runtime>\\artifacts\\bridge_windows_test.preimage.go": "6dff0a3d8d8bbdd8e7e61e827347dc9ffbcb256c15aa4c6ddf32761532c59bef",
+            "<runtime>\\artifacts\\baseline-overlay.json": "4cc864f0a0faf4b1cac9016a382dfc6b613ba2897b2d0af71732bda6f8b43f25",
+            "<runtime>\\artifacts\\patched-overlay.json": "dff56424435c6048734ac8162fee0905c43bd8b69ff8b64859aa3eeacbf76310",
+            "<runtime>\\target-normal\\x86_64-pc-windows-msvc\\release\\owner_child.exe": "9f8d05dda305af52d8fdeb20e176c40d024fa8bdc3ce4b531b881eb1904c51bb",
+            "<runtime>\\target-normal\\x86_64-pc-windows-msvc\\release\\mcphub_owner_ffi_spike.dll": "82a04616b2bee14c0fcdb02dd4d4b4a6d795e502003dc58e0de899f1cf47d6cd",
+            "<runtime>\\target-control\\x86_64-pc-windows-msvc\\release\\mcphub_owner_ffi_spike.dll": "db141f0f9e5e98ca0689b0d91de585c9c5e5133e69cf16a925e6124ac9fc036a",
+            "<ucrt-toolchain>\\lib\\go\\bin\\go.exe": "0176dbac02ff27ef54c6bc5b316c7c2a2a89f7c8cf5fd314a0e03d6d2b924113",
+            "<ucrt-toolchain>\\bin\\gcc.exe": "f6ff9378c1edb591131304518eac6456708d28720284105930d0d687136bcdd3"
+          }
+        },
+        {
+          "name": "explicit-cleanup-failure-fixture-still-passes",
+          "files": {
+            "experiments/rust-process-owner/ffi/go/admission_windows.go": "4a3185d4edd221e943ffae73192c7a4b75501c9a80624426612ce88078e939c2",
+            "experiments/rust-process-owner/ffi/go/admission_windows_test.go": "650c67c78d4a69d999493735a05e6203859f8805c5f64b95d2d41e8226da9575",
+            "experiments/rust-process-owner/ffi/go/bridge_windows.go": "7b136f5d1d6f717ea97ace034c36bdd1636684b271bb84650e0fd64b65306892",
+            "experiments/rust-process-owner/ffi/go/bridge_windows_test.go": "63fd569622bc9cb8cddda4b6fafaa70231e41a27bdf10bed83cb87e0367a9754",
+            "experiments/rust-process-owner/ffi/go/environment_windows.go": "668c882783b0a9120a6e706652bd2fce25e435be846a2f03ef6319abc17b011f",
+            "experiments/rust-process-owner/ffi/go/environment_windows_test.go": "b09048f7ce6fb84430c91dc27211fefbd514ca89404893bc1ae30e8f341b2860",
+            "experiments/rust-process-owner/ffi/go/faults_windows_test.go": "34419e6249fcc08b4a2fd7a0db022ec6cd14ad039afcd60c68af3497b0f5b3fc",
+            "experiments/rust-process-owner/ffi/go/finish_context_windows.go": "64046068cab96d7a0e587091a3e0b2a7909a8870ddc7ccbfa28d1bdbe43a271d",
+            "experiments/rust-process-owner/ffi/go/finish_context_windows_test.go": "aadfaccf34fe5b69a7b7f2e3f9e600544a843ca0dbdcdaeb0777722c6dcc1cad",
+            "experiments/rust-process-owner/ffi/go/go.mod": "99502c9ced07df2ba8052a397081e34f6254cd91c7f0d3d47388a060538bef93",
+            "experiments/rust-process-owner/ffi/go/identity_faults_windows_test.go": "e3bd5b296d13915f4d2d21748fea401e58f3f6301dea96006a53c1710696c997",
+            "experiments/rust-process-owner/ffi/go/identity_legacy_windows_test.go": "6021fbefba3b648901452f653aa0f5cf4b40490a8fd85965f0f4b4b917d74e7b",
+            "experiments/rust-process-owner/ffi/go/identity_query_faults_windows_test.go": "d0423f0cf7f6a42ac7516f06bec47f21d994b3f4ac18bb898068e8c93ca7939a",
+            "experiments/rust-process-owner/ffi/go/identity_query_legacy_windows_test.go": "1579ae6d3ed64083ec39611db1e121e2566dffee261f2a7aef2f52d5acefcc9d",
+            "experiments/rust-process-owner/ffi/go/identity_query_windows_test.go": "ae57f3fff161157fcfe8a93eefaa8691fe74c1e84b6b336bda22cda7aaf04caa",
+            "experiments/rust-process-owner/ffi/go/identity_windows.go": "9408ed59ccc01e0333d53e7347766ea49ba148138142fee67857ed3ca84f6b97",
+            "experiments/rust-process-owner/ffi/go/identity_windows_test.go": "cf95db6c1a2882e379d266f5f7862ec459655abd5796e1ef211313380e60201e",
+            "experiments/rust-process-owner/ffi/go/io_lifecycle_windows_test.go": "797fdd4b33b40e14264d8e107d488a649e14cad500f9002f60803d21a970f74b",
+            "experiments/rust-process-owner/ffi/go/loader_windows_test.go": "41a0450e6d0096f95b1514af3807deb0ace9474f7bb749c58cf04af7cd1e9263",
+            "experiments/rust-process-owner/ffi/go/native_cleanup_windows_test.go": "69be43ea2c6e56fc0dad4f9ff0aea314830c571f2f0f5885a9a954f11f5eb58d",
+            "experiments/rust-process-owner/ffi/go/outcome_faults_windows_test.go": "85d7340070eb96c24ee9406484c57dc0e338b57b9d12912de0425a996a58cfea",
+            "experiments/rust-process-owner/ffi/go/outcome_windows.go": "6ce7b2f82c52f163b6a17e93fef66cf65e76f2ee41cfdaa619e045cca0cb0448",
+            "experiments/rust-process-owner/ffi/go/outcome_windows_test.go": "0627df97b50054cc9382e35e461b8e28a6d5dbcb5407a35a56b2fccf78f41f18",
+            "experiments/rust-process-owner/ffi/go/stdio_windows.go": "d1fada91384230ff84d68dd3359ce5f066637cf0ca6448976d078f37bd11a2d9",
+            "experiments/rust-process-owner/ffi/go/stdio_windows_test.go": "5c1d333eabd8c700c343f2c415d859e022add6a91db1494a737858946837c68f",
+            "experiments/rust-process-owner/ffi/include/owner_v1.h": "8738798b1363f1fa891d56fdb0230796b937d1ecc79697fe1104b085eacaf5e0",
+            "experiments/rust-process-owner/ffi/include/identity_v1.h": "8735b65a7fb2a58ced76d829b0ad7c66fab0fd35dbae304a7174c2586c260f1d",
+            "<runtime>\\preparation.json": "c04260dfa2b3268910f4c16855ba96d2a902d119bb9ddfaa859980c1b7414239",
+            "<runtime>\\native-artifacts.json": "b5df5ac59cef217366c758f611186dd46683e4ea1cd7ee77788a4f8e897cb8e3",
+            "<runtime>\\artifacts\\ordinary_cleanup_oracle_windows_test.go": "cf0bb700c0890cd13d77af680a2904e01fb85e96af0f8195bd3731df8fbb285a",
+            "<runtime>\\artifacts\\bridge_windows_test.preimage.go": "6dff0a3d8d8bbdd8e7e61e827347dc9ffbcb256c15aa4c6ddf32761532c59bef",
+            "<runtime>\\artifacts\\baseline-overlay.json": "4cc864f0a0faf4b1cac9016a382dfc6b613ba2897b2d0af71732bda6f8b43f25",
+            "<runtime>\\artifacts\\patched-overlay.json": "dff56424435c6048734ac8162fee0905c43bd8b69ff8b64859aa3eeacbf76310",
+            "<runtime>\\target-normal\\x86_64-pc-windows-msvc\\release\\owner_child.exe": "9f8d05dda305af52d8fdeb20e176c40d024fa8bdc3ce4b531b881eb1904c51bb",
+            "<runtime>\\target-normal\\x86_64-pc-windows-msvc\\release\\mcphub_owner_ffi_spike.dll": "82a04616b2bee14c0fcdb02dd4d4b4a6d795e502003dc58e0de899f1cf47d6cd",
+            "<runtime>\\target-control\\x86_64-pc-windows-msvc\\release\\mcphub_owner_ffi_spike.dll": "db141f0f9e5e98ca0689b0d91de585c9c5e5133e69cf16a925e6124ac9fc036a",
+            "<ucrt-toolchain>\\lib\\go\\bin\\go.exe": "0176dbac02ff27ef54c6bc5b316c7c2a2a89f7c8cf5fd314a0e03d6d2b924113",
+            "<ucrt-toolchain>\\bin\\gcc.exe": "f6ff9378c1edb591131304518eac6456708d28720284105930d0d687136bcdd3"
+          }
+        },
+        {
+          "name": "candidate-status-after-control",
+          "files": {
+            "experiments/rust-process-owner/ffi/go/admission_windows.go": "4a3185d4edd221e943ffae73192c7a4b75501c9a80624426612ce88078e939c2",
+            "experiments/rust-process-owner/ffi/go/admission_windows_test.go": "650c67c78d4a69d999493735a05e6203859f8805c5f64b95d2d41e8226da9575",
+            "experiments/rust-process-owner/ffi/go/bridge_windows.go": "7b136f5d1d6f717ea97ace034c36bdd1636684b271bb84650e0fd64b65306892",
+            "experiments/rust-process-owner/ffi/go/bridge_windows_test.go": "63fd569622bc9cb8cddda4b6fafaa70231e41a27bdf10bed83cb87e0367a9754",
+            "experiments/rust-process-owner/ffi/go/environment_windows.go": "668c882783b0a9120a6e706652bd2fce25e435be846a2f03ef6319abc17b011f",
+            "experiments/rust-process-owner/ffi/go/environment_windows_test.go": "b09048f7ce6fb84430c91dc27211fefbd514ca89404893bc1ae30e8f341b2860",
+            "experiments/rust-process-owner/ffi/go/faults_windows_test.go": "34419e6249fcc08b4a2fd7a0db022ec6cd14ad039afcd60c68af3497b0f5b3fc",
+            "experiments/rust-process-owner/ffi/go/finish_context_windows.go": "64046068cab96d7a0e587091a3e0b2a7909a8870ddc7ccbfa28d1bdbe43a271d",
+            "experiments/rust-process-owner/ffi/go/finish_context_windows_test.go": "aadfaccf34fe5b69a7b7f2e3f9e600544a843ca0dbdcdaeb0777722c6dcc1cad",
+            "experiments/rust-process-owner/ffi/go/go.mod": "99502c9ced07df2ba8052a397081e34f6254cd91c7f0d3d47388a060538bef93",
+            "experiments/rust-process-owner/ffi/go/identity_faults_windows_test.go": "e3bd5b296d13915f4d2d21748fea401e58f3f6301dea96006a53c1710696c997",
+            "experiments/rust-process-owner/ffi/go/identity_legacy_windows_test.go": "6021fbefba3b648901452f653aa0f5cf4b40490a8fd85965f0f4b4b917d74e7b",
+            "experiments/rust-process-owner/ffi/go/identity_query_faults_windows_test.go": "d0423f0cf7f6a42ac7516f06bec47f21d994b3f4ac18bb898068e8c93ca7939a",
+            "experiments/rust-process-owner/ffi/go/identity_query_legacy_windows_test.go": "1579ae6d3ed64083ec39611db1e121e2566dffee261f2a7aef2f52d5acefcc9d",
+            "experiments/rust-process-owner/ffi/go/identity_query_windows_test.go": "ae57f3fff161157fcfe8a93eefaa8691fe74c1e84b6b336bda22cda7aaf04caa",
+            "experiments/rust-process-owner/ffi/go/identity_windows.go": "9408ed59ccc01e0333d53e7347766ea49ba148138142fee67857ed3ca84f6b97",
+            "experiments/rust-process-owner/ffi/go/identity_windows_test.go": "cf95db6c1a2882e379d266f5f7862ec459655abd5796e1ef211313380e60201e",
+            "experiments/rust-process-owner/ffi/go/io_lifecycle_windows_test.go": "797fdd4b33b40e14264d8e107d488a649e14cad500f9002f60803d21a970f74b",
+            "experiments/rust-process-owner/ffi/go/loader_windows_test.go": "41a0450e6d0096f95b1514af3807deb0ace9474f7bb749c58cf04af7cd1e9263",
+            "experiments/rust-process-owner/ffi/go/native_cleanup_windows_test.go": "69be43ea2c6e56fc0dad4f9ff0aea314830c571f2f0f5885a9a954f11f5eb58d",
+            "experiments/rust-process-owner/ffi/go/outcome_faults_windows_test.go": "85d7340070eb96c24ee9406484c57dc0e338b57b9d12912de0425a996a58cfea",
+            "experiments/rust-process-owner/ffi/go/outcome_windows.go": "6ce7b2f82c52f163b6a17e93fef66cf65e76f2ee41cfdaa619e045cca0cb0448",
+            "experiments/rust-process-owner/ffi/go/outcome_windows_test.go": "0627df97b50054cc9382e35e461b8e28a6d5dbcb5407a35a56b2fccf78f41f18",
+            "experiments/rust-process-owner/ffi/go/stdio_windows.go": "d1fada91384230ff84d68dd3359ce5f066637cf0ca6448976d078f37bd11a2d9",
+            "experiments/rust-process-owner/ffi/go/stdio_windows_test.go": "5c1d333eabd8c700c343f2c415d859e022add6a91db1494a737858946837c68f",
+            "experiments/rust-process-owner/ffi/include/owner_v1.h": "8738798b1363f1fa891d56fdb0230796b937d1ecc79697fe1104b085eacaf5e0",
+            "experiments/rust-process-owner/ffi/include/identity_v1.h": "8735b65a7fb2a58ced76d829b0ad7c66fab0fd35dbae304a7174c2586c260f1d",
+            "<runtime>\\preparation.json": "c04260dfa2b3268910f4c16855ba96d2a902d119bb9ddfaa859980c1b7414239",
+            "<runtime>\\native-artifacts.json": "b5df5ac59cef217366c758f611186dd46683e4ea1cd7ee77788a4f8e897cb8e3",
+            "<runtime>\\artifacts\\ordinary_cleanup_oracle_windows_test.go": "cf0bb700c0890cd13d77af680a2904e01fb85e96af0f8195bd3731df8fbb285a",
+            "<runtime>\\artifacts\\bridge_windows_test.preimage.go": "6dff0a3d8d8bbdd8e7e61e827347dc9ffbcb256c15aa4c6ddf32761532c59bef",
+            "<runtime>\\artifacts\\baseline-overlay.json": "4cc864f0a0faf4b1cac9016a382dfc6b613ba2897b2d0af71732bda6f8b43f25",
+            "<runtime>\\artifacts\\patched-overlay.json": "dff56424435c6048734ac8162fee0905c43bd8b69ff8b64859aa3eeacbf76310",
+            "<runtime>\\target-normal\\x86_64-pc-windows-msvc\\release\\owner_child.exe": "9f8d05dda305af52d8fdeb20e176c40d024fa8bdc3ce4b531b881eb1904c51bb",
+            "<runtime>\\target-normal\\x86_64-pc-windows-msvc\\release\\mcphub_owner_ffi_spike.dll": "82a04616b2bee14c0fcdb02dd4d4b4a6d795e502003dc58e0de899f1cf47d6cd",
+            "<runtime>\\target-control\\x86_64-pc-windows-msvc\\release\\mcphub_owner_ffi_spike.dll": "db141f0f9e5e98ca0689b0d91de585c9c5e5133e69cf16a925e6124ac9fc036a",
+            "<ucrt-toolchain>\\lib\\go\\bin\\go.exe": "0176dbac02ff27ef54c6bc5b316c7c2a2a89f7c8cf5fd314a0e03d6d2b924113",
+            "<ucrt-toolchain>\\bin\\gcc.exe": "f6ff9378c1edb591131304518eac6456708d28720284105930d0d687136bcdd3"
+          }
+        }
+      ]
+    },
+    {
+      "campaign": "normal",
+      "observed_before_each_step": [
+        {
+          "name": "test-input-admission",
+          "files": {
+            "experiments/rust-process-owner/ffi/go/admission_windows.go": "4a3185d4edd221e943ffae73192c7a4b75501c9a80624426612ce88078e939c2",
+            "experiments/rust-process-owner/ffi/go/admission_windows_test.go": "650c67c78d4a69d999493735a05e6203859f8805c5f64b95d2d41e8226da9575",
+            "experiments/rust-process-owner/ffi/go/bridge_windows.go": "7b136f5d1d6f717ea97ace034c36bdd1636684b271bb84650e0fd64b65306892",
+            "experiments/rust-process-owner/ffi/go/bridge_windows_test.go": "63fd569622bc9cb8cddda4b6fafaa70231e41a27bdf10bed83cb87e0367a9754",
+            "experiments/rust-process-owner/ffi/go/environment_windows.go": "668c882783b0a9120a6e706652bd2fce25e435be846a2f03ef6319abc17b011f",
+            "experiments/rust-process-owner/ffi/go/environment_windows_test.go": "b09048f7ce6fb84430c91dc27211fefbd514ca89404893bc1ae30e8f341b2860",
+            "experiments/rust-process-owner/ffi/go/faults_windows_test.go": "34419e6249fcc08b4a2fd7a0db022ec6cd14ad039afcd60c68af3497b0f5b3fc",
+            "experiments/rust-process-owner/ffi/go/finish_context_windows.go": "64046068cab96d7a0e587091a3e0b2a7909a8870ddc7ccbfa28d1bdbe43a271d",
+            "experiments/rust-process-owner/ffi/go/finish_context_windows_test.go": "aadfaccf34fe5b69a7b7f2e3f9e600544a843ca0dbdcdaeb0777722c6dcc1cad",
+            "experiments/rust-process-owner/ffi/go/go.mod": "99502c9ced07df2ba8052a397081e34f6254cd91c7f0d3d47388a060538bef93",
+            "experiments/rust-process-owner/ffi/go/identity_faults_windows_test.go": "e3bd5b296d13915f4d2d21748fea401e58f3f6301dea96006a53c1710696c997",
+            "experiments/rust-process-owner/ffi/go/identity_legacy_windows_test.go": "6021fbefba3b648901452f653aa0f5cf4b40490a8fd85965f0f4b4b917d74e7b",
+            "experiments/rust-process-owner/ffi/go/identity_query_faults_windows_test.go": "d0423f0cf7f6a42ac7516f06bec47f21d994b3f4ac18bb898068e8c93ca7939a",
+            "experiments/rust-process-owner/ffi/go/identity_query_legacy_windows_test.go": "1579ae6d3ed64083ec39611db1e121e2566dffee261f2a7aef2f52d5acefcc9d",
+            "experiments/rust-process-owner/ffi/go/identity_query_windows_test.go": "ae57f3fff161157fcfe8a93eefaa8691fe74c1e84b6b336bda22cda7aaf04caa",
+            "experiments/rust-process-owner/ffi/go/identity_windows.go": "9408ed59ccc01e0333d53e7347766ea49ba148138142fee67857ed3ca84f6b97",
+            "experiments/rust-process-owner/ffi/go/identity_windows_test.go": "cf95db6c1a2882e379d266f5f7862ec459655abd5796e1ef211313380e60201e",
+            "experiments/rust-process-owner/ffi/go/io_lifecycle_windows_test.go": "797fdd4b33b40e14264d8e107d488a649e14cad500f9002f60803d21a970f74b",
+            "experiments/rust-process-owner/ffi/go/loader_windows_test.go": "41a0450e6d0096f95b1514af3807deb0ace9474f7bb749c58cf04af7cd1e9263",
+            "experiments/rust-process-owner/ffi/go/native_cleanup_windows_test.go": "69be43ea2c6e56fc0dad4f9ff0aea314830c571f2f0f5885a9a954f11f5eb58d",
+            "experiments/rust-process-owner/ffi/go/outcome_faults_windows_test.go": "85d7340070eb96c24ee9406484c57dc0e338b57b9d12912de0425a996a58cfea",
+            "experiments/rust-process-owner/ffi/go/outcome_windows.go": "6ce7b2f82c52f163b6a17e93fef66cf65e76f2ee41cfdaa619e045cca0cb0448",
+            "experiments/rust-process-owner/ffi/go/outcome_windows_test.go": "0627df97b50054cc9382e35e461b8e28a6d5dbcb5407a35a56b2fccf78f41f18",
+            "experiments/rust-process-owner/ffi/go/stdio_windows.go": "d1fada91384230ff84d68dd3359ce5f066637cf0ca6448976d078f37bd11a2d9",
+            "experiments/rust-process-owner/ffi/go/stdio_windows_test.go": "5c1d333eabd8c700c343f2c415d859e022add6a91db1494a737858946837c68f",
+            "experiments/rust-process-owner/ffi/include/owner_v1.h": "8738798b1363f1fa891d56fdb0230796b937d1ecc79697fe1104b085eacaf5e0",
+            "experiments/rust-process-owner/ffi/include/identity_v1.h": "8735b65a7fb2a58ced76d829b0ad7c66fab0fd35dbae304a7174c2586c260f1d",
+            "<runtime>\\preparation.json": "c04260dfa2b3268910f4c16855ba96d2a902d119bb9ddfaa859980c1b7414239",
+            "<runtime>\\native-artifacts.json": "b5df5ac59cef217366c758f611186dd46683e4ea1cd7ee77788a4f8e897cb8e3",
+            "<runtime>\\artifacts\\ordinary_cleanup_oracle_windows_test.go": "cf0bb700c0890cd13d77af680a2904e01fb85e96af0f8195bd3731df8fbb285a",
+            "<runtime>\\artifacts\\bridge_windows_test.preimage.go": "6dff0a3d8d8bbdd8e7e61e827347dc9ffbcb256c15aa4c6ddf32761532c59bef",
+            "<runtime>\\artifacts\\baseline-overlay.json": "4cc864f0a0faf4b1cac9016a382dfc6b613ba2897b2d0af71732bda6f8b43f25",
+            "<runtime>\\artifacts\\patched-overlay.json": "dff56424435c6048734ac8162fee0905c43bd8b69ff8b64859aa3eeacbf76310",
+            "<runtime>\\target-normal\\x86_64-pc-windows-msvc\\release\\owner_child.exe": "9f8d05dda305af52d8fdeb20e176c40d024fa8bdc3ce4b531b881eb1904c51bb",
+            "<runtime>\\target-normal\\x86_64-pc-windows-msvc\\release\\mcphub_owner_ffi_spike.dll": "82a04616b2bee14c0fcdb02dd4d4b4a6d795e502003dc58e0de899f1cf47d6cd",
+            "<runtime>\\target-control\\x86_64-pc-windows-msvc\\release\\mcphub_owner_ffi_spike.dll": "db141f0f9e5e98ca0689b0d91de585c9c5e5133e69cf16a925e6124ac9fc036a",
+            "<ucrt-toolchain>\\lib\\go\\bin\\go.exe": "0176dbac02ff27ef54c6bc5b316c7c2a2a89f7c8cf5fd314a0e03d6d2b924113",
+            "<ucrt-toolchain>\\bin\\gcc.exe": "f6ff9378c1edb591131304518eac6456708d28720284105930d0d687136bcdd3"
+          }
+        },
+        {
+          "name": "ordinary-cleanup-and-neighbors",
+          "files": {
+            "experiments/rust-process-owner/ffi/go/admission_windows.go": "4a3185d4edd221e943ffae73192c7a4b75501c9a80624426612ce88078e939c2",
+            "experiments/rust-process-owner/ffi/go/admission_windows_test.go": "650c67c78d4a69d999493735a05e6203859f8805c5f64b95d2d41e8226da9575",
+            "experiments/rust-process-owner/ffi/go/bridge_windows.go": "7b136f5d1d6f717ea97ace034c36bdd1636684b271bb84650e0fd64b65306892",
+            "experiments/rust-process-owner/ffi/go/bridge_windows_test.go": "63fd569622bc9cb8cddda4b6fafaa70231e41a27bdf10bed83cb87e0367a9754",
+            "experiments/rust-process-owner/ffi/go/environment_windows.go": "668c882783b0a9120a6e706652bd2fce25e435be846a2f03ef6319abc17b011f",
+            "experiments/rust-process-owner/ffi/go/environment_windows_test.go": "b09048f7ce6fb84430c91dc27211fefbd514ca89404893bc1ae30e8f341b2860",
+            "experiments/rust-process-owner/ffi/go/faults_windows_test.go": "34419e6249fcc08b4a2fd7a0db022ec6cd14ad039afcd60c68af3497b0f5b3fc",
+            "experiments/rust-process-owner/ffi/go/finish_context_windows.go": "64046068cab96d7a0e587091a3e0b2a7909a8870ddc7ccbfa28d1bdbe43a271d",
+            "experiments/rust-process-owner/ffi/go/finish_context_windows_test.go": "aadfaccf34fe5b69a7b7f2e3f9e600544a843ca0dbdcdaeb0777722c6dcc1cad",
+            "experiments/rust-process-owner/ffi/go/go.mod": "99502c9ced07df2ba8052a397081e34f6254cd91c7f0d3d47388a060538bef93",
+            "experiments/rust-process-owner/ffi/go/identity_faults_windows_test.go": "e3bd5b296d13915f4d2d21748fea401e58f3f6301dea96006a53c1710696c997",
+            "experiments/rust-process-owner/ffi/go/identity_legacy_windows_test.go": "6021fbefba3b648901452f653aa0f5cf4b40490a8fd85965f0f4b4b917d74e7b",
+            "experiments/rust-process-owner/ffi/go/identity_query_faults_windows_test.go": "d0423f0cf7f6a42ac7516f06bec47f21d994b3f4ac18bb898068e8c93ca7939a",
+            "experiments/rust-process-owner/ffi/go/identity_query_legacy_windows_test.go": "1579ae6d3ed64083ec39611db1e121e2566dffee261f2a7aef2f52d5acefcc9d",
+            "experiments/rust-process-owner/ffi/go/identity_query_windows_test.go": "ae57f3fff161157fcfe8a93eefaa8691fe74c1e84b6b336bda22cda7aaf04caa",
+            "experiments/rust-process-owner/ffi/go/identity_windows.go": "9408ed59ccc01e0333d53e7347766ea49ba148138142fee67857ed3ca84f6b97",
+            "experiments/rust-process-owner/ffi/go/identity_windows_test.go": "cf95db6c1a2882e379d266f5f7862ec459655abd5796e1ef211313380e60201e",
+            "experiments/rust-process-owner/ffi/go/io_lifecycle_windows_test.go": "797fdd4b33b40e14264d8e107d488a649e14cad500f9002f60803d21a970f74b",
+            "experiments/rust-process-owner/ffi/go/loader_windows_test.go": "41a0450e6d0096f95b1514af3807deb0ace9474f7bb749c58cf04af7cd1e9263",
+            "experiments/rust-process-owner/ffi/go/native_cleanup_windows_test.go": "69be43ea2c6e56fc0dad4f9ff0aea314830c571f2f0f5885a9a954f11f5eb58d",
+            "experiments/rust-process-owner/ffi/go/outcome_faults_windows_test.go": "85d7340070eb96c24ee9406484c57dc0e338b57b9d12912de0425a996a58cfea",
+            "experiments/rust-process-owner/ffi/go/outcome_windows.go": "6ce7b2f82c52f163b6a17e93fef66cf65e76f2ee41cfdaa619e045cca0cb0448",
+            "experiments/rust-process-owner/ffi/go/outcome_windows_test.go": "0627df97b50054cc9382e35e461b8e28a6d5dbcb5407a35a56b2fccf78f41f18",
+            "experiments/rust-process-owner/ffi/go/stdio_windows.go": "d1fada91384230ff84d68dd3359ce5f066637cf0ca6448976d078f37bd11a2d9",
+            "experiments/rust-process-owner/ffi/go/stdio_windows_test.go": "5c1d333eabd8c700c343f2c415d859e022add6a91db1494a737858946837c68f",
+            "experiments/rust-process-owner/ffi/include/owner_v1.h": "8738798b1363f1fa891d56fdb0230796b937d1ecc79697fe1104b085eacaf5e0",
+            "experiments/rust-process-owner/ffi/include/identity_v1.h": "8735b65a7fb2a58ced76d829b0ad7c66fab0fd35dbae304a7174c2586c260f1d",
+            "<runtime>\\preparation.json": "c04260dfa2b3268910f4c16855ba96d2a902d119bb9ddfaa859980c1b7414239",
+            "<runtime>\\native-artifacts.json": "b5df5ac59cef217366c758f611186dd46683e4ea1cd7ee77788a4f8e897cb8e3",
+            "<runtime>\\artifacts\\ordinary_cleanup_oracle_windows_test.go": "cf0bb700c0890cd13d77af680a2904e01fb85e96af0f8195bd3731df8fbb285a",
+            "<runtime>\\artifacts\\bridge_windows_test.preimage.go": "6dff0a3d8d8bbdd8e7e61e827347dc9ffbcb256c15aa4c6ddf32761532c59bef",
+            "<runtime>\\artifacts\\baseline-overlay.json": "4cc864f0a0faf4b1cac9016a382dfc6b613ba2897b2d0af71732bda6f8b43f25",
+            "<runtime>\\artifacts\\patched-overlay.json": "dff56424435c6048734ac8162fee0905c43bd8b69ff8b64859aa3eeacbf76310",
+            "<runtime>\\target-normal\\x86_64-pc-windows-msvc\\release\\owner_child.exe": "9f8d05dda305af52d8fdeb20e176c40d024fa8bdc3ce4b531b881eb1904c51bb",
+            "<runtime>\\target-normal\\x86_64-pc-windows-msvc\\release\\mcphub_owner_ffi_spike.dll": "82a04616b2bee14c0fcdb02dd4d4b4a6d795e502003dc58e0de899f1cf47d6cd",
+            "<runtime>\\target-control\\x86_64-pc-windows-msvc\\release\\mcphub_owner_ffi_spike.dll": "db141f0f9e5e98ca0689b0d91de585c9c5e5133e69cf16a925e6124ac9fc036a",
+            "<ucrt-toolchain>\\lib\\go\\bin\\go.exe": "0176dbac02ff27ef54c6bc5b316c7c2a2a89f7c8cf5fd314a0e03d6d2b924113",
+            "<ucrt-toolchain>\\bin\\gcc.exe": "f6ff9378c1edb591131304518eac6456708d28720284105930d0d687136bcdd3"
+          }
+        },
+        {
+          "name": "final-patch-check",
+          "files": {
+            "experiments/rust-process-owner/ffi/go/admission_windows.go": "4a3185d4edd221e943ffae73192c7a4b75501c9a80624426612ce88078e939c2",
+            "experiments/rust-process-owner/ffi/go/admission_windows_test.go": "650c67c78d4a69d999493735a05e6203859f8805c5f64b95d2d41e8226da9575",
+            "experiments/rust-process-owner/ffi/go/bridge_windows.go": "7b136f5d1d6f717ea97ace034c36bdd1636684b271bb84650e0fd64b65306892",
+            "experiments/rust-process-owner/ffi/go/bridge_windows_test.go": "63fd569622bc9cb8cddda4b6fafaa70231e41a27bdf10bed83cb87e0367a9754",
+            "experiments/rust-process-owner/ffi/go/environment_windows.go": "668c882783b0a9120a6e706652bd2fce25e435be846a2f03ef6319abc17b011f",
+            "experiments/rust-process-owner/ffi/go/environment_windows_test.go": "b09048f7ce6fb84430c91dc27211fefbd514ca89404893bc1ae30e8f341b2860",
+            "experiments/rust-process-owner/ffi/go/faults_windows_test.go": "34419e6249fcc08b4a2fd7a0db022ec6cd14ad039afcd60c68af3497b0f5b3fc",
+            "experiments/rust-process-owner/ffi/go/finish_context_windows.go": "64046068cab96d7a0e587091a3e0b2a7909a8870ddc7ccbfa28d1bdbe43a271d",
+            "experiments/rust-process-owner/ffi/go/finish_context_windows_test.go": "aadfaccf34fe5b69a7b7f2e3f9e600544a843ca0dbdcdaeb0777722c6dcc1cad",
+            "experiments/rust-process-owner/ffi/go/go.mod": "99502c9ced07df2ba8052a397081e34f6254cd91c7f0d3d47388a060538bef93",
+            "experiments/rust-process-owner/ffi/go/identity_faults_windows_test.go": "e3bd5b296d13915f4d2d21748fea401e58f3f6301dea96006a53c1710696c997",
+            "experiments/rust-process-owner/ffi/go/identity_legacy_windows_test.go": "6021fbefba3b648901452f653aa0f5cf4b40490a8fd85965f0f4b4b917d74e7b",
+            "experiments/rust-process-owner/ffi/go/identity_query_faults_windows_test.go": "d0423f0cf7f6a42ac7516f06bec47f21d994b3f4ac18bb898068e8c93ca7939a",
+            "experiments/rust-process-owner/ffi/go/identity_query_legacy_windows_test.go": "1579ae6d3ed64083ec39611db1e121e2566dffee261f2a7aef2f52d5acefcc9d",
+            "experiments/rust-process-owner/ffi/go/identity_query_windows_test.go": "ae57f3fff161157fcfe8a93eefaa8691fe74c1e84b6b336bda22cda7aaf04caa",
+            "experiments/rust-process-owner/ffi/go/identity_windows.go": "9408ed59ccc01e0333d53e7347766ea49ba148138142fee67857ed3ca84f6b97",
+            "experiments/rust-process-owner/ffi/go/identity_windows_test.go": "cf95db6c1a2882e379d266f5f7862ec459655abd5796e1ef211313380e60201e",
+            "experiments/rust-process-owner/ffi/go/io_lifecycle_windows_test.go": "797fdd4b33b40e14264d8e107d488a649e14cad500f9002f60803d21a970f74b",
+            "experiments/rust-process-owner/ffi/go/loader_windows_test.go": "41a0450e6d0096f95b1514af3807deb0ace9474f7bb749c58cf04af7cd1e9263",
+            "experiments/rust-process-owner/ffi/go/native_cleanup_windows_test.go": "69be43ea2c6e56fc0dad4f9ff0aea314830c571f2f0f5885a9a954f11f5eb58d",
+            "experiments/rust-process-owner/ffi/go/outcome_faults_windows_test.go": "85d7340070eb96c24ee9406484c57dc0e338b57b9d12912de0425a996a58cfea",
+            "experiments/rust-process-owner/ffi/go/outcome_windows.go": "6ce7b2f82c52f163b6a17e93fef66cf65e76f2ee41cfdaa619e045cca0cb0448",
+            "experiments/rust-process-owner/ffi/go/outcome_windows_test.go": "0627df97b50054cc9382e35e461b8e28a6d5dbcb5407a35a56b2fccf78f41f18",
+            "experiments/rust-process-owner/ffi/go/stdio_windows.go": "d1fada91384230ff84d68dd3359ce5f066637cf0ca6448976d078f37bd11a2d9",
+            "experiments/rust-process-owner/ffi/go/stdio_windows_test.go": "5c1d333eabd8c700c343f2c415d859e022add6a91db1494a737858946837c68f",
+            "experiments/rust-process-owner/ffi/include/owner_v1.h": "8738798b1363f1fa891d56fdb0230796b937d1ecc79697fe1104b085eacaf5e0",
+            "experiments/rust-process-owner/ffi/include/identity_v1.h": "8735b65a7fb2a58ced76d829b0ad7c66fab0fd35dbae304a7174c2586c260f1d",
+            "<runtime>\\preparation.json": "c04260dfa2b3268910f4c16855ba96d2a902d119bb9ddfaa859980c1b7414239",
+            "<runtime>\\native-artifacts.json": "b5df5ac59cef217366c758f611186dd46683e4ea1cd7ee77788a4f8e897cb8e3",
+            "<runtime>\\artifacts\\ordinary_cleanup_oracle_windows_test.go": "cf0bb700c0890cd13d77af680a2904e01fb85e96af0f8195bd3731df8fbb285a",
+            "<runtime>\\artifacts\\bridge_windows_test.preimage.go": "6dff0a3d8d8bbdd8e7e61e827347dc9ffbcb256c15aa4c6ddf32761532c59bef",
+            "<runtime>\\artifacts\\baseline-overlay.json": "4cc864f0a0faf4b1cac9016a382dfc6b613ba2897b2d0af71732bda6f8b43f25",
+            "<runtime>\\artifacts\\patched-overlay.json": "dff56424435c6048734ac8162fee0905c43bd8b69ff8b64859aa3eeacbf76310",
+            "<runtime>\\target-normal\\x86_64-pc-windows-msvc\\release\\owner_child.exe": "9f8d05dda305af52d8fdeb20e176c40d024fa8bdc3ce4b531b881eb1904c51bb",
+            "<runtime>\\target-normal\\x86_64-pc-windows-msvc\\release\\mcphub_owner_ffi_spike.dll": "82a04616b2bee14c0fcdb02dd4d4b4a6d795e502003dc58e0de899f1cf47d6cd",
+            "<runtime>\\target-control\\x86_64-pc-windows-msvc\\release\\mcphub_owner_ffi_spike.dll": "db141f0f9e5e98ca0689b0d91de585c9c5e5133e69cf16a925e6124ac9fc036a",
+            "<ucrt-toolchain>\\lib\\go\\bin\\go.exe": "0176dbac02ff27ef54c6bc5b316c7c2a2a89f7c8cf5fd314a0e03d6d2b924113",
+            "<ucrt-toolchain>\\bin\\gcc.exe": "f6ff9378c1edb591131304518eac6456708d28720284105930d0d687136bcdd3"
+          }
+        },
+        {
+          "name": "final-source-status",
+          "files": {
+            "experiments/rust-process-owner/ffi/go/admission_windows.go": "4a3185d4edd221e943ffae73192c7a4b75501c9a80624426612ce88078e939c2",
+            "experiments/rust-process-owner/ffi/go/admission_windows_test.go": "650c67c78d4a69d999493735a05e6203859f8805c5f64b95d2d41e8226da9575",
+            "experiments/rust-process-owner/ffi/go/bridge_windows.go": "7b136f5d1d6f717ea97ace034c36bdd1636684b271bb84650e0fd64b65306892",
+            "experiments/rust-process-owner/ffi/go/bridge_windows_test.go": "63fd569622bc9cb8cddda4b6fafaa70231e41a27bdf10bed83cb87e0367a9754",
+            "experiments/rust-process-owner/ffi/go/environment_windows.go": "668c882783b0a9120a6e706652bd2fce25e435be846a2f03ef6319abc17b011f",
+            "experiments/rust-process-owner/ffi/go/environment_windows_test.go": "b09048f7ce6fb84430c91dc27211fefbd514ca89404893bc1ae30e8f341b2860",
+            "experiments/rust-process-owner/ffi/go/faults_windows_test.go": "34419e6249fcc08b4a2fd7a0db022ec6cd14ad039afcd60c68af3497b0f5b3fc",
+            "experiments/rust-process-owner/ffi/go/finish_context_windows.go": "64046068cab96d7a0e587091a3e0b2a7909a8870ddc7ccbfa28d1bdbe43a271d",
+            "experiments/rust-process-owner/ffi/go/finish_context_windows_test.go": "aadfaccf34fe5b69a7b7f2e3f9e600544a843ca0dbdcdaeb0777722c6dcc1cad",
+            "experiments/rust-process-owner/ffi/go/go.mod": "99502c9ced07df2ba8052a397081e34f6254cd91c7f0d3d47388a060538bef93",
+            "experiments/rust-process-owner/ffi/go/identity_faults_windows_test.go": "e3bd5b296d13915f4d2d21748fea401e58f3f6301dea96006a53c1710696c997",
+            "experiments/rust-process-owner/ffi/go/identity_legacy_windows_test.go": "6021fbefba3b648901452f653aa0f5cf4b40490a8fd85965f0f4b4b917d74e7b",
+            "experiments/rust-process-owner/ffi/go/identity_query_faults_windows_test.go": "d0423f0cf7f6a42ac7516f06bec47f21d994b3f4ac18bb898068e8c93ca7939a",
+            "experiments/rust-process-owner/ffi/go/identity_query_legacy_windows_test.go": "1579ae6d3ed64083ec39611db1e121e2566dffee261f2a7aef2f52d5acefcc9d",
+            "experiments/rust-process-owner/ffi/go/identity_query_windows_test.go": "ae57f3fff161157fcfe8a93eefaa8691fe74c1e84b6b336bda22cda7aaf04caa",
+            "experiments/rust-process-owner/ffi/go/identity_windows.go": "9408ed59ccc01e0333d53e7347766ea49ba148138142fee67857ed3ca84f6b97",
+            "experiments/rust-process-owner/ffi/go/identity_windows_test.go": "cf95db6c1a2882e379d266f5f7862ec459655abd5796e1ef211313380e60201e",
+            "experiments/rust-process-owner/ffi/go/io_lifecycle_windows_test.go": "797fdd4b33b40e14264d8e107d488a649e14cad500f9002f60803d21a970f74b",
+            "experiments/rust-process-owner/ffi/go/loader_windows_test.go": "41a0450e6d0096f95b1514af3807deb0ace9474f7bb749c58cf04af7cd1e9263",
+            "experiments/rust-process-owner/ffi/go/native_cleanup_windows_test.go": "69be43ea2c6e56fc0dad4f9ff0aea314830c571f2f0f5885a9a954f11f5eb58d",
+            "experiments/rust-process-owner/ffi/go/outcome_faults_windows_test.go": "85d7340070eb96c24ee9406484c57dc0e338b57b9d12912de0425a996a58cfea",
+            "experiments/rust-process-owner/ffi/go/outcome_windows.go": "6ce7b2f82c52f163b6a17e93fef66cf65e76f2ee41cfdaa619e045cca0cb0448",
+            "experiments/rust-process-owner/ffi/go/outcome_windows_test.go": "0627df97b50054cc9382e35e461b8e28a6d5dbcb5407a35a56b2fccf78f41f18",
+            "experiments/rust-process-owner/ffi/go/stdio_windows.go": "d1fada91384230ff84d68dd3359ce5f066637cf0ca6448976d078f37bd11a2d9",
+            "experiments/rust-process-owner/ffi/go/stdio_windows_test.go": "5c1d333eabd8c700c343f2c415d859e022add6a91db1494a737858946837c68f",
+            "experiments/rust-process-owner/ffi/include/owner_v1.h": "8738798b1363f1fa891d56fdb0230796b937d1ecc79697fe1104b085eacaf5e0",
+            "experiments/rust-process-owner/ffi/include/identity_v1.h": "8735b65a7fb2a58ced76d829b0ad7c66fab0fd35dbae304a7174c2586c260f1d",
+            "<runtime>\\preparation.json": "c04260dfa2b3268910f4c16855ba96d2a902d119bb9ddfaa859980c1b7414239",
+            "<runtime>\\native-artifacts.json": "b5df5ac59cef217366c758f611186dd46683e4ea1cd7ee77788a4f8e897cb8e3",
+            "<runtime>\\artifacts\\ordinary_cleanup_oracle_windows_test.go": "cf0bb700c0890cd13d77af680a2904e01fb85e96af0f8195bd3731df8fbb285a",
+            "<runtime>\\artifacts\\bridge_windows_test.preimage.go": "6dff0a3d8d8bbdd8e7e61e827347dc9ffbcb256c15aa4c6ddf32761532c59bef",
+            "<runtime>\\artifacts\\baseline-overlay.json": "4cc864f0a0faf4b1cac9016a382dfc6b613ba2897b2d0af71732bda6f8b43f25",
+            "<runtime>\\artifacts\\patched-overlay.json": "dff56424435c6048734ac8162fee0905c43bd8b69ff8b64859aa3eeacbf76310",
+            "<runtime>\\target-normal\\x86_64-pc-windows-msvc\\release\\owner_child.exe": "9f8d05dda305af52d8fdeb20e176c40d024fa8bdc3ce4b531b881eb1904c51bb",
+            "<runtime>\\target-normal\\x86_64-pc-windows-msvc\\release\\mcphub_owner_ffi_spike.dll": "82a04616b2bee14c0fcdb02dd4d4b4a6d795e502003dc58e0de899f1cf47d6cd",
+            "<runtime>\\target-control\\x86_64-pc-windows-msvc\\release\\mcphub_owner_ffi_spike.dll": "db141f0f9e5e98ca0689b0d91de585c9c5e5133e69cf16a925e6124ac9fc036a",
+            "<ucrt-toolchain>\\lib\\go\\bin\\go.exe": "0176dbac02ff27ef54c6bc5b316c7c2a2a89f7c8cf5fd314a0e03d6d2b924113",
+            "<ucrt-toolchain>\\bin\\gcc.exe": "f6ff9378c1edb591131304518eac6456708d28720284105930d0d687136bcdd3"
+          }
+        }
+      ]
+    }
+  ],
+  "source_review": {
+    "author_agent": "audit_c",
+    "independent_reviewer": "root",
+    "scope": "Three-line ordinary cleanup reporting and verification-only oracle; root direct remote source read.",
+    "verdict": "PASS"
+  }
+}

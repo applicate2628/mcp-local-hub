@@ -1,0 +1,1 @@
+{"status": "CAMPAIGN_INPUTS_UNCHANGED", "manifest_sha256": "dedce99d70a96578c20ac9953559d9e91bcfe30d1334e566b7f48ff193c650ae", "artifacts": 8, "go_source_files": 9, "configs": 4}

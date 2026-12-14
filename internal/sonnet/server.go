@@ -1183,7 +1183,11 @@ func cleanOutputFolder(folder string) bool {
 	if folder == "." {
 		return true
 	}
-	if folder == "" || filepath.IsAbs(folder) || filepath.VolumeName(folder) != "" || strings.HasPrefix(folder, `\\`) || strings.ContainsAny(folder, "$%{}") || strings.Contains(folder, "//") || strings.Contains(folder, `\\`) {
+	// Keep FILEOUT volume admission independent of the host.
+	if len(folder) >= 2 && folder[1] == ':' {
+		return false
+	}
+	if folder == "" || filepath.IsAbs(folder) || filepath.VolumeName(folder) != "" || strings.HasPrefix(folder, `\`) || strings.HasPrefix(folder, "/") || strings.ContainsAny(folder, "$%{}") || strings.Contains(folder, "//") || strings.Contains(folder, `\\`) {
 		return false
 	}
 	for _, part := range strings.FieldsFunc(folder, func(r rune) bool { return r == '/' || r == '\\' }) {

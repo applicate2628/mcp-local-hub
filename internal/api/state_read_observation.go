@@ -372,7 +372,19 @@ func readStateFileInodeAnchoredObservedWithLeafCapture(ctx context.Context, path
 	b.view.PolicyQualified = true
 	b.view.ReadAttempted = true
 	effectiveStrict := policy.view.EffectiveStrict
-	raw, err := readStateFileInodeAnchoredWithObservation(b.path, func() bool { return effectiveStrict }, maxBytes, true, false, LogHubMcpEvent, stateReadDefaultParentFallbacksObserved, ctx, b)
+	auditSink := LogHubMcpEvent
+	parentFallbacks := stateReadDefaultParentFallbacksObserved
+	if policy.integration != nil {
+		// Preserve the existing fallback audit, but use this original private
+		// policy's stateDir and receive its actual closes before the read ends.
+		auditSink = func(level, event string, fields map[string]any) error {
+			observation, auditErr := LogHubMcpEventObserved(ctx, policy, level, event, fields)
+			b.borrowedErr = errors.Join(b.borrowedErr, observation.ValidateResourceClosure(ctx, policy, level, event))
+			return auditErr
+		}
+		parentFallbacks = nil
+	}
+	raw, err := readStateFileInodeAnchoredWithObservation(b.path, func() bool { return effectiveStrict }, maxBytes, true, false, auditSink, parentFallbacks, ctx, b)
 	return b.finish(raw, err)
 }
 

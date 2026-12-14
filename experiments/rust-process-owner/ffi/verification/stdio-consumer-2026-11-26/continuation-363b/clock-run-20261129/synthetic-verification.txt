@@ -1,0 +1,33 @@
+test_bool_integer_is_rejected_and_original_closure_preserved (__main__.ReceiverTests.test_bool_integer_is_rejected_and_original_closure_preserved) ... ok
+test_counter_failure_preserves_original_closure (__main__.ReceiverTests.test_counter_failure_preserves_original_closure) ... ok
+test_cross_kind_qpc_reversal_is_unqualified (__main__.ReceiverTests.test_cross_kind_qpc_reversal_is_unqualified) ... ok
+test_duplicate_clock_rejected (__main__.ReceiverTests.test_duplicate_clock_rejected) ... ok
+test_duplicate_json_key_rejected_without_losing_original_receipt (__main__.ReceiverTests.test_duplicate_json_key_rejected_without_losing_original_receipt) ... ok
+test_exact_nonintegral_conversion_and_frequency_mismatch (__main__.ReceiverTests.test_exact_nonintegral_conversion_and_frequency_mismatch) ... ok
+test_float_tick_rejected (__main__.ReceiverTests.test_float_tick_rejected) ... ok
+test_forced_native_settlement_is_not_accepted (__main__.ReceiverTests.test_forced_native_settlement_is_not_accepted) ... ok
+test_forged_transition_stop_reason_is_rejected (__main__.ReceiverTests.test_forged_transition_stop_reason_is_rejected) ... ok
+test_go_origin_reversal_is_unqualified (__main__.ReceiverTests.test_go_origin_reversal_is_unqualified) ... ok
+test_hash_failure_and_root_acceptance_are_admission_failures (__main__.ReceiverTests.test_hash_failure_and_root_acceptance_are_admission_failures) ... ok
+test_mismatched_rpc_field_is_unqualified (__main__.ReceiverTests.test_mismatched_rpc_field_is_unqualified) ... ok
+test_missing_clock_preserves_original_closure (__main__.ReceiverTests.test_missing_clock_preserves_original_closure) ... ok
+test_order_and_derivative_are_pinned (__main__.ReceiverTests.test_order_and_derivative_are_pinned) ... ok
+test_original_closure_predicate_cannot_be_weakened (__main__.ReceiverTests.test_original_closure_predicate_cannot_be_weakened) ... ok
+test_original_host_budgets_cannot_be_extended (__main__.ReceiverTests.test_original_host_budgets_cannot_be_extended) ... ok
+test_out_of_range_tick_is_rejected (__main__.ReceiverTests.test_out_of_range_tick_is_rejected) ... ok
+test_qpc_pair_reversal_is_unqualified (__main__.ReceiverTests.test_qpc_pair_reversal_is_unqualified) ... ok
+test_sample_cap_without_go_transition_is_inconclusive (__main__.ReceiverTests.test_sample_cap_without_go_transition_is_inconclusive) ... ok
+test_serialized_ranges_cannot_overlap_backwards (__main__.ReceiverTests.test_serialized_ranges_cannot_overlap_backwards) ... ok
+test_signed_qpc_cross_zero_retains_exact_delta (__main__.ReceiverTests.test_signed_qpc_cross_zero_retains_exact_delta) ... ok
+test_small_qpc_interval_is_kept_without_strong_conclusion (__main__.ReceiverTests.test_small_qpc_interval_is_kept_without_strong_conclusion) ... ok
+test_terminal_skip_is_rejected (__main__.ReceiverTests.test_terminal_skip_is_rejected) ... ok
+test_transition_cannot_continue_after_budget (__main__.ReceiverTests.test_transition_cannot_continue_after_budget) ... ok
+test_valid_large_integers_interleaved_cost_order_and_totals (__main__.ReceiverTests.test_valid_large_integers_interleaved_cost_order_and_totals) ... ok
+test_wrong_query_failure_count_is_rejected (__main__.ReceiverTests.test_wrong_query_failure_count_is_rejected) ... ok
+test_zero_rpc_with_advancing_go_origin_is_kept (__main__.ReceiverTests.test_zero_rpc_with_advancing_go_origin_is_kept) ... ok
+
+----------------------------------------------------------------------
+Ran 27 tests in 0.203s
+
+OK
+

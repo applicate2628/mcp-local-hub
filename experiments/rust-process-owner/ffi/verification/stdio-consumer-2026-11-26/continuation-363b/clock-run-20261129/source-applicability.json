@@ -1,0 +1,335 @@
+{
+  "schema": "c631-clock-run-source-applicability-v1",
+  "source": {
+    "commit": "3ebe335a2f666a5279d7fafc31a6f4dc3feedff4",
+    "tree": "67c13b8fc1317b4fd60e3135a3eb8a376fe01817",
+    "publication": "785c49dd2bc63a969318fe822b0b14652c25ce38"
+  },
+  "source_files": 3508,
+  "source_bytes": 57144526,
+  "capsule": {
+    "repository_path": "experiments/rust-process-owner/ffi/verification/stdio-consumer-2026-11-26/source-capsule-3ebe",
+    "publication_commit": "785c49dd2bc63a969318fe822b0b14652c25ce38",
+    "base_commit": "62c853e8a9e9b2817f5fcaf15018450b76798690",
+    "source_patch": {
+      "bytes": 3471196,
+      "sha256": "10af6f1b1b179c04299c13024ca75b4dc868fb945574a3e941b34ac343d7c03e"
+    },
+    "source_inventory": {
+      "bytes": 652739,
+      "sha256": "706c4f284ff9ec4aefd8c61ee18809a6e5424d350206d1403b96006468b78c00"
+    }
+  },
+  "helpers": [
+    {
+      "path": "helpers/prepare_public_source.v1.ps1",
+      "bytes": 7172,
+      "sha256": "36a2099a6bda96a26c0213c5551024b43d52f3d3aaffe093ec97fb313448759a",
+      "git_blob_sha1": "60f0b42b53d7751b45305b4f04c2eadfd3ce1984",
+      "native_admission": "original step_inputs SHA-256"
+    },
+    {
+      "path": "helpers/prepare_public_source.ps1",
+      "bytes": 7568,
+      "sha256": "bc1faf9b27caca2e9f3a77a8021f9e3329f6d8033b5939226c3fb3e7e7ce8b00",
+      "git_blob_sha1": "b86e3f2d43fa4788e9a76ee2d3c8d69131993849",
+      "native_admission": {
+        "kind": "closed explicit hash verifier",
+        "campaign": "c_sourceprep_v2",
+        "command_index": 2
+      }
+    },
+    {
+      "path": "helpers/verify_materialized_source.py",
+      "bytes": 5402,
+      "sha256": "c162c438ff71f37fd8ef7626c7c971b325e1bd03a9540fdc47b02c3be7a28a3b",
+      "git_blob_sha1": "604357df122a8b55c7a1120471abb8d029ca0c69",
+      "native_admission": "original step_inputs SHA-256"
+    },
+    {
+      "path": "helpers/prepare_offline_cargo_vendor.py",
+      "bytes": 11112,
+      "sha256": "6e5921c2c99b7de0b1877ab13c074b9f465bc68b68513710be8e77acfcfd4b60",
+      "git_blob_sha1": "11f9f6cfbd2e4f56489940090f31edd36fc7b2b0",
+      "native_admission": {
+        "kind": "closed explicit hash verifier",
+        "campaign": "c_vendor",
+        "command_index": 2
+      }
+    },
+    {
+      "path": "helpers/pin_fresh_dll_overlay.py",
+      "bytes": 3412,
+      "sha256": "38aa9a12714175df27090e5da9c5703819a81e0d0ae3bcf64bf04ef3195c8fab",
+      "git_blob_sha1": "c5a8a75405f597857db1806adb59fc64017ea642",
+      "native_admission": "original step_inputs SHA-256"
+    }
+  ],
+  "published_candidate_sha256": "4a3bd69e328a0c534473e2925f67ce5529db137066f1d948aab6cdefdd07a8a9",
+  "historical_dll_sha256": "dfa87a10a39e9110cda735ae6a987bfa64b03446529072710723e9b6ea0dca56",
+  "fresh_dll": {
+    "status": "FRESH_RUST_DLL",
+    "path": "@C_SCOPE@\\cargo-target-lld\\x86_64-pc-windows-msvc\\release\\mcphub_owner_ffi_spike.dll",
+    "bytes": 192000,
+    "sha256": "3d26489a3a8e8e809fbff984a16f84aa8e30cd943da0025f150a7d6ecff05944"
+  },
+  "fresh_identity": {
+    "path": "@CONTROL@\\runs\\c631-clock-dll-admission-20261129-v1\\validate-fresh-dll-identity.stdout.txt",
+    "bytes": 547,
+    "sha256": "77e1d72c048a7c600c2157fef41f447a4dea30b10a5fee017a8205bc1cd0d218",
+    "identity": {
+      "schema": "windows-runtime-library-identity-v1",
+      "filename": "mcphub-owner.dll",
+      "sourceCommit": "3ebe335a2f666a5279d7fafc31a6f4dc3feedff4",
+      "machine": 34404,
+      "sha256": "3d26489a3a8e8e809fbff984a16f84aa8e30cd943da0025f150a7d6ecff05944",
+      "exports": [
+        "mh_admit1",
+        "mh_admit_checked1",
+        "mh_admit_identity1",
+        "mh_borrow_process1",
+        "mh_close1",
+        "mh_create1",
+        "mh_create_env1",
+        "mh_create_io1",
+        "mh_finish1",
+        "mh_members_close1",
+        "mh_members_observe1",
+        "mh_members_revalidate1",
+        "mh_members_snapshot1",
+        "mh_query_identity1",
+        "mh_release1",
+        "mh_stop1",
+        "mh_version1",
+        "mh_wait1"
+      ]
+    }
+  },
+  "overlay": {
+    "path": "testdata/zz_rust_adoption_stdio_consumer_windows_test.go",
+    "bytes": 20103,
+    "sha256": "f262cf8691925242489097814760792dca6abcbc402dfce03e4c55a6fd56f571",
+    "git_blob_sha1": "44733ee065597dfe76a8f37baddc14d24511cfe3"
+  },
+  "overlay_delta": "rustAdoptionDLLSHA constant only",
+  "native_source_provenance": "Restored Source3ebe contains all 64 paths in the published native-DLL source map; no historical DLL reproducibility claim.",
+  "cargo_vendor": {
+    "archive_reads": 2,
+    "cargo_or_build_run": false,
+    "config_file": {
+      "bytes": 153,
+      "path": "@C_SCOPE@\\cargo-home\\config.toml",
+      "sha256": "8f1ac47165da78f96fc1d795f82f0eb04f7b4f78b0cfc5080ca5e6227bc91983"
+    },
+    "environment": {
+      "CARGO_HOME": "@C_SCOPE@\\cargo-home",
+      "CARGO_TARGET_DIR": "@C_SCOPE@\\cargo-target"
+    },
+    "packages": [
+      {
+        "archive": "@INSTALLED_CARGO_HOME@\\registry\\cache\\index.crates.io-1949cf8c6b5b557f\\windows-link-0.2.1.crate",
+        "bytes": 6133,
+        "checksum_file": {
+          "bytes": 752,
+          "path": "@C_SCOPE@\\vendor\\windows-link-0.2.1\\.cargo-checksum.json",
+          "sha256": "da1b088f6e02b2ec31c4978d6a0adf909134dbca0019bd2bfe16bf5b5ca2ef5c"
+        },
+        "directories": 1,
+        "directory": "@C_SCOPE@\\vendor\\windows-link-0.2.1",
+        "extracted_bytes": 16196,
+        "files": 8,
+        "name": "windows-link",
+        "package": "windows-link-0.2.1",
+        "sha256": "f0805222e57f7521d6a62e36fa9163bc891acd422f971defe97d64e70d0a4fe5",
+        "version": "0.2.1"
+      },
+      {
+        "archive": "@INSTALLED_CARGO_HOME@\\registry\\cache\\index.crates.io-1949cf8c6b5b557f\\windows-sys-0.61.2.crate",
+        "bytes": 2517186,
+        "checksum_file": {
+          "bytes": 29083,
+          "path": "@C_SCOPE@\\vendor\\windows-sys-0.61.2\\.cargo-checksum.json",
+          "sha256": "2acc1ba31fb757abb722f5b5fb3ccc842d135f54f82a03a2115f00acc2af0c6e"
+        },
+        "directories": 248,
+        "directory": "@C_SCOPE@\\vendor\\windows-sys-0.61.2",
+        "extracted_bytes": 18183406,
+        "files": 257,
+        "name": "windows-sys",
+        "package": "windows-sys-0.61.2",
+        "sha256": "ae137229bcbd6cdf0f7b80a31df61766145077ddf49416a728b02cb3921ff3fc",
+        "version": "0.61.2"
+      }
+    ],
+    "schema": "c-clock-offline-cargo-vendor-v1",
+    "scope": "@C_SCOPE@",
+    "source_cargo_inputs_before_after": {
+      "experiments/rust-process-owner/Cargo.lock": {
+        "bytes": 633,
+        "sha256": "4198fa4fdbc041142493b86b1183f3446b1e5c24236cfab1020a888bbb46c63c"
+      },
+      "experiments/rust-process-owner/Cargo.toml": {
+        "bytes": 460,
+        "sha256": "4abbdc2936ced47001a6eb474143ddabad7a4235ca52e8920ae9e4d593299cdd"
+      },
+      "experiments/rust-process-owner/ffi/Cargo.lock": {
+        "bytes": 746,
+        "sha256": "76b59b101ff09d63eca5fe56751167ef2dab1cbf1dfded80c771e0f7c475e30d"
+      },
+      "experiments/rust-process-owner/ffi/Cargo.toml": {
+        "bytes": 325,
+        "sha256": "799e8e79ff6cd009ef9715b2c68b5c7a3d03e61ba3e2a5f69957f1848590f65f"
+      }
+    },
+    "source_code_executed": false,
+    "status": "PASS"
+  },
+  "build_tools": {
+    "status": "RUST_BUILD_TOOLS_PINNED",
+    "files": [
+      {
+        "path": "@RUST_TOOLCHAIN@\\bin\\rustc.exe",
+        "bytes": 110592,
+        "sha256": "d4f8a0283de2dba0dc458cd13c333337d2b76c3649eb39e91c4acce618e661a1"
+      },
+      {
+        "path": "@RUST_TOOLCHAIN@\\bin\\cargo.exe",
+        "bytes": 27367424,
+        "sha256": "f381bae27c59588eacf69208e115b2c001a2998afed83a2e9084ea93620737b1"
+      },
+      {
+        "path": "@VS_INSTALLER@\\vswhere.exe",
+        "bytes": 469456,
+        "sha256": "c54f3b7c9164ea9a0db8641e81ecdda80c2664ef5a47c4191406f848cc07c662"
+      }
+    ]
+  },
+  "linker_diagnostic": {
+    "status": "CLOSED_BUILD_DIAGNOSTIC_INPUTS",
+    "vc_tools_version": "14.52.37025",
+    "files": [
+      {
+        "path": "@VISUAL_STUDIO@\\VC\\Auxiliary\\Build\\Microsoft.VCToolsVersion.default.txt",
+        "exists": true,
+        "bytes": 11,
+        "sha256": "ffd7b8b8e9100069d8c64df4984d8c6fef2087958dd4b91b7cc71d8468e46e8f"
+      },
+      {
+        "path": "@VISUAL_STUDIO@\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\link.exe",
+        "exists": true,
+        "bytes": 3592544,
+        "sha256": "6089fbb8ca5d7beb5a69e625bf614ef23ebe07100a987c8a32b121f906e3fb51"
+      },
+      {
+        "path": "@VISUAL_STUDIO@\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\cl.exe",
+        "exists": true,
+        "bytes": 784232,
+        "sha256": "87b094e4fb3c646247b8eb515b5daa4fd73f991fe7cc42e98c0c9e3d3805d6fb"
+      },
+      {
+        "path": "@VISUAL_STUDIO@\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\mspdbsrv.exe",
+        "exists": true,
+        "bytes": 230752,
+        "sha256": "32dab5a483deb037897789afe02945a8223faf6bee29ea366667e43837089215"
+      },
+      {
+        "path": "@VISUAL_STUDIO@\\VC\\Tools\\MSVC\\14.52.37025\\bin\\Hostx64\\x64\\vctip.exe",
+        "exists": true,
+        "bytes": 521696,
+        "sha256": "5cfff54fb5d540989ec443b8e14d5fb50ab33abe70dd45840db21ad82e6ba887"
+      },
+      {
+        "path": "@RUST_TOOLCHAIN@\\lib\\rustlib\\x86_64-pc-windows-msvc\\bin\\rust-lld.exe",
+        "exists": true,
+        "bytes": 122674176,
+        "sha256": "9f3aa9de13df67e33628e552f0560d72923b45d7c9f81f9f3cd2b8191f3c8e62"
+      },
+      {
+        "path": "@C_SCOPE@\\cargo-target\\x86_64-pc-windows-msvc\\release\\mcphub_owner_ffi_spike.dll",
+        "exists": true,
+        "bytes": 192512,
+        "sha256": "2de046878d17f4e8ca86fb93f8a4524a49351cb04feff6a9498cea498b4fc805"
+      },
+      {
+        "path": "@C_SCOPE@\\cargo-target\\x86_64-pc-windows-msvc\\release\\mcphub_owner_ffi_spike.pdb",
+        "exists": true,
+        "bytes": 1257472,
+        "sha256": "afe7b7f06beef22b748d31662fd2a6bc982932d94ec3d68f28444d9620095816"
+      }
+    ],
+    "environment": {
+      "CARGO_PROFILE_RELEASE_DEBUG": null,
+      "CARGO_PROFILE_RELEASE_SPLIT_DEBUGINFO": null,
+      "CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER": null,
+      "RUSTFLAGS": null,
+      "CARGO_ENCODED_RUSTFLAGS": null,
+      "CL": null,
+      "_CL_": null,
+      "LINK": null,
+      "_LINK_": null,
+      "LIB": null
+    },
+    "dll_admitted": false
+  },
+  "validator": {
+    "status": "VALIDATOR_BUILT",
+    "path": "@C_SCOPE@\\compiled\\tools\\windows-product-validate.exe",
+    "bytes": 6475776,
+    "sha256": "2c1f022198502c76f049c422488a30a5243dfb30788714d822369ded0064cc34"
+  },
+  "images": [
+    {
+      "role": "helper",
+      "path": "@C_SCOPE@\\compiled\\helper\\helper.exe",
+      "bytes": 18820096,
+      "sha256": "6cdf3efe3d5d469dc6dd66f27deaa5734276d75a1d75bac4857778b8b66e30ca"
+    },
+    {
+      "role": "go",
+      "path": "@C_SCOPE@\\compiled\\go\\mcphub.exe",
+      "bytes": 18820096,
+      "sha256": "6cdf3efe3d5d469dc6dd66f27deaa5734276d75a1d75bac4857778b8b66e30ca"
+    },
+    {
+      "role": "rust",
+      "path": "@C_SCOPE@\\compiled\\rust\\mcphub.exe",
+      "bytes": 18821120,
+      "sha256": "3f1eab6d896471599b99999d728029aa4cbe0d30098d7b0f9e5855eeaed20a68"
+    }
+  ],
+  "post_campaign_source_census": {
+    "build_performed": false,
+    "materialized_files": 3509,
+    "overlay": {
+      "bytes": 20103,
+      "git_blob_sha1": "44733ee065597dfe76a8f37baddc14d24511cfe3",
+      "path": "internal/daemon/zz_rust_adoption_stdio_consumer_windows_test.go",
+      "sha256": "f262cf8691925242489097814760792dca6abcbc402dfce03e4c55a6fd56f571"
+    },
+    "production_bytes": 57144526,
+    "production_files": 3508,
+    "runtime_qualification_performed": false,
+    "schema": "c-clock-reconstructed-source-verification-v1",
+    "source_code_executed": false,
+    "source_commit": "3ebe335a2f666a5279d7fafc31a6f4dc3feedff4",
+    "source_has_git_admin": false,
+    "source_sha256_census_digest": "a913f7feef99067c431578a4f28b1fa5dbdc4545c5cd4b2bcf914357c7e0f9da",
+    "source_tree": "67c13b8fc1317b4fd60e3135a3eb8a376fe01817",
+    "source_tree_basis": "every materialized blob matches the exact published target inventory",
+    "status": "PASS"
+  },
+  "post_campaign_frozen_input_check": {
+    "status": "CAMPAIGN_INPUTS_UNCHANGED",
+    "manifest_sha256": "dedce99d70a96578c20ac9953559d9e91bcfe30d1334e566b7f48ff193c650ae",
+    "artifacts": 8,
+    "go_source_files": 9,
+    "configs": 4
+  },
+  "limits": [
+    "Two failed original campaigns remain FAIL/CLOSED.",
+    "The leftover process in the MSVC build was not identified.",
+    "New LLD artifact and new Go images; no reclassification of historical native images or old seven zero samples.",
+    "Executable and dependency pins are recorded; complete installed SDK/toolchain-image reproducibility is not claimed.",
+    "No overall latest-head, Reader #627, adoption or performance-ratio qualification."
+  ]
+}

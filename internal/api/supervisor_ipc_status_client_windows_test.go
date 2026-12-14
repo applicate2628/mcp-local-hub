@@ -8,7 +8,14 @@ import (
 	"time"
 
 	"github.com/Microsoft/go-winio"
+
+	"mcp-local-hub/internal/api/apitest"
 )
+
+func supervisorControlStatusStateDir(t *testing.T) string {
+	t.Helper()
+	return apitest.SupervisorIPCFixtureStateDir(t)
+}
 
 func startFakeSupervisorIPCStatusServer(t *testing.T, stateDir string, hello SupervisorLockOwner, handler func(IPCRequest) IPCResponse) func() {
 	return startFakeSupervisorIPCStatusServerWithConnection(t, stateDir, func(conn net.Conn) {

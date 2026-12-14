@@ -7,13 +7,11 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"mcp-local-hub/internal/api/apitest"
 )
 
-// Keep the test identity short: Go folds it into t.TempDir(), which in turn
-// becomes the Unix-domain-socket path. The production path-length contract is
-// covered separately; this roundtrip fixture must stay below sun_path.
 func TestIPCReconcileRoundtrip(t *testing.T) {
 	tests := []struct {
 		name  string
@@ -78,7 +76,7 @@ func TestIPCReconcileRoundtrip(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			stateDir := apitest.HardenedTempDir(t)
+			stateDir := apitest.SupervisorIPCFixtureStateDir(t)
 			withDaemonStateRootOverride(t, stateDir)
 			owner := SupervisorLockOwner{PID: 4242, StartedAt: "2026-05-21T10:00:00Z"}
 			writeSupervisorOwnerForTest(t, stateDir, owner)
@@ -143,7 +141,7 @@ func TestIPCReconcileRoundtrip(t *testing.T) {
 }
 
 func TestDialSupervisorIPCReconcileTarget_Roundtrip(t *testing.T) {
-	stateDir := apitest.HardenedTempDir(t)
+	stateDir := apitest.SupervisorIPCFixtureStateDir(t)
 	withDaemonStateRootOverride(t, stateDir)
 	owner := SupervisorLockOwner{PID: 4242, StartedAt: "2026-08-02T10:00:00Z"}
 	writeSupervisorOwnerForTest(t, stateDir, owner)
@@ -183,6 +181,17 @@ func TestDialSupervisorIPCReconcileTarget_Roundtrip(t *testing.T) {
 		}
 	})
 	defer stop()
+
+	expired, stopDeadline := context.WithDeadline(context.Background(), time.Now().Add(-time.Second))
+	defer stopDeadline()
+	if _, err := DialSupervisorIPCReconcileTarget(expired, true, target); !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("targeted Apply with expired caller deadline: %v", err)
+	}
+	canceled, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := DialSupervisorIPCReconcileTarget(canceled, true, target); !errors.Is(err, context.Canceled) {
+		t.Fatalf("targeted Apply with canceled caller: %v", err)
+	}
 
 	got, err := DialSupervisorIPCReconcileTarget(context.Background(), true, target)
 	if err != nil {
@@ -309,7 +318,7 @@ func TestIPCReconcilePartial(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			stateDir := apitest.HardenedTempDir(t)
+			stateDir := apitest.SupervisorIPCFixtureStateDir(t)
 			withDaemonStateRootOverride(t, stateDir)
 			owner := SupervisorLockOwner{PID: 4242, StartedAt: "2026-05-21T10:00:00Z"}
 			writeSupervisorOwnerForTest(t, stateDir, owner)
