@@ -884,8 +884,13 @@
         "status": "RUNNING_ORIGINAL_NOT_YET_RECEIVED",
         "literal_build": "CLOSED_EXIT_0",
         "literal_vet": "CLOSED_EXIT_0",
-        "default_phase": "RUNNING_NOT_RECEIVED",
-        "tagged_phase": "NOT_YET_RECORDED"
+        "default_phase": "RUNNING_NONZERO_CLI_COMPLETION_OBSERVED",
+        "tagged_phase": "NOT_YET_RECORDED",
+        "interim_failure": {
+          "package": "mcp-local-hub/internal/cli",
+          "fact": "Original invocation completion metadata reports a nonzero exit. Whole original full closure and reason receiving remain pending.",
+          "captures_read": false
+        }
       },
       "ordinary_package": {
         "status": "CANDIDATE_REVIEWED_NOT_BUILT",

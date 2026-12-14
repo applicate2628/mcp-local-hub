@@ -8,37 +8,37 @@
       "lane": "A",
       "number": 660,
       "ref": "fix/scheduler-hidden-task-lookup-20261119",
-      "head": "c20f25beb188086b076d1bd7ed8adf59281650bb",
-      "tree": "cafb43916b28b5a8b45e20a85dd4bf6405a8c567",
+      "head": "779a35300425edfe93560da2ca352ac4f2749a3b",
+      "tree": "eb9ab11709c58c17294565ffbb96f60903c36928",
       "pull_url": "https://github.com/applicate2628/mcp-local-hub/pull/660",
-      "commit_url": "https://github.com/applicate2628/mcp-local-hub/commit/c20f25beb188086b076d1bd7ed8adf59281650bb"
+      "commit_url": "https://github.com/applicate2628/mcp-local-hub/commit/779a35300425edfe93560da2ca352ac4f2749a3b"
     },
     {
       "lane": "B",
       "number": 666,
       "ref": "fix/cli-test-helper-dispatch-20261121",
-      "head": "155f1a2a43a891e087b192a9aa7a7997e51cda6c",
-      "tree": "cb3c90902139be16f486ce7a388765cff17f40c1",
+      "head": "4285be8de516e995de8291c3ce98643f71125cab",
+      "tree": "3fd6255db5369394f7c32f0679a1aef9d797f48c",
       "pull_url": "https://github.com/applicate2628/mcp-local-hub/pull/666",
-      "commit_url": "https://github.com/applicate2628/mcp-local-hub/commit/155f1a2a43a891e087b192a9aa7a7997e51cda6c"
+      "commit_url": "https://github.com/applicate2628/mcp-local-hub/commit/4285be8de516e995de8291c3ce98643f71125cab"
     },
     {
       "lane": "C",
       "number": 631,
       "ref": "spike/rx02-go-rust-boundary-20261113",
-      "head": "a38a4f6deecfb91f8837638cec208501bcca7585",
-      "tree": "f3cde7df61c60f5ab413d6a0c1389ef43639a8c3",
+      "head": "763bb047bd0bfff442351b95b9f13a0a52ce273c",
+      "tree": "b8439c84116029526c000fb2b897a32ffc963d9d",
       "pull_url": "https://github.com/applicate2628/mcp-local-hub/pull/631",
-      "commit_url": "https://github.com/applicate2628/mcp-local-hub/commit/a38a4f6deecfb91f8837638cec208501bcca7585"
+      "commit_url": "https://github.com/applicate2628/mcp-local-hub/commit/763bb047bd0bfff442351b95b9f13a0a52ce273c"
     },
     {
       "lane": "Reader",
       "number": 627,
       "ref": "spike/rx04-anchored-read-20261112",
-      "head": "09dbdc7b63241a77854de9e3889a4421fd81c552",
-      "tree": "57f17883bf7cf9b4a953846888aab96900890ac1",
+      "head": "7c6b95616ab5a46eddc9a0e76b3647257dcae4d4",
+      "tree": "27d03644f7142b6785f22b2f39271167306c59c8",
       "pull_url": "https://github.com/applicate2628/mcp-local-hub/pull/627",
-      "commit_url": "https://github.com/applicate2628/mcp-local-hub/commit/09dbdc7b63241a77854de9e3889a4421fd81c552"
+      "commit_url": "https://github.com/applicate2628/mcp-local-hub/commit/7c6b95616ab5a46eddc9a0e76b3647257dcae4d4"
     }
   ],
   "workflow": {
@@ -56,7 +56,11 @@
     "current": "scripts/acceptance/windows/current.py",
     "prior": "scripts/acceptance/windows/prior.py",
     "stock": "scripts/acceptance/windows/stock.py",
-    "b_negative": "scripts/acceptance/windows/profiles/b/wrong-sha"
+    "b_negative": "scripts/acceptance/windows/profiles/b/wrong-sha",
+    "ordinary": "scripts/acceptance/windows/ordinary.py",
+    "installed_owner": "scripts/acceptance/windows/installed_owner.py",
+    "ordinary_instructions": "scripts/acceptance/windows/ORDINARY.md",
+    "current_receiving_status": "../verification-results.json"
   },
   "historical_source_inputs": [
     {
@@ -102,9 +106,84 @@
     "previous_audit_scope": "The older audit measured local worktree preservation. Historical metadata retains its original date; it is not a fresh qualification or launch authority."
   },
   "remaining": [
-    "R6 original physical closure is unverified; original result remains FAIL.",
-    "Full ordinary and tagged Go commands on final sources.",
-    "54 native cases and installed lifecycle/Scheduler matrix.",
-    "Final B migration/input handoff; C and Reader Rust and measurement completion. Current C includes the setup, successor and discard-census fixes; full acceptance remains open."
-  ]
+    "Full ordinary and tagged Go commands on these exact final sources; prepared inputs do not imply full acceptance.",
+    "54 native observations and the installed lifecycle with final autorun OFF. The separate real Windows Scheduler matrix has already passed 5/5 on its recorded source.",
+    "Final B receiving and input handoff, followed by its existing wrong-SHA negative scenario.",
+    "C and Reader full Go acceptance. Rust/FFI implementation tests retain their exact unchanged-code scope; process comparison measurements must match the selected Go process-owner source.",
+    "Historical R6 and B full failures/UNKNOWN owners retain their original unresolved physical outcomes. New runs do not requalify old owners."
+  ],
+  "previous_source_head_checkpoint": {
+    "scope": "Earlier source-only continuation snapshot; superseded as a choice of current component source.",
+    "workflow_commit": "adabe9c7112e9e499cae2a6b10cbf9673d510022",
+    "source_heads": [
+      {
+        "lane": "A",
+        "number": 660,
+        "ref": "fix/scheduler-hidden-task-lookup-20261119",
+        "head": "c20f25beb188086b076d1bd7ed8adf59281650bb",
+        "tree": "cafb43916b28b5a8b45e20a85dd4bf6405a8c567",
+        "pull_url": "https://github.com/applicate2628/mcp-local-hub/pull/660",
+        "commit_url": "https://github.com/applicate2628/mcp-local-hub/commit/c20f25beb188086b076d1bd7ed8adf59281650bb"
+      },
+      {
+        "lane": "B",
+        "number": 666,
+        "ref": "fix/cli-test-helper-dispatch-20261121",
+        "head": "155f1a2a43a891e087b192a9aa7a7997e51cda6c",
+        "tree": "cb3c90902139be16f486ce7a388765cff17f40c1",
+        "pull_url": "https://github.com/applicate2628/mcp-local-hub/pull/666",
+        "commit_url": "https://github.com/applicate2628/mcp-local-hub/commit/155f1a2a43a891e087b192a9aa7a7997e51cda6c"
+      },
+      {
+        "lane": "C",
+        "number": 631,
+        "ref": "spike/rx02-go-rust-boundary-20261113",
+        "head": "a38a4f6deecfb91f8837638cec208501bcca7585",
+        "tree": "f3cde7df61c60f5ab413d6a0c1389ef43639a8c3",
+        "pull_url": "https://github.com/applicate2628/mcp-local-hub/pull/631",
+        "commit_url": "https://github.com/applicate2628/mcp-local-hub/commit/a38a4f6deecfb91f8837638cec208501bcca7585"
+      },
+      {
+        "lane": "Reader",
+        "number": 627,
+        "ref": "spike/rx04-anchored-read-20261112",
+        "head": "09dbdc7b63241a77854de9e3889a4421fd81c552",
+        "tree": "57f17883bf7cf9b4a953846888aab96900890ac1",
+        "pull_url": "https://github.com/applicate2628/mcp-local-hub/pull/627",
+        "commit_url": "https://github.com/applicate2628/mcp-local-hub/commit/09dbdc7b63241a77854de9e3889a4421fd81c552"
+      }
+    ]
+  },
+  "current_scoped_audit": {
+    "receipt_sha256": "92f7c949b2522290cba79d83415ef1d183dcca25a5480e72ade950c847a54fa8",
+    "status": "PASS",
+    "closure": "CLOSED",
+    "original_commands": 12,
+    "verified_captures": 24,
+    "scope": "Current primary checkout, B/C/Reader final worktrees, registered-head differences and the prior published preservation mapping. Not a new scan of every directory, reflog or unreachable object.",
+    "primary": {
+      "commit": "b74b15b7d85516cc75779b09484c0f7f24908f15",
+      "tree": "c7cbb4a82101bbd2e247e02a2e1a47c318d6f631",
+      "upstream_status": "+0 -0",
+      "modified_files": {
+        "CLAUDE.md": "4e9fad3c9f60f25097d0caa53848145e75f411a7",
+        "CONTRIBUTING.md": "f7f76383b0e8383ff9711930f402c6a82805a15d"
+      },
+      "preservation": "Both actual postimages exactly match ../uncommitted-docs/docs-manifest.json and the already published master-policies.patch. This does not activate the policy changes."
+    },
+    "final_worktrees": {
+      "B": "Expected published commit/tree; clean",
+      "C": "Expected published commit/tree; clean",
+      "Reader": "Expected published commit/tree; clean",
+      "A": "Active full run: published source and owner's freeze confirmed; source restoration remains part of that run's final receiving. No independent payload scan during execution."
+    },
+    "registered_heads": {
+      "current_registrations": 140,
+      "previous_registrations": 135,
+      "previous_unique_heads_retained": 104,
+      "new_unique_heads": 5,
+      "qualification": "Three current final heads; two older heads independently reachable from published B/Reader. Held historical worktree payloads not read."
+    },
+    "result": "No new local-only source delta found within this explicit scope. Current continuation links and head pointers required the corrections in this revision."
+  }
 }
