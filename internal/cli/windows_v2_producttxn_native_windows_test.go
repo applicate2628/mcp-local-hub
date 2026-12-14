@@ -154,10 +154,13 @@ func v2TxnFixtureInput(t *testing.T) (binaryadmission.WindowsCanonicalEntrySetTa
 
 // Copy only the immutable snapshot member plan while its reader holds the
 // source. The copy has the same bytes and distinct Windows file identities.
-func v2TxnSeedPrior(t *testing.T, src, dst binaryadmission.WindowsCanonicalEntrySetTargetsV2, snapshot binaryadmission.WindowsCanonicalEntrySetSnapshotV2) map[string]binaryadmission.WindowsCanonicalEntryFileIdentityV2 {
+func v2TxnSeedPrior(t *testing.T, ctx context.Context, src, dst binaryadmission.WindowsCanonicalEntrySetTargetsV2, snapshot binaryadmission.WindowsCanonicalEntrySetSnapshotV2) map[string]binaryadmission.WindowsCanonicalEntryFileIdentityV2 {
 	t.Helper()
 	originals := make(map[string]binaryadmission.WindowsCanonicalEntryFileIdentityV2)
 	copyMember := func(source, target, digest string) {
+		if err := ctx.Err(); err != nil {
+			t.Fatal(err)
+		}
 		body := mustReadFile(t, source)
 		if v2TxnFixtureDigest(body) != digest {
 			t.Fatal("original fixture member differs from admitted bytes")
@@ -427,7 +430,7 @@ func TestWindowsV2ProductTxnNativeEntryBundle(t *testing.T) {
 			retainedRuntime := phase == "retained_runtime_requires_native_witness"
 			var prior map[string]binaryadmission.WindowsCanonicalEntryFileIdentityV2
 			if inverse || retainedRuntime {
-				prior = v2TxnSeedPrior(t, input, dst, seed)
+				prior = v2TxnSeedPrior(t, t.Context(), input, dst, seed)
 			}
 			if inverse {
 				if err := os.WriteFile(convertedReceiptPath, []byte("retained fixture receipt"), 0600); err != nil {
@@ -758,7 +761,7 @@ func TestWindowsV2ProductTxnSelectivePlan(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			priorIDs := v2TxnSeedPrior(t, input, dst, seed)
+			priorIDs := v2TxnSeedPrior(t, t.Context(), input, dst, seed)
 			oldIdentity := seed.IdentityBytes
 			oldProduct := mustReadFile(t, dst.ProductPath)
 			oldLauncher := mustReadFile(t, dst.CanonicalEntryPath)

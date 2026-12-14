@@ -27,26 +27,32 @@ import (
 // Task Scheduler operations are in-process. The recovery store is a real
 // private native directory. No GUI, task registration or daemon is started.
 func TestCanonicalSuccessorNativeControlRetainsOriginalFiles(t *testing.T) {
-	built := loadWindowsCanonicalNativeEntryFixture(t, "MCPHUB_CANONICAL_ENTRY_FIXTURE_REQUIRED")
+	deadline, _ := t.Deadline()
+	admission, cancelAdmission := canonicalNativeWorkContext(t.Context(), deadline, 60*time.Second)
+	defer cancelAdmission()
+	built := loadWindowsCanonicalNativeEntryFixture(t, admission, "MCPHUB_CANONICAL_ENTRY_FIXTURE_REQUIRED")
 	for _, priorKind := range []string{"absent", "identical", "different-identity"} {
 		t.Run(priorKind, func(t *testing.T) {
-			txn, deps, source := newNativeCanonicalSuccessorFixture(t, t.Context(), built, priorKind)
+			ctx, cancel := canonicalNativeWorkContext(t.Context(), deadline, 60*time.Second)
+			defer cancel()
+			if err := ctx.Err(); err != nil {
+				t.Fatalf("canonical successor work admission: %v", err)
+			}
+			txn, deps, source := newNativeCanonicalSuccessorFixture(t, ctx, built, priorKind)
 			if built.current != nil && priorKind == "identical" {
-				same, err := reconcileWindowsCurrentEntryNoop(t.Context(), txn.Opts.StateDir, txn.Opts.Mode, txn.Opts.EntryBundle, txn.Opts.Tasks)
+				same, err := reconcileWindowsCurrentEntryNoop(ctx, txn.Opts.StateDir, txn.Opts.Mode, txn.Opts.EntryBundle, txn.Opts.Tasks)
 				if same || err == nil || !strings.Contains(err.Error(), "requires a matching V3 receipt") {
 					t.Fatal("identical files without a committed receipt authorized an upgrade", same, err)
 				}
-				view, err := source.SuccessorRuntimeProduct(t.Context())
+				view, err := source.SuccessorRuntimeProduct(ctx)
 				if view != nil || err == nil || !strings.Contains(err.Error(), "requires transferred custody") {
 					t.Fatal("zero-change input issued a successor without transfer", err)
 				}
-				if err := txn.Opts.EntryBundle.prior.VerifyUnchanged(t.Context()); err != nil {
+				if err := txn.Opts.EntryBundle.prior.VerifyUnchanged(ctx); err != nil {
 					t.Fatal(err)
 				}
 				return
 			}
-			ctx, cancel := context.WithTimeout(t.Context(), 60*time.Second)
-			defer cancel()
 			assertHeld := func() {
 				t.Helper()
 				file, err := os.Open(txn.Opts.ProductPath)
@@ -102,7 +108,7 @@ func TestCanonicalSuccessorNativeControlRetainsOriginalFiles(t *testing.T) {
 			creator.deps.readOwner = func(string) (api.SupervisorLockOwner, error) {
 				return api.SupervisorLockOwner{}, errors.New("owner observation unavailable after control binding")
 			}
-			if err := abortStartedSupervisor(launch); err != nil {
+			if err := abortCanonicalNativeFixtureSupervisor(t, launch); err != nil {
 				t.Fatalf("settle exact test-created successor: %v", err)
 			}
 			if err := txn.Close(); err != nil {
@@ -231,7 +237,7 @@ func stageQualifiedUpgradeFixture(t *testing.T, ctx context.Context, built *wind
 			t.Fatal(err)
 		}
 		if priorKind != "absent" {
-			v2TxnSeedPrior(t, built.currentTargets, targets, built.currentSnapshot)
+			v2TxnSeedPrior(t, ctx, built.currentTargets, targets, built.currentSnapshot)
 			if priorKind == "different-identity" {
 				body := distinctNativeFixtureIdentity(t, mustReadFile(t, targets.IdentityPath))
 				if err := os.WriteFile(targets.IdentityPath, body, 0o600); err != nil {
@@ -257,6 +263,9 @@ func stageQualifiedUpgradeFixture(t *testing.T, ctx context.Context, built *wind
 	if priorKind != "absent" {
 		apitest.HardenedDir(t, filepath.Dir(targets.ProductPath))
 		for _, pair := range [][2]string{{built.Targets.CanonicalEntryPath, targets.CanonicalEntryPath}, {built.Targets.ProductPath, targets.ProductPath}, {built.Targets.IdentityPath, targets.IdentityPath}} {
+			if err := ctx.Err(); err != nil {
+				t.Fatal(err)
+			}
 			body, err := os.ReadFile(pair[0])
 			if err != nil {
 				t.Fatal(err)

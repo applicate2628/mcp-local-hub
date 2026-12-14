@@ -68,10 +68,10 @@ func loadWindowsCanonicalEntryFixture(t *testing.T, requiredEnv string) *windows
 }
 
 // Native replay receives the separately qualified state-isolated Product.
-func loadWindowsCanonicalNativeEntryFixture(t *testing.T, requiredEnv string) *windowsCanonicalEntryFixture {
+func loadWindowsCanonicalNativeEntryFixture(t *testing.T, ctx context.Context, requiredEnv string) *windowsCanonicalEntryFixture {
 	t.Helper()
-	fixture := loadQualifiedWindowsEntry(t, requiredEnv, "MCPHUB_CANONICAL_NATIVE_ENTRY_FIXTURE", true)
-	requireCanonicalGUIReplayStateIsolation(t, fixture.productPath())
+	fixture := loadQualifiedWindowsEntryWithContext(t, ctx, requiredEnv, "MCPHUB_CANONICAL_NATIVE_ENTRY_FIXTURE", true)
+	requireCanonicalGUIReplayStateIsolation(t, ctx, fixture.productPath())
 	return fixture
 }
 
@@ -86,6 +86,11 @@ func loadWindowsCanonicalEntryFixtureFromEnv(t *testing.T, requiredEnv, inputEnv
 // runtime_payload_sha256 pair. The flat document remains the legacy contract.
 func loadQualifiedWindowsEntry(t *testing.T, requiredEnv, inputEnv string, acceptCurrent bool) *windowsCanonicalEntryFixture {
 	t.Helper()
+	return loadQualifiedWindowsEntryWithContext(t, t.Context(), requiredEnv, inputEnv, acceptCurrent)
+}
+
+func loadQualifiedWindowsEntryWithContext(t *testing.T, ctx context.Context, requiredEnv, inputEnv string, acceptCurrent bool) *windowsCanonicalEntryFixture {
+	t.Helper()
 	required, requireSet := os.LookupEnv(requiredEnv)
 	if requireSet && required != "1" {
 		t.Fatalf("%s must be 1 when supplied", requiredEnv)
@@ -96,6 +101,9 @@ func loadQualifiedWindowsEntry(t *testing.T, requiredEnv, inputEnv string, accep
 	}
 	if !filepath.IsAbs(inputPath) {
 		t.Fatalf("%s requires an absolute fixture input file", inputEnv)
+	}
+	if err := ctx.Err(); err != nil {
+		t.Fatalf("canonical fixture work admission: %v", err)
 	}
 	raw, err := os.ReadFile(inputPath)
 	if err != nil {
@@ -151,7 +159,7 @@ func loadQualifiedWindowsEntry(t *testing.T, requiredEnv, inputEnv string, accep
 		if err != nil {
 			t.Fatal(err)
 		}
-		f.current, err = binaryadmission.AdmitWindowsCanonicalEntrySetV2(t.Context(), f.currentTargets.CanonicalEntryPath, f.Binding)
+		f.current, err = binaryadmission.AdmitWindowsCanonicalEntrySetV2(ctx, f.currentTargets.CanonicalEntryPath, f.Binding)
 		if f.current != nil {
 			t.Cleanup(func() {
 				if err := f.current.Close(); err != nil {
@@ -175,7 +183,7 @@ func loadQualifiedWindowsEntry(t *testing.T, requiredEnv, inputEnv string, accep
 	if err != nil {
 		t.Fatal(err)
 	}
-	f.Observation, err = binaryadmission.CheckWindowsCanonicalEntryBuildV1(t.Context(), f.Targets.CanonicalEntryPath, f.Binding)
+	f.Observation, err = binaryadmission.CheckWindowsCanonicalEntryBuildV1(ctx, f.Targets.CanonicalEntryPath, f.Binding)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -184,7 +192,7 @@ func loadQualifiedWindowsEntry(t *testing.T, requiredEnv, inputEnv string, accep
 		expected.CanonicalEntry.SHA256 != input.CanonicalEntrySHA256 || expected.Product.SHA256 != input.ProductSHA256 || expected.Identity.SHA256 != input.IdentitySHA256 {
 		t.Fatal("qualified build differs from supplied epoch, version, or artifact hashes")
 	}
-	f.Original, err = binaryadmission.AcquireWindowsCanonicalEntrySetV1(t.Context(), f.Targets, expected)
+	f.Original, err = binaryadmission.AcquireWindowsCanonicalEntrySetV1(ctx, f.Targets, expected)
 	if f.Original != nil {
 		t.Cleanup(func() {
 			if err := f.Original.Close(); err != nil {
@@ -282,7 +290,7 @@ func newQualifiedUpgradeGUICommandWithPrior(t *testing.T, identical bool) *quali
 		if err != nil {
 			t.Fatal(err)
 		}
-		v2TxnSeedPrior(t, prior.currentTargets, targets, prior.currentSnapshot)
+		v2TxnSeedPrior(t, t.Context(), prior.currentTargets, targets, prior.currentSnapshot)
 		f.priorProductPath = targets.ProductPath
 	} else {
 		// The historical domain accepts an executable manifestless root Product.

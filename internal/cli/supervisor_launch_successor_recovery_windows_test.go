@@ -357,7 +357,7 @@ func setCanonicalColdFixtureNamespace(t *testing.T, root string) (state, entry s
 
 func breakQualifiedUpgradeAfterMove(t *testing.T, state, entry string) {
 	t.Helper()
-	fixture := loadWindowsCanonicalNativeEntryFixture(t, "MCPHUB_CANONICAL_ENTRY_FIXTURE_REQUIRED")
+	fixture := loadWindowsCanonicalNativeEntryFixture(t, t.Context(), "MCPHUB_CANONICAL_ENTRY_FIXTURE_REQUIRED")
 	if fixture.current == nil || currentColdMoveProducer == nil || fixture.Input.SourceEpoch != currentColdMoveProducer.SourceEpoch {
 		t.Fatal("current native Product and command must share the issued source epoch")
 	}
