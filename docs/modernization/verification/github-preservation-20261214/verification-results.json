@@ -1,7 +1,7 @@
 {
   "schema": "mcphub-source-verification-results-v1",
   "scope": "Published source changes and bounded checks; full component acceptance remains open.",
-  "workflow_commit": "8d67698b8f65976d4cef451acd79989e3e22e258",
+  "workflow_commit": "2c883ebec0c63786df9219053fee43dd9129f04b",
   "independent_receiving": "Reported closed runs were received from their original controllers; native process completion, capture closure, stream lengths and SHA-256 were checked. Expected negative controls remain failures of the tested behavior.",
   "components": {
     "A": {
@@ -15,9 +15,8 @@
       ],
       "build_vet": {
         "status": "PASS",
-        "source_commit": "eb0ab293bab6af0207c3612dceedd9cb7f71184d",
-        "receipt_sha256": "261e0cbb65ff760ba044eab709ac9dbb10545f950ca437752944b2f50b159533",
-        "scope": "Full build and vet on eb0ab293. The later e8369ca7 change affects only the COM test; its package compile/vet and actual native test passed separately."
+        "source_commit": "4a22bab0ac6565eb4eebcffcdd97c248a5ca5968",
+        "receipt_sha256": "797781230cd8d24ccccd9a5b4c59342d6b54f5b544c1082fe565c4593d13b689"
       },
       "checks": [
         {
@@ -51,14 +50,46 @@
           "subtests_per_mode": 9,
           "status": "PASS",
           "receipt_sha256": "a13912452f9826c7ac7882495da4df4d9dab410ac72c629d157249f85db1c7e1"
+        },
+        {
+          "scope": "Targeted Apply budget and affected API/CLI siblings",
+          "source_commit": "47dfe5ef7aedcfcd8549ba7c5b6c2aa0537b4661",
+          "modes": [
+            "default",
+            "test_state_path_env"
+          ],
+          "roots_per_mode": 13,
+          "subtests_per_mode": 10,
+          "status": "PASS",
+          "receipt_sha256": "2ab66d4c83a82a38ad5aa6a400e0793a21a5ec469bd6ea639f23f4f35f87a54f"
+        },
+        {
+          "scope": "Integration original deadline contracts",
+          "source_commit": "4a22bab0ac6565eb4eebcffcdd97c248a5ca5968",
+          "modes": [
+            "default",
+            "test_state_path_env"
+          ],
+          "roots_per_mode": 7,
+          "subtests_per_mode": 19,
+          "status": "PASS",
+          "receipt_sha256": "bccca7d7845509035aa4f2bf98bec7b0af0c07ada5eda002e634f0c6deabe9bf"
         }
       ],
       "full_acceptance": "OPEN",
-      "source_commit": "e8369ca7d37cfb54734743c09003ddb1d8301bdb",
-      "source_tree": "7cb06a92763955785f6f07f1ffc34d4385aa2c83",
+      "source_commit": "4a22bab0ac6565eb4eebcffcdd97c248a5ca5968",
+      "source_tree": "c5a32a863efbfc504ddfafcf36415853cee05373",
       "deadline_commit": "9d3e671d5f48df62972ce5935e3eba82caefeb0e",
       "scheduler_cleanup_commit": "eb0ab293bab6af0207c3612dceedd9cb7f71184d",
-      "scheduler_action_commit": "e8369ca7d37cfb54734743c09003ddb1d8301bdb"
+      "scheduler_action_commit": "e8369ca7d37cfb54734743c09003ddb1d8301bdb",
+      "previous_build_vet": {
+        "status": "PASS",
+        "source_commit": "eb0ab293bab6af0207c3612dceedd9cb7f71184d",
+        "receipt_sha256": "261e0cbb65ff760ba044eab709ac9dbb10545f950ca437752944b2f50b159533",
+        "scope": "Full build and vet on eb0ab293. The later e8369ca7 change affects only the COM test; its package compile/vet and actual native test passed separately."
+      },
+      "targeted_apply_commit": "47dfe5ef7aedcfcd8549ba7c5b6c2aa0537b4661",
+      "integration_deadline_commit": "4a22bab0ac6565eb4eebcffcdd97c248a5ca5968"
     },
     "B": {
       "pr": 666,
@@ -178,11 +209,11 @@
       "production_fix_tree": "eff8b387e71d6fc765d996a67236eda1200dc9c1",
       "build_vet": {
         "status": "PASS",
-        "source_commit": "cd10ff8d782b133293adfb3a8c2cf9eb585a7b5c",
+        "source_commit": "1b465d477ba7fd01ab3078aec3da1b9ffec0fd71",
+        "receipt_sha256": "65df54d1c02a9b00b4b9ad41e47b4c6137fba68b9ac0509f3fa627e23af85b5b",
         "environment": {
           "CGO_ENABLED": "0"
-        },
-        "receipt_sha256": "ab779b4e99d56024a4b5c6d843d0c09ef6758528d1d5d78f5d93d0eb561cf4d8"
+        }
       },
       "checks": [
         {
@@ -217,11 +248,37 @@
           "subtests_per_mode": 7,
           "status": "PASS; late work refused before fixture read",
           "receipt_sha256": "bf2ac965b69d724d65433cee55575939b79864e72e443854a323912931d6ad12"
+        },
+        {
+          "scope": "Combined targeted Apply and integration deadline checks",
+          "source_commit": "1b465d477ba7fd01ab3078aec3da1b9ffec0fd71",
+          "modes": [
+            "default",
+            "test_state_path_env"
+          ],
+          "api_roots_per_mode": 6,
+          "api_subtests_per_mode": 6,
+          "cli_roots_per_mode": 14,
+          "cli_subtests_per_mode": 23,
+          "total_roots_per_mode": 20,
+          "total_subtests_per_mode": 29,
+          "status": "PASS",
+          "receipt_sha256": "b5b825b5ea0d9e17e0bc23be437a1be7d6b379b6cd6bc8b4a5919600ab3b6a36"
         }
       ],
       "full_acceptance": "OPEN",
-      "source_commit": "cd10ff8d782b133293adfb3a8c2cf9eb585a7b5c",
-      "source_tree": "3ea9116624ee6df0fc63dcd524b45800467196bb"
+      "source_commit": "1b465d477ba7fd01ab3078aec3da1b9ffec0fd71",
+      "source_tree": "486a341fb7fc2673896277cf2abe67054ec4205f",
+      "previous_build_vet": {
+        "status": "PASS",
+        "source_commit": "cd10ff8d782b133293adfb3a8c2cf9eb585a7b5c",
+        "environment": {
+          "CGO_ENABLED": "0"
+        },
+        "receipt_sha256": "ab779b4e99d56024a4b5c6d843d0c09ef6758528d1d5d78f5d93d0eb561cf4d8"
+      },
+      "targeted_apply_commit": "26a4c18575f1be5619efe39166a405c945588e4f",
+      "integration_deadline_commit": "1b465d477ba7fd01ab3078aec3da1b9ffec0fd71"
     },
     "Reader": {
       "pr": 627,
@@ -229,11 +286,11 @@
       "production_fix_tree": "ad700ae48321cddb4ee6413cc8b3db5788635521",
       "build_vet": {
         "status": "PASS",
-        "source_commit": "e9d27273ca550e3588e6581676f3892520b7a0ae",
+        "source_commit": "500afc0198f5fc97cac1f3053d0f784893cdc362",
+        "receipt_sha256": "774cbe36cb897ca4d66f3f044501e52551aba5e21d1d10c917048aebd3df8594",
         "environment": {
           "CGO_ENABLED": "0"
-        },
-        "receipt_sha256": "e89b1095f987e724a2e23af5dfd40b1efb089cc839cf973e3db63ba056128b06"
+        }
       },
       "checks": [
         {
@@ -268,11 +325,37 @@
           "subtests_per_mode": 7,
           "status": "PASS; late work refused before fixture read",
           "receipt_sha256": "03a1ca9309fa3c33722dcf8038693ca1f89e438c81d42e2d1877cb2eee7e46fc"
+        },
+        {
+          "scope": "Combined targeted Apply and integration deadline checks",
+          "source_commit": "500afc0198f5fc97cac1f3053d0f784893cdc362",
+          "modes": [
+            "default",
+            "test_state_path_env"
+          ],
+          "api_roots_per_mode": 6,
+          "api_subtests_per_mode": 6,
+          "cli_roots_per_mode": 14,
+          "cli_subtests_per_mode": 23,
+          "total_roots_per_mode": 20,
+          "total_subtests_per_mode": 29,
+          "status": "PASS",
+          "receipt_sha256": "657882af5dd34c7a9c0cd742541b4a13061fac4b438bb213d066b4dd227a8fd0"
         }
       ],
       "full_acceptance": "OPEN",
-      "source_commit": "e9d27273ca550e3588e6581676f3892520b7a0ae",
-      "source_tree": "7d0ba7ef666809f61e8e8b4cab8097c669f04280"
+      "source_commit": "500afc0198f5fc97cac1f3053d0f784893cdc362",
+      "source_tree": "ac52eb8c653f66412e1bff1b6b660d75be2bf8cc",
+      "previous_build_vet": {
+        "status": "PASS",
+        "source_commit": "e9d27273ca550e3588e6581676f3892520b7a0ae",
+        "environment": {
+          "CGO_ENABLED": "0"
+        },
+        "receipt_sha256": "e89b1095f987e724a2e23af5dfd40b1efb089cc839cf973e3db63ba056128b06"
+      },
+      "targeted_apply_commit": "ae907f6b2fdeaa86e850ab4599923cfda8cf28d3",
+      "integration_deadline_commit": "500afc0198f5fc97cac1f3053d0f784893cdc362"
     }
   },
   "native_matrix_receiver": {
@@ -412,5 +495,47 @@
     "provider_calls_per_scope": 1,
     "receipt_sha256": "86fe3b992695cdb9910f02bfea4acffd003cc4b5a78be7fd27639d3698ab52fd",
     "receiver_receipt_sha256": "6f0d09676bbd518f56ab12ea1599bbc21ed13fb9f171f044174d440ca884d4c8"
+  },
+  "shared_deadline_controls": {
+    "scope": "Identical eight postimages in A, C and Reader. Negative controls are actual failed behavior, not compile errors.",
+    "targeted_apply_default_seconds": 495,
+    "targeted_non_apply_default_seconds": 150,
+    "explicit_caller_deadline": "Preserved, including cancellation and an already expired deadline.",
+    "integration_package_seconds": 300,
+    "work_ends_before_package_seconds": 20,
+    "namespace_ends_before_package_seconds": 10,
+    "publisher_ends_before_package_seconds": 5,
+    "old_apply_negative": {
+      "receipt_sha256": "698bfb6ff19452ce67f75dae949006cd1e844948db5658282e0ca84ff11a0f92",
+      "failed_roots": 2,
+      "observed_seconds": 150,
+      "expected_seconds": 495
+    },
+    "old_owner_deadline_negative": {
+      "receipt_sha256": "b5b825b5ea0d9e17e0bc23be437a1be7d6b379b6cd6bc8b4a5919600ab3b6a36",
+      "failed_root": "TestSerenaIntegrationOriginalDeadlines",
+      "failure": "Ending the child owner at the work deadline cancels namespace/publisher receiving and leaves a nonpositive testing alarm."
+    }
+  },
+  "ordinary_package_workflow": {
+    "source_files": [
+      "scripts/acceptance/windows/ordinary.py",
+      "scripts/acceptance/windows/installed_owner.py",
+      "scripts/acceptance/windows/ORDINARY.md"
+    ],
+    "foreground_owner_sha256": "fe308553f8cba096d9829563632d63c87c0b3832cf704f377ce969d16b12ccc9",
+    "scope": "Portable ordinary build and original foreground receiving. Product transaction and descendant acceptance are separate.",
+    "validation": {
+      "historical_package_commit": "d0d3b7452fd5cc82abbc904ef79d99f8149b3b08",
+      "historical_file_count": 943,
+      "negative_controls": 4,
+      "original_callback_checks": 6,
+      "metadata_receipt_sha256": "137c48e8f139d161e1d72e3f5380a6bb95203734d3bdec1ebae17de6e69b484b",
+      "offline_receipt_sha256": "3d569eb9680db61d0175227c622e0eb0cf4e9b6e952876e5dde1939dade370db",
+      "callback_receipt_sha256": "1b9d9dbf3516508e1ce8864ea7dc9757927343478370f4f9a0b40cea8e2c12f5",
+      "syntax_receipt_sha256": "c47f10330c7a28d5e7b43d30161d94e2684b23ac47184d158a64cb0e5112634b"
+    },
+    "new_ordinary_build": "NOT_RUN",
+    "installed_lifecycle": "NOT_RUN on the current source"
   }
 }

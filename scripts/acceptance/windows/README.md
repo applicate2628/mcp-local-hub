@@ -234,9 +234,7 @@ A dispatch acknowledgment only records the request to Explorer. Check the origin
 
 ### Ordinary package
 
-The full run uses test images. To build the ordinary Windows package, start with the reviewed `build-native` configuration in `current-plan.json`. Recheck its source, tool and runtime distribution pins. Use a fresh direct run name such as `build-ordinary` and an unused sibling output `ordinary`. Redirect the build and both `go version -m -json` steps to that output. Use distinct step names. Keep `-CurrentWindowsPackage`, the release tuple, publisher snapshot and runtime distribution directory. Remove exactly `-CurrentStateIsolatedTestProduct`. Neither `-TestStateIsolatedProduct` nor `-CanonicalEntryCommandTestProduct` belongs in this build.
-
-Review and hash the new configuration using the same encoding as `current.py`. Use the pinned Python to run `& $Python -I -S -B "$Native\run_wave_commands_v2.py" build-ordinary.json`. Use [`native_roles.receive_run`](native_roles.py) with the actual configuration and parent digests and the reviewed input map before reading captures. Expect six commands, twelve closed streams, five input maps and an empty source status. Require `mcp-local-hub/cmd/mcphub` and `mcp-local-hub/cmd/mcphub-launcher` without test tags. Verify the launcher, Product and runtime hashes in `mcphub-product/windows-product-identity.json`, then the referenced descriptors, inventories and every declared payload file. For 0.4.66 with Python 3.13.18 and uv 0.13.9, expect 943 declared files. Check each file by size and digest.
+Use the [ordinary build and installed V2 workflow](ORDINARY.md). Its [ordinary.py](ordinary.py) reuses the reviewed current native compiler, removes the state-isolated test switch and receives the new ordinary package. The existing [foreground owner](installed_owner.py) retains the original launcher and observed file captures for installed operations. Package construction, original foreground receiving and Product transaction acceptance have separate results.
 
 ### Native Scheduler checks
 
