@@ -1,31 +1,11 @@
 {
-  "schema": "github-preservation-checksums-v1",
-  "scope": "Every file in this directory except SHA256SUMS.json itself.",
+  "schema": "github-source-checksums-v2",
+  "scope": "Plain files in this directory except SHA256SUMS.json; executable workflow sources are identified by their Git tree.",
   "files": [
     {
-      "path": "a/mcphub-a-historical-results-20261214-v2.tar.xz",
-      "bytes": 650812,
-      "sha256": "08b8216301326c1cf0e55ec46d46660a5ef07a8433585b493b98e232b2bc8957"
-    },
-    {
-      "path": "a/mcphub-a-historical-source-20261214-v2.tar.xz",
-      "bytes": 643404,
-      "sha256": "8787be770416da4144dd9888675332a784ecc20bfda7147f5e1fde8592940cbe"
-    },
-    {
-      "path": "a/mcphub-a-p4-sdk6-r6-inputs-20261214-v1.tar.xz",
-      "bytes": 166800,
-      "sha256": "5b8d85543ad29ebbde63cd30d5cfa2b27e3bf06438447226877fa34895f87aa7"
-    },
-    {
-      "path": "a/mcphub-a-windows-recovery-20261214-v1.tar.xz",
-      "bytes": 295776,
-      "sha256": "c9ceb8220b91763ee9cbc47ab8bbde04aafd34830637b8e9c5186bdfea4086f8"
-    },
-    {
       "path": "artifact-index.json",
-      "bytes": 3512,
-      "sha256": "bfad0532fba2502844fac99fad8706907d5ce71ee20756bce2b0a8ce61df27b3"
+      "bytes": 4090,
+      "sha256": "0b7e43918742617c6ca85e309bd9b24aedf03d4e4270a0d9f5afaa28d123aa0b"
     },
     {
       "path": "audit/final-live-source-check.json",
@@ -49,8 +29,8 @@
     },
     {
       "path": "audit/source-map.json",
-      "bytes": 19050,
-      "sha256": "ae4f3ea60707cb30cd6b0a85ed59da5c6e341ca291cb4c5952d10f5143587044"
+      "bytes": 5448,
+      "sha256": "233d8b7eb0fa987324bc46600976e9fb53e1467d60e8329f848a0d2cecd1aaf9"
     },
     {
       "path": "audit/windows-resource-metadata.json",
@@ -71,11 +51,6 @@
       "path": "auxiliary/staged-README.md",
       "bytes": 12684,
       "sha256": "8bfd0f9c67aea3a192bac426ee7cafee98c7f3c10fbe1ee521a7d9c2c30936f1"
-    },
-    {
-      "path": "b-evidence/b-projected-evidence-public-v2.tar.xz",
-      "bytes": 11796872,
-      "sha256": "cca20717460121f2a7a3282ea634e362eb50bb89f4ff52a76e1583ac1416bda5"
     },
     {
       "path": "b-source/01-f780-to-2197-source.patch",
@@ -118,11 +93,6 @@
       "sha256": "aca04894075218fa74e86d8d0d71cff5d113c3b61b941c8940ebc2bdfd79ab8a"
     },
     {
-      "path": "c/mcphub-c2-c4-source-20261214-v1.tar.xz",
-      "bytes": 27308,
-      "sha256": "af7e7aac7fcd20f32dfd4852d690c2c6443ee97914349cdd20880aaab4434314"
-    },
-    {
       "path": "c-overlays/manifest.json",
       "bytes": 6182,
       "sha256": "4d45dc995cac846133712c5054cf0398671f5657f29ab50172c761673738a68e"
@@ -153,14 +123,69 @@
       "sha256": "301d5d0a5b7c41f1aae1f01744ad6c4357aa891af3b769b5b7fb101bc3cab298"
     },
     {
-      "path": "helpers/portable-helpers.tar.xz",
-      "bytes": 41672,
-      "sha256": "d92390ee579829a6c5cda730213b936ca1e4f5dad4164e032f7ffa52ecaaea68"
+      "path": "c-source/MANIFEST.json",
+      "bytes": 1489,
+      "sha256": "974e394dd6a685b146b769e169e0c1787f1236b9971e35750a3a0c2b3cb0d164"
     },
     {
-      "path": "historical-details.tar.xz",
-      "bytes": 130028,
-      "sha256": "7e9b47a04376c8cddaf862b1e9be88597b7c6787c4c72d35dcf1f78f754061ac"
+      "path": "c-source/patches/comparison-retained-root.patch",
+      "bytes": 6199,
+      "sha256": "b4c6b656bc42ee41662e7306c0d811e46b4ba94e6680ea283aaef193884903c5"
+    },
+    {
+      "path": "c-source/patches/comparison-root-final.patch",
+      "bytes": 10477,
+      "sha256": "38e82f8675c07e66d16b6ed5a594ffabcd4fa92cf2fa3eed8e7d3f3477660851"
+    },
+    {
+      "path": "c-source/patches/comparison-stdio-successor.patch",
+      "bytes": 51155,
+      "sha256": "12c76644545979382904301e31ad0f750e10b5eba3f041047633a5c353c2e4dd"
+    },
+    {
+      "path": "c-source/patches/retained-library-close.patch",
+      "bytes": 1471,
+      "sha256": "e197aee47ad8c9d98849b5a7e7a0ac1729db1772bf09d2dbadf631346f7bc82c"
+    },
+    {
+      "path": "c-source/README.md",
+      "bytes": 2688,
+      "sha256": "a41904978bdb12115817d6865f87f735a27a72750e31590af135e045843b07c6"
+    },
+    {
+      "path": "c-source/sources/bridge_windows.go.in",
+      "bytes": 21584,
+      "sha256": "0cada6ea53d03773e74047a578b8bca49397430d8bee722737c74f2fad5f5bd6"
+    },
+    {
+      "path": "c-source/sources/comparison_stdio_windows_test.go.in",
+      "bytes": 22612,
+      "sha256": "e77e75bc2e838f0a90dc5b80b892dad329d4bf5d09047389a887e10a55cd1646"
+    },
+    {
+      "path": "c-source/stored-paths.json",
+      "bytes": 1951,
+      "sha256": "c0bb3620543a671d6371d80f449a90e049a7813b9f84ec9ea835d62bfdf8e7bf"
+    },
+    {
+      "path": "c-source/verification.json",
+      "bytes": 10230,
+      "sha256": "d15e33efdb9c6948249a49a387bf033dd08ea99cc7c621269451c6c029309fe9"
+    },
+    {
+      "path": "historical-details/9eeb-to-5bf248a9.patch",
+      "bytes": 73416,
+      "sha256": "02f48b179a28f35bb2b27e007318e926658a10b5f817449fd6912d41d13fe789"
+    },
+    {
+      "path": "historical-details/9eeb-to-6e54f337.patch",
+      "bytes": 57021,
+      "sha256": "514962c77830d7caa62075ab84d7caefe3c8703b268e04f5626419534ea6bb5a"
+    },
+    {
+      "path": "historical-details/README.md",
+      "bytes": 1090,
+      "sha256": "ac91ecc9d0483d43d7897b53e918ec0da4a4cbf62213cafebc053fa729860062"
     },
     {
       "path": "historical-variants/cargo-anchored-read.patch",
@@ -223,14 +248,9 @@
       "sha256": "83e40819e3aed3af10fa4e6623533a658bc1f8a70781294a2a57595668058a60"
     },
     {
-      "path": "plan-preimages.tar.xz",
-      "bytes": 308268,
-      "sha256": "1b172dd6835c5d58c4ed63a32933ee08b3fec5da585fdf89caa339ae37be72d0"
-    },
-    {
       "path": "README.md",
-      "bytes": 17298,
-      "sha256": "bbbe2993e7dae3ba16aeb6c12f50a69b29905f35e0ab538c8e6b57955be09d8c"
+      "bytes": 14622,
+      "sha256": "57659247e62570e63519cde453b88ec748e3a66bb749d69ef39ed25441b1e265"
     },
     {
       "path": "uncommitted-docs/docs-manifest.json",

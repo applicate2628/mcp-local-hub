@@ -1,0 +1,129 @@
+diff --git a/experiments/rust-process-owner/ffi/go/comparison_root_windows.go b/experiments/rust-process-owner/ffi/go/comparison_root_windows.go
+index ccd5101e8b4833b34f6c07ff872a47142a3a91a2..5ce18af393e2772e4b02fd0f859d8daf96b57a34 100644
+--- a/experiments/rust-process-owner/ffi/go/comparison_root_windows.go
++++ b/experiments/rust-process-owner/ffi/go/comparison_root_windows.go
+@@ -22,6 +22,22 @@ static int bridge_comparison_root(HMODULE module, mh_owner *owner, mh_out *out,
+     *status = probe(owner, out, sizeof(*out));
+     return 1;
+ }
++
++typedef uint32_t (*comparison_retained_fn)(mh_owner *, uint32_t, uint64_t, mh_out *, uint32_t);
++
++static int bridge_comparison_retained(HMODULE module, mh_owner *owner, uint32_t pid,
++    uint64_t birth, mh_out *out, uint32_t *status, uint32_t *lookup_error) {
++    FARPROC symbol = GetProcAddress(module, "mh_compare_retained_root1");
++    if (symbol == NULL) {
++        *lookup_error = GetLastError();
++        return 0;
++    }
++    comparison_retained_fn check;
++    _Static_assert(sizeof(check) == sizeof(symbol), "function pointer size");
++    memcpy(&check, &symbol, sizeof(check));
++    *status = check(owner, pid, birth, out, sizeof(*out));
++    return 1;
++}
+ */
+ import "C"
+ 
+@@ -31,6 +47,22 @@ import (
+ 	"syscall"
+ )
+ 
++// checkComparisonRetainedRoot verifies a fresh PID, creation time and signaled wait
++// on the still-owned original after a successful root probe.
++func (o *Owner) checkComparisonRetainedRoot(pid uint32, birth uint64) (Outcome, error) {
++	o.mu.Lock()
++	defer o.mu.Unlock()
++	if o.raw == nil {
++		return Outcome{}, errors.New("owner released")
++	}
++	var out C.mh_out
++	var status, lookupError C.uint32_t
++	if C.bridge_comparison_retained(o.lib.raw.module, o.raw, C.uint32_t(pid), C.uint64_t(birth), &out, &status, &lookupError) == 0 {
++		return Outcome{}, fmt.Errorf("resolve mh_compare_retained_root1 (code=%d): %w", uint32(lookupError), syscall.Errno(lookupError))
++	}
++	return result(status, out)
++}
++
+ // ProbeComparisonRoot performs one zero-time wait on this owner's original process.
+ // A successful call returns its PID, and flag 1 together with the raw exit code
+ // when the root has exited. The caller still owns settlement and release.
+diff --git a/experiments/rust-process-owner/ffi/go/comparison_root_windows_test.go b/experiments/rust-process-owner/ffi/go/comparison_root_windows_test.go
+index 1758dae9e1358056d871e13d1e1f3c9f1059108f..154462099fc7068c1295e6c0eb07ae807fba2360 100644
+--- a/experiments/rust-process-owner/ffi/go/comparison_root_windows_test.go
++++ b/experiments/rust-process-owner/ffi/go/comparison_root_windows_test.go
+@@ -137,9 +137,16 @@ func TestComparisonRootProbePreservesFinalReplyOwner(t *testing.T) {
+ 		}
+ 		time.Sleep(5 * time.Millisecond)
+ 	}
+-	after, err := owner.QueryIdentity()
+-	if err != nil || after.PID != initial.PID || after.CreationTime100ns != birth || after.WaitState != IdentitySignaled {
+-		t.Fatalf("cannot identify the signaled original after its first reported exit: %v", err)
++	// A full identity query also asks for the image and token. Verify the three
++	// post-exit facts directly on the same retained process instead.
++	_, mismatch := owner.checkComparisonRetainedRoot(initial.PID, birth+1)
++	requireStatus(t, mismatch, invalidState)
++	if errors.Is(mismatch, ErrInvalidOutcome) {
++		t.Fatalf("mismatched birth returned an invalid native outcome: %v", mismatch)
++	}
++	after, err := owner.checkComparisonRetainedRoot(initial.PID, birth)
++	if err != nil || after != observed {
++		t.Fatalf("fresh PID, creation time and signaled wait on the retained original: %+v, %v", after, err)
+ 	}
+ 	earlyRelease := owner.Release()
+ 	requireStatus(t, earlyRelease, notSettled)
+@@ -161,7 +168,7 @@ func TestComparisonRootProbePreservesFinalReplyOwner(t *testing.T) {
+ 		t.Fatal(err)
+ 	}
+ 	t.Logf("final reply received, original PID=%d birth=%d, probe flags=%d exit=%d state=%d, finish state=%d, stdout lines=%d stderr bytes=%d",
+-		after.PID, after.CreationTime100ns, observed.Flags, observed.RootExit, observed.State, settled.State, stdoutResult.n, stderrResult.n)
++		after.PID, birth, observed.Flags, observed.RootExit, observed.State, settled.State, stdoutResult.n, stderrResult.n)
+ }
+ 
+ // The Go test executable may print PASS after the helper returns. Drain to EOF
+diff --git a/experiments/rust-process-owner/ffi/src/lib.rs b/experiments/rust-process-owner/ffi/src/lib.rs
+index fba6dc6b460b31d5ef005dd12718500690cb8dae..d67d2f9015e647234ff66bf5eb065cbe06d95503 100644
+--- a/experiments/rust-process-owner/ffi/src/lib.rs
++++ b/experiments/rust-process-owner/ffi/src/lib.rs
+@@ -571,6 +571,41 @@ pub unsafe extern "C" fn mh_stop1(
+         })
+     }
+ }
++/// Verify the signaled identity using the still-borrowable original process handle.
++/// # Safety
++/// Same exclusive owner and disjoint output requirements as `mh_compare_root1`.
++#[cfg(feature = "comparison-root-wait")]
++#[no_mangle]
++pub unsafe extern "C" fn mh_compare_retained_root1(
++    raw: *mut Owner,
++    pid: u32,
++    birth: u64,
++    out: *mut Outcome,
++    bytes: u32,
++) -> u32 {
++    // SAFETY: forward the caller's live owner and output to the shared validator.
++    unsafe {
++        call(raw, out, bytes, |owner, out| {
++            if pid == 0 || birth == 0 {
++                return ARGUMENT;
++            }
++            let retained = owner.inner.process_view().and_then(|view| {
++                let observed_pid = view.process_id()?;
++                let observed_birth = view.creation_time_100ns()?;
++                let observed_wait = view.wait_state()?;
++                Ok(observed_pid == pid
++                    && observed_birth == birth
++                    && observed_wait == mcphub_process_owner_spike::RootWait::Signaled)
++            });
++            match retained {
++                Ok(true) => OK,
++                Ok(false) => STATE,
++                Err(error) => failure(out, error),
++            }
++        })
++    }
++}
++
+ /// Probe the retained root process once for the stdio consumer comparison.
+ /// A known exit is cached by `wait_root` and returned in the ordinary outcome.
+ /// The original Job, process, and thread remain available for later settlement.

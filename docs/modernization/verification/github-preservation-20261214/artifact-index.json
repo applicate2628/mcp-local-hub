@@ -1,87 +1,87 @@
 {
-  "schema": "github-preservation-artifact-index-v2",
-  "artifacts": [
+  "schema": "git-source-continuation-index-v2",
+  "source_heads": [
     {
-      "path": "a/mcphub-a-historical-results-20261214-v2.tar.xz",
-      "bytes": 650812,
-      "sha256": "08b8216301326c1cf0e55ec46d46660a5ef07a8433585b493b98e232b2bc8957",
-      "manifest": "MANIFEST.json",
-      "manifest_sha256": "90d103ff6c5019c8d3dde4a5c0a48d3c79f582ac80efceee610d8a378efad93b",
-      "members": 8,
-      "expanded_bytes": 8427595
+      "lane": "A",
+      "number": 660,
+      "ref": "fix/scheduler-hidden-task-lookup-20261119",
+      "head": "c20f25beb188086b076d1bd7ed8adf59281650bb",
+      "tree": "cafb43916b28b5a8b45e20a85dd4bf6405a8c567",
+      "pull_url": "https://github.com/applicate2628/mcp-local-hub/pull/660",
+      "commit_url": "https://github.com/applicate2628/mcp-local-hub/commit/c20f25beb188086b076d1bd7ed8adf59281650bb"
     },
     {
-      "path": "a/mcphub-a-historical-source-20261214-v2.tar.xz",
-      "bytes": 643404,
-      "sha256": "8787be770416da4144dd9888675332a784ecc20bfda7147f5e1fde8592940cbe",
-      "manifest": "MANIFEST.json",
-      "manifest_sha256": "545917fc2e5a7eae1dab39b842fccbc90fec27ce3c8ad6cefff3a2f2de651a87",
-      "members": 551,
-      "expanded_bytes": 10823159
+      "lane": "B",
+      "number": 666,
+      "ref": "fix/cli-test-helper-dispatch-20261121",
+      "head": "155f1a2a43a891e087b192a9aa7a7997e51cda6c",
+      "tree": "cb3c90902139be16f486ce7a388765cff17f40c1",
+      "pull_url": "https://github.com/applicate2628/mcp-local-hub/pull/666",
+      "commit_url": "https://github.com/applicate2628/mcp-local-hub/commit/155f1a2a43a891e087b192a9aa7a7997e51cda6c"
     },
     {
-      "path": "a/mcphub-a-p4-sdk6-r6-inputs-20261214-v1.tar.xz",
-      "bytes": 166800,
-      "sha256": "5b8d85543ad29ebbde63cd30d5cfa2b27e3bf06438447226877fa34895f87aa7",
-      "manifest": "MANIFEST.json",
-      "manifest_sha256": "c4a902a40486660e31b5f04eb7cf21f400ccc02f484bfe69649fec51ac600706",
-      "members": 110,
-      "expanded_bytes": 1164913
+      "lane": "C",
+      "number": 631,
+      "ref": "spike/rx02-go-rust-boundary-20261113",
+      "head": "a38a4f6deecfb91f8837638cec208501bcca7585",
+      "tree": "f3cde7df61c60f5ab413d6a0c1389ef43639a8c3",
+      "pull_url": "https://github.com/applicate2628/mcp-local-hub/pull/631",
+      "commit_url": "https://github.com/applicate2628/mcp-local-hub/commit/a38a4f6deecfb91f8837638cec208501bcca7585"
     },
     {
-      "path": "a/mcphub-a-windows-recovery-20261214-v1.tar.xz",
-      "bytes": 295776,
-      "sha256": "c9ceb8220b91763ee9cbc47ab8bbde04aafd34830637b8e9c5186bdfea4086f8",
-      "manifest": "MANIFEST.json",
-      "manifest_sha256": "b61162390708f90e6dfad9309125dc4a73c4db234cc9328ea2767669f2b3fe06",
-      "members": 112,
-      "expanded_bytes": 2244712
-    },
-    {
-      "path": "b-evidence/b-projected-evidence-public-v2.tar.xz",
-      "bytes": 11796872,
-      "sha256": "cca20717460121f2a7a3282ea634e362eb50bb89f4ff52a76e1583ac1416bda5",
-      "manifest": "b-e6-runtime-20261209/ARCHIVE-MANIFEST.json",
-      "manifest_sha256": "d0ab4292f5445256fd007a103950bed2a75c15f586047601e76d63f479651f7b",
-      "members": 1656,
-      "expanded_bytes": 414981701
-    },
-    {
-      "path": "c/mcphub-c2-c4-source-20261214-v1.tar.xz",
-      "bytes": 27308,
-      "sha256": "af7e7aac7fcd20f32dfd4852d690c2c6443ee97914349cdd20880aaab4434314",
-      "manifest": "MANIFEST.json",
-      "manifest_sha256": "005cf36292fb4a77a5568955f929cad486399c6586b7f0f0384c420e84482b8d",
-      "members": 9,
-      "expanded_bytes": 127492
-    },
-    {
-      "path": "helpers/portable-helpers.tar.xz",
-      "bytes": 41672,
-      "sha256": "d92390ee579829a6c5cda730213b936ca1e4f5dad4164e032f7ffa52ecaaea68",
-      "manifest": "portable-helpers/manifest.json",
-      "manifest_sha256": "ac53a2decb92509845ed5b1fe44b4e864cd2183283bde5d59018523f3508e86e",
-      "members": 21,
-      "expanded_bytes": 372655
-    },
-    {
-      "path": "historical-details.tar.xz",
-      "bytes": 130028,
-      "sha256": "7e9b47a04376c8cddaf862b1e9be88597b7c6787c4c72d35dcf1f78f754061ac",
-      "manifest": "historical-details/manifest.json",
-      "manifest_sha256": "9599fc4656a0709050ae74bc93eddd26e3b3c183d54d8c48bb194aff2ed42c14",
-      "members": 9,
-      "expanded_bytes": 1485800
-    },
-    {
-      "path": "plan-preimages.tar.xz",
-      "bytes": 308268,
-      "sha256": "1b172dd6835c5d58c4ed63a32933ee08b3fec5da585fdf89caa339ae37be72d0",
-      "manifest": "plan-preimages/manifest.json",
-      "manifest_sha256": "2ea40555a8e56cb418580b1826a70ce2407a138332b1466e87531896f4176484",
-      "members": 5,
-      "expanded_bytes": 1054779
+      "lane": "Reader",
+      "number": 627,
+      "ref": "spike/rx04-anchored-read-20261112",
+      "head": "09dbdc7b63241a77854de9e3889a4421fd81c552",
+      "tree": "57f17883bf7cf9b4a953846888aab96900890ac1",
+      "pull_url": "https://github.com/applicate2628/mcp-local-hub/pull/627",
+      "commit_url": "https://github.com/applicate2628/mcp-local-hub/commit/09dbdc7b63241a77854de9e3889a4421fd81c552"
     }
   ],
-  "meaning": "Historical source and evidence preservation. Current authorization and test acceptance must be obtained afresh."
+  "workflow": {
+    "pull": 664,
+    "ref": "fix/p0-test-entry-preserve-20261121",
+    "path": "scripts/acceptance/windows",
+    "entry": "prepare.py",
+    "instructions": "scripts/acceptance/windows/README.md",
+    "product_source": "Explicit --source checkout; choose its exact commit from source_heads.",
+    "tool_inputs": "Each component's go.mod, go.sum and build.ps1 plus explicitly pinned installed tools. A's release.yaml files declare the official Python 3.13.18 and uv 0.13.9 distribution inputs; the same stock tools are qualified against B's separate source context. A and B use distinct Product profiles.",
+    "native_compiler": "scripts/acceptance/windows/native_compiler",
+    "roles": "scripts/acceptance/windows/roles",
+    "runtime": "scripts/acceptance/windows/runtime",
+    "acceptance": "Source publication and scoped checks do not establish full product acceptance.",
+    "current": "scripts/acceptance/windows/current.py",
+    "prior": "scripts/acceptance/windows/prior.py",
+    "stock": "scripts/acceptance/windows/stock.py",
+    "b_negative": "scripts/acceptance/windows/profiles/b/wrong-sha"
+  },
+  "historical_source_inputs": [
+    {
+      "path": "b-source/README.md",
+      "scope": "Four independent/ordered B source projections; the current B source is PR666."
+    },
+    {
+      "path": "historical-details/README.md",
+      "scope": "Two additional source-only B alternatives after 9eeb460e, stored as direct patches."
+    },
+    {
+      "path": "c-source/README.md",
+      "base": "de5645f5095dcd0e07fd8a9c5520c1e489375de1",
+      "scope": "Four direct historical C2/C4 patches and two exact Go verification inputs with .go.in suffix."
+    },
+    {
+      "path": "c-overlays/README.md",
+      "scope": "Three separate experimental C variants, not instructions to mix them into the current composition."
+    },
+    {
+      "path": "historical-variants/README.md",
+      "scope": "Nine separate historical source patches."
+    },
+    {
+      "path": "uncommitted-docs/docs-manifest.json",
+      "scope": "Observed historical document deltas. Policy changes are not activated by keeping a patch."
+    }
+  ],
+  "checksums": "SHA256SUMS.json describes plain files in this directory; Git commit and tree identify the source checkout.",
+  "acceptance": "See README.md for verified scopes and the remaining work."
 }

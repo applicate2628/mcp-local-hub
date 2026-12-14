@@ -1,0 +1,36 @@
+func checkedPath(root, path string, directory bool) error {
+	if !belowRoot(root, path) {
+		return errors.New("path is outside the directory bound to its role")
+	}
+	info, err := os.Lstat(path)
+	if err != nil {
+		return err
+	}
+	if info.Mode()&os.ModeSymlink != 0 || info.IsDir() != directory || (!directory && !info.Mode().IsRegular()) {
+		return errors.New("ordinary source or private directory required")
+	}
+	return nil
+}
+
+// Inventory runs on the same qualified CLI copy that the foreground owner
+// receives. All other incoming images come directly from the Go tool.
+func checkIncoming(binary, source, root string, cli bool) error {
+	if !filepath.IsAbs(root) || filepath.Clean(root) != root {
+		return errors.New("fresh absolute run directory required")
+	}
+	parent := filepath.Dir(root)
+	if err := checkedPath(acceptanceRuns, parent, true); err != nil {
+		return err
+	}
+	if err := checkedPath(acceptanceSource, source, true); err != nil {
+		return err
+	}
+	if cli {
+		if !strings.EqualFold(source, filepath.Join(acceptanceSource, "internal", "cli")) ||
+			!strings.EqualFold(binary, filepath.Join(parent, "bundle", "mcphub-product", "mcphub.exe")) {
+			return errors.New("CLI requires its own qualified command Product and original source")
+		}
+		return checkedPath(parent, binary, false)
+	}
+	return checkedPath(acceptanceGoTemp, binary, false)
+}

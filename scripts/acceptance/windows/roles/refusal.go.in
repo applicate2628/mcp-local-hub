@@ -1,0 +1,226 @@
+// A bound refusal has two parts. The original caller must receive these bytes
+// and the exact status below after every original metadata anchor closes.
+const settledPrechildStatus = 73
+
+var errSettledPrechild = errors.New("request-bound pre-child refusal settled")
+var retainedRefusalPins []windows.Handle
+
+type refusalBinding struct {
+	RequestSHA256  string   `json:"request_sha256"`
+	RequestNonce   string   `json:"request_nonce"`
+	Binary         string   `json:"binary"`
+	ExpectedSHA256 string   `json:"expected_sha256"`
+	SourceDir      string   `json:"source_dir"`
+	RunRoot        string   `json:"run_root"`
+	Args           []string `json:"args"`
+	ControllerArgv []string `json:"controller_argv"`
+	Inventory      bool     `json:"inventory"`
+}
+
+type refusalSlot struct {
+	binding refusalBinding
+	pins    []windows.Handle
+	entered bool
+}
+
+func requestFlagsProvided(expectedIsNew bool) bool {
+	present := false
+	flag.Visit(func(f *flag.Flag) {
+		if f.Name == "request-sha256" || f.Name == "request-nonce" || expectedIsNew && f.Name == "expected-sha256" {
+			present = true
+		}
+	})
+	return present
+}
+
+// Pin each ordinary directory through the original name without write/delete
+// sharing. During publication the controller is the sole owner of the fresh
+// role directory under the caller's already private case.
+func (s *refusalSlot) pinDirectory(path string) error {
+	name, err := windows.UTF16PtrFromString(path)
+	if err != nil {
+		return err
+	}
+	handle, err := windows.CreateFile(name, windows.FILE_READ_ATTRIBUTES|windows.FILE_TRAVERSE, windows.FILE_SHARE_READ, nil,
+		windows.OPEN_EXISTING, windows.FILE_FLAG_OPEN_REPARSE_POINT|windows.FILE_FLAG_BACKUP_SEMANTICS, 0)
+	if err != nil {
+		return err
+	}
+	s.pins = append(s.pins, handle)
+	var info windows.ByHandleFileInformation
+	if err := windows.GetFileInformationByHandle(handle, &info); err != nil {
+		return err
+	}
+	if info.FileAttributes&windows.FILE_ATTRIBUTE_DIRECTORY == 0 || info.FileAttributes&windows.FILE_ATTRIBUTE_REPARSE_POINT != 0 {
+		return errors.New("refusal slot requires ordinary directories on the entire original path")
+	}
+	return nil
+}
+
+func (s *refusalSlot) releasePins() error {
+	var failure error
+	for i := len(s.pins) - 1; i >= 0; i-- {
+		failure = errors.Join(failure, closeRefusalHandle(s.pins[i]))
+	}
+	s.pins = nil // Each original handle receives exactly one close attempt.
+	return failure
+}
+
+// Close each original metadata handle once. On an unreceived close, keep the
+// original handle reachable and withhold the settled refusal status.
+func closeRefusalHandle(h windows.Handle) error {
+	err := windows.CloseHandle(h)
+	if err != nil {
+		retainedRefusalPins = append(retainedRefusalPins, h)
+	}
+	return err
+}
+
+// Publish against the original leaf without reopening it for FILE_ADD_FILE.
+// MS-FSA 2.1.5.15.12: a null target RootDirectory and a single basename
+// select the source file's existing parent. The anchors still deny write
+// and delete sharing. No other pathname can supply the committed bytes.
+func (s *refusalSlot) publishRefusal(raw []byte) (returned error) {
+	if len(s.pins) == 0 {
+		return errors.New("original refusal directory is unavailable")
+	}
+	const pending = "result.json.pending"
+	name, err := windows.NewNTUnicodeString(pending)
+	if err != nil {
+		return err
+	}
+	attributes := windows.OBJECT_ATTRIBUTES{RootDirectory: s.pins[len(s.pins)-1], ObjectName: name,
+		Attributes: windows.OBJ_CASE_INSENSITIVE | windows.OBJ_DONT_REPARSE}
+	attributes.Length = uint32(unsafe.Sizeof(attributes))
+	var handle windows.Handle
+	err = windows.NtCreateFile(&handle, windows.FILE_GENERIC_WRITE|windows.DELETE, &attributes, &windows.IO_STATUS_BLOCK{},
+		nil, windows.FILE_ATTRIBUTE_NORMAL, windows.FILE_SHARE_READ, windows.FILE_CREATE,
+		windows.FILE_NON_DIRECTORY_FILE|windows.FILE_OPEN_REPARSE_POINT|windows.FILE_SYNCHRONOUS_IO_NONALERT, 0, 0)
+	if err != nil {
+		return fmt.Errorf("create original refusal pending file: %w", err)
+	}
+	file := os.NewFile(uintptr(handle), filepath.Join(s.binding.RunRoot, pending))
+	if file == nil {
+		return errors.Join(errors.New("cannot take original refusal writer"), closeRefusalHandle(handle))
+	}
+	// Duplicate the same kernel file object; reopening the pending name after
+	// writer close would allow a different file to be selected for publication.
+	var rename windows.Handle
+	process := windows.CurrentProcess()
+	if err := windows.DuplicateHandle(process, handle, process, &rename, 0, false, windows.DUPLICATE_SAME_ACCESS); err != nil {
+		return errors.Join(fmt.Errorf("duplicate original refusal file: %w", err), closeRefusalFile(file))
+	}
+	defer func() { returned = errors.Join(returned, closeRefusalHandle(rename)) }()
+
+	payload := append(raw, '\n')
+	n, writeErr := file.Write(payload)
+	if n != len(payload) {
+		writeErr = errors.Join(writeErr, io.ErrShortWrite)
+	}
+	syncErr := file.Sync()
+	if err := errors.Join(writeErr, syncErr, closeRefusalFile(file)); err != nil {
+		return err
+	}
+
+	const target = "result.json"
+	info := struct {
+		ReplaceIfExists uint32
+		RootDirectory   windows.Handle
+		FileNameLength  uint32
+		FileName        [len(target)]uint16
+	}{FileNameLength: uint32(2 * len(target))}
+	for i, c := range target {
+		info.FileName[i] = uint16(c)
+	}
+	length := uint32(unsafe.Offsetof(info.FileName)) + info.FileNameLength
+	err = windows.NtSetInformationFile(rename, &windows.IO_STATUS_BLOCK{}, (*byte)(unsafe.Pointer(&info)), length, windows.FileRenameInformation)
+	if err != nil {
+		return fmt.Errorf("rename original refusal file in its pinned parent: %w", err)
+	}
+	return nil
+}
+
+func admitRefusalSlot(b refusalBinding, leaf string) (*refusalSlot, error) {
+	if !lowerHex(b.RequestSHA256, 64) || !lowerHex(b.RequestNonce, 32) || !lowerHex(b.ExpectedSHA256, 64) {
+		return nil, errors.New("bound refusal requires canonical request, nonce and expected image digests")
+	}
+	if !belowRoot(acceptanceRuns, filepath.Dir(b.RunRoot)) || filepath.Clean(b.RunRoot) != b.RunRoot || filepath.Base(b.RunRoot) != leaf {
+		return nil, errors.New("bound refusal requires its fresh role directory below the bound runs directory")
+	}
+	parts := strings.Split(filepath.Dir(b.RunRoot), string(filepath.Separator))
+	for _, part := range parts[1:] {
+		if part == "" || strings.HasSuffix(part, ".") || strings.HasSuffix(part, " ") || strings.ContainsAny(part, `:"<>|?*`) {
+			return nil, errors.New("ambiguous refusal parent component")
+		}
+	}
+	b.Args = append([]string{}, b.Args...)
+	b.ControllerArgv = append([]string{}, b.ControllerArgv...)
+	s := &refusalSlot{binding: b}
+	path := filepath.VolumeName(b.RunRoot) + string(filepath.Separator)
+	if err := s.pinDirectory(path); err != nil {
+		return nil, errors.Join(err, s.releasePins())
+	}
+	for _, part := range parts[1:] {
+		path = filepath.Join(path, part)
+		if err := s.pinDirectory(path); err != nil {
+			return nil, errors.Join(err, s.releasePins())
+		}
+	}
+	// Match the pinned Go toolchain's Windows Mkdirat primitive. FILE_CREATE
+	// creates and pins the fresh leaf in one operation relative to this
+	// original parent. An existing leaf can never become this helper's slot.
+	name, err := windows.NewNTUnicodeString(leaf)
+	if err != nil {
+		return nil, errors.Join(err, s.releasePins())
+	}
+	attributes := windows.OBJECT_ATTRIBUTES{RootDirectory: s.pins[len(s.pins)-1], ObjectName: name,
+		Attributes: windows.OBJ_CASE_INSENSITIVE | windows.OBJ_DONT_REPARSE}
+	attributes.Length = uint32(unsafe.Sizeof(attributes))
+	var created windows.Handle
+	err = windows.NtCreateFile(&created, windows.FILE_GENERIC_READ, &attributes, &windows.IO_STATUS_BLOCK{}, nil,
+		windows.FILE_ATTRIBUTE_NORMAL, windows.FILE_SHARE_READ, windows.FILE_CREATE,
+		windows.FILE_DIRECTORY_FILE|windows.FILE_OPEN_REPARSE_POINT, 0, 0)
+	if err != nil {
+		return nil, errors.Join(err, s.releasePins())
+	}
+	s.pins = append(s.pins, created)
+	return s, nil
+}
+
+// This is irreversible even if the native entry call itself later fails.
+func (s *refusalSlot) enterNative() error {
+	if s == nil {
+		return nil
+	}
+	if err := s.releasePins(); err != nil {
+		return err
+	}
+	s.entered = true
+	return nil
+}
+
+func (s *refusalSlot) finish(failure error, workClosed bool) error {
+	if s.entered || failure == nil || failure.Error() == "" || !workClosed {
+		return errors.Join(failure, s.releasePins())
+	}
+	record := struct {
+		Schema            string         `json:"schema"`
+		Binding           refusalBinding `json:"binding"`
+		ChildStageEntered bool           `json:"child_stage_entered"`
+		Failure           string         `json:"failure"`
+	}{Schema: refusalSchema, Binding: s.binding, Failure: failure.Error()}
+	raw, err := json.Marshal(record)
+	if err == nil {
+		err = s.publishRefusal(raw)
+	}
+	// Publication cannot follow a substituted parent. Its file is already
+	// synced and closed. The status authenticates the final anchor closes.
+	return settledRefusalResult(failure, err, s.releasePins())
+}
+
+func settledRefusalResult(cause, publication, lastClose error) error {
+	if publication != nil || lastClose != nil {
+		return errors.Join(cause, publication, lastClose)
+	}
+	return errors.Join(cause, errSettledPrechild)
+}
