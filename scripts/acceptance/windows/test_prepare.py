@@ -161,9 +161,18 @@ class SharedTests(unittest.TestCase):
         name = "build_final_products.ps1"
         script = P["render"](name, values)
         self.assertIn(b"0.4.66", script)
-        script = P["render"](name, {**values, "PROFILE": "b"})
-        self.assertIn(b"0.4.65", script)
-        self.assertNotIn(b"0.4.66", script)
+        registry = b'{"schemaVersion":3}'
+        version = PRODUCER["schema3_release"]
+        for release in ("0.4.65", "0.4.66"):
+            builder = f'$version = "{release}"\r\n    $version = $ReleaseVersion'.encode()
+            selected = version(builder, registry)
+            script = P["render"](name, {**values, "PROFILE": "b", "RELEASE_VERSION": selected})
+            self.assertIn(f"release_version -cne '{release}'".encode(), script)
+        for bad in (b"", builder + b'\n$version = "0.4.65"', b'$version = "0.4.67"'):
+            with self.assertRaises(ValueError):
+                version(bad, registry)
+        with self.assertRaises(ValueError):
+            version(builder, b'{"schemaVersion":4}')
 
 
 class ProfileBTests(BindingTests):

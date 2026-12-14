@@ -9,7 +9,9 @@ Use these scripts from the workflow checkout and select a **separate clean compo
 | Profile | Component contract | Full-run inputs |
 | --- | --- | --- |
 | `a` | Current Windows Product, version 0.4.66 | Current command Product and independent state-isolated native Product, verified publisher and runtime descriptors |
-| `b` | Windows Product, version 0.4.65 | [B-specific sources](profiles/b/) for the build, launcher, primitives, adapter, driver and receiver |
+| `b` | Windows Product schema 3, version 0.4.65 or 0.4.66 | [B-specific sources](profiles/b/) for the build, launcher, primitives, adapter, driver and receiver |
+
+Profile `b` reads the default version in the pinned component builder and checks the schema of its artifact registry. An explicit `release_version` must match that default. Both completed Product plans must report the same version.
 
 Specify `profile` in **both** requests. The default is `a`. The runtime checks the profile recorded by the producer. The two profiles share `roles/bind.py`, the source checkout's `tools/test-job-entry/owner_windows.go`, the private scope and the helper producer's guard and Windows Job owner. Native compiler supervision stays separate in `native_compiler/`. Its runner reads explicit pinned tools and starts with its own fresh cache and temporary directories.
 

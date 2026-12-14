@@ -107,7 +107,7 @@ if ($successorCfg.schema -cne 'successor-product-build-config-v1' -or
     $successorCfg.source_commit -cnotmatch '^[0-9a-f]{40}$' -or
     $successorCfg.source_tree -cnotmatch '^[0-9a-f]{40}$' -or
     $successorCfg.source_file_count -ne $successorRequiredCount -or
-    $successorCfg.release_version -cne '0.4.65' -or
+    $successorCfg.release_version -cne @@RELEASE_VERSION@@ -or
     $successorCfg.release_build_date -isnot [string] -or
     $successorCfg.release_build_date -cnotmatch '^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$' -or
     $successorCfg.windows_target_arch -cne 'amd64') { throw 'Reviewed concrete successor build binding required' }

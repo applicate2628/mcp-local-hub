@@ -40,14 +40,19 @@ def commands(tools, plan, bound, product, bindings, config):
     return result
 
 
+def schema3_release(builder, registry):
+    require(json.loads(registry)["schemaVersion"] == 3, "expected schema 3 Windows Product")
+    versions = re.findall(r'^\$version = "([^"\r\n]+)"\r?$', builder.decode("utf-8-sig"), re.MULTILINE)
+    require(len(versions) == 1 and versions[0] in ("0.4.65", "0.4.66"), "unexpected schema 3 Product version")
+    return versions[0]
+
+
 def bind(request, plan, values):
     profile = request.get("profile", "a")
     require(profile in ("a", "b"), "expected component profile a or b")
     values["PROFILE"] = profile
     if profile == "b":
         P["roles"]["_check_path"](P["HERE"] / "profiles/b/build_final_products.ps1.in", file=True)
-    release_version = {"a": "0.4.66", "b": "0.4.65"}[profile]
-    require(request.get("release_version", release_version) == release_version, "unexpected component release")
     bound = Path(values["PRODUCER_DATA_REPR"])
     directory = Path("producer/bound-v1")
     source = Path(plan["source_dir"])
@@ -75,6 +80,14 @@ def bind(request, plan, values):
             and freeze["git_map_sha256"] == request["source_git_map"]["sha256"]
             and git["schema"] == "source-git-blob-sha256-map-v1" and git["files"].keys() == source_map["files"].keys(),
             "committed source identity differs")
+    release_version = "0.4.66"
+    if profile == "b":
+        def component_file(name):
+            return read({"path": str(source / name), "sha256": source_map["files"][name]})
+
+        release_version = schema3_release(component_file("build.ps1"), component_file("windows-product-artifacts.json"))
+    require(request.get("release_version", release_version) == release_version, "unexpected component release")
+    values["RELEASE_VERSION"] = release_version
     issuer = read(freeze["publisher_snapshot"])
     require(json.loads(issuer) == {"schema": "reused-graphify-source-snapshot-v1",
             "files": {name: {"sha256": h} for name, h in source_map["files"].items()}}, "publisher files differ")
