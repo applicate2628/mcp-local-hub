@@ -1842,9 +1842,9 @@ func runV5UpgradeWindowsWithPathsAndDepsAndInput(cmd *cobra.Command, exe, target
 		readinessDeps = successorDeps
 		return successorDeps.startCanonicalEntrySuccessorFromOriginal(ctx, path, successorSource)
 	}
-	request.RestartPrior = func(string) (SupervisorLaunch, error) {
+	request.RestartPrior = func(rollbackCtx context.Context, _ string) (SupervisorLaunch, error) {
 		readinessDeps = deps
-		return deps.StartSupervisor(priorPath)
+		return deps.restartPriorSupervisor(rollbackCtx, priorPath)
 	}
 	request.SettleSuccessor = func(string) error {
 		err := successorDeps.ForceKillSupervisor(successorDeps.pipePath)
@@ -4608,7 +4608,7 @@ func (d *v5UpgradeDeps) StartSupervisor(binaryPath string) (SupervisorLaunch, er
 	}
 	strictMode, _ := readPreMigrationStrictMode(stateDir)
 	build := installSupervisorCmdBuilder(binaryPath, strictMode)
-	started, err := startSupervisorDetachedBreakaway(build(), build, nil, process.BreakawayRequired)
+	started, err := startSupervisorDetachedBreakawayWithStart(build(), build, nil, process.BreakawayRequired, d.startSupervisorCommand)
 	if err != nil {
 		return nil, fmt.Errorf("spawn supervisor: %w", err)
 	}

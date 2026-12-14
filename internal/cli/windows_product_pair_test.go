@@ -975,3 +975,66 @@ func TestWindowsProductPairTaskStorePrivateJournalClosePreservesBytes(t *testing
 		})
 	}
 }
+
+func TestWindowsProductTxnRollbackSharesRestartBudget(t *testing.T) {
+	txn, paths, _ := newProductTxnFixture(t)
+	writePairFixture(t, paths.product, []byte("prior-product"))
+	check := observePriorRestartBudget(t, txn)
+	if err := txn.Prepare(); err != nil {
+		t.Fatal(err)
+	}
+	trigger := errors.New("forward operation failed after quiescence")
+	check(txn.rollback(trigger), trigger)
+}
+
+func observePriorRestartBudget(t *testing.T, txn *WindowsProductTxn) func(error, error) {
+	t.Helper()
+	txn.Opts.Mode = WindowsProductPairModeUpgrade
+	txn.Opts.FrozenPorts = []windowsProductIntentPortV1{}
+	lifecycle := productPairTestGracefulLifecycle()
+	before, err := lifecycle.Observe(t.Context(), txn.Opts.ProductPath, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	txn.Opts.PreSettlement = &before
+	preflight, err := inspectWindowsProductPreflight(txn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	settled := before
+	settled.SupervisorLockReleased = true
+	receipt, err := mintWindowsProductQuiescenceReceipt(txn.Opts.ProductPath, txn.Opts.LegacyWindowlessPath, preflight, settled, lifecycle.Now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	txn.Opts.ReplacementAuthority = windowsProductReplacementAuthority{Disposition: preflight.Disposition, Quiescence: &receipt}
+	launch := &fixtureSupervisorLaunch{}
+	var started, ready context.Context
+	var startEnd time.Time
+	txn.Opts.Deps.RestartPrior = func(ctx context.Context, path string) (SupervisorLaunch, error) {
+		end, bounded := ctx.Deadline()
+		remaining := time.Until(end)
+		if path != txn.Opts.ProductPath || ctx.Err() != nil || !bounded || remaining <= 0 || remaining > defaultSupervisorLockReleaseTimeout {
+			t.Fatalf("prior restart lacks a live recovery budget for %q: %v", path, ctx)
+		}
+		started, startEnd = ctx, end
+		return launch, nil
+	}
+	txn.Opts.Deps.WaitSupervisorReady = func(ctx context.Context, _ string, _ binaryadmission.WindowsArtifact) error {
+		if end, ok := ctx.Deadline(); !ok || !end.Equal(startEnd) || time.Until(end) <= 0 || ctx.Err() != nil {
+			t.Fatalf("readiness lost the prior restart deadline %v: %v", startEnd, ctx)
+		}
+		ready = ctx
+		return nil
+	}
+	return func(err, trigger error) {
+		if !errors.Is(err, trigger) || errors.Is(err, ErrWindowsProductPairRecoveryCleanup) || started == nil || ready == nil ||
+			!errors.Is(started.Err(), context.Canceled) || !errors.Is(ready.Err(), context.Canceled) ||
+			launch.handoffs != 1 || launch.aborts != 0 {
+			t.Fatalf("rollback lost its shared deadline or prior handoff: %v, start=%v ready=%v launch=%+v", err, started, ready, launch)
+		}
+		if _, statErr := os.Stat(filepath.Join(txn.Opts.StateDir, WindowsProductRecoveryFileLeafV3)); !os.IsNotExist(statErr) {
+			t.Error("completed rollback retained its journal", statErr)
+		}
+	}
+}
