@@ -2694,7 +2694,7 @@ func windowsProductPairRecoveryRuntimeRequestWithJournal(ctx context.Context, st
 			return err
 		},
 		ObservePriorReady: func(ctx context.Context, binaryPath, sha256 string) (bool, error) {
-			ready, err := deps.probeUpgradeReadyOnce(ctx, binaryPath, UpgradeCandidateV1{SHA256: sha256})
+			ready, err := deps.probeUpgradeReadyOnce(ctx, binaryPath, UpgradeCandidateV1{SHA256: sha256}, false)
 			if errors.Is(err, os.ErrNotExist) || errors.Is(err, process.ErrProcessNotFound) {
 				return false, nil
 			}
@@ -3423,7 +3423,7 @@ func windowsProductRecoveryRuntimeRequestWithJournal(ctx context.Context, stateD
 			}
 		},
 		ObserveSuccessorReady: func(ctx context.Context, path, digest string) (bool, error) {
-			return deps.probeUpgradeReadyOnce(ctx, path, UpgradeCandidateV1{SHA256: digest})
+			return deps.probeUpgradeReadyOnce(ctx, path, UpgradeCandidateV1{SHA256: digest}, true)
 		},
 		StartSupervisor: deps.StartSupervisor,
 		WaitSupervisorReady: func(ctx context.Context, path, digest string) error {
@@ -4658,7 +4658,7 @@ func (d *v5UpgradeDeps) WaitSupervisorReady(ctx context.Context, timeout time.Du
 	defer cancel()
 	var lastErr error
 	for {
-		ready, err := d.probeUpgradeReadyOnce(waitCtx, binaryPath, candidate)
+		ready, err := d.probeUpgradeReadyOnce(waitCtx, binaryPath, candidate, false)
 		if err == nil && ready {
 			return nil
 		}
@@ -4674,7 +4674,7 @@ func (d *v5UpgradeDeps) WaitSupervisorReady(ctx context.Context, timeout time.Du
 	}
 }
 
-func (d *v5UpgradeDeps) probeUpgradeReadyOnce(ctx context.Context, binaryPath string, candidate UpgradeCandidateV1) (bool, error) {
+func (d *v5UpgradeDeps) probeUpgradeReadyOnce(ctx context.Context, binaryPath string, candidate UpgradeCandidateV1, allowMissingOwner bool) (bool, error) {
 	if ctx == nil {
 		return false, errors.New("supervisor readiness requires operation context")
 	}
@@ -4683,6 +4683,22 @@ func (d *v5UpgradeDeps) probeUpgradeReadyOnce(ctx context.Context, binaryPath st
 	}
 	owner, err := api.ReadSupervisorLockOwner(d.supervisorLockDir)
 	if err != nil {
+		// Only the initial V3 observation may find no successor yet. A missing
+		// sidecar alone cannot distinguish a free lock from a quiet holder.
+		missing, ok := err.(*os.PathError)
+		if allowMissingOwner && ok && missing.Op == "open" && missing.Path == d.supervisorLockDir+".owner.json" && missing.Err == os.ErrNotExist {
+			if err := ctx.Err(); err != nil {
+				return false, err
+			}
+			running, _, probeErr := api.SupervisorRunningUnderStateDir(filepath.Dir(d.supervisorLockDir))
+			if probeErr != nil {
+				return false, fmt.Errorf("verify absent successor owner: %w", probeErr)
+			}
+			if running {
+				return false, fmt.Errorf("successor supervisor lock held without a verified owner: %w", err)
+			}
+			return false, ctx.Err()
+		}
 		return false, fmt.Errorf("read successor supervisor lock owner: %w", err)
 	}
 	peer, err := d.validateUpgradeSupervisorIdentity(ctx, binaryPath, candidate, owner)
