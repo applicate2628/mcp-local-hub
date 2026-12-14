@@ -1,0 +1,53 @@
+{
+  "schema": "github-publication-readback-v1",
+  "repository": "applicate2628/mcp-local-hub",
+  "commit": "e930a6aeea0310ed33fbd6c651beaec0b0e0979f",
+  "tree": "14cc05c3a7959104602862dfefbcc00e255762de",
+  "destination": "refs/heads/fix/p0-test-entry-preserve-20261121",
+  "native_publication": {
+    "exit": 0,
+    "closed": true,
+    "receipt_sha256": "a447157d2106ea3f595db3c838192752adaf953ecb7662e3f1764243fac9a52a",
+    "commits": 1,
+    "objects": 15,
+    "blobs": 6,
+    "binary": 4,
+    "text": 2,
+    "scope": "Source preservation, not test acceptance"
+  },
+  "artifacts": [
+    {
+      "path": "a/mcphub-a-windows-recovery-20261214-v1.tar.xz",
+      "commit": "e930a6aeea0310ed33fbd6c651beaec0b0e0979f",
+      "git_blob": "0192fc2e5e18dca10c75be9dbfa994642595d349",
+      "bytes": 295776,
+      "sha256": "c9ceb8220b91763ee9cbc47ab8bbde04aafd34830637b8e9c5186bdfea4086f8",
+      "verified": true
+    },
+    {
+      "path": "a/mcphub-a-p4-sdk6-r6-inputs-20261214-v1.tar.xz",
+      "commit": "e930a6aeea0310ed33fbd6c651beaec0b0e0979f",
+      "git_blob": "e618e1eb247df5ea1ac649f17165883a639b080f",
+      "bytes": 166800,
+      "sha256": "5b8d85543ad29ebbde63cd30d5cfa2b27e3bf06438447226877fa34895f87aa7",
+      "verified": true
+    },
+    {
+      "path": "helpers/portable-helpers.tar.xz",
+      "commit": "e930a6aeea0310ed33fbd6c651beaec0b0e0979f",
+      "git_blob": "dc6e241408fc769455463aa4dbff96280a1eaa99",
+      "bytes": 41672,
+      "sha256": "d92390ee579829a6c5cda730213b936ca1e4f5dad4164e032f7ffa52ecaaea68",
+      "verified": true
+    },
+    {
+      "path": "b-evidence/b-projected-evidence-public-v2.tar.xz",
+      "commit": "e930a6aeea0310ed33fbd6c651beaec0b0e0979f",
+      "git_blob": "a2a52bd04c78c2e2a9c1e1fb5fba550625b9a77c",
+      "bytes": 11796872,
+      "sha256": "cca20717460121f2a7a3282ea634e362eb50bb89f4ff52a76e1583ac1416bda5",
+      "verified": true,
+      "readback_pages": 9
+    }
+  ]
+}

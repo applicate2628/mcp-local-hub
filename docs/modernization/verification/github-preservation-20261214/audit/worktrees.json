@@ -1,0 +1,1654 @@
+{
+  "as_of_utc": "2026-12-14",
+  "repository": "applicate2628/mcp-local-hub",
+  "scope": "Main worktree registrations were read at 15:15 UTC. Selected working copies, references and ignored helper files were checked separately. GitHub source heads were verified again after publication of the four working branches. Later worktrees and later branch updates are outside this snapshot.",
+  "method": [
+    "git worktree list --porcelain and local .git entry checks",
+    "git status --porcelain with ignored=matching, followed by selected path and helper checks",
+    "git log with parent and tree IDs across linked and independent object stores",
+    "GitHub git/matching-refs, pull request and commit objects. Published selected commits were traced through exact Git parent links. A public base or reconstructed source file does not imply publication of the original private commit."
+  ],
+  "limits": [
+    "No exhaustive disk, reflog, unreachable-object or unrelated-clone audit.",
+    "A Git entry at a registered location does not establish a clean checkout or an accepted run.",
+    "Registered copies outside the selected scope have no path disclosure or working-tree status claim."
+  ],
+  "registration_count": 135,
+  "registration_git_entry_present": 109,
+  "registrations_without_git_entry": 26,
+  "selected_checkout_count": 68,
+  "selected_checkout_breakdown": {
+    "main_linked": 49,
+    "other_linked_or_independent": 19,
+    "additional_main_checkout": "master"
+  },
+  "selected_commit_count": 57,
+  "selected_commits_in_checked_github_ancestry": 45,
+  "selected_commits_represented_by_files_or_patches": 12,
+  "registration_columns": [
+    "registration",
+    "commit",
+    "tree",
+    "git_entry_present",
+    "selected_checkout_label_or_null"
+  ],
+  "registrations": [
+    [
+      1,
+      "b74b15b7d85516cc75779b09484c0f7f24908f15",
+      "c7cbb4a82101bbd2e247e02a2e1a47c318d6f631",
+      true,
+      "master"
+    ],
+    [
+      2,
+      "c20f25beb188086b076d1bd7ed8adf59281650bb",
+      "cafb43916b28b5a8b45e20a85dd4bf6405a8c567",
+      true,
+      "a1212f"
+    ],
+    [
+      3,
+      "339b16fa0cb0697744f47f07814963e84df7d59a",
+      "dece47d7042dcdc9bd0b3d8455ceb4257f4dbc99",
+      true,
+      "a13full339b-20261213-v1/s"
+    ],
+    [
+      4,
+      "339b16fa0cb0697744f47f07814963e84df7d59a",
+      "dece47d7042dcdc9bd0b3d8455ceb4257f4dbc99",
+      true,
+      "a13full339b-20261213-v1/s3"
+    ],
+    [
+      5,
+      "d0d3b7452fd5cc82abbc904ef79d99f8149b3b08",
+      "916beb1125c5a971989ea3692fd55bf3fcaa3461",
+      true,
+      "a13full339b-20261213-v1/s4"
+    ],
+    [
+      6,
+      "8984e3ec165c49345a35ff87ea9c3dc5e921142b",
+      "3821329d661c309ab03985b9a3c35cd3c6be0a2b",
+      true,
+      "a660-denial-88216ec0-20261209"
+    ],
+    [
+      7,
+      "70da0eb5a7cc06745caccb685b8390d0a824088d",
+      "7c7559dd1dd060956f149e2dafeb08dd1d2dbdcf",
+      true,
+      "a8984fix"
+    ],
+    [
+      8,
+      "8984e3ec165c49345a35ff87ea9c3dc5e921142b",
+      "3821329d661c309ab03985b9a3c35cd3c6be0a2b",
+      true,
+      "a8984r1"
+    ],
+    [
+      9,
+      "8984e3ec165c49345a35ff87ea9c3dc5e921142b",
+      "3821329d661c309ab03985b9a3c35cd3c6be0a2b",
+      true,
+      "a8984w"
+    ],
+    [
+      10,
+      "8984e3ec165c49345a35ff87ea9c3dc5e921142b",
+      "3821329d661c309ab03985b9a3c35cd3c6be0a2b",
+      true,
+      "a9cmdsrc"
+    ],
+    [
+      11,
+      "3a710bc05842155f86f9450895ffa27ed320b719",
+      "1dbd7a268cc34da9e3e925290782690ad3d3dbbf",
+      true,
+      "a9coldsrc"
+    ],
+    [
+      12,
+      "df08a752630b38e1b7bb5722b869421b1d9808ca",
+      "47ac92645142e76210c397ba01d5c98aa2897da9",
+      true,
+      "a9combo"
+    ],
+    [
+      13,
+      "df08a752630b38e1b7bb5722b869421b1d9808ca",
+      "47ac92645142e76210c397ba01d5c98aa2897da9",
+      true,
+      "a9floor"
+    ],
+    [
+      14,
+      "cca15e7a7f61f4ff9c4955b8c365f616772ae7e9",
+      "62657a57471f674696200e025039e5e7c8c911ab",
+      true,
+      "a9readinessfix"
+    ],
+    [
+      15,
+      "2ec5f59e1c5b6486fa3ede9213ce23b81dd2ace3",
+      "fea26d2f75d8195f1c294030f382d78a13fc3966",
+      true,
+      "b666c"
+    ],
+    [
+      16,
+      "24b1053bc40929a1166e05f5f8b39e854c341bb5",
+      "5a1f25d66a28a057d0dc280bf619e7dd38becb56",
+      true,
+      "b666f1"
+    ],
+    [
+      17,
+      "b7b5c73d4f5e33423edb1f388d0563f1e86e7aa5",
+      "78e8efa013569ecf6acb5b13e1406b5b2292851a",
+      true,
+      "b666f2"
+    ],
+    [
+      18,
+      "91e1e86e352c8e06fa6fd0cc380081e89da2af9e",
+      "e808c0209f2a2edaf430738e3142c809bdfa305c",
+      true,
+      "b666f5"
+    ],
+    [
+      19,
+      "5c66cd60115060a9b77b94a54dd839ccde95f2a9",
+      "1b08e34904c0032c12c2a18e98b039a21c09cb9a",
+      true,
+      "b666f6"
+    ],
+    [
+      20,
+      "92d174997817020cf6db75ef7cd7821ae655dbfe",
+      "2f2339d8244257a6ea4a15de9569bc834a2b58c3",
+      true,
+      "b666f7"
+    ],
+    [
+      21,
+      "1f92a9e817c9dad2934d4516189fc1b03ef04346",
+      "5b4b68fd5e74856ea5bf0ff97c188bc1a4c909ca",
+      true,
+      "b666f8"
+    ],
+    [
+      22,
+      "b7b5c73d4f5e33423edb1f388d0563f1e86e7aa5",
+      "78e8efa013569ecf6acb5b13e1406b5b2292851a",
+      true,
+      "b9f1209a/s"
+    ],
+    [
+      23,
+      "b7b5c73d4f5e33423edb1f388d0563f1e86e7aa5",
+      "78e8efa013569ecf6acb5b13e1406b5b2292851a",
+      true,
+      "b9fs9a"
+    ],
+    [
+      24,
+      "a12dff52a397b6b7ced0e92187620ca99f48ff74",
+      "0b4f3799cce7318d3835a654abfaa2516e7f87e0",
+      true,
+      "b9mc4"
+    ],
+    [
+      25,
+      "b7b5c73d4f5e33423edb1f388d0563f1e86e7aa5",
+      "78e8efa013569ecf6acb5b13e1406b5b2292851a",
+      true,
+      "b9perf1209a"
+    ],
+    [
+      26,
+      "b7b5c73d4f5e33423edb1f388d0563f1e86e7aa5",
+      "78e8efa013569ecf6acb5b13e1406b5b2292851a",
+      true,
+      "b9ts9"
+    ],
+    [
+      27,
+      "72c1b6c8905b1ef085349b4671edcdd988aae939",
+      "c6f920e5e8a89ddd213922e36d5c22a1130e11e1",
+      true,
+      null
+    ],
+    [
+      28,
+      "5a8a027075585cb32cbe033deb42d50e4f454cae",
+      "4785bec7782f26bc8de11598a7409bc6bc12a75a",
+      true,
+      null
+    ],
+    [
+      29,
+      "b8a7b29ab01718fdf5e3821db5a01e7a44e12ce5",
+      "9c40d288cd76ef2ac95775f48fa32ce477ae8ca3",
+      true,
+      "mcp-gates-20261209-v1/Reader-wt"
+    ],
+    [
+      30,
+      "59dd6947ea382169d0ddd2991094746c89047a85",
+      "3c2da7ac1ec858541bdc56016c5ebb1d35b01d75",
+      true,
+      null
+    ],
+    [
+      31,
+      "f9a3a91eb480ad71a602870be22eb1e60c8a8183",
+      "f7825ab7b6e9552adcd65fa069298453bb965843",
+      true,
+      null
+    ],
+    [
+      32,
+      "f9a3a91eb480ad71a602870be22eb1e60c8a8183",
+      "f7825ab7b6e9552adcd65fa069298453bb965843",
+      true,
+      null
+    ],
+    [
+      33,
+      "ce68a7b3700566b1a547a6e1a9e5bd204b031043",
+      "857bf97b2958bf8cc0a5ec4c9ce86175b9787c37",
+      true,
+      null
+    ],
+    [
+      34,
+      "426079657ef18d63cc0a816dc2b6377f9e3baad0",
+      "c25fd3f7e61c10bdd1681b5a5aa1d0953eec5a5b",
+      true,
+      "mcphub-067-scheduler-r4-native-source-20261201"
+    ],
+    [
+      35,
+      "896791ca23f50b6f8fef0d706ea54ef8a3b25348",
+      "5440233fc8deb1427ef0fca03228be90c4c8375e",
+      true,
+      null
+    ],
+    [
+      36,
+      "c62cc7d04c65572d659512632f7676eadaa60b23",
+      "13c01cbd0e0def65cfe823bee99c253be80d16d3",
+      true,
+      null
+    ],
+    [
+      37,
+      "2b5a8cfef9f0459f6b432ddd372904f7aa82657b",
+      "828d3c11dc9035369a01f23d4472cc9be6c97ebd",
+      true,
+      null
+    ],
+    [
+      38,
+      "123858ef8292aceb86d8ca7ef71d4e4dea1fec91",
+      "b643515f8a646e19d878a3c425348e47660eae27",
+      true,
+      null
+    ],
+    [
+      39,
+      "30bbe7155900d143de534733f10c874128eb1d08",
+      "73c15828f9ffe77ccb620f48d47bc38fa2891576",
+      true,
+      null
+    ],
+    [
+      40,
+      "028ea1b37c6bf13c4a798320aa7476721017e211",
+      "e8931d8806689c259f7d9d75f411b5d9d590d73a",
+      true,
+      null
+    ],
+    [
+      41,
+      "f2ca021ce2722df7328a586841a5b02cbb8bba0a",
+      "b496a4d5e2048aafeebad306f3060d1f660cfa24",
+      true,
+      null
+    ],
+    [
+      42,
+      "4e506a8dc93e56d4e3c954a14594324a03059098",
+      "7d81d1baabbcac40d968f884a483d34afb2c761b",
+      true,
+      null
+    ],
+    [
+      43,
+      "a1a28d5bd38b3f70cefbd53ff40eb1adefb1af60",
+      "d3e455214779f3743d8099b275dbc06d5768f5d4",
+      true,
+      null
+    ],
+    [
+      44,
+      "e1d06433aa0d52a4031c95b98faa41bb7aaea776",
+      "891322193e2541d459d5122b7753e64c84dd84c3",
+      true,
+      null
+    ],
+    [
+      45,
+      "1443485e6370eeffa4ed411127520e356c2db28e",
+      "3dfe6642908a2988290ba1cafb3f6276c6bcf01f",
+      true,
+      null
+    ],
+    [
+      46,
+      "c6a414557aa76e1b2dfeac37439e7e69373be260",
+      "71b233725e780f26f51b0e1b137021101d6d23f0",
+      true,
+      null
+    ],
+    [
+      47,
+      "9326d5d6abb785f96675a55ca251c19878209030",
+      "9f05ff6bbe658e288cc30cadd24938013447f6d8",
+      true,
+      null
+    ],
+    [
+      48,
+      "b74b15b7d85516cc75779b09484c0f7f24908f15",
+      "c7cbb4a82101bbd2e247e02a2e1a47c318d6f631",
+      true,
+      null
+    ],
+    [
+      49,
+      "af4c689c41ad7090fc4058806b358d451712c0f6",
+      "cbeee1e7db629b162d8b1ee1735bf55140ec0e5e",
+      true,
+      null
+    ],
+    [
+      50,
+      "6ed8b951b0b72b43eb2c2e5232b3c12eb41ede5c",
+      "f4f6a3809df97800da04ef635bc1ed172657e6e0",
+      true,
+      null
+    ],
+    [
+      51,
+      "6f4d60f7ee27df77aaddba9ab042d773690e84ac",
+      "d539285c72e283af1eee4430f895bec6e60a406d",
+      true,
+      null
+    ],
+    [
+      52,
+      "b1a53cff35306da1be1a0337aee5f90d1c9eaa94",
+      "a7474ad6bf8555b90247e157d663e23c772edbb7",
+      true,
+      null
+    ],
+    [
+      53,
+      "28c21cc9090e393d7a22382a3c8d00b2bc639955",
+      "fa1f1bb2e156a1701aff9648d051013558e4140f",
+      true,
+      null
+    ],
+    [
+      54,
+      "0595bd9ad816b161f3f5745da0cfde12c085449a",
+      "ee413a8efd724235aca20b0d2e9ad4e6a1be67ba",
+      true,
+      "mcphub-pr660-r4-receiving-20261201"
+    ],
+    [
+      55,
+      "0aeb20de3dca9b216a7bfa7299ee14c5bf8dc233",
+      "cb0c05fd67c66accf7da5ac0ad7fb3c7458f1284",
+      true,
+      null
+    ],
+    [
+      56,
+      "5c4572d48f5a52dab9b2f4ffe4cbe3978a3d0fae",
+      "5f7dcad5f3a59a7ad0b4e7f5993f6bb9c71e2ee3",
+      true,
+      null
+    ],
+    [
+      57,
+      "4aafbafabda48f30e2501be5f14bd6c539db2dec",
+      "a65015557663867cecf604ac87f5a24eb4b84aca",
+      true,
+      null
+    ],
+    [
+      58,
+      "b74b15b7d85516cc75779b09484c0f7f24908f15",
+      "c7cbb4a82101bbd2e247e02a2e1a47c318d6f631",
+      true,
+      null
+    ],
+    [
+      59,
+      "fc41e905c59901622051dde159142cc23551e288",
+      "85231a32c7fd5666a59ca5ee4d883c569e773df8",
+      true,
+      null
+    ],
+    [
+      60,
+      "977b253657225b594e89fe54f8327d316ae0ed05",
+      "d6cb86e87df96252a761e95c610048d8c3f7f352",
+      true,
+      null
+    ],
+    [
+      61,
+      "ab89fbc7142ea201ae2e8e557203fc3450868760",
+      "ebaabf8278f02cbc1a53be8dc9a7545617ce51e4",
+      true,
+      "pub664-b16023-final-20261207-v1"
+    ],
+    [
+      62,
+      "09dbdc7b63241a77854de9e3889a4421fd81c552",
+      "57f17883bf7cf9b4a953846888aab96900890ac1",
+      true,
+      "r1212f"
+    ],
+    [
+      63,
+      "b8a7b29ab01718fdf5e3821db5a01e7a44e12ce5",
+      "9c40d288cd76ef2ac95775f48fa32ce477ae8ca3",
+      true,
+      "r9fsd"
+    ],
+    [
+      64,
+      "b8a7b29ab01718fdf5e3821db5a01e7a44e12ce5",
+      "9c40d288cd76ef2ac95775f48fa32ce477ae8ca3",
+      true,
+      "reader627-native-close-20261204-v1/source"
+    ],
+    [
+      65,
+      "3748ef80de729dbb15870e701b06dac6c29ea589",
+      "39dfc83a81d4e455ccbc5a2977b2d8b013b8a333",
+      false,
+      null
+    ],
+    [
+      66,
+      "fbeff5c9a4fb213d5506a8c7dc20862afd16cd16",
+      "d5ecd9cb3c41f9dafa66d59e6d3f1930784c773f",
+      false,
+      null
+    ],
+    [
+      67,
+      "d4b20539420e2e5f6abb839819a4a797482a257a",
+      "128cad1f7807ffd2d08cacacc5777557fd5e283b",
+      false,
+      null
+    ],
+    [
+      68,
+      "a136e1b6a3811a0a5f5384be404984361373cc2f",
+      "4a9f9c9ee5e4e0d09a49f51b71eb9f39793d2c34",
+      false,
+      null
+    ],
+    [
+      69,
+      "44dff60d8a9524b1d07a3e607935fbeda2e298ab",
+      "2628908c7d286160486487c1e4e49185ad359ed1",
+      false,
+      null
+    ],
+    [
+      70,
+      "a1a28d5bd38b3f70cefbd53ff40eb1adefb1af60",
+      "d3e455214779f3743d8099b275dbc06d5768f5d4",
+      false,
+      null
+    ],
+    [
+      71,
+      "6ed8b951b0b72b43eb2c2e5232b3c12eb41ede5c",
+      "f4f6a3809df97800da04ef635bc1ed172657e6e0",
+      false,
+      null
+    ],
+    [
+      72,
+      "c6a414557aa76e1b2dfeac37439e7e69373be260",
+      "71b233725e780f26f51b0e1b137021101d6d23f0",
+      false,
+      null
+    ],
+    [
+      73,
+      "5e476f3c20c5cdd727512ed216c2aed5fd692d44",
+      "6211ec05b1c0a46228539ea76a650fb16bd5329e",
+      false,
+      null
+    ],
+    [
+      74,
+      "6ed8b951b0b72b43eb2c2e5232b3c12eb41ede5c",
+      "f4f6a3809df97800da04ef635bc1ed172657e6e0",
+      false,
+      null
+    ],
+    [
+      75,
+      "6ed8b951b0b72b43eb2c2e5232b3c12eb41ede5c",
+      "f4f6a3809df97800da04ef635bc1ed172657e6e0",
+      false,
+      null
+    ],
+    [
+      76,
+      "c7a77d11a30538306e641d7915703cc38961a38b",
+      "73af235824f60850aadf23d7db47cbb64d0e8d10",
+      false,
+      null
+    ],
+    [
+      77,
+      "f2ca021ce2722df7328a586841a5b02cbb8bba0a",
+      "b496a4d5e2048aafeebad306f3060d1f660cfa24",
+      false,
+      null
+    ],
+    [
+      78,
+      "18208f623e10c8fb4aa384b2bda0e60c288d3da5",
+      "121ab3d723d242ff55683be826f4dee7f3765082",
+      false,
+      null
+    ],
+    [
+      79,
+      "567909c5703dcb936906f8c922a739a0b679d6e1",
+      "b4c01e506b6a25acfccebe86473cb2d38f59e9c8",
+      false,
+      null
+    ],
+    [
+      80,
+      "f2ca021ce2722df7328a586841a5b02cbb8bba0a",
+      "b496a4d5e2048aafeebad306f3060d1f660cfa24",
+      false,
+      null
+    ],
+    [
+      81,
+      "0c5f00562e8ed6dc5b652ad4490ea99b7333f356",
+      "36f9a53bdc7df4d4fd1581b1e61da60e5d0c58c2",
+      false,
+      null
+    ],
+    [
+      82,
+      "9326d5d6abb785f96675a55ca251c19878209030",
+      "9f05ff6bbe658e288cc30cadd24938013447f6d8",
+      false,
+      null
+    ],
+    [
+      83,
+      "9d8dc1caf62c668928d55fc2293be13c00192056",
+      "95456fd9f58ccab61f0ae621cd36b5ad05c99148",
+      false,
+      null
+    ],
+    [
+      84,
+      "88216ec0a2ace1303355e438a90d2b1b83d3b2a4",
+      "1fc80b2d49cb051caca2275df2de048f8eb41a31",
+      true,
+      "w660a-20261202-v1"
+    ],
+    [
+      85,
+      "0595bd9ad816b161f3f5745da0cfde12c085449a",
+      "ee413a8efd724235aca20b0d2e9ad4e6a1be67ba",
+      true,
+      "w660r-20261201-v1"
+    ],
+    [
+      86,
+      "3922e95ba21780a3a7637ebb2eea52684edb5a68",
+      "d88dfeea2e00f2b078ebbadf2b03eaee4d7d5b94",
+      true,
+      null
+    ],
+    [
+      87,
+      "cec0578540c5161434f867732f61ec733e0ae85e",
+      "d8762e2b1f81be975e1b5eb852ebf5bba0519f88",
+      true,
+      null
+    ],
+    [
+      88,
+      "691d38c041acc045a8a7f8cd3db1abd73fea047a",
+      "90b1cdef88b0c9dfeb2e5d5d987d1fd6fd61f29a",
+      true,
+      null
+    ],
+    [
+      89,
+      "6808e99bacc0961fef2a511b1ae1a088f12a1e12",
+      "56da3274832fc5f8de5128f237e84f69850a0139",
+      true,
+      null
+    ],
+    [
+      90,
+      "fd2d8969392a402c9826288d3d614de9f8d4ff31",
+      "abe0794b4362702012976eb0f150a96004240a1a",
+      true,
+      null
+    ],
+    [
+      91,
+      "a4274b4e6902c508a0a99a86b9c7c7bd1bad8d7c",
+      "63f140c6304647f5ebd47bfa9730a9079745c81a",
+      true,
+      null
+    ],
+    [
+      92,
+      "6743f3d552027395daf06bfd4fbc0123a374703b",
+      "bc4ad937a3f9f4ba2f1de31167e033085fa68176",
+      true,
+      null
+    ],
+    [
+      93,
+      "0fa7aec0a26d2f7bc02381461f4ac4998d0ea20b",
+      "61521d815966869f79121f72960f4710646fea89",
+      true,
+      null
+    ],
+    [
+      94,
+      "5488d4e62516f15c7fcecd039ecc674e0d057d31",
+      "9bea0af44b734fd041c16a16c272d6efd7118dab",
+      true,
+      null
+    ],
+    [
+      95,
+      "3fdb7c6df417b49c82ef49185afda5f799d86e6a",
+      "2eb3562ab75b48f4a4dc6f973893054c6b657726",
+      true,
+      null
+    ],
+    [
+      96,
+      "beff0af24862a552a3e54360166728181c2ee00e",
+      "6dc1d4242b812251c837961fc744ad67e763f5c1",
+      true,
+      null
+    ],
+    [
+      97,
+      "67bba3289ede56d44f45497908287ec04d703861",
+      "95ed2914f7fce1819d28123472eb7ec5daeedecc",
+      true,
+      null
+    ],
+    [
+      98,
+      "f0792db6fc406ff0d2aa2a07736e258b69a19006",
+      "85fedbfabf889f9f89b4d81a2c82602baa17b206",
+      true,
+      null
+    ],
+    [
+      99,
+      "6557d9f5ec9f9a29f34a6536179137589b303348",
+      "a194043d37ee0fd1376dc4d83bdf1b614b7d29f3",
+      true,
+      null
+    ],
+    [
+      100,
+      "9fe44b94881671c8bb72dcd8b67dc16d1a73539d",
+      "51dd71668d8483f347af093f55e0ee60ece60d7a",
+      true,
+      null
+    ],
+    [
+      101,
+      "430516cb51dc48c61b9c45a079df7b59dc569485",
+      "9ab5c8e505c4566b2587da5f8a72f0d54507b57f",
+      true,
+      null
+    ],
+    [
+      102,
+      "2a8bb770329468d8d209205524ebf1e76fdc72f1",
+      "990707da7ca9ee82e65840aeebe9862f840df992",
+      true,
+      null
+    ],
+    [
+      103,
+      "e1d06433aa0d52a4031c95b98faa41bb7aaea776",
+      "891322193e2541d459d5122b7753e64c84dd84c3",
+      true,
+      null
+    ],
+    [
+      104,
+      "d996d8c7b68497f79dded3173427d4bb42a3e979",
+      "7c9bbe89978b155333c7ee7929fe87e6d330900b",
+      true,
+      null
+    ],
+    [
+      105,
+      "0e75dcda7e1f5669e9d1c2657a9f53dce555f8ea",
+      "45ac99788498497d1bdc955605c082b3fc7dcde7",
+      true,
+      null
+    ],
+    [
+      106,
+      "a8e69262ffbf7d2a6e7d7181c001e8975ab8f713",
+      "129fb2619c84e6fcb759a2a0570299d6da3d1d91",
+      true,
+      null
+    ],
+    [
+      107,
+      "7ca5843838c6db1dec7b5a301e83f71f3c3e7b5e",
+      "33e2cddf6a59938321e4f30effb1bbbf07566505",
+      true,
+      null
+    ],
+    [
+      108,
+      "bb5d673e96b368240922b49518bebe9d48bb69a4",
+      "457de14c2694e4677de6e59f49504bb77fd029e2",
+      true,
+      null
+    ],
+    [
+      109,
+      "c6ac86b0c2529136d98ab7e1e19790a1b574a47c",
+      "19e7d4369f6e042002be62c942ca18ea52b4000e",
+      true,
+      null
+    ],
+    [
+      110,
+      "59b5a687773cd86ef8622b5bcf70fc0dd02c8905",
+      "71ca9051d281c3444401f07d541df339a0210328",
+      true,
+      null
+    ],
+    [
+      111,
+      "5bedc7524785e8864d6cdabd6316decb007344ec",
+      "8fdd48ba799d4e64fdbf2d33d04549275e31927f",
+      true,
+      null
+    ],
+    [
+      112,
+      "1eb2cb88edf95100918c50c266e004a96db3a9ae",
+      "c4c9ea54e0c45228767dbd0aa17799e8ccf129c7",
+      true,
+      null
+    ],
+    [
+      113,
+      "b375cf78531fe183bb95a50063012bab0079ec81",
+      "abb0c27a971a3ab31f2aca567293c9788119e1c1",
+      true,
+      null
+    ],
+    [
+      114,
+      "6efb0e49d06792ab66f3bbf301328b52c3f139ec",
+      "d2c6fd0733fd5ab26f8b5c5ad18c3e742887b507",
+      false,
+      null
+    ],
+    [
+      115,
+      "17bc78fc602efa204a74596409c939a3bf1ddc42",
+      "dca478794d2b91050606848d5bfe7fb98627b6ad",
+      false,
+      null
+    ],
+    [
+      116,
+      "c5a776f6a4fcd2674a2c2fcff68bfebf6608a5a9",
+      "dbd3dd816520a0224d1dbf28398e5dea7a610236",
+      false,
+      null
+    ],
+    [
+      117,
+      "6efb0e49d06792ab66f3bbf301328b52c3f139ec",
+      "d2c6fd0733fd5ab26f8b5c5ad18c3e742887b507",
+      false,
+      null
+    ],
+    [
+      118,
+      "6cb48574f9903d044aeabfa62d8f084bd6047b5d",
+      "2f74bb458a319c30a13f6b936dfaa08355fa0d1a",
+      true,
+      "a6k/a13cmd/w4"
+    ],
+    [
+      119,
+      "d113f5594d9f58ccd897385cee9beb9354d7a31b",
+      "9a30b30d2880675e0f07f2523b611e191bcf19b9",
+      true,
+      "a6s"
+    ],
+    [
+      120,
+      "e6d94697e756bb0cf64e6808538cf9ff44d5b2fe",
+      "70e6c9a1e5fed7ab4a4b77bc7c38ce2e4c925ca7",
+      true,
+      "b6s"
+    ],
+    [
+      121,
+      "155f1a2a43a891e087b192a9aa7a7997e51cda6c",
+      "cb3c90902139be16f486ce7a388765cff17f40c1",
+      true,
+      "b6s10"
+    ],
+    [
+      122,
+      "e6d94697e756bb0cf64e6808538cf9ff44d5b2fe",
+      "70e6c9a1e5fed7ab4a4b77bc7c38ce2e4c925ca7",
+      true,
+      "b6s2"
+    ],
+    [
+      123,
+      "e6d94697e756bb0cf64e6808538cf9ff44d5b2fe",
+      "70e6c9a1e5fed7ab4a4b77bc7c38ce2e4c925ca7",
+      true,
+      "b6s3"
+    ],
+    [
+      124,
+      "e6d94697e756bb0cf64e6808538cf9ff44d5b2fe",
+      "70e6c9a1e5fed7ab4a4b77bc7c38ce2e4c925ca7",
+      true,
+      "b6s4"
+    ],
+    [
+      125,
+      "246d49280cd874e78a7c041ecc40b7d26f58c16a",
+      "ae7ef13d6b6d4d146520e9696f02600b6b63e54b",
+      true,
+      "b6s5"
+    ],
+    [
+      126,
+      "94c1ba42b652810dc37f222fc21dd89a9b7c01b0",
+      "55360daf54676aeb6ac4ceed289627cd99a069f4",
+      true,
+      "b6s6"
+    ],
+    [
+      127,
+      "b5d8e3e56163ec60429694ffbb146dc2b35d1e1b",
+      "fd83a23534eb557b426c0640090b8f7b62447a09",
+      true,
+      "b6s7"
+    ],
+    [
+      128,
+      "a12dff52a397b6b7ced0e92187620ca99f48ff74",
+      "0b4f3799cce7318d3835a654abfaa2516e7f87e0",
+      true,
+      "b6s8"
+    ],
+    [
+      129,
+      "5c99c65f0847058e8b472b101b34f5d30fa7053a",
+      "201a413d30d3334afb6bd9ec55e1bd352fd38f5c",
+      true,
+      "b6s9"
+    ],
+    [
+      130,
+      "155f1a2a43a891e087b192a9aa7a7997e51cda6c",
+      "cb3c90902139be16f486ce7a388765cff17f40c1",
+      true,
+      "f8s"
+    ],
+    [
+      131,
+      "09dbdc7b63241a77854de9e3889a4421fd81c552",
+      "57f17883bf7cf9b4a953846888aab96900890ac1",
+      true,
+      "r1212s"
+    ],
+    [
+      132,
+      "235c270d97fc0da694746229e120a7707a3ac2e7",
+      "e8d89226d45e7e235fc9f352315f7fc4fd8f0ff0",
+      true,
+      "r6s"
+    ],
+    [
+      133,
+      "9b9349adc5061fe5875222b7fc4425501269a7a3",
+      "49e9b29c3d30acb7d8dfa89a972509915f680f74",
+      false,
+      null
+    ],
+    [
+      134,
+      "f7f4c587cdea904658f717f5134042d75907b933",
+      "2f43b76c47aecf75dd1a0e40a87f1f1fc4b67d7e",
+      false,
+      null
+    ],
+    [
+      135,
+      "0fc2e50634b55ade30152e50cdbb17caca698e8f",
+      "5fd41504c6e285774f0361b74a336043bb0e7715",
+      false,
+      null
+    ]
+  ],
+  "selected_heads": [
+    {
+      "commit": "c20f25beb188086b076d1bd7ed8adf59281650bb",
+      "tree": "cafb43916b28b5a8b45e20a85dd4bf6405a8c567",
+      "checkout_labels": [
+        "a1212f"
+      ],
+      "local_branches": [],
+      "reachable_from_pull_request": 660,
+      "published_commit": true
+    },
+    {
+      "commit": "339b16fa0cb0697744f47f07814963e84df7d59a",
+      "tree": "dece47d7042dcdc9bd0b3d8455ceb4257f4dbc99",
+      "checkout_labels": [
+        "a13full339b-20261213-v1/s",
+        "a13full339b-20261213-v1/s3"
+      ],
+      "local_branches": [],
+      "reachable_from_pull_request": 660,
+      "published_commit": true
+    },
+    {
+      "commit": "d0d3b7452fd5cc82abbc904ef79d99f8149b3b08",
+      "tree": "916beb1125c5a971989ea3692fd55bf3fcaa3461",
+      "checkout_labels": [
+        "a13full339b-20261213-v1/s4"
+      ],
+      "local_branches": [],
+      "reachable_from_pull_request": 660,
+      "published_commit": true
+    },
+    {
+      "commit": "8984e3ec165c49345a35ff87ea9c3dc5e921142b",
+      "tree": "3821329d661c309ab03985b9a3c35cd3c6be0a2b",
+      "checkout_labels": [
+        "a660-denial-88216ec0-20261209",
+        "a8984r1",
+        "a8984w",
+        "a9cmdsrc"
+      ],
+      "local_branches": [
+        "work/a660-command-build-20261209",
+        "work/a660-read-denial-88216ec0-20261209"
+      ],
+      "reachable_from_pull_request": 660,
+      "published_commit": true
+    },
+    {
+      "commit": "70da0eb5a7cc06745caccb685b8390d0a824088d",
+      "tree": "7c7559dd1dd060956f149e2dafeb08dd1d2dbdcf",
+      "checkout_labels": [
+        "a8984fix"
+      ],
+      "local_branches": [
+        "work/a660-current-fixture-8984-20261209"
+      ],
+      "reachable_from_pull_request": 660,
+      "published_commit": true
+    },
+    {
+      "commit": "3a710bc05842155f86f9450895ffa27ed320b719",
+      "tree": "1dbd7a268cc34da9e3e925290782690ad3d3dbbf",
+      "checkout_labels": [
+        "a9coldsrc"
+      ],
+      "local_branches": [
+        "work/a660-cold-receiving-cca15-20261209"
+      ],
+      "reachable_from_pull_request": 660,
+      "published_commit": true
+    },
+    {
+      "commit": "df08a752630b38e1b7bb5722b869421b1d9808ca",
+      "tree": "47ac92645142e76210c397ba01d5c98aa2897da9",
+      "checkout_labels": [
+        "a9combo",
+        "a9floor"
+      ],
+      "local_branches": [
+        "work/a660-current-command-combined-20261209"
+      ],
+      "reachable_from_pull_request": 660,
+      "published_commit": true
+    },
+    {
+      "commit": "cca15e7a7f61f4ff9c4955b8c365f616772ae7e9",
+      "tree": "62657a57471f674696200e025039e5e7c8c911ab",
+      "checkout_labels": [
+        "a9readinessfix"
+      ],
+      "local_branches": [
+        "work/a660-readiness-clock-df08-20261209"
+      ],
+      "reachable_from_pull_request": 660,
+      "published_commit": true
+    },
+    {
+      "commit": "2ec5f59e1c5b6486fa3ede9213ce23b81dd2ace3",
+      "tree": "fea26d2f75d8195f1c294030f382d78a13fc3966",
+      "checkout_labels": [
+        "b666c"
+      ],
+      "local_branches": [],
+      "reachable_from_pull_request": 666,
+      "published_commit": true
+    },
+    {
+      "commit": "24b1053bc40929a1166e05f5f8b39e854c341bb5",
+      "tree": "5a1f25d66a28a057d0dc280bf619e7dd38becb56",
+      "checkout_labels": [
+        "b666f1"
+      ],
+      "local_branches": [
+        "receiving/pr666-full-gate-20261207-v1"
+      ],
+      "reachable_from_pull_request": 666,
+      "published_commit": true
+    },
+    {
+      "commit": "b7b5c73d4f5e33423edb1f388d0563f1e86e7aa5",
+      "tree": "78e8efa013569ecf6acb5b13e1406b5b2292851a",
+      "checkout_labels": [
+        "b666f2",
+        "b9f1209a/s",
+        "b9fs9a",
+        "b9perf1209a",
+        "b9ts9",
+        "b9wfs1"
+      ],
+      "local_branches": [
+        "receiving/pr666-final-20261207-v2"
+      ],
+      "reachable_from_pull_request": 666,
+      "published_commit": true
+    },
+    {
+      "commit": "91e1e86e352c8e06fa6fd0cc380081e89da2af9e",
+      "tree": "e808c0209f2a2edaf430738e3142c809bdfa305c",
+      "checkout_labels": [
+        "b666f5"
+      ],
+      "local_branches": [],
+      "reachable_from_pull_request": 666,
+      "published_commit": true
+    },
+    {
+      "commit": "5c66cd60115060a9b77b94a54dd839ccde95f2a9",
+      "tree": "1b08e34904c0032c12c2a18e98b039a21c09cb9a",
+      "checkout_labels": [
+        "b666f6"
+      ],
+      "local_branches": [],
+      "reachable_from_pull_request": 666,
+      "published_commit": true
+    },
+    {
+      "commit": "92d174997817020cf6db75ef7cd7821ae655dbfe",
+      "tree": "2f2339d8244257a6ea4a15de9569bc834a2b58c3",
+      "checkout_labels": [
+        "b666f7"
+      ],
+      "local_branches": [],
+      "reachable_from_pull_request": 666,
+      "published_commit": true
+    },
+    {
+      "commit": "1f92a9e817c9dad2934d4516189fc1b03ef04346",
+      "tree": "5b4b68fd5e74856ea5bf0ff97c188bc1a4c909ca",
+      "checkout_labels": [
+        "b666f8"
+      ],
+      "local_branches": [],
+      "reachable_from_pull_request": 666,
+      "published_commit": true
+    },
+    {
+      "commit": "a12dff52a397b6b7ced0e92187620ca99f48ff74",
+      "tree": "0b4f3799cce7318d3835a654abfaa2516e7f87e0",
+      "checkout_labels": [
+        "b9mc4",
+        "b6s8"
+      ],
+      "local_branches": [
+        "receiving/pr666-member-start-20261209"
+      ],
+      "reachable_from_pull_request": 666,
+      "published_commit": true
+    },
+    {
+      "commit": "b8a7b29ab01718fdf5e3821db5a01e7a44e12ce5",
+      "tree": "9c40d288cd76ef2ac95775f48fa32ce477ae8ca3",
+      "checkout_labels": [
+        "mcp-gates-20261209-v1/Reader-wt",
+        "r9fsd",
+        "reader627-native-close-20261204-v1/source"
+      ],
+      "local_branches": [
+        "work/reader627-native-close-20261204-v1"
+      ],
+      "reachable_from_pull_request": 627,
+      "published_commit": true
+    },
+    {
+      "commit": "426079657ef18d63cc0a816dc2b6377f9e3baad0",
+      "tree": "c25fd3f7e61c10bdd1681b5a5aa1d0953eec5a5b",
+      "checkout_labels": [
+        "mcphub-067-scheduler-r4-native-source-20261201"
+      ],
+      "local_branches": [],
+      "published_commit": false,
+      "recovery": [
+        "historical-variants/release-scheduler.patch",
+        "historical-variants/release-version.patch"
+      ]
+    },
+    {
+      "commit": "0595bd9ad816b161f3f5745da0cfde12c085449a",
+      "tree": "ee413a8efd724235aca20b0d2e9ad4e6a1be67ba",
+      "checkout_labels": [
+        "mcphub-pr660-r4-receiving-20261201",
+        "w660r-20261201-v1"
+      ],
+      "local_branches": [],
+      "reachable_from_pull_request": 660,
+      "published_commit": true
+    },
+    {
+      "commit": "ab89fbc7142ea201ae2e8e557203fc3450868760",
+      "tree": "ebaabf8278f02cbc1a53be8dc9a7545617ce51e4",
+      "checkout_labels": [
+        "pub664-b16023-final-20261207-v1"
+      ],
+      "local_branches": [
+        "receiving/pr664-b16023-final-20261207-v1"
+      ],
+      "published_commit": false,
+      "recovery": [
+        "uncommitted-docs/pub664-plan-and-receipts.patch",
+        "b-evidence/b-projected-evidence-public-v2.tar.xz"
+      ]
+    },
+    {
+      "commit": "09dbdc7b63241a77854de9e3889a4421fd81c552",
+      "tree": "57f17883bf7cf9b4a953846888aab96900890ac1",
+      "checkout_labels": [
+        "r1212f",
+        "r1212s"
+      ],
+      "local_branches": [],
+      "reachable_from_pull_request": 627,
+      "published_commit": true
+    },
+    {
+      "commit": "88216ec0a2ace1303355e438a90d2b1b83d3b2a4",
+      "tree": "1fc80b2d49cb051caca2275df2de048f8eb41a31",
+      "checkout_labels": [
+        "w660a-20261202-v1"
+      ],
+      "local_branches": [
+        "work/scheduler-a51-foreign-owner-20261205"
+      ],
+      "reachable_from_pull_request": 660,
+      "published_commit": true
+    },
+    {
+      "commit": "6cb48574f9903d044aeabfa62d8f084bd6047b5d",
+      "tree": "2f74bb458a319c30a13f6b936dfaa08355fa0d1a",
+      "checkout_labels": [
+        "a6k/a13cmd/w4"
+      ],
+      "local_branches": [],
+      "reachable_from_pull_request": 660,
+      "published_commit": true
+    },
+    {
+      "commit": "d113f5594d9f58ccd897385cee9beb9354d7a31b",
+      "tree": "9a30b30d2880675e0f07f2523b611e191bcf19b9",
+      "checkout_labels": [
+        "a6s"
+      ],
+      "local_branches": [
+        "receiving/a660-e6-final-20261209"
+      ],
+      "reachable_from_pull_request": 660,
+      "published_commit": true
+    },
+    {
+      "commit": "e6d94697e756bb0cf64e6808538cf9ff44d5b2fe",
+      "tree": "70e6c9a1e5fed7ab4a4b77bc7c38ce2e4c925ca7",
+      "checkout_labels": [
+        "b6s",
+        "b6s2",
+        "b6s3",
+        "b6s4"
+      ],
+      "local_branches": [],
+      "reachable_from_pull_request": 666,
+      "published_commit": true
+    },
+    {
+      "commit": "155f1a2a43a891e087b192a9aa7a7997e51cda6c",
+      "tree": "cb3c90902139be16f486ce7a388765cff17f40c1",
+      "checkout_labels": [
+        "b6s10",
+        "f8s"
+      ],
+      "local_branches": [],
+      "reachable_from_pull_request": 666,
+      "published_commit": true
+    },
+    {
+      "commit": "246d49280cd874e78a7c041ecc40b7d26f58c16a",
+      "tree": "ae7ef13d6b6d4d146520e9696f02600b6b63e54b",
+      "checkout_labels": [
+        "b6s5"
+      ],
+      "local_branches": [],
+      "reachable_from_pull_request": 666,
+      "published_commit": true
+    },
+    {
+      "commit": "94c1ba42b652810dc37f222fc21dd89a9b7c01b0",
+      "tree": "55360daf54676aeb6ac4ceed289627cd99a069f4",
+      "checkout_labels": [
+        "b6s6"
+      ],
+      "local_branches": [],
+      "reachable_from_pull_request": 666,
+      "published_commit": true
+    },
+    {
+      "commit": "b5d8e3e56163ec60429694ffbb146dc2b35d1e1b",
+      "tree": "fd83a23534eb557b426c0640090b8f7b62447a09",
+      "checkout_labels": [
+        "b6s7"
+      ],
+      "local_branches": [],
+      "reachable_from_pull_request": 666,
+      "published_commit": true
+    },
+    {
+      "commit": "5c99c65f0847058e8b472b101b34f5d30fa7053a",
+      "tree": "201a413d30d3334afb6bd9ec55e1bd352fd38f5c",
+      "checkout_labels": [
+        "b6s9"
+      ],
+      "local_branches": [],
+      "reachable_from_pull_request": 666,
+      "published_commit": true
+    },
+    {
+      "commit": "235c270d97fc0da694746229e120a7707a3ac2e7",
+      "tree": "e8d89226d45e7e235fc9f352315f7fc4fd8f0ff0",
+      "checkout_labels": [
+        "r6s"
+      ],
+      "local_branches": [
+        "receiving/reader627-e6-final-20261209"
+      ],
+      "reachable_from_pull_request": 627,
+      "published_commit": true
+    },
+    {
+      "commit": "5addbb4dcae88079599ad21234356fe946978575",
+      "tree": "b468110ac26c55434d1c930aa8d1019f022337d0",
+      "checkout_labels": [
+        "c631-root-resume-20261204-v1/recovered-source",
+        "c9fsd",
+        "mcp-gates-20261209-v1/C-wt"
+      ],
+      "local_branches": [
+        "work/c631-reconcile-recovered-20261204-v1"
+      ],
+      "reachable_from_pull_request": 631,
+      "published_commit": true
+    },
+    {
+      "commit": "de5645f5095dcd0e07fd8a9c5520c1e489375de1",
+      "tree": "a9d6ce03ea67e372fcd2b727b79126f5ca961119",
+      "checkout_labels": [
+        "functional-route-20261126/c631-current-root-probe-20261205-v1/source",
+        "functional-route-20261126/c631-current-root-probe-20261205-v1/source-v4",
+        "functional-route-20261126/c631-current-stdio-20261205-v1/source"
+      ],
+      "local_branches": [],
+      "reachable_from_pull_request": 631,
+      "published_commit": true
+    },
+    {
+      "commit": "8826a7fc650d0f8bc042588b472abbc9bd9a0e92",
+      "tree": "5a85b547436c31130f90f0ae45139982765643af",
+      "checkout_labels": [
+        "c6s"
+      ],
+      "local_branches": [
+        "receiving/c631-e6-final-20261209"
+      ],
+      "reachable_from_pull_request": 631,
+      "published_commit": true
+    },
+    {
+      "commit": "dfd426a556f2b72450c4403c4d8cd4481fbbfc70",
+      "tree": "bf2cc03925b199f68b6e79b9c6fbb9cc931d508b",
+      "checkout_labels": [
+        "c631-root-resume-20261204-v1/source22"
+      ],
+      "local_branches": [
+        "work/c631-reconcile-recovered-20261204-v1"
+      ],
+      "reachable_from_pull_request": 631,
+      "published_commit": true
+    },
+    {
+      "commit": "cfd43402251b5840a0271ac7b67fb2cc037b8972",
+      "tree": "0747292d215a5d5ce91061b0f7bdb7f4a222f842",
+      "checkout_labels": [
+        "mcp-rust-floors-6x6-20261204/source"
+      ],
+      "local_branches": [],
+      "reachable_from_pull_request": 631,
+      "published_commit": true
+    },
+    {
+      "commit": "e7aa06f2daa4b2c21872f96903c3a2cb50535070",
+      "tree": "0e0d59fee422ff0cceaec1f9e9a8d2c08aa32f12",
+      "checkout_labels": [
+        "p664r2/source",
+        "doc664-root-windows-preparation-v1/source"
+      ],
+      "local_branches": [],
+      "reachable_from_pull_request": 664,
+      "published_commit": true
+    },
+    {
+      "commit": "6e7d7db892a5b6b3e7475bda617af53ee576e074",
+      "tree": "64032e9a71c590757d09254584253d2b966eb4f3",
+      "checkout_labels": [
+        "s664f1/source",
+        "doc664-source-975020-20261202-v1/source"
+      ],
+      "local_branches": [],
+      "published_commit": false,
+      "recovery": [
+        "historical-details.tar.xz"
+      ]
+    },
+    {
+      "commit": "5b491db8f048f4e896bb16b3cd17bbe36ab9850b",
+      "tree": "71fe759fae4422ce5fc374bd2f166af5afbb0a94",
+      "checkout_labels": [
+        "s664b1/source"
+      ],
+      "local_branches": [],
+      "published_commit": false,
+      "recovery": [
+        "b-source/01-f780-to-2197-source.patch"
+      ]
+    },
+    {
+      "commit": "4a570c3277e6d1bc5c6d47dfcea21a868369d944",
+      "tree": "62b3b01e8c140934b9ce25f4fbc15908a0ffe1a4",
+      "checkout_labels": [
+        "s664b2/source"
+      ],
+      "local_branches": [],
+      "published_commit": false,
+      "recovery": [
+        "b-source/01-f780-to-2197-source.patch",
+        "b-source/04-2197-to-4a57-historical-source.patch",
+        "historical-details.tar.xz"
+      ]
+    },
+    {
+      "commit": "5bf248a948249223d174e7287b7873567bd16ccd",
+      "tree": "8ef85b42510efc212efd86030ace6a111ff84db6",
+      "checkout_labels": [
+        "s664b3/source"
+      ],
+      "local_branches": [],
+      "published_commit": false,
+      "recovery": [
+        "b-source/01-f780-to-2197-source.patch",
+        "b-source/02-2197-to-9eeb-source.patch",
+        "historical-details.tar.xz"
+      ]
+    },
+    {
+      "commit": "6e54f3378fc8b6eeb679a2c0fa7e3dbfa34df5f4",
+      "tree": "242384b0e18bdfeede9e20511693e5c0a1b86c2c",
+      "checkout_labels": [
+        "s664b4/source"
+      ],
+      "local_branches": [],
+      "published_commit": false,
+      "recovery": [
+        "b-source/01-f780-to-2197-source.patch",
+        "b-source/02-2197-to-9eeb-source.patch",
+        "historical-details.tar.xz"
+      ]
+    },
+    {
+      "commit": "9eeb460eec3453917a0432279dbfc6e366c3bcc2",
+      "tree": "092f89431bb23a87a22b2e0cf6930dd4a29779a7",
+      "checkout_labels": [
+        "p664s1/source"
+      ],
+      "local_branches": [
+        "work/source20-fixed-executable-policy-20261202-v1"
+      ],
+      "published_commit": false,
+      "recovery": [
+        "b-source/01-f780-to-2197-source.patch",
+        "b-source/02-2197-to-9eeb-source.patch",
+        "historical-details.tar.xz"
+      ]
+    },
+    {
+      "commit": "d9c1d1d90ce8902dbba2b77643eda29cd78a3e4b",
+      "tree": "ed4e6a5a965588b7e295c295e84ebac0b572cd8c",
+      "checkout_labels": [],
+      "local_branches": [
+        "codex/pr660-scheduler-recovery-20261123"
+      ],
+      "published_commit": false,
+      "recovery": [
+        "historical-variants/scheduler-rollback.patch"
+      ]
+    },
+    {
+      "commit": "c2a9d920841927bc23d1d073362495267473e9f6",
+      "tree": "ecea85c1b517b47997114d7b3a0eee8110d863f4",
+      "checkout_labels": [],
+      "local_branches": [
+        "codex/pr664-launcher-fixture-20261123"
+      ],
+      "published_commit": false,
+      "recovery": [
+        "GitHub 858812988833a84368c60fba1540ae601155fa71 cmd/mcphub/main_test.go blob 64b2e519fc4e6692dfcfe462db728478a2b0c7bc"
+      ]
+    },
+    {
+      "commit": "4cca55666e75b383df8128e2dce593af97a84012",
+      "tree": "e3cd82fbd224c8129f45721e16fe5084e7929373",
+      "checkout_labels": [],
+      "local_branches": [
+        "work/scheduler-a41-acceptance-20261204"
+      ],
+      "reachable_from_pull_request": 660,
+      "published_commit": true
+    },
+    {
+      "commit": "e3525ad1dd6877770b6bd5dbab2c5751067abf3d",
+      "tree": "e57c020de9f5eb2c51462ac13426afcd83f13582",
+      "checkout_labels": [],
+      "local_branches": [
+        "work/scheduler-a43-reconcile-20261204"
+      ],
+      "reachable_from_pull_request": 660,
+      "published_commit": true
+    },
+    {
+      "commit": "2e25956aa8d5e9b679dd5a3ab4b6cc6aa79d591e",
+      "tree": "51b3b5d79b3a0bf489c65fe7fe331a29dc3286f7",
+      "checkout_labels": [],
+      "local_branches": [
+        "work/scheduler-a44-ps51-20261204"
+      ],
+      "reachable_from_pull_request": 660,
+      "published_commit": true
+    },
+    {
+      "commit": "622c46760b9ddd6db5d3263f5e81dcd030f772e0",
+      "tree": "aa003227723107cbfd075c9bd4cc8ff59161ff12",
+      "checkout_labels": [],
+      "local_branches": [
+        "work/scheduler-a45-version-20261204"
+      ],
+      "reachable_from_pull_request": 660,
+      "published_commit": true
+    },
+    {
+      "commit": "41a2b3a7962d37143812ae5873f6aaa4595c9a84",
+      "tree": "8b758e9ebe5e1ced6740cec6b6ed6cfe77b723eb",
+      "checkout_labels": [],
+      "local_branches": [
+        "work/scheduler-a46-executable-policy-20261204"
+      ],
+      "reachable_from_pull_request": 660,
+      "published_commit": true
+    },
+    {
+      "commit": "aced99e7a2f82c6310e07da22ed9749dc2581897",
+      "tree": "500d6c7f85d057199eba3f1310b6858b3adc5477",
+      "checkout_labels": [],
+      "local_branches": [
+        "work/scheduler-a47-native-fixture-selection-20261204"
+      ],
+      "reachable_from_pull_request": 660,
+      "published_commit": true
+    },
+    {
+      "commit": "231810775bad8b84dc3635ccf1786121c83f4fe4",
+      "tree": "2cd59361894a39f5e818aa97a07be18747c48b6a",
+      "checkout_labels": [],
+      "local_branches": [
+        "work/scheduler-a48-final-autorun-off-20261204"
+      ],
+      "reachable_from_pull_request": 660,
+      "published_commit": true
+    },
+    {
+      "commit": "df53e440038e2872a8d9774106d539263b0d2063",
+      "tree": "2c0718d2f18907a96b28eee262605bbd6c7593e9",
+      "checkout_labels": [],
+      "local_branches": [
+        "work/scheduler-a49-observed-runtime-fixes-20261204"
+      ],
+      "reachable_from_pull_request": 660,
+      "published_commit": true
+    },
+    {
+      "commit": "5763eb58c51648a8985dffa082b4d9c0266d67c0",
+      "tree": "f2d329ccb8786201661405afd1e22efea442e907",
+      "checkout_labels": [],
+      "local_branches": [
+        "work/scheduler-a50-w10-fixture-policy-20261204"
+      ],
+      "reachable_from_pull_request": 660,
+      "published_commit": true
+    },
+    {
+      "commit": "b29ac10b120951454685d53f163e143d7b47d3fe",
+      "tree": "cc347d9475a2b989ab23ec4f149ced83c103546a",
+      "checkout_labels": [],
+      "local_branches": [
+        "work/c631-zero-portable-docs-20261201-v1"
+      ],
+      "reachable_from_pull_request": 631,
+      "published_commit": true
+    },
+    {
+      "commit": "9234587b9cefaa20856d3864be7091cee10e4449",
+      "tree": "1bf62826135fa470144a4ff4b3632ef11666fcd3",
+      "checkout_labels": [],
+      "local_branches": [
+        "local-rx02-compatible-windows-dependency"
+      ],
+      "published_commit": false,
+      "recovery": [
+        "historical-variants/cargo-process-owner.patch"
+      ]
+    },
+    {
+      "commit": "df5da14b8a24f7e976a857d93f082e9d83894857",
+      "tree": "a08cbc1365d9e22856ef2de33eb3c71ae3e0fb40",
+      "checkout_labels": [],
+      "local_branches": [
+        "local-rx04-compatible-direct-deps"
+      ],
+      "published_commit": false,
+      "recovery": [
+        "historical-variants/cargo-anchored-read.patch"
+      ]
+    }
+  ],
+  "definitions": {
+    "published_commit": "The exact commit was found in the checked ancestry of the listed GitHub pull request. False identifies a recovery route for selected file content without asserting absence from every other Git ref.",
+    "checkout_labels": "Project-relative inventory identifiers. They are not host paths or instructions to recreate folder names. Rows with no checkout identify branch tips.",
+    "registration": "Ordinal position in the captured registration list. Null labels omit paths for entries outside the selected scope.",
+    "recovery": "Files relative to the checkpoint root, or a public Git commit and path. See source-map.json and the individual manifests for exact scope and application order."
+  }
+}

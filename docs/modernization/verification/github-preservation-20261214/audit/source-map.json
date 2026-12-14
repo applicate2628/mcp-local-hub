@@ -1,0 +1,466 @@
+{
+  "repository": "https://github.com/applicate2628/mcp-local-hub",
+  "checkpoint_directory": "docs/modernization/verification/github-preservation-20261214",
+  "snapshot_utc": "2026-12-14",
+  "initial_preservation_base": {
+    "number": 664,
+    "ref": "fix/p0-test-entry-preserve-20261121",
+    "head": "e7aa06f2daa4b2c21872f96903c3a2cb50535070",
+    "updated": "2026-12-14T13:31:17Z",
+    "state": "open",
+    "draft": true,
+    "tree": "0e0d59fee422ff0cceaec1f9e9a8d2c08aa32f12"
+  },
+  "source_heads": [
+    {
+      "lane": "A",
+      "pull_url": "https://github.com/applicate2628/mcp-local-hub/pull/660",
+      "commit_url": "https://github.com/applicate2628/mcp-local-hub/commit/c20f25beb188086b076d1bd7ed8adf59281650bb",
+      "number": 660,
+      "ref": "fix/scheduler-hidden-task-lookup-20261119",
+      "head": "c20f25beb188086b076d1bd7ed8adf59281650bb",
+      "updated": "2026-12-14T14:42:37Z",
+      "state": "open",
+      "draft": true,
+      "tree": "cafb43916b28b5a8b45e20a85dd4bf6405a8c567",
+      "earlier_github_head": "c20f25beb188086b076d1bd7ed8adf59281650bb",
+      "commits_added_from_earlier_head": 0
+    },
+    {
+      "lane": "B",
+      "pull_url": "https://github.com/applicate2628/mcp-local-hub/pull/666",
+      "commit_url": "https://github.com/applicate2628/mcp-local-hub/commit/155f1a2a43a891e087b192a9aa7a7997e51cda6c",
+      "number": 666,
+      "ref": "fix/cli-test-helper-dispatch-20261121",
+      "head": "155f1a2a43a891e087b192a9aa7a7997e51cda6c",
+      "updated": "2026-12-14T15:38:35Z",
+      "state": "open",
+      "draft": true,
+      "tree": "cb3c90902139be16f486ce7a388765cff17f40c1",
+      "earlier_github_head": "15bd59a7cd2f0a5a4495215eb8f5dcf3c20a54d4",
+      "commits_added_from_earlier_head": 29
+    },
+    {
+      "lane": "C",
+      "pull_url": "https://github.com/applicate2628/mcp-local-hub/pull/631",
+      "commit_url": "https://github.com/applicate2628/mcp-local-hub/commit/8826a7fc650d0f8bc042588b472abbc9bd9a0e92",
+      "number": 631,
+      "ref": "spike/rx02-go-rust-boundary-20261113",
+      "head": "8826a7fc650d0f8bc042588b472abbc9bd9a0e92",
+      "updated": "2026-12-14T15:57:17Z",
+      "state": "open",
+      "draft": true,
+      "tree": "5a85b547436c31130f90f0ae45139982765643af",
+      "earlier_github_head": "cfd43402251b5840a0271ac7b67fb2cc037b8972",
+      "commits_added_from_earlier_head": 24
+    },
+    {
+      "lane": "Reader",
+      "pull_url": "https://github.com/applicate2628/mcp-local-hub/pull/627",
+      "commit_url": "https://github.com/applicate2628/mcp-local-hub/commit/09dbdc7b63241a77854de9e3889a4421fd81c552",
+      "number": 627,
+      "ref": "spike/rx04-anchored-read-20261112",
+      "head": "09dbdc7b63241a77854de9e3889a4421fd81c552",
+      "updated": "2026-12-14T15:26:11Z",
+      "state": "open",
+      "draft": true,
+      "tree": "57f17883bf7cf9b4a953846888aab96900890ac1",
+      "earlier_github_head": "f8a40d56c22f2b864e19583b926a000e557d2c46",
+      "commits_added_from_earlier_head": 20
+    }
+  ],
+  "excluded_private_evidence_zip_files": [
+    {
+      "file": "source4a-recovery-evidence-20261203-v1.zip",
+      "bytes": 12240288,
+      "sha256": "bef9b432ec86e65433afa0ae4eebb1b615ac557500072d8a102bf1379582f406",
+      "member_count": 6
+    },
+    {
+      "file": "source4a-full-originals-20261203-v1.zip",
+      "bytes": 37033202,
+      "sha256": "0db192d07de5fdea874d37387c6ddab998d6f2ed852b9621a5267dc212b0c4a9",
+      "member_count": 809
+    },
+    {
+      "file": "acceptance-data-20261202-v1-v2.zip",
+      "bytes": 2535438,
+      "sha256": "4d1f0dde5ca56c4a6d7ea357358bdf8a9cb7b6767d62584feeca9d27bb7d5712",
+      "member_count": 148
+    },
+    {
+      "file": "acceptance-data-20261202-v3.zip",
+      "bytes": 2020746,
+      "sha256": "1274929d119e04910f3eeae57781dbfe96038e33d24233f2dfb445dbb8259dde",
+      "member_count": 182
+    }
+  ],
+  "meaning": {
+    "snapshot": "GitHub source heads and tree objects read on 14 December 2026. updated is the reported pull request timestamp. The preservation base is the inspected starting point of PR 664, not the final checkpoint commit.",
+    "recovery": "Paths relative to checkpoint_directory. Choose only the source or archive needed. Historical variants are independent of the four current Git checkout targets.",
+    "verification": "GitHub tree preimages and isolated Git-index application verify selected file content, modes and deletions. Neither runtime tests nor acceptance or release checks are implied.",
+    "private_inputs": "Private historical commits, machine bindings, raw logs, caches and binaries are outside the recovery guarantee. The excluded ZIP hashes identify historical inputs. They do not supply their bytes. No current source checkout requires those ZIPs.",
+    "index_scope": "The artifact index covers the files listed below. It does not attempt to recursively hash itself or subsequent additions to the checkpoint."
+  },
+  "tracked_examples": [
+    {
+      "pull": 666,
+      "checkout": "b666c",
+      "commit": "2ec5f59e1c5b6486fa3ede9213ce23b81dd2ace3",
+      "tree": "fea26d2f75d8195f1c294030f382d78a13fc3966",
+      "observation": "No separate staged delta at capture."
+    },
+    {
+      "pull": 666,
+      "commit": "0e7abb4ff5a30b9a77274e7fc27c1c24cc3e5a3d",
+      "note": "auxiliary/source17-targeted-qualification-20261130.md"
+    },
+    {
+      "pull": 631,
+      "commit": "dfd426a556f2b72450c4403c4d8cd4481fbbfc70",
+      "observation": "Historical source22 reached through published ancestry."
+    },
+    {
+      "pull": 631,
+      "commit": "de5645f5095dcd0e07fd8a9c5520c1e489375de1",
+      "observation": "Base of three isolated historical C overlays."
+    }
+  ],
+  "staged_files_at_ab89fbc7": {
+    "checkout_commit": "ab89fbc7142ea201ae2e8e557203fc3450868760",
+    "index_entries": 8,
+    "go_paths": 7,
+    "go_patch": "b-source/03-e7aa-staged-go.patch",
+    "eighth_file": "auxiliary/staged-README.md",
+    "eighth_original_path": "docs/modernization/verification/b-windows-16023-20261207/README.md",
+    "eighth_mode": "100644",
+    "eighth_blob": "c1abad48e3790e54bc6c3339a26d77b9a9e02a16",
+    "scope": "The original index had no commit of its own. The additional three document changes are recorded separately in uncommitted-docs/pub664-plan-and-receipts.patch."
+  },
+  "history": [
+    {
+      "base": "f78059f582ea0bef8f2b1cd2adc89c18ff0cac82",
+      "source": "21972809f62c3a7d260f16626266743e44a62aa5",
+      "apply": [
+        "b-source/01-f780-to-2197-source.patch"
+      ],
+      "also_covers_source_of": "5b491db8"
+    },
+    {
+      "after": "21972809",
+      "source": "9eeb460e",
+      "apply": [
+        "b-source/02-2197-to-9eeb-source.patch"
+      ]
+    },
+    {
+      "after": "21972809",
+      "source": "4a570c32",
+      "apply": [
+        "b-source/04-2197-to-4a57-historical-source.patch"
+      ],
+      "result": "FAIL/CLOSED"
+    },
+    {
+      "after": "9eeb460e",
+      "source": "5bf248a9",
+      "archive": "historical-details.tar.xz",
+      "apply": [
+        "historical-details/9eeb-to-5bf248a9.patch"
+      ]
+    },
+    {
+      "after": "9eeb460e",
+      "source": "6e54f337",
+      "archive": "historical-details.tar.xz",
+      "apply": [
+        "historical-details/9eeb-to-6e54f337.patch"
+      ]
+    },
+    {
+      "source": [
+        "4a570c32",
+        "6e7d7db8",
+        "9eeb460e"
+      ],
+      "archive": "historical-details.tar.xz",
+      "members": [
+        "historical-details/plan-4a570c32.md",
+        "historical-details/plan-6e7d7db8.md",
+        "historical-details/plan-9eeb460e.md"
+      ],
+      "scope": "Projected plan versions with original and public digests. Private historical ZIPs excluded."
+    },
+    {
+      "base": "e7aa06f2daa4b2c21872f96903c3a2cb50535070",
+      "apply": [
+        "b-source/03-e7aa-staged-go.patch"
+      ],
+      "source": "Selected staged Go files at ab89fbc7"
+    },
+    {
+      "base": "b74b15b7d85516cc75779b09484c0f7f24908f15",
+      "apply": [
+        "uncommitted-docs/master-policies.patch"
+      ],
+      "source": "Observed working copies of CLAUDE.md and CONTRIBUTING.md. No policy change is activated by this patch."
+    },
+    {
+      "base": "e7aa06f2daa4b2c21872f96903c3a2cb50535070",
+      "apply": [
+        "uncommitted-docs/pub664-plan-and-receipts.patch"
+      ],
+      "source": "Plan and two B runtime documents at capture."
+    }
+  ],
+  "artifacts": {
+    "a/": "A Windows recovery materials, P4 inputs, historical results and historical source. See each archive manifest for exact and projected contents.",
+    "b-source/": "Public preimages and four source patches. See history and b-source/manifest.json for branch order and per-path checks.",
+    "uncommitted-docs/": "Separate snapshots of five observed document changes.",
+    "auxiliary/": "Staged eighth file and the historical targeted verification note for B.",
+    "c/mcphub-c2-c4-source-20261214-v1.tar.xz": "C2 comparison inputs pinned by C4 on de5645f5. Four patches applied in order and two verification copies. Separate November C3 evidence on 3ebe335a has six missing originals. The seven zero timing values remain unexplained.",
+    "c-overlays/": "Three historical C working variants, independently applicable. The current source branch is #631.",
+    "historical-variants/": "Nine source patches. See the individual manifest for the two disjoint release patches and independent historical and unstaged variants.",
+    "historical-details.tar.xz": "Two source alternatives after 9eeb460e and three separately projected versions of the plan.",
+    "plan-preimages.tar.xz": "Three projected plan states from 1 December, with a common base and two ordered insertions.",
+    "helpers/portable-helpers.tar.xz": "19 Go helpers from 70 locations. 12 exact, seven path templates. Bind new local values and requalify before use.",
+    "b-evidence/b-projected-evidence-public-v2.tar.xz": "Ten B evidence packages plus associated files. The outer manifest covers 1,654 data files. Two additional metadata entries bring the total to 1,656. The public projection replaces 636 owner and 12 logon identifiers across 82 files. It confers no qualification. Follow the outer manifest before interpreting earlier digests.",
+    "audit/worktrees.json": "135 registrations and 57 selected source heads across working copies and references.",
+    "audit/windows-resource-metadata.json": "14 COFF observations. The binary and exact execution environment are excluded."
+  },
+  "artifact_index": [
+    {
+      "path": "a/mcphub-a-historical-results-20261214-v2.tar.xz",
+      "bytes": 650812,
+      "sha256": "08b8216301326c1cf0e55ec46d46660a5ef07a8433585b493b98e232b2bc8957",
+      "manifest": "MANIFEST.json",
+      "manifest_sha256": "90d103ff6c5019c8d3dde4a5c0a48d3c79f582ac80efceee610d8a378efad93b"
+    },
+    {
+      "path": "a/mcphub-a-historical-source-20261214-v2.tar.xz",
+      "bytes": 643404,
+      "sha256": "8787be770416da4144dd9888675332a784ecc20bfda7147f5e1fde8592940cbe",
+      "manifest": "MANIFEST.json",
+      "manifest_sha256": "545917fc2e5a7eae1dab39b842fccbc90fec27ce3c8ad6cefff3a2f2de651a87"
+    },
+    {
+      "path": "a/mcphub-a-p4-sdk6-r6-inputs-20261214-v1.tar.xz",
+      "bytes": 166800,
+      "sha256": "5b8d85543ad29ebbde63cd30d5cfa2b27e3bf06438447226877fa34895f87aa7",
+      "manifest": "MANIFEST.json",
+      "manifest_sha256": "c4a902a40486660e31b5f04eb7cf21f400ccc02f484bfe69649fec51ac600706"
+    },
+    {
+      "path": "a/mcphub-a-windows-recovery-20261214-v1.tar.xz",
+      "bytes": 295776,
+      "sha256": "c9ceb8220b91763ee9cbc47ab8bbde04aafd34830637b8e9c5186bdfea4086f8",
+      "manifest": "MANIFEST.json",
+      "manifest_sha256": "b61162390708f90e6dfad9309125dc4a73c4db234cc9328ea2767669f2b3fe06"
+    },
+    {
+      "path": "audit/windows-resource-metadata.json",
+      "bytes": 29128,
+      "sha256": "8c4ddf0c59e7dd7b164668e1d7d2fc7b797a249dd43cb2879f1ac82f02be2b49"
+    },
+    {
+      "path": "audit/worktrees.json",
+      "bytes": 42647,
+      "sha256": "d3f79c9b3764aaf88a4139be9094ee2584a663da719266be592d76398acfcb6b"
+    },
+    {
+      "path": "auxiliary/source17-targeted-qualification-20261130.md",
+      "bytes": 5665,
+      "sha256": "d068e0604de5613ae60acdf8e233d20a81ae6b97558fcdb000825119b2df5d11"
+    },
+    {
+      "path": "auxiliary/staged-README.md",
+      "bytes": 12684,
+      "sha256": "8bfd0f9c67aea3a192bac426ee7cafee98c7f3c10fbe1ee521a7d9c2c30936f1"
+    },
+    {
+      "path": "b-evidence/b-projected-evidence-public-v2.tar.xz",
+      "bytes": 11796872,
+      "sha256": "cca20717460121f2a7a3282ea634e362eb50bb89f4ff52a76e1583ac1416bda5",
+      "manifest": "b-e6-runtime-20261209/ARCHIVE-MANIFEST.json",
+      "manifest_sha256": "d0ab4292f5445256fd007a103950bed2a75c15f586047601e76d63f479651f7b"
+    },
+    {
+      "path": "b-source/01-f780-to-2197-source.patch",
+      "bytes": 278219,
+      "sha256": "fdd4336676c9a2a4f9f03eb3d55b5a00cd72c7274feda312efcdd279d2b3be75"
+    },
+    {
+      "path": "b-source/02-2197-to-9eeb-source.patch",
+      "bytes": 308207,
+      "sha256": "0b3346ddd33a10e99516fe0bc29967c4777e25c08c36928001889e0abcf9e88d"
+    },
+    {
+      "path": "b-source/03-e7aa-staged-go.patch",
+      "bytes": 22729,
+      "sha256": "8654e3a8cda6ea817f586ba2d3c0cd24a661a7eaf7b65ea9a515bb9079e207fd"
+    },
+    {
+      "path": "b-source/04-2197-to-4a57-historical-source.patch",
+      "bytes": 7077,
+      "sha256": "ab30a636e9585dd5dd6218508d855d6fd9c529e01512b312c54ade7fd1609e08"
+    },
+    {
+      "path": "b-source/README.md",
+      "bytes": 3611,
+      "sha256": "de2fcc663e0948e7b8108422ce1da49aafc765dc1cf7437f6f1ba0c7c9e63daf"
+    },
+    {
+      "path": "b-source/manifest.json",
+      "bytes": 29302,
+      "sha256": "9c5ccdfe4004f2d3a7d17d497af93b90ea16003eeeec9e19a04486063181d7b0"
+    },
+    {
+      "path": "b-source/public-preimages.json",
+      "bytes": 782,
+      "sha256": "1f72e703517445673dca007ef717a95b197a9e51d8e89f557a5e54c2ff45d0c8"
+    },
+    {
+      "path": "b-source/verification.json",
+      "bytes": 1277,
+      "sha256": "aca04894075218fa74e86d8d0d71cff5d113c3b61b941c8940ebc2bdfd79ab8a"
+    },
+    {
+      "path": "c-overlays/README.md",
+      "bytes": 2429,
+      "sha256": "4fda66d5854de585954fc334c62790dd3f3a3ad441e44c6ddf35861c752b2d20"
+    },
+    {
+      "path": "c-overlays/manifest.json",
+      "bytes": 6182,
+      "sha256": "4d45dc995cac846133712c5054cf0398671f5657f29ab50172c761673738a68e"
+    },
+    {
+      "path": "c-overlays/root-probe-v4.patch",
+      "bytes": 13726,
+      "sha256": "f5c3a687b0cad7eaa5c4dd76d5428f32f32d10eafce71834f997a016771d14f9"
+    },
+    {
+      "path": "c-overlays/root-probe.patch",
+      "bytes": 10741,
+      "sha256": "61e1dc41286c8827899e19992c9149bc181400810142460041d4c62ee74f04db"
+    },
+    {
+      "path": "c-overlays/stdio.patch",
+      "bytes": 61684,
+      "sha256": "19b7599477300cd976c2eab664b8e0116b53c35546005c5d4a3b9bdc4e530824"
+    },
+    {
+      "path": "c-overlays/verification.json",
+      "bytes": 1439,
+      "sha256": "301d5d0a5b7c41f1aae1f01744ad6c4357aa891af3b769b5b7fb101bc3cab298"
+    },
+    {
+      "path": "c/mcphub-c2-c4-source-20261214-v1.tar.xz",
+      "bytes": 27308,
+      "sha256": "af7e7aac7fcd20f32dfd4852d690c2c6443ee97914349cdd20880aaab4434314",
+      "manifest": "MANIFEST.json",
+      "manifest_sha256": "005cf36292fb4a77a5568955f929cad486399c6586b7f0f0384c420e84482b8d"
+    },
+    {
+      "path": "helpers/portable-helpers.tar.xz",
+      "bytes": 41672,
+      "sha256": "d92390ee579829a6c5cda730213b936ca1e4f5dad4164e032f7ffa52ecaaea68",
+      "manifest": "portable-helpers/manifest.json",
+      "manifest_sha256": "ac53a2decb92509845ed5b1fe44b4e864cd2183283bde5d59018523f3508e86e"
+    },
+    {
+      "path": "historical-details.tar.xz",
+      "bytes": 130028,
+      "sha256": "7e9b47a04376c8cddaf862b1e9be88597b7c6787c4c72d35dcf1f78f754061ac",
+      "manifest": "historical-details/manifest.json",
+      "manifest_sha256": "9599fc4656a0709050ae74bc93eddd26e3b3c183d54d8c48bb194aff2ed42c14"
+    },
+    {
+      "path": "historical-variants/README.md",
+      "bytes": 3585,
+      "sha256": "0dab023bebcdb5288d05d830298e0a96c4168cfeac0b4663a5c0f0888c18928d"
+    },
+    {
+      "path": "historical-variants/cargo-anchored-read.patch",
+      "bytes": 942,
+      "sha256": "72b7c936a49802baec1a54341b55991b33ea1ff5d45a67597b1a33892e59e38e"
+    },
+    {
+      "path": "historical-variants/cargo-process-owner.patch",
+      "bytes": 980,
+      "sha256": "258f6f69e7db87e170e7c5cb6b20305459937da47d158daca0a0a7372c433770"
+    },
+    {
+      "path": "historical-variants/gui-fixture.patch",
+      "bytes": 23505,
+      "sha256": "05b8b0ddbe742b7d7ced12a4adfb60b6482308cce9f4f47f6e4f295ca6d6adf4"
+    },
+    {
+      "path": "historical-variants/manifest.json",
+      "bytes": 14500,
+      "sha256": "98084310836d8229b540369fdab72cbddcea7909e36f7b0d7d870e48a89c93bf"
+    },
+    {
+      "path": "historical-variants/publish-floor.patch",
+      "bytes": 2043,
+      "sha256": "22e0e008e41572a1197b3210a91d2f0c49978db8af37dbb97b0abfe8c75f8643"
+    },
+    {
+      "path": "historical-variants/release-scheduler.patch",
+      "bytes": 20615,
+      "sha256": "e6fefec4763930ad8f3746357d0896f8397f63e70d895efa32eadffab220cc97"
+    },
+    {
+      "path": "historical-variants/release-version.patch",
+      "bytes": 3977,
+      "sha256": "44d3061bb94e90549c70a7ef27d998528b7263dc6f3e64f368bc919caa6b3b75"
+    },
+    {
+      "path": "historical-variants/scheduler-rollback.patch",
+      "bytes": 12259,
+      "sha256": "e65800b5a34cfdd27024dc472712b57d299a3d5e954cc1a21ab1ad5b6b36b2a4"
+    },
+    {
+      "path": "historical-variants/serena-buffer.patch",
+      "bytes": 2564,
+      "sha256": "92e2c9e9db2af0e7cf95bc2f8884fa53a0c817ad1acffa802979d0d781da758e"
+    },
+    {
+      "path": "historical-variants/verification.json",
+      "bytes": 3014,
+      "sha256": "4b7b6aea287e824f1b41ee52bc7b6001d156175b02a132a66f306ebef83ace75"
+    },
+    {
+      "path": "historical-variants/weekly-refresh.patch",
+      "bytes": 8171,
+      "sha256": "83e40819e3aed3af10fa4e6623533a658bc1f8a70781294a2a57595668058a60"
+    },
+    {
+      "path": "plan-preimages.tar.xz",
+      "bytes": 308268,
+      "sha256": "1b172dd6835c5d58c4ed63a32933ee08b3fec5da585fdf89caa339ae37be72d0",
+      "manifest": "plan-preimages/manifest.json",
+      "manifest_sha256": "2ea40555a8e56cb418580b1826a70ce2407a138332b1466e87531896f4176484"
+    },
+    {
+      "path": "uncommitted-docs/docs-manifest.json",
+      "bytes": 2363,
+      "sha256": "f7c47d229695d2aa1f9ee5599f63697c14e5c07aead41cbca1579439a5fcd9ca"
+    },
+    {
+      "path": "uncommitted-docs/docs-verification.json",
+      "bytes": 1035,
+      "sha256": "2db0fc833c6d72cbb837f519e1958dc3eb9dfb30d90214dc1225a15edb9c45a0"
+    },
+    {
+      "path": "uncommitted-docs/master-policies.patch",
+      "bytes": 4593,
+      "sha256": "4d4d2785091adfa6819b05a4591cd49f3540b269d27a5942cd124efccdc68170"
+    },
+    {
+      "path": "uncommitted-docs/pub664-plan-and-receipts.patch",
+      "bytes": 74799,
+      "sha256": "14e02d88d750f4afa570149fe5c490348c619abb851b7a080badae3cc844a5e0"
+    }
+  ]
+}

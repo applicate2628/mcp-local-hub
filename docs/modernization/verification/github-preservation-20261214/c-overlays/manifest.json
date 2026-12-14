@@ -1,0 +1,208 @@
+{
+  "patches": {
+    "root-probe.patch": {
+      "base": {
+        "commit": "de5645f5095dcd0e07fd8a9c5520c1e489375de1",
+        "tree": "a9d6ce03ea67e372fcd2b727b79126f5ca961119"
+      },
+      "target": null,
+      "bytes": 10741,
+      "sha256": "61e1dc41286c8827899e19992c9149bc181400810142460041d4c62ee74f04db",
+      "paths": 4,
+      "changes": [
+        [
+          "experiments/rust-process-owner/ffi/Cargo.toml",
+          "M",
+          "100644",
+          "cb452856cec0251dcb08f77940cfe841b7bc4159",
+          "100644",
+          "0e037a9cdb6ec738a3f8f08e01cd43596cb59d4b"
+        ],
+        [
+          "experiments/rust-process-owner/ffi/go/comparison_root_windows.go",
+          "A",
+          "000000",
+          "0000000000000000000000000000000000000000",
+          "100644",
+          "ccd5101e8b4833b34f6c07ff872a47142a3a91a2"
+        ],
+        [
+          "experiments/rust-process-owner/ffi/go/comparison_root_windows_test.go",
+          "A",
+          "000000",
+          "0000000000000000000000000000000000000000",
+          "100644",
+          "1758dae9e1358056d871e13d1e1f3c9f1059108f"
+        ],
+        [
+          "experiments/rust-process-owner/ffi/src/lib.rs",
+          "M",
+          "100644",
+          "18f506a290491731695c6db297efe9eb7046d4ba",
+          "100644",
+          "fba6dc6b460b31d5ef005dd12718500690cb8dae"
+        ]
+      ]
+    },
+    "root-probe-v4.patch": {
+      "base": {
+        "commit": "de5645f5095dcd0e07fd8a9c5520c1e489375de1",
+        "tree": "a9d6ce03ea67e372fcd2b727b79126f5ca961119"
+      },
+      "target": null,
+      "bytes": 13726,
+      "sha256": "f5c3a687b0cad7eaa5c4dd76d5428f32f32d10eafce71834f997a016771d14f9",
+      "paths": 4,
+      "changes": [
+        [
+          "experiments/rust-process-owner/ffi/Cargo.toml",
+          "M",
+          "100644",
+          "cb452856cec0251dcb08f77940cfe841b7bc4159",
+          "100644",
+          "0e037a9cdb6ec738a3f8f08e01cd43596cb59d4b"
+        ],
+        [
+          "experiments/rust-process-owner/ffi/go/comparison_root_windows.go",
+          "A",
+          "000000",
+          "0000000000000000000000000000000000000000",
+          "100644",
+          "5ce18af393e2772e4b02fd0f859d8daf96b57a34"
+        ],
+        [
+          "experiments/rust-process-owner/ffi/go/comparison_root_windows_test.go",
+          "A",
+          "000000",
+          "0000000000000000000000000000000000000000",
+          "100644",
+          "154462099fc7068c1295e6c0eb07ae807fba2360"
+        ],
+        [
+          "experiments/rust-process-owner/ffi/src/lib.rs",
+          "M",
+          "100644",
+          "18f506a290491731695c6db297efe9eb7046d4ba",
+          "100644",
+          "d67d2f9015e647234ff66bf5eb065cbe06d95503"
+        ]
+      ]
+    },
+    "stdio.patch": {
+      "base": {
+        "commit": "de5645f5095dcd0e07fd8a9c5520c1e489375de1",
+        "tree": "a9d6ce03ea67e372fcd2b727b79126f5ca961119"
+      },
+      "target": null,
+      "bytes": 61684,
+      "sha256": "19b7599477300cd976c2eab664b8e0116b53c35546005c5d4a3b9bdc4e530824",
+      "paths": 12,
+      "changes": [
+        [
+          "experiments/rust-process-owner/ffi/Cargo.toml",
+          "M",
+          "100644",
+          "cb452856cec0251dcb08f77940cfe841b7bc4159",
+          "100644",
+          "0e037a9cdb6ec738a3f8f08e01cd43596cb59d4b"
+        ],
+        [
+          "experiments/rust-process-owner/ffi/go/comparison_root_windows.go",
+          "A",
+          "000000",
+          "0000000000000000000000000000000000000000",
+          "100644",
+          "1cc51e5072c07a3a130987d0b57abb2bdada31be"
+        ],
+        [
+          "experiments/rust-process-owner/ffi/go/comparison_root_windows_test.go",
+          "A",
+          "000000",
+          "0000000000000000000000000000000000000000",
+          "100644",
+          "154462099fc7068c1295e6c0eb07ae807fba2360"
+        ],
+        [
+          "experiments/rust-process-owner/ffi/src/lib.rs",
+          "M",
+          "100644",
+          "18f506a290491731695c6db297efe9eb7046d4ba",
+          "100644",
+          "2c84a9ca376f56049dc1c2ff3686b1f3ba402129"
+        ],
+        [
+          "internal/daemon/comparison_create_error_windows_test.go",
+          "A",
+          "000000",
+          "0000000000000000000000000000000000000000",
+          "100644",
+          "c27221fbad5a1407a9483d949575a483603e8494"
+        ],
+        [
+          "internal/daemon/comparison_launch_go_windows.go",
+          "A",
+          "000000",
+          "0000000000000000000000000000000000000000",
+          "100644",
+          "819feb08225bc6619ad6ffc85493618c1141fd75"
+        ],
+        [
+          "internal/daemon/comparison_launch_rust_windows.go",
+          "A",
+          "000000",
+          "0000000000000000000000000000000000000000",
+          "100644",
+          "4a4f71a6b2d3a3d6f42c5c308ba8e88f1b2c5eab"
+        ],
+        [
+          "internal/daemon/comparison_stdio_windows_test.go",
+          "A",
+          "000000",
+          "0000000000000000000000000000000000000000",
+          "100644",
+          "b937647838ce05798eb55ac45985adb383b3b713"
+        ],
+        [
+          "internal/daemon/host_original_windows.go",
+          "M",
+          "100644",
+          "c79bd576d25c8f573fea73ad40c11b18e9e44dc7",
+          "100644",
+          "a410d780d553bc16516238bfd135f4383ed0f7de"
+        ],
+        [
+          "internal/process/comparison_image_windows.go",
+          "A",
+          "000000",
+          "0000000000000000000000000000000000000000",
+          "100644",
+          "73ec4400369b20026d4fb54b9f38d6e019c35cd1"
+        ],
+        [
+          "internal/process/comparison_original_windows.go",
+          "A",
+          "000000",
+          "0000000000000000000000000000000000000000",
+          "100644",
+          "15170a39a5581a73c8a286ceeaf32f2dc8c11ab0"
+        ],
+        [
+          "internal/process/contained_stream_observed.go",
+          "M",
+          "100644",
+          "3a416c8abf2dc235bbfc11dd0488806333f23c2f",
+          "100644",
+          "07596d0a5c0f4867251b9c9ed9d6f0f972cbdeaf"
+        ]
+      ]
+    }
+  },
+  "file_columns": [
+    "path",
+    "change",
+    "mode_before",
+    "blob_before",
+    "mode_after",
+    "blob_after"
+  ]
+}

@@ -1,0 +1,502 @@
+diff --git a/internal/cli/supervisor_launch_successor_runtime_windows_test.go b/internal/cli/supervisor_launch_successor_runtime_windows_test.go
+index 95c90462993736ee27817eec0a5e6ce08cb83811..0ce6f9415dff45d5045a2d8f680b29eb83972779 100644
+--- a/internal/cli/supervisor_launch_successor_runtime_windows_test.go
++++ b/internal/cli/supervisor_launch_successor_runtime_windows_test.go
+@@ -9,6 +9,7 @@ import (
+ 	"net"
+ 	"os"
+ 	"path/filepath"
++	"reflect"
+ 	"strconv"
+ 	"strings"
+ 	"testing"
+@@ -25,12 +26,13 @@ import (
+ // native stage/prior FileObjects and supervisor creator/control/readiness. Only
+ // task storage is in-process; no GUI, task registration or daemon is started.
+ func TestCanonicalSuccessorNativeControlRetainsOriginalFiles(t *testing.T) {
+-	built := loadWindowsCanonicalNativeEntryFixture(t, "MCPHUB_CANONICAL_ENTRY_FIXTURE_REQUIRED")
++	built := loadQualifiedWindowsEntry(t, "MCPHUB_CANONICAL_ENTRY_FIXTURE_REQUIRED", "MCPHUB_CANONICAL_NATIVE_ENTRY_FIXTURE", true)
++	requireCanonicalGUIReplayStateIsolation(t, built.productPath())
+ 	for _, priorKind := range []string{"absent", "identical", "different-identity"} {
+ 		t.Run(priorKind, func(t *testing.T) {
++			txn, deps, source := newNativeCanonicalSuccessorFixture(t, t.Context(), built, priorKind)
+ 			ctx, cancel := context.WithTimeout(t.Context(), 60*time.Second)
+ 			defer cancel()
+-			txn, deps := newNativeCanonicalSuccessorFixture(t, ctx, built, priorKind)
+ 			assertHeld := func() {
+ 				t.Helper()
+ 				file, err := os.Open(txn.Opts.ProductPath)
+@@ -42,12 +44,17 @@ func TestCanonicalSuccessorNativeControlRetainsOriginalFiles(t *testing.T) {
+ 				if !errors.Is(err, windows.ERROR_SHARING_VIOLATION) {
+ 					t.Fatalf("canonical Product lost its native original guard: %v", err)
+ 				}
+-				if err := txn.verifyLiveCanonicalEntrySet(); err != nil {
++				if txn.Opts.EntryBundle != nil {
++					published, err := txn.Opts.EntryBundle.original.PublishedSnapshot(ctx)
++					if err != nil || !reflect.DeepEqual(published, txn.prepared.journal.EntryBundle.Expected) {
++						t.Fatal("published bundle differs from the exact retained original", err)
++					}
++				} else if err := txn.verifyLiveCanonicalEntrySet(); err != nil {
+ 					t.Fatal(err)
+ 				}
+ 			}
+ 			assertHeld()
+-			launch, err := deps.startCanonicalEntrySuccessor(ctx, txn.Opts.ProductPath, txn.Opts.EntrySet)
++			launch, err := deps.startCanonicalEntrySuccessorFromOriginal(ctx, txn.Opts.ProductPath, source)
+ 			// Cleanup retains precisely the returned creator and runs before the
+ 			// file owners close, including when the original control probe fails.
+ 			retainCanonicalGUIReplayCleanup(t, launch)
+@@ -94,7 +101,7 @@ func TestCanonicalSuccessorNativeControlRetainsOriginalFiles(t *testing.T) {
+ 	}
+ }
+ 
+-func newNativeCanonicalSuccessorFixture(t *testing.T, ctx context.Context, built *windowsCanonicalEntryFixture, priorKind string) (*WindowsProductTxn, *v5UpgradeDeps) {
++func newNativeCanonicalSuccessorFixture(t *testing.T, ctx context.Context, built *windowsCanonicalEntryFixture, priorKind string) (*WindowsProductTxn, *v5UpgradeDeps, windowsCanonicalSuccessorRuntimeSource) {
+ 	t.Helper()
+ 	root := apitest.HardenedTempDir(t)
+ 	neutralizeClientConfigPathEnv(t, apitest.HardenedDir(t, filepath.Join(root, "home")))
+@@ -112,54 +119,10 @@ func newNativeCanonicalSuccessorFixture(t *testing.T, ctx context.Context, built
+ 	if !strings.Contains(api.SupervisorIPCAddress(stateDir), "-test-") {
+ 		t.Fatal("native successor fixture requires an isolated supervisor pipe")
+ 	}
+-	targets, err := binaryadmission.CanonicalEntryTargetsV1(filepath.Join(apitest.HardenedDir(t, filepath.Join(root, "product")), "mcphub.exe"))
+-	if err != nil {
+-		t.Fatal(err)
+-	}
+-	if priorKind != "absent" {
+-		apitest.HardenedDir(t, filepath.Dir(targets.ProductPath))
+-		for _, pair := range [][2]string{{built.Targets.CanonicalEntryPath, targets.CanonicalEntryPath}, {built.Targets.ProductPath, targets.ProductPath}, {built.Targets.IdentityPath, targets.IdentityPath}} {
+-			body, err := os.ReadFile(pair[0])
+-			if err != nil {
+-				t.Fatal(err)
+-			}
+-			if pair[1] == targets.IdentityPath && priorKind == "different-identity" {
+-				var value any
+-				if err := json.Unmarshal(body, &value); err != nil {
+-					t.Fatal(err)
+-				}
+-				body, err = json.MarshalIndent(value, "", "  ")
+-				if err != nil {
+-					t.Fatal(err)
+-				}
+-			}
+-			if err := os.WriteFile(pair[1], body, 0o600); err != nil {
+-				t.Fatal(err)
+-			}
+-		}
+-	}
+-	stage, err := built.Original.Stage(ctx, targets.CanonicalEntryPath)
+-	if stage != nil {
+-		t.Cleanup(func() {
+-			if err := stage.Close(); err != nil {
+-				t.Error(err)
+-			}
+-		})
+-	}
+-	if err != nil || stage == nil {
+-		t.Fatalf("stage native successor fixture: %v", err)
+-	}
+-	paths, err := stage.Targets()
+-	if err != nil {
+-		t.Fatal(err)
+-	}
+ 	var order []string
+ 	txn := &WindowsProductTxn{Opts: WindowsProductTxnOpts{
+ 		JournalAllowance: productJournalFixtureAllowance(),
+ 		Context:          ctx, StateDir: stateDir, Mode: WindowsProductPairModeUpgrade,
+-		EntrySet:           &stagedWindowsCanonicalEntrySetV1{original: stage},
+-		CanonicalEntryPath: targets.CanonicalEntryPath, ProductPath: targets.ProductPath, IdentityPath: targets.IdentityPath,
+-		StagedProduct: paths.ProductPath, LegacyWindowlessPath: filepath.Join(filepath.Dir(targets.CanonicalEntryPath), "mcphub-windowless.exe"),
+ 		Tasks: &productPairTaskFake{order: &order}, FrozenPorts: []windowsProductIntentPortV1{},
+ 		PreSettlement: &windowsProductQuiescenceObservationV1{GUIOwner: windowsProductGUIOwnerConfirmedAbsent,
+ 			Supervisor: windowsProductSupervisorSettlementV1{State: windowsProductSupervisorKnownAbsent}, Ports: []windowsProductPortSettlementV1{}, SupervisorLockReleased: true},
+@@ -170,16 +133,25 @@ func newNativeCanonicalSuccessorFixture(t *testing.T, ctx context.Context, built
+ 			t.Error(err)
+ 		}
+ 	})
++	entry := filepath.Join(apitest.HardenedDir(t, filepath.Join(root, "product")), binaryadmission.WindowsCanonicalEntryRelativePathV1)
++	txn.Opts.LegacyWindowlessPath = filepath.Join(filepath.Dir(entry), "mcphub-windowless.exe")
++	source := stageNativeSuccessorFixture(t, ctx, built, entry, priorKind, &txn.Opts)
+ 	if err := txn.Prepare(); err != nil {
+ 		t.Fatalf("prepare original successor transaction: %v", err)
+ 	}
+-	if priorKind == "absent" {
+-		if _, err := txn.promoteProductOriginal(ctx); err != nil {
++	if txn.Opts.EntryBundle != nil {
++		if err := txn.promoteCurrentEntryBundle(ctx); err != nil {
++			t.Fatal(err)
++		}
++	} else {
++		if priorKind == "absent" {
++			if _, err := txn.promoteProductOriginal(ctx); err != nil {
++				t.Fatal(err)
++			}
++		}
++		if err := txn.promoteCanonicalEntryCompanions(ctx); err != nil {
+ 			t.Fatal(err)
+ 		}
+-	}
+-	if err := txn.promoteCanonicalEntryCompanions(ctx); err != nil {
+-		t.Fatal(err)
+ 	}
+ 	reservation, err := net.Listen("tcp4", "127.0.0.1:0")
+ 	if err != nil {
+@@ -189,7 +161,7 @@ func newNativeCanonicalSuccessorFixture(t *testing.T, ctx context.Context, built
+ 	if err := reservation.Close(); err != nil {
+ 		t.Fatal(err)
+ 	}
+-	daemon := api.BuildBuiltinRouteDaemon(targets.ProductPath, port)
++	daemon := api.BuildBuiltinRouteDaemon(txn.Opts.ProductPath, port)
+ 	if err := api.WriteStateFileAtomic(api.SettingsPath(), map[string]string{
+ 		api.GUIRunDesiredKey: api.GUIRunRunning, api.MCPFrontPortSettingKey: strconv.Itoa(port),
+ 		api.MCPFrontRoutingTargetSettingKey: string(api.MCPFrontRoutingTargetGUI),
+@@ -202,5 +174,80 @@ func newNativeCanonicalSuccessorFixture(t *testing.T, ctx context.Context, built
+ 	}); err != nil {
+ 		t.Fatal(err)
+ 	}
+-	return txn, buildV5UpgradeDeps(targets.ProductPath, stateDir)
++	return txn, buildV5UpgradeDeps(txn.Opts.ProductPath, stateDir), source
++}
++
++// Seed only admitted objects into a private target. Keep the production staging
++// and prior owners in the transaction even when staging returns an error.
++func stageNativeSuccessorFixture(t *testing.T, ctx context.Context, built *windowsCanonicalEntryFixture, entry, priorKind string, opts *WindowsProductTxnOpts) windowsCanonicalSuccessorRuntimeSource {
++	t.Helper()
++	if built.current != nil {
++		targets, err := binaryadmission.CanonicalEntryTargetsV2(entry)
++		if err != nil {
++			t.Fatal(err)
++		}
++		if priorKind != "absent" {
++			v2TxnSeedPrior(t, built.currentTargets, targets, built.currentSnapshot)
++			if priorKind == "different-identity" {
++				body := distinctNativeFixtureIdentity(t, mustReadFile(t, targets.IdentityPath))
++				if err := os.WriteFile(targets.IdentityPath, body, 0o600); err != nil {
++					t.Fatal(err)
++				}
++			}
++		}
++		opts.EntryBundle, err = stageCurrentEntryBundleForUpgrade(ctx, built.current, entry)
++		if err != nil {
++			t.Fatal(err)
++		}
++		opts.CanonicalEntryPath, opts.ProductPath, opts.IdentityPath = targets.CanonicalEntryPath, targets.ProductPath, targets.IdentityPath
++		opts.StagedProduct, err = currentStageProductPath(opts.EntryBundle.original)
++		if err != nil {
++			t.Fatal(err)
++		}
++		return opts.EntryBundle.original
++	}
++	targets, err := binaryadmission.CanonicalEntryTargetsV1(entry)
++	if err != nil {
++		t.Fatal(err)
++	}
++	if priorKind != "absent" {
++		apitest.HardenedDir(t, filepath.Dir(targets.ProductPath))
++		for _, pair := range [][2]string{{built.Targets.CanonicalEntryPath, targets.CanonicalEntryPath}, {built.Targets.ProductPath, targets.ProductPath}, {built.Targets.IdentityPath, targets.IdentityPath}} {
++			body, err := os.ReadFile(pair[0])
++			if err != nil {
++				t.Fatal(err)
++			}
++			if pair[1] == targets.IdentityPath && priorKind == "different-identity" {
++				body = distinctNativeFixtureIdentity(t, body)
++			}
++			if err := os.WriteFile(pair[1], body, 0o600); err != nil {
++				t.Fatal(err)
++			}
++		}
++	}
++	stage, err := built.Original.Stage(ctx, targets.CanonicalEntryPath)
++	opts.EntrySet = &stagedWindowsCanonicalEntrySetV1{original: stage}
++	if err != nil || stage == nil {
++		t.Fatalf("stage native successor fixture: %v", err)
++	}
++	paths, err := stage.Targets()
++	if err != nil {
++		t.Fatal(err)
++	}
++	opts.CanonicalEntryPath, opts.ProductPath, opts.IdentityPath = targets.CanonicalEntryPath, targets.ProductPath, targets.IdentityPath
++	opts.StagedProduct = paths.ProductPath
++	return stage
++}
++
++func distinctNativeFixtureIdentity(t *testing.T, body []byte) []byte {
++	t.Helper()
++	var value any
++	if err := json.Unmarshal(body, &value); err != nil {
++		t.Fatal(err)
++	}
++	different, err := json.MarshalIndent(value, "", "  ")
++	if err != nil || string(different) == string(body) {
++		t.Fatal("fixture requires a distinct valid identity encoding", err)
++	}
++	return different
+ }
+diff --git a/internal/cli/upgrade_gui_qualified_current_windows_test.go b/internal/cli/upgrade_gui_qualified_current_windows_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..f429df4eecdd9d8ddea432fd6d8cc2de94210819
+--- /dev/null
++++ b/internal/cli/upgrade_gui_qualified_current_windows_test.go
+@@ -0,0 +1,75 @@
++//go:build windows
++
++package cli
++
++import (
++	"path/filepath"
++	"testing"
++
++	"mcp-local-hub/internal/binaryadmission"
++)
++
++func TestCurrentQualifiedEntryRejectsMixedInput(t *testing.T) {
++	f := loadQualifiedWindowsEntry(t, "MCPHUB_CANONICAL_ENTRY_FIXTURE_REQUIRED", "MCPHUB_CANONICAL_NATIVE_ENTRY_FIXTURE", true)
++	if f.current == nil {
++		t.Skip("requires the stock current runtime actor fixture")
++	}
++	different := func(value string) string {
++		if value[0] == '0' {
++			return "1" + value[1:]
++		}
++		return "0" + value[1:]
++	}
++	for _, tc := range []struct {
++		name   string
++		change func(*windowsCanonicalEntryFixtureInput, *string)
++	}{
++		{"epoch", func(in *windowsCanonicalEntryFixtureInput, _ *string) { in.SourceEpoch = different(in.SourceEpoch) }},
++		{"version", func(in *windowsCanonicalEntryFixtureInput, _ *string) { in.ProductVersion += ".1" }},
++		{"build-owner", func(in *windowsCanonicalEntryFixtureInput, _ *string) { in.BuildID = different(in.BuildID) }},
++		{"launcher", func(in *windowsCanonicalEntryFixtureInput, _ *string) {
++			in.CanonicalEntrySHA256 = different(in.CanonicalEntrySHA256)
++		}},
++		{"product", func(in *windowsCanonicalEntryFixtureInput, _ *string) { in.ProductSHA256 = different(in.ProductSHA256) }},
++		{"identity", func(in *windowsCanonicalEntryFixtureInput, _ *string) {
++			in.IdentitySHA256 = different(in.IdentitySHA256)
++		}},
++		{"runtime", func(_ *windowsCanonicalEntryFixtureInput, runtime *string) { *runtime = different(*runtime) }},
++	} {
++		t.Run(tc.name, func(t *testing.T) {
++			input, runtime := f.Input, f.currentSnapshot.RuntimePayload.SHA256
++			tc.change(&input, &runtime)
++			if err := verifyCurrentQualifiedEntry(input, runtime, f.currentSnapshot); err == nil {
++				t.Fatal("mixed current tuple accepted")
++			}
++		})
++	}
++	wrong, err := binaryadmission.NewWindowsCanonicalEntryBuildBindingV1(different(f.Input.BuildID), f.Input.CanonicalEntrySHA256, f.Input.ReverseProjection)
++	if err != nil {
++		t.Fatal(err)
++	}
++	for _, tc := range []struct {
++		name, entry string
++		binding     binaryadmission.WindowsCanonicalEntryBuildBindingV1
++	}{
++		{"wrong-native-owner", f.currentTargets.CanonicalEntryPath, wrong},
++		{"absent-native-entry", filepath.Join(t.TempDir(), binaryadmission.WindowsCanonicalEntryRelativePathV1), f.Binding},
++	} {
++		t.Run(tc.name, func(t *testing.T) {
++			owner, err := binaryadmission.AdmitWindowsCanonicalEntrySetV2(t.Context(), tc.entry, tc.binding)
++			if owner != nil {
++				t.Cleanup(func() {
++					if err := owner.Close(); err != nil {
++						t.Error(err)
++					}
++				})
++			}
++			if err == nil {
++				t.Fatal("unexpected current native admission")
++			}
++		})
++	}
++	if err := f.current.VerifyUnchanged(); err != nil {
++		t.Fatal("rejected inputs disturbed the retained original", err)
++	}
++}
+diff --git a/internal/cli/upgrade_gui_qualified_fixture_windows_test.go b/internal/cli/upgrade_gui_qualified_fixture_windows_test.go
+index 0889efcf34ce55cf44723e97350f3843b0018c5a..43a388b2bae76d9005c839bc899eb5132327af04 100644
+--- a/internal/cli/upgrade_gui_qualified_fixture_windows_test.go
++++ b/internal/cli/upgrade_gui_qualified_fixture_windows_test.go
+@@ -36,11 +36,14 @@ type windowsCanonicalEntryFixtureInput struct {
+ }
+ 
+ type windowsCanonicalEntryFixture struct {
+-	Input       windowsCanonicalEntryFixtureInput
+-	Binding     binaryadmission.WindowsCanonicalEntryBuildBindingV1
+-	Targets     binaryadmission.WindowsCanonicalEntrySetTargetsV1
+-	Observation binaryadmission.WindowsCanonicalEntryBuildObservationV1
+-	Original    *binaryadmission.WindowsCanonicalEntrySetV1
++	Input           windowsCanonicalEntryFixtureInput
++	Binding         binaryadmission.WindowsCanonicalEntryBuildBindingV1
++	Targets         binaryadmission.WindowsCanonicalEntrySetTargetsV1
++	Observation     binaryadmission.WindowsCanonicalEntryBuildObservationV1
++	Original        *binaryadmission.WindowsCanonicalEntrySetV1
++	current         *binaryadmission.WindowsCanonicalEntrySetV2
++	currentTargets  binaryadmission.WindowsCanonicalEntrySetTargetsV2
++	currentSnapshot binaryadmission.WindowsCanonicalEntrySetSnapshotV2
+ }
+ 
+ // The supplied build data must independently agree with the public build
+@@ -60,6 +63,13 @@ func loadWindowsCanonicalNativeEntryFixture(t *testing.T, requiredEnv string) *w
+ }
+ 
+ func loadWindowsCanonicalEntryFixtureFromEnv(t *testing.T, requiredEnv, inputEnv string) *windowsCanonicalEntryFixture {
++	t.Helper()
++	return loadQualifiedWindowsEntry(t, requiredEnv, inputEnv, false)
++}
++
++// Current native actors are delivered as the stock build's entry_set and
++// runtime_payload_sha256 pair. The flat document remains the legacy contract.
++func loadQualifiedWindowsEntry(t *testing.T, requiredEnv, inputEnv string, acceptCurrent bool) *windowsCanonicalEntryFixture {
+ 	t.Helper()
+ 	required, requireSet := os.LookupEnv(requiredEnv)
+ 	if requireSet && required != "1" {
+@@ -77,6 +87,24 @@ func loadWindowsCanonicalEntryFixtureFromEnv(t *testing.T, requiredEnv, inputEnv
+ 		t.Fatal(err)
+ 	}
+ 	f := &windowsCanonicalEntryFixture{}
++	var envelope map[string]json.RawMessage
++	if err := json.Unmarshal(raw, &envelope); err != nil {
++		t.Fatal(err)
++	}
++	var runtimeSHA string
++	if _, wrapped := envelope["entry_set"]; wrapped && acceptCurrent {
++		fields, err := canonicalCurrentObject(raw, "entry_set", "runtime_payload_sha256")
++		if err != nil {
++			t.Fatal(err)
++		}
++		raw = fields["entry_set"]
++		if _, err := canonicalCurrentObject(raw, "product_root", "source_epoch", "product_version", "build_id", "reverse_projection", "canonical_entry_sha256", "product_sha256", "identity_sha256"); err != nil {
++			t.Fatal(err)
++		}
++		if err := json.Unmarshal(fields["runtime_payload_sha256"], &runtimeSHA); err != nil || !validLowerHexSHA256(runtimeSHA) {
++			t.Fatalf("invalid current fixture runtime payload digest: %v", err)
++		}
++	}
+ 	decoder := json.NewDecoder(bytes.NewReader(raw))
+ 	decoder.DisallowUnknownFields()
+ 	if err := decoder.Decode(&f.Input); err != nil {
+@@ -99,6 +127,31 @@ func loadWindowsCanonicalEntryFixtureFromEnv(t *testing.T, requiredEnv, inputEnv
+ 	if err != nil {
+ 		t.Fatal(err)
+ 	}
++	if runtimeSHA != "" {
++		f.currentTargets, err = binaryadmission.CanonicalEntryTargetsV2(filepath.Join(input.ProductRoot, binaryadmission.WindowsCanonicalEntryRelativePathV1))
++		if err != nil {
++			t.Fatal(err)
++		}
++		f.current, err = binaryadmission.AdmitWindowsCanonicalEntrySetV2(t.Context(), f.currentTargets.CanonicalEntryPath, f.Binding)
++		if f.current != nil {
++			t.Cleanup(func() {
++				if err := f.current.Close(); err != nil {
++					t.Error(err)
++				}
++			})
++		}
++		if err != nil || f.current == nil {
++			t.Fatalf("acquire qualified current original bundle: %v", err)
++		}
++		f.currentSnapshot, err = f.current.Snapshot()
++		if err != nil {
++			t.Fatal(err)
++		}
++		if err := verifyCurrentQualifiedEntry(input, runtimeSHA, f.currentSnapshot); err != nil {
++			t.Fatal(err)
++		}
++		return f
++	}
+ 	f.Targets, err = binaryadmission.CanonicalEntryTargetsV1(filepath.Join(input.ProductRoot, binaryadmission.WindowsCanonicalEntryRelativePathV1))
+ 	if err != nil {
+ 		t.Fatal(err)
+@@ -126,6 +179,27 @@ func loadWindowsCanonicalEntryFixtureFromEnv(t *testing.T, requiredEnv, inputEnv
+ 	return f
+ }
+ 
++func verifyCurrentQualifiedEntry(input windowsCanonicalEntryFixtureInput, runtimeSHA string, actual binaryadmission.WindowsCanonicalEntrySetSnapshotV2) error {
++	identity, err := binaryadmission.ParseWindowsProductIdentityV2(actual.IdentityBytes)
++	if err != nil {
++		return err
++	}
++	if identity.SourceEpoch != input.SourceEpoch || actual.ProductArtifact.Version != input.ProductVersion ||
++		actual.BuildID != input.BuildID || actual.ReverseProjection != input.ReverseProjection ||
++		actual.CanonicalEntry.SHA256 != input.CanonicalEntrySHA256 || actual.Product.SHA256 != input.ProductSHA256 ||
++		actual.Identity.SHA256 != input.IdentitySHA256 || actual.RuntimePayload.SHA256 != runtimeSHA {
++		return errors.New("qualified current original differs from supplied epoch, version, binding, or artifact hashes")
++	}
++	return nil
++}
++
++func (f *windowsCanonicalEntryFixture) productPath() string {
++	if f.current != nil {
++		return f.currentTargets.ProductPath
++	}
++	return f.Targets.ProductPath
++}
++
+ type qualifiedUpgradeGUICommandFixture struct {
+ 	*upgradeGUICommandC3Fixture
+ 	input                           windowsCanonicalEntryCommandInput
+@@ -134,16 +208,16 @@ type qualifiedUpgradeGUICommandFixture struct {
+ 
+ func newQualifiedUpgradeGUICommandFixture(t *testing.T) *qualifiedUpgradeGUICommandFixture {
+ 	t.Helper()
+-	built := loadWindowsCanonicalEntryFixture(t, "MCPHUB_CANONICAL_COMMAND_FIXTURE_REQUIRED")
++	built := loadQualifiedWindowsEntry(t, "MCPHUB_CANONICAL_COMMAND_FIXTURE_REQUIRED", "MCPHUB_CANONICAL_ENTRY_FIXTURE", true)
+ 	executable, err := os.Executable()
+-	if err != nil || !samePath(executable, built.Targets.ProductPath) {
+-		t.Fatalf("command fixture must execute its qualified Product: executable=%q Product=%q error=%v", executable, built.Targets.ProductPath, err)
++	if err != nil || !samePath(executable, built.productPath()) {
++		t.Fatalf("command fixture must execute its qualified Product: executable=%q Product=%q error=%v", executable, built.productPath(), err)
+ 	}
+ 	executingInfo, err := os.Stat(executable)
+ 	if err != nil {
+ 		t.Fatal(err)
+ 	}
+-	productInfo, err := os.Stat(built.Targets.ProductPath)
++	productInfo, err := os.Stat(built.productPath())
+ 	if err != nil || !os.SameFile(executingInfo, productInfo) {
+ 		t.Fatalf("command fixture executable is not the supplied Product object: %v", err)
+ 	}
+@@ -167,18 +241,25 @@ func newQualifiedUpgradeGUICommandFixture(t *testing.T) *qualifiedUpgradeGUIComm
+ 		t.Fatal(err)
+ 	}
+ 	writeStateSidecarBytes(t, filepath.Join(f.stateDir, "supervisor-intent.json"), []byte(`{"version":1,"updated_at":"2026-09-28T00:00:00Z","daemons":[],"strict_mode":false}`))
+-	targets, err := binaryadmission.CanonicalEntryTargetsV1(f.target)
+-	if err != nil {
+-		t.Fatal(err)
+-	}
+ 	priorFactory := newWindowsProductTxnFn
+ 	t.Cleanup(func() { newWindowsProductTxnFn = priorFactory })
+ 	newWindowsProductTxnFn = func(req windowsProductTxnRequest) (*WindowsProductTxn, error) {
+ 		f.factoryCalls++
+-		if req.Context == nil || req.StateDir != f.stateDir || req.Mode != WindowsProductPairModeUpgrade ||
+-			req.CanonicalEntryPath != targets.CanonicalEntryPath || req.ProductPath != targets.ProductPath || req.IdentityPath != targets.IdentityPath ||
+-			req.EntrySet == nil || req.EntrySet.original == nil || req.EntrySet.prior == nil {
+-			t.Fatal("command did not pass its original complete-set owners and explicit target paths")
++		if req.Context == nil || req.StateDir != f.stateDir || req.Mode != WindowsProductPairModeUpgrade {
++			t.Fatal("command transaction lost its context, state, or upgrade mode")
++		}
++		if built.current != nil {
++			targets, err := binaryadmission.CanonicalEntryTargetsV2(f.target)
++			if err != nil || req.CanonicalEntryPath != targets.CanonicalEntryPath || req.ProductPath != targets.ProductPath || req.IdentityPath != targets.IdentityPath ||
++				req.EntrySet != nil || req.EntryBundle == nil || req.EntryBundle.original == nil || req.EntryBundle.prior == nil {
++				t.Fatal("command did not pass its original complete-bundle owners and explicit target paths", err)
++			}
++		} else {
++			targets, err := binaryadmission.CanonicalEntryTargetsV1(f.target)
++			if err != nil || req.CanonicalEntryPath != targets.CanonicalEntryPath || req.ProductPath != targets.ProductPath || req.IdentityPath != targets.IdentityPath ||
++				req.EntryBundle != nil || req.EntrySet == nil || req.EntrySet.original == nil || req.EntrySet.prior == nil {
++				t.Fatal("command did not pass its original complete-set owners and explicit target paths", err)
++			}
+ 		}
+ 		f.tasks = &productPairTaskFake{order: f.order}
+ 		deps := WindowsProductTxnDeps{
+@@ -196,7 +277,7 @@ func newQualifiedUpgradeGUICommandFixture(t *testing.T) *qualifiedUpgradeGUIComm
+ 		}
+ 		f.txn = &WindowsProductTxn{Opts: WindowsProductTxnOpts{JournalAllowance: productJournalFixtureAllowance(),
+ 			Context: req.Context, StateDir: req.StateDir, ProductPath: req.ProductPath,
+-			CanonicalEntryPath: req.CanonicalEntryPath, IdentityPath: req.IdentityPath, EntrySet: req.EntrySet,
++			CanonicalEntryPath: req.CanonicalEntryPath, IdentityPath: req.IdentityPath, EntrySet: req.EntrySet, EntryBundle: req.EntryBundle,
+ 			LegacyWindowlessPath: req.LegacyWindowlessPath, StagedProduct: req.StagedProduct,
+ 			Mode: req.Mode, ReplacementAuthority: req.ReplacementAuthority, Tasks: f.tasks, Deps: deps,
+ 		}}

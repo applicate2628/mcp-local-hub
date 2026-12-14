@@ -1,0 +1,84 @@
+{
+  "patches": {
+    "master-policies.patch": {
+      "base": {
+        "commit": "b74b15b7d85516cc75779b09484c0f7f24908f15",
+        "tree": "c7cbb4a82101bbd2e247e02a2e1a47c318d6f631"
+      },
+      "staging_head": {
+        "commit": "b74b15b7d85516cc75779b09484c0f7f24908f15",
+        "tree": "c7cbb4a82101bbd2e247e02a2e1a47c318d6f631"
+      },
+      "target": null,
+      "bytes": 4593,
+      "sha256": "4d4d2785091adfa6819b05a4591cd49f3540b269d27a5942cd124efccdc68170",
+      "paths": 2,
+      "changes": [
+        [
+          "CLAUDE.md",
+          "M",
+          "100644",
+          "2bafe12915c29b935c6e9280c9a23817ba753286",
+          "100644",
+          "4e9fad3c9f60f25097d0caa53848145e75f411a7"
+        ],
+        [
+          "CONTRIBUTING.md",
+          "M",
+          "100644",
+          "80d598e6293a054cc7c3f0d98edecbbecc201d89",
+          "100644",
+          "f7f76383b0e8383ff9711930f402c6a82805a15d"
+        ]
+      ]
+    },
+    "pub664-plan-and-receipts.patch": {
+      "base": {
+        "commit": "e7aa06f2daa4b2c21872f96903c3a2cb50535070",
+        "tree": "0e0d59fee422ff0cceaec1f9e9a8d2c08aa32f12"
+      },
+      "staging_head": {
+        "commit": "ab89fbc7142ea201ae2e8e557203fc3450868760",
+        "tree": "ebaabf8278f02cbc1a53be8dc9a7545617ce51e4"
+      },
+      "target": null,
+      "bytes": 74799,
+      "sha256": "14e02d88d750f4afa570149fe5c490348c619abb851b7a080badae3cc844a5e0",
+      "paths": 3,
+      "changes": [
+        [
+          ".plans/2026-11/open-pr-integration-20261117.md",
+          "M",
+          "100644",
+          "b8b689ad391f086cbe2a51e21b1f0572bf1e06f2",
+          "100644",
+          "b0d8b3ab61326c30f086b973a231477e1211509f"
+        ],
+        [
+          "docs/modernization/verification/b-e6-runtime-20261209/README.md",
+          "A",
+          "000000",
+          "0000000000000000000000000000000000000000",
+          "100644",
+          "4c81d81268236f2e049eec80d1dbaf8202b2ad4a"
+        ],
+        [
+          "docs/modernization/verification/b-e6-runtime-20261209/CLOSED-RESULTS.md",
+          "A",
+          "000000",
+          "0000000000000000000000000000000000000000",
+          "100644",
+          "dc6952c45594efc217bd3f1c5e331d012930c5f4"
+        ]
+      ]
+    }
+  },
+  "file_columns": [
+    "path",
+    "change",
+    "mode_before",
+    "blob_before",
+    "mode_after",
+    "blob_after"
+  ]
+}

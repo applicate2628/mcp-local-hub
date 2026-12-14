@@ -1,0 +1,23 @@
+{
+  "check": "GitHub git/commits and git/trees, on 2026-12-14 UTC",
+  "scope": "Reviewed paths before applying 01 and 02 in order, and before applying 03 independently. Checked absence for additions and exact Git mode and blob ID for existing path preimages.",
+  "resolved_trees": 15,
+  "bases": [
+    {
+      "commit": "f78059f582ea0bef8f2b1cd2adc89c18ff0cac82",
+      "tree": "9ec7ebca8882e7d16cc8698f45db0278eab17cf3",
+      "verified_paths": 142,
+      "present_matching": 116,
+      "absent_matching": 26,
+      "mismatches": 0
+    },
+    {
+      "commit": "e7aa06f2daa4b2c21872f96903c3a2cb50535070",
+      "tree": "0e0d59fee422ff0cceaec1f9e9a8d2c08aa32f12",
+      "verified_paths": 7,
+      "present_matching": 7,
+      "absent_matching": 0,
+      "mismatches": 0
+    }
+  ]
+}

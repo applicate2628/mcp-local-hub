@@ -1,0 +1,40 @@
+{
+  "git": "git version 2.56.1",
+  "method": "Fresh isolated index populated with exact historical source preimages from git cat-file, hash verified, with git apply --check --cached and git apply --cached. Verified every resulting mode and blob ID, and all removals, against the manifest after each patch. Before applying each independent C overlay, loaded the exact de5645f5 preimages from the local commit. This result does not establish that the base commit has been published. No code executed.",
+  "preimages": 4,
+  "results": [
+    {
+      "patch": "root-probe.patch",
+      "sha256": "61e1dc41286c8827899e19992c9149bc181400810142460041d4c62ee74f04db",
+      "status": "PASS",
+      "byte_count": 10741,
+      "added": 2,
+      "modified": 2,
+      "deleted": 0,
+      "changed_paths": 4,
+      "selected_paths_after": 4
+    },
+    {
+      "patch": "root-probe-v4.patch",
+      "sha256": "f5c3a687b0cad7eaa5c4dd76d5428f32f32d10eafce71834f997a016771d14f9",
+      "status": "PASS",
+      "byte_count": 13726,
+      "added": 2,
+      "modified": 2,
+      "deleted": 0,
+      "changed_paths": 4,
+      "selected_paths_after": 4
+    },
+    {
+      "patch": "stdio.patch",
+      "sha256": "19b7599477300cd976c2eab664b8e0116b53c35546005c5d4a3b9bdc4e530824",
+      "status": "PASS",
+      "byte_count": 61684,
+      "added": 8,
+      "modified": 4,
+      "deleted": 0,
+      "changed_paths": 12,
+      "selected_paths_after": 12
+    }
+  ]
+}

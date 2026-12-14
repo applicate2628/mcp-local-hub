@@ -1,0 +1,50 @@
+diff --git a/internal/api/serena_owned_tree_windows.go b/internal/api/serena_owned_tree_windows.go
+index 94c73d0b6be17118df89ed137e92653e4f0bdea8..1b8f0849c86bc25904dbe3671d2137dd77b4818f 100644
+--- a/internal/api/serena_owned_tree_windows.go
++++ b/internal/api/serena_owned_tree_windows.go
+@@ -291,9 +291,10 @@ func (w *windowsSerenaOwnedTree) observeStreams(ctx context.Context, handle wind
+ 	}
+ }
+ 
+-func serenaTreeContentHash(ctx context.Context, handle windows.Handle, before SerenaTreeObject) (string, error) {
++const serenaTreeHashBufferSize = 64 << 10
++
++func serenaTreeContentHash(ctx context.Context, handle windows.Handle, before SerenaTreeObject, buffer []byte) (string, error) {
+ 	hash := sha256.New()
+-	buffer := make([]byte, 64<<10)
+ 	var read int64
+ 	for {
+ 		if err := ctx.Err(); err != nil {
+@@ -332,6 +333,7 @@ func (w *windowsSerenaOwnedTree) inventory(ctx context.Context) (v SerenaTreeInv
+ 	if err != nil {
+ 		return v, err
+ 	}
++	var contentBuffer []byte
+ 	var bytes, pathBytes int64
+ 	streamCount := len(v.RootIdentity.Streams)
+ 	rootRaw, encodeErr := json.Marshal(v)
+@@ -365,7 +367,10 @@ func (w *windowsSerenaOwnedTree) inventory(ctx context.Context) (v SerenaTreeInv
+ 				if len(object.Streams) != 1 || object.Streams[0].Bytes != object.Bytes {
+ 					readErr = errors.New("SERENA_TREE_STREAM_SIZE_DRIFT")
+ 				} else {
+-					object.ContentSHA256, readErr = serenaTreeContentHash(ctx, h.handle, object)
++					if contentBuffer == nil {
++						contentBuffer = make([]byte, serenaTreeHashBufferSize)
++					}
++					object.ContentSHA256, readErr = serenaTreeContentHash(ctx, h.handle, object, contentBuffer)
+ 				}
+ 			}
+ 			if readErr == nil {
+diff --git a/internal/api/supervisor_intent_absence_observed_windows.go b/internal/api/supervisor_intent_absence_observed_windows.go
+index 6d5df6a294a284a9bf2075b4a34671101c065037..0f141b8453bc3ea4c0a13c1504554cb372f401e8 100644
+--- a/internal/api/supervisor_intent_absence_observed_windows.go
++++ b/internal/api/supervisor_intent_absence_observed_windows.go
+@@ -49,7 +49,7 @@ func restoreSupervisorIntentAbsencePlatform(ctx context.Context, o *SupervisorIn
+ 	if err = verifyWindowsDACLFromHandleMaskedObserved(handle, windowsDACLSignificantBits, b, "intent-restoration-policy"); err != nil {
+ 		return err
+ 	}
+-	hash, err := serenaTreeContentHash(ctx, handle, object)
++	hash, err := serenaTreeContentHash(ctx, handle, object, make([]byte, serenaTreeHashBufferSize))
+ 	if err != nil || hash != o.object.sha256 {
+ 		return errors.Join(err, errors.New("intent restoration original bytes differ"))
+ 	}

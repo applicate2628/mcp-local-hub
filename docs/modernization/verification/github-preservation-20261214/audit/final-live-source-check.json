@@ -1,0 +1,26 @@
+{
+  "schema": "final-source-recheck-v1",
+  "observed_utc": "2026-12-14T16:18:07Z",
+  "observer": "independent source-preservation auditor",
+  "current_source_heads_and_trees_matched": 4,
+  "b_and_reader_clean": true,
+  "a_and_c_only_preexisting_untracked_syso": true,
+  "main_dirty_document_blobs_matched": 2,
+  "pub664_staged_blobs_matched": 8,
+  "pub664_modified_document_blobs_matched": 3,
+  "other_untracked_b_packages_rehashed_at_this_recheck": false,
+  "live_process_liveness_checked": false,
+  "live_streams_read": false,
+  "r6": {
+    "parent_record": "full-ac20f2-wave-v6-parent.json",
+    "sha256": "9214a7407d146e2fba73e87f004cf2858b4cca3648d29d940acfc893a1da9081",
+    "mtime_utc": "2026-12-14T14:24:50Z",
+    "state": "running",
+    "terminal_exit_received": false,
+    "physical_complete": false,
+    "parent_capture_files_closed": false,
+    "deadline_exceeded": false,
+    "separate_final_receipt_found": false
+  },
+  "interpretation": "The last stored R6 record remains unresolved. This is not evidence of process liveness or successful acceptance."
+}

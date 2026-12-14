@@ -1,0 +1,369 @@
+diff --git a/experiments/rust-process-owner/ffi/Cargo.toml b/experiments/rust-process-owner/ffi/Cargo.toml
+index cb452856cec0251dcb08f77940cfe841b7bc4159..0e037a9cdb6ec738a3f8f08e01cd43596cb59d4b 100644
+--- a/experiments/rust-process-owner/ffi/Cargo.toml
++++ b/experiments/rust-process-owner/ffi/Cargo.toml
+@@ -7,6 +7,9 @@ publish = false
+ [lib]
+ crate-type = ["cdylib", "rlib"]
+ 
++[features]
++comparison-root-wait = []
++
+ [dependencies]
+ mcphub-process-owner-spike = { path = ".." }
+ 
+diff --git a/experiments/rust-process-owner/ffi/go/comparison_root_windows.go b/experiments/rust-process-owner/ffi/go/comparison_root_windows.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..5ce18af393e2772e4b02fd0f859d8daf96b57a34
+--- /dev/null
++++ b/experiments/rust-process-owner/ffi/go/comparison_root_windows.go
+@@ -0,0 +1,85 @@
++//go:build windows && amd64 && cgo && c631_compare
++
++package caller
++
++/*
++#include <windows.h>
++#include <string.h>
++#include "../include/owner_v1.h"
++
++typedef uint32_t (*comparison_root_fn)(mh_owner *, mh_out *, uint32_t);
++
++static int bridge_comparison_root(HMODULE module, mh_owner *owner, mh_out *out,
++    uint32_t *status, uint32_t *lookup_error) {
++    FARPROC symbol = GetProcAddress(module, "mh_compare_root1");
++    if (symbol == NULL) {
++        *lookup_error = GetLastError();
++        return 0;
++    }
++    comparison_root_fn probe;
++    _Static_assert(sizeof(probe) == sizeof(symbol), "function pointer size");
++    memcpy(&probe, &symbol, sizeof(probe));
++    *status = probe(owner, out, sizeof(*out));
++    return 1;
++}
++
++typedef uint32_t (*comparison_retained_fn)(mh_owner *, uint32_t, uint64_t, mh_out *, uint32_t);
++
++static int bridge_comparison_retained(HMODULE module, mh_owner *owner, uint32_t pid,
++    uint64_t birth, mh_out *out, uint32_t *status, uint32_t *lookup_error) {
++    FARPROC symbol = GetProcAddress(module, "mh_compare_retained_root1");
++    if (symbol == NULL) {
++        *lookup_error = GetLastError();
++        return 0;
++    }
++    comparison_retained_fn check;
++    _Static_assert(sizeof(check) == sizeof(symbol), "function pointer size");
++    memcpy(&check, &symbol, sizeof(check));
++    *status = check(owner, pid, birth, out, sizeof(*out));
++    return 1;
++}
++*/
++import "C"
++
++import (
++	"errors"
++	"fmt"
++	"syscall"
++)
++
++// checkComparisonRetainedRoot verifies a fresh PID, creation time and signaled wait
++// on the still-owned original after a successful root probe.
++func (o *Owner) checkComparisonRetainedRoot(pid uint32, birth uint64) (Outcome, error) {
++	o.mu.Lock()
++	defer o.mu.Unlock()
++	if o.raw == nil {
++		return Outcome{}, errors.New("owner released")
++	}
++	var out C.mh_out
++	var status, lookupError C.uint32_t
++	if C.bridge_comparison_retained(o.lib.raw.module, o.raw, C.uint32_t(pid), C.uint64_t(birth), &out, &status, &lookupError) == 0 {
++		return Outcome{}, fmt.Errorf("resolve mh_compare_retained_root1 (code=%d): %w", uint32(lookupError), syscall.Errno(lookupError))
++	}
++	return result(status, out)
++}
++
++// ProbeComparisonRoot performs one zero-time wait on this owner's original process.
++// A successful call returns its PID, and flag 1 together with the raw exit code
++// when the root has exited. The caller still owns settlement and release.
++func (o *Owner) ProbeComparisonRoot() (Outcome, error) {
++	o.mu.Lock()
++	defer o.mu.Unlock()
++	if o.raw == nil {
++		return Outcome{}, errors.New("owner released")
++	}
++	var out C.mh_out
++	var status, lookupError C.uint32_t
++	if C.bridge_comparison_root(o.lib.raw.module, o.raw, &out, &status, &lookupError) == 0 {
++		return Outcome{}, fmt.Errorf("resolve mh_compare_root1 (code=%d): %w", uint32(lookupError), syscall.Errno(lookupError))
++	}
++	observed, err := result(status, out)
++	if err == nil && (observed.PID == 0 || observed.State != 0 || observed.Flags&2 != 0) {
++		return Outcome{}, fmt.Errorf("%w: root probe reported an invalid identity or settlement", ErrInvalidOutcome)
++	}
++	return observed, err
++}
+diff --git a/experiments/rust-process-owner/ffi/go/comparison_root_windows_test.go b/experiments/rust-process-owner/ffi/go/comparison_root_windows_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..154462099fc7068c1295e6c0eb07ae807fba2360
+--- /dev/null
++++ b/experiments/rust-process-owner/ffi/go/comparison_root_windows_test.go
+@@ -0,0 +1,190 @@
++//go:build windows && amd64 && cgo && c631_compare
++
++package caller
++
++import (
++	"bufio"
++	"crypto/sha256"
++	"encoding/json"
++	"errors"
++	"fmt"
++	"io"
++	"os"
++	"path/filepath"
++	"strings"
++	"testing"
++	"time"
++	"unicode/utf16"
++)
++
++func TestComparisonRootProbePreservesFinalReplyOwner(t *testing.T) {
++	helper := os.Getenv("MCPHUB_RUST_ADOPTION_HELPER")
++	wantSHA := os.Getenv("MCPHUB_RUST_ADOPTION_HELPER_SHA256")
++	if !filepath.IsAbs(helper) || len(wantSHA) != sha256.Size*2 {
++		t.Fatal("the pinned final-reply helper requires an absolute path and SHA-256")
++	}
++	image, err := os.Open(helper)
++	if err != nil {
++		t.Fatal(err)
++	}
++	sum := sha256.New()
++	_, err = io.Copy(sum, image)
++	if err := errors.Join(err, image.Close()); err != nil {
++		t.Fatal(err)
++	}
++	if !strings.EqualFold(fmt.Sprintf("%x", sum.Sum(nil)), wantSHA) {
++		t.Fatal("final-reply helper SHA-256 differs from the admitted image")
++	}
++
++	lib, err := Open(os.Getenv("MCPHUB_RX02_FFI_DLL"))
++	closeLibrary := ownLibrary(t, lib)
++	if err != nil {
++		t.Fatal(err)
++	}
++	dir := t.TempDir()
++	input, send := goPipe(t)
++	receive, output := goPipe(t)
++	diagnostics, stderr := goPipe(t)
++	firstReply := make(chan string, 1)
++	stdoutDrain := beginOwnedIO(t, receive, func() ioOutcome {
++		return drainComparisonReply(receive, firstReply)
++	})
++	stderrDrain := beginOwnedIO(t, diagnostics, func() ioOutcome {
++		n, err := io.Copy(io.Discard, diagnostics)
++		return ioOutcome{n, err}
++	})
++	env := []EnvironmentEntry{
++		{Name: "MCPHUB_STDIO_ORIGINAL_HELPER_MODE", Value: "final"},
++		{Name: "MCPHUB_STDIO_ORIGINAL_HELPER_ROOT", Value: dir},
++	}
++	owner, initial, err := lib.NewWithStdio(helper, dir, []string{"-test.run=^TestStdioOriginalHelper$"},
++		env, Stdio{Stdin: input, Stdout: output, Stderr: stderr})
++	if owner != nil {
++		own(t, owner)
++	}
++	if err := errors.Join(err, input.Close(), output.Close(), stderr.Close()); err != nil {
++		t.Fatal(err)
++	}
++	if owner == nil || initial.PID == 0 {
++		t.Fatal("creation returned no original owner or PID")
++	}
++	var birth uint64
++	_, err = owner.AdmitIdentity(func(v IdentityObservation) error {
++		path := filepath.Clean(string(utf16.Decode(v.ImagePathUTF16)))
++		if v.PID != initial.PID || v.CreationTime100ns == 0 || v.WaitState != IdentityNotSignaled ||
++			v.OriginalJobMembership != JobMember || !strings.EqualFold(path, filepath.Clean(helper)) {
++			return errors.New("admission did not identify the suspended helper in its original Job")
++		}
++		birth = v.CreationTime100ns
++		return nil
++	})
++	if err != nil {
++		t.Fatal(err)
++	}
++	ready := filepath.Join(dir, "root-ready")
++	for deadline := time.Now().Add(5 * time.Second); ; {
++		if _, err := os.Stat(ready); err == nil {
++			break
++		} else if !errors.Is(err, os.ErrNotExist) {
++			t.Fatal(err)
++		}
++		if time.Now().After(deadline) {
++			t.Fatal("final-reply helper did not reach its root-ready barrier")
++		}
++		time.Sleep(5 * time.Millisecond)
++	}
++	live := Outcome{PID: initial.PID}
++	if got, err := owner.ProbeComparisonRoot(); err != nil || got != live {
++		t.Fatalf("root probe before request = %+v, %v, want live original", got, err)
++	}
++
++	const request = `{"jsonrpc":"2.0","id":1,"method":"test"}` + "\n"
++	if n, err := io.WriteString(send, request); err != nil || n != len(request) {
++		t.Fatalf("write request = %d bytes, %v", n, err)
++	}
++	select {
++	case line, ok := <-firstReply:
++		if !ok {
++			t.Fatalf("helper produced no reply: %+v", stdoutDrain.await(t))
++		}
++		var reply struct {
++			JSONRPC string
++			ID      int
++			Result  struct{ Value string }
++			Error   json.RawMessage
++		}
++		if err := json.Unmarshal([]byte(line), &reply); err != nil || reply.JSONRPC != "2.0" ||
++			reply.ID != 1 || reply.Result.Value != "received" || reply.Error != nil {
++			t.Fatalf("invalid final reply: %q, %v", line, err)
++		}
++	case <-time.After(5 * time.Second):
++		t.Fatal("final reply did not arrive")
++	}
++
++	// Keep stdin open. An echo helper that exits only on EOF must fail here.
++	exited := Outcome{PID: initial.PID, Flags: 1, RootExit: 0}
++	var observed Outcome
++	for deadline := time.Now().Add(5 * time.Second); ; {
++		observed, err = owner.ProbeComparisonRoot()
++		if err != nil {
++			t.Fatal(err)
++		}
++		if observed == exited {
++			break
++		}
++		if observed != live || time.Now().After(deadline) {
++			t.Fatalf("root probe after final reply = %+v, want known exit zero on the original", observed)
++		}
++		time.Sleep(5 * time.Millisecond)
++	}
++	// A full identity query also asks for the image and token. Verify the three
++	// post-exit facts directly on the same retained process instead.
++	_, mismatch := owner.checkComparisonRetainedRoot(initial.PID, birth+1)
++	requireStatus(t, mismatch, invalidState)
++	if errors.Is(mismatch, ErrInvalidOutcome) {
++		t.Fatalf("mismatched birth returned an invalid native outcome: %v", mismatch)
++	}
++	after, err := owner.checkComparisonRetainedRoot(initial.PID, birth)
++	if err != nil || after != observed {
++		t.Fatalf("fresh PID, creation time and signaled wait on the retained original: %+v, %v", after, err)
++	}
++	earlyRelease := owner.Release()
++	requireStatus(t, earlyRelease, notSettled)
++	if errors.Is(earlyRelease, ErrInvalidOutcome) {
++		t.Fatalf("early release returned an invalid native outcome: %v", earlyRelease)
++	}
++	settled := finishWithin(t, owner, 0)
++	if settled.PID != initial.PID || settled.Active != 0 {
++		t.Fatalf("settlement differs from the original: %+v", settled)
++	}
++	if err := owner.Release(); err != nil {
++		t.Fatal(err)
++	}
++	if err := closeLibrary(); err != nil {
++		t.Fatal(err)
++	}
++	stdoutResult, stderrResult := stdoutDrain.await(t), stderrDrain.await(t)
++	if err := errors.Join(stdoutResult.err, stderrResult.err, send.Close(), receive.Close(), diagnostics.Close()); err != nil {
++		t.Fatal(err)
++	}
++	t.Logf("final reply received, original PID=%d birth=%d, probe flags=%d exit=%d state=%d, finish state=%d, stdout lines=%d stderr bytes=%d",
++		after.PID, birth, observed.Flags, observed.RootExit, observed.State, settled.State, stdoutResult.n, stderrResult.n)
++}
++
++// The Go test executable may print PASS after the helper returns. Drain to EOF
++// and reject any second reply, including one following that harness trailer.
++func drainComparisonReply(file *os.File, first chan<- string) ioOutcome {
++	defer close(first)
++	scanner := bufio.NewScanner(file)
++	var lines int64
++	var unexpected error
++	for scanner.Scan() {
++		lines++
++		if lines == 1 {
++			first <- scanner.Text()
++		} else if lines != 2 || scanner.Text() != "PASS" {
++			unexpected = errors.New("unexpected additional stdout from the final-reply helper")
++		}
++	}
++	return ioOutcome{lines, errors.Join(unexpected, scanner.Err())}
++}
+diff --git a/experiments/rust-process-owner/ffi/src/lib.rs b/experiments/rust-process-owner/ffi/src/lib.rs
+index 18f506a290491731695c6db297efe9eb7046d4ba..d67d2f9015e647234ff66bf5eb065cbe06d95503 100644
+--- a/experiments/rust-process-owner/ffi/src/lib.rs
++++ b/experiments/rust-process-owner/ffi/src/lib.rs
+@@ -571,6 +571,63 @@ pub unsafe extern "C" fn mh_stop1(
+         })
+     }
+ }
++/// Verify the signaled identity using the still-borrowable original process handle.
++/// # Safety
++/// Same exclusive owner and disjoint output requirements as `mh_compare_root1`.
++#[cfg(feature = "comparison-root-wait")]
++#[no_mangle]
++pub unsafe extern "C" fn mh_compare_retained_root1(
++    raw: *mut Owner,
++    pid: u32,
++    birth: u64,
++    out: *mut Outcome,
++    bytes: u32,
++) -> u32 {
++    // SAFETY: forward the caller's live owner and output to the shared validator.
++    unsafe {
++        call(raw, out, bytes, |owner, out| {
++            if pid == 0 || birth == 0 {
++                return ARGUMENT;
++            }
++            let retained = owner.inner.process_view().and_then(|view| {
++                let observed_pid = view.process_id()?;
++                let observed_birth = view.creation_time_100ns()?;
++                let observed_wait = view.wait_state()?;
++                Ok(observed_pid == pid
++                    && observed_birth == birth
++                    && observed_wait == mcphub_process_owner_spike::RootWait::Signaled)
++            });
++            match retained {
++                Ok(true) => OK,
++                Ok(false) => STATE,
++                Err(error) => failure(out, error),
++            }
++        })
++    }
++}
++
++/// Probe the retained root process once for the stdio consumer comparison.
++/// A known exit is cached by `wait_root` and returned in the ordinary outcome.
++/// The original Job, process, and thread remain available for later settlement.
++/// # Safety
++/// Same exclusive owner and disjoint output requirements as `mh_finish1`.
++#[cfg(feature = "comparison-root-wait")]
++#[no_mangle]
++pub unsafe extern "C" fn mh_compare_root1(raw: *mut Owner, out: *mut Outcome, bytes: u32) -> u32 {
++    // SAFETY: forward the caller's live owner and output to the shared validator.
++    unsafe {
++        call(raw, out, bytes, |owner, out| {
++            if owner.terminal {
++                return STATE;
++            }
++            match owner.inner.wait_root(Duration::ZERO) {
++                Ok(_) => OK,
++                Err(error) => failure(out, error),
++            }
++        })
++    }
++}
++
+ /// Wait within finite budget. Pending and failures keep this owner live.
+ /// # Safety
+ /// Same live owner/output requirements as mh_admit1.

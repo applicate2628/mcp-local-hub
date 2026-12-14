@@ -1,0 +1,493 @@
+{
+  "patches": {
+    "scheduler-rollback.patch": {
+      "base": {
+        "commit": "026928c31977788444f6b3e3504324ae21106446",
+        "tree": "42069a9870ac9585e425711a84f950d92b353d87"
+      },
+      "target": {
+        "commit": "d9c1d1d90ce8902dbba2b77643eda29cd78a3e4b",
+        "tree": "ed4e6a5a965588b7e295c295e84ebac0b572cd8c"
+      },
+      "historical_checkout": null,
+      "changes": [
+        [
+          "internal/api/install_task_recovery.go",
+          "M",
+          "100644",
+          "68455083e0e9bed1d1c186a2d1589ea8109584b3",
+          "100644",
+          "a82e9ac1289dd4557baaaf4a3043360ed436c7af"
+        ],
+        [
+          "internal/api/install_task_rollback.go",
+          "M",
+          "100644",
+          "f950108ceed8a4b4d1f6f7887d357a95b4f9553d",
+          "100644",
+          "fbe83949b51024a6774f8a5f50e4ccd9f663490c"
+        ],
+        [
+          "internal/api/scheduler_mgmt.go",
+          "M",
+          "100644",
+          "72b0e41fd8a86f022c398ace7033bdc8c652369a",
+          "100644",
+          "40ab94da75b150c30af319857772ffab9aa66884"
+        ],
+        [
+          "internal/api/scheduler_upgrade_recovery_test.go",
+          "M",
+          "100644",
+          "960af4081bba1a58789595a5c8c1c0b25d15d1a2",
+          "100644",
+          "9a38d1083670f3c913c3f226b5c82e17520d191b"
+        ],
+        [
+          "internal/api/scheduler_upgrade_snapshot_test.go",
+          "M",
+          "100644",
+          "777d031b936da7f451fee918f9a3cccda4fc667b",
+          "100644",
+          "11ed8ba06ecace3d4a36b786af7820e3369da916"
+        ]
+      ],
+      "paths": 5,
+      "bytes": 12259,
+      "sha256": "e65800b5a34cfdd27024dc472712b57d299a3d5e954cc1a21ab1ad5b6b36b2a4"
+    },
+    "cargo-process-owner.patch": {
+      "base": {
+        "commit": "a2dd0ee8ced2ab06a7940ad544cd48d8aa231e39",
+        "tree": "47858e3a8938c51cd65ed8d752fd9b986fd95ad8"
+      },
+      "target": {
+        "commit": "9234587b9cefaa20856d3864be7091cee10e4449",
+        "tree": "1bf62826135fa470144a4ff4b3632ef11666fcd3"
+      },
+      "historical_checkout": null,
+      "changes": [
+        [
+          "experiments/rust-process-owner/Cargo.toml",
+          "M",
+          "100644",
+          "2362accc25e3221ecd16aa2d882b491fb6008d66",
+          "100644",
+          "b54188eee41f18619c8d6736616f94174007d68c"
+        ]
+      ],
+      "paths": 1,
+      "bytes": 980,
+      "sha256": "258f6f69e7db87e170e7c5cb6b20305459937da47d158daca0a0a7372c433770"
+    },
+    "cargo-anchored-read.patch": {
+      "base": {
+        "commit": "f8a40d56c22f2b864e19583b926a000e557d2c46",
+        "tree": "d4d86b28d59ce86c9011e5cbf4961959a1526771"
+      },
+      "target": {
+        "commit": "df5da14b8a24f7e976a857d93f082e9d83894857",
+        "tree": "a08cbc1365d9e22856ef2de33eb3c71ae3e0fb40"
+      },
+      "historical_checkout": null,
+      "changes": [
+        [
+          "experiments/rust-anchored-read/Cargo.toml",
+          "M",
+          "100644",
+          "b27bbbf5234e90ad7ce4d41e45cac5d26df3b139",
+          "100644",
+          "0b13ec2e84e68d3219e124b43f01083f58657b84"
+        ]
+      ],
+      "paths": 1,
+      "bytes": 942,
+      "sha256": "72b7c936a49802baec1a54341b55991b33ea1ff5d45a67597b1a33892e59e38e"
+    },
+    "serena-buffer.patch": {
+      "base": {
+        "commit": "b7b5c73d4f5e33423edb1f388d0563f1e86e7aa5",
+        "tree": "78e8efa013569ecf6acb5b13e1406b5b2292851a"
+      },
+      "target": null,
+      "historical_checkout": {
+        "commit": "b7b5c73d4f5e33423edb1f388d0563f1e86e7aa5",
+        "tree": "78e8efa013569ecf6acb5b13e1406b5b2292851a"
+      },
+      "changes": [
+        [
+          "internal/api/serena_owned_tree_windows.go",
+          "M",
+          "100644",
+          "94c73d0b6be17118df89ed137e92653e4f0bdea8",
+          "100644",
+          "1b8f0849c86bc25904dbe3671d2137dd77b4818f"
+        ],
+        [
+          "internal/api/supervisor_intent_absence_observed_windows.go",
+          "M",
+          "100644",
+          "6d5df6a294a284a9bf2075b4a34671101c065037",
+          "100644",
+          "0f141b8453bc3ea4c0a13c1504554cb372f401e8"
+        ]
+      ],
+      "paths": 2,
+      "bytes": 2564,
+      "sha256": "92e2c9e9db2af0e7cf95bc2f8884fa53a0c817ad1acffa802979d0d781da758e"
+    },
+    "gui-fixture.patch": {
+      "base": {
+        "commit": "8984e3ec165c49345a35ff87ea9c3dc5e921142b",
+        "tree": "3821329d661c309ab03985b9a3c35cd3c6be0a2b"
+      },
+      "target": null,
+      "historical_checkout": {
+        "commit": "8984e3ec165c49345a35ff87ea9c3dc5e921142b",
+        "tree": "3821329d661c309ab03985b9a3c35cd3c6be0a2b"
+      },
+      "changes": [
+        [
+          "internal/cli/supervisor_launch_successor_runtime_windows_test.go",
+          "M",
+          "100644",
+          "95c90462993736ee27817eec0a5e6ce08cb83811",
+          "100644",
+          "0ce6f9415dff45d5045a2d8f680b29eb83972779"
+        ],
+        [
+          "internal/cli/upgrade_gui_qualified_current_windows_test.go",
+          "A",
+          "000000",
+          "0000000000000000000000000000000000000000",
+          "100644",
+          "f429df4eecdd9d8ddea432fd6d8cc2de94210819"
+        ],
+        [
+          "internal/cli/upgrade_gui_qualified_fixture_windows_test.go",
+          "M",
+          "100644",
+          "0889efcf34ce55cf44723e97350f3843b0018c5a",
+          "100644",
+          "43a388b2bae76d9005c839bc899eb5132327af04"
+        ]
+      ],
+      "paths": 3,
+      "bytes": 23505,
+      "sha256": "05b8b0ddbe742b7d7ced12a4adfb60b6482308cce9f4f47f6e4f295ca6d6adf4"
+    },
+    "publish-floor.patch": {
+      "base": {
+        "commit": "df08a752630b38e1b7bb5722b869421b1d9808ca",
+        "tree": "47ac92645142e76210c397ba01d5c98aa2897da9"
+      },
+      "target": null,
+      "historical_checkout": {
+        "commit": "df08a752630b38e1b7bb5722b869421b1d9808ca",
+        "tree": "47ac92645142e76210c397ba01d5c98aa2897da9"
+      },
+      "changes": [
+        [
+          ".github/workflows/npm-publish.yml",
+          "M",
+          "100644",
+          "8ed260ad5036af6cdea455fb042580fdf7555e7a",
+          "100644",
+          "300dc8ff3841e8c2c2442e3abd227a3f5ec04a60"
+        ]
+      ],
+      "paths": 1,
+      "bytes": 2043,
+      "sha256": "22e0e008e41572a1197b3210a91d2f0c49978db8af37dbb97b0abfe8c75f8643"
+    },
+    "weekly-refresh.patch": {
+      "base": {
+        "commit": "4cca55666e75b383df8128e2dce593af97a84012",
+        "tree": "e3cd82fbd224c8129f45721e16fe5084e7929373"
+      },
+      "target": null,
+      "historical_checkout": {
+        "commit": "0595bd9ad816b161f3f5745da0cfde12c085449a",
+        "tree": "ee413a8efd724235aca20b0d2e9ad4e6a1be67ba"
+      },
+      "changes": [
+        [
+          "internal/api/weekly_refresh_entry.go",
+          "M",
+          "100644",
+          "c4875187af30a0b790b866b4ff194c15c65c10e4",
+          "100644",
+          "df7ce52f377d0f171675f4888bbd9b8374a26d73"
+        ],
+        [
+          "internal/api/weekly_refresh_entry_windows_test.go",
+          "M",
+          "100644",
+          "d81735c652a3a16c7f99ac26511954b7cffea0a7",
+          "100644",
+          "1de7d1504bbe75703be23450b4ad9e944dadd97c"
+        ],
+        [
+          "internal/cli/root.go",
+          "M",
+          "100644",
+          "6c32b6a1acb6deaf7e57b3cc9df6d8dedcefb75f",
+          "100644",
+          "4da6099fe6a02b586258a57f9c065373e2a755e6"
+        ],
+        [
+          "internal/gui/server.go",
+          "M",
+          "100644",
+          "f5f85bca78b378e07e4cffc441f1aa2383ceafb0",
+          "100644",
+          "a16626d471e02e0b82bc693b4bf0b747bbc9931b"
+        ]
+      ],
+      "paths": 4,
+      "bytes": 8171,
+      "sha256": "83e40819e3aed3af10fa4e6623533a658bc1f8a70781294a2a57595668058a60",
+      "unchanged_from_public_paths": [
+        [
+          "internal/api/register.go",
+          "100644",
+          "9c166d3b2d580168e4353c9b223e39e50db11f14"
+        ],
+        [
+          "internal/api/scheduler_mgmt.go",
+          "100644",
+          "97079c9655129ac4aa14f573cf7a30ddceaebf52"
+        ],
+        [
+          "internal/api/scheduler_swap.go",
+          "100644",
+          "7cf752b8e3bc97fef165f82c5d5466c23f99fab0"
+        ],
+        [
+          "internal/api/weekly_refresh.go",
+          "100644",
+          "c2dbafe95ab92a3ef9d59452a6e0a3be8967fd16"
+        ],
+        [
+          "internal/cli/gui.go",
+          "100644",
+          "fa54c99617a5653f036f422efd653abb758b9256"
+        ],
+        [
+          "internal/cli/gui_self_restart_handoff_test.go",
+          "100644",
+          "c0cf440e8a2f6fa9d6ab159ac1475a4deb1fc2cb"
+        ],
+        [
+          "internal/cli/register.go",
+          "100644",
+          "cf9763848e8bbc2bc00bdf213f130376780d6ba1"
+        ],
+        [
+          "internal/cli/scheduler_cmd.go",
+          "100644",
+          "ba47f79a8636f1718d38b55006d8b20cfd02b9a9"
+        ],
+        [
+          "internal/gui/assets/app.js",
+          "100644",
+          "85030aba8330acef68a6f7399b85aafd6ad9f018"
+        ],
+        [
+          "internal/gui/daemons.go",
+          "100644",
+          "64d4a7a8212b445c9c9d769457a6712a9911a772"
+        ],
+        [
+          "internal/gui/frontend/src/components/settings/SectionDaemons.test.tsx",
+          "100644",
+          "7e44a5548087816ccc7f4771a53e10ac618ae803"
+        ],
+        [
+          "internal/gui/frontend/src/components/settings/SectionDaemons.tsx",
+          "100644",
+          "ef920689198bc721d932b65d15260445e8c69126"
+        ],
+        [
+          "internal/gui/frontend/src/lib/api-daemons.ts",
+          "100644",
+          "8996fad1d09b23e162acba34e051566c06c80606"
+        ],
+        [
+          "internal/gui/projects_toggle.go",
+          "100644",
+          "2aee9706dd047cc7430196245839acdaee79748b"
+        ],
+        [
+          "internal/gui/weekly_schedule_applied_result_test.go",
+          "100644",
+          "2568eda287865d993680d3efdff27a816091b806"
+        ],
+        [
+          "internal/api/weekly_refresh_entry_nonwindows.go",
+          "100644",
+          "c88ebbf27e2db6ddce1cbdd4c8d1ad82f4b17d60"
+        ],
+        [
+          "internal/api/weekly_refresh_entry_windows.go",
+          "100644",
+          "0d4418e33f9db38b5b54998034891d6e168c0e21"
+        ],
+        [
+          "internal/cli/weekly_refresh_binding_test.go",
+          "100644",
+          "c2275d54ad22d4d5b75b53b90bb1c6237923ef94"
+        ]
+      ],
+      "unchanged_columns": [
+        "path",
+        "mode",
+        "blob"
+      ]
+    },
+    "release-version.patch": {
+      "base": {
+        "commit": "d4b20539420e2e5f6abb839819a4a797482a257a",
+        "tree": "128cad1f7807ffd2d08cacacc5777557fd5e283b"
+      },
+      "target": null,
+      "historical_checkout": {
+        "commit": "426079657ef18d63cc0a816dc2b6377f9e3baad0",
+        "tree": "c25fd3f7e61c10bdd1681b5a5aa1d0953eec5a5b"
+      },
+      "changes": [
+        [
+          "build.ps1",
+          "M",
+          "100644",
+          "44ca6c643a459d03b133902eae66866c02e846ec",
+          "100644",
+          "ad818b37e6591158378e36a12ced8b78788333bd"
+        ],
+        [
+          "build.sh",
+          "M",
+          "100644",
+          "9db4b76f91ace6ca67d11f09bc21ea26795520e5",
+          "100644",
+          "de715528d0ea12e08bda66df9d82d24c003e1c97"
+        ],
+        [
+          "cmd/mcphub/versioninfo.json",
+          "M",
+          "100644",
+          "1a3b2047c2a110547a0159976bfbca48780c75f2",
+          "100644",
+          "98edec734362aae65c39dd0bac29981e204d59e2"
+        ],
+        [
+          "npm/package.json",
+          "M",
+          "100644",
+          "7f436eb6c9bae6eefd548fc42a4757795662bf19",
+          "100644",
+          "cb6e3800b87e7bb78dcdd0f2fee4bbdab4507f03"
+        ],
+        [
+          "npm/packages/win32-x64/package.json",
+          "M",
+          "100644",
+          "6472de0d3bf97d49e2bcc31990355d0362343400",
+          "100644",
+          "0ea326b39237df29a70fdc2a75118450a4bb3517"
+        ]
+      ],
+      "paths": 5,
+      "bytes": 3977,
+      "sha256": "44d3061bb94e90549c70a7ef27d998528b7263dc6f3e64f368bc919caa6b3b75"
+    },
+    "release-scheduler.patch": {
+      "base": {
+        "commit": "d4b20539420e2e5f6abb839819a4a797482a257a",
+        "tree": "128cad1f7807ffd2d08cacacc5777557fd5e283b"
+      },
+      "target": {
+        "commit": "426079657ef18d63cc0a816dc2b6377f9e3baad0",
+        "tree": "c25fd3f7e61c10bdd1681b5a5aa1d0953eec5a5b"
+      },
+      "historical_checkout": null,
+      "paths": 7,
+      "changes": [
+        [
+          "internal/api/liveness_task.go",
+          "M",
+          "100644",
+          "efa4a5a3683a3c484e218f8bb0be8a874995763b",
+          "100644",
+          "85d15ffdbc2e15397bc829781adbf7903cfb7c88"
+        ],
+        [
+          "internal/api/liveness_task_incumbent_owner_test.go",
+          "A",
+          "000000",
+          "0000000000000000000000000000000000000000",
+          "100644",
+          "f65a829d6f39fd054320c40e4347f87e4e1a4a5c"
+        ],
+        [
+          "internal/api/liveness_task_incumbent_windows.go",
+          "A",
+          "000000",
+          "0000000000000000000000000000000000000000",
+          "100644",
+          "42cf19efc1f6750555fcb4b5784f5e83d043b84f"
+        ],
+        [
+          "internal/api/pr660_logon_trigger_test.go",
+          "A",
+          "000000",
+          "0000000000000000000000000000000000000000",
+          "100644",
+          "5f3e5127518660522fa49fa7a0cb04814abd8445"
+        ],
+        [
+          "internal/cli/setup.go",
+          "M",
+          "100644",
+          "9b4dff7eea12abaa1775bba788797fafd69889c5",
+          "100644",
+          "ba5f7711778d1dd08900fa3163cfceb5b2998aef"
+        ],
+        [
+          "internal/cli/setup_other.go",
+          "M",
+          "100644",
+          "c0653799f94bb1533bc8edee4c3c0f3f2de36d85",
+          "100644",
+          "d7b2efaa4338b175bec204fe2f1ee788081cd066"
+        ],
+        [
+          "internal/cli/setup_windows.go",
+          "M",
+          "100644",
+          "0700aa8fc1dc225ebdc4753660f1e8ba5e1456b5",
+          "100644",
+          "02e50fc0a73dcb6a7412ea67d5bd497b3f08a6a1"
+        ]
+      ],
+      "bytes": 20615,
+      "sha256": "e6fefec4763930ad8f3746357d0896f8397f63e70d895efa32eadffab220cc97"
+    }
+  },
+  "file_columns": [
+    "path",
+    "change",
+    "mode_before",
+    "blob_before",
+    "mode_after",
+    "blob_after"
+  ],
+  "github_preimage_check": {
+    "date": "2026-12-14",
+    "commit_trees": 8,
+    "selected_paths": 29,
+    "exact_blob_and_mode": 25,
+    "expected_absent": 4,
+    "mismatches": 0
+  }
+}

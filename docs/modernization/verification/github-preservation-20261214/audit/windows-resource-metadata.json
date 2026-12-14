@@ -1,0 +1,599 @@
+{
+  "as_of_utc": "2026-12-14",
+  "source_path": "internal/cli/zz_qualified_cli_versioninfo_windows_amd64.syso",
+  "scope": "Decoded Windows AMD64 COFF resource metadata and path-relative comparison records only. Binary objects and executables are excluded.",
+  "method": [
+    "File and product versions and embedded build fields were read from the resource. Build identifiers and SHA-256 values are recorded as found.",
+    "tracked_build_references maps selected tracked paths to Git blob IDs at the observed checkout commit. They describe the source context without establishing the original command or exact input set.",
+    "Nearby product identities were checked against their own product executable and against resource commit, date and launcher digest. The date and launcher discrepancies preclude identifying any matching original bundle from these neighbors.",
+    "No byte-exact binary reconstruction or execution is claimed. Generate and qualify fresh outputs for a new build."
+  ],
+  "counts": {
+    "resource_copies": 14,
+    "distinct_resource_digests": 13,
+    "resource_commits_matching_checkout": 14,
+    "checkouts_with_adjacent_identities": 13,
+    "adjacent_identities": 14,
+    "adjacent_product_matches_own_identity": 14,
+    "identity_commit_matches_resource": 13,
+    "identity_build_date_matches_resource": 0,
+    "adjacent_launcher_matches_resource": 0
+  },
+  "records": [
+    {
+      "snapshot": "a1212f",
+      "checkout_commit": "c20f25beb188086b076d1bd7ed8adf59281650bb",
+      "syso_bytes": 4742,
+      "syso_sha256": "dd78b71f371c8573e8f47bca1eb07eb6945ef520bbcbfbf115c13634ea02dc96",
+      "coff_machine": "AMD64",
+      "coff_timestamp": 0,
+      "resource_bytes": 4600,
+      "file_version": "0.4.66.0",
+      "product_version": "0.4.66.0",
+      "source_sha256": "12b47f5f1de4e014e9aa8d09f10f56922592c1f295b408bd88ae3a04f0c999ed",
+      "runtime_sha256": "7f5561da5892891bcf622bd831a95500008b7fdca0cf1649982eb32f9e9170bb",
+      "build_commit": "c20f25beb188086b076d1bd7ed8adf59281650bb",
+      "build_date": "2026-12-14T13:27:29Z",
+      "role": "product",
+      "build_id": "2e4043e655284ed589e69561591abcdb",
+      "launcher_sha256": "011093781dbcc70280f40d28379f1b312b866b18b9707962ba4897931709b540",
+      "same_checkout_as_build": true,
+      "tracked_build_references": {
+        "build.ps1": "b0796d3a57abbd5fae7a7ae2e87d43afda61eff3",
+        "build.sh": "6ac29c0aa9964242f4bb6e30f1ab7f30a9a842b9",
+        "cmd/mcphub/versioninfo.json": "1a3b2047c2a110547a0159976bfbca48780c75f2",
+        "go.mod": "b9b488ddf9ed0f2ac78e8bdcab90f77a57f2b7d3"
+      },
+      "nearby_product_records": [
+        {
+          "bundle": "qualified-final-native-product/bundle",
+          "identity_sha256": "f9a7cc602aa55d78302e162b3aae525b2693b55ec1b158ddf30c84220e7acbff",
+          "commit_matches": true,
+          "date_matches": false,
+          "adjacent_executable_sha256": {
+            "mcphub.exe": "55b29ca2005184f27992dc96f7219a7d2eca49acb185f9b992e6ef67b3f25c11",
+            "mcphub-product/mcphub.exe": "41bc48545d52118818b527ff52899d49bf74ad8651f2e76a1add6337ddfd5305"
+          },
+          "identity_commit": "c20f25beb188086b076d1bd7ed8adf59281650bb",
+          "identity_build_date": "2026-12-14T13:49:28Z",
+          "product_hash_matches": true,
+          "launcher_hash_matches": false,
+          "product_sha256": "41bc48545d52118818b527ff52899d49bf74ad8651f2e76a1add6337ddfd5305"
+        }
+      ]
+    },
+    {
+      "snapshot": "c6s",
+      "checkout_commit": "8826a7fc650d0f8bc042588b472abbc9bd9a0e92",
+      "syso_bytes": 4558,
+      "syso_sha256": "944372f5f0f50da0b87ae87b065b318b131c1cf9beaf689ff38d929584dd0c2c",
+      "coff_machine": "AMD64",
+      "coff_timestamp": 0,
+      "resource_bytes": 4416,
+      "file_version": "0.4.66.0",
+      "product_version": "0.4.66.0",
+      "source_sha256": "e91288c1ab0bfcb438d2955e0cebd4b568e45e7fa707898440a4643c9a2df026",
+      "build_commit": "8826a7fc650d0f8bc042588b472abbc9bd9a0e92",
+      "build_date": "2026-12-11T15:55:36Z",
+      "role": "product",
+      "build_id": "3e2645bcbc74473882d9377efef24e5a",
+      "launcher_sha256": "4f1592b75a76bce0b050eade168c9b2567cc14d736f797984a0ff52c8e47545b",
+      "same_checkout_as_build": true,
+      "tracked_build_references": {
+        "build.ps1": "afef3c224e0c037bd54d5c93e2999c5401b30776",
+        "build.sh": "6ac29c0aa9964242f4bb6e30f1ab7f30a9a842b9",
+        "cmd/mcphub/versioninfo.json": "1a3b2047c2a110547a0159976bfbca48780c75f2",
+        "go.mod": "b9b488ddf9ed0f2ac78e8bdcab90f77a57f2b7d3"
+      },
+      "nearby_product_records": [
+        {
+          "bundle": "qualified-final-native-product/bundle",
+          "identity_sha256": "2b4a01cb03a20faea8dc489da280366b489b5ca27f456a38355bc56743bed6fd",
+          "commit_matches": false,
+          "date_matches": false,
+          "adjacent_executable_sha256": {
+            "mcphub.exe": "28c745eff9ee438f2b1b7428451f7dcd82ec439999b25488fb0a8c81d39ee7d4",
+            "mcphub-product/mcphub.exe": "6b302f4d462abc0c5b92c1bde1661c41554fdddb5562756270d971d0df22d011"
+          },
+          "identity_commit": "fd0d13dbfa87d9407cb5320f0015762006044528",
+          "identity_build_date": "2026-12-11T08:38:32Z",
+          "product_hash_matches": true,
+          "launcher_hash_matches": false,
+          "product_sha256": "6b302f4d462abc0c5b92c1bde1661c41554fdddb5562756270d971d0df22d011"
+        },
+        {
+          "bundle": "qualified-source-inputs-1211v5/qualified-final-native-product/bundle",
+          "identity_sha256": "08a124bc9ec9bac33742f067160741af4e95aab10b94fa96c1f5bdf196c0883d",
+          "commit_matches": true,
+          "date_matches": false,
+          "adjacent_executable_sha256": {
+            "mcphub.exe": "1125558bc6a5bf7c4fa1831a655eb1d782c9d1ba25236167c068d2c3b240b2b8",
+            "mcphub-product/mcphub.exe": "f1d2c2569ee3c53218b1a1caec16eb270b7b6f81cfd92c118d2dc903cd7884bf"
+          },
+          "identity_commit": "8826a7fc650d0f8bc042588b472abbc9bd9a0e92",
+          "identity_build_date": "2026-12-11T19:37:28Z",
+          "product_hash_matches": true,
+          "launcher_hash_matches": false,
+          "product_sha256": "f1d2c2569ee3c53218b1a1caec16eb270b7b6f81cfd92c118d2dc903cd7884bf"
+        }
+      ]
+    },
+    {
+      "snapshot": "a13full339b-20261213-v1/s4",
+      "checkout_commit": "d0d3b7452fd5cc82abbc904ef79d99f8149b3b08",
+      "syso_bytes": 4742,
+      "syso_sha256": "12a7366f526bb430ebc479f4763d390f75cff270e42488c0b07766243924dfb1",
+      "coff_machine": "AMD64",
+      "coff_timestamp": 0,
+      "resource_bytes": 4600,
+      "file_version": "0.4.66.0",
+      "product_version": "0.4.66.0",
+      "source_sha256": "72153c7c1516b3a12e3e792291e2654cbc76f833a050d3e37a0354e604af3a64",
+      "runtime_sha256": "7f5561da5892891bcf622bd831a95500008b7fdca0cf1649982eb32f9e9170bb",
+      "build_commit": "d0d3b7452fd5cc82abbc904ef79d99f8149b3b08",
+      "build_date": "2026-12-13T04:31:01Z",
+      "role": "product",
+      "build_id": "f0b89ce3e9ee4dc98127faec515d12d0",
+      "launcher_sha256": "7395b9c175391133de7acde3e737a701cd5c7fbd5e09f7f73aa1e13ba931aa65",
+      "same_checkout_as_build": true,
+      "tracked_build_references": {
+        "build.ps1": "b0796d3a57abbd5fae7a7ae2e87d43afda61eff3",
+        "build.sh": "6ac29c0aa9964242f4bb6e30f1ab7f30a9a842b9",
+        "cmd/mcphub/versioninfo.json": "1a3b2047c2a110547a0159976bfbca48780c75f2",
+        "go.mod": "b9b488ddf9ed0f2ac78e8bdcab90f77a57f2b7d3"
+      },
+      "nearby_product_records": [
+        {
+          "bundle": "qualified-final-native-product/bundle",
+          "identity_sha256": "2f9e0d3f1c87ac935ca39744aec6c559f96f8f45d1a1c7e9417ef08d7f466692",
+          "commit_matches": true,
+          "date_matches": false,
+          "adjacent_executable_sha256": {
+            "mcphub.exe": "22c7a32af06e5e3d19ee54ea5fbf82032e51253b6ff682b8c4a889a00b334247",
+            "mcphub-product/mcphub.exe": "bf2ed3f21e172eb3ce719321cd5e777107434ecde3088d88710b982f5f35fd23"
+          },
+          "identity_commit": "d0d3b7452fd5cc82abbc904ef79d99f8149b3b08",
+          "identity_build_date": "2026-12-13T04:38:51Z",
+          "product_hash_matches": true,
+          "launcher_hash_matches": false,
+          "product_sha256": "bf2ed3f21e172eb3ce719321cd5e777107434ecde3088d88710b982f5f35fd23"
+        }
+      ]
+    },
+    {
+      "snapshot": "b666f1",
+      "checkout_commit": "24b1053bc40929a1166e05f5f8b39e854c341bb5",
+      "syso_bytes": 4558,
+      "syso_sha256": "d255898e75714213536a596cf6594cae854b7f938dade1c35bfb774f79f2f425",
+      "coff_machine": "AMD64",
+      "coff_timestamp": 0,
+      "resource_bytes": 4416,
+      "file_version": "0.4.65.0",
+      "product_version": "0.4.65.0",
+      "source_sha256": "1ecfaf95dca5db1befe86d039049bb29ae22306a37de174bf03cb5123b9f1132",
+      "build_commit": "24b1053bc40929a1166e05f5f8b39e854c341bb5",
+      "build_date": "2026-12-07T01:58:40Z",
+      "role": "product",
+      "build_id": "7504ab7bf3b74d9184b42d677fc24244",
+      "launcher_sha256": "c8be05d10ac33c3e41f6abe7ddff6d07e71ada92d0271893ff9e19ccc4bea50f",
+      "same_checkout_as_build": true,
+      "tracked_build_references": {
+        "build.ps1": "32ebe48064483ef1fea806a605b3382c2ee6e5dd",
+        "build.sh": "2cfb4a2036bd729c168cb0a0d70db1434c7040e9",
+        "cmd/mcphub/versioninfo.json": "9325cd8b878456aa3755964929a354afe4e73245",
+        "go.mod": "b9b488ddf9ed0f2ac78e8bdcab90f77a57f2b7d3"
+      },
+      "nearby_product_records": [
+        {
+          "bundle": "qualified-final-native-product/bundle",
+          "identity_sha256": "de6601a1c7658727e7ae6bd3309a5d2240be768f811a42b0b65dd6b032dafdd3",
+          "commit_matches": true,
+          "date_matches": false,
+          "adjacent_executable_sha256": {
+            "mcphub.exe": "22a8fe01f590c5b630e44cbfa5f024671e3bd6ba1ae1d1b5b18bf58099830c05",
+            "mcphub-product/mcphub.exe": "32fe7f3cd0724bd21c5454233fffceac1937473d2d33e266ea25b43713c89d55"
+          },
+          "identity_commit": "24b1053bc40929a1166e05f5f8b39e854c341bb5",
+          "identity_build_date": "2026-12-07T02:42:48Z",
+          "product_hash_matches": true,
+          "launcher_hash_matches": false,
+          "product_sha256": "32fe7f3cd0724bd21c5454233fffceac1937473d2d33e266ea25b43713c89d55"
+        }
+      ]
+    },
+    {
+      "snapshot": "b9fs9a",
+      "checkout_commit": "b7b5c73d4f5e33423edb1f388d0563f1e86e7aa5",
+      "syso_bytes": 4558,
+      "syso_sha256": "5a2cbc1f9ad482350dfee3bc0c4a7aa224643da4a235fc6776eefde3745bafb0",
+      "coff_machine": "AMD64",
+      "coff_timestamp": 0,
+      "resource_bytes": 4416,
+      "file_version": "0.4.65.0",
+      "product_version": "0.4.65.0",
+      "source_sha256": "fcb0b8e6d2a1adb113aa22b4d9704e097bafdd6115ed57a80f3886203b110fd8",
+      "build_commit": "b7b5c73d4f5e33423edb1f388d0563f1e86e7aa5",
+      "build_date": "2026-12-07T15:38:45Z",
+      "role": "product",
+      "build_id": "2dca46a550df473089390fa92f64270f",
+      "launcher_sha256": "5ebc93abc5c4c493e8f40d43de4016207933e7fc63e73d71f4176cdeb6603d5e",
+      "same_checkout_as_build": true,
+      "tracked_build_references": {
+        "build.ps1": "575bb0fdd4752161397165b71957b27734267340",
+        "build.sh": "2cfb4a2036bd729c168cb0a0d70db1434c7040e9",
+        "cmd/mcphub/versioninfo.json": "9325cd8b878456aa3755964929a354afe4e73245",
+        "go.mod": "b9b488ddf9ed0f2ac78e8bdcab90f77a57f2b7d3"
+      },
+      "nearby_product_records": [
+        {
+          "bundle": "qualified-final-native-product/bundle",
+          "identity_sha256": "a0e7da78524076f2fe0acc8798f8f012b017e789ace4703efd1961c5deabcb46",
+          "commit_matches": true,
+          "date_matches": false,
+          "adjacent_executable_sha256": {
+            "mcphub.exe": "198c740e1f5ce94220d66e4ee3b8c59014587f7688668deca2090e571a26ae27",
+            "mcphub-product/mcphub.exe": "73e9641ec3bbc027bcb9cdd700d080f29bc7c8b8a7f1856e46323b922d236038"
+          },
+          "identity_commit": "b7b5c73d4f5e33423edb1f388d0563f1e86e7aa5",
+          "identity_build_date": "2026-12-09T04:08:18Z",
+          "product_hash_matches": true,
+          "launcher_hash_matches": false,
+          "product_sha256": "73e9641ec3bbc027bcb9cdd700d080f29bc7c8b8a7f1856e46323b922d236038"
+        }
+      ]
+    },
+    {
+      "snapshot": "b9ts9",
+      "checkout_commit": "b7b5c73d4f5e33423edb1f388d0563f1e86e7aa5",
+      "syso_bytes": 4558,
+      "syso_sha256": "5a2cbc1f9ad482350dfee3bc0c4a7aa224643da4a235fc6776eefde3745bafb0",
+      "coff_machine": "AMD64",
+      "coff_timestamp": 0,
+      "resource_bytes": 4416,
+      "file_version": "0.4.65.0",
+      "product_version": "0.4.65.0",
+      "source_sha256": "fcb0b8e6d2a1adb113aa22b4d9704e097bafdd6115ed57a80f3886203b110fd8",
+      "build_commit": "b7b5c73d4f5e33423edb1f388d0563f1e86e7aa5",
+      "build_date": "2026-12-07T15:38:45Z",
+      "role": "product",
+      "build_id": "2dca46a550df473089390fa92f64270f",
+      "launcher_sha256": "5ebc93abc5c4c493e8f40d43de4016207933e7fc63e73d71f4176cdeb6603d5e",
+      "same_checkout_as_build": true,
+      "tracked_build_references": {
+        "build.ps1": "575bb0fdd4752161397165b71957b27734267340",
+        "build.sh": "2cfb4a2036bd729c168cb0a0d70db1434c7040e9",
+        "cmd/mcphub/versioninfo.json": "9325cd8b878456aa3755964929a354afe4e73245",
+        "go.mod": "b9b488ddf9ed0f2ac78e8bdcab90f77a57f2b7d3"
+      },
+      "nearby_product_records": []
+    },
+    {
+      "snapshot": "b6s",
+      "checkout_commit": "e6d94697e756bb0cf64e6808538cf9ff44d5b2fe",
+      "syso_bytes": 4558,
+      "syso_sha256": "e813d2292e75a72cf97d90f0369ff1c9ee516663906d670a3ea88713f25a8dea",
+      "coff_machine": "AMD64",
+      "coff_timestamp": 0,
+      "resource_bytes": 4416,
+      "file_version": "0.4.65.0",
+      "product_version": "0.4.65.0",
+      "source_sha256": "ec4e587381a86ba5eeb2239aa453ff1ec01e9172945177059852bad9861a582c",
+      "build_commit": "e6d94697e756bb0cf64e6808538cf9ff44d5b2fe",
+      "build_date": "2026-12-09T06:11:34Z",
+      "role": "product",
+      "build_id": "199f8900a1034548be2fc06f2208dd7f",
+      "launcher_sha256": "8a060cf62b11b8a2bbd66dce6c74d1e21e42da211b944e9d8d422f70a1d93bb3",
+      "same_checkout_as_build": true,
+      "tracked_build_references": {
+        "build.ps1": "575bb0fdd4752161397165b71957b27734267340",
+        "build.sh": "2cfb4a2036bd729c168cb0a0d70db1434c7040e9",
+        "cmd/mcphub/versioninfo.json": "9325cd8b878456aa3755964929a354afe4e73245",
+        "go.mod": "b9b488ddf9ed0f2ac78e8bdcab90f77a57f2b7d3"
+      },
+      "nearby_product_records": [
+        {
+          "bundle": "qualified-final-native-product/bundle",
+          "identity_sha256": "95fe760175e21c29603cb8bcdbff14c575a61287eee5236023ee80cba20f74a5",
+          "commit_matches": true,
+          "date_matches": false,
+          "adjacent_executable_sha256": {
+            "mcphub.exe": "15650273490851d2f4a97acf66e9f4c4aaa7270086668fd1a4c31595f6856d8f",
+            "mcphub-product/mcphub.exe": "1852e2d7ff90ede4769825870d90c1115e8ec1615304d195e0475a16d501d49b"
+          },
+          "identity_commit": "e6d94697e756bb0cf64e6808538cf9ff44d5b2fe",
+          "identity_build_date": "2026-12-09T12:11:59Z",
+          "product_hash_matches": true,
+          "launcher_hash_matches": false,
+          "product_sha256": "1852e2d7ff90ede4769825870d90c1115e8ec1615304d195e0475a16d501d49b"
+        }
+      ]
+    },
+    {
+      "snapshot": "b6s5",
+      "checkout_commit": "246d49280cd874e78a7c041ecc40b7d26f58c16a",
+      "syso_bytes": 4558,
+      "syso_sha256": "fd6eae37b654d014dee9eb31987ad6c530b794a3b5618df06cde0fd3585ff3ac",
+      "coff_machine": "AMD64",
+      "coff_timestamp": 0,
+      "resource_bytes": 4416,
+      "file_version": "0.4.65.0",
+      "product_version": "0.4.65.0",
+      "source_sha256": "f687fa7bf8bd9b3c8d744782d0d5d228433c2af14911251369ee4e7a574e3d22",
+      "build_commit": "246d49280cd874e78a7c041ecc40b7d26f58c16a",
+      "build_date": "2026-12-09T15:24:30Z",
+      "role": "product",
+      "build_id": "d5813c6f002a4a8ebda3876c2b800db2",
+      "launcher_sha256": "dc95962e0cdfa2397986a9ec4a28811ea316a386f44eed25d690f4df1d3f6333",
+      "same_checkout_as_build": true,
+      "tracked_build_references": {
+        "build.ps1": "575bb0fdd4752161397165b71957b27734267340",
+        "build.sh": "2cfb4a2036bd729c168cb0a0d70db1434c7040e9",
+        "cmd/mcphub/versioninfo.json": "9325cd8b878456aa3755964929a354afe4e73245",
+        "go.mod": "b9b488ddf9ed0f2ac78e8bdcab90f77a57f2b7d3"
+      },
+      "nearby_product_records": [
+        {
+          "bundle": "qualified-final-native-product/bundle",
+          "identity_sha256": "b93fa9a22079db935d8c473fddc2b0d2c38b560323b56b685e36bf1a619d1834",
+          "commit_matches": true,
+          "date_matches": false,
+          "adjacent_executable_sha256": {
+            "mcphub.exe": "3435f2007a64ec804ac92a05ca0746eb41290fa923968b4de85c35c5ac43e125",
+            "mcphub-product/mcphub.exe": "a60a352b58dee521e9ec31426b12609a8dd2a0c7367a969849bd8f38ac71ff2c"
+          },
+          "identity_commit": "246d49280cd874e78a7c041ecc40b7d26f58c16a",
+          "identity_build_date": "2026-12-09T15:50:09Z",
+          "product_hash_matches": true,
+          "launcher_hash_matches": false,
+          "product_sha256": "a60a352b58dee521e9ec31426b12609a8dd2a0c7367a969849bd8f38ac71ff2c"
+        }
+      ]
+    },
+    {
+      "snapshot": "b6s6",
+      "checkout_commit": "94c1ba42b652810dc37f222fc21dd89a9b7c01b0",
+      "syso_bytes": 4558,
+      "syso_sha256": "2dc93a2c675a66539bdf4b060bf148bfeb5cb335942925387bd15c8b72a4bd7d",
+      "coff_machine": "AMD64",
+      "coff_timestamp": 0,
+      "resource_bytes": 4416,
+      "file_version": "0.4.65.0",
+      "product_version": "0.4.65.0",
+      "source_sha256": "72feff5bf5ac16f1029148a8f812d8d46a2dd955154c1e7662d4e847bf415033",
+      "build_commit": "94c1ba42b652810dc37f222fc21dd89a9b7c01b0",
+      "build_date": "2026-12-09T17:15:50Z",
+      "role": "product",
+      "build_id": "86d5dd07b83d4b6abec3913e8ef8c832",
+      "launcher_sha256": "0eb03f5e8d655ffc9a77386a3bce32ec24ce0a5fb488d5902889f0af1a6cf85f",
+      "same_checkout_as_build": true,
+      "tracked_build_references": {
+        "build.ps1": "575bb0fdd4752161397165b71957b27734267340",
+        "build.sh": "2cfb4a2036bd729c168cb0a0d70db1434c7040e9",
+        "cmd/mcphub/versioninfo.json": "9325cd8b878456aa3755964929a354afe4e73245",
+        "go.mod": "b9b488ddf9ed0f2ac78e8bdcab90f77a57f2b7d3"
+      },
+      "nearby_product_records": [
+        {
+          "bundle": "qualified-final-native-product/bundle",
+          "identity_sha256": "6e5584931968357f4dcc9ca987d38039df9816e007c8e63c71815ce787d979f3",
+          "commit_matches": true,
+          "date_matches": false,
+          "adjacent_executable_sha256": {
+            "mcphub.exe": "6fe7fc9bbe1bfd5619bc205e60961084c55f6e0cb9aa426a3fa848ccccd96e4c",
+            "mcphub-product/mcphub.exe": "21ed9a77752310e37ec65d8d0520a05d8b767f8f9e284ca50cb25c3e6be651c9"
+          },
+          "identity_commit": "94c1ba42b652810dc37f222fc21dd89a9b7c01b0",
+          "identity_build_date": "2026-12-09T17:26:31Z",
+          "product_hash_matches": true,
+          "launcher_hash_matches": false,
+          "product_sha256": "21ed9a77752310e37ec65d8d0520a05d8b767f8f9e284ca50cb25c3e6be651c9"
+        }
+      ]
+    },
+    {
+      "snapshot": "b6s7",
+      "checkout_commit": "b5d8e3e56163ec60429694ffbb146dc2b35d1e1b",
+      "syso_bytes": 4558,
+      "syso_sha256": "3521f44940fe2cb8b7fb93368939eff867c287e3cbb73a21f0f54e856c75b47d",
+      "coff_machine": "AMD64",
+      "coff_timestamp": 0,
+      "resource_bytes": 4416,
+      "file_version": "0.4.65.0",
+      "product_version": "0.4.65.0",
+      "source_sha256": "547f54c3ba77b7c19c4be9c65caea666b25978ef58ed2f841399ed77fff02782",
+      "build_commit": "b5d8e3e56163ec60429694ffbb146dc2b35d1e1b",
+      "build_date": "2026-12-09T18:19:29Z",
+      "role": "product",
+      "build_id": "8ad0ae398a0d4abdae178ea80806caab",
+      "launcher_sha256": "e0d7bc48dee9304844fefefdda0e781990857f2c790bc45f5d6e96eefa598ced",
+      "same_checkout_as_build": true,
+      "tracked_build_references": {
+        "build.ps1": "575bb0fdd4752161397165b71957b27734267340",
+        "build.sh": "2cfb4a2036bd729c168cb0a0d70db1434c7040e9",
+        "cmd/mcphub/versioninfo.json": "9325cd8b878456aa3755964929a354afe4e73245",
+        "go.mod": "b9b488ddf9ed0f2ac78e8bdcab90f77a57f2b7d3"
+      },
+      "nearby_product_records": [
+        {
+          "bundle": "qualified-final-native-product/bundle",
+          "identity_sha256": "dd31618bf4a7a90fdb4ae8ea65af98cb5351c1437d05d4a40262749a15928c09",
+          "commit_matches": true,
+          "date_matches": false,
+          "adjacent_executable_sha256": {
+            "mcphub.exe": "6076a08694cabfe77cc5eae7e1b4bdbf24b4db8437c2933ffb6734f97efe0120",
+            "mcphub-product/mcphub.exe": "459294fa90942e8612d2e403d0510fb8ecf39bbb845b4bcb477892c989bde522"
+          },
+          "identity_commit": "b5d8e3e56163ec60429694ffbb146dc2b35d1e1b",
+          "identity_build_date": "2026-12-09T18:39:33Z",
+          "product_hash_matches": true,
+          "launcher_hash_matches": false,
+          "product_sha256": "459294fa90942e8612d2e403d0510fb8ecf39bbb845b4bcb477892c989bde522"
+        }
+      ]
+    },
+    {
+      "snapshot": "b6s8",
+      "checkout_commit": "a12dff52a397b6b7ced0e92187620ca99f48ff74",
+      "syso_bytes": 4558,
+      "syso_sha256": "2960aa3875787ae949d02e566cba08192073a84f9153a2ffa5f83ccf8084acad",
+      "coff_machine": "AMD64",
+      "coff_timestamp": 0,
+      "resource_bytes": 4416,
+      "file_version": "0.4.65.0",
+      "product_version": "0.4.65.0",
+      "source_sha256": "cff3a7df99fdbbdf05eea10bc7b016bfa3fd69852eba250b17ce92486e767a5f",
+      "build_commit": "a12dff52a397b6b7ced0e92187620ca99f48ff74",
+      "build_date": "2026-12-09T21:07:07Z",
+      "role": "product",
+      "build_id": "d2ebf400088045419cab066a73bcc190",
+      "launcher_sha256": "49b68de697e249df95e14e3d8711be3f384f8efa7c653e8600bc9ec8f94b0a55",
+      "same_checkout_as_build": true,
+      "tracked_build_references": {
+        "build.ps1": "575bb0fdd4752161397165b71957b27734267340",
+        "build.sh": "2cfb4a2036bd729c168cb0a0d70db1434c7040e9",
+        "cmd/mcphub/versioninfo.json": "9325cd8b878456aa3755964929a354afe4e73245",
+        "go.mod": "b9b488ddf9ed0f2ac78e8bdcab90f77a57f2b7d3"
+      },
+      "nearby_product_records": [
+        {
+          "bundle": "qualified-final-native-product/bundle",
+          "identity_sha256": "87078f968d5eccd2a86070899274a17e1e3ba1b8eb30f2e07f10f4f2ba3b2e46",
+          "commit_matches": true,
+          "date_matches": false,
+          "adjacent_executable_sha256": {
+            "mcphub.exe": "0865f800ff4c09008a97ae3122a628322a297dbb3845c201048c9a03a300cd2e",
+            "mcphub-product/mcphub.exe": "d652cd48381dc18d402c5084efde89aa8dc630bd194999ef247771ce9ebceb89"
+          },
+          "identity_commit": "a12dff52a397b6b7ced0e92187620ca99f48ff74",
+          "identity_build_date": "2026-12-09T22:50:59Z",
+          "product_hash_matches": true,
+          "launcher_hash_matches": false,
+          "product_sha256": "d652cd48381dc18d402c5084efde89aa8dc630bd194999ef247771ce9ebceb89"
+        }
+      ]
+    },
+    {
+      "snapshot": "b6s9",
+      "checkout_commit": "5c99c65f0847058e8b472b101b34f5d30fa7053a",
+      "syso_bytes": 4558,
+      "syso_sha256": "0b4e661b9d09e7942db0657e0730014668d7a8279f8350635cdc40cefc8eca0d",
+      "coff_machine": "AMD64",
+      "coff_timestamp": 0,
+      "resource_bytes": 4416,
+      "file_version": "0.4.65.0",
+      "product_version": "0.4.65.0",
+      "source_sha256": "d3f8f58dece8011ed1f15b417e0f0b02eabaf811f0d344742bd9ae36aa22ed35",
+      "build_commit": "5c99c65f0847058e8b472b101b34f5d30fa7053a",
+      "build_date": "2026-12-10T17:24:45Z",
+      "role": "product",
+      "build_id": "76af73d27c384651aae552e1fb0244fe",
+      "launcher_sha256": "e1a06384d699ea70841effd8e360bf0bca33e767961f5c704b2b097f25227b49",
+      "same_checkout_as_build": true,
+      "tracked_build_references": {
+        "build.ps1": "575bb0fdd4752161397165b71957b27734267340",
+        "build.sh": "2cfb4a2036bd729c168cb0a0d70db1434c7040e9",
+        "cmd/mcphub/versioninfo.json": "9325cd8b878456aa3755964929a354afe4e73245",
+        "go.mod": "b9b488ddf9ed0f2ac78e8bdcab90f77a57f2b7d3"
+      },
+      "nearby_product_records": [
+        {
+          "bundle": "qualified-final-native-product/bundle",
+          "identity_sha256": "55be0a32156645de1e087d93551a59377ee95cee340680cf594b4d8a5cd1ae9f",
+          "commit_matches": true,
+          "date_matches": false,
+          "adjacent_executable_sha256": {
+            "mcphub.exe": "16e68acb6102e8246573a84e01f5b3c973282ca4f7695a872245e64b46126b11",
+            "mcphub-product/mcphub.exe": "45ccd3a7ea804ec5522c3fbf43cf23055faaa8463609cacb2f1abfb0a4fde6e4"
+          },
+          "identity_commit": "5c99c65f0847058e8b472b101b34f5d30fa7053a",
+          "identity_build_date": "2026-12-10T19:53:35Z",
+          "product_hash_matches": true,
+          "launcher_hash_matches": false,
+          "product_sha256": "45ccd3a7ea804ec5522c3fbf43cf23055faaa8463609cacb2f1abfb0a4fde6e4"
+        }
+      ]
+    },
+    {
+      "snapshot": "s664b1/source",
+      "checkout_commit": "5b491db8f048f4e896bb16b3cd17bbe36ab9850b",
+      "syso_bytes": 4558,
+      "syso_sha256": "e033cef55d6a1c253991c23628e6584f9227b62fcc3a8bb18a990ce2d67168e0",
+      "coff_machine": "AMD64",
+      "coff_timestamp": 0,
+      "resource_bytes": 4416,
+      "file_version": "0.4.65.0",
+      "product_version": "0.4.65.0",
+      "source_sha256": "1df2c1c601ada810be376bf7ee62b4bf8b326e86f0b94488f256434d31738f36",
+      "build_commit": "5b491db8f048f4e896bb16b3cd17bbe36ab9850b",
+      "build_date": "2026-12-02T23:32:44Z",
+      "role": "product",
+      "build_id": "c002721fc95c446d8db5d04a1ed0bdca",
+      "launcher_sha256": "a6ab4b70c7a25bd466a06254bfaf214cb0286b2ee86f257b94cdab979473dfaa",
+      "same_checkout_as_build": true,
+      "tracked_build_references": {
+        "build.ps1": "d3d4a9f8896b184f794b89a902c1f77daf31e327",
+        "build.sh": "2cfb4a2036bd729c168cb0a0d70db1434c7040e9",
+        "cmd/mcphub/versioninfo.json": "9325cd8b878456aa3755964929a354afe4e73245",
+        "go.mod": "b9b488ddf9ed0f2ac78e8bdcab90f77a57f2b7d3"
+      },
+      "nearby_product_records": [
+        {
+          "bundle": "qualified-final-native-product/bundle",
+          "identity_sha256": "9cc6b010957d6a8d05e684554bfb0fa1f0251a2489144f32b80f4310f3bfae19",
+          "commit_matches": true,
+          "date_matches": false,
+          "adjacent_executable_sha256": {
+            "mcphub.exe": "812189d3dbc22e46869d04c4756f34b56f270a37b9bf9d80ce4027d96f9ac047",
+            "mcphub-product/mcphub.exe": "4ff518097f25b4179eeadfceec83e48acbd70b9123da7606df88b71a0ee7be3e"
+          },
+          "identity_commit": "5b491db8f048f4e896bb16b3cd17bbe36ab9850b",
+          "identity_build_date": "2026-12-02T23:57:05Z",
+          "product_hash_matches": true,
+          "launcher_hash_matches": false,
+          "product_sha256": "4ff518097f25b4179eeadfceec83e48acbd70b9123da7606df88b71a0ee7be3e"
+        }
+      ]
+    },
+    {
+      "snapshot": "s664b3/source",
+      "checkout_commit": "5bf248a948249223d174e7287b7873567bd16ccd",
+      "syso_bytes": 4558,
+      "syso_sha256": "70c661ddd1720747a4bf90306154668e0c576a25af85e8d36b37d1805a9a0e91",
+      "coff_machine": "AMD64",
+      "coff_timestamp": 0,
+      "resource_bytes": 4416,
+      "file_version": "0.4.65.0",
+      "product_version": "0.4.65.0",
+      "source_sha256": "ae42dc991bbadf09475f06552b5e241d4d5b93f702a4d8e980aedf6a0c60a73f",
+      "build_commit": "5bf248a948249223d174e7287b7873567bd16ccd",
+      "build_date": "2026-12-03T07:40:21Z",
+      "role": "product",
+      "build_id": "915f08f2737b42faa8791e5b3172f719",
+      "launcher_sha256": "f0eda57c9ae8520cc331cf05292d89da733cada6be5bc3de0292ae6962039d2c",
+      "same_checkout_as_build": true,
+      "tracked_build_references": {
+        "build.ps1": "32ebe48064483ef1fea806a605b3382c2ee6e5dd",
+        "build.sh": "2cfb4a2036bd729c168cb0a0d70db1434c7040e9",
+        "cmd/mcphub/versioninfo.json": "9325cd8b878456aa3755964929a354afe4e73245",
+        "go.mod": "b9b488ddf9ed0f2ac78e8bdcab90f77a57f2b7d3"
+      },
+      "nearby_product_records": [
+        {
+          "bundle": "qualified-final-native-product/bundle",
+          "identity_sha256": "7fd4cc83e88f1fcc9dcf77977345ecb4e195bc5311c990663545743fb8dc6a58",
+          "commit_matches": true,
+          "date_matches": false,
+          "adjacent_executable_sha256": {
+            "mcphub.exe": "bb92a6a5f9a2107dc93501527265762de68158b2ac1b2a84a7c655934ef5d2eb",
+            "mcphub-product/mcphub.exe": "521b1f91de13d6625583694e04fc7339332c17857816673e5f397a9b8dad0b42"
+          },
+          "identity_commit": "5bf248a948249223d174e7287b7873567bd16ccd",
+          "identity_build_date": "2026-12-03T07:46:09Z",
+          "product_hash_matches": true,
+          "launcher_hash_matches": false,
+          "product_sha256": "521b1f91de13d6625583694e04fc7339332c17857816673e5f397a9b8dad0b42"
+        }
+      ]
+    }
+  ]
+}

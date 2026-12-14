@@ -1,0 +1,256 @@
+{
+  "schema": "github-preservation-checksums-v1",
+  "scope": "Every file in this directory except SHA256SUMS.json itself.",
+  "files": [
+    {
+      "path": "a/mcphub-a-historical-results-20261214-v2.tar.xz",
+      "bytes": 650812,
+      "sha256": "08b8216301326c1cf0e55ec46d46660a5ef07a8433585b493b98e232b2bc8957"
+    },
+    {
+      "path": "a/mcphub-a-historical-source-20261214-v2.tar.xz",
+      "bytes": 643404,
+      "sha256": "8787be770416da4144dd9888675332a784ecc20bfda7147f5e1fde8592940cbe"
+    },
+    {
+      "path": "a/mcphub-a-p4-sdk6-r6-inputs-20261214-v1.tar.xz",
+      "bytes": 166800,
+      "sha256": "5b8d85543ad29ebbde63cd30d5cfa2b27e3bf06438447226877fa34895f87aa7"
+    },
+    {
+      "path": "a/mcphub-a-windows-recovery-20261214-v1.tar.xz",
+      "bytes": 295776,
+      "sha256": "c9ceb8220b91763ee9cbc47ab8bbde04aafd34830637b8e9c5186bdfea4086f8"
+    },
+    {
+      "path": "artifact-index.json",
+      "bytes": 3512,
+      "sha256": "bfad0532fba2502844fac99fad8706907d5ce71ee20756bce2b0a8ce61df27b3"
+    },
+    {
+      "path": "audit/final-live-source-check.json",
+      "bytes": 1069,
+      "sha256": "ee292a7f60829e3aa0e5576cf0c9e5cf39267fcbd8ef4a5dd6f1b0d0bb4f152e"
+    },
+    {
+      "path": "audit/first-checkpoint-readback.json",
+      "bytes": 1923,
+      "sha256": "251baa0da15723d3804da2f9f3821c10394fefd96695eff64eeae5cab18209d3"
+    },
+    {
+      "path": "audit/publication-observations.json",
+      "bytes": 2651,
+      "sha256": "f544c102c568636e67fcb5b90a4d7134ee1e6f0c474622ae096b31abb2a38111"
+    },
+    {
+      "path": "audit/README.md",
+      "bytes": 7041,
+      "sha256": "9983669f01724fe69e9b90b1d21eac5f0d4c1a00c17e99f413bbb343f1a7792b"
+    },
+    {
+      "path": "audit/source-map.json",
+      "bytes": 19050,
+      "sha256": "ae4f3ea60707cb30cd6b0a85ed59da5c6e341ca291cb4c5952d10f5143587044"
+    },
+    {
+      "path": "audit/windows-resource-metadata.json",
+      "bytes": 29128,
+      "sha256": "8c4ddf0c59e7dd7b164668e1d7d2fc7b797a249dd43cb2879f1ac82f02be2b49"
+    },
+    {
+      "path": "audit/worktrees.json",
+      "bytes": 42647,
+      "sha256": "d3f79c9b3764aaf88a4139be9094ee2584a663da719266be592d76398acfcb6b"
+    },
+    {
+      "path": "auxiliary/source17-targeted-qualification-20261130.md",
+      "bytes": 5665,
+      "sha256": "d068e0604de5613ae60acdf8e233d20a81ae6b97558fcdb000825119b2df5d11"
+    },
+    {
+      "path": "auxiliary/staged-README.md",
+      "bytes": 12684,
+      "sha256": "8bfd0f9c67aea3a192bac426ee7cafee98c7f3c10fbe1ee521a7d9c2c30936f1"
+    },
+    {
+      "path": "b-evidence/b-projected-evidence-public-v2.tar.xz",
+      "bytes": 11796872,
+      "sha256": "cca20717460121f2a7a3282ea634e362eb50bb89f4ff52a76e1583ac1416bda5"
+    },
+    {
+      "path": "b-source/01-f780-to-2197-source.patch",
+      "bytes": 278219,
+      "sha256": "fdd4336676c9a2a4f9f03eb3d55b5a00cd72c7274feda312efcdd279d2b3be75"
+    },
+    {
+      "path": "b-source/02-2197-to-9eeb-source.patch",
+      "bytes": 308207,
+      "sha256": "0b3346ddd33a10e99516fe0bc29967c4777e25c08c36928001889e0abcf9e88d"
+    },
+    {
+      "path": "b-source/03-e7aa-staged-go.patch",
+      "bytes": 22729,
+      "sha256": "8654e3a8cda6ea817f586ba2d3c0cd24a661a7eaf7b65ea9a515bb9079e207fd"
+    },
+    {
+      "path": "b-source/04-2197-to-4a57-historical-source.patch",
+      "bytes": 7077,
+      "sha256": "ab30a636e9585dd5dd6218508d855d6fd9c529e01512b312c54ade7fd1609e08"
+    },
+    {
+      "path": "b-source/manifest.json",
+      "bytes": 29302,
+      "sha256": "9c5ccdfe4004f2d3a7d17d497af93b90ea16003eeeec9e19a04486063181d7b0"
+    },
+    {
+      "path": "b-source/public-preimages.json",
+      "bytes": 782,
+      "sha256": "1f72e703517445673dca007ef717a95b197a9e51d8e89f557a5e54c2ff45d0c8"
+    },
+    {
+      "path": "b-source/README.md",
+      "bytes": 3611,
+      "sha256": "de2fcc663e0948e7b8108422ce1da49aafc765dc1cf7437f6f1ba0c7c9e63daf"
+    },
+    {
+      "path": "b-source/verification.json",
+      "bytes": 1277,
+      "sha256": "aca04894075218fa74e86d8d0d71cff5d113c3b61b941c8940ebc2bdfd79ab8a"
+    },
+    {
+      "path": "c/mcphub-c2-c4-source-20261214-v1.tar.xz",
+      "bytes": 27308,
+      "sha256": "af7e7aac7fcd20f32dfd4852d690c2c6443ee97914349cdd20880aaab4434314"
+    },
+    {
+      "path": "c-overlays/manifest.json",
+      "bytes": 6182,
+      "sha256": "4d45dc995cac846133712c5054cf0398671f5657f29ab50172c761673738a68e"
+    },
+    {
+      "path": "c-overlays/README.md",
+      "bytes": 2429,
+      "sha256": "4fda66d5854de585954fc334c62790dd3f3a3ad441e44c6ddf35861c752b2d20"
+    },
+    {
+      "path": "c-overlays/root-probe-v4.patch",
+      "bytes": 13726,
+      "sha256": "f5c3a687b0cad7eaa5c4dd76d5428f32f32d10eafce71834f997a016771d14f9"
+    },
+    {
+      "path": "c-overlays/root-probe.patch",
+      "bytes": 10741,
+      "sha256": "61e1dc41286c8827899e19992c9149bc181400810142460041d4c62ee74f04db"
+    },
+    {
+      "path": "c-overlays/stdio.patch",
+      "bytes": 61684,
+      "sha256": "19b7599477300cd976c2eab664b8e0116b53c35546005c5d4a3b9bdc4e530824"
+    },
+    {
+      "path": "c-overlays/verification.json",
+      "bytes": 1439,
+      "sha256": "301d5d0a5b7c41f1aae1f01744ad6c4357aa891af3b769b5b7fb101bc3cab298"
+    },
+    {
+      "path": "helpers/portable-helpers.tar.xz",
+      "bytes": 41672,
+      "sha256": "d92390ee579829a6c5cda730213b936ca1e4f5dad4164e032f7ffa52ecaaea68"
+    },
+    {
+      "path": "historical-details.tar.xz",
+      "bytes": 130028,
+      "sha256": "7e9b47a04376c8cddaf862b1e9be88597b7c6787c4c72d35dcf1f78f754061ac"
+    },
+    {
+      "path": "historical-variants/cargo-anchored-read.patch",
+      "bytes": 942,
+      "sha256": "72b7c936a49802baec1a54341b55991b33ea1ff5d45a67597b1a33892e59e38e"
+    },
+    {
+      "path": "historical-variants/cargo-process-owner.patch",
+      "bytes": 980,
+      "sha256": "258f6f69e7db87e170e7c5cb6b20305459937da47d158daca0a0a7372c433770"
+    },
+    {
+      "path": "historical-variants/gui-fixture.patch",
+      "bytes": 23505,
+      "sha256": "05b8b0ddbe742b7d7ced12a4adfb60b6482308cce9f4f47f6e4f295ca6d6adf4"
+    },
+    {
+      "path": "historical-variants/manifest.json",
+      "bytes": 14500,
+      "sha256": "98084310836d8229b540369fdab72cbddcea7909e36f7b0d7d870e48a89c93bf"
+    },
+    {
+      "path": "historical-variants/publish-floor.patch",
+      "bytes": 2043,
+      "sha256": "22e0e008e41572a1197b3210a91d2f0c49978db8af37dbb97b0abfe8c75f8643"
+    },
+    {
+      "path": "historical-variants/README.md",
+      "bytes": 3585,
+      "sha256": "0dab023bebcdb5288d05d830298e0a96c4168cfeac0b4663a5c0f0888c18928d"
+    },
+    {
+      "path": "historical-variants/release-scheduler.patch",
+      "bytes": 20615,
+      "sha256": "e6fefec4763930ad8f3746357d0896f8397f63e70d895efa32eadffab220cc97"
+    },
+    {
+      "path": "historical-variants/release-version.patch",
+      "bytes": 3977,
+      "sha256": "44d3061bb94e90549c70a7ef27d998528b7263dc6f3e64f368bc919caa6b3b75"
+    },
+    {
+      "path": "historical-variants/scheduler-rollback.patch",
+      "bytes": 12259,
+      "sha256": "e65800b5a34cfdd27024dc472712b57d299a3d5e954cc1a21ab1ad5b6b36b2a4"
+    },
+    {
+      "path": "historical-variants/serena-buffer.patch",
+      "bytes": 2564,
+      "sha256": "92e2c9e9db2af0e7cf95bc2f8884fa53a0c817ad1acffa802979d0d781da758e"
+    },
+    {
+      "path": "historical-variants/verification.json",
+      "bytes": 3014,
+      "sha256": "4b7b6aea287e824f1b41ee52bc7b6001d156175b02a132a66f306ebef83ace75"
+    },
+    {
+      "path": "historical-variants/weekly-refresh.patch",
+      "bytes": 8171,
+      "sha256": "83e40819e3aed3af10fa4e6623533a658bc1f8a70781294a2a57595668058a60"
+    },
+    {
+      "path": "plan-preimages.tar.xz",
+      "bytes": 308268,
+      "sha256": "1b172dd6835c5d58c4ed63a32933ee08b3fec5da585fdf89caa339ae37be72d0"
+    },
+    {
+      "path": "README.md",
+      "bytes": 17298,
+      "sha256": "bbbe2993e7dae3ba16aeb6c12f50a69b29905f35e0ab538c8e6b57955be09d8c"
+    },
+    {
+      "path": "uncommitted-docs/docs-manifest.json",
+      "bytes": 2363,
+      "sha256": "f7c47d229695d2aa1f9ee5599f63697c14e5c07aead41cbca1579439a5fcd9ca"
+    },
+    {
+      "path": "uncommitted-docs/docs-verification.json",
+      "bytes": 1035,
+      "sha256": "2db0fc833c6d72cbb837f519e1958dc3eb9dfb30d90214dc1225a15edb9c45a0"
+    },
+    {
+      "path": "uncommitted-docs/master-policies.patch",
+      "bytes": 4593,
+      "sha256": "4d4d2785091adfa6819b05a4591cd49f3540b269d27a5942cd124efccdc68170"
+    },
+    {
+      "path": "uncommitted-docs/pub664-plan-and-receipts.patch",
+      "bytes": 74799,
+      "sha256": "14e02d88d750f4afa570149fe5c490348c619abb851b7a080badae3cc844a5e0"
+    }
+  ]
+}
