@@ -2613,7 +2613,8 @@ func persistEncodedWindowsProductRecoveryJournalV3(ctx context.Context, allowanc
 	if err := admitWindowsProductRecoveryJournalBytes(ctx, allowance, raw); err != nil {
 		return err
 	}
-	if err := write(path, raw); err != nil {
+	// Keep the encoded bytes for exact readback even if the writer reuses its buffer.
+	if err := write(path, bytes.Clone(raw)); err != nil {
 		return err
 	}
 	readBack, err := read(path)
