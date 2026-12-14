@@ -213,6 +213,8 @@ Supply the five `tools` pins listed above, `canonical_tools` pins for Windows `p
 
 Review the manifest and the request. Add the reviewed SHA-256 of `runtime-manifest.candidate.json` as `reviewed_candidate_sha256` to a new runtime request and rerun with its new request digest and without `--preview`. The fresh output goes to `$Inputs\full`. The existing outer entry is `launch_full_final_original.ps1 -ManifestSHA <digest>` using `runtime-prepared-v1/runtime-manifest.json`. The closed-data receiver takes `--outer-sha256`, `--parent-sha256`, `--main-sha256` and `--output`. Do not start a second attempt while the previous owner still holds a conflicting scope.
 
+Profile A also checks the five native CLI tests and their 22 subtests in each phase after physical closure. Inspect `literal_phases.default.native_five` and `literal_phases.state.native_five`. Both the CLI package stream and the complete phase stream must record exactly one pass for each name. Missing, skipped, repeated or extra cases under these roots fail qualification. The two phases cover 54 results using the same test runs.
+
 For a launcher running from an elevated Windows PowerShell 5.1 console, use the existing interactive Explorer desktop. The dispatcher accepts physical absolute paths without spaces or quotes. Run the probe from the intended working directory with a fresh JSON destination, then use the returned values as `ordinary_context` before binding the runtime.
 
 ```powershell

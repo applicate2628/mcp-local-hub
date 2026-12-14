@@ -599,6 +599,38 @@ def owner_metadata(record,receipt,case,inventory,cfg,proofs):
         OWNERS.append(expected)
     return terminal
 
+# Profile A only. Compare both original streams after each issued ledger has
+# been received unchanged. A nonmandatory subtest can otherwise skip silently.
+NATIVE_FIVE = {
+    "TestCanonicalSuccessorColdRecoveryAfterUnrecordedMove": [],
+    "TestCanonicalSuccessorNativeControlRetainsOriginalFiles": ["absent", "identical", "different-identity"],
+    "TestCanonicalGUIRuntimeRecoveryNativeIndependentReplay": [
+        "original-control-rejects-different-hash", "original-control-rejects-foreign-path-and-generation",
+        "failed-headless-start-preserves-generation", "continues-to-headless-start",
+        "cleanup-uses-current-operation-context", "closed-original-refuses-runtime-proof"],
+    "TestCurrentQualifiedEntryRejectsMixedInput": [
+        "epoch", "version", "build-owner", "launcher", "product", "identity", "runtime",
+        "wrong-native-owner", "absent-native-entry"],
+    "TestCanonicalColdMoveProducerAdmission": [
+        "ordinary_with_obsolete_role", "conflicting_explicit_request", "changed_request",
+        "wrong_native_parent_generation"]
+}
+
+
+def native_five(package, phase):
+    """The full ledgers already enforce one start and one terminal per name."""
+    expected = {root: "pass" for root in NATIVE_FIVE}
+    expected.update({root + "/" + child: "pass" for root, children in NATIVE_FIVE.items() for child in children})
+
+    def outcomes(ledger):
+        return {row["test"]: row["outcome"] for row in ledger["all_terminal"]
+                if row["package"] == CLI and row["test"].partition("/")[0] in NATIVE_FIVE}
+
+    local, whole = outcomes(package) if package else {}, outcomes(phase)
+    return {"package": local, "phase": whole, "passed": bool(
+        package and package["passed"] and phase["passed"] and local == whole == expected)}
+
+
 MIGRATION_ROOTS=[
     "TestMigrateSerena_CatalogDynamicPool_RuntimeLegacyMissing_Proceeds",
     "TestMigrateSerena_CallsInstallParsedManifest_NotDiskWrite",
@@ -1685,6 +1717,7 @@ def after_closure(cfg,main,result,parent,manifest):
         plan,command=entry["plan"],entry["command"]
         expected={p:[] for p in plan["packages"]}
         missing_inventory=[]
+        cli_ledger=None
         for package,row in plan["packages"].items():
             item=PACKAGES.get((phase,package))
             if item is None:
@@ -1715,6 +1748,7 @@ def after_closure(cfg,main,result,parent,manifest):
                     ledger=event_ledger("literal-"+phase,{package:inventory},read_events(converted[0]["stdout"]),
                          r.get("coverage",[{}])[0].get("exit_code",1),mandatory(cfg,{package},phase))
                     need(len(r.get("coverage",[]))==1 and json.loads(json.dumps(ledger))==r["coverage"][0],"package original ledger differs")
+                    if package==CLI:cli_ledger=ledger
                 if "executed_sha256" in r:need(r["executed_sha256"]==r["incoming_sha256"],"same incoming image digest differs")
                 original_copy=case/"incoming-original.exe"
                 check_hash(original_copy,r["incoming_sha256"],"preserved same incoming image")
@@ -1741,6 +1775,7 @@ def after_closure(cfg,main,result,parent,manifest):
             if missing_inventory:errors.append(phase+": complete inventory unreceived for "+", ".join(missing_inventory))
             counts=collections.Counter((r.get("Package"),r.get("Test")) for r in rows if r.get("Action")=="run")
             outcomes={(r["package"],r["test"]):r["outcome"] for r in ledger["all_terminal"]}
+            native=native_five(cli_ledger,ledger)
             groups={}
             for name,package,names in (
                 ("migration",CLI,cfg["acceptance"]["migration_roots"]),
@@ -1753,11 +1788,11 @@ def after_closure(cfg,main,result,parent,manifest):
             expected_invocations={p for p,r in plan["packages"].items() if r["test_go_files"] or r["external_test_go_files"]}
             missing=sorted(expected_invocations-set(entry["records"]["completed"]))
             passed=bool(command and code==0 and ledger["passed"] and required_ok and not missing_inventory and not missing
-                 and result["integration_children"][phase].get("passed") is True
+                 and native["passed"] and result["integration_children"][phase].get("passed") is True
                  and all(PACKAGES[(phase,p)]["receipt"]["status"]=="PASS" for p in expected_invocations))
             result["literal_phases"][phase]={"command_argv":command["argv"] if command else None,
                 "command_exit_code":code,"passed":passed,"mandatory_roots":groups,"full_inventory_ledger":ledger,
-                "missing_invocations":missing,"unreceived_inventories":missing_inventory}
+                "native_five":native,"missing_invocations":missing,"unreceived_inventories":missing_inventory}
         except Exception as error:
             errors.append(phase+" event receiving: "+str(error))
             result["literal_phases"][phase]={"command_exit_code":code,"passed":False,"receiving_error":str(error)}

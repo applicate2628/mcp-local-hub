@@ -182,6 +182,38 @@ class ProfileBTests(BindingTests):
         values["PROFILE"] = "b"
         return cfg, values
 
+class NativeFiveTests(unittest.TestCase):
+    def test_both_cli_streams_require_exactly_five_roots_and_twenty_two_children(self):
+        _, values = runtime_fixture()
+        data = P["render"]("receive_full_final_closed.py", {**values, "MANIFEST_SHA": H, "CONFIG_SHA_REPR": H})
+        receiver = {"__name__": "closed_receiver"}
+        exec(compile(data, "receive_full_final_closed.py", "exec"), receiver)
+        cli, cases = receiver["CLI"], receiver["NATIVE_FIVE"]
+        names = [name for root, children in cases.items() for name in (root, *(root + "/" + c for c in children))]
+        self.assertEqual((len(cases), len(set(names))), (5, 27))
+        target = "TestCurrentQualifiedEntryRejectsMixedInput/absent-native-entry"
+        check = receiver["native_five"]
+
+        def ledger(selected, outcome="pass"):
+            rows = []
+            for name in selected:
+                for action in ("run", outcome if name == target else "pass"):
+                    rows.append({"Package": cli, "Test": name, "Action": action})
+            rows.append({"Package": cli, "Action": "pass"})
+            return receiver["event_ledger"]("literal-default", {cli: list(cases)}, rows, 0)
+
+        good = ledger(names)
+        self.assertTrue(check(good, good)["passed"])
+        skipped = ledger(names, "skip")
+        self.assertTrue(skipped["passed"])
+        for bad in (skipped, ledger([n for n in names if n != target]), ledger(names + [target]),
+                    ledger(names + [target + "/extra"])):
+            self.assertFalse(check(bad, good)["passed"])
+            self.assertFalse(check(good, bad)["passed"])
+            self.assertFalse(check(bad, bad)["passed"])
+        self.assertFalse(check(None, good)["passed"])
+
+
 class CurrentCompilerTests(unittest.TestCase):
     def test_current_compiler_plans(self):
         from unittest.mock import patch
