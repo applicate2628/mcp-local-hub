@@ -26,6 +26,7 @@ type serenaOriginalEndpoint struct {
 	port                  uint16
 	startSHA, endpointSHA string
 	primary               error
+	scanAttempted         bool
 	closeOnce             sync.Once
 	closeProof            *process.OriginalJobMemberCloseObservation
 	closeErr              error
@@ -72,6 +73,7 @@ func observeSerenaOriginalEndpoint(ctx context.Context, h *daemon.HTTPHost, star
 		e.primary = err
 		return e, err
 	}
+	e.scanAttempted = true
 	e.scan, err = api.ObserveOriginalLoopbackTCPRowsObserved(ctx)
 	if err != nil {
 		e.primary = err
@@ -189,8 +191,16 @@ func (e *serenaOriginalEndpoint) ValidateOriginalClose(ctx context.Context, p *p
 	proof, closeErr := e.closeProof, e.closeErr
 	scans := append([]*api.LoopbackTCPRowsObservation(nil), e.scans...)
 	e.mu.Unlock()
-	if e.startSHA != startSHA || proof != p || closeErr != nil || e.primary != nil {
+	if e.startSHA != startSHA || proof != p || closeErr != nil {
 		return errors.New("SERENA_ORIGINAL_ENDPOINT_CLOSE_UNQUALIFIED")
+	}
+	// A refused member sample can still close every handle it acquired.
+	// A scanner that started must retain its own evidence, even on failure.
+	if e.primary != nil {
+		if e.scanAttempted || e.scan != nil || len(scans) != 0 || e.notListening {
+			return errors.New("SERENA_ORIGINAL_ENDPOINT_CLOSE_UNQUALIFIED")
+		}
+		return p.Validate(e.source)
 	}
 	if err := e.scan.Validate(ctx); err != nil {
 		return err
