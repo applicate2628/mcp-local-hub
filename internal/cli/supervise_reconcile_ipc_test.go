@@ -29,6 +29,14 @@ func TestReconcileRequestTimeout_TargetUsesStartupSettlementBudget(t *testing.T)
 	if got := reconcileRequestTimeout(api.ReconcileArgs{SettleTarget: target}); got != api.DefaultTargetedReconcileTimeout {
 		t.Fatalf("targeted timeout = %s, want %s", got, api.DefaultTargetedReconcileTimeout)
 	}
+	preparation := api.DefaultSerenaPreparationPolicy()
+	want := preparation.WorkLimit + preparation.CleanupLimit + api.DefaultTargetedReconcileTimeout
+	if got := reconcileRequestTimeout(api.ReconcileArgs{Apply: true, SettleTarget: target}); got != want {
+		t.Fatalf("targeted Apply timeout = %s, want preparation, cleanup and settlement budget %s", got, want)
+	}
+	if got := reconcileRequestTimeout(api.ReconcileArgs{Apply: true}); got != reconcileHandlerTimeout {
+		t.Fatalf("targetless Apply timeout = %s, want %s", got, reconcileHandlerTimeout)
+	}
 	if api.DefaultTargetedReconcileTimeout <= 120*time.Second {
 		t.Fatalf("targeted timeout = %s, must cover the 120s first-bind budget plus response margin", api.DefaultTargetedReconcileTimeout)
 	}

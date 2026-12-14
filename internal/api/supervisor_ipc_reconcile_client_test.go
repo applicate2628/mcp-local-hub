@@ -7,6 +7,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"mcp-local-hub/internal/api/apitest"
 )
@@ -180,6 +181,17 @@ func TestDialSupervisorIPCReconcileTarget_Roundtrip(t *testing.T) {
 		}
 	})
 	defer stop()
+
+	expired, stopDeadline := context.WithDeadline(context.Background(), time.Now().Add(-time.Second))
+	defer stopDeadline()
+	if _, err := DialSupervisorIPCReconcileTarget(expired, true, target); !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("targeted Apply with expired caller deadline: %v", err)
+	}
+	canceled, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := DialSupervisorIPCReconcileTarget(canceled, true, target); !errors.Is(err, context.Canceled) {
+		t.Fatalf("targeted Apply with canceled caller: %v", err)
+	}
 
 	got, err := DialSupervisorIPCReconcileTarget(context.Background(), true, target)
 	if err != nil {

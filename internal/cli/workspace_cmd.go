@@ -417,7 +417,7 @@ func runWorkspaceRegister(cmd *cobra.Command, rawPath string, setDefault bool, l
 	//    settled, KEEP the registry row (unless the settled check itself
 	//    confirms it is already gone) and report an explicit, actionable
 	//    partial-state error instead of rolling back.
-	reconcileCtx, cancel := context.WithTimeout(cmd.Context(), api.DefaultTargetedReconcileTimeout)
+	reconcileCtx, cancel := context.WithTimeout(cmd.Context(), api.TargetedReconcileTimeout(true))
 	defer cancel()
 	reconcileTarget := api.ReconcileTarget{
 		WorkspaceKey:  entry.WorkspaceKey,
