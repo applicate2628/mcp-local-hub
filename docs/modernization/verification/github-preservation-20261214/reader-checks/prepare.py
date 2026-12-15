@@ -9,6 +9,8 @@ import sys
 
 HERE = Path(__file__).resolve().parent
 C = "a38a4f6deecfb91f8837638cec208501bcca7585"
+CURRENT_C = "763bb047bd0bfff442351b95b9f13a0a52ce273c"
+CURRENT_TEST = "1994ae577d7473ff732b9535aa0957d267a9bd8017e4a85a2e58b8ddadc9e300"
 READER = "09dbdc7b63241a77854de9e3889a4421fd81c552"
 HOST = "comparison_stdio_windows_test.go"
 NEW_TEST = "bed9b2d0019ddef2b4b9c70c8feae6d12ca72bc4ef373befdf3ff76f7c6bd053"
@@ -87,7 +89,7 @@ dependencies = [
     ]
 
 
-def process_inputs(src, out, cargo, c4, manifest, env):
+def process_inputs(src, out, cargo, c4, manifest, env, head):
     ffi = src / ROOT_WAIT / "ffi/go"
     require(sha(ffi / "bridge_windows.go") == BRIDGE, "use the current bridge")
     pins = {}
@@ -101,6 +103,15 @@ def process_inputs(src, out, cargo, c4, manifest, env):
         require(sha(path) == expected, "unexpected C4 postimage " + rel)
         pins[rel] = path
     require(len(pins) == 12, "C4 input count")
+    if head == CURRENT_C:
+        historical = pins["internal/daemon/" + HOST].read_bytes()
+        old = ('const comparisonSourceCommit = "' + C + '"').encode()
+        new = ('const comparisonSourceCommit = "' + CURRENT_C + '"').encode()
+        require(historical.count(old) == 1, "one historical comparison identity is required")
+        current = out / HOST
+        put(current, historical.replace(old, new))
+        require(sha(current) == CURRENT_TEST, "unexpected current comparison measurement")
+        pins["internal/daemon/" + HOST] = current
     overlay = {str(src / name): str(path) for name, path in pins.items()
                if name.endswith(".go") and (not name.endswith("_test.go") or path.name == HOST)}
     require(len(overlay) == 8, "Go overlay count")
@@ -127,7 +138,7 @@ def process_inputs(src, out, cargo, c4, manifest, env):
         args = ["go", "test", "-c", "-buildvcs=false", "-mod=readonly", "-p=2"]
         if arm != "helper":
             args.extend(["-tags=c631_compare" + (",c631_rust_arm" if arm == "rust" else ""),
-                         "-ldflags=-X mcp-local-hub/internal/buildinfo.commit=" + C,
+                         "-ldflags=-X mcp-local-hub/internal/buildinfo.commit=" + head,
                          "-overlay=" + str(out / "overlay.json")])
         image = out / "images" / arm / ("helper.exe" if arm == "helper" else "mcphub.exe")
         image.parent.mkdir(parents=True)
@@ -152,7 +163,7 @@ def prepare(args):
                GOTOOLCHAIN="local", GOFLAGS="-mod=readonly", CGO_ENABLED="0", GOOS="windows",
                GOARCH="amd64", RUSTFLAGS="", GIT_TERMINAL_PROMPT="0", GIT_NO_LAZY_FETCH="1")
     observed = [args.cargo.resolve(), src / "go.mod", src / "go.sum"]
-    head = READER if args.kind == "reader" else C
+    head = READER if args.kind == "reader" else args.process_commit
     if head == READER:
         steps = reader_inputs(src, out, args.cargo.resolve())
         observed.extend((src / "experiments/rust-anchored-read/src").glob("*.rs"))
@@ -161,7 +172,7 @@ def prepare(args):
         require(args.c4 and args.cc and args.cc.is_file(), "C needs --c4 and --cc")
         env["CC"] = str(args.cc.resolve())
         steps, images = process_inputs(src, out, args.cargo.resolve(), args.c4.resolve(),
-                                       args.verification, env)
+                                       args.verification, env, head)
         observed.extend([*images, args.cc.resolve(), src / ROOT_WAIT / "ffi/go/bridge_windows.go"])
     observed.extend(p for p in out.rglob("*") if p.is_file())
     check = ("git", "diff", "--exit-code", head, "--")
@@ -220,7 +231,7 @@ def samples(out):
         save(out / "series.json", plan)
         return
 
-    require(plan["head"] == C, "unknown revision")
+    require(plan["head"] in (C, CURRENT_C), "unknown process revision")
     helper = out / "images/helper/helper.exe"
     dll = out / "target/x86_64-pc-windows-msvc/release/mcphub_owner_ffi_spike.dll"
     images = {arm: out / "images" / arm / "mcphub.exe" for arm in ("go", "rust")}
@@ -249,6 +260,8 @@ def main():
     build.add_argument("kind", choices=("reader", "process"))
     for key in ("source", "output", "owner", "proxy", "cargo-home", "cargo", "go", "git"):
         build.add_argument("--" + key, type=Path, required=True)
+    build.add_argument("--process-commit", choices=(C, CURRENT_C), default=C,
+                       help="explicit process composition; the historical recipe remains the default")
     build.add_argument("--cc", type=Path)
     build.add_argument("--c4", type=Path)
     build.add_argument("--verification", type=Path, default=HERE.parent / "c-source/verification.json")
