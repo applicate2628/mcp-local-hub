@@ -1,0 +1,27 @@
+{
+  "schema": "final-source-union-freeze-v1",
+  "source_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-cli-fixtures-20261128",
+  "output": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-final-binding",
+  "commit": "b8c9db8452e1c7ea7aef4e92b05b5efe3e3e623f",
+  "tree": "f59cdd6c253bce93082fff77044c664c41fc1eca",
+  "closed_commit_audit": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v18\\independent-root-data-audit.json",
+    "sha256": "efcfb9c41e8f4deda7b6f7e86a99cd8d0e6eddc2358890a98ad9f5374fc64c37"
+  },
+  "composition": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\final-source-union-composition-v1.json",
+    "sha256": "59be726241ca7a00157e626c68fdcbc4a228f9e0c233731a0a2eb7018312ff56"
+  },
+  "identity": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v18\\final-source-commit-identity.stdout.txt",
+    "sha256": "f4da2a8d6f84fca20e65b9a4651074c758eaf4bbcc37f65c6ae66d4267e09729"
+  },
+  "index": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v18\\final-source-committed-index.stdout.txt",
+    "sha256": "2c37c80cb2378773980ec9f1469ce6793f6119ca12d205ac19aaa44fc090eaa3"
+  },
+  "status": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v18\\final-source-committed-status.stdout.txt",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}

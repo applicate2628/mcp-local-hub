@@ -1,0 +1,29 @@
+{
+    "schema":  "cleanup-checkpoint8066-remaining-data-independent-postcheck-v1",
+    "status":  "ALL_989_MOVES_INDEPENDENTLY_VERIFIED",
+    "utc":  "2026-11-29T07:18:22.0373148Z",
+    "public_commit":  "80660ea427128f8fff07ccf8fed51d40d6b7f639",
+    "plan_sha256":  "fd837c5b9ff4a51c4f6578484e95c45462a62b232dd55696dcd5e30204abc092",
+    "mover_sha256":  "0df3cafc165001f654ab934bf506b7fd51d5ad8f28a8b10325110f003192cdcb",
+    "receipt":  {
+                    "bytes":  1475,
+                    "sha256":  "82b6a1accacce135633cf4e2a5ceb8269f4225b5679776c1c30f06f35c6d08fc"
+                },
+    "journal":  {
+                    "bytes":  288201,
+                    "sha256":  "7b6e5cdf1bb46b0231a3096426bf79bd4dccef4416983cd7a7c0821e5bbd9542"
+                },
+    "original_RDC_pid":  316388,
+    "original_return":  "PROCESS_COMPLETED_EXIT_CODE_0",
+    "original_runtime_seconds":  7.24,
+    "files":  989,
+    "bytes":  99035746,
+    "all_destination_file_hashes_and_exact_sets_verified":  true,
+    "all_four_sources_absent":  true,
+    "all_four_empty_trees_verified_in_D_trash":  true,
+    "journal_file_events_verified":  989,
+    "new_moves_by_this_review":  0,
+    "held_payload_access":  false,
+    "trash_emptied":  false,
+    "physical_freed_blocks_measured":  false
+}

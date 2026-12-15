@@ -1,0 +1,151 @@
+{
+  "run": "runs/cache-acceptance-stage-20261128-v40",
+  "source": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\pub666-cli-fixtures-20261128",
+  "head": "5cf16febc74e208ce5864efa976741dd6c47306e",
+  "environment": {
+    "APPDATA": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\at1\\appdata",
+    "CC": "@@RECOVERY_CLOSED_TAIL_GO_DISTRIBUTION_ROOT_DOUBLE_BACKSLASHES@@\\ucrt64\\bin\\gcc.exe",
+    "CGO_ENABLED": "1",
+    "COMSPEC": "@@RECOVERY_CLOSED_TAIL_WINDOWS_SYSTEM_ROOT_DOUBLE_BACKSLASHES@@\\System32\\cmd.exe",
+    "GCM_INTERACTIVE": "Never",
+    "GIT_CONFIG_GLOBAL": "NUL",
+    "GIT_CONFIG_NOSYSTEM": "1",
+    "GIT_NO_LAZY_FETCH": "1",
+    "GIT_NO_REPLACE_OBJECTS": "1",
+    "GIT_TERMINAL_PROMPT": "0",
+    "GOCACHE": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\cli-focused59f-baseline-v2\\private\\go-build",
+    "GOFLAGS": "-mod=readonly -p=1 -ldflags=-H=windowsgui",
+    "GOMODCACHE": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\cli-focused59f-baseline-v2\\private\\go-mod",
+    "GOPROXY": "off",
+    "GOROOT": "@@RECOVERY_CLOSED_TAIL_GO_DISTRIBUTION_ROOT_DOUBLE_BACKSLASHES@@\\ucrt64\\lib\\go",
+    "GOSUMDB": "sum.golang.org",
+    "GOTMPDIR": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\at1\\tmp",
+    "GOTOOLCHAIN": "local",
+    "GOWORK": "off",
+    "HOME": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\at1\\profile",
+    "LOCALAPPDATA": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\at1\\localappdata",
+    "PATH": "@@RECOVERY_CLOSED_TAIL_NATIVE_POWERSHELL_WORK_AREA_DOUBLE_BACKSLASHES@@\\bns26\\pwsh7;@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\cmd;@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\mingw64\\bin;@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\usr\\bin;@@RECOVERY_CLOSED_TAIL_GO_DISTRIBUTION_ROOT_DOUBLE_BACKSLASHES@@\\ucrt64\\lib\\go\\bin;@@RECOVERY_CLOSED_TAIL_GO_DISTRIBUTION_ROOT_DOUBLE_BACKSLASHES@@\\ucrt64\\bin;@@RECOVERY_CLOSED_TAIL_WINDOWS_SYSTEM_ROOT_DOUBLE_BACKSLASHES@@\\System32;@@RECOVERY_CLOSED_TAIL_WINDOWS_SYSTEM_ROOT_DOUBLE_BACKSLASHES@@;@@RECOVERY_CLOSED_TAIL_WINDOWS_SYSTEM_ROOT_DOUBLE_BACKSLASHES@@\\System32\\WindowsPowerShell\\v1.0",
+    "PATHEXT": ".COM;.EXE;.BAT;.CMD",
+    "POWERSHELL_TELEMETRY_OPTOUT": "1",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONUTF8": "1",
+    "SystemRoot": "@@RECOVERY_CLOSED_TAIL_WINDOWS_SYSTEM_ROOT_DOUBLE_BACKSLASHES@@",
+    "TEMP": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\at1\\tmp",
+    "TMP": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\at1\\tmp",
+    "TMPDIR": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\at1\\tmp",
+    "USERPROFILE": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\at1\\profile",
+    "WINDIR": "@@RECOVERY_CLOSED_TAIL_WINDOWS_SYSTEM_ROOT_DOUBLE_BACKSLASHES@@",
+    "GOENV": "off",
+    "GOOS": "windows",
+    "GOARCH": "amd64",
+    "ProgramFiles": "@@RECOVERY_CLOSED_TAIL_PROGRAM_FILES_64_DOUBLE_BACKSLASHES@@",
+    "ProgramFiles(x86)": "@@RECOVERY_CLOSED_TAIL_PROGRAM_FILES_32_DOUBLE_BACKSLASHES@@",
+    "OS": "Windows_NT",
+    "GIT_OPTIONAL_LOCKS": "0",
+    "GOPATH": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\at1\\go-path",
+    "SERENA_HOME": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\at1\\profile"
+  },
+  "observed_files": null,
+  "steps": [
+    {
+      "name": "prepare-trace-output",
+      "argv": [
+        "@@RECOVERY_CLOSED_TAIL_WINDOWS_SYSTEM_ROOT_DOUBLE_BACKSLASHES@@\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+        "-NoProfile",
+        "-NonInteractive",
+        "-File",
+        "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\attach-three-roots-native-candidate-v1\\prepare_trace_outputs.ps1"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "attach-three-roots-trace",
+      "argv": [
+        "@@RECOVERY_CLOSED_TAIL_GO_DISTRIBUTION_ROOT_DOUBLE_BACKSLASHES@@\\ucrt64\\lib\\go\\bin\\go.exe",
+        "test",
+        "-json",
+        "-count=1",
+        "-timeout",
+        "5m",
+        "-run",
+        "^(TestAttachExisting_FinalInLockAdmissionVetoesIntentDrift|TestAttachExisting_CommittedApplyRepeatSourceDrift|TestAttachExisting_WriteTimeSymlinkRefusedUnderGlobalOptIn)$",
+        "-trace",
+        "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\attach.trace",
+        "-o",
+        "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\api.test.exe",
+        "./internal/api/"
+      ],
+      "timeout": 600
+    }
+  ],
+  "root_review": {
+    "purpose": "One execution trace of exactly three previously passing AttachExisting roots; no full-suite qualification.",
+    "binding_state": "TEMPLATE_NOT_RUN",
+    "source_tree": "10bdda2f5f009ce275fd50b79b76111510179ea7",
+    "source_file_count": 3882,
+    "source_map": {
+      "path": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source5cf-binding\\source5cf-input-sha256.json",
+      "sha256": "8c56806db5c80541d1075b181c553c91194066d650be49f39a50f7ab3d6ce60b"
+    },
+    "source_origin": "Native commit15 composed code; remains immutable for diagnostic. Later docs/full Source is separate.",
+    "latest_cache_consumer": {
+      "path": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\api-fixtures-stage35-root-data-v1.json",
+      "sha256": "f3e01c756d11f487eb3091add78d55f4abb056aa3cc6d563242e7a32abc63db9"
+    },
+    "latest_cache_receipt_sha256": "b6b0af41af508b73f80a18ab630bf6800ce4285dc326a91b8b9800e1fa1135f6",
+    "fixed_input_pins": {
+      "@@RECOVERY_CLOSED_TAIL_GO_DISTRIBUTION_ROOT_DOUBLE_BACKSLASHES@@\\ucrt64\\lib\\go\\bin\\go.exe": "0176dbac02ff27ef54c6bc5b316c7c2a2a89f7c8cf5fd314a0e03d6d2b924113",
+      "@@RECOVERY_CLOSED_TAIL_GO_DISTRIBUTION_ROOT_DOUBLE_BACKSLASHES@@\\ucrt64\\bin\\gcc.exe": "f6ff9378c1edb591131304518eac6456708d28720284105930d0d687136bcdd3",
+      "@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\cmd\\git.exe": "177bc8a9af84fa3a400c694c975fda731d048279c074e1a93947ce8b067ebb48",
+      "@@RECOVERY_CLOSED_TAIL_WINDOWS_SYSTEM_ROOT_DOUBLE_BACKSLASHES@@\\System32\\WindowsPowerShell\\v1.0\\powershell.exe": "75f490d70f821afbbbb28d8ae45fa712c0ef39f73832af5ff0df284beb22a9fc",
+      "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\functional-route-20261126\\run_wave_commands_v2.py": "74ddf8a3610dc6c8f1bfcda4dbc349833bf334baf0f695999196fe5bd340b5fe",
+      "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\cache-continuation-20261124-owner-v3\\guard-custody.py": "56d6ccee190472cbdacd5f0ec5f7636df3487f27ec208e0776c20c12a22b72f2",
+      "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source5cf-binding\\source5cf-input-sha256.json": "8c56806db5c80541d1075b181c553c91194066d650be49f39a50f7ab3d6ce60b",
+      "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\api-fixtures-stage35-root-data-v1.json": "f3e01c756d11f487eb3091add78d55f4abb056aa3cc6d563242e7a32abc63db9",
+      "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\attach-three-roots-native-candidate-v1\\prepare_trace_outputs.ps1": "482d85e81c5ce71b913afb598d3666507984d0d669039eba7e784fa4f7d1af66",
+      "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\attach-three-roots-native-candidate-v1\\receive_trace3_data.py": "6698e906c56c8f9e12a68a293d59766ea0277723772ccb3945e658cf8cc509d3",
+      "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\attach-three-roots-native-candidate-v1\\bind_stage40_data.py": "f55f2c25f5e6849ba0fb3d03b34929d4adfc797ba042b3caf966129342ed0856"
+    },
+    "expected_roots": [
+      "TestAttachExisting_FinalInLockAdmissionVetoesIntentDrift",
+      "TestAttachExisting_CommittedApplyRepeatSourceDrift",
+      "TestAttachExisting_WriteTimeSymlinkRefusedUnderGlobalOptIn"
+    ],
+    "test_invocations": 1,
+    "test_timeout": "5m",
+    "full_commands_qualification": false,
+    "source_overlay": null,
+    "postclosure_binary_profiles_in_this_stage": false,
+    "native_owner": "Unchanged original native Job/IO guard56d; original Popen parent; root unchanged original .NET outer.",
+    "artifacts": {
+      "output_root": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1",
+      "test_binary": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\api.test.exe",
+      "trace": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\attach.trace",
+      "temporary_root": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\at1"
+    },
+    "controls": {
+      "root_receiving": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v40\\root-receiving.json",
+      "receipt": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v40\\receipt.json",
+      "outer": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\functional-route-20261126\\cache-acceptance-stage-20261128-v40-outer-original.json"
+    },
+    "captures": {
+      "test_stdout": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v40\\attach-three-roots-trace.stdout.txt",
+      "test_stderr": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v40\\attach-three-roots-trace.stderr.txt"
+    },
+    "preserve_closed_failure": true,
+    "automatic_retry": false,
+    "environment_difference_from_stage35": {
+      "APPDATA": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\at1\\appdata",
+      "GOFLAGS": "-mod=readonly -p=1 -ldflags=-H=windowsgui",
+      "GOTMPDIR": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\at1\\tmp",
+      "HOME": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\at1\\profile",
+      "LOCALAPPDATA": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\at1\\localappdata",
+      "TEMP": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\at1\\tmp",
+      "TMP": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\at1\\tmp",
+      "TMPDIR": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\at1\\tmp",
+      "USERPROFILE": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\at1\\profile",
+      "GOPATH": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\at1\\go-path",
+      "SERENA_HOME": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\at1\\profile"
+    }
+  }
+}

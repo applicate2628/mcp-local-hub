@@ -1,0 +1,31 @@
+{
+  "schema": "publication-original-root-data-audit-v1",
+  "status": "FAIL",
+  "physical_complete": true,
+  "scope": "cache-acceptance-push-20261128-v13",
+  "config_sha256": "af11ac9f6408ca51d6dfc35093fa5b93c79f66363ad5f07b6f656aac168a76e1",
+  "receipt_sha256": "04b8514c6330056ec0c0a33a34ad1b719a3fecdb9f18ff35303b611b9a6045b9",
+  "root_sha256": "67c62946aeaee2440df8bd653c44c2fd937a5df032178c509b82fb3e351093de",
+  "outer_sha256": "25a310c64b96b2a0ac90a1aff66db2789b95f86c52dd85876797aee6d4b34872",
+  "commands_verified": 2,
+  "captures_verified": 4,
+  "results": [
+    {
+      "name": "head.stdout.txt",
+      "exit_code": 0,
+      "stdout_sha256": "694a75b6c614dfc41296bd912b034dafab0a21e024c2472f5c654a3d507ba740",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "seconds": 0.039790799957700074
+    },
+    {
+      "name": "native-reviewed-source-checkpoint-publication.stdout.txt",
+      "exit_code": 1,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "dd0ca6715381392927211ceb70bd81307a702d25ccbd66e89cd7d2f7bdcdf8b0",
+      "seconds": 9.099093100056052
+    }
+  ],
+  "original_result_changed": false,
+  "publication_qualified": false,
+  "tests_executed": false
+}

@@ -1,0 +1,39 @@
+{
+    "status":  "RELOCATED_VERIFIED_DISPOSABLE_TRASH",
+    "files":  [
+                  {
+                      "file":  "data-0.bin",
+                      "bytes":  67108864,
+                      "sha256":  "281e519df3077b557c6b03f5da83c4e8d397219259615dd7c3308f89cae8f2a6",
+                      "source_absent":  true,
+                      "destination_verified":  true
+                  },
+                  {
+                      "file":  "data-1.bin",
+                      "bytes":  67108864,
+                      "sha256":  "281e519df3077b557c6b03f5da83c4e8d397219259615dd7c3308f89cae8f2a6",
+                      "source_absent":  true,
+                      "destination_verified":  true
+                  },
+                  {
+                      "file":  "data-2.bin",
+                      "bytes":  67108864,
+                      "sha256":  "281e519df3077b557c6b03f5da83c4e8d397219259615dd7c3308f89cae8f2a6",
+                      "source_absent":  true,
+                      "destination_verified":  true
+                  },
+                  {
+                      "file":  "data-3.bin",
+                      "bytes":  67108864,
+                      "sha256":  "281e519df3077b557c6b03f5da83c4e8d397219259615dd7c3308f89cae8f2a6",
+                      "source_absent":  true,
+                      "destination_verified":  true
+                  }
+              ],
+    "bytes":  268435456,
+    "prior_receipt_sha256":  "6d1342ed7859258e9c6faec99c6b1b7fac14ea963f4364b6e0720c94ce7be474",
+    "source_role":  "previous_verified_trash",
+    "destination_role":  "volatile_trash",
+    "permanent_deletion":  false,
+    "free_D":  268349440
+}

@@ -1,0 +1,51 @@
+# Producer-v5 runtime candidate v5
+
+Status: **PREPARED_NOT_BOUND_NOT_EXECUTED**. Producer-v5 results, actual helper/Product hashes and its cache handoff are not bound by this candidate. No runtime request or execution authority is created here.
+
+## Contents
+
+1. [Exact revision](#exact-revision)
+2. [Fixed operands](#fixed-operands)
+3. [Receiving and binding sequence](#receiving-and-binding-sequence)
+4. [Qualification and author verification](#qualification-and-author-verification)
+
+## Exact revision
+
+The immutable parent is runtime-final-candidate-v4, manifest SHA256 2e95108d1ac40969157b765b8ed5294576f462c08e8d6d89694040569547b461. Only producer output-v4 and producer-bound-v4 operands advance to v5 in the cache-copy template, runtime preparer and runtime-inputs template. No runtime owner or runtime binding/preparation path advances.
+
+`v4-v5-delta.patch` contains every operational file change and the README change. `semantic-change-inventory.json` records all literal occurrence counts, exact parent/new pins, forward/reverse equality and unchanged contracts. New provenance and artifact manifest replace their predecessor metadata; the immutable parent retains its original records and patch.
+
+The original launcher template, full postclosure receiver and templates-manifest.candidate.json remain byte-identical. All six referenced scope/core/primitives/adapter/driver/launcher templates retain their paths and hashes. The namespace prebuilt source remains 508ca7e9010ac8e69dcd5466121f704bad8eecb9d11bc754d05695daead21ba1; no helper implementation or guard changes.
+
+## Fixed operands
+
+| Role | Path |
+| --- | --- |
+| Source | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\pub666-final-ram-20261128 |
+| Producer | TASK\final-product-helper-inputs-v5 |
+| Producer binding | TOP\producer-final-bound-v5 |
+| Runtime candidate | TOP\runtime-final-candidate-v5 |
+| Runtime binding | TOP\runtime-final-bound-v3 |
+| Runtime preparation | TOP\runtime-final-prepared-v3 |
+| Run | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\r10\full-final-v3 |
+| Short temporary parent | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\o10 |
+| Original parent | TASK\full-final-v3-parent.json |
+| Original outer | TOP\full-final-v3-outer-original.json |
+
+TASK is the existing mcp-acceptance-rebuild-20261127-v1 work root; TOP is its inputs-successor33-v1 directory. Source stays on D, with commit a81628ec65cd2d1946ff00dd6cd2b44725166a70, tree a0e0ef6f94e5d10811c8761763e68c9ed5c94742 and 4891 tracked files. The independent source freeze and all source-map pins remain unchanged.
+
+## Receiving and binding sequence
+
+1. Root independently hashes the actual candidate and binder bytes and reviews the complete minimal delta. This author neither reads current producer output/captures/cache/images nor supplies their actual pins.
+2. Require producer-v5 original PASS/CLOSED, exact root receiving, actual Product/helper identities and independently accepted cache eligibility. Only then may root create a separate runtime request; no existing producer failure or late closure substitutes for these predicates.
+3. Use runtime-final-data-binder-v4 inputs phase with that exact request to create runtime-final-bound-v3 as reviewed=false DATA. Inspect all resolved pins, roles, mandatory observations and unchanged deadlines.
+4. Root separately reviews the unchanged template contract, prepares runtime-final-prepared-v3 as DATA, and binds the original launcher and postclosure receiver against the actual generated manifest/configuration.
+5. Runtime launch remains a separate root decision. This candidate does not launch, authorize a retry, release held owners or amend an older result.
+
+## Qualification and author verification
+
+The outer budget remains 7200 seconds. Every prior work/cleanup/admission budget and custody predicate is preserved. Both unchanged literal full commands and all 44 required observations remain mandatory: per mode, 14 migration, two canonical, three API stderr and three additional CLI stderr observations. No selectors, shards, fabricated counters or substituted closure evidence are introduced.
+
+Historical producer and runtime FAIL/UNKNOWN results, including the separate old full-v8, keep their actual scope. A timeout before all escaped-cleanup proof can still yield UNKNOWN. The existing negative-refusal candidates and optional R proposal are untouched; R guard expansion is not part of this change.
+
+Author verification recovers pinned parent bytes, applies only enumerated literal substitutions, proves exact inverse equality, replays the unified delta in both directions and checks complete new text readback plus independent sizes. No binder/preparer/runtime/native/Python process is executed, no actual producer output is bound, and no Source/cache/image/raw capture or held run is read. Actual device hashing, binding, approval and execution remain root work.

@@ -1,0 +1,291 @@
+"""Locate unmapped path spellings in the exact already accepted closed inventory.
+Uses the unchanged materializer gates, original reads and transparent role logic.
+No materialization, output creation, native execution, Source, cache or binary payload.
+"""
+import argparse, hashlib, json, os, re, stat
+from pathlib import Path, PurePosixPath
+
+SCHEMA = "original-v6-source-preservation-bindings-v1"
+FIRST = {"closed-control-first-measurement", "preparation-metadata-first-measurement"}
+FORBIDDEN_PARTS = {".git", ".scratch", "private", "go-build", "go-mod"}
+FORBIDDEN_SUFFIXES = {".exe", ".dll", ".syso", ".zip", ".gz", ".xz", ".tar", ".7z", ".png"}
+MAX_BYTES = 128 << 20
+
+def need(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+def digest(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+def relative(value):
+    path = PurePosixPath(value)
+    need(isinstance(value, str) and value and "\\" not in value and ":" not in value
+         and not path.is_absolute() and ".." not in path.parts and "." not in path.parts
+         and str(path) == value, "clean relative role path required")
+    return path
+
+def ordinary(path):
+    path = Path(path)
+    need(path.is_absolute(), "absolute local input required")
+    for item in (*reversed(path.parents), path):
+        facts = item.lstat()
+        need(not stat.S_ISLNK(facts.st_mode)
+             and not getattr(facts, "st_file_attributes", 0) & 0x400, "ordinary non-reparse input required")
+    need(path.is_file(), "ordinary input file required")
+    return path
+
+def read_original(path, expected=None, expected_bytes=None):
+    path = ordinary(path)
+    before = path.stat()
+    need(before.st_size <= MAX_BYTES, "input exceeds this reviewed DATA bound")
+    with path.open("rb") as stream:
+        raw = stream.read(MAX_BYTES + 1)
+    after = path.stat()
+    need((before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns)
+         == (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns)
+         and len(raw) == before.st_size, "closed original changed while read")
+    need(expected is None or digest(raw) == expected, "original SHA differs: " + str(path))
+    need(expected_bytes is None or len(raw) == expected_bytes, "original size differs")
+    raw.decode("utf-8-sig")  # No binary fallback, opaque encoding, or lossy decoding.
+    return raw
+
+def encoded_role(value, transform):
+    if transform == "double_backslashes":
+        value = value.replace("\\", "\\\\")
+    elif transform == "quadruple_backslashes":
+        value = value.replace("\\", "\\\\\\\\")
+    else:
+        need(transform == "literal", "unknown existing role transformation")
+    return value.encode("utf-8")
+
+def classify_machine_path_match(raw, match):
+    """Classify only this legacy drive-prefix match; never alter published bytes."""
+    for scheme in (b"http://", b"https://"):
+        start = match.start() - (len(scheme) - 4)
+        end = start + len(scheme)
+        if start < 0 or raw[start:end].lower() != scheme:
+            continue
+        preceding = raw[start - 1:start] if start else b""
+        following = raw[end:end + 1]
+        if preceding and (preceding.isalnum() or preceding in b"+._-"):
+            continue
+        if following and following not in b"/\\ \t\r\n\"'<>":
+            return "http-scheme-suffix"
+    # Exact quoted UTC validators already proved in the frozen source inventory.
+    tokens = (br"'@@RECOVERY_FINAL_DIAGNOSTIC_COMPLETE_UTC_VALIDATOR_ANCHORED_RAW@@'",
+              br'r"@@RECOVERY_FINAL_DIAGNOSTIC_COMPLETE_UTC_VALIDATOR_UNANCHORED_RAW@@"')
+    for token in tokens:
+        start = raw.find(token)
+        while start >= 0:
+            if start <= match.start() and match.end() <= start + len(token):
+                return "exact-date-regex-token"
+            start = raw.find(token, start + 1)
+    return "absolute-machine-path"
+
+def classifier_fixture_checks():
+    url, date, unknown = "http-scheme-suffix", "exact-date-regex-token", "absolute-machine-path"
+    cases = [
+        ("https", b"https://proxy.golang.org,direct", [url]),
+        ("http", b"http://example.test/path", [url]),
+        ("uppercase-https", b"HTTPS://example.test/path", [url]),
+        ("quoted-utc-regex", br"'@@RECOVERY_FINAL_DIAGNOSTIC_COMPLETE_UTC_VALIDATOR_ANCHORED_RAW@@'", [date, date]),
+        ("raw-utc-regex", br'r"@@RECOVERY_FINAL_DIAGNOSTIC_COMPLETE_UTC_VALIDATOR_UNANCHORED_RAW@@"', [date, date]),
+        ("drive-backslash", br"@@RECOVERY_FINAL_DIAGNOSTIC_FIXTURE_WINDOWS_BACKSLASH_RAW@@\file.txt", [unknown]),
+        ("drive-forward", b"@@RECOVERY_FINAL_DIAGNOSTIC_FIXTURE_WINDOWS_FORWARD_RAW@@/file.txt", [unknown]),
+        ("extended-drive", br"\\?\@@RECOVERY_FINAL_DIAGNOSTIC_FIXTURE_WINDOWS_BACKSLASH_RAW@@\file.txt", [unknown]),
+        ("device-drive", br"\\.\@@RECOVERY_FINAL_DIAGNOSTIC_FIXTURE_WINDOWS_BACKSLASH_RAW@@\file.txt", [unknown]),
+        ("drive-after-url", br"https://example.test/@@RECOVERY_FINAL_DIAGNOSTIC_FIXTURE_WINDOWS_BACKSLASH_RAW@@", [url, unknown]),
+        ("drive-after-regex", br"'@@RECOVERY_FINAL_DIAGNOSTIC_COMPLETE_UTC_VALIDATOR_ANCHORED_RAW@@' @@RECOVERY_FINAL_DIAGNOSTIC_FIXTURE_ALTERNATE_DRIVE_RAW@@", [date, date, unknown]),
+        ("bare-s-drive", b"@@RECOVERY_FINAL_DIAGNOSTIC_BARE_SCHEME_SPECIMEN_RAW@@", [unknown]),
+        ("one-slash-url", b"https:/unmapped-fixture", [unknown]),
+        ("unrecognised-scheme", b"xhttp@@RECOVERY_FINAL_DIAGNOSTIC_BARE_SCHEME_SPECIMEN_RAW@@", [unknown]),
+        ("bare-d-regex-shape", br"@@RECOVERY_FINAL_DIAGNOSTIC_BARE_REGEX_SPECIMEN_RAW@@", [unknown]),
+        ("json-drive", br'"@@RECOVERY_FINAL_DIAGNOSTIC_FIXTURE_WINDOWS_BACKSLASH_JSON@@\\file.txt"', [unknown]),
+        ("nested-json-drive", br'"@@RECOVERY_FINAL_DIAGNOSTIC_FIXTURE_WINDOWS_BACKSLASH_NESTED_JSON@@\\\\file.txt"', [unknown]),
+        ("ordinary-text", b"ordinary text without a drive", []),
+    ]
+    results = []
+    for name, raw, expected in cases:
+        matches = list(re.finditer(rb"[A-Za-z]:[\\/]", raw))
+        actual = [classify_machine_path_match(raw, match) for match in matches]
+        need(actual == expected, "classifier DATA fixture differs: " + name)
+        rejected = False
+        try:
+            for match in matches:
+                if classify_machine_path_match(raw, match) == unknown:
+                    need(False, "unmapped absolute machine path remains: fixture")
+        except ValueError as error:
+            need(str(error) == "unmapped absolute machine path remains: fixture", "wrong rejection cause")
+            rejected = True
+        need(rejected == (unknown in expected), "actual drive rejection differs: " + name)
+        results.append({"name": name, "classifications": actual, "rejected": rejected})
+    return results
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--inventory", type=Path, required=True)
+    parser.add_argument("--inventory-sha256", required=True)
+    parser.add_argument("--roles-json", type=Path, required=True)
+    args = parser.parse_args()
+    need(re.fullmatch("[0-9a-f]{64}", args.inventory_sha256), "reviewed inventory SHA required")
+    need(args.inventory_sha256 == "b384eefc4fff2484a4cde058917f24fe29d8d603545545b93c39742b8b505b28", "this diagnostic accepts only the reviewed original inventory")
+    read_original(Path(__file__).parent.parent / "final-evidence-materializer-candidate-v1" / "materialize_evidence.py",
+                  "0be194bae1391bce4b6022280d49c778fcc2db83c5ffe10f3693a349f8669ca9")
+    read_original(Path(__file__).with_name("materialize_evidence.py"), "f37c35245209bb72ed3bb9d9ac557d614cb6d11537a1834de1b7109a98dcc504")
+    fixture_checks = classifier_fixture_checks()
+    inventory_raw = read_original(args.inventory, args.inventory_sha256)
+    plan = json.loads(inventory_raw)
+    need(plan["schema"] == "final-source-acceptance-evidence-inventory-v1"
+         and plan["status"] == "PREPARED_NOT_MATERIALIZED", "reviewed inventory kind differs")
+    output = Path(plan["output"])
+    need(output.is_absolute() and output.drive.upper() == "D:" and not os.path.lexists(output)
+         and output.parent.is_dir(), "new approved DATA output required")
+    for parent in output.parents:
+        facts = parent.lstat()
+        need(stat.S_ISDIR(facts.st_mode) and not getattr(facts, "st_file_attributes", 0) & 0x400
+             and not stat.S_ISLNK(facts.st_mode), "ordinary existing output ancestors required")
+    # All immutable closure controls are received before any capture or preparation payload.
+    cache, gates = {}, {}
+    for gate in plan["gates"]:
+        need(gate["id"] not in gates, "duplicate gate")
+        raw = read_original(gate["path"], gate["sha256"])
+        value = json.loads(raw)
+        for key, expected in gate["expected"].items():
+            need(key in value and type(value[key]) is type(expected) and value[key] == expected,
+                 "closed original gate differs: " + gate["id"] + "/" + key)
+        cache[gate["path"]] = raw
+        gates[gate["id"]] = value
+    rows = plan["files"]
+    need(rows and len({row["original_role_path"] for row in rows}) == len(rows), "duplicate/empty role inventory")
+    by_role = {row["original_role_path"]: row for row in rows}
+    for row in rows:
+        relative(row["original_role_path"])
+        path = Path(row["path"])
+        need(row["gate"] in gates and path.is_absolute() and path.drive.upper() == "D:"
+             and not FORBIDDEN_PARTS.intersection(part.lower() for part in path.parts)
+             and path.suffix.lower() not in FORBIDDEN_SUFFIXES,
+             "file is outside this text-only closed inventory")
+        if row["sha256"] is None and not row.get("pin_from_plan_role"):
+            need(row["kind"] in FIRST, "unbound executed source/capture refused")
+            if row["kind"] == "closed-control-first-measurement":
+                need(path.name == row["first_measurement_leaf"]
+                     and path.name in {"launch.json", "controller.stdout", "controller.stderr"}
+                     and gates[row["gate"]].get("original_controller_reaped") is True
+                     and gates[row["gate"]].get("controller_capture_handles_closed") is True,
+                     "first capture measurement lacks its exact original close")
+        else:
+            need(row.get("pin_from_plan_role") or re.fullmatch("[0-9a-f]{64}", row["sha256"]),
+                 "exact original SHA required")
+    prepared, acquisitions = [], []
+    for row in rows:
+        expected = row["sha256"]
+        if row.get("pin_from_plan_role"):
+            source = by_role[row["pin_from_plan_role"]]
+            need(source["sha256"] is not None and source["gate"] == row["gate"], "bound same-producer plan required")
+            raw_plan = cache.get(source["path"])
+            if raw_plan is None:
+                raw_plan = read_original(source["path"], source["sha256"], source["bytes"])
+                cache[source["path"]] = raw_plan
+            inputs = json.loads(raw_plan)["input_files"]
+            pins = {item["path"]: item["sha256"] for item in inputs} if isinstance(inputs, list) else inputs
+            expected = pins[row["path"]]
+            need(re.fullmatch("[0-9a-f]{64}", expected), "original executed-input pin missing")
+        raw = cache.get(row["path"])
+        if raw is None:
+            raw = read_original(row["path"], expected, row["bytes"])
+            cache[row["path"]] = raw
+        need(expected is None or digest(raw) == expected, "cached original pin differs")
+        need(row["bytes"] is None or len(raw) == row["bytes"], "cached original size differs")
+        prepared.append((row["original_role_path"], raw))
+        acquisitions.append({"original_role_path": row["original_role_path"], "sha256": digest(raw),
+            "bytes": len(raw), "gate": row["gate"], "kind": row["kind"],
+            "pin_basis": "original-plan-input" if row.get("pin_from_plan_role") else
+                         "accepted-original-pin" if expected is not None else "first-closed-DATA-measurement"})
+    # Preserve the actually reviewed local inventory itself with transparent roles.
+    prepared.append(("materializer/input-inventory.json", inventory_raw))
+    roles = json.loads(read_original(args.roles_json))
+    need(isinstance(roles, dict) and set(roles) == set(plan["required_roles"]), "supply the exact explicit role keys")
+    replacements, spelling_roles = [], {}
+    for name, value in roles.items():
+        need(re.fullmatch("[a-z][a-z0-9_]*", name) is not None, "simple explicit role name required")
+        need(isinstance(value, str) and value and not any(c in value for c in "\0\r\n")
+             and "@@RECOVERY_" not in value, "nonempty single-line operator role required")
+        for transform, suffix in (("literal", "RAW"), ("double_backslashes", "JSON"),
+                                  ("quadruple_backslashes", "NESTED_JSON")):
+            spelling = encoded_role(value, transform)
+            if spelling in spelling_roles:
+                need(spelling_roles[spelling] == name, "different roles have ambiguous identical spellings")
+                continue  # Forward-slash spellings have the same bytes in all three transformations.
+            spelling_roles[spelling] = name
+            marker = "@@RECOVERY_FINAL_" + name.upper() + "_" + suffix + "@@"
+            replacements.append((spelling, marker.encode("ascii"), name, transform))
+    replacements.sort(key=lambda row: (-len(row[0]), row[1]))
+    payloads, entries, used_roles = {}, [], set()
+    findings = []
+    for role_path, raw in prepared:
+        published, substitutions = raw, []
+        for old, marker, name, transform in replacements:
+            occurrences = published.count(old)
+            if occurrences:
+                need(marker not in raw, "marker collides with original data")
+                published = published.replace(old, marker)
+                substitutions.append({"marker": marker.decode("ascii"), "role": name,
+                                      "transform": transform, "occurrences": occurrences})
+                used_roles.add(name)
+        # A new unrecognized machine path blocks publication instead of being encoded or hidden.
+        for match in re.finditer(rb"[A-Za-z]:[\\/]", published):
+            line_number = published[:match.start()].count(b"\n") + 1
+            line_end = published.find(b"\n", match.start())
+            if line_end < 0:
+                line_end = len(published)
+            tail = published[match.start():line_end]
+            stop = re.search(rb"[\"'\x00<>|]", tail)
+            token = tail[:stop.start()] if stop else tail
+            spelling = token.decode("utf-8")
+            original_lines = raw.splitlines()
+            findings.append({
+                "original_role_path": role_path,
+                "original_sha256": digest(raw),
+                "source_line_number": line_number,
+                "classification": classify_machine_path_match(published, match),
+                "source_line_sha256": digest(original_lines[line_number - 1]),
+                "literal_path_prefix": spelling[:240],
+                "prefix_truncated": len(spelling) > 240,
+                "published_byte_column": match.start() - published.rfind(b"\n", 0, match.start())})
+        restored = published
+        for sub in substitutions:
+            token = sub["marker"].encode("ascii")
+            need(restored.count(token) == sub["occurrences"], "role occurrence count changed")
+            restored = restored.replace(token, encoded_role(roles[sub["role"]], sub["transform"]))
+        need(restored == raw, "transparent roles do not reconstruct the exact original")
+        suffix = ".go.txt" if role_path.endswith(".go") else ".txt"
+        published_path = "payloads/" + digest(raw) + suffix + (".template" if substitutions else "")
+        need(published_path not in payloads or payloads[published_path] == published, "payload collision")
+        payloads[published_path] = published
+        entries.append({"original_role_path": role_path, "published_path": published_path,
+            "kind": "transparent-template" if substitutions else "exact-bytes",
+            "original_bytes": len(raw), "original_sha256": digest(raw),
+            "published_bytes": len(published), "published_sha256": digest(published), "substitutions": substitutions})
+    print(json.dumps({
+        "schema": "final-evidence-path-classification-diagnostic-v2",
+        "status": "CLASSIFICATION_PASS" if all(row["classification"] != "absolute-machine-path" for row in findings) else "UNMAPPED_PATHS_REMAIN",
+        "inventory_sha256": digest(inventory_raw),
+        "roles_sha256": digest(read_original(args.roles_json)),
+        "closure_gates_verified": len(gates),
+        "original_inputs_verified": len(rows),
+        "texts_checked": len(prepared),
+        "transparent_roundtrips_verified": len(entries),
+        "finding_count": len(findings),
+        "classifications": {name: sum(row["classification"] == name for row in findings)
+            for name in ("http-scheme-suffix", "exact-date-regex-token", "absolute-machine-path")},
+        "fixture_checks": fixture_checks,
+        "findings": findings,
+        "materialization_performed": False,
+        "current_full_payload_accessed": False,
+        "source_cache_binary_payload_accessed": False,
+        "native_commands_started": False}, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()

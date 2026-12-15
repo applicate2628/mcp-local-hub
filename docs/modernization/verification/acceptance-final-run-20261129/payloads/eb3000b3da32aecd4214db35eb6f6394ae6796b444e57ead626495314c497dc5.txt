@@ -1,0 +1,37 @@
+{
+  "files": {
+    "cache-copy-receipt.json": {
+      "bytes": 2728,
+      "sha256": "39eec10a194929779dd9bd9960b5e43be0d9cac30af739d83299cf899294f74a"
+    },
+    "first-abandoned-request.json": {
+      "bytes": 235,
+      "sha256": "180161e0c86d41a629238d5a232311dd93e0085994e607280184f68990654a96"
+    },
+    "first-invocation-started.json": {
+      "bytes": 586,
+      "sha256": "b6321591984e57d6df1e3406bf9c1be0f786fbd660d2e39ae6bef545d4fd2d3e"
+    },
+    "first-original-request.json": {
+      "bytes": 966,
+      "sha256": "6ed334414f4b8a570a313bc4d75c13fd7473bcb4888da427e73412685f2d7ef8"
+    },
+    "main-receipt.json": {
+      "bytes": 807189,
+      "sha256": "bf3c04bc6be5c17b06690165f172cb44eb8e60d8df7739c178a8c44a713660d1"
+    },
+    "parent-snapshot.json": {
+      "bytes": 1496,
+      "sha256": "be223ea20ddfebaab8010aa37fab8bbfdc7a3ae3a05f3dc531239e7c01fd63a5"
+    },
+    "root-control-review.json": {
+      "bytes": 5641,
+      "sha256": "0d38cdf3af50ed56c38f0d3cf8aaaf7f781b9c9bab96d89e1dfe04a1aaa54962"
+    },
+    "unsafe-stop.json": {
+      "bytes": 143,
+      "sha256": "dfa45434ed7481d2ce68f713d6a3a1e9855d86201a3482ff1268ced44045215c"
+    }
+  },
+  "schema": "r10-control-snapshot-files-v1"
+}

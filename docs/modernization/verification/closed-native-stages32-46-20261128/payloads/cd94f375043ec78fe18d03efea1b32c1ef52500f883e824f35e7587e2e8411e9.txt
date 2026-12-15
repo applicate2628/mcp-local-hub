@@ -1,0 +1,1402 @@
+{
+    "schema":  "closed-native-stages21-28-root-data-verification-v1",
+    "status":  "PASS",
+    "capsule_manifest_sha256":  "491937bd9d00867c84d52d207450515bdebad239669b60fe7477b6db4f6a6676",
+    "public_files":  123,
+    "source_bindings_sha256":  "bed3292a119d1cb2b26a856954e583c3d73fef091af7ea8395ac6a0dfa53a1f0",
+    "renderer_sha256":  "14b6750f0a3f38e17776ed51e356091c3334d9bbd8ed6f1ec0a52a9d36d73bdb",
+    "renderer_reviewed_in_full":  true,
+    "renderer_executed":  false,
+    "independent_in_memory_reconstruction":  true,
+    "actual_closed_original_files":  197,
+    "actual_closed_original_bytes":  13267093,
+    "literal_substitutions":  44524,
+    "files":  [
+                  {
+                      "role":  "candidates/barrier/README.md",
+                      "bytes":  3409,
+                      "sha256":  "0ccd6a521a5e88084179b6e7b2fc37ab6c976583e09d90cd2182a8b762fdc294",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "candidates/barrier/candidate.json",
+                      "bytes":  1986,
+                      "sha256":  "d56361f100787a430034f45ea5da1d56ca26e0d1b602caf189d57e203bbf6bde",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "candidates/barrier/prespawn-barrier.patch",
+                      "bytes":  1040,
+                      "sha256":  "60b608c3e807daae25158334d347da5546c8587e4eccc608df0e7bfb03fb30b8",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "candidates/barrier/supervise_prespawn_binary_gate_test.go.after.txt",
+                      "bytes":  32663,
+                      "sha256":  "5e3a6517a9fed3a329cea60d12915965720b37c2bb6a865880d3c0c05ed48feb",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "candidates/baseline/README.md",
+                      "bytes":  5273,
+                      "sha256":  "b094758da4db4bf515034e305e1ee27cc3fceecb64ace6189305da9d12b6e8fa",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "candidates/baseline/baseline-composition.json",
+                      "bytes":  12208,
+                      "sha256":  "a16daba37834840d98f7fbf64ac773804bceaee8cc9a41bc6ef54dcf56ed2415",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "candidates/baseline/cache-transfer-vs-original.patch",
+                      "bytes":  5054,
+                      "sha256":  "a3593b6e949d21acfbc7810ac792a6550a916bc56898c8bdfc4a8a054384b24e",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "candidates/baseline/copy_closed_product_caches.py",
+                      "bytes":  11431,
+                      "sha256":  "e4c26cd01068b145cb6117136f443fe8d12cd79aad2c7cbbc811b54a5fac9bb1",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "candidates/baseline/copy_closed_runtime_caches.original.py.txt",
+                      "bytes":  11354,
+                      "sha256":  "1a0314874d6141f56d960c431ca27e6ddef518b7b5b83878793f8fb0fb443d79",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "candidates/timing/README.md",
+                      "bytes":  4267,
+                      "sha256":  "296d89a0191c857e4a54780f10127f067a75aac2b9dc7a7948395933af5f9693",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "candidates/timing/candidate-manifest.json",
+                      "bytes":  1210,
+                      "sha256":  "161a7499083a4f9c0f0f81ce3b06823f14522cbabb2d1a98e4437815f8f8ec09",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "candidates/timing/main_windows.go",
+                      "bytes":  25608,
+                      "sha256":  "41e7cda8cf174a27a0380a93ad3c89881692d9055d771dae872793f6726ef96d",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "candidates/timing/prebuilt_windows.go",
+                      "bytes":  20377,
+                      "sha256":  "60556af6afce055f7ab3aaea3819d919abeafc6d11b5a88e0fb06a94eedc83a6",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "candidates/timing/source-delta.patch",
+                      "bytes":  10209,
+                      "sha256":  "96747185ab5c80bc71dcafb3c8aec100ffda8f2049ebd459f5f9958938185d1c",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "candidates/timing/verify_candidate_data.py",
+                      "bytes":  5090,
+                      "sha256":  "b1df193d471646735db9e584bb69bd1e39fd55d2906109fd5cc4c8b8d3e0655c",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/commit-20261128-v11/captures/bind-reviewed-index-blobs.stderr.txt",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/commit-20261128-v11/captures/bind-reviewed-index-blobs.stdout.txt",
+                      "bytes":  116882,
+                      "sha256":  "44f104ea3c12067921dae21fa12f76629175265f5083727c87f76566bca8d22d",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/commit-20261128-v11/captures/commit-reviewed-complete-evidence.stderr.txt",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/commit-20261128-v11/captures/commit-reviewed-complete-evidence.stdout.txt",
+                      "bytes":  98504,
+                      "sha256":  "9db2302235a3fb75cc86a0ad5da1603de5058bac65f91f8c82b79b6983c5c73b",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/commit-20261128-v11/captures/committed-exact-tree.stderr.txt",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/commit-20261128-v11/captures/committed-exact-tree.stdout.txt",
+                      "bytes":  41,
+                      "sha256":  "65569e446f5eaa26793678f7e9955d88d71567750a2e84f18456ff635e2eab8b",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/commit-20261128-v11/captures/committed-head.stderr.txt",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/commit-20261128-v11/captures/committed-head.stdout.txt",
+                      "bytes":  41,
+                      "sha256":  "f665546f0d1211b43018ecd17c352657643c26cfea06b729ca0ac3bfac68a795",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/commit-20261128-v11/captures/committed-identity.stderr.txt",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/commit-20261128-v11/captures/committed-identity.stdout.txt",
+                      "bytes":  331,
+                      "sha256":  "ea1a2ab68057909c6434f57a9db52557f0bce9a6b36a752dd3c8a5defc18a05d",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/commit-20261128-v11/captures/controller.stderr",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/commit-20261128-v11/captures/controller.stdout",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/commit-20261128-v11/captures/head.stderr.txt",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/commit-20261128-v11/captures/head.stdout.txt",
+                      "bytes":  41,
+                      "sha256":  "73aa24f699b6c06ce27e215551c8b246f45f00183a079260aed1401b22a07bb0",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/commit-20261128-v11/captures/post-commit-status.stderr.txt",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/commit-20261128-v11/captures/post-commit-status.stdout.txt",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/commit-20261128-v11/config.json",
+                      "bytes":  257474,
+                      "sha256":  "87c0e19a23c3837273172f34db7e184b60b541be076955de33bf0269a86a6bc6",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/commit-20261128-v11/independent-root-data-audit.json",
+                      "bytes":  12562,
+                      "sha256":  "814e2729be62fb913426f1ea951838ae0876498f952d84b075b6b19ac906df7d",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/commit-20261128-v11/launch.json",
+                      "bytes":  64,
+                      "sha256":  "f339da58747f3c10c78f0c501e7e3f0129d44e3bec2767ea8fab33fb0c9629e4",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/commit-20261128-v11/outer-original.json",
+                      "bytes":  483,
+                      "sha256":  "33b23dea291d96713470a6719e604dc2db6aaf4aea433b32e40d65c0c06000b5",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/commit-20261128-v11/receipt.json",
+                      "bytes":  864954,
+                      "sha256":  "39198b81985988547bc6a4125dce5d1a1ced6ead2df12cc2b87f2b7852c85256",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/commit-20261128-v11/root-receiving.json",
+                      "bytes":  243,
+                      "sha256":  "e5ce1731d99d5b7282cf3237fbd37a33257ff96d0ffac5c6e6f096c69317db16",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/push-20261128-v8/captures/controller.stderr",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/push-20261128-v8/captures/controller.stdout",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/push-20261128-v8/captures/head.stderr.txt",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/push-20261128-v8/captures/head.stdout.txt",
+                      "bytes":  41,
+                      "sha256":  "f665546f0d1211b43018ecd17c352657643c26cfea06b729ca0ac3bfac68a795",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/push-20261128-v8/captures/native-complete-acceptance-evidence-publication.stderr.txt",
+                      "bytes":  185,
+                      "sha256":  "dd0ca6715381392927211ceb70bd81307a702d25ccbd66e89cd7d2f7bdcdf8b0",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/push-20261128-v8/captures/native-complete-acceptance-evidence-publication.stdout.txt",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/push-20261128-v8/config.json",
+                      "bytes":  107586,
+                      "sha256":  "3d095a5432b45091f7386f9af867a7f49cbc36b685ce70024546e31c936fc9a8",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/push-20261128-v8/launch.json",
+                      "bytes":  64,
+                      "sha256":  "4b878b70f7f5d08833f445623d103b4534f9c4a3807242979e67d78ad8a98628",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/push-20261128-v8/outer-original.json",
+                      "bytes":  480,
+                      "sha256":  "16d3f09b7ed2494bc701b138336065cc55ed9819c28bac49a4d8c0ac7754b632",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/push-20261128-v8/receipt.json",
+                      "bytes":  151100,
+                      "sha256":  "7f9fa90913bde526676cacfe644e5cd57b1b35eca039375b003b5facf74c7e45",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/push-20261128-v8/root-receiving.json",
+                      "bytes":  241,
+                      "sha256":  "4e1ddcc05807a32abd4281214aee84901ccda6402b18ccee68d44da197e2c824",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v21/captures/controller.stderr",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v21/captures/controller.stdout",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v21/captures/current59f-three-identity-baseline-default.stderr.txt",
+                      "bytes":  2591,
+                      "sha256":  "566f515bbdd251f604c2a185419f8af9f547b8a07b00216cb570032bc7d47f32",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v21/captures/current59f-three-identity-baseline-default.stdout.txt",
+                      "bytes":  52,
+                      "sha256":  "8a6aab727eb0041c2e16f74e65e1bdadb2760f005172acedfb27e1c65ece696d",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v21/captures/head.stderr.txt",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v21/captures/head.stdout.txt",
+                      "bytes":  41,
+                      "sha256":  "fe69bf89766a772b8e2c0910d80842e23bd30ae77fd518c0ffa9240c0f12083d",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v21/config.json",
+                      "bytes":  260298,
+                      "sha256":  "fd4e8ca89ce5c9ecfe7cd72e467d4d59987cb5afd21ba654c9e7c1960c1d6016",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v21/launch.json",
+                      "bytes":  64,
+                      "sha256":  "2580e6abacb7787856c4b39ff23b730fe233dda27bb9ce7bd2a70f30fd17a386",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v21/outer-original.json",
+                      "bytes":  482,
+                      "sha256":  "d9f798a1cb3cfc12b6c7d2fa3ecb33c0bb5af2bc13bca0d3e0546ecd0e1d8b18",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v21/receipt.json",
+                      "bytes":  437783,
+                      "sha256":  "312817aaa820039f0e22e99214521244299364909ff4e6d596e14e934b943fe0",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v21/root-receiving.json",
+                      "bytes":  243,
+                      "sha256":  "639ef71c151227ab4bb1b7732e85e0dd5916ac0c2a34920a4bfd68615e4a4536",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v22/captures/check-reviewed-human-docs.stderr.txt",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v22/captures/check-reviewed-human-docs.stdout.txt",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v22/captures/controller.stderr",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v22/captures/controller.stdout",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v22/captures/head.stderr.txt",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v22/captures/head.stdout.txt",
+                      "bytes":  41,
+                      "sha256":  "73aa24f699b6c06ce27e215551c8b246f45f00183a079260aed1401b22a07bb0",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v22/captures/reviewed-checkpoint-staged-names.stderr.txt",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v22/captures/reviewed-checkpoint-staged-names.stdout.txt",
+                      "bytes":  86082,
+                      "sha256":  "48bd369c6234cf9f698045f95f0fd88fe5edf5d8eaec4e602abf5bb0e9951ac0",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v22/captures/reviewed-checkpoint-staged-stat.stderr.txt",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v22/captures/reviewed-checkpoint-staged-stat.stdout.txt",
+                      "bytes":  38336,
+                      "sha256":  "19970112e0fa3b6cfd82d60ee3213e906b95f51753e9a38147c196fb82ac919e",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v22/captures/reviewed-checkpoint-tree.stderr.txt",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v22/captures/reviewed-checkpoint-tree.stdout.txt",
+                      "bytes":  41,
+                      "sha256":  "65569e446f5eaa26793678f7e9955d88d71567750a2e84f18456ff635e2eab8b",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v22/captures/stage-reviewed-checkpoint-artifacts.stderr.txt",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v22/captures/stage-reviewed-checkpoint-artifacts.stdout.txt",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v22/config.json",
+                      "bytes":  109375,
+                      "sha256":  "15bdd94c30a5c6c198db5002ccfc69710fbb3c0901ef3de95b4547694ed71da6",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v22/independent-root-data-audit.json",
+                      "bytes":  12261,
+                      "sha256":  "266c3ac70f5d53157f2b57252bc7146a096eebb949ab242a86f78607f822da77",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v22/launch.json",
+                      "bytes":  64,
+                      "sha256":  "1db75c2598563f0a4fe43d7f0f1473388ffe3e2fd63cd1c79fcf0503801ee583",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v22/outer-original.json",
+                      "bytes":  482,
+                      "sha256":  "da934c2f5fdae586c4c64f081e340ede1d4a653cfb348d1ac5c2ceb0a1ebb286",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v22/receipt.json",
+                      "bytes":  723033,
+                      "sha256":  "5ba351a931486875873eec998fc3222e9175ab0730c1da8a29c6cb06f4d89c28",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v22/root-receiving.json",
+                      "bytes":  243,
+                      "sha256":  "a59fbc8374e82f3abc0205fa430166407c97cdb898a8f51591eaa2874d2a1d1c",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v23/captures/controller.stderr",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v23/captures/controller.stdout",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v23/captures/head.stderr.txt",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v23/captures/head.stdout.txt",
+                      "bytes":  41,
+                      "sha256":  "fe69bf89766a772b8e2c0910d80842e23bd30ae77fd518c0ffa9240c0f12083d",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v23/captures/prepare-isolated-baseline-control.stderr.txt",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v23/captures/prepare-isolated-baseline-control.stdout.txt",
+                      "bytes":  383,
+                      "sha256":  "a71d23494b1d44d90c9b785fb03f68378efd75c6dee5940244dd0c22ef6706dc",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v23/config.json",
+                      "bytes":  1170,
+                      "sha256":  "eb96e82dadab507bc94a6f4e7c140d97bfc5d99547255935b0037a8653e377c5",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v23/independent-root-data-audit.json",
+                      "bytes":  2939,
+                      "sha256":  "9bccc6a680ecd2b74882bebc898c53c1719bc54d34f265f9f596809f13799d5b",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v23/launch.json",
+                      "bytes":  64,
+                      "sha256":  "bdd2cfac3873a959fb0d0d6e341dd568599f6f0152aa1cffec44e562b6b9fc8a",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v23/outer-original.json",
+                      "bytes":  482,
+                      "sha256":  "9b19c18442b95129b503cef5f9d660c21d6d16f2d1612bd7a28a467bd470dd54",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v23/receipt.json",
+                      "bytes":  15960,
+                      "sha256":  "44c11cf8fba4f876e73ff6c347c9365900785ee743320676aae8d937fd662921",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v23/root-receiving.json",
+                      "bytes":  242,
+                      "sha256":  "7db204216a1714396d997e89f5a8bf46b20117e6946dc3b2abd66c9536fc4eff",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v24/captures/controller.stderr",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v24/captures/controller.stdout",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v24/captures/copy-closed-product-caches-for-baseline.stderr.txt",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v24/captures/copy-closed-product-caches-for-baseline.stdout.txt",
+                      "bytes":  692,
+                      "sha256":  "5aafc7a0388e03c59b0e926d287311aba3af8a75c06c9044939dd286b7ba1ff8",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v24/captures/focused-cli-identity-default.stderr.txt",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v24/captures/focused-cli-identity-default.stdout.txt",
+                      "bytes":  414,
+                      "sha256":  "5bbe498786e6f9b604379ad8cc4a0ebd289e403bd02a3eb24716d43f7ef3f0e2",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v24/captures/focused-cli-identity-test-state-path-env.stderr.txt",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v24/captures/focused-cli-identity-test-state-path-env.stdout.txt",
+                      "bytes":  415,
+                      "sha256":  "0fa5d572a9566a3afefdff40a1aae8f0e802c71c651d8cb9263e09aad19d197c",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v24/captures/head.stderr.txt",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v24/captures/head.stdout.txt",
+                      "bytes":  41,
+                      "sha256":  "fe69bf89766a772b8e2c0910d80842e23bd30ae77fd518c0ffa9240c0f12083d",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v24/captures/isolated-source-still-clean.stderr.txt",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v24/captures/isolated-source-still-clean.stdout.txt",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v24/config.json",
+                      "bytes":  266388,
+                      "sha256":  "26aa3574a15f33ff8965c2d2b73541beae0feef60207826206b182b9e0d0ad75",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v24/independent-root-data-audit.json",
+                      "bytes":  9927,
+                      "sha256":  "266aade257bc8c7cb52e8b681d739d8d27b47115fbce3143218513ca354b533b",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v24/launch.json",
+                      "bytes":  64,
+                      "sha256":  "8fe28eefdb75893f85a51cd530cff666df5c0f480a93890aea47fb49981b15a1",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v24/outer-original.json",
+                      "bytes":  482,
+                      "sha256":  "aa6a0b9f8aaba5e0f07f0b4d7db6a0d0fbba95f15eabb1ad8c481a987180a539",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v24/receipt.json",
+                      "bytes":  1738979,
+                      "sha256":  "2555fbc338249c157f9326aafa22dd8a5b31a17c06baff72ce0182a1dcd5ae46",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v24/root-receiving.json",
+                      "bytes":  243,
+                      "sha256":  "c5137facc30c403ffd940ab5467f9521fb1b4e0c32a870ddd9dee638263fee7f",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v25/captures/canonical-readonly-publication-locations.stderr.txt",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v25/captures/canonical-readonly-publication-locations.stdout.txt",
+                      "bytes":  279,
+                      "sha256":  "0b35231c8baadffd57190ed60bf83d7e09d449328e59cd3a6c3ef9e975d685cb",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v25/captures/controller.stderr",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v25/captures/controller.stdout",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v25/captures/head.stderr.txt",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v25/captures/head.stdout.txt",
+                      "bytes":  41,
+                      "sha256":  "f665546f0d1211b43018ecd17c352657643c26cfea06b729ca0ac3bfac68a795",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v25/captures/publication-source-unchanged.stderr.txt",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v25/captures/publication-source-unchanged.stdout.txt",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v25/config.json",
+                      "bytes":  1272,
+                      "sha256":  "26e05b9a48f98dc25d47e41bf074af773180ad930ab4cea642e1eb4f8d486216",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v25/independent-root-data-audit.json",
+                      "bytes":  3562,
+                      "sha256":  "de317fe2682bf47f3c99df7551c30228d040489baa44ad137ec7b111f505073d",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v25/launch.json",
+                      "bytes":  63,
+                      "sha256":  "b07f69dd75e93b92dc368f0fa65f49f2d0d760a4a6a9b4240ca01ccfe9cf7d24",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v25/outer-original.json",
+                      "bytes":  482,
+                      "sha256":  "6e380badbfd3568cc88f1fa87e7a87bd204ea7c012fb9e671444c9e1dc33ed66",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v25/receipt.json",
+                      "bytes":  23932,
+                      "sha256":  "569eaf2f20858422e9d5a05e9631301259b9cb293ada3f0703878cfd9741edf9",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v25/root-receiving.json",
+                      "bytes":  243,
+                      "sha256":  "e2f5df396e5691e2a4e9e382c8713824ba89f6db08bc8bd08f8dd20a1f9b2509",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v26/captures/controller.stderr",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v26/captures/controller.stdout",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v26/captures/create-cli-fixture-candidate-worktree.stderr.txt",
+                      "bytes":  2712,
+                      "sha256":  "b0ec8eaac8c2c4960afd55f2226ea31734aed847138493c203e1ed2f44746c9f",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v26/captures/create-cli-fixture-candidate-worktree.stdout.txt",
+                      "bytes":  80,
+                      "sha256":  "2b90687ac648df0f86023dd07c61c469067f025638ca03a0b87e8c538a64d035",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v26/captures/head.stderr.txt",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v26/captures/head.stdout.txt",
+                      "bytes":  41,
+                      "sha256":  "fe69bf89766a772b8e2c0910d80842e23bd30ae77fd518c0ffa9240c0f12083d",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v26/captures/new-cli-source-clean.stderr.txt",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v26/captures/new-cli-source-clean.stdout.txt",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v26/captures/new-cli-source-head.stderr.txt",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v26/captures/new-cli-source-head.stdout.txt",
+                      "bytes":  41,
+                      "sha256":  "fe69bf89766a772b8e2c0910d80842e23bd30ae77fd518c0ffa9240c0f12083d",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v26/config.json",
+                      "bytes":  1535,
+                      "sha256":  "45985cd9463dd50980643876b6cac334140b03f6c8c7d9852f70400037e8f905",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v26/independent-root-data-audit.json",
+                      "bytes":  4431,
+                      "sha256":  "ebfed199fb55887b341109102d216e4fbd551f0fee74eaf2656ac74dc99326b2",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v26/launch.json",
+                      "bytes":  64,
+                      "sha256":  "e066034e46fc4c86c1230a4d509850ba3ec8b56d21377759c58d4ad1aa7fabff",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v26/outer-original.json",
+                      "bytes":  482,
+                      "sha256":  "ee4682beb24d7bb7093e38a1c502ad48b1ba76b9c1eb2137a4d0e99e33de5059",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v26/receipt.json",
+                      "bytes":  31554,
+                      "sha256":  "980b40d340a8ed19fd4fc3ff167819e1a9c553029a4db2bf9a44298cb1bd3e4a",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v26/root-receiving.json",
+                      "bytes":  242,
+                      "sha256":  "1ce4b50aa6ffdf4e5601b1ea0f0730bc3d88ccce7a824fdb367108c9985700d3",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v27/captures/build-timing-only-namespace-owner.stderr.txt",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v27/captures/build-timing-only-namespace-owner.stdout.txt",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v27/captures/controller.stderr",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v27/captures/controller.stdout",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v27/captures/head.stderr.txt",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v27/captures/head.stdout.txt",
+                      "bytes":  41,
+                      "sha256":  "fe69bf89766a772b8e2c0910d80842e23bd30ae77fd518c0ffa9240c0f12083d",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v27/captures/safe-source-still-clean.stderr.txt",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v27/captures/safe-source-still-clean.stdout.txt",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v27/config.json",
+                      "bytes":  428621,
+                      "sha256":  "d5f5c36b73655ff74616758937bb7ed739b2d2531e37cd284299acd2aed5e7e1",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v27/independent-root-data-audit.json",
+                      "bytes":  3721,
+                      "sha256":  "5e94cb3e1697c4bdfc0a4c0b71601bbbb54749d9656223ccadc7d88037b5d9d8",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v27/launch.json",
+                      "bytes":  63,
+                      "sha256":  "dcd930a768a8fa81af8ebb4b76b91f7672a8ea15db9058428ce8ed274d8897e3",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v27/outer-original.json",
+                      "bytes":  482,
+                      "sha256":  "b35fa0543dfd08e730f80de78af18df9735e125a8c056cb088ff9e40a1a07d20",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v27/receipt.json",
+                      "bytes":  1200427,
+                      "sha256":  "e73c107d696ddcc645f1b00854de858b1eace6e59551d14f2df1b6f98f831259",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v27/root-receiving.json",
+                      "bytes":  242,
+                      "sha256":  "d835235c1fdf3dd1b0afbb0bbda90ea1d634593b7f6439ebf6f6f2ead8d60ebf",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v28/captures/apply-prespawn-barrier-patch.stderr.txt",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v28/captures/apply-prespawn-barrier-patch.stdout.txt",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v28/captures/apply-shared-image-patch.stderr.txt",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v28/captures/apply-shared-image-patch.stdout.txt",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v28/captures/changed-test-files.stderr.txt",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v28/captures/changed-test-files.stdout.txt",
+                      "bytes":  158,
+                      "sha256":  "d54a2f1b9d0ec5d3e99bea53258a288aa6760a3e9c4ddeff7ca5a10bdafe545b",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v28/captures/check-prespawn-barrier-patch.stderr.txt",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v28/captures/check-prespawn-barrier-patch.stdout.txt",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v28/captures/check-shared-image-patch.stderr.txt",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v28/captures/check-shared-image-patch.stdout.txt",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v28/captures/check-three-test-file-diff.stderr.txt",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v28/captures/check-three-test-file-diff.stdout.txt",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v28/captures/controller.stderr",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v28/captures/controller.stdout",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v28/captures/focused-fixtures-default.stderr.txt",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v28/captures/focused-fixtures-default.stdout.txt",
+                      "bytes":  1162,
+                      "sha256":  "74b32ce578b514a5bd27ac8ae67d4ddc1dd069a40e3d34a6667c2b3c2e748dc7",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v28/captures/focused-fixtures-tagged.stderr.txt",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v28/captures/focused-fixtures-tagged.stdout.txt",
+                      "bytes":  1162,
+                      "sha256":  "8473935f6b4b852a87f30992d32c17fe19075d170f59388e3e5d427b6fb162b9",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v28/captures/format-three-test-files.stderr.txt",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v28/captures/format-three-test-files.stdout.txt",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v28/captures/head.stderr.txt",
+                      "bytes":  0,
+                      "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v28/captures/head.stdout.txt",
+                      "bytes":  41,
+                      "sha256":  "fe69bf89766a772b8e2c0910d80842e23bd30ae77fd518c0ffa9240c0f12083d",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v28/config.json",
+                      "bytes":  429319,
+                      "sha256":  "372a23a3c23a57bb16a734527d0f82abef84a9893b3c7396594836e938809081",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v28/independent-root-data-audit.json",
+                      "bytes":  20240,
+                      "sha256":  "159301c3c5b9018ee05894e859b3a1fb3ef33f4c0947672898b26c5eeb4adc8c",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v28/launch.json",
+                      "bytes":  64,
+                      "sha256":  "4d27f261a39fd3304d67719ddbfe9d328ed96499d3d4078c13d4f3f95568f72a",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v28/outer-original.json",
+                      "bytes":  482,
+                      "sha256":  "9a54f09d9bc3d74a5c4ba84052709b0aadec9c89f0cf827782a0d84f4a2bfc10",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v28/receipt.json",
+                      "bytes":  5345312,
+                      "sha256":  "766ba5e9662eb1fa51314537ca0bd5cd4c209997c33f228b5037eb8fed8d567c",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "events/stage-20261128-v28/root-receiving.json",
+                      "bytes":  243,
+                      "sha256":  "9b58debadb83e344f498feeaf3464cd54f8e08ebc2906e01cf4235ea31a10684",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "namespace-timing/namespace-timing-overlay.json",
+                      "bytes":  512,
+                      "sha256":  "3a8eb56d4f22609eabdd36c50a17987c4bbee2ccd06caba11c00a4ad4e127188",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "namespace-timing/prepare-namespace-timing-build-v1.ps1",
+                      "bytes":  4712,
+                      "sha256":  "2e0a995507efe27227b960a14c976b58a64053f3e3ed9d47cedcb7e4e8df47aa",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "publication-v1/checkpoint-report-header-v1.md",
+                      "bytes":  17743,
+                      "sha256":  "ce3a6dc6b7de96273c1b091ef4a08f4ea5eb94ec1b4862dbb5fb3477ff0fb847",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "publication-v1/transfer-receipt.json",
+                      "bytes":  221339,
+                      "sha256":  "079b80b7a2381a43c75d6c76d3f6bd62c18784b9cfee5fe2e96a5ef8a5228ee0",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "root-data/capture-publication-locations-v1.py",
+                      "bytes":  4433,
+                      "sha256":  "d542bb66cb18767ce3ee99ae1a064c9f8c79bc7360d4f3e6308c12f4c82e36f2",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "root-data/receive-cli59f-focused-original-v2.ps1",
+                      "bytes":  7689,
+                      "sha256":  "1ef2d1dd93c3961598e8ff9d0d588a3d857a7389796b124cdb0b6877df23206c",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "root-data/receive-cli59f-focused-original-v3.ps1",
+                      "bytes":  6165,
+                      "sha256":  "98d2d42b22a77ffd00ef62b8416dffde4936c066d5af25336969f3e9b05acdc8",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "root-data/root-fixture-v2-all566.json",
+                      "bytes":  778,
+                      "sha256":  "2297a5b987c60244bd1c2c82f7d4253c1301637ee7e4359c8e24a06e75c78a55",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "root-data/root-fixture-v2-verification.json",
+                      "bytes":  1120,
+                      "sha256":  "c5e30d5e200645cdaad307edca2709747c39e1ffbd59d613c4ea459a4b7bfc7b",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "root-data/root-public-fixture-readback-v1.json",
+                      "bytes":  1556,
+                      "sha256":  "a193305330bd9720a2b4ce1588a3262730569dbcd290756ea767b2c9b405ad41",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "root-data/source59f-closed-api-diagnostics-root-data-v1.json",
+                      "bytes":  807,
+                      "sha256":  "3d0eddee58e1cfadc82f03799c11c820cc2d78fdc3595d6146e7523851b23986",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "root-data/verify-api-diagnostics-root-v1.ps1",
+                      "bytes":  3884,
+                      "sha256":  "76ef56dd43939021179d957d738499beee43eb1d080d81ae32f4d7adc9674ce2",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "root-data/verify-fixture-v2-root-v1.ps1",
+                      "bytes":  4238,
+                      "sha256":  "abb6b3ce03d4d25adee9b880e9a79c443883564dbfed2a7999c58a37d9064eca",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "root-data/verify-fixture-v2-root-v2.ps1",
+                      "bytes":  4269,
+                      "sha256":  "67aefd4f80dd6c6fd839639f6abcc89b67f8efbec85dab3b59019634f081abb8",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "stage28/prepare-cli-fixtures-stage28-v1.ps1",
+                      "bytes":  4913,
+                      "sha256":  "a0918b973ac39c9d4cdc389849c5b3ebca42354355b1d06b8f994db031556350",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  },
+                  {
+                      "role":  "stage28/receive-cli-fixtures-stage28-v1.ps1",
+                      "bytes":  7165,
+                      "sha256":  "540f6336c42fffa434d00134be8c2e084a80d31edeaa979a59a4375a6ea19619",
+                      "reconstructed_exact":  true,
+                      "actual_original_exact":  true
+                  }
+              ],
+    "private_role_values_included":  false,
+    "native_or_preserved_source_execution":  false,
+    "new_test_qualification":  false,
+    "original_event_results":  "eight PASS/CLOSED and two FAIL/CLOSED; 24 focused observations total",
+    "UNKNOWN_inputs_read":  false,
+    "full_commands_PASS":  false,
+    "note":  "Root independently verified all public bytes, reconstructed each source in memory with explicit operator role values and compared original size/hash against the actual admitted closed originals. No new duplicate reconstruction tree was created."
+}

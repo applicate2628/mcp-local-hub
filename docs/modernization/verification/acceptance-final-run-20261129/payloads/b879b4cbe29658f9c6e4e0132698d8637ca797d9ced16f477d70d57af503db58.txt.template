@@ -1,0 +1,101 @@
+"""Root actual-byte review of frozen runtime6/binder5; no runtime imports or native commands."""
+import ast, hashlib, json, os, stat
+from pathlib import Path, PureWindowsPath
+TOP=Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1")
+OUT=TOP/"runtime6-root-candidate-review-v2.json"
+def need(ok,msg):
+    if not ok: raise RuntimeError(msg)
+def ordinary(p):
+    need(p.is_absolute() and (p.is_relative_to(TOP) or p in (TOP.parent/"inputs-original-v6"/"private_run_scope.py.in", TOP.parent/"inputs-original-v6"/"launch_literal_v6.py.in")),"Fixed frozen DATA scope only")
+    for q in (*reversed(p.parents),p):
+        s=q.lstat()
+        need(not stat.S_ISLNK(s.st_mode) and not getattr(s,"st_file_attributes",0)&0x400,"Ordinary frozen path")
+    need(p.is_file(),"Ordinary DATA file")
+def pin(p,digest,size=None):
+    ordinary(p); b=p.read_bytes()
+    need(hashlib.sha256(b).hexdigest()==digest and (size is None or len(b)==size),"Actual pin mismatch: "+str(p))
+    return b
+roots=[
+ ("runtime-final-candidate-v6","94358c4ec174e80c9387a761f2f2aaa0830b1dce74c16f2cd82b7711e8ab21d6",4424),
+ ("runtime-final-data-binder-v5","a2598663fceea11b375e6141f3e268b16035ebd4d60b9244f2b2816acf8df5c4",1464)]
+manifests={};raws={};measured=[]
+need(not os.path.lexists(OUT),"Fresh root review output")
+for name,digest,size in roots:
+    base=TOP/name;m=json.loads(pin(base/"artifact-manifest.json",digest,size));manifests[name]=m
+    expected={"artifact-manifest.json"}
+    measured.append({"path":str(base/"artifact-manifest.json"),"bytes":size,"sha256":digest})
+    for f in m["files"]:
+        need(Path(f["path"]).name==f["path"] and f["path"] not in expected,"Unique simple member name")
+        expected.add(f["path"])
+        b=pin(base/f["path"],f["sha256"],f["bytes"]);raws[(name,f["path"])]=b
+        measured.append({"path":str(base/f["path"]),"bytes":len(b),"sha256":f["sha256"]})
+    need({p.name for p in base.iterdir()}==expected,"Exact actual frozen member set")
+need(len(measured)==17 and sum(r["bytes"] for r in measured)==237316,"Exact 17-member total")
+reviewed=[]
+for name,_digest,_size in roots:
+    inv=json.loads(raws[(name,"semantic-change-inventory.json")])
+    bm=inv["parent_candidate_manifest"]
+    pin(Path(bm["path"]),bm["sha256"],bm["bytes"])
+    changes=inv.get("changes",inv.get("exact_changes"))
+    for row in changes:
+        parent=row.get("parent_role_root","runtime-final-data-binder-v4")
+        need(parent in {"runtime-final-candidate-v5","runtime-candidate","runtime-final-data-binder-v4"},"Known frozen base only")
+        base=pin(TOP/parent/row["path"],row["before"]["sha256"],row["before"]["bytes"])
+        current=raws[(name,row["path"])]
+        need(len(current)==row["after"]["bytes"] and hashlib.sha256(current).hexdigest()==row["after"]["sha256"],"Current after pin")
+        subs=row.get("exact_substitutions",row.get("substitutions"))
+        forward=base.decode("utf-8")
+        for s in subs:
+            need(forward.count(s["before"])==s["occurrences"],"Exact forward replacement count")
+            forward=forward.replace(s["before"],s["after"])
+        need(forward.encode("utf-8")==current,"Exact forward derivation")
+        reverse=current.decode("utf-8")
+        for s in reversed(subs):
+            need(reverse.count(s["after"])==s["occurrences"],"Exact reverse replacement count")
+            reverse=reverse.replace(s["after"],s["before"])
+        need(reverse.encode("utf-8")==base,"Exact reverse derivation")
+        reviewed.append({"path":str(TOP/name/row["path"]),"base_sha256":row["before"]["sha256"],"actual_sha256":row["after"]["sha256"],"substitutions":len(subs),"forward_exact":True,"reverse_exact":True})
+need(len(reviewed)==9,"Nine exact working derivatives")
+runtime="runtime-final-candidate-v6"; binder="runtime-final-data-binder-v5"
+prep=raws[(runtime,"prepare_final_runtime.py")].decode("utf-8")
+driver=raws[(runtime,"driver_successor.py.in")].decode("utf-8")
+bounder=raws[(binder,"bind_final_runtime_data.py")].decode("utf-8")
+ast.parse(prep);ast.parse(bounder)
+guard='    require(len(str(Path(cfg["short_temp_parent"]) / ("x" + "0" * 12))) <= 31,\n            "maximum adapter temp path exceeds 31 characters")\n'
+driver_guard='    if len(str(Path(core.CFG["short_temp_parent"]) / ("x" + "0" * 12))) > 31:\n        raise RuntimeError("maximum adapter temp path exceeds 31 characters")\n'
+need(prep.count(guard)==driver.count(driver_guard)==1,"Exactly the two reviewed guards")
+need(prep.index(guard)<prep.index('parent=read(cfg["cache_parent"])')<prep.index("for row in all_pins:pin(row)")<prep.index("output.mkdir()"),"Preparer guard before controls/payload/writes")
+need(driver.index(driver_guard)<driver.index('run=part.begin(args,"literal-exact",retain=runs.append)'),"Driver guard before owner creation")
+old=PureWindowsPath(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\o10")/("x"+"0"*12)
+new=PureWindowsPath(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\p0")/("x"+"0"*12)
+need(len(str(old))==32 and len(str(new))==31,"Original bound 31/32")
+cfg=json.loads(raws[(runtime,"runtime-inputs.template.json")])
+expected_acceptance=json.loads(r'''{"migration_roots":["TestMigrateSerena_CatalogDynamicPool_RuntimeLegacyMissing_Proceeds","TestMigrateSerena_CallsInstallParsedManifest_NotDiskWrite","TestMigrateSerena_DrivesSupervisorRestart","TestMigrateSerena_NilSpecRowsHealedBeforeSpawn","TestMigrateSerena_LiveSupervisor_ReapClearsTheGateBeforeWrite","TestMigrateSerena_StartFailureAfterIntentCommit_DoesNotRollBackRegistry","TestMigrateSerena_PostCommitReconcileReadyTimeout_ExitsZeroWithWarning","TestMigrateSerena_PostCommitTimeoutSupervisorNotAlive_FailsLoud","TestMigrateSerena_NoRunningSupervisor_SkipsReap_WritesAndStarts","TestMigrateSerena_ConcurrentRegisterInWindow_AppearsInCommittedIntent","TestMigrateSerena_EmptyFirstSnapshot_WorkspaceRegisteredInWindow_RecomputesStart","TestMigrateSerena_AlreadyMigrated_RegistryDrift_RefansOut","TestMigrateSerena_EmptyFirstSnapshot_SupervisorRunning_LateReapClearsGate","TestMigrateSerena_Interlock_BlocksConcurrentSupervisorStartInWindow"],"canonical_roots":["TestCanonicalGUIRuntimeRecoveryNativeIndependentReplay","TestCanonicalSuccessorNativeControlRetainsOriginalFiles"],"api_stderr_roots":["TestRotateSupervisorStderrSinkIfOversize_AtBoundary","TestRotateSupervisorStderrSinkIfOversize_ReplacesExistingBackup","TestSupervisorStderrSinkOversize_MatchesRotationThreshold"],"cli_stderr_extra":["TestSupervisorStderrSink_CapturesRuntimePanic","TestSupervisorStderrSink_CapturesMainGoroutinePanic","TestSupervisorStderrSink_RecordsErrorExit"],"migration_fixture":null}''')
+need(cfg["acceptance"]==expected_acceptance and cfg["outer_seconds"]==7200,"Exact 44-observation contract and outer budget")
+oldcfg=json.loads(pin(TOP/"runtime-final-candidate-v5"/"runtime-inputs.template.json","11754c7b4f469a7fee36b33cb7b0f3909a552edde645fc15dab40e8ecd229e3a",14892))
+need(cfg["acceptance"]==oldcfg["acceptance"],"Mandatory lists unchanged")
+for value in ["go build ./... && go vet ./... && go test -count=1 -timeout 5m ./...","go test -tags=test_state_path_env -count=1 -timeout 5m ./internal/api/ ./internal/cli/"]:
+    need(value in driver,"Unchanged mandatory literal command")
+stale=("pub666-final-ram-20261128","final-product-helper-inputs-v5","producer-final-bound-v5","runtime-final-bound-v3","runtime-final-prepared-v3","full-final-v3",r"\r10",r"\o10","source-independent-final-binding-v2")
+for r in reviewed:
+    text=Path(r["path"]).read_text(encoding="utf-8")
+    need(not any(s in text for s in stale),"No stale operational operand")
+need(manifests[binder]["runtime_candidate_manifest_sha256"]==roots[0][1] and roots[0][1] in bounder,"Actual candidate dependency")
+tm=json.loads(raws[(runtime,"templates-manifest.candidate.json")])
+need(tm["templates"]["driver"]["sha256"]=="3d7d6d1897ad53d28cb2a944d766044c6b6dab961eff78254c4f1b05065bf5fc","Actual changed driver pin")
+reused=[]
+for role,f in manifests[runtime]["reused_templates"].items():
+    b=pin(Path(f["path"]),f["sha256"])
+    need(tm["templates"][role]==f,"Actual common template dependency")
+    reused.append({"role":role,"bytes":len(b),"sha256":f["sha256"]})
+need(len(reused)==5,"Five unchanged common templates")
+req=json.loads(raws[(binder,"runtime-binding-request.template.json")])
+need(all(req[k]["sha256"] is None for k in ("source_context","source_map","source_git_map","producer_receiving")) and req["producer_plan_sha256"] is None,"Exactly unresolved actual future pins")
+result={"schema":"root-runtime6-binder5-frozen-data-review-v1","status":"EXACT_CANDIDATES_REVIEWED_NO_CONFIRMED_DEFECT",
+"actual_members":measured,"actual_file_sets_exact":True,"derivations":reviewed,"reused_templates":reused,
+"root_semantic_checks":{"early_preparer_guard":True,"early_driver_guard":True,"old_temp_child_length":32,"new_temp_child_length":31,"core_limit_not_widened":True,"mandatory_per_mode":22,"mandatory_total":44,"literal_commands_preserved":True,"outer_seconds":7200,"five_actual_pins_pending":True},
+"scope":{"source_cache_images_raw_captures_read":False,"runtime_imported":False,"runtime_bound":False,"native_started":False,"full_pass_claimed":False}}
+raw=(json.dumps(result,indent=2)+"\n").encode("utf-8")
+with OUT.open("xb") as f:f.write(raw);f.flush();os.fsync(f.fileno())
+need(OUT.read_bytes()==raw,"Actual review output readback")
+print(json.dumps({"status":result["status"],"path":str(OUT),"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest(),"actual_members":len(measured),"derivatives":len(reviewed),"reused_templates":len(reused),"native_started":False}))

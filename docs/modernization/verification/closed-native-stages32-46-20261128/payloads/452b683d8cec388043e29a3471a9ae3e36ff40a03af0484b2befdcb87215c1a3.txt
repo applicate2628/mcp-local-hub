@@ -1,0 +1,52 @@
+# Correct the AttachExisting foreground measurement boundary
+
+**Status: draft, not applied or executed.** This candidate changes two existing files on exact Source267f. It does not qualify Source267f or the prior API diagnostic. The prior diagnostic remains FAIL/CLOSED with exit 2.
+
+## Contents
+
+1. [Observed failure](#observed-failure)
+2. [Exact cause and correction](#exact-cause-and-correction)
+3. [Why the existing callbacks are insufficient](#why-the-existing-callbacks-are-insufficient)
+4. [Preserved behavior](#preserved-behavior)
+5. [Performance limit and follow-up](#performance-limit-and-follow-up)
+6. [Reproduction and review](#reproduction-and-review)
+
+## Observed failure
+
+The closed default API diagnostic logged `ATTACH_FINAL_ADMISSION_DRIFT at prewrite`, with a measured interval of 12.4527991 seconds. The top-level test duration was 12.76 seconds. The fixture expects this refusal code, no invoked write and no recovery requirement, together with a 4.7–6.8 second interval. The interval's upper bound failed. Original root receiving SHA is `a57f37f1f9c831c34eb3679d15856e9bee3b06f7b02ebc736bad1bf78494a341`; the root's existing timing projection is `6b343afd3ea229d4ca1606cb0e8716d610f709b9362ca8ad02073896e8a6a23f`.
+
+The diagnostic executed preserved Source59f bytes. The two affected files, the foreground plan, and the IPC implementation were independently read from the safe Source267f checkout and matched both frozen Source maps. This makes the source analysis applicable to the observed failure without transferring test qualification to a new revision.
+
+## Exact cause and correction
+
+The original timer starts in `afterPrelock` (`internal/api/attach_client_plan_windows_test.go:430–449`). The actual five-second context starts later, inside `buildAttachClientPlan` (`internal/api/attach_client_plan.go:248–253`). Between those points, `applyAttachClientPlan` performs real selected-source checks, a secure snapshot write/readback and a prepared receipt write/readback (`internal/api/attach_client_apply.go:489–510`). After the final admission returns, the outer stopwatch also includes lock/lease settlement and prepared-evidence cleanup (the defer at lines 311–357).
+
+Thus the observed interval is not an isolated measurement of the five-second admission. The source proves that mismatch; the old capture does not tell us the separate durations. This candidate does not claim that the underlying timeout was correct or incorrect in that run.
+
+The patch adds one field to the existing unexported, per-invocation `attachApplyHooks`: `afterFinalAdmission func(time.Duration)`. When that field is non-nil, the coordinator reads the clock immediately before the existing final `a.buildAttachClientPlan(ctx, req, &origin)` call and reports its duration immediately after it returns. There is no replacement call or return-value interception. The callback has no result value and the test only records the duration and observation count.
+
+The fixture requires exactly one observation. It applies its original 4.7–6.8 second assertion to that observation and logs complete Apply duration separately. A missing or duplicated observation fails the test.
+
+## Why the existing callbacks are insufficient
+
+- `afterPrelock` includes the preparation work that caused the measurement mismatch.
+- `readReceiptFile` surrounds receipt reading, not the final admission call. Repurposing it would still include readback/compare work and depend on incidental receipt-read order.
+- `configReleaseFault` runs after the config-lock owner settles. Using it as the stop boundary would continue to include physical settlement unrelated to the admission deadline.
+
+The new field is local to the existing test hook object. A bounded call-site search confirms the two ordinary production call sites pass `nil`; non-nil callers are package tests. Production performs no additional clock read when the observer is nil. This is not a public API or global observer.
+
+## Preserved behavior
+
+The five-second context, six-second fake status stall, 4.7–6.8 second acceptance window and five-minute Go suite budget are unchanged. All real filesystem writes, FlushFileBuffers, process/IPC operations, lock and lease ownership, error selection and settlement remain on the same path. The test retains the exact expected refusal, uninvoked-write and no-recovery assertions. It still checks unchanged selected bytes and absence of the receipt after settlement.
+
+## Performance limit and follow-up
+
+The root's existing projection records 157.68 seconds across 39 AttachExisting roots. The three largest passing roots total 60.19 seconds: final intent-drift admission 22.85, committed apply repeat 19.25, and write-time symlink refusal 18.09. These cases use the same real occupied-port fixture. Their successful paths perform repeated native port-owner queries and durable state/receipt operations; the captures contain no phase-duration data.
+
+This patch corrects one test's measurement. It does not promise a faster full suite. One focused timing-only diagnostic after the fixture changes should measure preparation, each admission, write and settlement while retaining all original predicates. Removing Sync, replacing live ownership observations with cached authority, increasing deadlines or excluding roots is not justified by the present evidence.
+
+## Reproduction and review
+
+`candidate.patch` is against commit `267f076500b982475b57be45e8a7d8a03edcc2a6`, tree `d9636aa81dbcb995934a5ee1e51331b0a10af55f`. Exact full afterimages are under `after/`; `candidate.json` records before/after byte and Git blob hashes. Reconstructing all 3369 frozen Git entries reproduces the base tree; applying only these two afterimages produces tree `9c2beead2a6c1c938a3a0cea81adfd51b0c04f8e`. Other concurrent fixes require a newly calculated combined tree.
+
+Root should review the complete 3342-byte patch, apply it only to the agreed safe Source, run the existing native gofmt/commit workflow, then run the affected test under the original owner. The expected focused root is `TestAttachExisting_ForegroundAdmissionExpiresAtFiveSeconds`; neighboring cancellation and config-lock deadline roots are relevant when validating that the hook did not change their behavior. The full mandatory default and tagged commands remain required after the final Source is frozen. No Go command, runtime, cache operation or Source mutation was performed to author this candidate.

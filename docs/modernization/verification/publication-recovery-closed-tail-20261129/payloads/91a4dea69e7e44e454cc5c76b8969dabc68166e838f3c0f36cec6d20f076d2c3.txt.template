@@ -1,0 +1,48 @@
+# D-only retry runtime candidate v4
+
+Status: **PREPARED_NOT_BOUND_NOT_EXECUTED**. New producer results, helper/Product hashes, runtime configuration and delivery do not yet exist.
+
+## Contents
+
+1. [Minimal revision](#minimal-revision)
+2. [Fixed operands](#fixed-operands)
+3. [Receiving and binding sequence](#receiving-and-binding-sequence)
+4. [Limits](#limits)
+
+## Minimal revision
+
+The previous runtime candidate v3 remains immutable. This revision changes exact D-only Source, producer, bound/prepared and original full-run operands, plus the namespace-prebuilt provenance pointer. The complete difference is in v3-v4-delta.patch. All source/ownership checks, actual full commands, 44 mandatory observations, original deadlines, same-image verification, postclosure capture admission and ERROR/UNKNOWN handling remain unchanged.
+
+The runtime reuses the exact prior scope, core, primitives, adapter, driver and launcher templates by SHA. Its helpers remain D-only. Namespace main bytes remain unchanged; producer-v5 separately selects prebuilt 508ca7e9010ac8e69dcd5466121f704bad8eecb9d11bc754d05695daead21ba1. Only temporary image Sync is omitted there. The runtime does not remove any proof/capture Sync.
+
+## Fixed operands
+
+| Role | New path |
+|---|---|
+| Source | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\pub666-final-ram-20261128 |
+| Producer | TASK\final-product-helper-inputs-v4 |
+| Producer binding | TOP\producer-final-bound-v4 |
+| Runtime binding | TOP\runtime-final-bound-v3 |
+| Runtime preparation | TOP\runtime-final-prepared-v3 |
+| Run | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\r10\full-final-v3 |
+| Short temporary parent | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\o10 |
+| Original parent | TASK\full-final-v3-parent.json |
+| Original outer | TOP\full-final-v3-outer-original.json |
+
+TASK is the existing mcp-acceptance-rebuild-20261127-v1 work root; TOP is its inputs-successor33-v1 directory. Source is on D despite its historical directory name. No R subtree, new VM/WSL or persistent environment is created or authorized.
+
+## Receiving and binding sequence
+
+1. Root independently verifies the candidate bytes and reviews the full operand delta and existing closure-risk review.
+2. Receive a fresh original producer-v4 PASS/CLOSED and all actual products/helpers. Only then create the separate runtime-binding request with exact producer plan/root receipt pins and independent Source metadata.
+3. Use runtime data binder v3 inputs phase to produce concrete reviewed=false files. Inspect all actual pins, roles, mandatory names and unchanged deadlines.
+4. Root reviews the templates, prepares the runtime as DATA, and binds the original launcher plus postclosure receiver using the actual generated manifest/configuration SHA values.
+5. Root alone decides whether the new full runtime is warranted. A candidate or a successful producer does not authorize reading held r7/r8/r9 data or replacing their original wait/cleanup.
+
+## Limits
+
+Both full commands still require actual PASS on this Source. A timeout before all required escaped-cleanup observations can again yield UNKNOWN; the candidate neither invents counters nor substitutes Job closure. The optional R proposal remains NOT_APPROVED and is outside this candidate.
+
+Historical API/CLI FAIL and UNKNOWN records remain unchanged. The expected-refusal historical command remains unresolved, and the separately reconstructed negative is outside this preparation. Success of DATA binding or compilation must not be reported as full acceptance.
+
+Author verification recovers every source input to its original pinned bytes, changes only enumerated operands/provenance, and checks complete written text plus sizes. No native/Python process, compilation, Source/cache/image payload, raw capture, process probe or cleanup was performed. Root must hash actual new bytes before execution.

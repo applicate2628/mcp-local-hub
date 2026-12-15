@@ -1,0 +1,141 @@
+{
+  "schema": "checkpoint8066-cleanup-root-actions-v1",
+  "recorded_utc": "2026-11-29 04:32:14 UTC",
+  "scope": {
+    "public_commit": "80660ea427128f8fff07ccf8fed51d40d6b7f639",
+    "files": 886,
+    "bytes": 216072385,
+    "packages": 5
+  },
+  "preflight": {
+    "source": {
+      "bytes": 8435,
+      "sha256": "ac48115d845bedfefbcb1ddbf968af7148182d96a3ef525b492e200d9bc1f68e"
+    },
+    "original_RDC": 174780,
+    "original_followup": "NoSession; complete immutable plan read independently; actual source bytes rehashed before any move",
+    "plan": {
+      "bytes": 210807,
+      "sha256": "e6ea7c5fe6861ee3f410a257be2ca64c7c86219ea0d18cfb6cd14e4d49725f98"
+    }
+  },
+  "mover_v1": {
+    "bytes": 12119,
+    "sha256": "875fa8d84c70d78d861c52d0253bef7481a0532c2be1f1488bd82dc2116e3bb2",
+    "status": "NOT_RUN",
+    "root_review_finding": "Move-Item supports directory moves only within one drive; the proposed whole-directory D-to-R moves were incompatible.",
+    "source": "https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.management/move-item?view=powershell-7.6"
+  },
+  "mover_v2": {
+    "bytes": 15082,
+    "sha256": "cfe22461ce4dd5a53a99c2b537720ee5c4a301cb0be4262d5278a2e72119af61",
+    "exact_changes": [
+      {
+        "before": "# DATA candidate: root reviews and invokes this file separately. No child process is started.",
+        "after": "# DATA mover v2: files move D-to-R; verified empty source directories move D-to-D trash.\n# Move-Item directories are limited to one drive. No child process is started."
+      },
+      {
+        "before": "$JournalPath = Join-Path $Rec 'cleanup-checkpoint8066-move-journal-v1.jsonl'",
+        "after": "$EmptyTrashRoot = '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\trash\\mcp-checkpoint8066-empty-directories-20261129'\n$JournalPath = Join-Path $Rec 'cleanup-checkpoint8066-move-journal-v2.jsonl'"
+      },
+      {
+        "before": "$ReceiptPath = Join-Path $Rec 'cleanup-checkpoint8066-move-receipt-v1.json'",
+        "after": "$ReceiptPath = Join-Path $Rec 'cleanup-checkpoint8066-move-receipt-v2.json'"
+      },
+      {
+        "before": "function Write-Journal([object] $Record) {",
+        "after": "function Assert-EmptyTree([string] $Root) {\n    Assert-DirectoryChain $Root\n    $stack = [Collections.Generic.Stack[string]]::new()\n    $stack.Push($Root)\n    while ($stack.Count -gt 0) {\n        foreach ($item in @(Get-ChildItem -LiteralPath $stack.Pop() -Force -ErrorAction Stop)) {\n            if (-not $item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw \"Source tree is not ordinary and empty: $($item.FullName)\" }\n            $stack.Push($item.FullName)\n        }\n    }\n}\n\nfunction Write-Journal([object] $Record) {"
+      },
+      {
+        "before": "Assert-DirectoryChain ([IO.Path]::GetDirectoryName($TrashRoot))",
+        "after": "Assert-DirectoryChain ([IO.Path]::GetDirectoryName($TrashRoot))\nAssert-DirectoryChain ([IO.Path]::GetDirectoryName($EmptyTrashRoot))"
+      },
+      {
+        "before": "Assert-Absent $TrashRoot\nAssert-Absent $JournalPath\nAssert-Absent $ReceiptPath",
+        "after": "Add Assert-Absent $EmptyTrashRoot in both existing fresh checks",
+        "occurrences": 2
+      },
+      {
+        "before": "    $null = New-Item -ItemType Directory -Path $TrashRoot -ErrorAction Stop\n    Assert-DirectoryChain $TrashRoot",
+        "after": "    $null = New-Item -ItemType Directory -Path $TrashRoot -ErrorAction Stop\n    $null = New-Item -ItemType Directory -Path $EmptyTrashRoot -ErrorAction Stop\n    Assert-DirectoryChain $TrashRoot\n    Assert-DirectoryChain $EmptyTrashRoot"
+      },
+      {
+        "before": "        Move-Item -LiteralPath $package.source -Destination $package.destination -ErrorAction Stop",
+        "after": "        $null = New-Item -ItemType Directory -Path $package.destination -ErrorAction Stop\n        foreach ($row in $package.files) {\n            $sourceFile = Join-Path $package.source $row.path.Replace('/', '\\')\n            $destinationFile = Join-Path $package.destination $row.path.Replace('/', '\\')\n            $destinationParent = [IO.Path]::GetDirectoryName($destinationFile)\n            if (-not [IO.Directory]::Exists($destinationParent)) {\n                $null = New-Item -ItemType Directory -Path $destinationParent -Force -ErrorAction Stop\n            }\n            Assert-DirectoryChain $destinationParent\n            Assert-Absent $destinationFile\n            Move-Item -LiteralPath $sourceFile -Destination $destinationFile -ErrorAction Stop\n            Assert-Absent $sourceFile\n            $filePin = Get-Fingerprint $destinationFile\n            if ($filePin.bytes -ne [long] $row.bytes -or $filePin.sha256 -cne $row.sha256) { throw 'Moved file fingerprint differs' }\n            Write-Journal ([ordered]@{ event = 'FILE_MOVED_VERIFIED'; package = [IO.Path]::GetFileName($package.source); path = $row.path; bytes = $filePin.bytes; sha256 = $filePin.sha256 })\n        }\n        Assert-EmptyTree $package.source\n        $emptyDestination = Join-Path $EmptyTrashRoot ([IO.Path]::GetFileName($package.source))\n        Assert-Absent $emptyDestination\n        Move-Item -LiteralPath $package.source -Destination $emptyDestination -ErrorAction Stop\n        Assert-EmptyTree $emptyDestination"
+      },
+      {
+        "before": "source_absent = $true })",
+        "after": "source_absent = $true; empty_directories_destination = $emptyDestination })"
+      },
+      {
+        "before": "    if ($movedDirectories -ne 5 -or $destinationFiles -ne 886 -or $destinationBytes -ne 216072385) { throw 'Destination totals differ' }",
+        "after": "    $emptyItems = @(Get-ChildItem -LiteralPath $EmptyTrashRoot -Force -ErrorAction Stop)\n    if ($emptyItems.Count -ne 5) { throw 'Unexpected empty-tree trash set' }\n    foreach ($item in $emptyItems) {\n        if (-not $item.PSIsContainer -or $Names -cnotcontains $item.Name) { throw 'Unexpected empty-tree trash member' }\n        Assert-EmptyTree $item.FullName\n    }\n    if ($movedDirectories -ne 5 -or $destinationFiles -ne 886 -or $destinationBytes -ne 216072385) { throw 'Destination totals differ' }"
+      },
+      {
+        "before": "schema = 'published-disposable-checkpoint-copies-move-receipt-v1'",
+        "after": "schema = 'published-disposable-checkpoint-copies-move-receipt-v2'"
+      },
+      {
+        "before": "        trash_root = $TrashRoot",
+        "after": "        trash_root = $TrashRoot\n        empty_directory_trash_root = $EmptyTrashRoot\n        empty_source_trees_moved = 5\n        cross_drive_file_moves = 886\n        same_drive_empty_tree_moves = 5"
+      },
+      {
+        "before": "cleanup_scope = 'Only five published disposable package copies in the pinned plan'",
+        "after": "cleanup_scope = 'Only five published disposable package copies in the pinned plan; source empty trees preserved in D trash'"
+      }
+    ],
+    "original_RDC": 324236,
+    "command": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\nfunction S([string]$p){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}\n$rec='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1'\n$ps='@@RECOVERY_FINAL_NATIVE_POWERSHELL_WORK_AREA_JSON@@\\bns26\\pwsh7\\pwsh.exe'\n$mover=Join-Path $rec 'move-checkpoint8066-published-copies-v2.ps1'\nif((S $ps)-cne'f2833e07a5a7d59153ffc63db83bd6b62f6c63ffd8b5b5099a2feadf6b605336'){throw 'PowerShell pin'}\nif((S $mover)-cne'cfe22461ce4dd5a53a99c2b537720ee5c4a301cb0be4262d5278a2e72119af61'){throw 'Reviewed mover v2 pin'}\nif((S (Join-Path $rec 'checkpoint8066-publication-readback-v1.json'))-cne'6a6ba64ca1b9ea4ff117c07690f46c85cb751979a052942d922d0babe63e2bfd'){throw 'Accepted public preservation pin'}\n$active='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v4\\runtime-inputs.json'\nif((S $active)-cne'596d94634813650d14ae5d9c6312cfc6892e9e269bc42fdfa2e729c9e9d3ab2f'){throw 'Active full configuration pin'}\n$activeText=[IO.File]::ReadAllText($active).ToLowerInvariant()\nforeach($name in @('closed-native-stages32-46-evidence-v2','final-source-acceptance-evidence-v1','final-recovery-control-tail-evidence-v1','final-binding-publication-tail-publication-view-v3','final-binding-publication-tail-evidence-v2')){\nif($activeText.Contains($name)){throw 'Selected directory is referenced by active full configuration'}\n}\n$tokens=$null\n$errors=$null\n[void][System.Management.Automation.Language.Parser]::ParseFile($mover,[ref]$tokens,[ref]$errors)\nif(@($errors).Count-ne0){throw ('Mover syntax: '+($errors|Out-String))}\n$env:TEMP=$rec\n$env:TMP=$rec\n[ordered]@{status='VERIFIED_PUBLISHED_COPIES_MOVE_STARTING';utc=[DateTime]::UtcNow.ToString('o');files=886;bytes=216072385;active_full_configuration_unchanged=$true;cross_drive_moves_are_files_only=$true;permanent_deletion=$false;v1_mover_executed=$false}|ConvertTo-Json -Compress\n& $ps -NoLogo -NoProfile -NonInteractive -File $mover\nexit $LASTEXITCODE\n",
+    "original_followup": "NoSession; no repeat or replacement wait",
+    "operation": "886 file moves D-to-R, then 5 verified empty source trees D-to-D trash; no permanent deletion",
+    "durable_receipt": {
+      "bytes": 1314,
+      "sha256": "308204ef16aef71140b1f302cfa33102f6e00536e53d396c593657b7acfa5cf7"
+    },
+    "journal": {
+      "bytes": 270389,
+      "sha256": "697c6308889e60850ec763a695f3339a0129bd0ca487862bfa0cb21605cc64b2",
+      "events": 898
+    }
+  },
+  "independent_postcheck": {
+    "source": {
+      "bytes": 4488,
+      "sha256": "23bfc6313e0d3bec3fecfb07d6749dde5068b346be5aa9bec76b42774222d54e"
+    },
+    "original_RDC": 454952,
+    "original_result": "FINISHED",
+    "command": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\nfunction S([string]$p){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}\n$py='@@RECOVERY_FINAL_COMPLETION_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe'\n$rec='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1'\n$script=Join-Path $rec 'postcheck-checkpoint8066-trash-root-v1.py'\nif((S $py)-cne'd4e19e9a33268fb0ce575a24ab2d4b85972524f1933df008a6befc14dce19fbd'){throw 'Python pin'}\nif((S $script)-cne'23bfc6313e0d3bec3fecfb07d6749dde5068b346be5aa9bec76b42774222d54e'){throw 'Cleanup postcheck pin'}\n$env:TEMP=$rec\n$env:TMP=$rec\n& $py -I -S -B $script\nif($LASTEXITCODE-ne0){throw 'Independent trash postcheck failed'}\n",
+    "result": {
+      "schema": "published-disposable-copies-independent-postcheck-v1",
+      "status": "ALL_886_DESTINATION_BYTES_AND_SOURCE_ABSENCE_VERIFIED",
+      "reviewed_utc": "2026-11-29T04:28:22.216264+00:00",
+      "files": 886,
+      "bytes": 216072385,
+      "package_directories": 5,
+      "empty_source_trees_in_D_trash": 5,
+      "original_mover_tool_session": 324236,
+      "original_tool_followup": "NoSession; completion not inferred from session absence",
+      "original_move_receipt": {
+        "bytes": 1314,
+        "sha256": "308204ef16aef71140b1f302cfa33102f6e00536e53d396c593657b7acfa5cf7"
+      },
+      "journal": {
+        "bytes": 270389,
+        "sha256": "697c6308889e60850ec763a695f3339a0129bd0ca487862bfa0cb21605cc64b2",
+        "events": 898
+      },
+      "active_full_configuration_unchanged": true,
+      "held_resources_accessed": false,
+      "permanent_deletion_performed": false,
+      "record_bytes": 825,
+      "record_sha256": "432b4df7d63463ece528f018521faa2841a8391f7998805316226b96132cc862"
+    }
+  },
+  "active_full_runtime_configuration_sha256": "596d94634813650d14ae5d9c6312cfc6892e9e269bc42fdfa2e729c9e9d3ab2f",
+  "active_full_references_to_selected_directories": 0,
+  "active_or_held_payload_access": false,
+  "prior_cleanup_658_copies_scope_separate": true,
+  "old_native_v1_keep": true,
+  "trash_emptied": false
+}

@@ -1,0 +1,392 @@
+"""RECONSTRUCTED_GENERIC_PRECHILD_SHA_REFUSAL; only after final full PASS/CLOSED.
+This is a new generic control, not the unidentified historical expected-refusal.
+Original namespace/guard implementation, 5 s admission and 5 m arguments stay intact.
+Prepared DATA only until exact final bindings and root review are supplied.
+"""
+import sys
+sys.dont_write_bytecode = True
+import ast, ctypes, hashlib, importlib.util, json, os, re, secrets, stat, subprocess, time
+from pathlib import Path
+from types import SimpleNamespace
+
+CONTROL = "RECONSTRUCTED_GENERIC_PRECHILD_SHA_REFUSAL"
+TASK = Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1")
+TEST_ARGS = ["-test.paniconexit0", "-test.v=test2json", "-test.count=1", "-test.timeout=5m0s"]
+RETAINED_INVOCATION = []
+
+def need(ok, message):
+    if not ok:
+        raise RuntimeError(message)
+
+def ordinary(path, directory=False):
+    path = Path(path)
+    need(path.is_absolute(), "absolute input required")
+    for entry in (*reversed(path.parents), path):
+        facts = entry.lstat()
+        need(not stat.S_ISLNK(facts.st_mode) and not getattr(facts, "st_file_attributes", 0) & 0x400,
+             "ordinary path required")
+    need(path.is_dir() if directory else path.is_file(), "input kind differs")
+    return path
+
+def sha(path):
+    with ordinary(path).open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+def pinned(row):
+    path = ordinary(row["path"])
+    raw = path.read_bytes()
+    need(hashlib.sha256(raw).hexdigest() == row["sha256"], "pinned input differs")
+    return raw
+
+def new_json(path, value):
+    raw = (json.dumps(value, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode("utf-8")
+    with Path(path).open("xb") as stream:
+        stream.write(raw)
+        stream.flush()
+        os.fsync(stream.fileno())
+    return hashlib.sha256(raw).hexdigest()
+
+def load_module(name, row):
+    raw = pinned(row)
+    spec = importlib.util.spec_from_file_location(name, row["path"])
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    exec(compile(raw, row["path"], "exec"), module.__dict__)
+    return module
+
+def outside_job():
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.GetCurrentProcess.restype = ctypes.c_void_p
+    kernel.IsProcessInJob.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.POINTER(ctypes.c_int)]
+    kernel.IsProcessInJob.restype = ctypes.c_int
+    value = ctypes.c_int()
+    need(kernel.IsProcessInJob(kernel.GetCurrentProcess(), None, ctypes.byref(value)) and value.value == 0,
+         "negative-control original parent must be outside an enclosing Job")
+
+def receiving_functions(cfg):
+    namespace = dict(Path=Path, json=json, re=re, hashlib=hashlib, sha=sha)
+    source = pinned(cfg["references"]["adapter"]).decode("utf-8")
+    segment = "".join(source.splitlines(keepends=True)[99:111])
+    need(hashlib.sha256(segment.encode("utf-8")).hexdigest() == cfg["flags_function_sha256"],
+         "original literal-argument predicate differs")
+    selected = ast.parse(segment, filename=cfg["references"]["adapter"]["path"])
+    need(len(selected.body) == 1 and isinstance(selected.body[0], ast.FunctionDef)
+         and selected.body[0].name == "flags_are_literal",
+         "one original literal-argument predicate required")
+    exec(compile(selected, cfg["references"]["adapter"]["path"], "exec"), namespace)
+    for key in ("namespace_receiving", "namespace_qualification", "owner_receiving"):
+        row = cfg["references"][key]
+        exec(compile(pinned(row), row["path"], "exec"), namespace)
+    return SimpleNamespace(**namespace)
+
+def receive_primary_pass(cfg, receive, *, measure_image):
+    """Receive the full PASS chain first; never reopen the original Go temporary path."""
+    root = json.loads(pinned(cfg["primary_full_receiving"]))
+    need(root.get("schema") == "final-full-root-independent-receiving-v1"
+         and root.get("classification") == "PASS/CLOSED"
+         and root.get("physical_complete") is True and root.get("qualification_passed") is True
+         and root.get("original_status") == root.get("original_parent_status") == "PASS"
+         and type(root.get("original_exit_code")) is int and root["original_exit_code"] == 0
+         and root.get("qualification_issues") == [] and not root.get("receiving_error")
+         and root.get("source_commit") == cfg["source_commit"] and root.get("source_tree") == cfg["source_tree"]
+         and root.get("source_files_checked") == cfg["source_file_count"]
+         and root.get("runtime_files_checked") == 7,
+         "primary final full PASS/CLOSED must already be independently received")
+    need(re.fullmatch("[0-9a-f]{40}", cfg["source_commit"]) is not None
+         and re.fullmatch("[0-9a-f]{40}", cfg["source_tree"]) is not None
+         and type(cfg["source_file_count"]) is int and cfg["source_file_count"] > 0,
+         "concrete final Source identity required")
+    pins = root["metadata_pins"]
+    for key in ("primary_runtime_config", "primary_api_receipt", "primary_namespace_receipt"):
+        row = cfg[key]
+        need(pins.get(row["path"]) == row["sha256"], "primary full receipt does not bind " + key)
+    runtime = json.loads(pinned(cfg["primary_runtime_config"]))
+    need(runtime["source_commit"] == cfg["source_commit"] and runtime["source_tree"] == cfg["source_tree"]
+         and runtime["source_file_count"] == cfg["source_file_count"]
+         and runtime["source_dir"] == cfg["source_dir"]
+         and runtime["runs_root"] == r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\r11" and runtime["run_name"] == "full-final-v4"
+         and runtime["controllers"]["namespace"] == cfg["helper"],
+         "exact primary runtime/helper binding differs")
+    for role in ("python", "go", "pwsh"):
+        need(runtime["tools"][role] == cfg["tools"][role], "primary tool binding differs")
+    need(root["actual_pin_measurements"].get(cfg["helper"]["path"]) == cfg["helper"]["sha256"],
+         "primary full post-closure helper measurement differs")
+    api = json.loads(pinned(cfg["primary_api_receipt"]))
+    entry = root["inventory_receiving"]["default mcp-local-hub/internal/api"]
+    need(entry["receipt"] == cfg["primary_api_receipt"]["path"] and entry["status"] == "PASS"
+         and entry["adapter_exit_code"] == 0 and entry["physical_complete"] is True
+         and entry["qualification_unchanged"] is True
+         and api.get("schema") == "literal-go-exec-invocation-v1"
+         and api["phase"] == "default" and api["package"] == "mcp-local-hub/internal/api"
+         and api["status"] == "PASS" and api["adapter_exit_code"] == 0
+         and api["native_custody_settled"] is True and api["commands_quiescent"] is True
+         and api["image_unchanged"] is True and api["original_argv"] == TEST_ARGS
+         and api["original_cwd"] == str(Path(cfg["source_dir"]) / "internal" / "api"),
+         "the original complete default API invocation was not received PASS")
+    case = Path(cfg["primary_api_receipt"]["path"]).parent
+    need(case.parent == Path(runtime["runs_root"]) and re.fullmatch("x[0-9a-f]{12}", case.name),
+         "primary API case is not the original r11 case")
+    owner = api["owner"]
+    need(owner["kind"] == "namespace" and owner["receipt"] == cfg["primary_namespace_receipt"]["path"]
+         and owner["sha256"] == cfg["primary_namespace_receipt"]["sha256"],
+         "original namespace receipt pin differs")
+    proof = json.loads(pinned(cfg["primary_namespace_receipt"]))
+    binding = api["namespace_request"]
+    need(proof == owner["proof"] and receive.validate_namespace_terminal(proof, binding) == "suite"
+         and receive.namespace_qualification(proof, binding),
+         "primary original namespace qualification is not PASS")
+    parent = Path(api["namespace_private_scope"]["parent"])
+    need(parent.name == "n" and parent.parent.parent == Path(runtime["runs_root"])
+         and re.fullmatch("n[0-9a-f]{12}", parent.parent.name)
+         and Path(owner["receipt"]) == parent / "namespace-suite-receipt.json"
+         and binding["parent"] == str(parent) and binding["binary"] == api["incoming"]
+         and binding["args"] == TEST_ARGS and binding["test_state_path_env"] is False
+         and Path(proof["execution_binary"]) == parent / "r" / "bin" / "api.test.exe",
+         "primary retained namespace execution-copy binding differs")
+    actual = cfg["origin_image"]["sha256"]
+    need(re.fullmatch("[0-9a-f]{64}", actual) is not None
+         and cfg["origin_image"]["path"] == proof["execution_binary"]
+         and actual == api["incoming_sha256"] == api["executed_sha256"]
+         == proof["expected_sha256"] == proof["binary_sha256"] == proof["execution_sha256"]
+         and proof["execution_binary_unchanged"] is True and proof["binary_unchanged"] is True
+         and root["actual_pin_measurements"].get(str(case / "incoming-original.exe")) == actual,
+         "same incoming image identity or full post-closure measurement differs")
+    if measure_image:
+        image = ordinary(cfg["origin_image"]["path"])
+        need(type(cfg["image_bytes"]) is int and 0 < cfg["image_bytes"] <= 128 << 20
+             and image.stat().st_size == cfg["image_bytes"] and sha(image) == actual,
+             "received retained execution-copy bytes changed")
+    return {"full_receiving": cfg["primary_full_receiving"], "api_receipt": cfg["primary_api_receipt"],
+        "namespace_receipt": cfg["primary_namespace_receipt"], "image": cfg["origin_image"],
+        "source_commit": cfg["source_commit"], "source_tree": cfg["source_tree"],
+        "image_bytes_measured": measure_image, "original_go_temporary_image_opened": False,
+        "prior_namespace_request_nonce": binding["request_nonce"], "prior_api_request_nonce": api["request_nonce"]}
+
+def wrong_sha(actual):
+    need(re.fullmatch("[0-9a-f]{64}", actual) is not None, "true received image SHA-256 required")
+    return ("1" if actual[0] == "0" else "0") + actual[1:]
+
+def refusal_reason(proof):
+    """Accept this one cause and this original timing sequence, not an arbitrary refusal."""
+    failure = proof["failure"]
+    prefix = "namespace admission marks="
+    need(failure.startswith(prefix), "expected original timing wrapper missing")
+    marks, consumed = json.JSONDecoder().raw_decode(failure[len(prefix):])
+    need(failure[len(prefix) + consumed:] == ": incoming API executable SHA-256 differs from its original request",
+         "original refusal is not the deliberate SHA mismatch")
+    stages = ["arguments:parsed", "tool-path-pins:begin", "tool-path-pins:end", "input-path-pins:begin",
+              "input-path-pins:end", "input-format:begin", "input-format:end", "input-sha256:begin", "pre-child-refusal"]
+    need(isinstance(marks, list) and [row.get("stage") for row in marks] == stages
+         and all(set(row) == {"stage", "elapsed_ns"} and type(row["elapsed_ns"]) is int
+                 and row["elapsed_ns"] >= 0 for row in marks)
+         and all(a["elapsed_ns"] <= b["elapsed_ns"] for a, b in zip(marks, marks[1:])),
+         "original admission marks reached another branch")
+    return marks
+
+def original_named_files(run, guard, command):
+    """Observe the same guard-held objects after its original completion receiver."""
+    matches = [row for row in guard.RETAINED_COMMANDS
+               if row.get("run") is run and row.get("row") is command and row.get("kind") == "named-controller"]
+    need(len(matches) == 1, "one retained original named controller required")
+    held = matches[0]
+    original = held["original"]
+    need(original is not None and any(value is original for value in guard.RETAINED_PROCESS_OWNERS)
+         and held["wait_returned"] is True and original.returncode == command["exit_code"]
+         and held["proof_and_files_received"] is True and held["failure"] is None,
+         "original external process or file receiving differs")
+    files = held["files"]
+    need([row["role"] for row in files] == ["stdout", "stderr"]
+         and all(row["close_attempted"] is True and row["closed"] is True
+                 and row["error"] is None and row["file"].closed for row in files),
+         "original named capture handles remain unclosed")
+    return {"original_pid": original.pid, "same_retained_popen": True, "wait_returned": True,
+        "exit_code": original.returncode,
+        "files": [{"role": row["role"], "close_attempted": row["close_attempted"],
+                   "closed": row["closed"], "file_closed": row["file"].closed, "error": None} for row in files],
+        "namespace_individual_path_pin_closure_observed": False}
+
+def hold_original(run, error):
+    """Receive only the same retained objects; never retry work, kill, or read captures."""
+    states = run.quiescence_snapshot()
+    while True:
+        try:
+            proof = run.receive_failed_worker_closure(time.monotonic() + 30)
+            closed = (proof.get("status") == "CLOSED"
+                and proof.get("original_command_states_unchanged") is True
+                and proof.get("capture_access_issued") is False
+                and proof.get("new_commands_permitted") is False
+                and run.quiescence_snapshot() == states
+                and proof.get("commands")
+                and all(row.get("state") == "CLOSED" for row in proof["commands"]))
+            if closed:
+                break
+        except BaseException:
+            pass
+        try:
+            time.sleep(0.05)
+        except BaseException:
+            pass
+    # Closure is already actual here. A metadata-write error is not another wait
+    # or a retry of the failed invocation; the original gate remains failed.
+    new_json(run.root / "failed-original-physical-closure.json", {
+        "schema": "namespace-diagnostic-late-original-closure-v1",
+        "original_gate_status": "FAIL", "original_failure": str(error),
+        "status": "CLOSED", "physical_receiving": proof,
+        "capture_access_issued": False, "source_or_cache_access_issued": False,
+        "qualification_passed": False, "new_commands_permitted": False})
+
+def main():
+    need(len(sys.argv) == 3, "usage: caller INPUTS_JSON INPUTS_SHA256")
+    cfg = json.loads(pinned({"path": sys.argv[1], "sha256": sys.argv[2]}))
+    need(cfg["schema"] == "reconstructed-prechild-sha-refusal-inputs-v1"
+         and cfg["control"] == CONTROL and cfg["reviewed"] is True and cfg["status"] == "BOUND_NOT_EXECUTED"
+         and cfg["historical_expected_refusal"] == "UNRESOLVED" and cfg["args"] == TEST_ARGS
+         and cfg["source_dir"] == r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\src11",
+         "exact reconstructed control scope required")
+    python = cfg["tools"]["python"]
+    need(os.name == "nt" and sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode
+         and os.path.normcase(sys.executable) == os.path.normcase(python["path"])
+         and sha(sys.executable) == python["sha256"], "exact Python -I -S -B required")
+    outside_job()
+    # Only immutable code/control metadata is read before the primary full PASS gate.
+    for row in cfg["references"].values():
+        pinned(row)
+    receive = receiving_functions(cfg)
+    origin = receive_primary_pass(cfg, receive, measure_image=True)
+    for row in cfg["tools"].values():
+        pinned(row)
+    pinned(cfg["helper"])
+    actual, expected = cfg["origin_image"]["sha256"], cfg["wrong_expected_sha256"]
+    need(expected == wrong_sha(actual) and expected != actual, "one deliberate SHA operand change required")
+    output, scope, parent = (Path(cfg[key]) for key in ("output", "namespace_scope", "namespace_parent"))
+    need(output == TASK / "reconstructed-prechild-sha-refusal-run-v2"
+         and scope == TASK / "reconstructed-prechild-sha-refusal-namespace-v2" and parent == scope / "n"
+         and cfg["private_runs_root"] == str(TASK), "fresh task-only control paths differ")
+    for absent in (output, scope):
+        ordinary(absent.parent, True)
+        need(not os.path.lexists(absent), "reconstructed control output is not fresh")
+    environment = dict(cfg["environment"])
+    need(all(isinstance(k, str) and isinstance(v, str) for k, v in environment.items())
+         and not any(k.upper().startswith("MCPHUB_") or k.upper() == "GIT_ALLOW_PROTOCOL" for k in environment)
+         and environment["GOCACHE"] == str(scope / "go-build")
+         and environment["GOMODCACHE"] == str(scope / "go-mod")
+         and environment["GOPROXY"] == "off" and environment["GOTOOLCHAIN"] == "local"
+         and environment["GOENV"] == environment["GOWORK"] == "off",
+         "explicit fresh no-borrowed-cache environment required")
+    private = load_module("prechild_sha_private_scope", cfg["references"]["private_scope"])
+    need(private.RUNS == TASK and private.ARTIFACTS == Path(cfg["source_dir"]) / ".scratch",
+         "private scope binding differs")
+    security = private.create_private_run_scope(scope)
+    parent.mkdir()
+    image = Path(cfg["origin_image"]["path"])
+    runner = load_module("namespace_diagnostic_metadata_core", cfg["references"]["runner"])
+    guard = load_module("namespace_diagnostic_original_guard", cfg["references"]["guard"])
+    run_class = guard.make_guarded_run_class(SimpleNamespace(
+        Run=runner.CoreRun, REPO=Path(cfg["source_dir"]), sha=sha, subprocess=subprocess))
+    run = run_class(output, environment)
+    RETAINED_INVOCATION.append((run, guard))
+    run.receipt.update(schema="reconstructed-prechild-sha-refusal-result-v1",
+        control=CONTROL, inputs_sha256=sys.argv[2], source_commit=cfg["source_commit"], source_tree=cfg["source_tree"],
+        outside_job=True, primary_origin=origin, historical_expected_refusal="UNRESOLVED",
+        expected_refusal_received=False, api_tests_started=False, all_tests="NOT_RUN",
+        source_or_cache_authority_issued=False, new_commands_permitted=False,
+        full_acceptance_qualified=False, native_custody_settled=False, status="FAIL")
+    code = 1
+    try:
+        new_json(output / "scope-security.json", security)
+        request = {"schema": "reconstructed-prechild-sha-refusal-request-v1", "nonce": secrets.token_hex(16),
+            "control": CONTROL, "inputs_sha256": sys.argv[2],
+            "source_commit": cfg["source_commit"], "source_tree": cfg["source_tree"],
+            "binary": str(image), "binary_sha256": actual, "wire_expected_sha256": expected,
+            "source_dir": str(Path(cfg["source_dir"]) / "internal" / "api"),
+            "args": TEST_ARGS, "controller": cfg["helper"], "parent": str(parent),
+            "primary_full_receiving": cfg["primary_full_receiving"],
+            "primary_api_receipt": cfg["primary_api_receipt"], "primary_namespace_receipt": cfg["primary_namespace_receipt"]}
+        need(request["nonce"] not in (origin["prior_namespace_request_nonce"], origin["prior_api_request_nonce"]),
+             "new control nonce must not reuse either original issuer nonce")
+        request_sha = new_json(output / "request.json", request)
+        cwd = request["source_dir"]
+        argv = [cfg["helper"]["path"], "--test-binary", str(image),
+            "--expected-sha256", expected, "--source-dir", cwd,
+            "--repo", cfg["source_dir"], "--go", cfg["tools"]["go"]["path"],
+            "--pwsh", cfg["tools"]["pwsh"]["path"], "--parent", str(parent), "--test-timeout", "5m",
+            "--request-sha256", request_sha, "--request-nonce", request["nonce"], "--", *TEST_ARGS]
+        binding = {"request_sha256": request_sha, "request_nonce": request["nonce"],
+            "binary": str(image), "expected_sha256": expected, "source_dir": cwd,
+            "parent": str(parent), "args": TEST_ARGS, "controller_argv": argv, "test_state_path_env": False}
+        proof_path = parent / "namespace-suite-receipt.json"
+        receiver = receive.namespace_failed_receiver(argv, cwd, proof_path, binding)
+        run.receipt.update(request_sha256=request_sha, request_nonce=request["nonce"],
+                           namespace_request=binding, environment=environment)
+        run.save()
+        run.command(argv, "namespace-owner", cwd=cwd, timeout=320, check=False,
+                    defer_output=True, physical_receiver=receiver)
+        command = run.receipt["commands"][-1]
+        proof = receive.finalize_owner_capture(run, command, "namespace", proof_path, "owner",
+            image, expected, Path(cwd), TEST_ARGS, False, owner_binding=binding, owner_receiver=receiver)
+        need(run.commands_quiescent() and run.receipt["native_custody_settled"] is True,
+             "original namespace custody remains unreceived")
+        run.receipt["original_external_observation"] = original_named_files(run, guard, command)
+        terminal = receive.validate_namespace_terminal(proof, binding)
+        run.receipt.update(terminal_kind=terminal, api_tests_started=(terminal == "suite"),
+                           all_tests=("NOT_RUN" if terminal == "prechild-refusal" else "UNEXPECTED_EXECUTION"), physical_complete=True)
+        need(terminal == "prechild-refusal" and command["exit_code"] == 1,
+             "the original helper did not exit 1 with a prechild refusal")
+        marks = refusal_reason(proof)
+        stdout, stderr = (Path(command[side]).read_bytes() for side in ("stdout", "stderr"))
+        need(stdout == b"" and stderr == ("recovery namespace fixture: " + proof["failure"] + "\n").encode("utf-8"),
+             "exact refusal stderr differs; publication/close errors must remain visible")
+        need(sorted(path.name for path in parent.iterdir()) == ["namespace-suite-receipt.json"],
+             "prechild control unexpectedly created execution/proof payload")
+        need(sha(image) == actual and image.stat().st_size == cfg["image_bytes"], "retained input image changed")
+        run.receipt.update(expected_refusal_received=True, admission_marks=marks,
+            input_image_unchanged=True, namespace_parent_only_refusal_receipt=True,
+            original_exit_code=command["exit_code"], status="FAIL", classification="FAIL/CLOSED")
+        # The oracle passes separately; the original helper/caller exit remains its actual nonzero value.
+        code = command["exit_code"]
+    except BaseException as error:
+        run.receipt.update(status="FAIL", error=type(error).__name__ + ": " + str(error),
+                           classification=("FAIL/CLOSED" if run.receipt.get("native_custody_settled") is True
+                                           and run.commands_quiescent() else "FAIL/UNKNOWN"))
+        code = 1
+    finally:
+        quiet = run.commands_quiescent()
+        run.receipt.update(commands_quiescent=quiet, command_quiescence=run.quiescence_snapshot(),
+                           physical_complete=quiet and run.receipt.get("native_custody_settled") is True)
+        try:
+            run.save()
+        finally:
+            if not quiet:
+                hold_original(run, run.receipt.get("error", "original custody remains UNKNOWN"))
+                code = 1
+    print(json.dumps({"status": run.receipt["status"], "classification": run.receipt["classification"],
+                      "expected_refusal_received": run.receipt["expected_refusal_received"],
+                      "full_acceptance_qualified": False, "receipt": str(output / "execution.json")}))
+    return code
+
+if __name__ == "__main__":
+    try:
+        result = main()
+    except BaseException as error:
+        if not RETAINED_INVOCATION:
+            frames, trace = [], error.__traceback__
+            while trace is not None:
+                frames.append({"file": trace.tb_frame.f_code.co_filename,
+                    "function": trace.tb_frame.f_code.co_name, "line": trace.tb_lineno})
+                trace = trace.tb_next
+            try:
+                new_json(Path(__file__).with_name("preflight-failure.json"), {
+                    "schema": "reconstructed-prechild-sha-refusal-preflight-failure-v1",
+                    "status": "FAIL", "phase": "before-retained-invocation",
+                    "exception_type": type(error).__name__, "error": str(error), "frames": frames,
+                    "native_or_test_commands_started": False, "outer_closure_asserted": False,
+                    "failure_handler_reads_source_or_cache": False,
+                    "failure_handler_reads_captures": False, "cleanup_performed": False})
+            except BaseException as record_error:
+                try:
+                    print("Preflight failure control write failed: "
+                          + type(record_error).__name__ + ": " + str(record_error), file=sys.stderr)
+                except BaseException:
+                    pass
+        raise
+    raise SystemExit(result)

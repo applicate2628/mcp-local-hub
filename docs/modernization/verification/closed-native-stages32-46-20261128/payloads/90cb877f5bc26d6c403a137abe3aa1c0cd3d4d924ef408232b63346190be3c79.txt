@@ -1,0 +1,90 @@
+=== RUN   TestAttachExisting_ForegroundAdmissionExpiresAtFiveSeconds
+    attach_client_plan_windows_test.go:127: foreground final admission settled in 5.0001475s; complete apply in 14.6674899s; result=<nil> err=ATTACH_FINAL_ADMISSION_DRIFT at prewrite
+--- PASS: TestAttachExisting_ForegroundAdmissionExpiresAtFiveSeconds (26.43s)
+=== RUN   TestCheckServerReadinessWithScope_ValidatesExplicitlySelectedClients
+=== RUN   TestCheckServerReadinessWithScope_ValidatesExplicitlySelectedClients/bare_install_does_not_block_on_an_untargeted_opt-in_binding
+=== RUN   TestCheckServerReadinessWithScope_ValidatesExplicitlySelectedClients/--clients_cursor_blocks
+=== RUN   TestCheckServerReadinessWithScope_ValidatesExplicitlySelectedClients/--all-clients_blocks
+=== RUN   TestCheckServerReadinessWithScope_ValidatesExplicitlySelectedClients/explicitly_selecting_only_healthy_clients_stays_ready
+--- PASS: TestCheckServerReadinessWithScope_ValidatesExplicitlySelectedClients (0.01s)
+    --- PASS: TestCheckServerReadinessWithScope_ValidatesExplicitlySelectedClients/bare_install_does_not_block_on_an_untargeted_opt-in_binding (0.00s)
+    --- PASS: TestCheckServerReadinessWithScope_ValidatesExplicitlySelectedClients/--clients_cursor_blocks (0.00s)
+    --- PASS: TestCheckServerReadinessWithScope_ValidatesExplicitlySelectedClients/--all-clients_blocks (0.00s)
+    --- PASS: TestCheckServerReadinessWithScope_ValidatesExplicitlySelectedClients/explicitly_selecting_only_healthy_clients_stays_ready (0.00s)
+=== RUN   TestPerServerInstallSkipsHubEntryRemoval
+--- PASS: TestPerServerInstallSkipsHubEntryRemoval (0.00s)
+=== RUN   TestInstallParsedManifest_KillsDroppedWorkspaceRowAfterNudgeOnly
+--- PASS: TestInstallParsedManifest_KillsDroppedWorkspaceRowAfterNudgeOnly (3.95s)
+=== RUN   TestInstallParsedManifest_PrunesStopsForDroppedWorkspaceRows
+--- PASS: TestInstallParsedManifest_PrunesStopsForDroppedWorkspaceRows (0.02s)
+=== RUN   TestInstallParsedManifest_NoSchedulerOnNoWork
+--- PASS: TestInstallParsedManifest_NoSchedulerOnNoWork (0.55s)
+=== RUN   TestInstallParsedManifest_DefersDaemonSpawn
+--- PASS: TestInstallParsedManifest_DefersDaemonSpawn (0.02s)
+=== RUN   TestInstallParsedManifest_FansOutPerWorkspaceDaemons
+--- PASS: TestInstallParsedManifest_FansOutPerWorkspaceDaemons (0.03s)
+=== RUN   TestInstallParsedManifest_FanOut_AuditsWorkspaceTasks
+=== RUN   TestInstallParsedManifest_FanOut_AuditsWorkspaceTasks/records_server_install_audit_per_workspace_task
+=== RUN   TestInstallParsedManifest_FanOut_AuditsWorkspaceTasks/audit_failure_aborts_before_intent_write
+--- PASS: TestInstallParsedManifest_FanOut_AuditsWorkspaceTasks (0.17s)
+    --- PASS: TestInstallParsedManifest_FanOut_AuditsWorkspaceTasks/records_server_install_audit_per_workspace_task (0.16s)
+    --- PASS: TestInstallParsedManifest_FanOut_AuditsWorkspaceTasks/audit_failure_aborts_before_intent_write (0.01s)
+=== RUN   TestInstallParsedManifest_PreservesPriorMaintenanceTimers
+--- PASS: TestInstallParsedManifest_PreservesPriorMaintenanceTimers (0.02s)
+=== RUN   TestInstallParsedManifest_WorkspaceScoped_SkipsPrune
+--- PASS: TestInstallParsedManifest_WorkspaceScoped_SkipsPrune (0.01s)
+=== RUN   TestInstallParsedManifest_FiltersStaleWorkspaceRows
+--- PASS: TestInstallParsedManifest_FiltersStaleWorkspaceRows (0.14s)
+=== RUN   TestInstallParsedManifest_RefusesSpecBearingWriteWhileSupervisorRunning
+--- PASS: TestInstallParsedManifest_RefusesSpecBearingWriteWhileSupervisorRunning (0.02s)
+=== RUN   TestInstallParsedManifest_SpecBearingWrite_BypassedWhenCallerHoldsMatchingLock
+--- PASS: TestInstallParsedManifest_SpecBearingWrite_BypassedWhenCallerHoldsMatchingLock (0.02s)
+=== RUN   TestInstallParsedManifest_SpecBearingWrite_StillRefusesWithoutToken
+--- PASS: TestInstallParsedManifest_SpecBearingWrite_StillRefusesWithoutToken (0.18s)
+=== RUN   TestInstallParsedManifest_SpecBearingWrite_RefusesWhenBypassLockPathMismatches
+    install_parsed_manifest_test.go:1921: path-mismatch token must fail runtime-image exclusion before the spec-bearing gate, got: preflight: E_RUNTIME_PRODUCT_IMAGE: runtime product supervisor exclusion is absent, released, or belongs to another state directory
+          Fix: Run `mcphub setup` to install the canonical mcphub binary on PATH.
+--- FAIL: TestInstallParsedManifest_SpecBearingWrite_RefusesWhenBypassLockPathMismatches (0.01s)
+=== RUN   TestInstallParsedManifest_SpecBearingWrite_RefusesWhenBypassLockAlreadyReleased
+    install_parsed_manifest_test.go:1975: released token must fail runtime-image exclusion before the spec-bearing gate, got: preflight: E_RUNTIME_PRODUCT_IMAGE: runtime product supervisor exclusion is absent, released, or belongs to another state directory
+          Fix: Run `mcphub setup` to install the canonical mcphub binary on PATH.
+--- FAIL: TestInstallParsedManifest_SpecBearingWrite_RefusesWhenBypassLockAlreadyReleased (0.01s)
+=== RUN   TestBuildMergedSupervisorIntent_FullInstall_BlankServerRowNotDuplicated
+--- PASS: TestBuildMergedSupervisorIntent_FullInstall_BlankServerRowNotDuplicated (0.01s)
+=== RUN   TestBuildPlanWithOpts_CodexCrossLayerCollisionFreezesAlias
+=== RUN   TestBuildPlanWithOpts_CodexCrossLayerCollisionFreezesAlias/canonical_alias_repeats
+=== RUN   TestBuildPlanWithOpts_CodexCrossLayerCollisionFreezesAlias/operator_policy_requires_proof
+--- PASS: TestBuildPlanWithOpts_CodexCrossLayerCollisionFreezesAlias (0.19s)
+    --- PASS: TestBuildPlanWithOpts_CodexCrossLayerCollisionFreezesAlias/canonical_alias_repeats (0.17s)
+    --- PASS: TestBuildPlanWithOpts_CodexCrossLayerCollisionFreezesAlias/operator_policy_requires_proof (0.02s)
+=== RUN   TestPrintPlanTo_SerenaDryRunShowsRouterURLAndDeferredNotice
+--- PASS: TestPrintPlanTo_SerenaDryRunShowsRouterURLAndDeferredNotice (0.00s)
+=== RUN   TestRuntimeProductUnderSupervisorLockRequiresExactHeldToken
+=== RUN   TestRuntimeProductUnderSupervisorLockRequiresExactHeldToken/absent
+=== RUN   TestRuntimeProductUnderSupervisorLockRequiresExactHeldToken/other_state_root
+--- PASS: TestRuntimeProductUnderSupervisorLockRequiresExactHeldToken (0.00s)
+    --- PASS: TestRuntimeProductUnderSupervisorLockRequiresExactHeldToken/absent (0.00s)
+    --- PASS: TestRuntimeProductUnderSupervisorLockRequiresExactHeldToken/other_state_root (0.00s)
+=== RUN   TestRuntimeProductUnderSupervisorLockPreservesNativeAdmission
+--- PASS: TestRuntimeProductUnderSupervisorLockPreservesNativeAdmission (0.00s)
+=== RUN   TestParsedInstallUnderQuietLockKeepsPreacquiredInvocationGate
+--- PASS: TestParsedInstallUnderQuietLockKeepsPreacquiredInvocationGate (0.00s)
+=== RUN   TestPrepareSerenaParsedInstallRefusesAlreadyAcquiredScope
+=== RUN   TestPrepareSerenaParsedInstallRefusesAlreadyAcquiredScope/quiet_lock
+=== RUN   TestPrepareSerenaParsedInstallRefusesAlreadyAcquiredScope/binding
+=== RUN   TestPrepareSerenaParsedInstallRefusesAlreadyAcquiredScope/invocation
+=== RUN   TestPrepareSerenaParsedInstallRefusesAlreadyAcquiredScope/dry_run
+--- PASS: TestPrepareSerenaParsedInstallRefusesAlreadyAcquiredScope (0.00s)
+    --- PASS: TestPrepareSerenaParsedInstallRefusesAlreadyAcquiredScope/quiet_lock (0.00s)
+    --- PASS: TestPrepareSerenaParsedInstallRefusesAlreadyAcquiredScope/binding (0.00s)
+    --- PASS: TestPrepareSerenaParsedInstallRefusesAlreadyAcquiredScope/invocation (0.00s)
+    --- PASS: TestPrepareSerenaParsedInstallRefusesAlreadyAcquiredScope/dry_run (0.00s)
+=== RUN   TestParsedSerenaInvocationValidatedWhenWorkspaceSelectionIsEmpty
+=== RUN   TestParsedSerenaInvocationValidatedWhenWorkspaceSelectionIsEmpty/empty_caller_selection
+=== RUN   TestParsedSerenaInvocationValidatedWhenWorkspaceSelectionIsEmpty/last_workspace_disappeared_before_install
+--- PASS: TestParsedSerenaInvocationValidatedWhenWorkspaceSelectionIsEmpty (0.00s)
+    --- PASS: TestParsedSerenaInvocationValidatedWhenWorkspaceSelectionIsEmpty/empty_caller_selection (0.00s)
+    --- PASS: TestParsedSerenaInvocationValidatedWhenWorkspaceSelectionIsEmpty/last_workspace_disappeared_before_install (0.00s)
+FAIL
+FAIL	mcp-local-hub/internal/api	38.863s
+FAIL

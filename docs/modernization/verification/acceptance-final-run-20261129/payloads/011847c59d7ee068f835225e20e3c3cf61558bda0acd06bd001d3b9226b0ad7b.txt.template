@@ -1,0 +1,23 @@
+$ErrorActionPreference='Stop'
+Set-Location '@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@'
+$Rec='@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1'
+function SHA([string]$Path){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash([IO.File]::ReadAllBytes($Path))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}
+function Require($Test,[string]$Message){if(-not $Test){throw $Message}}
+$Review=$Rec+'\publication-recovery-closed-tail-root-inventory-review-v1.json'
+$Inventory=$Rec+'\publication-recovery-closed-tail-materializer-v1\input-inventory.json'
+$Roles=$Rec+'\publication-recovery-closed-tail-explicit-roles-v1.json'
+$Materializer=$Rec+'\final-evidence-materializer-candidate-v3\materialize_evidence.py'
+$Output=$Rec+'\publication-recovery-closed-tail-evidence-v1'
+$Receipt=$Rec+'\publication-recovery-closed-tail-root-materialization-v1.json'
+Require ((SHA $Review)-ceq'a712a879774e1086c39bbe8bed54ef853c5ab547d7fea24426b5b3876ea63018') 'root review identity'
+Require ((SHA $Inventory)-ceq'3566188d3ce81bd31af06236d2adad2cd4f730a18b8ed72056a66c7ccb61108a') 'inventory identity'
+Require ((SHA $Roles)-ceq'f497b808fd5d45580b0539a77e0fab66753e7cb33ac99c9d6af3c3f54486cf44') 'private roles identity'
+Require ((SHA $Materializer)-ceq'882ff10082583b99c46d276ccec56f329509d288bbd6cefcd48e3db8641578d3') 'materializer identity'
+Require (-not [IO.Directory]::Exists($Output) -and -not [IO.File]::Exists($Receipt)) 'fresh output and receipt'
+$Started=[DateTime]::UtcNow.ToString('o')
+& '@@RECOVERY_FINAL_NATIVE_USER_PROFILE_RAW@@\AppData\Local\Python\pythoncore-3.15-64\python.exe' -I -S -B $Materializer --inventory $Inventory --inventory-sha256 '3566188d3ce81bd31af06236d2adad2cd4f730a18b8ed72056a66c7ccb61108a' --roles-json $Roles
+$Code=$LASTEXITCODE
+$result=[ordered]@{schema='root-closed-tail-DATA-materialization-invocation-v1';started_utc=$Started;finished_utc=[DateTime]::UtcNow.ToString('o');exit_code=$Code;inventory_sha256=(SHA $Inventory);materializer_sha256=(SHA $Materializer);output_exists=[IO.Directory]::Exists($Output);artifact_manifest_sha256=if([IO.File]::Exists($Output+'\artifact-manifest.json')){SHA ($Output+'\artifact-manifest.json')}else{$null};native_execution=$false;qualification_inherited=$false}
+[IO.File]::WriteAllText($Receipt,($result|ConvertTo-Json -Depth 4)+[char]10,[Text.UTF8Encoding]::new($false))
+$result|ConvertTo-Json -Compress
+Require ($Code-eq0) 'DATA materializer failed'

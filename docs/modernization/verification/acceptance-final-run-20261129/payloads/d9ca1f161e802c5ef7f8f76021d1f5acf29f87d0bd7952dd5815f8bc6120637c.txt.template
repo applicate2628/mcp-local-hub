@@ -1,0 +1,139 @@
+{
+  "schema": "final-producer-receiving-candidate-v1",
+  "revision": "v6-src11-fresh-independent-d-only-producer6",
+  "status": "DATA_PREPARED_NOT_BOUND_NOT_EXECUTED",
+  "parent_candidate": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-receiving-candidate-v5\\artifact-manifest.json",
+    "bytes": 3696,
+    "sha256": "f546c2180ed3cc3f2570eb2d9aa590762980ad429e97dda5bef5b09f37bbcc77"
+  },
+  "operational_derivations": [
+    {
+      "path": "receive_final_producer_data.ps1.in",
+      "parent": {
+        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-receiving-candidate-v5\\receive_final_producer_data.ps1.in",
+        "bytes": 19743,
+        "sha256": "2eca11386cce4532714a951ba1468150c17aa3e4dad9fdf0aef889b234f0d13f"
+      },
+      "result": {
+        "bytes": 19723,
+        "sha256": "4c122ab3d2d9f639d05c53ad42c8cedd5c1fb324c479bf4822fc1618cccb3a08"
+      },
+      "literal_substitutions": [
+        {
+          "from": "producer-final-bound-v5",
+          "to": "producer-final-bound-v6",
+          "occurrences": 1,
+          "kind": "fixed_operand"
+        },
+        {
+          "from": "final-product-helper-inputs-v5",
+          "to": "final-product-helper-inputs-v6",
+          "occurrences": 4,
+          "kind": "fixed_operand"
+        },
+        {
+          "from": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-ram-20261128",
+          "to": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\src11",
+          "occurrences": 1,
+          "kind": "fixed_operand"
+        }
+      ],
+      "forward_bytes_equal": true,
+      "reverse_bytes_equal": true
+    },
+    {
+      "path": "bind_producer_receiver_data.py",
+      "parent": {
+        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-receiving-candidate-v5\\bind_producer_receiver_data.py",
+        "bytes": 7522,
+        "sha256": "dfbd5d90d7603f8fe715659b7a21a155ed9c4647a5e0dbe47bb045faab2fda90"
+      },
+      "result": {
+        "bytes": 7502,
+        "sha256": "99b5f40bbbcc8c63cf6fcb1ed81ea40432645a69f734689617b748ebe126ae8e"
+      },
+      "literal_substitutions": [
+        {
+          "from": "producer-final-receiving-candidate-v5",
+          "to": "producer-final-receiving-candidate-v6",
+          "occurrences": 1,
+          "kind": "fixed_operand"
+        },
+        {
+          "from": "producer-final-bound-v5",
+          "to": "producer-final-bound-v6",
+          "occurrences": 1,
+          "kind": "fixed_operand"
+        },
+        {
+          "from": "final-product-helper-inputs-v5",
+          "to": "final-product-helper-inputs-v6",
+          "occurrences": 2,
+          "kind": "fixed_operand"
+        },
+        {
+          "from": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-ram-20261128",
+          "to": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\src11",
+          "occurrences": 1,
+          "kind": "fixed_operand"
+        },
+        {
+          "from": "2eca11386cce4532714a951ba1468150c17aa3e4dad9fdf0aef889b234f0d13f",
+          "to": "4c122ab3d2d9f639d05c53ad42c8cedd5c1fb324c479bf4822fc1618cccb3a08",
+          "occurrences": 1,
+          "kind": "dependent_sha256"
+        }
+      ],
+      "forward_bytes_equal": true,
+      "reverse_bytes_equal": true
+    }
+  ],
+  "template_sha256": "4c122ab3d2d9f639d05c53ad42c8cedd5c1fb324c479bf4822fc1618cccb3a08",
+  "approved_plan_sha256": null,
+  "producer_candidate_manifest_sha256": "946823cedfee5cf0ef02228b79b7004781a2df2078cd8d6dd982a9d93590c89b",
+  "source_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\src11",
+  "source_binding": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v3",
+  "bound_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v6",
+  "output_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v6",
+  "provenance": {
+    "operational_file_count": 2,
+    "all_operational_forward_and_reverse_bytes_equal": true,
+    "unified_patch_forward_and_reverse_bytes_equal": true,
+    "new_source_target_requires_fresh_freeze": true,
+    "actual_source_freeze_binding_pending": true,
+    "source_public_commit_tree_payload_intent_unchanged": true,
+    "command_count": 12,
+    "command_capture_count": 24,
+    "phase1_capture_access_refusal_unchanged": true,
+    "original_parent_outer_command_custody_unchanged": true,
+    "old_source_or_runtime_or_cache_payload_read": false,
+    "root_request_created_by_author": false,
+    "root_actual_hashing_pending": true,
+    "prepared_code_executed": false,
+    "execution_authorized": false,
+    "native_owner_or_receiver_changed": false
+  },
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 2725,
+      "sha256": "ef3ab1423bc661029b3adcbf67ede8e17f8da5785bd10309ca4d6ac3252c7260"
+    },
+    {
+      "path": "bind_producer_receiver_data.py",
+      "bytes": 7502,
+      "sha256": "99b5f40bbbcc8c63cf6fcb1ed81ea40432645a69f734689617b748ebe126ae8e"
+    },
+    {
+      "path": "receive_final_producer_data.ps1.in",
+      "bytes": 19723,
+      "sha256": "4c122ab3d2d9f639d05c53ad42c8cedd5c1fb324c479bf4822fc1618cccb3a08"
+    },
+    {
+      "path": "v5-v6-path-delta.patch",
+      "bytes": 3104,
+      "sha256": "533c47940c059da939b5ed9816ab8695bff1656e4c71f658594cea412155bb3b"
+    }
+  ]
+}

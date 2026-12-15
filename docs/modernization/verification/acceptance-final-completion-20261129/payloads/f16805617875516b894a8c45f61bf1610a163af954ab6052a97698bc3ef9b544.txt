@@ -1,0 +1,75 @@
+{
+  "schema": "source12-four-file-git-tree-data-derivation-v1",
+  "status": "COMPUTED_NOT_COMMITTED",
+  "input_sha256": "8a5e73b6542e158bd40873124dd477b6865d75bed1ae0cba5b8d2de7d26f19f4",
+  "parent_commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+  "parent_tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+  "parent_trees_reconstructed": [
+    {
+      "path": "internal/api",
+      "sha": "4940481a0b831e46d19cc0a5a84ff54f08a4e5c9",
+      "entries": 830
+    },
+    {
+      "path": "internal",
+      "sha": "c2c875bb2ce0270a35e3bf522252f79ddbcf4329",
+      "entries": 39
+    },
+    {
+      "path": "",
+      "sha": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+      "entries": 29
+    }
+  ],
+  "postimage_files": [
+    {
+      "path": "internal/api/no_client_config_contract_test.go",
+      "bytes": 9391,
+      "sha256": "4fb8c57ad41319343ae5370130960e23b9e4ddf2bcb4ccc129d8e4daab416167",
+      "old_blob_sha1": "572a5ffb354a0961e3f9dde692e2ef946fb09bf3",
+      "new_blob_sha1": "189e8fceca1a62d2ec5dc393a622d52d701e91bc"
+    },
+    {
+      "path": "internal/api/phase_f_lifecycle_test.go",
+      "bytes": 54966,
+      "sha256": "080f0884d37221daa3a8eb946d95ae3b03546590fea5087b0f1243f66dc826cc",
+      "old_blob_sha1": "1f8384abbed40071f9d91570ba5ae9c6e47765a7",
+      "new_blob_sha1": "79e5211ef0cc5418529cb7b13b57fec7469ef361"
+    },
+    {
+      "path": "internal/api/managed_registration_install_test.go",
+      "bytes": 15927,
+      "sha256": "a9bcb2c651975883464a0331860f21036915771e5a3454692dab8a2d16beea91",
+      "old_blob_sha1": "b1e96f5be2eecdadb4f7744afbe6dc13b48dcdd7",
+      "new_blob_sha1": "e28a36372047bc50200558bed24e4f4980f6df08"
+    },
+    {
+      "path": "internal/api/managed_registration_synthetic_receiving_test.go",
+      "bytes": 4699,
+      "sha256": "3bd42cdf3721d01180cbfcf4c00853c1159ddcd5b15ecba0d6c2e9c5a50ba653",
+      "old_blob_sha1": "8c5fef963fd26cc9d2672e63dac9da320776378e",
+      "new_blob_sha1": "fdfbbf466f85050e9114acf68de9915b77b74b2b"
+    }
+  ],
+  "proposed_trees": [
+    {
+      "path": "internal/api",
+      "sha": "8788349ad3bb833429d4a9331ac4c004f1b7a5a8",
+      "entries": 830
+    },
+    {
+      "path": "internal",
+      "sha": "918f0b91341e9a9687e9c6161a68698f00215dca",
+      "entries": 39
+    },
+    {
+      "path": "",
+      "sha": "150e7f079b0133d9436f8bc03f4256b3be1ef195",
+      "entries": 29
+    }
+  ],
+  "proposed_tree": "150e7f079b0133d9436f8bc03f4256b3be1ef195",
+  "native_Git_Go_started": false,
+  "Source_working_copy_read": false,
+  "expected_acceptance": "Native raw blob checks, exact four-file status/staged diff and git write-tree must independently match before commit."
+}

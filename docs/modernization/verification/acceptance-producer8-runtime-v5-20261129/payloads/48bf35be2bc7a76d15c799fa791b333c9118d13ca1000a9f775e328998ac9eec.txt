@@ -1,0 +1,308 @@
+{
+  "schema": "api-r12-fixture-followup-candidate-v1",
+  "author_status": "PROPOSED_ONLY_NOT_APPLIED_NOT_EXECUTED_NOT_TESTED",
+  "created_utc": "2026-11-29T11:08:39Z",
+  "repository": "applicate2628/mcp-local-hub",
+  "source": {
+    "commit": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+    "tree": "150e7f079b0133d9436f8bc03f4256b3be1ef195",
+    "mode": "100644",
+    "origin": "exact public raw content; no local Source read"
+  },
+  "files": [
+    {
+      "path": "internal/api/readiness_test.go",
+      "bytes": 26208,
+      "sha256": "decd406449102335e54867cc09dbb14c379520ebe0632dbb6f5bdfaa73c02920",
+      "git_blob_sha": "95a904ec425e1e521c6cdb35a9e0cd4a3c644b0e",
+      "role": "proposed_test_afterimage"
+    },
+    {
+      "path": "internal/api/register_test.go",
+      "bytes": 346490,
+      "sha256": "0787f89dac136369e9406b27aab3bda65848f5e0907bb8fdc7ab1325e1f2c485",
+      "git_blob_sha": "ddae32fb62b5877adf947d861b4dd7ca5683b0a3",
+      "role": "proposed_test_afterimage"
+    },
+    {
+      "path": "internal/api/scheduler_swap_test.go",
+      "bytes": 4966,
+      "sha256": "1cd003c6a3a9e109d2f6ff525f2ca89239012c649878561ea23a9e18ba526f65",
+      "git_blob_sha": "f925169566c62b297029e6278a2d8605fb6c734e",
+      "role": "proposed_test_afterimage"
+    },
+    {
+      "path": "internal/api/serena_client_reconcile_test.go",
+      "bytes": 85875,
+      "sha256": "a408388a16700f847414b36764f87a71d2956eff3e149f56b1f1abd2c670677a",
+      "git_blob_sha": "9fbb9f44a0942d0fbf3f027adf34b9c2c9bdba7a",
+      "role": "proposed_test_afterimage"
+    },
+    {
+      "path": "delta.patch",
+      "bytes": 6429,
+      "sha256": "ce146675e78d30af0abef66e24d675b384ddae59dc8a60244296c88bc2523fbc",
+      "role": "exact_forward_and_inverse_unified_delta"
+    },
+    {
+      "path": "README.md",
+      "bytes": 3156,
+      "sha256": "d0f0567fff68a8145bd98053f4ca81a79b932a1e81c4e12b42ad6dad8f32a5dd",
+      "role": "scope_provenance_and_status"
+    }
+  ],
+  "source_derivation": [
+    {
+      "path": "internal/api/readiness_test.go",
+      "public_url": "https://github.com/applicate2628/mcp-local-hub/blob/ac5fc23b75963c1b5a28294cbda5bdb90db8d893/internal/api/readiness_test.go",
+      "public_raw_url": "https://raw.githubusercontent.com/applicate2628/mcp-local-hub/ac5fc23b75963c1b5a28294cbda5bdb90db8d893/internal/api/readiness_test.go",
+      "preimage": {
+        "bytes": 25898,
+        "sha256": "92e7d46f7b8237fd8e202c4959bc679a3d13cd231f8874bad4cb1f670d349251",
+        "git_blob_sha": "486a77a2a90e3909f05d25b023f5de94a77e40ac"
+      },
+      "proposed_afterimage": {
+        "bytes": 26208,
+        "sha256": "decd406449102335e54867cc09dbb14c379520ebe0632dbb6f5bdfaa73c02920",
+        "git_blob_sha": "95a904ec425e1e521c6cdb35a9e0cd4a3c644b0e"
+      }
+    },
+    {
+      "path": "internal/api/register_test.go",
+      "public_url": "https://github.com/applicate2628/mcp-local-hub/blob/ac5fc23b75963c1b5a28294cbda5bdb90db8d893/internal/api/register_test.go",
+      "public_raw_url": "https://raw.githubusercontent.com/applicate2628/mcp-local-hub/ac5fc23b75963c1b5a28294cbda5bdb90db8d893/internal/api/register_test.go",
+      "preimage": {
+        "bytes": 345681,
+        "sha256": "a84816a18def5f767cd2080de1b5bd96be332d3694ecc1efe390ed9665e536ae",
+        "git_blob_sha": "abbc61e9b69c45a266b489f7044666392b6aac5d"
+      },
+      "proposed_afterimage": {
+        "bytes": 346490,
+        "sha256": "0787f89dac136369e9406b27aab3bda65848f5e0907bb8fdc7ab1325e1f2c485",
+        "git_blob_sha": "ddae32fb62b5877adf947d861b4dd7ca5683b0a3"
+      }
+    },
+    {
+      "path": "internal/api/scheduler_swap_test.go",
+      "public_url": "https://github.com/applicate2628/mcp-local-hub/blob/ac5fc23b75963c1b5a28294cbda5bdb90db8d893/internal/api/scheduler_swap_test.go",
+      "public_raw_url": "https://raw.githubusercontent.com/applicate2628/mcp-local-hub/ac5fc23b75963c1b5a28294cbda5bdb90db8d893/internal/api/scheduler_swap_test.go",
+      "preimage": {
+        "bytes": 4053,
+        "sha256": "c26687d07227d7bf7eb76ee698204ab826cf58ac5dabca3fdfd8da823125b685",
+        "git_blob_sha": "840e736a7fc239107d370e24533ea066ce7aa150"
+      },
+      "proposed_afterimage": {
+        "bytes": 4966,
+        "sha256": "1cd003c6a3a9e109d2f6ff525f2ca89239012c649878561ea23a9e18ba526f65",
+        "git_blob_sha": "f925169566c62b297029e6278a2d8605fb6c734e"
+      }
+    },
+    {
+      "path": "internal/api/serena_client_reconcile_test.go",
+      "public_url": "https://github.com/applicate2628/mcp-local-hub/blob/ac5fc23b75963c1b5a28294cbda5bdb90db8d893/internal/api/serena_client_reconcile_test.go",
+      "public_raw_url": "https://raw.githubusercontent.com/applicate2628/mcp-local-hub/ac5fc23b75963c1b5a28294cbda5bdb90db8d893/internal/api/serena_client_reconcile_test.go",
+      "preimage": {
+        "bytes": 85863,
+        "sha256": "248e98badc84b2819b7f7bb76005c9e7f0d56fbee6380d0d6dad0cde8c696b1f",
+        "git_blob_sha": "e6b76597618866a01e05331b2c72d47512d53c36"
+      },
+      "proposed_afterimage": {
+        "bytes": 85875,
+        "sha256": "a408388a16700f847414b36764f87a71d2956eff3e149f56b1f1abd2c670677a",
+        "git_blob_sha": "9fbb9f44a0942d0fbf3f027adf34b9c2c9bdba7a"
+      }
+    }
+  ],
+  "exact_replacement_rules": [
+    {
+      "path": "internal/api/readiness_test.go",
+      "scope": "TestCheckServerReadinessWithScope_DryRunSkipsUnselectedDaemonBinding",
+      "label": "isolated canonical descriptor fixture",
+      "before": "func TestCheckServerReadinessWithScope_DryRunSkipsUnselectedDaemonBinding(t *testing.T) {\n",
+      "after": "func TestCheckServerReadinessWithScope_DryRunSkipsUnselectedDaemonBinding(t *testing.T) {\n\tstub := filepath.Join(t.TempDir(), mcphubShortName)\n\tif err := os.WriteFile(stub, []byte(\"stub\\n\"), 0o755); err != nil {\n\t\tt.Fatal(err)\n\t}\n\tpreviousCanonical := testCanonicalMcphubPathOverride\n\ttestCanonicalMcphubPathOverride = stub\n\tt.Cleanup(func() { testCanonicalMcphubPathOverride = previousCanonical })\n\n",
+      "expected_occurrences": 1
+    },
+    {
+      "path": "internal/api/scheduler_swap_test.go",
+      "scope": "imports",
+      "label": "canonical fixture standard-library imports",
+      "before": "\t\"errors\"\n\t\"testing\"",
+      "after": "\t\"errors\"\n\t\"os\"\n\t\"path/filepath\"\n\t\"testing\"",
+      "expected_occurrences": 1
+    },
+    {
+      "path": "internal/api/scheduler_swap_test.go",
+      "scope": "installSwapWeeklyHarness",
+      "label": "restore canonical override in shared scheduler harness",
+      "before": "\tt.Cleanup(func() { daemonStateRootOverride = previousRoot })\n",
+      "after": "\tt.Cleanup(func() { daemonStateRootOverride = previousRoot })\n\n\tstub := filepath.Join(t.TempDir(), mcphubShortName)\n\tif err := os.WriteFile(stub, []byte(\"stub\\n\"), 0o755); err != nil {\n\t\tt.Fatal(err)\n\t}\n\tpreviousCanonical := testCanonicalMcphubPathOverride\n\ttestCanonicalMcphubPathOverride = stub\n\tt.Cleanup(func() { testCanonicalMcphubPathOverride = previousCanonical })\n",
+      "expected_occurrences": 1
+    },
+    {
+      "path": "internal/api/scheduler_swap_test.go",
+      "scope": "TestSwapWeeklyTrigger_FreshInstall_CreateFails_NoRollback",
+      "label": "require actual Delete/Create and injected Create error",
+      "before": "\tif err == nil {\n\t\tt.Fatal(\"err = nil, want create boom\")\n\t}\n",
+      "after": "\tif !fake.deleted || !fake.created || !errors.Is(err, fake.createErr) {\n\t\tt.Fatalf(\"Delete=%t Create=%t err=%v, want Delete and Create returning %v\", fake.deleted, fake.created, err, fake.createErr)\n\t}\n",
+      "expected_occurrences": 1
+    },
+    {
+      "path": "internal/api/scheduler_swap_test.go",
+      "scope": "TestSwapWeeklyTrigger_HadPriorTask_CreateFails_RestoreOK",
+      "label": "require actual Delete/Create and injected Create error",
+      "before": "\tif err == nil {\n\t\tt.Fatal(\"err = nil, want create boom\")\n\t}\n",
+      "after": "\tif !fake.deleted || !fake.created || !errors.Is(err, fake.createErr) {\n\t\tt.Fatalf(\"Delete=%t Create=%t err=%v, want Delete and Create returning %v\", fake.deleted, fake.created, err, fake.createErr)\n\t}\n",
+      "expected_occurrences": 1
+    },
+    {
+      "path": "internal/api/scheduler_swap_test.go",
+      "scope": "TestSwapWeeklyTrigger_HadPriorTask_CreateFails_RestoreFails_Degraded",
+      "label": "require actual Delete/Create and injected Create error",
+      "before": "\tif err == nil {\n\t\tt.Fatal(\"err = nil, want create boom\")\n\t}\n",
+      "after": "\tif !fake.deleted || !fake.created || !errors.Is(err, fake.createErr) {\n\t\tt.Fatalf(\"Delete=%t Create=%t err=%v, want Delete and Create returning %v\", fake.deleted, fake.created, err, fake.createErr)\n\t}\n",
+      "expected_occurrences": 1
+    },
+    {
+      "path": "internal/api/scheduler_swap_test.go",
+      "scope": "TestSwapWeeklyTrigger_HadPriorTask_CreateFails_RestoreFails_Degraded",
+      "label": "require actual failed rollback and injected ImportXML error",
+      "before": "\tif status != \"degraded\" {\n\t\tt.Errorf(`status = %q, want \"degraded\" (D8 had-prior-task Create-failed + ImportXML-failed)`, status)\n\t}\n",
+      "after": "\tif status != \"degraded\" {\n\t\tt.Errorf(`status = %q, want \"degraded\" (D8 had-prior-task Create-failed + ImportXML-failed)`, status)\n\t}\n\tif !fake.imported || !errors.Is(err, fake.importErr) {\n\t\tt.Fatalf(\"ImportXML=%t err=%v, want rollback returning %v\", fake.imported, err, fake.importErr)\n\t}\n",
+      "expected_occurrences": 1
+    },
+    {
+      "path": "internal/api/serena_client_reconcile_test.go",
+      "scope": "serenaAuthorityJoinHealthyInput",
+      "label": "valid legacy supervisor-intent version",
+      "before": "\t\tSupervisorIntent: SupervisorIntentFile{Daemons: []SupervisorDaemon{{\n",
+      "after": "\t\tSupervisorIntent: SupervisorIntentFile{Version: 1, Daemons: []SupervisorDaemon{{\n",
+      "expected_occurrences": 1
+    },
+    {
+      "path": "internal/api/register_test.go",
+      "scope": "TestUnregister_SchedulerNotImplementedRemovesIntentAndRegistryWithWarning",
+      "label": "name the exact unowned legacy entry value",
+      "before": "\th.fakeClients.entries[\"codex-cli\"][entryName] = \"http://localhost:9242/mcp\"\n",
+      "after": "\tconst legacyURL = \"http://localhost:9242/mcp\"\n\th.fakeClients.entries[\"codex-cli\"][entryName] = legacyURL\n",
+      "expected_occurrences": 1
+    },
+    {
+      "path": "internal/api/register_test.go",
+      "scope": "TestUnregister_SchedulerNotImplementedRemovesIntentAndRegistryWithWarning",
+      "label": "preserve exact legacy client entry and require typed and rendered ownership warning",
+      "before": "\tif _, ok := h.fakeClients.entries[\"codex-cli\"][entryName]; ok {\n\t\tt.Fatalf(\"client entry %s survived unregister\", entryName)\n\t}\n",
+      "after": "\tif got, ok := h.fakeClients.entries[\"codex-cli\"][entryName]; !ok || got != legacyURL {\n\t\tt.Fatalf(\"legacy client entry %s = %q, present=%t; want unchanged %q\", entryName, got, ok, legacyURL)\n\t}\n\tpreserved := false\n\tfor _, diagnostic := range rpt.Diagnostics() {\n\t\tif diagnostic.Code() == RegistrationCodeUnregisterClientPreserved && diagnostic.Severity() == RegistrationSeverityWarning && diagnostic.Participant() == \"codex-cli\" && diagnostic.PlanIdentity() == entryName {\n\t\t\tpreserved = true\n\t\t}\n\t}\n\tif !preserved {\n\t\tt.Fatalf(\"diagnostics = %+v, want ownership preservation warning for codex-cli/%s\", rpt.Diagnostics(), entryName)\n\t}\n\twantWarning := \"preserved client entry because ownership could not be proven: plan=\" + entryName + \",participant=codex-cli\"\n\tif !slices.Contains(rpt.Warnings, wantWarning) {\n\t\tt.Fatalf(\"warnings = %v, want explicit preservation warning %q\", rpt.Warnings, wantWarning)\n\t}\n",
+      "expected_occurrences": 1
+    }
+  ],
+  "verification": {
+    "files": 4,
+    "hunks": 9,
+    "additions": 45,
+    "deletions": 10,
+    "exact_forward_replay": true,
+    "exact_reverse_replay": true,
+    "scoped_replacement_rules": 10,
+    "all_rule_occurrence_counts_exact": true,
+    "all_inverse_scoped_replacements_equal_public_preimages": true,
+    "public_preimage_sha256_and_git_blob_pins_matched": true,
+    "production_files_in_delta": 0,
+    "native_execution": false,
+    "tests_executed": false,
+    "gofmt_executed": false
+  },
+  "reference_contracts": [
+    {
+      "path": "internal/api/no_client_config_contract_test.go",
+      "public_url": "https://github.com/applicate2628/mcp-local-hub/blob/ac5fc23b75963c1b5a28294cbda5bdb90db8d893/internal/api/no_client_config_contract_test.go",
+      "bytes": 9391,
+      "sha256": "4fb8c57ad41319343ae5370130960e23b9e4ddf2bcb4ccc129d8e4daab416167"
+    },
+    {
+      "path": "internal/api/scheduler_swap.go",
+      "public_url": "https://github.com/applicate2628/mcp-local-hub/blob/ac5fc23b75963c1b5a28294cbda5bdb90db8d893/internal/api/scheduler_swap.go",
+      "bytes": 2756,
+      "sha256": "a691b8ad30c030d2c257ee03fdfabe22b65c97b518806814dd5cecfc5fcbcf29"
+    },
+    {
+      "path": "internal/api/weekly_refresh.go",
+      "public_url": "https://github.com/applicate2628/mcp-local-hub/blob/ac5fc23b75963c1b5a28294cbda5bdb90db8d893/internal/api/weekly_refresh.go",
+      "bytes": 23590,
+      "sha256": "b9567cae2daa5d6f0e5be11e53a00b3f845ef7b041bdd23f7b857b2f29c0e44d"
+    },
+    {
+      "path": "internal/api/register.go",
+      "public_url": "https://github.com/applicate2628/mcp-local-hub/blob/ac5fc23b75963c1b5a28294cbda5bdb90db8d893/internal/api/register.go",
+      "bytes": 133129,
+      "sha256": "03591553268727b349418d1ca3291aeb9d5a131cf5f6587165545f5da13771e0"
+    },
+    {
+      "path": "internal/api/registration_diagnostics.go",
+      "public_url": "https://github.com/applicate2628/mcp-local-hub/blob/ac5fc23b75963c1b5a28294cbda5bdb90db8d893/internal/api/registration_diagnostics.go",
+      "bytes": 14859,
+      "sha256": "2937d005f6d6526826bb87da7b817b7717e1618cd71f861c4c22aa03d193a9d7"
+    }
+  ],
+  "static_contracts": [
+    {
+      "scope": "legacy Serena projection fixture",
+      "finding": "Version zero is incompatible with WriteSupervisorIntent; Version 1 is the existing legacy schema without prepared v2 bindings.",
+      "references": [
+        "https://github.com/applicate2628/mcp-local-hub/blob/ac5fc23b75963c1b5a28294cbda5bdb90db8d893/internal/api/serena_prepared_intent_validation.go#L76",
+        "https://github.com/applicate2628/mcp-local-hub/blob/ac5fc23b75963c1b5a28294cbda5bdb90db8d893/internal/api/supervisor_intent.go#L445"
+      ],
+      "proposed_change": "one Version:1 field in the shared fixture",
+      "affected_reported_roots": 6
+    },
+    {
+      "scope": "readiness and weekly scheduler unit fixtures",
+      "finding": "Canonical runtime Product resolution precedes the target planning or scheduler branch. The current fixtures do not provide the existing test-only canonical override.",
+      "references": [
+        "https://github.com/applicate2628/mcp-local-hub/blob/ac5fc23b75963c1b5a28294cbda5bdb90db8d893/internal/api/install.go#L93",
+        "https://github.com/applicate2628/mcp-local-hub/blob/ac5fc23b75963c1b5a28294cbda5bdb90db8d893/internal/api/scheduler_swap.go#L47"
+      ],
+      "proposed_change": "local stub and cleanup restoration; exact injected Create and ImportXML cause assertions"
+    },
+    {
+      "scope": "legacy unregister ownership",
+      "finding": "Legacy client-name references do not prove ownership; current unregister preserves the live entry and emits the typed preservation diagnostic.",
+      "references": [
+        "https://github.com/applicate2628/mcp-local-hub/blob/ac5fc23b75963c1b5a28294cbda5bdb90db8d893/internal/api/register.go#L2779",
+        "https://github.com/applicate2628/mcp-local-hub/blob/ac5fc23b75963c1b5a28294cbda5bdb90db8d893/internal/api/registration_diagnostics.go#L224"
+      ],
+      "proposed_change": "exact entry preservation and explicit typed/rendered warning, retaining intent/registry/scheduler/reconcile checks"
+    }
+  ],
+  "directly_affected_or_control_test_roots": [
+    "TestCheckServerReadinessWithScope_DryRunSkipsUnselectedDaemonBinding",
+    "TestSwapWeeklyTrigger_FreshInstall_Success",
+    "TestSwapWeeklyTrigger_HadPriorTask_Success",
+    "TestSwapWeeklyTrigger_FreshInstall_CreateFails_NoRollback",
+    "TestSwapWeeklyTrigger_HadPriorTask_CreateFails_RestoreOK",
+    "TestSwapWeeklyTrigger_HadPriorTask_CreateFails_RestoreFails_Degraded",
+    "TestProjectSerenaWorkspaceSnapshotCurrent_LegacyWireReturnsUnreadyWorkspace",
+    "TestStatusInternal_LegacySerenaStoppedWireReturnsStoppedRow",
+    "TestStatusInternal_LegacySerenaWireReturnsUnreadyRow",
+    "TestStatusInternal_SerenaProjectionPropagatesProxyPortMismatches",
+    "TestStatusInternal_SerenaProjectionReusesHeldStatusSnapshot",
+    "TestProjectSerenaWorkspaceSnapshotHeld_ProjectsRegisteredRowAndUnreadyEndpoint",
+    "TestUnregister_SchedulerNotImplementedRemovesIntentAndRegistryWithWarning"
+  ],
+  "historical_and_runtime_scope": {
+    "r12_raw_capture_attribution": "PENDING_ROOT_RECEIVING; not asserted by this candidate",
+    "full_acceptance": false,
+    "timeout_resolution_claimed": false,
+    "negative_candidate_changed": false
+  },
+  "explicitly_unchanged": [
+    "production source",
+    "supervisor-intent ownership inventory allowlist",
+    "manifest-hash fixture",
+    "native owners and receivers",
+    "guards and admission",
+    "deadlines and budgets",
+    "both mandatory full commands and 44-observation contract",
+    "active or held Source/cache/image/runtime payloads"
+  ],
+  "review_and_execution_boundary": "Root independently reviews and applies, if accepted, through the established native route. Candidate authoring is not execution or qualification authority."
+}

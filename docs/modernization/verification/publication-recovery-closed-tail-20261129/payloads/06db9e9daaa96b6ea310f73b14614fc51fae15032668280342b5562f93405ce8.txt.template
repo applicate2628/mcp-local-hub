@@ -1,0 +1,23 @@
+$ErrorActionPreference='Stop'
+Set-Location '@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1'
+$TaskRoot='@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1'
+$TaskTop=$TaskRoot+'\inputs-successor33-v1'
+function Get-TaskSHA([string]$Path){$h=[Security.Cryptography.SHA256]::Create();$s=[IO.File]::OpenRead($Path);try{return ([BitConverter]::ToString($h.ComputeHash($s))).Replace('-','').ToLowerInvariant()}finally{$s.Dispose();$h.Dispose()}}
+$Template=$TaskTop+'\producer-final-candidate-v5\source-binding.request.template.json'
+$Binder=$TaskTop+'\producer-final-candidate-v5\bind_final_producer_data.py'
+$Manifest=$TaskTop+'\producer-final-candidate-v5\artifact-manifest.json'
+$Request=$TaskTop+'\producer4-root-source-request-v1.json'
+$Python='@@RECOVERY_FINAL_NATIVE_USER_PROFILE_RAW@@\AppData\Local\Python\pythoncore-3.15-64\python.exe'
+if((Get-TaskSHA $Template)-cne'3d218641c790df5753446ea3c840bf64f681a64b6655c91503142f2031c8099f' -or (Get-TaskSHA $Binder)-cne'247c5dbcffaeb79d8bb3c5ba7211d018f0900cfdd43f84c75b9c9b8ef3f55634' -or (Get-TaskSHA $Manifest)-cne'72ed61dd663abcbd81d84f823ada005d4f24486242f84ab5d9e4a06c62a370df' -or (Get-TaskSHA $Python)-cne'd4e19e9a33268fb0ce575a24ab2d4b85972524f1933df008a6befc14dce19fbd'){throw 'Reviewed DATA input pin differs'}
+if(Test-Path -LiteralPath $Request){throw 'Fresh root request required'}
+$Data=[IO.File]::ReadAllText($Template)|ConvertFrom-Json
+if($Data.status-cne'SOURCE_RECEIVED_BUILD_DATE_NOT_BOUND' -or $null-ne$Data.release_build_date){throw 'Request template state differs'}
+$Data.status='ROOT_SOURCE_RECEIVED'
+$Data.release_build_date='2026-11-29T00:05:56Z'
+$Raw=[Text.UTF8Encoding]::new($false).GetBytes(($Data|ConvertTo-Json -Depth 20)+"`n")
+$Stream=[IO.File]::Open($Request,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
+try{$Stream.Write($Raw,0,$Raw.Length);$Stream.Flush($true)}finally{$Stream.Dispose()}
+$RequestSHA=Get-TaskSHA $Request
+[ordered]@{request=$Request;bytes=$Raw.Length;sha256=$RequestSHA;native_commands_started=$false}|ConvertTo-Json -Compress
+& $Python -I -S -B $Binder --request $Request --request-sha256 $RequestSHA --manifest-sha256 '72ed61dd663abcbd81d84f823ada005d4f24486242f84ab5d9e4a06c62a370df'
+if($LASTEXITCODE-ne0){throw ('DATA binder exit '+$LASTEXITCODE)}

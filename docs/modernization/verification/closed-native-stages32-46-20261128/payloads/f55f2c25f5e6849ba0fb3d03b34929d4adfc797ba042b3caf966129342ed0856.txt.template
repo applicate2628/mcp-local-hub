@@ -1,0 +1,70 @@
+"""Bind the reviewed stage40 template as DATA only; never launch a process."""
+import argparse
+import hashlib
+import json
+import re
+import stat
+from pathlib import Path
+
+BASE = Path(r"@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_LITERAL@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\attach-three-roots-native-candidate-v1")
+TEMPLATE = BASE / "cache-acceptance-stage-20261128-v40.json.template"
+OUTPUT = Path(r"@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_LITERAL@@\functional-route-20261126\cache-acceptance-stage-20261128-v40.json")
+
+def need(value, message):
+    if not value:
+        raise RuntimeError(message)
+
+def pinned(path, expected):
+    need(isinstance(expected, str) and re.fullmatch(r"[0-9a-f]{64}", expected), "invalid SHA pin")
+    path = Path(path)
+    need(stat.S_ISREG(path.lstat().st_mode), "observed input is not a regular file: " + str(path))
+    raw = path.read_bytes()
+    need(hashlib.sha256(raw).hexdigest() == expected, "pinned input differs: " + str(path))
+    return raw
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--template-sha256", required=True)
+    args = parser.parse_args()
+    cfg = json.loads(pinned(TEMPLATE, args.template_sha256).decode("utf-8-sig"))
+    review = cfg["root_review"]
+    need(cfg["observed_files"] is None and review["binding_state"] == "TEMPLATE_NOT_RUN",
+         "only an unbound template is accepted")
+    pair = review["source_map"]
+    source = json.loads(pinned(pair["path"], pair["sha256"]).decode("utf-8-sig"))
+    need(source.get("schema") == "source-input-sha256-v1"
+         and source.get("commit") == cfg["head"] and source.get("tree") == review["source_tree"]
+         and source.get("source_root") == cfg["source"]
+         and source.get("tracked_files") == review["source_file_count"] == 3882
+         and len(source.get("files", {})) == 3882, "exact diagnostic Source map differs")
+    audit_pair = review["latest_cache_consumer"]
+    audit = json.loads(pinned(audit_pair["path"], audit_pair["sha256"]).decode("utf-8-sig"))
+    need(audit.get("data_verification") == "PASS" and audit.get("status") == "PASS/CLOSED"
+         and audit.get("physical_complete") is True and audit.get("commands_verified") == 8
+         and audit.get("receipt_sha256") == review["latest_cache_receipt_sha256"],
+         "last cache consumer is not the pinned closed stage35")
+    observed = {}
+    for relative, digest in source["files"].items():
+        rel = Path(relative)
+        need(not rel.is_absolute() and ".." not in rel.parts
+             and re.fullmatch(r"[0-9a-f]{64}", digest), "invalid Source map row")
+        path = Path(cfg["source"]) / rel
+        need(stat.S_ISREG(path.lstat().st_mode),
+             "observed Source entry is not an actual regular file: " + str(path))
+        observed[relative] = digest
+    for path, digest in review["fixed_input_pins"].items():
+        need(path not in observed, "duplicate observed input")
+        pinned(path, digest)
+        observed[path] = digest
+    cfg["observed_files"] = observed
+    review["binding_state"] = "BOUND_DATA_NOT_EXECUTED"
+    raw = (json.dumps(cfg, indent=2) + "\n").encode("utf-8")
+    with OUTPUT.open("xb") as stream:
+        stream.write(raw)
+    print(json.dumps({"schema": "stage40-data-binding-v1", "output": str(OUTPUT),
+                      "sha256": hashlib.sha256(raw).hexdigest(), "observed_files": len(observed),
+                      "all_observed_entries_are_regular_files": True,
+                      "native_or_test_commands_started": False}))
+
+if __name__ == "__main__":
+    main()

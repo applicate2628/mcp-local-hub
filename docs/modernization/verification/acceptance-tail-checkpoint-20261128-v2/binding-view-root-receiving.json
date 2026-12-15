@@ -1,0 +1,42 @@
+{
+    "schema":  "final-tail-root-DATA-receiving-v1",
+    "packet":  "final-binding-publication-tail-20261128",
+    "status":  "EXACT_DATA_RECONSTRUCTED_AND_INDEPENDENTLY_REHASHED",
+    "manifest":  {
+                     "bytes":  35295,
+                     "sha256":  "8cbb18bab28989a68d3e535ff7918d07220ddc9155e527b423c5dc5546b2dd8b"
+                 },
+    "package_files":  156,
+    "package_bytes":  42712778,
+    "package_member_hashes_verified":  true,
+    "bindings":  {
+                     "bytes":  141160,
+                     "sha256":  "4fcca9e31149ddc7025fac6a8f9e63caaf69fa41df1a0b2ba9db567e10ce93e9"
+                 },
+    "originals":  210,
+    "original_bytes":  39220734,
+    "required_roles":  17,
+    "roles_published":  false,
+    "renderer_exit_code":  0,
+    "prior_root_preflight_attempt":  {
+                                         "cause":  "Root preflight expected fingerprint fields on 15 legacy description-only roles",
+                                         "reconstruction_started":  false,
+                                         "reported_exception":  "explicit role fingerprint",
+                                         "tool_session":  243916,
+                                         "fix":  "Apply added value fingerprints only to the two new roles; old role file pin and all210 exact original SHA predicates unchanged",
+                                         "new_output_absence_checked_before_corrected_attempt":  true
+                                     },
+    "reconstruction_receipt":  {
+                                   "bytes":  38604,
+                                   "sha256":  "448efd5d0336b2a18459675ff3c14a1e35beebd39d09e70628501ad8f9704421"
+                               },
+    "constructor_original_tool_exit":  "NOT_RECEIVED; original RDC25172 returned No session on first poll",
+    "materializer_reexecuted":  false,
+    "predecessor_manifest_sha256":  "c8dfb7b8196d0a2858e9bdc60fb79ec9d3d46b5f4551ca8ed65439c70ec6d29d",
+    "predecessor_files_checked":  151,
+    "predecessor_bytes":  42448213,
+    "predecessor_mapped_from_public_view_only":  true,
+    "separate_receiving":  "Owned DATA wrapper observed renderer exit0; every original separately read and hashed after reconstruction",
+    "native_execution":  false,
+    "qualification_inherited":  false
+}

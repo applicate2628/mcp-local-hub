@@ -1,0 +1,128 @@
+{
+  "schema": "source13-producer9-receiver-exact-data-derivation-v1",
+  "status": "DATA_PREPARED_NOT_BOUND_NOT_EXECUTED",
+  "parent_manifest": {
+    "key": "receiver-manifest",
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-source12-candidate-v1\\receiver\\artifact-manifest.json",
+    "bytes": 1594,
+    "sha256": "d027363a588d4cebcd7177f56ad7e87bdf25349bc4185459277ed208c7e2e968"
+  },
+  "derivations": [
+    {
+      "path": "receiver/receive_final_producer_data.ps1.in",
+      "parent": {
+        "key": "receiver/receive_final_producer_data.ps1.in",
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-source12-candidate-v1\\receiver\\receive_final_producer_data.ps1.in",
+        "bytes": 19723,
+        "sha256": "05b88efb6989ba80e66c68944648afbc20a2a58f60397a06c52745b8948dd485"
+      },
+      "result": {
+        "bytes": 19723,
+        "sha256": "b50d8c2873084abd5d103abceae56c1ace97b274bc31b688e750e486a1af6824"
+      },
+      "rules": [
+        {
+          "from": "producer-final-bound-v8",
+          "to": "producer-final-bound-v9",
+          "occurrences": 1,
+          "reason": "fresh bound directory operand"
+        },
+        {
+          "from": "final-product-helper-inputs-v8",
+          "to": "final-product-helper-inputs-v9",
+          "occurrences": 4,
+          "reason": "fresh producer output and owned metadata leaf operands"
+        },
+        {
+          "from": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12",
+          "to": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13",
+          "occurrences": 1,
+          "reason": "literal Source root operand"
+        }
+      ],
+      "exact_inverse": true,
+      "unchanged": false
+    },
+    {
+      "path": "receiver/bind_producer_receiver_data.py",
+      "parent": {
+        "key": "receiver/bind_producer_receiver_data.py",
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-source12-candidate-v1\\receiver\\bind_producer_receiver_data.py",
+        "bytes": 7508,
+        "sha256": "d7d4996f32c5d394c9c5376e5ef94a55b371e12c0411931a4cd54282106d4283"
+      },
+      "result": {
+        "bytes": 7508,
+        "sha256": "b8597cd4344aef74c64274b12330331f100992ccd012fdcc64a4e77112090965"
+      },
+      "rules": [
+        {
+          "from": "producer-source12-candidate-v1",
+          "to": "producer-source13-candidate-v1",
+          "occurrences": 1,
+          "reason": "candidate directory operand"
+        },
+        {
+          "from": "producer-final-bound-v8",
+          "to": "producer-final-bound-v9",
+          "occurrences": 1,
+          "reason": "fresh bound directory operand"
+        },
+        {
+          "from": "final-product-helper-inputs-v8",
+          "to": "final-product-helper-inputs-v9",
+          "occurrences": 2,
+          "reason": "fresh producer output and owned metadata leaf operands"
+        },
+        {
+          "from": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12",
+          "to": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13",
+          "occurrences": 1,
+          "reason": "literal Source root operand"
+        },
+        {
+          "from": "05b88efb6989ba80e66c68944648afbc20a2a58f60397a06c52745b8948dd485",
+          "to": "b50d8c2873084abd5d103abceae56c1ace97b274bc31b688e750e486a1af6824",
+          "occurrences": 1,
+          "reason": "dependent receiver template SHA256"
+        }
+      ],
+      "exact_inverse": true,
+      "unchanged": false
+    }
+  ],
+  "patch": {
+    "path": "source12-producer8-to-source13-producer9.patch",
+    "bytes": 3112,
+    "sha256": "4b5aa310c1f1ab3ec5010795d57debcce36f26824a3172e48044ee1ac1483494",
+    "changed_files": 2,
+    "hunks": 3,
+    "forward_exact": true,
+    "inverse_exact": true
+  },
+  "inverse_recipe": "Reverse literal rules in reverse order, verify each prior bytes/SHA256. Independently replay the unified patch forward and inverse. No receiver source was imported, parsed as executable code, or executed.",
+  "producer_manifest": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-source13-candidate-v1\\producer\\artifact-manifest.json",
+    "bytes": 2559,
+    "sha256": "01c1d2e235dcc93f8bcc0c0a87c0fe9671ebbc97b7a14171ef408f45073f52f7"
+  },
+  "approved_plan_sha256": null,
+  "bound_root": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v9",
+  "output_root": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v9",
+  "source_root": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13",
+  "source_commit": null,
+  "source_tree": null,
+  "source_file_count": null,
+  "source_epoch_algorithm_sha256": "708fd75b5373c5e15a3e7586bc6b83b6ec3c71c2e9f53e13c372130c108d1e7b",
+  "predicate_and_control_flow_changes": false,
+  "original_phase1_custody_and_capture_refusal_unchanged": true,
+  "original_source_Product_and_helper_receiving_unchanged": true,
+  "command_count": 12,
+  "captures": 24,
+  "expected_input_count_derived_from_actual_approved_plan": true,
+  "producer_results_received": false,
+  "cache_handoff_granted": false,
+  "full_acceptance_qualified": false,
+  "native_execution": false,
+  "source_or_cache_or_images_or_held_payload_read": false
+}

@@ -1,0 +1,142 @@
+diff --git a/internal/api/serena_build_environment_source.go b/internal/api/serena_build_environment_source.go
+index dac996afbb422ec9d97eff7cc9710853c314a39f..f6569d98e110868e89a30ef9ebd37d13a70af27f 100644
+--- a/internal/api/serena_build_environment_source.go
++++ b/internal/api/serena_build_environment_source.go
+@@ -5,6 +5,7 @@ import (
+ 	"encoding/hex"
+ 	"encoding/json"
+ 	"errors"
++	"fmt"
+ 	"mcp-local-hub/internal/buildinfo"
+ 	"mcp-local-hub/internal/config"
+ 	"mcp-local-hub/internal/secrets"
+@@ -168,31 +169,31 @@ func acquireSerenaBuildBootstrap(ctx context.Context, declarations map[string]st
+ 	}
+ 	root, err := qualifyPreparedSerenaDirectory(ctx, values["SYSTEMROOT"])
+ 	if err != nil {
+-		return "", nil, err
++		return "", nil, fmt.Errorf("serena bootstrap SYSTEMROOT qualification: %w", err)
+ 	}
+ 	windir, err := qualifyPreparedSerenaDirectory(ctx, values["WINDIR"])
+ 	if err != nil {
+-		return "", nil, err
++		return "", nil, fmt.Errorf("serena bootstrap WINDIR qualification: %w", err)
+ 	}
+ 	if root.Device != windir.Device || root.FileID != windir.FileID {
+ 		return "", nil, errors.New("SERENA_BUILD_BOOTSTRAP_OS_ROOT_MISMATCH")
+ 	}
+ 	command, _, err := qualifyPreparedSerenaFile(ctx, values["COMSPEC"], 64<<20)
+ 	if err != nil {
+-		return "", nil, err
++		return "", nil, fmt.Errorf("serena bootstrap COMSPEC qualification: %w", err)
+ 	}
+ 	paths := filepath.SplitList(values["PATH"])
+ 	if len(paths) == 0 {
+ 		return "", nil, errors.New("SERENA_BUILD_BOOTSTRAP_PATH_EMPTY")
+ 	}
+ 	qualified := make([]PreparedSerenaFile, 0, len(paths))
+-	for _, path := range paths {
++	for i, path := range paths {
+ 		if !filepath.IsAbs(path) || filepath.Clean(path) != path {
+ 			return "", nil, errors.New("SERENA_BUILD_BOOTSTRAP_PATH_UNQUALIFIED")
+ 		}
+ 		directory, err := qualifyPreparedSerenaDirectory(ctx, path)
+ 		if err != nil {
+-			return "", nil, err
++			return "", nil, fmt.Errorf("serena bootstrap PATH entry %d qualification: %w", i+1, err)
+ 		}
+ 		qualified = append(qualified, directory)
+ 	}
+diff --git a/internal/api/serena_prepared_inputs.go b/internal/api/serena_prepared_inputs.go
+index 1704766ab8abc261a2926b49449a8258daeb4918..73f9612d5c32d2c176747b2e6c14494bf2fa8cc9 100644
+--- a/internal/api/serena_prepared_inputs.go
++++ b/internal/api/serena_prepared_inputs.go
+@@ -5,6 +5,7 @@ import (
+ 	"context"
+ 	"encoding/json"
+ 	"errors"
++	"fmt"
+ 	"os/exec"
+ 	"path/filepath"
+ 	"regexp"
+@@ -91,10 +92,10 @@ func BuildSerenaPreparationInputs(ctx context.Context, manifest *config.ServerMa
+ 	result = SerenaPreparationInputs{Policy: policy, CleanupDeadline: end.Add(policy.CleanupLimit)}
+ 	namespace, rootObservation, rootErr := ResolveDaemonStateDirObserved(work)
+ 	if rootErr != nil {
+-		return result, rootErr
++		return result, fmt.Errorf("serena preparation namespace resolve: %w", rootErr)
+ 	}
+ 	if rootErr = rootObservation.Validate(work, namespace); rootErr != nil {
+-		return result, rootErr
++		return result, fmt.Errorf("serena preparation namespace validate: %w", rootErr)
+ 	}
+ 	if len(manifest.BaseArgs) < 3 || manifest.BaseArgs[0] != "--from" || manifest.BaseArgs[2] != "serena" {
+ 		return result, errors.New("SERENA_PREPARED_SOURCE_PREFIX_INVALID")
+@@ -134,29 +135,29 @@ func BuildSerenaPreparationInputs(ctx context.Context, manifest *config.ServerMa
+ 		return result, metadataErr
+ 	}
+ 	if metadataErr = preflightSerenaPreparationIntentMetadata(work, namespace, admission.OperationID, preparedSerenaHash(metadataRequestRaw), publisherSource.Epoch()); metadataErr != nil {
+-		return result, metadataErr
++		return result, fmt.Errorf("serena preparation intent metadata: %w", metadataErr)
+ 	}
+ 	// Reuse the actual discovery order, then the existing exec.LookPath native
+ 	// command resolver. Presence is only a candidate, followed by anchored hash
+ 	// identity and original-owner version receiving below.
+ 	discovered, err := binary_discovery.Discover(work, []string{"uv"}, binary_discovery.DefaultHints())
+ 	if err != nil {
+-		return result, err
++		return result, fmt.Errorf("serena preparation uv discovery: %w", err)
+ 	}
+ 	uvPath := discovered["uv"]
+ 	if uvPath == "" {
+ 		uvPath, err = exec.LookPath("uv")
+ 		if err != nil {
+-			return result, errors.Join(err, errors.New("SERENA_RUNTIME_INSTALL_NEEDED"))
++			return result, fmt.Errorf("serena preparation uv lookup: %w", errors.Join(err, errors.New("SERENA_RUNTIME_INSTALL_NEEDED")))
+ 		}
+ 	}
+ 	uvPath, err = filepath.Abs(uvPath)
+ 	if err != nil {
+-		return result, err
++		return result, fmt.Errorf("serena preparation uv absolute path: %w", err)
+ 	}
+ 	uv, _, err := qualifyPreparedSerenaFile(work, uvPath, 64<<20)
+ 	if err != nil {
+-		return result, err
++		return result, fmt.Errorf("serena preparation uv qualification: %w", err)
+ 	}
+ 	result.qualifiedUV = uv
+ 	// Probe stores are an acquired attempt capability, not ambient UV cache.
+@@ -167,12 +168,12 @@ func BuildSerenaPreparationInputs(ctx context.Context, manifest *config.ServerMa
+ 			_, closeErr := probe.Close()
+ 			acquireErr = errors.Join(acquireErr, closeErr)
+ 		}
+-		return result, acquireErr
++		return result, fmt.Errorf("serena preparation probe tree acquire: %w", acquireErr)
+ 	}
+ 	probePath, workingErr := probe.WorkingDirectory(work)
+ 	if workingErr != nil {
+ 		_, closeErr := probe.Close()
+-		return result, errors.Join(workingErr, closeErr)
++		return result, fmt.Errorf("serena preparation probe working directory: %w", errors.Join(workingErr, closeErr))
+ 	}
+ 	env := preparedSerenaEnvironmentWith(admission.Environment, map[string]string{"UV_CACHE_DIR": filepath.Join(probePath, "cache"), "TMP": probePath, "TEMP": probePath, "PYTHONDONTWRITEBYTECODE": "1", "UV_PYTHON_DOWNLOADS": "never"})
+ 	var lastClosure PreparedSerenaExecutionClosure
+@@ -212,7 +213,7 @@ func BuildSerenaPreparationInputs(ctx context.Context, manifest *config.ServerMa
+ 	}
+ 	interpreter, _, err := qualifyPreparedSerenaFile(work, filepath.Clean(path), 64<<20)
+ 	if err != nil {
+-		return result, err
++		return result, fmt.Errorf("serena preparation interpreter qualification: %w", err)
+ 	}
+ 	result.qualifiedInterpreter = interpreter
+ 	qualified, err := runPreparedSerenaInvocation(work, preparedSerenaInvocation{OperationID: admission.OperationID, Executable: interpreter, Args: []string{"-I", "-B", "-c", `import json,platform,sys,sysconfig;print(json.dumps({'version':platform.python_version(),'version_info':list(sys.version_info[:3]),'platform':sys.platform,'machine':platform.machine(),'soabi':sysconfig.get_config_var('SOABI') or '', 'stdlib':sysconfig.get_path('stdlib')},sort_keys=True,separators=(',',':')))`}, Environment: env, WorkingDir: probePath, PolicySHA256: policySHA, CleanupLimit: policy.CleanupLimit, AbsoluteCleanupDeadline: result.CleanupDeadline, StdoutLimit: 1 << 20, StderrLimit: 1 << 20})
+@@ -235,7 +236,7 @@ func BuildSerenaPreparationInputs(ctx context.Context, manifest *config.ServerMa
+ 			if preparedSerenaQualifiedFileMissing(qualifyErr) {
+ 				continue
+ 			}
+-			return result, qualifyErr
++			return result, fmt.Errorf("serena preparation launcher qualification: %w", qualifyErr)
+ 		}
+ 		launcher = actual
+ 		break

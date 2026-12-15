@@ -1,0 +1,59 @@
+"""Diagnose global marker literals using only the closed materialized DATA package."""
+import argparse, hashlib, json
+from pathlib import Path, PurePosixPath
+
+def pin(raw):
+    return {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("--package", type=Path, required=True)
+    p.add_argument("--roles-json", type=Path, required=True)
+    p.add_argument("--output", type=Path, required=True)
+    a = p.parse_args()
+    raw = (a.package / "source-bindings.json").read_bytes()
+    assert pin(raw) == {"bytes": 310887, "sha256": "d6996b8fe65e9ffaf3fb414ff5543e2a510e0adcd24e9418e507124e24c773a0"}
+    b = json.loads(raw)
+    rr = a.roles_json.read_bytes()
+    assert pin(rr) == {"bytes": 1716, "sha256": "e7373886f1ee22e36554b4e23ce3cb6d141401a67d3ae218646e923b6976a4e0"}
+    roles = json.loads(rr)
+    assert set(roles) == set(b["required_roles"]) and len(b["files"]) == 358
+    markers = {s["marker"]: (s["role"], s["transform"])
+               for row in b["files"] for s in row["substitutions"]}
+    matches, total = [], 0
+    for row in b["files"]:
+        rel = PurePosixPath(row["published_path"])
+        assert not rel.is_absolute() and ".." not in rel.parts and ":" not in str(rel) and "\\" not in str(rel)
+        raw = (a.package / Path(*rel.parts)).read_bytes()
+        assert pin(raw) == {"bytes": row["published_bytes"], "sha256": row["published_sha256"]}
+        for s in row["substitutions"]:
+            marker = s["marker"].encode("ascii")
+            assert raw.count(marker) == s["occurrences"]
+            value = roles[s["role"]]
+            n = {"literal": 1, "double_backslashes": 2, "quadruple_backslashes": 4}[s["transform"]]
+            raw = raw.replace(marker, value.replace("\\", "\\" * n).encode("utf-8"))
+        assert pin(raw) == {"bytes": row["original_bytes"], "sha256": row["original_sha256"]}
+        total += len(raw)
+        for marker, meaning in markers.items():
+            count = raw.count(marker.encode("ascii"))
+            if count:
+                matches.append({"original_role_path": row["original_role_path"],
+                                "original_sha256": row["original_sha256"],
+                                "marker": marker, "marker_role": meaning[0],
+                                "marker_transform": meaning[1], "literal_occurrences": count})
+    assert total == 46680929 and not a.output.exists()
+    result = {"schema": "completion-renderer-global-marker-diagnostic-v1",
+              "status": "ALL_358_EXACT_INVERSES_SCANNED",
+              "bindings_sha256": b and "d6996b8fe65e9ffaf3fb414ff5543e2a510e0adcd24e9418e507124e24c773a0",
+              "originals": 358, "original_bytes": total, "matches": matches,
+              "global_marker_checks": len(markers), "private_values_included": False,
+              "original_source_payloads_reread": False, "renderer_changed": False,
+              "native_Go_Git_or_preserved_sources_executed": False}
+    data = (json.dumps(result, indent=2) + "\n").encode("utf-8")
+    with a.output.open("xb") as f:
+        f.write(data)
+    assert a.output.read_bytes() == data
+    print(json.dumps({"matches": len(matches), **pin(data)}))
+
+if __name__ == "__main__":
+    main()

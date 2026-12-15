@@ -1,0 +1,7 @@
+commit 53594be38fd479f7099af15a2c2d67b220d7c683
+tree 8492e9e26bd44a0e325c0287ccea697546bb1e76
+parent 267f076500b982475b57be45e8a7d8a03edcc2a6
+author applicate2628 <dima_den@inbox.ru> 1795889651 +0300
+committer applicate2628 <dima_den@inbox.ru> 1795889651 +0300
+
+    test(api): align installation fixtures with current admission contracts

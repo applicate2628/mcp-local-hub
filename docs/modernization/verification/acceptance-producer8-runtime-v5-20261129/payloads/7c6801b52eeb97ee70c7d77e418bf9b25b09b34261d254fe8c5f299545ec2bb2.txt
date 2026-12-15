@@ -1,0 +1,4 @@
+100644 95a904ec425e1e521c6cdb35a9e0cd4a3c644b0e 0	internal/api/readiness_test.go
+100644 ddae32fb62b5877adf947d861b4dd7ca5683b0a3 0	internal/api/register_test.go
+100644 f925169566c62b297029e6278a2d8605fb6c734e 0	internal/api/scheduler_swap_test.go
+100644 9fbb9f44a0942d0fbf3f027adf34b9c2c9bdba7a 0	internal/api/serena_client_reconcile_test.go

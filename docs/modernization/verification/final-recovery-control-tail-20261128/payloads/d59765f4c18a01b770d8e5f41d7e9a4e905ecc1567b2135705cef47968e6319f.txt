@@ -1,0 +1,75 @@
+diff --git a/main_windows.go b/main_windows.go
+--- a/main_windows.go
++++ b/main_windows.go
+@@ -269,10 +269,13 @@
+ 	if wholeSuite {
+ 		buildArgs, buildArgv, tests = nil, nil, ""
+ 		mark("execution-copy:begin")
+-		if err := copyNamespaceSuiteImage(suite, binary); err != nil {
++		if err := copyNamespaceSuiteImage(suite, binary, mark); err != nil {
+ 			return err
+ 		}
+ 		mark("execution-copy:end")
++		if err := admission.Err(); err != nil {
++			return err
++		}
+ 	}
+ 	mark("inputs-proof:begin")
+ 	if err := writeJSON(filepath.Join(root, "proof", "inputs.json"), struct {
+diff --git a/prebuilt_windows.go b/prebuilt_windows.go
+--- a/prebuilt_windows.go
++++ b/prebuilt_windows.go
+@@ -124,25 +124,47 @@
+ // The exact Source33 helper measures root/bin/api.test.exe. The incoming Go
+ // image stays separately pinned; a fresh ordinary copy changes no image bytes,
+ // Go arguments, working directory, or five-minute test deadline.
+-func copyNamespaceSuiteImage(input *namespaceSuiteInput, destination string) (returned error) {
++func copyNamespaceSuiteImage(input *namespaceSuiteInput, destination string, mark func(string)) (returned error) {
++	mark("execution-copy:source-open:begin")
+ 	source, err := os.Open(input.Binary)
++	mark("execution-copy:source-open:end")
+ 	if err != nil {
+ 		return err
+ 	}
+-	defer func() { returned = errors.Join(returned, source.Close()) }()
++	defer func() {
++		mark("execution-copy:source-close:begin")
++		closeErr := source.Close()
++		mark("execution-copy:source-close:end")
++		returned = errors.Join(returned, closeErr)
++	}()
++	mark("execution-copy:target-open:begin")
+ 	target, err := os.OpenFile(destination, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
++	mark("execution-copy:target-open:end")
+ 	if err != nil {
+ 		return err
+ 	}
+-	defer func() { returned = errors.Join(returned, target.Close()) }()
++	defer func() {
++		mark("execution-copy:target-close:begin")
++		closeErr := target.Close()
++		mark("execution-copy:target-close:end")
++		returned = errors.Join(returned, closeErr)
++	}()
+ 	digest := sha256.New()
+-	if _, err := io.Copy(io.MultiWriter(target, digest), source); err != nil {
+-		return err
++	// Hide File.WriteTo so CopyBuffer actually uses this bounded buffer.
++	// The copy, streaming hash, Sync, and both original closes stay in admission.
++	mark("execution-copy:copy-hash:begin")
++	_, copyErr := io.CopyBuffer(io.MultiWriter(target, digest), struct{ io.Reader }{source}, make([]byte, 1<<20))
++	mark("execution-copy:copy-hash:end")
++	if copyErr != nil {
++		return copyErr
+ 	}
+ 	if hex.EncodeToString(digest.Sum(nil)) != input.ExpectedSHA256 {
+ 		return errors.New("incoming API bytes changed during exclusive namespace copy")
+ 	}
+-	return target.Sync()
++	mark("execution-copy:sync:begin")
++	syncErr := target.Sync()
++	mark("execution-copy:sync:end")
++	return syncErr
+ }
+ 
+ func namespaceSuiteExitCode(known bool, code int, failure error) int {

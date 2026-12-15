@@ -1,0 +1,65 @@
+--- runtime-final-data-binder-v5/bind_final_runtime_data.py
++++ runtime-final-data-binder-v6/bind_final_runtime_data.py
+@@ -6,10 +6,10 @@
+ 
+ TASK=Path(r"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1")
+ TOP=TASK/"inputs-successor33-v1"
+-CANDIDATE=TOP/"runtime-final-candidate-v6"
+-CANDIDATE_SHA="94358c4ec174e80c9387a761f2f2aaa0830b1dce74c16f2cd82b7711e8ab21d6"
+-PBOUND=TOP/"producer-final-bound-v6"
+-PRODUCER=TASK/"final-product-helper-inputs-v6"
++CANDIDATE=TOP/"runtime-final-candidate-v7"
++CANDIDATE_SHA="85752001c63933f72238ee81b1602288d0b4e75e74ea504e7d3067dca5ec1b2c"
++PBOUND=TOP/"producer-final-bound-v7"
++PRODUCER=TASK/"final-product-helper-inputs-v7"
+ BOUND=TOP/"runtime-final-bound-v4"
+ RUNTIME=TOP/"runtime-final-prepared-v4"
+ SOURCE=Path(r"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\src11")
+@@ -64,7 +64,7 @@
+          and request.get("status")=="ROOT_PRODUCER_RECEIVED"
+          and tuple(request.get(k) for k in ("source_commit","source_tree","source_file_count"))==FINAL
+          and isinstance(plan_sha,str) and re.fullmatch("[0-9a-f]{64}",plan_sha),"exact received final request required")
+-    root_path=PBOUND/"final-product-helper-inputs-v6-root-receiving.json"
++    root_path=PBOUND/"final-product-helper-inputs-v7-root-receiving.json"
+     need(request["producer_receiving"]["path"]==str(root_path),"fixed root receiving path required")
+     root=data(root_path,request["producer_receiving"]["sha256"])
+     need(root.get("schema")=="successor-product-helper-root-receiving-v1"
+@@ -80,14 +80,14 @@
+          and all(root.get(k) is False for k in ("full_acceptance_executed","full_acceptance_pass","original_status_changed")),
+          "final producer is not original PASS12/CLOSED; no payload access")
+     controls={str(root_path):request["producer_receiving"]["sha256"],
+-              str(PBOUND/"final-product-helper-inputs-v6-plan.json"):plan_sha,
++              str(PBOUND/"final-product-helper-inputs-v7-plan.json"):plan_sha,
+               str(PRODUCER/"parent.json"):root["parent_sha256"],
+               str(PRODUCER/"commands"/"execution.json"):root["execution_sha256"],
+-              str(PBOUND/"final-product-helper-inputs-v6-outer-original.json"):root["outer_sha256"]}
+-    plan=data(PBOUND/"final-product-helper-inputs-v6-plan.json",plan_sha)
++              str(PBOUND/"final-product-helper-inputs-v7-outer-original.json"):root["outer_sha256"]}
++    plan=data(PBOUND/"final-product-helper-inputs-v7-plan.json",plan_sha)
+     parent=data(PRODUCER/"parent.json",root["parent_sha256"])
+     execution=data(PRODUCER/"commands"/"execution.json",root["execution_sha256"])
+-    outer=data(PBOUND/"final-product-helper-inputs-v6-outer-original.json",root["outer_sha256"])
++    outer=data(PBOUND/"final-product-helper-inputs-v7-outer-original.json",root["outer_sha256"])
+     need(plan.get("schema")=="fresh-owned-commands-v1" and plan.get("reviewed") is True
+          and plan.get("output")==str(PRODUCER) and len(plan.get("commands",[]))==12
+          and root.get("input_files_verified")==root.get("planned_input_files")==len(plan["input_files"]),
+@@ -257,7 +257,7 @@
+ 
+ def main():
+     global FINAL
+-    need(os.name=="nt" and Path(__file__).absolute()==TOP/"runtime-final-data-binder-v5"/"bind_final_runtime_data.py",
++    need(os.name=="nt" and Path(__file__).absolute()==TOP/"runtime-final-data-binder-v6"/"bind_final_runtime_data.py",
+          "fixed Windows DATA binder required")
+     parser=argparse.ArgumentParser(description=__doc__)
+     parser.add_argument("phase",choices=("inputs","delivery"))
+--- runtime-final-data-binder-v5/runtime-binding-request.template.json
++++ runtime-final-data-binder-v6/runtime-binding-request.template.json
+@@ -18,7 +18,7 @@
+   },
+   "producer_plan_sha256": null,
+   "producer_receiving": {
+-    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v6\\final-product-helper-inputs-v6-root-receiving.json",
++    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v7\\final-product-helper-inputs-v7-root-receiving.json",
+     "sha256": null
+   }
+ }

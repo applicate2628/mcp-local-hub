@@ -1,0 +1,143 @@
+{
+  "schema": "final-runtime-producer7-data-binder-change-inventory-v1",
+  "status": "NOT_BOUND_NOT_EXECUTED",
+  "parent_candidate_manifest": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-data-binder-v5\\artifact-manifest.json",
+    "bytes": 1464,
+    "sha256": "a2598663fceea11b375e6141f3e268b16035ebd4d60b9244f2b2816acf8df5c4"
+  },
+  "runtime_candidate_manifest": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v7\\artifact-manifest.json",
+    "bytes": 4403,
+    "sha256": "85752001c63933f72238ee81b1602288d0b4e75e74ea504e7d3067dca5ec1b2c"
+  },
+  "exact_changes": [
+    {
+      "path": "bind_final_runtime_data.py",
+      "before": {
+        "bytes": 19236,
+        "sha256": "84bf6245b8414608aeeb9eb603f6e7621d4598368cf676e4388063cd9930e111"
+      },
+      "after": {
+        "bytes": 19236,
+        "sha256": "e90f5727f0fffc8aeac7a7c7715cc1a2f92644a8281c0f3eef33db4ec61320a1"
+      },
+      "substitutions": [
+        {
+          "before": "runtime-final-candidate-v6",
+          "after": "runtime-final-candidate-v7",
+          "occurrences": 1
+        },
+        {
+          "before": "94358c4ec174e80c9387a761f2f2aaa0830b1dce74c16f2cd82b7711e8ab21d6",
+          "after": "85752001c63933f72238ee81b1602288d0b4e75e74ea504e7d3067dca5ec1b2c",
+          "occurrences": 1
+        },
+        {
+          "before": "producer-final-bound-v6",
+          "after": "producer-final-bound-v7",
+          "occurrences": 1
+        },
+        {
+          "before": "final-product-helper-inputs-v6",
+          "after": "final-product-helper-inputs-v7",
+          "occurrences": 6
+        },
+        {
+          "before": "runtime-final-data-binder-v5",
+          "after": "runtime-final-data-binder-v6",
+          "occurrences": 1
+        }
+      ],
+      "forward_replacements_exact": true,
+      "reverse_replacements_restore_parent": true
+    },
+    {
+      "path": "runtime-binding-request.template.json",
+      "before": {
+        "bytes": 1110,
+        "sha256": "c9a041154b284d81b1ca1bc17dd9aa5f38368b445aee1a555f66323703fe4fd9"
+      },
+      "after": {
+        "bytes": 1110,
+        "sha256": "8b74cd2aa8ec52d9e1fe938d71e3b1f155300a93a21fc8abaabab6be645ff719"
+      },
+      "substitutions": [
+        {
+          "before": "producer-final-bound-v6",
+          "after": "producer-final-bound-v7",
+          "occurrences": 1
+        },
+        {
+          "before": "final-product-helper-inputs-v6",
+          "after": "final-product-helper-inputs-v7",
+          "occurrences": 1
+        }
+      ],
+      "forward_replacements_exact": true,
+      "reverse_replacements_restore_parent": true
+    }
+  ],
+  "patch": {
+    "path": "v5-v6-delta.patch",
+    "bytes": 4113,
+    "sha256": "e217e19ce4dceb01df656f67de5ff27241b1224b65351cfa4cfaf6273f77a527",
+    "format": "unified diff, three context lines",
+    "independent_forward_and_reverse_replay": true,
+    "replay": [
+      {
+        "path": "bind_final_runtime_data.py",
+        "hunks": 4,
+        "forward_exact": true,
+        "reverse_exact": true
+      },
+      {
+        "path": "runtime-binding-request.template.json",
+        "hunks": 1,
+        "forward_exact": true,
+        "reverse_exact": true
+      }
+    ]
+  },
+  "unresolved_actual_request_pins": [
+    "source_context.sha256",
+    "source_map.sha256",
+    "source_git_map.sha256",
+    "producer_plan_sha256",
+    "producer_receiving.sha256"
+  ],
+  "intended_source_tuple": {
+    "commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+    "tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+    "tracked_files": 4891,
+    "actual_receiving_required": true
+  },
+  "preserved": {
+    "source_freeze_group": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v3",
+    "source_root": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src11",
+    "full_owner": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4",
+    "short_temp_parent": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\p0",
+    "bound_root": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v4",
+    "prepared_root": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v4",
+    "all_other_code_bytes": true,
+    "original_producer_pass12_closed": true,
+    "source_freeze_and_complete_maps": true,
+    "all_metadata_read_pins": true,
+    "candidate_manifest_and_fresh_output": true,
+    "prepared_runtime_exact_configuration_and_all_seven_files": true,
+    "original_status_and_custody": true,
+    "full_pass_inherited": false,
+    "acceptance_contract_binding": "No independent hardcoded acceptance-contract path/SHA. All actual producer plan input_files pins enter known through the unchanged receive function."
+  },
+  "actual_future_pins_filled": false,
+  "verification_scope": {
+    "frozen_data_only": true,
+    "python_or_powershell_executed": false,
+    "python_ast_executed": false,
+    "runtime_imported": false,
+    "binding_preparation_delivery_or_native_command_executed": false,
+    "source_cache_images_or_raw_read": false,
+    "test_or_full_pass_claimed": false,
+    "old_owner_status_or_custody_changed": false
+  }
+}

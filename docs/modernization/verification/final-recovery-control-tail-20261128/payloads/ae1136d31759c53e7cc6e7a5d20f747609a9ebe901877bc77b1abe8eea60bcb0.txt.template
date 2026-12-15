@@ -1,0 +1,326 @@
+diff --git a/run_prechild_sha_refusal.py.in b/run_prechild_sha_refusal.py.in
+--- a/run_prechild_sha_refusal.py.in
++++ b/run_prechild_sha_refusal.py.in
+@@ -104,7 +104,7 @@
+     need(runtime["source_commit"] == cfg["source_commit"] and runtime["source_tree"] == cfg["source_tree"]
+          and runtime["source_file_count"] == cfg["source_file_count"]
+          and runtime["source_dir"] == cfg["source_dir"]
+-         and runtime["runs_root"] == r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\r8" and runtime["run_name"] == "full-final"
++         and runtime["runs_root"] == r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\r9" and runtime["run_name"] == "full-final-v2"
+          and runtime["controllers"]["namespace"] == cfg["helper"],
+          "exact primary runtime/helper binding differs")
+     for role in ("python", "go", "pwsh"):
+@@ -125,7 +125,7 @@
+          "the original complete default API invocation was not received PASS")
+     case = Path(cfg["primary_api_receipt"]["path"]).parent
+     need(case.parent == Path(runtime["runs_root"]) and re.fullmatch("x[0-9a-f]{12}", case.name),
+-         "primary API case is not the original r8 case")
++         "primary API case is not the original r9 case")
+     owner = api["owner"]
+     need(owner["kind"] == "namespace" and owner["receipt"] == cfg["primary_namespace_receipt"]["path"]
+          and owner["sha256"] == cfg["primary_namespace_receipt"]["sha256"],
+@@ -241,7 +241,7 @@
+     need(cfg["schema"] == "reconstructed-prechild-sha-refusal-inputs-v1"
+          and cfg["control"] == CONTROL and cfg["reviewed"] is True and cfg["status"] == "BOUND_NOT_EXECUTED"
+          and cfg["historical_expected_refusal"] == "UNRESOLVED" and cfg["args"] == TEST_ARGS
+-         and cfg["source_dir"] == r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\pub666-cli-fixtures-20261128",
++         and cfg["source_dir"] == r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\pub666-final-recovery-20261128",
+          "exact reconstructed control scope required")
+     python = cfg["tools"]["python"]
+     need(os.name == "nt" and sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode
+@@ -259,8 +259,8 @@
+     actual, expected = cfg["origin_image"]["sha256"], cfg["wrong_expected_sha256"]
+     need(expected == wrong_sha(actual) and expected != actual, "one deliberate SHA operand change required")
+     output, scope, parent = (Path(cfg[key]) for key in ("output", "namespace_scope", "namespace_parent"))
+-    need(output == TASK / "reconstructed-prechild-sha-refusal-run-v1"
+-         and scope == TASK / "reconstructed-prechild-sha-refusal-namespace-v1" and parent == scope / "n"
++    need(output == TASK / "reconstructed-prechild-sha-refusal-run-v2"
++         and scope == TASK / "reconstructed-prechild-sha-refusal-namespace-v2" and parent == scope / "n"
+          and cfg["private_runs_root"] == str(TASK), "fresh task-only control paths differ")
+     for absent in (output, scope):
+         ordinary(absent.parent, True)
+diff --git a/receive_prechild_sha_refusal.py.in b/receive_prechild_sha_refusal.py.in
+--- a/receive_prechild_sha_refusal.py.in
++++ b/receive_prechild_sha_refusal.py.in
+@@ -10,9 +10,9 @@
+ from types import SimpleNamespace
+ 
+ TASK = Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1")
+-BOUND = Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\reconstructed-prechild-sha-refusal-bound-v1")
+-OUTPUT = TASK / "reconstructed-prechild-sha-refusal-run-v1"
+-SCOPE = TASK / "reconstructed-prechild-sha-refusal-namespace-v1"
++BOUND = Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\reconstructed-prechild-sha-refusal-bound-v2")
++OUTPUT = TASK / "reconstructed-prechild-sha-refusal-run-v2"
++SCOPE = TASK / "reconstructed-prechild-sha-refusal-namespace-v2"
+ CONTROL = "RECONSTRUCTED_GENERIC_PRECHILD_SHA_REFUSAL"
+ TEST_ARGS = ["-test.paniconexit0", "-test.v=test2json", "-test.count=1", "-test.timeout=5m0s"]
+ CALLER = {"path": str(BOUND / "run_prechild_sha_refusal.py"), "sha256": "40c4ca6c837c5e8d180265fdb78ede732310d4aa90878884c747c105191c6968"}
+diff --git a/launch_prechild_sha_refusal_original.ps1.in b/launch_prechild_sha_refusal_original.ps1.in
+--- a/launch_prechild_sha_refusal_original.ps1.in
++++ b/launch_prechild_sha_refusal_original.ps1.in
+@@ -1,9 +1,9 @@
+ param([Parameter(Mandatory=$true)][ValidatePattern('^[0-9a-f]{64}$')][string]$PlanSHA)
+ $ErrorActionPreference = 'Stop'
+ $TaskRoot = '@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1'
+-$TaskPlanFile = $TaskRoot + '\inputs-successor33-v1\reconstructed-prechild-sha-refusal-bound-v1\runtime-inputs.json'
+-$TaskRecord = $TaskRoot + '\inputs-successor33-v1\reconstructed-prechild-sha-refusal-bound-v1\prechild-sha-refusal-outer-original.json'
+-$TaskRunner = $TaskRoot + '\inputs-successor33-v1\reconstructed-prechild-sha-refusal-bound-v1\run_prechild_sha_refusal.py'
++$TaskPlanFile = $TaskRoot + '\inputs-successor33-v1\reconstructed-prechild-sha-refusal-bound-v2\runtime-inputs.json'
++$TaskRecord = $TaskRoot + '\inputs-successor33-v1\reconstructed-prechild-sha-refusal-bound-v2\prechild-sha-refusal-outer-original.json'
++$TaskRunner = $TaskRoot + '\inputs-successor33-v1\reconstructed-prechild-sha-refusal-bound-v2\run_prechild_sha_refusal.py'
+ function Get-TaskSHA([string]$TaskPath) {
+     $TaskHasher = [Security.Cryptography.SHA256]::Create()
+     try { return [BitConverter]::ToString($TaskHasher.ComputeHash([IO.File]::ReadAllBytes($TaskPath))).Replace('-','').ToLowerInvariant() }
+@@ -20,7 +20,7 @@
+     if ((Get-TaskSHA $TaskPath) -cne $TaskRequired[$TaskPath]) { throw 'Pinned reconstructed SHA refusal input changed' }
+ }
+ $TaskPlan = [IO.File]::ReadAllText($TaskPlanFile) | ConvertFrom-Json
+-if ($TaskPlan.output -cne ($TaskRoot + '\reconstructed-prechild-sha-refusal-run-v1')) { throw 'Unexpected owned output' }
++if ($TaskPlan.output -cne ($TaskRoot + '\reconstructed-prechild-sha-refusal-run-v2')) { throw 'Unexpected owned output' }
+ if ([IO.File]::Exists($TaskRecord) -or [IO.Directory]::Exists($TaskPlan.output)) { throw 'Original reconstructed SHA refusal scope already has state' }
+ $TaskStart = New-Object System.Diagnostics.ProcessStartInfo
+ $TaskStart.FileName = '@@RECOVERY_FINAL_NATIVE_USER_PROFILE_RAW@@\AppData\Local\Python\pythoncore-3.15-64\python.exe'
+diff --git a/private_scope.py b/private_scope.py
+--- a/private_scope.py
++++ b/private_scope.py
+@@ -31,7 +31,7 @@
+ import re
+ 
+ RUNS = Path("@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1")
+-ARTIFACTS = Path("@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-cli-fixtures-20261128\\.scratch")
++ARTIFACTS = Path("@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-recovery-20261128\\.scratch")
+ PARTS = ("tmp", "profile", "appdata", "localappdata", "go-path")
+ SYSTEM_SID = "S-1-5-18"
+ ADMIN_SID = "S-1-5-32-544"
+diff --git a/runtime-inputs.template.json b/runtime-inputs.template.json
+--- a/runtime-inputs.template.json
++++ b/runtime-inputs.template.json
+@@ -4,7 +4,7 @@
+   "status": "NOT_BOUND_AFTER_PRIMARY_FULL_PASS",
+   "reviewed": false,
+   "historical_expected_refusal": "UNRESOLVED",
+-  "source_dir": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-cli-fixtures-20261128",
++  "source_dir": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-recovery-20261128",
+   "source_commit": "@@SOURCE_COMMIT@@",
+   "source_tree": "@@SOURCE_TREE@@",
+   "source_file_count": "@@SOURCE_FILE_COUNT@@",
+@@ -13,7 +13,7 @@
+     "sha256": "@@PRIMARY_FULL_ROOT_RECEIVING_SHA256@@"
+   },
+   "primary_runtime_config": {
+-    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v1\\runtime-inputs.json",
++    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v2\\runtime-inputs.json",
+     "sha256": "@@PRIMARY_RUNTIME_CONFIG_SHA256@@"
+   },
+   "primary_api_receipt": {
+@@ -34,9 +34,9 @@
+     "path": "@@PRIMARY_NAMESPACE_HELPER_PATH@@",
+     "sha256": "@@NAMESPACE_SHA256@@"
+   },
+-  "output": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\reconstructed-prechild-sha-refusal-run-v1",
+-  "namespace_scope": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\reconstructed-prechild-sha-refusal-namespace-v1",
+-  "namespace_parent": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\reconstructed-prechild-sha-refusal-namespace-v1\\n",
++  "output": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\reconstructed-prechild-sha-refusal-run-v2",
++  "namespace_scope": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\reconstructed-prechild-sha-refusal-namespace-v2",
++  "namespace_parent": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\reconstructed-prechild-sha-refusal-namespace-v2\\n",
+   "private_runs_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1",
+   "args": [
+     "-test.paniconexit0",
+@@ -88,8 +88,8 @@
+       "sha256": "adbcd381e6f11620154a5db7afc755d865748924047c4917a5f41cd5f21b6216"
+     },
+     "private_scope": {
+-      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\reconstructed-prechild-sha-refusal-bound-v1\\private_scope.py",
+-      "sha256": "742d8ec2785fd292473a4aacb699abed3312b9b724e1950b25d333baaba08687"
++      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\reconstructed-prechild-sha-refusal-bound-v2\\private_scope.py",
++      "sha256": "32b4a0104a2afc8e169fd89a5d12db4357adac67f9bc6fdbeff9351a0e17562c"
+     }
+   },
+   "flags_function_sha256": "96bd52faae2a107b929170b7884b3211f0d7df1fbd66a4fdc1375e8eba60b601",
+@@ -98,7 +98,7 @@
+     "old_nonce_reused": false
+   },
+   "environment": {
+-    "APPDATA": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\reconstructed-prechild-sha-refusal-namespace-v1\\appdata",
++    "APPDATA": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\reconstructed-prechild-sha-refusal-namespace-v2\\appdata",
+     "CC": "@@RECOVERY_FINAL_NATIVE_TOOLCHAIN_ROOT_JSON@@\\ucrt64\\bin\\gcc.exe",
+     "CGO_ENABLED": "1",
+     "COMSPEC": "@@RECOVERY_FINAL_WINDOWS_SYSTEM_ROOT_JSON@@\\System32\\cmd.exe",
+@@ -108,27 +108,27 @@
+     "GIT_NO_LAZY_FETCH": "1",
+     "GIT_NO_REPLACE_OBJECTS": "1",
+     "GIT_TERMINAL_PROMPT": "0",
+-    "GOCACHE": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\reconstructed-prechild-sha-refusal-namespace-v1\\go-build",
++    "GOCACHE": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\reconstructed-prechild-sha-refusal-namespace-v2\\go-build",
+     "GOFLAGS": "-mod=readonly -ldflags=-H=windowsgui",
+-    "GOMODCACHE": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\reconstructed-prechild-sha-refusal-namespace-v1\\go-mod",
++    "GOMODCACHE": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\reconstructed-prechild-sha-refusal-namespace-v2\\go-mod",
+     "GOPROXY": "off",
+     "GOROOT": "@@RECOVERY_FINAL_GO_DISTRIBUTION_ROOT_JSON@@",
+     "GOSUMDB": "sum.golang.org",
+-    "GOTMPDIR": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\reconstructed-prechild-sha-refusal-namespace-v1\\tmp",
++    "GOTMPDIR": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\reconstructed-prechild-sha-refusal-namespace-v2\\tmp",
+     "GOTOOLCHAIN": "local",
+     "GOWORK": "off",
+-    "HOME": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\reconstructed-prechild-sha-refusal-namespace-v1\\profile",
+-    "LOCALAPPDATA": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\reconstructed-prechild-sha-refusal-namespace-v1\\localappdata",
++    "HOME": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\reconstructed-prechild-sha-refusal-namespace-v2\\profile",
++    "LOCALAPPDATA": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\reconstructed-prechild-sha-refusal-namespace-v2\\localappdata",
+     "PATH": "@@RECOVERY_FINAL_NATIVE_POWERSHELL_WORK_AREA_JSON@@\\bns26\\pwsh7;@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd;@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\mingw64\\bin;@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\usr\\bin;@@RECOVERY_FINAL_GO_DISTRIBUTION_ROOT_JSON@@\\bin;@@RECOVERY_FINAL_NATIVE_TOOLCHAIN_ROOT_JSON@@\\ucrt64\\bin;@@RECOVERY_FINAL_WINDOWS_SYSTEM_ROOT_JSON@@\\System32;@@RECOVERY_FINAL_WINDOWS_SYSTEM_ROOT_JSON@@;@@RECOVERY_FINAL_WINDOWS_SYSTEM_ROOT_JSON@@\\System32\\WindowsPowerShell\\v1.0;@@RECOVERY_FINAL_WINDOWS_SYSTEM_ROOT_JSON@@\\System32\\wbem",
+     "PATHEXT": ".COM;.EXE;.BAT;.CMD",
+     "POWERSHELL_TELEMETRY_OPTOUT": "1",
+     "PYTHONDONTWRITEBYTECODE": "1",
+     "PYTHONUTF8": "1",
+     "SystemRoot": "@@RECOVERY_FINAL_WINDOWS_SYSTEM_ROOT_JSON@@",
+-    "TEMP": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\reconstructed-prechild-sha-refusal-namespace-v1\\tmp",
+-    "TMP": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\reconstructed-prechild-sha-refusal-namespace-v1\\tmp",
+-    "TMPDIR": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\reconstructed-prechild-sha-refusal-namespace-v1\\tmp",
+-    "USERPROFILE": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\reconstructed-prechild-sha-refusal-namespace-v1\\profile",
++    "TEMP": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\reconstructed-prechild-sha-refusal-namespace-v2\\tmp",
++    "TMP": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\reconstructed-prechild-sha-refusal-namespace-v2\\tmp",
++    "TMPDIR": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\reconstructed-prechild-sha-refusal-namespace-v2\\tmp",
++    "USERPROFILE": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\reconstructed-prechild-sha-refusal-namespace-v2\\profile",
+     "WINDIR": "@@RECOVERY_FINAL_WINDOWS_SYSTEM_ROOT_JSON@@",
+     "GOENV": "off",
+     "GOOS": "windows",
+@@ -137,8 +137,8 @@
+     "ProgramFiles(x86)": "@@RECOVERY_FINAL_PROGRAM_FILES_32_JSON@@",
+     "OS": "Windows_NT",
+     "GIT_OPTIONAL_LOCKS": "0",
+-    "GOPATH": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\reconstructed-prechild-sha-refusal-namespace-v1\\go-path",
+-    "SERENA_HOME": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\reconstructed-prechild-sha-refusal-namespace-v1\\profile"
++    "GOPATH": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\reconstructed-prechild-sha-refusal-namespace-v2\\go-path",
++    "SERENA_HOME": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\reconstructed-prechild-sha-refusal-namespace-v2\\profile"
+   },
+   "preserved_deadlines": {
+     "admission_seconds": 5,
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -1,88 +1,62 @@
+-# Reconstructed generic prechild SHA refusal — future-only candidate
++# Reconstructed SHA refusal: future recovery runtime derivative
+ 
+-Status: **NOT_BOUND / NOT_EXECUTED**. Root review and the primary final full **PASS/CLOSED** are prerequisites. This packet contains no execution result and does not identify or replace the historical expected-refusal check, which remains **UNRESOLVED**.
++Status: **NOT_BOUND_NOT_EXECUTED**. This is a path-only derivative of reconstructed-prechild-sha-refusal-candidate-v1, manifest SHA256 67e30182a72c62e42abf612ecc2a0650cd5e996a03c4532a9b2a52ba6a88698e. The historical agreed expected-refusal identity remains **UNRESOLVED**.
+ 
+ ## Contents
+ 
+-- [Scope and perturbation](#scope-and-perturbation)
+-- [Positive origin and retained image](#positive-origin-and-retained-image)
+-- [Original lifecycle and receiving](#original-lifecycle-and-receiving)
+-- [Binding and execution instructions](#binding-and-execution-instructions)
+-- [Source basis and review limits](#source-basis-and-review-limits)
+-
+-## Scope and perturbation
+-
+-The control is named `RECONSTRUCTED_GENERIC_PRECHILD_SHA_REFUSAL`. It invokes the existing namespace helper once. The true received API image SHA stays intact in every input pin and in `request.binary_sha256`. Only the helper's `--expected-sha256` operand changes to `("1" if actual[0] == "0" else "0") + actual[1:]`: exactly one different lower-hex digit, still a syntactically valid 64-digit SHA-256. The request records that separate value as `wire_expected_sha256`.
+-
+-The existing original helper must reject it with the exact underlying cause:
+-
+-> incoming API executable SHA-256 differs from its original request
+-
+-This occurs in the supplied-image admission path before Go build-info, Source leaf hashing, helper copying, execution-image copying, or a contained stage. This is a generic input-identity refusal, not a malformed SourceEpoch control. The preserved four test arguments are `-test.paniconexit0 -test.v=test2json -test.count=1 -test.timeout=5m0s`; no selector is added. The owner retains its 5-second admission, 5-minute test argument and existing cleanup limits. The caller retains the original 320-second direct wait; it never extends a deadline, kills, reopens by PID, or starts a replacement.
+-
+-No existing Source, owner implementation, runtime, cache, or earlier evidence is modified. The new scope uses a fresh explicit environment; its Go cache operands name absent private descendants, with `GOPROXY=off`, `GOTOOLCHAIN=local`, `GOENV=off`, and `GOWORK=off`. There is no cache copy or grant. Any actual suite execution is an invalid control outcome, recorded as `UNEXPECTED_EXECUTION`, not NOT_RUN.
+-
+-## Positive origin and retained image
+-
+-The Go-created temporary API executable may have been removed when `go test` exits. Do not reopen it. Keep the **default API namespace execution copy** at the exact original proof's `execution_binary`, structurally:
++1. [Fixed future roles](#fixed-future-roles)
++2. [Primary PASS and retained image](#primary-pass-and-retained-image)
++3. [Unchanged refusal and receiving](#unchanged-refusal-and-receiving)
++4. [Binding steps and limits](#binding-steps-and-limits)
+ 
+-```text
+-@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\r8\n<12 lowercase hex>\n\r\bin\api.test.exe
+-```
++## Fixed future roles
+ 
+-The caller first receives the pinned final full root DATA receipt with original PASS, qualification PASS, complete physical closure, zero qualification issues, the final Source identity/count, and all seven runtime files received. It then follows the root's metadata pins to the final runtime config, default API receipt and that namespace's original receipt. It requires full API PASS, the original namespace suite qualification, same incoming SHA, the execution copy's unchanged flag, and the independently measured full-run `incoming-original.exe` SHA. The original Go temporary path is compared only as metadata. Only after this gate is the retained execution copy reopened and hashed. The helper path/SHA must equal both the final runtime config and the root's post-closure helper measurement.
++| Role | Future operand |
++|---|---|
++| Source | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\pub666-final-recovery-20261128 |
++| Primary runtime config | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\runtime-final-prepared-v2\runtime-inputs.json |
++| Primary full owner | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\r9\full-final-v2 |
++| Negative candidate | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\reconstructed-prechild-sha-refusal-candidate-v2 |
++| Negative bound DATA | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\reconstructed-prechild-sha-refusal-bound-v2 |
++| Negative owner output | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\reconstructed-prechild-sha-refusal-run-v2 |
++| Negative protected namespace scope | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\reconstructed-prechild-sha-refusal-namespace-v2 |
+ 
+-The actual primary image path/hash/size, helper, full/API/namespace receipt pins and final Source identity are **placeholders**, not guessed old identities. In particular, no Source59f image, old r7 case, old full cache, or focused PASS can satisfy this candidate.
++The four code files change only these path/name operands. The private-scope hash in config is recalculated from its single Source-path substitution. Schemas, field sets, owner callbacks, failure checks, arguments, deadlines and original retention remain unchanged. v1-v2-delta.patch is reversible against the exact v1 beforeimages; semantic-change-inventory.json contains the pins and normalized comparisons. Historical implementation derivation is referenced by its immutable v1 manifest instead of copied.
+ 
+-## Original lifecycle and receiving
++All Source, full/API/namespace/config proof identities, the compiled namespace helper, retained image path/SHA/size and deliberately wrong expected SHA remain unresolved. The future producer's diagnostic namespace helper must be received through the actual primary full config and root proof. This control never builds or substitutes another API image or helper.
+ 
+-Table 1. Evidence and allowed conclusion.
++## Primary PASS and retained image
+ 
+-| Stage | Required observation | Conclusion |
+-| --- | --- | --- |
+-| Primary origin | Independent final full PASS/CLOSED; linked default API and normal namespace suite PASS; exact retained image | This one retained image may be read as input DATA |
+-| New invocation | Exclusive request JSON, its actual byte SHA, a fresh 32-digit nonce distinct from both prior nonces, exact parent/argv/cwd/helper and separate true/wrong SHA | One new original request is bound before launch |
+-| Original namespace | Actual retained Popen wait returns **1**; exact four-field `api-namespace-prechild-refusal-v1` agrees with all nine binding fields and `contained_stage_entered=false` | Original prechild refusal, no invented contained-job closure |
+-| Parent I/O | The same guard-held stdout/stderr objects show close attempted, closed, no error, and actual file.closed after original receiving | Capture bytes can be received only now |
+-| Outer caller | The same original .NET Process.Start object returned, WaitForExit returned, exit **1**, Dispose returned; no new Job/tree wait; no wait errors | The original caller has exited |
+-| Negative oracle | Exact SHA mismatch with the original timing marks; stdout empty; stderr exactly prefix + receipt failure + LF; parent contains only the refusal receipt; retained image unchanged | `expected_refusal_received=true`, separately from original FAIL/CLOSED |
++This control is allowed only after the exact new primary full run is independently received **PASS/CLOSED** with all literal-command and mandatory-root qualification. The caller checks the root's source tuple/count, seven runtime files, metadata pins, default API PASS, normal namespace suite qualification, source/cwd/argument binding, incoming/execution hash equality and post-closure measurements.
+ 
+-The existing typed two-argument callback is frozen before Popen and shares its one-shot original-result reader with ordinary completion. Eight existing caller helpers, including `receiving_functions` and `hold_original`, are byte-identical to the prior standalone diagnostic caller. No guard, namespace receiving fragment, owner receiving fragment, or namespace helper is edited. The parent observation reads the guard's existing retained objects after its normal completion path; it adds no wait or close.
++The retained image is the original default API namespace execution copy identified by its received proof:
+ 
+-The namespace refusal receipt has exactly four fields: `schema`, `binding`, `contained_stage_entered`, `failure`. Its publisher runs before the path-pin close defer. Therefore this packet **does not assert independently observed per-path-pin CloseHandle outcomes**. It requires actual process exit and exact final stderr; joined close/publication errors would change stderr and fail the oracle. Original process termination releases its remaining process-owned resources, while the receiver explicitly records the per-pin observation limitation. It does not synthesize the absent native/IO suite proof.
++    @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\r9\n<12 lowercase hex>\n\r\bin\api.test.exe
+ 
+-The DATA receiver loads only four pure function definitions from the exact pinned caller AST plus existing pure receiver fragments. It does not import the caller as a runtime module or load the guard. It receives original outer/caller/request/namespace control metadata before opening either negative capture. Both captures must have their original measured hashes. A deadline, PE/path error, unrelated rejection, zero exit, missing receipt, suite result, unclosed object, unexpected output, or joined close error cannot become an expected-refusal PASS.
++The Go temporary executable is not reopened. The image path is not guessed from this shape; root must bind the exact proof value. Only after the full positive chain is accepted may that retained copy be measured as input DATA. Keep it until this control is either completed or explicitly left NOT_RUN. A focused PASS, helper/parser PASS, API-only PASS or the old full runs cannot satisfy this gate.
+ 
+-The helper's exit 1, caller's exit 1, `status=FAIL`, and `classification=FAIL/CLOSED` stay unchanged. A successful DATA check returns 0 and sets only `expected_refusal_received=true`. All API tests remain NOT_RUN, and full acceptance, Source/cache authority, and permission for new commands remain false. UNKNOWN retains the original objects through the unchanged hold path; the DATA receiver never normalizes it.
++## Unchanged refusal and receiving
+ 
+-## Binding and execution instructions
++The named control is RECONSTRUCTED_GENERIC_PRECHILD_SHA_REFUSAL. The true image SHA remains intact everywhere except the helper's one wire operand --expected-sha256, which becomes ("1" if actual[0] == "0" else "0") + actual[1:]. A fresh exclusive request records both hashes, its actual byte SHA and a new nonce distinct from both prior issuer nonces before the original helper Popen is launched.
+ 
+-Do not perform these steps until the root has independently received primary final full PASS/CLOSED and reviewed the concrete final bindings.
++The expected cause remains exactly "incoming API executable SHA-256 differs from its original request", with the original nine-stage timing sequence ending pre-child-refusal. Namespace copy instrumentation selected by the future producer is later than this SHA admission check; this derivative does not alter the refusal cause or marks predicate. Actual helper compatibility and nonzero exit are still runtime observations to be received, not asserted here.
+ 
+-1. Keep this candidate immutable. Create the fresh bound sibling `reconstructed-prechild-sha-refusal-bound-v1`. Copy the caller, receiver and outer with only the filename suffix `.in` removed; copy `private_scope.py` unchanged. Their code bytes and pins remain those in this packet.
+-2. Derive `runtime-inputs.json` from the template. Fill the final Source commit/tree and numeric file count; primary full/root/API/namespace/config receipt paths and pins; the retained default API execution path/SHA and numeric size; the actual helper pair; and the one-nibble wrong expected SHA. Preserve every other scope/argument/environment/reference. Confirm all tools equal the actual final runtime. Set `status=BOUND_NOT_EXECUTED` and `reviewed=true` only after that concrete review. Reject any remaining `@@...@@` marker. No previous receipt or issuer field is rewritten.
+-3. Confirm the bound directory's outer/preflight/receiving outputs and these two runtime directories are absent: `@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\reconstructed-prechild-sha-refusal-run-v1` and `@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\reconstructed-prechild-sha-refusal-namespace-v1`. Existing ancestors must remain ordinary. The caller creates the namespace scope with the existing protected-DACL routine and exclusively creates the empty `n` child. The candidate preparation itself creates none of these runtime scopes.
+-4. Through the same original retained .NET outside-Job route, run `launch_prechild_sha_refusal_original.ps1 -PlanSHA <actual runtime-inputs SHA>`. Preserve native-route original metadata/captures. Expected original caller exit is **1**, not 0; the native route's original failure is retained. Receive that enclosing route before the post-closure DATA check.
+-5. Once original closure is received, invoke the DATA receiver with exactly: `receive_prechild_sha_refusal.py <bound runtime-inputs.json> <inputs SHA> <outer-original JSON SHA> <execution.json SHA> <fresh sibling output.json>`, using the pinned Python `-I -S -B`. A DATA exit 0 is only the separate expected-refusal oracle described above. Preserve original negative captures and controls regardless of the oracle result.
++The same four test arguments, 5s admission, 5m test argument, existing cleanup limits and 320s direct owner wait remain. The same prebound two-argument physical receiver, one-shot result, original Popen/handles/readers, retained UNKNOWN branch and retained .NET outer are used. There is no new waiter, cleanup route, process lookup, replay or deadline.
+ 
+-There is no automatic binder or launcher here for a future full run. The final runtime binder remains a separate controller-owned task. If primary full acceptance has not passed, or the retained image has been discarded, this control remains NOT_RUN.
++The DATA receiver requires actual original helper/caller exit 1, exact four-field prechild receipt, original request/nonce/argv/cwd/parent binding, original outer completion/disposal and capture handle closure before reading the two captures. stdout must be empty; stderr must exactly equal the original prefix + refusal failure + LF. Joined close/publication errors cannot be hidden. The new namespace parent may contain only the refusal receipt. The retained image must still have its received size/SHA.
+ 
+-## Source basis and review limits
++The four-field refusal receipt does not expose per-path-pin CloseHandle outcomes. This limitation remains explicit. No native suite proof or individual pin-close receipt is synthesized.
+ 
+-Table 2. Exact existing source inputs.
++The original helper/caller result remains FAIL/CLOSED with exit 1. Only the separate expected-refusal DATA oracle can pass. All API tests remain NOT_RUN; source/cache authority, new-command permission and full acceptance remain false. UNKNOWN stays retained and unreceived.
+ 
+-| Role | Existing source | SHA-256 |
+-| --- | --- | --- |
+-| Standalone caller basis | `namespace-admission-diagnostic-driver-v2/run_namespace_diagnostic.py` | `06ef67bdb08fde5630d2f6c4be0e130ec60e87bb688c7aca148e07797dcf6189` |
+-| Retained .NET outer basis | `namespace-admission-diagnostic-driver-v2/launch_namespace_diagnostic_original.ps1` | `8c54bfa0b05cec7a4161e5b24fa3c5b4261854cefb837c9450c0cc5d97c0912a` |
+-| Private scope template | `TASK/inputs-original-v6/private_run_scope.py.in` | `ce16701c0c8951d73a9e002c0447fe108ee2bcaa31437bde63bc184e509ec654` |
+-| Namespace timing main | `namespace-admission-timing-candidate-v1/main_windows.go` | `41e7cda8cf174a27a0380a93ad3c89881692d9055d771dae872793f6726ef96d` |
+-| Namespace timing prebuilt | `namespace-admission-timing-candidate-v1/prebuilt_windows.go` | `60556af6afce055f7ab3aaea3819d919abeafc6d11b5a88e0fb06a94eedc83a6` |
+-| Typed namespace receiver | `namespace-candidate/namespace_receiving_v2.fragment.py` | `818c287d4b10755b52c95765d4d54c9a7e652981cef8ecd97f19caf4e21b9be7` |
+-| Guard | `TASK/inputs-error-dword-v4/guard-custody.py` | `e7c663f4ba2fd558005bc110173609cb19465ff33d3f4678aeb53b5ba00e0924` |
++## Binding steps and limits
+ 
+-The namespace source anchors are: timing main 91–95 (5-second admission), 113–147 (close/publish/timing defer order), 149–170 (pinning and preparation), 177 onward (later scope creation), 384–426 (original four-field refusal); prebuilt 258–325 (input admission), especially 310–314 (the deliberate rejection before build-info), and 420–487 (the normal retained execution copy and its after-suite hash). These are pinned auxiliary sources, not a claimed new final helper compilation.
++After root receives primary full PASS/CLOSED:
+ 
+-`candidate-delta.patch` preserves exact reconstruction of the caller/outer/private afterimages from these inputs. Caller delta is +194/-84 lines; outer is eight operand/message/schema substitutions with the original Start/Wait/Dispose block unchanged; private scope is only the two existing template substitutions. New DATA receiving is separately reviewable. Preparation performs no Python/native execution, imports, builds, tests, Source/cache reads, or process probing. Syntax/native qualification remains NOT_RUN until root review and the authorized later route.
++1. Create the new bound sibling and copy the four frozen code files, removing only .in suffixes. Preserve exact code bytes.
++2. Fill a separate runtime-inputs.json with the exact positive-origin pins and Source tuple, retained image and compiled helper, then derive the single-nibble wrong SHA. Preserve all other arguments/environment/roles. Mark reviewed=true and status=BOUND_NOT_EXECUTED only after root reviews those exact bytes; reject all unresolved markers.
++3. Check fresh bound outputs and the two negative runtime directories. Their point-in-time metadata absence was observed during authoring, but their original exclusive-create/ordinary-path predicates still run later.
++4. Use the unchanged retained original outside-Job .NET route. Preserve actual exit 1 and native failure rather than relabeling it PASS.
++5. Receive enclosing original physical closure before invoking the post-closure DATA receiver and publishing both original failure and separate oracle result.
+ 
+-The historical unresolved evidence remains `REC/original-v6-evidence-publication-v2/unresolved-expected-refusal.json`, SHA-256 `e91c565132ef03f65b9970b8a991239e8e5a6ce4e4b77f7cd778a69adcfe45f4`. This new control does not change that disposition.
++No code, runtime, native command, image, cache or test has been executed or imported for this derivative. The author read only immutable candidate code and exact target-name metadata. It does not access either held full-run payload. Original expected-refusal evidence e91c565132ef03f65b9970b8a991239e8e5a6ce4e4b77f7cd778a69adcfe45f4 remains unchanged and unresolved. Root owns future binding, execution and publication.

@@ -1,0 +1,77 @@
+{
+  "schema": "publication-original-root-data-audit-v1",
+  "status": "PASS",
+  "physical_complete": true,
+  "scope": "cache-acceptance-push-20261128-v15",
+  "config_sha256": "2050445d77dc7d5e66787b74f54f3697f70b3b9526af17ba3ee07bbdd73316c5",
+  "receipt_sha256": "673ca79a07500ee05f806cc07a6dcb93ceed7b1b643aee49eb4de538842b50bc",
+  "root_sha256": "59f870bb2f86a350142a69320ff3f2f47ddea42614fb758bc3ff33d409634fd4",
+  "outer_sha256": "890bc1ee848cef4e3bd71de4d313f19df5759baa57ab90b67982805f47ca3914",
+  "commands_verified": 4,
+  "captures_verified": 8,
+  "results": [
+    {
+      "name": "head.stdout.txt",
+      "argv": [
+        "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+        "rev-parse",
+        "HEAD"
+      ],
+      "seconds": 0.059140600031241775,
+      "exit_code": 0,
+      "stdout_sha256": "29d17837011f29718e21990e26dcdfb7e7cf988706dcac22aaeb58a4a86ad150",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_preview": "d92001d88a605a2286a146fea6ad2776fe6ce43d\n"
+    },
+    {
+      "name": "native-checkpoint422-publication.stdout.txt",
+      "argv": [
+        "@@RECOVERY_FINAL_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe",
+        "-E",
+        "-S",
+        "-B",
+        "@@RECOVERY_FINAL_ORCHESTRARIUM_INSTALLATION_ROOT_JSON@@\\releases\\dad4875f\\app\\scripts\\universal-hooks\\scripts\\check-git-push-gate.py",
+        "--target-local-push",
+        "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub664-363b",
+        "origin",
+        "d92001d88a605a2286a146fea6ad2776fe6ce43d",
+        "refs/heads/fix/p0-test-entry-preserve-20261121"
+      ],
+      "seconds": 109.99436190002598,
+      "exit_code": 0,
+      "stdout_sha256": "92fd99b9e8f6be5d87ee90a82651c98b7f1df37517700d9187b775e21be98efe",
+      "stderr_sha256": "e96aac220306f9f3200d5af606cb86632b053d85228935064d9ee1b4dd321b9e",
+      "stdout_preview": "publication-safety: clean (range, receipt=v3, commits=1, commit-set=251e8fc1fc98b8a6e08386be83712030ef87ed5e83ca6f5fa5ec3d65977b1518, messages=complete, objects=426, object-set=079e7778ed0cf0cc7b72ebcdc17b147d730403e3ba73009c152796f39c7b64eb, blobs=413, blob-set=99808eea1a6fb04bdfe0fd42234e1cfd6f09eb59bad85b5239f327aa842288e9, blob-bytes=92420580, text=412, binary=1, subjects=414, subject-set=cb13f7877692521e563466729cae34ed3204a2db4318ba943ce1abb8461de73b, paths=414, path-set=5858a82056519737a55da880f302a38d74e015348311ea1e12c8e5cca6d6644c, history=complete, remote=origin, dst=refs%2Fheads%2Ffix%2Fp0-test-entry-preserve-20261121, src=d92001d88a605a2286a146fea6ad2776fe6ce43d, tip=d92001d88a605a2286a146fea6ad2776fe6ce43d)\r\r\n{\"binary\":1,\"blobBytes\":92420580,\"blobSetSha256\":\"99808eea1a6fb04bdfe0fd42234e1cfd6f09eb59bad85b5239f327aa842288e9\",\"blobs\":413,\"commitSetSha256\":\"251e8fc1fc98b8a6e08386be83712030ef87ed5e83ca6f5fa5ec3d65977b1518\",\"commits\":1,\"coverageKind\":\"objects\",\"coverageSha256\":\"c6d415525e34eb45571119928bdf281f91b59057fae811bd24f81af36332af99\",\"endpointIdentity\":\"sha256:ec6e8b135f9ba57a21a2b523646572e00d39bdfdd9d936611c543d9b5b07c08b\",\"inputSha256\":\"814400e29a064144f59248a72275b65f8732096344687d4c262e555eecf25fdb\",\"kind\":\"publication-safety-native\",\"objectFormat\":\"sha1\",\"objectSetSha256\":\"079e7778ed0cf0cc7b72ebcdc17b147d730403e3ba73009c152796f39c7b64eb\",\"objects\":426,\"pathSetSha256\":\"5858a82056519737a55da880f302a38d74e015348311ea1e12c8e5cca6d6644c\",\"paths\":414,\"repositoryObservationSha256\":\"065ca773091ba020cb3880e95210abf4c8fa58eaae7c8329724c458ca4afdf2a\",\"review\":null,\"selectionSha256\":\"eceae7ea395d7b17e4c4e787da44538d05ec24dc363ed5570870c3678f0e1666\",\"status\":\"clean\",\"subjectSetSha256\":\"cb13f7877692521e563466729cae34ed3204a2db4318ba943ce1abb8461de73b\",\"subjects\":414,\"tags\":0,\"text\":412,\"updateSetSha256\":\"3c40399be7c9b00e5b9fff5b6d73a8eb84e1f9f68c0afa6661d4c4c5a20ef35f\",\"updates\":1,\"version\":4}\r\r\n"
+    },
+    {
+      "name": "checkpoint422-after-publication.stdout.txt",
+      "argv": [
+        "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+        "show",
+        "-s",
+        "--format=%H%n%T%n%P"
+      ],
+      "seconds": 0.04193229996599257,
+      "exit_code": 0,
+      "stdout_sha256": "2995068a77a2389699e0f6c804a910d160632669a976104bfd27f2fc2eb25af0",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_preview": "d92001d88a605a2286a146fea6ad2776fe6ce43d\n17753ea0fcc9ae5c438a5633cad24668f9a6f73b\nf78059f582ea0bef8f2b1cd2adc89c18ff0cac82\n"
+    },
+    {
+      "name": "checkpoint422-state-after-publication.stdout.txt",
+      "argv": [
+        "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+        "status",
+        "--porcelain=v1",
+        "--untracked-files=all"
+      ],
+      "seconds": 0.05379170004744083,
+      "exit_code": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_preview": ""
+    }
+  ],
+  "tests_executed": false,
+  "reviewed_utc": "2026-11-28T21:50:08.4302147Z"
+}

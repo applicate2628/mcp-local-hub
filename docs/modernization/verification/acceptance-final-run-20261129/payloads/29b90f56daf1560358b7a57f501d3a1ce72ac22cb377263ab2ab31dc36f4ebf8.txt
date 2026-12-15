@@ -1,0 +1,142 @@
+# Producer5 and runtime r10 control archive — review draft
+
+## Contents
+
+- [1. Boundary and status](#1-boundary-and-status)
+- [2. Closed producer5 evidence](#2-closed-producer5-evidence)
+- [3. Runtime r10 control failure](#3-runtime-r10-control-failure)
+- [4. Exact references and missing payload](#4-exact-references-and-missing-payload)
+- [5. Transparent representation](#5-transparent-representation)
+- [6. Cleanup and retained resources](#6-cleanup-and-retained-resources)
+- [7. Review and later publication](#7-review-and-later-publication)
+
+## 1. Boundary and status
+
+This is a DATA inventory draft. It has not been frozen, materialized, reconstructed or published.
+It collects the historically accepted producer5, immutable preparation metadata and the explicitly
+frozen r10 control-failure snapshot. It grants no execution, capture, cache, image or cleanup access.
+
+The exact historical Source identity is commit a81628ec65cd2d1946ff00dd6cd2b44725166a70,
+tree a0e0ef6f94e5d10811c8761763e68c9ed5c94742, 4,891 tracked files / 225,267,759 bytes.
+The Source map is reused by its exact published reconstruction reference. No tracked Source body
+was reacquired for this archive. Source identity is not full-command qualification.
+
+Fresh src11/r11 preparation and later execution are outside this boundary. The seven-file source
+candidate and later runtime/negative candidates remain separate future inputs; no future result
+or hash is invented here.
+
+## 2. Closed producer5 evidence
+
+The original producer5 root receiving is PASS/CLOSED, with twelve commands, twenty-four command
+captures, two parent captures and 4,935 verified input files. Its plan, execution, parent and
+outer pins form one original chain. The archive gates those actual records before any producer5
+capture row. It preserves all twenty-six logical stream identities, including twenty empty
+streams; physical byte deduplication never transfers another producer's outcome or closure.
+
+Producer5 PASS concerns preparation, helper/product construction and its auxiliary parser tests.
+The root receipt explicitly records full_acceptance_executed=false and full_acceptance_pass=false.
+Its historical cache_handoff_eligible=true is restricted by the receipt's own condition excluding
+a later live consumer. It does not establish present nonuse or permit acquisition of the held r10 cache.
+
+## 3. Runtime r10 control failure
+
+Only nine frozen snapshot files and the snapshot creator are included for the failed run:
+seven byte-exact original control copies, root-control-review.json and artifact-manifest.json.
+The controls are main receipt, parent snapshot, unsafe-stop, the first request/started/abandoned
+records, and the cache-copy receipt. No raw capture, cache inventory, image or tracked Source
+payload is in this group.
+
+The root snapshot status CONTROL_FAILURE_SNAPSHOT_VERIFIED means that the DATA copies were
+verified. Its original execution classification remains FAIL/UNKNOWN. Build and vet exited zero;
+the default Go command exited one after 291.726 seconds, tagged command was NOT_RUN, and all
+forty-four mandatory observations remain NOT_QUALIFIED with zero qualified passes.
+
+The unsafe stop records RuntimeError: one fresh bounded temp child required. A generated child
+path measured thirty-two characters against the unchanged maximum of thirty-one. The issuer kept
+a record with run=None and no retained Invocation. The first invocation receipt is absent.
+The original physical receiver requires a complete matching inventory before closing named
+capture handles, so ordinary parent closure was not obtained. The original RDC terminal is
+NOT_RECEIVED_NoSession and is not physical authority. No original result or guard predicate is changed.
+
+The r10 gate requires its actual false values for parent physical completion, terminal receiving,
+capture access, Source/cache access and full qualification. It is separate from the PASS/CLOSED
+producer5 gates. The unchanged materializer accepts fully pinned DATA controls without imposing
+a generic PASS; it does not grant native qualification. No r10 capture row or first-measurement
+exception is present.
+
+The runtime candidate, bound metadata, preparation manifest and prior root derivation/delivery
+reviews are preserved with their original PREPARED/NOT_EXECUTED authoring states. Six active
+prepared Python bodies are excluded from direct acquisition. Their exact prior pins and
+derivation dependencies remain in the inventory; this archive does not claim to have reconstructed
+those six originals.
+
+## 4. Exact references and missing payload
+
+Already-public counterparts are pinned to docs commit 06ccdc2cd92711e4c84ba442712e009441c3d516
+or its public parent d92001d88a605a2286a146fea6ad2776fe6ce43d, including the corresponding
+artifact manifest, source-bindings entry and original bytes/SHA. They are references, not new
+archive originals and not inherited qualifications.
+
+Five candidate inputs are exact counterparts only in the accepted but unpublished
+publication-recovery-closed-tail-20261129 package: producer acceptance contract and Source request
+template, plus runtime outer template, receiver template and template manifest. That 177-file
+package has 263 originals, manifest 64e56c381790c69c4365b4ac8f93baf347c1a4638f67d2a3a967da989e53f05a,
+and bindings 148a1ee700b5f0b6d4748e7633a194906bbc78436d73fd5aa9cec561b231bd02.
+These references require joint publication. Its own inventory, README and public readback record
+are also reused explicitly rather than nested as duplicate original bindings.
+
+The initial producer5 cache-copy inventory is the already-public original
+628b6907b01e507c98ebca4ad0472aa8668e5e2ecf77cb8fb5c461a2a710a18d, 2,811,130 bytes.
+Its exact public template uses two narrowly defined module-filename roles.
+It describes the initial stage42-to-producer5 copy before builds. The r10 cache receipt instead
+points to inventory e8ac9bb786c19279e9f7b35b9340be981b3ea67d2b8da08388dd8ce7f78913c7;
+that held inventory was not captured.
+
+Native windows-product-identity metadata, 295 bytes with SHA
+ad233e957c5dbcd84b1afb5cfa5ce91c74dff4bd435cf6594ce1f41fe58f3ee9, is NOT_CAPTURED.
+Its only located source lies in the held Source scratch subtree and is forbidden to the
+unchanged materializer. No exact body was found in the previously saved public indexes.
+The pin and dependency are retained honestly outside files[]; no replacement body is fabricated.
+
+## 5. Transparent representation
+
+Materializer source 882ff10082583b99c46d276ccec56f329509d288bbd6cefcd48e3db8641578d3
+and the native publication scanner/gate remain unchanged. The inventory declares twenty-four
+explicit packaging role definitions: the prior nineteen and five narrow synthetic specimens
+from diagnose_classifier.py. Only fingerprints and definitions are published; operator values
+are a separate private input. The two crypto filename roles cover exact full module-relative
+filenames and do not create a broad substring exemption. The five diagnostic roles are exact
+named fixture spellings or whole synthetic specimens; they confer no filesystem or execution access.
+
+The materializer records actual occurrences and requires byte-exact reversal before output.
+Its source-bindings required_roles is the actually used reconstruction subset. The renderer must
+receive exactly that subset, which may be smaller than all twenty-four packaging keys.
+Preserved source is executable only after faithful reconstruction and a separate applicable review;
+templates containing representation markers are not claimed to retain runnable source syntax.
+
+## 6. Cleanup and retained resources
+
+The historical cleanup658 candidate is preserved as an authoring snapshot. Its later move journal
+reports 658 duplicate payload files / 113,096,216 bytes moved to trash, with three reconstruction
+receipts retained. Root postcheck 90cc16251f25fdfb22d9274009a3ba41077db26fc7d05521b7caaf237ad5848e
+independently verifies that result. The original mover terminal remains NOT_RECEIVED_NoSession;
+the separate byte proof does not rewrite that transport result. No explicit delete occurred.
+
+Held r10/old Source/temp resources, r7/r8/r9, separate old full-v8, producer4 output/captures,
+active or unique unpublished data, and common Git storage/shared worktrees remain KEEP.
+This archive has no cleanup authority for them.
+
+## 7. Review and later publication
+
+Before materialization, root must review the bounded inventory, actual typed predicates and role
+fingerprints, confirm fresh output absence and the separately retained private operator input.
+No materializer execution is performed by this draft. The original materializer first receives
+all pinned gates, then only the enumerated text DATA rows. No native source, module, helper or
+renderer is imported or executed by the preparation of this draft.
+
+The later materializer result, root reconstruction, public readback, final report and PR metadata
+must be recorded as their own actual observations. Existing FAIL/UNKNOWN results, including the
+historical 717 CLI summary and separate old full-v8, keep their original scope. Both required full
+commands, fourteen migration and two canonical checks per mode, all three stderr scenarios per
+mode and the separate expected refusal remain subject to their actual acceptance evidence.
+This draft grants no full PASS.

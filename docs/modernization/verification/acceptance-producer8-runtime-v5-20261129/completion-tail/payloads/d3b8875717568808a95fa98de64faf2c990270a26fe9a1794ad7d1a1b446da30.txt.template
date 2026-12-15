@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1\final-evidence-materializer-candidate-v3\materialize_evidence.py", line 297, in <module>
+    main()
+    ~~~~^^
+  File "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1\final-evidence-materializer-candidate-v3\materialize_evidence.py", line 240, in main
+    need(False, "unmapped absolute machine path remains: " + role_path + ":" + str(line))
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1\final-evidence-materializer-candidate-v3\materialize_evidence.py", line 16, in need
+    raise ValueError(message)
+ValueError: unmapped absolute machine path remains: r12/control-only/main-receipt.json:99432

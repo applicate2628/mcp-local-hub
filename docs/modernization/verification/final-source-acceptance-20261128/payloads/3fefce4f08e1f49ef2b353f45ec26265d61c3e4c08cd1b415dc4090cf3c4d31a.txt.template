@@ -1,0 +1,22 @@
+param([Parameter(Mandatory=$true)][ValidatePattern('^[0-9a-f]{64}$')][string]$ProofSHA)
+$ErrorActionPreference='Stop'
+function Need($X,[string]$M){if(-not$X){throw $M}}
+function SHA([string]$P){$H=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($H.ComputeHash([IO.File]::ReadAllBytes($P))).Replace('-','').ToLowerInvariant()}finally{$H.Dispose()}}
+$Top='@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1';$Route='@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\functional-route-20261126'
+$ProofPath=$Top+'\final-source-union-composition-v1.json'
+Need ((SHA $ProofPath)-ceq$ProofSHA) 'Exact own full Source proof'
+$Proof=[IO.File]::ReadAllText($ProofPath)|ConvertFrom-Json
+Need ($Proof.schema-ceq'root-exact-source-composition-v1'-and$Proof.status-ceq'PASS'-and$Proof.tracked_files-eq4891-and$Proof.non_documentation_files-eq3186-and$Proof.documentation_plan_files-eq1705-and$Proof.code5cf_payload_preserved-eq$true-and$Proof.documentation_f780_exact-eq$true-and$Proof.documentation_go_artifacts-eq0) 'Exact complete union'
+$Audit=$Route+'\runs\cache-acceptance-stage-20261128-v48\independent-root-data-audit.json'
+Need ((SHA $Audit)-ceq'ff2aa660d5c0451cff407e41c18227902c75e2f8c2e699b3c38438bc050907d6'-and$Proof.native_index_audit_sha256-ceq(SHA $Audit)) 'Closed native stage48'
+$Index=$Route+'\runs\cache-acceptance-stage-20261128-v48\final-source-complete-index.stdout.txt'
+Need ((SHA $Index)-ceq'2c37c80cb2378773980ec9f1469ce6793f6119ca12d205ac19aaa44fc090eaa3'-and$Proof.native_index_sha256-ceq(SHA $Index)) 'Exact final index'
+$Cfg=[IO.File]::ReadAllText($Top+'\source-final-commit18-base.json')|ConvertFrom-Json
+$Cfg.observed_files=@()
+foreach($F in $Proof.files.PSObject.Properties){$P=Join-Path $Cfg.source $F.Name;Need ((SHA $P)-ceq$F.Value.sha256) ('Actual Source changed: '+$F.Name);$Cfg.observed_files+=$P}
+Need ($Cfg.observed_files.Count-eq4891) 'Complete commit input map'
+$Cfg.observed_files+=$ProofPath;$Cfg.observed_files+=$Audit;$Cfg.observed_files+=$Index
+$Target=$Route+'\cache-acceptance-commit-20261128-v18.json'
+Need (-not(Test-Path -LiteralPath $Target)) 'Fresh commit18 config'
+[IO.File]::WriteAllText($Target,($Cfg|ConvertTo-Json -Depth 10)+[char]10,[Text.UTF8Encoding]::new($false))
+[ordered]@{config_sha256=(SHA $Target);commands=5;observed_files=$Cfg.observed_files.Count;source_files_verified=4891;source_proof_sha256=$ProofSHA}|ConvertTo-Json

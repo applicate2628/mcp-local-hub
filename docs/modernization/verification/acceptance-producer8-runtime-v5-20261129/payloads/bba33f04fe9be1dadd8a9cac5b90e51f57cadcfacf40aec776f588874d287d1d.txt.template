@@ -1,0 +1,51 @@
+{
+  "schema": "source13-commit27-root-acceptance-v1",
+  "status": "PASS",
+  "physical_complete": true,
+  "scope": "COMMIT_ONLY_NOT_YET_PUBLISHED",
+  "commit": "e7d8ad888689cc76d5fd51bbd27601a3e4d764b0",
+  "tree": "d14ccd52281804c77dbe1541e1a53a8fed9cf69d",
+  "parents": [
+    "ac5fc23b75963c1b5a28294cbda5bdb90db8d893"
+  ],
+  "commands": 14,
+  "captures": 28,
+  "original_native_session": 474816,
+  "original_native_finished": true,
+  "original_audit_session": 33112,
+  "original_audit_finished": true,
+  "audit": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v27\\independent-root-data-audit.json",
+    "bytes": 20160,
+    "sha256": "e7febcc9bcaba717096fe8c35959ad8ead2d7e785916ab81abc67dbd77d06ecf"
+  },
+  "receipt": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v27\\receipt.json",
+    "bytes": 122084,
+    "sha256": "756cfb391dd2bfd5bce87ddf813920586f4fe369fcac64d01fb416bf5d545fea"
+  },
+  "original_root_sha256": "80dbb117e13d3ccb8dba5138097795b5d4424734ec098b808e48b56bd431210e",
+  "original_outer_sha256": "af23ecede9d2cec07637bc5a634f9712c1a63605bd7e52924250cb91e600e29c",
+  "exact_staged_paths": [
+    "internal/api/readiness_test.go",
+    "internal/api/register_test.go",
+    "internal/api/scheduler_swap_test.go",
+    "internal/api/serena_client_reconcile_test.go"
+  ],
+  "source_postimage_pins_match": true,
+  "immutable_step_input_maps": 13,
+  "immutable_inputs_per_map": 8,
+  "full_index": {
+    "bytes": 591671,
+    "sha256": "8591b10d5a4f65d5e4a6d35781ba9f87f7743edbd282506d90e890fdbb225a5f",
+    "entries": 4891,
+    "changed_entries": 4
+  },
+  "staged_diff_matches_received_stage66": true,
+  "postcommit_clean": true,
+  "focused_roots_per_mode": 13,
+  "full_acceptance": false,
+  "published": false,
+  "forced": false,
+  "merged": false
+}

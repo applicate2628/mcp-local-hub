@@ -1,0 +1,25 @@
+{
+  "schema": "owner664-wrong-sha-DATA-binding-input-v1",
+  "status": null,
+  "root_binding_reviewed": false,
+  "source": {
+    "root": null,
+    "commit": null,
+    "tree": null,
+    "epoch": null,
+    "file_count": null,
+    "map": null
+  },
+  "positive_full": {
+    "default_api_namespace_receipt": null,
+    "default_api_receipt": null,
+    "default_api_request": null,
+    "default_plan": null,
+    "independent_receiver": null,
+    "main_receipt": null,
+    "root_acceptance": null
+  },
+  "runtime_manifest": null,
+  "retained_api_image": null,
+  "issuer_request": null
+}

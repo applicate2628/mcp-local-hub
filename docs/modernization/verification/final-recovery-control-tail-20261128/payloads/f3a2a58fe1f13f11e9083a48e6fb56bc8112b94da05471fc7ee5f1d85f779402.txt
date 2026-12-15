@@ -1,0 +1,1 @@
+{"status":"EXACT_REVIEWED_FIXTURE_APPLIED","before_sha256":"5e3a6517a9fed3a329cea60d12915965720b37c2bb6a865880d3c0c05ed48feb","after_sha256":"6b3f7f4e82dc9047c2b0462178970ecf5e6ba2a97d8a277a706aea26ad5ed392","after_bytes":32726,"full_qualification_granted":false}

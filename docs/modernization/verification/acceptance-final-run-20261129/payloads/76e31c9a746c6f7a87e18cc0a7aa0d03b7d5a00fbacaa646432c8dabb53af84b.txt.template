@@ -1,0 +1,172 @@
+{
+  "schema": "final-runtime-r11-data-binder-change-inventory-v1",
+  "status": "NOT_BOUND_NOT_EXECUTED",
+  "parent_candidate_manifest": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-data-binder-v4\\artifact-manifest.json",
+    "bytes": 1492,
+    "sha256": "498f87e4beac200e1d9d58a1218280bd61a4814373968afcadcd964eb7e13b3f"
+  },
+  "runtime_candidate_manifest": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v6\\artifact-manifest.json",
+    "bytes": 4424,
+    "sha256": "94358c4ec174e80c9387a761f2f2aaa0830b1dce74c16f2cd82b7711e8ab21d6"
+  },
+  "exact_changes": [
+    {
+      "path": "bind_final_runtime_data.py",
+      "before": {
+        "bytes": 19257,
+        "sha256": "2902246c5216e6e6feee759b3cc225ff025be24c31a1a411e9b41e7d30000d2b"
+      },
+      "after": {
+        "bytes": 19236,
+        "sha256": "84bf6245b8414608aeeb9eb603f6e7621d4598368cf676e4388063cd9930e111"
+      },
+      "forward_patch_exact": true,
+      "reverse_patch_exact": true,
+      "reverse_transformations_exact": true,
+      "substitutions": [
+        {
+          "before": "runtime-final-candidate-v5",
+          "after": "runtime-final-candidate-v6",
+          "occurrences": 1
+        },
+        {
+          "before": "6a323c355da531df97add150cd9cfad03b224287c1f87b59a557a8c3119994fa",
+          "after": "94358c4ec174e80c9387a761f2f2aaa0830b1dce74c16f2cd82b7711e8ab21d6",
+          "occurrences": 1
+        },
+        {
+          "before": "pub666-final-ram-20261128",
+          "after": "src11",
+          "occurrences": 1
+        },
+        {
+          "before": "final-product-helper-inputs-v5",
+          "after": "final-product-helper-inputs-v6",
+          "occurrences": 6
+        },
+        {
+          "before": "producer-final-bound-v5",
+          "after": "producer-final-bound-v6",
+          "occurrences": 1
+        },
+        {
+          "before": "runtime-final-bound-v3",
+          "after": "runtime-final-bound-v4",
+          "occurrences": 1
+        },
+        {
+          "before": "runtime-final-prepared-v3",
+          "after": "runtime-final-prepared-v4",
+          "occurrences": 1
+        },
+        {
+          "before": "full-final-v3",
+          "after": "full-final-v4",
+          "occurrences": 4
+        },
+        {
+          "before": "\\r10",
+          "after": "\\r11",
+          "occurrences": 1
+        },
+        {
+          "before": "\\o10",
+          "after": "\\p0",
+          "occurrences": 1
+        },
+        {
+          "before": "runtime-final-data-binder-v4",
+          "after": "runtime-final-data-binder-v5",
+          "occurrences": 1
+        }
+      ]
+    },
+    {
+      "path": "runtime-binding-request.template.json",
+      "before": {
+        "bytes": 1301,
+        "sha256": "1a5b3dbd8240cac78b6c97eb1eb0443e8a54b05a08a7ca4190fb0ac7805e4f14"
+      },
+      "after": {
+        "bytes": 1110,
+        "sha256": "c9a041154b284d81b1ca1bc17dd9aa5f38368b445aee1a555f66323703fe4fd9"
+      },
+      "forward_patch_exact": true,
+      "reverse_patch_exact": true,
+      "reverse_transformations_exact": true,
+      "substitutions": [
+        {
+          "before": "\"SOURCE_RECEIVED_PRODUCER_PENDING\"",
+          "after": "\"SOURCE_AND_PRODUCER_PENDING\"",
+          "occurrences": 1
+        },
+        {
+          "before": "source-independent-final-binding-v2",
+          "after": "source-independent-final-binding-v3",
+          "occurrences": 3
+        },
+        {
+          "before": "producer-final-bound-v5",
+          "after": "producer-final-bound-v6",
+          "occurrences": 1
+        },
+        {
+          "before": "final-product-helper-inputs-v5",
+          "after": "final-product-helper-inputs-v6",
+          "occurrences": 1
+        },
+        {
+          "before": "\"source_context\": {\n    \"path\": \"@@RECOVERY_FINAL_APPROVED_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\inputs-successor33-v1\\\\source-independent-final-binding-v3\\\\root-source-final-freeze.json\",\n    \"sha256\": \"952a50597f461f66ae168bc079ba28f76bd042c69993e20cff08fe1f5580639d\"\n  }",
+          "after": "\"source_context\": {\n    \"path\": \"@@RECOVERY_FINAL_APPROVED_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\inputs-successor33-v1\\\\source-independent-final-binding-v3\\\\root-source-final-freeze.json\",\n    \"sha256\": null\n  }",
+          "occurrences": 1
+        },
+        {
+          "before": "\"source_map\": {\n    \"path\": \"@@RECOVERY_FINAL_APPROVED_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\inputs-successor33-v1\\\\source-independent-final-binding-v3\\\\source-final-input-sha256.json\",\n    \"sha256\": \"263c8cc9c1b98165a135732673a1c041eb8fe9036be34e7d546aa0108dd8a4bf\"\n  }",
+          "after": "\"source_map\": {\n    \"path\": \"@@RECOVERY_FINAL_APPROVED_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\inputs-successor33-v1\\\\source-independent-final-binding-v3\\\\source-final-input-sha256.json\",\n    \"sha256\": null\n  }",
+          "occurrences": 1
+        },
+        {
+          "before": "\"source_git_map\": {\n    \"path\": \"@@RECOVERY_FINAL_APPROVED_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\inputs-successor33-v1\\\\source-independent-final-binding-v3\\\\source-final-git-map.json\",\n    \"sha256\": \"6d26d137fd2de90961cf22dc7e26867002ffcceb6603f5bb4c3df31c7d18bfb8\"\n  }",
+          "after": "\"source_git_map\": {\n    \"path\": \"@@RECOVERY_FINAL_APPROVED_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\inputs-successor33-v1\\\\source-independent-final-binding-v3\\\\source-final-git-map.json\",\n    \"sha256\": null\n  }",
+          "occurrences": 1
+        }
+      ]
+    }
+  ],
+  "unresolved_actual_request_pins": [
+    "source_context.sha256",
+    "source_map.sha256",
+    "source_git_map.sha256",
+    "producer_plan_sha256",
+    "producer_receiving.sha256"
+  ],
+  "intended_source_tuple": {
+    "commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+    "tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+    "tracked_files": 4891,
+    "actual_receiving_required": true
+  },
+  "unchanged_predicates": {
+    "original_producer_pass12_closed": true,
+    "source_freeze_and_complete_map_binding": true,
+    "all_metadata_read_pins": true,
+    "no_payload_access_by_binder": true,
+    "exact_candidate_manifest_and_fresh_output": true,
+    "reviewed_prepared_runtime_and_file_set": true,
+    "actual_manifest_and_configuration_pins": true,
+    "original_status_or_custody_modified": false,
+    "full_pass_inherited": false
+  },
+  "verification_scope": {
+    "frozen_text_only": true,
+    "independent_forward_and_reverse_patch_exact": true,
+    "runtime_imported": false,
+    "binding_or_delivery_executed": false,
+    "native_commands_started": false,
+    "source_cache_image_capture_or_old_r10_payload_read": false,
+    "python_ast_executed": false,
+    "test_pass_claimed": false
+  }
+}

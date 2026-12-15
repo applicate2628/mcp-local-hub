@@ -1,0 +1,50 @@
+{
+  "schema": "closed-native-stages32-46-resource-disposition-v1",
+  "raw_trace": {
+    "original_bytes": 2945227,
+    "original_sha256": "949ea4ed9d1463a19bfe194df9f3f8873f703d55cea5d9290b79251846f2e968",
+    "published_lossless_template": "trace/attach.trace.template.gz",
+    "disposition": "KEEP_PRIMARY_UNTIL_INDEPENDENT_PUBLIC_READBACK"
+  },
+  "compiled_api_test_image": {
+    "bytes": 52978688,
+    "sha256": "67de0fee324d0b90307026149aae5120db791713688d7935395b87e2df2c1da4",
+    "disposition": "KEEP; exact source map, build argv and native receipt preserved; binary not copied"
+  },
+  "profile_binaries": [
+    {
+      "role": "profiles-v1/syscall.pprof",
+      "bytes": 108190,
+      "disposition": "KEEP_UNTIL_PUBLIC_SUFFICIENCY_REVIEW"
+    },
+    {
+      "role": "profiles-v1/sync.pprof",
+      "bytes": 6186,
+      "disposition": "KEEP_UNTIL_PUBLIC_SUFFICIENCY_REVIEW"
+    },
+    {
+      "role": "profiles-v1/net.pprof",
+      "bytes": 1555,
+      "disposition": "KEEP_UNTIL_PUBLIC_SUFFICIENCY_REVIEW"
+    },
+    {
+      "role": "profiles-v1/sched.pprof",
+      "bytes": 19950,
+      "disposition": "KEEP_UNTIL_PUBLIC_SUFFICIENCY_REVIEW"
+    }
+  ],
+  "profile_hash_authority": {
+    "original_role": "trace/root-profile-analysis-v1.json",
+    "sha256": "7b10d12de015f76947180680f2039a7566ef5903ee4429b86821bc6263bd094b"
+  },
+  "already_received_duplicate_move": {
+    "files": 1,
+    "bytes": 32663,
+    "sha256": "5e3a6517a9fed3a329cea60d12915965720b37c2bb6a865880d3c0c05ed48feb",
+    "evidence_original_role": "publication/docs124-v3-file-scope.json",
+    "disposition": "Root moved a verified superseded publication copy to trash",
+    "permanent_deletion": false
+  },
+  "preservation_author_moves_or_deletions": false,
+  "UNKNOWN_or_active_scopes": "KEEP; not read or touched by this capsule"
+}

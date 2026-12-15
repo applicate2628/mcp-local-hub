@@ -1,0 +1,32 @@
+$ErrorActionPreference='Stop'
+function RootDataSHA([string]$Path){$S=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($S.ComputeHash([IO.File]::ReadAllBytes($Path))).Replace('-','').ToLowerInvariant()}finally{$S.Dispose()}}
+$Route='@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\functional-route-20261126'
+$Top='@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1'
+$Work='@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\src11'
+$Stem='cache-acceptance-stage-20261128-v59'
+$Config=$Route+'\'+$Stem+'.json'
+$Run=$Route+'\runs\'+$Stem
+foreach($P in @($Work,$Config,$Run)){if(Test-Path -LiteralPath $P){throw ('Fresh path required: '+$P)}}
+$Freeze=$Top+'\source-portable-final-binding-v1\root-source-final-freeze.json'
+$Published=$Route+'\runs\cache-acceptance-push-20261128-v14\independent-root-data-audit.json'
+if((RootDataSHA $Freeze)-cne'0e06f0d63825386a079823d8a771c9043e7fcce219d475c7df2f4cfec850c25d'){throw 'Source freeze metadata differs'}
+if((RootDataSHA $Published)-cne'f2672cfbad6b3e1e50a2334eb5593e2e45dc5b1cfbe6e801564f5517bfec6b1d'){throw 'Original Source publication proof differs'}
+$Plan=[ordered]@{
+ run=$Run;source='@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\pub664-tail-recovery-20261128';head='06ccdc2cd92711e4c84ba442712e009441c3d516'
+ environment=[ordered]@{GIT_OPTIONAL_LOCKS='0';GIT_TERMINAL_PROMPT='0';GIT_NO_REPLACE_OBJECTS='1';GIT_NO_LAZY_FETCH='1'}
+ observed_files=@($Freeze,$Published)
+ steps=@(
+  [ordered]@{name='public-a816-object';argv=@('git','show','--format=raw','--no-patch','a81628ec65cd2d1946ff00dd6cd2b44725166a70');timeout=30}
+  [ordered]@{name='create-independent-d-test-source';argv=@('git','worktree','add','--detach',$Work,'a81628ec65cd2d1946ff00dd6cd2b44725166a70');timeout=180}
+  [ordered]@{name='independent-source-head';argv=@('git','-C',$Work,'rev-parse','HEAD');timeout=30;stdout_contains='a81628ec65cd2d1946ff00dd6cd2b44725166a70'}
+  [ordered]@{name='independent-source-tree';argv=@('git','-C',$Work,'write-tree');timeout=30;stdout_contains='a0e0ef6f94e5d10811c8761763e68c9ed5c94742'}
+  [ordered]@{name='independent-source-status';argv=@('git','-C',$Work,'status','--porcelain=v1','--untracked-files=all');timeout=30}
+  [ordered]@{name='independent-source-index';argv=@('git','-C',$Work,'ls-files','--stage');timeout=30}
+ )
+ root_review=[ordered]@{purpose='Create a fresh detached Source from the already-published exact Git object for the next acceptance attempt. Existing Source owners are retained.'
+ source_commit='a81628ec65cd2d1946ff00dd6cd2b44725166a70';expected_tree='a0e0ef6f94e5d10811c8761763e68c9ed5c94742';expected_source_files=4891
+ tests_executed=$false;ram_files_created=$false;new_permanent_environment=$false;merged=$false;force_push=$false
+ unknown_scopes_untouched=@('r7/full59f','r8/full-final','r9/full-final-v2','pub666-recovered-20261128','pub666-cli-fixtures-20261128','pub666-final-recovery-20261128','r10/full-final-v3','pub666-final-ram-20261128')}
+}
+[IO.File]::WriteAllText($Config,($Plan|ConvertTo-Json -Depth 12)+[char]10,[Text.UTF8Encoding]::new($false))
+[ordered]@{config=$Config;sha256=(RootDataSHA $Config);commands_including_head=7;source=$Work}|ConvertTo-Json -Compress

@@ -1,0 +1,84 @@
+# Foreground frame progress diagnostic candidate
+
+## Contents
+
+- [Status and purpose](#status-and-purpose)
+- [Exact change](#exact-change)
+- [Bounds and interpretation](#bounds-and-interpretation)
+- [Publication and concurrency](#publication-and-concurrency)
+- [Parser checks](#parser-checks)
+- [Current UNKNOWN observation](#current-unknown-observation)
+- [Future assembly](#future-assembly)
+
+## Status and purpose
+
+**FUTURE_ONLY / PREPARED_NOT_EXECUTED.** This auxiliary candidate has not been applied, compiled, or run. It does not modify tracked Source, the active runtime, the original foreground helper, or the existing UNKNOWN invocation.
+
+The current CLI control proves an original exit 2 approximately five minutes after launch, native/IO completion for the original root and Job members, and seven zero cleanup counters. Its escaped cleanup proof is absent, so sinks and path pins remain retained. The responsible test is not identified by those controls. This candidate adds bounded framed progress to make that distinction visible in a future invocation.
+
+## Exact change
+
+| Original auxiliary source | Before SHA-256 | After SHA-256 |
+| --- | --- | --- |
+| foreground-candidate-v4/main_windows.go | 77949871b3c0cbea570241409cd40840be9c88db9f4e83fe71044db80f2155d7 | df81efe01d5cdcdeaccb18b25814c9c1718c7ac2dca57311e6d6880117cdf9ea |
+| foreground-candidate-v3/main_windows_test.go | 9712a445ce383ce89ec3a6051d7eb11dee5cf29a08ba93854d0c85fa8c142a0b | f7f874e2c53f73f1d7cb280200860ebabe291f1a77653739981fe13b439411e5 |
+
+The existing SYN-framed parser still calls the original seven-counter observer without changing its body or inputs. A separate diagnostic observer accepts RUN, PAUSE, CONT, PASS, FAIL and SKIP frames. It records only action, sequence, root name and whether the frame concerned a subtest. Subtest names, ordinary log text, panic text and raw frame bodies are not retained in this diagnostic field. Non-identifier root names are ignored.
+
+The existing result schema receives one additional top-level `frame_progress` field. The frozen foreground receiver accepts additive top-level fields; its exact binding, path-pin and cleanup-counter shapes are unchanged.
+
+## Bounds and interpretation
+
+| Field | Meaning and bound |
+| --- | --- |
+| available | A coherent snapshot was published by the completed original stdout reader |
+| events_seen | Sequence of accepted diagnostic control events |
+| recent | The latest 32 events, in order |
+| roots | At most 128 root names mapped to the last observed `active` or `paused` state |
+| recent_dropped | Count of earlier events displaced from the 32-entry window |
+| root_updates_dropped | State updates refused while a new root would exceed 128 entries |
+| names_dropped | Events refused because the root name exceeds 256 UTF-8 bytes |
+| frame_overflow | The existing 4096-byte frame bound was exceeded |
+| overflow | At least one of those diagnostic bounds discarded information |
+
+Root PASS/FAIL/SKIP removes only that root. Subtest events never change a root's state. A terminal root frees a bounded slot. A root's state is its last framed state, not an observation of a running thread or proof of ownership. On overflow the diagnostic record is explicitly incomplete; the underlying stream continues to drain as before.
+
+No clock calls were added. Sequence order and the existing receipt timestamps provide context without changing timing behavior.
+
+## Publication and concurrency
+
+The same existing reader goroutine owns all diagnostic mutation. On its terminal read (EOF or error), it copies the snapshot into its existing captureResult before publishing Result and closing Done. The original stdoutDone branch then copies it into result.json, including the current class of UNKNOWN outcome.
+
+There is no inspection of a concurrently changing parser, new reader, goroutine, writer, waiter, control file, recheck, cleanup action, or deadline. An earlier return before a completed reader is received keeps `available=false`; an empty default object is not presented as observed zero activity.
+
+The original main/retention, argv validation, seven-counter observer, cleanupPassed, path-pin acquisition/close, sink finalization, result publishing and waits are byte-identical. The run body differs only by one diagnostic assignment in its existing stdoutDone branch. Original 5s bootstrap, 5m Go timeout, work/cleanup intervals and qualification/physical/capture predicates are unchanged.
+
+## Parser checks
+
+The original five cleanup-parser roots remain unchanged. The candidate adds these five pure parser roots:
+
+- TestForegroundProgressTracksRootStateAcrossOneByteFrames
+- TestForegroundProgressTerminalEventsRemoveOnlyTheirRoot
+- TestForegroundProgressIgnoresOrdinaryOrIncompleteFrames
+- TestForegroundProgressBoundsDoNotAlterRequiredCleanupCounts
+- TestForegroundProgressKeepsRequiredSevenCounterSemantics
+
+They cover one-byte chunk boundaries, RUN/PAUSE/CONT, parent/subtest separation, all three terminal events, unframed and incomplete text, bounded state and recent history, oversized names/frames, and every split of the original seven-event success/fail/skip fixtures. The expected seven-counter values and cleanup acceptance remain explicit.
+
+**These tests have not run.** If the existing producer's narrow parser selector is reused later, it must include `^TestForeground(CleanupParser|Progress)` so that the new parser tests are actually selected. This is an auxiliary preparation check, not either mandatory full command or acceptance of a current test image.
+
+## Current UNKNOWN observation
+
+`current-r8-unknown-control-observation.json` preserves small explicit control locators, hashes, original request/nonce binding and the observed UNKNOWN facts as of 2026-11-28T20:40:06Z. The full foreground result was read as control metadata, 7809 bytes, SHA 881514e977e30f1695ff7cae62d897f65d9a035dbd14c6a7df4cbfd7a6f3496c.
+
+The invocation receipt pin is reported by the exact completed/response controls; this reviewer only read its header/tail and does not claim independent whole-file verification. Raw captures, Source, caches and image payload were not read. No PID probes, reopened handles, kill, cleanup, replay, native execution or new authority were introduced.
+
+The seven zero rows were copied from the completed stdout parser before cleanupPassed; they are not an unfilled initial result. The controls do not distinguish tests not reached from absent accepted framing. The receipt's finished timestamp belongs to the receiver snapshot, not a separately observed native exit instant. The proof's default sink slots do not mean the sinks were never opened: finalization was not entered, and custody retains the original files.
+
+This diagnostic does not relax UNKNOWN. Native Job active-zero does not prove escaped actor cleanup. Current full closure, capture access, cache handoff and test qualification remain ungranted.
+
+## Future assembly
+
+The afterimages use `.go.txt` to remain non-compiling evidence. A separately reviewed future producer may stage their exact bytes under the ordinary auxiliary source filenames. The unified patch targets those auxiliary filenames only; it must not be applied to the active helper or tracked Source.
+
+Source and build bindings, native original ownership and actual parser outcomes must be received separately before using a newly compiled auxiliary. No result from the old helper is transferred to this candidate, and this candidate cannot retroactively diagnose or close the current invocation.

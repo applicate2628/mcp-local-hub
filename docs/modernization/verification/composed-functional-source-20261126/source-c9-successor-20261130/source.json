@@ -1,0 +1,385 @@
+{
+  "schema": "composed-source-c9-functional-successor-capsule-v3",
+  "state": "PREPARED_PUBLICATION_PENDING",
+  "publication_owner": {
+    "repository": "applicate2628/mcp-local-hub",
+    "pr": 664,
+    "capsule": "docs/modernization/verification/composed-functional-source-20261126/source-c9-successor-20261130"
+  },
+  "source_chain": [
+    {
+      "layer": "reconstructed Source52 tree",
+      "tree": "51258ebd9ad3a654418b6ecb9163947734ef0314",
+      "existing_capsule": "../source52-363b/source.json",
+      "original_source52_commit": "52a2d9ef57b7c372b9fa149adf062ad7e503b22d",
+      "baseline_commit": "21b2d31c287768e2e1fce88208b7913ac1398799",
+      "baseline_parent": "2bfc4a7bb6bc61db1f7de713368b6db1916fc334",
+      "baseline_raw": "commit-source52-baseline.raw",
+      "baseline_raw_bytes": 388,
+      "baseline_raw_sha256": "f849fbfc4af934c75a6f9877f94709c9d8c1314c998ab42e5b9460bae85dba38"
+    },
+    {
+      "layer": "C9",
+      "commit": "c9e3be924f32a0e639ef0ac94234f9a586f0fa7a",
+      "tree": "5fdf526a8b89008624efadfd0f98287d5045398d",
+      "parent": "21b2d31c287768e2e1fce88208b7913ac1398799",
+      "patch": "source52-to-c9.patch",
+      "patch_bytes": 49750,
+      "patch_sha256": "55c40d7250e130743789a611ad629a6194d9aa1d3740b6712acf3c04b181652f",
+      "raw_commit": "commit-c9.raw",
+      "raw_commit_bytes": 376,
+      "raw_commit_sha256": "aeb312089a7e922f6117e88b7eb30791e494e0e5765d9c4618aafb9fdb2159d2",
+      "changed_paths": 8,
+      "file_count": 3872,
+      "file_bytes": 111712871
+    },
+    {
+      "layer": "reservation diagnostic",
+      "commit": "f7419bb6a1176684947883e71e9306d96f276abe",
+      "tree": "4a86519ecdd24218117a6e75ef4c82fc55a6fa40",
+      "parent": "c9e3be924f32a0e639ef0ac94234f9a586f0fa7a",
+      "patch": "c9-to-diagnostic.patch",
+      "patch_bytes": 2823,
+      "patch_sha256": "faa17cf3ade9e4c1cf678211b5f2d0453e961b77f7073af96b9e55121dfb4342",
+      "raw_commit": "commit-diagnostic.raw",
+      "raw_commit_bytes": 580,
+      "raw_commit_sha256": "1e7e425ef3cdd3b63b507a399326aa478996531471e0ad0b40d7fd9916aec33f",
+      "changed_paths": 2,
+      "file_count": 3872,
+      "file_bytes": 111714003,
+      "changes": [
+        {
+          "path": "internal/cli/windows_product_aggregate_qualification_windows.go",
+          "mode": "100644",
+          "before": {
+            "bytes": 19459,
+            "sha256": "1a3ad58dc8571c35e4e667822441807bde7777d17c6fc40ebdc5b9b789c648dd",
+            "git_blob": "dcd5fc6a7e165a8f377becc2d9452d270c7bbb5e"
+          },
+          "after": {
+            "bytes": 19496,
+            "sha256": "f99eb3d8b3aeb79a73ae42ae2a9d321e03fc1fe616064f85584a229d953884bc",
+            "git_blob": "7942331c980c5f0aab4d1d13aa21dac2848a0db5"
+          }
+        },
+        {
+          "path": "internal/cli/windows_product_prior_aggregate_windows_test.go",
+          "mode": "100644",
+          "before": {
+            "bytes": 20332,
+            "sha256": "145d326318dee27a42841561e721d58cdc053d1d38669c52fc4f353caa4de889",
+            "git_blob": "ab64d1b78a485befee2c55aee6e7af3eaca016dd"
+          },
+          "after": {
+            "bytes": 21427,
+            "sha256": "f9de1bf409dfdf24528d7e56e296a6402a199ff1fc71feaac2f344d8b8687e84",
+            "git_blob": "f3369a25e9cba6cda7f921255fc2192e6048dfd5"
+          }
+        }
+      ]
+    },
+    {
+      "layer": "GUI shutdown outcome",
+      "commit": "7e58395e16d5c1bc450044b8476558be1fdba5f9",
+      "tree": "5f220361273218cb380bed75f485c97042171c5d",
+      "parent": "f7419bb6a1176684947883e71e9306d96f276abe",
+      "patch": "diagnostic-to-gui-shutdown.patch",
+      "patch_bytes": 8403,
+      "patch_sha256": "4c9791b19d02c9abd5e0bac20a8a3c853b81770e328c440c4c3232f8714b9c6c",
+      "raw_commit": "commit-gui-shutdown.raw",
+      "raw_commit_bytes": 687,
+      "raw_commit_sha256": "74ef82db1eedeb95bad1a8fef9c28bef2a5fe66b1514a670bb86adc3c9cd2822",
+      "changed_paths": 3,
+      "changes": [
+        {
+          "path": "internal/gui/hub_listener.go",
+          "mode": "100644",
+          "status": "M",
+          "before": {
+            "bytes": 28031,
+            "sha256": "8c8a7ba7230030e5bbfe4415963f94c77a760a33f90ffe633551c9edf58658a2",
+            "git_blob": "52d23523c9582669757964bafa5e6524ac996318"
+          },
+          "after": {
+            "bytes": 28351,
+            "sha256": "fbc3477000cb6003132bb2d8f5f85f25d5052f6277f12a631f0b75ca2c25f8a6",
+            "git_blob": "702d3e3d060d278c4b69b4781ed7d5fc3f9a00a4"
+          }
+        },
+        {
+          "path": "internal/gui/hub_shutdown_outcome_test.go",
+          "mode": "100644",
+          "status": "A",
+          "before": null,
+          "after": {
+            "bytes": 5057,
+            "sha256": "0354f26ed2ee8d3572c2b1289f4d39df213d25e3c09c544d6c9e0b150ff4f441",
+            "git_blob": "0e3fa2122ce085a8f9528a1033580230fd33cf2a"
+          }
+        },
+        {
+          "path": "internal/gui/server.go",
+          "mode": "100644",
+          "status": "M",
+          "before": {
+            "bytes": 53988,
+            "sha256": "86e5e41ec3a925acc232b813b5139a5d49920907521e62407ae99146fee9a8d0",
+            "git_blob": "f51011e755534d1ad071165beb1c268f858d78a9"
+          },
+          "after": {
+            "bytes": 54171,
+            "sha256": "589a0241bfb94aec393011d47f7d4181f7675c8b45c0c7b855977cef2db6cb7f",
+            "git_blob": "1e453954fa63fd17130e383f206dd6abb33803ea"
+          }
+        }
+      ],
+      "file_count": 3873,
+      "file_bytes_from_received_delta_chain": 111719563
+    }
+  ],
+  "qualification": {
+    "scope": "Exact reservation and GUI source deltas received through their ordinary Git indices/private commits; targeted behavioral results apply to corresponding C9 overlays. Root separately received the new complete final source snapshot and its ordinary Windows Product build with original source/runtime/entry-set bindings. Installed lifecycle, whole-source standard/tagged tests and release acceptance remain unaccepted.",
+    "diagnostic_oracle": {
+      "run": "a-reservation-native-oracle-20261130-a-v1",
+      "receipt_sha256": "799b74c8d4f9db445a69f8d124df5fcaf42fd5a37f58e9bdc1a38b2156292fa1",
+      "root_received": true,
+      "before_exit": 1,
+      "after_exit": 0,
+      "before_expected_failure": "vacant-port reload refusal lost its original typed reservation or closed projection",
+      "after_pass": [
+        "TestPriorAggregateNativeReservationAndVacancy",
+        "TestPriorAggregateNativeReservationAndVacancy/reap_adapter_original_boundaries"
+      ],
+      "skip": false,
+      "original_commands_closed": 3,
+      "original_readers_closed": 6,
+      "source_pins_unchanged": 41,
+      "forced_termination": false,
+      "deadline_exceeded": false,
+      "scope": "Exact C9 plus the specified overlays; no installed outcome or full-suite qualification"
+    },
+    "materialization": {
+      "receipt_sha256": "5510d88c66119ac56342aa00f9feb743ed3d3d70ae15b3f4ef89490f582b5bae",
+      "commands": 17,
+      "readers": 34,
+      "terminal_exit": 0,
+      "forced_termination": false,
+      "deadline_exceeded": false,
+      "basis": "Root received original native controller, command outcomes, reader closures and exact input pins."
+    },
+    "c9_materialization": {
+      "receipt_sha256": "00484404d600f46dc549c19ff6edc46962526d209293cdc37654a07b433cb414",
+      "basis": "Previously Root-received exact Source52 to C9 materialization; reused, not rerun."
+    },
+    "earlier_materialization_attempt": {
+      "receipt_sha256": "62a86df34852495c9c6024e911a992c7f0584d211b36aac01828718bcf4a16d7",
+      "result": "FAILED_CLOSED_BEFORE_WORKTREE_OR_COMMIT",
+      "cause": "Preparation-only path predicate rejected the already accepted guard junction. The second attempt preserved that original guard's exact bytes and route.",
+      "commands": 4,
+      "readers": 8,
+      "terminal_exit": 1
+    },
+    "gui_oracle": {
+      "source_commit": "c9e3be924f32a0e639ef0ac94234f9a586f0fa7a",
+      "run": "a-hub-shutdown-native-red-green-20261130-child-v2",
+      "receipt_sha256": "75b12021c2955168d30419b3bff2b6633011f5190a8bca82610d60de4163bd95",
+      "root_received": true,
+      "before_exit": 1,
+      "before_failure": "Server discarded ordinary Hub cleanup failure",
+      "before_clean_case": "PASS",
+      "before_error_cases": "3 intended failures",
+      "after_exit": 0,
+      "after_roots": 4,
+      "after_subtests": 6,
+      "skip": false,
+      "original_commands_closed": 4,
+      "original_readers_closed": 8,
+      "source_pins_unchanged": 19,
+      "formatter_changed_bytes": false,
+      "forced_termination": false,
+      "deadline_exceeded": false,
+      "scope": "Exact C9 plus specified source overlays; no installed outcome or full-suite qualification"
+    },
+    "gui_integration": {
+      "receipt_sha256": "aad473c6eb652b85c04a95b379eb7f803fdb4f2326be02c3b7adfd9c3de527be",
+      "commands": 17,
+      "readers": 34,
+      "terminal_exit": 0,
+      "forced_termination": false,
+      "deadline_exceeded": false,
+      "basis": "Root received the original native controller, exact three staged paths/blobs, commit raw bytes, clean source and every command/reader closure."
+    },
+    "earlier_gui_fixture_attempt": {
+      "receipt_sha256": "4b3cc58c751e3567ed5ef253a93d0945b48f5c8898082e5c135f0d1eac60613d",
+      "result": "FAILED_CLOSED_FIXTURE_BEFORE_INTENDED_RED_ASSERTION",
+      "commands": 3,
+      "readers": 6,
+      "terminal_exit": 1,
+      "cause": "Private test fixture did not create the existing ready Supervisor IPC endpoint; all four cases failed startup. The next fixture version added the established helper.",
+      "product_red_claim": false,
+      "green_ran": false
+    },
+    "source_preparation": {
+      "receipt_sha256": "b9f4b6d767c097b9f499c2a9c8ac891d1b7a14bc5d8b2cd76a55a42809d1e7f6",
+      "commands": 8,
+      "readers": 16,
+      "terminal_exit": 0,
+      "source_file_count": 3873,
+      "snapshot_bytes": 493452,
+      "source_snapshot_sha256": "03ccaf8082a67c6bf6ff030cea32a3d95b27b150de56674ff3720f90238a9799",
+      "source_epoch": "a9bdbfa05b1a3daef19271918e3226bcb5062cd5090d33fd8379dc98e579f3bd",
+      "previous_source_epoch_reused": false,
+      "forced_termination": false,
+      "deadline_exceeded": false,
+      "basis": "Root received the original whole-source issuer/verification, unchanged source inputs and native closure; preparer read the original bound source output."
+    },
+    "runtime_plan": {
+      "receipt_sha256": "29a9e5a9bd47bb6d166d6bcd15ebf8575232dfc0990c50a9e0d129b014f84482",
+      "commands": 4,
+      "readers": 8,
+      "terminal_exit": 0,
+      "source_epoch": "a9bdbfa05b1a3daef19271918e3226bcb5062cd5090d33fd8379dc98e579f3bd",
+      "plan_stdout_bytes": 670,
+      "plan_stdout_sha256": "8fa42b84cf764ec75ec456db462cd7b10b566ceb62a74b13280237fae61075fe",
+      "reused_archives": [
+        {
+          "component": "python",
+          "release": "20261026",
+          "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261026/cpython-3.13.18%2B20261026-x86_64-pc-windows-msvc-install_only_stripped.tar.gz",
+          "sha256": "7369f7a35f261222a6ac8b3a87c1c88eeebee8af945d85346202591a64038dd3",
+          "size": "22023022"
+        },
+        {
+          "component": "uv",
+          "release": "0.13.9",
+          "url": "https://github.com/astral-sh/uv/releases/download/0.13.9/uv-x86_64-pc-windows-msvc.zip",
+          "sha256": "edd61f7f5728a56cc62455386661860bdfc7bab65872f39b0c25bdcc1d8e1beb",
+          "size": "15567875"
+        }
+      ],
+      "downloads_repeated": false,
+      "forced_termination": false,
+      "deadline_exceeded": false
+    },
+    "ordinary_product_build": {
+      "receipt_sha256": "4fb9d0bb514af204bf15a9b930a5dc87f72afec6ad1e3179ceadeed7630d02d7",
+      "commands": 5,
+      "readers": 10,
+      "terminal_exit": 0,
+      "unchanged_observed_inputs": 33,
+      "input_maps_compared": 4,
+      "forced_termination": false,
+      "deadline_exceeded": false,
+      "builder": "Unchanged build.ps1 -CurrentWindowsPackage -WindowsTargetArch amd64",
+      "ordinary_product": true,
+      "test_state_flags": false,
+      "version": "0.4.67+qa.20261130",
+      "commit": "7e58395e16d5c1bc450044b8476558be1fdba5f9",
+      "build_date": "2026-11-30T21:04:01Z",
+      "source_epoch": "a9bdbfa05b1a3daef19271918e3226bcb5062cd5090d33fd8379dc98e579f3bd",
+      "source_snapshot_sha256": "03ccaf8082a67c6bf6ff030cea32a3d95b27b150de56674ff3720f90238a9799",
+      "source_file_count": 3873,
+      "entry_set_build_id": "e1846ce6dc1349ca839548b289cdec4f",
+      "original_output": {
+        "path": "build-output.json",
+        "bytes": 6747,
+        "sha256": "689a26fd892ec233300b06d8e83a5c20a0dbe3a6f94b43992c5c55300e0536f3"
+      },
+      "explanation": "BUILD.md",
+      "scope": "Original builder runtime Stage, Product V2 identity and complete canonical-entry-set observation received; exact primary output bytes bound. No installed lifecycle or runtime interpreter execution is asserted."
+    },
+    "patch_representation": {
+      "status": "THREE_EXACT_TREES_REPRODUCED",
+      "format": "Git full-index unified diff with zero context lines",
+      "generation": [
+        "git",
+        "diff",
+        "--no-color",
+        "--no-ext-diff",
+        "--no-textconv",
+        "--full-index",
+        "--binary",
+        "--no-renames",
+        "--unified=0",
+        "--inter-hunk-context=0",
+        "--src-prefix=a/",
+        "--dst-prefix=b/",
+        "<exact before commit>",
+        "<exact after commit>",
+        "--"
+      ],
+      "apply_check": [
+        "git",
+        "apply",
+        "--cached",
+        "--check",
+        "--unidiff-zero",
+        "<patch>"
+      ],
+      "apply": [
+        "git",
+        "apply",
+        "--cached",
+        "--unidiff-zero",
+        "<patch>"
+      ],
+      "native_receipt_sha256": "f1a966a22838a1cc854a14eb04330bb3d8654ce20ff63d15ac4db57f7de12488",
+      "replay_result_sha256": "1ac0a5ac350ff36f7c941f83921a3e6c1b696b15ee839b0fa0e0d1d8f0a8ab87",
+      "commands": 26,
+      "readers": 52,
+      "original_source_index_unchanged": true,
+      "source_worktree_clean": true,
+      "reproduced_trees": [
+        "5fdf526a8b89008624efadfd0f98287d5045398d",
+        "4a86519ecdd24218117a6e75ef4c82fc55a6fa40",
+        "5f220361273218cb380bed75f485c97042171c5d"
+      ],
+      "source_behavior_changed": false,
+      "prior_context_representation": {
+        "preserved": "Unchanged local V2 capsule",
+        "patches": [
+          {
+            "file": "source52-to-c9.patch",
+            "bytes": 50946,
+            "sha256": "a94a65fe21087abf201dc42804dfddf570905a01b7482f7bf8de22a4f2fee856"
+          },
+          {
+            "file": "c9-to-diagnostic.patch",
+            "bytes": 3180,
+            "sha256": "06a1b53fd849ec0a29622e15e83ac182aecc1a62c775a97a7148579739a7f9ec"
+          },
+          {
+            "file": "diagnostic-to-gui-shutdown.patch",
+            "bytes": 9102,
+            "sha256": "b7893aa772b5aafac9f5534915d0b40d4cee473eb582a411151a2c2f95909c95"
+          }
+        ]
+      },
+      "earlier_publication_stage": {
+        "status": "FAIL",
+        "receipt_sha256": "b4f10acfb56667cb3fe996e8c315385843f2fa30a756a7c3c61c23c6cfc58b53",
+        "stopped_at": "git diff --cached --check",
+        "exit_code": 2,
+        "diagnostic": "102 whitespace diagnostics, all on unified-patch context lines in the three patch artifacts",
+        "commit_created": false,
+        "commands": 15,
+        "readers": 30,
+        "original_completion": "CLOSED"
+      }
+    }
+  },
+  "limits": {
+    "full_standard_suite": "NOT_ACCEPTED",
+    "full_tagged_api_cli": "NOT_ACCEPTED",
+    "installed_a01": "NOT_ACCEPTED; historical C9 installed failure remains distinct",
+    "historical_installed_reservation_phase": "UNDETERMINED",
+    "gui_shutdown_successor": "SOURCE_COMMITTED_AND_TARGETED_OVERLAY_ORACLE_ACCEPTED",
+    "final_product_build": "ROOT_ACCEPTED_ORDINARY_CURRENT_WINDOWS_PACKAGE_BUILD",
+    "original_source52_history_recreated": false,
+    "publication": "NOT_ATTEMPTED"
+  },
+  "revision": {
+    "version": 3,
+    "reason": "Regenerate the three patch representations from the same exact Git object pairs with zero context and receive all three exact trees with --unidiff-zero. Preserve the context-bearing originals and the failed outer whitespace check. Source blobs, behavioral evidence and the ordinary Product build are unchanged."
+  }
+}

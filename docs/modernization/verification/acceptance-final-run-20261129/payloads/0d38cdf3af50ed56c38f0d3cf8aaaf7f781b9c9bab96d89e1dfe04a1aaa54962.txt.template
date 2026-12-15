@@ -1,0 +1,111 @@
+{
+  "build_vet": {
+    "build": 0,
+    "vet": 0
+  },
+  "cache_copy_metadata_only": true,
+  "cache_inventory_read": false,
+  "capture_access_issued": false,
+  "classification": "FAIL/UNKNOWN",
+  "failure": "RuntimeError: one fresh bounded temp child required",
+  "finalization_observations": {
+    "input_hashes": "NOT_PERFORMED",
+    "reason": "original command/native/IO settlement is unverified; retained metadata only",
+    "resource_disposition": "NOT_PERFORMED",
+    "source_after": "NOT_PERFORMED"
+  },
+  "first_invocation_receipt_present": false,
+  "frozen_dependency_pins": {
+    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-error-dword-v4\\guard-custody.py": "e7c663f4ba2fd558005bc110173609cb19465ff33d3f4678aeb53b5ba00e0924",
+    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v3\\adapter_successor.py": "0b50a36fc6f85707d3572f6533afc4ed2a7816ed18c25851be351fce79712f66",
+    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v3\\core_successor.py": "b40282ca80a45c117ccd17f05b89b79b15854c56e9e3de80cedd90ba13be801e",
+    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v3\\driver_successor.py": "5ec93c57b4b413f8562a9f63ad01c9e4d8cfcaa119fc8e99e72d5c78f24324ca",
+    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v3\\runtime-inputs.json": "916803b7be36fa50fbf71365b5a1f3af664584297bef8d883df7a72a1192aaa9",
+    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v3\\runtime-manifest.json": "8a9acb893c11cef15d34ae5fd517d6ff8a9a5271863920618c06f50771e641e8"
+  },
+  "full_qualification_passed": false,
+  "guard_predicates_changed": false,
+  "issuer": {
+    "actual_invocations_retained": 0,
+    "failure": "RuntimeError: one fresh bounded temp child required",
+    "ownership_survives_cmd_go_consumer_exit": true,
+    "publication_errors": [],
+    "worker_joined": true
+  },
+  "mandatory_observations": {
+    "qualified_pass": 0,
+    "status": "NOT_QUALIFIED",
+    "test_package_invocations_retained": 0,
+    "total": 44
+  },
+  "native_images_read": false,
+  "native_or_test_commands_started_by_snapshot": false,
+  "observed_utc": "2026-11-29T02:29:42.365412+00:00",
+  "original_RDC_session": {
+    "id": 142696,
+    "not_physical_authority": true,
+    "terminal_status": "NOT_RECEIVED_NoSession"
+  },
+  "original_commands": 8,
+  "original_default_exit_code": 1,
+  "original_default_seconds": 291.726,
+  "original_main_status": "FAIL",
+  "original_status_changed": false,
+  "outer_record_present": false,
+  "parent_physical_complete": false,
+  "parent_terminal_exit_received": false,
+  "raw_captures_read": false,
+  "retained_source_resource": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-ram-20261128\\internal\\cli\\zz_qualified_cli_versioninfo_windows_amd64.syso",
+    "reason": "original command/native/IO settlement is unverified; no automatic cleanup or retry"
+  },
+  "schema": "root-r10-control-failure-snapshot-v1",
+  "scope": "Original control metadata snapshot only; no independent full receiving",
+  "snapshot_files": {
+    "cache-copy-receipt.json": {
+      "bytes": 2728,
+      "sha256": "39eec10a194929779dd9bd9960b5e43be0d9cac30af739d83299cf899294f74a",
+      "source": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\r10\\full-final-v3\\cache-copy-receipt.json"
+    },
+    "first-abandoned-request.json": {
+      "bytes": 235,
+      "sha256": "180161e0c86d41a629238d5a232311dd93e0085994e607280184f68990654a96",
+      "source": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\r10\\full-final-v3\\invocations-default\\requests\\ea5f24423e7778ac11fd281982d9d2f8bcca104f6e8249a8f32b58b736c6ebd5.abandoned.json"
+    },
+    "first-invocation-started.json": {
+      "bytes": 586,
+      "sha256": "b6321591984e57d6df1e3406bf9c1be0f786fbd660d2e39ae6bef545d4fd2d3e",
+      "source": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\r10\\full-final-v3\\invocations-default\\ea5f24423e7778ac11fd281982d9d2f8bcca104f6e8249a8f32b58b736c6ebd5.started.json"
+    },
+    "first-original-request.json": {
+      "bytes": 966,
+      "sha256": "6ed334414f4b8a570a313bc4d75c13fd7473bcb4888da427e73412685f2d7ef8",
+      "source": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\r10\\full-final-v3\\invocations-default\\requests\\ea5f24423e7778ac11fd281982d9d2f8bcca104f6e8249a8f32b58b736c6ebd5.request.json"
+    },
+    "main-receipt.json": {
+      "bytes": 807189,
+      "sha256": "bf3c04bc6be5c17b06690165f172cb44eb8e60d8df7739c178a8c44a713660d1",
+      "source": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\r10\\full-final-v3\\receipt.json"
+    },
+    "parent-snapshot.json": {
+      "bytes": 1496,
+      "sha256": "be223ea20ddfebaab8010aa37fab8bbfdc7a3ae3a05f3dc531239e7c01fd63a5",
+      "source": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\full-final-v3-parent.json"
+    },
+    "unsafe-stop.json": {
+      "bytes": 143,
+      "sha256": "dfa45434ed7481d2ce68f713d6a3a1e9855d86201a3482ff1268ced44045215c",
+      "source": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\r10\\full-final-v3\\unsafe-stop.json"
+    }
+  },
+  "source_commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+  "source_file_count": 4891,
+  "source_or_cache_access_issued": false,
+  "source_tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+  "status": "CONTROL_FAILURE_SNAPSHOT_VERIFIED",
+  "structural_closure_barrier": "Issuer record exists with run=None; retained Invocation inventory is empty. Original physical receiver requires a complete matching inventory before named capture handles may close.",
+  "tagged": "NOT_RUN",
+  "temp_path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\o10\\x75de39bb7ff2",
+  "temp_path_characters": 32,
+  "unchanged_maximum": 31
+}

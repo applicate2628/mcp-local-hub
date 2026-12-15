@@ -1,0 +1,40 @@
+{
+  "schema": "producer8-runtime5-proposed-inventory-artifacts-v1",
+  "status": "PROPOSED_NOT_READY_NOT_MATERIALIZED",
+  "file_count_including_manifest": 5,
+  "files": [
+    {
+      "path": "input-inventory.proposed.json",
+      "bytes": 234263,
+      "sha256": "588972ced136c83419eb6051851e09444676529eeb8a371c378bf9308e61419a"
+    },
+    {
+      "path": "gate-review-map.json",
+      "bytes": 47645,
+      "sha256": "bf8056bb7fe113d534b5c111a9697f68828cdca60fc465870a1889ee223e8b9b"
+    },
+    {
+      "path": "source-provenance.json",
+      "bytes": 18181,
+      "sha256": "17c10a587fe3d4f627fba8e0aa939c055b224f34835e1e001ff51fa0785e47d2"
+    },
+    {
+      "path": "README.md",
+      "bytes": 9114,
+      "sha256": "5b3956b5f75d6a556af6b30425284c2cae84637cb7c98a0dba0d956c2954eada"
+    }
+  ],
+  "input_inventory_sha256": "588972ced136c83419eb6051851e09444676529eeb8a371c378bf9308e61419a",
+  "logical_rows": 170,
+  "new_original_rows": 119,
+  "public_reference_rows": 51,
+  "gates": 17,
+  "typed_predicates": 228,
+  "required_roles": 38,
+  "materializer_sha256": "882ff10082583b99c46d276ccec56f329509d288bbd6cefcd48e3db8641578d3",
+  "author_execution": false,
+  "actual_full_result_received": false,
+  "actual_negative_executed": false,
+  "private_values_in_candidate": false,
+  "final_root_review_pending": true
+}

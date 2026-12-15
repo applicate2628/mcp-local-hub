@@ -1,0 +1,61 @@
+{
+  "schema": "closed-native-stages32-46-editorial-correction-v1",
+  "scope": "Two editorial explanations only; native results and all 499 reconstruction contracts unchanged",
+  "prior_capsule_manifest_sha256": "1819a550255fbe4a2b0c28984b66c6ea50ddbca6f890cac48f6d427715ad4cb0",
+  "prior_public_files": 286,
+  "target_public_files": 287,
+  "source_bindings_sha256": "1fb5a0573a95cb5aa80836cce875a573a5361310993f34c9c963b4a394944c8f",
+  "renderer_sha256": "06551fee2467a718cfe91e360fcaf6d3b4966cb61a791acb54c7ef389401a7f3",
+  "primary_event": {
+    "id": "stage-20261128-v40",
+    "status": "FAIL/CLOSED",
+    "receipt_sha256": "f5d06710d1d29b778d8998b0e82c8b035c3ef2a49f1cf3846b2df32d6fec4574",
+    "Go_started": false
+  },
+  "exact_stderr": {
+    "original_role_path": "events/stage-20261128-v40/captures/prepare-trace-output.stderr.txt",
+    "original_bytes": 545,
+    "original_sha256": "5cdeb3713081632d593fb0fd6b48807c0fed51cf751d4f29a46a0fb5110cd86c",
+    "published_path": "payloads/5cdeb3713081632d593fb0fd6b48807c0fed51cf751d4f29a46a0fb5110cd86c.txt.template",
+    "published_bytes": 656,
+    "published_sha256": "0cd747ee891f2ec445230d477ae2d9452085a53a7c7a044bc9e75940e5801d05"
+  },
+  "root_receiving": {
+    "role": "closed-native-stages32-46-root-data-v1.json",
+    "sha256": "e8b144de39039271ca11c7b086e6ec03e70685e0bd4f526af5d7b65c18845704"
+  },
+  "editorial_transform": {
+    "operation": "literal_UTF8_replacement",
+    "before": "Original trace preparer refused an existing qualified ancestor junction before Go execution.",
+    "after": "The original trace preparer refused its already-existing trace output directory at the pre-Go Test-Path check.",
+    "occurrences_per_file": 1,
+    "reason": "The original stderr reports an already-existing trace path at prepare_trace_outputs.ps1:7. The ancestor-junction explanation described a separate receiver concern and was inaccurate for this native failure."
+  },
+  "files": [
+    {
+      "path": "README.md",
+      "before": {
+        "bytes": 22590,
+        "sha256": "7e2572409d02c632ce99526288ccddfc4a8d70e4821b932db240c40c712d0953"
+      },
+      "after": {
+        "bytes": 22608,
+        "sha256": "dec671e56afb1b0f3b6470281fdf439669bbd17f45b5ef5df98491c953bc03af"
+      }
+    },
+    {
+      "path": "event-index.json",
+      "before": {
+        "bytes": 10256,
+        "sha256": "ebdd01b2a8c5345c73cc766caed47ad571336dc386f4e968421bed8075a95934"
+      },
+      "after": {
+        "bytes": 10274,
+        "sha256": "aee36f5f8ad706e6b95e7fd10c4831cde723f5980f66c15aec512b7a8a399e29"
+      }
+    }
+  ],
+  "unchanged": "All primary controls, captures, source payloads, source bindings, renderer, trace and their historical results",
+  "prior_metadata_recoverable": "Reverse the two exact replacements and restore their before entries in the target artifact manifest after removing editorial-correction.json; compare the prior manifest SHA.",
+  "native_or_test_execution": false
+}

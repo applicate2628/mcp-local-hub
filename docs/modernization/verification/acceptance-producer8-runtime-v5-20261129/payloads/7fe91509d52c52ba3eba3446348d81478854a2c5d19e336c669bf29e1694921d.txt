@@ -1,0 +1,32 @@
+=== RUN   TestCheckServerReadinessWithScope_DryRunSkipsUnselectedDaemonBinding
+--- PASS: TestCheckServerReadinessWithScope_DryRunSkipsUnselectedDaemonBinding (0.01s)
+=== RUN   TestUnregister_SchedulerNotImplementedRemovesIntentAndRegistryWithWarning
+--- PASS: TestUnregister_SchedulerNotImplementedRemovesIntentAndRegistryWithWarning (0.03s)
+=== RUN   TestSwapWeeklyTrigger_FreshInstall_Success
+--- PASS: TestSwapWeeklyTrigger_FreshInstall_Success (0.01s)
+=== RUN   TestSwapWeeklyTrigger_HadPriorTask_Success
+--- PASS: TestSwapWeeklyTrigger_HadPriorTask_Success (0.00s)
+=== RUN   TestSwapWeeklyTrigger_FreshInstall_CreateFails_NoRollback
+--- PASS: TestSwapWeeklyTrigger_FreshInstall_CreateFails_NoRollback (0.00s)
+=== RUN   TestSwapWeeklyTrigger_HadPriorTask_CreateFails_RestoreOK
+--- PASS: TestSwapWeeklyTrigger_HadPriorTask_CreateFails_RestoreOK (0.00s)
+=== RUN   TestSwapWeeklyTrigger_HadPriorTask_CreateFails_RestoreFails_Degraded
+--- PASS: TestSwapWeeklyTrigger_HadPriorTask_CreateFails_RestoreFails_Degraded (0.00s)
+=== RUN   TestStatusInternal_SerenaProjectionReusesHeldStatusSnapshot
+--- PASS: TestStatusInternal_SerenaProjectionReusesHeldStatusSnapshot (0.07s)
+=== RUN   TestStatusInternal_LegacySerenaWireReturnsUnreadyRow
+--- PASS: TestStatusInternal_LegacySerenaWireReturnsUnreadyRow (0.01s)
+=== RUN   TestStatusInternal_LegacySerenaStoppedWireReturnsStoppedRow
+--- PASS: TestStatusInternal_LegacySerenaStoppedWireReturnsStoppedRow (0.02s)
+=== RUN   TestProjectSerenaWorkspaceSnapshotCurrent_LegacyWireReturnsUnreadyWorkspace
+--- PASS: TestProjectSerenaWorkspaceSnapshotCurrent_LegacyWireReturnsUnreadyWorkspace (0.01s)
+=== RUN   TestStatusInternal_SerenaProjectionPropagatesProxyPortMismatches
+=== RUN   TestStatusInternal_SerenaProjectionPropagatesProxyPortMismatches/registry_intent
+=== RUN   TestStatusInternal_SerenaProjectionPropagatesProxyPortMismatches/intent_status
+--- PASS: TestStatusInternal_SerenaProjectionPropagatesProxyPortMismatches (0.03s)
+    --- PASS: TestStatusInternal_SerenaProjectionPropagatesProxyPortMismatches/registry_intent (0.01s)
+    --- PASS: TestStatusInternal_SerenaProjectionPropagatesProxyPortMismatches/intent_status (0.02s)
+=== RUN   TestProjectSerenaWorkspaceSnapshotHeld_ProjectsRegisteredRowAndUnreadyEndpoint
+--- PASS: TestProjectSerenaWorkspaceSnapshotHeld_ProjectsRegisteredRowAndUnreadyEndpoint (0.01s)
+PASS
+ok  	mcp-local-hub/internal/api	0.538s

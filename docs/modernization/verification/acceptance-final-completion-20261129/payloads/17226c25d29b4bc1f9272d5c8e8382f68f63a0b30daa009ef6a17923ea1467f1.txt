@@ -1,0 +1,9 @@
+commit 80660ea427128f8fff07ccf8fed51d40d6b7f639
+tree 3521c9ff1745ddecce65fbd76f255849b76980f3
+parent 06ccdc2cd92711e4c84ba442712e009441c3d516
+author applicate2628 <dima_den@inbox.ru> 1795924587 +0300
+committer applicate2628 <dima_den@inbox.ru> 1795924587 +0300
+
+    docs: preserve Source11 and producer6 acceptance checkpoint
+    
+    Preserve two exact evidence packages (263 and 289 reconstructed originals), six receiving/resource records, and the owned report update. Record producer6 staging timeout as FAIL/CLOSED and producer7 as prepared, not run. Keep historical 717 CLI roots and all prior FAIL/UNKNOWN scopes separate; full acceptance remains incomplete.

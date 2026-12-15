@@ -1,0 +1,74 @@
+{
+    "schema":  "source12-freezer-root-binding-v1",
+    "status":  "BOUND_NOT_EXECUTED",
+    "utc":  "2026-11-29T06:52:19.0144246Z",
+    "script":  {
+                   "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-freeze-bound-v4\\freeze_independent_source.ps1",
+                   "bytes":  13501,
+                   "sha256":  "05fe68342303a2359cc6d37f1dd886aec39252f98103c7072c76e23ddd28ca69"
+               },
+    "config":  {
+                   "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-freeze-bound-v4\\independent-source-freeze.json",
+                   "bytes":  3750,
+                   "sha256":  "5f3c4662fa3dbbbce2682abda466d160dffc63bfdf12cc726a6f2825472be160"
+               },
+    "actual_candidate_and_owner_pins":  [
+                                            {
+                                                "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-freeze-candidate-v4\\artifact-manifest.json",
+                                                "bytes":  3154,
+                                                "sha256":  "2fc2a205cb4033983767fe143ad9ef1ec3fa823acac1eceb777097be6905d5f4"
+                                            },
+                                            {
+                                                "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-freeze-candidate-v4\\freeze_independent_source.ps1.in",
+                                                "bytes":  13501,
+                                                "sha256":  "05fe68342303a2359cc6d37f1dd886aec39252f98103c7072c76e23ddd28ca69"
+                                            },
+                                            {
+                                                "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-freeze-candidate-v4\\independent-source-freeze.template.json",
+                                                "bytes":  3340,
+                                                "sha256":  "a4ed1aca02e9a2b6d55f992f789f676f83d423e3b08365f7e875e4e78488bca7"
+                                            },
+                                            {
+                                                "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-freeze-candidate-v4\\independent-source-freeze.json",
+                                                "bytes":  3750,
+                                                "sha256":  "5f3c4662fa3dbbbce2682abda466d160dffc63bfdf12cc726a6f2825472be160"
+                                            },
+                                            {
+                                                "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-freeze-candidate-v4\\v3-v4-freezer-delta.patch",
+                                                "bytes":  16295,
+                                                "sha256":  "63e6dd9d7df4258fa8cace45eade2be16f21cc41693e740c4b04e34b37ee83b5"
+                                            },
+                                            {
+                                                "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-freeze-candidate-v4\\source-provenance.json",
+                                                "bytes":  26524,
+                                                "sha256":  "e7d11f4f0e4477c192c009f5cb63bb440b2cefe1cdaa00cffb35e00634c89c95"
+                                            },
+                                            {
+                                                "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-freeze-candidate-v4\\README.md",
+                                                "bytes":  12055,
+                                                "sha256":  "83e8990b1558fe5a604a8a1fe79c0eeea0737eba4aa00dd515da171c07ad51d2"
+                                            },
+                                            {
+                                                "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-push19-root-acceptance-v1.json",
+                                                "bytes":  6672,
+                                                "sha256":  "c938de652793f238c7b0caf2fd340b31a38ee074cdcd4714e7f5af5dbeceb8be"
+                                            },
+                                            {
+                                                "path":  "@@RECOVERY_FINAL_NATIVE_POWERSHELL_WORK_AREA_JSON@@\\bns26\\pwsh7\\pwsh.exe",
+                                                "bytes":  212760,
+                                                "sha256":  "f2833e07a5a7d59153ffc63db83bd6b62f6c63ffd8b5b5099a2feadf6b605336"
+                                            }
+                                        ],
+    "root_full_text_review":  true,
+    "root_forward_reverse_rules":  27,
+    "root_forward_reverse_occurrences":  29,
+    "root_exact_config_bindings":  7,
+    "primitive_prefix_unchanged":  true,
+    "AST_errors":  0,
+    "syntax_parser_version":  "5.1.26100.4652",
+    "source_payload_read":  false,
+    "source_freeze_executed":  false,
+    "native_go_git_started":  false,
+    "full_acceptance_qualified":  false,
+    "old_held_scope_access":  false
+}

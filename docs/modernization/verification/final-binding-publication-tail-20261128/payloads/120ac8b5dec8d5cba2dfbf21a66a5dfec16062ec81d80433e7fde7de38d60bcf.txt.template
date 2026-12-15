@@ -1,0 +1,163 @@
+{
+  "schema": "publication-original-root-data-audit-v1",
+  "status": "PASS",
+  "physical_complete": true,
+  "scope": "cache-acceptance-stage-20261128-v53",
+  "config_sha256": "100c6301bc813cd89a1a052e8c4ede64aaf88aac6834163e0885e45294dc862c",
+  "receipt_sha256": "c4db379319c3a882df938a28d25208f09c97fa33a1bdac95b51baf13755a13a1",
+  "root_sha256": "bf5aed13a22999b932c49dec2ec457dbfa621f1bdda020edb728c1a0974627c3",
+  "outer_sha256": "bb48c89edef0da365b9eda95ce23f6f6a0fc39ef81942dfcbe524603391a263a",
+  "commands_verified": 10,
+  "captures_verified": 20,
+  "results": [
+    {
+      "name": "head.stdout.txt",
+      "argv": [
+        "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+        "rev-parse",
+        "HEAD"
+      ],
+      "seconds": 0.038955099997110665,
+      "exit_code": 0,
+      "stdout_sha256": "554637ed5d7c008c6308f3a0a17a2556e68c99d0ba8b30fcccaa22fd82a2c3d9",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_preview": "f78059f582ea0bef8f2b1cd2adc89c18ff0cac82\n"
+    },
+    {
+      "name": "checkpoint-clean-worktree.stdout.txt",
+      "argv": [
+        "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+        "diff",
+        "--quiet"
+      ],
+      "seconds": 0.04395429999567568,
+      "exit_code": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_preview": ""
+    },
+    {
+      "name": "checkpoint-clean-index.stdout.txt",
+      "argv": [
+        "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+        "diff",
+        "--cached",
+        "--quiet"
+      ],
+      "seconds": 0.03630639996845275,
+      "exit_code": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_preview": ""
+    },
+    {
+      "name": "apply-exact-checkpoint422.stdout.txt",
+      "argv": [
+        "@@RECOVERY_FINAL_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe",
+        "-I",
+        "-S",
+        "-B",
+        "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\checkpoint422-apply-candidate-v1\\apply_checkpoint.py",
+        "--config",
+        "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\checkpoint422-apply-candidate-v1\\config.json",
+        "--config-sha256",
+        "71e175007383a4f2fcb6a7eb24aab9caabd25f6f46a117e63633c73d2800379f"
+      ],
+      "seconds": 6.260588199947961,
+      "exit_code": 0,
+      "stdout_sha256": "deb84a1231f73c0ec074d938bd4b8be2b39c37b7b89bfed85dcfb98da7275d0f",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_preview": "{\"schema\": \"checkpoint422-data-apply-receipt-v1\", \"status\": \"DATA_APPLIED_AND_VERIFIED\", \"config_sha256\": \"71e175007383a4f2fcb6a7eb24aab9caabd25f6f46a117e63633c73d2800379f\", \"expected_head\": \"f78059f582ea0bef8f2b1cd2adc89c18ff0cac82\", \"head_verification\": \"External native Git precondition; this DATA script does not read Git\", \"changed_paths\": 422, \"new_files\": 421, \"report_before\": {\"bytes\": 277497, \"sha256\": \"ef92b9fd546a9670a396cb2c3f1478ccd032488f4fb3a20d5bca5c5cce93d621\"}, \"report_after\": {\"bytes\": 280258, \"sha256\": \"d1a6685c5621de5f776a0786dd373a7214ecf08cbe7b7166807e2ecedf36ea84\"}, \"protected_prefix\": {\"bytes\": 0, \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}, \"protected_suffix\": {\"bytes\": 253350, \"sha256\": \"9ac730a909babe9dcd4fedebaeb0417231a62de79912db7acc85c0d64d8a6ace\"}, \"paths\": {\"bytes\": 61339, \"sha256\": \"da54ef8451f0250da760819ad12f94ba270c44b1ee41789dee8ccdd68daaf3ca\"}, \"files\": {\"bytes\": 117983, \"sha256\": \"d089015c72bd9d7eb7f582e820abe6c1f8b8d5e7b14e909b0062ce2560b49c21\"}, \"git_or_native_launches\": 0, \"UNKNOWN_Source_cache_reads\": false, \"full_acceptance_granted\": false}\r\n"
+    },
+    {
+      "name": "checkpoint-owned-report-diff-check.stdout.txt",
+      "argv": [
+        "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+        "diff",
+        "--check",
+        "--",
+        ".plans/2026-11/open-pr-integration-20261117.md"
+      ],
+      "seconds": 0.04206849995534867,
+      "exit_code": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_preview": ""
+    },
+    {
+      "name": "stage-exact-checkpoint422.stdout.txt",
+      "argv": [
+        "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+        "-c",
+        "core.autocrlf=false",
+        "--literal-pathspecs",
+        "add",
+        "--pathspec-from-file=@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\checkpoint422-apply-v1-output\\paths.txt"
+      ],
+      "seconds": 1.2132474000100046,
+      "exit_code": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_preview": ""
+    },
+    {
+      "name": "checkpoint422-staged-paths.stdout.txt",
+      "argv": [
+        "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+        "-c",
+        "core.quotepath=false",
+        "diff",
+        "--cached",
+        "--name-status"
+      ],
+      "seconds": 0.10788489994592965,
+      "exit_code": 0,
+      "stdout_sha256": "d6f508548dbb1f63c2f991edd26a7a13854d4b1dc92ba9224550b4c4c545e329",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_preview": "M\t.plans/2026-11/open-pr-integration-20261117.md\nA\tdocs/modernization/verification/acceptance-checkpoint-20261128-v1/bounded22-root-data-v2.json\nA\tdocs/modernization/verification/acceptance-checkpoint-20261128-v1/final-preparation-root-data-v1.json\nA\tdocs/modernization/verification/acceptance-checkpoint-20261128-v1/receiving-summary.json\nA\tdocs/modernization/verification/closed-native-stages32-46-20261128/.gitattributes\nA\tdocs/modernization/verification/closed-native-stages32-46-20261128/README.md\nA\tdocs/modernization/verification/closed-native-stages32-46-20261128/artifact-manifest.json\nA\tdocs/modernization/verification/closed-native-stages32-46-20261128/author-data-checks.json\nA\tdocs/modernization/verification/closed-native-stages32-46-20261128/editorial-correction.json\nA\tdocs/modernization/verification/closed-native-stages32-46-20261128/event-index.json\nA\tdocs/modernization/verification/closed-native-stages32-46-20261128/materialize_capsule.py\nA\tdocs/modernization/verification/closed-native-stages32-46-20261128/payloads/02814de4f30c01babd20434857e5b1b4d872f32becd6a715158985cd0d75a036.txt\nA\tdocs/modernization/verification/closed-native-stages32-46-20261128/payloads/0304b762789b7ad604966627e36ae3e11e8367db3006dc47c5856e26b5cd6f7d.txt.template\nA\tdocs/modernization/verification/closed-native-stages32-46-20261128/payloads/038f27c97bd83b7ff15cf262550248e9b3fbb7fe2b1d901ea78de4518a66a74a.txt\nA\tdocs/modernization/verification/closed-native-stages32-46-20261128/payloads/03b44dec58ae4ddbe31cddaf664cde30f3da6787d9b90f68632ceb4634ce024e.txt.template\nA\tdocs/modernization/verification/closed-native-stages32-46-20261128/payloads/05f2914e49665c38e2780d8a84c0bdbbf28b798ac2653312b26dba26362127ed.txt.template\nA\tdocs/modernization/verification/closed-native-stages32-46-20261128/payloads/06380e1515738f4d6bfd0975cdafc4e077aada8bf62287fb534978fe3cd04ff3.txt\nA\tdocs/modernization/verification/closed-native-stages32-46-20261128/payloads/08fc76adbc9e2cad9b89bd3f8294ec50e4ba1d147a96261be96f81a0130d4142.txt\nA\tdocs/modernization/verification/closed-native-stages32-46-20261128/payloads/098013389f37bf22707688f74148fb3b952c4de00ca2601a0a0569d418ff052c.txt.template\nA\tdocs/modernization/verification/closed-native-stages32-46-20261128/payloads/0ae09528ab0c20f851af82e35d29e21f847d678e25b75ccf8c3f07dc12bb83a3.txt\nA\tdocs/modernization/verification/closed-native-stages32-46-20261128/payloads/0c1fb8d7cd5ebf74422aa9e9aaddc1a46c2ad32182022e6fe06d524b04545519.txt.template\nA\tdocs/modernization/ver"
+    },
+    {
+      "name": "checkpoint422-staged-index.stdout.txt",
+      "argv": [
+        "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+        "ls-files",
+        "--stage"
+      ],
+      "seconds": 0.044411699986085296,
+      "exit_code": 0,
+      "stdout_sha256": "5fa19e04e7cee83d97564151e33b1c715e1e16a95f68386923d17daecce4b7d2",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_preview": "100644 8ed260ad5036af6cdea455fb042580fdf7555e7a 0\t.github/workflows/npm-publish.yml\n100644 fb1584ca2e05e964341ea8cb03ae691d3f3b493b 0\t.gitignore\n100644 2a0fdd63f6e166168e2706b6c04842f5ab5a92bc 0\t.plans/2026-11/.gitattributes\n100644 e37b24d9804de327b0ed64b6ca7b0dccc0bda9d9 0\t.plans/2026-11/archguard-source-binding-20261122.json\n100644 adc45eef6647d912ee20ba7c01b2dd9d80ae7d16 0\t.plans/2026-11/audit-followup-review-20261125.json\n100644 41486fb6e0b9ee0b5a4c679f09e446007072ffca 0\t.plans/2026-11/audit-implementation-status-20261125.json\n100644 48fcd97d40a85b71a5828455b825b6e3d6409ab5 0\t.plans/2026-11/audit-implementation-status-20261125.md\n100644 5f0789b9e2bd519139e9ddd2106b82c0ebbc030b 0\t.plans/2026-11/audit-publication-readback-20261125.json\n100644 a953189831357f2312413026e68efaa6f62fdf52 0\t.plans/2026-11/audit-remediation-20261125.md\n100644 05ed734c9844a67855ddaacf89223a53180a4cb9 0\t.plans/2026-11/cmake-terminal-closeout-20261122.json\n100644 9ac2ddc4dfd3ea6c54e67f89bae9b0f45d5a5a02 0\t.plans/2026-11/continuation-closeout-20261122.json\n100644 d46294b4a2644f09e1d5b0cb90c23b37200856f7 0\t.plans/2026-11/continuation-closeout-evidence-20261122.tar.xz\n100644 7184d58ba300faeff1a443486af73c78fe9b1cc0 0\t.plans/2026-11/continuation-final-readback-20261122.json\n100644 d605fe7430f0f808a9cf7d0a1d5ea6bff3f883a1 0\t.plans/2026-11/continuation-scope-audit-20261122.md\n100644 e731017bfd866100ca076b97d9d7ee86ae816f12 0\t.plans/2026-11/gate-fixtures-failure-control-20261125.patch\n100644 f2d121af7d06f8a45ed8073d465243828f57f8ee 0\t.plans/2026-11/integration-audit-20261125/.gitattributes\n100644 57954ee6e7e834a97e7990dc7b7caf94cbfa9978 0\t.plans/2026-11/integration-audit-20261125/ARTIFACTS.json\n100644 02d1642089c0bfe8a45e910b2af425e699809815 0\t.plans/2026-11/integration-audit-20261125/README.md\n100644 71a40a48291eb5b1aaa67929a0ae4e10d5013441 0\t.plans/2026-11/integration-audit-20261125/composition.json\n100644 cd2cab569a63617713ecbd0f369490dd60365ae4 0\t.plans/2026-11/integration-audit-20261125/native-evidence.json\n100644 75e2ce0e2a2100815a3ca16e4f0c28a2e909c869 0\t.plans/2026-11/integration-audit-20261125/native-evidence.md\n100644 7faedc88182d816cc9b7fb633b47cef4d1df5df8 0\t.plans/2026-11/integration-audit-20261125/negative-controls/api-port-helper-admission-negative.patch\n100644 fcf9a1b3c037c87887209e357ee7a92743730082 0\t.plans/2026-11/integration-audit-20261125/owner-inputs.json\n100644 d813a687edb4fd6611205cf8ed49cd52bcee7159 0\t.plans/2026-11/integration-audit-20261125/patches/api-port-hel"
+    },
+    {
+      "name": "checkpoint422-staged-tree.stdout.txt",
+      "argv": [
+        "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+        "write-tree"
+      ],
+      "seconds": 0.05596360005438328,
+      "exit_code": 0,
+      "stdout_sha256": "919ba5462756cbcadfd5c9aaca06fac9e6fafe46d1e732a3824c5bb6bcec8b26",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_preview": "17753ea0fcc9ae5c438a5633cad24668f9a6f73b\n"
+    },
+    {
+      "name": "checkpoint422-staged-status.stdout.txt",
+      "argv": [
+        "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+        "-c",
+        "core.quotepath=false",
+        "status",
+        "--porcelain=v1",
+        "--untracked-files=all"
+      ],
+      "seconds": 0.049872100003995,
+      "exit_code": 0,
+      "stdout_sha256": "6f35698f187cd8e42381834919a8cedc1b1ffa4c8ff8a4b6363a3332cc3edd79",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_preview": "M  .plans/2026-11/open-pr-integration-20261117.md\nA  docs/modernization/verification/acceptance-checkpoint-20261128-v1/bounded22-root-data-v2.json\nA  docs/modernization/verification/acceptance-checkpoint-20261128-v1/final-preparation-root-data-v1.json\nA  docs/modernization/verification/acceptance-checkpoint-20261128-v1/receiving-summary.json\nA  docs/modernization/verification/closed-native-stages32-46-20261128/.gitattributes\nA  docs/modernization/verification/closed-native-stages32-46-20261128/README.md\nA  docs/modernization/verification/closed-native-stages32-46-20261128/artifact-manifest.json\nA  docs/modernization/verification/closed-native-stages32-46-20261128/author-data-checks.json\nA  docs/modernization/verification/closed-native-stages32-46-20261128/editorial-correction.json\nA  docs/modernization/verification/closed-native-stages32-46-20261128/event-index.json\nA  docs/modernization/verification/closed-native-stages32-46-20261128/materialize_capsule.py\nA  docs/modernization/verification/closed-native-stages32-46-20261128/payloads/02814de4f30c01babd20434857e5b1b4d872f32becd6a715158985cd0d75a036.txt\nA  docs/modernization/verification/closed-native-stages32-46-20261128/payloads/0304b762789b7ad604966627e36ae3e11e8367db3006dc47c5856e26b5cd6f7d.txt.template\nA  docs/modernization/verification/closed-native-stages32-46-20261128/payloads/038f27c97bd83b7ff15cf262550248e9b3fbb7fe2b1d901ea78de4518a66a74a.txt\nA  docs/modernization/verification/closed-native-stages32-46-20261128/payloads/03b44dec58ae4ddbe31cddaf664cde30f3da6787d9b90f68632ceb4634ce024e.txt.template\nA  docs/modernization/verification/closed-native-stages32-46-20261128/payloads/05f2914e49665c38e2780d8a84c0bdbbf28b798ac2653312b26dba26362127ed.txt.template\nA  docs/modernization/verification/closed-native-stages32-46-20261128/payloads/06380e1515738f4d6bfd0975cdafc4e077aada8bf62287fb534978fe3cd04ff3.txt\nA  docs/modernization/verification/closed-native-stages32-46-20261128/payloads/08fc76adbc9e2cad9b89bd3f8294ec50e4ba1d147a96261be96f81a0130d4142.txt\nA  docs/modernization/verification/closed-native-stages32-46-20261128/payloads/098013389f37bf22707688f74148fb3b952c4de00ca2601a0a0569d418ff052c.txt.template\nA  docs/modernization/verification/closed-native-stages32-46-20261128/payloads/0ae09528ab0c20f851af82e35d29e21f847d678e25b75ccf8c3f07dc12bb83a3.txt\nA  docs/modernization/verification/closed-native-stages32-46-20261128/payloads/0c1fb8d7cd5ebf74422aa9e9aaddc1a46c2ad32182022e6fe06d524b04545519.txt.template\nA  "
+    }
+  ],
+  "tests_executed": false,
+  "reviewed_utc": "2026-11-28T21:41:31.9464950Z"
+}

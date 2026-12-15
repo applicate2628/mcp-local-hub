@@ -1,0 +1,94 @@
+{
+  "schema": "acceptance-resource-control-snapshot-v2",
+  "observed_utc": "2026-11-28T23:13:42.5568322Z",
+  "kind": "POINT_IN_TIME_CONTROL_ONLY",
+  "latest_source": {
+    "commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+    "tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+    "files": 4891,
+    "new_worktree_freeze_sha256": "952a50597f461f66ae168bc079ba28f76bd042c69993e20cff08fe1f5580639d",
+    "new_worktree_tests": "NOT_RUN",
+    "disposition": "KEEP for proposed retry; tracked bytes already public"
+  },
+  "r9": {
+    "status": "FAIL",
+    "failure": "RuntimeError: an original receiver retained unknown custody",
+    "parent_state": "running",
+    "physical_complete": false,
+    "terminal_exit_received": false,
+    "cli_physical_complete": false,
+    "cli_capture_access": false,
+    "disposition": "KEEP original owner and all retained Source/cache/images/raw captures; no release or payload access granted"
+  },
+  "historical_retained": [
+    {
+      "scope": "r7/full59f",
+      "status": "UNKNOWN",
+      "observation": "Previously received control only; not refreshed by this snapshot",
+      "disposition": "KEEP"
+    },
+    {
+      "scope": "r8/full-final",
+      "status": "FAIL/UNKNOWN",
+      "observation": "Previously received control only; not refreshed by this snapshot",
+      "disposition": "KEEP"
+    },
+    {
+      "scope": "original full-v8",
+      "status": "UNKNOWN",
+      "observation": "Historical separate scope, not relabelled or inspected",
+      "disposition": "KEEP"
+    }
+  ],
+  "cleanup": {
+    "event": "checkpoint422 replay duplicates",
+    "files": 689,
+    "logical_bytes": 91486393,
+    "disposition": "MOVED to existing volatile trash",
+    "receipt_sha256": "c7a53c574df8a62dc69e10043feca638ffe80065ded8f2c32f64c95b63f78d3f",
+    "unique_receipts_kept": 2,
+    "trash_emptied": false,
+    "permanent_deletion": false,
+    "original_tool_exit": "NOT_RECEIVED; final durable receipt and independent postchecks used"
+  },
+  "volumes": [
+    {
+      "drive_letter": "D",
+      "filesystem": "NTFS",
+      "label": "White Mirror",
+      "free_bytes": 81230360576,
+      "total_bytes": 1000068870144
+    },
+    {
+      "drive_letter": "R",
+      "filesystem": "NTFS",
+      "label": "RamDisk",
+      "free_bytes": 102547124224,
+      "total_bytes": 154617769984
+    }
+  ],
+  "ram_proposal": {
+    "status": "NOT_APPROVED_NOT_EXECUTED",
+    "existing_drive": "R",
+    "run_subtree_name": "r10",
+    "temp_subtree_name": "o10",
+    "new_persistent_environment": false,
+    "proposal_manifest_sha256": "3ad3741465b4a013b491531ea3fdb5518ea7b89f18e5bc777572020d9a1de09d",
+    "requires_change": "Two existing D-only auxiliary receiver subtree guards",
+    "root_directories_probed_or_created": false
+  },
+  "qualification": {
+    "full_acceptance": false,
+    "cache_handoff_from_r9": false,
+    "historical_expected_refusal": "UNIDENTIFIED_NOT_RUN",
+    "reconstructed_sha_refusal": "SEPARATE_CANDIDATE_NOT_RUN"
+  },
+  "actions": {
+    "source_payload_read": false,
+    "cache_or_image_read": false,
+    "raw_capture_read": false,
+    "pid_probe": false,
+    "cleanup_or_owner_release": false,
+    "native_go_git": false
+  }
+}

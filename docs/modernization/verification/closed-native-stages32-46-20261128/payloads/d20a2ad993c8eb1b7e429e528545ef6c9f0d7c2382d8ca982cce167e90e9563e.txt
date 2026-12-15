@@ -1,0 +1,7 @@
+ M internal/api/attach_client_apply.go
+ M internal/api/attach_client_plan_windows_test.go
+ M internal/api/default_client_scope_test.go
+ M internal/api/install_hub_reconcile_test.go
+ M internal/api/install_parsed_manifest_lane_b_test.go
+ M internal/api/install_parsed_manifest_test.go
+ M internal/api/install_test.go

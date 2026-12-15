@@ -1,0 +1,1979 @@
+{
+  "commands": [
+    {
+      "argv": [
+        "@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\cmd\\git.exe",
+        "rev-parse",
+        "HEAD"
+      ],
+      "cwd": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\pub666-cli-fixtures-20261128",
+      "stdout": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v43\\head.stdout.txt",
+      "stderr": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v43\\head.stderr.txt",
+      "captures_measured": true,
+      "command_success": true,
+      "io": {
+        "stdout": {
+          "acquired": true,
+          "worker_started": true,
+          "worker_complete": true,
+          "eof": true,
+          "pipe_close_returned": true,
+          "capture_close_returned": true,
+          "error": null,
+          "bytes_seen": 41,
+          "bytes_stored": 41,
+          "limit_bytes": null,
+          "limit_exceeded": false,
+          "worker_complete_monotonic": 606004.0472807
+        },
+        "stderr": {
+          "acquired": true,
+          "worker_started": true,
+          "worker_complete": true,
+          "eof": true,
+          "pipe_close_returned": true,
+          "capture_close_returned": true,
+          "error": null,
+          "bytes_seen": 0,
+          "bytes_stored": 0,
+          "limit_bytes": null,
+          "limit_exceeded": false,
+          "worker_complete_monotonic": 606004.0472502
+        }
+      },
+      "work_seconds": 30,
+      "cleanup_seconds": 10,
+      "native_owner": {
+        "path": "@@RECOVERY_CLOSED_TAIL_ORCHESTRARIUM_INSTALLATION_ROOT_DOUBLE_BACKSLASHES@@\\releases\\dad4875f\\app\\scripts\\process_supervision\\windows_job.py",
+        "sha256": "e3986f6fae259dccc07653bd1c48e1a1796019550a978f67dbc953dc9583b788"
+      },
+      "console": {
+        "attached": true,
+        "visible": false
+      },
+      "stdin_mode": "null",
+      "before_resume_entered": true,
+      "before_resume_returned": true,
+      "before_resume_deadline_exceeded": false,
+      "phases_elapsed_seconds": {
+        "initial_save_started": 2.829998265951872e-05,
+        "initial_save_finished": 0.0020385999232530594,
+        "launch_entered": 0.0020398999331519008,
+        "before_resume_entered": 0.00685819995123893,
+        "before_resume_returned": 0.006859999964945018,
+        "launch_returned": 0.00687599997036159,
+        "launch_exception": null,
+        "external_settle_end": 0.036369599984027445
+      },
+      "quiescence_state": "complete",
+      "original_pid": 53864,
+      "timed_out": false,
+      "work_deadline_exceeded": false,
+      "work_elapsed_seconds": 0.03624709998257458,
+      "cleanup_interval_seconds": 10.0,
+      "native": {
+        "direct_exit_code": 0,
+        "direct_reaped": true,
+        "active_zero": true,
+        "job_terminated": false,
+        "handles_closed": true,
+        "issues": []
+      },
+      "exit_code": 0,
+      "worker_join_observations": [
+        {
+          "name": "head-stdout",
+          "ident": 456400,
+          "native_id": 456400,
+          "alive_before": false,
+          "alive_after": false,
+          "stream_before": {
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true
+          },
+          "join_attempted": true,
+          "join_attempt_count": 1,
+          "join_error_count": 0,
+          "join_timeout_seconds": 0,
+          "joined": true,
+          "entered_seconds": 0.036406600032933056,
+          "remaining_seconds": 9.999840499949642,
+          "last_entered_seconds": 0.036406600032933056,
+          "last_remaining_seconds": 9.999840499949642,
+          "returned_seconds": 0.036413899972103536,
+          "stream_after": {
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true
+          },
+          "worker_complete_seconds": 0.03582699992693961
+        },
+        {
+          "name": "head-stderr",
+          "ident": 498656,
+          "native_id": 498656,
+          "alive_before": false,
+          "alive_after": false,
+          "stream_before": {
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true
+          },
+          "join_attempted": true,
+          "join_attempt_count": 1,
+          "join_error_count": 0,
+          "join_timeout_seconds": 0,
+          "joined": true,
+          "entered_seconds": 0.03641790000256151,
+          "remaining_seconds": 9.999829199980013,
+          "last_entered_seconds": 0.03641790000256151,
+          "last_remaining_seconds": 9.999829199980013,
+          "returned_seconds": 0.03642190003301948,
+          "stream_after": {
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true
+          },
+          "worker_complete_seconds": 0.0357964999275282
+        }
+      ],
+      "seconds": 0.036434800014831126,
+      "cleanup_deadline_exceeded": false,
+      "original_owner_retained": true,
+      "original_readers_retained": true,
+      "original_readers_joined": true,
+      "original_input_writers_retained": true,
+      "original_input_writer_joined": false,
+      "completion_receiving": {
+        "schema": "ordinary-original-native-io-completion-v1",
+        "native": {
+          "direct_exit_code": 0,
+          "direct_reaped": true,
+          "active_zero": true,
+          "job_terminated": false,
+          "handles_closed": true,
+          "issues": []
+        },
+        "io": {
+          "stdout": {
+            "acquired": true,
+            "worker_started": true,
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true,
+            "error": null,
+            "bytes_seen": 41,
+            "bytes_stored": 41,
+            "limit_bytes": null,
+            "limit_exceeded": false,
+            "worker_complete_monotonic": 606004.0472807
+          },
+          "stderr": {
+            "acquired": true,
+            "worker_started": true,
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true,
+            "error": null,
+            "bytes_seen": 0,
+            "bytes_stored": 0,
+            "limit_bytes": null,
+            "limit_exceeded": false,
+            "worker_complete_monotonic": 606004.0472502
+          }
+        },
+        "stdin_mode": "null",
+        "stdin": {},
+        "original_owner_retained": true,
+        "original_readers_joined": true,
+        "original_input_writer_joined": false,
+        "lifecycle_state": "CLOSED"
+      },
+      "stdout_sha256": "4b2c9a6d6a462a6044251304ef416383525375018df7147604d10bd6622da8fb",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "@@RECOVERY_CLOSED_TAIL_WINDOWS_SYSTEM_ROOT_DOUBLE_BACKSLASHES@@\\System32\\cmd.exe",
+        "/d",
+        "/s",
+        "/c",
+        "@@RECOVERY_CLOSED_TAIL_GO_DISTRIBUTION_ROOT_DOUBLE_BACKSLASHES@@\\ucrt64\\lib\\go\\bin\\go.exe tool trace -pprof=syscall @@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\attach.trace > @@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\profiles-v1\\syscall.pprof"
+      ],
+      "cwd": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\pub666-cli-fixtures-20261128",
+      "stdout": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v43\\derive-syscall-profile.stdout.txt",
+      "stderr": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v43\\derive-syscall-profile.stderr.txt",
+      "captures_measured": true,
+      "command_success": true,
+      "io": {
+        "stdout": {
+          "acquired": true,
+          "worker_started": true,
+          "worker_complete": true,
+          "eof": true,
+          "pipe_close_returned": true,
+          "capture_close_returned": true,
+          "error": null,
+          "bytes_seen": 0,
+          "bytes_stored": 0,
+          "limit_bytes": null,
+          "limit_exceeded": false,
+          "worker_complete_monotonic": 606031.4782992
+        },
+        "stderr": {
+          "acquired": true,
+          "worker_started": true,
+          "worker_complete": true,
+          "eof": true,
+          "pipe_close_returned": true,
+          "capture_close_returned": true,
+          "error": null,
+          "bytes_seen": 0,
+          "bytes_stored": 0,
+          "limit_bytes": null,
+          "limit_exceeded": false,
+          "worker_complete_monotonic": 606031.478775
+        }
+      },
+      "work_seconds": 90,
+      "cleanup_seconds": 10,
+      "native_owner": {
+        "path": "@@RECOVERY_CLOSED_TAIL_ORCHESTRARIUM_INSTALLATION_ROOT_DOUBLE_BACKSLASHES@@\\releases\\dad4875f\\app\\scripts\\process_supervision\\windows_job.py",
+        "sha256": "e3986f6fae259dccc07653bd1c48e1a1796019550a978f67dbc953dc9583b788"
+      },
+      "console": {
+        "attached": true,
+        "visible": false
+      },
+      "stdin_mode": "null",
+      "before_resume_entered": true,
+      "before_resume_returned": true,
+      "before_resume_deadline_exceeded": false,
+      "phases_elapsed_seconds": {
+        "initial_save_started": 2.729997504502535e-05,
+        "initial_save_finished": 0.00039060006383806467,
+        "launch_entered": 0.00039219995960593224,
+        "before_resume_entered": 0.011504200054332614,
+        "before_resume_returned": 0.011506299953907728,
+        "launch_returned": 0.01152840000577271,
+        "launch_exception": null,
+        "external_settle_end": 27.36730629997328
+      },
+      "quiescence_state": "complete",
+      "original_pid": 141024,
+      "timed_out": false,
+      "work_deadline_exceeded": false,
+      "work_elapsed_seconds": 27.36698609997984,
+      "cleanup_interval_seconds": 10.0,
+      "native": {
+        "direct_exit_code": 0,
+        "direct_reaped": true,
+        "active_zero": true,
+        "job_terminated": false,
+        "handles_closed": true,
+        "issues": []
+      },
+      "exit_code": 0,
+      "worker_join_observations": [
+        {
+          "name": "derive-syscall-profile-stdout",
+          "ident": 249740,
+          "native_id": 249740,
+          "alive_before": false,
+          "alive_after": false,
+          "stream_before": {
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true
+          },
+          "join_attempted": true,
+          "join_attempt_count": 1,
+          "join_error_count": 0,
+          "join_timeout_seconds": 0,
+          "joined": true,
+          "entered_seconds": 27.367332800058648,
+          "remaining_seconds": 9.999653299921192,
+          "last_entered_seconds": 27.367332800058648,
+          "last_remaining_seconds": 9.999653299921192,
+          "returned_seconds": 27.367338299984112,
+          "stream_after": {
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true
+          },
+          "worker_complete_seconds": 27.366326399962418
+        },
+        {
+          "name": "derive-syscall-profile-stderr",
+          "ident": 427988,
+          "native_id": 427988,
+          "alive_before": false,
+          "alive_after": false,
+          "stream_before": {
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true
+          },
+          "join_attempted": true,
+          "join_attempt_count": 1,
+          "join_error_count": 0,
+          "join_timeout_seconds": 0,
+          "joined": true,
+          "entered_seconds": 27.367341300006956,
+          "remaining_seconds": 9.999644799972884,
+          "last_entered_seconds": 27.367341300006956,
+          "last_remaining_seconds": 9.999644799972884,
+          "returned_seconds": 27.36734220001381,
+          "stream_after": {
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true
+          },
+          "worker_complete_seconds": 27.36680219997652
+        }
+      ],
+      "seconds": 27.367353999987245,
+      "cleanup_deadline_exceeded": false,
+      "original_owner_retained": true,
+      "original_readers_retained": true,
+      "original_readers_joined": true,
+      "original_input_writers_retained": true,
+      "original_input_writer_joined": false,
+      "completion_receiving": {
+        "schema": "ordinary-original-native-io-completion-v1",
+        "native": {
+          "direct_exit_code": 0,
+          "direct_reaped": true,
+          "active_zero": true,
+          "job_terminated": false,
+          "handles_closed": true,
+          "issues": []
+        },
+        "io": {
+          "stdout": {
+            "acquired": true,
+            "worker_started": true,
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true,
+            "error": null,
+            "bytes_seen": 0,
+            "bytes_stored": 0,
+            "limit_bytes": null,
+            "limit_exceeded": false,
+            "worker_complete_monotonic": 606031.4782992
+          },
+          "stderr": {
+            "acquired": true,
+            "worker_started": true,
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true,
+            "error": null,
+            "bytes_seen": 0,
+            "bytes_stored": 0,
+            "limit_bytes": null,
+            "limit_exceeded": false,
+            "worker_complete_monotonic": 606031.478775
+          }
+        },
+        "stdin_mode": "null",
+        "stdin": {},
+        "original_owner_retained": true,
+        "original_readers_joined": true,
+        "original_input_writer_joined": false,
+        "lifecycle_state": "CLOSED"
+      },
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "@@RECOVERY_CLOSED_TAIL_GO_DISTRIBUTION_ROOT_DOUBLE_BACKSLASHES@@\\ucrt64\\lib\\go\\bin\\go.exe",
+        "tool",
+        "pprof",
+        "-top",
+        "-cum",
+        "-unit=ms",
+        "-nodecount=45",
+        "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\profiles-v1\\syscall.pprof"
+      ],
+      "cwd": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\pub666-cli-fixtures-20261128",
+      "stdout": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v43\\syscall-profile-top.stdout.txt",
+      "stderr": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v43\\syscall-profile-top.stderr.txt",
+      "captures_measured": true,
+      "command_success": true,
+      "io": {
+        "stdout": {
+          "acquired": true,
+          "worker_started": true,
+          "worker_complete": true,
+          "eof": true,
+          "pipe_close_returned": true,
+          "capture_close_returned": true,
+          "error": null,
+          "bytes_seen": 4040,
+          "bytes_stored": 4040,
+          "limit_bytes": null,
+          "limit_exceeded": false,
+          "worker_complete_monotonic": 606039.101021
+        },
+        "stderr": {
+          "acquired": true,
+          "worker_started": true,
+          "worker_complete": true,
+          "eof": true,
+          "pipe_close_returned": true,
+          "capture_close_returned": true,
+          "error": null,
+          "bytes_seen": 36,
+          "bytes_stored": 36,
+          "limit_bytes": null,
+          "limit_exceeded": false,
+          "worker_complete_monotonic": 606039.1010525
+        }
+      },
+      "work_seconds": 90,
+      "cleanup_seconds": 10,
+      "native_owner": {
+        "path": "@@RECOVERY_CLOSED_TAIL_ORCHESTRARIUM_INSTALLATION_ROOT_DOUBLE_BACKSLASHES@@\\releases\\dad4875f\\app\\scripts\\process_supervision\\windows_job.py",
+        "sha256": "e3986f6fae259dccc07653bd1c48e1a1796019550a978f67dbc953dc9583b788"
+      },
+      "console": {
+        "attached": true,
+        "visible": false
+      },
+      "stdin_mode": "null",
+      "before_resume_entered": true,
+      "before_resume_returned": true,
+      "before_resume_deadline_exceeded": false,
+      "phases_elapsed_seconds": {
+        "initial_save_started": 2.4699955247342587e-05,
+        "initial_save_finished": 0.0004133000038564205,
+        "launch_entered": 0.00041450001299381256,
+        "before_resume_entered": 0.004676599986851215,
+        "before_resume_returned": 0.004677899996750057,
+        "launch_returned": 0.004692499991506338,
+        "launch_exception": null,
+        "external_settle_end": 7.516352199949324
+      },
+      "quiescence_state": "complete",
+      "original_pid": 443768,
+      "timed_out": false,
+      "work_deadline_exceeded": false,
+      "work_elapsed_seconds": 7.516240800032392,
+      "cleanup_interval_seconds": 10.0,
+      "native": {
+        "direct_exit_code": 0,
+        "direct_reaped": true,
+        "active_zero": true,
+        "job_terminated": false,
+        "handles_closed": true,
+        "issues": []
+      },
+      "exit_code": 0,
+      "worker_join_observations": [
+        {
+          "name": "syscall-profile-top-stdout",
+          "ident": 31388,
+          "native_id": 31388,
+          "alive_before": false,
+          "alive_after": false,
+          "stream_before": {
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true
+          },
+          "join_attempted": true,
+          "join_attempt_count": 1,
+          "join_error_count": 0,
+          "join_timeout_seconds": 0,
+          "joined": true,
+          "entered_seconds": 7.516375900013372,
+          "remaining_seconds": 9.99986490001902,
+          "last_entered_seconds": 7.516375900013372,
+          "last_remaining_seconds": 9.99986490001902,
+          "returned_seconds": 7.516381399938837,
+          "stream_after": {
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true
+          },
+          "worker_complete_seconds": 7.512652099947445
+        },
+        {
+          "name": "syscall-profile-top-stderr",
+          "ident": 83812,
+          "native_id": 83812,
+          "alive_before": false,
+          "alive_after": false,
+          "stream_before": {
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true
+          },
+          "join_attempted": true,
+          "join_attempt_count": 1,
+          "join_error_count": 0,
+          "join_timeout_seconds": 0,
+          "joined": true,
+          "entered_seconds": 7.516384299960919,
+          "remaining_seconds": 9.999856500071473,
+          "last_entered_seconds": 7.516384299960919,
+          "last_remaining_seconds": 9.999856500071473,
+          "returned_seconds": 7.516385299968533,
+          "stream_after": {
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true
+          },
+          "worker_complete_seconds": 7.512683599954471
+        }
+      ],
+      "seconds": 7.51639540004544,
+      "cleanup_deadline_exceeded": false,
+      "original_owner_retained": true,
+      "original_readers_retained": true,
+      "original_readers_joined": true,
+      "original_input_writers_retained": true,
+      "original_input_writer_joined": false,
+      "completion_receiving": {
+        "schema": "ordinary-original-native-io-completion-v1",
+        "native": {
+          "direct_exit_code": 0,
+          "direct_reaped": true,
+          "active_zero": true,
+          "job_terminated": false,
+          "handles_closed": true,
+          "issues": []
+        },
+        "io": {
+          "stdout": {
+            "acquired": true,
+            "worker_started": true,
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true,
+            "error": null,
+            "bytes_seen": 4040,
+            "bytes_stored": 4040,
+            "limit_bytes": null,
+            "limit_exceeded": false,
+            "worker_complete_monotonic": 606039.101021
+          },
+          "stderr": {
+            "acquired": true,
+            "worker_started": true,
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true,
+            "error": null,
+            "bytes_seen": 36,
+            "bytes_stored": 36,
+            "limit_bytes": null,
+            "limit_exceeded": false,
+            "worker_complete_monotonic": 606039.1010525
+          }
+        },
+        "stdin_mode": "null",
+        "stdin": {},
+        "original_owner_retained": true,
+        "original_readers_joined": true,
+        "original_input_writer_joined": false,
+        "lifecycle_state": "CLOSED"
+      },
+      "stdout_sha256": "1d80ab4cb669186107725faeedbe4cd30b10db3624f6d1599f13a7866d297d01",
+      "stderr_sha256": "1e66a6966ae4b4fc149e8d2dbfb542c4a1f2603ee3782935d890e97131141742"
+    },
+    {
+      "argv": [
+        "@@RECOVERY_CLOSED_TAIL_WINDOWS_SYSTEM_ROOT_DOUBLE_BACKSLASHES@@\\System32\\cmd.exe",
+        "/d",
+        "/s",
+        "/c",
+        "@@RECOVERY_CLOSED_TAIL_GO_DISTRIBUTION_ROOT_DOUBLE_BACKSLASHES@@\\ucrt64\\lib\\go\\bin\\go.exe tool trace -pprof=sync @@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\attach.trace > @@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\profiles-v1\\sync.pprof"
+      ],
+      "cwd": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\pub666-cli-fixtures-20261128",
+      "stdout": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v43\\derive-sync-profile.stdout.txt",
+      "stderr": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v43\\derive-sync-profile.stderr.txt",
+      "captures_measured": true,
+      "command_success": true,
+      "io": {
+        "stdout": {
+          "acquired": true,
+          "worker_started": true,
+          "worker_complete": true,
+          "eof": true,
+          "pipe_close_returned": true,
+          "capture_close_returned": true,
+          "error": null,
+          "bytes_seen": 0,
+          "bytes_stored": 0,
+          "limit_bytes": null,
+          "limit_exceeded": false,
+          "worker_complete_monotonic": 606040.4048372
+        },
+        "stderr": {
+          "acquired": true,
+          "worker_started": true,
+          "worker_complete": true,
+          "eof": true,
+          "pipe_close_returned": true,
+          "capture_close_returned": true,
+          "error": null,
+          "bytes_seen": 0,
+          "bytes_stored": 0,
+          "limit_bytes": null,
+          "limit_exceeded": false,
+          "worker_complete_monotonic": 606040.404865
+        }
+      },
+      "work_seconds": 90,
+      "cleanup_seconds": 10,
+      "native_owner": {
+        "path": "@@RECOVERY_CLOSED_TAIL_ORCHESTRARIUM_INSTALLATION_ROOT_DOUBLE_BACKSLASHES@@\\releases\\dad4875f\\app\\scripts\\process_supervision\\windows_job.py",
+        "sha256": "e3986f6fae259dccc07653bd1c48e1a1796019550a978f67dbc953dc9583b788"
+      },
+      "console": {
+        "attached": true,
+        "visible": false
+      },
+      "stdin_mode": "null",
+      "before_resume_entered": true,
+      "before_resume_returned": true,
+      "before_resume_deadline_exceeded": false,
+      "phases_elapsed_seconds": {
+        "initial_save_started": 2.580008003860712e-05,
+        "initial_save_finished": 0.00044460000935941935,
+        "launch_entered": 0.00044570001773536205,
+        "before_resume_entered": 0.008079100050963461,
+        "before_resume_returned": 0.008080600062385201,
+        "launch_returned": 0.008095200057141483,
+        "launch_exception": null,
+        "external_settle_end": 1.1927007000194862
+      },
+      "quiescence_state": "complete",
+      "original_pid": 199732,
+      "timed_out": false,
+      "work_deadline_exceeded": false,
+      "work_elapsed_seconds": 1.1926662001060322,
+      "cleanup_interval_seconds": 10.0,
+      "native": {
+        "direct_exit_code": 0,
+        "direct_reaped": true,
+        "active_zero": true,
+        "job_terminated": false,
+        "handles_closed": true,
+        "issues": []
+      },
+      "exit_code": 0,
+      "worker_join_observations": [
+        {
+          "name": "derive-sync-profile-stdout",
+          "ident": 425920,
+          "native_id": 425920,
+          "alive_before": false,
+          "alive_after": false,
+          "stream_before": {
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true
+          },
+          "join_attempted": true,
+          "join_attempt_count": 1,
+          "join_error_count": 0,
+          "join_timeout_seconds": 0,
+          "joined": true,
+          "entered_seconds": 1.1927247000858188,
+          "remaining_seconds": 9.999941500020213,
+          "last_entered_seconds": 1.1927247000858188,
+          "last_remaining_seconds": 9.999941500020213,
+          "returned_seconds": 1.192730400012806,
+          "stream_after": {
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true
+          },
+          "worker_complete_seconds": 1.1923166000051424
+        },
+        {
+          "name": "derive-sync-profile-stderr",
+          "ident": 301320,
+          "native_id": 301320,
+          "alive_before": false,
+          "alive_after": false,
+          "stream_before": {
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true
+          },
+          "join_attempted": true,
+          "join_attempt_count": 1,
+          "join_error_count": 0,
+          "join_timeout_seconds": 0,
+          "joined": true,
+          "entered_seconds": 1.192733500036411,
+          "remaining_seconds": 9.999932700069621,
+          "last_entered_seconds": 1.192733500036411,
+          "last_remaining_seconds": 9.999932700069621,
+          "returned_seconds": 1.1927345000440255,
+          "stream_after": {
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true
+          },
+          "worker_complete_seconds": 1.19234440010041
+        }
+      ],
+      "seconds": 1.1927442000014707,
+      "cleanup_deadline_exceeded": false,
+      "original_owner_retained": true,
+      "original_readers_retained": true,
+      "original_readers_joined": true,
+      "original_input_writers_retained": true,
+      "original_input_writer_joined": false,
+      "completion_receiving": {
+        "schema": "ordinary-original-native-io-completion-v1",
+        "native": {
+          "direct_exit_code": 0,
+          "direct_reaped": true,
+          "active_zero": true,
+          "job_terminated": false,
+          "handles_closed": true,
+          "issues": []
+        },
+        "io": {
+          "stdout": {
+            "acquired": true,
+            "worker_started": true,
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true,
+            "error": null,
+            "bytes_seen": 0,
+            "bytes_stored": 0,
+            "limit_bytes": null,
+            "limit_exceeded": false,
+            "worker_complete_monotonic": 606040.4048372
+          },
+          "stderr": {
+            "acquired": true,
+            "worker_started": true,
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true,
+            "error": null,
+            "bytes_seen": 0,
+            "bytes_stored": 0,
+            "limit_bytes": null,
+            "limit_exceeded": false,
+            "worker_complete_monotonic": 606040.404865
+          }
+        },
+        "stdin_mode": "null",
+        "stdin": {},
+        "original_owner_retained": true,
+        "original_readers_joined": true,
+        "original_input_writer_joined": false,
+        "lifecycle_state": "CLOSED"
+      },
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "@@RECOVERY_CLOSED_TAIL_GO_DISTRIBUTION_ROOT_DOUBLE_BACKSLASHES@@\\ucrt64\\lib\\go\\bin\\go.exe",
+        "tool",
+        "pprof",
+        "-top",
+        "-cum",
+        "-unit=ms",
+        "-nodecount=45",
+        "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\profiles-v1\\sync.pprof"
+      ],
+      "cwd": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\pub666-cli-fixtures-20261128",
+      "stdout": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v43\\sync-profile-top.stdout.txt",
+      "stderr": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v43\\sync-profile-top.stderr.txt",
+      "captures_measured": true,
+      "command_success": true,
+      "io": {
+        "stdout": {
+          "acquired": true,
+          "worker_started": true,
+          "worker_complete": true,
+          "eof": true,
+          "pipe_close_returned": true,
+          "capture_close_returned": true,
+          "error": null,
+          "bytes_seen": 2102,
+          "bytes_stored": 2102,
+          "limit_bytes": null,
+          "limit_exceeded": false,
+          "worker_complete_monotonic": 606043.42453
+        },
+        "stderr": {
+          "acquired": true,
+          "worker_started": true,
+          "worker_complete": true,
+          "eof": true,
+          "pipe_close_returned": true,
+          "capture_close_returned": true,
+          "error": null,
+          "bytes_seen": 36,
+          "bytes_stored": 36,
+          "limit_bytes": null,
+          "limit_exceeded": false,
+          "worker_complete_monotonic": 606043.3232141
+        }
+      },
+      "work_seconds": 90,
+      "cleanup_seconds": 10,
+      "native_owner": {
+        "path": "@@RECOVERY_CLOSED_TAIL_ORCHESTRARIUM_INSTALLATION_ROOT_DOUBLE_BACKSLASHES@@\\releases\\dad4875f\\app\\scripts\\process_supervision\\windows_job.py",
+        "sha256": "e3986f6fae259dccc07653bd1c48e1a1796019550a978f67dbc953dc9583b788"
+      },
+      "console": {
+        "attached": true,
+        "visible": false
+      },
+      "stdin_mode": "null",
+      "before_resume_entered": true,
+      "before_resume_returned": true,
+      "before_resume_deadline_exceeded": false,
+      "phases_elapsed_seconds": {
+        "initial_save_started": 2.6399968191981316e-05,
+        "initial_save_finished": 0.00046500004827976227,
+        "launch_entered": 0.000466100056655705,
+        "before_resume_entered": 0.004518800065852702,
+        "before_resume_returned": 0.004519800073467195,
+        "launch_returned": 0.004533700062893331,
+        "launch_exception": null,
+        "external_settle_end": 2.916577000054531
+      },
+      "quiescence_state": "complete",
+      "original_pid": 452568,
+      "timed_out": false,
+      "work_deadline_exceeded": false,
+      "work_elapsed_seconds": 2.916407800046727,
+      "cleanup_interval_seconds": 10.0,
+      "native": {
+        "direct_exit_code": 0,
+        "direct_reaped": true,
+        "active_zero": true,
+        "job_terminated": false,
+        "handles_closed": true,
+        "issues": []
+      },
+      "exit_code": 0,
+      "worker_join_observations": [
+        {
+          "name": "sync-profile-top-stdout",
+          "ident": 98420,
+          "native_id": 98420,
+          "alive_before": false,
+          "alive_after": false,
+          "stream_before": {
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true
+          },
+          "join_attempted": true,
+          "join_attempt_count": 1,
+          "join_error_count": 0,
+          "join_timeout_seconds": 0,
+          "joined": true,
+          "entered_seconds": 2.916605000034906,
+          "remaining_seconds": 9.999802800011821,
+          "last_entered_seconds": 2.916605000034906,
+          "last_remaining_seconds": 9.999802800011821,
+          "returned_seconds": 2.916611999971792,
+          "stream_after": {
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true
+          },
+          "worker_complete_seconds": 2.91277589998208
+        },
+        {
+          "name": "sync-profile-top-stderr",
+          "ident": 126372,
+          "native_id": 126372,
+          "alive_before": false,
+          "alive_after": false,
+          "stream_before": {
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true
+          },
+          "join_attempted": true,
+          "join_attempt_count": 1,
+          "join_error_count": 0,
+          "join_timeout_seconds": 0,
+          "joined": true,
+          "entered_seconds": 2.9166155999992043,
+          "remaining_seconds": 9.999792200047523,
+          "last_entered_seconds": 2.9166155999992043,
+          "last_remaining_seconds": 9.999792200047523,
+          "returned_seconds": 2.9166168000083417,
+          "stream_after": {
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true
+          },
+          "worker_complete_seconds": 2.811459999997169
+        }
+      ],
+      "seconds": 2.91662669996731,
+      "cleanup_deadline_exceeded": false,
+      "original_owner_retained": true,
+      "original_readers_retained": true,
+      "original_readers_joined": true,
+      "original_input_writers_retained": true,
+      "original_input_writer_joined": false,
+      "completion_receiving": {
+        "schema": "ordinary-original-native-io-completion-v1",
+        "native": {
+          "direct_exit_code": 0,
+          "direct_reaped": true,
+          "active_zero": true,
+          "job_terminated": false,
+          "handles_closed": true,
+          "issues": []
+        },
+        "io": {
+          "stdout": {
+            "acquired": true,
+            "worker_started": true,
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true,
+            "error": null,
+            "bytes_seen": 2102,
+            "bytes_stored": 2102,
+            "limit_bytes": null,
+            "limit_exceeded": false,
+            "worker_complete_monotonic": 606043.42453
+          },
+          "stderr": {
+            "acquired": true,
+            "worker_started": true,
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true,
+            "error": null,
+            "bytes_seen": 36,
+            "bytes_stored": 36,
+            "limit_bytes": null,
+            "limit_exceeded": false,
+            "worker_complete_monotonic": 606043.3232141
+          }
+        },
+        "stdin_mode": "null",
+        "stdin": {},
+        "original_owner_retained": true,
+        "original_readers_joined": true,
+        "original_input_writer_joined": false,
+        "lifecycle_state": "CLOSED"
+      },
+      "stdout_sha256": "99ff6400fd305a0f0790e2339f66b84bb74db3228b745b6bb4c98499caec310a",
+      "stderr_sha256": "1e66a6966ae4b4fc149e8d2dbfb542c4a1f2603ee3782935d890e97131141742"
+    },
+    {
+      "argv": [
+        "@@RECOVERY_CLOSED_TAIL_WINDOWS_SYSTEM_ROOT_DOUBLE_BACKSLASHES@@\\System32\\cmd.exe",
+        "/d",
+        "/s",
+        "/c",
+        "@@RECOVERY_CLOSED_TAIL_GO_DISTRIBUTION_ROOT_DOUBLE_BACKSLASHES@@\\ucrt64\\lib\\go\\bin\\go.exe tool trace -pprof=net @@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\attach.trace > @@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\profiles-v1\\net.pprof"
+      ],
+      "cwd": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\pub666-cli-fixtures-20261128",
+      "stdout": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v43\\derive-net-profile.stdout.txt",
+      "stderr": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v43\\derive-net-profile.stderr.txt",
+      "captures_measured": true,
+      "command_success": true,
+      "io": {
+        "stdout": {
+          "acquired": true,
+          "worker_started": true,
+          "worker_complete": true,
+          "eof": true,
+          "pipe_close_returned": true,
+          "capture_close_returned": true,
+          "error": null,
+          "bytes_seen": 0,
+          "bytes_stored": 0,
+          "limit_bytes": null,
+          "limit_exceeded": false,
+          "worker_complete_monotonic": 606044.5122863
+        },
+        "stderr": {
+          "acquired": true,
+          "worker_started": true,
+          "worker_complete": true,
+          "eof": true,
+          "pipe_close_returned": true,
+          "capture_close_returned": true,
+          "error": null,
+          "bytes_seen": 0,
+          "bytes_stored": 0,
+          "limit_bytes": null,
+          "limit_exceeded": false,
+          "worker_complete_monotonic": 606044.5123154
+        }
+      },
+      "work_seconds": 90,
+      "cleanup_seconds": 10,
+      "native_owner": {
+        "path": "@@RECOVERY_CLOSED_TAIL_ORCHESTRARIUM_INSTALLATION_ROOT_DOUBLE_BACKSLASHES@@\\releases\\dad4875f\\app\\scripts\\process_supervision\\windows_job.py",
+        "sha256": "e3986f6fae259dccc07653bd1c48e1a1796019550a978f67dbc953dc9583b788"
+      },
+      "console": {
+        "attached": true,
+        "visible": false
+      },
+      "stdin_mode": "null",
+      "before_resume_entered": true,
+      "before_resume_returned": true,
+      "before_resume_deadline_exceeded": false,
+      "phases_elapsed_seconds": {
+        "initial_save_started": 3.250001464039087e-05,
+        "initial_save_finished": 0.0006304000271484256,
+        "launch_entered": 0.0006316000362858176,
+        "before_resume_entered": 0.00744810001924634,
+        "before_resume_returned": 0.007449300028383732,
+        "launch_returned": 0.007463800022378564,
+        "launch_exception": null,
+        "external_settle_end": 0.9726299000903964
+      },
+      "quiescence_state": "complete",
+      "original_pid": 464400,
+      "timed_out": false,
+      "work_deadline_exceeded": false,
+      "work_elapsed_seconds": 0.972152000060305,
+      "cleanup_interval_seconds": 10.0,
+      "native": {
+        "direct_exit_code": 0,
+        "direct_reaped": true,
+        "active_zero": true,
+        "job_terminated": false,
+        "handles_closed": true,
+        "issues": []
+      },
+      "exit_code": 0,
+      "worker_join_observations": [
+        {
+          "name": "derive-net-profile-stdout",
+          "ident": 239820,
+          "native_id": 239820,
+          "alive_before": false,
+          "alive_after": false,
+          "stream_before": {
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true
+          },
+          "join_attempted": true,
+          "join_attempt_count": 1,
+          "join_error_count": 0,
+          "join_timeout_seconds": 0,
+          "joined": true,
+          "entered_seconds": 0.9726547000464052,
+          "remaining_seconds": 9.9994973000139,
+          "last_entered_seconds": 0.9726547000464052,
+          "last_remaining_seconds": 9.9994973000139,
+          "returned_seconds": 0.9726605000905693,
+          "stream_after": {
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true
+          },
+          "worker_complete_seconds": 0.9717467000009492
+        },
+        {
+          "name": "derive-net-profile-stderr",
+          "ident": 201432,
+          "native_id": 201432,
+          "alive_before": false,
+          "alive_after": false,
+          "stream_before": {
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true
+          },
+          "join_attempted": true,
+          "join_attempt_count": 1,
+          "join_error_count": 0,
+          "join_timeout_seconds": 0,
+          "joined": true,
+          "entered_seconds": 0.9726632999954745,
+          "remaining_seconds": 9.99948870006483,
+          "last_entered_seconds": 0.9726632999954745,
+          "last_remaining_seconds": 9.99948870006483,
+          "returned_seconds": 0.9726644000038505,
+          "stream_after": {
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true
+          },
+          "worker_complete_seconds": 0.9717757999897003
+        }
+      ],
+      "seconds": 0.9726737000746652,
+      "cleanup_deadline_exceeded": false,
+      "original_owner_retained": true,
+      "original_readers_retained": true,
+      "original_readers_joined": true,
+      "original_input_writers_retained": true,
+      "original_input_writer_joined": false,
+      "completion_receiving": {
+        "schema": "ordinary-original-native-io-completion-v1",
+        "native": {
+          "direct_exit_code": 0,
+          "direct_reaped": true,
+          "active_zero": true,
+          "job_terminated": false,
+          "handles_closed": true,
+          "issues": []
+        },
+        "io": {
+          "stdout": {
+            "acquired": true,
+            "worker_started": true,
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true,
+            "error": null,
+            "bytes_seen": 0,
+            "bytes_stored": 0,
+            "limit_bytes": null,
+            "limit_exceeded": false,
+            "worker_complete_monotonic": 606044.5122863
+          },
+          "stderr": {
+            "acquired": true,
+            "worker_started": true,
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true,
+            "error": null,
+            "bytes_seen": 0,
+            "bytes_stored": 0,
+            "limit_bytes": null,
+            "limit_exceeded": false,
+            "worker_complete_monotonic": 606044.5123154
+          }
+        },
+        "stdin_mode": "null",
+        "stdin": {},
+        "original_owner_retained": true,
+        "original_readers_joined": true,
+        "original_input_writer_joined": false,
+        "lifecycle_state": "CLOSED"
+      },
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "@@RECOVERY_CLOSED_TAIL_GO_DISTRIBUTION_ROOT_DOUBLE_BACKSLASHES@@\\ucrt64\\lib\\go\\bin\\go.exe",
+        "tool",
+        "pprof",
+        "-top",
+        "-cum",
+        "-unit=ms",
+        "-nodecount=45",
+        "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\profiles-v1\\net.pprof"
+      ],
+      "cwd": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\pub666-cli-fixtures-20261128",
+      "stdout": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v43\\net-profile-top.stdout.txt",
+      "stderr": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v43\\net-profile-top.stderr.txt",
+      "captures_measured": true,
+      "command_success": true,
+      "io": {
+        "stdout": {
+          "acquired": true,
+          "worker_started": true,
+          "worker_complete": true,
+          "eof": true,
+          "pipe_close_returned": true,
+          "capture_close_returned": true,
+          "error": null,
+          "bytes_seen": 1782,
+          "bytes_stored": 1782,
+          "limit_bytes": null,
+          "limit_exceeded": false,
+          "worker_complete_monotonic": 606045.3013918
+        },
+        "stderr": {
+          "acquired": true,
+          "worker_started": true,
+          "worker_complete": true,
+          "eof": true,
+          "pipe_close_returned": true,
+          "capture_close_returned": true,
+          "error": null,
+          "bytes_seen": 36,
+          "bytes_stored": 36,
+          "limit_bytes": null,
+          "limit_exceeded": false,
+          "worker_complete_monotonic": 606045.3013631
+        }
+      },
+      "work_seconds": 90,
+      "cleanup_seconds": 10,
+      "native_owner": {
+        "path": "@@RECOVERY_CLOSED_TAIL_ORCHESTRARIUM_INSTALLATION_ROOT_DOUBLE_BACKSLASHES@@\\releases\\dad4875f\\app\\scripts\\process_supervision\\windows_job.py",
+        "sha256": "e3986f6fae259dccc07653bd1c48e1a1796019550a978f67dbc953dc9583b788"
+      },
+      "console": {
+        "attached": true,
+        "visible": false
+      },
+      "stdin_mode": "null",
+      "before_resume_entered": true,
+      "before_resume_returned": true,
+      "before_resume_deadline_exceeded": false,
+      "phases_elapsed_seconds": {
+        "initial_save_started": 2.95999925583601e-05,
+        "initial_save_finished": 0.0006135000148788095,
+        "launch_entered": 0.0006146000232547522,
+        "before_resume_entered": 0.0047960999654605985,
+        "before_resume_returned": 0.0047972999745979905,
+        "launch_returned": 0.0048120999708771706,
+        "launch_exception": null,
+        "external_settle_end": 0.6776586000341922
+      },
+      "quiescence_state": "complete",
+      "original_pid": 17112,
+      "timed_out": false,
+      "work_deadline_exceeded": false,
+      "work_elapsed_seconds": 0.6773749999701977,
+      "cleanup_interval_seconds": 10.0,
+      "native": {
+        "direct_exit_code": 0,
+        "direct_reaped": true,
+        "active_zero": true,
+        "job_terminated": false,
+        "handles_closed": true,
+        "issues": []
+      },
+      "exit_code": 0,
+      "worker_join_observations": [
+        {
+          "name": "net-profile-top-stdout",
+          "ident": 397132,
+          "native_id": 397132,
+          "alive_before": false,
+          "alive_after": false,
+          "stream_before": {
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true
+          },
+          "join_attempted": true,
+          "join_attempt_count": 1,
+          "join_error_count": 0,
+          "join_timeout_seconds": 0,
+          "joined": true,
+          "entered_seconds": 0.6776825999841094,
+          "remaining_seconds": 9.999692399986088,
+          "last_entered_seconds": 0.6776825999841094,
+          "last_remaining_seconds": 9.999692399986088,
+          "returned_seconds": 0.6776884000282735,
+          "stream_after": {
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true
+          },
+          "worker_complete_seconds": 0.6737603000365198
+        },
+        {
+          "name": "net-profile-top-stderr",
+          "ident": 396556,
+          "native_id": 396556,
+          "alive_before": false,
+          "alive_after": false,
+          "stream_before": {
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true
+          },
+          "join_attempted": true,
+          "join_attempt_count": 1,
+          "join_error_count": 0,
+          "join_timeout_seconds": 0,
+          "joined": true,
+          "entered_seconds": 0.6777476000133902,
+          "remaining_seconds": 9.999627399956807,
+          "last_entered_seconds": 0.6777476000133902,
+          "last_remaining_seconds": 9.999627399956807,
+          "returned_seconds": 0.677748900023289,
+          "stream_after": {
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true
+          },
+          "worker_complete_seconds": 0.6737315999343991
+        }
+      ],
+      "seconds": 0.6777586999814957,
+      "cleanup_deadline_exceeded": false,
+      "original_owner_retained": true,
+      "original_readers_retained": true,
+      "original_readers_joined": true,
+      "original_input_writers_retained": true,
+      "original_input_writer_joined": false,
+      "completion_receiving": {
+        "schema": "ordinary-original-native-io-completion-v1",
+        "native": {
+          "direct_exit_code": 0,
+          "direct_reaped": true,
+          "active_zero": true,
+          "job_terminated": false,
+          "handles_closed": true,
+          "issues": []
+        },
+        "io": {
+          "stdout": {
+            "acquired": true,
+            "worker_started": true,
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true,
+            "error": null,
+            "bytes_seen": 1782,
+            "bytes_stored": 1782,
+            "limit_bytes": null,
+            "limit_exceeded": false,
+            "worker_complete_monotonic": 606045.3013918
+          },
+          "stderr": {
+            "acquired": true,
+            "worker_started": true,
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true,
+            "error": null,
+            "bytes_seen": 36,
+            "bytes_stored": 36,
+            "limit_bytes": null,
+            "limit_exceeded": false,
+            "worker_complete_monotonic": 606045.3013631
+          }
+        },
+        "stdin_mode": "null",
+        "stdin": {},
+        "original_owner_retained": true,
+        "original_readers_joined": true,
+        "original_input_writer_joined": false,
+        "lifecycle_state": "CLOSED"
+      },
+      "stdout_sha256": "ad7d7fc03217e3d5fa4fab7e30f6436a19c4fd9c2c20b22abd9a8e4fdd58080a",
+      "stderr_sha256": "1e66a6966ae4b4fc149e8d2dbfb542c4a1f2603ee3782935d890e97131141742"
+    },
+    {
+      "argv": [
+        "@@RECOVERY_CLOSED_TAIL_WINDOWS_SYSTEM_ROOT_DOUBLE_BACKSLASHES@@\\System32\\cmd.exe",
+        "/d",
+        "/s",
+        "/c",
+        "@@RECOVERY_CLOSED_TAIL_GO_DISTRIBUTION_ROOT_DOUBLE_BACKSLASHES@@\\ucrt64\\lib\\go\\bin\\go.exe tool trace -pprof=sched @@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\attach.trace > @@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\profiles-v1\\sched.pprof"
+      ],
+      "cwd": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\pub666-cli-fixtures-20261128",
+      "stdout": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v43\\derive-sched-profile.stdout.txt",
+      "stderr": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v43\\derive-sched-profile.stderr.txt",
+      "captures_measured": true,
+      "command_success": true,
+      "io": {
+        "stdout": {
+          "acquired": true,
+          "worker_started": true,
+          "worker_complete": true,
+          "eof": true,
+          "pipe_close_returned": true,
+          "capture_close_returned": true,
+          "error": null,
+          "bytes_seen": 0,
+          "bytes_stored": 0,
+          "limit_bytes": null,
+          "limit_exceeded": false,
+          "worker_complete_monotonic": 606046.6455274
+        },
+        "stderr": {
+          "acquired": true,
+          "worker_started": true,
+          "worker_complete": true,
+          "eof": true,
+          "pipe_close_returned": true,
+          "capture_close_returned": true,
+          "error": null,
+          "bytes_seen": 0,
+          "bytes_stored": 0,
+          "limit_bytes": null,
+          "limit_exceeded": false,
+          "worker_complete_monotonic": 606046.6455509
+        }
+      },
+      "work_seconds": 90,
+      "cleanup_seconds": 10,
+      "native_owner": {
+        "path": "@@RECOVERY_CLOSED_TAIL_ORCHESTRARIUM_INSTALLATION_ROOT_DOUBLE_BACKSLASHES@@\\releases\\dad4875f\\app\\scripts\\process_supervision\\windows_job.py",
+        "sha256": "e3986f6fae259dccc07653bd1c48e1a1796019550a978f67dbc953dc9583b788"
+      },
+      "console": {
+        "attached": true,
+        "visible": false
+      },
+      "stdin_mode": "null",
+      "before_resume_entered": true,
+      "before_resume_returned": true,
+      "before_resume_deadline_exceeded": false,
+      "phases_elapsed_seconds": {
+        "initial_save_started": 2.5799963623285294e-05,
+        "initial_save_finished": 0.0006081999745219946,
+        "launch_entered": 0.0006092999828979373,
+        "before_resume_entered": 0.007466200040653348,
+        "before_resume_returned": 0.007467399933375418,
+        "launch_returned": 0.007483999943360686,
+        "launch_exception": null,
+        "external_settle_end": 1.2283085000235587
+      },
+      "quiescence_state": "complete",
+      "original_pid": 238152,
+      "timed_out": false,
+      "work_deadline_exceeded": false,
+      "work_elapsed_seconds": 1.228132199961692,
+      "cleanup_interval_seconds": 10.0,
+      "native": {
+        "direct_exit_code": 0,
+        "direct_reaped": true,
+        "active_zero": true,
+        "job_terminated": false,
+        "handles_closed": true,
+        "issues": []
+      },
+      "exit_code": 0,
+      "worker_join_observations": [
+        {
+          "name": "derive-sched-profile-stdout",
+          "ident": 28000,
+          "native_id": 28000,
+          "alive_before": false,
+          "alive_after": false,
+          "stream_before": {
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true
+          },
+          "join_attempted": true,
+          "join_attempt_count": 1,
+          "join_error_count": 0,
+          "join_timeout_seconds": 0,
+          "joined": true,
+          "entered_seconds": 1.2283560000360012,
+          "remaining_seconds": 9.999776199925691,
+          "last_entered_seconds": 1.2283560000360012,
+          "last_remaining_seconds": 9.999776199925691,
+          "returned_seconds": 1.22836249996908,
+          "stream_after": {
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true
+          },
+          "worker_complete_seconds": 1.2277179999509826
+        },
+        {
+          "name": "derive-sched-profile-stderr",
+          "ident": 487848,
+          "native_id": 487848,
+          "alive_before": false,
+          "alive_after": false,
+          "stream_before": {
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true
+          },
+          "join_attempted": true,
+          "join_attempt_count": 1,
+          "join_error_count": 0,
+          "join_timeout_seconds": 0,
+          "joined": true,
+          "entered_seconds": 1.228367600007914,
+          "remaining_seconds": 9.999764599953778,
+          "last_entered_seconds": 1.228367600007914,
+          "last_remaining_seconds": 9.999764599953778,
+          "returned_seconds": 1.2283689000178128,
+          "stream_after": {
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true
+          },
+          "worker_complete_seconds": 1.227741500013508
+        }
+      ],
+      "seconds": 1.2283811999950558,
+      "cleanup_deadline_exceeded": false,
+      "original_owner_retained": true,
+      "original_readers_retained": true,
+      "original_readers_joined": true,
+      "original_input_writers_retained": true,
+      "original_input_writer_joined": false,
+      "completion_receiving": {
+        "schema": "ordinary-original-native-io-completion-v1",
+        "native": {
+          "direct_exit_code": 0,
+          "direct_reaped": true,
+          "active_zero": true,
+          "job_terminated": false,
+          "handles_closed": true,
+          "issues": []
+        },
+        "io": {
+          "stdout": {
+            "acquired": true,
+            "worker_started": true,
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true,
+            "error": null,
+            "bytes_seen": 0,
+            "bytes_stored": 0,
+            "limit_bytes": null,
+            "limit_exceeded": false,
+            "worker_complete_monotonic": 606046.6455274
+          },
+          "stderr": {
+            "acquired": true,
+            "worker_started": true,
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true,
+            "error": null,
+            "bytes_seen": 0,
+            "bytes_stored": 0,
+            "limit_bytes": null,
+            "limit_exceeded": false,
+            "worker_complete_monotonic": 606046.6455509
+          }
+        },
+        "stdin_mode": "null",
+        "stdin": {},
+        "original_owner_retained": true,
+        "original_readers_joined": true,
+        "original_input_writer_joined": false,
+        "lifecycle_state": "CLOSED"
+      },
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "argv": [
+        "@@RECOVERY_CLOSED_TAIL_GO_DISTRIBUTION_ROOT_DOUBLE_BACKSLASHES@@\\ucrt64\\lib\\go\\bin\\go.exe",
+        "tool",
+        "pprof",
+        "-top",
+        "-cum",
+        "-unit=ms",
+        "-nodecount=45",
+        "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\profiles-v1\\sched.pprof"
+      ],
+      "cwd": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\pub666-cli-fixtures-20261128",
+      "stdout": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v43\\sched-profile-top.stdout.txt",
+      "stderr": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v43\\sched-profile-top.stderr.txt",
+      "captures_measured": true,
+      "command_success": true,
+      "io": {
+        "stdout": {
+          "acquired": true,
+          "worker_started": true,
+          "worker_complete": true,
+          "eof": true,
+          "pipe_close_returned": true,
+          "capture_close_returned": true,
+          "error": null,
+          "bytes_seen": 3975,
+          "bytes_stored": 3975,
+          "limit_bytes": null,
+          "limit_exceeded": false,
+          "worker_complete_monotonic": 606047.9711103
+        },
+        "stderr": {
+          "acquired": true,
+          "worker_started": true,
+          "worker_complete": true,
+          "eof": true,
+          "pipe_close_returned": true,
+          "capture_close_returned": true,
+          "error": null,
+          "bytes_seen": 36,
+          "bytes_stored": 36,
+          "limit_bytes": null,
+          "limit_exceeded": false,
+          "worker_complete_monotonic": 606048.0682329
+        }
+      },
+      "work_seconds": 90,
+      "cleanup_seconds": 10,
+      "native_owner": {
+        "path": "@@RECOVERY_CLOSED_TAIL_ORCHESTRARIUM_INSTALLATION_ROOT_DOUBLE_BACKSLASHES@@\\releases\\dad4875f\\app\\scripts\\process_supervision\\windows_job.py",
+        "sha256": "e3986f6fae259dccc07653bd1c48e1a1796019550a978f67dbc953dc9583b788"
+      },
+      "console": {
+        "attached": true,
+        "visible": false
+      },
+      "stdin_mode": "null",
+      "before_resume_entered": true,
+      "before_resume_returned": true,
+      "before_resume_deadline_exceeded": false,
+      "phases_elapsed_seconds": {
+        "initial_save_started": 2.5399960577487946e-05,
+        "initial_save_finished": 0.0005947999889031053,
+        "launch_entered": 0.000595899997279048,
+        "before_resume_entered": 0.005157100036740303,
+        "before_resume_returned": 0.005158400046639144,
+        "launch_returned": 0.005174200050532818,
+        "launch_exception": null,
+        "external_settle_end": 1.3174238000065088
+      },
+      "quiescence_state": "complete",
+      "original_pid": 121120,
+      "timed_out": false,
+      "work_deadline_exceeded": false,
+      "work_elapsed_seconds": 1.3167484999867156,
+      "cleanup_interval_seconds": 10.0,
+      "native": {
+        "direct_exit_code": 0,
+        "direct_reaped": true,
+        "active_zero": true,
+        "job_terminated": false,
+        "handles_closed": true,
+        "issues": []
+      },
+      "exit_code": 0,
+      "worker_join_observations": [
+        {
+          "name": "sched-profile-top-stdout",
+          "ident": 465000,
+          "native_id": 465000,
+          "alive_before": false,
+          "alive_after": false,
+          "stream_before": {
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true
+          },
+          "join_attempted": true,
+          "join_attempt_count": 1,
+          "join_error_count": 0,
+          "join_timeout_seconds": 0,
+          "joined": true,
+          "entered_seconds": 1.3174502999754623,
+          "remaining_seconds": 9.999298200011253,
+          "last_entered_seconds": 1.3174502999754623,
+          "last_remaining_seconds": 9.999298200011253,
+          "returned_seconds": 1.317456700024195,
+          "stream_after": {
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true
+          },
+          "worker_complete_seconds": 1.2148594000609592
+        },
+        {
+          "name": "sched-profile-top-stderr",
+          "ident": 446476,
+          "native_id": 446476,
+          "alive_before": false,
+          "alive_after": false,
+          "stream_before": {
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true
+          },
+          "join_attempted": true,
+          "join_attempt_count": 1,
+          "join_error_count": 0,
+          "join_timeout_seconds": 0,
+          "joined": true,
+          "entered_seconds": 1.317459600046277,
+          "remaining_seconds": 9.999288899940439,
+          "last_entered_seconds": 1.317459600046277,
+          "last_remaining_seconds": 9.999288899940439,
+          "returned_seconds": 1.317460700054653,
+          "stream_after": {
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true
+          },
+          "worker_complete_seconds": 1.3119820000138134
+        }
+      ],
+      "seconds": 1.3174711000174284,
+      "cleanup_deadline_exceeded": false,
+      "original_owner_retained": true,
+      "original_readers_retained": true,
+      "original_readers_joined": true,
+      "original_input_writers_retained": true,
+      "original_input_writer_joined": false,
+      "completion_receiving": {
+        "schema": "ordinary-original-native-io-completion-v1",
+        "native": {
+          "direct_exit_code": 0,
+          "direct_reaped": true,
+          "active_zero": true,
+          "job_terminated": false,
+          "handles_closed": true,
+          "issues": []
+        },
+        "io": {
+          "stdout": {
+            "acquired": true,
+            "worker_started": true,
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true,
+            "error": null,
+            "bytes_seen": 3975,
+            "bytes_stored": 3975,
+            "limit_bytes": null,
+            "limit_exceeded": false,
+            "worker_complete_monotonic": 606047.9711103
+          },
+          "stderr": {
+            "acquired": true,
+            "worker_started": true,
+            "worker_complete": true,
+            "eof": true,
+            "pipe_close_returned": true,
+            "capture_close_returned": true,
+            "error": null,
+            "bytes_seen": 36,
+            "bytes_stored": 36,
+            "limit_bytes": null,
+            "limit_exceeded": false,
+            "worker_complete_monotonic": 606048.0682329
+          }
+        },
+        "stdin_mode": "null",
+        "stdin": {},
+        "original_owner_retained": true,
+        "original_readers_joined": true,
+        "original_input_writer_joined": false,
+        "lifecycle_state": "CLOSED"
+      },
+      "stdout_sha256": "1b5d9436a71d711dd5cf37a46802095dba5fed03f668cf5894bafb5978d5ac6d",
+      "stderr_sha256": "1e66a6966ae4b4fc149e8d2dbfb542c4a1f2603ee3782935d890e97131141742"
+    }
+  ],
+  "guard_sha256": "56d6ccee190472cbdacd5f0ec5f7636df3487f27ec208e0776c20c12a22b72f2",
+  "config_sha256": "2c8f07c0c24c79c0a3b831f3b8fbd7ace9744f9b299ede5c66c3861b1a917d80",
+  "expected_head": "5cf16febc74e208ce5864efa976741dd6c47306e",
+  "source": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\pub666-cli-fixtures-20261128",
+  "status": "PASS",
+  "command_quiescence": {
+    "complete": true,
+    "commands": [
+      {
+        "name": "head",
+        "state": "complete",
+        "reason": "",
+        "direct_exit_known": true
+      },
+      {
+        "name": "derive-syscall-profile",
+        "state": "complete",
+        "reason": "",
+        "direct_exit_known": true
+      },
+      {
+        "name": "syscall-profile-top",
+        "state": "complete",
+        "reason": "",
+        "direct_exit_known": true
+      },
+      {
+        "name": "derive-sync-profile",
+        "state": "complete",
+        "reason": "",
+        "direct_exit_known": true
+      },
+      {
+        "name": "sync-profile-top",
+        "state": "complete",
+        "reason": "",
+        "direct_exit_known": true
+      },
+      {
+        "name": "derive-net-profile",
+        "state": "complete",
+        "reason": "",
+        "direct_exit_known": true
+      },
+      {
+        "name": "net-profile-top",
+        "state": "complete",
+        "reason": "",
+        "direct_exit_known": true
+      },
+      {
+        "name": "derive-sched-profile",
+        "state": "complete",
+        "reason": "",
+        "direct_exit_known": true
+      },
+      {
+        "name": "sched-profile-top",
+        "state": "complete",
+        "reason": "",
+        "direct_exit_known": true
+      }
+    ]
+  },
+  "step_inputs": [
+    {
+      "name": "derive-syscall-profile",
+      "files": {
+        "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\attach.trace": "949ea4ed9d1463a19bfe194df9f3f8873f703d55cea5d9290b79251846f2e968",
+        "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\api.test.exe": "67de0fee324d0b90307026149aae5120db791713688d7935395b87e2df2c1da4",
+        "@@RECOVERY_CLOSED_TAIL_GO_DISTRIBUTION_ROOT_DOUBLE_BACKSLASHES@@\\ucrt64\\lib\\go\\bin\\go.exe": "0176dbac02ff27ef54c6bc5b316c7c2a2a89f7c8cf5fd314a0e03d6d2b924113",
+        "@@RECOVERY_CLOSED_TAIL_WINDOWS_SYSTEM_ROOT_DOUBLE_BACKSLASHES@@\\System32\\cmd.exe": "875b19dd825bf2086119a0a43431002fb2a3dafee7f755453c4da9109d070566",
+        "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v42\\independent-trace3-data.json": "10e9c1435184514ba6eb16c93b1ddb549365f173adac75eda1760ac5aba8bb76"
+      }
+    },
+    {
+      "name": "syscall-profile-top",
+      "files": {
+        "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\attach.trace": "949ea4ed9d1463a19bfe194df9f3f8873f703d55cea5d9290b79251846f2e968",
+        "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\api.test.exe": "67de0fee324d0b90307026149aae5120db791713688d7935395b87e2df2c1da4",
+        "@@RECOVERY_CLOSED_TAIL_GO_DISTRIBUTION_ROOT_DOUBLE_BACKSLASHES@@\\ucrt64\\lib\\go\\bin\\go.exe": "0176dbac02ff27ef54c6bc5b316c7c2a2a89f7c8cf5fd314a0e03d6d2b924113",
+        "@@RECOVERY_CLOSED_TAIL_WINDOWS_SYSTEM_ROOT_DOUBLE_BACKSLASHES@@\\System32\\cmd.exe": "875b19dd825bf2086119a0a43431002fb2a3dafee7f755453c4da9109d070566",
+        "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v42\\independent-trace3-data.json": "10e9c1435184514ba6eb16c93b1ddb549365f173adac75eda1760ac5aba8bb76"
+      }
+    },
+    {
+      "name": "derive-sync-profile",
+      "files": {
+        "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\attach.trace": "949ea4ed9d1463a19bfe194df9f3f8873f703d55cea5d9290b79251846f2e968",
+        "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\api.test.exe": "67de0fee324d0b90307026149aae5120db791713688d7935395b87e2df2c1da4",
+        "@@RECOVERY_CLOSED_TAIL_GO_DISTRIBUTION_ROOT_DOUBLE_BACKSLASHES@@\\ucrt64\\lib\\go\\bin\\go.exe": "0176dbac02ff27ef54c6bc5b316c7c2a2a89f7c8cf5fd314a0e03d6d2b924113",
+        "@@RECOVERY_CLOSED_TAIL_WINDOWS_SYSTEM_ROOT_DOUBLE_BACKSLASHES@@\\System32\\cmd.exe": "875b19dd825bf2086119a0a43431002fb2a3dafee7f755453c4da9109d070566",
+        "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v42\\independent-trace3-data.json": "10e9c1435184514ba6eb16c93b1ddb549365f173adac75eda1760ac5aba8bb76"
+      }
+    },
+    {
+      "name": "sync-profile-top",
+      "files": {
+        "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\attach.trace": "949ea4ed9d1463a19bfe194df9f3f8873f703d55cea5d9290b79251846f2e968",
+        "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\api.test.exe": "67de0fee324d0b90307026149aae5120db791713688d7935395b87e2df2c1da4",
+        "@@RECOVERY_CLOSED_TAIL_GO_DISTRIBUTION_ROOT_DOUBLE_BACKSLASHES@@\\ucrt64\\lib\\go\\bin\\go.exe": "0176dbac02ff27ef54c6bc5b316c7c2a2a89f7c8cf5fd314a0e03d6d2b924113",
+        "@@RECOVERY_CLOSED_TAIL_WINDOWS_SYSTEM_ROOT_DOUBLE_BACKSLASHES@@\\System32\\cmd.exe": "875b19dd825bf2086119a0a43431002fb2a3dafee7f755453c4da9109d070566",
+        "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v42\\independent-trace3-data.json": "10e9c1435184514ba6eb16c93b1ddb549365f173adac75eda1760ac5aba8bb76"
+      }
+    },
+    {
+      "name": "derive-net-profile",
+      "files": {
+        "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\attach.trace": "949ea4ed9d1463a19bfe194df9f3f8873f703d55cea5d9290b79251846f2e968",
+        "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\api.test.exe": "67de0fee324d0b90307026149aae5120db791713688d7935395b87e2df2c1da4",
+        "@@RECOVERY_CLOSED_TAIL_GO_DISTRIBUTION_ROOT_DOUBLE_BACKSLASHES@@\\ucrt64\\lib\\go\\bin\\go.exe": "0176dbac02ff27ef54c6bc5b316c7c2a2a89f7c8cf5fd314a0e03d6d2b924113",
+        "@@RECOVERY_CLOSED_TAIL_WINDOWS_SYSTEM_ROOT_DOUBLE_BACKSLASHES@@\\System32\\cmd.exe": "875b19dd825bf2086119a0a43431002fb2a3dafee7f755453c4da9109d070566",
+        "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v42\\independent-trace3-data.json": "10e9c1435184514ba6eb16c93b1ddb549365f173adac75eda1760ac5aba8bb76"
+      }
+    },
+    {
+      "name": "net-profile-top",
+      "files": {
+        "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\attach.trace": "949ea4ed9d1463a19bfe194df9f3f8873f703d55cea5d9290b79251846f2e968",
+        "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\api.test.exe": "67de0fee324d0b90307026149aae5120db791713688d7935395b87e2df2c1da4",
+        "@@RECOVERY_CLOSED_TAIL_GO_DISTRIBUTION_ROOT_DOUBLE_BACKSLASHES@@\\ucrt64\\lib\\go\\bin\\go.exe": "0176dbac02ff27ef54c6bc5b316c7c2a2a89f7c8cf5fd314a0e03d6d2b924113",
+        "@@RECOVERY_CLOSED_TAIL_WINDOWS_SYSTEM_ROOT_DOUBLE_BACKSLASHES@@\\System32\\cmd.exe": "875b19dd825bf2086119a0a43431002fb2a3dafee7f755453c4da9109d070566",
+        "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v42\\independent-trace3-data.json": "10e9c1435184514ba6eb16c93b1ddb549365f173adac75eda1760ac5aba8bb76"
+      }
+    },
+    {
+      "name": "derive-sched-profile",
+      "files": {
+        "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\attach.trace": "949ea4ed9d1463a19bfe194df9f3f8873f703d55cea5d9290b79251846f2e968",
+        "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\api.test.exe": "67de0fee324d0b90307026149aae5120db791713688d7935395b87e2df2c1da4",
+        "@@RECOVERY_CLOSED_TAIL_GO_DISTRIBUTION_ROOT_DOUBLE_BACKSLASHES@@\\ucrt64\\lib\\go\\bin\\go.exe": "0176dbac02ff27ef54c6bc5b316c7c2a2a89f7c8cf5fd314a0e03d6d2b924113",
+        "@@RECOVERY_CLOSED_TAIL_WINDOWS_SYSTEM_ROOT_DOUBLE_BACKSLASHES@@\\System32\\cmd.exe": "875b19dd825bf2086119a0a43431002fb2a3dafee7f755453c4da9109d070566",
+        "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v42\\independent-trace3-data.json": "10e9c1435184514ba6eb16c93b1ddb549365f173adac75eda1760ac5aba8bb76"
+      }
+    },
+    {
+      "name": "sched-profile-top",
+      "files": {
+        "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\attach.trace": "949ea4ed9d1463a19bfe194df9f3f8873f703d55cea5d9290b79251846f2e968",
+        "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\api.test.exe": "67de0fee324d0b90307026149aae5120db791713688d7935395b87e2df2c1da4",
+        "@@RECOVERY_CLOSED_TAIL_GO_DISTRIBUTION_ROOT_DOUBLE_BACKSLASHES@@\\ucrt64\\lib\\go\\bin\\go.exe": "0176dbac02ff27ef54c6bc5b316c7c2a2a89f7c8cf5fd314a0e03d6d2b924113",
+        "@@RECOVERY_CLOSED_TAIL_WINDOWS_SYSTEM_ROOT_DOUBLE_BACKSLASHES@@\\System32\\cmd.exe": "875b19dd825bf2086119a0a43431002fb2a3dafee7f755453c4da9109d070566",
+        "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v42\\independent-trace3-data.json": "10e9c1435184514ba6eb16c93b1ddb549365f173adac75eda1760ac5aba8bb76"
+      }
+    }
+  ],
+  "steps_received": [
+    "derive-syscall-profile",
+    "syscall-profile-top",
+    "derive-sync-profile",
+    "sync-profile-top",
+    "derive-net-profile",
+    "net-profile-top",
+    "derive-sched-profile",
+    "sched-profile-top"
+  ]
+}

@@ -1,0 +1,106 @@
+{
+  "schema": "final-full-acceptance-contract-v1",
+  "status": "NOT_EXECUTED_NOT_QUALIFIED",
+  "literal_commands": [
+    "go build ./... && go vet ./... && go test -count=1 -timeout 5m ./...",
+    "go test -tags=test_state_path_env -count=1 -timeout 5m ./internal/api/ ./internal/cli/"
+  ],
+  "mandatory_by_mode": {
+    "default": {
+      "migration": [
+        "TestMigrateSerena_CatalogDynamicPool_RuntimeLegacyMissing_Proceeds",
+        "TestMigrateSerena_CallsInstallParsedManifest_NotDiskWrite",
+        "TestMigrateSerena_DrivesSupervisorRestart",
+        "TestMigrateSerena_NilSpecRowsHealedBeforeSpawn",
+        "TestMigrateSerena_LiveSupervisor_ReapClearsTheGateBeforeWrite",
+        "TestMigrateSerena_StartFailureAfterIntentCommit_DoesNotRollBackRegistry",
+        "TestMigrateSerena_PostCommitReconcileReadyTimeout_ExitsZeroWithWarning",
+        "TestMigrateSerena_PostCommitTimeoutSupervisorNotAlive_FailsLoud",
+        "TestMigrateSerena_NoRunningSupervisor_SkipsReap_WritesAndStarts",
+        "TestMigrateSerena_ConcurrentRegisterInWindow_AppearsInCommittedIntent",
+        "TestMigrateSerena_EmptyFirstSnapshot_WorkspaceRegisteredInWindow_RecomputesStart",
+        "TestMigrateSerena_AlreadyMigrated_RegistryDrift_RefansOut",
+        "TestMigrateSerena_EmptyFirstSnapshot_SupervisorRunning_LateReapClearsGate",
+        "TestMigrateSerena_Interlock_BlocksConcurrentSupervisorStartInWindow"
+      ],
+      "canonical": [
+        "TestCanonicalGUIRuntimeRecoveryNativeIndependentReplay",
+        "TestCanonicalSuccessorNativeControlRetainsOriginalFiles"
+      ],
+      "api_stderr": [
+        "TestRotateSupervisorStderrSinkIfOversize_AtBoundary",
+        "TestRotateSupervisorStderrSinkIfOversize_ReplacesExistingBackup",
+        "TestSupervisorStderrSinkOversize_MatchesRotationThreshold"
+      ],
+      "cli_stderr_extra": [
+        "TestSupervisorStderrSink_CapturesRuntimePanic",
+        "TestSupervisorStderrSink_CapturesMainGoroutinePanic",
+        "TestSupervisorStderrSink_RecordsErrorExit"
+      ]
+    },
+    "state": {
+      "migration": [
+        "TestMigrateSerena_CatalogDynamicPool_RuntimeLegacyMissing_Proceeds",
+        "TestMigrateSerena_CallsInstallParsedManifest_NotDiskWrite",
+        "TestMigrateSerena_DrivesSupervisorRestart",
+        "TestMigrateSerena_NilSpecRowsHealedBeforeSpawn",
+        "TestMigrateSerena_LiveSupervisor_ReapClearsTheGateBeforeWrite",
+        "TestMigrateSerena_StartFailureAfterIntentCommit_DoesNotRollBackRegistry",
+        "TestMigrateSerena_PostCommitReconcileReadyTimeout_ExitsZeroWithWarning",
+        "TestMigrateSerena_PostCommitTimeoutSupervisorNotAlive_FailsLoud",
+        "TestMigrateSerena_NoRunningSupervisor_SkipsReap_WritesAndStarts",
+        "TestMigrateSerena_ConcurrentRegisterInWindow_AppearsInCommittedIntent",
+        "TestMigrateSerena_EmptyFirstSnapshot_WorkspaceRegisteredInWindow_RecomputesStart",
+        "TestMigrateSerena_AlreadyMigrated_RegistryDrift_RefansOut",
+        "TestMigrateSerena_EmptyFirstSnapshot_SupervisorRunning_LateReapClearsGate",
+        "TestMigrateSerena_Interlock_BlocksConcurrentSupervisorStartInWindow"
+      ],
+      "canonical": [
+        "TestCanonicalGUIRuntimeRecoveryNativeIndependentReplay",
+        "TestCanonicalSuccessorNativeControlRetainsOriginalFiles"
+      ],
+      "api_stderr": [
+        "TestRotateSupervisorStderrSinkIfOversize_AtBoundary",
+        "TestRotateSupervisorStderrSinkIfOversize_ReplacesExistingBackup",
+        "TestSupervisorStderrSinkOversize_MatchesRotationThreshold"
+      ],
+      "cli_stderr_extra": [
+        "TestSupervisorStderrSink_CapturesRuntimePanic",
+        "TestSupervisorStderrSink_CapturesMainGoroutinePanic",
+        "TestSupervisorStderrSink_RecordsErrorExit"
+      ]
+    }
+  },
+  "mandatory_observations_per_mode": 22,
+  "mandatory_observations_total": 44,
+  "no_selectors_sharding_or_skip_substitutions": true,
+  "producer_and_focused_results_are_not_acceptance": true,
+  "migration_preparation": {
+    "real_production_roots": 13,
+    "existing_inert_seam_root": "TestMigrateSerena_CallsInstallParsedManifest_NotDiskWrite",
+    "new_mocks": false
+  },
+  "optional_tagged_restore": {
+    "root": "TestRestore_NoRestart_RealSupervisorOccupiedPortAndReceiptRollback",
+    "requires": "MCPHUB_RESTORE_TEST_BIN",
+    "not_enabled_by_this_plan": true,
+    "qualification": "Compilation only when skipped; preserve actual SKIP in the full ledger."
+  },
+  "ownership": {
+    "api": "same incoming Go image copied to original protected namespace path; original typed prechild and suite receipts; 5s admission/5m suite unchanged",
+    "cli": "same incoming marked CLI Product; original RunForeground root/Job/IO plus seven source-pinned escaped cleanup observations; UNKNOWN retains all original custody",
+    "others": "same existing whole-suite job or contained route; all original native/IO closures before payload/cache access"
+  },
+  "remaining_runtime_binding": [
+    "Final commit/tree/count and full source context in new core/prepare/driver/receiver copies",
+    "Actual six fresh helper hashes and both Product original CLOSED receipts",
+    "Fresh D-only run r13 and temporary p2 scopes; old r7/r8/r9/r10/r11/r12 owners and payloads forbidden",
+    "Exact same-image/source epoch/resource and native tagged V1 fixture roles",
+    "New postclosure receiver fixed paths and original parent/manifest/config pins"
+  ],
+  "expected_refusal": {
+    "historical_argv": "UNRESOLVED",
+    "historical_pass": false,
+    "reconstructed_control": "Separate future runtime negative after primary acceptance; exact current supported input boundary must be bound; no unit substitution."
+  }
+}

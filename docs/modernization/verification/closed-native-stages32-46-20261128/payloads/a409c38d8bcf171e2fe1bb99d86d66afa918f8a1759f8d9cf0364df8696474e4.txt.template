@@ -1,0 +1,41 @@
+{
+  "run": "runs/cache-acceptance-stage-20261128-v44",
+  "source": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\pub664-363b",
+  "head": "e143234d78cf76bcc31820c231bce9e200ef1dfc",
+  "environment": {
+    "GIT_OPTIONAL_LOCKS": "0",
+    "GIT_TERMINAL_PROMPT": "0",
+    "GIT_NO_REPLACE_OBJECTS": "1",
+    "GIT_NO_LAZY_FETCH": "1"
+  },
+  "observed_files": [
+    "@@RECOVERY_CLOSED_TAIL_ORCHESTRARIUM_INSTALLATION_ROOT_DOUBLE_BACKSLASHES@@\\releases\\dad4875f\\app\\scripts\\universal-hooks\\scripts\\check-publication-safety.py",
+    "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\functional-route-20261126\\runs\\cache-acceptance-push-20261128-v11\\independent-root-data-audit.json"
+  ],
+  "steps": [
+    {
+      "name": "canonical-range-finding-diagnostic",
+      "argv": [
+        "@@RECOVERY_CLOSED_TAIL_NATIVE_USER_PROFILE_DOUBLE_BACKSLASHES@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe",
+        "-I",
+        "-S",
+        "-B",
+        "@@RECOVERY_CLOSED_TAIL_ORCHESTRARIUM_INSTALLATION_ROOT_DOUBLE_BACKSLASHES@@\\releases\\dad4875f\\app\\scripts\\universal-hooks\\scripts\\check-publication-safety.py",
+        "--range",
+        "origin",
+        "refs/heads/fix/p0-test-entry-preserve-20261121",
+        "--range-source",
+        "e143234d78cf76bcc31820c231bce9e200ef1dfc"
+      ],
+      "timeout": 180,
+      "expected_exit": 1
+    }
+  ],
+  "root_review": {
+    "purpose": "Read-only redacted finding diagnostics after actual native push refusal; no publication authority",
+    "scanner_sha256": "f55ee02d9c65f08ae6c7e1e50ed060c2408d47bba36847bf9e93890eda6f4956",
+    "prior_push11_audit_sha256": "b955a35863b09ca6ef07ca2267825f25463824196a865fd8b06b793293c8f18c",
+    "refusal_remains_fail": true,
+    "publication_authority": false
+  }
+}

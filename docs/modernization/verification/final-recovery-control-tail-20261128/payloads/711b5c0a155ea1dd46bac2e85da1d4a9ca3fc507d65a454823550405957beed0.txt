@@ -1,0 +1,71 @@
+--- f37c/classify_machine_path_match
++++ proposed-v3/classify_machine_path_match
+@@ -1,5 +1,5 @@
+ def classify_machine_path_match(raw, match):
+-    """Classify only this legacy drive-prefix match; never alter published bytes."""
++    """Classify one lexical token; never alter published bytes or native policy."""
+     for scheme in (b"http://", b"https://"):
+         start = match.start() - (len(scheme) - 4)
+         end = start + len(scheme)
+@@ -11,13 +11,58 @@
+             continue
+         if following and following not in b"/\\ \t\r\n\"'<>":
+             return "http-scheme-suffix"
+-    # Exact quoted UTC validators already proved in the frozen source inventory.
++        if not following or following in b" \t\r\n\"'`":
++            return "http-scheme-literal"
++
++    # A drive token cannot start inside an ASCII identifier/prose word.
++    preceding = raw[match.start() - 1:match.start()] if match.start() else b""
++    if preceding and (preceding.isalnum() or preceding == b"_"):
++        return "embedded-word-suffix"
++
++    # Keep the two complete quoted UTC validators from the original classifier.
+     tokens = (br"'^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$'",
+               br'r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ"')
+-    for token in tokens:
++    proxy = b"https://proxy.golang.org,direct"
++    repository = b"https://github.com/applicate2628/mcp-local-hub"
++    quoted_examples = (br"`d:\\d`",
++                       b"`" + proxy[4:] + b"`")
++    for index, token in enumerate(tokens + quoted_examples):
+         start = raw.find(token)
+         while start >= 0:
+             if start <= match.start() and match.end() <= start + len(token):
+-                return "exact-date-regex-token"
++                return ("exact-date-regex-token" if index < len(tokens)
++                        else "quoted-diagnostic-fragment")
+             start = raw.find(token, start + 1)
++
++    # Only a complete diagnostic field line may describe a truncated match.
++    line_start = raw.rfind(b"\n", 0, match.start()) + 1
++    line_end = raw.find(b"\n", match.end())
++    line = raw[line_start:] if line_end < 0 else raw[line_start:line_end]
++    field = re.fullmatch(
++        rb'[ \t]*"literal_path_prefix"[ \t]*:[ \t]*("(?:[^"\\]|\\.)*")[ \t]*,?[ \t]*\r?',
++        line,
++    )
++    if field and line_start + field.start(1) < match.start() and (
++            match.end() <= line_start + field.end(1) - 1):
++        try:
++            value = json.loads(field.group(1))
++        except (UnicodeDecodeError, json.JSONDecodeError):
++            return "absolute-machine-path"
++        patterns = (tokens[0][1:-1], tokens[1][2:-1])
++        date_suffixes = {
++            pattern[item.start():].decode("ascii")
++            for pattern in patterns
++            for item in re.finditer(rb"[A-Za-z]:[\\/]", pattern)
++        }
++        if value in date_suffixes:
++            return "diagnostic-date-suffix"
++        # Accept just the first scheme-suffix match, never a later drive path.
++        if match.start() == line_start + field.start(1) + 1:
++            proxy_suffix = proxy[4:].decode("ascii")
++            repository_suffix = repository[4:].decode("ascii")
++            if value == proxy_suffix or (
++                    value.startswith(repository_suffix) and
++                    value[len(repository_suffix):len(repository_suffix) + 1] in ("", "/", " ")):
++                return "diagnostic-public-http-suffix"
+     return "absolute-machine-path"
++

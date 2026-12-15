@@ -1,0 +1,41 @@
+# Four original r12 invocations: scoped diagnostic DATA receiver
+
+Status: **DATA_CANDIDATE_NOT_EXECUTED**. The author read fixed metadata only. No capture, executable image, Source file or cache payload was read; the receiver has not been imported, parsed with Python or executed.
+
+## Scope
+
+This candidate receives only the following original invocations, all already recorded as physically closed failures:
+
+| Binding | Phase | Package | Original adapter exit | Owner |
+| --- | --- | --- | ---: | --- |
+| default-api | default | internal/api | 1 | namespace |
+| tagged-api | state | internal/api | 2 | namespace |
+| default-daemon | default | internal/daemon | 1 | contained |
+| default-gui | default | internal/gui | 1 | contained |
+
+The exact four receipt, plan, request, response, ACK and owner-proof identities are in `scope-bindings.json`. They describe **36 pinned JSON controls** and **40 exact text-capture paths** for **16 commands**. The paths are an explicit finite list; neither a directory root nor a prefix grants payload access.
+
+All four metadata chains must pass before any capture is read. The code verifies the original issuer/request nonce, source and plan identity, the unchanged 355-second request window, the original completion markers, response, timely identical-replay ACK, owner proof equality, native Job settlement and pipe/reader closure. It compares the exact namespace or contained command argv. The tagged API binding retains the original state-path build mode.
+
+The data stage hashes only the listed closed text captures, preserves their original bytes for inventory/event interpretation, recomputes each original event ledger and reports failure output and mandatory API observations. It rereads every pinned control after that interpretation. Recorded image and input fingerprints are metadata only: current image and Source verification remain **NOT_PERFORMED**.
+
+## Reuse and differences
+
+Twelve pure functions are exact function-text copies of the already frozen full receiver (SHA-256 `0aa70be2e421ece4f33e40f15b33dbf06180c405fc265dae9fcb8b2b185dbbe4`). Their individual hashes and the prior scoped API source pin are in `source-provenance.json`.
+
+The orchestration derives from the earlier single-API receiver. It now uses four fixed cases and exact metadata/capture allowlists, includes the existing contained-owner branch, and excludes the earlier receiver's incoming and namespace executable-image reads. It does not construct a synthetic main or phase-summary item. This is a separately reviewed scoped receiver; it does not alter the full receiver.
+
+## Result semantics and execution boundary
+
+Root reviews the code and may execute it once with the existing Python tool using `-I -S -B`, the receiver filename, and `--output` set to the fresh sibling `four-package-r12-root-receiving-v1.json`. The code accepts only that fixed result path and uses exclusive creation. The output does not exist in this candidate.
+
+Exit 0 means the **diagnostic DATA receiving** succeeded. The classification remains `FOUR_ORIGINALS_FAIL/CLOSED`; all four original statuses and exit codes are preserved. Exit 1 reports a receiving error. Neither result qualifies the package tests or either full command.
+
+The whole-run parent, tagged CLI custody, phase completion, 44 mandatory acceptance observations and historical held attempts remain outside this receiver. There is no replay, new wait, deadline extension, native/test execution, cleanup, directory scan or Source/cache/image acquisition. No full-run or cache-handoff grant follows from this diagnostic result.
+
+## Files
+
+- `receive_closed_r12_four_packages.py`: stdlib-only receiver, not executed by the author.
+- `scope-bindings.json`: immutable original metadata fingerprints and exact capture allowlist.
+- `source-provenance.json`: pure-function identity and explicit orchestration changes.
+- `artifact-manifest.json`: exact candidate file hashes.

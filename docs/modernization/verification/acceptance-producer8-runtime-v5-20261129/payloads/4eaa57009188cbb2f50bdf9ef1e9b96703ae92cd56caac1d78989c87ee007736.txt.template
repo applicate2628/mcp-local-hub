@@ -1,0 +1,151 @@
+{
+  "schema": "source13-four-area-commit28-expected-trees-v1",
+  "status": "PROPOSED_EXPECTED_CONTENT_NOT_COMMITTED",
+  "source_head": "e7d8ad888689cc76d5fd51bbd27601a3e4d764b0",
+  "base_tree": "d14ccd52281804c77dbe1541e1a53a8fed9cf69d",
+  "baseline_index": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v70\\source13-c70-final-index.stdout.txt",
+    "bytes": 591671,
+    "sha256": "8591b10d5a4f65d5e4a6d35781ba9f87f7743edbd282506d90e890fdbb225a5f",
+    "entries": 4891
+  },
+  "method": "Parse exact stage-0 index rows, reconstruct canonical Git tree byte serialization (mode SP filename NUL 20-byte object id; directory-aware byte ordering), SHA-1 with tree length header. Base tree exactly reproduces accepted e7d8 tree. Apply only the eleven reviewed postimage Git blob identities in four explicit responsibility groups.",
+  "groups": [
+    {
+      "area": "contract-fixtures",
+      "message": "test(api): align state and supervisor contract fixtures",
+      "paths": [
+        "internal/api/state_dacl_repair_windows_test.go",
+        "internal/api/supervisor_intent_build_test.go",
+        "internal/gui/supervisor_restart_spawn_windows_test.go"
+      ],
+      "parent_tree": "d14ccd52281804c77dbe1541e1a53a8fed9cf69d",
+      "expected_tree": "6dca64a8f41b968b8858d7dec18a4afad16edbca",
+      "index_entries": 4891,
+      "files": [
+        {
+          "path": "internal/api/state_dacl_repair_windows_test.go",
+          "bytes": 11726,
+          "sha256": "c3dd3d6d9a122fa89084b7b670b6f1c7cb98a961a1ac4e00a3775cab0d473a8c",
+          "git_blob": "8f1e9fba6aab0455c2c3070f6d20e3c5ef890a3c"
+        },
+        {
+          "path": "internal/api/supervisor_intent_build_test.go",
+          "bytes": 26639,
+          "sha256": "1937f39fc9a65c581afe427e084fc5f83828bcc7a42da71e9bc695bdc6db0377",
+          "git_blob": "e3aaef4469a7e871fc846f54f85aead9fcc3fc22"
+        },
+        {
+          "path": "internal/gui/supervisor_restart_spawn_windows_test.go",
+          "bytes": 2649,
+          "sha256": "950a9c3814b3cb58377e69e7a793b34e2092601780bde774534c19abba0db083",
+          "git_blob": "f080fbce89f794a2a9c66f8717f070bf9f9ca45a"
+        }
+      ]
+    },
+    {
+      "area": "test-cleanup",
+      "message": "test(api): release fixture workers after assertions",
+      "paths": [
+        "internal/api/daemon_intent_test.go",
+        "internal/api/manifest_test_remote_test.go"
+      ],
+      "parent_tree": "6dca64a8f41b968b8858d7dec18a4afad16edbca",
+      "expected_tree": "4234dd4e2bd9806cdf46201bef513039968899a0",
+      "index_entries": 4891,
+      "files": [
+        {
+          "path": "internal/api/daemon_intent_test.go",
+          "bytes": 42645,
+          "sha256": "ceba159caaaa4a8ac44be854442b11e4a8ca29ffde61afde0c4dab98f46681e7",
+          "git_blob": "9decb47d18eba33d54b4369e1f8df6975a2cc2d8"
+        },
+        {
+          "path": "internal/api/manifest_test_remote_test.go",
+          "bytes": 21744,
+          "sha256": "afbaeefe732c5bd8a24ffd2d17bc3e169b379049b3de11f590588b1074959664",
+          "git_blob": "60c8dfda8cc71dd43700299c03e2ee1b072db14b"
+        }
+      ]
+    },
+    {
+      "area": "targeted-repair",
+      "message": "refactor(api): isolate targeted repair capture operations",
+      "paths": [
+        "internal/api/serena_intent_repair.go",
+        "internal/api/serena_intent_repair_test.go",
+        "internal/api/serena_intent_repair_native_root_windows_test.go"
+      ],
+      "parent_tree": "4234dd4e2bd9806cdf46201bef513039968899a0",
+      "expected_tree": "7798993883cff7c20ddeafe21e7e07dca9f169bf",
+      "index_entries": 4892,
+      "files": [
+        {
+          "path": "internal/api/serena_intent_repair.go",
+          "bytes": 61429,
+          "sha256": "a23e0c103aab1a7998ec55baac4d4ae498ff6cec70a45e2e55db50104d727406",
+          "git_blob": "1626be8c30e35a7ba623a3a4e43b111af1c83c6e"
+        },
+        {
+          "path": "internal/api/serena_intent_repair_test.go",
+          "bytes": 57741,
+          "sha256": "b635fcddf24858b5327332832ef51975c7a7f5ffd9c5c2847020b44db3fd6cc8",
+          "git_blob": "83d8ceaf90b41edd948b28ddf545437b7ed44ca6"
+        },
+        {
+          "path": "internal/api/serena_intent_repair_native_root_windows_test.go",
+          "bytes": 1876,
+          "sha256": "b095fc63b9dc1f72ad9cc70f68f970180d6df928ca3865798ef666f4293697c0",
+          "git_blob": "25b3d8f841e2bf93e5ea68019691291bfa884618"
+        }
+      ]
+    },
+    {
+      "area": "secrets-recovery",
+      "message": "fix(api): retain recovery lock release failures",
+      "paths": [
+        "internal/api/secrets_init_recovery.go",
+        "internal/api/secrets_init_recovery_test.go",
+        "internal/api/supervisor_intent_lock_ownership_test.go"
+      ],
+      "parent_tree": "7798993883cff7c20ddeafe21e7e07dca9f169bf",
+      "expected_tree": "d0f0136ac7338b94ffd5722fc4571d4d733b9f6a",
+      "index_entries": 4892,
+      "files": [
+        {
+          "path": "internal/api/secrets_init_recovery.go",
+          "bytes": 22060,
+          "sha256": "29990a13b5d5394711cfc92b8eae993eea92a551c762198684f6b6d8a5556691",
+          "git_blob": "76e2e309190df0970aaba58737e6a9514e581ae1"
+        },
+        {
+          "path": "internal/api/secrets_init_recovery_test.go",
+          "bytes": 35551,
+          "sha256": "3df1c8d5abf2d36ea74e0fe0ac93df7e2c51ef9545c8fd58efe5fa51d8972d1c",
+          "git_blob": "a90d1c5ccc0356de4d65edfa6d236cbcdcf6ee7e"
+        },
+        {
+          "path": "internal/api/supervisor_intent_lock_ownership_test.go",
+          "bytes": 18493,
+          "sha256": "a249a64b9031cc1b6ef1dd744ddd24fdaa4db2a7c02be0aec7fab5d97d9d403d",
+          "git_blob": "37c6159b3c57e6ce7a23a3c9c87ef2bad6a9b2dc"
+        }
+      ]
+    }
+  ],
+  "final_index": {
+    "bytes": 591783,
+    "sha256": "e654f4cfb187297d37f37bdedc76476cf15b3bc7eb0836cca998475c6efe9bf5",
+    "entries": 4892
+  },
+  "final_tree": "d0f0136ac7338b94ffd5722fc4571d4d733b9f6a",
+  "limits": {
+    "actual_commit_ids_known": false,
+    "commit_timestamp_or_author_fabricated": false,
+    "stage71_result_received": false,
+    "native_git_executed": false,
+    "source_read_or_changed": false,
+    "publication": false
+  },
+  "reviewed_utc": "2026-11-29T12:38:53.780Z"
+}

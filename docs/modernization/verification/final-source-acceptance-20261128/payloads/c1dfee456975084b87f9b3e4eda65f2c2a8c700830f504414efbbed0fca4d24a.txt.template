@@ -1,0 +1,22 @@
+{
+  "schema": "final-producer-source-binding-request-v1",
+  "status": "NOT_BOUND",
+  "source_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-cli-fixtures-20261128",
+  "source_commit": "@@FINAL_COMMIT_40_HEX@@",
+  "source_tree": "@@FINAL_TREE_40_HEX@@",
+  "source_file_count": "@@FINAL_TRACKED_COUNT@@",
+  "source_map": {
+    "path": "@@FINAL_SOURCE_MAP_ABSOLUTE_PATH@@",
+    "sha256": "@@FINAL_SOURCE_MAP_SHA256@@"
+  },
+  "source_git_map": {
+    "path": "@@FINAL_GIT_MAP_ABSOLUTE_PATH@@",
+    "sha256": "@@FINAL_GIT_MAP_SHA256@@"
+  },
+  "source_context": {
+    "path": "@@FINAL_ROOT_FREEZE_ABSOLUTE_PATH@@",
+    "sha256": "@@FINAL_ROOT_FREEZE_SHA256@@"
+  },
+  "release_build_date": "@@UTC_BUILD_DATE_YYYY-MM-DDTHH:MM:SSZ@@",
+  "cache_handoff_root_sha256": "10e9c1435184514ba6eb16c93b1ddb549365f173adac75eda1760ac5aba8bb76"
+}

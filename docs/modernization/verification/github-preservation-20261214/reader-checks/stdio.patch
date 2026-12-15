@@ -1,0 +1,15 @@
+--- a/internal/daemon/comparison_stdio_windows_test.go
++++ b/internal/daemon/comparison_stdio_windows_test.go
+@@ -26 +26 @@
+-const comparisonSourceCommit = "de5645f5095dcd0e07fd8a9c5520c1e489375de1"
++const comparisonSourceCommit = "a38a4f6deecfb91f8837638cec208501bcca7585"
+@@ -298,0 +299,3 @@
++	if len(owner.files) != 6 {
++		t.Fatalf("expected six owned files, got %d", len(owner.files))
++	}
+@@ -329 +332,2 @@
+-	if time.Now().After(settled.Deadline) {
++	verifiedAt := time.Now()
++	if verifiedAt.After(settled.Deadline) {
+@@ -338,0 +343 @@
++		"verified_stop_ns":                  verifiedAt.Sub(stopStarted).Nanoseconds(),

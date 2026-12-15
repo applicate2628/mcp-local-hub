@@ -1,0 +1,129 @@
+# Source13 four-area commit28 proposal
+
+Status: **PROPOSED_ONLY_NOT_BOUND_NOT_EXECUTED**. This is one config for the unchanged native runner. It creates four separate local commits from files already prepared by Stage71. No source-content edits, formatter, Go test, push or merge are included.
+
+## Prerequisites and bindings
+
+Required starting HEAD is `e7d8ad888689cc76d5fd51bbd27601a3e4d764b0` in `@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\src13`; its tree is `d14ccd52281804c77dbe1541e1a53a8fed9cf69d`. Execution is allowed only after root accepts the actual Stage71 focused run as PASS/CLOSED, including both 51-root API modes, the three GUI roots, exact eleven postimages, source status and clean committed index. That future outcome is not assumed by this candidate.
+
+Two observed-input placeholders must be replaced by concrete existing paths, with their bytes and SHA-256 recorded in the corresponding metadata:
+
+- `@@STAGE71_RECEIVING_PATH@@` -> `root_review.focused_receiving`.
+- `@@COMMIT28_ROOT_REVIEW_PATH@@` -> `root_review.source_review`.
+
+Both pins are null until actual binding.
+After binding, the concrete native config must use the established ROUTE name `cache-acceptance-commit-20261128-v28.json`. The launcher receives that exact ConfigName and the measured final ConfigSHA; the author has not created that ROUTE file.
+ Root must review and bind a separate concrete config, recheck all input pins and fresh commit28 output/outer scope, then use the unchanged launcher once. Actual commit IDs, authors and timestamps are not precomputed or invented.
+
+The expected trees come from `source13-four-area-commit28-expected-trees-v1.json`, 6,259 bytes / `4eaa57009188cbb2f50bdf9ef1e9b96703ae92cd56caac1d78989c87ee007736`. Root derived them from the accepted 4,891-row index and reproduced the complete starting tree. This author checked that every one of the eleven supplied postimage byte counts, SHA-256 values and Git blobs matches frozen Stage71 metadata, and that the four tree transitions form the intended ordered chain.
+
+## Four independent responsibility groups
+
+| Order | Area | Paths | Commit subject | Expected complete staged/postcommit tree |
+|---:|---|---:|---|---|
+| 1 | contract-fixtures | 3 | `test(api): align state and supervisor contract fixtures` | `6dca64a8f41b968b8858d7dec18a4afad16edbca` |
+| 2 | test-cleanup | 2 | `test(api): release fixture workers after assertions` | `4234dd4e2bd9806cdf46201bef513039968899a0` |
+| 3 | targeted-repair | 3 | `refactor(api): isolate targeted repair capture operations` | `7798993883cff7c20ddeafe21e7e07dca9f169bf` |
+| 4 | secrets-recovery | 3 | `fix(api): retain recovery lock release failures` | `d0f0136ac7338b94ffd5722fc4571d4d733b9f6a` |
+
+Group 1 contains the three contract-fixture files; group 2 contains the two worker/server cleanup tests including the formatting followup; group 3 contains targeted-repair production plumbing, its unit test and the new Windows native-root test including the strict-directory/leaf fixture; group 4 contains recovery lock release handling, its tests and the reviewed ownership inventory. The groups partition all eleven paths; none is duplicated or omitted.
+
+The targeted group uses `refactor(api)` because it includes production operation plumbing. Commit bodies describe the corresponding behavior and make no full-acceptance or publication claim.
+
+## Frozen source bytes to commit
+
+The same bytes must hold before and after every native command. The initial native blob command and final native blob command cover all eleven; unchanged-runner observed-input maps enforce their SHA-256 stability between commands.
+
+| Source-relative path | Bytes | SHA-256 | Git blob |
+|---|---:|---|---|
+| `internal/api/state_dacl_repair_windows_test.go` | 11726 | `c3dd3d6d9a122fa89084b7b670b6f1c7cb98a961a1ac4e00a3775cab0d473a8c` | `8f1e9fba6aab0455c2c3070f6d20e3c5ef890a3c` |
+| `internal/api/supervisor_intent_build_test.go` | 26639 | `1937f39fc9a65c581afe427e084fc5f83828bcc7a42da71e9bc695bdc6db0377` | `e3aaef4469a7e871fc846f54f85aead9fcc3fc22` |
+| `internal/gui/supervisor_restart_spawn_windows_test.go` | 2649 | `950a9c3814b3cb58377e69e7a793b34e2092601780bde774534c19abba0db083` | `f080fbce89f794a2a9c66f8717f070bf9f9ca45a` |
+| `internal/api/daemon_intent_test.go` | 42645 | `ceba159caaaa4a8ac44be854442b11e4a8ca29ffde61afde0c4dab98f46681e7` | `9decb47d18eba33d54b4369e1f8df6975a2cc2d8` |
+| `internal/api/manifest_test_remote_test.go` | 21744 | `afbaeefe732c5bd8a24ffd2d17bc3e169b379049b3de11f590588b1074959664` | `60c8dfda8cc71dd43700299c03e2ee1b072db14b` |
+| `internal/api/serena_intent_repair.go` | 61429 | `a23e0c103aab1a7998ec55baac4d4ae498ff6cec70a45e2e55db50104d727406` | `1626be8c30e35a7ba623a3a4e43b111af1c83c6e` |
+| `internal/api/serena_intent_repair_test.go` | 57741 | `b635fcddf24858b5327332832ef51975c7a7f5ffd9c5c2847020b44db3fd6cc8` | `83d8ceaf90b41edd948b28ddf545437b7ed44ca6` |
+| `internal/api/serena_intent_repair_native_root_windows_test.go` | 1876 | `b095fc63b9dc1f72ad9cc70f68f970180d6df928ca3865798ef666f4293697c0` | `25b3d8f841e2bf93e5ea68019691291bfa884618` |
+| `internal/api/secrets_init_recovery.go` | 22060 | `29990a13b5d5394711cfc92b8eae993eea92a551c762198684f6b6d8a5556691` | `76e2e309190df0970aaba58737e6a9514e581ae1` |
+| `internal/api/supervisor_intent_lock_ownership_test.go` | 18493 | `a249a64b9031cc1b6ef1dd744ddd24fdaa4db2a7c02be0aec7fab5d97d9d403d` | `37c6159b3c57e6ce7a23a3c9c87ef2bad6a9b2dc` |
+| `internal/api/secrets_init_recovery_test.go` | 35551 | `3df1c8d5abf2d36ea74e0fe0ac93df7e2c51ef9545c8fd58efe5fa51d8972d1c` | `a90d1c5ccc0356de4d65edfa6d236cbcdcf6ee7e` |
+
+The first two trees contain 4,891 index entries. Group 3 adds only `internal/api/serena_intent_repair_native_root_windows_test.go`, bringing the index to 4,892 entries; group 4 keeps that count. The final full index must be 591,783 bytes / `e654f4cfb187297d37f37bdedc76476cf15b3bc7eb0836cca998475c6efe9bf5`, and final tree `d0f0136ac7338b94ffd5722fc4571d4d733b9f6a`.
+
+## Native sequence and receiving
+
+There are **47 explicit steps, 48 commands including the runner's initial HEAD command, and 96 captures** if all steps complete. Metadata steps retain 30 seconds; each of the four commit steps retains the existing 120-second limit. No timeout, guard, gate, receiver or ACK logic changes.
+
+Initial checks capture the exact eleven working blobs, complete dirty status and clean index. Each group then uses `git add --` with only its explicit paths; captures staged names, mode/blob rows, whitespace and full diff; checks the complete staged tree; commits; captures the actual raw commit header; captures remaining worktree status and checks the index is clean. Remaining dirty path counts are 8, 6, 3 and 0. Final checks capture all eleven source blobs, the complete index and final tree, and require an empty tracked worktree diff.
+
+| Explicit step | Command capture name | Timeout, seconds |
+|---:|---|---:|
+| 1 | `source13-c28-reviewed-working-blobs` | 30 |
+| 2 | `source13-c28-initial-status` | 30 |
+| 3 | `source13-c28-initial-index-clean` | 30 |
+| 4 | `source13-c28-1-contract-fixtures-add` | 30 |
+| 5 | `source13-c28-1-contract-fixtures-staged-paths` | 30 |
+| 6 | `source13-c28-1-contract-fixtures-staged-blobs` | 30 |
+| 7 | `source13-c28-1-contract-fixtures-staged-whitespace` | 30 |
+| 8 | `source13-c28-1-contract-fixtures-staged-exact-diff` | 30 |
+| 9 | `source13-c28-1-contract-fixtures-staged-tree` | 30 |
+| 10 | `source13-c28-1-contract-fixtures-commit` | 120 |
+| 11 | `source13-c28-1-contract-fixtures-actual-header` | 30 |
+| 12 | `source13-c28-1-contract-fixtures-post-status` | 30 |
+| 13 | `source13-c28-1-contract-fixtures-post-index-clean` | 30 |
+| 14 | `source13-c28-2-test-cleanup-add` | 30 |
+| 15 | `source13-c28-2-test-cleanup-staged-paths` | 30 |
+| 16 | `source13-c28-2-test-cleanup-staged-blobs` | 30 |
+| 17 | `source13-c28-2-test-cleanup-staged-whitespace` | 30 |
+| 18 | `source13-c28-2-test-cleanup-staged-exact-diff` | 30 |
+| 19 | `source13-c28-2-test-cleanup-staged-tree` | 30 |
+| 20 | `source13-c28-2-test-cleanup-commit` | 120 |
+| 21 | `source13-c28-2-test-cleanup-actual-header` | 30 |
+| 22 | `source13-c28-2-test-cleanup-post-status` | 30 |
+| 23 | `source13-c28-2-test-cleanup-post-index-clean` | 30 |
+| 24 | `source13-c28-3-targeted-repair-add` | 30 |
+| 25 | `source13-c28-3-targeted-repair-staged-paths` | 30 |
+| 26 | `source13-c28-3-targeted-repair-staged-blobs` | 30 |
+| 27 | `source13-c28-3-targeted-repair-staged-whitespace` | 30 |
+| 28 | `source13-c28-3-targeted-repair-staged-exact-diff` | 30 |
+| 29 | `source13-c28-3-targeted-repair-staged-tree` | 30 |
+| 30 | `source13-c28-3-targeted-repair-commit` | 120 |
+| 31 | `source13-c28-3-targeted-repair-actual-header` | 30 |
+| 32 | `source13-c28-3-targeted-repair-post-status` | 30 |
+| 33 | `source13-c28-3-targeted-repair-post-index-clean` | 30 |
+| 34 | `source13-c28-4-secrets-recovery-add` | 30 |
+| 35 | `source13-c28-4-secrets-recovery-staged-paths` | 30 |
+| 36 | `source13-c28-4-secrets-recovery-staged-blobs` | 30 |
+| 37 | `source13-c28-4-secrets-recovery-staged-whitespace` | 30 |
+| 38 | `source13-c28-4-secrets-recovery-staged-exact-diff` | 30 |
+| 39 | `source13-c28-4-secrets-recovery-staged-tree` | 30 |
+| 40 | `source13-c28-4-secrets-recovery-commit` | 120 |
+| 41 | `source13-c28-4-secrets-recovery-actual-header` | 30 |
+| 42 | `source13-c28-4-secrets-recovery-post-status` | 30 |
+| 43 | `source13-c28-4-secrets-recovery-post-index-clean` | 30 |
+| 44 | `source13-c28-final-source-blobs` | 30 |
+| 45 | `source13-c28-final-full-index` | 30 |
+| 46 | `source13-c28-final-tree` | 30 |
+| 47 | `source13-c28-final-working-tree-clean` | 30 |
+
+The unchanged `stdout_contains` oracle remains an array in every step that uses it. Root semantic receiving must also require exact path/blob sets, empty whitespace and final status, the complete pinned index, all original commands/captures CLOSED/PASS, and unchanged input maps. Full staged trees prevent unrelated staged content from being accepted.
+
+Each raw header records the actual commit ID, exact expected tree and parents. Group 1 must have exactly the starting HEAD as its sole parent. Groups 2-4 must each have exactly the preceding group's actual commit as sole parent. Those future IDs stay null in this proposal; root validates the actual chain from receipts without inventing a template identity.
+
+The four commits are sequential, not an atomic transaction. If a step fails, the unchanged runner stops; earlier successful commits and the original failure receipts are retained. No automatic retry, amend, reset, rollback or cleanup is specified.
+
+## Compatibility and unchanged operational pins
+
+The parent contract is `cache-acceptance-commit-20261128-v27.json`, 12,373 bytes / `09ebce89f7f8417247efa00d29dc887c9af1d6d0d6a32066bfb3b74f0cde816c`.
+
+The permitted operational files were read as DATA and matched their complete text hashes and actual sizes:
+
+- `launch-cache-acceptance-publication-20261128.ps1`: 3,969 bytes / `33ff93cbe689c45e8f7d30a7c8fc3774292c07a5648c2a80af000bdc83350deb`.
+- `run_wave_commands_v2.py`: 8,463 bytes / `74ddf8a3610dc6c8f1bfcda4dbc349833bf334baf0f695999196fe5bd340b5fe`.
+- The unchanged guard is retained at 39,283 bytes / `56d6ccee190472cbdacd5f0ec5f7636df3487f27ec208e0776c20c12a22b72f2`; it was not reread or modified here.
+
+Runner lines 57-59 check the starting HEAD once; lines 60-87 execute the ordered steps without a single-commit restriction. Lines 80-84 check observed source bytes after each nonmutating step. Add/commit change Git metadata, so no step needs `mutates_inputs` for the eleven source files. Lines 155-161 require unique capture names; all 48 names including reserved `head` are unique. The launcher retains one original coordinator process and receives that same process. No new scripts or owner layer is added.
+
+## Scope
+
+Stage71 acceptance and current root approval are still required; this author performed no native execution or working Source/cache reads. The full commands, 44 mandatory observations and historical FAIL/UNKNOWN outcomes are unchanged. **Publication is prohibited in this config.** The push21 finding remains UNRESOLVED and is not cleared by successful local commits. Publication, if later authorized and qualified, is a separate operation.

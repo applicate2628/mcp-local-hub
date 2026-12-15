@@ -1,0 +1,68 @@
+{
+  "schema": "source13-source-freeze-root-data-receiving-v1",
+  "status": "PASS_DATA",
+  "reviewed_utc": "2026-11-29 13:19:47 UTC",
+  "source": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13",
+  "commit": "55c156c2f7b74ef38baccf33750b9dce0bcbf2d8",
+  "tree": "d0f0136ac7338b94ffd5722fc4571d4d733b9f6a",
+  "parent": "0886174dfadafce7af3bfc510bd818369aa41caf",
+  "tracked_files": 4892,
+  "total_bytes": 225286436,
+  "unchanged_files": 4877,
+  "changed_existing_files": 14,
+  "added_files": 1,
+  "input_review": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-source-freeze-root-static-review-v1.json",
+    "bytes": 5188,
+    "sha256": "9f6fe0dcb4e4bd88541f6c0ddbdbd0527f5e673776b6ae4ea96c0e49d1b984cc"
+  },
+  "source_freeze": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v5\\root-source-final-freeze.json",
+    "bytes": 6721,
+    "sha256": "c52c587926cb71a363d2c8b3231a59bdc85d756536d88102b558eb76e4b68831"
+  },
+  "source_map": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v5\\source-final-input-sha256.json",
+    "bytes": 719220,
+    "sha256": "025fee9517e0442e699d9b281a5de2a792a611a5f0cd4b8fbbad57dcd56e8220"
+  },
+  "git_map": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v5\\source-final-git-map.json",
+    "bytes": 1390383,
+    "sha256": "6b0955a21c9d88fb66ea2f55b526e3fd1e44b02796ca049bae1706d1a751b41a"
+  },
+  "index": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v5\\source-final-index.txt",
+    "bytes": 591783,
+    "sha256": "e654f4cfb187297d37f37bdedc76476cf15b3bc7eb0836cca998475c6efe9bf5"
+  },
+  "own_checks": {
+    "all_four_output_files_full_text_and_actual_size_received": true,
+    "all_three_output_hashes_equal_original_receipt": true,
+    "final_index_byte_identical_to_accepted_commit28": true,
+    "all_index_paths_modes_and_blobs_equal_git_map": true,
+    "all_15_approved_overrides_exact": true,
+    "all_4877_unchanged_entries_equal_accepted_ac5_maps": true,
+    "receipt_four_commit_chain_equal_accepted_originals": true,
+    "full_source_actual_byte_check_per_reviewed_data_script": true
+  },
+  "original_data_execution": {
+    "rdc_pid": 192644,
+    "requested_utc": "2026-11-29 13:17:03 UTC",
+    "subsequent_tool_result": "NO_SESSION",
+    "process_exit_observed": false,
+    "no_session_is_not_process_closure": true,
+    "reexecution": false,
+    "resource_scope": "Synchronous DATA-only file reads and writes; no native commands or cache readers were launched.",
+    "source_handles_closed_evidence": "Reviewed ReadAllBytes/ReadAllText calls close synchronously; all Source reads and afterimage repins precede persisted receipt. Receipt WriteNew uses CreateNew, Flush(true), finally Dispose. Remaining script operations are receipt hash and console JSON; they do not access Source or cache.",
+    "native_or_cache_custody_granted": false
+  },
+  "limits": [
+    "This receives the exact DATA result, not an observed parent process exit.",
+    "Producer must revalidate the entire Source map at admission.",
+    "No complete Go command, 44-observation runtime, negative case, native publication or cleanup is qualified."
+  ],
+  "full_acceptance": false,
+  "cache_handoff": false,
+  "publication": false
+}

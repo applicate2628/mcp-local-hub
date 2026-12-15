@@ -1,0 +1,17 @@
+{
+  "schema": "checkpoint422-independent-public-readback-v1",
+  "status": "EXACT_GIT_TREE_CONFIRMED",
+  "commit": "d92001d88a605a2286a146fea6ad2776fe6ce43d",
+  "tree": "17753ea0fcc9ae5c438a5633cad24668f9a6f73b",
+  "parent": "f78059f582ea0bef8f2b1cd2adc89c18ff0cac82",
+  "precommit_identity_sha256": "35282a15e26b1d247fbdbe5c5383823f0f2fdaae5655e0d0c992943c4bb7f951",
+  "all_422_file_bytes_and_git_blobs_previously_verified": true,
+  "public_tree_equals_verified_staged_tree": true,
+  "manifest_members": [
+    286,
+    130
+  ],
+  "public_summary_source": "b8c9db8452e1c7ea7aef4e92b05b5efe3e3e623f",
+  "native_push15_audit_sha256": "ff70f5857be91f9230233f2a50c0ecb6deba8ce51a576632176db1071e15e8ec",
+  "full_acceptance_granted": false
+}

@@ -1,0 +1,87 @@
+{
+    "schema":  "source12-stage62-closed-failure-root-receiving-v1",
+    "original_result":  "FAIL",
+    "data_verification":  "PASS",
+    "physical_complete":  true,
+    "completed_commands":  3,
+    "planned_commands":  12,
+    "captures_verified":  6,
+    "original_failure_reclassified":  false,
+    "source12_access":  "Owned fresh Source12 is no longer in use by this closed native stage; exact bytes still require separate review",
+    "full_acceptance_qualification":  false,
+    "tagged_focused":  "NOT_RUN",
+    "controls":  [
+                     {
+                         "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\cache-acceptance-stage-20261128-v62.json",
+                         "bytes":  14820,
+                         "sha256":  "14144b513e1c6b368a7659ac094d7143686f44a278d97d80e60b6d168eba5d1e"
+                     },
+                     {
+                         "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v62\\receipt.json",
+                         "bytes":  27495,
+                         "sha256":  "e0b719b3029a4f9508d227c28f61a477d5b8a4ace3ea14bb4bcb645d587f0914"
+                     },
+                     {
+                         "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v62\\root-receiving.json",
+                         "bytes":  243,
+                         "sha256":  "93bd1cec3b097c1f45cc3b9b1b08febc76f419d7e1db09a38666fa94382f9d3c"
+                     },
+                     {
+                         "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\cache-acceptance-stage-20261128-v62-outer-original.json",
+                         "bytes":  482,
+                         "sha256":  "30b58cd14937d3c9d0193a4dbc618397464d9a85c233436eeff4c1b34e6836d9"
+                     }
+                 ],
+    "captures":  [
+                     {
+                         "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v62\\head.stdout.txt",
+                         "bytes":  41,
+                         "sha256":  "49a7dea12453c8e258338876533cfe66555aa275777a4296b5dd07a11311282e"
+                     },
+                     {
+                         "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v62\\head.stderr.txt",
+                         "bytes":  0,
+                         "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                     },
+                     {
+                         "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v62\\source12-postimage-blobs.stdout.txt",
+                         "bytes":  164,
+                         "sha256":  "90708ca702dc0af0d768fd5b69470391f0fc17e3a9dcdce6e532a5902ed00063"
+                     },
+                     {
+                         "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v62\\source12-postimage-blobs.stderr.txt",
+                         "bytes":  0,
+                         "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                     },
+                     {
+                         "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v62\\source12-focused-api-default.stdout.txt",
+                         "bytes":  3086,
+                         "sha256":  "c1154d177210a7d47f8456817fbfcc69345c9d0932b91c60e62e163f70083735"
+                     },
+                     {
+                         "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v62\\source12-focused-api-default.stderr.txt",
+                         "bytes":  0,
+                         "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                     }
+                 ],
+    "failed_command":  [
+                           "@@RECOVERY_FINAL_GO_DISTRIBUTION_ROOT_JSON@@\\bin\\go.exe",
+                           "-C",
+                           "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12",
+                           "test",
+                           "-v",
+                           "-count=1",
+                           "-timeout",
+                           "5m",
+                           "-run",
+                           "^(TestDefaultInstallScopeUnchanged|TestInstallPlanCore_GlobalDaemonlessFullInstallDropsStaleSupervisorRows|TestW10_(FrozenCodexAliasAndTimeoutReconcilesWithoutReresolve|InstallCompositionFreezesPhysicalAliasAndTimeout|CommandCoordinatorMutationThenReceiverOnce|InstallCompositionSkipsManagedForEmptyDryRunOrNoClientConfig|PRCoreFailureSkipsManagedSettlement|SyntheticReceivingCrossesFrozenInstallFileBoundary))$",
+                           "./internal/api"
+                       ],
+    "failed_stdout":  "=== RUN   TestW10_FrozenCodexAliasAndTimeoutReconcilesWithoutReresolve\n--- PASS: TestW10_FrozenCodexAliasAndTimeoutReconcilesWithoutReresolve (0.08s)\n=== RUN   TestW10_InstallCompositionFreezesPhysicalAliasAndTimeout\n--- PASS: TestW10_InstallCompositionFreezesPhysicalAliasAndTimeout (0.00s)\n=== RUN   TestW10_CommandCoordinatorMutationThenReceiverOnce\n=== RUN   TestW10_CommandCoordinatorMutationThenReceiverOnce/managed_success\n=== RUN   TestW10_CommandCoordinatorMutationThenReceiverOnce/committed_managed_failure\n--- PASS: TestW10_CommandCoordinatorMutationThenReceiverOnce (0.00s)\n    --- PASS: TestW10_CommandCoordinatorMutationThenReceiverOnce/managed_success (0.00s)\n    --- PASS: TestW10_CommandCoordinatorMutationThenReceiverOnce/committed_managed_failure (0.00s)\n=== RUN   TestW10_InstallCompositionSkipsManagedForEmptyDryRunOrNoClientConfig\n=== RUN   TestW10_InstallCompositionSkipsManagedForEmptyDryRunOrNoClientConfig/empty_targets\n=== RUN   TestW10_InstallCompositionSkipsManagedForEmptyDryRunOrNoClientConfig/dry_run\n=== RUN   TestW10_InstallCompositionSkipsManagedForEmptyDryRunOrNoClientConfig/skip_client_config\n--- PASS: TestW10_InstallCompositionSkipsManagedForEmptyDryRunOrNoClientConfig (0.00s)\n    --- PASS: TestW10_InstallCompositionSkipsManagedForEmptyDryRunOrNoClientConfig/empty_targets (0.00s)\n    --- PASS: TestW10_InstallCompositionSkipsManagedForEmptyDryRunOrNoClientConfig/dry_run (0.00s)\n    --- PASS: TestW10_InstallCompositionSkipsManagedForEmptyDryRunOrNoClientConfig/skip_client_config (0.00s)\n=== RUN   TestW10_PRCoreFailureSkipsManagedSettlement\n--- PASS: TestW10_PRCoreFailureSkipsManagedSettlement (0.00s)\n=== RUN   TestW10_SyntheticReceivingCrossesFrozenInstallFileBoundary\n    managed_registration_synthetic_receiving_test.go:50: synthetic receiving settlement = api.CommandSettlementV1{SchemaVersion:\"command-settlement-v1\", Operation:\"install\", CommitState:\"committed_unverified\", MutationRows:[]api.CommandMutationRowV1{api.CommandMutationRowV1{Server:\"w10-fixture\", TaskName:\"\\\\mcp-local-hub-w10-fixture-default\", FailureID:\"\"}}, Snapshot:api.ReadinessSnapshotV1{SchemaVersion:\"\", ObservedAt:time.Date(1, time.January, 1, 0, 0, 0, 0, time.UTC), Settled:false, Daemons:[]api.DaemonReadinessV1(nil), Bindings:[]api.BindingObservationV1(nil), MaterializationState:\"\", BindingState:\"\", Classification:\"\", PrimaryFailure:(*api.ReadinessFailureV1)(nil), Failures:[]api.ReadinessFailureV1(nil)}, PrimaryFailure:(*api.ReadinessFailureV1)(nil), Failures:[]api.ReadinessFailureV1(nil), ClientConfigSettlements:[]api.ClientConfigSettlementV1(nil)}, install committed but managed registration settlement is unverified: mcp-registration-precondition-conflict\n--- FAIL: TestW10_SyntheticReceivingCrossesFrozenInstallFileBoundary (0.03s)\n=== RUN   TestDefaultInstallScopeUnchanged\n--- PASS: TestDefaultInstallScopeUnchanged (0.00s)\n=== RUN   TestInstallPlanCore_GlobalDaemonlessFullInstallDropsStaleSupervisorRows\n--- PASS: TestInstallPlanCore_GlobalDaemonlessFullInstallDropsStaleSupervisorRows (0.01s)\nFAIL\nFAIL\tmcp-local-hub/internal/api\t0.512s\nFAIL\n",
+    "failed_stderr":  "",
+    "native_seconds":  30.38583629997447,
+    "utc":  "2026-11-29T06:12:12.6065217Z",
+    "new_wait":  false,
+    "pid_probe":  false,
+    "old_held_scope_access":  false
+}

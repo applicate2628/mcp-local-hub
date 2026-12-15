@@ -1,0 +1,133 @@
+{
+    "schema":  "publication-original-root-data-audit-v1",
+    "status":  "PASS",
+    "physical_complete":  true,
+    "scope":  "cache-acceptance-stage-20261128-v34",
+    "config_sha256":  "caf1c8be92af0f6064373d78899a3622559eaabfccf7fee2357a312d34dcd576",
+    "receipt_sha256":  "b67304bf88128dec26b9ed1a006f6465b2c0de940e95a765eea7ed103a45b233",
+    "root_sha256":  "2294a63b2d003dfe26bd3fba43adff465a47c8087af9f6f4ef4cc21a22fe698d",
+    "outer_sha256":  "e3be09a15f95adfed4002235a1d691175ce0fdceef71b139f98d7e85cd6f9c42",
+    "commands_verified":  7,
+    "captures_verified":  14,
+    "results":  [
+                    {
+                        "name":  "head.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\cmd\\git.exe",
+                                     "rev-parse",
+                                     "HEAD"
+                                 ],
+                        "seconds":  0.04104680009186268,
+                        "exit_code":  0,
+                        "stdout_sha256":  "d8bcae82382fb00452a889974cd74d7a29a6830e349fc38502d06dccd717956a",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "267f076500b982475b57be45e8a7d8a03edcc2a6\n"
+                    },
+                    {
+                        "name":  "fetch-current-code-PR.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\cmd\\git.exe",
+                                     "fetch",
+                                     "--no-tags",
+                                     "origin",
+                                     "d97d2430f0e7f2ff2f985372e609210f427d8f65"
+                                 ],
+                        "seconds":  0.9195905999513343,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "919a37a6938f8002b63717b684dcaa5d9aa3d9900838d0ac05b3471043ca4074",
+                        "stdout_preview":  ""
+                    },
+                    {
+                        "name":  "verify-current-code-PR.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\cmd\\git.exe",
+                                     "rev-parse",
+                                     "FETCH_HEAD"
+                                 ],
+                        "seconds":  0.04648360004648566,
+                        "exit_code":  0,
+                        "stdout_sha256":  "74cbdbdb302f45bc245c11c38b7d601687450d924a3304e5691c02282b50e8bc",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "d97d2430f0e7f2ff2f985372e609210f427d8f65\n"
+                    },
+                    {
+                        "name":  "code-PR-common-ancestor.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\cmd\\git.exe",
+                                     "merge-base",
+                                     "267f076500b982475b57be45e8a7d8a03edcc2a6",
+                                     "d97d2430f0e7f2ff2f985372e609210f427d8f65"
+                                 ],
+                        "seconds":  0.04359439993277192,
+                        "exit_code":  0,
+                        "stdout_sha256":  "2d3f5b8b31e480469bde1a53ba746cc03db182d129c7ceb09c11f53cd5a1c2f9",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "5ad374eb60cadb8ad56ea167e3fb06edb44bdc18\n"
+                    },
+                    {
+                        "name":  "own-unpublished-commit-history.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\cmd\\git.exe",
+                                     "log",
+                                     "--format=%H %P %s",
+                                     "--max-count=50",
+                                     "d97d2430f0e7f2ff2f985372e609210f427d8f65..267f076500b982475b57be45e8a7d8a03edcc2a6"
+                                 ],
+                        "seconds":  0.04266450006980449,
+                        "exit_code":  0,
+                        "stdout_sha256":  "abba1a24dcb7127f7a5e94b64304f6e5e041cf657953045897647d80097377e0",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "267f076500b982475b57be45e8a7d8a03edcc2a6 3c412291593ca962127b36338d464351d2052862 test(cli): wait for prespawn event completion\n3c412291593ca962127b36338d464351d2052862 59f618ebfbf6d9f52c6994d68586e3c2ebc202a8 test(cli): reuse the foreign process fixture image\n59f618ebfbf6d9f52c6994d68586e3c2ebc202a8 74e7563db244ede5984834233ce8d59072e92c0a test: receive the original breakaway process wait error\n74e7563db244ede5984834233ce8d59072e92c0a 04e5b4eadd6407cbff4e04ba453546d278314bd7 test: pin migration fixture source to the Serena catalog revision\n04e5b4eadd6407cbff4e04ba453546d278314bd7 33eaf8af8fc46cb231f48c70f4775922393245b1 test: repair full-suite fixture contracts and tagged CLI build\n33eaf8af8fc46cb231f48c70f4775922393245b1 06f77b3856e43ec5e8e3736123aedb896ae58817 test(cli): shorten isolated workspace preparation paths\n06f77b3856e43ec5e8e3736123aedb896ae58817 5ad374eb60cadb8ad56ea167e3fb06edb44bdc18 test(cli): settle fixture workers and prepare independent upgrade images\n"
+                    },
+                    {
+                        "name":  "current-code-vs-reviewed-source-stat.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\cmd\\git.exe",
+                                     "diff",
+                                     "--numstat",
+                                     "d97d2430f0e7f2ff2f985372e609210f427d8f65",
+                                     "267f076500b982475b57be45e8a7d8a03edcc2a6",
+                                     "--",
+                                     "internal"
+                                 ],
+                        "seconds":  0.06839579995721579,
+                        "exit_code":  0,
+                        "stdout_sha256":  "d3b05043b3f266697be8c77215744dc002b62980e5aa2537c1f078d961956e29",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "0\t49\tinternal/api/adopt_lease_namespace_windows_test.go\n3\t17\tinternal/cli/adopt_test.go\n1\t1\tinternal/cli/attach_client_real_supervisor_windows_test.go\n2\t2\tinternal/cli/migrate_serena_test.go\n55\t24\tinternal/cli/process_identity_match_windows_test.go\n5\t0\tinternal/cli/settings_registry_test.go\n10\t26\tinternal/cli/supervise_lostchild_f6_f2_test.go\n13\t6\tinternal/cli/supervise_prespawn_binary_gate_test.go\n8\t1\tinternal/cli/supervise_reconcile_ipc_test.go\n18\t11\tinternal/cli/supervise_respawn_arm_gen_test.go\n18\t28\tinternal/cli/supervise_status.go\n748\t836\tinternal/cli/supervise_status_snapshot_test.go\n39\t82\tinternal/cli/supervise_test.go\n8\t13\tinternal/cli/supervisor_controller_orphan_reap_test.go\n1\t1\tinternal/cli/supervisor_launch_successor_runtime_windows_test.go\n3\t14\tinternal/cli/supervisor_launch_windows.go\n2\t30\tinternal/cli/supervisor_launch_windows_test.go\n5\t1\tinternal/cli/supervisor_spawn_breakaway_windows_test.go\n1\t3\tinternal/cli/upgrade_gui_fence_windows_test.go\n44\t7\tinternal/cli/upgrade_gui_qualified_fixture_windows_test.go\n1\t1\tinternal/cli/windows_canonical_entry_gui_native_replay_windows_test.go\n1\t1\tinternal/cli/windows_product_preflight_original_windows_test.go\n13\t1\tinternal/cli/workspace_cmd_test.go\n5\t26\tinternal/daemonrecovery/recovery_test.go\n1\t1\tinternal/gui/audit_lock_state_test.go\n48\t0\tinternal/process/jobobject_windows_test.go\n9\t4\tinternal/process/native_observation_benchmark_windows_test.go\n47\t3\tinternal/process/process_rss_windows.go\n56\t24\tinternal/process/run_strictly_contained_windows_test.go\n0\t7\tinternal/sonnet/server_test.go\n"
+                    },
+                    {
+                        "name":  "foreign-code-change-review.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\cmd\\git.exe",
+                                     "diff",
+                                     "--full-index",
+                                     "5ad374eb60cadb8ad56ea167e3fb06edb44bdc18",
+                                     "d97d2430f0e7f2ff2f985372e609210f427d8f65",
+                                     "--",
+                                     "internal/api/adopt_lease_namespace_windows_test.go",
+                                     "internal/cli/adopt_test.go",
+                                     "internal/cli/supervise_lostchild_f6_f2_test.go",
+                                     "internal/cli/supervise_status.go",
+                                     "internal/cli/supervise_status_snapshot_test.go",
+                                     "internal/cli/supervisor_controller_orphan_reap_test.go",
+                                     "internal/cli/supervisor_launch_windows.go",
+                                     "internal/cli/supervisor_launch_windows_test.go",
+                                     "internal/daemonrecovery/recovery_test.go",
+                                     "internal/gui/audit_lock_state_test.go",
+                                     "internal/process/native_observation_benchmark_windows_test.go",
+                                     "internal/process/process_rss_windows.go",
+                                     "internal/process/run_strictly_contained_windows_test.go",
+                                     "internal/sonnet/server_test.go"
+                                 ],
+                        "seconds":  0.05939299997407943,
+                        "exit_code":  0,
+                        "stdout_sha256":  "74450072d73749b6b32afe56d0a634d9f89ca1af69726ebc59024708ddcc6b49",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "diff --git a/internal/api/adopt_lease_namespace_windows_test.go b/internal/api/adopt_lease_namespace_windows_test.go\nindex bc49ccc7810e27dc97731d8a107ea072e889ac63..374e43cc05b880ef3d8a6d62ce27485361201269 100644\n--- a/internal/api/adopt_lease_namespace_windows_test.go\n+++ b/internal/api/adopt_lease_namespace_windows_test.go\n@@ -706,6 +706,7 @@ func TestAdoptLeaseNamespaceMigrationRefusesExplicitBroadDACLAndBusyNamespace(t\n \t\t\tt.Fatal(err)\n \t\t}\n \t\tapplyFileDACLWithAuthUsersReadACE(t, namespace)\n+\t\tsetNamespaceFixtureCurrentUserOwner(t, namespace, true)\n \t\tbefore := windowsSDDLForTest(t, namespace)\n \t\treport, err := MigrateLegacyAdoptLeaseNamespace(AdoptLeaseNamespaceMigrationOpts{Yes: true})\n \t\tif err == nil || report.State != AdoptLeaseNamespaceRefused || report.ReasonID != AdoptLeaseReasonNamespaceDACLRefused {\n@@ -732,6 +733,7 @@ func TestAdoptLeaseNamespaceMigrationRefusesExplicitBroadDACLAndBusyNamespace(t\n }\n \n func seedRecognizedLegacyLeaseNamespace(t *testing.T, leaves []string, safeSnapshot bool) (string, string, string) {\n+\tt.Helper()\n \tstatePathsHelper(t)\n \tstateDir := filepath.Join(t.TempDir(), \"state\")\n \tif err := os.Mkdir(stateDir, 0o700); err != nil {\n@@ -763,6 +765,7 @@ func seedRecognizedLegacyLeaseNamespace(t *testing.T, leaves []string, safeSnaps\n \t\t},\n \t}\n \tapplyProtectedDACLFromEntries(t, stateDir, entries)\n+\tsetNamespaceFixtureCurrentUserOwner(t, stateDir, true)\n \troot := openDirHandleNoReparseForTest(t, stateDir)\n \tif err := verifyWindowsDACLFromHandle(root); err != nil {\n \t\t_ = windows.CloseHandle(root)\n@@ -774,12 +777,14 @@ func seedRecognizedLegacyLeaseNamespace(t *testing.T, leaves []string, safeSnaps\n \tif err := os.Mkdir(namespace, 0o700); err != nil {\n \t\tt.Fatalf(\"create inherited namespace: %v\", err)\n \t}\n+\tsetNamespaceFixtureCurrentUserOwner(t, namespace, true)\n \tvar firstLease string\n \tfor _, leaf := range leaves {\n \t\tpath := filepath.Join(namespace, leaf)\n \t\tif err := os.WriteFile(path, nil, 0o600); err != nil {\n \t\t\tt.Fatalf(\"create inherited lease %s: %v\", leaf, err)\n \t\t}\n+\t\tsetNamespaceFixtureCurrentUserOwner(t, path, false)\n \t\tif firstLease == \"\" {\n \t\t\tfirstLease = path\n \t\t}\n@@ -789,6 +794,7 @@ func seedRecognizedLegacyLeaseNamespace(t *testing.T, leaves []string, safeSnaps\n \t\tif err := os.Mkdir(snapshot, 0o700); err != nil {\n \t\t\tt.Fatalf(\"create snapshot sibling: %v\", err)\n \t\t}\n+\t\tsetNamespaceFixtureCurrentUserOwner(t, snapshot, true)\n \t\th := openWindowsPathForNamespaceTest(t, snapshot, windows.READ_CONTROL|windows.WRITE"
+                    }
+                ],
+    "tests_executed":  false,
+    "reviewed_utc":  "2026-11-28T17:58:50.6452362Z"
+}

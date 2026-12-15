@@ -1,0 +1,43 @@
+{
+  "run": "runs/cache-acceptance-stage-20261128-v56",
+  "source": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub664-363b",
+  "head": "552211831d1b8126c227296f8680ece346cb292f",
+  "environment": {
+    "GIT_OPTIONAL_LOCKS": "0",
+    "GIT_TERMINAL_PROMPT": "0",
+    "GIT_NO_REPLACE_OBJECTS": "1",
+    "GIT_NO_LAZY_FETCH": "1"
+  },
+  "observed_files": [
+    "@@RECOVERY_FINAL_ORCHESTRARIUM_INSTALLATION_ROOT_JSON@@\\releases\\dad4875f\\app\\scripts\\universal-hooks\\scripts\\check-publication-safety.py",
+    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-push-20261128-v16\\independent-root-data-audit.json"
+  ],
+  "steps": [
+    {
+      "name": "canonical-tail-range-finding-diagnostic",
+      "argv": [
+        "@@RECOVERY_FINAL_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe",
+        "-I",
+        "-S",
+        "-B",
+        "@@RECOVERY_FINAL_ORCHESTRARIUM_INSTALLATION_ROOT_JSON@@\\releases\\dad4875f\\app\\scripts\\universal-hooks\\scripts\\check-publication-safety.py",
+        "--range",
+        "origin",
+        "refs/heads/fix/p0-test-entry-preserve-20261121",
+        "--range-source",
+        "552211831d1b8126c227296f8680ece346cb292f"
+      ],
+      "timeout": 180,
+      "expected_exit": 1
+    }
+  ],
+  "root_review": {
+    "purpose": "Read-only exact canonical range diagnostics after push16 refusal; no change of gate or scan policy",
+    "scanner_sha256": "f55ee02d9c65f08ae6c7e1e50ed060c2408d47bba36847bf9e93890eda6f4956",
+    "prior_push16_audit_sha256": "d3a82e8b9633aac9a02d221bc4255b78dea3ed45c6d336f4750872a564f1a3cf",
+    "public_pr_head_observed": "d92001d88a605a2286a146fea6ad2776fe6ce43d",
+    "no_tests": true,
+    "publication_authority": false,
+    "refusal_remains_fail": true
+  }
+}

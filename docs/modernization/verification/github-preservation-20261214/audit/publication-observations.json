@@ -1,0 +1,66 @@
+{
+  "schema": "publication-observations-v1",
+  "repository": "applicate2628/mcp-local-hub",
+  "meaning": "Publication and source preservation only. Functional acceptance remains incomplete.",
+  "branches": [
+    {
+      "pr": 660,
+      "commit": "c20f25beb188086b076d1bd7ed8adf59281650bb",
+      "tree": "cafb43916b28b5a8b45e20a85dd4bf6405a8c567",
+      "already_published_when_checked": true
+    },
+    {
+      "pr": 627,
+      "commit": "09dbdc7b63241a77854de9e3889a4421fd81c552",
+      "tree": "57f17883bf7cf9b4a953846888aab96900890ac1",
+      "commits_sent": 20,
+      "native_publication_exit": 0,
+      "native_resource_closure": "CLOSED",
+      "receipt_sha256": "976d57d072d65057cd269d1af34d8eb73b2fdf3f20daa819ac1521f8e3c5cd39",
+      "github_head_readback": true
+    },
+    {
+      "pr": 666,
+      "commit": "155f1a2a43a891e087b192a9aa7a7997e51cda6c",
+      "tree": "cb3c90902139be16f486ce7a388765cff17f40c1",
+      "commits_sent": 29,
+      "native_publication_exit": 0,
+      "native_resource_closure": "CLOSED",
+      "receipt_sha256": "2baa2bec2c138c6635196c0181fd09b71756520b8b511d93d56fcdbfee59e362",
+      "github_head_readback": true
+    },
+    {
+      "pr": 631,
+      "commit": "8826a7fc650d0f8bc042588b472abbc9bd9a0e92",
+      "tree": "5a85b547436c31130f90f0ae45139982765643af",
+      "commits_sent": 24,
+      "native_publication_exit": 0,
+      "native_resource_closure": "CLOSED",
+      "receipt_sha256": "f970bdc0d69fb5ea8fa311d6df06855d176541fe22d5306b80b7b8cab3e6ece9",
+      "review_scope": "Ten synthetic test findings independently reviewed; fresh native V3/V4 qualified exact transfer.",
+      "github_head_readback": true
+    },
+    {
+      "pr": 664,
+      "commit": "e930a6aeea0310ed33fbd6c651beaec0b0e0979f",
+      "tree": "14cc05c3a7959104602862dfefbcc00e255762de",
+      "commits_sent": 1,
+      "native_publication_exit": 0,
+      "native_resource_closure": "CLOSED",
+      "receipt_sha256": "a447157d2106ea3f595db3c838192752adaf953ecb7662e3f1764243fac9a52a",
+      "github_head_readback": true,
+      "full_archive_readback_sha256": true
+    }
+  ],
+  "source_commits_sent": 73,
+  "full_test_acceptance_granted": false,
+  "new_installation_or_scheduler_change": false,
+  "preservation_format_check": {
+    "command": "git diff --cached --check",
+    "exit": 2,
+    "diagnostic_count": 3486,
+    "all_diagnostics_in_exact_unified_diff_artifacts": true,
+    "non_patch_diagnostics": 0,
+    "interpretation": "Original patch context and line endings are evidence bytes. They are preserved unchanged and their application and resulting blob identities were independently verified. Authored metadata uses LF."
+  }
+}

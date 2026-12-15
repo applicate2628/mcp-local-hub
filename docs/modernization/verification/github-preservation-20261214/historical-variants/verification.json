@@ -1,0 +1,105 @@
+{
+  "git": "git version 2.56.1",
+  "method": "One isolated Git index per variant. Checked the patch, applied it with git apply --cached, compared all target modes and object IDs, and confirmed all required absences. No product code or tests executed.",
+  "results": [
+    {
+      "patch": "scheduler-rollback.patch",
+      "sha256": "e65800b5a34cfdd27024dc472712b57d299a3d5e954cc1a21ab1ad5b6b36b2a4",
+      "status": "PASS",
+      "byte_count": 12259,
+      "added": 0,
+      "modified": 5,
+      "deleted": 0,
+      "changed_paths": 5,
+      "selected_paths_after": 5
+    },
+    {
+      "patch": "cargo-process-owner.patch",
+      "sha256": "258f6f69e7db87e170e7c5cb6b20305459937da47d158daca0a0a7372c433770",
+      "status": "PASS",
+      "byte_count": 980,
+      "added": 0,
+      "modified": 1,
+      "deleted": 0,
+      "changed_paths": 1,
+      "selected_paths_after": 1
+    },
+    {
+      "patch": "cargo-anchored-read.patch",
+      "sha256": "72b7c936a49802baec1a54341b55991b33ea1ff5d45a67597b1a33892e59e38e",
+      "status": "PASS",
+      "byte_count": 942,
+      "added": 0,
+      "modified": 1,
+      "deleted": 0,
+      "changed_paths": 1,
+      "selected_paths_after": 1
+    },
+    {
+      "patch": "serena-buffer.patch",
+      "sha256": "92e2c9e9db2af0e7cf95bc2f8884fa53a0c817ad1acffa802979d0d781da758e",
+      "status": "PASS",
+      "byte_count": 2564,
+      "added": 0,
+      "modified": 2,
+      "deleted": 0,
+      "changed_paths": 2,
+      "selected_paths_after": 2
+    },
+    {
+      "patch": "gui-fixture.patch",
+      "sha256": "05b8b0ddbe742b7d7ced12a4adfb60b6482308cce9f4f47f6e4f295ca6d6adf4",
+      "status": "PASS",
+      "byte_count": 23505,
+      "added": 1,
+      "modified": 2,
+      "deleted": 0,
+      "changed_paths": 3,
+      "selected_paths_after": 3
+    },
+    {
+      "patch": "publish-floor.patch",
+      "sha256": "22e0e008e41572a1197b3210a91d2f0c49978db8af37dbb97b0abfe8c75f8643",
+      "status": "PASS",
+      "byte_count": 2043,
+      "added": 0,
+      "modified": 1,
+      "deleted": 0,
+      "changed_paths": 1,
+      "selected_paths_after": 1
+    },
+    {
+      "patch": "weekly-refresh.patch",
+      "sha256": "83e40819e3aed3af10fa4e6623533a658bc1f8a70781294a2a57595668058a60",
+      "status": "PASS",
+      "byte_count": 8171,
+      "added": 0,
+      "modified": 4,
+      "deleted": 0,
+      "changed_paths": 4,
+      "selected_paths_after": 4
+    },
+    {
+      "patch": "release-version.patch",
+      "sha256": "44d3061bb94e90549c70a7ef27d998528b7263dc6f3e64f368bc919caa6b3b75",
+      "status": "PASS",
+      "byte_count": 3977,
+      "added": 0,
+      "modified": 5,
+      "deleted": 0,
+      "changed_paths": 5,
+      "selected_paths_after": 5
+    },
+    {
+      "patch": "release-scheduler.patch",
+      "sha256": "e6fefec4763930ad8f3746357d0896f8397f63e70d895efa32eadffab220cc97",
+      "status": "PASS",
+      "byte_count": 20615,
+      "added": 3,
+      "modified": 4,
+      "deleted": 0,
+      "changed_paths": 7,
+      "selected_paths_after": 7
+    }
+  ]
+}

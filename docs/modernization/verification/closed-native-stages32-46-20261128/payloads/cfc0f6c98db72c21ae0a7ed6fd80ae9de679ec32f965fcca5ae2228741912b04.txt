@@ -1,0 +1,62 @@
+# Parsed-manifest test fixture repair candidate
+
+## Status and scope
+
+DATA candidate only; Source, Git, runtime and caches were not mutated or executed.
+Base: `267f076500b982475b57be45e8a7d8a03edcc2a6`, tree `d9636aa81dbcb995934a5ee1e51331b0a10af55f`.
+The two actual API source files matched the accepted preimages byte for byte.
+The closed API diagnostic remains **FAIL/CLOSED**, original exit 2; its DATA verification PASS is not test qualification.
+
+This patch changes two test files, with 12 generic install-foundation roots, two typed invalid-token negatives, and one missing runtime-image premise. It adds no production path, assembly, prepared owner, timeout or selector change. Both original literal full commands, the 14 migration roots, two native roots and stderr inventories remain unchanged.
+
+## Why these changes are needed
+
+The old fixture has Name=`serena`, Command=`go`, and synthetic unpinned BaseArgs. `NewAPI()` allocates state and the event bus but does not install a preparation assembly (`api.go:131–137`). Live Serena workspaces enter preparation at `install_parsed_manifest.go:338–356`; the nil assembly is rejected at `serena_preparation_assembly.go:92–93`. No environment variable can populate this missing object field.
+
+An exact held token without an issued invocation is separately refused at `install_parsed_manifest.go:345–347`. The existing `TestParsedInstallUnderQuietLockKeepsPreacquiredInvocationGate` expressly requires this refusal. Foreign or released tokens are now rejected even earlier by runtime-image preflight (`runtime_product_interlock.go:12–25`), so the old expected later gate text is stale.
+
+The twelve shared installation tests use the existing `serenaTemplateManifestNamed` helper with one explicit generic name. The actual fan-out remains selected by DaemonTemplate/workspaces (`install_parsed_manifest.go:2714–2742`), and `BuildSupervisorDaemonsForSerena` still emits the same workspace task, runtime_spec, ports and argv (`supervisor_intent_build.go:184–312`). The shared spec-bearing gate still uses actual rows and the real singleton token (`install_parsed_manifest.go:559–592`).
+
+## Nonvacuity and retained assertions
+
+- Fan-out and stale-row filters now compare Server to `m.Name`; row counts, sibling preservation, ports, RuntimeSpec and child arguments remain asserted.
+- The maintenance timer's Name, Server and Args all use `m.Name`, keeping it the target server's timer.
+- The scheduler seed and queried prefix both use `m.Name`, matching `pruneObsoleteServerTasks` at `install.go:4236–4238`. A broken skip-prune branch still targets this seeded task.
+- Both audit subcases use the same generic fixture. The failure subcase gains the exact manifest hash, then requires `errors.Is(err, inducedAuditFailure)`. Previously any early error could satisfy it; the current audit owner preserves the original cause with `%w`.
+- The two invalid-token cases retain actual foreign/released lock handles and now require the typed runtime-image exclusion cause plus absence of the intent file. They keep the real Serena name.
+- `TestBuildMergedSupervisorIntent_FullInstall_BlankServerRowNotDuplicated` receives the existing `preparePreflightBinaryChecks(t)` helper. All merge/deduplication assertions remain unchanged.
+- `serenaTemplateManifest`, `serenaTemplateManifestNamed`, every other test body, real Serena preparation/admission tests, production code and deadlines remain unchanged.
+
+## Exact test inventory
+
+The locations below are preimage lines. Candidate JSON also records afterimage lines and each invariant.
+
+| Test | File | Line | Change |
+|---|---|---:|---|
+| `TestInstallParsedManifest_NoSchedulerOnNoWork` | `install_parsed_manifest_test.go` | 537 | generic_install_foundation |
+| `TestInstallParsedManifest_DefersDaemonSpawn` | `install_parsed_manifest_test.go` | 577 | generic_install_foundation |
+| `TestInstallParsedManifest_FansOutPerWorkspaceDaemons` | `install_parsed_manifest_test.go` | 645 | generic_install_foundation |
+| `TestInstallParsedManifest_FanOut_AuditsWorkspaceTasks` | `install_parsed_manifest_test.go` | 820 | generic_install_foundation |
+| `TestInstallParsedManifest_PreservesPriorMaintenanceTimers` | `install_parsed_manifest_test.go` | 1038 | generic_install_foundation |
+| `TestInstallParsedManifest_WorkspaceScoped_SkipsPrune` | `install_parsed_manifest_test.go` | 1340 | generic_install_foundation |
+| `TestInstallParsedManifest_FiltersStaleWorkspaceRows` | `install_parsed_manifest_test.go` | 1394 | generic_install_foundation |
+| `TestInstallParsedManifest_RefusesSpecBearingWriteWhileSupervisorRunning` | `install_parsed_manifest_test.go` | 1660 | generic_install_foundation |
+| `TestInstallParsedManifest_SpecBearingWrite_BypassedWhenCallerHoldsMatchingLock` | `install_parsed_manifest_test.go` | 1759 | generic_install_foundation |
+| `TestInstallParsedManifest_SpecBearingWrite_StillRefusesWithoutToken` | `install_parsed_manifest_test.go` | 1826 | generic_install_foundation |
+| `TestInstallParsedManifest_KillsDroppedWorkspaceRowAfterNudgeOnly` | `install_parsed_manifest_lane_b_test.go` | 124 | generic_install_foundation |
+| `TestInstallParsedManifest_PrunesStopsForDroppedWorkspaceRows` | `install_parsed_manifest_lane_b_test.go` | 362 | generic_install_foundation |
+| `TestInstallParsedManifest_SpecBearingWrite_RefusesWhenBypassLockPathMismatches` | `install_parsed_manifest_test.go` | 1873 | typed_invalid_token_refusal |
+| `TestInstallParsedManifest_SpecBearingWrite_RefusesWhenBypassLockAlreadyReleased` | `install_parsed_manifest_test.go` | 1927 | typed_invalid_token_refusal |
+| `TestBuildMergedSupervisorIntent_FullInstall_BlankServerRowNotDuplicated` | `install_parsed_manifest_test.go` | 3282 | runtime_image_fixture_premise |
+
+## Files and verification
+
+`api-parsed-fixtures.patch` is a normal unified patch with relative repository paths.
+The two `*.after.txt` files are complete expected test-file afterimages, not compiled input.
+`candidate.json` pins all preimages/afterimages and the patch, and contains the full 15-root inventory.
+
+An independent DATA patch parser checked every hunk context/count, reconstructed both afterimages exactly, and reversed both files to their original SHA-256. Only the listed 15 test functions differ; there are no new function bodies or production changes. Native formatting, compilation and tests have not run.
+
+After the parent reviews/applies this candidate, the affected test roots should be checked in both default and `test_state_path_env` modes together with the preserved real-Serena/typed-token admission tests. Those checks cannot replace the two mandatory full commands. No runtime PASS or final Source qualification is claimed by this artifact.
+
+The original agreed expected-refusal item is still UNIDENTIFIED; these existing typed negatives are not a substitute for it.

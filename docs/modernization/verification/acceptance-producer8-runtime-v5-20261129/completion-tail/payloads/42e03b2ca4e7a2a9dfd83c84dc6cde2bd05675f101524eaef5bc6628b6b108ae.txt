@@ -1,0 +1,72 @@
+{
+  "schema": "root-original-evidence-materialization-receiving-v1",
+  "status": "PASS_CLOSED",
+  "original_rdc_session": 302908,
+  "rdc_later_session_status": "NO_SESSION_NOT_CLOSURE_AUTHORITY",
+  "original_native_pid": 489872,
+  "config": {
+    "bytes": 20077,
+    "sha256": "1b16d990c27370784f829999f9d432f7c34d5c04a06ba8e1f6fd9aba6b0eaa91"
+  },
+  "root": {
+    "bytes": 243,
+    "sha256": "82e121e2261075336efbf71e6a38269a7d2b69890e9f696decc3ccb6697ba0a0"
+  },
+  "outer": {
+    "bytes": 482,
+    "sha256": "e8bd4e23708b50f718529a42f3f937ddc1841792dacc7aadadb7b75849a72012"
+  },
+  "receipt": {
+    "bytes": 16434,
+    "sha256": "768499ffe8c03939b105b539720d403bd901bf16d0c3dd8968a234cc4b8d4220"
+  },
+  "original_exit_code": 0,
+  "original_wait_returned": true,
+  "original_process_disposed": true,
+  "original_controller_reaped": true,
+  "controller_capture_handles_closed": true,
+  "commands": 2,
+  "captures": 4,
+  "all_native_io_complete": true,
+  "all_captures_root_exact_received": true,
+  "input_map_rows": 1,
+  "input_map_files": 3,
+  "input_map_exact": true,
+  "output_manifest": {
+    "bytes": 83982,
+    "sha256": "d59768242ec1eb7066fc6f164c5bee139ef39bb805908ba0a70978e1673df0bb"
+  },
+  "output_bindings": {
+    "bytes": 355325,
+    "sha256": "82523c5002f7b69ed75421450480acd81652ea9341d4ec6ff6f96af06b0dd856"
+  },
+  "output_own_proof": {
+    "originals": 416,
+    "explicitKnownPins": 415,
+    "derivedOrFirstMeasured": 0,
+    "inventoryExact": true,
+    "allPublishedRowsMatchArtifactManifest": true,
+    "allSupportFilesFullyRead": true,
+    "rendererOnlyBindingAssignmentChanged": true,
+    "originalMaterializerByteIdentical": true,
+    "physicalFiles": 387,
+    "totalBytes": 67901788,
+    "requiredUsedRoles": 39,
+    "payloadRootTraversalRead": false
+  },
+  "materializer_unchanged": true,
+  "classifier_unchanged": true,
+  "materialization_pass": true,
+  "renderer_only_assignment_changed": true,
+  "renderer_executed": false,
+  "full_acceptance_pass": false,
+  "publication": false,
+  "old_attempts": {
+    "RDC139128": "UNKNOWN",
+    "stage73": "FAIL_CLOSED",
+    "stage74": "FAIL_CLOSED",
+    "stage75": "FAIL_CLOSED",
+    "stage76": "FAIL_CLOSED_DIAGNOSTIC_COMPLETE"
+  },
+  "held_payload_access": false
+}

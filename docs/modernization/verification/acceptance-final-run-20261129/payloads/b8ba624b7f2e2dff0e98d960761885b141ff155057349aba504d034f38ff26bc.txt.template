@@ -1,0 +1,18 @@
+$ErrorActionPreference='Stop'
+Set-Location -LiteralPath '@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@'
+$Top='@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1'
+function CandidateHash([byte[]]$B){$H=[Security.Cryptography.SHA256]::Create();try{([BitConverter]::ToString($H.ComputeHash($B))).Replace('-','').ToLowerInvariant()}finally{$H.Dispose()}}
+$Groups=@(
+ @{folder='producer-final-candidate-v6';sha='2bd3e683280ff359faee1f7800851e455ea471abc7ed7240b1e79ab225f5da82';files=13;bytes=159070},
+ @{folder='producer-final-receiving-candidate-v5';sha='f546c2180ed3cc3f2570eb2d9aa590762980ad429e97dda5bef5b09f37bbcc77';files=5;bytes=42560},
+ @{folder='reconstructed-prechild-sha-refusal-candidate-v4';sha='587a828b858d59be349a7fdf85a99954d99a961f73ee0e0221ef4f0d1b3562c9';files=9;bytes=86330}
+)
+$Results=@()
+foreach($G in $Groups){
+ $Root=$Top+'\'+$G.folder;$MB=[IO.File]::ReadAllBytes($Root+'\artifact-manifest.json');if((CandidateHash $MB)-cne$G.sha){throw 'candidate manifest pin'}
+ $M=[Text.Encoding]::UTF8.GetString($MB)|ConvertFrom-Json;$Expected=@('artifact-manifest.json');[long]$Total=$MB.Length
+ foreach($F in $M.files){if($F.path-cmatch'[\\/:]' -or $F.path-in@('.','..')){throw 'one-leaf member required'};$P=$Root+'\'+$F.path;$I=Get-Item -LiteralPath $P -Force;for($A=$I;$null-ne$A;){if(($A.Attributes-band[IO.FileAttributes]::ReparsePoint)-ne0){throw 'candidate reparse'};$A=if($A-is[IO.FileInfo]){$A.Directory}else{$A.Parent}};$B=[IO.File]::ReadAllBytes($P);if($B.Length-ne$F.bytes-or(CandidateHash $B)-cne$F.sha256){throw ('member pin '+$P)};$Total+=$B.Length;$Expected+=$F.path}
+ $Items=@(Get-ChildItem -LiteralPath $Root -Force);if(@($Items|Where-Object{$_.PSIsContainer}).Count-ne0 -or @($Items).Count-ne$G.files -or $Total-ne$G.bytes -or @(Compare-Object ($Expected|Sort-Object) (@($Items.Name)|Sort-Object)).Count-ne0){throw 'candidate fileset/count/bytes'}
+ $Results+=@{folder=$G.folder;manifest_sha256=$G.sha;files=$G.files;bytes=$Total;all_actual_hashes_verified=$true}
+}
+$Results|ConvertTo-Json -Depth 6

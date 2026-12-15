@@ -1,0 +1,30 @@
+$ErrorActionPreference='Stop'
+function Need($X,[string]$M){if(-not$X){throw $M}}
+function SHA([string]$P){$H=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($H.ComputeHash([IO.File]::ReadAllBytes($P))).Replace('-','').ToLowerInvariant()}finally{$H.Dispose()}}
+$Top='@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1'
+$Runs='@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\functional-route-20261126\runs'
+$Source='@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\pub666-cli-fixtures-20261128'
+$Trash='@@RECOVERY_FINAL_REPLAY_TRASH_BASE_RAW@@\mcp-final-source-duplicate-docs-20261128'
+$Audit=$Runs+'\cache-acceptance-stage-20261128-v47\independent-root-data-audit.json'
+Need ((SHA $Audit)-ceq'9364e19dccf303faca094e0963424a871f0635dbe610203eb85708bb83ed82a0') 'Exact original closed merge'
+$GitMap=$Top+'\source5cf-binding\source5cf-git-map.json'
+Need ((SHA $GitMap)-ceq'f866f9243a9175e2dfa7aadbb6a128983cf2c15721d819fa73bf1ee18266db05') 'Exact prior actual Source map'
+$Map=[IO.File]::ReadAllText($GitMap)|ConvertFrom-Json
+$PublicPath=$Runs+'\cache-acceptance-stage-20261128-v45\public-pr666-complete-tree.stdout.txt'
+Need ((SHA $PublicPath)-ceq'44e1f085dbd4c568ba5d2a7795d94889c7c823eec06e1443e0b3b2c2b3746e83') 'Exact published preservation tree'
+$Public=[IO.File]::ReadAllLines($PublicPath)
+$Rows=@()
+foreach($Leaf in @('README.md','cli-evidence.zip','source-inputs.json')){
+ $P='docs/modernization/verification/cli-helper-dispatch-2026-11-21/'+$Leaf;$Want=$Map.files.$P;$File=Join-Path $Source $P
+ Need ($null-ne$Want-and(SHA $File)-ceq$Want.sha256-and([IO.FileInfo]$File).Length-eq$Want.bytes) 'Disposable duplicate bytes'
+ Need (@($Public|Where-Object{$_-ceq($Want.mode+' blob '+$Want.blob_sha1+[char]9+$P)}).Count-eq1) 'Exact immutable published blob'
+ $X=Get-Item -LiteralPath $File -Force;while($null-ne$X){Need (($X.Attributes-band[IO.FileAttributes]::ReparsePoint)-eq0) 'No reparse duplicate';$X=if($X-is[IO.FileInfo]){$X.Directory}else{$X.Parent}}
+ $Rows+=[ordered]@{path=$P;sha256=$Want.sha256;bytes=$Want.bytes;public_blob_sha1=$Want.blob_sha1;destination=(Join-Path $Trash $Leaf)}
+}
+Need ((Test-Path -LiteralPath '@@RECOVERY_FINAL_REPLAY_TRASH_BASE_RAW@@')-and-not(Test-Path -LiteralPath $Trash)) 'Fresh available task trash'
+[void][IO.Directory]::CreateDirectory($Trash)
+foreach($R in $Rows){Move-Item -LiteralPath (Join-Path $Source $R.path) -Destination $R.destination;Need ((SHA $R.destination)-ceq$R.sha256-and-not(Test-Path -LiteralPath (Join-Path $Source $R.path))) 'Verified trash-first move'}
+$Result=[ordered]@{schema='root-final-source-published-duplicates-trash-v1';status='MOVED_TO_TRASH';files=$Rows;files_count=3;bytes_total=891316;preserved_public_commit='8dad3c0001a5cee5f25616c6a761f6bfdc8f30ab';reason='Octopus retained three old docs omitted by the exact current f780 documentation tree; all are already preserved byte-for-byte in published PR history';permanent_delete=$false;native_commands_executed=$false;source_code_changes=$false;merge47_audit_sha256=(SHA $Audit)}
+$Target=$Top+'\final-source-duplicate-docs-trash-v1.json';Need (-not(Test-Path -LiteralPath $Target)) 'Fresh trash receipt'
+[IO.File]::WriteAllText($Target,($Result|ConvertTo-Json -Depth 8)+[char]10,[Text.UTF8Encoding]::new($false))
+[ordered]@{status=$Result.status;files=3;bytes=891316;receipt_sha256=(SHA $Target)}|ConvertTo-Json

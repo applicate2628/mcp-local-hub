@@ -1,0 +1,32 @@
+{
+  "schema": "completion83f-cleanup-root-static-review-v1",
+  "status": "EXACT_FIVE_PUBLISHED_COPIES_AND_MOVER_BINDINGS_ACCEPTED",
+  "plan": {
+    "bytes": 266538,
+    "sha256": "341858268a192ad9d0c37e485b14c39535666294b625bba09950b91cd0d188fa"
+  },
+  "mover": {
+    "bytes": 15230,
+    "sha256": "236be2172ba81b739ee433d9a5884c01e62455a1a2900f203131e62bc7864a5e"
+  },
+  "source_map_rows": 1097,
+  "bytes": 151534968,
+  "packages": 5,
+  "dependencies": 4,
+  "all_1097_plan_rows_equal_independently_retained_public_metadata": true,
+  "all_seven_functions_byte_identical": true,
+  "whole_mover_equals_reviewed_literal_derivative": true,
+  "dependency_loop_unchanged_at_four": true,
+  "public_commit": "83f56f95f4b94d02a54e609eb4ad47441722c2ae",
+  "public_tree": "486b97a4b08b144b0b281da2ab181ed4d393e7cd",
+  "derivation_public_comments": [
+    7253565696,
+    7253569292
+  ],
+  "known_active_acquisitions_from_selected_roots": 0,
+  "producer8_Source_cache_runtime_and_held_scopes_excluded": true,
+  "full_preflight_required_before_first_move": true,
+  "scope": "Only five exact closed DATA copies. Mover verifies complete actual source set/bytes/hashes and dependency pins before any move. All active Source/producer/runtime and native histories remain outside the move set.",
+  "execution_performed": false,
+  "trash_emptied": false
+}

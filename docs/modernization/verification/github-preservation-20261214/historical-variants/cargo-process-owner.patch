@@ -1,0 +1,12 @@
+diff --git a/experiments/rust-process-owner/Cargo.toml b/experiments/rust-process-owner/Cargo.toml
+index 2362accc25e3221ecd16aa2d882b491fb6008d66..b54188eee41f18619c8d6736616f94174007d68c 100644
+--- a/experiments/rust-process-owner/Cargo.toml
++++ b/experiments/rust-process-owner/Cargo.toml
+@@ -5,4 +5,4 @@ edition = "2021"
+ publish = false
+ 
+ [target.'cfg(windows)'.dependencies]
+-windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading", "Win32_Storage_FileSystem", "Win32_System_Pipes", "Win32_Globalization", "Win32_System_Console", "Win32_UI_WindowsAndMessaging"] }
+\ No newline at end of file
++windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading", "Win32_Storage_FileSystem", "Win32_System_Pipes", "Win32_Globalization", "Win32_System_Console", "Win32_UI_WindowsAndMessaging"] }
+\ No newline at end of file

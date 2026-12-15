@@ -1,0 +1,63 @@
+# Acceptance final DATA applier candidate
+
+Status: **PREPARED_NOT_BOUND_NOT_EXECUTED**. This is a minimal derivative of `final-tail-apply-recovery-candidate-v2`, whose applier is 14055 bytes / SHA-256 `448a02a04b8978953d22c82067deec5c309a5a866e101f06f8c7694a57e48ae6`.
+
+## Contents
+
+1. [Fixed operands](#fixed-operands)
+2. [Unchanged contract](#unchanged-contract)
+3. [Future binding and invocation](#future-binding-and-invocation)
+4. [Exact delta and limits](#exact-delta-and-limits)
+
+## Fixed operands
+
+`REC` means `@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1`.
+
+**Table 1. Changed and retained operands.**
+
+| Operand | Candidate value |
+|---|---|
+| Checkout, unchanged | `@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\pub664-tail-recovery-20261128` |
+| Expected HEAD | `06ccdc2cd92711e4c84ba442712e009441c3d516` |
+| Output | `REC\acceptance-final-apply-v1-output` |
+| First destination package | `publication-recovery-closed-tail-20261129` |
+| First source | `REC\publication-recovery-closed-tail-evidence-v1` |
+| Second destination package | `acceptance-final-run-20261129` |
+| Second source, future | `REC\acceptance-final-run-evidence-v1` |
+
+Destinations retain the existing `docs/modernization/verification/` prefix. The code changes only HEAD, OUTPUT basename and the two PACKAGES literals. The template changes the matching four operands and its two source paths.
+
+## Unchanged contract
+
+Exactly two packages are still required. Config schema, field sets, ordinary-path checks, source pins, destination absence, complete file counts, exclusive new files and atomic report replacement remain unchanged.
+
+The one report remains `.plans/2026-11/open-pr-integration-20261117.md`, with markers:
+
+```text
+<!-- full-v6-closure-and-preparation-20261128:start -->
+<!-- full-v6-closure-and-preparation-20261128:end -->
+```
+
+The protected prefix/suffix checks are identical. The original suffix continues to own the LF immediately following the closing marker; the draft replacement removes only its own final LF before reassembly.
+
+Template `reviewed` remains false. All 22 null fields remain null, including actual package pins/counts, records, report pins/draft, aggregate counts and expected path/file inventories. The future second source is an operand only; this candidate does not inspect or create it.
+
+## Future binding and invocation
+
+Root must first obtain the actual two packages and prepare one concrete reviewed config. Root's native route separately verifies the exact checkout HEAD and required clean index/worktree preconditions. The DATA applier itself does not read Git.
+
+The unchanged CLI is:
+
+```text
+<pinned Python> -I -S -B "@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1\acceptance-final-apply-candidate-v1\apply_final_tail.py" --config <reviewed-config-path> --config-sha256 <actual-config-sha256>
+```
+
+This example is not an invocation. No config is bound here. The unchanged applier produces `paths.txt`, `files.json` and `apply-receipt.json` under the fixed new output after successful application. Root owns later stage59/commit24/push18; none is performed or qualified by this candidate.
+
+## Exact delta and limits
+
+`recovery-v2-to-acceptance-v1.patch` contains the complete change to the two derived files. `source-provenance.json` records all ten single-occurrence replacements and exact before/after pins.
+
+Forward replay of the authored unified diff equals the candidate bytes. Reverse replay restores the parent applier SHA `448a02a04b8978953d22c82067deec5c309a5a866e101f06f8c7694a57e48ae6` and parent template SHA `a1f7a796dd3f03d69ce3580e04e2ce4a6e5f708e27f7c94ed94d07c1879e914c`.
+
+These are in-memory DATA checks. No Python syntax execution, import, binding, apply, Git/native process, checkout read or Source/cache/image/held-payload read occurred. No actual final acceptance or new PASS is claimed.

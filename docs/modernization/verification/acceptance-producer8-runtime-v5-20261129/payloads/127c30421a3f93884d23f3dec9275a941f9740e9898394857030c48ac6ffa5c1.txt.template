@@ -1,0 +1,16 @@
+# Source12 producer8 DATA candidate
+
+Status: DATA_PREPARED_NOT_BOUND_NOT_EXECUTED.
+
+Source is the accepted public commit ac5fc23b75963c1b5a28294cbda5bdb90db8d893, tree 150e7f079b0133d9436f8bc03f4256b3be1ef195 at @@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\src12 (4891 files, 225267918 bytes). The concrete sibling producer8-root-source-request-v1.json binds the three accepted freeze outputs and explicit Product build date. No Source payload was read by this author.
+
+The producer retains the accepted twelve commands, 3900 seconds of work, 4300-second parent, existing per-command cleanup, native owners, helper sources and product identity checks. The sole cache donor is independently closed producer7. Its accepted copier adceb994 is reused with only the fresh producer8 destination and its diagnostic changed. Donor Source11/a816 metadata remains historical; it is not replaced with Source12. The copy CLI takes original parent SHA 115ce37f..., while the request and handoff metadata bind root receiving b5061397.... Full qualification is not transferred.
+
+## Root sequence
+
+1. Review this exact flat producer manifest and semantic-change-inventory.json. Every operative afterimage has its pinned parent, exact substitutions and verified forward/inverse derivation. All Source map rows agree, including unchanged build/helper compatibility pins.
+2. Run the existing DATA binder with --request pointing to the sibling concrete request, --request-sha256 its actual pin, and --manifest-sha256 this manifest's actual pin. It writes fresh producer-final-bound-v8 and leaves the generated twelve-command plan reviewed=false.
+3. Independently receive the generated files and input map; create the approved final-product-helper-inputs-v8-plan.json by the established reviewed=false-to-true binding. Invoke its generated launch_final_product_helper.ps1 -PlanSHA with that exact approved-plan SHA.
+4. Bind the separately prepared receiver to the actual approved plan and receive the same original producer after its terminal/physical closure. No output, image or new cache qualification is inferred from this candidate. The later runtime is r12/full-final-v5 with p1 and requires actual producer8 PASS/CLOSED.
+
+The fresh output is final-product-helper-inputs-v8. Source12 .scratch, bound/output and proposed runtime paths must remain fresh under the existing checks. No producer7 status or r11 writable cache is reused as a producer8 result. No ACK/R/guard/validator change, broader timeout, native execution, Source edit, or cleanup is performed by this preparation. The two literal full commands and all 44 observations remain unchanged. The producer set is immutable after handoff; receiver files live separately.

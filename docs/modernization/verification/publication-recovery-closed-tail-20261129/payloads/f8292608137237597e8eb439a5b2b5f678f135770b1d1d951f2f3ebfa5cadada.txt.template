@@ -1,0 +1,112 @@
+{
+  "schema": "publication-original-root-data-audit-v1",
+  "status": "PASS",
+  "physical_complete": true,
+  "scope": "cache-acceptance-commit-20261128-v22",
+  "config_sha256": "b9591d9e394fbd51303e8ee30a876116028732bafc14d9258b964b8f96a88508",
+  "receipt_sha256": "c3ff1b173f33a62d1b98c2c71c61f6053ae82ccac8c22381b5f1c1651a882deb",
+  "root_sha256": "fdf2cf83fecd026cf4a020ff4b12b2379fc9dcd0d0c77c3e43a4e0236bc05405",
+  "outer_sha256": "5d70c92561590c3c8a1d752e5f1283f4f3998add30532ee54af7790c80cae492",
+  "commands_verified": 7,
+  "captures_verified": 14,
+  "results": [
+    {
+      "name": "head.stdout.txt",
+      "argv": [
+        "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+        "rev-parse",
+        "HEAD"
+      ],
+      "seconds": 0.036363399936817586,
+      "exit_code": 0,
+      "stdout_sha256": "29d17837011f29718e21990e26dcdfb7e7cf988706dcac22aaeb58a4a86ad150",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_preview": "d92001d88a605a2286a146fea6ad2776fe6ce43d\n"
+    },
+    {
+      "name": "tail-verify-staged-tree.stdout.txt",
+      "argv": [
+        "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+        "write-tree"
+      ],
+      "seconds": 0.03858420008327812,
+      "exit_code": 0,
+      "stdout_sha256": "93152120dfce9226222ea8f8988a1caf536376c3096a464df00e80964a806c08",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_preview": "c3619a81d5ec2943843c6b77fd72a15cafa28650\n"
+    },
+    {
+      "name": "commit-final-tail.stdout.txt",
+      "argv": [
+        "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+        "commit",
+        "-m",
+        "docs: preserve final acceptance tails and retained failure evidence",
+        "-m",
+        "Publish 448 reconstructed originals, six receiving and resource records, and the owned report update. Preserve r9 FAIL/UNKNOWN and historical failure scopes; the exact Source a816 still requires full qualification."
+      ],
+      "seconds": 0.19763400009833276,
+      "exit_code": 0,
+      "stdout_sha256": "88226df5f201f5facdb39ea0d55a546a3a19a4ebb5d6ffe033b5e519651a8c96",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_preview": "[work/ab664-text-source-bd7-363b-v1 55221183] docs: preserve final acceptance tails and retained failure evidence\n 319 files changed, 527764 insertions(+), 82 deletions(-)\n create mode 100644 docs/modernization/verification/acceptance-tail-checkpoint-20261128-v2/acceptance-resource-snapshot-v2.json\n create mode 100644 docs/modernization/verification/acceptance-tail-checkpoint-20261128-v2/binding-reconstruction-receipt.json\n create mode 100644 docs/modernization/verification/acceptance-tail-checkpoint-20261128-v2/binding-root-receiving.json\n create mode 100644 docs/modernization/verification/acceptance-tail-checkpoint-20261128-v2/foreground-r9-cleanup-path-review-v1.json\n create mode 100644 docs/modernization/verification/acceptance-tail-checkpoint-20261128-v2/recovery-reconstruction-receipt.json\n create mode 100644 docs/modernization/verification/acceptance-tail-checkpoint-20261128-v2/recovery-root-receiving.json\n create mode 100644 docs/modernization/verification/final-binding-publication-tail-20261128/README.md\n create mode 100644 docs/modernization/verification/final-binding-publication-tail-20261128/artifact-manifest.json\n create mode 100644 docs/modernization/verification/final-binding-publication-tail-20261128/evidence.json\n create mode 100644 docs/modernization/verification/final-binding-publication-tail-20261128/materialize_evidence.py\n create mode 100644 docs/modernization/verification/final-binding-publication-tail-20261128/payloads/0290d8643127d412ec968633c86f16c156ed83eb9281358879d383a2c097b556.txt.template\n create mode 100644 docs/modernization/verification/final-binding-publication-tail-20261128/payloads/0a38b4c96757287f292a39dab662a6292206f36f3f94ad9e489c78c10493cc22.txt.template\n create mode 100644 docs/modernization/verification/final-binding-publication-tail-20261128/payloads/0e06f0d63825386a079823d8a771c9043e7fcce219d475c7df2f4cfec850c25d.txt.template\n create mode 100644 docs/modernization/verification/final-binding-publication-tail-20261128/payloads/0fbf44490c216998778d412c1405e02817dfc566430adc60bffa928fd32d1349.txt.template\n create mode 100644 docs/modernization/verification/final-binding-publication-tail-20261128/payloads/100c6301bc813cd89a1a052e8c4ede64aaf88aac6834163e0885e45294dc862c.txt.template\n create mode 100644 docs/modernization/verification/final-binding-publication-tail-20261128/payloads/120ac8b5dec8d5cba2dfbf21a66a5dfec16062ec81d80433e7fde7de38d60bcf.txt.template\n create mode 100644 docs/modernization/verification/final-bi"
+    },
+    {
+      "name": "tail-commit-identity.stdout.txt",
+      "argv": [
+        "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+        "show",
+        "--format=raw",
+        "--no-patch",
+        "HEAD"
+      ],
+      "seconds": 0.1657118999864906,
+      "exit_code": 0,
+      "stdout_sha256": "14d74288d43e27cb743f2c67be010310a7e6a61da8bdb950feaf52a214274ac0",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_preview": "commit 552211831d1b8126c227296f8680ece346cb292f\ntree c3619a81d5ec2943843c6b77fd72a15cafa28650\nparent d92001d88a605a2286a146fea6ad2776fe6ce43d\nauthor applicate2628 <dima_den@inbox.ru> 1795909287 +0300\ncommitter applicate2628 <dima_den@inbox.ru> 1795909287 +0300\n\n    docs: preserve final acceptance tails and retained failure evidence\n    \n    Publish 448 reconstructed originals, six receiving and resource records, and the owned report update. Preserve r9 FAIL/UNKNOWN and historical failure scopes; the exact Source a816 still requires full qualification.\n"
+    },
+    {
+      "name": "tail-commit-index.stdout.txt",
+      "argv": [
+        "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+        "ls-files",
+        "--stage"
+      ],
+      "seconds": 0.03898219997063279,
+      "exit_code": 0,
+      "stdout_sha256": "a6e38db28047ac0ce8deaa95bd2f1efb3cde8cde2a6bba0dc8353d5efbbd65a6",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_preview": "100644 8ed260ad5036af6cdea455fb042580fdf7555e7a 0\t.github/workflows/npm-publish.yml\n100644 fb1584ca2e05e964341ea8cb03ae691d3f3b493b 0\t.gitignore\n100644 2a0fdd63f6e166168e2706b6c04842f5ab5a92bc 0\t.plans/2026-11/.gitattributes\n100644 e37b24d9804de327b0ed64b6ca7b0dccc0bda9d9 0\t.plans/2026-11/archguard-source-binding-20261122.json\n100644 adc45eef6647d912ee20ba7c01b2dd9d80ae7d16 0\t.plans/2026-11/audit-followup-review-20261125.json\n100644 41486fb6e0b9ee0b5a4c679f09e446007072ffca 0\t.plans/2026-11/audit-implementation-status-20261125.json\n100644 48fcd97d40a85b71a5828455b825b6e3d6409ab5 0\t.plans/2026-11/audit-implementation-status-20261125.md\n100644 5f0789b9e2bd519139e9ddd2106b82c0ebbc030b 0\t.plans/2026-11/audit-publication-readback-20261125.json\n100644 a953189831357f2312413026e68efaa6f62fdf52 0\t.plans/2026-11/audit-remediation-20261125.md\n100644 05ed734c9844a67855ddaacf89223a53180a4cb9 0\t.plans/2026-11/cmake-terminal-closeout-20261122.json\n100644 9ac2ddc4dfd3ea6c54e67f89bae9b0f45d5a5a02 0\t.plans/2026-11/continuation-closeout-20261122.json\n100644 d46294b4a2644f09e1d5b0cb90c23b37200856f7 0\t.plans/2026-11/continuation-closeout-evidence-20261122.tar.xz\n100644 7184d58ba300faeff1a443486af73c78fe9b1cc0 0\t.plans/2026-11/continuation-final-readback-20261122.json\n100644 d605fe7430f0f808a9cf7d0a1d5ea6bff3f883a1 0\t.plans/2026-11/continuation-scope-audit-20261122.md\n100644 e731017bfd866100ca076b97d9d7ee86ae816f12 0\t.plans/2026-11/gate-fixtures-failure-control-20261125.patch\n100644 f2d121af7d06f8a45ed8073d465243828f57f8ee 0\t.plans/2026-11/integration-audit-20261125/.gitattributes\n100644 57954ee6e7e834a97e7990dc7b7caf94cbfa9978 0\t.plans/2026-11/integration-audit-20261125/ARTIFACTS.json\n100644 02d1642089c0bfe8a45e910b2af425e699809815 0\t.plans/2026-11/integration-audit-20261125/README.md\n100644 71a40a48291eb5b1aaa67929a0ae4e10d5013441 0\t.plans/2026-11/integration-audit-20261125/composition.json\n100644 cd2cab569a63617713ecbd0f369490dd60365ae4 0\t.plans/2026-11/integration-audit-20261125/native-evidence.json\n100644 75e2ce0e2a2100815a3ca16e4f0c28a2e909c869 0\t.plans/2026-11/integration-audit-20261125/native-evidence.md\n100644 7faedc88182d816cc9b7fb633b47cef4d1df5df8 0\t.plans/2026-11/integration-audit-20261125/negative-controls/api-port-helper-admission-negative.patch\n100644 fcf9a1b3c037c87887209e357ee7a92743730082 0\t.plans/2026-11/integration-audit-20261125/owner-inputs.json\n100644 d813a687edb4fd6611205cf8ed49cd52bcee7159 0\t.plans/2026-11/integration-audit-20261125/patches/api-port-hel"
+    },
+    {
+      "name": "tail-commit-status.stdout.txt",
+      "argv": [
+        "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+        "status",
+        "--porcelain=v1",
+        "--untracked-files=all"
+      ],
+      "seconds": 0.05003859999123961,
+      "exit_code": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_preview": ""
+    },
+    {
+      "name": "tail-commit-tree.stdout.txt",
+      "argv": [
+        "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+        "rev-parse",
+        "HEAD^{tree}"
+      ],
+      "seconds": 0.038661499973386526,
+      "exit_code": 0,
+      "stdout_sha256": "93152120dfce9226222ea8f8988a1caf536376c3096a464df00e80964a806c08",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_preview": "c3619a81d5ec2943843c6b77fd72a15cafa28650\n"
+    }
+  ],
+  "tests_executed": false,
+  "reviewed_utc": "2026-11-28T23:42:24.8017653Z"
+}

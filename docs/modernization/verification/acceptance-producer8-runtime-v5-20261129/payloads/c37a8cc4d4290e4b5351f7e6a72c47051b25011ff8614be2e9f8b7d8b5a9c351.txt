@@ -1,0 +1,32 @@
+# Proposed cleanup of four API test workers
+
+**PROPOSED_ONLY_NOT_APPLIED_NOT_TESTED.** Two test files derive exactly from public commit `ac5fc23b75963c1b5a28294cbda5bdb90db8d893`, tree `150e7f079b0133d9436f8bc03f4256b3be1ef195`. Only the four named tests and their related comments change. Production, other tests, request protocols and acceptance budgets are unchanged.
+
+## Change and lifetime
+
+In `TestTryReadDaemonIntent_TimesOutWhenLockHeld` and `TestTryReadDaemonIntent_CorruptFileUnderLockContention`, the real flock is acquired before the call. The original worker waits for a new release channel or the existing two-second fallback. Only that worker calls Unlock, exactly once. Test cleanup closes the release channel after the test body/assertions, waits on the original holderDone channel, then checks the actual Unlock error. The write to holderUnlockErr precedes close(holderDone); reading it after the channel join is synchronized. The redundant concurrent cleanup Unlock is removed. The unchanged fallback still applies if cleanup has not signalled first.
+
+The 50 ms call budgets, 200 ms wall cap where present, DeadlineExceeded taxonomy, missing-state result, non-nil task map and all quarantine/file observations are preserved. No lock is released early by the normal test path.
+
+In `TestSendRemoteInitialize_ScrubbedErrorPreservesChain` and `TestSendRemoteInitialize_RespectsContextDeadline`, the original TLS handler waits for a release channel or the same two-second fallback. A single deferred closure closes that channel before calling the original srv.Close, so cleanup releases the handler and joins the real server. The existing context-cancel defer remains. TLS requests and the existing response write remain real; no request mock, skip or success shortcut is introduced.
+
+The 100/200 ms context deadlines, one-second wall cap where present, URL scrubbing and error-chain assertions are unchanged. Normal early release happens only after these assertions; all original assertion lines remain byte-identical.
+
+## Evidence and limit
+
+Root supplied the accepted timing analysis `r12-closed-api-duration-analysis-v1.json`, 9,060 B / SHA-256 `f9b564f0f820a529971eae12a836b60edc8943b04922aceacd13d8107564379f`. Its original event inputs had already been accepted closed by root. The author did not read any runtime raw captures.
+
+| Existing test | Default seconds | Tagged seconds |
+|---|---:|---:|
+| TestTryReadDaemonIntent_TimesOutWhenLockHeld | 2.01 | 2.00 |
+| TestTryReadDaemonIntent_CorruptFileUnderLockContention | 2.00 | 2.00 |
+| TestSendRemoteInitialize_ScrubbedErrorPreservesChain | 2.01 | 2.01 |
+| TestSendRemoteInitialize_RespectsContextDeadline | 2.00 | 2.01 |
+
+These are root-reported existing durations, not measurements of this candidate. Exact public source shows the unconditional two-second waits and cleanup order. The expected saving follows from releasing only after the checked operation, then joining; actual latency and correctness must be measured by root's focused verification. This patch does not establish resolution of the full five-minute suite budget.
+
+## Provenance and validation
+
+The manifest records exact public preimage/postimage sizes, SHA-256 and Git blob SHA-1, plus seven scoped substitutions. Public preimages were verified against the exact non-truncated tree and the supplied SHA-256 values. Forward and inverse scoped derivation and unified patch replay are byte-exact. The two afterimages and delta.patch reconstruct both preimages, so extra duplicate source payload is unnecessary.
+
+Patch: six hunks, +45/−18 lines. Encoding: UTF-8 without BOM, LF. No helper abstraction or import change. No Go/Git/native command, script import, gofmt, test, Source read or application was performed. Root independently reviews bytes, applies through the established route, then verifies the four roots and their timings in both modes. Historical outcomes and full-command gates remain unchanged.

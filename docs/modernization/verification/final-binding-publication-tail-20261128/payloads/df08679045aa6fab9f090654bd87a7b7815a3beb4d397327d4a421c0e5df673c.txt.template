@@ -1,0 +1,58 @@
+--- a/producer-final-receiving-candidate-v2/receive_final_producer_data.ps1.in
++++ b/producer-final-receiving-candidate-v3/receive_final_producer_data.ps1.in
+@@ -4,21 +4,21 @@
+ # No native command, process lookup, import, cleanup, retry or cache content read.
+ $ErrorActionPreference='Stop'
+ $Task='@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1'
+-$InputRoot=$Task+'\inputs-successor33-v1\producer-final-bound-v2'
+-$OutputRoot=$Task+'\final-product-helper-inputs-v2'
+-$Source='@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\pub666-cli-fixtures-20261128'
++$InputRoot=$Task+'\inputs-successor33-v1\producer-final-bound-v3'
++$OutputRoot=$Task+'\final-product-helper-inputs-v3'
++$Source='@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\pub666-final-recovery-20261128'
+ $Commit='@@SOURCE_COMMIT@@'
+ $Tree='@@SOURCE_TREE@@'
+ $SourceCount=@@SOURCE_FILE_COUNT@@
+ $ExpectedInputs=@@PLAN_INPUT_COUNT@@
+ $ExpectedEpoch='@@SOURCE_EPOCH@@'
+-$PlanPath=$InputRoot+'\final-product-helper-inputs-v2-plan.json'
++$PlanPath=$InputRoot+'\final-product-helper-inputs-v3-plan.json'
+ $PlanSHA='@@APPROVED_PLAN_SHA256@@'
+ if($ApprovedPlanSHA256-cne$PlanSHA){throw 'Fixed original approved plan binding differs'}
+ $ParentPath=$OutputRoot+'\parent.json'
+-$OuterPath=$InputRoot+'\final-product-helper-inputs-v2-outer-original.json'
++$OuterPath=$InputRoot+'\final-product-helper-inputs-v3-outer-original.json'
+ $ExecutionPath=$OutputRoot+'\commands\execution.json'
+-$Target=$InputRoot+'\final-product-helper-inputs-v2-root-receiving.json'
++$Target=$InputRoot+'\final-product-helper-inputs-v3-root-receiving.json'
+ 
+ function Require($Value,[string]$Message){if(-not $Value){throw $Message}}
+ function SHA([string]$Path){
+--- a/producer-final-receiving-candidate-v2/bind_producer_receiver_data.py
++++ b/producer-final-receiving-candidate-v3/bind_producer_receiver_data.py
+@@ -12,11 +12,11 @@
+ import stat
+ 
+ TASK = Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1")
+-INPUTS = TASK / "inputs-successor33-v1" / "producer-final-receiving-candidate-v2"
+-BOUND = TASK / "inputs-successor33-v1" / "producer-final-bound-v2"
+-SOURCE = Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\pub666-cli-fixtures-20261128")
+-OUTPUT = TASK / "final-product-helper-inputs-v2"
+-TEMPLATE_SHA = "436928d13e35037fbfe21c1238e5a6c92301fef20569903c28af2c807d23adae"
++INPUTS = TASK / "inputs-successor33-v1" / "producer-final-receiving-candidate-v3"
++BOUND = TASK / "inputs-successor33-v1" / "producer-final-bound-v3"
++SOURCE = Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\pub666-final-recovery-20261128")
++OUTPUT = TASK / "final-product-helper-inputs-v3"
++TEMPLATE_SHA = "4101651fb9e4bc40fb545fba38a4ef571db7fe100084add142e11f539351753b"
+ ALGORITHM_PATH = "internal/binaryadmission/source_epoch.go"
+ ALGORITHM_SHA = "708fd75b5373c5e15a3e7586bc6b83b6ec3c71c2e9f53e13c372130c108d1e7b"
+ 
+@@ -59,7 +59,7 @@
+     args = parser.parse_args()
+     need(os.name == "nt" and Path(__file__).absolute() == INPUTS / "bind_producer_receiver_data.py",
+          "fixed Windows DATA binder required")
+-    plan_path = BOUND / "final-product-helper-inputs-v2-plan.json"
++    plan_path = BOUND / "final-product-helper-inputs-v3-plan.json"
+     plan = json.loads(read_pin(plan_path, args.approved_plan_sha256))
+     need(plan.get("schema") == "fresh-owned-commands-v1" and plan.get("reviewed") is True
+          and plan.get("output") == str(OUTPUT) and len(plan.get("commands", [])) == 12,

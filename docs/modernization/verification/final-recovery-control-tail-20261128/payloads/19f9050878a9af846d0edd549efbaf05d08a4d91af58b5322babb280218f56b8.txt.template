@@ -1,0 +1,188 @@
+{
+  "schema": "publication-original-root-data-audit-v1",
+  "status": "PASS",
+  "physical_complete": true,
+  "scope": "cache-acceptance-stage-20261128-v49",
+  "config_sha256": "41f4a115174f55b6220521c96f66471568d5c3dfd45cd8c60e475dd1cc0d4d2b",
+  "receipt_sha256": "95cf709fee024037d46c56982a024bc92f616379bdbb3d43e7efccdde1376d8b",
+  "root_sha256": "9cf24a243f1d5d2e53c74e807cd4172cb6606aaddc8dae187780612f930d6177",
+  "outer_sha256": "804a15e4908ccb4b4eba9346a675f61789cd6b121cf65f43e103f76c2c1e751f",
+  "commands_verified": 11,
+  "captures_verified": 22,
+  "results": [
+    {
+      "name": "head.stdout.txt",
+      "argv": [
+        "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+        "rev-parse",
+        "HEAD"
+      ],
+      "seconds": 0.0349988000234589,
+      "exit_code": 0,
+      "stdout_sha256": "554637ed5d7c008c6308f3a0a17a2556e68c99d0ba8b30fcccaa22fd82a2c3d9",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_preview": "f78059f582ea0bef8f2b1cd2adc89c18ff0cac82\n"
+    },
+    {
+      "name": "committed-final-source-object.stdout.txt",
+      "argv": [
+        "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+        "show",
+        "--format=raw",
+        "--no-patch",
+        "b8c9db8452e1c7ea7aef4e92b05b5efe3e3e623f"
+      ],
+      "seconds": 0.33200479997321963,
+      "exit_code": 0,
+      "stdout_sha256": "f4da2a8d6f84fca20e65b9a4651074c758eaf4bbcc37f65c6ae66d4267e09729",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_preview": "commit b8c9db8452e1c7ea7aef4e92b05b5efe3e3e623f\ntree f59cdd6c253bce93082fff77044c664c41fc1eca\nparent 5cf16febc74e208ce5864efa976741dd6c47306e\nparent 8dad3c0001a5cee5f25616c6a761f6bfdc8f30ab\nparent f78059f582ea0bef8f2b1cd2adc89c18ff0cac82\nauthor applicate2628 <dima_den@inbox.ru> 1795894433 +0300\ncommitter applicate2628 <dima_den@inbox.ru> 1795894433 +0300\n\n    merge: bind final code and published evidence Source\n"
+    },
+    {
+      "name": "create-independent-final-worktree.stdout.txt",
+      "argv": [
+        "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+        "worktree",
+        "add",
+        "--detach",
+        "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-recovery-20261128",
+        "b8c9db8452e1c7ea7aef4e92b05b5efe3e3e623f"
+      ],
+      "seconds": 124.59567599999718,
+      "exit_code": 0,
+      "stdout_sha256": "4094153223220240140393fc30bdced701db28337b73e7c0ca9dfec20880c7a3",
+      "stderr_sha256": "a639d5278b8b8b41a4d6a3ae0c3387ce2a39becd0b146601276f08efcd6565c2",
+      "stdout_preview": "HEAD is now at b8c9db84 merge: bind final code and published evidence Source\n"
+    },
+    {
+      "name": "independent-worktree-initial-status.stdout.txt",
+      "argv": [
+        "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+        "-C",
+        "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-recovery-20261128",
+        "status",
+        "--porcelain=v1",
+        "--untracked-files=all"
+      ],
+      "seconds": 0.05861029995139688,
+      "exit_code": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_preview": ""
+    },
+    {
+      "name": "fetch-current-pr666-ancestry.stdout.txt",
+      "argv": [
+        "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+        "-C",
+        "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-recovery-20261128",
+        "fetch",
+        "--no-tags",
+        "origin",
+        "9482a744e2a36175034f379181513b925d3db94b"
+      ],
+      "seconds": 0.8245276000816375,
+      "exit_code": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "e7aa9c56662d8ad598b3640bf3a21ec5bc779c5fa33edfd2f677a6af5ad17c88",
+      "stdout_preview": ""
+    },
+    {
+      "name": "current-pr666-object.stdout.txt",
+      "argv": [
+        "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+        "-C",
+        "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-recovery-20261128",
+        "show",
+        "--format=raw",
+        "--no-patch",
+        "9482a744e2a36175034f379181513b925d3db94b"
+      ],
+      "seconds": 0.16304170002695173,
+      "exit_code": 0,
+      "stdout_sha256": "fee3f8e5f26fb667e6f88b37862009a015338a7d9e2e10fcdc6978865a190d58",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_preview": "commit 9482a744e2a36175034f379181513b925d3db94b\ntree 32af1458c78d9b6dbb2ece68dea000758a39f9f9\nparent 8dad3c0001a5cee5f25616c6a761f6bfdc8f30ab\nparent f78059f582ea0bef8f2b1cd2adc89c18ff0cac82\nauthor Tact <tact@localhost> 1795894737 +0300\ncommitter Tact <tact@localhost> 1795894737 +0300\n\n    Merge current PR 664 base into PR 666\n"
+    },
+    {
+      "name": "merge-public-ancestry-without-commit.stdout.txt",
+      "argv": [
+        "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+        "-C",
+        "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-recovery-20261128",
+        "merge",
+        "--no-ff",
+        "--no-commit",
+        "9482a744e2a36175034f379181513b925d3db94b"
+      ],
+      "seconds": 2.050863299984485,
+      "exit_code": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "96bb6a194a796153cbd0c640642866371219451832063763d544b942a8d97c4e",
+      "stdout_preview": ""
+    },
+    {
+      "name": "independent-worktree-unmerged.stdout.txt",
+      "argv": [
+        "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+        "-C",
+        "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-recovery-20261128",
+        "ls-files",
+        "-u"
+      ],
+      "seconds": 0.03873110003769398,
+      "exit_code": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_preview": ""
+    },
+    {
+      "name": "independent-worktree-tree.stdout.txt",
+      "argv": [
+        "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+        "-C",
+        "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-recovery-20261128",
+        "write-tree"
+      ],
+      "seconds": 0.036818299908190966,
+      "exit_code": 0,
+      "stdout_sha256": "d209913e6f6510f03706c7327fb41fe361ea5f011a643850469337db11d92a0d",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_preview": "f59cdd6c253bce93082fff77044c664c41fc1eca\n"
+    },
+    {
+      "name": "independent-worktree-staged-diff.stdout.txt",
+      "argv": [
+        "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+        "-C",
+        "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-recovery-20261128",
+        "diff",
+        "--cached",
+        "--stat"
+      ],
+      "seconds": 0.038694399991072714,
+      "exit_code": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_preview": ""
+    },
+    {
+      "name": "independent-worktree-final-status.stdout.txt",
+      "argv": [
+        "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+        "-C",
+        "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-recovery-20261128",
+        "status",
+        "--porcelain=v1",
+        "--untracked-files=all"
+      ],
+      "seconds": 0.054610999999567866,
+      "exit_code": 0,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_preview": ""
+    }
+  ],
+  "tests_executed": false,
+  "reviewed_utc": "2026-11-28T20:35:23.1570410Z"
+}

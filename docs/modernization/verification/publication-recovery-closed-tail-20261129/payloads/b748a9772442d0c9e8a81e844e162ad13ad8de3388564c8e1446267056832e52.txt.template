@@ -1,0 +1,140 @@
+{
+  "schema": "d-only-retry-author-handoff-v1",
+  "status": "PREPARED_NOT_BOUND_NOT_EXECUTED",
+  "groups": [
+    {
+      "name": "producer-final-candidate-v5",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v5",
+      "files": 13,
+      "total_bytes": 151694,
+      "manifest": {
+        "bytes": 2239,
+        "sha256": "72ed61dd663abcbd81d84f823ada005d4f24486242f84ab5d9e4a06c62a370df"
+      },
+      "delta": [
+        {
+          "path": "v4-v5-delta.patch",
+          "bytes": 31774,
+          "sha256": "779e37c350ca3aba86ceca2d4ea41844c8a04955ce10a15b935e3e00b854a834"
+        }
+      ]
+    },
+    {
+      "name": "producer-final-receiving-candidate-v4",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-receiving-candidate-v4",
+      "files": 5,
+      "total_bytes": 35065,
+      "manifest": {
+        "bytes": 2562,
+        "sha256": "6f563cc4c555ccee3e405e0b1554e762d57755c55e53c9ee1f12c1bd36a59bcd"
+      },
+      "delta": [
+        {
+          "path": "v3-v4-path-delta.patch",
+          "bytes": 3184,
+          "sha256": "7fcf0591704f52d4e9f6d2d668f5c9985918568978ca5184115115875b4b1014"
+        }
+      ]
+    },
+    {
+      "name": "runtime-final-candidate-v4",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v4",
+      "files": 10,
+      "total_bytes": 152530,
+      "manifest": {
+        "bytes": 4524,
+        "sha256": "2e95108d1ac40969157b765b8ed5294576f462c08e8d6d89694040569547b461"
+      },
+      "delta": [
+        {
+          "path": "v3-v4-delta.patch",
+          "bytes": 28226,
+          "sha256": "2f13b25d1dd505a367ba2e77821048f649855b49a09d8161146947041e4f1951"
+        }
+      ]
+    },
+    {
+      "name": "runtime-final-data-binder-v3",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-data-binder-v3",
+      "files": 6,
+      "total_bytes": 32083,
+      "manifest": {
+        "bytes": 1362,
+        "sha256": "51d32a33d1e8e9b8a516389e8d567b88bcd86c54752ee765a90677f3050c74c7"
+      },
+      "delta": [
+        {
+          "path": "v2-v3-delta.patch",
+          "bytes": 5084,
+          "sha256": "8314dd475f5658c5e5f10252825c10ab3f8302c26086aea43d15b84a13341908"
+        }
+      ]
+    }
+  ],
+  "author_review": {
+    "schema": "d-only-retry-author-static-review-v1",
+    "status": "STATIC_CONTRACT_EQUALITY_AND_WRITE_READBACK_CONFIRMED",
+    "producer_commands": 12,
+    "command_work_seconds": 3720,
+    "parent_seconds": 4100,
+    "planned_input_count_predicted": 4935,
+    "input_count_actual": "NOT_COMPOSED",
+    "required_per_mode": 22,
+    "required_total": 44,
+    "literal_pair_unchanged": true,
+    "mandatory_names_and_ownership_unchanged": true,
+    "outer_seconds_unchanged": 7200,
+    "job_contained_cli_helper_bytes_unchanged": true,
+    "namespace_main_unchanged": true,
+    "only_namespace_prebuilt_source_changed": true,
+    "build_template_unchanged": true,
+    "six_runtime_templates_unchanged": true,
+    "all_34_candidate_files_read_back": true,
+    "separate_sizes_match": true,
+    "actual_new_byte_hashing": "ROOT_PENDING",
+    "syntax_parse_or_execution": "NOT_RUN",
+    "Source_payload_R_raw_or_cache_access": false
+  },
+  "Source": {
+    "root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-ram-20261128",
+    "commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+    "tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+    "tracked_files": 4891,
+    "freeze_sha256": "952a50597f461f66ae168bc079ba28f76bd042c69993e20cff08fe1f5580639d",
+    "map_sha256": "263c8cc9c1b98165a135732673a1c041eb8fe9036be34e7d546aa0108dd8a4bf"
+  },
+  "future_roots": {
+    "producer_bound": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v4",
+    "producer_output": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v4",
+    "runtime_bound": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v3",
+    "runtime_prepared": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v3",
+    "run": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\r10\\full-final-v3",
+    "short_temp_parent": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\o10",
+    "native_root_absence_observed_by_author": false
+  },
+  "root_remaining": [
+    "Verify actual candidate byte hashes, all diffs and frozen input dependencies before execution.",
+    "Use a fresh producer source request; exact complete source metadata is in template, build date must be the actual root-selected UTC value and status ROOT_SOURCE_RECEIVED.",
+    "Compose the producer as DATA using new manifest; expect 4935 input pins from this file inventory but receive the actual computed count.",
+    "Independently review all bound scripts/commands/inputs, then change only reviewed:false to true in a new exact plan.",
+    "Bind producer receiver v4 to the actual approved plan; launch the producer once through its original qualified native controller and receive original PASS/CLOSED outputs.",
+    "Only after fresh producer receiving, fill a separate runtime request with actual plan/root SHA and ROOT_PRODUCER_RECEIVED.",
+    "Use runtime binder v3 inputs phase; review concrete config/templates; compose runtime candidate v4 as DATA; use delivery phase with actual runtime manifest/config pins.",
+    "Root must assess closure risk before full launch. This DATA candidate does not authorize raw acquisition from historical UNKNOWN or guarantee successful performance.",
+    "Retain original r7/r8/r9 owners and their Source/cache/images/raw captures. No cleanup/release/reuse is supplied here.",
+    "Publish these candidate groups and this author handoff as preparation evidence with their actual status if the retry is postponed."
+  ],
+  "explicit_limits": {
+    "R_proposal_applied": false,
+    "native_or_python_processes_started": false,
+    "compile_or_tests_executed": false,
+    "Source_payload_read": false,
+    "held_raw_cache_image_access": false,
+    "old_files_modified": false,
+    "root_launch_or_review_approval_supplied": false,
+    "syntax_parsed": false,
+    "actual_file_SHA256_measured_by_author": false,
+    "text_recovered_to_exact_original_SHA256": true,
+    "new_text_and_independent_sizes_checked": true
+  }
+}

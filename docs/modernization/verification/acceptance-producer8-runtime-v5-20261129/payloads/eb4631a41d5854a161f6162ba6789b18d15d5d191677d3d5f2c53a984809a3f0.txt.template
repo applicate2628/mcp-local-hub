@@ -1,0 +1,115 @@
+{
+  "schema": "final-runtime-candidate-artifacts-v1",
+  "status": "PRODUCER_PENDING_NOT_BOUND_NOT_EXECUTED",
+  "revision": "source12-producer8-r12-p1-literal-operands-only",
+  "parent_candidate_manifest_sha256": "85752001c63933f72238ee81b1602288d0b4e75e74ea504e7d3067dca5ec1b2c",
+  "source_root": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12",
+  "source_commit": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+  "source_tree": "150e7f079b0133d9436f8bc03f4256b3be1ef195",
+  "source_file_count": 4891,
+  "runtime_owner": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r12\\full-final-v5",
+  "short_temp_parent": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\p1",
+  "candidate_root": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-source12-candidate-v1",
+  "bound_root": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v5",
+  "prepared_root": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v5",
+  "files": [
+    {
+      "path": "copy_closed_final_caches.py.in",
+      "bytes": 13059,
+      "sha256": "89e6b1a2bb1c189796df78063056a1490d19e31e50a444fe22583c1bde678bf9"
+    },
+    {
+      "path": "driver_successor.py.in",
+      "bytes": 38942,
+      "sha256": "3d7d6d1897ad53d28cb2a944d766044c6b6dab961eff78254c4f1b05065bf5fc"
+    },
+    {
+      "path": "launch_full_final_original.ps1.in",
+      "bytes": 3753,
+      "sha256": "4b6a0d48f6c4d0c2e8ddb31cafa383fd788cee88919678126fb13452fe0e18c4"
+    },
+    {
+      "path": "prepare_final_runtime.py",
+      "bytes": 16119,
+      "sha256": "b11b60cd4bf58806c2cccb01ebe2a53ce12fe8c6f9d503df4ac0bce1c31a4fe7"
+    },
+    {
+      "path": "README.md",
+      "bytes": 5335,
+      "sha256": "2c2ac66bc4e8ffeccc674030cc9e42a5319577babcc4b9deb772a55475caa4c7"
+    },
+    {
+      "path": "receive_full_final_closed.py.in",
+      "bytes": 57693,
+      "sha256": "90d227a49e38c4d2e89eac0c53690ee41f56a2d1bce83fd8515a06a420949efc"
+    },
+    {
+      "path": "runtime-inputs.template.json",
+      "bytes": 14631,
+      "sha256": "1606ad48df06fdd0750ef01bbd8127eb8028d194a8ff8c964a54a659a9d07fcb"
+    },
+    {
+      "path": "semantic-change-inventory.json",
+      "bytes": 20648,
+      "sha256": "3db0293760f28d2f1269d470e73789a38dbfff00244a28d50c51fa984af366a1"
+    },
+    {
+      "path": "templates-manifest.candidate.json",
+      "bytes": 3102,
+      "sha256": "088f47b122a97acf9a2b3a3b1a05b57bdde9cd4ef375e0da22381eb85ab21475"
+    },
+    {
+      "path": "v7-source12-delta.patch",
+      "bytes": 27293,
+      "sha256": "aa17aa7fe2bee616385155f94eaf2568b07c397d8aeb2f7c5c6e153c73d7eeec"
+    }
+  ],
+  "reused_templates": {
+    "scope": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-original-v6\\private_run_scope.py.in",
+      "sha256": "ce16701c0c8951d73a9e002c0447fe108ee2bcaa31437bde63bc184e509ec654"
+    },
+    "core": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v2\\core_successor.py.in",
+      "sha256": "2d095383681e36fca0471f1db4023561dc90ab92df8f67a1f7e09516c2ab6921"
+    },
+    "primitives": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-candidate\\primitives_successor.py.in",
+      "sha256": "4dd6ea68986a8cda1da65373dad3077340a7483be15128f443d2657ca5a0483a"
+    },
+    "adapter": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-candidate\\adapter_successor.py.in",
+      "sha256": "48c5d6af30d62c1e63c1455689a19c1ce0b67ab761fc9b1683e5a522494b98bd"
+    },
+    "launcher": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-original-v6\\launch_literal_v6.py.in",
+      "sha256": "adf9f26a647aa6e869bc3dc25a6c13b5b913b2295f2629e77d10f36058e7493f"
+    }
+  },
+  "mandatory_observations": {
+    "per_mode": 22,
+    "total": 44,
+    "original_required_per_mode": 19,
+    "additional_cli_stderr_per_mode": 3
+  },
+  "producer_contract": {
+    "schema": "successor-product-helper-root-receiving-v1",
+    "required_status": "PASS",
+    "required_commands": 12,
+    "qualification_inherited": false
+  },
+  "reviewed": false,
+  "launch_ready": false,
+  "author_scope": {
+    "runtime_imported": false,
+    "native_commands_started": false,
+    "source_payload_accessed": false,
+    "cache_payload_accessed": false,
+    "held_payload_accessed": false,
+    "R_drive_accessed": false,
+    "source_mutated": false,
+    "compiled_binary_pins_invented": false
+  },
+  "separately_manifested_binder": "binder/artifact-manifest.json",
+  "manifest_scope": "Root-level runtime files only; separate binder pins this manifest and is not included here."
+}

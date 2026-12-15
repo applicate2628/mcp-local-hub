@@ -1,0 +1,74 @@
+{
+  "schema": "completion-static85-root-acceptance-v1",
+  "utc": "2026-11-29 06:13:34 UTC",
+  "status": "EXACT_STATIC_DATA_MAPPING_ACCEPTED",
+  "working_inputs": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-completion-working-draft-v1\\static-inputs-v1.json",
+    "bytes": 64800,
+    "sha256": "e34ea7a47dbbf9725fbfdf2235b987394d0ea0560da457d93b32a15e2cb07b8a"
+  },
+  "gate_proposal": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-completion-working-draft-v1\\static-gates-proposal-v1.json",
+    "bytes": 21908,
+    "sha256": "12dcec73117e887462e7ce8eddde38d8a15516d110de1761f49abedcdac165d6"
+  },
+  "rows": 85,
+  "logical_bytes": 5165287,
+  "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+  "gate_counts": {
+    "static-producer7-candidates": 19,
+    "static-producer7-bound": 11,
+    "static-producer7-preparation": 7,
+    "static-runtime7-candidates": 20,
+    "static-checkpoint8066-context": 28
+  },
+  "gate_checks": [
+    {
+      "id": "static-producer7-candidates",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer7-root-candidate-review-v1.json",
+      "sha256": "e0bd6e945d861a84c672eb9415c150dcbd5561ee8a8ed14c703b7b295e6e915f",
+      "actual_full_file_read": true,
+      "exact_original_bytes_matched": true,
+      "expected_top_level_values_matched_with_exact_nested_types": true
+    },
+    {
+      "id": "static-producer7-bound",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer7-root-bound-review-v1.json",
+      "sha256": "0c8ef3b9056dbdf03c1f3042218b4f90297bcd52a767d07008d4fceb75ddc504",
+      "actual_full_file_read": true,
+      "exact_original_bytes_matched": true,
+      "expected_top_level_values_matched_with_exact_nested_types": true
+    },
+    {
+      "id": "static-producer7-preparation",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer7-preparation-root-actions-v1.json",
+      "sha256": "652897ff6f29e83d2a487bbc64b6c552a45440f4f84f851dca9bb883c4127612",
+      "actual_full_file_read": true,
+      "exact_original_bytes_matched": true,
+      "expected_top_level_values_matched_with_exact_nested_types": true
+    },
+    {
+      "id": "static-runtime7-candidates",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime7-root-candidate-review-v1.json",
+      "sha256": "69e667c7e138967943cb7ede5128b7e8628f5530020cd81324bd24f8e5012cfa",
+      "actual_full_file_read": true,
+      "exact_original_bytes_matched": true,
+      "expected_top_level_values_matched_with_exact_nested_types": true
+    },
+    {
+      "id": "static-checkpoint8066-context",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\checkpoint8066-publication-readback-v1.json",
+      "sha256": "6a6ba64ca1b9ea4ff117c07690f46c85cb751979a052942d922d0babe63e2bfd",
+      "actual_full_file_read": true,
+      "exact_original_bytes_matched": true,
+      "expected_top_level_values_matched_with_exact_nested_types": true
+    }
+  ],
+  "scope": "Authorization for precisely the 85 path/byte/SHA rows in the identified working inventory as static source/control/history data. The checkpoint-context gate is historical context, not publication status or native closure for those rows.",
+  "native_capture_or_cache_or_image_or_working_source_grant": false,
+  "new_execution_or_full_qualification": false,
+  "source11_or_old_unknown_scope_access": false,
+  "materializer_unchanged_sha256": "882ff10082583b99c46d276ccec56f329509d288bbd6cefcd48e3db8641578d3",
+  "materialization_started": false,
+  "foreign_report_mutated": false
+}

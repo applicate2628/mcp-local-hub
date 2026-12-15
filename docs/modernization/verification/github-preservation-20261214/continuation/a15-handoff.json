@@ -1,0 +1,101 @@
+{
+  "schema": "a15-session-close-handoff-v1",
+  "source": {
+    "commit": "779a35300425edfe93560da2ca352ac4f2749a3b",
+    "tree": "eb9ab11709c58c17294565ffbb96f60903c36928",
+    "files": 3658
+  },
+  "original_full": {
+    "outer_sha256": "a49720550f16edb62189b15c1aadfacd55b981495c1a2d54fc0e8c4c79e221d6",
+    "parent_sha256": "aeeb6911c61fb1616e2223e9fa56c7e555070ff55a26dbf7c9a7b1f7e48a5a7d",
+    "main_sha256": "6cb2bf37057708f5300299aee5ac2cc9ccac52bfe4e32cdab5304d50ef6051ae",
+    "exit_code": 1,
+    "original_parent_physical_complete": true,
+    "commands_quiescent": true,
+    "original_package_invocations_closed": true,
+    "default_expected": 62,
+    "default_started": 62,
+    "default_completed": 62,
+    "default_passed": 60,
+    "failed_packages": [
+      "mcp-local-hub/internal/cli",
+      "mcp-local-hub/internal/vcpkgmcp/reversedepgraph"
+    ],
+    "all_package_receipts_native_custody_settled": true,
+    "aggregate_native_custody_settled": false,
+    "source_after": "NOT_PERFORMED",
+    "source_resource": "RETAINED",
+    "full_capture_payload_read": false
+  },
+  "original_final_receiving": {
+    "status": "UNKNOWN",
+    "physical_complete": false,
+    "diagnostic_payload_access": false,
+    "received_sha256": "bc1588e8ccdbeee930a2f2e733050a0073b07712b3c36497560cf98e1c431c37",
+    "error": "original full CLI owner does not bind inner evidence",
+    "cause": "The driver and independent receiver require inner integration evidence even when the CLI qualifier failed before inventory or suite creation. The receiver also requires both phases when the tagged command was never issued.",
+    "correction": "Both profiles corrected; 18 offline preparation tests pass. Fresh read-only receiving of unchanged originals is pending.",
+    "historical_results_unchanged": true
+  },
+  "original_bound_receiver_sha256": "2d5ed39160c5ab3594ff7c7950a648738f143133286eca699219fe946f1e49ba",
+  "published_correction_commit": "3a45e183d7cb89c02e79ce235b7e4cf27c179ffe",
+  "renderer": {
+    "status": "EXECUTED_PASS_CLOSED",
+    "commands": 2,
+    "captures": 4,
+    "wrapper_receipt_sha256": "216988b62c5bcccb0ca9872e36ea501d08fd2c85585a09b3dbf066c4d6024074",
+    "render_receipt_sha256": "8ca344878c1b286bf3cf1c263f3d1fc02e853a1df28992d94dac847932a211c4",
+    "receiver": {
+      "path": "${A_RECOVERY_ROOT}\\receive_full_final_closed.py",
+      "sha256": "d9574a8906e69940ed730a2d1255490f44dcb57e3f456a0603e0edc0d55a2964"
+    },
+    "constants_preserved": [
+      "TASK",
+      "TOP",
+      "RUNTIME",
+      "RUNS",
+      "RUN",
+      "SOURCE",
+      "COMMIT",
+      "TREE",
+      "SOURCE_FILE_COUNT",
+      "MANIFEST_SHA",
+      "CONFIG_SHA"
+    ]
+  },
+  "new_receiver_execution": "NOT_EXECUTED",
+  "resource_restoration": {
+    "status": "PROPOSED_NOT_EXECUTED",
+    "source_after": "NOT_PERFORMED",
+    "proposal": "a15-restore-resource.proposal.py",
+    "known_defect": "PROPOSED_NOT_EXECUTED: failure finalization calls run.finish before retaining unclosed original workers. If finish raises, retention is skipped because this is not FULL_RUN. Fix with finally and truthful receipt-publication state before any execution."
+  },
+  "failing_test": "internal/vcpkgmcp/reversedepgraph.TestCancellationSettlesAllActiveBatches",
+  "failing_test_cause": "UNRESOLVED; the NoConsole/150-ms process-tree hypothesis was disproved because this test uses a fake runner.",
+  "retained_scopes": [
+    "${A_TASK_ROOT}\\runs",
+    "${A_TASK_ROOT}\\inputs\\full",
+    "${A_SHORT_ROOT}"
+  ],
+  "retained_resource": {
+    "path": "${A_SOURCE_ROOT}\\internal\\cli\\zz_qualified_cli_versioninfo_windows_amd64.syso",
+    "sha256": "be1f8b18989f943b811c4f6f95ec1a819931386687c46f416e30fa5f3eba045e"
+  },
+  "old_verdicts_unchanged": true,
+  "old_full_capture_payload_read": false,
+  "full_tagged": "NOT_RUN",
+  "native_54_acceptance": false,
+  "ordinary_build": "NOT_RUN",
+  "installed_acceptance": false,
+  "resume_without_archives": "Use the published component source and workflow to generate fresh inputs and perform a new independently received run. Reusing the old run requires its real unchanged original controls; do not synthesize them from this handoff.",
+  "publication_representation": {
+    "kind": "logical-path-projection-v1",
+    "executable_configuration": false,
+    "source_representation_sha256": "a9f1406e9d4f44e3479adc31b3bad030a17d7987e68957e559536cedbdb0691c",
+    "original_record_sha256": "a9f1406e9d4f44e3479adc31b3bad030a17d7987e68957e559536cedbdb0691c",
+    "hashes_refer_to_original_bytes": true,
+    "historical_receipts_reconstructible": false,
+    "role_definitions": "portability.json",
+    "path_values_projected": true
+  }
+}

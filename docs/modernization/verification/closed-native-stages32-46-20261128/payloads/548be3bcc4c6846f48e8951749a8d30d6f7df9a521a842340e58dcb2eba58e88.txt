@@ -1,0 +1,6 @@
+{
+  "status": "EXACT310_PATH_SCOPE",
+  "before_index_empty": true,
+  "paths": 310,
+  "tests_executed": false
+}

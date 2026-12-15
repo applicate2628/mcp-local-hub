@@ -1,0 +1,11 @@
+--- a/copy_closed_trace42_caches.py
++++ b/copy_closed_trace42_caches.py
+@@ -226,7 +226,7 @@
+     need(len(snapshots) == 1 and snapshots[0].get("name") == names[1]
+          and snapshots[0].get("files") == observed, "original before-map differs from fixed plan")
+     for relative, sha in source["files"].items():
+-        need(observed.get(str(Path(cfg["source"]) / relative)) == sha,
++        need(observed.get(relative) == sha,
+              "historical Source map omitted from original fixed inputs: " + relative)
+     need(cfg["environment"]["GOCACHE"] == str(PRIOR / "private" / "go-build")
+          and cfg["environment"]["GOMODCACHE"] == str(PRIOR / "private" / "go-mod"),

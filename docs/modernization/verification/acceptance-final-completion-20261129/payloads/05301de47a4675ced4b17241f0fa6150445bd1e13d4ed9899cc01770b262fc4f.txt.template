@@ -1,0 +1,95 @@
+{
+  "schema": "bounded-DATA-proposal-manifest-v1",
+  "status": "NO_CODE_DATA_PROPOSAL_PENDING_USER_SCOPE_DECISION",
+  "package": "r-placement-current-proposal-v1",
+  "members": [
+    {
+      "path": "proposal.json",
+      "bytes": 32722,
+      "sha256": "0dbf19fab6509c1776209e59816639ff770d74c58c9a5c6414aa600f70883e7b"
+    },
+    {
+      "path": "README.md",
+      "bytes": 13841,
+      "sha256": "980d65710ffa064dc23e1eaff9263e9e98aa65fce1edfd095c3ff541db51f93a"
+    }
+  ],
+  "exact_file_set": [
+    "README.md",
+    "artifact-manifest.json",
+    "proposal.json"
+  ],
+  "manifest_self_pin": "Not recursive; root receives this file separately.",
+  "proposal_scope": "Current R placement proposal only; no source afterimages, scripts, compiled files or runtime configuration.",
+  "frozen_preimage_count": 4,
+  "frozen_preimages": [
+    {
+      "role": "foreground",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\foreground-progress-diagnostic-candidate-v1\\afterimages\\main_windows.go.txt",
+      "bytes": 31148,
+      "sha256": "df81efe01d5cdcdeaccb18b25814c9c1718c7ac2dca57311e6d6880117cdf9ea",
+      "actual_stat_size": 31148,
+      "measurement": "Complete read_file UTF-8 text view reconstructed with final LF; hash computed in memory and independently observed get_file_info size, not an on-PC file byte hashing command."
+    },
+    {
+      "role": "contained",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-candidate\\literal-contained-receiver.go.txt",
+      "bytes": 17383,
+      "sha256": "59fa2cc432b887114497c3c6625731d4dcde207e38b412371eb5fa83b39ed8a9",
+      "actual_stat_size": 17383,
+      "measurement": "Complete read_file UTF-8 text view reconstructed with final LF; hash computed in memory and independently observed get_file_info size, not an on-PC file byte hashing command."
+    },
+    {
+      "role": "namespace_main",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\namespace-copy-diagnostic-candidate-v1\\main_windows.go.txt",
+      "bytes": 25674,
+      "sha256": "9ae3aa43c8ec8d03401b6a837db448d7a001fcbd17ef1bac11150bfdc425a013",
+      "actual_stat_size": 25674,
+      "measurement": "Complete read_file UTF-8 text view reconstructed with final LF; hash computed in memory and independently observed get_file_info size, not an on-PC file byte hashing command."
+    },
+    {
+      "role": "namespace_prebuilt",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\namespace-copy-ephemeral-candidate-v2\\prebuilt_windows.go.txt",
+      "bytes": 21129,
+      "sha256": "508ca7e9010ac8e69dcd5466121f704bad8eecb9d11bc754d05695daead21ba1",
+      "actual_stat_size": 21129,
+      "measurement": "Complete read_file UTF-8 text view reconstructed with final LF; hash computed in memory and independently observed get_file_info size, not an on-PC file byte hashing command."
+    }
+  ],
+  "public_prebuilt_replay": {
+    "public_commit": "80660ea427128f8fff07ccf8fed51d40d6b7f639",
+    "public_path": "docs/modernization/verification/final-binding-publication-tail-20261128/payloads/508ca7e9010ac8e69dcd5466121f704bad8eecb9d11bc754d05695daead21ba1.txt.template",
+    "public_pin": {
+      "bytes": 21156,
+      "sha256": "b47df69fa6b8d13a38a13d702ce292e54a80170a7c4ef1468b52d0dcce955d4d"
+    },
+    "marker": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@",
+    "role": "approved_work_area",
+    "replacement": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@",
+    "occurrences": 1,
+    "restored_pin": {
+      "bytes": 21129,
+      "sha256": "508ca7e9010ac8e69dcd5466121f704bad8eecb9d11bc754d05695daead21ba1"
+    },
+    "exact_frozen_text_equal": true,
+    "reverse_equal": true
+  },
+  "preserved_future_pins": "All unobserved future Source, Product, compiled-helper, producer, runtime, receiving and result bindings remain null.",
+  "user_scope_decision_received": false,
+  "current_task_performed": {
+    "R_path_reads": 0,
+    "R_path_writes": 0,
+    "R_directory_creation": 0,
+    "held_Source_or_run_payload_reads": 0,
+    "cache_or_image_payload_reads": 0,
+    "native_helper_import_or_execution": 0,
+    "compilation": 0,
+    "test_execution": 0,
+    "runtime_or_old_candidate_mutations": 0,
+    "new_files_only_under": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\r-placement-current-proposal-v1"
+  },
+  "input_measurement_method": "Full RDC read_file text view reconstructed with final LF, in-memory UTF-8 SHA-256 and independent get_file_info actual size. No on-device byte-hash command was run in this task.",
+  "output_receiving_requirement": "Read back every complete written member, compare exact authored text and in-memory SHA-256, compare actual file sizes and exact directory set. This manifest does not itself claim native execution, qualification or publication.",
+  "historical_limit": "Old two-guard NOT_APPROVED proposal is preserved as incomplete and unexecuted; no explicit user refusal or blanket R prohibition is inferred.",
+  "no_new_wrapper_or_gate": true
+}

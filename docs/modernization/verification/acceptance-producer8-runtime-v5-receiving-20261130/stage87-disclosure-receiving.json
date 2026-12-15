@@ -1,0 +1,22 @@
+{
+  "schema": "publication-diagnostic-and-disclosure-receiving-v1",
+  "diagnostic": "PASS/CLOSED",
+  "commands": 4,
+  "captures": 8,
+  "original_audit": {
+    "bytes": 4867,
+    "sha256": "9cd477d612af55797edff36ef43eaea235eac7110f88381af9581e75f834f2ac"
+  },
+  "prior_push21": "FAIL/CLOSED",
+  "prior_push22": "FAIL/CLOSED",
+  "code_findings": 3,
+  "docs_findings": 19,
+  "docs_affected_payloads": 5,
+  "overlay_receipt": {
+    "bytes": 2800,
+    "sha256": "8e05990512ba6682cf1db83f584beb4ae8a785dcdce5d43b8f4e777ea1e17a26"
+  },
+  "source_commit_changed": false,
+  "policy_changed": false,
+  "full_acceptance_granted": false
+}

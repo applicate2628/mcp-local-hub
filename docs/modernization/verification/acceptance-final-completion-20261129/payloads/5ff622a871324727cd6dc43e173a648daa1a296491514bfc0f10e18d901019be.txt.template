@@ -1,0 +1,191 @@
+{
+    "schema":  "source12-focused-stage63-root-acceptance-v1",
+    "status":  "PASS",
+    "closure":  "CLOSED",
+    "utc":  "2026-11-29T06:29:15.7422054Z",
+    "scope":  "Exactly eight focused API roots in two modes; four test-only postimages",
+    "original_commands_verified":  15,
+    "original_captures_verified":  30,
+    "original_audit":  {
+                           "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v63\\independent-root-data-audit.json",
+                           "bytes":  27597,
+                           "sha256":  "af8c17b7712adc780bee3408b06c76dedf90f0afdaca9cbe0b92dc076c2f11f5"
+                       },
+    "original_receipt":  {
+                             "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v63\\receipt.json",
+                             "bytes":  158477,
+                             "sha256":  "3ef82ddb5dd283ad98af4e970f5f4f92c367333ade49284fcbc53101f522712a"
+                         },
+    "config":  {
+                   "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\cache-acceptance-stage-20261128-v63.json",
+                   "bytes":  19743,
+                   "sha256":  "b21cf6574b3da5458e16580c6b4769e5eba62e6209b51be69cdd6df6c50f53a7"
+               },
+    "binding":  {
+                    "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-stage63-root-binding-v1.json",
+                    "bytes":  14413,
+                    "sha256":  "cd2f3cd14574dd2032d079f315a5c0e25ee79a2f995bf3b4bd3e09832c2f4822"
+                },
+    "input_maps_verified":  14,
+    "observed_inputs_per_map":  16,
+    "only_authorized_two_file_apply_transition":  true,
+    "final_source_files":  [
+                               {
+                                   "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12\\internal\\api\\no_client_config_contract_test.go",
+                                   "bytes":  9391,
+                                   "sha256":  "4fb8c57ad41319343ae5370130960e23b9e4ddf2bcb4ccc129d8e4daab416167"
+                               },
+                               {
+                                   "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12\\internal\\api\\phase_f_lifecycle_test.go",
+                                   "bytes":  54966,
+                                   "sha256":  "080f0884d37221daa3a8eb946d95ae3b03546590fea5087b0f1243f66dc826cc"
+                               },
+                               {
+                                   "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12\\internal\\api\\managed_registration_install_test.go",
+                                   "bytes":  15927,
+                                   "sha256":  "a9bcb2c651975883464a0331860f21036915771e5a3454692dab8a2d16beea91"
+                               },
+                               {
+                                   "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12\\internal\\api\\managed_registration_synthetic_receiving_test.go",
+                                   "bytes":  4699,
+                                   "sha256":  "3bd42cdf3721d01180cbfcf4c00853c1159ddcd5b15ecba0d6c2e9c5a50ba653"
+                               }
+                           ],
+    "default_and_tagged":  [
+                               {
+                                   "mode":  "default",
+                                   "root_pass":  8,
+                                   "root_fail":  0,
+                                   "root_skip":  0,
+                                   "root_names":  [
+                                                      "TestW10_FrozenCodexAliasAndTimeoutReconcilesWithoutReresolve",
+                                                      "TestW10_InstallCompositionFreezesPhysicalAliasAndTimeout",
+                                                      "TestW10_CommandCoordinatorMutationThenReceiverOnce",
+                                                      "TestW10_InstallCompositionSkipsManagedForEmptyDryRunOrNoClientConfig",
+                                                      "TestW10_PRCoreFailureSkipsManagedSettlement",
+                                                      "TestW10_SyntheticReceivingCrossesFrozenInstallFileBoundary",
+                                                      "TestDefaultInstallScopeUnchanged",
+                                                      "TestInstallPlanCore_GlobalDaemonlessFullInstallDropsStaleSupervisorRows"
+                                                  ],
+                                   "stdout":  {
+                                                  "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v63\\source12-focused-api-default.stdout.txt",
+                                                  "bytes":  2104,
+                                                  "sha256":  "da3422fbb6bc7f1186567a0ff165f2fc7b64ba1126f38ae77d552a7c0f164afa"
+                                              },
+                                   "stderr":  {
+                                                  "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v63\\source12-focused-api-default.stderr.txt",
+                                                  "bytes":  0,
+                                                  "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                                              },
+                                   "native_seconds":  12.775525899953209,
+                                   "exit_code":  0
+                               },
+                               {
+                                   "mode":  "tagged",
+                                   "root_pass":  8,
+                                   "root_fail":  0,
+                                   "root_skip":  0,
+                                   "root_names":  [
+                                                      "TestW10_FrozenCodexAliasAndTimeoutReconcilesWithoutReresolve",
+                                                      "TestW10_InstallCompositionFreezesPhysicalAliasAndTimeout",
+                                                      "TestW10_CommandCoordinatorMutationThenReceiverOnce",
+                                                      "TestW10_InstallCompositionSkipsManagedForEmptyDryRunOrNoClientConfig",
+                                                      "TestW10_PRCoreFailureSkipsManagedSettlement",
+                                                      "TestW10_SyntheticReceivingCrossesFrozenInstallFileBoundary",
+                                                      "TestDefaultInstallScopeUnchanged",
+                                                      "TestInstallPlanCore_GlobalDaemonlessFullInstallDropsStaleSupervisorRows"
+                                                  ],
+                                   "stdout":  {
+                                                  "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v63\\source12-focused-api-tagged.stdout.txt",
+                                                  "bytes":  2104,
+                                                  "sha256":  "ad9009f398bc684e0e89063ab7b9df945847f025b756174982400532cce936eb"
+                                              },
+                                   "stderr":  {
+                                                  "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v63\\source12-focused-api-tagged.stderr.txt",
+                                                  "bytes":  0,
+                                                  "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                                              },
+                                   "native_seconds":  18.969110000063665,
+                                   "exit_code":  0
+                               }
+                           ],
+    "exact_four_modified_paths":  true,
+    "index_unchanged":  true,
+    "head_unchanged":  true,
+    "gofmt_and_whitespace_pass":  true,
+    "combined_diff":  {
+                          "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v63\\source12-fixture-diff.stdout.txt",
+                          "bytes":  7073,
+                          "sha256":  "cd77fdd2ae6b5602174c2ad7051bb625eba45ee9f166b32f529fadf52222663b"
+                      },
+    "combined_diff_review":  {
+                                 "schema":  "source12-stage63-composed-diff-root-review-v1",
+                                 "status":  "PASS",
+                                 "diff":  {
+                                              "bytes":  7073,
+                                              "sha256":  "cd77fdd2ae6b5602174c2ad7051bb625eba45ee9f166b32f529fadf52222663b"
+                                          },
+                                 "files":  [
+                                               {
+                                                   "path":  "internal/api/managed_registration_install_test.go",
+                                                   "base":  {
+                                                                "bytes":  15849,
+                                                                "sha256":  "6a606ef7ec9c1e5637d0412a526f40e6e42491ea411e2c6761a37c83b4d63f1d"
+                                                            },
+                                                   "postimage":  {
+                                                                     "bytes":  15927,
+                                                                     "sha256":  "a9bcb2c651975883464a0331860f21036915771e5a3454692dab8a2d16beea91"
+                                                                 },
+                                                   "actual_unified_diff_replay_exact":  true
+                                               },
+                                               {
+                                                   "path":  "internal/api/managed_registration_synthetic_receiving_test.go",
+                                                   "base":  {
+                                                                "bytes":  4684,
+                                                                "sha256":  "f33ce88a758b1095c3ca3299e1622c7f23ac9899f861be0c5b3c9ce37fe7ad75"
+                                                            },
+                                                   "postimage":  {
+                                                                     "bytes":  4699,
+                                                                     "sha256":  "3bd42cdf3721d01180cbfcf4c00853c1159ddcd5b15ecba0d6c2e9c5a50ba653"
+                                                                 },
+                                                   "actual_unified_diff_replay_exact":  true
+                                               },
+                                               {
+                                                   "path":  "internal/api/no_client_config_contract_test.go",
+                                                   "base":  {
+                                                                "bytes":  9358,
+                                                                "sha256":  "dea5f8488910cb200cd8df829f60306c23e7611ba530998063aad553661533ab"
+                                                            },
+                                                   "postimage":  {
+                                                                     "bytes":  9391,
+                                                                     "sha256":  "4fb8c57ad41319343ae5370130960e23b9e4ddf2bcb4ccc129d8e4daab416167"
+                                                                 },
+                                                   "actual_unified_diff_replay_exact":  true
+                                               },
+                                               {
+                                                   "path":  "internal/api/phase_f_lifecycle_test.go",
+                                                   "base":  {
+                                                                "bytes":  54933,
+                                                                "sha256":  "d1aa7b28f985d0613b521eeacfb51bf9381ab324d3b5f358440e3fe8f44af97b"
+                                                            },
+                                                   "postimage":  {
+                                                                     "bytes":  54966,
+                                                                     "sha256":  "080f0884d37221daa3a8eb946d95ae3b03546590fea5087b0f1243f66dc826cc"
+                                                                 },
+                                                   "actual_unified_diff_replay_exact":  true
+                                               }
+                                           ],
+                                 "hunks":  6,
+                                 "production_changes":  0,
+                                 "public_ancestor":  "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+                                 "review_basis":  "Actual received full Git diff replays exactly from four public a816 texts to the four independently reviewed final postimages."
+                             },
+    "original_audit_tests_executed_false_meaning":  "The DATA receiver itself ran no tests; actual original native test outcomes are separately verified above",
+    "tests_executed_by_this_DATA_review":  false,
+    "full_acceptance_qualified":  false,
+    "full_timeout_resolved":  false,
+    "historical_failures_reclassified":  false,
+    "new_wait":  false,
+    "pid_probe":  false,
+    "old_held_scope_access":  false
+}

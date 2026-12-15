@@ -1,0 +1,27 @@
+{
+    "schema":  "published-disposable-checkpoint-copies-move-receipt-v2",
+    "status":  "MOVED_AND_DESTINATION_BYTES_VERIFIED",
+    "utc":  "2026-11-29T09:34:49.7858513Z",
+    "public_commit":  "83f56f95f4b94d02a54e609eb4ad47441722c2ae",
+    "plan_sha256":  "341858268a192ad9d0c37e485b14c39535666294b625bba09950b91cd0d188fa",
+    "mover_sha256":  "236be2172ba81b739ee433d9a5884c01e62455a1a2900f203131e62bc7864a5e",
+    "journal":  {
+                    "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\cleanup-completion83f-data-journal-v1.jsonl",
+                    "bytes":  329227,
+                    "sha256":  "bad481b31fab68d7ed10447d67fa222bebba71b90674532221d2572f8e7e165d"
+                },
+    "trash_root":  "@@RECOVERY_FINAL_REPLAY_TRASH_BASE_JSON@@\\mcp-completion83f-published-data-20261129",
+    "empty_directory_trash_root":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\trash\\mcp-completion83f-published-data-empty-directories-20261129",
+    "empty_source_trees_moved":  5,
+    "cross_drive_file_moves":  1097,
+    "same_drive_empty_tree_moves":  5,
+    "directories":  5,
+    "files":  1097,
+    "bytes":  151534968,
+    "all_sources_absent":  true,
+    "dependency_hashes_verified":  4,
+    "old_native_v1_kept":  true,
+    "held_payload_access":  false,
+    "child_processes_started":  0,
+    "cleanup_scope":  "Only five closed DATA packet/reconstruction copies preserved by publication and exact derivation; source empty trees preserved in D trash"
+}

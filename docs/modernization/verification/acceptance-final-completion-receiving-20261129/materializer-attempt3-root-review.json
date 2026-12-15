@@ -1,0 +1,84 @@
+{
+  "schema": "completion-materializer-root-review-v3",
+  "status": "EXACT_REPRESENTATION_REVISION_ACCEPTED_FOR_NEW_DATA_ATTEMPT",
+  "inventory": {
+    "bytes": 1031605,
+    "sha256": "abdd66e6e7e80fdbf142a981df4f82690ea6820b69f93d4457903d574e9fc150"
+  },
+  "candidate_manifest": {
+    "bytes": 2256,
+    "sha256": "8227986736ab8bd73513a11b14e725864c5cb633547bef77da83279d8e5391b8"
+  },
+  "predecessor_root_review": {
+    "bytes": 3413,
+    "sha256": "017b3575c25ccdf20beff883f4fa42120ccc9d94951cb0d9268fcf2014c79f27"
+  },
+  "predecessor_inventory": {
+    "bytes": 980442,
+    "sha256": "01cd5bd90812becda699e54bf58075a2a4f94c61052208d46fb2c78248c0e4dc"
+  },
+  "predecessor_outcomes": {
+    "materializer": "PASS_CLOSED",
+    "independent_actual_byte_inverse": "PASS_RENDERER_NOT_EXECUTED_IN_THAT_REVIEW",
+    "subsequent_original_renderer": "FAIL_CLOSED_BEFORE_RECONSTRUCTED_OUTPUT_CREATION",
+    "global_marker_diagnostic": {
+      "bytes": 815,
+      "sha256": "b8d15563e18fcb9cf1ddc506a8d74ed0501c09277e447231b018b166815b1842",
+      "originals": 358,
+      "global_markers": 46,
+      "collisions": 1
+    }
+  },
+  "changed_top_level_fields": [
+    "output",
+    "required_roles",
+    "private_roles_input_pin",
+    "public_readme",
+    "representation_revision"
+  ],
+  "all516_logical_rows_unchanged": true,
+  "all357_input_pin_rows_unchanged": true,
+  "all159_public_reference_objects_unchanged": true,
+  "all59_typed_gate_objects_unchanged": true,
+  "source_identity_unchanged": true,
+  "current_acceptance_unchanged": true,
+  "materializer_renderer_scanner_unchanged": true,
+  "full_v3_inverse_to_v2_inventory_and_README_byte_exact": true,
+  "chained_v2_inverse_to_v1_inventory_byte_exact": true,
+  "delta_forward_restores_actual_v3_inventory_byte_exact": true,
+  "previous_representation_revision_preserved_in_full": true,
+  "narrow_role_review": {
+    "old_keys": 38,
+    "new_keys": 38,
+    "from": "native_user_profile",
+    "to": "completion_native_user_profile",
+    "renamed_value": {
+      "bytes": 14,
+      "sha256": "c7807bfac4194ed86bb7b3ed699152e19df32fa39113c185a51ed48d6d681587"
+    },
+    "all38_values_unchanged": true,
+    "other37_keys_unchanged": true,
+    "new_literals": 0,
+    "private_values_included": false
+  },
+  "input_private_roles": {
+    "bytes": 2291,
+    "sha256": "2914648ed1e048942ea4a79291e0c2c1ac4e47ac3cef9318f6d22b7e40128e6a"
+  },
+  "expected_originals": 358,
+  "expected_original_bytes_including_inventory": 46732092,
+  "output_is_new_attempt": true,
+  "old_original_call_replayed": false,
+  "receiving_capsule": {
+    "originals": 28,
+    "original_bytes": 3177649,
+    "bindings_sha256": "0b7fe3fdddd516cd1fbc3284983015d0c5705fc661766046c4529c0d358af9d4",
+    "actual_root_reconstruction_sha256": "2e30141bdc22e426796dbd740efa1ee68d9d295e1473ac893b4fa2256a6f7980"
+  },
+  "full_commands": "NOT_RUN_ON_CURRENT_SOURCE",
+  "r11_full": "FAIL_UNKNOWN",
+  "mandatory44": "UNQUALIFIED",
+  "negative": "NOT_BOUND_NOT_RUN",
+  "full_acceptance_granted": false,
+  "execution_started": false
+}

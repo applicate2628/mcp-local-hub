@@ -1,0 +1,50 @@
+{
+  "files": [
+    {
+      "bytes": 16972,
+      "path": "build_final_products.ps1",
+      "sha256": "38922c2b2e217d48d899ad12c61b2367ee5d858e25039cbe4d9cbc97326ef5cb"
+    },
+    {
+      "bytes": 905,
+      "path": "composition.json",
+      "sha256": "1a10787089e21e801510654381c99be775f3d8f189fab6d2dfd9d6cbae9fc686"
+    },
+    {
+      "bytes": 986093,
+      "path": "final-product-helper-inputs-v1-plan.candidate.json",
+      "sha256": "58f0ef199b4e03d7b025434fbe61c3c18f4f1cea33ed58b1d0df44eeb64e2fc6"
+    },
+    {
+      "bytes": 5541,
+      "path": "helper-build-bindings.json",
+      "sha256": "e1800f8236e42d429482ebba84f0038f474d5f68a8b831f3225d1442dd575373"
+    },
+    {
+      "bytes": 3733,
+      "path": "launch_final_product_helper.ps1",
+      "sha256": "e8ff11cfc24bf9b14f11ff2206fed4f9c545dc08e1716528c46668db8a9fdcaa"
+    },
+    {
+      "bytes": 12963,
+      "path": "prepare_final_inputs.py",
+      "sha256": "8d03068d83bd8f1720b180cabbe357bb4a32c1c0cdc59f950071869843c7cc84"
+    },
+    {
+      "bytes": 2033,
+      "path": "product-build-config.json",
+      "sha256": "66434f88948531d7d2a17e2834f37767d779145c35c9ed943dde8abca2c1c4aa"
+    },
+    {
+      "bytes": 831400,
+      "path": "publisher-source-snapshot.json",
+      "sha256": "81870e430ae846619ff8adbe7cd1472c9277a8993b7f2d2a6f762b599ccd61bd"
+    },
+    {
+      "bytes": 714020,
+      "path": "runtime-source-snapshot.json",
+      "sha256": "830b7d4b6adb27f3477b8902bf70c12245ab6c48ca14de22f82e6ed7bf6a1a77"
+    }
+  ],
+  "schema": "final-producer-bound-artifacts-v1"
+}

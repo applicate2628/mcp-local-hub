@@ -1,0 +1,102 @@
+{
+  "schema": "source12-final-four-postimages-v1",
+  "status": "STATIC_PROPOSAL_NOT_APPLIED_NOT_TESTED",
+  "original_public_ancestor": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+  "delta_base": "Exact received Source12 after the prior four-file fixture candidate was applied; delta.patch is not directly based on the public ancestor.",
+  "current_source_root": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12",
+  "prior_candidate_manifest": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-fixture-followup-candidate-v1\\artifact-manifest.json",
+    "bytes": 11422,
+    "sha256": "82ba2d5f1257c0be8fa25231c7331c4e3440316deee9921ad422f31f17570504",
+    "provenance": "Previously frozen author/root handoff; not reread in this task. All four current Source12 text preimages and actual sizes were received independently in this task."
+  },
+  "files": [
+    {
+      "path": "internal/api/no_client_config_contract_test.go",
+      "mode": "100644",
+      "current_source12": {
+        "bytes": 9391,
+        "sha256": "4fb8c57ad41319343ae5370130960e23b9e4ddf2bcb4ccc129d8e4daab416167",
+        "git_blob": "189e8fceca1a62d2ec5dc393a622d52d701e91bc",
+        "actual_stat_bytes": 9391
+      },
+      "expected_postimage": {
+        "bytes": 9391,
+        "sha256": "4fb8c57ad41319343ae5370130960e23b9e4ddf2bcb4ccc129d8e4daab416167",
+        "git_blob": "189e8fceca1a62d2ec5dc393a622d52d701e91bc"
+      },
+      "candidate_member": null,
+      "change": "UNCHANGED_FROM_RECEIVED_SOURCE12",
+      "forward_reverse_exact": true
+    },
+    {
+      "path": "internal/api/phase_f_lifecycle_test.go",
+      "mode": "100644",
+      "current_source12": {
+        "bytes": 54966,
+        "sha256": "080f0884d37221daa3a8eb946d95ae3b03546590fea5087b0f1243f66dc826cc",
+        "git_blob": "79e5211ef0cc5418529cb7b13b57fec7469ef361",
+        "actual_stat_bytes": 54966
+      },
+      "expected_postimage": {
+        "bytes": 54966,
+        "sha256": "080f0884d37221daa3a8eb946d95ae3b03546590fea5087b0f1243f66dc826cc",
+        "git_blob": "79e5211ef0cc5418529cb7b13b57fec7469ef361"
+      },
+      "candidate_member": null,
+      "change": "UNCHANGED_FROM_RECEIVED_SOURCE12",
+      "forward_reverse_exact": true
+    },
+    {
+      "path": "internal/api/managed_registration_install_test.go",
+      "mode": "100644",
+      "current_source12": {
+        "bytes": 15904,
+        "sha256": "35ab540ae33e814728c57735f91dde41c3b12ad2a2e3f8ced16f6a9000ec7a88",
+        "git_blob": "007117dcf22c2fa6125aef397349be063a88f52b",
+        "actual_stat_bytes": 15904
+      },
+      "expected_postimage": {
+        "bytes": 15927,
+        "sha256": "a9bcb2c651975883464a0331860f21036915771e5a3454692dab8a2d16beea91",
+        "git_blob": "e28a36372047bc50200558bed24e4f4980f6df08"
+      },
+      "candidate_member": "internal/api/managed_registration_install_test.go",
+      "change": "ONE_LITERAL_REPLACEMENT",
+      "forward_reverse_exact": true
+    },
+    {
+      "path": "internal/api/managed_registration_synthetic_receiving_test.go",
+      "mode": "100644",
+      "current_source12": {
+        "bytes": 4694,
+        "sha256": "44fae5cbaa2aeebc4ac6b6b2c9dc81be8df3d327b2127035da7101813a983faf",
+        "git_blob": "3540a71c050c29a514e663ab754a7ae3ded72ac3",
+        "actual_stat_bytes": 4694
+      },
+      "expected_postimage": {
+        "bytes": 4699,
+        "sha256": "3bd42cdf3721d01180cbfcf4c00853c1159ddcd5b15ecba0d6c2e9c5a50ba653",
+        "git_blob": "fdfbbf466f85050e9114acf68de9915b77b74b2b"
+      },
+      "candidate_member": "internal/api/managed_registration_synthetic_receiving_test.go",
+      "change": "ONE_LITERAL_REPLACEMENT",
+      "forward_reverse_exact": true
+    }
+  ],
+  "normalized_patch_review": {
+    "current_delta_changed_files": 2,
+    "literal_rules": 2,
+    "literal_occurrences": 2,
+    "hunks": 2,
+    "added_source_files": 0,
+    "removed_source_files": 0,
+    "production_source_changes": 0,
+    "complete_text_forward_and_reverse": true,
+    "unified_patch_forward_and_reverse": true,
+    "retained_two_unchanged_postimages": true,
+    "overall_expected_test_file_count": 4,
+    "combined_public_ancestor_diff_materialized": false,
+    "rationale": "The exact Source12 preimage pins plus the two-rule normalized review and all four expected final SHA-256/Git blobs identify the composed result. Root retains the original four-file delta and will review the actual combined Git diff through the established native route."
+  }
+}

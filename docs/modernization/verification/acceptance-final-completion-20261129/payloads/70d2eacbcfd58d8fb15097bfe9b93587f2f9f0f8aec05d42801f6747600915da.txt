@@ -1,0 +1,55 @@
+{
+  "schema": "final-tail-data-apply-candidate-artifacts-v1",
+  "revision": "acceptance-final-v2-single-completion-package",
+  "status": "PREPARED_NOT_BOUND_NOT_EXECUTED",
+  "base_candidate": "acceptance-final-apply-candidate-v1",
+  "base_applier": {
+    "bytes": 14047,
+    "sha256": "3e69230f6dce2abd467ba2fb565d2a2f53076b5a13ca4ec846b5ebdeb7377bfb"
+  },
+  "base_manifest": {
+    "bytes": 1730,
+    "sha256": "cbc75991d4fb930722c66fd85d3408578821a38ec97ebc1cac669689f6335930"
+  },
+  "exact_code_substitutions": 4,
+  "exact_template_substitutions": 3,
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 6405,
+      "sha256": "e82f2d9244483c84a452060376486d44ce6ec8f76abd9ccd28a387d9de9f12fc"
+    },
+    {
+      "path": "acceptance-v1-to-v2.patch",
+      "bytes": 2576,
+      "sha256": "7fb7ba741f7618e86911eafb3efc62d3a902f85b21b29bfa1b1bf8eca0775596"
+    },
+    {
+      "path": "apply_final_tail.py",
+      "bytes": 14009,
+      "sha256": "4233befa1fd34fc1015c076b9c8dda1c87a32355d27c28d48cfae1e60eae4dde"
+    },
+    {
+      "path": "config.template.json",
+      "bytes": 1151,
+      "sha256": "dee5e86c310ec4c3eba79f32a1f5c8040cffccc4969aae111607f382412afc30"
+    },
+    {
+      "path": "source-provenance.json",
+      "bytes": 10051,
+      "sha256": "461824421b9878a0e8af361d19f4a319c5176fc3d891a680073d3adee6636d89"
+    }
+  ],
+  "artifact_count_including_manifest": 6,
+  "exact_forward_and_reverse_delta_verified": true,
+  "config_template_executable": false,
+  "actual_package_binding": false,
+  "actual_record_binding": false,
+  "new_report_binding": false,
+  "root_actual_byte_hashing_and_binding_required": true,
+  "checkout_access_during_authoring": false,
+  "applier_execution": false,
+  "native_Git_Go_or_process_launches": 0,
+  "held_raw_Source_cache_access": false,
+  "full_acceptance_granted": false
+}

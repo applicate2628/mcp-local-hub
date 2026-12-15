@@ -1,0 +1,9 @@
+commit 06ccdc2cd92711e4c84ba442712e009441c3d516
+tree 885abf7469cf122f10644121db3befa9ed574777
+parent d92001d88a605a2286a146fea6ad2776fe6ce43d
+author applicate2628 <dima_den@inbox.ru> 1795913625 +0300
+committer applicate2628 <dima_den@inbox.ru> 1795913625 +0300
+
+    docs: preserve exact acceptance evidence after publication refusal
+    
+    Preserve 448 reconstructed originals and the exact predecessor package, with 13 receiving, resource and constructor records. Publish the correction from public d920 without the rejected ancestor or scanner changes. Record producer4 cache-copy FAIL and retain every historical failure scope; full acceptance remains incomplete.

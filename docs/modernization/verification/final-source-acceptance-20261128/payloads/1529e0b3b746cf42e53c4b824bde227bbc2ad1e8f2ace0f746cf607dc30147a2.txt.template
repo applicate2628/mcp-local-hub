@@ -1,0 +1,90 @@
+{
+  "run": "runs/cache-acceptance-stage-20261128-v48",
+  "source": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-cli-fixtures-20261128",
+  "head": "5cf16febc74e208ce5864efa976741dd6c47306e",
+  "environment": {
+    "GIT_OPTIONAL_LOCKS": "0",
+    "GIT_TERMINAL_PROMPT": "0",
+    "GIT_NO_REPLACE_OBJECTS": "1",
+    "GIT_NO_LAZY_FETCH": "1"
+  },
+  "observed_files": [],
+  "steps": [
+    {
+      "name": "final-source-unstaged-before-trash-index",
+      "argv": [
+        "git",
+        "diff",
+        "--name-status",
+        "--no-renames"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "stage-exact-published-duplicate-removals",
+      "argv": [
+        "git",
+        "add",
+        "-u",
+        "--",
+        "docs/modernization/verification/cli-helper-dispatch-2026-11-21/README.md",
+        "docs/modernization/verification/cli-helper-dispatch-2026-11-21/cli-evidence.zip",
+        "docs/modernization/verification/cli-helper-dispatch-2026-11-21/source-inputs.json"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "final-source-unmerged-index",
+      "argv": [
+        "git",
+        "ls-files",
+        "--unmerged"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "final-source-complete-index",
+      "argv": [
+        "git",
+        "ls-files",
+        "--stage"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "final-source-staged-diff",
+      "argv": [
+        "git",
+        "diff",
+        "--cached",
+        "--name-status",
+        "--no-renames"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "final-source-unstaged-diff",
+      "argv": [
+        "git",
+        "diff",
+        "--name-only"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "final-source-status",
+      "argv": [
+        "git",
+        "status",
+        "--porcelain=v1",
+        "--untracked-files=all"
+      ],
+      "timeout": 30
+    }
+  ],
+  "root_review": {
+    "purpose": "Stage only three trash-first historical docs duplicate removals, then capture full final index; no PR merge/push",
+    "published_preservation_commit": "8dad3c0001a5cee5f25616c6a761f6bfdc8f30ab",
+    "trash_receipt_sha256": "bf9d2ccced9828bafad65f331597578359ed5488c19aaf06b9a30a2e229beccb"
+  }
+}

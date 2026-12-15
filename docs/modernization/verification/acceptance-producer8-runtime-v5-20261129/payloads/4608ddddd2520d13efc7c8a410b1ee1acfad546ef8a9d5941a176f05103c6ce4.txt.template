@@ -1,0 +1,15 @@
+{
+  "package": "mcp-local-hub/internal/daemon",
+  "run": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r12\\x3d7ae927fffe",
+  "input": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\p1\\d\\go-build2201517294\\b458\\daemon.test.exe",
+  "input_sha256": "bd7fef49ae0f16be38ee471dac8d5170cf5b239be1b814d0a6f04d778ac0856a",
+  "args": [
+    "-test.paniconexit0",
+    "-test.v=test2json",
+    "-test.count=1",
+    "-test.timeout=5m0s"
+  ],
+  "cwd": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12\\internal\\daemon",
+  "request_sha256": "d338c8a480aee8364b224f859f4b51db9f73af3ea47876fe794b827dc260230f",
+  "request_nonce": "07ec38764b2b4c1d8b73245436d905bc"
+}

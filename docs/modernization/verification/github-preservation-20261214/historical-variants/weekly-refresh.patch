@@ -1,0 +1,137 @@
+diff --git a/internal/api/weekly_refresh_entry.go b/internal/api/weekly_refresh_entry.go
+index c4875187af30a0b790b866b4ff194c15c65c10e4..df7ce52f377d0f171675f4888bbd9b8374a26d73 100644
+--- a/internal/api/weekly_refresh_entry.go
++++ b/internal/api/weekly_refresh_entry.go
+@@ -58,9 +58,9 @@ func persistentSchedulerEntrypoint(installed ...*binaryadmission.WindowsCanonica
+ // The only new acquisition scope. It owns the installed originals, including a
+ // partial acquisition, while the existing API task owner borrows them. No
+ // process-global binding, runtime fallback, or second Scheduler owner is used.
+-func withInstalledEntryForPersistentTask(ctx context.Context, binding binaryadmission.WindowsCanonicalEntryBuildBindingV1, work func(*binaryadmission.WindowsCanonicalEntryDispatchSetV2) (bool, error)) (retErr error) {
++func withInstalledEntryForWeeklyRefresh(ctx context.Context, binding binaryadmission.WindowsCanonicalEntryBuildBindingV1, work func(*binaryadmission.WindowsCanonicalEntryDispatchSetV2) (bool, error)) (retErr error) {
+ 	if ctx == nil || work == nil {
+-		return errors.New("persistent task context and operation are required")
++		return errors.New("weekly refresh context and operation are required")
+ 	}
+ 	installed, err := acquireInstalledEntryForWeeklyRefresh(ctx, binding)
+ 	admitted := err == nil
+@@ -73,7 +73,7 @@ func withInstalledEntryForPersistentTask(ctx context.Context, binding binaryadmi
+ 			}
+ 			settlementErr := errors.Join(verifyErr, installed.Close())
+ 			if settlementErr != nil {
+-				retErr = errors.Join(retErr, fmt.Errorf("settle installed persistent entry: %w", settlementErr))
++				retErr = errors.Join(retErr, fmt.Errorf("settle installed weekly entry: %w", settlementErr))
+ 				if applied {
+ 					retErr = errors.Join(retErr, ErrPersistentTaskAppliedEntrySettlementUnconfirmed)
+ 				}
+@@ -91,7 +91,7 @@ func withInstalledEntryForPersistentTask(ctx context.Context, binding binaryadmi
+ }
+ 
+ func (a *API) EnsureWeeklyRefreshTaskForInstalledProduct(ctx context.Context, binding binaryadmission.WindowsCanonicalEntryBuildBindingV1) error {
+-	return withInstalledEntryForPersistentTask(ctx, binding, func(installed *binaryadmission.WindowsCanonicalEntryDispatchSetV2) (bool, error) {
++	return withInstalledEntryForWeeklyRefresh(ctx, binding, func(installed *binaryadmission.WindowsCanonicalEntryDispatchSetV2) (bool, error) {
+ 		err := a.EnsureWeeklyRefreshTask(installed)
+ 		return err == nil || IsAppliedLockReleaseUnconfirmed(err), err
+ 	})
+@@ -102,7 +102,7 @@ func (a *API) ApplyWeeklyRefreshScheduleForInstalledProduct(ctx context.Context,
+ 	if schedule == nil || schedule.Kind != ScheduleWeekly {
+ 		return restoreStatus, errors.New("weekly schedule is required")
+ 	}
+-	err = withInstalledEntryForPersistentTask(ctx, binding, func(installed *binaryadmission.WindowsCanonicalEntryDispatchSetV2) (bool, error) {
++	err = withInstalledEntryForWeeklyRefresh(ctx, binding, func(installed *binaryadmission.WindowsCanonicalEntryDispatchSetV2) (bool, error) {
+ 		var applyErr error
+ 		restoreStatus, applyErr = a.ApplyWeeklyRefreshSchedule(schedule, installed)
+ 		return applyErr == nil || IsAppliedLockReleaseUnconfirmed(applyErr), applyErr
+@@ -114,14 +114,14 @@ func (a *API) WeeklyRefreshSetForInstalledProduct(ctx context.Context, binding b
+ 	if _, _, _, err := parseWeeklyRefreshSchedule(schedule); err != nil {
+ 		return err
+ 	}
+-	return withInstalledEntryForPersistentTask(ctx, binding, func(installed *binaryadmission.WindowsCanonicalEntryDispatchSetV2) (bool, error) {
++	return withInstalledEntryForWeeklyRefresh(ctx, binding, func(installed *binaryadmission.WindowsCanonicalEntryDispatchSetV2) (bool, error) {
+ 		err := a.WeeklyRefreshSet(schedule, installed)
+ 		return err == nil || IsAppliedLockReleaseUnconfirmed(err), err
+ 	})
+ }
+ 
+ func (a *API) SchedulerUpgradeForInstalledProduct(ctx context.Context, binding binaryadmission.WindowsCanonicalEntryBuildBindingV1) (results []SchedulerUpgradeResult, err error) {
+-	err = withInstalledEntryForPersistentTask(ctx, binding, func(installed *binaryadmission.WindowsCanonicalEntryDispatchSetV2) (bool, error) {
++	err = withInstalledEntryForWeeklyRefresh(ctx, binding, func(installed *binaryadmission.WindowsCanonicalEntryDispatchSetV2) (bool, error) {
+ 		var upgradeErr error
+ 		results, upgradeErr = a.SchedulerUpgrade(installed)
+ 		applied := false
+diff --git a/internal/api/weekly_refresh_entry_windows_test.go b/internal/api/weekly_refresh_entry_windows_test.go
+index d81735c652a3a16c7f99ac26511954b7cffea0a7..1de7d1504bbe75703be23450b4ad9e944dadd97c 100644
+--- a/internal/api/weekly_refresh_entry_windows_test.go
++++ b/internal/api/weekly_refresh_entry_windows_test.go
+@@ -224,7 +224,7 @@ func TestWeeklyInstalledEntryLateVerificationRetainsAppliedResult(t *testing.T)
+ 	installWeeklyAtomicHarness(t, sch)
+ 	binding, _, files := weeklyInstalledFixture(t)
+ 	setWeeklyScheduleForAtomicTest(t, "weekly Tue 14:30")
+-	err := withInstalledEntryForPersistentTask(context.Background(), binding, func(owner *binaryadmission.WindowsCanonicalEntryDispatchSetV2) (bool, error) {
++	err := withInstalledEntryForWeeklyRefresh(context.Background(), binding, func(owner *binaryadmission.WindowsCanonicalEntryDispatchSetV2) (bool, error) {
+ 		if err := NewAPI().EnsureWeeklyRefreshTask(owner); err != nil {
+ 			return false, err
+ 		}
+diff --git a/internal/cli/root.go b/internal/cli/root.go
+index 6c32b6a1acb6deaf7e57b3cc9df6d8dedcefb75f..4da6099fe6a02b586258a57f9c065373e2a755e6 100644
+--- a/internal/cli/root.go
++++ b/internal/cli/root.go
+@@ -7,7 +7,6 @@ import (
+ 
+ 	"github.com/spf13/cobra"
+ 
+-	"mcp-local-hub/internal/api"
+ 	"mcp-local-hub/internal/binaryadmission"
+ 	"mcp-local-hub/internal/buildinfo"
+ 	"mcp-local-hub/internal/cbuild"
+@@ -73,10 +72,6 @@ type windowsCanonicalEntryCommandInput struct {
+ 	bindingErr error
+ }
+ 
+-func (input windowsCanonicalEntryCommandInput) installedAutostartInput() api.InstalledWindowsEntryInput {
+-	return api.InstalledWindowsEntryInput{Binding: input.binding, BindingError: input.bindingErr}
+-}
+-
+ func (input windowsCanonicalEntryCommandInput) persistentTaskBindingError() error {
+ 	if runtime.GOOS == "windows" {
+ 		return input.bindingErr
+@@ -127,15 +122,15 @@ Run "mcphub" with no arguments to start the hub and open the GUI.` + windowsCons
+ 		newInstallCmdRealWithWindowsCanonicalEntryInput(input),
+ 		newUninstallCmd(),
+ 		newUpgradeCmdRealWithWindowsCanonicalEntryInput(input),
+-		newAutostartCmd(input),
++		newAutostartCmd(),
+ 		newImportCmd(),
+ 	)
+ 	addGrouped(root, groupServers,
+ 		newScanCmd(),
+-		newAdoptCmdRealWithWindowsCanonicalEntryInput(input),
++		newAdoptCmd(),
+ 		newAttachClientCmd(),
+ 		newDeAdoptCmd(),
+-		newMigrateCmdReal(input),
++		newMigrateCmd(),
+ 		newManifestCmd(),
+ 		newMarketplaceCmd(),
+ 		newLanguageServerCmd(),
+@@ -195,7 +190,7 @@ Run "mcphub" with no arguments to start the hub and open the GUI.` + windowsCons
+ 		newRelayCmd(),
+ 		newWeeklyRefreshCmd(),
+ 		newIntentCollapseCmd(),
+-		newStrictModeCmd(input),
++		newStrictModeCmd(),
+ 		newRepairStateDACLCmd(),
+ 		newHubMcpCmdWithWindowsCanonicalEntryInput(input),
+ 		newAdoptProvenanceCmd(),
+diff --git a/internal/gui/server.go b/internal/gui/server.go
+index f5f85bca78b378e07e4cffc441f1aa2383ceafb0..a16626d471e02e0b82bc693b4bf0b747bbc9931b 100644
+--- a/internal/gui/server.go
++++ b/internal/gui/server.go
+@@ -840,7 +840,7 @@ func NewServer(cfg Config) *Server {
+ 	s.WorkspaceRoutes = mcproute.NewWorkspaceRoutes(s.effectivePort, time.Now())
+ 	// The shared API owns health caching and original provisional children
+ 	// across install/adopt requests, through terminal listener shutdown.
+-	s.api = api.NewAPIWithSerenaAndProjectServicePreparation(cfg.SerenaPreparation, cfg.ProjectServiceLaunchPreparation, api.InstalledWindowsEntryInput{Binding: cfg.WindowsCanonicalEntryBinding, BindingError: cfg.WindowsCanonicalEntryBindingError})
++	s.api = api.NewAPIWithSerenaAndProjectServicePreparation(cfg.SerenaPreparation, cfg.ProjectServiceLaunchPreparation)
+ 	s.adoptLeaseOwner = cfg.AdoptLeaseOwner
+ 	s.adoptReceivingVerifier = cfg.AdoptReceivingVerifier
+ 	s.scanner = realScanner{guiPort: s.Port, shadowWarnings: api.NewDiskShadowWarningTracker()}

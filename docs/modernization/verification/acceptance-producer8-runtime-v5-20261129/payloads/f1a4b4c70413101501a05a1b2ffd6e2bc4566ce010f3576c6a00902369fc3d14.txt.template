@@ -1,0 +1,42 @@
+{
+  "schema": "producer8-runtime-v5-apply-candidate-artifacts-v1",
+  "status": "PREPARED_NOT_BOUND_NOT_EXECUTED",
+  "parent_source": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-apply-candidate-v2\\apply_final_tail.py",
+    "bytes": 14009,
+    "sha256": "4233befa1fd34fc1015c076b9c8dda1c87a32355d27c28d48cfae1e60eae4dde"
+  },
+  "total_files_including_manifest": 6,
+  "source_literal_rules": 3,
+  "source_changed_lines": 3,
+  "source_patch_hunks": 1,
+  "functions_and_algorithms_changed": false,
+  "final_apply_output_created": false,
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 3029,
+      "sha256": "845dcac31ae4739eb53304fe6b9a1d64d7e581645e86ace89e8ca7b4ee6c3a56"
+    },
+    {
+      "path": "applier-v2-to-producer8-runtime-v5-v1.patch",
+      "bytes": 772,
+      "sha256": "d8c0bdf9ba3ee101d881212ef3e7f0d83895a6129508c3466b14ee074d8909b7"
+    },
+    {
+      "path": "apply_final_tail.py",
+      "bytes": 14021,
+      "sha256": "e61cf5bb43c4835116fd977910dcf8e3dac95d7cf25a677f33ff819bba3dbb75"
+    },
+    {
+      "path": "config.template.json",
+      "bytes": 1163,
+      "sha256": "dd6307be5ca2e85e41880246275e426d60c362c09da6dbc370b304747cee2712"
+    },
+    {
+      "path": "source-provenance.json",
+      "bytes": 6220,
+      "sha256": "909bdd19085b15345022de8d94cce93c581c32e75fe747566323386c1687fcae"
+    }
+  ]
+}

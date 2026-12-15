@@ -1,0 +1,1050 @@
+{
+  "run": "runs/cache-acceptance-commit-20261128-v28",
+  "source": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13",
+  "head": "e7d8ad888689cc76d5fd51bbd27601a3e4d764b0",
+  "environment": {
+    "GIT_OPTIONAL_LOCKS": "0",
+    "GIT_TERMINAL_PROMPT": "0",
+    "GIT_NO_REPLACE_OBJECTS": "1",
+    "GIT_NO_LAZY_FETCH": "1"
+  },
+  "observed_files": [
+    "internal/api/state_dacl_repair_windows_test.go",
+    "internal/api/supervisor_intent_build_test.go",
+    "internal/gui/supervisor_restart_spawn_windows_test.go",
+    "internal/api/daemon_intent_test.go",
+    "internal/api/manifest_test_remote_test.go",
+    "internal/api/serena_intent_repair.go",
+    "internal/api/serena_intent_repair_test.go",
+    "internal/api/serena_intent_repair_native_root_windows_test.go",
+    "internal/api/secrets_init_recovery.go",
+    "internal/api/supervisor_intent_lock_ownership_test.go",
+    "internal/api/secrets_init_recovery_test.go",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\cache-acceptance-commit-20261128-v27.json",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-four-area-commit28-expected-trees-v1.json",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-followup-stage71-candidate-v1\\source13-followup-stage71-config.json",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-followup-stage71-candidate-v1\\README.md",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-followup-stage71-candidate-v1\\artifact-manifest.json",
+    "@@STAGE71_RECEIVING_PATH@@",
+    "@@COMMIT28_ROOT_REVIEW_PATH@@"
+  ],
+  "steps": [
+    {
+      "name": "source13-c28-reviewed-working-blobs",
+      "argv": [
+        "git",
+        "hash-object",
+        "--no-filters",
+        "--",
+        "internal/api/state_dacl_repair_windows_test.go",
+        "internal/api/supervisor_intent_build_test.go",
+        "internal/gui/supervisor_restart_spawn_windows_test.go",
+        "internal/api/daemon_intent_test.go",
+        "internal/api/manifest_test_remote_test.go",
+        "internal/api/serena_intent_repair.go",
+        "internal/api/serena_intent_repair_test.go",
+        "internal/api/serena_intent_repair_native_root_windows_test.go",
+        "internal/api/secrets_init_recovery.go",
+        "internal/api/supervisor_intent_lock_ownership_test.go",
+        "internal/api/secrets_init_recovery_test.go"
+      ],
+      "timeout": 30,
+      "stdout_contains": [
+        "8f1e9fba6aab0455c2c3070f6d20e3c5ef890a3c\ne3aaef4469a7e871fc846f54f85aead9fcc3fc22\nf080fbce89f794a2a9c66f8717f070bf9f9ca45a\n9decb47d18eba33d54b4369e1f8df6975a2cc2d8\n60c8dfda8cc71dd43700299c03e2ee1b072db14b\n1626be8c30e35a7ba623a3a4e43b111af1c83c6e\n83d8ceaf90b41edd948b28ddf545437b7ed44ca6\n25b3d8f841e2bf93e5ea68019691291bfa884618\n76e2e309190df0970aaba58737e6a9514e581ae1\n37c6159b3c57e6ce7a23a3c9c87ef2bad6a9b2dc\na90d1c5ccc0356de4d65edfa6d236cbcdcf6ee7e\n"
+      ]
+    },
+    {
+      "name": "source13-c28-initial-status",
+      "argv": [
+        "git",
+        "status",
+        "--porcelain=v1",
+        "--untracked-files=all"
+      ],
+      "timeout": 30,
+      "stdout_contains": [
+        " M internal/api/daemon_intent_test.go",
+        " M internal/api/manifest_test_remote_test.go",
+        " M internal/api/secrets_init_recovery.go",
+        " M internal/api/secrets_init_recovery_test.go",
+        " M internal/api/serena_intent_repair.go",
+        " M internal/api/serena_intent_repair_test.go",
+        " M internal/api/state_dacl_repair_windows_test.go",
+        " M internal/api/supervisor_intent_build_test.go",
+        " M internal/api/supervisor_intent_lock_ownership_test.go",
+        " M internal/gui/supervisor_restart_spawn_windows_test.go",
+        "?? internal/api/serena_intent_repair_native_root_windows_test.go"
+      ]
+    },
+    {
+      "name": "source13-c28-initial-index-clean",
+      "argv": [
+        "git",
+        "diff",
+        "--cached",
+        "--no-ext-diff",
+        "--no-textconv",
+        "--exit-code",
+        "--"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source13-c28-1-contract-fixtures-add",
+      "argv": [
+        "git",
+        "add",
+        "--",
+        "internal/api/state_dacl_repair_windows_test.go",
+        "internal/api/supervisor_intent_build_test.go",
+        "internal/gui/supervisor_restart_spawn_windows_test.go"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source13-c28-1-contract-fixtures-staged-paths",
+      "argv": [
+        "git",
+        "diff",
+        "--cached",
+        "--name-only",
+        "--no-renames",
+        "--"
+      ],
+      "timeout": 30,
+      "stdout_contains": [
+        "internal/api/state_dacl_repair_windows_test.go\ninternal/api/supervisor_intent_build_test.go\ninternal/gui/supervisor_restart_spawn_windows_test.go\n"
+      ]
+    },
+    {
+      "name": "source13-c28-1-contract-fixtures-staged-blobs",
+      "argv": [
+        "git",
+        "ls-files",
+        "--stage",
+        "--",
+        "internal/api/state_dacl_repair_windows_test.go",
+        "internal/api/supervisor_intent_build_test.go",
+        "internal/gui/supervisor_restart_spawn_windows_test.go"
+      ],
+      "timeout": 30,
+      "stdout_contains": [
+        "100644 8f1e9fba6aab0455c2c3070f6d20e3c5ef890a3c 0\tinternal/api/state_dacl_repair_windows_test.go\n100644 e3aaef4469a7e871fc846f54f85aead9fcc3fc22 0\tinternal/api/supervisor_intent_build_test.go\n100644 f080fbce89f794a2a9c66f8717f070bf9f9ca45a 0\tinternal/gui/supervisor_restart_spawn_windows_test.go\n"
+      ]
+    },
+    {
+      "name": "source13-c28-1-contract-fixtures-staged-whitespace",
+      "argv": [
+        "git",
+        "diff",
+        "--cached",
+        "--check",
+        "--"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source13-c28-1-contract-fixtures-staged-exact-diff",
+      "argv": [
+        "git",
+        "diff",
+        "--cached",
+        "--no-ext-diff",
+        "--no-textconv",
+        "--binary",
+        "--full-index",
+        "--no-renames",
+        "--"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source13-c28-1-contract-fixtures-staged-tree",
+      "argv": [
+        "git",
+        "write-tree"
+      ],
+      "timeout": 30,
+      "stdout_contains": [
+        "6dca64a8f41b968b8858d7dec18a4afad16edbca"
+      ]
+    },
+    {
+      "name": "source13-c28-1-contract-fixtures-commit",
+      "argv": [
+        "git",
+        "commit",
+        "-m",
+        "test(api): align state and supervisor contract fixtures",
+        "-m",
+        "Give strict state-file repair fixtures their intended owner and ACL. Project manifest hashes from prepared records and exercise the supervisor non-retry path through its existing spawn seam."
+      ],
+      "timeout": 120
+    },
+    {
+      "name": "source13-c28-1-contract-fixtures-actual-header",
+      "argv": [
+        "git",
+        "show",
+        "--format=raw",
+        "--no-patch",
+        "HEAD"
+      ],
+      "timeout": 30,
+      "stdout_contains": [
+        "tree 6dca64a8f41b968b8858d7dec18a4afad16edbca",
+        "parent e7d8ad888689cc76d5fd51bbd27601a3e4d764b0"
+      ]
+    },
+    {
+      "name": "source13-c28-1-contract-fixtures-post-status",
+      "argv": [
+        "git",
+        "status",
+        "--porcelain=v1",
+        "--untracked-files=all"
+      ],
+      "timeout": 30,
+      "stdout_contains": [
+        " M internal/api/daemon_intent_test.go",
+        " M internal/api/manifest_test_remote_test.go",
+        " M internal/api/secrets_init_recovery.go",
+        " M internal/api/secrets_init_recovery_test.go",
+        " M internal/api/serena_intent_repair.go",
+        " M internal/api/serena_intent_repair_test.go",
+        " M internal/api/supervisor_intent_lock_ownership_test.go",
+        "?? internal/api/serena_intent_repair_native_root_windows_test.go"
+      ]
+    },
+    {
+      "name": "source13-c28-1-contract-fixtures-post-index-clean",
+      "argv": [
+        "git",
+        "diff",
+        "--cached",
+        "--no-ext-diff",
+        "--no-textconv",
+        "--exit-code",
+        "--"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source13-c28-2-test-cleanup-add",
+      "argv": [
+        "git",
+        "add",
+        "--",
+        "internal/api/daemon_intent_test.go",
+        "internal/api/manifest_test_remote_test.go"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source13-c28-2-test-cleanup-staged-paths",
+      "argv": [
+        "git",
+        "diff",
+        "--cached",
+        "--name-only",
+        "--no-renames",
+        "--"
+      ],
+      "timeout": 30,
+      "stdout_contains": [
+        "internal/api/daemon_intent_test.go\ninternal/api/manifest_test_remote_test.go\n"
+      ]
+    },
+    {
+      "name": "source13-c28-2-test-cleanup-staged-blobs",
+      "argv": [
+        "git",
+        "ls-files",
+        "--stage",
+        "--",
+        "internal/api/daemon_intent_test.go",
+        "internal/api/manifest_test_remote_test.go"
+      ],
+      "timeout": 30,
+      "stdout_contains": [
+        "100644 9decb47d18eba33d54b4369e1f8df6975a2cc2d8 0\tinternal/api/daemon_intent_test.go\n100644 60c8dfda8cc71dd43700299c03e2ee1b072db14b 0\tinternal/api/manifest_test_remote_test.go\n"
+      ]
+    },
+    {
+      "name": "source13-c28-2-test-cleanup-staged-whitespace",
+      "argv": [
+        "git",
+        "diff",
+        "--cached",
+        "--check",
+        "--"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source13-c28-2-test-cleanup-staged-exact-diff",
+      "argv": [
+        "git",
+        "diff",
+        "--cached",
+        "--no-ext-diff",
+        "--no-textconv",
+        "--binary",
+        "--full-index",
+        "--no-renames",
+        "--"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source13-c28-2-test-cleanup-staged-tree",
+      "argv": [
+        "git",
+        "write-tree"
+      ],
+      "timeout": 30,
+      "stdout_contains": [
+        "4234dd4e2bd9806cdf46201bef513039968899a0"
+      ]
+    },
+    {
+      "name": "source13-c28-2-test-cleanup-commit",
+      "argv": [
+        "git",
+        "commit",
+        "-m",
+        "test(api): release fixture workers after assertions",
+        "-m",
+        "Release fixture lock workers and TLS handlers after assertions, retain the existing fallback waits, and join the original worker or server. Include the formatter-only alignment followup."
+      ],
+      "timeout": 120
+    },
+    {
+      "name": "source13-c28-2-test-cleanup-actual-header",
+      "argv": [
+        "git",
+        "show",
+        "--format=raw",
+        "--no-patch",
+        "HEAD"
+      ],
+      "timeout": 30,
+      "stdout_contains": [
+        "tree 4234dd4e2bd9806cdf46201bef513039968899a0"
+      ]
+    },
+    {
+      "name": "source13-c28-2-test-cleanup-post-status",
+      "argv": [
+        "git",
+        "status",
+        "--porcelain=v1",
+        "--untracked-files=all"
+      ],
+      "timeout": 30,
+      "stdout_contains": [
+        " M internal/api/secrets_init_recovery.go",
+        " M internal/api/secrets_init_recovery_test.go",
+        " M internal/api/serena_intent_repair.go",
+        " M internal/api/serena_intent_repair_test.go",
+        " M internal/api/supervisor_intent_lock_ownership_test.go",
+        "?? internal/api/serena_intent_repair_native_root_windows_test.go"
+      ]
+    },
+    {
+      "name": "source13-c28-2-test-cleanup-post-index-clean",
+      "argv": [
+        "git",
+        "diff",
+        "--cached",
+        "--no-ext-diff",
+        "--no-textconv",
+        "--exit-code",
+        "--"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source13-c28-3-targeted-repair-add",
+      "argv": [
+        "git",
+        "add",
+        "--",
+        "internal/api/serena_intent_repair.go",
+        "internal/api/serena_intent_repair_native_root_windows_test.go",
+        "internal/api/serena_intent_repair_test.go"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source13-c28-3-targeted-repair-staged-paths",
+      "argv": [
+        "git",
+        "diff",
+        "--cached",
+        "--name-only",
+        "--no-renames",
+        "--"
+      ],
+      "timeout": 30,
+      "stdout_contains": [
+        "internal/api/serena_intent_repair.go\ninternal/api/serena_intent_repair_native_root_windows_test.go\ninternal/api/serena_intent_repair_test.go\n"
+      ]
+    },
+    {
+      "name": "source13-c28-3-targeted-repair-staged-blobs",
+      "argv": [
+        "git",
+        "ls-files",
+        "--stage",
+        "--",
+        "internal/api/serena_intent_repair.go",
+        "internal/api/serena_intent_repair_native_root_windows_test.go",
+        "internal/api/serena_intent_repair_test.go"
+      ],
+      "timeout": 30,
+      "stdout_contains": [
+        "100644 1626be8c30e35a7ba623a3a4e43b111af1c83c6e 0\tinternal/api/serena_intent_repair.go\n100644 25b3d8f841e2bf93e5ea68019691291bfa884618 0\tinternal/api/serena_intent_repair_native_root_windows_test.go\n100644 83d8ceaf90b41edd948b28ddf545437b7ed44ca6 0\tinternal/api/serena_intent_repair_test.go\n"
+      ]
+    },
+    {
+      "name": "source13-c28-3-targeted-repair-staged-whitespace",
+      "argv": [
+        "git",
+        "diff",
+        "--cached",
+        "--check",
+        "--"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source13-c28-3-targeted-repair-staged-exact-diff",
+      "argv": [
+        "git",
+        "diff",
+        "--cached",
+        "--no-ext-diff",
+        "--no-textconv",
+        "--binary",
+        "--full-index",
+        "--no-renames",
+        "--"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source13-c28-3-targeted-repair-staged-tree",
+      "argv": [
+        "git",
+        "write-tree"
+      ],
+      "timeout": 30,
+      "stdout_contains": [
+        "7798993883cff7c20ddeafe21e7e07dca9f169bf"
+      ]
+    },
+    {
+      "name": "source13-c28-3-targeted-repair-commit",
+      "argv": [
+        "git",
+        "commit",
+        "-m",
+        "refactor(api): isolate targeted repair capture operations",
+        "-m",
+        "Separate native capture operations from private repair orchestration while retaining production validation order. Keep strict manifest files and explicit native-root refusal coverage in the fixtures."
+      ],
+      "timeout": 120
+    },
+    {
+      "name": "source13-c28-3-targeted-repair-actual-header",
+      "argv": [
+        "git",
+        "show",
+        "--format=raw",
+        "--no-patch",
+        "HEAD"
+      ],
+      "timeout": 30,
+      "stdout_contains": [
+        "tree 7798993883cff7c20ddeafe21e7e07dca9f169bf"
+      ]
+    },
+    {
+      "name": "source13-c28-3-targeted-repair-post-status",
+      "argv": [
+        "git",
+        "status",
+        "--porcelain=v1",
+        "--untracked-files=all"
+      ],
+      "timeout": 30,
+      "stdout_contains": [
+        " M internal/api/secrets_init_recovery.go",
+        " M internal/api/secrets_init_recovery_test.go",
+        " M internal/api/supervisor_intent_lock_ownership_test.go"
+      ]
+    },
+    {
+      "name": "source13-c28-3-targeted-repair-post-index-clean",
+      "argv": [
+        "git",
+        "diff",
+        "--cached",
+        "--no-ext-diff",
+        "--no-textconv",
+        "--exit-code",
+        "--"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source13-c28-4-secrets-recovery-add",
+      "argv": [
+        "git",
+        "add",
+        "--",
+        "internal/api/secrets_init_recovery.go",
+        "internal/api/secrets_init_recovery_test.go",
+        "internal/api/supervisor_intent_lock_ownership_test.go"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source13-c28-4-secrets-recovery-staged-paths",
+      "argv": [
+        "git",
+        "diff",
+        "--cached",
+        "--name-only",
+        "--no-renames",
+        "--"
+      ],
+      "timeout": 30,
+      "stdout_contains": [
+        "internal/api/secrets_init_recovery.go\ninternal/api/secrets_init_recovery_test.go\ninternal/api/supervisor_intent_lock_ownership_test.go\n"
+      ]
+    },
+    {
+      "name": "source13-c28-4-secrets-recovery-staged-blobs",
+      "argv": [
+        "git",
+        "ls-files",
+        "--stage",
+        "--",
+        "internal/api/secrets_init_recovery.go",
+        "internal/api/secrets_init_recovery_test.go",
+        "internal/api/supervisor_intent_lock_ownership_test.go"
+      ],
+      "timeout": 30,
+      "stdout_contains": [
+        "100644 76e2e309190df0970aaba58737e6a9514e581ae1 0\tinternal/api/secrets_init_recovery.go\n100644 a90d1c5ccc0356de4d65edfa6d236cbcdcf6ee7e 0\tinternal/api/secrets_init_recovery_test.go\n100644 37c6159b3c57e6ce7a23a3c9c87ef2bad6a9b2dc 0\tinternal/api/supervisor_intent_lock_ownership_test.go\n"
+      ]
+    },
+    {
+      "name": "source13-c28-4-secrets-recovery-staged-whitespace",
+      "argv": [
+        "git",
+        "diff",
+        "--cached",
+        "--check",
+        "--"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source13-c28-4-secrets-recovery-staged-exact-diff",
+      "argv": [
+        "git",
+        "diff",
+        "--cached",
+        "--no-ext-diff",
+        "--no-textconv",
+        "--binary",
+        "--full-index",
+        "--no-renames",
+        "--"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source13-c28-4-secrets-recovery-staged-tree",
+      "argv": [
+        "git",
+        "write-tree"
+      ],
+      "timeout": 30,
+      "stdout_contains": [
+        "d0f0136ac7338b94ffd5722fc4571d4d733b9f6a"
+      ]
+    },
+    {
+      "name": "source13-c28-4-secrets-recovery-commit",
+      "argv": [
+        "git",
+        "commit",
+        "-m",
+        "fix(api): retain recovery lock release failures",
+        "-m",
+        "Preserve recovery lock release failures through the existing release ledger. Keep the reviewed ownership inventory exact and reuse one fallback importer within each inventory scan."
+      ],
+      "timeout": 120
+    },
+    {
+      "name": "source13-c28-4-secrets-recovery-actual-header",
+      "argv": [
+        "git",
+        "show",
+        "--format=raw",
+        "--no-patch",
+        "HEAD"
+      ],
+      "timeout": 30,
+      "stdout_contains": [
+        "tree d0f0136ac7338b94ffd5722fc4571d4d733b9f6a"
+      ]
+    },
+    {
+      "name": "source13-c28-4-secrets-recovery-post-status",
+      "argv": [
+        "git",
+        "status",
+        "--porcelain=v1",
+        "--untracked-files=all"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source13-c28-4-secrets-recovery-post-index-clean",
+      "argv": [
+        "git",
+        "diff",
+        "--cached",
+        "--no-ext-diff",
+        "--no-textconv",
+        "--exit-code",
+        "--"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source13-c28-final-source-blobs",
+      "argv": [
+        "git",
+        "hash-object",
+        "--no-filters",
+        "--",
+        "internal/api/state_dacl_repair_windows_test.go",
+        "internal/api/supervisor_intent_build_test.go",
+        "internal/gui/supervisor_restart_spawn_windows_test.go",
+        "internal/api/daemon_intent_test.go",
+        "internal/api/manifest_test_remote_test.go",
+        "internal/api/serena_intent_repair.go",
+        "internal/api/serena_intent_repair_test.go",
+        "internal/api/serena_intent_repair_native_root_windows_test.go",
+        "internal/api/secrets_init_recovery.go",
+        "internal/api/supervisor_intent_lock_ownership_test.go",
+        "internal/api/secrets_init_recovery_test.go"
+      ],
+      "timeout": 30,
+      "stdout_contains": [
+        "8f1e9fba6aab0455c2c3070f6d20e3c5ef890a3c\ne3aaef4469a7e871fc846f54f85aead9fcc3fc22\nf080fbce89f794a2a9c66f8717f070bf9f9ca45a\n9decb47d18eba33d54b4369e1f8df6975a2cc2d8\n60c8dfda8cc71dd43700299c03e2ee1b072db14b\n1626be8c30e35a7ba623a3a4e43b111af1c83c6e\n83d8ceaf90b41edd948b28ddf545437b7ed44ca6\n25b3d8f841e2bf93e5ea68019691291bfa884618\n76e2e309190df0970aaba58737e6a9514e581ae1\n37c6159b3c57e6ce7a23a3c9c87ef2bad6a9b2dc\na90d1c5ccc0356de4d65edfa6d236cbcdcf6ee7e\n"
+      ]
+    },
+    {
+      "name": "source13-c28-final-full-index",
+      "argv": [
+        "git",
+        "ls-files",
+        "--stage"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source13-c28-final-tree",
+      "argv": [
+        "git",
+        "rev-parse",
+        "HEAD^{tree}"
+      ],
+      "timeout": 30,
+      "stdout_contains": [
+        "d0f0136ac7338b94ffd5722fc4571d4d733b9f6a"
+      ]
+    },
+    {
+      "name": "source13-c28-final-working-tree-clean",
+      "argv": [
+        "git",
+        "diff",
+        "--no-ext-diff",
+        "--no-textconv",
+        "--exit-code",
+        "--"
+      ],
+      "timeout": 30
+    }
+  ],
+  "root_review": {
+    "status": "PROPOSED_ONLY_NOT_BOUND_NOT_EXECUTED",
+    "target_pr": 666,
+    "existing_branch": "fix/cli-test-helper-dispatch-20261121",
+    "expected_command_count_including_head": 48,
+    "expected_captures": 96,
+    "focused_receiving": {
+      "path": null,
+      "bytes": null,
+      "sha256": null,
+      "required_stage": 71,
+      "required_status": "PASS/CLOSED"
+    },
+    "source_review": {
+      "path": null,
+      "bytes": null,
+      "sha256": null
+    },
+    "immutable_data_inputs": [
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\cache-acceptance-commit-20261128-v27.json",
+        "bytes": 12373,
+        "sha256": "09ebce89f7f8417247efa00d29dc887c9af1d6d0d6a32066bfb3b74f0cde816c"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-four-area-commit28-expected-trees-v1.json",
+        "bytes": 6259,
+        "sha256": "4eaa57009188cbb2f50bdf9ef1e9b96703ae92cd56caac1d78989c87ee007736"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-followup-stage71-candidate-v1\\source13-followup-stage71-config.json",
+        "bytes": 66633,
+        "sha256": "f0b4cdf925cee4d9e99c846ed600fed6972d4744b8a130706c972fa99d58dec8"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-followup-stage71-candidate-v1\\README.md",
+        "bytes": 11779,
+        "sha256": "9dba779d185e598a9a124a999e20dac878447f6cca3cc58e42839b9c1e37c69b"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-followup-stage71-candidate-v1\\artifact-manifest.json",
+        "bytes": 4228,
+        "sha256": "4471e7d9c3ce08fa91b105cc6b7394076dc9f984228b17e3647eea819e60eb5f"
+      }
+    ],
+    "expected_tree_derivation": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-four-area-commit28-expected-trees-v1.json",
+      "bytes": 6259,
+      "sha256": "4eaa57009188cbb2f50bdf9ef1e9b96703ae92cd56caac1d78989c87ee007736"
+    },
+    "base_tree": "d14ccd52281804c77dbe1541e1a53a8fed9cf69d",
+    "groups": [
+      {
+        "area": "contract-fixtures",
+        "message": "test(api): align state and supervisor contract fixtures",
+        "paths": [
+          "internal/api/state_dacl_repair_windows_test.go",
+          "internal/api/supervisor_intent_build_test.go",
+          "internal/gui/supervisor_restart_spawn_windows_test.go"
+        ],
+        "parent_tree": "d14ccd52281804c77dbe1541e1a53a8fed9cf69d",
+        "expected_tree": "6dca64a8f41b968b8858d7dec18a4afad16edbca",
+        "index_entries": 4891,
+        "files": [
+          {
+            "path": "internal/api/state_dacl_repair_windows_test.go",
+            "bytes": 11726,
+            "sha256": "c3dd3d6d9a122fa89084b7b670b6f1c7cb98a961a1ac4e00a3775cab0d473a8c",
+            "git_blob": "8f1e9fba6aab0455c2c3070f6d20e3c5ef890a3c"
+          },
+          {
+            "path": "internal/api/supervisor_intent_build_test.go",
+            "bytes": 26639,
+            "sha256": "1937f39fc9a65c581afe427e084fc5f83828bcc7a42da71e9bc695bdc6db0377",
+            "git_blob": "e3aaef4469a7e871fc846f54f85aead9fcc3fc22"
+          },
+          {
+            "path": "internal/gui/supervisor_restart_spawn_windows_test.go",
+            "bytes": 2649,
+            "sha256": "950a9c3814b3cb58377e69e7a793b34e2092601780bde774534c19abba0db083",
+            "git_blob": "f080fbce89f794a2a9c66f8717f070bf9f9ca45a"
+          }
+        ],
+        "message_body": "Give strict state-file repair fixtures their intended owner and ACL. Project manifest hashes from prepared records and exercise the supervisor non-retry path through its existing spawn seam.",
+        "actual_commit_id": null,
+        "expected_parent_commit": "e7d8ad888689cc76d5fd51bbd27601a3e4d764b0",
+        "parent_relation": "exact starting HEAD",
+        "first_explicit_step": 4,
+        "last_explicit_step": 13,
+        "expected_remaining_status": [
+          " M internal/api/daemon_intent_test.go",
+          " M internal/api/manifest_test_remote_test.go",
+          " M internal/api/secrets_init_recovery.go",
+          " M internal/api/secrets_init_recovery_test.go",
+          " M internal/api/serena_intent_repair.go",
+          " M internal/api/serena_intent_repair_test.go",
+          " M internal/api/supervisor_intent_lock_ownership_test.go",
+          "?? internal/api/serena_intent_repair_native_root_windows_test.go"
+        ]
+      },
+      {
+        "area": "test-cleanup",
+        "message": "test(api): release fixture workers after assertions",
+        "paths": [
+          "internal/api/daemon_intent_test.go",
+          "internal/api/manifest_test_remote_test.go"
+        ],
+        "parent_tree": "6dca64a8f41b968b8858d7dec18a4afad16edbca",
+        "expected_tree": "4234dd4e2bd9806cdf46201bef513039968899a0",
+        "index_entries": 4891,
+        "files": [
+          {
+            "path": "internal/api/daemon_intent_test.go",
+            "bytes": 42645,
+            "sha256": "ceba159caaaa4a8ac44be854442b11e4a8ca29ffde61afde0c4dab98f46681e7",
+            "git_blob": "9decb47d18eba33d54b4369e1f8df6975a2cc2d8"
+          },
+          {
+            "path": "internal/api/manifest_test_remote_test.go",
+            "bytes": 21744,
+            "sha256": "afbaeefe732c5bd8a24ffd2d17bc3e169b379049b3de11f590588b1074959664",
+            "git_blob": "60c8dfda8cc71dd43700299c03e2ee1b072db14b"
+          }
+        ],
+        "message_body": "Release fixture lock workers and TLS handlers after assertions, retain the existing fallback waits, and join the original worker or server. Include the formatter-only alignment followup.",
+        "actual_commit_id": null,
+        "expected_parent_commit": null,
+        "parent_relation": "sole parent equals prior group's actual committed HEAD",
+        "first_explicit_step": 14,
+        "last_explicit_step": 23,
+        "expected_remaining_status": [
+          " M internal/api/secrets_init_recovery.go",
+          " M internal/api/secrets_init_recovery_test.go",
+          " M internal/api/serena_intent_repair.go",
+          " M internal/api/serena_intent_repair_test.go",
+          " M internal/api/supervisor_intent_lock_ownership_test.go",
+          "?? internal/api/serena_intent_repair_native_root_windows_test.go"
+        ]
+      },
+      {
+        "area": "targeted-repair",
+        "message": "refactor(api): isolate targeted repair capture operations",
+        "paths": [
+          "internal/api/serena_intent_repair.go",
+          "internal/api/serena_intent_repair_test.go",
+          "internal/api/serena_intent_repair_native_root_windows_test.go"
+        ],
+        "parent_tree": "4234dd4e2bd9806cdf46201bef513039968899a0",
+        "expected_tree": "7798993883cff7c20ddeafe21e7e07dca9f169bf",
+        "index_entries": 4892,
+        "files": [
+          {
+            "path": "internal/api/serena_intent_repair.go",
+            "bytes": 61429,
+            "sha256": "a23e0c103aab1a7998ec55baac4d4ae498ff6cec70a45e2e55db50104d727406",
+            "git_blob": "1626be8c30e35a7ba623a3a4e43b111af1c83c6e"
+          },
+          {
+            "path": "internal/api/serena_intent_repair_test.go",
+            "bytes": 57741,
+            "sha256": "b635fcddf24858b5327332832ef51975c7a7f5ffd9c5c2847020b44db3fd6cc8",
+            "git_blob": "83d8ceaf90b41edd948b28ddf545437b7ed44ca6"
+          },
+          {
+            "path": "internal/api/serena_intent_repair_native_root_windows_test.go",
+            "bytes": 1876,
+            "sha256": "b095fc63b9dc1f72ad9cc70f68f970180d6df928ca3865798ef666f4293697c0",
+            "git_blob": "25b3d8f841e2bf93e5ea68019691291bfa884618"
+          }
+        ],
+        "message_body": "Separate native capture operations from private repair orchestration while retaining production validation order. Keep strict manifest files and explicit native-root refusal coverage in the fixtures.",
+        "actual_commit_id": null,
+        "expected_parent_commit": null,
+        "parent_relation": "sole parent equals prior group's actual committed HEAD",
+        "first_explicit_step": 24,
+        "last_explicit_step": 33,
+        "expected_remaining_status": [
+          " M internal/api/secrets_init_recovery.go",
+          " M internal/api/secrets_init_recovery_test.go",
+          " M internal/api/supervisor_intent_lock_ownership_test.go"
+        ]
+      },
+      {
+        "area": "secrets-recovery",
+        "message": "fix(api): retain recovery lock release failures",
+        "paths": [
+          "internal/api/secrets_init_recovery.go",
+          "internal/api/secrets_init_recovery_test.go",
+          "internal/api/supervisor_intent_lock_ownership_test.go"
+        ],
+        "parent_tree": "7798993883cff7c20ddeafe21e7e07dca9f169bf",
+        "expected_tree": "d0f0136ac7338b94ffd5722fc4571d4d733b9f6a",
+        "index_entries": 4892,
+        "files": [
+          {
+            "path": "internal/api/secrets_init_recovery.go",
+            "bytes": 22060,
+            "sha256": "29990a13b5d5394711cfc92b8eae993eea92a551c762198684f6b6d8a5556691",
+            "git_blob": "76e2e309190df0970aaba58737e6a9514e581ae1"
+          },
+          {
+            "path": "internal/api/secrets_init_recovery_test.go",
+            "bytes": 35551,
+            "sha256": "3df1c8d5abf2d36ea74e0fe0ac93df7e2c51ef9545c8fd58efe5fa51d8972d1c",
+            "git_blob": "a90d1c5ccc0356de4d65edfa6d236cbcdcf6ee7e"
+          },
+          {
+            "path": "internal/api/supervisor_intent_lock_ownership_test.go",
+            "bytes": 18493,
+            "sha256": "a249a64b9031cc1b6ef1dd744ddd24fdaa4db2a7c02be0aec7fab5d97d9d403d",
+            "git_blob": "37c6159b3c57e6ce7a23a3c9c87ef2bad6a9b2dc"
+          }
+        ],
+        "message_body": "Preserve recovery lock release failures through the existing release ledger. Keep the reviewed ownership inventory exact and reuse one fallback importer within each inventory scan.",
+        "actual_commit_id": null,
+        "expected_parent_commit": null,
+        "parent_relation": "sole parent equals prior group's actual committed HEAD",
+        "first_explicit_step": 34,
+        "last_explicit_step": 43,
+        "expected_remaining_status": []
+      }
+    ],
+    "source_files": [
+      {
+        "path": "internal/api/state_dacl_repair_windows_test.go",
+        "bytes": 11726,
+        "sha256": "c3dd3d6d9a122fa89084b7b670b6f1c7cb98a961a1ac4e00a3775cab0d473a8c",
+        "git_blob": "8f1e9fba6aab0455c2c3070f6d20e3c5ef890a3c"
+      },
+      {
+        "path": "internal/api/supervisor_intent_build_test.go",
+        "bytes": 26639,
+        "sha256": "1937f39fc9a65c581afe427e084fc5f83828bcc7a42da71e9bc695bdc6db0377",
+        "git_blob": "e3aaef4469a7e871fc846f54f85aead9fcc3fc22"
+      },
+      {
+        "path": "internal/gui/supervisor_restart_spawn_windows_test.go",
+        "bytes": 2649,
+        "sha256": "950a9c3814b3cb58377e69e7a793b34e2092601780bde774534c19abba0db083",
+        "git_blob": "f080fbce89f794a2a9c66f8717f070bf9f9ca45a"
+      },
+      {
+        "path": "internal/api/daemon_intent_test.go",
+        "bytes": 42645,
+        "sha256": "ceba159caaaa4a8ac44be854442b11e4a8ca29ffde61afde0c4dab98f46681e7",
+        "git_blob": "9decb47d18eba33d54b4369e1f8df6975a2cc2d8"
+      },
+      {
+        "path": "internal/api/manifest_test_remote_test.go",
+        "bytes": 21744,
+        "sha256": "afbaeefe732c5bd8a24ffd2d17bc3e169b379049b3de11f590588b1074959664",
+        "git_blob": "60c8dfda8cc71dd43700299c03e2ee1b072db14b"
+      },
+      {
+        "path": "internal/api/serena_intent_repair.go",
+        "bytes": 61429,
+        "sha256": "a23e0c103aab1a7998ec55baac4d4ae498ff6cec70a45e2e55db50104d727406",
+        "git_blob": "1626be8c30e35a7ba623a3a4e43b111af1c83c6e"
+      },
+      {
+        "path": "internal/api/serena_intent_repair_test.go",
+        "bytes": 57741,
+        "sha256": "b635fcddf24858b5327332832ef51975c7a7f5ffd9c5c2847020b44db3fd6cc8",
+        "git_blob": "83d8ceaf90b41edd948b28ddf545437b7ed44ca6"
+      },
+      {
+        "path": "internal/api/serena_intent_repair_native_root_windows_test.go",
+        "bytes": 1876,
+        "sha256": "b095fc63b9dc1f72ad9cc70f68f970180d6df928ca3865798ef666f4293697c0",
+        "git_blob": "25b3d8f841e2bf93e5ea68019691291bfa884618"
+      },
+      {
+        "path": "internal/api/secrets_init_recovery.go",
+        "bytes": 22060,
+        "sha256": "29990a13b5d5394711cfc92b8eae993eea92a551c762198684f6b6d8a5556691",
+        "git_blob": "76e2e309190df0970aaba58737e6a9514e581ae1"
+      },
+      {
+        "path": "internal/api/supervisor_intent_lock_ownership_test.go",
+        "bytes": 18493,
+        "sha256": "a249a64b9031cc1b6ef1dd744ddd24fdaa4db2a7c02be0aec7fab5d97d9d403d",
+        "git_blob": "37c6159b3c57e6ce7a23a3c9c87ef2bad6a9b2dc"
+      },
+      {
+        "path": "internal/api/secrets_init_recovery_test.go",
+        "bytes": 35551,
+        "sha256": "3df1c8d5abf2d36ea74e0fe0ac93df7e2c51ef9545c8fd58efe5fa51d8972d1c",
+        "git_blob": "a90d1c5ccc0356de4d65edfa6d236cbcdcf6ee7e"
+      }
+    ],
+    "initial_index": {
+      "bytes": 591671,
+      "sha256": "8591b10d5a4f65d5e4a6d35781ba9f87f7743edbd282506d90e890fdbb225a5f",
+      "entries": 4891
+    },
+    "final_index": {
+      "bytes": 591783,
+      "sha256": "e654f4cfb187297d37f37bdedc76476cf15b3bc7eb0836cca998475c6efe9bf5",
+      "entries": 4892
+    },
+    "final_tree": "d0f0136ac7338b94ffd5722fc4571d4d733b9f6a",
+    "binding_placeholders": {
+      "@@STAGE71_RECEIVING_PATH@@": null,
+      "@@COMMIT28_ROOT_REVIEW_PATH@@": null
+    },
+    "execution_prerequisites": [
+      "Stage71 original full focused run is independently accepted PASS/CLOSED with both API modes and GUI outcomes, exact 11 postimages, source status and clean committed index.",
+      "Bind the actual Stage71 receiving path/bytes/SHA and the current root review path/bytes/SHA, replacing both observed_files placeholders; no unresolved placeholder may be executed.",
+      "Root rechecks freshness of the commit28 native output/outer scope and exact immutable input pins before the unchanged launcher is used once."
+    ],
+    "unchanged_native_contract": {
+      "launcher": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\launch-cache-acceptance-publication-20261128.ps1",
+        "bytes": 3969,
+        "sha256": "33ff93cbe689c45e8f7d30a7c8fc3774292c07a5648c2a80af000bdc83350deb"
+      },
+      "runner": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\run_wave_commands_v2.py",
+        "bytes": 8463,
+        "sha256": "74ddf8a3610dc6c8f1bfcda4dbc349833bf334baf0f695999196fe5bd340b5fe"
+      },
+      "guard": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\cache-continuation-20261124-owner-v3\\guard-custody.py",
+        "bytes": 39283,
+        "sha256": "56d6ccee190472cbdacd5f0ec5f7636df3487f27ec208e0776c20c12a22b72f2"
+      },
+      "receiver": "Unchanged receive_publication_original_data.ps1",
+      "metadata_timeout_seconds": 30,
+      "commit_timeout_seconds": 120,
+      "runner_checks_starting_HEAD_once": true,
+      "steps_execute_in_order": true,
+      "no_single_commit_limit_in_reviewed_launcher_or_runner": true,
+      "unique_capture_names_required": true
+    },
+    "expected_source_files_mutated": 0,
+    "all_steps_require_unchanged_observed_inputs": true,
+    "full_acceptance_claimed": false,
+    "old_fail_unknown_reclassified": false,
+    "guard_native_receiver_ack_budgets_changed": false,
+    "source_or_cache_payload_read_by_author": false,
+    "commit_only_push_separate": true,
+    "publication": false,
+    "publication_blocker": {
+      "finding": "push21",
+      "status": "UNRESOLVED",
+      "changed_by_this_candidate": false
+    },
+    "no_force_push": true,
+    "merge": false,
+    "root_receiving_must_check": [
+      "All original commands and their captures, native owners, parent and outer are received PASS/CLOSED.",
+      "Exact initial status is the eleven reviewed dirty files; initial index is clean with the accepted 4891-entry baseline.",
+      "Before each commit: exact staged paths and mode/blob rows match its group; staged whitespace output is empty; complete staged Git tree equals the pinned expected tree.",
+      "Each raw postcommit header contains one actual commit, exact expected tree, and exactly one parent: initial e7d8 for group1; the preceding group's actual commit for groups2-4.",
+      "After each commit the index is clean and the working status is exactly the remaining groups; after group4 status is empty.",
+      "Full staged diffs are retained per group and agree with the already accepted postimages; no unrelated files or changes are committed.",
+      "Final source SHA256 maps and native Git blobs remain exact for all eleven files; final tracked diff is empty, status is empty, and full 4892-row index matches the pinned bytes/SHA.",
+      "All observed source and DATA input maps remain unchanged; commit28 performs no push, merge or source-content edit."
+    ],
+    "production_files_in_already_prepared_change_set": 2,
+    "source_content_edits_by_this_config": 0
+  }
+}

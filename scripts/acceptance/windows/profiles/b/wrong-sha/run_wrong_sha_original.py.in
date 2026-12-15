@@ -1,0 +1,311 @@
+"""One original wrong-SHA namespace invocation using the accepted positive runtime.
+
+Template DATA only until all bindings and a separate Root grant exist.
+Native helper and caller remain FAIL/exit1. The observation oracle is separate.
+"""
+import sys
+sys.dont_write_bytecode = True
+import argparse
+import hashlib
+import importlib.util
+import json
+import os
+from pathlib import Path
+import re
+import time
+
+API = "mcp-local-hub/internal/api"
+ORIGINAL_WAIT_SECONDS = 320
+FINAL_RECEIVING_SECONDS = 10
+
+
+def need(ok, message):
+    if not ok:
+        raise RuntimeError(message)
+
+
+def sha(path):
+    with Path(path).open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def checked(pair):
+    need(isinstance(pair, dict) and isinstance(pair.get("path"), str)
+         and re.fullmatch("[0-9a-f]{64}", pair.get("sha256") or ""),
+         "an actual immutable path/SHA pair is required")
+    path = Path(pair["path"])
+    need(path.is_absolute() and ".." not in path.parts and path.is_file()
+         and sha(path) == pair["sha256"], "pinned DATA differs: " + str(path))
+    if "bytes" in pair:
+        need(path.stat().st_size == pair["bytes"], "pinned size differs")
+    return path
+
+
+def control(pair):
+    return json.loads(checked(pair).read_bytes())
+
+
+def load_adapter(pair):
+    path = checked(pair)
+    raw = path.read_bytes()
+    need(hashlib.sha256(raw).hexdigest() == pair["sha256"], "adapter changed during loading")
+    spec = importlib.util.spec_from_file_location("wrong_sha_actual_positive_adapter", path)
+    module = importlib.util.module_from_spec(spec)
+    exec(compile(raw, str(path), "exec"), module.__dict__)
+    module.load_owner_runtime()
+    return module
+
+
+def receive_positive(bound):
+    full = control(bound["positive_full"]["independent_receiver"])
+    need(full.get("schema") == "final-full-root-independent-receiving-v1"
+         and full.get("classification") == "PASS/CLOSED"
+         and full.get("physical_complete") is True and full.get("qualification_passed") is True
+         and full.get("original_failure_reclassified") is False,
+         "the actual full PASS/CLOSED prerequisite is absent")
+    need(set(full["literal_phases"]) == {"default", "state"}
+         and set(full["integration_children"]) == {"default", "state"}
+         and full["integration_original_owners_checked"] == 30,
+         "both full modes and all30 original integration owners are required")
+    count = 0
+    for phase in ("default", "state"):
+        entry = full["literal_phases"][phase]
+        need(entry["passed"] is True and entry["command_exit_code"] == 0
+             and full["integration_children"][phase]["passed"] is True
+             and len(full["integration_original_owner_sets"][phase]["children"]) == 15,
+             "actual full mode or integration child set differs")
+        rows = [row for group in entry["mandatory_roots"].values() for row in group]
+        need(len(rows) == 22 and all(row["runs"] == 1 and row["outcome"] == "pass" for row in rows),
+             "all22 mandatory outer roots per mode must pass once")
+        count += len(rows)
+    need(count == 44, "the agreed44 outer mandatory results are required")
+    source = bound["source"]
+    need((full["source_commit"], full["source_tree"]) == (source["commit"], source["tree"]),
+         "positive full Source differs")
+    result = {}
+    for role in ("main_receipt", "default_plan", "default_api_receipt",
+                 "default_api_namespace_receipt", "default_api_request"):
+        pair = bound["positive_full"][role]
+        need(full["metadata_pins"].get(pair["path"]) == pair["sha256"],
+             "positive evidence is not from this full original: " + role)
+        result[role] = control(pair)
+    result["root_acceptance"] = control(bound["positive_full"]["root_acceptance"])
+    result["independent_receiver"] = full
+    return result
+
+
+def main():
+    started_ns = time.monotonic_ns()
+    deadline_ns = started_ns + ORIGINAL_WAIT_SECONDS * 1_000_000_000
+    parser = argparse.ArgumentParser(description=__doc__)
+    for key in ("bindings", "bindings-sha256", "grant", "grant-sha256"):
+        parser.add_argument("--" + key, required=True)
+    args = parser.parse_args()
+    binding_pair = {"path": args.bindings, "sha256": args.bindings_sha256}
+    grant_pair = {"path": args.grant, "sha256": args.grant_sha256}
+    bound, grant = control(binding_pair), control(grant_pair)
+    need(bound.get("schema") == "owner664-wrong-sha-caller-bindings-v1"
+         and bound.get("status") == "BOUND_FOR_ROOT_EXECUTION_REVIEW",
+         "unbound caller template cannot run")
+    need(grant.get("schema") == "root-owner664-wrong-sha-execution-grant-v1"
+         and grant.get("native_execution_authorized") is True
+         and grant.get("bindings") == binding_pair
+         and grant.get("positive_root_acceptance") == bound["positive_full"]["root_acceptance"]
+         and grant.get("positive_full_receiver") == bound["positive_full"]["independent_receiver"]
+         and grant.get("issuer_request") == bound["issuer_request"]
+         and grant.get("positive_cache_environment_only_after_closed") is True
+         and grant.get("cache_payload_access") is False and grant.get("cache_copy") is False,
+         "separate exact positive-CLOSED Root execution grant required")
+    need(checked(bound["code"]["caller"]) == Path(__file__).absolute(),
+         "the actual reviewed caller path differs")
+    positive = receive_positive(bound)
+    request = control(bound["issuer_request"])
+    nonce = request.get("nonce", "")
+    need(request.get("schema") == "owner664-wrong-sha-issuer-request-v1"
+         and re.fullmatch("[0-9a-f]{32}", nonce)
+         and request.get("positive_request") == bound["positive_full"]["default_api_request"]
+         and request.get("positive_full_receiver") == bound["positive_full"]["independent_receiver"],
+         "fresh original request is not bound to the positive invocation")
+    runtime = bound["runtime"]
+    for pair in runtime.values():
+        checked(pair)
+    adapter = load_adapter(runtime["adapter"])
+    core = adapter.core
+    need(runtime["primitives"] == {"path": str(adapter.PART), "sha256": adapter.PART_SHA}
+         and runtime["core"] == {"path": str(adapter.part.CORE), "sha256": adapter.part.CORE_SHA}
+         and runtime["configuration"] == {"path": str(core.CONFIG), "sha256": core.CONFIG_SHA256}
+         and runtime["guard"] == core.CFG["guard"]
+         and runtime["guard"] == {"path": str(adapter.GUARDED), "sha256": adapter.GUARDED_SHA}
+         and runtime["windows_job"] == core.CFG["windows_job"]
+         and runtime["private_scope_helper"] == {"path": str(core.HELPER), "sha256": core.HELPER_SHA},
+         "the actual positive runtime dependency chain differs")
+    source = bound["source"]
+    need((core.CACHE_COMMIT, core.CFG["source_tree"], core.CFG["source_file_count"], str(core.REPO))
+         == (source["commit"], source["tree"], source["file_count"], source["root"]),
+         "the exact unchanged Source tuple differs")
+    source_map = control(source["map"])
+    source_snapshot = core.read_input(core.CFG["source_snapshot"])
+    need(source_map.get("schema") == "source-input-sha256-v1"
+         and source_map.get("source_root") == str(core.REPO)
+         and (source_map["commit"], source_map["tree"], source_map["tracked_files"])
+         == (source["commit"], source["tree"], source["file_count"])
+         and len(source_map["files"]) == source["file_count"]
+         and source_snapshot == {"head": source["commit"], "files": source_map["files"]},
+         "complete Source map and pinned runtime snapshot differ")
+    plan, invocation = positive["default_plan"], positive["default_api_receipt"]
+    proof, old_request = positive["default_api_namespace_receipt"], positive["default_api_request"]
+    need(plan["phase"] == invocation["phase"] == old_request["phase"] == "default"
+         and invocation["package"] == old_request["package"] == API
+         and invocation["status"] == "PASS" and invocation["commands_quiescent"] is True
+         and invocation["native_custody_settled"] is True
+         and invocation["request_sha256"] == bound["positive_full"]["default_api_request"]["sha256"]
+         and invocation["request_nonce"] == old_request["nonce"] != nonce
+         and invocation["owner"]["sha256"] == bound["positive_full"]["default_api_namespace_receipt"]["sha256"]
+         and invocation["owner"]["proof"] == proof
+         and adapter.validate_namespace_terminal(proof, invocation["namespace_request"]) == "suite",
+         "the positive default API original/typed receipt differs")
+    need(plan["driver_root"] == str(core.FULL_RUN)
+         and plan["receiver_publisher_source"]["source_epoch"] == source["epoch"]
+         and invocation["marked_receiver_source"]["publisher_source"] == plan["receiver_publisher_source"],
+         "positive Source epoch or fixture binding differs")
+    image = checked(bound["retained_api_image"])
+    digest = bound["retained_api_image"]["sha256"]
+    need(str(image) == proof["execution_binary"]
+         and proof["binary_sha256"] == proof["execution_sha256"] == digest
+         and proof["binary"] == old_request["binary"] == invocation["incoming"]
+         and invocation["incoming_sha256"] == old_request["binary_sha256"] == digest,
+         "retained positive image does not join its original incoming bytes")
+    helper = checked(bound["namespace_helper"])
+    need(bound["namespace_helper"] == core.CFG["controllers"]["namespace"]
+         and str(helper) == plan["tools"]["namespace"], "qualified helper differs")
+    cwd = core.REPO / "internal" / "api"
+    test_args = list(old_request["argv"])
+    need(adapter.flags_are_literal(test_args) and test_args == invocation["original_argv"]
+         and proof["args"] == test_args and proof["compiled_tags"] == []
+         and old_request["cwd"] == invocation["original_cwd"] == proof["source_dir"] == str(cwd),
+         "original full default API arguments/source directory differ")
+    caller_name, namespace_name = "x" + nonce[:12], "n" + nonce[:12]
+    caller_root, namespace_root = core.RUNS / caller_name, core.RUNS / namespace_name
+    namespace_parent = namespace_root / "n"
+    bad_sha = ("1" if digest[0] == "0" else "0") + digest[1:]
+    need(request.get("binary") == str(image) and request.get("binary_sha256") == digest
+         and request.get("expected_sha256") == bad_sha and request.get("args") == test_args
+         and request.get("cwd") == str(cwd) and request.get("caller_run") == str(caller_root)
+         and request.get("namespace_parent") == str(namespace_parent)
+         and request.get("source_commit") == source["commit"]
+         and request.get("source_tree") == source["tree"] and request.get("source_epoch") == source["epoch"],
+         "only the first expected SHA character may be deliberately invalid")
+    need(all(not os.path.lexists(path) for path in (caller_root, namespace_root)),
+         "negative caller and namespace scopes must be fresh")
+    # The accepted core hashes Source/tool/control inputs, never cache payload.
+    cache_roots = [core.FULL_RUN / "private" / name for name in ("go-build", "go-mod")]
+    for path in cache_roots:
+        core.ordinary(path, True)
+    need(not any(Path(path).is_relative_to(root) for path in core.CFG["input_files"] for root in cache_roots),
+         "cache payload is outside this negative's input domain")
+    pins = core.pinned_inputs()
+    source_paths = set()
+    for relative, expected_sha in source_map["files"].items():
+        need(isinstance(relative, str) and relative, "explicit relative Source path required")
+        relative_path = Path(relative)
+        need(not relative_path.is_absolute() and not relative_path.drive
+             and relative_path.parts and ".." not in relative_path.parts
+             and isinstance(expected_sha, str) and re.fullmatch("[0-9a-f]{64}", expected_sha),
+             "ordinary relative Source path and SHA required")
+        path = core.ordinary(core.REPO / relative_path, False)
+        key = str(path)
+        need(key not in source_paths, "duplicate Source path: " + key)
+        need(key not in pins or pins[key] == expected_sha, "conflicting Source input pin: " + key)
+        need(sha(path) == expected_sha, "actual Source bytes differ: " + key)
+        pins[key] = expected_sha
+        source_paths.add(key)
+    need(len(source_paths) == source["file_count"], "complete unique Source pin count differs")
+    pairs = [binding_pair, grant_pair, bound["issuer_request"], source["map"],
+             bound["retained_api_image"], bound["namespace_helper"],
+             *runtime.values(), *bound["code"].values(), *bound["positive_full"].values()]
+    for pair in pairs:
+        path = checked(pair)
+        need(str(path) not in pins or pins[str(path)] == pair["sha256"],
+             "conflicting current input pin: " + str(path))
+        pins[str(path)] = pair["sha256"]
+    core._guard.hidden_console()
+    case = core.private_run(caller_name)
+    env = core.clean_environment(case, cache_owner=core.FULL_RUN, cache_bootstrap=plan["cache_bootstrap"])
+    env.pop("MCPHUB_STATE_DIR_OVERRIDE", None)
+    env.update(plan["receiver_overrides"])
+    env["MCPHUB_E2E_SCHEDULER"] = "none"
+    started = started_ns / 1_000_000_000
+    run = adapter.Invocation(case, env, plan["tools"]["validator"], started, deadline_ns, lambda: False)
+    # Retain this exact Run before any command/file worker is acquired.
+    failure = None
+    try:
+        namespace = core.private_run(namespace_name)
+        parent = namespace / "n"
+        parent.mkdir()
+        argv = [str(helper), "--test-binary", str(image), "--expected-sha256", bad_sha,
+                "--source-dir", str(cwd), "--repo", str(core.REPO), "--go", str(core.GO),
+                "--pwsh", str(core.PWSH), "--parent", str(parent), "--test-timeout", "5m",
+                "--request-sha256", bound["issuer_request"]["sha256"], "--request-nonce", nonce,
+                "--", *test_args]
+        binding = {"request_sha256": bound["issuer_request"]["sha256"], "request_nonce": nonce,
+                   "binary": str(image), "expected_sha256": bad_sha, "source_dir": str(cwd),
+                   "parent": str(parent), "args": test_args, "controller_argv": argv,
+                   "test_state_path_env": False}
+        proof_path = parent / "namespace-suite-receipt.json"
+        receiver = adapter.namespace_failed_receiver(argv, cwd, proof_path, binding)
+        run.receipt.update({"schema": "owner664-wrong-sha-original-caller-v1", "status": "RUNNING",
+            "input_files": pins, "source": source, "positive_full": bound["positive_full"],
+            "namespace_request": binding, "issuer_request": bound["issuer_request"],
+            "retained_api_image": bound["retained_api_image"], "namespace_helper": bound["namespace_helper"],
+            "native_custody_settled": False, "fixture_changed": False,
+            "budgets_seconds": {"admission": 5, "suite": 300, "cleanup": 10, "original_wait": ORIGINAL_WAIT_SECONDS},
+            "cache_payload_access": False, "cache_copy": False, "full_qualification_inherited": False})
+        run.save()
+        command = adapter.raw_command(run, argv, "namespace-wrong-sha", cwd, ORIGINAL_WAIT_SECONDS,
+                                      physical_receiver=receiver)
+        final_deadline_ns = min(deadline_ns, time.monotonic_ns() + FINAL_RECEIVING_SECONDS * 1_000_000_000)
+        terminal = adapter.finalize_owner_capture(run, command, "namespace", proof_path, "owner",
+                    owner_binding=binding, owner_receiver=receiver)
+        run.receipt["helper_exit_code"] = command["exit_code"]
+        run.receipt["expected_prechild_refusal_observed"] = (
+            command["exit_code"] == 1 and terminal.get("schema") == "api-namespace-prechild-refusal-v1"
+            and terminal.get("contained_stage_entered") is False)
+        need(run.commands_quiescent() and run.receipt["native_custody_settled"] is True,
+             "original helper physical/IO closure is unavailable")
+        adapter.pinned(pins)
+        run.receipt["original_inputs_unchanged"] = True
+        for side, target in (("stdout", sys.stdout.buffer), ("stderr", sys.stderr.buffer)):
+            raw = Path(command[side]).read_bytes()
+            need(hashlib.sha256(raw).hexdigest() == command[side + "_sha256"], "closed capture changed")
+            need(target.write(raw) == len(raw), "original raw replay was short")
+            target.flush()
+        run.receipt["raw_replay_completed"] = True
+        need(time.monotonic_ns() <= final_deadline_ns,
+             "original final receiving/replay budget exceeded; no retry")
+        need(run.receipt["expected_prechild_refusal_observed"], "unexpected original helper outcome")
+    except BaseException as error:
+        failure = error
+    finally:
+        run.receipt["status"] = "FAIL"
+        run.receipt["caller_exit_code"] = 1
+        run.receipt["data_oracle_executed"] = False
+        run.receipt["qualification_passed"] = False
+        run.receipt["commands_quiescent"] = run.commands_quiescent()
+        run.receipt["command_quiescence"] = run.quiescence_snapshot()
+        run.receipt["physical_complete"] = bool(run.commands_quiescent()
+                                                and run.receipt.get("native_custody_settled") is True)
+        run.receipt["seconds"] = time.monotonic() - started
+        published = False
+        try:
+            run.finish("FAIL", failure)
+            published = True
+        finally:
+            # The same actual owner and prebound callback survive UNKNOWN.
+            # No PID reopening, new proof reader, command or qualification extension.
+            if not run.commands_quiescent():
+                run.retain_failed_full_workers(published)
+    return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

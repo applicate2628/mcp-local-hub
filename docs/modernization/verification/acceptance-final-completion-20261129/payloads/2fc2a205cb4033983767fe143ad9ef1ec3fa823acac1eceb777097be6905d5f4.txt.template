@@ -1,0 +1,76 @@
+{
+  "schema": "independent-source-freeze-candidate-v4",
+  "status": "DATA_PREPARED_NOT_EXECUTED",
+  "revision": "src12-commit25-four-reviewed-test-fixtures",
+  "source_commit": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+  "source_tree": "150e7f079b0133d9436f8bc03f4256b3be1ef195",
+  "source_parent": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+  "source_root": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12",
+  "expected_files": 4891,
+  "expected_total_bytes": 225267918,
+  "current_original_audit_sha256": "6c8b4e4f194c4302428a169f8555ea625931516dfe7e2dd1b1ccdaea15cc8239",
+  "semantic_acceptance_sha256": "d22a050c577f552c74712e86ed1bd05d92bc53509719a137e77582748ae30c56",
+  "base_candidate_manifest": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-freeze-candidate-v3\\artifact-manifest.json",
+    "bytes": 2232,
+    "sha256": "1e41de878d91f8fa230754b2c179486e79cc3be5ea6f940535e2d150e74e5180"
+  },
+  "freeze_output": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v4",
+  "bound_output": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-freeze-bound-v4",
+  "files": [
+    {
+      "path": "freeze_independent_source.ps1.in",
+      "bytes": 13501,
+      "sha256": "05fe68342303a2359cc6d37f1dd886aec39252f98103c7072c76e23ddd28ca69"
+    },
+    {
+      "path": "independent-source-freeze.template.json",
+      "bytes": 3340,
+      "sha256": "a4ed1aca02e9a2b6d55f992f789f676f83d423e3b08365f7e875e4e78488bca7"
+    },
+    {
+      "path": "independent-source-freeze.json",
+      "bytes": 3750,
+      "sha256": "5f3c4662fa3dbbbce2682abda466d160dffc63bfdf12cc726a6f2825472be160"
+    },
+    {
+      "path": "v3-v4-freezer-delta.patch",
+      "bytes": 16295,
+      "sha256": "63e6dd9d7df4258fa8cace45eade2be16f21cc41693e740c4b04e34b37ee83b5"
+    },
+    {
+      "path": "source-provenance.json",
+      "bytes": 26524,
+      "sha256": "e7d11f4f0e4477c192c009f5cb63bb440b2cefe1cdaa00cffb35e00634c89c95"
+    },
+    {
+      "path": "README.md",
+      "bytes": 12055,
+      "sha256": "83e8990b1558fe5a604a8a1fe79c0eeea0737eba4aa00dd515da171c07ad51d2"
+    }
+  ],
+  "exact_file_set": [
+    "README.md",
+    "artifact-manifest.json",
+    "freeze_independent_source.ps1.in",
+    "independent-source-freeze.json",
+    "independent-source-freeze.template.json",
+    "source-provenance.json",
+    "v3-v4-freezer-delta.patch"
+  ],
+  "manifest_self_pin": "Received separately; not recursive.",
+  "reviewed": false,
+  "launch_ready": false,
+  "prepared_code_executed": false,
+  "native_commands_started": false,
+  "source_or_cache_or_runtime_payload_read": false,
+  "source12_working_access_deferred": true,
+  "exact_template_rules": 27,
+  "exact_template_occurrences": 29,
+  "exact_unified_hunks": 4,
+  "exact_config_bindings": 7,
+  "actual_source_map_sha256": null,
+  "actual_git_map_sha256": null,
+  "actual_freeze_receipt_sha256": null,
+  "author_measurement": "Complete read_file text views and get_file_info actual sizes; hashes and static checks in memory. No device byte-hash command or PowerShell AST/execution."
+}

@@ -1,0 +1,47 @@
+{
+  "files": [
+    {
+      "bytes": 2688,
+      "path": "README.md",
+      "sha256": "a41904978bdb12115817d6865f87f735a27a72750e31590af135e045843b07c6"
+    },
+    {
+      "bytes": 6199,
+      "path": "patches/comparison-retained-root.patch",
+      "sha256": "b4c6b656bc42ee41662e7306c0d811e46b4ba94e6680ea283aaef193884903c5"
+    },
+    {
+      "bytes": 10477,
+      "path": "patches/comparison-root-final.patch",
+      "sha256": "38e82f8675c07e66d16b6ed5a594ffabcd4fa92cf2fa3eed8e7d3f3477660851"
+    },
+    {
+      "bytes": 51155,
+      "path": "patches/comparison-stdio-successor.patch",
+      "sha256": "12c76644545979382904301e31ad0f750e10b5eba3f041047633a5c353c2e4dd"
+    },
+    {
+      "bytes": 1471,
+      "path": "patches/retained-library-close.patch",
+      "sha256": "e197aee47ad8c9d98849b5a7e7a0ac1729db1772bf09d2dbadf631346f7bc82c"
+    },
+    {
+      "bytes": 21584,
+      "path": "sources/bridge_windows.go.in",
+      "sha256": "0cada6ea53d03773e74047a578b8bca49397430d8bee722737c74f2fad5f5bd6",
+      "source_name": "sources/bridge_windows.go"
+    },
+    {
+      "bytes": 22612,
+      "path": "sources/comparison_stdio_windows_test.go.in",
+      "sha256": "e77e75bc2e838f0a90dc5b80b892dad329d4bf5d09047389a887e10a55cd1646",
+      "source_name": "sources/comparison_stdio_windows_test.go"
+    },
+    {
+      "bytes": 10230,
+      "path": "verification.json",
+      "sha256": "d15e33efdb9c6948249a49a387bf033dd08ea99cc7c621269451c6c029309fe9"
+    }
+  ],
+  "format_version": 1
+}

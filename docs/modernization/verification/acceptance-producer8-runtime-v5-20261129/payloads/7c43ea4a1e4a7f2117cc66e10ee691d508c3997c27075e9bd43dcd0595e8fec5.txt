@@ -1,0 +1,34 @@
+{
+  "schema": "supervisor-observed-raw-owner-followup-candidate-v1",
+  "status": "PROPOSED_ONLY_NOT_APPLIED_NOT_TESTED",
+  "files": [
+    {
+      "path": "internal/api/supervisor_intent_lock_ownership_test.go",
+      "bytes": 18493,
+      "sha256": "a249a64b9031cc1b6ef1dd744ddd24fdaa4db2a7c02be0aec7fab5d97d9d403d"
+    },
+    {
+      "path": "delta.patch",
+      "bytes": 1085,
+      "sha256": "40259828082ce3a6f7f1d0a7e61ae509a11cb3c4d5b86d08bf03c850bea83b26"
+    },
+    {
+      "path": "source-provenance.json",
+      "bytes": 7215,
+      "sha256": "87baa9ca597f7e8e8622c415f0b4f1b824c0201be1ec04795660ffb5907c02c2"
+    },
+    {
+      "path": "README.md",
+      "bytes": 3393,
+      "sha256": "545ff75da1c94f02c10c5c7b16e0b034ce84629a7a10109a4eb90331aefbf1ae"
+    }
+  ],
+  "changed_source_files": 1,
+  "production_source_changes": 0,
+  "exact_added_owner_rows": 2,
+  "raw_owner_map_before": 27,
+  "raw_owner_map_after": 29,
+  "source_byte_delta": 204,
+  "all_other_source_bytes_preserved": true,
+  "qualification_claimed": false
+}

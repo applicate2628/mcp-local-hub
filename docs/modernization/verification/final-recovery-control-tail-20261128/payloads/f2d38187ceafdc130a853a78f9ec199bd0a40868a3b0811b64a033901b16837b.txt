@@ -1,0 +1,453 @@
+{
+  "schema": "final-evidence-path-classification-diagnostic-v2",
+  "status": "CLASSIFICATION_PASS",
+  "inventory_sha256": "b384eefc4fff2484a4cde058917f24fe29d8d603545545b93c39742b8b505b28",
+  "roles_sha256": "012205d07f03dd1246c8ab256101d08d3d5b38c21d781f5378b5730a47e7ea3a",
+  "closure_gates_verified": 9,
+  "original_inputs_verified": 187,
+  "texts_checked": 188,
+  "transparent_roundtrips_verified": 188,
+  "finding_count": 30,
+  "classifications": {
+    "http-scheme-suffix": 20,
+    "exact-date-regex-token": 10,
+    "absolute-machine-path": 0
+  },
+  "fixture_checks": [
+    {
+      "name": "https",
+      "classifications": [
+        "http-scheme-suffix"
+      ],
+      "rejected": false
+    },
+    {
+      "name": "http",
+      "classifications": [
+        "http-scheme-suffix"
+      ],
+      "rejected": false
+    },
+    {
+      "name": "uppercase-https",
+      "classifications": [
+        "http-scheme-suffix"
+      ],
+      "rejected": false
+    },
+    {
+      "name": "quoted-utc-regex",
+      "classifications": [
+        "exact-date-regex-token",
+        "exact-date-regex-token"
+      ],
+      "rejected": false
+    },
+    {
+      "name": "raw-utc-regex",
+      "classifications": [
+        "exact-date-regex-token",
+        "exact-date-regex-token"
+      ],
+      "rejected": false
+    },
+    {
+      "name": "drive-backslash",
+      "classifications": [
+        "absolute-machine-path"
+      ],
+      "rejected": true
+    },
+    {
+      "name": "drive-forward",
+      "classifications": [
+        "absolute-machine-path"
+      ],
+      "rejected": true
+    },
+    {
+      "name": "extended-drive",
+      "classifications": [
+        "absolute-machine-path"
+      ],
+      "rejected": true
+    },
+    {
+      "name": "device-drive",
+      "classifications": [
+        "absolute-machine-path"
+      ],
+      "rejected": true
+    },
+    {
+      "name": "drive-after-url",
+      "classifications": [
+        "http-scheme-suffix",
+        "absolute-machine-path"
+      ],
+      "rejected": true
+    },
+    {
+      "name": "drive-after-regex",
+      "classifications": [
+        "exact-date-regex-token",
+        "exact-date-regex-token",
+        "absolute-machine-path"
+      ],
+      "rejected": true
+    },
+    {
+      "name": "bare-s-drive",
+      "classifications": [
+        "absolute-machine-path"
+      ],
+      "rejected": true
+    },
+    {
+      "name": "one-slash-url",
+      "classifications": [
+        "absolute-machine-path"
+      ],
+      "rejected": true
+    },
+    {
+      "name": "unrecognised-scheme",
+      "classifications": [
+        "absolute-machine-path"
+      ],
+      "rejected": true
+    },
+    {
+      "name": "bare-d-regex-shape",
+      "classifications": [
+        "absolute-machine-path"
+      ],
+      "rejected": true
+    },
+    {
+      "name": "json-drive",
+      "classifications": [
+        "absolute-machine-path"
+      ],
+      "rejected": true
+    },
+    {
+      "name": "nested-json-drive",
+      "classifications": [
+        "absolute-machine-path"
+      ],
+      "rejected": true
+    },
+    {
+      "name": "ordinary-text",
+      "classifications": [],
+      "rejected": false
+    }
+  ],
+  "findings": [
+    {
+      "original_role_path": "producer-v1/plan.json",
+      "original_sha256": "700fa94ad6650cb3fd0d959762f48b1836e5c2e78c5b89593aa71b4bef606baf",
+      "source_line_number": 245,
+      "classification": "http-scheme-suffix",
+      "source_line_sha256": "16e9c48b94e18b18ca65632af7604c6962f327565e901ef2dd395bc8fc0a302d",
+      "literal_path_prefix": "s://proxy.golang.org,direct",
+      "prefix_truncated": false,
+      "published_byte_column": 21
+    },
+    {
+      "original_role_path": "producer-v1/bound/build_final_products.ps1",
+      "original_sha256": "38922c2b2e217d48d899ad12c61b2367ee5d858e25039cbe4d9cbc97326ef5cb",
+      "source_line_number": 77,
+      "classification": "exact-date-regex-token",
+      "source_line_sha256": "a528d7b9aa494835ca693a2cf56bf7b8adead239707897544eb92389cd2bb7a6",
+      "literal_path_prefix": "d:\\d\\d:\\d\\dZ$",
+      "prefix_truncated": false,
+      "published_byte_column": 70
+    },
+    {
+      "original_role_path": "producer-v1/bound/build_final_products.ps1",
+      "original_sha256": "38922c2b2e217d48d899ad12c61b2367ee5d858e25039cbe4d9cbc97326ef5cb",
+      "source_line_number": 77,
+      "classification": "exact-date-regex-token",
+      "source_line_sha256": "a528d7b9aa494835ca693a2cf56bf7b8adead239707897544eb92389cd2bb7a6",
+      "literal_path_prefix": "d:\\d\\dZ$",
+      "prefix_truncated": false,
+      "published_byte_column": 75
+    },
+    {
+      "original_role_path": "producer-v1/bound/final-product-helper-inputs-v1-plan.candidate.json",
+      "original_sha256": "58f0ef199b4e03d7b025434fbe61c3c18f4f1cea33ed58b1d0df44eeb64e2fc6",
+      "source_line_number": 245,
+      "classification": "http-scheme-suffix",
+      "source_line_sha256": "16e9c48b94e18b18ca65632af7604c6962f327565e901ef2dd395bc8fc0a302d",
+      "literal_path_prefix": "s://proxy.golang.org,direct",
+      "prefix_truncated": false,
+      "published_byte_column": 21
+    },
+    {
+      "original_role_path": "producer-v2/plan.json",
+      "original_sha256": "b384afa56841719e0889266036fee531bb3cde9b46e3c3f9a4c8008da7dfae5a",
+      "source_line_number": 245,
+      "classification": "http-scheme-suffix",
+      "source_line_sha256": "16e9c48b94e18b18ca65632af7604c6962f327565e901ef2dd395bc8fc0a302d",
+      "literal_path_prefix": "s://proxy.golang.org,direct",
+      "prefix_truncated": false,
+      "published_byte_column": 21
+    },
+    {
+      "original_role_path": "producer-v2/bound/build_final_products.ps1",
+      "original_sha256": "38922c2b2e217d48d899ad12c61b2367ee5d858e25039cbe4d9cbc97326ef5cb",
+      "source_line_number": 77,
+      "classification": "exact-date-regex-token",
+      "source_line_sha256": "a528d7b9aa494835ca693a2cf56bf7b8adead239707897544eb92389cd2bb7a6",
+      "literal_path_prefix": "d:\\d\\d:\\d\\dZ$",
+      "prefix_truncated": false,
+      "published_byte_column": 70
+    },
+    {
+      "original_role_path": "producer-v2/bound/build_final_products.ps1",
+      "original_sha256": "38922c2b2e217d48d899ad12c61b2367ee5d858e25039cbe4d9cbc97326ef5cb",
+      "source_line_number": 77,
+      "classification": "exact-date-regex-token",
+      "source_line_sha256": "a528d7b9aa494835ca693a2cf56bf7b8adead239707897544eb92389cd2bb7a6",
+      "literal_path_prefix": "d:\\d\\dZ$",
+      "prefix_truncated": false,
+      "published_byte_column": 75
+    },
+    {
+      "original_role_path": "producer-v2/bound/final-product-helper-inputs-v2-plan.candidate.json",
+      "original_sha256": "8390ea6c0845d1b9069a2a191a4e54534dd4fbda1960da9359fdd3032de12695",
+      "source_line_number": 245,
+      "classification": "http-scheme-suffix",
+      "source_line_sha256": "16e9c48b94e18b18ca65632af7604c6962f327565e901ef2dd395bc8fc0a302d",
+      "literal_path_prefix": "s://proxy.golang.org,direct",
+      "prefix_truncated": false,
+      "published_byte_column": 21
+    },
+    {
+      "original_role_path": "producer-v2/metadata/product/product-inputs.json",
+      "original_sha256": "c09786dfc1c3a93f91cfe5516cb06617053b2acc9c61961d0e3034276063ef23",
+      "source_line_number": 33,
+      "classification": "http-scheme-suffix",
+      "source_line_sha256": "21428f8176efc06cda5d2d7a384c705474960dfed172994bcafb5bd6e640f59a",
+      "literal_path_prefix": "s://github.com/applicate2628/mcp-local-hub ",
+      "prefix_truncated": false,
+      "published_byte_column": 38
+    },
+    {
+      "original_role_path": "producer-v2/metadata/product/product-inputs.json",
+      "original_sha256": "c09786dfc1c3a93f91cfe5516cb06617053b2acc9c61961d0e3034276063ef23",
+      "source_line_number": 33,
+      "classification": "http-scheme-suffix",
+      "source_line_sha256": "21428f8176efc06cda5d2d7a384c705474960dfed172994bcafb5bd6e640f59a",
+      "literal_path_prefix": "s://github.com/applicate2628/mcp-local-hub/issues ",
+      "prefix_truncated": false,
+      "published_byte_column": 95
+    },
+    {
+      "original_role_path": "producer-v2/metadata/product/product-inputs.json",
+      "original_sha256": "c09786dfc1c3a93f91cfe5516cb06617053b2acc9c61961d0e3034276063ef23",
+      "source_line_number": 33,
+      "classification": "http-scheme-suffix",
+      "source_line_sha256": "21428f8176efc06cda5d2d7a384c705474960dfed172994bcafb5bd6e640f59a",
+      "literal_path_prefix": "s://github.com/applicate2628/mcp-local-hub/blob/master/README.md#license\\nmcphub-source-v1;sha256=502f5a0aa67743aedb42bc1b1187d67af26414aab3fb5604de111025b152741a\\nMCPHUB-CANONICAL-ENTRY-V1={\\",
+      "prefix_truncated": false,
+      "published_byte_column": 182
+    },
+    {
+      "original_role_path": "producer-v2/metadata/product/actual-build-plan.json",
+      "original_sha256": "5f61efc3462554a14750c3e9777fc096d861416db3404cb1a227ffa5ba58a121",
+      "source_line_number": 30,
+      "classification": "http-scheme-suffix",
+      "source_line_sha256": "e6c4b984f3cfc01504addab37901467262fcde175505f6e80b7782f989aee21d",
+      "literal_path_prefix": "s://github.com/applicate2628/mcp-local-hub ",
+      "prefix_truncated": false,
+      "published_byte_column": 36
+    },
+    {
+      "original_role_path": "producer-v2/metadata/product/actual-build-plan.json",
+      "original_sha256": "5f61efc3462554a14750c3e9777fc096d861416db3404cb1a227ffa5ba58a121",
+      "source_line_number": 30,
+      "classification": "http-scheme-suffix",
+      "source_line_sha256": "e6c4b984f3cfc01504addab37901467262fcde175505f6e80b7782f989aee21d",
+      "literal_path_prefix": "s://github.com/applicate2628/mcp-local-hub/issues ",
+      "prefix_truncated": false,
+      "published_byte_column": 93
+    },
+    {
+      "original_role_path": "producer-v2/metadata/product/actual-build-plan.json",
+      "original_sha256": "5f61efc3462554a14750c3e9777fc096d861416db3404cb1a227ffa5ba58a121",
+      "source_line_number": 30,
+      "classification": "http-scheme-suffix",
+      "source_line_sha256": "e6c4b984f3cfc01504addab37901467262fcde175505f6e80b7782f989aee21d",
+      "literal_path_prefix": "s://github.com/applicate2628/mcp-local-hub/blob/master/README.md#license\\nmcphub-source-v1;sha256=502f5a0aa67743aedb42bc1b1187d67af26414aab3fb5604de111025b152741a\\nMCPHUB-CANONICAL-ENTRY-V1={\\",
+      "prefix_truncated": false,
+      "published_byte_column": 180
+    },
+    {
+      "original_role_path": "producer-v2/metadata/native_product/product-inputs.json",
+      "original_sha256": "17e44a8c0af2400d5daa8b2f3f0a920ba410f89a38491399e15e2d608b59cae0",
+      "source_line_number": 35,
+      "classification": "http-scheme-suffix",
+      "source_line_sha256": "2feea85dc0fba396d8de13e76954348a58a5678ad06708c319f47c60c9ef6bb6",
+      "literal_path_prefix": "s://github.com/applicate2628/mcp-local-hub ",
+      "prefix_truncated": false,
+      "published_byte_column": 38
+    },
+    {
+      "original_role_path": "producer-v2/metadata/native_product/product-inputs.json",
+      "original_sha256": "17e44a8c0af2400d5daa8b2f3f0a920ba410f89a38491399e15e2d608b59cae0",
+      "source_line_number": 35,
+      "classification": "http-scheme-suffix",
+      "source_line_sha256": "2feea85dc0fba396d8de13e76954348a58a5678ad06708c319f47c60c9ef6bb6",
+      "literal_path_prefix": "s://github.com/applicate2628/mcp-local-hub/issues ",
+      "prefix_truncated": false,
+      "published_byte_column": 95
+    },
+    {
+      "original_role_path": "producer-v2/metadata/native_product/product-inputs.json",
+      "original_sha256": "17e44a8c0af2400d5daa8b2f3f0a920ba410f89a38491399e15e2d608b59cae0",
+      "source_line_number": 35,
+      "classification": "http-scheme-suffix",
+      "source_line_sha256": "2feea85dc0fba396d8de13e76954348a58a5678ad06708c319f47c60c9ef6bb6",
+      "literal_path_prefix": "s://github.com/applicate2628/mcp-local-hub/blob/master/README.md#license\\nMCPHUB-CANONICAL-ENTRY-V1={\\",
+      "prefix_truncated": false,
+      "published_byte_column": 182
+    },
+    {
+      "original_role_path": "producer-v2/metadata/native_product/actual-build-plan.json",
+      "original_sha256": "418caa06f9084613c8e6a10ef84ff400ba2682222a468bb1d46aa44e1a5abffc",
+      "source_line_number": 32,
+      "classification": "http-scheme-suffix",
+      "source_line_sha256": "3ca095a690ad000b7e9a5120f5836db98547b8eb1e1adbad90b5975628857443",
+      "literal_path_prefix": "s://github.com/applicate2628/mcp-local-hub ",
+      "prefix_truncated": false,
+      "published_byte_column": 36
+    },
+    {
+      "original_role_path": "producer-v2/metadata/native_product/actual-build-plan.json",
+      "original_sha256": "418caa06f9084613c8e6a10ef84ff400ba2682222a468bb1d46aa44e1a5abffc",
+      "source_line_number": 32,
+      "classification": "http-scheme-suffix",
+      "source_line_sha256": "3ca095a690ad000b7e9a5120f5836db98547b8eb1e1adbad90b5975628857443",
+      "literal_path_prefix": "s://github.com/applicate2628/mcp-local-hub/issues ",
+      "prefix_truncated": false,
+      "published_byte_column": 93
+    },
+    {
+      "original_role_path": "producer-v2/metadata/native_product/actual-build-plan.json",
+      "original_sha256": "418caa06f9084613c8e6a10ef84ff400ba2682222a468bb1d46aa44e1a5abffc",
+      "source_line_number": 32,
+      "classification": "http-scheme-suffix",
+      "source_line_sha256": "3ca095a690ad000b7e9a5120f5836db98547b8eb1e1adbad90b5975628857443",
+      "literal_path_prefix": "s://github.com/applicate2628/mcp-local-hub/blob/master/README.md#license\\nMCPHUB-CANONICAL-ENTRY-V1={\\",
+      "prefix_truncated": false,
+      "published_byte_column": 180
+    },
+    {
+      "original_role_path": "producer-v3-candidate/bind_final_producer_data.py",
+      "original_sha256": "7034cce16bb140fc9793592af6c93509ae3940a9429603748233743575e91d32",
+      "source_line_number": 112,
+      "classification": "exact-date-regex-token",
+      "source_line_sha256": "edad0e7fb22c2b891a04a91ba15dfde2e9c59e4bb69e9490e8765856c511236c",
+      "literal_path_prefix": "d:\\d\\d:\\d\\dZ",
+      "prefix_truncated": false,
+      "published_byte_column": 70
+    },
+    {
+      "original_role_path": "producer-v3-candidate/bind_final_producer_data.py",
+      "original_sha256": "7034cce16bb140fc9793592af6c93509ae3940a9429603748233743575e91d32",
+      "source_line_number": 112,
+      "classification": "exact-date-regex-token",
+      "source_line_sha256": "edad0e7fb22c2b891a04a91ba15dfde2e9c59e4bb69e9490e8765856c511236c",
+      "literal_path_prefix": "d:\\d\\dZ",
+      "prefix_truncated": false,
+      "published_byte_column": 75
+    },
+    {
+      "original_role_path": "producer-v3-candidate/build_final_products.ps1.in",
+      "original_sha256": "f112ce0dfab94538baf5e1626c5f39d68016c76366c2a863708de4b24c0e2b0f",
+      "source_line_number": 77,
+      "classification": "exact-date-regex-token",
+      "source_line_sha256": "a528d7b9aa494835ca693a2cf56bf7b8adead239707897544eb92389cd2bb7a6",
+      "literal_path_prefix": "d:\\d\\d:\\d\\dZ$",
+      "prefix_truncated": false,
+      "published_byte_column": 70
+    },
+    {
+      "original_role_path": "producer-v3-candidate/build_final_products.ps1.in",
+      "original_sha256": "f112ce0dfab94538baf5e1626c5f39d68016c76366c2a863708de4b24c0e2b0f",
+      "source_line_number": 77,
+      "classification": "exact-date-regex-token",
+      "source_line_sha256": "a528d7b9aa494835ca693a2cf56bf7b8adead239707897544eb92389cd2bb7a6",
+      "literal_path_prefix": "d:\\d\\dZ$",
+      "prefix_truncated": false,
+      "published_byte_column": 75
+    },
+    {
+      "original_role_path": "producer-v3-candidate/composition-templates.json",
+      "original_sha256": "22c7288d57c8b05ae7ee3ed0cec7f38fa5446e0370ffee5e03a923adcd6e8857",
+      "source_line_number": 162,
+      "classification": "http-scheme-suffix",
+      "source_line_sha256": "00f7e41528878df4fdbb99ec3bdd3c5d2aead7bc149c2d53c3880357a6202928",
+      "literal_path_prefix": "s://proxy.golang.org,direct",
+      "prefix_truncated": false,
+      "published_byte_column": 23
+    },
+    {
+      "original_role_path": "producer-v3-candidate/producer-plan-projection.json",
+      "original_sha256": "8eaaad1b1af33738d3779b8fc2e765260f6e86235e1502bdfaad9786c2202972",
+      "source_line_number": 22,
+      "classification": "http-scheme-suffix",
+      "source_line_sha256": "16e9c48b94e18b18ca65632af7604c6962f327565e901ef2dd395bc8fc0a302d",
+      "literal_path_prefix": "s://proxy.golang.org,direct",
+      "prefix_truncated": false,
+      "published_byte_column": 21
+    },
+    {
+      "original_role_path": "producer-v3-candidate/producer-source-delta.patch",
+      "original_sha256": "37e3a29949a1c3dab132601015b9c1f29c0f7745e237cc7a8de226c3390409d0",
+      "source_line_number": 103,
+      "classification": "exact-date-regex-token",
+      "source_line_sha256": "ab4ae7bb383fd1ad178de463c3f29bba119fe6b36332ad689e50e20dc97ef51b",
+      "literal_path_prefix": "d:\\d\\d:\\d\\dZ$",
+      "prefix_truncated": false,
+      "published_byte_column": 71
+    },
+    {
+      "original_role_path": "producer-v3-candidate/producer-source-delta.patch",
+      "original_sha256": "37e3a29949a1c3dab132601015b9c1f29c0f7745e237cc7a8de226c3390409d0",
+      "source_line_number": 103,
+      "classification": "exact-date-regex-token",
+      "source_line_sha256": "ab4ae7bb383fd1ad178de463c3f29bba119fe6b36332ad689e50e20dc97ef51b",
+      "literal_path_prefix": "d:\\d\\dZ$",
+      "prefix_truncated": false,
+      "published_byte_column": 76
+    },
+    {
+      "original_role_path": "producer-v3-candidate/v2-v3-delta.patch",
+      "original_sha256": "809f8f08be4dc0ca884d4bf4fb43d3f6ebcd622d0c743ee465eda6beea95b017",
+      "source_line_number": 188,
+      "classification": "http-scheme-suffix",
+      "source_line_sha256": "0a4ca39c535c3d90b64fdc9cf1c8227167fe68c15ccb50b4c80d26c039b473cb",
+      "literal_path_prefix": "s://proxy.golang.org,direct",
+      "prefix_truncated": false,
+      "published_byte_column": 24
+    },
+    {
+      "original_role_path": "producer-v3-candidate/v2-v3-delta.patch",
+      "original_sha256": "809f8f08be4dc0ca884d4bf4fb43d3f6ebcd622d0c743ee465eda6beea95b017",
+      "source_line_number": 410,
+      "classification": "http-scheme-suffix",
+      "source_line_sha256": "ec0c988a9b78e231330c62db2158fa38aef333a38e1ce87ae8c954bfc9db0d48",
+      "literal_path_prefix": "s://proxy.golang.org,direct",
+      "prefix_truncated": false,
+      "published_byte_column": 22
+    }
+  ],
+  "materialization_performed": false,
+  "current_full_payload_accessed": false,
+  "source_cache_binary_payload_accessed": false,
+  "native_commands_started": false
+}

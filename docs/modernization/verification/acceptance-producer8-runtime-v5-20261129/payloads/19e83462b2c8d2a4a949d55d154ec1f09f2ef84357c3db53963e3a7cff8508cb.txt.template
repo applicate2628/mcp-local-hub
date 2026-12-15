@@ -1,0 +1,24 @@
+{
+  "schema": "final-runtime-data-binding-request-v1",
+  "status": "ROOT_PRODUCER_RECEIVED",
+  "source_commit": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+  "source_tree": "150e7f079b0133d9436f8bc03f4256b3be1ef195",
+  "source_file_count": 4891,
+  "source_context": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v4\\root-source-final-freeze.json",
+    "sha256": "658ebccec77bea6055e2f44983b248d16685d30d47d2d233bf2872067ae870dc"
+  },
+  "source_map": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v4\\source-final-input-sha256.json",
+    "sha256": "17c4e447f487e56c3d42e22f1fa2418391aaf4fa8a1373f9718ceac65d07b976"
+  },
+  "source_git_map": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v4\\source-final-git-map.json",
+    "sha256": "f811dd730295564bb15173ff74b63ed53f741d554753d81f4be51540726cf1be"
+  },
+  "producer_plan_sha256": "c1a8fb5992f346cb27b6856401e77875163badd482fee5111f69d9f8cf04b4f8",
+  "producer_receiving": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v8\\final-product-helper-inputs-v8-root-receiving.json",
+    "sha256": "699a4e3f5e7158aaf27341520019cf922e2058b379b4a935802bd9d2bebe30c2"
+  }
+}

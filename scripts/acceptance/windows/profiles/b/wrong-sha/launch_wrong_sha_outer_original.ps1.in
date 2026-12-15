@@ -1,0 +1,88 @@
+param(
+    [Parameter(Mandatory=$true)][string]$BindingsPath,
+    [Parameter(Mandatory=$true)][ValidatePattern('^[0-9a-f]{64}$')][string]$BindingsSHA,
+    [Parameter(Mandatory=$true)][string]$GrantPath,
+    [Parameter(Mandatory=$true)][ValidatePattern('^[0-9a-f]{64}$')][string]$GrantSHA
+)
+$ErrorActionPreference = 'Stop'
+$TaskPython = @@PYTHON_PATH_REPR@@
+$TaskPacket = @@PACKET_REPR@@
+if ($BindingsPath -cne ($TaskPacket + '\caller-bindings.json') -or
+    $GrantPath -cne ($TaskPacket + '\grant.json') -or
+    $PSCommandPath -ine ($TaskPacket + '\launch_wrong_sha_outer_original.ps1')) {
+    throw 'Expected this exact reviewed packet'
+}
+function Get-TaskSHA([string]$TaskPath) {
+    $TaskHasher = [Security.Cryptography.SHA256]::Create()
+    try { return [BitConverter]::ToString($TaskHasher.ComputeHash([IO.File]::ReadAllBytes($TaskPath))).Replace('-','').ToLowerInvariant() }
+    finally { $TaskHasher.Dispose() }
+}
+if ((Get-TaskSHA $TaskPython) -cne @@PYTHON_SHA@@ -or
+    (Get-TaskSHA $BindingsPath) -cne $BindingsSHA -or
+    (Get-TaskSHA $GrantPath) -cne $GrantSHA) { throw 'Exact original wrong-SHA inputs changed' }
+$TaskBindings = [IO.File]::ReadAllText($BindingsPath) | ConvertFrom-Json
+$TaskGrant = [IO.File]::ReadAllText($GrantPath) | ConvertFrom-Json
+if ($TaskBindings.schema -cne 'owner664-wrong-sha-caller-bindings-v1' -or
+    $TaskBindings.status -cne 'BOUND_FOR_ROOT_EXECUTION_REVIEW' -or
+    $TaskGrant.schema -cne 'root-owner664-wrong-sha-execution-grant-v1' -or
+    $TaskGrant.native_execution_authorized -ne $true -or
+    $TaskGrant.bindings.path -cne $BindingsPath -or $TaskGrant.bindings.sha256 -cne $BindingsSHA) {
+    throw 'Separate exact Root grant is required'
+}
+$TaskRoot = $TaskBindings.packet
+$TaskLauncher = $TaskBindings.code.parent.path
+$TaskLauncherSHA = $TaskBindings.code.parent.sha256
+$TaskRecord = $TaskRoot + '\caller-outer-original.json'
+if ($TaskRoot -cne $TaskPacket -or $TaskLauncher -cne ($TaskPacket + '\launch_wrong_sha_original.py') -or
+    (Get-TaskSHA $PSCommandPath) -cne $TaskBindings.code.outer.sha256) {
+    throw 'Wrong-SHA parent or outer path differs'
+}
+if ($TaskLauncherSHA -cnotmatch '^[0-9a-f]{64}$' -or
+    (Get-TaskSHA $TaskLauncher) -cne $TaskLauncherSHA -or
+    [IO.File]::Exists($TaskRecord) -or [IO.File]::Exists($TaskRoot + '\caller-parent.json')) {
+    throw 'Original parent differs or its fresh output already has state'
+}
+$TaskStart = New-Object System.Diagnostics.ProcessStartInfo
+$TaskStart.FileName = $TaskPython
+$TaskStart.Arguments = '-I -S -B "' + $TaskLauncher + '" --bindings "' + $BindingsPath + '" --bindings-sha256 ' + $BindingsSHA + ' --grant "' + $GrantPath + '" --grant-sha256 ' + $GrantSHA
+$TaskStart.WorkingDirectory = $TaskRoot
+$TaskStart.UseShellExecute = $false
+$TaskStart.CreateNoWindow = $true
+$TaskStart.WindowStyle = [System.Diagnostics.ProcessWindowStyle]::Hidden
+$TaskStart.EnvironmentVariables['TEMP'] = $TaskRoot
+$TaskStart.EnvironmentVariables['TMP'] = $TaskRoot
+$TaskStart.EnvironmentVariables['PYTHONDONTWRITEBYTECODE'] = '1'
+$TaskOriginal = [System.Diagnostics.Process]::Start($TaskStart)
+if ($null -eq $TaskOriginal) { throw 'Original process object was not returned' }
+$TaskOriginalPID = $TaskOriginal.Id
+$TaskWaitReturned = $false
+$TaskWaitErrors = New-Object System.Collections.Generic.List[string]
+while (-not $TaskWaitReturned) {
+    try { $TaskOriginal.WaitForExit(); $TaskWaitReturned = $true }
+    catch { $TaskWaitErrors.Add($_.Exception.Message); Start-Sleep -Milliseconds 100 }
+}
+$TaskExitCode = $TaskOriginal.ExitCode
+$TaskOriginal.Dispose()
+$TaskFacts = [ordered]@{
+    schema = 'owner664-wrong-sha-original-outer-v1'
+    bindings_sha256 = $BindingsSHA
+    root_grant_sha256 = $GrantSHA
+    launcher_sha256 = $TaskLauncherSHA
+    same_process_start_object = $true
+    original_pid = $TaskOriginalPID
+    exit_code = $TaskExitCode
+    expected_native_exit_code = 1
+    wait_returned = $TaskWaitReturned
+    original_process_object_disposed = $true
+    new_job_or_tree_wait = $false
+    create_no_window = $true
+    wait_errors = @($TaskWaitErrors)
+    DATA_oracle_executed = $false
+}
+$TaskJSON = ($TaskFacts | ConvertTo-Json -Depth 6) + [char]10
+$TaskBytes = (New-Object Text.UTF8Encoding($false)).GetBytes($TaskJSON)
+$TaskStream = [IO.File]::Open($TaskRecord, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None)
+try { $TaskStream.Write($TaskBytes,0,$TaskBytes.Length); $TaskStream.Flush($true) }
+finally { $TaskStream.Dispose() }
+[Console]::WriteLine($TaskJSON)
+exit $TaskExitCode

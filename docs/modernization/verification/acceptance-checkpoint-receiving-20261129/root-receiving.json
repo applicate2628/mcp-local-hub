@@ -1,0 +1,56 @@
+{
+  "bindings": {
+    "bytes": 239247,
+    "sha256": "d7b97a11db7ad3338d51bb848ae8876783605464ae94ac354d0cd6fd2807ebee"
+  },
+  "exact_written_file_set": true,
+  "external_exact_public_originals": 34,
+  "external_originals_included_in_reconstruction_count": false,
+  "held_payloads_read": false,
+  "inventory": {
+    "bytes": 494941,
+    "sha256": "61e1a00b1cdb7d270cf2974903f18c0c09bc9a7ef2dce87db4795908a0eb2eea"
+  },
+  "manifest": {
+    "bytes": 56334,
+    "sha256": "f545257b777617b059a7a000fe710da13b7425cf60e0683d4939f6a46c6edc2a"
+  },
+  "materialization_RDC_terminal_status": "FINISHED_EXIT0",
+  "materialization_execution_record": {
+    "bytes": 503,
+    "sha256": "4ed50c6a90681c8d44947429242bfabb46e26be58ab624522b0e2fc4d82d336d"
+  },
+  "materialization_original_RDC": 382228,
+  "materializer_exit_code": 0,
+  "native_execution": false,
+  "original_bytes": 35842175,
+  "originals": 289,
+  "package_bytes": 40490855,
+  "package_files": 258,
+  "preflight_record": {
+    "bytes": 1226,
+    "sha256": "c6f8536378e0e977cb7e7dbbbb94da278cf848b3582544d57ace0eac995c7b1c"
+  },
+  "prior_materialization_failure_preserved": true,
+  "private_roles": 20,
+  "qualification_inherited": false,
+  "reconstruction_receipt": {
+    "bytes": 54235,
+    "sha256": "64b75b6f5e6f3b74b5d12f58ef1637d7bfa314313f404b730d3597a46535bc70"
+  },
+  "renderer": {
+    "bytes": 7555,
+    "sha256": "caba50b70096244f86345d06ef2fda4cff6b87ef9532018ec9eba5d2b06a9b7b"
+  },
+  "renderer_RDC_terminal_status": "NOT_RECEIVED_NoSession",
+  "renderer_execution_record": {
+    "bytes": 511,
+    "sha256": "f37c7f0805b5516b1036b8659596b0bcfe9aeae4499ffd07920c66c09b1fe162"
+  },
+  "renderer_exit_basis": "Durable original synchronous wrapper record after renderer return, independently checked separately from tool terminal",
+  "renderer_exit_code": 0,
+  "renderer_original_RDC": 519596,
+  "schema": "final-tail-root-DATA-receiving-v1",
+  "status": "EXACT_DATA_RECONSTRUCTED_AND_INDEPENDENTLY_REHASHED",
+  "written_reconstruction_files_verified": 289
+}

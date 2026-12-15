@@ -1,0 +1,58 @@
+{
+  "schema": "targeted-serena-repair-unit-operations-candidate-manifest-v1",
+  "status": "PROPOSED_ONLY",
+  "source_commit": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+  "applied": false,
+  "tested": false,
+  "files": [
+    {
+      "path": "preimages/internal/api/serena_intent_repair.go",
+      "bytes": 59408,
+      "sha256": "fd2018fce6b9afd14ab369c1fb396396fc118fa1556cb2ee9ef2336e151e512f"
+    },
+    {
+      "path": "preimages/internal/api/serena_intent_repair_test.go",
+      "bytes": 56043,
+      "sha256": "b1d642bfa4bf5e176b6e67a91b9536c6331cb2c23a598397125cf5c06d81ebf3"
+    },
+    {
+      "path": "postimages/internal/api/serena_intent_repair.go",
+      "bytes": 61429,
+      "sha256": "a23e0c103aab1a7998ec55baac4d4ae498ff6cec70a45e2e55db50104d727406"
+    },
+    {
+      "path": "postimages/internal/api/serena_intent_repair_test.go",
+      "bytes": 57584,
+      "sha256": "14a334c7cce268fbfda1cc5043456a8571a39d1c9a39aebad4c6fe63f8b0abf9"
+    },
+    {
+      "path": "postimages/internal/api/serena_intent_repair_native_root_windows_test.go",
+      "bytes": 1876,
+      "sha256": "b095fc63b9dc1f72ad9cc70f68f970180d6df928ca3865798ef666f4293697c0"
+    },
+    {
+      "path": "delta.patch",
+      "bytes": 16809,
+      "sha256": "5083600d765884fc36794f84e072d6a59070f9f2b4b81cf9d796f31f2032533c"
+    },
+    {
+      "path": "semantic-change-inventory.json",
+      "bytes": 25106,
+      "sha256": "b9b1d5a3e425857388f86bf75d15e6673d2d62078e23c39c790bb539b1ec8aa5"
+    },
+    {
+      "path": "README.md",
+      "bytes": 5880,
+      "sha256": "3c41ab314cc0ac87df9f2c81ac28e9d0509312aaac68f106ddf0e1e2e327f623"
+    }
+  ],
+  "counts": {
+    "candidate_members": 9,
+    "source_preimages": 2,
+    "source_postimages": 3,
+    "literal_rules": 17,
+    "literal_occurrences": 23,
+    "new_source_files": 1
+  },
+  "qualification_claimed": false
+}

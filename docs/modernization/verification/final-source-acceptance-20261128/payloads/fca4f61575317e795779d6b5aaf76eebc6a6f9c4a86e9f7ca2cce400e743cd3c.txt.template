@@ -1,0 +1,286 @@
+{
+  "all_export_source_bytes_equal": true,
+  "binding": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v2\\helper-build-bindings.json",
+    "sha256": "edaf58b13fe7d894ff566ee2366c547eb05450ec233d1395814bf3c947e71f5e"
+  },
+  "export_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v2\\source",
+  "native_builds_or_tests_executed": false,
+  "publisher_snapshot": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v2\\publisher-source-snapshot.json",
+    "sha256": "81870e430ae846619ff8adbe7cd1472c9277a8993b7f2d2a6f762b599ccd61bd"
+  },
+  "qualification_passed": false,
+  "runtime_snapshot": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v2\\runtime-source-snapshot.json",
+    "sha256": "830b7d4b6adb27f3477b8902bf70c12245ab6c48ca14de22f82e6ed7bf6a1a77"
+  },
+  "schema": "successor-source-helper-preparation-v1",
+  "scope_security": {
+    "cli": {
+      "directories": [
+        {
+          "created_exclusively": true,
+          "dacl_protected": true,
+          "file_index": 844424937036528,
+          "owner_sid": "S-1-5-21-3565921023-4157258116-3636336328-1001",
+          "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-cli-fixtures-20261128\\.scratch\\qualified-final-cli",
+          "rules": [
+            {
+              "flags": 3,
+              "mask": 2032127,
+              "sid": "S-1-5-21-3565921023-4157258116-3636336328-1001"
+            },
+            {
+              "flags": 3,
+              "mask": 2032127,
+              "sid": "S-1-5-18"
+            },
+            {
+              "flags": 3,
+              "mask": 2032127,
+              "sid": "S-1-5-32-544"
+            }
+          ],
+          "sddl": "O:S-1-5-21-3565921023-4157258116-3636336328-1001D:P(A;OICI;FA;;;S-1-5-21-3565921023-4157258116-3636336328-1001)(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)",
+          "volume_serial": 275429471
+        }
+      ],
+      "existing_objects_mutated": false,
+      "recursive_acl_operations": false,
+      "scope": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-cli-fixtures-20261128\\.scratch\\qualified-final-cli",
+      "token": {
+        "default_owner_sid": "S-1-5-21-3565921023-4157258116-3636336328-1001",
+        "user_sid": "S-1-5-21-3565921023-4157258116-3636336328-1001"
+      }
+    },
+    "contained": {
+      "directories": [
+        {
+          "created_exclusively": true,
+          "dacl_protected": true,
+          "file_index": 844424937036526,
+          "owner_sid": "S-1-5-21-3565921023-4157258116-3636336328-1001",
+          "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-cli-fixtures-20261128\\.scratch\\qualified-final-contained",
+          "rules": [
+            {
+              "flags": 3,
+              "mask": 2032127,
+              "sid": "S-1-5-21-3565921023-4157258116-3636336328-1001"
+            },
+            {
+              "flags": 3,
+              "mask": 2032127,
+              "sid": "S-1-5-18"
+            },
+            {
+              "flags": 3,
+              "mask": 2032127,
+              "sid": "S-1-5-32-544"
+            }
+          ],
+          "sddl": "O:S-1-5-21-3565921023-4157258116-3636336328-1001D:P(A;OICI;FA;;;S-1-5-21-3565921023-4157258116-3636336328-1001)(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)",
+          "volume_serial": 275429471
+        }
+      ],
+      "existing_objects_mutated": false,
+      "recursive_acl_operations": false,
+      "scope": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-cli-fixtures-20261128\\.scratch\\qualified-final-contained",
+      "token": {
+        "default_owner_sid": "S-1-5-21-3565921023-4157258116-3636336328-1001",
+        "user_sid": "S-1-5-21-3565921023-4157258116-3636336328-1001"
+      }
+    },
+    "job": {
+      "directories": [
+        {
+          "created_exclusively": true,
+          "dacl_protected": true,
+          "file_index": 844424937036525,
+          "owner_sid": "S-1-5-21-3565921023-4157258116-3636336328-1001",
+          "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-cli-fixtures-20261128\\.scratch\\qualified-final-job",
+          "rules": [
+            {
+              "flags": 3,
+              "mask": 2032127,
+              "sid": "S-1-5-21-3565921023-4157258116-3636336328-1001"
+            },
+            {
+              "flags": 3,
+              "mask": 2032127,
+              "sid": "S-1-5-18"
+            },
+            {
+              "flags": 3,
+              "mask": 2032127,
+              "sid": "S-1-5-32-544"
+            }
+          ],
+          "sddl": "O:S-1-5-21-3565921023-4157258116-3636336328-1001D:P(A;OICI;FA;;;S-1-5-21-3565921023-4157258116-3636336328-1001)(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)",
+          "volume_serial": 275429471
+        }
+      ],
+      "existing_objects_mutated": false,
+      "recursive_acl_operations": false,
+      "scope": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-cli-fixtures-20261128\\.scratch\\qualified-final-job",
+      "token": {
+        "default_owner_sid": "S-1-5-21-3565921023-4157258116-3636336328-1001",
+        "user_sid": "S-1-5-21-3565921023-4157258116-3636336328-1001"
+      }
+    },
+    "namespace": {
+      "directories": [
+        {
+          "created_exclusively": true,
+          "dacl_protected": true,
+          "file_index": 844424937036527,
+          "owner_sid": "S-1-5-21-3565921023-4157258116-3636336328-1001",
+          "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-cli-fixtures-20261128\\.scratch\\qualified-final-namespace",
+          "rules": [
+            {
+              "flags": 3,
+              "mask": 2032127,
+              "sid": "S-1-5-21-3565921023-4157258116-3636336328-1001"
+            },
+            {
+              "flags": 3,
+              "mask": 2032127,
+              "sid": "S-1-5-18"
+            },
+            {
+              "flags": 3,
+              "mask": 2032127,
+              "sid": "S-1-5-32-544"
+            }
+          ],
+          "sddl": "O:S-1-5-21-3565921023-4157258116-3636336328-1001D:P(A;OICI;FA;;;S-1-5-21-3565921023-4157258116-3636336328-1001)(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)",
+          "volume_serial": 275429471
+        }
+      ],
+      "existing_objects_mutated": false,
+      "recursive_acl_operations": false,
+      "scope": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-cli-fixtures-20261128\\.scratch\\qualified-final-namespace",
+      "token": {
+        "default_owner_sid": "S-1-5-21-3565921023-4157258116-3636336328-1001",
+        "user_sid": "S-1-5-21-3565921023-4157258116-3636336328-1001"
+      }
+    },
+    "native_product": {
+      "directories": [
+        {
+          "created_exclusively": true,
+          "dacl_protected": true,
+          "file_index": 844424937036529,
+          "owner_sid": "S-1-5-21-3565921023-4157258116-3636336328-1001",
+          "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-cli-fixtures-20261128\\.scratch\\qualified-final-native-product",
+          "rules": [
+            {
+              "flags": 3,
+              "mask": 2032127,
+              "sid": "S-1-5-21-3565921023-4157258116-3636336328-1001"
+            },
+            {
+              "flags": 3,
+              "mask": 2032127,
+              "sid": "S-1-5-18"
+            },
+            {
+              "flags": 3,
+              "mask": 2032127,
+              "sid": "S-1-5-32-544"
+            }
+          ],
+          "sddl": "O:S-1-5-21-3565921023-4157258116-3636336328-1001D:P(A;OICI;FA;;;S-1-5-21-3565921023-4157258116-3636336328-1001)(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)",
+          "volume_serial": 275429471
+        }
+      ],
+      "existing_objects_mutated": false,
+      "recursive_acl_operations": false,
+      "scope": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-cli-fixtures-20261128\\.scratch\\qualified-final-native-product",
+      "token": {
+        "default_owner_sid": "S-1-5-21-3565921023-4157258116-3636336328-1001",
+        "user_sid": "S-1-5-21-3565921023-4157258116-3636336328-1001"
+      }
+    },
+    "parent": {
+      "directories": [
+        {
+          "created_exclusively": true,
+          "dacl_protected": true,
+          "file_index": 844424937036524,
+          "owner_sid": "S-1-5-21-3565921023-4157258116-3636336328-1001",
+          "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-cli-fixtures-20261128\\.scratch",
+          "rules": [
+            {
+              "flags": 3,
+              "mask": 2032127,
+              "sid": "S-1-5-21-3565921023-4157258116-3636336328-1001"
+            },
+            {
+              "flags": 3,
+              "mask": 2032127,
+              "sid": "S-1-5-18"
+            },
+            {
+              "flags": 3,
+              "mask": 2032127,
+              "sid": "S-1-5-32-544"
+            }
+          ],
+          "sddl": "O:S-1-5-21-3565921023-4157258116-3636336328-1001D:P(A;OICI;FA;;;S-1-5-21-3565921023-4157258116-3636336328-1001)(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)",
+          "volume_serial": 275429471
+        }
+      ],
+      "existing_objects_mutated": false,
+      "recursive_acl_operations": false,
+      "scope": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-cli-fixtures-20261128\\.scratch",
+      "token": {
+        "default_owner_sid": "S-1-5-21-3565921023-4157258116-3636336328-1001",
+        "user_sid": "S-1-5-21-3565921023-4157258116-3636336328-1001"
+      }
+    }
+  },
+  "source_commit": "b8c9db8452e1c7ea7aef4e92b05b5efe3e3e623f",
+  "source_file_count": 4891,
+  "source_git_map": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-final-binding\\source-final-git-map.json",
+    "sha256": "12715940553f4c3c5bd085a7a5b28be2263d23fc9b939811fcc3b521534e992c"
+  },
+  "source_map": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-final-binding\\source-final-input-sha256.json",
+    "sha256": "dd4dd0f56f448e743fe55cb81c4cbae8d4c4728dd0399aac734d54c68c39ee12"
+  },
+  "source_tree": "f59cdd6c253bce93082fff77044c664c41fc1eca",
+  "staged_sources": {
+    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-cli-fixtures-20261128\\.scratch\\qualified-final-cli\\main_windows.go": {
+      "bytes": 27303,
+      "sha256": "77949871b3c0cbea570241409cd40840be9c88db9f4e83fe71044db80f2155d7"
+    },
+    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-cli-fixtures-20261128\\.scratch\\qualified-final-cli\\main_windows_test.go": {
+      "bytes": 2772,
+      "sha256": "9712a445ce383ce89ec3a6051d7eb11dee5cf29a08ba93854d0c85fa8c142a0b"
+    },
+    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-cli-fixtures-20261128\\.scratch\\qualified-final-contained\\main_windows.go": {
+      "bytes": 17383,
+      "sha256": "59fa2cc432b887114497c3c6625731d4dcde207e38b412371eb5fa83b39ed8a9"
+    },
+    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-cli-fixtures-20261128\\.scratch\\qualified-final-job\\main_windows.go": {
+      "bytes": 32466,
+      "sha256": "74c4cebbc91337eacabc113cb1f772589e0c823777c5f2ed734757647fc05977"
+    },
+    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-cli-fixtures-20261128\\.scratch\\qualified-final-job\\owner_windows.go": {
+      "bytes": 4891,
+      "sha256": "7200935baff50c05b5f1893e87aac01768ee1d98ca85fcad5e655ca016b2264e"
+    },
+    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-cli-fixtures-20261128\\.scratch\\qualified-final-namespace\\main_windows.go": {
+      "bytes": 25608,
+      "sha256": "41e7cda8cf174a27a0380a93ad3c89881692d9055d771dae872793f6726ef96d"
+    },
+    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-cli-fixtures-20261128\\.scratch\\qualified-final-namespace\\prebuilt_windows.go": {
+      "bytes": 20377,
+      "sha256": "60556af6afce055f7ab3aaea3819d919abeafc6d11b5a88e0fb06a94eedc83a6"
+    }
+  },
+  "status": "STAGED_DATA_ONLY",
+  "tracked_source_mutated": false
+}

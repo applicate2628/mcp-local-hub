@@ -1,0 +1,385 @@
+{
+  "schema": "final-runtime-r11-data-change-inventory-v1",
+  "status": "NOT_BOUND_NOT_EXECUTED",
+  "parent_candidate_manifest": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v5\\artifact-manifest.json",
+    "bytes": 4528,
+    "sha256": "6a323c355da531df97add150cd9cfad03b224287c1f87b59a557a8c3119994fa"
+  },
+  "fixed_operands": {
+    "source_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\src11",
+    "runs_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\r11",
+    "run_name": "full-final-v4",
+    "short_temp_parent": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\p0",
+    "bound_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v4",
+    "prepared_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v4",
+    "producer_output": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v6",
+    "producer_receiving": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v6\\final-product-helper-inputs-v6-root-receiving.json"
+  },
+  "source_target": {
+    "commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+    "tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+    "tracked_files": 4891,
+    "actual_freeze_received_by_this_candidate": false
+  },
+  "semantic_changes": [
+    {
+      "file": "prepare_final_runtime.py",
+      "lines": [
+        72,
+        73
+      ],
+      "predicate": "len(str(Path(cfg[\"short_temp_parent\"]) / (\"x\" + \"0\" * 12))) <= 31",
+      "placement": "After schema and fixed Source checks; before producer controls, payload pins, output.mkdir and all output writes."
+    },
+    {
+      "file": "driver_successor.py.in",
+      "lines": [
+        402,
+        403
+      ],
+      "predicate": "len(str(Path(core.CFG[\"short_temp_parent\"]) / (\"x\" + \"0\" * 12))) > 31 raises RuntimeError",
+      "placement": "After fixed driver/commit arguments; before part.begin and all owned native commands or original issuer admission records."
+    }
+  ],
+  "boundary_model": [
+    {
+      "parent": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\o10",
+      "child": "d",
+      "length": 20,
+      "passes_original_core_bound": true
+    },
+    {
+      "parent": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\o10",
+      "child": "x000000000000",
+      "length": 32,
+      "passes_original_core_bound": false
+    },
+    {
+      "parent": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\p0",
+      "child": "d",
+      "length": 19,
+      "passes_original_core_bound": true
+    },
+    {
+      "parent": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\p0",
+      "child": "x000000000000",
+      "length": 31,
+      "passes_original_core_bound": true
+    }
+  ],
+  "unchanged": {
+    "actual_core_temp_limit": 31,
+    "adapter_nonce_pattern": "x[0-9a-f]{12}",
+    "private_scope_and_ordinary_path_checks": true,
+    "exclusive_path_creation": true,
+    "source_and_product_admission": true,
+    "producer_original_pass12_closed_and_root_receiving_required": true,
+    "original_issuer_records_and_invocation_bijection": true,
+    "guard_and_native_closure_predicates": true,
+    "receiver_predicates": true,
+    "cache_payload_source": "Only the future producer6 after unchanged original PASS/CLOSED/root receiving gates.",
+    "command_arguments_and_deadlines": true,
+    "mandatory_root_lists": true,
+    "mandatory_observations_per_mode": 22,
+    "mandatory_observations_total": 44,
+    "outer_seconds": 7200,
+    "namespace_prebuilt_source_sha256": "508ca7e9010ac8e69dcd5466121f704bad8eecb9d11bc754d05695daead21ba1"
+  },
+  "changes": [
+    {
+      "path": "prepare_final_runtime.py",
+      "parent_role_root": "runtime-final-candidate-v5",
+      "before": {
+        "bytes": 15999,
+        "sha256": "ef5cfc62e36497bfce4296e5e8ff758424536a7221ea06f09236a13923674059"
+      },
+      "after": {
+        "bytes": 16119,
+        "sha256": "facbe83ba295b2e3c3098a4fcc64681b1ea2e0e41fca9d973624b089867f7b1c"
+      },
+      "exact_substitutions": [
+        {
+          "before": "pub666-final-ram-20261128",
+          "after": "src11",
+          "occurrences": 1
+        },
+        {
+          "before": "final-product-helper-inputs-v5",
+          "after": "final-product-helper-inputs-v6",
+          "occurrences": 2
+        },
+        {
+          "before": "producer-final-bound-v5",
+          "after": "producer-final-bound-v6",
+          "occurrences": 1
+        },
+        {
+          "before": "runtime-final-bound-v3",
+          "after": "runtime-final-bound-v4",
+          "occurrences": 1
+        },
+        {
+          "before": "runtime-final-prepared-v3",
+          "after": "runtime-final-prepared-v4",
+          "occurrences": 1
+        },
+        {
+          "before": "full-final-v3",
+          "after": "full-final-v4",
+          "occurrences": 1
+        },
+        {
+          "before": "\\r10",
+          "after": "\\r11",
+          "occurrences": 1
+        },
+        {
+          "before": "\\o10",
+          "after": "\\p0",
+          "occurrences": 1
+        },
+        {
+          "before": "fresh exact approved r10 and o10 parents required",
+          "after": "fresh exact approved r11 and p0 parents required",
+          "occurrences": 1
+        },
+        {
+          "before": "    require(Path(cfg[\"task_root\"])==TASK and Path(cfg[\"source_dir\"])==SOURCE,\n            \"selected clean final Source path required\")\n",
+          "after": "    require(Path(cfg[\"task_root\"])==TASK and Path(cfg[\"source_dir\"])==SOURCE,\n            \"selected clean final Source path required\")\n    require(len(str(Path(cfg[\"short_temp_parent\"]) / (\"x\" + \"0\" * 12))) <= 31,\n            \"maximum adapter temp path exceeds 31 characters\")\n",
+          "occurrences": 1
+        }
+      ],
+      "independent_forward_patch_exact": true,
+      "independent_reverse_patch_exact": true
+    },
+    {
+      "path": "copy_closed_final_caches.py.in",
+      "parent_role_root": "runtime-final-candidate-v5",
+      "before": {
+        "bytes": 13079,
+        "sha256": "7517cb277241971c7535e63ad3a143ade3538cc93e5ea1d308a7354986eed2ed"
+      },
+      "after": {
+        "bytes": 13059,
+        "sha256": "2e55867a8281406e40510703f1860e0fd68e0497ce560f2676b4fc3e4025a165"
+      },
+      "exact_substitutions": [
+        {
+          "before": "pub666-final-ram-20261128",
+          "after": "src11",
+          "occurrences": 1
+        },
+        {
+          "before": "final-product-helper-inputs-v5",
+          "after": "final-product-helper-inputs-v6",
+          "occurrences": 4
+        },
+        {
+          "before": "producer-final-bound-v5",
+          "after": "producer-final-bound-v6",
+          "occurrences": 1
+        },
+        {
+          "before": "full-final-v3",
+          "after": "full-final-v4",
+          "occurrences": 2
+        },
+        {
+          "before": "\\r10",
+          "after": "\\r11",
+          "occurrences": 1
+        },
+        {
+          "before": "r10/full-final-v4",
+          "after": "r11/full-final-v4",
+          "occurrences": 1
+        }
+      ],
+      "independent_forward_patch_exact": true,
+      "independent_reverse_patch_exact": true
+    },
+    {
+      "path": "launch_full_final_original.ps1.in",
+      "parent_role_root": "runtime-final-candidate-v5",
+      "before": {
+        "bytes": 3753,
+        "sha256": "8d517da97c06efee235603e8b3e9dda2a34120f90345beaf40f3896bc1ac90f4"
+      },
+      "after": {
+        "bytes": 3753,
+        "sha256": "e93d0d66435d5ca51d6ebb78c926aa93b4a74c70703d6f54b43e412a77368b30"
+      },
+      "exact_substitutions": [
+        {
+          "before": "runtime-final-prepared-v3",
+          "after": "runtime-final-prepared-v4",
+          "occurrences": 1
+        },
+        {
+          "before": "full-final-v3",
+          "after": "full-final-v4",
+          "occurrences": 3
+        },
+        {
+          "before": "\\r10",
+          "after": "\\r11",
+          "occurrences": 1
+        }
+      ],
+      "independent_forward_patch_exact": true,
+      "independent_reverse_patch_exact": true
+    },
+    {
+      "path": "receive_full_final_closed.py.in",
+      "parent_role_root": "runtime-final-candidate-v5",
+      "before": {
+        "bytes": 57713,
+        "sha256": "21ed0284d03b20a52fb931d4da68bffd6b072d03a1dd9e4a38d5d4b29e5cd02f"
+      },
+      "after": {
+        "bytes": 57693,
+        "sha256": "1ab1ec89780c4f206ebe4d69dc29d400cdc1389d1cbe5e90a6c77a9c5e710272"
+      },
+      "exact_substitutions": [
+        {
+          "before": "pub666-final-ram-20261128",
+          "after": "src11",
+          "occurrences": 1
+        },
+        {
+          "before": "runtime-final-prepared-v3",
+          "after": "runtime-final-prepared-v4",
+          "occurrences": 1
+        },
+        {
+          "before": "full-final-v3",
+          "after": "full-final-v4",
+          "occurrences": 9
+        },
+        {
+          "before": "\\r10",
+          "after": "\\r11",
+          "occurrences": 1
+        }
+      ],
+      "independent_forward_patch_exact": true,
+      "independent_reverse_patch_exact": true
+    },
+    {
+      "path": "runtime-inputs.template.json",
+      "parent_role_root": "runtime-final-candidate-v5",
+      "before": {
+        "bytes": 14892,
+        "sha256": "11754c7b4f469a7fee36b33cb7b0f3909a552edde645fc15dab40e8ecd229e3a"
+      },
+      "after": {
+        "bytes": 14631,
+        "sha256": "269b35854c47a7668e72ef6ff63ff433dc90858d495ef2650746149a2f535db6"
+      },
+      "exact_substitutions": [
+        {
+          "before": "pub666-final-ram-20261128",
+          "after": "src11",
+          "occurrences": 13
+        },
+        {
+          "before": "final-product-helper-inputs-v5",
+          "after": "final-product-helper-inputs-v6",
+          "occurrences": 30
+        },
+        {
+          "before": "producer-final-bound-v5",
+          "after": "producer-final-bound-v6",
+          "occurrences": 7
+        },
+        {
+          "before": "runtime-final-bound-v3",
+          "after": "runtime-final-bound-v4",
+          "occurrences": 1
+        },
+        {
+          "before": "full-final-v3",
+          "after": "full-final-v4",
+          "occurrences": 1
+        },
+        {
+          "before": "\\r10",
+          "after": "\\r11",
+          "occurrences": 1
+        },
+        {
+          "before": "\\o10",
+          "after": "\\p0",
+          "occurrences": 1
+        }
+      ],
+      "independent_forward_patch_exact": true,
+      "independent_reverse_patch_exact": true
+    },
+    {
+      "path": "templates-manifest.candidate.json",
+      "parent_role_root": "runtime-final-candidate-v5",
+      "before": {
+        "bytes": 3104,
+        "sha256": "7110414e21fa3c1ec3fab7fba37d96347dc24f5f151952d923126caf1e32fbc0"
+      },
+      "after": {
+        "bytes": 3099,
+        "sha256": "ed176059cd9ae683e5caaf997afc70729f33e0c3c588cf77022c3f402e882b6a"
+      },
+      "exact_substitutions": [
+        {
+          "before": "runtime-candidate\\\\driver_successor.py.in",
+          "after": "runtime-final-candidate-v6\\\\driver_successor.py.in",
+          "occurrences": 1
+        },
+        {
+          "before": "c29938a6c6570aa417c933bc7ce92ef44ced42e37727999ae46a115d758b6787",
+          "after": "3d7d6d1897ad53d28cb2a944d766044c6b6dab961eff78254c4f1b05065bf5fc",
+          "occurrences": 1
+        },
+        {
+          "before": "    \"adapter\",\n    \"driver\",\n    \"launcher\"",
+          "after": "    \"adapter\",\n    \"launcher\"",
+          "occurrences": 1
+        }
+      ],
+      "independent_forward_patch_exact": true,
+      "independent_reverse_patch_exact": true
+    },
+    {
+      "path": "driver_successor.py.in",
+      "parent_role_root": "runtime-candidate",
+      "before": {
+        "bytes": 38786,
+        "sha256": "c29938a6c6570aa417c933bc7ce92ef44ced42e37727999ae46a115d758b6787"
+      },
+      "after": {
+        "bytes": 38942,
+        "sha256": "3d7d6d1897ad53d28cb2a944d766044c6b6dab961eff78254c4f1b05065bf5fc"
+      },
+      "exact_substitutions": [
+        {
+          "before": "    if args.name!=core.FULL_RUN.name or args.commit!=core.CACHE_COMMIT:\n        raise RuntimeError(\"fixed current driver and source required\")\n",
+          "after": "    if args.name!=core.FULL_RUN.name or args.commit!=core.CACHE_COMMIT:\n        raise RuntimeError(\"fixed current driver and source required\")\n    if len(str(Path(core.CFG[\"short_temp_parent\"]) / (\"x\" + \"0\" * 12))) > 31:\n        raise RuntimeError(\"maximum adapter temp path exceeds 31 characters\")\n",
+          "occurrences": 1
+        }
+      ],
+      "independent_forward_patch_exact": true,
+      "independent_reverse_patch_exact": true
+    }
+  ],
+  "verification_scope": {
+    "complete_parent_bytes_checked_against_pinned_manifests": true,
+    "independent_unified_diff_forward_and_reverse_replay": true,
+    "source_templates_compared_as_data_only": true,
+    "python_or_powershell_executed": false,
+    "python_ast_executed": false,
+    "runtime_imported": false,
+    "source_cache_image_or_capture_payloads_opened": false,
+    "test_pass_claimed": false,
+    "old_r10_custody_or_status_modified": false,
+    "future_runtime_qualification": "NOT_RUN"
+  }
+}

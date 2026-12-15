@@ -1,0 +1,294 @@
+{
+    "schema":  "publication-original-root-data-audit-v1",
+    "status":  "PASS",
+    "physical_complete":  true,
+    "scope":  "cache-acceptance-stage-20261128-v66",
+    "config_sha256":  "56d35f1c3e0dc15354a39ca5eb15560fb95ea4a395328ead59011ef039dbf664",
+    "receipt_sha256":  "16698ec3344420c0726dfd1e161effec57ca637370e4735d22ce3582fa94e757",
+    "root_sha256":  "7a0bd2dff630d1271a0311c17bd57fc8e41fd9e42c12899036062b798f5fed3f",
+    "outer_sha256":  "6c9459a3d7d67f005056542a500f59307832c8ec67cb5cad421b90b59be0b44d",
+    "commands_verified":  17,
+    "captures_verified":  34,
+    "results":  [
+                    {
+                        "name":  "head.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "rev-parse",
+                                     "HEAD"
+                                 ],
+                        "seconds":  0.08357439993415028,
+                        "exit_code":  0,
+                        "stdout_sha256":  "8a11a159e036298f2382443e8bdc33ce75a30dfc90073fe610161995bf4d4b22",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "ac5fc23b75963c1b5a28294cbda5bdb90db8d893\n"
+                    },
+                    {
+                        "name":  "visual-cpp-registered-installations.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_PROGRAM_FILES_32_JSON@@\\Microsoft Visual Studio\\Installer\\vswhere.exe",
+                                     "-all",
+                                     "-products",
+                                     "*",
+                                     "-format",
+                                     "json",
+                                     "-utf8"
+                                 ],
+                        "seconds":  0.061258899979293346,
+                        "exit_code":  0,
+                        "stdout_sha256":  "33fef3af8c102f8a76397b6344ab92b68c76c14829bd6699a24f10e96ce50beb",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "[\r\n  {\r\n    \"instanceId\": \"87b62637\",\r\n    \"installDate\": \"2025-11-12T05:58:15Z\",\r\n    \"installationName\": \"VisualStudio/18.12.1+12412.261\",\r\n    \"installationPath\": \"@@RECOVERY_FINAL_PROGRAM_FILES_64_NESTED_JSON@@\\\\Microsoft Visual Studio\\\\18\\\\Community\",\r\n    \"installationVersion\": \"18.12.12412.261\",\r\n    \"productId\": \"Microsoft.VisualStudio.Product.Community\",\r\n    \"productPath\": \"@@RECOVERY_FINAL_PROGRAM_FILES_64_NESTED_JSON@@\\\\Microsoft Visual Studio\\\\18\\\\Community\\\\Common7\\\\IDE\\\\devenv.exe\",\r\n    \"state\": 4294967295,\r\n    \"isComplete\": true,\r\n    \"isLaunchable\": true,\r\n    \"isPrerelease\": false,\r\n    \"isRebootRequired\": false,\r\n    \"displayName\": \"Visual Studio Community 2026\",\r\n    \"description\": \"Все необходимое для создания современных приложений — бесплатно для вас, создано для воздействия.\",\r\n    \"channelId\": \"VisualStudio.18.Release\",\r\n    \"channelUri\": \"https://aka.ms/vs/18/stable/channel\",\r\n    \"enginePath\": \"@@RECOVERY_FINAL_PROGRAM_FILES_32_NESTED_JSON@@\\\\Microsoft Visual Studio\\\\Installer\\\\resources\\\\app\\\\ServiceHub\\\\Services\\\\Microsoft.VisualStudio.Setup.Service\",\r\n    \"expirationDate\": \"2027-02-10T17:00:00+00:00\",\r\n    \"installedChannelId\": \"VisualStudio.18.Release\",\r\n    \"installedChannelUri\": \"https://aka.ms/vs/18/stable/channel\",\r\n    \"releaseNotes\": \"https://docs.microsoft.com/en-us/visualstudio/releases/18/release-notes-v18.12#18.12.1\",\r\n    \"resolvedInstallationPath\": \"@@RECOVERY_FINAL_PROGRAM_FILES_64_NESTED_JSON@@\\\\Microsoft Visual Studio\\\\18\\\\Community\",\r\n    \"retirementDate\": \"2027-05-11T17:00:00+00:00\",\r\n    \"thirdPartyNotices\": \"https://go.microsoft.com/fwlink/?LinkId=661480\",\r\n    \"updateDate\": \"2026-11-19T02:11:42.5651488Z\",\r\n    \"catalog\": {\r\n      \"buildBranch\": \"stable\",\r\n      \"buildVersion\": \"18.12.12412.261\",\r\n      \"featureReleaseMonth\": \"11\",\r\n      \"featureReleaseYear\": \"2026\",\r\n      \"id\": \"VisualStudio/18.12.1+12412.261\",\r\n      \"includeBuildVersionInDisplayVersion\": \"False\",\r\n      \"localBuild\": \"build-lab\",\r\n      \"manifestName\": \"VisualStudio\",\r\n      \"manifestType\": \"installer\",\r\n      \"productDisplayVersion\": \"18.12.1\",\r\n      \"productLine\": \"Dev18\",\r\n      \"productLineVersion\": \"18\",\r\n      \"productMilestone\": \"RTW\",\r\n      \"productMilestoneIsPreRelease\": \"False\",\r\n      \"productName\": \"Visual Studio\",\r\n      \"productPatchVersion\": \"1\",\r\n      \"productPreReleaseMilestoneSuffix\": \"1.0\",\r\n      \"productRelease\": \"RTW\",\r\n      \"productSemanticVersion\": \"18.12.1+12412.261\",\r\n      \"requiredEngineVersion\": \"4.12.34.54489\"\r\n    },\r\n    \"properties\": {\r\n      \"appLocalWPF\": \"false\",\r\n      \"campaignId\": \"\",\r\n      \"canceled\":"
+                    },
+                    {
+                        "name":  "visual-cpp-qualified-including-prerelease.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_PROGRAM_FILES_32_JSON@@\\Microsoft Visual Studio\\Installer\\vswhere.exe",
+                                     "-all",
+                                     "-prerelease",
+                                     "-products",
+                                     "*",
+                                     "-requires",
+                                     "Microsoft.VisualStudio.Component.VC.Tools.x86.x64",
+                                     "-format",
+                                     "json",
+                                     "-utf8"
+                                 ],
+                        "seconds":  0.07185710000339895,
+                        "exit_code":  0,
+                        "stdout_sha256":  "33fef3af8c102f8a76397b6344ab92b68c76c14829bd6699a24f10e96ce50beb",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "[\r\n  {\r\n    \"instanceId\": \"87b62637\",\r\n    \"installDate\": \"2025-11-12T05:58:15Z\",\r\n    \"installationName\": \"VisualStudio/18.12.1+12412.261\",\r\n    \"installationPath\": \"@@RECOVERY_FINAL_PROGRAM_FILES_64_NESTED_JSON@@\\\\Microsoft Visual Studio\\\\18\\\\Community\",\r\n    \"installationVersion\": \"18.12.12412.261\",\r\n    \"productId\": \"Microsoft.VisualStudio.Product.Community\",\r\n    \"productPath\": \"@@RECOVERY_FINAL_PROGRAM_FILES_64_NESTED_JSON@@\\\\Microsoft Visual Studio\\\\18\\\\Community\\\\Common7\\\\IDE\\\\devenv.exe\",\r\n    \"state\": 4294967295,\r\n    \"isComplete\": true,\r\n    \"isLaunchable\": true,\r\n    \"isPrerelease\": false,\r\n    \"isRebootRequired\": false,\r\n    \"displayName\": \"Visual Studio Community 2026\",\r\n    \"description\": \"Все необходимое для создания современных приложений — бесплатно для вас, создано для воздействия.\",\r\n    \"channelId\": \"VisualStudio.18.Release\",\r\n    \"channelUri\": \"https://aka.ms/vs/18/stable/channel\",\r\n    \"enginePath\": \"@@RECOVERY_FINAL_PROGRAM_FILES_32_NESTED_JSON@@\\\\Microsoft Visual Studio\\\\Installer\\\\resources\\\\app\\\\ServiceHub\\\\Services\\\\Microsoft.VisualStudio.Setup.Service\",\r\n    \"expirationDate\": \"2027-02-10T17:00:00+00:00\",\r\n    \"installedChannelId\": \"VisualStudio.18.Release\",\r\n    \"installedChannelUri\": \"https://aka.ms/vs/18/stable/channel\",\r\n    \"releaseNotes\": \"https://docs.microsoft.com/en-us/visualstudio/releases/18/release-notes-v18.12#18.12.1\",\r\n    \"resolvedInstallationPath\": \"@@RECOVERY_FINAL_PROGRAM_FILES_64_NESTED_JSON@@\\\\Microsoft Visual Studio\\\\18\\\\Community\",\r\n    \"retirementDate\": \"2027-05-11T17:00:00+00:00\",\r\n    \"thirdPartyNotices\": \"https://go.microsoft.com/fwlink/?LinkId=661480\",\r\n    \"updateDate\": \"2026-11-19T02:11:42.5651488Z\",\r\n    \"catalog\": {\r\n      \"buildBranch\": \"stable\",\r\n      \"buildVersion\": \"18.12.12412.261\",\r\n      \"featureReleaseMonth\": \"11\",\r\n      \"featureReleaseYear\": \"2026\",\r\n      \"id\": \"VisualStudio/18.12.1+12412.261\",\r\n      \"includeBuildVersionInDisplayVersion\": \"False\",\r\n      \"localBuild\": \"build-lab\",\r\n      \"manifestName\": \"VisualStudio\",\r\n      \"manifestType\": \"installer\",\r\n      \"productDisplayVersion\": \"18.12.1\",\r\n      \"productLine\": \"Dev18\",\r\n      \"productLineVersion\": \"18\",\r\n      \"productMilestone\": \"RTW\",\r\n      \"productMilestoneIsPreRelease\": \"False\",\r\n      \"productName\": \"Visual Studio\",\r\n      \"productPatchVersion\": \"1\",\r\n      \"productPreReleaseMilestoneSuffix\": \"1.0\",\r\n      \"productRelease\": \"RTW\",\r\n      \"productSemanticVersion\": \"18.12.1+12412.261\",\r\n      \"requiredEngineVersion\": \"4.12.34.54489\"\r\n    },\r\n    \"properties\": {\r\n      \"appLocalWPF\": \"false\",\r\n      \"campaignId\": \"\",\r\n      \"canceled\":"
+                    },
+                    {
+                        "name":  "source13-preimage-blobs.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "hash-object",
+                                     "--no-filters",
+                                     "--",
+                                     "internal/api/readiness_test.go",
+                                     "internal/api/register_test.go",
+                                     "internal/api/scheduler_swap_test.go",
+                                     "internal/api/serena_client_reconcile_test.go"
+                                 ],
+                        "seconds":  0.07951289997436106,
+                        "exit_code":  0,
+                        "stdout_sha256":  "d82966de7559689515b12650d2bade50c64a043b4a60b3f4f763e2fa58afd0eb",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "486a77a2a90e3909f05d25b023f5de94a77e40ac\nabbc61e9b69c45a266b489f7044666392b6aac5d\n840e736a7fc239107d370e24533ea066ce7aa150\ne6b76597618866a01e05331b2c72d47512d53c36\n"
+                    },
+                    {
+                        "name":  "source13-four-fixture-patch-check.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "apply",
+                                     "--check",
+                                     "--whitespace=error-all",
+                                     "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r12-fixture-followup-candidate-v1\\delta.patch"
+                                 ],
+                        "seconds":  0.07279710005968809,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    },
+                    {
+                        "name":  "source13-four-fixture-patch-apply.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "apply",
+                                     "--whitespace=error-all",
+                                     "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r12-fixture-followup-candidate-v1\\delta.patch"
+                                 ],
+                        "seconds":  0.06789750000461936,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    },
+                    {
+                        "name":  "source13-postimage-blobs.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "hash-object",
+                                     "--no-filters",
+                                     "--",
+                                     "internal/api/readiness_test.go",
+                                     "internal/api/register_test.go",
+                                     "internal/api/scheduler_swap_test.go",
+                                     "internal/api/serena_client_reconcile_test.go"
+                                 ],
+                        "seconds":  0.0745550999417901,
+                        "exit_code":  0,
+                        "stdout_sha256":  "a3eb08799da5f8cbd5db4dd954cde634bd01a43c9ef48ce51615e0cc8cdf80c3",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "95a904ec425e1e521c6cdb35a9e0cd4a3c644b0e\nddae32fb62b5877adf947d861b4dd7ca5683b0a3\nf925169566c62b297029e6278a2d8605fb6c734e\n9fbb9f44a0942d0fbf3f027adf34b9c2c9bdba7a\n"
+                    },
+                    {
+                        "name":  "source13-gofmt-list.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GO_DISTRIBUTION_ROOT_JSON@@\\bin\\gofmt.exe",
+                                     "-l",
+                                     "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\internal\\api\\readiness_test.go",
+                                     "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\internal\\api\\register_test.go",
+                                     "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\internal\\api\\scheduler_swap_test.go",
+                                     "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\internal\\api\\serena_client_reconcile_test.go"
+                                 ],
+                        "seconds":  0.24043580004945397,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    },
+                    {
+                        "name":  "source13-focused-api-default.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GO_DISTRIBUTION_ROOT_JSON@@\\bin\\go.exe",
+                                     "test",
+                                     "-v",
+                                     "-count=1",
+                                     "-timeout",
+                                     "5m",
+                                     "-run",
+                                     "^(TestCheckServerReadinessWithScope_DryRunSkipsUnselectedDaemonBinding|TestSwapWeeklyTrigger_FreshInstall_Success|TestSwapWeeklyTrigger_HadPriorTask_Success|TestSwapWeeklyTrigger_FreshInstall_CreateFails_NoRollback|TestSwapWeeklyTrigger_HadPriorTask_CreateFails_RestoreOK|TestSwapWeeklyTrigger_HadPriorTask_CreateFails_RestoreFails_Degraded|TestProjectSerenaWorkspaceSnapshotCurrent_LegacyWireReturnsUnreadyWorkspace|TestStatusInternal_LegacySerenaStoppedWireReturnsStoppedRow|TestStatusInternal_LegacySerenaWireReturnsUnreadyRow|TestStatusInternal_SerenaProjectionPropagatesProxyPortMismatches|TestStatusInternal_SerenaProjectionReusesHeldStatusSnapshot|TestProjectSerenaWorkspaceSnapshotHeld_ProjectsRegisteredRowAndUnreadyEndpoint|TestUnregister_SchedulerNotImplementedRemovesIntentAndRegistryWithWarning)$",
+                                     "./internal/api"
+                                 ],
+                        "seconds":  59.34656550001819,
+                        "exit_code":  0,
+                        "stdout_sha256":  "7fe91509d52c52ba3eba3446348d81478854a2c5d19e336c669bf29e1694921d",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "=== RUN   TestCheckServerReadinessWithScope_DryRunSkipsUnselectedDaemonBinding\n--- PASS: TestCheckServerReadinessWithScope_DryRunSkipsUnselectedDaemonBinding (0.01s)\n=== RUN   TestUnregister_SchedulerNotImplementedRemovesIntentAndRegistryWithWarning\n--- PASS: TestUnregister_SchedulerNotImplementedRemovesIntentAndRegistryWithWarning (0.03s)\n=== RUN   TestSwapWeeklyTrigger_FreshInstall_Success\n--- PASS: TestSwapWeeklyTrigger_FreshInstall_Success (0.01s)\n=== RUN   TestSwapWeeklyTrigger_HadPriorTask_Success\n--- PASS: TestSwapWeeklyTrigger_HadPriorTask_Success (0.00s)\n=== RUN   TestSwapWeeklyTrigger_FreshInstall_CreateFails_NoRollback\n--- PASS: TestSwapWeeklyTrigger_FreshInstall_CreateFails_NoRollback (0.00s)\n=== RUN   TestSwapWeeklyTrigger_HadPriorTask_CreateFails_RestoreOK\n--- PASS: TestSwapWeeklyTrigger_HadPriorTask_CreateFails_RestoreOK (0.00s)\n=== RUN   TestSwapWeeklyTrigger_HadPriorTask_CreateFails_RestoreFails_Degraded\n--- PASS: TestSwapWeeklyTrigger_HadPriorTask_CreateFails_RestoreFails_Degraded (0.00s)\n=== RUN   TestStatusInternal_SerenaProjectionReusesHeldStatusSnapshot\n--- PASS: TestStatusInternal_SerenaProjectionReusesHeldStatusSnapshot (0.07s)\n=== RUN   TestStatusInternal_LegacySerenaWireReturnsUnreadyRow\n--- PASS: TestStatusInternal_LegacySerenaWireReturnsUnreadyRow (0.01s)\n=== RUN   TestStatusInternal_LegacySerenaStoppedWireReturnsStoppedRow\n--- PASS: TestStatusInternal_LegacySerenaStoppedWireReturnsStoppedRow (0.02s)\n=== RUN   TestProjectSerenaWorkspaceSnapshotCurrent_LegacyWireReturnsUnreadyWorkspace\n--- PASS: TestProjectSerenaWorkspaceSnapshotCurrent_LegacyWireReturnsUnreadyWorkspace (0.01s)\n=== RUN   TestStatusInternal_SerenaProjectionPropagatesProxyPortMismatches\n=== RUN   TestStatusInternal_SerenaProjectionPropagatesProxyPortMismatches/registry_intent\n=== RUN   TestStatusInternal_SerenaProjectionPropagatesProxyPortMismatches/intent_status\n--- PASS: TestStatusInternal_SerenaProjectionPropagatesProxyPortMismatches (0.03s)\n    --- PASS: TestStatusInternal_SerenaProjectionPropagatesProxyPortMismatches/registry_intent (0.01s)\n    --- PASS: TestStatusInternal_SerenaProjectionPropagatesProxyPortMismatches/intent_status (0.02s)\n=== RUN   TestProjectSerenaWorkspaceSnapshotHeld_ProjectsRegisteredRowAndUnreadyEndpoint\n--- PASS: TestProjectSerenaWorkspaceSnapshotHeld_ProjectsRegisteredRowAndUnreadyEndpoint (0.01s)\nPASS\nok  \tmcp-local-hub/internal/api\t0.538s\n"
+                    },
+                    {
+                        "name":  "source13-focused-api-tagged.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GO_DISTRIBUTION_ROOT_JSON@@\\bin\\go.exe",
+                                     "test",
+                                     "-tags=test_state_path_env",
+                                     "-v",
+                                     "-count=1",
+                                     "-timeout",
+                                     "5m",
+                                     "-run",
+                                     "^(TestCheckServerReadinessWithScope_DryRunSkipsUnselectedDaemonBinding|TestSwapWeeklyTrigger_FreshInstall_Success|TestSwapWeeklyTrigger_HadPriorTask_Success|TestSwapWeeklyTrigger_FreshInstall_CreateFails_NoRollback|TestSwapWeeklyTrigger_HadPriorTask_CreateFails_RestoreOK|TestSwapWeeklyTrigger_HadPriorTask_CreateFails_RestoreFails_Degraded|TestProjectSerenaWorkspaceSnapshotCurrent_LegacyWireReturnsUnreadyWorkspace|TestStatusInternal_LegacySerenaStoppedWireReturnsStoppedRow|TestStatusInternal_LegacySerenaWireReturnsUnreadyRow|TestStatusInternal_SerenaProjectionPropagatesProxyPortMismatches|TestStatusInternal_SerenaProjectionReusesHeldStatusSnapshot|TestProjectSerenaWorkspaceSnapshotHeld_ProjectsRegisteredRowAndUnreadyEndpoint|TestUnregister_SchedulerNotImplementedRemovesIntentAndRegistryWithWarning)$",
+                                     "./internal/api"
+                                 ],
+                        "seconds":  94.0055400999263,
+                        "exit_code":  0,
+                        "stdout_sha256":  "98d826b14b48a874686a8e81408d0c1297b828bcbeebe9ef93f4d2e3824b3711",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "=== RUN   TestCheckServerReadinessWithScope_DryRunSkipsUnselectedDaemonBinding\n--- PASS: TestCheckServerReadinessWithScope_DryRunSkipsUnselectedDaemonBinding (0.01s)\n=== RUN   TestUnregister_SchedulerNotImplementedRemovesIntentAndRegistryWithWarning\n--- PASS: TestUnregister_SchedulerNotImplementedRemovesIntentAndRegistryWithWarning (17.72s)\n=== RUN   TestSwapWeeklyTrigger_FreshInstall_Success\n--- PASS: TestSwapWeeklyTrigger_FreshInstall_Success (0.03s)\n=== RUN   TestSwapWeeklyTrigger_HadPriorTask_Success\n--- PASS: TestSwapWeeklyTrigger_HadPriorTask_Success (0.00s)\n=== RUN   TestSwapWeeklyTrigger_FreshInstall_CreateFails_NoRollback\n--- PASS: TestSwapWeeklyTrigger_FreshInstall_CreateFails_NoRollback (0.00s)\n=== RUN   TestSwapWeeklyTrigger_HadPriorTask_CreateFails_RestoreOK\n--- PASS: TestSwapWeeklyTrigger_HadPriorTask_CreateFails_RestoreOK (0.00s)\n=== RUN   TestSwapWeeklyTrigger_HadPriorTask_CreateFails_RestoreFails_Degraded\n--- PASS: TestSwapWeeklyTrigger_HadPriorTask_CreateFails_RestoreFails_Degraded (0.00s)\n=== RUN   TestStatusInternal_SerenaProjectionReusesHeldStatusSnapshot\n--- PASS: TestStatusInternal_SerenaProjectionReusesHeldStatusSnapshot (6.77s)\n=== RUN   TestStatusInternal_LegacySerenaWireReturnsUnreadyRow\n--- PASS: TestStatusInternal_LegacySerenaWireReturnsUnreadyRow (0.02s)\n=== RUN   TestStatusInternal_LegacySerenaStoppedWireReturnsStoppedRow\n--- PASS: TestStatusInternal_LegacySerenaStoppedWireReturnsStoppedRow (0.63s)\n=== RUN   TestProjectSerenaWorkspaceSnapshotCurrent_LegacyWireReturnsUnreadyWorkspace\n--- PASS: TestProjectSerenaWorkspaceSnapshotCurrent_LegacyWireReturnsUnreadyWorkspace (0.01s)\n=== RUN   TestStatusInternal_SerenaProjectionPropagatesProxyPortMismatches\n=== RUN   TestStatusInternal_SerenaProjectionPropagatesProxyPortMismatches/registry_intent\n=== RUN   TestStatusInternal_SerenaProjectionPropagatesProxyPortMismatches/intent_status\n--- PASS: TestStatusInternal_SerenaProjectionPropagatesProxyPortMismatches (0.54s)\n    --- PASS: TestStatusInternal_SerenaProjectionPropagatesProxyPortMismatches/registry_intent (0.17s)\n    --- PASS: TestStatusInternal_SerenaProjectionPropagatesProxyPortMismatches/intent_status (0.36s)\n=== RUN   TestProjectSerenaWorkspaceSnapshotHeld_ProjectsRegisteredRowAndUnreadyEndpoint\n--- PASS: TestProjectSerenaWorkspaceSnapshotHeld_ProjectsRegisteredRowAndUnreadyEndpoint (0.01s)\nPASS\nok  \tmcp-local-hub/internal/api\t27.057s\n"
+                    },
+                    {
+                        "name":  "source13-final-postimage-blobs.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "hash-object",
+                                     "--no-filters",
+                                     "--",
+                                     "internal/api/readiness_test.go",
+                                     "internal/api/register_test.go",
+                                     "internal/api/scheduler_swap_test.go",
+                                     "internal/api/serena_client_reconcile_test.go"
+                                 ],
+                        "seconds":  0.069312599953264,
+                        "exit_code":  0,
+                        "stdout_sha256":  "a3eb08799da5f8cbd5db4dd954cde634bd01a43c9ef48ce51615e0cc8cdf80c3",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "95a904ec425e1e521c6cdb35a9e0cd4a3c644b0e\nddae32fb62b5877adf947d861b4dd7ca5683b0a3\nf925169566c62b297029e6278a2d8605fb6c734e\n9fbb9f44a0942d0fbf3f027adf34b9c2c9bdba7a\n"
+                    },
+                    {
+                        "name":  "source13-final-whitespace-check.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "diff",
+                                     "--check",
+                                     "--"
+                                 ],
+                        "seconds":  0.1306154999183491,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    },
+                    {
+                        "name":  "source13-final-status.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "status",
+                                     "--porcelain=v1",
+                                     "--untracked-files=all"
+                                 ],
+                        "seconds":  0.19906160002574325,
+                        "exit_code":  0,
+                        "stdout_sha256":  "93069d23763946f0995eb41400d90821ebf206868230b3fe3f83597f8672fdcf",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  " M internal/api/readiness_test.go\n M internal/api/register_test.go\n M internal/api/scheduler_swap_test.go\n M internal/api/serena_client_reconcile_test.go\n"
+                    },
+                    {
+                        "name":  "source13-final-index.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "ls-files",
+                                     "--stage"
+                                 ],
+                        "seconds":  0.07257399999070913,
+                        "exit_code":  0,
+                        "stdout_sha256":  "ed55e0861c11bb241148ac1e2c396c5a0d0a51668b0265f79367302924b45d43",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "100644 8ed260ad5036af6cdea455fb042580fdf7555e7a 0\t.github/workflows/npm-publish.yml\n100644 fb1584ca2e05e964341ea8cb03ae691d3f3b493b 0\t.gitignore\n100644 2a0fdd63f6e166168e2706b6c04842f5ab5a92bc 0\t.plans/2026-11/.gitattributes\n100644 e37b24d9804de327b0ed64b6ca7b0dccc0bda9d9 0\t.plans/2026-11/archguard-source-binding-20261122.json\n100644 adc45eef6647d912ee20ba7c01b2dd9d80ae7d16 0\t.plans/2026-11/audit-followup-review-20261125.json\n100644 41486fb6e0b9ee0b5a4c679f09e446007072ffca 0\t.plans/2026-11/audit-implementation-status-20261125.json\n100644 48fcd97d40a85b71a5828455b825b6e3d6409ab5 0\t.plans/2026-11/audit-implementation-status-20261125.md\n100644 5f0789b9e2bd519139e9ddd2106b82c0ebbc030b 0\t.plans/2026-11/audit-publication-readback-20261125.json\n100644 a953189831357f2312413026e68efaa6f62fdf52 0\t.plans/2026-11/audit-remediation-20261125.md\n100644 05ed734c9844a67855ddaacf89223a53180a4cb9 0\t.plans/2026-11/cmake-terminal-closeout-20261122.json\n100644 9ac2ddc4dfd3ea6c54e67f89bae9b0f45d5a5a02 0\t.plans/2026-11/continuation-closeout-20261122.json\n100644 d46294b4a2644f09e1d5b0cb90c23b37200856f7 0\t.plans/2026-11/continuation-closeout-evidence-20261122.tar.xz\n100644 7184d58ba300faeff1a443486af73c78fe9b1cc0 0\t.plans/2026-11/continuation-final-readback-20261122.json\n100644 d605fe7430f0f808a9cf7d0a1d5ea6bff3f883a1 0\t.plans/2026-11/continuation-scope-audit-20261122.md\n100644 e731017bfd866100ca076b97d9d7ee86ae816f12 0\t.plans/2026-11/gate-fixtures-failure-control-20261125.patch\n100644 f2d121af7d06f8a45ed8073d465243828f57f8ee 0\t.plans/2026-11/integration-audit-20261125/.gitattributes\n100644 57954ee6e7e834a97e7990dc7b7caf94cbfa9978 0\t.plans/2026-11/integration-audit-20261125/ARTIFACTS.json\n100644 02d1642089c0bfe8a45e910b2af425e699809815 0\t.plans/2026-11/integration-audit-20261125/README.md\n100644 71a40a48291eb5b1aaa67929a0ae4e10d5013441 0\t.plans/2026-11/integration-audit-20261125/composition.json\n100644 cd2cab569a63617713ecbd0f369490dd60365ae4 0\t.plans/2026-11/integration-audit-20261125/native-evidence.json\n100644 75e2ce0e2a2100815a3ca16e4f0c28a2e909c869 0\t.plans/2026-11/integration-audit-20261125/native-evidence.md\n100644 7faedc88182d816cc9b7fb633b47cef4d1df5df8 0\t.plans/2026-11/integration-audit-20261125/negative-controls/api-port-helper-admission-negative.patch\n100644 fcf9a1b3c037c87887209e357ee7a92743730082 0\t.plans/2026-11/integration-audit-20261125/owner-inputs.json\n100644 d813a687edb4fd6611205cf8ed49cd52bcee7159 0\t.plans/2026-11/integration-audit-20261125/patches/api-port-hel"
+                    },
+                    {
+                        "name":  "source13-four-fixture-diff.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "diff",
+                                     "--no-ext-diff",
+                                     "--no-textconv",
+                                     "--binary",
+                                     "--full-index",
+                                     "--no-renames",
+                                     "HEAD",
+                                     "--"
+                                 ],
+                        "seconds":  0.49015379999764264,
+                        "exit_code":  0,
+                        "stdout_sha256":  "eed303c21d4a7206b2d95a27acc4d5b698f512466f69063d3f7c356bd47f7793",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "diff --git a/internal/api/readiness_test.go b/internal/api/readiness_test.go\nindex 486a77a2a90e3909f05d25b023f5de94a77e40ac..95a904ec425e1e521c6cdb35a9e0cd4a3c644b0e 100644\n--- a/internal/api/readiness_test.go\n+++ b/internal/api/readiness_test.go\n@@ -675,6 +675,14 @@ func TestCheckServerReadinessWithScope_SkipsUnselectedDaemonEntryScript(t *testi\n }\n \n func TestCheckServerReadinessWithScope_DryRunSkipsUnselectedDaemonBinding(t *testing.T) {\n+\tstub := filepath.Join(t.TempDir(), mcphubShortName)\n+\tif err := os.WriteFile(stub, []byte(\"stub\\n\"), 0o755); err != nil {\n+\t\tt.Fatal(err)\n+\t}\n+\tpreviousCanonical := testCanonicalMcphubPathOverride\n+\ttestCanonicalMcphubPathOverride = stub\n+\tt.Cleanup(func() { testCanonicalMcphubPathOverride = previousCanonical })\n+\n \t// The install-plan dry-run (BuildPlanWithOpts) must be daemon-scoped: a\n \t// SIBLING daemon\u0027s invalid client binding (bad url_path) is skipped by\n \t// BuildPlanWithOpts(DaemonFilter), so a daemon-filtered readiness must not\ndiff --git a/internal/api/register_test.go b/internal/api/register_test.go\nindex abbc61e9b69c45a266b489f7044666392b6aac5d..ddae32fb62b5877adf947d861b4dd7ca5683b0a3 100644\n--- a/internal/api/register_test.go\n+++ b/internal/api/register_test.go\n@@ -2740,7 +2740,8 @@ func TestUnregister_SchedulerNotImplementedRemovesIntentAndRegistryWithWarning(t\n \tif err := reg.Save(); err != nil {\n \t\tt.Fatalf(\"Save: %v\", err)\n \t}\n-\th.fakeClients.entries[\"codex-cli\"][entryName] = \"http://localhost:9242/mcp\"\n+\tconst legacyURL = \"http://localhost:9242/mcp\"\n+\th.fakeClients.entries[\"codex-cli\"][entryName] = legacyURL\n \tintentPath, err := DefaultSupervisorIntentPath()\n \tif err != nil {\n \t\tt.Fatalf(\"DefaultSupervisorIntentPath: %v\", err)\n@@ -2776,8 +2777,21 @@ func TestUnregister_SchedulerNotImplementedRemovesIntentAndRegistryWithWarning(t\n \tif row := intent.FindSupervisorDaemonByTaskName(LSPIntentTaskNameForWorkspaceLanguage(wsKey, \"go\")); row != nil {\n \t\tt.Fatalf(\"supervisor-intent row survived unregister: %+v\", row)\n \t}\n-\tif _, ok := h.fakeClients.entries[\"codex-cli\"][entryName]; ok {\n-\t\tt.Fatalf(\"client entry %s survived unregister\", entryName)\n+\tif got, ok := h.fakeClients.entries[\"codex-cli\"][entryName]; !ok || got != legacyURL {\n+\t\tt.Fatalf(\"legacy client entry %s = %q, present=%t; want unchanged %q\", entryName, got, ok, legacyURL)\n+\t}\n+\tpreserved := false\n+\tfor _, diagnostic := range rpt.Diagnostics() {\n+\t\tif diagnostic.Code() == RegistrationCodeUnregisterClientPreserved \u0026\u0026 diagnostic.Severity() == Reg"
+                    },
+                    {
+                        "name":  "source13-final-head.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "rev-parse",
+                                     "HEAD"
+                                 ],
+                        "seconds":  0.05830059992149472,
+                        "exit_code":  0,
+                        "stdout_sha256":  "8a11a159e036298f2382443e8bdc33ce75a30dfc90073fe610161995bf4d4b22",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "ac5fc23b75963c1b5a28294cbda5bdb90db8d893\n"
+                    },
+                    {
+                        "name":  "source13-final-index-clean.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "diff",
+                                     "--cached",
+                                     "--no-ext-diff",
+                                     "--no-textconv",
+                                     "--exit-code",
+                                     "--"
+                                 ],
+                        "seconds":  0.07485419989097863,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    }
+                ],
+    "tests_executed":  false,
+    "reviewed_utc":  "2026-11-29T11:24:28.1634063Z"
+}

@@ -1,0 +1,552 @@
+diff --git a/prepare_final_runtime.py b/prepare_final_runtime.py
+--- a/prepare_final_runtime.py
++++ b/prepare_final_runtime.py
+@@ -6,13 +6,13 @@
+ 
+ TASK=Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1")
+ TOP=TASK/"inputs-successor33-v1"
+-SOURCE=Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\pub666-cli-fixtures-20261128")
+-BOUND=TOP/"runtime-final-bound-v1"
+-RUNTIME=TOP/"runtime-final-prepared-v1"
+-PRODUCER=TASK/"final-product-helper-inputs-v2"
+-PRODUCER_RECEIVING=TOP/"producer-final-bound-v2"/"final-product-helper-inputs-v2-root-receiving.json"
+-RUNS=Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\r8")
+-SHORT=Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\o8")
++SOURCE=Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\pub666-final-recovery-20261128")
++BOUND=TOP/"runtime-final-bound-v2"
++RUNTIME=TOP/"runtime-final-prepared-v2"
++PRODUCER=TASK/"final-product-helper-inputs-v3"
++PRODUCER_RECEIVING=TOP/"producer-final-bound-v3"/"final-product-helper-inputs-v3-root-receiving.json"
++RUNS=Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\r9")
++SHORT=Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\o9")
+ 
+ def require(ok,message):
+     if not ok:raise RuntimeError(message)
+@@ -110,9 +110,9 @@
+             "final committed root Source freeze differs")
+     require(Path(cfg["runs_root"])==RUNS and Path(cfg["short_temp_parent"])==SHORT
+             and not os.path.lexists(RUNS) and not os.path.lexists(SHORT),
+-            "fresh exact approved r8 and o8 parents required")
++            "fresh exact approved r9 and o9 parents required")
+     ordinary(RUNS.parent,True)
+-    require(cfg["run_name"]=="full-final"
++    require(cfg["run_name"]=="full-final-v2"
+             and Path(cfg["trash_root"])==Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\trash"),"fixed fresh run and user trash operands required")
+     require(type(cfg["outer_seconds"]) is int and 1800<=cfg["outer_seconds"]<=86400,"bounded original outer deadline required")
+     require(set(cfg["tools"])=={"go","git","gcc","pwsh","python"}
+diff --git a/copy_closed_final_caches.py.in b/copy_closed_final_caches.py.in
+--- a/copy_closed_final_caches.py.in
++++ b/copy_closed_final_caches.py.in
+@@ -14,16 +14,16 @@
+ import types
+ 
+ TASK = Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1")
+-PRIOR = TASK / "final-product-helper-inputs-v2"
+-RUNTIME_OUTPUT = Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\r8\full-final")
+-BOUND = TASK / "inputs-successor33-v1" / "producer-final-bound-v2"
+-PLAN = BOUND / "final-product-helper-inputs-v2-plan.json"
++PRIOR = TASK / "final-product-helper-inputs-v3"
++RUNTIME_OUTPUT = Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\r9\full-final-v2")
++BOUND = TASK / "inputs-successor33-v1" / "producer-final-bound-v3"
++PLAN = BOUND / "final-product-helper-inputs-v3-plan.json"
+ PLAN_SHA = "@@PRODUCER_PLAN_SHA256@@"
+ EXECUTION = PRIOR / "commands" / "execution.json"
+ EXECUTION_SHA = "@@PRODUCER_EXECUTION_SHA256@@"
+-ROOT_RECEIVING = BOUND / "final-product-helper-inputs-v2-root-receiving.json"
++ROOT_RECEIVING = BOUND / "final-product-helper-inputs-v3-root-receiving.json"
+ ROOT_RECEIVING_SHA = "@@PRODUCER_ROOT_RECEIVING_SHA256@@"
+-OUTER = BOUND / "final-product-helper-inputs-v2-outer-original.json"
++OUTER = BOUND / "final-product-helper-inputs-v3-outer-original.json"
+ OUTER_SHA = "@@PRODUCER_OUTER_SHA256@@"
+ SOURCE_MAP = Path(@@SOURCE_MAP_PATH_REPR@@)
+ SOURCE_MAP_SHA = "@@SOURCE_MAP_SHA256@@"
+@@ -107,7 +107,7 @@
+     need(re.fullmatch(r"[0-9a-f]{64}", parent_sha) is not None, "exact prior parent pin required")
+     need(output == RUNTIME_OUTPUT
+          and not output.is_relative_to(PRIOR) and not PRIOR.is_relative_to(output),
+-         "new output must be the exact approved fresh r8/full-final runtime owner")
++         "new output must be the exact approved fresh r9/full-final-v2 runtime owner")
+     parent_path = PRIOR / "parent.json"
+     parent = json.loads(pinned(parent_path, parent_sha))
+     need(parent.get("schema") == SCHEMA + "-parent" and parent.get("status") == "PASS"
+@@ -149,7 +149,7 @@
+     outer = json.loads(pinned(OUTER, OUTER_SHA))
+     need(source.get("schema") == "source-input-sha256-v1"
+          and source.get("commit") == SOURCE_COMMIT and source.get("tree") == SOURCE_TREE
+-         and source.get("source_root") == r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\pub666-cli-fixtures-20261128"
++         and source.get("source_root") == r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\pub666-final-recovery-20261128"
+          and source.get("tracked_files") == SOURCE_FILE_COUNT
+          and len(source.get("files", {})) == SOURCE_FILE_COUNT,
+          "complete final producer Source map differs")
+diff --git a/receive_full_final_closed.py.in b/receive_full_final_closed.py.in
+--- a/receive_full_final_closed.py.in
++++ b/receive_full_final_closed.py.in
+@@ -5,10 +5,10 @@
+ from pathlib import Path
+ TASK=Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1")
+ TOP=TASK/"inputs-successor33-v1"
+-RUNTIME=TOP/"runtime-final-prepared-v1"
+-RUNS=Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\r8")
+-RUN=RUNS/"full-final"
+-SOURCE=Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\pub666-cli-fixtures-20261128")
++RUNTIME=TOP/"runtime-final-prepared-v2"
++RUNS=Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\r9")
++RUN=RUNS/"full-final-v2"
++SOURCE=Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\pub666-final-recovery-20261128")
+ COMMIT="@@SOURCE_COMMIT@@"
+ TREE="@@SOURCE_TREE@@"
+ SOURCE_FILE_COUNT=@@SOURCE_FILE_COUNT@@
+@@ -534,15 +534,15 @@
+     PACKAGES[(phase,package)]={"receipt":r,"path":str(path),"case":case,"item":item}
+ 
+ def receive_physical(args,cfg,manifest):
+-    outer=control(TOP/"full-final-outer-original.json",args.outer_sha256)
++    outer=control(TOP/"full-final-v2-outer-original.json",args.outer_sha256)
+     need(outer.get("schema")=="successor-literal-full-original-parent-v1"
+          and all(outer.get(k) is True for k in ("same_process_start_object","wait_returned","original_process_object_disposed","create_no_window"))
+          and outer.get("new_job_or_tree_wait") is False and not outer.get("wait_errors")
+          and outer.get("runtime_manifest_sha256")==MANIFEST_SHA
+          and outer.get("launcher_sha256")==manifest["files"]["launch_successor.py"],"outer original object is unclosed")
+-    parent=control(TASK/"full-final-parent.json",args.parent_sha256)
++    parent=control(TASK/"full-final-v2-parent.json",args.parent_sha256)
+     expected_argv=[cfg["tools"]["python"]["path"],"-I","-S","-B",str(RUNTIME/"driver_successor.py"),
+-                   "--name","full-final","--commit",COMMIT]
++                   "--name","full-final-v2","--commit",COMMIT]
+     need(parent.get("schema")=="original-literal-successor-parent-v1" and parent.get("state")=="received"
+          and parent.get("status") in ("PASS","FAIL") and all(parent.get(k) is True for k in
+              ("outside_enclosing_job","terminal_exit_received","parent_capture_files_closed","physical_complete","commands_quiescent"))
+@@ -550,8 +550,8 @@
+          and parent.get("argv")==expected_argv and parent.get("cwd")==str(TASK)
+          and parent.get("runtime_manifest")=={"path":str(RUNTIME/"runtime-manifest.json"),"sha256":MANIFEST_SHA}
+          and parent.get("configuration")==manifest["configuration"]
+-         and parent.get("stdout")==str(TASK/"full-final-parent.stdout.txt")
+-         and parent.get("stderr")==str(TASK/"full-final-parent.stderr.txt")
++         and parent.get("stdout")==str(TASK/"full-final-v2-parent.stdout.txt")
++         and parent.get("stderr")==str(TASK/"full-final-v2-parent.stderr.txt")
+          and parent.get("original_receipt")=={"path":str(RUN/"receipt.json"),"sha256":args.main_sha256},
+          "parent original physical closure/binding is unreceived")
+     main=control(RUN/"receipt.json",args.main_sha256)
+@@ -631,7 +631,7 @@
+     # Do not widen queue_capture's RUNS-only command-capture admission.
+     result["parent_capture_measurements"]={}
+     for side in ("stdout","stderr"):
+-        path=TASK/("full-final-parent."+side+".txt")
++        path=TASK/("full-final-v2-parent."+side+".txt")
+         try:
+             need(parent[side]==str(path) and parent["parent_capture_files_closed"] is True,
+                  "original parent capture binding differs")
+@@ -796,8 +796,8 @@
+         result.update(physical_complete=True,diagnostic_payload_access=True,
+             original_status=original["status"],original_parent_status=parent["status"],
+             original_exit_code=parent["exit_code"],
+-            controls={"outer":{"path":str(TOP/"full-final-outer-original.json"),"sha256":args.outer_sha256},
+-                      "parent":{"path":str(TASK/"full-final-parent.json"),"sha256":args.parent_sha256},
++            controls={"outer":{"path":str(TOP/"full-final-v2-outer-original.json"),"sha256":args.outer_sha256},
++                      "parent":{"path":str(TASK/"full-final-v2-parent.json"),"sha256":args.parent_sha256},
+                       "main":{"path":str(RUN/"receipt.json"),"sha256":args.main_sha256}},
+             source_commit=COMMIT,source_tree=TREE,commands_checked=len(COMMANDS),
+             package_receipts_checked=len(PACKAGES),original_owner_receipts_checked=len(OWNERS),
+diff --git a/launch_full_final_original.ps1.in b/launch_full_final_original.ps1.in
+--- a/launch_full_final_original.ps1.in
++++ b/launch_full_final_original.ps1.in
+@@ -1,10 +1,10 @@
+ param([Parameter(Mandatory=$true)][ValidatePattern('^[0-9a-f]{64}$')][string]$ManifestSHA)
+ $ErrorActionPreference = 'Stop'
+ $TaskRoot = '@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1'
+-$TaskRuntime = $TaskRoot + '\inputs-successor33-v1\runtime-final-prepared-v1'
++$TaskRuntime = $TaskRoot + '\inputs-successor33-v1\runtime-final-prepared-v2'
+ $TaskManifestFile = $TaskRuntime + '\runtime-manifest.json'
+ $TaskLauncher = $TaskRuntime + '\launch_successor.py'
+-$TaskRecord = $TaskRoot + '\inputs-successor33-v1\full-final-outer-original.json'
++$TaskRecord = $TaskRoot + '\inputs-successor33-v1\full-final-v2-outer-original.json'
+ $TaskPython = '@@RECOVERY_FINAL_NATIVE_USER_PROFILE_RAW@@\AppData\Local\Python\pythoncore-3.15-64\python.exe'
+ function Get-TaskSHA([string]$TaskPath) {
+     $TaskHasher = [Security.Cryptography.SHA256]::Create()
+@@ -18,8 +18,8 @@
+     $TaskManifest.source_commit -cne '@@SOURCE_COMMIT@@') { throw 'Reviewed exact original runtime required' }
+ $TaskLauncherSHA = $TaskManifest.files.'launch_successor.py'
+ if ($TaskLauncherSHA -cnotmatch '^[0-9a-f]{64}$' -or (Get-TaskSHA $TaskLauncher) -cne $TaskLauncherSHA) { throw 'Original launcher differs from reviewed manifest' }
+-if ([IO.File]::Exists($TaskRecord) -or [IO.File]::Exists($TaskRoot + '\full-final-parent.json') -or
+-    [IO.Directory]::Exists('@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\r8\full-final')) { throw 'Original full run scope already has state' }
++if ([IO.File]::Exists($TaskRecord) -or [IO.File]::Exists($TaskRoot + '\full-final-v2-parent.json') -or
++    [IO.Directory]::Exists('@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\r9\full-final-v2')) { throw 'Original full run scope already has state' }
+ $TaskStart = New-Object System.Diagnostics.ProcessStartInfo
+ $TaskStart.FileName = $TaskPython
+ $TaskStart.Arguments = '-I -S -B "' + $TaskLauncher + '" --manifest "' + $TaskManifestFile + '" --manifest-sha256 ' + $ManifestSHA
+diff --git a/runtime-inputs.template.json b/runtime-inputs.template.json
+--- a/runtime-inputs.template.json
++++ b/runtime-inputs.template.json
+@@ -33,11 +33,11 @@
+     ]
+   },
+   "cache_copy": {
+-    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v1\\copy_closed_final_caches.py",
++    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v2\\copy_closed_final_caches.py",
+     "sha256": "@@CACHE_COPY_SHA256@@"
+   },
+   "cache_parent": {
+-    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v2\\parent.json",
++    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\parent.json",
+     "sha256": "@@PRODUCER_PARENT_SHA256@@"
+   },
+   "canonical_tools": {
+@@ -65,33 +65,33 @@
+   "cli_owner_protocol": "literal-foreground-cli-run-v1",
+   "closed_producer_receipts": [
+     {
+-      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v2\\parent.json",
++      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\parent.json",
+       "sha256": "@@PRODUCER_PARENT_SHA256@@"
+     }
+   ],
+   "controllers": {
+     "cli": {
+-      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v2\\literal-foreground-cli.exe",
++      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\literal-foreground-cli.exe",
+       "sha256": "@@CLI_SHA256@@"
+     },
+     "contained": {
+-      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v2\\literal-contained.exe",
++      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\literal-contained.exe",
+       "sha256": "@@CONTAINED_SHA256@@"
+     },
+     "job": {
+-      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v2\\test-job-entry.exe",
++      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\test-job-entry.exe",
+       "sha256": "@@JOB_SHA256@@"
+     },
+     "namespace": {
+-      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v2\\test-recovery-namespace.exe",
++      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\test-recovery-namespace.exe",
+       "sha256": "@@NAMESPACE_SHA256@@"
+     },
+     "test2json": {
+-      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v2\\test2json.exe",
++      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\test2json.exe",
+       "sha256": "@@TEST2JSON_SHA256@@"
+     },
+     "validator": {
+-      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v2\\windows-product-validate.exe",
++      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\windows-product-validate.exe",
+       "sha256": "@@VALIDATOR_SHA256@@"
+     }
+   },
+@@ -124,74 +124,74 @@
+     "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-error-dword-v4\\run_owned_commands.py": "6d16652d4893273b7e9d584920892ce5f5917622e7e242a62eb78ec824bcfb93",
+     "@@SOURCE_MAP_PATH@@": "@@SOURCE_MAP_SHA256@@",
+     "@@SOURCE_GIT_MAP_PATH@@": "@@SOURCE_GIT_MAP_SHA256@@",
+-    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v2\\final-product-helper-inputs-v2-plan.json": "@@PRODUCER_PLAN_SHA256@@",
+-    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v2\\final-product-helper-inputs-v2-outer-original.json": "@@PRODUCER_OUTER_SHA256@@",
+-    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v2\\helper-build-bindings.json": "@@HELPER_BINDINGS_SHA256@@",
+-    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v2\\product-build-config.json": "@@PRODUCT_BUILD_CONFIG_SHA256@@",
+-    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v2\\commands\\execution.json": "@@PRODUCER_EXECUTION_SHA256@@",
+-    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v2\\source-helper-preparation.json": "@@SOURCE_HELPER_PREPARATION_SHA256@@",
+-    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v2\\compiled-inputs.json": "@@COMPILED_INPUTS_SHA256@@",
+-    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v2\\cache-copy-receipt.json": "@@PRODUCER_CACHE_COPY_RECEIPT_SHA256@@",
+-    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-cli-fixtures-20261128\\.scratch\\qualified-final-job\\main_windows.go": "@@STAGED_JOB_MAIN_SHA256@@",
+-    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-cli-fixtures-20261128\\.scratch\\qualified-final-job\\owner_windows.go": "@@STAGED_JOB_OWNER_SHA256@@",
+-    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-cli-fixtures-20261128\\.scratch\\qualified-final-contained\\main_windows.go": "@@STAGED_CONTAINED_MAIN_SHA256@@",
+-    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-cli-fixtures-20261128\\.scratch\\qualified-final-namespace\\main_windows.go": "@@STAGED_NAMESPACE_MAIN_SHA256@@",
+-    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-cli-fixtures-20261128\\.scratch\\qualified-final-namespace\\prebuilt_windows.go": "@@STAGED_NAMESPACE_PREBUILT_SHA256@@",
+-    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-cli-fixtures-20261128\\.scratch\\qualified-final-cli\\main_windows.go": "@@STAGED_CLI_MAIN_SHA256@@",
+-    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-cli-fixtures-20261128\\.scratch\\qualified-final-cli\\main_windows_test.go": "@@STAGED_CLI_TEST_SHA256@@",
+-    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-cli-fixtures-20261128\\scripts\\test-recovery-namespace\\helper.ps1": "@@NAMESPACE_SOURCE_HELPER_SHA256@@",
+-    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v2\\marked-bundle\\mcphub.exe": "@@MARKED_LAUNCHER_SHA256@@",
+-    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v2\\marked-bundle\\windows-product-identity.json": "@@MARKED_IDENTITY_SHA256@@",
+-    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v2\\marked-bundle\\mcphub-product\\mcphub.exe": "@@MARKED_IMAGE_SHA256@@",
+-    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v2\\marked-inputs\\actual-entry-observation.json": "@@MARKED_ENTRY_OBSERVATION_SHA256@@",
+-    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v2\\marked-inputs\\preparation-scope.json": "@@MARKED_PREPARATION_SCOPE_SHA256@@",
+-    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-cli-fixtures-20261128\\.scratch\\qualified-final-native-product\\bundle\\mcphub.exe": "@@NATIVE_LAUNCHER_SHA256@@",
+-    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-cli-fixtures-20261128\\.scratch\\qualified-final-native-product\\bundle\\windows-product-identity.json": "@@NATIVE_IDENTITY_SHA256@@",
+-    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-cli-fixtures-20261128\\.scratch\\qualified-final-native-product\\bundle\\mcphub-product\\mcphub.exe": "@@NATIVE_IMAGE_SHA256@@",
+-    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v2\\native-inputs\\actual-entry-observation.json": "@@NATIVE_ENTRY_OBSERVATION_SHA256@@",
+-    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v2\\native-inputs\\preparation-scope.json": "@@NATIVE_PREPARATION_SCOPE_SHA256@@"
++    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v3\\final-product-helper-inputs-v3-plan.json": "@@PRODUCER_PLAN_SHA256@@",
++    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v3\\final-product-helper-inputs-v3-outer-original.json": "@@PRODUCER_OUTER_SHA256@@",
++    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v3\\helper-build-bindings.json": "@@HELPER_BINDINGS_SHA256@@",
++    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v3\\product-build-config.json": "@@PRODUCT_BUILD_CONFIG_SHA256@@",
++    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\commands\\execution.json": "@@PRODUCER_EXECUTION_SHA256@@",
++    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\source-helper-preparation.json": "@@SOURCE_HELPER_PREPARATION_SHA256@@",
++    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\compiled-inputs.json": "@@COMPILED_INPUTS_SHA256@@",
++    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\cache-copy-receipt.json": "@@PRODUCER_CACHE_COPY_RECEIPT_SHA256@@",
++    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-recovery-20261128\\.scratch\\qualified-final-job\\main_windows.go": "@@STAGED_JOB_MAIN_SHA256@@",
++    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-recovery-20261128\\.scratch\\qualified-final-job\\owner_windows.go": "@@STAGED_JOB_OWNER_SHA256@@",
++    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-recovery-20261128\\.scratch\\qualified-final-contained\\main_windows.go": "@@STAGED_CONTAINED_MAIN_SHA256@@",
++    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-recovery-20261128\\.scratch\\qualified-final-namespace\\main_windows.go": "@@STAGED_NAMESPACE_MAIN_SHA256@@",
++    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-recovery-20261128\\.scratch\\qualified-final-namespace\\prebuilt_windows.go": "@@STAGED_NAMESPACE_PREBUILT_SHA256@@",
++    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-recovery-20261128\\.scratch\\qualified-final-cli\\main_windows.go": "@@STAGED_CLI_MAIN_SHA256@@",
++    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-recovery-20261128\\.scratch\\qualified-final-cli\\main_windows_test.go": "@@STAGED_CLI_TEST_SHA256@@",
++    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-recovery-20261128\\scripts\\test-recovery-namespace\\helper.ps1": "@@NAMESPACE_SOURCE_HELPER_SHA256@@",
++    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\marked-bundle\\mcphub.exe": "@@MARKED_LAUNCHER_SHA256@@",
++    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\marked-bundle\\windows-product-identity.json": "@@MARKED_IDENTITY_SHA256@@",
++    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\marked-bundle\\mcphub-product\\mcphub.exe": "@@MARKED_IMAGE_SHA256@@",
++    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\marked-inputs\\actual-entry-observation.json": "@@MARKED_ENTRY_OBSERVATION_SHA256@@",
++    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\marked-inputs\\preparation-scope.json": "@@MARKED_PREPARATION_SCOPE_SHA256@@",
++    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-recovery-20261128\\.scratch\\qualified-final-native-product\\bundle\\mcphub.exe": "@@NATIVE_LAUNCHER_SHA256@@",
++    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-recovery-20261128\\.scratch\\qualified-final-native-product\\bundle\\windows-product-identity.json": "@@NATIVE_IDENTITY_SHA256@@",
++    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-recovery-20261128\\.scratch\\qualified-final-native-product\\bundle\\mcphub-product\\mcphub.exe": "@@NATIVE_IMAGE_SHA256@@",
++    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\native-inputs\\actual-entry-observation.json": "@@NATIVE_ENTRY_OBSERVATION_SHA256@@",
++    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\native-inputs\\preparation-scope.json": "@@NATIVE_PREPARATION_SCOPE_SHA256@@"
+   },
+   "native_product": {
+     "inputs": {
+-      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v2\\native-inputs\\product-inputs.json",
++      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\native-inputs\\product-inputs.json",
+       "sha256": "@@NATIVE_INPUTS_SHA256@@"
+     },
+     "build_plan": {
+-      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v2\\native-inputs\\actual-build-plan.json",
++      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\native-inputs\\actual-build-plan.json",
+       "sha256": "@@NATIVE_PLAN_SHA256@@"
+     },
+-    "bundle_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-cli-fixtures-20261128\\.scratch\\qualified-final-native-product\\bundle",
++    "bundle_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-recovery-20261128\\.scratch\\qualified-final-native-product\\bundle",
+     "fixture": {
+-      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v2\\native-inputs\\product-fixture.json",
++      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\native-inputs\\product-fixture.json",
+       "sha256": "@@NATIVE_FIXTURE_SHA256@@"
+     }
+   },
+   "outer_seconds": 7200,
+   "product": {
+     "inputs": {
+-      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v2\\marked-inputs\\product-inputs.json",
++      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\marked-inputs\\product-inputs.json",
+       "sha256": "@@MARKED_INPUTS_SHA256@@"
+     },
+     "build_plan": {
+-      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v2\\marked-inputs\\actual-build-plan.json",
++      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\marked-inputs\\actual-build-plan.json",
+       "sha256": "@@MARKED_PLAN_SHA256@@"
+     },
+-    "bundle_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v2\\marked-bundle",
++    "bundle_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\marked-bundle",
+     "fixture": {
+-      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v2\\marked-inputs\\product-fixture.json",
++      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\marked-inputs\\product-fixture.json",
+       "sha256": "@@MARKED_FIXTURE_SHA256@@"
+     },
+     "compiler_resource": {
+-      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v2\\marked-inputs\\captured-product-versioninfo.syso",
++      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\marked-inputs\\captured-product-versioninfo.syso",
+       "sha256": "@@COMPILER_RESOURCE_SHA256@@"
+     }
+   },
+   "product_snapshot": {
+-    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v2\\publisher-source-snapshot.json",
++    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v3\\publisher-source-snapshot.json",
+     "sha256": "@@PUBLISHER_SOURCE_SNAPSHOT_SHA256@@"
+   },
+-  "run_name": "full-final",
+-  "runs_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\r8",
++  "run_name": "full-final-v2",
++  "runs_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\r9",
+   "schema": "literal-successor-inputs-v1",
+   "serena_preparation_tools": {
+     "python": {
+@@ -207,16 +207,16 @@
+       "sha256": "836554a2ec223159df425d8c71292fef20ef7659469dd83bab840e80af81f5cc"
+     }
+   },
+-  "short_temp_parent": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\o8",
++  "short_temp_parent": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\o9",
+   "source_commit": "@@SOURCE_COMMIT@@",
+   "source_context": {
+     "path": "@@SOURCE_CONTEXT_PATH@@",
+     "sha256": "@@SOURCE_CONTEXT_SHA256@@"
+   },
+-  "source_dir": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-cli-fixtures-20261128",
++  "source_dir": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-recovery-20261128",
+   "source_file_count": "@@SOURCE_FILE_COUNT@@",
+   "source_snapshot": {
+-    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v2\\runtime-source-snapshot.json",
++    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v3\\runtime-source-snapshot.json",
+     "sha256": "@@RUNTIME_SOURCE_SNAPSHOT_SHA256@@"
+   },
+   "source_tree": "@@SOURCE_TREE@@",
+@@ -249,7 +249,7 @@
+     "sha256": "d94583001a33ef34adb67feec34b4f4b0bf3626df9f63da3c7a7c85bf3e0b552"
+   },
+   "producer_receiving": {
+-    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v2\\final-product-helper-inputs-v2-root-receiving.json",
++    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v3\\final-product-helper-inputs-v3-root-receiving.json",
+     "sha256": "@@PRODUCER_ROOT_RECEIVING_SHA256@@"
+   }
+ }
+diff --git a/templates-manifest.candidate.json b/templates-manifest.candidate.json
+--- a/templates-manifest.candidate.json
++++ b/templates-manifest.candidate.json
+@@ -33,17 +33,17 @@
+   },
+   "scope": "FINAL_SOURCE_AND_PRODUCER_NOT_BOUND_NOT_EXECUTED",
+   "foreground_producer_source": {
+-    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\foreground-candidate-v4\\main_windows.go",
+-    "sha256": "77949871b3c0cbea570241409cd40840be9c88db9f4e83fe71044db80f2155d7"
++    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\foreground-progress-diagnostic-candidate-v1\\afterimages\\main_windows.go.txt",
++    "sha256": "df81efe01d5cdcdeaccb18b25814c9c1718c7ac2dca57311e6d6880117cdf9ea"
+   },
+   "namespace_producer_sources": {
+     "main": {
+-      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\namespace-admission-timing-candidate-v1\\main_windows.go",
+-      "sha256": "41e7cda8cf174a27a0380a93ad3c89881692d9055d771dae872793f6726ef96d"
++      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\namespace-copy-diagnostic-candidate-v1\\main_windows.go.txt",
++      "sha256": "9ae3aa43c8ec8d03401b6a837db448d7a001fcbd17ef1bac11150bfdc425a013"
+     },
+     "prebuilt": {
+-      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\namespace-admission-timing-candidate-v1\\prebuilt_windows.go",
+-      "sha256": "60556af6afce055f7ab3aaea3819d919abeafc6d11b5a88e0fb06a94eedc83a6"
++      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\namespace-copy-diagnostic-candidate-v1\\prebuilt_windows.go.txt",
++      "sha256": "1d9673ee63e7a8b25cf335cd24990485148a8ebe9a2e3fedcdeca2eb32ed350d"
+     }
+   },
+   "unchanged_template_roles": [
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -1,102 +1,72 @@
+-# Final runtime candidate v2: fresh producer paths
+-
+-This immutable derivative points only to producer-final-bound-v2 and final-product-helper-inputs-v2, after producer v1's first command failed closed before reading cache payload or staging Source. Runtime-bound-v1, runtime-prepared-v1, r8/full-final and o8 remain the same fresh scopes. This candidate's self-root changes to runtime-final-candidate-v2 and its core-template pin is recomputed. No owner, deadline, capture, cache-inventory, SourceEpoch, Product, or mandatory-root predicate changes. The original v1 candidate and failed producer result remain frozen. v1-v2-path-delta.patch records the complete current executable/config/manifest delta; runtime-delta.patch is the preserved earlier historical derivation. Final root Source b8c9/4891 is known, but actual producer-v2 PASS12 and output hashes are still unbound.
+-
+-# Final full acceptance: unbound runtime DATA candidate
+-
+-## Status
+-
+-This candidate has not been composed or executed. Final Source commit, tree, complete tracked count and root maps are unresolved. Final producer output hashes and its original CLOSED/PASS receipt are also unresolved. No earlier focused result, helper build or full-run result qualifies this candidate.
+-
+-The only selected Source path is `@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\pub666-cli-fixtures-20261128`. New run operands are `@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\r8\full-final` and short temporary parent `@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\o8`. Metadata-only probes returned ENOENT for r8/o8 and the three new runtime directories during preparation. Those observations are not creation or ownership grants; composition and launch recheck fresh ordinary paths.
++# Future final runtime: recovery Source and fresh r9/o9 scopes
+ 
+-No old runtime, Source, cache, owner, or UNKNOWN capture was mutated or borrowed. Immutable prior template text was read as the review basis.
++Status: **FINAL_SOURCE_AND_PRODUCER_NOT_BOUND_NOT_EXECUTED**. This candidate derives from frozen runtime-final-candidate-v2, SHA256 43c601306e5dac23d02f4a9dd2d532a2211fb8c88f0e2324ba6ed75844295634. Existing candidates and all earlier outcomes are unchanged.
+ 
+ ## Contents
+ 
+-1. [Code changes](#code-changes)
+-2. [Required final binding](#required-final-binding)
+-3. [Composition and original launch](#composition-and-original-launch)
+-4. [Postclosure receiving](#postclosure-receiving)
+-5. [Acceptance inventory](#acceptance-inventory)
+-6. [Limits](#limits)
+-
+-## Code changes
++1. [Fixed roles](#fixed-roles)
++2. [Minimal derivation](#minimal-derivation)
++3. [Producer closure before input receiving](#producer-closure-before-input-receiving)
++4. [Exact acceptance observations](#exact-acceptance-observations)
++5. [Binding and delivery](#binding-and-delivery)
++6. [Review and limits](#review-and-limits)
+ 
+-`runtime-delta.patch` is the complete change against the reviewed successor59f core, composer, cache copy, full receiver v2 and retained .NET launcher.
++## Fixed roles
+ 
+-| File | Change |
++| Role | Future operand |
+ |---|---|
+-| core_successor.py.in | Replace the fixed 3369 count with the exact pinned configuration count; require the final producer's root DATA receipt before payload; compare marked Product epoch with that independently derived producer epoch. |
+-| prepare_final_runtime.py | Bind the final Source path/count/root record and r8/o8; receive final producer closure before Product/helper inputs; require exact final template metadata and a fresh fixed runtime output. |
+-| copy_closed_final_caches.py.in | Bind the final 12-command producer instead of the historical warm donor; preserve original receive_execution and unchanged independent-copy/inventory algorithm. |
+-| receive_full_final_closed.py.in | Replace old source/run/manifest/config constants with explicit final operands; measure the extra producer_receiving input after closure. All original native/IO/escaped-cleanup and event-ledger predicates remain intact. |
+-| launch_full_final_original.ps1.in | Change only concrete path/Source operands. Same original .NET Process.Start/WaitForExit/Dispose lifecycle, outside a new Job. |
+-
+-Scope, primitives, adapter, driver and Python launcher templates are reused byte-for-byte through exact pins in `templates-manifest.candidate.json`. The same incoming Go images, exact literal test argv, namespace prebound two-argument receiver, original issuer lifetime, foreground seven-cleanup contract, 5s namespace admission and 5m test limits are unchanged. No private historical727 or external canonical17 protocol is introduced.
+-
+-The extra `producer_receiving` configuration pair is DATA provenance. It requires all 12 original preparation commands, 24 input-map observations, 24 command captures, complete input verification, exact source/count/epoch and clean output receiving. It grants no full-test qualification. The final cache copier also independently checks original parent/execution/outer evidence before touching donor payload.
+-
+-## Required final binding
+-
+-The draft `runtime-inputs.template.json` uses explicit unresolved markers. Replace them only with observed, received values in a NEW `runtime-final-bound-v1` directory. Preserve this candidate.
+-
+-Final producer paths are fixed at `TASK\final-product-helper-inputs-v2`, with metadata under `TOP\producer-final-bound-v2`. Normal runtime preparation requires its original PASS/CLOSED result with all 12 commands and `cache_handoff_eligible=true`. A FAIL/CLOSED diagnostic prefix does not satisfy this normal handoff.
+-
+-Required roles:
+-
+-- Exact final root Source freeze, SHA256 map, Git blob map, commit/tree/count, and complete matching runtime/publisher snapshots. Include all docs paths; no old 3369 or intermediate count.
+-- Six actual helper images from the final producer, including freshly compiled namespace timing sources and foreground v4; seven actual staged source pins.
+-- Marked CLI Product's actual input record, plan, three-file bundle, independently bound SourceEpoch, fixture and captured resource.
+-- Separate native tagged unmarked V1 Product's input record, plan, fixture and three-file bundle.
+-- Original producer plan, parent, execution, retained .NET outer and root DATA receipt; source/helper preparation and compiled-input records.
+-- Explicit tool/environment inputs already shown in the template. Recheck actual pins; no ambient environment fallback or GIT_ALLOW_PROTOCOL entry.
+-
+-Generate `copy_closed_final_caches.py` in the bound directory from its template using the actual producer plan/execution/root/outer and final source-map pins. It keeps the existing three-argument copy interface used by core. Put its actual SHA256 into the final config; do not use the unresolved template as an executable.
+-
+-Create a separate final `templates-manifest.reviewed.json`: bind the exact final Source metadata, retain all reviewed code pins, and mark reviewed=true only after root review. The candidate manifest remains reviewed=false.
+-
+-## Composition and original launch
+-
+-Root may run the reviewed DATA composer only after all final inputs are received:
++| Source | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\pub666-final-recovery-20261128 |
++| Producer binding | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\producer-final-bound-v3 |
++| Producer native output | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\final-product-helper-inputs-v3 |
++| Runtime candidate | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\runtime-final-candidate-v3 |
++| Runtime DATA binder | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\runtime-final-data-binder-v2 |
++| Bound runtime DATA | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\runtime-final-bound-v2 |
++| Prepared runtime | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\runtime-final-prepared-v2 |
++| Case root | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\r9 |
++| Full owner | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\r9\full-final-v2 |
++| Short temporary parent | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\o9 |
++| Python parent | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\full-final-v2-parent.json |
++| Original outer record | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\full-final-v2-outer-original.json |
+ 
+-    python.exe -I -S -B prepare_final_runtime.py --bindings ACTUAL_CONFIG --bindings-sha256 ACTUAL_SHA --templates ACTUAL_REVIEWED_MANIFEST --templates-sha256 ACTUAL_SHA --output TOP\runtime-final-prepared-v1 --reviewed
++The run-name operand is full-final-v2. The byte-identical original Python launcher derives fresh parent stdout/stderr filenames from it, so no new launcher transformation or process lifecycle is introduced. Those names and r9/o9 were observed absent by metadata only; this is not an execution or custody grant. The binder, preparer and launcher retain their independent exclusive-create checks.
+ 
+-The composer imports no runtime modules and starts no native processes. It writes the same seven-file runtime and its manifest/preparation record into the exact fresh runtime-final-prepared-v1 directory. It parses generated Python as DATA and uses exclusive writes.
++Editorial clarification to frozen producer-final-candidate-v4/README.md: its sentence proposing r8/o8 is stale. The agreed future runtime roots are r9/o9 and full-final-v2 as listed above. That preparation README does not authorize access to r8, either held full-run payload, or any old runtime/cache; its frozen bytes are preserved.
+ 
+-After this DATA composition, bind the receiver template's exact runtime manifest/config hashes and final Source commit/tree/count. Bind the outer PowerShell template's final commit. Save both in runtime-final-bound-v1, review their final bytes, and retain their SHA256 pins.
++## Minimal derivation
+ 
+-Root alone launches the actual outer with its manifest SHA. The unchanged Python launcher creates r8 exclusively and retains its original driver Popen/readers; the unchanged core creates o8 through the original protected-scope helper. Main original control paths are:
++The preparation script, final cache-copy template, full post-closure receiver and original outer template change only fixed path/name operands. The config changes only the same operands. Core is already abstract over config and is reused directly from frozen runtime-final-candidate-v2/core_successor.py.in, SHA256 2d095383681e36fca0471f1db4023561dc90ab92df8f67a1f7e09516c2ab6921. Scope, primitives, adapter, driver and Python launcher are also reused by their original exact pins.
+ 
+-- `TOP\full-final-outer-original.json`
+-- `TASK\full-final-parent.json` and its two fixed stdout/stderr files
+-- `@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\r8\full-final\receipt.json`
++The template metadata now identifies the actual auxiliary source choices selected by producer-final-candidate-v4: namespace copy diagnostic 9ae3aa43... / 1d9673ee..., and foreground framed progress df81efe0.... Actual compiled helper SHA256 values stay unresolved until the future producer completes and root receives them. Diagnostic progress itself grants no qualification, physical closure, capture access or cache authority.
+ 
+-Do not start an enclosing Job around the full issuer; the foreground CLI retains the existing required breakaway contract.
++No historical patch, capture, Source export or runtime copy is duplicated here. v2-v3-delta.patch gives reversible DATA changes for each changed pre-existing member. semantic-change-inventory.json records exact old/new pins, reused inputs and the unchanged boundaries. The old core and historic files remain at their immutable original locations.
+ 
+-## Postclosure receiving
++## Producer closure before input receiving
+ 
+-The generated receiver takes exact original outer/parent/main SHA256 operands and a fresh sibling JSON output. Its first barrier receives all original .NET/Popen/issuer/package/native/IO/path-pin and escaped-cleanup control records. Missing closure remains UNKNOWN. The same foreground seven observations are mandatory for physical closure; timeout or absent cleanup cannot be converted to CLOSED.
++The fixed producer is final-product-helper-inputs-v3. Binding requires the exact SHA-pinned root receipt with original PASS/CLOSED, 12 completed commands, 24 before/after maps, 24 captures, complete input equality and empty issue arrays. Its original parent, execution, retained .NET outer and approved plan must agree. The receipt's full_acceptance_executed, full_acceptance_pass and original_status_changed fields must remain false.
+ 
+-Only after the whole barrier succeeds does it read/hash captures, the original parent captures, all seven runtime files, both Products, every final Source/input pin and source-before/after maps. It independently recomputes full inventories, terminal events and mandatory roots for each mode. An original FAIL stays FAIL/CLOSED even when diagnostic DATA is received. No focused result fills a full ledger.
++The matching binder receives these controls before the remaining preparation metadata. It does not read Source, helper, Product or cache payload. The unchanged preparer receives producer physical closure and the root receipt before it hashes concrete helpers/Products. The final cache copier accepts the same future producer only after its original closure and exact Source/plan/epoch correspondence, then makes independent copies with unchanged inventory/unchanged-donor checks.
+ 
+-The receiver reads cache bootstrap metadata only. It sets no cache handoff grant and reads no cache payload. A later separate inventory and explicit root receiving are still required before any subsequent cache consumer. The producer's own PASS remains COMPILED_INPUTS_ONLY.
++Final commit, tree, tracked count, Source maps, Product SourceEpoch, producer/control pins and actual binary pins are **not bound** in this candidate. No prior PASS is transferred.
+ 
+-## Acceptance inventory
++## Exact acceptance observations
+ 
+-The original two command strings are unchanged:
++The unchanged driver retains these literal commands:
+ 
+     go build ./... && go vet ./... && go test -count=1 -timeout 5m ./...
+     go test -tags=test_state_path_env -count=1 -timeout 5m ./internal/api/ ./internal/cli/
+ 
+-The config repeats the exact mandatory names already enforced by the unchanged driver: 14 migration roots, 2 canonical native roots, 3 agreed API stderr roots and 3 additional CLI stderr roots in EACH mode. This is 22 observations per mode, 44 total; original requested19 = 14+2+API3. Every mandatory root must run once and PASS, without FAIL or SKIP. Every inventoried test retains the full ledger's original terminal-event checks.
++Each mode still requires 14 migration roots, two native canonical roots, the three agreed API stderr rotation roots and three additional CLI stderr roots: 22 observations per mode, 44 total. The complete names are unchanged in runtime-inputs.template.json. The original 19 and extra three remain distinguishable. The optional Restore test opt-in is unchanged and a real SKIP must be reported as SKIP.
+ 
+-Default covers ./...; tagged covers only API and CLI. Process tests execute in the default full command. Optional tagged restore remains its existing explicit opt-in and any actual SKIP must be reported as SKIP. Producer parser checks and focused trace42 PASS do not count toward this acceptance.
++Neither these metadata cardinalities nor focused/parser preparation results establish full acceptance. Original whole inventories, exact package/phase ledgers, single invocation/replay and each mandatory root outcome must be received by the unchanged full receiver criteria. Go 5m, namespace admission 5s, original owner/handle/IO predicates and the seven foreground escaped-cleanup observations are preserved.
+ 
+-## Limits
++## Binding and delivery
+ 
+-This candidate is not executable as supplied: Source/count, producer output pins and runtime hashes remain unresolved. The author performed only DATA text derivation, comparison and file readback, not native compilation, Python imports, runtime tests or cache access. Syntax validation of generated files remains part of root's later DATA composition.
++Use the separate runtime-final-data-binder-v2 candidate after root supplies and hashes the actual request. Its only non-path plumbing change reads the Source tuple from that SHA-pinned request and checks 40 hex / 40 hex / positive integer. Every subsequent producer/root/Source-map/helper/snapshot/epoch crosscheck is preserved.
+ 
+-The historical remaining expected-refusal argv is still UNRESOLVED. The separately discussed wrong-expected-SHA namespace control is RECONSTRUCTED_GENERIC_PRECHILD_ONLY and is not included or executed here. It cannot retroactively qualify the historical request.
++The binder has its existing two phases: inputs writes fresh bound config/cache helper/template DATA; delivery receives the exact reviewed prepared runtime and produces the original outer and full post-closure receiver. The existing prepare_final_runtime.py composes the seven runtime files as DATA between those phases. Generated manifests remain NOT_RUN until actual execution and receiving. No binder, preparer, receiver or native launcher has been run for this candidate.
+ 
+-Before publication, preserve host-specific operands through the existing transparent role-template mechanism. Any Go source afterimage must use a non-Go publication suffix. Old candidates, failed results and UNKNOWN custody remain unchanged.
++## Review and limits
++
++Author review checked exact operand transforms, unchanged config acceptance and environment, byte-identical reused runtime template pins, unchanged closure predicates, and complete reversibility of the DATA patch. No active or held full-run payload, Source, cache, image or native process was inspected. Actual fresh-path conditions and final producer/source tuple must be reviewed again at binding time.
++
++The full receiver remains a post-closure tool: original outer/parent/driver/native/IO proof must admit payload first; FAIL is preserved, UNKNOWN remains unreceived. Preparation cannot change those classifications. Root owns all execution and publication. Host paths are private review operands; a public capsule must use the existing transparent role-template format.

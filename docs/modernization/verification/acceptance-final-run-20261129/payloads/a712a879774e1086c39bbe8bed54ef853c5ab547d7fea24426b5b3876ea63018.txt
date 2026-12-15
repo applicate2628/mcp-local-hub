@@ -1,0 +1,20 @@
+{
+  "candidate_manifest_sha256": "5e05d4fd1a1169cd54d40690bde8959cf1e5ce36838163f398d6e61f108c1217",
+  "capture_payloads_read": false,
+  "capture_rows_exactly_bound": 102,
+  "closed_native_events": 8,
+  "commands": 51,
+  "expected_reconstructed_originals": 263,
+  "external_exact_public_originals": 16,
+  "first_closed_control_measurements": 24,
+  "gates": 46,
+  "held_payloads_read": false,
+  "input_rows": 262,
+  "inventory_sha256": "3566188d3ce81bd31af06236d2adad2cd4f730a18b8ed72056a66c7ccb61108a",
+  "materializer_imported_or_executed": false,
+  "native_execution": false,
+  "private_role_fingerprints_checked": 19,
+  "qualification_inherited": false,
+  "schema": "root-publication-recovery-closed-tail-inventory-review-v1",
+  "status": "REVIEWED_READY_FOR_DATA_MATERIALIZATION"
+}

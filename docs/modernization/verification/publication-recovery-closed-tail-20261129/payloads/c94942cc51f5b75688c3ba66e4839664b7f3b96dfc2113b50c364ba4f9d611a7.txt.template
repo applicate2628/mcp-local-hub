@@ -1,0 +1,53 @@
+{
+  "schema": "publication-original-root-data-audit-v1",
+  "status": "DIAGNOSTIC_FINDINGS",
+  "native_route_status": "PASS",
+  "publication_authority": false,
+  "physical_complete": true,
+  "scope": "cache-acceptance-stage-20261128-v56",
+  "config_sha256": "e76b4e440cb2374e711228c4d2e6914bf0274143c001cffaf250e296e6334d29",
+  "receipt_sha256": "ab6ef1210c65f63dc714034de5c95facb6ee0e232d430ebd75f03056bf0b4173",
+  "root_sha256": "ed523b7c10f4b36fd7a3ae6a30d725a01d1b9e17c663d4a7572ebd3f27e2af05",
+  "outer_sha256": "49fbf6dcf14f33d634204203016af27100de3ff394dbe69044a252c1e80146b9",
+  "commands_verified": 2,
+  "captures_verified": 4,
+  "results": [
+    {
+      "name": "head.stdout.txt",
+      "argv": [
+        "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+        "rev-parse",
+        "HEAD"
+      ],
+      "seconds": 0.038429099950008094,
+      "exit_code": 0,
+      "stdout_sha256": "a9b77581c29956b44f92750f506e9d4e340a0e9273de6145b4abdd05d30dd171",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_preview": "552211831d1b8126c227296f8680ece346cb292f\n",
+      "stderr_text": ""
+    },
+    {
+      "name": "canonical-tail-range-finding-diagnostic.stdout.txt",
+      "argv": [
+        "@@RECOVERY_FINAL_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe",
+        "-I",
+        "-S",
+        "-B",
+        "@@RECOVERY_FINAL_ORCHESTRARIUM_INSTALLATION_ROOT_JSON@@\\releases\\dad4875f\\app\\scripts\\universal-hooks\\scripts\\check-publication-safety.py",
+        "--range",
+        "origin",
+        "refs/heads/fix/p0-test-entry-preserve-20261121",
+        "--range-source",
+        "552211831d1b8126c227296f8680ece346cb292f"
+      ],
+      "seconds": 37.976518900017254,
+      "exit_code": 1,
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stderr_sha256": "ac5cc2b1aa1480539294d69d4934e368903f6dd0357d8d60020f5df83ca23260",
+      "stdout_preview": "",
+      "stderr_text": "PS-FINDING-CONTENT kind=history-blob line=56722 class=simple-10\r\nPS-FINDING-CONTENT kind=history-blob line=56727 class=simple-10\r\npublication-safety scan found potential tracked-content leak markers\r\n"
+    }
+  ],
+  "tests_executed": false,
+  "reviewed_utc": "2026-11-28T23:50:34.2316714Z"
+}

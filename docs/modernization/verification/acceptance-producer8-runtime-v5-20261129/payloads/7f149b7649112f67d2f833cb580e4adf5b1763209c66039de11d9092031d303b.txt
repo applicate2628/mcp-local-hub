@@ -1,0 +1,342 @@
+{
+  "schema": "r12-contract-fixture-followup-candidate-v1",
+  "status": "PROPOSED_ONLY_NOT_APPLIED_NOT_TESTED",
+  "source": {
+    "repository": "applicate2628/mcp-local-hub",
+    "commit": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+    "tree": "150e7f079b0133d9436f8bc03f4256b3be1ef195",
+    "public_tree_truncated": false,
+    "acquisition": "fixed-commit public source only; no local Source reads",
+    "raw_prefix": "https://raw.githubusercontent.com/applicate2628/mcp-local-hub/ac5fc23b75963c1b5a28294cbda5bdb90db8d893/"
+  },
+  "scope": {
+    "changed_test_files": 3,
+    "production_files_changed": 0,
+    "inventory_files_changed": 0,
+    "native_execution": false,
+    "applied": false,
+    "tested": false,
+    "full_acceptance": false
+  },
+  "root_reported_scoped_receiving": {
+    "role_relative_path": "closed-r12-four-package-receiving-candidate-v1/four-package-r12-root-receiving-v1.json",
+    "bytes": 4567748,
+    "sha256": "32a55e6642d05b79bcc29c2789bbdf4994254c8bde1f49254612a87bc614d337",
+    "data_status": "PASS",
+    "original_status": "FOUR_ORIGINALS_FAIL/CLOSED",
+    "controls": 36,
+    "commands": 16,
+    "captures": 40,
+    "attribution": "root-provided accepted result and failure summaries; author did not read raw captures"
+  },
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 7039,
+      "sha256": "7af11c4e79045773ce8d1f6d64151da8b80d5c1cabae7bfe494bc1013133555d"
+    },
+    {
+      "path": "delta.patch",
+      "bytes": 7357,
+      "sha256": "f3c12e8e844601dd4a493cf6f6623530e00eaba97240632468f3028ac551a44d"
+    },
+    {
+      "path": "internal/api/state_dacl_repair_windows_test.go",
+      "bytes": 11726,
+      "sha256": "c3dd3d6d9a122fa89084b7b670b6f1c7cb98a961a1ac4e00a3775cab0d473a8c"
+    },
+    {
+      "path": "internal/api/supervisor_intent_build_test.go",
+      "bytes": 26639,
+      "sha256": "1937f39fc9a65c581afe427e084fc5f83828bcc7a42da71e9bc695bdc6db0377"
+    },
+    {
+      "path": "internal/gui/supervisor_restart_spawn_windows_test.go",
+      "bytes": 2649,
+      "sha256": "950a9c3814b3cb58377e69e7a793b34e2092601780bde774534c19abba0db083"
+    }
+  ],
+  "source_changes": [
+    {
+      "path": "internal/api/state_dacl_repair_windows_test.go",
+      "preimage": {
+        "path": "internal/api/state_dacl_repair_windows_test.go",
+        "bytes": 10683,
+        "sha256": "df85835eb45b90213824912cc3aa317612a80ec8fe3d8d7b13dad368e81dad0a",
+        "git_blob_sha": "503f14b9eca30193e061a2ec624bd9d263776664",
+        "url": "https://raw.githubusercontent.com/applicate2628/mcp-local-hub/ac5fc23b75963c1b5a28294cbda5bdb90db8d893/internal/api/state_dacl_repair_windows_test.go"
+      },
+      "postimage": {
+        "path": "internal/api/state_dacl_repair_windows_test.go",
+        "bytes": 11726,
+        "sha256": "c3dd3d6d9a122fa89084b7b670b6f1c7cb98a961a1ac4e00a3775cab0d473a8c",
+        "git_blob_sha": "8f1e9fba6aab0455c2c3070f6d20e3c5ef890a3c"
+      },
+      "public_mode": "100644",
+      "reconstruction": "exact forward and inverse application of delta.patch",
+      "hunks": 4,
+      "additions": 23,
+      "deletions": 0
+    },
+    {
+      "path": "internal/api/supervisor_intent_build_test.go",
+      "preimage": {
+        "path": "internal/api/supervisor_intent_build_test.go",
+        "bytes": 25747,
+        "sha256": "c8357c53ef511887493676927d1dedb74727ee4595f8d6103d8733e3e659e2a9",
+        "git_blob_sha": "d0bd26179ea3cf7c4e5f8fec3b14ecc873d5c206",
+        "url": "https://raw.githubusercontent.com/applicate2628/mcp-local-hub/ac5fc23b75963c1b5a28294cbda5bdb90db8d893/internal/api/supervisor_intent_build_test.go"
+      },
+      "postimage": {
+        "path": "internal/api/supervisor_intent_build_test.go",
+        "bytes": 26639,
+        "sha256": "1937f39fc9a65c581afe427e084fc5f83828bcc7a42da71e9bc695bdc6db0377",
+        "git_blob_sha": "e3aaef4469a7e871fc846f54f85aead9fcc3fc22"
+      },
+      "public_mode": "100644",
+      "reconstruction": "exact forward and inverse application of delta.patch",
+      "hunks": 2,
+      "additions": 22,
+      "deletions": 4
+    },
+    {
+      "path": "internal/gui/supervisor_restart_spawn_windows_test.go",
+      "preimage": {
+        "path": "internal/gui/supervisor_restart_spawn_windows_test.go",
+        "bytes": 2619,
+        "sha256": "67fd77355f097c736d535b7218f4b055c0585183098d14ce4fc6b8edf386e1f4",
+        "git_blob_sha": "e3c007ba06618d6860845eeb43b7bb0fded4f666",
+        "url": "https://raw.githubusercontent.com/applicate2628/mcp-local-hub/ac5fc23b75963c1b5a28294cbda5bdb90db8d893/internal/gui/supervisor_restart_spawn_windows_test.go"
+      },
+      "postimage": {
+        "path": "internal/gui/supervisor_restart_spawn_windows_test.go",
+        "bytes": 2649,
+        "sha256": "950a9c3814b3cb58377e69e7a793b34e2092601780bde774534c19abba0db083",
+        "git_blob_sha": "f080fbce89f794a2a9c66f8717f070bf9f9ca45a"
+      },
+      "public_mode": "100644",
+      "reconstruction": "exact forward and inverse application of delta.patch",
+      "hunks": 1,
+      "additions": 13,
+      "deletions": 11
+    }
+  ],
+  "derivation": {
+    "files": 3,
+    "hunks": 7,
+    "additions": 58,
+    "deletions": 15,
+    "exact_forward_replay": true,
+    "exact_reverse_replay": true,
+    "scoped_rules": 11,
+    "scoped_occurrences": 11,
+    "rules": [
+      {
+        "path": "internal/api/state_dacl_repair_windows_test.go",
+        "scope": "TestRepairStateFileDACL_WindowsRepairsBroadCurrentUserFileAndHardenedReadPasses",
+        "label": "explicit process-user owner for this temporary fixture",
+        "before": "\tapplyFileDACLWithAuthUsersWriteACE(t, target)\n",
+        "after": "\tapplyFileDACLWithAuthUsersWriteACE(t, target)\n\tsetStateDACLRepairFixtureOwnerToProcessUser(t, target)\n",
+        "expected_occurrences": 1
+      },
+      {
+        "path": "internal/api/state_dacl_repair_windows_test.go",
+        "scope": "TestRepairStateFileDACL_WindowsReportsAllRemovedSIDs",
+        "label": "explicit process-user owner for this temporary fixture",
+        "before": "\tapplyFileDACLWithAuthUsersAndEveryoneWriteACEs(t, target)\n",
+        "after": "\tapplyFileDACLWithAuthUsersAndEveryoneWriteACEs(t, target)\n\tsetStateDACLRepairFixtureOwnerToProcessUser(t, target)\n",
+        "expected_occurrences": 1
+      },
+      {
+        "path": "internal/api/state_dacl_repair_windows_test.go",
+        "scope": "TestRepairStateFileDACL_WindowsForeignOwnerPredicateAndIntegration",
+        "label": "explicit process-user owner for this temporary fixture",
+        "before": "\tapplyAllowlistOnlyDACL(t, target)\n",
+        "after": "\tapplyAllowlistOnlyDACL(t, target)\n\tsetStateDACLRepairFixtureOwnerToProcessUser(t, target)\n",
+        "expected_occurrences": 1
+      },
+      {
+        "path": "internal/api/state_dacl_repair_windows_test.go",
+        "scope": "$file",
+        "label": "test-only owner setup with readback and closed original handle",
+        "before": "func assertWindowsFileDACLAllowlist(t *testing.T, target string) {",
+        "after": "// DACL setup does not select the owner SID. Establish the positive ownership\n// precondition explicitly for these temporary files, including elevated hosts.\nfunc setStateDACLRepairFixtureOwnerToProcessUser(t *testing.T, target string) {\n\tt.Helper()\n\tcurrentSID, err := currentUserSID()\n\tif err != nil {\n\t\tt.Fatalf(\"currentUserSID: %v\", err)\n\t}\n\th := openWindowsFileForDACLTest(t, target, windows.READ_CONTROL|windows.WRITE_OWNER)\n\tsetErr := windows.SetSecurityInfo(h, windows.SE_FILE_OBJECT, windows.OWNER_SECURITY_INFORMATION, currentSID, nil, nil, nil)\n\towned, verifyErr := stateFileOwnerIsCurrentUser(h)\n\tcloseErr := windows.CloseHandle(h)\n\tif err := errors.Join(setErr, verifyErr, closeErr); err != nil {\n\t\tt.Fatalf(\"set, verify and close current-user fixture owner: %v\", err)\n\t}\n\tif !owned {\n\t\tt.Fatal(\"fixture owner is not the current process user after setup\")\n\t}\n}\n\nfunc assertWindowsFileDACLAllowlist(t *testing.T, target string) {",
+        "expected_occurrences": 1
+      },
+      {
+        "path": "internal/gui/supervisor_restart_spawn_windows_test.go",
+        "scope": "$file",
+        "label": "document deterministic non-access-denied unit fixture",
+        "before": "// TestStartDetachedSupervisorTolerant_NonAccessDeniedError_NotRetried asserts\n// that a spawn failure that is NOT ERROR_ACCESS_DENIED (a nonexistent binary\n// fails the CreateProcess path lookup) propagates immediately — neither the\n// breakaway-cleared retry nor the minimal-flag retry must mask it.\n",
+        "after": "// TestStartDetachedSupervisorTolerant_NonAccessDeniedError_NotRetried injects\n// ERROR_FILE_NOT_FOUND through the existing Start seam and requires one attempt.\n// The unit fixture is independent of the containing Job's breakaway admission;\n// no process is started, and non-access-denied errors still prohibit retries.\n",
+        "expected_occurrences": 1
+      },
+      {
+        "path": "internal/gui/supervisor_restart_spawn_windows_test.go",
+        "scope": "TestStartDetachedSupervisorTolerant_NonAccessDeniedError_NotRetried",
+        "label": "inject exact non-access-denied error and verify Build/Start cardinality",
+        "before": "\t_, err := startDetachedSupervisorTolerant(build, processowner.BreakawayOptional)\n\tif err == nil {\n\t\tt.Fatal(\"expected a spawn error for a nonexistent binary\")\n\t}\n\t// build() should fire exactly once: the initial attempt. A non-\n\t// ACCESS_DENIED error must short-circuit BEFORE any retry rebuild.\n\tif calls != 1 {\n\t\tt.Fatalf(\"non-ACCESS_DENIED error must not trigger a retry rebuild; build() called %d times (want 1)\", calls)\n\t}\n",
+        "after": "\tstarts := 0\n\t_, err := startDetachedSupervisorTolerantWithStart(build, processowner.BreakawayOptional, func(*exec.Cmd) error {\n\t\tstarts++\n\t\treturn windows.ERROR_FILE_NOT_FOUND\n\t})\n\tif !errors.Is(err, windows.ERROR_FILE_NOT_FOUND) {\n\t\tt.Fatalf(\"spawn error = %v, want ERROR_FILE_NOT_FOUND\", err)\n\t}\n\tif calls != 1 || starts != 1 {\n\t\tt.Fatalf(\"non-ACCESS_DENIED error: build calls=%d start calls=%d, want exactly one attempt\", calls, starts)\n\t}\n",
+        "expected_occurrences": 1
+      },
+      {
+        "path": "internal/api/supervisor_intent_build_test.go",
+        "scope": "imports",
+        "label": "prepared metadata serialization imports",
+        "before": "\t\"io\"\n",
+        "after": "\t\"encoding/json\"\n\t\"io\"\n\t\"path/filepath\"\n",
+        "expected_occurrences": 1
+      },
+      {
+        "path": "internal/api/supervisor_intent_build_test.go",
+        "scope": "TestSerenaOrPlanDaemonsCarriesManifestHash",
+        "label": "reuse isolated existing projection fixture setup",
+        "before": "func TestSerenaOrPlanDaemonsCarriesManifestHash(t *testing.T) {\n",
+        "after": "func TestSerenaOrPlanDaemonsCarriesManifestHash(t *testing.T) {\n\troot := daemonIntentTestHelper(t)\n\tpreparePreflightBinaryChecks(t)\n",
+        "expected_occurrences": 1
+      },
+      {
+        "path": "internal/api/supervisor_intent_build_test.go",
+        "scope": "TestSerenaOrPlanDaemonsCarriesManifestHash",
+        "label": "pinned four-part Serena source prefix",
+        "before": "\t\tCommand: \"uvx\", BaseArgs: []string{\"serena\"},\n",
+        "after": "\t\tCommand: \"uvx\", BaseArgs: []string{\"--from\", \"git+https://example.invalid/serena@\" + strings.Repeat(\"a\", 40), \"serena\", \"start-mcp-server\"},\n",
+        "expected_occurrences": 1
+      },
+      {
+        "path": "internal/api/supervisor_intent_build_test.go",
+        "scope": "TestSerenaOrPlanDaemonsCarriesManifestHash",
+        "label": "pure prepared record and exact binding before dynamic projection",
+        "before": "\trows, err := serenaOrPlanDaemons(dynamic, nil, hash, []WorkspaceEntry{{WorkspaceKey: \"abc\", WorkspacePath: workspace, Language: SerenaLanguageSentinel, Port: 9482}}, \"\", io.Discard)\n",
+        "after": "\t// Pure descriptor metadata, matching the existing prepared projection fixture.\n\t// No publication owner is issued and no install or process is invoked.\n\trecord := syntheticPreparedRecord(preparedRequest())\n\trecord.RequestIdentitySHA256 = strings.Repeat(\"a\", 64)\n\trecord.EntrypointIdentity.Path = filepath.Join(root, \"metadata-only-serena.exe\")\n\traw, err := json.Marshal(record)\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n\tbinding, err := record.Binding(raw)\n\tif err != nil {\n\t\tt.Fatal(err)\n\t}\n\tdynamicPlan := &Plan{serenaPreparedRecord: &record, serenaPreparedBinding: &binding}\n\trows, err := serenaOrPlanDaemons(dynamic, dynamicPlan, hash, []WorkspaceEntry{{WorkspaceKey: \"abc\", WorkspacePath: workspace, Language: SerenaLanguageSentinel, Port: 9482}}, \"\", io.Discard)\n",
+        "expected_occurrences": 1
+      },
+      {
+        "path": "internal/api/supervisor_intent_build_test.go",
+        "scope": "TestSerenaOrPlanDaemonsCarriesManifestHash",
+        "label": "preserve and make specific the missing-hash refusal oracle",
+        "before": "\tif _, err := serenaOrPlanDaemons(dynamic, nil, \"\", []WorkspaceEntry{{WorkspaceKey: \"abc\", WorkspacePath: workspace, Language: SerenaLanguageSentinel, Port: 9482}}, \"\", io.Discard); err == nil {\n\t\tt.Fatal(\"dynamic row with empty hash succeeded\")\n\t}\n",
+        "after": "\tif _, err := serenaOrPlanDaemons(dynamic, dynamicPlan, \"\", []WorkspaceEntry{{WorkspaceKey: \"abc\", WorkspacePath: workspace, Language: SerenaLanguageSentinel, Port: 9482}}, \"\", io.Discard); err == nil || !strings.Contains(err.Error(), \"exact manifest hash is required\") {\n\t\tt.Fatalf(\"dynamic row with empty hash err=%v, want exact manifest hash refusal\", err)\n\t}\n",
+        "expected_occurrences": 1
+      }
+    ]
+  },
+  "reviewed_contracts": [
+    {
+      "path": "internal/api/dacl_shared_windows_test.go",
+      "bytes": 5296,
+      "sha256": "592ff47b106989b425579d975d932097d8ecaf03e135d4c8110c547c815ad86b",
+      "git_blob_sha": "81795f88c2a141fe8d9011476f905b3aa7bd05ee"
+    },
+    {
+      "path": "internal/api/state_dacl_repair_windows.go",
+      "bytes": 6935,
+      "sha256": "8f4403a2d338c66555314dbdabd54172276b603eb30e349731a2f3c116bbc4ec",
+      "git_blob_sha": "a417ba6fb40a836bc9b2e15fd48023fce988af76"
+    },
+    {
+      "path": "internal/gui/supervisor_restart_spawn_windows.go",
+      "bytes": 1602,
+      "sha256": "d2dbaccae2a6d297896d6fba5ed7ff6f3def491858a33f35d1bbb303f0cdf6dd",
+      "git_blob_sha": "26b4590648b7f584b384c075c099f377df00c5a3"
+    },
+    {
+      "path": "internal/process/breakaway_start_windows.go",
+      "bytes": 2995,
+      "sha256": "0e689857b71272bd10b046144d41fabb1ef92910e4c1879c8649e03b7c1d631f",
+      "git_blob_sha": "fea1265ec3e5b825d4705945f9937706f02cc82b"
+    },
+    {
+      "path": "internal/api/serena_parsed_scope_test.go",
+      "bytes": 5349,
+      "sha256": "9c5bfc1bdee23735ff5b1d65fe55fd9262d1d59bdfc87d4fe7ce5338a4511c29",
+      "git_blob_sha": "cb494dda4524ab6044e66489579209c6df870988"
+    },
+    {
+      "path": "internal/api/serena_prepared_runtime_test.go",
+      "bytes": 10040,
+      "sha256": "0b0b7c508bdbb5850790ec44b263159f5018660fe98c7629bcb6f77067acacbb",
+      "git_blob_sha": "f4892f1a0289c5020e8c7c590f4a90f7ea850c95"
+    },
+    {
+      "path": "internal/api/install_test.go",
+      "bytes": 68763,
+      "sha256": "f260252246c68ecdb4968a6193b134e7598ffc40fd685e0a42d1fd3f1e9a8ff8",
+      "git_blob_sha": "dc5fd7c6536b413d667c1a98d1213abc8e6e2cc1"
+    },
+    {
+      "path": "internal/api/daemon_intent_test.go",
+      "bytes": 42382,
+      "sha256": "edeee5b1b4379b4847c9e86fba39531d2ef560391e69ce2eed259a117526b1e2",
+      "git_blob_sha": "ae25a6d52b5427d242606438f6c745a269d34b7e"
+    },
+    {
+      "path": "internal/api/install_parsed_manifest.go",
+      "bytes": 143411,
+      "sha256": "1cca59a45b0d4eb7ddb37c5e9e98598790e29fc2e927e0d6aa3317bb0a5e605a",
+      "git_blob_sha": "e4ec3ca2f8d048b4504aab26d4e9664a8480f11a"
+    },
+    {
+      "path": "internal/api/secrets_init_recovery.go",
+      "bytes": 22027,
+      "sha256": "e585d5fc9c3b6a82f66b557b7fa50937fddfa2b94d7d473870d2cd1ae8971544",
+      "git_blob_sha": "39caf9cc5d2a0162ac6b0ca5df73e0af3bb6e56d"
+    },
+    {
+      "path": "internal/api/lock_release_ledger.go",
+      "bytes": 6025,
+      "sha256": "6989d9e1bfed3c4d4071ed9bb31498749fe1c7f3dd5ae5fd6b501d2dc2cc702d",
+      "git_blob_sha": "95fb1916da57bffab8c1e87c1801c972c028f91e"
+    },
+    {
+      "path": "internal/api/hub_mcp_log.go",
+      "bytes": 12621,
+      "sha256": "cf52ccb1e47990af267487ecd19e04b7d43d2ab4696ba1e51ede71985584b921",
+      "git_blob_sha": "78dde2115e323881de2db0f5ea7dfc54870607f9"
+    },
+    {
+      "path": "internal/api/hub_mcp_log_observation.go",
+      "bytes": 16476,
+      "sha256": "406e13b7201445441adc36062ef61e6879734e75d5ed1d30a641599411152dd6",
+      "git_blob_sha": "873c7dca2c99f5a82ed6062bbe44efdd5d9c27a1"
+    },
+    {
+      "path": "internal/api/state_file_observed_lease.go",
+      "bytes": 7234,
+      "sha256": "621c96eefdce60db50d5345aeb01227410585364d3eb1b88654f16b201a8335a",
+      "git_blob_sha": "15e11ac8bd4ab19e1d0374020c081f6f34b10882"
+    },
+    {
+      "path": "third_party/gofrs-flock/flock_windows.go",
+      "bytes": 5538,
+      "sha256": "987e3455bd56d1fe1aa3b450c4cd0c6f0ab871159116c8f5e58866f76faad945",
+      "git_blob_sha": "e2707267378cac5e601a299864b3c2054d7b8563"
+    },
+    {
+      "path": "third_party/gofrs-flock/flock_observed.go",
+      "bytes": 8178,
+      "sha256": "d6008e2449d062c43e642d643bf64a277b32318b16400cfd781c20f55910d833",
+      "git_blob_sha": "5c2759ef99ad8238b252f19ff1d2ce0a2986a5a7"
+    },
+    {
+      "path": "go.mod",
+      "bytes": 1045,
+      "sha256": "805a7dd76431a24ebd6ce346682e7bc321e4dae0e37488448811bfa624122edd",
+      "git_blob_sha": "b9b488ddf9ed0f2ac78e8bdcab90f77a57f2b7d3"
+    }
+  ],
+  "validation": {
+    "public_preimage_size_and_git_blob_match": true,
+    "scoped_forward_and_inverse_byte_equality": true,
+    "unified_forward_and_inverse_byte_equality": true,
+    "go_or_native_tests_run": false,
+    "gofmt_run": false,
+    "independent_root_review_required": true
+  },
+  "excluded": {
+    "inventory_and_production": "separate root-owned changes; no automatic acceptance of owner census",
+    "held_scopes": "no local Source, cache, images or raw captures read",
+    "historical_fail_unknown": "unchanged"
+  },
+  "encoding": "UTF-8 without BOM; LF with final newline"
+}

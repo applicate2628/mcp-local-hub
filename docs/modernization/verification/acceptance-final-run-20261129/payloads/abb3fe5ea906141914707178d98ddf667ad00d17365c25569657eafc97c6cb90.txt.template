@@ -1,0 +1,172 @@
+{
+  "schema": "final-run-checkpoint-static-DATA-admission-v2",
+  "status": "FROZEN_CATALOGUE_STATIC_REVIEW_COMPLETE_NOT_MATERIALIZED",
+  "scope": "PRODUCER5_HISTORICAL_CLOSED_R10_CONTROL_FAILURE_STAGE59_SOURCE11_PRODUCER6_FAIL_CLOSED_CHECKPOINT",
+  "previous_inventory": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-run-materializer-draft-v1\\input-inventory.draft.json",
+    "bytes": 208710,
+    "sha256": "62f2a189f9dde63907d3efcdb8891dd5e6d49cc690e18c987ce38c83cdc60714"
+  },
+  "previous156_rows_exact": true,
+  "previous26_gates_exact": true,
+  "counts": {
+    "input_rows": 273,
+    "prospective_originals_including_inventory": 274,
+    "external_exact_references": 34,
+    "not_captured_dependencies": 1,
+    "producer5_command_captures": 24,
+    "producer5_parent_captures": 2,
+    "r10_raw_captures": 0,
+    "r10_control_snapshot_files": 9,
+    "gates": 49,
+    "packaging_roles": 24,
+    "final_materialized_file_count": null,
+    "stage59_command_capture_identities": 14,
+    "stage59_command_capture_bodies_in_files": 13,
+    "stage59_command_capture_public_body_refs": 1,
+    "stage59_parent_first_measurements": 2,
+    "stage59_launch_first_measurement": 1,
+    "Source11_new_map_originals": 2,
+    "Source11_reused_large_metadata_refs": 2,
+    "producer6_result_captures": 6,
+    "producer6_result_payloads": 0,
+    "prospective_materialized_file_count": null,
+    "producer6_command_captures": 4,
+    "producer6_parent_captures": 2
+  },
+  "source_identity": {
+    "commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+    "tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+    "tracked_files": 4891,
+    "bytes": 225267759
+  },
+  "producer6": {
+    "commands": [
+      {
+        "name": "copy-closed-baseline-caches",
+        "exit": 0,
+        "seconds": 219.00708659994416,
+        "timed_out": false,
+        "quiescence": "complete",
+        "closure": "CLOSED",
+        "native": {
+          "direct_exit_code": 0,
+          "direct_reaped": true,
+          "active_zero": true,
+          "job_terminated": false,
+          "handles_closed": true,
+          "issues": []
+        },
+        "captures_exact": true
+      },
+      {
+        "name": "stage-exact-source-and-helpers",
+        "exit": 1,
+        "seconds": 120.02359050000086,
+        "timed_out": true,
+        "quiescence": "complete",
+        "closure": "CLOSED",
+        "native": {
+          "direct_exit_code": 1,
+          "direct_reaped": true,
+          "active_zero": true,
+          "job_terminated": true,
+          "handles_closed": true,
+          "issues": []
+        },
+        "captures_exact": true
+      }
+    ],
+    "ending": {
+      "command_quiescence": {
+        "complete": true,
+        "commands": [
+          {
+            "name": "copy-closed-baseline-caches",
+            "state": "complete",
+            "reason": "",
+            "direct_exit_known": true
+          },
+          {
+            "name": "stage-exact-source-and-helpers",
+            "state": "complete",
+            "reason": "",
+            "direct_exit_known": true
+          }
+        ]
+      },
+      "error": "RuntimeError: stage-exact-source-and-helpers exited 1; see @@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v6\\commands\\stage-exact-source-and-helpers.stderr.txt",
+      "commands_quiescent": true,
+      "no_command_started": false,
+      "input_files_unchanged": true
+    },
+    "root_capture_rows": 4,
+    "scope": "CONTROL_METADATA_ONLY; no capture body/cache/Source/image read"
+  },
+  "producer6_root_sha256": "24ba7491186e948d8dc61dfec7d824f3dea3a70fb7dc2b28585c880868089839",
+  "producer6_cache_handoff_eligible": false,
+  "producer6_precise_internal_staging_operation": "UNKNOWN",
+  "r10": {
+    "scope": "FROZEN_CONTROL_SNAPSHOT_ONLY",
+    "status": "FAIL/UNKNOWN",
+    "raw_captures": 0,
+    "capture_access_issued": false,
+    "source_or_cache_access_issued": false,
+    "physical_complete_claimed": false
+  },
+  "fixed_control_collector": {
+    "original_tool_id": 490844,
+    "original_status": "FINISHED",
+    "separate_exit_code": null,
+    "targets": 11,
+    "submitted_source": {
+      "bytes": 3540,
+      "sha256": "f31f8bed8f61055f21f9af5bdc9a312d9de2ce4717c3e29eb0f51eab6cdc1b6f"
+    },
+    "structured_result": {
+      "bytes": 3755,
+      "sha256": "5f4a50b766ad91883332307d76db569c53fc983b2b184fcb0e4cfd6aa934c27b"
+    },
+    "raw_tool_stdout_copy_claimed": false
+  },
+  "own_members_before_inventory": {
+    "collect_checkpoint_control_pins.ps1": {
+      "bytes": 3540,
+      "sha256": "f31f8bed8f61055f21f9af5bdc9a312d9de2ce4717c3e29eb0f51eab6cdc1b6f"
+    },
+    "collected-checkpoint-control-pins.json": {
+      "bytes": 3755,
+      "sha256": "5f4a50b766ad91883332307d76db569c53fc983b2b184fcb0e4cfd6aa934c27b"
+    },
+    "materialization-config.json": {
+      "bytes": 3137,
+      "sha256": "ae149d8716d7db2f6564b6c9b63aab972d774be12241eabc4e826b477848841d"
+    },
+    "README.md": {
+      "bytes": 11737,
+      "sha256": "dae3e7c780088f5333661f117c8b8e743fd8fb5fbc72c8f6354ede46250af6f7"
+    },
+    "owned-report-draft.md": {
+      "bytes": 5698,
+      "sha256": "baf4b333174086d2eee4d84e200fb012d7fbea80d12573faeacfdf8b8f57d424"
+    }
+  },
+  "independent_peer_review": "PENDING_AT_AUTHOR_SNAPSHOT",
+  "materializer": {
+    "sha256": "882ff10082583b99c46d276ccec56f329509d288bbd6cefcd48e3db8641578d3",
+    "source_read_as_DATA": true,
+    "executed": false,
+    "changed": false
+  },
+  "renderer_executed": false,
+  "native_or_tests_executed": false,
+  "raw_r10_held_Source_cache_image_payloads_read": false,
+  "history_statuses_changed": false,
+  "future_retry": {
+    "producer7_runtime7_excluded": true,
+    "staging_seconds": 300,
+    "parent_seconds": 4300,
+    "result": "PENDING"
+  },
+  "candidate_manifest_will_bind_exact_inventory": true
+}

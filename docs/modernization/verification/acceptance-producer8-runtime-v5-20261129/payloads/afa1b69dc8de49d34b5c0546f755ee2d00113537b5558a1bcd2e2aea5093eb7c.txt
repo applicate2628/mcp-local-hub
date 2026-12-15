@@ -1,0 +1,217 @@
+{
+  "schema": "secrets-recovery-lock-ownership-independent-static-review-v1",
+  "status": "STATIC_REVIEW_NO_CONFIRMED_CANDIDATE_DEFECT",
+  "reviewer": "evidence_resume",
+  "reviewed_utc": "2026-11-29 11:58:46 UTC",
+  "candidate": {
+    "relative_directory": "secrets-recovery-lock-ownership-candidate-v1",
+    "manifest_bytes": 2071,
+    "manifest_sha256": "90f3ba010d382fa24516eb4af388fd5741e0cb67d43c9eafc469593a3d570f02",
+    "member_count": 10,
+    "total_bytes": 194933,
+    "status": "PROPOSED_ONLY",
+    "applied": false,
+    "tested": false
+  },
+  "public_base": {
+    "repository": "applicate2628/mcp-local-hub",
+    "commit": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+    "tree": "150e7f079b0133d9436f8bc03f4256b3be1ef195"
+  },
+  "method": "Complete candidate text reads plus actual file sizes and exact directory set; reconstructed UTF-8 bytes match all declared SHA-256. Fixed-commit GitHub GETs independently match all three preimages and eight supporting public sources. Literal and unified-patch replay performed only as in-memory text transformations; no Go/AST/import/native execution.",
+  "exact_checks": {
+    "all_ten_member_pins_and_set": true,
+    "public_preimages_exact": 3,
+    "literal_rules": 10,
+    "literal_occurrences": 10,
+    "literal_forward_inverse_exact": true,
+    "patch_hunks": 9,
+    "patch_added_lines": 215,
+    "patch_removed_lines": 11,
+    "patch_forward_inverse_exact": true,
+    "preserved_functions": 12,
+    "prior_recovery_test_bodies_unchanged": true,
+    "ownership_fixture_matrix": {
+      "cases": 14,
+      "bytes": 4987,
+      "sha256": "d48704bcb6cb93b51fb12d8421b2cbbc4df8dd7a41bc8d871fb337c8a8a92b6b",
+      "span": "complete function followed by two LF bytes",
+      "unchanged": true
+    },
+    "source_byte_delta": 8176
+  },
+  "source_pairs": [
+    {
+      "path": "internal/api/secrets_init_recovery.go",
+      "preimage": {
+        "bytes": 22027,
+        "sha256": "e585d5fc9c3b6a82f66b557b7fa50937fddfa2b94d7d473870d2cd1ae8971544",
+        "git_blob": "39caf9cc5d2a0162ac6b0ca5df73e0af3bb6e56d"
+      },
+      "postimage": {
+        "bytes": 22060,
+        "sha256": "29990a13b5d5394711cfc92b8eae993eea92a551c762198684f6b6d8a5556691",
+        "git_blob": "76e2e309190df0970aaba58737e6a9514e581ae1"
+      }
+    },
+    {
+      "path": "internal/api/supervisor_intent_lock_ownership_test.go",
+      "preimage": {
+        "bytes": 18116,
+        "sha256": "cdf470ba04b5ac59b32aca4792de906d92c8d23e1c7286cb46ee7249f1003975",
+        "git_blob": "c924bbbf57c8350c7ee6fde4b92c24f2bcc518ba"
+      },
+      "postimage": {
+        "bytes": 18289,
+        "sha256": "0f100bffe5b6b6174eee06132bfd7246874ab6b9ab32476d237fc605cd02872c",
+        "git_blob": "b223bdf6e6125dd870fbf1012a9e4ee261e6e025"
+      }
+    },
+    {
+      "path": "internal/api/secrets_init_recovery_test.go",
+      "preimage": {
+        "bytes": 27581,
+        "sha256": "350eb3cfb95248e58ac89ba737a03caf93fac5d29067ce9df79e45c305f64965",
+        "git_blob": "90b596965456187271d6092596fa3dd037397bae"
+      },
+      "postimage": {
+        "bytes": 35551,
+        "sha256": "3df1c8d5abf2d36ea74e0fe0ac93df7e2c51ef9545c8fd58efe5fa51d8972d1c",
+        "git_blob": "a90d1c5ccc0356de4d65edfa6d236cbcdcf6ee7e"
+      }
+    }
+  ],
+  "supporting_public_sources": [
+    {
+      "path": "internal/api/lock_release_ledger.go",
+      "bytes": 6025,
+      "sha256": "6989d9e1bfed3c4d4071ed9bb31498749fe1c7f3dd5ae5fd6b501d2dc2cc702d",
+      "git_blob": "95fb1916da57bffab8c1e87c1801c972c028f91e"
+    },
+    {
+      "path": "internal/api/lock_release_ledger_test.go",
+      "bytes": 5192,
+      "sha256": "686231b6961d5d3695e42f723b2006bc9903efde720d7362b35969bff9a90ac8",
+      "git_blob": "93d53c1bf105c02cf0ba82617406f6ad288ef863"
+    },
+    {
+      "path": "internal/api/secrets.go",
+      "bytes": 36627,
+      "sha256": "d3fb7996265cbebba8042857534651c8d21065ed3107b14f13c0ca477ff542a7",
+      "git_blob": "4350c30f166022f097fa44348fd8a12f8f7f5900"
+    },
+    {
+      "path": "internal/api/hub_mcp_log.go",
+      "bytes": 12621,
+      "sha256": "cf52ccb1e47990af267487ecd19e04b7d43d2ab4696ba1e51ede71985584b921",
+      "git_blob": "78dde2115e323881de2db0f5ea7dfc54870607f9"
+    },
+    {
+      "path": "internal/api/hub_mcp_log_observation.go",
+      "bytes": 16476,
+      "sha256": "406e13b7201445441adc36062ef61e6879734e75d5ed1d30a641599411152dd6",
+      "git_blob": "873c7dca2c99f5a82ed6062bbe44efdd5d9c27a1"
+    },
+    {
+      "path": "internal/api/state_file_observed_lease.go",
+      "bytes": 7234,
+      "sha256": "621c96eefdce60db50d5345aeb01227410585364d3eb1b88654f16b201a8335a",
+      "git_blob": "15e11ac8bd4ab19e1d0374020c081f6f34b10882"
+    },
+    {
+      "path": "third_party/gofrs-flock/flock_observed.go",
+      "bytes": 8178,
+      "sha256": "d6008e2449d062c43e642d643bf64a277b32318b16400cfd781c20f55910d833",
+      "git_blob": "5c2759ef99ad8238b252f19ff1d2ce0a2986a5a7"
+    },
+    {
+      "path": "internal/secrets/vault_lock.go",
+      "bytes": 2960,
+      "sha256": "1a2ebe3ef57a17f1ed668ef9bff18b704170bc98a2a6526ab8ccbe922cc24541",
+      "git_blob": "438d54ba28ceb17c0b958aa57e41ed7cb95e4c2b"
+    }
+  ],
+  "confirmed_candidate_findings": [],
+  "checked_contracts": [
+    {
+      "id": "recovery-release-result",
+      "locations": [
+        "postimage internal/api/secrets_init_recovery.go:525-535",
+        "public internal/api/lock_release_ledger.go:91-100,117-134,166-178"
+      ],
+      "assessment": "The named result receives fn() before deferred ReleaseAndJoin. A failed acquisition returns before the body. Successful acquisition returns the existing one-shot release closure. Unlock failure is recorded before the per-leaf gate is released; errors.Join preserves body and release causes. The candidate adds no applied classifier."
+    },
+    {
+      "id": "secrets-consumers",
+      "locations": [
+        "public internal/api/secrets.go:171-288",
+        "public internal/secrets/vault_lock.go:35-48"
+      ],
+      "assessment": "SecretsInit delegates once to secretsInitWithRemove and secretsInitWithRecovery. WithVaultLock calls its callback once and returns that callback error. All four recovery operation sites return on persistence error: Reserve(230-233); Complete(init_refused)(247-250); Complete(init_failed)(271-275); retire(278-281). None retries or reacquires the recovery leaf on that error. Reserve failure prevents init; failed-init cleanup already occurred before Complete; retirement failure does not remove initialized targets."
+    },
+    {
+      "id": "public-error-and-evidence",
+      "locations": [
+        "postimage internal/api/secrets_init_recovery.go:69-86,553-635,721-730"
+      ],
+      "assessment": "SecretsRecoveryPersistenceError.Unwrap still prefers InitError; release/writer/poison causes remain through PersistenceCause. publish can leave durable bytes before returning writer failure; terminal marks settled before publish. A release error keeps the reference incomplete/unavailable despite readable durable bytes. Neither fact establishes an applied disposition."
+    },
+    {
+      "id": "raw-owner-census",
+      "locations": [
+        "postimage internal/api/supervisor_intent_lock_ownership_test.go:22-55",
+        "public internal/api/hub_mcp_log.go:297-320",
+        "public internal/api/hub_mcp_log_observation.go:215-358",
+        "public internal/api/state_file_observed_lease.go:73-109,147-208"
+      ],
+      "assessment": "The logger constructor is exactly function literal 2 in hubMcpLogProductionEffects; old appendHubMcpLogLine row is relocated, count one. Observed-lease acquisition owns one original flock and is added with count one. Its close path checks generation, original acquisition return, allocated-file closure, pending/completion and errors; it memoizes closure and releases its gate once, with borrower-deferred close. Secrets receives no raw-owner exemption because its constructor is removed. Ordinary logger release still ignores Unlock, whereas required/observed branches check original observations; a census entry is not a native-closure certificate."
+    },
+    {
+      "id": "import-cache-and-ast-oracle",
+      "locations": [
+        "postimage internal/api/supervisor_intent_lock_ownership_test.go:231-287,304-465,469-489"
+      ],
+      "assessment": "Exactly one importer.Default is constructed inside each rawFlockOwnerInventory invocation; the single ownershipTestImporter construction receives that fallback. WalkDir/file checks are serial and the fallback is not stored globally. Fake flock creation, alias/Uses resolution, explicit dot-import refusal, unresolved-binding errors, lexical ownership/count checks, production paths and applied-classifier census remain unchanged. All 14 fixture cases are byte-identical. No measured runtime or speedup is claimed."
+    },
+    {
+      "id": "new-test-design",
+      "locations": [
+        "postimage internal/api/secrets_init_recovery_test.go:808-1005"
+      ],
+      "assessment": "Two roots statically define four callback/release combinations plus three persistence phases crossed with two publication outcomes: ten cases. The fault seam is exact-path-specific and retains the same original flock pointer on injected failure. Cleanup restores the seam, attempts direct Unlock on those retained owners, reports errors and only then removes that fixture poison if all Unlock calls returned nil. Tests assert no callback/release retry, primary/release identities, no applied marker, truthful references, real secure-write/read calls and retained successful targets. These are unexecuted tests, not received outcomes."
+    }
+  ],
+  "nonblocking_limits": [
+    {
+      "id": "native-closure",
+      "assessment": "Poison-map presence proves only the process refusal state. Its absence or an Unlock nil return does not independently prove every native handle/descriptor closed. No whole SecretsInit/native/full-run closure is inferred from this candidate, its cleanup code or this static review."
+    },
+    {
+      "id": "existing-vault-release",
+      "location": "public internal/secrets/vault_lock.go:46",
+      "assessment": "The unchanged outer WithVaultLock discards its own Unlock error. The proposed recovery-leaf correction does not fix or requalify this separate legacy release boundary; it is not an introduced candidate defect."
+    },
+    {
+      "id": "coverage",
+      "assessment": "The new matrix covers prepared, failed-init completion and successful-init retirement. The init_refused consumer is statically reviewed; existing owner tests call Complete with init_refused (recovery test lines 146,318,375,491), but no new injected-release subcase covers that consumer branch. The synchronous 500 ms assertion is checked only after the refusal returns; it is not a separate watchdog."
+    },
+    {
+      "id": "execution",
+      "assessment": "Compilation, gofmt, focused tests in both modes, production AST inventory, race/runtime behavior and performance remain unverified. The previously reported 18.68 s inventory duration was not independently measured here."
+    }
+  ],
+  "unchanged_inventory": {
+    "candidate": "producer8-runtime5-evidence-inventory-candidate-v2",
+    "manifest_sha256": "092a511d56df0e6883f418fabddc4548a6e4ef9347a2a6354c6d4df066261746",
+    "mutated": false
+  },
+  "actions": {
+    "working_source_read": false,
+    "source_or_candidate_modified": false,
+    "held_raw_cache_images_read": false,
+    "go_git_gofmt_native_test_benchmark_or_AST_execution": false,
+    "publication": false,
+    "full_qualification_claimed": false
+  },
+  "review_record_write": "Separate new DATA result only; its actual text/size/SHA readback is reported in the handoff after writing."
+}

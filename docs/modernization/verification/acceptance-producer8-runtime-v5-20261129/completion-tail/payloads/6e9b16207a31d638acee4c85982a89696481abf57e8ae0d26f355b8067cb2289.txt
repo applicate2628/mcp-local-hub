@@ -1,0 +1,41 @@
+# Exact Source13 freeze candidate
+
+**METADATA_BOUND — FREEZER_NOT_EXECUTED.** This is a narrow derivative of the accepted Source12 DATA freezer. It creates no native owner, wrapper, environment or test admission rule. This candidate does not establish current full acceptance or publication.
+
+## 1. Exact scope
+
+The accepted metadata baseline is Source12 commit `ac5fc23b75963c1b5a28294cbda5bdb90db8d893`, tree `150e7f079b0133d9436f8bc03f4256b3be1ef195`: 4,891 files / 225,267,918 bytes. The derivative includes **all 15 cumulative path overrides**: the four accepted commit27 fixtures, plus eleven commit28 paths. Fourteen existing files change; `internal/api/serena_intent_repair_native_root_windows_test.go` is the sole added file, mode 100644. The expected final set has **4,892 files / 225,286,436 bytes**, with 4,877 baseline files unchanged.
+
+The full expected stage-zero index reconstructed from the previously accepted public tree and the fifteen exact Git blobs is 591,783 bytes / `e654f4cfb187297d37f37bdedc76476cf15b3bc7eb0836cca998475c6efe9bf5`. Expected final tree: `d0f0136ac7338b94ffd5722fc4571d4d733b9f6a`. These describe the expected whole Source byte set. Commit28 has now been accepted separately as PASS/CLOSED: actual final commit `55c156c2f7b74ef38baccf33750b9dce0bcbf2d8`, with sole parent `0886174dfadafce7af3bfc510bd818369aa41caf`, and the expected final tree/index. Actual whole-file freezing has not run. [Source derivation](source-derivation.json) lists every locator, byte length, SHA256 and Git blob.
+
+## 2. Bind only actual closed originals
+
+The reusable template preserves twelve null values: final commit, tree, sole parent, the closed original audit SHA256, the current semantic acceptance SHA256 and seven original capture SHA256 values. The separate [bound config](independent-source-freeze.json) fills exactly those twelve values from the accepted commit28 controls. [Actual binding](actual-binding.json) records each typed replacement, the exact forward/null-restore proof and full pins. Semantic record: 42,279 bytes / `df70deeed3c4dddd04e08a5c6f26de20ed35fba8568fbc1313fa30062ae6d9f6`; original audit: 66,318 bytes / `581caefdf384109f81f3ea4b7f8f946d704de02e9da9e745ada19103066eceeb`. No expected commit ID or another run's receipt is substituted.
+
+Table 1. Required native captures, all under the fixed commit28 run directory.
+
+| Template field | Original stdout capture |
+|---|---|
+| `identity` | `source13-c28-4-secrets-recovery-actual-header.stdout.txt` |
+| `chain_identity_1` | `source13-c28-1-contract-fixtures-actual-header.stdout.txt` |
+| `chain_identity_2` | `source13-c28-2-test-cleanup-actual-header.stdout.txt` |
+| `chain_identity_3` | `source13-c28-3-targeted-repair-actual-header.stdout.txt` |
+| `index` | `source13-c28-final-full-index.stdout.txt` |
+| `status` | `source13-c28-4-secrets-recovery-post-status.stdout.txt` |
+| `tree_output` | `source13-c28-final-tree.stdout.txt` |
+
+The existing native audit must remain `publication-original-root-data-audit-v1`, PASS, physically complete, with all 48 commands exit zero and all 96 captures received. The semantic record must match the explicitly agreed `source13-commit28-root-acceptance-v1` contract. The freezer checks each capture's exact name and SHA256 against that original audit. Four actual raw Git headers must form the sole-parent chain from accepted `e7d8ad888689cc76d5fd51bbd27601a3e4d764b0` through the four reviewed trees to the actual final commit. The final independent tree capture must agree and the final status capture must be empty.
+
+After root review and permission to read this closed Source13, copy the script unchanged to the fresh `source-independent-freeze-bound-v5` DATA directory and copy the exact bound `independent-source-freeze.json` alongside it. Use the existing PowerShell 7.5 execution route with `-NoLogo -NoProfile -File <bound-script> -ConfigPath <bound-config> -ConfigSHA256 <actual-bound-config-SHA256>`. No execution is performed by this candidate.
+
+## 3. Checks and output
+
+The hashing, JSON, create-new write and ordinary-file primitives are byte-identical to the accepted recipe. The script first accepts original closure and exact control bindings; then it checks the two accepted ac5 maps and fifteen pinned candidate afterimages. It verifies the complete actual Source13 index and every file's mode, SHA256, byte length and Git blob. It rejects extra, missing, duplicate, non-stage-zero, linked or unexpected paths and documentation Go package artifacts. Immediately before output creation it rechecks all control, baseline, afterimage and config pins.
+
+Only then may it create fresh `source-independent-final-binding-v5` and write the existing four output types: root freeze receipt, SHA256 map, Git map and exact index. Existing `root-committed-source-freeze-v1` output schema remains compatible with the producer binder. Full-command qualification stays false.
+
+## 4. Review and limits
+
+[Exact patch](source12-to-source13.patch) and [semantic inventory](semantic-change-inventory.json) record 29 script substitutions / 29 occurrences plus the explicit JSON template changes, with complete forward and inverse replay. The patch uses candidate leaf names as logical aliases for the two pinned bound-v4 preimages. All postimage pins are fixed. The reusable template retains null slots; the separate bound config has no unresolved actual values.
+
+This preparation reads frozen DATA and reuses previously received public tree metadata. The current semantic and audit records were checked by complete text readback plus actual file size and exact SHA256 reconstruction; original capture pins agree in both records. This preparation did not reopen individual capture payloads. It does not read mutable Source13, held Source12, cache contents, images, or active captures. It does not parse, import or execute PowerShell, Go, Git or tests. Root's actual byte/hash review and execution receiving remain separate. No producer cache grant, full PASS or negative-check result is implied.

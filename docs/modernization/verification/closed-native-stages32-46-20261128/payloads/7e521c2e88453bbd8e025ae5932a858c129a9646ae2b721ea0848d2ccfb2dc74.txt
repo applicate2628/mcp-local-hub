@@ -1,0 +1,5 @@
+Auto-merging internal/cli/supervisor_controller_orphan_reap_test.go
+CONFLICT (content): Merge conflict in internal/cli/supervisor_controller_orphan_reap_test.go
+Auto-merging internal/process/run_strictly_contained_windows_test.go
+CONFLICT (content): Merge conflict in internal/process/run_strictly_contained_windows_test.go
+Automatic merge failed; fix conflicts and then commit the result.

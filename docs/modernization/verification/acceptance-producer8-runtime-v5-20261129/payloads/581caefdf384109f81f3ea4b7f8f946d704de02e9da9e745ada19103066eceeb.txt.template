@@ -1,0 +1,778 @@
+{
+    "schema":  "publication-original-root-data-audit-v1",
+    "status":  "PASS",
+    "physical_complete":  true,
+    "scope":  "cache-acceptance-commit-20261128-v28",
+    "config_sha256":  "17c5e6b216012660f3ce0ce2d530fc92e0fa587caf27d3e01bfdd880d946894e",
+    "receipt_sha256":  "267682ca4efc592e4f45f4058029092b41bafcf4b37ca6f3ff5f9d1c4007dacf",
+    "root_sha256":  "25862d3772912e2cdf3968549c0b5e463b267e7830dff7bebd17bc0b5aac7ec1",
+    "outer_sha256":  "b691bb52b5106f30e532e79f89a1dcaf0ad686ccf9bc463ef4b692ef76da8cc9",
+    "commands_verified":  48,
+    "captures_verified":  96,
+    "results":  [
+                    {
+                        "name":  "head.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "rev-parse",
+                                     "HEAD"
+                                 ],
+                        "seconds":  0.05758219992276281,
+                        "exit_code":  0,
+                        "stdout_sha256":  "c54786bba18d0f855ec0f0523a64c90793b08c47b9970d1dd3a2b320a66c00bf",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "e7d8ad888689cc76d5fd51bbd27601a3e4d764b0\n"
+                    },
+                    {
+                        "name":  "source13-c28-reviewed-working-blobs.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "hash-object",
+                                     "--no-filters",
+                                     "--",
+                                     "internal/api/state_dacl_repair_windows_test.go",
+                                     "internal/api/supervisor_intent_build_test.go",
+                                     "internal/gui/supervisor_restart_spawn_windows_test.go",
+                                     "internal/api/daemon_intent_test.go",
+                                     "internal/api/manifest_test_remote_test.go",
+                                     "internal/api/serena_intent_repair.go",
+                                     "internal/api/serena_intent_repair_test.go",
+                                     "internal/api/serena_intent_repair_native_root_windows_test.go",
+                                     "internal/api/secrets_init_recovery.go",
+                                     "internal/api/supervisor_intent_lock_ownership_test.go",
+                                     "internal/api/secrets_init_recovery_test.go"
+                                 ],
+                        "seconds":  0.055670400033704937,
+                        "exit_code":  0,
+                        "stdout_sha256":  "527ee260d5e6ce1b085c8327f5228e73c777ba5bcf52d98df48e70694a5b3f6c",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "8f1e9fba6aab0455c2c3070f6d20e3c5ef890a3c\ne3aaef4469a7e871fc846f54f85aead9fcc3fc22\nf080fbce89f794a2a9c66f8717f070bf9f9ca45a\n9decb47d18eba33d54b4369e1f8df6975a2cc2d8\n60c8dfda8cc71dd43700299c03e2ee1b072db14b\n1626be8c30e35a7ba623a3a4e43b111af1c83c6e\n83d8ceaf90b41edd948b28ddf545437b7ed44ca6\n25b3d8f841e2bf93e5ea68019691291bfa884618\n76e2e309190df0970aaba58737e6a9514e581ae1\n37c6159b3c57e6ce7a23a3c9c87ef2bad6a9b2dc\na90d1c5ccc0356de4d65edfa6d236cbcdcf6ee7e\n"
+                    },
+                    {
+                        "name":  "source13-c28-initial-status.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "status",
+                                     "--porcelain=v1",
+                                     "--untracked-files=all"
+                                 ],
+                        "seconds":  0.07246739999391139,
+                        "exit_code":  0,
+                        "stdout_sha256":  "ca7acfd91b166e7b2a29f451e204dcaa5e9cb2dbf183c8a5558cc1c544e9219d",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  " M internal/api/daemon_intent_test.go\n M internal/api/manifest_test_remote_test.go\n M internal/api/secrets_init_recovery.go\n M internal/api/secrets_init_recovery_test.go\n M internal/api/serena_intent_repair.go\n M internal/api/serena_intent_repair_test.go\n M internal/api/state_dacl_repair_windows_test.go\n M internal/api/supervisor_intent_build_test.go\n M internal/api/supervisor_intent_lock_ownership_test.go\n M internal/gui/supervisor_restart_spawn_windows_test.go\n?? internal/api/serena_intent_repair_native_root_windows_test.go\n"
+                    },
+                    {
+                        "name":  "source13-c28-initial-index-clean.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "diff",
+                                     "--cached",
+                                     "--no-ext-diff",
+                                     "--no-textconv",
+                                     "--exit-code",
+                                     "--"
+                                 ],
+                        "seconds":  0.07421370001975447,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    },
+                    {
+                        "name":  "source13-c28-1-contract-fixtures-add.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "add",
+                                     "--",
+                                     "internal/api/state_dacl_repair_windows_test.go",
+                                     "internal/api/supervisor_intent_build_test.go",
+                                     "internal/gui/supervisor_restart_spawn_windows_test.go"
+                                 ],
+                        "seconds":  0.10378579993266612,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    },
+                    {
+                        "name":  "source13-c28-1-contract-fixtures-staged-paths.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "diff",
+                                     "--cached",
+                                     "--name-only",
+                                     "--no-renames",
+                                     "--"
+                                 ],
+                        "seconds":  0.05923879996407777,
+                        "exit_code":  0,
+                        "stdout_sha256":  "7143a09d54adf7e26dfcc44d6e14e5e592f6c21214b5a2564efb77a34f909f0e",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "internal/api/state_dacl_repair_windows_test.go\ninternal/api/supervisor_intent_build_test.go\ninternal/gui/supervisor_restart_spawn_windows_test.go\n"
+                    },
+                    {
+                        "name":  "source13-c28-1-contract-fixtures-staged-blobs.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "ls-files",
+                                     "--stage",
+                                     "--",
+                                     "internal/api/state_dacl_repair_windows_test.go",
+                                     "internal/api/supervisor_intent_build_test.go",
+                                     "internal/gui/supervisor_restart_spawn_windows_test.go"
+                                 ],
+                        "seconds":  0.05360749992541969,
+                        "exit_code":  0,
+                        "stdout_sha256":  "f2fa59f756fccd723af97b1ec6c2a0982e302c643aef9fa9437d1f0578e23c18",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "100644 8f1e9fba6aab0455c2c3070f6d20e3c5ef890a3c 0\tinternal/api/state_dacl_repair_windows_test.go\n100644 e3aaef4469a7e871fc846f54f85aead9fcc3fc22 0\tinternal/api/supervisor_intent_build_test.go\n100644 f080fbce89f794a2a9c66f8717f070bf9f9ca45a 0\tinternal/gui/supervisor_restart_spawn_windows_test.go\n"
+                    },
+                    {
+                        "name":  "source13-c28-1-contract-fixtures-staged-whitespace.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "diff",
+                                     "--cached",
+                                     "--check",
+                                     "--"
+                                 ],
+                        "seconds":  0.06027469993568957,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    },
+                    {
+                        "name":  "source13-c28-1-contract-fixtures-staged-exact-diff.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "diff",
+                                     "--cached",
+                                     "--no-ext-diff",
+                                     "--no-textconv",
+                                     "--binary",
+                                     "--full-index",
+                                     "--no-renames",
+                                     "--"
+                                 ],
+                        "seconds":  0.06865889998152852,
+                        "exit_code":  0,
+                        "stdout_sha256":  "2da4719eab54a2a3411db60fd803cdfb7506cd9c97a9d96ad581b6760385a866",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "diff --git a/internal/api/state_dacl_repair_windows_test.go b/internal/api/state_dacl_repair_windows_test.go\nindex 503f14b9eca30193e061a2ec624bd9d263776664..8f1e9fba6aab0455c2c3070f6d20e3c5ef890a3c 100644\n--- a/internal/api/state_dacl_repair_windows_test.go\n+++ b/internal/api/state_dacl_repair_windows_test.go\n@@ -21,6 +21,7 @@ func TestRepairStateFileDACL_WindowsRepairsBroadCurrentUserFileAndHardenedReadPa\n \t\tt.Fatalf(\"write stale registry: %v\", err)\n \t}\n \tapplyFileDACLWithAuthUsersWriteACE(t, target)\n+\tsetStateDACLRepairFixtureOwnerToProcessUser(t, target)\n \n \tif _, err := readStateFileInodeAnchored(target); err == nil {\n \t\tt.Fatalf(\"strict hardened read must reject write-broadened stale file before repair\")\n@@ -132,6 +133,7 @@ func TestRepairStateFileDACL_WindowsReportsAllRemovedSIDs(t *testing.T) {\n \t\tt.Fatalf(\"write stale registry: %v\", err)\n \t}\n \tapplyFileDACLWithAuthUsersAndEveryoneWriteACEs(t, target)\n+\tsetStateDACLRepairFixtureOwnerToProcessUser(t, target)\n \n \treport, err := RepairStateFileDACL(target)\n \tif err != nil {\n@@ -156,6 +158,7 @@ func TestRepairStateFileDACL_WindowsForeignOwnerPredicateAndIntegration(t *testi\n \t\tt.Fatalf(\"write target: %v\", err)\n \t}\n \tapplyAllowlistOnlyDACL(t, target)\n+\tsetStateDACLRepairFixtureOwnerToProcessUser(t, target)\n \n \th := openWindowsFileForDACLTest(t, target, windows.READ_CONTROL|windows.WRITE_OWNER)\n \tdefer func() {\n@@ -203,6 +206,26 @@ func TestRepairStateFileDACL_WindowsForeignOwnerPredicateAndIntegration(t *testi\n \t}\n }\n \n+// DACL setup does not select the owner SID. Establish the positive ownership\n+// precondition explicitly for these temporary files, including elevated hosts.\n+func setStateDACLRepairFixtureOwnerToProcessUser(t *testing.T, target string) {\n+\tt.Helper()\n+\tcurrentSID, err := currentUserSID()\n+\tif err != nil {\n+\t\tt.Fatalf(\"currentUserSID: %v\", err)\n+\t}\n+\th := openWindowsFileForDACLTest(t, target, windows.READ_CONTROL|windows.WRITE_OWNER)\n+\tsetErr := windows.SetSecurityInfo(h, windows.SE_FILE_OBJECT, windows.OWNER_SECURITY_INFORMATION, currentSID, nil, nil, nil)\n+\towned, verifyErr := stateFileOwnerIsCurrentUser(h)\n+\tcloseErr := windows.CloseHandle(h)\n+\tif err := errors.Join(setErr, verifyErr, closeErr); err != nil {\n+\t\tt.Fatalf(\"set, verify and close current-user fixture owner: %v\", err)\n+\t}\n+\tif !owned {\n+\t\tt.Fatal(\"fixture owner is not the current process user after setup\")\n+\t}\n+}\n+\n func assertWindowsFileDACLAllowlist(t *testing.T, target string) {\n \tt.Helper()\n \th := openWindowsFileForDAC"
+                    },
+                    {
+                        "name":  "source13-c28-1-contract-fixtures-staged-tree.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "write-tree"
+                                 ],
+                        "seconds":  0.07040779991075397,
+                        "exit_code":  0,
+                        "stdout_sha256":  "2db40aa0ef6e0fff32c741266774aea38b4bcf8e4435ee96c4673fbed19c559a",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "6dca64a8f41b968b8858d7dec18a4afad16edbca\n"
+                    },
+                    {
+                        "name":  "source13-c28-1-contract-fixtures-commit.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "commit",
+                                     "-m",
+                                     "test(api): align state and supervisor contract fixtures",
+                                     "-m",
+                                     "Give strict state-file repair fixtures their intended owner and ACL. Project manifest hashes from prepared records and exercise the supervisor non-retry path through its existing spawn seam."
+                                 ],
+                        "seconds":  0.13155189994722605,
+                        "exit_code":  0,
+                        "stdout_sha256":  "b6c268eb793c6ad43aad04abebeda602c5e7ea6be0e3d0fcaa2634cbd6ddeaba",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "[detached HEAD 088cc1ae] test(api): align state and supervisor contract fixtures\n 3 files changed, 58 insertions(+), 15 deletions(-)\n"
+                    },
+                    {
+                        "name":  "source13-c28-1-contract-fixtures-actual-header.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "show",
+                                     "--format=raw",
+                                     "--no-patch",
+                                     "HEAD"
+                                 ],
+                        "seconds":  0.062189900083467364,
+                        "exit_code":  0,
+                        "stdout_sha256":  "758eb06fe4fc2414247ab949f21494811728908018ed3aa4ebad93bf90cb7b1b",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "commit 088cc1aee9c3ac897cba3610ec707ce971abe058\ntree 6dca64a8f41b968b8858d7dec18a4afad16edbca\nparent e7d8ad888689cc76d5fd51bbd27601a3e4d764b0\nauthor applicate2628 \u003cdima_den@inbox.ru\u003e 1795956938 +0300\ncommitter applicate2628 \u003cdima_den@inbox.ru\u003e 1795956938 +0300\n\n    test(api): align state and supervisor contract fixtures\n    \n    Give strict state-file repair fixtures their intended owner and ACL. Project manifest hashes from prepared records and exercise the supervisor non-retry path through its existing spawn seam.\n"
+                    },
+                    {
+                        "name":  "source13-c28-1-contract-fixtures-post-status.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "status",
+                                     "--porcelain=v1",
+                                     "--untracked-files=all"
+                                 ],
+                        "seconds":  0.07375860004685819,
+                        "exit_code":  0,
+                        "stdout_sha256":  "cc7eba71a3d6c5efad22db401e0f326361086d0acd92df6abeec079770aad73c",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  " M internal/api/daemon_intent_test.go\n M internal/api/manifest_test_remote_test.go\n M internal/api/secrets_init_recovery.go\n M internal/api/secrets_init_recovery_test.go\n M internal/api/serena_intent_repair.go\n M internal/api/serena_intent_repair_test.go\n M internal/api/supervisor_intent_lock_ownership_test.go\n?? internal/api/serena_intent_repair_native_root_windows_test.go\n"
+                    },
+                    {
+                        "name":  "source13-c28-1-contract-fixtures-post-index-clean.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "diff",
+                                     "--cached",
+                                     "--no-ext-diff",
+                                     "--no-textconv",
+                                     "--exit-code",
+                                     "--"
+                                 ],
+                        "seconds":  0.06564459996297956,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    },
+                    {
+                        "name":  "source13-c28-2-test-cleanup-add.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "add",
+                                     "--",
+                                     "internal/api/daemon_intent_test.go",
+                                     "internal/api/manifest_test_remote_test.go"
+                                 ],
+                        "seconds":  0.07686539995484054,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    },
+                    {
+                        "name":  "source13-c28-2-test-cleanup-staged-paths.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "diff",
+                                     "--cached",
+                                     "--name-only",
+                                     "--no-renames",
+                                     "--"
+                                 ],
+                        "seconds":  0.06448089994955808,
+                        "exit_code":  0,
+                        "stdout_sha256":  "6af19285902fe795029c9be73d771368a65ad2efe21b20953241c6e84fbaa26c",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "internal/api/daemon_intent_test.go\ninternal/api/manifest_test_remote_test.go\n"
+                    },
+                    {
+                        "name":  "source13-c28-2-test-cleanup-staged-blobs.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "ls-files",
+                                     "--stage",
+                                     "--",
+                                     "internal/api/daemon_intent_test.go",
+                                     "internal/api/manifest_test_remote_test.go"
+                                 ],
+                        "seconds":  0.05987730005290359,
+                        "exit_code":  0,
+                        "stdout_sha256":  "677cebaa726333e3453c7a400b635da649d744c85a266da3ccd2c783cbb00354",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "100644 9decb47d18eba33d54b4369e1f8df6975a2cc2d8 0\tinternal/api/daemon_intent_test.go\n100644 60c8dfda8cc71dd43700299c03e2ee1b072db14b 0\tinternal/api/manifest_test_remote_test.go\n"
+                    },
+                    {
+                        "name":  "source13-c28-2-test-cleanup-staged-whitespace.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "diff",
+                                     "--cached",
+                                     "--check",
+                                     "--"
+                                 ],
+                        "seconds":  0.06840630003716797,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    },
+                    {
+                        "name":  "source13-c28-2-test-cleanup-staged-exact-diff.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "diff",
+                                     "--cached",
+                                     "--no-ext-diff",
+                                     "--no-textconv",
+                                     "--binary",
+                                     "--full-index",
+                                     "--no-renames",
+                                     "--"
+                                 ],
+                        "seconds":  0.06556999997701496,
+                        "exit_code":  0,
+                        "stdout_sha256":  "aef4e8f81b9b4c04548c65576ced31e014b1cf2e8e8e0c0958494e00b4274c91",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "diff --git a/internal/api/daemon_intent_test.go b/internal/api/daemon_intent_test.go\nindex ae25a6d52b5427d242606438f6c745a269d34b7e..9decb47d18eba33d54b4369e1f8df6975a2cc2d8 100644\n--- a/internal/api/daemon_intent_test.go\n+++ b/internal/api/daemon_intent_test.go\n@@ -713,7 +713,7 @@ func TestClearDaemonIntent_CanonicalSizeRecheck_RejectsAt1024PreCanonical(t *tes\n // TestTryReadDaemonIntent_TimesOutWhenLockHeld guards the regression\n // from PR #142 round 2 P2: the tray aggregator\u0027s snapshot loop must\n // not stall behind a long-held daemon-intent.json flock. The test\n-// holds the flock on a sibling goroutine for 2 s, calls\n+// holds the flock until test cleanup (with a 2 s fallback), calls\n // TryReadDaemonIntent with a 50 ms budget, and asserts the read\n // returns within ~100 ms with State=missing and a timeout-flavoured\n // error — never the 2 s blocking stall the prior wiring exhibited.\n@@ -733,25 +733,30 @@ func TestTryReadDaemonIntent_TimesOutWhenLockHeld(t *testing.T) {\n \t}\n \tlockPath := filepath.Join(dir, intentLockLeaf)\n \n-\t// Hold the lock for 2 s on a sibling goroutine. The release\n-\t// happens unconditionally; even if the test\u0027s assertions fail\n-\t// the goroutine still unwinds cleanly within the 2 s window.\n+\t// Keep the lock held through the assertions, then release and join\n+\t// the original worker in cleanup. The existing 2 s fallback still\n+\t// releases the lock if cleanup has not signalled it first.\n \tholder := flock.New(lockPath)\n \tif err := holder.Lock(); err != nil {\n \t\tt.Fatalf(\"holder lock: %v\", err)\n \t}\n+\treleaseHolder := make(chan struct{})\n \tholderDone := make(chan struct{})\n+\tvar holderUnlockErr error\n \tgo func() {\n \t\tdefer close(holderDone)\n-\t\ttime.Sleep(2 * time.Second)\n-\t\t_ = holder.Unlock()\n+\t\tselect {\n+\t\tcase \u003c-releaseHolder:\n+\t\tcase \u003c-time.After(2 * time.Second):\n+\t\t}\n+\t\tholderUnlockErr = holder.Unlock()\n \t}()\n \tt.Cleanup(func() {\n-\t\t// Defensive: ensure the holder releases even if the test\n-\t\t// panics earlier than expected. Unlock is idempotent in the\n-\t\t// \"already unlocked\" case at the gofrs/flock level.\n-\t\t_ = holder.Unlock()\n+\t\tclose(releaseHolder)\n \t\t\u003c-holderDone\n+\t\tif holderUnlockErr != nil {\n+\t\t\tt.Errorf(\"holder unlock: %v\", holderUnlockErr)\n+\t\t}\n \t})\n \n \t// Sanity: confirm the holder actually has the lock by trying a\n@@ -1055,15 +1060,23 @@ func TestTryReadDaemonIntent_CorruptFileUnderLockContention(t *testing.T) {\n \tif lockErr := holder.Lock(); lockErr != nil {\n \t\tt.Fatalf(\"holder lock: %v\", lockErr)\n \t}\n+\trelease"
+                    },
+                    {
+                        "name":  "source13-c28-2-test-cleanup-staged-tree.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "write-tree"
+                                 ],
+                        "seconds":  0.06327609997242689,
+                        "exit_code":  0,
+                        "stdout_sha256":  "df772bb743a18605979f27ad366d2209c8b2cfed1397c7d764db07b9d3877792",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "4234dd4e2bd9806cdf46201bef513039968899a0\n"
+                    },
+                    {
+                        "name":  "source13-c28-2-test-cleanup-commit.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "commit",
+                                     "-m",
+                                     "test(api): release fixture workers after assertions",
+                                     "-m",
+                                     "Release fixture lock workers and TLS handlers after assertions, retain the existing fallback waits, and join the original worker or server. Include the formatter-only alignment followup."
+                                 ],
+                        "seconds":  0.12206460000015795,
+                        "exit_code":  0,
+                        "stdout_sha256":  "4c0f2cab015b86f6a3eff787337822ae13761ae0754ba5cb24f70d66dde231b0",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "[detached HEAD d47367fe] test(api): release fixture workers after assertions\n 2 files changed, 53 insertions(+), 26 deletions(-)\n"
+                    },
+                    {
+                        "name":  "source13-c28-2-test-cleanup-actual-header.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "show",
+                                     "--format=raw",
+                                     "--no-patch",
+                                     "HEAD"
+                                 ],
+                        "seconds":  0.057472000014968216,
+                        "exit_code":  0,
+                        "stdout_sha256":  "d97fb5832f352d32d6a9c6509c397b617d1d90cafb1a36795ab845ecffc2bb86",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "commit d47367fecaa412b3ebb59eb2db6a157625a0dc9b\ntree 4234dd4e2bd9806cdf46201bef513039968899a0\nparent 088cc1aee9c3ac897cba3610ec707ce971abe058\nauthor applicate2628 \u003cdima_den@inbox.ru\u003e 1795956939 +0300\ncommitter applicate2628 \u003cdima_den@inbox.ru\u003e 1795956939 +0300\n\n    test(api): release fixture workers after assertions\n    \n    Release fixture lock workers and TLS handlers after assertions, retain the existing fallback waits, and join the original worker or server. Include the formatter-only alignment followup.\n"
+                    },
+                    {
+                        "name":  "source13-c28-2-test-cleanup-post-status.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "status",
+                                     "--porcelain=v1",
+                                     "--untracked-files=all"
+                                 ],
+                        "seconds":  0.0811920000705868,
+                        "exit_code":  0,
+                        "stdout_sha256":  "8946a7741b11fdf17ef3288a360f025a73ed23917420b6b0b37f13b4db4077cb",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  " M internal/api/secrets_init_recovery.go\n M internal/api/secrets_init_recovery_test.go\n M internal/api/serena_intent_repair.go\n M internal/api/serena_intent_repair_test.go\n M internal/api/supervisor_intent_lock_ownership_test.go\n?? internal/api/serena_intent_repair_native_root_windows_test.go\n"
+                    },
+                    {
+                        "name":  "source13-c28-2-test-cleanup-post-index-clean.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "diff",
+                                     "--cached",
+                                     "--no-ext-diff",
+                                     "--no-textconv",
+                                     "--exit-code",
+                                     "--"
+                                 ],
+                        "seconds":  0.07026429998222739,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    },
+                    {
+                        "name":  "source13-c28-3-targeted-repair-add.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "add",
+                                     "--",
+                                     "internal/api/serena_intent_repair.go",
+                                     "internal/api/serena_intent_repair_native_root_windows_test.go",
+                                     "internal/api/serena_intent_repair_test.go"
+                                 ],
+                        "seconds":  0.0741660000057891,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    },
+                    {
+                        "name":  "source13-c28-3-targeted-repair-staged-paths.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "diff",
+                                     "--cached",
+                                     "--name-only",
+                                     "--no-renames",
+                                     "--"
+                                 ],
+                        "seconds":  0.06139960000291467,
+                        "exit_code":  0,
+                        "stdout_sha256":  "fa2109f75be65a415c2124809cefa9e2b35323aab723d1e82ed1b6029273cd8a",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "internal/api/serena_intent_repair.go\ninternal/api/serena_intent_repair_native_root_windows_test.go\ninternal/api/serena_intent_repair_test.go\n"
+                    },
+                    {
+                        "name":  "source13-c28-3-targeted-repair-staged-blobs.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "ls-files",
+                                     "--stage",
+                                     "--",
+                                     "internal/api/serena_intent_repair.go",
+                                     "internal/api/serena_intent_repair_native_root_windows_test.go",
+                                     "internal/api/serena_intent_repair_test.go"
+                                 ],
+                        "seconds":  0.06433239998295903,
+                        "exit_code":  0,
+                        "stdout_sha256":  "85c287cda9006e496d71c25dbbd032fbaa14ae0bd6b4b3dd1048ae7562b1407f",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "100644 1626be8c30e35a7ba623a3a4e43b111af1c83c6e 0\tinternal/api/serena_intent_repair.go\n100644 25b3d8f841e2bf93e5ea68019691291bfa884618 0\tinternal/api/serena_intent_repair_native_root_windows_test.go\n100644 83d8ceaf90b41edd948b28ddf545437b7ed44ca6 0\tinternal/api/serena_intent_repair_test.go\n"
+                    },
+                    {
+                        "name":  "source13-c28-3-targeted-repair-staged-whitespace.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "diff",
+                                     "--cached",
+                                     "--check",
+                                     "--"
+                                 ],
+                        "seconds":  0.05352989991661161,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    },
+                    {
+                        "name":  "source13-c28-3-targeted-repair-staged-exact-diff.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "diff",
+                                     "--cached",
+                                     "--no-ext-diff",
+                                     "--no-textconv",
+                                     "--binary",
+                                     "--full-index",
+                                     "--no-renames",
+                                     "--"
+                                 ],
+                        "seconds":  0.21735719998832792,
+                        "exit_code":  0,
+                        "stdout_sha256":  "05632d93e6df7f2bd368674da009a7de76a27edaa1037e82f2469925a21c9bd8",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "diff --git a/internal/api/serena_intent_repair.go b/internal/api/serena_intent_repair.go\nindex da1deebec53810322af7a385656c2abfbb244ab6..1626be8c30e35a7ba623a3a4e43b111af1c83c6e 100644\n--- a/internal/api/serena_intent_repair.go\n+++ b/internal/api/serena_intent_repair.go\n@@ -374,11 +374,36 @@ func (a *API) PreviewSerenaIntentRepairFromRegistry(stateDir string) (SerenaInte\n \treturn validateSerenaIntentRepairResult(result, err)\n }\n \n+// serenaRepairCaptureOperations is fixed by the public entry for each call.\n+// Unit workflow tests can bind their own root and real private-file reads\n+// without manufacturing native observations or publication authority.\n+type serenaRepairCaptureOperations struct {\n+\tresolveRoot  func(context.Context) (string, error)\n+\treadIntent   func(*serenaSupervisorRepair, string, int64) (serenaRepairIntentCapture, error)\n+\treadManifest func(*serenaSupervisorRepair, string, int64) ([]byte, error)\n+}\n+\n+// readErr is handled after the common preimage check; the separate operation\n+// error preserves refusals that must return before that check.\n+type serenaRepairIntentCapture struct {\n+\traw     []byte\n+\tdefined bool\n+\treadErr error\n+}\n+\n // ReconcileSerenaIntentForSupervisor prepares only an explicitly applied, exact\n // missing target. The caller receives the original invocation and owns its\n // CloseObserved after target settlement, including partial failure returns.\n func (a *API) ReconcileSerenaIntentForSupervisor(ctx context.Context, stateDir string, supervisor *SupervisorLock, target ReconcileTarget, apply bool) (result SerenaIntentRepairResult, invocation *PreparedSerenaConsumerInvocation, err error) {\n-\tselection := \u0026serenaSupervisorRepair{ctx: ctx, supervisor: supervisor, target: target}\n+\treturn a.reconcileSerenaIntentForSupervisorWithCapture(ctx, stateDir, supervisor, target, apply, serenaRepairCaptureOperations{\n+\t\tresolveRoot:  resolveOriginalSerenaRepairRoot,\n+\t\treadIntent:   readOriginalSerenaRepairIntent,\n+\t\treadManifest: readOriginalSerenaRepairManifest,\n+\t})\n+}\n+\n+func (a *API) reconcileSerenaIntentForSupervisorWithCapture(ctx context.Context, stateDir string, supervisor *SupervisorLock, target ReconcileTarget, apply bool, capture serenaRepairCaptureOperations) (result SerenaIntentRepairResult, invocation *PreparedSerenaConsumerInvocation, err error) {\n+\tselection := \u0026serenaSupervisorRepair{ctx: ctx, supervisor: supervisor, target: target, capture: capture}\n \tdefer func() {\n \t\tif err != nil {\n \t\t\tresult.Outcome = SerenaIn"
+                    },
+                    {
+                        "name":  "source13-c28-3-targeted-repair-staged-tree.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "write-tree"
+                                 ],
+                        "seconds":  0.06617419992107898,
+                        "exit_code":  0,
+                        "stdout_sha256":  "35cc22b0a23460eb9857e6e935f2346645dfa47f02e6cd5bbe06a927e06f9610",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "7798993883cff7c20ddeafe21e7e07dca9f169bf\n"
+                    },
+                    {
+                        "name":  "source13-c28-3-targeted-repair-commit.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "commit",
+                                     "-m",
+                                     "refactor(api): isolate targeted repair capture operations",
+                                     "-m",
+                                     "Separate native capture operations from private repair orchestration while retaining production validation order. Keep strict manifest files and explicit native-root refusal coverage in the fixtures."
+                                 ],
+                        "seconds":  0.1347186000784859,
+                        "exit_code":  0,
+                        "stdout_sha256":  "c8b1c3c74e1f2724b4b21e09f44b72e40d76925256c46a775a68c54367aaa0aa",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "[detached HEAD 0886174d] refactor(api): isolate targeted repair capture operations\n 3 files changed, 177 insertions(+), 43 deletions(-)\n create mode 100644 internal/api/serena_intent_repair_native_root_windows_test.go\n"
+                    },
+                    {
+                        "name":  "source13-c28-3-targeted-repair-actual-header.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "show",
+                                     "--format=raw",
+                                     "--no-patch",
+                                     "HEAD"
+                                 ],
+                        "seconds":  0.05116079992149025,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e8c8190bb60b0bd2f971f872db8a689163d82728749bf997a68f0ef8b7f37f20",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "commit 0886174dfadafce7af3bfc510bd818369aa41caf\ntree 7798993883cff7c20ddeafe21e7e07dca9f169bf\nparent d47367fecaa412b3ebb59eb2db6a157625a0dc9b\nauthor applicate2628 \u003cdima_den@inbox.ru\u003e 1795956940 +0300\ncommitter applicate2628 \u003cdima_den@inbox.ru\u003e 1795956940 +0300\n\n    refactor(api): isolate targeted repair capture operations\n    \n    Separate native capture operations from private repair orchestration while retaining production validation order. Keep strict manifest files and explicit native-root refusal coverage in the fixtures.\n"
+                    },
+                    {
+                        "name":  "source13-c28-3-targeted-repair-post-status.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "status",
+                                     "--porcelain=v1",
+                                     "--untracked-files=all"
+                                 ],
+                        "seconds":  0.07068210002034903,
+                        "exit_code":  0,
+                        "stdout_sha256":  "cfc293db36aba5a7d2321d6a5017aceace71b2e56cb0201876d5afc102918e67",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  " M internal/api/secrets_init_recovery.go\n M internal/api/secrets_init_recovery_test.go\n M internal/api/supervisor_intent_lock_ownership_test.go\n"
+                    },
+                    {
+                        "name":  "source13-c28-3-targeted-repair-post-index-clean.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "diff",
+                                     "--cached",
+                                     "--no-ext-diff",
+                                     "--no-textconv",
+                                     "--exit-code",
+                                     "--"
+                                 ],
+                        "seconds":  0.04765459999907762,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    },
+                    {
+                        "name":  "source13-c28-4-secrets-recovery-add.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "add",
+                                     "--",
+                                     "internal/api/secrets_init_recovery.go",
+                                     "internal/api/secrets_init_recovery_test.go",
+                                     "internal/api/supervisor_intent_lock_ownership_test.go"
+                                 ],
+                        "seconds":  0.06773279991466552,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    },
+                    {
+                        "name":  "source13-c28-4-secrets-recovery-staged-paths.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "diff",
+                                     "--cached",
+                                     "--name-only",
+                                     "--no-renames",
+                                     "--"
+                                 ],
+                        "seconds":  0.05667880002874881,
+                        "exit_code":  0,
+                        "stdout_sha256":  "763243752e948dc20457955e2a24a4cf6d788c60c64eba4e2e457eb14bc45be4",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "internal/api/secrets_init_recovery.go\ninternal/api/secrets_init_recovery_test.go\ninternal/api/supervisor_intent_lock_ownership_test.go\n"
+                    },
+                    {
+                        "name":  "source13-c28-4-secrets-recovery-staged-blobs.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "ls-files",
+                                     "--stage",
+                                     "--",
+                                     "internal/api/secrets_init_recovery.go",
+                                     "internal/api/secrets_init_recovery_test.go",
+                                     "internal/api/supervisor_intent_lock_ownership_test.go"
+                                 ],
+                        "seconds":  0.05917070002760738,
+                        "exit_code":  0,
+                        "stdout_sha256":  "cb1bec9832e2104cace953d2299862e7b4f07874e0c2605a732ee7a36faccc90",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "100644 76e2e309190df0970aaba58737e6a9514e581ae1 0\tinternal/api/secrets_init_recovery.go\n100644 a90d1c5ccc0356de4d65edfa6d236cbcdcf6ee7e 0\tinternal/api/secrets_init_recovery_test.go\n100644 37c6159b3c57e6ce7a23a3c9c87ef2bad6a9b2dc 0\tinternal/api/supervisor_intent_lock_ownership_test.go\n"
+                    },
+                    {
+                        "name":  "source13-c28-4-secrets-recovery-staged-whitespace.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "diff",
+                                     "--cached",
+                                     "--check",
+                                     "--"
+                                 ],
+                        "seconds":  0.06508410000242293,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    },
+                    {
+                        "name":  "source13-c28-4-secrets-recovery-staged-exact-diff.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "diff",
+                                     "--cached",
+                                     "--no-ext-diff",
+                                     "--no-textconv",
+                                     "--binary",
+                                     "--full-index",
+                                     "--no-renames",
+                                     "--"
+                                 ],
+                        "seconds":  0.10917000006884336,
+                        "exit_code":  0,
+                        "stdout_sha256":  "b9b87d9c41433ee09d683186463a3883e4eee94a4da020c34fe4cfc87bea06ca",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "diff --git a/internal/api/secrets_init_recovery.go b/internal/api/secrets_init_recovery.go\nindex 39caf9cc5d2a0162ac6b0ca5df73e0af3bb6e56d..76e2e309190df0970aaba58737e6a9514e581ae1 100644\n--- a/internal/api/secrets_init_recovery.go\n+++ b/internal/api/secrets_init_recovery.go\n@@ -14,8 +14,6 @@ import (\n \t\"sort\"\n \t\"strings\"\n \t\"unicode/utf8\"\n-\n-\t\"github.com/gofrs/flock\"\n )\n \n type recoveryTarget struct {\n@@ -524,15 +522,15 @@ func (o *secretsInitRecoveryOwner) capacity(extra []byte) error {\n \t}\n \treturn nil\n }\n-func (o *secretsInitRecoveryOwner) locked(fn func() error) error {\n+func (o *secretsInitRecoveryOwner) locked(fn func() error) (resultErr error) {\n \tif o == nil || o.root == \"\" || !filepath.IsAbs(o.root) || o.write == nil {\n \t\treturn errors.New(\"invalid recovery owner\")\n \t}\n-\tlock := flock.New(filepath.Join(o.root, \"secrets-init-recovery.lock\"))\n-\tif err := lock.Lock(); err != nil {\n+\trelease, err := lockLeafLedgered(filepath.Join(o.root, \"secrets-init-recovery.lock\"))\n+\tif err != nil {\n \t\treturn err\n \t}\n-\tdefer func() { _ = lock.Unlock() }()\n+\tdefer ReleaseAndJoin(\u0026resultErr, release, \"release secrets initialization recovery lock\")\n \treturn fn()\n }\n func (o *secretsInitRecoveryOwner) absent(id string, phases ...string) error {\ndiff --git a/internal/api/secrets_init_recovery_test.go b/internal/api/secrets_init_recovery_test.go\nindex 90b596965456187271d6092596fa3dd037397bae..a90d1c5ccc0356de4d65edfa6d236cbcdcf6ee7e 100644\n--- a/internal/api/secrets_init_recovery_test.go\n+++ b/internal/api/secrets_init_recovery_test.go\n@@ -14,6 +14,9 @@ import (\n \t\"strings\"\n \t\"sync\"\n \t\"testing\"\n+\t\"time\"\n+\n+\t\"github.com/gofrs/flock\"\n \n \t\"mcp-local-hub/internal/api/apitest\"\n \t\"mcp-local-hub/internal/process\"\n@@ -801,3 +804,202 @@ func TestSecretsInit_RecoveryNamespaceFailurePaths(t *testing.T) {\n \t\tt.Logf(\"actor handles before=%d after=%d; visible closed-file and primary/secondary causes\", beforeHandles, afterHandles)\n \t}\n }\n+\n+// recoveryUnlockFault retains only this fixture\u0027s actual original flocks.\n+// Cleanup uses those same owners; it never reacquires the poisoned leaf.\n+func recoveryUnlockFault(t *testing.T, lockPath string, failAt int, cause error) *int {\n+\tt.Helper()\n+\tprevious := flockUnlockFn\n+\tcalls := 0\n+\tvar retained []*flock.Flock\n+\tflockUnlockFn = func(fl *flock.Flock) error {\n+\t\tif fl.Path() != lockPath {\n+\t\t\treturn previous(fl)\n+\t\t}\n+\t\tcalls++\n+\t\tif calls == failAt {\n+\t\t\tretained = append(retained, fl)\n+\t\t\treturn cause\n+\t\t}\n+\t\terr := previous(fl)\n+\t\tif err "
+                    },
+                    {
+                        "name":  "source13-c28-4-secrets-recovery-staged-tree.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "write-tree"
+                                 ],
+                        "seconds":  0.06993190001230687,
+                        "exit_code":  0,
+                        "stdout_sha256":  "b454a366cd4da8ed017c401002b649e54af2b43a2f2e155ae4b7b06a71fb575b",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "d0f0136ac7338b94ffd5722fc4571d4d733b9f6a\n"
+                    },
+                    {
+                        "name":  "source13-c28-4-secrets-recovery-commit.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "commit",
+                                     "-m",
+                                     "fix(api): retain recovery lock release failures",
+                                     "-m",
+                                     "Preserve recovery lock release failures through the existing release ledger. Keep the reviewed ownership inventory exact and reuse one fallback importer within each inventory scan."
+                                 ],
+                        "seconds":  0.11492030008230358,
+                        "exit_code":  0,
+                        "stdout_sha256":  "c038dbb03b74184ad0a6113e834bec14818693c2a3bae9a1c0a9f32f88a5f2e8",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "[detached HEAD 55c156c2] fix(api): retain recovery lock release failures\n 3 files changed, 217 insertions(+), 11 deletions(-)\n"
+                    },
+                    {
+                        "name":  "source13-c28-4-secrets-recovery-actual-header.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "show",
+                                     "--format=raw",
+                                     "--no-patch",
+                                     "HEAD"
+                                 ],
+                        "seconds":  0.052711599972099066,
+                        "exit_code":  0,
+                        "stdout_sha256":  "ef6ddb75ec8b3fc0b58f4bd8d2988d81db65cdb897d8686464744a89436b3ba6",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "commit 55c156c2f7b74ef38baccf33750b9dce0bcbf2d8\ntree d0f0136ac7338b94ffd5722fc4571d4d733b9f6a\nparent 0886174dfadafce7af3bfc510bd818369aa41caf\nauthor applicate2628 \u003cdima_den@inbox.ru\u003e 1795956941 +0300\ncommitter applicate2628 \u003cdima_den@inbox.ru\u003e 1795956941 +0300\n\n    fix(api): retain recovery lock release failures\n    \n    Preserve recovery lock release failures through the existing release ledger. Keep the reviewed ownership inventory exact and reuse one fallback importer within each inventory scan.\n"
+                    },
+                    {
+                        "name":  "source13-c28-4-secrets-recovery-post-status.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "status",
+                                     "--porcelain=v1",
+                                     "--untracked-files=all"
+                                 ],
+                        "seconds":  0.0701027000322938,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    },
+                    {
+                        "name":  "source13-c28-4-secrets-recovery-post-index-clean.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "diff",
+                                     "--cached",
+                                     "--no-ext-diff",
+                                     "--no-textconv",
+                                     "--exit-code",
+                                     "--"
+                                 ],
+                        "seconds":  0.05437579995486885,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    },
+                    {
+                        "name":  "source13-c28-final-source-blobs.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "hash-object",
+                                     "--no-filters",
+                                     "--",
+                                     "internal/api/state_dacl_repair_windows_test.go",
+                                     "internal/api/supervisor_intent_build_test.go",
+                                     "internal/gui/supervisor_restart_spawn_windows_test.go",
+                                     "internal/api/daemon_intent_test.go",
+                                     "internal/api/manifest_test_remote_test.go",
+                                     "internal/api/serena_intent_repair.go",
+                                     "internal/api/serena_intent_repair_test.go",
+                                     "internal/api/serena_intent_repair_native_root_windows_test.go",
+                                     "internal/api/secrets_init_recovery.go",
+                                     "internal/api/supervisor_intent_lock_ownership_test.go",
+                                     "internal/api/secrets_init_recovery_test.go"
+                                 ],
+                        "seconds":  0.05028249998576939,
+                        "exit_code":  0,
+                        "stdout_sha256":  "527ee260d5e6ce1b085c8327f5228e73c777ba5bcf52d98df48e70694a5b3f6c",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "8f1e9fba6aab0455c2c3070f6d20e3c5ef890a3c\ne3aaef4469a7e871fc846f54f85aead9fcc3fc22\nf080fbce89f794a2a9c66f8717f070bf9f9ca45a\n9decb47d18eba33d54b4369e1f8df6975a2cc2d8\n60c8dfda8cc71dd43700299c03e2ee1b072db14b\n1626be8c30e35a7ba623a3a4e43b111af1c83c6e\n83d8ceaf90b41edd948b28ddf545437b7ed44ca6\n25b3d8f841e2bf93e5ea68019691291bfa884618\n76e2e309190df0970aaba58737e6a9514e581ae1\n37c6159b3c57e6ce7a23a3c9c87ef2bad6a9b2dc\na90d1c5ccc0356de4d65edfa6d236cbcdcf6ee7e\n"
+                    },
+                    {
+                        "name":  "source13-c28-final-full-index.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "ls-files",
+                                     "--stage"
+                                 ],
+                        "seconds":  0.06346450001001358,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e654f4cfb187297d37f37bdedc76476cf15b3bc7eb0836cca998475c6efe9bf5",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "100644 8ed260ad5036af6cdea455fb042580fdf7555e7a 0\t.github/workflows/npm-publish.yml\n100644 fb1584ca2e05e964341ea8cb03ae691d3f3b493b 0\t.gitignore\n100644 2a0fdd63f6e166168e2706b6c04842f5ab5a92bc 0\t.plans/2026-11/.gitattributes\n100644 e37b24d9804de327b0ed64b6ca7b0dccc0bda9d9 0\t.plans/2026-11/archguard-source-binding-20261122.json\n100644 adc45eef6647d912ee20ba7c01b2dd9d80ae7d16 0\t.plans/2026-11/audit-followup-review-20261125.json\n100644 41486fb6e0b9ee0b5a4c679f09e446007072ffca 0\t.plans/2026-11/audit-implementation-status-20261125.json\n100644 48fcd97d40a85b71a5828455b825b6e3d6409ab5 0\t.plans/2026-11/audit-implementation-status-20261125.md\n100644 5f0789b9e2bd519139e9ddd2106b82c0ebbc030b 0\t.plans/2026-11/audit-publication-readback-20261125.json\n100644 a953189831357f2312413026e68efaa6f62fdf52 0\t.plans/2026-11/audit-remediation-20261125.md\n100644 05ed734c9844a67855ddaacf89223a53180a4cb9 0\t.plans/2026-11/cmake-terminal-closeout-20261122.json\n100644 9ac2ddc4dfd3ea6c54e67f89bae9b0f45d5a5a02 0\t.plans/2026-11/continuation-closeout-20261122.json\n100644 d46294b4a2644f09e1d5b0cb90c23b37200856f7 0\t.plans/2026-11/continuation-closeout-evidence-20261122.tar.xz\n100644 7184d58ba300faeff1a443486af73c78fe9b1cc0 0\t.plans/2026-11/continuation-final-readback-20261122.json\n100644 d605fe7430f0f808a9cf7d0a1d5ea6bff3f883a1 0\t.plans/2026-11/continuation-scope-audit-20261122.md\n100644 e731017bfd866100ca076b97d9d7ee86ae816f12 0\t.plans/2026-11/gate-fixtures-failure-control-20261125.patch\n100644 f2d121af7d06f8a45ed8073d465243828f57f8ee 0\t.plans/2026-11/integration-audit-20261125/.gitattributes\n100644 57954ee6e7e834a97e7990dc7b7caf94cbfa9978 0\t.plans/2026-11/integration-audit-20261125/ARTIFACTS.json\n100644 02d1642089c0bfe8a45e910b2af425e699809815 0\t.plans/2026-11/integration-audit-20261125/README.md\n100644 71a40a48291eb5b1aaa67929a0ae4e10d5013441 0\t.plans/2026-11/integration-audit-20261125/composition.json\n100644 cd2cab569a63617713ecbd0f369490dd60365ae4 0\t.plans/2026-11/integration-audit-20261125/native-evidence.json\n100644 75e2ce0e2a2100815a3ca16e4f0c28a2e909c869 0\t.plans/2026-11/integration-audit-20261125/native-evidence.md\n100644 7faedc88182d816cc9b7fb633b47cef4d1df5df8 0\t.plans/2026-11/integration-audit-20261125/negative-controls/api-port-helper-admission-negative.patch\n100644 fcf9a1b3c037c87887209e357ee7a92743730082 0\t.plans/2026-11/integration-audit-20261125/owner-inputs.json\n100644 d813a687edb4fd6611205cf8ed49cd52bcee7159 0\t.plans/2026-11/integration-audit-20261125/patches/api-port-hel"
+                    },
+                    {
+                        "name":  "source13-c28-final-tree.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "rev-parse",
+                                     "HEAD^{tree}"
+                                 ],
+                        "seconds":  0.08226419996935874,
+                        "exit_code":  0,
+                        "stdout_sha256":  "b454a366cd4da8ed017c401002b649e54af2b43a2f2e155ae4b7b06a71fb575b",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "d0f0136ac7338b94ffd5722fc4571d4d733b9f6a\n"
+                    },
+                    {
+                        "name":  "source13-c28-final-working-tree-clean.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "diff",
+                                     "--no-ext-diff",
+                                     "--no-textconv",
+                                     "--exit-code",
+                                     "--"
+                                 ],
+                        "seconds":  0.07511480001267046,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    }
+                ],
+    "tests_executed":  false,
+    "reviewed_utc":  "2026-11-29T12:57:51.7322607Z"
+}

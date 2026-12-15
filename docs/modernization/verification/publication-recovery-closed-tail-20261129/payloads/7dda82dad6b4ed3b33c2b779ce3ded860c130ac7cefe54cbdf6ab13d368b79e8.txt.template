@@ -1,0 +1,209 @@
+{
+  "schema": "final-tail-data-apply-config-v1",
+  "reviewed": true,
+  "checkout": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub664-tail-recovery-20261128",
+  "expected_head": "d92001d88a605a2286a146fea6ad2776fe6ce43d",
+  "recovery": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1",
+  "output": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\final-tail-apply-recovery-v2-output",
+  "packages": [
+    {
+      "basename": "final-recovery-control-tail-20261128",
+      "source": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\final-recovery-control-tail-evidence-v1",
+      "manifest_pin": {
+        "bytes": 34562,
+        "sha256": "c5c17c295a0c0f60df61a7fe9419b08487e46ca1cab927816d415ac52396d4f9"
+      },
+      "files": 161
+    },
+    {
+      "basename": "final-binding-publication-tail-20261128",
+      "source": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\final-binding-publication-tail-publication-view-v3",
+      "manifest_pin": {
+        "bytes": 35295,
+        "sha256": "8cbb18bab28989a68d3e535ff7918d07220ddc9155e527b423c5dc5546b2dd8b"
+      },
+      "files": 156
+    }
+  ],
+  "records_root": "docs/modernization/verification/acceptance-tail-checkpoint-20261128-v2",
+  "records": [
+    {
+      "name": "acceptance-resource-snapshot-v2.json",
+      "input": {
+        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-resource-snapshot-v2.json",
+        "pin": {
+          "bytes": 3267,
+          "sha256": "6f6528f617f7c51fc51aa0332c5b6083d06747f901527a779637a2e1f4459c5c"
+        }
+      }
+    },
+    {
+      "name": "recovery-root-receiving.json",
+      "input": {
+        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\final-recovery-control-tail-root-receiving-v1.json",
+        "pin": {
+          "bytes": 1095,
+          "sha256": "a9bcb3fd740a4c7679b5e87a4084bd89fa4d30424746da8002a7bbb6e694b14c"
+        }
+      }
+    },
+    {
+      "name": "recovery-reconstruction-receipt.json",
+      "input": {
+        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\final-recovery-control-tail-root-reconstructed-v1\\reconstruction-receipt.json",
+        "pin": {
+          "bytes": 43712,
+          "sha256": "a30331857f2b5b4329ff94fad894a3452cc23ad8afe5fdf8cd5d2cccc6543c22"
+        }
+      }
+    },
+    {
+      "name": "binding-root-receiving.json",
+      "input": {
+        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\final-binding-publication-tail-root-receiving-v2.json",
+        "pin": {
+          "bytes": 1113,
+          "sha256": "b1b2501606cf17acee892a6e8e5654900aa3f0875eb3c1f64b3c96d232fc3fda"
+        }
+      }
+    },
+    {
+      "name": "binding-reconstruction-receipt.json",
+      "input": {
+        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\final-binding-publication-tail-root-reconstructed-v2\\reconstruction-receipt.json",
+        "pin": {
+          "bytes": 38604,
+          "sha256": "125cb23e522b8c65d2d7a52fbc8eb3b543f42c14d4aa635e74ae63d86bc6cd1b"
+        }
+      }
+    },
+    {
+      "name": "foreground-r9-cleanup-path-review-v1.json",
+      "input": {
+        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\foreground-r9-cleanup-path-review-v1.json",
+        "pin": {
+          "bytes": 10505,
+          "sha256": "c91d59839e250370b9980009961a05711cdd53dc6b1bebd66b3666c6008906e6"
+        }
+      }
+    },
+    {
+      "name": "binding-view-root-receiving.json",
+      "input": {
+        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\final-binding-publication-view-root-receiving-v3.json",
+        "pin": {
+          "bytes": 2373,
+          "sha256": "09b9fb2652efbda810cf9b837adacce9247a013381db9132f6965e80c068437b"
+        }
+      }
+    },
+    {
+      "name": "binding-view-reconstruction-receipt.json",
+      "input": {
+        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\final-binding-publication-view-root-reconstructed-v3\\reconstruction-receipt.json",
+        "pin": {
+          "bytes": 38604,
+          "sha256": "448efd5d0336b2a18459675ff3c14a1e35beebd39d09e70628501ad8f9704421"
+        }
+      }
+    },
+    {
+      "name": "publication-tail-refusal-review-v1.json",
+      "input": {
+        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\publication-tail-refusal-review-v1.json",
+        "pin": {
+          "bytes": 7871,
+          "sha256": "cd36c7489ff23038fc5eab63181e456520bc04886cc4cc28736fc1fe229d6e03"
+        }
+      }
+    },
+    {
+      "name": "rejected-552-owned-report-range.md",
+      "input": {
+        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-tail-report-draft-v2.md",
+        "pin": {
+          "bytes": 22447,
+          "sha256": "101214ead06c739d5866c17811b10fdc1246187ca0a588ddd95217c911c69254"
+        }
+      }
+    },
+    {
+      "name": "create-publication-view.py.txt",
+      "input": {
+        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\binding-tail-publication-view-candidate-v1\\create_publication_view.py",
+        "pin": {
+          "bytes": 20410,
+          "sha256": "2f29276004301e6f64345af0a19da5110ce9539d9fd92bcb07e9c1f200b83cf2"
+        }
+      }
+    },
+    {
+      "name": "publication-view-constructor-README.md",
+      "input": {
+        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\binding-tail-publication-view-candidate-v1\\README.md",
+        "pin": {
+          "bytes": 4481,
+          "sha256": "d50011eb3f434f5ea954b72606a95dccb48eed75fb0eafc7421537b062ef61b0"
+        }
+      }
+    },
+    {
+      "name": "publication-view-constructor-manifest.json",
+      "input": {
+        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\binding-tail-publication-view-candidate-v1\\artifact-manifest.json",
+        "pin": {
+          "bytes": 4435,
+          "sha256": "b806dbb84075c114dcf9b5aedc08c60753f3ed54d796f41fe7ba6cc733b54ba9"
+        }
+      }
+    }
+  ],
+  "report": {
+    "path": ".plans/2026-11/open-pr-integration-20261117.md",
+    "before": {
+      "bytes": 280258,
+      "sha256": "d1a6685c5621de5f776a0786dd373a7214ecf08cbe7b7166807e2ecedf36ea84"
+    },
+    "prefix": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "owned": {
+      "bytes": 26908,
+      "sha256": "b715e9cf5433f8658207f9530550efe87387ea6a785c98a8809f7bf5705f5b10"
+    },
+    "suffix": {
+      "bytes": 253350,
+      "sha256": "9ac730a909babe9dcd4fedebaeb0417231a62de79912db7acc85c0d64d8a6ace"
+    },
+    "draft": {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-tail-report-draft-v3.md",
+      "pin": {
+        "bytes": 31269,
+        "sha256": "043fd7319a398b0408fe60bc2ca64beaa718cd8676c1ee70507e1059228d06bb"
+      }
+    },
+    "replacement": {
+      "bytes": 31268,
+      "sha256": "03028e672ba6a942d31885f88e02e4d29b2f96689c989809149637dcc17da18d"
+    },
+    "after": {
+      "bytes": 284618,
+      "sha256": "2dd35597fd5e83f8dde3cf29d5ef081595ab9ff45cd9b4d777fe29ae4cf745af"
+    }
+  },
+  "counts": {
+    "package_files": 317,
+    "record_files": 13,
+    "new_files": 330,
+    "changed_paths": 331
+  },
+  "expected_paths": {
+    "bytes": 48940,
+    "sha256": "82ac789e6ec18b167611637ff46c2e360c1985550a905492ef90ceeba7fd4b7f"
+  },
+  "expected_files": {
+    "bytes": 93383,
+    "sha256": "780486ee0b30db176508c98b7a0d20223e204cb29b97f9e147208736c7cda787"
+  }
+}

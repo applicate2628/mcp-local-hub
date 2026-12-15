@@ -1,0 +1,113 @@
+# Проект размещения запуска в @@RECOVERY_FINAL_PROPOSED_CURRENT_RAM_RUN_ROOT_RAW@@ и @@RECOVERY_FINAL_PROPOSED_CURRENT_RAM_TEMP_ROOT_RAW@@
+
+**DATA-only, без кода. Решение пользователя ещё не получено; файлы R не читались и не изменялись.** Компиляции, запуска helpers/тестов, изменения Source или runtime не было.
+
+## Оглавление
+
+1. [Решение и область](#1-решение-и-область)
+2. [Метаданные томов](#2-метаданные-томов)
+3. [Три native-границы](#3-три-native-границы)
+4. [Размещение](#4-размещение)
+5. [Последовательность и сравнение](#5-последовательность-и-сравнение)
+6. [Доказательства, сохранение и очистка](#6-доказательства-сохранение-и-очистка)
+7. [Термины](#7-термины)
+
+## 1. Решение и область
+
+Предлагаются два новых обычных защищённых поддерева существующего тома: **`@@RECOVERY_FINAL_PROPOSED_CURRENT_RAM_RUN_ROOT_RAW@@` — запуск и целые namespace; `@@RECOVERY_FINAL_PROPOSED_CURRENT_RAM_TEMP_ROOT_RAW@@` — короткие временные каталоги Go**. Source, Product, собранные инструменты, producer и проверенные долговременные материалы остаются в рабочей области D; результаты публикуются установленным маршрутом в существующих PR. Установленный toolchain сохраняет прежние точные пути; перенос или установка инструментов не предлагаются.
+
+Вопрос пользователя перед исполнением:
+
+> Разрешаете использовать существующий том R только в двух новых защищённых каталогах @@RECOVERY_FINAL_PROPOSED_CURRENT_RAM_RUN_ROOT_RAW@@ и @@RECOVERY_FINAL_PROPOSED_CURRENT_RAM_TEMP_ROOT_RAW@@ для временных данных тестового запуска, его namespace, рабочих копий кеша и диагностического сравнения D/R, сохраняя Source, Product, инструменты и проверенные результаты на D с последующей публикацией в PR?
+
+Это конкретное расширение текущей D-work области и трёх native allowlists. Старое NOT_APPROVED относится к неисполненной proposal; просмотренные документы не содержат пользовательского отказа или общего запрета R.
+
+Новая VM, WSL-дистрибутив, диск, mount, junction или alias не нужны. Уже разрешённые D-only fixture-исправления, focused-проверки и публикация продолжаются независимо от решения о R.
+
+## 2. Метаданные томов
+
+**Таблица 1. Root сообщил metadata-only RDC512748; единица — байт.**
+
+| Том | Формат / тип | Всего B | Доступно B |
+|---|---|---:|---:|
+| D | NTFS | 1 000 068 870 144 | 28 792 172 544 |
+| R | NTFS / Fixed | 154 617 769 984 | 100 299 341 824 |
+
+Эта задача не повторяла probe. **RAM-размещение, скорость и сохранность R после reboot не установлены.** Существование двух предлагаемых каталогов не проверялось. После согласования нужно проверить только их отсутствие и метаданные существующих родителей, затем эксклюзивно создать их штатным защищённым creator; чужие файлы R не исследуются.
+
+## 3. Три native-границы
+
+**Таблица 2. Полностью прочитанные frozen DATA preimages из TOP; exact paths и SHA находятся в JSON.**
+
+| Владелец | Размер / SHA prefix | Проверка и вызовы |
+|---|---|---|
+| Foreground | 31 148 B / `df81efe01d5c…` | `checkedPath` 374–389; image 566, Source 567, run-parent 569 |
+| Contained | 17 383 B / `59fa2cc432b88…` | `checkedPath` 186–201; image 263, Source 266, run-parent 272 |
+| Namespace prebuilt | 21 129 B / `508ca7e9010a…` | `namespaceDPath` 253–262; parent/Source/image 286–300, tagged Product 359 |
+| Связанный namespace main | 25 674 B / `9ae3aa43c8ec…` | Та же проверка `binding.Parent` при prechild refusal, строка 424 |
+
+Это **три guard-владельца в четырёх связанных файлах**. Старый inventory пропустил prebuilt namespace guard. Без его изменения R parent откажется до child; несогласованный refusal caller может также помешать сохранению исходной записи отказа.
+
+Правка должна учитывать роль операнда:
+
+- Source, Product и task-owned tools остаются D-only.
+- Run/namespace parent: прежний D плюс точный `@@RECOVERY_FINAL_PROPOSED_CURRENT_RAM_RUN_ROOT_RAW@@`.
+- Go temp parent: прежний D плюс точный `@@RECOVERY_FINAL_PROPOSED_CURRENT_RAM_TEMP_ROOT_RAW@@`.
+- Incoming/retained test image: D и эти два R scope; сохранённый namespace API image нужен для последующей wrong-SHA проверки.
+
+Нельзя просто выдать каждой роли доступ ко всем корням. Сохраняются absolute/clean/local path, `filepath.Rel`, тип объекта, ancestor handles, запрет reparse, SHA и original native/IO ownership. Послеобразы кода и новые wrappers/gates здесь не создаются.
+
+## 4. Размещение
+
+**Таблица 3. Предлагаемые operands; никакой каталог из таблицы не создан.**
+
+| Роль | Путь |
+|---|---|
+| Full owner | `@@RECOVERY_FINAL_PROPOSED_CURRENT_RAM_RUN_ROOT_RAW@@\full-final-v1` |
+| Full-owner temp | `@@RECOVERY_FINAL_PROPOSED_CURRENT_RAM_TEMP_ROOT_RAW@@\d` — 7 символов |
+| Максимальный adapter temp | `@@RECOVERY_FINAL_PROPOSED_CURRENT_RAM_TEMP_ROOT_RAW@@\x0123456789ab` — 19 символов |
+| Namespace, пример nonce | `@@RECOVERY_FINAL_PROPOSED_CURRENT_RAM_RUN_ROOT_RAW@@\n0123456789ab\n\r` с `temp/proof/bin` |
+| Runtime cache copies | `private/go-build`, `private/go-mod` нового full owner |
+| Source/Product/helpers и original parent/outer/receiving | Рабочая область D |
+
+Предел 31 сохраняется для подготовленного имени adapter temp, не для всех вложенных тестовых файлов. Проверки preparer и driver до `part.begin` сохраняются.
+
+**Namespace переносится целиком.** Его main направляет TEMP/TMP/TMPDIR/GOTMPDIR в собственный `root/temp`; обязательные fixture используют `t.TempDir`, а helper допускает операции только внутри этого namespace/temp. Перенаправление одного внешнего GOTMPDIR или вынос только API temp нарушает эту связь.
+
+В свежих кандидатах перепривязываются roots/run_name, exact cache-copy output, full receiver scope и зависимые manifests/hashes. Донор — фактически принятый CLOSED producer на D; runtime пишет в отдельные новые копии. Кеш r11 не получает донорский статус по предположению. Будущие pins исправленного Source, producer, Product и helpers в JSON оставлены null до фактической приёмки.
+
+## 5. Последовательность и сравнение
+
+1. Завершить уже разрешённую D-only работу; Root проверяет этот проект и получает решение пользователя по двум R roots.
+2. Подготовить и проверить минимальный diff существующих трёх guard-владельцев с refusal caller. Собрать и принять новые bindings через существующий D producer route.
+3. Штатно создать только два свежих R scope и проверить изменённые границы: допустимые роли, sibling-prefix, чужой R/C, traversal/UNC/reparse, Source/Product на R и bound prechild refusal. Это проверка конкретной правки, не новый постоянный gate.
+4. При пользе выполнить необязательное D/R сравнение ниже, затем обе неизменные полные команды с original receiving.
+5. После фактического полного PASS/CLOSED выполнить отдельный отказ с одним неправильным SHA на том же retained API image; сохранить и опубликовать доказательства, затем завершить cleanup.
+
+**Необязательный A/B:** те же семь дорогих API roots из JSON, свежие D и R scopes, одинаковые исправленные Source/image SHA, режим, аргументы, 5m и сопоставимые кеши. В r11 их сумма была 57,53 с; старый r11 после fixture-исправлений не является новой A-базой.
+
+Используется только уже поддерживаемый focused native route. Selector не вводится в full receiver, который его запрещает; при отсутствии подходящего существующего маршрута subset-сравнение опускается без нового wrapper. Сохраняются все exit/closure/outcomes, hashes, command duration и отдельные test-frame durations. Среди этих roots есть проверки намеренных ожиданий, поэтому их время нельзя целиком приписывать диску. Одна пара не доказывает причинное ускорение или достаточность времени для оставшихся тестов.
+
+```bash
+go build ./... && go vet ./... && go test -count=1 -timeout 5m ./...
+go test -tags=test_state_path_env -count=1 -timeout 5m ./internal/api/ ./internal/cli/
+```
+
+Сохраняются **14 migration + 2 canonical + 3 API stderr + 3 CLI stderr на режим, всего 44**, namespace mandatory checks, 5s admission, 5m timeout, 7200s outer budget и original cleanup. Production Sync, assertions, набор обязательных тестов и бюджеты не ослабляются.
+
+## 6. Доказательства, сохранение и очистка
+
+Original parent/outer controls/captures остаются на D с запуска. После соответствующей original physical closure и scoped payload admission: точный пакет на D → независимая сверка hashes/наборов → публикация в PR → trash только ненужных, закрытых scopes без потребителей. Trash не очищается.
+
+Retained API image сохраняется до отдельной wrong-SHA проверки после полного PASS/CLOSED. Если R volatile, reboot может уничтожить ещё не принятые captures или image; восстановленные байты нельзя объявить тем же original image. Стойкость R не доказана, reboot/автоудаление не предлагаются. FAIL/UNKNOWN не переоцениваются; применимы существующие scoped receiving routes при выполнении их конкретных обязанностей.
+
+Frozen prebuilt сопоставлен с публичным exact80660 шаблоном: **21 156 B / b47df69f…** превращаются в **21 129 B / 508ca7e9…** ровно одной подстановкой approved-work-area marker; forward/reverse точны. Четыре входа проверены через полный RDC text readback, SHA в памяти и фактический размер файла; on-device hash command не исполнялся. Held Source11 не читался.
+
+[Полный proposal.json](proposal.json): **32722 B**, SHA-256  
+`0dbf19fab6509c1776209e59816639ff770d74c58c9a5c6414aa600f70883e7b`.
+
+JSON содержит полные source pins, public refs, replay, role matrix, последовательность, selector и будущие null bindings. Старые proposal и FAIL/UNKNOWN, включая отдельный old full-v8, не меняются; исторические CLI 717 = 712 PASS + 5 SKIP сохраняют свою область. Это no-code проект, без доказанного R speedup или PASS.
+
+## 7. Термины
+
+**Source** — точные исходники; **Product** — квалифицированный продуктовый образ; **namespace** — защищённый fixture-каталог с temp/proof/bin; **guard/allowlist** — проверка допустимых путей; **IO** — ввод-вывод; **SHA-256** — контрольная сумма байтов; **A/B** — сравнение двух размещений; **PR** — запрос на включение изменений.

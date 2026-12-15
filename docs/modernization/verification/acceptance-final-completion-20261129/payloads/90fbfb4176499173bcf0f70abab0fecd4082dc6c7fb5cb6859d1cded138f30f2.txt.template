@@ -1,0 +1,36 @@
+{
+  "binding": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v4\\binding.json",
+    "sha256": "a6d27ea9184a8014caf905f3bf2ead54d2acdcf8392c1855fe8fab3846d5a8d9"
+  },
+  "configuration": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v4\\runtime-inputs.json",
+    "sha256": "596d94634813650d14ae5d9c6312cfc6892e9e269bc42fdfa2e729c9e9d3ab2f"
+  },
+  "files": {
+    "outer": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v4\\launch_full_final_original.ps1",
+      "sha256": "9a7ca1ef235d294a2cb22315411ceb1d4d4773c7efe92734015353d6bd1183c6"
+    },
+    "receiver": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v4\\receive_full_final_closed.py",
+      "sha256": "81c58d0dbd73ef5d16bbc2887a0bb87c82eaa7a9ef817c155ce78692f96012db"
+    }
+  },
+  "full_acceptance_pass": false,
+  "native_commands_started": false,
+  "only_frozen_template_marker_substitutions": true,
+  "producer_receiving": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v7\\final-product-helper-inputs-v7-root-receiving.json",
+    "sha256": "b5061397c6ae00af40662c127917bc453123db3152910f20e4e6117dfd5f147a"
+  },
+  "runtime_manifest": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v4\\runtime-manifest.json",
+    "sha256": "1ef4777acf9383676cf9675eed69de8f09adbfbd1daf8137243ecf5245e5202f"
+  },
+  "schema": "final-runtime-delivery-data-v1",
+  "source_commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+  "source_file_count": 4891,
+  "source_tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+  "status": "PREPARED_NOT_EXECUTED"
+}

@@ -1,0 +1,27 @@
+{
+  "error": "RuntimeError: original suite, inventory ledger, image, or custody proof failed",
+  "exit_code": 1,
+  "issuer_nonce": "b2233185c1be47b993ac5ff3bed0c5b1",
+  "original_custody_complete": true,
+  "package": "mcp-local-hub/internal/gui",
+  "phase": "default",
+  "plan_sha256": "c6dadd21dc75f63b3523552ba154004d1ef82eb95ea5ca5f7263f7f083524e02",
+  "qualification_deadlines_extended": false,
+  "receipt_sha256": "201740c822c5ea0caa6da7a9679ba3d85f222d430078fb4d6aa86dcfb5270ffe",
+  "replay": {
+    "stderr": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r12\\xb29f1aa60a74\\suite-owner.stderr.txt",
+      "sha256": "64668013479b92d62ff97cf85073a784aa1af79b03ad45d4c93e24f02526887c"
+    },
+    "stdout": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r12\\xb29f1aa60a74\\suite-owner.stdout.txt",
+      "sha256": "94e999d81068e18a98ba849919471f307b4a138e7f70930cef3ee6739e5c4638"
+    }
+  },
+  "replay_deadline_monotonic_ns": 661645335672100,
+  "request_nonce": "3ec6d9ea3d424bdf82f0ccc6f213db07",
+  "request_sha256": "a10251e9fdf69ff0591f82be8f39b4b4de8da9daf8c0228143d27f5e230ffe85",
+  "run": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r12\\xb29f1aa60a74",
+  "schema": "literal-original-owner-response-v1",
+  "status": "FAIL"
+}

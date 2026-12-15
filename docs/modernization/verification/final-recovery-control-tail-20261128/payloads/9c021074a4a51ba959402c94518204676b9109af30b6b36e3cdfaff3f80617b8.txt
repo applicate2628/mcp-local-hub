@@ -1,0 +1,41 @@
+{
+  "schema": "bounded-data-candidate-artifact-manifest-v1",
+  "status": "PREPARED_NOT_EXECUTED",
+  "files": [
+    {
+      "path": "materialize_evidence.py",
+      "bytes": 17332,
+      "sha256": "882ff10082583b99c46d276ccec56f329509d288bbd6cefcd48e3db8641578d3"
+    },
+    {
+      "path": "classifier_before.py.txt",
+      "bytes": 1109,
+      "sha256": "ef2c7523b871c7d7f8ac50a7c10b9ef4d79531dff0674c712b922a7264143643"
+    },
+    {
+      "path": "classifier_after.py.txt",
+      "bytes": 3285,
+      "sha256": "2e5184e15d6947c0e60ea4a017a4281eccef0498e6888afd6bc772e6c0a0342e"
+    },
+    {
+      "path": "classifier-delta.patch",
+      "bytes": 3461,
+      "sha256": "711b5c0a155ea1dd46bac2e85da1d4a9ca3fc507d65a454823550405957beed0"
+    },
+    {
+      "path": "adversarial-expectations.md",
+      "bytes": 6526,
+      "sha256": "6a09e1b03cb993c4ec7888d6ae3b7f7ba9c757a4667c64cde01409060c2f57ce"
+    },
+    {
+      "path": "README.md",
+      "bytes": 2854,
+      "sha256": "4dc40fd3fd452e854f9d2ca81eedbb9c50d37c3b9d9ddd5cc6526b1ef5ab48b7"
+    },
+    {
+      "path": "revision.json",
+      "bytes": 1336,
+      "sha256": "fdc01e7eab0bfc2f0d153c573a6538a83a3e82bbc35fe5e07259491b48416880"
+    }
+  ]
+}

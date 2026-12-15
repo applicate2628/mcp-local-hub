@@ -1,0 +1,51 @@
+#Requires -Version 7.5
+param([Parameter(Mandatory=$true)][string]$ConfigPath,
+      [Parameter(Mandatory=$true)][ValidatePattern('^[0-9a-f]{64}$')][string]$ConfigSHA256)
+$ErrorActionPreference='Stop'
+function Need($X,[string]$M){if(-not$X){throw $M}}
+function SHA([string]$P){$H=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($H.ComputeHash([IO.File]::ReadAllBytes($P))).Replace('-','').ToLowerInvariant()}finally{$H.Dispose()}}
+function ReadData([string]$P){[IO.File]::ReadAllText($P)|ConvertFrom-Json -AsHashtable -DateKind String}
+function Pin($Pair){Need ($Pair.path-is[string] -and $Pair.sha256-cmatch'^[0-9a-f]{64}$') 'Exact DATA pair';Need ((SHA $Pair.path)-ceq$Pair.sha256) ('DATA pin differs: '+$Pair.path);return [string]$Pair.path}
+function WriteNew([string]$P,$Value){$Raw=[Text.UTF8Encoding]::new($false).GetBytes(($Value|ConvertTo-Json -Depth 12)+[char]10);$S=[IO.File]::Open($P,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None);try{$S.Write($Raw,0,$Raw.Length);$S.Flush($true)}finally{$S.Dispose()}}
+$Top='@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1'
+$Source='@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\pub666-cli-fixtures-20261128'
+$Out=$Top+'\source-final-binding'
+Need ((SHA $ConfigPath)-ceq$ConfigSHA256) 'Exact final commit freeze config'
+$Cfg=ReadData $ConfigPath
+Need ($Cfg.schema-ceq'final-source-union-freeze-v1' -and $Cfg.source_root-ceq$Source -and $Cfg.output-ceq$Out -and $Cfg.commit-cmatch'^[0-9a-f]{40}$' -and $Cfg.tree-cmatch'^[0-9a-f]{40}$') 'Exact final Source identity/scope'
+Need (-not(Test-Path -LiteralPath $Out)) 'Fresh final Source freeze'
+$AuditPath=Pin $Cfg.closed_commit_audit;$Audit=ReadData $AuditPath
+Need ($Audit.schema-ceq'publication-original-root-data-audit-v1' -and $Audit.status-ceq'PASS' -and $Audit.physical_complete-eq$true -and $Audit.tests_executed-eq$false) 'Original commit PASS/CLOSED required'
+foreach($key in @('identity','index','status')){
+ $path=Pin $Cfg[$key];$rows=@($Audit.results|Where-Object{$_.name-ceq[IO.Path]::GetFileName($path)})
+ Need ($rows.Count-eq1 -and $rows[0].exit_code-eq0 -and $rows[0].stdout_sha256-ceq$Cfg[$key].sha256) ('Original committed capture binding: '+$key)
+}
+$ProofPath=Pin $Cfg.composition
+Need ($ProofPath-ceq($Top+'\final-source-union-composition-v1.json')) 'Fixed full union proof'
+$Proof=ReadData $ProofPath
+Need ($Proof.schema-ceq'root-exact-source-composition-v1' -and $Proof.status-ceq'PASS' -and $Proof.source_root-ceq$Source -and $Proof.code5cf_payload_preserved-eq$true -and $Proof.documentation_f780_exact-eq$true -and $Proof.documentation_go_artifacts-eq0 -and $Proof.full_commands_qualified-eq$false) 'Original complete union proof'
+$Identity=[IO.File]::ReadAllLines($Cfg.identity.path)
+$CommitLines=@($Identity|Where-Object{$_-cmatch'^commit '});$TreeLines=@($Identity|Where-Object{$_-cmatch'^tree '});$Parents=@($Identity|Where-Object{$_-cmatch'^parent '})
+Need ($CommitLines.Count-eq1 -and $CommitLines[0]-ceq('commit '+$Cfg.commit) -and $TreeLines.Count-eq1 -and $TreeLines[0]-ceq('tree '+$Cfg.tree)) 'Exact committed identity'
+$ExpectedParents=@('5cf16febc74e208ce5864efa976741dd6c47306e','8dad3c0001a5cee5f25616c6a761f6bfdc8f30ab','f78059f582ea0bef8f2b1cd2adc89c18ff0cac82')
+Need ($Parents.Count-eq3) 'Exact three original merge parents'
+for($i=0;$i-lt3;$i++){Need ($Parents[$i]-ceq('parent '+$ExpectedParents[$i]) -and $Proof.expected_final_parents[$i]-ceq$ExpectedParents[$i]) 'Code/documentation/public ancestry differs'}
+Need (([IO.FileInfo]$Cfg.status.path).Length-eq0) 'Clean committed Source'
+Need ($Cfg.index.sha256-ceq$Proof.native_index_sha256) 'Complete committed index preserves verified union'
+$Files=[ordered]@{}
+foreach($Path in $Proof.files.Keys){Need ((SHA (Join-Path $Source $Path))-ceq$Proof.files[$Path].sha256) ('Actual committed Source changed: '+$Path);$Files[$Path]=$Proof.files[$Path].sha256}
+Need ($Files.Count-eq$Proof.tracked_files -and $Files.Count-eq($Proof.non_documentation_files+$Proof.documentation_plan_files)) 'Complete tracked final Source'
+[void][IO.Directory]::CreateDirectory($Out)
+$Map=[ordered]@{schema='source-input-sha256-v1';source_root=$Source;commit=$Cfg.commit;tree=$Cfg.tree;tracked_files=$Files.Count;files=$Files}
+WriteNew ($Out+'\source-final-input-sha256.json') $Map
+WriteNew ($Out+'\source-final-git-map.json') ([ordered]@{schema='source-git-blob-sha256-map-v1';commit=$Cfg.commit;tree=$Cfg.tree;tracked_files=$Files.Count;files=$Proof.files})
+[IO.File]::Copy($Cfg.index.path,($Out+'\source-final-index.txt'),$false)
+$Receipt=[ordered]@{
+ schema='root-committed-source-freeze-v1';status='PASS';scope='DATA exact final code5cf plus docs/plans f780; public8dad preserved as direct ancestor'
+ source=$Map.commit;tree=$Map.tree;source_root=$Source;tracked_files=$Files.Count;total_bytes=$Proof.total_bytes
+ composition_proof_sha256=(SHA $ProofPath);native_commit_audit_sha256=(SHA $AuditPath);expected_parents=$ExpectedParents
+ source_map_sha256=(SHA ($Out+'\source-final-input-sha256.json'));git_map_sha256=(SHA ($Out+'\source-final-git-map.json'));index_sha256=(SHA ($Out+'\source-final-index.txt'))
+ full_commands='NOT_RUN_ON_FINAL_SOURCE';remaining_documentation_go_suffix_fix=0
+}
+WriteNew ($Out+'\root-source-final-freeze.json') $Receipt
+[ordered]@{status='PASS';commit=$Map.commit;tree=$Map.tree;tracked_files=$Files.Count;source_map_sha256=$Receipt.source_map_sha256;git_map_sha256=$Receipt.git_map_sha256;index_sha256=$Receipt.index_sha256;receipt_sha256=(SHA ($Out+'\root-source-final-freeze.json'))}|ConvertTo-Json

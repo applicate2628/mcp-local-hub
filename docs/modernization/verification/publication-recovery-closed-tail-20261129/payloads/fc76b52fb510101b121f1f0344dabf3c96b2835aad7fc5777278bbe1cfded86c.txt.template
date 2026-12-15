@@ -1,0 +1,76 @@
+{
+  "schema": "final-tail-data-apply-recovery-source-provenance-v2",
+  "status": "PREPARED_NOT_BOUND_NOT_EXECUTED",
+  "base": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\final-tail-apply-candidate-v1\\apply_final_tail.py",
+    "bytes": 14028,
+    "sha256": "487a8ed3705abe3eb22a7b1c197961b81b6233c9ea2d1223f90543ea3aed9fac",
+    "manifest_sha256": "dbe26a0c7f30f56dc64b030157e4a358673a694a0b28533b4e0abea22ba6b822"
+  },
+  "new_source": {
+    "path": "apply_final_tail.py",
+    "bytes": 14055,
+    "sha256": "448a02a04b8978953d22c82067deec5c309a5a866e101f06f8c7694a57e48ae6"
+  },
+  "literal_changes": [
+    {
+      "before": "CHECKOUT = WORK / \"pub664-363b\"",
+      "after": "CHECKOUT = WORK / \"pub664-tail-recovery-20261128\"",
+      "occurrences": 1
+    },
+    {
+      "before": "OUTPUT = RECOVERY / \"final-tail-apply-v1-output\"",
+      "after": "OUTPUT = RECOVERY / \"final-tail-apply-recovery-v2-output\"",
+      "occurrences": 1
+    }
+  ],
+  "complete_delta": "--- previous/apply_final_tail.py\n+++ candidate/apply_final_tail.py\n@@ -82,9 +82,9 @@\n         ordinary(directory, \"dir\")\n \n \n+CHECKOUT = WORK / \"pub664-tail-recovery-20261128\"\n-CHECKOUT = WORK / \"pub664-363b\"\n RECOVERY = WORK / \"mcp-acceptance-rebuild-20261127-v1\" / \"recovery-inputs-v1\"\n+OUTPUT = RECOVERY / \"final-tail-apply-recovery-v2-output\"\n-OUTPUT = RECOVERY / \"final-tail-apply-v1-output\"\n HEAD = \"d92001d88a605a2286a146fea6ad2776fe6ce43d\"\n DOCS = \"docs/modernization/verification/\"\n PACKAGES = (\"final-recovery-control-tail-20261128\", \"final-binding-publication-tail-20261128\")\n",
+  "verification": {
+    "inverse_substitution_exact_original": true,
+    "all_other_source_bytes_identical": true,
+    "source_lines": 291,
+    "main_and_all_helpers_unchanged": true,
+    "actual_new_byte_hash_required_from_root": true,
+    "python_parse_import_execution": false,
+    "checkout_access": false,
+    "native_or_Git_launches": 0
+  },
+  "fixed_scope": {
+    "checkout": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub664-tail-recovery-20261128",
+    "expected_head": "d92001d88a605a2286a146fea6ad2776fe6ce43d",
+    "output": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\final-tail-apply-recovery-v2-output",
+    "published_package_basenames": [
+      "final-recovery-control-tail-20261128",
+      "final-binding-publication-tail-20261128"
+    ],
+    "report": ".plans/2026-11/open-pr-integration-20261117.md",
+    "start_marker": "<!-- full-v6-closure-and-preparation-20261128:start -->",
+    "end_marker": "<!-- full-v6-closure-and-preparation-20261128:end -->"
+  },
+  "source_package_template": {
+    "first": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\final-recovery-control-tail-evidence-v1",
+    "second": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\final-binding-publication-tail-publication-view-v3",
+    "second_expected_files": 156,
+    "second_expected_originals": 210,
+    "confirmation": "evidence_resume confirmed planned operand; not yet materialized or received at authoring",
+    "pins_and_counts_in_executable_config": "all null pending root actual binding"
+  },
+  "preserved_predicates": [
+    "whole config SHA and exact schema",
+    "ordinary/reparse/path containment and fixed HEAD string",
+    "exact package member pins and complete source file set",
+    "fresh destinations and exclusive creates",
+    "case-insensitive destination uniqueness",
+    "whole before report and protected prefix/owned/suffix pins",
+    "draft markers/final LF, exact replacement and after pins",
+    "complete expected paths/files maps before first write",
+    "readback of all writes and report atomic replacement",
+    "external native HEAD requirement, no Git import or launch"
+  ],
+  "rejected_history": {
+    "commit": "552211831d1b8126c227296f8680ece346cb292f",
+    "read_or_changed": false,
+    "new_checkout_parent": "d92001d88a605a2286a146fea6ad2776fe6ce43d"
+  },
+  "full_acceptance_granted": false
+}

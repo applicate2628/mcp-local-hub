@@ -1,0 +1,26 @@
+# Fresh D-only producer receiving candidate v5
+
+Status: **PREPARED_NOT_BOUND_NOT_EXECUTED**. This is DATA for one new producer-v5 plan. It does not execute or approve that plan and grants no cache handoff.
+
+## Exact derivation
+
+The immutable parent is producer-final-receiving-candidate-v4, manifest SHA256 6f563cc4c555ccee3e405e0b1554e762d57755c55e53c9ee1f12c1bd36a59bcd. Only fixed candidate/bound/output names advance to receiving candidate v5, producer-final-bound-v5 and final-product-helper-inputs-v5. The binder's template SHA256 is recomputed from the exact new template. Every other code byte is unchanged; forward/reverse substitution reproduces both parent files exactly.
+
+`v4-v5-path-delta.patch` contains the complete code and README differences. The manifest records parent pins, every literal substitution and new member pins. Prior patch/manifest authoring metadata remain preserved at the immutable parent.
+
+Source stays `@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\pub666-final-ram-20261128`, commit a81628ec65cd2d1946ff00dd6cd2b44725166a70, tree a0e0ef6f94e5d10811c8761763e68c9ed5c94742, 4891 files, with the same stage54 freeze. The independent producer candidate is `TOP\producer-final-candidate-v6`; its future root-owned request is `TOP\producer5-root-source-request-v1.json`.
+
+## Preserved receiving contract
+
+All 12 commands, 24 command captures, exact input maps, original parent/outer/command closure, process and reader custody, compiled Product/helper byte identities, failure predicates and output-access boundaries remain unchanged. Phase 1 still rejects command_capture_access_issued=false before any command capture or compiled output access. A later physical closure does not rewrite the original execution result or grant access that the original parent denied.
+
+Producer-v4 controls, outputs and captures are not inputs to this receiver. Its FAIL and access refusal remain historical facts. Root must review its exact late physical closure separately before binding the new independent plan. Neither this candidate nor its derived receiver resumes producer-v4 or uses its destination cache.
+
+## Root sequence
+
+1. Independently hash all actual candidate members and review the complete delta and unchanged Phase 1 predicates.
+2. After separate late-closure review and actual approval of the new producer-v5 plan, bind this receiver using only that new plan SHA256. The binder derives the actual input count and SourceEpoch; no historical count or approval is reused.
+3. Receive only the single new producer's original parent/outer/command observations. Original FAIL remains FAIL; missing closure or denied capture access remains ineligible.
+4. Only actual new producer PASS/CLOSED with independently accepted cache eligibility may feed a later runtime binder. Runtime r10/o10 and negative-refusal candidates are untouched at this stage.
+
+Author work is pure DATA derivation and static review. Exact parent source pins, forward/reverse bytes, complete write readback and independent size metadata are checked; actual device hashes, binding, execution and receiving remain root responsibilities. No process, Source/cache/image/raw capture, failed producer output, PID probe or cleanup is accessed.

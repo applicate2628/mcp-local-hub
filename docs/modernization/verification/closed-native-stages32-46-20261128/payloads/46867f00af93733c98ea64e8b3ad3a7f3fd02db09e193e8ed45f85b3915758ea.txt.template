@@ -1,0 +1,20 @@
+$ErrorActionPreference='Stop'
+function SHA([string]$p){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}
+$Top='@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_LITERAL@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1'
+$Route='@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_LITERAL@@\functional-route-20261126'
+$Data=$Top+'\api-fixtures-stage33-root-data-v1.json'
+if((SHA $Data)-cne'49bef2eccc06cf2fa0772994bedbb2a99e687f204d17cca15d239db5f87eeca0'){throw 'Closed source edit receiving pin'}
+$Received=[IO.File]::ReadAllText($Data)|ConvertFrom-Json
+if($Received.data_verification-cne'PASS' -or $Received.status-cne'FAIL/CLOSED' -or $Received.physical_complete-ne$true -or $Received.source_files_verified-ne3369){throw 'Source receiving scope'}
+$Plan=[IO.File]::ReadAllText($Top+'\api-fixture-stage35-base.json')|ConvertFrom-Json
+$Map=[IO.File]::ReadAllText($Top+'\source267f-binding\source267f-input-sha256.json')|ConvertFrom-Json
+$Delta=@{};foreach($F in $Received.source_changes){$Delta[$F.path]=$F.actual_sha256}
+$Observed=@()
+foreach($F in $Map.files.PSObject.Properties){$Expected=$F.Value;if($Delta.ContainsKey($F.Name)){$Expected=$Delta[$F.Name]};if((SHA (Join-Path $Plan.source $F.Name))-cne$Expected){throw 'Current reviewed source changed'};$Observed+=$F.Name}
+$Previous=[IO.File]::ReadAllText($Route+'\cache-acceptance-stage-20261128-v33.json')|ConvertFrom-Json
+$Plan.environment=$Previous.environment
+$Plan.observed_files=@($Previous.observed_files)+@($Data,($Top+'\apply-api-admission-assertions-v2.ps1'),'@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_LITERAL@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1\api-parsed-admission-fixture-candidate-v2\candidate.json','@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_LITERAL@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1\api-parsed-admission-fixture-candidate-v2\install_parsed_manifest_test.go.after.txt')
+$Path=$Route+'\cache-acceptance-stage-20261128-v35.json'
+if(Test-Path -LiteralPath $Path){throw 'Fresh native stage'}
+[IO.File]::WriteAllText($Path,($Plan|ConvertTo-Json -Depth 10)+[char]10,[Text.UTF8Encoding]::new($false))
+[ordered]@{config_sha256=(SHA $Path);commands=8;observed_files=$Plan.observed_files.Count;default_roots=2;tagged_roots=25}|ConvertTo-Json

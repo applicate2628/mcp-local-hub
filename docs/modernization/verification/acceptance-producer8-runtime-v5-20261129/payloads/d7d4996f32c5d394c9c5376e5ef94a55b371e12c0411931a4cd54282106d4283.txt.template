@@ -1,0 +1,132 @@
+"""Bind the existing producer DATA receiver to the exact approved final plan.
+No native command, Source payload, cache, Product, helper image or capture is read.
+"""
+import sys
+sys.dont_write_bytecode = True
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import stat
+
+TASK = Path(r"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1")
+INPUTS = TASK / "inputs-successor33-v1" / "producer-source12-candidate-v1" / "receiver"
+BOUND = TASK / "inputs-successor33-v1" / "producer-final-bound-v8"
+SOURCE = Path(r"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\src12")
+OUTPUT = TASK / "final-product-helper-inputs-v8"
+TEMPLATE_SHA = "05b88efb6989ba80e66c68944648afbc20a2a58f60397a06c52745b8948dd485"
+ALGORITHM_PATH = "internal/binaryadmission/source_epoch.go"
+ALGORITHM_SHA = "708fd75b5373c5e15a3e7586bc6b83b6ec3c71c2e9f53e13c372130c108d1e7b"
+
+
+def need(ok, message):
+    if not ok:
+        raise RuntimeError(message)
+
+
+def read_pin(path, expected):
+    path = Path(path)
+    need(path.is_absolute() and ".." not in path.parts
+         and isinstance(expected, str) and re.fullmatch("[0-9a-f]{64}", expected), "exact DATA pair required")
+    for part in (*reversed(path.parents), path):
+        info = part.lstat()
+        need(not info.st_file_attributes & 0x400 and not stat.S_ISLNK(info.st_mode)
+             and (stat.S_ISREG(info.st_mode) if part == path else stat.S_ISDIR(info.st_mode)),
+             "ordinary DATA file required")
+    raw = path.read_bytes()
+    need(hashlib.sha256(raw).hexdigest() == expected, "DATA bytes differ: " + str(path))
+    return raw
+
+
+def source_epoch(files):
+    # Exact Source marshalPublisherSourceFiles shape/order; Go strings sort by UTF-8 bytes.
+    rows = [{"path": path, "sha256": files[path]}
+            for path in sorted(files, key=lambda value: value.encode("utf-8"))]
+    text = json.dumps({"schema": "mcphub-publisher-source-closure-v1", "version": 1, "files": rows},
+                      separators=(",", ":"), ensure_ascii=False)
+    # Match encoding/json Marshal's HTML and JavaScript line-separator escaping.
+    for value, escaped in (("<", "\\u003c"), (">", "\\u003e"), ("&", "\\u0026"),
+                           ("\u2028", "\\u2028"), ("\u2029", "\\u2029")):
+        text = text.replace(value, escaped)
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--approved-plan-sha256", required=True)
+    args = parser.parse_args()
+    need(os.name == "nt" and Path(__file__).absolute() == INPUTS / "bind_producer_receiver_data.py",
+         "fixed Windows DATA binder required")
+    plan_path = BOUND / "final-product-helper-inputs-v8-plan.json"
+    plan = json.loads(read_pin(plan_path, args.approved_plan_sha256))
+    need(plan.get("schema") == "fresh-owned-commands-v1" and plan.get("reviewed") is True
+         and plan.get("output") == str(OUTPUT) and len(plan.get("commands", [])) == 12,
+         "exact approved final 12-command plan required")
+    pins = plan["input_files"]
+    config_path = BOUND / "product-build-config.json"
+    binding_path = BOUND / "helper-build-bindings.json"
+    config = json.loads(read_pin(config_path, pins[str(config_path)]))
+    binding = json.loads(read_pin(binding_path, pins[str(binding_path)]))
+    source = json.loads(read_pin(config["source_map"]["path"], config["source_map"]["sha256"]))
+    snapshot_raw = read_pin(config["source_snapshot"]["path"], config["source_snapshot"]["sha256"])
+    snapshot = json.loads(snapshot_raw)
+    runtime_path = BOUND / "runtime-source-snapshot.json"
+    runtime = json.loads(read_pin(runtime_path, pins[str(runtime_path)]))
+    commit, tree, count = (config.get(key) for key in ("source_commit", "source_tree", "source_file_count"))
+    need(re.fullmatch("[0-9a-f]{40}", commit or "") and re.fullmatch("[0-9a-f]{40}", tree or "")
+         and type(count) is int and count > 0 and source.get("tracked_files") == count
+         and len(source.get("files", {})) == count and source.get("commit") == commit
+         and source.get("tree") == tree and source.get("source_root") == str(SOURCE)
+         and binding.get("source_commit") == commit and binding.get("source_tree") == tree
+         and binding.get("source_root") == config.get("source_root") == str(SOURCE)
+         and binding.get("output_root") == config.get("output_root") == str(OUTPUT),
+         "same final Source/config/producer binding required")
+    need(binding.get("product_config") == {"path": str(config_path), "sha256": pins[str(config_path)]}
+         and binding.get("source_map") == config.get("source_map")
+         and runtime == {"head": commit, "files": source["files"]}
+         and snapshot == {"schema": "reused-graphify-source-snapshot-v1",
+                          "files": {path: {"sha256": sha} for path, sha in source["files"].items()}},
+         "complete runtime and publisher table equality required")
+    need(source["files"].get(ALGORITHM_PATH) == ALGORITHM_SHA,
+         "independent DATA SourceEpoch serialization no longer matches final Source")
+    for relative, sha in source["files"].items():
+        need(pins.get(str(SOURCE / relative)) == sha, "approved plan lacks exact final Source row")
+    epoch = source_epoch(source["files"])
+    template_path = INPUTS / "receive_final_producer_data.ps1.in"
+    text = read_pin(template_path, TEMPLATE_SHA).decode("utf-8")
+    tokens = {"@@SOURCE_COMMIT@@": commit, "@@SOURCE_TREE@@": tree,
+              "@@SOURCE_FILE_COUNT@@": str(count), "@@PLAN_INPUT_COUNT@@": str(len(pins)),
+              "@@SOURCE_EPOCH@@": epoch, "@@APPROVED_PLAN_SHA256@@": args.approved_plan_sha256,
+              "@@HELPER_BINDINGS_SHA256@@": pins[str(binding_path)],
+              "@@PRODUCT_CONFIG_SHA256@@": pins[str(config_path)],
+              "@@PUBLISHER_SNAPSHOT_SHA256@@": hashlib.sha256(snapshot_raw).hexdigest()}
+    for token, value in tokens.items():
+        need(token in text, "receiver token missing: " + token)
+        text = text.replace(token, value)
+    need("@@" not in text, "unresolved receiver binding")
+    target = BOUND / "receive_final_producer_data.ps1"
+    result_path = BOUND / "producer-receiver-binding.json"
+    need(not target.exists() and not result_path.exists(), "receiver DATA output must be fresh")
+    raw = text.encode("utf-8")
+    result = {"schema": "final-producer-receiver-binding-v1", "status": "PREPARED_NOT_EXECUTED",
+        "plan": {"path": str(plan_path), "sha256": args.approved_plan_sha256},
+        "source_commit": commit, "source_tree": tree, "source_file_count": count,
+        "planned_input_files": len(pins), "publisher_source_epoch": epoch,
+        "publisher_snapshot_sha256": hashlib.sha256(snapshot_raw).hexdigest(),
+        "source_epoch_algorithm_path": ALGORITHM_PATH, "source_epoch_algorithm_sha256": ALGORITHM_SHA,
+        "receiver": {"path": str(target), "sha256": hashlib.sha256(raw).hexdigest()},
+        "native_execution": False, "producer_results_received": False, "full_acceptance_qualified": False}
+    for path, content in ((target, raw), (result_path,
+            (json.dumps(result, ensure_ascii=False, sort_keys=True, indent=2) + "\n").encode("utf-8"))):
+        with path.open("xb") as stream:
+            stream.write(content)
+            stream.flush()
+            os.fsync(stream.fileno())
+        need(path.read_bytes() == content, "new receiver DATA readback differs")
+    print(json.dumps(result, sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()

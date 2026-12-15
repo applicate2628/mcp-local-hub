@@ -1,0 +1,93 @@
+{
+  "schema": "closed-evidence-composition-provenance-v1",
+  "config_sha256": "6043004749fe82997821753ed2a50c4aaad998512cd909ad3d38fc0846ec5b9b",
+  "packages": [
+    {
+      "name": "base",
+      "manifest": {
+        "bytes": 83982,
+        "sha256": "d59768242ec1eb7066fc6f164c5bee139ef39bb805908ba0a70978e1673df0bb"
+      },
+      "bindings": {
+        "bytes": 355325,
+        "sha256": "82523c5002f7b69ed75421450480acd81652ea9341d4ec6ff6f96af06b0dd856"
+      },
+      "files": 387,
+      "bytes": 67901788,
+      "originals": 416,
+      "materialization_root": {
+        "bytes": 2232,
+        "sha256": "42e03b2ca4e7a2a9dfd83c84dc6cde2bd05675f101524eaef5bc6628b6b108ae"
+      },
+      "reconstruction_root": {
+        "bytes": 1747,
+        "sha256": "8e8167f74907193410bcf81841dc5faa9314123eb7192eea1a84230a3bb2aa35"
+      },
+      "reconstruction_receipt": {
+        "bytes": 78440,
+        "sha256": "54e41bdf19142cdbbd0d2531a38b10b98d176e510b94e67663905f5c41c72d35"
+      }
+    },
+    {
+      "name": "tail",
+      "manifest": {
+        "bytes": 35009,
+        "sha256": "0cb37f8706301abda16e5e1388b47bfaa92903c243e9fd59336c93d24a797d92"
+      },
+      "bindings": {
+        "bytes": 158633,
+        "sha256": "656f7699715e08c5c0c38673734b30d3d32faf7f3e87b66d5320ee4f399dff68"
+      },
+      "files": 161,
+      "bytes": 36697875,
+      "originals": 158,
+      "materialization_root": {
+        "bytes": 1817,
+        "sha256": "4e3e8082770ef42e878c9fb510f0ee4082473423acf44b5e4def86ea98d0a2a9"
+      },
+      "reconstruction_root": {
+        "bytes": 1748,
+        "sha256": "02690215cd75a7f2a1c56769fc71820355d517d41e95aa207509c79f657b9fdf"
+      },
+      "reconstruction_receipt": {
+        "bytes": 28884,
+        "sha256": "5ba7039ad8f7c0f3ea426e5f5b1086f551c7e8e792030f662690835a487a10da"
+      }
+    }
+  ],
+  "backmap": {
+    "base_manifest": [
+      "artifact-manifest.json",
+      "base-artifact-manifest.json"
+    ],
+    "base_other_members": "same relative path",
+    "tail_strip_prefix": "completion-tail/",
+    "all_original_member_bytes_unchanged": true
+  },
+  "qualification_inherited": false,
+  "full_acceptance_granted": false,
+  "source_cache_images_read": false,
+  "native_commands_started": false,
+  "publication_view": {
+    "historical_composition_retained": true,
+    "original_composite_manifest": {
+      "bytes": 121598,
+      "sha256": "2f55f66ec56e2f8f47792cd2b09a8807df26fa7fa6d41cc98f93a750ac7d4dcd"
+    },
+    "original_base_manifest": {
+      "bytes": 83982,
+      "sha256": "d59768242ec1eb7066fc6f164c5bee139ef39bb805908ba0a70978e1673df0bb"
+    },
+    "revised_base_manifest": {
+      "bytes": 84295,
+      "sha256": "9acbf28ef82cbfc4874cd2b37323186b20cbaf9e272374ba1984236209a58b52"
+    },
+    "redaction_record": {
+      "bytes": 8581,
+      "sha256": "850243f8c8ad0ba1ffe4eecc2c86e8b85bb847f1859e6b6e4e50d319206810f1"
+    },
+    "original_composition_claims_apply_to_pre_redaction_bytes": true,
+    "tail_bytes_unchanged": true,
+    "full_acceptance_granted": false
+  }
+}

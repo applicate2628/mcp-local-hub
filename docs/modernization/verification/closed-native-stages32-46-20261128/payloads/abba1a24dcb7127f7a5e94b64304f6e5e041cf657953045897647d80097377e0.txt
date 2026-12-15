@@ -1,0 +1,7 @@
+267f076500b982475b57be45e8a7d8a03edcc2a6 3c412291593ca962127b36338d464351d2052862 test(cli): wait for prespawn event completion
+3c412291593ca962127b36338d464351d2052862 59f618ebfbf6d9f52c6994d68586e3c2ebc202a8 test(cli): reuse the foreign process fixture image
+59f618ebfbf6d9f52c6994d68586e3c2ebc202a8 74e7563db244ede5984834233ce8d59072e92c0a test: receive the original breakaway process wait error
+74e7563db244ede5984834233ce8d59072e92c0a 04e5b4eadd6407cbff4e04ba453546d278314bd7 test: pin migration fixture source to the Serena catalog revision
+04e5b4eadd6407cbff4e04ba453546d278314bd7 33eaf8af8fc46cb231f48c70f4775922393245b1 test: repair full-suite fixture contracts and tagged CLI build
+33eaf8af8fc46cb231f48c70f4775922393245b1 06f77b3856e43ec5e8e3736123aedb896ae58817 test(cli): shorten isolated workspace preparation paths
+06f77b3856e43ec5e8e3736123aedb896ae58817 5ad374eb60cadb8ad56ea167e3fb06edb44bdc18 test(cli): settle fixture workers and prepare independent upgrade images

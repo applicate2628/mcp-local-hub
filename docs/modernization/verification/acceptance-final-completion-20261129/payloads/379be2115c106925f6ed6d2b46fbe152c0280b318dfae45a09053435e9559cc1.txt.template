@@ -1,0 +1,404 @@
+{
+  "schema": "source12-publication-and-freeze-root-actions-v1",
+  "status": "RECORDED_ACCEPTED_SOURCE_AND_PUBLICATION; FULL_ACCEPTANCE_PENDING",
+  "utc": "2026-11-29T06:57:18.881Z",
+  "scope": "Original push19, exact Source12 DATA freeze, root review and public readback; no full-run qualification",
+  "previous_actions": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-focused-and-commit-root-actions-v1.json",
+    "bytes": 77122,
+    "sha256": "68ad28bcd03d33134f7a2ebe2fedf9f663bb3273dd7fcd25887405b9d254e5b9"
+  },
+  "actions": [
+    {
+      "id": "push19-binding",
+      "original_RDC_pid": 60656,
+      "original_observation": "FINISHED",
+      "command": "$ErrorActionPreference='Stop'\nSet-Location '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\nfunction Need($v,[string]$m){if(-not $v){throw $m}}\nfunction Pin([string]$p){$b=[IO.File]::ReadAllBytes($p);$h=[Security.Cryptography.SHA256]::Create();try{$s=[BitConverter]::ToString($h.ComputeHash($b)).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()};[pscustomobject]@{path=$p;bytes=$b.Length;sha256=$s}}\n$expected='[{\"path\":\"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\src12\\\\internal\\\\api\\\\no_client_config_contract_test.go\",\"bytes\":9391,\"sha256\":\"4fb8c57ad41319343ae5370130960e23b9e4ddf2bcb4ccc129d8e4daab416167\"},{\"path\":\"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\src12\\\\internal\\\\api\\\\phase_f_lifecycle_test.go\",\"bytes\":54966,\"sha256\":\"080f0884d37221daa3a8eb946d95ae3b03546590fea5087b0f1243f66dc826cc\"},{\"path\":\"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\src12\\\\internal\\\\api\\\\managed_registration_install_test.go\",\"bytes\":15927,\"sha256\":\"a9bcb2c651975883464a0331860f21036915771e5a3454692dab8a2d16beea91\"},{\"path\":\"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\src12\\\\internal\\\\api\\\\managed_registration_synthetic_receiving_test.go\",\"bytes\":4699,\"sha256\":\"3bd42cdf3721d01180cbfcf4c00853c1159ddcd5b15ecba0d6c2e9c5a50ba653\"},{\"path\":\"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\recovery-inputs-v1\\\\source12-focused-stage63-root-acceptance-v1.json\",\"bytes\":14168,\"sha256\":\"5ff622a871324727cd6dc43e173a648daa1a296491514bfc0f10e18d901019be\"},{\"path\":\"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\recovery-inputs-v1\\\\source12-commit25-root-acceptance-v1.json\",\"bytes\":5446,\"sha256\":\"d22a050c577f552c74712e86ed1bd05d92bc53509719a137e77582748ae30c56\"},{\"path\":\"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\recovery-inputs-v1\\\\source12-final-tree-derivation-result-v1.json\",\"bytes\":2646,\"sha256\":\"f16805617875516b894a8c45f61bf1610a163af954ab6052a97698bc3ef9b544\"},{\"path\":\"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\recovery-inputs-v1\\\\source12-push19-bound-v1.json\",\"bytes\":11119,\"sha256\":\"331c6c8aa636e28997f2d06aa682866101dc0320cda31eff11365244a0c64326\"},{\"path\":\"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\functional-route-20261126\\\\launch-cache-acceptance-publication-20261128.ps1\",\"bytes\":3969,\"sha256\":\"33ff93cbe689c45e8f7d30a7c8fc3774292c07a5648c2a80af000bdc83350deb\"},{\"path\":\"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\functional-route-20261126\\\\run_wave_commands_v2.py\",\"bytes\":8463,\"sha256\":\"74ddf8a3610dc6c8f1bfcda4dbc349833bf334baf0f695999196fe5bd340b5fe\"},{\"path\":\"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\inputs-successor33-v1\\\\receive_publication_original_data.ps1\",\"bytes\":4122,\"sha256\":\"bd67d604d69fcd0b7195a1fc07e77748c5c1476a05b718c3e9eef39cfe36f604\"},{\"path\":\"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\cache-continuation-20261124-owner-v3\\\\guard-custody.py\",\"bytes\":0,\"sha256\":\"56d6ccee190472cbdacd5f0ec5f7636df3487f27ec208e0776c20c12a22b72f2\"},{\"path\":\"@@RECOVERY_FINAL_ORCHESTRARIUM_INSTALLATION_ROOT_NESTED_JSON@@\\\\releases\\\\dad4875f\\\\app\\\\scripts\\\\process_supervision\\\\windows_job.py\",\"bytes\":0,\"sha256\":\"e3986f6fae259dccc07653bd1c48e1a1796019550a978f67dbc953dc9583b788\"},{\"path\":\"@@RECOVERY_FINAL_ORCHESTRARIUM_INSTALLATION_ROOT_NESTED_JSON@@\\\\releases\\\\dad4875f\\\\app\\\\scripts\\\\universal-hooks\\\\scripts\\\\check-git-push-gate.py\",\"bytes\":0,\"sha256\":\"04285948382b6e42c2a1fed826ea98fec3ca5ff98373549361da7ad363f72c7f\"},{\"path\":\"@@RECOVERY_FINAL_COMPLETION_NATIVE_USER_PROFILE_NESTED_JSON@@\\\\AppData\\\\Local\\\\Python\\\\pythoncore-3.15-64\\\\python.exe\",\"bytes\":0,\"sha256\":\"d4e19e9a33268fb0ce575a24ab2d4b85972524f1933df008a6befc14dce19fbd\"},{\"path\":\"@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_NESTED_JSON@@\\\\cmd\\\\git.exe\",\"bytes\":0,\"sha256\":\"177bc8a9af84fa3a400c694c975fda731d048279c074e1a93947ce8b067ebb48\"},{\"path\":\"@@RECOVERY_FINAL_GO_DISTRIBUTION_ROOT_NESTED_JSON@@\\\\bin\\\\go.exe\",\"bytes\":0,\"sha256\":\"0176dbac02ff27ef54c6bc5b316c7c2a2a89f7c8cf5fd314a0e03d6d2b924113\"},{\"path\":\"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\recovery-inputs-v1\\\\source12-focused-and-commit-root-actions-v1.json\",\"bytes\":77122,\"sha256\":\"68ad28bcd03d33134f7a2ebe2fedf9f663bb3273dd7fcd25887405b9d254e5b9\"},{\"path\":\"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\recovery-inputs-v1\\\\acceptance-final-apply-candidate-v2\\\\apply_final_tail.py\",\"bytes\":14009,\"sha256\":\"4233befa1fd34fc1015c076b9c8dda1c87a32355d27c28d48cfae1e60eae4dde\"},{\"path\":\"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\recovery-inputs-v1\\\\acceptance-final-apply-candidate-v2\\\\config.template.json\",\"bytes\":1151,\"sha256\":\"dee5e86c310ec4c3eba79f32a1f5c8040cffccc4969aae111607f382412afc30\"},{\"path\":\"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\recovery-inputs-v1\\\\acceptance-final-apply-candidate-v2\\\\acceptance-v1-to-v2.patch\",\"bytes\":2576,\"sha256\":\"7fb7ba741f7618e86911eafb3efc62d3a902f85b21b29bfa1b1bf8eca0775596\"},{\"path\":\"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\recovery-inputs-v1\\\\acceptance-final-apply-candidate-v2\\\\source-provenance.json\",\"bytes\":10051,\"sha256\":\"461824421b9878a0e8af361d19f4a319c5176fc3d891a680073d3adee6636d89\"},{\"path\":\"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\recovery-inputs-v1\\\\acceptance-final-apply-candidate-v2\\\\README.md\",\"bytes\":6405,\"sha256\":\"e82f2d9244483c84a452060376486d44ce6ec8f76abd9ccd28a387d9de9f12fc\"},{\"path\":\"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\recovery-inputs-v1\\\\acceptance-final-apply-candidate-v2\\\\artifact-manifest.json\",\"bytes\":1827,\"sha256\":\"70d2eacbcfd58d8fb15097bfe9b93587f2f9f0f8aec05d42801f6747600915da\"},{\"path\":\"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\recovery-inputs-v1\\\\acceptance-completion-explicit-roles-candidate-v2.json\",\"bytes\":1858,\"sha256\":\"9029edc10a4f2ef4cc7c57f77224947073bbc31261f4579d17df3af293acd9f3\"}]'|ConvertFrom-Json\n$checked=@(foreach($p in $expected){$a=Pin $p.path;Need ($a.sha256 -ceq $p.sha256 -and ($p.bytes -le 0 -or $a.bytes -eq $p.bytes)) ('Pinned input differs '+$p.path);$a})\n$accepted=[IO.File]::ReadAllText('@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-commit25-root-acceptance-v1.json')|ConvertFrom-Json\nNeed ($accepted.status -ceq 'PASS' -and $accepted.closure -ceq 'CLOSED' -and $accepted.commit -ceq 'ac5fc23b75963c1b5a28294cbda5bdb90db8d893' -and $accepted.tree -ceq '150e7f079b0133d9436f8bc03f4256b3be1ef195' -and $accepted.sole_parent -ceq 'a81628ec65cd2d1946ff00dd6cd2b44725166a70' -and $accepted.original_commands -eq 14 -and $accepted.original_captures -eq 28 -and $accepted.changed_files -eq 4 -and $accepted.status_empty -eq $true) 'actual commit25 acceptance scope'\n$dest='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\cache-acceptance-push-20261128-v19.json'\n$record='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-push19-root-binding-v1.json'\n$fresh=@($dest,$record,'@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-push-20261128-v19','@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\cache-acceptance-push-20261128-v19-outer-original.json')\nforeach($p in $fresh){Need (-not (Test-Path -LiteralPath $p)) ('Fresh destination exists '+$p)}\n[IO.File]::Copy('@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-push19-bound-v1.json',$dest,$false)\n$bound=Pin $dest\nNeed ($bound.sha256 -ceq '331c6c8aa636e28997f2d06aa682866101dc0320cda31eff11365244a0c64326' -and $bound.bytes -eq 11119) 'bound push19 config'\n$result=[ordered]@{schema='source12-push19-root-binding-v1';utc=[DateTime]::UtcNow.ToString('o');status='BOUND_NOT_EXECUTED';config=$bound;actual_pins=$checked;scope='Publish actual four-file API fixture commit to existing PR666 through unchanged native gate';commit='ac5fc23b75963c1b5a28294cbda5bdb90db8d893';tree='150e7f079b0133d9436f8bc03f4256b3be1ef195';expected_remote_before='a81628ec65cd2d1946ff00dd6cd2b44725166a70';native_commands=10;command_captures=20;observed_inputs=7;native_push_started=$false;full_acceptance_qualified=$false;merged=$false;extra_static_pins_do_not_grant_runtime_or_source_access=$true}\n$data=(New-Object Text.UTF8Encoding($false)).GetBytes(($result|ConvertTo-Json -Depth 15)+[char]10)\n$stream=[IO.File]::Open($record,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)\ntry{$stream.Write($data,0,$data.Length);$stream.Flush($true)}finally{$stream.Dispose()}\n[ordered]@{binding=(Pin $record);config=$bound;input_count=$checked.Count;status='BOUND_NOT_EXECUTED';cumulative_actions_verified=$true;applier_six_static_pins_verified=$true;private_role_file_pin_verified=$true}|ConvertTo-Json -Depth 6\n",
+      "command_utf8": {
+        "bytes": 8147,
+        "sha256": "c890ff3acb4c9b10c697e241b41d98c9cb33bd8f9ab3993327b9179e9abfaa31"
+      },
+      "replayed": false
+    },
+    {
+      "id": "push19-original-launch",
+      "original_RDC_pid": 72292,
+      "original_observation": "RUNNING_THEN_NO_SESSION; closure established by original persisted controls, not NoSession",
+      "command": "$ErrorActionPreference='Stop'\nSet-Location '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\n& '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\launch-cache-acceptance-publication-20261128.ps1' -ConfigName 'cache-acceptance-push-20261128-v19.json' -ConfigSHA '331c6c8aa636e28997f2d06aa682866101dc0320cda31eff11365244a0c64326'\n",
+      "command_utf8": {
+        "bytes": 286,
+        "sha256": "11f60864eb150d11bb13477ca271295163ded7d71a0b45bc21b9efd923ee5db0"
+      },
+      "replayed": false
+    },
+    {
+      "id": "push19-original-data-receiving",
+      "original_RDC_pid": 276820,
+      "original_observation": "FINISHED",
+      "command": "$ErrorActionPreference='Stop'\nSet-Location '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\n& '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\receive_publication_original_data.ps1' -Stem 'cache-acceptance-push-20261128-v19' -ExpectedCount 10 -ExpectedConfigSHA '331c6c8aa636e28997f2d06aa682866101dc0320cda31eff11365244a0c64326'\n",
+      "command_utf8": {
+        "bytes": 321,
+        "sha256": "10114692d4b98d79bbfadd4e9aacbb9eb6732f7c3f109492e42304bd30bdd909"
+      },
+      "replayed": false
+    },
+    {
+      "id": "push19-semantic-receiving",
+      "original_RDC_pid": 203512,
+      "original_observation": "FINISHED",
+      "command": "$ErrorActionPreference='Stop'\nSet-Location '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\nfunction Need($v,[string]$m){if(-not $v){throw $m}}\nfunction Pin([string]$p){$b=[IO.File]::ReadAllBytes($p);$h=[Security.Cryptography.SHA256]::Create();try{$s=[BitConverter]::ToString($h.ComputeHash($b)).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()};[pscustomobject]@{path=$p;bytes=$b.Length;sha256=$s}}\n$out='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-push-20261128-v19'\n$cfgPath='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\cache-acceptance-push-20261128-v19.json'\n$auditPath=Join-Path $out 'independent-root-data-audit.json'\n$receiptPath=Join-Path $out 'receipt.json'\nNeed ((Pin $cfgPath).sha256 -ceq '331c6c8aa636e28997f2d06aa682866101dc0320cda31eff11365244a0c64326') 'config'\nNeed ((Pin $auditPath).sha256 -ceq '9d7760aa228f29189a3f9a17c7557a6c8adabe9670d8f950474eeec1a9a04773') 'audit'\nNeed ((Pin $receiptPath).sha256 -ceq '9bf431cb3fda53c529d83f5ef93542a8549b89f92ef8e270806bedacfbbf6c45') 'receipt'\n$c=[IO.File]::ReadAllText($cfgPath)|ConvertFrom-Json\n$r=[IO.File]::ReadAllText($receiptPath)|ConvertFrom-Json\n$a=[IO.File]::ReadAllText($auditPath)|ConvertFrom-Json\nNeed ($a.status -ceq 'PASS' -and $a.physical_complete -eq $true -and $a.commands_verified -eq 10 -and $a.captures_verified -eq 20 -and $r.status -ceq 'PASS' -and @($r.step_inputs).Count -eq 9) 'closed original push'\nfor($i=0;$i -lt 9;$i++){\n  $row=$r.step_inputs[$i]\n  Need ($row.name -ceq $c.steps[$i].name -and @($row.files.PSObject.Properties).Count -eq 7) 'input shape'\n  foreach($path in $c.observed_files){Need ($row.files.PSObject.Properties[$path].Value -ceq $c.root_review.expected_observed_input_pins.PSObject.Properties[$path].Value.sha256) 'immutable observed input'}\n}\n$headers=@('source12-exact-code-head-before-push.stdout.txt','source12-actual-code-header-after-push.stdout.txt')\nforeach($name in $headers){Need ((Pin (Join-Path $out $name)).sha256 -ceq '906ee3e8370f5a30779116d47b78ee07fda8db1416926b482d54d0d4fc255ae0') 'exact unchanged commit header'}\nforeach($name in @('source12-working-tree-clean-before-push','source12-index-clean-before-push','source12-preserve-public-parent','source12-state-after-publication')){Need ((Pin (Join-Path $out ($name+'.stdout.txt'))).bytes -eq 0) 'empty clean result'}\n$beforePath=Join-Path $out 'source12-exact-public-head-before-push.stdout.txt'\n$afterPath=Join-Path $out 'source12-public-head-after-push.stdout.txt'\n$ref='refs/heads/fix/cli-test-helper-dispatch-20261121'\nNeed ([IO.File]::ReadAllText($beforePath) -ceq ('a81628ec65cd2d1946ff00dd6cd2b44725166a70'+[char]9+$ref+[char]10)) 'exact public before'\nNeed ([IO.File]::ReadAllText($afterPath) -ceq ('ac5fc23b75963c1b5a28294cbda5bdb90db8d893'+[char]9+$ref+[char]10)) 'exact public after'\n$gatePath=Join-Path $out 'source12-native-existing-pr666-publication.stdout.txt'\n$gateLines=@([IO.File]::ReadAllLines($gatePath)|Where-Object {$_.StartsWith('{')})\nNeed ($gateLines.Count -eq 1) 'one structured native gate receipt'\n$gate=$gateLines[0]|ConvertFrom-Json\nNeed ($gate.kind -ceq 'publication-safety-native' -and $gate.status -ceq 'clean' -and $gate.version -eq 4 -and $gate.commits -eq 1 -and $gate.objects -eq 8 -and $gate.blobs -eq 4 -and $gate.blobBytes -eq 84983 -and $gate.paths -eq 4 -and $gate.updates -eq 1) 'exact reviewed native gate scope'\n$final=@(foreach($p in $c.root_review.final_source_postimages){$path=$c.source+'\\'+$p.path.Replace('/','\\');$actual=Pin $path;Need ($actual.bytes -eq $p.bytes -and $actual.sha256 -ceq $p.sha256) 'final source bytes';$actual})\n$target='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-push19-root-acceptance-v1.json'\nNeed (-not (Test-Path -LiteralPath $target)) 'fresh semantic receiving'\n$result=[ordered]@{schema='source12-push19-root-acceptance-v1';status='PASS';closure='CLOSED';utc=[DateTime]::UtcNow.ToString('o');source_root=$c.source;commit=$c.head;tree='150e7f079b0133d9436f8bc03f4256b3be1ef195';sole_parent='a81628ec65cd2d1946ff00dd6cd2b44725166a70';PR=666;target_ref=$ref;remote='origin';native_commands=10;command_captures=20;input_maps_verified=9;immutable_inputs=7;config=(Pin $cfgPath);original_audit=(Pin $auditPath);original_receipt=(Pin $receiptPath);remote_before=(Pin $beforePath);remote_after=(Pin $afterPath);native_gate_capture=(Pin $gatePath);native_gate=$gate;final_source_postimages=$final;clean_worktree=$true;published_via_unchanged_native_gate=$true;github_API_readback='PENDING';full_acceptance_qualified=$false;merged=$false;force_push=$false;new_wait=$false;pid_probe=$false;old_held_scope_access=$false}\n$data=(New-Object Text.UTF8Encoding($false)).GetBytes(($result|ConvertTo-Json -Depth 15)+[char]10)\n$stream=[IO.File]::Open($target,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)\ntry{$stream.Write($data,0,$data.Length);$stream.Flush($true)}finally{$stream.Dispose()}\n[ordered]@{result=(Pin $target);audit=(Pin $auditPath);status='PASS/CLOSED';commit=$c.head;changed_files=4;published=$true;merged=$false}|ConvertTo-Json -Depth 6\n",
+      "command_utf8": {
+        "bytes": 5040,
+        "sha256": "08ba9bd8f9b18421ae4bbb460feac4b3c60169e01c6894c8c7fd70636a5c9e7c"
+      },
+      "replayed": false
+    },
+    {
+      "id": "source12-freezer-binding-and-AST",
+      "original_RDC_pid": 178828,
+      "original_observation": "FINISHED",
+      "command": "$ErrorActionPreference='Stop'\nSet-Location '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\nfunction Need($v,[string]$m){if(-not $v){throw $m}}\nfunction Pin([string]$p){$b=[IO.File]::ReadAllBytes($p);$h=[Security.Cryptography.SHA256]::Create();try{$s=[BitConverter]::ToString($h.ComputeHash($b)).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()};[pscustomobject]@{path=$p;bytes=$b.Length;sha256=$s}}\n$expected='[{\"path\":\"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\inputs-successor33-v1\\\\source-independent-freeze-candidate-v4\\\\artifact-manifest.json\",\"bytes\":3154,\"sha256\":\"2fc2a205cb4033983767fe143ad9ef1ec3fa823acac1eceb777097be6905d5f4\"},{\"path\":\"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\inputs-successor33-v1\\\\source-independent-freeze-candidate-v4\\\\freeze_independent_source.ps1.in\",\"bytes\":13501,\"sha256\":\"05fe68342303a2359cc6d37f1dd886aec39252f98103c7072c76e23ddd28ca69\"},{\"path\":\"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\inputs-successor33-v1\\\\source-independent-freeze-candidate-v4\\\\independent-source-freeze.template.json\",\"bytes\":3340,\"sha256\":\"a4ed1aca02e9a2b6d55f992f789f676f83d423e3b08365f7e875e4e78488bca7\"},{\"path\":\"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\inputs-successor33-v1\\\\source-independent-freeze-candidate-v4\\\\independent-source-freeze.json\",\"bytes\":3750,\"sha256\":\"5f3c4662fa3dbbbce2682abda466d160dffc63bfdf12cc726a6f2825472be160\"},{\"path\":\"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\inputs-successor33-v1\\\\source-independent-freeze-candidate-v4\\\\v3-v4-freezer-delta.patch\",\"bytes\":16295,\"sha256\":\"63e6dd9d7df4258fa8cace45eade2be16f21cc41693e740c4b04e34b37ee83b5\"},{\"path\":\"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\inputs-successor33-v1\\\\source-independent-freeze-candidate-v4\\\\source-provenance.json\",\"bytes\":26524,\"sha256\":\"e7d11f4f0e4477c192c009f5cb63bb440b2cefe1cdaa00cffb35e00634c89c95\"},{\"path\":\"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\inputs-successor33-v1\\\\source-independent-freeze-candidate-v4\\\\README.md\",\"bytes\":12055,\"sha256\":\"83e8990b1558fe5a604a8a1fe79c0eeea0737eba4aa00dd515da171c07ad51d2\"},{\"path\":\"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\recovery-inputs-v1\\\\source12-push19-root-acceptance-v1.json\",\"bytes\":6672,\"sha256\":\"c938de652793f238c7b0caf2fd340b31a38ee074cdcd4714e7f5af5dbeceb8be\"},{\"path\":\"@@RECOVERY_FINAL_NATIVE_POWERSHELL_WORK_AREA_NESTED_JSON@@\\\\bns26\\\\pwsh7\\\\pwsh.exe\",\"bytes\":0,\"sha256\":\"f2833e07a5a7d59153ffc63db83bd6b62f6c63ffd8b5b5099a2feadf6b605336\"}]'|ConvertFrom-Json\n$checked=@(foreach($p in $expected){$a=Pin $p.path;Need ($a.sha256 -ceq $p.sha256 -and ($p.bytes -le 0 -or $a.bytes -eq $p.bytes)) ('Pinned input differs '+$p.path);$a})\n$accepted=[IO.File]::ReadAllText('@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-push19-root-acceptance-v1.json')|ConvertFrom-Json\nNeed ($accepted.status -ceq 'PASS' -and $accepted.closure -ceq 'CLOSED' -and $accepted.commit -ceq 'ac5fc23b75963c1b5a28294cbda5bdb90db8d893' -and $accepted.native_commands -eq 10 -and $accepted.command_captures -eq 20 -and $accepted.published_via_unchanged_native_gate -eq $true) 'Closed current owner'\n$tokens=$null;$errors=$null\n$ast=[System.Management.Automation.Language.Parser]::ParseInput([IO.File]::ReadAllText('@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-freeze-candidate-v4\\freeze_independent_source.ps1.in'),[ref]$tokens,[ref]$errors)\nNeed (@($errors).Count -eq 0) 'Source freeze PowerShell syntax'\n$record='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-freezer-root-binding-v1.json'\nforeach($p in @('@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-freeze-bound-v4','@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v4',$record)){Need (-not (Test-Path -LiteralPath $p)) ('Fresh output exists '+$p)}\n[void][IO.Directory]::CreateDirectory('@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-freeze-bound-v4')\n[IO.File]::Copy('@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-freeze-candidate-v4\\freeze_independent_source.ps1.in','@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-freeze-bound-v4\\freeze_independent_source.ps1',$false)\n[IO.File]::Copy('@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-freeze-candidate-v4\\independent-source-freeze.json','@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-freeze-bound-v4\\independent-source-freeze.json',$false)\n$script=Pin '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-freeze-bound-v4\\freeze_independent_source.ps1'\n$config=Pin '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-freeze-bound-v4\\independent-source-freeze.json'\nNeed ($script.sha256 -ceq '05fe68342303a2359cc6d37f1dd886aec39252f98103c7072c76e23ddd28ca69' -and $config.sha256 -ceq '5f3c4662fa3dbbbce2682abda466d160dffc63bfdf12cc726a6f2825472be160') 'Exact bound copies'\n$result=[ordered]@{schema='source12-freezer-root-binding-v1';status='BOUND_NOT_EXECUTED';utc=[DateTime]::UtcNow.ToString('o');script=$script;config=$config;actual_candidate_and_owner_pins=$checked;root_full_text_review=$true;root_forward_reverse_rules=27;root_forward_reverse_occurrences=29;root_exact_config_bindings=7;primitive_prefix_unchanged=$true;AST_errors=0;syntax_parser_version=$PSVersionTable.PSVersion.ToString();source_payload_read=$false;source_freeze_executed=$false;native_go_git_started=$false;full_acceptance_qualified=$false;old_held_scope_access=$false}\n$data=(New-Object Text.UTF8Encoding($false)).GetBytes(($result|ConvertTo-Json -Depth 15)+[char]10)\n$stream=[IO.File]::Open($record,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)\ntry{$stream.Write($data,0,$data.Length);$stream.Flush($true)}finally{$stream.Dispose()}\n[ordered]@{record=(Pin $record);script=$script;config=$config;candidate_files=7;AST_errors=0;status='BOUND_NOT_EXECUTED'}|ConvertTo-Json -Depth 6\n",
+      "command_utf8": {
+        "bytes": 6166,
+        "sha256": "a35837829fdd294e260a75622dd02dba47796793d74959a08e34c567e6c2b957"
+      },
+      "replayed": false
+    },
+    {
+      "id": "source12-freezer-original-execution",
+      "original_RDC_pid": 301616,
+      "original_observation": "RUNNING_THEN_NO_SESSION; synchronous original child return persisted",
+      "command": "$ErrorActionPreference='Stop'\nSet-Location '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\nfunction Need($v,[string]$m){if(-not $v){throw $m}}\nfunction Pin([string]$p){$b=[IO.File]::ReadAllBytes($p);$h=[Security.Cryptography.SHA256]::Create();try{$s=[BitConverter]::ToString($h.ComputeHash($b)).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()};[pscustomobject]@{path=$p;bytes=$b.Length;sha256=$s}}\nNeed ((Pin '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-freeze-bound-v4\\freeze_independent_source.ps1').sha256 -ceq '05fe68342303a2359cc6d37f1dd886aec39252f98103c7072c76e23ddd28ca69') 'exact freezer'\nNeed ((Pin '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-freeze-bound-v4\\independent-source-freeze.json').sha256 -ceq '5f3c4662fa3dbbbce2682abda466d160dffc63bfdf12cc726a6f2825472be160') 'exact config'\nNeed ((Pin '@@RECOVERY_FINAL_NATIVE_POWERSHELL_WORK_AREA_JSON@@\\bns26\\pwsh7\\pwsh.exe').sha256 -ceq 'f2833e07a5a7d59153ffc63db83bd6b62f6c63ffd8b5b5099a2feadf6b605336') 'exact existing PowerShell7'\n$record='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-freezer-root-execution-v1.json'\nNeed (-not (Test-Path -LiteralPath $record)) 'fresh original return record'\nNeed (-not (Test-Path -LiteralPath '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v4')) 'fresh source freeze'\n$started=[DateTime]::UtcNow.ToString('o')\n$timer=[Diagnostics.Stopwatch]::StartNew()\n$stdout=@(& '@@RECOVERY_FINAL_NATIVE_POWERSHELL_WORK_AREA_JSON@@\\bns26\\pwsh7\\pwsh.exe' -NoProfile -NonInteractive -File '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-freeze-bound-v4\\freeze_independent_source.ps1' -ConfigPath '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-freeze-bound-v4\\independent-source-freeze.json' -ConfigSHA256 '5f3c4662fa3dbbbce2682abda466d160dffc63bfdf12cc726a6f2825472be160')\n$exit=$LASTEXITCODE\n$timer.Stop()\n$finished=[DateTime]::UtcNow.ToString('o')\nNeed ($exit -eq 0) 'original source freeze exited nonzero'\n$actual=[IO.Directory]::GetFiles('@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v4')\nNeed ($actual.Count -eq 4) 'exact four Source records'\n$pins=@(foreach($p in $actual|Sort-Object){Pin $p})\n$result=[ordered]@{schema='source12-freezer-root-execution-v1';status='PASS';started_utc=$started;finished_utc=$finished;original_exit_code=$exit;seconds=$timer.Elapsed.TotalSeconds;synchronous_original_child_returned=$true;script=(Pin '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-freeze-bound-v4\\freeze_independent_source.ps1');config=(Pin '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-freeze-bound-v4\\independent-source-freeze.json');outputs=$pins;original_stdout=($stdout-join [char]10);full_commands_executed=$false;native_Git_Go_started=$false;historical_scope_reclassified=$false}\n$data=(New-Object Text.UTF8Encoding($false)).GetBytes(($result|ConvertTo-Json -Depth 15)+[char]10)\n$stream=[IO.File]::Open($record,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)\ntry{$stream.Write($data,0,$data.Length);$stream.Flush($true)}finally{$stream.Dispose()}\n[ordered]@{execution=(Pin $record);outputs=$pins;seconds=$timer.Elapsed.TotalSeconds;status='PASS';original_returned=$true}|ConvertTo-Json -Depth 6\n",
+      "command_utf8": {
+        "bytes": 3429,
+        "sha256": "4ec986b14fe6b68047b5c36ad2bfa345ddb7051f5d90613504fb98bdfabddcda"
+      },
+      "replayed": false
+    },
+    {
+      "id": "source12-exact-source-receiving",
+      "original_RDC_pid": 460472,
+      "original_observation": "FINISHED",
+      "command": "$ErrorActionPreference='Stop'\nSet-Location '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\nfunction Need($v,[string]$m){if(-not $v){throw $m}}\nfunction Pin([string]$p){$b=[IO.File]::ReadAllBytes($p);$h=[Security.Cryptography.SHA256]::Create();try{$s=[BitConverter]::ToString($h.ComputeHash($b)).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()};[pscustomobject]@{path=$p;bytes=$b.Length;sha256=$s}}\n$expected='[{\"path\":\"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\recovery-inputs-v1\\\\source12-freezer-root-execution-v1.json\",\"bytes\":3248,\"sha256\":\"98c28c54e4e5175c8897b6180d9d41da0df48a4f912df79aa4c39f819bbddf60\"},{\"path\":\"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\inputs-successor33-v1\\\\source-independent-final-binding-v4\\\\root-source-final-freeze.json\",\"bytes\":2641,\"sha256\":\"658ebccec77bea6055e2f44983b248d16685d30d47d2d233bf2872067ae870dc\"},{\"path\":\"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\inputs-successor33-v1\\\\source-independent-final-binding-v4\\\\source-final-git-map.json\",\"bytes\":1390108,\"sha256\":\"f811dd730295564bb15173ff74b63ed53f741d554753d81f4be51540726cf1be\"},{\"path\":\"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\inputs-successor33-v1\\\\source-independent-final-binding-v4\\\\source-final-index.txt\",\"bytes\":591671,\"sha256\":\"ed55e0861c11bb241148ac1e2c396c5a0d0a51668b0265f79367302924b45d43\"},{\"path\":\"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\inputs-successor33-v1\\\\source-independent-final-binding-v4\\\\source-final-input-sha256.json\",\"bytes\":719082,\"sha256\":\"17c4e447f487e56c3d42e22f1fa2418391aaf4fa8a1373f9718ceac65d07b976\"},{\"path\":\"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\recovery-inputs-v1\\\\source12-publication-public-readback-v1.json\",\"bytes\":4704,\"sha256\":\"f25fc67dc99731bc253604c15a3bf7b2ac1eb2ff054734459b14fc0a9159f732\"},{\"path\":\"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\inputs-successor33-v1\\\\source-independent-final-binding-v3\\\\source-final-git-map.json\",\"bytes\":1390108,\"sha256\":\"6d26d137fd2de90961cf22dc7e26867002ffcceb6603f5bb4c3df31c7d18bfb8\"}]'|ConvertFrom-Json\n$checked=@(foreach($p in $expected){$a=Pin $p.path;Need ($a.sha256 -ceq $p.sha256 -and $a.bytes -eq $p.bytes) ('Exact metadata pin '+$p.path);$a})\n$execution=[IO.File]::ReadAllText('@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-freezer-root-execution-v1.json')|ConvertFrom-Json\n$receipt=[IO.File]::ReadAllText('@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v4\\root-source-final-freeze.json')|ConvertFrom-Json\n$git=[IO.File]::ReadAllText('@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v4\\source-final-git-map.json')|ConvertFrom-Json\n$sha=[IO.File]::ReadAllText('@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v4\\source-final-input-sha256.json')|ConvertFrom-Json\n$base=[IO.File]::ReadAllText('@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v3\\source-final-git-map.json')|ConvertFrom-Json\n$public=[IO.File]::ReadAllText('@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-publication-public-readback-v1.json')|ConvertFrom-Json\nNeed ($execution.status -ceq 'PASS' -and $execution.original_exit_code -eq 0 -and $execution.synchronous_original_child_returned -eq $true) 'durable original synchronous return'\nNeed ($receipt.status -ceq 'PASS' -and $receipt.source -ceq 'ac5fc23b75963c1b5a28294cbda5bdb90db8d893' -and $receipt.tree -ceq '150e7f079b0133d9436f8bc03f4256b3be1ef195' -and $receipt.tracked_files -eq 4891 -and $receipt.total_bytes -eq 225267918 -and $receipt.full_commands_qualified -eq $false) 'exact Source scope'\nforeach($map in @($git,$sha)){Need ($map.commit -ceq $receipt.source -and $map.tree -ceq $receipt.tree -and $map.tracked_files -eq 4891 -and @($map.files.PSObject.Properties).Count -eq 4891) 'map tuple/count'}\nNeed ($base.commit -ceq 'a81628ec65cd2d1946ff00dd6cd2b44725166a70' -and $base.tree -ceq 'a0e0ef6f94e5d10811c8761763e68c9ed5c94742' -and @($base.files.PSObject.Properties).Count -eq 4891) 'baseline metadata'\n$changes='[{\"path\":\"internal/api/no_client_config_contract_test.go\",\"bytes\":9391,\"sha256\":\"4fb8c57ad41319343ae5370130960e23b9e4ddf2bcb4ccc129d8e4daab416167\",\"git_blob_sha1\":\"189e8fceca1a62d2ec5dc393a622d52d701e91bc\"},{\"path\":\"internal/api/phase_f_lifecycle_test.go\",\"bytes\":54966,\"sha256\":\"080f0884d37221daa3a8eb946d95ae3b03546590fea5087b0f1243f66dc826cc\",\"git_blob_sha1\":\"79e5211ef0cc5418529cb7b13b57fec7469ef361\"},{\"path\":\"internal/api/managed_registration_install_test.go\",\"bytes\":15927,\"sha256\":\"a9bcb2c651975883464a0331860f21036915771e5a3454692dab8a2d16beea91\",\"git_blob_sha1\":\"e28a36372047bc50200558bed24e4f4980f6df08\"},{\"path\":\"internal/api/managed_registration_synthetic_receiving_test.go\",\"bytes\":4699,\"sha256\":\"3bd42cdf3721d01180cbfcf4c00853c1159ddcd5b15ecba0d6c2e9c5a50ba653\",\"git_blob_sha1\":\"fdfbbf466f85050e9114acf68de9915b77b74b2b\"}]'|ConvertFrom-Json\n$expectedChanges=@{};foreach($row in $changes){$expectedChanges.Add($row.path,$row)}\n$unchanged=0;$changed=0;$total=[long]0;$indexLines=[Collections.Generic.List[string]]::new()\nforeach($prop in $git.files.PSObject.Properties){\n $name=$prop.Name;$row=$prop.Value;$before=$base.files.PSObject.Properties[$name].Value\n Need ($null -ne $before -and $row.mode -ceq $before.mode -and $row.mode -ceq '100644') 'exact baseline path/mode'\n Need ($sha.files.PSObject.Properties[$name].Value -ceq $row.sha256) 'SHA map agrees'\n if($expectedChanges.ContainsKey($name)){\n  $want=$expectedChanges[$name]\n  Need ($row.sha256 -ceq $want.sha256 -and $row.blob_sha1 -ceq $want.git_blob_sha1 -and $row.bytes -eq $want.bytes -and $row.sha256 -cne $before.sha256) 'exact changed map entry'\n  $changed++\n }else{\n  Need ($row.sha256 -ceq $before.sha256 -and $row.blob_sha1 -ceq $before.blob_sha1 -and $row.bytes -eq $before.bytes) 'unchanged baseline map entry'\n  $unchanged++\n }\n $total+=[long]$row.bytes\n $indexLines.Add($row.mode+' '+$row.blob_sha1+' 0'+[char]9+$name)\n}\nNeed ($changed -eq 4 -and $unchanged -eq 4887 -and $total -eq 225267918) 'whole exact map'\nNeed ((($indexLines -join [char]10)+[char]10) -ceq [IO.File]::ReadAllText('@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v4\\source-final-index.txt')) 'Git map equals independently derived public full index'\nNeed ($public.status -ceq 'PASS' -and $public.commit -ceq $receipt.source -and $public.tree -ceq $receipt.tree -and $public.public_tree_review.files -eq 4891 -and $public.public_tree_review.total_source_bytes -eq $total -and $public.public_tree_review.public_files_exact -eq 4 -and $public.PR.head -ceq $receipt.source -and $public.PR.merged -eq $false) 'public exact Source correspondence'\nforeach($p in $expected){$again=Pin $p.path;Need ($again.sha256 -ceq $p.sha256 -and $again.bytes -eq $p.bytes) 'stable metadata'}\n$target='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-final-source-root-acceptance-v1.json'\nNeed (-not (Test-Path -LiteralPath $target)) 'fresh Source acceptance'\n$result=[ordered]@{schema='source12-final-source-root-acceptance-v1';status='PASS';scope='DATA exact committed and published Source12';utc=[DateTime]::UtcNow.ToString('o');commit=$receipt.source;tree=$receipt.tree;sole_parent='a81628ec65cd2d1946ff00dd6cd2b44725166a70';tracked_files=4891;total_bytes=$total;changed_files=4;unchanged_files=4887;actual_metadata_pins=$checked;original_exit_code=0;synchronous_original_child_returned=$true;NoSession_is_not_closure_proof=$true;source_map_and_git_map_and_public_index_agree=$true;public_four_files_actual_bytes_match=$true;full_commands='NOT_RUN_ON_THIS_COMMIT';full_acceptance_qualified=$false;native_go_git_started=$false;source_payload_reread_by_this_metadata_review=$false;historical_failures_reclassified=$false;old_held_scope_access=$false}\n$data=(New-Object Text.UTF8Encoding($false)).GetBytes(($result|ConvertTo-Json -Depth 15)+[char]10)\n$stream=[IO.File]::Open($target,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)\ntry{$stream.Write($data,0,$data.Length);$stream.Flush($true)}finally{$stream.Dispose()}\n[ordered]@{acceptance=(Pin $target);original_execution=(Pin '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-freezer-root-execution-v1.json');public_readback=(Pin '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-publication-public-readback-v1.json');status='PASS';files=4891;total_bytes=$total;changed_files=4;unchanged_files=4887}|ConvertTo-Json -Depth 6\n",
+      "command_utf8": {
+        "bytes": 8675,
+        "sha256": "b98dbe4753e880355fb32f7814780a7c0c91b3ff0f1221cf6fb9625d651f1b7b"
+      },
+      "replayed": false
+    }
+  ],
+  "records": [
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-push19-root-binding-v1.json",
+      "bytes": 9757,
+      "sha256": "7c7ff7b9292004d969f462e715ef370915568889e65f650022c8e7fd9f9363de"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-push19-root-acceptance-v1.json",
+      "bytes": 6672,
+      "sha256": "c938de652793f238c7b0caf2fd340b31a38ee074cdcd4714e7f5af5dbeceb8be"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-publication-public-readback-v1.json",
+      "bytes": 4704,
+      "sha256": "f25fc67dc99731bc253604c15a3bf7b2ac1eb2ff054734459b14fc0a9159f732"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-freezer-root-binding-v1.json",
+      "bytes": 5681,
+      "sha256": "8f7504c997d911e6a5be0ffadc438497af598dc508bcc1e1fb2dda108e500811"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-freezer-root-execution-v1.json",
+      "bytes": 3248,
+      "sha256": "98c28c54e4e5175c8897b6180d9d41da0df48a4f912df79aa4c39f819bbddf60"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-final-source-root-acceptance-v1.json",
+      "bytes": 4079,
+      "sha256": "4cf0967e076ab00a3fa6af4731d2edab581cb2a2d40566450e55c15cb82e13fa"
+    }
+  ],
+  "source_outputs": [
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v4\\root-source-final-freeze.json",
+      "bytes": 2641,
+      "sha256": "658ebccec77bea6055e2f44983b248d16685d30d47d2d233bf2872067ae870dc"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v4\\source-final-git-map.json",
+      "bytes": 1390108,
+      "sha256": "f811dd730295564bb15173ff74b63ed53f741d554753d81f4be51540726cf1be"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v4\\source-final-index.txt",
+      "bytes": 591671,
+      "sha256": "ed55e0861c11bb241148ac1e2c396c5a0d0a51668b0265f79367302924b45d43"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v4\\source-final-input-sha256.json",
+      "bytes": 719082,
+      "sha256": "17c4e447f487e56c3d42e22f1fa2418391aaf4fa8a1373f9718ceac65d07b976"
+    }
+  ],
+  "source_tuple": {
+    "commit": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+    "tree": "150e7f079b0133d9436f8bc03f4256b3be1ef195",
+    "sole_parent": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+    "files": 4891,
+    "bytes": 225267918,
+    "changed": 4,
+    "unchanged": 4887
+  },
+  "freezer_source_review": {
+    "status": "PASS",
+    "base": {
+      "bytes": 12026,
+      "sha256": "b13c637d5ba3b407e96e5373be417ddde6dfa4e734c5c9cf960a0813ace9a393"
+    },
+    "after": {
+      "bytes": 13501,
+      "sha256": "05fe68342303a2359cc6d37f1dd886aec39252f98103c7072c76e23ddd28ca69"
+    },
+    "rules": 27,
+    "occurrences": 29,
+    "bindings": 7,
+    "primitive_prefix_exact": true,
+    "scope": "Current commit25 controls then exact four replacements plus 4887 baseline files",
+    "source_payload_read": false
+  },
+  "public_tree_review": {
+    "status": "PASS",
+    "commit": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+    "tree": "150e7f079b0133d9436f8bc03f4256b3be1ef195",
+    "entries": 5409,
+    "files": 4891,
+    "changed_files": [
+      {
+        "path": "internal/api/managed_registration_install_test.go",
+        "before": "b1e96f5be2eecdadb4f7744afbe6dc13b48dcdd7",
+        "after": "e28a36372047bc50200558bed24e4f4980f6df08",
+        "bytes": 15927
+      },
+      {
+        "path": "internal/api/managed_registration_synthetic_receiving_test.go",
+        "before": "8c5fef963fd26cc9d2672e63dac9da320776378e",
+        "after": "fdfbbf466f85050e9114acf68de9915b77b74b2b",
+        "bytes": 4699
+      },
+      {
+        "path": "internal/api/no_client_config_contract_test.go",
+        "before": "572a5ffb354a0961e3f9dde692e2ef946fb09bf3",
+        "after": "189e8fceca1a62d2ec5dc393a622d52d701e91bc",
+        "bytes": 9391
+      },
+      {
+        "path": "internal/api/phase_f_lifecycle_test.go",
+        "before": "1f8384abbed40071f9d91570ba5ae9c6e47765a7",
+        "after": "79e5211ef0cc5418529cb7b13b57fec7469ef361",
+        "bytes": 54966
+      }
+    ],
+    "unchanged_files": 4887,
+    "total_source_bytes": 225267918,
+    "public_files_exact": 4
+  },
+  "public_readback_pin": {
+    "bytes": 4704,
+    "sha256": "f25fc67dc99731bc253604c15a3bf7b2ac1eb2ff054734459b14fc0a9159f732"
+  },
+  "completion_append_v3_review": {
+    "status": "PASS",
+    "gate_fields_exact": [
+      {
+        "id": "source12-stage61-preparation-static",
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-stage61-root-binding-v1.json",
+        "bytes": 9197,
+        "sha256": "453fd54e0baffd2076d97e11467b230750032713e4087ca1845b8ff5f15e8ae3",
+        "all_expected_top_level_fields_exact_nested_types": true,
+        "expected_fields": 12
+      },
+      {
+        "id": "source12-stage61-fail-closed",
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-stage61-failed-root-receiving-v1.json",
+        "bytes": 20385,
+        "sha256": "f9ea291449ae9d672adabfdb645437c72b90e53232c43d7520191a225cb9b9bd",
+        "all_expected_top_level_fields_exact_nested_types": true,
+        "expected_fields": 15
+      },
+      {
+        "id": "current-ram-proposal-static",
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\r-placement-current-proposal-v1\\proposal.json",
+        "bytes": 32722,
+        "sha256": "0dbf19fab6509c1776209e59816639ff770d74c58c9a5c6414aa600f70883e7b",
+        "all_expected_top_level_fields_exact_nested_types": true,
+        "expected_fields": 4
+      },
+      {
+        "id": "ack-replay-candidate-static",
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\ack-replay-recheck-candidate-v1\\artifact-manifest.json",
+        "bytes": 5339,
+        "sha256": "f2d4af98b18cac691a6cf265b2a476bf86568e08f298d452fb5d3f5ee7c4f485",
+        "all_expected_top_level_fields_exact_nested_types": true,
+        "expected_fields": 7
+      },
+      {
+        "id": "ack-replay-isolated-actual",
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\ack-replay-recheck-root-execution-v1.json",
+        "bytes": 53460,
+        "sha256": "3c4a9b222c4ab848c5ce50244f6d904d8f29ff50bee3b116a5fd8de0c7327777",
+        "all_expected_top_level_fields_exact_nested_types": true,
+        "expected_fields": 8
+      },
+      {
+        "id": "source12-module-copy-original-data",
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-module-copy-root-execution-v1.json",
+        "bytes": 5711,
+        "sha256": "3dbfa70c5b0a6898c8932f422691d218912a488016c9b65a53cafc52c5b8d263",
+        "all_expected_top_level_fields_exact_nested_types": true,
+        "expected_fields": 9
+      },
+      {
+        "id": "source12-module-copy-scoped-receipt",
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\source12-focused-inputs-v1\\module-copy-receipt.json",
+        "bytes": 2780,
+        "sha256": "b3009536ad38ee48f60cb4da99aa70de0501c6df46a965bfc7ce31a592b56096",
+        "all_expected_top_level_fields_exact_nested_types": true,
+        "expected_fields": 17
+      },
+      {
+        "id": "source12-stage62-preparation-static",
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-stage62-root-binding-v1.json",
+        "bytes": 10063,
+        "sha256": "3de87575529d9ba69598a541bd7b555dfac66bf4aefc35a75c60cb96aa060e51",
+        "all_expected_top_level_fields_exact_nested_types": true,
+        "expected_fields": 17
+      },
+      {
+        "id": "source12-stage62-fail-closed",
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-stage62-failed-root-receiving-v1.json",
+        "bytes": 8331,
+        "sha256": "19ef44a0b0a250db49287fc25779b1012d85d83b877634bd23a9fd5fb307ba01",
+        "all_expected_top_level_fields_exact_nested_types": true,
+        "expected_fields": 15
+      },
+      {
+        "id": "completion-static85-root-acceptance",
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\completion-static85-root-acceptance-v1.json",
+        "bytes": 3751,
+        "sha256": "9f46ab08cd1db057529ef58bfa37a66446365a1af807f75536d779c6557f1aa0",
+        "all_expected_top_level_fields_exact_nested_types": true,
+        "expected_fields": 16
+      },
+      {
+        "id": "source12-stage63-preparation-static",
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-stage63-root-binding-v1.json",
+        "bytes": 14413,
+        "sha256": "cd2f3cd14574dd2032d079f315a5c0e25ee79a2f995bf3b4bd3e09832c2f4822",
+        "all_expected_top_level_fields_exact_nested_types": true,
+        "expected_fields": 17
+      },
+      {
+        "id": "native-stage63-audit",
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v63\\independent-root-data-audit.json",
+        "bytes": 27597,
+        "sha256": "af8c17b7712adc780bee3408b06c76dedf90f0afdaca9cbe0b92dc076c2f11f5",
+        "all_expected_top_level_fields_exact_nested_types": true,
+        "expected_fields": 11
+      },
+      {
+        "id": "native-original-root-cache-acceptance-stage-20261128-v63",
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v63\\root-receiving.json",
+        "bytes": 242,
+        "sha256": "ce7d0184a6c598f878481e3e78a08cced7508e7cc2d6b4c0fbfa20366bad1276",
+        "all_expected_top_level_fields_exact_nested_types": true,
+        "expected_fields": 4
+      },
+      {
+        "id": "source12-stage63-scoped-semantic",
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-focused-stage63-root-acceptance-v1.json",
+        "bytes": 14168,
+        "sha256": "5ff622a871324727cd6dc43e173a648daa1a296491514bfc0f10e18d901019be",
+        "all_expected_top_level_fields_exact_nested_types": true,
+        "expected_fields": 29
+      },
+      {
+        "id": "final-applier-v2-static-candidate",
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-apply-candidate-v2\\artifact-manifest.json",
+        "bytes": 1827,
+        "sha256": "70d2eacbcfd58d8fb15097bfe9b93587f2f9f0f8aec05d42801f6747600915da",
+        "all_expected_top_level_fields_exact_nested_types": true,
+        "expected_fields": 18
+      }
+    ],
+    "capture_mapping": [
+      {
+        "id": "source12-stage61-fail-closed",
+        "captures": 44,
+        "exact_original_receiving_pins": true
+      },
+      {
+        "id": "source12-stage62-fail-closed",
+        "captures": 6,
+        "exact_original_receiving_pins": true
+      },
+      {
+        "id": "native-stage63-audit",
+        "captures": 30,
+        "exact_original_receiving_pins": true
+      }
+    ],
+    "captures_total": 80,
+    "append_rows": 140,
+    "append_bytes": 3386929,
+    "all_rows_have_exact_typed_gate": true,
+    "raw_or_cache_source_scope_expanded": false
+  },
+  "private_roles_review": {
+    "status": "PASS",
+    "preserved": 30,
+    "added": 3,
+    "all_exact_whole_literals": true,
+    "broader_prefix": false,
+    "representation_only": true,
+    "execution_grant": false,
+    "private_file_pin": {
+      "bytes": 1858,
+      "sha256": "9029edc10a4f2ef4cc7c57f77224947073bbc31261f4579d17df3af293acd9f3"
+    },
+    "private_values_not_embedded": true,
+    "private_mapping_file_not_a_public_original": true,
+    "full_representation_preflight": "NOT_RUN"
+  },
+  "applier_v2_review": {
+    "full_source_read": true,
+    "four_literal_changes_exact_forward_reverse": true,
+    "actual_six_file_hashes_verified_in_push19_binding": true,
+    "execution": "NOT_RUN"
+  },
+  "result_limits": {
+    "full_default": "NOT_RUN_ON_AC5_COMMIT",
+    "full_tagged": "NOT_RUN_ON_AC5_COMMIT",
+    "mandatory_44_observations": "NOT_QUALIFIED_ON_AC5_COMMIT",
+    "reconstructed_negative": "NOT_RUN; requires accepted full commands",
+    "historical_negative_argv": "UNIDENTIFIED",
+    "r11": "FAIL/UNKNOWN; selected API capture separate FAIL/CLOSED",
+    "old_full_v8": "UNKNOWN; separate historical scope",
+    "historical_717": "712 PASS / 5 SKIP; historical aggregate, not a single current full PASS",
+    "old_held_scopes_access": false,
+    "old_failures_reclassified": false,
+    "R_runtime_scope_granted": false,
+    "NoSession_is_closure_proof": false,
+    "force_push": false,
+    "merged": false
+  },
+  "implementation_semantics": {
+    "production_files_changed": 0,
+    "canonical_binary_test_helper_reused": true,
+    "generic_W10_fixture_distinguished_from_Serena_positive_control": true,
+    "initial_test_policy_timeout_45_matches_frozen_plan": true,
+    "test_assertions_and_real_file_core_receiver_path_retained": true,
+    "ACK_candidate": "isolated nine-case PASS; not applied to runtime; actual r11 ACK race not proven",
+    "full_package_timeout_resolved": false
+  }
+}

@@ -1,0 +1,64 @@
+import copy,hashlib,json,re,ast,os
+from pathlib import Path
+T=Path(r'@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1')
+B=T/'runtime-final-bound-v3';C=T/'runtime-final-candidate-v5';P=T/'producer-final-bound-v5'
+def need(v,m):
+    if not v:raise ValueError(m)
+def read(p,h=None):
+    b=Path(p).read_bytes();need(h is None or hashlib.sha256(b).hexdigest()==h,'SHA '+str(p));return b
+def obj(p,h=None):return json.loads(read(p,h))
+def sha(b):return hashlib.sha256(b).hexdigest()
+def write(p,j):
+    b=(json.dumps(j,indent=2,sort_keys=True)+'\n').encode()
+    with p.open('xb') as f:f.write(b)
+    need(read(p)==b,'write readback');return {'path':str(p),'bytes':len(b),'sha256':sha(b)}
+request=obj(T/'runtime3-producer5-root-request-v1.json','ecc0ec170d7e84551c561a4efa69cc7eda8fdfe00c1b1d74803397e829852c57')
+binding=obj(B/'binding.json','32303c3fe9c5d24490617a9c12741be94537cc637b2780fc4901ad6239ac02a1')
+need(binding['status']=='BOUND_NOT_EXECUTED' and binding['request']=={'path':str(T/'runtime3-producer5-root-request-v1.json'),'sha256':'ecc0ec170d7e84551c561a4efa69cc7eda8fdfe00c1b1d74803397e829852c57'},'request binding')
+for path,h in binding['read_metadata_pins'].items():read(path,h)
+root=obj(P/'final-product-helper-inputs-v5-root-receiving.json','6141231e7da6a7738a94b3664900f30438157d4f2ac036bd914c2e8918ae0c9b')
+plan=obj(P/'final-product-helper-inputs-v5-plan.json','7104ef398f6ab5dcb45e380569c2d34992befd7aa8881520f639e5107957a337')
+known=dict(plan['input_files'])
+known.update({request['producer_receiving']['path']:request['producer_receiving']['sha256'],str(P/'final-product-helper-inputs-v5-plan.json'):request['producer_plan_sha256'],str(T.parent/'final-product-helper-inputs-v5'/'parent.json'):root['parent_sha256'],str(T.parent/'final-product-helper-inputs-v5'/'commands'/'execution.json'):root['execution_sha256'],str(P/'final-product-helper-inputs-v5-outer-original.json'):root['outer_sha256']})
+for role in ('source_context','source_map','source_git_map'):known[request[role]['path']]=request[role]['sha256']
+def collect(v):
+    if isinstance(v,dict):
+        if 'path' in v and 'sha256' in v:
+            need(v['path'] not in known or known[v['path']]==v['sha256'],'conflicting artifact');known[v['path']]=v['sha256']
+        for x in v.values():collect(x)
+    elif isinstance(v,list):
+        for x in v:collect(x)
+collect(root['compiled_outputs'])
+values={'SOURCE_COMMIT':request['source_commit'],'SOURCE_TREE':request['source_tree'],'SOURCE_FILE_COUNT':4891,'SOURCE_MAP_PATH_REPR':repr(request['source_map']['path']),'SOURCE_MAP_SHA256':request['source_map']['sha256'],'PRODUCER_PLAN_SHA256':request['producer_plan_sha256'],'PRODUCER_EXECUTION_SHA256':root['execution_sha256'],'PRODUCER_OUTER_SHA256':root['outer_sha256'],'PRODUCER_ROOT_RECEIVING_SHA256':request['producer_receiving']['sha256']}
+cache_template=read(C/'copy_closed_final_caches.py.in','7517cb277241971c7535e63ad3a143ade3538cc93e5ea1d308a7354986eed2ed').decode()
+for token in set(re.findall(r'@@[A-Z0-9_]+@@',cache_template)):
+    need(token[2:-2] in values,'cache token');cache_template=cache_template.replace(token,str(values[token[2:-2]]))
+cache=read(B/'copy_closed_final_caches.py','8adcbfb477ef95113d47a9e68ce0df57d04163900bfde2ac371c1e1b6cd70512')
+need(cache==cache_template.encode() and '@@' not in cache_template,'cache exact rendering');ast.parse(cache)
+known[str(B/'copy_closed_final_caches.py')]=sha(cache)
+expected=obj(C/'runtime-inputs.template.json','11754c7b4f469a7fee36b33cb7b0f3909a552edde645fc15dab40e8ecd229e3a')
+expected.update(source_commit=request['source_commit'],source_tree=request['source_tree'],source_file_count=4891,source_context=request['source_context'])
+paths={'@@SOURCE_MAP_PATH@@':request['source_map']['path'],'@@SOURCE_GIT_MAP_PATH@@':request['source_git_map']['path']}
+expected['input_files']={paths.get(k,k):v for k,v in expected['input_files'].items()}
+for k,v in expected['input_files'].items():
+    if v.startswith('@@'):expected['input_files'][k]=known[k]
+def fill(v):
+    if isinstance(v,dict):
+        if set(v)=={'path','sha256'} and v['sha256'].startswith('@@'):v['sha256']=known[v['path']]
+        for x in v.values():fill(x)
+    elif isinstance(v,list):
+        for x in v:fill(x)
+fill(expected)
+cfg=obj(B/'runtime-inputs.json','916803b7be36fa50fbf71365b5a1f3af664584297bef8d883df7a72a1192aaa9')
+need(cfg==expected and '@@' not in json.dumps(cfg) and cfg['outer_seconds']==7200,'exact runtime configuration')
+need(cfg['run_name']=='full-final-v3' and cfg['runs_root']==r'@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\r10' and cfg['short_temp_parent']==r'@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\o10','fixed runtime paths')
+template=obj(C/'templates-manifest.candidate.json','7110414e21fa3c1ec3fab7fba37d96347dc24f5f151952d923126caf1e32fbc0')
+template.update(source_commit=request['source_commit'],source_tree=request['source_tree'],source_file_count=4891,scope='BOUND_DATA_NOT_EXECUTED',reviewed=False)
+actual=obj(B/'templates-manifest.candidate.json','0ad225f569954c7b5f2def6c047d2b735da92d947ed920970eceef7cef6269ae')
+need(actual==template,'bound template exact derivation')
+for row in actual['templates'].values():read(row['path'],row['sha256'])
+for p in (Path(cfg['runs_root']),Path(cfg['short_temp_parent']),T/'runtime-final-prepared-v3'):need(not os.path.lexists(p),'fresh execution operands')
+approved=copy.deepcopy(actual);approved['reviewed']=True
+approved_pin=write(B/'templates-manifest.reviewed.json',approved)
+result={'schema':'root-runtime5-bound-inputs-review-v1','status':'EXACT_BINDING_AND_TEMPLATES_REVIEWED','binding_sha256':'32303c3fe9c5d24490617a9c12741be94537cc637b2780fc4901ad6239ac02a1','configuration_sha256':'916803b7be36fa50fbf71365b5a1f3af664584297bef8d883df7a72a1192aaa9','cache_copy_sha256':sha(cache),'candidate_templates_sha256':'0ad225f569954c7b5f2def6c047d2b735da92d947ed920970eceef7cef6269ae','reviewed_templates':approved_pin,'metadata_input_files_rehashed':len(binding['read_metadata_pins']),'six_original_templates_rehashed':True,'all_resolved_values_derived_from_actual_received_pins':True,'template_approval_only_change':True,'outer_seconds':7200,'mandatory_roots_per_mode':22,'source_commit':request['source_commit'],'source_tree':request['source_tree'],'native_or_test_commands_started':False}
+print(json.dumps({'review':result,'pin':write(T/'runtime5-root-bound-inputs-review-v1.json',result)}))

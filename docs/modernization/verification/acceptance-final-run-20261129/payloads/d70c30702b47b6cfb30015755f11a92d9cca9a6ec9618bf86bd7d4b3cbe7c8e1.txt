@@ -1,0 +1,1 @@
+{"schema":"windows-product-identity-v1","role":"product","filename":"mcphub.exe","subsystem":2,"machine":34404,"version":"0.4.65","commit":"a81628ec65cd2d1946ff00dd6cd2b44725166a70","build_date":"2026-11-29T01:06:50Z","sha256":"3a4a0d557438b30540543f91b4c3ecbb2eae3029693a8d79227b12334e8fd39a"}

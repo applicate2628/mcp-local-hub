@@ -1,0 +1,13 @@
+# Source13 producer9 independent DATA receiver candidate
+
+Status: **DATA_PREPARED_NOT_BOUND_NOT_EXECUTED**.
+
+The receiver and its binder retain the exact existing algorithms and predicates. Only the fixed candidate, bound, producer output and Source root operands change, together with the receiver template's dependent SHA256. All current Source commit/tree/count and the approved plan SHA remain unresolved until root receives and binds actual inputs. No receiver, binder, native command, or test was run during authoring.
+
+The SourceEpoch calculation is unchanged and remains pinned to `internal/binaryadmission/source_epoch.go`. The generated receiver obtains the actual tracked Source count and full plan input count separately from the approved plan and complete Source maps. It does not reuse donor7's Source11 count as the new Source count.
+
+The original phase-one checks remain mandatory: exact plan and input pins, original outer/parent completion, execution/command closure, native Job and IO settlement, and original closed captures. Only the existing subsequent phase can receive exact Product/helper metadata. A prepared receiver does not grant access to Source, caches, Products, held runtime payloads, or future captures. A producer result is not full acceptance.
+
+`source-derivation.json` contains parent/result pins and the literal delta. `source12-producer8-to-source13-producer9.patch` independently replays forward and inverse for both operative files. The pinned predecessor remains immutable.
+
+After root reviews the actual generated producer9 plan and approves its exact bytes, the existing binder takes `--approved-plan-sha256` and creates a fresh receiver/binding in producer-final-bound-v9. The corresponding original producer execution and separate root receiving are still future work. Donor7 authority is confirmed independently; no producer8 or r12 cache is used, and no existing FAIL/UNKNOWN status changes.

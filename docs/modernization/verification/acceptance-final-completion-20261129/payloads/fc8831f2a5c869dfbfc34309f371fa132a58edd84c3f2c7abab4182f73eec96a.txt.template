@@ -1,0 +1,107 @@
+{
+  "schema": "final-run-materializer-candidate-manifest-v3",
+  "status": "FROZEN_DATA_CANDIDATE_NOT_MATERIALIZED",
+  "boundary": "PRODUCER5_R10_CONTROL_SOURCE11_PRODUCER6_CLOSED_CHECKPOINT_WITH_EXACT_ROLE_COLLISION_RECOVERY",
+  "files": [
+    {
+      "path": "metadata-readback.json",
+      "bytes": 1995,
+      "sha256": "5910b2a43998f7a3a88bcd53f8521c1b986c2ea7f1d14f851c450826e977afa0"
+    },
+    {
+      "path": "scope-and-delta.json",
+      "bytes": 11257,
+      "sha256": "913b62ffa57d36c80d8031ec316a1dee06b39e2c136f6f198a5e4528d9b8a7cb"
+    },
+    {
+      "path": "materialization-config.json",
+      "bytes": 3162,
+      "sha256": "c29f959b577b9e1712f7a5ad1f2c3a8446732a285ed591928c7f10e487721833"
+    },
+    {
+      "path": "README.md",
+      "bytes": 15923,
+      "sha256": "d0175bd8475f9bb5819082b90125bff968047c567be8f5a8eef4fc13d4511a20"
+    },
+    {
+      "path": "owned-report-draft.md",
+      "bytes": 8054,
+      "sha256": "d668d652656cb31a56d312480ac325e3adb551ff8909fc03d521692cd564132b"
+    },
+    {
+      "path": "static-DATA-admission.json",
+      "bytes": 3435,
+      "sha256": "d62adea80f53394d126beb7934b203e322c2770316a1ab11e5f13b5bc774bf4b"
+    },
+    {
+      "path": "input-inventory.json",
+      "bytes": 494941,
+      "sha256": "61e1a00b1cdb7d270cf2974903f18c0c09bc9a7ef2dce87db4795908a0eb2eea"
+    }
+  ],
+  "artifact_count_including_manifest": 8,
+  "declared_parent_inventory": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-run-materializer-candidate-v2\\input-inventory.json",
+    "bytes": 461418,
+    "sha256": "abb70d7664cc44b599feedc0893918d8e308bbbc12f3cbb5394d949c6549e87e"
+  },
+  "declared_parent_manifest": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-run-materializer-candidate-v2\\artifact-manifest.json",
+    "bytes": 3711,
+    "sha256": "e38fa085e03bfde51afa6145332a98d49ed934ff3d3de5b92b50e118790f1d69"
+  },
+  "previous_input_rows_unchanged": 273,
+  "previous_gates_unchanged": 49,
+  "previous_role_definitions_and_values_unchanged": 24,
+  "input_rows": 288,
+  "prospective_originals_including_inventory": 289,
+  "gates": 54,
+  "external_exact_references": 34,
+  "required_packaging_roles": 28,
+  "private_roles_input": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-run-explicit-roles-candidate-v3.json",
+    "bytes": 1611,
+    "sha256": "02a8f32a69b558b906d17339485661c22437e4739564c3aa8d1415873ec7f062",
+    "never_publish_raw": true
+  },
+  "selected_materializer": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\final-evidence-materializer-candidate-v3\\materialize_evidence.py",
+    "bytes": 17332,
+    "sha256": "882ff10082583b99c46d276ccec56f329509d288bbd6cefcd48e3db8641578d3",
+    "unchanged": true,
+    "executed": false
+  },
+  "output": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-run-evidence-v2",
+  "public_basename": "acceptance-final-run-20261129",
+  "accepted_joint_package": {
+    "basename": "publication-recovery-closed-tail-20261129",
+    "manifest_sha256": "64e56c381790c69c4365b4ac8f93baf347c1a4638f67d2a3a967da989e53f05a",
+    "state": "ROOT_ACCEPTED_DATA_JOINT_PUBLICATION_PENDING"
+  },
+  "author_static_checks": {
+    "previous273_rows_exact": true,
+    "previous49_gates_exact": true,
+    "previous24_roles_exact": true,
+    "only_four_roles_added": true,
+    "all_role_fingerprints_exact": true,
+    "unique_role_paths": true,
+    "unique_gates": true,
+    "all_row_gates_exist": true,
+    "all_rows_D_DATA": true,
+    "first_measurements_only_stage59": true,
+    "private_roles_not_original_input": true,
+    "counts_exact": true,
+    "old_FAIL_and_UNKNOWN_preserved": true,
+    "v2_materializer_refusal_exact": true,
+    "unchanged_materializer": true,
+    "new_output": true
+  },
+  "source_cache_images_raw_held_read": false,
+  "materializer_executed_by_author": false,
+  "renderer_executed": false,
+  "native_commands_executed": false,
+  "full_acceptance_granted": false,
+  "producer7_runtime7_included": false,
+  "independent_review_pending_at_author_snapshot": true,
+  "raw_manifest_direct_publication_allowed": false
+}

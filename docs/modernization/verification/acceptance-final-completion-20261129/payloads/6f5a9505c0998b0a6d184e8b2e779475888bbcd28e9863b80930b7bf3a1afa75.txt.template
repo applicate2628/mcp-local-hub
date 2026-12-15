@@ -1,0 +1,311 @@
+{
+  "schema": "final-runtime-producer7-data-change-inventory-v1",
+  "status": "NOT_BOUND_NOT_EXECUTED",
+  "parent_candidate_manifest": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v6\\artifact-manifest.json",
+    "bytes": 4424,
+    "sha256": "94358c4ec174e80c9387a761f2f2aaa0830b1dce74c16f2cd82b7711e8ab21d6"
+  },
+  "fixed_operands": {
+    "source_root": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src11",
+    "source_freeze_group": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v3",
+    "runs_root": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11",
+    "run_name": "full-final-v4",
+    "short_temp_parent": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\p0",
+    "bound_root": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v4",
+    "prepared_root": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v4",
+    "producer_output": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v7",
+    "producer_bound": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v7",
+    "producer_receiving": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v7\\final-product-helper-inputs-v7-root-receiving.json"
+  },
+  "source_target": {
+    "commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+    "tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+    "tracked_files": 4891,
+    "actual_source_payload_read_by_author": false
+  },
+  "semantic_logic_changes": [],
+  "changes": [
+    {
+      "path": "prepare_final_runtime.py",
+      "before": {
+        "bytes": 16119,
+        "sha256": "facbe83ba295b2e3c3098a4fcc64681b1ea2e0e41fca9d973624b089867f7b1c"
+      },
+      "after": {
+        "bytes": 16119,
+        "sha256": "6ca93f9f4d09893dca35b91d5e27e715f3f6d9979215405342a050cd1dea7b1f"
+      },
+      "substitutions": [
+        {
+          "before": "final-product-helper-inputs-v6",
+          "after": "final-product-helper-inputs-v7",
+          "occurrences": 2
+        },
+        {
+          "before": "producer-final-bound-v6",
+          "after": "producer-final-bound-v7",
+          "occurrences": 1
+        }
+      ],
+      "forward_replacements_exact": true,
+      "reverse_replacements_restore_parent": true
+    },
+    {
+      "path": "copy_closed_final_caches.py.in",
+      "before": {
+        "bytes": 13059,
+        "sha256": "2e55867a8281406e40510703f1860e0fd68e0497ce560f2676b4fc3e4025a165"
+      },
+      "after": {
+        "bytes": 13059,
+        "sha256": "d7c847e5c29a83066799ebb9425b7a95b540a4e7d44e4621d31a5c706adfaa03"
+      },
+      "substitutions": [
+        {
+          "before": "final-product-helper-inputs-v6",
+          "after": "final-product-helper-inputs-v7",
+          "occurrences": 4
+        },
+        {
+          "before": "producer-final-bound-v6",
+          "after": "producer-final-bound-v7",
+          "occurrences": 1
+        }
+      ],
+      "forward_replacements_exact": true,
+      "reverse_replacements_restore_parent": true
+    },
+    {
+      "path": "runtime-inputs.template.json",
+      "before": {
+        "bytes": 14631,
+        "sha256": "269b35854c47a7668e72ef6ff63ff433dc90858d495ef2650746149a2f535db6"
+      },
+      "after": {
+        "bytes": 14631,
+        "sha256": "601d5c799afab927cfeb22d79805c8f61e70890065526a78432a0c4301ffdb29"
+      },
+      "substitutions": [
+        {
+          "before": "final-product-helper-inputs-v6",
+          "after": "final-product-helper-inputs-v7",
+          "occurrences": 30
+        },
+        {
+          "before": "producer-final-bound-v6",
+          "after": "producer-final-bound-v7",
+          "occurrences": 7
+        }
+      ],
+      "forward_replacements_exact": true,
+      "reverse_replacements_restore_parent": true
+    },
+    {
+      "path": "templates-manifest.candidate.json",
+      "before": {
+        "bytes": 3099,
+        "sha256": "ed176059cd9ae683e5caaf997afc70729f33e0c3c588cf77022c3f402e882b6a"
+      },
+      "after": {
+        "bytes": 3099,
+        "sha256": "53e4edaa76ffe7b36ba1e6a27545d90d09558b905ca0e2ae7992a6e56d0e5884"
+      },
+      "substitutions": [
+        {
+          "before": "runtime-final-candidate-v6",
+          "after": "runtime-final-candidate-v7",
+          "occurrences": 1
+        }
+      ],
+      "forward_replacements_exact": true,
+      "reverse_replacements_restore_parent": true
+    }
+  ],
+  "byte_identical_members": [
+    {
+      "path": "driver_successor.py.in",
+      "bytes": 38942,
+      "sha256": "3d7d6d1897ad53d28cb2a944d766044c6b6dab961eff78254c4f1b05065bf5fc"
+    },
+    {
+      "path": "launch_full_final_original.ps1.in",
+      "bytes": 3753,
+      "sha256": "e93d0d66435d5ca51d6ebb78c926aa93b4a74c70703d6f54b43e412a77368b30"
+    },
+    {
+      "path": "receive_full_final_closed.py.in",
+      "bytes": 57693,
+      "sha256": "1ab1ec89780c4f206ebe4d69dc29d400cdc1389d1cbe5e90a6c77a9c5e710272"
+    }
+  ],
+  "preserved": {
+    "prep_guard": {
+      "file": "prepare_final_runtime.py",
+      "lines": [
+        72,
+        73
+      ],
+      "predicate": "len(str(Path(cfg[\"short_temp_parent\"]) / (\"x\" + \"0\" * 12))) <= 31",
+      "placement": "Before producer-control reads, payload pins, output creation and writes."
+    },
+    "driver_guard": {
+      "file": "driver_successor.py.in",
+      "lines": [
+        402,
+        403
+      ],
+      "predicate": "len(str(Path(core.CFG[\"short_temp_parent\"]) / (\"x\" + \"0\" * 12))) > 31 raises RuntimeError",
+      "placement": "Before part.begin and owned commands."
+    },
+    "adapter_nonce_pattern": "x[0-9a-f]{12}",
+    "boundary_model": [
+      {
+        "parent": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\o10",
+        "child": "d",
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\o10\\d",
+        "length": 20,
+        "coreLimit31": true
+      },
+      {
+        "parent": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\o10",
+        "child": "x000000000000",
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\o10\\x000000000000",
+        "length": 32,
+        "coreLimit31": false
+      },
+      {
+        "parent": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\p0",
+        "child": "d",
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\p0\\d",
+        "length": 19,
+        "coreLimit31": true
+      },
+      {
+        "parent": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\p0",
+        "child": "x000000000000",
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\p0\\x000000000000",
+        "length": 31,
+        "coreLimit31": true
+      }
+    ],
+    "mandatory_roots": {
+      "api_stderr_roots": [
+        "TestRotateSupervisorStderrSinkIfOversize_AtBoundary",
+        "TestRotateSupervisorStderrSinkIfOversize_ReplacesExistingBackup",
+        "TestSupervisorStderrSinkOversize_MatchesRotationThreshold"
+      ],
+      "canonical_roots": [
+        "TestCanonicalGUIRuntimeRecoveryNativeIndependentReplay",
+        "TestCanonicalSuccessorNativeControlRetainsOriginalFiles"
+      ],
+      "cli_stderr_extra": [
+        "TestSupervisorStderrSink_CapturesRuntimePanic",
+        "TestSupervisorStderrSink_CapturesMainGoroutinePanic",
+        "TestSupervisorStderrSink_RecordsErrorExit"
+      ],
+      "migration_fixture": null,
+      "migration_roots": [
+        "TestMigrateSerena_CatalogDynamicPool_RuntimeLegacyMissing_Proceeds",
+        "TestMigrateSerena_CallsInstallParsedManifest_NotDiskWrite",
+        "TestMigrateSerena_DrivesSupervisorRestart",
+        "TestMigrateSerena_NilSpecRowsHealedBeforeSpawn",
+        "TestMigrateSerena_LiveSupervisor_ReapClearsTheGateBeforeWrite",
+        "TestMigrateSerena_StartFailureAfterIntentCommit_DoesNotRollBackRegistry",
+        "TestMigrateSerena_PostCommitReconcileReadyTimeout_ExitsZeroWithWarning",
+        "TestMigrateSerena_PostCommitTimeoutSupervisorNotAlive_FailsLoud",
+        "TestMigrateSerena_NoRunningSupervisor_SkipsReap_WritesAndStarts",
+        "TestMigrateSerena_ConcurrentRegisterInWindow_AppearsInCommittedIntent",
+        "TestMigrateSerena_EmptyFirstSnapshot_WorkspaceRegisteredInWindow_RecomputesStart",
+        "TestMigrateSerena_AlreadyMigrated_RegistryDrift_RefansOut",
+        "TestMigrateSerena_EmptyFirstSnapshot_SupervisorRunning_LateReapClearsGate",
+        "TestMigrateSerena_Interlock_BlocksConcurrentSupervisorStartInWindow"
+      ]
+    },
+    "mandatory_observations_per_mode": 22,
+    "mandatory_observations_total": 44,
+    "full_outer_seconds": 7200,
+    "literal_commands": [
+      "go build ./... && go vet ./... && go test -count=1 -timeout 5m ./...",
+      "go test -tags=test_state_path_env -count=1 -timeout 5m ./internal/api/ ./internal/cli/"
+    ],
+    "command_arguments_and_deadlines": true,
+    "all_other_code_bytes": true,
+    "placeholder_multiset": true,
+    "producer_original_pass12_closed_gate": true,
+    "cache_handoff_original_owner_gate": true,
+    "source_product_qualification_and_all_custody_receivers": true,
+    "negative_candidate": "reconstructed-prechild-sha-refusal-candidate-v5 remains unchanged and deferred until actual full PASS/CLOSED",
+    "dependency_template_pins": {
+      "scope": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-original-v6\\private_run_scope.py.in",
+        "sha256": "ce16701c0c8951d73a9e002c0447fe108ee2bcaa31437bde63bc184e509ec654"
+      },
+      "core": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v2\\core_successor.py.in",
+        "sha256": "2d095383681e36fca0471f1db4023561dc90ab92df8f67a1f7e09516c2ab6921"
+      },
+      "primitives": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-candidate\\primitives_successor.py.in",
+        "sha256": "4dd6ea68986a8cda1da65373dad3077340a7483be15128f443d2657ca5a0483a"
+      },
+      "adapter": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-candidate\\adapter_successor.py.in",
+        "sha256": "48c5d6af30d62c1e63c1455689a19c1ce0b67ab761fc9b1683e5a522494b98bd"
+      },
+      "driver": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v7\\driver_successor.py.in",
+        "sha256": "3d7d6d1897ad53d28cb2a944d766044c6b6dab961eff78254c4f1b05065bf5fc"
+      },
+      "launcher": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-original-v6\\launch_literal_v6.py.in",
+        "sha256": "adf9f26a647aa6e869bc3dc25a6c13b5b913b2295f2629e77d10f36058e7493f"
+      }
+    },
+    "namespace_prebuilt_source_sha256": "508ca7e9010ac8e69dcd5466121f704bad8eecb9d11bc754d05695daead21ba1"
+  },
+  "patch": {
+    "path": "v6-v7-delta.patch",
+    "bytes": 16220,
+    "sha256": "ed361bc7bddd513f1adc78df6259c17d4e14b74bd8d309057fd2aadfeceb0055",
+    "format": "unified diff, three context lines",
+    "independent_forward_and_reverse_replay": true,
+    "replay": [
+      {
+        "path": "prepare_final_runtime.py",
+        "hunks": 1,
+        "forward_exact": true,
+        "reverse_exact": true
+      },
+      {
+        "path": "copy_closed_final_caches.py.in",
+        "hunks": 1,
+        "forward_exact": true,
+        "reverse_exact": true
+      },
+      {
+        "path": "runtime-inputs.template.json",
+        "hunks": 6,
+        "forward_exact": true,
+        "reverse_exact": true
+      },
+      {
+        "path": "templates-manifest.candidate.json",
+        "hunks": 1,
+        "forward_exact": true,
+        "reverse_exact": true
+      }
+    ]
+  },
+  "actual_future_pins_filled": false,
+  "verification_scope": {
+    "frozen_data_only": true,
+    "python_or_powershell_executed": false,
+    "python_ast_executed": false,
+    "runtime_imported": false,
+    "binding_preparation_delivery_or_native_command_executed": false,
+    "source_cache_images_or_raw_read": false,
+    "test_or_full_pass_claimed": false,
+    "old_owner_status_or_custody_changed": false
+  }
+}

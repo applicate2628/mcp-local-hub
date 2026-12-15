@@ -1,0 +1,23 @@
+{
+  "ambient_present": [],
+  "argv": [
+    "-test.paniconexit0",
+    "-test.v=test2json",
+    "-test.count=1",
+    "-test.timeout=5m0s"
+  ],
+  "binary": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\o10\\d\\go-build936696263\\b249\\mcphub.test.exe",
+  "binary_sha256": "b818b57cc904ce9c8f4322990d8947bc415d9e08cfe866ea19c649db0bf8726e",
+  "commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+  "cwd": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-ram-20261128\\cmd\\mcphub",
+  "deadline_ns": 632100626918700,
+  "issuer_nonce": "923e4da58e204abeb0d8574f94e28364",
+  "nonce": "0a16484e6f0545ef9af107fdc1699931",
+  "package": "mcp-local-hub/cmd/mcphub",
+  "phase": "default",
+  "plan": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\r10\\full-final-v3\\plan-default.json",
+  "plan_sha256": "6a186a788f632a9fd85a88c7049049df9e581ede0bb50eb1f79318ce1916aa9e",
+  "schema": "literal-original-owner-request-v1",
+  "source_snapshot_sha256": "c734e702ff0f1d76e47079152c1b517a660adfc0497c2d8fcbef25f3f528db0f",
+  "started_ns": 631745626918700
+}

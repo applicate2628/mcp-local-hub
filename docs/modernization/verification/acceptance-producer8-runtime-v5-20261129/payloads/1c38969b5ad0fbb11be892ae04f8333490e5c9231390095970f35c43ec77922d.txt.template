@@ -1,0 +1,67 @@
+# C frontend in the controlled minimal environment
+
+**CANDIDATE_NOT_BOUND_NOT_EXECUTED.** This package prepares one focused test under the existing native command owner. It changes no source, compiler script, runtime, guard, acknowledgement (ACK) protocol, or test deadline. It is not a full acceptance result.
+
+## Contents
+
+1. [Purpose and actual prior evidence](#1-purpose-and-actual-prior-evidence)
+2. [Environment and invocation](#2-environment-and-invocation)
+3. [Real compiler and integration boundary](#3-real-compiler-and-integration-boundary)
+4. [Root binding and receiving](#4-root-binding-and-receiving)
+
+## 1. Purpose and actual prior evidence
+
+The accepted Stage67 diagnostic found no Visual C++ installation with its controlled minimal environment and one installation after adding only `ProgramData=@@RECOVERY_FINAL_PROGRAM_DATA_ROOT_RAW@@`. Its root receipt is pinned in [input-manifest.json](input-manifest.json). That experiment did not compile C or run this integration test.
+
+This candidate preserves the exact 17-key frozen base environment except the required offline Go proxy/checksum overrides. It adds ProgramData plus bounded Go/profile/temp controls. No inherited ambient environment is copied into the Go child. The resulting map has 32 keys; its complete delta is recorded in the manifest.
+
+The planned owner scope is `cache-acceptance-stage-20261128-v69`, with Source13 as working directory. Stage68's original controls have been reported closed with exit 1; root receiving and the actual post-Stage68 source binding remain prerequisites for launch. A failed test outcome is recorded separately from physical closure.
+
+## 2. Environment and invocation
+
+[exact-environment.json](exact-environment.json) is the complete child map, not an overlay.
+
+**Table 1 — Explicit storage and Go controls**
+
+| Purpose | Exact bound scope |
+|---|---|
+| TEMP, TMP, TMPDIR, GOTMPDIR | Stage69 `tmp` |
+| HOME and USERPROFILE | The same Stage69 `profile` |
+| APPDATA / LOCALAPPDATA | `profile\AppData\Roaming` / `profile\AppData\Local` |
+| PowerShell module-analysis cache | `profile\ModuleAnalysisCache` |
+| GOPATH | `profile\go` |
+| GOCACHE | Existing ROUTE `go-build` |
+| GOMODCACHE | Existing independent TASK `source12-focused-inputs-v1\private\go-mod` |
+| Network/toolchain | GOPROXY=off, GOSUMDB=off, GOTOOLCHAIN=local, GOFLAGS=-mod=readonly |
+
+Installed tools remain at their existing locations. ProgramData is an existing discovery input; configured temporary/profile outputs remain under the agreed D workspace. No new environment, installation or R placement is introduced.
+
+The only Go invocation is:
+
+```text
+@@RECOVERY_FINAL_GO_DISTRIBUTION_ROOT_RAW@@\bin\go.exe test -v -count=1 -timeout 5m -run ^TestCstDirectFrontendCrossesGoCapabilityAndFixedLocalPipe$ ./internal/daemon
+```
+
+[run-c-frontend-minimal.ps1](run-c-frontend-minimal.ps1) verifies the environment and Go executable pins, creates only the listed Stage69 private subdirectories, and requires both existing cache directories. It constructs one original `ProcessStartInfo`/`Process`, clears the child's environment, assigns the exact map and argument list, inherits all three standard streams without redirection, synchronously waits, reads that original process's exit code, disposes its original object, and exits with the code. There is no new Job, kill operation, retry, script timeout or fabricated closure receipt. Go's 5m limit covers test-binary execution; outer Go compilation and total waiting remain governed by the existing native owner's budget. Standard-stream captures and whole native-tree closure remain the parent's responsibility.
+
+Root must also set the D module-analysis cache in the **outer PowerShell launch environment before startup**. The exact Go child map cannot retroactively control wrapper startup. The manifest records those required outer bindings.
+
+## 3. Real compiler and integration boundary
+
+Static review used only public commit [ac5fc23b75963c1b5a28294cbda5bdb90db8d893](https://github.com/applicate2628/mcp-local-hub/commit/ac5fc23b75963c1b5a28294cbda5bdb90db8d893). Expected source SHA-256 and Git blob identities are pinned; current Source13 was not read.
+
+The unchanged [Go test](https://github.com/applicate2628/mcp-local-hub/blob/ac5fc23b75963c1b5a28294cbda5bdb90db8d893/internal/daemon/cst_direct_frontend_e2e_windows_test.go) invokes the unchanged [build script](https://github.com/applicate2628/mcp-local-hub/blob/ac5fc23b75963c1b5a28294cbda5bdb90db8d893/servers/electromagnetics-mcp/native/cst-runtime/build_test_frontend.ps1). It requires one installed Visual C++ x64 toolchain, selects actual MSVC/Windows SDK files, compiles the C source with `/WX` and `CST_TEST_FRONTEND_E2E`, and links the executable with the existing flags. Failure is fatal; this test has no skip branch or compiler substitute.
+
+The test hashes the generated image and runtime manifest, creates its fixed local named-pipe listener, and starts `NewStdioHost` with the direct-image capability path. The [native frontend](https://github.com/applicate2628/mcp-local-hub/blob/ac5fc23b75963c1b5a28294cbda5bdb90db8d893/servers/electromagnetics-mcp/native/cst-runtime/mcphub_cst_runtime.c) reads exactly 32 bytes from the inherited capability handle, clears inheritance, closes it, and writes those bytes to the test pipe. The test requires enrollment, exactly 32 received bytes, and SHA-256 equality with the Go-enrolled capability. The original 5-second enrollment/pipe context remains unchanged.
+
+The enrollment client and package-identity value are fixtures already present in this integration test. A focused PASS would demonstrate this real compiled C/Go/pipe exchange in this selected environment; it would not qualify production package provisioning, the two full commands, or all 44 mandatory observations.
+
+## 4. Root binding and receiving
+
+Before launch, root must accept Stage68's original physical closure/captures and bind its actual Source13 working state. HEAD is expected to remain `e7d8ad888689cc76d5fd51bbd27601a3e4d764b0` while the reviewed Stage68 changes are dirty; this is not represented as a clean committed source. Root must verify the three unchanged C-test/build inputs and the pinned tools, and confirm no consumer still owns either reused cache.
+
+Root then creates the Stage69 config through the existing owner/Job route, including the exact script/environment inputs and outer D profile/module-cache bindings. No Stage69 config, run directory, cache payload or source payload was created/read by this author.
+
+Receiving must establish the original owner, native and I/O closure, exact captures and unchanged inputs. Test success requires actual Go exit 0 plus the verbose RUN and PASS markers for the single selected root; SKIP or merely exit 0 is insufficient. No compiler output, native child identity or full-suite qualification is invented by this script.
+
+All checks in this package are static text checks and saved-file readback. No PowerShell parse/execution, Go, Git, scanner, compiler, test, native command or new wait was performed. Actual runtime result remains **NOT_RUN**.

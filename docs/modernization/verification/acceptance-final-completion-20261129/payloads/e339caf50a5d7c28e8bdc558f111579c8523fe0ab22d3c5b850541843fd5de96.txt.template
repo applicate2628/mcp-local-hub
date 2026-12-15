@@ -1,0 +1,308 @@
+{
+  "run": "runs/cache-acceptance-commit-20261128-v25",
+  "source": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12",
+  "head": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+  "environment": {
+    "GIT_OPTIONAL_LOCKS": "0",
+    "GIT_TERMINAL_PROMPT": "0",
+    "GIT_NO_REPLACE_OBJECTS": "1",
+    "GIT_NO_LAZY_FETCH": "1"
+  },
+  "observed_files": [
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12\\internal\\api\\no_client_config_contract_test.go",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12\\internal\\api\\phase_f_lifecycle_test.go",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12\\internal\\api\\managed_registration_install_test.go",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12\\internal\\api\\managed_registration_synthetic_receiving_test.go",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-focused-stage63-root-acceptance-v1.json",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-final-tree-derivation-result-v1.json"
+  ],
+  "steps": [
+    {
+      "name": "source12-final-reviewed-working-blobs",
+      "argv": [
+        "git",
+        "hash-object",
+        "--no-filters",
+        "--",
+        "internal/api/no_client_config_contract_test.go",
+        "internal/api/phase_f_lifecycle_test.go",
+        "internal/api/managed_registration_install_test.go",
+        "internal/api/managed_registration_synthetic_receiving_test.go"
+      ],
+      "timeout": 30,
+      "stdout_contains": [
+        "189e8fceca1a62d2ec5dc393a622d52d701e91bc",
+        "79e5211ef0cc5418529cb7b13b57fec7469ef361",
+        "e28a36372047bc50200558bed24e4f4980f6df08",
+        "fdfbbf466f85050e9114acf68de9915b77b74b2b"
+      ]
+    },
+    {
+      "name": "source12-initial-index-clean",
+      "argv": [
+        "git",
+        "diff",
+        "--cached",
+        "--no-ext-diff",
+        "--no-textconv",
+        "--exit-code",
+        "--"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source12-stage-four-reviewed-tests",
+      "argv": [
+        "git",
+        "add",
+        "--",
+        "internal/api/no_client_config_contract_test.go",
+        "internal/api/phase_f_lifecycle_test.go",
+        "internal/api/managed_registration_install_test.go",
+        "internal/api/managed_registration_synthetic_receiving_test.go"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source12-staged-paths",
+      "argv": [
+        "git",
+        "diff",
+        "--cached",
+        "--name-only",
+        "--no-renames",
+        "--"
+      ],
+      "timeout": 30,
+      "stdout_contains": [
+        "internal/api/no_client_config_contract_test.go",
+        "internal/api/phase_f_lifecycle_test.go",
+        "internal/api/managed_registration_install_test.go",
+        "internal/api/managed_registration_synthetic_receiving_test.go"
+      ]
+    },
+    {
+      "name": "source12-staged-four-blobs",
+      "argv": [
+        "git",
+        "ls-files",
+        "--stage",
+        "--",
+        "internal/api/no_client_config_contract_test.go",
+        "internal/api/phase_f_lifecycle_test.go",
+        "internal/api/managed_registration_install_test.go",
+        "internal/api/managed_registration_synthetic_receiving_test.go"
+      ],
+      "timeout": 30,
+      "stdout_contains": [
+        "189e8fceca1a62d2ec5dc393a622d52d701e91bc 0\tinternal/api/no_client_config_contract_test.go",
+        "79e5211ef0cc5418529cb7b13b57fec7469ef361 0\tinternal/api/phase_f_lifecycle_test.go",
+        "e28a36372047bc50200558bed24e4f4980f6df08 0\tinternal/api/managed_registration_install_test.go",
+        "fdfbbf466f85050e9114acf68de9915b77b74b2b 0\tinternal/api/managed_registration_synthetic_receiving_test.go"
+      ]
+    },
+    {
+      "name": "source12-staged-whitespace",
+      "argv": [
+        "git",
+        "diff",
+        "--cached",
+        "--check",
+        "--"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source12-staged-exact-diff",
+      "argv": [
+        "git",
+        "diff",
+        "--cached",
+        "--no-ext-diff",
+        "--no-textconv",
+        "--binary",
+        "--full-index",
+        "--no-renames",
+        "--"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source12-verify-staged-tree",
+      "argv": [
+        "git",
+        "write-tree"
+      ],
+      "timeout": 30,
+      "stdout_contains": [
+        "150e7f079b0133d9436f8bc03f4256b3be1ef195"
+      ]
+    },
+    {
+      "name": "source12-commit-reviewed-api-fixtures",
+      "argv": [
+        "git",
+        "commit",
+        "-m",
+        "test(api): repair planning and managed registration fixtures",
+        "-m",
+        "Use the existing canonical-binary test fixtures and align managed registration inputs with their intended scope. Keep production behavior and acceptance budgets unchanged. Full acceptance is not claimed."
+      ],
+      "timeout": 120
+    },
+    {
+      "name": "source12-actual-commit-header",
+      "argv": [
+        "git",
+        "show",
+        "--format=raw",
+        "--no-patch",
+        "HEAD"
+      ],
+      "timeout": 30,
+      "stdout_contains": [
+        "tree 150e7f079b0133d9436f8bc03f4256b3be1ef195",
+        "parent a81628ec65cd2d1946ff00dd6cd2b44725166a70"
+      ]
+    },
+    {
+      "name": "source12-postcommit-full-index",
+      "argv": [
+        "git",
+        "ls-files",
+        "--stage"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source12-postcommit-status",
+      "argv": [
+        "git",
+        "status",
+        "--porcelain=v1",
+        "--untracked-files=all"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source12-postcommit-tree",
+      "argv": [
+        "git",
+        "rev-parse",
+        "HEAD^{tree}"
+      ],
+      "timeout": 30,
+      "stdout_contains": [
+        "150e7f079b0133d9436f8bc03f4256b3be1ef195"
+      ]
+    }
+  ],
+  "root_review": {
+    "status": "FINAL_SOURCE_FOCUSED_BOUND_NOT_EXECUTED_ROOT_REVIEW_REQUIRED",
+    "purpose": "After final focused default/tagged PASS, commit exactly the four reviewed Source12 API test files into the existing PR666 history.",
+    "final_focused_receiving": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-focused-stage63-root-acceptance-v1.json",
+      "bytes": 14168,
+      "sha256": "5ff622a871324727cd6dc43e173a648daa1a296491514bfc0f10e18d901019be",
+      "status": "PASS",
+      "closure": "CLOSED",
+      "default": "8 PASS / 0 FAIL / 0 SKIP",
+      "tagged": "8 PASS / 0 FAIL / 0 SKIP",
+      "selected_roots_per_mode": 8
+    },
+    "final_source_postimages": [
+      {
+        "path": "internal/api/no_client_config_contract_test.go",
+        "bytes": 9391,
+        "sha256": "4fb8c57ad41319343ae5370130960e23b9e4ddf2bcb4ccc129d8e4daab416167",
+        "git_blob_sha1": "189e8fceca1a62d2ec5dc393a622d52d701e91bc"
+      },
+      {
+        "path": "internal/api/phase_f_lifecycle_test.go",
+        "bytes": 54966,
+        "sha256": "080f0884d37221daa3a8eb946d95ae3b03546590fea5087b0f1243f66dc826cc",
+        "git_blob_sha1": "79e5211ef0cc5418529cb7b13b57fec7469ef361"
+      },
+      {
+        "path": "internal/api/managed_registration_install_test.go",
+        "bytes": 15927,
+        "sha256": "a9bcb2c651975883464a0331860f21036915771e5a3454692dab8a2d16beea91",
+        "git_blob_sha1": "e28a36372047bc50200558bed24e4f4980f6df08"
+      },
+      {
+        "path": "internal/api/managed_registration_synthetic_receiving_test.go",
+        "bytes": 4699,
+        "sha256": "3bd42cdf3721d01180cbfcf4c00853c1159ddcd5b15ecba0d6c2e9c5a50ba653",
+        "git_blob_sha1": "fdfbbf466f85050e9114acf68de9915b77b74b2b"
+      }
+    ],
+    "expected_parent": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+    "expected_staged_tree": "150e7f079b0133d9436f8bc03f4256b3be1ef195",
+    "expected_source_change_paths": [
+      "internal/api/no_client_config_contract_test.go",
+      "internal/api/phase_f_lifecycle_test.go",
+      "internal/api/managed_registration_install_test.go",
+      "internal/api/managed_registration_synthetic_receiving_test.go"
+    ],
+    "full_acceptance_claim": false,
+    "native_commands_including_head": 14,
+    "command_captures": 28,
+    "parent_captures": 2,
+    "require_working_blobs_and_source_sha256_equal_accepted_final_focused_inputs": true,
+    "require_initial_index_clean": true,
+    "require_staged_path_set_exact": true,
+    "require_staged_diff_exact": true,
+    "require_expected_tree_before_commit": true,
+    "require_single_expected_parent_after_commit": true,
+    "require_postcommit_status_empty": true,
+    "actual_commit_sha1": null,
+    "commit_message_is_proposal": false,
+    "create_new_pr": false,
+    "force_push": false,
+    "PR_merge": false,
+    "baseline_source_count": 4891,
+    "binding_note": "Final focused and Source/tree operands are bound from accepted immutable DATA records. Root must independently review this config before execution. actual_commit_sha1 intentionally remains null until original postcommit readback; no push is performed here.",
+    "tree_derivation": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-final-tree-derivation-result-v1.json",
+      "bytes": 2646,
+      "sha256": "f16805617875516b894a8c45f61bf1610a163af954ab6052a97698bc3ef9b544",
+      "parent_commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+      "parent_tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+      "original_three_trees_verified": true
+    },
+    "expected_staged_diff": {
+      "bytes": 7073,
+      "sha256": "cd77fdd2ae6b5602174c2ad7051bb625eba45ee9f166b32f529fadf52222663b"
+    },
+    "expected_source_files": 4891,
+    "expected_source_total_bytes": 225267918,
+    "postcommit_full_index_capture": "source12-postcommit-full-index.stdout.txt",
+    "require_postcommit_index_4891_exact_entries": true,
+    "expected_observed_input_pins": {
+      "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12\\internal\\api\\no_client_config_contract_test.go": {
+        "bytes": 9391,
+        "sha256": "4fb8c57ad41319343ae5370130960e23b9e4ddf2bcb4ccc129d8e4daab416167"
+      },
+      "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12\\internal\\api\\phase_f_lifecycle_test.go": {
+        "bytes": 54966,
+        "sha256": "080f0884d37221daa3a8eb946d95ae3b03546590fea5087b0f1243f66dc826cc"
+      },
+      "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12\\internal\\api\\managed_registration_install_test.go": {
+        "bytes": 15927,
+        "sha256": "a9bcb2c651975883464a0331860f21036915771e5a3454692dab8a2d16beea91"
+      },
+      "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12\\internal\\api\\managed_registration_synthetic_receiving_test.go": {
+        "bytes": 4699,
+        "sha256": "3bd42cdf3721d01180cbfcf4c00853c1159ddcd5b15ecba0d6c2e9c5a50ba653"
+      },
+      "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-focused-stage63-root-acceptance-v1.json": {
+        "bytes": 14168,
+        "sha256": "5ff622a871324727cd6dc43e173a648daa1a296491514bfc0f10e18d901019be"
+      },
+      "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-final-tree-derivation-result-v1.json": {
+        "bytes": 2646,
+        "sha256": "f16805617875516b894a8c45f61bf1610a163af954ab6052a97698bc3ef9b544"
+      }
+    }
+  }
+}

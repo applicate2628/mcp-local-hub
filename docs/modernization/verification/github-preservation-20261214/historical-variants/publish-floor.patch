@@ -1,0 +1,39 @@
+diff --git a/.github/workflows/npm-publish.yml b/.github/workflows/npm-publish.yml
+index 8ed260ad5036af6cdea455fb042580fdf7555e7a..300dc8ff3841e8c2c2442e3abd227a3f5ec04a60 100644
+--- a/.github/workflows/npm-publish.yml
++++ b/.github/workflows/npm-publish.yml
+@@ -47,17 +47,18 @@ permissions:
+ jobs:
+   publish:
+     runs-on: ubuntu-latest
++    env:
++      PUBLISH_NODE_MIN_VERSION: '22.14.0'
+     steps:
+       - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5
+ 
+       - uses: actions/setup-go@4a3601121dd01d1626a1e23e37211e3254c1c06c # v6
+         with:
+-          go-version: '1.26.x'
++          go-version: '>=1.26.2'
+ 
+       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+         with:
+-          # Reproducible CI distribution choice; support is minimum-only below.
+-          node-version: '24.21.0'
++          node-version: '>=${{ env.PUBLISH_NODE_MIN_VERSION }}'
+           registry-url: 'https://registry.npmjs.org'
+           package-manager-cache: false
+ 
+@@ -70,7 +71,11 @@ jobs:
+           // https://docs.npmjs.com/trusted-publishers/ defines these minima.
+           try {
+             const versions = process.argv.slice(2);
+-            for (const [name, raw, minimum] of [['Node', versions[0], [22, 14, 0]], ['npm', versions[1], [11, 5, 1]]]) {
++            const nodeMinimum = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.exec(process.env.PUBLISH_NODE_MIN_VERSION ?? '');
++            if (!nodeMinimum) {
++              throw new Error('Node minimum is missing or malformed');
++            }
++            for (const [name, raw, minimum] of [['Node', versions[0], nodeMinimum.slice(1)], ['npm', versions[1], [11, 5, 1]]]) {
+               const match = /^(?:v)?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/.exec(raw ?? '');
+               if (!match || (match[4] ?? '').split('.').some((part) => /^0\d+$/.test(part))) {
+                 throw new Error(`${name} version is missing or malformed`);

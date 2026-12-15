@@ -1,0 +1,51 @@
+{
+    "schema":  "publication-original-root-data-audit-v1",
+    "status":  "FAIL/CLOSED",
+    "physical_complete":  true,
+    "scope":  "cache-acceptance-push-20261128-v11",
+    "config_sha256":  "85c45c90b7450facc3c708dce7989dbd8179a3326ad1527439d0fbb82567a735",
+    "receipt_sha256":  "5f52eae88b74c4459254941259210afc2a62cc0aa653346b670596d768416e62",
+    "root_sha256":  "7c567440f8db58619a5c67e738d0ed980b53219c53b9fb8b8d19b193793a3990",
+    "outer_sha256":  "223ad723079b43a7684c03be7fbff17ec8c72ddd27a167aafc8659c02443f6fa",
+    "commands_verified":  2,
+    "captures_verified":  4,
+    "results":  [
+                    {
+                        "name":  "head.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\cmd\\git.exe",
+                                     "rev-parse",
+                                     "HEAD"
+                                 ],
+                        "seconds":  0.03611370001453906,
+                        "exit_code":  0,
+                        "stdout_sha256":  "9bd03cff82f7f11168b7e6b1500acc1465cb7e1203d5c20cd63758e7581b318e",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "e143234d78cf76bcc31820c231bce9e200ef1dfc\n",
+                        "stderr_text":  ""
+                    },
+                    {
+                        "name":  "native-evidence-supplement-publication.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_NATIVE_USER_PROFILE_DOUBLE_BACKSLASHES@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe",
+                                     "-E",
+                                     "-S",
+                                     "-B",
+                                     "@@RECOVERY_CLOSED_TAIL_ORCHESTRARIUM_INSTALLATION_ROOT_DOUBLE_BACKSLASHES@@\\releases\\dad4875f\\app\\scripts\\universal-hooks\\scripts\\check-git-push-gate.py",
+                                     "--target-local-push",
+                                     "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\pub664-363b",
+                                     "origin",
+                                     "e143234d78cf76bcc31820c231bce9e200ef1dfc",
+                                     "refs/heads/fix/p0-test-entry-preserve-20261121"
+                                 ],
+                        "seconds":  21.523283099988475,
+                        "exit_code":  1,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "dd0ca6715381392927211ceb70bd81307a702d25ccbd66e89cd7d2f7bdcdf8b0",
+                        "stdout_preview":  "",
+                        "stderr_text":  "PGG-SCAN-FINDING: Native publication scan did not qualify this transfer. Stage: range-coverage.\r\nerror: failed to push some refs to \u0027https://github.com/applicate2628/mcp-local-hub.git\u0027\n"
+                    }
+                ],
+    "tests_executed":  false,
+    "reviewed_utc":  "2026-11-28T18:59:43.9175133Z"
+}

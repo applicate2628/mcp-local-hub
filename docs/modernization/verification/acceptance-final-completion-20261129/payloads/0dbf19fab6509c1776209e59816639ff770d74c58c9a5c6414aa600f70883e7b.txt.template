@@ -1,0 +1,625 @@
+{
+  "schema": "current-r-placement-proposal-v1",
+  "status": "NO_CODE_DATA_PROPOSAL_PENDING_USER_SCOPE_DECISION",
+  "objective": "Evaluate placement of disposable acceptance run work in two exact directories on the existing R volume while preserving Source, Product and compiled helper artifacts on D and the two unchanged mandatory full commands.",
+  "authority": {
+    "requested_by_root": true,
+    "proposal_authoring_only": true,
+    "existing_user_work_area": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@",
+    "system_drive_scratch_forbidden": true,
+    "proposed_additional_runtime_scopes": [
+      "@@RECOVERY_FINAL_PROPOSED_CURRENT_RAM_RUN_ROOT_JSON@@",
+      "@@RECOVERY_FINAL_PROPOSED_CURRENT_RAM_TEMP_ROOT_JSON@@"
+    ],
+    "user_scope_decision_received": false,
+    "original_R_two_guard_proposal_status": "NOT_APPROVED_NOT_EXECUTED; a never-executed proposal, not evidence of an explicit user denial or a blanket R ban.",
+    "concrete_new_decision_reason": "Resolve the current D-work instruction for these two R subtrees and review the associated expansion of three native allowed-path boundaries.",
+    "user_decision_question_ru": "Разрешаете использовать на существующем томе R только два новых защищённых каталога @@RECOVERY_FINAL_PROPOSED_CURRENT_RAM_RUN_ROOT_JSON@@ и @@RECOVERY_FINAL_PROPOSED_CURRENT_RAM_TEMP_ROOT_JSON@@ для временных данных тестового запуска, его namespace, рабочих копий кеша и диагностического сравнения D/R, сохраняя Source, Product, инструменты и проверенные результаты на D с последующей публикацией в существующих PR?",
+    "boundary_not_requested": [
+      "The whole R volume",
+      "Any C drive scratch",
+      "New VM or WSL distribution",
+      "New drive, mount, junction or alias",
+      "Installed-state or system-policy changes",
+      "Any access to old held Source or run payloads"
+    ],
+    "D_only_fixture_corrections_focused_tests_and_publication_continue_independently": true,
+    "this_proposal_does_not_authorize_its_implementation_or_execution": true
+  },
+  "observed_volume_metadata": {
+    "source": "Parent-provided metadata-only RDC512748; no filesystem file payload was read or written for that measurement.",
+    "units": "bytes",
+    "D": {
+      "filesystem": "NTFS",
+      "total_bytes": 1000068870144,
+      "available_bytes": 28792172544
+    },
+    "R": {
+      "filesystem": "NTFS",
+      "drive_type": "Fixed",
+      "total_bytes": 154617769984,
+      "available_bytes": 100299341824
+    },
+    "metadata_independently_reprobed_by_this_task": false,
+    "R_RAM_backing_confirmed": false,
+    "R_physical_speed_measured": false,
+    "R_reboot_persistence_confirmed": false,
+    "proposed_roots_exist_or_absent_measured": false,
+    "disclaimer": "NTFS and Fixed identify the reported logical filesystem/type only. They do not prove RAM backing, performance, reboot durability, free space at the future launch or successful native security operations."
+  },
+  "proposed_placement": {
+    "run_scope": "@@RECOVERY_FINAL_PROPOSED_CURRENT_RAM_RUN_ROOT_JSON@@",
+    "temp_scope": "@@RECOVERY_FINAL_PROPOSED_CURRENT_RAM_TEMP_ROOT_JSON@@",
+    "run_name": "full-final-v1",
+    "full_owner": "@@RECOVERY_FINAL_PROPOSED_CURRENT_RAM_RUN_ROOT_JSON@@\\full-final-v1",
+    "namespace_is_the_existing_placement_unit": true,
+    "namespace_example": {
+      "parent": "@@RECOVERY_FINAL_PROPOSED_CURRENT_RAM_RUN_ROOT_JSON@@\\n0123456789ab\\n",
+      "root": "@@RECOVERY_FINAL_PROPOSED_CURRENT_RAM_RUN_ROOT_JSON@@\\n0123456789ab\\n\\r",
+      "children": [
+        "temp",
+        "proof",
+        "bin"
+      ],
+      "identity_kind": "example only; the actual original issuer supplies the fresh nonce"
+    },
+    "temp_examples": [
+      {
+        "path": "@@RECOVERY_FINAL_PROPOSED_CURRENT_RAM_RUN_ROOT_JSON@@",
+        "characters": 6
+      },
+      {
+        "path": "@@RECOVERY_FINAL_PROPOSED_CURRENT_RAM_TEMP_ROOT_JSON@@",
+        "characters": 5
+      },
+      {
+        "path": "@@RECOVERY_FINAL_PROPOSED_CURRENT_RAM_TEMP_ROOT_JSON@@\\d",
+        "characters": 7
+      },
+      {
+        "path": "@@RECOVERY_FINAL_PROPOSED_CURRENT_RAM_TEMP_ROOT_JSON@@\\x0123456789ab",
+        "characters": 19
+      },
+      {
+        "path": "@@RECOVERY_FINAL_PROPOSED_CURRENT_RAM_RUN_ROOT_JSON@@\\full-final-v1",
+        "characters": 20
+      },
+      {
+        "path": "@@RECOVERY_FINAL_PROPOSED_CURRENT_RAM_RUN_ROOT_JSON@@\\n0123456789ab\\n\\r",
+        "characters": 24
+      }
+    ],
+    "kept_on_D": [
+      "Fresh received Source",
+      "Product and native Product",
+      "Compiled native helpers and runtime/binder/preparer sources",
+      "Closed producer and immutable donor caches",
+      "Original outer/parent durable controls and captures",
+      "Independent receiving and preservation packets",
+      "Existing repository/PR publication route"
+    ],
+    "initially_in_R_run_scope": [
+      "Full owner and package/invocation run state",
+      "Whole namespace including proof, bin and temp",
+      "Immutable received execution copies retained for the later one-wrong-SHA check",
+      "Writable runtime cache copies",
+      "Native run captures until their original physical receiving permits preservation"
+    ],
+    "initially_in_R_temp_scope": [
+      "Go build/test temporary files outside namespace",
+      "Original full owner temporary child d",
+      "Adapter temporary children x plus twelve lowercase hexadecimal digits"
+    ],
+    "installed_toolchain_locations": "Keep the existing pinned installed executables at their current locations; no toolchain installation or relocation is proposed. New task-owned tool artifacts stay on D.",
+    "operating_source_change_by_placement": false,
+    "tests_or_production_logic_change_by_placement": false,
+    "required_native_auxiliary_boundary_changes": true,
+    "fresh_creation": "After the user's decision, inspect only the existing R parent metadata and the two exact proposed leaves; require both leaves absent and use the existing exclusive protected ordinary scope creator. Do not inspect unrelated R contents or reuse an old directory.",
+    "prohibition_on_alias_workarounds": "Do not hide R under D through a junction, symlink, substituted drive, mount alias or alternate spelling."
+  },
+  "exact_frozen_helper_inputs": {
+    "producer7_plan_reference": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v7\\final-product-helper-inputs-v7-plan.json",
+      "bytes": 872892,
+      "sha256": "ff79a799b0633e1367b2e0c5dd87f75f9137ee52ec9d8de83cce267d5c598dda",
+      "provenance": "Rows supplied from d_only_retry's previously independently received complete plan; this task did not reread the heavy plan or Source payload."
+    },
+    "files": [
+      {
+        "role": "foreground",
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\foreground-progress-diagnostic-candidate-v1\\afterimages\\main_windows.go.txt",
+        "bytes": 31148,
+        "sha256": "df81efe01d5cdcdeaccb18b25814c9c1718c7ac2dca57311e6d6880117cdf9ea",
+        "actual_stat_size": 31148,
+        "measurement": "Complete read_file UTF-8 text view reconstructed with final LF; hash computed in memory and independently observed get_file_info size, not an on-PC file byte hashing command."
+      },
+      {
+        "role": "contained",
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-candidate\\literal-contained-receiver.go.txt",
+        "bytes": 17383,
+        "sha256": "59fa2cc432b887114497c3c6625731d4dcde207e38b412371eb5fa83b39ed8a9",
+        "actual_stat_size": 17383,
+        "measurement": "Complete read_file UTF-8 text view reconstructed with final LF; hash computed in memory and independently observed get_file_info size, not an on-PC file byte hashing command."
+      },
+      {
+        "role": "namespace_main",
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\namespace-copy-diagnostic-candidate-v1\\main_windows.go.txt",
+        "bytes": 25674,
+        "sha256": "9ae3aa43c8ec8d03401b6a837db448d7a001fcbd17ef1bac11150bfdc425a013",
+        "actual_stat_size": 25674,
+        "measurement": "Complete read_file UTF-8 text view reconstructed with final LF; hash computed in memory and independently observed get_file_info size, not an on-PC file byte hashing command."
+      },
+      {
+        "role": "namespace_prebuilt",
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\namespace-copy-ephemeral-candidate-v2\\prebuilt_windows.go.txt",
+        "bytes": 21129,
+        "sha256": "508ca7e9010ac8e69dcd5466121f704bad8eecb9d11bc754d05695daead21ba1",
+        "actual_stat_size": 21129,
+        "measurement": "Complete read_file UTF-8 text view reconstructed with final LF; hash computed in memory and independently observed get_file_info size, not an on-PC file byte hashing command."
+      }
+    ],
+    "public_prebuilt_exact_reconstruction": {
+      "public_commit": "80660ea427128f8fff07ccf8fed51d40d6b7f639",
+      "public_path": "docs/modernization/verification/final-binding-publication-tail-20261128/payloads/508ca7e9010ac8e69dcd5466121f704bad8eecb9d11bc754d05695daead21ba1.txt.template",
+      "public_pin": {
+        "bytes": 21156,
+        "sha256": "b47df69fa6b8d13a38a13d702ce292e54a80170a7c4ef1468b52d0dcce955d4d"
+      },
+      "marker": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@",
+      "role": "approved_work_area",
+      "replacement": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@",
+      "occurrences": 1,
+      "restored_pin": {
+        "bytes": 21129,
+        "sha256": "508ca7e9010ac8e69dcd5466121f704bad8eecb9d11bc754d05695daead21ba1"
+      },
+      "exact_frozen_text_equal": true,
+      "reverse_equal": true
+    },
+    "plan_and_source_scope": "These are immutable DATA helper sources from TOP, not held Source11. They are the preimages for a future independently reviewed auxiliary change; no afterimages or compiled helpers are authored here."
+  },
+  "native_guard_changes": [
+    {
+      "role": "foreground",
+      "preimage_role": "foreground",
+      "current_guard": "checkedPath",
+      "constant_line": 28,
+      "guard_lines": [
+        374,
+        389
+      ],
+      "callers": [
+        {
+          "line": 566,
+          "operand": "incoming test binary"
+        },
+        {
+          "line": 567,
+          "operand": "Source cwd"
+        },
+        {
+          "line": 569,
+          "operand": "run-root parent"
+        }
+      ],
+      "classification": "CONCRETE_ACCESS_BOUNDARY_EXPANSION",
+      "proposal": "Keep Source checks D-only. At the existing binary/run-parent call sites, select the exact allowed roots for that operand role. Preserve absolute-clean-path, relative containment, Lstat type checks, original holdPath ancestor handles, image SHA and native/IO closure. Do not simply grant all three roots to every role.",
+      "code_afterimage_prepared": false
+    },
+    {
+      "role": "contained",
+      "preimage_role": "contained",
+      "current_guard": "checkedPath",
+      "constant_line": 29,
+      "guard_lines": [
+        186,
+        201
+      ],
+      "callers": [
+        {
+          "line": 263,
+          "operand": "incoming test binary"
+        },
+        {
+          "line": 266,
+          "operand": "Source cwd"
+        },
+        {
+          "line": 272,
+          "operand": "run-root parent"
+        }
+      ],
+      "classification": "CONCRETE_ACCESS_BOUNDARY_EXPANSION",
+      "proposal": "Apply the same operand-specific root policy through this existing owner; Source remains D-only, run parent may use @@RECOVERY_FINAL_PROPOSED_CURRENT_RAM_RUN_ROOT_JSON@@, and the admitted ephemeral image may come from its exact temp/run scopes. Preserve all ordinary-path, identity, retained owner and receiving checks.",
+      "code_afterimage_prepared": false
+    },
+    {
+      "role": "namespace",
+      "preimage_role": "namespace_prebuilt",
+      "current_guard": "namespaceDPath",
+      "guard_lines": [
+        253,
+        262
+      ],
+      "callers": [
+        {
+          "file_role": "namespace_prebuilt",
+          "lines": [
+            286,
+            300
+          ],
+          "operands": [
+            "namespace parent",
+            "Source cwd",
+            "incoming API test binary"
+          ]
+        },
+        {
+          "file_role": "namespace_prebuilt",
+          "line": 359,
+          "operand": "tagged attach Product"
+        },
+        {
+          "file_role": "namespace_main",
+          "line": 424,
+          "operand": "bound prechild-refusal parent"
+        }
+      ],
+      "classification": "CONCRETE_ACCESS_BOUNDARY_EXPANSION_WITH_LINKED_REFUSAL_CALLER",
+      "proposal": "Keep Source cwd and tagged attach Product checks D-only. Admit the exact R run scope for the namespace parent and use the same parent policy in the prechild-refusal path. Incoming API images may use D or the two exact ephemeral scopes, including a retained namespace API image for the later negative check. Update these existing call sites together; do not create a new helper wrapper or bypass the refusal owner.",
+      "missing_from_old_two_guard_inventory": true,
+      "consequence_if_omitted": "A full API run with an R namespace parent is refused before its child starts; an inconsistent refusal caller can also prevent the bound refusal record from being written.",
+      "code_afterimage_prepared": false
+    }
+  ],
+  "allowed_roots_by_operand_role": {
+    "source_cwd": [
+      "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@"
+    ],
+    "task_owned_tools_and_products": [
+      "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@"
+    ],
+    "tagged_attach_product": [
+      "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@"
+    ],
+    "run_or_namespace_parent": [
+      "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@",
+      "@@RECOVERY_FINAL_PROPOSED_CURRENT_RAM_RUN_ROOT_JSON@@"
+    ],
+    "go_test_temporary_parent": [
+      "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@",
+      "@@RECOVERY_FINAL_PROPOSED_CURRENT_RAM_TEMP_ROOT_JSON@@"
+    ],
+    "incoming_or_retained_test_image": [
+      "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@",
+      "@@RECOVERY_FINAL_PROPOSED_CURRENT_RAM_TEMP_ROOT_JSON@@",
+      "@@RECOVERY_FINAL_PROPOSED_CURRENT_RAM_RUN_ROOT_JSON@@"
+    ],
+    "rationale": "This preserves the existing D behavior, adds only the two explicitly requested R scopes for the roles that need them, and retains the exact Source/Product bindings. Paths still require clean absolute local syntax and relative-path containment; no naive string-prefix test."
+  },
+  "namespace_relation": {
+    "main_preimage_role": "namespace_main",
+    "short_full_suite_root_lines": [
+      182,
+      186
+    ],
+    "temp_environment_lines": [
+      297,
+      318
+    ],
+    "four_temp_variables": [
+      "TEMP",
+      "TMP",
+      "TMPDIR",
+      "GOTMPDIR"
+    ],
+    "value": "namespace root / temp",
+    "prebuilt_extra_environment_lines": [
+      346,
+      399
+    ],
+    "additional_values": "Only E2E scheduler suppression and optional tagged attach Product values; no TEMP override.",
+    "mandatory_fixture_relationship": "Public a816 secrets_init_recovery_test.go uses t.TempDir for boundary/retained-directory/failure-path fixtures; helper.ps1 requires target paths strictly within namespace root/temp.",
+    "not_a_valid_operand_only_substitution": "Moving only external GOTMPDIR/TEMP does not move the full API namespace. Moving only the API test temp outside namespace root breaks the existing fixture path contract.",
+    "path_layout_change": "Move the whole existing namespace as one placement unit. Do not redesign fixture relationships or assertions."
+  },
+  "runtime_and_binding_changes": [
+    {
+      "area": "Source and producer identity",
+      "classification": "FRESH_EXACT_BINDING",
+      "change": "Use the Source accepted after the four fixture corrections and a fresh received producer for that Source and the newly reviewed native auxiliary helpers. Exact Source commit/tree/file map, Product images and tool hashes must be observed, not copied from historical r11."
+    },
+    {
+      "area": "Runtime/preparer/driver",
+      "classification": "PATH_OPERANDS_AND_DEPENDENT_PINS",
+      "change": "Set runs_root=@@RECOVERY_FINAL_PROPOSED_CURRENT_RAM_RUN_ROOT_JSON@@, short_temp_parent=@@RECOVERY_FINAL_PROPOSED_CURRENT_RAM_TEMP_ROOT_JSON@@, run_name=full-final-v1 in fresh candidates. Preserve the preparer's early path-length check and the driver's pre-part.begin check; regenerate dependent hashes."
+    },
+    {
+      "area": "Cache copy",
+      "classification": "PATH_OPERAND_AND_BINDING",
+      "change": "Rebind the existing copier's exact RUNTIME_OUTPUT to @@RECOVERY_FINAL_PROPOSED_CURRENT_RAM_RUN_ROOT_JSON@@\\full-final-v1. Copy from an actually received closed D producer into fresh disjoint R private/go-build and private/go-mod copies. Never consume r11's writable cache as a donor by inference; donor selection and actual closure remain the root owner's decision."
+    },
+    {
+      "area": "Binder/template inventories",
+      "classification": "DEPENDENT_EXACT_HASH_UPDATE",
+      "change": "Rebind the existing source, producer, parent/execution/root-receiving/outer, template and generated helper pins. No special approval marker or new evidence gate."
+    },
+    {
+      "area": "Full receiving and D preservation",
+      "classification": "EXACT_CAPTURE_SCOPE_UPDATE",
+      "change": "Change the existing receiver's exact RUNS/RUN operands for the new attempt. Keep the separate exact D original-parent stream scope and D receiving output. Preserve receiving order and raw-access prerequisites."
+    },
+    {
+      "area": "Expected SHA refusal",
+      "classification": "EXACT_NEW_INPUT_BINDING_ONLY",
+      "change": "After both required full commands actually PASS/CLOSED, use the same retained namespace API execution image, same qualified native helper and exactly one deliberately wrong expected SHA. Bind the new R image/parent operands in a fresh candidate while preserving the separate refusal oracle and historical argv UNIDENTIFIED."
+    },
+    {
+      "area": "Production/test semantics",
+      "classification": "UNCHANGED",
+      "change": "No production Sync removal, no skip, no altered assertion predicate, no increased timeout, no replacement of the two complete command contracts."
+    }
+  ],
+  "proposed_controlled_sequence": [
+    {
+      "step": 1,
+      "action": "Root continues already authorized D-only fixture fixes, focused checks and publication.",
+      "requires_R_scope_decision": false,
+      "execution_status": "OUTSIDE_THIS_PROPOSAL_AUTHORING_TASK"
+    },
+    {
+      "step": 2,
+      "action": "Root reviews this complete placement proposal and asks the user the exact two-root scope question. A proposal/status/metadata receipt cannot answer for the user.",
+      "requires_R_scope_decision": false,
+      "execution_status": "PENDING_USER_DECISION"
+    },
+    {
+      "step": 3,
+      "action": "After that decision, implement the minimal changes in the three existing native guard owners, including the linked namespace refusal call site; keep Source/Product/tool checks D-only. Review exact forward/reverse diff and update only required dependent bindings.",
+      "requires_R_scope_decision": true,
+      "execution_status": "NOT_AUTHORED"
+    },
+    {
+      "step": 4,
+      "action": "Use the existing qualified D producer route to compile and receive the fresh helpers/Product/Source bindings. Use the existing ordinary protected scope creator for the two exact absent R roots; receive path identities/security before native test use.",
+      "requires_R_scope_decision": true,
+      "execution_status": "NOT_RUN"
+    },
+    {
+      "step": 5,
+      "action": "Verify the changed narrow path boundary through the existing native route, including allowed operands and sibling/traversal/reparse refusals. This is validation of the changed access boundary, not a new standing wrapper or gate.",
+      "requires_R_scope_decision": true,
+      "execution_status": "NOT_RUN"
+    },
+    {
+      "step": 6,
+      "action": "Optionally run the bounded D/R diagnostic comparison below if the already supported focused route can supply it without changing full-suite admission. This does not qualify the full commands.",
+      "requires_R_scope_decision": true,
+      "execution_status": "NOT_RUN"
+    },
+    {
+      "step": 7,
+      "action": "Bind and execute the two unchanged full commands using the existing original-owner route; receive actual closure/outcomes and every required observation.",
+      "requires_R_scope_decision": true,
+      "execution_status": "NOT_RUN"
+    },
+    {
+      "step": 8,
+      "action": "Only after actual full PASS/CLOSED, complete the retained-image one-wrong-SHA refusal. Preserve exact allowed evidence on D, independently receive it, publish through the existing PR route, then settle only verified disposable R resources.",
+      "requires_R_scope_decision": true,
+      "execution_status": "NOT_RUN"
+    }
+  ],
+  "optional_diagnostic_AB": {
+    "status": "OPTIONAL_PROPOSED_NOT_RUN_NOT_A_NEW_ACCEPTANCE_GATE",
+    "purpose": "Test whether the observed storage-placement hypothesis changes the time of known expensive API roots without relaxing production behavior or the 5m package timeout.",
+    "proposed_default_API_roots": [
+      {
+        "test": "TestProviderAdmissionConfirmedCleanupPreservesRecovery",
+        "prior_r11_printed_seconds": "11.70"
+      },
+      {
+        "test": "TestAttachExisting_ConfigLockWaitExpiresAtTenSeconds",
+        "prior_r11_printed_seconds": "10.55"
+      },
+      {
+        "test": "TestProviderWorkingDirectoryIdentityOwnsOnlySelectedLiveInstance",
+        "prior_r11_printed_seconds": "9.42"
+      },
+      {
+        "test": "TestRunDaemonIntentCollapse_LargeLegacyStopsStayUnderIntentCapWithAbsentOnlyWatermarks",
+        "prior_r11_printed_seconds": "7.16"
+      },
+      {
+        "test": "TestProviderAdmissionNoSpawnReviewRecovery",
+        "prior_r11_printed_seconds": "6.90"
+      },
+      {
+        "test": "TestAttachExisting_ForegroundAdmissionExpiresAtFiveSeconds",
+        "prior_r11_printed_seconds": "6.78"
+      },
+      {
+        "test": "TestExecuteAdopt_Path1WholeFileGone_PreservesWhenWholeRestoreFails",
+        "prior_r11_printed_seconds": "5.02"
+      }
+    ],
+    "selector": "^(TestProviderAdmissionConfirmedCleanupPreservesRecovery|TestAttachExisting_ConfigLockWaitExpiresAtTenSeconds|TestProviderWorkingDirectoryIdentityOwnsOnlySelectedLiveInstance|TestRunDaemonIntentCollapse_LargeLegacyStopsStayUnderIntentCapWithAbsentOnlyWatermarks|TestProviderAdmissionNoSpawnReviewRecovery|TestAttachExisting_ForegroundAdmissionExpiresAtFiveSeconds|TestExecuteAdopt_Path1WholeFileGone_PreservesWhenWholeRestoreFails)$",
+    "previous_r11_sum_displayed_seconds": "57.53",
+    "previous_r11_is_not_a_matching_A_baseline": "The old attempt used Source11 and a different whole-run context. Collect any A baseline freshly against the same accepted corrected Source/image as B.",
+    "A": "A fresh ordinary isolated D scope through the existing supported focused native route.",
+    "B": "A fresh scope under the two approved R roots through that same existing route.",
+    "matched_operands": [
+      "Same corrected Source and actual test image SHA",
+      "Same default build mode and exact selected test names",
+      "Same arguments, 5m timeout and production Sync behavior",
+      "Same pinned toolchain, helpers, scheduler/browser suppression and ordinary original owner route",
+      "Comparable initial compiled-input cache copies; separate writable caches; report ordering and any cache differences"
+    ],
+    "measurements": [
+      "All original exit/capture/physical closure results",
+      "Exact started/completed test identities and their terminal durations",
+      "Command duration reported separately from test-frame sums",
+      "File placement and input/image hashes",
+      "Actual preparation/cleanup failures, without hiding them in the timing total"
+    ],
+    "interpretation": "One pair is a bounded diagnostic, not proof of a causal speedup or assurance that the remaining 1454 previously unstarted roots fit. If order/caching effects make it ambiguous, report that; a reversed pair is an optional root decision, not an automatic new gate.",
+    "route_limit": "Do not inject a -run selector into the full namespace receiver if its current contract forbids selection. Reuse the already supported focused route; if it cannot preserve the necessary comparison inputs, omit this subset comparison rather than add a wrapper or weaken full admission.",
+    "full_acceptance_credit": false,
+    "no_budget_or_assertion_changes": true
+  },
+  "boundary_validation_cases_proposed_not_executed": [
+    {
+      "case": "D Source/Product/tool operands",
+      "expected": "Keep current D-only admission for these roles."
+    },
+    {
+      "case": "@@RECOVERY_FINAL_PROPOSED_CURRENT_RAM_RUN_ROOT_JSON@@ runtime or namespace parent",
+      "expected": "Admit only after ordinary path/security/identity receiving."
+    },
+    {
+      "case": "@@RECOVERY_FINAL_PROPOSED_CURRENT_RAM_TEMP_ROOT_JSON@@\\d or x0123456789ab temporary child",
+      "expected": "Admit under exact short temp root; longest example19 characters."
+    },
+    {
+      "case": "Incoming API image below @@RECOVERY_FINAL_PROPOSED_CURRENT_RAM_TEMP_ROOT_JSON@@",
+      "expected": "Admit only its exact original image SHA and type."
+    },
+    {
+      "case": "Retained namespace image below @@RECOVERY_FINAL_PROPOSED_CURRENT_RAM_RUN_ROOT_JSON@@",
+      "expected": "Admit for the existing retained-image path; a deliberately wrong SHA still refuses before child start."
+    },
+    {
+      "case": "Source cwd or Product under R",
+      "expected": "Reject; these roles remain D-only."
+    },
+    {
+      "case": "@@RECOVERY_FINAL_PROPOSED_CURRENT_RAM_RUN_ROOT_JSON@@0, @@RECOVERY_FINAL_PROPOSED_CURRENT_RAM_TEMP_ROOT_JSON@@0 or @@RECOVERY_FINAL_REJECTED_RAM_SIBLING_ROOT_JSON@@",
+      "expected": "Reject sibling-prefix and unrelated-root paths."
+    },
+    {
+      "case": "@@RECOVERY_FINAL_REJECTED_SYSTEM_DRIVE_TEMP_ROOT_JSON@@, R:relative, UNC, or a path containing unresolved traversal",
+      "expected": "Reject by unchanged clean absolute local path and containment rules."
+    },
+    {
+      "case": "Junction/symlink/reparse or changed original ancestor identity",
+      "expected": "Reject by the existing native path/owner checks."
+    },
+    {
+      "case": "Namespace prechild refusal with admitted R parent and no launched child",
+      "expected": "Preserve the original refusal binding and no-child facts; do not lose the record through a stale D-only caller."
+    },
+    {
+      "case": "Prepared temp child31/32 boundary",
+      "expected": "Preserve acceptance at31 and early refusal at32; proposed maximum example19. No enlarged cap."
+    }
+  ],
+  "preserved_contracts": {
+    "literal_full_commands": [
+      "go build ./... && go vet ./... && go test -count=1 -timeout 5m ./...",
+      "go test -tags=test_state_path_env -count=1 -timeout 5m ./internal/api/ ./internal/cli/"
+    ],
+    "timeout_per_package": "5m",
+    "API_admission_seconds": 5,
+    "full_outer_budget_seconds": 7200,
+    "per_mode_observations": {
+      "migration": 14,
+      "canonical": 2,
+      "API_stderr": 3,
+      "CLI_stderr": 3,
+      "total": 22
+    },
+    "total_both_modes_observations": 44,
+    "original_namespace_mandatory_roots_and_native_IO_receiving": true,
+    "temporary_child_max_characters": 31,
+    "original_resource_identity_handles_readers_and_custody": true,
+    "production_sync_and_security_semantics": true,
+    "expected_negative_after_full_PASS_CLOSED_only": true,
+    "historical_expected_argv": "UNIDENTIFIED",
+    "historical_results_preserved": "717 CLI=712PASS+5SKIP across its original scope; full-v6 FAIL/CLOSED; separate old full-v8 UNKNOWN; later r11 classifications retained. None is relabelled by this proposal."
+  },
+  "evidence_and_disposition": {
+    "R_is_treated_as_disposable_until_received_D_copy": true,
+    "R_reboot_loss_limit": "Persistence across reboot is not established by NTFS/Fixed metadata. If R is volatile, a reboot/power loss can erase original unreceived captures or the retained API image. Such loss cannot be repaired by inventing completion or relabelling rebuilt bytes as the original retained image.",
+    "durable_order": "Receive the operation's actual original physical closure and its scoped payload permission; preserve the selected exact captures/metadata/required originals to a fresh D packet; independently compare hashes and exact sets; publish through the existing PR route; only then trash verified disposable, unused R scopes.",
+    "early_D_retention": "Keep original outer/parent controls/captures on D from launch. Use any existing explicitly authorized control-only snapshot route while preserving its scope; it never grants raw/caches access.",
+    "retained_API_image_lifetime": "Keep the same namespace API image and original binding until the separate wrong-SHA check is completed. Do not delete or substitute it merely because a full command passed.",
+    "failure_scope": "A FAIL or UNKNOWN remains in its actual scope. Do not infer payload access/cleanup eligibility from this proposal. Use already supported operation-specific physical receiving where its concrete obligations are satisfied; otherwise preserve the retained owner/control state.",
+    "cleanup": "Only after preservation/publication, no remaining consumer and verified physical settlement, move the two new disposable scopes to the user-authorized trash destination through the established route; never empty trash.",
+    "no_reboot_or_automatic_deletion_authorized": true,
+    "valuable_results_must_not_remain_only_in_R_or_unpublished_D_files": true
+  },
+  "original_history": {
+    "files": [
+      {
+        "role": "readme",
+        "commit": "80660ea427128f8fff07ccf8fed51d40d6b7f639",
+        "path": "docs/modernization/verification/final-binding-publication-tail-20261128/payloads/de6ebc9463651aa4586b9170b4e95ec8efa17cb90529ac4069663c57d694b184.txt.template",
+        "url": "https://github.com/applicate2628/mcp-local-hub/blob/80660ea427128f8fff07ccf8fed51d40d6b7f639/docs/modernization/verification/final-binding-publication-tail-20261128/payloads/de6ebc9463651aa4586b9170b4e95ec8efa17cb90529ac4069663c57d694b184.txt.template",
+        "bytes": 8239,
+        "sha256": "a2ea3e52f1a018f842ce8f290d16d97858eafe574479ca8421eb29a157fe606d",
+        "git_blob": "6c9c344969aee0be3a031969b01c8e349b5596e3"
+      },
+      {
+        "role": "scope",
+        "commit": "80660ea427128f8fff07ccf8fed51d40d6b7f639",
+        "path": "docs/modernization/verification/final-binding-publication-tail-20261128/payloads/e4efdded51cd8eca39eb107527e1acd1470254199507be3658c59c201ee600a2.txt.template",
+        "url": "https://github.com/applicate2628/mcp-local-hub/blob/80660ea427128f8fff07ccf8fed51d40d6b7f639/docs/modernization/verification/final-binding-publication-tail-20261128/payloads/e4efdded51cd8eca39eb107527e1acd1470254199507be3658c59c201ee600a2.txt.template",
+        "bytes": 4255,
+        "sha256": "3c3cabd55a41d0491d25edc5d95b43d51077c0f293327ca8560720439f281f33",
+        "git_blob": "163ee5ad6497a32a484e36465617eefbb32e3b78"
+      },
+      {
+        "role": "inventory",
+        "commit": "80660ea427128f8fff07ccf8fed51d40d6b7f639",
+        "path": "docs/modernization/verification/final-binding-publication-tail-20261128/payloads/48c9fcc0d7abefa895c5be6b04eb9eb18d6b98a4d5f885f6f410191b88b35097.txt.template",
+        "url": "https://github.com/applicate2628/mcp-local-hub/blob/80660ea427128f8fff07ccf8fed51d40d6b7f639/docs/modernization/verification/final-binding-publication-tail-20261128/payloads/48c9fcc0d7abefa895c5be6b04eb9eb18d6b98a4d5f885f6f410191b88b35097.txt.template",
+        "bytes": 7850,
+        "sha256": "0bafb41fe26c68cffb3a472d8b57a50e47b5f8c88ec14150bab60517460d73a3",
+        "git_blob": "c92eb90008916fcd4cbd02a57018984073f39981"
+      },
+      {
+        "role": "bindings",
+        "commit": "80660ea427128f8fff07ccf8fed51d40d6b7f639",
+        "path": "docs/modernization/verification/final-binding-publication-tail-20261128/source-bindings.json",
+        "url": "https://github.com/applicate2628/mcp-local-hub/blob/80660ea427128f8fff07ccf8fed51d40d6b7f639/docs/modernization/verification/final-binding-publication-tail-20261128/source-bindings.json",
+        "bytes": 141160,
+        "sha256": "4fcca9e31149ddc7025fac6a8f9e63caaf69fa41df1a0b2ba9db567e10ce93e9",
+        "git_blob": "48c86c632e4f47ccbe8267139c4c3f5057fcc54b"
+      }
+    ],
+    "old_two_guard_plan_incomplete": true,
+    "old_artifacts_modified": false,
+    "reason": "The old inventory reviewed namespace main but omitted its prebuilt namespaceDPath guard and the linked refusal caller."
+  },
+  "future_actual_binding_values": {
+    "source_commit": null,
+    "source_tree": null,
+    "source_map_sha256": null,
+    "helper_afterimage_shas": null,
+    "compiled_helper_shas": null,
+    "Product_and_native_Product_shas": null,
+    "producer_plan_sha256": null,
+    "producer_receiving_sha256": null,
+    "R_scope_identity_receipts": null,
+    "runtime_manifest_sha256": null,
+    "full_default_result": null,
+    "full_tagged_result": null,
+    "negative_result": null
+  },
+  "author_scope": {
+    "new_files_only_under": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\r-placement-current-proposal-v1",
+    "R_path_reads": 0,
+    "R_path_writes": 0,
+    "R_directory_creation": 0,
+    "Source11_or_other_held_Source_reads": 0,
+    "cache_payload_reads": 0,
+    "image_payload_reads": 0,
+    "compilation": 0,
+    "test_execution": 0,
+    "native_helper_import_or_execution": 0,
+    "runtime_mutation": 0,
+    "old_candidate_mutation": 0,
+    "readonly_inputs": "Previously received public exact-commit code/docs plus complete read_file/get_file_info of the four named frozen TOP DATA helper sources.",
+    "no_new_wrapper_or_gate": true
+  }
+}

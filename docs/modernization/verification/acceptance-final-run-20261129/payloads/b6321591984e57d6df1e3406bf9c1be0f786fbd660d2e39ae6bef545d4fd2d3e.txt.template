@@ -1,0 +1,15 @@
+{
+  "package": "mcp-local-hub/cmd/mcphub",
+  "run": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\r10\\x75de39bb7ff2",
+  "input": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\o10\\d\\go-build936696263\\b249\\mcphub.test.exe",
+  "input_sha256": "b818b57cc904ce9c8f4322990d8947bc415d9e08cfe866ea19c649db0bf8726e",
+  "args": [
+    "-test.paniconexit0",
+    "-test.v=test2json",
+    "-test.count=1",
+    "-test.timeout=5m0s"
+  ],
+  "cwd": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-ram-20261128\\cmd\\mcphub",
+  "request_sha256": "6ed334414f4b8a570a313bc4d75c13fd7473bcb4888da427e73412685f2d7ef8",
+  "request_nonce": "0a16484e6f0545ef9af107fdc1699931"
+}

@@ -1,0 +1,29 @@
+{
+  "schema": "bounded-data-materializer-classifier-revision-v3",
+  "status": "PREPARED_NOT_EXECUTED",
+  "base_materializer_sha256": "f37c35245209bb72ed3bb9d9ac557d614cb6d11537a1834de1b7109a98dcc504",
+  "new_materializer": {
+    "path": "materialize_evidence.py",
+    "bytes": 17332,
+    "sha256": "882ff10082583b99c46d276ccec56f329509d288bbd6cefcd48e3db8641578d3"
+  },
+  "before_function": {
+    "path": "classifier_before.py.txt",
+    "bytes": 1109,
+    "sha256": "ef2c7523b871c7d7f8ac50a7c10b9ef4d79531dff0674c712b922a7264143643"
+  },
+  "after_function": {
+    "path": "classifier_after.py.txt",
+    "bytes": 3285,
+    "sha256": "2e5184e15d6947c0e60ea4a017a4281eccef0498e6888afd6bc772e6c0a0342e"
+  },
+  "change": "Only classify_machine_path_match function replaced; every other byte unchanged.",
+  "exact_function_only_replacement_verified": true,
+  "syntax_parsed": true,
+  "classifier_executed": false,
+  "materializer_executed": false,
+  "native_publication_policy_changed": false,
+  "original_failure_sha256": "ef79a88a9cceb7ff0c8210aecc2035ac8a40d3a9fd218817f801f015480f0a9a",
+  "original_inventory_sha256": "b048570b285c944c05b88fa318655e4e02babd7d379254758b42a0a69a6f0914",
+  "root_review": "Root reviewed all branches and authorized this exact function-only candidate; adversarial execution remains a separate DATA check."
+}

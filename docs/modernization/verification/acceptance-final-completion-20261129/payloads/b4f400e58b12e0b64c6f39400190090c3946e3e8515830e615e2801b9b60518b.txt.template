@@ -1,0 +1,118 @@
+{
+  "schema": "source12-code-publication-data-candidate-v1",
+  "status": "COMMIT_SOURCE_FOCUSED_BOUND_PUSH_PENDING_NOT_EXECUTED",
+  "created_utc": "2026-11-29 06:24:53 UTC",
+  "expected_file_count": 5,
+  "expected_file_set": [
+    "README.md",
+    "artifact-manifest.json",
+    "commit25.config.json",
+    "publication-binding.template.json",
+    "push19.template.json"
+  ],
+  "members": [
+    {
+      "path": "commit25.config.json",
+      "bytes": 11047,
+      "sha256": "e339caf50a5d7c28e8bdc558f111579c8523fe0ab22d3c5b850541843fd5de96"
+    },
+    {
+      "path": "publication-binding.template.json",
+      "bytes": 8235,
+      "sha256": "1fa37576b7c9ffca40b5c168ca3184f2e2befdeaa4a70e8cda89eed923b94d1e"
+    },
+    {
+      "path": "push19.template.json",
+      "bytes": 6331,
+      "sha256": "f811f52ae4f7f63d53b672d4537df44034a63db933f61c6e860541127b18771d"
+    },
+    {
+      "path": "README.md",
+      "bytes": 8624,
+      "sha256": "be49fd2c5cb4138a58012c7c43e0e411c82b52e10730df7b112a9e0edb3ea8ea"
+    }
+  ],
+  "predecessors": [
+    {
+      "role": "push14",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\cache-acceptance-push-20261128-v14.json",
+      "bytes": 649860,
+      "sha256": "5ffbbee6d9682ba64a4d70f3f010bd691340b6932925c163f62ba65f496c2d69"
+    },
+    {
+      "role": "commit24",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\cache-acceptance-commit-20261128-v24.json",
+      "bytes": 95591,
+      "sha256": "41103c55b5c19e1e5742938e0908be158475ca7c29de046319ac70bb970e993c"
+    }
+  ],
+  "accepted_binding_inputs": [
+    {
+      "role": "acceptance",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-focused-stage63-root-acceptance-v1.json",
+      "bytes": 14168,
+      "sha256": "5ff622a871324727cd6dc43e173a648daa1a296491514bfc0f10e18d901019be"
+    },
+    {
+      "role": "tree",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-final-tree-derivation-result-v1.json",
+      "bytes": 2646,
+      "sha256": "f16805617875516b894a8c45f61bf1610a163af954ab6052a97698bc3ef9b544"
+    }
+  ],
+  "scope": {
+    "source": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12",
+    "initial_public_parent": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+    "expected_tree": "150e7f079b0133d9436f8bc03f4256b3be1ef195",
+    "source_files": 4891,
+    "expected_source_bytes": 225267918,
+    "paths": [
+      "internal/api/no_client_config_contract_test.go",
+      "internal/api/phase_f_lifecycle_test.go",
+      "internal/api/managed_registration_install_test.go",
+      "internal/api/managed_registration_synthetic_receiving_test.go"
+    ],
+    "PR": 666,
+    "target_ref": "refs/heads/fix/cli-test-helper-dispatch-20261121",
+    "commit_commands": 14,
+    "commit_captures": 28,
+    "push_commands": 10,
+    "push_captures": 20,
+    "full_acceptance_claim": false
+  },
+  "native_route_unchanged": {
+    "launcher_sha256": "33ff93cbe689c45e8f7d30a7c8fc3774292c07a5648c2a80af000bdc83350deb",
+    "runner_sha256": "74ddf8a3610dc6c8f1bfcda4dbc349833bf334baf0f695999196fe5bd340b5fe",
+    "receiver_sha256": "bd67d604d69fcd0b7195a1fc07e77748c5c1476a05b718c3e9eef39cfe36f604",
+    "target_local_push_gate_sha256": "04285948382b6e42c2a1fed826ea98fec3ca5ff98373549361da7ad363f72c7f",
+    "target_local_push_argv_changed_indices": [
+      6,
+      8
+    ],
+    "other_gate_argv_tokens_exact": true,
+    "gate_work_timeout_seconds": 600
+  },
+  "pending": {
+    "root_commit_config_review": true,
+    "native_commit25_execution": true,
+    "actual_new_commit_sha1": null,
+    "original_commit_receiving": true,
+    "bound_push_config_sha256": null,
+    "public_ref_readbacks": true
+  },
+  "author_verification": {
+    "closed_focused_and_tree_records_full_text_pins_verified": true,
+    "actual_four_source_pins_match_tree_derivation": true,
+    "stdout_contains_all_arrays": true,
+    "staged_blob_markers_bind_exact_paths": true,
+    "postcommit_full_index_capture_added": true,
+    "bound_commit_no_tokens": true,
+    "future_commit_id_not_invented": true,
+    "push_head_and_gate_commit_null": true,
+    "source_code_read_or_written": false,
+    "native_git_go_run": false,
+    "commit_or_push_run": false,
+    "new_wrapper_or_gate": false
+  },
+  "manifest_self_pin": "Excluded from recursive members; supplied after full saved-text readback."
+}

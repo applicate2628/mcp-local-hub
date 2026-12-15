@@ -1,0 +1,9 @@
+{
+  "schema": "windows-canonical-entry-build-observation-v1",
+  "build_id": "30c4e1ddcdaf4406b5a827e658f8eaa0",
+  "registry_projection_sha256": "d0f7737456d44b5c3b84b699c7623a00c08e8b00f504c2eef83a460adddf2604",
+  "canonical_entry_sha256": "4b5e096699435920c85e650486159c4b0471b21b81eeee1686d2c818ad9ba1ca",
+  "product_sha256": "471185aa83dbdca4fa7f2560b963b6e36e115b6050a37aa42361da6958b15064",
+  "identity_sha256": "4eedca8071e18c8296356b0d77bd9ccb9e5c506ed40d9291f040f9ce1edfac23",
+  "source_epoch": "fb95ef6ccfe6ffc314d0d6fe178908f80045eeac69b8f5e9b49383261173a4ef"
+}

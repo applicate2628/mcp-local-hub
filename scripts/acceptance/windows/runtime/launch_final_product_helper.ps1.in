@@ -1,0 +1,64 @@
+param([Parameter(Mandatory=$true)][ValidatePattern('^[0-9a-f]{64}$')][string]$PlanSHA)
+$ErrorActionPreference = 'Stop'
+$TaskRoot = @@TASK_PATH_REPR@@
+$TaskPlanFile = @@PLAN_PATH@@
+$TaskRecord = @@OUTER_PATH_REPR@@
+$TaskRunner = @@RUNNER_PATH@@
+function Get-TaskSHA([string]$TaskPath) {
+    $TaskHasher = [Security.Cryptography.SHA256]::Create()
+    try { return [BitConverter]::ToString($TaskHasher.ComputeHash([IO.File]::ReadAllBytes($TaskPath))).Replace('-','').ToLowerInvariant() }
+    finally { $TaskHasher.Dispose() }
+}
+$TaskRequired = [ordered]@{
+    $TaskRunner = @@RUNNER_SHA@@
+    (@@GUARD_PATH_REPR@@) = @@GUARD_SHA_REPR@@
+    (@@JOB_PATH@@) = @@JOB_SHA@@
+    @@PYTHON_PATH_REPR@@ = @@PYTHON_SHA@@
+    $TaskPlanFile = $PlanSHA
+}
+foreach ($TaskPath in $TaskRequired.Keys) {
+    if ((Get-TaskSHA $TaskPath) -cne $TaskRequired[$TaskPath]) { throw 'Pinned helper build input changed' }
+}
+$TaskPlan = [IO.File]::ReadAllText($TaskPlanFile) | ConvertFrom-Json
+if ($TaskPlan.output -cne @@PRODUCER_REPR@@) { throw 'Unexpected owned output' }
+if ([IO.File]::Exists($TaskRecord) -or [IO.Directory]::Exists($TaskPlan.output)) { throw 'Original helper build scope already has state' }
+$TaskStart = New-Object System.Diagnostics.ProcessStartInfo
+$TaskStart.FileName = @@PYTHON_PATH_REPR@@
+$TaskStart.Arguments = '-I -S -B "' + $TaskRunner + '" "' + $TaskPlanFile + '" ' + $PlanSHA
+$TaskStart.WorkingDirectory = $TaskRoot
+$TaskStart.UseShellExecute = $false
+$TaskStart.CreateNoWindow = $true
+$TaskStart.WindowStyle = [System.Diagnostics.ProcessWindowStyle]::Hidden
+$TaskStart.EnvironmentVariables['TEMP'] = $TaskRoot
+$TaskStart.EnvironmentVariables['TMP'] = $TaskRoot
+$TaskStart.EnvironmentVariables['PYTHONDONTWRITEBYTECODE'] = '1'
+$TaskOriginal = [System.Diagnostics.Process]::Start($TaskStart)
+if ($null -eq $TaskOriginal) { throw 'Original process object was not returned' }
+$TaskOriginalPID = $TaskOriginal.Id
+$TaskWaitReturned = $false
+$TaskWaitErrors = New-Object System.Collections.Generic.List[string]
+while (-not $TaskWaitReturned) {
+    try { $TaskOriginal.WaitForExit(); $TaskWaitReturned = $true }
+    catch { $TaskWaitErrors.Add($_.Exception.Message); Start-Sleep -Milliseconds 100 }
+}
+$TaskExitCode = $TaskOriginal.ExitCode
+$TaskOriginal.Dispose()
+$TaskFacts = [ordered]@{
+    schema = 'final-product-helper-original-parent-v1'
+    plan_sha256 = $PlanSHA
+    same_process_start_object = $true
+    original_pid = $TaskOriginalPID
+    exit_code = $TaskExitCode
+    wait_returned = $TaskWaitReturned
+    original_process_object_disposed = $true
+    new_job_or_tree_wait = $false
+    create_no_window = $true
+    wait_errors = @($TaskWaitErrors)
+}
+$TaskJSON = ($TaskFacts | ConvertTo-Json -Depth 6) + [char]10
+$TaskBytes = (New-Object Text.UTF8Encoding($false)).GetBytes($TaskJSON)
+$TaskStream = [IO.File]::Open($TaskRecord, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None)
+try { $TaskStream.Write($TaskBytes,0,$TaskBytes.Length); $TaskStream.Flush($true) }
+finally { $TaskStream.Dispose() }
+[Console]::WriteLine($TaskJSON)
+exit $TaskExitCode

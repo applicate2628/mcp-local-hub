@@ -1,0 +1,5 @@
+$ErrorActionPreference='Stop'
+$Route='@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\functional-route-20261126'
+$R=[IO.File]::ReadAllText($Route+'\runs\cache-acceptance-push-20261128-v16\receipt.json')|ConvertFrom-Json
+$Rows=@();foreach($C in $R.commands){$Rows+=[ordered]@{name=[IO.Path]::GetFileName($C.stdout);argv=$C.argv;exit_code=$C.exit_code;command_success=$C.command_success;quiescence_state=$C.quiescence_state;timed_out=$C.timed_out;work_deadline_exceeded=$C.work_deadline_exceeded;cleanup_deadline_exceeded=$C.cleanup_deadline_exceeded;native=$C.native;original_readers_joined=$C.original_readers_joined;completion_receiving=$C.completion_receiving;worker_join_observations=$C.worker_join_observations;io=$C.io;stdout_sha256=$C.stdout_sha256;stderr_sha256=$C.stderr_sha256}}
+[ordered]@{status=$R.status;error=$R.error;failure=$R.failure;steps_received=$R.steps_received;command_count=@($R.commands).Count;commands=$Rows}|ConvertTo-Json -Depth 15

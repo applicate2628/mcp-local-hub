@@ -1,0 +1,38 @@
+{
+  "schema": "final-run-root-DATA-preflight-v1",
+  "status": "EXACT_PACKAGE_AND_ORIGINAL_BYTES_VERIFIED",
+  "manifest": {
+    "bytes": 56334,
+    "sha256": "f545257b777617b059a7a000fe710da13b7425cf60e0683d4939f6a46c6edc2a"
+  },
+  "bindings": {
+    "bytes": 239247,
+    "sha256": "d7b97a11db7ad3338d51bb848ae8876783605464ae94ac354d0cd6fd2807ebee"
+  },
+  "renderer": {
+    "bytes": 7555,
+    "sha256": "caba50b70096244f86345d06ef2fda4cff6b87ef9532018ec9eba5d2b06a9b7b"
+  },
+  "inventory": {
+    "bytes": 494941,
+    "sha256": "61e1a00b1cdb7d270cf2974903f18c0c09bc9a7ef2dce87db4795908a0eb2eea"
+  },
+  "package_files": 258,
+  "package_bytes": 40490855,
+  "originals": 289,
+  "original_bytes": 35842175,
+  "external_exact_references": 34,
+  "external_references_in_original_count": false,
+  "private_used_role_count": 20,
+  "private_used_roles_pin": {
+    "bytes": 1151,
+    "sha256": "2b8e3d5d1d35d15f7558434181d5cba71dcc3a6e9174b396022c6a270c7ce311"
+  },
+  "all_actual_originals_rehashed": true,
+  "all_inverse_bytes_exact": true,
+  "exact_package_file_set": true,
+  "renderer_not_executed": true,
+  "native_Go_Git_or_tests_executed": false,
+  "Source_cache_images_or_held_raw_read": false,
+  "qualification_inherited": false
+}

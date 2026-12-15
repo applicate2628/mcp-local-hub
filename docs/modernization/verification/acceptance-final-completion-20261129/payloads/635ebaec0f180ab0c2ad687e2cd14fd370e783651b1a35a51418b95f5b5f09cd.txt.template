@@ -1,0 +1,552 @@
+{
+  "schema": "source12-preparation-and-cache-isolation-root-actions-v1",
+  "utc": "2026-11-29T06:00:46Z",
+  "root_owner": "/root",
+  "source12": {
+    "initial_commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+    "initial_tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+    "candidate": {
+      "schema": "native-source12-stage61-data-candidate-v1",
+      "status": "DATA_CANDIDATE_NOT_EXECUTED",
+      "created_utc": "2026-11-29 05:25:40 UTC",
+      "source_parent_commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+      "native_owner_head": "80660ea427128f8fff07ccf8fed51d40d6b7f639",
+      "expected_file_count": 4,
+      "expected_file_set": [
+        "README.md",
+        "artifact-manifest.json",
+        "checkout-and-focused-stage61.json",
+        "source-provenance.json"
+      ],
+      "members": [
+        {
+          "path": "checkout-and-focused-stage61.json",
+          "bytes": 18578,
+          "sha256": "f53c60f46afbf911db7aa3f98934d3ee784dab5adde7ed2aecba5cbe14418a96"
+        },
+        {
+          "path": "README.md",
+          "bytes": 7896,
+          "sha256": "f32b5bbd6216278f4755fb7f711b0fdefa6a11d546eeed5917a60ddb7f4e9266"
+        },
+        {
+          "path": "source-provenance.json",
+          "bytes": 12786,
+          "sha256": "3957f70f40a13c720f0ea979e1f1fdee40c0049877360e025d4b0cfd2d8e4572"
+        }
+      ],
+      "parent_stage59": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\cache-acceptance-stage-20261128-v59.json",
+        "bytes": 3027,
+        "sha256": "97514ebfb4aac6a7fcef274e181e66077d58ef7b0687a79b1e81fff4ebf22de6"
+      },
+      "fixture_manifest": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-fixture-followup-candidate-v1\\artifact-manifest.json",
+        "bytes": 11422,
+        "sha256": "82ba2d5f1257c0be8fa25231c7331c4e3440316deee9921ad422f31f17570504"
+      },
+      "existing_native_route": {
+        "launcher": {
+          "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\launch-cache-acceptance-publication-20261128.ps1",
+          "bytes": 3969,
+          "sha256": "33ff93cbe689c45e8f7d30a7c8fc3774292c07a5648c2a80af000bdc83350deb"
+        },
+        "runner": {
+          "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\run_wave_commands_v2.py",
+          "bytes": 8463,
+          "sha256": "74ddf8a3610dc6c8f1bfcda4dbc349833bf334baf0f695999196fe5bd340b5fe"
+        },
+        "receiver": {
+          "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\receive_publication_original_data.ps1",
+          "bytes": 4122,
+          "sha256": "bd67d604d69fcd0b7195a1fc07e77748c5c1476a05b718c3e9eef39cfe36f604"
+        }
+      },
+      "author_verification": {
+        "field_derivation_forward_exact": true,
+        "field_derivation_reverse_exact": true,
+        "configured_steps": 28,
+        "native_commands_including_head": 29,
+        "command_captures": 58,
+        "parent_captures": 2,
+        "observed_inputs": 9,
+        "focused_modes": 2,
+        "selected_roots": 8,
+        "stdout_contains_are_arrays": true,
+        "focused_markers_per_mode": 8,
+        "executable_wrapper_added": false,
+        "native_execution": false,
+        "source_payload_access": false
+      },
+      "manifest_self_pin": "Excluded from recursive member set; supplied in handoff."
+    },
+    "root_binding": {
+      "binding": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-stage61-root-binding-v1.json",
+        "bytes": 9197,
+        "sha256": "453fd54e0baffd2076d97e11467b230750032713e4087ca1845b8ff5f15e8ae3"
+      },
+      "config": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\cache-acceptance-stage-20261128-v61.json",
+        "bytes": 18578,
+        "sha256": "f53c60f46afbf911db7aa3f98934d3ee784dab5adde7ed2aecba5cbe14418a96"
+      },
+      "input_count": 22,
+      "gofmt": {
+        "path": "@@RECOVERY_FINAL_GO_DISTRIBUTION_ROOT_JSON@@\\bin\\gofmt.exe",
+        "bytes": 3393536,
+        "sha256": "95368e4aafefa20f962a345ab02f53ffc035ed69349612abbf385b52f4fb25c5"
+      },
+      "status": "BOUND_NOT_EXECUTED"
+    },
+    "original_launch": {
+      "session": 245764,
+      "returned_running": true,
+      "later_same_session": "No session found; original mutation not replayed",
+      "command": "$ErrorActionPreference='Stop'\nSet-Location '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\n& '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\launch-cache-acceptance-publication-20261128.ps1' -ConfigName 'cache-acceptance-stage-20261128-v61.json' -ConfigSHA 'f53c60f46afbf911db7aa3f98934d3ee784dab5adde7ed2aecba5cbe14418a96'\n"
+    },
+    "actual_failure": {
+      "session": 402200,
+      "terminal": "FINISHED",
+      "receiving": {
+        "result": {
+          "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-stage61-failed-root-receiving-v1.json",
+          "bytes": 20385,
+          "sha256": "f9ea291449ae9d672adabfdb645437c72b90e53232c43d7520191a225cb9b9bd"
+        },
+        "original_result": "FAIL/CLOSED",
+        "data_verification": "PASS",
+        "commands": 22,
+        "captures": 44,
+        "failed_stdout": "FAIL\tmcp-local-hub/internal/api [setup failed]\nFAIL\n",
+        "failed_stderr": "go: downloading gopkg.in/yaml.v3 v3.0.1\ngo: downloading golang.org/x/net v0.57.0\ngo: downloading golang.org/x/sys v0.47.0\ngo: downloading golang.org/x/sync v0.22.0\ngo: downloading github.com/pelletier/go-toml/v2 v2.4.3\ngo: downloading github.com/Microsoft/go-winio v0.6.2\ngo: downloading github.com/spf13/cobra v1.10.2\ngo: downloading github.com/tailscale/hujson v0.0.0-20260727124030-b80ff77dac4f\ngo: downloading filippo.io/age v1.3.1\n# mcp-local-hub/internal/api\ninternal\\api\\hub_enrollment_client_windows.go:14:2: module lookup disabled by GOPROXY=off\n# mcp-local-hub/internal/api\nthird_party\\gofrs-flock\\flock_windows.go:13:2: module lookup disabled by GOPROXY=off\n# mcp-local-hub/internal/api\ninternal\\api\\legacy_detect.go:21:2: module lookup disabled by GOPROXY=off\n# mcp-local-hub/internal/api\ninternal\\api\\marketplace_safety.go:10:2: module lookup disabled by GOPROXY=off\n# mcp-local-hub/internal/api\ninternal\\api\\api.go:18:2: module lookup disabled by GOPROXY=off\n# mcp-local-hub/internal/api\ninternal\\api\\adopt_profile_update.go:14:2: module lookup disabled by GOPROXY=off\n# mcp-local-hub/internal/api\ninternal\\process\\process_rss_windows.go:6:2: module lookup disabled by GOPROXY=off\n# mcp-local-hub/internal/api\ninternal\\clients\\entry_bytes.go:13:2: module lookup disabled by GOPROXY=off\n# mcp-local-hub/internal/api\ninternal\\clients\\claude_local_toggle.go:41:2: module lookup disabled by GOPROXY=off\n# mcp-local-hub/internal/api\ninternal\\secrets\\vault.go:15:2: module lookup disabled by GOPROXY=off\n# mcp-local-hub/internal/api\ninternal\\lldb\\cmd.go:4:2: module lookup disabled by GOPROXY=off\n"
+      },
+      "original_result": "FAIL/CLOSED",
+      "data_verification": "PASS",
+      "actual_commands": 22,
+      "planned_commands": 29,
+      "command_captures": 44,
+      "failed_stage": "Go package setup; selected tests did not start",
+      "tagged": "NOT_RUN"
+    },
+    "actual_source_review": {
+      "session": 394792,
+      "terminal": "FINISHED",
+      "review": {
+        "files": [
+          "internal/api/managed_registration_install_test.go",
+          "internal/api/managed_registration_synthetic_receiving_test.go",
+          "internal/api/no_client_config_contract_test.go",
+          "internal/api/phase_f_lifecycle_test.go"
+        ],
+        "hunks": 5,
+        "normalized_native_diff_exact": true,
+        "native_blob_pre_and_post_verified": true,
+        "gofmt_stdout_empty": true,
+        "whitespace_check_stdout_empty": true,
+        "initial_status_empty": true,
+        "source_after_failure_four_sha_verified": true,
+        "final_index_and_status_not_run": true,
+        "tests_not_run_due_setup_failure": true
+      },
+      "capture_pins": [
+        {
+          "name": "source12-initial-status",
+          "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v61\\source12-initial-status.stdout.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "source12-initial-head",
+          "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v61\\source12-initial-head.stdout.txt",
+          "bytes": 41,
+          "sha256": "49a7dea12453c8e258338876533cfe66555aa275777a4296b5dd07a11311282e"
+        },
+        {
+          "name": "source12-initial-tree",
+          "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v61\\source12-initial-tree.stdout.txt",
+          "bytes": 41,
+          "sha256": "6ba8314abe13bd0641915514e3bab44f74256b1de5e001d3babd2f363e2988ec"
+        },
+        {
+          "name": "source12-initial-preimage-blobs",
+          "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v61\\source12-initial-preimage-blobs.stdout.txt",
+          "bytes": 164,
+          "sha256": "307c6da7d0b31076a72a91013f31da66d847deb2362af3484ccff2177f6934d6"
+        },
+        {
+          "name": "source12-postimage-blobs",
+          "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v61\\source12-postimage-blobs.stdout.txt",
+          "bytes": 164,
+          "sha256": "90708ca702dc0af0d768fd5b69470391f0fc17e3a9dcdce6e532a5902ed00063"
+        },
+        {
+          "name": "source12-gofmt-list",
+          "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v61\\source12-gofmt-list.stdout.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "source12-patch-whitespace-check",
+          "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v61\\source12-patch-whitespace-check.stdout.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "source12-changed-paths",
+          "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v61\\source12-changed-paths.stdout.txt",
+          "bytes": 198,
+          "sha256": "5fb50f4de9e8ff3c4ca567ee6a4f8035b8ce2aa46cb9e474a0f224e74565fd8e"
+        },
+        {
+          "name": "source12-fixture-diff",
+          "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v61\\source12-fixture-diff.stdout.txt",
+          "bytes": 6409,
+          "sha256": "e64387a5e108d3964e5af019cdd1a40660f595e280548ed038d6a93cee140ba6"
+        }
+      ]
+    },
+    "post_failure_four_source_hashes": {
+      "session": 397652,
+      "terminal": "FINISHED",
+      "actual": {
+        "scope": "four Source12 postimages after original closed setup failure",
+        "files": [
+          {
+            "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12\\internal\\api\\no_client_config_contract_test.go",
+            "bytes": 9391,
+            "sha256": "4fb8c57ad41319343ae5370130960e23b9e4ddf2bcb4ccc129d8e4daab416167"
+          },
+          {
+            "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12\\internal\\api\\phase_f_lifecycle_test.go",
+            "bytes": 54966,
+            "sha256": "080f0884d37221daa3a8eb946d95ae3b03546590fea5087b0f1243f66dc826cc"
+          },
+          {
+            "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12\\internal\\api\\managed_registration_install_test.go",
+            "bytes": 15904,
+            "sha256": "35ab540ae33e814728c57735f91dde41c3b12ad2a2e3f8ced16f6a9000ec7a88"
+          },
+          {
+            "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12\\internal\\api\\managed_registration_synthetic_receiving_test.go",
+            "bytes": 4694,
+            "sha256": "44fae5cbaa2aeebc4ac6b6b2c9dc81be8df3d327b2127035da7101813a983faf"
+          }
+        ],
+        "no_go_git": true
+      }
+    },
+    "local_commit": "NOT_RUN",
+    "push": "NOT_RUN",
+    "new_full": "NOT_RUN",
+    "correction_next": "Fresh separately verified GOMODCACHE copied from original closed producer7; new stage62 retries only the eight focused roots in both modes. Existing Source12 retained; stage61 immutable failure preserved."
+  },
+  "cache_isolation": {
+    "main_control": {
+      "session": 112964,
+      "terminal": "FINISHED",
+      "sha256": "772d02fc46dc581f161f42c7ef2fdec34f8f9902402e46813ebc54bc3c908038"
+    },
+    "bootstrap": {
+      "session": 238396,
+      "terminal": "FINISHED",
+      "actual": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\cache-bootstrap.json",
+        "bytes": 1277,
+        "sha256": "0b723acb249d648e4371b2ce210eec3881f78a393a7df3356383b3bdaa0da6f0",
+        "keys": [
+          "schema",
+          "owner",
+          "GOCACHE",
+          "GOMODCACHE",
+          "copy_receipt",
+          "original_donor_closed",
+          "byte_inventory_received",
+          "historical_relocated_cache_authority_inherited"
+        ],
+        "data": {
+          "schema": "literal-independent-cache-copy-successor-v1",
+          "owner": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4",
+          "GOCACHE": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\private\\go-build",
+          "GOMODCACHE": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\private\\go-mod",
+          "copy_receipt": {
+            "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\cache-copy-receipt.json",
+            "sha256": "c7a7fda7122b9003abff1c2508ad2edabf9fa692a25e1d573baecd372fe2b46f"
+          },
+          "original_donor_closed": true,
+          "byte_inventory_received": {
+            "status": "COPIED",
+            "caches": {
+              "GOCACHE": {
+                "source": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v7\\private\\go-build",
+                "destination": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\private\\go-build",
+                "files": 10066,
+                "bytes": 2742016314
+              },
+              "GOMODCACHE": {
+                "source": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v7\\private\\go-mod",
+                "destination": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\private\\go-mod",
+                "files": 3778,
+                "bytes": 105167881
+              }
+            },
+            "inventory_sha256": "3b660c381b3029df4b2a77b546a225e9a0d937ffa4a7684cd7eeea2abc55b7da"
+          },
+          "historical_relocated_cache_authority_inherited": false
+        },
+        "payload_cache_files_read": false
+      }
+    },
+    "copy_receipt": {
+      "session": 414716,
+      "terminal": "FINISHED",
+      "actual": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\cache-copy-receipt.json",
+        "bytes": 2728,
+        "sha256": "c7a7fda7122b9003abff1c2508ad2edabf9fa692a25e1d573baecd372fe2b46f",
+        "keys": [
+          "cache_consumer_execution_performed",
+          "caches",
+          "full_acceptance_qualification_transferred",
+          "inventory",
+          "inventory_sha256",
+          "prior_control_pins",
+          "prior_modified",
+          "prior_original_receiver",
+          "prior_scope",
+          "schema",
+          "source_and_destination_byte_inventories_equal",
+          "status"
+        ],
+        "data": {
+          "cache_consumer_execution_performed": false,
+          "caches": {
+            "GOCACHE": {
+              "bytes": 2742016314,
+              "destination": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\private\\go-build",
+              "files": 10066,
+              "source": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v7\\private\\go-build"
+            },
+            "GOMODCACHE": {
+              "bytes": 105167881,
+              "destination": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\private\\go-mod",
+              "files": 3778,
+              "source": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v7\\private\\go-mod"
+            }
+          },
+          "full_acceptance_qualification_transferred": false,
+          "inventory": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\cache-copy-inventory.json",
+          "inventory_sha256": "3b660c381b3029df4b2a77b546a225e9a0d937ffa4a7684cd7eeea2abc55b7da",
+          "prior_control_pins": {
+            "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v7\\commands\\execution.json": "762193076d5e57ea042c24ec7bf9005b53c16e54f14f4f4d77ef109c73755214",
+            "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v7\\parent.json": "115ce37f4cb750a01ad1d82c22646dc46d687df64b0973cf1c7d796693a9a1bf",
+            "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-error-dword-v4\\run_owned_commands.py": "6d16652d4893273b7e9d584920892ce5f5917622e7e242a62eb78ec824bcfb93",
+            "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v7\\final-product-helper-inputs-v7-outer-original.json": "e1fb291c2f49862862b3139615afd099a8b60fab948609d8cfc6ea683080f27c",
+            "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v7\\final-product-helper-inputs-v7-plan.json": "ff79a799b0633e1367b2e0c5dd87f75f9137ee52ec9d8de83cce267d5c598dda",
+            "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v7\\final-product-helper-inputs-v7-root-receiving.json": "b5061397c6ae00af40662c127917bc453123db3152910f20e4e6117dfd5f147a",
+            "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v4\\copy_closed_final_caches.py": "adceb994a1e129bb3e3c78a82b4c174cc02e8390af0971cc2916505f968d204c",
+            "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v3\\source-final-input-sha256.json": "ec5d7f624106c713cda49671d67e7834c26218b0633605a95eaabf495fa368fc"
+          },
+          "prior_modified": false,
+          "prior_original_receiver": "PASS",
+          "prior_scope": "COMPILED_INPUTS_ONLY",
+          "schema": "fresh-closed-cache-copy-v1",
+          "source_and_destination_byte_inventories_equal": true,
+          "status": "COPIED"
+        },
+        "payload_cache_files_read": false
+      }
+    },
+    "inventory": {
+      "session": 80284,
+      "terminal": "FINISHED",
+      "actual": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\cache-copy-inventory.json",
+        "bytes": 2944670,
+        "sha256": "3b660c381b3029df4b2a77b546a225e9a0d937ffa4a7684cd7eeea2abc55b7da",
+        "counts": [
+          {
+            "kind": "GOCACHE",
+            "files": 10066,
+            "directories": 265,
+            "bytes": 2742016314
+          },
+          {
+            "kind": "GOMODCACHE",
+            "files": 3778,
+            "directories": 656,
+            "bytes": 105167881
+          }
+        ],
+        "payload_cache_files_read": false
+      }
+    },
+    "interpretation": "Original producer7 private caches were copied rb-to-xb into separate r11 private caches. The consumed r11 caches remain distinct. Reusing the closed producer7 donor requires a fresh scoped copy with original closure/control validation and current byte-inventory equality; a full r11 PASS is not inferred or required merely because its isolated consumer failed.",
+    "cache_payload_files_read_by_these_observations": false,
+    "source11_read": false,
+    "copier_source_pin": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v4\\copy_closed_final_caches.py",
+      "bytes": 13399,
+      "sha256": "adceb994a1e129bb3e3c78a82b4c174cc02e8390af0971cc2916505f968d204c"
+    }
+  },
+  "r_proposal": {
+    "status": "USER_DECISION_PENDING; NO R paths created, no code applied",
+    "actual_existing_volume_metadata": {
+      "session": 512748,
+      "terminal": "FINISHED",
+      "actual": {
+        "operation": "read existing drive capacity metadata only",
+        "created_paths": false,
+        "payload_files_read": false,
+        "drives": [
+          {
+            "name": @@RECOVERY_FINAL_OBSERVED_DATA_VOLUME_JSON_LITERAL_RAW@@,
+            "ready": true,
+            "format": "NTFS",
+            "drive_type": "Fixed",
+            "total_bytes": 1000068870144,
+            "available_bytes": 28792172544
+          },
+          {
+            "name": @@RECOVERY_FINAL_OBSERVED_REPLAY_VOLUME_JSON_LITERAL_RAW@@,
+            "ready": true,
+            "format": "NTFS",
+            "drive_type": "Fixed",
+            "total_bytes": 154617769984,
+            "available_bytes": 100299341824
+          }
+        ]
+      }
+    },
+    "capacity_scope": "Capacity/NTFS/Fixed only, not proof of RAM placement, speed, or reboot persistence",
+    "artifact_manifest": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\r-placement-current-proposal-v1\\artifact-manifest.json",
+      "bytes": 5088,
+      "sha256": "05301de47a4675ced4b17241f0fa6150445bd1e13d4ed9899cc01770b262fc4f"
+    },
+    "root_text_review": "Three guards in four frozen helper inputs; Source/Product/tool roles remain D-only. Existing namespace is the placement unit. No blanket historical user denial inferred. Scope decision must precede the proposed R runtime mutation."
+  },
+  "publication_context": {
+    "at_0520": {
+      "pr664": {
+        "head": "80660ea427128f8fff07ccf8fed51d40d6b7f639",
+        "body_chars": 65194
+      },
+      "pr666": {
+        "head": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+        "body_chars": 17131
+      },
+      "fresh_body_readback_exact": true,
+      "foreign_owned_sections_preserved": true,
+      "draft_open": true
+    },
+    "prior_code_push14": {
+      "session": 237724,
+      "terminal": "FINISHED",
+      "scope": "Read-only original route configuration; existing PR666 publication of reviewed fixture changes before full rerun was already the established contract, without full PASS claim"
+    },
+    "private_role_metadata": {
+      "session": 208596,
+      "terminal": "FINISHED",
+      "actual": [
+        {
+          "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-run-used-roles-v1.json",
+          "bytes": 1151,
+          "sha256": "2b8e3d5d1d35d15f7558434181d5cba71dcc3a6e9174b396022c6a270c7ce311",
+          "role_names": [
+            "approved_work_area",
+            "diagnostic_bare_regex_specimen",
+            "diagnostic_bare_scheme_specimen",
+            "diagnostic_complete_utc_validator_anchored",
+            "diagnostic_complete_utc_validator_unanchored",
+            "diagnostic_fixture_alternate_drive",
+            "diagnostic_fixture_windows_backslash",
+            "diagnostic_fixture_windows_forward",
+            "encoded_python_path_sha_membership_clause",
+            "git_installation_home",
+            "go_distribution_root",
+            "native_powershell_work_area",
+            "native_toolchain_root",
+            "native_user_profile",
+            "optional_replay_volume_root_literal",
+            "orchestrarium_installation_root",
+            "program_files_32",
+            "program_files_64",
+            "replay_trash_base",
+            "windows_system_root"
+          ],
+          "private_values_printed": false
+        },
+        {
+          "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-run-explicit-roles-candidate-v3.json",
+          "bytes": 1611,
+          "sha256": "02a8f32a69b558b906d17339485661c22437e4739564c3aa8d1415873ec7f062",
+          "role_names": [
+            "approved_work_area",
+            "approved_work_area_forward",
+            "git_installation_home",
+            "go_distribution_root",
+            "native_powershell_work_area",
+            "native_toolchain_root",
+            "native_toolchain_root_forward",
+            "native_user_profile",
+            "orchestrarium_installation_root",
+            "program_files_32",
+            "program_files_64",
+            "replay_trash_base",
+            "windows_system_root",
+            "proposed_ram_temp_root",
+            "proposed_ram_run_root",
+            "rejected_system_drive_temp_root",
+            "rejected_ram_sibling_root",
+            "crypto_packet_key_source",
+            "crypto_packet_key_test_source",
+            "diagnostic_fixture_windows_backslash",
+            "diagnostic_fixture_windows_forward",
+            "diagnostic_fixture_alternate_drive",
+            "diagnostic_bare_scheme_specimen",
+            "diagnostic_bare_regex_specimen",
+            "diagnostic_complete_utc_validator_anchored",
+            "diagnostic_complete_utc_validator_unanchored",
+            "optional_replay_volume_root_literal",
+            "encoded_python_path_sha_membership_clause"
+          ],
+          "private_values_printed": false
+        }
+      ],
+      "private_values_printed": false
+    },
+    "current_code_push_not_performed": true,
+    "current_docs_append_not_performed": true
+  },
+  "read_only_query_limit": {
+    "session": 280376,
+    "initial_tool_report": "waiting for input while printing selected immutable control",
+    "later_same_session": "No session found",
+    "mutation": false,
+    "new_Go_Git": false,
+    "interpretation": "No lifecycle claim inferred from this tool status. Actual original stage61 closure was subsequently received independently through bound original controls at session402200."
+  },
+  "root_commands": {
+    "bind": "$ErrorActionPreference='Stop'\nSet-Location '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\nfunction Get-RootPin([string]$Path){$bytes=[IO.File]::ReadAllBytes($Path);$h=[Security.Cryptography.SHA256]::Create();try{$s=[BitConverter]::ToString($h.ComputeHash($bytes)).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()};return [pscustomobject]@{path=$Path;bytes=$bytes.Length;sha256=$s}}\n$checks=@(\n@{path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-fixture-source12-stage61-candidate-v1\\checkout-and-focused-stage61.json';bytes=18578;sha256='f53c60f46afbf911db7aa3f98934d3ee784dab5adde7ed2aecba5cbe14418a96'},\n@{path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-fixture-source12-stage61-candidate-v1\\README.md';bytes=7896;sha256='f32b5bbd6216278f4755fb7f711b0fdefa6a11d546eeed5917a60ddb7f4e9266'},\n@{path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-fixture-source12-stage61-candidate-v1\\source-provenance.json';bytes=12786;sha256='3957f70f40a13c720f0ea979e1f1fdee40c0049877360e025d4b0cfd2d8e4572'},\n@{path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-fixture-source12-stage61-candidate-v1\\artifact-manifest.json';bytes=2783;sha256='5fe4c16d0edd2d7764fb31f80dfc82832efa06dbe8ba941e1ab1d538b0a32b0f'},\n@{path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-fixture-followup-candidate-v1\\README.md';bytes=5316;sha256='d7318d1ed27992b183cd63c89dea805308055d398ec9f7d83c78783cf7cc99f5'},\n@{path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-fixture-followup-candidate-v1\\artifact-manifest.json';bytes=11422;sha256='82ba2d5f1257c0be8fa25231c7331c4e3440316deee9921ad422f31f17570504'},\n@{path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-fixture-followup-candidate-v1\\delta.patch';bytes=5193;sha256='cea618e6a9283a28fdad9c6c0fa9c01d8d661fcbff2415dfafead22f58f243d7'},\n@{path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-fixture-followup-candidate-v1\\internal\\api\\no_client_config_contract_test.go';bytes=9391;sha256='4fb8c57ad41319343ae5370130960e23b9e4ddf2bcb4ccc129d8e4daab416167'},\n@{path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-fixture-followup-candidate-v1\\internal\\api\\phase_f_lifecycle_test.go';bytes=54966;sha256='080f0884d37221daa3a8eb946d95ae3b03546590fea5087b0f1243f66dc826cc'},\n@{path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-fixture-followup-candidate-v1\\internal\\api\\managed_registration_install_test.go';bytes=15904;sha256='35ab540ae33e814728c57735f91dde41c3b12ad2a2e3f8ced16f6a9000ec7a88'},\n@{path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-fixture-followup-candidate-v1\\internal\\api\\managed_registration_synthetic_receiving_test.go';bytes=4694;sha256='44fae5cbaa2aeebc4ac6b6b2c9dc81be8df3d327b2127035da7101813a983faf'},\n@{path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r11-scoped-receiving-and-fixture-root-actions-v1.json';bytes=24175;sha256='0b710bf9840021c7fc64e01da6d9e10d28025baf349feccc85da9a1b04945f44'},\n@{path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\cache-acceptance-stage-20261128-v59.json';bytes=3027;sha256='97514ebfb4aac6a7fcef274e181e66077d58ef7b0687a79b1e81fff4ebf22de6'},\n@{path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\launch-cache-acceptance-publication-20261128.ps1';bytes=3969;sha256='33ff93cbe689c45e8f7d30a7c8fc3774292c07a5648c2a80af000bdc83350deb'},\n@{path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\run_wave_commands_v2.py';bytes=8463;sha256='74ddf8a3610dc6c8f1bfcda4dbc349833bf334baf0f695999196fe5bd340b5fe'},\n@{path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\receive_publication_original_data.ps1';bytes=4122;sha256='bd67d604d69fcd0b7195a1fc07e77748c5c1476a05b718c3e9eef39cfe36f604'},\n@{path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\cache-continuation-20261124-owner-v3\\guard-custody.py';bytes=0;sha256='56d6ccee190472cbdacd5f0ec5f7636df3487f27ec208e0776c20c12a22b72f2'},\n@{path='@@RECOVERY_FINAL_ORCHESTRARIUM_INSTALLATION_ROOT_JSON@@\\releases\\dad4875f\\app\\scripts\\process_supervision\\windows_job.py';bytes=0;sha256='e3986f6fae259dccc07653bd1c48e1a1796019550a978f67dbc953dc9583b788'},\n@{path='@@RECOVERY_FINAL_ORCHESTRARIUM_INSTALLATION_ROOT_JSON@@\\releases\\dad4875f\\app\\scripts\\universal-hooks\\scripts\\check-git-push-gate.py';bytes=0;sha256='04285948382b6e42c2a1fed826ea98fec3ca5ff98373549361da7ad363f72c7f'},\n@{path='@@RECOVERY_FINAL_COMPLETION_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe';bytes=0;sha256='d4e19e9a33268fb0ce575a24ab2d4b85972524f1933df008a6befc14dce19fbd'},\n@{path='@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe';bytes=0;sha256='177bc8a9af84fa3a400c694c975fda731d048279c074e1a93947ce8b067ebb48'},\n@{path='@@RECOVERY_FINAL_GO_DISTRIBUTION_ROOT_JSON@@\\bin\\go.exe';bytes=0;sha256='0176dbac02ff27ef54c6bc5b316c7c2a2a89f7c8cf5fd314a0e03d6d2b924113'}\n)\n$actual=@(foreach($check in $checks){$a=Get-RootPin $check.path;if($a.sha256 -cne $check.sha256 -or ($check.bytes -gt 0 -and $a.bytes -ne $check.bytes)){throw ('Pinned input differs: '+$check.path)};$a})\n$dest='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\cache-acceptance-stage-20261128-v61.json'\n$record='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-stage61-root-binding-v1.json'\n$fresh=@('@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12','@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v61','@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\cache-acceptance-stage-20261128-v61-outer-original.json',$dest,$record)\nforeach($p in $fresh){if([IO.File]::Exists($p) -or [IO.Directory]::Exists($p)){throw ('Fresh scope already exists: '+$p)}}\n[IO.File]::Copy('@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-fixture-source12-stage61-candidate-v1\\checkout-and-focused-stage61.json',$dest,$false)\n$bound=Get-RootPin $dest\nif($bound.sha256 -cne 'f53c60f46afbf911db7aa3f98934d3ee784dab5adde7ed2aecba5cbe14418a96' -or $bound.bytes -ne 18578){throw 'Copied config differs'}\n$fmt=Get-RootPin '@@RECOVERY_FINAL_GO_DISTRIBUTION_ROOT_JSON@@\\bin\\gofmt.exe'\n$r=[ordered]@{schema='source12-stage61-root-binding-v1';utc=[DateTime]::UtcNow.ToString('o');status='BOUND_NOT_EXECUTED';config=$bound;actual_pins=$actual;gofmt_first_observation=$fmt;source12_was_absent=$true;run_was_absent=$true;outer_was_absent=$true;config_forward_reverse_fields_verified=$true;semantic_review='Exactly four test files, native git apply, eight focused roots in both modes, no full qualification';native_command_count=29;native_go_git_started=$false;old_held_source_or_cache_read=$false;ram_paths_created=$false}\n$data=(New-Object Text.UTF8Encoding($false)).GetBytes(($r|ConvertTo-Json -Depth 9)+[char]10)\n$stream=[IO.File]::Open($record,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)\ntry{$stream.Write($data,0,$data.Length);$stream.Flush($true)}finally{$stream.Dispose()}\n[ordered]@{binding=(Get-RootPin $record);config=$bound;input_count=$actual.Count;gofmt=$fmt;status='BOUND_NOT_EXECUTED'}|ConvertTo-Json -Depth 6\n",
+    "failed_receiving": "$ErrorActionPreference='Stop'\nSet-Location '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\nfunction Need($v,[string]$m){if(-not $v){throw $m}}\nfunction Pin([string]$p){$b=[IO.File]::ReadAllBytes($p);$h=[Security.Cryptography.SHA256]::Create();try{$s=[BitConverter]::ToString($h.ComputeHash($b)).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()};[pscustomobject]@{path=$p;bytes=$b.Length;sha256=$s}}\n$route='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126'\n$stem='cache-acceptance-stage-20261128-v61'\n$out=Join-Path $route ('runs\\'+$stem)\n$cfgPath=Join-Path $route ($stem+'.json')\n$receiptPath=Join-Path $out 'receipt.json'\n$rootPath=Join-Path $out 'root-receiving.json'\n$outerPath=Join-Path $route ($stem+'-outer-original.json')\nNeed ((Pin $cfgPath).sha256 -ceq 'f53c60f46afbf911db7aa3f98934d3ee784dab5adde7ed2aecba5cbe14418a96') 'config pin'\nNeed ((Pin $receiptPath).sha256 -ceq '9c7633d667cdea58cefb4e258fb7c6cdbba6377461ad666295d2df3b4069b74c') 'receipt pin'\n$c=[IO.File]::ReadAllText($cfgPath)|ConvertFrom-Json\n$r=[IO.File]::ReadAllText($receiptPath)|ConvertFrom-Json\n$root=[IO.File]::ReadAllText($rootPath)|ConvertFrom-Json\n$outer=[IO.File]::ReadAllText($outerPath)|ConvertFrom-Json\nNeed ($r.status -ceq 'FAIL' -and $r.config_sha256 -ceq 'f53c60f46afbf911db7aa3f98934d3ee784dab5adde7ed2aecba5cbe14418a96' -and @($r.commands).Count -eq 22 -and @($r.steps_received).Count -eq 20) 'failed prefix'\nNeed ($root.controller_exit_code -eq 1 -and $root.original_controller_reaped -eq $true -and $root.controller_capture_handles_closed -eq $true -and $root.receipt_sha256 -ceq (Pin $receiptPath).sha256) 'original root closure'\nNeed ($outer.same_process_start_object -eq $true -and $outer.exit_code -eq 1 -and $outer.wait_returned -eq $true -and $outer.original_process_object_disposed -eq $true -and $outer.new_job_or_tree_wait -eq $false -and @($outer.wait_errors).Count -eq 0 -and $outer.config_sha256 -ceq $r.config_sha256) 'original outer closure'\n$checks=@()\nfor($i=0;$i -lt 22;$i++){\n$row=$r.commands[$i];$name=if($i -eq 0){'head'}else{$c.steps[$i-1].name};$expectedExit=if($i -eq 21){1}else{0}\nNeed ($row.exit_code -eq $expectedExit -and $row.command_success -eq ($expectedExit -eq 0) -and $row.quiescence_state -ceq 'complete' -and $row.timed_out -eq $false -and $row.work_deadline_exceeded -eq $false -and $row.cleanup_deadline_exceeded -eq $false -and $row.captures_measured -eq $true) ('command '+$name)\nNeed ($row.native.direct_exit_code -eq $expectedExit -and $row.native.direct_reaped -eq $true -and $row.native.active_zero -eq $true -and $row.native.handles_closed -eq $true -and $row.native.job_terminated -eq $false -and @($row.native.issues).Count -eq 0) ('native '+$name)\nNeed ($row.original_readers_joined -eq $true -and $row.completion_receiving.lifecycle_state -ceq 'CLOSED' -and @($row.worker_join_observations).Count -eq 2) ('readers '+$name)\nforeach($join in $row.worker_join_observations){Need ($join.joined -eq $true -and $join.alive_after -eq $false -and $join.join_error_count -eq 0) 'join'}\nforeach($side in @('stdout','stderr')){$io=$row.io.$side;$path=Join-Path $out ($name+'.'+$side+'.txt')\nNeed ($row.$side -ceq $path) 'capture path binding'\nNeed ($io.acquired -eq $true -and $io.worker_complete -eq $true -and $io.eof -eq $true -and $io.pipe_close_returned -eq $true -and $io.capture_close_returned -eq $true -and -not $io.error -and $io.limit_exceeded -eq $false) 'IO closure'\n$p=Pin $path;Need ($p.sha256 -ceq $row.($side+'_sha256') -and $p.bytes -eq $io.bytes_stored) 'capture pin';$checks+=$p}\n}\n$target='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-stage61-failed-root-receiving-v1.json'\nNeed (-not [IO.File]::Exists($target)) 'fresh result'\n$last=$r.commands[-1]\n$result=[ordered]@{schema='source12-stage61-closed-failure-root-receiving-v1';original_result='FAIL';data_verification='PASS';physical_complete=$true;completed_commands=22;planned_commands=29;captures_verified=44;original_failure_reclassified=$false;source12_access='Owned fresh Source12 is no longer in use by this closed native stage; exact bytes still require separate review';full_acceptance_qualification=$false;tagged_focused='NOT_RUN';controls=@((Pin $cfgPath),(Pin $receiptPath),(Pin $rootPath),(Pin $outerPath));captures=$checks;failed_command=$last.argv;failed_stdout=[IO.File]::ReadAllText($last.stdout);failed_stderr=[IO.File]::ReadAllText($last.stderr);native_seconds=$last.seconds;utc=[DateTime]::UtcNow.ToString('o');new_wait=$false;pid_probe=$false;old_held_scope_access=$false}\n[IO.File]::WriteAllText($target,($result|ConvertTo-Json -Depth 10)+[char]10,(New-Object Text.UTF8Encoding($false)))\n[ordered]@{result=(Pin $target);original_result='FAIL/CLOSED';data_verification='PASS';commands=22;captures=44;failed_stdout=$result.failed_stdout;failed_stderr=$result.failed_stderr}|ConvertTo-Json -Depth 6\n",
+    "selected_source_capture_read": "$ErrorActionPreference='Stop'\nSet-Location '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\n$root='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v61'\n$names=@('source12-initial-status','source12-initial-head','source12-initial-tree','source12-initial-preimage-blobs','source12-postimage-blobs','source12-gofmt-list','source12-patch-whitespace-check','source12-changed-paths','source12-fixture-diff')\n$result=@(foreach($name in $names){$p=Join-Path $root ($name+'.stdout.txt');$b=[IO.File]::ReadAllBytes($p);$h=[Security.Cryptography.SHA256]::Create();try{$s=[BitConverter]::ToString($h.ComputeHash($b)).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()};[pscustomobject]@{name=$name;path=$p;bytes=$b.Length;sha256=$s;text=[Text.Encoding]::UTF8.GetString($b)}})\n$result|ConvertTo-Json -Depth 6\n",
+    "four_source_hash_read": "$ErrorActionPreference='Stop'\nSet-Location '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\n$proof='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-stage61-failed-root-receiving-v1.json'\nfunction Pin([string]$p){$b=[IO.File]::ReadAllBytes($p);$h=[Security.Cryptography.SHA256]::Create();try{$s=[BitConverter]::ToString($h.ComputeHash($b)).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()};[pscustomobject]@{path=$p;bytes=$b.Length;sha256=$s}}\nif((Pin $proof).sha256 -cne 'f9ea291449ae9d672adabfdb645437c72b90e53232c43d7520191a225cb9b9bd'){throw 'Closed failure receiving differs'}\n$j=[IO.File]::ReadAllText($proof)|ConvertFrom-Json\nif(-not $j.physical_complete -or $j.data_verification -cne 'PASS' -or $j.completed_commands -ne 22){throw 'Closed owner not received'}\n$paths=@('internal\\api\\no_client_config_contract_test.go','internal\\api\\phase_f_lifecycle_test.go','internal\\api\\managed_registration_install_test.go','internal\\api\\managed_registration_synthetic_receiving_test.go')\n[ordered]@{scope='four Source12 postimages after original closed setup failure';files=@(foreach($p in $paths){Pin (Join-Path '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12' $p)});no_go_git=$true}|ConvertTo-Json -Depth 6\n",
+    "cache_bootstrap_read": "$ErrorActionPreference='Stop'\nSet-Location '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\n$p='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\cache-bootstrap.json'\n$b=[IO.File]::ReadAllBytes($p);$h=[Security.Cryptography.SHA256]::Create();try{$s=[BitConverter]::ToString($h.ComputeHash($b)).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}\nif($s -cne '0b723acb249d648e4371b2ce210eec3881f78a393a7df3356383b3bdaa0da6f0'){throw 'Main-bound cache control differs'}\n$t=[Text.Encoding]::UTF8.GetString($b)\n$j=$t|ConvertFrom-Json\n[ordered]@{path=$p;bytes=$b.Length;sha256=$s;keys=@($j.PSObject.Properties.Name);data=$(if($b.Length -le 20000){$j}else{$null});payload_cache_files_read=$false}|ConvertTo-Json -Depth 14\n",
+    "cache_copy_control_read": "$ErrorActionPreference='Stop'\nSet-Location '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\n$p='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\cache-copy-receipt.json'\n$b=[IO.File]::ReadAllBytes($p);$h=[Security.Cryptography.SHA256]::Create();try{$s=[BitConverter]::ToString($h.ComputeHash($b)).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}\nif($s -cne 'c7a7fda7122b9003abff1c2508ad2edabf9fa692a25e1d573baecd372fe2b46f'){throw 'Bootstrap-bound copy control differs'}\n$j=[Text.Encoding]::UTF8.GetString($b)|ConvertFrom-Json\n[ordered]@{path=$p;bytes=$b.Length;sha256=$s;keys=@($j.PSObject.Properties.Name);data=$(if($b.Length -le 20000){$j}else{$null});payload_cache_files_read=$false}|ConvertTo-Json -Depth 14\n",
+    "cache_inventory_control_read": "$ErrorActionPreference='Stop'\nSet-Location '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\n$p='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\cache-copy-inventory.json'\n$b=[IO.File]::ReadAllBytes($p);$h=[Security.Cryptography.SHA256]::Create();try{$s=[BitConverter]::ToString($h.ComputeHash($b)).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}\nif($s -cne '3b660c381b3029df4b2a77b546a225e9a0d937ffa4a7684cd7eeea2abc55b7da'){throw 'Copy-bound inventory control differs'}\n$j=[Text.Encoding]::UTF8.GetString($b)|ConvertFrom-Json\n$rows=@(foreach($key in @('GOCACHE','GOMODCACHE')){[long]$size=0;$files=0;$dirs=0;foreach($entry in $j.$key.PSObject.Properties){if($entry.Value.kind -ceq 'file'){$files++;$size += [long]$entry.Value.bytes;if($entry.Value.sha256 -cnotmatch '^[a-f0-9]{64}$'){throw 'Invalid inventory SHA'}}elseif($entry.Value.kind -ceq 'directory'){$dirs++}else{throw 'Unexpected inventory entry kind'}};[pscustomobject]@{kind=$key;files=$files;directories=$dirs;bytes=$size}})\n[ordered]@{path=$p;bytes=$b.Length;sha256=$s;counts=$rows;payload_cache_files_read=$false}|ConvertTo-Json -Depth 6\n",
+    "volume_metadata": "$ErrorActionPreference='Stop'\nSet-Location '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\n$rows=@(foreach($name in @(@@RECOVERY_FINAL_OBSERVED_DATA_VOLUME_PS_LITERAL_JSON@@,@@RECOVERY_FINAL_OPTIONAL_REPLAY_VOLUME_ROOT_LITERAL_JSON@@)){$drive=New-Object IO.DriveInfo($name);[pscustomobject]@{name=$drive.Name;ready=$drive.IsReady;format=$drive.DriveFormat;drive_type=$drive.DriveType.ToString();total_bytes=$drive.TotalSize;available_bytes=$drive.AvailableFreeSpace}})\n[ordered]@{operation='read existing drive capacity metadata only';created_paths=$false;payload_files_read=$false;drives=$rows}|ConvertTo-Json -Depth 5\n"
+  },
+  "invariants": {
+    "native_gate_modified": false,
+    "scanner_modified": false,
+    "force_push": false,
+    "merge": false,
+    "old_unknown_scope_mutation": false,
+    "new_permanent_environment": false,
+    "ram_paths_created": false,
+    "mandatory_full_commands_changed": false,
+    "full_r11_failure_reclassified": false
+  }
+}

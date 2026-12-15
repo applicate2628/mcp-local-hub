@@ -1,0 +1,29 @@
+{
+    "schema":  "publication-original-root-data-audit-v1",
+    "status":  "FAIL/CLOSED",
+    "physical_complete":  true,
+    "scope":  "cache-acceptance-stage-20261128-v39",
+    "config_sha256":  "5afd37afc50726dbfecc96dee221e0ac5b230bcc5c4bb2d7eabe7d8095ddf630",
+    "receipt_sha256":  "03b44dec58ae4ddbe31cddaf664cde30f3da6787d9b90f68632ceb4634ce024e",
+    "root_sha256":  "65066e310b46fd8523456f7d9d2956e7800892865d3cee52063fb8e84e59fc78",
+    "outer_sha256":  "ac9177d2bb7aea6caf20b29c8e955669a34ec99572f86f9159296a25e72759be",
+    "commands_verified":  1,
+    "captures_verified":  2,
+    "results":  [
+                    {
+                        "name":  "head.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\cmd\\git.exe",
+                                     "rev-parse",
+                                     "HEAD"
+                                 ],
+                        "seconds":  0.03790400002617389,
+                        "exit_code":  0,
+                        "stdout_sha256":  "668ed720509b1304a7524cdcd170bf2b08780d649b8d7d7e688e64f242baa97c",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "747cc17a966b0a0cbcdfbe4607e392c771009ba4\n"
+                    }
+                ],
+    "tests_executed":  false,
+    "reviewed_utc":  "2026-11-28T18:37:55.0785419Z"
+}

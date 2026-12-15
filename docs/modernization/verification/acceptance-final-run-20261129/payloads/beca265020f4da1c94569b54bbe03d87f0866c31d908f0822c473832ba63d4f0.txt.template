@@ -1,0 +1,98 @@
+{
+  "schema": "tail06cc-reconstruction-cleanup-scope-v1",
+  "status": "CANDIDATE_NOT_EXECUTED",
+  "operation": "Move only the exact 658 reconstructed duplicate payload files to one fresh trash directory.",
+  "publication": {
+    "repository": "applicate2628/mcp-local-hub",
+    "pr": 664,
+    "commit": "06ccdc2cd92711e4c84ba442712e009441c3d516",
+    "tree": "885abf7469cf122f10644121db3befa9ed574777",
+    "readback": {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\tail06cc-publication-readback-v1.json",
+      "bytes": 2192,
+      "sha256": "f202182431e78de95487f2a763bb1c79adafa6b1fae3a44d469f41795c391070"
+    },
+    "scope": "Immutable public Git tree matches the independently verified local blobs; exact raw manifests, three reconstruction receipts, view receiving and report were checked by root. Full public payload bodies were not separately downloaded."
+  },
+  "source_scopes": [
+    {
+      "root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\final-recovery-control-tail-root-reconstructed-v1",
+      "receipt": {
+        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\final-recovery-control-tail-root-reconstructed-v1\\reconstruction-receipt.json",
+        "bytes": 43712,
+        "sha256": "a30331857f2b5b4329ff94fad894a3452cc23ad8afe5fdf8cd5d2cccc6543c22"
+      },
+      "public_receipt_role": "recoveryReceipt",
+      "payload_files": 238,
+      "payload_bytes": 34654748,
+      "source_bindings_sha256": "e4d64904a955937b382a2d0d5d93b0e1599049a654c0cccf3a57908f8541905f",
+      "payload_allowlist": "Exact files[] of this pinned receipt, with their original path/bytes/sha256. The receipt itself is excluded."
+    },
+    {
+      "root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\final-binding-publication-tail-root-reconstructed-v2",
+      "receipt": {
+        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\final-binding-publication-tail-root-reconstructed-v2\\reconstruction-receipt.json",
+        "bytes": 38604,
+        "sha256": "125cb23e522b8c65d2d7a52fbc8eb3b543f42c14d4aa635e74ae63d86bc6cd1b"
+      },
+      "public_receipt_role": "bindingReceipt",
+      "payload_files": 210,
+      "payload_bytes": 39220734,
+      "source_bindings_sha256": "018275490a130584fe84ef6283fe2bf4abe17d86ca132dddf2d5e76cdb90726a",
+      "payload_allowlist": "Exact files[] of this pinned receipt, with their original path/bytes/sha256. The receipt itself is excluded."
+    },
+    {
+      "root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\final-binding-publication-view-root-reconstructed-v3",
+      "receipt": {
+        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\final-binding-publication-view-root-reconstructed-v3\\reconstruction-receipt.json",
+        "bytes": 38604,
+        "sha256": "448efd5d0336b2a18459675ff3c14a1e35beebd39d09e70628501ad8f9704421"
+      },
+      "public_receipt_role": "viewReceipt",
+      "payload_files": 210,
+      "payload_bytes": 39220734,
+      "source_bindings_sha256": "4fcca9e31149ddc7025fac6a8f9e63caaf69fa41df1a0b2ba9db567e10ce93e9",
+      "payload_allowlist": "Exact files[] of this pinned receipt, with their original path/bytes/sha256. The receipt itself is excluded."
+    }
+  ],
+  "total_payload_files": 658,
+  "total_payload_bytes": 113096216,
+  "receipts_preserved": 3,
+  "second_and_third_receipt_payload_rows_identical": true,
+  "evidence_confirmation": {
+    "agent": "/root/evidence_resume",
+    "message": "Подтверждаю: ни сейчас, ни в подготовленном scope архива не использую payload-файлы из этих трёх root-reconstructed каталогов. Нужны только неизменные reconstruction-receipt.json: a3033185…,125cb23e…,448efd5d… (они уже включены в public checkpoint records; архив хранит exact refs). Counterpart сверка шла по source-bindings.json двух evidence/view пакетов, не по reconstructed payloads. Эти evidence/view packages, private role JSON, native controls и frozen candidate groups остаются активными inputs; к вашему scope658 не относятся.",
+    "scope": "Payload only; reconstruction receipts remain active and must be preserved."
+  },
+  "permitted_trash_destinations": [
+    "@@RECOVERY_FINAL_REPLAY_TRASH_BASE_JSON@@\\mcp-tail06cc-reconstruction-duplicates-20261129",
+    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\trash\\mcp-tail06cc-reconstruction-duplicates-20261129"
+  ],
+  "selection": "Use the existing ordinary R: directory if present; otherwise the exact D: fallback. Reparse or access errors stop. Never create a drive or mount; never switch destination after writes begin.",
+  "result_journal": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\cleanup-tail06cc-reconstruction-move-v1.jsonl",
+  "verification_performed": [
+    "Complete receipt text readback and remote size checks",
+    "Receipt SHA comparison with exact public readback record",
+    "Exact aggregate counts and bytes",
+    "Relative-path syntax, case-insensitive uniqueness and receipt exclusion for every planned member",
+    "Own static review of the bounded mover"
+  ],
+  "verification_not_performed": [
+    "No payload-file hashing or source directory traversal during authoring",
+    "No PowerShell syntax execution or native command",
+    "No preflight execution",
+    "No move or deletion",
+    "No R: access during authoring"
+  ],
+  "preserved_out_of_scope": [
+    "The three reconstruction receipts and their source directory trees",
+    "Evidence/view packages and private role JSON",
+    "Git worktrees and common repository",
+    "Native controls and frozen candidates",
+    "Producer4/producer5 outputs, cache and images",
+    "Historical UNKNOWN owners and their payload",
+    "All Source trees"
+  ],
+  "failure_policy": "The first mutation follows complete preflight. Create one fresh journal and one fresh trash leaf. Stop on any failure; retain both locations and journal; no overwrite, retry, rollback, deletion or directory cleanup.",
+  "qualification_limit": "No source/cache authority, held-resource release, native/test PASS, or full acceptance is granted."
+}

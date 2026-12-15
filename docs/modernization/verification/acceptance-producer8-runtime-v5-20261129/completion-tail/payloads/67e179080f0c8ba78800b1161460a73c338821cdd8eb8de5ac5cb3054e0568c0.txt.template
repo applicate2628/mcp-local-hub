@@ -1,0 +1,330 @@
+diff --git a/freeze_independent_source.ps1.in b/freeze_independent_source.ps1.in
+index ec69b96f8c5d9d4e57fb2368477880e5790ca16d..0537b85f670dc69387c4338be13433a4dbf3f61e 100644
+--- a/freeze_independent_source.ps1.in
++++ b/freeze_independent_source.ps1.in
+@@ -15,80 +15,116 @@
+  for($a=$item;$null-ne$a;){Need (($a.Attributes-band[IO.FileAttributes]::ReparsePoint)-eq0) ('Linked Source path: '+$P);$a=if($a-is[IO.FileInfo]){$a.Directory}else{$a.Parent}}
+ }
+ $Top='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1'
+-$Source='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\src12'
+-$Out=$Top+'\source-independent-final-binding-v4'
+-$Run='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\functional-route-20261126\runs\cache-acceptance-commit-20261128-v25'
+-$BaseCommit='a81628ec65cd2d1946ff00dd6cd2b44725166a70'
+-$BaseTree='a0e0ef6f94e5d10811c8761763e68c9ed5c94742'
+-$Parent=$BaseCommit
++$Source='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\src13'
++$Out=$Top+'\source-independent-final-binding-v5'
++$Run='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\functional-route-20261126\runs\cache-acceptance-commit-20261128-v28'
++$BaseCommit='ac5fc23b75963c1b5a28294cbda5bdb90db8d893'
++$BaseTree='150e7f079b0133d9436f8bc03f4256b3be1ef195'
++$ChainBaseCommit='e7d8ad888689cc76d5fd51bbd27601a3e4d764b0'
++$Added='internal/api/serena_intent_repair_native_root_windows_test.go'
++$ChainTrees=@('6dca64a8f41b968b8858d7dec18a4afad16edbca','4234dd4e2bd9806cdf46201bef513039968899a0','7798993883cff7c20ddeafe21e7e07dca9f169bf','d0f0136ac7338b94ffd5722fc4571d4d733b9f6a')
++$CaptureLeaves=[ordered]@{
++ identity='source13-c28-4-secrets-recovery-actual-header.stdout.txt'
++ chain_identity_1='source13-c28-1-contract-fixtures-actual-header.stdout.txt'
++ chain_identity_2='source13-c28-2-test-cleanup-actual-header.stdout.txt'
++ chain_identity_3='source13-c28-3-targeted-repair-actual-header.stdout.txt'
++ index='source13-c28-final-full-index.stdout.txt'
++ status='source13-c28-4-secrets-recovery-post-status.stdout.txt'
++ tree_output='source13-c28-final-tree.stdout.txt'
++}
+ $Changes=[ordered]@{
+- 'internal/api/no_client_config_contract_test.go'=[ordered]@{path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1\api-fixture-followup-candidate-v1\internal\api\no_client_config_contract_test.go';sha256='4fb8c57ad41319343ae5370130960e23b9e4ddf2bcb4ccc129d8e4daab416167';blob_sha1='189e8fceca1a62d2ec5dc393a622d52d701e91bc';bytes=9391}
+- 'internal/api/phase_f_lifecycle_test.go'=[ordered]@{path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1\api-fixture-followup-candidate-v1\internal\api\phase_f_lifecycle_test.go';sha256='080f0884d37221daa3a8eb946d95ae3b03546590fea5087b0f1243f66dc826cc';blob_sha1='79e5211ef0cc5418529cb7b13b57fec7469ef361';bytes=54966}
+- 'internal/api/managed_registration_install_test.go'=[ordered]@{path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1\api-synthetic-receiving-followup-candidate-v1\internal\api\managed_registration_install_test.go';sha256='a9bcb2c651975883464a0331860f21036915771e5a3454692dab8a2d16beea91';blob_sha1='e28a36372047bc50200558bed24e4f4980f6df08';bytes=15927}
+- 'internal/api/managed_registration_synthetic_receiving_test.go'=[ordered]@{path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1\api-synthetic-receiving-followup-candidate-v1\internal\api\managed_registration_synthetic_receiving_test.go';sha256='3bd42cdf3721d01180cbfcf4c00853c1159ddcd5b15ecba0d6c2e9c5a50ba653';blob_sha1='fdfbbf466f85050e9114acf68de9915b77b74b2b';bytes=4699}
++ 'internal/api/daemon_intent_test.go'=[ordered]@{path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1\api-r12-test-cleanup-candidate-v1\internal\api\daemon_intent_test.go';sha256='ceba159caaaa4a8ac44be854442b11e4a8ca29ffde61afde0c4dab98f46681e7';blob_sha1='9decb47d18eba33d54b4369e1f8df6975a2cc2d8';bytes=42645}
++ 'internal/api/manifest_test_remote_test.go'=[ordered]@{path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1\api-r12-test-gofmt-candidate-v1\postimages\internal\api\manifest_test_remote_test.go';sha256='afbaeefe732c5bd8a24ffd2d17bc3e169b379049b3de11f590588b1074959664';blob_sha1='60c8dfda8cc71dd43700299c03e2ee1b072db14b';bytes=21744}
++ 'internal/api/readiness_test.go'=[ordered]@{path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1\api-r12-fixture-followup-candidate-v1\internal\api\readiness_test.go';sha256='decd406449102335e54867cc09dbb14c379520ebe0632dbb6f5bdfaa73c02920';blob_sha1='95a904ec425e1e521c6cdb35a9e0cd4a3c644b0e';bytes=26208}
++ 'internal/api/register_test.go'=[ordered]@{path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1\api-r12-fixture-followup-candidate-v1\internal\api\register_test.go';sha256='0787f89dac136369e9406b27aab3bda65848f5e0907bb8fdc7ab1325e1f2c485';blob_sha1='ddae32fb62b5877adf947d861b4dd7ca5683b0a3';bytes=346490}
++ 'internal/api/scheduler_swap_test.go'=[ordered]@{path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1\api-r12-fixture-followup-candidate-v1\internal\api\scheduler_swap_test.go';sha256='1cd003c6a3a9e109d2f6ff525f2ca89239012c649878561ea23a9e18ba526f65';blob_sha1='f925169566c62b297029e6278a2d8605fb6c734e';bytes=4966}
++ 'internal/api/secrets_init_recovery.go'=[ordered]@{path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1\secrets-recovery-lock-ownership-candidate-v1\postimages\internal\api\secrets_init_recovery.go';sha256='29990a13b5d5394711cfc92b8eae993eea92a551c762198684f6b6d8a5556691';blob_sha1='76e2e309190df0970aaba58737e6a9514e581ae1';bytes=22060}
++ 'internal/api/secrets_init_recovery_test.go'=[ordered]@{path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1\secrets-recovery-lock-ownership-candidate-v1\postimages\internal\api\secrets_init_recovery_test.go';sha256='3df1c8d5abf2d36ea74e0fe0ac93df7e2c51ef9545c8fd58efe5fa51d8972d1c';blob_sha1='a90d1c5ccc0356de4d65edfa6d236cbcdcf6ee7e';bytes=35551}
++ 'internal/api/serena_client_reconcile_test.go'=[ordered]@{path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1\api-r12-fixture-followup-candidate-v1\internal\api\serena_client_reconcile_test.go';sha256='a408388a16700f847414b36764f87a71d2956eff3e149f56b1f1abd2c670677a';blob_sha1='9fbb9f44a0942d0fbf3f027adf34b9c2c9bdba7a';bytes=85875}
++ 'internal/api/serena_intent_repair.go'=[ordered]@{path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1\targeted-repair-unit-operations-candidate-v1\postimages\internal\api\serena_intent_repair.go';sha256='a23e0c103aab1a7998ec55baac4d4ae498ff6cec70a45e2e55db50104d727406';blob_sha1='1626be8c30e35a7ba623a3a4e43b111af1c83c6e';bytes=61429}
++ 'internal/api/serena_intent_repair_native_root_windows_test.go'=[ordered]@{path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1\targeted-repair-unit-operations-candidate-v1\postimages\internal\api\serena_intent_repair_native_root_windows_test.go';sha256='b095fc63b9dc1f72ad9cc70f68f970180d6df928ca3865798ef666f4293697c0';blob_sha1='25b3d8f841e2bf93e5ea68019691291bfa884618';bytes=1876}
++ 'internal/api/serena_intent_repair_test.go'=[ordered]@{path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1\targeted-repair-manifest-directory-fixture-candidate-v1\postimages\internal\api\serena_intent_repair_test.go';sha256='b635fcddf24858b5327332832ef51975c7a7f5ffd9c5c2847020b44db3fd6cc8';blob_sha1='83d8ceaf90b41edd948b28ddf545437b7ed44ca6';bytes=57741}
++ 'internal/api/state_dacl_repair_windows_test.go'=[ordered]@{path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1\r12-contract-fixture-followup-candidate-v1\internal\api\state_dacl_repair_windows_test.go';sha256='c3dd3d6d9a122fa89084b7b670b6f1c7cb98a961a1ac4e00a3775cab0d473a8c';blob_sha1='8f1e9fba6aab0455c2c3070f6d20e3c5ef890a3c';bytes=11726}
++ 'internal/api/supervisor_intent_build_test.go'=[ordered]@{path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1\r12-contract-fixture-followup-candidate-v1\internal\api\supervisor_intent_build_test.go';sha256='1937f39fc9a65c581afe427e084fc5f83828bcc7a42da71e9bc695bdc6db0377';blob_sha1='e3aaef4469a7e871fc846f54f85aead9fcc3fc22';bytes=26639}
++ 'internal/api/supervisor_intent_lock_ownership_test.go'=[ordered]@{path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1\supervisor-observed-raw-owner-followup-candidate-v1\internal\api\supervisor_intent_lock_ownership_test.go';sha256='a249a64b9031cc1b6ef1dd744ddd24fdaa4db2a7c02be0aec7fab5d97d9d403d';blob_sha1='37c6159b3c57e6ce7a23a3c9c87ef2bad6a9b2dc';bytes=18493}
++ 'internal/gui/supervisor_restart_spawn_windows_test.go'=[ordered]@{path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1\r12-contract-fixture-followup-candidate-v1\internal\gui\supervisor_restart_spawn_windows_test.go';sha256='950a9c3814b3cb58377e69e7a793b34e2092601780bde774534c19abba0db083';blob_sha1='f080fbce89f794a2a9c66f8717f070bf9f9ca45a';bytes=2649}
+ }
+-Need ((SHA $ConfigPath)-ceq$ConfigSHA256) 'Exact Source12 freeze config'
++Need ((SHA $ConfigPath)-ceq$ConfigSHA256) 'Exact Source13 freeze config'
+ $Cfg=ReadData $ConfigPath
+-Need ($Cfg.schema-ceq'source12-final-source-freeze-v1' -and $Cfg.source_root-ceq$Source -and $Cfg.output-ceq$Out -and $Cfg.commit-ceq'ac5fc23b75963c1b5a28294cbda5bdb90db8d893' -and $Cfg.tree-ceq'150e7f079b0133d9436f8bc03f4256b3be1ef195' -and $Cfg.parent-ceq$Parent) 'Exact final Source12 identity/scope'
+-Need (-not(Test-Path -LiteralPath $Out)) 'Fresh Source12 freeze output'
+-# Source12 already exists; its current ownership proof is the original CLOSED commit25.
+-# No checkout, Git invocation, Source11 read, or historical native capture is performed.
++$Parent=$Cfg.parent
++Need ($Cfg.schema-ceq'source13-final-source-freeze-v1' -and $Cfg.source_root-ceq$Source -and $Cfg.output-ceq$Out -and $Cfg.commit-cmatch'^[0-9a-f]{40}$' -and $Cfg.tree-ceq$ChainTrees[3] -and $Parent-cmatch'^[0-9a-f]{40}$') 'Exact final Source13 identity/scope'
++Need (-not(Test-Path -LiteralPath $Out)) 'Fresh Source13 freeze output'
++# Source13 already exists; its current ownership proof is the original CLOSED commit28.
++# No checkout, Git invocation, held Source12 read, or cache/image access is performed.
+ # Original CLOSED metadata precedes capture and Source payload reads.
+-Need ($Cfg.closed_commit_audit.path-ceq($Run+'\independent-root-data-audit.json')) 'Fixed original commit25 audit'
++Need ($Cfg.closed_commit_audit.path-ceq($Run+'\independent-root-data-audit.json')) 'Fixed original commit28 audit'
+ $AuditPath=Pin $Cfg.closed_commit_audit;$Audit=ReadData $AuditPath
+-Need ($Audit.schema-ceq'publication-original-root-data-audit-v1' -and $Audit.status-ceq'PASS' -and $Audit.physical_complete-eq$true -and $Audit.tests_executed-eq$false -and $Audit.scope-ceq'cache-acceptance-commit-20261128-v25' -and $Audit.commands_verified-eq14 -and $Audit.captures_verified-eq28 -and @($Audit.results).Count-eq14) 'Original commit25 PASS/CLOSED required'
++Need ($Audit.schema-ceq'publication-original-root-data-audit-v1' -and $Audit.status-ceq'PASS' -and $Audit.physical_complete-eq$true -and $Audit.tests_executed-eq$false -and $Audit.scope-ceq'cache-acceptance-commit-20261128-v28' -and $Audit.commands_verified-eq48 -and $Audit.captures_verified-eq96 -and @($Audit.results).Count-eq48) 'Original commit28 PASS/CLOSED required'
+ foreach($row in $Audit.results){Need ($row.exit_code-eq0) 'Every original commit command succeeded'}
+-Need ($Cfg.semantic_acceptance.path-ceq'@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1\source12-commit25-root-acceptance-v1.json' -and $Cfg.semantic_acceptance.sha256-ceq'd22a050c577f552c74712e86ed1bd05d92bc53509719a137e77582748ae30c56') 'Exact current semantic acceptance'
++Need ($Cfg.semantic_acceptance.path-ceq'@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1\source13-commit28-root-acceptance-v1.json') 'Fixed current semantic acceptance'
+ $SemanticPath=Pin $Cfg.semantic_acceptance;$Semantic=ReadData $SemanticPath
+-Need ($Semantic.schema-ceq'source12-commit25-root-acceptance-v1' -and $Semantic.status-ceq'PASS' -and $Semantic.closure-ceq'CLOSED' -and $Semantic.source_root-ceq$Source -and $Semantic.commit-ceq$Cfg.commit -and $Semantic.tree-ceq$Cfg.tree -and $Semantic.sole_parent-ceq$Parent -and $Semantic.changed_files-eq4 -and $Semantic.tracked_files-eq4891 -and $Semantic.original_commands-eq14 -and $Semantic.original_captures-eq28 -and $Semantic.status_empty-eq$true -and $Semantic.index_derivation.four_changes_only-eq$true) 'Current exact four-file semantic receiving'
+-Need ($Semantic.original_audit.path-ceq$AuditPath -and $Semantic.original_audit.sha256-ceq$Cfg.closed_commit_audit.sha256 -and $Semantic.original_receipt.sha256-ceq$Audit.receipt_sha256) 'Semantic receiving bound to original commit25'
+-foreach($key in @('identity','index','status','tree_output')){
++Need ($Semantic.schema-ceq'source13-commit28-root-acceptance-v1' -and $Semantic.status-ceq'PASS' -and $Semantic.physical_complete-eq$true -and $Semantic.commit-ceq$Cfg.commit -and $Semantic.tree-ceq$Cfg.tree -and @($Semantic.parents).Count-eq1 -and $Semantic.parents[0]-ceq$Parent -and $Semantic.commands-eq48 -and $Semantic.captures-eq96 -and $Semantic.source_postimage_pins_match-eq$true -and $Semantic.postcommit_clean-eq$true -and $Semantic.full_acceptance-eq$false) 'Current exact commit28 semantic receiving'
++Need ($Semantic.audit.path-ceq$AuditPath -and $Semantic.audit.sha256-ceq$Cfg.closed_commit_audit.sha256 -and $Semantic.receipt.path-ceq($Run+'\receipt.json') -and $Semantic.receipt.sha256-ceq$Audit.receipt_sha256) 'Semantic receiving bound to original commit28'
++Need ($Cfg.previous_commit_acceptance.path-ceq'@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1\source13-commit27-root-acceptance-v1.json' -and $Cfg.previous_commit_acceptance.sha256-ceq'bba33f04fe9be1dadd8a9cac5b90e51f57cadcfacf40aec776f588874d287d1d') 'Fixed accepted preceding commit27 proof'
++$PreviousPath=Pin $Cfg.previous_commit_acceptance;$Previous=ReadData $PreviousPath
++Need ($Previous.schema-ceq'source13-commit27-root-acceptance-v1' -and $Previous.status-ceq'PASS' -and $Previous.physical_complete-eq$true -and $Previous.commit-ceq$ChainBaseCommit -and $Previous.tree-ceq'd14ccd52281804c77dbe1541e1a53a8fed9cf69d' -and @($Previous.parents).Count-eq1 -and $Previous.parents[0]-ceq$BaseCommit -and $Previous.commands-eq14 -and $Previous.captures-eq28 -and $Previous.source_postimage_pins_match-eq$true -and $Previous.postcommit_clean-eq$true) 'Accepted first four Source13 fixture changes above ac5'
++foreach($key in $CaptureLeaves.Keys){
++ Need ($Cfg[$key].path-ceq($Run+'\'+$CaptureLeaves[$key])) ('Fixed original capture: '+$key)
+  $path=Pin $Cfg[$key];Need ([IO.Path]::GetDirectoryName($path)-ceq$Run) 'Original capture directory'
+  $rows=@($Audit.results|Where-Object{$_.name-ceq[IO.Path]::GetFileName($path)})
+  Need ($rows.Count-eq1 -and $rows[0].exit_code-eq0 -and $rows[0].stdout_sha256-ceq$Cfg[$key].sha256) ('Original committed capture binding: '+$key)
+ }
+-$Identity=[IO.File]::ReadAllLines($Cfg.identity.path)
+-$CommitLines=@($Identity|Where-Object{$_-cmatch'^commit '});$TreeLines=@($Identity|Where-Object{$_-cmatch'^tree '});$Parents=@($Identity|Where-Object{$_-cmatch'^parent '})
+-Need ($CommitLines.Count-eq1 -and $CommitLines[0]-ceq('commit '+$Cfg.commit) -and $TreeLines.Count-eq1 -and $TreeLines[0]-ceq('tree '+$Cfg.tree) -and $Parents.Count-eq1 -and $Parents[0]-ceq('parent '+$Parent)) 'Exact committed identity and sole public parent'
++$ChainParent=$ChainBaseCommit;$ChainProof=@()
++$HeaderKeys=@('chain_identity_1','chain_identity_2','chain_identity_3','identity')
++for($i=0;$i-lt$HeaderKeys.Count;$i++){
++ $Identity=[IO.File]::ReadAllLines($Cfg[$HeaderKeys[$i]].path)
++ $CommitLines=@($Identity|Where-Object{$_-cmatch'^commit '});$TreeLines=@($Identity|Where-Object{$_-cmatch'^tree '});$Parents=@($Identity|Where-Object{$_-cmatch'^parent '})
++ Need ($CommitLines.Count-eq1 -and $CommitLines[0]-cmatch'^commit [0-9a-f]{40}$' -and $TreeLines.Count-eq1 -and $TreeLines[0]-ceq('tree '+$ChainTrees[$i]) -and $Parents.Count-eq1 -and $Parents[0]-ceq('parent '+$ChainParent)) ('Exact original commit28 chain header: '+$HeaderKeys[$i])
++ $Commit=$CommitLines[0].Substring(7);Need ($Commit-cne$ChainParent) 'Distinct committed chain step'
++ $ChainProof+=[ordered]@{commit=$Commit;tree=$ChainTrees[$i];parent=$ChainParent;capture_sha256=$Cfg[$HeaderKeys[$i]].sha256};$ChainParent=$Commit
++}
++Need ($ChainProof[3].commit-ceq$Cfg.commit -and $ChainProof[3].parent-ceq$Parent) 'Exact final committed identity and sole parent'
+ Need (([IO.File]::ReadAllText($Cfg.tree_output.path)).TrimEnd([char]13,[char]10)-ceq$Cfg.tree) 'Independent original tree capture'
+ Need (([IO.FileInfo]$Cfg.status.path).Length-eq0) 'Clean committed Source'
+ $BaseSHAPath=Pin $Cfg.baseline_source_map;$BaseGitPath=Pin $Cfg.baseline_git_map
+-Need ($BaseSHAPath-ceq($Top+'\source-independent-final-binding-v3\source-final-input-sha256.json') -and $Cfg.baseline_source_map.sha256-ceq'ec5d7f624106c713cda49671d67e7834c26218b0633605a95eaabf495fa368fc') 'Fixed historical SHA map, no historical Source read'
+-Need ($BaseGitPath-ceq($Top+'\source-independent-final-binding-v3\source-final-git-map.json') -and $Cfg.baseline_git_map.sha256-ceq'6d26d137fd2de90961cf22dc7e26867002ffcceb6603f5bb4c3df31c7d18bfb8') 'Fixed historical Git map'
++Need ($BaseSHAPath-ceq($Top+'\source-independent-final-binding-v4\source-final-input-sha256.json') -and $Cfg.baseline_source_map.sha256-ceq'17c4e447f487e56c3d42e22f1fa2418391aaf4fa8a1373f9718ceac65d07b976') 'Fixed accepted ac5 SHA map, no historical Source read'
++Need ($BaseGitPath-ceq($Top+'\source-independent-final-binding-v4\source-final-git-map.json') -and $Cfg.baseline_git_map.sha256-ceq'f811dd730295564bb15173ff74b63ed53f741d554753d81f4be51540726cf1be') 'Fixed accepted ac5 Git map'
+ $BaseSHA=ReadData $BaseSHAPath;$BaseGit=ReadData $BaseGitPath
+ Need ($BaseSHA.schema-ceq'source-input-sha256-v1' -and $BaseGit.schema-ceq'source-git-blob-sha256-map-v1') 'Existing exact map schemas'
+ foreach($Map in @($BaseSHA,$BaseGit)){Need ($Map.commit-ceq$BaseCommit -and $Map.tree-ceq$BaseTree -and $Map.tracked_files-eq4891 -and $Map.files.Count-eq4891) 'Exact historical baseline tuple/count'}
+-Need ($Cfg.afterimages-is[Collections.IDictionary] -and $Cfg.afterimages.Count-eq4) 'Exactly four reviewed afterimage bindings'
++Need ($Cfg.afterimages-is[Collections.IDictionary] -and $Cfg.afterimages.Count-eq15) 'Exactly fifteen reviewed afterimage bindings'
+ foreach($Path in $Changes.Keys){
+- Need ($BaseGit.files.Contains($Path) -and $Cfg.afterimages.Contains($Path)) 'Reviewed changed path in baseline and request'
++ Need ($Cfg.afterimages.Contains($Path) -and (($Path-ceq$Added -and -not$BaseGit.files.Contains($Path)) -or ($Path-cne$Added -and $BaseGit.files.Contains($Path)))) 'Reviewed changed path or the one new tracked path'
+  $Want=$Changes[$Path];$Pair=$Cfg.afterimages[$Path]
+  Need ($Pair.path-ceq$Want.path -and $Pair.sha256-ceq$Want.sha256) 'Exact reviewed afterimage locator and SHA'
+  $AfterimagePath=Pin $Pair;Ordinary $AfterimagePath;$AfterimageRaw=[IO.File]::ReadAllBytes($AfterimagePath)
+- Need ($AfterimageRaw.Length-eq$Want.bytes -and (Blob $AfterimageRaw)-ceq$Want.blob_sha1 -and $BaseGit.files[$Path].sha256-cne$Want.sha256) 'Exact changed afterimage bytes and Git blob'
++ Need ($AfterimageRaw.Length-eq$Want.bytes -and (Blob $AfterimageRaw)-ceq$Want.blob_sha1 -and ($Path-ceq$Added -or $BaseGit.files[$Path].sha256-cne$Want.sha256)) 'Exact changed afterimage bytes and Git blob'
+ }
+ $Expected=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+ $BaseTotal=[long]0
+ foreach($Path in $BaseGit.files.Keys){Need ($Expected.Add($Path) -and $BaseSHA.files.Contains($Path) -and $BaseSHA.files[$Path]-ceq$BaseGit.files[$Path].sha256) 'Baseline maps agree exactly';$BaseTotal+=[long]$BaseGit.files[$Path].bytes}
+-Need ($BaseTotal-eq225267759) 'Exact historical total bytes'
++Need ($BaseTotal-eq225267918) 'Exact accepted ac5 total bytes'
++Need ($Expected.Add($Added) -and $Expected.Count-eq4892) 'Exactly one reviewed tracked addition'
+ $Index=[IO.File]::ReadAllLines($Cfg.index.path)
+-Need ($Index.Count-eq4891) 'Complete stage-zero index count'
++Need ($Index.Count-eq4892) 'Complete stage-zero index count'
+ $Seen=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+ $SHAEntries=[ordered]@{};$GitEntries=[ordered]@{};$Total=[long]0
+ foreach($Line in $Index){
+  Need ($Line-cmatch'^([0-9]{6}) ([0-9a-f]{40}) 0\t(.+)$') 'Stage-zero complete index row'
+  $Mode=$Matches[1];$Git=$Matches[2];$Path=$Matches[3]
+- Need ($Expected.Contains($Path) -and $Seen.Add($Path) -and $Mode-in@('100644','100755') -and $Mode-ceq$BaseGit.files[$Path].mode) ('Unexpected index path/mode: '+$Path)
++ $WantMode=if($Path-ceq$Added){'100644'}else{$BaseGit.files[$Path].mode}
++ Need ($Expected.Contains($Path) -and $Seen.Add($Path) -and $Mode-in@('100644','100755') -and $Mode-ceq$WantMode) ('Unexpected index path/mode: '+$Path)
+  Need (-not[IO.Path]::IsPathRooted($Path) -and $Path-notmatch'(^|/)\.\.?(/|$)|\\|:') 'Ordinary relative Source path'
+  Need (-not(($Path.StartsWith('docs/',[StringComparison]::Ordinal)-or$Path.StartsWith('.plans/',[StringComparison]::Ordinal))-and$Path.EndsWith('.go',[StringComparison]::Ordinal))) 'No documentation Go package artifacts'
+- $WantGit=$BaseGit.files[$Path].blob_sha1;$WantSHA=$BaseGit.files[$Path].sha256;$WantBytes=[long]$BaseGit.files[$Path].bytes
+- if($Changes.Contains($Path)){$WantGit=$Changes[$Path].blob_sha1;$WantSHA=$Changes[$Path].sha256;$WantBytes=[long]$Changes[$Path].bytes}
+- Need ($Git-ceq$WantGit) ('Committed blob differs from a816 plus four test changes: '+$Path)
++ $Want=if($Changes.Contains($Path)){$Changes[$Path]}else{$BaseGit.files[$Path]}
++ $WantGit=$Want.blob_sha1;$WantSHA=$Want.sha256;$WantBytes=[long]$Want.bytes
++ Need ($Git-ceq$WantGit) ('Committed blob differs from ac5 plus fifteen reviewed changes: '+$Path)
+  $Actual=Join-Path $Source $Path;Ordinary $Actual;$Raw=[IO.File]::ReadAllBytes($Actual);$Hash=BSHA $Raw
+  Need ($Hash-ceq$WantSHA -and $Raw.Length-eq$WantBytes -and (Blob $Raw)-ceq$Git) ('Actual committed Source mismatch: '+$Path)
+  $SHAEntries[$Path]=$Hash;$GitEntries[$Path]=[ordered]@{mode=$Mode;blob_sha1=$Git;sha256=$Hash;bytes=$Raw.Length};$Total+=$Raw.Length
+ }
+-Need ($Seen.Count-eq4891 -and $Total-eq225267918) 'Exact final whole Source count/bytes'
+-foreach($key in @('closed_commit_audit','semantic_acceptance','identity','index','status','tree_output','baseline_source_map','baseline_git_map')){[void](Pin $Cfg[$key])}
++Need ($Seen.Count-eq4892 -and $Total-eq225286436) 'Exact final whole Source count/bytes'
++foreach($key in @('closed_commit_audit','semantic_acceptance','previous_commit_acceptance','identity','chain_identity_1','chain_identity_2','chain_identity_3','index','status','tree_output','baseline_source_map','baseline_git_map')){[void](Pin $Cfg[$key])}
+ foreach($Path in $Changes.Keys){[void](Pin $Cfg.afterimages[$Path])}
+ Need ((SHA $ConfigPath)-ceq$ConfigSHA256) 'Stable exact request'
+ [void][IO.Directory]::CreateDirectory($Out)
+@@ -97,11 +133,11 @@
+ [IO.File]::Copy($Cfg.index.path,($Out+'\source-final-index.txt'),$false)
+ Need ((SHA ($Out+'\source-final-index.txt'))-ceq$Cfg.index.sha256) 'Copied exact committed index'
+ $Receipt=[ordered]@{
+- schema='root-committed-source-freeze-v1';status='PASS';scope='DATA exact committed Source12; sole a816 parent plus four reviewed test-fixture changes'
++ schema='root-committed-source-freeze-v1';status='PASS';scope='DATA exact committed Source13; accepted ac5 baseline plus four commit27 and eleven commit28 changes'
+  source=$Cfg.commit;tree=$Cfg.tree;source_root=$Source;tracked_files=$SHAEntries.Count;total_bytes=$Total
+  baseline_commit=$BaseCommit;baseline_tree=$BaseTree;baseline_source_map_sha256=$Cfg.baseline_source_map.sha256;baseline_git_map_sha256=$Cfg.baseline_git_map.sha256
+- changed_files=@($Changes.Keys|ForEach-Object{[ordered]@{path=$_;sha256=$Changes[$_].sha256;blob_sha1=$Changes[$_].blob_sha1;bytes=$Changes[$_].bytes}});unchanged_files=4887
+- semantic_acceptance_sha256=(SHA $SemanticPath);native_commit_audit_sha256=(SHA $AuditPath);identity_sha256=$Cfg.identity.sha256;expected_parents=@($Parent);config_sha256=$ConfigSHA256
++ changed_files=@($Changes.Keys|ForEach-Object{[ordered]@{path=$_;sha256=$Changes[$_].sha256;blob_sha1=$Changes[$_].blob_sha1;bytes=$Changes[$_].bytes}});added_files=@($Added);unchanged_files=4877
++ semantic_acceptance_sha256=(SHA $SemanticPath);native_commit_audit_sha256=(SHA $AuditPath);previous_commit_acceptance_sha256=(SHA $PreviousPath);identity_sha256=$Cfg.identity.sha256;expected_parents=@($Parent);commit_chain=$ChainProof;config_sha256=$ConfigSHA256
+  source_map_sha256=(SHA ($Out+'\source-final-input-sha256.json'));git_map_sha256=(SHA ($Out+'\source-final-git-map.json'));index_sha256=(SHA ($Out+'\source-final-index.txt'))
+  full_commands='NOT_RUN_ON_THIS_COMMIT';full_commands_qualified=$false;remaining_documentation_go_suffix_fix=0
+ }
+diff --git a/independent-source-freeze.template.json b/independent-source-freeze.template.json
+index e3293955165d730d351eb548a038a56d2786a57c..91a947a665b0ee013cc96489d6d69a0af1dcb7fd 100644
+--- a/independent-source-freeze.template.json
++++ b/independent-source-freeze.template.json
+@@ -1,58 +1,118 @@
+ {
+-  "schema": "source12-final-source-freeze-v1",
+-  "source_root": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12",
+-  "output": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v4",
+-  "commit": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+-  "tree": "150e7f079b0133d9436f8bc03f4256b3be1ef195",
+-  "parent": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
++  "schema": "source13-final-source-freeze-v1",
++  "source_root": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13",
++  "output": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v5",
++  "commit": null,
++  "tree": null,
++  "parent": null,
+   "closed_commit_audit": {
+-    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v25\\independent-root-data-audit.json",
+-    "sha256": "6c8b4e4f194c4302428a169f8555ea625931516dfe7e2dd1b1ccdaea15cc8239"
++    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\independent-root-data-audit.json",
++    "sha256": null
+   },
+   "semantic_acceptance": {
+-    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-commit25-root-acceptance-v1.json",
+-    "sha256": "d22a050c577f552c74712e86ed1bd05d92bc53509719a137e77582748ae30c56"
++    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-commit28-root-acceptance-v1.json",
++    "sha256": null
+   },
++  "previous_commit_acceptance": {
++    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-commit27-root-acceptance-v1.json",
++    "sha256": "bba33f04fe9be1dadd8a9cac5b90e51f57cadcfacf40aec776f588874d287d1d"
++  },
+   "identity": {
+-    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v25\\source12-actual-commit-header.stdout.txt",
+-    "sha256": "906ee3e8370f5a30779116d47b78ee07fda8db1416926b482d54d0d4fc255ae0"
++    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-4-secrets-recovery-actual-header.stdout.txt",
++    "sha256": null
+   },
++  "chain_identity_1": {
++    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-1-contract-fixtures-actual-header.stdout.txt",
++    "sha256": null
++  },
++  "chain_identity_2": {
++    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-2-test-cleanup-actual-header.stdout.txt",
++    "sha256": null
++  },
++  "chain_identity_3": {
++    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-3-targeted-repair-actual-header.stdout.txt",
++    "sha256": null
++  },
+   "index": {
+-    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v25\\source12-postcommit-full-index.stdout.txt",
+-    "sha256": "ed55e0861c11bb241148ac1e2c396c5a0d0a51668b0265f79367302924b45d43"
++    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-final-full-index.stdout.txt",
++    "sha256": null
+   },
+   "status": {
+-    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v25\\source12-postcommit-status.stdout.txt",
+-    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
++    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-4-secrets-recovery-post-status.stdout.txt",
++    "sha256": null
+   },
+   "tree_output": {
+-    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v25\\source12-postcommit-tree.stdout.txt",
+-    "sha256": "86734bf85c3874977824efeddff44759b9bbbdea2dce37e1bb444f348d02b636"
++    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-final-tree.stdout.txt",
++    "sha256": null
+   },
+   "baseline_source_map": {
+-    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v3\\source-final-input-sha256.json",
+-    "sha256": "ec5d7f624106c713cda49671d67e7834c26218b0633605a95eaabf495fa368fc"
++    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v4\\source-final-input-sha256.json",
++    "sha256": "17c4e447f487e56c3d42e22f1fa2418391aaf4fa8a1373f9718ceac65d07b976"
+   },
+   "baseline_git_map": {
+-    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v3\\source-final-git-map.json",
+-    "sha256": "6d26d137fd2de90961cf22dc7e26867002ffcceb6603f5bb4c3df31c7d18bfb8"
++    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v4\\source-final-git-map.json",
++    "sha256": "f811dd730295564bb15173ff74b63ed53f741d554753d81f4be51540726cf1be"
+   },
+   "afterimages": {
+-    "internal/api/no_client_config_contract_test.go": {
+-      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-fixture-followup-candidate-v1\\internal\\api\\no_client_config_contract_test.go",
+-      "sha256": "4fb8c57ad41319343ae5370130960e23b9e4ddf2bcb4ccc129d8e4daab416167"
++    "internal/api/daemon_intent_test.go": {
++      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r12-test-cleanup-candidate-v1\\internal\\api\\daemon_intent_test.go",
++      "sha256": "ceba159caaaa4a8ac44be854442b11e4a8ca29ffde61afde0c4dab98f46681e7"
+     },
+-    "internal/api/phase_f_lifecycle_test.go": {
+-      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-fixture-followup-candidate-v1\\internal\\api\\phase_f_lifecycle_test.go",
+-      "sha256": "080f0884d37221daa3a8eb946d95ae3b03546590fea5087b0f1243f66dc826cc"
++    "internal/api/manifest_test_remote_test.go": {
++      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r12-test-gofmt-candidate-v1\\postimages\\internal\\api\\manifest_test_remote_test.go",
++      "sha256": "afbaeefe732c5bd8a24ffd2d17bc3e169b379049b3de11f590588b1074959664"
+     },
+-    "internal/api/managed_registration_install_test.go": {
+-      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-synthetic-receiving-followup-candidate-v1\\internal\\api\\managed_registration_install_test.go",
+-      "sha256": "a9bcb2c651975883464a0331860f21036915771e5a3454692dab8a2d16beea91"
++    "internal/api/readiness_test.go": {
++      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r12-fixture-followup-candidate-v1\\internal\\api\\readiness_test.go",
++      "sha256": "decd406449102335e54867cc09dbb14c379520ebe0632dbb6f5bdfaa73c02920"
+     },
+-    "internal/api/managed_registration_synthetic_receiving_test.go": {
+-      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-synthetic-receiving-followup-candidate-v1\\internal\\api\\managed_registration_synthetic_receiving_test.go",
+-      "sha256": "3bd42cdf3721d01180cbfcf4c00853c1159ddcd5b15ecba0d6c2e9c5a50ba653"
++    "internal/api/register_test.go": {
++      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r12-fixture-followup-candidate-v1\\internal\\api\\register_test.go",
++      "sha256": "0787f89dac136369e9406b27aab3bda65848f5e0907bb8fdc7ab1325e1f2c485"
++    },
++    "internal/api/scheduler_swap_test.go": {
++      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r12-fixture-followup-candidate-v1\\internal\\api\\scheduler_swap_test.go",
++      "sha256": "1cd003c6a3a9e109d2f6ff525f2ca89239012c649878561ea23a9e18ba526f65"
++    },
++    "internal/api/secrets_init_recovery.go": {
++      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\secrets-recovery-lock-ownership-candidate-v1\\postimages\\internal\\api\\secrets_init_recovery.go",
++      "sha256": "29990a13b5d5394711cfc92b8eae993eea92a551c762198684f6b6d8a5556691"
++    },
++    "internal/api/secrets_init_recovery_test.go": {
++      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\secrets-recovery-lock-ownership-candidate-v1\\postimages\\internal\\api\\secrets_init_recovery_test.go",
++      "sha256": "3df1c8d5abf2d36ea74e0fe0ac93df7e2c51ef9545c8fd58efe5fa51d8972d1c"
++    },
++    "internal/api/serena_client_reconcile_test.go": {
++      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r12-fixture-followup-candidate-v1\\internal\\api\\serena_client_reconcile_test.go",
++      "sha256": "a408388a16700f847414b36764f87a71d2956eff3e149f56b1f1abd2c670677a"
++    },
++    "internal/api/serena_intent_repair.go": {
++      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\targeted-repair-unit-operations-candidate-v1\\postimages\\internal\\api\\serena_intent_repair.go",
++      "sha256": "a23e0c103aab1a7998ec55baac4d4ae498ff6cec70a45e2e55db50104d727406"
++    },
++    "internal/api/serena_intent_repair_native_root_windows_test.go": {
++      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\targeted-repair-unit-operations-candidate-v1\\postimages\\internal\\api\\serena_intent_repair_native_root_windows_test.go",
++      "sha256": "b095fc63b9dc1f72ad9cc70f68f970180d6df928ca3865798ef666f4293697c0"
++    },
++    "internal/api/serena_intent_repair_test.go": {
++      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\targeted-repair-manifest-directory-fixture-candidate-v1\\postimages\\internal\\api\\serena_intent_repair_test.go",
++      "sha256": "b635fcddf24858b5327332832ef51975c7a7f5ffd9c5c2847020b44db3fd6cc8"
++    },
++    "internal/api/state_dacl_repair_windows_test.go": {
++      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\r12-contract-fixture-followup-candidate-v1\\internal\\api\\state_dacl_repair_windows_test.go",
++      "sha256": "c3dd3d6d9a122fa89084b7b670b6f1c7cb98a961a1ac4e00a3775cab0d473a8c"
++    },
++    "internal/api/supervisor_intent_build_test.go": {
++      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\r12-contract-fixture-followup-candidate-v1\\internal\\api\\supervisor_intent_build_test.go",
++      "sha256": "1937f39fc9a65c581afe427e084fc5f83828bcc7a42da71e9bc695bdc6db0377"
++    },
++    "internal/api/supervisor_intent_lock_ownership_test.go": {
++      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\supervisor-observed-raw-owner-followup-candidate-v1\\internal\\api\\supervisor_intent_lock_ownership_test.go",
++      "sha256": "a249a64b9031cc1b6ef1dd744ddd24fdaa4db2a7c02be0aec7fab5d97d9d403d"
++    },
++    "internal/gui/supervisor_restart_spawn_windows_test.go": {
++      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\r12-contract-fixture-followup-candidate-v1\\internal\\gui\\supervisor_restart_spawn_windows_test.go",
++      "sha256": "950a9c3814b3cb58377e69e7a793b34e2092601780bde774534c19abba0db083"
+     }
+   }
+ }

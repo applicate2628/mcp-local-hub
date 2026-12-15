@@ -1,0 +1,122 @@
+diff --git a/binder/bind_final_runtime_data.py b/binder/bind_final_runtime_data.py
+index 39f0f20e0702316c4eafdc3d9dc13200b3c5b92d..6a962cf108eaeb021958e201de199c3c0fe6b5ce 100644
+--- a/binder/bind_final_runtime_data.py
++++ b/binder/bind_final_runtime_data.py
+@@ -6,14 +6,14 @@
+ 
+ TASK=Path(r"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1")
+ TOP=TASK/"inputs-successor33-v1"
+-CANDIDATE=TOP/"runtime-source12-candidate-v1"
+-CANDIDATE_SHA="eb4631a41d5854a161f6162ba6789b18d15d5d191677d3d5f2c53a984809a3f0"
+-PBOUND=TOP/"producer-final-bound-v8"
+-PRODUCER=TASK/"final-product-helper-inputs-v8"
+-BOUND=TOP/"runtime-final-bound-v5"
+-RUNTIME=TOP/"runtime-final-prepared-v5"
+-SOURCE=Path(r"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\src12")
+-RUNS,SHORT=Path(r"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\r12"),Path(r"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\p1")
++CANDIDATE=TOP/"runtime-source13-candidate-v1"
++CANDIDATE_SHA="5034da61dc68afa3bcc1c57a75c5c62e26d97f3dd7e08dcd617ecb9d1cc74621"
++PBOUND=TOP/"producer-final-bound-v9"
++PRODUCER=TASK/"final-product-helper-inputs-v9"
++BOUND=TOP/"runtime-final-bound-v6"
++RUNTIME=TOP/"runtime-final-prepared-v6"
++SOURCE=Path(r"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\src13")
++RUNS,SHORT=Path(r"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\r13"),Path(r"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\p2")
+ FINAL=None  # Set only from the SHA-pinned actual request in main().
+ READ_PINS={}
+ 
+@@ -49,7 +49,7 @@
+     need("@@" not in text,"unresolved template marker")
+     return text
+ def fresh():
+-    for path in (RUNS,SHORT,TOP/"full-final-v5-outer-original.json",TASK/"full-final-v5-parent.json",RUNTIME):
++    for path in (RUNS,SHORT,TOP/"full-final-v6-outer-original.json",TASK/"full-final-v6-parent.json",RUNTIME):
+         need(not os.path.lexists(path),"final runtime already has state: "+str(path))
+     ordinary(BOUND.parent,True)
+ def candidate():
+@@ -64,7 +64,7 @@
+          and request.get("status")=="ROOT_PRODUCER_RECEIVED"
+          and tuple(request.get(k) for k in ("source_commit","source_tree","source_file_count"))==FINAL
+          and isinstance(plan_sha,str) and re.fullmatch("[0-9a-f]{64}",plan_sha),"exact received final request required")
+-    root_path=PBOUND/"final-product-helper-inputs-v8-root-receiving.json"
++    root_path=PBOUND/"final-product-helper-inputs-v9-root-receiving.json"
+     need(request["producer_receiving"]["path"]==str(root_path),"fixed root receiving path required")
+     root=data(root_path,request["producer_receiving"]["sha256"])
+     need(root.get("schema")=="successor-product-helper-root-receiving-v1"
+@@ -80,14 +80,14 @@
+          and all(root.get(k) is False for k in ("full_acceptance_executed","full_acceptance_pass","original_status_changed")),
+          "final producer is not original PASS12/CLOSED; no payload access")
+     controls={str(root_path):request["producer_receiving"]["sha256"],
+-              str(PBOUND/"final-product-helper-inputs-v8-plan.json"):plan_sha,
++              str(PBOUND/"final-product-helper-inputs-v9-plan.json"):plan_sha,
+               str(PRODUCER/"parent.json"):root["parent_sha256"],
+               str(PRODUCER/"commands"/"execution.json"):root["execution_sha256"],
+-              str(PBOUND/"final-product-helper-inputs-v8-outer-original.json"):root["outer_sha256"]}
+-    plan=data(PBOUND/"final-product-helper-inputs-v8-plan.json",plan_sha)
++              str(PBOUND/"final-product-helper-inputs-v9-outer-original.json"):root["outer_sha256"]}
++    plan=data(PBOUND/"final-product-helper-inputs-v9-plan.json",plan_sha)
+     parent=data(PRODUCER/"parent.json",root["parent_sha256"])
+     execution=data(PRODUCER/"commands"/"execution.json",root["execution_sha256"])
+-    outer=data(PBOUND/"final-product-helper-inputs-v8-outer-original.json",root["outer_sha256"])
++    outer=data(PBOUND/"final-product-helper-inputs-v9-outer-original.json",root["outer_sha256"])
+     need(plan.get("schema")=="fresh-owned-commands-v1" and plan.get("reviewed") is True
+          and plan.get("output")==str(PRODUCER) and len(plan.get("commands",[]))==12
+          and root.get("input_files_verified")==root.get("planned_input_files")==len(plan["input_files"]),
+@@ -237,7 +237,7 @@
+            "adapter_successor.py","driver_successor.py","launch_successor.py"}
+     need(set(runtime.get("files",{}))==names,"actual runtime file inventory differs")
+     for name,digest in runtime["files"].items():raw(RUNTIME/name,digest)
+-    for path in (RUNS,SHORT,TOP/"full-final-v5-outer-original.json",TASK/"full-final-v5-parent.json"):
++    for path in (RUNS,SHORT,TOP/"full-final-v6-outer-original.json",TASK/"full-final-v6-parent.json"):
+         need(not os.path.lexists(path),"full run already has state: "+str(path))
+     values={"SOURCE_COMMIT":FINAL[0],"SOURCE_TREE":FINAL[1],"SOURCE_FILE_COUNT":FINAL[2],
+             "RUNTIME_MANIFEST_SHA256":args.runtime_manifest_sha256,"RUNTIME_CONFIG_SHA256":cfg_pair["sha256"]}
+@@ -257,7 +257,7 @@
+ 
+ def main():
+     global FINAL
+-    need(os.name=="nt" and Path(__file__).absolute()==TOP/"runtime-source12-candidate-v1/binder"/"bind_final_runtime_data.py",
++    need(os.name=="nt" and Path(__file__).absolute()==TOP/"runtime-source13-candidate-v1/binder"/"bind_final_runtime_data.py",
+          "fixed Windows DATA binder required")
+     parser=argparse.ArgumentParser(description=__doc__)
+     parser.add_argument("phase",choices=("inputs","delivery"))
+diff --git a/binder/runtime-binding-request.template.json b/binder/runtime-binding-request.template.json
+index 46d9fd5c7a0e916e4291a74e6a61edc42aef82be..61d3994209baa1c65f2d0037aa3ee18f629e539b 100644
+--- a/binder/runtime-binding-request.template.json
++++ b/binder/runtime-binding-request.template.json
+@@ -1,24 +1,24 @@
+ {
+   "schema": "final-runtime-data-binding-request-v1",
+-  "status": "SOURCE_AND_PRODUCER_PENDING",
+-  "source_commit": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+-  "source_tree": "150e7f079b0133d9436f8bc03f4256b3be1ef195",
+-  "source_file_count": 4891,
++  "status": "SOURCE_RECEIVED_PRODUCER_PENDING",
++  "source_commit": "55c156c2f7b74ef38baccf33750b9dce0bcbf2d8",
++  "source_tree": "d0f0136ac7338b94ffd5722fc4571d4d733b9f6a",
++  "source_file_count": 4892,
+   "source_context": {
+-    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v4\\root-source-final-freeze.json",
+-    "sha256": null
++    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v5\\root-source-final-freeze.json",
++    "sha256": "c52c587926cb71a363d2c8b3231a59bdc85d756536d88102b558eb76e4b68831"
+   },
+   "source_map": {
+-    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v4\\source-final-input-sha256.json",
+-    "sha256": null
++    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v5\\source-final-input-sha256.json",
++    "sha256": "025fee9517e0442e699d9b281a5de2a792a611a5f0cd4b8fbbad57dcd56e8220"
+   },
+   "source_git_map": {
+-    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v4\\source-final-git-map.json",
+-    "sha256": null
++    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v5\\source-final-git-map.json",
++    "sha256": "6b0955a21c9d88fb66ea2f55b526e3fd1e44b02796ca049bae1706d1a751b41a"
+   },
+   "producer_plan_sha256": null,
+   "producer_receiving": {
+-    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v8\\final-product-helper-inputs-v8-root-receiving.json",
++    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v9\\final-product-helper-inputs-v9-root-receiving.json",
+     "sha256": null
+   }
+ }

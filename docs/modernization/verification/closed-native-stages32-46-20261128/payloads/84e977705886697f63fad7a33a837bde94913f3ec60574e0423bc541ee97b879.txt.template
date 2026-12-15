@@ -1,0 +1,51 @@
+$ErrorActionPreference='Stop'
+$TaskBase='@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_LITERAL@@\functional-route-20261126'
+$TaskRun=$TaskBase+'\runs\cache-acceptance-stage-20261128-v33'
+function SHA([string]$p){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}
+$TaskC=$TaskBase+'\cache-acceptance-stage-20261128-v33.json'
+$TaskO=$TaskBase+'\cache-acceptance-stage-20261128-v33-outer-original.json'
+$TaskP=$TaskRun+'\root-receiving.json'
+$TaskR=$TaskRun+'\receipt.json'
+$TaskOuter=[IO.File]::ReadAllText($TaskO)|ConvertFrom-Json
+$TaskParent=[IO.File]::ReadAllText($TaskP)|ConvertFrom-Json
+$TaskMain=[IO.File]::ReadAllText($TaskR)|ConvertFrom-Json
+if((SHA $TaskC) -cne 'f7ab59800a82973b821701b69bdab638cf12f3792e00d827e80a3433ac3f551a' -or (SHA $TaskR) -cne $TaskParent.receipt_sha256){throw 'Control pins mismatch'}
+if($TaskOuter.config_sha256 -cne (SHA $TaskC) -or $TaskOuter.exit_code -ne 1 -or -not $TaskOuter.same_process_start_object -or -not $TaskOuter.wait_returned -or -not $TaskOuter.original_process_object_disposed -or $TaskOuter.new_job_or_tree_wait -or $TaskOuter.wait_errors.Count -ne 0){throw 'Outer closure missing'}
+if($TaskParent.controller_exit_code -ne 1 -or -not $TaskParent.original_controller_reaped -or -not $TaskParent.controller_capture_handles_closed -or $TaskMain.status -cne 'FAIL' -or -not $TaskMain.command_quiescence.complete -or @($TaskMain.commands).Count -ne 7){throw 'Original closure mismatch'}
+$TaskObserved=@()
+foreach($TaskCommand in $TaskMain.commands){
+ if($TaskCommand.timed_out -or $TaskCommand.native.job_terminated -or -not $TaskCommand.captures_measured -or $TaskCommand.quiescence_state -cne 'complete' -or -not $TaskCommand.native.direct_reaped -or -not $TaskCommand.native.active_zero -or -not $TaskCommand.native.handles_closed -or $TaskCommand.native.issues.Count -ne 0 -or -not $TaskCommand.original_readers_joined){throw 'Original command incomplete'}
+ foreach($TaskSide in @('stdout','stderr')){
+  $TaskIO=$TaskCommand.io.$TaskSide
+  if($TaskIO.limit_exceeded -or -not $TaskIO.worker_complete -or -not $TaskIO.eof -or -not $TaskIO.pipe_close_returned -or -not $TaskIO.capture_close_returned -or $TaskIO.error){throw 'Original IO incomplete'}
+  $TaskFile=$TaskCommand.$TaskSide
+  if((Get-Item -LiteralPath $TaskFile).Length -ne $TaskIO.bytes_stored -or (SHA $TaskFile) -cne $TaskCommand.($TaskSide+'_sha256')){throw 'Capture mismatch'}
+ }
+ $TaskObserved+=[ordered]@{argv=$TaskCommand.argv;exit_code=$TaskCommand.exit_code;stdout=[IO.File]::ReadAllText($TaskCommand.stdout);stderr=[IO.File]::ReadAllText($TaskCommand.stderr)}
+}
+$Cfg=[IO.File]::ReadAllText($TaskC)|ConvertFrom-Json
+$Focused=$TaskMain.commands[-1]
+if($Focused.argv[1]-cne'test' -or $Focused.exit_code-ne1 -or $Focused.argv -contains '-tags=test_state_path_env'){throw 'Exact failed default diagnostic'}
+$Log=[IO.File]::ReadAllText($Focused.stdout)
+$Terminals=@()
+foreach($Match in [regex]::Matches($Log,'(?m)^--- (PASS|FAIL|SKIP): (\S+) \(([0-9.]+)s\)\r?$')){$Terminals+=[pscustomobject]@{status=$Match.Groups[1].Value;test=$Match.Groups[2].Value;seconds=[double]::Parse($Match.Groups[3].Value,[Globalization.CultureInfo]::InvariantCulture)}}
+$Expected=@($Cfg.root_review.selected_root_names)
+if($Terminals.Count-ne25 -or @($Terminals.test|Select-Object -Unique).Count-ne25){throw 'Exact focused top-level inventory'}
+foreach($Name in $Expected){if($Terminals.test -cnotcontains $Name){throw 'Focused root missing'}}
+$Top='@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_LITERAL@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1'
+$Map=[IO.File]::ReadAllText($Top+'\source267f-binding\source267f-input-sha256.json')|ConvertFrom-Json
+$Applied=[IO.File]::ReadAllText($Top+'\api-fixture-apply-v1\applied-inputs.json')|ConvertFrom-Json
+$Delta=@{}
+foreach($File in $Applied.files){$Delta[$File.path]=$File}
+$Changes=@();$Count=0
+foreach($File in $Map.files.PSObject.Properties){
+ $Actual=SHA (Join-Path $Cfg.source $File.Name);$Count++
+ if($Delta.ContainsKey($File.Name)){$Changes+=[pscustomobject]@{path=$File.Name;before_sha256=$File.Value;candidate_after_sha256=$Delta[$File.Name].after_sha256;actual_sha256=$Actual;matches_reviewed_afterimage=($Actual-ceq$Delta[$File.Name].after_sha256)}}
+ elseif($Actual-cne$File.Value){throw 'Unrelated Source change'}
+}
+if($Count-ne3369 -or $Changes.Count-ne7){throw 'Complete Source scope'}
+$TaskResult=[ordered]@{schema='focused-api-fixtures-original-root-data-v1';data_verification='PASS';status='FAIL/CLOSED';physical_complete=$true;original_error=$TaskMain.error;original_failure_reclassified=$false;source_code_edits_started=$true;git_publication_attempt_started=$false;go_tests_executed=$true;default_roots_started=25;default_terminal_roots=25;default_results=$Terminals;tagged='NOT_RUN';full_commands_qualified=$false;config_sha256=(SHA $TaskC);receipt_sha256=(SHA $TaskR);parent_sha256=(SHA $TaskP);outer_sha256=(SHA $TaskO);commands_verified=7;captures_verified=14;commands=$TaskObserved;source_files_verified=3369;source_changes=$Changes;new_native_commands_started_by_data_receiving=$false}
+$TaskOut=$Top+'\api-fixtures-stage33-root-data-v1.json'
+if(Test-Path -LiteralPath $TaskOut){throw 'Fresh DATA output required'}
+[IO.File]::WriteAllText($TaskOut,($TaskResult|ConvertTo-Json -Depth 12)+[char]10,[Text.UTF8Encoding]::new($false))
+[ordered]@{data_verification='PASS';status='FAIL/CLOSED';physical_complete=$true;commands=7;captures=14;PASS=@($Terminals|Where-Object{$_.status-ceq'PASS'}).Count;FAIL=@($Terminals|Where-Object{$_.status-ceq'FAIL'}).Count;SKIP=@($Terminals|Where-Object{$_.status-ceq'SKIP'}).Count;source_candidate_hashes_all_match=(@($Changes|Where-Object{$_.matches_reviewed_afterimage-ne$true}).Count-eq0);root_data_sha256=(SHA $TaskOut);test_stdout=$Log}|ConvertTo-Json -Depth 8

@@ -1,0 +1,5 @@
+{
+  "schema": "literal-unsafe-stop-v1",
+  "reason": "RuntimeError: consumer ended without timely exact raw replay; no new admission",
+  "owner": "original root issuer"
+}

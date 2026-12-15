@@ -1,0 +1,291 @@
+{
+  "schema": "r12-closed-api-duration-analysis-v1",
+  "scope": "DIAGNOSTIC_ONLY_FROM_FOUR_ORIGINALS_FAIL_CLOSED_RECEIVING",
+  "receiving": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\closed-r12-four-package-receiving-candidate-v1\\four-package-r12-root-receiving-v1.json",
+    "bytes": 4567748,
+    "sha256": "32a55e6642d05b79bcc29c2789bbdf4994254c8bde1f49254612a87bc614d337"
+  },
+  "method": "Parse original suite-events JSON lines, select top-level test output matching --- PASS|FAIL|SKIP: TestName (decimal seconds); match event Test field; exclude subtest durations to avoid parent/child double counting. No native code executed.",
+  "units": "seconds",
+  "rounding": "Go verbose output rounded to 0.01 second. Sum is descriptive, not an independent wall-clock duration or deadline proof; unfinished roots absent and concurrency can overlap.",
+  "modes": [
+    {
+      "mode": "default-api",
+      "pin": {
+        "bytes": 3341044,
+        "sha256": "83d027dee68930fb5f5b7ca7e0e28c46b8b8081fd1cfd3426a9b881d42e486d8"
+      },
+      "top": [
+        {
+          "test": "TestSecretsInit_RecoveryNamespaceBoundary",
+          "status": "PASS",
+          "seconds": 21.98
+        },
+        {
+          "test": "TestAttachExisting_ConfigLockWaitExpiresAtTenSeconds",
+          "status": "PASS",
+          "seconds": 10.53
+        },
+        {
+          "test": "TestProviderWorkingDirectoryIdentityOwnsOnlySelectedLiveInstance",
+          "status": "PASS",
+          "seconds": 9.71
+        },
+        {
+          "test": "TestProviderInventoryLockReviewRechecksFinalGuards",
+          "status": "PASS",
+          "seconds": 9.4
+        },
+        {
+          "test": "TestCanonicalManifestDirIgnoresExecutableContextAndExistence",
+          "status": "PASS",
+          "seconds": 8.26
+        },
+        {
+          "test": "TestProbeProviderProcessWorkingDirectoryReadsOwnedWOW64Helper",
+          "status": "PASS",
+          "seconds": 7.88
+        },
+        {
+          "test": "TestAttachExisting_ForegroundAdmissionExpiresAtFiveSeconds",
+          "status": "PASS",
+          "seconds": 6.51
+        },
+        {
+          "test": "TestAttachExisting_FaultConfigReleaseAfterPreparedVeto",
+          "status": "PASS",
+          "seconds": 4.6
+        },
+        {
+          "test": "TestAdoptReceiverRejectsIntentIdentityDrift",
+          "status": "PASS",
+          "seconds": 4.15
+        },
+        {
+          "test": "TestAttachExisting_FaultPreparedReceiptWrite",
+          "status": "PASS",
+          "seconds": 3.94
+        },
+        {
+          "test": "TestScanFromProcessAttribution_ManagedDescriptorTreeAndFailureStates",
+          "status": "PASS",
+          "seconds": 3.74
+        },
+        {
+          "test": "TestAttachExisting_CancelDuringSlowSessionCleanupVetoesWrite",
+          "status": "PASS",
+          "seconds": 3.6
+        },
+        {
+          "test": "TestIntentAudit_CallerStartTimeAgainstIndependentOracle",
+          "status": "PASS",
+          "seconds": 3.54
+        },
+        {
+          "test": "TestProviderWorkingDirectoryPEBDOSPathNamedPipeDoesNotConnect",
+          "status": "PASS",
+          "seconds": 3.15
+        },
+        {
+          "test": "TestPreflight_AllowsSupervisorIntentNativeHTTPInternalPortAndRejectsRowlessPort",
+          "status": "PASS",
+          "seconds": 2.72
+        },
+        {
+          "test": "TestProviderProvenanceCleanupStoreWriteFailure",
+          "status": "PASS",
+          "seconds": 2.65
+        },
+        {
+          "test": "TestAdoptExecutedEventRequiresLeaseSettlement",
+          "status": "PASS",
+          "seconds": 2.58
+        },
+        {
+          "test": "TestRestore_DriftFenceAfterLeaseReleaseRetainsExactSource",
+          "status": "PASS",
+          "seconds": 2.55
+        },
+        {
+          "test": "TestExecuteDeAdoptResumeWithUnreadableVaultBlocksClose",
+          "status": "PASS",
+          "seconds": 2.53
+        },
+        {
+          "test": "TestAttachExisting_NewOperationAfterRollbackPreservesOldReceipt",
+          "status": "PASS",
+          "seconds": 2.49
+        }
+      ],
+      "rootCount": 2752,
+      "nominal_sum_seconds": 278.53,
+      "unfinished": [
+        [
+          "mcp-local-hub/internal/api",
+          "TestWakeIdleSerenaDaemon_StatusPIDNotLiveFailsAfterPolling"
+        ]
+      ],
+      "missing": 708
+    },
+    {
+      "mode": "tagged-api",
+      "pin": {
+        "bytes": 4176301,
+        "sha256": "c117b34519c21d52c889507fcc4a93d11d2c42466c11176e6396693dd3cf2a91"
+      },
+      "top": [
+        {
+          "test": "TestSupervisorIntentLockOwnershipProductionInventory",
+          "status": "FAIL",
+          "seconds": 18.68
+        },
+        {
+          "test": "TestSecretsInit_RecoveryNamespaceBoundary",
+          "status": "PASS",
+          "seconds": 15.76
+        },
+        {
+          "test": "TestAttachExisting_ConfigLockWaitExpiresAtTenSeconds",
+          "status": "PASS",
+          "seconds": 10.5
+        },
+        {
+          "test": "TestProviderWorkingDirectoryIdentityOwnsOnlySelectedLiveInstance",
+          "status": "PASS",
+          "seconds": 9.94
+        },
+        {
+          "test": "TestAttachExisting_OneClientOccupiedPort_ApplySelectedOnly",
+          "status": "PASS",
+          "seconds": 7.67
+        },
+        {
+          "test": "TestAttachExisting_ForegroundAdmissionExpiresAtFiveSeconds",
+          "status": "PASS",
+          "seconds": 6.55
+        },
+        {
+          "test": "TestProbeProviderProcessWorkingDirectoryReadsOwnedWOW64Helper",
+          "status": "PASS",
+          "seconds": 5.08
+        },
+        {
+          "test": "TestRegister_EntryNameCollision",
+          "status": "PASS",
+          "seconds": 4.79
+        },
+        {
+          "test": "TestCodexCollisionRelocationFailureEmitsNoCommittedSignal",
+          "status": "PASS",
+          "seconds": 4.71
+        },
+        {
+          "test": "TestAttachExisting_PublicCLIReceiving",
+          "status": "PASS",
+          "seconds": 4.05
+        },
+        {
+          "test": "TestPromoteAndAbortIdempotent",
+          "status": "PASS",
+          "seconds": 3.84
+        },
+        {
+          "test": "TestScanFromProcessAttribution_ManagedDescriptorTreeAndFailureStates",
+          "status": "PASS",
+          "seconds": 3.82
+        },
+        {
+          "test": "TestAttachExisting_CancelDuringSlowSessionCleanupVetoesWrite",
+          "status": "PASS",
+          "seconds": 3.61
+        },
+        {
+          "test": "TestExecuteAdoptExitZeroRequiresAllReceivers",
+          "status": "PASS",
+          "seconds": 3.31
+        },
+        {
+          "test": "TestIntentAudit_CallerStartTimeAgainstIndependentOracle",
+          "status": "PASS",
+          "seconds": 3.24
+        },
+        {
+          "test": "TestAttachExisting_FaultConfigReleaseAfterPreparedVeto",
+          "status": "PASS",
+          "seconds": 2.95
+        },
+        {
+          "test": "TestExecuteDeAdoptT8RoutedSecretPrefilterSharedSkipAndClose",
+          "status": "PASS",
+          "seconds": 2.89
+        },
+        {
+          "test": "TestProviderWorkingDirectoryPEBDOSPathNamedPipeDoesNotConnect",
+          "status": "PASS",
+          "seconds": 2.67
+        },
+        {
+          "test": "TestPreflight_AllowsSupervisorIntentNativeHTTPInternalPortAndRejectsRowlessPort",
+          "status": "PASS",
+          "seconds": 2.51
+        },
+        {
+          "test": "TestRotateSupervisorStderrSinkIfOversize_AtBoundary",
+          "status": "PASS",
+          "seconds": 2.47
+        }
+      ],
+      "rootCount": 3373,
+      "nominal_sum_seconds": 294.21,
+      "unfinished": [
+        [
+          "mcp-local-hub/internal/api",
+          "TestEnsureWeeklyRefreshTask_SerializesFailedRestoreBeforeLaterConvergence"
+        ],
+        [
+          "mcp-local-hub/internal/api",
+          "TestReadSerenaProjectSchema_AcceptsCurrentAndCompatibilityForms"
+        ],
+        [
+          "mcp-local-hub/internal/api",
+          "TestReadSerenaProjectSchema_FailsClosedForInvalidForms"
+        ]
+      ],
+      "missing": 93
+    }
+  ],
+  "observed_four_sleeps": [
+    {
+      "test": "TestTryReadDaemonIntent_TimesOutWhenLockHeld",
+      "observed_seconds": [
+        2.01,
+        2
+      ]
+    },
+    {
+      "test": "TestTryReadDaemonIntent_CorruptFileUnderLockContention",
+      "observed_seconds": [
+        2,
+        2
+      ]
+    },
+    {
+      "test": "TestSendRemoteInitialize_ScrubbedErrorPreservesChain",
+      "observed_seconds": [
+        2.01,
+        2.01
+      ]
+    },
+    {
+      "test": "TestSendRemoteInitialize_RespectsContextDeadline",
+      "observed_seconds": [
+        2,
+        2.01
+      ]
+    }
+  ],
+  "source_proposal": "Release waiting fixture workers after the tested API returns, with the existing 2-second fallback bound and an actual join; preserve 50ms/100ms/200ms call budgets and deadline/error/byte/quarantine oracles.",
+  "source_proposal_applied": false,
+  "full_pass_or_timeout_resolution_claimed": false
+}

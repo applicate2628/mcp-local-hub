@@ -1,0 +1,150 @@
+{
+  "schema": "checkpoint8066-root-actions-v1",
+  "status": "PUBLISHED_EXACT_CHECKPOINT_PRODUCER7_STARTED_NOT_RECEIVED",
+  "recorded_utc": "2026-11-29 04:07:28 UTC",
+  "publication": {
+    "commit": "80660ea427128f8fff07ccf8fed51d40d6b7f639",
+    "tree": "3521c9ff1745ddecce65fbd76f255849b76980f3",
+    "paths": 442,
+    "full_pass_claimed": false
+  },
+  "actions": [
+    {
+      "phase": "stage60",
+      "original_RDC_session": 419648,
+      "original_status": "NoSession; durable original PASS/CLOSED",
+      "original_command": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\nfunction S([string]$p){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}\n$route='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126'\n$rec='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1'\n$ps='@@RECOVERY_FINAL_NATIVE_POWERSHELL_WORK_AREA_JSON@@\\bns26\\pwsh7\\pwsh.exe'\n$config=Join-Path $route 'cache-acceptance-stage-20261128-v60.json'\n$launcher=Join-Path $route 'launch-cache-acceptance-publication-20261128.ps1'\n$pins=[ordered]@{\n $ps='f2833e07a5a7d59153ffc63db83bd6b62f6c63ffd8b5b5099a2feadf6b605336'\n $launcher='33ff93cbe689c45e8f7d30a7c8fc3774292c07a5648c2a80af000bdc83350deb'\n $config='204b710e008b59fc92baa2ec0654d648a9e886d9fb3c96a13e1776b06370709f'\n (Join-Path $route 'run_wave_commands_v2.py')='74ddf8a3610dc6c8f1bfcda4dbc349833bf334baf0f695999196fe5bd340b5fe'\n (Join-Path $rec 'acceptance-final-apply-candidate-v1\\apply_final_tail.py')='3e69230f6dce2abd467ba2fb565d2a2f53076b5a13ca4ec846b5ebdeb7377bfb'\n (Join-Path $rec 'acceptance-final-apply-bound-v1.json')='9823d176627048e55422278076be221da6113422fcf44395a9c5d4bd9f291bd9'\n (Join-Path $rec 'acceptance-final-run-root-receiving-v1.json')='0d8a87bd0a7d68b421e6b13e6d74d878eeb4b67f0e01bf4a6b835f5ea3c6cd7d'\n}\nforeach($p in $pins.Keys){if((S $p)-cne$pins[$p]){throw ('Pinned checkpoint input differs: '+$p)}}\nforeach($p in @((Join-Path $route 'runs\\cache-acceptance-stage-20261128-v60'),(Join-Path $route 'cache-acceptance-stage-20261128-v60-outer-original.json'),(Join-Path $rec 'acceptance-final-apply-v1-output'))){if(Test-Path -LiteralPath $p){throw ('Fresh native stage output required: '+$p)}}\n$env:TEMP=$rec\n$env:TMP=$rec\n[ordered]@{status='CHECKPOINT_STAGE60_ORIGINAL_STARTING';utc=[DateTime]::UtcNow.ToString('o');config_sha256=$pins[$config];commands_including_head=10;changed_paths=442;full_acceptance_granted=$false}|ConvertTo-Json -Compress\n& $ps -NoLogo -NoProfile -NonInteractive -File $launcher -ConfigName 'cache-acceptance-stage-20261128-v60.json' -ConfigSHA '204b710e008b59fc92baa2ec0654d648a9e886d9fb3c96a13e1776b06370709f'\nexit $LASTEXITCODE\n",
+      "receiving_original_RDC_session": 229124,
+      "receiving_command": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\nfunction S([string]$p){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}\n$ps='@@RECOVERY_FINAL_NATIVE_POWERSHELL_WORK_AREA_JSON@@\\bns26\\pwsh7\\pwsh.exe'\n$receiver='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\receive_publication_original_data.ps1'\nif((S $ps)-cne'f2833e07a5a7d59153ffc63db83bd6b62f6c63ffd8b5b5099a2feadf6b605336'){throw 'PowerShell pin'}\nif((S $receiver)-cne'bd67d604d69fcd0b7195a1fc07e77748c5c1476a05b718c3e9eef39cfe36f604'){throw 'Receiver pin'}\nif(Test-Path -LiteralPath '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v60\\independent-root-data-audit.json'){throw 'Fresh root audit required'}\n& $ps -NoLogo -NoProfile -NonInteractive -File $receiver -Stem 'cache-acceptance-stage-20261128-v60' -ExpectedCount 10 -ExpectedConfigSHA '204b710e008b59fc92baa2ec0654d648a9e886d9fb3c96a13e1776b06370709f'\nif($LASTEXITCODE-ne0){throw 'Stage60 original receiver failed'}\n"
+    },
+    {
+      "phase": "commit24",
+      "original_RDC_session": 23640,
+      "original_status": "FINISHED exit0; durable original PASS/CLOSED",
+      "original_command": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\nfunction S([string]$p){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}\n$route='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126'\n$rec='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1'\n$ps='@@RECOVERY_FINAL_NATIVE_POWERSHELL_WORK_AREA_JSON@@\\bns26\\pwsh7\\pwsh.exe'\n$launcher=Join-Path $route 'launch-cache-acceptance-publication-20261128.ps1'\n$config=Join-Path $route 'cache-acceptance-commit-20261128-v24.json'\n$pins=[ordered]@{\n $ps='f2833e07a5a7d59153ffc63db83bd6b62f6c63ffd8b5b5099a2feadf6b605336'\n $launcher='33ff93cbe689c45e8f7d30a7c8fc3774292c07a5648c2a80af000bdc83350deb'\n $config='41103c55b5c19e1e5742938e0908be158475ca7c29de046319ac70bb970e993c'\n (Join-Path $route 'run_wave_commands_v2.py')='74ddf8a3610dc6c8f1bfcda4dbc349833bf334baf0f695999196fe5bd340b5fe'\n (Join-Path $route 'runs\\cache-acceptance-stage-20261128-v60\\independent-root-data-audit.json')='ca2f0a1f284afe2063e4195caf458fe6b6e7ebe397bea948d15ed87d9f0867a4'\n (Join-Path $rec 'acceptance-checkpoint-stage60-root-byte-identity-v1.json')='8a82ae77e9e7bb0f101a7ca7211fa83d8865eb8923029e47e9ae949e1d41ff32'\n}\nforeach($p in $pins.Keys){if((S $p)-cne$pins[$p]){throw ('Pinned checkpoint commit input differs: '+$p)}}\nforeach($p in @((Join-Path $route 'runs\\cache-acceptance-commit-20261128-v24'),(Join-Path $route 'cache-acceptance-commit-20261128-v24-outer-original.json'))){if(Test-Path -LiteralPath $p){throw ('Fresh native commit output required: '+$p)}}\n$env:TEMP=$rec\n$env:TMP=$rec\n[ordered]@{status='CHECKPOINT_COMMIT24_ORIGINAL_STARTING';utc=[DateTime]::UtcNow.ToString('o');config_sha256=$pins[$config];commands_including_head=7;changed_paths=442;full_acceptance_granted=$false}|ConvertTo-Json -Compress\n& $ps -NoLogo -NoProfile -NonInteractive -File $launcher -ConfigName 'cache-acceptance-commit-20261128-v24.json' -ConfigSHA '41103c55b5c19e1e5742938e0908be158475ca7c29de046319ac70bb970e993c'\nexit $LASTEXITCODE\n",
+      "receiving_original_RDC_session": 192920,
+      "receiving_command": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\nfunction S([string]$p){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}\n$ps='@@RECOVERY_FINAL_NATIVE_POWERSHELL_WORK_AREA_JSON@@\\bns26\\pwsh7\\pwsh.exe'\n$receiver='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\receive_publication_original_data.ps1'\nif((S $ps)-cne'f2833e07a5a7d59153ffc63db83bd6b62f6c63ffd8b5b5099a2feadf6b605336'){throw 'PowerShell pin'}\nif((S $receiver)-cne'bd67d604d69fcd0b7195a1fc07e77748c5c1476a05b718c3e9eef39cfe36f604'){throw 'Receiver pin'}\nif(Test-Path -LiteralPath '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v24\\independent-root-data-audit.json'){throw 'Fresh root audit required'}\n& $ps -NoLogo -NoProfile -NonInteractive -File $receiver -Stem 'cache-acceptance-commit-20261128-v24' -ExpectedCount 7 -ExpectedConfigSHA '41103c55b5c19e1e5742938e0908be158475ca7c29de046319ac70bb970e993c'\nif($LASTEXITCODE-ne0){throw 'Commit24 original receiver failed'}\n"
+    },
+    {
+      "phase": "push18",
+      "original_RDC_session": 312560,
+      "original_status": "NoSession; durable original PASS/CLOSED",
+      "original_command": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\nfunction S([string]$p){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}\n$route='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126'\n$rec='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1'\n$ps='@@RECOVERY_FINAL_NATIVE_POWERSHELL_WORK_AREA_JSON@@\\bns26\\pwsh7\\pwsh.exe'\n$launcher=Join-Path $route 'launch-cache-acceptance-publication-20261128.ps1'\n$config=Join-Path $route 'cache-acceptance-push-20261128-v18.json'\n$pins=[ordered]@{\n $ps='f2833e07a5a7d59153ffc63db83bd6b62f6c63ffd8b5b5099a2feadf6b605336'\n $launcher='33ff93cbe689c45e8f7d30a7c8fc3774292c07a5648c2a80af000bdc83350deb'\n $config='e47a53e3e689238238013ed28b14fd5ef93859c2a57be967f5c79205f13f8a4e'\n (Join-Path $route 'run_wave_commands_v2.py')='74ddf8a3610dc6c8f1bfcda4dbc349833bf334baf0f695999196fe5bd340b5fe'\n (Join-Path $route 'runs\\cache-acceptance-commit-20261128-v24\\independent-root-data-audit.json')='d3d255dd57b011a25ad4a70ab16b831d4d150af9216df48b83800aa3f6929aaa'\n (Join-Path $rec 'acceptance-checkpoint-commit24-root-byte-identity-v1.json')='c30ac4d3b1f373298ec0ba8af1c8b3023aaa6ce19d984fa3cedc8df34cf7d814'\n '@@RECOVERY_FINAL_ORCHESTRARIUM_INSTALLATION_ROOT_JSON@@\\releases\\dad4875f\\app\\scripts\\universal-hooks\\scripts\\check-git-push-gate.py'='04285948382b6e42c2a1fed826ea98fec3ca5ff98373549361da7ad363f72c7f'\n}\nforeach($p in $pins.Keys){if((S $p)-cne$pins[$p]){throw ('Pinned checkpoint push input differs: '+$p)}}\nforeach($p in @((Join-Path $route 'runs\\cache-acceptance-push-20261128-v18'),(Join-Path $route 'cache-acceptance-push-20261128-v18-outer-original.json'))){if(Test-Path -LiteralPath $p){throw ('Fresh native push output required: '+$p)}}\n$env:TEMP=$rec\n$env:TMP=$rec\n[ordered]@{status='CHECKPOINT_PUSH18_ORIGINAL_STARTING';utc=[DateTime]::UtcNow.ToString('o');config_sha256=$pins[$config];commands_including_head=4;commit='80660ea427128f8fff07ccf8fed51d40d6b7f639';native_gate_unchanged=$true;full_acceptance_granted=$false;merge=$false}|ConvertTo-Json -Compress\n& $ps -NoLogo -NoProfile -NonInteractive -File $launcher -ConfigName 'cache-acceptance-push-20261128-v18.json' -ConfigSHA 'e47a53e3e689238238013ed28b14fd5ef93859c2a57be967f5c79205f13f8a4e'\nexit $LASTEXITCODE\n",
+      "receiving_original_RDC_session": 170972,
+      "receiving_command": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\nfunction S([string]$p){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}\n$ps='@@RECOVERY_FINAL_NATIVE_POWERSHELL_WORK_AREA_JSON@@\\bns26\\pwsh7\\pwsh.exe'\n$receiver='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\receive_publication_original_data.ps1'\nif((S $ps)-cne'f2833e07a5a7d59153ffc63db83bd6b62f6c63ffd8b5b5099a2feadf6b605336'){throw 'PowerShell pin'}\nif((S $receiver)-cne'bd67d604d69fcd0b7195a1fc07e77748c5c1476a05b718c3e9eef39cfe36f604'){throw 'Receiver pin'}\nif(Test-Path -LiteralPath '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-push-20261128-v18\\independent-root-data-audit.json'){throw 'Fresh root audit required'}\n& $ps -NoLogo -NoProfile -NonInteractive -File $receiver -Stem 'cache-acceptance-push-20261128-v18' -ExpectedCount 4 -ExpectedConfigSHA 'e47a53e3e689238238013ed28b14fd5ef93859c2a57be967f5c79205f13f8a4e'\nif($LASTEXITCODE-ne0){throw 'Push18 original receiver failed'}\n"
+    }
+  ],
+  "byte_reviews": {
+    "source": {
+      "path": "recovery-inputs-v1/verify-checkpoint-git-data-root-v1.py",
+      "bytes": 7872,
+      "sha256": "739a873d6022b9492318b380ba20e0c6e72ea301698171a9ca235ebdf06d2f96"
+    },
+    "stage60": {
+      "original_RDC_session": 143820,
+      "original_command": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\nfunction S([string]$p){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}\n$py='@@RECOVERY_FINAL_COMPLETION_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe'\n$rec='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1'\n$script=Join-Path $rec 'verify-checkpoint-git-data-root-v1.py'\nif((S $py)-cne'd4e19e9a33268fb0ce575a24ab2d4b85972524f1933df008a6befc14dce19fbd'){throw 'Python pin'}\nif((S $script)-cne'739a873d6022b9492318b380ba20e0c6e72ea301698171a9ca235ebdf06d2f96'){throw 'DATA review source pin'}\n$env:TEMP=$rec\n$env:TMP=$rec\n& $py -I -S -B $script --phase stage60 --audit-sha256 ca2f0a1f284afe2063e4195caf458fe6b6e7ebe397bea948d15ed87d9f0867a4 --config-sha256 204b710e008b59fc92baa2ec0654d648a9e886d9fb3c96a13e1776b06370709f\nif($LASTEXITCODE-ne0){throw 'Actual checkpoint Git DATA review failed'}\n",
+      "result": {
+        "schema": "checkpoint-root-native-git-data-review-v1",
+        "status": "EXACT_BYTES_AND_GIT_OBJECTS_VERIFIED",
+        "phase": "stage60",
+        "native_audit_sha256": "ca2f0a1f284afe2063e4195caf458fe6b6e7ebe397bea948d15ed87d9f0867a4",
+        "config_sha256": "204b710e008b59fc92baa2ec0654d648a9e886d9fb3c96a13e1776b06370709f",
+        "original_head": "06ccdc2cd92711e4c84ba442712e009441c3d516",
+        "tree": "3521c9ff1745ddecce65fbd76f255849b76980f3",
+        "commit": null,
+        "files_verified": 442,
+        "file_bytes": 51942592,
+        "foreign_report_suffix_bytes": 253350,
+        "foreign_report_suffix_sha256": "9ac730a909babe9dcd4fedebaeb0417231a62de79912db7acc85c0d64d8a6ace",
+        "native_commands_launched": 0,
+        "full_acceptance_granted": false,
+        "held_payload_access": false,
+        "reviewed_utc": "2026-11-29T03:55:52.688356+00:00",
+        "record_bytes": 165522,
+        "record_sha256": "8a82ae77e9e7bb0f101a7ca7211fa83d8865eb8923029e47e9ae949e1d41ff32"
+      }
+    },
+    "commit24": {
+      "original_RDC_session": 249632,
+      "original_command": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\nfunction S([string]$p){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}\n$py='@@RECOVERY_FINAL_COMPLETION_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe'\n$rec='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1'\n$script=Join-Path $rec 'verify-checkpoint-git-data-root-v1.py'\nif((S $py)-cne'd4e19e9a33268fb0ce575a24ab2d4b85972524f1933df008a6befc14dce19fbd'){throw 'Python pin'}\nif((S $script)-cne'739a873d6022b9492318b380ba20e0c6e72ea301698171a9ca235ebdf06d2f96'){throw 'DATA review source pin'}\n$env:TEMP=$rec\n$env:TMP=$rec\n& $py -I -S -B $script --phase commit24 --audit-sha256 d3d255dd57b011a25ad4a70ab16b831d4d150af9216df48b83800aa3f6929aaa --config-sha256 41103c55b5c19e1e5742938e0908be158475ca7c29de046319ac70bb970e993c\nif($LASTEXITCODE-ne0){throw 'Actual checkpoint Git DATA review failed'}\n",
+      "result": {
+        "schema": "checkpoint-root-native-git-data-review-v1",
+        "status": "EXACT_BYTES_AND_GIT_OBJECTS_VERIFIED",
+        "phase": "commit24",
+        "native_audit_sha256": "d3d255dd57b011a25ad4a70ab16b831d4d150af9216df48b83800aa3f6929aaa",
+        "config_sha256": "41103c55b5c19e1e5742938e0908be158475ca7c29de046319ac70bb970e993c",
+        "original_head": "06ccdc2cd92711e4c84ba442712e009441c3d516",
+        "tree": "3521c9ff1745ddecce65fbd76f255849b76980f3",
+        "commit": "80660ea427128f8fff07ccf8fed51d40d6b7f639",
+        "files_verified": 442,
+        "file_bytes": 51942592,
+        "foreign_report_suffix_bytes": 253350,
+        "foreign_report_suffix_sha256": "9ac730a909babe9dcd4fedebaeb0417231a62de79912db7acc85c0d64d8a6ace",
+        "native_commands_launched": 0,
+        "full_acceptance_granted": false,
+        "held_payload_access": false,
+        "reviewed_utc": "2026-11-29T03:56:55.270195+00:00",
+        "record_bytes": 165561,
+        "record_sha256": "c30ac4d3b1f373298ec0ba8af1c8b3023aaa6ce19d984fa3cedc8df34cf7d814"
+      }
+    }
+  },
+  "public_readback": {
+    "path": "recovery-inputs-v1/checkpoint8066-publication-readback-v1.json",
+    "bytes": 4855,
+    "sha256": "6a6ba64ca1b9ea4ff117c07690f46c85cb751979a052942d922d0babe63e2bfd"
+  },
+  "PR_metadata": {
+    "observed_utc": "2026-11-29 04:00 UTC",
+    "prs": [
+      {
+        "number": 664,
+        "head": "80660ea427128f8fff07ccf8fed51d40d6b7f639",
+        "body_characters": 65407,
+        "body_sha256": "d42f41d85442ce2daacf03886ebb15b7e47984499918fd058e1dc705bb77aaae",
+        "draft": true,
+        "merged": false,
+        "exact_fresh_GET": true,
+        "only_owned_range_replaced": true
+      },
+      {
+        "number": 666,
+        "head": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+        "body_characters": 17344,
+        "body_sha256": "5cc7630e53232f7a8962d3ec4a84fc3657930c43da51ea732302153b59ce3ad9",
+        "draft": true,
+        "merged": false,
+        "exact_fresh_GET": true,
+        "only_owned_range_replaced": true
+      }
+    ]
+  },
+  "producer7": {
+    "original_RDC_session": 217608,
+    "original_command": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\nfunction S([string]$p){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}\n$top='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1'\n$ps='@@RECOVERY_FINAL_NATIVE_POWERSHELL_WORK_AREA_JSON@@\\bns26\\pwsh7\\pwsh.exe'\n$launcher=$top+'\\producer-final-bound-v7\\launch_final_product_helper.ps1'\n$plan=$top+'\\producer-final-bound-v7\\final-product-helper-inputs-v7-plan.json'\n$receiver=$top+'\\producer-final-bound-v7\\receive_final_producer_data.ps1'\nif((S $ps)-cne'f2833e07a5a7d59153ffc63db83bd6b62f6c63ffd8b5b5099a2feadf6b605336'){throw 'PowerShell pin'}\nif((S $launcher)-cne'c50b701c2e6e39d6b63122ce20c80f9ccfcca451c866f7b6b34e2def38d55158'){throw 'Original producer launcher pin'}\nif((S $plan)-cne'ff79a799b0633e1367b2e0c5dd87f75f9137ee52ec9d8de83cce267d5c598dda'){throw 'Approved exact producer plan pin'}\nif((S $receiver)-cne'76e572c9136c12ea4821f4632a3e02dbae1b3828e495763affe3c32421503ff3'){throw 'Bound original DATA receiver pin'}\nif((S ($top+'\\producer7-root-bound-review-v1.json'))-cne'0c8ef3b9056dbdf03c1f3042218b4f90297bcd52a767d07008d4fceb75ddc504'){throw 'Root generated plan review pin'}\nforeach($fresh in @('@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v7','@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v7\\final-product-helper-inputs-v7-outer-original.json','@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src11\\.scratch')){\nif(Test-Path -LiteralPath $fresh){throw ('Fresh original producer scope required: '+$fresh)}\n}\n$env:TEMP=$top\n$env:TMP=$top\n[ordered]@{status='PRODUCER7_ORIGINAL_STARTING';utc=[DateTime]::UtcNow.ToString('o');plan_sha256='ff79a799b0633e1367b2e0c5dd87f75f9137ee52ec9d8de83cce267d5c598dda';commands=12;source_commit='a81628ec65cd2d1946ff00dd6cd2b44725166a70';source_path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src11';cache_donor='stage42_original_closed';prior_held_resources_reused=$false}|ConvertTo-Json -Compress\n& $ps -NoLogo -NoProfile -NonInteractive -File $launcher -PlanSHA 'ff79a799b0633e1367b2e0c5dd87f75f9137ee52ec9d8de83cce267d5c598dda'\nif($LASTEXITCODE-ne0){throw 'Original producer7 launcher ended nonzero; receive original controls before payload'}\n",
+    "started_utc": "2026-11-29T03:59:28.7540799Z",
+    "original_session_followup": "NoSession; original parent control still RUNNING at separate observation; no closure inferred",
+    "payload_receiving": "NOT_PERFORMED",
+    "full_acceptance_executed": false
+  },
+  "cleanup_preflight": {
+    "source": {
+      "path": "recovery-inputs-v1/review-published-checkpoint-copies-root-v1.py",
+      "bytes": 8435,
+      "sha256": "ac48115d845bedfefbcb1ddbf968af7148182d96a3ef525b492e200d9bc1f68e"
+    },
+    "original_RDC_session": 174780,
+    "original_command": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\nfunction S([string]$p){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}\n$py='@@RECOVERY_FINAL_COMPLETION_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe'\n$rec='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1'\n$script=Join-Path $rec 'review-published-checkpoint-copies-root-v1.py'\nif((S $py)-cne'd4e19e9a33268fb0ce575a24ab2d4b85972524f1933df008a6befc14dce19fbd'){throw 'Python pin'}\nif((S $script)-cne'ac48115d845bedfefbcb1ddbf968af7148182d96a3ef525b492e200d9bc1f68e'){throw 'Cleanup review pin'}\n$env:TEMP=$rec\n$env:TMP=$rec\n& $py -I -S -B $script\nif($LASTEXITCODE-ne0){throw 'Published copy actual-byte preflight failed; no move authorized'}\n",
+    "original_session_followup": "NoSession; durable complete plan independently read; move rehashes every actual source again before any move",
+    "verified_plan": {
+      "path": "recovery-inputs-v1/cleanup-checkpoint8066-verified-plan-v1.json",
+      "bytes": 210807,
+      "sha256": "e6ea7c5fe6861ee3f410a257be2ca64c7c86219ea0d18cfb6cd14e4d49725f98"
+    },
+    "files": 886,
+    "bytes": 216072385,
+    "moved": false
+  },
+  "held_resources_accessed": false,
+  "merge": false
+}

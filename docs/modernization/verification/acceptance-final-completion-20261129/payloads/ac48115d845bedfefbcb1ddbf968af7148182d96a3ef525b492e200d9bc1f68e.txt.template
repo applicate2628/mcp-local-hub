@@ -1,0 +1,139 @@
+"""Read-only payload review for five published disposable evidence copies."""
+import hashlib, json, os, stat
+from datetime import datetime, timezone
+from pathlib import Path
+
+BASE = Path(r"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@")
+TASK = BASE / "mcp-acceptance-rebuild-20261127-v1"
+REC = TASK / "recovery-inputs-v1"
+TOP = TASK / "inputs-successor33-v1"
+ROUTE = BASE / "functional-route-20261126"
+PUB = BASE / "pub664-tail-recovery-20261128"
+TRASH = Path(r"@@RECOVERY_FINAL_REPLAY_TRASH_BASE_RAW@@\mcp-checkpoint8066-published-duplicates-20261129")
+NAMES = (
+    "closed-native-stages32-46-evidence-v2",
+    "final-source-acceptance-evidence-v1",
+    "final-recovery-control-tail-evidence-v1",
+    "final-binding-publication-tail-publication-view-v3",
+    "final-binding-publication-tail-evidence-v2",
+)
+
+def need(v, s):
+    if not v:
+        raise ValueError(s)
+
+def sha(b):
+    return hashlib.sha256(b).hexdigest()
+
+def pinned(p, digest):
+    b = p.read_bytes()
+    need(sha(b) == digest, "pin: " + str(p))
+    return b
+
+def safe(p):
+    s = p.lstat()
+    need(not stat.S_ISLNK(s.st_mode) and not (getattr(s, "st_file_attributes", 0) & 0x400), "reparse object: " + str(p))
+
+def fileset(p):
+    safe(p)
+    found = set()
+    for folder, dirs, files in os.walk(p, followlinks=False):
+        for name in dirs + files:
+            safe(Path(folder) / name)
+        for name in files:
+            found.add((Path(folder) / name).relative_to(p).as_posix())
+    return found
+
+def blob(b):
+    return hashlib.sha1(b"blob " + str(len(b)).encode() + b"\0" + b).hexdigest()
+
+def strings(x):
+    if isinstance(x, dict):
+        for k, v in x.items():
+            yield str(k)
+            yield from strings(v)
+    elif isinstance(x, list):
+        for v in x:
+            yield from strings(v)
+    elif isinstance(x, str):
+        yield x
+
+def main():
+    public = json.loads(pinned(REC / "cleanup-checkpoint8066-public-tree-v1.json", "07bfdd3e909eaa29e74fe3be48591303be49e385b6fa058f3f41133175c3e3be"))
+    readback = json.loads(pinned(REC / "checkpoint8066-publication-readback-v1.json", "6a6ba64ca1b9ea4ff117c07690f46c85cb751979a052942d922d0babe63e2bfd"))
+    need(public["tree"] == readback["tree"] == "3521c9ff1745ddecce65fbd76f255849b76980f3", "public tree identity")
+    need(public["commit"] == readback["commit"] == "80660ea427128f8fff07ccf8fed51d40d6b7f639", "public commit identity")
+    need(public["public_tree_truncated"] is False and readback["public_recursive_tree"]["all_442_blobs_modes_and_sizes_match"] is True, "public receiving")
+    need(TRASH.parent.is_dir() and not TRASH.exists(), "fresh available trash directory")
+    active = [
+        (TOP / "producer-final-bound-v7" / "final-product-helper-inputs-v7-plan.json", "ff79a799b0633e1367b2e0c5dd87f75f9137ee52ec9d8de83cce267d5c598dda"),
+        (ROUTE / "cache-acceptance-stage-20261128-v60.json", "204b710e008b59fc92baa2ec0654d648a9e886d9fb3c96a13e1776b06370709f"),
+        (ROUTE / "cache-acceptance-commit-20261128-v24.json", "41103c55b5c19e1e5742938e0908be158475ca7c29de046319ac70bb970e993c"),
+        (ROUTE / "cache-acceptance-push-20261128-v18.json", "e47a53e3e689238238013ed28b14fd5ef93859c2a57be967f5c79205f13f8a4e"),
+    ]
+    active_results = []
+    for p, digest in active:
+        j = json.loads(pinned(p, digest))
+        values = tuple(s.replace("\\", "/").lower() for s in strings(j))
+        need(not any(n.lower() in s for s in values for n in NAMES), "active or publication dependency")
+        active_results.append({"path": str(p), "sha256": digest, "references_to_selected_directories": 0})
+    need(len(json.loads((active[0][0]).read_bytes())["input_files"]) == 4935, "active exact input count")
+    packages = []
+    view_fingerprints = set()
+    for package in public["packages"]:
+        local = REC / package["local_directory"]
+        published = PUB / package["public_directory"]
+        entries = package["entries"]
+        expected = {x["path"] for x in entries}
+        need(len(expected) == package["files"] and fileset(local) == expected, "exact disposable package set")
+        need(fileset(published) == expected, "exact public checkout package set")
+        actual = []
+        for row in entries:
+            rel = row["path"]
+            need(".." not in rel.split("/") and "\\" not in rel and not rel.startswith("/"), "safe relative path")
+            b = (local / rel).read_bytes()
+            pb = (published / rel).read_bytes()
+            need(b == pb and len(b) == row["bytes"], "actual local/public bytes")
+            need(row["git_mode"] == "100644" and blob(pb) == row["git_blob"], "actual public Git blob")
+            item = {"path": rel, "bytes": len(b), "sha256": sha(b)}
+            actual.append(item)
+            if package["local_directory"] == NAMES[3]:
+                view_fingerprints.add((len(b), sha(b)))
+        need(sum(x["bytes"] for x in actual) == package["bytes"], "package byte total")
+        packages.append({"source": str(local), "destination": str(TRASH / local.name), "files": actual, "bytes": package["bytes"], "preservation": "Exact actual bytes tied to public Git blobs"})
+    proof_path = REC / "final-binding-publication-view-root-receiving-v3.json"
+    proof_bytes = pinned(proof_path, "09b9fb2652efbda810cf9b837adacce9247a013381db9132f6965e80c068437b")
+    proof = json.loads(proof_bytes)
+    public_proof = public["predecessor_public_receiving"][0]
+    need(blob(proof_bytes) == public_proof["sha"] and len(proof_bytes) == public_proof["size"], "published inverse proof")
+    need(proof["status"] == "EXACT_DATA_RECONSTRUCTED_AND_INDEPENDENTLY_REHASHED" and proof["predecessor_mapped_from_public_view_only"] is True, "accepted inverse proof status")
+    need(proof["predecessor_files_checked"] == 151 and proof["predecessor_bytes"] == 42448213, "inverse proof scope")
+    need(proof["manifest"]["sha256"] == "8cbb18bab28989a68d3e535ff7918d07220ddc9155e527b423c5dc5546b2dd8b", "same public view")
+    local = REC / NAMES[4]
+    mb = pinned(local / "artifact-manifest.json", "c8dfb7b8196d0a2858e9bdc60fb79ec9d3d46b5f4551ca8ed65439c70ec6d29d")
+    need(proof["predecessor_manifest_sha256"] == sha(mb), "same predecessor")
+    listed = json.loads(mb)["files"] + [{"path": "artifact-manifest.json", "bytes": len(mb), "sha256": sha(mb)}]
+    need(len(listed) == 151 and fileset(local) == {x["path"] for x in listed}, "exact predecessor file set")
+    actual = []
+    unmatched = []
+    for row in listed:
+        b = pinned(local / row["path"], row["sha256"])
+        need(len(b) == row["bytes"], "predecessor size")
+        actual.append(row)
+        if (len(b), sha(b)) not in view_fingerprints:
+            unmatched.append(row)
+    need(unmatched == [{"path": "payloads/628b6907b01e507c98ebca4ad0472aa8668e5e2ecf77cb8fb5c461a2a710a18d.txt", "bytes": 2811130, "sha256": "628b6907b01e507c98ebca4ad0472aa8668e5e2ecf77cb8fb5c461a2a710a18d"}], "exact one transformed original")
+    need((2811108, "ab00ba9e911c1b649ec49e9f93d9dec2ed66cf5ba1526d84188f671782af3ca6") in view_fingerprints, "published corresponding template")
+    need(sum(x["bytes"] for x in actual) == 42448213, "predecessor byte total")
+    packages.append({"source": str(local), "destination": str(TRASH / local.name), "files": actual, "bytes": 42448213, "preservation": "150 literal public-view files plus one original covered by independently accepted and publicly preserved inverse proof", "inverse_proof_sha256": sha(proof_bytes)})
+    need(sum(len(x["files"]) for x in packages) == 886 and sum(x["bytes"] for x in packages) == 216072385, "total scope")
+    result = {"schema": "published-disposable-checkpoint-copies-plan-v1", "status": "ACTUAL_BYTES_VERIFIED_NOT_MOVED", "created_utc": datetime.now(timezone.utc).isoformat(), "public_commit": public["commit"], "public_tree": public["tree"], "trash_root": str(TRASH), "files": 886, "bytes": 216072385, "packages": packages, "dependencies": active_results, "native_commands_launched": 0, "held_payload_access": False, "keep_old_native_v1": True}
+    out = REC / "cleanup-checkpoint8066-verified-plan-v1.json"
+    data = (json.dumps(result, indent=2) + "\n").encode()
+    with out.open("xb") as f:
+        f.write(data)
+    need(out.read_bytes() == data, "plan actual readback")
+    print(json.dumps({"status": result["status"], "packages": len(packages), "files": 886, "bytes": 216072385, "plan_bytes": len(data), "plan_sha256": sha(data), "no_moves": True, "held_payload_access": False}))
+
+if __name__ == "__main__":
+    main()

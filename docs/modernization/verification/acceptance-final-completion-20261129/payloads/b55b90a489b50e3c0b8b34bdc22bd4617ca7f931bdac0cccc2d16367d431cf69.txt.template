@@ -1,0 +1,98 @@
+{
+  "custody_retained": false,
+  "binary_after_measured": true,
+  "schema": "literal-contained-test-run-v1",
+  "binary": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\p0\\d\\go-build2690586971\\b413\\api.test.exe",
+  "binary_sha256": "08a7277329d9ab65eebe007b35d668b07899fdf81f22e0de6935f0ded1883324",
+  "source_dir": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src11\\internal\\api",
+  "args": [
+    "-test.list=."
+  ],
+  "started_utc": "2026-11-29T04:35:54.807159Z",
+  "finished_utc": "2026-11-29T04:35:55.1054723Z",
+  "root": {
+    "Known": true,
+    "PID": 149904,
+    "StartedAt": "2026-11-29T04:35:54.8443872Z",
+    "NativeBirthFILETIME": 134404005548443872
+  },
+  "native": {
+    "RootIdentity": {
+      "Known": true,
+      "PID": 149904,
+      "StartedAt": "2026-11-29T04:35:54.8443872Z",
+      "NativeBirthFILETIME": 134404005548443872
+    },
+    "NoChildKnown": false,
+    "RootWaitKnown": true,
+    "RootExitCode": 0,
+    "TerminalAction": "not-requested",
+    "MembersExited": true,
+    "AccountingKnown": true,
+    "InitialTotal": 1,
+    "FinalActive": 0,
+    "CapturedMemberPIDs": null,
+    "HandlesClosed": true,
+    "Error": null
+  },
+  "io": {
+    "Stdin": {
+      "Acquired": true,
+      "CloseAttempted": true,
+      "Closed": true,
+      "CloseError": null
+    },
+    "StdoutRead": {
+      "Acquired": true,
+      "CloseAttempted": true,
+      "Closed": true,
+      "CloseError": null
+    },
+    "StdoutWrite": {
+      "Acquired": true,
+      "CloseAttempted": true,
+      "Closed": true,
+      "CloseError": null
+    },
+    "StderrRead": {
+      "Acquired": true,
+      "CloseAttempted": true,
+      "Closed": true,
+      "CloseError": null
+    },
+    "StderrWrite": {
+      "Acquired": true,
+      "CloseAttempted": true,
+      "Closed": true,
+      "CloseError": null
+    },
+    "Stdout": {
+      "WorkerStarted": true,
+      "WorkerComplete": true,
+      "EOF": true,
+      "Bytes": 183767,
+      "Limit": 16777216,
+      "LimitExceeded": false,
+      "Error": null
+    },
+    "Stderr": {
+      "WorkerStarted": true,
+      "WorkerComplete": true,
+      "EOF": true,
+      "Bytes": 0,
+      "Limit": 16777216,
+      "LimitExceeded": false,
+      "Error": null
+    }
+  },
+  "stage": "",
+  "root_wait_known": true,
+  "root_exit_code": 0,
+  "settlement_complete": true,
+  "inventory": true,
+  "work_deadline": "2026-11-29T04:37:29.807159Z",
+  "cleanup_deadline": "2026-11-29T04:37:39.807159Z",
+  "test_timeout": "1m30s",
+  "bootstrap_budget": "5s",
+  "binary_unchanged": true
+}

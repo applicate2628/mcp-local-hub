@@ -1,0 +1,92 @@
+{
+  "auxiliary_sources": {
+    "cli": {
+      "main_windows.go": {
+        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\foreground-candidate-v4\\main_windows.go",
+        "sha256": "77949871b3c0cbea570241409cd40840be9c88db9f4e83fe71044db80f2155d7"
+      },
+      "main_windows_test.go": {
+        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\foreground-candidate-v3\\main_windows_test.go",
+        "sha256": "9712a445ce383ce89ec3a6051d7eb11dee5cf29a08ba93854d0c85fa8c142a0b"
+      }
+    },
+    "contained": {
+      "main_windows.go": {
+        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-candidate\\literal-contained-receiver.go.txt",
+        "sha256": "59fa2cc432b887114497c3c6625731d4dcde207e38b412371eb5fa83b39ed8a9"
+      }
+    },
+    "job": {
+      "main_windows.go": {
+        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-candidate\\job-entry-whole-suite-main_windows.go.txt",
+        "sha256": "74c4cebbc91337eacabc113cb1f772589e0c823777c5f2ed734757647fc05977"
+      },
+      "owner_windows.go": {
+        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-cli-fixtures-20261128\\tools\\test-job-entry\\owner_windows.go",
+        "sha256": "7200935baff50c05b5f1893e87aac01768ee1d98ca85fcad5e655ca016b2264e"
+      }
+    },
+    "namespace": {
+      "main_windows.go": {
+        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\namespace-admission-timing-candidate-v1\\main_windows.go",
+        "sha256": "41e7cda8cf174a27a0380a93ad3c89881692d9055d771dae872793f6726ef96d"
+      },
+      "prebuilt_windows.go": {
+        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\namespace-admission-timing-candidate-v1\\prebuilt_windows.go",
+        "sha256": "60556af6afce055f7ab3aaea3819d919abeafc6d11b5a88e0fb06a94eedc83a6"
+      }
+    }
+  },
+  "binaries": {
+    "cli": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v2\\literal-foreground-cli.exe",
+    "contained": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v2\\literal-contained.exe",
+    "job": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v2\\test-job-entry.exe",
+    "namespace": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v2\\test-recovery-namespace.exe",
+    "test2json": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v2\\test2json.exe",
+    "validator": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v2\\windows-product-validate.exe"
+  },
+  "capability": {
+    "cli_auxiliary": "supported RunForeground; original root/Job and IO plus source-pinned test-owned escaped cleanup; no universal escaped-tree claim",
+    "contained_auxiliary": "unchanged existing RunContainedStreamObserved receiver",
+    "job_auxiliary": "unchanged existing whole-suite entry auxiliary recompiled against current Source",
+    "namespace_auxiliary": "same incoming API image and exact original namespace predicates, with previously reviewed timing-only marks; runtime qualification pending",
+    "native_source_scope": "exact final committed Source; no historical full or focused qualification inherited",
+    "qualification_passed": false
+  },
+  "output_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v2",
+  "product_config": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v2\\product-build-config.json",
+    "sha256": "d72e393997bd2ef56807829a572ac609a20ee1004516028d2ae516dedaf1f118"
+  },
+  "runtime_snapshot": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v2\\runtime-source-snapshot.json",
+    "sha256": "830b7d4b6adb27f3477b8902bf70c12245ab6c48ca14de22f82e6ed7bf6a1a77"
+  },
+  "schema": "successor-helper-build-bindings-v1",
+  "scope_helper": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v3\\private_producer_scope.py",
+    "sha256": "5ea11025cf312cf7ea8cd50125af5b185dd0ad9720cd84c1939a17fb03379254"
+  },
+  "scope_names": {
+    "cli": "qualified-final-cli",
+    "contained": "qualified-final-contained",
+    "job": "qualified-final-job",
+    "namespace": "qualified-final-namespace",
+    "native_product": "qualified-final-native-product"
+  },
+  "source_commit": "b8c9db8452e1c7ea7aef4e92b05b5efe3e3e623f",
+  "source_context": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-final-binding\\root-source-final-freeze.json",
+    "sha256": "2a1d8c7a9671cc5bc308a48a9e375399b07ee9b5b235b4869826effa064a841f"
+  },
+  "source_git_map": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-final-binding\\source-final-git-map.json",
+    "sha256": "12715940553f4c3c5bd085a7a5b28be2263d23fc9b939811fcc3b521534e992c"
+  },
+  "source_map": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-final-binding\\source-final-input-sha256.json",
+    "sha256": "dd4dd0f56f448e743fe55cb81c4cbae8d4c4728dd0399aac734d54c68c39ee12"
+  },
+  "source_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-cli-fixtures-20261128",
+  "source_tree": "f59cdd6c253bce93082fff77044c664c41fc1eca"
+}

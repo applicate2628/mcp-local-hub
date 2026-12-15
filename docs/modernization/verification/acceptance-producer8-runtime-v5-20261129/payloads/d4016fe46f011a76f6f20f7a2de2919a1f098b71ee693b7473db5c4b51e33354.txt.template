@@ -1,0 +1,425 @@
+{
+  "schema": "api-namespace-full-suite-v2",
+  "mode": "incoming-go-image-copy",
+  "evidence_root": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r12\\n6e5cd7259b29\\n\\r",
+  "binary": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\p1\\d\\go-build740828958\\b322\\api.test.exe",
+  "expected_sha256": "bebdb5babce803e0a96aaac8e0f1cbc12292d4882dbcd62f7bb5065f9776631d",
+  "binary_sha256": "bebdb5babce803e0a96aaac8e0f1cbc12292d4882dbcd62f7bb5065f9776631d",
+  "source_dir": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12\\internal\\api",
+  "args": [
+    "-test.paniconexit0",
+    "-test.v=test2json",
+    "-test.count=1",
+    "-test.timeout=5m0s"
+  ],
+  "go_version": "go1.27.4",
+  "compiled_tags": [
+    "test_state_path_env"
+  ],
+  "fixture_environment": {
+    "GOTMPDIR": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r12\\n6e5cd7259b29\\n\\r\\temp",
+    "MCPHUB_ATTACH_TEST_BIN": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r12\\full-final-v5\\native-product\\mcphub-product\\mcphub.exe",
+    "MCPHUB_ATTACH_TEST_BIN_SHA256": "12cd04e1a6e9485dc663722b41f6dd843eb161743efd6454501e13c5fb604124",
+    "MCPHUB_E2E_SCHEDULER": "none",
+    "MCPHUB_RECOVERY_NAMESPACE_FIXTURE_HELPER": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r12\\n6e5cd7259b29\\n\\r\\helper.ps1",
+    "MCPHUB_RECOVERY_NAMESPACE_FIXTURE_SHA256": "ce20de6a117350681b9db5979a67285b1d8d07ea7937ea912680b4e3d6a6fa32",
+    "MCPHUB_RECOVERY_NAMESPACE_PWSH": "@@RECOVERY_FINAL_NATIVE_POWERSHELL_WORK_AREA_JSON@@\\bns26\\pwsh7\\pwsh.exe",
+    "MCPHUB_RECOVERY_NAMESPACE_ROOT": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r12\\n6e5cd7259b29\\n\\r",
+    "TEMP": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r12\\n6e5cd7259b29\\n\\r\\temp",
+    "TMP": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r12\\n6e5cd7259b29\\n\\r\\temp",
+    "TMPDIR": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r12\\n6e5cd7259b29\\n\\r\\temp"
+  },
+  "execution_binary": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r12\\n6e5cd7259b29\\n\\r\\bin\\api.test.exe",
+  "execution_sha256": "bebdb5babce803e0a96aaac8e0f1cbc12292d4882dbcd62f7bb5065f9776631d",
+  "execution_binary_unchanged": true,
+  "started_utc": "2026-11-29T10:30:48.8036305Z",
+  "finished_utc": "2026-11-29T10:35:50.8544921Z",
+  "work_deadline": "2026-11-29T13:35:53.8036305+03:00",
+  "absolute_cleanup_deadline": "2026-11-29T13:36:03.8036305+03:00",
+  "root": {
+    "Known": true,
+    "PID": 516688,
+    "StartedAt": "2026-11-29T10:30:50.5570256Z",
+    "NativeBirthFILETIME": 134404218505570256
+  },
+  "native": {
+    "RootIdentity": {
+      "Known": true,
+      "PID": 516688,
+      "StartedAt": "2026-11-29T10:30:50.5570256Z",
+      "NativeBirthFILETIME": 134404218505570256
+    },
+    "NoChildKnown": false,
+    "RootWaitKnown": true,
+    "RootExitCode": 2,
+    "TerminalAction": "not-requested",
+    "MembersExited": true,
+    "AccountingKnown": true,
+    "InitialTotal": 1122,
+    "FinalActive": 0,
+    "CapturedMemberPIDs": null,
+    "HandlesClosed": true,
+    "Error": null
+  },
+  "io": {
+    "Stdin": {
+      "Acquired": true,
+      "CloseAttempted": true,
+      "Closed": true,
+      "CloseError": null
+    },
+    "StdoutRead": {
+      "Acquired": true,
+      "CloseAttempted": true,
+      "Closed": true,
+      "CloseError": null
+    },
+    "StdoutWrite": {
+      "Acquired": true,
+      "CloseAttempted": true,
+      "Closed": true,
+      "CloseError": null
+    },
+    "StderrRead": {
+      "Acquired": true,
+      "CloseAttempted": true,
+      "Closed": true,
+      "CloseError": null
+    },
+    "StderrWrite": {
+      "Acquired": true,
+      "CloseAttempted": true,
+      "Closed": true,
+      "CloseError": null
+    },
+    "Stdout": {
+      "WorkerStarted": true,
+      "WorkerComplete": true,
+      "EOF": true,
+      "Bytes": 1066809,
+      "Limit": 16777216,
+      "LimitExceeded": false,
+      "Error": null
+    },
+    "Stderr": {
+      "WorkerStarted": true,
+      "WorkerComplete": true,
+      "EOF": true,
+      "Bytes": 4112,
+      "Limit": 16777216,
+      "LimitExceeded": false,
+      "Error": null
+    }
+  },
+  "stage": "exit",
+  "primary_error": "contained process exited non-zero",
+  "root_wait_known": true,
+  "root_exit_code": 2,
+  "settlement_complete": true,
+  "native_complete": true,
+  "io_complete": true,
+  "custody_retained": false,
+  "observations_verified": true,
+  "mandatory_tests": {
+    "TestRotateSupervisorStderrSinkIfOversize_AtBoundary": {
+      "Runs": 1,
+      "Passes": 1,
+      "Fails": 0,
+      "Skips": 0
+    },
+    "TestRotateSupervisorStderrSinkIfOversize_ReplacesExistingBackup": {
+      "Runs": 1,
+      "Passes": 1,
+      "Fails": 0,
+      "Skips": 0
+    },
+    "TestSecretsInit_RecoveryNamespaceBoundary": {
+      "Runs": 1,
+      "Passes": 1,
+      "Fails": 0,
+      "Skips": 0
+    },
+    "TestSecretsInit_RecoveryNamespaceFailurePaths": {
+      "Runs": 1,
+      "Passes": 1,
+      "Fails": 0,
+      "Skips": 0
+    },
+    "TestSecretsInit_RecoveryNamespaceRetainedDirectory": {
+      "Runs": 1,
+      "Passes": 1,
+      "Fails": 0,
+      "Skips": 0
+    },
+    "TestSupervisorPeerStrictControlConnections": {
+      "Runs": 1,
+      "Passes": 1,
+      "Fails": 0,
+      "Skips": 0
+    },
+    "TestSupervisorStderrSinkOversize_MatchesRotationThreshold": {
+      "Runs": 1,
+      "Passes": 1,
+      "Fails": 0,
+      "Skips": 0
+    }
+  },
+  "mandatory_tests_passed": true,
+  "binary_unchanged": true,
+  "stdout_path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r12\\n6e5cd7259b29\\n\\r\\proof\\tests.stdout.log",
+  "stderr_path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r12\\n6e5cd7259b29\\n\\r\\proof\\tests.stderr.log",
+  "stdout_sha256": "833c8edc6641331d99ede8231644647cc6f386bd79790d1a3cb8f5f6a59f0b53",
+  "stderr_sha256": "bac5899b57dc29d7d0c58b1f975a63d44268321e1ee7ded37ebde772c95fc639",
+  "forwarding": "raw bytes replayed once after original settlement; no cross-stream ordering claim",
+  "failure": "contained process exit failed\nfull API receiver identity, wait, image or settlement is incomplete",
+  "admission_marks": [
+    {
+      "stage": "arguments:parsed",
+      "elapsed_ns": 0
+    },
+    {
+      "stage": "tool-path-pins:begin",
+      "elapsed_ns": 0
+    },
+    {
+      "stage": "tool-path-pins:end",
+      "elapsed_ns": 583800
+    },
+    {
+      "stage": "input-path-pins:begin",
+      "elapsed_ns": 583800
+    },
+    {
+      "stage": "input-path-pins:end",
+      "elapsed_ns": 583800
+    },
+    {
+      "stage": "input-format:begin",
+      "elapsed_ns": 583800
+    },
+    {
+      "stage": "input-format:end",
+      "elapsed_ns": 1123600
+    },
+    {
+      "stage": "input-sha256:begin",
+      "elapsed_ns": 1123600
+    },
+    {
+      "stage": "input-sha256:end",
+      "elapsed_ns": 29040000
+    },
+    {
+      "stage": "input-build-info:begin",
+      "elapsed_ns": 29548500
+    },
+    {
+      "stage": "input-build-info:end",
+      "elapsed_ns": 29548500
+    },
+    {
+      "stage": "tagged-product:begin",
+      "elapsed_ns": 29548500
+    },
+    {
+      "stage": "tagged-product:end",
+      "elapsed_ns": 145472700
+    },
+    {
+      "stage": "private-directories:begin",
+      "elapsed_ns": 145472700
+    },
+    {
+      "stage": "private-directories:end",
+      "elapsed_ns": 148166400
+    },
+    {
+      "stage": "source-leaf:go.mod:begin",
+      "elapsed_ns": 148166400
+    },
+    {
+      "stage": "source-leaf:go.mod:end",
+      "elapsed_ns": 148679600
+    },
+    {
+      "stage": "source-leaf:go.sum:begin",
+      "elapsed_ns": 148679600
+    },
+    {
+      "stage": "source-leaf:go.sum:end",
+      "elapsed_ns": 148679600
+    },
+    {
+      "stage": "source-leaf:internal/api/secrets_init_recovery_test.go:begin",
+      "elapsed_ns": 148679600
+    },
+    {
+      "stage": "source-leaf:internal/api/secrets_init_recovery_test.go:end",
+      "elapsed_ns": 149214100
+    },
+    {
+      "stage": "source-leaf:internal/api/secrets_init_recovery_directory_windows.go:begin",
+      "elapsed_ns": 149214100
+    },
+    {
+      "stage": "source-leaf:internal/api/secrets_init_recovery_directory_windows.go:end",
+      "elapsed_ns": 149214100
+    },
+    {
+      "stage": "source-leaf:tools/test-recovery-namespace/main_windows.go:begin",
+      "elapsed_ns": 149214100
+    },
+    {
+      "stage": "source-leaf:tools/test-recovery-namespace/main_windows.go:end",
+      "elapsed_ns": 149214100
+    },
+    {
+      "stage": "source-leaf:scripts/test-recovery-namespace/helper.ps1:begin",
+      "elapsed_ns": 149214100
+    },
+    {
+      "stage": "source-leaf:scripts/test-recovery-namespace/helper.ps1:end",
+      "elapsed_ns": 149743700
+    },
+    {
+      "stage": "source-leaf:internal/api/main_test.go:begin",
+      "elapsed_ns": 149743700
+    },
+    {
+      "stage": "source-leaf:internal/api/main_test.go:end",
+      "elapsed_ns": 149743700
+    },
+    {
+      "stage": "source-leaf:internal/api/supervisor_ipc_peer_transport_windows_test.go:begin",
+      "elapsed_ns": 149743700
+    },
+    {
+      "stage": "source-leaf:internal/api/supervisor_ipc_peer_transport_windows_test.go:end",
+      "elapsed_ns": 150280200
+    },
+    {
+      "stage": "source-leaf:internal/api/attach_client_public_cli_receiving_windows_test.go:begin",
+      "elapsed_ns": 150280200
+    },
+    {
+      "stage": "source-leaf:internal/api/attach_client_public_cli_receiving_windows_test.go:end",
+      "elapsed_ns": 150280200
+    },
+    {
+      "stage": "source-leaf:internal/api/supervisor_stderr_sink_test.go:begin",
+      "elapsed_ns": 150280200
+    },
+    {
+      "stage": "source-leaf:internal/api/supervisor_stderr_sink_test.go:end",
+      "elapsed_ns": 150280200
+    },
+    {
+      "stage": "helper-copy:begin",
+      "elapsed_ns": 150280200
+    },
+    {
+      "stage": "helper-copy:end",
+      "elapsed_ns": 565086000
+    },
+    {
+      "stage": "helper-pin:begin",
+      "elapsed_ns": 565086000
+    },
+    {
+      "stage": "helper-pin:end",
+      "elapsed_ns": 565086000
+    },
+    {
+      "stage": "execution-copy:begin",
+      "elapsed_ns": 565086000
+    },
+    {
+      "stage": "execution-copy:source-open:begin",
+      "elapsed_ns": 565086000
+    },
+    {
+      "stage": "execution-copy:source-open:end",
+      "elapsed_ns": 565086000
+    },
+    {
+      "stage": "execution-copy:target-open:begin",
+      "elapsed_ns": 565086000
+    },
+    {
+      "stage": "execution-copy:target-open:end",
+      "elapsed_ns": 565866900
+    },
+    {
+      "stage": "execution-copy:copy-hash:begin",
+      "elapsed_ns": 565866900
+    },
+    {
+      "stage": "execution-copy:copy-hash:end",
+      "elapsed_ns": 606229100
+    },
+    {
+      "stage": "execution-copy:target-close:begin",
+      "elapsed_ns": 606229100
+    },
+    {
+      "stage": "execution-copy:target-close:end",
+      "elapsed_ns": 606229100
+    },
+    {
+      "stage": "execution-copy:source-close:begin",
+      "elapsed_ns": 606229100
+    },
+    {
+      "stage": "execution-copy:source-close:end",
+      "elapsed_ns": 606229100
+    },
+    {
+      "stage": "execution-copy:end",
+      "elapsed_ns": 606229100
+    },
+    {
+      "stage": "inputs-proof:begin",
+      "elapsed_ns": 606229100
+    },
+    {
+      "stage": "inputs-proof:end",
+      "elapsed_ns": 723568300
+    },
+    {
+      "stage": "environment:begin",
+      "elapsed_ns": 723568300
+    },
+    {
+      "stage": "environment:end",
+      "elapsed_ns": 723568300
+    },
+    {
+      "stage": "execution-pin:begin",
+      "elapsed_ns": 723568300
+    },
+    {
+      "stage": "execution-pin:end",
+      "elapsed_ns": 724074200
+    },
+    {
+      "stage": "execution-readback:begin",
+      "elapsed_ns": 724074200
+    },
+    {
+      "stage": "execution-readback:end",
+      "elapsed_ns": 752079000
+    },
+    {
+      "stage": "binary-proof:begin",
+      "elapsed_ns": 752079000
+    },
+    {
+      "stage": "binary-proof:end",
+      "elapsed_ns": 755186200
+    },
+    {
+      "stage": "admission-ready",
+      "elapsed_ns": 755186200
+    }
+  ]
+}

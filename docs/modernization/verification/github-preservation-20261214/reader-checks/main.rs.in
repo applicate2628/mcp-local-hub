@@ -1,0 +1,67 @@
+// Standalone Windows x64 caller. It links the unmodified Reader crate.
+use std::{ffi::OsString, path::Path, sync::atomic::AtomicBool};
+use mcphub_anchored_read_spike::{read_verified, Category, MAX_STATE_BYTES};
+use sha2::{Digest, Sha256};
+
+#[link(name = "kernel32")]
+extern "system" {
+    fn QueryPerformanceCounter(dst: *mut i64) -> i32;
+    fn QueryPerformanceFrequency(dst: *mut i64) -> i32;
+    fn GetCurrentProcess() -> isize;
+    fn K32GetProcessMemoryInfo(handle:isize, counters:*mut u64, size:u32) -> i32;
+}
+
+fn clock(f:unsafe extern "system" fn(*mut i64)->i32) -> i64 {
+    let mut v=0;
+    // SAFETY: QPC and QPF each write exactly one LARGE_INTEGER.
+    assert_ne!(unsafe { f(&mut v) },0);
+    v
+}
+
+fn peak() -> u64 {
+    // Windows amd64 PROCESS_MEMORY_COUNTERS = two DWORDs and eight SIZE_Ts.
+    let mut data=[0u64;9];
+    let cb=std::mem::size_of_val(&data);
+    data[0]=cb as u64;
+    // SAFETY: Current process pseudo-handle and the exact aligned output size.
+    assert_ne!(unsafe { K32GetProcessMemoryInfo(GetCurrentProcess(),data.as_mut_ptr(),cb as u32) },0);
+    data[1]
+}
+
+fn main() {
+    let args:Vec<_>=std::env::args().collect();
+    let root=Path::new(&args[1]);
+    let n:usize=args[2].parse().unwrap();
+    assert!(n==4096 || n==1048576);
+    let expected:Vec<u8>=(0..n).map(|i| i as u8).collect();
+    let pin:[u8;32]=Sha256::digest(&expected).into();
+    let parts=[OsString::from("state"),OsString::from(format!("{}.bin",n))];
+    let active=AtomicBool::new(false);
+    let freq=clock(QueryPerformanceFrequency);
+    assert!(freq>0);
+    let start_peak=peak();
+    let mut delta=[0i64;40];
+    for i in -4i32..40 {
+        let t=clock(QueryPerformanceCounter);
+        let data=read_verified(root,&parts,MAX_STATE_BYTES,&pin,&active);
+        let elapsed=clock(QueryPerformanceCounter)-t;
+        let bytes=data.unwrap();
+        assert!(elapsed>0 && bytes.as_slice()==expected.as_slice());
+        if i>=0 { delta[i as usize]=elapsed; }
+        drop(bytes);
+    }
+    let end_peak=peak();
+    let canceled=AtomicBool::new(true);
+    let verify=|p:&[OsString], hash:&[u8;32], signal:&AtomicBool, want| {
+        let e=read_verified(root,p,MAX_STATE_BYTES,hash,signal).unwrap_err();
+        assert_eq!(e.category,want);
+        assert!(e.cleanup_failures.is_empty());
+    };
+    verify(&parts,&pin,&canceled,Category::Canceled);
+    verify(&parts,&[0;32],&active,Category::ChecksumMismatch);
+    verify(&[OsString::from("state"),OsString::from("oversize.bin")],&pin,&active,Category::TooLarge);
+    print!("ok rust {n} {freq} {start_peak} {end_peak} ");
+    for b in pin {print!("{b:02x}");}
+    for v in delta { print!(" {v}"); }
+    println!();
+}

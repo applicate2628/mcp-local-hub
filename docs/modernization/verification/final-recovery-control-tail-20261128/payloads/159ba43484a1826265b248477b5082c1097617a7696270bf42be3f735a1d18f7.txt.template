@@ -1,0 +1,193 @@
+{
+  "schema": "foreground-original-unknown-control-observation-v1",
+  "status": "POINT_IN_TIME_UNKNOWN",
+  "observed_at_utc": "2026-11-28T20:40:06Z",
+  "scope": "Current CLI control JSON and frozen helper source only",
+  "source_commit": "b8c9db8452e1c7ea7aef4e92b05b5efe3e3e623f",
+  "source_tree": "f59cdd6c253bce93082fff77044c664c41fc1eca",
+  "source_file_count": 4891,
+  "case": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\r8\\xdef4f9edfe60",
+  "phase": "default",
+  "package": "mcp-local-hub/internal/cli",
+  "issuer_nonce": "eb20465c89ab4b22a559e8e68d94c948",
+  "request_nonce": "6a257e1cf3da4233a74e5e25ef174706",
+  "request_sha256": "7d297c698be5ccd8e83178a38c5b662ad2e01000fe461274773da95a524137db",
+  "input_sha256_reported_by_original_controls": "546a11d8ed238070ce90c80bffe5ec1ac2a8c08c832940f8cde971db17515904",
+  "input_image_read_or_rehashed": false,
+  "original_args": [
+    "-test.paniconexit0",
+    "-test.v=test2json",
+    "-test.count=1",
+    "-test.timeout=5m0s"
+  ],
+  "original_control_files": {
+    "started": {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\r8\\full-final\\invocations-default\\fab022e78de0af6508224bc89015e02d23f9aca216c48990be95b2e74189582e.started.json",
+      "sha256": "77cd41406d2654744f9774a0b5a7a13bcdeb3e6a04e0aa1666b9c808eb98436e",
+      "bytes": 589,
+      "basis": "complete original JSON control readback; native byte size equals Python JSON+LF rendering"
+    },
+    "completed": {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\r8\\full-final\\invocations-default\\fab022e78de0af6508224bc89015e02d23f9aca216c48990be95b2e74189582e.completed.json",
+      "sha256": "b85bef0ed1aef8b70a8ae46fd406c41a577431ae37834d30c4d292840e31a187",
+      "bytes": 409,
+      "basis": "complete original JSON control readback; native byte size equals Python JSON+LF rendering"
+    },
+    "response": {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\r8\\full-final\\invocations-default\\requests\\fab022e78de0af6508224bc89015e02d23f9aca216c48990be95b2e74189582e.response.json",
+      "sha256": "e723650426d88567d58ebb0194b064fca03efc6162f3211358bc8951317c5d5d",
+      "bytes": 1384,
+      "basis": "complete original JSON control readback; native byte size equals Python JSON+LF rendering"
+    },
+    "abandoned": {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\r8\\full-final\\invocations-default\\requests\\fab022e78de0af6508224bc89015e02d23f9aca216c48990be95b2e74189582e.abandoned.json",
+      "sha256": "7442a9ef2ce9973d99401c497e519e1749b5d30f4d1d46263741a6dfdbb78f02",
+      "bytes": 235,
+      "basis": "complete original JSON control readback; native byte size equals Python JSON+LF rendering"
+    },
+    "request": {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\r8\\full-final\\invocations-default\\requests\\fab022e78de0af6508224bc89015e02d23f9aca216c48990be95b2e74189582e.request.json",
+      "sha256": "7d297c698be5ccd8e83178a38c5b662ad2e01000fe461274773da95a524137db",
+      "bytes": 966,
+      "basis": "complete control readback matches original request pin"
+    },
+    "foreground_result": {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\r8\\xdef4f9edfe60\\suite\\result.json",
+      "bytes": 7809,
+      "sha256": "881514e977e30f1695ff7cae62d897f65d9a035dbd14c6a7df4cbfd7a6f3496c",
+      "basis": "complete JSON control readback; source-defined MarshalIndent+LF and actual native file size matched"
+    },
+    "invocation_receipt": {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\r8\\xdef4f9edfe60\\receipt.json",
+      "sha256": "9caaf357c218d1db58d0ed029802feae74ce4637ab57785f3e7e13e34e942a1d",
+      "basis": "reported by exact completed/response controls; only header/tail read by this reviewer, not independent whole-file byte verification"
+    }
+  },
+  "original_helper_source": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\foreground-candidate-v4\\main_windows.go",
+    "sha256": "77949871b3c0cbea570241409cd40840be9c88db9f4e83fe71044db80f2155d7",
+    "bytes": 27303
+  },
+  "observed": {
+    "started_utc": "2026-11-28T20:14:31.4801129Z",
+    "finished_utc": "2026-11-28T20:19:31.6588442Z",
+    "elapsed_seconds_from_control_timestamps": 300.1787313,
+    "root_exit_code": 2,
+    "root_wait_known": true,
+    "native_complete": true,
+    "io_complete": true,
+    "no_child_known": false,
+    "job_final_active": 0,
+    "original_native_handles_closed": true,
+    "pending": null,
+    "cancelled": false,
+    "cleanup_tests": {
+      "TestCanonicalGUIRuntimeRecoveryNativeIndependentReplay": {
+        "Runs": 0,
+        "Passes": 0,
+        "Fails": 0,
+        "Skips": 0
+      },
+      "TestCanonicalGUIRuntimeRecoveryNativeIndependentReplay/cleanup-uses-current-operation-context": {
+        "Runs": 0,
+        "Passes": 0,
+        "Fails": 0,
+        "Skips": 0
+      },
+      "TestCanonicalSuccessorNativeControlRetainsOriginalFiles": {
+        "Runs": 0,
+        "Passes": 0,
+        "Fails": 0,
+        "Skips": 0
+      },
+      "TestCanonicalSuccessorNativeControlRetainsOriginalFiles/absent": {
+        "Runs": 0,
+        "Passes": 0,
+        "Fails": 0,
+        "Skips": 0
+      },
+      "TestCanonicalSuccessorNativeControlRetainsOriginalFiles/different-identity": {
+        "Runs": 0,
+        "Passes": 0,
+        "Fails": 0,
+        "Skips": 0
+      },
+      "TestCanonicalSuccessorNativeControlRetainsOriginalFiles/identical": {
+        "Runs": 0,
+        "Passes": 0,
+        "Fails": 0,
+        "Skips": 0
+      },
+      "TestStartSupervisorDetachedBreakaway_AddsFlagOnSuccess": {
+        "Runs": 0,
+        "Passes": 0,
+        "Fails": 0,
+        "Skips": 0
+      }
+    },
+    "escaped_cleanup_proved": false,
+    "sinks_finalized": false,
+    "path_pins_closed": false,
+    "path_pin_groups": [
+      {
+        "directory": false,
+        "acquired": 8,
+        "closes": null
+      },
+      {
+        "directory": true,
+        "acquired": 6,
+        "closes": null
+      },
+      {
+        "directory": true,
+        "acquired": 5,
+        "closes": null
+      },
+      {
+        "directory": true,
+        "acquired": 6,
+        "closes": null
+      }
+    ],
+    "physical_complete": false,
+    "capture_access": false,
+    "custody_retained": true,
+    "qualification": "UNKNOWN",
+    "failure": "original IO or source-pinned escaped cleanup unproved; owner and sinks retained",
+    "adapter_timeout_seconds": 320,
+    "replay": null,
+    "native_scope": "original-root-and-original-job-members",
+    "escaped_cleanup_scope": "source-pinned-test-owned-original-wait-and-release-path",
+    "job_initial_total": 147,
+    "sink_slot_fields_unset_until_original_finalize": true
+  },
+  "source_bound_cause": [
+    "Existing stdout reader parsed every read chunk; seven zero entries were copied from its completed capture result, not left by an early return.",
+    "Helper7794 lines611–613 requires the existing escaped cleanup proof before sink finalization.",
+    "Helper7794 lines111–124 retains the same owner without a recheck or external release channel."
+  ],
+  "limits": [
+    "No raw captures, Source, cache or image payload read.",
+    "No PID probes, reopened handles, kill, cleanup, replay, test or native launch.",
+    "Exit2 at approximately5m is observed; the responsible test and underlying timeout/panic text are not proved by available controls.",
+    "Native/IO completeness covers original root/Job members; it does not prove escaped actor cleanup.",
+    "No full closure, capture access, cache handoff or test qualification is granted.",
+    "Future frame progress is diagnostic only and is not retroactively reconstructed from this stream.",
+    "The 300.1787313s interval is between receiver started_utc/finished_utc; the control has no separate native exit timestamp."
+  ],
+  "full_physical_closure_granted": false,
+  "raw_capture_access_granted": false,
+  "source_or_cache_access_granted": false,
+  "test_qualification_granted": false,
+  "candidate_applied_to_current_owner": false,
+  "source_binding_basis": {
+    "root_source_freeze_sha256": "2a1d8c7a9671cc5bc308a48a9e375399b07ee9b5b235b4869826effa064a841f",
+    "basis": "Previously accepted immutable Source binding; no current Source payload read"
+  },
+  "compiled_helper_provenance": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v2\\literal-foreground-cli.exe",
+    "sha256": "2ddae9e292ed4115e4fcf1df8a20a737bca16d207927325fb35e8df8a6ccade0",
+    "basis": "Previously accepted producer2 root receipt272aa15e; no current binary read"
+  }
+}

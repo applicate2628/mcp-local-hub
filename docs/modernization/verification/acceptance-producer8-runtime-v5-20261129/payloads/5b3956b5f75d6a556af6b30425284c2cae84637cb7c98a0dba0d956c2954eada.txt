@@ -1,0 +1,71 @@
+# Producer8 / runtime-v5 evidence proposal
+
+**Status: PROPOSED_NOT_READY_NOT_MATERIALIZED.** This is a durable author proposal for the next evidence append. It is not a completed acceptance packet. The unchanged materializer requires the different status `PREPARED_NOT_MATERIALIZED`; it will reject this proposed inventory before reading its gates or payloads. Root must review and create a new complete inventory after the required actual receipts arrive.
+
+## Contents
+
+- [Present evidence](#present-evidence)
+- [Public reconstruction references](#public-reconstruction-references)
+- [Closure and acquisition boundaries](#closure-and-acquisition-boundaries)
+- [Remaining actual acceptance evidence](#remaining-actual-acceptance-evidence)
+- [Representation and publication](#representation-and-publication)
+
+## Present evidence
+
+| Scope | Logical rows | Accepted meaning |
+|---|---:|---|
+| Producer8 metadata, sources and preparation | 54 | The original producer is PASS/CLOSED; candidate and bound files retain their earlier preparation-only status. |
+| Producer8 captures | 26 | Exactly 24 command captures and two original parent captures, admitted by the pinned producer receiving and original parent/outer controls. |
+| Runtime-v5 preparation | 38 | Frozen candidate/binder, bound inputs, seven prepared afterimages, preparation metadata and two delivery code files; DATA review only. |
+| Cleanup83f | 7 | Exact plan, mover, static review, journal, durable receipt, independent postcheck and postcheck source. |
+| Root action and PR progress records | 2 | Immutable original-action transcript through full start and exact public progress readback. |
+| Publication applier | 7 | Six prepared files plus root static review; unbound and unexecuted. |
+| Reconstructed negative candidate | 10 | Nine prepared files plus root static review; no actual negative binding or run. |
+| Shared/public dependencies | 26 | Exact public reconstruction or code references; no new acquisition of those originals. |
+
+The catalogue contains **170 logical rows: 119 new original rows and 51 exact public references**. New rows total **29,092,350 original bytes** and 117 distinct byte fingerprints before representation. These are proposal counts, not the size or final count of a produced package. The eventual input inventory itself is an additional original preserved by the unchanged materializer.
+
+Producer8 received all 12 planned commands PASS/CLOSED, 24 input-map observations and 24 command captures, with no input or receiving issues. Its 4,934 plan inputs consist of 4,891 tracked Source files and 43 other inputs. Source is commit `ac5fc23b75963c1b5a28294cbda5bdb90db8d893`, tree `150e7f079b0133d9436f8bc03f4256b3be1ef195`; the independently frozen Source contains 225,267,918 bytes. Producer qualification does not establish full acceptance.
+
+The runtime preparation root independently reproduced all seven prepared afterimages and both delivery code files. Their `PREPARED_NOT_EXECUTED` authoring snapshots remain unchanged. A later original full launch is separately recorded by the root action record. No current full output, result or capture is acquired by this proposal.
+
+Cleanup83f independently confirmed 1,097 destination files /151,534,968 bytes, five original roots absent and five empty trees moved. The original mover tool follow-up was NoSession; that is not console closure. The completed durable receipt and the independent original postcheck establish the stated cleanup facts. Trash contents are not acquired, and trash has not been emptied.
+
+## Public reconstruction references
+
+All 49 evidence-binding references are rooted in the accepted docs commit `83f56f95f4b94d02a54e609eb4ad47441722c2ae`, tree `486b97a4b08b144b0b281da2ab181ed4d393e7cd`. Two additional direct code references identify the unchanged job owner and namespace helper at the exact Source commit. Every reference records original size/SHA, public identity and, for evidence bindings, the exact binding-row role and published size/SHA. Transparent templates must be reconstructed before claiming the original fingerprint.
+
+The previous 357 materializer originals are not copied into this proposal. Shared templates, owner/control sources, helper preimages, Source maps and historical donor controls use exact public references. These references establish byte identity, not inherited qualification. The initial producer cache-copy inventory describes the original producer7-to-producer8 copy, not a final warm-cache state or permission to access a later consumer.
+
+The two already published prior-packet derivation/verifier records remain separate public-comment references. No source from a previously moved packet or reconstruction directory is an acquisition path in the new `files` list.
+
+## Closure and acquisition boundaries
+
+There are 17 typed gates and 228 exact top-level predicates, mapped to precise row sets in `gate-review-map.json`. Static candidate gates authorize only the listed immutable DATA/source files. The producer receiving gate, original parent gate and original outer gate collectively bind the 26 producer captures. All gates are checked before future payload acquisition by the unchanged materializer.
+
+This author measured the producer execution file size without reading or printing its 21,240,426-byte body; its SHA is bound by accepted receiving. The 2,944,670-byte cache inventory was also catalogued from accepted metadata plus file information, without reading its body. Actual member bodies not needed for this catalogue were not reread. Two version-info files and preparation.json have explicit author DATA measurements pending the final root inventory review.
+
+Native product identity is deliberately outside `files`: its 295-byte fingerprint is accepted, but its current local body lies under the active Source scratch area. Root must later provide a separate accepted DATA staging or exact reconstruction. No Source, cache, installed tool, helper/product binary, image, held historical output or active full payload is traversed or copied here.
+
+## Remaining actual acceptance evidence
+
+Both literal commands remain mandatory:
+
+```text
+go build ./... && go vet ./... && go test -count=1 -timeout 5m ./...
+go test -tags=test_state_path_env -count=1 -timeout 5m ./internal/api/ ./internal/cli/
+```
+
+Each mode requires 14 migration roots, two canonical controls, three API stderr roots and three CLI stderr roots: **22 per mode, 44 total**. Exact root IDs are preserved from the accepted runtime review in the future-observation contract. No observed outcomes are filled in this proposal. The earlier scoped eight-default/eight-tagged checks and two install-planning tests are not substitutes for these controls or full commands.
+
+Future slots require original full closure, unchanged full receiving, exact admitted controls/captures, both command outcomes, 44 actual observations, scoped resource/cache custody, the actual reconstructed negative and final publication/cleanup proof. No future hash, capture count or grant is guessed. The negative candidate remains unbound and unexecuted; the historical expected refusal remains UNRESOLVED with argv UNIDENTIFIED.
+
+Historical FAIL/UNKNOWN scopes, including the old separate full-v8 and the r10/r11 failures, remain in their earlier public evidence. In particular, r11 remains FAIL/UNKNOWN and its tagged command was NOT_RUN. The unchanged materializer's fixed `primary_full_results=NOT_RECEIVED_IN_THIS_PREPARATION_PACKET` has preparation-only semantics; a later actual full result must be stated explicitly in the accepted completion record, README and report. It must not obscure known failures or turn a focused/producer PASS into full acceptance.
+
+## Representation and publication
+
+The existing 38 public role definitions and the pinned private input are retained unchanged. No private values are included, read for this proposal or written into this candidate. Known new work paths and the two cleanup destinations fit the already approved work-area and trash roles; no additional role or broad drive-prefix mapping is proposed. This is representation only. It does not grant filesystem/runtime admission. The current D-only run proceeds independently of the optional R placement proposal.
+
+Full role coverage, exact inverse reconstruction and the renderer's global marker check are still required for the eventual complete row set. The materializer, renderer algorithms, scanner and native publication gate remain unchanged. Existing public templates may require their original operator role names; use those pinned bindings and explicit value-equivalent aliases, never silently reinterpret the published template as original bytes.
+
+The future public basename is `acceptance-producer8-runtime-v5-20261129`. Its prepared applier is bound only to the accepted docs parent and this package name; its actual package/report/receiving pins remain unresolved. Root will perform the final review, original DATA materialization, inverse receiving and established native publication route after the remaining actual evidence has been admitted.

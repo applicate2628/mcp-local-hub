@@ -1,0 +1,11 @@
+{
+    "schema":  "root-final-run-DATA-renderer-execution-v1",
+    "started_utc":  "2026-11-29T03:41:01.7378218Z",
+    "finished_utc":  "2026-11-29T03:41:11.6989449Z",
+    "renderer_sha256":  "caba50b70096244f86345d06ef2fda4cff6b87ef9532018ec9eba5d2b06a9b7b",
+    "bindings_sha256":  "d7b97a11db7ad3338d51bb848ae8876783605464ae94ac354d0cd6fd2807ebee",
+    "exit_code":  0,
+    "native_Go_Git_or_tests_executed":  false,
+    "preserved_sources_executed":  false,
+    "full_acceptance_granted":  false
+}

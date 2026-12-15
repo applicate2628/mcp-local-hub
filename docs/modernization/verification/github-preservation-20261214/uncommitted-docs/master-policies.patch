@@ -1,0 +1,34 @@
+diff --git a/CLAUDE.md b/CLAUDE.md
+index 2bafe12915c29b935c6e9280c9a23817ba753286..4e9fad3c9f60f25097d0caa53848145e75f411a7 100644
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -4,6 +4,8 @@ This file documents developer workflows and conventions for this repo that
+ are load-bearing enough to be worth surfacing to the agent by default. Add
+ new sections as they become necessary.
+ 
++Follow [Dependency compatibility and PR synchronization](CONTRIBUTING.md#dependency-compatibility-and-pr-synchronization) for version floors, reproducible locks, branch alignment, and worker skill selection.
++
+ ## PR review + merge workflow (MANDATORY)
+ 
+ This is the canonical PR workflow for this repo. Every step is a hard gate;
+diff --git a/CONTRIBUTING.md b/CONTRIBUTING.md
+index 80d598e6293a054cc7c3f0d98edecbbecc201d89..f7f76383b0e8383ff9711930f402c6a82805a15d 100644
+--- a/CONTRIBUTING.md
++++ b/CONTRIBUTING.md
+@@ -35,6 +35,16 @@
+ - Frontend: `cd internal/gui/frontend && npm run typecheck && npm test -- --run` must pass. The embedded bundle (`internal/gui/assets/{index.html,app.js,style.css}`) must be regenerated via `go generate ./internal/gui/...` before commit if frontend source changed.
+ - Commits: one focused commit per logical change, message starts with a conventional-commits prefix (`fix:`, `feat:`, `chore:`, `docs:`, `security:`, `refactor:`, `test:`).
+ 
++## Dependency compatibility and PR synchronization
++
++- Declare the lowest supported version that satisfies the required behavior, using a compatible range where the ecosystem supports it. Do not exclude compatible minor or patch releases without a documented and tested reason. Use Go require directives as minimum constraints under MVS; the resolved version can be higher. Keep the tested Go directive no lower than the selected dependency graph requires. Do not raise a floor or switch a major solely because it is newer.
++- Keep exact resolver locks, checksums, and version-matched release artifacts reproducible. These identify what was built and tested, not a promise that newer compatible versions are unsupported. Preserve the identity and local changes of vendored and replaced modules until a separately verified migration.
++- Check upstream release metadata, runtime and peer constraints, and relevant platform behavior. Update compatible dependencies in coherent groups. For a justified new floor or major, record the reason and verify the oldest supported and current selected versions on relevant platforms. Keep unrelated fixes and historical acceptance inputs out of the update.
++- When the verified dependency baseline changes, review every open PR against it. Record the branch owner, exact head and base, dependency or lock overlap, and next verification. Integrate the shared baseline without rewriting history or taking an active owner's work. Avoid independent lock rewrites in each PR when inheriting the base suffices. Repeat mandatory checks on the exact final receiving tree after any base or dependency integration, even a clean merge.
++- For each lane, choose an implementation role, a task-specific skill, and a concrete verification. Use Bug Hunting to diagnose a defect, a narrow patch and TDD for behavior changes, and independent review for acceptance. Go, Rust, frontend and toolchain guidance applies only to its own scope. For Windows process tests, distinguish original exit, owned tree and stream closure, and active controls. For MCP, distinguish the negotiated protocol/transport and actual-client behavior from fixture evidence. Use the relevant Apollo Rust chapters selectively; use Trail of Bits property-testing methods without adding a dependency when existing boundary checks suffice.
++
++- Match skills to the outcome rather than a quota. Use Software Architect for invariant and contract changes, Ponytail to simplify existing code, and MCP Boundary for MCP integration. Choose from the available Go engineering packs for Go implementation and verification. For UI work, use Intuitive, Superdesign, and Impeccable as the task requires, and Carbon Lite for behavior and accessibility acceptance. The lane owner opens the task-relevant guidance before work; independent reviewers challenge material decisions with concrete counterexamples, settle disagreements with checks, and record unresolved dissent. Reuse unchanged evidence and update the one shared plan. These instructions do not replace required checks or expand approvals.
++
+ ## Local development
+ 
+ See [README.md](README.md) for the build instructions and [CLAUDE.md](CLAUDE.md) for the GUI frontend dev-loop and E2E test workflow.

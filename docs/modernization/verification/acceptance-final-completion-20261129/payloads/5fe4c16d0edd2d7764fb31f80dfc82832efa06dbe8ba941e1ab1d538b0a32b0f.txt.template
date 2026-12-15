@@ -1,0 +1,75 @@
+{
+  "schema": "native-source12-stage61-data-candidate-v1",
+  "status": "DATA_CANDIDATE_NOT_EXECUTED",
+  "created_utc": "2026-11-29 05:25:40 UTC",
+  "source_parent_commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+  "native_owner_head": "80660ea427128f8fff07ccf8fed51d40d6b7f639",
+  "expected_file_count": 4,
+  "expected_file_set": [
+    "README.md",
+    "artifact-manifest.json",
+    "checkout-and-focused-stage61.json",
+    "source-provenance.json"
+  ],
+  "members": [
+    {
+      "path": "checkout-and-focused-stage61.json",
+      "bytes": 18578,
+      "sha256": "f53c60f46afbf911db7aa3f98934d3ee784dab5adde7ed2aecba5cbe14418a96"
+    },
+    {
+      "path": "README.md",
+      "bytes": 7896,
+      "sha256": "f32b5bbd6216278f4755fb7f711b0fdefa6a11d546eeed5917a60ddb7f4e9266"
+    },
+    {
+      "path": "source-provenance.json",
+      "bytes": 12786,
+      "sha256": "3957f70f40a13c720f0ea979e1f1fdee40c0049877360e025d4b0cfd2d8e4572"
+    }
+  ],
+  "parent_stage59": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\cache-acceptance-stage-20261128-v59.json",
+    "bytes": 3027,
+    "sha256": "97514ebfb4aac6a7fcef274e181e66077d58ef7b0687a79b1e81fff4ebf22de6"
+  },
+  "fixture_manifest": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-fixture-followup-candidate-v1\\artifact-manifest.json",
+    "bytes": 11422,
+    "sha256": "82ba2d5f1257c0be8fa25231c7331c4e3440316deee9921ad422f31f17570504"
+  },
+  "existing_native_route": {
+    "launcher": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\launch-cache-acceptance-publication-20261128.ps1",
+      "bytes": 3969,
+      "sha256": "33ff93cbe689c45e8f7d30a7c8fc3774292c07a5648c2a80af000bdc83350deb"
+    },
+    "runner": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\run_wave_commands_v2.py",
+      "bytes": 8463,
+      "sha256": "74ddf8a3610dc6c8f1bfcda4dbc349833bf334baf0f695999196fe5bd340b5fe"
+    },
+    "receiver": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\receive_publication_original_data.ps1",
+      "bytes": 4122,
+      "sha256": "bd67d604d69fcd0b7195a1fc07e77748c5c1476a05b718c3e9eef39cfe36f604"
+    }
+  },
+  "author_verification": {
+    "field_derivation_forward_exact": true,
+    "field_derivation_reverse_exact": true,
+    "configured_steps": 28,
+    "native_commands_including_head": 29,
+    "command_captures": 58,
+    "parent_captures": 2,
+    "observed_inputs": 9,
+    "focused_modes": 2,
+    "selected_roots": 8,
+    "stdout_contains_are_arrays": true,
+    "focused_markers_per_mode": 8,
+    "executable_wrapper_added": false,
+    "native_execution": false,
+    "source_payload_access": false
+  },
+  "manifest_self_pin": "Excluded from recursive member set; supplied in handoff."
+}

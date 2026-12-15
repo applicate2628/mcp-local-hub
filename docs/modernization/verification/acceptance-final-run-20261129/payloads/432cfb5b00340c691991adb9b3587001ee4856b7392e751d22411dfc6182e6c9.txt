@@ -1,0 +1,32 @@
+{
+  "schema": "tail06cc-reconstruction-cleanup-candidate-v1",
+  "status": "CANDIDATE_NOT_EXECUTED",
+  "fixed_public_commit": "06ccdc2cd92711e4c84ba442712e009441c3d516",
+  "fixed_public_tree": "885abf7469cf122f10644121db3befa9ed574777",
+  "public_readback_sha256": "f202182431e78de95487f2a763bb1c79adafa6b1fae3a44d469f41795c391070",
+  "payload_scope": {
+    "files": 658,
+    "bytes": 113096216,
+    "preserved_receipts": 3
+  },
+  "default_mode": "DATA_PREFLIGHT_ONLY",
+  "apply_owner": "root after exact candidate review",
+  "files": {
+    "move_reconstructed_payloads.ps1": {
+      "bytes": 11670,
+      "sha256": "1bc78fb76c96f2b8616279e40d6b51c1c785a19975f2ea3c074da6a40897af46"
+    },
+    "README.md": {
+      "bytes": 6255,
+      "sha256": "bc055431ab077bb0321de0a45e3c60a3c80623b33519d597724be14a150ed56f"
+    },
+    "scope-provenance.json": {
+      "bytes": 6335,
+      "sha256": "beca265020f4da1c94569b54bbe03d87f0866c31d908f0822c473832ba63d4f0"
+    }
+  },
+  "native_execution_performed": false,
+  "payload_read_performed": false,
+  "move_performed": false,
+  "explicit_delete_command_invoked": false
+}

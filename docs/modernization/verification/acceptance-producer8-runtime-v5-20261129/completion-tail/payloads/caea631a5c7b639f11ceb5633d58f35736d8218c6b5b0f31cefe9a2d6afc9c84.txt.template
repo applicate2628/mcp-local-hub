@@ -1,0 +1,286 @@
+{
+  "all_export_source_bytes_equal": true,
+  "binding": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v9\\helper-build-bindings.json",
+    "sha256": "61883f6dd1a5fdf3297884fc7e15138633dc1b7ef4f846246c1d48c3804a0ea5"
+  },
+  "export_root": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v9\\source",
+  "native_builds_or_tests_executed": false,
+  "publisher_snapshot": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v9\\publisher-source-snapshot.json",
+    "sha256": "978d9433876dfb93e0e6dff389f9bfeffe0a37facef9960c7819e2ab1969a753"
+  },
+  "qualification_passed": false,
+  "runtime_snapshot": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v9\\runtime-source-snapshot.json",
+    "sha256": "bedef16b5ace72b7af53ca6d51603607127f2971c7f4bad6b5ae0aac9de9fe47"
+  },
+  "schema": "successor-source-helper-preparation-v1",
+  "scope_security": {
+    "cli": {
+      "directories": [
+        {
+          "created_exclusively": true,
+          "dacl_protected": true,
+          "file_index": 844424937102226,
+          "owner_sid": "S-1-5-21-3565921023-4157258116-3636336328-1001",
+          "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\.scratch\\qualified-final-cli",
+          "rules": [
+            {
+              "flags": 3,
+              "mask": 2032127,
+              "sid": "S-1-5-21-3565921023-4157258116-3636336328-1001"
+            },
+            {
+              "flags": 3,
+              "mask": 2032127,
+              "sid": "S-1-5-18"
+            },
+            {
+              "flags": 3,
+              "mask": 2032127,
+              "sid": "S-1-5-32-544"
+            }
+          ],
+          "sddl": "O:S-1-5-21-3565921023-4157258116-3636336328-1001D:P(A;OICI;FA;;;S-1-5-21-3565921023-4157258116-3636336328-1001)(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)",
+          "volume_serial": 275429471
+        }
+      ],
+      "existing_objects_mutated": false,
+      "recursive_acl_operations": false,
+      "scope": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\.scratch\\qualified-final-cli",
+      "token": {
+        "default_owner_sid": "S-1-5-32-544",
+        "user_sid": "S-1-5-21-3565921023-4157258116-3636336328-1001"
+      }
+    },
+    "contained": {
+      "directories": [
+        {
+          "created_exclusively": true,
+          "dacl_protected": true,
+          "file_index": 844424937102224,
+          "owner_sid": "S-1-5-21-3565921023-4157258116-3636336328-1001",
+          "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\.scratch\\qualified-final-contained",
+          "rules": [
+            {
+              "flags": 3,
+              "mask": 2032127,
+              "sid": "S-1-5-21-3565921023-4157258116-3636336328-1001"
+            },
+            {
+              "flags": 3,
+              "mask": 2032127,
+              "sid": "S-1-5-18"
+            },
+            {
+              "flags": 3,
+              "mask": 2032127,
+              "sid": "S-1-5-32-544"
+            }
+          ],
+          "sddl": "O:S-1-5-21-3565921023-4157258116-3636336328-1001D:P(A;OICI;FA;;;S-1-5-21-3565921023-4157258116-3636336328-1001)(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)",
+          "volume_serial": 275429471
+        }
+      ],
+      "existing_objects_mutated": false,
+      "recursive_acl_operations": false,
+      "scope": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\.scratch\\qualified-final-contained",
+      "token": {
+        "default_owner_sid": "S-1-5-32-544",
+        "user_sid": "S-1-5-21-3565921023-4157258116-3636336328-1001"
+      }
+    },
+    "job": {
+      "directories": [
+        {
+          "created_exclusively": true,
+          "dacl_protected": true,
+          "file_index": 844424937102223,
+          "owner_sid": "S-1-5-21-3565921023-4157258116-3636336328-1001",
+          "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\.scratch\\qualified-final-job",
+          "rules": [
+            {
+              "flags": 3,
+              "mask": 2032127,
+              "sid": "S-1-5-21-3565921023-4157258116-3636336328-1001"
+            },
+            {
+              "flags": 3,
+              "mask": 2032127,
+              "sid": "S-1-5-18"
+            },
+            {
+              "flags": 3,
+              "mask": 2032127,
+              "sid": "S-1-5-32-544"
+            }
+          ],
+          "sddl": "O:S-1-5-21-3565921023-4157258116-3636336328-1001D:P(A;OICI;FA;;;S-1-5-21-3565921023-4157258116-3636336328-1001)(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)",
+          "volume_serial": 275429471
+        }
+      ],
+      "existing_objects_mutated": false,
+      "recursive_acl_operations": false,
+      "scope": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\.scratch\\qualified-final-job",
+      "token": {
+        "default_owner_sid": "S-1-5-32-544",
+        "user_sid": "S-1-5-21-3565921023-4157258116-3636336328-1001"
+      }
+    },
+    "namespace": {
+      "directories": [
+        {
+          "created_exclusively": true,
+          "dacl_protected": true,
+          "file_index": 844424937102225,
+          "owner_sid": "S-1-5-21-3565921023-4157258116-3636336328-1001",
+          "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\.scratch\\qualified-final-namespace",
+          "rules": [
+            {
+              "flags": 3,
+              "mask": 2032127,
+              "sid": "S-1-5-21-3565921023-4157258116-3636336328-1001"
+            },
+            {
+              "flags": 3,
+              "mask": 2032127,
+              "sid": "S-1-5-18"
+            },
+            {
+              "flags": 3,
+              "mask": 2032127,
+              "sid": "S-1-5-32-544"
+            }
+          ],
+          "sddl": "O:S-1-5-21-3565921023-4157258116-3636336328-1001D:P(A;OICI;FA;;;S-1-5-21-3565921023-4157258116-3636336328-1001)(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)",
+          "volume_serial": 275429471
+        }
+      ],
+      "existing_objects_mutated": false,
+      "recursive_acl_operations": false,
+      "scope": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\.scratch\\qualified-final-namespace",
+      "token": {
+        "default_owner_sid": "S-1-5-32-544",
+        "user_sid": "S-1-5-21-3565921023-4157258116-3636336328-1001"
+      }
+    },
+    "native_product": {
+      "directories": [
+        {
+          "created_exclusively": true,
+          "dacl_protected": true,
+          "file_index": 844424937102227,
+          "owner_sid": "S-1-5-21-3565921023-4157258116-3636336328-1001",
+          "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\.scratch\\qualified-final-native-product",
+          "rules": [
+            {
+              "flags": 3,
+              "mask": 2032127,
+              "sid": "S-1-5-21-3565921023-4157258116-3636336328-1001"
+            },
+            {
+              "flags": 3,
+              "mask": 2032127,
+              "sid": "S-1-5-18"
+            },
+            {
+              "flags": 3,
+              "mask": 2032127,
+              "sid": "S-1-5-32-544"
+            }
+          ],
+          "sddl": "O:S-1-5-21-3565921023-4157258116-3636336328-1001D:P(A;OICI;FA;;;S-1-5-21-3565921023-4157258116-3636336328-1001)(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)",
+          "volume_serial": 275429471
+        }
+      ],
+      "existing_objects_mutated": false,
+      "recursive_acl_operations": false,
+      "scope": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\.scratch\\qualified-final-native-product",
+      "token": {
+        "default_owner_sid": "S-1-5-32-544",
+        "user_sid": "S-1-5-21-3565921023-4157258116-3636336328-1001"
+      }
+    },
+    "parent": {
+      "directories": [
+        {
+          "created_exclusively": true,
+          "dacl_protected": true,
+          "file_index": 844424937102222,
+          "owner_sid": "S-1-5-21-3565921023-4157258116-3636336328-1001",
+          "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\.scratch",
+          "rules": [
+            {
+              "flags": 3,
+              "mask": 2032127,
+              "sid": "S-1-5-21-3565921023-4157258116-3636336328-1001"
+            },
+            {
+              "flags": 3,
+              "mask": 2032127,
+              "sid": "S-1-5-18"
+            },
+            {
+              "flags": 3,
+              "mask": 2032127,
+              "sid": "S-1-5-32-544"
+            }
+          ],
+          "sddl": "O:S-1-5-21-3565921023-4157258116-3636336328-1001D:P(A;OICI;FA;;;S-1-5-21-3565921023-4157258116-3636336328-1001)(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)",
+          "volume_serial": 275429471
+        }
+      ],
+      "existing_objects_mutated": false,
+      "recursive_acl_operations": false,
+      "scope": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\.scratch",
+      "token": {
+        "default_owner_sid": "S-1-5-32-544",
+        "user_sid": "S-1-5-21-3565921023-4157258116-3636336328-1001"
+      }
+    }
+  },
+  "source_commit": "55c156c2f7b74ef38baccf33750b9dce0bcbf2d8",
+  "source_file_count": 4892,
+  "source_git_map": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v5\\source-final-git-map.json",
+    "sha256": "6b0955a21c9d88fb66ea2f55b526e3fd1e44b02796ca049bae1706d1a751b41a"
+  },
+  "source_map": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v5\\source-final-input-sha256.json",
+    "sha256": "025fee9517e0442e699d9b281a5de2a792a611a5f0cd4b8fbbad57dcd56e8220"
+  },
+  "source_tree": "d0f0136ac7338b94ffd5722fc4571d4d733b9f6a",
+  "staged_sources": {
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\.scratch\\qualified-final-cli\\main_windows.go": {
+      "bytes": 31148,
+      "sha256": "df81efe01d5cdcdeaccb18b25814c9c1718c7ac2dca57311e6d6880117cdf9ea"
+    },
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\.scratch\\qualified-final-cli\\main_windows_test.go": {
+      "bytes": 8799,
+      "sha256": "f7f874e2c53f73f1d7cb280200860ebabe291f1a77653739981fe13b439411e5"
+    },
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\.scratch\\qualified-final-contained\\main_windows.go": {
+      "bytes": 17383,
+      "sha256": "59fa2cc432b887114497c3c6625731d4dcde207e38b412371eb5fa83b39ed8a9"
+    },
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\.scratch\\qualified-final-job\\main_windows.go": {
+      "bytes": 32466,
+      "sha256": "74c4cebbc91337eacabc113cb1f772589e0c823777c5f2ed734757647fc05977"
+    },
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\.scratch\\qualified-final-job\\owner_windows.go": {
+      "bytes": 4891,
+      "sha256": "7200935baff50c05b5f1893e87aac01768ee1d98ca85fcad5e655ca016b2264e"
+    },
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\.scratch\\qualified-final-namespace\\main_windows.go": {
+      "bytes": 25674,
+      "sha256": "9ae3aa43c8ec8d03401b6a837db448d7a001fcbd17ef1bac11150bfdc425a013"
+    },
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\.scratch\\qualified-final-namespace\\prebuilt_windows.go": {
+      "bytes": 21129,
+      "sha256": "508ca7e9010ac8e69dcd5466121f704bad8eecb9d11bc754d05695daead21ba1"
+    }
+  },
+  "status": "STAGED_DATA_ONLY",
+  "tracked_source_mutated": false
+}

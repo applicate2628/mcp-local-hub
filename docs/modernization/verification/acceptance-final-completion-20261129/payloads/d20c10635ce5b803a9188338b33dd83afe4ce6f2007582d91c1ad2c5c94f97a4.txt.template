@@ -1,0 +1,20 @@
+{
+  "approved_templates": {
+    "bytes": 3102,
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v4\\templates-manifest.reviewed.json",
+    "sha256": "eb825f907db64b092492e092688e3f172aaa91f044c02f79ca8e62b169b911ba"
+  },
+  "binding_sha256": "a6d27ea9184a8014caf905f3bf2ead54d2acdcf8392c1855fe8fab3846d5a8d9",
+  "config_sha256": "596d94634813650d14ae5d9c6312cfc6892e9e269bc42fdfa2e729c9e9d3ab2f",
+  "full_acceptance_pass": false,
+  "mandatory_observations": 44,
+  "maximum_temp_child_length": 31,
+  "metadata_pins_verified": 15,
+  "native_commands_started": false,
+  "request_sha256": "881a573f8b2a45c36d16120d09109ebba9a7e76a0c5e80fd4d06f352e47e6146",
+  "reviewed_utc": "2026-11-29T04:17:36.168100+00:00",
+  "schema": "runtime7-root-bound-data-review-v1",
+  "source_commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+  "source_tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+  "status": "CONCRETE_DATA_REVIEWED_TEMPLATE_APPROVED"
+}

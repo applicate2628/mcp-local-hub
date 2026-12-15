@@ -1,0 +1,23 @@
+{
+  "schema": "published-disposable-copies-independent-postcheck-v1",
+  "status": "ALL_886_DESTINATION_BYTES_AND_SOURCE_ABSENCE_VERIFIED",
+  "reviewed_utc": "2026-11-29T04:28:22.216264+00:00",
+  "files": 886,
+  "bytes": 216072385,
+  "package_directories": 5,
+  "empty_source_trees_in_D_trash": 5,
+  "original_mover_tool_session": 324236,
+  "original_tool_followup": "NoSession; completion not inferred from session absence",
+  "original_move_receipt": {
+    "bytes": 1314,
+    "sha256": "308204ef16aef71140b1f302cfa33102f6e00536e53d396c593657b7acfa5cf7"
+  },
+  "journal": {
+    "bytes": 270389,
+    "sha256": "697c6308889e60850ec763a695f3339a0129bd0ca487862bfa0cb21605cc64b2",
+    "events": 898
+  },
+  "active_full_configuration_unchanged": true,
+  "held_resources_accessed": false,
+  "permanent_deletion_performed": false
+}

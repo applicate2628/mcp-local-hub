@@ -1,0 +1,1013 @@
+{
+  "schema": "producer8-runtime5-proposed-gate-review-map-v1",
+  "status": "PROPOSED_ROOT_FINAL_REVIEW_PENDING",
+  "source_commit": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+  "counts": {
+    "logical_rows": 170,
+    "new_original_rows": 119,
+    "existing_public_reference_rows": 51,
+    "public_binding_references": 49,
+    "public_code_references": 2,
+    "new_distinct_original_fingerprints": 117,
+    "new_logical_bytes": 29092350,
+    "total_logical_bytes": 55153869,
+    "gates": 17,
+    "typed_top_level_predicates": 228,
+    "required_role_definitions": 38,
+    "producer_command_capture_rows": 24,
+    "producer_parent_capture_rows": 2,
+    "actual_full_capture_rows": 0,
+    "actual_negative_capture_rows": 0,
+    "current_subset_originals_including_inventory_only": 120
+  },
+  "gates": [
+    {
+      "id": "producer8-root-received",
+      "gate_pin": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v8\\final-product-helper-inputs-v8-root-receiving.json",
+        "bytes": 21985,
+        "sha256": "699a4e3f5e7158aaf27341520019cf922e2058b379b4a935802bd9d2bebe30c2"
+      },
+      "scope": "Only received producer8 original controls, exact 24 command and 2 parent capture rows, and bounded produced DATA metadata; no cache/binary/Source traversal and no current full outcome.",
+      "top_level_predicates": [
+        "schema",
+        "status",
+        "closure",
+        "physical_complete",
+        "cache_handoff_eligible",
+        "cache_handoff_scope",
+        "original_parent_status",
+        "original_execution_status",
+        "original_exit_code",
+        "source_commit",
+        "source_tree",
+        "source_file_count",
+        "planned_input_files",
+        "plan_sha256",
+        "parent_sha256",
+        "outer_sha256",
+        "execution_sha256",
+        "actual_commands",
+        "planned_commands",
+        "input_files_verified",
+        "step_maps_verified",
+        "command_captures_verified",
+        "input_issues",
+        "output_receiving_errors",
+        "full_acceptance_executed",
+        "full_acceptance_pass",
+        "original_status_changed"
+      ],
+      "qualification_inherited": false,
+      "source_or_cache_payload_granted": false,
+      "full_payload_granted": false,
+      "new_materializer_roles": [
+        "producer8/control/root-receiving.json",
+        "producer8/control/execution.json",
+        "producer8/captures/commands/copy-closed-baseline-caches.stdout.txt",
+        "producer8/captures/commands/check-foreground-framed-parser.stdout.txt",
+        "producer8/captures/commands/build-marked-product.stdout.txt",
+        "producer8/captures/commands/build-native-product.stdout.txt",
+        "producer8/captures/commands/receive-compiled-inputs-data.stdout.txt",
+        "producer8/metadata/compiled-inputs.json",
+        "producer8/metadata/source-helper-preparation.json",
+        "producer8/metadata/cache-copy-receipt.json",
+        "producer8/metadata/cache-copy-inventory.json",
+        "producer8/products/marked/product-inputs.json",
+        "producer8/products/marked/actual-build-plan.json",
+        "producer8/products/marked/product-fixture.json",
+        "producer8/products/marked/actual-entry-observation.json",
+        "producer8/products/marked/preparation-scope.json",
+        "producer8/products/marked/actual-versioninfo.json",
+        "producer8/products/native/product-inputs.json",
+        "producer8/products/native/actual-build-plan.json",
+        "producer8/products/native/product-fixture.json",
+        "producer8/products/native/actual-entry-observation.json",
+        "producer8/products/native/preparation-scope.json",
+        "producer8/products/native/actual-versioninfo.json",
+        "producer8/products/marked/windows-product-identity.json"
+      ],
+      "public_reference_roles": [
+        "producer8/captures/commands/copy-closed-baseline-caches.stderr.txt",
+        "producer8/captures/commands/stage-exact-source-and-helpers.stdout.txt",
+        "producer8/captures/commands/stage-exact-source-and-helpers.stderr.txt",
+        "producer8/captures/commands/build-validator.stdout.txt",
+        "producer8/captures/commands/build-validator.stderr.txt",
+        "producer8/captures/commands/build-test2json.stdout.txt",
+        "producer8/captures/commands/build-test2json.stderr.txt",
+        "producer8/captures/commands/build-job.stdout.txt",
+        "producer8/captures/commands/build-job.stderr.txt",
+        "producer8/captures/commands/build-contained.stdout.txt",
+        "producer8/captures/commands/build-contained.stderr.txt",
+        "producer8/captures/commands/build-namespace.stdout.txt",
+        "producer8/captures/commands/build-namespace.stderr.txt",
+        "producer8/captures/commands/build-cli.stdout.txt",
+        "producer8/captures/commands/build-cli.stderr.txt",
+        "producer8/captures/commands/check-foreground-framed-parser.stderr.txt",
+        "producer8/captures/commands/build-marked-product.stderr.txt",
+        "producer8/captures/commands/build-native-product.stderr.txt",
+        "producer8/captures/commands/receive-compiled-inputs-data.stderr.txt",
+        "producer8/captures/parent/controller.stdout.txt",
+        "producer8/captures/parent/controller.stderr.txt",
+        "dependencies/source12/root-source-final-freeze.json",
+        "dependencies/source12/source-final-input-sha256.json",
+        "dependencies/source12/source-final-git-map.json",
+        "dependencies/source12/source-final-index.txt",
+        "dependencies/helpers/cli/main_windows.go",
+        "dependencies/helpers/cli/main_windows_test.go",
+        "dependencies/helpers/contained/main_windows.go",
+        "dependencies/helpers/job/main_windows.go",
+        "dependencies/helpers/job/owner_windows.go",
+        "dependencies/helpers/namespace/main_windows.go",
+        "dependencies/helpers/namespace/prebuilt_windows.go",
+        "dependencies/producer7-donor/commands-execution.json",
+        "dependencies/producer7-donor/parent.json",
+        "dependencies/producer7-donor/final-product-helper-inputs-v7-outer-original.json",
+        "dependencies/producer7-donor/final-product-helper-inputs-v7-plan.json",
+        "dependencies/producer7-donor/final-product-helper-inputs-v7-root-receiving.json",
+        "dependencies/producer7-donor/source-final-input-sha256.json"
+      ]
+    },
+    {
+      "id": "producer8-parent-closed",
+      "gate_pin": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\parent.json",
+        "bytes": 1505,
+        "sha256": "d60e3ad71e6633e460116815b4b08f77cc58b3d550a8c9cca0a3bd620a13d601"
+      },
+      "scope": "Original producer parent closure, not a later live consumer.",
+      "top_level_predicates": [
+        "schema",
+        "status",
+        "plan_sha256",
+        "terminal_exit_received",
+        "parent_capture_files_closed",
+        "deadline_exceeded",
+        "exit_code",
+        "execution_sha256",
+        "child_status",
+        "physical_complete"
+      ],
+      "qualification_inherited": false,
+      "source_or_cache_payload_granted": false,
+      "full_payload_granted": false,
+      "new_materializer_roles": [
+        "producer8/control/parent.json"
+      ],
+      "public_reference_roles": []
+    },
+    {
+      "id": "producer8-outer-closed",
+      "gate_pin": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v8\\final-product-helper-inputs-v8-outer-original.json",
+        "bytes": 440,
+        "sha256": "6b7280e670f41c6d29dcdd81cecec696f454277c9519d6c8384530ddd131bf77"
+      },
+      "scope": "Original producer outer Process object only.",
+      "top_level_predicates": [
+        "schema",
+        "plan_sha256",
+        "same_process_start_object",
+        "exit_code",
+        "wait_returned",
+        "original_process_object_disposed",
+        "new_job_or_tree_wait",
+        "wait_errors"
+      ],
+      "qualification_inherited": false,
+      "source_or_cache_payload_granted": false,
+      "full_payload_granted": false,
+      "new_materializer_roles": [
+        "producer8/control/outer-original.json"
+      ],
+      "public_reference_roles": []
+    },
+    {
+      "id": "producer8-static-candidate",
+      "gate_pin": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-source12-candidate-v1\\producer8-root-static-review-v1.json",
+        "bytes": 5734,
+        "sha256": "d3a2b7c930c9882fc604f2a723dde1f2e2aaa3cfef0c3b0602d979d5488fb6a6"
+      },
+      "scope": "Twelve producer candidate files and the fixed Source request; author/static review snapshot only.",
+      "top_level_predicates": [
+        "schema",
+        "status",
+        "candidate_manifest",
+        "request",
+        "actual_candidate_members_verified",
+        "all_32_literal_rules_verified",
+        "native_runner_and_owners_unchanged",
+        "all_helper_preimage_bytes_unchanged",
+        "helper_source_path_rebased_to_Source12",
+        "commands",
+        "work_seconds",
+        "parent_seconds",
+        "all_command_methods_budgets_and_tool_pins_unchanged_except_exact_cache_donor_operands",
+        "source_payload_read_by_this_static_review",
+        "native_execution_started",
+        "R_or_ACK_applied",
+        "full_acceptance_granted"
+      ],
+      "qualification_inherited": false,
+      "source_or_cache_payload_granted": false,
+      "full_payload_granted": false,
+      "new_materializer_roles": [
+        "producer8/candidate/producer/README.md",
+        "producer8/candidate/producer/acceptance-contract.json",
+        "producer8/candidate/producer/bind_final_producer_data.py",
+        "producer8/candidate/producer/composition-templates.json",
+        "producer8/candidate/producer/copy_closed_final_caches.py",
+        "producer8/candidate/producer/launch_final_product_helper.ps1",
+        "producer8/candidate/producer/prepare_final_inputs.py.in",
+        "producer8/candidate/producer/private_producer_scope.py",
+        "producer8/candidate/producer/semantic-change-inventory.json",
+        "producer8/candidate/producer/source-binding.request.template.json",
+        "producer8/candidate/producer/artifact-manifest.json",
+        "producer8/root/producer8-root-static-review-v1.json",
+        "producer8/root/producer8-root-source-request-v1.json"
+      ],
+      "public_reference_roles": [
+        "producer8/candidate/producer/build_final_products.ps1.in"
+      ]
+    },
+    {
+      "id": "producer8-receiver-static-manifest",
+      "gate_pin": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-source12-candidate-v1\\receiver\\artifact-manifest.json",
+        "bytes": 1594,
+        "sha256": "d027363a588d4cebcd7177f56ad7e87bdf25349bc4185459277ed208c7e2e968"
+      },
+      "scope": "Five immutable receiver candidate files from this pinned manifest; static source preservation, not execution or full qualification.",
+      "top_level_predicates": [
+        "schema",
+        "revision",
+        "status",
+        "parent_candidate",
+        "template_sha256",
+        "approved_plan_sha256",
+        "producer_candidate_manifest_sha256",
+        "source_root",
+        "bound_root",
+        "output_root"
+      ],
+      "qualification_inherited": false,
+      "source_or_cache_payload_granted": false,
+      "full_payload_granted": false,
+      "new_materializer_roles": [
+        "producer8/candidate/receiver/README.md",
+        "producer8/candidate/receiver/bind_producer_receiver_data.py",
+        "producer8/candidate/receiver/receive_final_producer_data.ps1.in",
+        "producer8/candidate/receiver/source-derivation.json",
+        "producer8/candidate/receiver/artifact-manifest.json"
+      ],
+      "public_reference_roles": []
+    },
+    {
+      "id": "producer8-bound-plan",
+      "gate_pin": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-source12-candidate-v1\\producer8-bound-root-review-v1.json",
+        "bytes": 1115,
+        "sha256": "62b6b50d3cc2750455b1f7db22dabcd3556cf19014bb080a11f511d0fd447c83"
+      },
+      "scope": "Nine generated bound artifacts, their manifest, approved plan and bound-plan review; no Source payload.",
+      "top_level_predicates": [
+        "schema",
+        "status",
+        "candidate_plan",
+        "approved_plan",
+        "bound_manifest",
+        "all_9_generated_artifacts_actual_bytes_received",
+        "all_6_executable_or_input_compositions_independently_reproduced",
+        "complete_plan_bytes_independently_reproduced",
+        "source_inputs",
+        "other_inputs",
+        "total_inputs",
+        "commands",
+        "work_seconds",
+        "parent_seconds",
+        "source",
+        "tree",
+        "native_execution_started",
+        "full_acceptance_granted"
+      ],
+      "qualification_inherited": false,
+      "source_or_cache_payload_granted": false,
+      "full_payload_granted": false,
+      "new_materializer_roles": [
+        "producer8/root/producer8-bound-root-review-v1.json",
+        "producer8/bound/composition.json",
+        "producer8/bound/final-product-helper-inputs-v8-plan.candidate.json",
+        "producer8/bound/helper-build-bindings.json",
+        "producer8/bound/launch_final_product_helper.ps1",
+        "producer8/bound/prepare_final_inputs.py",
+        "producer8/bound/product-build-config.json",
+        "producer8/bound/publisher-source-snapshot.json",
+        "producer8/bound/runtime-source-snapshot.json",
+        "producer8/bound/bound-artifact-manifest.json",
+        "producer8/bound/final-product-helper-inputs-v8-plan.json"
+      ],
+      "public_reference_roles": [
+        "producer8/bound/build_final_products.ps1"
+      ]
+    },
+    {
+      "id": "producer8-bound-receiver",
+      "gate_pin": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v8\\producer-receiver-binding.json",
+        "bytes": 1261,
+        "sha256": "e215dca539f9d2e8c51081c0984a1c25d422b83c06983d6e0983b590519503c3"
+      },
+      "scope": "Bound receiver source and immutable binding; prepared snapshot is distinct from the later root receiving PASS.",
+      "top_level_predicates": [
+        "schema",
+        "status",
+        "plan",
+        "planned_input_files",
+        "receiver",
+        "source_commit",
+        "source_tree",
+        "source_file_count",
+        "full_acceptance_qualified",
+        "native_execution",
+        "producer_results_received"
+      ],
+      "qualification_inherited": false,
+      "source_or_cache_payload_granted": false,
+      "full_payload_granted": false,
+      "new_materializer_roles": [
+        "producer8/bound/producer-receiver-binding.json",
+        "producer8/bound/receive_final_producer_data.ps1"
+      ],
+      "public_reference_roles": []
+    },
+    {
+      "id": "runtime5-static-candidates",
+      "gate_pin": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-source12-root-static-review-v1.json",
+        "bytes": 8273,
+        "sha256": "b4c7253b05cdb32b5c31f0f1bf4c447fbf7fb11648b70a083f94f5c8cb07a515"
+      },
+      "scope": "Eleven runtime and six binder candidate files, plus frozen preparation-only root review.",
+      "top_level_predicates": [
+        "schema",
+        "status",
+        "source_commit",
+        "source_tree",
+        "source_file_count",
+        "candidate_manifest",
+        "binder_manifest",
+        "mandatory_observations_per_mode",
+        "mandatory_observations_total",
+        "literal_commands",
+        "producer_receiving",
+        "full_acceptance_executed",
+        "full_acceptance_pass",
+        "native_runtime_started"
+      ],
+      "qualification_inherited": false,
+      "source_or_cache_payload_granted": false,
+      "full_payload_granted": false,
+      "new_materializer_roles": [
+        "runtime5/candidate/runtime/copy_closed_final_caches.py.in",
+        "runtime5/candidate/runtime/launch_full_final_original.ps1.in",
+        "runtime5/candidate/runtime/prepare_final_runtime.py",
+        "runtime5/candidate/runtime/README.md",
+        "runtime5/candidate/runtime/receive_full_final_closed.py.in",
+        "runtime5/candidate/runtime/runtime-inputs.template.json",
+        "runtime5/candidate/runtime/semantic-change-inventory.json",
+        "runtime5/candidate/runtime/templates-manifest.candidate.json",
+        "runtime5/candidate/runtime/v7-source12-delta.patch",
+        "runtime5/candidate/runtime/artifact-manifest.json",
+        "runtime5/candidate/binder/bind_final_runtime_data.py",
+        "runtime5/candidate/binder/README.md",
+        "runtime5/candidate/binder/runtime-binding-request.template.json",
+        "runtime5/candidate/binder/semantic-change-inventory.json",
+        "runtime5/candidate/binder/v6-source12-delta.patch",
+        "runtime5/candidate/binder/artifact-manifest.json",
+        "runtime5/root/runtime-source12-root-static-review-v1.json"
+      ],
+      "public_reference_roles": [
+        "runtime5/candidate/runtime/driver_successor.py.in",
+        "dependencies/runtime-templates/adapter_successor.py.in",
+        "dependencies/runtime-templates/core_successor.py.in",
+        "dependencies/runtime-templates/launch_literal_v6.py.in",
+        "dependencies/runtime-templates/primitives_successor.py.in",
+        "dependencies/runtime-templates/private_run_scope.py.in",
+        "dependencies/native-owners/guard-custody.py",
+        "dependencies/native-owners/run_owned_commands.py",
+        "dependencies/native-owners/windows_job.py",
+        "dependencies/source12/scripts/test-recovery-namespace/helper.ps1"
+      ]
+    },
+    {
+      "id": "runtime5-bound-data",
+      "gate_pin": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-source12-bound-root-review-v1.json",
+        "bytes": 1246,
+        "sha256": "9163fae4d96ad053855ed5a4f3e5161c15dc26c1ba250e1918380cb8078d3daa"
+      },
+      "scope": "Bound config, cache copier source, template manifests, request and binding only.",
+      "top_level_predicates": [
+        "schema",
+        "status",
+        "source_commit",
+        "source_tree",
+        "binding",
+        "request",
+        "independent_compositions",
+        "all_three_afterimages_byte_equal",
+        "reviewed_templates_only_flag_change",
+        "reviewed_templates",
+        "full_acceptance_executed"
+      ],
+      "qualification_inherited": false,
+      "source_or_cache_payload_granted": false,
+      "full_payload_granted": false,
+      "new_materializer_roles": [
+        "runtime5/root/runtime-source12-bound-root-review-v1.json",
+        "runtime5/root/runtime-source12-actual-request-v1.json",
+        "runtime5/bound/binding.json",
+        "runtime5/bound/runtime-inputs.json",
+        "runtime5/bound/copy_closed_final_caches.py",
+        "runtime5/bound/templates-manifest.candidate.json",
+        "runtime5/bound/templates-manifest.reviewed.json"
+      ],
+      "public_reference_roles": []
+    },
+    {
+      "id": "runtime5-prepared-delivery",
+      "gate_pin": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-source12-prepared-delivery-root-review-v1.json",
+        "bytes": 3153,
+        "sha256": "b7aa73acecffba6dce92aafbb797728f9d794b9a417cfc8e93f31e99c3662271"
+      },
+      "scope": "Seven immutable prepared afterimages, manifests/preparation metadata, and two delivery code files. No r12/full-final-v5 output acquisition.",
+      "top_level_predicates": [
+        "schema",
+        "status",
+        "source_commit",
+        "source_tree",
+        "producer_receiving",
+        "binding",
+        "runtime_manifest",
+        "delivery",
+        "all_afterimages_exact",
+        "prepared_file_count",
+        "delivery_code_file_count",
+        "template_marker_substitution_only",
+        "launcher_four_previously_reviewed_transformations_preserved",
+        "literal_commands_preserved",
+        "mandatory_observations",
+        "unknown_custody_stops_work",
+        "no_R_runtime_or_ACK_changes",
+        "native_runtime_started",
+        "full_acceptance_executed",
+        "full_acceptance_pass"
+      ],
+      "qualification_inherited": false,
+      "source_or_cache_payload_granted": false,
+      "full_payload_granted": false,
+      "new_materializer_roles": [
+        "runtime5/root/runtime-source12-prepared-delivery-root-review-v1.json",
+        "runtime5/bound/delivery.json",
+        "runtime5/bound/launch_full_final_original.ps1",
+        "runtime5/bound/receive_full_final_closed.py",
+        "runtime5/prepared/runtime-inputs.json",
+        "runtime5/prepared/private_run_scope.py",
+        "runtime5/prepared/core_successor.py",
+        "runtime5/prepared/primitives_successor.py",
+        "runtime5/prepared/adapter_successor.py",
+        "runtime5/prepared/driver_successor.py",
+        "runtime5/prepared/runtime-manifest.json",
+        "runtime5/prepared/preparation.json"
+      ],
+      "public_reference_roles": [
+        "runtime5/prepared/launch_successor.py"
+      ]
+    },
+    {
+      "id": "cleanup83f-static-review",
+      "gate_pin": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\cleanup-completion83f-data-root-review-v1.json",
+        "bytes": 1335,
+        "sha256": "9bb062b004bc0e5e0146865cc16fba64310540305ae14f63437a4df28b47f56f"
+      },
+      "scope": "Cleanup plan/mover source and author review; author execution=false remains immutable.",
+      "top_level_predicates": [
+        "schema",
+        "status",
+        "plan",
+        "mover",
+        "source_map_rows",
+        "bytes",
+        "packages",
+        "dependencies",
+        "all_1097_plan_rows_equal_independently_retained_public_metadata",
+        "all_seven_functions_byte_identical",
+        "whole_mover_equals_reviewed_literal_derivative",
+        "dependency_loop_unchanged_at_four",
+        "public_commit",
+        "public_tree",
+        "known_active_acquisitions_from_selected_roots",
+        "producer8_Source_cache_runtime_and_held_scopes_excluded",
+        "full_preflight_required_before_first_move",
+        "execution_performed",
+        "trash_emptied"
+      ],
+      "qualification_inherited": false,
+      "source_or_cache_payload_granted": false,
+      "full_payload_granted": false,
+      "new_materializer_roles": [
+        "cleanup83f/cleanup-plan.json",
+        "cleanup83f/move-data.ps1",
+        "cleanup83f/root-static-review.json"
+      ],
+      "public_reference_roles": []
+    },
+    {
+      "id": "cleanup83f-durable-receipt",
+      "gate_pin": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\cleanup-completion83f-data-receipt-v1.json",
+        "bytes": 1482,
+        "sha256": "e56b17c6cdf858fc76d87325efc316eca1da3700290c88e6698c0826bfb7beda"
+      },
+      "scope": "Only the exact completed cleanup journal and receipt, not contents of trash.",
+      "top_level_predicates": [
+        "schema",
+        "status",
+        "public_commit",
+        "plan_sha256",
+        "mover_sha256",
+        "journal",
+        "empty_source_trees_moved",
+        "cross_drive_file_moves",
+        "same_drive_empty_tree_moves",
+        "directories",
+        "files",
+        "bytes",
+        "all_sources_absent",
+        "dependency_hashes_verified",
+        "held_payload_access",
+        "child_processes_started"
+      ],
+      "qualification_inherited": false,
+      "source_or_cache_payload_granted": false,
+      "full_payload_granted": false,
+      "new_materializer_roles": [
+        "cleanup83f/move-receipt.json",
+        "cleanup83f/move-journal.jsonl"
+      ],
+      "public_reference_roles": []
+    },
+    {
+      "id": "cleanup83f-independent-postcheck",
+      "gate_pin": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\cleanup-completion83f-independent-postcheck-v1.json",
+        "bytes": 928,
+        "sha256": "945a3b1dd0ae834dc360e2117c4fcb1b55f106ab4089843135ad9dc899cabe51"
+      },
+      "scope": "Independent actual 1097-file destination proof; original tool NoSession is not console closure.",
+      "top_level_predicates": [
+        "schema",
+        "status",
+        "files",
+        "bytes",
+        "package_directories",
+        "empty_source_trees_in_D_trash",
+        "original_mover_tool_session",
+        "original_tool_followup",
+        "original_move_receipt",
+        "journal",
+        "active_source_freeze_metadata_unchanged",
+        "held_resources_accessed",
+        "permanent_deletion_performed"
+      ],
+      "qualification_inherited": false,
+      "source_or_cache_payload_granted": false,
+      "full_payload_granted": false,
+      "new_materializer_roles": [
+        "cleanup83f/independent-postcheck.json",
+        "cleanup83f/postcheck-data.py"
+      ],
+      "public_reference_roles": []
+    },
+    {
+      "id": "root-original-actions",
+      "gate_pin": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-producer-runtime-original-action-records-v1.json",
+        "bytes": 22825,
+        "sha256": "0a8972b2adb8e47d0b44c06131eef134084bb596a65b304944900913c8aabbb8"
+      },
+      "scope": "Frozen exact original action transcript through full start; full results remain pending.",
+      "top_level_predicates": [
+        "schema",
+        "status",
+        "source_commit",
+        "full_original_request_utc",
+        "side_effecting_calls_replayed",
+        "no_session_is_not_closure",
+        "full_acceptance_pass"
+      ],
+      "qualification_inherited": false,
+      "source_or_cache_payload_granted": false,
+      "full_payload_granted": false,
+      "new_materializer_roles": [
+        "root/source12-producer-runtime-original-action-records-v1.json"
+      ],
+      "public_reference_roles": []
+    },
+    {
+      "id": "publication-applier-static",
+      "gate_pin": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\producer8-runtime-v5-applier-root-static-review-v1.json",
+        "bytes": 1732,
+        "sha256": "3333174c9b7bf222f202692d794d9675753a179d2fc0aecb693147417066ab00"
+      },
+      "scope": "Six new publication applier candidate files and static root review; no apply/publish result.",
+      "top_level_predicates": [
+        "schema",
+        "status",
+        "candidate_manifest",
+        "own_exact_derivative",
+        "applier_executed",
+        "git_mutation_performed"
+      ],
+      "qualification_inherited": false,
+      "source_or_cache_payload_granted": false,
+      "full_payload_granted": false,
+      "new_materializer_roles": [
+        "publication-applier/apply_final_tail.py",
+        "publication-applier/config.template.json",
+        "publication-applier/applier-v2-to-producer8-runtime-v5-v1.patch",
+        "publication-applier/source-provenance.json",
+        "publication-applier/README.md",
+        "publication-applier/artifact-manifest.json",
+        "publication-applier/root-static-review.json"
+      ],
+      "public_reference_roles": []
+    },
+    {
+      "id": "negative6-static",
+      "gate_pin": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source12-negative-v6-root-static-review-v1.json",
+        "bytes": 3533,
+        "sha256": "7cdc5800d28d70505738f4288ab668f0d746e913adf4c37b19afdf95b52c89fb"
+      },
+      "scope": "Nine immutable reconstructed negative candidate files only; no actual negative binding, invocation or payload.",
+      "top_level_predicates": [
+        "schema",
+        "status",
+        "candidate_manifest",
+        "source_commit",
+        "source_tree",
+        "historical_expected_refusal",
+        "historical_expected_argv",
+        "current_full_acceptance_not_inherited",
+        "native_negative_started"
+      ],
+      "qualification_inherited": false,
+      "source_or_cache_payload_granted": false,
+      "full_payload_granted": false,
+      "new_materializer_roles": [
+        "negative6/candidate/README.md",
+        "negative6/candidate/launch_prechild_sha_refusal_original.ps1.in",
+        "negative6/candidate/private_scope.py",
+        "negative6/candidate/receive_prechild_sha_refusal.py.in",
+        "negative6/candidate/run_prechild_sha_refusal.py.in",
+        "negative6/candidate/runtime-inputs.template.json",
+        "negative6/candidate/source-provenance.json",
+        "negative6/candidate/v5-v6-delta.patch",
+        "negative6/candidate/artifact-manifest.json",
+        "negative6/root-static-review.json"
+      ],
+      "public_reference_roles": []
+    },
+    {
+      "id": "progress-PR-readback",
+      "gate_pin": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-D-progress-PR-owned-updates-v1.json",
+        "bytes": 2946,
+        "sha256": "3a4f57b6cdfd92c3d821fed4e06d8ed62700898bdbe9bd6e154bb42de06d4b7b"
+      },
+      "scope": "Only the immutable public progress-readback record; not current full receiving.",
+      "top_level_predicates": [
+        "schema",
+        "status",
+        "repository",
+        "producer_receiving_sha256",
+        "runtime_manifest_sha256",
+        "full_original_started_utc",
+        "full_result",
+        "optional_R_proposal_is_not_current_D_blocker",
+        "completed_cleanup_files",
+        "completed_cleanup_bytes",
+        "trash_emptied",
+        "foreign_sections_preserved"
+      ],
+      "qualification_inherited": false,
+      "source_or_cache_payload_granted": false,
+      "full_payload_granted": false,
+      "new_materializer_roles": [
+        "root/source12-D-progress-PR-owned-updates-v1.json"
+      ],
+      "public_reference_roles": []
+    }
+  ],
+  "producer_capture_rows": [
+    {
+      "original_role_path": "producer8/captures/commands/copy-closed-baseline-caches.stdout.txt",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\commands\\copy-closed-baseline-caches.stdout.txt",
+      "bytes": 697,
+      "sha256": "76b1f94ace0772e92e67c62ab01e42430a6caddbce3895f13c60870aa5ce29fd",
+      "gate": "producer8-root-received",
+      "kind": "CLOSED_ORIGINAL_COMMAND_CAPTURE",
+      "basis": "Exact original command capture pin from received PASS/CLOSED producer; acquisition deferred to reviewed materializer.",
+      "qualification_inherited": false
+    },
+    {
+      "original_role_path": "producer8/captures/commands/copy-closed-baseline-caches.stderr.txt",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\commands\\copy-closed-baseline-caches.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "gate": "producer8-root-received",
+      "kind": "CLOSED_ORIGINAL_COMMAND_CAPTURE",
+      "basis": "Exact original command capture pin from received PASS/CLOSED producer; acquisition deferred to reviewed materializer.",
+      "qualification_inherited": false
+    },
+    {
+      "original_role_path": "producer8/captures/commands/stage-exact-source-and-helpers.stdout.txt",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\commands\\stage-exact-source-and-helpers.stdout.txt",
+      "bytes": 77,
+      "sha256": "ba54382b889e0e281878d7be937f4e591de34184ba0a741741d3d5c986d2d499",
+      "gate": "producer8-root-received",
+      "kind": "CLOSED_ORIGINAL_COMMAND_CAPTURE",
+      "basis": "Exact original command capture pin from received PASS/CLOSED producer; acquisition deferred to reviewed materializer.",
+      "qualification_inherited": false
+    },
+    {
+      "original_role_path": "producer8/captures/commands/stage-exact-source-and-helpers.stderr.txt",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\commands\\stage-exact-source-and-helpers.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "gate": "producer8-root-received",
+      "kind": "CLOSED_ORIGINAL_COMMAND_CAPTURE",
+      "basis": "Exact original command capture pin from received PASS/CLOSED producer; acquisition deferred to reviewed materializer.",
+      "qualification_inherited": false
+    },
+    {
+      "original_role_path": "producer8/captures/commands/build-validator.stdout.txt",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\commands\\build-validator.stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "gate": "producer8-root-received",
+      "kind": "CLOSED_ORIGINAL_COMMAND_CAPTURE",
+      "basis": "Exact original command capture pin from received PASS/CLOSED producer; acquisition deferred to reviewed materializer.",
+      "qualification_inherited": false
+    },
+    {
+      "original_role_path": "producer8/captures/commands/build-validator.stderr.txt",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\commands\\build-validator.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "gate": "producer8-root-received",
+      "kind": "CLOSED_ORIGINAL_COMMAND_CAPTURE",
+      "basis": "Exact original command capture pin from received PASS/CLOSED producer; acquisition deferred to reviewed materializer.",
+      "qualification_inherited": false
+    },
+    {
+      "original_role_path": "producer8/captures/commands/build-test2json.stdout.txt",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\commands\\build-test2json.stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "gate": "producer8-root-received",
+      "kind": "CLOSED_ORIGINAL_COMMAND_CAPTURE",
+      "basis": "Exact original command capture pin from received PASS/CLOSED producer; acquisition deferred to reviewed materializer.",
+      "qualification_inherited": false
+    },
+    {
+      "original_role_path": "producer8/captures/commands/build-test2json.stderr.txt",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\commands\\build-test2json.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "gate": "producer8-root-received",
+      "kind": "CLOSED_ORIGINAL_COMMAND_CAPTURE",
+      "basis": "Exact original command capture pin from received PASS/CLOSED producer; acquisition deferred to reviewed materializer.",
+      "qualification_inherited": false
+    },
+    {
+      "original_role_path": "producer8/captures/commands/build-job.stdout.txt",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\commands\\build-job.stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "gate": "producer8-root-received",
+      "kind": "CLOSED_ORIGINAL_COMMAND_CAPTURE",
+      "basis": "Exact original command capture pin from received PASS/CLOSED producer; acquisition deferred to reviewed materializer.",
+      "qualification_inherited": false
+    },
+    {
+      "original_role_path": "producer8/captures/commands/build-job.stderr.txt",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\commands\\build-job.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "gate": "producer8-root-received",
+      "kind": "CLOSED_ORIGINAL_COMMAND_CAPTURE",
+      "basis": "Exact original command capture pin from received PASS/CLOSED producer; acquisition deferred to reviewed materializer.",
+      "qualification_inherited": false
+    },
+    {
+      "original_role_path": "producer8/captures/commands/build-contained.stdout.txt",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\commands\\build-contained.stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "gate": "producer8-root-received",
+      "kind": "CLOSED_ORIGINAL_COMMAND_CAPTURE",
+      "basis": "Exact original command capture pin from received PASS/CLOSED producer; acquisition deferred to reviewed materializer.",
+      "qualification_inherited": false
+    },
+    {
+      "original_role_path": "producer8/captures/commands/build-contained.stderr.txt",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\commands\\build-contained.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "gate": "producer8-root-received",
+      "kind": "CLOSED_ORIGINAL_COMMAND_CAPTURE",
+      "basis": "Exact original command capture pin from received PASS/CLOSED producer; acquisition deferred to reviewed materializer.",
+      "qualification_inherited": false
+    },
+    {
+      "original_role_path": "producer8/captures/commands/build-namespace.stdout.txt",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\commands\\build-namespace.stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "gate": "producer8-root-received",
+      "kind": "CLOSED_ORIGINAL_COMMAND_CAPTURE",
+      "basis": "Exact original command capture pin from received PASS/CLOSED producer; acquisition deferred to reviewed materializer.",
+      "qualification_inherited": false
+    },
+    {
+      "original_role_path": "producer8/captures/commands/build-namespace.stderr.txt",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\commands\\build-namespace.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "gate": "producer8-root-received",
+      "kind": "CLOSED_ORIGINAL_COMMAND_CAPTURE",
+      "basis": "Exact original command capture pin from received PASS/CLOSED producer; acquisition deferred to reviewed materializer.",
+      "qualification_inherited": false
+    },
+    {
+      "original_role_path": "producer8/captures/commands/build-cli.stdout.txt",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\commands\\build-cli.stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "gate": "producer8-root-received",
+      "kind": "CLOSED_ORIGINAL_COMMAND_CAPTURE",
+      "basis": "Exact original command capture pin from received PASS/CLOSED producer; acquisition deferred to reviewed materializer.",
+      "qualification_inherited": false
+    },
+    {
+      "original_role_path": "producer8/captures/commands/build-cli.stderr.txt",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\commands\\build-cli.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "gate": "producer8-root-received",
+      "kind": "CLOSED_ORIGINAL_COMMAND_CAPTURE",
+      "basis": "Exact original command capture pin from received PASS/CLOSED producer; acquisition deferred to reviewed materializer.",
+      "qualification_inherited": false
+    },
+    {
+      "original_role_path": "producer8/captures/commands/check-foreground-framed-parser.stdout.txt",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\commands\\check-foreground-framed-parser.stdout.txt",
+      "bytes": 55,
+      "sha256": "7804f0f3f303ade115137308410411fa1e4e3caff25fac646e20c9198c6eb7fd",
+      "gate": "producer8-root-received",
+      "kind": "CLOSED_ORIGINAL_COMMAND_CAPTURE",
+      "basis": "Exact original command capture pin from received PASS/CLOSED producer; acquisition deferred to reviewed materializer.",
+      "qualification_inherited": false
+    },
+    {
+      "original_role_path": "producer8/captures/commands/check-foreground-framed-parser.stderr.txt",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\commands\\check-foreground-framed-parser.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "gate": "producer8-root-received",
+      "kind": "CLOSED_ORIGINAL_COMMAND_CAPTURE",
+      "basis": "Exact original command capture pin from received PASS/CLOSED producer; acquisition deferred to reviewed materializer.",
+      "qualification_inherited": false
+    },
+    {
+      "original_role_path": "producer8/captures/commands/build-marked-product.stdout.txt",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\commands\\build-marked-product.stdout.txt",
+      "bytes": 1325,
+      "sha256": "650ea5a58c12c81d56f1312d3346524a403a7ccd282b94532e897186b3cc7f4b",
+      "gate": "producer8-root-received",
+      "kind": "CLOSED_ORIGINAL_COMMAND_CAPTURE",
+      "basis": "Exact original command capture pin from received PASS/CLOSED producer; acquisition deferred to reviewed materializer.",
+      "qualification_inherited": false
+    },
+    {
+      "original_role_path": "producer8/captures/commands/build-marked-product.stderr.txt",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\commands\\build-marked-product.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "gate": "producer8-root-received",
+      "kind": "CLOSED_ORIGINAL_COMMAND_CAPTURE",
+      "basis": "Exact original command capture pin from received PASS/CLOSED producer; acquisition deferred to reviewed materializer.",
+      "qualification_inherited": false
+    },
+    {
+      "original_role_path": "producer8/captures/commands/build-native-product.stdout.txt",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\commands\\build-native-product.stdout.txt",
+      "bytes": 1033,
+      "sha256": "bb68e7661afb070f5ac1166ea902c5c0593d5176f2b541fe65ae3f398edc3e94",
+      "gate": "producer8-root-received",
+      "kind": "CLOSED_ORIGINAL_COMMAND_CAPTURE",
+      "basis": "Exact original command capture pin from received PASS/CLOSED producer; acquisition deferred to reviewed materializer.",
+      "qualification_inherited": false
+    },
+    {
+      "original_role_path": "producer8/captures/commands/build-native-product.stderr.txt",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\commands\\build-native-product.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "gate": "producer8-root-received",
+      "kind": "CLOSED_ORIGINAL_COMMAND_CAPTURE",
+      "basis": "Exact original command capture pin from received PASS/CLOSED producer; acquisition deferred to reviewed materializer.",
+      "qualification_inherited": false
+    },
+    {
+      "original_role_path": "producer8/captures/commands/receive-compiled-inputs-data.stdout.txt",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\commands\\receive-compiled-inputs-data.stdout.txt",
+      "bytes": 1920,
+      "sha256": "32364b85f285b5eb28cfbda4e8821b2af69bd61716261afb57796c626121f827",
+      "gate": "producer8-root-received",
+      "kind": "CLOSED_ORIGINAL_COMMAND_CAPTURE",
+      "basis": "Exact original command capture pin from received PASS/CLOSED producer; acquisition deferred to reviewed materializer.",
+      "qualification_inherited": false
+    },
+    {
+      "original_role_path": "producer8/captures/commands/receive-compiled-inputs-data.stderr.txt",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\commands\\receive-compiled-inputs-data.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "gate": "producer8-root-received",
+      "kind": "CLOSED_ORIGINAL_COMMAND_CAPTURE",
+      "basis": "Exact original command capture pin from received PASS/CLOSED producer; acquisition deferred to reviewed materializer.",
+      "qualification_inherited": false
+    },
+    {
+      "original_role_path": "producer8/captures/parent/controller.stdout.txt",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\controller.stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "gate": "producer8-root-received",
+      "kind": "CLOSED_ORIGINAL_PARENT_CAPTURE",
+      "basis": "Exact two parent capture pins from original root receiving and parent closure.",
+      "qualification_inherited": false
+    },
+    {
+      "original_role_path": "producer8/captures/parent/controller.stderr.txt",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\controller.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "gate": "producer8-root-received",
+      "kind": "CLOSED_ORIGINAL_PARENT_CAPTURE",
+      "basis": "Exact two parent capture pins from original root receiving and parent closure.",
+      "qualification_inherited": false
+    }
+  ],
+  "capture_authority": {
+    "root_receiving": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v8\\final-product-helper-inputs-v8-root-receiving.json",
+      "bytes": 21985,
+      "sha256": "699a4e3f5e7158aaf27341520019cf922e2058b379b4a935802bd9d2bebe30c2"
+    },
+    "parent": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\parent.json",
+      "bytes": 1505,
+      "sha256": "d60e3ad71e6633e460116815b4b08f77cc58b3d550a8c9cca0a3bd620a13d601"
+    },
+    "outer": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v8\\final-product-helper-inputs-v8-outer-original.json",
+      "bytes": 440,
+      "sha256": "6b7280e670f41c6d29dcdd81cecec696f454277c9519d6c8384530ddd131bf77"
+    },
+    "expected_command_capture_count": 24,
+    "expected_parent_capture_count": 2,
+    "public_byte_match_does_not_transfer_qualification": true,
+    "all_gate_controls_before_payload": true
+  },
+  "future_full_capture_count": null,
+  "full_payload_grant": false,
+  "negative_payload_grant": false,
+  "native_identity_pending": {
+    "status": "NOT_CAPTURED_PENDING_SCOPED_ROOT_HANDOFF",
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12\\.scratch\\qualified-final-native-product\\bundle\\windows-product-identity.json",
+    "bytes": 295,
+    "sha256": "af68f303cccc8a0398059ab12e62cf15bfaabb58f355b60e014220c69e93475b",
+    "pin_basis": "Accepted producer8 root receiving and native product-input metadata; original body not read by this author.",
+    "source_read_allowed": false,
+    "in_materializer_files": false,
+    "required_resolution": "Root must provide a separately accepted DATA staging or byte-exact reconstruction after appropriate original closure. Do not route Source/.scratch through the materializer."
+  }
+}

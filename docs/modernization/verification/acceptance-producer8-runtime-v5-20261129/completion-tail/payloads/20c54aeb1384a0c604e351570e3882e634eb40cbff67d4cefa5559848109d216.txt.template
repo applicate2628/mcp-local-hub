@@ -1,0 +1,54 @@
+# Source13 runtime6 candidate
+
+Status: **PRODUCER_PENDING_NOT_BOUND_NOT_EXECUTED**. This is frozen DATA for root review. The actual Source13 freeze was received by root; producer9, this runtime and the full acceptance have not been received or executed by this candidate author.
+
+## 1. Contents
+
+- [semantic-change-inventory.json](semantic-change-inventory.json) records every operative preimage/postimage, exact literal rule, occurrence count and forward/inverse proof.
+- [runtime5-runtime6-delta.patch](runtime5-runtime6-delta.patch) is the reversible patch against runtime-source12-candidate-v1.
+- [binder/README.md](binder/README.md) gives the existing request, composition and original receiving sequence.
+- [artifact-manifest.json](artifact-manifest.json) pins the ten root-level files; the binder subtree has its own manifest to avoid a cyclic self-pin.
+
+## 2. Scope and changes
+
+Table 1. Selected scopes.
+
+| Role | Exact operand |
+|---|---|
+| Source | @@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\src13 |
+| Source commit | 55c156c2f7b74ef38baccf33750b9dce0bcbf2d8 |
+| Source tree | d0f0136ac7338b94ffd5722fc4571d4d733b9f6a |
+| Source inventory | 4892 tracked files; 225286436 bytes |
+| Producer bound/output | @@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\producer-final-bound-v9 / @@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\final-product-helper-inputs-v9 |
+| Runtime bound/prepared | @@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\runtime-final-bound-v6 / @@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\runtime-final-prepared-v6 |
+| Run | @@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\r13\full-final-v6 |
+| Short temporary parent | @@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\p2 |
+
+The three proposal-only producer path markers are resolved to producer9. Source/run/self paths and their dependent checksums change literally. The driver remains byte-identical; five external scope/core/primitives/adapter/launcher templates retain their exact pins. The preparer, copier, launch template, full receiver and binder retain their algorithms.
+
+Only three environment operands change: ProgramData=@@RECOVERY_FINAL_PROGRAM_DATA_ROOT_RAW@@, GOPROXY=off and GOSUMDB=off. ProgramData is an existing tool-discovery lookup, not a temporary-write directory. Installed tools remain in their existing locations. Source, products, outputs and private temporary/cache/profile scopes remain on D. No R placement is introduced.
+
+The request contains the actual root-received Source commit/tree/count and three freeze metadata pins. Its two future producer pins remain null. Its status deliberately fails the existing binder admission until root supplies a separate received request.
+
+## 3. Unchanged acceptance
+
+Both literal commands remain exact:
+
+```text
+go build ./... && go vet ./... && go test -count=1 -timeout 5m ./...
+go test -tags=test_state_path_env -count=1 -timeout 5m ./internal/api/ ./internal/cli/
+```
+
+Each mode requires 14 migration, two canonical-control, three API stderr and three CLI stderr root observations: 22 per mode, 44 total. API means application programming interface; CLI means command-line interface. Existing original_required_count=19 covers the first three groups; the three CLI stderr roots are additionally checked. No root, order, assertion or inventory is replaced.
+
+The 5m test limit, 30s preparation limit, 315s owner limit, 320s watchdog, 10s post-owner work, 355s adapter bound, 360s hard-kill bound and 7200s outer limit remain unchanged. Build/vet stay 900s; the default command stays max(900,360*package_count), tagged 900s; same-image inventory stays 90s/110s host bound.
+
+The prepared p2 child name has 31 characters; both existing early guards retain the same maximum. An ordinary default FAIL can proceed to tagged only through the existing restoration-safe, commands-quiescent and no-unsafe-stop condition. Unknown custody or an exception does not authorize later work. A FAIL is not reclassified as PASS.
+
+## 4. Receiving and limits
+
+Root must receive the exact producer9 original PASS/CLOSED, twelve commands, 24 captures/maps, matching Source and cache_handoff_eligible=true before binding. The existing binder rechecks original parent, execution and outer controls. The preparer then checks actual Product/helper/source inputs. Root reviews the concrete templates and seven generated runtime files before delivery/one original launch. Original full controls must qualify physical closure before the receiver opens captures. Cache handoff requires separate receiving; it is not granted by this candidate or the full receiver.
+
+The historical r12 default CLI preflight took 39.947534s against 30s; the new environment does not prove a performance cure. Scoped Stage70 C frontend PASS does not qualify either full command or all 44 observations. Offline mode still refuses missing modules. No automatic retry, extra budget, ACK (acknowledgement) or native guard change is added.
+
+Historical failures/unknowns, including held tagged CLI, are unchanged and unread here. The reconstructed wrong-SHA negative awaits a new actual full PASS/CLOSED; its historical expected argv remains unidentified. All useful candidate files must be preserved through the established PR publication route before cleanup.

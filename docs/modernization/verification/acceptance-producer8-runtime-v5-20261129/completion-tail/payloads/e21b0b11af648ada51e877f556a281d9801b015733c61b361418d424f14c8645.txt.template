@@ -1,0 +1,44 @@
+{
+  "schema": "final-producer-receiving-candidate-v1",
+  "revision": "source13-producer9-path-binding-v1",
+  "status": "DATA_PREPARED_NOT_BOUND_NOT_EXECUTED",
+  "parent_candidate": {
+    "key": "receiver-manifest",
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-source12-candidate-v1\\receiver\\artifact-manifest.json",
+    "bytes": 1594,
+    "sha256": "d027363a588d4cebcd7177f56ad7e87bdf25349bc4185459277ed208c7e2e968"
+  },
+  "template_sha256": "b50d8c2873084abd5d103abceae56c1ace97b274bc31b688e750e486a1af6824",
+  "approved_plan_sha256": null,
+  "producer_candidate_manifest_sha256": "01c1d2e235dcc93f8bcc0c0a87c0fe9671ebbc97b7a14171ef408f45073f52f7",
+  "source_root": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13",
+  "bound_root": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v9",
+  "output_root": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v9",
+  "files": [
+    {
+      "path": "bind_producer_receiver_data.py",
+      "bytes": 7508,
+      "sha256": "b8597cd4344aef74c64274b12330331f100992ccd012fdcc64a4e77112090965"
+    },
+    {
+      "path": "README.md",
+      "bytes": 1940,
+      "sha256": "51ad16259a07e65d60fca6421c69dbd21f196dd4ed5973dcaecf3b0e32530320"
+    },
+    {
+      "path": "receive_final_producer_data.ps1.in",
+      "bytes": 19723,
+      "sha256": "b50d8c2873084abd5d103abceae56c1ace97b274bc31b688e750e486a1af6824"
+    },
+    {
+      "path": "source-derivation.json",
+      "bytes": 5207,
+      "sha256": "d2f284ddec3866bbea9421a2a706ad778432e01e74da55c884dc44aa83e61a15"
+    },
+    {
+      "path": "source12-producer8-to-source13-producer9.patch",
+      "bytes": 3112,
+      "sha256": "4b5aa310c1f1ab3ec5010795d57debcce36f26824a3172e48044ee1ac1483494"
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "schema": "checkpoint422-data-apply-config-v1",
+  "checkout": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub664-363b",
+  "expected_head": "f78059f582ea0bef8f2b1cd2adc89c18ff0cac82",
+  "recovery": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1",
+  "output": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\checkpoint422-apply-v1-output",
+  "plan": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-publication-drafts-20261128-v1\\publication-plan.json",
+    "pin": {
+      "bytes": 11937,
+      "sha256": "82c27dd5146e64562468fee8348139f8143288e07e84fa1c5e1d0277d6eba11b"
+    }
+  },
+  "overlay": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-publication-drafts-20261128-v2-overlay\\revision.json",
+    "pin": {
+      "bytes": 3363,
+      "sha256": "385f604af4faf4e03e878d0a1fbe2826f27f4c8a9364551cce65a89714467a75"
+    }
+  },
+  "package_manifest_bytes": [
+    61009,
+    28362
+  ],
+  "report": {
+    "before": {
+      "bytes": 277497,
+      "sha256": "ef92b9fd546a9670a396cb2c3f1478ccd032488f4fb3a20d5bca5c5cce93d621"
+    },
+    "prefix": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "owned": {
+      "bytes": 24147,
+      "sha256": "3ea618dd55ff4222883ea70e94034694176ffda118cf78070e8e9f9e2a18f275"
+    },
+    "suffix": {
+      "bytes": 253350,
+      "sha256": "9ac730a909babe9dcd4fedebaeb0417231a62de79912db7acc85c0d64d8a6ace"
+    },
+    "replacement": {
+      "bytes": 26908,
+      "sha256": "b715e9cf5433f8658207f9530550efe87387ea6a785c98a8809f7bf5705f5b10"
+    },
+    "after": {
+      "bytes": 280258,
+      "sha256": "d1a6685c5621de5f776a0786dd373a7214ecf08cbe7b7166807e2ecedf36ea84"
+    }
+  },
+  "expected_paths": {
+    "bytes": 61339,
+    "sha256": "da54ef8451f0250da760819ad12f94ba270c44b1ee41789dee8ccdd68daaf3ca"
+  },
+  "expected_files": {
+    "bytes": 117983,
+    "sha256": "d089015c72bd9d7eb7f582e820abe6c1f8b8d5e7b14e909b0062ce2560b49c21"
+  }
+}

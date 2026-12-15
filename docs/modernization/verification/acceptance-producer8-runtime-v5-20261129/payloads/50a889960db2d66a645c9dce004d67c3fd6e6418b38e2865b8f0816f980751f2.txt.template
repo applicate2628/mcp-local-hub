@@ -1,0 +1,10 @@
+{
+  "product_root": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12\\.scratch\\qualified-final-native-product\\bundle",
+  "source_epoch": "",
+  "product_version": "0.4.65",
+  "build_id": "357fc9842f504fe1a58a0ae4ecc90f56",
+  "reverse_projection": "../mcphub.exe",
+  "canonical_entry_sha256": "d11c2a87332663708f0f5402bc41d8d80ad9a57f0924cc9a65fada54e11ef0fa",
+  "product_sha256": "12cd04e1a6e9485dc663722b41f6dd843eb161743efd6454501e13c5fb604124",
+  "identity_sha256": "af68f303cccc8a0398059ab12e62cf15bfaabb58f355b60e014220c69e93475b"
+}

@@ -1,0 +1,30 @@
+{
+  "schema": "source12-producer8-bound-plan-root-review-v1",
+  "status": "EXACT_4934_INPUT_AND_12_COMMAND_PLAN_APPROVED",
+  "candidate_plan": {
+    "bytes": 873128,
+    "sha256": "c327515761863c6a1789a2d63dc3cf82d3acbcb0ec564b6363701dd0e6080e64"
+  },
+  "approved_plan": {
+    "bytes": 873127,
+    "sha256": "c1a8fb5992f346cb27b6856401e77875163badd482fee5111f69d9f8cf04b4f8"
+  },
+  "approval_delta": "The single reviewed field false to true; every other byte is unchanged.",
+  "bound_manifest": {
+    "bytes": 1544,
+    "sha256": "855df83cef1d38d0908897304cf6ccd3bb0072ce17f72eca1c3d63dc9fc46fa9"
+  },
+  "all_9_generated_artifacts_actual_bytes_received": true,
+  "all_6_executable_or_input_compositions_independently_reproduced": true,
+  "complete_plan_bytes_independently_reproduced": true,
+  "source_inputs": 4891,
+  "other_inputs": 43,
+  "total_inputs": 4934,
+  "commands": 12,
+  "work_seconds": 3900,
+  "parent_seconds": 4300,
+  "source": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+  "tree": "150e7f079b0133d9436f8bc03f4256b3be1ef195",
+  "native_execution_started": false,
+  "full_acceptance_granted": false
+}

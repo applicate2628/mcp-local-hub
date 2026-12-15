@@ -1,0 +1,232 @@
+#!/usr/bin/env python3
+"""Copy the pinned 421 new DATA files and replace one owned report range."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path, PurePosixPath
+import re
+import stat
+
+WORK = Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@")
+REPARSE = 0x400
+
+
+def need(ok, message):
+    if not ok:
+        raise RuntimeError(message)
+
+
+def pin(data):
+    return {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+
+
+def relpath(value):
+    need(isinstance(value, str) and value != "", "empty relative path")
+    p = PurePosixPath(value)
+    need(not p.is_absolute() and str(p) == value, "noncanonical relative path")
+    for part in p.parts:
+        need(part not in (".", "..") and not part.endswith((" ", ".")), "unsafe component")
+        need(not any(c in part for c in '\\:<>"|?*\x00\r\n'), "unsafe path character")
+        need(part.split(".")[0].upper() not in
+             {"CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(1, 10)),
+              *(f"LPT{i}" for i in range(1, 10))}, "reserved path component")
+    return p.parts
+
+
+def ordinary(path, kind=None, may_be_missing=False):
+    path = Path(path)
+    need(path.is_absolute(), "absolute path required")
+    parts = path.relative_to(WORK).parts
+    need(".." not in parts, "parent traversal")
+    current = WORK
+    missing = False
+    for index, part in enumerate((None, *parts)):
+        if part is not None:
+            current = current / part
+        if missing:
+            continue
+        try:
+            item = os.lstat(current)
+        except FileNotFoundError:
+            need(may_be_missing, "required path absent: " + str(current))
+            missing = True
+            continue
+        need(not item.st_file_attributes & REPARSE, "reparse point refused")
+        is_leaf = index == len(parts)
+        need(stat.S_ISDIR(item.st_mode) if not is_leaf or kind == "dir"
+             else stat.S_ISREG(item.st_mode), "nonordinary path")
+    return not missing
+
+
+def read_pinned(path, expected):
+    ordinary(path, "file")
+    data = Path(path).read_bytes()
+    need(pin(data) == expected, "input pin mismatch: " + str(path))
+    return data
+
+
+def encoded(value):
+    return (json.dumps(value, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+
+
+def create_parents(path):
+    ordinary(path, "dir", True)
+    missing = []
+    current = Path(path)
+    while not os.path.lexists(current):
+        missing.append(current)
+        current = current.parent
+    for directory in reversed(missing):
+        directory.mkdir()
+        ordinary(directory, "dir")
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--config", required=True)
+    parser.add_argument("--config-sha256", required=True)
+    args = parser.parse_args()
+    need(os.name == "nt", "this bounded recipe requires Windows")
+    ordinary(args.config, "file")
+    config_bytes = Path(args.config).read_bytes()
+    need(hashlib.sha256(config_bytes).hexdigest() == args.config_sha256, "config SHA mismatch")
+    cfg = json.loads(config_bytes)
+    need(cfg["schema"] == "checkpoint422-data-apply-config-v1", "config schema")
+    checkout, recovery, output = map(Path, (cfg["checkout"], cfg["recovery"], cfg["output"]))
+    ordinary(checkout, "dir")
+    ordinary(recovery, "dir")
+    need(not os.path.lexists(output), "output must be fresh")
+    ordinary(output, "dir", True)
+    need(not output.is_relative_to(checkout) and not checkout.is_relative_to(output),
+         "output and checkout must be disjoint")
+    authority = {}
+    for name in ("plan", "overlay"):
+        row = cfg[name]
+        authority[name] = json.loads(read_pinned(row["path"], row["pin"]))
+    plan, overlay = authority["plan"], authority["overlay"]
+    need(plan["expected_staged_scope"]["total_paths"] == 422, "plan count")
+    need(overlay["staging_plan_override"]["unchanged_total_paths"] == 422, "overlay count")
+    v1, v2 = Path(cfg["plan"]["path"]).parent, Path(cfg["overlay"]["path"]).parent
+    buffers = {}
+    new_roots = []
+    def add(relative, data, expected):
+        relpath(relative)
+        need(relative.startswith("docs/modernization/verification/"), "outside docs scope")
+        need(not relative.lower().endswith(".go"), "Go source under docs refused")
+        need(relative.casefold() not in {p.casefold() for p in buffers}, "duplicate destination")
+        need(pin(data) == expected, "copy pin mismatch")
+        destination = checkout.joinpath(*relpath(relative))
+        need(not os.path.lexists(destination), "new destination already exists")
+        ordinary(destination, "file", True)
+        buffers[relative] = data
+    need(len(plan["packages"]) == 2, "package count")
+    for package, manifest_bytes in zip(plan["packages"], cfg["package_manifest_bytes"]):
+        role = package["source_role"]
+        need(role.startswith("REC/"), "package source role")
+        source = recovery.joinpath(*relpath(role[4:]))
+        prefix = package["public_path"]
+        destination_root = checkout.joinpath(*relpath(prefix))
+        need(not os.path.lexists(destination_root), "package destination not fresh")
+        ordinary(destination_root, "dir", True)
+        new_roots.append(destination_root)
+        expected = {"bytes": manifest_bytes, "sha256": package["manifest_sha256"]}
+        raw = read_pinned(source / "artifact-manifest.json", expected)
+        manifest = json.loads(raw)
+        need(len(manifest["files"]) + 1 == package["files"], "manifest member count")
+        add(prefix + "/artifact-manifest.json", raw, expected)
+        for row in manifest["files"]:
+            need(set(row) == {"path", "bytes", "sha256"}, "manifest row schema")
+            need(type(row["bytes"]) is int and row["bytes"] >= 0, "invalid size")
+            need(re.fullmatch("[0-9a-f]{64}", row["sha256"]) is not None, "invalid SHA")
+            source_file = source.joinpath(*relpath(row["path"]))
+            expected = {"bytes": row["bytes"], "sha256": row["sha256"]}
+            add(prefix + "/" + row["path"], read_pinned(source_file, expected), expected)
+    need(len(buffers) == 418, "package paths count")
+    need(len(plan["small_public_files"]) == 3, "small record count")
+    for row in plan["small_public_files"]:
+        name = row["draft_file"]
+        relpath(name)
+        expected = {"bytes": row["bytes"], "sha256": row["sha256"]}
+        source = v1 / name
+        if name == "checkpoint-receiving-summary.json":
+            change = overlay["changed_outputs"][name]
+            need(change["before"] == expected, "summary base mismatch")
+            expected = change["after"]
+            need(expected == overlay["staging_plan_override"]["summary_pin"], "summary override")
+            source = v2 / name
+        add(row["destination"], read_pinned(source, expected), expected)
+    need(len(buffers) == 421, "new file count")
+    checkpoint_root = checkout / "docs/modernization/verification/acceptance-checkpoint-20261128-v1"
+    need(not os.path.lexists(checkpoint_root), "checkpoint destination not fresh")
+    ordinary(checkpoint_root, "dir", True)
+    new_roots.append(checkpoint_root)
+    report = plan["owned_ranges"]["report"]
+    report_path = checkout.joinpath(*relpath(report["path"]))
+    need(report["path"] == ".plans/2026-11/open-pr-integration-20261117.md", "report scope")
+    before = read_pinned(report_path, cfg["report"]["before"])
+    start, end = report["start"].encode(), report["end"].encode()
+    need(before.count(start) == 1 and before.count(end) == 1, "report markers not unique")
+    begin, finish = before.index(start), before.index(end) + len(end)
+    need(begin < finish, "report marker order")
+    prefix, owned, suffix = before[:begin], before[begin:finish], before[finish:]
+    for name, data in (("prefix", prefix), ("owned", owned), ("suffix", suffix)):
+        need(pin(data) == cfg["report"][name], "report protected range mismatch")
+    draft = read_pinned(v2 / report["draft"],
+                        overlay["changed_outputs"][report["draft"]]["after"])
+    need(draft.startswith(start) and draft.endswith(end + b"\n"), "draft marker/LF contract")
+    need(draft.count(start) == 1 and draft.count(end) == 1 and b"{{" not in draft,
+         "draft markers or unresolved token")
+    replacement = draft[:-1]  # Remove exactly one LF; original suffix owns its LF.
+    need(pin(replacement) == cfg["report"]["replacement"], "replacement pin")
+    after = prefix + replacement + suffix
+    need(pin(after) == cfg["report"]["after"], "expected new report pin")
+    buffers[report["path"]] = after
+    rows = [{"path": name, **pin(buffers[name])} for name in sorted(buffers)]
+    need(len(rows) == 422 and not any(r["path"].lower().endswith(".go") for r in rows),
+         "final 422-path scope")
+    paths_bytes = "".join(row["path"] + "\n" for row in rows).encode("utf-8")
+    files_bytes = encoded({"schema": "checkpoint422-file-pins-v1", "files": rows})
+    need(pin(paths_bytes) == cfg["expected_paths"], "path list pin")
+    need(pin(files_bytes) == cfg["expected_files"], "file inventory pin")
+    # All input bytes and every destination/range are validated before first mutation.
+    for directory in new_roots:
+        need(not os.path.lexists(directory), "destination appeared during preflight")
+    need(read_pinned(report_path, cfg["report"]["before"]) == before, "report changed")
+    need(not os.path.lexists(output), "output appeared during preflight")
+    create_parents(output)
+    for row in rows:
+        if row["path"] == report["path"]:
+            continue
+        destination = checkout.joinpath(*relpath(row["path"]))
+        create_parents(destination.parent)
+        ordinary(destination, "file", True)
+        with destination.open("xb") as handle:
+            handle.write(buffers[row["path"]])
+        need(read_pinned(destination, {"bytes": row["bytes"], "sha256": row["sha256"]})
+             == buffers[row["path"]], "destination readback")
+    need(read_pinned(report_path, cfg["report"]["before"]) == before, "report changed before replace")
+    temporary = output / "report-replacement.tmp"
+    with temporary.open("xb") as handle:
+        handle.write(after)
+    read_pinned(temporary, cfg["report"]["after"])
+    os.replace(temporary, report_path)
+    read_pinned(report_path, cfg["report"]["after"])
+    receipt = {"schema": "checkpoint422-data-apply-receipt-v1", "status": "DATA_APPLIED_AND_VERIFIED",
+               "config_sha256": args.config_sha256, "expected_head": cfg["expected_head"],
+               "head_verification": "External native Git precondition; this DATA script does not read Git",
+               "changed_paths": 422, "new_files": 421, "report_before": pin(before),
+               "report_after": pin(after), "protected_prefix": pin(prefix), "protected_suffix": pin(suffix),
+               "paths": pin(paths_bytes), "files": pin(files_bytes),
+               "git_or_native_launches": 0, "UNKNOWN_Source_cache_reads": False,
+               "full_acceptance_granted": False}
+    for name, data in (("paths.txt", paths_bytes), ("files.json", files_bytes),
+                       ("apply-receipt.json", encoded(receipt))):
+        with (output / name).open("xb") as handle:
+            handle.write(data)
+        need((output / name).read_bytes() == data, "output readback")
+    print(json.dumps(receipt, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()

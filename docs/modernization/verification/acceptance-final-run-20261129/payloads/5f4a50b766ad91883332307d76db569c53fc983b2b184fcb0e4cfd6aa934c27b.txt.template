@@ -1,0 +1,83 @@
+{
+  "schema": "final-append-v2-fixed-control-pin-collection-v1",
+  "status": "EXACT_PINS_VERIFIED",
+  "files": [
+    {
+      "key": "producer6-root",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v6\\final-product-helper-inputs-v6-root-receiving.json",
+      "bytes": 3990,
+      "sha256": "24ba7491186e948d8dc61dfec7d824f3dea3a70fb7dc2b28585c880868089839"
+    },
+    {
+      "key": "producer6-parent",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v6\\parent.json",
+      "bytes": 1504,
+      "sha256": "62c7b3a092997599c9e46ae564cde1c9cf01df84a03cd5907b35d82da2c23fc6"
+    },
+    {
+      "key": "producer6-outer",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v6\\final-product-helper-inputs-v6-outer-original.json",
+      "bytes": 386,
+      "sha256": "9a52a6aece2cfe23b675ae79284ac2368dc6b8482b2a145d464dda117c138039"
+    },
+    {
+      "key": "producer6-execution",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v6\\commands\\execution.json",
+      "bytes": 3540470,
+      "sha256": "73cbcfd2ca967da2c924393f5d1bcd67fb813532c7ade07d6ca105faa44dcd48"
+    },
+    {
+      "key": "producer6-receiver-binding",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v6\\producer-receiver-binding.json",
+      "bytes": 1261,
+      "sha256": "936bd194a8d9d0417f831eac6ce25bc201a649ed7b237e0391298c96eaee73cc"
+    },
+    {
+      "key": "producer6-receiver",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v6\\receive_final_producer_data.ps1",
+      "bytes": 19938,
+      "sha256": "29e548fc5d6d4e6c517694e0de21964b146f25701d585d540d4bba8659c56795"
+    },
+    {
+      "key": "stage59-audit",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v59\\independent-root-data-audit.json",
+      "bytes": 7583,
+      "sha256": "73a5edbdb953fb153af54bbc783aec1a260da203b74bf5c5f53f31da26e56d5b"
+    },
+    {
+      "key": "stage59-outer",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\cache-acceptance-stage-20261128-v59-outer-original.json",
+      "bytes": 428,
+      "sha256": "cf12ba6e236adf98b43b1acb24254540fc380a9f1b394ca86802088965bfd8e6"
+    },
+    {
+      "key": "action-receipts",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source11-producer6-root-action-receipts-v1.json",
+      "bytes": 29709,
+      "sha256": "827dea0a9a4ac1ba3bffc7a1431980fbece95bed139beb5327fdb16392a7069e"
+    },
+    {
+      "key": "negative5-applier-review",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\negative5-and-acceptance-applier-root-review-v1.json",
+      "bytes": 6369,
+      "sha256": "ddea199e62fb0d6c7668fe31bdfb2c5c94ee3fdc527f47fd29232172bf299d4b"
+    },
+    {
+      "key": "negative5-applier-review-code",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\review-negative5-and-final-applier-root-v1.py",
+      "bytes": 6887,
+      "sha256": "bd1e3b2cfa9bebb3947a41ef903dae4c03b53ba93ae15bf978a05f6d10e582f5"
+    }
+  ],
+  "files_read": 11,
+  "raw_capture_cache_Source_image_read": false,
+  "native_execution": false,
+  "writes": false,
+  "original_tool": {
+    "id": 490844,
+    "status": "FINISHED",
+    "separate_exit_code": null
+  },
+  "raw_stdout_copy_claimed": false,
+  "result_serialization": "Exact JSON values received from the original DATA hash collector; this file is a fresh structured serialization."
+}

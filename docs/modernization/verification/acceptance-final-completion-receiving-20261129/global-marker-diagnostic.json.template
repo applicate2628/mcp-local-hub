@@ -1,0 +1,22 @@
+{
+  "schema": "completion-renderer-global-marker-diagnostic-v1",
+  "status": "ALL_358_EXACT_INVERSES_SCANNED",
+  "bindings_sha256": "d6996b8fe65e9ffaf3fb414ff5543e2a510e0adcd24e9418e507124e24c773a0",
+  "originals": 358,
+  "original_bytes": 46680929,
+  "matches": [
+    {
+      "original_role_path": "lineage/static85/static-inputs-v1.json",
+      "original_sha256": "e34ea7a47dbbf9725fbfdf2235b987394d0ea0560da457d93b32a15e2cb07b8a",
+      "marker": "@@RECOVERY_FINAL_NATIVE_USER_PROFILE_RAW@@",
+      "marker_role": "native_user_profile",
+      "marker_transform": "literal",
+      "literal_occurrences": 1
+    }
+  ],
+  "global_marker_checks": 46,
+  "private_values_included": false,
+  "original_source_payloads_reread": false,
+  "renderer_changed": false,
+  "native_Go_Git_or_preserved_sources_executed": false
+}

@@ -1,0 +1,422 @@
+{
+  "schema": "source13-push21-static-input-range-review-v1",
+  "status": "STATIC_REVIEW_COMPLETE_FINDING_CAUSE_UNRESOLVED",
+  "scope": "Read-only comparison of closed push19/push21 inputs and four Source13 files against fixed public ac5; no publication authority",
+  "source_commit": "e7d8ad888689cc76d5fd51bbd27601a3e4d764b0",
+  "source_tree": "d14ccd52281804c77dbe1541e1a53a8fed9cf69d",
+  "sole_parent": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+  "confirmed_conclusions": [
+    "No concrete source/ref/argv formation error was found in the reviewed inputs.",
+    "Push19 passed the unchanged gate. Push21 remains an original FAIL/CLOSED; its generic PGG-SCAN-FINDING is the result of scanner exit 1, not an identified approval failure.",
+    "The only publication argv differences are repository workdir role source12 to source13 and full source OID ac5 to e7d. Named remote, full destination ref, Python prefix/flags, gate pathname and timeout are equal.",
+    "All four explicit environment entries are equal. No policy/private-value file was read.",
+    "The actual pre-push ref capture is ac5 for push21, equal to the accepted public result of push19. The actual source header has ac5 as sole parent and the expected tree.",
+    "The four actual Source13 files match declared SHA-256 and Git blob pins. The exact reversible delta contains no observed newly added private absolute host path, credential or private endpoint.",
+    "This limited diff review does not disprove the scanner finding: complete new Git blobs and commit/header/path subjects are scanned, and the original push21 finding details and selected-set receipt are not present in the outer capture."
+  ],
+  "input_comparison": {
+    "push19": {
+      "status": "PASS",
+      "closure": "CLOSED",
+      "source_role": "SOURCE12",
+      "source": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+      "tree": "150e7f079b0133d9436f8bc03f4256b3be1ef195",
+      "parent": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+      "remote_before": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+      "observed_commands": 10,
+      "publication_exit": 0,
+      "publication_seconds": 9.321736800018698
+    },
+    "push21": {
+      "status": "FAIL",
+      "closure": "CLOSED",
+      "source_role": "SOURCE13",
+      "source": "e7d8ad888689cc76d5fd51bbd27601a3e4d764b0",
+      "tree": "d14ccd52281804c77dbe1541e1a53a8fed9cf69d",
+      "parent": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+      "remote_before": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+      "observed_commands": 7,
+      "planned_commands": 10,
+      "publication_exit": 1,
+      "publication_seconds": 8.612391000031494,
+      "post_push_steps_run": false
+    },
+    "equal_fields": {
+      "named_remote": "origin",
+      "destination_ref": "refs/heads/fix/cli-test-helper-dispatch-20261121",
+      "gate_mode": "--target-local-push",
+      "gate_sha256": "04285948382b6e42c2a1fed826ea98fec3ca5ff98373549361da7ad363f72c7f",
+      "python_executable_identity_in_argv_equal": true,
+      "python_flags": [
+        "-E",
+        "-S",
+        "-B"
+      ],
+      "publication_timeout_seconds": 600,
+      "explicit_environment_keys": [
+        "GIT_OPTIONAL_LOCKS",
+        "GIT_TERMINAL_PROMPT",
+        "GIT_NO_REPLACE_OBJECTS",
+        "GIT_NO_LAZY_FETCH"
+      ],
+      "explicit_environment_values_equal": true,
+      "force_push": false
+    },
+    "differing_argv_indices": [
+      {
+        "index": 6,
+        "meaning": "repository workdir",
+        "before": "SOURCE12",
+        "after": "SOURCE13"
+      },
+      {
+        "index": 8,
+        "meaning": "full source commit",
+        "before": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+        "after": "e7d8ad888689cc76d5fd51bbd27601a3e4d764b0"
+      }
+    ],
+    "checks": {
+      "both_config_digests_match_original_receipts": true,
+      "push19_receipt_digest_matches_accepted_root": true,
+      "source_headers_and_public_ref_captures_pinned": true,
+      "exact_same_full_branch_ref": true,
+      "sole_parent_matches_public_precondition": true
+    },
+    "endpoint_limit": "Named remote equality is confirmed. Actual endpoint identity equality between pushes was not independently established; no remote private-value read was performed. Endpoint mismatch is not asserted as a cause.",
+    "native_wire_limit": "The exact internal Git pre-push wire and original scanner selected-set output are not retained in the reviewed outer captures. Intended one-commit transition is corroborated by accepted source parent and the actual precondition; it is not substituted for an original scanner selection receipt."
+  },
+  "range_contract": {
+    "gate_entry": {
+      "file": "check-git-push-gate.py",
+      "function": "_native_pre_push_main",
+      "lines": [
+        3819,
+        3831,
+        3860,
+        3861
+      ],
+      "meaning": "Source OID and destination are derived from actual Git update fields; primary is passed to the unchanged authoritative scan with native input."
+    },
+    "argument_binding": {
+      "file": "check-git-push-gate.py",
+      "function": "_run_authoritative_scan",
+      "lines": [
+        3119,
+        3123
+      ],
+      "meaning": "Range argv uses binding.remote, binding.destination and binding.source_oid; captured payload also carries actual native input."
+    },
+    "native_selection": {
+      "file": "check-publication-safety.py",
+      "function": "_range_selection",
+      "lines": [
+        3627,
+        3637
+      ],
+      "meaning": "Native injected payload chooses _native_commit_range_selection instead of standalone selection."
+    },
+    "prior_roots": {
+      "file": "check-publication-safety.py",
+      "function": "_native_prior_receiver_roots",
+      "lines": [
+        3756,
+        3787
+      ],
+      "meaning": "Nonzero old roots from actual updates are always included; qualified receiver inventory only adds exclusions. Lack of additional inventory alone does not imply full historical scanning for the expected ac5-to-direct-child update."
+    },
+    "graph_union": {
+      "file": "check-publication-safety.py",
+      "function": "_native_commit_range_selection",
+      "lines": [
+        3844,
+        3904
+      ],
+      "meaning": "Builds union of actual update graphs excluding prior roots; rejects a primary source/destination mismatch. No alternative range is supplied by the outer publication config."
+    },
+    "full_blob_scope": {
+      "file": "check-publication-safety.py",
+      "lines": [
+        4955,
+        5016
+      ],
+      "meaning": "Checks complete raw blob identity and scans full text, not only added diff lines."
+    }
+  },
+  "actual_delta": {
+    "base_public_commit": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+    "source_files": [
+      {
+        "path": "internal/api/readiness_test.go",
+        "preimage": {
+          "bytes": 25898,
+          "sha256": "92e7d46f7b8237fd8e202c4959bc679a3d13cd231f8874bad4cb1f670d349251",
+          "git_blob": "486a77a2a90e3909f05d25b023f5de94a77e40ac"
+        },
+        "postimage": {
+          "bytes": 26208,
+          "sha256": "decd406449102335e54867cc09dbb14c379520ebe0632dbb6f5bdfaa73c02920",
+          "git_blob": "95a904ec425e1e521c6cdb35a9e0cd4a3c644b0e"
+        }
+      },
+      {
+        "path": "internal/api/register_test.go",
+        "preimage": {
+          "bytes": 345681,
+          "sha256": "a84816a18def5f767cd2080de1b5bd96be332d3694ecc1efe390ed9665e536ae",
+          "git_blob": "abbc61e9b69c45a266b489f7044666392b6aac5d"
+        },
+        "postimage": {
+          "bytes": 346490,
+          "sha256": "0787f89dac136369e9406b27aab3bda65848f5e0907bb8fdc7ab1325e1f2c485",
+          "git_blob": "ddae32fb62b5877adf947d861b4dd7ca5683b0a3"
+        }
+      },
+      {
+        "path": "internal/api/scheduler_swap_test.go",
+        "preimage": {
+          "bytes": 4053,
+          "sha256": "c26687d07227d7bf7eb76ee698204ab826cf58ac5dabca3fdfd8da823125b685",
+          "git_blob": "840e736a7fc239107d370e24533ea066ce7aa150"
+        },
+        "postimage": {
+          "bytes": 4966,
+          "sha256": "1cd003c6a3a9e109d2f6ff525f2ca89239012c649878561ea23a9e18ba526f65",
+          "git_blob": "f925169566c62b297029e6278a2d8605fb6c734e"
+        }
+      },
+      {
+        "path": "internal/api/serena_client_reconcile_test.go",
+        "preimage": {
+          "bytes": 85863,
+          "sha256": "248e98badc84b2819b7f7bb76005c9e7f0d56fbee6380d0d6dad0cde8c696b1f",
+          "git_blob": "e6b76597618866a01e05331b2c72d47512d53c36"
+        },
+        "postimage": {
+          "bytes": 85875,
+          "sha256": "a408388a16700f847414b36764f87a71d2956eff3e149f56b1f1abd2c670677a",
+          "git_blob": "9fbb9f44a0942d0fbf3f027adf34b9c2c9bdba7a"
+        }
+      }
+    ],
+    "postimage_total_bytes": 463539,
+    "preimage_total_bytes": 461495,
+    "byte_delta": 2044,
+    "exact_source_file_count": 4,
+    "source_file_count_delta": 0,
+    "forward_and_reverse_patch_replay_exact": true,
+    "patch": {
+      "bytes": 6429,
+      "sha256": "ce146675e78d30af0abef66e24d675b384ddae59dc8a60244296c88bc2523fbc"
+    },
+    "review": [
+      {
+        "path": "internal/api/readiness_test.go",
+        "post_lines": [
+          678,
+          685
+        ],
+        "change": "Adds a temporary synthetic stub and existing canonical image test override with cleanup.",
+        "publication_review": "No literal private host path is introduced; the temporary path is computed at test runtime."
+      },
+      {
+        "path": "internal/api/register_test.go",
+        "post_lines": [
+          2743,
+          2795
+        ],
+        "change": "Names the existing localhost URL and checks preservation plus exact ownership warning for the legacy entry.",
+        "publication_review": "The localhost URL already existed in the preimage. Added warning/identity assertions contain no observed private endpoint or credential."
+      },
+      {
+        "path": "internal/api/scheduler_swap_test.go",
+        "post_lines": [
+          3,
+          6,
+          92,
+          109,
+          130,
+          136,
+          147,
+          154
+        ],
+        "change": "Strengthens exact Delete/Create/ImportXML cause assertions and supplies a temporary synthetic canonical descriptor.",
+        "publication_review": "No new absolute host path or credential observed in these added lines."
+      },
+      {
+        "path": "internal/api/serena_client_reconcile_test.go",
+        "post_lines": [
+          803
+        ],
+        "change": "Sets SupervisorIntentFile Version to 1.",
+        "publication_review": "A schema fixture correction; no publication-sensitive value introduced."
+      }
+    ],
+    "source13_commit_message_review": "The reviewed subject/body describe fixture corrections and 13 focused roots per mode, with full acceptance explicitly pending. No private path/endpoint/credential was observed in that message. Author/committer private identity values are not copied into this report.",
+    "complete_blob_review_claimed": false,
+    "classifier_run": false,
+    "source_role_at_push21": "SOURCE13"
+  },
+  "finding_provenance": {
+    "original_outer_stderr": "PGG-SCAN-FINDING: Native publication scan did not qualify this transfer. Stage: range-coverage.",
+    "gate_condition": {
+      "file": "check-git-push-gate.py",
+      "function": "PendingScanInvocation.correlate_and_consume_once",
+      "lines": [
+        469,
+        524,
+        536,
+        537
+      ],
+      "meaning": "Trusted bounded completion and correlated closure precede the scanner exit-code-1 finding branch."
+    },
+    "external_render": {
+      "file": "check-git-push-gate.py",
+      "lines": [
+        3910,
+        3913
+      ],
+      "meaning": "Only generic finding/phase is printed externally."
+    },
+    "scanner_render": {
+      "file": "check-publication-safety.py",
+      "lines": [
+        5649,
+        5688,
+        5765,
+        5771
+      ],
+      "meaning": "Finding rows are sent to internal scanner stderr. No report-file write exists on this reviewed path."
+    },
+    "retained_details_limit": "The reviewed gate stores child output in an in-memory TrustedExecutionRecord; a completed native finding is reduced to the outer generic denial. No exact persisted validation-report locator is established by these two sources or by the inspected captures.",
+    "needed_for_exact_fix": "An existing separately retained original scanner stderr/report with locator and pin, if any. Otherwise a separately authorized canonical diagnostic operation is needed; no such operation was performed here.",
+    "approval_interpretation": "A generic content finding is not evidence of missing user consent. No finding suppression, allowlist, policy, guard, scanner or environment change is proposed."
+  },
+  "evidence_refs": [
+    {
+      "role": "push19_config",
+      "root_role": "ROUTE",
+      "relative_path": "cache-acceptance-push-20261128-v19.json",
+      "bytes": 11119,
+      "sha256": "331c6c8aa636e28997f2d06aa682866101dc0320cda31eff11365244a0c64326"
+    },
+    {
+      "role": "push19_original_receipt",
+      "root_role": "ROUTE",
+      "relative_path": "runs/cache-acceptance-push-20261128-v19/receipt.json",
+      "bytes": 86787,
+      "sha256": "9bf431cb3fda53c529d83f5ef93542a8549b89f92ef8e270806bedacfbbf6c45"
+    },
+    {
+      "role": "push19_root_acceptance",
+      "root_role": "REC",
+      "relative_path": "source12-push19-root-acceptance-v1.json",
+      "bytes": 6672,
+      "sha256": "c938de652793f238c7b0caf2fd340b31a38ee074cdcd4714e7f5af5dbeceb8be"
+    },
+    {
+      "role": "push19_native_stdout",
+      "root_role": "ROUTE",
+      "relative_path": "runs/cache-acceptance-push-20261128-v19/source12-native-existing-pr666-publication.stdout.txt",
+      "bytes": 1914,
+      "sha256": "c560d0ce1a2f281acc8a9ae9c7c25a4aa98d1ec093754d283b67c92fe9feb3a9"
+    },
+    {
+      "role": "push19_public_ref_before",
+      "root_role": "ROUTE",
+      "relative_path": "runs/cache-acceptance-push-20261128-v19/source12-exact-public-head-before-push.stdout.txt",
+      "bytes": 90,
+      "sha256": "7aed01726fe45e8c0aefe20acc0a74e70f91ae001eed05ac65c024d10ef61cb6"
+    },
+    {
+      "role": "push21_config",
+      "root_role": "ROUTE",
+      "relative_path": "cache-acceptance-push-20261128-v21.json",
+      "bytes": 6927,
+      "sha256": "bb3edba4218ef6e48d976dd5d5fd3c9e164556050329055f933126f9b805f503"
+    },
+    {
+      "role": "push21_original_receipt",
+      "root_role": "ROUTE",
+      "relative_path": "runs/cache-acceptance-push-20261128-v21/receipt.json",
+      "bytes": 59520,
+      "sha256": "b5e23b0f52faea0a1dead5d132a26f0bffafe17d41a7bf4a8d502f77e9e2f514"
+    },
+    {
+      "role": "push21_native_stderr",
+      "root_role": "ROUTE",
+      "relative_path": "runs/cache-acceptance-push-20261128-v21/source13-native-existing-pr666-publication.stderr.txt",
+      "bytes": 185,
+      "sha256": "dd0ca6715381392927211ceb70bd81307a702d25ccbd66e89cd7d2f7bdcdf8b0"
+    },
+    {
+      "role": "push21_native_stdout",
+      "root_role": "ROUTE",
+      "relative_path": "runs/cache-acceptance-push-20261128-v21/source13-native-existing-pr666-publication.stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "measurement": "size/hash stated by pinned original receipt; no independent empty-file read needed"
+    },
+    {
+      "role": "push21_public_ref_before",
+      "root_role": "ROUTE",
+      "relative_path": "runs/cache-acceptance-push-20261128-v21/source13-exact-public-head-before-push.stdout.txt",
+      "bytes": 90,
+      "sha256": "2b23bed3ac5e54387d21e05cb52f9cdb4772b311721b90b3c8a1a14b2748155a"
+    },
+    {
+      "role": "push21_actual_source_header",
+      "root_role": "ROUTE",
+      "relative_path": "runs/cache-acceptance-push-20261128-v21/source13-exact-code-head-before-push.stdout.txt",
+      "bytes": 609,
+      "sha256": "e5a2c697223f8b065bfc141b57777374077a0214bb3a51a2faaa45ed277c6b11"
+    },
+    {
+      "role": "source13_commit27_root_acceptance",
+      "root_role": "REC",
+      "relative_path": "source13-commit27-root-acceptance-v1.json",
+      "bytes": 1863,
+      "sha256": "bba33f04fe9be1dadd8a9cac5b90e51f57cadcfacf40aec776f588874d287d1d"
+    },
+    {
+      "role": "installed_publication_gate",
+      "root_role": "INSTALLED_UNIVERSAL_HOOK_SCRIPTS",
+      "relative_path": "check-git-push-gate.py",
+      "bytes": 181807,
+      "sha256": "04285948382b6e42c2a1fed826ea98fec3ca5ff98373549361da7ad363f72c7f"
+    },
+    {
+      "role": "installed_scanner_current_static_source",
+      "root_role": "INSTALLED_UNIVERSAL_HOOK_SCRIPTS",
+      "relative_path": "check-publication-safety.py",
+      "bytes": 250424,
+      "sha256": "f55ee02d9c65f08ae6c7e1e50ed060c2408d47bba36847bf9e93890eda6f4956",
+      "measurement": "Current installed companion read and actual size; not a separately retained push21 child source pin"
+    }
+  ],
+  "method": {
+    "read_scope": "Closed route metadata/captures, four authorized Source13 text files, fixed public ac5 preimages, exact installed gate and declared scanner source.",
+    "hash_method": "Full RDC text reconstruction and actual file sizes; recomputed SHA-256/Git blob hashes in memory. Known original capture hashes select exact LF/CRLF forms, including doubled-CR publication stdout. No native hashing or code execution.",
+    "patch_method": "In-memory Myers diff plus exact forward/reverse replay; no Git command."
+  },
+  "actions": {
+    "new_data_report_only": true,
+    "source_edits": false,
+    "scanner_runs": false,
+    "native_commands": false,
+    "git_commands": false,
+    "policy_reads": false,
+    "private_value_reads": false,
+    "environment_changes": false,
+    "source12_payload_reads": false,
+    "held_payload_reads": false,
+    "push_retries": false
+  },
+  "qualification": {
+    "published": false,
+    "publication_authority": false,
+    "full_acceptance": false,
+    "old_fail_reclassified": false,
+    "scope": "Push21 static diagnosis only; later actions are outside this snapshot"
+  }
+}

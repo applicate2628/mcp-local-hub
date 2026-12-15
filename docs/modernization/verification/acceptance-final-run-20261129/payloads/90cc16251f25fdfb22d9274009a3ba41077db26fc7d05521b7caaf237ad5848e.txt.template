@@ -1,0 +1,16 @@
+{
+  "schema": "tail06cc-root-postmove-byte-review-v1",
+  "status": "ALL_658_MOVES_INDEPENDENTLY_VERIFIED",
+  "journal": {
+    "bytes": 155229,
+    "sha256": "7066dd2a84d6d8ce4a8606abad98b68388de392aeee0531ae79bc9e9e3ddbc7a"
+  },
+  "moved_files": 658,
+  "moved_bytes": 113096216,
+  "preserved_receipts": 3,
+  "trash": "@@RECOVERY_FINAL_REPLAY_TRASH_BASE_JSON@@\\mcp-tail06cc-reconstruction-duplicates-20261129",
+  "tool_terminal_exit_received": false,
+  "tool_status": "NOT_RECEIVED_NoSession",
+  "explicit_delete_invoked": false,
+  "held_resources_changed": false
+}

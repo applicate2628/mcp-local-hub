@@ -1,0 +1,421 @@
+{
+  "schema": "source13-independent-freeze-source-derivation-v1",
+  "status": "METADATA_BOUND_NOT_EXECUTED",
+  "parent_data_recipe": {
+    "script": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-freeze-bound-v4\\freeze_independent_source.ps1",
+      "bytes": 13501,
+      "sha256": "05fe68342303a2359cc6d37f1dd886aec39252f98103c7072c76e23ddd28ca69",
+      "git_blob": "ec69b96f8c5d9d4e57fb2368477880e5790ca16d"
+    },
+    "config": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-freeze-bound-v4\\independent-source-freeze.json",
+      "bytes": 3750,
+      "sha256": "5f3c4662fa3dbbbce2682abda466d160dffc63bfdf12cc726a6f2825472be160",
+      "git_blob": "e3293955165d730d351eb548a038a56d2786a57c"
+    }
+  },
+  "baseline": {
+    "commit": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+    "tree": "150e7f079b0133d9436f8bc03f4256b3be1ef195",
+    "source_map": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v4\\source-final-input-sha256.json",
+      "sha256": "17c4e447f487e56c3d42e22f1fa2418391aaf4fa8a1373f9718ceac65d07b976"
+    },
+    "git_map": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v4\\source-final-git-map.json",
+      "sha256": "f811dd730295564bb15173ff74b63ed53f741d554753d81f4be51540726cf1be"
+    },
+    "accepted_root": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-final-source-root-acceptance-v1.json",
+      "bytes": 4079,
+      "sha256": "4cf0967e076ab00a3fa6af4731d2edab581cb2a2d40566450e55c15cb82e13fa"
+    },
+    "source_payload_read": false
+  },
+  "current_chain_base": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-commit27-root-acceptance-v1.json",
+    "sha256": "bba33f04fe9be1dadd8a9cac5b90e51f57cadcfacf40aec776f588874d287d1d"
+  },
+  "expected_chain_trees": [
+    {
+      "area": "contract-fixtures",
+      "tree": "6dca64a8f41b968b8858d7dec18a4afad16edbca"
+    },
+    {
+      "area": "test-cleanup",
+      "tree": "4234dd4e2bd9806cdf46201bef513039968899a0"
+    },
+    {
+      "area": "targeted-repair",
+      "tree": "7798993883cff7c20ddeafe21e7e07dca9f169bf"
+    },
+    {
+      "area": "secrets-recovery",
+      "tree": "d0f0136ac7338b94ffd5722fc4571d4d733b9f6a"
+    }
+  ],
+  "expected_final_tree": "d0f0136ac7338b94ffd5722fc4571d4d733b9f6a",
+  "expected_counts": {
+    "baseline_files": 4891,
+    "baseline_bytes": 225267918,
+    "changed_existing_files": 14,
+    "added_files": [
+      "internal/api/serena_intent_repair_native_root_windows_test.go"
+    ],
+    "cumulative_override_paths": 15,
+    "unchanged_files": 4877,
+    "final_files": 4892,
+    "final_bytes": 225286436,
+    "byte_delta": 18518,
+    "expected_index": {
+      "bytes": 591783,
+      "sha256": "e654f4cfb187297d37f37bdedc76476cf15b3bc7eb0836cca998475c6efe9bf5"
+    }
+  },
+  "overrides": [
+    {
+      "relative_path": "internal/api/daemon_intent_test.go",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r12-test-cleanup-candidate-v1\\internal\\api\\daemon_intent_test.go",
+      "sha256": "ceba159caaaa4a8ac44be854442b11e4a8ca29ffde61afde0c4dab98f46681e7",
+      "blob_sha1": "9decb47d18eba33d54b4369e1f8df6975a2cc2d8",
+      "bytes": 42645,
+      "mode": "100644",
+      "stage": "commit28"
+    },
+    {
+      "relative_path": "internal/api/manifest_test_remote_test.go",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r12-test-gofmt-candidate-v1\\postimages\\internal\\api\\manifest_test_remote_test.go",
+      "sha256": "afbaeefe732c5bd8a24ffd2d17bc3e169b379049b3de11f590588b1074959664",
+      "blob_sha1": "60c8dfda8cc71dd43700299c03e2ee1b072db14b",
+      "bytes": 21744,
+      "mode": "100644",
+      "stage": "commit28"
+    },
+    {
+      "relative_path": "internal/api/readiness_test.go",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r12-fixture-followup-candidate-v1\\internal\\api\\readiness_test.go",
+      "sha256": "decd406449102335e54867cc09dbb14c379520ebe0632dbb6f5bdfaa73c02920",
+      "blob_sha1": "95a904ec425e1e521c6cdb35a9e0cd4a3c644b0e",
+      "bytes": 26208,
+      "mode": "100644",
+      "stage": "commit27"
+    },
+    {
+      "relative_path": "internal/api/register_test.go",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r12-fixture-followup-candidate-v1\\internal\\api\\register_test.go",
+      "sha256": "0787f89dac136369e9406b27aab3bda65848f5e0907bb8fdc7ab1325e1f2c485",
+      "blob_sha1": "ddae32fb62b5877adf947d861b4dd7ca5683b0a3",
+      "bytes": 346490,
+      "mode": "100644",
+      "stage": "commit27"
+    },
+    {
+      "relative_path": "internal/api/scheduler_swap_test.go",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r12-fixture-followup-candidate-v1\\internal\\api\\scheduler_swap_test.go",
+      "sha256": "1cd003c6a3a9e109d2f6ff525f2ca89239012c649878561ea23a9e18ba526f65",
+      "blob_sha1": "f925169566c62b297029e6278a2d8605fb6c734e",
+      "bytes": 4966,
+      "mode": "100644",
+      "stage": "commit27"
+    },
+    {
+      "relative_path": "internal/api/secrets_init_recovery.go",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\secrets-recovery-lock-ownership-candidate-v1\\postimages\\internal\\api\\secrets_init_recovery.go",
+      "sha256": "29990a13b5d5394711cfc92b8eae993eea92a551c762198684f6b6d8a5556691",
+      "blob_sha1": "76e2e309190df0970aaba58737e6a9514e581ae1",
+      "bytes": 22060,
+      "mode": "100644",
+      "stage": "commit28"
+    },
+    {
+      "relative_path": "internal/api/secrets_init_recovery_test.go",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\secrets-recovery-lock-ownership-candidate-v1\\postimages\\internal\\api\\secrets_init_recovery_test.go",
+      "sha256": "3df1c8d5abf2d36ea74e0fe0ac93df7e2c51ef9545c8fd58efe5fa51d8972d1c",
+      "blob_sha1": "a90d1c5ccc0356de4d65edfa6d236cbcdcf6ee7e",
+      "bytes": 35551,
+      "mode": "100644",
+      "stage": "commit28"
+    },
+    {
+      "relative_path": "internal/api/serena_client_reconcile_test.go",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r12-fixture-followup-candidate-v1\\internal\\api\\serena_client_reconcile_test.go",
+      "sha256": "a408388a16700f847414b36764f87a71d2956eff3e149f56b1f1abd2c670677a",
+      "blob_sha1": "9fbb9f44a0942d0fbf3f027adf34b9c2c9bdba7a",
+      "bytes": 85875,
+      "mode": "100644",
+      "stage": "commit27"
+    },
+    {
+      "relative_path": "internal/api/serena_intent_repair.go",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\targeted-repair-unit-operations-candidate-v1\\postimages\\internal\\api\\serena_intent_repair.go",
+      "sha256": "a23e0c103aab1a7998ec55baac4d4ae498ff6cec70a45e2e55db50104d727406",
+      "blob_sha1": "1626be8c30e35a7ba623a3a4e43b111af1c83c6e",
+      "bytes": 61429,
+      "mode": "100644",
+      "stage": "commit28"
+    },
+    {
+      "relative_path": "internal/api/serena_intent_repair_native_root_windows_test.go",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\targeted-repair-unit-operations-candidate-v1\\postimages\\internal\\api\\serena_intent_repair_native_root_windows_test.go",
+      "sha256": "b095fc63b9dc1f72ad9cc70f68f970180d6df928ca3865798ef666f4293697c0",
+      "blob_sha1": "25b3d8f841e2bf93e5ea68019691291bfa884618",
+      "bytes": 1876,
+      "mode": "100644",
+      "stage": "commit28"
+    },
+    {
+      "relative_path": "internal/api/serena_intent_repair_test.go",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\targeted-repair-manifest-directory-fixture-candidate-v1\\postimages\\internal\\api\\serena_intent_repair_test.go",
+      "sha256": "b635fcddf24858b5327332832ef51975c7a7f5ffd9c5c2847020b44db3fd6cc8",
+      "blob_sha1": "83d8ceaf90b41edd948b28ddf545437b7ed44ca6",
+      "bytes": 57741,
+      "mode": "100644",
+      "stage": "commit28"
+    },
+    {
+      "relative_path": "internal/api/state_dacl_repair_windows_test.go",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\r12-contract-fixture-followup-candidate-v1\\internal\\api\\state_dacl_repair_windows_test.go",
+      "sha256": "c3dd3d6d9a122fa89084b7b670b6f1c7cb98a961a1ac4e00a3775cab0d473a8c",
+      "blob_sha1": "8f1e9fba6aab0455c2c3070f6d20e3c5ef890a3c",
+      "bytes": 11726,
+      "mode": "100644",
+      "stage": "commit28"
+    },
+    {
+      "relative_path": "internal/api/supervisor_intent_build_test.go",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\r12-contract-fixture-followup-candidate-v1\\internal\\api\\supervisor_intent_build_test.go",
+      "sha256": "1937f39fc9a65c581afe427e084fc5f83828bcc7a42da71e9bc695bdc6db0377",
+      "blob_sha1": "e3aaef4469a7e871fc846f54f85aead9fcc3fc22",
+      "bytes": 26639,
+      "mode": "100644",
+      "stage": "commit28"
+    },
+    {
+      "relative_path": "internal/api/supervisor_intent_lock_ownership_test.go",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\supervisor-observed-raw-owner-followup-candidate-v1\\internal\\api\\supervisor_intent_lock_ownership_test.go",
+      "sha256": "a249a64b9031cc1b6ef1dd744ddd24fdaa4db2a7c02be0aec7fab5d97d9d403d",
+      "blob_sha1": "37c6159b3c57e6ce7a23a3c9c87ef2bad6a9b2dc",
+      "bytes": 18493,
+      "mode": "100644",
+      "stage": "commit28"
+    },
+    {
+      "relative_path": "internal/gui/supervisor_restart_spawn_windows_test.go",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\r12-contract-fixture-followup-candidate-v1\\internal\\gui\\supervisor_restart_spawn_windows_test.go",
+      "sha256": "950a9c3814b3cb58377e69e7a793b34e2092601780bde774534c19abba0db083",
+      "blob_sha1": "f080fbce89f794a2a9c66f8717f070bf9f9ca45a",
+      "bytes": 2649,
+      "mode": "100644",
+      "stage": "commit28"
+    }
+  ],
+  "metadata_sources": [
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r12-fixture-followup-candidate-v1\\artifact-manifest.json",
+      "bytes": 17746,
+      "sha256": "48bf35be2bc7a76d15c799fa791b333c9118d13ca1000a9f775e328998ac9eec",
+      "purpose": "Four earlier reviewed Source13 postimages"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-four-area-commit28-expected-trees-v1.json",
+      "bytes": 6259,
+      "sha256": "4eaa57009188cbb2f50bdf9ef1e9b96703ae92cd56caac1d78989c87ee007736",
+      "purpose": "Expected trees and eleven subsequent reviewed postimages; not actual commit evidence"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-followup-stage71-candidate-v1\\source13-followup-stage71-config.json",
+      "bytes": 66633,
+      "sha256": "f0b4cdf925cee4d9e99c846ed600fed6972d4744b8a130706c972fa99d58dec8",
+      "purpose": "Exact candidate locators and final eleven postimage pins"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-four-area-commit28-candidate-v1\\source13-four-area-commit28-config.json",
+      "bytes": 37741,
+      "sha256": "88d0b802d7a19d63d583d185fd7e68253a05972e5b62f2a733b9a63889ad19b5",
+      "purpose": "Original planned capture leaves and 48-command shape; not actual closure"
+    },
+    {
+      "public_commit": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+      "tree": "150e7f079b0133d9436f8bc03f4256b3be1ef195",
+      "entries": 5409,
+      "blob_entries": 4891,
+      "truncated": false,
+      "purpose": "Previously accepted public tree metadata reused in memory for independent full index and total-byte derivation"
+    }
+  ],
+  "current_semantic_contract": {
+    "schema": "source13-commit28-root-acceptance-v1",
+    "status": "PASS",
+    "physical_complete": true,
+    "commit": "BOUND_ACTUAL_C4",
+    "tree": "d0f0136ac7338b94ffd5722fc4571d4d733b9f6a",
+    "parents": [
+      "BOUND_ACTUAL_C3"
+    ],
+    "commands": 48,
+    "captures": 96,
+    "source_postimage_pins_match": true,
+    "postcommit_clean": true,
+    "audit": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\independent-root-data-audit.json",
+      "sha256": "BOUND_ACTUAL_SHA"
+    },
+    "receipt": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\receipt.json",
+      "bytes": "ACTUAL_SIZE",
+      "sha256": "ACTUAL_ORIGINAL_RECEIPT_SHA"
+    },
+    "full_acceptance": false,
+    "extra_actual_chain_records_permitted": true
+  },
+  "actual_binding_slots": [
+    {
+      "field": "commit",
+      "before": null,
+      "after": "55c156c2f7b74ef38baccf33750b9dce0bcbf2d8"
+    },
+    {
+      "field": "tree",
+      "before": null,
+      "after": "d0f0136ac7338b94ffd5722fc4571d4d733b9f6a"
+    },
+    {
+      "field": "parent",
+      "before": null,
+      "after": "0886174dfadafce7af3bfc510bd818369aa41caf"
+    },
+    {
+      "field": "closed_commit_audit.sha256",
+      "before": null,
+      "after": "581caefdf384109f81f3ea4b7f8f946d704de02e9da9e745ada19103066eceeb"
+    },
+    {
+      "field": "semantic_acceptance.sha256",
+      "before": null,
+      "after": "df70deeed3c4dddd04e08a5c6f26de20ed35fba8568fbc1313fa30062ae6d9f6"
+    },
+    {
+      "field": "identity.sha256",
+      "before": null,
+      "after": "ef6ddb75ec8b3fc0b58f4bd8d2988d81db65cdb897d8686464744a89436b3ba6"
+    },
+    {
+      "field": "chain_identity_1.sha256",
+      "before": null,
+      "after": "758eb06fe4fc2414247ab949f21494811728908018ed3aa4ebad93bf90cb7b1b"
+    },
+    {
+      "field": "chain_identity_2.sha256",
+      "before": null,
+      "after": "d97fb5832f352d32d6a9c6509c397b617d1d90cafb1a36795ab845ecffc2bb86"
+    },
+    {
+      "field": "chain_identity_3.sha256",
+      "before": null,
+      "after": "e8c8190bb60b0bd2f971f872db8a689163d82728749bf997a68f0ef8b7f37f20"
+    },
+    {
+      "field": "index.sha256",
+      "before": null,
+      "after": "e654f4cfb187297d37f37bdedc76476cf15b3bc7eb0836cca998475c6efe9bf5"
+    },
+    {
+      "field": "status.sha256",
+      "before": null,
+      "after": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "field": "tree_output.sha256",
+      "before": null,
+      "after": "b454a366cd4da8ed017c401002b649e54af2b43a2f2e155ae4b7b06a71fb575b"
+    }
+  ],
+  "future_outputs": {
+    "bound_root": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-freeze-bound-v5",
+    "result_root": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v5",
+    "leaves": [
+      "root-source-final-freeze.json",
+      "source-final-input-sha256.json",
+      "source-final-git-map.json",
+      "source-final-index.txt"
+    ]
+  },
+  "limitations": {
+    "native_started": false,
+    "source_payload_read": false,
+    "cache_payload_read": false,
+    "image_payload_read": false,
+    "active_or_held_capture_read": false,
+    "script_parsed_or_imported": false,
+    "script_executed": false,
+    "actual_commit28_known": true,
+    "full_commands_qualified": false,
+    "publication_qualified": false,
+    "expected_index_is_not_original_capture": true,
+    "actual_source_freeze_executed": false
+  },
+  "actual_commit28_acceptance": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-commit28-root-acceptance-v1.json",
+    "bytes": 42279,
+    "sha256": "df70deeed3c4dddd04e08a5c6f26de20ed35fba8568fbc1313fa30062ae6d9f6"
+  },
+  "actual_chain": [
+    {
+      "commit": "088cc1aee9c3ac897cba3610ec707ce971abe058",
+      "tree": "6dca64a8f41b968b8858d7dec18a4afad16edbca",
+      "parents": [
+        "e7d8ad888689cc76d5fd51bbd27601a3e4d764b0"
+      ],
+      "raw_header": {
+        "command_index": 11,
+        "stream": "stdout",
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-1-contract-fixtures-actual-header.stdout.txt",
+        "bytes": 522,
+        "sha256": "758eb06fe4fc2414247ab949f21494811728908018ed3aa4ebad93bf90cb7b1b"
+      }
+    },
+    {
+      "commit": "d47367fecaa412b3ebb59eb2db6a157625a0dc9b",
+      "tree": "4234dd4e2bd9806cdf46201bef513039968899a0",
+      "parents": [
+        "088cc1aee9c3ac897cba3610ec707ce971abe058"
+      ],
+      "raw_header": {
+        "command_index": 21,
+        "stream": "stdout",
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-2-test-cleanup-actual-header.stdout.txt",
+        "bytes": 514,
+        "sha256": "d97fb5832f352d32d6a9c6509c397b617d1d90cafb1a36795ab845ecffc2bb86"
+      }
+    },
+    {
+      "commit": "0886174dfadafce7af3bfc510bd818369aa41caf",
+      "tree": "7798993883cff7c20ddeafe21e7e07dca9f169bf",
+      "parents": [
+        "d47367fecaa412b3ebb59eb2db6a157625a0dc9b"
+      ],
+      "raw_header": {
+        "command_index": 31,
+        "stream": "stdout",
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-3-targeted-repair-actual-header.stdout.txt",
+        "bytes": 533,
+        "sha256": "e8c8190bb60b0bd2f971f872db8a689163d82728749bf997a68f0ef8b7f37f20"
+      }
+    },
+    {
+      "commit": "55c156c2f7b74ef38baccf33750b9dce0bcbf2d8",
+      "tree": "d0f0136ac7338b94ffd5722fc4571d4d733b9f6a",
+      "parents": [
+        "0886174dfadafce7af3bfc510bd818369aa41caf"
+      ],
+      "raw_header": {
+        "command_index": 41,
+        "stream": "stdout",
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-4-secrets-recovery-actual-header.stdout.txt",
+        "bytes": 504,
+        "sha256": "ef6ddb75ec8b3fc0b58f4bd8d2988d81db65cdb897d8686464744a89436b3ba6"
+      }
+    }
+  ]
+}

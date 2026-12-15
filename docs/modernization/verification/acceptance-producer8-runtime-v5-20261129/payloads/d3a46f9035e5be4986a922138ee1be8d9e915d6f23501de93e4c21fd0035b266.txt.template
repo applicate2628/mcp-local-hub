@@ -1,0 +1,5 @@
+Private evidence root: @@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\r12\nc86d3294f9d9\n\r
+UNVERIFIED actual wrong-owner receiving: ordinary-token assignment was refused; see private proof.
+recovery namespace fixture: contained process context failed
+mandatory original API test did not run and pass exactly once: TestSupervisorPeerStrictControlConnections {Runs:0 Passes:0 Fails:0 Skips:0}
+full API receiver identity, wait, image or settlement is incomplete

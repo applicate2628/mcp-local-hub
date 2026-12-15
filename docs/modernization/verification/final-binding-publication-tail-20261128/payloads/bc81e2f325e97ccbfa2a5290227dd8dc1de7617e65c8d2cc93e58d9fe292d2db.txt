@@ -1,0 +1,30 @@
+{
+  "schema": "final-producer-receiving-candidate-v1",
+  "revision": "v3-safe-recovery-producer-paths",
+  "status": "DATA_PREPARED_NOT_EXECUTED",
+  "parent_manifest_sha256": "e358aa3fd6f7cc02c71e114447d8634a0358b34fb8c8b1ba21a25029b332385b",
+  "parent_bound_receiver_sha256": "f194e25d2056bdcc6039079192b6868e2cc20aa35e71e9297bd298377b251963",
+  "approved_plan_sha256": "f993c50b0b1b03bfebdadbb0614805694f69af336bd10d50c2bdd845dc91619b",
+  "files": [
+    {
+      "path": "bind_producer_receiver_data.py",
+      "bytes": 7527,
+      "sha256": "9b75dc68b27ffc6e55439d82165b7a739b1802552c853127b6b137f7f60f59da"
+    },
+    {
+      "path": "receive_final_producer_data.ps1.in",
+      "bytes": 19748,
+      "sha256": "4101651fb9e4bc40fb545fba38a4ef571db7fe100084add142e11f539351753b"
+    },
+    {
+      "path": "v2-v3-path-delta.patch",
+      "bytes": 3312,
+      "sha256": "df08679045aa6fab9f090654bd87a7b7815a3beb4d397327d4a421c0e5df673c"
+    },
+    {
+      "path": "README.md",
+      "bytes": 4948,
+      "sha256": "e96d6dad44612e61528025b9a3e5dd698d511d41c49855134108557a13254330"
+    }
+  ]
+}

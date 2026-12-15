@@ -1,0 +1,72 @@
+# Future final runtime: recovery Source and fresh r9/o9 scopes
+
+Status: **FINAL_SOURCE_AND_PRODUCER_NOT_BOUND_NOT_EXECUTED**. This candidate derives from frozen runtime-final-candidate-v2, SHA256 43c601306e5dac23d02f4a9dd2d532a2211fb8c88f0e2324ba6ed75844295634. Existing candidates and all earlier outcomes are unchanged.
+
+## Contents
+
+1. [Fixed roles](#fixed-roles)
+2. [Minimal derivation](#minimal-derivation)
+3. [Producer closure before input receiving](#producer-closure-before-input-receiving)
+4. [Exact acceptance observations](#exact-acceptance-observations)
+5. [Binding and delivery](#binding-and-delivery)
+6. [Review and limits](#review-and-limits)
+
+## Fixed roles
+
+| Role | Future operand |
+|---|---|
+| Source | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\pub666-final-recovery-20261128 |
+| Producer binding | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\producer-final-bound-v3 |
+| Producer native output | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\final-product-helper-inputs-v3 |
+| Runtime candidate | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\runtime-final-candidate-v3 |
+| Runtime DATA binder | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\runtime-final-data-binder-v2 |
+| Bound runtime DATA | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\runtime-final-bound-v2 |
+| Prepared runtime | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\runtime-final-prepared-v2 |
+| Case root | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\r9 |
+| Full owner | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\r9\full-final-v2 |
+| Short temporary parent | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\o9 |
+| Python parent | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\full-final-v2-parent.json |
+| Original outer record | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\full-final-v2-outer-original.json |
+
+The run-name operand is full-final-v2. The byte-identical original Python launcher derives fresh parent stdout/stderr filenames from it, so no new launcher transformation or process lifecycle is introduced. Those names and r9/o9 were observed absent by metadata only; this is not an execution or custody grant. The binder, preparer and launcher retain their independent exclusive-create checks.
+
+Editorial clarification to frozen producer-final-candidate-v4/README.md: its sentence proposing r8/o8 is stale. The agreed future runtime roots are r9/o9 and full-final-v2 as listed above. That preparation README does not authorize access to r8, either held full-run payload, or any old runtime/cache; its frozen bytes are preserved.
+
+## Minimal derivation
+
+The preparation script, final cache-copy template, full post-closure receiver and original outer template change only fixed path/name operands. The config changes only the same operands. Core is already abstract over config and is reused directly from frozen runtime-final-candidate-v2/core_successor.py.in, SHA256 2d095383681e36fca0471f1db4023561dc90ab92df8f67a1f7e09516c2ab6921. Scope, primitives, adapter, driver and Python launcher are also reused by their original exact pins.
+
+The template metadata now identifies the actual auxiliary source choices selected by producer-final-candidate-v4: namespace copy diagnostic 9ae3aa43... / 1d9673ee..., and foreground framed progress df81efe0.... Actual compiled helper SHA256 values stay unresolved until the future producer completes and root receives them. Diagnostic progress itself grants no qualification, physical closure, capture access or cache authority.
+
+No historical patch, capture, Source export or runtime copy is duplicated here. v2-v3-delta.patch gives reversible DATA changes for each changed pre-existing member. semantic-change-inventory.json records exact old/new pins, reused inputs and the unchanged boundaries. The old core and historic files remain at their immutable original locations.
+
+## Producer closure before input receiving
+
+The fixed producer is final-product-helper-inputs-v3. Binding requires the exact SHA-pinned root receipt with original PASS/CLOSED, 12 completed commands, 24 before/after maps, 24 captures, complete input equality and empty issue arrays. Its original parent, execution, retained .NET outer and approved plan must agree. The receipt's full_acceptance_executed, full_acceptance_pass and original_status_changed fields must remain false.
+
+The matching binder receives these controls before the remaining preparation metadata. It does not read Source, helper, Product or cache payload. The unchanged preparer receives producer physical closure and the root receipt before it hashes concrete helpers/Products. The final cache copier accepts the same future producer only after its original closure and exact Source/plan/epoch correspondence, then makes independent copies with unchanged inventory/unchanged-donor checks.
+
+Final commit, tree, tracked count, Source maps, Product SourceEpoch, producer/control pins and actual binary pins are **not bound** in this candidate. No prior PASS is transferred.
+
+## Exact acceptance observations
+
+The unchanged driver retains these literal commands:
+
+    go build ./... && go vet ./... && go test -count=1 -timeout 5m ./...
+    go test -tags=test_state_path_env -count=1 -timeout 5m ./internal/api/ ./internal/cli/
+
+Each mode still requires 14 migration roots, two native canonical roots, the three agreed API stderr rotation roots and three additional CLI stderr roots: 22 observations per mode, 44 total. The complete names are unchanged in runtime-inputs.template.json. The original 19 and extra three remain distinguishable. The optional Restore test opt-in is unchanged and a real SKIP must be reported as SKIP.
+
+Neither these metadata cardinalities nor focused/parser preparation results establish full acceptance. Original whole inventories, exact package/phase ledgers, single invocation/replay and each mandatory root outcome must be received by the unchanged full receiver criteria. Go 5m, namespace admission 5s, original owner/handle/IO predicates and the seven foreground escaped-cleanup observations are preserved.
+
+## Binding and delivery
+
+Use the separate runtime-final-data-binder-v2 candidate after root supplies and hashes the actual request. Its only non-path plumbing change reads the Source tuple from that SHA-pinned request and checks 40 hex / 40 hex / positive integer. Every subsequent producer/root/Source-map/helper/snapshot/epoch crosscheck is preserved.
+
+The binder has its existing two phases: inputs writes fresh bound config/cache helper/template DATA; delivery receives the exact reviewed prepared runtime and produces the original outer and full post-closure receiver. The existing prepare_final_runtime.py composes the seven runtime files as DATA between those phases. Generated manifests remain NOT_RUN until actual execution and receiving. No binder, preparer, receiver or native launcher has been run for this candidate.
+
+## Review and limits
+
+Author review checked exact operand transforms, unchanged config acceptance and environment, byte-identical reused runtime template pins, unchanged closure predicates, and complete reversibility of the DATA patch. No active or held full-run payload, Source, cache, image or native process was inspected. Actual fresh-path conditions and final producer/source tuple must be reviewed again at binding time.
+
+The full receiver remains a post-closure tool: original outer/parent/driver/native/IO proof must admit payload first; FAIL is preserved, UNKNOWN remains unreceived. Preparation cannot change those classifications. Root owns all execution and publication. Host paths are private review operands; a public capsule must use the existing transparent role-template format.

@@ -1,0 +1,30 @@
+{
+  "schema": "closed-native-stages32-46-root-data-v2",
+  "status": "EXACT_DATA_VERIFIED",
+  "capsule_manifest_sha256": "737f08dad53ad3aefb907eef207739c8e7a77e3532bea4d1749bf7babd30114d",
+  "bindings_sha256": "1fb5a0573a95cb5aa80836cce875a573a5361310993f34c9c963b4a394944c8f",
+  "renderer_sha256": "06551fee2467a718cfe91e360fcaf6d3b4966cb61a791acb54c7ef389401a7f3",
+  "public_manifest_members_verified": 286,
+  "public_member_bytes": 35165387,
+  "original_files_verified": 499,
+  "original_bytes_verified": 37781937,
+  "reconstruction_receipt_sha256": "fde681bc6152b90611b7873960260d866891c3ddf406871322f68418bbc8bfed",
+  "original_native_events": 22,
+  "original_native_commands": 127,
+  "original_command_captures": 254,
+  "original_controller_captures": 44,
+  "failed_original_events": 5,
+  "stage44_substantive_result": "DIAGNOSTIC_FINDINGS/CLOSED",
+  "prior_root_receiving_sha256": "e8b144de39039271ca11c7b086e6ec03e70685e0bd4f526af5d7b65c18845704",
+  "editorial_correction_sha256": "4e4d88fa1ca319ab7856aa6f85b0dce8767aa43165939ad035a0e27dc9104309",
+  "preliminary_read_only_verification": {
+    "status": "FAILED",
+    "reason": "PowerShell H function name collided with Get-History alias",
+    "mutations": 0,
+    "qualification_granted": false,
+    "corrected": "RootDataSHA and terminating errors"
+  },
+  "full_acceptance_granted": false,
+  "sources_executed": false,
+  "Source_cache_UNKNOWN_read": false
+}

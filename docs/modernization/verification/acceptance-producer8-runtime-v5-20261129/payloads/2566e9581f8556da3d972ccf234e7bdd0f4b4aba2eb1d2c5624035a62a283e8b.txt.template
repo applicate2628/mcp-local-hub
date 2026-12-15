@@ -1,0 +1,44 @@
+{
+  "schema": "final-runtime-data-binder-artifacts-v1",
+  "status": "PRODUCER_PENDING_NOT_BOUND_NOT_EXECUTED",
+  "revision": "source12-producer8-r12-p1-literal-operands-only",
+  "source_root": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12",
+  "source_commit": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+  "source_tree": "150e7f079b0133d9436f8bc03f4256b3be1ef195",
+  "source_file_count": 4891,
+  "runtime_candidate_manifest_sha256": "eb4631a41d5854a161f6162ba6789b18d15d5d191677d3d5f2c53a984809a3f0",
+  "files": [
+    {
+      "path": "bind_final_runtime_data.py",
+      "bytes": 19247,
+      "sha256": "71356ff3f3ef082ce8ed51f03d0fddbe2eb91a70e5c691b5ff8aa76b01a905b7"
+    },
+    {
+      "path": "README.md",
+      "bytes": 6216,
+      "sha256": "c1fc00da8cc7b5366b6d9fc262bd17d5e5d4f2197cdff14b9c448987405febfd"
+    },
+    {
+      "path": "runtime-binding-request.template.json",
+      "bytes": 1110,
+      "sha256": "940df4ce71554469bf28ef77e5e68cceacdaed15d45d83836828df6ab981f9a3"
+    },
+    {
+      "path": "semantic-change-inventory.json",
+      "bytes": 10157,
+      "sha256": "8076a7bc09c65e7c221d3f183bd2d6c2c487bf62d9929edc1552a903b1319554"
+    },
+    {
+      "path": "v6-source12-delta.patch",
+      "bytes": 7047,
+      "sha256": "06be80d66e18d0232c6564b65a03216ed0efbac180d696fa06bf7fc908316239"
+    }
+  ],
+  "native_commands_started": false,
+  "source_or_cache_payload_read": false,
+  "old_unknown_accessed": false,
+  "R_drive_accessed": false,
+  "parent_candidate_manifest_sha256": "036b49e582ef2a6bf81cfacb5315a37606961af6bf891865a3832d39b36c2cea",
+  "runtime_candidate_root": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-source12-candidate-v1",
+  "binder_root": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-source12-candidate-v1\\binder"
+}

@@ -1,0 +1,84 @@
+{
+  "schema": "source12-D-progress-PR-owned-updates-v1",
+  "status": "PUBLIC_READBACK_VERIFIED_PROGRESS_ONLY",
+  "repository": "applicate2628/mcp-local-hub",
+  "producer_receiving_sha256": "699a4e3f5e7158aaf27341520019cf922e2058b379b4a935802bd9d2bebe30c2",
+  "runtime_manifest_sha256": "3d9f6faaab52773c48602e88214937e02e216a97c743857ea865760ec7d89218",
+  "full_original_started_utc": "2026-11-29 09:55:26 UTC",
+  "full_result": "PENDING_AT_THIS_PROGRESS_SNAPSHOT",
+  "PRs": [
+    {
+      "number": 664,
+      "url": "https://github.com/applicate2628/mcp-local-hub/pull/664",
+      "head": "83f56f95f4b94d02a54e609eb4ad47441722c2ae",
+      "state": "open",
+      "draft": true,
+      "merged": false,
+      "before": {
+        "bytes": 92645,
+        "sha256": "24994208eb8e295e9895f1675462a8a9799ca7dcff722c6138353dac08d30279"
+      },
+      "after": {
+        "bytes": 92765,
+        "sha256": "805e416857451f1683fecf9d6878006fa31f671dd91ec42a85d7693f4b56a416"
+      },
+      "foreign_prefix": {
+        "bytes": 1847,
+        "sha256": "8623e6c18da6d9e63621c6b4525d420e1458ca7b8af9201de2a70f0629adc6ed"
+      },
+      "foreign_suffix": {
+        "bytes": 86871,
+        "sha256": "1f835740358ed7355a504e7bad660825dd0b96ff48d5d57e3eccf4c5b3871e72"
+      },
+      "foreign_preserved": true,
+      "owned_before": {
+        "bytes": 3927,
+        "sha256": "2def061f5eb2ea4af585c92fa8a1ff09df38737e9de07a6bc8d188822cdf761d"
+      },
+      "owned_after": {
+        "bytes": 4047,
+        "sha256": "01d3c0ea41728d8bb8333729cb500e1876098702c840bd499e95b5ed15f2a506"
+      },
+      "exact_GET_readback": true
+    },
+    {
+      "number": 666,
+      "url": "https://github.com/applicate2628/mcp-local-hub/pull/666",
+      "head": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+      "state": "open",
+      "draft": true,
+      "merged": false,
+      "before": {
+        "bytes": 26317,
+        "sha256": "01cef64f223ea7d17a1f50ff845c01ce58963a294e37960ecbc87de9c51e26ba"
+      },
+      "after": {
+        "bytes": 25746,
+        "sha256": "b81bafa0061557f729018ddba895e466c9a1ee9817aa69b037c0c0498d85fb75"
+      },
+      "foreign_prefix": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "foreign_suffix": {
+        "bytes": 19602,
+        "sha256": "4ae7cda048810ddf5ef78be9e1a19d5c0cfe195461565702f3fb46db7dbf2dfb"
+      },
+      "foreign_preserved": true,
+      "owned_before": {
+        "bytes": 6715,
+        "sha256": "d3c72bef1f28c09a9e5d6c379f7c99ca96a72609e7816c5b3e5922dd1d9e5436"
+      },
+      "owned_after": {
+        "bytes": 6144,
+        "sha256": "37c1825df555fc2865d37aec835960af37af57b8f19a0a98cab192aadd0019c5"
+      },
+      "exact_GET_readback": true
+    }
+  ],
+  "optional_R_proposal_is_not_current_D_blocker": true,
+  "completed_cleanup_files": 3630,
+  "completed_cleanup_bytes": 579739315,
+  "trash_emptied": false,
+  "foreign_sections_preserved": true
+}

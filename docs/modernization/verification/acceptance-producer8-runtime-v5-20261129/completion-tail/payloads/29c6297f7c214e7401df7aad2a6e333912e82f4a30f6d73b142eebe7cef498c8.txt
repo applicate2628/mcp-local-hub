@@ -1,0 +1,54 @@
+{
+  "schema": "source13-independent-freeze-candidate-artifacts-v1",
+  "status": "METADATA_BOUND_FREEZER_NOT_EXECUTED",
+  "files": [
+    {
+      "path": "freeze_independent_source.ps1.in",
+      "bytes": 20049,
+      "sha256": "14c5c2bb59997ff863a3d93a39fe08dab9a08626cf274738a269a5c858c7234b"
+    },
+    {
+      "path": "independent-source-freeze.template.json",
+      "bytes": 7725,
+      "sha256": "812cabe5aca3a3ae9ac6f2dcc6ab8273a630e8edd3a1d61838cd9c70d26d6321"
+    },
+    {
+      "path": "source12-to-source13.patch",
+      "bytes": 36700,
+      "sha256": "67e179080f0c8ba78800b1161460a73c338821cdd8eb8de5ac5cb3054e0568c0"
+    },
+    {
+      "path": "source-derivation.json",
+      "bytes": 18352,
+      "sha256": "61930c238115cee424f3ba70334c6c0df21370c9296d54e5ef581484d8a6d38c"
+    },
+    {
+      "path": "semantic-change-inventory.json",
+      "bytes": 46562,
+      "sha256": "74c9dd2b344d1baf54fa09750679bd2b61945df9a9751aeeb620c4442aa0ecea"
+    },
+    {
+      "path": "README.md",
+      "bytes": 6034,
+      "sha256": "6e9b16207a31d638acee4c85982a89696481abf57e8ae0d26f355b8067cb2289"
+    },
+    {
+      "path": "independent-source-freeze.json",
+      "bytes": 8397,
+      "sha256": "576feb997eb1fa5e737822add925a97a04f23af85cf17ceea9f97f51d8faae1f"
+    },
+    {
+      "path": "actual-binding.json",
+      "bytes": 7122,
+      "sha256": "3ac5cacf1a8296d27c0900f39d454e0102941644b62346e7ef525f70ff4ad776"
+    }
+  ],
+  "member_count_excluding_manifest": 8,
+  "expected_source_files": 4892,
+  "expected_source_bytes": 225286436,
+  "actual_commit": "55c156c2f7b74ef38baccf33750b9dce0bcbf2d8",
+  "actual_tree": "d0f0136ac7338b94ffd5722fc4571d4d733b9f6a",
+  "template_null_values": 12,
+  "bound_config_null_values": 0,
+  "full_acceptance_qualified": false
+}
