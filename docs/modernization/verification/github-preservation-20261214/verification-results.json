@@ -881,15 +881,42 @@
         "outer_sha256": "f7ddd790cb8a63836ec50ab6424cdda60e55d9a2974b98af2f1eb39001723e47",
         "input_files": 18584,
         "dispatch": "single desktop dispatch acknowledged",
-        "status": "RUNNING_ORIGINAL_NOT_YET_RECEIVED",
+        "status": "FAIL_ORIGINAL_FINAL_RECEIVER_UNKNOWN",
         "literal_build": "CLOSED_EXIT_0",
         "literal_vet": "CLOSED_EXIT_0",
-        "default_phase": "RUNNING_NONZERO_CLI_COMPLETION_OBSERVED",
-        "tagged_phase": "NOT_YET_RECORDED",
-        "interim_failure": {
-          "package": "mcp-local-hub/internal/cli",
-          "fact": "Original invocation completion metadata reports a nonzero exit. Whole original full closure and reason receiving remain pending.",
-          "captures_read": false
+        "default_phase": "FAIL_60_OF_62_PACKAGE_INVOCATIONS",
+        "tagged_phase": "NOT_RUN",
+        "final_controls": {
+          "outer_sha256": "a49720550f16edb62189b15c1aadfacd55b981495c1a2d54fc0e8c4c79e221d6",
+          "parent_sha256": "aeeb6911c61fb1616e2223e9fa56c7e555070ff55a26dbf7c9a7b1f7e48a5a7d",
+          "main_sha256": "6cb2bf37057708f5300299aee5ac2cc9ccac52bfe4e32cdab5304d50ef6051ae",
+          "exit_code": 1,
+          "original_parent_physical_complete": true,
+          "commands_quiescent": true,
+          "original_package_invocations_closed": true,
+          "default_expected": 62,
+          "default_started": 62,
+          "default_completed": 62,
+          "default_passed": 60,
+          "failed_packages": [
+            "mcp-local-hub/internal/cli",
+            "mcp-local-hub/internal/vcpkgmcp/reversedepgraph"
+          ],
+          "all_package_receipts_native_custody_settled": true,
+          "aggregate_native_custody_settled": false,
+          "source_after": "NOT_PERFORMED",
+          "source_resource": "RETAINED",
+          "full_capture_payload_read": false
+        },
+        "original_final_receiving": {
+          "status": "UNKNOWN",
+          "physical_complete": false,
+          "diagnostic_payload_access": false,
+          "received_sha256": "bc1588e8ccdbeee930a2f2e733050a0073b07712b3c36497560cf98e1c431c37",
+          "error": "original full CLI owner does not bind inner evidence",
+          "cause": "The driver and independent receiver require inner integration evidence even when the CLI qualifier failed before inventory or suite creation. The receiver also requires both phases when the tagged command was never issued.",
+          "correction": "Separate actual original process closure from logical failure and explicitly receive NOT_RUN phases; not yet accepted here.",
+          "historical_results_unchanged": true
         }
       },
       "ordinary_package": {
@@ -1030,5 +1057,30 @@
       "direct_node_native_tests": "Separate opt-in; no old Node work directory is an input."
     },
     "acceptance_warning": "Producer and runtime binding results are preparation. Full commands, exact native receiving and installed lifecycle remain unaccepted until their own terminal originals are received. Live/denied captures are not read. Historical UNKNOWN owners are not requalified."
+  },
+  "current_qualifier_fix": {
+    "scope": "A current-layout full CLI admission in scripts/acceptance/windows; B profile unchanged",
+    "cause": "Two full V4 scans share the 30 second preparation deadline. The first original scan took 13.3685071 seconds; the second was terminated by its original Job owner with about 0.995 seconds available.",
+    "original_cli_receipt_sha256": "890f776b18b4f7bd76de6017818b36d7567018a985f27e88178be361e3f4b720",
+    "original_cli_seconds": 30.043551800015848,
+    "original_native_commands": 3,
+    "original_native_closure": "CLOSED",
+    "change": "Write the expected identity as untrusted candidate DATA, then admit it through one complete --validate-entry-set-build invocation. The independent receiver binds the actual observation to the original validator command and its hashed closed capture.",
+    "budgets_seconds": {
+      "preparation": 30,
+      "owner": 320,
+      "total": 355,
+      "go_package": 300,
+      "cmd_go_hard_kill": 360
+    },
+    "offline_regression": {
+      "previous_code_expected_failure": true,
+      "red_receipt_sha256": "3481c4052ace7159dcd466d1df1db6850f5170c04a2168d2202cb21badfec96e",
+      "green_receipt_sha256": "945a1ade1b216b33b1acd76a1c1fa4f26c8474b5904eb05004a93c64074af603",
+      "full_prepare_tests_passed": 16,
+      "native_command_replaced_by_controlled_clock": true,
+      "native_acceptance": false
+    },
+    "real_native_qualifier": "NOT_RUN"
   }
 }

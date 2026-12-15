@@ -4,7 +4,9 @@ import json
 from pathlib import Path
 import re
 import runpy
+import tempfile
 import unittest
+from types import SimpleNamespace
 
 HERE = Path(__file__).absolute().parent
 P = runpy.run_path(str(HERE / "prepare.py"))
@@ -113,6 +115,181 @@ class BindingTests(unittest.TestCase):
                     for change in ({"status": "PASS"}, {"coverage": ["test"]}, {"raw_replay": {}}):
                         with self.assertRaises(RuntimeError):
                             outcome(terminal, record, {**receipt, **change}, row, inventory)
+
+
+class CurrentQualifierTests(unittest.TestCase):
+    def test_current_bundle_has_one_authoritative_admission(self):
+        _, values = runtime_fixture()
+        script = P["render"]("adapter_successor.py",
+                            {**values, "PART_PATH_REPR": "p", "PART_SHA_REPR": H})
+        tree = ast.parse(script)
+        load = next(n for n in tree.body
+                    if isinstance(n, ast.FunctionDef) and n.name == "load_owner_runtime")
+        owner = next(n for n in load.body
+                     if isinstance(n, ast.ClassDef) and n.name == "RootInvocation")
+        qualify = next(n for n in tree.body
+                       if isinstance(n, ast.FunctionDef) and n.name == "qualify")
+        budgets = next(n for n in tree.body if isinstance(n, ast.Assign)
+                       and isinstance(n.targets[0], ast.Tuple)
+                       and [v.id for v in n.targets[0].elts]
+                       == ["PREP_SECONDS", "OWNER_SECONDS", "TOTAL_SECONDS"])
+
+        # Only the native command is replaced. The actual qualifier, validator
+        # allowance and total-deadline clamp are the rendered production code.
+        for refused in (False, True):
+            with self.subTest(validator_refuses=refused), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                actual, case, source = (root / name for name in ("actual", "case", "source"))
+                for directory in (actual, case, source):
+                    directory.mkdir()
+                digest = lambda path: P["sha"](Path(path).read_bytes())
+
+                def put(path, data):
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_bytes(data)
+                    return path
+
+                def new_json(path, value):
+                    with path.open("xb") as stream:
+                        stream.write((json.dumps(value, sort_keys=True) + "\n").encode("utf-8"))
+
+                def pin(path):
+                    return {"path": str(path), "sha256": digest(path)}
+
+                def checked(pair):
+                    path = Path(pair["path"])
+                    self.assertEqual(digest(path), pair["sha256"])
+                    return path
+
+                def copy(source_path, destination):
+                    put(destination, Path(source_path).read_bytes())
+                    return digest(destination)
+
+                def file_tree(path):
+                    return {p.relative_to(path).as_posix(): {"sha256": digest(p)}
+                            for p in path.rglob("*") if p.is_file()}
+
+                launcher = put(actual / "mcphub.exe", b"original canonical launcher")
+                old_product = put(actual / "mcphub-product/mcphub.exe", b"original Product")
+                payload = put(actual / "mcphub-product/runtime-payload.json", b"original runtime index")
+                put(actual / "mcphub-product/runtime/python.txt", b"original runtime file")
+                incoming = put(root / "incoming.test.exe", b"original incoming Go test image")
+                snapshot = root / "source-snapshot.json"
+                new_json(snapshot, {"source": "same immutable source"})
+                plan = {"version": "0.4.66", "commit": "a" * 40,
+                        "buildDate": "2026-12-14T00:00:00Z"}
+                epoch = "e" * 64
+                identity = {"schema": "windows-product-identity-v2", "role": "product",
+                            "filename": "mcphub.exe", "subsystem": 2, "machine": 0x8664,
+                            "version": plan["version"], "commit": plan["commit"],
+                            "build_date": plan["buildDate"], "sha256": digest(old_product),
+                            "source_epoch": epoch, "launcher_sha256": digest(launcher),
+                            "runtime_payload_path": "runtime-payload.json",
+                            "runtime_payload_sha256": digest(payload)}
+                old_identity = actual / "mcphub-product/windows-product-identity.json"
+                new_json(old_identity, identity)
+                entry = {"product_root": str(actual), "source_epoch": epoch,
+                         "product_version": plan["version"], "build_id": "b" * 32,
+                         "reverse_projection": "../mcphub.exe",
+                         "canonical_entry_sha256": digest(launcher),
+                         "product_sha256": digest(old_product),
+                         "identity_sha256": digest(old_identity)}
+                fixture = root / "command-fixture.json"
+                new_json(fixture, {"entry_set": entry,
+                                   "runtime_payload_sha256": digest(payload)})
+                command = {"bundle_root": str(actual), "fixture": pin(fixture),
+                           "identity": pin(old_identity), "source_root": str(source),
+                           "source_snapshot": pin(snapshot),
+                           "files": {name: row["sha256"]
+                                     for name, row in file_tree(actual).items()}}
+                core = SimpleNamespace(
+                    CFG={"command_product": command}, ordinary=lambda p, _directory: Path(p),
+                    read_input=lambda pair: json.loads(checked(pair).read_text(encoding="utf-8")),
+                    checked_input=checked, copy_file=copy, new_json=new_json, tree=file_tree)
+                expected_identity = {**identity, "sha256": digest(incoming)}
+                copied = case / "bundle/mcphub-product/mcphub.exe"
+                copied_launcher = case / "bundle/mcphub.exe"
+                sidecar = case / "bundle/mcphub-product/windows-product-identity.json"
+                common = ["--expected-version", plan["version"], "--expected-commit", plan["commit"],
+                          "--expected-build-date", plan["buildDate"], "--expected-source-epoch", epoch,
+                          "--source-root", str(source), "--source-snapshot", str(snapshot),
+                          "--runtime-payload", "runtime-payload.json"]
+                expected_argv = ["validator", "--validate-entry-set-build", str(copied_launcher),
+                                 "--expected-entry-set-build-id", entry["build_id"],
+                                 "--expected-canonical-entry-sha256", digest(launcher),
+                                 "--canonical-entry-reverse-projection", "../mcphub.exe", *common]
+
+                class Clock:
+                    seconds = 16.0
+
+                    def monotonic(self):
+                        return self.seconds
+
+                    def monotonic_ns(self):
+                        return int(self.seconds * 1_000_000_000)
+
+                clock = Clock()
+
+                class OfflineCommandOwner:
+                    def __init__(self, run_root, environment):
+                        self.root, self.env = run_root, environment
+                        self.attempts = []
+
+                    def command(self, argv, name, *, timeout, **_kwargs):
+                        self.attempts.append((list(argv), name, timeout))
+                        # Each complete runtime scan costs 13s in this controlled
+                        # clock. Two scans cannot fit the original 30s preparation.
+                        if timeout < 13:
+                            clock.seconds += timeout
+                            raise RuntimeError(
+                                f"preparation deadline: {name}; allowance={timeout}; elapsed={clock.seconds}")
+                        clock.seconds += 13
+                        if name == "incoming-current-product":
+                            self_test.assertEqual(
+                                argv, ["validator", "--candidate", str(copied),
+                                       "--helper", str(copied_launcher), *common])
+                            return json.dumps(expected_identity)
+                        self_test.assertEqual(name, "incoming-current-entry-build")
+                        self_test.assertEqual(argv, expected_argv)
+                        self_test.assertEqual(json.loads(sidecar.read_text(encoding="utf-8")),
+                                              expected_identity)
+                        self_test.assertEqual(digest(copied), digest(incoming))
+                        self_test.assertEqual(digest(copied_launcher), digest(launcher))
+                        if refused:
+                            raise RuntimeError("authoritative entry validator refused")
+                        return json.dumps({"schema": "windows-canonical-entry-build-observation-v1",
+                                           "build_id": entry["build_id"],
+                                           "canonical_entry_sha256": digest(launcher),
+                                           "product_sha256": digest(incoming),
+                                           "identity_sha256": digest(sidecar), "source_epoch": epoch})
+
+                self_test = self
+                namespace = {"Path": Path, "json": json, "sha": digest, "core": core,
+                             "base": OfflineCommandOwner, "time": clock}
+                exec(compile(ast.Module(body=[budgets, owner, qualify], type_ignores=[]),
+                             "actual-current-qualifier", "exec"), namespace)
+                self.assertEqual((namespace["PREP_SECONDS"], namespace["OWNER_SECONDS"],
+                                  namespace["TOTAL_SECONDS"]), (30, 320, 355))
+                run = namespace["RootInvocation"](case, {}, "validator", 0,
+                                                   355 * 1_000_000_000, lambda: False)
+                built = {"build_plan": plan, "publisher_source": {"source_epoch": epoch}}
+                if refused:
+                    with self.assertRaisesRegex(RuntimeError, "authoritative entry validator refused"):
+                        namespace["qualify"](run, incoming, built, digest(incoming))
+                    self.assertFalse((case / "incoming-fixture.json").exists())
+                else:
+                    binary, result = namespace["qualify"](run, incoming, built, digest(incoming))
+                    self.assertEqual(binary, copied)
+                    self.assertEqual(result["candidate_identity"], expected_identity)
+                    self.assertEqual(set(result["observations"]), {"validate-entry-set-build"})
+                    observation = result["observations"]["validate-entry-set-build"]
+                    self.assertEqual(observation["identity_sha256"], digest(sidecar))
+                    received_fixture = json.loads(Path(result["fixture"]).read_text(encoding="utf-8"))
+                    self.assertEqual(received_fixture["entry_set"]["identity_sha256"], digest(sidecar))
+                    self.assertEqual(received_fixture["entry_set"]["product_sha256"], digest(incoming))
+                    self.assertEqual(result["files"], file_tree(case / "bundle"))
+                self.assertEqual(run.attempts, [(expected_argv, "incoming-current-entry-build", 14.0)])
+                self.assertEqual(clock.seconds, 29.0)
 
 
 class SharedTests(unittest.TestCase):

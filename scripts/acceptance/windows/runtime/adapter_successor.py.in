@@ -878,9 +878,8 @@ def qualify(run, incoming, built, incoming_sha256):
               "--source-root", str(source_root),
               "--source-snapshot", str(snapshot),
               "--runtime-payload", "runtime-payload.json"]
-    identity = run.validator([
-        "--candidate", str(binary), "--helper", str(launcher), *common
-    ], "incoming-current-product")
+    # This sidecar declares expected DATA. The complete bundle validator below
+    # recomputes its identity from held PE bytes before any fixture is issued.
     expected_identity = {
         "schema": "windows-product-identity-v2", "role": "product",
         "filename": "mcphub.exe", "subsystem": 2, "machine": 0x8664,
@@ -890,9 +889,7 @@ def qualify(run, incoming, built, incoming_sha256):
         "runtime_payload_path": "runtime-payload.json",
         "runtime_payload_sha256": payload_sha,
     }
-    if identity != expected_identity:
-        raise RuntimeError("current Product identity differs from original Go bytes")
-    core.new_json(identity_path, identity)
+    core.new_json(identity_path, expected_identity)
     expected = {"build_id": entry["build_id"],
                 "canonical_entry_sha256": entry["canonical_entry_sha256"],
                 "product_sha256": incoming_sha256,
@@ -925,9 +922,8 @@ def qualify(run, incoming, built, incoming_sha256):
     fixture_path = run.root / "incoming-fixture.json"
     core.new_json(fixture_path, fixture)
     return binary, {"path": str(bundle), "files": files,
-                    "fixture": str(fixture_path),
-                    "observations": {"current-product": identity,
-                                     "validate-entry-set-build": observed}}
+                    "fixture": str(fixture_path), "candidate_identity": expected_identity,
+                    "observations": {"validate-entry-set-build": observed}}
 
 
 

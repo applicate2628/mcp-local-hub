@@ -1593,8 +1593,16 @@ def receive_incoming_command_bundle(cfg, phase, plan, item):
                  if rel not in {"mcphub-product/mcphub.exe", "mcphub-product/windows-product-identity.json"}),
          "same-image bundle changed or contains a different runtime payload")
     observations = qualified["observations"]
+    need(set(observations) == {"validate-entry-set-build"},
+         "current bundle requires one authoritative entry observation")
     observed = observations["validate-entry-set-build"]
-    need(observations["current-product"] == identity
+    validators = [c for c in record["commands"] if c["argv"][:3] ==
+                  [cfg["controllers"]["validator"]["path"], "--validate-entry-set-build", str(root / "mcphub.exe")]]
+    need(len(validators) == 1 and validators[0]["exit_code"] == 0,
+         "original complete bundle validation is missing")
+    need(control(validators[0]["stdout"], validators[0]["stdout_sha256"]) == observed,
+         "complete bundle observation differs from original validator output")
+    need(qualified["candidate_identity"] == identity
          and observed["schema"] == "windows-canonical-entry-build-observation-v1"
          and all(observed[key] == entry[key] for key in
                  ("build_id", "canonical_entry_sha256", "product_sha256", "identity_sha256", "source_epoch")),
