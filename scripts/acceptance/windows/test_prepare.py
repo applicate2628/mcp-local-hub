@@ -292,6 +292,216 @@ class CurrentQualifierTests(unittest.TestCase):
                 self.assertEqual(clock.seconds, 29.0)
 
 
+class PreOwnerReceivingTests(unittest.TestCase):
+    @staticmethod
+    def receivers(profile):
+        _, values = runtime_fixture()
+        values.update(PROFILE=profile, MANIFEST_SHA=H, CONFIG_SHA_REPR=H)
+        data = P["render"]("receive_full_final_closed.py", values)
+        receiver = {"__name__": "closed_receiver"}
+        exec(compile(data, "actual-closed-receiver", "exec"), receiver)
+        driver_data = P["render"]("driver_successor.py", {
+            **values, "PART_PATH_REPR": "part", "PART_SHA_REPR": H,
+            "ADAPTER_PATH_REPR": "adapter", "ADAPTER_SHA_REPR": H})
+        tree = ast.parse(driver_data)
+        names = {"pre_inventory_cli_refusal", "receive_integration_children"}
+        constants = {"MIGRATION_ROOTS", "INTEGRATION_WORKSPACE_ROOT", "INTEGRATION_ROOTS"}
+        nodes = [node for node in tree.body
+                 if isinstance(node, ast.FunctionDef) and node.name in names
+                 or isinstance(node, ast.Assign) and any(
+                     isinstance(target, ast.Name) and target.id in constants for target in node.targets)]
+        driver = {"Path": Path, "os": receiver["os"], "json": json}
+        exec(compile(ast.Module(body=nodes, type_ignores=[]), "actual-driver-receiving", "exec"), driver)
+        return driver, receiver, ast.parse(data)
+
+    def test_closed_pre_inventory_failure_never_qualifies_children(self):
+        for profile in ("a", "b"):
+            driver, receiver, _ = self.receivers(profile)
+            with tempfile.TemporaryDirectory() as temporary:
+                case = Path(temporary) / "case"
+                case.mkdir()
+                run_root = Path(temporary) / "full"
+                cfg = {"tools": {"go": {"path": "go"}},
+                       "controllers": {"validator": {"path": "validator"}},
+                       "acceptance": {"migration_roots": receiver["MIGRATION_ROOTS"]}}
+                driver["core"] = SimpleNamespace(CFG=cfg)
+                receiver["RUN"] = run_root
+                fixture = {"path": str(run_root / "integration-fixtures/fixture-default.json"),
+                           "bytes": 1, "sha256": H}
+                plan = {"phase": "default", "integration_fixture": fixture}
+                incoming = str(case / "incoming.test.exe")
+                launcher = str(case / "bundle/mcphub.exe")
+                product = str(case / "bundle/mcphub-product/mcphub.exe")
+                commands = [("incoming-build-info", ["go", "version", "-m", "-json", incoming])]
+                if profile == "a":
+                    commands += [
+                        ("incoming-current-product", ["validator", "--candidate", product, "--helper", launcher]),
+                        ("incoming-current-entry-build", ["validator", "--validate-entry-set-build", launcher])]
+                else:
+                    commands += [
+                        ("incoming-product", ["validator", "--candidate", product]),
+                        ("incoming-validate-entry-set-build", ["validator", "--validate-entry-set-build", launcher]),
+                        ("incoming-validate-entry-set", ["validator", "--validate-entry-set", launcher])]
+                # Synthetic control DATA exercises the real predicates, not native execution.
+                rows = [{"argv": argv, "stdout": str(case / (name + ".stdout.txt")),
+                         "stderr": str(case / (name + ".stderr.txt")),
+                         "stdout_sha256": H, "stderr_sha256": H, "captures_measured": True,
+                         "quiescence_state": "complete", "exit_code": 1 if index == len(commands)-1 else 0,
+                         "timed_out": index == len(commands)-1, "original_readers_joined": True,
+                         "completion_receiving": {"lifecycle_state": "CLOSED"},
+                         "native": {"direct_reaped": True, "active_zero": True, "handles_closed": True,
+                                    "job_terminated": index == len(commands)-1, "issues": []},
+                         "io": {side: {"worker_complete": True, "eof": True,
+                                       "pipe_close_returned": True, "capture_close_returned": True}
+                                for side in ("stdout", "stderr")}}
+                        for index, (name, argv) in enumerate(commands)]
+                invocation = {"status": "FAIL", "adapter_exit_code": 1,
+                              "error": "RuntimeError: original preparation deadline",
+                              "native_custody_settled": True, "commands_quiescent": True,
+                              "incoming": incoming, "commands": rows}
+                for kind, namespace in (("driver", driver), ("receiver", receiver)):
+                    with self.subTest(profile=profile, owner=kind):
+                        def observe(value):
+                            namespace["INTEGRATION_PHYSICAL"] = {}
+                            if kind == "driver":
+                                return namespace["receive_integration_children"](None, plan, case, value)
+                            namespace["receive_integration_physical"](
+                                cfg, "default", plan, case, value, False)
+                            return namespace["INTEGRATION_PHYSICAL"]["default"]
+
+                        def denied(value):
+                            if kind == "driver":
+                                self.assertFalse(observe(value)["native_custody_settled"])
+                            else:
+                                with self.assertRaises(RuntimeError):
+                                    observe(value)
+                                self.assertEqual(namespace["INTEGRATION_PHYSICAL"], {})
+
+                        result = observe(invocation)
+                        if kind == "driver":
+                            self.assertTrue(result["native_custody_settled"])
+                            self.assertTrue(result["errors"])
+                        else:
+                            self.assertFalse(result["capture_payload_read"])
+                        self.assertFalse(result.get("passed", False))
+                        self.assertEqual(result["children"], {})
+                        self.assertEqual(result["missing_roots"], sorted(namespace["INTEGRATION_ROOTS"]))
+                        self.assertEqual(result["not_run"], {
+                            "stage": "before-inventory", "original_error": invocation["error"],
+                            "original_commands_closed": len(rows)})
+                        if profile == "a":
+                            fixed = {**invocation, "commands": [rows[0], rows[-1]]}
+                            self.assertEqual(observe(fixed)["not_run"]["original_commands_closed"], 2)
+
+                        absent = object()
+                        mutations = [
+                            (("commands",), absent), (("commands", -1, "native"), []),
+                            (("commands", -1, "native", "handles_closed"), False),
+                            (("commands", -1, "completion_receiving"), absent),
+                            (("commands", -1, "completion_receiving", "lifecycle_state"), "UNKNOWN"),
+                            (("commands", -1, "original_readers_joined"), False),
+                            (("commands", -1, "io", "stderr", "eof"), False),
+                            (("commands", -1, "argv"), ["validator", "--unrelated-operation"]),
+                            (("commands_quiescent",), False), (("native_custody_settled",), absent),
+                            (("status",), "PASS"), (("adapter_exit_code",), 0),
+                            (("inventory_owner",), {}), (("owner",), {}),
+                            (("qualified_bundle",), {}), (("integration_children",), {}),
+                            (("coverage",), [{"passed": True}]), (("raw_output_binding",), {}),
+                            (("headless_configuration_received",), False), (("post_owner_timing",), {})]
+                        for path, value in mutations:
+                            bad = json.loads(json.dumps(invocation))
+                            target = bad
+                            for key in path[:-1]:
+                                target = target[key]
+                            if value is absent:
+                                del target[path[-1]]
+                            else:
+                                target[path[-1]] = value
+                            with self.subTest(mutation=path):
+                                denied(bad)
+                        denied({**invocation, "commands": rows + [rows[0]]})
+                        for name in ("inventory", "suite", "job", "integration-children"):
+                            scope = case / name
+                            scope.mkdir()
+                            with self.subTest(issued_scope=name):
+                                denied(invocation)
+                            scope.rmdir()
+
+    def test_unissued_phase_requires_empty_original_channels(self):
+        for profile in ("a", "b"):
+            _, receiver, tree = self.receivers(profile)
+            owner = next(node for node in tree.body
+                         if isinstance(node, ast.FunctionDef) and node.name == "receive_physical")
+            index = next(index for index, node in enumerate(owner.body)
+                         if isinstance(node, ast.For) and isinstance(node.target, ast.Name)
+                         and node.target.id == "phase")
+            # Execute the actual phase loop and its retained-owner postconditions.
+            # Outer/native receiving is a separate, unchanged prerequisite.
+            phase_code = compile(ast.Module(body=owner.body[index:-1], type_ignores=[]),
+                                 "actual-issued-phase-receiving", "exec")
+            with tempfile.TemporaryDirectory() as temporary:
+                run_root = Path(temporary) / "full"
+                run_root.mkdir()
+                commit = "a" * 40
+                api, cli, process = (receiver[name] for name in ("API", "CLI", "PROCESS"))
+                native = {"fixture": {"path": str(run_root / "native-fixture.json"), "sha256": H}}
+                cfg = {"tools": {"go": {"path": "go"}}, "command_product": {"current_native": native}}
+                controls, plans = {}, {}
+                snapshot = str(run_root / "source-before.json")
+                for phase, packages in (("default", {api: {}, cli: {}, process: {}}),
+                                        ("state", {api: {}, cli: {}})):
+                    registry = run_root / ("invocations-" + phase)
+                    (registry / "requests").mkdir(parents=True)
+                    path = str(run_root / ("plan-" + phase + ".json"))
+                    plans[phase] = {"path": path, "sha256": H}
+                    controls[path] = {
+                        "schema": "literal-go-test-plan-v1", "phase": phase, "commit": commit,
+                        "driver_root": str(run_root), "invocations": str(registry),
+                        "source_snapshot": snapshot, "source_snapshot_sha256": H,
+                        "test_source_commit": commit, "product_source_commit": commit,
+                        "packages": packages, "current_native_product": native,
+                        "native_actor_fixture": native["fixture"]["path"],
+                        "input_files": {native["fixture"]["path"]: H},
+                        "original_issuer": {"requests": str(registry / "requests")}}
+                main = {"plans": plans, "commands": [], "input_files": {snapshot: H},
+                        "original_invocation_issuer": {"actual_invocations_retained": 0}, "coverage": []}
+                receiver.update(RUN=run_root, COMMIT=commit, cfg=cfg,
+                                control=lambda path, *_args: controls[str(path)])
+
+                def receive(value, integration=None):
+                    receiver.update(main=value, PLANS={}, PACKAGES={},
+                                    INTEGRATION_PHYSICAL=integration or {})
+                    exec(phase_code, receiver)
+                    return receiver["PLANS"]
+
+                with self.subTest(profile=profile):
+                    result = receive(main)
+                    self.assertEqual({phase for phase, row in result.items() if row["not_run"]},
+                                     {"default", "state"})
+                    self.assertTrue(all(row["command"] is None
+                                        and not row["records"]["started"] and not row["records"]["completed"]
+                                        and not row.get("passed", False) for row in result.values()))
+                    self.assertEqual(receiver["INTEGRATION_PHYSICAL"], {})
+                    self.assertEqual(main["coverage"], [])
+
+                    issued = {"argv": receiver["phase_argv"](cfg, "state"), "completion_receiving": {}}
+                    with self.assertRaisesRegex(RuntimeError, "original phase completion inventory differs"):
+                        receive({**main, "commands": [issued]})
+                    with self.assertRaisesRegex(RuntimeError, "original retained Invocation count differs"):
+                        receive({**main, "original_invocation_issuer": {"actual_invocations_retained": 1}})
+                    with self.assertRaises(RuntimeError):
+                        receive(main, {"state": {"children": {}}})
+
+                    registry = run_root / "invocations-state"
+                    for relative in ("requests/stray.request.json", "unbound-control.json"):
+                        extra = registry / relative
+                        extra.write_text("{}", encoding="utf-8")
+                        with self.subTest(unissued_evidence=relative), self.assertRaisesRegex(
+                                RuntimeError, "unissued literal phase has original request or invocation evidence"):
+                            receive(main)
+                        extra.unlink()
+
+
 class SharedTests(unittest.TestCase):
     def test_go_exec_quoting_and_source_recovery(self):
         check = runpy.run_path(str(HERE / "preflight.py"))["check_operands"]

@@ -915,7 +915,7 @@
           "received_sha256": "bc1588e8ccdbeee930a2f2e733050a0073b07712b3c36497560cf98e1c431c37",
           "error": "original full CLI owner does not bind inner evidence",
           "cause": "The driver and independent receiver require inner integration evidence even when the CLI qualifier failed before inventory or suite creation. The receiver also requires both phases when the tagged command was never issued.",
-          "correction": "Separate actual original process closure from logical failure and explicitly receive NOT_RUN phases; not yet accepted here.",
+          "correction": "Both profiles corrected; 18 offline preparation tests pass. Fresh read-only receiving of unchanged originals is pending.",
           "historical_results_unchanged": true
         }
       },
@@ -1082,5 +1082,41 @@
       "native_acceptance": false
     },
     "real_native_qualifier": "NOT_RUN"
+  },
+  "early_cli_receiving_fix": {
+    "scope": "Both A and B-family drivers and independent receivers",
+    "rule": "An explicit failed pre-inventory invocation may be physically closed only when all actual build-info/validator commands and stream workers are CLOSED and no owner, scope, coverage or replay exists. All 15 integration roots remain NOT_RUN. Unissued phases require empty original channels and exact retained owner counts.",
+    "qualification": "No PASS, coverage, or retrospective source finalization is granted.",
+    "red_receipt_sha256": "6377ccba5b162d1cc1be19438da3040397624410f7f2b8b2ff77e1903dfe28c0",
+    "green_receipt_sha256": "eb2c3d532dbe11197617c4f96caeaa8bb7e79608e93914532f1bb6cec0e8218c",
+    "targeted_tests": 2,
+    "profiles": [
+      "a",
+      "b"
+    ],
+    "full_prepare_tests_passed": 18,
+    "native_closure_proven_by_tests": false,
+    "original_a_receiving": "PENDING; old FAIL and UNKNOWN unchanged"
+  },
+  "current_c_comparison": {
+    "source_commit": "763bb047bd0bfff442351b95b9f13a0a52ce273c",
+    "recipe_commit": "c50437daaf272405ab312833dd88c86fe8cd2e1e",
+    "build_status": "PASS/CLOSED",
+    "build_receipt_sha256": "bd46289e5253e3113c8c843ab01b8f817becc971631097674ea19c996500fc1a",
+    "build_configuration_sha256": "ac2c4f6bbc93056b2d79b8d25e3f5572a4282b60fd2f7ecc88d6b3ad3ebb1e17",
+    "input_map_sha256": "038ee782de6c6aa878889ae5590cb68f54b10e4bd441101424a1b4f443c73fd9",
+    "commands": 5,
+    "captures": 10,
+    "step_input_maps": 4,
+    "files_per_step": 3792,
+    "all_actual_inputs_rechecked": true,
+    "go_host_sha256": "9c53c16aea898a750690446ac8888179d1ea92c57e48f17208924660a6175afb",
+    "rust_host_sha256": "8e9e6e1d8022bbc0f84c868020267430c18f7360f6ef47fa058c7d006bad2700",
+    "rust_dll_sha256": "ae0499e2506da9d5cdf2b8fcbe74a72fa6a71e98995b6974985d629774a48859",
+    "rust_source_files_unchanged": 17,
+    "fixed_helper_sha256": "d34e795816c71d849ad7db0d271547d6be019fec549732dbca1a306249c8a677",
+    "reproduction": "reader-checks/prepare.py retains the complete four-image build recipe; no session archive is required.",
+    "abba": "NOT_RUN",
+    "full_acceptance": false
   }
 }

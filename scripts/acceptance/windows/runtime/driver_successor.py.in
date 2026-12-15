@@ -271,12 +271,76 @@ def prepare_integration_fixtures(run, built, ordinary_product, tools):
         run.save()
 
 
+def pre_inventory_cli_refusal(cfg, case, invocation):
+    """Recognize a closed refusal before any inventory or suite owner was issued."""
+    forbidden = ("inventory", "inventory_owner", "owner", "qualified_bundle",
+                 "executed_binary", "executed_sha256", "integration_children",
+                 "foreground_request", "namespace_request", "raw_replay",
+                 "headless_configuration", "headless_configuration_received", "post_owner_timing")
+    if (invocation.get("status") != "FAIL"
+            or type(invocation.get("adapter_exit_code")) is not int or invocation["adapter_exit_code"] == 0
+            or not isinstance(invocation.get("error"), str) or not invocation["error"]
+            or invocation.get("native_custody_settled") is not True
+            or invocation.get("commands_quiescent") is not True
+            or invocation.get("coverage") or invocation.get("raw_output_binding") is not None
+            or any(key in invocation for key in forbidden)
+            or any(os.path.lexists(case / name) for name in ("inventory", "suite", "job", "integration-children"))):
+        return False
+    commands = invocation.get("commands")
+    if not isinstance(commands, list):
+        return False
+    names = []
+    expected = {
+        "incoming-build-info": [cfg["tools"]["go"]["path"], "version", "-m", "-json", invocation.get("incoming")],
+        "incoming-current-product": [cfg["controllers"]["validator"]["path"], "--candidate",
+            str(case / "bundle" / "mcphub-product" / "mcphub.exe"), "--helper", str(case / "bundle" / "mcphub.exe")],
+        "incoming-current-entry-build": [cfg["controllers"]["validator"]["path"], "--validate-entry-set-build",
+            str(case / "bundle" / "mcphub.exe")],
+    }
+    for command in commands:
+        if not isinstance(command, dict) or not isinstance(command.get("stdout"), str):
+            return False
+        name = Path(command["stdout"]).name.removesuffix(".stdout.txt")
+        argv = command.get("argv")
+        native, receiving, streams = (command.get(key) for key in ("native", "completion_receiving", "io"))
+        if not all(isinstance(value, dict) for value in (native, receiving, streams)):
+            return False
+        if (name not in expected or not isinstance(argv, list) or argv[:len(expected[name])] != expected[name]
+                or (name == "incoming-build-info" and argv != expected[name])
+                or Path(command["stdout"]).parent != case
+                or command.get("quiescence_state") != "complete"
+                or receiving.get("lifecycle_state") != "CLOSED"
+                or type(command.get("exit_code")) is not int
+                or command.get("original_readers_joined") is not True
+                or not all(native.get(key) is True
+                           for key in ("direct_reaped", "active_zero", "handles_closed"))
+                or native.get("issues")):
+            return False
+        for side in ("stdout", "stderr"):
+            io = streams.get(side)
+            if (not isinstance(io, dict) or not all(io.get(key) is True for key in
+                        ("worker_complete", "eof", "pipe_close_returned", "capture_close_returned"))
+                    or io.get("error")):
+                return False
+        names.append(name)
+    return tuple(names) in ((), ("incoming-build-info",),
+        ("incoming-build-info", "incoming-current-product"),
+        ("incoming-build-info", "incoming-current-entry-build"),
+        ("incoming-build-info", "incoming-current-product", "incoming-current-entry-build"))
+
+
 def receive_integration_children(run, plan, case, invocation):
     """Read child originals only after the actual full parent owner has closed."""
     evidence=case/"integration-children"
     expected=plan["integration_fixture"]
     result={"schema":"literal-integration-child-receiving-v1","phase":plan["phase"],"case":str(case),
             "passed":False,"native_custody_settled":True,"children":{},"errors":[]}
+    if pre_inventory_cli_refusal(core.CFG, case, invocation):
+        result.update(not_run={"stage": "before-inventory", "original_error": invocation["error"],
+                               "original_commands_closed": len(invocation["commands"])},
+                      missing_roots=sorted(INTEGRATION_ROOTS))
+        result["errors"].append("CLI qualification failed before any inventory or suite owner was issued")
+        return result
     if (invocation.get("native_custody_settled") is not True
             or invocation.get("integration_children",{}).get("evidence_directory")!=str(evidence)):
         result["native_custody_settled"]=False

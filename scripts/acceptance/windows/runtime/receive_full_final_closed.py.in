@@ -651,20 +651,85 @@ INTEGRATION_WORKSPACE_ROOT="TestWorkspaceRegisterSerena_NativePreparationProduce
 INTEGRATION_ROOTS=MIGRATION_ROOTS+[INTEGRATION_WORKSPACE_ROOT]
 INTEGRATION_PHYSICAL={}
 
+def pre_inventory_cli_refusal(cfg, case, invocation):
+    """Recognize a closed refusal before any inventory or suite owner was issued."""
+    forbidden = ("inventory", "inventory_owner", "owner", "qualified_bundle",
+                 "executed_binary", "executed_sha256", "integration_children",
+                 "foreground_request", "namespace_request", "raw_replay",
+                 "headless_configuration", "headless_configuration_received", "post_owner_timing")
+    if (invocation.get("status") != "FAIL"
+            or type(invocation.get("adapter_exit_code")) is not int or invocation["adapter_exit_code"] == 0
+            or not isinstance(invocation.get("error"), str) or not invocation["error"]
+            or invocation.get("native_custody_settled") is not True
+            or invocation.get("commands_quiescent") is not True
+            or invocation.get("coverage") or invocation.get("raw_output_binding") is not None
+            or any(key in invocation for key in forbidden)
+            or any(os.path.lexists(case / name) for name in ("inventory", "suite", "job", "integration-children"))):
+        return False
+    commands = invocation.get("commands")
+    if not isinstance(commands, list):
+        return False
+    names = []
+    expected = {
+        "incoming-build-info": [cfg["tools"]["go"]["path"], "version", "-m", "-json", invocation.get("incoming")],
+        "incoming-current-product": [cfg["controllers"]["validator"]["path"], "--candidate",
+            str(case / "bundle" / "mcphub-product" / "mcphub.exe"), "--helper", str(case / "bundle" / "mcphub.exe")],
+        "incoming-current-entry-build": [cfg["controllers"]["validator"]["path"], "--validate-entry-set-build",
+            str(case / "bundle" / "mcphub.exe")],
+    }
+    for command in commands:
+        if not isinstance(command, dict) or not isinstance(command.get("stdout"), str):
+            return False
+        name = Path(command["stdout"]).name.removesuffix(".stdout.txt")
+        argv = command.get("argv")
+        native, receiving, streams = (command.get(key) for key in ("native", "completion_receiving", "io"))
+        if not all(isinstance(value, dict) for value in (native, receiving, streams)):
+            return False
+        if (name not in expected or not isinstance(argv, list) or argv[:len(expected[name])] != expected[name]
+                or (name == "incoming-build-info" and argv != expected[name])
+                or Path(command["stdout"]).parent != case
+                or command.get("quiescence_state") != "complete"
+                or receiving.get("lifecycle_state") != "CLOSED"
+                or type(command.get("exit_code")) is not int
+                or command.get("original_readers_joined") is not True
+                or not all(native.get(key) is True
+                           for key in ("direct_reaped", "active_zero", "handles_closed"))
+                or native.get("issues")):
+            return False
+        for side in ("stdout", "stderr"):
+            io = streams.get(side)
+            if (not isinstance(io, dict) or not all(io.get(key) is True for key in
+                        ("worker_complete", "eof", "pipe_close_returned", "capture_close_returned"))
+                    or io.get("error")):
+                return False
+        names.append(name)
+    return tuple(names) in ((), ("incoming-build-info",),
+        ("incoming-build-info", "incoming-current-product"),
+        ("incoming-build-info", "incoming-current-entry-build"),
+        ("incoming-build-info", "incoming-current-product", "incoming-current-entry-build"))
+
+
 def receive_integration_physical(cfg,phase,plan,case,invocation,inventory_refusal):
     """Read only original inner owner metadata; capture payload waits for the full gate."""
     evidence=case/"integration-children"
     expected_roots=set(cfg["acceptance"]["migration_roots"]+[INTEGRATION_WORKSPACE_ROOT])
     need(len(expected_roots)==15 and set(cfg["acceptance"]["migration_roots"])==set(MIGRATION_ROOTS),
          "exact fourteen migrations and Workspace integration roots required")
-    need(invocation.get("native_custody_settled") is True
-         and invocation.get("integration_children",{}).get("evidence_directory")==str(evidence),
-         "original full CLI owner does not bind inner evidence")
     expected=plan.get("integration_fixture")
     need(isinstance(expected,dict) and Path(expected.get("path",""))==RUN/"integration-fixtures"/("fixture-"+phase+".json")
          and type(expected.get("bytes")) is int and expected["bytes"]>0
          and re.fullmatch("[0-9a-f]{64}",expected.get("sha256", "")),
          "phase integration fixture metadata is unbound")
+    if pre_inventory_cli_refusal(cfg, case, invocation):
+        INTEGRATION_PHYSICAL[phase]={"fixture":expected, "children":{},
+            "expected_roots":sorted(expected_roots), "missing_roots":sorted(expected_roots),
+            "capture_payload_read":False,
+            "not_run":{"stage":"before-inventory", "original_error":invocation["error"],
+                       "original_commands_closed":len(invocation["commands"])}}
+        return
+    need(invocation.get("native_custody_settled") is True
+         and invocation.get("integration_children",{}).get("evidence_directory")==str(evidence),
+         "original full CLI owner does not bind inner evidence")
     children={}
     INTEGRATION_PHYSICAL[phase]={"fixture":expected,"children":children,
                                  "expected_roots":sorted(expected_roots),"capture_payload_read":False}
@@ -1055,6 +1120,18 @@ def package_metadata(cfg,phase,plan,plan_sha,package,start,end,item):
     if package==CLI:receive_integration_physical(cfg,phase,plan,case,r,inventory_refusal)
     PACKAGES[(phase,package)]={"receipt":r,"path":str(path),"case":case,"item":item}
 
+def receive_unissued_phase(plan, registry, records, command, received):
+    """An unissued phase has no command, request, marker, or retained invocation."""
+    if command is not None:
+        return False
+    channel = ordinary(plan["original_issuer"]["requests"], True)
+    need(channel == registry / "requests" and not list(channel.iterdir())
+         and set(registry.iterdir()) == {channel}
+         and not records["started"] and not records["completed"] and not received,
+         "unissued literal phase has original request or invocation evidence")
+    return True
+
+
 def receive_physical(args,cfg,manifest):
     outer=control(TOP/(RUN.name+'-outer-original.json'),args.outer_sha256)
     need(outer.get("schema")=="successor-literal-full-original-parent-v1"
@@ -1125,11 +1202,13 @@ def receive_physical(args,cfg,manifest):
             package=item["package"]
             need(package in records["completed"],"original phase received an unknown package")
             package_metadata(cfg,phase,plan,pin["sha256"],package,records["started"][package],records["completed"][package],item)
-        PLANS[phase]={"plan":plan,"command":rows[0] if rows else None,"records":records}
+        not_run=receive_unissued_phase(plan,registry,records,rows[0] if rows else None,received)
+        PLANS[phase]={"plan":plan,"command":rows[0] if rows else None,"records":records,"not_run":not_run}
     need(main["original_invocation_issuer"]["actual_invocations_retained"]==len(PACKAGES),
          "original retained Invocation count differs")
-    need(set(INTEGRATION_PHYSICAL)=={"default","state"},
-         "both full CLI inner owner sets remain unreceived")
+    issued_cli={phase for phase,row in PLANS.items() if CLI in row["records"]["completed"]}
+    need(set(INTEGRATION_PHYSICAL)==issued_cli,
+         "an issued full CLI inner owner set remains unreceived")
     return outer,parent,main
 
 def read_events(path):
@@ -1887,6 +1966,7 @@ def main():
                       "main":{"path":str(RUN/"receipt.json"),"sha256":args.main_sha256}},
             source_commit=COMMIT,source_tree=TREE,commands_checked=len(COMMANDS),
             package_receipts_checked=len(PACKAGES),original_owner_receipts_checked=len(OWNERS),
+            unissued_literal_phases=sorted(phase for phase,row in PLANS.items() if row["not_run"]),
             original_owner_receipts=OWNERS,integration_original_owner_sets=INTEGRATION_PHYSICAL,
             integration_original_owners_checked=sum(len(row["children"]) for row in INTEGRATION_PHYSICAL.values()))
         result["original_driver_failure"]=original.get("failure")
