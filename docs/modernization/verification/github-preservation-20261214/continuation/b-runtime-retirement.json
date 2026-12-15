@@ -1,0 +1,25 @@
+{
+  "schema": "unlaunched-runtime-retirement-v1",
+  "review": {
+    "sha256": "16b3b586aa28c6710458383f1f9017621c0f3f28d3fdeb6ea8a45f6a6129d0b1",
+    "path": "${B_TASK_ROOT}\\runtime-retirement2-review.json"
+  },
+  "source": "${B_TASK_ROOT}\\inputs\\full",
+  "destination": "${B_RETIRED_RUNTIME_ROOT}",
+  "source_absent": true,
+  "files_before": 13,
+  "files_after": 13,
+  "exact_file_map_unchanged": true,
+  "deletion_performed": false,
+  "launch_performed": false,
+  "publication_representation": {
+    "kind": "logical-path-projection-v1",
+    "executable_configuration": false,
+    "source_representation_sha256": "663b66aed12b83f94de9d92a87a7ec649266294a655e7829d7f67e1ab50f7b24",
+    "original_record_sha256": "d6cb97533b39aa53a0230fa153e8208ad59719b25aadc31716efcbd9255640d1",
+    "hashes_refer_to_original_bytes": true,
+    "historical_receipts_reconstructible": false,
+    "role_definitions": "portability.json",
+    "path_values_projected": true
+  }
+}

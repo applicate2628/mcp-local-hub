@@ -1,0 +1,17 @@
+{
+  "controller_exit_code": 0,
+  "original_controller_reaped": true,
+  "controller_capture_handles_closed": true,
+  "seconds": 7.177745599998161,
+  "receipt_sha256": "fe92479b2747a7de922c7d3944e05ff631f00d05f9c56719160388077d7e97aa",
+  "publication_representation": {
+    "kind": "logical-path-projection-v1",
+    "executable_configuration": false,
+    "source_representation_sha256": "95febd255627cd5adda33187484ca409970a49fa9ae53296c2e6c64acf17e365",
+    "original_record_sha256": "f03d9d93a1828420042522993722aeb077437b3b4c4f7083298dea2133bf8f5a",
+    "hashes_refer_to_original_bytes": true,
+    "historical_receipts_reconstructible": false,
+    "role_definitions": "portability.json",
+    "path_values_projected": true
+  }
+}

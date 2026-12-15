@@ -1,7 +1,7 @@
 {
   "schema": "mcphub-source-verification-results-v1",
   "scope": "Published source changes and bounded checks; full component acceptance remains open.",
-  "workflow_commit": "d313797c77e0fbcfdd3150265326e6463a2d04cf",
+  "workflow_commit": "3a45e183d7cb89c02e79ce235b7e4cf27c179ffe",
   "independent_receiving": "Reported closed runs were received from their original controllers; native process completion, capture closure, stream lengths and SHA-256 were checked. Expected negative controls remain failures of the tested behavior.",
   "components": {
     "A": {
@@ -650,7 +650,7 @@
     }
   ],
   "fresh_continuation": "Use the component sources and scripts/acceptance/windows from GitHub. Rebuild helpers, publisher exports, official runtime distributions and fresh source-specific bindings. Receipt digests in this file are evidence identifiers, not reusable authorizations or required restore inputs.",
-  "rust_measurements": "reader-checks/README.md and reader-checks/measurements.json contain the already published reproducible measurements, exact source identities and limits.",
+  "rust_measurements": "reader-checks/README.md separates historical measurements from current C. reader-checks/process-current.json preserves all 12 current cases, 264 RPC, exact integer identities and full clock data; measurements.json retains the historical result.",
   "native_scheduler": {
     "source_base": "eb0ab293bab6af0207c3612dceedd9cb7f71184d",
     "scope": "Five real Task Scheduler tests. The Autostart/API package inputs match eb0ab293; a separate COM-only working-tree change was present outside those packages during their runs. The COM test ran on the subsequently published e8369ca7 source. No installed-Hub lifecycle acceptance.",
@@ -776,7 +776,7 @@
     "new_ordinary_build": "NOT_RUN",
     "installed_lifecycle": "NOT_RUN on the current source"
   },
-  "workflow_commit_scope": "Reviewed workflow base. Source paths are read from the revision containing this file. Historical hashes identify evidence, not inputs to a new run.",
+  "workflow_commit_scope": "Published acceptance-source base. The revision containing this file additionally preserves completed results and explicitly unfinished proposals. Historical pins do not authorize a new run.",
   "shared_observation_and_order_fixes": {
     "scope": "Source fixes published in the component heads above. Full/native acceptance on these exact sources remains open.",
     "original_close": {
@@ -917,6 +917,16 @@
           "cause": "The driver and independent receiver require inner integration evidence even when the CLI qualifier failed before inventory or suite creation. The receiver also requires both phases when the tagged command was never issued.",
           "correction": "Both profiles corrected; 18 offline preparation tests pass. Fresh read-only receiving of unchanged originals is pending.",
           "historical_results_unchanged": true
+        },
+        "recovery_receiver": {
+          "status": "RENDERED_NOT_EXECUTED",
+          "render_receipt_sha256": "8ca344878c1b286bf3cf1c263f3d1fc02e853a1df28992d94dac847932a211c4",
+          "wrapper_receipt_sha256": "216988b62c5bcccb0ca9872e36ea501d08fd2c85585a09b3dbf066c4d6024074",
+          "receiver_sha256": "d9574a8906e69940ed730a2d1255490f44dcb57e3f456a0603e0edc0d55a2964",
+          "original_final_verdict": "UNKNOWN",
+          "resource_restoration": "PROPOSED_NOT_EXECUTED",
+          "handoff": "continuation/a15-handoff.json",
+          "known_proposal_defect": "PROPOSED_NOT_EXECUTED: failure finalization calls run.finish before retaining unclosed original workers. If finish raises, retention is skipped because this is not FULL_RUN. Fix with finally and truthful receipt-publication state before any execution."
         }
       },
       "ordinary_package": {
@@ -950,15 +960,30 @@
       },
       "full_acceptance": "OPEN",
       "runtime_prepared": {
-        "candidate_sha256": "11712546bd14c23aed703e36fcc9ca784c74fadb6ea8496ae0d3dd6122247454",
+        "candidate_sha256": "e16c6ebc890deffc70f77b2929dc54966da11ff2a4a0f67e059702bc25c0ce80",
         "configuration_sha256": "de9210ddf755f054eafe388fdbe3a04d6cf2a125a89fbe8197d45f6bad42ed20",
-        "manifest_sha256": "44644169f5791f8ae08debe82111d5eea76e0f787dcd99ca50be53539ef158fa",
+        "manifest_sha256": "b564c5263e7c63be82ff9dbb8408b1b210a9101cbbc6e31877a40f53c6ef717e",
         "outer_sha256": "e2966e38d2dd84ba7bf9efb6e8ab1da2af889aa8f797f63255a74b4f136980b5",
-        "bind_receipt_sha256": "96499a7b5ce2d4580a28d498fbd6b37b8ec58021f38127134563f69929f0315a",
+        "bind_receipt_sha256": "fe92479b2747a7de922c7d3944e05ff631f00d05f9c56719160388077d7e97aa",
         "input_files": 11163,
-        "root_receiving": "CLOSED_3_COMMANDS_6_CAPTURES_MANIFEST_AND_7_FILES_MATCH",
+        "root_receiving": "CLOSED_4_COMMANDS_8_CAPTURES_ALL_13_BOUND_FILES_MATCH",
         "status": "BOUND_NOT_STARTED",
-        "full_started": false
+        "full_started": false,
+        "receiver_sha256": "1ac195688b47dcff052650ecb2cfc704083686fb650c37e994926547407d77f2",
+        "workflow_commit": "3a45e183d7cb89c02e79ce235b7e4cf27c179ffe",
+        "handoff": "continuation/b-final-handoff.json",
+        "previous_unlaunched_preparation": {
+          "candidate_sha256": "11712546bd14c23aed703e36fcc9ca784c74fadb6ea8496ae0d3dd6122247454",
+          "manifest_sha256": "44644169f5791f8ae08debe82111d5eea76e0f787dcd99ca50be53539ef158fa",
+          "bind_receipt_sha256": "96499a7b5ce2d4580a28d498fbd6b37b8ec58021f38127134563f69929f0315a",
+          "retirement": {
+            "destination": "${B_RETIRED_RUNTIME_ROOT}",
+            "sha256": "d6cb97533b39aa53a0230fa153e8208ad59719b25aadc31716efcbd9255640d1",
+            "original_files": 13,
+            "deletion_performed": false,
+            "receipt": "${B_TASK_ROOT}\\runtime-retirement2.json"
+          }
+        }
       }
     },
     "C": {
@@ -993,7 +1018,8 @@
         "input_files": 10704,
         "root_receiving": "CLOSED_2_COMMANDS_4_CAPTURES_MANIFEST_AND_7_FILES_MATCH",
         "status": "BOUND_NOT_STARTED",
-        "full_started": false
+        "full_started": false,
+        "next_use": "Not launched. Refresh unlaunched runtime bindings with the latest published profile before full dispatch; unchanged accepted producer inputs need not be rebuilt solely for template changes."
       }
     },
     "Reader": {
@@ -1028,7 +1054,8 @@
         "input_files": 10519,
         "root_receiving": "CLOSED_2_COMMANDS_4_CAPTURES_MANIFEST_AND_7_FILES_MATCH",
         "status": "BOUND_NOT_STARTED",
-        "full_started": false
+        "full_started": false,
+        "next_use": "Not launched. Refresh unlaunched runtime bindings with the latest published profile before full dispatch; unchanged accepted producer inputs need not be rebuilt solely for template changes."
       }
     },
     "toolchain": {
@@ -1050,7 +1077,7 @@
     "full_environment": {
       "GOMAXPROCS": "No inherited override; normal 28-logical-processor host setting. Compiler-only GOMAXPROCS=2 does not propagate.",
       "bash": {
-        "path": "C:\\Program Files\\Git\\usr\\bin\\bash.exe",
+        "path": "${BASH_EXE}",
         "sha256": "3fdb5db63b4182ae86a531fdcd26493dc3df92577c1f09a47bcf7a3f804acbef"
       },
       "go_package_timeout": "5m (unchanged)",
@@ -1081,7 +1108,8 @@
       "native_command_replaced_by_controlled_clock": true,
       "native_acceptance": false
     },
-    "real_native_qualifier": "NOT_RUN"
+    "real_native_qualifier": "NOT_RUN",
+    "published_commit": "bf2eb28694118b0a7890e31f07d8f5aa5589651d"
   },
   "early_cli_receiving_fix": {
     "scope": "Both A and B-family drivers and independent receivers",
@@ -1096,7 +1124,8 @@
     ],
     "full_prepare_tests_passed": 18,
     "native_closure_proven_by_tests": false,
-    "original_a_receiving": "PENDING; old FAIL and UNKNOWN unchanged"
+    "original_a_receiving": "PENDING; old FAIL and UNKNOWN unchanged",
+    "published_commit": "3a45e183d7cb89c02e79ce235b7e4cf27c179ffe"
   },
   "current_c_comparison": {
     "source_commit": "763bb047bd0bfff442351b95b9f13a0a52ce273c",
@@ -1116,7 +1145,55 @@
     "rust_source_files_unchanged": 17,
     "fixed_helper_sha256": "d34e795816c71d849ad7db0d271547d6be019fec549732dbca1a306249c8a677",
     "reproduction": "reader-checks/prepare.py retains the complete four-image build recipe; no session archive is required.",
-    "abba": "NOT_RUN",
-    "full_acceptance": false
+    "abba": "PASS_CLOSED",
+    "full_acceptance": false,
+    "abba_result": {
+      "path": "reader-checks/process-current.json",
+      "sha256": "a72897a8dcd59dc5001975cf8266be4044a028f080eca361e23530f9cd08914e",
+      "status": "PASS",
+      "run_order": [
+        "01-go",
+        "02-rust",
+        "03-rust",
+        "04-go"
+      ],
+      "scenarios": 12,
+      "rpc": 264,
+      "closed_original_commands": 16,
+      "verified_captures": 32,
+      "full_go_acceptance": false,
+      "product_adoption": false,
+      "performance_improvement_asserted": false,
+      "clock_quantum_asserted": false,
+      "historical_zero_cause_proved": false,
+      "receipts": [
+        "c620ec211f5d34586c0ad0b067df00d0e459ee0771f39f458416402c59c63237",
+        "e5de68491dc83314dd5088e51d01a65e6fef22f2dd1e862906ab70f9a46a9085",
+        "cdf8f1e163bb4e19d9379a56d8e2c0ce5bccf72a9c794cc583d390614d6a2173",
+        "631b230e79a939fc28a948829685bd20a262c3b50341bc817fb0d77a4a03ea27"
+      ],
+      "zero_rpc_intervals": 6,
+      "integer_identities_preserved": true,
+      "original_record_sha256": "8bcaebfe6e4f6625bff8ac8316e72d0f483f175e4c02d84ba10e12f0c94f5dca",
+      "representation": "logical-path-projection-v1; measurement payloads unchanged"
+    }
+  },
+  "session_handoff": {
+    "date_moscow": "2026-12-15",
+    "reason": "User ended this session; another session will continue.",
+    "document": "HANDOFF-20261215.md",
+    "materials": "continuation/README.md",
+    "new_functional_dispatch_after_stop": false,
+    "archives_created": false,
+    "additional_cleanup_after_stop": false,
+    "merge_or_manual_ci": false,
+    "read_only_result_review_receipt_sha256": "bafb98fee4c8072dbb2d34a3cd267691e917b374b825e1395174ceb16c59ab5b",
+    "read_only_result_review_commands": 2,
+    "read_only_result_review_captures": 4,
+    "full_acceptance": "OPEN",
+    "prs_remain_draft": true,
+    "source_reconstruction_requires_local_archives": false,
+    "audit_scope": "Known checkouts and registered worktrees; not a full-disk, ignored-file, reflog or unreachable-object audit.",
+    "path_representation": "continuation/portability.json"
   }
 }

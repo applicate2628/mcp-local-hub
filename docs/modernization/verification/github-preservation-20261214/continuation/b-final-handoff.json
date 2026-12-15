@@ -1,0 +1,104 @@
+{
+  "schema": "b-source-and-preparation-handoff-v1",
+  "repository": "https://github.com/applicate2628/mcp-local-hub",
+  "pull_request": 666,
+  "source": {
+    "tree": "3fd6255db5369394f7c32f0679a1aef9d797f48c",
+    "path": "${B_SOURCE_ROOT}",
+    "commit": "4285be8de516e995de8291c3ce98643f71125cab",
+    "published": true
+  },
+  "workflow": {
+    "tree": "8ef1570e3d55b6d9f3f4cc15dbeaf008c74bf52c",
+    "commit": "3a45e183d7cb89c02e79ce235b7e4cf27c179ffe",
+    "published": true,
+    "pull_request": 664
+  },
+  "status": {
+    "native_acceptance_pass": false,
+    "full_tagged": "NOT_RUN",
+    "preparation": "PASS/CLOSED",
+    "full_default": "NOT_RUN",
+    "wrong_sha_negative": "NOT_RUN"
+  },
+  "bind": {
+    "configuration_sha256": "de9210ddf755f054eafe388fdbe3a04d6cf2a125a89fbe8197d45f6bad42ed20",
+    "path": "${B_TASK_ROOT}\\runtime-bind3",
+    "bound_root": "${B_TASK_ROOT}\\inputs\\full",
+    "captures": 8,
+    "prepared_file_count": 13,
+    "outer_sha256": "e2966e38d2dd84ba7bf9efb6e8ab1da2af889aa8f797f63255a74b4f136980b5",
+    "commands": 4,
+    "candidate_sha256": "e16c6ebc890deffc70f77b2929dc54966da11ff2a4a0f67e059702bc25c0ce80",
+    "manifest_sha256": "b564c5263e7c63be82ff9dbb8408b1b210a9101cbbc6e31877a40f53c6ef717e",
+    "receipt_sha256": "fe92479b2747a7de922c7d3944e05ff631f00d05f9c56719160388077d7e97aa",
+    "receiver_sha256": "1ac195688b47dcff052650ecb2cfc704083686fb650c37e994926547407d77f2",
+    "files": {
+      "runtime-prepared-v1\\private_run_scope.py": "b05085fc41ce565953b1b318902c2091875809afbbd0611bafed9528b4fb6f20",
+      "runtime-prepared-v1\\launch_successor.py": "2e03a1e501cef8d80e40741f8c9fdf0caa04d1f2810d6d66b4bee4d2d3675109",
+      "runtime-prepared-v1\\core_successor.py": "16f6c3634bb8f17eed07ce7e584f537cb2608423bff766272bc368fe08e74412",
+      "prepared.json": "15afbc20baa2ef71c907a9ed829bbb9e8f7e8cbc03f9db3202072bff8f5edf8d",
+      "runtime-prepared-v1\\primitives_successor.py": "d1cd74fb07760636723c6f5fbc24c5d0189ecbc3cfc5e3c5ff1f6ba0d4dfc725",
+      "runtime-prepared-v1\\runtime-inputs.json": "de9210ddf755f054eafe388fdbe3a04d6cf2a125a89fbe8197d45f6bad42ed20",
+      "runtime-prepared-v1\\runtime-manifest.json": "b564c5263e7c63be82ff9dbb8408b1b210a9101cbbc6e31877a40f53c6ef717e",
+      "runtime-prepared-v1\\runtime-manifest.candidate.json": "e16c6ebc890deffc70f77b2929dc54966da11ff2a4a0f67e059702bc25c0ce80",
+      "runtime-prepared-v1\\adapter_successor.py": "3fa3c0113b2f85edc7c3e1d4333dda33478bd4238b1c31316b3bfafa244739cd",
+      "launch_full_final_original.ps1": "e2966e38d2dd84ba7bf9efb6e8ab1da2af889aa8f797f63255a74b4f136980b5",
+      "receive_full_final_closed.py": "1ac195688b47dcff052650ecb2cfc704083686fb650c37e994926547407d77f2",
+      "copy_closed_final_caches.py": "78c56662262ebfba4e6161bdc9ae3098867e21e6e2b1e44e232c311156cdb98f",
+      "runtime-prepared-v1\\driver_successor.py": "dafd61912c96fa7f0c39bf6c678f838bee34b001c13b0a4dee0eec8bb232e32b"
+    }
+  },
+  "reviewed_request": {
+    "sha256": "7411ac6b7c428e4022fe60072c7e15ca33e063334c8b390ea0008fb6e21e63dd",
+    "path": "${B_TASK_ROOT}\\runtime-reviewed-preowner.json"
+  },
+  "runtime_retirement": {
+    "destination": "${B_RETIRED_RUNTIME_ROOT}",
+    "sha256": "d6cb97533b39aa53a0230fa153e8208ad59719b25aadc31716efcbd9255640d1",
+    "original_files": 13,
+    "deletion_performed": false,
+    "receipt": "${B_TASK_ROOT}\\runtime-retirement2.json"
+  },
+  "producer_grants": {
+    "cache_custody_sha256": "19a97b16b034bd1d7c7779159e4885c3a954f450d6c3adbda46c6f23c306c364",
+    "unchanged_for_same_source_and_unlaunched_recipient": true,
+    "producer_acceptance_sha256": "0347d23dc757fc323880fa723503e4462b33c532e9bd55965056286c693c303f"
+  },
+  "observed_absent_full_paths": [
+    "${B_TASK_ROOT}\\runs",
+    "${B_SHORT_ROOT}",
+    "${B_TASK_ROOT}\\full-b9x6-parent.json",
+    "${B_TASK_ROOT}\\full-b9x6-parent.stdout.txt",
+    "${B_TASK_ROOT}\\full-b9x6-parent.stderr.txt",
+    "${B_TASK_ROOT}\\inputs\\full\\full-b9x6-outer-original.json"
+  ],
+  "new_unpublished_source_files": [],
+  "unique_result_to_publish": "This plain handoff preserves the final closed bind and new rendered pins. Generated inputs, caches, binaries and original captures are not source reconstruction prerequisites.",
+  "continuation": [
+    "Verify the published component and workflow heads, then the original input and bound pins before reusing WAVE preparation. Alternatively regenerate them from published source and declared tools.",
+    "Do not launch during the ending session. A physical receiving must be accepted and the root must issue a fresh full dispatch decision. C ABBA owner has reported closure; root receiving remains authoritative.",
+    "Run both exact full Go commands on this frozen source, receive original physical closure and complete acceptance. A scoped or preparation PASS does not count as full acceptance.",
+    "Only after an independently accepted positive full run, compose and execute the existing wrong-SHA negative.",
+    "Publish the resulting source and compact evidence to existing PRs #666 and #664; preserve FAIL and NOT_RUN states. No archive is required."
+  ],
+  "source_only_regressions": {
+    "native_evidence": false,
+    "preowner_red": "6377ccba5b162d1cc1be19438da3040397624410f7f2b8b2ff77e1903dfe28c0",
+    "preowner_green": "eb2c3d532dbe11197617c4f96caeaa8bb7e79608e93914532f1bb6cec0e8218c",
+    "full_offline_tests": 18,
+    "qualifier_red": "3481c4052ace7159dcd466d1df1db6850f5170c04a2168d2202cb21badfec96e",
+    "published_in_workflow": true,
+    "qualifier_green": "945a1ade1b216b33b1acd76a1c1fa4f26c8474b5904eb05004a93c64074af603"
+  },
+  "publication_representation": {
+    "kind": "logical-path-projection-v1",
+    "executable_configuration": false,
+    "source_representation_sha256": "f9d27a2bfc5ae21da7bf32f88c3baf25387432575e2445d04124e7cba26a12f2",
+    "original_record_sha256": "7640ac5880c68725fe7a90330ce44008666f4ea48c5a70dab50738944fd29593",
+    "hashes_refer_to_original_bytes": true,
+    "historical_receipts_reconstructible": false,
+    "role_definitions": "portability.json",
+    "path_values_projected": true
+  }
+}

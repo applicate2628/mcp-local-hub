@@ -1,0 +1,92 @@
+{
+  "schema": "session-portable-publication-manifest-v2",
+  "original_local_controls_unchanged": true,
+  "historical_receipts_reconstructible": false,
+  "normalization": "Absolute machine paths replaced by explicit logical roles. Integers and measurement payloads preserved. CRLF and trailing horizontal whitespace normalized where required.",
+  "records": [
+    {
+      "path": "continuation/a15-handoff.json",
+      "previous_local_representation_sha256": "a9f1406e9d4f44e3479adc31b3bad030a17d7987e68957e559536cedbdb0691c",
+      "original_record_sha256": "a9f1406e9d4f44e3479adc31b3bad030a17d7987e68957e559536cedbdb0691c",
+      "published_sha256": "7bf8da7023ecfa23c418f6924ac4b5d715c08fbb570f31d88a61823e8244b8a6",
+      "representation": "logical-path-projection-v1",
+      "path_parameters_require_explicit_binding": true
+    },
+    {
+      "path": "continuation/a15-recovery-values.json",
+      "previous_local_representation_sha256": "c83dbcf291873f568a8f377c4751a9049776b21ee5e0bea267acd188a42c84d9",
+      "original_record_sha256": "c83dbcf291873f568a8f377c4751a9049776b21ee5e0bea267acd188a42c84d9",
+      "published_sha256": "03b8cde8d16315872487488a405ad5007a7b3253e6bcea555a39a12fafba6f1e",
+      "representation": "logical-path-projection-v1",
+      "path_parameters_require_explicit_binding": true
+    },
+    {
+      "path": "continuation/a15-render-receipt.json",
+      "previous_local_representation_sha256": "8ca344878c1b286bf3cf1c263f3d1fc02e853a1df28992d94dac847932a211c4",
+      "original_record_sha256": "8ca344878c1b286bf3cf1c263f3d1fc02e853a1df28992d94dac847932a211c4",
+      "published_sha256": "e2090679a7382b189057b0f0e496e822f3f67a7b943ea9f37f7721166f1ecbf4",
+      "representation": "logical-path-projection-v1",
+      "path_parameters_require_explicit_binding": true
+    },
+    {
+      "path": "continuation/b-bind-receipt.json",
+      "previous_local_representation_sha256": "7673883ed5bd700804e3d12d1d6f0b10e3001b1d480b4a6f186d96f1939e8683",
+      "original_record_sha256": "fe92479b2747a7de922c7d3944e05ff631f00d05f9c56719160388077d7e97aa",
+      "published_sha256": "635937558c5d7128380b48c9dab305f478455a1685090c4291687df0bac71d8e",
+      "representation": "logical-path-projection-v1",
+      "path_parameters_require_explicit_binding": true
+    },
+    {
+      "path": "continuation/b-bind-root-receiving.json",
+      "previous_local_representation_sha256": "95febd255627cd5adda33187484ca409970a49fa9ae53296c2e6c64acf17e365",
+      "original_record_sha256": "f03d9d93a1828420042522993722aeb077437b3b4c4f7083298dea2133bf8f5a",
+      "published_sha256": "23a64b12bf34d2f0fc470db3e90a12d25968993cbbe13cea751ca5acc2df18d3",
+      "representation": "logical-path-projection-v1",
+      "path_parameters_require_explicit_binding": true
+    },
+    {
+      "path": "continuation/b-final-handoff.json",
+      "previous_local_representation_sha256": "f9d27a2bfc5ae21da7bf32f88c3baf25387432575e2445d04124e7cba26a12f2",
+      "original_record_sha256": "7640ac5880c68725fe7a90330ce44008666f4ea48c5a70dab50738944fd29593",
+      "published_sha256": "8277464f07eb276c9ef2082cd629f85fa8e55da88fc7e5ff1fbdfe050eba8df1",
+      "representation": "logical-path-projection-v1",
+      "path_parameters_require_explicit_binding": true
+    },
+    {
+      "path": "continuation/b-runtime-retirement.json",
+      "previous_local_representation_sha256": "663b66aed12b83f94de9d92a87a7ec649266294a655e7829d7f67e1ab50f7b24",
+      "original_record_sha256": "d6cb97533b39aa53a0230fa153e8208ad59719b25aadc31716efcbd9255640d1",
+      "published_sha256": "9839952f3beffc4857b7c41fda82fe6bd88ee311e881fcdb447cddca526af7a2",
+      "representation": "logical-path-projection-v1",
+      "path_parameters_require_explicit_binding": true
+    },
+    {
+      "path": "reader-checks/process-current.json",
+      "previous_local_representation_sha256": "8bcaebfe6e4f6625bff8ac8316e72d0f483f175e4c02d84ba10e12f0c94f5dca",
+      "original_record_sha256": "8bcaebfe6e4f6625bff8ac8316e72d0f483f175e4c02d84ba10e12f0c94f5dca",
+      "published_sha256": "a72897a8dcd59dc5001975cf8266be4044a028f080eca361e23530f9cd08914e",
+      "representation": "logical-path-projection-v1",
+      "path_parameters_require_explicit_binding": true
+    },
+    {
+      "path": "verification-results.json",
+      "previous_local_representation_sha256": "b0cf187e996e0329cb3ae0bbf90dad4c4590fa0b6798749579a159d96fd813ce",
+      "original_record_sha256": "b0cf187e996e0329cb3ae0bbf90dad4c4590fa0b6798749579a159d96fd813ce",
+      "published_sha256": "91124b95f2cb44693450cabbc62f2340d99ceb49204d2f47e05ae6ce2c8c1e22",
+      "representation": "logical-path-projection-v1",
+      "path_parameters_require_explicit_binding": true
+    },
+    {
+      "path": "continuation/a15-restore-resource.proposal.py",
+      "original_proposal_sha256": "25555fd75fed9387fcf6f8bf1567fdc246d5ec9d89e55ce30288bfa97073f4d4",
+      "published_sha256": "71c9b1ec2d0689ff3efb4e4db13f614d11e5db6edeac1055a9e3a6fd282d1523",
+      "change": "Mandatory --work-root replaces hardcoded root. Known failure-retention defect remains; not executed."
+    },
+    {
+      "path": "reader-checks/collect-current.py",
+      "original_source_sha256": "ee63054d558437c2f3e31b3242f1a7471e51b8992ebe4866ffbebb8cfe2e6292",
+      "published_sha256": "7e0f91efb9a46affb564912dda851eb4cc79e279882cb5139bcb9269944257f6",
+      "change": "Mandatory --comparison-root/--preparation-root. Fixed historical hashes and real original bound paths still required. Not a fresh-run replay tool."
+    }
+  ]
+}

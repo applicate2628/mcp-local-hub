@@ -1,0 +1,43 @@
+{
+  "native_or_test_started": false,
+  "old_receiver": {
+    "path": "${A_TASK_ROOT}\\inputs\\full\\receive_full_final_closed.py",
+    "sha256": "2d5ed39160c5ab3594ff7c7950a648738f143133286eca699219fe946f1e49ba"
+  },
+  "original_constants_unchanged": [
+    "TASK",
+    "TOP",
+    "RUNTIME",
+    "RUNS",
+    "RUN",
+    "SOURCE",
+    "COMMIT",
+    "TREE",
+    "SOURCE_FILE_COUNT",
+    "MANIFEST_SHA",
+    "CONFIG_SHA"
+  ],
+  "receiver": {
+    "path": "${A_RECOVERY_ROOT}\\receive_full_final_closed.py",
+    "sha256": "d9574a8906e69940ed730a2d1255490f44dcb57e3f456a0603e0edc0d55a2964"
+  },
+  "schema": "fresh-original-receiver-render-v1",
+  "template": {
+    "path": "${WORKFLOW_SOURCE_ROOT}\\scripts\\acceptance\\windows\\runtime\\receive_full_final_closed.py.in",
+    "sha256": "3777c03a3f37b7d641555ce37be5294782dd96ae8301a7fe2f8e27993a396f34"
+  },
+  "values": {
+    "path": "${A_WORKSPACE_ROOT}\\a15-recovery-values.json",
+    "sha256": "c83dbcf291873f568a8f377c4751a9049776b21ee5e0bea267acd188a42c84d9"
+  },
+  "publication_representation": {
+    "kind": "logical-path-projection-v1",
+    "executable_configuration": false,
+    "source_representation_sha256": "8ca344878c1b286bf3cf1c263f3d1fc02e853a1df28992d94dac847932a211c4",
+    "original_record_sha256": "8ca344878c1b286bf3cf1c263f3d1fc02e853a1df28992d94dac847932a211c4",
+    "hashes_refer_to_original_bytes": true,
+    "historical_receipts_reconstructible": false,
+    "role_definitions": "portability.json",
+    "path_values_projected": true
+  }
+}
