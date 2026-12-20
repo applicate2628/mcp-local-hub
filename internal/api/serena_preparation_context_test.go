@@ -74,6 +74,52 @@ func TestSerenaPolicyOperationCodecAndCurrentFloor(t *testing.T) {
 	if _, e = selectedSerenaPolicy(record, decoded, current); e == nil {
 		t.Fatal("actual bound interpreter below current floor")
 	}
+	t.Run("prerelease-at-current-floor", func(t *testing.T) {
+		current := DefaultSerenaPreparationPolicy()
+		current.PythonMinimumVersion = "3.13"
+		for _, tc := range []struct {
+			version string
+			patch   int
+			ok      bool
+		}{
+			{"3.13.0b1", 0, false},
+			{"3.13.0rc1", 0, false},
+			{"3.13.0", 0, true},
+			{"3.13.1rc1", 1, true},
+		} {
+			t.Run(tc.version, func(t *testing.T) {
+				record, op := policyOperationData(t)
+				abi := interpreterABIData(t, tc.version, []int{3, 13, tc.patch})
+				op.InterpreterQualification.ProbeStdout = string(abi)
+				record.PlatformABISHA256 = preparedSerenaHash(abi)
+				encoded, err := json.Marshal(op)
+				if err != nil {
+					t.Fatal(err)
+				}
+				opened, err := decodePreparedSerenaOperation(encoded)
+				if err != nil || opened.InterpreterQualification == nil || opened.InterpreterQualification.ProbeStdout != string(abi) {
+					t.Fatalf("historical ABI bytes must still decode: %v", err)
+				}
+				if _, err = selectedSerenaPolicy(record, opened, current); tc.ok {
+					if err != nil {
+						t.Fatal(err)
+					}
+				} else if err == nil || err.Error() != "SERENA_PREPARATION_INTERPRETER_UNSUPPORTED" {
+					t.Fatalf("prerelease at the final minimum was not refused: %v", err)
+				}
+			})
+		}
+	})
+	t.Run("package ceiling applies to recorded ABI", func(t *testing.T) {
+		upperRecord, upperOp := policyOperationData(t)
+		rawABI := interpreterABIData(t, "3.15.0rc1", []int{3, 15, 0})
+		upperRecord.PlatformABISHA256 = preparedSerenaHash(rawABI)
+		upperOp.InterpreterQualification.ProbeStdout = string(rawABI)
+		if _, e := selectedSerenaPolicy(upperRecord, upperOp, DefaultSerenaPreparationPolicy()); e == nil ||
+			!strings.Contains(e.Error(), "SERENA_PREPARATION_INTERPRETER_UNSUPPORTED") {
+			t.Fatal("source-bound upper ceiling was not applied to an otherwise valid receipt", e)
+		}
+	})
 	if sameSerenaOperationInputs(op, decoded) == false {
 		t.Fatal("roundtrip immutable body")
 	}

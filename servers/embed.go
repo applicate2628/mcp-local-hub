@@ -16,3 +16,11 @@ import "embed"
 
 //go:embed */manifest.yaml
 var Manifests embed.FS
+
+//go:embed serena/release.yaml
+var serenaRelease embed.FS
+
+// SerenaReleaseMetadata returns the release descriptor embedded with the manifest.
+func SerenaReleaseMetadata() ([]byte, error) {
+	return serenaRelease.ReadFile("serena/release.yaml")
+}
