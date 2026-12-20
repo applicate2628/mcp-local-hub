@@ -29,7 +29,7 @@ func TestRecentHubMcpEventsTailsPhysicalLines(t *testing.T) {
 	}{
 		{name: "missing ignores rotation", n: 5},
 		{name: "empty", present: true, n: 5, want: []string{}},
-		{name: "no terminal newline", body: "{\"event\":\"a\"}\n{\"event\":\"b\"}", present: true, n: 1, want: []string{"b"}},
+		{name: "no terminal newline", body: "{\"event\":\"discard\"}\n{\"event\":\"z\"}\n{\"event\":\"a\"}", present: true, n: 2, want: []string{"z", "a"}},
 		{name: "one terminal newline", body: "{\"event\":\"a\"}\n{\"event\":\"b\"}\n", present: true, n: 2, want: []string{"a", "b"}},
 		{name: "blank and malformed count toward limit", body: "{\"event\":\"a\"}\nmalformed\n\n{\"event\":\"b\"}\r\n", present: true, n: 3, want: []string{"b"}},
 		{name: "blank last physical line", body: "{\"event\":\"a\"}\n\n", present: true, n: 1, want: []string{}},
