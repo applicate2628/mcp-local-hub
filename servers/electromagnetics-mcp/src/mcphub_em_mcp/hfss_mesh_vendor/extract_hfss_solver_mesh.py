@@ -815,8 +815,19 @@ def write_validation(
     expected: OrderedDict[int, dict[str, float]] | None,
     *,
     require_pass: bool = False,
+    exclude_background: bool = False,
 ) -> bool:
     if require_pass:
+        # Validate the requested domain against decoded tetrahedra, not discovery metadata.
+        if expected is not None:
+            required = (
+                stats_body_counts(expected)
+                if exclude_background
+                else stats_body_counts_with_background(expected)
+            )
+            missing = sorted(required.keys() - actual.keys())
+            if missing:
+                raise RuntimeError(f"hfss_mesh_validation_failed: missing expected bodies {missing}")
         # Reject before replacing any previously accepted output.
         with StringIO(newline="") as buffer:
             if not _write_validation_rows(buffer, actual, expected):
@@ -1180,7 +1191,11 @@ def extract_solver_mesh(
     )
     actual_stats = tet_quality_by_body(coords, connectivity, body_ids)
     validation_pass = write_validation(
-        validation_path, actual_stats, current_stats, require_pass=require_validation_pass
+        validation_path,
+        actual_stats,
+        current_stats,
+        require_pass=require_validation_pass,
+        exclude_background=exclude_background,
     )
 
     hfss_stats_path = Path(hfss_stats).resolve() if hfss_stats else None

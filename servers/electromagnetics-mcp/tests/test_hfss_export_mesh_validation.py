@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import csv
+import json
 import os
 from collections import Counter
+from hashlib import sha256
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -45,7 +47,7 @@ def saved_mesh(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Path, P
 def test_hfss_export_requires_validation(
     tmp_path: Path, saved_mesh: tuple[Path, Path, dict[str, float]], mismatch: bool
 ) -> None:
-    _, stats, metrics = saved_mesh
+    results, stats, metrics = saved_mesh
     if mismatch:
         metrics["min_max_edge"] *= 2
     stats.write_text("10 " + " ".join(str(metrics[field]) for field in METRICS) + "\n", encoding="ascii")
@@ -62,13 +64,95 @@ def test_hfss_export_requires_validation(
         with pytest.raises(RuntimeError, match="hfss_mesh_validation_failed"):
             hfss.hfss_export_mesh("synthetic-saved-job")
         assert {path: path.read_bytes() for path in paths} == prior
-        assert not (tmp_path / "hfss_latest_solver_mesh_export_summary.txt").exists()
+        assert set(tmp_path.iterdir()) == {results, *paths}
     else:
         response = hfss.hfss_export_mesh("synthetic-saved-job")
         assert response["manifest"]["path"] == paths[0].name
-        assert all(path.is_file() for path in paths)
-        with paths[2].open(newline="") as stream:
+        assert paths[0].is_file()
+        for key in ("mesh", "validation"):
+            relative = Path(response[key]["path"])
+            assert not relative.is_absolute()
+            assert (tmp_path / relative).is_file()
+        with (tmp_path / response["validation"]["path"]).open(newline="") as stream:
             assert {row["status"] for row in csv.DictReader(stream)} == {"PASS"}
+
+
+@pytest.mark.parametrize("failure_point", ["staged-write", "commit-replace"])
+def test_hfss_mesh_publication_preserves_old_payloads(
+    tmp_path: Path,
+    saved_mesh: tuple[Path, Path, dict[str, float]],
+    monkeypatch: pytest.MonkeyPatch,
+    failure_point: str,
+) -> None:
+    results, stats, metrics = saved_mesh
+    stats.write_text("10 " + " ".join(str(metrics[key]) for key in METRICS) + "\n", encoding="ascii")
+    job_id = "synthetic-saved-job"
+    first = hfss.hfss_export_mesh(job_id)
+    payloads = ("mesh", "validation")
+    old_payloads = {key: (tmp_path / first[key]["path"]).read_bytes() for key in payloads}
+    manifest_path = tmp_path / first["manifest"]["path"]
+    old_manifest = manifest_path.read_bytes()
+    job_entries = set(tmp_path.iterdir())
+
+    # Different valid bytes make accidental overwrites observable.
+    _, coords, tets, bodies, _ = mesh.parse_mesh_source(results / "current.ngmesh", "fixture")
+    coords *= 2.0
+    metrics = mesh.tet_quality_by_body(coords, tets, bodies)[10]
+    stats.write_text("10 " + " ".join(str(metrics[key]) for key in METRICS) + "\n", encoding="ascii")
+
+    def fail_manifest_write(path: Path, _manifest: object) -> None:
+        path.write_text("incomplete\n", encoding="utf-8")
+        raise OSError("fixture interrupted manifest write")
+
+    with monkeypatch.context() as patch:
+        if failure_point == "staged-write":
+            patch.setattr(hfss, "write_json", fail_manifest_write)
+            with pytest.raises(OSError, match="fixture interrupted manifest write"):
+                hfss.hfss_export_mesh(job_id)
+        else:
+            replace_error = OSError("fixture interrupted manifest replacement")
+
+            def fail_manifest_replace(staged: Path, destination: Path) -> None:
+                assert destination == manifest_path
+                assert destination.read_bytes() == old_manifest
+                generation = staged.resolve().parent
+                assert generation != tmp_path.resolve() and generation.is_relative_to(tmp_path.resolve())
+                pending = json.loads(staged.read_bytes())
+                for key in payloads:
+                    artifact = pending[key]
+                    relative = Path(artifact["path"])
+                    assert not relative.is_absolute()
+                    path = (tmp_path / relative).resolve()
+                    assert path.parent == generation
+                    content = path.read_bytes()
+                    assert content != old_payloads[key]
+                    assert sha256(content).hexdigest() == artifact["sha256"]
+                    if key == "validation":
+                        rows = csv.DictReader(content.decode().splitlines())
+                        assert {row["status"] for row in rows} == {"PASS"}
+                raise replace_error
+
+            patch.setattr(hfss, "replace", fail_manifest_replace)
+            with pytest.raises(OSError) as caught:
+                hfss.hfss_export_mesh(job_id)
+            assert caught.value is replace_error
+    assert set(tmp_path.iterdir()) == job_entries
+    assert manifest_path.read_bytes() == old_manifest
+    assert {key: (tmp_path / first[key]["path"]).read_bytes() for key in payloads} == old_payloads
+
+    next_result = hfss.hfss_export_mesh(job_id)
+    latest = manifest_path.read_bytes()
+    assert next_result["manifest"]["path"] == first["manifest"]["path"]
+    assert next_result["manifest"]["sha256"] == sha256(latest).hexdigest()
+    manifest = json.loads(latest)
+    for key, original in old_payloads.items():
+        assert manifest[key] == next_result[key]
+        assert first[key]["path"] != next_result[key]["path"]
+        assert (tmp_path / first[key]["path"]).read_bytes() == original
+        actual = (tmp_path / next_result[key]["path"]).read_bytes()
+        assert actual != original
+        assert sha256(original).hexdigest() == first[key]["sha256"]
+        assert sha256(actual).hexdigest() == next_result[key]["sha256"]
 
 
 def test_default_extractor_retains_metric_failure_diagnostics(
@@ -111,3 +195,75 @@ def test_hfss_export_prefers_matching_sibling_stats(
     assert cli_result["validation_pass"] == (sibling_count == 2)
     exported = hfss.hfss_export_mesh("synthetic-saved-job")
     assert exported["manifest"]["path"] == "hfss_mesh_manifest.json"
+
+
+@pytest.mark.parametrize(
+    ("missing_body", "count", "exclude_background", "use_explicit_stats", "refuses"),
+    [
+        (0, 1, False, False, True),
+        (0, 1, True, False, False),
+        (20, 1, True, True, True),
+        (20, 0, False, False, False),
+    ],
+)
+def test_strict_mesh_validation_covers_requested_bodies(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    missing_body: int,
+    count: int,
+    exclude_background: bool,
+    use_explicit_stats: bool,
+    refuses: bool,
+) -> None:
+    results = tmp_path / "case.aedtresults"
+    results.mkdir()
+    (results / "current.ngmesh").write_text(
+        "unencryptedASC\nnpoints 4\nn_vol_elems 1\n"
+        "begin_point_data\npid 1 coords 0 0 0\npid 2 coords 1 0 0\n"
+        "pid 3 coords 0 1 0\npid 4 coords 0 0 1\nend_point_data\n"
+        "begin_vol_element_data\nveid 1 body_id 10 nv 4 vert_ids 1 2 3 4\nend_vol_element_data\n",
+        encoding="ascii",
+    )
+    edge = 2**0.5
+    volume = 1 / 6
+    measures = f"{edge} {edge} {edge} {volume} {volume} {volume} 0"
+    missing_measures = measures if count else "0 0 0 0 0 0 0"
+    stats = results / "current.stats"
+    stats.write_text(f"10 1 {measures}\n{missing_body} {count} {missing_measures}\n", encoding="ascii")
+
+    if use_explicit_stats:
+        # Automatic discovery excludes stats with a different nonbackground body count.
+        prior = tmp_path / "strict_solver_mesh_validation.csv"
+
+        def export() -> Path:
+            result = mesh.extract_solver_mesh(
+                results,
+                out_dir=tmp_path,
+                prefix="strict",
+                stats=stats,
+                no_sections=True,
+                exclude_background=exclude_background,
+                require_validation_pass=True,
+            )
+            assert result["validation_pass"] is True
+            return Path(result["validation_path"])
+
+    else:
+        record = SimpleNamespace(output_dir=tmp_path, project_path=Path("case.aedt"))
+        monkeypatch.setattr(hfss._jobs, "successful", lambda _: record)
+        prior = tmp_path / "hfss_mesh_manifest.json"
+
+        def export() -> Path:
+            result = hfss.hfss_export_mesh("synthetic-saved-job", exclude_background=exclude_background)
+            return tmp_path / result["validation"]["path"]
+
+    if refuses:
+        prior.write_bytes(b"previous export")
+        entries = set(tmp_path.iterdir())
+        with pytest.raises(RuntimeError, match="hfss_mesh_validation_failed"):
+            export()
+        assert prior.read_bytes() == b"previous export"
+        assert set(tmp_path.iterdir()) == entries
+    else:
+        with export().open(newline="") as stream:
+            assert {(row["body_id"], row["status"]) for row in csv.DictReader(stream)} == {("10", "PASS")}

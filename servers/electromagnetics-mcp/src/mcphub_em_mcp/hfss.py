@@ -4,7 +4,9 @@ import json
 import re
 import shutil
 import time
+from os import replace
 from pathlib import Path
+from tempfile import mkdtemp
 from typing import Any
 
 from .aedt_batch import (
@@ -419,45 +421,60 @@ def hfss_export_mesh(job_id: str, adaptive_pass: int = -1, exclude_background: b
     results_dir = project.with_name(project.name + "results")
     if not results_dir.is_dir():
         raise RuntimeError("hfss_results_missing: solved project has no .aedtresults directory")
-    extracted = extract_solver_mesh(
-        results_dir,
-        out_dir=record.output_dir,
-        prefix="hfss_latest",
-        no_sections=True,
-        allow_unvalidated=False,
-        exclude_background=exclude_background,
-        require_validation_pass=True,
-    )
-    mesh_path = Path(extracted["mesh_path"])
-    validation_path = Path(extracted["validation_path"])
-    Path(extracted["summary_path"]).unlink(missing_ok=True)
-    mesh_record = artifact_record(mesh_path, record.output_dir, media_type="application/vnd.gmsh")
-    validation_record = artifact_record(validation_path, record.output_dir, media_type="text/csv")
-    manifest_path = record.output_dir / "hfss_mesh_manifest.json"
-    write_json(
-        manifest_path,
-        {
-            "schema": "mcphub.hfss.mesh.v1",
+    output_dir = record.output_dir
+    manifest_path = output_dir / "hfss_mesh_manifest.json"
+    generation_dir = Path(mkdtemp(prefix="hfss_mesh_", dir=output_dir))
+    try:
+        extracted = extract_solver_mesh(
+            results_dir,
+            out_dir=generation_dir,
+            prefix="hfss_latest",
+            no_sections=True,
+            allow_unvalidated=False,
+            exclude_background=exclude_background,
+            require_validation_pass=True,
+        )
+        mesh_path = Path(extracted["mesh_path"])
+        validation_path = Path(extracted["validation_path"])
+        Path(extracted["summary_path"]).unlink(missing_ok=True)
+        mesh_record = artifact_record(mesh_path, output_dir, media_type="application/vnd.gmsh")
+        validation_record = artifact_record(validation_path, output_dir, media_type="text/csv")
+        staged_manifest = generation_dir / manifest_path.name
+        write_json(
+            staged_manifest,
+            {
+                "schema": "mcphub.hfss.mesh.v1",
+                "job_id": job_id,
+                "created_utc": utc_now(),
+                "adaptive_pass": "latest",
+                "exclude_background": exclude_background,
+                "source_format": extracted["source_format"],
+                "vertices": extracted["vertices"],
+                "tetrahedra": extracted["elements"],
+                "mesh_hash": extracted["mesh_hash"],
+                "mesh": mesh_record,
+                "validation": validation_record,
+            },
+        )
+        manifest_record = artifact_record(staged_manifest, output_dir, media_type="application/json")
+        manifest_record["path"] = manifest_path.name
+        response = {
             "job_id": job_id,
-            "created_utc": utc_now(),
             "adaptive_pass": "latest",
-            "exclude_background": exclude_background,
-            "source_format": extracted["source_format"],
-            "vertices": extracted["vertices"],
-            "tetrahedra": extracted["elements"],
             "mesh_hash": extracted["mesh_hash"],
             "mesh": mesh_record,
             "validation": validation_record,
-        },
-    )
-    return {
-        "job_id": job_id,
-        "adaptive_pass": "latest",
-        "mesh_hash": extracted["mesh_hash"],
-        "mesh": mesh_record,
-        "validation": validation_record,
-        "manifest": artifact_record(manifest_path, record.output_dir, media_type="application/json"),
-    }
+            "manifest": manifest_record,
+        }
+        # The latest pointer is replaced only after the payloads and response are ready.
+        replace(staged_manifest, manifest_path)
+    except Exception as error:
+        try:
+            shutil.rmtree(generation_dir)
+        except OSError:
+            error.add_note("Could not remove the unpublished HFSS mesh generation.")
+        raise
+    return response
 
 
 def main() -> None:
