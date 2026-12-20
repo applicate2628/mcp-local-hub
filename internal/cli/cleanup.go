@@ -85,7 +85,11 @@ See also: stop, restart, status, language-server cleanup.`,
 				return err
 			}
 			if len(orphans) == 0 {
-				fmt.Fprintln(cmd.OutOrStdout(), "No orphan processes found.")
+				message := "No orphan processes found."
+				if dryRun && !api.CleanupOrphansSupported() {
+					message = "Orphan preview is not available on this platform. Nothing changed."
+				}
+				fmt.Fprintln(cmd.OutOrStdout(), message)
 				return nil
 			}
 			totalRAM := uint64(0)

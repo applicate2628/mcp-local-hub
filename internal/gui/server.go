@@ -461,9 +461,9 @@ type secretsAPI interface {
 // inject a fake without spinning up real Win32_Process scans.
 type cleanupAPI interface {
 	// CleanupOrphansSupported reports whether the underlying backend
-	// can run the orphan-MCP scan on this OS. Production checks
-	// runtime.GOOS; tests can return true unconditionally so the
-	// handler's JSON/auth/seam paths are exercised cross-platform.
+	// can run the orphan-MCP scan on this OS. Production delegates to
+	// api.CleanupOrphansSupported; tests can return true so the handler's
+	// contract is exercised cross-platform.
 	// Codex Cloud bot P1 on PR #131 (commit 460e7ff) — moved here from
 	// a hard-coded handler check that short-circuited the test seam.
 	CleanupOrphansSupported() bool
@@ -483,7 +483,7 @@ type cleanupAPI interface {
 type realCleanupAPI struct{}
 
 func (realCleanupAPI) CleanupOrphansSupported() bool {
-	return runtime.GOOS == "windows"
+	return api.CleanupOrphansSupported()
 }
 
 func (realCleanupAPI) CleanupOrphans(ctx context.Context, opts api.CleanupOpts) ([]api.OrphanProcess, error) {

@@ -1048,6 +1048,11 @@ func stripExtension(name string) string {
 	return name
 }
 
+// CleanupOrphansSupported reports platform support for the ordinary orphan scan.
+func CleanupOrphansSupported() bool {
+	return runtime.GOOS == "windows"
+}
+
 // CleanupOrphans finds MCP server processes that match a manifest's command
 // pattern but whose parent is NOT our `mcp.exe daemon` wrapper. Reports them
 // (dry-run) or kills them (non-dry-run).
@@ -1069,18 +1074,16 @@ func (a *API) cleanupOrphans(ctx context.Context, opts CleanupOpts, snapshot fun
 	// and a process matching one of those client-derived patterns
 	// would be killed in --confirm mode despite being out of scope.
 	//
-	// This check runs BEFORE the runtime.GOOS Windows-only short-
-	// circuit so the flag-semantics contract holds on every platform
+	// Validate before checking platform support so the flag-semantics
+	// contract holds on every platform
 	// (r4 P2: validating cross-platform keeps Linux/macOS CI tests
 	// honest and prevents a silent acceptance on POSIX hosts that
 	// would diverge from the CLI help text).
 	if opts.ScanClientConfigs && opts.Server != "" {
 		return nil, errOrphanOptsServerScanClientsConflict
 	}
-	if runtime.GOOS != "windows" {
-		// Process introspection below uses Windows-specific tooling.
-		// Return an empty result on other platforms so the CLI stays usable
-		// (`mcp cleanup` just prints "No orphan processes found.").
+	if !CleanupOrphansSupported() {
+		// Unsupported platforms retain the existing no-op result.
 		return nil, nil
 	}
 	if err := ctx.Err(); err != nil {
