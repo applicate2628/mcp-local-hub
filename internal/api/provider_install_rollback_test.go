@@ -36,14 +36,53 @@ func setupProviderInstallFailureFixture(t *testing.T, name string) (string, stri
 		ActivationEnabledPresent: true, ActivationEnabled: true,
 		DisabledActivationFingerprint: "disabled", PolicyState: clients.ProviderMCPPolicyNone, PolicyFingerprint: "policy",
 	}}
-	plan, err := NewAPI().buildProviderAdoptPlan(AdoptOpts{EntryName: name, Client: "codex-cli", ManifestName: name, ProviderPluginRef: "fixture@catalog", Port: nextBindableAdoptPortForTest(t, collectUsedAdoptPorts())}, nil, provider)
-	if err != nil {
-		t.Fatal(err)
+	port := nextBindableAdoptPortForTest(t, collectUsedAdoptPorts())
+	var plan *AdoptPlan
+	if providerDirectProcessObservationSupported() {
+		plan, err = NewAPI().buildProviderAdoptPlan(AdoptOpts{EntryName: name, Client: "codex-cli", ManifestName: name, ProviderPluginRef: "fixture@catalog", Port: port}, nil, provider)
+		if err != nil {
+			t.Fatal(err)
+		}
+	} else {
+		// Shared Install and recovery tests start from captured provider state.
+		// The native planner has its own Windows integration and POSIX refusal tests.
+		plan = recordedProviderInstallTestPlan(provider.entry, port)
 	}
 	deps := providerTransactionDeps{source: provider, observer: func(context.Context, providerDirectProcessIdentityV1, []providerProcessGenerationV1) providerDirectProcessObservationV1 {
 		return providerDirectProcessObservationV1{State: providerProcessObservationComplete}
 	}}
 	return clientPath, dir, state, plan, provider, deps
+}
+
+// recordedProviderInstallTestPlan describes the same state consumed by captureAdoptProvenance
+// after native provider planning. Callers still capture, persist, install and recover through
+// their ordinary owners. TestRecordedProviderInstallPlanMatchesNativePlanner checks the record.
+func recordedProviderInstallTestPlan(entry clients.ProviderMCPEntryV1, port int) *AdoptPlan {
+	adoptClients := []string{entry.ProviderClient}
+	bindings := adoptClientBindingsWithToolTimeout(adoptClients, entry.ProviderClient, entry.ToolTimeoutSec, nil)
+	return &AdoptPlan{
+		EntryName:           entry.ServerName,
+		SourceClient:        entry.ProviderClient,
+		ManifestName:        entry.ServerName,
+		Port:                port,
+		AdoptClients:        adoptClients,
+		ManifestYAML:        renderProviderStdioBridgeManifestYAML(entry.ServerName, entry.Command, entry.Args, entry.Env, entry.EnvForwardLocal, *entry.WorkingDir, port, bindings, ""),
+		TargetEntryNames:    map[string]string{entry.ProviderClient: entry.ServerName},
+		toolTimeoutByClient: adoptToolTimeoutByClient(bindings),
+		providerSource: &ProviderSourceProvenanceV1{
+			ProviderClient:              entry.ProviderClient,
+			PluginRef:                   entry.PluginRef,
+			ServerName:                  entry.ServerName,
+			Scope:                       string(entry.Scope),
+			ReceiptFingerprint:          entry.ReceiptFingerprint,
+			ActivationFingerprint:       entry.ActivationFingerprint,
+			PolicyFingerprint:           entry.PolicyFingerprint,
+			PriorEnabledPresent:         entry.ActivationEnabledPresent,
+			PriorEnabled:                entry.ActivationEnabled,
+			ExpectedDisabledFingerprint: entry.DisabledActivationFingerprint,
+			DisablePhase:                "disable_planned",
+		},
+	}
 }
 
 func TestProviderInstallRolledBackFailureRemainsRecoverable(t *testing.T) {
