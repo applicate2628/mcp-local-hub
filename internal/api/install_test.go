@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -655,6 +656,33 @@ func TestSchedulerUnavailableErrorRequiresTypedSentinel(t *testing.T) {
 	}
 	if sameText := errors.New(wrappedUnavailable.Error()); ReconcileSchedulerUnavailableError(sameText) {
 		t.Fatalf("string-only scheduler error with unavailable text was tolerated for reconciliation: %v", sameText)
+	}
+}
+
+// lookupOnlyLaunchers supplies discoverable tools without depending on an installed
+// runtime. Running one is a fixture failure, even if its caller ignores the exit.
+func lookupOnlyLaunchers(t *testing.T, names ...string) {
+	t.Helper()
+	dir := t.TempDir()
+	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+	for _, name := range names {
+		path := filepath.Join(dir, name)
+		body := "#!/bin/sh\n: > \"$0.ran\"\nexit 97\n"
+		if runtime.GOOS == "windows" {
+			path += ".cmd"
+			body = "@echo off\r\necho invoked>\"%~f0.ran\"\r\nexit /b 97\r\n"
+		}
+		if err := os.WriteFile(path, []byte(body), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if got, err := exec.LookPath(name); err != nil || got != path {
+			t.Fatalf("lookup-only launcher %s: got %q, err=%v, want %q", name, got, err, path)
+		}
+		t.Cleanup(func() {
+			if _, err := os.Lstat(path + ".ran"); !os.IsNotExist(err) {
+				t.Errorf("lookup-only launcher %s: unexpected invocation or unreadable marker: %v", name, err)
+			}
+		})
 	}
 }
 

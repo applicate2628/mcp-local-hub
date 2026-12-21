@@ -44,7 +44,7 @@ func TestSupervisorControlPeerUnavailableAndUnsupported(t *testing.T) {
 // (work-items/bugs/2026-05-19-pr212-no-tests-for-dial-supervisor-ipc-exit.md)
 // by adding parallel smoke coverage to the prior status-client tests.
 func TestDialSupervisorIPCExit_HappyPath(t *testing.T) {
-	stateDir := hardenedTempDir(t)
+	stateDir := supervisorIPCFixtureDir(t, hardenedTempDir)
 	withDaemonStateRootOverride(t, stateDir)
 	owner := SupervisorLockOwner{PID: 4242, StartedAt: "2026-05-18T10:00:00Z"}
 	writeSupervisorOwnerForTest(t, stateDir, owner)
@@ -102,7 +102,7 @@ func TestDialSupervisorIPCExit_NoSupervisor(t *testing.T) {
 // in-depth against an attacker-controlled pipe in the (rare) SID-
 // resolution-failure fallback path.
 func TestDialSupervisorIPCExit_HandshakeMismatch(t *testing.T) {
-	stateDir := hardenedTempDir(t)
+	stateDir := supervisorIPCFixtureDir(t, hardenedTempDir)
 	withDaemonStateRootOverride(t, stateDir)
 	owner := SupervisorLockOwner{PID: 4242, StartedAt: "2026-05-18T10:00:00Z"}
 	writeSupervisorOwnerForTest(t, stateDir, owner)
@@ -131,7 +131,7 @@ func TestDialSupervisorIPCExit_HandshakeMismatch(t *testing.T) {
 // surface as an error so the GUI owner falls through to force-kill
 // rather than waiting for an exit that never comes.
 func TestDialSupervisorIPCExit_NotInitiatedReturnsError(t *testing.T) {
-	stateDir := hardenedTempDir(t)
+	stateDir := supervisorIPCFixtureDir(t, hardenedTempDir)
 	withDaemonStateRootOverride(t, stateDir)
 	owner := SupervisorLockOwner{PID: 4242, StartedAt: "2026-05-18T10:00:00Z"}
 	writeSupervisorOwnerForTest(t, stateDir, owner)
@@ -161,7 +161,7 @@ func TestDialSupervisorIPCExitForOwnerNeverRetargetsSidecar(t *testing.T) {
 	original := SupervisorLockOwner{PID: 4242, StartedAt: "2026-05-18T10:00:00Z"}
 	replacement := SupervisorLockOwner{PID: 4343, StartedAt: "2026-05-18T10:00:01Z"}
 	t.Run("original_connection_with_replacement_sidecar", func(t *testing.T) {
-		stateDir := hardenedTempDir(t)
+		stateDir := supervisorIPCFixtureDir(t, hardenedTempDir)
 		writeSupervisorOwnerForTest(t, stateDir, replacement)
 		var seen atomic.Bool
 		stop := startFakeSupervisorIPCStatusServer(t, stateDir, original, func(req IPCRequest) IPCResponse {
@@ -181,7 +181,7 @@ func TestDialSupervisorIPCExitForOwnerNeverRetargetsSidecar(t *testing.T) {
 		}
 	})
 	t.Run("replacement_connection_refuses_before_exit", func(t *testing.T) {
-		stateDir := hardenedTempDir(t)
+		stateDir := supervisorIPCFixtureDir(t, hardenedTempDir)
 		writeSupervisorOwnerForTest(t, stateDir, replacement)
 		stop := startFakeSupervisorIPCStatusServer(t, stateDir, replacement, func(IPCRequest) IPCResponse {
 			t.Error("replacement received a destructive frame from the original binding")

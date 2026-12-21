@@ -1,7 +1,9 @@
 package api
 
 import (
+	"encoding/json"
 	"io"
+	"path/filepath"
 	"reflect"
 	"strconv"
 	"strings"
@@ -17,19 +19,35 @@ func fixtureWorkspacePath(name string) string {
 }
 
 func TestSerenaOrPlanDaemonsCarriesManifestHash(t *testing.T) {
+	root := daemonIntentTestHelper(t)
+	preparePreflightBinaryChecks(t)
 	hash := strings.Repeat("d", 64)
 	workspace := t.TempDir()
 	dynamic := &config.ServerManifest{
 		Name: "serena", Kind: config.KindWorkspaceScoped, Transport: config.TransportNativeHTTP,
-		Command: "uvx", BaseArgs: []string{"serena"},
+		Command: "uvx", BaseArgs: []string{"--from", "git+https://example.invalid/serena@" + strings.Repeat("a", 40), "serena", "start-mcp-server"},
 		DaemonTemplate: &config.DaemonTemplate{Context: "codex", ExtraArgsTemplate: []string{"--project", config.WorkspacePathToken}},
 	}
-	rows, err := serenaOrPlanDaemons(dynamic, nil, hash, []WorkspaceEntry{{WorkspaceKey: "abc", WorkspacePath: workspace, Language: SerenaLanguageSentinel, Port: 9482}}, "", io.Discard)
+	// Pure descriptor metadata, matching the existing prepared projection fixture.
+	// No publication owner is issued and no install or process is invoked.
+	record := syntheticPreparedRecord(preparedRequest())
+	record.RequestIdentitySHA256 = strings.Repeat("a", 64)
+	record.EntrypointIdentity.Path = filepath.Join(root, "metadata-only-serena.exe")
+	raw, err := json.Marshal(record)
+	if err != nil {
+		t.Fatal(err)
+	}
+	binding, err := record.Binding(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dynamicPlan := &Plan{serenaPreparedRecord: &record, serenaPreparedBinding: &binding}
+	rows, err := serenaOrPlanDaemons(dynamic, dynamicPlan, hash, []WorkspaceEntry{{WorkspaceKey: "abc", WorkspacePath: workspace, Language: SerenaLanguageSentinel, Port: 9482}}, "", io.Discard)
 	if err != nil || len(rows) != 1 || rows[0].ManifestHash != hash {
 		t.Fatalf("dynamic rows=%#v err=%v, want exact hash %q", rows, err, hash)
 	}
-	if _, err := serenaOrPlanDaemons(dynamic, nil, "", []WorkspaceEntry{{WorkspaceKey: "abc", WorkspacePath: workspace, Language: SerenaLanguageSentinel, Port: 9482}}, "", io.Discard); err == nil {
-		t.Fatal("dynamic row with empty hash succeeded")
+	if _, err := serenaOrPlanDaemons(dynamic, dynamicPlan, "", []WorkspaceEntry{{WorkspaceKey: "abc", WorkspacePath: workspace, Language: SerenaLanguageSentinel, Port: 9482}}, "", io.Discard); err == nil || !strings.Contains(err.Error(), "exact manifest hash is required") {
+		t.Fatalf("dynamic row with empty hash err=%v, want exact manifest hash refusal", err)
 	}
 
 	static := &config.ServerManifest{Name: "static", Kind: config.KindGlobal, Daemons: []config.DaemonSpec{{Name: "alpha", Port: 9483}}}

@@ -23,6 +23,11 @@ import (
 
 const testExactManifestHash = "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
 
+// These install-foundation fixtures exercise dynamic-pool intent, audit and
+// lock behavior. Real Serena additionally requires an issued preparation owner;
+// its preparation and invocation admission tests retain the name "serena".
+const parsedInstallFixtureServer = "parsed-install-fixture"
+
 func TestRuntimeImageErrorsReachTimerFanoutAndDryRunWithoutMutation(t *testing.T) {
 	if runtime.GOOS != "windows" {
 		t.Skip("Product admission failure oracle is Windows-specific")
@@ -552,7 +557,7 @@ func TestInstallParsedManifest_NoSchedulerOnNoWork(t *testing.T) {
 		Port:          9401,
 	}}
 
-	m := serenaTemplateManifest()
+	m := serenaTemplateManifestNamed(parsedInstallFixtureServer)
 	a := NewAPI()
 	var buf bytes.Buffer
 	intentPath, err := a.InstallParsedManifest(context.Background(), m, InstallParsedManifestOpts{
@@ -589,7 +594,7 @@ func TestInstallParsedManifest_DefersDaemonSpawn(t *testing.T) {
 		Port:          9401,
 	}}
 
-	m := serenaTemplateManifest()
+	m := serenaTemplateManifestNamed(parsedInstallFixtureServer)
 	a := NewAPI()
 	var buf bytes.Buffer
 	intentPath, err := a.InstallParsedManifest(context.Background(), m, InstallParsedManifestOpts{
@@ -693,7 +698,7 @@ func TestInstallParsedManifest_FansOutPerWorkspaceDaemons(t *testing.T) {
 		},
 	}
 
-	m := serenaTemplateManifest()
+	m := serenaTemplateManifestNamed(parsedInstallFixtureServer)
 	a := NewAPI()
 	var buf bytes.Buffer
 	gotPath, err := a.InstallParsedManifest(context.Background(), m, InstallParsedManifestOpts{
@@ -718,7 +723,7 @@ func TestInstallParsedManifest_FansOutPerWorkspaceDaemons(t *testing.T) {
 	var siblingFound bool
 	for _, d := range written.Daemons {
 		switch d.Server {
-		case "serena":
+		case m.Name:
 			serenaRows = append(serenaRows, d)
 		case "memory":
 			siblingFound = true
@@ -833,7 +838,7 @@ func TestInstallParsedManifest_FanOut_AuditsWorkspaceTasks(t *testing.T) {
 			{WorkspaceKey: WorkspaceKey(wsBeta), WorkspacePath: wsBeta, Language: SerenaLanguageSentinel, Backend: "serena", Port: 9402},
 		}
 
-		m := serenaTemplateManifest()
+		m := serenaTemplateManifestNamed(parsedInstallFixtureServer)
 		a := NewAPI()
 		var buf bytes.Buffer
 		if _, err := a.InstallParsedManifest(context.Background(), m, InstallParsedManifestOpts{
@@ -871,8 +876,9 @@ func TestInstallParsedManifest_FanOut_AuditsWorkspaceTasks(t *testing.T) {
 		installFakeScheduler(t, f)
 		// Fail every server-install audit append → the pre-mutation audit must
 		// fail-close and abort the install before any intent mutation.
+		inducedAuditFailure := errors.New("induced audit failure")
 		r := &recordingAuditWriter{failActions: map[string]error{
-			AuditActionServerInstall: errors.New("induced audit failure"),
+			AuditActionServerInstall: inducedAuditFailure,
 		}}
 		installRecordingAudit(t, r)
 
@@ -881,15 +887,16 @@ func TestInstallParsedManifest_FanOut_AuditsWorkspaceTasks(t *testing.T) {
 			{WorkspaceKey: WorkspaceKey(wsAlpha), WorkspacePath: wsAlpha, Language: SerenaLanguageSentinel, Backend: "serena", Port: 9401},
 		}
 
-		m := serenaTemplateManifest()
+		m := serenaTemplateManifestNamed(parsedInstallFixtureServer)
 		a := NewAPI()
 		var buf bytes.Buffer
 		_, err := a.InstallParsedManifest(context.Background(), m, InstallParsedManifestOpts{
-			Writer:     &buf,
-			Workspaces: workspaces,
+			ManifestHash: testExactManifestHash,
+			Writer:       &buf,
+			Workspaces:   workspaces,
 		})
-		if err == nil {
-			t.Fatalf("InstallParsedManifest must fail when the pre-mutation audit fails; got nil error")
+		if !errors.Is(err, inducedAuditFailure) {
+			t.Fatalf("InstallParsedManifest must retain the original pre-mutation audit failure; got %v", err)
 		}
 		// No supervisor-intent.json may exist — the abort happened before the
 		// intent write (no daemon rows committed). The intent was never
@@ -1040,15 +1047,16 @@ func TestInstallParsedManifest_PreservesPriorMaintenanceTimers(t *testing.T) {
 	preparePreflightBinaryChecks(t)
 	f := newInstallFakeScheduler()
 	installFakeScheduler(t, f)
+	m := serenaTemplateManifestNamed(parsedInstallFixtureServer)
 
 	disabled := false
 	intentPath := filepath.Join(stateDir, "supervisor-intent.json")
 	targetTimer := MaintenanceTimer{
-		Name:    "\\mcp-local-hub-serena-weekly-refresh",
+		Name:    "\\mcp-local-hub-" + m.Name + "-weekly-refresh",
 		Kind:    "server-weekly-refresh",
-		Server:  "serena", // same server the install targets
+		Server:  m.Name, // same server the install targets
 		Command: "mcphub.exe",
-		Args:    []string{"restart", "--server", "serena"},
+		Args:    []string{"restart", "--server", m.Name},
 		Enabled: &disabled, // operator-disabled; must survive verbatim
 	}
 	siblingTimer := MaintenanceTimer{
@@ -1079,7 +1087,6 @@ func TestInstallParsedManifest_PreservesPriorMaintenanceTimers(t *testing.T) {
 		Port:          9401,
 	}}
 
-	m := serenaTemplateManifest() // Name "serena"
 	a := NewAPI()
 	var buf bytes.Buffer
 	if _, err := a.InstallParsedManifest(context.Background(), m, InstallParsedManifestOpts{
@@ -1341,11 +1348,12 @@ func TestInstallParsedManifest_WorkspaceScoped_SkipsPrune(t *testing.T) {
 	daemonIntentTestHelper(t)
 	preparePreflightBinaryChecks(t)
 	f := newInstallFakeScheduler()
+	m := serenaTemplateManifestNamed(parsedInstallFixtureServer)
 	// Seed an existing serena scheduler task for a registered workspace. If the
 	// prune ran (the bug), executeInstallTo would Delete it because it is
 	// absent from the empty planned set.
 	wsExisting := t.TempDir()
-	seededTaskBare := "mcp-local-hub-serena-" + WorkspaceKey(wsExisting)
+	seededTaskBare := "mcp-local-hub-" + m.Name + "-" + WorkspaceKey(wsExisting)
 	f.listSeed = []scheduler.TaskStatus{{Name: "\\" + seededTaskBare}}
 	installFakeScheduler(t, f)
 
@@ -1357,7 +1365,6 @@ func TestInstallParsedManifest_WorkspaceScoped_SkipsPrune(t *testing.T) {
 		Port:          9401,
 	}}
 
-	m := serenaTemplateManifest()
 	a := NewAPI()
 	var buf bytes.Buffer
 	if _, err := a.InstallParsedManifest(context.Background(), m, InstallParsedManifestOpts{
@@ -1375,7 +1382,7 @@ func TestInstallParsedManifest_WorkspaceScoped_SkipsPrune(t *testing.T) {
 		}
 	}
 	// And it still appears in a subsequent List (Delete removes from listSeed).
-	remaining, _ := f.List("mcp-local-hub-serena-")
+	remaining, _ := f.List("mcp-local-hub-" + m.Name + "-")
 	var stillThere bool
 	for _, t2 := range remaining {
 		if strings.TrimPrefix(t2.Name, "\\") == seededTaskBare {
@@ -1417,7 +1424,7 @@ func TestInstallParsedManifest_FiltersStaleWorkspaceRows(t *testing.T) {
 		},
 	}
 
-	m := serenaTemplateManifest()
+	m := serenaTemplateManifestNamed(parsedInstallFixtureServer)
 	a := NewAPI()
 	var buf bytes.Buffer
 	intentPath, err := a.InstallParsedManifest(context.Background(), m, InstallParsedManifestOpts{
@@ -1435,7 +1442,7 @@ func TestInstallParsedManifest_FiltersStaleWorkspaceRows(t *testing.T) {
 	}
 	var serenaRows []SupervisorDaemon
 	for _, d := range written.Daemons {
-		if d.Server == "serena" {
+		if d.Server == m.Name {
 			serenaRows = append(serenaRows, d)
 		}
 	}

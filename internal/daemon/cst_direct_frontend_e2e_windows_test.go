@@ -94,7 +94,34 @@ func TestCstDirectFrontendCrossesGoCapabilityAndFixedLocalPipe(t *testing.T) {
 	if err := host.Start(ctx); err != nil {
 		t.Fatal(err)
 	}
-	defer host.Stop()
+	if host.cmd == nil || host.cmd.Process == nil {
+		t.Fatal("native frontend process ownership was not recorded")
+	}
+	child := host.cmd.Process
+	t.Cleanup(func() {
+		select {
+		case <-host.procExited:
+		default:
+			// This fixture owns one native child and has no descendants.
+			// Use the original process object on a failed assertion, not tree cleanup.
+			if err := child.Kill(); err != nil && !errors.Is(err, os.ErrProcessDone) {
+				t.Errorf("stop original native frontend fixture: %v", err)
+			}
+			select {
+			case <-host.procExited:
+			case <-time.After(time.Second):
+				t.Error("original native frontend exit not confirmed")
+				return
+			}
+		}
+		if state := host.ExitState(); state == nil || !state.Exited() {
+			t.Error("original native frontend exit state not confirmed")
+			return
+		}
+		if err := host.Stop(); err != nil {
+			t.Errorf("settle native frontend host: %v", err)
+		}
+	})
 	var req api.HubEnrollmentEnrollV1
 	select {
 	case req = <-enrollment.enrolled:
@@ -112,5 +139,13 @@ func TestCstDirectFrontendCrossesGoCapabilityAndFixedLocalPipe(t *testing.T) {
 		}
 	case <-ctx.Done():
 		t.Fatal("native frontend never crossed the fixed local pipe")
+	}
+	select {
+	case <-host.procExited:
+		if state := host.ExitState(); state == nil || !state.Exited() || !state.Success() {
+			t.Fatalf("native frontend did not exit successfully: %v", state)
+		}
+	case <-ctx.Done():
+		t.Fatal("original native frontend exit not observed")
 	}
 }

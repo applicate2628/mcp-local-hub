@@ -21,6 +21,9 @@ func TestBootstrapProductToTargetRepairsIdenticalTargetExecuteBitsWithoutCopy(t 
 	if err := os.WriteFile(target, body, 0o640); err != nil {
 		t.Fatal(err)
 	}
+	if err := os.Chmod(target, 0o640); err != nil {
+		t.Fatal(err)
+	}
 	before, err := os.Stat(target)
 	if err != nil {
 		t.Fatal(err)

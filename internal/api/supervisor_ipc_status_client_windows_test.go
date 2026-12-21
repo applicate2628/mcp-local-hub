@@ -10,6 +10,11 @@ import (
 	"github.com/Microsoft/go-winio"
 )
 
+func supervisorIPCFixtureDir(t *testing.T, alloc func(*testing.T) string) string {
+	t.Helper()
+	return alloc(t)
+}
+
 func startFakeSupervisorIPCStatusServer(t *testing.T, stateDir string, hello SupervisorLockOwner, handler func(IPCRequest) IPCResponse) func() {
 	return startFakeSupervisorIPCStatusServerWithConnection(t, stateDir, func(conn net.Conn) {
 		serveFakeSupervisorIPCStatusConn(t, conn, hello, handler)

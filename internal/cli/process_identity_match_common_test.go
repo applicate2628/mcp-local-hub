@@ -23,6 +23,9 @@ import (
 )
 
 func TestNPMNativeNetstatFixtureDiagnostic(t *testing.T) {
+	if runtime.GOOS != "windows" {
+		t.Skip("netstat -ano is the Windows port-owner diagnostic; Linux uses procfs")
+	}
 	root := apitest.HardenedTempDir(t)
 	for _, assignment := range childStateEnv(root) {
 		key, value, _ := strings.Cut(assignment, "=")

@@ -1116,6 +1116,7 @@ func TestStopWithOpts_NoForce_GenericAuditError_NoKill(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 func TestInstall_AuditFailsErrIdentityOversize_NoSchedulerMutation(t *testing.T) {
+	lookupOnlyLaunchers(t, "npx", "node")
 	a := NewAPI()
 	daemonIntentTestHelper(t)
 	preparePreflightBinaryChecks(t)

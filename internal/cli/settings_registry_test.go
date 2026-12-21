@@ -501,7 +501,13 @@ func TestMain(m *testing.M) {
 	restoreClientEnv()
 	restoreStdioAdmission()
 	restore()
-	if cleanupErr := apitest.RemoveTestMainRoot(tmp); cleanupErr != nil {
+	cleanupErr := apitest.RemoveTestMainRoot(tmp)
+	if mcphubBin != "" {
+		if err := os.Remove(mcphubBin); err != nil && !errors.Is(err, os.ErrNotExist) {
+			cleanupErr = errors.Join(cleanupErr, err)
+		}
+	}
+	if cleanupErr != nil {
 		if code == 0 {
 			code = 1
 		}

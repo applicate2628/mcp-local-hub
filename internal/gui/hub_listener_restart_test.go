@@ -15,7 +15,7 @@ import (
 
 func setupInitialHubPortDependencyTest(t *testing.T) string {
 	t.Helper()
-	root := apitest.HardenedTempDir(t)
+	root := apitest.ShortHardenedTempDir(t)
 	restore := api.SetDaemonStateRootForTest(root)
 	t.Cleanup(restore)
 	startReadySupervisorFixture(t, root, nil)
@@ -1082,7 +1082,7 @@ func TestHubListenerRestartStartPreservesPortOnReloadHandlerFailure(t *testing.T
 	seedManifestDir(t)
 	resetResolverSnapshot(t)
 	t.Cleanup(func() { api.PublishResolverSnapshot(nil) })
-	stateDir := apitest.HardenedTempDir(t)
+	stateDir := apitest.ShortHardenedTempDir(t)
 	restoreState := api.SetDaemonStateRootForTest(stateDir)
 	t.Cleanup(restoreState)
 	t.Setenv("MCPHUB_STATE_DIR_OVERRIDE", stateDir)
@@ -1219,7 +1219,7 @@ func TestHubListenerRestartDriverPreservesEndpointInstanceIDAcrossRealRestart(t 
 	seedManifestDir(t)
 	resetResolverSnapshot(t)
 	t.Cleanup(func() { api.PublishResolverSnapshot(nil) })
-	stateDir := apitest.HardenedTempDir(t)
+	stateDir := apitest.ShortHardenedTempDir(t)
 	restoreState := api.SetDaemonStateRootForTest(stateDir)
 	t.Cleanup(restoreState)
 	t.Setenv("MCPHUB_STATE_DIR_OVERRIDE", stateDir)

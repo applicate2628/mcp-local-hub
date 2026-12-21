@@ -58,7 +58,11 @@ func ensureMcphubBinary(t *testing.T) string {
 			return
 		}
 		binPath := f.Name()
-		_ = f.Close()
+		mcphubBin = binPath // TestMain owns cleanup, including a failed build.
+		if err := f.Close(); err != nil {
+			mcphubBuildErr = fmt.Errorf("close tempfile: %w", err)
+			return
+		}
 		repoRoot, err := findRepoRootFromCWD()
 		if err != nil {
 			mcphubBuildErr = fmt.Errorf("locate repo root: %w", err)
@@ -84,7 +88,6 @@ func ensureMcphubBinary(t *testing.T) string {
 			mcphubBuildErr = fmt.Errorf("go build ./cmd/mcphub: %w\n%s", err, out)
 			return
 		}
-		mcphubBin = binPath
 	})
 	if mcphubBuildErr != nil {
 		t.Fatalf("mcphub binary build: %v", mcphubBuildErr)
