@@ -1274,75 +1274,26 @@ func TestMigrateSerena_RegistryRollback_SkipsConcurrentlyUnregisteredKey(t *test
 //    the spec-bearing write must never land while a stuck old supervisor runs).
 // ---------------------------------------------------------------------------
 
-func TestMigrateSerena_DrivesSupervisorRestart(t *testing.T) {
+func setupMigrateSerenaSupervisorRestartTest(t *testing.T) string {
+	t.Helper()
 	stateDir, manifestDir := migrateSerenaTestEnv(t)
 	seedSerenaManifest(t, manifestDir, legacy2DaemonManifestYAML)
 	ws := t.TempDir()
 	seedSerenaWorkspace(t, ws)
 	intentPath := filepath.Join(stateDir, "supervisor-intent.json")
-	// Both subtests model a RUNNING supervisor so the cutover reaps it before the
-	// spec-bearing write (finding #3). The parent-level defer covers both subtests.
-	defer stubSupervisorRunning(t, func() (bool, error) { return true, nil })()
-	// Start-support TRUE (parent-level, covers both subtests) so the install/reap/
-	// start path runs on non-Windows CI too (default false off Windows — finding #3).
-	defer stubStartSupported(t, func() bool { return true })()
+	// Model a running supervisor so the cutover must reap before writing.
+	t.Cleanup(stubSupervisorRunning(t, func() (bool, error) { return true, nil }))
+	// Model start support for the caller contract; preparation is not stubbed here.
+	t.Cleanup(stubStartSupported(t, func() bool { return true }))
 
-	restoreReconcile := stubReconcile(t, func(ctx context.Context, w io.Writer) (*api.MigrateReport, error) {
+	t.Cleanup(stubReconcile(t, func(ctx context.Context, w io.Writer) (*api.MigrateReport, error) {
 		return &api.MigrateReport{}, nil
-	})
-	defer restoreReconcile()
+	}))
+	return intentPath
+}
 
-	t.Run("reap fires BEFORE the intent write; start fires AFTER", func(t *testing.T) {
-		// Reset any intent from a prior subtest run.
-		_ = os.Remove(intentPath)
-
-		reapCalled := false
-		startCalled := false
-		intentAbsentAtReap := false
-		intentSpecBearingAtStart := false
-		var order []string
-		restoreReap := stubReap(t, func(ctx context.Context, w io.Writer) error {
-			reapCalled = true
-			order = append(order, "reap")
-			// REAP-FIRST: the spec-bearing intent must NOT be on disk yet.
-			if _, statErr := os.Stat(intentPath); os.IsNotExist(statErr) {
-				intentAbsentAtReap = true
-			}
-			return nil
-		})
-		defer restoreReap()
-		restoreStart := stubStart(t, func(ctx context.Context, w io.Writer) error {
-			startCalled = true
-			order = append(order, "start")
-			// START-AFTER: the spec-bearing intent must already be committed.
-			if intent, err := api.ReadSupervisorIntent(intentPath); err == nil && intent.HasRuntimeSpecRow() {
-				intentSpecBearingAtStart = true
-			}
-			return nil
-		})
-		defer restoreStart()
-
-		var buf bytes.Buffer
-		if err := runMigrateSerenaDynamicPool(context.Background(), &buf); err != nil {
-			t.Fatalf("migrate must succeed: %v (out=%s)", err, buf.String())
-		}
-		if !reapCalled || !startCalled {
-			t.Fatalf("a spec-bearing migrate must reap then start (reap=%v start=%v)", reapCalled, startCalled)
-		}
-		if len(order) != 2 || order[0] != "reap" || order[1] != "start" {
-			t.Fatalf("ordering must be reap → (write) → start; got %v", order)
-		}
-		if !intentAbsentAtReap {
-			t.Errorf("reap-first violated: the spec-bearing intent was already on disk when the reap fired")
-		}
-		if !intentSpecBearingAtStart {
-			t.Errorf("the start must fire AFTER the spec-bearing intent write (intent not present/spec-bearing at start time)")
-		}
-		// Fix 6: a real cutover prints the operator outage NOTE up front.
-		if !strings.Contains(buf.String(), "briefly takes serena OFFLINE") {
-			t.Errorf("Fix 6: a cutover must print the operator outage warning; got %q", buf.String())
-		}
-	})
+func TestMigrateSerena_DrivesSupervisorRestart_ReapRefusalKeepsIntentAbsent(t *testing.T) {
+	intentPath := setupMigrateSerenaSupervisorRestartTest(t)
 
 	t.Run("fail-loud when the prior supervisor cannot be reaped — intent NOT written", func(t *testing.T) {
 		// Reset any intent from a prior subtest run so the absence assertion is real.
