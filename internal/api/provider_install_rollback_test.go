@@ -93,7 +93,8 @@ func TestProviderInstallSettledHistoryWithRetainedDescriptorUsesManagedRecovery(
 	}
 	task := "\\mcp-local-hub-" + name + "-" + adoptDefaultDaemonName
 	intent := &SupervisorIntentFile{Version: 1, Daemons: []SupervisorDaemon{{TaskName: task, Server: name, Daemon: adoptDefaultDaemonName, Port: rec.Port, ManifestHash: rec.ExpectedManifestHash}}}
-	if err := WriteSupervisorIntent(filepath.Join(state, supervisorIntentFileLeaf), intent); err != nil {
+	intentPath := filepath.Join(state, supervisorIntentFileLeaf)
+	if err := WriteSupervisorIntent(intentPath, intent); err != nil {
 		t.Fatal(err)
 	}
 	plan, err := NewAPI().BuildDeAdoptPlan(name)
@@ -104,6 +105,17 @@ func TestProviderInstallSettledHistoryWithRetainedDescriptorUsesManagedRecovery(
 		t.Error("settled history with a retained descriptor was misrouted to provider-only recovery")
 	}
 	stops := 0
+	provider.onCAS = func() {
+		if stops != 1 {
+			t.Errorf("provider restore observed %d settled stops, want 1", stops)
+		}
+		current, err := ReadSupervisorIntent(intentPath)
+		if err != nil && !errors.Is(err, os.ErrNotExist) {
+			t.Errorf("read supervisor intent before provider restore: %v", err)
+		} else if current != nil && current.FindSupervisorDaemonByTaskName(task) != nil {
+			t.Errorf("provider restore started before retiring supervisor task %q", task)
+		}
+	}
 	_, err = NewAPI().executeDeAdoptPlanWithOpts(plan, io.Discard, ExecuteDeAdoptOpts{providerDeps: providerTransactionDeps{source: provider, stop: func(_ context.Context, frozen SupervisorDaemon) (StoppedSettlement, error) {
 		stops++
 		return StoppedSettlement{TaskName: frozen.TaskName, State: StoppedSettlementStopped, Reason: StoppedSettlementReasonStopped}, nil
@@ -111,8 +123,8 @@ func TestProviderInstallSettledHistoryWithRetainedDescriptorUsesManagedRecovery(
 	if err != nil {
 		t.Fatalf("interrupted managed phase did not resume: %v", err)
 	}
-	if stops != 1 || !provider.entry.Enabled {
-		t.Fatalf("managed retry: stops=%d provider enabled=%v", stops, provider.entry.Enabled)
+	if stops != 1 || provider.calls != 1 || !provider.entry.Enabled {
+		t.Fatalf("managed retry: stops=%d provider restore calls=%d provider enabled=%v", stops, provider.calls, provider.entry.Enabled)
 	}
 	assertDeAdoptClosed(t, dir, state, *rec)
 }
