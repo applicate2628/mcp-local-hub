@@ -926,8 +926,10 @@ func (p *ProvisionalProcess) terminateAndWaitObserved(timeout time.Duration) (ob
 		return false, terminateErr
 	}
 	result, completed := containedWaitResult{}, false
+	deferredReaped := false
 	if deferred, ok := p.owner.(containedDeferredReapChild); ok {
 		result, completed = deferred.reapBy(deadline)
+		deferredReaped = completed
 	}
 	if !completed {
 		select {
@@ -956,6 +958,16 @@ func (p *ProvisionalProcess) terminateAndWaitObserved(timeout time.Duration) (ob
 	var exitErr *exec.ExitError
 	if result.err != nil && !errors.As(result.err, &exitErr) {
 		return false, result.err
+	}
+	// Exited excludes signal termination on POSIX. Only the original
+	// deferred reap, not an observation or a joined error, can prove it.
+	if !result.exited && deferredReaped {
+		if original, ok := result.err.(*exec.ExitError); ok && original != nil &&
+			original.ProcessState != nil && original.ProcessState == p.cmd.ProcessState {
+			if status, ok := original.ProcessState.Sys().(interface{ Signaled() bool }); ok {
+				result.exited = status.Signaled()
+			}
+		}
 	}
 	if !result.exited {
 		return false, errors.New("provisional creator exit remains unproved")
