@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -788,7 +789,22 @@ func TestSupervisorRuntimeIntentQualifiedSnapshotAndEffectiveStopDrift(t *testin
 	if err := os.WriteFile(path, raw, 0600); err != nil {
 		t.Fatal(err)
 	}
-	got, err := ObserveSupervisorRuntimeIntent(context.Background(), path, now)
+	ctx := context.Background()
+	snapshotAt := func(at time.Time) (*SupervisorRuntimeIntent, error) {
+		return ObserveSupervisorRuntimeIntent(ctx, path, at)
+	}
+	if runtime.GOOS != "windows" {
+		// A valid input cannot replace the native known-folder policy. Check
+		// the real refusal before exercising the portable decoder separately.
+		if observed, err := snapshotAt(now); observed != nil || !errors.Is(err, ErrSupervisorRuntimeIntentUnavailable) ||
+			!strings.Contains(err.Error(), "observed canonical known-folder resolver unavailable on this platform") {
+			t.Fatalf("native snapshot on %s = %+v, %v; want known-folder policy refusal", runtime.GOOS, observed, err)
+		}
+		snapshotAt = func(at time.Time) (*SupervisorRuntimeIntent, error) {
+			return decodeSupervisorRuntimeIntent(path, raw, at)
+		}
+	}
+	got, err := snapshotAt(now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -796,15 +812,17 @@ func TestSupervisorRuntimeIntentQualifiedSnapshotAndEffectiveStopDrift(t *testin
 	if got.SHA256 != hex.EncodeToString(sum[:]) || got.Generation != 7 || !got.ObservedAt.Equal(now) || len(got.Ports) != 2 || !got.Stopped[`\current`] || !got.Stopped[BuiltinRouteTaskName] {
 		t.Fatalf("snapshot not bound to actual bytes/stops: %+v", got)
 	}
-	later, err := ObserveSupervisorRuntimeIntent(context.Background(), path, now.Add(2*time.Second))
+	later, err := snapshotAt(now.Add(2 * time.Second))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if later.SHA256 != got.SHA256 || later.StopSHA256 == got.StopSHA256 || later.Stopped[`\current`] || later.Stopped[BuiltinRouteTaskName] {
 		t.Fatal("effective stop TTL change hidden behind unchanged raw bytes")
 	}
-	if _, err := ObserveSupervisorRuntimeIntent(context.Background(), path+"-missing", now); !errors.Is(err, ErrSupervisorRuntimeIntentUnavailable) {
-		t.Fatalf("missing snapshot=%v", err)
+	if runtime.GOOS == "windows" {
+		if _, err := ObserveSupervisorRuntimeIntent(ctx, path+"-missing", now); !errors.Is(err, ErrSupervisorRuntimeIntentUnavailable) {
+			t.Fatalf("missing snapshot=%v", err)
+		}
 	}
 }
 

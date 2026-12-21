@@ -2452,24 +2452,27 @@ func TestProductionTerminateFn_TerminateRaceMarksExitedAndPersists(t *testing.T)
 	defer events.Close()
 
 	statePath := filepath.Join(tmpHome, "supervisor-state.json")
+	const fixturePID = 4242
+	startedAt := time.Unix(1700000000, 0).UTC()
 	tracker := NewDaemonRuntimeTracker()
-	tracker.MarkSpawned(reconcileWiringTestTaskName, 4242, time.Unix(1700000000, 0).UTC())
+	tracker.MarkSpawned(reconcileWiringTestTaskName, fixturePID, startedAt)
+	pidState := process.PIDStateAlive
 
 	prevQuery := productionQueryPIDStateFn
 	prevHold := productionHoldPIDForTerminationFn
 	productionQueryPIDStateFn = func(pid int) (process.PIDState, error) {
-		if pid != 4242 {
-			t.Fatalf("QueryPIDState pid = %d, want 4242", pid)
+		if pid != fixturePID {
+			t.Fatalf("QueryPIDState pid = %d, want %d", pid, fixturePID)
 		}
-		return process.PIDStateAlive, nil
+		return pidState, nil
 	}
 	productionHoldPIDForTerminationFn = func(pid int) (process.HeldPIDGeneration, error) {
-		if pid != 4242 {
-			t.Fatalf("HoldPIDForTermination pid = %d, want 4242", pid)
+		if pid != fixturePID {
+			t.Fatalf("HoldPIDForTermination pid = %d, want %d", pid, fixturePID)
 		}
 		return &fakeHeldPIDGeneration{pid: pid, verifyFn: func(proof process.PIDIdentityProof) error {
-			if proof.PID != 4242 {
-				t.Fatalf("held VerifyIdentity pid = %d, want 4242", proof.PID)
+			if proof.PID != fixturePID {
+				t.Fatalf("held VerifyIdentity pid = %d, want %d", proof.PID, fixturePID)
 			}
 			return nil
 		}, terminate: func() (bool, error) { return false, process.ErrProcessAlreadyExited }}, nil
@@ -2479,14 +2482,47 @@ func TestProductionTerminateFn_TerminateRaceMarksExitedAndPersists(t *testing.T)
 		productionHoldPIDForTerminationFn = prevHold
 	})
 
-	terminateFn := makeProductionTerminateFnWithStatePath(events, map[string]runningProcessIdentity{
+	const fixtureGeneration = 1
+	running := map[string]runningProcessIdentity{
 		reconcileWiringTestTaskName: {
-			PID:           4242,
-			PIDGeneration: 1,
-			StartedAt:     time.Unix(1700000000, 0).UTC().Format(time.RFC3339Nano),
+			PID:           fixturePID,
+			PIDGeneration: fixtureGeneration,
+			StartedAt:     startedAt.Format(time.RFC3339Nano),
 		},
-	}, tracker, statePath)
-	if err := terminateFn(api.SupervisorDaemon{TaskName: reconcileWiringTestTaskName}); err != nil {
+	}
+	daemon := api.SupervisorDaemon{TaskName: reconcileWiringTestTaskName}
+	if runtime.GOOS != "windows" {
+		var verified, raced bool
+		checkProof := func(proof process.PIDIdentityProof) {
+			if pidState != process.PIDStateAlive || proof.PID != fixturePID || proof.StartedAt != startedAt.Format(time.RFC3339Nano) {
+				t.Fatalf("unexpected POSIX proof: %+v (state %v)", proof, pidState)
+			}
+		}
+		stubPOSIXTerminateAlreadyExited(t, func(proof process.PIDIdentityProof) error {
+			checkProof(proof)
+			verified = true
+			return nil
+		}, func(proof process.PIDIdentityProof) {
+			checkProof(proof)
+			if !verified || raced {
+				t.Fatal("POSIX termination must follow one verified fixture identity")
+			}
+			raced = true
+		})
+		expected := terminationExpectedTupleForTask(tracker, reconcileWiringTestTaskName)
+		if !expected.Valid || expected.PID != fixturePID || expected.PIDGeneration != fixtureGeneration {
+			t.Fatalf("missing owned termination fixture: %+v", expected)
+		}
+		outcome := makeProductionTerminationOutcomeFn(events, running, tracker, statePath)(daemon, expected)
+		if !raced || outcome.Kind != terminationOutcomeAlreadyExited || outcome.Expected != expected || !errors.Is(outcome.Cause, process.ErrProcessAlreadyExited) {
+			t.Fatalf("POSIX race did not observe the owned exit: %+v", outcome)
+		}
+		// POSIX returns the race as a typed outcome before settlement. Check
+		// persistence separately using the same fixture PID now observed dead.
+		pidState = process.PIDStateDead
+	}
+	terminateFn := makeProductionTerminateFnWithStatePath(events, running, tracker, statePath)
+	if err := terminateFn(daemon); err != nil {
 		t.Fatalf("terminate fn: %v", err)
 	}
 

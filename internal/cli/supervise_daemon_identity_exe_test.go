@@ -239,6 +239,21 @@ func TestSupervisorStatusDaemons_ConfiguredCommandIdentityProjection(t *testing.
 	}
 }
 
+// stubPOSIXTerminateAlreadyExited keeps both process calls in the fixture.
+// The terminate stub cannot fall through to the native grace/escalation path.
+func stubPOSIXTerminateAlreadyExited(t *testing.T, verify func(process.PIDIdentityProof) error, observe func(process.PIDIdentityProof)) {
+	t.Helper()
+	prevVerify, prevTerminate := productionVerifyPIDIdentityFn, productionTerminatePIDWithIdentityFn
+	t.Cleanup(func() {
+		productionVerifyPIDIdentityFn, productionTerminatePIDWithIdentityFn = prevVerify, prevTerminate
+	})
+	productionVerifyPIDIdentityFn = verify
+	productionTerminatePIDWithIdentityFn = func(proof process.PIDIdentityProof) error {
+		observe(proof)
+		return process.ErrProcessAlreadyExited
+	}
+}
+
 // TestProductionTerminateFn_IdentityProofUsesDaemonCommand is the terminate-site
 // guard (supervise.go makeProductionTerminateFnWithStatePath). The terminate
 // path verifies (and then kills) the target PID against an identity proof; that
