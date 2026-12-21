@@ -1871,112 +1871,77 @@ func TestInstallParsedManifest_SpecBearingWrite_StillRefusesWithoutToken(t *test
 	}
 }
 
-// TestInstallParsedManifest_SpecBearingWrite_RefusesWhenBypassLockPathMismatches
-// is the in-gate Crux-3 guard: a token minted from a lock whose leaf does NOT
-// match the gate's own stateDir/supervisor.lock is REJECTED — the gate treats it
-// as no-bypass, the probe runs, and the spec-bearing write REFUSES. This folds
-// the path-mismatch check INTO the gate so a misconfigured Phase-2 call site
-// (wrong resolver) cannot silently re-open the split-brain.
+// A live token from another state directory must fail even when the target lock is free.
 func TestInstallParsedManifest_SpecBearingWrite_RefusesWhenBypassLockPathMismatches(t *testing.T) {
 	stateDir := daemonIntentTestHelper(t)
-	preparePreflightBinaryChecks(t)
-	f := newInstallFakeScheduler()
-	installFakeScheduler(t, f)
-
-	// Hold the gate's REAL lock so the probe reports running (the gate must
-	// refuse because the token does not match — not because no supervisor runs).
-	gateLk, err := AcquireSupervisorLock(filepath.Join(stateDir, "supervisor.lock"))
+	other, err := AcquireSupervisorLock(filepath.Join(t.TempDir(), "supervisor.lock"))
 	if err != nil {
-		t.Fatalf("acquire gate supervisor lock: %v", err)
+		t.Fatal(err)
 	}
-	defer gateLk.Release()
+	defer other.Release()
 
-	// Mint a token from a lock on a DIFFERENT leaf (a sibling temp dir). Its
-	// .path does not equal the gate's stateDir/supervisor.lock, so the identity
-	// check must reject it.
-	otherDir := t.TempDir()
-	otherLk, err := AcquireSupervisorLock(filepath.Join(otherDir, "supervisor.lock"))
-	if err != nil {
-		t.Fatalf("acquire mismatched supervisor lock: %v", err)
-	}
-	defer otherLk.Release()
-
-	ws := t.TempDir()
-	workspaces := []WorkspaceEntry{{
-		WorkspaceKey:  WorkspaceKey(ws),
-		WorkspacePath: ws,
-		Language:      SerenaLanguageSentinel,
-		Backend:       "serena",
-		Port:          9401,
-	}}
-	m := serenaTemplateManifest()
-	a := NewAPI()
-	var buf bytes.Buffer
-	_, err = a.InstallParsedManifest(context.Background(), m, InstallParsedManifestOpts{
-		ManifestHash:         testExactManifestHash,
-		Writer:               &buf,
-		Workspaces:           workspaces,
-		SupervisorLockBypass: otherLk.AllowSpecBearingWriteBypass(),
-	})
-	if err == nil {
-		t.Fatal("expected §7.1 refuse when the bypass token's lock leaf mismatches the gate path, got nil")
-	}
-	if !strings.Contains(err.Error(), "refusing to write spec-bearing") {
-		t.Errorf("refuse error %q missing the gate signature (path-mismatch token must NOT bypass)", err.Error())
-	}
+	// Noncanonical whitespace exposes a rewrite even if the decoded intent is unchanged.
+	prior := []byte("{ \"version\": 1, \"daemons\": [] }\n")
+	assertParsedInstallRefusesInvalidToken(t, stateDir, other.AllowSpecBearingWriteBypass(), prior)
 }
 
-// TestInstallParsedManifest_SpecBearingWrite_RefusesWhenBypassLockAlreadyReleased
-// proves the identity check verifies the lock is STILL HELD, not merely that the
-// handle once existed. A token minted from a matching lock that is then released
-// (Release() nils .fl) is stale and must be REJECTED — the gate falls through to
-// the probe and refuses.
+// A new holder of the right lock cannot revive the released holder's original token.
 func TestInstallParsedManifest_SpecBearingWrite_RefusesWhenBypassLockAlreadyReleased(t *testing.T) {
 	stateDir := daemonIntentTestHelper(t)
+	path := filepath.Join(stateDir, "supervisor.lock")
+	lk, err := AcquireSupervisorLock(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	token := lk.AllowSpecBearingWriteBypass()
+	lk.Release()
+	replacement, err := AcquireSupervisorLock(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer replacement.Release()
+	assertParsedInstallRefusesInvalidToken(t, stateDir, token, nil)
+}
+
+func assertParsedInstallRefusesInvalidToken(t *testing.T, stateDir string, token InstallParsedManifestBypass, prior []byte) {
+	t.Helper()
 	preparePreflightBinaryChecks(t)
 	f := newInstallFakeScheduler()
 	installFakeScheduler(t, f)
-
-	lk, err := AcquireSupervisorLock(filepath.Join(stateDir, "supervisor.lock"))
-	if err != nil {
-		t.Fatalf("acquire supervisor lock: %v", err)
+	intentPath := filepath.Join(stateDir, supervisorIntentFileLeaf)
+	if prior != nil {
+		if err := os.WriteFile(intentPath, prior, 0600); err != nil {
+			t.Fatal(err)
+		}
 	}
-	// Mint the token while the lock is held, then release it — the token is now
-	// stale (its .fl is nil).
-	token := lk.AllowSpecBearingWriteBypass()
-	lk.Release()
-
-	// Re-hold the gate's lock from a fresh acquire so the probe still reports
-	// running (otherwise the refuse could be attributed to "no supervisor"
-	// rather than to the stale token being rejected).
-	gateLk, err := AcquireSupervisorLock(filepath.Join(stateDir, "supervisor.lock"))
-	if err != nil {
-		t.Fatalf("re-acquire supervisor lock after release: %v", err)
-	}
-	defer gateLk.Release()
-
 	ws := t.TempDir()
-	workspaces := []WorkspaceEntry{{
-		WorkspaceKey:  WorkspaceKey(ws),
-		WorkspacePath: ws,
-		Language:      SerenaLanguageSentinel,
-		Backend:       "serena",
-		Port:          9401,
-	}}
-	m := serenaTemplateManifest()
-	a := NewAPI()
-	var buf bytes.Buffer
-	_, err = a.InstallParsedManifest(context.Background(), m, InstallParsedManifestOpts{
+	gotPath, err := NewAPI().InstallParsedManifest(context.Background(), serenaTemplateManifest(), InstallParsedManifestOpts{
 		ManifestHash:         testExactManifestHash,
-		Writer:               &buf,
-		Workspaces:           workspaces,
-		SupervisorLockBypass: token, // stale: minted then released
+		Writer:               io.Discard,
+		Workspaces:           []WorkspaceEntry{{WorkspaceKey: WorkspaceKey(ws), WorkspacePath: ws, Language: SerenaLanguageSentinel, Backend: "serena", Port: 9401}},
+		SupervisorLockBypass: token,
 	})
-	if err == nil {
-		t.Fatal("expected §7.1 refuse when the bypass token's lock was already released, got nil")
+	var refusal *AdmissionError
+	if gotPath != "" || !errors.As(err, &refusal) || refusal.ID != "canonical-mcphub" || !strings.Contains(refusal.Reason, "runtime product supervisor exclusion") {
+		t.Fatalf("want early runtime Product lock admission refusal and no intent path; got %q, %v", gotPath, err)
 	}
-	if !strings.Contains(err.Error(), "refusing to write spec-bearing") {
-		t.Errorf("refuse error %q missing the gate signature (released token must NOT bypass)", err.Error())
+	got, err := os.ReadFile(intentPath)
+	if prior == nil {
+		if !os.IsNotExist(err) {
+			t.Fatalf("missing intent must stay absent: %v", err)
+		}
+	} else if err != nil || !bytes.Equal(got, prior) {
+		t.Fatalf("early refusal changed prior intent bytes: %v", err)
+	}
+	if f.createCount != 0 || f.runCount != 0 || len(f.deleteNames) != 0 {
+		t.Errorf("unexpected scheduler mutation: create=%d run=%d delete=%v", f.createCount, f.runCount, f.deleteNames)
+	}
+	log, err := os.ReadFile(filepath.Join(stateDir, SupervisorEventLogFileLeaf))
+	if err != nil && !os.IsNotExist(err) {
+		t.Fatal(err)
+	}
+	if bytes.Contains(log, []byte("spec-bearing-install-refused")) || bytes.Contains(log, []byte("spec-bearing-write-allowed-under-caller-lock")) {
+		t.Error("early refusal must not emit a later spec-bearing write-gate event")
 	}
 }
 
