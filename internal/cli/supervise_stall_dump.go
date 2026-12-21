@@ -367,6 +367,10 @@ func (t *stallDumpTrigger) maybeArmOnHello(timing ipcAcceptTiming, helloErr erro
 // Run is the dedicated capture goroutine. Exits on ctx cancellation
 // (loopCtx in runSupervise, cancelled by its deferred loopCancel).
 func (t *stallDumpTrigger) Run(ctx context.Context) {
+	t.run(ctx, t.capture)
+}
+
+func (t *stallDumpTrigger) run(ctx context.Context, capture func(stallDumpRequest)) {
 	if t == nil {
 		return
 	}
@@ -375,7 +379,12 @@ func (t *stallDumpTrigger) Run(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case req := <-t.requests:
-			t.capture(req)
+			// Both the queue and cancellation can be ready. A queued
+			// request must not start a capture after admission stops.
+			if ctx.Err() != nil {
+				return
+			}
+			capture(req)
 		}
 	}
 }
