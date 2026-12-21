@@ -1682,10 +1682,10 @@ func TestInstallParsedManifest_RefusesSpecBearingWriteWhileSupervisorRunning(t *
 		WorkspaceKey:  WorkspaceKey(ws),
 		WorkspacePath: ws,
 		Language:      SerenaLanguageSentinel,
-		Backend:       "serena",
+		Backend:       parsedInstallFixtureServer,
 		Port:          9401,
 	}}
-	m := serenaTemplateManifest()
+	m := serenaTemplateManifestNamed(parsedInstallFixtureServer)
 	a := NewAPI()
 	var buf bytes.Buffer
 	_, err = a.InstallParsedManifest(context.Background(), m, InstallParsedManifestOpts{
@@ -1792,10 +1792,10 @@ func TestInstallParsedManifest_SpecBearingWrite_BypassedWhenCallerHoldsMatchingL
 		WorkspaceKey:  WorkspaceKey(ws),
 		WorkspacePath: ws,
 		Language:      SerenaLanguageSentinel,
-		Backend:       "serena",
+		Backend:       parsedInstallFixtureServer,
 		Port:          9401,
 	}}
-	m := serenaTemplateManifest()
+	m := serenaTemplateManifestNamed(parsedInstallFixtureServer)
 	a := NewAPI()
 	var buf bytes.Buffer
 	intentPath, err := a.InstallParsedManifest(context.Background(), m, InstallParsedManifestOpts{
@@ -1847,10 +1847,10 @@ func TestInstallParsedManifest_SpecBearingWrite_StillRefusesWithoutToken(t *test
 		WorkspaceKey:  WorkspaceKey(ws),
 		WorkspacePath: ws,
 		Language:      SerenaLanguageSentinel,
-		Backend:       "serena",
+		Backend:       parsedInstallFixtureServer,
 		Port:          9401,
 	}}
-	m := serenaTemplateManifest()
+	m := serenaTemplateManifestNamed(parsedInstallFixtureServer)
 	a := NewAPI()
 	var buf bytes.Buffer
 	// Zero-value SupervisorLockBypass (omitted) — exactly the 14 existing sites.
