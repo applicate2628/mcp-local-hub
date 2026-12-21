@@ -405,41 +405,59 @@ args = ["serena", "start-mcp-server"]
 }
 
 func TestCodexTargetRejectsUnownedExistingAlias(t *testing.T) {
-	root := t.TempDir()
-	globalPath := filepath.Join(root, "global", "config.toml")
-	projectPath := filepath.Join(root, ".codex", "config.toml")
-	global := `[mcp_servers.serena-latest-mcphub]
-url = "http://127.0.0.1:9305/mcp"
-startup_timeout_sec = 10
-`
-	project := `[mcp_servers.serena-latest]
-command = "uvx"
-`
-	if err := os.MkdirAll(filepath.Dir(globalPath), 0o700); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(globalPath, []byte(global), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.MkdirAll(filepath.Dir(projectPath), 0o700); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(projectPath, []byte(project), 0o600); err != nil {
-		t.Fatal(err)
-	}
+	for _, tc := range []struct {
+		name   string
+		url    string
+		policy string
+	}{
+		{name: "different URL", url: "http://127.0.0.1:9305/mcp"},
+		{name: "matching URL with disabled policy", url: "http://127.0.0.1:9304/mcp", policy: "enabled = false\n"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			globalPath := filepath.Join(root, "global", "config.toml")
+			projectPath := filepath.Join(root, ".codex", "config.toml")
+			global := "[mcp_servers.serena-latest-mcphub]\nurl = \"" + tc.url + "\"\nstartup_timeout_sec = 10\n" + tc.policy
+			project := "[mcp_servers.serena-latest]\ncommand = \"uvx\"\n"
+			files := []struct {
+				path string
+				body string
+			}{
+				{globalPath, global},
+				{projectPath, project},
+			}
+			for _, file := range files {
+				if err := os.MkdirAll(filepath.Dir(file.path), 0o700); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(file.path, []byte(file.body), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
 
-	_, err := (&codexCLI{path: globalPath}).ResolveTransportTarget(CodexTransportTargetRequest{
-		LogicalEntryName: "serena-latest",
-		DesiredTransport: CodexTransportHTTP,
-		DesiredEntry: MCPEntry{
-			Name: "serena-latest-mcphub",
-			URL:  "http://127.0.0.1:9304/mcp",
-		},
-		ProjectRoot: root,
-		WorkingDir:  root,
-	})
-	if !errors.Is(err, ErrCodexTargetNameConflict) {
-		t.Fatalf("ResolveTransportTarget error = %v, want target-name conflict", err)
+			_, err := (&codexCLI{path: globalPath}).ResolveTransportTarget(CodexTransportTargetRequest{
+				LogicalEntryName: "serena-latest",
+				DesiredTransport: CodexTransportHTTP,
+				DesiredEntry: MCPEntry{
+					Name: "serena-latest-mcphub",
+					URL:  "http://127.0.0.1:9304/mcp",
+				},
+				ProjectRoot: root,
+				WorkingDir:  root,
+			})
+			if !errors.Is(err, ErrCodexTargetNameConflict) {
+				t.Fatalf("ResolveTransportTarget error = %v, want target-name conflict", err)
+			}
+			for _, file := range files {
+				got, err := os.ReadFile(file.path)
+				if err != nil || !bytes.Equal(got, []byte(file.body)) {
+					t.Errorf("target refusal changed %s: %v", file.path, err)
+				}
+				if _, err := os.Lstat(file.path + ".lock"); !errors.Is(err, os.ErrNotExist) {
+					t.Errorf("target refusal created or could not prove absence of a lock for %s: %v", file.path, err)
+				}
+			}
+		})
 	}
 }
 
