@@ -285,16 +285,20 @@ func decodeManagedRegistrationJournalFile(raw []byte) (managedRegistrationJourna
 // Ordinary writer and recovery semantics are unchanged. No mkdir/create,
 // truncation, new generation or post-close authorization belongs here.
 func (s managedRegistrationJournalStore) withExistingRead(ctx context.Context, visit func(managedRegistrationJournalFile) error) error {
-	if ctx == nil || visit == nil || !managedRegistrationCleanAbsolutePath(s.path) || filepath.Base(s.path) != managedRegistrationJournalLeaf {
+	return s.withExistingReadUsing(ctx, visit, withExistingLockedConfig)
+}
+
+func (s managedRegistrationJournalStore) withExistingReadUsing(ctx context.Context, visit func(managedRegistrationJournalFile) error, read existingLockedStateRead) error {
+	if ctx == nil || visit == nil || read == nil || !managedRegistrationCleanAbsolutePath(s.path) || filepath.Base(s.path) != managedRegistrationJournalLeaf {
 		return newManagedRegistrationFailure(ManagedRegistrationFailurePreconditionConflict, nil)
 	}
-	err := withExistingLedgeredStateRead(ctx, s.path, maxStateFileBytes, func(raw []byte) error {
+	err := withExistingLedgeredStateReadUsing(ctx, s.path, maxStateFileBytes, func(raw []byte) error {
 		file, err := decodeManagedRegistrationJournalFile(raw)
 		if err != nil {
 			return err
 		}
 		return visit(file)
-	})
+	}, read)
 	if err == errExistingLedgeredStateReadBusy {
 		return newManagedRegistrationFailure(ManagedRegistrationFailurePreconditionConflict, nil)
 	}

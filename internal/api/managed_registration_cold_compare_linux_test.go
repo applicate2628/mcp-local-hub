@@ -178,6 +178,40 @@ func checkW10NativeColdObservation(t *testing.T, fixture w10InstallCompositionFi
 			t.Fatalf("joined observation did not describe the original intent and journal: err=%v", err)
 		}
 
+		// A private move of this fixture's state directory proves that a
+		// read using the old resolved path cannot stand in for the held fd.
+		moveDir, err := os.MkdirTemp(filepath.Dir(fixture.stateDir), "held-original-state-")
+		if err != nil {
+			t.Fatal(err)
+		}
+		heldState := filepath.Join(moveDir, "state")
+		ctx := t.Context()
+		journalVisits := 0
+		err = withOriginalPosixInstallManifestLease(ctx, fixture.opts, func(_ InstallOpts, borrow *installManifestLeaseBorrow) error {
+			return borrow.withOriginalSupervisorIntentObservation(ctx, logical, func(*SupervisorIntentFile, string) (retErr error) {
+				if err := os.Rename(fixture.stateDir, heldState); err != nil {
+					return err
+				}
+				defer func() { retErr = errors.Join(retErr, os.Rename(heldState, fixture.stateDir)) }()
+				return borrow.withOriginalManagedRegistrationJournal(ctx, logical, func(actual managedRegistrationJournalFile) error {
+					journalVisits++
+					if !reflect.DeepEqual(actual, stored) {
+						return errors.New("held root did not yield the original settled journal")
+					}
+					// Different lexical key, but the same physical existing
+					// sidecar used by the ordinary writer.
+					unlock, acquired, err := tryLockSupervisorIntent(filepath.Join(heldState, managedRegistrationJournalLeaf))
+					if acquired {
+						return errors.Join(errors.New("original native journal sidecar was not held"), err, unlock())
+					}
+					return err
+				})
+			})
+		})
+		if err != nil || journalVisits != 1 {
+			t.Fatalf("original manifest, intent and journal did not settle together: visits=%d err=%v", journalVisits, err)
+		}
+
 		previous := adoptLeaseBeforeSettlementHook
 		t.Cleanup(func() { adoptLeaseBeforeSettlementHook = previous })
 		settleFault := errors.New("fixture manifest owner did not settle")

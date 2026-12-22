@@ -8,6 +8,32 @@ import (
 	"mcp-local-hub/internal/clients"
 )
 
+// withOriginalManagedRegistrationJournal visits only the fixed journal and
+// its ordinary sidecar relative to the root the original Install still holds.
+// The visit lends no root descriptor, writer lease, or later Apply authority.
+func (b *installManifestLeaseBorrow) withOriginalManagedRegistrationJournal(ctx context.Context, manifest string, visit func(managedRegistrationJournalFile) error) error {
+	if ctx == nil || visit == nil {
+		return newManagedRegistrationFailure(ManagedRegistrationFailurePreconditionConflict, nil)
+	}
+	if _, err := b.observeOriginalPosixManifestRoot(ctx, manifest); err != nil {
+		return newManagedRegistrationFailure(ManagedRegistrationFailurePreconditionConflict, err)
+	}
+	owner := b.original.impl.(*posixAdoptLease) // checked by the original synchronous borrow
+	store, err := newManagedRegistrationJournalStore(owner.stateRoot)
+	if err != nil {
+		return err
+	}
+	return store.withExistingReadUsing(ctx, visit, func(ctx context.Context, path string, maxBytes int64, visitBytes func([]byte) error) error {
+		if path != store.path {
+			return newManagedRegistrationFailure(ManagedRegistrationFailurePreconditionConflict, nil)
+		}
+		if err := validateExistingLockedConfigPOSIX(ctx, path, maxBytes, visitBytes); err != nil {
+			return err
+		}
+		return withExistingLockedConfigAtPOSIX(ctx, owner.readRoot.fd, path, maxBytes, visitBytes)
+	})
+}
+
 type managedCodexRepeatOwnersObservation struct {
 	intentGeneration uint64
 	intentSHA256     string
