@@ -15,6 +15,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"mcp-local-hub/internal/api/apitest"
 )
 
 // TestAdoptLeaseLeafRejectsHardlinkBeforeLock catches the unsafe path-owner
@@ -398,6 +400,22 @@ func runAdoptLeaseChild(t *testing.T, stateDir, entry, role string) string {
 	defer cancel()
 	cmd := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestAdoptLeaseRaceChild$")
 	cmd.Env = append(os.Environ(), "MCPHUB_A2_ROLE="+role, "MCPHUB_A2_STATE="+stateDir, "MCPHUB_A2_ENTRY="+entry)
+	if role == "crash" {
+		helperParent, err := newAPITestChildTempParent()
+		if err != nil {
+			t.Fatal(err)
+		}
+		cmd.Env = append(cmd.Env, apiTestChildTempParentEnv+"="+helperParent)
+		t.Cleanup(func() {
+			if cmd.Process != nil && cmd.ProcessState == nil {
+				t.Errorf("adopt lease child wait unconfirmed; retained temp parent %q", helperParent)
+				return
+			}
+			if err := apitest.RemoveTestMainRoot(helperParent); err != nil {
+				t.Error(err)
+			}
+		})
+	}
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		if ctx.Err() != nil {

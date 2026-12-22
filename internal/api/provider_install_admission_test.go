@@ -55,7 +55,7 @@ func useProviderAdmissionHelper(t *testing.T, name, mode string, after func(erro
 		requests[0].Command = os.Args[0]
 		requests[0].Args = []string{"-test.run=^TestFrozenStdioBridgeAdmissionHelper$"}
 		requests[0].StartDeadline = 2 * time.Second
-		err := admitFrozenStdioBridgeRequests(ctx, requests)
+		err := admitFrozenStdioBridgeRequests(t, ctx, requests)
 		if portInUse(requests[0].Port) {
 			t.Error("real provisional helper left its port bound")
 		}
