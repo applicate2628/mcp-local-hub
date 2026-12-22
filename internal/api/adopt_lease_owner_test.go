@@ -15,6 +15,9 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"mcp-local-hub/internal/api/apitest"
+	"mcp-local-hub/internal/process"
 )
 
 // TestAdoptLeaseLeafRejectsHardlinkBeforeLock catches the unsafe path-owner
@@ -332,6 +335,7 @@ func startAdoptLeaseChild(t *testing.T, stateDir, entry, role string) *adoptLeas
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), adoptLeaseChildTimeout)
 	cmd := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestAdoptLeaseRaceChild$")
+	process.NoConsole(cmd)
 	cmd.Env = append(os.Environ(), "MCPHUB_A2_ROLE="+role, "MCPHUB_A2_STATE="+stateDir, "MCPHUB_A2_ENTRY="+entry)
 	child := &adoptLeaseChild{cmd: cmd, cancel: cancel, role: role}
 	cmd.Stderr = &child.stderr
@@ -397,7 +401,24 @@ func runAdoptLeaseChild(t *testing.T, stateDir, entry, role string) string {
 	ctx, cancel := context.WithTimeout(context.Background(), adoptLeaseChildTimeout)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestAdoptLeaseRaceChild$")
+	process.NoConsole(cmd)
 	cmd.Env = append(os.Environ(), "MCPHUB_A2_ROLE="+role, "MCPHUB_A2_STATE="+stateDir, "MCPHUB_A2_ENTRY="+entry)
+	if role == "crash" {
+		helperParent, err := newAPITestChildTempParent()
+		if err != nil {
+			t.Fatal(err)
+		}
+		cmd.Env = append(cmd.Env, apiTestChildTempParentEnv+"="+helperParent)
+		t.Cleanup(func() {
+			if cmd.Process != nil && cmd.ProcessState == nil {
+				t.Errorf("adopt lease child wait unconfirmed; retained temp parent %q", helperParent)
+				return
+			}
+			if err := apitest.RemoveTestMainRoot(helperParent); err != nil {
+				t.Error(err)
+			}
+		})
+	}
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		if ctx.Err() != nil {
@@ -448,8 +469,12 @@ func TestAdoptLeaseReleaseRemoveIdentitySwapDoesNotDeleteForeignInode(t *testing
 		if !errors.As(err, &leaseFailure) || leaseFailure.FailureID != adoptLeaseFailureSlotReplaced || !leaseFailure.RecoveryRequired {
 			t.Fatalf("identity swap error=%v, want recovery-required %s", err, adoptLeaseFailureSlotReplaced)
 		}
-		if !errors.Is(err, deleteMarkCause) || !deleteMarkCalled {
-			t.Fatalf("identity swap did not report retained-handle delete-on-close cleanup: called=%v err=%v", deleteMarkCalled, err)
+		if runtime.GOOS == "windows" {
+			if !errors.Is(err, deleteMarkCause) || !deleteMarkCalled {
+				t.Fatalf("identity swap did not report retained-handle delete-on-close cleanup: called=%v err=%v", deleteMarkCalled, err)
+			}
+		} else if deleteMarkCalled || errors.Is(err, deleteMarkCause) {
+			t.Fatalf("POSIX identity-swap cleanup reached Windows delete-on-close: called=%v err=%v", deleteMarkCalled, err)
 		}
 	}
 	got, err := os.ReadFile(leasePath)

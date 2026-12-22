@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strconv"
 	"strings"
 
 	"github.com/pelletier/go-toml/v2"
@@ -121,6 +122,65 @@ type CodexHTTPRelocationResult struct {
 	exactInverse     *codexHTTPInverseCapsule
 }
 
+// CodexManagedActivationProof is the private-data-free observation of policy
+// preserved by one committed global relocation. Its zero value proves nothing.
+type CodexManagedActivationProof struct {
+	binding       ManagedRegistrationFingerprint
+	appliedConfig ManagedRegistrationFingerprint
+	disabled      bool
+}
+
+func codexManagedActivationBinding(path, source, target string, transport CodexTransport, entry MCPEntry) ManagedRegistrationFingerprint {
+	return managedRegistrationDomainSHA256("codex-relocation-activation/v1",
+		path, source, target, string(transport), entry.Name, entry.URL, strconv.Itoa(entry.ToolTimeoutSec))
+}
+
+// ManagedActivationProof derives the expected state from the locked original
+// bytes, and checks it against the exact bytes verified by relocation.
+func (result CodexHTTPRelocationResult) ManagedActivationProof() (CodexManagedActivationProof, error) {
+	capsule := result.exactInverse
+	fail := func() (CodexManagedActivationProof, error) {
+		return CodexManagedActivationProof{}, ErrCodexConfigReadbackFailed
+	}
+	if capsule == nil || capsule.source == capsule.target || capsule.entry.Name != capsule.target ||
+		len(capsule.entry.Headers) != 0 || capsule.configPath == "" {
+		return fail()
+	}
+	before, err := decodeCodexTOMLBytes(capsule.before)
+	if err != nil {
+		return fail()
+	}
+	after, err := decodeCodexTOMLBytes(capsule.applied)
+	if err != nil {
+		return fail()
+	}
+	originalServers, _ := before["mcp_servers"].(map[string]any)
+	appliedServers, _ := after["mcp_servers"].(map[string]any)
+	original, exists := originalServers[capsule.source].(map[string]any)
+	applied, appliedExists := appliedServers[capsule.target].(map[string]any)
+	policy := managedRegistrationEnabledState(original, exists)
+	transport, _, transportErr := codexTransportOfEntry(original, capsule.source)
+	if transportErr != nil || (policy != ManagedRegistrationEnabled && policy != ManagedRegistrationDisabled) ||
+		managedRegistrationEnabledState(applied, appliedExists) != policy {
+		return fail()
+	}
+	return CodexManagedActivationProof{
+		binding:       codexManagedActivationBinding(capsule.configPath, capsule.source, capsule.target, transport, capsule.entry),
+		appliedConfig: managedRegistrationBytesSHA256(capsule.applied),
+		disabled:      policy == ManagedRegistrationDisabled,
+	}, nil
+}
+
+// Match binds the policy and exact applied config identity to the frozen
+// operation without disclosing the config path or the original raw settings.
+func (proof CodexManagedActivationProof) Match(path, source, target string, transport CodexTransport, entry MCPEntry) (disabled bool, appliedConfig ManagedRegistrationFingerprint, ok bool) {
+	if proof.binding.String() == "" || proof.appliedConfig.String() == "" || len(entry.Headers) != 0 ||
+		proof.binding != codexManagedActivationBinding(path, source, target, transport, entry) {
+		return false, ManagedRegistrationFingerprint{}, false
+	}
+	return proof.disabled, proof.appliedConfig, true
+}
+
 type codexHTTPInverseCapsule struct {
 	configPath, source, target string
 	entry                      MCPEntry
@@ -223,26 +283,9 @@ func (c *codexCLI) ConfigPath() string { return c.path }
 // root and is never inferred by walking outside root.
 func (c *codexCLI) ResolveTransportTarget(req CodexTransportTargetRequest) (CodexTransportTarget, error) {
 	result := CodexTransportTarget{LogicalEntryName: req.LogicalEntryName, TargetEntryName: req.LogicalEntryName}
-	if req.LogicalEntryName == "" {
-		return result, fmt.Errorf("%w: logical entry name is empty", ErrCodexLayerRootUnresolved)
-	}
-	if req.DesiredTransport != CodexTransportHTTP && req.DesiredTransport != CodexTransportStdio {
-		return result, fmt.Errorf("%w: desired transport %q is invalid", ErrCodexDesiredTransportInvalid, req.DesiredTransport)
-	}
-	rootAbs, err := filepath.Abs(req.ProjectRoot)
-	if err != nil || req.ProjectRoot == "" {
-		return result, fmt.Errorf("%w: resolve project root", ErrCodexLayerRootUnresolved)
-	}
-	if info, statErr := os.Stat(rootAbs); statErr != nil || !info.IsDir() {
-		return result, fmt.Errorf("%w: project root is not a directory", ErrCodexLayerRootUnresolved)
-	}
-	workingAbs, err := filepath.Abs(req.WorkingDir)
-	if err != nil || req.WorkingDir == "" {
-		return result, fmt.Errorf("%w: resolve working directory", ErrCodexLayerRootUnresolved)
-	}
-	rel, err := filepath.Rel(rootAbs, workingAbs)
-	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
-		return result, fmt.Errorf("%w: working directory is outside project root", ErrCodexLayerRootUnresolved)
+	projectPaths, err := req.boundedProjectLayerPaths(true)
+	if err != nil {
+		return result, err
 	}
 	globalTransport, globalPresent, err := codexTransportAtOptional(c.path, req.LogicalEntryName)
 	if err != nil {
@@ -250,17 +293,6 @@ func (c *codexCLI) ResolveTransportTarget(req CodexTransportTargetRequest) (Code
 	}
 	if globalPresent && codexOppositeTransport(req.DesiredTransport, globalTransport) {
 		result.CrossLayerCollision = true
-	}
-	projectPaths := []string{filepath.Join(rootAbs, ".codex", "config.toml")}
-	if rel != "." {
-		current := rootAbs
-		for _, part := range strings.Split(rel, string(filepath.Separator)) {
-			if part == "" || part == "." {
-				continue
-			}
-			current = filepath.Join(current, part)
-			projectPaths = append(projectPaths, filepath.Join(current, ".codex", "config.toml"))
-		}
 	}
 	for _, projectPath := range projectPaths {
 		transport, present, readErr := codexTransportAtOptional(projectPath, req.LogicalEntryName)
@@ -294,6 +326,125 @@ func (c *codexCLI) ResolveTransportTarget(req CodexTransportTargetRequest) (Code
 		}
 	}
 	return result, nil
+}
+
+// boundedProjectLayerPaths is the shared root-to-working-directory boundary
+// for Codex transport discovery. It never searches parent directories.
+func (req CodexTransportTargetRequest) boundedProjectLayerPaths(legacyRootProbe bool) ([]string, error) {
+	if req.LogicalEntryName == "" {
+		return nil, fmt.Errorf("%w: logical entry name is empty", ErrCodexLayerRootUnresolved)
+	}
+	if req.DesiredTransport != CodexTransportHTTP && req.DesiredTransport != CodexTransportStdio {
+		return nil, fmt.Errorf("%w: desired transport %q is invalid", ErrCodexDesiredTransportInvalid, req.DesiredTransport)
+	}
+	rootAbs, err := filepath.Abs(req.ProjectRoot)
+	if err != nil || req.ProjectRoot == "" {
+		return nil, fmt.Errorf("%w: resolve project root", ErrCodexLayerRootUnresolved)
+	}
+	if legacyRootProbe {
+		if info, statErr := os.Stat(rootAbs); statErr != nil || !info.IsDir() {
+			return nil, fmt.Errorf("%w: project root is not a directory", ErrCodexLayerRootUnresolved)
+		}
+	}
+	workingAbs, err := filepath.Abs(req.WorkingDir)
+	if err != nil || req.WorkingDir == "" {
+		return nil, fmt.Errorf("%w: resolve working directory", ErrCodexLayerRootUnresolved)
+	}
+	rel, err := filepath.Rel(rootAbs, workingAbs)
+	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return nil, fmt.Errorf("%w: working directory is outside project root", ErrCodexLayerRootUnresolved)
+	}
+	if !legacyRootProbe {
+		if _, _, err := splitCodexConfigAbsolutePath(filepath.Join(workingAbs, ".codex", "config.toml")); err != nil {
+			return nil, err
+		}
+	}
+	projectPaths := []string{filepath.Join(rootAbs, ".codex", "config.toml")}
+	if rel != "." {
+		current := rootAbs
+		for _, part := range strings.Split(rel, string(filepath.Separator)) {
+			if part == "" || part == "." {
+				continue
+			}
+			current = filepath.Join(current, part)
+			projectPaths = append(projectPaths, filepath.Join(current, ".codex", "config.toml"))
+		}
+	}
+	return projectPaths, nil
+}
+
+// CodexHTTPAliasProjectObservation is data, not reuse or write authority.
+type CodexHTTPAliasProjectObservation struct {
+	LogicalHTTPPresent   bool
+	LogicalStdioPresent  bool
+	PhysicalAliasPresent bool
+}
+
+// CodexHTTPAliasProjectClassifier consumes each selected layer once while the
+// composition owns its native read scope. It retains no bytes or handles.
+type CodexHTTPAliasProjectClassifier func(read func(int) ([]byte, bool, error)) (CodexHTTPAliasProjectObservation, error)
+
+// WithCodexHTTPAliasProjectLayers enumerates only the declared boundary. The
+// private composition must qualify it physically, invoke classify within that
+// scope, and report any read or settlement failure. No legacy reader fallback.
+func WithCodexHTTPAliasProjectLayers(ctx context.Context, logical, projectRoot, workingDir string, scope func(context.Context, string, string, []string, CodexHTTPAliasProjectClassifier) error) error {
+	if ctx == nil || scope == nil ||
+		!filepath.IsAbs(projectRoot) || filepath.Clean(projectRoot) != projectRoot ||
+		!filepath.IsAbs(workingDir) || filepath.Clean(workingDir) != workingDir {
+		return ErrCodexLayerRootUnresolved
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	req := CodexTransportTargetRequest{
+		LogicalEntryName: logical,
+		DesiredTransport: CodexTransportHTTP,
+		ProjectRoot:      projectRoot,
+		WorkingDir:       workingDir,
+	}
+	paths, err := req.boundedProjectLayerPaths(false)
+	if err != nil {
+		return err
+	}
+	return scope(ctx, projectRoot, workingDir, paths, func(read func(int) ([]byte, bool, error)) (CodexHTTPAliasProjectObservation, error) {
+		return observeCodexHTTPAliasProjectLayers(logical, len(paths), read)
+	})
+}
+
+// Both names in a layer are tested in one TOML decode. No partial facts.
+func observeCodexHTTPAliasProjectLayers(logical string, count int, read func(int) ([]byte, bool, error)) (CodexHTTPAliasProjectObservation, error) {
+	var observed CodexHTTPAliasProjectObservation
+	for i := 0; i < count; i++ {
+		data, present, err := read(i)
+		if err != nil {
+			return CodexHTTPAliasProjectObservation{}, err
+		}
+		if !present {
+			continue
+		}
+		servers, err := codexLayerServersFromBytes(data)
+		if err != nil {
+			return CodexHTTPAliasProjectObservation{}, err
+		}
+		logicalEntry, present, err := codexRawLayerEntry(servers, logical)
+		if err != nil {
+			return CodexHTTPAliasProjectObservation{}, err
+		}
+		if present {
+			transport, _, err := codexTransportOfEntry(logicalEntry, logical)
+			if err != nil {
+				return CodexHTTPAliasProjectObservation{}, err
+			}
+			observed.LogicalHTTPPresent = observed.LogicalHTTPPresent || transport == CodexTransportHTTP
+			observed.LogicalStdioPresent = observed.LogicalStdioPresent || transport == CodexTransportStdio
+		}
+		_, present, err = codexRawLayerEntry(servers, logical+"-mcphub")
+		if err != nil {
+			return CodexHTTPAliasProjectObservation{}, err
+		}
+		observed.PhysicalAliasPresent = observed.PhysicalAliasPresent || present
+	}
+	return observed, nil
 }
 
 func codexOppositeTransport(left, right CodexTransport) bool {
@@ -340,22 +491,38 @@ func codexExactDesiredHubEntryAt(path, name string, desired MCPEntry) (present b
 }
 
 func codexRawEntryAtOptional(path, name string) (map[string]any, bool, error) {
-	data, present, err := readCodexConfigNoReparse(path)
-	if err != nil || !present {
+	servers, err := codexLayerServersAtOptional(path)
+	if err != nil {
 		return nil, false, err
 	}
-	var doc map[string]any
-	if err := toml.Unmarshal(data, &doc); err != nil {
-		return nil, false, fmt.Errorf("%w: parse Codex config", ErrCodexLayerParseFailed)
+	return codexRawLayerEntry(servers, name)
+}
+
+func codexLayerServersAtOptional(path string) (map[string]any, error) {
+	data, present, err := readCodexConfigNoReparse(path)
+	if err != nil || !present {
+		return nil, err
 	}
-	serversValue, serversPresent := doc["mcp_servers"]
-	if !serversPresent {
-		return nil, false, nil
+	return codexLayerServersFromBytes(data)
+}
+
+func codexLayerServersFromBytes(data []byte) (map[string]any, error) {
+	doc, err := decodeCodexTOMLBytes(data)
+	if err != nil {
+		return nil, err
+	}
+	serversValue, present := doc["mcp_servers"]
+	if !present {
+		return nil, nil
 	}
 	servers, ok := serversValue.(map[string]any)
 	if !ok {
-		return nil, false, fmt.Errorf("%w: container_type_invalid", ErrCodexLayerParseFailed)
+		return nil, fmt.Errorf("%w: container_type_invalid", ErrCodexLayerParseFailed)
 	}
+	return servers, nil
+}
+
+func codexRawLayerEntry(servers map[string]any, name string) (map[string]any, bool, error) {
 	rawValue, present := servers[name]
 	if !present {
 		return nil, false, nil
@@ -367,7 +534,8 @@ func codexRawEntryAtOptional(path, name string) (map[string]any, bool, error) {
 	return raw, true, nil
 }
 
-const codexConfigMaxPathComponents = 256
+// CodexConfigMaxPathComponents bounds both legacy paths and native project observations.
+const CodexConfigMaxPathComponents = 256
 
 type codexConfigPathComponent struct {
 	path string
@@ -481,7 +649,7 @@ func splitCodexConfigAbsolutePath(path string) (string, []string, error) {
 		return "", nil, fmt.Errorf("%w: Codex config path has no file component", ErrCodexLayerParseFailed)
 	}
 	parts := strings.Split(rest, separator)
-	if len(parts) > codexConfigMaxPathComponents {
+	if len(parts) > CodexConfigMaxPathComponents {
 		return "", nil, fmt.Errorf("%w: Codex config path has too many components", ErrCodexLayerParseFailed)
 	}
 	for _, part := range parts {
@@ -1207,12 +1375,57 @@ func (c *codexCLI) GetEntry(name string) (*MCPEntry, error) {
 	if !ok {
 		return nil, nil
 	}
+	return codexEntryFromRaw(name, raw)
+}
+
+func codexEntryFromRaw(name string, raw map[string]any) (*MCPEntry, error) {
 	entry := classifyURLRawEntry(name, raw, "url", "http_headers")
-	entry.ToolTimeoutSec, err = codexToolTimeoutSec(raw)
+	toolTimeoutSec, err := codexToolTimeoutSec(raw)
 	if err != nil {
 		return nil, err
 	}
+	entry.ToolTimeoutSec = toolTimeoutSec
 	return entry, nil
+}
+
+// managedRegistrationSnapshotFromTable projects one exact Codex table from
+// the supplied config bytes. The caller keeps the borrowed data in its owner
+// operation; a nil table is a confirmed absence, not a decode failure.
+func (c *codexCLI) managedRegistrationSnapshotFromTable(name string, configBytes []byte, table map[string]any) (managedRegistrationRawState, ManagedRegistrationEntrySnapshot, error) {
+	if c == nil || name == "" || !filepath.IsAbs(c.ConfigPath()) {
+		return managedRegistrationRawState{}, ManagedRegistrationEntrySnapshot{}, managedRegistrationError(ManagedRegistrationFailureSafeProjection)
+	}
+	raw := managedRegistrationRawState{
+		clientID: c.Name(), configPath: c.ConfigPath(), entryName: name,
+		config: configBytes, rawExact: true,
+	}
+	if table != nil {
+		entry, err := codexEntryFromRaw(name, table)
+		if err != nil {
+			return managedRegistrationRawState{}, ManagedRegistrationEntrySnapshot{}, managedRegistrationError(ManagedRegistrationFailureAdapterFailed)
+		}
+		raw.rawEntry, raw.entry, raw.exists = table, entry, true
+	}
+	snapshot, err := managedRegistrationSafeSnapshot(raw)
+	if err != nil {
+		return managedRegistrationRawState{}, ManagedRegistrationEntrySnapshot{}, err
+	}
+	return raw, snapshot, nil
+}
+
+// managedRegistrationSnapshotFromConfigBytes projects an existing table from
+// one already bounded read. Missing or non-table entries cannot confirm a
+// managed snapshot, even when the extractor reports them as absent.
+func (c *codexCLI) managedRegistrationSnapshotFromConfigBytes(name string, configBytes []byte) (managedRegistrationRawState, ManagedRegistrationEntrySnapshot, error) {
+	subtree, present, err := c.EntryRawSubtree(configBytes, name)
+	if err != nil {
+		return managedRegistrationRawState{}, ManagedRegistrationEntrySnapshot{}, managedRegistrationError(ManagedRegistrationFailureSafeProjection)
+	}
+	table, ok := subtree.(map[string]any)
+	if !present || !ok || table == nil {
+		return managedRegistrationRawState{}, ManagedRegistrationEntrySnapshot{}, managedRegistrationError(ManagedRegistrationFailurePreconditionConflict)
+	}
+	return c.managedRegistrationSnapshotFromTable(name, configBytes, table)
 }
 
 func (c *codexCLI) CompareAndSetProviderMCPActivation(_ context.Context, req ProviderMCPActivationCASV1) (ProviderMCPActivationResultV1, error) {

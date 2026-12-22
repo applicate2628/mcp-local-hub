@@ -84,11 +84,12 @@ func TestW10_InstallCompositionFreezesPhysicalAliasAndTimeout(t *testing.T) {
 	clientRowsAtMaterialize := -1
 	var order []string
 	core.onCall = func() { order = append(order, "managed-settlement") }
-	deps := fixture.deps(core, func(_ context.Context, _ *API, _ *config.ServerManifest, plan *Plan, _ InstallOpts, _ ClientRoutingAuthorityRequest, _ io.Writer) error {
+	deps := fixture.deps(core, func(_ context.Context, _ *API, manifest *config.ServerManifest, plan *Plan, _ InstallOpts, _ ClientRoutingAuthorityRequest, w io.Writer) error {
 		materializeCalls++
 		order = append(order, "pr-core")
 		clientRowsAtMaterialize = len(plan.ClientUpdates)
-		return nil
+		// Use the real local writer on the private fixture; no scheduler or provider.
+		return executeInstallToWithSymlinkConsents(w, manifest, plan, 0, false, nil, true, true, nil)
 	})
 	var receipt InstallMutationReceiptV1
 	err := fixture.api.installFrozenPlanCoreWithManagedDeps(context.Background(), fixture.manifest, fixture.plan, fixture.opts, CanonicalAtAdmission(), io.Discard, func(got InstallMutationReceiptV1) { receipt = got }, deps)
@@ -102,14 +103,95 @@ func TestW10_InstallCompositionFreezesPhysicalAliasAndTimeout(t *testing.T) {
 		t.Fatalf("managed inputs = %#v", core.inputs)
 	}
 	input, target := core.inputs[0], core.inputs[0].Targets[0]
-	if input.Server != "serena" || input.StateRoot != fixture.stateDir || input.JournalRoot != fixture.stateDir || input.ReleaseIdentity.Version != "0.4.37-test" || input.ReleaseIdentity.Commit != "install-test-commit" || !input.CapturedAtUTC.Equal(fixture.now) {
+	if input.Server != "w10-fixture" || input.StateRoot != fixture.stateDir || input.JournalRoot != fixture.stateDir || input.ReleaseIdentity.Version != "0.4.37-test" || input.ReleaseIdentity.Commit != "install-test-commit" || !input.CapturedAtUTC.Equal(fixture.now) {
 		t.Fatalf("frozen input = %#v", input)
 	}
-	if target.ClientID != "codex-cli" || target.LogicalEntryName != "serena" || target.PhysicalEntryName != "serena-mcphub" || target.Desired.Name != "serena-mcphub" || target.Desired.ToolTimeoutSec != 45 || target.Codex == nil || target.Codex.ExpectedSource != clients.CodexTransportStdio || target.Codex.AlreadyConfigured {
+	if target.ClientID != "codex-cli" || target.LogicalEntryName != "w10-fixture" || target.PhysicalEntryName != "w10-fixture-mcphub" || target.Desired.Name != "w10-fixture-mcphub" || target.Desired.ToolTimeoutSec != 45 || target.Codex == nil || target.Codex.ExpectedSource != clients.CodexTransportStdio || target.Codex.AlreadyConfigured {
 		t.Fatalf("frozen target = %#v", target)
 	}
 	if len(input.ClientPopulation) != 1 || input.ClientPopulation["codex-cli"] == nil || len(input.ClientConstructionFailures) != 0 {
 		t.Fatalf("frozen client population = %#v failures=%#v", input.ClientPopulation, input.ClientConstructionFailures)
+	}
+}
+
+func TestW10_InstallCompositionPreservesCodexActivationFromRelocation(t *testing.T) {
+	fixture := newW10InstallCompositionFixture(t)
+	if err := os.WriteFile(fixture.client.ConfigPath(), []byte("[mcp_servers.w10-fixture]\ncommand = \"uvx\"\nargs = [\"w10-fixture\"]\nenabled = false\ntool_timeout_sec = 45\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	core := &w10ManagedInstallCoreFake{}
+	deps := fixture.deps(core, func(_ context.Context, _ *API, manifest *config.ServerManifest, plan *Plan, _ InstallOpts, _ ClientRoutingAuthorityRequest, w io.Writer) error {
+		return executeInstallToWithSymlinkConsents(w, manifest, plan, 0, false, nil, true, true, nil)
+	})
+	committed, err := fixture.api.executeManagedRegistrationInstall(context.Background(), fixture.manifest, fixture.plan, fixture.opts, CanonicalAtAdmission(), io.Discard, map[string]clients.Client{"codex-cli": fixture.client}, nil, deps)
+	if err != nil || !committed || len(core.inputs) != 1 || len(core.inputs[0].Targets) != 1 {
+		t.Fatalf("materialization/settlement = %v/%v", committed, err)
+	}
+	target := core.inputs[0].Targets[0]
+	adapter, ok := clients.AsManagedRegistrationClient(fixture.client)
+	if !ok {
+		t.Fatal("fixture has no managed registration adapter")
+	}
+	applied, err := adapter.SnapshotManagedRegistration(context.Background(), "w10-fixture-mcphub")
+	if err != nil || !applied.Exists || applied.EnabledState != clients.ManagedRegistrationDisabled ||
+		!target.Desired.Disabled || target.Desired.ToolTimeoutSec != 45 || target.Codex == nil ||
+		target.Codex.expectedAppliedConfigSHA256.String() == "" || target.Codex.expectedAppliedConfigSHA256 != applied.ConfigSHA256 {
+		t.Fatalf("settlement did not retain the original activation and exact applied identity: %v", err)
+	}
+}
+
+func TestW10_InstallCompositionMissingCodexActivationNeverReachesCore(t *testing.T) {
+	fixture := newW10InstallCompositionFixture(t)
+	before, err := os.ReadFile(fixture.client.ConfigPath())
+	if err != nil {
+		t.Fatal(err)
+	}
+	core := &w10ManagedInstallCoreFake{}
+	materializeCalls := 0
+	deps := fixture.deps(core, func(context.Context, *API, *config.ServerManifest, *Plan, InstallOpts, ClientRoutingAuthorityRequest, io.Writer) error {
+		materializeCalls++
+		return nil // deliberately does not relocate the frozen new alias
+	})
+	committed, err := fixture.api.executeManagedRegistrationInstall(context.Background(), fixture.manifest, fixture.plan, fixture.opts, CanonicalAtAdmission(), io.Discard, map[string]clients.Client{"codex-cli": fixture.client}, nil, deps)
+	var unverified *InstallCommittedUnverifiedError
+	var conflict *managedRegistrationFailureError
+	if !committed || !errors.As(err, &unverified) || !errors.As(err, &conflict) ||
+		conflict.id != ManagedRegistrationFailurePreconditionConflict || materializeCalls != 1 || core.calls != 0 {
+		t.Fatalf("missing relocation proof = %v/%v; materialize/core calls %d/%d", committed, err, materializeCalls, core.calls)
+	}
+	after, err := os.ReadFile(fixture.client.ConfigPath())
+	if err != nil || string(after) != string(before) {
+		t.Fatalf("missing relocation proof changed untouched fixture config: %v", err)
+	}
+	entries, err := os.ReadDir(fixture.stateDir)
+	if err != nil || len(entries) != 0 {
+		t.Fatalf("missing relocation proof left settlement files: %v", err)
+	}
+}
+
+func TestW10_InstallActivationDoesNotRequireReceiptWithoutNewRelocation(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		codex *managedRegistrationFrozenCodexRelocation
+	}{
+		{name: "no-codex"},
+		{name: "already-configured", codex: &managedRegistrationFrozenCodexRelocation{AlreadyConfigured: true}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			// This tests only the handoff discriminator; the existing reconciler
+			// still owns proof of a real previously configured entry.
+			input := managedRegistrationFrozenInstallInput{
+				Targets: []managedRegistrationFrozenInstallTarget{{Codex: tc.codex}},
+			}
+			capture := &managedInstallCodexActivation{}
+			if err := capture.bind(&input); err != nil {
+				t.Fatalf("no relocation should need a fresh receipt: %v", err)
+			}
+			if input.Targets[0].Desired.Disabled ||
+				(tc.codex != nil && tc.codex.expectedAppliedConfigSHA256.String() != "") {
+				t.Fatal("a missing receipt supplied activation or config identity")
+			}
+		})
 	}
 }
 
@@ -127,12 +209,12 @@ func TestW10_CommandCoordinatorMutationThenReceiverOnce(t *testing.T) {
 			fixture := newW10InstallCompositionFixture(t)
 			core := &w10ManagedInstallCoreFake{err: tc.managedErr}
 			materializeCalls := 0
-			deps := fixture.deps(core, func(_ context.Context, _ *API, _ *config.ServerManifest, plan *Plan, _ InstallOpts, _ ClientRoutingAuthorityRequest, _ io.Writer) error {
+			deps := fixture.deps(core, func(_ context.Context, _ *API, manifest *config.ServerManifest, plan *Plan, _ InstallOpts, _ ClientRoutingAuthorityRequest, w io.Writer) error {
 				materializeCalls++
 				if len(plan.ClientUpdates) != 1 {
 					t.Fatalf("PR core did not receive the frozen client update: %#v", plan.ClientUpdates)
 				}
-				return nil
+				return executeInstallToWithSymlinkConsents(w, manifest, plan, 0, false, nil, true, true, nil)
 			})
 			mutation := &w10InstallCommandMutation{fixture: fixture, deps: deps}
 			receiver := &commandReceiverFake{settlement: CommandSettlementV1{CommitState: "settled"}}
@@ -272,36 +354,42 @@ type w10InstallCompositionFixture struct {
 
 func newW10InstallCompositionFixture(t *testing.T) w10InstallCompositionFixture {
 	t.Helper()
-	root := t.TempDir()
+	// This fixture owns generic managed registration and its frozen Codex alias.
+	return newW10InstallCompositionFixtureAt(t, t.TempDir(), func(path string) error { return os.MkdirAll(path, 0o700) })
+}
+
+func newW10InstallCompositionFixtureAt(t *testing.T, root string, createParent func(string) error) w10InstallCompositionFixture {
+	t.Helper()
 	codexHome := filepath.Join(root, "codex-home")
 	stateDir := filepath.Join(root, "state")
-	if err := os.MkdirAll(codexHome, 0o700); err != nil {
+	if err := createParent(codexHome); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.MkdirAll(stateDir, 0o700); err != nil {
+	if err := createParent(stateDir); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("CODEX_HOME", codexHome)
-	if err := os.WriteFile(filepath.Join(codexHome, "config.toml"), []byte("[mcp_servers.serena]\ncommand = \"uvx\"\nargs = [\"serena\"]\n"), 0o600); err != nil {
+	// Codex relocation preserves policy; seed the timeout frozen into the plan.
+	if err := os.WriteFile(filepath.Join(codexHome, "config.toml"), []byte("[mcp_servers.w10-fixture]\ncommand = \"uvx\"\nargs = [\"w10-fixture\"]\ntool_timeout_sec = 45\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	client, err := clients.NewCodexCLI()
 	if err != nil {
 		t.Fatal(err)
 	}
-	update := ClientUpdatePlan{Client: "codex-cli", Action: ClientUpdateAddReplace, EntryName: "serena-mcphub", URL: "http://127.0.0.1:9121/mcp", ToolTimeoutSec: 45, DaemonName: "default"}
+	update := ClientUpdatePlan{Client: "codex-cli", Action: ClientUpdateAddReplace, EntryName: "w10-fixture-mcphub", URL: "http://127.0.0.1:9121/mcp", ToolTimeoutSec: 45, DaemonName: "default"}
 	return w10InstallCompositionFixture{
 		api: NewAPI(), client: client, stateDir: stateDir, now: time.Date(2026, 9, 10, 2, 30, 0, 0, time.UTC),
 		manifest: &config.ServerManifest{
-			Name: "serena", Kind: config.KindGlobal, Transport: config.TransportNativeHTTP,
+			Name: "w10-fixture", Kind: config.KindGlobal, Transport: config.TransportNativeHTTP,
 			Daemons:        []config.DaemonSpec{{Name: "default", Port: 9121}},
 			ClientBindings: []config.ClientBinding{{Client: "codex-cli", Daemon: "default", URLPath: "/mcp", ToolTimeoutSec: 45}},
 		},
 		plan: &Plan{
-			Server: "serena", SupervisorIntent: []SupervisorIntentEntry{{Name: "mcp-local-hub-serena-default", Args: []string{"daemon", "--server", "serena", "--daemon", "default"}}},
+			Server: "w10-fixture", SupervisorIntent: []SupervisorIntentEntry{{Name: "mcp-local-hub-w10-fixture-default", Args: []string{"daemon", "--server", "w10-fixture", "--daemon", "default"}}},
 			ClientUpdates: []ClientUpdatePlan{update}, installRelayExePath: filepath.Join(root, "mcphub.exe"),
 		},
-		opts: InstallOpts{Server: "serena", Writer: io.Discard},
+		opts: InstallOpts{Server: "w10-fixture", Writer: io.Discard},
 	}
 }
 
