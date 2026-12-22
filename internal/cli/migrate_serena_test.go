@@ -1555,6 +1555,41 @@ func TestMigrateSerena_AlreadyMigratedByRuntime_HealthProbeError_Recovers(t *tes
 // ---------------------------------------------------------------------------
 
 func TestMigrateSerena_PartialReconcile_FailsBeforeReap_RestoresClientsAndRegistry(t *testing.T) {
+	report := &api.MigrateReport{
+		Applied: []api.AppliedMigration{
+			{Server: "serena", Client: "claude-code", URL: "https://reconcile.invalid/applied-only", BackupPath: "/fake/bak"},
+			{Server: "serena", Client: "cursor", URL: "https://reconcile.invalid/mixed", BackupPath: "/fake/bak"},
+		},
+		Failed: []api.FailedMigration{
+			{Server: "serena", Client: "codex-cli", Err: "raw failure for refused client"},
+			{Server: "serena", Client: "cursor", Err: "raw failure for mixed client"},
+		},
+	}
+	const refusedRow = "Reconcile result \"serena\"/\"codex-cli\": failure reported; current client state unverified\n"
+	const mixedRows = "Reconcile result \"serena\"/\"claude-code\": rewrite reported as applied; current client state and rollback unverified\n" +
+		"Reconcile result \"serena\"/\"cursor\": rewrite reported as applied; reconcile also reported a failure; current client state and rollback unverified\n" +
+		refusedRow
+	settlementErr := errors.New("controlled routing lease close failure")
+	for _, tc := range []struct {
+		name        string
+		report      *api.MigrateReport
+		cause       error
+		wantRestore bool
+		wantRows    string
+	}{
+		{"partial client failure", report, nil, true, mixedRows},
+		{"mixed report with settlement error", report, settlementErr, false, mixedRows},
+		{"failed report without applied rows", &api.MigrateReport{Failed: report.Failed[:1]}, settlementErr, false, refusedRow},
+		{"error before any report", nil, settlementErr, false, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			testMigrateSerenaReconcileAbort(t, tc.report, tc.cause, tc.wantRestore, tc.wantRows)
+		})
+	}
+}
+
+func testMigrateSerenaReconcileAbort(t *testing.T, report *api.MigrateReport, cause error, wantRestore bool, wantRows string) {
+	t.Helper()
 	_, manifestDir := migrateSerenaTestEnv(t)
 	seedSerenaManifest(t, manifestDir, legacy2DaemonManifestYAML)
 
@@ -1562,11 +1597,9 @@ func TestMigrateSerena_PartialReconcile_FailsBeforeReap_RestoresClientsAndRegist
 	// registry mutation the rollback must undo).
 	ws := t.TempDir()
 	seedSerenaWorkspaceNoPort(t, ws)
-	// Start-support TRUE so the run reaches the reconcile (where it then fails
-	// partial) on non-Windows CI too, rather than exiting at the start preflight
-	// (default false off Windows — finding #3). No supervisor is running here, so
-	// willReap stays false regardless.
+	// Exercise the caller with inert lifecycle callbacks on every platform.
 	defer stubStartSupported(t, func() bool { return true })()
+	defer stubSupervisorRunning(t, func() (bool, error) { return true, nil })()
 	regPath, err := api.DefaultRegistryPath()
 	if err != nil {
 		t.Fatalf("registry path: %v", err)
@@ -1574,39 +1607,61 @@ func TestMigrateSerena_PartialReconcile_FailsBeforeReap_RestoresClientsAndRegist
 	beforeReg := loadRegistrySerenaPorts(t, regPath)
 
 	installInvoked, reapInvoked, startInvoked := false, false, false
-	restoreReconcileCalled := false
-	var restoredReport *api.MigrateReport
+	restores := 0
 	defer stubInstall(t, func(ctx context.Context, a *api.API, m *config.ServerManifest, opts api.InstallParsedManifestOpts) (string, error) {
 		installInvoked = true
 		return "", nil
 	})()
-	// Reconcile reports ONE applied client + ONE failed client → partial.
-	defer stubReconcile(t, func(ctx context.Context, w io.Writer) (*api.MigrateReport, error) {
-		return &api.MigrateReport{
-			Applied: []api.AppliedMigration{{Server: "serena", Client: "claude-code", URL: "http://127.0.0.1:9137/serena/mcp", BackupPath: "/fake/bak"}},
-			Failed:  []api.FailedMigration{{Server: "serena", Client: "cursor", Err: "write denied"}},
-		}, nil
+	defer stubReconcile(t, func(context.Context, io.Writer) (*api.MigrateReport, error) {
+		if port := loadRegistrySerenaPorts(t, regPath)[api.WorkspaceKey(ws)]; port == 0 {
+			t.Fatal("fixture must reach reconcile after allocating its workspace port")
+		}
+		return report, cause
 	})()
-	defer stubRestoreReconcile(t, func(report *api.MigrateReport) error {
-		restoreReconcileCalled = true
-		restoredReport = report
+	defer stubRestoreReconcile(t, func(original *api.MigrateReport) error {
+		restores++
+		if !wantRestore || original != report {
+			t.Fatalf("only the nil-error branch may restore the original report: %+v", original)
+		}
+		if port := loadRegistrySerenaPorts(t, regPath)[api.WorkspaceKey(ws)]; port == 0 {
+			t.Fatal("registry rollback ran before client restore")
+		}
 		return nil
 	})()
 	defer stubReap(t, func(ctx context.Context, w io.Writer) error { reapInvoked = true; return nil })()
 	defer stubStart(t, func(ctx context.Context, w io.Writer) error { startInvoked = true; return nil })()
+	defer stubAcquireInterlock(t, func() (*api.SupervisorLock, func(), error) {
+		t.Fatal("reconcile failure reached supervisor exclusion")
+		return nil, nil, nil
+	})()
 
 	deps := defaultMigrateSerenaRunDeps()
 	deps.newInstallOperation = callerMigrateSerenaInstallOperationForTest
 	var buf bytes.Buffer
 	err = runMigrateSerenaDynamicPoolWithDeps(context.Background(), &buf, deps)
-	if err == nil {
-		t.Fatal("a partial reconcile must FAIL the migrate (refuse to reap with a partially-migrated client set)")
+	if cause != nil {
+		if !errors.Is(err, cause) || err.Error() != "client-reconcile to /serena/mcp router: "+cause.Error() {
+			t.Fatalf("original reconcile cause or phase lost: %v", err)
+		}
+	} else if err == nil || !strings.Contains(err.Error(), "client-reconcile to /serena/mcp router failed on 2 client(s)") ||
+		strings.Contains(err.Error(), "legacy serena is untouched") || strings.Contains(err.Error(), "are being restored") {
+		t.Fatalf("ordinary partial reconcile must refuse without claiming rollback or no changes: %v", err)
 	}
-	if !strings.Contains(err.Error(), "client-reconcile to /serena/mcp router failed on 1 client") {
-		t.Errorf("error should name the partial-reconcile failure; got %v", err)
+	out := buf.String()
+	wantOutput := wantRows
+	if wantRows != "" {
+		wantOutput += "Review the reported Serena client entries before retrying.\n"
 	}
-	// The reap/install/start must NOT run — legacy is untouched, point of no
-	// return never reached.
+	const rowPrefix = "Reconcile result "
+	if (wantOutput != "" && !strings.Contains(out, wantOutput)) || strings.Count(out, rowPrefix) != strings.Count(wantRows, rowPrefix) {
+		t.Errorf("reconcile rows mismatch: want %q, got %q", wantOutput, out)
+	}
+	for _, unwanted := range []string{"✓", "reconcile.invalid", "raw failure", "left on its legacy endpoint", "rollback confirmed"} {
+		if strings.Contains(out, unwanted) {
+			t.Errorf("reconcile output leaked a raw field or unverified claim %q: %q", unwanted, out)
+		}
+	}
+	// No supervisor reap/start or intent write follows a reconcile failure.
 	if reapInvoked {
 		t.Errorf("the reap must NOT run after a partial reconcile (legacy stays up)")
 	}
@@ -1616,18 +1671,21 @@ func TestMigrateSerena_PartialReconcile_FailsBeforeReap_RestoresClientsAndRegist
 	if startInvoked {
 		t.Errorf("the supervisor start must NOT run after a partial reconcile")
 	}
-	// The reconcile-restore (restore already-rewritten clients to legacy) fired.
-	if !restoreReconcileCalled {
-		t.Errorf("the reconcile-restore compensator must fire on a partial reconcile")
+	wantRestores := 0
+	if wantRestore {
+		wantRestores = 1
 	}
-	if restoredReport == nil || len(restoredReport.Applied) != 1 || restoredReport.Applied[0].Client != "claude-code" {
-		t.Errorf("the restore must receive the report with the applied claude-code row; got %+v", restoredReport)
+	if restores != wantRestores {
+		t.Errorf("client restores=%d, want %d", restores, wantRestores)
 	}
 	// The registry is restored to its pre-migrate serena port state.
 	afterReg := loadRegistrySerenaPorts(t, regPath)
+	if len(afterReg) != len(beforeReg) {
+		t.Errorf("registry rollback row count: before=%d, after=%d", len(beforeReg), len(afterReg))
+	}
 	for key, port := range beforeReg {
-		if afterReg[key] != port {
-			t.Errorf("registry rollback mismatch for %s: before port=%d, after port=%d", key, port, afterReg[key])
+		if restoredPort, ok := afterReg[key]; !ok || restoredPort != port {
+			t.Errorf("registry rollback mismatch for %s: before port=%d, after port=%d, present=%t", key, port, restoredPort, ok)
 		}
 	}
 }

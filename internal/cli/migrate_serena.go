@@ -885,18 +885,15 @@ func runMigrateSerenaDynamicPoolWithDeps(ctx context.Context, w io.Writer, deps 
 	//    pushed onto the OUTER rollback so the deferred stack runs it on ANY
 	//    pre-commit error after this point (the reap-fail path included).
 	report, rerr := reconcileSerenaClientsFn(ctx, w)
+	printSerenaReconcileReport(w, report, rerr != nil || (report != nil && len(report.Failed) > 0))
 	if rerr != nil {
-		err = fmt.Errorf("client-reconcile to /serena/mcp router: %w", rerr)
-		return err
+		// The overall error may have arrived after client writes. The report
+		// does not prove current ownership, so do not arm the legacy restore.
+		return fmt.Errorf("client-reconcile to /serena/mcp router: %w", rerr)
 	}
-	printSerenaReconcileReport(w, report)
 	rollback = append(rollback, func() error { return restoreReconcileFn(report) })
 	if len(report.Failed) > 0 {
-		err = fmt.Errorf(
-			"client-reconcile to /serena/mcp router failed on %d client(s) — refusing to reap the supervisor with a partially-migrated client set; "+
-				"the already-rewritten clients are being restored to their legacy endpoint and the registry rolled back. "+
-				"Resolve the per-client failures above and re-run the migrate (legacy serena is untouched)", len(report.Failed))
-		return err
+		return fmt.Errorf("client-reconcile to /serena/mcp router failed on %d client(s) — refusing to reap the supervisor after an incomplete reconcile", len(report.Failed))
 	}
 
 	// Interlock plumbing (Phase 2 / Revision 3 + bot PR #276 finding 2). The
@@ -1670,16 +1667,50 @@ func emitSerenaInterlockHandoffWindowEvent(events *api.SupervisorEventLog, phase
 	})
 }
 
-// printSerenaReconcileReport prints the per-(client, server) reconcile rows.
-func printSerenaReconcileReport(w io.Writer, report *api.MigrateReport) {
+// printSerenaReconcileReport keeps the normal success output. On failure it
+// reports each affected entry once, without guessing its current client state.
+func printSerenaReconcileReport(w io.Writer, report *api.MigrateReport, failed bool) {
 	if report == nil {
 		return
 	}
-	for _, app := range report.Applied {
-		fmt.Fprintf(w, "✓ %s/%s → %s\n", app.Server, app.Client, app.URL)
+	if !failed {
+		for _, app := range report.Applied {
+			fmt.Fprintf(w, "✓ %s/%s → %s\n", app.Server, app.Client, app.URL)
+		}
+		return
 	}
-	for _, f := range report.Failed {
-		fmt.Fprintf(w, "✗ %s/%s: %s (client left on its legacy endpoint; retry the migrate)\n", f.Server, f.Client, f.Err)
+
+	type entryKey struct{ server, client string }
+	const (
+		applied uint8 = 1 << iota
+		failure
+	)
+	var order []entryKey
+	flags := make(map[entryKey]uint8)
+	add := func(key entryKey, flag uint8) {
+		if flags[key] == 0 {
+			order = append(order, key)
+		}
+		flags[key] |= flag
+	}
+	for _, row := range report.Applied {
+		add(entryKey{row.Server, row.Client}, applied)
+	}
+	for _, row := range report.Failed {
+		add(entryKey{row.Server, row.Client}, failure)
+	}
+	for _, key := range order {
+		status := "failure reported; current client state unverified"
+		switch flags[key] {
+		case applied:
+			status = "rewrite reported as applied; current client state and rollback unverified"
+		case applied | failure:
+			status = "rewrite reported as applied; reconcile also reported a failure; current client state and rollback unverified"
+		}
+		fmt.Fprintf(w, "Reconcile result %q/%q: %s\n", key.server, key.client, status)
+	}
+	if len(order) > 0 {
+		fmt.Fprintln(w, "Review the reported Serena client entries before retrying.")
 	}
 }
 
