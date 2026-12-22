@@ -1,0 +1,441 @@
+diff --git a/internal/cli/install_migration_wiring_windows.go b/internal/cli/install_migration_wiring_windows.go
+index 7031d06460c74c979ac3cbcbdf6aa5be87cf8a49..27109ab5f09eac7f64a0581ebbbca1d7f82b6586 100644
+--- a/internal/cli/install_migration_wiring_windows.go
++++ b/internal/cli/install_migration_wiring_windows.go
+@@ -4609,7 +4609,7 @@ func (d *v5UpgradeDeps) StartSupervisor(binaryPath string) (SupervisorLaunch, er
+ 	}
+ 	strictMode, _ := readPreMigrationStrictMode(stateDir)
+ 	build := installSupervisorCmdBuilder(binaryPath, strictMode)
+-	started, err := startSupervisorDetachedBreakaway(build(), build, nil, process.BreakawayRequired)
++	started, err := startSupervisorDetachedBreakawayWithStart(build(), build, nil, process.BreakawayRequired, d.startSupervisorCommand)
+ 	if err != nil {
+ 		return nil, fmt.Errorf("spawn supervisor: %w", err)
+ 	}
+diff --git a/internal/cli/supervisor_launch_successor_runtime_windows_test.go b/internal/cli/supervisor_launch_successor_runtime_windows_test.go
+index cd49eac954ba1358d466e6ea880a5fa3178758de..074931b152884a8cfe1762c70841c7a3e9d7b856 100644
+--- a/internal/cli/supervisor_launch_successor_runtime_windows_test.go
++++ b/internal/cli/supervisor_launch_successor_runtime_windows_test.go
+@@ -25,12 +25,18 @@ import (
+ // native stage/prior FileObjects and supervisor creator/control/readiness. Only
+ // task storage is in-process; no GUI, task registration or daemon is started.
+ func TestCanonicalSuccessorNativeControlRetainsOriginalFiles(t *testing.T) {
+-	built := loadWindowsCanonicalEntryFixture(t, "MCPHUB_CANONICAL_ENTRY_FIXTURE_REQUIRED")
+-	requireCanonicalGUIReplayStateIsolation(t, built.Targets.ProductPath)
++	deadline, _ := t.Deadline()
++	admission, cancelAdmission := canonicalNativeWorkContext(t.Context(), deadline, 60*time.Second)
++	defer cancelAdmission()
++	built := loadWindowsCanonicalEntryFixtureWithContext(t, admission, "MCPHUB_CANONICAL_NATIVE_ENTRY_FIXTURE", "MCPHUB_CANONICAL_ENTRY_FIXTURE_REQUIRED")
++	requireCanonicalGUIReplayStateIsolation(t, admission, built.Targets.ProductPath)
+ 	for _, priorKind := range []string{"absent", "identical", "different-identity"} {
+ 		t.Run(priorKind, func(t *testing.T) {
+-			ctx, cancel := context.WithTimeout(t.Context(), 60*time.Second)
++			ctx, cancel := canonicalNativeWorkContext(t.Context(), deadline, 60*time.Second)
+ 			defer cancel()
++			if err := ctx.Err(); err != nil {
++				t.Fatalf("canonical successor work admission: %v", err)
++			}
+ 			txn, deps := newNativeCanonicalSuccessorFixture(t, ctx, built, priorKind)
+ 			assertHeld := func() {
+ 				t.Helper()
+@@ -73,7 +79,7 @@ func TestCanonicalSuccessorNativeControlRetainsOriginalFiles(t *testing.T) {
+ 				t.Fatalf("held successor accepted a different requested Product: ready=%v err=%v", ready, err)
+ 			}
+ 			assertHeld()
+-			if err := abortStartedSupervisor(launch); err != nil {
++			if err := abortCanonicalNativeFixtureSupervisor(t, launch); err != nil {
+ 				t.Fatalf("settle exact test-created successor: %v", err)
+ 			}
+ 			if err := txn.Close(); err != nil {
+@@ -111,6 +117,9 @@ func newNativeCanonicalSuccessorFixture(t *testing.T, ctx context.Context, built
+ 	if priorKind != "absent" {
+ 		apitest.HardenedDir(t, filepath.Dir(targets.ProductPath))
+ 		for _, pair := range [][2]string{{built.Targets.CanonicalEntryPath, targets.CanonicalEntryPath}, {built.Targets.ProductPath, targets.ProductPath}, {built.Targets.IdentityPath, targets.IdentityPath}} {
++			if err := ctx.Err(); err != nil {
++				t.Fatal(err)
++			}
+ 			body, err := os.ReadFile(pair[0])
+ 			if err != nil {
+ 				t.Fatal(err)
+@@ -148,7 +157,7 @@ func newNativeCanonicalSuccessorFixture(t *testing.T, ctx context.Context, built
+ 	var order []string
+ 	txn := &WindowsProductTxn{Opts: WindowsProductTxnOpts{
+ 		JournalAllowance: productJournalFixtureAllowance(),
+-		Context: ctx, StateDir: stateDir, Mode: WindowsProductPairModeUpgrade,
++		Context:          ctx, StateDir: stateDir, Mode: WindowsProductPairModeUpgrade,
+ 		EntrySet:           &stagedWindowsCanonicalEntrySetV1{original: stage},
+ 		CanonicalEntryPath: targets.CanonicalEntryPath, ProductPath: targets.ProductPath, IdentityPath: targets.IdentityPath,
+ 		StagedProduct: paths.ProductPath, LegacyWindowlessPath: filepath.Join(filepath.Dir(targets.CanonicalEntryPath), "mcphub-windowless.exe"),
+diff --git a/internal/cli/supervisor_launch_windows.go b/internal/cli/supervisor_launch_windows.go
+index 6cc8c490f14f4fa000a4f764faaa42da9ec7f2e9..ad4923e1758a2ddf34a007f4b77565d19d1d35c0 100644
+--- a/internal/cli/supervisor_launch_windows.go
++++ b/internal/cli/supervisor_launch_windows.go
+@@ -86,6 +86,20 @@ func validateSupervisorImageIdentity(binaryPath, expectedSHA256 string, owner ap
+ 	return nil
+ }
+ 
++// Check an original-backed start at its last admission boundary. Cmd.Start may
++// finish after that check; its returned creator still belongs to the caller.
++func (d *v5UpgradeDeps) startSupervisorCommand(cmd *exec.Cmd) error {
++	if d.originalRuntime != nil && d.originalContext != nil {
++		if err := d.originalContext.Err(); err != nil {
++			return err
++		}
++		if end, ok := d.originalContext.Deadline(); ok && !time.Now().Before(end) {
++			return context.DeadlineExceeded
++		}
++	}
++	return cmd.Start()
++}
++
+ func newOwnedSupervisorLaunch(cmd *exec.Cmd, deps supervisorLaunchDependencies, ports []int) (*ownedSupervisorLaunch, error) {
+ 	if cmd == nil || cmd.Process == nil {
+ 		return nil, errors.New("started supervisor creator is absent")
+diff --git a/internal/cli/upgrade_gui_qualified_fixture_windows_test.go b/internal/cli/upgrade_gui_qualified_fixture_windows_test.go
+index 4eb0ca769c2e99e9761d78ce587ea4aefdbb6a65..d4ab00b10310832f618bc580016eea3f1270c7cb 100644
+--- a/internal/cli/upgrade_gui_qualified_fixture_windows_test.go
++++ b/internal/cli/upgrade_gui_qualified_fixture_windows_test.go
+@@ -46,18 +46,26 @@ type windowsCanonicalEntryFixture struct {
+ // The supplied build data must independently agree with the public build
+ // observer and a native acquisition. The explicit test-Product mode permits
+ // absent publisher-source metadata; it never relaxes file or binding admission.
+-func loadWindowsCanonicalEntryFixture(t *testing.T, requiredEnv string) *windowsCanonicalEntryFixture {
++func loadWindowsCanonicalEntryFixture(t *testing.T, fixtureEnv, requiredEnv string) *windowsCanonicalEntryFixture {
++	t.Helper()
++	return loadWindowsCanonicalEntryFixtureWithContext(t, t.Context(), fixtureEnv, requiredEnv)
++}
++
++func loadWindowsCanonicalEntryFixtureWithContext(t *testing.T, ctx context.Context, fixtureEnv, requiredEnv string) *windowsCanonicalEntryFixture {
+ 	t.Helper()
+ 	required, requireSet := os.LookupEnv(requiredEnv)
+ 	if requireSet && required != "1" {
+ 		t.Fatalf("%s must be 1 when supplied", requiredEnv)
+ 	}
+-	inputPath, inputSet := os.LookupEnv("MCPHUB_CANONICAL_ENTRY_FIXTURE")
++	inputPath, inputSet := os.LookupEnv(fixtureEnv)
+ 	if !inputSet && !requireSet {
+ 		t.Skip("requires an explicitly supplied qualified Windows canonical entry fixture")
+ 	}
+ 	if !filepath.IsAbs(inputPath) {
+-		t.Fatal("MCPHUB_CANONICAL_ENTRY_FIXTURE requires an absolute fixture input file")
++		t.Fatalf("%s requires an absolute fixture input file", fixtureEnv)
++	}
++	if err := ctx.Err(); err != nil {
++		t.Fatalf("canonical fixture work admission: %v", err)
+ 	}
+ 	raw, err := os.ReadFile(inputPath)
+ 	if err != nil {
+@@ -90,7 +98,7 @@ func loadWindowsCanonicalEntryFixture(t *testing.T, requiredEnv string) *windows
+ 	if err != nil {
+ 		t.Fatal(err)
+ 	}
+-	f.Observation, err = binaryadmission.CheckWindowsCanonicalEntryBuildV1(t.Context(), f.Targets.CanonicalEntryPath, f.Binding)
++	f.Observation, err = binaryadmission.CheckWindowsCanonicalEntryBuildV1(ctx, f.Targets.CanonicalEntryPath, f.Binding)
+ 	if err != nil {
+ 		t.Fatal(err)
+ 	}
+@@ -99,7 +107,7 @@ func loadWindowsCanonicalEntryFixture(t *testing.T, requiredEnv string) *windows
+ 		expected.CanonicalEntry.SHA256 != input.CanonicalEntrySHA256 || expected.Product.SHA256 != input.ProductSHA256 || expected.Identity.SHA256 != input.IdentitySHA256 {
+ 		t.Fatal("qualified build differs from supplied epoch, version, or artifact hashes")
+ 	}
+-	f.Original, err = binaryadmission.AcquireWindowsCanonicalEntrySetV1(t.Context(), f.Targets, expected)
++	f.Original, err = binaryadmission.AcquireWindowsCanonicalEntrySetV1(ctx, f.Targets, expected)
+ 	if f.Original != nil {
+ 		t.Cleanup(func() {
+ 			if err := f.Original.Close(); err != nil {
+@@ -121,7 +129,7 @@ type qualifiedUpgradeGUICommandFixture struct {
+ 
+ func newQualifiedUpgradeGUICommandFixture(t *testing.T) *qualifiedUpgradeGUICommandFixture {
+ 	t.Helper()
+-	built := loadWindowsCanonicalEntryFixture(t, "MCPHUB_CANONICAL_COMMAND_FIXTURE_REQUIRED")
++	built := loadWindowsCanonicalEntryFixture(t, "MCPHUB_CANONICAL_ENTRY_FIXTURE", "MCPHUB_CANONICAL_COMMAND_FIXTURE_REQUIRED")
+ 	executable, err := os.Executable()
+ 	if err != nil || !samePath(executable, built.Targets.ProductPath) {
+ 		t.Fatalf("command fixture must execute its qualified Product: executable=%q Product=%q error=%v", executable, built.Targets.ProductPath, err)
+diff --git a/internal/cli/windows_canonical_entry_gui_native_replay_windows_test.go b/internal/cli/windows_canonical_entry_gui_native_replay_windows_test.go
+index b76bf5bb84d7f13ee818405faedf24f457e5814c..592b452607d9e3ac8624b88c882691c3750f4771 100644
+--- a/internal/cli/windows_canonical_entry_gui_native_replay_windows_test.go
++++ b/internal/cli/windows_canonical_entry_gui_native_replay_windows_test.go
+@@ -8,6 +8,7 @@ import (
+ 	"errors"
+ 	"net"
+ 	"os"
++	"os/exec"
+ 	"path/filepath"
+ 	"strconv"
+ 	"strings"
+@@ -18,16 +19,18 @@ import (
+ 	"mcp-local-hub/internal/api/apitest"
+ 	"mcp-local-hub/internal/binaryadmission"
+ 	"mcp-local-hub/internal/gui"
++	"mcp-local-hub/internal/process"
+ )
+ 
+ // This regression receives the actual Product and native supervisor generation.
+ // Only the GUI boundary is headless: it proves continuation to GUI start, not a
+ // running GUI, its health endpoint, or Windows Task Scheduler integration.
+ func TestCanonicalGUIRuntimeRecoveryNativeIndependentReplay(t *testing.T) {
+-	fixture := loadWindowsCanonicalEntryFixture(t, "MCPHUB_CANONICAL_ENTRY_FIXTURE_REQUIRED")
+-	requireCanonicalGUIReplayStateIsolation(t, fixture.Targets.ProductPath)
+-	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
++	deadline, _ := t.Deadline()
++	ctx, cancel := canonicalNativeWorkContext(t.Context(), deadline, 90*time.Second)
+ 	defer cancel()
++	fixture := loadWindowsCanonicalEntryFixtureWithContext(t, ctx, "MCPHUB_CANONICAL_NATIVE_ENTRY_FIXTURE", "MCPHUB_CANONICAL_ENTRY_FIXTURE_REQUIRED")
++	requireCanonicalGUIReplayStateIsolation(t, ctx, fixture.Targets.ProductPath)
+ 
+ 	root := apitest.HardenedTempDir(t)
+ 	home := apitest.HardenedDir(t, filepath.Join(root, "home"))
+@@ -58,6 +61,9 @@ func TestCanonicalGUIRuntimeRecoveryNativeIndependentReplay(t *testing.T) {
+ 		{fixture.Targets.ProductPath, targets.ProductPath},
+ 		{fixture.Targets.IdentityPath, targets.IdentityPath},
+ 	} {
++		if err := ctx.Err(); err != nil {
++			t.Fatal(err)
++		}
+ 		body, err := os.ReadFile(pair[0])
+ 		if err != nil {
+ 			t.Fatal(err)
+@@ -155,7 +161,7 @@ func TestCanonicalGUIRuntimeRecoveryNativeIndependentReplay(t *testing.T) {
+ 	// retain a separately created independent generation solely for test cleanup.
+ 	first, firstBinding := start()
+ 	firstOwner := firstBinding.proof.owner
+-	if err := abortStartedSupervisor(first); err != nil {
++	if err := abortCanonicalNativeFixtureSupervisor(t, first); err != nil {
+ 		t.Fatalf("settle earlier test-owned generation: %v", err)
+ 	}
+ 	creator, binding := start()
+@@ -329,7 +335,7 @@ func TestCanonicalGUIRuntimeRecoveryNativeIndependentReplay(t *testing.T) {
+ 	}
+ 	t.Run("cleanup-uses-current-operation-context", func(t *testing.T) {
+ 		cancel()
+-		cleanupCtx, cleanupCancel := context.WithTimeout(context.Background(), 60*time.Second)
++		cleanupCtx, cleanupCancel := canonicalNativeCleanupContext(ctx, deadline, defaultSupervisorLockReleaseTimeout)
+ 		defer cleanupCancel()
+ 		if err := creator.Abort(cleanupCtx); err != nil {
+ 			t.Fatalf("original creator cleanup reused the cancelled launch context: %v", err)
+@@ -337,14 +343,14 @@ func TestCanonicalGUIRuntimeRecoveryNativeIndependentReplay(t *testing.T) {
+ 	})
+ 	// Release the native prior only after its test-owned process is settled.
+ 	// Its historical Artifact data must never remain sufficient for readiness.
+-	if err := abortStartedSupervisor(creator); err != nil {
++	if err := abortCanonicalNativeFixtureSupervisor(t, creator); err != nil {
+ 		t.Fatalf("settle native creator before closing original admission: %v", err)
+ 	}
+ 	if err := prior.Close(); err != nil {
+ 		t.Fatal(err)
+ 	}
+ 	t.Run("closed-original-refuses-runtime-proof", func(t *testing.T) {
+-		proofCtx, proofCancel := context.WithTimeout(context.Background(), 5*time.Second)
++		proofCtx, proofCancel := canonicalNativeCleanupContext(ctx, deadline, 5*time.Second)
+ 		defer proofCancel()
+ 		_, err := deps.validateUpgradeSupervisorIdentity(proofCtx, targets.ProductPath, UpgradeCandidateV1{SHA256: artifact.SHA256}, owner)
+ 		if err == nil || !strings.Contains(err.Error(), "validate original supervisor runtime") || !strings.Contains(err.Error(), "closed") {
+@@ -353,15 +359,21 @@ func TestCanonicalGUIRuntimeRecoveryNativeIndependentReplay(t *testing.T) {
+ 	})
+ }
+ 
+-func requireCanonicalGUIReplayStateIsolation(t *testing.T, productPath string) {
++func requireCanonicalGUIReplayStateIsolation(t *testing.T, ctx context.Context, productPath string) {
+ 	t.Helper()
+ 	if os.Getenv("MCPHUB_CANONICAL_FIXTURE_TEST_PRODUCT") != "1" {
+ 		t.Fatal("native replay requires the explicitly qualified state-isolated test Product")
+ 	}
++	if err := ctx.Err(); err != nil {
++		t.Fatalf("canonical fixture build-tag admission: %v", err)
++	}
+ 	info, err := buildinfo.ReadFile(productPath)
+ 	if err != nil {
+ 		t.Fatalf("read Product build settings before native launch: %v", err)
+ 	}
++	if err := ctx.Err(); err != nil {
++		t.Fatalf("canonical fixture build-tag receiving: %v", err)
++	}
+ 	for _, setting := range info.Settings {
+ 		if setting.Key != "-tags" {
+ 			continue
+@@ -381,8 +393,105 @@ func retainCanonicalGUIReplayCleanup(t *testing.T, launch SupervisorLaunch) {
+ 		return
+ 	}
+ 	t.Cleanup(func() {
+-		if err := abortStartedSupervisor(launch); err != nil {
++		if err := abortCanonicalNativeFixtureSupervisor(t, launch); err != nil {
+ 			t.Errorf("settle test-created native replay supervisor: %v", err)
+ 		}
+ 	})
+ }
++
++// The package alarm runs in a separate goroutine and cannot run this fixture's
++// cleanup for it. Leave the real Abort interval, then the retained-owner allowance
++// for file/control receiving. A disabled package alarm still keeps each local cap.
++func canonicalNativePhaseDeadline(packageEnd time.Time, limit, reserve time.Duration) time.Time {
++	end := time.Now().Add(limit)
++	if !packageEnd.IsZero() {
++		if latest := packageEnd.Add(-reserve); latest.Before(end) {
++			end = latest
++		}
++	}
++	return end
++}
++
++func canonicalNativeWorkContext(parent context.Context, packageEnd time.Time, limit time.Duration) (context.Context, context.CancelFunc) {
++	reserve := defaultSupervisorLockReleaseTimeout + process.RetainedTerminationAllowance()
++	return context.WithDeadline(parent, canonicalNativePhaseDeadline(packageEnd, limit, reserve))
++}
++
++func canonicalNativeCleanupContext(parent context.Context, packageEnd time.Time, limit time.Duration) (context.Context, context.CancelFunc) {
++	end := canonicalNativePhaseDeadline(packageEnd, limit, process.RetainedTerminationAllowance())
++	return context.WithDeadline(context.WithoutCancel(parent), end)
++}
++
++func abortCanonicalNativeFixtureSupervisor(t *testing.T, original SupervisorLaunch) error {
++	t.Helper()
++	deadline, _ := t.Deadline()
++	ctx, cancel := canonicalNativeCleanupContext(t.Context(), deadline, defaultSupervisorLockReleaseTimeout)
++	defer cancel()
++	return original.Abort(ctx)
++}
++
++func TestCanonicalNativeFixtureWorkAndCleanupDeadlines(t *testing.T) {
++	// Use a short remaining package interval. Work may already be inadmissible
++	// while the same original is still entitled to its bounded cleanup.
++	now := time.Now()
++	receiptAllowance := process.RetainedTerminationAllowance()
++	packageEnd := now.Add(defaultSupervisorLockReleaseTimeout / 2)
++	work, cancelWork := canonicalNativeWorkContext(t.Context(), packageEnd, time.Minute)
++	defer cancelWork()
++	workEnd, _ := work.Deadline()
++	if !errors.Is(work.Err(), context.DeadlineExceeded) || !workEnd.Equal(packageEnd.Add(-receiptAllowance-defaultSupervisorLockReleaseTimeout)) {
++		t.Fatalf("late work admission: deadline %v, error %v", workEnd, work.Err())
++	}
++	cleanup, cancelCleanup := canonicalNativeCleanupContext(work, packageEnd, defaultSupervisorLockReleaseTimeout)
++	defer cancelCleanup()
++	cleanupEnd, ok := cleanup.Deadline()
++	if !ok || !cleanupEnd.Equal(packageEnd.Add(-receiptAllowance)) || cleanup.Err() != nil {
++		t.Fatalf("original cleanup after expired work: deadline %v, error %v", cleanupEnd, cleanup.Err())
++	}
++
++	parent, cancelParent := context.WithCancel(t.Context())
++	cancelParent()
++	canceledWork, release := canonicalNativeWorkContext(parent, time.Time{}, time.Minute)
++	defer release()
++	if !errors.Is(canceledWork.Err(), context.Canceled) {
++		t.Fatal("external cancellation did not stop canonical work")
++	}
++	short, releaseShort := canonicalNativeCleanupContext(parent, time.Time{}, time.Second)
++	defer releaseShort()
++	shortEnd, ok := short.Deadline()
++	if !ok || short.Err() != nil || shortEnd.Before(now.Add(time.Second)) || shortEnd.After(time.Now().Add(time.Second)) {
++		t.Fatalf("local cleanup cap without package alarm: deadline %v, error %v", shortEnd, short.Err())
++	}
++}
++
++// A context timer can be queued at the instant its absolute deadline is crossed.
++type canonicalNativePastDeadline struct{ context.Context }
++
++func (canonicalNativePastDeadline) Deadline() (time.Time, bool) { return time.Unix(1, 0), true }
++
++func TestCanonicalOriginalSupervisorStartAdmission(t *testing.T) {
++	canceled, cancel := context.WithCancel(t.Context())
++	cancel()
++	startErr := errors.New("actual exec.Cmd.Start fixture error")
++	original := &binaryadmission.WindowsCanonicalEntryRuntimeV1{}
++	for _, tc := range []struct {
++		name     string
++		original *binaryadmission.WindowsCanonicalEntryRuntimeV1
++		ctx      context.Context
++		want     error
++	}{
++		{"canceled", original, canceled, context.Canceled},
++		{"elapsed-before-cancel-signal", original, canonicalNativePastDeadline{t.Context()}, context.DeadlineExceeded},
++		{"admitted-original", original, t.Context(), startErr},
++		{"legacy-nil-context", original, nil, startErr},
++		{"no-original", nil, canceled, startErr},
++	} {
++		t.Run(tc.name, func(t *testing.T) {
++			deps := v5UpgradeDeps{originalRuntime: tc.original, originalContext: tc.ctx}
++			cmd := &exec.Cmd{Err: startErr}
++			if err := deps.startSupervisorCommand(cmd); !errors.Is(err, tc.want) || cmd.Process != nil {
++				t.Fatalf("native start: got %v, process %v, want %v", err, cmd.Process, tc.want)
++			}
++		})
++	}
++}
+diff --git a/internal/cli/windows_product_preflight_original_windows_test.go b/internal/cli/windows_product_preflight_original_windows_test.go
+index 4083571410ac4f0aeaaee8a05159bbfe96f3dde8..151410a7586b9379bbf15269f5743562a21c1d1b 100644
+--- a/internal/cli/windows_product_preflight_original_windows_test.go
++++ b/internal/cli/windows_product_preflight_original_windows_test.go
+@@ -75,7 +75,7 @@ func newOriginalPreflightFixture(t *testing.T, built *windowsCanonicalEntryFixtu
+ }
+ 
+ func TestWindowsProductPreflightOriginalEntrySet(t *testing.T) {
+-	built := loadWindowsCanonicalEntryFixture(t, "MCPHUB_CANONICAL_ENTRY_FIXTURE_REQUIRED")
++	built := loadWindowsCanonicalEntryFixture(t, "MCPHUB_CANONICAL_ENTRY_FIXTURE", "MCPHUB_CANONICAL_ENTRY_FIXTURE_REQUIRED")
+ 	for _, tc := range []struct {
+ 		prior       string
+ 		disposition windowsProductTargetDispositionV1
+diff --git a/internal/process/jobobject_windows_test.go b/internal/process/jobobject_windows_test.go
+index 1d2cd7ae38db2d1d5a5d2e1ef5df114166f7a202..b079fc962fae048d8e6e72234f3247bcfc019550 100644
+--- a/internal/process/jobobject_windows_test.go
++++ b/internal/process/jobobject_windows_test.go
+@@ -509,6 +509,7 @@ func beginJobFixtureCommandInJob(job *Job, cmd *exec.Cmd) (*jobFixtureCommand, i
+ 
+ const jobFixtureEntryPrefix = "WJOB-ENTRY-V1 "
+ const jobFixtureEntryConfigEnv = "MCPHUB_JOB_FIXTURE_ENTRY_CONFIG"
++const jobFixtureFullSuiteEnv = "MCPHUB_JOB_FIXTURE_FULL_SUITE"
+ const jobFixtureFrameLimit = 8192
+ 
+ type jobFixtureEntryBind struct {
+@@ -575,6 +576,53 @@ var jobFixtureEntryLease struct {
+ 	attempted bool
+ }
+ 
++// The explicit full-suite controller needs the original grant before any test
++// can create another process. The fixed two-test entry remains demand-driven.
++func TestMain(m *testing.M) {
++	if os.Getenv(jobFixtureFullSuiteEnv) == "" {
++		os.Exit(m.Run())
++	}
++	if os.Getenv(jobFixtureFullSuiteEnv) != "1" {
++		fmt.Fprintln(os.Stderr, "invalid full-suite Job entry mode")
++		os.Exit(2)
++	}
++	jobFixtureEntryLease.Lock()
++	jobFixtureEntryLease.attempted = true
++	jobFixtureEntryLease.token, jobFixtureEntryLease.err = receiveJobFixtureEntry()
++	token, err := jobFixtureEntryLease.token, jobFixtureEntryLease.err
++	jobFixtureEntryLease.Unlock()
++	if err != nil || token == nil || token.Ready.PID != uint32(os.Getpid()) {
++		fmt.Fprintln(os.Stderr, "qualified full-suite original entry refused:", err)
++		os.Exit(2)
++	}
++	// Self helper children must not start a second entry handshake.
++	if err := errors.Join(os.Unsetenv(jobFixtureEntryConfigEnv), os.Unsetenv(jobFixtureFullSuiteEnv)); err != nil {
++		fmt.Fprintln(os.Stderr, "clear consumed full-suite entry environment:", err)
++		os.Exit(2)
++	}
++	// receiveJobFixtureEntry received EOF and closed its control pipe. Restore
++	// the actual NUL input used by the ordinary noninteractive Go test driver,
++	// both for os.Stdin readers and native GetStdHandle consumers.
++	input, err := os.Open(os.DevNull)
++	if err != nil {
++		fmt.Fprintln(os.Stderr, "open full-suite NUL stdin:", err)
++		os.Exit(2)
++	}
++	if err := windows.SetStdHandle(windows.STD_INPUT_HANDLE, windows.Handle(input.Fd())); err != nil {
++		fmt.Fprintln(os.Stderr, "set full-suite NUL stdin:", errors.Join(err, input.Close()))
++		os.Exit(2)
++	}
++	os.Stdin = input
++	code := m.Run()
++	if err := errors.Join(windows.SetStdHandle(windows.STD_INPUT_HANDLE, 0), input.Close()); err != nil {
++		fmt.Fprintln(os.Stderr, "close full-suite NUL stdin:", err)
++		if code == 0 {
++			code = 1
++		}
++	}
++	os.Exit(code)
++}
++
+ func jobFixtureHex(value string, size int) bool {
+ 	if len(value) != size || strings.ToLower(value) != value {
+ 		return false

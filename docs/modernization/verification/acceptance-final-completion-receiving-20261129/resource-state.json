@@ -1,0 +1,217 @@
+{
+  "schema": "acceptance-completion-resource-state-v2",
+  "status": "CONTROL_BASED_SNAPSHOT_BEFORE_DOCUMENTATION_PUBLICATION",
+  "snapshot_utc": "2026-11-29T07:19:17.781Z",
+  "source": {
+    "commit": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+    "tree": "150e7f079b0133d9436f8bc03f4256b3be1ef195",
+    "sole_parent": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+    "tracked_files": 4891,
+    "total_bytes": 225267918,
+    "changed_files": 4,
+    "unchanged_files": 4887,
+    "exact_source_receiving_sha256": "4cf0967e076ab00a3fa6af4731d2edab581cb2a2d40566450e55c15cb82e13fa",
+    "public_code_receiving_sha256": "f25fc67dc99731bc253604c15a3bf7b2ac1eb2ff054734459b14fc0a9159f732",
+    "working_copy": "ACTIVE_REPRODUCIBLE_COPY_KEEP_FOR_NEXT_AUTHORIZED_PRODUCER",
+    "code_in_PR666": true
+  },
+  "qualification": {
+    "focused_API_default": "8 PASS / 0 FAIL / 0 SKIP",
+    "focused_API_tagged": "8 PASS / 0 FAIL / 0 SKIP",
+    "full_default_on_current_commit": "NOT_RUN",
+    "full_tagged_on_current_commit": "NOT_RUN",
+    "mandatory_observations_on_current_commit": "44_REQUIRED_NOT_QUALIFIED",
+    "historical_expected_refusal_argv": "UNIDENTIFIED_NOT_RUN",
+    "reconstructed_expected_refusal": "NOT_RUN_REQUIRES_ACTUAL_FULL_PASS_CLOSED",
+    "ACK_candidate": "NINE_ISOLATED_CASES_PASS; NOT_APPLIED_TO_RUNTIME; R11_CAUSE_NOT_PROVEN",
+    "r11_full": "FAIL_UNKNOWN; ORIGINAL_FAILURE_PUBLICATION_CLOSED; SCOPED_API_CAPTURE_SEPARATE_FAIL_CLOSED",
+    "old_full_v8": "UNKNOWN_SEPARATE_HISTORICAL_SCOPE",
+    "historical_717_roots": "712_PASS_5_SKIP_HISTORICAL_AGGREGATE",
+    "PR664_draft": true,
+    "PR666_draft": true,
+    "merge_performed": false
+  },
+  "completed_current_owners": [
+    {
+      "scope": "stage61",
+      "status": "FAIL_CLOSED",
+      "commands": 22,
+      "captures": 44,
+      "meaning": "Setup failure before selected tests executed"
+    },
+    {
+      "scope": "stage62",
+      "status": "FAIL_CLOSED",
+      "commands": 3,
+      "captures": 6,
+      "meaning": "Selected default roots 7 PASS / 1 FAIL; tagged not run"
+    },
+    {
+      "scope": "stage63",
+      "status": "PASS_CLOSED",
+      "commands": 15,
+      "captures": 30,
+      "meaning": "Exactly eight selected API roots in each of two modes"
+    },
+    {
+      "scope": "commit25",
+      "status": "PASS_CLOSED",
+      "commands": 14,
+      "captures": 28
+    },
+    {
+      "scope": "push19",
+      "status": "PASS_CLOSED",
+      "commands": 10,
+      "captures": 20,
+      "meaning": "One exact code commit published through the unchanged native gate; public readback accepted"
+    }
+  ],
+  "cache_and_products": [
+    {
+      "scope": "producer7",
+      "status": "PASS_CLOSED",
+      "source_commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+      "cache_handoff_eligible_at_original_acceptance": true,
+      "disposition": "KEEP_FOR_REVIEWED_REUSE",
+      "reason": "Inputs and products belong to the earlier Source; a current-Source full execution has not been qualified."
+    },
+    {
+      "scope": "source12-focused-module-cache",
+      "copy_scope": "GOMODCACHE_ONLY",
+      "copied_files": 3778,
+      "copied_bytes": 105167881,
+      "copy_receipt_sha256": "b3009536ad38ee48f60cb4da99aa70de0501c6df46a965bfc7ce31a592b56096",
+      "last_known_consumers": "stage62 FAIL/CLOSED followed by stage63 PASS/CLOSED",
+      "current_payload_inventory_rehashed_for_this_snapshot": false,
+      "disposition": "KEEP_UNTIL_NEXT_REUSE_OR_DISPOSABILITY_DECISION",
+      "full_cache_qualification_transferred": false
+    },
+    {
+      "scope": "producer6-failed-cache-and-partial-export",
+      "status": "FAIL_CLOSED",
+      "disposition": "KEEP_PENDING_SEPARATE_DISPOSABILITY_REVIEW",
+      "cache_handoff_eligible": false
+    }
+  ],
+  "active_and_recovery_keep": [
+    {
+      "scope": "publication-worktree-common-Git-and-established-route",
+      "state": "ACTIVE_SHARED_KEEP",
+      "reason": "Needed to publish the current evidence package and for existing worktree administration."
+    },
+    {
+      "scope": "current-completion-package-candidates-controls-and-bound-inputs",
+      "state": "KEEP_UNTIL_EXACT_PUBLIC_READBACK_AND_LAST_USE",
+      "reason": "All unique accepted results must be in the existing PR before copies become disposable."
+    },
+    {
+      "scope": "ACK-and-current-runtime-placement-candidates",
+      "state": "KEEP_REPRODUCIBLE_INPUTS_FOR_NEXT_AUTHORIZED_BINDING",
+      "reason": "Candidate bytes and isolated tests are preserved; no runtime execution grant is implied."
+    },
+    {
+      "scope": "explicit-private-operator-role-values",
+      "state": "KEEP_PRIVATE_OPERATOR_INPUTS",
+      "reason": "Machine-specific values for exact inverse reconstruction are not public project payloads; public role definitions and substitutions remain transparent."
+    },
+    {
+      "scope": "Source11-and-r11-non-API-payload",
+      "state": "KEEP_UNDER_EXISTING_LIMITED_SCOPE",
+      "reason": "Accepted failure controls and scoped API results do not turn every historical payload into a disposable file."
+    }
+  ],
+  "held_scopes": [
+    {
+      "scope": "r7/full59f",
+      "status": "UNKNOWN",
+      "disposition": "HELD"
+    },
+    {
+      "scope": "r8/full-final",
+      "status": "UNKNOWN",
+      "disposition": "HELD"
+    },
+    {
+      "scope": "r9/full-final-v2",
+      "status": "FAIL_UNKNOWN",
+      "disposition": "HELD"
+    },
+    {
+      "scope": "r10/full-final-v3",
+      "status": "FAIL_STRUCTURAL_UNKNOWN",
+      "disposition": "HELD"
+    },
+    {
+      "scope": "pub666-final-ram-20261128 and o10",
+      "status": "ORIGINAL_SCOPE_UNRESOLVED",
+      "disposition": "HELD"
+    },
+    {
+      "scope": "producer4",
+      "status": "ORIGINAL_FAIL_UNKNOWN_LATE_PHYSICAL_CLOSURE",
+      "disposition": "PAYLOAD_ACCESS_NOT_GRANTED"
+    }
+  ],
+  "held_current_liveness_probed": false,
+  "held_owners_edited": false,
+  "NoSession_used_as_closure_proof": false,
+  "completed_cleanup": {
+    "method": "TRASH_MOVE",
+    "waves": [
+      {
+        "scope": "tail06cc-reconstruction-duplicates",
+        "moved_files": 658,
+        "moved_bytes": 113096216,
+        "independent_postcheck_sha256": "90cc16251f25fdfb22d9274009a3ba41077db26fc7d05521b7caaf237ad5848e"
+      },
+      {
+        "scope": "checkpoint8066-published-duplicates",
+        "moved_files": 886,
+        "moved_bytes": 216072385,
+        "receipt_sha256": "308204ef16aef71140b1f302cfa33102f6e00536e53d396c593657b7acfa5cf7",
+        "independent_postcheck_sha256": "432b4df7d63463ece528f018521faa2841a8391f7998805316226b96132cc862"
+      },
+      {
+        "scope": "checkpoint8066-remaining-packet-and-reconstruction-copies",
+        "moved_files": 989,
+        "moved_bytes": 99035746,
+        "original_exit_code": 0,
+        "original_runtime_seconds": 7.24,
+        "receipt_sha256": "82b6a1accacce135633cf4e2a5ceb8269f4225b5679776c1c30f06f35c6d08fc",
+        "journal_sha256": "7b6e5cdf1bb46b0231a3096426bf79bd4dccef4416983cd7a7c0821e5bbd9542",
+        "independent_postcheck_sha256": "d991dc0d6bed71a8b8fa9123f226a0c69106717a6fa21b1d8db939eeb4a1bcc3",
+        "all_sources_absent": true
+      }
+    ],
+    "moved_files_total": 2533,
+    "moved_bytes_total": 428204347,
+    "new_completion_wave": "NOT_RUN_AT_THIS_SNAPSHOT; distinct from the completed remaining-checkpoint8066 wave",
+    "trash_emptied": false
+  },
+  "later_cleanup": {
+    "state": "ONLY_CURRENT_COMPLETION_COPIES_PENDING_PUBLIC_READBACK_AND_LAST_USE",
+    "requirements": [
+      "Only verified disposable own copies with exact published preservation",
+      "All original users closed and no active input dependency",
+      "Actual member bytes and exact file set checked before moving",
+      "Files moved to approved trash; no trash emptying"
+    ],
+    "active_or_unique_or_unclear_data_not_disposable": true
+  },
+  "current_existing_drive_runtime_proposal": {
+    "state": "USER_SCOPE_DECISION_PENDING_NOT_APPLIED",
+    "proposal_sha256": "0dbf19fab6509c1776209e59816639ff770d74c58c9a5c6414aa600f70883e7b",
+    "previous_NOT_APPROVED_status_was_not_a_user_denial": true,
+    "private_path_representation_is_not_execution_authority": true,
+    "new_runtime_roots_created": false,
+    "new_VM_WSL_or_persistent_environment_created": false
+  },
+  "full_acceptance_granted": false,
+  "supersedes_control_snapshot": {
+    "schema": "acceptance-completion-resource-state-v1",
+    "bytes": 7637,
+    "sha256": "343b9b22da138cc0c5df434ab044a4592a452d217815c49cb4e2d9d6fb1bf4f6",
+    "reason": "Add the actual third completed cleanup of four remaining checkpoint8066 DATA copies; no other execution scope is reclassified."
+  }
+}

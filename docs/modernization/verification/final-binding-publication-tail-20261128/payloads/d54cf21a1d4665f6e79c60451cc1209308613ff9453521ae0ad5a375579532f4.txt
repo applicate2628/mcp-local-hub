@@ -1,0 +1,16 @@
+{
+  "schema": "root-final-producer-plan-review-v1",
+  "status": "APPROVED_NOT_EXECUTED",
+  "source_commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+  "source_tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+  "source_files": 4891,
+  "observed_inputs": 4943,
+  "candidate_plan_sha256": "ff6a3d7689eaf02c67e252b5252de6f7a4e8c5d539213393728a06361717a711",
+  "approved_plan_sha256": "f993c50b0b1b03bfebdadbb0614805694f69af336bd10d50c2bdd845dc91619b",
+  "bound_manifest_sha256": "30e43c821b1a8b5410b021c1ed32b1b09d538592492ded8f0fbca26269b96d5e",
+  "changed_field_only": "reviewed:false -> true",
+  "commands": 12,
+  "work_seconds": 3720,
+  "parent_seconds": 4100,
+  "full_acceptance_qualified": false
+}

@@ -1,0 +1,156 @@
+{
+  "schema": "reconstructed-prechild-sha-refusal-inputs-v1",
+  "control": "RECONSTRUCTED_GENERIC_PRECHILD_SHA_REFUSAL",
+  "status": "NOT_BOUND_AFTER_PRIMARY_FULL_PASS",
+  "reviewed": false,
+  "historical_expected_refusal": "UNRESOLVED",
+  "source_dir": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\src11",
+  "source_commit": "@@SOURCE_COMMIT@@",
+  "source_tree": "@@SOURCE_TREE@@",
+  "source_file_count": "@@SOURCE_FILE_COUNT@@",
+  "primary_full_receiving": {
+    "path": "@@PRIMARY_FULL_ROOT_RECEIVING_PATH@@",
+    "sha256": "@@PRIMARY_FULL_ROOT_RECEIVING_SHA256@@"
+  },
+  "primary_runtime_config": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v4\\runtime-inputs.json",
+    "sha256": "@@PRIMARY_RUNTIME_CONFIG_SHA256@@"
+  },
+  "primary_api_receipt": {
+    "path": "@@PRIMARY_DEFAULT_API_RECEIPT_PATH@@",
+    "sha256": "@@PRIMARY_DEFAULT_API_RECEIPT_SHA256@@"
+  },
+  "primary_namespace_receipt": {
+    "path": "@@PRIMARY_DEFAULT_API_NAMESPACE_RECEIPT_PATH@@",
+    "sha256": "@@PRIMARY_DEFAULT_API_NAMESPACE_RECEIPT_SHA256@@"
+  },
+  "origin_image": {
+    "path": "@@PRIMARY_DEFAULT_API_RETAINED_EXECUTION_IMAGE_PATH@@",
+    "sha256": "@@PRIMARY_DEFAULT_API_IMAGE_SHA256@@"
+  },
+  "image_bytes": "@@PRIMARY_DEFAULT_API_IMAGE_BYTES@@",
+  "wrong_expected_sha256": "@@DERIVED_WRONG_EXPECTED_SHA256@@",
+  "helper": {
+    "path": "@@PRIMARY_NAMESPACE_HELPER_PATH@@",
+    "sha256": "@@NAMESPACE_SHA256@@"
+  },
+  "output": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\reconstructed-prechild-sha-refusal-run-v2",
+  "namespace_scope": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\reconstructed-prechild-sha-refusal-namespace-v2",
+  "namespace_parent": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\reconstructed-prechild-sha-refusal-namespace-v2\\n",
+  "private_runs_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1",
+  "args": [
+    "-test.paniconexit0",
+    "-test.v=test2json",
+    "-test.count=1",
+    "-test.timeout=5m0s"
+  ],
+  "tools": {
+    "python": {
+      "path": "@@RECOVERY_FINAL_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe",
+      "sha256": "d4e19e9a33268fb0ce575a24ab2d4b85972524f1933df008a6befc14dce19fbd"
+    },
+    "go": {
+      "path": "@@RECOVERY_FINAL_GO_DISTRIBUTION_ROOT_JSON@@\\bin\\go.exe",
+      "sha256": "0176dbac02ff27ef54c6bc5b316c7c2a2a89f7c8cf5fd314a0e03d6d2b924113"
+    },
+    "pwsh": {
+      "path": "@@RECOVERY_FINAL_NATIVE_POWERSHELL_WORK_AREA_JSON@@\\bns26\\pwsh7\\pwsh.exe",
+      "sha256": "f2833e07a5a7d59153ffc63db83bd6b62f6c63ffd8b5b5099a2feadf6b605336"
+    }
+  },
+  "references": {
+    "runner": {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-error-dword-v4\\run_owned_commands.py",
+      "sha256": "6d16652d4893273b7e9d584920892ce5f5917622e7e242a62eb78ec824bcfb93"
+    },
+    "guard": {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-error-dword-v4\\guard-custody.py",
+      "sha256": "e7c663f4ba2fd558005bc110173609cb19465ff33d3f4678aeb53b5ba00e0924"
+    },
+    "windows_job": {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-error-dword-v4\\windows_job.py",
+      "sha256": "d94583001a33ef34adb67feec34b4f4b0bf3626df9f63da3c7a7c85bf3e0b552"
+    },
+    "adapter": {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-candidate\\adapter_successor.py.in",
+      "sha256": "48c5d6af30d62c1e63c1455689a19c1ce0b67ab761fc9b1683e5a522494b98bd"
+    },
+    "owner_receiving": {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-candidate\\owner_receiving.fragment.py",
+      "sha256": "fa8c35962f31ab576242dba4fbb76c23131dec06db1a429e710d724d343e1b7b"
+    },
+    "namespace_receiving": {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\namespace-candidate\\namespace_receiving_v2.fragment.py",
+      "sha256": "818c287d4b10755b52c95765d4d54c9a7e652981cef8ecd97f19caf4e21b9be7"
+    },
+    "namespace_qualification": {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\namespace-candidate\\namespace_qualification.fragment.py",
+      "sha256": "adbcd381e6f11620154a5db7afc755d865748924047c4917a5f41cd5f21b6216"
+    },
+    "private_scope": {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\reconstructed-prechild-sha-refusal-bound-v2\\private_scope.py",
+      "sha256": "c740dab4eafead2807a4d7418cbfaff3ccd90ea2958c92c6bcbbc6aab11ad6b2"
+    }
+  },
+  "flags_function_sha256": "96bd52faae2a107b929170b7884b3211f0d7df1fbd66a4fdc1375e8eba60b601",
+  "request_policy": {
+    "creation": "fresh secrets.token_hex(16), exclusive request.json fsync+close, actual byte SHA before original Popen",
+    "old_nonce_reused": false
+  },
+  "environment": {
+    "APPDATA": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\reconstructed-prechild-sha-refusal-namespace-v2\\appdata",
+    "CC": "@@RECOVERY_FINAL_NATIVE_TOOLCHAIN_ROOT_JSON@@\\ucrt64\\bin\\gcc.exe",
+    "CGO_ENABLED": "1",
+    "COMSPEC": "@@RECOVERY_FINAL_WINDOWS_SYSTEM_ROOT_JSON@@\\System32\\cmd.exe",
+    "GCM_INTERACTIVE": "Never",
+    "GIT_CONFIG_GLOBAL": "NUL",
+    "GIT_CONFIG_NOSYSTEM": "1",
+    "GIT_NO_LAZY_FETCH": "1",
+    "GIT_NO_REPLACE_OBJECTS": "1",
+    "GIT_TERMINAL_PROMPT": "0",
+    "GOCACHE": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\reconstructed-prechild-sha-refusal-namespace-v2\\go-build",
+    "GOFLAGS": "-mod=readonly -ldflags=-H=windowsgui",
+    "GOMODCACHE": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\reconstructed-prechild-sha-refusal-namespace-v2\\go-mod",
+    "GOPROXY": "off",
+    "GOROOT": "@@RECOVERY_FINAL_GO_DISTRIBUTION_ROOT_JSON@@",
+    "GOSUMDB": "sum.golang.org",
+    "GOTMPDIR": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\reconstructed-prechild-sha-refusal-namespace-v2\\tmp",
+    "GOTOOLCHAIN": "local",
+    "GOWORK": "off",
+    "HOME": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\reconstructed-prechild-sha-refusal-namespace-v2\\profile",
+    "LOCALAPPDATA": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\reconstructed-prechild-sha-refusal-namespace-v2\\localappdata",
+    "PATH": "@@RECOVERY_FINAL_NATIVE_POWERSHELL_WORK_AREA_JSON@@\\bns26\\pwsh7;@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd;@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\mingw64\\bin;@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\usr\\bin;@@RECOVERY_FINAL_GO_DISTRIBUTION_ROOT_JSON@@\\bin;@@RECOVERY_FINAL_NATIVE_TOOLCHAIN_ROOT_JSON@@\\ucrt64\\bin;@@RECOVERY_FINAL_WINDOWS_SYSTEM_ROOT_JSON@@\\System32;@@RECOVERY_FINAL_WINDOWS_SYSTEM_ROOT_JSON@@;@@RECOVERY_FINAL_WINDOWS_SYSTEM_ROOT_JSON@@\\System32\\WindowsPowerShell\\v1.0;@@RECOVERY_FINAL_WINDOWS_SYSTEM_ROOT_JSON@@\\System32\\wbem",
+    "PATHEXT": ".COM;.EXE;.BAT;.CMD",
+    "POWERSHELL_TELEMETRY_OPTOUT": "1",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "PYTHONUTF8": "1",
+    "SystemRoot": "@@RECOVERY_FINAL_WINDOWS_SYSTEM_ROOT_JSON@@",
+    "TEMP": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\reconstructed-prechild-sha-refusal-namespace-v2\\tmp",
+    "TMP": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\reconstructed-prechild-sha-refusal-namespace-v2\\tmp",
+    "TMPDIR": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\reconstructed-prechild-sha-refusal-namespace-v2\\tmp",
+    "USERPROFILE": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\reconstructed-prechild-sha-refusal-namespace-v2\\profile",
+    "WINDIR": "@@RECOVERY_FINAL_WINDOWS_SYSTEM_ROOT_JSON@@",
+    "GOENV": "off",
+    "GOOS": "windows",
+    "GOARCH": "amd64",
+    "ProgramFiles": "@@RECOVERY_FINAL_PROGRAM_FILES_64_JSON@@",
+    "ProgramFiles(x86)": "@@RECOVERY_FINAL_PROGRAM_FILES_32_JSON@@",
+    "OS": "Windows_NT",
+    "GIT_OPTIONAL_LOCKS": "0",
+    "GOPATH": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\reconstructed-prechild-sha-refusal-namespace-v2\\go-path",
+    "SERENA_HOME": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\reconstructed-prechild-sha-refusal-namespace-v2\\profile"
+  },
+  "preserved_deadlines": {
+    "admission_seconds": 5,
+    "suite_minutes": 5,
+    "native_cleanup_seconds": 10,
+    "direct_owner_wait_seconds": 320
+  },
+  "qualification_limit": {
+    "all_tests": "NOT_RUN",
+    "source_or_cache_authority_issued": false,
+    "new_commands_permitted": false,
+    "full_acceptance_qualified": false,
+    "namespace_individual_path_pin_closure_observed": false
+  }
+}

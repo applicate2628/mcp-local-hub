@@ -1,0 +1,105 @@
+{
+  "run": "runs/cache-acceptance-stage-20261128-v67",
+  "source": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\pub664-tail-recovery-20261128",
+  "head": "83f56f95f4b94d02a54e609eb4ad47441722c2ae",
+  "environment": {
+    "GIT_OPTIONAL_LOCKS": "0",
+    "GIT_TERMINAL_PROMPT": "0",
+    "GIT_NO_REPLACE_OBJECTS": "1",
+    "GIT_NO_LAZY_FETCH": "1",
+    "PSMODULEANALYSISCACHEPATH": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v67\\tmp\\powershell-module-analysis.cache"
+  },
+  "observed_files": [
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\vswhere-environment-diagnostic-candidate-v1\\probe-vswhere-environment.ps1",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\vswhere-environment-diagnostic-candidate-v1\\minimal-environment.json",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\vswhere-environment-diagnostic-candidate-v1\\artifact-manifest.json",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-stage66-root-acceptance-v1.json"
+  ],
+  "steps": [
+    {
+      "name": "vswhere-ambient",
+      "argv": [
+        "@@RECOVERY_FINAL_NATIVE_POWERSHELL_WORK_AREA_JSON@@\\bns26\\pwsh7\\pwsh.exe",
+        "-NoLogo",
+        "-NoProfile",
+        "-NonInteractive",
+        "-File",
+        "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\vswhere-environment-diagnostic-candidate-v1\\probe-vswhere-environment.ps1",
+        "-Case",
+        "ambient"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "vswhere-ambient-without-programdata",
+      "argv": [
+        "@@RECOVERY_FINAL_NATIVE_POWERSHELL_WORK_AREA_JSON@@\\bns26\\pwsh7\\pwsh.exe",
+        "-NoLogo",
+        "-NoProfile",
+        "-NonInteractive",
+        "-File",
+        "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\vswhere-environment-diagnostic-candidate-v1\\probe-vswhere-environment.ps1",
+        "-Case",
+        "ambient-without-programdata"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "vswhere-minimal",
+      "argv": [
+        "@@RECOVERY_FINAL_NATIVE_POWERSHELL_WORK_AREA_JSON@@\\bns26\\pwsh7\\pwsh.exe",
+        "-NoLogo",
+        "-NoProfile",
+        "-NonInteractive",
+        "-File",
+        "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\vswhere-environment-diagnostic-candidate-v1\\probe-vswhere-environment.ps1",
+        "-Case",
+        "minimal"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "vswhere-minimal-with-programdata",
+      "argv": [
+        "@@RECOVERY_FINAL_NATIVE_POWERSHELL_WORK_AREA_JSON@@\\bns26\\pwsh7\\pwsh.exe",
+        "-NoLogo",
+        "-NoProfile",
+        "-NonInteractive",
+        "-File",
+        "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\vswhere-environment-diagnostic-candidate-v1\\probe-vswhere-environment.ps1",
+        "-Case",
+        "minimal-with-programdata"
+      ],
+      "timeout": 30
+    }
+  ],
+  "root_review": {
+    "status": "ROOT_REVIEWED_NOT_EXECUTED",
+    "scope": "FOUR_ORIGINAL_READ_ONLY_VSWHERE_ENVIRONMENT_PROBES",
+    "expected_commands_including_head": 5,
+    "expected_captures": 10,
+    "manifest": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\vswhere-environment-diagnostic-candidate-v1\\artifact-manifest.json",
+      "bytes": 1604,
+      "sha256": "884e9ff4aa8ccfad863dec13dcdc6d5878e0e9caf0942018c1600d949316ee4f"
+    },
+    "prior_discovery": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-stage66-root-acceptance-v1.json",
+      "bytes": 8701,
+      "sha256": "2e498fcf150305a5cc3d9ba8dab15141c2182bc6583f007066a08b089d914e34"
+    },
+    "changed_environment_is_confined_to_new_child_process": true,
+    "root_cause_not_yet_claimed": true,
+    "source_or_toolchain_mutation": false,
+    "source_or_tests_executed": false,
+    "held_payload_access": false,
+    "new_permanent_environment": false,
+    "temporary_directory_prefix": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v67\\tmp",
+    "full_commands_and_guards_unchanged": true,
+    "root_receiving_required": [
+      "Five original commands and parent/outer CLOSED, original exitcodes and all ten captures received.",
+      "Compare actual same vswhere exact query for four controlled environment cases, preserve failed/empty discoveries as measured results.",
+      "No compiler execution or full acceptance claim; no held payload or cache handoff."
+    ]
+  }
+}

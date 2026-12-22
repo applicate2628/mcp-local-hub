@@ -1,0 +1,68 @@
+{
+  "schema": "acceptance-final-completion-materializer-candidate-manifest-v3",
+  "status": "FROZEN_DATA_CANDIDATE_NOT_MATERIALIZED",
+  "files": [
+    {
+      "path": "input-inventory.json",
+      "bytes": 1031605,
+      "sha256": "abdd66e6e7e80fdbf142a981df4f82690ea6820b69f93d4457903d574e9fc150"
+    },
+    {
+      "path": "public-README.md",
+      "bytes": 18326,
+      "sha256": "880c75cf69788961038112e59b3ffa1f7d456815314c74d4ff34b9b17b8da9ed"
+    },
+    {
+      "path": "gate-review-map.json",
+      "bytes": 83278,
+      "sha256": "ed6738188a4312863dc8933a44050153824f76eeb374153499d5bfad61118b9d"
+    },
+    {
+      "path": "source-provenance.json",
+      "bytes": 9951,
+      "sha256": "1e400a262e321074c2b4f4b51406c0a3b047ec2b637836133660eaf159d92b37"
+    },
+    {
+      "path": "v2-v3-delta.json",
+      "bytes": 213498,
+      "sha256": "1dee6dc2f555332063f0e30b45490f0ea2d51a16906ff63428e689f9bcce95e1"
+    },
+    {
+      "path": "README.md",
+      "bytes": 4581,
+      "sha256": "7cf4c8bf278fddd0b05bbf1e6065434d16a6c930684f5605cc853209b13b93f7"
+    }
+  ],
+  "members_including_this_manifest": 7,
+  "inventory": {
+    "path": "input-inventory.json",
+    "bytes": 1031605,
+    "sha256": "abdd66e6e7e80fdbf142a981df4f82690ea6820b69f93d4457903d574e9fc150"
+  },
+  "predecessor_manifest": {
+    "path": "artifact-manifest.json",
+    "bytes": 2050,
+    "sha256": "d1765ded4f5fcdc90a1b72d3c826d6f631063c8189b422ee69213ffc659b67d5"
+  },
+  "unchanged_evidence": {
+    "logical_rows": 516,
+    "input_rows": 357,
+    "gates": 59,
+    "public_refs": 159,
+    "expected_reconstructed_originals": 358
+  },
+  "required_roles": 38,
+  "expected_original_bytes_including_inventory": 46732092,
+  "one_key_alias_only": true,
+  "all38_values_unchanged": true,
+  "fresh_output": true,
+  "forward_inverse_verified": true,
+  "previous_representation_revision_preserved": true,
+  "chained_v1_inverse_verified": true,
+  "private_role_values_included": false,
+  "new_full_generated_marker_literal_included": false,
+  "materializer_sha256": "882ff10082583b99c46d276ccec56f329509d288bbd6cefcd48e3db8641578d3",
+  "renderer_source_sha256": "caba50b70096244f86345d06ef2fda4cff6b87ef9532018ec9eba5d2b06a9b7b",
+  "execution_by_author": false,
+  "root_review_pending": true
+}

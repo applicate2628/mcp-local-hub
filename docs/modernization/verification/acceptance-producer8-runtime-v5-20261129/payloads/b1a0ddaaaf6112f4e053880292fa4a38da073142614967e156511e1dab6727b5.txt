@@ -1,0 +1,63 @@
+{
+  "schema": "reconstructed-prechild-sha-refusal-candidate-v1",
+  "revision": "v6-r12-src12-fresh-negative-v3-operands",
+  "status": "NOT_BOUND_NOT_EXECUTED",
+  "control": "RECONSTRUCTED_GENERIC_PRECHILD_SHA_REFUSAL",
+  "historical_expected_refusal": "UNRESOLVED",
+  "historical_expected_argv": "UNIDENTIFIED",
+  "parent_candidate_manifest_sha256": "b0d092ac13e811a09371e24816a2e4fb4fbbbe3e5639489b6c2df4c50f421590",
+  "prerequisite": "Independently received exact Source12/ac5 r12/full-final-v5 complete full PASS/CLOSED and root-reviewed concrete original-origin bindings.",
+  "candidate_file_count_including_manifest": 9,
+  "member_file_count": 8,
+  "member_bytes": 101016,
+  "files": {
+    "README.md": {
+      "bytes": 7406,
+      "sha256": "51644d5709363fa42df904e20d0d28f079e36c9db72431ef3b873f2ef385f98f"
+    },
+    "launch_prechild_sha_refusal_original.ps1.in": {
+      "bytes": 3843,
+      "sha256": "c6de68fd06a29ff3b9f2183fd60ea68c2d60ce3d3d602ad6c15fd9f7e6a25121"
+    },
+    "private_scope.py": {
+      "bytes": 12506,
+      "sha256": "54c2cebcacffcbd5bda2b4c963950db88dcbf711acc8ff776a6cb9b29aafbd66"
+    },
+    "receive_prechild_sha_refusal.py.in": {
+      "bytes": 14673,
+      "sha256": "8b9e05292c3890aae9195303acb4a7f385cd1a5cce387f5e70076824eb376511"
+    },
+    "run_prechild_sha_refusal.py.in": {
+      "bytes": 24607,
+      "sha256": "5488e2059c32a9284c3e8be04b12c6bf235ea3e7e9119b750a1c728df73b1805"
+    },
+    "runtime-inputs.template.json": {
+      "bytes": 8002,
+      "sha256": "6eaa489cd14e7a759906cfd6ff471b6641a0c172d0d08c3dee1b43eeaee540ac"
+    },
+    "source-provenance.json": {
+      "bytes": 15967,
+      "sha256": "39ef7bee3485eecff1dd14793857199bee4fb573707af14d2288296cb64ca3a8"
+    },
+    "v5-v6-delta.patch": {
+      "bytes": 14012,
+      "sha256": "923317e1e00d45c23170c74046e310169ee75c4e2582e4b83a35810163d46b58"
+    }
+  },
+  "source_or_runtime_owner_files_modified": false,
+  "native_execution_performed": false,
+  "source_or_cache_payload_read": false,
+  "actual_primary_full_pins_filled": false,
+  "existing_guard_unchanged": true,
+  "existing_namespace_receivers_unchanged": true,
+  "original_outer_lifecycle_unchanged": true,
+  "all_budgets_unchanged": true,
+  "negative_bound_run_namespace_operands": "fresh v3; author metadata ENOENT; root must recheck before mutation",
+  "exact_reverse_delta_to_v5_verified": true,
+  "limitations": [
+    "Historical expected-refusal identity and argv remain unresolved.",
+    "No actual primary full/helper/image proof is bound.",
+    "No native qualification, source/cache authority or full acceptance is granted.",
+    "Four-field refusal lacks individual path-pin close observations; none are synthesized."
+  ]
+}

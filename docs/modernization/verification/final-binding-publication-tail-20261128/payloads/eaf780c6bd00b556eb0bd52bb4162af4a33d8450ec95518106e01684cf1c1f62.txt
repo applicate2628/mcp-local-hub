@@ -1,0 +1,24 @@
+--- a/namespace-copy-diagnostic-candidate-v1/prebuilt_windows.go.txt
++++ b/namespace-copy-ephemeral-candidate-v2/prebuilt_windows.go.txt
+@@ -151,7 +151,8 @@
+ 	}()
+ 	digest := sha256.New()
+ 	// Hide File.WriteTo so CopyBuffer actually uses this bounded buffer.
+-	// The copy, streaming hash, Sync, and both original closes stay in admission.
++	// Keep the copy, streaming hash and both original closes in admission.
++	// The caller pins and rehashes this transient image after both closes.
+ 	mark("execution-copy:copy-hash:begin")
+ 	_, copyErr := io.CopyBuffer(io.MultiWriter(target, digest), struct{ io.Reader }{source}, make([]byte, 1<<20))
+ 	mark("execution-copy:copy-hash:end")
+@@ -161,10 +162,7 @@
+ 	if hex.EncodeToString(digest.Sum(nil)) != input.ExpectedSHA256 {
+ 		return errors.New("incoming API bytes changed during exclusive namespace copy")
+ 	}
+-	mark("execution-copy:sync:begin")
+-	syncErr := target.Sync()
+-	mark("execution-copy:sync:end")
+-	return syncErr
++	return nil
+ }
+ 
+ func namespaceSuiteExitCode(known bool, code int, failure error) int {

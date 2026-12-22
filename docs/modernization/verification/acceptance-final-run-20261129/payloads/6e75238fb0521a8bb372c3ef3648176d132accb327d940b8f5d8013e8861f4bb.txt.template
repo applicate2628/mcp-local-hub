@@ -1,0 +1,212 @@
+{
+  "schema": "root-runtime6-binder5-frozen-data-review-v1",
+  "status": "EXACT_CANDIDATES_REVIEWED_NO_CONFIRMED_DEFECT",
+  "actual_members": [
+    {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v6\\artifact-manifest.json",
+      "bytes": 4424,
+      "sha256": "94358c4ec174e80c9387a761f2f2aaa0830b1dce74c16f2cd82b7711e8ab21d6"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v6\\README.md",
+      "bytes": 3788,
+      "sha256": "fce6d094b75fad691e9a5e2d2c30fed154b32fb2cf593c753ae3348c1afcc575"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v6\\copy_closed_final_caches.py.in",
+      "bytes": 13059,
+      "sha256": "2e55867a8281406e40510703f1860e0fd68e0497ce560f2676b4fc3e4025a165"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v6\\driver_successor.py.in",
+      "bytes": 38942,
+      "sha256": "3d7d6d1897ad53d28cb2a944d766044c6b6dab961eff78254c4f1b05065bf5fc"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v6\\launch_full_final_original.ps1.in",
+      "bytes": 3753,
+      "sha256": "e93d0d66435d5ca51d6ebb78c926aa93b4a74c70703d6f54b43e412a77368b30"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v6\\prepare_final_runtime.py",
+      "bytes": 16119,
+      "sha256": "facbe83ba295b2e3c3098a4fcc64681b1ea2e0e41fca9d973624b089867f7b1c"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v6\\receive_full_final_closed.py.in",
+      "bytes": 57693,
+      "sha256": "1ab1ec89780c4f206ebe4d69dc29d400cdc1389d1cbe5e90a6c77a9c5e710272"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v6\\runtime-inputs.template.json",
+      "bytes": 14631,
+      "sha256": "269b35854c47a7668e72ef6ff63ff433dc90858d495ef2650746149a2f535db6"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v6\\semantic-change-inventory.json",
+      "bytes": 13108,
+      "sha256": "916bca85720cfde7f36cd728144e043a7474da4b3f7a26c5379ab87d0742f981"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v6\\templates-manifest.candidate.json",
+      "bytes": 3099,
+      "sha256": "ed176059cd9ae683e5caaf997afc70729f33e0c3c588cf77022c3f402e882b6a"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v6\\v5-v6-delta.patch",
+      "bytes": 29476,
+      "sha256": "816a10d43566659a4888c05d7aa36502eb02b1b81872a393849b5b0dd1825be6"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-data-binder-v5\\artifact-manifest.json",
+      "bytes": 1464,
+      "sha256": "a2598663fceea11b375e6141f3e268b16035ebd4d60b9244f2b2816acf8df5c4"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-data-binder-v5\\README.md",
+      "bytes": 3231,
+      "sha256": "9573859cbd81a08c71d36a5bbf7c473fd491600a55b5aa14e3f7ac44b403947a"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-data-binder-v5\\bind_final_runtime_data.py",
+      "bytes": 19236,
+      "sha256": "84bf6245b8414608aeeb9eb603f6e7621d4598368cf676e4388063cd9930e111"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-data-binder-v5\\runtime-binding-request.template.json",
+      "bytes": 1110,
+      "sha256": "c9a041154b284d81b1ca1bc17dd9aa5f38368b445aee1a555f66323703fe4fd9"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-data-binder-v5\\semantic-change-inventory.json",
+      "bytes": 6849,
+      "sha256": "76e31c9a746c6f7a87e18cc0a7aa0d03b7d5a00fbacaa646432c8dabb53af84b"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-data-binder-v5\\v4-v5-delta.patch",
+      "bytes": 7334,
+      "sha256": "7541abad71d9f593010199bc40fcbf387577092f06e3f84e985ad91bd272f3a0"
+    }
+  ],
+  "actual_file_sets_exact": true,
+  "derivations": [
+    {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v6\\prepare_final_runtime.py",
+      "base_sha256": "ef5cfc62e36497bfce4296e5e8ff758424536a7221ea06f09236a13923674059",
+      "actual_sha256": "facbe83ba295b2e3c3098a4fcc64681b1ea2e0e41fca9d973624b089867f7b1c",
+      "substitutions": 10,
+      "forward_exact": true,
+      "reverse_exact": true
+    },
+    {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v6\\copy_closed_final_caches.py.in",
+      "base_sha256": "7517cb277241971c7535e63ad3a143ade3538cc93e5ea1d308a7354986eed2ed",
+      "actual_sha256": "2e55867a8281406e40510703f1860e0fd68e0497ce560f2676b4fc3e4025a165",
+      "substitutions": 6,
+      "forward_exact": true,
+      "reverse_exact": true
+    },
+    {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v6\\launch_full_final_original.ps1.in",
+      "base_sha256": "8d517da97c06efee235603e8b3e9dda2a34120f90345beaf40f3896bc1ac90f4",
+      "actual_sha256": "e93d0d66435d5ca51d6ebb78c926aa93b4a74c70703d6f54b43e412a77368b30",
+      "substitutions": 3,
+      "forward_exact": true,
+      "reverse_exact": true
+    },
+    {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v6\\receive_full_final_closed.py.in",
+      "base_sha256": "21ed0284d03b20a52fb931d4da68bffd6b072d03a1dd9e4a38d5d4b29e5cd02f",
+      "actual_sha256": "1ab1ec89780c4f206ebe4d69dc29d400cdc1389d1cbe5e90a6c77a9c5e710272",
+      "substitutions": 4,
+      "forward_exact": true,
+      "reverse_exact": true
+    },
+    {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v6\\runtime-inputs.template.json",
+      "base_sha256": "11754c7b4f469a7fee36b33cb7b0f3909a552edde645fc15dab40e8ecd229e3a",
+      "actual_sha256": "269b35854c47a7668e72ef6ff63ff433dc90858d495ef2650746149a2f535db6",
+      "substitutions": 7,
+      "forward_exact": true,
+      "reverse_exact": true
+    },
+    {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v6\\templates-manifest.candidate.json",
+      "base_sha256": "7110414e21fa3c1ec3fab7fba37d96347dc24f5f151952d923126caf1e32fbc0",
+      "actual_sha256": "ed176059cd9ae683e5caaf997afc70729f33e0c3c588cf77022c3f402e882b6a",
+      "substitutions": 3,
+      "forward_exact": true,
+      "reverse_exact": true
+    },
+    {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v6\\driver_successor.py.in",
+      "base_sha256": "c29938a6c6570aa417c933bc7ce92ef44ced42e37727999ae46a115d758b6787",
+      "actual_sha256": "3d7d6d1897ad53d28cb2a944d766044c6b6dab961eff78254c4f1b05065bf5fc",
+      "substitutions": 1,
+      "forward_exact": true,
+      "reverse_exact": true
+    },
+    {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-data-binder-v5\\bind_final_runtime_data.py",
+      "base_sha256": "2902246c5216e6e6feee759b3cc225ff025be24c31a1a411e9b41e7d30000d2b",
+      "actual_sha256": "84bf6245b8414608aeeb9eb603f6e7621d4598368cf676e4388063cd9930e111",
+      "substitutions": 11,
+      "forward_exact": true,
+      "reverse_exact": true
+    },
+    {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-data-binder-v5\\runtime-binding-request.template.json",
+      "base_sha256": "1a5b3dbd8240cac78b6c97eb1eb0443e8a54b05a08a7ca4190fb0ac7805e4f14",
+      "actual_sha256": "c9a041154b284d81b1ca1bc17dd9aa5f38368b445aee1a555f66323703fe4fd9",
+      "substitutions": 7,
+      "forward_exact": true,
+      "reverse_exact": true
+    }
+  ],
+  "reused_templates": [
+    {
+      "role": "scope",
+      "bytes": 12458,
+      "sha256": "ce16701c0c8951d73a9e002c0447fe108ee2bcaa31437bde63bc184e509ec654"
+    },
+    {
+      "role": "core",
+      "bytes": 34949,
+      "sha256": "2d095383681e36fca0471f1db4023561dc90ab92df8f67a1f7e09516c2ab6921"
+    },
+    {
+      "role": "primitives",
+      "bytes": 9841,
+      "sha256": "4dd6ea68986a8cda1da65373dad3077340a7483be15128f443d2657ca5a0483a"
+    },
+    {
+      "role": "adapter",
+      "bytes": 85963,
+      "sha256": "48c5d6af30d62c1e63c1455689a19c1ce0b67ab761fc9b1683e5a522494b98bd"
+    },
+    {
+      "role": "launcher",
+      "bytes": 7711,
+      "sha256": "adf9f26a647aa6e869bc3dc25a6c13b5b913b2295f2629e77d10f36058e7493f"
+    }
+  ],
+  "root_semantic_checks": {
+    "early_preparer_guard": true,
+    "early_driver_guard": true,
+    "old_temp_child_length": 32,
+    "new_temp_child_length": 31,
+    "core_limit_not_widened": true,
+    "mandatory_per_mode": 22,
+    "mandatory_total": 44,
+    "literal_commands_preserved": true,
+    "outer_seconds": 7200,
+    "five_actual_pins_pending": true
+  },
+  "scope": {
+    "source_cache_images_raw_captures_read": false,
+    "runtime_imported": false,
+    "runtime_bound": false,
+    "native_started": false,
+    "full_pass_claimed": false
+  }
+}

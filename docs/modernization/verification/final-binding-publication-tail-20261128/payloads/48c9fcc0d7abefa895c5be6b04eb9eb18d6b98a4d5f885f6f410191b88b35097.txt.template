@@ -1,0 +1,151 @@
+{
+  "schema": "existing-ram-volume-boundary-review-v1",
+  "status": "REVIEW_PROPOSAL_ONLY_NOT_APPROVED_NOT_EXECUTED",
+  "question": "Can the same runtime use exactly @@RECOVERY_FINAL_PROPOSED_RAM_RUN_ROOT_JSON@@ and @@RECOVERY_FINAL_PROPOSED_RAM_TEMP_ROOT_JSON@@ while Source, producer, runtime scripts, original parent/outer and final received report stay under @@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@?",
+  "answer": "Not as an operand-only change: two native receivers enforce a D-only path boundary.",
+  "native_blockers": [
+    {
+      "role": "foreground",
+      "file": "foreground-progress-diagnostic-candidate-v1/afterimages/main_windows.go.txt",
+      "sha256": "df81efe01d5cdcdeaccb18b25814c9c1718c7ac2dca57311e6d6880117cdf9ea",
+      "locations": {
+        "root_constant": 28,
+        "path_guard": "374-388"
+      },
+      "predicate": "filepath.Rel(allowedRoot,path) must remain inside @@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@",
+      "affects": [
+        "incoming Go test image",
+        "source directory",
+        "run directory"
+      ],
+      "proposal": "Keep D work root and add only the exact two new run/temp subtree roots, subject to explicit approval."
+    },
+    {
+      "role": "contained",
+      "file": "producer-candidate/literal-contained-receiver.go.txt",
+      "sha256": "59fa2cc432b887114497c3c6625731d4dcde207e38b412371eb5fa83b39ed8a9",
+      "locations": {
+        "root_constant": 29,
+        "path_guard": "186-200"
+      },
+      "predicate": "Same D-only filepath.Rel check",
+      "affects": [
+        "incoming Go test image",
+        "source directory",
+        "run directory"
+      ],
+      "proposal": "Same narrowly bounded future allowlist change."
+    }
+  ],
+  "operand_bindings": [
+    {
+      "file": "runtime-final-candidate-v3/prepare_final_runtime.py",
+      "locations": "15-16, 116-122",
+      "binding": "Exact RUNS and SHORT constants, fresh-parent checks, run_name; regenerate in a new candidate only."
+    },
+    {
+      "file": "runtime-final-candidate-v3/runtime-inputs.template.json",
+      "binding": "runs_root, short_temp_parent, run_name; new Source/producer/bound/prepared identities required."
+    },
+    {
+      "file": "runtime-final-candidate-v3/copy_closed_final_caches.py.in",
+      "locations": "18, 104-110, 191-201",
+      "binding": "Exact RUNTIME_OUTPUT, cache destinations below that same fresh owner; donor remains a received CLOSED producer under TASK on D."
+    },
+    {
+      "file": "runtime-final-candidate-v3/receive_full_final_closed.py.in",
+      "locations": "9-10, 58, 440, 478, 543-554, 631-635, 779-781, 793",
+      "binding": "Exact RUNS/RUN + run_name operands. General command-capture admission stays within RUNS; original D parent streams have their existing separate exact admission. Final output stays beside the receiver on D."
+    },
+    {
+      "file": "inputs-original-v6/private_run_scope.py.in",
+      "sha256": "ce16701c0c8951d73a9e002c0447fe108ee2bcaa31437bde63bc184e509ec654",
+      "locations": "31-32, 207-237",
+      "binding": "New reviewed RUNS operand. The generic creator pins existing ancestors, exclusively creates protected owner-bound directories and verifies identity/ACL; its D-only error wording is historical, not a second drive check. Do not silently reinterpret old configuration."
+    }
+  ],
+  "reviewed_path_relative_components": [
+    {
+      "file": "runtime-final-candidate-v2/core_successor.py.in",
+      "sha256": "2d095383681e36fca0471f1db4023561dc90ab92df8f67a1f7e09516c2ab6921",
+      "locations": "16-21, 48-58, 76, 295-330, 350-352, 430-480",
+      "finding": "Run, incoming image and temp are linked to CFG roots; <=31-char temp child bound and exact security receiving remain. Only cache donor must be under WORK, and it remains on D."
+    },
+    {
+      "file": "runtime-candidate/primitives_successor.py.in",
+      "sha256": "4dd6ea68986a8cda1da65373dad3077340a7483be15128f443d2657ca5a0483a",
+      "finding": "Package manifests remain inside Source; full run/temp identities use core."
+    },
+    {
+      "file": "runtime-candidate/driver_successor.py.in",
+      "sha256": "c29938a6c6570aa417c933bc7ce92ef44ced42e37727999ae46a115d758b6787",
+      "locations": "124, 241, 285, 400-401",
+      "finding": "Cases/capture paths are relative to core.RUNS, not an independent D literal."
+    },
+    {
+      "file": "runtime-candidate/adapter_successor.py.in",
+      "sha256": "48c5d6af30d62c1e63c1455689a19c1ce0b67ab761fc9b1683e5a522494b98bd",
+      "locations": "652-694, 722-723, 859, 1013-1033, 1299-1356",
+      "finding": "Exact bound driver/source/temporary roots and capture scopes remain; no arbitrary R volume admission."
+    },
+    {
+      "file": "inputs-original-v6/launch_literal_v6.py.in",
+      "sha256": "adf9f26a647aa6e869bc3dc25a6c13b5b913b2295f2629e77d10f36058e7493f",
+      "finding": "Original launcher/controller/cwd/parent streams remain on D with new exact run/control operands."
+    },
+    {
+      "file": "namespace-copy-ephemeral-candidate-v2/main_windows.go.txt",
+      "sha256": "9ae3aa43c8ec8d03401b6a837db448d7a001fcbd17ef1bac11150bfdc425a013",
+      "locations": "197-215, 296-305, 566-576, 581-634",
+      "finding": "Accepts an absolute local drive, pins all ancestors, verifies private directory security. All four temp variables point inside the exact namespace root, so moving RUNS moves API temp as well."
+    },
+    {
+      "file": "producer-candidate/job-entry-whole-suite-main_windows.go.txt",
+      "sha256": "74c4cebbc91337eacabc113cb1f772589e0c823777c5f2ed734757647fc05977",
+      "finding": "Full frozen source reviewed; no D-only literal or allowed-root predicate identified."
+    },
+    {
+      "file": "tools/test-job-entry/owner_windows.go",
+      "public_commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+      "sha256": "7200935baff50c05b5f1893e87aac01768ee1d98ca85fcad5e655ca016b2264e",
+      "finding": "Read from public exact Source, not the held local Source. No D-only or independent drive-bound predicate found."
+    },
+    {
+      "file": "scripts/test-recovery-namespace/helper.ps1",
+      "public_commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+      "locations": "100-114, 158-184, 312, 321, 331-332",
+      "finding": "Public source: canonical local drive path; exact private root/temp/bin/proof relationships and security checks, not a D literal.",
+      "bytes": 23316,
+      "sha256": "ce20de6a117350681b9db5979a67285b1d8d07ea7937ea912680b4e3d6a6fa32"
+    }
+  ],
+  "limited_keyword_checks": [
+    {
+      "file": "inputs-error-dword-v4/guard-custody.py",
+      "finding": "Bounded content search found no D-only, drive or independent allowed-root literal; this is not a fresh full semantic audit."
+    },
+    {
+      "file": "inputs-error-dword-v4/windows_job.py",
+      "finding": "Same bounded keyword check; native lifecycle code remains unchanged and its earlier root review is not replaced."
+    }
+  ],
+  "existing_environment": {
+    "parent_reported_drive_info": {
+      "D": {
+        "format": "NTFS",
+        "label": "White Mirror"
+      },
+      "R": {
+        "format": "NTFS",
+        "label": "RamDisk"
+      }
+    },
+    "new_vm_or_distribution": false,
+    "new_mount_or_alias": false,
+    "recorded_approved_ram_under_D": "Not identified in these exact frozen bindings. No filesystem-wide search or mount/alias creation performed.",
+    "R_path_existence_checked": false,
+    "R_filesystem_mutated": false
+  },
+  "approval_boundary": "The original user D-work instruction and the concrete two native D-only checks must be resolved explicitly before adding these two R subtree roots. This proposal is not that approval and does not authorize execution.",
+  "limits": "This is a static contract review. It does not prove future R ACL/handle compatibility, sufficient space, full-test timing or native qualification."
+}

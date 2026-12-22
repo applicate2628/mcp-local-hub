@@ -1,0 +1,166 @@
+{
+  "run": "runs/cache-acceptance-stage-20261128-v65",
+  "source": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\pub664-tail-recovery-20261128",
+  "head": "83f56f95f4b94d02a54e609eb4ad47441722c2ae",
+  "observed_files": [
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-final-source-root-acceptance-v1.json",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-D-unknown-PR-owned-updates-v1.json"
+  ],
+  "environment": {
+    "GIT_OPTIONAL_LOCKS": "0",
+    "GIT_TERMINAL_PROMPT": "0",
+    "GIT_NO_REPLACE_OBJECTS": "1",
+    "GIT_NO_LAZY_FETCH": "1"
+  },
+  "steps": [
+    {
+      "name": "public-ac5-object",
+      "argv": [
+        "git",
+        "show",
+        "--format=raw",
+        "--no-patch",
+        "ac5fc23b75963c1b5a28294cbda5bdb90db8d893"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "create-independent-source13",
+      "argv": [
+        "git",
+        "worktree",
+        "add",
+        "--detach",
+        "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13",
+        "ac5fc23b75963c1b5a28294cbda5bdb90db8d893"
+      ],
+      "timeout": 180
+    },
+    {
+      "name": "source13-initial-head",
+      "argv": [
+        "git",
+        "-C",
+        "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13",
+        "rev-parse",
+        "HEAD"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source13-initial-tree",
+      "argv": [
+        "git",
+        "-C",
+        "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13",
+        "write-tree"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source13-initial-worktree-clean",
+      "argv": [
+        "git",
+        "-C",
+        "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13",
+        "diff",
+        "--no-ext-diff",
+        "--no-textconv",
+        "--exit-code",
+        "--"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source13-initial-index-clean",
+      "argv": [
+        "git",
+        "-C",
+        "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13",
+        "diff",
+        "--cached",
+        "--no-ext-diff",
+        "--no-textconv",
+        "--exit-code",
+        "--"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source13-initial-status",
+      "argv": [
+        "git",
+        "-C",
+        "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13",
+        "status",
+        "--porcelain=v1",
+        "--untracked-files=all"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source13-initial-index",
+      "argv": [
+        "git",
+        "-C",
+        "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13",
+        "ls-files",
+        "--stage"
+      ],
+      "timeout": 30
+    }
+  ],
+  "root_review": {
+    "purpose": "Create only a fresh detached Source13 checkout from exact public ac5 in the existing repository; preserve held Source12/full resources.",
+    "status": "ROOT_REVIEWED_CHECKOUT_ONLY",
+    "expected_command_count_including_head": 9,
+    "expected_base_commit": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+    "expected_base_tree": "150e7f079b0133d9436f8bc03f4256b3be1ef195",
+    "expected_source_file_count": 4891,
+    "repository_head_unchanged": "83f56f95f4b94d02a54e609eb4ad47441722c2ae",
+    "fresh_worktree": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13",
+    "source_path_previously_absent": true,
+    "prior_native_route": {
+      "config": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-fixture-source12-stage61-candidate-v1\\checkout-and-focused-stage61.json",
+      "bytes": 18578,
+      "sha256": "f53c60f46afbf911db7aa3f98934d3ee784dab5adde7ed2aecba5cbe14418a96"
+    },
+    "source_base_receiving": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-final-source-root-acceptance-v1.json",
+      "bytes": 4079,
+      "sha256": "4cf0967e076ab00a3fa6af4731d2edab581cb2a2d40566450e55c15cb82e13fa"
+    },
+    "current_scope_record": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-D-unknown-PR-owned-updates-v1.json",
+      "bytes": 3157,
+      "sha256": "39305a606ff9c955784601c8195447b2797c900a43bd8ae30be635f1fd396111"
+    },
+    "root_receiving_must_check": [
+      "Nine original commands and original parent/outer closure, all exit0.",
+      "Public ac5 header and exact expected initial head/tree; complete initial index4891entries; empty status and both clean diffs.",
+      "No Source12/.scratch/retained resource/cache/image/raw access; no payload grants from this checkout.",
+      "Source13 remains detached with no source modifications in this stage."
+    ],
+    "source_mutation_in_this_stage": false,
+    "go_or_test_execution": false,
+    "cache_payload_used": false,
+    "full_acceptance_qualified": false,
+    "held_source_or_cache_used": false,
+    "new_permanent_environment": false,
+    "ram_paths_used": false,
+    "native_commit_or_push_in_this_stage": false,
+    "pr_target": 666,
+    "create_new_pr": false,
+    "force_push": false,
+    "merged": false,
+    "held_scopes_unchanged": [
+      "r7/full59f",
+      "r8/full-final",
+      "r9/full-final-v2",
+      "r10/full-final-v3",
+      "r11/full-final-v4",
+      "r12/full-final-v5",
+      "src12"
+    ]
+  }
+}

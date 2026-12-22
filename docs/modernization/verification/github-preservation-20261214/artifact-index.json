@@ -1,0 +1,87 @@
+{
+  "schema": "git-source-continuation-index-v2",
+  "source_heads": [
+    {
+      "lane": "A",
+      "number": 660,
+      "ref": "fix/scheduler-hidden-task-lookup-20261119",
+      "head": "c20f25beb188086b076d1bd7ed8adf59281650bb",
+      "tree": "cafb43916b28b5a8b45e20a85dd4bf6405a8c567",
+      "pull_url": "https://github.com/applicate2628/mcp-local-hub/pull/660",
+      "commit_url": "https://github.com/applicate2628/mcp-local-hub/commit/c20f25beb188086b076d1bd7ed8adf59281650bb"
+    },
+    {
+      "lane": "B",
+      "number": 666,
+      "ref": "fix/cli-test-helper-dispatch-20261121",
+      "head": "155f1a2a43a891e087b192a9aa7a7997e51cda6c",
+      "tree": "cb3c90902139be16f486ce7a388765cff17f40c1",
+      "pull_url": "https://github.com/applicate2628/mcp-local-hub/pull/666",
+      "commit_url": "https://github.com/applicate2628/mcp-local-hub/commit/155f1a2a43a891e087b192a9aa7a7997e51cda6c"
+    },
+    {
+      "lane": "C",
+      "number": 631,
+      "ref": "spike/rx02-go-rust-boundary-20261113",
+      "head": "a38a4f6deecfb91f8837638cec208501bcca7585",
+      "tree": "f3cde7df61c60f5ab413d6a0c1389ef43639a8c3",
+      "pull_url": "https://github.com/applicate2628/mcp-local-hub/pull/631",
+      "commit_url": "https://github.com/applicate2628/mcp-local-hub/commit/a38a4f6deecfb91f8837638cec208501bcca7585"
+    },
+    {
+      "lane": "Reader",
+      "number": 627,
+      "ref": "spike/rx04-anchored-read-20261112",
+      "head": "09dbdc7b63241a77854de9e3889a4421fd81c552",
+      "tree": "57f17883bf7cf9b4a953846888aab96900890ac1",
+      "pull_url": "https://github.com/applicate2628/mcp-local-hub/pull/627",
+      "commit_url": "https://github.com/applicate2628/mcp-local-hub/commit/09dbdc7b63241a77854de9e3889a4421fd81c552"
+    }
+  ],
+  "workflow": {
+    "pull": 664,
+    "ref": "fix/p0-test-entry-preserve-20261121",
+    "path": "scripts/acceptance/windows",
+    "entry": "prepare.py",
+    "instructions": "scripts/acceptance/windows/README.md",
+    "product_source": "Explicit --source checkout; choose its exact commit from source_heads.",
+    "tool_inputs": "Each component's go.mod, go.sum and build.ps1 plus explicitly pinned installed tools. A's release.yaml files declare the official Python 3.13.18 and uv 0.13.9 distribution inputs; the same stock tools are qualified against B's separate source context. A and B use distinct Product profiles.",
+    "native_compiler": "scripts/acceptance/windows/native_compiler",
+    "roles": "scripts/acceptance/windows/roles",
+    "runtime": "scripts/acceptance/windows/runtime",
+    "acceptance": "Source publication and scoped checks do not establish full product acceptance.",
+    "current": "scripts/acceptance/windows/current.py",
+    "prior": "scripts/acceptance/windows/prior.py",
+    "stock": "scripts/acceptance/windows/stock.py",
+    "b_negative": "scripts/acceptance/windows/profiles/b/wrong-sha"
+  },
+  "historical_source_inputs": [
+    {
+      "path": "b-source/README.md",
+      "scope": "Four independent/ordered B source projections; the current B source is PR666."
+    },
+    {
+      "path": "historical-details/README.md",
+      "scope": "Two additional source-only B alternatives after 9eeb460e, stored as direct patches."
+    },
+    {
+      "path": "c-source/README.md",
+      "base": "de5645f5095dcd0e07fd8a9c5520c1e489375de1",
+      "scope": "Four direct historical C2/C4 patches and two exact Go verification inputs with .go.in suffix."
+    },
+    {
+      "path": "c-overlays/README.md",
+      "scope": "Three separate experimental C variants, not instructions to mix them into the current composition."
+    },
+    {
+      "path": "historical-variants/README.md",
+      "scope": "Nine separate historical source patches."
+    },
+    {
+      "path": "uncommitted-docs/docs-manifest.json",
+      "scope": "Observed historical document deltas. Policy changes are not activated by keeping a patch."
+    }
+  ],
+  "checksums": "SHA256SUMS.json describes plain files in this directory; Git commit and tree identify the source checkout.",
+  "acceptance": "See README.md for verified scopes and the remaining work."
+}

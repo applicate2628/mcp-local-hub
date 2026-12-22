@@ -1,0 +1,62 @@
+{
+    "schema":  "root-closed-trace-profile-analysis-v1",
+    "status":  "PASS/CLOSED",
+    "source":  "5cf16febc74e208ce5864efa976741dd6c47306e",
+    "trace_audit_sha256":  "10e9c1435184514ba6eb16c93b1ddb549365f173adac75eda1760ac5aba8bb76",
+    "profile_audit_sha256":  "b846d77d7ac8a48aa4371840cd03388a7cf9c5fc8656b138513e2d41b839f85c",
+    "profiles":  [
+                     {
+                         "kind":  "syscall",
+                         "path":  "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\profiles-v1\\syscall.pprof",
+                         "bytes":  108190,
+                         "sha256":  "490e312a9947df60d66dfee71d5211cc5c951b2d1fd89ed349fe8d279f18fae5",
+                         "top_stdout_sha256":  "1d80ab4cb669186107725faeedbe4cd30b10db3624f6d1599f13a7866d297d01",
+                         "top_stderr_sha256":  "1e66a6966ae4b4fc149e8d2dbfb542c4a1f2603ee3782935d890e97131141742"
+                     },
+                     {
+                         "kind":  "sync",
+                         "path":  "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\profiles-v1\\sync.pprof",
+                         "bytes":  6186,
+                         "sha256":  "945f59fbebe1ece8107ae719301213e6836482728e18a686d404f2c3fde87fd8",
+                         "top_stdout_sha256":  "99ff6400fd305a0f0790e2339f66b84bb74db3228b745b6bb4c98499caec310a",
+                         "top_stderr_sha256":  "1e66a6966ae4b4fc149e8d2dbfb542c4a1f2603ee3782935d890e97131141742"
+                     },
+                     {
+                         "kind":  "net",
+                         "path":  "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\profiles-v1\\net.pprof",
+                         "bytes":  1555,
+                         "sha256":  "427f6032a7162e4174255949ba6c038900493460c3b8463e4e9703e9d9caa1e3",
+                         "top_stdout_sha256":  "ad7d7fc03217e3d5fa4fab7e30f6436a19c4fd9c2c20b22abd9a8e4fdd58080a",
+                         "top_stderr_sha256":  "1e66a6966ae4b4fc149e8d2dbfb542c4a1f2603ee3782935d890e97131141742"
+                     },
+                     {
+                         "kind":  "sched",
+                         "path":  "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\profiles-v1\\sched.pprof",
+                         "bytes":  19950,
+                         "sha256":  "b39051ef5f1be4ad82e7f9648a69a1d78bb64acc1e758d8b522ddcbfecaddd9c",
+                         "top_stdout_sha256":  "1b5d9436a71d711dd5cf37a46802095dba5fed03f668cf5894bafb5978d5ac6d",
+                         "top_stderr_sha256":  "1e66a6966ae4b4fc149e8d2dbfb542c4a1f2603ee3782935d890e97131141742"
+                     }
+                 ],
+    "root_test_seconds":  {
+                              "FinalInLockAdmissionVetoesIntentDrift":  0.42,
+                              "CommittedApplyRepeatSourceDrift":  1.55,
+                              "WriteTimeSymlinkRefusedUnderGlobalOptIn":  0.84
+                          },
+    "roots_total_seconds":  2.81,
+    "profile_unit":  "milliseconds of accumulated goroutine delay, not exclusive wall time",
+    "syscall_cumulative_owner_lookup_ms":  1186.23,
+    "syscall_cumulative_flushfilebuffers_ms":  768.78,
+    "scheduler_total_delay_ms":  10.02,
+    "decision":  "No additional production performance change justified by this trace; proceed to unchanged mandatory full commands on final Source",
+    "limitations":  [
+                        "Three focused roots only",
+                        "Prior 60.19 seconds came from a different partial run and Source",
+                        "No causal speedup ratio or disk bottleneck established",
+                        "No full-command qualification"
+                    ],
+    "baseline_cache_latest_closed_consumer":  "stage42",
+    "stage43_used_route_cache":  true,
+    "tests_rerun_by_stage43":  false,
+    "original_profile_binary_available_warning":  "Trace symbols were present; pprof had no main binary filename metadata"
+}

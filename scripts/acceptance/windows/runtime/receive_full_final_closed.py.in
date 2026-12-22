@@ -1,0 +1,1994 @@
+"""Future-only DATA receiving for the final full run. Never imports runtime, starts processes, or acquires native authority."""
+import sys
+sys.dont_write_bytecode=True
+import argparse,base64,collections,hashlib,json,os,re,stat
+from pathlib import Path, PurePosixPath
+TASK=Path(@@TASK_PATH_REPR@@)
+TOP=Path(@@BOUND_REPR@@)
+RUNTIME=TOP/"runtime-prepared-v1"
+RUNS=Path(@@RUNS_PATH_REPR@@)
+RUN=RUNS/@@RUN_NAME_REPR@@
+SOURCE=Path(@@SOURCE_REPR@@)
+COMMIT=@@SOURCE_COMMIT@@
+TREE=@@SOURCE_TREE@@
+SOURCE_FILE_COUNT=@@SOURCE_FILE_COUNT@@
+MANIFEST_SHA=@@MANIFEST_SHA@@
+CONFIG_SHA=@@CONFIG_SHA_REPR@@
+API,CLI,PROCESS=("mcp-local-hub/internal/"+name for name in ("api","cli","process"))
+ACK_SCHEMA="literal-original-owner-replay-v1"
+TERMINAL=("pass","fail","skip")
+NAME=re.compile(r"^(Test|Example|Fuzz|Benchmark)\w*$")
+LITERALS=["go build ./... && go vet ./... && go test -count=1 -timeout 5m ./...",
+          "go test -tags=test_state_path_env -count=1 -timeout 5m ./internal/api/ ./internal/cli/"]
+CONTROL_PINS={}
+CAPTURES={}
+COMMANDS=[]
+PACKAGES={}
+PLANS={}
+OWNERS=[]
+def need(ok,message):
+    if not ok:raise RuntimeError(message)
+def ordinary(path,directory=False):
+    path=Path(path)
+    need(path.is_absolute() and ".." not in path.parts,"absolute clean path required")
+    for item in (*reversed(path.parents),path):
+        st=item.lstat()
+        need(not stat.S_ISLNK(st.st_mode) and not getattr(st,"st_file_attributes",0)&0x400,"reparse path refused")
+    need(path.is_dir() if directory else path.is_file(),"ordinary path kind differs")
+    return path
+def digest(path):
+    with ordinary(path).open("rb") as stream:return hashlib.file_digest(stream,"sha256").hexdigest()
+def unique(pairs):
+    result={}
+    for key,value in pairs:
+        need(key not in result,"duplicate JSON field")
+        result[key]=value
+    return result
+def control(path,expected=None,limit=32<<20):
+    path=ordinary(path)
+    with path.open("rb") as stream:raw=stream.read(limit+1)
+    need(len(raw)<=limit,"original control exceeds its existing bound")
+    actual=hashlib.sha256(raw).hexdigest()
+    need(expected is None or actual==expected,"original control hash differs: "+str(path))
+    need(str(path) not in CONTROL_PINS or CONTROL_PINS[str(path)]==actual,"original control changed during receiving")
+    CONTROL_PINS[str(path)]=actual
+    return json.loads(raw.decode("utf-8-sig"),object_pairs_hook=unique)
+def queue_capture(path,sha):
+    path=Path(path)
+    need(path.is_relative_to(RUNS) and re.fullmatch("[0-9a-f]{64}",sha or "") is not None,"unbound capture operand")
+    need(str(path) not in CAPTURES or CAPTURES[str(path)]==sha,"conflicting capture pins")
+    CAPTURES[str(path)]=sha
+def native_closed(n):
+    need(isinstance(n,dict) and all(n.get(k) is True for k in
+         ("RootWaitKnown","MembersExited","AccountingKnown","HandlesClosed"))
+         and type(n.get("FinalActive")) is int and n["FinalActive"]==0 and not n.get("Error"),
+         "original native settlement incomplete")
+def native_io_closed(io):
+    need(isinstance(io,dict),"original IO receipt missing")
+    for key in ("Stdin","StdoutRead","StdoutWrite","StderrRead","StderrWrite"):
+        row=io.get(key,{})
+        need(type(row.get("Acquired")) is bool and (not row["Acquired"] or
+             row.get("CloseAttempted") is True and row.get("Closed") is True and not row.get("CloseError")),
+             "original pipe close incomplete: "+key)
+    for key in ("Stdout","Stderr"):
+        row=io.get(key,{})
+        need(all(row.get(k) is True for k in ("WorkerStarted","WorkerComplete","EOF"))
+             and not row.get("LimitExceeded") and not row.get("Error"),"original reader incomplete: "+key)
+def command_closed(row,owner):
+    need(row.get("quiescence_state")=="complete" and row.get("captures_measured") is True
+         and type(row.get("exit_code")) is int,"command original completion is unreceived")
+    for side in ("stdout","stderr"):
+        need(Path(row[side]).parent==owner,"command capture escaped its original owner")
+        queue_capture(row[side],row.get(side+"_sha256"))
+    if row.get("native"):
+        n=row["native"]
+        need(all(n.get(k) is True for k in ("direct_reaped","active_zero","handles_closed"))
+             and not n.get("issues") and row.get("original_readers_joined") is True,"ordinary original owner incomplete")
+        for side in ("stdout","stderr"):
+            io=row.get("io",{}).get(side,{})
+            need(all(io.get(k) is True for k in ("worker_complete","eof","pipe_close_returned","capture_close_returned"))
+                 and not io.get("error"),"ordinary original reader close incomplete")
+    else:
+        need(isinstance(row.get("completion_receiving"),dict) and row["completion_receiving"]
+             and type(row.get("original_pid")) is int and row["original_pid"]>0
+             and "wait_returned" in row.get("phases_elapsed_seconds",{}),"external original completion is unreceived")
+    COMMANDS.append(row)
+# The following pure predicates are copied from the reviewed successor adapter.
+# event_ledger keeps the original computation and replaces only publication with return DATA.
+
+def flags_are_literal(args):
+    if len(args) != 4 or args.count("-test.paniconexit0") != 1:
+        return False
+    values = {}
+    for arg in args:
+        key, sep, value = arg.partition("=")
+        if key in values:
+            return False
+        values[key] = value
+    return (set(values)=={"-test.paniconexit0","-test.v","-test.count","-test.timeout"}
+            and values["-test.v"]=="test2json" and values["-test.count"]=="1"
+            and values["-test.timeout"] in ("5m","5m0s"))
+
+def native_settled(kind, proof):
+    if kind == "job":
+        return (proof.get("originalWaitKnown") is True and proof.get("settlementComplete") is True
+                and proof.get("streamsJoined") is True and proof.get("controlWriterJoined") is True
+                and proof.get("stdoutEOF") is True and proof.get("stderrEOF") is True
+                and proof.get("custodyRetained",False) is False)
+    return (kind in ("namespace", "contained")
+            and proof.get("root_wait_known") is True and proof.get("settlement_complete") is True
+            and proof.get("custody_retained") is False
+            and (kind!="namespace" or (proof.get("native_complete") is True and proof.get("io_complete") is True)))
+
+def validate_namespace_terminal(proof, binding):
+    """Classify original terminal data; this function owns no process or files."""
+    keys = {"request_sha256", "request_nonce", "binary", "expected_sha256", "source_dir",
+            "parent", "args", "controller_argv", "test_state_path_env"}
+    if (not isinstance(proof, dict) or not isinstance(binding, dict) or set(binding) != keys
+            or any(not isinstance(binding.get(key), str) or not binding[key]
+                   for key in ("request_sha256", "request_nonce", "binary", "expected_sha256", "source_dir", "parent"))
+            or not re.fullmatch("[0-9a-f]{64}", binding.get("request_sha256", ""))
+            or not re.fullmatch("[0-9a-f]{32}", binding.get("request_nonce", ""))
+            or not re.fullmatch("[0-9a-f]{64}", binding.get("expected_sha256", ""))
+            or type(binding.get("test_state_path_env")) is not bool
+            or not isinstance(binding.get("args"), list)
+            or any(not isinstance(value, str) for value in binding["args"])
+            or not flags_are_literal(binding["args"])
+            or not isinstance(binding.get("controller_argv"), list) or not binding["controller_argv"]
+            or any(not isinstance(value, str) or not value for value in binding["controller_argv"])):
+        raise RuntimeError("namespace terminal request binding is incomplete")
+    if proof.get("schema") == "api-namespace-prechild-refusal-v1":
+        if (set(proof) != {"schema", "binding", "contained_stage_entered", "failure"}
+                or not isinstance(proof.get("binding"), dict)
+                or proof.get("binding") != binding
+                or type(proof["binding"].get("test_state_path_env")) is not bool
+                or proof.get("contained_stage_entered") is not False
+                or not isinstance(proof.get("failure"), str) or not proof["failure"]):
+            raise RuntimeError("namespace pre-child refusal differs from the original request")
+        return "prechild-refusal"
+    if (proof.get("schema") != "api-namespace-full-suite-v2"
+            or proof.get("mode") != "incoming-go-image-copy"
+            or proof.get("binary") != binding["binary"]
+            or proof.get("expected_sha256") != binding["expected_sha256"]
+            or proof.get("binary_sha256") != binding["expected_sha256"]
+            or proof.get("evidence_root") != str(Path(binding["parent"])/"r")
+            or proof.get("execution_binary") != str(Path(binding["parent"])/"r"/"bin"/"api.test.exe")
+            or proof.get("execution_sha256") != binding["expected_sha256"]
+            or proof.get("source_dir") != binding["source_dir"] or proof.get("args") != binding["args"]
+            or proof.get("compiled_tags") != (["test_state_path_env"] if binding["test_state_path_env"] else [])
+            or not native_settled("namespace", proof)):
+        raise RuntimeError("original namespace native/IO settlement remains unverified")
+    return "suite"
+
+# Typed DATA receiving for the pinned Source foreground owner; no native action.
+FOREGROUND_CLEANUP_TESTS = (
+    "TestCanonicalGUIRuntimeRecoveryNativeIndependentReplay",
+    "TestCanonicalGUIRuntimeRecoveryNativeIndependentReplay/cleanup-uses-current-operation-context",
+    "TestCanonicalSuccessorNativeControlRetainsOriginalFiles",
+    "TestCanonicalSuccessorNativeControlRetainsOriginalFiles/absent",
+    "TestCanonicalSuccessorNativeControlRetainsOriginalFiles/identical",
+    "TestCanonicalSuccessorNativeControlRetainsOriginalFiles/different-identity",
+    "TestStartSupervisorDetachedBreakaway_AddsFlagOnSuccess",
+)
+
+def validate_foreground_terminal(proof, binding):
+    """Receive original closure only; snapshots convey no process authority."""
+    def check(ok, message):
+        if not ok:
+            raise RuntimeError("original foreground " + message)
+    keys = {"request_sha256", "request_nonce", "binary", "expected_sha256", "source_dir",
+            "run_root", "args", "controller_argv"}
+    check(isinstance(proof, dict) and isinstance(binding, dict) and set(binding) == keys,
+          "terminal binding is incomplete")
+    check(all(isinstance(binding[key], str) and binding[key]
+              for key in keys - {"args", "controller_argv"})
+          and re.fullmatch("[0-9a-f]{64}", binding["request_sha256"])
+          and re.fullmatch("[0-9a-f]{32}", binding["request_nonce"])
+          and re.fullmatch("[0-9a-f]{64}", binding["expected_sha256"])
+          and isinstance(binding["args"], list) and flags_are_literal(binding["args"])
+          and isinstance(binding["controller_argv"], list) and binding["controller_argv"],
+          "request identity or exact Go arguments differ")
+    expected_argv = [binding["controller_argv"][0], "--test-binary", binding["binary"],
+                     "--expected-sha256", binding["expected_sha256"], "--source-dir", binding["source_dir"],
+                     "--run-root", binding["run_root"], "--timeout", "5m", "--", *binding["args"]]
+    check(all(isinstance(value, str) and value for value in expected_argv)
+          and binding["controller_argv"] == expected_argv, "controller arguments differ")
+    check(proof.get("schema") == "literal-foreground-cli-run-v1"
+          and proof.get("mode") == "incoming-go-cli-foreground"
+          and proof.get("native_scope") == "original-root-and-original-job-members"
+          and proof.get("escaped_cleanup_scope") == "source-pinned-test-owned-original-wait-and-release-path"
+          and proof.get("nested_close_success_receipt") is False
+          and proof.get("binary") == binding["binary"]
+          and proof.get("expected_sha256") == binding["expected_sha256"]
+          and proof.get("binary_sha256") == binding["expected_sha256"]
+          and proof.get("source_dir") == binding["source_dir"]
+          and proof.get("run_root") == binding["run_root"] and proof.get("args") == binding["args"]
+          and proof.get("test_timeout") == "5m0s" and proof.get("bootstrap_budget") == "5s",
+          "receipt scope or immutable invocation differs")
+    check(all(proof.get(key) is True for key in
+              ("native_complete", "io_complete", "sinks_finalized", "settlement_complete",
+               "physical_complete", "capture_access", "path_pins_closed"))
+          and proof.get("custody_retained") is False and proof.get("cancelled") is False
+          and proof.get("qualification") in ("PASS", "FAIL")
+          and type(proof.get("root_exit_code")) is int,
+          "native, IO, or retained custody remains incomplete")
+    from datetime import datetime
+    times = {}
+    for key in ("started_utc", "finished_utc", "work_deadline", "cleanup_deadline"):
+        value = proof.get(key)
+        check(isinstance(value, str) and value.endswith("Z"), "deadline metadata is not UTC")
+        times[key] = datetime.fromisoformat(value[:-1] + "+00:00")
+    check((times["work_deadline"] - times["started_utc"]).total_seconds() == 305
+          and (times["cleanup_deadline"] - times["work_deadline"]).total_seconds() == 10
+          and times["finished_utc"] >= times["started_utc"],
+          "original fixed work or cleanup deadline differs")
+
+    native, root, outcome = proof.get("native"), proof.get("root"), proof.get("outcome")
+    check(isinstance(native, dict) and isinstance(root, dict) and isinstance(outcome, dict),
+          "native owner snapshots are absent")
+    check(type(native.get("NoChildKnown")) is bool and native.get("HandlesClosed") is True
+          and native.get("Error") is None and outcome.get("Pending") in (None, [])
+          and outcome.get("AcquisitionEntered") is True and outcome.get("JobAcquired") is True
+          and outcome.get("OriginalAcquired") is True and outcome.get("ChildObservationKnown") is True
+          and outcome.get("Identity") == root
+          and outcome.get("AdmissionPresent") is False
+          and outcome.get("AdmissionCloseAttempted") is False
+          and outcome.get("AdmissionCloseError") is None,
+          "original foreground owner or release snapshot differs")
+    no_child = native["NoChildKnown"]
+    if no_child:
+        check(root.get("Known") is False and proof.get("root_wait_known") is False
+              and proof.get("qualification") == "FAIL", "no-child closure cannot qualify a suite")
+    else:
+        check(root.get("Known") is True and type(root.get("PID")) is int and root["PID"] > 0
+              and isinstance(root.get("StartedAt"), str) and root["StartedAt"]
+              and type(root.get("NativeBirthFILETIME")) is int and root["NativeBirthFILETIME"] > 0
+              and native.get("RootIdentity") == root and native.get("RootWaitKnown") is True
+              and proof.get("root_wait_known") is True
+              and native.get("RootExitCode") == proof["root_exit_code"]
+              and native.get("MembersExited") is True and native.get("AccountingKnown") is True
+              and type(native.get("FinalActive")) is int and native["FinalActive"] == 0
+              and outcome.get("IdentityError") is None,
+              "original root wait, birth, members or accounting remains unproved")
+
+    for name in ("JobClose", "ProcessClose", "ThreadClose", "WrapperClose"):
+        slot = outcome.get(name)
+        check(isinstance(slot, dict) and slot.get("AcquiredKnown") is True
+              and type(slot.get("Acquired")) is bool and slot.get("Error") is None,
+              "native close observation is unknown: " + name)
+        if slot["Acquired"]:
+            check(all(slot.get(key) is True for key in ("CloseAttempted", "ClosedKnown", "Closed")),
+                  "native close is unreceived: " + name)
+    inherited = outcome.get("Inherited")
+    check(inherited is None or isinstance(inherited, list), "inherited-handle inventory is invalid")
+    for slot in inherited or []:
+        check(isinstance(slot, dict) and slot.get("CloseAttempted") is True
+              and slot.get("ClosedKnown") is True and type(slot.get("OwnedKnown")) is bool
+              and slot.get("NativeError") is None and slot.get("ReportedError") is None,
+              "original inherited-handle close remains unknown")
+    check(type(outcome.get("AttributesPresent")) is bool, "attribute ownership is unknown")
+    if outcome["AttributesPresent"]:
+        attrs = outcome.get("Attributes")
+        check(isinstance(attrs, dict) and attrs.get("Returned") is True
+              and attrs.get("AllocationKnown") is True and attrs.get("Error") is None
+              and type(attrs.get("Allocated")) is bool and type(attrs.get("Initialized")) is bool,
+              "original attribute-list close is unknown")
+        if attrs["Allocated"]:
+            check(attrs.get("FreeAttempted") is True and attrs.get("Freed") is True
+                  and (attrs["Initialized"] is False
+                       or attrs.get("DeleteAttempted") is True and attrs.get("DeleteReturned") is True),
+                  "original attribute-list resource remains retained")
+    check(type(outcome.get("MemberObservationPresent")) is bool, "member observation ownership is unknown")
+    if outcome["MemberObservationPresent"]:
+        members = outcome.get("Members")
+        check(isinstance(members, dict) and outcome.get("MemberPolicyError") is None
+              and "members" in members and (members["members"] is None or isinstance(members["members"], list))
+              and all(isinstance(row, dict) and row.get("handle_closed") is True
+                      for row in members["members"] or []), "original member handle remains unclosed")
+
+    io_record = proof.get("io")
+    check(isinstance(io_record, dict), "IO receipt is absent")
+    for name in ("Stdin", "StdoutRead", "StdoutWrite", "StderrRead", "StderrWrite"):
+        slot = io_record.get(name)
+        check(isinstance(slot, dict) and all(slot.get(key) is True for key in
+              ("Acquired", "CloseAttempted", "Closed")) and slot.get("CloseError") is None,
+              "original standard-file close is unreceived: " + name)
+    for name in ("Stdout", "Stderr"):
+        stream = io_record.get(name)
+        check(isinstance(stream, dict) and all(stream.get(key) is True for key in
+              ("WorkerStarted", "WorkerComplete", "EOF")) and stream.get("Error") is None
+              and stream.get("LimitExceeded") is False and stream.get("Limit") == 16 << 20
+              and type(stream.get("Bytes")) is int and 0 <= stream["Bytes"] <= 16 << 20,
+              "original reader, EOF or capture bound remains unreceived: " + name)
+    for name in ("stdout_sink", "stderr_sink"):
+        slot = proof.get(name)
+        check(isinstance(slot, dict) and all(slot.get(key) is True for key in
+              ("Acquired", "CloseAttempted", "Closed")) and slot.get("CloseError") is None,
+              "original sink finalization is unreceived: " + name)
+
+    pins = proof.get("path_pins")
+    expected_pins = [(binding["binary"], False), (binding["source_dir"], True),
+                     (str(Path(binding["run_root"]).parent), True), (binding["run_root"], True)]
+    check(isinstance(pins, list) and len(pins) == len(expected_pins),
+          "original path/image pin inventory is incomplete")
+    for pin, (path, directory) in zip(pins, expected_pins):
+        acquired = len(Path(path).parents) + 1
+        check(isinstance(pin, dict) and set(pin) == {"path", "directory", "acquired", "closes"}
+              and pin["path"] == path and pin["directory"] is directory
+              and type(pin["acquired"]) is int and pin["acquired"] == acquired
+              and isinstance(pin["closes"], list) and len(pin["closes"]) == acquired,
+              "original ancestor or image pin inventory differs")
+        for slot, expected_slot in zip(pin["closes"], range(acquired - 1, -1, -1)):
+            check(isinstance(slot, dict) and set(slot) in
+                  ({"slot", "attempted", "closed"}, {"slot", "attempted", "closed", "error"})
+                  and type(slot["slot"]) is int and slot["slot"] == expected_slot
+                  and slot["attempted"] is True and slot["closed"] is True
+                  and slot.get("error", "") == "", "original path/image pin close remains unreceived")
+
+    counts = proof.get("cleanup_tests")
+    check(isinstance(counts, dict) and set(counts) == set(FOREGROUND_CLEANUP_TESTS)
+          and all(isinstance(row, dict) and set(row) == {"Runs", "Passes", "Fails", "Skips"}
+                  and all(type(value) is int and value >= 0 for value in row.values())
+                  for row in counts.values()), "escaped-cleanup test observations are incomplete")
+    cleanup_passed = all(row == {"Runs": 1, "Passes": 1, "Fails": 0, "Skips": 0}
+                         for row in counts.values())
+    check(type(proof.get("escaped_cleanup_proved")) is bool
+          and proof["escaped_cleanup_proved"] is cleanup_passed
+          and (no_child or cleanup_passed), "escaped-actor cleanup is unproved")
+    return "no-child" if no_child else "suite"
+
+def validate_replay_ack(request, response, response_sha256, ack):
+    expected = {"schema": ACK_SCHEMA, "request_nonce": request["nonce"],
+                "request_sha256": response["request_sha256"], "response_sha256": response_sha256,
+                "run": response["run"], "receipt_sha256": response["receipt_sha256"],
+                "exit_code": response["exit_code"], "streams": response["replay"],
+                "replayed_identical": True}
+    finished = ack.get("finished_monotonic_ns")
+    if (set(ack) != set(expected) | {"finished_monotonic_ns"}
+            or any(ack[key] != value for key, value in expected.items())
+            or type(finished) is not int
+            or not request["started_ns"] <= finished <= response["replay_deadline_monotonic_ns"]):
+        raise RuntimeError("original raw replay acknowledgment is missing, late or unbound")
+
+def event_ledger(lane, expected, rows, exit_code, mandatory=()):
+    mandatory = tuple(mandatory)
+    required_packages = {pkg for pkg, _ in mandatory}
+    order_error = None
+    selected = {(p,t) for p,names in expected.items() for t in names}
+    outcomes,started,package_ends = {},collections.Counter(),{}
+    package_terminal_counts = collections.Counter()
+    duplicates = []
+    for event in rows:
+        package,test,action = event.get("Package"),event.get("Test"),event.get("Action")
+        if order_error is None and package in package_ends:
+            order_error = (package, test, "event-after-package-terminal")
+        if test:
+            key = (package,test)
+            if action == "run":
+                started[key] += 1
+            if action in TERMINAL:
+                if order_error is None and not started[key]:
+                    order_error = (package, test, "terminal-before-run")
+                if key in outcomes:
+                    duplicates.append(key)
+                outcomes[key] = action
+        elif action in TERMINAL:
+            if order_error is None and action == "skip" and package in required_packages:
+                order_error = (package, None, "mandatory-package-skipped")
+            package_terminal_counts[package] += 1
+            package_ends[package] = action
+    top = {key:action for key,action in outcomes.items() if "/" not in key[1]}
+    missing = sorted(selected-set(top))
+    unexpected = sorted(set(top)-selected)
+    unsettled = sorted(set(started)-set(outcomes))
+    terminal_without_start = sorted(set(outcomes)-set(started))
+    duplicate_start = sorted(key for key,count in started.items() if count!=1)
+    duplicate_package_terminal = sorted(p for p,n in package_terminal_counts.items() if n!=1)
+    missing_packages = sorted(set(expected)-set(package_ends))
+    unexpected_packages = sorted(set(package_ends)-set(expected))
+    unexpected_roots = sorted(key for key in outcomes if (key[0],key[1].split("/",1)[0]) not in selected)
+    required_passes = all(outcomes.get(key) == "pass" for key in mandatory)
+    passed = (exit_code == 0 and order_error is None and not missing and not unexpected and not duplicates and not unsettled
+              and not missing_packages and not unexpected_packages and not unexpected_roots and not duplicate_package_terminal
+              and not terminal_without_start and not duplicate_start and required_passes and "fail" not in outcomes.values()
+              and "fail" not in package_ends.values())
+    result = {"lane":lane,"expected":expected,"exit_code":exit_code,"passed":passed,
+              "top_level":[{"package":p,"test":t,"outcome":top.get((p,t),"NOT_RUN")} for p,t in sorted(selected)],
+              "all_terminal":[{"package":p,"test":t,"outcome":action} for (p,t),action in sorted(outcomes.items())],
+              "started_without_terminal":unsettled,"missing_top_level":missing,"unexpected_top_level":unexpected,
+              "duplicate_terminal":duplicates,"duplicate_start":duplicate_start,"terminal_without_start":terminal_without_start,
+              "missing_package_terminal":missing_packages,"unexpected_package_terminal":unexpected_packages,"unexpected_test_roots":unexpected_roots,
+              "package_terminal":package_ends,"package_terminal_counts":dict(package_terminal_counts),
+              "duplicate_package_terminal":duplicate_package_terminal,"mandatory_passes":[list(x) for x in mandatory],
+              "mandatory_passes_satisfied":required_passes}
+    if order_error is not None:
+        result["event_order_error"] = list(order_error)
+    return result
+
+
+def phase_argv(cfg,phase):
+    return ([cfg["tools"]["go"]["path"],"test","-count=1","-timeout","5m","./..."] if phase=="default" else
+            [cfg["tools"]["go"]["path"],"test","-tags=test_state_path_env","-count=1","-timeout","5m","./internal/api/","./internal/cli/"])
+def mandatory(cfg,packages,phase):
+    names=[]
+    if API in packages:
+        names += [(API,t) for t in ("TestSecretsInit_RecoveryNamespaceBoundary",
+                  "TestSecretsInit_RecoveryNamespaceRetainedDirectory","TestSecretsInit_RecoveryNamespaceFailurePaths",
+                  "TestSupervisorPeerStrictControlConnections",*cfg["acceptance"]["api_stderr_roots"])]
+        if phase=="state":names.append((API,"TestAttachExisting_PublicCLIReceiving"))
+    if CLI in packages:
+        names += [(CLI,t) for t in ("TestRunV5UpgradeWindows_UnreadableIntentAbortsUpgrade",
+                  "TestWindowsProductPreflightOriginalEntrySet",*cfg["acceptance"]["canonical_roots"],
+                  *cfg["acceptance"]["cli_stderr_extra"],*cfg["acceptance"]["migration_roots"])]
+    if PROCESS in packages:
+        names += [(PROCESS,t) for t in ("TestJob_BreakawayEnabledDescendantEscapesClose",
+                  "TestJobInformationTransportPreparationBoundary",
+                  "TestJobInformationTransportPreparationBoundary/real-native-typed-gc-and-creator")]
+    return names
+def same_ordinary_directory(recorded, planned):
+    recorded, planned = Path(recorded), Path(planned)
+    if not all(path.is_absolute() and ".." not in path.parts for path in (recorded, planned)):
+        raise RuntimeError("absolute clean directory paths required")
+    if recorded != planned:
+        return False
+    return os.path.samefile(ordinary(recorded, True), ordinary(planned, True))
+
+CONTAINED_JOB_REFUSAL_EXIT = 73
+
+
+def contained_job_binding(kind, binary, digest, cwd, root, args, controller, request_sha256, nonce, inventory):
+    """Construct the exact original helper request from the admitted Go invocation."""
+    if (kind not in ("contained", "job") or type(inventory) is not bool or (kind == "job" and inventory)
+            or not isinstance(args, list) or not all(isinstance(arg, str) and arg for arg in args)
+            or (args != ["-test.list=."] if inventory else not flags_are_literal(args))
+            or not all(isinstance(value, str) and re.fullmatch("[0-9a-f]{64}", value)
+                       for value in (digest, request_sha256))
+            or not isinstance(nonce, str) or not re.fullmatch("[0-9a-f]{32}", nonce)
+            or not all(isinstance(value, (str, Path)) and str(value) for value in (binary, cwd, root, controller))):
+        raise RuntimeError("invalid original contained or Job request")
+    binary, cwd, root = str(binary), str(cwd), str(root)
+    argv = [str(controller)]
+    if kind == "job":
+        argv.append("--go-test-suite")
+    argv.extend(["--test-binary", binary, "--expected-sha256", digest, "--source-dir", cwd, "--run-root", root])
+    if inventory:
+        argv.append("--inventory")
+    argv.extend(["--timeout", "90s" if inventory else "5m", "--request-sha256", request_sha256,
+                 "--request-nonce", nonce, "--", *args])
+    return {"request_sha256": request_sha256, "request_nonce": nonce, "binary": binary,
+            "expected_sha256": digest, "source_dir": cwd, "run_root": root, "args": list(args),
+            "controller_argv": argv, "inventory": inventory}
+
+
+def validate_contained_job_terminal(kind, proof, binding, direct_exit_code, packet=None, packet_sha256=None):
+    """Classify a bound original result without granting test credit or capture access."""
+    if not isinstance(proof, dict) or not isinstance(binding, dict) or type(direct_exit_code) is not int:
+        raise RuntimeError("unbound original contained or Job terminal")
+    argv = binding.get("controller_argv")
+    if not isinstance(argv, list) or not argv:
+        raise RuntimeError("original controller arguments are absent")
+    expected = contained_job_binding(kind, binding["binary"], binding["expected_sha256"],
+        binding["source_dir"], binding["run_root"], binding["args"], argv[0],
+        binding["request_sha256"], binding["request_nonce"], binding["inventory"])
+    if expected != binding:
+        raise RuntimeError("original controller arguments or binding fields differ")
+    if proof.get("schema") == kind + "-prechild-refusal-v1":
+        if (direct_exit_code != CONTAINED_JOB_REFUSAL_EXIT
+                or set(proof) != {"schema", "binding", "child_stage_entered", "failure"}
+                or proof.get("child_stage_entered") is not False
+                or not isinstance(proof.get("failure"), str) or not proof["failure"].strip()
+                or not isinstance(proof.get("binding"), dict) or proof["binding"] != expected
+                or type(proof["binding"].get("inventory")) is not bool):
+            raise RuntimeError("original pre-child refusal or metadata closure is unverified")
+        return "prechild-refusal"
+    if kind == "job":
+        if (proof.get("schema") != "job-fixture-controller-result-v1" or proof.get("fullSuite") is not True
+                or not all(proof.get(key) is True for key in ("originalWaitKnown", "settlementComplete",
+                           "streamsJoined", "controlWriterJoined", "stdoutEOF", "stderrEOF"))
+                or proof.get("custodyRetained", False) is not False
+                or not isinstance(packet, dict) or packet.get("schema") != "job-fixture-controller-packet-v1"
+                or packet.get("fullSuite") is not True or packet.get("args") != expected["args"]
+                or packet.get("binary") != expected["binary"] or packet.get("sourceDir") != expected["source_dir"]
+                or packet.get("binarySha256") != expected["expected_sha256"]
+                or not isinstance(packet_sha256, str) or not re.fullmatch("[0-9a-f]{64}", packet_sha256)
+                or packet_sha256 != proof.get("bind", {}).get("packet")):
+            raise RuntimeError("original full Job packet, native work or streams are unreceived")
+        native = proof.get("nativeSettlement")
+    else:
+        if (proof.get("schema") != "literal-contained-test-run-v1" or proof.get("binary") != expected["binary"]
+                or proof.get("binary_sha256") != expected["expected_sha256"] or proof.get("args") != expected["args"]
+                or proof.get("source_dir") != expected["source_dir"] or proof.get("inventory") is not expected["inventory"]
+                or proof.get("root_wait_known") is not True or proof.get("settlement_complete") is not True
+                or proof.get("custody_retained") is not False):
+            raise RuntimeError("original contained request or native settlement is unreceived")
+        io_record = proof.get("io", {})
+        for key in ("Stdin", "StdoutRead", "StdoutWrite", "StderrRead", "StderrWrite"):
+            slot = io_record.get(key, {})
+            if (type(slot.get("Acquired")) is not bool or slot["Acquired"] and
+                    (slot.get("CloseAttempted") is not True or slot.get("Closed") is not True or slot.get("CloseError"))):
+                raise RuntimeError("original contained pipe remains unsettled: " + key)
+        for key in ("Stdout", "Stderr"):
+            stream = io_record.get(key, {})
+            if (not all(stream.get(field) is True for field in ("WorkerStarted", "WorkerComplete", "EOF"))
+                    or stream.get("LimitExceeded") or stream.get("Error")):
+                raise RuntimeError("original contained stream remains unsettled: " + key)
+        native = proof.get("native")
+    if (not isinstance(native, dict)
+            or not all(native.get(key) is True for key in ("RootWaitKnown", "MembersExited", "AccountingKnown", "HandlesClosed"))
+            or type(native.get("FinalActive")) is not int or native["FinalActive"] != 0 or native.get("Error")):
+        raise RuntimeError("original process settlement is unverified")
+    return "inventory" if expected["inventory"] else "suite"
+
+
+def validate_contained_job_outcome(terminal, record, receipt, row, inventory):
+    """A received pre-child failure ended this invocation before any test stream."""
+    if terminal != "prechild-refusal":
+        if "prechild_refusal" in record:
+            raise RuntimeError("positive native result carries a pre-child refusal marker")
+        return
+    if (record.get("prechild_refusal") is not True or receipt.get("status") != "FAIL"
+            or type(receipt.get("adapter_exit_code")) is not int or receipt["adapter_exit_code"] == 0
+            or receipt["commands"][-1] is not row or receipt.get("raw_replay") is not None
+            or receipt.get("raw_output_binding") is not None or receipt.get("coverage")
+            or inventory and ("inventory" in receipt or "owner" in receipt)):
+        raise RuntimeError("pre-child refusal conflicts with invocation status, tested work or replay")
+
+
+def owner_metadata(record,receipt,case,inventory,cfg,proofs):
+    kind="contained" if inventory else record.get("kind")
+    proof_path=Path(record["receipt"])
+    proof=control(proof_path,record["sha256"],16<<20)
+    need(proof==record["proof"],"owner original proof differs from received metadata")
+    binary,digest_sha,cwd=receipt["executed_binary"],receipt["executed_sha256"],receipt["original_cwd"]
+    argv=["-test.list=."] if inventory else receipt["original_argv"]
+    rows=[c for c in receipt["commands"] if Path(c["stdout"]).name==("inventory-owner.stdout.txt" if inventory else "suite-owner.stdout.txt")]
+    need(len(rows)==1 and rows[0]["completion_receiving"]==proof,"owner command and original proof differ")
+    row=rows[0]
+    terminal = None
+    if kind in ("contained", "job"):
+        slot = "inventory" if inventory else "job" if kind == "job" else "suite"
+        expected_kind = "contained" if inventory or receipt["package"] != PROCESS else "job"
+        need(kind == expected_kind and (inventory or receipt["package"] not in (CLI, API))
+             and proof_path == case / slot / "result.json", "original named role or control scope differs")
+        binding = contained_job_binding(kind, binary, digest_sha, cwd, case / slot, argv,
+            cfg["controllers"][kind]["path"], receipt["request_sha256"], receipt["request_nonce"], inventory)
+        need(row["argv"] == binding["controller_argv"] and row["cwd"] == cwd
+             and type(row.get("original_pid")) is int and row["original_pid"] > 0
+             and "wait_returned" in row.get("phases_elapsed_seconds", {}), "original named controller differs")
+        packet = packet_sha256 = None
+        if kind == "job" and proof.get("schema") == "job-fixture-controller-result-v1":
+            packet_path = proof_path.parent / "packet.json"
+            packet = control(packet_path, proof["bind"]["packet"], 16 << 20)
+            packet_sha256 = CONTROL_PINS[str(packet_path)]
+        terminal = validate_contained_job_terminal(kind, proof, binding, row["exit_code"], packet, packet_sha256)
+        validate_contained_job_outcome(terminal, record, receipt, row, inventory)
+    elif kind=="foreground":
+        need(not inventory and proof_path==case/"suite/result.json","foreground scope differs")
+        binding={"request_sha256":receipt["request_sha256"],"request_nonce":receipt["request_nonce"],
+                 "binary":binary,"expected_sha256":digest_sha,"source_dir":cwd,"run_root":str(case/"suite"),
+                 "args":argv,"controller_argv":row["argv"]}
+        need(receipt.get("foreground_request")==binding and row["argv"][0]==cfg["controllers"]["cli"]["path"],
+             "original foreground binding differs")
+        terminal=validate_foreground_terminal(proof,binding)
+        if terminal=="no-child":need(row["exit_code"]!=0 and receipt["status"]=="FAIL"
+                                     and receipt.get("foreground_no_child") is True,"no-child cannot qualify PASS")
+    elif kind=="namespace":
+        parent=Path(receipt["namespace_private_scope"]["parent"])
+        need(not inventory and proof_path==parent/"namespace-suite-receipt.json" and parent.name=="n"
+             and parent.parent.parent==RUNS and re.fullmatch("n[0-9a-f]{12}",parent.parent.name),"namespace scope differs")
+        binding={"request_sha256":receipt["request_sha256"],"request_nonce":receipt["request_nonce"],
+                 "binary":binary,"expected_sha256":digest_sha,"source_dir":cwd,"parent":str(parent),
+                 "args":argv,"controller_argv":row["argv"],"test_state_path_env":receipt["phase"]=="state"}
+        need(receipt.get("namespace_request")==binding and row["argv"][0]==cfg["controllers"]["namespace"]["path"],
+             "original namespace binding differs")
+        terminal=validate_namespace_terminal(proof,binding)
+        if terminal=="prechild-refusal":
+            need(row["exit_code"]!=0 and receipt["status"]=="FAIL"
+                 and receipt.get("namespace_prechild_refusal") is True,"refusal cannot qualify PASS")
+        else:
+            native_closed(proof["native"]);native_io_closed(proof["io"])
+            for side in ("stdout","stderr"):queue_capture(proof[side+"_path"],proof[side+"_sha256"])
+    else:
+        raise RuntimeError("unknown original package owner")
+    expected={"kind":kind,"receipt":str(proof_path),"receipt_sha256":record["sha256"]}
+    need(expected in proofs,"phase did not receive the same original owner")
+    if terminal == "prechild-refusal" and kind in ("contained", "job"):
+        OWNERS.append(dict(expected, terminal=terminal, direct_exit_code=row["exit_code"],
+                           original_controller_pid=row["original_pid"]))
+    else:
+        OWNERS.append(expected)
+    return terminal
+
+# Profile A only. Compare both original streams after each issued ledger has
+# been received unchanged. A nonmandatory subtest can otherwise skip silently.
+NATIVE_FIVE = {
+    "TestCanonicalSuccessorColdRecoveryAfterUnrecordedMove": [],
+    "TestCanonicalSuccessorNativeControlRetainsOriginalFiles": ["absent", "identical", "different-identity"],
+    "TestCanonicalGUIRuntimeRecoveryNativeIndependentReplay": [
+        "original-control-rejects-different-hash", "original-control-rejects-foreign-path-and-generation",
+        "failed-headless-start-preserves-generation", "continues-to-headless-start",
+        "cleanup-uses-current-operation-context", "closed-original-refuses-runtime-proof"],
+    "TestCurrentQualifiedEntryRejectsMixedInput": [
+        "epoch", "version", "build-owner", "launcher", "product", "identity", "runtime",
+        "wrong-native-owner", "absent-native-entry"],
+    "TestCanonicalColdMoveProducerAdmission": [
+        "ordinary_with_obsolete_role", "conflicting_explicit_request", "changed_request",
+        "wrong_native_parent_generation"]
+}
+
+
+def native_five(package, phase):
+    """The full ledgers already enforce one start and one terminal per name."""
+    expected = {root: "pass" for root in NATIVE_FIVE}
+    expected.update({root + "/" + child: "pass" for root, children in NATIVE_FIVE.items() for child in children})
+
+    def outcomes(ledger):
+        return {row["test"]: row["outcome"] for row in ledger["all_terminal"]
+                if row["package"] == CLI and row["test"].partition("/")[0] in NATIVE_FIVE}
+
+    local, whole = outcomes(package) if package else {}, outcomes(phase)
+    return {"package": local, "phase": whole, "passed": bool(
+        package and package["passed"] and phase["passed"] and local == whole == expected)}
+
+
+MIGRATION_ROOTS=[
+    "TestMigrateSerena_CatalogDynamicPool_RuntimeLegacyMissing_Proceeds",
+    "TestMigrateSerena_CallsInstallParsedManifest_NotDiskWrite",
+    "TestMigrateSerena_DrivesSupervisorRestart",
+    "TestMigrateSerena_NilSpecRowsHealedBeforeSpawn",
+    "TestMigrateSerena_LiveSupervisor_ReapClearsTheGateBeforeWrite",
+    "TestMigrateSerena_StartFailureAfterIntentCommit_DoesNotRollBackRegistry",
+    "TestMigrateSerena_PostCommitReconcileReadyTimeout_ExitsZeroWithWarning",
+    "TestMigrateSerena_PostCommitTimeoutSupervisorNotAlive_FailsLoud",
+    "TestMigrateSerena_NoRunningSupervisor_SkipsReap_WritesAndStarts",
+    "TestMigrateSerena_ConcurrentRegisterInWindow_AppearsInCommittedIntent",
+    "TestMigrateSerena_EmptyFirstSnapshot_WorkspaceRegisteredInWindow_RecomputesStart",
+    "TestMigrateSerena_AlreadyMigrated_RegistryDrift_RefansOut",
+    "TestMigrateSerena_EmptyFirstSnapshot_SupervisorRunning_LateReapClearsGate",
+    "TestMigrateSerena_Interlock_BlocksConcurrentSupervisorStartInWindow"
+]
+INTEGRATION_WORKSPACE_ROOT="TestWorkspaceRegisterSerena_NativePreparationProducerToTerminalFrame"
+INTEGRATION_ROOTS=MIGRATION_ROOTS+[INTEGRATION_WORKSPACE_ROOT]
+INTEGRATION_PHYSICAL={}
+
+def pre_inventory_cli_refusal(cfg, case, invocation):
+    """Recognize a closed refusal before any inventory or suite owner was issued."""
+    forbidden = ("inventory", "inventory_owner", "owner", "qualified_bundle",
+                 "executed_binary", "executed_sha256", "integration_children",
+                 "foreground_request", "namespace_request", "raw_replay",
+                 "headless_configuration", "headless_configuration_received", "post_owner_timing")
+    if (invocation.get("status") != "FAIL"
+            or type(invocation.get("adapter_exit_code")) is not int or invocation["adapter_exit_code"] == 0
+            or not isinstance(invocation.get("error"), str) or not invocation["error"]
+            or invocation.get("native_custody_settled") is not True
+            or invocation.get("commands_quiescent") is not True
+            or invocation.get("coverage") or invocation.get("raw_output_binding") is not None
+            or any(key in invocation for key in forbidden)
+            or any(os.path.lexists(case / name) for name in ("inventory", "suite", "job", "integration-children"))):
+        return False
+    commands = invocation.get("commands")
+    if not isinstance(commands, list):
+        return False
+    names = []
+    expected = {
+        "incoming-build-info": [cfg["tools"]["go"]["path"], "version", "-m", "-json", invocation.get("incoming")],
+        "incoming-current-product": [cfg["controllers"]["validator"]["path"], "--candidate",
+            str(case / "bundle" / "mcphub-product" / "mcphub.exe"), "--helper", str(case / "bundle" / "mcphub.exe")],
+        "incoming-current-entry-build": [cfg["controllers"]["validator"]["path"], "--validate-entry-set-build",
+            str(case / "bundle" / "mcphub.exe")],
+    }
+    for command in commands:
+        if not isinstance(command, dict) or not isinstance(command.get("stdout"), str):
+            return False
+        name = Path(command["stdout"]).name.removesuffix(".stdout.txt")
+        argv = command.get("argv")
+        native, receiving, streams = (command.get(key) for key in ("native", "completion_receiving", "io"))
+        if not all(isinstance(value, dict) for value in (native, receiving, streams)):
+            return False
+        if (name not in expected or not isinstance(argv, list) or argv[:len(expected[name])] != expected[name]
+                or (name == "incoming-build-info" and argv != expected[name])
+                or Path(command["stdout"]).parent != case
+                or command.get("quiescence_state") != "complete"
+                or receiving.get("lifecycle_state") != "CLOSED"
+                or type(command.get("exit_code")) is not int
+                or command.get("original_readers_joined") is not True
+                or not all(native.get(key) is True
+                           for key in ("direct_reaped", "active_zero", "handles_closed"))
+                or native.get("issues")):
+            return False
+        for side in ("stdout", "stderr"):
+            io = streams.get(side)
+            if (not isinstance(io, dict) or not all(io.get(key) is True for key in
+                        ("worker_complete", "eof", "pipe_close_returned", "capture_close_returned"))
+                    or io.get("error")):
+                return False
+        names.append(name)
+    return tuple(names) in ((), ("incoming-build-info",),
+        ("incoming-build-info", "incoming-current-product"),
+        ("incoming-build-info", "incoming-current-entry-build"),
+        ("incoming-build-info", "incoming-current-product", "incoming-current-entry-build"))
+
+
+def receive_integration_physical(cfg,phase,plan,case,invocation,inventory_refusal):
+    """Read only original inner owner metadata; capture payload waits for the full gate."""
+    evidence=case/"integration-children"
+    expected_roots=set(cfg["acceptance"]["migration_roots"]+[INTEGRATION_WORKSPACE_ROOT])
+    need(len(expected_roots)==15 and set(cfg["acceptance"]["migration_roots"])==set(MIGRATION_ROOTS),
+         "exact fourteen migrations and Workspace integration roots required")
+    expected=plan.get("integration_fixture")
+    need(isinstance(expected,dict) and Path(expected.get("path",""))==RUN/"integration-fixtures"/("fixture-"+phase+".json")
+         and type(expected.get("bytes")) is int and expected["bytes"]>0
+         and re.fullmatch("[0-9a-f]{64}",expected.get("sha256", "")),
+         "phase integration fixture metadata is unbound")
+    if pre_inventory_cli_refusal(cfg, case, invocation):
+        INTEGRATION_PHYSICAL[phase]={"fixture":expected, "children":{},
+            "expected_roots":sorted(expected_roots), "missing_roots":sorted(expected_roots),
+            "capture_payload_read":False,
+            "not_run":{"stage":"before-inventory", "original_error":invocation["error"],
+                       "original_commands_closed":len(invocation["commands"])}}
+        return
+    need(invocation.get("native_custody_settled") is True
+         and invocation.get("integration_children",{}).get("evidence_directory")==str(evidence),
+         "original full CLI owner does not bind inner evidence")
+    children={}
+    INTEGRATION_PHYSICAL[phase]={"fixture":expected,"children":children,
+                                 "expected_roots":sorted(expected_roots),"capture_payload_read":False}
+    directories = sorted(ordinary(evidence, True).iterdir())
+    if inventory_refusal:
+        need(not directories, "refused CLI inventory conflicts with observed inner owners")
+        pin = invocation["inventory_owner"]
+        INTEGRATION_PHYSICAL[phase]["inventory_refusal"] = {"path": pin["receipt"], "sha256": pin["sha256"]}
+        INTEGRATION_PHYSICAL[phase]["missing_roots"] = sorted(expected_roots)
+        return
+    for directory in directories:
+        ordinary(directory,True)
+        need(directory.name.startswith("mi-"),"unexpected inner integration evidence directory")
+        owner_path=directory/"owner-receipt.json"
+        owner=control(owner_path,limit=16<<20)
+        need(owner.get("schema")=="serena-integration-test-owner-receipt-v1",
+             "original integration owner metadata schema differs")
+        request=owner.get("request",{})
+        root=request.get("root")
+        need(root in expected_roots and root not in children,"unbound or duplicate inner integration root")
+        need(request==control(directory/"request.json")
+             and request.get("evidence_directory")==str(directory)
+             and same_ordinary_directory(request.get("working_directory"), plan["packages"][CLI]["directory"])
+             and request.get("fixture")=={k:expected[k] for k in ("path","bytes","sha256")},
+             "original integration request/fixture identity differs")
+        native,streams=owner.get("native",{}),owner.get("io",{})
+        need(owner.get("native_complete") is True and owner.get("io_complete") is True
+             and native.get("HandlesClosed") is True and native.get("Error") is None
+             and type(native.get("NoChildKnown")) is bool,
+             "inner original native or IO settlement is unreceived")
+        if not native["NoChildKnown"]:
+            native_closed(native)
+            identity=native.get("RootIdentity",{})
+            need(identity.get("Known") is True and type(identity.get("PID")) is int and identity["PID"]>0
+                 and type(identity.get("NativeBirthFILETIME")) is int and identity["NativeBirthFILETIME"]>0,
+                 "inner original native incarnation is unreceived")
+        for name in ("Stdin","StdoutRead","StdoutWrite","StderrRead","StderrWrite"):
+            row=streams.get(name,{})
+            need(type(row.get("Acquired")) is bool and (not row["Acquired"] or
+                 row.get("CloseAttempted") is True and row.get("Closed") is True and row.get("CloseError") is None),
+                 "inner original pipe close is unreceived: "+name)
+        for name in ("Stdout","Stderr"):
+            row=streams.get(name,{})
+            need(type(row.get("WorkerStarted")) is bool and (row["WorkerStarted"] is False and native["NoChildKnown"]
+                 or row["WorkerStarted"] is True and row.get("WorkerComplete") is True and row.get("EOF") is True
+                 and row.get("Error") is None and row.get("LimitExceeded") is False),
+                 "inner original reader completion is unreceived: "+name)
+        need(owner.get("status") in ("PASS","FAIL") and owner.get("result",{}).get("qualification")!="UNKNOWN",
+             "inner original remains UNKNOWN; outer close is not its close proof")
+        for side,slot in (("stdout","Stdout"),("stderr","Stderr")):
+            pin=owner.get(side) or {}
+            need(pin.get("path")==str(directory/(side+".txt"))
+                 and type(pin.get("bytes")) is int and pin["bytes"]>=0
+                 and pin["bytes"]==streams.get(slot,{}).get("Bytes"),
+                 "inner original capture metadata is unreceived")
+            queue_capture(pin["path"],pin.get("sha256"))
+        child={"root":root,"directory":str(directory),"owner_receipt":{"path":str(owner_path),"sha256":CONTROL_PINS[str(owner_path)]},
+               "status":owner["status"],"native_complete":True,"io_complete":True}
+        children[root]=child
+        OWNERS.append({"kind":"integration-child","receipt":str(owner_path),"receipt_sha256":CONTROL_PINS[str(owner_path)]})
+    INTEGRATION_PHYSICAL[phase]["missing_roots"]=sorted(expected_roots-set(children))
+    need(set(children)==expected_roots,"one or more expected original integration owners remain unreceived")
+
+
+def validate_integration_fixture(cfg,main,phase,plan):
+    """Join generated fixture metadata to original compilation and closed captures."""
+    expected=plan["integration_fixture"]
+    fixture=control(expected["path"],expected["sha256"])
+    need(ordinary(expected["path"]).stat().st_size==expected["bytes"],"integration fixture size differs")
+    prepared=main.get("integration_fixture_preparation",{})
+    build=control(cfg["product"]["build_plan"]["path"],cfg["product"]["build_plan"]["sha256"])
+    source_epoch=build["publisherSource"]["source_epoch"]
+    need(prepared.get("schema")=="literal-integration-fixture-preparation-v1"
+         and prepared.get("status")=="TWO_INTEGRATION_FIXTURES_COMPILED_AND_ADMITTED"
+         and prepared.get("source_commit")==COMMIT and prepared.get("source_epoch")==source_epoch
+         and prepared.get("compile_source")==str(SOURCE) and prepared.get("source_resource_restored") is True
+         and prepared.get("source_snapshot")==cfg["product_snapshot"]
+         and prepared.get("test_execution") is False and prepared.get("new_product_pair") is False
+         and prepared.get("full_parent_product_unchanged") is True,
+         "same-Source integration compilation receiving differs")
+    names=["integration-plan","integration-resource",*["integration-"+role+"-"+lane
+           for lane in ("default","state") for role in ("compile","buildinfo","identity")]]
+    commands=prepared.get("commands",[])
+    need([row.get("name") for row in commands]==names and len({row.get("index") for row in commands})==8,
+         "exact eight original integration preparation commands required")
+    by_name={}
+    for row in commands:
+        need(type(row.get("index")) is int and 0<=row["index"]<len(main["commands"]),"integration command index differs")
+        command=main["commands"][row["index"]]
+        need(row.get("exit_code")==command.get("exit_code")==0
+             and command.get("stdout")==str(RUN/(row["name"]+".stdout.txt"))
+             and command.get("captures_measured") is True and command.get("native",{}).get("direct_exit_code")==0,
+             "integration command does not join its actual closed native owner")
+        by_name[row["name"]]=command
+    ordinary_environment={"GOFLAGS":"-mod=readonly -p=1"}
+    resource_environment={**ordinary_environment,"GOPROXY":"https://proxy.golang.org","GOSUMDB":"sum.golang.org"}
+    need(cfg["environment"].get("GOPROXY")==cfg["environment"].get("GOSUMDB")=="off",
+         "literal/test base environment must retain offline module resolution")
+    for name,command in by_name.items():
+        need(command.get("environment_overrides")==(
+             resource_environment if name=="integration-resource" else ordinary_environment),
+             "integration preparation command environment differs: "+name)
+    integration_root=RUN/"integration-fixtures"
+    resource_plan=control(integration_root/"integration-plan.json")
+    resource_config=control(integration_root/"versioninfo.json")
+    helper_bindings=control(cfg["helper_applicability"]["path"],cfg["helper_applicability"]["sha256"])
+    product_config=control(helper_bindings["product_config"]["path"],helper_bindings["product_config"]["sha256"])
+    export=Path(product_config["export_root"])
+    resource=integration_root/"integration-publisher.syso"
+    plan_argv=[cfg["canonical_tools"]["powershell"]["path"],"-NoProfile","-NonInteractive","-File",
+               str(export/"build.ps1"),"-PrintIntegrationPublisherPlanJson","-WindowsTargetArch",build["windowsTargetArch"],
+               "-ReleaseVersion",build["version"],"-ReleaseCommit",build["commit"],"-ReleaseBuildDate",build["buildDate"],
+               "-SourceSnapshotPath",cfg["product_snapshot"]["path"],"-OutputDirectory",str(integration_root)]
+    generator="github.com/josephspurrier/goversioninfo/cmd/goversioninfo@v1.5.0"
+    generator_args=["-64","-arm"] if build["windowsTargetArch"]=="arm64" else ["-64"]
+    need(resource_plan.get("schema")=="windows-integration-publisher-plan-v1"
+         and resource_plan.get("purpose")=="serena-integration-v1"
+         and resource_plan.get("role")=="integration-publisher"
+         and resource_plan.get("resourceGenerator")==generator
+         and resource_plan.get("resourceGeneratorArgs")==generator_args
+         and resource_plan.get("resourceOutput")==str(resource)
+         and all(resource_plan.get(key)==build[key] for key in ("version","commit","buildDate","windowsTargetArch"))
+         and resource_plan.get("publisherSource")==build["publisherSource"]
+         and resource_config==resource_plan.get("resourceConfig")
+         and resource_config.get("IconPath")==str(export/"cmd/mcphub/mcphub.ico")
+         and by_name["integration-plan"]["argv"]==plan_argv
+         and control(by_name["integration-plan"]["stdout"])==resource_plan
+         and prepared.get("source_export")==str(export)
+         and by_name["integration-plan"]["cwd"]==by_name["integration-resource"]["cwd"]==str(export),
+         "integration resource plan/config/export does not join its original plan command")
+    need(by_name["integration-resource"]["argv"]==[
+             cfg["tools"]["go"]["path"],"run",generator,*generator_args,"-o",
+             str(resource),str(integration_root/"versioninfo.json")]
+         and prepared.get("resource",{}).get("path")==str(resource)
+         and digest(resource)==prepared["resource"]["sha256"],
+         "exact versioned integration resource argv or generated resource bytes differ")
+    image=fixture.get("image",{})
+    need(fixture.get("schema")=="serena-integration-test-fixture-v1"
+         and fixture.get("mode")==("default" if phase=="default" else "state-path-env")
+         and tuple(fixture.get(k) for k in ("version","commit","build_date","source_epoch"))==
+             (build["version"],COMMIT,build["buildDate"],source_epoch)
+         and Path(image.get("path",""))==RUN/"integration-fixtures"/("serena-integration-"+phase+".exe")
+         and type(image.get("bytes")) is int and 0<image["bytes"]<=64<<20
+         and image==expected.get("image") and ordinary(image["path"]).stat().st_size==image["bytes"]
+         and digest(image["path"])==image["sha256"],"integration fixture image or same-Source epoch differs")
+    original=prepared.get("fixtures",{}).get(phase,{})
+    need({k:original.get(k) for k in ("path","sha256","bytes","image","mode")}==expected,
+         "phase fixture differs from original preparation")
+    flags=" ".join(["-s","-w","-X=mcp-local-hub/internal/buildinfo.version="+build["version"],
+        "-X=mcp-local-hub/internal/buildinfo.commit="+COMMIT,"-X=mcp-local-hub/internal/buildinfo.date="+build["buildDate"],
+        "-X=mcp-local-hub/internal/buildinfo.publisherSourceEpoch="+source_epoch,
+        "-X=mcp-local-hub/internal/buildinfo.publisherSourcePurpose=serena-integration-v1"])
+    argv=[cfg["tools"]["go"]["path"],"test","-c","-o",image["path"],"-ldflags",flags]
+    if phase=="state":argv += ["-tags=test_state_path_env"]
+    need(by_name["integration-compile-"+phase]["argv"]==argv+["./internal/cli"]
+         and by_name["integration-compile-"+phase]["cwd"]==str(SOURCE),"integration compiler argv or actual Source cwd differs")
+    need(by_name["integration-buildinfo-"+phase]["argv"]==[cfg["tools"]["go"]["path"],"version","-m","-json",image["path"]]
+         and by_name["integration-identity-"+phase]["argv"]==[cfg["controllers"]["validator"]["path"],"--integration-publisher",image["path"],
+             "--expected-version",build["version"],"--expected-commit",COMMIT,"--expected-build-date",build["buildDate"],
+             "--expected-source-epoch",source_epoch],"actual integration metadata or PE validator argv differs")
+    metadata=control(by_name["integration-buildinfo-"+phase]["stdout"])
+    identity=control(by_name["integration-identity-"+phase]["stdout"])
+    settings={row["Key"]:row.get("Value","") for row in metadata.get("Settings",[])}
+    need(metadata==original.get("metadata") and metadata.get("Path")==CLI+".test"
+         and settings.get("-ldflags")==flags and settings.get("GOOS")=="windows"
+         and settings.get("GOARCH")==build["windowsTargetArch"]
+         and [v for v in settings.get("-tags","").split(",") if v]==(["test_state_path_env"] if phase=="state" else []),
+         "actual integration Go build metadata differs")
+    need(identity==original.get("identity")=={"schema":"windows-integration-publisher-identity-v1",
+         "purpose":"serena-integration-v1","role":"integration-publisher","version":build["version"],"commit":COMMIT,
+         "build_date":build["buildDate"],"source_epoch":source_epoch,"machine":build["expectedMachine"],
+         "subsystem":3,"sha256":image["sha256"]},"actual integration PE identity differs")
+    ordinary_fixture=fixture.get("command_product_fixture",{})
+    owned=main.get("owned_product_copies",{}).get("product",{})
+    need({k:ordinary_fixture.get(k) for k in ("path","sha256")}==owned.get("fixture")
+         and ordinary(ordinary_fixture["path"]).stat().st_size==ordinary_fixture["bytes"]
+         and digest(ordinary_fixture["path"])==ordinary_fixture["sha256"],
+         "inner command Product does not bind the original separately owned ordinary fixture")
+    return fixture
+
+
+def qualify_integration_children(cfg,phase,plan,item,main):
+    """Read child originals only after the actual full parent owner has closed."""
+    case,invocation=item["case"],item["receipt"]
+    evidence=case/"integration-children"
+    expected=plan["integration_fixture"]
+    result={"schema":"literal-integration-child-receiving-v1","phase":plan["phase"],"case":str(case),
+            "passed":False,"native_custody_settled":True,"children":{},"errors":[]}
+    if (invocation.get("native_custody_settled") is not True
+            or invocation.get("integration_children",{}).get("evidence_directory")!=str(evidence)):
+        result["native_custody_settled"]=False
+        result["errors"].append("original full CLI owner or its evidence binding is unavailable")
+        return result
+    fixture=validate_integration_fixture(cfg,main,phase,plan)
+    ordinary_fixture=control(fixture["command_product_fixture"]["path"],fixture["command_product_fixture"]["sha256"])
+    directories=sorted(ordinary(evidence,True).iterdir())
+    for directory in directories:
+        child_settled=False
+        try:
+            ordinary(directory,True)
+            if not directory.name.startswith("mi-"):
+                raise RuntimeError("unexpected integration evidence member")
+            owner_path=directory/"owner-receipt.json"
+            owner=control(owner_path,limit=16<<20)
+            request=owner["request"]
+            root=request["root"]
+            if root not in INTEGRATION_ROOTS or root in result["children"]:
+                raise RuntimeError("duplicate or unexpected integration root")
+            child={"directory":str(directory),"owner_receipt":{"path":str(owner_path),"sha256":digest(owner_path)},
+                   "status":owner.get("status"),"native_complete":owner.get("native_complete"),"io_complete":owner.get("io_complete")}
+            result["children"][root]=child
+            native,streams=owner.get("native",{}),owner.get("io",{})
+            identity=native.get("RootIdentity",{})
+            native_ok=(owner.get("native_complete") is True
+                and native.get("HandlesClosed") is True and native.get("Error") is None
+                and (native.get("NoChildKnown") is True or (identity.get("Known") is True
+                    and native.get("RootWaitKnown") is True and native.get("MembersExited") is True
+                    and native.get("AccountingKnown") is True and native.get("FinalActive")==0)))
+            io_ok=(owner.get("io_complete") is True
+                and all(not streams.get(k,{}).get("Acquired") or (streams[k].get("CloseAttempted") is True
+                    and streams[k].get("Closed") is True and streams[k].get("CloseError") is None)
+                    for k in ("Stdin","StdoutRead","StdoutWrite","StderrRead","StderrWrite"))
+                and all(streams.get(k,{}).get("WorkerStarted") is False or (streams[k].get("WorkerStarted") is True
+                    and streams[k].get("WorkerComplete") is True and streams[k].get("EOF") is True
+                    and streams[k].get("Error") is None and streams[k].get("LimitExceeded") is False)
+                    for k in ("Stdout","Stderr")))
+            if not native_ok or not io_ok:
+                result["native_custody_settled"]=False
+                raise RuntimeError("original inner native or IO closure is unverified; captures retained")
+            child_settled=True
+            if owner.get("status")=="UNKNOWN" or owner.get("result",{}).get("qualification")=="UNKNOWN":
+                result["native_custody_settled"]=False
+                raise RuntimeError("inner original owner remains UNKNOWN; outer closure is not its close proof")
+            raw_request=control(directory/"request.json")
+            raw_result=control(directory/"result.json")
+            if (request!=raw_request or owner.get("result")!=raw_result
+                    or request.get("evidence_directory")!=str(directory)
+                    or request.get("working_directory")!=plan["packages"][CLI]["directory"]
+                    or request.get("fixture")!={k:expected[k] for k in ("path","bytes","sha256")}
+                    or owner.get("schema")!="serena-integration-test-owner-receipt-v1"
+                    or owner.get("status")!="PASS" or owner.get("error")!=""
+                    or native.get("NoChildKnown") is not False or native.get("RootExitCode")!=0
+                    or identity.get("PID",0)<=0 or identity.get("NativeBirthFILETIME",0)<=0):
+                raise RuntimeError("original integration request/result or status differs")
+            for side,slot in (("stdout","Stdout"),("stderr","Stderr")):
+                pin=owner.get(side) or {}
+                path=ordinary(directory/(side+".txt"),False)
+                if pin!={"path":str(path),"bytes":path.stat().st_size,"sha256":digest(path)} or pin["bytes"]!=streams[slot]["Bytes"]:
+                    raise RuntimeError("inner original capture differs: "+side)
+                child[side]=pin
+            publisher=raw_result.get("publisher",{})
+            image=publisher.get("image",{}); process=publisher.get("native",{})
+            if (raw_result.get("schema")!="serena-integration-test-result-v1"
+                    or raw_result.get("qualification")!="PASS"
+                    or any(raw_result.get(k)!=request[k] for k in ("nonce","root"))
+                    or raw_result.get("mode")!=fixture["mode"] or raw_result.get("fixture_sha256")!=expected["sha256"]
+                    or raw_result.get("root_entries")!=1 or raw_result.get("root_completed") is not True
+                    or raw_result.get("root_failed") is not False or raw_result.get("root_skipped") is not False
+                    or raw_result.get("package_exit_code")!=0 or publisher.get("purpose")!="serena-integration-v1"
+                    or image.get("image_sha256")!=fixture["image"]["sha256"] or image.get("resources_closed") is not True
+                    or any(image.get(k)!=fixture[k] for k in ("source_epoch","version","commit","build_date"))
+                    or process.get("pid")!=identity["PID"] or process.get("native_birth_filetime")!=identity["NativeBirthFILETIME"]):
+                raise RuntimeError("actual integration Source/native publisher or root outcome differs")
+            command_product=raw_result.get("command_product",{})
+            entry_set=command_product.get("EntrySet",{})
+            artifact=entry_set.get("product_artifact",{})
+            if (command_product.get("SourceEpoch")!=fixture["source_epoch"]
+                    or entry_set.get("build_id")!=ordinary_fixture["build_id"]
+                    or entry_set.get("reverse_projection")!=ordinary_fixture["reverse_projection"]
+                    or artifact.get("role")!="product"
+                    or any(artifact.get(k)!=fixture[k] for k in ("version","commit","build_date"))
+                    or any(entry_set.get(member)!={"path":str(Path(ordinary_fixture["product_root"])/relative),"sha256":ordinary_fixture[pin]}
+                        for member,relative,pin in (("canonical_entry","mcphub.exe","canonical_entry_sha256"),
+                            ("product","mcphub-product/mcphub.exe","product_sha256"),
+                            ("identity","windows-product-identity.json","identity_sha256")))):
+                raise RuntimeError("child's separately retained ordinary Product differs from the actual original fixture")
+            scopes=raw_result.get("scopes",{})
+            names=([root+"/dead_supervisor",root+"/undeterminable_probe"]
+                   if root=="TestMigrateSerena_PostCommitTimeoutSupervisorNotAlive_FailsLoud" else [root])
+            if set(scopes)!=set(names): raise RuntimeError("actual integration namespace leaf membership differs")
+            transcript_names=([root,*names] if len(names)==2 else [root])
+            if root=="TestMigrateSerena_DrivesSupervisorRestart":
+                transcript_names += [root+"/reap_fires_BEFORE_the_intent_write;_start_fires_AFTER",
+                    root+"/fail-loud_when_the_prior_supervisor_cannot_be_reaped_—_intent_NOT_written"]
+            starts,passes={},{}
+            with Path(child["stdout"]["path"]).open(encoding="utf-8") as stream:
+                for line in stream:
+                    line=line.strip().removeprefix("\x16").strip()
+                    if line.startswith(("--- FAIL:","--- SKIP:")):
+                        raise RuntimeError("actual inner test stream contains failure or skip")
+                    if line.startswith("=== RUN   "):
+                        name=line[len("=== RUN   "):];starts[name]=starts.get(name,0)+1
+                    if line.startswith("--- PASS: "):
+                        name,separator,_=line[len("--- PASS: "):].partition(" (")
+                        if not separator: raise RuntimeError("malformed inner test terminal")
+                        passes[name]=passes.get(name,0)+1
+            if starts!={name:1 for name in transcript_names} or passes!=starts:
+                raise RuntimeError("actual inner original test stream does not uniquely execute every real leaf")
+            child["actual_stream_roots_and_leaves"]=transcript_names
+            for name,scope in scopes.items():
+                namespace=scope.get("namespace",{})
+                if (scope.get("completed") is not True or scope.get("failed") is not False or scope.get("skipped") is not False
+                        or scope.get("api_created") is not True or scope.get("namespace_close_error")!=""
+                        or scope.get("provider_calls")!=(1 if root in MIGRATION_ROOTS else 0)
+                        or namespace.get("acquired") is not True or namespace.get("own_handles_closed") is not True
+                        or namespace.get("origin")!="private-integration" or namespace.get("source_epoch")!=fixture["source_epoch"]
+                        or namespace.get("source_commit")!=fixture["commit"]
+                        or namespace.get("principal_sid_sha256")!=process.get("principal_sid_sha256")):
+                    raise RuntimeError("actual private integration namespace did not close: "+name)
+            child["passed"]=True
+        except BaseException as error:
+            if not child_settled: result["native_custody_settled"]=False
+            result["errors"].append(str(directory)+": "+type(error).__name__+": "+str(error))
+    result["missing_roots"]=sorted(set(INTEGRATION_ROOTS)-set(result["children"]))
+    result["passed"]=not result["errors"] and not result["missing_roots"] and result["native_custody_settled"]
+    original=main.get("integration_children",{}).get(phase)
+    received=control(RUN/("integration-children-"+phase+".json"))
+    need(original==received,"driver inner receiving record changed or is unreceived")
+    need(original==result,"independent actual inner receiving differs from the original driver")
+    need(set(result["children"])==set(INTEGRATION_PHYSICAL[phase]["children"]),
+         "inner qualification inventory differs from original physical receiving")
+    return result
+
+
+
+def package_metadata(cfg,phase,plan,plan_sha,package,start,end,item):
+    case=Path(end["run"])
+    need(case.parent==RUNS and re.fullmatch("x[0-9a-f]{12}",case.name)
+         and start["run"]==str(case) and start["package"]==end["package"]==package,"original invocation scope differs")
+    path=case/"receipt.json"
+    need(item["package"]==package and item["receipt"]==str(path) and item["receipt_sha256"]==end["receipt_sha256"],
+         "phase and terminal original receipt differ")
+    r=control(path,end["receipt_sha256"])
+    need(r.get("schema")=="literal-go-exec-invocation-v1" and r["phase"]==phase and r["package"]==package
+         and r["plan_sha256"]==plan_sha and r.get("native_custody_settled") is True
+         and r.get("commands_quiescent") is True and r.get("custody_owner")=="original root issuer"
+         and r["original_cwd"]==plan["packages"][package]["directory"] and flags_are_literal(r["original_argv"])
+         and r["request_sha256"]==start["request_sha256"]==end["request_sha256"]
+         and r["request_nonce"]==start["request_nonce"]==end["request_nonce"]
+         and r["incoming"]==start["input"] and r["incoming_sha256"]==start["input_sha256"]
+         and start["args"]==r["original_argv"] and start["cwd"]==r["original_cwd"],
+         "original Invocation metadata/native closure differs")
+    for c in r["commands"]:
+        command_closed(c,case)
+        if not c.get("native"):
+            need(Path(c["stdout"]).name in ("inventory-owner.stdout.txt","suite-owner.stdout.txt"),
+                 "unreviewed external package owner")
+    proofs=item["original_owners"]
+    attempted=[]
+    inventory_refusal = False
+    for name,key,inventory in (("inventory-owner","inventory_owner",True),("suite-owner","owner",False)):
+        if any(Path(c["stdout"]).name==name+".stdout.txt" for c in r["commands"]):
+            terminal = owner_metadata(r[key],r,case,inventory,cfg,proofs)
+            attempted.append(r[key]["receipt"])
+            if inventory and terminal == "prechild-refusal":
+                inventory_refusal = True
+    need(len(proofs)==len(attempted) and len(set(attempted))==len(attempted),"unreceived/duplicate original owners")
+    key=hashlib.sha256(package.encode()).hexdigest()
+    channel=Path(plan["original_issuer"]["requests"])
+    need(channel==RUN/("invocations-"+phase)/"requests","original issuer channel differs")
+    request=control(channel/(key+".request.json"),r["request_sha256"],8<<20)
+    response_path=channel/(key+".response.json")
+    response=control(response_path,limit=8<<20)
+    ack=control(channel/(key+".replayed.json"),limit=8<<20)
+    need(request["schema"]=="literal-original-owner-request-v1" and request["issuer_nonce"]==plan["original_issuer"]["nonce"]
+         and request["nonce"]==r["request_nonce"] and request["phase"]==phase and request["package"]==package
+         and request["commit"]==COMMIT and request["plan_sha256"]==plan_sha
+         and request["binary"]==r["incoming"] and request["binary_sha256"]==r["incoming_sha256"]
+         and request["argv"]==r["original_argv"] and request["cwd"]==r["original_cwd"]
+         and type(request["started_ns"]) is int and type(request["deadline_ns"]) is int
+         and request["started_ns"]>=plan["original_issuer"]["started_monotonic_ns"]
+         and request["deadline_ns"]==request["started_ns"]+355_000_000_000,
+         "historical original consumer identity/deadline differs")
+    need(response["schema"]=="literal-original-owner-response-v1" and response["request_sha256"]==r["request_sha256"]
+         and response["request_nonce"]==r["request_nonce"] and response["plan_sha256"]==plan_sha
+         and response["run"]==str(case) and response["receipt_sha256"]==end["receipt_sha256"]
+         and response["exit_code"]==end["exit_code"]==r["adapter_exit_code"]
+         and response["status"]==r["status"] and response["original_custody_complete"] is True
+         and response["qualification_deadlines_extended"] is False
+         and response["replay"]==r.get("raw_replay")
+         and response["replay_deadline_monotonic_ns"]<=request["deadline_ns"],"original response differs")
+    validate_replay_ack(request,response,CONTROL_PINS[str(response_path)],ack)
+    need(item["original_replay"]==ack,"phase and original replay acknowledgment differ")
+    for stream in (ack["streams"] or {}).values():queue_capture(stream["path"],stream["sha256"])
+    for side in ("stdout","stderr"):
+        raw=r.get("raw_output_binding",{})
+        if side in raw:queue_capture(raw[side],raw[side+"_sha256"])
+    if package==CLI:receive_integration_physical(cfg,phase,plan,case,r,inventory_refusal)
+    PACKAGES[(phase,package)]={"receipt":r,"path":str(path),"case":case,"item":item}
+
+def receive_unissued_phase(plan, registry, records, command, received):
+    """An unissued phase has no command, request, marker, or retained invocation."""
+    if command is not None:
+        return False
+    channel = ordinary(plan["original_issuer"]["requests"], True)
+    need(channel == registry / "requests" and not list(channel.iterdir())
+         and set(registry.iterdir()) == {channel}
+         and not records["started"] and not records["completed"] and not received,
+         "unissued literal phase has original request or invocation evidence")
+    return True
+
+
+def receive_physical(args,cfg,manifest):
+    outer=control(TOP/(RUN.name+'-outer-original.json'),args.outer_sha256)
+    need(outer.get("schema")=="successor-literal-full-original-parent-v1"
+         and all(outer.get(k) is True for k in ("same_process_start_object","wait_returned","original_process_object_disposed","create_no_window"))
+         and outer.get("new_job_or_tree_wait") is False and not outer.get("wait_errors")
+         and outer.get("runtime_manifest_sha256")==MANIFEST_SHA
+         and outer.get("launcher_sha256")==manifest["files"]["launch_successor.py"],"outer original object is unclosed")
+    parent=control(TASK/(RUN.name+'-parent.json'),args.parent_sha256)
+    expected_argv=[cfg["tools"]["python"]["path"],"-I","-S","-B",str(RUNTIME/"driver_successor.py"),
+                   "--name",RUN.name,"--commit",COMMIT]
+    need(parent.get("schema")=="original-literal-successor-parent-v1" and parent.get("state")=="received"
+         and parent.get("status") in ("PASS","FAIL") and all(parent.get(k) is True for k in
+             ("outside_enclosing_job","terminal_exit_received","parent_capture_files_closed","physical_complete","commands_quiescent"))
+         and type(parent.get("exit_code")) is int and outer["exit_code"]==parent["exit_code"]
+         and parent.get("argv")==expected_argv and parent.get("cwd")==str(TASK)
+         and parent.get("runtime_manifest")=={"path":str(RUNTIME/"runtime-manifest.json"),"sha256":MANIFEST_SHA}
+         and parent.get("configuration")==manifest["configuration"]
+         and parent.get("stdout")==str(TASK/(RUN.name+'-parent.stdout.txt'))
+         and parent.get("stderr")==str(TASK/(RUN.name+'-parent.stderr.txt'))
+         and parent.get("original_receipt")=={"path":str(RUN/"receipt.json"),"sha256":args.main_sha256},
+         "parent original physical closure/binding is unreceived")
+    main=control(RUN/"receipt.json",args.main_sha256)
+    need(main.get("schema")=="literal-go-prepush-gate-v1" and main.get("status")==parent.get("child_status")
+         and main.get("status") in ("PASS","FAIL") and main.get("commands_quiescent") is True
+         and main.get("all_original_invocations_closed") is True
+         and main.get("original_invocation_issuer",{}).get("worker_joined") is True
+         and not main["original_invocation_issuer"].get("failure")
+         and not main["original_invocation_issuer"].get("publication_errors"),"driver/issuer physical closure incomplete")
+    for c in main["commands"]:
+        command_closed(c,RUN)
+        if not c.get("native"):
+            need(c["argv"] in (phase_argv(cfg,"default"),phase_argv(cfg,"state")),
+                 "unreviewed external driver owner")
+    for phase in ("default","state"):
+        pin=main.get("plans",{}).get(phase)
+        need(isinstance(pin,dict) and Path(pin["path"])==RUN/("plan-"+phase+".json"),"original phase plan absent")
+        plan=control(pin["path"],pin["sha256"])
+        need(plan["schema"]=="literal-go-test-plan-v1" and plan["phase"]==phase and plan["commit"]==COMMIT
+             and plan["driver_root"]==str(RUN) and plan["invocations"]==str(RUN/("invocations-"+phase))
+             and plan["source_snapshot_sha256"]==main["input_files"][plan["source_snapshot"]]
+             and plan["test_source_commit"]==plan["product_source_commit"]==COMMIT,"original phase source/plan differs")
+        native=cfg["command_product"]["current_native"]
+        need(plan.get("current_native_product")==native
+             and plan.get("native_actor_fixture")==native["fixture"]["path"]
+             and plan["input_files"].get(native["fixture"]["path"])==native["fixture"]["sha256"],
+             "original phase current-native role binding differs")
+        if phase=="state":need(set(plan["packages"])=={API,CLI},"tagged package selector differs")
+        else:need({API,CLI,PROCESS}.issubset(plan["packages"]),"default package manifest is incomplete")
+        rows=[c for c in main["commands"] if c["argv"]==phase_argv(cfg,phase)]
+        need(len(rows)<=1,"literal command repeated")
+        registry=ordinary(plan["invocations"],True)
+        records={}
+        for suffix in ("started","completed"):
+            records[suffix]={}
+            for path in sorted(registry.glob("*."+suffix+".json")):
+                row=control(path)
+                package=row["package"]
+                need(package in plan["packages"] and package not in records[suffix]
+                     and path.name==hashlib.sha256(package.encode()).hexdigest()+"."+suffix+".json","unbound/duplicate invocation marker")
+                records[suffix][package]=row
+        need(set(records["started"])==set(records["completed"]),"an original invocation lacks terminal receiving")
+        received=[] if not rows else rows[0]["completion_receiving"].get("received")
+        need(isinstance(received,list) and len(received)==len(records["completed"])
+             and len({r["package"] for r in received})==len(received),"original phase completion inventory differs")
+        if rows:need(rows[0]["completion_receiving"].get("schema")=="literal-phase-original-settlement-v1"
+                     and rows[0]["completion_receiving"]["phase"]==phase,"phase original receiving schema differs")
+        for item in received:
+            package=item["package"]
+            need(package in records["completed"],"original phase received an unknown package")
+            package_metadata(cfg,phase,plan,pin["sha256"],package,records["started"][package],records["completed"][package],item)
+        not_run=receive_unissued_phase(plan,registry,records,rows[0] if rows else None,received)
+        PLANS[phase]={"plan":plan,"command":rows[0] if rows else None,"records":records,"not_run":not_run}
+    need(main["original_invocation_issuer"]["actual_invocations_retained"]==len(PACKAGES),
+         "original retained Invocation count differs")
+    issued_cli={phase for phase,row in PLANS.items() if CLI in row["records"]["completed"]}
+    need(set(INTEGRATION_PHYSICAL)==issued_cli,
+         "an issued full CLI inner owner set remains unreceived")
+    return outer,parent,main
+
+def read_events(path):
+    with ordinary(path).open("r",encoding="utf-8-sig") as stream:
+        return [json.loads(line,object_pairs_hook=unique) for line in stream if line.strip()]
+def command_input_pin(row):
+    need(isinstance(row, dict) and set(row) == {"path", "sha256"}
+         and isinstance(row["path"], str) and re.fullmatch("[0-9a-f]{64}", row["sha256"]),
+         "exact current command input pair required")
+    path = ordinary(row["path"])
+    need(str(path) == row["path"] and digest(path) == row["sha256"], "current command input bytes differ")
+    return path
+
+
+def command_input_read(row):
+    command_input_pin(row)
+    return control(row["path"], row["sha256"])
+
+
+def command_bundle_data(cfg, value, *, fixture_name="windows-canonical-command-test-fixture.json"):
+    """Receive one complete V2 bundle as immutable DATA, without native admission."""
+    need(fixture_name in {"windows-canonical-command-test-fixture.json",
+                              "private-serena-runtime-product.json"},
+            "explicit current command or current native fixture role required")
+    need(set(value) == {"bundle_root", "fixture", "identity", "files"},
+            "exact command bundle operands required")
+    root = ordinary(value["bundle_root"], True)
+    pins = [value["fixture"], value["identity"]]
+    files = value["files"]
+    required = {"mcphub.exe", "mcphub-product/mcphub.exe",
+                "mcphub-product/windows-product-identity.json", "mcphub-product/runtime-payload.json"}
+    need(isinstance(files, dict) and required <= set(files)
+            and len({name.casefold() for name in files}) == len(files),
+            "complete case-unambiguous V2 bundle map required")
+    for relative, expected in files.items():
+        name = PurePosixPath(relative)
+        need(relative == name.as_posix() and not name.is_absolute()
+                and not any(part in (".", "..") for part in name.parts)
+                and not any(c in relative for c in "\\:\0")
+                and (relative == "mcphub.exe" or relative.startswith("mcphub-product/")),
+                "unclean command bundle relative path")
+        pins.append({"path": str(root / relative), "sha256": expected})
+    actual = {"mcphub.exe"}
+    for path in ordinary(root / "mcphub-product", True).rglob("*"):
+        ordinary(path, path.is_dir())
+        if path.is_file():
+            actual.add(path.relative_to(root).as_posix())
+    need(actual == set(files), "command bundle complete file set differs")
+    for row in pins:
+        command_input_pin(row)
+        need(cfg["input_files"].get(row["path"]) == row["sha256"],
+                "command operand is absent from immutable runtime input map")
+    need(Path(value["fixture"]["path"]) == root / fixture_name
+            and Path(value["identity"]["path"]) == root / "mcphub-product/windows-product-identity.json",
+            "current-layout command fixture/identity paths differ")
+    fixture, identity = command_input_read(value["fixture"]), command_input_read(value["identity"])
+    need(set(fixture) == {"entry_set", "runtime_payload_sha256"}, "V2 command fixture required")
+    entry = fixture["entry_set"]
+    need(set(entry) == {"product_root", "source_epoch", "product_version", "build_id",
+                          "reverse_projection", "canonical_entry_sha256", "product_sha256", "identity_sha256"}
+            and entry["product_root"] == str(root) and entry["reverse_projection"] == "../mcphub.exe"
+            and re.fullmatch("[0-9a-f]{32}", entry["build_id"])
+            and re.fullmatch("[0-9a-f]{64}", entry["source_epoch"])
+            and entry["canonical_entry_sha256"] == files["mcphub.exe"]
+            and entry["product_sha256"] == files["mcphub-product/mcphub.exe"]
+            and entry["identity_sha256"] == value["identity"]["sha256"]
+                == files["mcphub-product/windows-product-identity.json"]
+            and fixture["runtime_payload_sha256"] == files["mcphub-product/runtime-payload.json"],
+            "command fixture does not bind its complete current-layout bundle")
+    need(identity == {"schema": "windows-product-identity-v2", "role": "product",
+            "filename": "mcphub.exe", "subsystem": 2, "machine": 0x8664,
+            "version": entry["product_version"], "commit": identity.get("commit"),
+            "build_date": identity.get("build_date"), "sha256": entry["product_sha256"],
+            "source_epoch": entry["source_epoch"], "launcher_sha256": entry["canonical_entry_sha256"],
+            "runtime_payload_path": "runtime-payload.json", "runtime_payload_sha256": fixture["runtime_payload_sha256"]}
+            and re.fullmatch("[0-9a-f]{40}", identity["commit"])
+            and re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", identity["build_date"]),
+            "V2 identity/source metadata differs")
+    return fixture, identity, pins
+
+
+def command_product_pins(cfg):
+    """Bind current d2 publisher inputs and each mode's separately accepted prior V2."""
+    command = cfg["command_product"]
+    need(set(command) == {"schema", "bundle_root", "source_root", "source_snapshot", "registry",
+                            "fixture", "identity", "compiler_resource", "resource_config", "files",
+                            "prior_receiving", "prior_fixtures", "current_native"}
+            and command["schema"] == "windows-full-go-command-inputs-v2"
+            and isinstance(cfg["input_files"], dict), "exact full-Go command input schema required")
+    fixture, identity, pins = command_bundle_data(cfg, {k: command[k] for k in
+                                                       ("bundle_root", "fixture", "identity", "files")})
+    for key in ("source_snapshot", "registry", "compiler_resource", "resource_config", "prior_receiving"):
+        row = command[key]
+        command_input_pin(row)
+        need(cfg["input_files"].get(row["path"]) == row["sha256"], "unbound current command input: " + key)
+        pins.append(row)
+    plan = command_input_read(cfg["product"]["build_plan"])
+    source = command_input_read(cfg["source_snapshot"])
+    snapshot = command_input_read(command["source_snapshot"])
+    source_root = ordinary(command["source_root"], True)
+    need(identity["commit"] == cfg["source_commit"] == source["head"] == plan["commit"]
+            and identity["version"] == plan["version"] and identity["build_date"] == plan["buildDate"]
+            and identity["source_epoch"] == plan["publisherSource"]["source_epoch"]
+            and command["source_snapshot"]["sha256"] == cfg["product_snapshot"]["sha256"]
+            and snapshot == {"schema": "reused-graphify-source-snapshot-v1",
+                             "files": {name: {"sha256": digest} for name, digest in source["files"].items()}}
+            and len(source["files"]) == cfg["source_file_count"],
+            "current command publisher and complete incoming TestSource identity differ")
+    for name, expected in source["files"].items():
+        row = {"path": str(source_root / name), "sha256": expected}
+        command_input_pin(row)
+        need(cfg["input_files"].get(row["path"]) == expected, "unbound publisher source file")
+        pins.append(row)
+    need(command["registry"] == {"path": str(source_root / "windows-product-artifacts.json"),
+                                    "sha256": source["files"]["windows-product-artifacts.json"]},
+            "raw registry is not the exact current publisher source file")
+    registry = command_input_read(command["registry"])
+    need(registry["schemaVersion"] == 4
+            and registry["identityManifest"] == {"schema": "windows-product-identity-v2", "filename": "windows-product-identity.json"}
+            and registry["runtimePayload"]["filename"] == "mcphub-product/runtime-payload.json",
+            "current V2 publisher registry layout required")
+    retained = Path(command["bundle_root"]) / "trash"
+    need(all(Path(command[key]["path"]).is_relative_to(retained)
+                for key in ("compiler_resource", "resource_config")),
+            "resource/config must be the retained inputs of this same current bundle")
+    resource = command_input_read(command["resource_config"])
+    strings = resource["StringFileInfo"]
+    version = [int(x) for x in identity["version"].split(".")]
+    need(len(version) == 3 and all(0 <= x <= 65535 for x in version), "resource numeric version differs")
+    numeric = dict(zip(("Major", "Minor", "Patch", "Build"), version + [0]))
+    need(resource["FixedFileInfo"]["FileVersion"] == resource["FixedFileInfo"]["ProductVersion"] == numeric
+            and strings["ProductVersion"] == identity["version"]
+            and strings["FileVersion"] == identity["version"] + ".0"
+            and strings["PrivateBuild"] == "mcphub-build-v1;commit=" + identity["commit"] + ";build_date=" + identity["build_date"]
+            and strings["SpecialBuild"] == "mcphub-role-v1;role=product"
+            and Path(resource["IconPath"]) == source_root / "cmd/mcphub/mcphub.ico",
+            "retained resource build metadata differs from current source and Product")
+    comments = strings["Comments"].splitlines()
+    for prefix, expected in (("mcphub-source-v1;sha256=", identity["source_epoch"]),
+                             ("mcphub-runtime-v1;sha256=", fixture["runtime_payload_sha256"])):
+        need([line for line in comments if line.startswith(prefix)] == [prefix + expected],
+                "retained resource Source/runtime marker differs")
+    entries = [line[len("MCPHUB-CANONICAL-ENTRY-V1="):] for line in comments if line.startswith("MCPHUB-CANONICAL-ENTRY-V1=")]
+    need(len(entries) == 1 and json.loads(entries[0]) == {
+            "build_id": fixture["entry_set"]["build_id"], "launcher_sha256": identity["launcher_sha256"],
+            "reverse_projection": "../mcphub.exe"}, "retained syso configuration binds another entry set")
+    accepted = command_input_read(command["prior_receiving"])
+    need(accepted["schema"] == "a-current-native-build-receiving/2"
+            and accepted["status"] == "PASS_SCOPED_THREE_STOCK_ROLES" and accepted["issues"] == []
+            and accepted["original_commands"] == 18 and accepted["captures_complete"] == 36
+            and accepted["source_clean"] is True and all(row["closed"] is True for row in accepted["runs"]),
+            "original accepted prior command compiler DATA is unavailable")
+    priors = command["prior_fixtures"]
+    need(set(priors) == {"default", "state"}
+            and len({value["bundle_root"].casefold() for value in priors.values()} | {command["bundle_root"].casefold()}) == 3,
+            "each original mode requires a distinct prior V2 bundle")
+    for phase, accepted_role in (("default", "default"), ("state", "tagged")):
+        prior, prior_identity, prior_pins = command_bundle_data(cfg, priors[phase])
+        pins += prior_pins
+        role = accepted["roles"][accepted_role]
+        entry = prior["entry_set"]
+        need(role["fixture"] == priors[phase]["fixture"]["path"]
+                and role["fixture_sha256"] == priors[phase]["fixture"]["sha256"]
+                and role["product_package"] == "mcp-local-hub/internal/cli.test"
+                and role["go_tags"] == (["test_state_path_env"] if phase == "state" else [])
+                and role["build_id"] == entry["build_id"]
+                and role["commit"] == prior_identity["commit"] == accepted["source_head"]
+                and role["build_date"] == prior_identity["build_date"]
+                and role["source_epoch"] == prior_identity["source_epoch"] == accepted["source_validation"]["source_epoch"]
+                and role["hashes"] == {"product": entry["product_sha256"], "launcher": entry["canonical_entry_sha256"],
+                                       "identity": entry["identity_sha256"], "payload": prior["runtime_payload_sha256"]},
+                "prior fixture mode/build/hash does not match its original accepted compiler receiving")
+        need(entry["product_sha256"] != fixture["entry_set"]["product_sha256"]
+                and entry["build_id"] != fixture["entry_set"]["build_id"], "current image cannot stand in for prior")
+    pins += current_native_product_pins(cfg, fixture, identity)
+    return pins
+
+
+def current_native_image_binding(info, image, package, registry_base64, source_epoch):
+    """Check this publisher profile only after its closed source/image provenance."""
+    settings = {row["Key"]: row.get("Value", "") for row in info.get("Settings", [])}
+    need(package in {"mcp-local-hub/cmd/mcphub", "mcp-local-hub/cmd/mcphub-launcher"}
+            and info.get("Path") == package and info.get("GoVersion") == "go1.27.5"
+            and len(settings) == len(info.get("Settings", []))
+            and settings.get("-tags") == "test_state_path_env"
+            and settings.get("GOOS") == "windows" and settings.get("GOARCH") == "amd64"
+            and settings.get("CGO_ENABLED") == "0"
+            and settings.get("-trimpath") == "true" and "-ldflags" not in settings,
+            "actual current-native image is not the isolated trimpath main/launcher role")
+    # Go 1.27.5 omits recorded -ldflags with -trimpath, but still passes them to
+    # the linker. These byte observations are meaningful jointly with the exact
+    # reviewed builder, original argv, unchanged inputs, and admitted image SHA;
+    # they are not a standalone proof of arbitrary PE variable semantics.
+    need(isinstance(registry_base64, bytes) and registry_base64
+            and image.count(registry_base64) == 1,
+            "admitted current-native image differs from the exact raw registry")
+    need(re.fullmatch("[0-9a-f]{64}", source_epoch)
+            and image.count(source_epoch.encode("ascii")) ==
+                (1 if package == "mcp-local-hub/cmd/mcphub" else 0),
+            "admitted current-native image differs from its role's source epoch")
+
+
+def current_native_product_pins(cfg, command_fixture, command_identity):
+    """Receive one separately built native V4 role after its stock owner closes."""
+    native = cfg["command_product"]["current_native"]
+    need(set(native) == {"bundle_root", "fixture", "identity", "files",
+                            "producer_config", "producer_receipt", "producer_closed"},
+            "exact separate current-native operands required")
+    fixture, identity, pins = command_bundle_data(
+        cfg, {k: native[k] for k in ("bundle_root", "fixture", "identity", "files")},
+        fixture_name="private-serena-runtime-product.json")
+    entry = fixture["entry_set"]
+    command = cfg["command_product"]
+    need(native["bundle_root"].casefold() not in
+            {row["bundle_root"].casefold() for row in command["prior_fixtures"].values()}
+            | {command["bundle_root"].casefold(), cfg["native_product"]["bundle_root"].casefold()}
+            and all(identity[key] == command_identity[key] for key in
+                    ("version", "commit", "build_date", "source_epoch"))
+            and entry["build_id"] != command_fixture["entry_set"]["build_id"]
+            and entry["product_sha256"] != command_fixture["entry_set"]["product_sha256"]
+            and fixture["runtime_payload_sha256"] == command_fixture["runtime_payload_sha256"]
+            and set(native["files"]) == set(command["files"])
+            and all(digest == command["files"][name] for name, digest in native["files"].items()
+                    if name not in {"mcphub.exe", "mcphub-product/mcphub.exe",
+                                    "mcphub-product/windows-product-identity.json"}),
+            "current native must have its own images and the same issued Source/runtime")
+    compiler_inputs = {}
+    for role in ("runner", "guard", "windows_job"):
+        pair = cfg["native_compiler"][role]
+        path, digest = pair["path"], pair["sha256"]
+        row = {"path": path, "sha256": digest}
+        command_input_pin(row)
+        need(cfg["input_files"].get(path) == digest, "unbound stock native compiler owner")
+        pins.append(row)
+        compiler_inputs[path] = digest
+    for row in [*cfg["tools"].values(), cfg["source_snapshot"], command["source_snapshot"]]:
+        command_input_pin(row)
+        need(cfg["input_files"].get(row["path"]) == row["sha256"],
+                "unbound native compiler tool or source control")
+        pins.append(row)
+        compiler_inputs[row["path"]] = row["sha256"]
+    for key in ("producer_config", "producer_receipt", "producer_closed"):
+        row = native[key]
+        command_input_pin(row)
+        need(cfg["input_files"].get(row["path"]) == row["sha256"],
+                "unbound current native compiler control: " + key)
+        pins.append(row)
+    producer = command_input_read(native["producer_config"])
+    closed = command_input_read(native["producer_closed"])
+    received = command_input_read(native["producer_receipt"])
+    need(closed.get("controller_exit_code") == 0
+            and closed.get("original_controller_reaped") is True
+            and closed.get("controller_capture_handles_closed") is True
+            and closed.get("receipt_sha256") == native["producer_receipt"]["sha256"]
+            and received.get("status") == "PASS"
+            and received.get("config_sha256") == native["producer_config"]["sha256"]
+            and received.get("expected_head") == producer.get("head") == cfg["source_commit"]
+            and received.get("source") == producer.get("source")
+            and received.get("guard_sha256") == cfg["native_compiler"]["guard"]["sha256"],
+            "original current-native compiler/IO closure is unavailable")
+    need(producer.get("source") == cfg["source_dir"],
+            "native compiler checkout differs from the exact runtime source")
+    root = Path(native["producer_receipt"]["path"]).parent
+    need(Path(native["producer_closed"]["path"]) == root / "root-receiving.json"
+            and Path(native["producer_receipt"]["path"]) == root / "receipt.json",
+            "stock current-native control paths differ")
+    source = ordinary(command["source_root"], True)
+    checkout = ordinary(cfg["source_dir"], True)
+    runtime_source = command_input_read(cfg["source_snapshot"])
+    publisher_source = command_input_read(command["source_snapshot"])
+    need(set(runtime_source) == {"head", "files"}
+            and runtime_source["head"] == cfg["source_commit"]
+            and type(cfg["source_file_count"]) is int and cfg["source_file_count"] > 0
+            and isinstance(runtime_source["files"], dict)
+            and len(runtime_source["files"]) == cfg["source_file_count"]
+            and all(isinstance(name, str) and isinstance(digest, str)
+                    and re.fullmatch("[0-9a-f]{64}", digest)
+                    for name, digest in runtime_source["files"].items())
+            and publisher_source == {"schema": "reused-graphify-source-snapshot-v1",
+                 "files": {name: {"sha256": digest} for name, digest in runtime_source["files"].items()}},
+            "native runtime and publisher source maps/count/head differ")
+    source_map = runtime_source["files"]
+    for name, digest in source_map.items():
+        relative = PurePosixPath(name)
+        need(relative.as_posix() == name and not relative.is_absolute()
+                and not any(part in (".", "..") for part in relative.parts)
+                and not any(char in name for char in "\\:\0"), "unclean native source name")
+        for base in (checkout, source):
+            row = {"path": str(base / name), "sha256": digest}
+            command_input_pin(row)
+            need(cfg["input_files"].get(row["path"]) == digest,
+                    "native source byte is absent from immutable runtime inputs")
+            pins.append(row)
+            compiler_inputs[row["path"]] = digest
+    environment = producer.get("environment", {})
+    need(all(environment.get(key) == value for key, value in {
+                "GOFLAGS": "-mod=readonly", "GOTOOLCHAIN": "local", "GOENV": "off",
+                "GOWORK": "off", "CGO_ENABLED": "0"}.items())
+            and not any(key.upper().startswith("MCPHUB_") for key in environment),
+            "native producer compiler profile or ambient actor override differs")
+    snapshot = command["source_snapshot"]["path"]
+    output = Path(native["bundle_root"])
+    expected_steps = [
+        ("validate-current-native", ["go", "run", "./tools/windows-product-validate",
+             "--source-snapshot", snapshot, "--source-root", str(source)], 180),
+        ("build-current-native", [cfg["tools"]["pwsh"]["path"], "-NoLogo", "-NoProfile",
+             "-NonInteractive", "-WorkingDirectory", str(source), "-File", str(source / "build.ps1"),
+             "-WindowsTargetArch", "amd64", "-ReleaseVersion", identity["version"],
+             "-ReleaseCommit", identity["commit"], "-ReleaseBuildDate", identity["build_date"],
+             "-SourceSnapshotPath", snapshot, "-OutputDirectory", str(output),
+             "-CurrentWindowsPackage", "-RuntimeArchiveDirectory",
+             "",
+             "-CurrentStateIsolatedTestProduct"], 900),
+        ("information-current-native-product", ["go", "version", "-m", "-json",
+             str(output / "mcphub-product/mcphub.exe")], 60),
+        ("information-current-native-launcher", ["go", "version", "-m", "-json",
+             str(output / "mcphub.exe")], 60),
+        ("source-status", ["git", "status", "--porcelain=v1", "--untracked-files=all"], 30),
+    ]
+    # The archive path is taken from the reviewed builder argv, never from an
+    # executable environment override. The complete emitted runtime is checked above.
+    steps = producer.get("steps", [])
+    need(len(steps) == len(expected_steps)
+            and all(set(row) == {"name", "argv", "timeout"} for row in steps),
+            "exact native stock producer steps required")
+    build_argv = steps[1]["argv"]
+    archive_index = expected_steps[1][1].index("-RuntimeArchiveDirectory") + 1
+    need(len(build_argv) == len(expected_steps[1][1])
+            and isinstance(build_argv[archive_index], str)
+            and Path(build_argv[archive_index]).is_absolute(),
+            "explicit existing runtime archive operand required")
+    expected_steps[1][1][archive_index] = build_argv[archive_index]
+    archives = ordinary(build_argv[archive_index], True)
+    for path in archives.rglob("*"):
+        ordinary(path, path.is_dir())
+        if path.is_file():
+            raw = path.read_bytes()
+            row = {"path": str(path), "sha256": hashlib.sha256(raw).hexdigest()}
+            command_input_pin(row)
+            need(cfg["input_files"].get(row["path"]) == row["sha256"],
+                    "native runtime archive input is not pinned")
+            pins.append(row)
+            compiler_inputs[row["path"]] = row["sha256"]
+    need(steps == [{"name": name, "argv": argv, "timeout": seconds}
+                      for name, argv, seconds in expected_steps]
+            and received.get("steps_received") == [name for name, _, _ in expected_steps],
+            "native compiler argv is not the current state-isolated main Product owner")
+    names = ["head", *[name for name, _, _ in expected_steps]]
+    rows = received.get("commands", [])
+    need(len(rows) == len(names), "exact six original native compiler commands required")
+    aliases = {"go": cfg["tools"]["go"]["path"], "git": cfg["tools"]["git"]["path"]}
+    argv_list = [[aliases["git"], "rev-parse", "HEAD"]]
+    argv_list += [[aliases.get(argv[0], argv[0]), *argv[1:]] for _, argv, _ in expected_steps]
+    for name, row, argv in zip(names, rows, argv_list):
+        native_state, io = row.get("native", {}), row.get("io", {})
+        need(row.get("argv") == argv and row.get("cwd") == producer["source"]
+                and row.get("exit_code") == 0 and row.get("quiescence_state") == "complete"
+                and row.get("completion_receiving", {}).get("lifecycle_state") == "CLOSED"
+                and all(row.get(key) is True for key in
+                        ("captures_measured", "command_success", "original_owner_retained",
+                         "original_readers_retained", "original_readers_joined"))
+                and all(row.get(key) is False for key in
+                        ("timed_out", "work_deadline_exceeded", "cleanup_deadline_exceeded"))
+                and row.get("native_owner", {}).get("sha256") ==
+                    cfg["native_compiler"]["windows_job"]["sha256"]
+                and native_state.get("direct_exit_code") == 0
+                and all(native_state.get(key) is True for key in
+                        ("direct_reaped", "active_zero", "handles_closed"))
+                and native_state.get("job_terminated") is False and native_state.get("issues") == []
+                and all(all(io.get(stream, {}).get(key) is True for key in
+                            ("worker_complete", "eof", "pipe_close_returned", "capture_close_returned"))
+                        and io[stream].get("error") is None and io[stream].get("limit_exceeded") is False
+                        for stream in ("stdout", "stderr")),
+                "original native compiler command/stream remains unsettled: " + name)
+    # Read only after all original commands and streams have closed.
+    for name, row in zip(names, rows):
+        for stream in ("stdout", "stderr"):
+            capture = {"path": row[stream], "sha256": row[stream + "_sha256"]}
+            need(Path(capture["path"]) == root / (name + "." + stream + ".txt")
+                    and cfg["input_files"].get(capture["path"]) == capture["sha256"],
+                    "unbound original current-native compiler capture")
+            command_input_pin(capture)
+            need(Path(capture["path"]).stat().st_size ==
+                    row["io"][stream]["bytes_seen"] == row["io"][stream]["bytes_stored"],
+                    "truncated original current-native compiler capture")
+            pins.append(capture)
+    maps = received.get("step_inputs", [])
+    observed = producer.get("observed_files", [])
+    need(isinstance(observed, list) and len(observed) == len(set(observed))
+            and len(maps) == len(steps) and set(maps[0]["files"]) == set(observed)
+            and all(row["name"] == step["name"] and row["files"] == maps[0]["files"]
+                    and all(row["files"].get(path) == digest for path, digest in compiler_inputs.items())
+                    for row, step in zip(maps, steps)),
+            "native producer lacks unchanged complete source/tools/stock/archive input observations")
+    for path, digest in maps[0]["files"].items():
+        row = {"path": path, "sha256": digest}
+        command_input_pin(row)
+        need(cfg["input_files"].get(path) == digest, "unbound observed native compiler input")
+        pins.append(row)
+    source_input = command_input_read({"path": rows[1]["stdout"], "sha256": rows[1]["stdout_sha256"]})
+    need(source_input == {"schema": "windows-publisher-source-input-v1",
+             "source_epoch": identity["source_epoch"],
+             "source_snapshot_sha256": command["source_snapshot"]["sha256"],
+             "file_count": cfg["source_file_count"]},
+            "native producer validated a different publisher source")
+    need(Path(rows[0]["stdout"]).read_text(encoding="utf-8-sig").strip() == cfg["source_commit"]
+            and Path(rows[-1]["stdout"]).read_bytes() == b"",
+            "native producer original head/clean-source observation differs")
+    need(source_map.get("build.ps1") ==
+            "a707383c5da327f9079b47485820a1beef3d19062336a32a661b8b0c9a000e65",
+            "current-native trimpath binding requires the reviewed publisher owner")
+    registry = command_input_read(command["registry"])
+    need(registry.get("schemaVersion") == 4, "current native requires the V4 registry")
+    registry_raw = command_input_pin(command["registry"]).read_bytes()
+    need(hashlib.sha256(registry_raw).hexdigest() == command["registry"]["sha256"],
+            "current native raw registry changed while receiving")
+    registry_base64 = base64.b64encode(registry_raw)
+    for index, package in ((3, "mcp-local-hub/cmd/mcphub"),
+                           (4, "mcp-local-hub/cmd/mcphub-launcher")):
+        info = command_input_read({"path": rows[index]["stdout"], "sha256": rows[index]["stdout_sha256"]})
+        relative = "mcphub-product/mcphub.exe" if index == 3 else "mcphub.exe"
+        with command_input_pin({"path": str(output / relative), "sha256": native["files"][relative]}).open("rb") as stream:
+            before = os.fstat(stream.fileno())
+            image = stream.read(before.st_size + 1)
+            after = os.fstat(stream.fileno())
+        need(all(getattr(before, key) == getattr(after, key) for key in
+                    ("st_dev", "st_ino", "st_size", "st_mtime_ns", "st_ctime_ns"))
+                and len(image) == before.st_size
+                and hashlib.sha256(image).hexdigest() == native["files"][relative],
+                "admitted current-native image changed during bounded same-handle read")
+        current_native_image_binding(info, image, package, registry_base64, identity["source_epoch"])
+    return pins
+
+
+def receive_incoming_command_bundle(cfg, phase, plan, item):
+    """Verify the admitted V2 DATA still contains the exact original Go test image."""
+    record, case = item["receipt"], item["case"]
+    qualified = record["qualified_bundle"]
+    command = cfg["command_product"]
+    root = ordinary(case / "bundle", True)
+    fixture_path = case / "incoming-fixture.json"
+    binary = root / "mcphub-product/mcphub.exe"
+    need(qualified["path"] == str(root) and qualified["fixture"] == str(fixture_path)
+         and record["executed_binary"] == str(binary)
+         and record["executed_sha256"] == record["incoming_sha256"] == digest(binary),
+         "qualified current Product is not the original supplied Go executable")
+    expected_identity = dict(command_input_read(command["identity"]), sha256=record["incoming_sha256"])
+    identity_path = root / "mcphub-product/windows-product-identity.json"
+    identity = control(identity_path)
+    need(identity == expected_identity, "new current-layout identity differs from original Go bytes")
+    template = command_input_read(command["fixture"])
+    entry = dict(template["entry_set"], product_root=str(root), product_sha256=record["incoming_sha256"],
+                 identity_sha256=digest(identity_path))
+    fixture = control(fixture_path)
+    need(fixture == {"entry_set": entry, "runtime_payload_sha256": template["runtime_payload_sha256"]},
+         "same-image V2 fixture tuple differs")
+    files = {p.relative_to(root).as_posix(): {"bytes": ordinary(p).stat().st_size, "sha256": digest(p)}
+             for p in root.rglob("*") if p.is_file()}
+    need(files == qualified["files"] and set(files) == set(command["files"])
+         and all(files[rel]["sha256"] == expected for rel, expected in command["files"].items()
+                 if rel not in {"mcphub-product/mcphub.exe", "mcphub-product/windows-product-identity.json"}),
+         "same-image bundle changed or contains a different runtime payload")
+    observations = qualified["observations"]
+    need(set(observations) == {"validate-entry-set-build"},
+         "current bundle requires one authoritative entry observation")
+    observed = observations["validate-entry-set-build"]
+    validators = [c for c in record["commands"] if c["argv"][:3] ==
+                  [cfg["controllers"]["validator"]["path"], "--validate-entry-set-build", str(root / "mcphub.exe")]]
+    need(len(validators) == 1 and validators[0]["exit_code"] == 0,
+         "original complete bundle validation is missing")
+    need(control(validators[0]["stdout"], validators[0]["stdout_sha256"]) == observed,
+         "complete bundle observation differs from original validator output")
+    need(qualified["candidate_identity"] == identity
+         and observed["schema"] == "windows-canonical-entry-build-observation-v1"
+         and all(observed[key] == entry[key] for key in
+                 ("build_id", "canonical_entry_sha256", "product_sha256", "identity_sha256", "source_epoch")),
+         "current publisher observations do not bind the same original image")
+    built = control(plan["build_receipt"])
+    entry_fixture = built["actual_product"]["fixture"]
+    integration = control(plan["integration_fixture"]["path"], plan["integration_fixture"]["sha256"])
+    need(integration["command_product_fixture"]["path"] == entry_fixture,
+         "ordinary V1 entry and integration command fixture diverged")
+    expected_environment = {
+        "MCPHUB_CANONICAL_ENTRY_FIXTURE": entry_fixture,
+        "MCPHUB_CANONICAL_COMMAND_FIXTURE": str(fixture_path),
+        "MCPHUB_CANONICAL_NATIVE_ENTRY_FIXTURE": command["current_native"]["fixture"]["path"],
+        "MCPHUB_CANONICAL_PRIOR_COMMAND_FIXTURE": command["prior_fixtures"][phase]["fixture"]["path"],
+        "MCPHUB_CANONICAL_FIXTURE_TEST_PRODUCT": "1",
+        "MCPHUB_CANONICAL_ENTRY_FIXTURE_REQUIRED": "1",
+        "MCPHUB_CANONICAL_COMMAND_FIXTURE_REQUIRED": "1",
+    }
+    need(all(record["receiver_environment"].get(key) == value for key, value in expected_environment.items()),
+         "original canonical environment has a missing or mixed-mode fixture")
+    metadata = [c for c in record["commands"] if c["argv"] ==
+                [cfg["tools"]["go"]["path"], "version", "-m", "-json", record["incoming"]]]
+    need(len(metadata) == 1 and metadata[0]["exit_code"] == 0,
+         "original incoming Go metadata command is missing")
+    info = json.loads(Path(metadata[0]["stdout"]).read_text(encoding="utf-8-sig"))
+    need(info == record["build_info"] and info["Path"] == CLI + ".test", "original Go package metadata differs")
+    settings = {row["Key"]: row.get("Value", "") for row in info["Settings"]}
+    registry_flag = "-X=mcp-local-hub/internal/binaryadmission.compiledWindowsProductRegistryBase64=" + base64.b64encode(
+        command_input_pin(command["registry"]).read_bytes()).decode("ascii")
+    need(len(settings) == len(info["Settings"])
+         and [tag for tag in settings.get("-tags", "").split(",") if tag] == (["test_state_path_env"] if phase == "state" else [])
+         and settings.get("-ldflags") == plan["recorded_linker_flags"]
+         and settings["-ldflags"].count(registry_flag) == 1,
+         "incoming phase tags or exact raw publisher registry linker binding differ")
+    return {"same_incoming_image": True, "fixture": str(fixture_path),
+            "prior_fixture": expected_environment["MCPHUB_CANONICAL_PRIOR_COMMAND_FIXTURE"],
+            "source_commit": identity["commit"], "bundle_files_verified": len(files),
+            "scope": "Immutable publisher DATA; native admission remains with original executed test owners"}
+
+
+def all_cfg_pins(cfg):
+    rows=[cfg[k] for k in ("source_context","source_snapshot","product_snapshot","guard","windows_job","cache_copy","cache_source","cache_parent","producer_receiving","helper_applicability","product_receiving","serena_tool_materialization","serena_tool_receiving")]
+    for key in ("tools","controllers","canonical_tools","serena_preparation_tools"):rows+=list(cfg[key].values())
+    rows+=cfg["closed_producer_receipts"]
+    for key in ("product","native_product"):
+        rows += [cfg[key][k] for k in ("inputs","build_plan","fixture")]
+    rows.append(cfg["product"]["compiler_resource"])
+    rows += command_product_pins(cfg)
+    rows += [{"path":p,"sha256":v} for p,v in cfg["input_files"].items()]
+    return rows
+def after_closure(cfg,main,result,parent,manifest):
+    errors=result["qualification_issues"]
+    actual_hashes={}
+    def check_hash(path,expected,label):
+        try:
+            actual=digest(path);actual_hashes[str(path)]=actual
+            if actual!=expected:errors.append(label+": bytes differ: "+str(path))
+        except Exception as error:errors.append(label+": "+type(error).__name__+": "+str(error))
+    for path,expected in CAPTURES.items():check_hash(path,expected,"closed capture")
+    result["capture_files_checked"]=len(CAPTURES)
+    result["capture_bindings"]=dict(CAPTURES)
+    # The original Python parent records paths/close facts, not capture hashes.
+    # Receive only these two fixed operands after the complete physical gate.
+    # Do not widen queue_capture's RUNS-only command-capture admission.
+    result["parent_capture_measurements"]={}
+    for side in ("stdout","stderr"):
+        path=TASK/((RUN.name+'-parent.')+side+".txt")
+        try:
+            need(parent[side]==str(path) and parent["parent_capture_files_closed"] is True,
+                 "original parent capture binding differs")
+            ordinary(path)
+            before=path.stat()
+            actual=digest(path)
+            after=path.stat()
+            need((before.st_dev,before.st_ino,before.st_size,before.st_mtime_ns)
+                 ==(after.st_dev,after.st_ino,after.st_size,after.st_mtime_ns),"closed parent capture changed")
+            actual_hashes[str(path)]=actual
+            result["parent_capture_measurements"][side]={"path":str(path),"bytes":after.st_size,
+                "sha256":actual,"measurement":"first-after-original-parent-capture-close"}
+        except Exception as error:errors.append("closed parent capture: "+str(error))
+    result["parent_capture_files_measured"]=len(result["parent_capture_measurements"])
+    expected_runtime={"runtime-inputs.json","private_run_scope.py","core_successor.py",
+                      "primitives_successor.py","adapter_successor.py","driver_successor.py","launch_successor.py"}
+    need(set(manifest["files"])==expected_runtime,"exact seven-file runtime manifest differs")
+    for name,expected in manifest["files"].items():
+        check_hash(RUNTIME/name,expected,"frozen runtime manifest input")
+        prior=main.get("input_files",{}).get(str(RUNTIME/name))
+        if prior is not None and prior!=expected:errors.append("original runtime input pin conflicts: "+name)
+    result["runtime_files_checked"]=len(manifest["files"])
+    result["runtime_file_pins"]=dict(manifest["files"])
+    for row in all_cfg_pins(cfg):check_hash(row["path"],row["sha256"],"immutable input")
+    resource=SOURCE/"internal/cli/zz_qualified_cli_versioninfo_windows_amd64.syso"
+    restored=[]
+    for path,expected in main.get("input_files",{}).items():
+        if Path(path)==resource and not os.path.lexists(resource):
+            rows=[r for r in main.get("resource_cleanup",[]) if r.get("source")==path and r.get("sha256")==expected]
+            if len(rows)!=1 or not Path(rows[0]["preserved"]).is_relative_to(RUN/"resource-cleanup-evidence"):
+                errors.append("owned compiler resource absence lacks original preserved proof")
+            else:check_hash(rows[0]["preserved"],expected,"preserved compiler resource");restored.append(path)
+        else:check_hash(path,expected,"original input")
+    source=control(cfg["source_snapshot"]["path"],cfg["source_snapshot"]["sha256"])
+    if main.get("source_before")!=source or source.get("head")!=COMMIT or len(source.get("files",{}))!=SOURCE_FILE_COUNT:
+        errors.append("original complete final Source before-map differs")
+    try:
+        after=control(RUN/"source-after.json")
+        if after!=source:errors.append("original after Source map differs")
+    except Exception as error:errors.append("original source-after: "+str(error))
+    for relative,expected in source["files"].items():check_hash(SOURCE/relative,expected,"actual Source")
+    for relative in ("cmd/mcphub/zz_product_versioninfo.syso","internal/api/zz_qualified_api_versioninfo_windows_amd64.syso",
+                     "internal/cli/zz_qualified_cli_versioninfo_windows_amd64.syso"):
+        if os.path.lexists(SOURCE/relative):errors.append("compiler resource still present: "+relative)
+    result["source_files_checked"]=len(source["files"]);result["restored_absent_resource"]=restored
+    result["input_files_checked"]=len(main.get("input_files",{}))
+    result["actual_pin_measurements"]=actual_hashes
+    result["inventory_receiving"]={}
+    result["literal_phases"]={}
+    result["integration_children"]={}
+    result["same_image_command_bundles"]={}
+    for phase,entry in PLANS.items():
+        plan,command=entry["plan"],entry["command"]
+        expected={p:[] for p in plan["packages"]}
+        missing_inventory=[]
+        cli_ledger=None
+        for package,row in plan["packages"].items():
+            item=PACKAGES.get((phase,package))
+            if item is None:
+                if row["test_go_files"] or row["external_test_go_files"]:missing_inventory.append(package)
+                continue
+            r,case=item["receipt"],item["case"]
+            inventory=r.get("inventory",{}).get("tests",{}).get(package)
+            for key in ("inventory_owner", "owner"):
+                owner = r.get(key, {})
+                if owner.get("prechild_refusal") is True:
+                    errors.append(phase + " " + package + ": original " + key + " refused before child creation")
+            if inventory is None:
+                missing_inventory.append(package)
+                if r.get("inventory_owner", {}).get("prechild_refusal") is True:
+                    result["inventory_receiving"][phase+" "+package] = {"inventory": None, "count": None,
+                        "receipt": item["path"], "status": "FAIL", "adapter_exit_code": r["adapter_exit_code"],
+                        "original_error": r.get("error"), "physical_complete": True, "qualification_unchanged": True}
+                continue
+            expected[package]=inventory
+            try:
+                text=(case/"inventory-owner.stdout.txt").read_text(encoding="utf-8")
+                names=[line.strip() for line in text.splitlines() if NAME.fullmatch(line.strip())]
+                actual=sorted(n for n in names if not n.startswith("Benchmark"))
+                need(len(names)==len(set(names)) and actual==inventory,"same incoming full inventory differs")
+                converted=[c for c in r["commands"] if Path(c["stdout"]).name=="suite-events.stdout.txt"]
+                if converted:
+                    need(len(converted)==1,"duplicate event conversion")
+                    ledger=event_ledger("literal-"+phase,{package:inventory},read_events(converted[0]["stdout"]),
+                         r.get("coverage",[{}])[0].get("exit_code",1),mandatory(cfg,{package},phase))
+                    need(len(r.get("coverage",[]))==1 and json.loads(json.dumps(ledger))==r["coverage"][0],"package original ledger differs")
+                    if package==CLI:cli_ledger=ledger
+                if "executed_sha256" in r:need(r["executed_sha256"]==r["incoming_sha256"],"same incoming image digest differs")
+                original_copy=case/"incoming-original.exe"
+                check_hash(original_copy,r["incoming_sha256"],"preserved same incoming image")
+            except Exception as error:errors.append(phase+" "+package+": "+str(error))
+            result["inventory_receiving"][phase+" "+package]={"inventory":inventory,"count":len(inventory),
+                "receipt":item["path"],"status":r["status"],"adapter_exit_code":r["adapter_exit_code"],
+                "original_error":r.get("error"),"original_replay_error":r.get("replay_error"),
+                "physical_complete":True,"qualification_unchanged":True}
+        try:
+            result["same_image_command_bundles"][phase] = receive_incoming_command_bundle(
+                cfg, phase, plan, PACKAGES[(phase, CLI)])
+            inner=qualify_integration_children(cfg,phase,plan,PACKAGES[(phase,CLI)],main)
+            result["integration_children"][phase]=inner
+            if not inner["passed"]:errors.append(phase+": inner integration qualification failed")
+        except Exception as error:
+            errors.append(phase+" inner integration receiving: "+str(error))
+            result["integration_children"][phase]={"passed":False,"receiving_error":str(error)}
+        code=command["exit_code"] if command else None
+        try:
+            rows=read_events(command["stdout"]) if command else []
+            ledger=event_ledger("literal-"+phase,expected,rows,code if code is not None else 1,mandatory(cfg,plan["packages"],phase))
+            recorded=[c for c in main.get("coverage",[]) if c["lane"]=="literal-"+phase]
+            if len(recorded)!=1 or recorded[0]!=json.loads(json.dumps(ledger)):errors.append(phase+": whole-stream original ledger differs or was not received")
+            if missing_inventory:errors.append(phase+": complete inventory unreceived for "+", ".join(missing_inventory))
+            counts=collections.Counter((r.get("Package"),r.get("Test")) for r in rows if r.get("Action")=="run")
+            outcomes={(r["package"],r["test"]):r["outcome"] for r in ledger["all_terminal"]}
+            native=native_five(cli_ledger,ledger)
+            groups={}
+            for name,package,names in (
+                ("migration",CLI,cfg["acceptance"]["migration_roots"]),
+                ("canonical",CLI,cfg["acceptance"]["canonical_roots"]),
+                ("api_stderr",API,cfg["acceptance"]["api_stderr_roots"]),
+                ("cli_stderr_additional",CLI,cfg["acceptance"]["cli_stderr_extra"])):
+                groups[name]=[{"package":package,"test":test,"runs":counts[(package,test)],
+                               "outcome":outcomes.get((package,test),"NOT_RUN")} for test in names]
+            required_ok=all(row["runs"]==1 and row["outcome"]=="pass" for group in groups.values() for row in group)
+            expected_invocations={p for p,r in plan["packages"].items() if r["test_go_files"] or r["external_test_go_files"]}
+            missing=sorted(expected_invocations-set(entry["records"]["completed"]))
+            passed=bool(command and code==0 and ledger["passed"] and required_ok and not missing_inventory and not missing
+                 and native["passed"] and result["integration_children"][phase].get("passed") is True
+                 and all(PACKAGES[(phase,p)]["receipt"]["status"]=="PASS" for p in expected_invocations))
+            result["literal_phases"][phase]={"command_argv":command["argv"] if command else None,
+                "command_exit_code":code,"passed":passed,"mandatory_roots":groups,"full_inventory_ledger":ledger,
+                "native_five":native,"missing_invocations":missing,"unreceived_inventories":missing_inventory}
+        except Exception as error:
+            errors.append(phase+" event receiving: "+str(error))
+            result["literal_phases"][phase]={"command_exit_code":code,"passed":False,"receiving_error":str(error)}
+    expected_build={name:[cfg["tools"]["go"]["path"],name,"./..."] for name in ("build","vet")}
+    result["build_chain"]={}
+    for name,argv in expected_build.items():
+        rows=[c for c in main["commands"] if c["argv"]==argv]
+        result["build_chain"][name]={"exit_code":rows[0]["exit_code"] if len(rows)==1 else None,"occurrences":len(rows)}
+    if main.get("literal_commands")!=LITERALS:errors.append("literal command texts differ")
+    for key in ("source_unchanged","original_inputs_unchanged","actual_product_unchanged"):
+        if main.get(key) is not True:errors.append("original "+key+" was not received true")
+    if main.get("failure") or main.get("finalization_errors"):errors.append("original driver reported failure/finalization errors")
+    for role in ("product","native_product"):
+        value=control(cfg[role]["inputs"]["path"],cfg[role]["inputs"]["sha256"])
+        roots=[(Path(cfg[role]["bundle_root"]),value["actual_product"]["files"])]
+        owned=main.get("owned_product_copies",{}).get("product" if role=="product" else "native-product")
+        if not owned:errors.append("original private Product copy unreceived: "+role);continue
+        roots.append((Path(owned["path"]),owned["files"]))
+        for root,files in roots:
+            actual={p.relative_to(root).as_posix() for p in ordinary(root,True).rglob("*") if p.is_file()}
+            if actual!=set(files):errors.append("Product complete file set differs: "+str(root))
+            for relative,row in files.items():check_hash(root/relative,row["sha256"],"complete Product")
+    # Cache bootstrap metadata is received only after whole native/IO closure.
+    bootstrap=main.get("cache_bootstrap",{})
+    if bootstrap.get("owner")!=str(RUN):errors.append("original cache owner differs")
+    else:
+        result["cache_bootstrap"]=control(bootstrap["path"],bootstrap["sha256"])
+        copy_pin=result["cache_bootstrap"]["copy_receipt"]
+        copied=control(copy_pin["path"],copy_pin["sha256"])
+        source=control(cfg["cache_source"]["path"],cfg["cache_source"]["sha256"])
+        prior=copied.get("prior_control_pins",{})
+        if not (copied.get("schema")=="fresh-closed-cache-copy-v1"
+                and copied.get("status")=="COPIED" and copied.get("prior_original_receiver")=="PASS"
+                and source.get("schema")=="successor-product-helper-root-receiving-v1"
+                and source.get("status")=="PASS" and source.get("physical_complete") is True
+                and tuple(source.get(k) for k in ("source_commit","source_tree","source_file_count"))==(COMMIT,TREE,SOURCE_FILE_COUNT)
+                and prior.get(cfg["cache_source"]["path"])==cfg["cache_source"]["sha256"]
+                and prior.get(cfg["cache_parent"]["path"])==cfg["cache_parent"]["sha256"]==source["parent_sha256"]
+                and prior.get(cfg["cache_copy"]["path"])==cfg["cache_copy"]["sha256"]
+                and copied.get("source_and_destination_byte_inventories_equal") is True
+                and set(copied.get("caches",{}))=={"GOCACHE","GOMODCACHE"}
+                and all(Path(row["destination"]).is_relative_to(RUN/"private") for row in copied["caches"].values())
+                and copied.get("prior_modified") is False
+                and copied.get("cache_consumer_execution_performed") is False
+                and copied.get("prior_scope")=="COMPILED_INPUTS_ONLY"
+                and copied.get("full_acceptance_qualification_transferred") is False):
+            errors.append("same-Source current producer cache copy binding differs")
+        for path,expected in prior.items():check_hash(path,expected,"original producer cache control")
+        result["current_product_cache_copy"]=copied
+        control(copied["inventory"],copied["inventory_sha256"])
+    for path,expected in list(CONTROL_PINS.items()):check_hash(path,expected,"immutable original control")
+    return not errors and all(p.get("passed") is True for p in result["literal_phases"].values()) and all(
+        row["occurrences"]==1 and row["exit_code"]==0 for row in result["build_chain"].values())
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    for role in ("outer","parent","main"):parser.add_argument("--"+role+"-sha256",required=True)
+    parser.add_argument("--output",required=True)
+    args=parser.parse_args()
+    need(os.name=="nt" and all(re.fullmatch("[0-9a-f]{64}",getattr(args,k+"_sha256")) for k in ("outer","parent","main")),
+         "exact Windows control pins required")
+    output=Path(args.output)
+    need(output.is_absolute() and output.parent==Path(__file__).absolute().parent
+         and re.fullmatch("[A-Za-z0-9_-]+[.]json",output.name) and not os.path.lexists(output),"fresh sibling DATA output required")
+    result={"schema":"final-full-root-independent-receiving-v1","classification":"UNKNOWN",
+            "physical_complete":False,"qualification_passed":False,"original_failure_reclassified":False,
+            "cache_handoff_granted":False,"cache_qualification_inherited":False,"cache_payload_read":False,
+            "diagnostic_payload_access":False,"native_or_test_commands_started":False,"qualification_issues":[]}
+    try:
+        manifest=control(RUNTIME/"runtime-manifest.json",MANIFEST_SHA)
+        cfg=control(RUNTIME/"runtime-inputs.json",CONFIG_SHA)
+        need(manifest["schema"]=="literal-successor-runtime-v1" and manifest["reviewed"] is True
+             and manifest.get("source_commit")==COMMIT and manifest.get("source_tree")==TREE
+             and cfg["source_commit"]==COMMIT and cfg["source_tree"]==TREE
+             and cfg["source_file_count"]==SOURCE_FILE_COUNT and Path(cfg["source_dir"])==SOURCE
+             and Path(cfg["runs_root"])==RUNS and cfg["run_name"]==RUN.name,
+             "exact frozen successor inputs differ")
+        outer,parent,original=receive_physical(args,cfg,manifest)
+        result.update(physical_complete=True,diagnostic_payload_access=True,
+            original_status=original["status"],original_parent_status=parent["status"],
+            original_exit_code=parent["exit_code"],
+            controls={"outer":{"path":str(TOP/(RUN.name+'-outer-original.json')),"sha256":args.outer_sha256},
+                      "parent":{"path":str(TASK/(RUN.name+'-parent.json')),"sha256":args.parent_sha256},
+                      "main":{"path":str(RUN/"receipt.json"),"sha256":args.main_sha256}},
+            source_commit=COMMIT,source_tree=TREE,commands_checked=len(COMMANDS),
+            package_receipts_checked=len(PACKAGES),original_owner_receipts_checked=len(OWNERS),
+            unissued_literal_phases=sorted(phase for phase,row in PLANS.items() if row["not_run"]),
+            original_owner_receipts=OWNERS,integration_original_owner_sets=INTEGRATION_PHYSICAL,
+            integration_original_owners_checked=sum(len(row["children"]) for row in INTEGRATION_PHYSICAL.values()))
+        result["original_driver_failure"]=original.get("failure")
+        result["original_finalization_errors"]=original.get("finalization_errors")
+        data_ok=after_closure(cfg,original,result,parent,manifest)
+        passed=bool(data_ok and original["status"]=="PASS" and original.get("literal_pre_push_commands_passed") is True
+             and parent["status"]=="PASS" and parent["exit_code"]==0 and parent.get("deadline_exceeded") is False)
+        result.update(classification="PASS/CLOSED" if passed else "FAIL/CLOSED",qualification_passed=passed,
+            cache_inventory_eligible=True,
+            cache_handoff_eligibility="separate closed DATA inventory and explicit root receiving required; no grant here")
+    except Exception as error:
+        result["receiving_error"]=type(error).__name__+": "+str(error)
+        result["classification"]="FAIL/CLOSED" if result["physical_complete"] else "UNKNOWN"
+        result["qualification_passed"]=False
+        result["cache_inventory_eligible"]=result["physical_complete"]
+    result["integration_original_owner_sets"]=INTEGRATION_PHYSICAL
+    result["integration_original_owners_checked"]=sum(len(row["children"]) for row in INTEGRATION_PHYSICAL.values())
+    result["metadata_pins"]=CONTROL_PINS
+    raw=(json.dumps(result,indent=2,sort_keys=True)+"\n").encode("utf-8")
+    with output.open("xb") as stream:stream.write(raw);stream.flush();os.fsync(stream.fileno())
+    print(json.dumps({"path":str(output),"sha256":hashlib.sha256(raw).hexdigest(),
+        "classification":result["classification"],"physical_complete":result["physical_complete"],
+        "qualification_passed":result["qualification_passed"],"cache_handoff_granted":False}))
+    return 0 if result["qualification_passed"] else 1 if result["physical_complete"] else 2
+if __name__=="__main__":raise SystemExit(main())

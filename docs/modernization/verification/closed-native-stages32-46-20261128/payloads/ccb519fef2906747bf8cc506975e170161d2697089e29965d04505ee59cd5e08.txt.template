@@ -1,0 +1,51 @@
+{
+    "schema":  "publication-original-root-data-audit-v1",
+    "status":  "DIAGNOSTIC_FINDINGS/CLOSED",
+    "physical_complete":  true,
+    "scope":  "cache-acceptance-stage-20261128-v44",
+    "config_sha256":  "a409c38d8bcf171e2fe1bb99d86d66afa918f8a1759f8d9cf0364df8696474e4",
+    "receipt_sha256":  "f9d7c473bbfd068a5936625bd4d503bb6415449aac8f3a8aa050c64d78d3b280",
+    "root_sha256":  "8895946c9bf55799936f98607bf575ed766b8d25fffe0ac87ab761e432514428",
+    "outer_sha256":  "c7a30ea663e74ce5f714f8c9e170a97f43fbd77b79b503f800b549c42c59abc2",
+    "commands_verified":  2,
+    "captures_verified":  4,
+    "results":  [
+                    {
+                        "name":  "head.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\cmd\\git.exe",
+                                     "rev-parse",
+                                     "HEAD"
+                                 ],
+                        "seconds":  0.03654200001619756,
+                        "exit_code":  0,
+                        "stdout_sha256":  "9bd03cff82f7f11168b7e6b1500acc1465cb7e1203d5c20cd63758e7581b318e",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "e143234d78cf76bcc31820c231bce9e200ef1dfc\n",
+                        "stderr_text":  ""
+                    },
+                    {
+                        "name":  "canonical-range-finding-diagnostic.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_NATIVE_USER_PROFILE_DOUBLE_BACKSLASHES@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe",
+                                     "-I",
+                                     "-S",
+                                     "-B",
+                                     "@@RECOVERY_CLOSED_TAIL_ORCHESTRARIUM_INSTALLATION_ROOT_DOUBLE_BACKSLASHES@@\\releases\\dad4875f\\app\\scripts\\universal-hooks\\scripts\\check-publication-safety.py",
+                                     "--range",
+                                     "origin",
+                                     "refs/heads/fix/p0-test-entry-preserve-20261121",
+                                     "--range-source",
+                                     "e143234d78cf76bcc31820c231bce9e200ef1dfc"
+                                 ],
+                        "seconds":  18.921183800091967,
+                        "exit_code":  1,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "86be19b8ee3fa8c5c572ef5c0de937d9686ac3c2b4183787171eb4faaf0913c3",
+                        "stdout_preview":  "",
+                        "stderr_text":  "PS-FINDING-CONTENT kind=history-blob line=349 class=machine-path\r\nPS-FINDING-CONTENT kind=history-blob line=426 class=machine-path\r\nPS-FINDING-CONTENT kind=history-blob line=463 class=machine-path\r\nPS-FINDING-CONTENT kind=history-blob line=520 class=machine-path\r\nPS-FINDING-CONTENT kind=history-blob line=546 class=machine-path\r\nPS-FINDING-CONTENT kind=history-blob line=552 class=machine-path\r\nPS-FINDING-CONTENT kind=history-blob line=645 class=machine-path\r\npublication-safety scan found potential tracked-content leak markers\r\n"
+                    }
+                ],
+    "tests_executed":  false,
+    "reviewed_utc":  "2026-11-28T19:02:12.5934305Z"
+}

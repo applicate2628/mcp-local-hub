@@ -1,0 +1,189 @@
+{
+    "schema":  "publication-original-root-data-audit-v1",
+    "status":  "PASS",
+    "physical_complete":  true,
+    "scope":  "cache-acceptance-stage-20261128-v70",
+    "config_sha256":  "c4006913d858fa571830d172fdc6a0fc1dd674da41c6885cdd0c2dc773622566",
+    "receipt_sha256":  "292b8add24d8b1755e79c8d763eebe6f35fb55a93031f569e09d6fa5f426244f",
+    "root_sha256":  "df5c35efd031c3e2289d269098555e174ca99c28c92b26522a33818673c71eea",
+    "outer_sha256":  "d8d010d63dd47f00224590fb2edf3949dd54fdeef75a98da81e3f3b5283f9582",
+    "commands_verified":  10,
+    "captures_verified":  20,
+    "results":  [
+                    {
+                        "name":  "head.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "rev-parse",
+                                     "HEAD"
+                                 ],
+                        "seconds":  0.07556440006010234,
+                        "exit_code":  0,
+                        "stdout_sha256":  "c54786bba18d0f855ec0f0523a64c90793b08c47b9970d1dd3a2b320a66c00bf",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "e7d8ad888689cc76d5fd51bbd27601a3e4d764b0\n"
+                    },
+                    {
+                        "name":  "source13-c70-poststage68-source-blobs.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "hash-object",
+                                     "--no-filters",
+                                     "--",
+                                     "internal/api/state_dacl_repair_windows_test.go",
+                                     "internal/api/supervisor_intent_build_test.go",
+                                     "internal/gui/supervisor_restart_spawn_windows_test.go",
+                                     "internal/api/daemon_intent_test.go",
+                                     "internal/api/manifest_test_remote_test.go",
+                                     "internal/api/serena_intent_repair.go",
+                                     "internal/api/serena_intent_repair_test.go",
+                                     "internal/api/serena_intent_repair_native_root_windows_test.go",
+                                     "internal/api/secrets_init_recovery.go",
+                                     "internal/api/supervisor_intent_lock_ownership_test.go",
+                                     "internal/api/secrets_init_recovery_test.go",
+                                     "internal/daemon/cst_direct_frontend_e2e_windows_test.go",
+                                     "servers/electromagnetics-mcp/native/cst-runtime/build_test_frontend.ps1",
+                                     "servers/electromagnetics-mcp/native/cst-runtime/mcphub_cst_runtime.c"
+                                 ],
+                        "seconds":  0.06949639995582402,
+                        "exit_code":  0,
+                        "stdout_sha256":  "d4c5b2338cb1ac73db588cdad83a834a8f33dd989dfa8b1182e4931ac3492127",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "8f1e9fba6aab0455c2c3070f6d20e3c5ef890a3c\ne3aaef4469a7e871fc846f54f85aead9fcc3fc22\nf080fbce89f794a2a9c66f8717f070bf9f9ca45a\n9decb47d18eba33d54b4369e1f8df6975a2cc2d8\n6a6334d3c6f436e33219edbc3b365f4db25918fc\n1626be8c30e35a7ba623a3a4e43b111af1c83c6e\n987c227ca6bc7546ab7e84aecef3338033148218\n25b3d8f841e2bf93e5ea68019691291bfa884618\n76e2e309190df0970aaba58737e6a9514e581ae1\nb223bdf6e6125dd870fbf1012a9e4ee261e6e025\na90d1c5ccc0356de4d65edfa6d236cbcdcf6ee7e\n4b45825727b905251bf97a27b92101e33ee3e71b\n73b5d6600ab543382853d84c39c2bf915e6b5e71\nf9ccccee7be31dc0e61725a2df201e050ca3bdbf\n"
+                    },
+                    {
+                        "name":  "source13-c70-pre-source-status.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "status",
+                                     "--porcelain=v1",
+                                     "--untracked-files=all"
+                                 ],
+                        "seconds":  0.16116809996310622,
+                        "exit_code":  0,
+                        "stdout_sha256":  "ca7acfd91b166e7b2a29f451e204dcaa5e9cb2dbf183c8a5558cc1c544e9219d",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  " M internal/api/daemon_intent_test.go\n M internal/api/manifest_test_remote_test.go\n M internal/api/secrets_init_recovery.go\n M internal/api/secrets_init_recovery_test.go\n M internal/api/serena_intent_repair.go\n M internal/api/serena_intent_repair_test.go\n M internal/api/state_dacl_repair_windows_test.go\n M internal/api/supervisor_intent_build_test.go\n M internal/api/supervisor_intent_lock_ownership_test.go\n M internal/gui/supervisor_restart_spawn_windows_test.go\n?? internal/api/serena_intent_repair_native_root_windows_test.go\n"
+                    },
+                    {
+                        "name":  "source13-c70-pre-index-clean.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "diff",
+                                     "--cached",
+                                     "--no-ext-diff",
+                                     "--no-textconv",
+                                     "--exit-code",
+                                     "--"
+                                 ],
+                        "seconds":  0.077358000096865,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    },
+                    {
+                        "name":  "source13-c70-real-frontend-minimal-environment.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_NATIVE_POWERSHELL_WORK_AREA_JSON@@\\bns26\\pwsh7\\pwsh.exe",
+                                     "-NoLogo",
+                                     "-NoProfile",
+                                     "-NonInteractive",
+                                     "-File",
+                                     "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\c-frontend-minimal-environment-candidate-v1\\run-c-frontend-minimal.ps1"
+                                 ],
+                        "seconds":  38.24920930003282,
+                        "exit_code":  0,
+                        "stdout_sha256":  "063c99220aaf72f2e71035493a0500044a1fc8cbab0eae6d60eaea49491a7986",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "=== RUN   TestCstDirectFrontendCrossesGoCapabilityAndFixedLocalPipe\n--- PASS: TestCstDirectFrontendCrossesGoCapabilityAndFixedLocalPipe (9.89s)\nPASS\nok  \tmcp-local-hub/internal/daemon\t11.456s\n"
+                    },
+                    {
+                        "name":  "source13-c70-final-source-blobs.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "hash-object",
+                                     "--no-filters",
+                                     "--",
+                                     "internal/api/state_dacl_repair_windows_test.go",
+                                     "internal/api/supervisor_intent_build_test.go",
+                                     "internal/gui/supervisor_restart_spawn_windows_test.go",
+                                     "internal/api/daemon_intent_test.go",
+                                     "internal/api/manifest_test_remote_test.go",
+                                     "internal/api/serena_intent_repair.go",
+                                     "internal/api/serena_intent_repair_test.go",
+                                     "internal/api/serena_intent_repair_native_root_windows_test.go",
+                                     "internal/api/secrets_init_recovery.go",
+                                     "internal/api/supervisor_intent_lock_ownership_test.go",
+                                     "internal/api/secrets_init_recovery_test.go",
+                                     "internal/daemon/cst_direct_frontend_e2e_windows_test.go",
+                                     "servers/electromagnetics-mcp/native/cst-runtime/build_test_frontend.ps1",
+                                     "servers/electromagnetics-mcp/native/cst-runtime/mcphub_cst_runtime.c"
+                                 ],
+                        "seconds":  0.08210030000191182,
+                        "exit_code":  0,
+                        "stdout_sha256":  "d4c5b2338cb1ac73db588cdad83a834a8f33dd989dfa8b1182e4931ac3492127",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "8f1e9fba6aab0455c2c3070f6d20e3c5ef890a3c\ne3aaef4469a7e871fc846f54f85aead9fcc3fc22\nf080fbce89f794a2a9c66f8717f070bf9f9ca45a\n9decb47d18eba33d54b4369e1f8df6975a2cc2d8\n6a6334d3c6f436e33219edbc3b365f4db25918fc\n1626be8c30e35a7ba623a3a4e43b111af1c83c6e\n987c227ca6bc7546ab7e84aecef3338033148218\n25b3d8f841e2bf93e5ea68019691291bfa884618\n76e2e309190df0970aaba58737e6a9514e581ae1\nb223bdf6e6125dd870fbf1012a9e4ee261e6e025\na90d1c5ccc0356de4d65edfa6d236cbcdcf6ee7e\n4b45825727b905251bf97a27b92101e33ee3e71b\n73b5d6600ab543382853d84c39c2bf915e6b5e71\nf9ccccee7be31dc0e61725a2df201e050ca3bdbf\n"
+                    },
+                    {
+                        "name":  "source13-c70-final-status.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "status",
+                                     "--porcelain=v1",
+                                     "--untracked-files=all"
+                                 ],
+                        "seconds":  0.15828879992477596,
+                        "exit_code":  0,
+                        "stdout_sha256":  "ca7acfd91b166e7b2a29f451e204dcaa5e9cb2dbf183c8a5558cc1c544e9219d",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  " M internal/api/daemon_intent_test.go\n M internal/api/manifest_test_remote_test.go\n M internal/api/secrets_init_recovery.go\n M internal/api/secrets_init_recovery_test.go\n M internal/api/serena_intent_repair.go\n M internal/api/serena_intent_repair_test.go\n M internal/api/state_dacl_repair_windows_test.go\n M internal/api/supervisor_intent_build_test.go\n M internal/api/supervisor_intent_lock_ownership_test.go\n M internal/gui/supervisor_restart_spawn_windows_test.go\n?? internal/api/serena_intent_repair_native_root_windows_test.go\n"
+                    },
+                    {
+                        "name":  "source13-c70-final-index.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "ls-files",
+                                     "--stage"
+                                 ],
+                        "seconds":  0.08450650004670024,
+                        "exit_code":  0,
+                        "stdout_sha256":  "8591b10d5a4f65d5e4a6d35781ba9f87f7743edbd282506d90e890fdbb225a5f",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "100644 8ed260ad5036af6cdea455fb042580fdf7555e7a 0\t.github/workflows/npm-publish.yml\n100644 fb1584ca2e05e964341ea8cb03ae691d3f3b493b 0\t.gitignore\n100644 2a0fdd63f6e166168e2706b6c04842f5ab5a92bc 0\t.plans/2026-11/.gitattributes\n100644 e37b24d9804de327b0ed64b6ca7b0dccc0bda9d9 0\t.plans/2026-11/archguard-source-binding-20261122.json\n100644 adc45eef6647d912ee20ba7c01b2dd9d80ae7d16 0\t.plans/2026-11/audit-followup-review-20261125.json\n100644 41486fb6e0b9ee0b5a4c679f09e446007072ffca 0\t.plans/2026-11/audit-implementation-status-20261125.json\n100644 48fcd97d40a85b71a5828455b825b6e3d6409ab5 0\t.plans/2026-11/audit-implementation-status-20261125.md\n100644 5f0789b9e2bd519139e9ddd2106b82c0ebbc030b 0\t.plans/2026-11/audit-publication-readback-20261125.json\n100644 a953189831357f2312413026e68efaa6f62fdf52 0\t.plans/2026-11/audit-remediation-20261125.md\n100644 05ed734c9844a67855ddaacf89223a53180a4cb9 0\t.plans/2026-11/cmake-terminal-closeout-20261122.json\n100644 9ac2ddc4dfd3ea6c54e67f89bae9b0f45d5a5a02 0\t.plans/2026-11/continuation-closeout-20261122.json\n100644 d46294b4a2644f09e1d5b0cb90c23b37200856f7 0\t.plans/2026-11/continuation-closeout-evidence-20261122.tar.xz\n100644 7184d58ba300faeff1a443486af73c78fe9b1cc0 0\t.plans/2026-11/continuation-final-readback-20261122.json\n100644 d605fe7430f0f808a9cf7d0a1d5ea6bff3f883a1 0\t.plans/2026-11/continuation-scope-audit-20261122.md\n100644 e731017bfd866100ca076b97d9d7ee86ae816f12 0\t.plans/2026-11/gate-fixtures-failure-control-20261125.patch\n100644 f2d121af7d06f8a45ed8073d465243828f57f8ee 0\t.plans/2026-11/integration-audit-20261125/.gitattributes\n100644 57954ee6e7e834a97e7990dc7b7caf94cbfa9978 0\t.plans/2026-11/integration-audit-20261125/ARTIFACTS.json\n100644 02d1642089c0bfe8a45e910b2af425e699809815 0\t.plans/2026-11/integration-audit-20261125/README.md\n100644 71a40a48291eb5b1aaa67929a0ae4e10d5013441 0\t.plans/2026-11/integration-audit-20261125/composition.json\n100644 cd2cab569a63617713ecbd0f369490dd60365ae4 0\t.plans/2026-11/integration-audit-20261125/native-evidence.json\n100644 75e2ce0e2a2100815a3ca16e4f0c28a2e909c869 0\t.plans/2026-11/integration-audit-20261125/native-evidence.md\n100644 7faedc88182d816cc9b7fb633b47cef4d1df5df8 0\t.plans/2026-11/integration-audit-20261125/negative-controls/api-port-helper-admission-negative.patch\n100644 fcf9a1b3c037c87887209e357ee7a92743730082 0\t.plans/2026-11/integration-audit-20261125/owner-inputs.json\n100644 d813a687edb4fd6611205cf8ed49cd52bcee7159 0\t.plans/2026-11/integration-audit-20261125/patches/api-port-hel"
+                    },
+                    {
+                        "name":  "source13-c70-final-head.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "rev-parse",
+                                     "HEAD"
+                                 ],
+                        "seconds":  0.36322900000959635,
+                        "exit_code":  0,
+                        "stdout_sha256":  "c54786bba18d0f855ec0f0523a64c90793b08c47b9970d1dd3a2b320a66c00bf",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "e7d8ad888689cc76d5fd51bbd27601a3e4d764b0\n"
+                    },
+                    {
+                        "name":  "source13-c70-final-index-clean.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "diff",
+                                     "--cached",
+                                     "--no-ext-diff",
+                                     "--no-textconv",
+                                     "--exit-code",
+                                     "--"
+                                 ],
+                        "seconds":  0.07384520000778139,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    }
+                ],
+    "tests_executed":  false,
+    "reviewed_utc":  "2026-11-29T12:29:36.0531098Z"
+}

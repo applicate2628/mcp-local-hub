@@ -1,0 +1,52 @@
+"""Receive exact written DATA reconstruction; preserve tool-terminal versus durable-record distinction."""
+import hashlib,json,os,stat
+from pathlib import Path,PurePosixPath
+REC=Path(r"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1")
+PACK=REC/"acceptance-final-run-evidence-v2";R=REC/"acceptance-final-run-root-reconstructed-v1"
+OUT=REC/"acceptance-final-run-root-receiving-v1.json"
+def need(v,m):
+    if not v:raise RuntimeError(m)
+def pin(b):return {"bytes":len(b),"sha256":hashlib.sha256(b).hexdigest()}
+def raw(p,h=None,n=None):
+    need(p.is_relative_to(REC),"Fixed DATA receiving scope")
+    for q in (*reversed(p.parents),p):
+        x=q.lstat();need(not stat.S_ISLNK(x.st_mode)and not getattr(x,"st_file_attributes",0)&0x400,"Ordinary received path")
+    b=p.read_bytes();need(h is None or pin(b)["sha256"]==h,"Actual hash");need(n is None or len(b)==n,"Actual size");return b
+need(not os.path.lexists(OUT),"Fresh root receiving")
+pre_raw=raw(REC/"acceptance-final-run-root-preflight-v1.json","c6f8536378e0e977cb7e7dbbbb94da278cf848b3582544d57ace0eac995c7b1c",1226);pre=json.loads(pre_raw)
+need(pre["status"]=="EXACT_PACKAGE_AND_ORIGINAL_BYTES_VERIFIED"and pre["originals"]==289 and pre["original_bytes"]==35842175,"Accepted complete original-byte preflight")
+mat_raw=raw(REC/"acceptance-final-run-root-materialization-v2.json");mat=json.loads(mat_raw)
+need(mat["schema"]=="root-final-run-DATA-materialization-v1" and mat["exit_code"]==0 and mat["inventory_sha256"]=="61e1a00b1cdb7d270cf2974903f18c0c09bc9a7ef2dce87db4795908a0eb2eea" and mat["materializer_sha256"]=="882ff10082583b99c46d276ccec56f329509d288bbd6cefcd48e3db8641578d3","Original materialization wrapper")
+exec_raw=raw(REC/"acceptance-final-run-root-reconstruction-execution-v1.json");ex=json.loads(exec_raw)
+need(ex["schema"]=="root-final-run-DATA-renderer-execution-v1"and ex["exit_code"]==0 and ex["renderer_sha256"]==pre["renderer"]["sha256"]and ex["bindings_sha256"]==pre["bindings"]["sha256"] and ex["native_Go_Git_or_tests_executed"]is False and ex["preserved_sources_executed"]is False,"Original synchronous renderer result before written-file acquisition")
+bindings=json.loads(raw(PACK/"source-bindings.json",pre["bindings"]["sha256"],pre["bindings"]["bytes"]))
+rr=raw(R/"reconstruction-receipt.json");receipt=json.loads(rr)
+expect=[{"path":f["original_role_path"],"bytes":f["original_bytes"],"sha256":f["original_sha256"]}for f in bindings["files"]]
+need(receipt["schema"]=="original-v6-exact-data-reconstruction-v1"and receipt["status"]=="EXACT_DATA_RECONSTRUCTED"and receipt["source_bindings_sha256"]==pre["bindings"]["sha256"]and receipt["files"]==expect and receipt["role_values_included"]is False and receipt["sources_imported_or_executed"]is False and receipt["qualification_inherited"]is False,"Exact complete renderer receipt")
+names={"reconstruction-receipt.json"}
+for f in expect:
+    p=PurePosixPath(f["path"])
+    need(not p.is_absolute()and ".."not in p.parts and "\\"not in f["path"]and ":"not in f["path"] and str(p)==f["path"],"Safe preserved role")
+    need(f["path"]not in names,"Unique reconstruction member");names.add(f["path"])
+    raw(R.joinpath(*p.parts),f["sha256"],f["bytes"])
+actual=set()
+for parent,dirs,files in os.walk(R,followlinks=False):
+    for d in dirs:
+        st=(Path(parent)/d).lstat();need(not stat.S_ISLNK(st.st_mode)and not getattr(st,"st_file_attributes",0)&0x400,"Ordinary reconstruction directory")
+    for f in files:actual.add((Path(parent)/f).relative_to(R).as_posix())
+need(actual==names and len(expect)==289 and sum(x["bytes"]for x in expect)==35842175,"Exact written reconstruction set/count/bytes")
+result={"schema":"final-tail-root-DATA-receiving-v1","status":"EXACT_DATA_RECONSTRUCTED_AND_INDEPENDENTLY_REHASHED",
+"manifest":pre["manifest"],"bindings":pre["bindings"],"renderer":pre["renderer"],"inventory":pre["inventory"],
+"package_files":258,"package_bytes":40490855,"originals":289,"original_bytes":35842175,"private_roles":20,
+"external_exact_public_originals":34,"external_originals_included_in_reconstruction_count":False,
+"materializer_exit_code":0,"materialization_original_RDC":382228,"materialization_RDC_terminal_status":"FINISHED_EXIT0",
+"materialization_execution_record":pin(mat_raw),"preflight_record":pin(pre_raw),
+"renderer_exit_code":0,"renderer_original_RDC":519596,"renderer_RDC_terminal_status":"NOT_RECEIVED_NoSession",
+"renderer_exit_basis":"Durable original synchronous wrapper record after renderer return, independently checked separately from tool terminal",
+"renderer_execution_record":pin(exec_raw),"reconstruction_receipt":pin(rr),"written_reconstruction_files_verified":289,"exact_written_file_set":True,
+"held_payloads_read":False,"native_execution":False,"qualification_inherited":False,
+"prior_materialization_failure_preserved":True}
+b=(json.dumps(result,sort_keys=True,indent=2)+"\n").encode()
+with OUT.open("xb")as f:f.write(b);f.flush();os.fsync(f.fileno())
+need(OUT.read_bytes()==b,"Root receiving output readback")
+print(json.dumps({"result":result,"root_receiving_record":pin(b)}))

@@ -1,0 +1,69 @@
+{
+  "schema": "acceptance-final-completion-materializer-candidate-manifest-v1",
+  "status": "FROZEN_DATA_CANDIDATE_NOT_MATERIALIZED",
+  "files": [
+    {
+      "path": "input-inventory.json",
+      "bytes": 933937,
+      "sha256": "ada27e0d8c541e6bbaf59f4eeb83f528e2c057d09c49cb3624f7c0e80c75fa24"
+    },
+    {
+      "path": "public-README.md",
+      "bytes": 15587,
+      "sha256": "783ba4e9828ea445c96355f87d89c86a7bed0ebbe280964759ef605bc824285c"
+    },
+    {
+      "path": "gate-review-map.json",
+      "bytes": 83278,
+      "sha256": "ed6738188a4312863dc8933a44050153824f76eeb374153499d5bfad61118b9d"
+    },
+    {
+      "path": "source-provenance.json",
+      "bytes": 20010,
+      "sha256": "960f3935a3537fec1280e3f064358cc5975f547cfa4ac2c162ac0f9ef10a56c3"
+    },
+    {
+      "path": "README.md",
+      "bytes": 5499,
+      "sha256": "f09d1a61e31ce8d626af41d4134fd79acf0a78edfbecc418ab37a97fc4745d9e"
+    }
+  ],
+  "members_including_this_manifest": 6,
+  "inventory": {
+    "path": "input-inventory.json",
+    "bytes": 933937,
+    "sha256": "ada27e0d8c541e6bbaf59f4eeb83f528e2c057d09c49cb3624f7c0e80c75fa24"
+  },
+  "materializer": {
+    "bytes": 17332,
+    "sha256": "882ff10082583b99c46d276ccec56f329509d288bbd6cefcd48e3db8641578d3",
+    "changed": false,
+    "executed_by_author": false
+  },
+  "counts": {
+    "rows": 516,
+    "publicRefs": 159,
+    "newLogicalRows": 357,
+    "newDistinct": 333,
+    "internalDuplicates": 24,
+    "logicalBytes": 51382456,
+    "newLogicalBytes": 45700487,
+    "deltaFromV3": 90,
+    "gates": 59,
+    "expected_materialized_originals_including_inventory": 358
+  },
+  "private_roles_values_included": false,
+  "marker_serialization": {
+    "six_values_four_refs": true,
+    "structural_equality": true,
+    "materialized_original_is_post_serialization": true
+  },
+  "current_acceptance": {
+    "source12_focused": "8_DEFAULT_8_TAGGED_PASS",
+    "source12_full": "NOT_RUN",
+    "r11": "FAIL/UNKNOWN",
+    "negative": "NOT_BOUND_NOT_RUN"
+  },
+  "no_other_input_extension": true,
+  "root_review_pending": true
+}

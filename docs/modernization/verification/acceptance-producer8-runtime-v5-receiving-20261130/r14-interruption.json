@@ -1,0 +1,38 @@
+{
+  "schema": "acceptance-interrupted-run-observation-v1",
+  "observation_date": "2026-11-30",
+  "source_commit": "55c156c2f7b74ef38baccf33750b9dce0bcbf2d8",
+  "source_tree": "d0f0136ac7338b94ffd5722fc4571d4d733b9f6a",
+  "run": "r14/full-final-v7",
+  "original_parent": {
+    "bytes": 1496,
+    "sha256": "0c34459247c5eaef18970710ed6f668d04111d54648e7b337d404aa445625b68"
+  },
+  "original_state": "running",
+  "terminal_exit_received": false,
+  "parent_capture_files_closed": false,
+  "physical_complete": false,
+  "main_receipt_present": false,
+  "outer_receipt_present": false,
+  "boot_utc": "2026-11-29T17:07:15.500Z",
+  "kernel_power_41_utc": "2026-11-29T17:07:23.5765772Z",
+  "eventlog_6008_utc": "2026-11-29T17:07:59.1278826Z",
+  "bugcheck_code_decimal": 80,
+  "bugcheck_code_hex": "0x50",
+  "cause": "UNKNOWN",
+  "full_result": "UNKNOWN_INTERRUPTED",
+  "cache_handoff": false,
+  "held_payload_access": false,
+  "observations_scope": "OS boot and persisted parent control only; no nested test outcome inferred",
+  "composite": {
+    "files": 550,
+    "bytes": 104723490,
+    "manifest": {
+      "bytes": 121598,
+      "sha256": "2f55f66ec56e2f8f47792cd2b09a8807df26fa7fa6d41cc98f93a750ac7d4dcd"
+    },
+    "base_originals": 416,
+    "tail_originals": 158,
+    "full_acceptance_granted": false
+  }
+}

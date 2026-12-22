@@ -1,0 +1,16 @@
+{"Time":"2026-11-28T21:46:51.3548709+03:00","Action":"start","Package":"mcp-local-hub/internal/api"}
+{"Time":"2026-11-28T21:46:51.8842693+03:00","Action":"run","Package":"mcp-local-hub/internal/api","Test":"TestAttachExisting_CommittedApplyRepeatSourceDrift"}
+{"Time":"2026-11-28T21:46:51.8847816+03:00","Action":"output","Package":"mcp-local-hub/internal/api","Test":"TestAttachExisting_CommittedApplyRepeatSourceDrift","Output":"=== RUN   TestAttachExisting_CommittedApplyRepeatSourceDrift\n","OutputType":"frame"}
+{"Time":"2026-11-28T21:46:53.432203+03:00","Action":"output","Package":"mcp-local-hub/internal/api","Test":"TestAttachExisting_CommittedApplyRepeatSourceDrift","Output":"--- PASS: TestAttachExisting_CommittedApplyRepeatSourceDrift (1.55s)\n","OutputType":"frame"}
+{"Time":"2026-11-28T21:46:53.432203+03:00","Action":"pass","Package":"mcp-local-hub/internal/api","Test":"TestAttachExisting_CommittedApplyRepeatSourceDrift","Elapsed":1.55}
+{"Time":"2026-11-28T21:46:53.432203+03:00","Action":"run","Package":"mcp-local-hub/internal/api","Test":"TestAttachExisting_WriteTimeSymlinkRefusedUnderGlobalOptIn"}
+{"Time":"2026-11-28T21:46:53.432203+03:00","Action":"output","Package":"mcp-local-hub/internal/api","Test":"TestAttachExisting_WriteTimeSymlinkRefusedUnderGlobalOptIn","Output":"=== RUN   TestAttachExisting_WriteTimeSymlinkRefusedUnderGlobalOptIn\n","OutputType":"frame"}
+{"Time":"2026-11-28T21:46:54.2749914+03:00","Action":"output","Package":"mcp-local-hub/internal/api","Test":"TestAttachExisting_WriteTimeSymlinkRefusedUnderGlobalOptIn","Output":"--- PASS: TestAttachExisting_WriteTimeSymlinkRefusedUnderGlobalOptIn (0.84s)\n","OutputType":"frame"}
+{"Time":"2026-11-28T21:46:54.2749914+03:00","Action":"pass","Package":"mcp-local-hub/internal/api","Test":"TestAttachExisting_WriteTimeSymlinkRefusedUnderGlobalOptIn","Elapsed":0.84}
+{"Time":"2026-11-28T21:46:54.2749914+03:00","Action":"run","Package":"mcp-local-hub/internal/api","Test":"TestAttachExisting_FinalInLockAdmissionVetoesIntentDrift"}
+{"Time":"2026-11-28T21:46:54.2749914+03:00","Action":"output","Package":"mcp-local-hub/internal/api","Test":"TestAttachExisting_FinalInLockAdmissionVetoesIntentDrift","Output":"=== RUN   TestAttachExisting_FinalInLockAdmissionVetoesIntentDrift\n","OutputType":"frame"}
+{"Time":"2026-11-28T21:46:54.6959417+03:00","Action":"output","Package":"mcp-local-hub/internal/api","Test":"TestAttachExisting_FinalInLockAdmissionVetoesIntentDrift","Output":"--- PASS: TestAttachExisting_FinalInLockAdmissionVetoesIntentDrift (0.42s)\n","OutputType":"frame"}
+{"Time":"2026-11-28T21:46:54.6959417+03:00","Action":"pass","Package":"mcp-local-hub/internal/api","Test":"TestAttachExisting_FinalInLockAdmissionVetoesIntentDrift","Elapsed":0.42}
+{"Time":"2026-11-28T21:46:54.6964639+03:00","Action":"output","Package":"mcp-local-hub/internal/api","Output":"PASS\n","OutputType":"frame"}
+{"Time":"2026-11-28T21:46:54.8447243+03:00","Action":"output","Package":"mcp-local-hub/internal/api","Output":"ok  \tmcp-local-hub/internal/api\t3.490s\n"}
+{"Time":"2026-11-28T21:46:54.8447243+03:00","Action":"pass","Package":"mcp-local-hub/internal/api","Elapsed":3.49}

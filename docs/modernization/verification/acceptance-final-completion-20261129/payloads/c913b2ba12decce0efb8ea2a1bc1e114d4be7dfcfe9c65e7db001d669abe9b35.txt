@@ -1,0 +1,12 @@
+{
+    "schema":  "root-closed-tail-DATA-materialization-invocation-v1",
+    "started_utc":  "2026-11-29T01:26:20.1141912Z",
+    "finished_utc":  "2026-11-29T01:26:29.3848779Z",
+    "exit_code":  0,
+    "inventory_sha256":  "3566188d3ce81bd31af06236d2adad2cd4f730a18b8ed72056a66c7ccb61108a",
+    "materializer_sha256":  "882ff10082583b99c46d276ccec56f329509d288bbd6cefcd48e3db8641578d3",
+    "output_exists":  true,
+    "artifact_manifest_sha256":  "64e56c381790c69c4365b4ac8f93baf347c1a4638f67d2a3a967da989e53f05a",
+    "native_execution":  false,
+    "qualification_inherited":  false
+}

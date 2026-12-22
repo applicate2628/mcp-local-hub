@@ -1,0 +1,236 @@
+{
+  "schema": "source13-four-fixture-root-review-v1",
+  "status": "REVIEWED_FOR_NATIVE_APPLY_AND_FOCUSED_TESTS",
+  "candidate_status": "PROPOSED_ONLY_NOT_APPLIED_NOT_EXECUTED_NOT_TESTED",
+  "source": {
+    "commit": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+    "tree": "150e7f079b0133d9436f8bc03f4256b3be1ef195",
+    "mode": "100644",
+    "origin": "exact public raw content; no local Source read"
+  },
+  "candidate_manifest": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r12-fixture-followup-candidate-v1\\artifact-manifest.json",
+    "bytes": 17746,
+    "sha256": "48bf35be2bc7a76d15c799fa791b333c9118d13ca1000a9f775e328998ac9eec"
+  },
+  "exact_source_proof": [
+    {
+      "path": "internal/api/readiness_test.go",
+      "pre": {
+        "bytes": 25898,
+        "sha256": "92e7d46f7b8237fd8e202c4959bc679a3d13cd231f8874bad4cb1f670d349251"
+      },
+      "after": {
+        "bytes": 26208,
+        "sha256": "decd406449102335e54867cc09dbb14c379520ebe0632dbb6f5bdfaa73c02920"
+      },
+      "publicPreimageVerified": true
+    },
+    {
+      "path": "internal/api/register_test.go",
+      "pre": {
+        "bytes": 345681,
+        "sha256": "a84816a18def5f767cd2080de1b5bd96be332d3694ecc1efe390ed9665e536ae"
+      },
+      "after": {
+        "bytes": 346490,
+        "sha256": "0787f89dac136369e9406b27aab3bda65848f5e0907bb8fdc7ab1325e1f2c485"
+      },
+      "publicPreimageVerified": true
+    },
+    {
+      "path": "internal/api/scheduler_swap_test.go",
+      "pre": {
+        "bytes": 4053,
+        "sha256": "c26687d07227d7bf7eb76ee698204ab826cf58ac5dabca3fdfd8da823125b685"
+      },
+      "after": {
+        "bytes": 4966,
+        "sha256": "1cd003c6a3a9e109d2f6ff525f2ca89239012c649878561ea23a9e18ba526f65"
+      },
+      "publicPreimageVerified": true
+    },
+    {
+      "path": "internal/api/serena_client_reconcile_test.go",
+      "pre": {
+        "bytes": 85863,
+        "sha256": "248e98badc84b2819b7f7bb76005c9e7f0d56fbee6380d0d6dad0cde8c696b1f"
+      },
+      "after": {
+        "bytes": 85875,
+        "sha256": "a408388a16700f847414b36764f87a71d2956eff3e149f56b1f1abd2c670677a"
+      },
+      "publicPreimageVerified": true
+    }
+  ],
+  "root_transformations": {
+    "rules": [
+      {
+        "path": "internal/api/readiness_test.go",
+        "rules": 1,
+        "exact_forward": true,
+        "exact_reverse": true
+      },
+      {
+        "path": "internal/api/register_test.go",
+        "rules": 2,
+        "exact_forward": true,
+        "exact_reverse": true
+      },
+      {
+        "path": "internal/api/scheduler_swap_test.go",
+        "rules": 6,
+        "exact_forward": true,
+        "exact_reverse": true
+      },
+      {
+        "path": "internal/api/serena_client_reconcile_test.go",
+        "rules": 1,
+        "exact_forward": true,
+        "exact_reverse": true
+      }
+    ],
+    "hunks": 9,
+    "files": 4,
+    "delta_pin": {
+      "bytes": 6429,
+      "sha256": "ce146675e78d30af0abef66e24d675b384ddae59dc8a60244296c88bc2523fbc"
+    }
+  },
+  "scoped_runtime_receiving": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\closed-r12-four-package-receiving-candidate-v1\\four-package-r12-root-receiving-v1.json",
+    "bytes": 4567748,
+    "sha256": "32a55e6642d05b79bcc29c2789bbdf4994254c8bde1f49254612a87bc614d337",
+    "classification": "FOUR_ORIGINALS_FAIL/CLOSED",
+    "diagnostic_data_verification": "PASS",
+    "whole_run_grant": false,
+    "cache_grant": false
+  },
+  "actual_failure_attribution": [
+    {
+      "case": "default-api",
+      "original_receipt": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r12\\xb42397712151\\receipt.json",
+        "bytes": 2049413,
+        "sha256": "4d1b4a0a8b296987bfcc1ac7bd3bd4cb10b5888578d51e3e78524faf0fc65226"
+      },
+      "matching_failed_roots": [
+        {
+          "test": "TestCheckServerReadinessWithScope_DryRunSkipsUnselectedDaemonBinding",
+          "original_output": "=== RUN   TestCheckServerReadinessWithScope_DryRunSkipsUnselectedDaemonBinding\n    readiness_test.go:703: scoped dry-run blocked on unselected daemon beta's invalid binding: {Name:install plan OK:false Optional:false Reason:the install planner rejects this manifest: E_RUNTIME_PRODUCT_IMAGE: admit runtime product image: E_WINDOWS_PRODUCT_PAIR_INCOMPLETE: <redacted-path> VERSIONINFO: invalid PE resource directory rva=0x0 size=0 Fix:Fix the manifest client_bindings / url / headers per the error above (the install gate runs the same validation).}\n--- FAIL: TestCheckServerReadinessWithScope_DryRunSkipsUnselectedDaemonBinding (0.00s)\n"
+        },
+        {
+          "test": "TestProjectSerenaWorkspaceSnapshotCurrent_LegacyWireReturnsUnreadyWorkspace",
+          "original_output": "=== RUN   TestProjectSerenaWorkspaceSnapshotCurrent_LegacyWireReturnsUnreadyWorkspace\n    serena_client_reconcile_test.go:1308: SERENA_PREPARED_INTENT_VERSION_UNSUPPORTED\n--- FAIL: TestProjectSerenaWorkspaceSnapshotCurrent_LegacyWireReturnsUnreadyWorkspace (0.00s)\n"
+        },
+        {
+          "test": "TestStatusInternal_LegacySerenaStoppedWireReturnsStoppedRow",
+          "original_output": "=== RUN   TestStatusInternal_LegacySerenaStoppedWireReturnsStoppedRow\n    serena_client_reconcile_test.go:1266: SERENA_PREPARED_INTENT_VERSION_UNSUPPORTED\n--- FAIL: TestStatusInternal_LegacySerenaStoppedWireReturnsStoppedRow (0.01s)\n"
+        },
+        {
+          "test": "TestStatusInternal_LegacySerenaWireReturnsUnreadyRow",
+          "original_output": "=== RUN   TestStatusInternal_LegacySerenaWireReturnsUnreadyRow\n    serena_client_reconcile_test.go:1223: SERENA_PREPARED_INTENT_VERSION_UNSUPPORTED\n--- FAIL: TestStatusInternal_LegacySerenaWireReturnsUnreadyRow (0.01s)\n"
+        },
+        {
+          "test": "TestStatusInternal_SerenaProjectionPropagatesProxyPortMismatches",
+          "original_output": "=== RUN   TestStatusInternal_SerenaProjectionPropagatesProxyPortMismatches\n--- FAIL: TestStatusInternal_SerenaProjectionPropagatesProxyPortMismatches (0.01s)\n"
+        },
+        {
+          "test": "TestStatusInternal_SerenaProjectionReusesHeldStatusSnapshot",
+          "original_output": "=== RUN   TestStatusInternal_SerenaProjectionReusesHeldStatusSnapshot\n    serena_client_reconcile_test.go:1180: SERENA_PREPARED_INTENT_VERSION_UNSUPPORTED\n--- FAIL: TestStatusInternal_SerenaProjectionReusesHeldStatusSnapshot (0.01s)\n"
+        },
+        {
+          "test": "TestSwapWeeklyTrigger_FreshInstall_Success",
+          "original_output": "=== RUN   TestSwapWeeklyTrigger_FreshInstall_Success\n    scheduler_swap_test.go:55: err = canonical path: E_RUNTIME_PRODUCT_IMAGE: admit runtime product image: E_WINDOWS_PRODUCT_PAIR_INCOMPLETE: @@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r12\\nc86d3294f9d9\\n\\r\\bin\\api.test.exe: VERSIONINFO: invalid PE resource directory rva=0x0 size=0, want nil\n--- FAIL: TestSwapWeeklyTrigger_FreshInstall_Success (0.00s)\n"
+        },
+        {
+          "test": "TestSwapWeeklyTrigger_HadPriorTask_CreateFails_RestoreFails_Degraded",
+          "original_output": "=== RUN   TestSwapWeeklyTrigger_HadPriorTask_CreateFails_RestoreFails_Degraded\n    scheduler_swap_test.go:132: status = \"n/a\", want \"degraded\" (D8 had-prior-task Create-failed + ImportXML-failed)\n--- FAIL: TestSwapWeeklyTrigger_HadPriorTask_CreateFails_RestoreFails_Degraded (0.00s)\n"
+        },
+        {
+          "test": "TestSwapWeeklyTrigger_HadPriorTask_CreateFails_RestoreOK",
+          "original_output": "=== RUN   TestSwapWeeklyTrigger_HadPriorTask_CreateFails_RestoreOK\n    scheduler_swap_test.go:111: status = \"n/a\", want \"ok\" (D8 had-prior-task Create-failed + ImportXML succeeded)\n    scheduler_swap_test.go:114: ImportXML must be invoked when priorXML != nil and Create fails\n--- FAIL: TestSwapWeeklyTrigger_HadPriorTask_CreateFails_RestoreOK (0.00s)\n"
+        },
+        {
+          "test": "TestSwapWeeklyTrigger_HadPriorTask_Success",
+          "original_output": "=== RUN   TestSwapWeeklyTrigger_HadPriorTask_Success\n    scheduler_swap_test.go:75: err = canonical path: E_RUNTIME_PRODUCT_IMAGE: admit runtime product image: E_WINDOWS_PRODUCT_PAIR_INCOMPLETE: @@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r12\\nc86d3294f9d9\\n\\r\\bin\\api.test.exe: VERSIONINFO: invalid PE resource directory rva=0x0 size=0, want nil\n--- FAIL: TestSwapWeeklyTrigger_HadPriorTask_Success (0.00s)\n"
+        },
+        {
+          "test": "TestUnregister_SchedulerNotImplementedRemovesIntentAndRegistryWithWarning",
+          "original_output": "=== RUN   TestUnregister_SchedulerNotImplementedRemovesIntentAndRegistryWithWarning\n    register_test.go:2780: client entry mcp-language-server-go-abcd survived unregister\n--- FAIL: TestUnregister_SchedulerNotImplementedRemovesIntentAndRegistryWithWarning (0.24s)\n"
+        }
+      ],
+      "unrelated_failures_preserved": true
+    },
+    {
+      "case": "tagged-api",
+      "original_receipt": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r12\\x55a304b5dead\\receipt.json",
+        "bytes": 2178389,
+        "sha256": "9d237dd27dfc4aa1af1e6666c4695d37c0db4ce04ff07dec8ffc9385865dd46c"
+      },
+      "matching_failed_roots": [
+        {
+          "test": "TestCheckServerReadinessWithScope_DryRunSkipsUnselectedDaemonBinding",
+          "original_output": "=== RUN   TestCheckServerReadinessWithScope_DryRunSkipsUnselectedDaemonBinding\n    readiness_test.go:703: scoped dry-run blocked on unselected daemon beta's invalid binding: {Name:install plan OK:false Optional:false Reason:the install planner rejects this manifest: E_RUNTIME_PRODUCT_IMAGE: admit runtime product image: E_WINDOWS_PRODUCT_PAIR_INCOMPLETE: <redacted-path> VERSIONINFO: invalid PE resource directory rva=0x0 size=0 Fix:Fix the manifest client_bindings / url / headers per the error above (the install gate runs the same validation).}\n--- FAIL: TestCheckServerReadinessWithScope_DryRunSkipsUnselectedDaemonBinding (0.00s)\n"
+        },
+        {
+          "test": "TestProjectSerenaWorkspaceSnapshotCurrent_LegacyWireReturnsUnreadyWorkspace",
+          "original_output": "=== RUN   TestProjectSerenaWorkspaceSnapshotCurrent_LegacyWireReturnsUnreadyWorkspace\n    serena_client_reconcile_test.go:1308: SERENA_PREPARED_INTENT_VERSION_UNSUPPORTED\n--- FAIL: TestProjectSerenaWorkspaceSnapshotCurrent_LegacyWireReturnsUnreadyWorkspace (0.00s)\n"
+        },
+        {
+          "test": "TestProjectSerenaWorkspaceSnapshotHeld_ProjectsRegisteredRowAndUnreadyEndpoint",
+          "original_output": "=== RUN   TestProjectSerenaWorkspaceSnapshotHeld_ProjectsRegisteredRowAndUnreadyEndpoint\n    serena_workspace_projection_adapter_test.go:18: seed supervisor intent: SERENA_PREPARED_INTENT_VERSION_UNSUPPORTED\n--- FAIL: TestProjectSerenaWorkspaceSnapshotHeld_ProjectsRegisteredRowAndUnreadyEndpoint (0.00s)\n"
+        },
+        {
+          "test": "TestStatusInternal_LegacySerenaStoppedWireReturnsStoppedRow",
+          "original_output": "=== RUN   TestStatusInternal_LegacySerenaStoppedWireReturnsStoppedRow\n    serena_client_reconcile_test.go:1266: SERENA_PREPARED_INTENT_VERSION_UNSUPPORTED\n--- FAIL: TestStatusInternal_LegacySerenaStoppedWireReturnsStoppedRow (0.01s)\n"
+        },
+        {
+          "test": "TestStatusInternal_LegacySerenaWireReturnsUnreadyRow",
+          "original_output": "=== RUN   TestStatusInternal_LegacySerenaWireReturnsUnreadyRow\n    serena_client_reconcile_test.go:1223: SERENA_PREPARED_INTENT_VERSION_UNSUPPORTED\n--- FAIL: TestStatusInternal_LegacySerenaWireReturnsUnreadyRow (0.01s)\n"
+        },
+        {
+          "test": "TestStatusInternal_SerenaProjectionPropagatesProxyPortMismatches",
+          "original_output": "=== RUN   TestStatusInternal_SerenaProjectionPropagatesProxyPortMismatches\n--- FAIL: TestStatusInternal_SerenaProjectionPropagatesProxyPortMismatches (0.01s)\n"
+        },
+        {
+          "test": "TestStatusInternal_SerenaProjectionReusesHeldStatusSnapshot",
+          "original_output": "=== RUN   TestStatusInternal_SerenaProjectionReusesHeldStatusSnapshot\n    serena_client_reconcile_test.go:1180: SERENA_PREPARED_INTENT_VERSION_UNSUPPORTED\n--- FAIL: TestStatusInternal_SerenaProjectionReusesHeldStatusSnapshot (0.01s)\n"
+        },
+        {
+          "test": "TestSwapWeeklyTrigger_FreshInstall_Success",
+          "original_output": "=== RUN   TestSwapWeeklyTrigger_FreshInstall_Success\n    scheduler_swap_test.go:55: err = canonical path: E_RUNTIME_PRODUCT_IMAGE: admit runtime product image: E_WINDOWS_PRODUCT_PAIR_INCOMPLETE: @@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r12\\n6e5cd7259b29\\n\\r\\bin\\api.test.exe: VERSIONINFO: invalid PE resource directory rva=0x0 size=0, want nil\n--- FAIL: TestSwapWeeklyTrigger_FreshInstall_Success (0.00s)\n"
+        },
+        {
+          "test": "TestSwapWeeklyTrigger_HadPriorTask_CreateFails_RestoreFails_Degraded",
+          "original_output": "=== RUN   TestSwapWeeklyTrigger_HadPriorTask_CreateFails_RestoreFails_Degraded\n    scheduler_swap_test.go:132: status = \"n/a\", want \"degraded\" (D8 had-prior-task Create-failed + ImportXML-failed)\n--- FAIL: TestSwapWeeklyTrigger_HadPriorTask_CreateFails_RestoreFails_Degraded (0.00s)\n"
+        },
+        {
+          "test": "TestSwapWeeklyTrigger_HadPriorTask_CreateFails_RestoreOK",
+          "original_output": "=== RUN   TestSwapWeeklyTrigger_HadPriorTask_CreateFails_RestoreOK\n    scheduler_swap_test.go:111: status = \"n/a\", want \"ok\" (D8 had-prior-task Create-failed + ImportXML succeeded)\n    scheduler_swap_test.go:114: ImportXML must be invoked when priorXML != nil and Create fails\n--- FAIL: TestSwapWeeklyTrigger_HadPriorTask_CreateFails_RestoreOK (0.00s)\n"
+        },
+        {
+          "test": "TestSwapWeeklyTrigger_HadPriorTask_Success",
+          "original_output": "=== RUN   TestSwapWeeklyTrigger_HadPriorTask_Success\n    scheduler_swap_test.go:75: err = canonical path: E_RUNTIME_PRODUCT_IMAGE: admit runtime product image: E_WINDOWS_PRODUCT_PAIR_INCOMPLETE: @@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r12\\n6e5cd7259b29\\n\\r\\bin\\api.test.exe: VERSIONINFO: invalid PE resource directory rva=0x0 size=0, want nil\n--- FAIL: TestSwapWeeklyTrigger_HadPriorTask_Success (0.00s)\n"
+        },
+        {
+          "test": "TestUnregister_SchedulerNotImplementedRemovesIntentAndRegistryWithWarning",
+          "original_output": "=== RUN   TestUnregister_SchedulerNotImplementedRemovesIntentAndRegistryWithWarning\n    register_test.go:2780: client entry mcp-language-server-go-abcd survived unregister\n--- FAIL: TestUnregister_SchedulerNotImplementedRemovesIntentAndRegistryWithWarning (0.02s)\n"
+        }
+      ],
+      "unrelated_failures_preserved": true
+    }
+  ],
+  "own_contract_review": [
+    "Canonical Product admission precedes scoped readiness planning and scheduler mutation; existing per-test override fixture restored by t.Cleanup.",
+    "SupervisorIntentFile Version 1 matches legacy fixture serialization, retaining unready/snapshot/port mismatch assertions.",
+    "Legacy client-name references do not prove entry ownership: unchanged production retains the exact URL and emits typed warning; fixture now checks exact retained entry and warning while existing registry/intent removal remains.",
+    "Scheduler transaction preserves Create and ImportXML causes through fmt %w/errors.Join; stronger errors.Is and invocation assertions prevent unrelated setup errors from satisfying Create-failure tests."
+  ],
+  "production_changes": 0,
+  "full_qualification": false,
+  "tests_executed_in_review": false,
+  "deadlines_guards_native_owners_ack_unchanged": true,
+  "reviewed_utc": "2026-11-29T11:19:00Z"
+}

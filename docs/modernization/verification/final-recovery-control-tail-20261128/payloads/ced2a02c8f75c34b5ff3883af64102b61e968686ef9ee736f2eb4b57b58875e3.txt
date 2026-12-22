@@ -1,0 +1,70 @@
+{
+  "schema": "final-evidence-materializer-lexical-revision-v2",
+  "status": "FROZEN_NOT_MATERIALIZED",
+  "old_materializer_sha256": "0be194bae1391bce4b6022280d49c778fcc2db83c5ffe10f3693a349f8669ca9",
+  "new_materializer_sha256": "f37c35245209bb72ed3bb9d9ac557d614cb6d11537a1834de1b7109a98dcc504",
+  "input_inventory_sha256": "b384eefc4fff2484a4cde058917f24fe29d8d603545545b93c39742b8b505b28",
+  "explicit_roles_sha256": "012205d07f03dd1246c8ab256101d08d3d5b38c21d781f5378b5730a47e7ea3a",
+  "roles_count": 13,
+  "additional_roles": [],
+  "input_inventory_changed": false,
+  "explicit_roles_changed": false,
+  "original_failure": {
+    "origin": "root-reported RDC523964",
+    "exit_code": 1,
+    "duration_seconds": 6.92,
+    "location": "materialize_evidence.py:168",
+    "message": "unmapped absolute machine path remains",
+    "before_output_writes": true,
+    "preserved": true
+  },
+  "data_observations": [
+    {
+      "rdc_pid": 415220,
+      "outcome": "Get-FileHash unavailable before Python; tool reported completion",
+      "closure_receipt_claimed": false
+    },
+    {
+      "rdc_pid": 46756,
+      "exit_code": 0,
+      "duration_seconds": 8.01,
+      "diagnostic": "original-pattern",
+      "materialization": false
+    },
+    {
+      "rdc_pid": 519336,
+      "outcome": "RDC initially running, later no session; result/termination not received",
+      "result_relied_on": false,
+      "materialization": false
+    },
+    {
+      "rdc_pid": 490340,
+      "exit_code": 0,
+      "duration_seconds": 8.53,
+      "diagnostic": "v2-classification",
+      "materialization": false
+    }
+  ],
+  "proof": {
+    "closed_gates_verified": 9,
+    "original_inputs_verified": 187,
+    "roundtrips_verified": 188,
+    "before_matches": 30,
+    "http_scheme_suffixes": 20,
+    "exact_date_regex_tokens": 10,
+    "real_remaining_paths": 0,
+    "classifier_fixtures": 18,
+    "original_acquisition_and_roundtrip_code_unchanged": true,
+    "reverse_source_delta_restores_original": true
+  },
+  "publication_bytes": {
+    "role_substitution_algorithm_unchanged": true,
+    "recognized_url_and_regex_bytes_not_removed_or_encoded": true
+  },
+  "native_publication_scanner_changed": false,
+  "policy_or_gate_changed": false,
+  "current_full_payload_accessed": false,
+  "materializer_v2_executed": false,
+  "native_builds_or_tests_started": false,
+  "diagnostic_result_form": "Complete JSON projections of received RDC stdout, not claimed raw process-capture byte files."
+}

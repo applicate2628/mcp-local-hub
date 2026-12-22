@@ -1,0 +1,7 @@
+commit a130f1582bdd5b844c2ab5389e0ebc6b3734fdeb
+tree 63329b431f696e750ed65e5cc15b5853725acab4
+parent 53594be38fd479f7099af15a2c2d67b220d7c683
+author applicate2628 <dima_den@inbox.ru> 1795889652 +0300
+committer applicate2628 <dima_den@inbox.ru> 1795889652 +0300
+
+    test(api): measure the final admission interval

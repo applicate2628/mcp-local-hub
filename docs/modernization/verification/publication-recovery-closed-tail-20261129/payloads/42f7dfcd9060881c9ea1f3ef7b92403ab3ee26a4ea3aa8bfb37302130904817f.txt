@@ -1,0 +1,102 @@
+{
+  "schema": "failed-original-worker-physical-closure-v1",
+  "status": "CLOSED",
+  "commands": [
+    {
+      "name": "copy-closed-baseline-caches",
+      "state": "CLOSED",
+      "original_state": "unknown",
+      "workers": [
+        {
+          "name": "copy-closed-baseline-caches-stdout",
+          "ident": 119404,
+          "native_id": 119404,
+          "join_calls": 1,
+          "joined": true,
+          "alive_after": false,
+          "join_error_count": 0,
+          "first_join_error": null
+        },
+        {
+          "name": "copy-closed-baseline-caches-stderr",
+          "ident": 244352,
+          "native_id": 244352,
+          "join_calls": 1,
+          "joined": true,
+          "alive_after": false,
+          "join_error_count": 0,
+          "first_join_error": null
+        }
+      ],
+      "capture_access_issued": false,
+      "native_before": {
+        "direct_exit_code": null,
+        "direct_reaped": false,
+        "active_zero": true,
+        "job_terminated": true,
+        "handles_closed": false,
+        "issues": []
+      },
+      "original_owner_binding": {
+        "schema": "ordinary-original-native-owner-binding-v1",
+        "object_id": 1780933999792,
+        "pid": 24408,
+        "process": 496,
+        "job": 484
+      },
+      "retained_native_handles_before": {
+        "process": 496,
+        "job": 484
+      },
+      "original_closure_bound": true,
+      "same_original_owner_retained": true,
+      "native": {
+        "direct_exit_code": 1,
+        "direct_reaped": true,
+        "active_zero": true,
+        "job_terminated": true,
+        "handles_closed": true,
+        "issues": []
+      },
+      "io": {
+        "stdout": {
+          "acquired": true,
+          "worker_started": true,
+          "worker_complete": true,
+          "eof": true,
+          "pipe_close_returned": true,
+          "capture_close_returned": true,
+          "error": null,
+          "bytes_seen": 0,
+          "bytes_stored": 0,
+          "limit_bytes": null,
+          "limit_exceeded": false,
+          "worker_complete_monotonic": 626948.1108086
+        },
+        "stderr": {
+          "acquired": true,
+          "worker_started": true,
+          "worker_complete": true,
+          "eof": true,
+          "pipe_close_returned": true,
+          "capture_close_returned": true,
+          "error": null,
+          "bytes_seen": 0,
+          "bytes_stored": 0,
+          "limit_bytes": null,
+          "limit_exceeded": false,
+          "worker_complete_monotonic": 626948.1108454
+        }
+      },
+      "stdin": {},
+      "seconds": 0.00028280005790293217
+    }
+  ],
+  "seconds": 0.00030429998878389597,
+  "receiving_error": null,
+  "deadline_exceeded": false,
+  "original_command_states_unchanged": true,
+  "qualification_passed": false,
+  "capture_access_issued": false,
+  "new_commands_permitted": false
+}

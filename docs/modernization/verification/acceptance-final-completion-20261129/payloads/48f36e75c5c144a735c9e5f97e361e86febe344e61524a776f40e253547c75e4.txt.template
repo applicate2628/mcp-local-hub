@@ -1,0 +1,60 @@
+# Source11 producer7 candidate v8
+
+Status: DATA_PREPARED_NOT_BOUND_NOT_EXECUTED.
+This immutable DATA candidate defines a new producer7 attempt. The producer6 result remains FAIL/CLOSED. The author has not imported or executed the candidate, bound a plan, launched an owner, or accessed Source/cache/image/runtime payload.
+
+## Contents
+
+- [Failure and bounded correction](#failure-and-bounded-correction)
+- [Exact paths and Source](#exact-paths-and-source)
+- [Derivation and unchanged checks](#derivation-and-unchanged-checks)
+- [Root-owned binding and execution](#root-owned-binding-and-execution)
+
+## Failure and bounded correction
+
+The prior root control is @@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\producer-final-bound-v6\final-product-helper-inputs-v6-root-receiving.json, 3990 bytes, SHA256 24ba7491186e948d8dc61dfec7d824f3dea3a70fb7dc2b28585c880868089839. It records FAIL/CLOSED, 2 of 12 commands, all 4935 planned input hashes verified, four step maps and four captures, no input issues, and cache_handoff_eligible=false. The copier passed in 219.00708659994416 seconds. Source/helper preparation exited 1 after 120.02359050000086 seconds; both preparation streams have zero bytes.
+
+Root separately reported the original preparation work timeout, Job termination, direct process reaping, zero active processes, closed handles, and no cleanup timeout. Root's original postclosure DATA observation 25576 reported Source11 .scratch absent, an export present and no preparation receipt. These are attributed root observations; the author did not read Source or export payload or the original execution captures.
+
+Only the preparation work allowance changes, from 120 to 300 seconds. The command total changes from 3720 to 3900 seconds, and the parent budget from 4100 to 4300 seconds. The two hardcoded binder checks change accordingly. With the unchanged ten-second cleanup allowance for each of 12 commands, the new parent budget is 3900 + 12 * 10 + 280 = 4300 seconds. This bounded allowance responds to the observed preparation deadline; it does not establish a code or filesystem defect or guarantee PASS.
+
+The budget correction is recorded separately from path substitutions in semantic-change-inventory.json. All original failures remain immutable. Failed producer6 destination caches are ineligible for handoff; only the exact closed stage42 donor is allowed.
+
+## Exact paths and Source
+
+| Role | Fixed path |
+|---|---|
+| Candidate | @@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\producer-final-candidate-v8 |
+| Receiver candidate | @@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\producer-final-receiving-candidate-v7 |
+| Fresh bound DATA | @@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\producer-final-bound-v7 |
+| Fresh output | @@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\final-product-helper-inputs-v7 |
+| Concrete Source request | @@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\producer7-root-source-request-v1.json |
+| Source | @@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\src11 |
+| Accepted freeze | @@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\source-independent-final-binding-v3 |
+
+Source stays at commit a81628ec65cd2d1946ff00dd6cd2b44725166a70, tree a0e0ef6f94e5d10811c8761763e68c9ed5c94742, 4891 files and 225267759 bytes. No new checkout, Source edit or freeze is proposed. Root authorized reuse after closed producer6 input verification and the postclosure .scratch-absent observation.
+
+| Accepted Source role | SHA256 |
+|---|---|
+| Input map | ec5d7f624106c713cda49671d67e7834c26218b0633605a95eaabf495fa368fc |
+| Git map | 6d26d137fd2de90961cf22dc7e26867002ffcceb6603f5bb4c3df31c7d18bfb8 |
+| Root freeze | fccbd2cdfbb34dd25be0f5fcbea8243a62fda2af637e63915469cfbcbdf03f74 |
+
+The concrete request is 1233 bytes / SHA256 4d55f33a9707efc2d96e804e61bed965f26b00530f60ae09fa7144d38899184f. Relative to producer6's request, only release_build_date changes to 2026-11-29T03:15:27Z, from the clock observation at 2026-11-29 03:15:27 UTC. Source and stage42 pins are unchanged. The candidate request template remains byte-identical and unbound, with three null Source hashes and a null date. The concrete request records received Source; it does not approve a producer plan or native launch.
+
+## Derivation and unchanged checks
+
+The parent producer manifest is @@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\producer-final-candidate-v7\artifact-manifest.json, SHA256 946823cedfee5cf0ef02228b79b7004781a2df2078cd8d6dd982a9d93590c89b. Nine operational files are accounted for: six change and three remain byte-identical. v7-v8-delta.patch reproduces the changes exactly in both directions. semantic-change-inventory.json records every literal substitution, occurrence count, fingerprint, path-only intermediate and separate budget phase. README, inventory and manifest are new factual metadata.
+
+Algorithms, byte identity checks, full cache before/after inventories, exclusive creation, flush/fsync, custody gates and closure predicates are unchanged. Copier work stays 600 seconds; the framed-parser child test stays 30 seconds with a 60-second owner; each product build stays 600 seconds; command cleanup stays 10 seconds. All 12 commands retain their order and names.
+
+build_final_products.ps1.in, acceptance-contract.json and source-binding.request.template.json are byte-identical to v7. Acceptance-contract SHA256: 256ceb780ede1aec92f0de4fbf2ffd4a73549988408874f88cb80400a205cc1e. Both literal full commands, five-minute Go test limits, five-second admission, 14 migration plus two canonical controls and three API plus three CLI stderr observations in each mode, and all 44 mandatory observations remain unchanged. Namespace main 9ae3aa43c8ec8d03401b6a837db448d7a001fcbd17ef1bac11150bfdc425a013 and prebuilt 508ca7e9010ac8e69dcd5466121f704bad8eecb9d11bc754d05695daead21ba1 remain fixed. Runtime r11/full-final-v4, short temp parent p0 and runtime bound/prepared-v4 are unaffected.
+
+## Root-owned binding and execution
+
+1. Independently verify the exact candidate sets, manifests, request, accepted Source metadata and prior closed-failure controls. Check new bound/output freshness.
+2. Through the established DATA route, run bind_final_producer_data.py using Python -I -S -B, --request @@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\producer7-root-source-request-v1.json, --request-sha256 4d55f33a9707efc2d96e804e61bed965f26b00530f60ae09fa7144d38899184f, and --manifest-sha256 the actual candidate manifest SHA256. The binder creates DATA under the fresh bound root and final-product-helper-inputs-v7-plan.candidate.json with reviewed=false.
+3. Independently review all generated files and exact plan inputs, 12 commands, 3900 work seconds and 4300 parent seconds. When approved, promote only reviewed=false to true into final-product-helper-inputs-v7-plan.json and record its actual SHA256.
+4. Bind @@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\producer-final-receiving-candidate-v7\bind_producer_receiver_data.py with --approved-plan-sha256 ACTUAL_APPROVED_PLAN_SHA256. Review the generated receiver and binding receipt.
+5. Root alone may invoke @@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\producer-final-bound-v7\launch_final_product_helper.ps1 -PlanSHA ACTUAL_APPROVED_PLAN_SHA256 once through the established native route. This candidate gives no launch authorization. Original outer: @@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\producer-final-bound-v7\final-product-helper-inputs-v7-outer-original.json; parent: @@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\final-product-helper-inputs-v7\parent.json; execution: @@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\final-product-helper-inputs-v7\commands\execution.json.
+6. After ordinary original closure, root invokes @@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\producer-final-bound-v7\receive_final_producer_data.ps1 -ApprovedPlanSHA256 ACTUAL_APPROVED_PLAN_SHA256. Its final-product-helper-inputs-v7-root-receiving.json establishes the actual outcome. Cache handoff and runtime binding require actual PASS/CLOSED and all existing checks. No prior qualification is inherited.

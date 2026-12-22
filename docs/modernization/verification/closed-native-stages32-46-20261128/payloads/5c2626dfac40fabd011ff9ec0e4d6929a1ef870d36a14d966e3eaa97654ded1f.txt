@@ -1,0 +1,75 @@
+# One-trace diagnosis of the three slow AttachExisting roots
+
+**PREPARED_NOT_EXECUTED.** This is a diagnostic proposal, not a native runner plan. Final Source and its input map deliberately remain unbound until root completes the current API fixes. No Source overlay, code mutation, cache operation, Go build or test was performed to prepare it.
+
+## Contents
+
+1. [Question and measured workload](#question-and-measured-workload)
+2. [One focused execution](#one-focused-execution)
+3. [Original owner and input boundary](#original-owner-and-input-boundary)
+4. [Post-closure profiles](#post-closure-profiles)
+5. [Attribution without double counting](#attribution-without-double-counting)
+6. [Receiving and decision](#receiving-and-decision)
+
+## Question and measured workload
+
+In the root's existing closed API duration projection, the following three roots passed in 60.19 seconds altogether. All 39 AttachExisting roots consumed 157.68 seconds of the partial 299.33-second API suite. The projection SHA is `6b343afd3ea229d4ca1606cb0e8716d610f709b9362ca8ad02073896e8a6a23f`; the original API run remains FAIL/CLOSED.
+
+| Root | Original seconds | Relevant passing path |
+|---|---:|---|
+| TestAttachExisting_FinalInLockAdmissionVetoesIntentDrift | 22.85 | Fresh plan, prelock/final revalidation, real intent rewrite and prepared-evidence settlement. |
+| TestAttachExisting_CommittedApplyRepeatSourceDrift | 19.25 | Fresh plan, one committed apply and two distinct higher-source refusals. |
+| TestAttachExisting_WriteTimeSymlinkRefusedUnderGlobalOptIn | 18.09 | Fresh plan, prelock/final admission, real symlink swap, failed selected write and recovery receipt. |
+
+Their code reaches real native port-owner queries and secure writes. No phase durations exist in the original capture. This proposal asks whether elapsed time is dominated by repeated netstat launch/wait, native secure flushes, lock/lease settlement or another observed wait. It does not assume the answer from the final timed-out test's File.Sync stack.
+
+## One focused execution
+
+Use exactly one default-mode test invocation, selecting only the three names above with the anchored expression in `diagnostic-proposal.json`. The command uses `go test -json -count=1 -timeout 5m -run <exact-three-root-regexp> -trace <fresh trace> -o <fresh api.test.exe> ./internal/api/`.
+
+The separate `-o` path keeps the actual incoming binary outside the Source tree and makes its post-closure hash available. The selected Go source confirms `-trace` support and explicit binary retention through `-o`. The diagnostic does not use `-exec`, sharding, synthetic fixture authority, extra build tags or a replacement owner. It is not either mandatory literal acceptance command and cannot establish a full-suite PASS.
+
+Only execution tracing is collected during the tests. CPU, heap, block and mutex sampling are not simultaneously enabled. Tracing itself has overhead, so the new durations are labelled instrumented; one trace identifies mechanisms but does not by itself prove a speedup.
+
+## Original owner and input boundary
+
+Reuse the established native stage runner with its original Job, same original process wait, joined named readers and retained .NET parent. The three selected tests construct their own occupied loopback listener and fake supervisor pipe and invoke the real current-process and port-owner checks. They do not execute the later whole-API recovery-namespace roots or breakaway CLI controls. The unchanged API TestMain pins test state/configuration and isolated pipe naming. Its read SHA `a34d3b8e14f610945662a7aeee122068641b931af19ffd9535ba6e24b186d869` matches both 59f and 267f maps.
+
+The proposed output is a fresh task directory and temporary/profile root is a fresh short D: path, both checked absent while authoring. They are names only; neither was created. The explicit environment derives from the already reviewed diagnostic v2 environment and changes only ten temporary/profile paths. In particular, `GOFLAGS`, Go toolchain selection, offline module mode, architecture and CGO setting remain the same. There is no `GIT_ALLOW_PROTOCOL` override or ambient environment merge.
+
+The existing baseline-v2 caches require exclusive root handoff from the latest closed consumer. At authoring that proof is `a57f37f1f9c831c34eb3679d15856e9bee3b06f7b02ebc736bad1bf78494a341`, which preserves the API test FAIL. Any intervening consumer requires its own actual closure before this diagnostic starts. The frozen cache-copy candidate is untouched.
+
+Root must bind the actual final commit/tree and all input hashes in a new native stage plan. The proposal's 600-second command budget includes Go compilation and outer settlement; the test timeout remains exactly five minutes. No claim is made that a subprocess's original handle is proved by Job membership alone.
+
+## Post-closure profiles
+
+After the original focused command is physically closed and its trace/binary are received, use the **same one trace** to generate four supported profiles: `syscall`, `sync`, `net`, and `sched`. The exact proposed argv are recorded in the JSON. These are analysis commands; they do not rerun any test.
+
+The installed primary Go source supplies the relevant contract:
+
+- `cmd/trace/main.go:109–135` parses the trace and writes a binary pprof profile to stdout.
+- `cmd/trace/pprof.go:127–193` aggregates syscall-state durations by their actual entry stacks.
+- Windows `runtime/syscall_windows.go:413–427` calls `cgocall`, which brackets native calls with `entersyscall/exitsyscall`.
+
+Capture binary profile stdout through the existing byte-preserving named-file runner. Do not use PowerShell text redirection. Each later `go tool pprof -top -cum -unit=ms` command reads only that closed binary profile and emits a text report. No HTTP profiling listener or trace web server is needed. `go-tool-evidence.json` contains the exact read source excerpts and normalized excerpt hashes.
+
+## Attribution without double counting
+
+| Class | Stack evidence to inspect | What the observation means |
+|---|---|---|
+| netstat launch/wait | `loopbackPortOwnerPIDContext → exec.Cmd.Output`, Windows process creation/wait and stream-completion ancestry | Cost of the real external port-owner query. The child netstat's CPU internals are outside the Go trace, but the caller's wait is visible. |
+| secure flush | `secureWriteClientConfigToResolvedParentObserved → windows.FlushFileBuffers` | Native write durability time. Retain the call chain to distinguish snapshot, receipt, setup and audit-log writes. |
+| receipt/lease settlement | `attachWriteReceipt`, `ReleaseAndRemove`, locking-client release and prepared-evidence cleanup frames | Actual settlement work; use syscall and synchronization views together. |
+| other waits | final admission IPC, HTTP probe, runnable/GC scheduling | Preserve these separately instead of assigning unexplained time to Sync. |
+
+Profile totals sum goroutine intervals. They are **not additive wall-clock percentages**: a test goroutine waiting for its apply goroutine overlaps that child, and the HTTP/pipe fixture has intentionally idle server goroutines. Filter by the selected call ancestry, inspect the three test goroutines and their actual spawned apply worker, and reconcile with typed root durations. Do not rank idle server network waits as application bottlenecks. If attribution remains ambiguous, keep the original trace for the standard timeline view or a bounded DATA extraction; do not manufacture an exclusive percentage from cumulative pprof values.
+
+No additional phase hook is required for this first diagnostic. Existing stack names distinguish the selected production paths. The separate foreground-interval repair remains a test-measurement correction, not this experiment's proposed performance optimization.
+
+## Receiving and decision
+
+Receive the original stage parent, command wait/Job/IO evidence and readers first. Then bind all final Source before/after hashes, actual Go executable, environment, argv, retained test binary SHA and trace SHA/size. Typed `go test -json` actions should show exactly these three top-level roots with one PASS each; a FAIL/SKIP remains visible and does not become PASS because a profile parsed.
+
+A missing or truncated trace is preserved as a failed diagnostic artifact. Do not repeat the focused tests automatically. Derive useful reports from the same trace only after parser success, and keep every analysis command's original closure evidence. Public evidence must preserve the actual hashes, source/build identity and findings, with host-specific paths handled by the established transparent publication renderer.
+
+Choose a performance correction only after observing the dominant call path. Nothing in this candidate removes real ownership checks, replaces fresh state with cached authority, mocks a production operation, disables Sync or increases a deadline. Full default and tagged acceptance, including all mandatory roots, remain outstanding after the final Source and fixtures are qualified.

@@ -1,0 +1,261 @@
+# DATA mover: bound copy of accepted v2; files move D-to-R and verified empty trees D-to-D.
+# Move-Item directories are limited to one drive. No child process is started.
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+if ($PSVersionTable.PSVersion.Major -lt 5 -or [Environment]::OSVersion.Platform -ne 'Win32NT') { throw 'Windows PowerShell 5+ required' }
+
+$Rec = '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1'
+$PlanPath = Join-Path $Rec 'cleanup-completion83f-data-plan-v1.json'
+$PlanSHA = '341858268a192ad9d0c37e485b14c39535666294b625bba09950b91cd0d188fa'
+$TrashRoot = '@@RECOVERY_FINAL_REPLAY_TRASH_BASE_RAW@@\mcp-completion83f-published-data-20261129'
+$EmptyTrashRoot = '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\trash\mcp-completion83f-published-data-empty-directories-20261129'
+$JournalPath = Join-Path $Rec 'cleanup-completion83f-data-journal-v1.jsonl'
+$ReceiptPath = Join-Path $Rec 'cleanup-completion83f-data-receipt-v1.json'
+$Names = @(
+    'acceptance-final-completion-evidence-v3',
+    'acceptance-final-completion-root-reconstructed-v3',
+    'completion-direct-receiving-capsule-v3',
+    'completion-receiving-root-reconstructed-v3',
+    'acceptance-final-completion-evidence-v1'
+)
+$DependencyPaths = @(
+    '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1\completion-public-readback-and-PR-bodies-v1.json',
+    '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1\completion-main-reconstruction-root-receiving-v3.json',
+    '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1\completion-receiving-root-reconstruction-v3.json',
+    '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1\completion-prior-packet-derivation-v1.json'
+)
+$Utf8 = [Text.UTF8Encoding]::new($false)
+
+function Assert-DirectoryChain([string] $Path) {
+    $cursor = [IO.Path]::GetFullPath($Path)
+    while ($true) {
+        $item = Get-Item -LiteralPath $cursor -Force -ErrorAction Stop
+        if (-not ($item -is [IO.DirectoryInfo]) -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw "Nonordinary directory: $cursor" }
+        $parent = [IO.Directory]::GetParent($cursor)
+        if ($null -eq $parent) { break }
+        $cursor = $parent.FullName
+    }
+}
+
+function Assert-Absent([string] $Path) {
+    $parent = [IO.Path]::GetDirectoryName($Path)
+    Assert-DirectoryChain $parent
+    $leaf = [IO.Path]::GetFileName($Path)
+    foreach ($entry in [IO.Directory]::EnumerateFileSystemEntries($parent)) {
+        if ([string]::Equals([IO.Path]::GetFileName($entry), $leaf, [StringComparison]::OrdinalIgnoreCase)) { throw "Path already exists: $Path" }
+    }
+}
+
+function Get-BytesSHA([byte[]] $Bytes) {
+    $hash = [Security.Cryptography.SHA256]::Create()
+    try { return [BitConverter]::ToString($hash.ComputeHash($Bytes)).Replace('-', '').ToLowerInvariant() }
+    finally { $hash.Dispose() }
+}
+
+function Get-Fingerprint([string] $Path) {
+    $item = Get-Item -LiteralPath $Path -Force -ErrorAction Stop
+    if (-not ($item -is [IO.FileInfo]) -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw "Nonordinary file: $Path" }
+    $stream = [IO.File]::Open($Path, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::Read)
+    $hash = [Security.Cryptography.SHA256]::Create()
+    try {
+        $size = $stream.Length
+        $digest = [BitConverter]::ToString($hash.ComputeHash($stream)).Replace('-', '').ToLowerInvariant()
+        if ($stream.Length -ne $size) { throw "File length changed: $Path" }
+        return [pscustomobject]@{ bytes = $size; sha256 = $digest }
+    }
+    finally { $hash.Dispose(); $stream.Dispose() }
+}
+
+function Assert-Package([object] $Package, [string] $Root) {
+    Assert-DirectoryChain $Root
+    $expected = [Collections.Generic.Dictionary[string,object]]::new([StringComparer]::Ordinal)
+    foreach ($row in @($Package.files)) {
+        $relative = [string] $row.path
+        if (-not $relative -or $relative.Contains('\') -or $relative.Contains(':') -or [IO.Path]::IsPathRooted($relative)) { throw 'Nonrelative plan member' }
+        foreach ($part in $relative.Split('/')) {
+            if (-not $part -or $part -eq '.' -or $part -eq '..') { throw 'Noncanonical plan member' }
+        }
+        if ([long] $row.bytes -lt 0 -or [string] $row.sha256 -cnotmatch '^[0-9a-f]{64}$') { throw 'Invalid plan fingerprint' }
+        $expected.Add($relative, $row)
+    }
+    $stack = [Collections.Generic.Stack[string]]::new()
+    $stack.Push($Root)
+    $prefix = $Root.TrimEnd('\') + '\'
+    $seen = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+    [long] $total = 0
+    while ($stack.Count -gt 0) {
+        $directory = $stack.Pop()
+        foreach ($item in @(Get-ChildItem -LiteralPath $directory -Force -ErrorAction Stop)) {
+            if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Reparse member: $($item.FullName)" }
+            if ($item.PSIsContainer) { $stack.Push($item.FullName); continue }
+            $relative = $item.FullName.Substring($prefix.Length).Replace('\', '/')
+            if (-not $expected.ContainsKey($relative) -or -not $seen.Add($relative)) { throw "Unexpected or repeated member: $relative" }
+            $row = $expected[$relative]
+            $actual = Get-Fingerprint $item.FullName
+            if ($actual.bytes -ne [long] $row.bytes -or $actual.sha256 -cne [string] $row.sha256) { throw "Member bytes differ: $relative" }
+            $total += $actual.bytes
+        }
+    }
+    if ($seen.Count -ne $expected.Count -or $total -ne [long] $Package.bytes) { throw "Package set/count/bytes differ: $Root" }
+    return [pscustomobject]@{ files = $seen.Count; bytes = $total }
+}
+
+function Assert-EmptyTree([string] $Root) {
+    Assert-DirectoryChain $Root
+    $stack = [Collections.Generic.Stack[string]]::new()
+    $stack.Push($Root)
+    while ($stack.Count -gt 0) {
+        foreach ($item in @(Get-ChildItem -LiteralPath $stack.Pop() -Force -ErrorAction Stop)) {
+            if (-not $item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw "Source tree is not ordinary and empty: $($item.FullName)" }
+            $stack.Push($item.FullName)
+        }
+    }
+}
+
+function Write-Journal([object] $Record) {
+    $Record['utc'] = [DateTime]::UtcNow.ToString('o')
+    $raw = $Utf8.GetBytes(($Record | ConvertTo-Json -Depth 8 -Compress) + [char] 10)
+    $Journal.Write($raw, 0, $raw.Length)
+    $Journal.Flush($true)
+}
+
+# Check the immutable plan, every source member and every dependency before the first move.
+Assert-DirectoryChain $Rec
+Assert-DirectoryChain ([IO.Path]::GetDirectoryName($TrashRoot))
+Assert-DirectoryChain ([IO.Path]::GetDirectoryName($EmptyTrashRoot))
+$planItem = Get-Item -LiteralPath $PlanPath -Force -ErrorAction Stop
+if (-not ($planItem -is [IO.FileInfo]) -or ($planItem.Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw 'Nonordinary plan file' }
+$planRaw = [IO.File]::ReadAllBytes($PlanPath)
+if ($planRaw.Length -ne 266538 -or (Get-BytesSHA $planRaw) -cne $PlanSHA) { throw 'Pinned plan differs' }
+$Plan = $Utf8.GetString($planRaw) | ConvertFrom-Json
+if ($Plan.schema -cne 'published-disposable-checkpoint-copies-plan-v1' -or $Plan.status -cne 'PUBLIC_RECORDS_VERIFIED_SOURCE_RECHECK_REQUIRED') { throw 'Plan state differs' }
+if ($Plan.public_commit -cne '83f56f95f4b94d02a54e609eb4ad47441722c2ae' -or $Plan.public_tree -cne '486b97a4b08b144b0b281da2ab181ed4d393e7cd') { throw 'Public identity differs' }
+if ($Plan.trash_root -cne $TrashRoot -or $Plan.files -ne 1097 -or $Plan.bytes -ne 151534968 -or @($Plan.packages).Count -ne 5) { throw 'Plan scope differs' }
+if ($Plan.native_commands_launched -ne 0 -or $Plan.held_payload_access -ne $false -or $Plan.keep_old_native_v1 -ne $true) { throw 'Plan safety scope differs' }
+Assert-Absent $TrashRoot
+Assert-Absent $EmptyTrashRoot
+Assert-Absent $JournalPath
+Assert-Absent $ReceiptPath
+[long] $sourceFiles = 0
+[long] $sourceBytes = 0
+for ($i = 0; $i -lt 5; $i++) {
+    $package = $Plan.packages[$i]
+    if ($package.source -cne (Join-Path $Rec $Names[$i]) -or $package.destination -cne (Join-Path $TrashRoot $Names[$i])) { throw 'Fixed package scope differs' }
+    $checked = Assert-Package $package $package.source
+    $sourceFiles += $checked.files
+    $sourceBytes += $checked.bytes
+}
+if ($sourceFiles -ne 1097 -or $sourceBytes -ne 151534968) { throw 'Complete source totals differ' }
+if (@($Plan.dependencies).Count -ne 4) { throw 'Dependency set differs' }
+for ($i = 0; $i -lt 4; $i++) {
+    $dependency = $Plan.dependencies[$i]
+    if ($dependency.path -cne $DependencyPaths[$i] -or $dependency.references_to_selected_directories -ne 0) { throw 'Dependency scope differs' }
+    Assert-DirectoryChain ([IO.Path]::GetDirectoryName($dependency.path))
+    $actual = Get-Fingerprint $dependency.path
+    if ($actual.sha256 -cne $dependency.sha256) { throw "Current dependency differs: $($dependency.path)" }
+}
+Assert-Absent $TrashRoot
+Assert-Absent $EmptyTrashRoot
+Assert-Absent $JournalPath
+Assert-Absent $ReceiptPath
+$Mover = Get-Fingerprint $PSCommandPath
+$Journal = $null
+[long] $destinationFiles = 0
+[long] $destinationBytes = 0
+[int] $movedDirectories = 0
+try {
+    $Journal = [IO.File]::Open($JournalPath, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::Read)
+    Write-Journal ([ordered]@{ event = 'PREFLIGHT_PASS'; plan_sha256 = $PlanSHA; mover_sha256 = $Mover.sha256; files = $sourceFiles; bytes = $sourceBytes; dependencies = 4 })
+    $null = New-Item -ItemType Directory -Path $TrashRoot -ErrorAction Stop
+    $null = New-Item -ItemType Directory -Path $EmptyTrashRoot -ErrorAction Stop
+    Assert-DirectoryChain $TrashRoot
+    Assert-DirectoryChain $EmptyTrashRoot
+    if (@(Get-ChildItem -LiteralPath $TrashRoot -Force -ErrorAction Stop).Count -ne 0) { throw 'Fresh trash root is not empty' }
+    foreach ($package in $Plan.packages) {
+        Assert-Absent $package.destination
+        Assert-DirectoryChain $package.source
+        Write-Journal ([ordered]@{ event = 'BEFORE_MOVE'; source = $package.source; destination = $package.destination; files = @($package.files).Count; bytes = $package.bytes })
+        $null = New-Item -ItemType Directory -Path $package.destination -ErrorAction Stop
+        foreach ($row in $package.files) {
+            $sourceFile = Join-Path $package.source $row.path.Replace('/', '\')
+            $destinationFile = Join-Path $package.destination $row.path.Replace('/', '\')
+            $destinationParent = [IO.Path]::GetDirectoryName($destinationFile)
+            if (-not [IO.Directory]::Exists($destinationParent)) {
+                $null = New-Item -ItemType Directory -Path $destinationParent -Force -ErrorAction Stop
+            }
+            Assert-DirectoryChain $destinationParent
+            Assert-Absent $destinationFile
+            Move-Item -LiteralPath $sourceFile -Destination $destinationFile -ErrorAction Stop
+            Assert-Absent $sourceFile
+            $filePin = Get-Fingerprint $destinationFile
+            if ($filePin.bytes -ne [long] $row.bytes -or $filePin.sha256 -cne $row.sha256) { throw 'Moved file fingerprint differs' }
+            Write-Journal ([ordered]@{ event = 'FILE_MOVED_VERIFIED'; package = [IO.Path]::GetFileName($package.source); path = $row.path; bytes = $filePin.bytes; sha256 = $filePin.sha256 })
+        }
+        Assert-EmptyTree $package.source
+        $emptyDestination = Join-Path $EmptyTrashRoot ([IO.Path]::GetFileName($package.source))
+        Assert-Absent $emptyDestination
+        Move-Item -LiteralPath $package.source -Destination $emptyDestination -ErrorAction Stop
+        Assert-EmptyTree $emptyDestination
+        Assert-Absent $package.source
+        $checked = Assert-Package $package $package.destination
+        $destinationFiles += $checked.files
+        $destinationBytes += $checked.bytes
+        $movedDirectories++
+        Write-Journal ([ordered]@{ event = 'AFTER_MOVE_VERIFIED'; source = $package.source; destination = $package.destination; files = $checked.files; bytes = $checked.bytes; source_absent = $true; empty_directories_destination = $emptyDestination })
+    }
+    foreach ($package in $Plan.packages) { Assert-Absent $package.source }
+    $trashItems = @(Get-ChildItem -LiteralPath $TrashRoot -Force -ErrorAction Stop)
+    if ($trashItems.Count -ne 5) { throw 'Unexpected item in trash root' }
+    foreach ($item in $trashItems) {
+        if (-not $item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -or $Names -cnotcontains $item.Name) { throw 'Unexpected trash member' }
+    }
+    $emptyItems = @(Get-ChildItem -LiteralPath $EmptyTrashRoot -Force -ErrorAction Stop)
+    if ($emptyItems.Count -ne 5) { throw 'Unexpected empty-tree trash set' }
+    foreach ($item in $emptyItems) {
+        if (-not $item.PSIsContainer -or $Names -cnotcontains $item.Name) { throw 'Unexpected empty-tree trash member' }
+        Assert-EmptyTree $item.FullName
+    }
+    if ($movedDirectories -ne 5 -or $destinationFiles -ne 1097 -or $destinationBytes -ne 151534968) { throw 'Destination totals differ' }
+    Write-Journal ([ordered]@{ event = 'POSTCHECK_PASS'; directories = 5; files = $destinationFiles; bytes = $destinationBytes; sources_absent = $true })
+    $Journal.Dispose()
+    $Journal = $null
+    $journalPin = Get-Fingerprint $JournalPath
+    $receipt = [ordered]@{
+        schema = 'published-disposable-checkpoint-copies-move-receipt-v2'
+        status = 'MOVED_AND_DESTINATION_BYTES_VERIFIED'
+        utc = [DateTime]::UtcNow.ToString('o')
+        public_commit = $Plan.public_commit
+        plan_sha256 = $PlanSHA
+        mover_sha256 = $Mover.sha256
+        journal = [ordered]@{ path = $JournalPath; bytes = $journalPin.bytes; sha256 = $journalPin.sha256 }
+        trash_root = $TrashRoot
+        empty_directory_trash_root = $EmptyTrashRoot
+        empty_source_trees_moved = 5
+        cross_drive_file_moves = 1097
+        same_drive_empty_tree_moves = 5
+        directories = 5
+        files = $destinationFiles
+        bytes = $destinationBytes
+        all_sources_absent = $true
+        dependency_hashes_verified = 4
+        old_native_v1_kept = $true
+        held_payload_access = $false
+        child_processes_started = 0
+        cleanup_scope = 'Only five closed DATA packet/reconstruction copies preserved by publication and exact derivation; source empty trees preserved in D trash'
+    }
+    $raw = $Utf8.GetBytes(($receipt | ConvertTo-Json -Depth 8) + [char] 10)
+    $receiptStream = [IO.File]::Open($ReceiptPath, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::Read)
+    try { $receiptStream.Write($raw, 0, $raw.Length); $receiptStream.Flush($true) }
+    finally { $receiptStream.Dispose() }
+    $receiptPin = Get-Fingerprint $ReceiptPath
+    [ordered]@{ status = $receipt.status; receipt = $ReceiptPath; bytes = $receiptPin.bytes; sha256 = $receiptPin.sha256; moved_files = 1097; moved_bytes = 151534968 } | ConvertTo-Json -Compress
+}
+catch {
+    if ($null -ne $Journal) {
+        Write-Journal ([ordered]@{ event = 'FAILED_NO_AUTOMATIC_RETRY_OR_ROLLBACK'; verified_moved_directories = $movedDirectories; error = $_.Exception.Message })
+    }
+    throw
+}
+finally {
+    if ($null -ne $Journal) { $Journal.Dispose() }
+}

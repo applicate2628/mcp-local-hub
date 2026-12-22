@@ -1,0 +1,258 @@
+{
+  "schema": "api-synthetic-receiving-followup-candidate-v1",
+  "status": "STATIC_PROPOSAL_NOT_APPLIED_NOT_TESTED",
+  "candidate_root": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-synthetic-receiving-followup-candidate-v1",
+  "scope": "Two test-only literal corrections against exact received Source12; final composed change remains the existing four test files.",
+  "members": [
+    {
+      "path": "internal/api/managed_registration_install_test.go",
+      "bytes": 15927,
+      "sha256": "a9bcb2c651975883464a0331860f21036915771e5a3454692dab8a2d16beea91"
+    },
+    {
+      "path": "internal/api/managed_registration_synthetic_receiving_test.go",
+      "bytes": 4699,
+      "sha256": "3bd42cdf3721d01180cbfcf4c00853c1159ddcd5b15ecba0d6c2e9c5a50ba653"
+    },
+    {
+      "path": "delta.patch",
+      "bytes": 1553,
+      "sha256": "bbabda8a5e9a8aaaa3b492184698a654f6c848437b1513d8a799d2f23e79b5dc"
+    },
+    {
+      "path": "final-four-postimages.json",
+      "bytes": 4455,
+      "sha256": "854d3be98286ec18b6e7ceb8b35f07eb56bd0deee2c9ac6441f1f76da020fe74"
+    },
+    {
+      "path": "README.md",
+      "bytes": 10194,
+      "sha256": "c68595310593dad5961e9e1e185913748dd87956532633b4871796a67102f7ec"
+    }
+  ],
+  "exact_file_set": [
+    "README.md",
+    "artifact-manifest.json",
+    "delta.patch",
+    "final-four-postimages.json",
+    "internal/api/managed_registration_install_test.go",
+    "internal/api/managed_registration_synthetic_receiving_test.go"
+  ],
+  "manifest_self_hash": "Received separately; excluded from recursive members.",
+  "parent_candidate": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-fixture-followup-candidate-v1\\artifact-manifest.json",
+    "bytes": 11422,
+    "sha256": "82ba2d5f1257c0be8fa25231c7331c4e3440316deee9921ad422f31f17570504",
+    "provenance": "Previously frozen author/root handoff; not reread in this task. All four current Source12 text preimages and actual sizes were received independently in this task."
+  },
+  "observed_receipt": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-stage62-failed-root-receiving-v1.json",
+    "bytes": 8331,
+    "sha256": "19ef44a0b0a250db49287fc25779b1012d85d83b877634bd23a9fd5fb307ba01",
+    "original_result": "FAIL",
+    "physical_complete": true,
+    "data_verification": "PASS",
+    "completed_commands": 3,
+    "planned_commands": 12,
+    "captures": 6,
+    "default_root_PASS": 7,
+    "default_root_FAIL": 1,
+    "tagged_focused": "NOT_RUN",
+    "original_failure_reclassified": false,
+    "measured_by_author": "Complete text view, exact CRLF-body plus final-LF reconstruction and in-memory SHA, actual get_file_info size."
+  },
+  "literal_rules": [
+    {
+      "id": "fixture-timeout-policy",
+      "role": "fixture",
+      "path": "internal/api/managed_registration_install_test.go",
+      "before": "[mcp_servers.w10-fixture]\\ncommand = \\\"uvx\\\"\\nargs = [\\\"serena\\\"]\\n",
+      "after": "[mcp_servers.w10-fixture]\\ncommand = \\\"uvx\\\"\\nargs = [\\\"serena\\\"]\\ntool_timeout_sec = 45\\n",
+      "preimage": {
+        "bytes": 15904,
+        "sha256": "35ab540ae33e814728c57735f91dde41c3b12ad2a2e3f8ced16f6a9000ec7a88",
+        "git_blob": "007117dcf22c2fa6125aef397349be063a88f52b"
+      },
+      "postimage": {
+        "bytes": 15927,
+        "sha256": "a9bcb2c651975883464a0331860f21036915771e5a3454692dab8a2d16beea91",
+        "git_blob": "e28a36372047bc50200558bed24e4f4980f6df08"
+      },
+      "occurrences": 1,
+      "reverse_exact": true,
+      "hunk": {
+        "old_start": 282,
+        "old_count": 7,
+        "new_start": 282,
+        "new_count": 7
+      },
+      "changed_line": 285
+    },
+    {
+      "id": "synthetic-projection-server",
+      "role": "test",
+      "path": "internal/api/managed_registration_synthetic_receiving_test.go",
+      "before": "entry.Server != \"serena\"",
+      "after": "entry.Server != \"w10-fixture\"",
+      "preimage": {
+        "bytes": 4694,
+        "sha256": "44fae5cbaa2aeebc4ac6b6b2c9dc81be8df3d327b2127035da7101813a983faf",
+        "git_blob": "3540a71c050c29a514e663ab754a7ae3ded72ac3"
+      },
+      "postimage": {
+        "bytes": 4699,
+        "sha256": "3bd42cdf3721d01180cbfcf4c00853c1159ddcd5b15ecba0d6c2e9c5a50ba653",
+        "git_blob": "fdfbbf466f85050e9114acf68de9915b77b74b2b"
+      },
+      "occurrences": 1,
+      "reverse_exact": true,
+      "hunk": {
+        "old_start": 90,
+        "old_count": 7,
+        "new_start": 90,
+        "new_count": 7
+      },
+      "changed_line": 93
+    }
+  ],
+  "normalized_patch_review": {
+    "current_delta_changed_files": 2,
+    "literal_rules": 2,
+    "literal_occurrences": 2,
+    "hunks": 2,
+    "added_source_files": 0,
+    "removed_source_files": 0,
+    "production_source_changes": 0,
+    "complete_text_forward_and_reverse": true,
+    "unified_patch_forward_and_reverse": true,
+    "retained_two_unchanged_postimages": true,
+    "overall_expected_test_file_count": 4,
+    "combined_public_ancestor_diff_materialized": false,
+    "rationale": "The exact Source12 preimage pins plus the two-rule normalized review and all four expected final SHA-256/Git blobs identify the composed result. Root retains the original four-file delta and will review the actual combined Git diff through the established native route."
+  },
+  "unified_replay": [
+    {
+      "path": "internal/api/managed_registration_install_test.go",
+      "forward_exact": true,
+      "reverse_exact": true,
+      "hunk": {
+        "old_start": 282,
+        "old_count": 7,
+        "new_start": 282,
+        "new_count": 7
+      },
+      "changed_line": 285
+    },
+    {
+      "path": "internal/api/managed_registration_synthetic_receiving_test.go",
+      "forward_exact": true,
+      "reverse_exact": true,
+      "hunk": {
+        "old_start": 90,
+        "old_count": 7,
+        "new_start": 90,
+        "new_count": 7
+      },
+      "changed_line": 93
+    }
+  ],
+  "full_source_analysis_inputs": [
+    {
+      "path": "internal/api/managed_registration_install.go",
+      "bytes": 8994,
+      "sha256": "d48a8cc2739ddf7a55f334f0f06fcf6b3e31e6b66e2e0163b4b651545b45fcca",
+      "actual_stat_bytes": 8994
+    },
+    {
+      "path": "internal/api/managed_registration_runtime.go",
+      "bytes": 37543,
+      "sha256": "3d68c7b39fb2af40a84a8c94cd4399e647a3cec58316263c52e544d2536c4637",
+      "actual_stat_bytes": 37543
+    },
+    {
+      "path": "internal/api/install.go",
+      "bytes": 212522,
+      "sha256": "be0f52f06c24a93a30d008b18a6c44b5eee76a73da09d8731902b48874ebe46c",
+      "actual_stat_bytes": 212522
+    },
+    {
+      "path": "internal/clients/codex_cli.go",
+      "bytes": 68171,
+      "sha256": "ed2d408b17186f9cbfe73c1513b6ed624216212e2f145f2a3cb7fdefe396c917",
+      "actual_stat_bytes": 68171
+    }
+  ],
+  "excerpt_analysis_inputs": [
+    {
+      "role": "managed-client-match",
+      "key": "clientMatch",
+      "path": "internal/clients/managed_registration.go",
+      "start": 549,
+      "end": 619,
+      "fragment_hash": {
+        "bytes": 3037,
+        "sha256": "b4d7e1e56361e298967aec5e898612e4d013b82c122a0c547fc0b57d3327117f"
+      },
+      "measurement": "Read-file excerpt text only; this is not a whole-file hash."
+    },
+    {
+      "role": "managed-timeout-validation",
+      "key": "clientTimeout",
+      "path": "internal/clients/managed_registration.go",
+      "start": 1311,
+      "end": 1400,
+      "fragment_hash": {
+        "bytes": 4339,
+        "sha256": "d5ff9c92765c21014c2dfd64fbac50444c574e69099526777b1ae44c2318b99f"
+      },
+      "measurement": "Read-file excerpt text only; this is not a whole-file hash."
+    },
+    {
+      "role": "reconciler-plan",
+      "key": "reconcile",
+      "path": "internal/api/managed_registration_reconciler.go",
+      "start": 133,
+      "end": 194,
+      "fragment_hash": {
+        "bytes": 3333,
+        "sha256": "9a57ab800db4d228f6d0f50b66c7d326bb5b2fb9a5ad07c912d99b6ff57a2122"
+      },
+      "measurement": "Read-file excerpt text only; this is not a whole-file hash."
+    }
+  ],
+  "finding": {
+    "primary": "The manually constructed fixture's initial stdio table lacks tool_timeout_sec while frozen desired expects45. RelocateHTTPEntry preserves nontransport policy, so actual projection reads0 and cannot satisfy exact desired45; RequireAlreadyDesired refuses.",
+    "later_assertion": "The enriched projection assertion still expected Server serena after the fixture identity became w10-fixture.",
+    "correction": "Initialize the fixture's existing policy to the already-planned45 and use the current frozen server name in the equality assertion.",
+    "limitation": "Arbitrary prior-policy versus manifest timeout mismatch remains unchanged and unqualified; no production behavior change is proposed."
+  },
+  "preserved": {
+    "real_file_boundary": true,
+    "real_managed_core": true,
+    "mutation_and_receiver_call_counts": true,
+    "assertions_except_expected_server_literal": true,
+    "timeout_assertion45": true,
+    "Go_test_budgets": true,
+    "original_eight_focused_roots": true,
+    "production_files": true,
+    "existing_receiver": true,
+    "existing_journal_projection_event": true,
+    "no_new_tests": true,
+    "no_relay_stub": true,
+    "no_new_wrapper_or_gate": true
+  },
+  "author_actions": {
+    "current_Source12_relevant_text_reads": true,
+    "new_DATA_files_only_under": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-synthetic-receiving-followup-candidate-v1",
+    "Source_edits": 0,
+    "Git_commands": 0,
+    "Go_commands": 0,
+    "native_helper_execution": 0,
+    "old_Source_reads": 0,
+    "cache_payload_reads": 0,
+    "run_raw_payload_reads": 0,
+    "test_execution": 0,
+    "old_candidate_mutations": 0
+  },
+  "validation": "Complete exact preimage and postimage texts; actual stat sizes; independent in-memory SHA-256/Git blob calculations; exact literal and unified forward/reverse replay. Candidate is not applied or tested."
+}

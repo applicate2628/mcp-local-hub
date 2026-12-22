@@ -1,0 +1,1090 @@
+{
+  "schema": "acceptance-completion-working-static-inputs-v1",
+  "status": "DRAFT_NOT_MATERIALIZED_NOT_ACCEPTED",
+  "purpose": "Continuity checkpoint for the85 frozen static rows of the previous memory-only completion blueprint; not a final materializer inventory.",
+  "read_authority": "Root explicitly authorized the listed frozen TOP/REC metadata and source files and this working draft; no raw/Source/cache/image authority is inferred from the static gates.",
+  "source": {
+    "commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+    "tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+    "source_files": 4891,
+    "source_bytes": 225267759,
+    "producer_plan_inputs": 4935,
+    "current_full_r11": "FAIL/UNKNOWN",
+    "tagged": "NOT_RUN",
+    "negative": "NOT_BOUND_NOT_RUN",
+    "held": [
+      "Source11",
+      "r11",
+      "producer7 consumer-related cache/Products/helpers",
+      "old r7/r8/r9/r10 and producer4 scopes"
+    ]
+  },
+  "files": [
+    {
+      "original_role_path": "candidates/producer-v8/artifact-manifest.json",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v8\\artifact-manifest.json",
+      "bytes": 2220,
+      "sha256": "42025205396cbf624ab71fcb45b7d366e74f6fca3a7473f95aab31acd47c3877",
+      "gate_proposal": "static-producer7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "root candidate review exact actual_members and request pin",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "candidates/producer-v8/README.md",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v8\\README.md",
+      "bytes": 8354,
+      "sha256": "48f36e75c5c144a735c9e5f97e361e86febe344e61524a776f40e253547c75e4",
+      "gate_proposal": "static-producer7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "root candidate review exact actual_members and request pin",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "candidates/producer-v8/acceptance-contract.json",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v8\\acceptance-contract.json",
+      "bytes": 5637,
+      "sha256": "256ceb780ede1aec92f0de4fbf2ffd4a73549988408874f88cb80400a205cc1e",
+      "gate_proposal": "static-producer7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "root candidate review exact actual_members and request pin",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "candidates/producer-v8/bind_final_producer_data.py",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v8\\bind_final_producer_data.py",
+      "bytes": 12550,
+      "sha256": "9864b3c2992c1ed8a63e7b7c1689d35eaf2ce3f4d78cbfb4d9a72bff2485a2f4",
+      "gate_proposal": "static-producer7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "root candidate review exact actual_members and request pin",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "candidates/producer-v8/build_final_products.ps1.in",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v8\\build_final_products.ps1.in",
+      "bytes": 16989,
+      "sha256": "f112ce0dfab94538baf5e1626c5f39d68016c76366c2a863708de4b24c0e2b0f",
+      "gate_proposal": "static-producer7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "root candidate review exact actual_members and request pin",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "candidates/producer-v8/composition-templates.json",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v8\\composition-templates.json",
+      "bytes": 24399,
+      "sha256": "1d2744e68686bccc710664c93d080eee6e26323e204366c4b6f60b06dec556f9",
+      "gate_proposal": "static-producer7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "root candidate review exact actual_members and request pin",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "candidates/producer-v8/copy_closed_trace42_caches.py",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v8\\copy_closed_trace42_caches.py",
+      "bytes": 16738,
+      "sha256": "c9867d343bfc0192fcc9fb673caffef487b8a554358feb9d233aafb1486870dc",
+      "gate_proposal": "static-producer7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "root candidate review exact actual_members and request pin",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "candidates/producer-v8/launch_final_product_helper.ps1",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v8\\launch_final_product_helper.ps1",
+      "bytes": 3733,
+      "sha256": "c50b701c2e6e39d6b63122ce20c80f9ccfcca451c866f7b6b34e2def38d55158",
+      "gate_proposal": "static-producer7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "root candidate review exact actual_members and request pin",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "candidates/producer-v8/prepare_final_inputs.py.in",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v8\\prepare_final_inputs.py.in",
+      "bytes": 12909,
+      "sha256": "77ee7f230c18e816d6a4d348e86fb0ed520a37d0fb967eb5bed3489b9f791667",
+      "gate_proposal": "static-producer7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "root candidate review exact actual_members and request pin",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "candidates/producer-v8/private_producer_scope.py",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v8\\private_producer_scope.py",
+      "bytes": 12544,
+      "sha256": "1dfd056b610f30b6e84e6603b8cbf5ecc190a9e01afbadf59ef12dee87bb4504",
+      "gate_proposal": "static-producer7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "root candidate review exact actual_members and request pin",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "candidates/producer-v8/semantic-change-inventory.json",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v8\\semantic-change-inventory.json",
+      "bytes": 32658,
+      "sha256": "62e687a5cdf9c38a62607aa81f1a3f8fa47fab96fb450c1e9e1ba2fdfdc7a6bc",
+      "gate_proposal": "static-producer7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "root candidate review exact actual_members and request pin",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "candidates/producer-v8/source-binding.request.template.json",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v8\\source-binding.request.template.json",
+      "bytes": 1047,
+      "sha256": "c130aed94b60ca4e8c74f9796fe4e1e4e108b9594a1956f50d4782ea2e134194",
+      "gate_proposal": "static-producer7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "root candidate review exact actual_members and request pin",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "candidates/producer-v8/v7-v8-delta.patch",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v8\\v7-v8-delta.patch",
+      "bytes": 24414,
+      "sha256": "08b5d02cd40b00e8e3c1478f5ced8c538daa86d9cef89280b8cbe584a92636aa",
+      "gate_proposal": "static-producer7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "root candidate review exact actual_members and request pin",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "candidates/producer-receiver-v7/artifact-manifest.json",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-receiving-candidate-v7\\artifact-manifest.json",
+      "bytes": 5086,
+      "sha256": "7d6f0981d3461d9844ef0d0795d68e9eea3aa55a3714d5026f60cf4827a660ee",
+      "gate_proposal": "static-producer7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "root candidate review exact actual_members and request pin",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "candidates/producer-receiver-v7/README.md",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-receiving-candidate-v7\\README.md",
+      "bytes": 3377,
+      "sha256": "dee06d5fdb78418830bb35b1d5e11381b77eab8d3e4227e679d7feeaae366d34",
+      "gate_proposal": "static-producer7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "root candidate review exact actual_members and request pin",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "candidates/producer-receiver-v7/bind_producer_receiver_data.py",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-receiving-candidate-v7\\bind_producer_receiver_data.py",
+      "bytes": 7502,
+      "sha256": "b9d2150d212fce4c11176536491b2c37a600009856cd7bd91c2017a17cf40ea3",
+      "gate_proposal": "static-producer7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "root candidate review exact actual_members and request pin",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "candidates/producer-receiver-v7/receive_final_producer_data.ps1.in",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-receiving-candidate-v7\\receive_final_producer_data.ps1.in",
+      "bytes": 19723,
+      "sha256": "9260b210311d25bf7b3d6af3933812b893b9f86c9dafafd69cb4c5e4b76a55a3",
+      "gate_proposal": "static-producer7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "root candidate review exact actual_members and request pin",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "candidates/producer-receiver-v7/v6-v7-path-delta.patch",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-receiving-candidate-v7\\v6-v7-path-delta.patch",
+      "bytes": 2992,
+      "sha256": "fd148dd9b5f04b950de16e112a264f6ed0c956df134f865f71fa7743f63ff453",
+      "gate_proposal": "static-producer7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "root candidate review exact actual_members and request pin",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "producer7/root/producer7-root-source-request-v1.json",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer7-root-source-request-v1.json",
+      "bytes": 1233,
+      "sha256": "4d55f33a9707efc2d96e804e61bed965f26b00530f60ae09fa7144d38899184f",
+      "gate_proposal": "static-producer7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "root candidate review exact actual_members and request pin",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "producer7/bound/bound-artifact-manifest.json",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v7\\bound-artifact-manifest.json",
+      "bytes": 1544,
+      "sha256": "1403ff08de855d3673e53740e62c86a966e2daea0f0374498eadc0e0392979d8",
+      "gate_proposal": "static-producer7-bound",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "root generated DATA review exact actual_generated_files",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "producer7/bound/build_final_products.ps1",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v7\\build_final_products.ps1",
+      "bytes": 16972,
+      "sha256": "38922c2b2e217d48d899ad12c61b2367ee5d858e25039cbe4d9cbc97326ef5cb",
+      "gate_proposal": "static-producer7-bound",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "root generated DATA review exact actual_generated_files",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "producer7/bound/composition.json",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v7\\composition.json",
+      "bytes": 905,
+      "sha256": "a6dda813132a847ebf4e672d26dcea988c4ea6c3c8f586571c0824f82e50bb0d",
+      "gate_proposal": "static-producer7-bound",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "root generated DATA review exact actual_generated_files",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "producer7/bound/final-product-helper-inputs-v7-plan.candidate.json",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v7\\final-product-helper-inputs-v7-plan.candidate.json",
+      "bytes": 872893,
+      "sha256": "ec701db6d83be7a9064c4e6b5762519f146cc2abf01bd456482e931601b781c2",
+      "gate_proposal": "static-producer7-bound",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "root generated DATA review exact actual_generated_files",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "producer7/bound/helper-build-bindings.json",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v7\\helper-build-bindings.json",
+      "bytes": 5873,
+      "sha256": "808bfb8d756c536129ca3fa53fba8fdaf02034e05b4244c31a2f87de86a48aaa",
+      "gate_proposal": "static-producer7-bound",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "root generated DATA review exact actual_generated_files",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "producer7/bound/launch_final_product_helper.ps1",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v7\\launch_final_product_helper.ps1",
+      "bytes": 3733,
+      "sha256": "c50b701c2e6e39d6b63122ce20c80f9ccfcca451c866f7b6b34e2def38d55158",
+      "gate_proposal": "static-producer7-bound",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "root generated DATA review exact actual_generated_files",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "producer7/bound/prepare_final_inputs.py",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v7\\prepare_final_inputs.py",
+      "bytes": 12940,
+      "sha256": "d55a5a818ff79921d0bfa000d54b0ab27ddb98a951f86cb00d3651a0ac534d8a",
+      "gate_proposal": "static-producer7-bound",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "root generated DATA review exact actual_generated_files",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "producer7/bound/product-build-config.json",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v7\\product-build-config.json",
+      "bytes": 2002,
+      "sha256": "0d41aa18a2d958cc7d37f0cb7cb11cca4e80bfee614fc45f5e36d76e910c6342",
+      "gate_proposal": "static-producer7-bound",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "root generated DATA review exact actual_generated_files",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "producer7/bound/publisher-source-snapshot.json",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v7\\publisher-source-snapshot.json",
+      "bytes": 831400,
+      "sha256": "6e5c7f97ea72e6bcf42011f06320078509568a783e9c311135a6f34354cc3ecc",
+      "gate_proposal": "static-producer7-bound",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "root generated DATA review exact actual_generated_files",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "producer7/bound/runtime-source-snapshot.json",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v7\\runtime-source-snapshot.json",
+      "bytes": 714020,
+      "sha256": "8e9b1891b720e51bcd6f48f1c74d7d4d12d10cf2fadd26103a9e83b712bba11f",
+      "gate_proposal": "static-producer7-bound",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "root generated DATA review exact actual_generated_files",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "producer7/bound/final-product-helper-inputs-v7-plan.json",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v7\\final-product-helper-inputs-v7-plan.json",
+      "bytes": 872892,
+      "sha256": "ff79a799b0633e1367b2e0c5dd87f75f9137ee52ec9d8de83cce267d5c598dda",
+      "gate_proposal": "static-producer7-bound",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "root approved_plan metadata; reviewed approval is not execution qualification",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "producer7/bound/producer-receiver-binding.json",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v7\\producer-receiver-binding.json",
+      "bytes": 1261,
+      "sha256": "b6d70ae4cbf5f4889f789143d464a0609e0b80b2ae7d55859c44902b96b8add0",
+      "gate_proposal": "static-producer7-preparation",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "complete fixed metadata text plus actual1261B; approved plan and receiver pins match accepted root preparation",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "producer7/bound/receive_final_producer_data.ps1",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v7\\receive_final_producer_data.ps1",
+      "bytes": 19938,
+      "sha256": "76e572c9136c12ea4821f4632a3e02dbae1b3828e495763affe3c32421503ff3",
+      "gate_proposal": "static-producer7-preparation",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "root receiver binding pin and actual file size; source body not read",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "producer7/root/producer7-root-candidate-review-v1.json",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer7-root-candidate-review-v1.json",
+      "bytes": 10487,
+      "sha256": "e0bd6e945d861a84c672eb9415c150dcbd5561ee8a8ed14c703b7b295e6e915f",
+      "gate_proposal": "static-producer7-preparation",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "accepted root action cross-pin; complete text and actual size rechecked",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "producer7/root/review-producer7-candidates-root-v1.py",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\review-producer7-candidates-root-v1.py",
+      "bytes": 8185,
+      "sha256": "8b12abe1a7dd42808e519077ba3b013a5d8a286fcfe6348965ac181bfca4886e",
+      "gate_proposal": "static-producer7-preparation",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "accepted root action source pin; source body not read",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "producer7/root/producer7-root-bound-review-v1.json",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer7-root-bound-review-v1.json",
+      "bytes": 3494,
+      "sha256": "0c8ef3b9056dbdf03c1f3042218b4f90297bcd52a767d07008d4fceb75ddc504",
+      "gate_proposal": "static-producer7-preparation",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "accepted root action cross-pin; complete text and actual size rechecked",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "producer7/root/review-approve-producer7-bound-root-v1.py",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\review-approve-producer7-bound-root-v1.py",
+      "bytes": 8114,
+      "sha256": "000b42342d1b4d26b64f4b0b13fe99f03de7fda5eaf9e70a16d51e309b13cd88",
+      "gate_proposal": "static-producer7-preparation",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "accepted root action source pin; source body not read",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "producer7/root/producer7-preparation-root-actions-v1.json",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer7-preparation-root-actions-v1.json",
+      "bytes": 9981,
+      "sha256": "652897ff6f29e83d2a487bbc64b6c552a45440f4f84f851dca9bb883c4127612",
+      "gate_proposal": "static-producer7-preparation",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "complete frozen root chronology and actual size; NOT_EXECUTED author snapshot preserved",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "candidates/runtime-v7/artifact-manifest.json",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v7\\artifact-manifest.json",
+      "bytes": 4403,
+      "sha256": "85752001c63933f72238ee81b1602288d0b4e75e74ea504e7d3067dca5ec1b2c",
+      "gate_proposal": "static-runtime7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "root runtime candidate review exact actual_members; no later execution inherited",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "candidates/runtime-v7/README.md",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v7\\README.md",
+      "bytes": 4079,
+      "sha256": "636d72a2ccf6130b7eb19021c6ecd1d3127220cfeb9d0965b3943d0e7af46a73",
+      "gate_proposal": "static-runtime7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "root runtime candidate review exact actual_members; no later execution inherited",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "candidates/runtime-v7/copy_closed_final_caches.py.in",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v7\\copy_closed_final_caches.py.in",
+      "bytes": 13059,
+      "sha256": "d7c847e5c29a83066799ebb9425b7a95b540a4e7d44e4621d31a5c706adfaa03",
+      "gate_proposal": "static-runtime7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "root runtime candidate review exact actual_members; no later execution inherited",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "candidates/runtime-v7/driver_successor.py.in",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v7\\driver_successor.py.in",
+      "bytes": 38942,
+      "sha256": "3d7d6d1897ad53d28cb2a944d766044c6b6dab961eff78254c4f1b05065bf5fc",
+      "gate_proposal": "static-runtime7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "root runtime candidate review exact actual_members; no later execution inherited",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "candidates/runtime-v7/launch_full_final_original.ps1.in",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v7\\launch_full_final_original.ps1.in",
+      "bytes": 3753,
+      "sha256": "e93d0d66435d5ca51d6ebb78c926aa93b4a74c70703d6f54b43e412a77368b30",
+      "gate_proposal": "static-runtime7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "root runtime candidate review exact actual_members; no later execution inherited",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "candidates/runtime-v7/prepare_final_runtime.py",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v7\\prepare_final_runtime.py",
+      "bytes": 16119,
+      "sha256": "6ca93f9f4d09893dca35b91d5e27e715f3f6d9979215405342a050cd1dea7b1f",
+      "gate_proposal": "static-runtime7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "root runtime candidate review exact actual_members; no later execution inherited",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "candidates/runtime-v7/receive_full_final_closed.py.in",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v7\\receive_full_final_closed.py.in",
+      "bytes": 57693,
+      "sha256": "1ab1ec89780c4f206ebe4d69dc29d400cdc1389d1cbe5e90a6c77a9c5e710272",
+      "gate_proposal": "static-runtime7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "root runtime candidate review exact actual_members; no later execution inherited",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "candidates/runtime-v7/runtime-inputs.template.json",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v7\\runtime-inputs.template.json",
+      "bytes": 14631,
+      "sha256": "601d5c799afab927cfeb22d79805c8f61e70890065526a78432a0c4301ffdb29",
+      "gate_proposal": "static-runtime7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "root runtime candidate review exact actual_members; no later execution inherited",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "candidates/runtime-v7/semantic-change-inventory.json",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v7\\semantic-change-inventory.json",
+      "bytes": 11909,
+      "sha256": "6f5a9505c0998b0a6d184e8b2e779475888bbcd28e9863b80930b7bf3a1afa75",
+      "gate_proposal": "static-runtime7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "root runtime candidate review exact actual_members; no later execution inherited",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "candidates/runtime-v7/templates-manifest.candidate.json",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v7\\templates-manifest.candidate.json",
+      "bytes": 3099,
+      "sha256": "53e4edaa76ffe7b36ba1e6a27545d90d09558b905ca0e2ae7992a6e56d0e5884",
+      "gate_proposal": "static-runtime7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "root runtime candidate review exact actual_members; no later execution inherited",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "candidates/runtime-v7/v6-v7-delta.patch",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v7\\v6-v7-delta.patch",
+      "bytes": 16220,
+      "sha256": "ed361bc7bddd513f1adc78df6259c17d4e14b74bd8d309057fd2aadfeceb0055",
+      "gate_proposal": "static-runtime7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "root runtime candidate review exact actual_members; no later execution inherited",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "candidates/runtime-binder-v6/artifact-manifest.json",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-data-binder-v6\\artifact-manifest.json",
+      "bytes": 1452,
+      "sha256": "036b49e582ef2a6bf81cfacb5315a37606961af6bf891865a3832d39b36c2cea",
+      "gate_proposal": "static-runtime7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "root runtime candidate review exact actual_members; no later execution inherited",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "candidates/runtime-binder-v6/README.md",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-data-binder-v6\\README.md",
+      "bytes": 4195,
+      "sha256": "dacbc72c916c86693e09a2d98b4fed7e2f2934c1200187bc202902d4707e33dc",
+      "gate_proposal": "static-runtime7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "root runtime candidate review exact actual_members; no later execution inherited",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "candidates/runtime-binder-v6/bind_final_runtime_data.py",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-data-binder-v6\\bind_final_runtime_data.py",
+      "bytes": 19236,
+      "sha256": "e90f5727f0fffc8aeac7a7c7715cc1a2f92644a8281c0f3eef33db4ec61320a1",
+      "gate_proposal": "static-runtime7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "root runtime candidate review exact actual_members; no later execution inherited",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "candidates/runtime-binder-v6/runtime-binding-request.template.json",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-data-binder-v6\\runtime-binding-request.template.json",
+      "bytes": 1110,
+      "sha256": "8b74cd2aa8ec52d9e1fe938d71e3b1f155300a93a21fc8abaabab6be645ff719",
+      "gate_proposal": "static-runtime7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "root runtime candidate review exact actual_members; no later execution inherited",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "candidates/runtime-binder-v6/semantic-change-inventory.json",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-data-binder-v6\\semantic-change-inventory.json",
+      "bytes": 5223,
+      "sha256": "367d6d5347f06360b752818f723eeae522812adc7c3e7e55310fca7a700bd62e",
+      "gate_proposal": "static-runtime7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "root runtime candidate review exact actual_members; no later execution inherited",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "candidates/runtime-binder-v6/v5-v6-delta.patch",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-data-binder-v6\\v5-v6-delta.patch",
+      "bytes": 4113,
+      "sha256": "e217e19ce4dceb01df656f67de5ff27241b1224b65351cfa4cfaf6273f77a527",
+      "gate_proposal": "static-runtime7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "root runtime candidate review exact actual_members; no later execution inherited",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "runtime7/root/runtime-final-candidate-v7-binder-v6-author-readback.json",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v7-binder-v6-author-readback.json",
+      "bytes": 13230,
+      "sha256": "3ecceb686edc606392c58a42d6c0aafc8572b58d7aa5f33e76be2df6fc37631e",
+      "gate_proposal": "static-runtime7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "fixed author DATA readback; complete text-derived hash matches saved pin; native-byte limitation preserved",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "runtime7/root/runtime7-root-candidate-review-v1.json",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime7-root-candidate-review-v1.json",
+      "bytes": 9185,
+      "sha256": "69e667c7e138967943cb7ede5128b7e8628f5530020cd81324bd24f8e5012cfa",
+      "gate_proposal": "static-runtime7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "root action cross-pin and full metadata text match",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "runtime7/root/review-runtime7-candidates-root-v1.py",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\review-runtime7-candidates-root-v1.py",
+      "bytes": 10738,
+      "sha256": "6ab577ee92ac3102ef4c10771e39d370507eabf45c0212142cf1e68b666362e6",
+      "gate_proposal": "static-runtime7-candidates",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "root action source pin; source body not read",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "checkpoint/root/receive-publication-recovery-closed-tail-root-v1.py",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\receive-publication-recovery-closed-tail-root-v1.py",
+      "bytes": 6133,
+      "sha256": "8e8008c7e5b645b7566a5e28743da247d23a2c4022dba6a4c62aabf104060aa0",
+      "gate_proposal": "static-checkpoint8066-context",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "previously accepted fixed static record/source pin; current ordinary file metadata size matched; public context does not assert this row already published",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "checkpoint/root/publication-recovery-closed-tail-root-materialization-v1.json",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\publication-recovery-closed-tail-root-materialization-v1.json",
+      "bytes": 599,
+      "sha256": "c913b2ba12decce0efb8ea2a1bc1e114d4be7dfcfe9c65e7db001d669abe9b35",
+      "gate_proposal": "static-checkpoint8066-context",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "previously accepted fixed static record/source pin; current ordinary file metadata size matched; public context does not assert this row already published",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "checkpoint/root/publication-recovery-closed-tail-root-reconstruction-preflight-v1.json",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\publication-recovery-closed-tail-root-reconstruction-preflight-v1.json",
+      "bytes": 686,
+      "sha256": "07194109d3df9f03fb0c77cd10353364c335cb197412ef21f403a5e43ff2c9ee",
+      "gate_proposal": "static-checkpoint8066-context",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "previously accepted fixed static record/source pin; current ordinary file metadata size matched; public context does not assert this row already published",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "checkpoint/apply/apply-receipt.json",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-apply-v1-output\\apply-receipt.json",
+      "bytes": 1283,
+      "sha256": "ce2903d31e08a25893f09617846ccd3695a33c60f01d266659c5a355c280135c",
+      "gate_proposal": "static-checkpoint8066-context",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "previously accepted fixed static record/source pin; current ordinary file metadata size matched; public context does not assert this row already published",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "checkpoint/root/review-checkpoint-inventory-root-v3.py",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\review-checkpoint-inventory-root-v3.py",
+      "bytes": 6619,
+      "sha256": "71ddb19d429bc82b16910a3cf0ae47d9995a1827481e78866c900b85f93b8ac7",
+      "gate_proposal": "static-checkpoint8066-context",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "previously accepted fixed static record/source pin; current ordinary file metadata size matched; public context does not assert this row already published",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "checkpoint/root/receive-checkpoint-package-root-v1.py",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\receive-checkpoint-package-root-v1.py",
+      "bytes": 7407,
+      "sha256": "1f45244b588dec171ff90693a3bae575b77112e3856e92c2704e16cc32a4098f",
+      "gate_proposal": "static-checkpoint8066-context",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "previously accepted fixed static record/source pin; current ordinary file metadata size matched; public context does not assert this row already published",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "checkpoint/root/receive-checkpoint-reconstruction-root-v1.py",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\receive-checkpoint-reconstruction-root-v1.py",
+      "bytes": 5082,
+      "sha256": "97798e65013228f6e8a49c0ae642312226bb57d46306dba934846207b10fdb07",
+      "gate_proposal": "static-checkpoint8066-context",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "previously accepted fixed static record/source pin; current ordinary file metadata size matched; public context does not assert this row already published",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "checkpoint/root/bind-checkpoint-apply-root-v1.py",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\bind-checkpoint-apply-root-v1.py",
+      "bytes": 7370,
+      "sha256": "2d26ca3ee9ae31baec68e089a290afab03e992f2f15eb2c8cd63f7f3b1d71f02",
+      "gate_proposal": "static-checkpoint8066-context",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "previously accepted fixed static record/source pin; current ordinary file metadata size matched; public context does not assert this row already published",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "checkpoint/root/verify-checkpoint-git-data-root-v1.py",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\verify-checkpoint-git-data-root-v1.py",
+      "bytes": 7872,
+      "sha256": "739a873d6022b9492318b380ba20e0c6e72ea301698171a9ca235ebdf06d2f96",
+      "gate_proposal": "static-checkpoint8066-context",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "previously accepted fixed static record/source pin; current ordinary file metadata size matched; public context does not assert this row already published",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "checkpoint/root/acceptance-final-run-root-inventory-review-v3.json",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-run-root-inventory-review-v3.json",
+      "bytes": 87440,
+      "sha256": "0795ece0faca96d8e3deae378688d206fc36246ec7544fadff587235d7ca5ddf",
+      "gate_proposal": "static-checkpoint8066-context",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "previously accepted fixed static record/source pin; current ordinary file metadata size matched; public context does not assert this row already published",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "checkpoint/root/acceptance-checkpoint-binding-review-v1.json",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-checkpoint-binding-review-v1.json",
+      "bytes": 91536,
+      "sha256": "6cec0483642695d1499b6d5f4363d75a3e4daab652266e772b5fbeb5471b02c8",
+      "gate_proposal": "static-checkpoint8066-context",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "previously accepted fixed static record/source pin; current ordinary file metadata size matched; public context does not assert this row already published",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "checkpoint/apply/acceptance-final-apply-bound-v1.json",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-apply-bound-v1.json",
+      "bytes": 4948,
+      "sha256": "9823d176627048e55422278076be221da6113422fcf44395a9c5d4bd9f291bd9",
+      "gate_proposal": "static-checkpoint8066-context",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "previously accepted fixed static record/source pin; current ordinary file metadata size matched; public context does not assert this row already published",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "checkpoint/apply/acceptance-final-apply-bound-v1.candidate.json",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-apply-bound-v1.candidate.json",
+      "bytes": 4949,
+      "sha256": "613898bd4e43cfa22406dcfb1dddc6d963d13e2b3cfa6cf44853a750f1cd2899",
+      "gate_proposal": "static-checkpoint8066-context",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "previously accepted fixed static record/source pin; current ordinary file metadata size matched; public context does not assert this row already published",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "checkpoint/candidate-v3/artifact-manifest.json",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-run-materializer-candidate-v3\\artifact-manifest.json",
+      "bytes": 4269,
+      "sha256": "fc8831f2a5c869dfbfc34309f371fa132a58edd84c3f2c7abab4182f73eec96a",
+      "gate_proposal": "static-checkpoint8066-context",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "previously accepted fixed static record/source pin; current ordinary file metadata size matched; public context does not assert this row already published",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "checkpoint/apply/acceptance-checkpoint-proposed-files-v1.json",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-checkpoint-proposed-files-v1.json",
+      "bytes": 124986,
+      "sha256": "e0aee85bed2d85c81f17955f441954fed2c121d5255d83d1b12eb8a117fe98f9",
+      "gate_proposal": "static-checkpoint8066-context",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "previously accepted fixed static record/source pin; current ordinary file metadata size matched; public context does not assert this row already published",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "checkpoint/apply/acceptance-checkpoint-proposed-paths-v1.txt",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-checkpoint-proposed-paths-v1.txt",
+      "bytes": 65614,
+      "sha256": "b7a0f6bee73518358dd39b8e2c1c6800ea7dad8d4f1226ab108a142ba139f8f5",
+      "gate_proposal": "static-checkpoint8066-context",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "previously accepted fixed static record/source pin; current ordinary file metadata size matched; public context does not assert this row already published",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "checkpoint/root/acceptance-checkpoint-stage60-root-byte-identity-v1.json",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-checkpoint-stage60-root-byte-identity-v1.json",
+      "bytes": 165522,
+      "sha256": "8a82ae77e9e7bb0f101a7ca7211fa83d8865eb8923029e47e9ae949e1d41ff32",
+      "gate_proposal": "static-checkpoint8066-context",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "previously accepted fixed static record/source pin; current ordinary file metadata size matched; public context does not assert this row already published",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "checkpoint/root/acceptance-checkpoint-commit24-root-byte-identity-v1.json",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-checkpoint-commit24-root-byte-identity-v1.json",
+      "bytes": 165561,
+      "sha256": "c30ac4d3b1f373298ec0ba8af1c8b3023aaa6ce19d984fa3cedc8df34cf7d814",
+      "gate_proposal": "static-checkpoint8066-context",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "previously accepted fixed static record/source pin; current ordinary file metadata size matched; public context does not assert this row already published",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "checkpoint/root/checkpoint8066-root-actions-v1.json",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\checkpoint8066-root-actions-v1.json",
+      "bytes": 21103,
+      "sha256": "e4826264d40177c97a351c70206afa2715a1dd2e98072a98666a60641062fad7",
+      "gate_proposal": "static-checkpoint8066-context",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "previously accepted fixed static record/source pin; current ordinary file metadata size matched; public context does not assert this row already published",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "checkpoint/root/checkpoint8066-publication-readback-v1.json",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\checkpoint8066-publication-readback-v1.json",
+      "bytes": 4855,
+      "sha256": "6a6ba64ca1b9ea4ff117c07690f46c85cb751979a052942d922d0babe63e2bfd",
+      "gate_proposal": "static-checkpoint8066-context",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "previously accepted fixed static record/source pin; current ordinary file metadata size matched; public context does not assert this row already published",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "checkpoint/cleanup/cleanup-checkpoint8066-public-tree-v1.json",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\cleanup-checkpoint8066-public-tree-v1.json",
+      "bytes": 180782,
+      "sha256": "07bfdd3e909eaa29e74fe3be48591303be49e385b6fa058f3f41133175c3e3be",
+      "gate_proposal": "static-checkpoint8066-context",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "previously accepted fixed static record/source pin; current ordinary file metadata size matched; public context does not assert this row already published",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "checkpoint/cleanup/review-published-checkpoint-copies-root-v1.py",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\review-published-checkpoint-copies-root-v1.py",
+      "bytes": 8435,
+      "sha256": "ac48115d845bedfefbcb1ddbf968af7148182d96a3ef525b492e200d9bc1f68e",
+      "gate_proposal": "static-checkpoint8066-context",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "previously accepted fixed static record/source pin; current ordinary file metadata size matched; public context does not assert this row already published",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "checkpoint/cleanup/cleanup-checkpoint8066-verified-plan-v1.json",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\cleanup-checkpoint8066-verified-plan-v1.json",
+      "bytes": 210807,
+      "sha256": "e6ea7c5fe6861ee3f410a257be2ca64c7c86219ea0d18cfb6cd14e4d49725f98",
+      "gate_proposal": "static-checkpoint8066-context",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "previously accepted fixed static record/source pin; current ordinary file metadata size matched; public context does not assert this row already published",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "checkpoint/report/acceptance-checkpoint-owned-report-v2.md",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-checkpoint-owned-report-v2.md",
+      "bytes": 9968,
+      "sha256": "af28299538be43abe84a24c771fd1eb5f856b9f706b9efc1b6c4cb977ea3ed84",
+      "gate_proposal": "static-checkpoint8066-context",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "previously accepted fixed static record/source pin; current ordinary file metadata size matched; public context does not assert this row already published",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "history/closed-native-v1/README.md",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\closed-native-stages32-46-evidence-v1\\README.md",
+      "bytes": 22590,
+      "sha256": "7e2572409d02c632ce99526288ccddfc4a8d70e4821b932db240c40c712d0953",
+      "gate_proposal": "static-checkpoint8066-context",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "previously accepted fixed static record/source pin; current ordinary file metadata size matched; public context does not assert this row already published",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "history/closed-native-v1/event-index.json",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\closed-native-stages32-46-evidence-v1\\event-index.json",
+      "bytes": 10256,
+      "sha256": "ebdd01b2a8c5345c73cc766caed47ad571336dc386f4e968421bed8075a95934",
+      "gate_proposal": "static-checkpoint8066-context",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "previously accepted fixed static record/source pin; current ordinary file metadata size matched; public context does not assert this row already published",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "history/closed-native-v1/artifact-manifest.json",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\closed-native-stages32-46-evidence-v1\\artifact-manifest.json",
+      "bytes": 60849,
+      "sha256": "1819a550255fbe4a2b0c28984b66c6ea50ddbca6f890cac48f6d427715ad4cb0",
+      "gate_proposal": "static-checkpoint8066-context",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "previously accepted fixed static record/source pin; current ordinary file metadata size matched; public context does not assert this row already published",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    },
+    {
+      "original_role_path": "runtime7/root/review-runtime7-generated-root-v1.py",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\review-runtime7-generated-root-v1.py",
+      "bytes": 14638,
+      "sha256": "2715f7182fd2f020fc5b83974b390fbabd662b4f684c028e7b52258f15462917",
+      "gate_proposal": "static-checkpoint8066-context",
+      "kind": "STATIC_FROZEN_DATA_OR_SOURCE",
+      "basis": "previously accepted fixed static record/source pin; current ordinary file metadata size matched; public context does not assert this row already published",
+      "execution_or_full_qualification_inherited": false,
+      "payload_body_acquired_in_this_step": false
+    }
+  ],
+  "counts": {
+    "rows": 85,
+    "preparation_rows": 57,
+    "checkpoint_rows": 28,
+    "logical_bytes": 5165287,
+    "known_public_B_matches": 5
+  },
+  "existing_public_refs_verified_in_this_recovery": [
+    {
+      "logical_role": "candidates/producer-v8/acceptance-contract.json",
+      "original_path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v8\\acceptance-contract.json",
+      "source_binding": {
+        "original_role_path": "candidates/producer-v7/acceptance-contract.json",
+        "published_path": "payloads/256ceb780ede1aec92f0de4fbf2ffd4a73549988408874f88cb80400a205cc1e.txt",
+        "kind": "exact-bytes",
+        "original_bytes": 5637,
+        "original_sha256": "256ceb780ede1aec92f0de4fbf2ffd4a73549988408874f88cb80400a205cc1e",
+        "published_bytes": 5637,
+        "published_sha256": "256ceb780ede1aec92f0de4fbf2ffd4a73549988408874f88cb80400a205cc1e",
+        "substitutions": []
+      },
+      "public_commit": "80660ea427128f8fff07ccf8fed51d40d6b7f639",
+      "package": "acceptance-final-run-20261129",
+      "bindings_sha256": "d7b97a11db7ad3338d51bb848ae8876783605464ae94ac354d0cd6fd2807ebee",
+      "qualification_inherited": false
+    },
+    {
+      "logical_role": "candidates/producer-v8/source-binding.request.template.json",
+      "original_path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v8\\source-binding.request.template.json",
+      "source_binding": {
+        "original_role_path": "candidates/producer-v7/source-binding.request.template.json",
+        "published_path": "payloads/c130aed94b60ca4e8c74f9796fe4e1e4e108b9594a1956f50d4782ea2e134194.txt.template",
+        "kind": "transparent-template",
+        "original_bytes": 1047,
+        "original_sha256": "c130aed94b60ca4e8c74f9796fe4e1e4e108b9594a1956f50d4782ea2e134194",
+        "published_bytes": 1151,
+        "published_sha256": "749643df5936e4d1679611fc7a2bac8583c52cfc7c2073d1f35c8190eb1669f8",
+        "substitutions": [
+          {
+            "marker": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@",
+            "role": "approved_work_area",
+            "transform": "double_backslashes",
+            "occurrences": 4
+          }
+        ]
+      },
+      "public_commit": "80660ea427128f8fff07ccf8fed51d40d6b7f639",
+      "package": "acceptance-final-run-20261129",
+      "bindings_sha256": "d7b97a11db7ad3338d51bb848ae8876783605464ae94ac354d0cd6fd2807ebee",
+      "qualification_inherited": false
+    },
+    {
+      "logical_role": "candidates/runtime-v7/driver_successor.py.in",
+      "original_path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v7\\driver_successor.py.in",
+      "source_binding": {
+        "original_role_path": "candidates/runtime-v6/driver_successor.py.in",
+        "published_path": "payloads/3d7d6d1897ad53d28cb2a944d766044c6b6dab961eff78254c4f1b05065bf5fc.txt",
+        "kind": "exact-bytes",
+        "original_bytes": 38942,
+        "original_sha256": "3d7d6d1897ad53d28cb2a944d766044c6b6dab961eff78254c4f1b05065bf5fc",
+        "published_bytes": 38942,
+        "published_sha256": "3d7d6d1897ad53d28cb2a944d766044c6b6dab961eff78254c4f1b05065bf5fc",
+        "substitutions": []
+      },
+      "public_commit": "80660ea427128f8fff07ccf8fed51d40d6b7f639",
+      "package": "acceptance-final-run-20261129",
+      "bindings_sha256": "d7b97a11db7ad3338d51bb848ae8876783605464ae94ac354d0cd6fd2807ebee",
+      "qualification_inherited": false
+    },
+    {
+      "logical_role": "candidates/runtime-v7/launch_full_final_original.ps1.in",
+      "original_path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v7\\launch_full_final_original.ps1.in",
+      "source_binding": {
+        "original_role_path": "candidates/runtime-v6/launch_full_final_original.ps1.in",
+        "published_path": "payloads/e93d0d66435d5ca51d6ebb78c926aa93b4a74c70703d6f54b43e412a77368b30.txt.template",
+        "kind": "transparent-template",
+        "original_bytes": 3753,
+        "original_sha256": "e93d0d66435d5ca51d6ebb78c926aa93b4a74c70703d6f54b43e412a77368b30",
+        "published_bytes": 3835,
+        "published_sha256": "bf65245de7859ab8c5789c4dcd19b9d3821d30a9161779ef5aca380b3d3f77de",
+        "substitutions": [
+          {
+            "marker": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@",
+            "role": "approved_work_area",
+            "transform": "literal",
+            "occurrences": 2
+          },
+          {
+            "marker": "@@RECOVERY_FINAL_NATIVE_USER_PROFILE_RAW@@",
+            "role": "native_user_profile",
+            "transform": "literal",
+            "occurrences": 1
+          }
+        ]
+      },
+      "public_commit": "80660ea427128f8fff07ccf8fed51d40d6b7f639",
+      "package": "acceptance-final-run-20261129",
+      "bindings_sha256": "d7b97a11db7ad3338d51bb848ae8876783605464ae94ac354d0cd6fd2807ebee",
+      "qualification_inherited": false
+    },
+    {
+      "logical_role": "candidates/runtime-v7/receive_full_final_closed.py.in",
+      "original_path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v7\\receive_full_final_closed.py.in",
+      "source_binding": {
+        "original_role_path": "candidates/runtime-v6/receive_full_final_closed.py.in",
+        "published_path": "payloads/1ab1ec89780c4f206ebe4d69dc29d400cdc1389d1cbe5e90a6c77a9c5e710272.txt.template",
+        "kind": "transparent-template",
+        "original_bytes": 57693,
+        "original_sha256": "1ab1ec89780c4f206ebe4d69dc29d400cdc1389d1cbe5e90a6c77a9c5e710272",
+        "published_bytes": 57774,
+        "published_sha256": "8384f96a8aff94aab048b1210bca4544919e76e4cdb30e64a27207901534d911",
+        "substitutions": [
+          {
+            "marker": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@",
+            "role": "approved_work_area",
+            "transform": "literal",
+            "occurrences": 3
+          }
+        ]
+      },
+      "public_commit": "80660ea427128f8fff07ccf8fed51d40d6b7f639",
+      "package": "acceptance-final-run-20261129",
+      "bindings_sha256": "d7b97a11db7ad3338d51bb848ae8876783605464ae94ac354d0cd6fd2807ebee",
+      "qualification_inherited": false
+    }
+  ],
+  "reference_limit": "Other public indexes and the201 nonstatic logical rows of the prior memory-only blueprint have not yet been restored into this working checkpoint. Do not replace the historic68-reference summary with this partial five-reference lookup.",
+  "role_label_provenance": "Role labels are deterministic re-established labels for the exact recovered paths/bytes/SHA. Byte identity with the vanished in-memory JSON or its previous role-label spelling is not claimed.",
+  "native_execution": false,
+  "materializer_execution": false,
+  "final_freeze": false
+}

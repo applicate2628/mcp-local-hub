@@ -1,0 +1,1599 @@
+diff --git a/experiments/rust-process-owner/ffi/Cargo.toml b/experiments/rust-process-owner/ffi/Cargo.toml
+index cb452856cec0251dcb08f77940cfe841b7bc4159..0e037a9cdb6ec738a3f8f08e01cd43596cb59d4b 100644
+--- a/experiments/rust-process-owner/ffi/Cargo.toml
++++ b/experiments/rust-process-owner/ffi/Cargo.toml
+@@ -7,6 +7,9 @@ publish = false
+ [lib]
+ crate-type = ["cdylib", "rlib"]
+ 
++[features]
++comparison-root-wait = []
++
+ [dependencies]
+ mcphub-process-owner-spike = { path = ".." }
+ 
+diff --git a/experiments/rust-process-owner/ffi/go/comparison_root_windows.go b/experiments/rust-process-owner/ffi/go/comparison_root_windows.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..1cc51e5072c07a3a130987d0b57abb2bdada31be
+--- /dev/null
++++ b/experiments/rust-process-owner/ffi/go/comparison_root_windows.go
+@@ -0,0 +1,99 @@
++//go:build windows && amd64 && cgo && c631_compare
++
++package caller
++
++/*
++#include <windows.h>
++#include <string.h>
++#include "../include/owner_v1.h"
++
++typedef uint32_t (*comparison_observe_fn)(mh_owner *, mh_out *, uint32_t);
++
++static int bridge_comparison_observe(HMODULE module, mh_owner *owner, int job, mh_out *out,
++    uint32_t *status, uint32_t *lookup_error) {
++    FARPROC symbol = GetProcAddress(module, job ? "mh_compare_job1" : "mh_compare_root1");
++    if (symbol == NULL) {
++        *lookup_error = GetLastError();
++        return 0;
++    }
++    comparison_observe_fn probe;
++    _Static_assert(sizeof(probe) == sizeof(symbol), "function pointer size");
++    memcpy(&probe, &symbol, sizeof(probe));
++    *status = probe(owner, out, sizeof(*out));
++    return 1;
++}
++
++typedef uint32_t (*comparison_retained_fn)(mh_owner *, uint32_t, uint64_t, mh_out *, uint32_t);
++
++static int bridge_comparison_retained(HMODULE module, mh_owner *owner, uint32_t pid,
++    uint64_t birth, mh_out *out, uint32_t *status, uint32_t *lookup_error) {
++    FARPROC symbol = GetProcAddress(module, "mh_compare_retained_root1");
++    if (symbol == NULL) {
++        *lookup_error = GetLastError();
++        return 0;
++    }
++    comparison_retained_fn check;
++    _Static_assert(sizeof(check) == sizeof(symbol), "function pointer size");
++    memcpy(&check, &symbol, sizeof(check));
++    *status = check(owner, pid, birth, out, sizeof(*out));
++    return 1;
++}
++*/
++import "C"
++
++import (
++	"errors"
++	"fmt"
++	"syscall"
++)
++
++// checkComparisonRetainedRoot verifies a fresh PID, creation time and signaled wait
++// on the still-owned original after a successful root probe.
++func (o *Owner) checkComparisonRetainedRoot(pid uint32, birth uint64) (Outcome, error) {
++	o.mu.Lock()
++	defer o.mu.Unlock()
++	if o.raw == nil {
++		return Outcome{}, errors.New("owner released")
++	}
++	var out C.mh_out
++	var status, lookupError C.uint32_t
++	if C.bridge_comparison_retained(o.lib.raw.module, o.raw, C.uint32_t(pid), C.uint64_t(birth), &out, &status, &lookupError) == 0 {
++		return Outcome{}, fmt.Errorf("resolve mh_compare_retained_root1 (code=%d): %w", uint32(lookupError), syscall.Errno(lookupError))
++	}
++	return result(status, out)
++}
++
++// ProbeComparisonRoot performs one zero-time wait on this owner's original process.
++// A successful call returns its PID, and flag 1 together with the raw exit code
++// when the root has exited. The caller still owns settlement and release.
++func (o *Owner) ProbeComparisonRoot() (Outcome, error) {
++	return o.probeComparison(false)
++}
++
++// ProbeComparisonJob returns the actual active count on the retained Job.
++// Flag 2 records successful accounting. The original handles remain owned.
++func (o *Owner) ProbeComparisonJob() (Outcome, error) {
++	return o.probeComparison(true)
++}
++
++func (o *Owner) probeComparison(job bool) (Outcome, error) {
++	o.mu.Lock()
++	defer o.mu.Unlock()
++	if o.raw == nil {
++		return Outcome{}, errors.New("owner released")
++	}
++	var out C.mh_out
++	var status, lookupError C.uint32_t
++	var queryJob C.int
++	if job {
++		queryJob = 1
++	}
++	if C.bridge_comparison_observe(o.lib.raw.module, o.raw, queryJob, &out, &status, &lookupError) == 0 {
++		return Outcome{}, fmt.Errorf("resolve comparison query (job=%t, code=%d): %w", job, uint32(lookupError), syscall.Errno(lookupError))
++	}
++	observed, err := result(status, out)
++	if err == nil && (observed.PID == 0 || observed.State != 0 || (observed.Flags&2 != 0) != job) {
++		return Outcome{}, fmt.Errorf("%w: comparison probe returned inconsistent identity, settlement or accounting", ErrInvalidOutcome)
++	}
++	return observed, err
++}
+diff --git a/experiments/rust-process-owner/ffi/go/comparison_root_windows_test.go b/experiments/rust-process-owner/ffi/go/comparison_root_windows_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..154462099fc7068c1295e6c0eb07ae807fba2360
+--- /dev/null
++++ b/experiments/rust-process-owner/ffi/go/comparison_root_windows_test.go
+@@ -0,0 +1,190 @@
++//go:build windows && amd64 && cgo && c631_compare
++
++package caller
++
++import (
++	"bufio"
++	"crypto/sha256"
++	"encoding/json"
++	"errors"
++	"fmt"
++	"io"
++	"os"
++	"path/filepath"
++	"strings"
++	"testing"
++	"time"
++	"unicode/utf16"
++)
++
++func TestComparisonRootProbePreservesFinalReplyOwner(t *testing.T) {
++	helper := os.Getenv("MCPHUB_RUST_ADOPTION_HELPER")
++	wantSHA := os.Getenv("MCPHUB_RUST_ADOPTION_HELPER_SHA256")
++	if !filepath.IsAbs(helper) || len(wantSHA) != sha256.Size*2 {
++		t.Fatal("the pinned final-reply helper requires an absolute path and SHA-256")
++	}
++	image, err := os.Open(helper)
++	if err != nil {
++		t.Fatal(err)
++	}
++	sum := sha256.New()
++	_, err = io.Copy(sum, image)
++	if err := errors.Join(err, image.Close()); err != nil {
++		t.Fatal(err)
++	}
++	if !strings.EqualFold(fmt.Sprintf("%x", sum.Sum(nil)), wantSHA) {
++		t.Fatal("final-reply helper SHA-256 differs from the admitted image")
++	}
++
++	lib, err := Open(os.Getenv("MCPHUB_RX02_FFI_DLL"))
++	closeLibrary := ownLibrary(t, lib)
++	if err != nil {
++		t.Fatal(err)
++	}
++	dir := t.TempDir()
++	input, send := goPipe(t)
++	receive, output := goPipe(t)
++	diagnostics, stderr := goPipe(t)
++	firstReply := make(chan string, 1)
++	stdoutDrain := beginOwnedIO(t, receive, func() ioOutcome {
++		return drainComparisonReply(receive, firstReply)
++	})
++	stderrDrain := beginOwnedIO(t, diagnostics, func() ioOutcome {
++		n, err := io.Copy(io.Discard, diagnostics)
++		return ioOutcome{n, err}
++	})
++	env := []EnvironmentEntry{
++		{Name: "MCPHUB_STDIO_ORIGINAL_HELPER_MODE", Value: "final"},
++		{Name: "MCPHUB_STDIO_ORIGINAL_HELPER_ROOT", Value: dir},
++	}
++	owner, initial, err := lib.NewWithStdio(helper, dir, []string{"-test.run=^TestStdioOriginalHelper$"},
++		env, Stdio{Stdin: input, Stdout: output, Stderr: stderr})
++	if owner != nil {
++		own(t, owner)
++	}
++	if err := errors.Join(err, input.Close(), output.Close(), stderr.Close()); err != nil {
++		t.Fatal(err)
++	}
++	if owner == nil || initial.PID == 0 {
++		t.Fatal("creation returned no original owner or PID")
++	}
++	var birth uint64
++	_, err = owner.AdmitIdentity(func(v IdentityObservation) error {
++		path := filepath.Clean(string(utf16.Decode(v.ImagePathUTF16)))
++		if v.PID != initial.PID || v.CreationTime100ns == 0 || v.WaitState != IdentityNotSignaled ||
++			v.OriginalJobMembership != JobMember || !strings.EqualFold(path, filepath.Clean(helper)) {
++			return errors.New("admission did not identify the suspended helper in its original Job")
++		}
++		birth = v.CreationTime100ns
++		return nil
++	})
++	if err != nil {
++		t.Fatal(err)
++	}
++	ready := filepath.Join(dir, "root-ready")
++	for deadline := time.Now().Add(5 * time.Second); ; {
++		if _, err := os.Stat(ready); err == nil {
++			break
++		} else if !errors.Is(err, os.ErrNotExist) {
++			t.Fatal(err)
++		}
++		if time.Now().After(deadline) {
++			t.Fatal("final-reply helper did not reach its root-ready barrier")
++		}
++		time.Sleep(5 * time.Millisecond)
++	}
++	live := Outcome{PID: initial.PID}
++	if got, err := owner.ProbeComparisonRoot(); err != nil || got != live {
++		t.Fatalf("root probe before request = %+v, %v, want live original", got, err)
++	}
++
++	const request = `{"jsonrpc":"2.0","id":1,"method":"test"}` + "\n"
++	if n, err := io.WriteString(send, request); err != nil || n != len(request) {
++		t.Fatalf("write request = %d bytes, %v", n, err)
++	}
++	select {
++	case line, ok := <-firstReply:
++		if !ok {
++			t.Fatalf("helper produced no reply: %+v", stdoutDrain.await(t))
++		}
++		var reply struct {
++			JSONRPC string
++			ID      int
++			Result  struct{ Value string }
++			Error   json.RawMessage
++		}
++		if err := json.Unmarshal([]byte(line), &reply); err != nil || reply.JSONRPC != "2.0" ||
++			reply.ID != 1 || reply.Result.Value != "received" || reply.Error != nil {
++			t.Fatalf("invalid final reply: %q, %v", line, err)
++		}
++	case <-time.After(5 * time.Second):
++		t.Fatal("final reply did not arrive")
++	}
++
++	// Keep stdin open. An echo helper that exits only on EOF must fail here.
++	exited := Outcome{PID: initial.PID, Flags: 1, RootExit: 0}
++	var observed Outcome
++	for deadline := time.Now().Add(5 * time.Second); ; {
++		observed, err = owner.ProbeComparisonRoot()
++		if err != nil {
++			t.Fatal(err)
++		}
++		if observed == exited {
++			break
++		}
++		if observed != live || time.Now().After(deadline) {
++			t.Fatalf("root probe after final reply = %+v, want known exit zero on the original", observed)
++		}
++		time.Sleep(5 * time.Millisecond)
++	}
++	// A full identity query also asks for the image and token. Verify the three
++	// post-exit facts directly on the same retained process instead.
++	_, mismatch := owner.checkComparisonRetainedRoot(initial.PID, birth+1)
++	requireStatus(t, mismatch, invalidState)
++	if errors.Is(mismatch, ErrInvalidOutcome) {
++		t.Fatalf("mismatched birth returned an invalid native outcome: %v", mismatch)
++	}
++	after, err := owner.checkComparisonRetainedRoot(initial.PID, birth)
++	if err != nil || after != observed {
++		t.Fatalf("fresh PID, creation time and signaled wait on the retained original: %+v, %v", after, err)
++	}
++	earlyRelease := owner.Release()
++	requireStatus(t, earlyRelease, notSettled)
++	if errors.Is(earlyRelease, ErrInvalidOutcome) {
++		t.Fatalf("early release returned an invalid native outcome: %v", earlyRelease)
++	}
++	settled := finishWithin(t, owner, 0)
++	if settled.PID != initial.PID || settled.Active != 0 {
++		t.Fatalf("settlement differs from the original: %+v", settled)
++	}
++	if err := owner.Release(); err != nil {
++		t.Fatal(err)
++	}
++	if err := closeLibrary(); err != nil {
++		t.Fatal(err)
++	}
++	stdoutResult, stderrResult := stdoutDrain.await(t), stderrDrain.await(t)
++	if err := errors.Join(stdoutResult.err, stderrResult.err, send.Close(), receive.Close(), diagnostics.Close()); err != nil {
++		t.Fatal(err)
++	}
++	t.Logf("final reply received, original PID=%d birth=%d, probe flags=%d exit=%d state=%d, finish state=%d, stdout lines=%d stderr bytes=%d",
++		after.PID, birth, observed.Flags, observed.RootExit, observed.State, settled.State, stdoutResult.n, stderrResult.n)
++}
++
++// The Go test executable may print PASS after the helper returns. Drain to EOF
++// and reject any second reply, including one following that harness trailer.
++func drainComparisonReply(file *os.File, first chan<- string) ioOutcome {
++	defer close(first)
++	scanner := bufio.NewScanner(file)
++	var lines int64
++	var unexpected error
++	for scanner.Scan() {
++		lines++
++		if lines == 1 {
++			first <- scanner.Text()
++		} else if lines != 2 || scanner.Text() != "PASS" {
++			unexpected = errors.New("unexpected additional stdout from the final-reply helper")
++		}
++	}
++	return ioOutcome{lines, errors.Join(unexpected, scanner.Err())}
++}
+diff --git a/experiments/rust-process-owner/ffi/src/lib.rs b/experiments/rust-process-owner/ffi/src/lib.rs
+index 18f506a290491731695c6db297efe9eb7046d4ba..2c84a9ca376f56049dc1c2ff3686b1f3ba402129 100644
+--- a/experiments/rust-process-owner/ffi/src/lib.rs
++++ b/experiments/rust-process-owner/ffi/src/lib.rs
+@@ -571,6 +571,87 @@ pub unsafe extern "C" fn mh_stop1(
+         })
+     }
+ }
++/// Verify the signaled identity using the still-borrowable original process handle.
++/// # Safety
++/// Same exclusive owner and disjoint output requirements as `mh_compare_root1`.
++#[cfg(feature = "comparison-root-wait")]
++#[no_mangle]
++pub unsafe extern "C" fn mh_compare_retained_root1(
++    raw: *mut Owner,
++    pid: u32,
++    birth: u64,
++    out: *mut Outcome,
++    bytes: u32,
++) -> u32 {
++    // SAFETY: forward the caller's live owner and output to the shared validator.
++    unsafe {
++        call(raw, out, bytes, |owner, out| {
++            if pid == 0 || birth == 0 {
++                return ARGUMENT;
++            }
++            let retained = owner.inner.process_view().and_then(|view| {
++                let observed_pid = view.process_id()?;
++                let observed_birth = view.creation_time_100ns()?;
++                let observed_wait = view.wait_state()?;
++                Ok(observed_pid == pid
++                    && observed_birth == birth
++                    && observed_wait == mcphub_process_owner_spike::RootWait::Signaled)
++            });
++            match retained {
++                Ok(true) => OK,
++                Ok(false) => STATE,
++                Err(error) => failure(out, error),
++            }
++        })
++    }
++}
++
++/// Probe the retained root process once for the stdio consumer comparison.
++/// A known exit is cached by `wait_root` and returned in the ordinary outcome.
++/// The original Job, process, and thread remain available for later settlement.
++/// # Safety
++/// Same exclusive owner and disjoint output requirements as `mh_finish1`.
++#[cfg(feature = "comparison-root-wait")]
++#[no_mangle]
++pub unsafe extern "C" fn mh_compare_root1(raw: *mut Owner, out: *mut Outcome, bytes: u32) -> u32 {
++    // SAFETY: forward the caller's live owner and output to the shared validator.
++    unsafe {
++        call(raw, out, bytes, |owner, out| {
++            if owner.terminal {
++                return STATE;
++            }
++            match owner.inner.wait_root(Duration::ZERO) {
++                Ok(_) => OK,
++                Err(error) => failure(out, error),
++            }
++        })
++    }
++}
++
++/// Read the active process count on this retained original Job without settling it.
++/// # Safety
++/// Same exclusive owner and disjoint output requirements as `mh_compare_root1`.
++#[cfg(feature = "comparison-root-wait")]
++#[no_mangle]
++pub unsafe extern "C" fn mh_compare_job1(raw: *mut Owner, out: *mut Outcome, bytes: u32) -> u32 {
++    // SAFETY: forward the caller's live owner and output to the shared validator.
++    unsafe {
++        call(raw, out, bytes, |owner, out| {
++            if owner.terminal {
++                return STATE;
++            }
++            match owner.inner.active_processes() {
++                Ok(count) => {
++                    out.flags |= ACTIVE_KNOWN;
++                    out.active = count;
++                    OK
++                }
++                Err(error) => failure(out, error),
++            }
++        })
++    }
++}
++
+ /// Wait within finite budget. Pending and failures keep this owner live.
+ /// # Safety
+ /// Same live owner/output requirements as mh_admit1.
+diff --git a/internal/daemon/comparison_create_error_windows_test.go b/internal/daemon/comparison_create_error_windows_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..c27221fbad5a1407a9483d949575a483603e8494
+--- /dev/null
++++ b/internal/daemon/comparison_create_error_windows_test.go
+@@ -0,0 +1,76 @@
++//go:build windows && amd64 && cgo && c631_compare && c631_rust_arm
++
++package daemon
++
++import (
++	"context"
++	"errors"
++	"os"
++	"path/filepath"
++	"strings"
++	"syscall"
++	"testing"
++	"time"
++
++	caller "mcphub-owner-ffi-caller"
++)
++
++// The separate stdio-metadata DLL corrupts only the returned create layout
++// after it transfers the real suspended owner. The normal DLL is used for E5.
++func TestComparisonMalformedCreateClosesUnadmittedOwner(t *testing.T) {
++	if comparisonStdioArm() != "rust" || os.Getenv("MCPHUB_FFI_FAULT") != "stdio-metadata" {
++		t.Fatal("the separate Rust stdio-metadata qualification is required")
++	}
++	helper := os.Getenv("MCPHUB_RUST_ADOPTION_HELPER")
++	comparisonImageSHA256(t, helper, os.Getenv("MCPHUB_RUST_ADOPTION_HELPER_SHA256"))
++	dll := os.Getenv("MCPHUB_RX02_FFI_DLL")
++	pin := comparisonImageSHA256(t, dll, os.Getenv("MCPHUB_RUST_ADOPTION_DLL_SHA256"))
++	root := t.TempDir()
++	h, err := NewStdioHost(HostConfig{
++		Command: helper, Args: []string{"-test.run=^TestStdioOriginalHelper$"}, WorkingDir: root,
++		Env: map[string]string{stdioOriginalHelperMode: "echo", stdioOriginalHelperRoot: root},
++	})
++	if err != nil {
++		t.Fatal(err)
++	}
++	startErr := h.Start(context.Background())
++	// Start receives the original cleanup on a partial acquisition. Always
++	// attempt to receive that same owner even on an unexpected creation result.
++	observer, cancel := context.WithTimeout(context.Background(), 10*time.Second)
++	defer cancel()
++	settled, stopErr := h.StopObserved(observer)
++	if !errors.Is(startErr, caller.ErrInvalidOutcome) || !errors.Is(settled.PrimaryError, caller.ErrInvalidOutcome) {
++		t.Fatalf("malformed successful create lost its primary error: %v, %v", startErr, settled.PrimaryError)
++	}
++	if stopErr != nil || !settled.Complete() || settled.NoNativeAttempt || settled.NativeSettlement == nil {
++		t.Fatalf("original partial-start owner did not settle: %+v, %v", settled, stopErr)
++	}
++	owner := h.original
++	if owner == nil || owner.original == nil || owner.job != nil || h.originalLaunch != nil || h.cfg.LaunchCapability != nil {
++		t.Fatal("partial start lost the actual Rust creator")
++	}
++	identity, err := owner.original.Identity()
++	if err != nil || !identity.Known || identity.PID <= 0 || identity.NativeBirthFILETIME == 0 || identity != settled.OriginalIdentity {
++		t.Fatalf("missing retained original identity: %+v, %v", identity, err)
++	}
++	image, actual, present := owner.original.ComparisonRustImage()
++	if !present || !strings.EqualFold(filepath.Clean(image), filepath.Clean(dll)) || actual != pin {
++		t.Fatal("partial-start owner differs from the pinned metadata-fault DLL")
++	}
++	snap := settled.NativeSettlement.Snapshot()
++	if snap.Error != nil || snap.RootIdentity != identity || !snap.RootWaitKnown || !settled.RootWait.Known ||
++		settled.RootWait.Error != nil || snap.RootExitCode != 1 || settled.RootWait.ExitCode != 1 ||
++		snap.TerminalAction != "request-succeeded" || !snap.OriginalJobExited || snap.FinalActive != 0 ||
++		snap.AccountingKnown || snap.MembersExited || !snap.HandlesClosed {
++		t.Fatalf("retained suspended owner cleanup evidence differs: %+v", snap)
++	}
++	if _, err := os.Stat(filepath.Join(root, "root-ready")); !errors.Is(err, os.ErrNotExist) {
++		t.Fatalf("unadmitted helper entered its test body or marker status was ambiguous: %v", err)
++	}
++	for i, file := range owner.files {
++		if file == nil || file.file == nil || file.closeError != nil || file.file.Fd() != uintptr(syscall.InvalidHandle) {
++			t.Fatalf("original stdio file %d was not received closed", i)
++		}
++	}
++	t.Logf("malformed create retained original PID=%d birth=%d, stop exit=1, original Job zero, six files closed", identity.PID, identity.NativeBirthFILETIME)
++}
+diff --git a/internal/daemon/comparison_launch_go_windows.go b/internal/daemon/comparison_launch_go_windows.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..819feb08225bc6619ad6ffc85493618c1141fd75
+--- /dev/null
++++ b/internal/daemon/comparison_launch_go_windows.go
+@@ -0,0 +1,15 @@
++//go:build windows && (!c631_compare || !c631_rust_arm || !amd64 || !cgo)
++
++package daemon
++
++import (
++	"os"
++
++	"mcp-local-hub/internal/process"
++)
++
++func comparisonStdioArm() string { return "go" }
++
++func comparisonStdioLaunchOps() stdioOriginalLaunchOps {
++	return stdioOriginalLaunchOps{pipe: os.Pipe, job: process.NewJobObserved, start: process.StartWithJobFilesOriginal}
++}
+diff --git a/internal/daemon/comparison_launch_rust_windows.go b/internal/daemon/comparison_launch_rust_windows.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..4a4f71a6b2d3a3d6f42c5c308ba8e88f1b2c5eab
+--- /dev/null
++++ b/internal/daemon/comparison_launch_rust_windows.go
+@@ -0,0 +1,16 @@
++//go:build windows && amd64 && cgo && c631_compare && c631_rust_arm
++
++package daemon
++
++import (
++	"os"
++
++	"mcp-local-hub/internal/process"
++)
++
++func comparisonStdioArm() string { return "rust" }
++
++func comparisonStdioLaunchOps() stdioOriginalLaunchOps {
++	// The Rust creator allocates the sole Job while acquiring the suspended child.
++	return stdioOriginalLaunchOps{pipe: os.Pipe, start: process.StartComparisonRustOriginal}
++}
+diff --git a/internal/daemon/comparison_stdio_windows_test.go b/internal/daemon/comparison_stdio_windows_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..b937647838ce05798eb55ac45985adb383b3b713
+--- /dev/null
++++ b/internal/daemon/comparison_stdio_windows_test.go
+@@ -0,0 +1,572 @@
++//go:build windows && amd64 && cgo && c631_compare
++
++package daemon
++
++import (
++	"context"
++	"crypto/sha256"
++	"encoding/json"
++	"errors"
++	"fmt"
++	"net/http"
++	"net/http/httptest"
++	"os"
++	"path/filepath"
++	"strings"
++	"syscall"
++	"testing"
++	"time"
++	"unsafe"
++
++	"golang.org/x/sys/windows"
++
++	"mcp-local-hub/internal/buildinfo"
++)
++
++const comparisonSourceCommit = "de5645f5095dcd0e07fd8a9c5520c1e489375de1"
++
++type comparisonDLLPin struct {
++	path, sha256 string
++}
++
++func comparisonImageSHA256(t *testing.T, path, expected string) string {
++	t.Helper()
++	if !filepath.IsAbs(path) || len(expected) != sha256.Size*2 {
++		t.Fatal("an admitted absolute image path and SHA-256 are required")
++	}
++	image, err := os.ReadFile(path)
++	if err != nil {
++		t.Fatal(err)
++	}
++	actual := fmt.Sprintf("%x", sha256.Sum256(image))
++	if !strings.EqualFold(actual, expected) {
++		t.Fatalf("comparison image %q differs from its admitted SHA-256", filepath.Base(path))
++	}
++	return actual
++}
++
++func TestRustAdoptionStdioConsumer(t *testing.T) {
++	if os.Getenv("MCPHUB_RUST_ADOPTION") != "1" {
++		t.Fatal("the matching isolated comparison run is required")
++	}
++	arm := comparisonStdioArm()
++	if (arm != "go" && arm != "rust") || arm != os.Getenv("MCPHUB_RUST_ADOPTION_ARM") {
++		t.Fatalf("compiled comparison arm %q differs from the requested arm", arm)
++	}
++	_, commit, _ := buildinfo.Get()
++	if commit != comparisonSourceCommit {
++		t.Fatalf("compiled comparison base commit differs: %q", commit)
++	}
++	exe, err := os.Executable()
++	if err != nil || filepath.Base(exe) != "mcphub.exe" {
++		t.Fatal("host must be the admitted mcphub.exe image")
++	}
++	var dll comparisonDLLPin
++	if arm == "rust" {
++		dll.path = os.Getenv("MCPHUB_RX02_FFI_DLL")
++		dll.sha256 = comparisonImageSHA256(t, dll.path, os.Getenv("MCPHUB_RUST_ADOPTION_DLL_SHA256"))
++	}
++	helper := os.Getenv("MCPHUB_RUST_ADOPTION_HELPER")
++	helperSHA := comparisonImageSHA256(t, helper, os.Getenv("MCPHUB_RUST_ADOPTION_HELPER_SHA256"))
++	root := os.Getenv("MCPHUB_RUST_ADOPTION_ROOT")
++	if !filepath.IsAbs(root) {
++		t.Fatal("the comparison case root must be absolute")
++	}
++	if info, err := os.Lstat(root); err != nil || !info.IsDir() {
++		t.Fatalf("exclusive campaign case root missing: %v", err)
++	}
++	clock := newRustAdoptionClock(t)
++	var clockCases []rustAdoptionRPCClock
++	var results []map[string]any
++	var rpcTotal int
++	for _, name := range []string{"healthy-after-canceled-observers", "final-reply", "lifetime-cancel"} {
++		var result map[string]any
++		var clockCase rustAdoptionRPCClock
++		if !t.Run(name, func(t *testing.T) {
++			result = rustAdoptionCase(t, arm, helper, root, name, dll, clock, &clockCase)
++		}) {
++			return
++		}
++		if result == nil {
++			t.Fatalf("required comparison case %q did not run", name)
++		}
++		results = append(results, result)
++		clockCases = append(clockCases, clockCase)
++		rpcTotal += clockCase.RPCCount
++	}
++	report := map[string]any{
++		"schema":                           "rust-real-stdio-consumer-v2",
++		"arm":                              arm,
++		"source_commit":                    commit,
++		"helper_sha256":                    helperSHA,
++		"comparison_dll_sha256":            results[0]["comparison_dll_sha256"],
++		"cases":                            results,
++		"case_count":                       len(results),
++		"rpc_count":                        rpcTotal,
++		"runtime_launch_overrides_used":    false,
++		"session_setup":                    "existing-createSession-without-initialize-RPC",
++		"performance_improvement_asserted": false,
++	}
++	raw, err := json.Marshal(report)
++	if err != nil {
++		t.Fatal(err)
++	}
++	fmt.Printf("RUST_ADOPTION_RECEIPT %s\n", raw)
++
++	// All three original owners and their workers have closed before these
++	// diagnostic probes. The timer reads remain at their historical call sites.
++	readCosts := clock.readCosts()
++	transitions := clock.transitions()
++	clockReport := map[string]any{
++		"schema":                  "rust-real-stdio-consumer-clock-diagnostic-v2",
++		"arm":                     arm,
++		"source_commit":           commit,
++		"helper_sha256":           helperSHA,
++		"comparison_dll_sha256":   results[0]["comparison_dll_sha256"],
++		"base_overlay_sha256":     "f262cf8691925242489097814760792dca6abcbc402dfce03e4c55a6fd56f571",
++		"qpc_frequency_hz":        clock.frequency,
++		"go_origin_qpc_bracket":   clock.originBracket,
++		"cases":                   clockCases,
++		"read_costs":              readCosts,
++		"transitions":             transitions,
++		"qpc_query_failures":      clock.queryFailures,
++		"probe_order":             "go-origin-before,qpc-before,original-rpc-timer-and-loop,qpc-after,go-origin-after",
++		"qpc_interval_scope":      "enclosing-original-rpc-and-its-Go-timer-reads",
++		"overhead_subtracted":     false,
++		"clock_quantum_asserted":  false,
++		"historical_cause_proved": false,
++	}
++	rawClock, err := json.Marshal(clockReport)
++	if err != nil {
++		t.Fatal(err)
++	}
++	fmt.Printf("RUST_ADOPTION_CLOCK_DIAGNOSTIC %s\n", rawClock)
++	if clock.queryFailures != 0 {
++		t.Errorf("clock diagnostic contains %d failed QPC queries; original closure receipt is separate", clock.queryFailures)
++	}
++}
++
++func rustAdoptionCase(t *testing.T, arm, helper, root, name string, dll comparisonDLLPin, clock *rustAdoptionClock, clockCase *rustAdoptionRPCClock) map[string]any {
++	t.Helper()
++	caseRoot := filepath.Join(root, name)
++	if err := os.Mkdir(caseRoot, 0700); err != nil {
++		t.Fatalf("case directory must be new: %v", err)
++	}
++	mode := "echo"
++	rpcCount := 1
++	if name == "final-reply" {
++		mode = "final"
++	}
++	if name == "healthy-after-canceled-observers" {
++		rpcCount = 64
++	}
++	h, err := NewStdioHost(HostConfig{
++		Command:    helper,
++		Args:       []string{"-test.run=^TestStdioOriginalHelper$"},
++		WorkingDir: caseRoot,
++		Env:        map[string]string{stdioOriginalHelperMode: mode, stdioOriginalHelperRoot: caseRoot},
++	})
++	if err != nil {
++		t.Fatal(err)
++	}
++	if h.originalLaunch != nil || h.cfg.LaunchCapability != nil {
++		t.Fatal("comparison host already has a launch override")
++	}
++	// Observer bounds do not replace the host's 2-second stop or 5-second
++	// natural drain deadline. Cancel functions release their own resources:
++	// https://pkg.go.dev/context@go1.27.4#WithTimeout
++	lifetime, cancelLifetime := context.WithCancel(context.Background())
++	defer cancelLifetime()
++	t.Cleanup(func() {
++		h.mu.Lock()
++		retained := h.original != nil
++		h.mu.Unlock()
++		if !retained {
++			return
++		}
++		observer, cancel := context.WithTimeout(context.Background(), 10*time.Second)
++		defer cancel()
++		settled, stopErr := h.StopObserved(observer)
++		if stopErr != nil || !settled.Complete() {
++			t.Errorf("same-owner fixture cleanup incomplete: %+v err=%v", settled, stopErr)
++		}
++	})
++	started := time.Now()
++	if err := h.Start(lifetime); err != nil {
++		t.Fatal(err)
++	}
++	originalTestBarrier(t, filepath.Join(caseRoot, "root-ready"))
++	startNS := time.Since(started).Nanoseconds()
++	h.mu.Lock()
++	owner := h.original
++	if owner == nil || owner.original == nil || !owner.original.Created() || h.originalLaunch != nil || h.cfg.LaunchCapability != nil {
++		h.mu.Unlock()
++		t.Fatal("comparison startup did not retain its actual original owner")
++	}
++	original := owner.original
++	identity := owner.identity
++	goJob := owner.job != nil
++	unexpectedGoProcess := arm == "rust" && (h.job != nil || h.cmd == nil ||
++		h.cmd.Process != nil || h.cmd.ProcessState != nil || h.ExitState() != nil)
++	h.mu.Unlock()
++	if !identity.Known || identity.PID <= 0 || identity.NativeBirthFILETIME == 0 || goJob != (arm == "go") || unexpectedGoProcess {
++		t.Fatal("actual original creation identity or selected backend differs")
++	}
++	created, err := original.Identity()
++	if err != nil || created != identity {
++		t.Fatalf("creator identity differs from the host's retained original: %v", err)
++	}
++	imagePath, imageSHA, hasRustImage := original.ComparisonRustImage()
++	if hasRustImage != (arm == "rust") {
++		t.Fatal("original owner backend differs from the compiled comparison arm")
++	}
++	if hasRustImage {
++		if !filepath.IsAbs(imagePath) || !strings.EqualFold(filepath.Clean(imagePath), filepath.Clean(dll.path)) ||
++			!strings.EqualFold(imageSHA, dll.sha256) {
++			t.Fatal("original owner's Rust DLL differs from the independently pinned file")
++		}
++	} else if imagePath != "" || imageSHA != "" {
++		t.Fatal("Go owner unexpectedly reports a Rust DLL")
++	}
++	if name == "healthy-after-canceled-observers" {
++		canceled, cancel := context.WithCancel(context.Background())
++		cancel()
++		if source, err := h.OriginalMemberSource(canceled); source != nil || !errors.Is(err, context.Canceled) {
++			t.Fatalf("pre-canceled source observer: source=%v err=%v", source, err)
++		}
++		if observed, err := h.ObserveOriginalMembers(canceled); observed != nil || !errors.Is(err, context.Canceled) {
++			t.Fatalf("pre-canceled member observer: observation=%v err=%v", observed, err)
++		}
++		if stopped, err := h.StopObserved(canceled); !stopped.Pending || !errors.Is(err, context.Canceled) {
++			t.Fatalf("pre-canceled stop observer: %+v err=%v", stopped, err)
++		}
++		owner.stopMu.Lock()
++		stopStarted := owner.stopStarted
++		owner.stopMu.Unlock()
++		if stopStarted {
++			t.Fatal("observer cancellation started lifetime termination")
++		}
++	}
++	// The origin-relative Go reads enclose the QPC pair. No diagnostic call
++	// is inserted between the original rpcStarted and rpcNS expressions.
++	*clockCase = rustAdoptionRPCClock{Name: name, RPCCount: rpcCount}
++	clockCase.GoOriginBeforeNS = time.Since(clock.origin).Nanoseconds()
++	clockCase.QPCBefore = clock.read()
++	rpcStarted := time.Now()
++	for index := 0; index < rpcCount; index++ {
++		comparisonStdioRPC(t, h, fmt.Sprintf("%s-%03d", name, index))
++	}
++	rpcNS := time.Since(rpcStarted).Nanoseconds()
++	clockCase.QPCAfter = clock.read()
++	clockCase.GoOriginAfterNS = time.Since(clock.origin).Nanoseconds()
++	if name == "lifetime-cancel" {
++		cancelLifetime()
++	}
++	stopStarted := time.Now()
++	observer, cancelObserver := context.WithTimeout(context.Background(), 10*time.Second)
++	defer cancelObserver()
++	if name != "healthy-after-canceled-observers" {
++		if err := originalJoin(observer, h.ChildExited()); err != nil {
++			t.Fatalf("original lifetime completion not received: %v", err)
++		}
++	}
++	settled, stopErr := h.StopObserved(observer)
++	stopNS := time.Since(stopStarted).Nanoseconds()
++	if stopErr != nil || !settled.Complete() || settled.NoNativeAttempt || settled.NativeSettlement == nil ||
++		!settled.RootWait.Known || settled.RootWait.Error != nil || settled.OriginalIdentity != identity || settled.Deadline.IsZero() {
++		t.Fatalf("same-owner terminal receiving incomplete: %+v err=%v", settled, stopErr)
++	}
++	if name == "final-reply" && settled.RootWait.ExitCode != 0 {
++		t.Fatalf("final-reply helper exit differs: %+v", settled.RootWait)
++	}
++	if name == "lifetime-cancel" && !errors.Is(settled.PrimaryError, context.Canceled) {
++		t.Fatalf("lifetime cancellation was lost: %v", settled.PrimaryError)
++	}
++	if name != "lifetime-cancel" && settled.PrimaryError != nil {
++		t.Fatalf("unexpected primary error: %v", settled.PrimaryError)
++	}
++	signals := []<-chan struct{}{
++		owner.rootDone, owner.stdoutDone, owner.stderrDone, owner.watcherDone,
++		owner.lifetimeDone, owner.stopDone, owner.input.joined, h.ChildExited(),
++	}
++	for _, done := range signals {
++		select {
++		case <-done:
++		default:
++			t.Fatal("terminal result preceded an owned worker's completion")
++		}
++	}
++	for index, file := range owner.files {
++		if file == nil || file.file == nil || file.closeError != nil {
++			t.Fatalf("original file %d missing or close failed", index)
++		}
++		if fd := file.file.Fd(); fd != uintptr(syscall.InvalidHandle) {
++			t.Fatalf("original file %d retains a live Go descriptor after close", index)
++		}
++		// Windows Stat probes the invalidated native handle after os.File.Close.
++		if _, err := file.file.Stat(); !errors.Is(err, os.ErrClosed) && !errors.Is(err, windows.ERROR_INVALID_HANDLE) {
++			t.Fatalf("original file %d did not report a closed state: %v", index, err)
++		}
++	}
++	again, againErr := h.StopObserved(observer)
++	if againErr != nil || !again.Complete() || !again.Deadline.Equal(settled.Deadline) ||
++		again.NativeSettlement != settled.NativeSettlement || again.RootWait != settled.RootWait ||
++		again.OriginalIdentity != settled.OriginalIdentity {
++		t.Fatalf("repeat receiving renewed or replaced settlement: %+v err=%v", again, againErr)
++	}
++	h.mu.Lock()
++	retained := h.original == owner && owner.original == original && h.originalLaunch == nil && h.cfg.LaunchCapability == nil
++	h.mu.Unlock()
++	if !retained {
++		t.Fatal("repeated terminal receiving changed original custody or used a launch override")
++	}
++	native := settled.NativeSettlement.Snapshot()
++	if native.Error != nil || native.RootIdentity != identity || !native.HandlesClosed || !native.RootWaitKnown ||
++		native.RootExitCode != settled.RootWait.ExitCode || native.FinalActive != 0 ||
++		native.OriginalJobExited != (arm == "rust") || native.MembersExited != (arm == "go") || native.AccountingKnown != (arm == "go") {
++		t.Fatalf("original process/tree/handle evidence incomplete: %+v", native)
++	}
++	if time.Now().After(settled.Deadline) {
++		t.Fatal("complete process, tree and worker evidence arrived after the original stop deadline")
++	}
++	clockCase.RPCNS = rpcNS
++	return map[string]any{
++		"name":                              name,
++		"rpc_count":                         rpcCount,
++		"start_ns":                          startNS,
++		"rpc_ns":                            rpcNS,
++		"stop_ns":                           stopNS,
++		"case_ns":                           time.Since(started).Nanoseconds(),
++		"original_identity":                 identity,
++		"original_exit_code":                settled.RootWait.ExitCode,
++		"go_job_selected":                   goJob,
++		"comparison_dll_sha256":             imageSHA,
++		"original_job_exited":               native.OriginalJobExited,
++		"members_exited":                    native.MembersExited,
++		"accounting_known":                  native.AccountingKnown,
++		"final_active":                      native.FinalActive,
++		"handles_closed":                    native.HandlesClosed,
++		"files_closed":                      len(owner.files),
++		"owned_completion_signals_received": len(signals),
++		"same_original_owner":               true,
++		"same_terminal_receipt":             true,
++		"same_stop_deadline":                true,
++		"received_before_stop_deadline":     true,
++		"stop_deadline":                     settled.Deadline,
++		"primary_canceled":                  errors.Is(settled.PrimaryError, context.Canceled),
++		"complete":                          settled.Complete(),
++	}
++}
++
++func comparisonStdioRPC(t *testing.T, h *StdioHost, clientID string) {
++	t.Helper()
++	body, err := json.Marshal(map[string]any{
++		"jsonrpc": "2.0", "id": clientID, "method": "test",
++	})
++	if err != nil {
++		t.Fatal(err)
++	}
++	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
++	defer cancel()
++	request := httptest.NewRequestWithContext(ctx, http.MethodPost,
++		"http://127.0.0.1/mcp", strings.NewReader(string(body)))
++	request.Header.Set("Content-Type", "application/json")
++	request.Header.Set("Mcp-Session-Id", acquireSessionID(t, h))
++	response := httptest.NewRecorder()
++	h.HTTPHandler().ServeHTTP(response, request)
++	if response.Code != http.StatusOK {
++		t.Fatalf("native host HTTP reply: status=%d body=%s", response.Code, response.Body.String())
++	}
++	var reply struct {
++		JSONRPC string `json:"jsonrpc"`
++		ID      string `json:"id"`
++		Result  struct {
++			Value string `json:"value"`
++		} `json:"result"`
++		Error json.RawMessage `json:"error"`
++	}
++	if err := json.Unmarshal(response.Body.Bytes(), &reply); err != nil {
++		t.Fatalf("native host returned invalid JSON: %v", err)
++	}
++	if reply.JSONRPC != "2.0" || reply.ID != clientID || reply.Result.Value != "received" || len(reply.Error) != 0 {
++		t.Fatalf("native host lost the exact reply or original string ID: %s", response.Body.String())
++	}
++}
++
++const (
++	rustAdoptionClockCostSamples       = 32
++	rustAdoptionClockTransitionSamples = 64
++	// One twentieth of a second is a 50 ms requested observation window.
++	// The integer sample cap also bounds a counter that stops advancing.
++	rustAdoptionClockBudgetDivisor = 20
++	rustAdoptionClockProbePause    = time.Millisecond
++)
++
++type rustAdoptionQPCRead struct {
++	Ticks int64  `json:"ticks"`
++	OK    bool   `json:"ok"`
++	Error string `json:"error,omitempty"`
++}
++
++type rustAdoptionQPCPair struct {
++	Before rustAdoptionQPCRead `json:"before"`
++	After  rustAdoptionQPCRead `json:"after"`
++}
++
++type rustAdoptionRPCClock struct {
++	Name             string              `json:"name"`
++	RPCCount         int                 `json:"rpc_count"`
++	RPCNS            int64               `json:"rpc_ns"`
++	GoOriginBeforeNS int64               `json:"go_origin_before_ns"`
++	QPCBefore        rustAdoptionQPCRead `json:"qpc_before"`
++	QPCAfter         rustAdoptionQPCRead `json:"qpc_after"`
++	GoOriginAfterNS  int64               `json:"go_origin_after_ns"`
++}
++
++type rustAdoptionGoClockProbe struct {
++	Before    rustAdoptionQPCRead `json:"before"`
++	GoValueNS int64               `json:"go_value_ns"`
++	After     rustAdoptionQPCRead `json:"after"`
++}
++
++type rustAdoptionClockCosts struct {
++	SamplesPerKind int                        `json:"samples_per_kind"`
++	QPCPairs       []rustAdoptionQPCPair      `json:"qpc_pairs"`
++	GoNowSince     []rustAdoptionGoClockProbe `json:"go_now_since"`
++	GoOriginSince  []rustAdoptionGoClockProbe `json:"go_origin_since"`
++}
++
++type rustAdoptionClockTransitions struct {
++	RequestedBudgetNS    int64                      `json:"requested_budget_ns"`
++	RequestedBudgetTicks int64                      `json:"requested_budget_ticks"`
++	MaxSamples           int                        `json:"max_samples"`
++	RequestedPauseNS     int64                      `json:"requested_pause_ns"`
++	Samples              []rustAdoptionGoClockProbe `json:"samples"`
++	ObservedQPCTicks     *uint64                    `json:"observed_qpc_elapsed_ticks"`
++	StopReason           string                     `json:"stop_reason"`
++}
++
++type rustAdoptionClock struct {
++	counter       *windows.LazyProc
++	frequency     int64
++	origin        time.Time
++	originBracket rustAdoptionQPCPair
++	queryFailures int
++}
++
++func newRustAdoptionClock(t *testing.T) *rustAdoptionClock {
++	t.Helper()
++	// x/sys/windows v0.47.0 does not export QPC/QPF wrappers. Resolve both
++	// system procedures before a helper is started, outside measured RPCs.
++	kernel32 := windows.NewLazySystemDLL("kernel32.dll")
++	counter := kernel32.NewProc("QueryPerformanceCounter")
++	frequency := kernel32.NewProc("QueryPerformanceFrequency")
++	if err := counter.Find(); err != nil {
++		t.Fatalf("resolve QPC: %v", err)
++	}
++	if err := frequency.Find(); err != nil {
++		t.Fatalf("resolve QPF: %v", err)
++	}
++	var hz int64
++	// Call is //go:uintptrescapes. The pointer conversion stays directly in
++	// the call expression and addresses only the WinAPI int64 output buffer.
++	ok, _, lastErr := frequency.Call(uintptr(unsafe.Pointer(&hz)))
++	if ok == 0 || hz <= 0 {
++		t.Fatalf("QPF failed or returned a nonpositive frequency: result=%d hz=%d last-error=%v", ok, hz, lastErr)
++	}
++	clock := &rustAdoptionClock{counter: counter, frequency: hz}
++	clock.originBracket.Before = clock.read()
++	clock.origin = time.Now()
++	clock.originBracket.After = clock.read()
++	if clock.queryFailures != 0 {
++		t.Fatal("initial QPC origin bracket unavailable")
++	}
++	return clock
++}
++
++func (clock *rustAdoptionClock) read() rustAdoptionQPCRead {
++	var ticks int64
++	ok, _, lastErr := clock.counter.Call(uintptr(unsafe.Pointer(&ticks)))
++	result := rustAdoptionQPCRead{Ticks: ticks, OK: ok != 0}
++	// LazyProc.Call's lastErr is always non-nil, even on successful WinAPI
++	// calls. BOOL, not lastErr alone, determines QPC success.
++	if ok == 0 {
++		clock.queryFailures++
++		result.Error = fmt.Sprintf("QueryPerformanceCounter returned FALSE; last-error=%v", lastErr)
++	}
++	return result
++}
++
++func (clock *rustAdoptionClock) readCosts() rustAdoptionClockCosts {
++	result := rustAdoptionClockCosts{SamplesPerKind: rustAdoptionClockCostSamples}
++	for index := 0; index < rustAdoptionClockCostSamples; index++ {
++		qpc := rustAdoptionQPCPair{Before: clock.read()}
++		qpc.After = clock.read()
++		result.QPCPairs = append(result.QPCPairs, qpc)
++
++		// Empty original timer expression: these are observed enclosing
++		// costs, not a guaranteed overhead bound to subtract from an RPC.
++		timer := rustAdoptionGoClockProbe{Before: clock.read()}
++		started := time.Now()
++		timer.GoValueNS = time.Since(started).Nanoseconds()
++		timer.After = clock.read()
++		result.GoNowSince = append(result.GoNowSince, timer)
++
++		origin := rustAdoptionGoClockProbe{Before: clock.read()}
++		origin.GoValueNS = time.Since(clock.origin).Nanoseconds()
++		origin.After = clock.read()
++		result.GoOriginSince = append(result.GoOriginSince, origin)
++	}
++	return result
++}
++
++func (clock *rustAdoptionClock) transitions() rustAdoptionClockTransitions {
++	// ceil(frequency / 20), without multiplying counts into nanoseconds.
++	budgetTicks := clock.frequency / rustAdoptionClockBudgetDivisor
++	if clock.frequency%rustAdoptionClockBudgetDivisor != 0 {
++		budgetTicks++
++	}
++	result := rustAdoptionClockTransitions{
++		RequestedBudgetNS:    int64(time.Second / rustAdoptionClockBudgetDivisor),
++		RequestedBudgetTicks: budgetTicks,
++		MaxSamples:           rustAdoptionClockTransitionSamples,
++		RequestedPauseNS:     int64(rustAdoptionClockProbePause),
++		StopReason:           "sample_cap",
++	}
++	for index := 0; index < rustAdoptionClockTransitionSamples; index++ {
++		sample := rustAdoptionGoClockProbe{Before: clock.read()}
++		sample.GoValueNS = time.Since(clock.origin).Nanoseconds()
++		sample.After = clock.read()
++		result.Samples = append(result.Samples, sample)
++		result.ObservedQPCTicks = nil
++		if !sample.Before.OK || !sample.After.OK {
++			result.StopReason = "counter_failure"
++			break
++		}
++		first := result.Samples[0].Before.Ticks
++		previousAfter := first
++		if len(result.Samples) > 1 {
++			previousAfter = result.Samples[len(result.Samples)-2].After.Ticks
++		}
++		if sample.Before.Ticks < previousAfter || sample.After.Ticks < sample.Before.Ticks {
++			result.StopReason = "counter_order_ambiguous_or_reversed"
++			break
++		}
++		// Unsigned subtraction represents the full nonnegative distance
++		// even if a valid signed QPC interval crosses zero.
++		elapsedTicks := uint64(sample.After.Ticks) - uint64(first)
++		result.ObservedQPCTicks = &elapsedTicks
++		if elapsedTicks >= uint64(budgetTicks) {
++			result.StopReason = "qpc_budget"
++			break
++		}
++		if index+1 == rustAdoptionClockTransitionSamples {
++			break
++		}
++		// Requested 1 ms pauses improve the chance of seeing transitions
++		// without a busy wait. The QPC bound is cooperative: scheduling or
++		// the last read/sleep may overshoot it; raw actual ticks are retained.
++		time.Sleep(rustAdoptionClockProbePause)
++	}
++	return result
++}
+diff --git a/internal/daemon/host_original_windows.go b/internal/daemon/host_original_windows.go
+index c79bd576d25c8f573fea73ad40c11b18e9e44dc7..a410d780d553bc16516238bfd135f4383ed0f7de 100644
+--- a/internal/daemon/host_original_windows.go
++++ b/internal/daemon/host_original_windows.go
+@@ -7,7 +7,6 @@ import (
+ 	"context"
+ 	"errors"
+ 	"fmt"
+-	"os"
+ 	"os/exec"
+ 
+ 	"mcp-local-hub/internal/process"
+@@ -44,7 +43,7 @@ func (h *StdioHost) startOriginal(ctx context.Context, cmd *exec.Cmd) (selected
+ 	if cmd.Err != nil {
+ 		return true, fmt.Errorf("start subprocess: %w", cmd.Err)
+ 	}
+-	ops := stdioOriginalLaunchOps{pipe: os.Pipe, job: process.NewJobObserved, start: process.StartWithJobFilesOriginal}
++	ops := comparisonStdioLaunchOps()
+ 	if h.originalLaunch != nil {
+ 		if h.originalLaunch.pipe != nil {
+ 			ops.pipe = h.originalLaunch.pipe
+@@ -79,9 +78,11 @@ func (h *StdioHost) startOriginal(ctx context.Context, cmd *exec.Cmd) (selected
+ 	p.input = &stdioOriginalInput{file: p.files[1], joined: make(chan struct{})}
+ 	h.stdin = p.input
+ 	var err error
+-	p.job, err = ops.job(process.JobOptions{KillOnClose: true})
+-	if err != nil {
+-		return true, err
++	if ops.job != nil {
++		p.job, err = ops.job(process.JobOptions{KillOnClose: true})
++		if err != nil {
++			return true, err
++		}
+ 	}
+ 	if err := ctx.Err(); err != nil {
+ 		return true, err
+diff --git a/internal/process/comparison_image_windows.go b/internal/process/comparison_image_windows.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..73ec4400369b20026d4fb54b9f38d6e019c35cd1
+--- /dev/null
++++ b/internal/process/comparison_image_windows.go
+@@ -0,0 +1,13 @@
++//go:build windows && amd64 && cgo && c631_compare
++
++package process
++
++// ComparisonRustImage reports the image admitted by this original creator.
++func (p *AtCreateJobProcess) ComparisonRustImage() (string, string, bool) {
++	if p != nil {
++		if image, ok := p.child.(interface{ comparisonRustImage() (string, string, bool) }); ok {
++			return image.comparisonRustImage()
++		}
++	}
++	return "", "", false
++}
+diff --git a/internal/process/comparison_original_windows.go b/internal/process/comparison_original_windows.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..15170a39a5581a73c8a286ceeaf32f2dc8c11ab0
+--- /dev/null
++++ b/internal/process/comparison_original_windows.go
+@@ -0,0 +1,406 @@
++//go:build windows && amd64 && cgo && c631_compare && c631_rust_arm
++
++package process
++
++import (
++	"bytes"
++	"context"
++	"crypto/sha256"
++	"errors"
++	"fmt"
++	"os"
++	"os/exec"
++	"path/filepath"
++	"runtime"
++	"sort"
++	"strings"
++	"sync"
++	"syscall"
++	"time"
++	"unicode/utf16"
++	"unsafe"
++
++	"golang.org/x/sys/windows"
++
++	caller "mcphub-owner-ffi-caller"
++)
++
++// comparisonRustChild is the native child of the same AtCreateJobProcess used by
++// the stdio host. Only the comparison's explicitly admitted helper may start.
++type comparisonRustChild struct {
++	gate          *originalMemberCustody
++	waitDone      chan struct{}
++	library       *caller.Library
++	owner         *caller.Owner
++	pid           uint32
++	identity      ContainedRootIdentity
++	root          containedWaitResult // published by AtCreateJobProcess through waitDone
++	dllPath       string
++	dllSHA256     string
++	createEntered bool
++	stdioCloseErr error
++	jobExited     bool // written and read under the same original terminal permit
++	closeOnce     sync.Once
++	closeErr      error
++}
++
++// StartComparisonRustOriginal runs only as the compiled comparison-arm creator.
++// The returned capability retains every transferred native owner on startup error.
++func StartComparisonRustOriginal(job *Job, cmd *exec.Cmd, stdin, stdout, stderr *os.File) (*AtCreateJobProcess, error) {
++	if job != nil || cmd == nil || stdin == nil || stdout == nil || stderr == nil {
++		return nil, errors.New("comparison creation requires three original files and a single Rust Job")
++	}
++	child := &comparisonRustChild{gate: newOriginalMemberCustody(), waitDone: make(chan struct{})}
++	original := &AtCreateJobProcess{child: child, observer: child, waitDone: child.waitDone}
++	err := child.start(cmd, stdin, stdout, stderr)
++	if err != nil && child.owner == nil {
++		// A partially loaded Library remains ours until its explicit close returns.
++		// A failed native create without an owner conveys no positive child closure.
++		if child.library != nil {
++			child.closeOnce.Do(func() { child.closeErr = child.library.Close() })
++			err = errors.Join(err, child.closeErr)
++		}
++		if !child.createEntered && child.closeErr == nil {
++			return nil, err
++		}
++	}
++	return original, err
++}
++
++func (c *comparisonRustChild) comparisonRustImage() (string, string, bool) {
++	if c.owner != nil {
++		return c.dllPath, c.dllSHA256, true
++	}
++	return "", "", false
++}
++
++func (c *comparisonRustChild) start(cmd *exec.Cmd, input containedInputFile, output, diagnostic containedWriteFile) error {
++	if cmd == nil || len(cmd.Args) != 2 || cmd.Args[1] != "-test.run=^TestStdioOriginalHelper$" ||
++		!filepath.IsAbs(cmd.Path) || !filepath.IsAbs(cmd.Dir) || len(cmd.ExtraFiles) != 0 ||
++		!strings.EqualFold(filepath.Clean(cmd.Path), filepath.Clean(os.Getenv("MCPHUB_RUST_ADOPTION_HELPER"))) {
++		return errors.New("original comparison command differs from its bound helper")
++	}
++	stdin, inOK := input.(*os.File)
++	stdout, outOK := output.(*os.File)
++	stderr, errOK := diagnostic.(*os.File)
++	if !inOK || !outOK || !errOK || stdin == nil || stdout == nil || stderr == nil {
++		return errors.New("comparison child requires three owned stdio files")
++	}
++	env, err := comparisonCommandEnvironment(cmd.Environ())
++	if err != nil {
++		return err
++	}
++	sid, err := currentProcessUserSID()
++	if err != nil {
++		return err
++	}
++	c.dllPath = os.Getenv("MCPHUB_RX02_FFI_DLL")
++	if !filepath.IsAbs(c.dllPath) {
++		return errors.New("comparison DLL requires an absolute path")
++	}
++	image, err := os.ReadFile(c.dllPath)
++	if err != nil {
++		return err
++	}
++	c.dllSHA256 = fmt.Sprintf("%x", sha256.Sum256(image))
++	if !strings.EqualFold(c.dllSHA256, os.Getenv("MCPHUB_RUST_ADOPTION_DLL_SHA256")) {
++		return errors.New("comparison DLL SHA-256 differs from its admitted image")
++	}
++	c.library, err = caller.Open(c.dllPath)
++	if err != nil {
++		return err
++	}
++	c.createEntered = true
++	var creation caller.Outcome
++	c.owner, creation, err = c.library.NewWithStdio(cmd.Path, cmd.Dir, cmd.Args[1:], env,
++		caller.Stdio{Stdin: stdin, Stdout: stdout, Stderr: stderr})
++	c.pid = creation.PID
++	if c.owner == nil && err != nil {
++		return err
++	}
++	if c.owner == nil {
++		return errors.New("comparison creation produced no original owner")
++	}
++	bind := func(v caller.IdentityObservation) error {
++		path := filepath.Clean(string(utf16.Decode(v.ImagePathUTF16)))
++		if v.PID == 0 || (c.pid != 0 && v.PID != c.pid) || v.CreationTime100ns == 0 || v.OriginalJobMembership != caller.JobMember ||
++			v.WaitState != caller.IdentityNotSignaled || !strings.EqualFold(path, filepath.Clean(cmd.Path)) ||
++			!bytes.Equal(v.TokenUserSID, unsafe.Slice((*byte)(unsafe.Pointer(sid)), sid.Len())) {
++			return errors.New("comparison admission could not bind the original suspended helper identity")
++		}
++		c.pid = v.PID
++		birth := v.CreationTime100ns
++		ft := syscall.Filetime{LowDateTime: uint32(birth), HighDateTime: uint32(birth >> 32)}
++		c.identity = ContainedRootIdentity{Known: true, PID: int(v.PID), NativeBirthFILETIME: birth,
++			StartedAt: time.Unix(0, ft.Nanoseconds()).UTC().Format(time.RFC3339Nano)}
++		return nil
++	}
++	if err != nil || c.pid == 0 {
++		if err == nil {
++			err = errors.New("comparison creation supplied an owner without a PID")
++		}
++		var copyErr *caller.StdioCopyError
++		if errors.As(err, &copyErr) && copyErr.Operation == "close" {
++			// A nonnil owner can accompany multiple one-shot temporary-copy close errors.
++			c.stdioCloseErr = err
++		}
++		// A malformed create report can clear the PID despite transferring custody.
++		// Bind only for cleanup from that same suspended owner, without resuming it.
++		original, queryErr := c.owner.QueryIdentity()
++		if queryErr == nil {
++			queryErr = bind(original)
++		}
++		return errors.Join(err, queryErr)
++	}
++	_, err = c.owner.AdmitIdentity(bind)
++	return err
++}
++
++var comparisonOrdinal = windows.NewLazySystemDLL("kernel32.dll").NewProc("CompareStringOrdinal")
++
++func comparisonCommandEnvironment(entries []string) ([]caller.EnvironmentEntry, error) {
++	type namedEntry struct {
++		entry caller.EnvironmentEntry
++		units []uint16
++	}
++	ordered := make([]namedEntry, len(entries))
++	for i, entry := range entries {
++		name, value, ok := strings.Cut(entry, "=")
++		if !ok || name == "" {
++			return nil, errors.New("comparison FFI cannot represent a hidden or malformed environment entry")
++		}
++		units, err := syscall.UTF16FromString(name)
++		if err != nil {
++			return nil, err
++		}
++		ordered[i] = namedEntry{caller.EnvironmentEntry{Name: name, Value: value}, units}
++	}
++	if err := comparisonOrdinal.Find(); err != nil {
++		return nil, err
++	}
++	var orderErr error
++	sort.Slice(ordered, func(i, j int) bool {
++		if orderErr != nil {
++			return false
++		}
++		left, right := ordered[i].units, ordered[j].units
++		order, _, err := comparisonOrdinal.Call(
++			uintptr(unsafe.Pointer(&left[0])), uintptr(len(left)-1),
++			uintptr(unsafe.Pointer(&right[0])), uintptr(len(right)-1), 1)
++		runtime.KeepAlive(left)
++		runtime.KeepAlive(right)
++		if order == 0 {
++			orderErr = fmt.Errorf("compare original environment names: %w", err)
++		}
++		return order == 1 // CSTR_LESS_THAN; the native owner also rejects equal names.
++	})
++	if orderErr != nil {
++		return nil, orderErr
++	}
++	env := make([]caller.EnvironmentEntry, len(ordered))
++	for i, entry := range ordered {
++		env[i] = entry.entry
++	}
++	return env, nil
++}
++
++func (c *comparisonRustChild) prepareContainedObservation() {}
++func (c *comparisonRustChild) containedCreated() bool       { return c.owner != nil }
++
++func (c *comparisonRustChild) containedRootIdentity() (ContainedRootIdentity, error) {
++	if !c.identity.Known {
++		return c.identity, ErrContainmentUnavailable
++	}
++	return c.identity, nil
++}
++
++func (c *comparisonRustChild) containedStartLive(ctx context.Context) (bool, error) {
++	if ctx == nil {
++		return false, errors.New("original liveness context is missing")
++	}
++	if err := ctx.Err(); err != nil {
++		return false, err
++	}
++	if c.owner == nil || !c.identity.Known {
++		return false, ErrContainmentUnavailable
++	}
++	v, err := c.owner.QueryIdentity()
++	if err != nil {
++		return false, err
++	}
++	if v.PID != c.pid || v.CreationTime100ns != c.identity.NativeBirthFILETIME || v.OriginalJobMembership != caller.JobMember {
++		return false, errors.New("liveness query differs from the admitted original identity")
++	}
++	return v.WaitState == caller.IdentityNotSignaled, nil
++}
++
++func (c *comparisonRustChild) wait() containedWaitResult {
++	if c.owner == nil {
++		c.root.err = ErrContainmentUnavailable
++		return c.root
++	}
++	for {
++		out, err := c.owner.ProbeComparisonRoot()
++		if err == nil && out.PID != c.pid {
++			err = errors.New("root probe changed original PID")
++		}
++		if err != nil || out.Flags&1 != 0 {
++			c.root = containedWaitResult{exitCode: int(out.RootExit), exited: err == nil, err: err}
++			return c.root
++		}
++		time.Sleep(creatorClosureAdmissionInterval)
++	}
++}
++
++func (c *comparisonRustChild) originalMemberTerminal(ctx context.Context) (*originalMemberTerminalPermit, error) {
++	return c.gate.beginTerminal(ctx)
++}
++
++func (c *comparisonRustChild) settleContained(ctx context.Context, natural bool) (ContainedNativeSnapshot, error) {
++	snapshot := ContainedNativeSnapshot{RootIdentity: c.identity, TerminalAction: string(creatorTerminalNotRequested), Error: c.stdioCloseErr}
++	permit, err := originalMemberPermitFromContext(ctx, c.gate)
++	if err != nil {
++		return snapshot, err
++	}
++	if c.owner == nil {
++		return snapshot, errors.New("native creation supplied no original capability for settlement")
++	}
++	observeJob := func() (bool, error) {
++		if err := permit.markNativeEntry(ctx); err != nil {
++			return false, err
++		}
++		job, err := c.owner.ProbeComparisonJob()
++		if err != nil {
++			return false, err
++		}
++		if job.PID != c.pid || job.Flags != 3 || !c.root.exited || int(job.RootExit) != c.root.exitCode {
++			return false, errors.New("native original Job query contradicts the received root wait")
++		}
++		snapshot.RootWaitKnown, snapshot.RootExitCode = true, c.root.exitCode
++		snapshot.FinalActive = job.Active
++		if job.Active == 0 {
++			c.jobExited, snapshot.OriginalJobExited = true, true
++		}
++		return c.jobExited, nil
++	}
++	if natural {
++		select {
++		case <-c.waitDone:
++		default:
++			return snapshot, errors.New("natural stop preceded the original root waiter")
++		}
++		if exited, err := observeJob(); exited || err != nil {
++			return snapshot, err
++		}
++	}
++	if err := permit.markNativeEntry(ctx); err != nil {
++		return snapshot, err
++	}
++	snapshot.TerminalAction = string(creatorTerminalRequestedUnknown)
++	if _, err := c.owner.Stop(1); err != nil {
++		snapshot.TerminalAction = string(creatorTerminalRequestFailed)
++		return snapshot, err
++	}
++	snapshot.TerminalAction = string(creatorTerminalRequestSucceeded)
++	select {
++	case <-c.waitDone:
++	case <-ctx.Done():
++		return snapshot, ctx.Err()
++	}
++	if !c.root.exited {
++		return snapshot, errors.Join(ErrContainmentUnavailable, c.root.err)
++	}
++	ticker := time.NewTicker(creatorClosureAdmissionInterval)
++	defer ticker.Stop()
++	for {
++		if exited, err := observeJob(); exited || err != nil {
++			return snapshot, err
++		}
++		select {
++		case <-ctx.Done():
++			return snapshot, ctx.Err()
++		case <-ticker.C:
++		}
++	}
++}
++
++func (c *comparisonRustChild) originalMemberCloseReady(permit *originalMemberTerminalPermit) error {
++	_, err := c.originalCloseDeadline(permit)
++	return err
++}
++
++func (c *comparisonRustChild) originalCloseDeadline(permit *originalMemberTerminalPermit) (time.Time, error) {
++	if err := permit.validate(c.gate); err != nil {
++		return time.Time{}, err
++	}
++	select {
++	case <-c.waitDone:
++	default:
++		return time.Time{}, &OriginalMemberBorrowPendingError{Stage: "comparison-original-root-wait"}
++	}
++	if !c.jobExited {
++		return time.Time{}, &OriginalMemberBorrowPendingError{Stage: "comparison-original-job-exit"}
++	}
++	c.gate.mu.Lock()
++	deadline, bound := c.gate.terminalDeadline, c.gate.terminalBound
++	c.gate.mu.Unlock()
++	if !bound {
++		return time.Time{}, errors.New("original terminal deadline is unavailable")
++	}
++	if !time.Now().Before(deadline) {
++		return time.Time{}, context.DeadlineExceeded
++	}
++	return deadline, nil
++}
++
++func (c *comparisonRustChild) closeOriginalWithPermit(permit *originalMemberTerminalPermit) error {
++	deadline, err := c.originalCloseDeadline(permit)
++	if err != nil {
++		return err
++	}
++	ctx, cancel := context.WithDeadline(context.Background(), deadline)
++	defer cancel()
++	if err := permit.markNativeEntry(ctx); err != nil {
++		return err
++	}
++	c.closeOnce.Do(func() {
++		out, err := c.owner.Finish(0)
++		if err != nil || (out.State != 2 && out.State != 3) || out.PID != c.pid || out.Flags&1 == 0 ||
++			int(out.RootExit) != c.root.exitCode {
++			c.closeErr = errors.Join(err, errors.New("original native close returned no valid terminal outcome"))
++			return
++		}
++		if out.State == 3 {
++			err = fmt.Errorf("native close failure (mask=%#x, thread/process/job codes=%v)", out.CleanupMask, out.CleanupCodes)
++		}
++		// Release only after actual terminal completion. Library.Close itself
++		// refuses unloading a DLL with a retained native allocation.
++		releaseErr := c.owner.Release()
++		libraryErr := c.library.Close()
++		c.closeErr = errors.Join(err, releaseErr, libraryErr)
++	})
++	return c.closeErr
++}
++
++func (c *comparisonRustChild) terminate(milliseconds uint32) error {
++	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(milliseconds)*time.Millisecond)
++	defer cancel()
++	permit, err := c.originalMemberTerminal(ctx)
++	if err != nil {
++		return err
++	}
++	defer permit.finish()
++	_, err = c.settleContained(withOriginalMemberTerminalPermit(ctx, permit), false)
++	return err
++}
++
++func (c *comparisonRustChild) close() error {
++	permit, err := c.originalMemberTerminal(nil)
++	if err != nil {
++		return err
++	}
++	defer permit.finish()
++	return c.closeOriginalWithPermit(permit)
++}
++
++func (c *comparisonRustChild) closeContainedJobBackstop() error { return c.close() }
+diff --git a/internal/process/contained_stream_observed.go b/internal/process/contained_stream_observed.go
+index 3a416c8abf2dc235bbfc11dd0488806333f23c2f..07596d0a5c0f4867251b9c9ed9d6f0f972cbdeaf 100644
+--- a/internal/process/contained_stream_observed.go
++++ b/internal/process/contained_stream_observed.go
+@@ -23,6 +23,8 @@ type ContainedNativeSnapshot struct {
+ 	RootWaitKnown      bool
+ 	RootExitCode       int
+ 	TerminalAction     string
++	// OriginalJobExited records aggregate exit observed on the retained native Job.
++	OriginalJobExited  bool `json:",omitempty"`
+ 	MembersExited      bool
+ 	AccountingKnown    bool
+ 	InitialTotal       uint32
+@@ -52,7 +54,7 @@ func (s *ContainedProcessSettlement) Complete() bool {
+ 		return false
+ 	}
+ 	v := s.snapshot
+-	return v.Error == nil && v.HandlesClosed && ((v.RootIdentity.Known && v.RootWaitKnown && v.MembersExited && v.AccountingKnown && v.FinalActive == 0) || v.NoChildKnown)
++	return v.Error == nil && v.HandlesClosed && ((v.RootIdentity.Known && v.RootWaitKnown && v.FinalActive == 0 && (v.OriginalJobExited || v.MembersExited && v.AccountingKnown)) || v.NoChildKnown)
+ }
+ 
+ type ContainedStreamSlot struct {

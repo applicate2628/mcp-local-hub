@@ -1,0 +1,65 @@
+{
+  "schema": "root-original-cache-copy-control-only-snapshot-v1",
+  "status": "CONTROL_DATA_EXACT_NO_HELD_PAYLOAD_GRANT",
+  "full_status": "FAIL_UNKNOWN",
+  "controls": [
+    {
+      "name": "cache-bootstrap.json",
+      "bytes": 1277,
+      "sha256": "9d25882ff758007c61f63420a0f82e2323f3663ed51c556241935e40628f491f"
+    },
+    {
+      "name": "cache-copy-receipt.json",
+      "bytes": 2728,
+      "sha256": "fe49185e06a8906d526007c53736c661f608095dddba0dfb0fe827c35b4d0aab"
+    }
+  ],
+  "parent_main_control": {
+    "bytes": 806805,
+    "sha256": "1cf13f0b5eb9336178ffc16a76f0b23b10b200c7d75a7fcee4f30d5ab4bcd955"
+  },
+  "root_full_receiving": {
+    "bytes": 1310,
+    "sha256": "c880da7280bea259deaede1ec3691b9d57c2f1f58efba31bd80c15248c4ced9f"
+  },
+  "main_binds_bootstrap": true,
+  "bootstrap_binds_copy_receipt": true,
+  "all_control_copies_root_exact_received": true,
+  "copy_status": "COPIED",
+  "original_donor_received_closed": true,
+  "copy_source_destination_inventory_equal": true,
+  "copy_prior_modified": false,
+  "copy_cache_consumer_execution_performed": false,
+  "original_donor": "producer9",
+  "original_donor_build_cache": {
+    "files": 10567,
+    "bytes": 2948539839
+  },
+  "original_donor_module_cache": {
+    "files": 3778,
+    "bytes": 105167881
+  },
+  "inventory_sha256": "2a10ec235fd25c01dccb575a1abac9614af607955a4cd34c984f88498e3f1fa5",
+  "inventory_payload_read": false,
+  "static_separation_inputs": {
+    "core": {
+      "bytes": 35256,
+      "sha256": "a79d410013f9f0c4422289d0803add14e08e2389815d863c689f84dd847285ba"
+    },
+    "copier": {
+      "bytes": 13399,
+      "sha256": "778588a209cb9f1b2f1c7f9fd82bb26f9bc3bf36e3f9a95d322e530649b3509a"
+    }
+  },
+  "scope": "Original donor9 cache separation is assessed independently of r13 private cache and Source13. Any new copy requires its own reviewed original controls and fresh destination. No current cache bytes measured here.",
+  "physical_complete": false,
+  "cache_handoff_granted": false,
+  "source_payload_access": false,
+  "cache_payload_access": false,
+  "image_payload_access": false,
+  "raw_capture_access": false,
+  "r13_private_cache": "HELD",
+  "source13": "HELD",
+  "full_acceptance_pass": false,
+  "cleanup_authority": false
+}

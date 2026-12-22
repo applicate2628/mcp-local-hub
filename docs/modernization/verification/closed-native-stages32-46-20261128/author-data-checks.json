@@ -1,0 +1,16 @@
+{
+  "schema": "closed-native-stages32-46-materialization-v1",
+  "status": "EXACT_CLOSED_DATA_MATERIALIZED",
+  "events": 22,
+  "commands": 127,
+  "command_captures": 254,
+  "empty_controller_captures": 44,
+  "original_text_files": 498,
+  "original_text_bytes": 34836710,
+  "lossless_trace_preserved": true,
+  "trace_role_substitutions": 531,
+  "scanner_qualification": "NOT_REQUESTED_BY_DATA_TOOL",
+  "preserved_sources_imported_or_executed": false,
+  "Source_cache_UNKNOWN_read": false,
+  "historical_results_changed": false
+}

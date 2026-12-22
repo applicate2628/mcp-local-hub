@@ -1,0 +1,31 @@
+go: downloading gopkg.in/yaml.v3 v3.0.1
+go: downloading golang.org/x/net v0.57.0
+go: downloading golang.org/x/sys v0.47.0
+go: downloading golang.org/x/sync v0.22.0
+go: downloading github.com/pelletier/go-toml/v2 v2.4.3
+go: downloading github.com/Microsoft/go-winio v0.6.2
+go: downloading github.com/spf13/cobra v1.10.2
+go: downloading github.com/tailscale/hujson v0.0.0-20260727124030-b80ff77dac4f
+go: downloading filippo.io/age v1.3.1
+# mcp-local-hub/internal/api
+internal\api\hub_enrollment_client_windows.go:14:2: module lookup disabled by GOPROXY=off
+# mcp-local-hub/internal/api
+third_party\gofrs-flock\flock_windows.go:13:2: module lookup disabled by GOPROXY=off
+# mcp-local-hub/internal/api
+internal\api\legacy_detect.go:21:2: module lookup disabled by GOPROXY=off
+# mcp-local-hub/internal/api
+internal\api\marketplace_safety.go:10:2: module lookup disabled by GOPROXY=off
+# mcp-local-hub/internal/api
+internal\api\api.go:18:2: module lookup disabled by GOPROXY=off
+# mcp-local-hub/internal/api
+internal\api\adopt_profile_update.go:14:2: module lookup disabled by GOPROXY=off
+# mcp-local-hub/internal/api
+internal\process\process_rss_windows.go:6:2: module lookup disabled by GOPROXY=off
+# mcp-local-hub/internal/api
+internal\clients\entry_bytes.go:13:2: module lookup disabled by GOPROXY=off
+# mcp-local-hub/internal/api
+internal\clients\claude_local_toggle.go:41:2: module lookup disabled by GOPROXY=off
+# mcp-local-hub/internal/api
+internal\secrets\vault.go:15:2: module lookup disabled by GOPROXY=off
+# mcp-local-hub/internal/api
+internal\lldb\cmd.go:4:2: module lookup disabled by GOPROXY=off

@@ -1,0 +1,56 @@
+[
+  {
+    "path": "c-source/MANIFEST.json",
+    "source_member": "MANIFEST.json",
+    "bytes": 1489,
+    "sha256": "974e394dd6a685b146b769e169e0c1787f1236b9971e35750a3a0c2b3cb0d164"
+  },
+  {
+    "path": "c-source/README.md",
+    "source_member": "README.md",
+    "bytes": 2688,
+    "sha256": "a41904978bdb12115817d6865f87f735a27a72750e31590af135e045843b07c6"
+  },
+  {
+    "path": "c-source/patches/comparison-retained-root.patch",
+    "source_member": "patches/comparison-retained-root.patch",
+    "bytes": 6199,
+    "sha256": "b4c6b656bc42ee41662e7306c0d811e46b4ba94e6680ea283aaef193884903c5"
+  },
+  {
+    "path": "c-source/patches/comparison-root-final.patch",
+    "source_member": "patches/comparison-root-final.patch",
+    "bytes": 10477,
+    "sha256": "38e82f8675c07e66d16b6ed5a594ffabcd4fa92cf2fa3eed8e7d3f3477660851"
+  },
+  {
+    "path": "c-source/patches/comparison-stdio-successor.patch",
+    "source_member": "patches/comparison-stdio-successor.patch",
+    "bytes": 51155,
+    "sha256": "12c76644545979382904301e31ad0f750e10b5eba3f041047633a5c353c2e4dd"
+  },
+  {
+    "path": "c-source/patches/retained-library-close.patch",
+    "source_member": "patches/retained-library-close.patch",
+    "bytes": 1471,
+    "sha256": "e197aee47ad8c9d98849b5a7e7a0ac1729db1772bf09d2dbadf631346f7bc82c"
+  },
+  {
+    "path": "c-source/sources/bridge_windows.go.in",
+    "source_member": "sources/bridge_windows.go",
+    "bytes": 21584,
+    "sha256": "0cada6ea53d03773e74047a578b8bca49397430d8bee722737c74f2fad5f5bd6"
+  },
+  {
+    "path": "c-source/sources/comparison_stdio_windows_test.go.in",
+    "source_member": "sources/comparison_stdio_windows_test.go",
+    "bytes": 22612,
+    "sha256": "e77e75bc2e838f0a90dc5b80b892dad329d4bf5d09047389a887e10a55cd1646"
+  },
+  {
+    "path": "c-source/verification.json",
+    "source_member": "verification.json",
+    "bytes": 10230,
+    "sha256": "d15e33efdb9c6948249a49a387bf033dd08ea99cc7c621269451c6c029309fe9"
+  }
+]

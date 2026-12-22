@@ -1,0 +1,300 @@
+"""Copy independent Go caches only after the exact stage42 original closure.
+The three focused roots do not qualify either complete acceptance command.
+No Source payload, UNKNOWN owner, capture payload, or native execution is read.
+"""
+import sys
+sys.dont_write_bytecode = True
+
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import stat
+
+TASK = Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1")
+PRIOR = TASK / "cli-focused59f-baseline-v2"
+RUNTIME_OUTPUT = TASK / "final-product-helper-inputs-v4"
+ROOT_SHA = "10e9c1435184514ba6eb16c93b1ddb549365f173adac75eda1760ac5aba8bb76"
+CONTROLS = {
+    "audit": [
+        "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v42\\independent-trace3-data.json",
+        "10e9c1435184514ba6eb16c93b1ddb549365f173adac75eda1760ac5aba8bb76"
+    ],
+    "config": [
+        "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\cache-acceptance-stage-20261128-v42.json",
+        "3312a50cb30c84fbe823253e30008167a330a579e9ad3223d2e3907d5bc1e2ee"
+    ],
+    "original_receipt": [
+        "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v42\\receipt.json",
+        "f7d4b423d773512a3a26f8bf23b680c53df8e23c54f1fb393f001e9673fdd473"
+    ],
+    "root_receiving": [
+        "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v42\\root-receiving.json",
+        "faae4c6eeeb48bc1e12150de7e3cb02756ef2a78d867ede5edddba62a9145a70"
+    ],
+    "outer_original": [
+        "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\cache-acceptance-stage-20261128-v42-outer-original.json",
+        "566c3a1ccd0a8ec14a099d727c0d6f9b2315bbe8bb3190c60f82ee10f7cbae36"
+    ],
+    "launch": [
+        "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v42\\launch.json",
+        "a87bf14df27e532eac8e5826437fa5cbae3e8ab823cc66d9aa0807e29f47091c"
+    ],
+    "source_map": [
+        "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source5cf-binding\\source5cf-input-sha256.json",
+        "8c56806db5c80541d1075b181c553c91194066d650be49f39a50f7ab3d6ce60b"
+    ]
+}
+REPARSE = 0x400
+
+
+def need(ok, message):
+    if not ok:
+        raise RuntimeError(message)
+
+
+def ordinary(path, directory):
+    path = Path(path)
+    need(path.is_absolute() and ".." not in path.parts, "absolute clean path required")
+    for item in (*reversed(path.parents), path):
+        info = item.lstat()
+        need(not info.st_file_attributes & REPARSE and not stat.S_ISLNK(info.st_mode),
+             "reparse input refused: " + str(item))
+        expected_dir = item != path or directory
+        need(stat.S_ISDIR(info.st_mode) if expected_dir else stat.S_ISREG(info.st_mode),
+             "ordinary path type differs: " + str(item))
+    return path
+
+
+def digest(path):
+    with Path(path).open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def pinned(path, expected):
+    path = ordinary(path, False)
+    raw = path.read_bytes()
+    need(hashlib.sha256(raw).hexdigest() == expected, "pinned bytes differ: " + str(path))
+    return raw
+
+
+def inventory(root):
+    result, pending = {}, [root]
+    while pending:
+        directory = pending.pop()
+        current = directory.lstat()
+        need(stat.S_ISDIR(current.st_mode) and not current.st_file_attributes & REPARSE,
+             "cache directory changed: " + str(directory))
+        for path in sorted(directory.iterdir()):
+            before = path.lstat()
+            need(not before.st_file_attributes & REPARSE and not stat.S_ISLNK(before.st_mode),
+                 "cache reparse entry refused: " + str(path))
+            relative = path.relative_to(root).as_posix()
+            if stat.S_ISDIR(before.st_mode):
+                result[relative] = {"kind": "directory"}
+                pending.append(path)
+            else:
+                need(stat.S_ISREG(before.st_mode), "special cache entry refused: " + str(path))
+                sha = digest(path)
+                after = path.lstat()
+                need(stat.S_ISREG(after.st_mode) and not after.st_file_attributes & REPARSE
+                     and (before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns)
+                     == (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns),
+                     "cache file changed while reading: " + str(path))
+                result[relative] = {"kind": "file", "bytes": before.st_size, "sha256": sha}
+    return result
+
+
+def write_json(path, value):
+    raw = (json.dumps(value, ensure_ascii=False, sort_keys=True, indent=2) + "\n").encode("utf-8")
+    with path.open("xb") as stream:
+        stream.write(raw)
+        stream.flush()
+        os.fsync(stream.fileno())
+    return hashlib.sha256(raw).hexdigest()
+
+
+def receive_closed_consumer(root_sha):
+    need(root_sha == ROOT_SHA, "exact last closed stage42 receiving pin required")
+    pins = {path: sha for path, sha in CONTROLS.values()}
+    records = {key: json.loads(pinned(path, expected))
+               for key, (path, expected) in CONTROLS.items()}
+    audit, cfg, receipt, root, outer, launch, source = (records[key] for key in
+        ("audit", "config", "original_receipt", "root_receiving", "outer_original", "launch", "source_map"))
+    need(audit.get("schema") == "attach-three-roots-original-data-v1"
+         and audit.get("data_verification") == "PASS"
+         and audit.get("physical_complete") is True
+         and audit.get("stage_status") == "PASS"
+         and audit.get("stage_classification") == "PASS/CLOSED"
+         and audit.get("stage_all_commands_passed") is True
+         and audit.get("commands_received") == 2
+         and audit.get("cache_handoff_eligible") is True
+         and audit.get("focused_three_roots_passed") is True
+         and audit.get("test_invocations") == 1 and audit.get("go_json_error") is None
+         and audit.get("full_commands_qualified") is False,
+         "root receiving does not grant the exact closed focused consumer")
+    for role in ("config", "original_receipt", "root_receiving", "outer_original", "launch", "source_map"):
+        need(audit.get(role, {}).get("path") == CONTROLS[role][0]
+             and audit[role].get("sha256") == CONTROLS[role][1], "root control link differs: " + role)
+    commit = "5cf16febc74e208ce5864efa976741dd6c47306e"
+    tree = "10bdda2f5f009ce275fd50b79b76111510179ea7"
+    need(audit.get("source_commit") == source.get("commit") == commit
+         and audit.get("source_tree") == source.get("tree") == tree
+         and audit.get("source_files_verified") == source.get("tracked_files") == 3882
+         and len(source.get("files", {})) == 3882
+         and cfg.get("head") == receipt.get("expected_head") == commit
+         and cfg.get("source") == receipt.get("source") == source.get("source_root"),
+         "immutable historical Source observations differ")
+    need(receipt.get("config_sha256") == CONTROLS["config"][1]
+         and receipt.get("guard_sha256") == "56d6ccee190472cbdacd5f0ec5f7636df3487f27ec208e0776c20c12a22b72f2"
+         and receipt.get("status") == "PASS"
+         and cfg.get("run") == "runs/cache-acceptance-stage-20261128-v42",
+         "original stage42 plan/guard differs")
+    need(root.get("controller_exit_code") == 0 and root.get("original_controller_reaped") is True
+         and root.get("controller_capture_handles_closed") is True
+         and root.get("receipt_sha256") == CONTROLS["original_receipt"][1]
+         and launch.get("original_controller_retained") is True
+         and type(launch.get("pid")) is int and launch["pid"] > 0,
+         "original controller process or capture closure missing")
+    need(outer.get("mode") == "cache-acceptance-stage-20261128-v42.json"
+         and outer.get("config_sha256") == CONTROLS["config"][1]
+         and outer.get("expected_start_head") == commit
+         and type(outer.get("original_pid")) is int and outer["original_pid"] > 0
+         and outer.get("exit_code") == 0 and outer.get("wait_errors") == []
+         and all(outer.get(key) is True for key in
+                 ("same_process_start_object", "wait_returned", "original_process_object_disposed"))
+         and outer.get("new_job_or_tree_wait") is False,
+         "same original external parent did not close")
+    steps = cfg.get("steps", [])
+    need(len(steps) == 1 and steps[0].get("name") == "attach-three-roots-trace"
+         and receipt.get("steps_received") == ["attach-three-roots-trace"],
+         "exact head plus one focused invocation required")
+    names = ("head", "attach-three-roots-trace")
+    quiescence = receipt.get("command_quiescence", {})
+    need(quiescence.get("complete") is True and quiescence.get("commands") == [
+        {"name": name, "state": "complete", "reason": "", "direct_exit_known": True} for name in names],
+        "original command quiescence differs")
+    rows = receipt.get("commands", [])
+    need(len(rows) == 2, "exact two original command records required")
+    for index, (name, row) in enumerate(zip(names, rows)):
+        expected_argv = ([r"@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_RAW@@\cmd\git.exe", "rev-parse", "HEAD"]
+                         if index == 0 else steps[0]["argv"])
+        need(row.get("argv") == expected_argv and row.get("cwd") == cfg["source"]
+             and row.get("quiescence_state") == "complete" and row.get("exit_code") == 0
+             and row.get("command_success") is True and row.get("captures_measured") is True
+             and all(row.get(key) is False for key in
+                     ("timed_out", "work_deadline_exceeded", "cleanup_deadline_exceeded"))
+             and all(row.get(key) is True for key in
+                     ("original_owner_retained", "original_readers_retained", "original_readers_joined")),
+             "original native row not closed successfully: " + name)
+        native = row.get("native", {})
+        need(native.get("direct_exit_code") == 0
+             and all(native.get(key) is True for key in ("direct_reaped", "active_zero", "handles_closed"))
+             and native.get("job_terminated") is False and native.get("issues") == [],
+             "original native handle/Job settlement differs: " + name)
+        io = row.get("io", {})
+        for stream_name in ("stdout", "stderr"):
+            stream = io.get(stream_name, {})
+            need(all(stream.get(key) is True for key in
+                     ("acquired", "worker_started", "worker_complete", "eof",
+                      "pipe_close_returned", "capture_close_returned"))
+                 and stream.get("error") is None and stream.get("limit_exceeded") is False
+                 and stream.get("bytes_seen") == stream.get("bytes_stored"),
+                 "original capture/reader is incomplete: " + name + "/" + stream_name)
+        joins = row.get("worker_join_observations", [])
+        need(len(joins) == 2 and {j.get("name") for j in joins} == {name + "-stdout", name + "-stderr"},
+             "exact original two-reader join observations required")
+        for joined in joins:
+            need(joined.get("joined") is True and joined.get("join_attempted") is True
+                 and joined.get("alive_after") is False and joined.get("join_error_count") == 0
+                 and all(joined.get("stream_after", {}).get(key) is True for key in
+                         ("worker_complete", "eof", "pipe_close_returned", "capture_close_returned")),
+                 "original reader join incomplete")
+        complete = row.get("completion_receiving", {})
+        need(complete.get("schema") == "ordinary-original-native-io-completion-v1"
+             and complete.get("lifecycle_state") == "CLOSED"
+             and complete.get("native") == native and complete.get("io") == io
+             and complete.get("original_owner_retained") is True
+             and complete.get("original_readers_joined") is True
+             and complete.get("stdin_mode") == row.get("stdin_mode") == "null"
+             and complete.get("stdin") == {}
+             and complete.get("original_input_writer_joined") is False,
+             "nested original completion receipt differs")
+    observed = cfg.get("observed_files", {})
+    snapshots = receipt.get("step_inputs", [])
+    need(len(snapshots) == 1 and snapshots[0].get("name") == names[1]
+         and snapshots[0].get("files") == observed, "original before-map differs from fixed plan")
+    for relative, sha in source["files"].items():
+        need(observed.get(relative) == sha,
+             "historical Source map omitted from original fixed inputs: " + relative)
+    need(cfg["environment"]["GOCACHE"] == str(PRIOR / "private" / "go-build")
+         and cfg["environment"]["GOMODCACHE"] == str(PRIOR / "private" / "go-mod"),
+         "closed consumer cache directories differ")
+    return cfg["environment"], pins
+
+
+def copy_closed_caches(output, root_sha, environment):
+    need(os.name == "nt", "closed cache copying requires Windows")
+    output = ordinary(output, True)
+    need(output == RUNTIME_OUTPUT
+         and not output.is_relative_to(PRIOR) and not PRIOR.is_relative_to(output),
+         "new output must be the exact approved fresh final producer")
+    prior_environment, pins = receive_closed_consumer(root_sha)
+    own_path = ordinary(Path(__file__).absolute(), False)
+    pins[str(own_path)] = digest(own_path)
+    sources, destinations = {}, {}
+    for key in ("GOCACHE", "GOMODCACHE"):
+        source = ordinary(prior_environment[key], True)
+        destination = ordinary(environment[key], True)
+        need(source != PRIOR / "private" and source.is_relative_to(PRIOR / "private")
+             and destination != output / "private" and destination.is_relative_to(output / "private"),
+             "cache is outside its original/fresh private output: " + key)
+        need(not any(destination.iterdir()), "precreated destination cache is not empty: " + key)
+        sources[key], destinations[key] = source, destination
+    for paths in (sources, destinations):
+        left, right = paths["GOCACHE"], paths["GOMODCACHE"]
+        need(not left.is_relative_to(right) and not right.is_relative_to(left), "cache roots overlap")
+
+    inventories, copied = {}, {}
+    for key, source in sources.items():
+        destination = destinations[key]
+        before = inventory(source)
+        for relative, row in sorted(before.items()):
+            src, dst = source / relative, destination / relative
+            current = src.lstat()
+            need(not current.st_file_attributes & REPARSE and not stat.S_ISLNK(current.st_mode),
+                 "copy source became a reparse entry")
+            if row["kind"] == "directory":
+                need(stat.S_ISDIR(current.st_mode), "copy source directory changed type")
+                dst.mkdir()
+            else:
+                need(stat.S_ISREG(current.st_mode), "copy source file changed type")
+                with src.open("rb") as incoming, dst.open("xb") as outgoing:
+                    shutil.copyfileobj(incoming, outgoing, 1 << 20)
+        need(before == inventory(source) == inventory(destination), "cache byte inventory changed: " + key)
+        inventories[key] = before
+        copied[key] = {"source": str(source), "destination": str(destination),
+                       "files": sum(row["kind"] == "file" for row in before.values()),
+                       "bytes": sum(row.get("bytes", 0) for row in before.values())}
+    for path, pin in pins.items():
+        pinned(path, pin)
+    inventory_path = output / "cache-copy-inventory.json"
+    inventory_sha = write_json(inventory_path, inventories)
+    receipt = {"schema": "fresh-closed-cache-copy-v1", "status": "COPIED",
+               "prior_original_receiver": "PASS/CLOSED", "prior_test_qualification": "FOCUSED_THREE_ROOTS_PASS",
+               "prior_full_commands_qualified": False,
+               "prior_physical_complete": True, "cache_handoff_root_sha256": ROOT_SHA,
+               "prior_control_pins": pins, "caches": copied,
+               "inventory": str(inventory_path), "inventory_sha256": inventory_sha,
+               "source_and_destination_byte_inventories_equal": True,
+               "prior_modified": False, "cache_consumer_execution_performed": False,
+               "qualification_transferred": False}
+    write_json(output / "cache-copy-receipt.json", receipt)
+    return {"status": "COPIED", "caches": copied, "inventory_sha256": inventory_sha,
+            "prior_test_qualification": "FOCUSED_THREE_ROOTS_PASS", "qualification_transferred": False}
+
+
+if __name__ == "__main__":
+    need(len(sys.argv) == 3, "usage: copy_closed_trace42_caches.py NEW_OUTPUT CLOSED_CONSUMER_ROOT_SHA256")
+    print(json.dumps(copy_closed_caches(sys.argv[1], sys.argv[2], dict(os.environ))))

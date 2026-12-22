@@ -1,0 +1,85 @@
+{
+    "schema":  "native-expected-exit-root-data-audit-v1",
+    "status":  "PASS",
+    "physical_complete":  true,
+    "scope":  "cache-acceptance-stage-20261128-v36",
+    "config_sha256":  "801c94f6f1652f4b9c8855d24f16be3e3b883a36c193f85773bf60c851056e6e",
+    "receipt_sha256":  "dd2c0565eda42717f23549e162964c80dd3acb934b477b2f1cdc0366362a5288",
+    "root_sha256":  "8b02cd11232d18e1846c4257be2e171ebc29382d6243dce3536b3cb4746990fe",
+    "outer_sha256":  "77c6acdc74e462e25da8f017c0f937c698c6b871b4351d0352ea32ac1c7d3cd1",
+    "commands_verified":  5,
+    "captures_verified":  10,
+    "results":  [
+                    {
+                        "name":  "head.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\cmd\\git.exe",
+                                     "rev-parse",
+                                     "HEAD"
+                                 ],
+                        "seconds":  0.03930720000062138,
+                        "exit_code":  0,
+                        "stdout_sha256":  "d050a395829f37d3ec564649dd9654c602949607ddd37e6eb9b679c06481ec34",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "a130f1582bdd5b844c2ab5389e0ebc6b3734fdeb\n"
+                    },
+                    {
+                        "name":  "source-status-before-local-merge.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\cmd\\git.exe",
+                                     "status",
+                                     "--porcelain=v1",
+                                     "--untracked-files=all"
+                                 ],
+                        "seconds":  0.04196139995474368,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    },
+                    {
+                        "name":  "merge-public-d97-no-commit.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\cmd\\git.exe",
+                                     "merge",
+                                     "--no-commit",
+                                     "--no-ff",
+                                     "d97d2430f0e7f2ff2f985372e609210f427d8f65"
+                                 ],
+                        "seconds":  1.929474200005643,
+                        "exit_code":  1,
+                        "stdout_sha256":  "7e521c2e88453bbd8e025ae5932a858c129a9646ae2b721ea0848d2ccfb2dc74",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "Auto-merging internal/cli/supervisor_controller_orphan_reap_test.go\nCONFLICT (content): Merge conflict in internal/cli/supervisor_controller_orphan_reap_test.go\nAuto-merging internal/process/run_strictly_contained_windows_test.go\nCONFLICT (content): Merge conflict in internal/process/run_strictly_contained_windows_test.go\nAutomatic merge failed; fix conflicts and then commit the result.\n"
+                    },
+                    {
+                        "name":  "unmerged-index-stages.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\cmd\\git.exe",
+                                     "ls-files",
+                                     "--unmerged"
+                                 ],
+                        "seconds":  0.03921850002370775,
+                        "exit_code":  0,
+                        "stdout_sha256":  "edd7d4e642e72cbd4284bcca5ce05233909c738afc97f2802816f239b2f87cd5",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "100644 14abb540847502c65473ed2a75446e34a73d16d3 1\tinternal/cli/supervisor_controller_orphan_reap_test.go\n100644 57937cb9ea9c2c20afb498cfef0a75cbf414f2cf 2\tinternal/cli/supervisor_controller_orphan_reap_test.go\n100644 fd6a9e2e0c4b1b80ebc60143408559ae2208fef0 3\tinternal/cli/supervisor_controller_orphan_reap_test.go\n100644 17e60f3fbc598c8d608180c0334ec25a2651f12c 1\tinternal/process/run_strictly_contained_windows_test.go\n100644 3034a398598215aa8162a08b6884354e6408e7e3 2\tinternal/process/run_strictly_contained_windows_test.go\n100644 689a75798135eb55556c964e5ea366ff4ca09cdd 3\tinternal/process/run_strictly_contained_windows_test.go\n"
+                    },
+                    {
+                        "name":  "source-status-after-local-merge.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\cmd\\git.exe",
+                                     "status",
+                                     "--porcelain=v1",
+                                     "--untracked-files=all"
+                                 ],
+                        "seconds":  0.057250000070780516,
+                        "exit_code":  0,
+                        "stdout_sha256":  "d4415fdd55ececae6e7aa7e467dbb96e7df2053768ddd7ae94df82cdb1b57fa4",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "A  .plans/2026-11/.gitattributes\nA  .plans/2026-11/audit-followup-review-20261125.json\nA  .plans/2026-11/audit-implementation-status-20261125.json\nA  .plans/2026-11/audit-implementation-status-20261125.md\nA  .plans/2026-11/audit-publication-readback-20261125.json\nA  .plans/2026-11/audit-remediation-20261125.md\nA  .plans/2026-11/gate-fixtures-failure-control-20261125.patch\nA  .plans/2026-11/integration-audit-20261125/.gitattributes\nA  .plans/2026-11/integration-audit-20261125/ARTIFACTS.json\nA  .plans/2026-11/integration-audit-20261125/README.md\nA  .plans/2026-11/integration-audit-20261125/composition.json\nA  .plans/2026-11/integration-audit-20261125/native-evidence.json\nA  .plans/2026-11/integration-audit-20261125/native-evidence.md\nA  .plans/2026-11/integration-audit-20261125/negative-controls/api-port-helper-admission-negative.patch\nA  .plans/2026-11/integration-audit-20261125/owner-inputs.json\nA  .plans/2026-11/integration-audit-20261125/patches/api-port-helper-admission.patch\nA  .plans/2026-11/integration-audit-20261125/patches/native-gate-fixtures.patch\nA  .plans/2026-11/integration-audit-20261125/patches/native-gofmt.patch\nA  .plans/2026-11/integration-audit-20261125/patches/native-test-fixture-margin.patch\nA  .plans/2026-11/integration-audit-20261125/patches/post-merge-public-637.patch\nA  .plans/2026-11/integration-audit-20261125/patches/post-merge-public-664.patch\nA  .plans/2026-11/integration-audit-20261125/patches/post-merge-public-665.patch\nA  .plans/2026-11/integration-audit-20261125/patches/post-merge-public-666.patch\nA  .plans/2026-11/integration-audit-20261125/replay.py\nA  .plans/2026-11/integration-audit-20261125/resolutions/2b3564ea10ca7a2ce5b5a64760f51fee4bba3382.txt\nA  .plans/2026-11/integration-audit-20261125/resolutions/3e3519ace5001b0e092f976d382f4e5d9a9a093e.txt\nA  .plans/2026-11/integration-audit-20261125/resolutions/76236efec30425dfc8425c4566caa2c53ecc0be6.txt\nA  .plans/2026-11/integration-audit-20261125/resolutions/7a39553076034e669a26b2d02c829e14f2dd0f5a.txt\nA  .plans/2026-11/integration-audit-20261125/resolutions/84e9478f008721cad88eadd609af5265e69d5f7f.txt\nA  .plans/2026-11/integration-audit-20261125/resolutions/860b2bdf318d79a76eb37dd28b13bc83bace94f0.txt\nA  .plans/2026-11/integration-audit-20261125/resolutions/9b91ebf374ae57c495d2a8b8ec2123292491e0ed.txt\nA  .plans/2026-11/integration-audit-20261125/resolutions/a84a4bea5216ff35cf2fb80ae91cb044facddb98.txt\nA  .plans/2026-11/integration-audit-20261125/resolutions/b51ea9d3b26d21f5"
+                    }
+                ],
+    "tests_executed":  false,
+    "reviewed_utc":  "2026-11-28T18:20:45.3202338Z"
+}

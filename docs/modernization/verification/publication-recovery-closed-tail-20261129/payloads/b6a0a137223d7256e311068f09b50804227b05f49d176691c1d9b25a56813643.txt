@@ -1,0 +1,2 @@
+To https://github.com/applicate2628/mcp-local-hub.git
+   d92001d8..06ccdc2c  06ccdc2cd92711e4c84ba442712e009441c3d516 -> fix/p0-test-entry-preserve-20261121

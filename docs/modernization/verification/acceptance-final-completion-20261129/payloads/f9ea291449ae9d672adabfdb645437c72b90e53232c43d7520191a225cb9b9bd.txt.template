@@ -1,0 +1,277 @@
+{
+    "schema":  "source12-stage61-closed-failure-root-receiving-v1",
+    "original_result":  "FAIL",
+    "data_verification":  "PASS",
+    "physical_complete":  true,
+    "completed_commands":  22,
+    "planned_commands":  29,
+    "captures_verified":  44,
+    "original_failure_reclassified":  false,
+    "source12_access":  "Owned fresh Source12 is no longer in use by this closed native stage; exact bytes still require separate review",
+    "full_acceptance_qualification":  false,
+    "tagged_focused":  "NOT_RUN",
+    "controls":  [
+                     {
+                         "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\cache-acceptance-stage-20261128-v61.json",
+                         "bytes":  18578,
+                         "sha256":  "f53c60f46afbf911db7aa3f98934d3ee784dab5adde7ed2aecba5cbe14418a96"
+                     },
+                     {
+                         "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v61\\receipt.json",
+                         "bytes":  208082,
+                         "sha256":  "9c7633d667cdea58cefb4e258fb7c6cdbba6377461ad666295d2df3b4069b74c"
+                     },
+                     {
+                         "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v61\\root-receiving.json",
+                         "bytes":  242,
+                         "sha256":  "2f2522855e45dfc0384cf6a79060abc5a768442a8487f1d759b60d592d4df61e"
+                     },
+                     {
+                         "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\cache-acceptance-stage-20261128-v61-outer-original.json",
+                         "bytes":  482,
+                         "sha256":  "5be0203617524b9d66fe7b735e686b2147a8be1ec7269a19082ab771f448b0a5"
+                     }
+                 ],
+    "captures":  [
+                     {
+                         "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v61\\head.stdout.txt",
+                         "bytes":  41,
+                         "sha256":  "4eb6fc8383009753ef10cc898f03cf9ae29e7915ebbce05f97f72ab6d5ef8388"
+                     },
+                     {
+                         "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v61\\head.stderr.txt",
+                         "bytes":  0,
+                         "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                     },
+                     {
+                         "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v61\\public-a816-object.stdout.txt",
+                         "bytes":  558,
+                         "sha256":  "f26d05ef34542ab4097bd50c04f6742c040000e57d5f2c62ad8768176f43b47a"
+                     },
+                     {
+                         "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v61\\public-a816-object.stderr.txt",
+                         "bytes":  0,
+                         "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                     },
+                     {
+                         "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v61\\create-independent-source12.stdout.txt",
+                         "bytes":  81,
+                         "sha256":  "89ba6f2c0e16fb58c5f9fd5d7e177c230eabf7c221e8f8ebe150e3e71b84d302"
+                     },
+                     {
+                         "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v61\\create-independent-source12.stderr.txt",
+                         "bytes":  3824,
+                         "sha256":  "20c6deb9aa479709af3f516220cd91f3f98a3df428b83e21df842f0bd27ddc30"
+                     },
+                     {
+                         "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v61\\source12-initial-head.stdout.txt",
+                         "bytes":  41,
+                         "sha256":  "49a7dea12453c8e258338876533cfe66555aa275777a4296b5dd07a11311282e"
+                     },
+                     {
+                         "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v61\\source12-initial-head.stderr.txt",
+                         "bytes":  0,
+                         "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                     },
+                     {
+                         "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v61\\source12-initial-tree.stdout.txt",
+                         "bytes":  41,
+                         "sha256":  "6ba8314abe13bd0641915514e3bab44f74256b1de5e001d3babd2f363e2988ec"
+                     },
+                     {
+                         "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v61\\source12-initial-tree.stderr.txt",
+                         "bytes":  0,
+                         "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                     },
+                     {
+                         "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v61\\source12-initial-worktree-clean.stdout.txt",
+                         "bytes":  0,
+                         "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                     },
+                     {
+                         "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v61\\source12-initial-worktree-clean.stderr.txt",
+                         "bytes":  0,
+                         "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                     },
+                     {
+                         "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v61\\source12-initial-index-clean.stdout.txt",
+                         "bytes":  0,
+                         "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                     },
+                     {
+                         "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v61\\source12-initial-index-clean.stderr.txt",
+                         "bytes":  0,
+                         "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                     },
+                     {
+                         "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v61\\source12-initial-status.stdout.txt",
+                         "bytes":  0,
+                         "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                     },
+                     {
+                         "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v61\\source12-initial-status.stderr.txt",
+                         "bytes":  0,
+                         "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                     },
+                     {
+                         "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v61\\source12-initial-index.stdout.txt",
+                         "bytes":  591671,
+                         "sha256":  "c6026c30f46a886184a5113c03ebdc78910cd50f3e214df832cef53905c44014"
+                     },
+                     {
+                         "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v61\\source12-initial-index.stderr.txt",
+                         "bytes":  0,
+                         "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                     },
+                     {
+                         "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v61\\source12-initial-preimage-blobs.stdout.txt",
+                         "bytes":  164,
+                         "sha256":  "307c6da7d0b31076a72a91013f31da66d847deb2362af3484ccff2177f6934d6"
+                     },
+                     {
+                         "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v61\\source12-initial-preimage-blobs.stderr.txt",
+                         "bytes":  0,
+                         "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                     },
+                     {
+                         "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v61\\source12-preimage-01.stdout.txt",
+                         "bytes":  9358,
+                         "sha256":  "dea5f8488910cb200cd8df829f60306c23e7611ba530998063aad553661533ab"
+                     },
+                     {
+                         "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v61\\source12-preimage-01.stderr.txt",
+                         "bytes":  0,
+                         "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                     },
+                     {
+                         "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v61\\source12-preimage-02.stdout.txt",
+                         "bytes":  54933,
+                         "sha256":  "d1aa7b28f985d0613b521eeacfb51bf9381ab324d3b5f358440e3fe8f44af97b"
+                     },
+                     {
+                         "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v61\\source12-preimage-02.stderr.txt",
+                         "bytes":  0,
+                         "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                     },
+                     {
+                         "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v61\\source12-preimage-03.stdout.txt",
+                         "bytes":  15849,
+                         "sha256":  "6a606ef7ec9c1e5637d0412a526f40e6e42491ea411e2c6761a37c83b4d63f1d"
+                     },
+                     {
+                         "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v61\\source12-preimage-03.stderr.txt",
+                         "bytes":  0,
+                         "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                     },
+                     {
+                         "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v61\\source12-preimage-04.stdout.txt",
+                         "bytes":  4684,
+                         "sha256":  "f33ce88a758b1095c3ca3299e1622c7f23ac9899f861be0c5b3c9ce37fe7ad75"
+                     },
+                     {
+                         "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v61\\source12-preimage-04.stderr.txt",
+                         "bytes":  0,
+                         "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                     },
+                     {
+                         "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v61\\source12-fixture-patch-check.stdout.txt",
+                         "bytes":  0,
+                         "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                     },
+                     {
+                         "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v61\\source12-fixture-patch-check.stderr.txt",
+                         "bytes":  0,
+                         "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                     },
+                     {
+                         "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v61\\source12-fixture-patch-apply.stdout.txt",
+                         "bytes":  0,
+                         "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                     },
+                     {
+                         "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v61\\source12-fixture-patch-apply.stderr.txt",
+                         "bytes":  0,
+                         "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                     },
+                     {
+                         "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v61\\source12-postimage-blobs.stdout.txt",
+                         "bytes":  164,
+                         "sha256":  "90708ca702dc0af0d768fd5b69470391f0fc17e3a9dcdce6e532a5902ed00063"
+                     },
+                     {
+                         "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v61\\source12-postimage-blobs.stderr.txt",
+                         "bytes":  0,
+                         "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                     },
+                     {
+                         "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v61\\source12-gofmt-list.stdout.txt",
+                         "bytes":  0,
+                         "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                     },
+                     {
+                         "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v61\\source12-gofmt-list.stderr.txt",
+                         "bytes":  0,
+                         "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                     },
+                     {
+                         "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v61\\source12-patch-whitespace-check.stdout.txt",
+                         "bytes":  0,
+                         "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                     },
+                     {
+                         "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v61\\source12-patch-whitespace-check.stderr.txt",
+                         "bytes":  0,
+                         "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                     },
+                     {
+                         "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v61\\source12-changed-paths.stdout.txt",
+                         "bytes":  198,
+                         "sha256":  "5fb50f4de9e8ff3c4ca567ee6a4f8035b8ce2aa46cb9e474a0f224e74565fd8e"
+                     },
+                     {
+                         "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v61\\source12-changed-paths.stderr.txt",
+                         "bytes":  0,
+                         "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                     },
+                     {
+                         "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v61\\source12-fixture-diff.stdout.txt",
+                         "bytes":  6409,
+                         "sha256":  "e64387a5e108d3964e5af019cdd1a40660f595e280548ed038d6a93cee140ba6"
+                     },
+                     {
+                         "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v61\\source12-fixture-diff.stderr.txt",
+                         "bytes":  0,
+                         "sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                     },
+                     {
+                         "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v61\\source12-focused-api-default.stdout.txt",
+                         "bytes":  52,
+                         "sha256":  "0b0035ccbe7555523e7edc22fbb82f19f591c2fab96c40613ac7929c6a3b7a18"
+                     },
+                     {
+                         "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v61\\source12-focused-api-default.stderr.txt",
+                         "bytes":  1605,
+                         "sha256":  "012a6de7480e0804c70b2fe17788db50535980f079bb6c4b0b98e7a4c7021a6c"
+                     }
+                 ],
+    "failed_command":  [
+                           "@@RECOVERY_FINAL_GO_DISTRIBUTION_ROOT_JSON@@\\bin\\go.exe",
+                           "-C",
+                           "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12",
+                           "test",
+                           "-v",
+                           "-count=1",
+                           "-timeout",
+                           "5m",
+                           "-run",
+                           "^(TestDefaultInstallScopeUnchanged|TestInstallPlanCore_GlobalDaemonlessFullInstallDropsStaleSupervisorRows|TestW10_(FrozenCodexAliasAndTimeoutReconcilesWithoutReresolve|InstallCompositionFreezesPhysicalAliasAndTimeout|CommandCoordinatorMutationThenReceiverOnce|InstallCompositionSkipsManagedForEmptyDryRunOrNoClientConfig|PRCoreFailureSkipsManagedSettlement|SyntheticReceivingCrossesFrozenInstallFileBoundary))$",
+                           "./internal/api"
+                       ],
+    "failed_stdout":  "FAIL\tmcp-local-hub/internal/api [setup failed]\nFAIL\n",
+    "failed_stderr":  "go: downloading gopkg.in/yaml.v3 v3.0.1\ngo: downloading golang.org/x/net v0.57.0\ngo: downloading golang.org/x/sys v0.47.0\ngo: downloading golang.org/x/sync v0.22.0\ngo: downloading github.com/pelletier/go-toml/v2 v2.4.3\ngo: downloading github.com/Microsoft/go-winio v0.6.2\ngo: downloading github.com/spf13/cobra v1.10.2\ngo: downloading github.com/tailscale/hujson v0.0.0-20260727124030-b80ff77dac4f\ngo: downloading filippo.io/age v1.3.1\n# mcp-local-hub/internal/api\ninternal\\api\\hub_enrollment_client_windows.go:14:2: module lookup disabled by GOPROXY=off\n# mcp-local-hub/internal/api\nthird_party\\gofrs-flock\\flock_windows.go:13:2: module lookup disabled by GOPROXY=off\n# mcp-local-hub/internal/api\ninternal\\api\\legacy_detect.go:21:2: module lookup disabled by GOPROXY=off\n# mcp-local-hub/internal/api\ninternal\\api\\marketplace_safety.go:10:2: module lookup disabled by GOPROXY=off\n# mcp-local-hub/internal/api\ninternal\\api\\api.go:18:2: module lookup disabled by GOPROXY=off\n# mcp-local-hub/internal/api\ninternal\\api\\adopt_profile_update.go:14:2: module lookup disabled by GOPROXY=off\n# mcp-local-hub/internal/api\ninternal\\process\\process_rss_windows.go:6:2: module lookup disabled by GOPROXY=off\n# mcp-local-hub/internal/api\ninternal\\clients\\entry_bytes.go:13:2: module lookup disabled by GOPROXY=off\n# mcp-local-hub/internal/api\ninternal\\clients\\claude_local_toggle.go:41:2: module lookup disabled by GOPROXY=off\n# mcp-local-hub/internal/api\ninternal\\secrets\\vault.go:15:2: module lookup disabled by GOPROXY=off\n# mcp-local-hub/internal/api\ninternal\\lldb\\cmd.go:4:2: module lookup disabled by GOPROXY=off\n",
+    "native_seconds":  3.1515440999064595,
+    "utc":  "2026-11-29T05:48:02.0391428Z",
+    "new_wait":  false,
+    "pid_probe":  false,
+    "old_held_scope_access":  false
+}

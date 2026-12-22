@@ -1,0 +1,72 @@
+// Standalone Windows x64 caller. Only the cmd entry point is an overlay.
+package main
+
+import (
+    "bytes"
+    "context"
+    "crypto/sha256"
+    "errors"
+    "fmt"
+    "os"
+    "strconv"
+    "unsafe"
+
+    "golang.org/x/sys/windows"
+    "mcp-local-hub/internal/api"
+)
+
+var kernel = windows.NewLazySystemDLL("kernel32.dll")
+var qpf = kernel.NewProc("QueryPerformanceFrequency")
+var qpc = kernel.NewProc("QueryPerformanceCounter")
+var memory = kernel.NewProc("K32GetProcessMemoryInfo")
+
+func count(p *windows.LazyProc) int64 {
+    var v int64
+    if ok, _, err := p.Call(uintptr(unsafe.Pointer(&v))); ok == 0 { panic(err) }
+    return v
+}
+
+func peak() uint64 {
+    // Windows amd64 PROCESS_MEMORY_COUNTERS = two DWORDs and eight SIZE_Ts.
+    var info [9]uint64
+    info[0] = uint64(unsafe.Sizeof(info))
+    if ok, _, err := memory.Call(uintptr(windows.CurrentProcess()), uintptr(unsafe.Pointer(&info[0])), unsafe.Sizeof(info)); ok == 0 { panic(err) }
+    return info[1]
+}
+
+func main() {
+    root := os.Args[1]
+    n, err := strconv.Atoi(os.Args[2])
+    if err != nil || (n != 4096 && n != 1048576) { panic("size") }
+    expected := make([]byte,n)
+    for i := range expected { expected[i] = byte(i) }
+    pin := fmt.Sprintf("%x",sha256.Sum256(expected))
+    parts := []string{"state",os.Args[2]+".bin"}
+    ctx := context.Background()
+    freq := count(qpf)
+    if freq <= 0 {panic("clock")}
+    startPeak := peak()
+    var delta [40]int64
+    for i := -4; i < len(delta); i++ {
+        t := count(qpc)
+        data,e := api.ReadStateFileBeneathRootNoFollow(ctx,root,parts,pin)
+        elapsed := count(qpc) - t
+        if e != nil || !bytes.Equal(data,expected) || elapsed <= 0 {panic(fmt.Sprintf("read %d %v",i,e))}
+        if i >= 0 {delta[i] = elapsed}
+        clear(data)
+    }
+    endPeak := peak()
+    canceled,cancel := context.WithCancel(ctx)
+    cancel()
+    verify := func(c context.Context, p []string, hash string, want api.StateFileReadErrorCategory) {
+        data,err := api.ReadStateFileBeneathRootNoFollow(c,root,p,hash)
+        var detail *api.StateFileReadError
+        if len(data) != 0 || !errors.As(err,&detail) || detail.Category != want || (want==api.StateFileReadErrorCanceled && !errors.Is(err,context.Canceled)) { panic(fmt.Sprintf("control %s: %v",want,err)) }
+    }
+    verify(canceled,parts,pin,api.StateFileReadErrorCanceled)
+    verify(ctx,parts,fmt.Sprintf("%064d",0),api.StateFileReadErrorChecksumMismatch)
+    verify(ctx,[]string{"state","oversize.bin"},pin,api.StateFileReadErrorTooLarge)
+    fmt.Printf("ok go %d %d %d %d %s",n,freq,startPeak,endPeak,pin)
+    for _,v := range delta {fmt.Printf(" %d",v)}
+    fmt.Println()
+}

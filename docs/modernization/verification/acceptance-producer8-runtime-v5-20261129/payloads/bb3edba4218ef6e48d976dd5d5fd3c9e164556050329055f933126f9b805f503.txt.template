@@ -1,0 +1,211 @@
+{
+  "run": "runs/cache-acceptance-push-20261128-v21",
+  "source": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13",
+  "head": "e7d8ad888689cc76d5fd51bbd27601a3e4d764b0",
+  "environment": {
+    "GIT_OPTIONAL_LOCKS": "0",
+    "GIT_TERMINAL_PROMPT": "0",
+    "GIT_NO_REPLACE_OBJECTS": "1",
+    "GIT_NO_LAZY_FETCH": "1"
+  },
+  "observed_files": [
+    "internal/api/readiness_test.go",
+    "internal/api/register_test.go",
+    "internal/api/scheduler_swap_test.go",
+    "internal/api/serena_client_reconcile_test.go",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-commit27-root-acceptance-v1.json",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-stage66-root-acceptance-v1.json",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-four-fixture-root-review-v1.json"
+  ],
+  "steps": [
+    {
+      "name": "source13-exact-code-head-before-push",
+      "argv": [
+        "git",
+        "show",
+        "--format=raw",
+        "--no-patch",
+        "HEAD"
+      ],
+      "timeout": 30,
+      "stdout_contains": [
+        "commit e7d8ad888689cc76d5fd51bbd27601a3e4d764b0",
+        "tree d14ccd52281804c77dbe1541e1a53a8fed9cf69d",
+        "parent ac5fc23b75963c1b5a28294cbda5bdb90db8d893"
+      ]
+    },
+    {
+      "name": "source13-working-tree-clean-before-push",
+      "argv": [
+        "git",
+        "diff",
+        "--no-ext-diff",
+        "--no-textconv",
+        "--exit-code",
+        "--"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source13-index-clean-before-push",
+      "argv": [
+        "git",
+        "diff",
+        "--cached",
+        "--no-ext-diff",
+        "--no-textconv",
+        "--exit-code",
+        "--"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source13-preserve-public-parent",
+      "argv": [
+        "git",
+        "merge-base",
+        "--is-ancestor",
+        "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+        "HEAD"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source13-exact-public-head-before-push",
+      "argv": [
+        "git",
+        "ls-remote",
+        "--exit-code",
+        "origin",
+        "refs/heads/fix/cli-test-helper-dispatch-20261121"
+      ],
+      "timeout": 120,
+      "stdout_contains": [
+        "ac5fc23b75963c1b5a28294cbda5bdb90db8d893\trefs/heads/fix/cli-test-helper-dispatch-20261121"
+      ]
+    },
+    {
+      "name": "source13-native-existing-pr666-publication",
+      "argv": [
+        "@@RECOVERY_FINAL_COMPLETION_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe",
+        "-E",
+        "-S",
+        "-B",
+        "@@RECOVERY_FINAL_ORCHESTRARIUM_INSTALLATION_ROOT_JSON@@\\releases\\dad4875f\\app\\scripts\\universal-hooks\\scripts\\check-git-push-gate.py",
+        "--target-local-push",
+        "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13",
+        "origin",
+        "e7d8ad888689cc76d5fd51bbd27601a3e4d764b0",
+        "refs/heads/fix/cli-test-helper-dispatch-20261121"
+      ],
+      "timeout": 600
+    },
+    {
+      "name": "source13-actual-code-header-after-push",
+      "argv": [
+        "git",
+        "show",
+        "--format=raw",
+        "--no-patch",
+        "HEAD"
+      ],
+      "timeout": 30,
+      "stdout_contains": [
+        "commit e7d8ad888689cc76d5fd51bbd27601a3e4d764b0",
+        "tree d14ccd52281804c77dbe1541e1a53a8fed9cf69d",
+        "parent ac5fc23b75963c1b5a28294cbda5bdb90db8d893"
+      ]
+    },
+    {
+      "name": "source13-state-after-publication",
+      "argv": [
+        "git",
+        "status",
+        "--porcelain=v1",
+        "--untracked-files=all"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source13-public-head-after-push",
+      "argv": [
+        "git",
+        "ls-remote",
+        "--exit-code",
+        "origin",
+        "refs/heads/fix/cli-test-helper-dispatch-20261121"
+      ],
+      "timeout": 120,
+      "stdout_contains": [
+        "e7d8ad888689cc76d5fd51bbd27601a3e4d764b0\trefs/heads/fix/cli-test-helper-dispatch-20261121"
+      ]
+    }
+  ],
+  "root_review": {
+    "status": "ROOT_REVIEWED_FOR_EXISTING_PR_NATIVE_PUBLICATION",
+    "target_pr": 666,
+    "branch": "fix/cli-test-helper-dispatch-20261121",
+    "expected_old_public_head": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+    "actual_new_commit": "e7d8ad888689cc76d5fd51bbd27601a3e4d764b0",
+    "expected_tree": "d14ccd52281804c77dbe1541e1a53a8fed9cf69d",
+    "expected_commands_including_head": 10,
+    "expected_capture_count": 20,
+    "commit_receiving": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-commit27-root-acceptance-v1.json",
+      "bytes": 1863,
+      "sha256": "bba33f04fe9be1dadd8a9cac5b90e51f57cadcfacf40aec776f588874d287d1d"
+    },
+    "focused_receiving": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-stage66-root-acceptance-v1.json",
+      "bytes": 8701,
+      "sha256": "2e498fcf150305a5cc3d9ba8dab15141c2182bc6583f007066a08b089d914e34"
+    },
+    "public_before": {
+      "pr": 666,
+      "head": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+      "state": "open",
+      "draft": true,
+      "merged": false
+    },
+    "native_gate": "unchanged check-git-push-gate.py --target-local-push",
+    "native_gate_sha256": "04285948382b6e42c2a1fed826ea98fec3ca5ff98373549361da7ad363f72c7f",
+    "source_postimages": [
+      {
+        "path": "internal/api/readiness_test.go",
+        "bytes": 26208,
+        "sha256": "decd406449102335e54867cc09dbb14c379520ebe0632dbb6f5bdfaa73c02920",
+        "git_blob_sha": "95a904ec425e1e521c6cdb35a9e0cd4a3c644b0e"
+      },
+      {
+        "path": "internal/api/register_test.go",
+        "bytes": 346490,
+        "sha256": "0787f89dac136369e9406b27aab3bda65848f5e0907bb8fdc7ab1325e1f2c485",
+        "git_blob_sha": "ddae32fb62b5877adf947d861b4dd7ca5683b0a3"
+      },
+      {
+        "path": "internal/api/scheduler_swap_test.go",
+        "bytes": 4966,
+        "sha256": "1cd003c6a3a9e109d2f6ff525f2ca89239012c649878561ea23a9e18ba526f65",
+        "git_blob_sha": "f925169566c62b297029e6278a2d8605fb6c734e"
+      },
+      {
+        "path": "internal/api/serena_client_reconcile_test.go",
+        "bytes": 85875,
+        "sha256": "a408388a16700f847414b36764f87a71d2956eff3e149f56b1f1abd2c670677a",
+        "git_blob_sha": "9fbb9f44a0942d0fbf3f027adf34b9c2c9bdba7a"
+      }
+    ],
+    "full_acceptance_claimed": false,
+    "old_fail_unknown_reclassified": false,
+    "api_code_push": false,
+    "force_push": false,
+    "merge": false,
+    "new_pr": false,
+    "held_resources_accessed": false,
+    "root_receiving_must_check": [
+      "Original ten commands and parent/outer CLOSED/PASS; actual gate exit0 and recorded publication, exact before/after remote head.",
+      "Source and all observed inputs unchanged; clean status and exact public commit/tree with only four planned blob changes.",
+      "Fresh independent GitHub PR/commit/tree/text readback before public acceptance or cleanup."
+    ]
+  }
+}

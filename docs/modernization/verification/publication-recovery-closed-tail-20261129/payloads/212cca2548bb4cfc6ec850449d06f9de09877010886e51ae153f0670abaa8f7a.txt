@@ -1,0 +1,18 @@
+{
+  "schema": "root-final-tail-precommit-v1",
+  "status": "EXACT_STAGED_BYTES_VERIFIED",
+  "head_before": "d92001d88a605a2286a146fea6ad2776fe6ce43d",
+  "staged_tree": "c3619a81d5ec2943843c6b77fd72a15cafa28650",
+  "files": 319,
+  "bytes": 81570475,
+  "Git_blob_hashes_checked": 319,
+  "mode": "100644",
+  "new_files": 318,
+  "modified_files": 1,
+  "file_pins_sha256": "5d5f54751845c0ee7e448dcc6401d5f0966bc33fed7ec6a06c7d60777e7e71f4",
+  "paths_sha256": "9963b25c71fd27b7ffb49bf4ae7101f9c6ba7966c5f49240de7ac6c38d1ad9a1",
+  "stage55_audit_sha256": "9e8abb887a7930054583ba6672fe9a80c950cc64bd4ac7afe4e4457ce20059ed",
+  "apply_receipt_sha256": "724d80b89ff85f271338af0eea82f7c6f13a62e3eb881a7c688e8d37e8771441",
+  "foreign_report_suffix_sha256": "9ac730a909babe9dcd4fedebaeb0417231a62de79912db7acc85c0d64d8a6ace",
+  "full_acceptance_granted": false
+}

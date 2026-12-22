@@ -1,0 +1,91 @@
+--- reconstructed-prechild-sha-refusal-candidate-v4/run_prechild_sha_refusal.py.in
++++ reconstructed-prechild-sha-refusal-candidate-v5/run_prechild_sha_refusal.py.in
+@@ -104,7 +104,7 @@
+     need(runtime["source_commit"] == cfg["source_commit"] and runtime["source_tree"] == cfg["source_tree"]
+          and runtime["source_file_count"] == cfg["source_file_count"]
+          and runtime["source_dir"] == cfg["source_dir"]
+-         and runtime["runs_root"] == r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\r10" and runtime["run_name"] == "full-final-v3"
++         and runtime["runs_root"] == r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\r11" and runtime["run_name"] == "full-final-v4"
+          and runtime["controllers"]["namespace"] == cfg["helper"],
+          "exact primary runtime/helper binding differs")
+     for role in ("python", "go", "pwsh"):
+@@ -125,7 +125,7 @@
+          "the original complete default API invocation was not received PASS")
+     case = Path(cfg["primary_api_receipt"]["path"]).parent
+     need(case.parent == Path(runtime["runs_root"]) and re.fullmatch("x[0-9a-f]{12}", case.name),
+-         "primary API case is not the original r10 case")
++         "primary API case is not the original r11 case")
+     owner = api["owner"]
+     need(owner["kind"] == "namespace" and owner["receipt"] == cfg["primary_namespace_receipt"]["path"]
+          and owner["sha256"] == cfg["primary_namespace_receipt"]["sha256"],
+@@ -241,7 +241,7 @@
+     need(cfg["schema"] == "reconstructed-prechild-sha-refusal-inputs-v1"
+          and cfg["control"] == CONTROL and cfg["reviewed"] is True and cfg["status"] == "BOUND_NOT_EXECUTED"
+          and cfg["historical_expected_refusal"] == "UNRESOLVED" and cfg["args"] == TEST_ARGS
+-         and cfg["source_dir"] == r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\pub666-final-ram-20261128",
++         and cfg["source_dir"] == r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\src11",
+          "exact reconstructed control scope required")
+     python = cfg["tools"]["python"]
+     need(os.name == "nt" and sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode
+--- reconstructed-prechild-sha-refusal-candidate-v4/private_scope.py
++++ reconstructed-prechild-sha-refusal-candidate-v5/private_scope.py
+@@ -31,7 +31,7 @@
+ import re
+ 
+ RUNS = Path("@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1")
+-ARTIFACTS = Path("@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-ram-20261128\\.scratch")
++ARTIFACTS = Path("@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\src11\\.scratch")
+ PARTS = ("tmp", "profile", "appdata", "localappdata", "go-path")
+ SYSTEM_SID = "S-1-5-18"
+ ADMIN_SID = "S-1-5-32-544"
+--- reconstructed-prechild-sha-refusal-candidate-v4/launch_prechild_sha_refusal_original.ps1.in
++++ reconstructed-prechild-sha-refusal-candidate-v5/launch_prechild_sha_refusal_original.ps1.in
+@@ -10,7 +10,7 @@
+     finally { $TaskHasher.Dispose() }
+ }
+ $TaskRequired = [ordered]@{
+-    $TaskRunner = '3ab4dc1f5ec07b7cdcedd711fa085d1a9cf166ddf1521893ef5b6de935a090ed'
++    $TaskRunner = 'ef48405a618676558b7e55584aa79a4197e86647c7536b6409e5807b2d2c2d8d'
+     ($TaskRoot + '\inputs-error-dword-v4\guard-custody.py') = 'e7c663f4ba2fd558005bc110173609cb19465ff33d3f4678aeb53b5ba00e0924'
+     ($TaskRoot + '\inputs-error-dword-v4\windows_job.py') = 'd94583001a33ef34adb67feec34b4f4b0bf3626df9f63da3c7a7c85bf3e0b552'
+     '@@RECOVERY_FINAL_NATIVE_USER_PROFILE_RAW@@\AppData\Local\Python\pythoncore-3.15-64\python.exe' = 'd4e19e9a33268fb0ce575a24ab2d4b85972524f1933df008a6befc14dce19fbd'
+--- reconstructed-prechild-sha-refusal-candidate-v4/receive_prechild_sha_refusal.py.in
++++ reconstructed-prechild-sha-refusal-candidate-v5/receive_prechild_sha_refusal.py.in
+@@ -15,7 +15,7 @@
+ SCOPE = TASK / "reconstructed-prechild-sha-refusal-namespace-v2"
+ CONTROL = "RECONSTRUCTED_GENERIC_PRECHILD_SHA_REFUSAL"
+ TEST_ARGS = ["-test.paniconexit0", "-test.v=test2json", "-test.count=1", "-test.timeout=5m0s"]
+-CALLER = {"path": str(BOUND / "run_prechild_sha_refusal.py"), "sha256": "3ab4dc1f5ec07b7cdcedd711fa085d1a9cf166ddf1521893ef5b6de935a090ed"}
++CALLER = {"path": str(BOUND / "run_prechild_sha_refusal.py"), "sha256": "ef48405a618676558b7e55584aa79a4197e86647c7536b6409e5807b2d2c2d8d"}
+ 
+ def need(ok, message):
+     if not ok:
+--- reconstructed-prechild-sha-refusal-candidate-v4/runtime-inputs.template.json
++++ reconstructed-prechild-sha-refusal-candidate-v5/runtime-inputs.template.json
+@@ -4,7 +4,7 @@
+   "status": "NOT_BOUND_AFTER_PRIMARY_FULL_PASS",
+   "reviewed": false,
+   "historical_expected_refusal": "UNRESOLVED",
+-  "source_dir": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-ram-20261128",
++  "source_dir": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\src11",
+   "source_commit": "@@SOURCE_COMMIT@@",
+   "source_tree": "@@SOURCE_TREE@@",
+   "source_file_count": "@@SOURCE_FILE_COUNT@@",
+@@ -13,7 +13,7 @@
+     "sha256": "@@PRIMARY_FULL_ROOT_RECEIVING_SHA256@@"
+   },
+   "primary_runtime_config": {
+-    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v3\\runtime-inputs.json",
++    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v4\\runtime-inputs.json",
+     "sha256": "@@PRIMARY_RUNTIME_CONFIG_SHA256@@"
+   },
+   "primary_api_receipt": {
+@@ -89,7 +89,7 @@
+     },
+     "private_scope": {
+       "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\reconstructed-prechild-sha-refusal-bound-v2\\private_scope.py",
+-      "sha256": "5d57e5c5ee842401ea568590bc3c68900fbda7b1bd0174c3f179d0a5c0f30137"
++      "sha256": "c740dab4eafead2807a4d7418cbfaff3ccd90ea2958c92c6bcbbc6aab11ad6b2"
+     }
+   },
+   "flags_function_sha256": "96bd52faae2a107b929170b7884b3211f0d7df1fbd66a4fdc1375e8eba60b601",

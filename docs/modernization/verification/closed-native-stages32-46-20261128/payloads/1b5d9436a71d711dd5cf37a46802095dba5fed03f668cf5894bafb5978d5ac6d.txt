@@ -1,0 +1,50 @@
+Type: delay
+Showing nodes accounting for 4.62ms, 46.13% of 10.02ms total
+Dropped 236 nodes (cum <= 0.05ms)
+Showing top 45 nodes out of 184
+      flat  flat%   sum%        cum   cum%
+    2.72ms 27.17% 27.17%     2.72ms 27.17%  runtime.systemstack_switch
+    0.22ms  2.20% 29.37%     2.41ms 24.07%  runtime.mallocgc
+         0     0% 29.37%     1.80ms 17.93%  mcp-local-hub/internal/api.(*API).buildAttachClientPlan
+         0     0% 29.37%     1.60ms 15.99%  testing.tRunner
+         0     0% 29.37%     1.59ms 15.88%  mcp-local-hub/internal/api.(*API).applyAttachClientPlan
+         0     0% 29.37%     1.59ms 15.84%  mcp-local-hub/internal/api.runAttachExistingOccupiedPortFixtureMode
+    0.05ms  0.52% 29.89%     1.47ms 14.69%  runtime.gcStart
+         0     0% 29.89%     1.46ms 14.59%  runtime.gcBgMarkWorker
+    0.16ms  1.59% 31.48%     1.39ms 13.92%  runtime.gcMarkDone
+         0     0% 31.48%     1.23ms 12.32%  runtime.gcMarkTermination
+         0     0% 31.48%     1.18ms 11.75%  os/exec.(*Cmd).Start.func2
+         0     0% 31.48%     1.16ms 11.61%  os/exec.(*Cmd).writerDescriptor.func1
+         0     0% 31.48%     1.16ms 11.59%  runtime.mallocgcLarge
+         0     0% 31.48%     1.16ms 11.58%  io.Copy
+         0     0% 31.48%     1.16ms 11.58%  io.copyBuffer
+         0     0% 31.48%     1.16ms 11.56%  bytes.(*Buffer).ReadFrom
+         0     0% 31.48%     1.16ms 11.56%  os.(*File).WriteTo
+         0     0% 31.48%     1.16ms 11.56%  os.genericWriteTo
+    1.07ms 10.72% 42.20%     1.07ms 10.72%  runtime.chansend1
+         0     0% 42.20%     1.05ms 10.51%  mcp-local-hub/internal/api.dialSupervisorIPCStatusForOwner
+         0     0% 42.20%     1.05ms 10.51%  mcp-local-hub/internal/api.dialSupervisorIPCStatusResult
+         0     0% 42.20%     1.05ms 10.51%  mcp-local-hub/internal/api.dialSupervisorIPCStatusResultForOwner
+         0     0% 42.20%     1.03ms 10.32%  mcp-local-hub/internal/api.exchangeSupervisorIPCStatusResult
+         0     0% 42.20%     1.03ms 10.32%  mcp-local-hub/internal/api.readSupervisorIPCLine
+         0     0% 42.20%     1.03ms 10.32%  mcp-local-hub/internal/api.readSupervisorIPCResponse
+    0.01ms 0.053% 42.25%     1.02ms 10.15%  runtime.makeslice
+         0     0% 42.25%     0.97ms  9.65%  mcp-local-hub/internal/api.(*API).BuildAttachClientPlan
+         0     0% 42.25%     0.86ms  8.56%  mcp-local-hub/internal/api.TestAttachExisting_CommittedApplyRepeatSourceDrift
+         0     0% 42.25%     0.81ms  8.14%  mcp-local-hub/internal/clients.(*lockingClient).ConditionalEntryMutation
+         0     0% 42.25%     0.81ms  8.14%  mcp-local-hub/internal/clients.(*lockingClient).conditionalEntryMutationLocked
+         0     0% 42.25%     0.81ms  8.14%  mcp-local-hub/internal/clients.withConfigLockExecutionContext
+         0     0% 42.25%     0.81ms  8.14%  mcp-local-hub/internal/clients.withConfigLockExecutionContextMode
+         0     0% 42.25%     0.81ms  8.14%  mcp-local-hub/internal/clients.withConfigLockExecutionContextPolicy
+         0     0% 42.25%     0.74ms  7.44%  mcp-local-hub/internal/api.(*API).ApplyAttachClientPlan
+         0     0% 42.25%     0.74ms  7.41%  mcp-local-hub/internal/clients.(*lockingClient).conditionalEntryMutationLocked.func1
+         0     0% 42.25%     0.74ms  7.35%  mcp-local-hub/internal/api.(*API).applyAttachClientPlan.func6
+    0.09ms  0.86% 43.11%     0.70ms  7.01%  internal/poll.(*FD).Read
+    0.16ms  1.59% 44.71%     0.67ms  6.64%  bytes.(*Buffer).grow
+         0     0% 44.71%     0.66ms  6.63%  runtime.(*traceAdvancerState).start.func1
+         0     0% 44.71%     0.66ms  6.63%  runtime.(*traceStackTable).dump
+         0     0% 44.71%     0.66ms  6.63%  runtime.dumpStacksRec
+         0     0% 44.71%     0.66ms  6.63%  runtime.traceAdvance
+    0.02ms  0.24% 44.95%     0.66ms  6.56%  runtime.growslice
+         0     0% 44.95%     0.64ms  6.43%  runtime.makeTraceFrames
+    0.12ms  1.19% 46.13%     0.61ms  6.09%  github.com/Microsoft/go-winio.(*win32File).Read

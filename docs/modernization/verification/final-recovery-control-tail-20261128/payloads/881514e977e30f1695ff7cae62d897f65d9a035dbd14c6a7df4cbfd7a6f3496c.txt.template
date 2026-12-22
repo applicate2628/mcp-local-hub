@@ -1,0 +1,301 @@
+{
+  "schema": "literal-foreground-cli-run-v1",
+  "mode": "incoming-go-cli-foreground",
+  "native_scope": "original-root-and-original-job-members",
+  "escaped_cleanup_scope": "source-pinned-test-owned-original-wait-and-release-path",
+  "nested_close_success_receipt": false,
+  "path_pins": [
+    {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\r8\\xdef4f9edfe60\\bundle\\mcphub-product\\mcphub.exe",
+      "directory": false,
+      "acquired": 8,
+      "closes": null
+    },
+    {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-cli-fixtures-20261128\\internal\\cli",
+      "directory": true,
+      "acquired": 6,
+      "closes": null
+    },
+    {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\r8\\xdef4f9edfe60",
+      "directory": true,
+      "acquired": 5,
+      "closes": null
+    },
+    {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\r8\\xdef4f9edfe60\\suite",
+      "directory": true,
+      "acquired": 6,
+      "closes": null
+    }
+  ],
+  "path_pins_closed": false,
+  "binary": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\r8\\xdef4f9edfe60\\bundle\\mcphub-product\\mcphub.exe",
+  "expected_sha256": "546a11d8ed238070ce90c80bffe5ec1ac2a8c08c832940f8cde971db17515904",
+  "binary_sha256": "546a11d8ed238070ce90c80bffe5ec1ac2a8c08c832940f8cde971db17515904",
+  "source_dir": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-cli-fixtures-20261128\\internal\\cli",
+  "run_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\r8\\xdef4f9edfe60\\suite",
+  "args": [
+    "-test.paniconexit0",
+    "-test.v=test2json",
+    "-test.count=1",
+    "-test.timeout=5m0s"
+  ],
+  "started_utc": "2026-11-28T20:14:31.4801129Z",
+  "finished_utc": "2026-11-28T20:19:31.6588442Z",
+  "work_deadline": "2026-11-28T20:19:36.4801129Z",
+  "cleanup_deadline": "2026-11-28T20:19:46.4801129Z",
+  "test_timeout": "5m0s",
+  "bootstrap_budget": "5s",
+  "root": {
+    "Known": true,
+    "PID": 482016,
+    "StartedAt": "2026-11-28T20:14:31.5081418Z",
+    "NativeBirthFILETIME": 134403704715081418
+  },
+  "native": {
+    "RootIdentity": {
+      "Known": true,
+      "PID": 482016,
+      "StartedAt": "2026-11-28T20:14:31.5081418Z",
+      "NativeBirthFILETIME": 134403704715081418
+    },
+    "NoChildKnown": false,
+    "RootWaitKnown": true,
+    "RootExitCode": 2,
+    "TerminalAction": "not-requested",
+    "MembersExited": true,
+    "AccountingKnown": true,
+    "InitialTotal": 147,
+    "FinalActive": 0,
+    "CapturedMemberPIDs": null,
+    "HandlesClosed": true,
+    "Error": null
+  },
+  "outcome": {
+    "AdmissionPresent": false,
+    "AdmissionCloseAttempted": false,
+    "AdmissionCloseError": null,
+    "AcquisitionEntered": true,
+    "JobAcquired": true,
+    "OriginalAcquired": true,
+    "ChildObservationKnown": true,
+    "Identity": {
+      "Known": true,
+      "PID": 482016,
+      "StartedAt": "2026-11-28T20:14:31.5081418Z",
+      "NativeBirthFILETIME": 134403704715081418
+    },
+    "IdentityError": null,
+    "JobClose": {
+      "AcquiredKnown": true,
+      "Acquired": true,
+      "CloseAttempted": true,
+      "ClosedKnown": true,
+      "Closed": true,
+      "Error": null
+    },
+    "ProcessClose": {
+      "AcquiredKnown": true,
+      "Acquired": true,
+      "CloseAttempted": true,
+      "ClosedKnown": true,
+      "Closed": true,
+      "Error": null
+    },
+    "ThreadClose": {
+      "AcquiredKnown": true,
+      "Acquired": true,
+      "CloseAttempted": true,
+      "ClosedKnown": true,
+      "Closed": true,
+      "Error": null
+    },
+    "WrapperClose": {
+      "AcquiredKnown": true,
+      "Acquired": true,
+      "CloseAttempted": true,
+      "ClosedKnown": true,
+      "Closed": true,
+      "Error": null
+    },
+    "Inherited": [
+      {
+        "CloseAttempted": true,
+        "NativeError": null,
+        "ReportedError": null,
+        "ClosedKnown": true,
+        "OwnedKnown": false
+      },
+      {
+        "CloseAttempted": true,
+        "NativeError": null,
+        "ReportedError": null,
+        "ClosedKnown": true,
+        "OwnedKnown": false
+      },
+      {
+        "CloseAttempted": true,
+        "NativeError": null,
+        "ReportedError": null,
+        "ClosedKnown": true,
+        "OwnedKnown": false
+      }
+    ],
+    "AttributesPresent": true,
+    "Attributes": {
+      "Returned": true,
+      "AllocationKnown": true,
+      "Allocated": true,
+      "Initialized": true,
+      "DeleteAttempted": true,
+      "DeleteReturned": true,
+      "FreeAttempted": true,
+      "Freed": true,
+      "Error": null
+    },
+    "MemberObservationPresent": true,
+    "Members": {
+      "version": 1,
+      "initial_accounting_known": true,
+      "initial_total": 147,
+      "initial_active": 0,
+      "member_list_known": true,
+      "assigned_members": 0,
+      "member_list_query_known": true,
+      "raw_assigned_members": 0,
+      "captured_member_pids": [],
+      "members": [],
+      "original_root_wait_known": true,
+      "original_root_wait_result": 0,
+      "final_accounting_known": true,
+      "final_total": 147,
+      "final_active": 0,
+      "member_handles_closed": true
+    },
+    "MemberPolicyError": null,
+    "Pending": null
+  },
+  "io": {
+    "Stdin": {
+      "Acquired": true,
+      "CloseAttempted": true,
+      "Closed": true,
+      "CloseError": null
+    },
+    "StdoutRead": {
+      "Acquired": true,
+      "CloseAttempted": true,
+      "Closed": true,
+      "CloseError": null
+    },
+    "StdoutWrite": {
+      "Acquired": true,
+      "CloseAttempted": true,
+      "Closed": true,
+      "CloseError": null
+    },
+    "StderrRead": {
+      "Acquired": true,
+      "CloseAttempted": true,
+      "Closed": true,
+      "CloseError": null
+    },
+    "StderrWrite": {
+      "Acquired": true,
+      "CloseAttempted": true,
+      "Closed": true,
+      "CloseError": null
+    },
+    "Stdout": {
+      "WorkerStarted": true,
+      "WorkerComplete": true,
+      "EOF": true,
+      "Bytes": 431424,
+      "Limit": 16777216,
+      "LimitExceeded": false,
+      "Error": null
+    },
+    "Stderr": {
+      "WorkerStarted": true,
+      "WorkerComplete": true,
+      "EOF": true,
+      "Bytes": 7231,
+      "Limit": 16777216,
+      "LimitExceeded": false,
+      "Error": null
+    }
+  },
+  "stdout_sink": {
+    "Acquired": false,
+    "CloseAttempted": false,
+    "Closed": false,
+    "CloseError": null
+  },
+  "stderr_sink": {
+    "Acquired": false,
+    "CloseAttempted": false,
+    "Closed": false,
+    "CloseError": null
+  },
+  "root_wait_known": true,
+  "root_exit_code": 2,
+  "native_complete": true,
+  "io_complete": true,
+  "sinks_finalized": false,
+  "settlement_complete": false,
+  "escaped_cleanup_proved": false,
+  "cleanup_tests": {
+    "TestCanonicalGUIRuntimeRecoveryNativeIndependentReplay": {
+      "Runs": 0,
+      "Passes": 0,
+      "Fails": 0,
+      "Skips": 0
+    },
+    "TestCanonicalGUIRuntimeRecoveryNativeIndependentReplay/cleanup-uses-current-operation-context": {
+      "Runs": 0,
+      "Passes": 0,
+      "Fails": 0,
+      "Skips": 0
+    },
+    "TestCanonicalSuccessorNativeControlRetainsOriginalFiles": {
+      "Runs": 0,
+      "Passes": 0,
+      "Fails": 0,
+      "Skips": 0
+    },
+    "TestCanonicalSuccessorNativeControlRetainsOriginalFiles/absent": {
+      "Runs": 0,
+      "Passes": 0,
+      "Fails": 0,
+      "Skips": 0
+    },
+    "TestCanonicalSuccessorNativeControlRetainsOriginalFiles/different-identity": {
+      "Runs": 0,
+      "Passes": 0,
+      "Fails": 0,
+      "Skips": 0
+    },
+    "TestCanonicalSuccessorNativeControlRetainsOriginalFiles/identical": {
+      "Runs": 0,
+      "Passes": 0,
+      "Fails": 0,
+      "Skips": 0
+    },
+    "TestStartSupervisorDetachedBreakaway_AddsFlagOnSuccess": {
+      "Runs": 0,
+      "Passes": 0,
+      "Fails": 0,
+      "Skips": 0
+    }
+  },
+  "physical_complete": false,
+  "capture_access": false,
+  "custody_retained": true,
+  "cancelled": false,
+  "qualification": "UNKNOWN",
+  "binary_after_measured": false,
+  "binary_unchanged": false,
+  "failure": "original IO or source-pinned escaped cleanup unproved; owner and sinks retained"
+}

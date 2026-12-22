@@ -1,0 +1,66 @@
+{
+  "schema": "canonical-publication-safe-locations-v2",
+  "role": "code",
+  "status": "reviewable",
+  "source_commit": "e7d8ad888689cc76d5fd51bbd27601a3e4d764b0",
+  "destination_ref": "refs/heads/fix/cli-test-helper-dispatch-20261121",
+  "scanner_sha256": "f55ee02d9c65f08ae6c7e1e50ed060c2408d47bba36847bf9e93890eda6f4956",
+  "packet_id": "beb7ac725568e33ca8527f8ab4b763e120ec6189d24396fb999832bbad41364d",
+  "range_scope": {
+    "commits": [
+      "e7d8ad888689cc76d5fd51bbd27601a3e4d764b0"
+    ],
+    "kind": "exact-commits"
+  },
+  "unsupported": [],
+  "occurrences": [
+    {
+      "path": "internal/api/register_test.go",
+      "path_in_expected_diff": true,
+      "path_sha256": "9bbef6a9b3e5d06efd17fda26a86509779f18af4bcfe8cb0ca8db72ed77bc87f",
+      "occurrence_id": "finding-626e520c7dc55e5078c6499655505328bba41d06968563315734ff420c42da4c",
+      "blob_oid": "ddae32fb62b5877adf947d861b4dd7ca5683b0a3",
+      "blob_sha256": "0787f89dac136369e9406b27aab3bda65848f5e0907bb8fdc7ab1325e1f2c485",
+      "blob_bytes": 346490,
+      "rule_id": "value-password-v1",
+      "region_start_byte": 316370,
+      "region_end_byte_exclusive": 316386,
+      "region_sha256": "42c842031e73fa74cb753b09101a15f4c0d7844be5f37bfa4af9b9ac435c6ca4"
+    },
+    {
+      "path": "internal/api/register_test.go",
+      "path_in_expected_diff": true,
+      "path_sha256": "9bbef6a9b3e5d06efd17fda26a86509779f18af4bcfe8cb0ca8db72ed77bc87f",
+      "occurrence_id": "finding-b610a54785c22b0d2a9df5337463022ce3fc0633fc257f8209e8af2ce217e866",
+      "blob_oid": "ddae32fb62b5877adf947d861b4dd7ca5683b0a3",
+      "blob_sha256": "0787f89dac136369e9406b27aab3bda65848f5e0907bb8fdc7ab1325e1f2c485",
+      "blob_bytes": 346490,
+      "rule_id": "value-password-v1",
+      "region_start_byte": 166598,
+      "region_end_byte_exclusive": 166614,
+      "region_sha256": "42c842031e73fa74cb753b09101a15f4c0d7844be5f37bfa4af9b9ac435c6ca4"
+    },
+    {
+      "path": "internal/api/register_test.go",
+      "path_in_expected_diff": true,
+      "path_sha256": "9bbef6a9b3e5d06efd17fda26a86509779f18af4bcfe8cb0ca8db72ed77bc87f",
+      "occurrence_id": "finding-e50f3ce624f0ac3dcf89f43f0f0d8c2d070ea6c6d477677aab0d9e03aab0a7bc",
+      "blob_oid": "ddae32fb62b5877adf947d861b4dd7ca5683b0a3",
+      "blob_sha256": "0787f89dac136369e9406b27aab3bda65848f5e0907bb8fdc7ab1325e1f2c485",
+      "blob_bytes": 346490,
+      "rule_id": "value-password-v1",
+      "region_start_byte": 276948,
+      "region_end_byte_exclusive": 276964,
+      "region_sha256": "42c842031e73fa74cb753b09101a15f4c0d7844be5f37bfa4af9b9ac435c6ca4"
+    }
+  ],
+  "rule_counts": {
+    "value-password-v1": 3
+  },
+  "private_content_blob_count": 1,
+  "publication_authority": false,
+  "review_policy_written": false,
+  "matched_values_emitted": false,
+  "raw_content_saved": false,
+  "held_worktree_access": false
+}

@@ -1,0 +1,138 @@
+{
+  "run": "runs/cache-acceptance-stage-20261128-v35",
+  "source": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\pub666-cli-fixtures-20261128",
+  "head": "267f076500b982475b57be45e8a7d8a03edcc2a6",
+  "environment": {},
+  "observed_files": [],
+  "steps": [
+    {
+      "name": "apply-two-preflight-assertions",
+      "argv": [
+        "@@RECOVERY_CLOSED_TAIL_WINDOWS_SYSTEM_ROOT_DOUBLE_BACKSLASHES@@\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+        "-NoProfile",
+        "-NonInteractive",
+        "-File",
+        "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\apply-api-admission-assertions-v2.ps1"
+      ],
+      "timeout": 30,
+      "mutates_inputs": true
+    },
+    {
+      "name": "format-preflight-assertions",
+      "argv": [
+        "gofmt",
+        "-w",
+        "internal/api/install_parsed_manifest_test.go"
+      ],
+      "timeout": 30,
+      "mutates_inputs": true
+    },
+    {
+      "name": "check-api-fixture-diff",
+      "argv": [
+        "git",
+        "diff",
+        "--check"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "focused-api-preflight-default",
+      "argv": [
+        "go",
+        "test",
+        "-v",
+        "-count=1",
+        "-timeout",
+        "5m",
+        "-run",
+        "^(TestInstallParsedManifest_SpecBearingWrite_RefusesWhenBypassLockPathMismatches|TestInstallParsedManifest_SpecBearingWrite_RefusesWhenBypassLockAlreadyReleased)$",
+        "./internal/api/"
+      ],
+      "timeout": 360
+    },
+    {
+      "name": "focused-api-fixtures-tagged",
+      "argv": [
+        "go",
+        "test",
+        "-tags=test_state_path_env",
+        "-v",
+        "-count=1",
+        "-timeout",
+        "5m",
+        "-run",
+        "^(TestInstallParsedManifest_NoSchedulerOnNoWork|TestInstallParsedManifest_DefersDaemonSpawn|TestInstallParsedManifest_FansOutPerWorkspaceDaemons|TestInstallParsedManifest_FanOut_AuditsWorkspaceTasks|TestInstallParsedManifest_PreservesPriorMaintenanceTimers|TestInstallParsedManifest_WorkspaceScoped_SkipsPrune|TestInstallParsedManifest_FiltersStaleWorkspaceRows|TestInstallParsedManifest_RefusesSpecBearingWriteWhileSupervisorRunning|TestInstallParsedManifest_SpecBearingWrite_BypassedWhenCallerHoldsMatchingLock|TestInstallParsedManifest_SpecBearingWrite_StillRefusesWithoutToken|TestInstallParsedManifest_KillsDroppedWorkspaceRowAfterNudgeOnly|TestInstallParsedManifest_PrunesStopsForDroppedWorkspaceRows|TestInstallParsedManifest_SpecBearingWrite_RefusesWhenBypassLockPathMismatches|TestInstallParsedManifest_SpecBearingWrite_RefusesWhenBypassLockAlreadyReleased|TestBuildMergedSupervisorIntent_FullInstall_BlankServerRowNotDuplicated|TestParsedInstallUnderQuietLockKeepsPreacquiredInvocationGate|TestPrepareSerenaParsedInstallRefusesAlreadyAcquiredScope|TestParsedSerenaInvocationValidatedWhenWorkspaceSelectionIsEmpty|TestRuntimeProductUnderSupervisorLockRequiresExactHeldToken|TestRuntimeProductUnderSupervisorLockPreservesNativeAdmission|TestBuildPlanWithOpts_CodexCrossLayerCollisionFreezesAlias|TestCheckServerReadinessWithScope_ValidatesExplicitlySelectedClients|TestPerServerInstallSkipsHubEntryRemoval|TestPrintPlanTo_SerenaDryRunShowsRouterURLAndDeferredNotice|TestAttachExisting_ForegroundAdmissionExpiresAtFiveSeconds)$",
+        "./internal/api/"
+      ],
+      "timeout": 360
+    },
+    {
+      "name": "review-final-api-fixture-diff",
+      "argv": [
+        "git",
+        "diff",
+        "--full-index",
+        "--",
+        "internal/api/default_client_scope_test.go",
+        "internal/api/install_hub_reconcile_test.go",
+        "internal/api/install_test.go",
+        "internal/api/install_parsed_manifest_test.go",
+        "internal/api/install_parsed_manifest_lane_b_test.go",
+        "internal/api/attach_client_apply.go",
+        "internal/api/attach_client_plan_windows_test.go"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "api-source-status-after",
+      "argv": [
+        "git",
+        "status",
+        "--porcelain=v1",
+        "--untracked-files=all"
+      ],
+      "timeout": 30
+    }
+  ],
+  "root_review": {
+    "purpose": "Repair two assertions to the existing structured AdmissionError boundary",
+    "default_root_names": [
+      "TestInstallParsedManifest_SpecBearingWrite_RefusesWhenBypassLockPathMismatches",
+      "TestInstallParsedManifest_SpecBearingWrite_RefusesWhenBypassLockAlreadyReleased"
+    ],
+    "tagged_root_names": [
+      "TestInstallParsedManifest_NoSchedulerOnNoWork",
+      "TestInstallParsedManifest_DefersDaemonSpawn",
+      "TestInstallParsedManifest_FansOutPerWorkspaceDaemons",
+      "TestInstallParsedManifest_FanOut_AuditsWorkspaceTasks",
+      "TestInstallParsedManifest_PreservesPriorMaintenanceTimers",
+      "TestInstallParsedManifest_WorkspaceScoped_SkipsPrune",
+      "TestInstallParsedManifest_FiltersStaleWorkspaceRows",
+      "TestInstallParsedManifest_RefusesSpecBearingWriteWhileSupervisorRunning",
+      "TestInstallParsedManifest_SpecBearingWrite_BypassedWhenCallerHoldsMatchingLock",
+      "TestInstallParsedManifest_SpecBearingWrite_StillRefusesWithoutToken",
+      "TestInstallParsedManifest_KillsDroppedWorkspaceRowAfterNudgeOnly",
+      "TestInstallParsedManifest_PrunesStopsForDroppedWorkspaceRows",
+      "TestInstallParsedManifest_SpecBearingWrite_RefusesWhenBypassLockPathMismatches",
+      "TestInstallParsedManifest_SpecBearingWrite_RefusesWhenBypassLockAlreadyReleased",
+      "TestBuildMergedSupervisorIntent_FullInstall_BlankServerRowNotDuplicated",
+      "TestParsedInstallUnderQuietLockKeepsPreacquiredInvocationGate",
+      "TestPrepareSerenaParsedInstallRefusesAlreadyAcquiredScope",
+      "TestParsedSerenaInvocationValidatedWhenWorkspaceSelectionIsEmpty",
+      "TestRuntimeProductUnderSupervisorLockRequiresExactHeldToken",
+      "TestRuntimeProductUnderSupervisorLockPreservesNativeAdmission",
+      "TestBuildPlanWithOpts_CodexCrossLayerCollisionFreezesAlias",
+      "TestCheckServerReadinessWithScope_ValidatesExplicitlySelectedClients",
+      "TestPerServerInstallSkipsHubEntryRemoval",
+      "TestPrintPlanTo_SerenaDryRunShowsRouterURLAndDeferredNotice",
+      "TestAttachExisting_ForegroundAdmissionExpiresAtFiveSeconds"
+    ],
+    "default_roots": 2,
+    "tagged_roots": 25,
+    "previous_default_results": "Stage33:23PASS2FAIL; only the two failing assertions change here",
+    "cache_previous_consumer": "stage33 FAIL/CLOSED",
+    "cache_previous_root_data_sha256": "49bef2eccc06cf2fa0772994bedbb2a99e687f204d17cca15d239db5f87eeca0",
+    "full_commands_replaced": false
+  }
+}

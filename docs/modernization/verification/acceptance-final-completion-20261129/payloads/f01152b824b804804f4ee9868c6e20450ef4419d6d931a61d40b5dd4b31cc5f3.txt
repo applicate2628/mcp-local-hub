@@ -1,0 +1,11 @@
+import ast,hashlib,json,pathlib,sys
+p=pathlib.Path(sys.argv[1]);m=json.loads((p/"artifact-manifest.json").read_text(encoding="utf-8"));o=pathlib.Path(m["parent"]["path"]).read_bytes();n=(p/"receive_closed_api_r11.py").read_bytes();assert hashlib.sha256(o).hexdigest()==m["parent"]["sha256"];f=o
+for x in m["derivation"]["literal_substitutions"]:
+ a=x["from"].encode();b=x["to"].encode();assert f.count(a)==x["occurrences"];f=f.replace(a,b)
+assert f==n
+r=n
+for x in reversed(m["derivation"]["literal_substitutions"]):
+ a=x["from"].encode();b=x["to"].encode();assert r.count(b)==x["occurrences"];r=r.replace(b,a)
+assert r==o
+ast.parse(n.decode("utf-8"),filename="receive_closed_api_r11.py")
+print(json.dumps({"literal_changes":len(m["derivation"]["literal_substitutions"]),"forward_equal":True,"reverse_equal":True,"ast":"PASS","executed_receiver":False}))

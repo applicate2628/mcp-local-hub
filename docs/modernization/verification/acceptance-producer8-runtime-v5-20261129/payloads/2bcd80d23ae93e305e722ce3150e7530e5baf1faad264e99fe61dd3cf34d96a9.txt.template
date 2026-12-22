@@ -1,0 +1,81 @@
+Private evidence root: @@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\r12\n6e5cd7259b29\n\r
+UNVERIFIED actual wrong-owner receiving: ordinary-token assignment was refused; see private proof.
+panic: test timed out after 5m0s
+	running tests:
+		TestEnsureWeeklyRefreshTask_SerializesFailedRestoreBeforeLaterConvergence (5s)
+
+goroutine 13275 [running]:
+testing.(*M).startAlarm.func1()
+	@@RECOVERY_FINAL_NATIVE_TOOLCHAIN_ROOT_FORWARD_RAW@@/ucrt64/lib/go/src/testing/testing.go:2961 +0x34a
+created by time.goFunc
+	@@RECOVERY_FINAL_NATIVE_TOOLCHAIN_ROOT_FORWARD_RAW@@/ucrt64/lib/go/src/time/sleep.go:182 +0x2d
+
+goroutine 1 [chan receive]:
+testing.(*T).Run(0x21a86a21e600, {0x7ff6b1868f35?, 0x21a86a2df8b8?}, 0x7ff6b282cbd0)
+	@@RECOVERY_FINAL_NATIVE_TOOLCHAIN_ROOT_FORWARD_RAW@@/ucrt64/lib/go/src/testing/testing.go:2268 +0x4d2
+testing.runTests.func1(0x21a86a21e600)
+	@@RECOVERY_FINAL_NATIVE_TOOLCHAIN_ROOT_FORWARD_RAW@@/ucrt64/lib/go/src/testing/testing.go:2744 +0x37
+testing.tRunner(0x21a86a21e600, 0x21a86a2df9d8)
+	@@RECOVERY_FINAL_NATIVE_TOOLCHAIN_ROOT_FORWARD_RAW@@/ucrt64/lib/go/src/testing/testing.go:2195 +0xc3
+testing.runTests({0x7ff6b17445f6, 0xd}, {0x7ff6b176fe24, 0x1a}, 0x21a86a19a2b8, {0x7ff6b28ca958, 0xd8a, 0xd8a}, {0xc2bb1de1a2bc9c34, 0x45d9e045b1, ...})
+	@@RECOVERY_FINAL_NATIVE_TOOLCHAIN_ROOT_FORWARD_RAW@@/ucrt64/lib/go/src/testing/testing.go:2742 +0x505
+testing.(*M).Run(0x21a86a26d540)
+	@@RECOVERY_FINAL_NATIVE_TOOLCHAIN_ROOT_FORWARD_RAW@@/ucrt64/lib/go/src/testing/testing.go:2602 +0x6af
+mcp-local-hub/internal/api.TestMain(0x21a86a26d540)
+	@@RECOVERY_FINAL_APPROVED_WORK_AREA_FORWARD_RAW@@/src12/internal/api/main_test.go:249 +0x630
+main.main()
+	_testmain.go:6982 +0xa5
+
+goroutine 755 [syscall]:
+syscall.syscalln(0x0?, 0x0?, {0x21a86a597f08?, 0x21a86a1f1490?, 0x0?})
+	@@RECOVERY_FINAL_NATIVE_TOOLCHAIN_ROOT_FORWARD_RAW@@/ucrt64/lib/go/src/runtime/syscall_windows.go:427 +0x48
+syscall.SyscallN(0x3e3?, {0x21a86a597f08?, 0x21a86a27e690?, 0x21a86e1a7028?})
+	@@RECOVERY_FINAL_NATIVE_TOOLCHAIN_ROOT_FORWARD_RAW@@/ucrt64/lib/go/src/syscall/dll_windows.go:99 +0x1e
+github.com/Microsoft/go-winio.getQueuedCompletionStatus(0x678, 0x21a86a597f8c?, 0x21a86a597f90?, 0x21a86a597f98?, 0xffffffff)
+	@@RECOVERY_FINAL_APPROVED_WORK_AREA_FORWARD_RAW@@/r12/full-final-v5/private/go-mod/github.com/!microsoft/go-winio@v0.6.2/zsyscall_windows.go:327 +0xab
+github.com/Microsoft/go-winio.ioCompletionProcessor(0x678)
+	@@RECOVERY_FINAL_APPROVED_WORK_AREA_FORWARD_RAW@@/r12/full-final-v5/private/go-mod/github.com/!microsoft/go-winio@v0.6.2/file.go:162 +0x7f
+created by github.com/Microsoft/go-winio.initIO in goroutine 719
+	@@RECOVERY_FINAL_APPROVED_WORK_AREA_FORWARD_RAW@@/r12/full-final-v5/private/go-mod/github.com/!microsoft/go-winio@v0.6.2/file.go:58 +0x65
+
+goroutine 7872 [select]:
+mcp-local-hub/internal/api.(*HubSessionStore).sweepLoop(0x21a86ae026c0)
+	@@RECOVERY_FINAL_APPROVED_WORK_AREA_FORWARD_RAW@@/src12/internal/api/hub_mcp_session.go:653 +0xf3
+created by mcp-local-hub/internal/api.NewHubSessionStore in goroutine 7871
+	@@RECOVERY_FINAL_APPROVED_WORK_AREA_FORWARD_RAW@@/src12/internal/api/hub_mcp_session.go:439 +0x24b
+
+goroutine 11833 [chan receive]:
+testing.(*T).Parallel(0x21a86a4b2200)
+	@@RECOVERY_FINAL_NATIVE_TOOLCHAIN_ROOT_FORWARD_RAW@@/ucrt64/lib/go/src/testing/testing.go:1959 +0x225
+mcp-local-hub/internal/api.TestReadSerenaProjectSchema_FailsClosedForInvalidForms(0x21a86a4b2200)
+	@@RECOVERY_FINAL_APPROVED_WORK_AREA_FORWARD_RAW@@/src12/internal/api/serena_project_schema_test.go:53 +0x2a
+testing.tRunner(0x21a86a4b2200, 0x7ff6b282f490)
+	@@RECOVERY_FINAL_NATIVE_TOOLCHAIN_ROOT_FORWARD_RAW@@/ucrt64/lib/go/src/testing/testing.go:2195 +0xc3
+created by testing.(*T).Run in goroutine 1
+	@@RECOVERY_FINAL_NATIVE_TOOLCHAIN_ROOT_FORWARD_RAW@@/ucrt64/lib/go/src/testing/testing.go:2260 +0x4b4
+
+goroutine 7870 [select]:
+mcp-local-hub/internal/api.(*HubSessionStore).sweepLoop(0x21a86ae02630)
+	@@RECOVERY_FINAL_APPROVED_WORK_AREA_FORWARD_RAW@@/src12/internal/api/hub_mcp_session.go:653 +0xf3
+created by mcp-local-hub/internal/api.NewHubSessionStore in goroutine 7869
+	@@RECOVERY_FINAL_APPROVED_WORK_AREA_FORWARD_RAW@@/src12/internal/api/hub_mcp_session.go:439 +0x24b
+
+goroutine 13267 [chan receive]:
+mcp-local-hub/internal/api.TestEnsureWeeklyRefreshTask_SerializesFailedRestoreBeforeLaterConvergence(0x21a86a874400)
+	@@RECOVERY_FINAL_APPROVED_WORK_AREA_FORWARD_RAW@@/src12/internal/api/weekly_refresh_atomic_test.go:289 +0x1f4
+testing.tRunner(0x21a86a874400, 0x7ff6b282cbd0)
+	@@RECOVERY_FINAL_NATIVE_TOOLCHAIN_ROOT_FORWARD_RAW@@/ucrt64/lib/go/src/testing/testing.go:2195 +0xc3
+created by testing.(*T).Run in goroutine 1
+	@@RECOVERY_FINAL_NATIVE_TOOLCHAIN_ROOT_FORWARD_RAW@@/ucrt64/lib/go/src/testing/testing.go:2260 +0x4b4
+
+goroutine 11832 [chan receive]:
+testing.(*T).Parallel(0x21a86a4b2000)
+	@@RECOVERY_FINAL_NATIVE_TOOLCHAIN_ROOT_FORWARD_RAW@@/ucrt64/lib/go/src/testing/testing.go:1959 +0x225
+mcp-local-hub/internal/api.TestReadSerenaProjectSchema_AcceptsCurrentAndCompatibilityForms(0x21a86a4b2000)
+	@@RECOVERY_FINAL_APPROVED_WORK_AREA_FORWARD_RAW@@/src12/internal/api/serena_project_schema_test.go:27 +0x2a
+testing.tRunner(0x21a86a4b2000, 0x7ff6b282f488)
+	@@RECOVERY_FINAL_NATIVE_TOOLCHAIN_ROOT_FORWARD_RAW@@/ucrt64/lib/go/src/testing/testing.go:2195 +0xc3
+created by testing.(*T).Run in goroutine 1
+	@@RECOVERY_FINAL_NATIVE_TOOLCHAIN_ROOT_FORWARD_RAW@@/ucrt64/lib/go/src/testing/testing.go:2260 +0x4b4
+recovery namespace fixture: contained process exit failed
+full API receiver identity, wait, image or settlement is incomplete

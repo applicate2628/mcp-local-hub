@@ -1,0 +1,45 @@
+{
+    "schema":  "source12-freezer-root-execution-v1",
+    "status":  "PASS",
+    "started_utc":  "2026-11-29T06:52:46.3859541Z",
+    "finished_utc":  "2026-11-29T06:52:53.8067088Z",
+    "original_exit_code":  0,
+    "seconds":  7.4179485,
+    "synchronous_original_child_returned":  true,
+    "script":  {
+                   "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-freeze-bound-v4\\freeze_independent_source.ps1",
+                   "bytes":  13501,
+                   "sha256":  "05fe68342303a2359cc6d37f1dd886aec39252f98103c7072c76e23ddd28ca69"
+               },
+    "config":  {
+                   "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-freeze-bound-v4\\independent-source-freeze.json",
+                   "bytes":  3750,
+                   "sha256":  "5f3c4662fa3dbbbce2682abda466d160dffc63bfdf12cc726a6f2825472be160"
+               },
+    "outputs":  [
+                    {
+                        "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v4\\root-source-final-freeze.json",
+                        "bytes":  2641,
+                        "sha256":  "658ebccec77bea6055e2f44983b248d16685d30d47d2d233bf2872067ae870dc"
+                    },
+                    {
+                        "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v4\\source-final-git-map.json",
+                        "bytes":  1390108,
+                        "sha256":  "f811dd730295564bb15173ff74b63ed53f741d554753d81f4be51540726cf1be"
+                    },
+                    {
+                        "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v4\\source-final-index.txt",
+                        "bytes":  591671,
+                        "sha256":  "ed55e0861c11bb241148ac1e2c396c5a0d0a51668b0265f79367302924b45d43"
+                    },
+                    {
+                        "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v4\\source-final-input-sha256.json",
+                        "bytes":  719082,
+                        "sha256":  "17c4e447f487e56c3d42e22f1fa2418391aaf4fa8a1373f9718ceac65d07b976"
+                    }
+                ],
+    "original_stdout":  "{\n  \"status\": \"PASS\",\n  \"commit\": \"ac5fc23b75963c1b5a28294cbda5bdb90db8d893\",\n  \"tree\": \"150e7f079b0133d9436f8bc03f4256b3be1ef195\",\n  \"tracked_files\": 4891,\n  \"total_bytes\": 225267918,\n  \"source_map_sha256\": \"17c4e447f487e56c3d42e22f1fa2418391aaf4fa8a1373f9718ceac65d07b976\",\n  \"git_map_sha256\": \"f811dd730295564bb15173ff74b63ed53f741d554753d81f4be51540726cf1be\",\n  \"index_sha256\": \"ed55e0861c11bb241148ac1e2c396c5a0d0a51668b0265f79367302924b45d43\",\n  \"receipt_sha256\": \"658ebccec77bea6055e2f44983b248d16685d30d47d2d233bf2872067ae870dc\"\n}",
+    "full_commands_executed":  false,
+    "native_Git_Go_started":  false,
+    "historical_scope_reclassified":  false
+}

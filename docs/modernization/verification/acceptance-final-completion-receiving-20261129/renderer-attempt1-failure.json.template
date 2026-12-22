@@ -1,0 +1,63 @@
+{
+  "schema": "completion-renderer-attempt1-failure-v1",
+  "status": "FAIL_CLOSED_BEFORE_RECONSTRUCTED_OUTPUT_CREATION",
+  "original_RDC_pid": 292728,
+  "original_terminal_received": true,
+  "child_nonzero_observed_by_wrapper": true,
+  "numeric_outer_exit_not_reported_in_start_result": true,
+  "exact_renderer": {
+    "bytes": 7555,
+    "sha256": "2f89434191fe153304b8c140373cf44a9a835635dcf6780d4d05dc0c4cd0f830"
+  },
+  "bindings": {
+    "bytes": 310887,
+    "sha256": "d6996b8fe65e9ffaf3fb414ff5543e2a510e0adcd24e9418e507124e24c773a0"
+  },
+  "materialization_status": "PASS_ORIGINAL_RETURNED",
+  "independent_byte_review": {
+    "status": "PASS_EXACT_INVERSE_BYTES_RENDERER_NOT_EXECUTED",
+    "bytes": 1503,
+    "sha256": "6f45807867e6a4ddc403a3c3475c98316d0043869924c086d9348d522b5edb6f"
+  },
+  "original_command": "$ErrorActionPreference='Stop'\nSet-Location '@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_JSON@@'\nfunction Need($v,[string]$m){if(-not $v){throw $m}}\nfunction Pin([string]$p){$b=[IO.File]::ReadAllBytes($p);$h=[Security.Cryptography.SHA256]::Create();try{$s=[BitConverter]::ToString($h.ComputeHash($b)).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()};[pscustomobject]@{bytes=$b.Length;sha256=$s}}\n$expected='[{\"path\":\"@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\recovery-inputs-v1\\\\acceptance-final-completion-evidence-v1\\\\reconstruct_sources.py\",\"bytes\":7555,\"sha256\":\"2f89434191fe153304b8c140373cf44a9a835635dcf6780d4d05dc0c4cd0f830\"},{\"path\":\"@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\recovery-inputs-v1\\\\acceptance-final-completion-evidence-v1\\\\source-bindings.json\",\"bytes\":310887,\"sha256\":\"d6996b8fe65e9ffaf3fb414ff5543e2a510e0adcd24e9418e507124e24c773a0\"},{\"path\":\"@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\recovery-inputs-v1\\\\acceptance-final-completion-evidence-v1\\\\artifact-manifest.json\",\"bytes\":74081,\"sha256\":\"d6c29efab83f4ac612fc54fa60bad9934b8b14f65b307c619d38e1f9301ec326\"},{\"path\":\"@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\recovery-inputs-v1\\\\completion-package-byte-review-v1.json\",\"bytes\":1503,\"sha256\":\"6f45807867e6a4ddc403a3c3475c98316d0043869924c086d9348d522b5edb6f\"},{\"path\":\"@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\recovery-inputs-v1\\\\completion-materialized-used-roles-v1.json\",\"bytes\":1716,\"sha256\":\"e7373886f1ee22e36554b4e23ce3cb6d141401a67d3ae218646e923b6976a4e0\"},{\"path\":\"@@RECOVERY_RECEIVING_NATIVE_USER_PROFILE_NESTED_JSON@@\\\\AppData\\\\Local\\\\Python\\\\pythoncore-3.15-64\\\\python.exe\",\"bytes\":105696,\"sha256\":\"d4e19e9a33268fb0ce575a24ab2d4b85972524f1933df008a6befc14dce19fbd\"}]'|ConvertFrom-Json\nforeach($p in $expected){$a=Pin $p.path;Need ($a.bytes -eq $p.bytes -and $a.sha256 -ceq $p.sha256) 'renderer accepted input pin differs'}\n$output='@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-completion-root-reconstructed-v1'\n$record='@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\completion-main-reconstruction-root-receiving-v1.json'\nNeed (-not (Test-Path -LiteralPath $output)) 'fresh main reconstruction'\nNeed (-not (Test-Path -LiteralPath $record)) 'fresh root receiving'\n$started=[DateTime]::UtcNow.ToString('o');$timer=[Diagnostics.Stopwatch]::StartNew()\n$stdout=@(& '@@RECOVERY_RECEIVING_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe' -I -S -B '@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-completion-evidence-v1\\reconstruct_sources.py' --roles-json '@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\completion-materialized-used-roles-v1.json' --output $output)\n$exit=$LASTEXITCODE;$timer.Stop()\nNeed ($exit -eq 0) 'original DATA renderer failed'\n$b=[IO.File]::ReadAllText('@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-completion-evidence-v1\\source-bindings.json')|ConvertFrom-Json\n$rr=[IO.File]::ReadAllText((Join-Path $output 'reconstruction-receipt.json'))|ConvertFrom-Json\nNeed ($rr.status -ceq 'EXACT_DATA_RECONSTRUCTED' -and $rr.source_bindings_sha256 -ceq 'd6996b8fe65e9ffaf3fb414ff5543e2a510e0adcd24e9418e507124e24c773a0' -and $rr.sources_imported_or_executed -eq $false -and $rr.qualification_inherited -eq $false) 'renderer receipt scope'\nNeed (@($b.files).Count -eq 358 -and @($rr.files).Count -eq 358) 'exact binding and receipt rows'\n$expectedRows=[Collections.Generic.Dictionary[string,object]]::new([StringComparer]::Ordinal)\nforeach($row in $b.files){$expectedRows.Add([string]$row.original_role_path,$row)}\n$seen=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)\n$bytes=[long]0\nforeach($row in $rr.files){Need ($expectedRows.ContainsKey($row.path) -and $seen.Add($row.path)) 'unexpected original row';$e=$expectedRows[$row.path];Need ($row.bytes -eq $e.original_bytes -and $row.sha256 -ceq $e.original_sha256) 'receipt original mapping';$a=Pin (Join-Path $output ($row.path.Replace('/','\\')));Need ($a.bytes -eq $e.original_bytes -and $a.sha256 -ceq $e.original_sha256) 'actual reconstructed original bytes';$bytes+=$a.bytes}\nNeed ($seen.Count -eq 358 -and $bytes -eq 46680929) 'all reconstructed originals'\nNeed (@(Get-ChildItem -LiteralPath $output -File -Recurse -Force).Count -eq 359) 'exact reconstructed output file count'\n$result=[ordered]@{schema='completion-main-reconstruction-root-receiving-v1';status='ALL_358_RECONSTRUCTED_ORIGINALS_INDEPENDENTLY_VERIFIED';started_utc=$started;finished_utc=[DateTime]::UtcNow.ToString('o');original_exit_code=$exit;original_renderer_seconds=$timer.Elapsed.TotalSeconds;synchronous_original_child_returned=$true;renderer_sha256='2f89434191fe153304b8c140373cf44a9a835635dcf6780d4d05dc0c4cd0f830';source_bindings_sha256='d6996b8fe65e9ffaf3fb414ff5543e2a510e0adcd24e9418e507124e24c773a0';byte_review_sha256='6f45807867e6a4ddc403a3c3475c98316d0043869924c086d9348d522b5edb6f';originals=358;original_bytes=$bytes;output_files_including_receipt=359;private_used_roles=29;renderer_receipt=(Pin (Join-Path $output 'reconstruction-receipt.json'));all_written_originals_rehashed=$true;exact_original_role_set=$true;preserved_sources_executed=$false;native_Go_or_Git_started=$false;held_payload_access=$false;full_acceptance_granted=$false;original_stdout=($stdout-join [char]10)}\n$data=(New-Object Text.UTF8Encoding($false)).GetBytes(($result|ConvertTo-Json -Depth 12)+[char]10)\n$stream=[IO.File]::Open($record,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)\ntry{$stream.Write($data,0,$data.Length);$stream.Flush($true)}finally{$stream.Dispose()}\n[ordered]@{status=$result.status;record=(Pin $record);renderer_receipt=$result.renderer_receipt;originals=358;bytes=$bytes;seconds=$timer.Elapsed.TotalSeconds}|ConvertTo-Json -Depth 5\n",
+  "original_tool_result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Process started with PID 292728 (shell: powershell.exe)\nInitial output:\nTraceback (most recent call last):\r\n  File \"@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-completion-evidence-v1\\reconstruct_sources.py\", line 162, in <module>\r\n    main()\r\n    ~~~~^^\r\n  File \"@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-completion-evidence-v1\\reconstruct_sources.py\", line 110, in main\r\n    require(not any(marker.encode(\"ascii\") in raw for marker in markers),\r\n    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\r\n            \"unreconstructed preservation marker\")\r\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\r\n  File \"@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-completion-evidence-v1\\reconstruct_sources.py\", line 18, in require\r\n    raise ValueError(message)\r\nValueError: unreconstructed preservation marker\r\noriginal DATA renderer failed\r\nAt line:3 char:42\r\n+ function Need($v,[string]$m){if(-not $v){throw $m}}\r\n+                                          ~~~~~~~~\r\n    + CategoryInfo          : OperationStopped: (original DATA renderer failed:String) [], RuntimeException\r\n    + FullyQualifiedErrorId : original DATA renderer failed\r\n \r\n\n✅ Process 292728 has finished execution"
+      },
+      {
+        "type": "text",
+        "text": "\n[executed on device: Wave (22f1b234-cced-47e2-aa07-920339a39e74)]"
+      }
+    ],
+    "structuredContent": null,
+    "isError": false
+  },
+  "output_absence_tool": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Error: ENOENT: no such file or directory, stat '@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-completion-root-reconstructed-v1'"
+      },
+      {
+        "type": "text",
+        "text": "\n[executed on device: Wave (22f1b234-cced-47e2-aa07-920339a39e74)]"
+      }
+    ],
+    "structuredContent": {
+      "error_code": "INVALID_ARGUMENT"
+    },
+    "isError": true
+  },
+  "error": "unreconstructed preservation marker",
+  "diagnostic": {
+    "bytes": 815,
+    "sha256": "b8d15563e18fcb9cf1ddc506a8d74ed0501c09277e447231b018b166815b1842",
+    "originals_scanned": 358,
+    "global_marker_checks": 46,
+    "colliding_marker_count": 1
+  },
+  "original_call_replayed": false,
+  "full_acceptance_granted": false
+}

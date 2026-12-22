@@ -1,0 +1,166 @@
+{
+  "schema": "targeted-repair-manifest-directory-fixture-candidate-v1",
+  "status": "PROPOSED_ONLY_NOT_APPLIED_NOT_TESTED",
+  "parent_candidate": {
+    "role_relative_path": "targeted-repair-unit-operations-candidate-v1",
+    "manifest_bytes": 1849,
+    "manifest_sha256": "5efa41e040edd7e0ce818fc9c537b7e12d7def1037e3be438579b09363e22143",
+    "preimage_relative_path": "postimages/internal/api/serena_intent_repair_test.go",
+    "preimage": {
+      "path": "internal/api/serena_intent_repair_test.go",
+      "bytes": 57584,
+      "sha256": "14a334c7cce268fbfda1cc5043456a8571a39d1c9a39aebad4c6fe63f8b0abf9",
+      "git_blob": "987c227ca6bc7546ab7e84aecef3338033148218"
+    }
+  },
+  "public_helper_source": {
+    "repository": "applicate2628/mcp-local-hub",
+    "commit": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+    "tree": "150e7f079b0133d9436f8bc03f4256b3be1ef195",
+    "raw_prefix": "https://raw.githubusercontent.com/applicate2628/mcp-local-hub/ac5fc23b75963c1b5a28294cbda5bdb90db8d893/"
+  },
+  "root_reported_failure": {
+    "stage": "stage68",
+    "capture_role": "api-default stdout",
+    "capture_bytes": 20926,
+    "capture_sha256": "c77d1c9e59a14feba62a41036961355b725a1fb5a9cd62553005873ebc1f7b38",
+    "package_status": "FAIL/CLOSED",
+    "package_seconds": 36.679,
+    "selected_roots": 54,
+    "test": "TestTargetedSerenaRepair_UnitPreparationFailureAfterUnlockedCapture",
+    "stage_of_refusal": "strict parent DACL",
+    "principal_kind": "non-allowlisted logon SID",
+    "mask": "0x29",
+    "assembly_calls": 0,
+    "raw_independently_read": false,
+    "leaf_dacl_failure_observed": false
+  },
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 3233,
+      "sha256": "13c82373743f8e1d7d5a802c817009ce882ad52d6be58a49f08ca74365ba65a3"
+    },
+    {
+      "path": "delta.patch",
+      "bytes": 1329,
+      "sha256": "ab77437817fdfc6a7c61b39d17de45dabeeba0276423ad6f07b9cd911d27cd53"
+    },
+    {
+      "path": "postimages/internal/api/serena_intent_repair_test.go",
+      "bytes": 57741,
+      "sha256": "b635fcddf24858b5327332832ef51975c7a7f5ffd9c5c2847020b44db3fd6cc8"
+    }
+  ],
+  "source_change": {
+    "path": "internal/api/serena_intent_repair_test.go",
+    "postimage": {
+      "path": "internal/api/serena_intent_repair_test.go",
+      "bytes": 57741,
+      "sha256": "b635fcddf24858b5327332832ef51975c7a7f5ffd9c5c2847020b44db3fd6cc8",
+      "git_blob": "83d8ceaf90b41edd948b28ddf545437b7ed44ca6"
+    },
+    "changed_function": "TestTargetedSerenaRepair_UnitPreparationFailureAfterUnlockedCapture",
+    "production_changed": false,
+    "imports_changed": false,
+    "other_functions_changed": false
+  },
+  "derivation": {
+    "literal_rules": 2,
+    "literal_occurrences": 2,
+    "rules": [
+      {
+        "path": "internal/api/serena_intent_repair_test.go",
+        "scope": "TestTargetedSerenaRepair_UnitPreparationFailureAfterUnlockedCapture",
+        "old": "\tif err := os.MkdirAll(manifestDir, 0o700); err != nil {\n\t\tt.Fatal(err)\n\t}\n",
+        "new": "\tif err := os.MkdirAll(manifestDir, 0o700); err != nil {\n\t\tt.Fatal(err)\n\t}\n\t// Each new directory needs the strict reader's protected DACL.\n\tapitest.HardenedDir(t, filepath.Dir(manifestDir))\n\tapitest.HardenedDir(t, manifestDir)\n",
+        "occurrences": 1
+      },
+      {
+        "path": "internal/api/serena_intent_repair_test.go",
+        "scope": "TestTargetedSerenaRepair_UnitPreparationFailureAfterUnlockedCapture",
+        "old": "\tif err = os.WriteFile(filepath.Join(manifestDir, \"manifest.yaml\"), []byte(raw), 0o600); err != nil {\n",
+        "new": "\tif err = SecureWriteClientConfig(filepath.Join(manifestDir, \"manifest.yaml\"), []byte(raw)); err != nil {\n",
+        "occurrences": 1
+      }
+    ],
+    "unified_hunks": 2,
+    "additions": 4,
+    "deletions": 1,
+    "forward_equal": true,
+    "inverse_equal": true,
+    "unified_forward_equal": true,
+    "unified_inverse_equal": true
+  },
+  "unchanged_contracts": {
+    "existing_assertion_lines": 172,
+    "all_assertion_lines_exact": true,
+    "manifest_literal_exact": true,
+    "manifest_path_exact": true,
+    "contents_expression": "[]byte(raw)",
+    "real_files": true,
+    "strict_reader": true,
+    "capture_native_guards": true,
+    "original_cause_and_unlocked_capture": true,
+    "timeout_budgets": true,
+    "no_observation_or_owner_manufactured": true
+  },
+  "helper_pins": [
+    {
+      "path": "internal/api/apitest/hardened_tempdir_windows.go",
+      "bytes": 3931,
+      "sha256": "7b16b12ac4218e010eb39bf717500ca4bc8995055f6970a6b6c845243c78e826",
+      "git_blob": "f34520a757580def4e14cfd461e8674c42a19a14"
+    },
+    {
+      "path": "internal/api/apitest/hardened_tempdir_posix.go",
+      "bytes": 1634,
+      "sha256": "2b69a3367d656146d3bb35951f37e8e7dd6ea601ab05d6b6900088bfaf46beec",
+      "git_blob": "148654e1cc1b91115930111f3ce1c97365fb6d98"
+    },
+    {
+      "path": "internal/api/secure_write_client_config.go",
+      "bytes": 8845,
+      "sha256": "3d651cdae77b4127e24464ea4dcc2f08a0f054ef4ae37c00028b5e36e46340bd",
+      "git_blob": "131fbd4c3e0b77f58f8e0b1f6bd629f702e5fdea"
+    },
+    {
+      "path": "internal/api/secure_write_windows.go",
+      "bytes": 48385,
+      "sha256": "47a7c68fc714644115eecc72f19a06f47339daa2e276dc404a59c77a05fa0352",
+      "git_blob": "9459cd42d6389b28c14dfd86727eef493f6aa69f"
+    },
+    {
+      "path": "internal/api/secure_write_posix.go",
+      "bytes": 17411,
+      "sha256": "cb53beb51c4231d2fe465373f13ae7c01a974612e6de52fb34b4456ca45e21f8",
+      "git_blob": "45efc023d7032787990875d33fb5ba2a0da1e68c"
+    },
+    {
+      "path": "internal/api/dacl_shared_windows.go",
+      "bytes": 9273,
+      "sha256": "06573785c8b10ac1c104c6b0b03c34e168712a4d2faa41f11c7f6e09df13d039",
+      "git_blob": "681f38b764333317a70ce95b7c950124b7dd95e5"
+    }
+  ],
+  "focused_verification": {
+    "root": "TestTargetedSerenaRepair_UnitPreparationFailureAfterUnlockedCapture",
+    "modes": [
+      "default",
+      "test_state_path_env"
+    ],
+    "executed": false,
+    "expected": "original controlled preparation cause; assembly.calls=1; nil invocation; error outcome; repaired=0; unchanged intent; registry/intent locks free during preparation"
+  },
+  "boundaries": {
+    "applied": false,
+    "tested": false,
+    "native_execution": false,
+    "working_source_read": false,
+    "cache_or_image_read": false,
+    "raw_capture_read": false,
+    "root_review_required": true,
+    "full_qualification": false
+  },
+  "encoding": "UTF-8 without BOM; LF with final newline"
+}

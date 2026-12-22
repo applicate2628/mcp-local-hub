@@ -1,0 +1,114 @@
+{
+  "schema": "evidence-v4-readonly-preflight-exact-prefix-derivation-v1",
+  "status": "FROZEN_DATA_CANDIDATE_NOT_EXECUTED",
+  "parent": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\final-evidence-materializer-candidate-v3\\materialize_evidence.py",
+    "bytes": 17332,
+    "sha256": "882ff10082583b99c46d276ccec56f329509d288bbd6cefcd48e3db8641578d3"
+  },
+  "result": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\evidence-v4-readonly-preflight-candidate-v1\\readonly_preflight.py",
+    "bytes": 16727,
+    "sha256": "827219c7f0610f31c71dc545a0c8855a307703657f501e7206f9d93a8711c861"
+  },
+  "cut": {
+    "exact_boundary_line": "    output.mkdir(parents=False, exist_ok=False)",
+    "line_number": 277,
+    "preceding_utf8_bytes": 16126,
+    "preceding_sha256": "726c3daa832a7e7c845cb7031a51759de65fa0fbb0e1646502a3ee56f920c7bd"
+  },
+  "preserved": {
+    "all_preceding_bytes_exact": true,
+    "all_functions_and_prewrite_predicates_exact": true,
+    "required_gate_order_unchanged": true,
+    "role_matching_and_classifier_unchanged": true,
+    "renderer_binding_logic_unchanged": true,
+    "output_absence_check_unchanged": true,
+    "read_only_input_checks_unchanged": true
+  },
+  "removed_tail": {
+    "utf8_bytes": 1206,
+    "sha256": "7010de8a4feb4fe179ac48cbab11960f5feb5913f8003c37de0b8422fcc854d4",
+    "text": "    output.mkdir(parents=False, exist_ok=False)\n    written = []\n    for name, raw in sorted(payloads.items()):\n        rel = relative(name)\n        need(not name.endswith(\".go\"), \"published Go artifact must have a non-source suffix\")\n        destination = output / Path(*rel.parts)\n        destination.parent.mkdir(parents=True, exist_ok=True)\n        with destination.open(\"xb\") as stream:\n            stream.write(raw)\n        need(destination.read_bytes() == raw, \"new DATA write readback differs\")\n        written.append({\"path\": name, \"bytes\": len(raw), \"sha256\": digest(raw)})\n    manifest = {\"schema\": \"final-source-acceptance-evidence-artifacts-v1\", \"status\": \"DATA_MATERIALIZED\",\n        \"originals\": len(entries), \"unique_payloads\": len(payloads) - 5, \"files\": written,\n        \"source_bindings_sha256\": digest(binding_raw), \"source_qualification_inherited\": False}\n    with (output / \"artifact-manifest.json\").open(\"xb\") as stream:\n        stream.write(dump(manifest))\n    print(json.dumps({\"output\": str(output), \"originals\": len(entries),\n        \"manifest_sha256\": digest(dump(manifest)), \"native_execution\": False, \"qualification_inherited\": False}))\n\nif __name__ == \"__main__\":\n    main()\n"
+  },
+  "appended_tail": {
+    "utf8_bytes": 601,
+    "sha256": "518ebe854a35f074e1e82e4a6059695bdd35fdf7e4c66c4d1735eb9a91d2e0a1",
+    "text": "    print(json.dumps({\n        \"status\": \"READ_ONLY_PREFLIGHT_PASS\",\n        \"gates_checked\": len(gates),\n        \"inventory_rows_checked\": len(rows),\n        \"originals_checked_including_inventory\": len(entries),\n        \"unique_original_payloads\": len(payloads) - 5,\n        \"in_memory_members_without_manifest\": len(payloads),\n        \"explicit_role_keys\": len(roles),\n        \"used_role_keys\": len(used_roles),\n        \"materialized_output_created\": False,\n        \"renderer_executed\": False,\n        \"full_acceptance_granted\": False\n    }, sort_keys=True))\n\nif __name__ == \"__main__\":\n    main()\n"
+  },
+  "inverse": {
+    "method": "Take the exact result prefix of preceding_utf8_bytes, assert its SHA, replace only appended_tail with preserved removed_tail; compare full original bytes/SHA.",
+    "forward_equal": true,
+    "inverse_equal": true,
+    "recovered_parent_sha256": "882ff10082583b99c46d276ccec56f329509d288bbd6cefcd48e3db8641578d3"
+  },
+  "route_derivation": {
+    "parent": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\cache-acceptance-stage-20261128-v64.json",
+      "bytes": 82192,
+      "sha256": "4fe0352189b3cff5cf9c0ed201a406ad1e17c032d645a7557b1025eeffe846a3"
+    },
+    "preserved_fields": [
+      "source",
+      "environment"
+    ],
+    "replaced_fields": [
+      "run",
+      "head",
+      "observed_files",
+      "steps",
+      "root_review"
+    ],
+    "command_parent": "steps[2] apply-exact-final-tail",
+    "executable_and_flags_unchanged": [
+      "@@RECOVERY_FINAL_COMPLETION_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe",
+      "-I",
+      "-S",
+      "-B"
+    ],
+    "timeout_unchanged": 120,
+    "step_mutates_inputs_changed_from": true,
+    "step_mutates_inputs_changed_to": false,
+    "steps": 1,
+    "existing_initial_head_commands": 1,
+    "expected_total_commands": 2,
+    "expected_total_captures": 4,
+    "next_DOCS_stage72_untouched": true,
+    "no_new_runner_or_wrapper": true
+  },
+  "explicit_input_pins": {
+    "inventory": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-producer8-runtime-v5-inventory-prepared-v1.json",
+      "bytes": 1148817,
+      "sha256": "8e237612eea7753179042651125321579748952e34ed6b16955b29a1579c2561"
+    },
+    "private_roles": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-completion-explicit-roles-candidate-v5.json",
+      "bytes": 2333,
+      "sha256": "2457990c2c6d414f2910d81a9e731fefc206d00ed1053a61ff68f90c59e851b4"
+    }
+  },
+  "author_activity": {
+    "source_template_read": true,
+    "parent_route_metadata_reused": true,
+    "prepared_inventory_read": false,
+    "private_role_values_read": false,
+    "materialized_output_read": false,
+    "active_producer_or_Source_cache_image_read": false,
+    "script_import_AST_execution": false,
+    "native_execution": false,
+    "original_attempt_replayed": false,
+    "existing_materializer_mutated": false
+  },
+  "author_delivery_event": {
+    "operation": "create_directory",
+    "original_call_id": "c9187882-38f7-4bcb-933d-8f2a5bcca1d9",
+    "started_utc": "2026-11-29T14:00:20.518252Z",
+    "terminal_result": "FAILED",
+    "error": "Path validation operation timed out after 10 seconds",
+    "subsequent_fixed_candidate_stat": "ENOENT",
+    "file_writes_started_before_failure": false,
+    "native_execution": false,
+    "relation_to_original_materializer": "No causal attribution; original RDC139128 closure remains unconfirmed."
+  }
+}

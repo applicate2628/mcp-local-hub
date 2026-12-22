@@ -1,0 +1,122 @@
+{
+  "schema": "attach-three-roots-original-data-v1",
+  "data_verification": "PASS",
+  "physical_complete": true,
+  "stage_status": "PASS",
+  "stage_classification": "PASS/CLOSED",
+  "stage_all_commands_passed": true,
+  "source_commit": "5cf16febc74e208ce5864efa976741dd6c47306e",
+  "source_tree": "10bdda2f5f009ce275fd50b79b76111510179ea7",
+  "source_files_verified": 3882,
+  "config": {
+    "path": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\functional-route-20261126\\cache-acceptance-stage-20261128-v42.json",
+    "bytes": 508861,
+    "sha256": "3312a50cb30c84fbe823253e30008167a330a579e9ad3223d2e3907d5bc1e2ee"
+  },
+  "source_map": {
+    "path": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source5cf-binding\\source5cf-input-sha256.json",
+    "sha256": "8c56806db5c80541d1075b181c553c91194066d650be49f39a50f7ab3d6ce60b"
+  },
+  "original_receipt": {
+    "path": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v42\\receipt.json",
+    "bytes": 535200,
+    "sha256": "f7d4b423d773512a3a26f8bf23b680c53df8e23c54f1fb393f001e9673fdd473"
+  },
+  "root_receiving": {
+    "path": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v42\\root-receiving.json",
+    "bytes": 242,
+    "sha256": "faae4c6eeeb48bc1e12150de7e3cb02756ef2a78d867ede5edddba62a9145a70"
+  },
+  "outer_original": {
+    "path": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\functional-route-20261126\\cache-acceptance-stage-20261128-v42-outer-original.json",
+    "bytes": 481,
+    "sha256": "566c3a1ccd0a8ec14a099d727c0d6f9b2315bbe8bb3190c60f82ee10f7cbae36"
+  },
+  "launch": {
+    "path": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v42\\launch.json",
+    "bytes": 64,
+    "sha256": "a87bf14df27e532eac8e5826437fa5cbae3e8ab823cc66d9aa0807e29f47091c"
+  },
+  "commands_received": 2,
+  "captures": [
+    {
+      "path": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v42\\head.stdout.txt",
+      "bytes": 41,
+      "sha256": "4b2c9a6d6a462a6044251304ef416383525375018df7147604d10bd6622da8fb"
+    },
+    {
+      "path": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v42\\head.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v42\\attach-three-roots-trace.stdout.txt",
+      "bytes": 3161,
+      "sha256": "ebfeb67e18cc30eb8e379a9a591630106e87171f43ab97e34bd982be2acadeab"
+    },
+    {
+      "path": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v42\\attach-three-roots-trace.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v42\\controller.stdout",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v42\\controller.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "roots": [
+    {
+      "test": "TestAttachExisting_FinalInLockAdmissionVetoesIntentDrift",
+      "actions": [
+        "run",
+        "pass"
+      ],
+      "seconds": 0.42
+    },
+    {
+      "test": "TestAttachExisting_CommittedApplyRepeatSourceDrift",
+      "actions": [
+        "run",
+        "pass"
+      ],
+      "seconds": 1.55
+    },
+    {
+      "test": "TestAttachExisting_WriteTimeSymlinkRefusedUnderGlobalOptIn",
+      "actions": [
+        "run",
+        "pass"
+      ],
+      "seconds": 0.84
+    }
+  ],
+  "go_json_error": null,
+  "focused_three_roots_passed": true,
+  "test_invocations": 1,
+  "artifacts": {
+    "test_binary": {
+      "path": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\api.test.exe",
+      "bytes": 52978688,
+      "sha256": "67de0fee324d0b90307026149aae5120db791713688d7935395b87e2df2c1da4"
+    },
+    "trace": {
+      "path": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\attach.trace",
+      "bytes": 2945227,
+      "sha256": "949ea4ed9d1463a19bfe194df9f3f8873f703d55cea5d9290b79251846f2e968",
+      "go_trace_header": true
+    }
+  },
+  "trace_parse_performed": false,
+  "raw_trace_ready_for_analysis": true,
+  "postclosure_profiles": "NOT_RUN_IN_STAGE40",
+  "full_commands_qualified": false,
+  "source_or_cache_mutation_by_receiver": false,
+  "cache_handoff_eligible": true,
+  "cache_handoff_scope": "Only this closed consumer; root must exclude any later live consumer."
+}

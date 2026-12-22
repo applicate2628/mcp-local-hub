@@ -1,0 +1,82 @@
+"""Diagnose exact role collisions using the unchanged pinned DATA materializer; no output package."""
+import hashlib,json,os,re
+from pathlib import Path
+REC=Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1")
+OUT=REC/"acceptance-checkpoint-role-collision-diagnostic-v1.json"
+def need(ok,msg):
+    if not ok:raise RuntimeError(msg)
+def digest(b):return hashlib.sha256(b).hexdigest()
+def pinned(p,sha):
+    b=p.read_bytes();need(digest(b)==sha,"Pinned DATA input changed");return b
+need(not os.path.lexists(OUT),"Fresh DATA diagnostic")
+mp=REC/"final-evidence-materializer-candidate-v3"/"materialize_evidence.py"
+mr=pinned(mp,"882ff10082583b99c46d276ccec56f329509d288bbd6cefcd48e3db8641578d3")
+ns={"__name__":"root_data_materializer_diagnostic","__file__":str(mp)}
+exec(compile(mr,str(mp),"exec"),ns)
+read=ns["read_original"]
+ir=read(REC/"acceptance-final-run-materializer-candidate-v2"/"input-inventory.json","abb70d7664cc44b599feedc0893918d8e308bbbc12f3cbb5394d949c6549e87e",461418)
+p=json.loads(ir);cache={};gates={}
+for g in p["gates"]:
+    raw=read(g["path"],g["sha256"]);v=json.loads(raw)
+    for k,e in g["expected"].items():need(k in v and type(v[k]) is type(e) and v[k]==e,"Typed gate changed")
+    cache[g["path"]]=raw;gates[g["id"]]=v
+byrole={r["original_role_path"]:r for r in p["files"]};prepared=[]
+for row in p["files"]:
+    need(row["gate"] in gates,"Exact accepted gate")
+    expected=row["sha256"]
+    if row.get("pin_from_plan_role"):
+        source=byrole[row["pin_from_plan_role"]]
+        need(source["gate"]==row["gate"] and source["sha256"] is not None,"Same-producer plan")
+        raw=cache.get(source["path"])
+        if raw is None:raw=read(source["path"],source["sha256"],source["bytes"]);cache[source["path"]]=raw
+        inputs=json.loads(raw)["input_files"]
+        pins={r["path"]:r["sha256"] for r in inputs} if isinstance(inputs,list) else inputs
+        expected=pins[row["path"]]
+    raw=cache.get(row["path"])
+    if raw is None:raw=read(row["path"],expected,row["bytes"]);cache[row["path"]]=raw
+    need(expected is None or digest(raw)==expected,"Payload pin")
+    need(row["bytes"] is None or len(raw)==row["bytes"],"Payload size")
+    prepared.append((row["original_role_path"],raw))
+prepared.append(("materializer/input-inventory.json",ir))
+rr=read(REC/"acceptance-final-run-explicit-roles-candidate-v2.json","ec04c3570da2271d68a6c1f3b275b8d695704f3cfe76aa7e22dc820d1a0061d2",1281)
+roles=json.loads(rr);need(set(roles)==set(p["required_roles"]),"Exact old roles")
+extra={"diagnostic_complete_utc_validator_anchored":r"@@RECOVERY_FINAL_DIAGNOSTIC_COMPLETE_UTC_VALIDATOR_ANCHORED_RAW@@",
+       "diagnostic_complete_utc_validator_unanchored":r"@@RECOVERY_FINAL_DIAGNOSTIC_COMPLETE_UTC_VALIDATOR_UNANCHORED_RAW@@"}
+def examine(rolevalues):
+    replacements=[];spellings={};used=set();errors=[];substitutions=0
+    for name,value in rolevalues.items():
+        for transform,suffix in (("literal","RAW"),("double_backslashes","JSON"),("quadruple_backslashes","NESTED_JSON")):
+            spelling=ns["encoded_role"](value,transform)
+            if spelling in spellings:
+                need(spellings[spelling]==name,"Role ambiguity");continue
+            spellings[spelling]=name;marker=("@@RECOVERY_FINAL_"+name.upper()+"_"+suffix+"@@").encode()
+            replacements.append((spelling,marker,name,transform))
+    replacements.sort(key=lambda row:(-len(row[0]),row[1]))
+    for role,raw in prepared:
+        published=raw;applied=[]
+        for old,marker,name,transform in replacements:
+            n=published.count(old)
+            if n:
+                need(marker not in raw,"Marker collision")
+                published=published.replace(old,marker);applied.append((old,marker,n));used.add(name);substitutions+=n
+        restored=published
+        for old,marker,n in applied:
+            need(restored.count(marker)==n,"Inverse count")
+            restored=restored.replace(marker,old)
+        need(restored==raw,"Exact inverse")
+        for match in re.finditer(rb"[A-Za-z]:[\\/]",published):
+            if ns["classify_machine_path_match"](published,match)=="absolute-machine-path":
+                a=published.rfind(b"\n",0,match.start())+1;z=published.find(b"\n",match.end())
+                line=published[a:] if z<0 else published[a:z]
+                errors.append({"role":role,"line":published[:match.start()].count(b"\n")+1,"matched_prefix":match.group().decode(),"transformed_line":line.decode("utf-8"),"offset_on_line":match.start()-a})
+    return {"unmapped_count":len(errors),"unmapped":errors,"used_roles":sorted(used),"substitution_occurrences":substitutions,"all_inverse_bytes_exact":True}
+old=examine(roles);new=examine({**roles,**extra})
+result={"schema":"checkpoint-exact-role-collision-diagnostic-v1","status":"COMPLETE_DATA_DIAGNOSTIC",
+"inventory_sha256":digest(ir),"materializer_sha256":digest(mr),"unchanged_materializer_definitions_executed":True,
+"materializer_main_executed":False,"payloads_checked":len(prepared),"original_bytes":sum(len(raw)for _,raw in prepared),
+"old_roles":old,"candidate_complete_validator_roles":[{"name":k,"value":v,"utf8_bytes":len(v.encode()),"sha256":digest(v.encode())}for k,v in extra.items()],
+"candidate_roles":new,"output_package_created":False,"source_cache_binary_or_held_raw_read":False,"native_Go_Git_executed":False,"qualification_inherited":False}
+raw=(json.dumps(result,indent=2)+"\n").encode()
+with OUT.open("xb") as f:f.write(raw);f.flush();os.fsync(f.fileno())
+need(OUT.read_bytes()==raw,"Diagnostic readback")
+print(json.dumps({"path":str(OUT),"bytes":len(raw),"sha256":digest(raw),"payloads_checked":len(prepared),"original_bytes":result["original_bytes"],"old_unmapped_count":old["unmapped_count"],"old_first":old["unmapped"][:8],"candidate_complete_validator_roles":result["candidate_complete_validator_roles"],"candidate_unmapped":new["unmapped"],"candidate_used_roles":new["used_roles"],"all_inverse_bytes_exact":new["all_inverse_bytes_exact"]}))

@@ -1,0 +1,41 @@
+# Producer8 / runtime-v5 publication applier candidate
+
+Status: **PREPARED_NOT_BOUND_NOT_EXECUTED**.
+
+This is a DATA candidate for the next single-package append to the existing docs PR. It does not receive producer/runtime results, create the final apply output, or execute publication.
+
+## Exact change
+
+The accepted parent is `acceptance-final-apply-candidate-v2/apply_final_tail.py` (14,009 bytes; SHA-256 `4233befa1fd34fc1015c076b9c8dda1c87a32355d27c28d48cfae1e60eae4dde`).
+
+Only three complete constant assignments change:
+
+| Constant | New binding |
+| --- | --- |
+| HEAD | `83f56f95f4b94d02a54e609eb4ad47441722c2ae` |
+| OUTPUT leaf | `acceptance-producer8-runtime-v5-apply-v1` |
+| PACKAGES | one entry: `acceptance-producer8-runtime-v5-20261129` |
+
+The checkout, recovery root, report path and owned markers are unchanged. All functions, input validation, path checks, counts, protected report handling, file-write behavior and failure paths are unchanged.
+
+`applier-v2-to-producer8-runtime-v5-v1.patch` is a one-hunk unified patch. Forward and inverse replay both matched exact source bytes. `source-provenance.json` records the three literal rules, all pins, the exact parent inverse, and the same three replacements in the config template.
+
+## Binding and execution boundary
+
+`config.template.json` retains `reviewed: false` and unresolved package, receiving-record, report, count and expected-file pins. It cannot pass the applier's reviewed-config gate. Root must create a separate fully bound config only after actual receiving and package reconstruction.
+
+The candidate directory and final output path both returned ENOENT before authoring. Only this candidate directory is created. The final output remains absent.
+
+The existing native route must independently verify the bound Git HEAD and checkout state. This DATA script does not read Git. Its records must use flat leaf names in one fresh receiving directory; the package destination and output must also be fresh.
+
+## Explicit role coverage
+
+No new private role is required for this candidate's D paths or the already named cleanup trash prefixes. The existing `completion_work_area`, `approved_work_area_forward` and `replay_trash_base` fingerprints match those exact prefixes; values are not included here. No broad drive-prefix exemption is introduced.
+
+Future producer/runtime originals and their required role subset remain for root review after receiving. This representation analysis grants no filesystem/runtime scope and no access to active or held payloads.
+
+## Validation performed
+
+Complete parent source and config-template text pins and actual sizes were accepted. The three source replacements and their inverse, the unified patch in both directions, the template inverse, and preservation of all other bytes were checked as DATA in memory.
+
+No AST, import, applier, materializer, renderer, Go, Git or other native process was executed by this author. No DOCS, active producer/runtime, Source, cache, image or held payload was read or changed.

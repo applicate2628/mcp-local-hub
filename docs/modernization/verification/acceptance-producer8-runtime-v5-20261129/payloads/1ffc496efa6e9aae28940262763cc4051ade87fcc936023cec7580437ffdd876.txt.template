@@ -1,0 +1,10 @@
+{
+  "package": "mcp-local-hub/internal/api",
+  "run": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r12\\xb42397712151",
+  "receipt_sha256": "4d1b4a0a8b296987bfcc1ac7bd3bd4cb10b5888578d51e3e78524faf0fc65226",
+  "exit_code": 1,
+  "native_custody_settled": true,
+  "commands_quiescent": true,
+  "request_sha256": "14c3997883d97b065577d4394f3a73d93dcad3c312f9a97ef0b0b1de61882b14",
+  "request_nonce": "145f0d2f09654a1f98a2f1dfe97279c6"
+}

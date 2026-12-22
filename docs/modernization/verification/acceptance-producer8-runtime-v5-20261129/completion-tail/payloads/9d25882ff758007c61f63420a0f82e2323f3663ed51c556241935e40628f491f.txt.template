@@ -1,0 +1,30 @@
+{
+  "schema": "literal-independent-cache-copy-successor-v1",
+  "owner": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r13\\full-final-v6",
+  "GOCACHE": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r13\\full-final-v6\\private\\go-build",
+  "GOMODCACHE": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r13\\full-final-v6\\private\\go-mod",
+  "copy_receipt": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r13\\full-final-v6\\cache-copy-receipt.json",
+    "sha256": "fe49185e06a8906d526007c53736c661f608095dddba0dfb0fe827c35b4d0aab"
+  },
+  "original_donor_closed": true,
+  "byte_inventory_received": {
+    "status": "COPIED",
+    "caches": {
+      "GOCACHE": {
+        "source": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v9\\private\\go-build",
+        "destination": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r13\\full-final-v6\\private\\go-build",
+        "files": 10567,
+        "bytes": 2948539839
+      },
+      "GOMODCACHE": {
+        "source": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v9\\private\\go-mod",
+        "destination": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r13\\full-final-v6\\private\\go-mod",
+        "files": 3778,
+        "bytes": 105167881
+      }
+    },
+    "inventory_sha256": "2a10ec235fd25c01dccb575a1abac9614af607955a4cd34c984f88498e3f1fa5"
+  },
+  "historical_relocated_cache_authority_inherited": false
+}

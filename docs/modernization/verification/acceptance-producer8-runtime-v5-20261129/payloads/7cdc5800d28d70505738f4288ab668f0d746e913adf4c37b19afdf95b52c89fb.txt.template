@@ -1,0 +1,101 @@
+{
+  "schema": "source12-negative-v6-root-static-review-v1",
+  "status": "PASS_STATIC_UNBOUND_NOT_EXECUTED",
+  "candidate_manifest": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\reconstructed-prechild-sha-refusal-candidate-v6\\artifact-manifest.json",
+    "bytes": 2702,
+    "sha256": "b1a0ddaaaf6112f4e053880292fa4a38da073142614967e156511e1dab6727b5"
+  },
+  "source_commit": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+  "source_tree": "150e7f079b0133d9436f8bc03f4256b3be1ef195",
+  "own_forward_inverse_proof": [
+    {
+      "file": "run_prechild_sha_refusal.py.in",
+      "before": {
+        "bytes": 24607,
+        "sha256": "ef48405a618676558b7e55584aa79a4197e86647c7536b6409e5807b2d2c2d8d"
+      },
+      "after": {
+        "bytes": 24607,
+        "sha256": "5488e2059c32a9284c3e8be04b12c6bf235ea3e7e9119b750a1c728df73b1805"
+      },
+      "rules": 6,
+      "forward_inverse_exact": true
+    },
+    {
+      "file": "private_scope.py",
+      "before": {
+        "bytes": 12506,
+        "sha256": "c740dab4eafead2807a4d7418cbfaff3ccd90ea2958c92c6bcbbc6aab11ad6b2"
+      },
+      "after": {
+        "bytes": 12506,
+        "sha256": "54c2cebcacffcbd5bda2b4c963950db88dcbf711acc8ff776a6cb9b29aafbd66"
+      },
+      "rules": 1,
+      "forward_inverse_exact": true
+    },
+    {
+      "file": "launch_prechild_sha_refusal_original.ps1.in",
+      "before": {
+        "bytes": 3843,
+        "sha256": "49d1168d8d20c1513975d3ad55e28070e910c2844a3f9bb5d9db1c29dea5f7df"
+      },
+      "after": {
+        "bytes": 3843,
+        "sha256": "c6de68fd06a29ff3b9f2183fd60ea68c2d60ce3d3d602ad6c15fd9f7e6a25121"
+      },
+      "rules": 3,
+      "forward_inverse_exact": true
+    },
+    {
+      "file": "receive_prechild_sha_refusal.py.in",
+      "before": {
+        "bytes": 14673,
+        "sha256": "be2df8626197d264b44a7946b75da71118a96a1d19bd5f8203cce0c11a366807"
+      },
+      "after": {
+        "bytes": 14673,
+        "sha256": "8b9e05292c3890aae9195303acb4a7f385cd1a5cce387f5e70076824eb376511"
+      },
+      "rules": 4,
+      "forward_inverse_exact": true
+    },
+    {
+      "file": "runtime-inputs.template.json",
+      "before": {
+        "bytes": 8002,
+        "sha256": "afb48d5a86518497b9b9f96089217f3dd7746d93ae6a6aeb8d7215a53babfead"
+      },
+      "after": {
+        "bytes": 8002,
+        "sha256": "6eaa489cd14e7a759906cfd6ff471b6641a0c172d0d08c3dee1b43eeaee540ac"
+      },
+      "rules": 6,
+      "forward_inverse_exact": true
+    }
+  ],
+  "own_contract_review": {
+    "full_pass_closed_required_before_image_read": true,
+    "default_api_original_pass_origin_required": true,
+    "sixteen_future_bindings_unfilled": true,
+    "only_wire_expected_sha_intentionally_wrong": true,
+    "fresh_nonce_request_and_isolated_namespace": true,
+    "one_original_invocation": true,
+    "expected_original_exit": 1,
+    "expected_original_status": "FAIL",
+    "expected_original_classification": "FAIL/CLOSED",
+    "separate_data_oracle_success": "PASS",
+    "exact_ordered_admission_marks": 9,
+    "exact_empty_stdout_and_lf_stderr_required": true,
+    "retained_positive_image_unchanged_required": true,
+    "api_tests": "NOT_RUN",
+    "namespace_only_refusal_receipt_required": true,
+    "individual_path_pin_close_observations_not_invented": true,
+    "late_unknown_no_retry_or_capture_promotion": true
+  },
+  "historical_expected_refusal": "UNRESOLVED",
+  "historical_expected_argv": "UNIDENTIFIED",
+  "current_full_acceptance_not_inherited": true,
+  "native_negative_started": false
+}

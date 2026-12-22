@@ -1,0 +1,135 @@
+{
+  "run": "runs/cache-acceptance-stage-20261128-v43",
+  "source": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\pub666-cli-fixtures-20261128",
+  "head": "5cf16febc74e208ce5864efa976741dd6c47306e",
+  "environment": {
+    "GIT_OPTIONAL_LOCKS": "0",
+    "GIT_TERMINAL_PROMPT": "0",
+    "GIT_NO_REPLACE_OBJECTS": "1",
+    "GIT_NO_LAZY_FETCH": "1",
+    "GOENV": "off",
+    "GOTOOLCHAIN": "local",
+    "GOPROXY": "off",
+    "GOSUMDB": "off"
+  },
+  "observed_files": [
+    "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\attach.trace",
+    "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\api.test.exe",
+    "@@RECOVERY_CLOSED_TAIL_GO_DISTRIBUTION_ROOT_DOUBLE_BACKSLASHES@@\\ucrt64\\lib\\go\\bin\\go.exe",
+    "@@RECOVERY_CLOSED_TAIL_WINDOWS_SYSTEM_ROOT_DOUBLE_BACKSLASHES@@\\System32\\cmd.exe",
+    "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v42\\independent-trace3-data.json"
+  ],
+  "steps": [
+    {
+      "name": "derive-syscall-profile",
+      "argv": [
+        "@@RECOVERY_CLOSED_TAIL_WINDOWS_SYSTEM_ROOT_DOUBLE_BACKSLASHES@@\\System32\\cmd.exe",
+        "/d",
+        "/s",
+        "/c",
+        "@@RECOVERY_CLOSED_TAIL_GO_DISTRIBUTION_ROOT_DOUBLE_BACKSLASHES@@\\ucrt64\\lib\\go\\bin\\go.exe tool trace -pprof=syscall @@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\attach.trace > @@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\profiles-v1\\syscall.pprof"
+      ],
+      "timeout": 90
+    },
+    {
+      "name": "syscall-profile-top",
+      "argv": [
+        "go",
+        "tool",
+        "pprof",
+        "-top",
+        "-cum",
+        "-unit=ms",
+        "-nodecount=45",
+        "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\profiles-v1\\syscall.pprof"
+      ],
+      "timeout": 90
+    },
+    {
+      "name": "derive-sync-profile",
+      "argv": [
+        "@@RECOVERY_CLOSED_TAIL_WINDOWS_SYSTEM_ROOT_DOUBLE_BACKSLASHES@@\\System32\\cmd.exe",
+        "/d",
+        "/s",
+        "/c",
+        "@@RECOVERY_CLOSED_TAIL_GO_DISTRIBUTION_ROOT_DOUBLE_BACKSLASHES@@\\ucrt64\\lib\\go\\bin\\go.exe tool trace -pprof=sync @@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\attach.trace > @@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\profiles-v1\\sync.pprof"
+      ],
+      "timeout": 90
+    },
+    {
+      "name": "sync-profile-top",
+      "argv": [
+        "go",
+        "tool",
+        "pprof",
+        "-top",
+        "-cum",
+        "-unit=ms",
+        "-nodecount=45",
+        "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\profiles-v1\\sync.pprof"
+      ],
+      "timeout": 90
+    },
+    {
+      "name": "derive-net-profile",
+      "argv": [
+        "@@RECOVERY_CLOSED_TAIL_WINDOWS_SYSTEM_ROOT_DOUBLE_BACKSLASHES@@\\System32\\cmd.exe",
+        "/d",
+        "/s",
+        "/c",
+        "@@RECOVERY_CLOSED_TAIL_GO_DISTRIBUTION_ROOT_DOUBLE_BACKSLASHES@@\\ucrt64\\lib\\go\\bin\\go.exe tool trace -pprof=net @@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\attach.trace > @@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\profiles-v1\\net.pprof"
+      ],
+      "timeout": 90
+    },
+    {
+      "name": "net-profile-top",
+      "argv": [
+        "go",
+        "tool",
+        "pprof",
+        "-top",
+        "-cum",
+        "-unit=ms",
+        "-nodecount=45",
+        "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\profiles-v1\\net.pprof"
+      ],
+      "timeout": 90
+    },
+    {
+      "name": "derive-sched-profile",
+      "argv": [
+        "@@RECOVERY_CLOSED_TAIL_WINDOWS_SYSTEM_ROOT_DOUBLE_BACKSLASHES@@\\System32\\cmd.exe",
+        "/d",
+        "/s",
+        "/c",
+        "@@RECOVERY_CLOSED_TAIL_GO_DISTRIBUTION_ROOT_DOUBLE_BACKSLASHES@@\\ucrt64\\lib\\go\\bin\\go.exe tool trace -pprof=sched @@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\attach.trace > @@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\profiles-v1\\sched.pprof"
+      ],
+      "timeout": 90
+    },
+    {
+      "name": "sched-profile-top",
+      "argv": [
+        "go",
+        "tool",
+        "pprof",
+        "-top",
+        "-cum",
+        "-unit=ms",
+        "-nodecount=45",
+        "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\profiles-v1\\sched.pprof"
+      ],
+      "timeout": 90
+    }
+  ],
+  "root_review": {
+    "purpose": "Four profiles derived from one CLOSED trace; tests are not repeated",
+    "trace_sha256": "949ea4ed9d1463a19bfe194df9f3f8873f703d55cea5d9290b79251846f2e968",
+    "test_binary_sha256": "67de0fee324d0b90307026149aae5120db791713688d7935395b87e2df2c1da4",
+    "cmd_sha256": "875b19dd825bf2086119a0a43431002fb2a3dafee7f755453c4da9109d070566",
+    "binary_redirection": "cmd writes Go stdout directly to a fresh file handle; no text re-encoding",
+    "runtime_tests_executed": false,
+    "baseline_cache_consumer": false,
+    "baseline_cache_latest_closed_consumer": "stage42",
+    "profile_totals_are_not_exclusive_wall_time": true
+  }
+}

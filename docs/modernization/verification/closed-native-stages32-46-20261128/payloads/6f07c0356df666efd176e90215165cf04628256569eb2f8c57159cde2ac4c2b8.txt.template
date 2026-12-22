@@ -1,0 +1,17 @@
+{
+    "schema":  "root-committed-source-freeze-v1",
+    "status":  "PASS",
+    "scope":  "DATA exact composed code Source before documentation-only integration",
+    "source":  "5cf16febc74e208ce5864efa976741dd6c47306e",
+    "tree":  "10bdda2f5f009ce275fd50b79b76111510179ea7",
+    "source_root":  "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\pub666-cli-fixtures-20261128",
+    "tracked_files":  3882,
+    "total_bytes":  106029340,
+    "composition_proof_sha256":  "e9cb85ceb0b942e885edfe33f117277e91d9949e8fc29a94463b17dda4c0788b",
+    "native_commit_audit_sha256":  "7ee78784ba01d2d93ab9430674ed16429fa2a4c0c546d529829e51d670ffd96e",
+    "source_map_sha256":  "8c56806db5c80541d1075b181c553c91194066d650be49f39a50f7ab3d6ce60b",
+    "git_map_sha256":  "f866f9243a9175e2dfa7aadbb6a128983cf2c15721d819fa73bf1ee18266db05",
+    "index_sha256":  "6e93471ff3df9dd99840d4b5c036d4fc57da6c05e8191e0fdc8b9857c5f1a85e",
+    "full_commands":  "NOT_RUN_ON_5cf",
+    "remaining_documentation_go_suffix_fix":  11
+}

@@ -1,0 +1,7 @@
+commit e143234d78cf76bcc31820c231bce9e200ef1dfc
+tree 0f070fd8805470a753470aa9d773e14d6567a4f5
+parent 747cc17a966b0a0cbcdfbe4607e392c771009ba4
+author applicate2628 <dima_den@inbox.ru> 1795891865 +0300
+committer applicate2628 <dima_den@inbox.ru> 1795891865 +0300
+
+    docs: preserve closed evidence and isolate Go source artifacts

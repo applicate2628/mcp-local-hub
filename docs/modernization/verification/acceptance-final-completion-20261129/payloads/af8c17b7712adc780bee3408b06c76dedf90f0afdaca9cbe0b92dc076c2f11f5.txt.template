@@ -1,0 +1,283 @@
+{
+    "schema":  "publication-original-root-data-audit-v1",
+    "status":  "PASS",
+    "physical_complete":  true,
+    "scope":  "cache-acceptance-stage-20261128-v63",
+    "config_sha256":  "b21cf6574b3da5458e16580c6b4769e5eba62e6209b51be69cdd6df6c50f53a7",
+    "receipt_sha256":  "3ef82ddb5dd283ad98af4e970f5f4f92c367333ade49284fcbc53101f522712a",
+    "root_sha256":  "ce7d0184a6c598f878481e3e78a08cced7508e7cc2d6b4c0fbfa20366bad1276",
+    "outer_sha256":  "289e4caf47b2a2554d781618fffce6a7d5bb1426ea0166c79224842bd6bd9642",
+    "commands_verified":  15,
+    "captures_verified":  30,
+    "results":  [
+                    {
+                        "name":  "head.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "rev-parse",
+                                     "HEAD"
+                                 ],
+                        "seconds":  0.03865650005172938,
+                        "exit_code":  0,
+                        "stdout_sha256":  "49a7dea12453c8e258338876533cfe66555aa275777a4296b5dd07a11311282e",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "a81628ec65cd2d1946ff00dd6cd2b44725166a70\n"
+                    },
+                    {
+                        "name":  "source12-followup-preimage-blobs.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "-C",
+                                     "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12",
+                                     "hash-object",
+                                     "--no-filters",
+                                     "--",
+                                     "internal/api/no_client_config_contract_test.go",
+                                     "internal/api/phase_f_lifecycle_test.go",
+                                     "internal/api/managed_registration_install_test.go",
+                                     "internal/api/managed_registration_synthetic_receiving_test.go"
+                                 ],
+                        "seconds":  0.040064799948595464,
+                        "exit_code":  0,
+                        "stdout_sha256":  "90708ca702dc0af0d768fd5b69470391f0fc17e3a9dcdce6e532a5902ed00063",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "189e8fceca1a62d2ec5dc393a622d52d701e91bc\n79e5211ef0cc5418529cb7b13b57fec7469ef361\n007117dcf22c2fa6125aef397349be063a88f52b\n3540a71c050c29a514e663ab754a7ae3ded72ac3\n"
+                    },
+                    {
+                        "name":  "source12-followup-patch-check.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "-C",
+                                     "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12",
+                                     "apply",
+                                     "--check",
+                                     "--whitespace=error-all",
+                                     "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-synthetic-receiving-followup-candidate-v1\\delta.patch"
+                                 ],
+                        "seconds":  0.03619379992596805,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    },
+                    {
+                        "name":  "source12-followup-patch-apply.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "-C",
+                                     "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12",
+                                     "apply",
+                                     "--whitespace=error-all",
+                                     "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-synthetic-receiving-followup-candidate-v1\\delta.patch"
+                                 ],
+                        "seconds":  0.044853499974124134,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    },
+                    {
+                        "name":  "source12-postimage-blobs.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "-C",
+                                     "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12",
+                                     "hash-object",
+                                     "--no-filters",
+                                     "--",
+                                     "internal/api/no_client_config_contract_test.go",
+                                     "internal/api/phase_f_lifecycle_test.go",
+                                     "internal/api/managed_registration_install_test.go",
+                                     "internal/api/managed_registration_synthetic_receiving_test.go"
+                                 ],
+                        "seconds":  0.03888620005454868,
+                        "exit_code":  0,
+                        "stdout_sha256":  "691de132859ede924f27921199a3549d315f929ddcb3f943671691d031a604e4",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "189e8fceca1a62d2ec5dc393a622d52d701e91bc\n79e5211ef0cc5418529cb7b13b57fec7469ef361\ne28a36372047bc50200558bed24e4f4980f6df08\nfdfbbf466f85050e9114acf68de9915b77b74b2b\n"
+                    },
+                    {
+                        "name":  "source12-focused-api-default.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GO_DISTRIBUTION_ROOT_JSON@@\\bin\\go.exe",
+                                     "-C",
+                                     "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12",
+                                     "test",
+                                     "-v",
+                                     "-count=1",
+                                     "-timeout",
+                                     "5m",
+                                     "-run",
+                                     "^(TestDefaultInstallScopeUnchanged|TestInstallPlanCore_GlobalDaemonlessFullInstallDropsStaleSupervisorRows|TestW10_(FrozenCodexAliasAndTimeoutReconcilesWithoutReresolve|InstallCompositionFreezesPhysicalAliasAndTimeout|CommandCoordinatorMutationThenReceiverOnce|InstallCompositionSkipsManagedForEmptyDryRunOrNoClientConfig|PRCoreFailureSkipsManagedSettlement|SyntheticReceivingCrossesFrozenInstallFileBoundary))$",
+                                     "./internal/api"
+                                 ],
+                        "seconds":  12.775525899953209,
+                        "exit_code":  0,
+                        "stdout_sha256":  "da3422fbb6bc7f1186567a0ff165f2fc7b64ba1126f38ae77d552a7c0f164afa",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "=== RUN   TestW10_FrozenCodexAliasAndTimeoutReconcilesWithoutReresolve\n--- PASS: TestW10_FrozenCodexAliasAndTimeoutReconcilesWithoutReresolve (0.04s)\n=== RUN   TestW10_InstallCompositionFreezesPhysicalAliasAndTimeout\n--- PASS: TestW10_InstallCompositionFreezesPhysicalAliasAndTimeout (0.00s)\n=== RUN   TestW10_CommandCoordinatorMutationThenReceiverOnce\n=== RUN   TestW10_CommandCoordinatorMutationThenReceiverOnce/managed_success\n=== RUN   TestW10_CommandCoordinatorMutationThenReceiverOnce/committed_managed_failure\n--- PASS: TestW10_CommandCoordinatorMutationThenReceiverOnce (0.00s)\n    --- PASS: TestW10_CommandCoordinatorMutationThenReceiverOnce/managed_success (0.00s)\n    --- PASS: TestW10_CommandCoordinatorMutationThenReceiverOnce/committed_managed_failure (0.00s)\n=== RUN   TestW10_InstallCompositionSkipsManagedForEmptyDryRunOrNoClientConfig\n=== RUN   TestW10_InstallCompositionSkipsManagedForEmptyDryRunOrNoClientConfig/empty_targets\n=== RUN   TestW10_InstallCompositionSkipsManagedForEmptyDryRunOrNoClientConfig/dry_run\n=== RUN   TestW10_InstallCompositionSkipsManagedForEmptyDryRunOrNoClientConfig/skip_client_config\n--- PASS: TestW10_InstallCompositionSkipsManagedForEmptyDryRunOrNoClientConfig (0.00s)\n    --- PASS: TestW10_InstallCompositionSkipsManagedForEmptyDryRunOrNoClientConfig/empty_targets (0.00s)\n    --- PASS: TestW10_InstallCompositionSkipsManagedForEmptyDryRunOrNoClientConfig/dry_run (0.00s)\n    --- PASS: TestW10_InstallCompositionSkipsManagedForEmptyDryRunOrNoClientConfig/skip_client_config (0.00s)\n=== RUN   TestW10_PRCoreFailureSkipsManagedSettlement\n--- PASS: TestW10_PRCoreFailureSkipsManagedSettlement (0.00s)\n=== RUN   TestW10_SyntheticReceivingCrossesFrozenInstallFileBoundary\n--- PASS: TestW10_SyntheticReceivingCrossesFrozenInstallFileBoundary (0.04s)\n=== RUN   TestDefaultInstallScopeUnchanged\n--- PASS: TestDefaultInstallScopeUnchanged (0.00s)\n=== RUN   TestInstallPlanCore_GlobalDaemonlessFullInstallDropsStaleSupervisorRows\n--- PASS: TestInstallPlanCore_GlobalDaemonlessFullInstallDropsStaleSupervisorRows (0.02s)\nPASS\nok  \tmcp-local-hub/internal/api\t0.741s\n"
+                    },
+                    {
+                        "name":  "source12-focused-api-tagged.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GO_DISTRIBUTION_ROOT_JSON@@\\bin\\go.exe",
+                                     "-C",
+                                     "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12",
+                                     "test",
+                                     "-tags=test_state_path_env",
+                                     "-v",
+                                     "-count=1",
+                                     "-timeout",
+                                     "5m",
+                                     "-run",
+                                     "^(TestDefaultInstallScopeUnchanged|TestInstallPlanCore_GlobalDaemonlessFullInstallDropsStaleSupervisorRows|TestW10_(FrozenCodexAliasAndTimeoutReconcilesWithoutReresolve|InstallCompositionFreezesPhysicalAliasAndTimeout|CommandCoordinatorMutationThenReceiverOnce|InstallCompositionSkipsManagedForEmptyDryRunOrNoClientConfig|PRCoreFailureSkipsManagedSettlement|SyntheticReceivingCrossesFrozenInstallFileBoundary))$",
+                                     "./internal/api"
+                                 ],
+                        "seconds":  18.969110000063665,
+                        "exit_code":  0,
+                        "stdout_sha256":  "ad9009f398bc684e0e89063ab7b9df945847f025b756174982400532cce936eb",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "=== RUN   TestW10_FrozenCodexAliasAndTimeoutReconcilesWithoutReresolve\n--- PASS: TestW10_FrozenCodexAliasAndTimeoutReconcilesWithoutReresolve (0.04s)\n=== RUN   TestW10_InstallCompositionFreezesPhysicalAliasAndTimeout\n--- PASS: TestW10_InstallCompositionFreezesPhysicalAliasAndTimeout (0.00s)\n=== RUN   TestW10_CommandCoordinatorMutationThenReceiverOnce\n=== RUN   TestW10_CommandCoordinatorMutationThenReceiverOnce/managed_success\n=== RUN   TestW10_CommandCoordinatorMutationThenReceiverOnce/committed_managed_failure\n--- PASS: TestW10_CommandCoordinatorMutationThenReceiverOnce (0.00s)\n    --- PASS: TestW10_CommandCoordinatorMutationThenReceiverOnce/managed_success (0.00s)\n    --- PASS: TestW10_CommandCoordinatorMutationThenReceiverOnce/committed_managed_failure (0.00s)\n=== RUN   TestW10_InstallCompositionSkipsManagedForEmptyDryRunOrNoClientConfig\n=== RUN   TestW10_InstallCompositionSkipsManagedForEmptyDryRunOrNoClientConfig/empty_targets\n=== RUN   TestW10_InstallCompositionSkipsManagedForEmptyDryRunOrNoClientConfig/dry_run\n=== RUN   TestW10_InstallCompositionSkipsManagedForEmptyDryRunOrNoClientConfig/skip_client_config\n--- PASS: TestW10_InstallCompositionSkipsManagedForEmptyDryRunOrNoClientConfig (0.00s)\n    --- PASS: TestW10_InstallCompositionSkipsManagedForEmptyDryRunOrNoClientConfig/empty_targets (0.00s)\n    --- PASS: TestW10_InstallCompositionSkipsManagedForEmptyDryRunOrNoClientConfig/dry_run (0.00s)\n    --- PASS: TestW10_InstallCompositionSkipsManagedForEmptyDryRunOrNoClientConfig/skip_client_config (0.00s)\n=== RUN   TestW10_PRCoreFailureSkipsManagedSettlement\n--- PASS: TestW10_PRCoreFailureSkipsManagedSettlement (0.00s)\n=== RUN   TestW10_SyntheticReceivingCrossesFrozenInstallFileBoundary\n--- PASS: TestW10_SyntheticReceivingCrossesFrozenInstallFileBoundary (0.04s)\n=== RUN   TestDefaultInstallScopeUnchanged\n--- PASS: TestDefaultInstallScopeUnchanged (0.00s)\n=== RUN   TestInstallPlanCore_GlobalDaemonlessFullInstallDropsStaleSupervisorRows\n--- PASS: TestInstallPlanCore_GlobalDaemonlessFullInstallDropsStaleSupervisorRows (0.02s)\nPASS\nok  \tmcp-local-hub/internal/api\t0.716s\n"
+                    },
+                    {
+                        "name":  "source12-final-postimage-blobs.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "-C",
+                                     "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12",
+                                     "hash-object",
+                                     "--no-filters",
+                                     "--",
+                                     "internal/api/no_client_config_contract_test.go",
+                                     "internal/api/phase_f_lifecycle_test.go",
+                                     "internal/api/managed_registration_install_test.go",
+                                     "internal/api/managed_registration_synthetic_receiving_test.go"
+                                 ],
+                        "seconds":  0.03400959994178265,
+                        "exit_code":  0,
+                        "stdout_sha256":  "691de132859ede924f27921199a3549d315f929ddcb3f943671691d031a604e4",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "189e8fceca1a62d2ec5dc393a622d52d701e91bc\n79e5211ef0cc5418529cb7b13b57fec7469ef361\ne28a36372047bc50200558bed24e4f4980f6df08\nfdfbbf466f85050e9114acf68de9915b77b74b2b\n"
+                    },
+                    {
+                        "name":  "source12-gofmt-list.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GO_DISTRIBUTION_ROOT_JSON@@\\bin\\gofmt.exe",
+                                     "-l",
+                                     "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12\\internal\\api\\no_client_config_contract_test.go",
+                                     "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12\\internal\\api\\phase_f_lifecycle_test.go",
+                                     "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12\\internal\\api\\managed_registration_install_test.go",
+                                     "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12\\internal\\api\\managed_registration_synthetic_receiving_test.go"
+                                 ],
+                        "seconds":  0.1249876000219956,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    },
+                    {
+                        "name":  "source12-final-whitespace-check.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "-C",
+                                     "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12",
+                                     "diff",
+                                     "--check",
+                                     "--"
+                                 ],
+                        "seconds":  0.16798380005639046,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    },
+                    {
+                        "name":  "source12-final-status.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "-C",
+                                     "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12",
+                                     "status",
+                                     "--porcelain=v1",
+                                     "--untracked-files=all"
+                                 ],
+                        "seconds":  0.09382620011456311,
+                        "exit_code":  0,
+                        "stdout_sha256":  "19d631747e171f3f92c544d426142d5591c9b9cb60dc6fd0a82436caa835667b",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  " M internal/api/managed_registration_install_test.go\n M internal/api/managed_registration_synthetic_receiving_test.go\n M internal/api/no_client_config_contract_test.go\n M internal/api/phase_f_lifecycle_test.go\n"
+                    },
+                    {
+                        "name":  "source12-final-index.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "-C",
+                                     "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12",
+                                     "ls-files",
+                                     "--stage"
+                                 ],
+                        "seconds":  0.03614660003222525,
+                        "exit_code":  0,
+                        "stdout_sha256":  "c6026c30f46a886184a5113c03ebdc78910cd50f3e214df832cef53905c44014",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "100644 8ed260ad5036af6cdea455fb042580fdf7555e7a 0\t.github/workflows/npm-publish.yml\n100644 fb1584ca2e05e964341ea8cb03ae691d3f3b493b 0\t.gitignore\n100644 2a0fdd63f6e166168e2706b6c04842f5ab5a92bc 0\t.plans/2026-11/.gitattributes\n100644 e37b24d9804de327b0ed64b6ca7b0dccc0bda9d9 0\t.plans/2026-11/archguard-source-binding-20261122.json\n100644 adc45eef6647d912ee20ba7c01b2dd9d80ae7d16 0\t.plans/2026-11/audit-followup-review-20261125.json\n100644 41486fb6e0b9ee0b5a4c679f09e446007072ffca 0\t.plans/2026-11/audit-implementation-status-20261125.json\n100644 48fcd97d40a85b71a5828455b825b6e3d6409ab5 0\t.plans/2026-11/audit-implementation-status-20261125.md\n100644 5f0789b9e2bd519139e9ddd2106b82c0ebbc030b 0\t.plans/2026-11/audit-publication-readback-20261125.json\n100644 a953189831357f2312413026e68efaa6f62fdf52 0\t.plans/2026-11/audit-remediation-20261125.md\n100644 05ed734c9844a67855ddaacf89223a53180a4cb9 0\t.plans/2026-11/cmake-terminal-closeout-20261122.json\n100644 9ac2ddc4dfd3ea6c54e67f89bae9b0f45d5a5a02 0\t.plans/2026-11/continuation-closeout-20261122.json\n100644 d46294b4a2644f09e1d5b0cb90c23b37200856f7 0\t.plans/2026-11/continuation-closeout-evidence-20261122.tar.xz\n100644 7184d58ba300faeff1a443486af73c78fe9b1cc0 0\t.plans/2026-11/continuation-final-readback-20261122.json\n100644 d605fe7430f0f808a9cf7d0a1d5ea6bff3f883a1 0\t.plans/2026-11/continuation-scope-audit-20261122.md\n100644 e731017bfd866100ca076b97d9d7ee86ae816f12 0\t.plans/2026-11/gate-fixtures-failure-control-20261125.patch\n100644 f2d121af7d06f8a45ed8073d465243828f57f8ee 0\t.plans/2026-11/integration-audit-20261125/.gitattributes\n100644 57954ee6e7e834a97e7990dc7b7caf94cbfa9978 0\t.plans/2026-11/integration-audit-20261125/ARTIFACTS.json\n100644 02d1642089c0bfe8a45e910b2af425e699809815 0\t.plans/2026-11/integration-audit-20261125/README.md\n100644 71a40a48291eb5b1aaa67929a0ae4e10d5013441 0\t.plans/2026-11/integration-audit-20261125/composition.json\n100644 cd2cab569a63617713ecbd0f369490dd60365ae4 0\t.plans/2026-11/integration-audit-20261125/native-evidence.json\n100644 75e2ce0e2a2100815a3ca16e4f0c28a2e909c869 0\t.plans/2026-11/integration-audit-20261125/native-evidence.md\n100644 7faedc88182d816cc9b7fb633b47cef4d1df5df8 0\t.plans/2026-11/integration-audit-20261125/negative-controls/api-port-helper-admission-negative.patch\n100644 fcf9a1b3c037c87887209e357ee7a92743730082 0\t.plans/2026-11/integration-audit-20261125/owner-inputs.json\n100644 d813a687edb4fd6611205cf8ed49cd52bcee7159 0\t.plans/2026-11/integration-audit-20261125/patches/api-port-hel"
+                    },
+                    {
+                        "name":  "source12-fixture-diff.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "-C",
+                                     "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12",
+                                     "diff",
+                                     "--no-ext-diff",
+                                     "--no-textconv",
+                                     "--binary",
+                                     "--full-index",
+                                     "--no-renames",
+                                     "HEAD",
+                                     "--"
+                                 ],
+                        "seconds":  0.10385049995966256,
+                        "exit_code":  0,
+                        "stdout_sha256":  "cd77fdd2ae6b5602174c2ad7051bb625eba45ee9f166b32f529fadf52222663b",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "diff --git a/internal/api/managed_registration_install_test.go b/internal/api/managed_registration_install_test.go\nindex b1e96f5be2eecdadb4f7744afbe6dc13b48dcdd7..e28a36372047bc50200558bed24e4f4980f6df08 100644\n--- a/internal/api/managed_registration_install_test.go\n+++ b/internal/api/managed_registration_install_test.go\n@@ -102,10 +102,10 @@ func TestW10_InstallCompositionFreezesPhysicalAliasAndTimeout(t *testing.T) {\n \t\tt.Fatalf(\"managed inputs = %#v\", core.inputs)\n \t}\n \tinput, target := core.inputs[0], core.inputs[0].Targets[0]\n-\tif input.Server != \"serena\" || input.StateRoot != fixture.stateDir || input.JournalRoot != fixture.stateDir || input.ReleaseIdentity.Version != \"0.4.37-test\" || input.ReleaseIdentity.Commit != \"install-test-commit\" || !input.CapturedAtUTC.Equal(fixture.now) {\n+\tif input.Server != \"w10-fixture\" || input.StateRoot != fixture.stateDir || input.JournalRoot != fixture.stateDir || input.ReleaseIdentity.Version != \"0.4.37-test\" || input.ReleaseIdentity.Commit != \"install-test-commit\" || !input.CapturedAtUTC.Equal(fixture.now) {\n \t\tt.Fatalf(\"frozen input = %#v\", input)\n \t}\n-\tif target.ClientID != \"codex-cli\" || target.LogicalEntryName != \"serena\" || target.PhysicalEntryName != \"serena-mcphub\" || target.Desired.Name != \"serena-mcphub\" || target.Desired.ToolTimeoutSec != 45 || target.Codex == nil || target.Codex.ExpectedSource != clients.CodexTransportStdio || target.Codex.AlreadyConfigured {\n+\tif target.ClientID != \"codex-cli\" || target.LogicalEntryName != \"w10-fixture\" || target.PhysicalEntryName != \"w10-fixture-mcphub\" || target.Desired.Name != \"w10-fixture-mcphub\" || target.Desired.ToolTimeoutSec != 45 || target.Codex == nil || target.Codex.ExpectedSource != clients.CodexTransportStdio || target.Codex.AlreadyConfigured {\n \t\tt.Fatalf(\"frozen target = %#v\", target)\n \t}\n \tif len(input.ClientPopulation) != 1 || input.ClientPopulation[\"codex-cli\"] == nil || len(input.ClientConstructionFailures) != 0 {\n@@ -282,26 +282,26 @@ func newW10InstallCompositionFixture(t *testing.T) w10InstallCompositionFixture\n \t\tt.Fatal(err)\n \t}\n \tt.Setenv(\"CODEX_HOME\", codexHome)\n-\tif err := os.WriteFile(filepath.Join(codexHome, \"config.toml\"), []byte(\"[mcp_servers.serena]\\ncommand = \\\"uvx\\\"\\nargs = [\\\"serena\\\"]\\n\"), 0o600); err != nil {\n+\tif err := os.WriteFile(filepath.Join(codexHome, \"config.toml\"), []byte(\"[mcp_servers.w10-fixture]\\ncommand = \\\"uvx\\\"\\nargs = [\\\"serena\\\"]\\ntool_timeout_sec = 45\\n\"), 0o600); err != nil {\n \t\tt.Fatal(err)\n \t}\n \tclient, err := cl"
+                    },
+                    {
+                        "name":  "source12-final-head.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "-C",
+                                     "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12",
+                                     "rev-parse",
+                                     "HEAD"
+                                 ],
+                        "seconds":  0.03284559992607683,
+                        "exit_code":  0,
+                        "stdout_sha256":  "49a7dea12453c8e258338876533cfe66555aa275777a4296b5dd07a11311282e",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "a81628ec65cd2d1946ff00dd6cd2b44725166a70\n"
+                    },
+                    {
+                        "name":  "source12-final-index-clean.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "-C",
+                                     "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12",
+                                     "diff",
+                                     "--cached",
+                                     "--no-ext-diff",
+                                     "--no-textconv",
+                                     "--exit-code",
+                                     "--"
+                                 ],
+                        "seconds":  0.038817199994809926,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    }
+                ],
+    "tests_executed":  false,
+    "reviewed_utc":  "2026-11-29T06:26:14.1021857Z"
+}

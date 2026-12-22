@@ -1,0 +1,29 @@
+{
+  "git": "git version 2.56.1",
+  "method": "Fresh isolated index populated with exact public-source path preimages from git cat-file, hash verified, with git apply --check --cached and git apply --cached. Verified every resulting mode and blob ID, and all removals, against the manifest after each patch. Both documentation patches use independent indices. No code executed.",
+  "preimages": 3,
+  "results": [
+    {
+      "patch": "master-policies.patch",
+      "sha256": "4d4d2785091adfa6819b05a4591cd49f3540b269d27a5942cd124efccdc68170",
+      "status": "PASS",
+      "byte_count": 4593,
+      "added": 0,
+      "modified": 2,
+      "deleted": 0,
+      "changed_paths": 2,
+      "selected_paths_after": 2
+    },
+    {
+      "patch": "pub664-plan-and-receipts.patch",
+      "sha256": "14e02d88d750f4afa570149fe5c490348c619abb851b7a080badae3cc844a5e0",
+      "status": "PASS",
+      "byte_count": 74799,
+      "added": 2,
+      "modified": 1,
+      "deleted": 0,
+      "changed_paths": 3,
+      "selected_paths_after": 3
+    }
+  ]
+}

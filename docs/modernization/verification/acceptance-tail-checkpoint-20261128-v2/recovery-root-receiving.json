@@ -1,0 +1,27 @@
+{
+  "schema": "final-tail-root-DATA-receiving-v1",
+  "packet": "final-recovery-control-tail-20261128",
+  "status": "EXACT_DATA_RECONSTRUCTED_AND_INDEPENDENTLY_REHASHED",
+  "manifest": {
+    "bytes": 34562,
+    "sha256": "c5c17c295a0c0f60df61a7fe9419b08487e46ca1cab927816d415ac52396d4f9"
+  },
+  "package_files": 161,
+  "package_bytes": 38748170,
+  "package_member_hashes_verified": true,
+  "bindings": {
+    "bytes": 157229,
+    "sha256": "e4d64904a955937b382a2d0d5d93b0e1599049a654c0cccf3a57908f8541905f"
+  },
+  "originals": 238,
+  "original_bytes": 34654748,
+  "reconstruction_receipt": {
+    "bytes": 43712,
+    "sha256": "a30331857f2b5b4329ff94fad894a3452cc23ad8afe5fdf8cd5d2cccc6543c22"
+  },
+  "materializer_original_tool_exit": "NOT_RECEIVED; RDC479624 first poll No session",
+  "reconstruction_original_tool_exit": "NOT_RECEIVED; RDC128528 first poll No session",
+  "separate_receiving": "Actual complete renderer receipt and every reconstructed original independently read and hashed; no rerun",
+  "native_execution": false,
+  "qualification_inherited": false
+}

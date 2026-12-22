@@ -1,0 +1,518 @@
+{
+  "run": "runs/cache-acceptance-stage-20261128-v69",
+  "source": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13",
+  "head": "e7d8ad888689cc76d5fd51bbd27601a3e4d764b0",
+  "environment": {
+    "APPDATA": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v69\\profile\\AppData\\Roaming",
+    "COMSPEC": "@@RECOVERY_FINAL_WINDOWS_SYSTEM_ROOT_JSON@@\\System32\\cmd.exe",
+    "GCM_INTERACTIVE": "Never",
+    "GIT_CONFIG_GLOBAL": "NUL",
+    "GIT_CONFIG_NOSYSTEM": "1",
+    "GIT_NO_LAZY_FETCH": "1",
+    "GIT_NO_REPLACE_OBJECTS": "1",
+    "GIT_TERMINAL_PROMPT": "0",
+    "GOCACHE": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\go-build",
+    "GOFLAGS": "-mod=readonly",
+    "GOMODCACHE": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\source12-focused-inputs-v1\\private\\go-mod",
+    "GOPATH": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v69\\profile\\go",
+    "GOPROXY": "off",
+    "GOSUMDB": "off",
+    "GOTMPDIR": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v69\\tmp",
+    "GOTOOLCHAIN": "local",
+    "HOME": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v69\\profile",
+    "LOCALAPPDATA": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v69\\profile\\AppData\\Local",
+    "OS": "Windows_NT",
+    "PATH": "@@RECOVERY_FINAL_NATIVE_POWERSHELL_WORK_AREA_JSON@@\\bns26\\pwsh7;@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd;@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\mingw64\\bin;@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\usr\\bin;@@RECOVERY_FINAL_GO_DISTRIBUTION_ROOT_JSON@@\\bin;@@RECOVERY_FINAL_NATIVE_TOOLCHAIN_ROOT_JSON@@\\ucrt64\\bin;@@RECOVERY_FINAL_WINDOWS_SYSTEM_ROOT_JSON@@\\System32;@@RECOVERY_FINAL_WINDOWS_SYSTEM_ROOT_JSON@@;@@RECOVERY_FINAL_WINDOWS_SYSTEM_ROOT_JSON@@\\System32\\WindowsPowerShell\\v1.0;@@RECOVERY_FINAL_WINDOWS_SYSTEM_ROOT_JSON@@\\System32\\wbem",
+    "PATHEXT": ".COM;.EXE;.BAT;.CMD",
+    "POWERSHELL_TELEMETRY_OPTOUT": "1",
+    "ProgramData": "@@RECOVERY_FINAL_PROGRAM_DATA_ROOT_JSON@@",
+    "ProgramFiles": "@@RECOVERY_FINAL_PROGRAM_FILES_64_JSON@@",
+    "ProgramFiles(x86)": "@@RECOVERY_FINAL_PROGRAM_FILES_32_JSON@@",
+    "PSMODULEANALYSISCACHEPATH": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v69\\profile\\ModuleAnalysisCache",
+    "SystemRoot": "@@RECOVERY_FINAL_WINDOWS_SYSTEM_ROOT_JSON@@",
+    "TEMP": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v69\\tmp",
+    "TMP": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v69\\tmp",
+    "TMPDIR": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v69\\tmp",
+    "USERPROFILE": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v69\\profile",
+    "WINDIR": "@@RECOVERY_FINAL_WINDOWS_SYSTEM_ROOT_JSON@@",
+    "GIT_OPTIONAL_LOCKS": "0"
+  },
+  "observed_files": [
+    "internal/api/state_dacl_repair_windows_test.go",
+    "internal/api/supervisor_intent_build_test.go",
+    "internal/gui/supervisor_restart_spawn_windows_test.go",
+    "internal/api/daemon_intent_test.go",
+    "internal/api/manifest_test_remote_test.go",
+    "internal/api/serena_intent_repair.go",
+    "internal/api/serena_intent_repair_test.go",
+    "internal/api/serena_intent_repair_native_root_windows_test.go",
+    "internal/api/secrets_init_recovery.go",
+    "internal/api/supervisor_intent_lock_ownership_test.go",
+    "internal/api/secrets_init_recovery_test.go",
+    "internal/daemon/cst_direct_frontend_e2e_windows_test.go",
+    "servers/electromagnetics-mcp/native/cst-runtime/build_test_frontend.ps1",
+    "servers/electromagnetics-mcp/native/cst-runtime/mcphub_cst_runtime.c",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\c-frontend-minimal-environment-candidate-v1\\input-manifest.json",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\c-frontend-minimal-environment-candidate-v1\\run-c-frontend-minimal.ps1",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\c-frontend-minimal-environment-candidate-v1\\exact-environment.json",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\c-frontend-minimal-environment-candidate-v1\\README.md",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-stage68-failed-original-root-receiving-v1.json",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-vswhere-stage67-root-acceptance-v1.json"
+  ],
+  "steps": [
+    {
+      "name": "source13-c69-poststage68-source-blobs",
+      "argv": [
+        "git",
+        "hash-object",
+        "--no-filters",
+        "--",
+        "internal/api/state_dacl_repair_windows_test.go",
+        "internal/api/supervisor_intent_build_test.go",
+        "internal/gui/supervisor_restart_spawn_windows_test.go",
+        "internal/api/daemon_intent_test.go",
+        "internal/api/manifest_test_remote_test.go",
+        "internal/api/serena_intent_repair.go",
+        "internal/api/serena_intent_repair_test.go",
+        "internal/api/serena_intent_repair_native_root_windows_test.go",
+        "internal/api/secrets_init_recovery.go",
+        "internal/api/supervisor_intent_lock_ownership_test.go",
+        "internal/api/secrets_init_recovery_test.go",
+        "internal/daemon/cst_direct_frontend_e2e_windows_test.go",
+        "servers/electromagnetics-mcp/native/cst-runtime/build_test_frontend.ps1",
+        "servers/electromagnetics-mcp/native/cst-runtime/mcphub_cst_runtime.c"
+      ],
+      "timeout": 30,
+      "stdout_contains": [
+        "8f1e9fba6aab0455c2c3070f6d20e3c5ef890a3c\ne3aaef4469a7e871fc846f54f85aead9fcc3fc22\nf080fbce89f794a2a9c66f8717f070bf9f9ca45a\n9decb47d18eba33d54b4369e1f8df6975a2cc2d8\n6a6334d3c6f436e33219edbc3b365f4db25918fc\n1626be8c30e35a7ba623a3a4e43b111af1c83c6e\n987c227ca6bc7546ab7e84aecef3338033148218\n25b3d8f841e2bf93e5ea68019691291bfa884618\n76e2e309190df0970aaba58737e6a9514e581ae1\nb223bdf6e6125dd870fbf1012a9e4ee261e6e025\na90d1c5ccc0356de4d65edfa6d236cbcdcf6ee7e\n4b45825727b905251bf97a27b92101e33ee3e71b\n73b5d6600ab543382853d84c39c2bf915e6b5e71\nf9ccccee7be31dc0e61725a2df201e050ca3bdbf\n"
+      ]
+    },
+    {
+      "name": "source13-c69-pre-source-status",
+      "argv": [
+        "git",
+        "status",
+        "--porcelain=v1",
+        "--untracked-files=all"
+      ],
+      "timeout": 30,
+      "stdout_contains": [
+        " M internal/api/daemon_intent_test.go",
+        " M internal/api/manifest_test_remote_test.go",
+        " M internal/api/secrets_init_recovery.go",
+        " M internal/api/secrets_init_recovery_test.go",
+        " M internal/api/serena_intent_repair.go",
+        " M internal/api/serena_intent_repair_test.go",
+        " M internal/api/state_dacl_repair_windows_test.go",
+        " M internal/api/supervisor_intent_build_test.go",
+        " M internal/api/supervisor_intent_lock_ownership_test.go",
+        " M internal/gui/supervisor_restart_spawn_windows_test.go",
+        "?? internal/api/serena_intent_repair_native_root_windows_test.go"
+      ]
+    },
+    {
+      "name": "source13-c69-pre-index-clean",
+      "argv": [
+        "git",
+        "diff",
+        "--cached",
+        "--no-ext-diff",
+        "--no-textconv",
+        "--exit-code",
+        "--"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source13-c69-cleanup-fixture-format-diff",
+      "argv": [
+        "gofmt",
+        "-d",
+        "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\internal\\api\\manifest_test_remote_test.go"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source13-c69-real-frontend-minimal-environment",
+      "argv": [
+        "@@RECOVERY_FINAL_NATIVE_POWERSHELL_WORK_AREA_JSON@@\\bns26\\pwsh7\\pwsh.exe",
+        "-NoLogo",
+        "-NoProfile",
+        "-NonInteractive",
+        "-File",
+        "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\c-frontend-minimal-environment-candidate-v1\\run-c-frontend-minimal.ps1"
+      ],
+      "timeout": 360,
+      "stdout_contains": [
+        "=== RUN   TestCstDirectFrontendCrossesGoCapabilityAndFixedLocalPipe",
+        "--- PASS: TestCstDirectFrontendCrossesGoCapabilityAndFixedLocalPipe",
+        "PASS"
+      ]
+    },
+    {
+      "name": "source13-c69-final-source-blobs",
+      "argv": [
+        "git",
+        "hash-object",
+        "--no-filters",
+        "--",
+        "internal/api/state_dacl_repair_windows_test.go",
+        "internal/api/supervisor_intent_build_test.go",
+        "internal/gui/supervisor_restart_spawn_windows_test.go",
+        "internal/api/daemon_intent_test.go",
+        "internal/api/manifest_test_remote_test.go",
+        "internal/api/serena_intent_repair.go",
+        "internal/api/serena_intent_repair_test.go",
+        "internal/api/serena_intent_repair_native_root_windows_test.go",
+        "internal/api/secrets_init_recovery.go",
+        "internal/api/supervisor_intent_lock_ownership_test.go",
+        "internal/api/secrets_init_recovery_test.go",
+        "internal/daemon/cst_direct_frontend_e2e_windows_test.go",
+        "servers/electromagnetics-mcp/native/cst-runtime/build_test_frontend.ps1",
+        "servers/electromagnetics-mcp/native/cst-runtime/mcphub_cst_runtime.c"
+      ],
+      "timeout": 30,
+      "stdout_contains": [
+        "8f1e9fba6aab0455c2c3070f6d20e3c5ef890a3c\ne3aaef4469a7e871fc846f54f85aead9fcc3fc22\nf080fbce89f794a2a9c66f8717f070bf9f9ca45a\n9decb47d18eba33d54b4369e1f8df6975a2cc2d8\n6a6334d3c6f436e33219edbc3b365f4db25918fc\n1626be8c30e35a7ba623a3a4e43b111af1c83c6e\n987c227ca6bc7546ab7e84aecef3338033148218\n25b3d8f841e2bf93e5ea68019691291bfa884618\n76e2e309190df0970aaba58737e6a9514e581ae1\nb223bdf6e6125dd870fbf1012a9e4ee261e6e025\na90d1c5ccc0356de4d65edfa6d236cbcdcf6ee7e\n4b45825727b905251bf97a27b92101e33ee3e71b\n73b5d6600ab543382853d84c39c2bf915e6b5e71\nf9ccccee7be31dc0e61725a2df201e050ca3bdbf\n"
+      ]
+    },
+    {
+      "name": "source13-c69-final-status",
+      "argv": [
+        "git",
+        "status",
+        "--porcelain=v1",
+        "--untracked-files=all"
+      ],
+      "timeout": 30,
+      "stdout_contains": [
+        " M internal/api/daemon_intent_test.go",
+        " M internal/api/manifest_test_remote_test.go",
+        " M internal/api/secrets_init_recovery.go",
+        " M internal/api/secrets_init_recovery_test.go",
+        " M internal/api/serena_intent_repair.go",
+        " M internal/api/serena_intent_repair_test.go",
+        " M internal/api/state_dacl_repair_windows_test.go",
+        " M internal/api/supervisor_intent_build_test.go",
+        " M internal/api/supervisor_intent_lock_ownership_test.go",
+        " M internal/gui/supervisor_restart_spawn_windows_test.go",
+        "?? internal/api/serena_intent_repair_native_root_windows_test.go"
+      ]
+    },
+    {
+      "name": "source13-c69-final-index",
+      "argv": [
+        "git",
+        "ls-files",
+        "--stage"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source13-c69-final-head",
+      "argv": [
+        "git",
+        "rev-parse",
+        "HEAD"
+      ],
+      "timeout": 30,
+      "stdout_contains": [
+        "e7d8ad888689cc76d5fd51bbd27601a3e4d764b0"
+      ]
+    },
+    {
+      "name": "source13-c69-final-index-clean",
+      "argv": [
+        "git",
+        "diff",
+        "--cached",
+        "--no-ext-diff",
+        "--no-textconv",
+        "--exit-code",
+        "--"
+      ],
+      "timeout": 30
+    }
+  ],
+  "root_review": {
+    "status": "ROOT_REVIEWED_NOT_EXECUTED",
+    "scope": "REAL_C_FRONTEND_FOCUSED_INTEGRATION_IN_MINIMAL_ENVIRONMENT_WITH_PROGRAMDATA",
+    "candidate_manifest": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\c-frontend-minimal-environment-candidate-v1\\input-manifest.json",
+      "bytes": 17846,
+      "sha256": "57faa8b26a0f0076af53e07301a10e545ecbb7be2642c5935fb5e1c1eab8ae8b"
+    },
+    "stage68_original_receiving": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-stage68-failed-original-root-receiving-v1.json",
+      "bytes": 26796,
+      "sha256": "e8d7e26e9cb4e92ef6e0ee8557701e1d847164dd231ee2db8607a094ef1a86ed",
+      "status": "FAIL/CLOSED",
+      "physical_complete": true,
+      "commands": 15,
+      "captures": 30,
+      "root_readback_exact": true,
+      "source_postchecks_not_run": true
+    },
+    "intended_source_followup_files": [
+      {
+        "kind": "contract",
+        "path": "internal/api/state_dacl_repair_windows_test.go",
+        "preimage": {
+          "path": "internal/api/state_dacl_repair_windows_test.go",
+          "bytes": 10683,
+          "sha256": "df85835eb45b90213824912cc3aa317612a80ec8fe3d8d7b13dad368e81dad0a",
+          "git_blob_sha": "503f14b9eca30193e061a2ec624bd9d263776664",
+          "url": "https://raw.githubusercontent.com/applicate2628/mcp-local-hub/ac5fc23b75963c1b5a28294cbda5bdb90db8d893/internal/api/state_dacl_repair_windows_test.go"
+        },
+        "postimage": {
+          "path": "internal/api/state_dacl_repair_windows_test.go",
+          "bytes": 11726,
+          "sha256": "c3dd3d6d9a122fa89084b7b670b6f1c7cb98a961a1ac4e00a3775cab0d473a8c",
+          "git_blob_sha": "8f1e9fba6aab0455c2c3070f6d20e3c5ef890a3c"
+        },
+        "candidate": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\r12-contract-fixture-followup-candidate-v1\\internal\\api\\state_dacl_repair_windows_test.go"
+      },
+      {
+        "kind": "contract",
+        "path": "internal/api/supervisor_intent_build_test.go",
+        "preimage": {
+          "path": "internal/api/supervisor_intent_build_test.go",
+          "bytes": 25747,
+          "sha256": "c8357c53ef511887493676927d1dedb74727ee4595f8d6103d8733e3e659e2a9",
+          "git_blob_sha": "d0bd26179ea3cf7c4e5f8fec3b14ecc873d5c206",
+          "url": "https://raw.githubusercontent.com/applicate2628/mcp-local-hub/ac5fc23b75963c1b5a28294cbda5bdb90db8d893/internal/api/supervisor_intent_build_test.go"
+        },
+        "postimage": {
+          "path": "internal/api/supervisor_intent_build_test.go",
+          "bytes": 26639,
+          "sha256": "1937f39fc9a65c581afe427e084fc5f83828bcc7a42da71e9bc695bdc6db0377",
+          "git_blob_sha": "e3aaef4469a7e871fc846f54f85aead9fcc3fc22"
+        },
+        "candidate": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\r12-contract-fixture-followup-candidate-v1\\internal\\api\\supervisor_intent_build_test.go"
+      },
+      {
+        "kind": "contract",
+        "path": "internal/gui/supervisor_restart_spawn_windows_test.go",
+        "preimage": {
+          "path": "internal/gui/supervisor_restart_spawn_windows_test.go",
+          "bytes": 2619,
+          "sha256": "67fd77355f097c736d535b7218f4b055c0585183098d14ce4fc6b8edf386e1f4",
+          "git_blob_sha": "e3c007ba06618d6860845eeb43b7bb0fded4f666",
+          "url": "https://raw.githubusercontent.com/applicate2628/mcp-local-hub/ac5fc23b75963c1b5a28294cbda5bdb90db8d893/internal/gui/supervisor_restart_spawn_windows_test.go"
+        },
+        "postimage": {
+          "path": "internal/gui/supervisor_restart_spawn_windows_test.go",
+          "bytes": 2649,
+          "sha256": "950a9c3814b3cb58377e69e7a793b34e2092601780bde774534c19abba0db083",
+          "git_blob_sha": "f080fbce89f794a2a9c66f8717f070bf9f9ca45a"
+        },
+        "candidate": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\r12-contract-fixture-followup-candidate-v1\\internal\\gui\\supervisor_restart_spawn_windows_test.go"
+      },
+      {
+        "kind": "cleanup",
+        "path": "internal/api/daemon_intent_test.go",
+        "preimage": {
+          "path": "internal/api/daemon_intent_test.go",
+          "bytes": 42382,
+          "sha256": "edeee5b1b4379b4847c9e86fba39531d2ef560391e69ce2eed259a117526b1e2",
+          "git_blob_sha": "ae25a6d52b5427d242606438f6c745a269d34b7e"
+        },
+        "postimage": {
+          "path": "internal/api/daemon_intent_test.go",
+          "bytes": 42645,
+          "sha256": "ceba159caaaa4a8ac44be854442b11e4a8ca29ffde61afde0c4dab98f46681e7",
+          "git_blob_sha": "9decb47d18eba33d54b4369e1f8df6975a2cc2d8"
+        },
+        "candidate": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r12-test-cleanup-candidate-v1\\internal\\api\\daemon_intent_test.go"
+      },
+      {
+        "kind": "cleanup",
+        "path": "internal/api/manifest_test_remote_test.go",
+        "preimage": {
+          "path": "internal/api/manifest_test_remote_test.go",
+          "bytes": 21473,
+          "sha256": "14412387e453256f6ab953c84d161dad777cc5fd1cc3e481ed932009d85cce74",
+          "git_blob_sha": "f95462ebd0846ff161e53ab5b3d3b821239e8d7c"
+        },
+        "postimage": {
+          "path": "internal/api/manifest_test_remote_test.go",
+          "bytes": 21752,
+          "sha256": "9651552f70571e82c740892eb50aaa79340656b557bce8c77a4b5e11e621e786",
+          "git_blob_sha": "6a6334d3c6f436e33219edbc3b365f4db25918fc"
+        },
+        "candidate": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r12-test-cleanup-candidate-v1\\internal\\api\\manifest_test_remote_test.go"
+      },
+      {
+        "kind": "targeted",
+        "path": "internal/api/serena_intent_repair.go",
+        "preimage": {
+          "bytes": 59408,
+          "sha256": "fd2018fce6b9afd14ab369c1fb396396fc118fa1556cb2ee9ef2336e151e512f",
+          "git_blob": "da1deebec53810322af7a385656c2abfbb244ab6"
+        },
+        "postimage": {
+          "bytes": 61429,
+          "sha256": "a23e0c103aab1a7998ec55baac4d4ae498ff6cec70a45e2e55db50104d727406",
+          "git_blob": "1626be8c30e35a7ba623a3a4e43b111af1c83c6e"
+        },
+        "forward_exact": true,
+        "inverse_exact": true,
+        "candidate": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\targeted-repair-unit-operations-candidate-v1\\postimages\\internal\\api\\serena_intent_repair.go"
+      },
+      {
+        "kind": "targeted",
+        "path": "internal/api/serena_intent_repair_test.go",
+        "preimage": {
+          "bytes": 56043,
+          "sha256": "b1d642bfa4bf5e176b6e67a91b9536c6331cb2c23a598397125cf5c06d81ebf3",
+          "git_blob": "0aba0c2dc2ac8c3fc6c60d91684e48d33c4ce7ab"
+        },
+        "postimage": {
+          "bytes": 57584,
+          "sha256": "14a334c7cce268fbfda1cc5043456a8571a39d1c9a39aebad4c6fe63f8b0abf9",
+          "git_blob": "987c227ca6bc7546ab7e84aecef3338033148218"
+        },
+        "forward_exact": true,
+        "inverse_exact": true,
+        "candidate": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\targeted-repair-unit-operations-candidate-v1\\postimages\\internal\\api\\serena_intent_repair_test.go"
+      },
+      {
+        "kind": "targeted",
+        "path": "internal/api/serena_intent_repair_native_root_windows_test.go",
+        "preimage": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "git_blob": null
+        },
+        "postimage": {
+          "bytes": 1876,
+          "sha256": "b095fc63b9dc1f72ad9cc70f68f970180d6df928ca3865798ef666f4293697c0",
+          "git_blob": "25b3d8f841e2bf93e5ea68019691291bfa884618"
+        },
+        "forward_exact": true,
+        "inverse_exact": true,
+        "candidate": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\targeted-repair-unit-operations-candidate-v1\\postimages\\internal\\api\\serena_intent_repair_native_root_windows_test.go"
+      },
+      {
+        "kind": "secrets",
+        "path": "internal/api/secrets_init_recovery.go",
+        "preimage": {
+          "bytes": 22027,
+          "sha256": "e585d5fc9c3b6a82f66b557b7fa50937fddfa2b94d7d473870d2cd1ae8971544",
+          "git_blob": "39caf9cc5d2a0162ac6b0ca5df73e0af3bb6e56d"
+        },
+        "postimage": {
+          "bytes": 22060,
+          "sha256": "29990a13b5d5394711cfc92b8eae993eea92a551c762198684f6b6d8a5556691",
+          "git_blob": "76e2e309190df0970aaba58737e6a9514e581ae1"
+        },
+        "forward_exact": true,
+        "inverse_exact": true,
+        "candidate": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\secrets-recovery-lock-ownership-candidate-v1\\postimages\\internal\\api\\secrets_init_recovery.go"
+      },
+      {
+        "kind": "secrets",
+        "path": "internal/api/supervisor_intent_lock_ownership_test.go",
+        "preimage": {
+          "bytes": 18116,
+          "sha256": "cdf470ba04b5ac59b32aca4792de906d92c8d23e1c7286cb46ee7249f1003975",
+          "git_blob": "c924bbbf57c8350c7ee6fde4b92c24f2bcc518ba"
+        },
+        "postimage": {
+          "bytes": 18289,
+          "sha256": "0f100bffe5b6b6174eee06132bfd7246874ab6b9ab32476d237fc605cd02872c",
+          "git_blob": "b223bdf6e6125dd870fbf1012a9e4ee261e6e025"
+        },
+        "forward_exact": true,
+        "inverse_exact": true,
+        "candidate": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\secrets-recovery-lock-ownership-candidate-v1\\postimages\\internal\\api\\supervisor_intent_lock_ownership_test.go"
+      },
+      {
+        "kind": "secrets",
+        "path": "internal/api/secrets_init_recovery_test.go",
+        "preimage": {
+          "bytes": 27581,
+          "sha256": "350eb3cfb95248e58ac89ba737a03caf93fac5d29067ce9df79e45c305f64965",
+          "git_blob": "90b596965456187271d6092596fa3dd037397bae"
+        },
+        "postimage": {
+          "bytes": 35551,
+          "sha256": "3df1c8d5abf2d36ea74e0fe0ac93df7e2c51ef9545c8fd58efe5fa51d8972d1c",
+          "git_blob": "a90d1c5ccc0356de4d65edfa6d236cbcdcf6ee7e"
+        },
+        "forward_exact": true,
+        "inverse_exact": true,
+        "candidate": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\secrets-recovery-lock-ownership-candidate-v1\\postimages\\internal\\api\\secrets_init_recovery_test.go"
+      }
+    ],
+    "source_check_before_go": "Exact native hash-object for eleven applied files and three unchanged C inputs; exact status and clean index are received independently.",
+    "c_source_inputs": [
+      {
+        "path": "internal/daemon/cst_direct_frontend_e2e_windows_test.go",
+        "bytes": 4446,
+        "sha256": "62fa983625f042a9adb632671e42c37443745a81d687815ecbe01474ad7e0e97",
+        "git_blob": "4b45825727b905251bf97a27b92101e33ee3e71b"
+      },
+      {
+        "path": "servers/electromagnetics-mcp/native/cst-runtime/build_test_frontend.ps1",
+        "bytes": 4689,
+        "sha256": "dcfbd6de04040ea835acdb6e552cdb11a9ba8e8b2134572def75977b4620693d",
+        "git_blob": "73b5d6600ab543382853d84c39c2bf915e6b5e71"
+      },
+      {
+        "path": "servers/electromagnetics-mcp/native/cst-runtime/mcphub_cst_runtime.c",
+        "bytes": 11200,
+        "sha256": "af793a2656e09c5f2646078938688d7a8f199194b69682724e7d3966498ea041",
+        "git_blob": "f9ccccee7be31dc0e61725a2df201e050ca3bdbf"
+      }
+    ],
+    "cache_last_consumer": "Stage68 original native command/Go child/IO scopes all CLOSED. Its nonzero test result remains FAIL and does not qualify full acceptance.",
+    "diagnostic": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-vswhere-stage67-root-acceptance-v1.json",
+      "bytes": 5634,
+      "sha256": "937c42e1dee533755dd0eeceabfe14beb454034713332c23b7a1fbaa3043021e"
+    },
+    "environment_review": {
+      "base_keys": 17,
+      "unchanged_base_keys": 15,
+      "offline_changes": [
+        "GOPROXY=off",
+        "GOSUMDB=off"
+      ],
+      "exact_child_keys": 32,
+      "programdata": "@@RECOVERY_FINAL_PROGRAM_DATA_ROOT_JSON@@",
+      "child_environment_cleared": true,
+      "all_temp_profile_paths_on_D": true,
+      "outer_powershell_environment_is_bound_before_launch": true,
+      "one_original_go_process_object": true,
+      "streams_inherited_not_redirected": true,
+      "new_job_or_native_guard": false,
+      "wait_and_exit_from_original_process": true
+    },
+    "expected_commands_including_head": 11,
+    "expected_captures": 22,
+    "go_test_timeout": "5m",
+    "go_command_work_timeout_seconds": 360,
+    "c_test_inner_context_seconds": 5,
+    "required_root": "TestCstDirectFrontendCrossesGoCapabilityAndFixedLocalPipe",
+    "skip_accepted": false,
+    "compiler_and_linker_must_run": true,
+    "expected_capability_bytes": 32,
+    "expected_capability_hash_matches_go_enrollment": true,
+    "synthetic_enrollment_fixture_is_not_production_provisioning": true,
+    "formatting_diff_is_read_only_diagnostic": true,
+    "source_mutation": false,
+    "full_acceptance": false,
+    "required44_changed": false,
+    "guard_ack_or_protocol_changed": false,
+    "held_r12_payload_access": false,
+    "negative_executed": false,
+    "publication": false,
+    "root_receiving_required": [
+      "Every original process/Job and original IO stream is complete, untruncated and closed.",
+      "Go command exit 0 and exact selected root RUN/PASS, no FAIL/SKIP or absent root.",
+      "Exact before/after source hashes/index/HEAD/status; no C temp output or unexpected Source mutation.",
+      "Retain formatting diff observation separately; it is not a formatting PASS claim."
+    ]
+  }
+}

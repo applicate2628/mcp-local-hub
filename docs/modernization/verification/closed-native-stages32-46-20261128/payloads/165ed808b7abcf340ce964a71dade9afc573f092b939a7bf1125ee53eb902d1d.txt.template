@@ -1,0 +1,29 @@
+#requires -Version 5.1
+$ErrorActionPreference = 'Stop'
+$TraceOutput = '@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_LITERAL@@\mcp-acceptance-rebuild-20261127-v1\attach-three-roots-timing-v1'
+$TraceTemporary = '@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_LITERAL@@\at42'
+$FreshRoots = @($TraceOutput, $TraceTemporary)
+foreach ($Root in $FreshRoots) {
+    if (Test-Path -LiteralPath $Root) { throw "Trace path already exists: $Root" }
+    $Ancestor = [System.IO.DirectoryInfo]([System.IO.Path]::GetDirectoryName($Root))
+    while ($null -ne $Ancestor) {
+        $Item = Get-Item -LiteralPath $Ancestor.FullName -Force
+        if (-not $Item.PSIsContainer -or ($Item.Attributes -band [System.IO.FileAttributes]::ReparsePoint)) {
+            throw "Trace ancestor is not an ordinary directory: $($Ancestor.FullName)"
+        }
+        $Ancestor = $Ancestor.Parent
+    }
+}
+foreach ($Root in $FreshRoots) {
+    New-Item -ItemType Directory -Path $Root -ErrorAction Stop | Out-Null
+}
+foreach ($Leaf in @('tmp', 'profile', 'appdata', 'localappdata', 'go-path')) {
+    New-Item -ItemType Directory -Path (Join-Path $TraceTemporary $Leaf) -ErrorAction Stop | Out-Null
+}
+[ordered]@{
+    schema = 'attach-trace42-output-preparation-v1'
+    output = $TraceOutput
+    temporary = $TraceTemporary
+    source_mutation = $false
+    native_tests_started = $false
+} | ConvertTo-Json -Compress

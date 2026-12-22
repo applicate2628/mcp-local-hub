@@ -1,0 +1,23 @@
+# Targeted repair: strict manifest fixture
+
+**PROPOSED_ONLY_NOT_APPLIED_NOT_TESTED.** This is a test-fixture-only follow-up to `targeted-repair-unit-operations-candidate-v1`. Its exact preimage is that candidate's `postimages/internal/api/serena_intent_repair_test.go`: 57,584 B / SHA-256 `14a334c7cce268fbfda1cc5043456a8571a39d1c9a39aebad4c6fe63f8b0abf9`. It is not a patch directly against the earlier public test preimage.
+
+## Actual failure and correction
+
+Root accepted stage68's original commands closed and reported the default 54-root package FAIL/CLOSED in 36.679 seconds. The scoped stdout capture is 20,926 B / SHA-256 `c77d1c9e59a14feba62a41036961355b725a1fb5a9cd62553005873ebc1f7b38`. `TestTargetedSerenaRepair_UnitPreparationFailureAfterUnlockedCapture` stopped on the manifest parent's strict DACL check: a non-allowlisted logon SID had mask 0x29; assembly.calls remained zero. This author used the supplied summary and did not read raw captures or Source13.
+
+The existing root helper protects only the root. Newly created `catalog` and `serena` directories need their own strict fixture DACL. Two existing `apitest.HardenedDir` calls now follow the unchanged MkdirAll/error check, one for each new level.
+
+The helper's Windows entries use NO_INHERITANCE, so directory hardening alone does not establish the later manifest leaf's DACL. The same raw bytes are therefore written through the existing `SecureWriteClientConfig(path, []byte(raw))` instead of os.WriteFile. This completes the fixture precondition; it does not claim that a second file-DACL failure was observed.
+
+## Existing helper contract
+
+The exact public ac5 helpers are pinned in the manifest. `apitest.HardenedDir` applies a PROTECTED current-user/System/Administrators allowlist on Windows and 0700 on POSIX. `SecureWriteClientConfig` passes skipParentGate=false. Its Windows implementation creates the temporary file with a protected allowlist descriptor, reasserts the DACL on the handle, writes/flushes, renames relative to the retained parent handle and reopens/verifies the destination. POSIX retains its 0600 write/fsync/rename/verify path. No relaxed writer or fallback is used.
+
+The destination path, manifest literal and []byte(raw) are unchanged. All 172 existing assertion lines, including MkdirAll/write errors and the original preparation cause, one assembly call, nil invocation, no published intent and unlocked-capture probes, remain exact. No production code, strict reader, capture/native guard, timeout, observation or owner construction changes.
+
+## Verification and limit
+
+Two exact scoped substitutions; two hunks, +4/−1 lines. Forward/inverse literal derivation and unified patch replay match exactly. The full afterimage and patch reconstruct the exact parent candidate preimage; the frozen parent is unchanged. No new imports or helpers.
+
+Only public fixed-commit helper sources and previously read frozen candidate data were used. No Go/Git/native process, import, formatting, test, working Source/cache/image/raw read or application was performed. Root must independently review/apply and rerun the affected unit root in default and tagged modes. No focused PASS, native integration or full-budget resolution is claimed.

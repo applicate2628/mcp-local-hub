@@ -1,0 +1,47 @@
+# Proposed r12 contract fixture follow-up
+
+**PROPOSED_ONLY_NOT_APPLIED_NOT_TESTED.** Exactly three test files derive from public commit `ac5fc23b75963c1b5a28294cbda5bdb90db8d893`, tree `150e7f079b0133d9436f8bc03f4256b3be1ef195`. The earlier `api-r12-fixture-followup-candidate-v1` remains immutable.
+
+## Contents
+
+- [Fixture changes](#fixture-changes)
+- [Failure evidence](#failure-evidence)
+- [Ownership review outside this patch](#ownership-review-outside-this-patch)
+- [Provenance and validation](#provenance-and-validation)
+
+## Fixture changes
+
+**DACL ownership setup.** Three cases in `internal/api/state_dacl_repair_windows_test.go` now set OWNER to the current process user on their own temporary fixtures, verify the owner, and close that handle before repair. DACL means discretionary access control list; owner SID (security identifier) is separate. The [existing helper](https://github.com/applicate2628/mcp-local-hub/blob/ac5fc23b75963c1b5a28294cbda5bdb90db8d893/internal/api/dacl_shared_windows_test.go#L25) changes DACL/protection flags with no owner, while production repair requires the exact current-user owner. Elevated file creation can invalidate the implicit owner assumption. Setup fails on set/readback/close errors, adds no skip, and preserves foreign-owner refusal, its existing privilege-dependent integration branch, WRITE_DAC-only, held-open and hardened-read checks. Production security policy is unchanged.
+
+**GUI retry fixture.** `internal/gui/supervisor_restart_spawn_windows_test.go` injects `ERROR_FILE_NOT_FOUND` through the existing `startDetachedSupervisorTolerantWithStart` seam. It requires that exact error with `errors.Is` and exactly one Build and one Start. Real CreateProcess can first fail Job breakaway admission with ACCESS_DENIED, entering the legitimate optional retry before path validation. The injected unit fixture isolates the [non-access-denied rule](https://github.com/applicate2628/mcp-local-hub/blob/ac5fc23b75963c1b5a28294cbda5bdb90db8d893/internal/process/breakaway_start_windows.go#L57) and starts no process. Successful-start integration and required-access-denied/no-fallback tests remain unchanged.
+
+**Manifest-hash fixture.** The affected test in `internal/api/supervisor_intent_build_test.go` reuses isolated state/canonical executable setup and the existing [prepared projection fixture](https://github.com/applicate2628/mcp-local-hub/blob/ac5fc23b75963c1b5a28294cbda5bdb90db8d893/internal/api/serena_parsed_scope_test.go#L64). The Serena source prefix is pinned; synthetic descriptor metadata and its exact binding are passed to projection, with entrypoint under the test root. No publisher owner, installation or process is invoked. Exact dynamic/static ManifestHash equality remains. The empty-hash negative now requires the specific `exact manifest hash is required` refusal, so an unrelated VERSIONINFO failure cannot satisfy that oracle. The static case is unchanged.
+
+## Failure evidence
+
+Root reported accepted scoped DATA receiving:
+`closed-r12-four-package-receiving-candidate-v1/four-package-r12-root-receiving-v1.json`,
+4,567,748 B / SHA-256 `32a55e6642d05b79bcc29c2789bbdf4994254c8bde1f49254612a87bc614d337`.
+Scope: FOUR_ORIGINALS_FAIL/CLOSED, DATA PASS, 36 controls, 16 commands, 40 captures. Reported failures were DACL owner/predicate mismatch, GUI Build count 2 rather than 1, and projection E_RUNTIME_PRODUCT_IMAGE/VERSIONINFO. This attribution comes from root; the author did not read raw captures.
+
+The fixed public source confirms the fixture-contract mismatches. Proposed outcomes remain untested. Scoped receiving does not imply whole-run closure, full PASS or Source/cache authority; original full FAIL/UNKNOWN scopes remain unchanged.
+
+## Ownership review outside this patch
+
+No inventory or production file is changed; census differences alone were not accepted as safe owners.
+
+**Concrete secrets cleanup defect.** [`secretsInitRecoveryOwner.locked`](https://github.com/applicate2628/mcp-local-hub/blob/ac5fc23b75963c1b5a28294cbda5bdb90db8d893/internal/api/secrets_init_recovery.go#L527) defers an ignored Unlock error. The fork selected in go.mod returns UnlockFileEx failure before reset/close (flock_windows.go:108–114; flock_observed.go:208–218). Thus a successful callback can return nil with an unreleased handle and no poison. Do not allowlist this owner before correcting cleanup. `Reserve(c recoveryCapture) (*recoveryReservation, error)` publishes prepared state; `terminal(r *recoveryReservation, s recoveryStage) (PublicRecoveryReference, error)`, called by Complete/retire, publishes terminal state. Publish writes before verification, and terminal sets r.settled before publication; callback failure or r.settled alone cannot establish final durable-applied state. The existing [release ledger](https://github.com/applicate2628/mcp-local-hub/blob/ac5fc23b75963c1b5a28294cbda5bdb90db8d893/internal/api/lock_release_ledger.go#L93) supplies one-shot error joining and poison retention. Its applied variant requires an explicit final durable-applied fact. Root owns the separate fix.
+
+**Hub relocation.** The raw constructor is now `hubMcpLogProductionEffects/func-lit#2` (hub_mcp_log.go:306), passed as the same lock into the observation core. Required/observed delivery checks matching generation, returned acquisition, closed files, no pending cleanup and complete release when held; pending custody is retained. The historical best-effort branch still ignores deferred Unlock errors (hub_mcp_log_observation.go:266–270). Constructor relocation is not proof that every logger path is fully observed.
+
+**State lease.** `acquireStateFileObservedLease` validates canonical path/context, leaf gate and poison, retains the same Flock/generation and joins failed-acquisition cleanup. Borrow counts defer original-owner closure; Close checks release observations, caches idempotent closure, records poison on failure and releases the gate once (state_file_observed_lease.go:73–109,147–208). No new defect was confirmed within that scope.
+
+Root separately owns inventory changes and the importer-cache performance investigation. This candidate changes no scan, guard, owner list or importer.
+
+## Provenance and validation
+
+The manifest pins public preimages, proposed postimages, reviewed contracts, 11 scoped replacements and Git blob SHA-1 values. Preimages match the exact non-truncated public tree. Three afterimages plus delta.patch reconstruct the three preimages byte-for-byte; duplicate preimage payload is unnecessary.
+
+The patch has 7 hunks, +58/−15 lines. Scoped and unified forward/inverse replay both match exactly. UTF-8, no BOM, LF. No native/Go/Git command, import, test or gofmt was executed; no local Source, held payload, cache or image was read or changed.
+
+Root must review actual bytes/preimages, apply through the established route, check formatting/diff and run affected Windows tests in both modes before claiming a repair. Both full mandatory commands, budgets and acceptance predicates are unchanged.

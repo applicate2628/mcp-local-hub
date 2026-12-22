@@ -1,0 +1,153 @@
+{
+  "schema": "producer8-runtime-v5-apply-source-provenance-v1",
+  "status": "PREPARED_NOT_BOUND_NOT_EXECUTED",
+  "parent_source": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-apply-candidate-v2\\apply_final_tail.py",
+    "bytes": 14009,
+    "sha256": "4233befa1fd34fc1015c076b9c8dda1c87a32355d27c28d48cfae1e60eae4dde"
+  },
+  "parent_config_template": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-apply-candidate-v2\\config.template.json",
+    "bytes": 1151,
+    "sha256": "dee5e86c310ec4c3eba79f32a1f5c8040cffccc4969aae111607f382412afc30"
+  },
+  "derivative_source": {
+    "bytes": 14021,
+    "sha256": "e61cf5bb43c4835116fd977910dcf8e3dac95d7cf25a677f33ff819bba3dbb75"
+  },
+  "derivative_config_template": {
+    "bytes": 1163,
+    "sha256": "dd6307be5ca2e85e41880246275e426d60c362c09da6dbc370b304747cee2712"
+  },
+  "exact_source_rules": [
+    {
+      "name": "HEAD",
+      "before": "HEAD = \"80660ea427128f8fff07ccf8fed51d40d6b7f639\"",
+      "after": "HEAD = \"83f56f95f4b94d02a54e609eb4ad47441722c2ae\"",
+      "occurrences": 1
+    },
+    {
+      "name": "OUTPUT",
+      "before": "OUTPUT = RECOVERY / \"acceptance-final-apply-v2-output\"",
+      "after": "OUTPUT = RECOVERY / \"acceptance-producer8-runtime-v5-apply-v1\"",
+      "occurrences": 1
+    },
+    {
+      "name": "PACKAGES",
+      "before": "PACKAGES = (\"acceptance-final-completion-20261129\",)",
+      "after": "PACKAGES = (\"acceptance-producer8-runtime-v5-20261129\",)",
+      "occurrences": 1
+    }
+  ],
+  "exact_template_rules": [
+    {
+      "pointer": "/expected_head",
+      "before": "80660ea427128f8fff07ccf8fed51d40d6b7f639",
+      "after": "83f56f95f4b94d02a54e609eb4ad47441722c2ae",
+      "occurrences": 1
+    },
+    {
+      "pointer": "/output",
+      "before": "acceptance-final-apply-v2-output",
+      "after": "acceptance-producer8-runtime-v5-apply-v1",
+      "occurrences": 1
+    },
+    {
+      "pointer": "/packages/0/basename",
+      "before": "acceptance-final-completion-20261129",
+      "after": "acceptance-producer8-runtime-v5-20261129",
+      "occurrences": 1
+    }
+  ],
+  "inverse_proof": {
+    "source_rules_forward_equal": true,
+    "source_rules_reverse_equal": true,
+    "recovered_parent_source": {
+      "bytes": 14009,
+      "sha256": "4233befa1fd34fc1015c076b9c8dda1c87a32355d27c28d48cfae1e60eae4dde"
+    },
+    "unified_patch": {
+      "bytes": 772,
+      "sha256": "d8c0bdf9ba3ee101d881212ef3e7f0d83895a6129508c3466b14ee074d8909b7"
+    },
+    "patch_hunks": 1,
+    "patch_changed_source_lines": 3,
+    "patch_forward_equal": true,
+    "patch_reverse_equal": true,
+    "template_rules_forward_equal": true,
+    "template_rules_reverse_equal": true,
+    "recovered_parent_config_template": {
+      "bytes": 1151,
+      "sha256": "dee5e86c310ec4c3eba79f32a1f5c8040cffccc4969aae111607f382412afc30"
+    },
+    "all_other_source_bytes_and_line_endings_unchanged": true,
+    "all_functions_validation_write_and_error_paths_unchanged": true
+  },
+  "fixed_scope": {
+    "expected_head": "83f56f95f4b94d02a54e609eb4ad47441722c2ae",
+    "expected_public_tree": "486b97a4b08b144b0b281da2ab181ed4d393e7cd",
+    "package_basename": "acceptance-producer8-runtime-v5-20261129",
+    "apply_output": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-producer8-runtime-v5-apply-v1",
+    "checkout_unchanged": true,
+    "recovery_unchanged": true,
+    "report_path_and_owned_markers_unchanged": true,
+    "package_count": 1
+  },
+  "author_absence_checks": {
+    "method": "RDC get_file_info",
+    "candidate_path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-producer8-runtime-v5-apply-candidate-v1",
+    "candidate_result": "ENOENT",
+    "apply_output_path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-producer8-runtime-v5-apply-v1",
+    "apply_output_result": "ENOENT",
+    "apply_output_created": false
+  },
+  "binding_remaining": [
+    "Actual accepted package manifest and complete file set",
+    "Root-approved public-safe receiving records",
+    "Current report before/prefix/owned/suffix and replacement/after pins",
+    "Concrete package/record/new/changed counts",
+    "Exact sorted expected_paths and expected_files pins",
+    "External native expected HEAD and checkout status preconditions",
+    "Root review of a new separate fully bound config"
+  ],
+  "private_role_coverage": {
+    "status": "EXISTING_ROLE_FINGERPRINTS_SUFFICIENT_FOR_THIS_STATIC_CANDIDATE",
+    "additions": [],
+    "reused_roles": [
+      {
+        "name": "completion_work_area",
+        "utf8_bytes": 14,
+        "sha256": "0d00d6e3361faa70341f30c831fd9392da3de54ba54c6d7177be768d6cdab4c7",
+        "coverage": "New candidate/output paths and the existing work-area trash path"
+      },
+      {
+        "name": "approved_work_area_forward",
+        "utf8_bytes": 14,
+        "sha256": "3dbf50362e6a1f47d64fe93a353da64cf2f18bd3080b40292082dc47e0ba28a7",
+        "coverage": "Forward-slash spelling, if present in later DATA metadata"
+      },
+      {
+        "name": "replay_trash_base",
+        "utf8_bytes": 8,
+        "sha256": "d718e5780c3b2dcb385d043eb51a69a431ece07d58995dfd26ce67facb565654",
+        "coverage": "Existing cleanup trash base and its named descendant"
+      }
+    ],
+    "values_included": false,
+    "private_role_files_read": false,
+    "broad_drive_prefix_added": false,
+    "runtime_or_filesystem_scope_granted": false,
+    "limitation": "This is coverage of the stated new static D paths and existing cleanup trash prefixes only. Future producer/runtime originals have not been read; root must bind and verify their actual required role subset after receiving."
+  },
+  "activity": {
+    "new_DATA_candidate_files_only": true,
+    "preserved_code_executed": false,
+    "AST_or_import_performed": false,
+    "applier_run": false,
+    "final_output_created": false,
+    "DOCS_or_Git_modified": false,
+    "producer_runtime_Source_cache_image_or_held_payload_read": false,
+    "materializer_renderer_or_publication_gate_changed": false,
+    "full_qualification_granted": false
+  }
+}

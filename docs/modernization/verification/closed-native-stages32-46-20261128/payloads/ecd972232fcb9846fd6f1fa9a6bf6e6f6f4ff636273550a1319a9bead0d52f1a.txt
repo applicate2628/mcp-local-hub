@@ -1,0 +1,37 @@
+{
+  "schema": "artifact-manifest-v1",
+  "status": "PREPARED_NOT_EXECUTED",
+  "source_commit": "5cf16febc74e208ce5864efa976741dd6c47306e",
+  "files": [
+    {
+      "path": ".gitattributes",
+      "bytes": 8,
+      "sha256": "705fd4d6451a31d36b3df7de96f83f30ac976c9b4a6d1e51671d8e2f33e2d0da"
+    },
+    {
+      "path": "prepare_trace_outputs.ps1",
+      "bytes": 1292,
+      "sha256": "482d85e81c5ce71b913afb598d3666507984d0d669039eba7e784fa4f7d1af66"
+    },
+    {
+      "path": "bind_stage40_data.py",
+      "bytes": 3503,
+      "sha256": "f55f2c25f5e6849ba0fb3d03b34929d4adfc797ba042b3caf966129342ed0856"
+    },
+    {
+      "path": "receive_trace3_data.py",
+      "bytes": 14171,
+      "sha256": "6698e906c56c8f9e12a68a293d59766ea0277723772ccb3945e658cf8cc509d3"
+    },
+    {
+      "path": "cache-acceptance-stage-20261128-v40.json.template",
+      "bytes": 8485,
+      "sha256": "51d73671bf797927d39840672c1ea1927ec529bdbe8a5739448aae216e24a8e2"
+    },
+    {
+      "path": "README.md",
+      "bytes": 6579,
+      "sha256": "69f2246f71dcd6fda10769c540816c445953460237739413d0e181450931d038"
+    }
+  ]
+}

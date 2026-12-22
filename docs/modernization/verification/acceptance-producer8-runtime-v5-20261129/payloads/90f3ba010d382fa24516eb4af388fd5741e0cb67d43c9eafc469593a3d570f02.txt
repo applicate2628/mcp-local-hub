@@ -1,0 +1,64 @@
+{
+  "schema": "secrets-recovery-lock-ownership-candidate-manifest-v1",
+  "status": "PROPOSED_ONLY",
+  "source_commit": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+  "applied": false,
+  "tested": false,
+  "files": [
+    {
+      "path": "preimages/internal/api/secrets_init_recovery.go",
+      "bytes": 22027,
+      "sha256": "e585d5fc9c3b6a82f66b557b7fa50937fddfa2b94d7d473870d2cd1ae8971544"
+    },
+    {
+      "path": "postimages/internal/api/secrets_init_recovery.go",
+      "bytes": 22060,
+      "sha256": "29990a13b5d5394711cfc92b8eae993eea92a551c762198684f6b6d8a5556691"
+    },
+    {
+      "path": "preimages/internal/api/supervisor_intent_lock_ownership_test.go",
+      "bytes": 18116,
+      "sha256": "cdf470ba04b5ac59b32aca4792de906d92c8d23e1c7286cb46ee7249f1003975"
+    },
+    {
+      "path": "postimages/internal/api/supervisor_intent_lock_ownership_test.go",
+      "bytes": 18289,
+      "sha256": "0f100bffe5b6b6174eee06132bfd7246874ab6b9ab32476d237fc605cd02872c"
+    },
+    {
+      "path": "preimages/internal/api/secrets_init_recovery_test.go",
+      "bytes": 27581,
+      "sha256": "350eb3cfb95248e58ac89ba737a03caf93fac5d29067ce9df79e45c305f64965"
+    },
+    {
+      "path": "postimages/internal/api/secrets_init_recovery_test.go",
+      "bytes": 35551,
+      "sha256": "3df1c8d5abf2d36ea74e0fe0ac93df7e2c51ef9545c8fd58efe5fa51d8972d1c"
+    },
+    {
+      "path": "delta.patch",
+      "bytes": 13058,
+      "sha256": "4c1dec02eb73e40f55caeb9572bf8f743fc259cfae527cf121731da82dca5310"
+    },
+    {
+      "path": "semantic-change-inventory.json",
+      "bytes": 29551,
+      "sha256": "fee95afdaad9a5c33ff0c1e29d5fef4ef0dc580abb88beaaa4929d07f7b7b11b"
+    },
+    {
+      "path": "README.md",
+      "bytes": 6629,
+      "sha256": "129591c905c4adc5307de9dedfe2a5023ab07101b80ba23deeef1af8b342c49a"
+    }
+  ],
+  "counts": {
+    "candidate_members": 10,
+    "source_preimages": 3,
+    "source_postimages": 3,
+    "literal_rules": 10,
+    "literal_occurrences": 10,
+    "new_source_files": 0,
+    "source_bytes_delta": 8176
+  },
+  "qualification_claimed": false
+}

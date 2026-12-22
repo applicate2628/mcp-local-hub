@@ -1,0 +1,15 @@
+{
+  "package": "mcp-local-hub/internal/cli",
+  "run": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\r8\\xdef4f9edfe60",
+  "input": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\o8\\d\\go-build1519153619\\b449\\cli.test.exe",
+  "input_sha256": "546a11d8ed238070ce90c80bffe5ec1ac2a8c08c832940f8cde971db17515904",
+  "args": [
+    "-test.paniconexit0",
+    "-test.v=test2json",
+    "-test.count=1",
+    "-test.timeout=5m0s"
+  ],
+  "cwd": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-cli-fixtures-20261128\\internal\\cli",
+  "request_sha256": "7d297c698be5ccd8e83178a38c5b662ad2e01000fe461274773da95a524137db",
+  "request_nonce": "6a257e1cf3da4233a74e5e25ef174706"
+}

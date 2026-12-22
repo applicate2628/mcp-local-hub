@@ -1,0 +1,42 @@
+{
+  "schema": "final-runtime-data-binder-artifacts-v1",
+  "status": "SOURCE_AND_PRODUCER_PENDING_NOT_BOUND_NOT_EXECUTED",
+  "revision": "v5-r11-src11-p0-and-producer6-operands",
+  "source_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\src11",
+  "source_commit": null,
+  "source_tree": null,
+  "source_file_count": null,
+  "runtime_candidate_manifest_sha256": "94358c4ec174e80c9387a761f2f2aaa0830b1dce74c16f2cd82b7711e8ab21d6",
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 3231,
+      "sha256": "9573859cbd81a08c71d36a5bbf7c473fd491600a55b5aa14e3f7ac44b403947a"
+    },
+    {
+      "path": "bind_final_runtime_data.py",
+      "bytes": 19236,
+      "sha256": "84bf6245b8414608aeeb9eb603f6e7621d4598368cf676e4388063cd9930e111"
+    },
+    {
+      "path": "runtime-binding-request.template.json",
+      "bytes": 1110,
+      "sha256": "c9a041154b284d81b1ca1bc17dd9aa5f38368b445aee1a555f66323703fe4fd9"
+    },
+    {
+      "path": "semantic-change-inventory.json",
+      "bytes": 6849,
+      "sha256": "76e31c9a746c6f7a87e18cc0a7aa0d03b7d5a00fbacaa646432c8dabb53af84b"
+    },
+    {
+      "path": "v4-v5-delta.patch",
+      "bytes": 7334,
+      "sha256": "7541abad71d9f593010199bc40fcbf387577092f06e3f84e985ad91bd272f3a0"
+    }
+  ],
+  "native_commands_started": false,
+  "source_or_cache_payload_read": false,
+  "old_unknown_accessed": false,
+  "R_drive_accessed": false,
+  "parent_candidate_manifest_sha256": "498f87e4beac200e1d9d58a1218280bd61a4814373968afcadcd964eb7e13b3f"
+}

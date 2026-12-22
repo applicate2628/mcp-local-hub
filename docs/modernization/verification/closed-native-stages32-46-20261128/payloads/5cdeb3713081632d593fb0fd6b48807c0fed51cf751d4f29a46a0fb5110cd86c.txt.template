@@ -1,0 +1,8 @@
+Trace path already exists: @@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_LITERAL@@\at1
+At @@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_LITERAL@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\attach-three-roots-native-candidate-v1\prepa
+re_trace_outputs.ps1:7 char:41
++ ... Path -LiteralPath $Root) { throw "Trace path already exists: $Root" }
++                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : OperationStopped: (Trace path alre...dev\ChatGPT\at1:String) [], RuntimeException
+    + FullyQualifiedErrorId : Trace path already exists: @@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_LITERAL@@\at1
+ 

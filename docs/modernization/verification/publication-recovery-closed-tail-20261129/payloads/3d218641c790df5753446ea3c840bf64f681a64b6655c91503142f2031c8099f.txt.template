@@ -1,0 +1,22 @@
+{
+  "schema": "final-producer-source-binding-request-v1",
+  "status": "SOURCE_RECEIVED_BUILD_DATE_NOT_BOUND",
+  "source_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-ram-20261128",
+  "source_commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+  "source_tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+  "source_file_count": 4891,
+  "source_map": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v2\\source-final-input-sha256.json",
+    "sha256": "263c8cc9c1b98165a135732673a1c041eb8fe9036be34e7d546aa0108dd8a4bf"
+  },
+  "source_git_map": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v2\\source-final-git-map.json",
+    "sha256": "6d26d137fd2de90961cf22dc7e26867002ffcceb6603f5bb4c3df31c7d18bfb8"
+  },
+  "source_context": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v2\\root-source-final-freeze.json",
+    "sha256": "952a50597f461f66ae168bc079ba28f76bd042c69993e20cff08fe1f5580639d"
+  },
+  "release_build_date": null,
+  "cache_handoff_root_sha256": "10e9c1435184514ba6eb16c93b1ddb549365f173adac75eda1760ac5aba8bb76"
+}

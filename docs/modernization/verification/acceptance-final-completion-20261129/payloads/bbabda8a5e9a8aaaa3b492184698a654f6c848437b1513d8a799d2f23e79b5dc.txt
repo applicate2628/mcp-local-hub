@@ -1,0 +1,24 @@
+diff --git a/internal/api/managed_registration_install_test.go b/internal/api/managed_registration_install_test.go
+--- a/internal/api/managed_registration_install_test.go
++++ b/internal/api/managed_registration_install_test.go
+@@ -282,7 +282,7 @@
+ 		t.Fatal(err)
+ 	}
+ 	t.Setenv("CODEX_HOME", codexHome)
+-	if err := os.WriteFile(filepath.Join(codexHome, "config.toml"), []byte("[mcp_servers.w10-fixture]\ncommand = \"uvx\"\nargs = [\"serena\"]\n"), 0o600); err != nil {
++	if err := os.WriteFile(filepath.Join(codexHome, "config.toml"), []byte("[mcp_servers.w10-fixture]\ncommand = \"uvx\"\nargs = [\"serena\"]\ntool_timeout_sec = 45\n"), 0o600); err != nil {
+ 		t.Fatal(err)
+ 	}
+ 	client, err := clients.NewCodexCLI()
+diff --git a/internal/api/managed_registration_synthetic_receiving_test.go b/internal/api/managed_registration_synthetic_receiving_test.go
+--- a/internal/api/managed_registration_synthetic_receiving_test.go
++++ b/internal/api/managed_registration_synthetic_receiving_test.go
+@@ -90,7 +90,7 @@
+ 		t.Fatalf("enriched managed entries = %#v, %v", entries, err)
+ 	}
+ 	entry := entries.Entries[0]
+-	if entry.Client != "codex-cli" || entry.Server != "serena" || entry.DesiredProjectionSHA256.String() == "" || entry.ConfigPathSHA256.String() == "" || entry.EntryKeySHA256.String() == "" {
++	if entry.Client != "codex-cli" || entry.Server != "w10-fixture" || entry.DesiredProjectionSHA256.String() == "" || entry.ConfigPathSHA256.String() == "" || entry.EntryKeySHA256.String() == "" {
+ 		t.Fatalf("enriched managed entry = %#v", entry)
+ 	}
+ }

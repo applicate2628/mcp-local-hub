@@ -1,0 +1,150 @@
+{
+  "schema": "root-committed-source-freeze-v1",
+  "status": "PASS",
+  "scope": "DATA exact committed Source13; accepted ac5 baseline plus four commit27 and eleven commit28 changes",
+  "source": "55c156c2f7b74ef38baccf33750b9dce0bcbf2d8",
+  "tree": "d0f0136ac7338b94ffd5722fc4571d4d733b9f6a",
+  "source_root": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13",
+  "tracked_files": 4892,
+  "total_bytes": 225286436,
+  "baseline_commit": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+  "baseline_tree": "150e7f079b0133d9436f8bc03f4256b3be1ef195",
+  "baseline_source_map_sha256": "17c4e447f487e56c3d42e22f1fa2418391aaf4fa8a1373f9718ceac65d07b976",
+  "baseline_git_map_sha256": "f811dd730295564bb15173ff74b63ed53f741d554753d81f4be51540726cf1be",
+  "changed_files": [
+    {
+      "path": "internal/api/daemon_intent_test.go",
+      "sha256": "ceba159caaaa4a8ac44be854442b11e4a8ca29ffde61afde0c4dab98f46681e7",
+      "blob_sha1": "9decb47d18eba33d54b4369e1f8df6975a2cc2d8",
+      "bytes": 42645
+    },
+    {
+      "path": "internal/api/manifest_test_remote_test.go",
+      "sha256": "afbaeefe732c5bd8a24ffd2d17bc3e169b379049b3de11f590588b1074959664",
+      "blob_sha1": "60c8dfda8cc71dd43700299c03e2ee1b072db14b",
+      "bytes": 21744
+    },
+    {
+      "path": "internal/api/readiness_test.go",
+      "sha256": "decd406449102335e54867cc09dbb14c379520ebe0632dbb6f5bdfaa73c02920",
+      "blob_sha1": "95a904ec425e1e521c6cdb35a9e0cd4a3c644b0e",
+      "bytes": 26208
+    },
+    {
+      "path": "internal/api/register_test.go",
+      "sha256": "0787f89dac136369e9406b27aab3bda65848f5e0907bb8fdc7ab1325e1f2c485",
+      "blob_sha1": "ddae32fb62b5877adf947d861b4dd7ca5683b0a3",
+      "bytes": 346490
+    },
+    {
+      "path": "internal/api/scheduler_swap_test.go",
+      "sha256": "1cd003c6a3a9e109d2f6ff525f2ca89239012c649878561ea23a9e18ba526f65",
+      "blob_sha1": "f925169566c62b297029e6278a2d8605fb6c734e",
+      "bytes": 4966
+    },
+    {
+      "path": "internal/api/secrets_init_recovery.go",
+      "sha256": "29990a13b5d5394711cfc92b8eae993eea92a551c762198684f6b6d8a5556691",
+      "blob_sha1": "76e2e309190df0970aaba58737e6a9514e581ae1",
+      "bytes": 22060
+    },
+    {
+      "path": "internal/api/secrets_init_recovery_test.go",
+      "sha256": "3df1c8d5abf2d36ea74e0fe0ac93df7e2c51ef9545c8fd58efe5fa51d8972d1c",
+      "blob_sha1": "a90d1c5ccc0356de4d65edfa6d236cbcdcf6ee7e",
+      "bytes": 35551
+    },
+    {
+      "path": "internal/api/serena_client_reconcile_test.go",
+      "sha256": "a408388a16700f847414b36764f87a71d2956eff3e149f56b1f1abd2c670677a",
+      "blob_sha1": "9fbb9f44a0942d0fbf3f027adf34b9c2c9bdba7a",
+      "bytes": 85875
+    },
+    {
+      "path": "internal/api/serena_intent_repair.go",
+      "sha256": "a23e0c103aab1a7998ec55baac4d4ae498ff6cec70a45e2e55db50104d727406",
+      "blob_sha1": "1626be8c30e35a7ba623a3a4e43b111af1c83c6e",
+      "bytes": 61429
+    },
+    {
+      "path": "internal/api/serena_intent_repair_native_root_windows_test.go",
+      "sha256": "b095fc63b9dc1f72ad9cc70f68f970180d6df928ca3865798ef666f4293697c0",
+      "blob_sha1": "25b3d8f841e2bf93e5ea68019691291bfa884618",
+      "bytes": 1876
+    },
+    {
+      "path": "internal/api/serena_intent_repair_test.go",
+      "sha256": "b635fcddf24858b5327332832ef51975c7a7f5ffd9c5c2847020b44db3fd6cc8",
+      "blob_sha1": "83d8ceaf90b41edd948b28ddf545437b7ed44ca6",
+      "bytes": 57741
+    },
+    {
+      "path": "internal/api/state_dacl_repair_windows_test.go",
+      "sha256": "c3dd3d6d9a122fa89084b7b670b6f1c7cb98a961a1ac4e00a3775cab0d473a8c",
+      "blob_sha1": "8f1e9fba6aab0455c2c3070f6d20e3c5ef890a3c",
+      "bytes": 11726
+    },
+    {
+      "path": "internal/api/supervisor_intent_build_test.go",
+      "sha256": "1937f39fc9a65c581afe427e084fc5f83828bcc7a42da71e9bc695bdc6db0377",
+      "blob_sha1": "e3aaef4469a7e871fc846f54f85aead9fcc3fc22",
+      "bytes": 26639
+    },
+    {
+      "path": "internal/api/supervisor_intent_lock_ownership_test.go",
+      "sha256": "a249a64b9031cc1b6ef1dd744ddd24fdaa4db2a7c02be0aec7fab5d97d9d403d",
+      "blob_sha1": "37c6159b3c57e6ce7a23a3c9c87ef2bad6a9b2dc",
+      "bytes": 18493
+    },
+    {
+      "path": "internal/gui/supervisor_restart_spawn_windows_test.go",
+      "sha256": "950a9c3814b3cb58377e69e7a793b34e2092601780bde774534c19abba0db083",
+      "blob_sha1": "f080fbce89f794a2a9c66f8717f070bf9f9ca45a",
+      "bytes": 2649
+    }
+  ],
+  "added_files": [
+    "internal/api/serena_intent_repair_native_root_windows_test.go"
+  ],
+  "unchanged_files": 4877,
+  "semantic_acceptance_sha256": "df70deeed3c4dddd04e08a5c6f26de20ed35fba8568fbc1313fa30062ae6d9f6",
+  "native_commit_audit_sha256": "581caefdf384109f81f3ea4b7f8f946d704de02e9da9e745ada19103066eceeb",
+  "previous_commit_acceptance_sha256": "bba33f04fe9be1dadd8a9cac5b90e51f57cadcfacf40aec776f588874d287d1d",
+  "identity_sha256": "ef6ddb75ec8b3fc0b58f4bd8d2988d81db65cdb897d8686464744a89436b3ba6",
+  "expected_parents": [
+    "0886174dfadafce7af3bfc510bd818369aa41caf"
+  ],
+  "commit_chain": [
+    {
+      "commit": "088cc1aee9c3ac897cba3610ec707ce971abe058",
+      "tree": "6dca64a8f41b968b8858d7dec18a4afad16edbca",
+      "parent": "e7d8ad888689cc76d5fd51bbd27601a3e4d764b0",
+      "capture_sha256": "758eb06fe4fc2414247ab949f21494811728908018ed3aa4ebad93bf90cb7b1b"
+    },
+    {
+      "commit": "d47367fecaa412b3ebb59eb2db6a157625a0dc9b",
+      "tree": "4234dd4e2bd9806cdf46201bef513039968899a0",
+      "parent": "088cc1aee9c3ac897cba3610ec707ce971abe058",
+      "capture_sha256": "d97fb5832f352d32d6a9c6509c397b617d1d90cafb1a36795ab845ecffc2bb86"
+    },
+    {
+      "commit": "0886174dfadafce7af3bfc510bd818369aa41caf",
+      "tree": "7798993883cff7c20ddeafe21e7e07dca9f169bf",
+      "parent": "d47367fecaa412b3ebb59eb2db6a157625a0dc9b",
+      "capture_sha256": "e8c8190bb60b0bd2f971f872db8a689163d82728749bf997a68f0ef8b7f37f20"
+    },
+    {
+      "commit": "55c156c2f7b74ef38baccf33750b9dce0bcbf2d8",
+      "tree": "d0f0136ac7338b94ffd5722fc4571d4d733b9f6a",
+      "parent": "0886174dfadafce7af3bfc510bd818369aa41caf",
+      "capture_sha256": "ef6ddb75ec8b3fc0b58f4bd8d2988d81db65cdb897d8686464744a89436b3ba6"
+    }
+  ],
+  "config_sha256": "576feb997eb1fa5e737822add925a97a04f23af85cf17ceea9f97f51d8faae1f",
+  "source_map_sha256": "025fee9517e0442e699d9b281a5de2a792a611a5f0cd4b8fbbad57dcd56e8220",
+  "git_map_sha256": "6b0955a21c9d88fb66ea2f55b526e3fd1e44b02796ca049bae1706d1a751b41a",
+  "index_sha256": "e654f4cfb187297d37f37bdedc76476cf15b3bc7eb0836cca998475c6efe9bf5",
+  "full_commands": "NOT_RUN_ON_THIS_COMMIT",
+  "full_commands_qualified": false,
+  "remaining_documentation_go_suffix_fix": 0
+}

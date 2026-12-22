@@ -1,0 +1,21 @@
+{
+  "cache_handoff_granted": false,
+  "cache_inventory_eligible": false,
+  "cache_payload_read": false,
+  "cache_qualification_inherited": false,
+  "classification": "UNKNOWN",
+  "diagnostic_payload_access": false,
+  "metadata_pins": {
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\full-final-v6-parent.json": "c6f596a7168956dcd0b46d9165da58d9774699104e1df7d37dfd0046be1af1bb",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\full-final-v6-outer-original.json": "385a2680734d2fb098bbb2a3873bdf3b180e2eedf48e722deb1deb6db7375e0e",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v6\\runtime-inputs.json": "b100f2a2ddb917b9ccf8578dce45830570c64898370d1096819813e887fb911b",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v6\\runtime-manifest.json": "5f9f62cd43fb392f8ad2c2fe7694cc8f11072f0c73a8f9a75220def8ce1e9f9f"
+  },
+  "native_or_test_commands_started": false,
+  "original_failure_reclassified": false,
+  "physical_complete": false,
+  "qualification_issues": [],
+  "qualification_passed": false,
+  "receiving_error": "RuntimeError: parent original physical closure/binding is unreceived",
+  "schema": "final-full-root-independent-receiving-v1"
+}

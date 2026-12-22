@@ -1,0 +1,23 @@
+{
+  "schema": "published-disposable-copies-independent-postcheck-v1",
+  "status": "ALL_1097_DESTINATION_BYTES_AND_SOURCE_ABSENCE_VERIFIED",
+  "reviewed_utc": "2026-11-29T09:36:20.959730+00:00",
+  "files": 1097,
+  "bytes": 151534968,
+  "package_directories": 5,
+  "empty_source_trees_in_D_trash": 5,
+  "original_mover_tool_session": 114132,
+  "original_tool_followup": "NoSession; completion not inferred from session absence. Final durable DATA journal and receipt are independently received against actual destinations.",
+  "original_move_receipt": {
+    "bytes": 1482,
+    "sha256": "e56b17c6cdf858fc76d87325efc316eca1da3700290c88e6698c0826bfb7beda"
+  },
+  "journal": {
+    "bytes": 329227,
+    "sha256": "bad481b31fab68d7ed10447d67fa222bebba71b90674532221d2572f8e7e165d",
+    "events": 1109
+  },
+  "active_source_freeze_metadata_unchanged": true,
+  "held_resources_accessed": false,
+  "permanent_deletion_performed": false
+}

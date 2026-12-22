@@ -1,0 +1,107 @@
+{
+    "schema":  "source12-push19-root-acceptance-v1",
+    "status":  "PASS",
+    "closure":  "CLOSED",
+    "utc":  "2026-11-29T06:51:15.4275527Z",
+    "source_root":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12",
+    "commit":  "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+    "tree":  "150e7f079b0133d9436f8bc03f4256b3be1ef195",
+    "sole_parent":  "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+    "PR":  666,
+    "target_ref":  "refs/heads/fix/cli-test-helper-dispatch-20261121",
+    "remote":  "origin",
+    "native_commands":  10,
+    "command_captures":  20,
+    "input_maps_verified":  9,
+    "immutable_inputs":  7,
+    "config":  {
+                   "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\cache-acceptance-push-20261128-v19.json",
+                   "bytes":  11119,
+                   "sha256":  "331c6c8aa636e28997f2d06aa682866101dc0320cda31eff11365244a0c64326"
+               },
+    "original_audit":  {
+                           "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-push-20261128-v19\\independent-root-data-audit.json",
+                           "bytes":  13149,
+                           "sha256":  "9d7760aa228f29189a3f9a17c7557a6c8adabe9670d8f950474eeec1a9a04773"
+                       },
+    "original_receipt":  {
+                             "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-push-20261128-v19\\receipt.json",
+                             "bytes":  86787,
+                             "sha256":  "9bf431cb3fda53c529d83f5ef93542a8549b89f92ef8e270806bedacfbbf6c45"
+                         },
+    "remote_before":  {
+                          "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-push-20261128-v19\\source12-exact-public-head-before-push.stdout.txt",
+                          "bytes":  90,
+                          "sha256":  "7aed01726fe45e8c0aefe20acc0a74e70f91ae001eed05ac65c024d10ef61cb6"
+                      },
+    "remote_after":  {
+                         "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-push-20261128-v19\\source12-public-head-after-push.stdout.txt",
+                         "bytes":  90,
+                         "sha256":  "2b23bed3ac5e54387d21e05cb52f9cdb4772b311721b90b3c8a1a14b2748155a"
+                     },
+    "native_gate_capture":  {
+                                "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-push-20261128-v19\\source12-native-existing-pr666-publication.stdout.txt",
+                                "bytes":  1914,
+                                "sha256":  "c560d0ce1a2f281acc8a9ae9c7c25a4aa98d1ec093754d283b67c92fe9feb3a9"
+                            },
+    "native_gate":  {
+                        "binary":  0,
+                        "blobBytes":  84983,
+                        "blobSetSha256":  "a34006dae8b55b8fff67b9c7eb9e84abaa3bfc3f91363b754794329f178ac6e0",
+                        "blobs":  4,
+                        "commitSetSha256":  "3db3c7fe6c5a6ba65660efc8cc459daac6de6d753f3969dde863dd92245f096e",
+                        "commits":  1,
+                        "coverageKind":  "objects",
+                        "coverageSha256":  "4abe7f661723c42cdff35eae6ee2aa7ae865c9125b1edcdf73c716c0c806e18f",
+                        "endpointIdentity":  "sha256:ec6e8b135f9ba57a21a2b523646572e00d39bdfdd9d936611c543d9b5b07c08b",
+                        "inputSha256":  "bc481bad651ecf9231615917117bcfd5e9363f6662eb43f60056d6b92dd83bde",
+                        "kind":  "publication-safety-native",
+                        "objectFormat":  "sha1",
+                        "objectSetSha256":  "aab53c8f6c907969aaa0a3650d5e20cf93ff842382011f3934bb7824b82182d5",
+                        "objects":  8,
+                        "pathSetSha256":  "9a13b838a13ac06bd0209aa52652eefd4b7e02abc2fcff3d7e0fab73b2f19843",
+                        "paths":  4,
+                        "repositoryObservationSha256":  "28e39ef09066aa4b6098728cc077e7f689bdc87cc4e83766263aeb2ce4333390",
+                        "review":  null,
+                        "selectionSha256":  "3951814cf4fb8a826b4268176b1aefb5c33b62f6cf4c2dfbd9512b1ac306fd00",
+                        "status":  "clean",
+                        "subjectSetSha256":  "f6ed933fa43ef758ac3b083d6539072ee0e34e04da1de5c16c0248c69f69bc48",
+                        "subjects":  4,
+                        "tags":  0,
+                        "text":  4,
+                        "updateSetSha256":  "ada848e67bcc96360a4c7d9fd843b5f70c3009b96104e91b82fe8d9501846ae6",
+                        "updates":  1,
+                        "version":  4
+                    },
+    "final_source_postimages":  [
+                                    {
+                                        "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12\\internal\\api\\no_client_config_contract_test.go",
+                                        "bytes":  9391,
+                                        "sha256":  "4fb8c57ad41319343ae5370130960e23b9e4ddf2bcb4ccc129d8e4daab416167"
+                                    },
+                                    {
+                                        "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12\\internal\\api\\phase_f_lifecycle_test.go",
+                                        "bytes":  54966,
+                                        "sha256":  "080f0884d37221daa3a8eb946d95ae3b03546590fea5087b0f1243f66dc826cc"
+                                    },
+                                    {
+                                        "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12\\internal\\api\\managed_registration_install_test.go",
+                                        "bytes":  15927,
+                                        "sha256":  "a9bcb2c651975883464a0331860f21036915771e5a3454692dab8a2d16beea91"
+                                    },
+                                    {
+                                        "path":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12\\internal\\api\\managed_registration_synthetic_receiving_test.go",
+                                        "bytes":  4699,
+                                        "sha256":  "3bd42cdf3721d01180cbfcf4c00853c1159ddcd5b15ecba0d6c2e9c5a50ba653"
+                                    }
+                                ],
+    "clean_worktree":  true,
+    "published_via_unchanged_native_gate":  true,
+    "github_API_readback":  "PENDING",
+    "full_acceptance_qualified":  false,
+    "merged":  false,
+    "force_push":  false,
+    "new_wait":  false,
+    "pid_probe":  false,
+    "old_held_scope_access":  false
+}

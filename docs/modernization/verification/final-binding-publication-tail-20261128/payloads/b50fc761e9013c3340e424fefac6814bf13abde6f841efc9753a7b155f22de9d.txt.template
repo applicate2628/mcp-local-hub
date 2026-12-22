@@ -1,0 +1,27 @@
+{
+  "schema": "successor-product-preparation-scope-v1",
+  "role": "native",
+  "source_commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+  "source_tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+  "source_files_checked": 4891,
+  "tracked_source_unchanged": true,
+  "compiler_inputs_only": true,
+  "tests_executed": false,
+  "runtime_acceptance_granted": false,
+  "config": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v3\\product-build-config.json",
+    "sha256": "1a706ba8faf4665137cc68d4a1e54b60e8c508282f9892c9a1cbc8237cdd5909"
+  },
+  "source_map": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-portable-final-binding-v1\\source-final-input-sha256.json",
+    "sha256": "e7aaa4ee0efdb86a4e7a6f23b1d1d64e2a285bc87290ea92d88b1ff45fea979c"
+  },
+  "source_snapshot": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v3\\publisher-source-snapshot.json",
+    "sha256": "6e5c7f97ea72e6bcf42011f06320078509568a783e9c311135a6f34354cc3ecc"
+  },
+  "fixture": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\native-inputs\\product-fixture.json",
+    "sha256": "3ddb2e389cd74f8fe7f1d669f43631f88d5ed11d02ece6318ffdbb23816bb6cf"
+  }
+}

@@ -1,0 +1,424 @@
+{
+  "run": "runs/cache-acceptance-stage-20261128-v66",
+  "source": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13",
+  "head": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+  "environment": {
+    "GIT_OPTIONAL_LOCKS": "0",
+    "GIT_TERMINAL_PROMPT": "0",
+    "GIT_NO_REPLACE_OBJECTS": "1",
+    "GIT_NO_LAZY_FETCH": "1",
+    "GOMODCACHE": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\source12-focused-inputs-v1\\private\\go-mod"
+  },
+  "observed_files": [
+    "internal/api/readiness_test.go",
+    "internal/api/register_test.go",
+    "internal/api/scheduler_swap_test.go",
+    "internal/api/serena_client_reconcile_test.go",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r12-fixture-followup-candidate-v1\\internal\\api\\readiness_test.go",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r12-fixture-followup-candidate-v1\\internal\\api\\register_test.go",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r12-fixture-followup-candidate-v1\\internal\\api\\scheduler_swap_test.go",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r12-fixture-followup-candidate-v1\\internal\\api\\serena_client_reconcile_test.go",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r12-fixture-followup-candidate-v1\\delta.patch",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r12-fixture-followup-candidate-v1\\README.md",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r12-fixture-followup-candidate-v1\\artifact-manifest.json",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-four-fixture-root-review-v1.json",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-checkout-root-acceptance-v1.json",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v63\\independent-root-data-audit.json",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\source12-focused-inputs-v1\\module-copy-receipt.json",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\source12-focused-inputs-v1\\module-copy-inventory.json",
+    "@@RECOVERY_FINAL_PROGRAM_FILES_32_JSON@@\\Microsoft Visual Studio\\Installer\\vswhere.exe"
+  ],
+  "steps": [
+    {
+      "name": "visual-cpp-registered-installations",
+      "argv": [
+        "@@RECOVERY_FINAL_PROGRAM_FILES_32_JSON@@\\Microsoft Visual Studio\\Installer\\vswhere.exe",
+        "-all",
+        "-products",
+        "*",
+        "-format",
+        "json",
+        "-utf8"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "visual-cpp-qualified-including-prerelease",
+      "argv": [
+        "@@RECOVERY_FINAL_PROGRAM_FILES_32_JSON@@\\Microsoft Visual Studio\\Installer\\vswhere.exe",
+        "-all",
+        "-prerelease",
+        "-products",
+        "*",
+        "-requires",
+        "Microsoft.VisualStudio.Component.VC.Tools.x86.x64",
+        "-format",
+        "json",
+        "-utf8"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source13-preimage-blobs",
+      "argv": [
+        "git",
+        "hash-object",
+        "--no-filters",
+        "--",
+        "internal/api/readiness_test.go",
+        "internal/api/register_test.go",
+        "internal/api/scheduler_swap_test.go",
+        "internal/api/serena_client_reconcile_test.go"
+      ],
+      "timeout": 30,
+      "stdout_contains": [
+        "486a77a2a90e3909f05d25b023f5de94a77e40ac",
+        "abbc61e9b69c45a266b489f7044666392b6aac5d",
+        "840e736a7fc239107d370e24533ea066ce7aa150",
+        "e6b76597618866a01e05331b2c72d47512d53c36"
+      ]
+    },
+    {
+      "name": "source13-four-fixture-patch-check",
+      "argv": [
+        "git",
+        "apply",
+        "--check",
+        "--whitespace=error-all",
+        "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r12-fixture-followup-candidate-v1\\delta.patch"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source13-four-fixture-patch-apply",
+      "argv": [
+        "git",
+        "apply",
+        "--whitespace=error-all",
+        "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r12-fixture-followup-candidate-v1\\delta.patch"
+      ],
+      "timeout": 30,
+      "mutates_inputs": true
+    },
+    {
+      "name": "source13-postimage-blobs",
+      "argv": [
+        "git",
+        "hash-object",
+        "--no-filters",
+        "--",
+        "internal/api/readiness_test.go",
+        "internal/api/register_test.go",
+        "internal/api/scheduler_swap_test.go",
+        "internal/api/serena_client_reconcile_test.go"
+      ],
+      "timeout": 30,
+      "stdout_contains": [
+        "95a904ec425e1e521c6cdb35a9e0cd4a3c644b0e",
+        "ddae32fb62b5877adf947d861b4dd7ca5683b0a3",
+        "f925169566c62b297029e6278a2d8605fb6c734e",
+        "9fbb9f44a0942d0fbf3f027adf34b9c2c9bdba7a"
+      ]
+    },
+    {
+      "name": "source13-gofmt-list",
+      "argv": [
+        "gofmt",
+        "-l",
+        "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\internal\\api\\readiness_test.go",
+        "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\internal\\api\\register_test.go",
+        "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\internal\\api\\scheduler_swap_test.go",
+        "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\internal\\api\\serena_client_reconcile_test.go"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source13-focused-api-default",
+      "argv": [
+        "go",
+        "test",
+        "-v",
+        "-count=1",
+        "-timeout",
+        "5m",
+        "-run",
+        "^(TestCheckServerReadinessWithScope_DryRunSkipsUnselectedDaemonBinding|TestSwapWeeklyTrigger_FreshInstall_Success|TestSwapWeeklyTrigger_HadPriorTask_Success|TestSwapWeeklyTrigger_FreshInstall_CreateFails_NoRollback|TestSwapWeeklyTrigger_HadPriorTask_CreateFails_RestoreOK|TestSwapWeeklyTrigger_HadPriorTask_CreateFails_RestoreFails_Degraded|TestProjectSerenaWorkspaceSnapshotCurrent_LegacyWireReturnsUnreadyWorkspace|TestStatusInternal_LegacySerenaStoppedWireReturnsStoppedRow|TestStatusInternal_LegacySerenaWireReturnsUnreadyRow|TestStatusInternal_SerenaProjectionPropagatesProxyPortMismatches|TestStatusInternal_SerenaProjectionReusesHeldStatusSnapshot|TestProjectSerenaWorkspaceSnapshotHeld_ProjectsRegisteredRowAndUnreadyEndpoint|TestUnregister_SchedulerNotImplementedRemovesIntentAndRegistryWithWarning)$",
+        "./internal/api"
+      ],
+      "timeout": 360,
+      "stdout_contains": [
+        "--- PASS: TestCheckServerReadinessWithScope_DryRunSkipsUnselectedDaemonBinding (",
+        "--- PASS: TestSwapWeeklyTrigger_FreshInstall_Success (",
+        "--- PASS: TestSwapWeeklyTrigger_HadPriorTask_Success (",
+        "--- PASS: TestSwapWeeklyTrigger_FreshInstall_CreateFails_NoRollback (",
+        "--- PASS: TestSwapWeeklyTrigger_HadPriorTask_CreateFails_RestoreOK (",
+        "--- PASS: TestSwapWeeklyTrigger_HadPriorTask_CreateFails_RestoreFails_Degraded (",
+        "--- PASS: TestProjectSerenaWorkspaceSnapshotCurrent_LegacyWireReturnsUnreadyWorkspace (",
+        "--- PASS: TestStatusInternal_LegacySerenaStoppedWireReturnsStoppedRow (",
+        "--- PASS: TestStatusInternal_LegacySerenaWireReturnsUnreadyRow (",
+        "--- PASS: TestStatusInternal_SerenaProjectionPropagatesProxyPortMismatches (",
+        "--- PASS: TestStatusInternal_SerenaProjectionReusesHeldStatusSnapshot (",
+        "--- PASS: TestProjectSerenaWorkspaceSnapshotHeld_ProjectsRegisteredRowAndUnreadyEndpoint (",
+        "--- PASS: TestUnregister_SchedulerNotImplementedRemovesIntentAndRegistryWithWarning ("
+      ]
+    },
+    {
+      "name": "source13-focused-api-tagged",
+      "argv": [
+        "go",
+        "test",
+        "-tags=test_state_path_env",
+        "-v",
+        "-count=1",
+        "-timeout",
+        "5m",
+        "-run",
+        "^(TestCheckServerReadinessWithScope_DryRunSkipsUnselectedDaemonBinding|TestSwapWeeklyTrigger_FreshInstall_Success|TestSwapWeeklyTrigger_HadPriorTask_Success|TestSwapWeeklyTrigger_FreshInstall_CreateFails_NoRollback|TestSwapWeeklyTrigger_HadPriorTask_CreateFails_RestoreOK|TestSwapWeeklyTrigger_HadPriorTask_CreateFails_RestoreFails_Degraded|TestProjectSerenaWorkspaceSnapshotCurrent_LegacyWireReturnsUnreadyWorkspace|TestStatusInternal_LegacySerenaStoppedWireReturnsStoppedRow|TestStatusInternal_LegacySerenaWireReturnsUnreadyRow|TestStatusInternal_SerenaProjectionPropagatesProxyPortMismatches|TestStatusInternal_SerenaProjectionReusesHeldStatusSnapshot|TestProjectSerenaWorkspaceSnapshotHeld_ProjectsRegisteredRowAndUnreadyEndpoint|TestUnregister_SchedulerNotImplementedRemovesIntentAndRegistryWithWarning)$",
+        "./internal/api"
+      ],
+      "timeout": 360,
+      "stdout_contains": [
+        "--- PASS: TestCheckServerReadinessWithScope_DryRunSkipsUnselectedDaemonBinding (",
+        "--- PASS: TestSwapWeeklyTrigger_FreshInstall_Success (",
+        "--- PASS: TestSwapWeeklyTrigger_HadPriorTask_Success (",
+        "--- PASS: TestSwapWeeklyTrigger_FreshInstall_CreateFails_NoRollback (",
+        "--- PASS: TestSwapWeeklyTrigger_HadPriorTask_CreateFails_RestoreOK (",
+        "--- PASS: TestSwapWeeklyTrigger_HadPriorTask_CreateFails_RestoreFails_Degraded (",
+        "--- PASS: TestProjectSerenaWorkspaceSnapshotCurrent_LegacyWireReturnsUnreadyWorkspace (",
+        "--- PASS: TestStatusInternal_LegacySerenaStoppedWireReturnsStoppedRow (",
+        "--- PASS: TestStatusInternal_LegacySerenaWireReturnsUnreadyRow (",
+        "--- PASS: TestStatusInternal_SerenaProjectionPropagatesProxyPortMismatches (",
+        "--- PASS: TestStatusInternal_SerenaProjectionReusesHeldStatusSnapshot (",
+        "--- PASS: TestProjectSerenaWorkspaceSnapshotHeld_ProjectsRegisteredRowAndUnreadyEndpoint (",
+        "--- PASS: TestUnregister_SchedulerNotImplementedRemovesIntentAndRegistryWithWarning ("
+      ]
+    },
+    {
+      "name": "source13-final-postimage-blobs",
+      "argv": [
+        "git",
+        "hash-object",
+        "--no-filters",
+        "--",
+        "internal/api/readiness_test.go",
+        "internal/api/register_test.go",
+        "internal/api/scheduler_swap_test.go",
+        "internal/api/serena_client_reconcile_test.go"
+      ],
+      "timeout": 30,
+      "stdout_contains": [
+        "95a904ec425e1e521c6cdb35a9e0cd4a3c644b0e",
+        "ddae32fb62b5877adf947d861b4dd7ca5683b0a3",
+        "f925169566c62b297029e6278a2d8605fb6c734e",
+        "9fbb9f44a0942d0fbf3f027adf34b9c2c9bdba7a"
+      ]
+    },
+    {
+      "name": "source13-final-whitespace-check",
+      "argv": [
+        "git",
+        "diff",
+        "--check",
+        "--"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source13-final-status",
+      "argv": [
+        "git",
+        "status",
+        "--porcelain=v1",
+        "--untracked-files=all"
+      ],
+      "timeout": 30,
+      "stdout_contains": [
+        " M internal/api/readiness_test.go",
+        " M internal/api/register_test.go",
+        " M internal/api/scheduler_swap_test.go",
+        " M internal/api/serena_client_reconcile_test.go"
+      ]
+    },
+    {
+      "name": "source13-final-index",
+      "argv": [
+        "git",
+        "ls-files",
+        "--stage"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source13-four-fixture-diff",
+      "argv": [
+        "git",
+        "diff",
+        "--no-ext-diff",
+        "--no-textconv",
+        "--binary",
+        "--full-index",
+        "--no-renames",
+        "HEAD",
+        "--"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source13-final-head",
+      "argv": [
+        "git",
+        "rev-parse",
+        "HEAD"
+      ],
+      "timeout": 30,
+      "stdout_contains": [
+        "ac5fc23b75963c1b5a28294cbda5bdb90db8d893"
+      ]
+    },
+    {
+      "name": "source13-final-index-clean",
+      "argv": [
+        "git",
+        "diff",
+        "--cached",
+        "--no-ext-diff",
+        "--no-textconv",
+        "--exit-code",
+        "--"
+      ],
+      "timeout": 30
+    }
+  ],
+  "root_review": {
+    "status": "BOUND_CANDIDATE_NOT_EXECUTED",
+    "purpose": "Apply four independently reviewed API test-fixture corrections and exercise exactly thirteen roots in both existing modes; obtain read-only original vswhere discovery for the separately closed native-frontend failure.",
+    "candidate_manifest": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r12-fixture-followup-candidate-v1\\artifact-manifest.json",
+      "sha256": "48bf35be2bc7a76d15c799fa791b333c9118d13ca1000a9f775e328998ac9eec"
+    },
+    "root_review": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-four-fixture-root-review-v1.json",
+      "bytes": 15513,
+      "sha256": "02f146381d23d2f39cb96d911e739d987ec7704600929bbb7916391d5dcfe64e"
+    },
+    "checkout_receiving": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-checkout-root-acceptance-v1.json",
+      "bytes": 1569,
+      "sha256": "7e070ebbaab0b7d316456c0179f5eae45741571d0ebea8376fc961fef8cf7397"
+    },
+    "expected_command_count_including_head": 17,
+    "expected_command_capture_count": 34,
+    "focus_roots": [
+      "TestCheckServerReadinessWithScope_DryRunSkipsUnselectedDaemonBinding",
+      "TestSwapWeeklyTrigger_FreshInstall_Success",
+      "TestSwapWeeklyTrigger_HadPriorTask_Success",
+      "TestSwapWeeklyTrigger_FreshInstall_CreateFails_NoRollback",
+      "TestSwapWeeklyTrigger_HadPriorTask_CreateFails_RestoreOK",
+      "TestSwapWeeklyTrigger_HadPriorTask_CreateFails_RestoreFails_Degraded",
+      "TestProjectSerenaWorkspaceSnapshotCurrent_LegacyWireReturnsUnreadyWorkspace",
+      "TestStatusInternal_LegacySerenaStoppedWireReturnsStoppedRow",
+      "TestStatusInternal_LegacySerenaWireReturnsUnreadyRow",
+      "TestStatusInternal_SerenaProjectionPropagatesProxyPortMismatches",
+      "TestStatusInternal_SerenaProjectionReusesHeldStatusSnapshot",
+      "TestProjectSerenaWorkspaceSnapshotHeld_ProjectsRegisteredRowAndUnreadyEndpoint",
+      "TestUnregister_SchedulerNotImplementedRemovesIntentAndRegistryWithWarning"
+    ],
+    "focus_modes": [
+      "default",
+      "test_state_path_env"
+    ],
+    "expected_roots_per_mode": 13,
+    "native_work_timeout_seconds": 360,
+    "go_test_timeout": "5m",
+    "module_cache": {
+      "reuse_existing_private_closed_copy": true,
+      "copy_receipt": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\source12-focused-inputs-v1\\module-copy-receipt.json",
+      "copy_receipt_sha256": "b3009536ad38ee48f60cb4da99aa70de0501c6df46a965bfc7ce31a592b56096",
+      "copy_inventory_sha256": "e26d8188a29ba9ce4ab765bb840b13d724c71cbcfedeb6dd14ded8e8f83a35ab",
+      "original_producer": "producer7 PASS/CLOSED",
+      "last_explicit_go_consumer": "cache-acceptance-stage-20261128-v63 PASS/CLOSED",
+      "last_consumer_receipt_sha256": "3ef82ddb5dd283ad98af4e970f5f4f92c367333ade49284fcbc53101f522712a",
+      "last_consumer_original_root_sha256": "ce7d0184a6c598f878481e3e78a08cced7508e7cc2d6b4c0fbfa20366bad1276",
+      "held_r12_or_src12_cache_access": false,
+      "new_copy": false
+    },
+    "expected_gocache": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\go-build",
+    "expected_network": "GOPROXY=off;GOSUMDB=off;GOTOOLCHAIN=local;GOFLAGS=-mod=readonly",
+    "expected_before": [
+      {
+        "path": "internal/api/readiness_test.go",
+        "bytes": 25898,
+        "sha256": "92e7d46f7b8237fd8e202c4959bc679a3d13cd231f8874bad4cb1f670d349251",
+        "git_blob_sha": "486a77a2a90e3909f05d25b023f5de94a77e40ac"
+      },
+      {
+        "path": "internal/api/register_test.go",
+        "bytes": 345681,
+        "sha256": "a84816a18def5f767cd2080de1b5bd96be332d3694ecc1efe390ed9665e536ae",
+        "git_blob_sha": "abbc61e9b69c45a266b489f7044666392b6aac5d"
+      },
+      {
+        "path": "internal/api/scheduler_swap_test.go",
+        "bytes": 4053,
+        "sha256": "c26687d07227d7bf7eb76ee698204ab826cf58ac5dabca3fdfd8da823125b685",
+        "git_blob_sha": "840e736a7fc239107d370e24533ea066ce7aa150"
+      },
+      {
+        "path": "internal/api/serena_client_reconcile_test.go",
+        "bytes": 85863,
+        "sha256": "248e98badc84b2819b7f7bb76005c9e7f0d56fbee6380d0d6dad0cde8c696b1f",
+        "git_blob_sha": "e6b76597618866a01e05331b2c72d47512d53c36"
+      }
+    ],
+    "expected_after": [
+      {
+        "path": "internal/api/readiness_test.go",
+        "bytes": 26208,
+        "sha256": "decd406449102335e54867cc09dbb14c379520ebe0632dbb6f5bdfaa73c02920",
+        "git_blob_sha": "95a904ec425e1e521c6cdb35a9e0cd4a3c644b0e"
+      },
+      {
+        "path": "internal/api/register_test.go",
+        "bytes": 346490,
+        "sha256": "0787f89dac136369e9406b27aab3bda65848f5e0907bb8fdc7ab1325e1f2c485",
+        "git_blob_sha": "ddae32fb62b5877adf947d861b4dd7ca5683b0a3"
+      },
+      {
+        "path": "internal/api/scheduler_swap_test.go",
+        "bytes": 4966,
+        "sha256": "1cd003c6a3a9e109d2f6ff525f2ca89239012c649878561ea23a9e18ba526f65",
+        "git_blob_sha": "f925169566c62b297029e6278a2d8605fb6c734e"
+      },
+      {
+        "path": "internal/api/serena_client_reconcile_test.go",
+        "bytes": 85875,
+        "sha256": "a408388a16700f847414b36764f87a71d2956eff3e149f56b1f1abd2c670677a",
+        "git_blob_sha": "9fbb9f44a0942d0fbf3f027adf34b9c2c9bdba7a"
+      }
+    ],
+    "source_mutation_scope": [
+      "internal/api/readiness_test.go",
+      "internal/api/register_test.go",
+      "internal/api/scheduler_swap_test.go",
+      "internal/api/serena_client_reconcile_test.go"
+    ],
+    "expected_full_index_sha256": "ed55e0861c11bb241148ac1e2c396c5a0d0a51668b0265f79367302924b45d43",
+    "production_changed": false,
+    "full_acceptance_qualified": false,
+    "timeout_problem_resolved": false,
+    "full_commands_or_44_contract_changed": false,
+    "guard_receiver_ack_or_budgets_changed": false,
+    "held_source_payload_access": false,
+    "held_raw_cli_access": false,
+    "new_permanent_environment": false,
+    "ram_runtime": false,
+    "commit_or_push": false,
+    "root_receiving_must_check": [
+      "All seventeen commands and original parent/outer closed; all exit zero.",
+      "Exactly thirteen distinct roots PASS in each mode, none failed/skipped/missing.",
+      "Only four target input hashes changed in the apply step; all immutable observed inputs exact.",
+      "Final four Git blobs equal reviewed afterimages, exact diff matches reviewed delta, empty gofmt/whitespace and cached diff; exact four modified paths, unchanged HEAD and index.",
+      "vswhere results are read-only observations, not compiler qualification or native frontend PASS."
+    ]
+  }
+}

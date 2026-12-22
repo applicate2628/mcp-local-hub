@@ -1,0 +1,62 @@
+# Reconstructed SHA refusal: future recovery runtime derivative
+
+Status: **NOT_BOUND_NOT_EXECUTED**. This is a path-only derivative of reconstructed-prechild-sha-refusal-candidate-v1, manifest SHA256 67e30182a72c62e42abf612ecc2a0650cd5e996a03c4532a9b2a52ba6a88698e. The historical agreed expected-refusal identity remains **UNRESOLVED**.
+
+## Contents
+
+1. [Fixed future roles](#fixed-future-roles)
+2. [Primary PASS and retained image](#primary-pass-and-retained-image)
+3. [Unchanged refusal and receiving](#unchanged-refusal-and-receiving)
+4. [Binding steps and limits](#binding-steps-and-limits)
+
+## Fixed future roles
+
+| Role | Future operand |
+|---|---|
+| Source | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\pub666-final-recovery-20261128 |
+| Primary runtime config | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\runtime-final-prepared-v2\runtime-inputs.json |
+| Primary full owner | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\r9\full-final-v2 |
+| Negative candidate | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\reconstructed-prechild-sha-refusal-candidate-v2 |
+| Negative bound DATA | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\reconstructed-prechild-sha-refusal-bound-v2 |
+| Negative owner output | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\reconstructed-prechild-sha-refusal-run-v2 |
+| Negative protected namespace scope | @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\reconstructed-prechild-sha-refusal-namespace-v2 |
+
+The four code files change only these path/name operands. The private-scope hash in config is recalculated from its single Source-path substitution. Schemas, field sets, owner callbacks, failure checks, arguments, deadlines and original retention remain unchanged. v1-v2-delta.patch is reversible against the exact v1 beforeimages; semantic-change-inventory.json contains the pins and normalized comparisons. Historical implementation derivation is referenced by its immutable v1 manifest instead of copied.
+
+All Source, full/API/namespace/config proof identities, the compiled namespace helper, retained image path/SHA/size and deliberately wrong expected SHA remain unresolved. The future producer's diagnostic namespace helper must be received through the actual primary full config and root proof. This control never builds or substitutes another API image or helper.
+
+## Primary PASS and retained image
+
+This control is allowed only after the exact new primary full run is independently received **PASS/CLOSED** with all literal-command and mandatory-root qualification. The caller checks the root's source tuple/count, seven runtime files, metadata pins, default API PASS, normal namespace suite qualification, source/cwd/argument binding, incoming/execution hash equality and post-closure measurements.
+
+The retained image is the original default API namespace execution copy identified by its received proof:
+
+    @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\r9\n<12 lowercase hex>\n\r\bin\api.test.exe
+
+The Go temporary executable is not reopened. The image path is not guessed from this shape; root must bind the exact proof value. Only after the full positive chain is accepted may that retained copy be measured as input DATA. Keep it until this control is either completed or explicitly left NOT_RUN. A focused PASS, helper/parser PASS, API-only PASS or the old full runs cannot satisfy this gate.
+
+## Unchanged refusal and receiving
+
+The named control is RECONSTRUCTED_GENERIC_PRECHILD_SHA_REFUSAL. The true image SHA remains intact everywhere except the helper's one wire operand --expected-sha256, which becomes ("1" if actual[0] == "0" else "0") + actual[1:]. A fresh exclusive request records both hashes, its actual byte SHA and a new nonce distinct from both prior issuer nonces before the original helper Popen is launched.
+
+The expected cause remains exactly "incoming API executable SHA-256 differs from its original request", with the original nine-stage timing sequence ending pre-child-refusal. Namespace copy instrumentation selected by the future producer is later than this SHA admission check; this derivative does not alter the refusal cause or marks predicate. Actual helper compatibility and nonzero exit are still runtime observations to be received, not asserted here.
+
+The same four test arguments, 5s admission, 5m test argument, existing cleanup limits and 320s direct owner wait remain. The same prebound two-argument physical receiver, one-shot result, original Popen/handles/readers, retained UNKNOWN branch and retained .NET outer are used. There is no new waiter, cleanup route, process lookup, replay or deadline.
+
+The DATA receiver requires actual original helper/caller exit 1, exact four-field prechild receipt, original request/nonce/argv/cwd/parent binding, original outer completion/disposal and capture handle closure before reading the two captures. stdout must be empty; stderr must exactly equal the original prefix + refusal failure + LF. Joined close/publication errors cannot be hidden. The new namespace parent may contain only the refusal receipt. The retained image must still have its received size/SHA.
+
+The four-field refusal receipt does not expose per-path-pin CloseHandle outcomes. This limitation remains explicit. No native suite proof or individual pin-close receipt is synthesized.
+
+The original helper/caller result remains FAIL/CLOSED with exit 1. Only the separate expected-refusal DATA oracle can pass. All API tests remain NOT_RUN; source/cache authority, new-command permission and full acceptance remain false. UNKNOWN stays retained and unreceived.
+
+## Binding steps and limits
+
+After root receives primary full PASS/CLOSED:
+
+1. Create the new bound sibling and copy the four frozen code files, removing only .in suffixes. Preserve exact code bytes.
+2. Fill a separate runtime-inputs.json with the exact positive-origin pins and Source tuple, retained image and compiled helper, then derive the single-nibble wrong SHA. Preserve all other arguments/environment/roles. Mark reviewed=true and status=BOUND_NOT_EXECUTED only after root reviews those exact bytes; reject all unresolved markers.
+3. Check fresh bound outputs and the two negative runtime directories. Their point-in-time metadata absence was observed during authoring, but their original exclusive-create/ordinary-path predicates still run later.
+4. Use the unchanged retained original outside-Job .NET route. Preserve actual exit 1 and native failure rather than relabeling it PASS.
+5. Receive enclosing original physical closure before invoking the post-closure DATA receiver and publishing both original failure and separate oracle result.
+
+No code, runtime, native command, image, cache or test has been executed or imported for this derivative. The author read only immutable candidate code and exact target-name metadata. It does not access either held full-run payload. Original expected-refusal evidence e91c565132ef03f65b9970b8a991239e8e5a6ce4e4b77f7cd778a69adcfe45f4 remains unchanged and unresolved. Root owns future binding, execution and publication.

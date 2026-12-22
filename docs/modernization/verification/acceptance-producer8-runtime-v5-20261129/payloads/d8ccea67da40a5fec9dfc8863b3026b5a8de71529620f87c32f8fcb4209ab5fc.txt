@@ -1,0 +1,35 @@
+{
+  "schema": "closed-r12-four-package-receiver-candidate-manifest-v1",
+  "status": "DATA_CANDIDATE_NOT_EXECUTED",
+  "files": [
+    {
+      "path": "receive_closed_r12_four_packages.py",
+      "bytes": 39267,
+      "sha256": "6841ea09d5889719acf1f91a643b446bd6e92e846fe41209f5c0de07a1544031"
+    },
+    {
+      "path": "scope-bindings.json",
+      "bytes": 25044,
+      "sha256": "ad547a311b6ca66b80171271dad28467ee069fa57122f8be96f68cb28a7e5910"
+    },
+    {
+      "path": "source-provenance.json",
+      "bytes": 9856,
+      "sha256": "257faec521ce8903e91f96f49037ab7ef62d161a5e57eae464e41772896e1b71"
+    },
+    {
+      "path": "README.md",
+      "bytes": 3937,
+      "sha256": "ff4fded8defe3cf40e80bf741e5f71f5d5045713c28f29ccd3427241234c614e"
+    }
+  ],
+  "counts": {
+    "original_invocations": 4,
+    "metadata_inputs": 36,
+    "commands": 16,
+    "exact_text_capture_paths": 40
+  },
+  "executed": false,
+  "capture_payload_read_by_author": false,
+  "source_cache_images_read": false
+}

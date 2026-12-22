@@ -1,0 +1,57 @@
+{
+  "schema": "reconstructed-prechild-sha-refusal-candidate-v1",
+  "revision": "v2-path-only-future-recovery-runtime",
+  "status": "NOT_BOUND_NOT_EXECUTED",
+  "control": "RECONSTRUCTED_GENERIC_PRECHILD_SHA_REFUSAL",
+  "historical_expected_refusal": "UNRESOLVED",
+  "prerequisite": "independently received new primary final full PASS/CLOSED, exact retained default API namespace execution copy, and root-reviewed concrete bindings",
+  "source_runtime_owner_changes": false,
+  "native_execution_performed": false,
+  "source_or_cache_payload_read": false,
+  "files": {
+    "launch_prechild_sha_refusal_original.ps1.in": {
+      "bytes": 3843,
+      "sha256": "20168c1b9508f055cc38f52cd65b26b6aabae3251b74b31c1dca4e60c1cded55"
+    },
+    "private_scope.py": {
+      "bytes": 12531,
+      "sha256": "32b4a0104a2afc8e169fd89a5d12db4357adac67f9bc6fdbeff9351a0e17562c"
+    },
+    "README.md": {
+      "bytes": 7039,
+      "sha256": "107f73e03377ae38d3afa53e0bb5bbb4cca163142862def03b88e2ac145394ce"
+    },
+    "receive_prechild_sha_refusal.py.in": {
+      "bytes": 14673,
+      "sha256": "231405000176ac6431fb2bd71979d151ecc4d7df85d99e21f4b5bf2ff4144377"
+    },
+    "run_prechild_sha_refusal.py.in": {
+      "bytes": 24630,
+      "sha256": "98e23f91672bd3d9c55c969fe065c38b8c21687f0333aca348e32d36d721303c"
+    },
+    "runtime-inputs.template.json": {
+      "bytes": 8027,
+      "sha256": "affa5127a75d2aab81405c2eac6c94c58388dab0b6c03cffc9b9d3a1042d7805"
+    },
+    "semantic-change-inventory.json": {
+      "bytes": 5382,
+      "sha256": "bddf6574115a1d401e110ddd81a3e9667f3cc68c099df853071b1c8a30da2a1f"
+    },
+    "v1-v2-delta.patch": {
+      "bytes": 33377,
+      "sha256": "ae1136d31759c53e7cc6e7a5d20f747609a9ebe901877bc77b1abe8eea60bcb0"
+    }
+  },
+  "existing_guard_unchanged": true,
+  "existing_namespace_receivers_unchanged": true,
+  "primary_namespace_helper_unmodified_by_control": true,
+  "original_outer_lifecycle_unchanged": true,
+  "parent_candidate_manifest_sha256": "67e30182a72c62e42abf612ecc2a0650cd5e996a03c4532a9b2a52ba6a88698e",
+  "limitations": [
+    "No historical expected-refusal identity recovered",
+    "No final Source/helper/image/receipt identities bound yet",
+    "No Python/PowerShell syntax execution or native qualification performed",
+    "Four-field original refusal lacks individual path-pin close observations; no such observations are synthesized",
+    "No cache handoff, Source authority, full acceptance, or permission for another command is granted"
+  ]
+}

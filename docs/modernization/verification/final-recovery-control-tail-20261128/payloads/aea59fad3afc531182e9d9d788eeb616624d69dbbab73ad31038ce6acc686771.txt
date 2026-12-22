@@ -1,0 +1,36 @@
+{
+  "schema": "namespace-copy-diagnostic-artifacts-v1",
+  "status": "PREPARED_NOT_EXECUTED",
+  "files": [
+    {
+      "path": ".gitattributes",
+      "bytes": 8,
+      "sha256": "705fd4d6451a31d36b3df7de96f83f30ac976c9b4a6d1e51671d8e2f33e2d0da"
+    },
+    {
+      "path": "main_windows.go.txt",
+      "bytes": 25674,
+      "sha256": "9ae3aa43c8ec8d03401b6a837db448d7a001fcbd17ef1bac11150bfdc425a013"
+    },
+    {
+      "path": "prebuilt_windows.go.txt",
+      "bytes": 21161,
+      "sha256": "1d9673ee63e7a8b25cf335cd24990485148a8ebe9a2e3fedcdeca2eb32ed350d"
+    },
+    {
+      "path": "source-delta.patch",
+      "bytes": 2886,
+      "sha256": "d59765f4c18a01b770d8e5f41d7e9a4e905ecc1567b2135705cef47968e6319f"
+    },
+    {
+      "path": "evidence.json",
+      "bytes": 3875,
+      "sha256": "a132400a21c934b7b6a4135528f7c70f5f6703034929c3a9f21267c014a096c4"
+    },
+    {
+      "path": "README.md",
+      "bytes": 8566,
+      "sha256": "c35ab7582e18c0c3d804940963b1f0eaba4f1a029cb37dd9ac73aa4d0d133844"
+    }
+  ]
+}

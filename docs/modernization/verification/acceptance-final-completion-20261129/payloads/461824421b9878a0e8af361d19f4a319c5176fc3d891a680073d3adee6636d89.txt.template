@@ -1,0 +1,228 @@
+{
+  "schema": "final-tail-data-apply-candidate-provenance-v2",
+  "revision": "acceptance-final-v2-single-completion-package",
+  "status": "PREPARED_NOT_BOUND_NOT_EXECUTED",
+  "prepared_utc": "2026-11-29 06:27:46 UTC",
+  "candidate_directory": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-apply-candidate-v2",
+  "parent_candidate": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-apply-candidate-v1",
+  "parent_files": [
+    {
+      "path": "apply_final_tail.py",
+      "bytes": 14047,
+      "sha256": "3e69230f6dce2abd467ba2fb565d2a2f53076b5a13ca4ec846b5ebdeb7377bfb"
+    },
+    {
+      "path": "config.template.json",
+      "bytes": 1510,
+      "sha256": "4c17e41191fcde5189de7f347fae0914cee7080d5748b35fa477a9d8dda5e6d2"
+    },
+    {
+      "path": "source-provenance.json",
+      "bytes": 5685,
+      "sha256": "5ad1f771282e6f183d73bd6583a9d1c14fc2a407984742c6930ca0c382c56cfc"
+    },
+    {
+      "path": "README.md",
+      "bytes": 3853,
+      "sha256": "11bae232ed04e9371edfceb50fc5457beb3d2dae4b6a288046dd83f175e57546"
+    },
+    {
+      "path": "artifact-manifest.json",
+      "bytes": 1730,
+      "sha256": "cbc75991d4fb930722c66fd85d3408578821a38ec97ebc1cac669689f6335930"
+    }
+  ],
+  "historical_bindings_read": [
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-apply-bound-v1.json",
+      "bytes": 4948,
+      "sha256": "9823d176627048e55422278076be221da6113422fcf44395a9c5d4bd9f291bd9",
+      "role": "Prior reviewed apply config. Its report.after matches the root-supplied current report pin; its protected suffix matches the root-supplied protected suffix pin."
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-checkpoint-binding-review-v1.json",
+      "bytes": 91536,
+      "sha256": "6cec0483642695d1499b6d5f4363d75a3e4daab652266e772b5fbeb5471b02c8",
+      "role": "Earlier proposed binding review; report fields agree with the subsequent reviewed config. Its config pin names the earlier 4949-byte candidate, not the subsequent 4948-byte reviewed config."
+    }
+  ],
+  "exact_code_substitutions": 4,
+  "exact_template_substitutions": 3,
+  "substitutions": [
+    {
+      "file": "apply_final_tail.py",
+      "operand": "fresh output directory",
+      "before": "OUTPUT = RECOVERY / \"acceptance-final-apply-v1-output\"\n",
+      "after": "OUTPUT = RECOVERY / \"acceptance-final-apply-v2-output\"\n",
+      "occurrences": 1
+    },
+    {
+      "file": "apply_final_tail.py",
+      "operand": "expected checkout HEAD",
+      "before": "HEAD = \"06ccdc2cd92711e4c84ba442712e009441c3d516\"\n",
+      "after": "HEAD = \"80660ea427128f8fff07ccf8fed51d40d6b7f639\"\n",
+      "occurrences": 1
+    },
+    {
+      "file": "apply_final_tail.py",
+      "operand": "one fixed destination package",
+      "before": "PACKAGES = (\"publication-recovery-closed-tail-20261129\", \"acceptance-final-run-20261129\")\n",
+      "after": "PACKAGES = (\"acceptance-final-completion-20261129\",)\n",
+      "occurrences": 1
+    },
+    {
+      "file": "apply_final_tail.py",
+      "operand": "one-package count and matching diagnostic",
+      "before": "    need(isinstance(packages, list) and len(packages) == 2, \"exact two package rows\")\n",
+      "after": "    need(isinstance(packages, list) and len(packages) == 1, \"exact one package row\")\n",
+      "occurrences": 1
+    },
+    {
+      "file": "config.template.json",
+      "operand": "matching expected checkout HEAD",
+      "before": "\"expected_head\": \"06ccdc2cd92711e4c84ba442712e009441c3d516\"",
+      "after": "\"expected_head\": \"80660ea427128f8fff07ccf8fed51d40d6b7f639\"",
+      "occurrences": 1
+    },
+    {
+      "file": "config.template.json",
+      "operand": "matching fresh output",
+      "before": "acceptance-final-apply-v1-output",
+      "after": "acceptance-final-apply-v2-output",
+      "occurrences": 1
+    },
+    {
+      "file": "config.template.json",
+      "operand": "one unbound future package",
+      "before": "\"packages\": [\n    {\n      \"basename\": \"publication-recovery-closed-tail-20261129\",\n      \"source\": \"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\recovery-inputs-v1\\\\publication-recovery-closed-tail-evidence-v1\",\n      \"manifest_pin\": null,\n      \"files\": null\n    },\n    {\n      \"basename\": \"acceptance-final-run-20261129\",\n      \"source\": \"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\recovery-inputs-v1\\\\acceptance-final-run-evidence-v1\",\n      \"manifest_pin\": null,\n      \"files\": null\n    }\n  ]",
+      "after": "\"packages\": [\n    {\n      \"basename\": \"acceptance-final-completion-20261129\",\n      \"source\": null,\n      \"manifest_pin\": null,\n      \"files\": null\n    }\n  ]",
+      "occurrences": 1
+    }
+  ],
+  "derived_files": [
+    {
+      "path": "apply_final_tail.py",
+      "bytes": 14009,
+      "sha256": "4233befa1fd34fc1015c076b9c8dda1c87a32355d27c28d48cfae1e60eae4dde"
+    },
+    {
+      "path": "config.template.json",
+      "bytes": 1151,
+      "sha256": "dee5e86c310ec4c3eba79f32a1f5c8040cffccc4969aae111607f382412afc30"
+    }
+  ],
+  "delta": {
+    "path": "acceptance-v1-to-v2.patch",
+    "bytes": 2576,
+    "sha256": "7fb7ba741f7618e86911eafb3efc62d3a902f85b21b29bfa1b1bf8eca0775596"
+  },
+  "readme": {
+    "path": "README.md",
+    "bytes": 6405,
+    "sha256": "e82f2d9244483c84a452060376486d44ce6ec8f76abd9ccd28a387d9de9f12fc"
+  },
+  "report_context": {
+    "source": "Root supplied current pins; immutable prior binding report.after/report.suffix agree. No current DOCS access.",
+    "report_path": ".plans/2026-11/open-pr-integration-20261117.md",
+    "current_report": {
+      "bytes": 263317,
+      "sha256": "238eca01d8938bb0e938ebcc902fb75706534dbd59b31869cc9c0400d303567a"
+    },
+    "protected_prefix": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "current_owned_range_from_prior_replacement": {
+      "bytes": 9967,
+      "sha256": "4e23d36efe364cf88161d287e741bb827465571abc9a91e7813ef3eb04062e0b"
+    },
+    "protected_suffix": {
+      "bytes": 253350,
+      "sha256": "9ac730a909babe9dcd4fedebaeb0417231a62de79912db7acc85c0d64d8a6ace"
+    },
+    "owned_start_marker": "<!-- full-v6-closure-and-preparation-20261128:start -->",
+    "owned_end_marker": "<!-- full-v6-closure-and-preparation-20261128:end -->",
+    "current_checkout_report_independently_read": false,
+    "new_report_draft_bound": false,
+    "new_report_after_bound": false
+  },
+  "fixed_operands": {
+    "checkout": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\pub664-tail-recovery-20261128",
+    "expected_head": "80660ea427128f8fff07ccf8fed51d40d6b7f639",
+    "recovery": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1",
+    "output": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-apply-v2-output",
+    "package_destinations": [
+      "docs/modernization/verification/acceptance-final-completion-20261129"
+    ],
+    "head_verification": "External native Git precondition; not performed by this DATA task."
+  },
+  "future_binding": {
+    "reviewed": false,
+    "package_source_manifest_and_count_bound": false,
+    "direct_record_paths_pins_and_semantics_bound": false,
+    "record_envelope_unchanged": "name plus input.path and input.pin; single-leaf destination; actual record type/content interpretation remains root's binding responsibility.",
+    "report_pending_root": true,
+    "null_field_count": 21,
+    "null_fields": [
+      "packages.0.source",
+      "packages.0.manifest_pin",
+      "packages.0.files",
+      "records_root",
+      "records.0.name",
+      "records.0.input.path",
+      "records.0.input.pin",
+      "report.before",
+      "report.prefix",
+      "report.owned",
+      "report.suffix",
+      "report.draft.path",
+      "report.draft.pin",
+      "report.replacement",
+      "report.after",
+      "counts.package_files",
+      "counts.record_files",
+      "counts.new_files",
+      "counts.changed_paths",
+      "expected_paths",
+      "expected_files"
+    ]
+  },
+  "verification": {
+    "preimage_hashes_reconstructed_from_RDC_text_match_expected": true,
+    "sha256_in_memory_self_checks": [
+      "empty",
+      "abc"
+    ],
+    "single_occurrence_substitutions": true,
+    "forward_unified_diff_replay_matches_both_derivatives": true,
+    "reverse_unified_diff_replay_restores_both_preimages": true,
+    "all_other_applier_bytes_unchanged": true,
+    "prospective_root_applier_pin_independently_matched": true,
+    "prospective_pin_includes_one_package_diagnostic": true,
+    "native_raw_byte_hashing_performed": false,
+    "root_actual_byte_hashing_and_binding_required": true
+  },
+  "unchanged_contracts": [
+    "Absolute ordinary paths under @@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@; reparse points refused.",
+    "Package and direct-record DATA inputs remain strictly below REC; new copied files remain below the fixed documentation prefix.",
+    "Fresh output and destination roots; exact manifest, counts and complete path/file inventory pins.",
+    "Full before-report and protected prefix/owned/suffix pins; exact replacement and after-report pins.",
+    "Original suffix retains LF after closing owned marker; draft final LF is removed before reassembly.",
+    "Exclusive xb creation and readback; before-report recheck before replacement.",
+    "No native Git inside applier; expected HEAD is an external precondition.",
+    "Receipt full_acceptance_granted remains false.",
+    "External D/R scope guards unchanged; no new R: access."
+  ],
+  "authoring_scope": {
+    "writes_only_fresh_candidate": true,
+    "checkout_access": false,
+    "Source_access": false,
+    "cache_payload_access": false,
+    "package_materialization": false,
+    "binding_or_apply": false,
+    "Python_import_or_execution": false,
+    "Git_Go_or_native_process_launches": 0,
+    "PR_mutation": false,
+    "full_acceptance_granted": false
+  }
+}

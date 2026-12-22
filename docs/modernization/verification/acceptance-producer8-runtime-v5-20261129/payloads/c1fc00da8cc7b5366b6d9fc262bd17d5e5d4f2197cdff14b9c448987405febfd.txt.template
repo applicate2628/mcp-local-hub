@@ -1,0 +1,66 @@
+# Source12 / producer8 runtime DATA binder
+
+Status: **NOT_BOUND_NOT_EXECUTED**. This is the existing binder-v6 with literal fixed-operand changes only. Its exact self-location is `TOP\runtime-source12-candidate-v1\binder\bind_final_runtime_data.py`.
+
+## Contents
+
+1. [Five actual request pins](#five-actual-request-pins)
+2. [Original producer barrier](#original-producer-barrier)
+3. [Unchanged binding sequence](#unchanged-binding-sequence)
+4. [Closure and limits](#closure-and-limits)
+
+## Five actual request pins
+
+The template keeps the original schema and pending status with all five SHA fields null. Do not execute it as an actual request. After producer8 original PASS12/CLOSED and root receiving, create a separate request with status `ROOT_PRODUCER_RECEIVED`, unchanged paths/tuple, and these pins.
+
+**Table 1. Binding inputs.**
+
+| Field | Actual value or source |
+|---|---|
+| source_context.sha256 | `658ebccec77bea6055e2f44983b248d16685d30d47d2d233bf2872067ae870dc` |
+| source_map.sha256 | `17c4e447f487e56c3d42e22f1fa2418391aaf4fa8a1373f9718ceac65d07b976` |
+| source_git_map.sha256 | `f811dd730295564bb15173ff74b63ed53f741d554753d81f4be51540726cf1be` |
+| producer_plan_sha256 | Future actual reviewed `producer-final-bound-v8\final-product-helper-inputs-v8-plan.json` SHA |
+| producer_receiving.sha256 | Future actual `producer-final-bound-v8\final-product-helper-inputs-v8-root-receiving.json` SHA |
+
+The three Source files belong to `TOP\source-independent-final-binding-v4`. Their already accepted tuple is `ac5fc23b75963c1b5a28294cbda5bdb90db8d893` / `150e7f079b0133d9436f8bc03f4256b3be1ef195` / **4891**. The complete map count is the tracked Source count, not the larger producer plan input count. No Source payload was read here.
+
+The unchanged `root-committed-source-freeze-v1` predicates accept this Source12 freeze. They check its root, commit, tree, count and map pins; no Source11-specific historical field is consumed.
+
+## Original producer barrier
+
+Controls are under `TOP\producer-final-bound-v8`; producer output is `TASK\final-product-helper-inputs-v8`.
+
+The original root receipt must be `successor-product-helper-root-receiving-v1`, PASS/CLOSED, physically complete and cache-handoff eligible. It must bind original parent/execution PASS and exit0, exactly 12 commands, 24 step maps/captures, the actual complete input map, the current Source tuple, and empty input/receiving errors. Full-acceptance and status-reclassification flags remain false.
+
+Its actual parent, execution and outer SHA fields bind the original closed process chain. Parent capture closure, quiescent execution, unchanged inputs, the approved plan and the original same-process outer object remain mandatory. Source/helper/preparation metadata is read only after that barrier. Helpers, products and caches are not read by the inputs binder.
+
+The unchanged plan input map carries the actual acceptance-contract pin and every helper/build dependency. No independent stale contract digest is embedded. Compiled outputs still require six helper roles, seven staged sources and separate marked/unmarked product roles as COMPILED_INPUT_DATA_ONLY.
+
+## Unchanged binding sequence
+
+Use the existing pinned Python with `-I -S -B`. `REQUEST` is the separate reviewed actual request, not the null template. Every SHA below is an actual measured output; none is supplied by this candidate.
+
+```text
+Python -I -S -B TOP\runtime-source12-candidate-v1\binder\bind_final_runtime_data.py inputs --request REQUEST --request-sha256 REQUEST_SHA
+Python -I -S -B TOP\runtime-source12-candidate-v1\prepare_final_runtime.py --bindings TOP\runtime-final-bound-v5\runtime-inputs.json --bindings-sha256 CONFIG_SHA --templates TOP\runtime-final-bound-v5\templates-manifest.reviewed.json --templates-sha256 REVIEWED_TEMPLATES_SHA --output TOP\runtime-final-prepared-v5 --reviewed
+Python -I -S -B TOP\runtime-source12-candidate-v1\binder\bind_final_runtime_data.py delivery --request REQUEST --request-sha256 REQUEST_SHA --binding-sha256 BINDING_SHA --runtime-manifest-sha256 RUNTIME_MANIFEST_SHA
+```
+
+Between inputs and preparation, root reviews the concrete config and makes a separate template-manifest copy differing only by `reviewed:false→true`. Delivery verifies that exact relationship, the configuration and all seven prepared runtime files before creating its fresh launcher/receiver.
+
+Future output/control names remain the standard ones: `binding.json`, `runtime-manifest.json`, `delivery.json`, `launch_full_final_original.ps1`, `receive_full_final_closed.py`; actual run `@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\r12\full-final-v5`, outer `TOP\full-final-v5-outer-original.json`, parent `TASK\full-final-v5-parent.json`.
+
+## Closure and limits
+
+Root alone launches the received original wrapper. After receiving its original outer/parent/main control SHA, the receiver keeps its existing argv:
+
+```text
+Python -I -S -B TOP\runtime-final-bound-v5\receive_full_final_closed.py --outer-sha256 OUTER_SHA --parent-sha256 PARENT_SHA --main-sha256 MAIN_SHA --output TOP\runtime-final-bound-v5\full-final-v5-root-receiving.json
+```
+
+The output must be a fresh sibling. Physical/structural receiving precedes raw captures: original outer disposal, closed parent captures, quiescent driver, all original invocations closed, joined issuer without failure/publication errors, exact start/completion and replay bindings. NoSession alone proves no closure. The normal receiver is not weakened for a failed or unknown owner.
+
+The two literal commands, five-minute tests, 7200-second outer budget, 31-character early adapter guard and all 44 mandatory observations remain unchanged. An ordinary safe default failure may still allow the separate tagged command; unknown custody retains the existing stop. No automatic retry, timeout increase, ACK patch, R placement or performance guarantee is added.
+
+Candidate, bound-v5 and prepared-v5 were metadata-confirmed absent. Only candidate DATA files are authored. Native tests, runtime import, binding, preparation and delivery remain unexecuted; unknown producer8 SHA values remain null. The two manifests are separate to avoid a circular candidate/binder digest. Root still performs independent review and actual receiving.

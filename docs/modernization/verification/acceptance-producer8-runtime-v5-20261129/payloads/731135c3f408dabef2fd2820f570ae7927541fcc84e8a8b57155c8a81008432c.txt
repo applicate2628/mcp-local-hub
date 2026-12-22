@@ -1,0 +1,8 @@
+=== RUN   TestStartDetachedSupervisorTolerant_SuccessReturnsStarted
+--- PASS: TestStartDetachedSupervisorTolerant_SuccessReturnsStarted (0.05s)
+=== RUN   TestStartDetachedSupervisorTolerant_NonAccessDeniedError_NotRetried
+--- PASS: TestStartDetachedSupervisorTolerant_NonAccessDeniedError_NotRetried (0.16s)
+=== RUN   TestStartDetachedSupervisorTolerant_RequiredAccessDeniedNoFallback
+--- PASS: TestStartDetachedSupervisorTolerant_RequiredAccessDeniedNoFallback (0.00s)
+PASS
+ok  	mcp-local-hub/internal/gui	0.914s

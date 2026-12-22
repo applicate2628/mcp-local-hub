@@ -1,0 +1,229 @@
+"""Compose exact final producer inputs as DATA, without importing or executing them.
+The output plan stays reviewed=false. Native execution is a separate root action.
+"""
+import sys
+sys.dont_write_bytecode = True
+import argparse
+import ast
+import hashlib
+import json
+import os
+from pathlib import Path, PurePosixPath
+import re
+import stat
+
+TASK = Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1")
+CANDIDATE = TASK / "inputs-successor33-v1" / "producer-final-candidate-v7"
+BOUND = TASK / "inputs-successor33-v1" / "producer-final-bound-v6"
+SOURCE = Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\src11")
+OUTPUT = TASK / "final-product-helper-inputs-v6"
+CACHE_RECEIVING = "10e9c1435184514ba6eb16c93b1ddb549365f173adac75eda1760ac5aba8bb76"
+REPARSE = 0x400
+
+
+def need(ok, message):
+    if not ok:
+        raise RuntimeError(message)
+
+
+def ordinary(path, directory=False):
+    path = Path(path)
+    need(path.is_absolute() and ".." not in path.parts, "absolute clean path required")
+    for item in (*reversed(path.parents), path):
+        info = item.lstat()
+        need(not info.st_file_attributes & REPARSE and not stat.S_ISLNK(info.st_mode),
+             "reparse DATA/source path refused: " + str(item))
+        need(stat.S_ISDIR(info.st_mode) if item != path or directory else stat.S_ISREG(info.st_mode),
+             "ordinary path type differs: " + str(item))
+    return path
+
+
+def fixed_file(path):
+    path = Path(path)
+    need(path.is_absolute() and ".." not in path.parts, "absolute fixed input required")
+    info = path.lstat()
+    need(stat.S_ISREG(info.st_mode) and not info.st_file_attributes & REPARSE
+         and not stat.S_ISLNK(info.st_mode), "observed input must be an actual regular file: " + str(path))
+    return path
+
+
+def digest(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+
+def read_pin(pair, ordinary_ancestors=True):
+    need(isinstance(pair, dict) and re.fullmatch("[0-9a-f]{64}", pair.get("sha256", "")),
+         "exact SHA256 input pair required")
+    path = ordinary(pair["path"]) if ordinary_ancestors else fixed_file(pair["path"])
+    raw = path.read_bytes()
+    need(digest(raw) == pair["sha256"], "pinned DATA bytes differ: " + str(path))
+    return raw
+
+
+def json_bytes(value):
+    return (json.dumps(value, ensure_ascii=False, sort_keys=True, indent=2) + "\n").encode("utf-8")
+
+
+def render(value, tokens):
+    if isinstance(value, str):
+        if value in tokens:
+            return tokens[value]
+        for token, replacement in tokens.items():
+            value = value.replace(token, str(replacement))
+        return value
+    if isinstance(value, list):
+        return [render(item, tokens) for item in value]
+    if isinstance(value, dict):
+        return {render(key, tokens): render(item, tokens) for key, item in value.items()}
+    return value
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--request", type=Path, required=True)
+    parser.add_argument("--request-sha256", required=True)
+    parser.add_argument("--manifest-sha256", required=True)
+    args = parser.parse_args()
+    need(os.name == "nt" and Path(__file__).absolute() == CANDIDATE / "bind_final_producer_data.py",
+         "fixed Windows DATA composer required")
+    manifest = json.loads(read_pin({"path": str(CANDIDATE / "artifact-manifest.json"),
+                                    "sha256": args.manifest_sha256}))
+    need(manifest.get("schema") == "final-producer-candidate-artifacts-v1", "candidate manifest differs")
+    candidate = {}
+    for row in manifest["files"]:
+        name = row["path"]
+        need(PurePosixPath(name).name == name and not name.startswith("."), "flat candidate leaf required")
+        raw = read_pin({"path": str(CANDIDATE / name), "sha256": row["sha256"]})
+        need(len(raw) == row["bytes"], "candidate byte size differs")
+        candidate[name] = raw
+    need("bind_final_producer_data.py" in candidate, "composer is not pinned by candidate")
+    request_pair = {"path": str(args.request), "sha256": args.request_sha256}
+    request = json.loads(read_pin(request_pair))
+    need(request.get("schema") == "final-producer-source-binding-request-v1"
+         and request.get("status") == "ROOT_SOURCE_RECEIVED"
+         and request.get("source_root") == str(SOURCE)
+         and request.get("cache_handoff_root_sha256") == CACHE_RECEIVING,
+         "final Source request and historical closed cache binding required")
+    commit, tree, count = (request.get(key) for key in ("source_commit", "source_tree", "source_file_count"))
+    need(isinstance(commit, str) and re.fullmatch("[0-9a-f]{40}", commit)
+         and isinstance(tree, str) and re.fullmatch("[0-9a-f]{40}", tree)
+         and type(count) is int and count > 0, "exact final commit/tree/count required")
+    date = request.get("release_build_date", "")
+    need(isinstance(date, str) and re.fullmatch(r"@@RECOVERY_FINAL_DIAGNOSTIC_COMPLETE_UTC_VALIDATOR_UNANCHORED_RAW@@", date),
+         "explicit final Product UTC build date required")
+    source = json.loads(read_pin(request["source_map"]))
+    git = json.loads(read_pin(request["source_git_map"]))
+    freeze = json.loads(read_pin(request["source_context"]))
+    need(freeze.get("schema") == "root-committed-source-freeze-v1" and freeze.get("status") == "PASS"
+         and freeze.get("source_root") == str(SOURCE) and freeze.get("source") == commit
+         and freeze.get("tree") == tree and freeze.get("tracked_files") == count
+         and freeze.get("source_map_sha256") == request["source_map"]["sha256"]
+         and freeze.get("git_map_sha256") == request["source_git_map"]["sha256"],
+         "actual root final Source freeze differs")
+    need(source.get("schema") == "source-input-sha256-v1" and source.get("source_root") == str(SOURCE)
+         and source.get("commit") == git.get("commit") == commit
+         and source.get("tree") == git.get("tree") == tree
+         and source.get("tracked_files") == git.get("tracked_files") == count
+         and git.get("schema") == "source-git-blob-sha256-map-v1"
+         and len(source.get("files", {})) == count and set(source["files"]) == set(git["files"]),
+         "complete final Source maps differ")
+    for relative, sha in source["files"].items():
+        name = PurePosixPath(relative)
+        row = git["files"][relative]
+        need(not name.is_absolute() and ".." not in name.parts and "\\" not in relative
+             and ":" not in relative and relative == name.as_posix()
+             and re.fullmatch("[0-9a-f]{64}", sha)
+             and row.get("sha256") == sha and row.get("mode") in ("100644", "100755")
+             and re.fullmatch("[0-9a-f]{40}", row.get("blob_sha1", ""))
+             and type(row.get("bytes")) is int and row["bytes"] >= 0, "tracked map row differs")
+        need(not (name.parts[0] in ("docs", ".plans") and name.suffix == ".go"),
+             "documentation Go artifact suffix repair is still pending: " + relative)
+    catalog = json.loads(candidate["composition-templates.json"])
+    need((catalog.get("source_root"), catalog.get("bound_root"), catalog.get("output")) ==
+         (str(SOURCE), str(BOUND), str(OUTPUT)), "fixed composition paths differ")
+    for relative, sha in catalog["compatibility_source_pins"].items():
+        need(source["files"].get(relative) == sha, "reviewed producer Source contract changed: " + relative)
+    ordinary(SOURCE, True)
+    ordinary(BOUND.parent, True)
+    need(not BOUND.exists() and not OUTPUT.exists() and not (SOURCE / ".scratch").exists(),
+         "new bound directory, native output and private Source artifact parent must be absent")
+    tokens = {"@@SOURCE_COMMIT@@": commit, "@@SOURCE_TREE@@": tree, "@@SOURCE_FILE_COUNT@@": count,
+              "@@RELEASE_BUILD_DATE@@": date}
+    for key, prefix in (("source_map", "SOURCE_MAP"), ("source_git_map", "SOURCE_GIT_MAP"),
+                        ("source_context", "SOURCE_FREEZE")):
+        tokens["@@" + prefix + "_PATH@@"] = request[key]["path"]
+        tokens["@@" + prefix + "_SHA256@@"] = request[key]["sha256"]
+    generated = {}
+    generated["runtime-source-snapshot.json"] = json_bytes({"head": commit, "files": source["files"]})
+    generated["publisher-source-snapshot.json"] = json_bytes({
+        "schema": "reused-graphify-source-snapshot-v1",
+        "files": {relative: {"sha256": sha} for relative, sha in source["files"].items()}})
+    tokens["@@RUNTIME_SNAPSHOT_SHA256@@"] = digest(generated["runtime-source-snapshot.json"])
+    tokens["@@PUBLISHER_SNAPSHOT_SHA256@@"] = digest(generated["publisher-source-snapshot.json"])
+    for template, target in (("prepare_final_inputs.py.in", "prepare_final_inputs.py"),
+                             ("build_final_products.ps1.in", "build_final_products.ps1")):
+        text = render(candidate[template].decode("utf-8"), tokens)
+        need("@@" not in text, "unresolved generated script token")
+        if target.endswith(".py"):
+            ast.parse(text, filename=str(BOUND / target))
+        generated[target] = text.encode("utf-8")
+    generated["product-build-config.json"] = json_bytes(render(catalog["product_config"], tokens))
+    tokens["@@PRODUCT_CONFIG_SHA256@@"] = digest(generated["product-build-config.json"])
+    generated["helper-build-bindings.json"] = json_bytes(render(catalog["helper_bindings"], tokens))
+    tokens["@@HELPER_BINDINGS_SHA256@@"] = digest(generated["helper-build-bindings.json"])
+    plan = render(catalog["plan"], tokens)
+    need("@@" not in json.dumps(plan), "unresolved producer plan token")
+    plan["schema"] = "fresh-owned-commands-v1"
+    plan["reviewed"] = False
+    for key in ("intended_execution_schema", "status", "blocker"):
+        plan.pop(key, None)
+    plan["cache_handoff"]["status"] = "EXACT_CLOSED_CONSUMER_BOUND"
+    inputs = plan["input_files"]
+    for path, sha in catalog["closed_cache_controls"].values():
+        inputs[path] = sha
+    for path, sha in list(inputs.items()):
+        read_pin({"path": path, "sha256": sha}, ordinary_ancestors=False)
+    for relative, sha in source["files"].items():
+        fixed_file(SOURCE / relative)
+        inputs[str(SOURCE / relative)] = sha
+    for pair in (request_pair, request["source_map"], request["source_git_map"], request["source_context"]):
+        inputs[pair["path"]] = pair["sha256"]
+    inputs[str(CANDIDATE / "artifact-manifest.json")] = args.manifest_sha256
+    for name, raw in candidate.items():
+        inputs[str(CANDIDATE / name)] = digest(raw)
+    for name, raw in generated.items():
+        inputs[str(BOUND / name)] = digest(raw)
+    need(len(plan["commands"]) == 12 and plan["parent_seconds"] == 4100
+         and sum(command["seconds"] for command in plan["commands"]) == 3720
+         and plan["reviewed"] is False, "reviewed workflow command/budget shape differs")
+    generated["final-product-helper-inputs-v6-plan.candidate.json"] = json_bytes(plan)
+    generated["launch_final_product_helper.ps1"] = candidate["launch_final_product_helper.ps1"]
+    generated["composition.json"] = json_bytes({
+        "schema": "final-producer-data-composition-v1", "status": "PREPARED_NOT_EXECUTED",
+        "source_commit": commit, "source_tree": tree, "source_file_count": count,
+        "request": request_pair, "candidate_manifest_sha256": args.manifest_sha256,
+        "cache_handoff_root_sha256": CACHE_RECEIVING, "observed_input_count": len(inputs),
+        "source_payload_read_by_composer": False, "source_mutated": False,
+        "native_commands_started": False, "cache_payload_accessed": False,
+        "reviewed": False, "full_acceptance_qualified": False})
+    generated["bound-artifact-manifest.json"] = json_bytes({
+        "schema": "final-producer-bound-artifacts-v1",
+        "files": [{"path": name, "bytes": len(raw), "sha256": digest(raw)}
+                  for name, raw in sorted(generated.items())]})
+    BOUND.mkdir()
+    for name, raw in generated.items():
+        path = BOUND / name
+        with path.open("xb") as stream:
+            stream.write(raw)
+            stream.flush()
+            os.fsync(stream.fileno())
+        need(path.read_bytes() == raw, "composed DATA readback differs: " + name)
+    print(json.dumps({"status": "PREPARED_NOT_EXECUTED", "bound_root": str(BOUND),
+        "source_commit": commit, "source_tree": tree, "source_file_count": count,
+        "manifest_sha256": digest(generated["bound-artifact-manifest.json"]),
+        "plan_sha256": digest(generated["final-product-helper-inputs-v6-plan.candidate.json"]),
+        "observed_input_count": len(inputs), "reviewed": False}, sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()

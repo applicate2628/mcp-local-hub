@@ -1,0 +1,94 @@
+diff --git a/build.ps1 b/build.ps1
+index 44ca6c643a459d03b133902eae66866c02e846ec..ad818b37e6591158378e36a12ced8b78788333bd 100644
+--- a/build.ps1
++++ b/build.ps1
+@@ -104,7 +104,7 @@ if ($CurrentWindowsPackage) {
+     throw "RuntimeArchiveDirectory requires CurrentWindowsPackage"
+ }
+ 
+-$version = "0.4.66"
++$version = "0.4.67"
+ try { $commit = (git -C $PSScriptRoot rev-parse HEAD 2>$null) } catch { $commit = "unknown" }
+ if ([string]::IsNullOrWhiteSpace($commit)) { $commit = "unknown" }
+ $buildDate = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+diff --git a/build.sh b/build.sh
+index 9db4b76f91ace6ca67d11f09bc21ea26795520e5..de715528d0ea12e08bda66df9d82d24c003e1c97 100644
+--- a/build.sh
++++ b/build.sh
+@@ -4,7 +4,7 @@
+ # Output goes to bin/ (standard Go project layout; gitignored).
+ set -euo pipefail
+ 
+-VERSION="0.4.66"
++VERSION="0.4.67"
+ COMMIT="$(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
+ BUILD_DATE="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+ 
+diff --git a/cmd/mcphub/versioninfo.json b/cmd/mcphub/versioninfo.json
+index 1a3b2047c2a110547a0159976bfbca48780c75f2..98edec734362aae65c39dd0bac29981e204d59e2 100644
+--- a/cmd/mcphub/versioninfo.json
++++ b/cmd/mcphub/versioninfo.json
+@@ -4,13 +4,13 @@
+         "FileVersion": {
+             "Major": 0,
+             "Minor": 4,
+-            "Patch": 66,
++            "Patch": 67,
+             "Build": 0
+         },
+         "ProductVersion": {
+             "Major": 0,
+             "Minor": 4,
+-            "Patch": 66,
++            "Patch": 67,
+             "Build": 0
+         },
+         "FileFlagsMask": "3f",
+@@ -22,12 +22,12 @@
+     "StringFileInfo": {
+         "CompanyName": "Dmitry Denisenko (@applicate2628)",
+         "FileDescription": "Local shared-daemon manager for MCP servers",
+-        "FileVersion": "0.4.66.0",
++        "FileVersion": "0.4.67.0",
+         "InternalName": "mcphub",
+         "LegalCopyright": "Copyright 2026 Dmitry Denisenko (@applicate2628). Licensed under MPL-2.0. Commercial licenses available separately. https://github.com/applicate2628/mcp-local-hub",
+         "OriginalFilename": "mcphub.exe",
+         "ProductName": "mcp-local-hub",
+-        "ProductVersion": "0.4.66.0",
++        "ProductVersion": "0.4.67.0",
+         "Comments": "Homepage: https://github.com/applicate2628/mcp-local-hub | Issues: https://github.com/applicate2628/mcp-local-hub/issues | License: MPL-2.0 | Commercial: https://github.com/applicate2628/mcp-local-hub/blob/master/README.md#license"
+     },
+     "VarFileInfo": {
+diff --git a/npm/package.json b/npm/package.json
+index 7f436eb6c9bae6eefd548fc42a4757795662bf19..cb6e3800b87e7bb78dcdd0f2fee4bbdab4507f03 100644
+--- a/npm/package.json
++++ b/npm/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "mcp-local-hub",
+-  "version": "0.4.66",
++  "version": "0.4.67",
+   "description": "mcp-local-hub (mcphub): a local supervisor + router that compresses duplicate MCP (Model Context Protocol) server processes across clients into one managed hub. The npm distribution supports Windows x64; other platforms are deferred.",
+   "keywords": [
+     "mcp",
+@@ -35,7 +35,7 @@
+     "README.md"
+   ],
+   "optionalDependencies": {
+-    "@applicate2628/mcp-local-hub-win32-x64": "0.4.66"
++    "@applicate2628/mcp-local-hub-win32-x64": "0.4.67"
+   },
+   "engines": {
+     "node": ">=18"
+diff --git a/npm/packages/win32-x64/package.json b/npm/packages/win32-x64/package.json
+index 6472de0d3bf97d49e2bcc31990355d0362343400..0ea326b39237df29a70fdc2a75118450a4bb3517 100644
+--- a/npm/packages/win32-x64/package.json
++++ b/npm/packages/win32-x64/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "@applicate2628/mcp-local-hub-win32-x64",
+-  "version": "0.4.66",
++  "version": "0.4.67",
+   "description": "mcphub binary for win32/x64 (Go windows/amd64) — GA (generally available). Platform sub-package of the \"mcp-local-hub\" meta package; not installed directly.",
+   "license": "SEE LICENSE IN README.md",
+   "author": "Dmitry Denisenko (@applicate2628)",

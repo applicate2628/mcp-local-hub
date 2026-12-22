@@ -1,0 +1,51 @@
+{
+  "schema": "final-binding-publication-tail-materializer-failure-v1",
+  "status": "FAIL_RECEIVED",
+  "scope": "DATA materialization attempt only; no full acceptance qualification",
+  "original_attempt": {
+    "receiver": "root",
+    "original_rdc_session": 459796,
+    "exit_code": 1,
+    "exit_receipt": "RECEIVED",
+    "elapsed_seconds": 9.07,
+    "evidence_basis": "Parent root reported receiving the original RDC459796 result in this session; this receipt does not claim an independent replay or include a raw stream.",
+    "materializer_sha256": "882ff10082583b99c46d276ccec56f329509d288bbd6cefcd48e3db8641578d3",
+    "inventory_path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\final-binding-publication-tail-materializer-v1\\input-inventory.json",
+    "inventory_bytes": 148479,
+    "inventory_sha256": "3b4be86375ceead71357c5a236c7864b27c252a62f3472ad19577bdfe659ad0b",
+    "requested_output": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\final-binding-publication-tail-evidence-v1"
+  },
+  "failure": {
+    "exception": "KeyError",
+    "missing_key": "future_after_closure",
+    "reported_script_line": 269,
+    "stage": "Constructing evidence metadata before output.mkdir or output writes",
+    "required_keys_absent_from_v1": [
+      "future_after_closure",
+      "publication_constraint",
+      "keep_provenance",
+      "pending_unique_metadata_keep"
+    ],
+    "cause": "Inventory v1 omitted required metadata fields from the unchanged materializer v3 contract.",
+    "code_order_basis": "The full immutable v3 source was read; these plan[...] accesses occur before its first output creation.",
+    "output_absence": "No independent output inspection by this receipt author; the separate root DATA preflight below reports ABSENT."
+  },
+  "preservation": {
+    "previous_inventory_unchanged": true,
+    "previous_output_untouched": true,
+    "failure_not_relabelled_as_pass": true,
+    "retry_performed_by_this_receipt": false,
+    "full_acceptance_granted": false,
+    "native_publication_gate_changed": false,
+    "materializer_changed": false,
+    "held_payloads_read": false,
+    "no_cleanup_authority": true
+  },
+  "root_output_preflight": {
+    "original_rdc_session": 154824,
+    "observation": "FAILED_V1_OUTPUT_ABSENT",
+    "output_absent": true,
+    "evidence_basis": "Parent root independently reported this DATA observation after receiving the failed original invocation.",
+    "independent_of_original_failed_exit": true
+  }
+}

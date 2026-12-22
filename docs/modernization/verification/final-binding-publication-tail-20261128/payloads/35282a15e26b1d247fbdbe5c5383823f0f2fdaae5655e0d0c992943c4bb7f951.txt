@@ -1,0 +1,18 @@
+{
+  "schema": "root-checkpoint422-precommit-v1",
+  "status": "EXACT_STAGED_BYTES_VERIFIED",
+  "head_before": "f78059f582ea0bef8f2b1cd2adc89c18ff0cac82",
+  "staged_tree": "17753ea0fcc9ae5c438a5633cad24668f9a6f73b",
+  "files": 422,
+  "bytes": 92465501,
+  "Git_blob_hashes_checked": 422,
+  "mode": "100644",
+  "new_files": 421,
+  "modified_files": 1,
+  "file_pins_sha256": "d089015c72bd9d7eb7f582e820abe6c1f8b8d5e7b14e909b0062ce2560b49c21",
+  "paths_sha256": "da54ef8451f0250da760819ad12f94ba270c44b1ee41789dee8ccdd68daaf3ca",
+  "stage53_audit_sha256": "120ac8b5dec8d5cba2dfbf21a66a5dfec16062ec81d80433e7fde7de38d60bcf",
+  "apply_receipt_sha256": "3b5e0637471906886ca657700f7106d96abc924422303e245f876e1ae7e9cd87",
+  "foreign_report_suffix_sha256": "9ac730a909babe9dcd4fedebaeb0417231a62de79912db7acc85c0d64d8a6ace",
+  "full_acceptance_granted": false
+}

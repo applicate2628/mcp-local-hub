@@ -1,0 +1,42 @@
+# Fresh D-only producer candidate v6
+
+Status: **PREPARED_NOT_BOUND_NOT_EXECUTED**. This candidate prepares one independent producer-v5 plan. It neither resumes producer-v4 nor authorizes execution.
+
+## Contents
+
+1. [Exact delta](#exact-delta)
+2. [Unchanged inputs and limits](#unchanged-inputs-and-limits)
+3. [Root binding sequence](#root-binding-sequence)
+4. [Historical scope and author verification](#historical-scope-and-author-verification)
+
+## Exact delta
+
+The immutable parent is producer-final-candidate-v5, artifact manifest SHA256 72ed61dd663abcbd81d84f823ada005d4f24486242f84ab5d9e4a06c62a370df. Operational files change only the fixed candidate, bound and producer output names and the two dependent copier/private-scope SHA256 references. There is no copier algorithm change.
+
+New candidate: `TOP\producer-final-candidate-v6`. New bound DATA: `TOP\producer-final-bound-v5`. New producer output: `TASK\final-product-helper-inputs-v5`. The future root-owned request is `TOP\producer5-root-source-request-v1.json`; this author has not created or approved that request.
+
+`v5-v6-delta.patch` contains every operational byte change and the README change. `semantic-change-inventory.json` records exact forward/reverse substitutions, parent pins, unchanged members and verification boundaries. Those new provenance/manifest records replace their predecessor records; the old records and old patch remain preserved through the pinned parent.
+
+## Unchanged inputs and limits
+
+Source remains `@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\pub666-final-ram-20261128` on D, commit a81628ec65cd2d1946ff00dd6cd2b44725166a70, tree a0e0ef6f94e5d10811c8761763e68c9ed5c94742, 4891 tracked files. The exact source-binding request template is unchanged: freeze 952a50597f461f66ae168bc079ba28f76bd042c69993e20cff08fe1f5580639d; Source map 263c8cc9c1b98165a135732673a1c041eb8fe9036be34e7d546aa0108dd8a4bf; Git map 6d26d137fd2de90961cf22dc7e26867002ffcceb6603f5bb4c3df31c7d18bfb8.
+
+The cache donor remains only the exact closed stage42 baseline, root receiving 10e9c1435184514ba6eb16c93b1ddb549365f173adac75eda1760ac5aba8bb76. The copier still checks that closure before donor access, reads donor payload without writing it, copies into fresh independent destinations, verifies before/after/destination byte inventories, repins controls, and writes the two final JSON records with flush and fsync. These predicates and operations are byte-identical after reversing the single output-name substitution.
+
+The plan remains 12 commands, first copier work 600 seconds, per-command cleanup 10 seconds, total command work 3720 seconds and parent 4100 seconds. Source preparation follows the copier. All helper source bytes remain unchanged, including namespace prebuilt 508ca7e9010ac8e69dcd5466121f704bad8eecb9d11bc754d05695daead21ba1. No deadline, native ownership or admission predicate changes.
+
+## Root binding sequence
+
+1. Independently verify actual candidate bytes and inspect the complete delta. Before any binding, receive the exact late physical closure controls of producer-v4 separately; this candidate does not attest to those controls or grant access to its outputs/captures.
+2. Verify the unchanged independent Source and all existing fresh bound/output/private-artifact preconditions. Create the new root-owned request from the unchanged template, supply the real release_build_date and set ROOT_SOURCE_RECEIVED only after root review.
+3. Invoke the pinned binder only as a separately authorized DATA action with the exact new request and manifest SHA256. The generated plan remains reviewed=false. Independently review every generated operand/input pin and all unchanged command budgets before approving a new plan.
+4. Bind producer-final-receiving-candidate-v5 to that exact approved plan. Root owns the single new producer launch and its original parent/outer/command receiving.
+5. Only actual newly received producer PASS/CLOSED and cache eligibility may feed a later runtime binding. Measure the actual input count from the new composition; do not assume a historical count.
+
+## Historical scope and author verification
+
+Producer-v4 failure, its late physical closure, original command state and capture-access refusal retain their original meanings. This new independent plan does not convert that failure into PASS, grant old-output access, transfer its cache, or authorize continuing its commands. Historical r7/r8/r9 and the separate old full-v8 keep their own FAIL/UNKNOWN scopes.
+
+No runtime r10/o10 or negative-refusal candidate is changed. Both literal full commands, all 44 observations, and the separate expected-refusal requirement remain unchanged. Runtime binding is deferred until root receives an actual producer PASS.
+
+Author verification consists of exact parent-byte recovery to known SHA256 values, deterministic substitutions, full byte-equal reverse substitution, static contract review and complete new-file readback with independent size metadata. No binder, Python/PowerShell script, native process, Go/Git command or preserved payload is executed; no Source/cache/image/raw capture or old producer output is read. Actual device hashing and all execution/receiving remain root work.

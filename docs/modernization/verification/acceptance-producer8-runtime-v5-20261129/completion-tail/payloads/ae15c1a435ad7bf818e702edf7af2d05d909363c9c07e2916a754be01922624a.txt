@@ -1,0 +1,27 @@
+# Evidence v4 read-only preflight candidate
+
+Status: **FROZEN DATA CANDIDATE / NOT EXECUTED / ROOT REVIEW REQUIRED**.
+
+This diagnostic keeps every byte of the accepted materializer before its unique first output-directory creation statement. Only the write tail is replaced by a compact `READ_ONLY_PREFLIGHT_PASS` count summary and the original main entry. The original materializer, native launcher, runner, receiver, guard and publication scanner remain unchanged.
+
+## Exact derivation
+
+Parent materializer: 17332 bytes, SHA-256 `882ff10082583b99c46d276ccec56f329509d288bbd6cefcd48e3db8641578d3`. The preserved prefix has 16126 bytes, SHA-256 `726c3daa832a7e7c845cb7031a51759de65fa0fbb0e1646502a3ee56f920c7bd`; the cut is immediately before original line 277. `source-provenance.json` preserves the complete removed and added tails. Forward derivation and the inverse recover the exact parent bytes.
+
+All typed gates are read before listed payloads. All original pin, stable-read, path, role coverage, classifier and exact local inverse checks remain intact, as do the output-absence and ancestor checks. A failed check still fails. The diagnostic creates no materialized directory or file.
+
+One original prefix detail is retained: `read_original(Path(__file__))` reads the diagnostic itself into the in-memory materializer metadata entry. No such entry is written. The diagnostic does not prove the original packet/manifest byte identity, and it does not execute the renderer or its separate global-marker check.
+
+## Established Stage73 route
+
+`stage73.config.json` derives from the accepted Stage64 configuration. It keeps the existing DOCS checkout, four Git environment settings, installed Python executable and `-I -S -B` flags. HEAD is bound to the current accepted documentation commit. One read-only Python step retains the prior 120-second work budget; the normal route supplies its initial HEAD command. Expected scope is two commands and four original captures.
+
+The three observed files are this pinned script, the pinned prepared inventory and the pinned private role input. Their exact pins are explicit in the config. Root must compare actual original input maps to them during receiving. Private role values were not read or published by the author. No new native launcher, receiver, runner, wrapper or environment is introduced.
+
+Only the normal native route captures and metadata may be written by that later route. This author has not run it. Stage72 remains reserved for DOCS publication and is untouched.
+
+## Original-attempt boundary
+
+Root reports that original RDC139128 returned RUNNING and later NoSession; its output manifest was absent. That does not prove process closure. This candidate neither retries that original materialization nor changes its historical status. A future diagnostic result has its own original invocation and closure record.
+
+No materialized output, active producer output, Source payload, cache, image or held raw scope was read to prepare this candidate. No Go, Git, native process, import, AST check, materializer or renderer was executed. The diagnostic's potential PASS is only DATA preflight; full acceptance and publication remain false.

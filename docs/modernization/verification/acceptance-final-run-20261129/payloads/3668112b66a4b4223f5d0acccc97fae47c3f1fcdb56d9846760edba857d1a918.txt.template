@@ -1,0 +1,43 @@
+import json,hashlib,os,stat
+from pathlib import Path
+inventory_path=Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1\publication-recovery-closed-tail-materializer-v1\input-inventory.json")
+raw=inventory_path.read_bytes()
+assert len(raw)==223870
+plan=json.loads(raw)
+required={"schema","status","output","gates","files","required_roles","renderer","source_commit","source_tree","source_file_count","future_after_closure","publication_constraint","keep_provenance","pending_unique_metadata_keep","public_readme"}
+assert required<=set(plan) and plan["schema"]=="final-source-acceptance-evidence-inventory-v1" and plan["status"]=="PREPARED_NOT_MATERIALIZED"
+assert len(plan["files"])==262 and len(plan["gates"])==46 and len(plan["external_exact_originals"])==16
+assert len({r["original_role_path"] for r in plan["files"]})==262
+assert not os.path.lexists(plan["output"])
+for gate in plan["gates"]:
+ p=Path(gate["path"])
+ for q in (*reversed(p.parents),p):
+  s=q.lstat();assert not stat.S_ISLNK(s.st_mode) and not getattr(s,"st_file_attributes",0)&0x400
+ data=p.read_bytes();assert hashlib.sha256(data).hexdigest()==gate["sha256"],gate["id"]+" SHA"
+ obj=json.loads(data)
+ for key,expected in gate["expected"].items():
+  assert key in obj and type(obj[key]) is type(expected) and obj[key]==expected,(gate["id"],key)
+roles_path=Path(plan["operator_role_input"]["path"])
+roles_raw=roles_path.read_bytes()
+assert len(roles_raw)==plan["operator_role_input"]["bytes"] and hashlib.sha256(roles_raw).hexdigest()==plan["operator_role_input"]["sha256"]
+roles=json.loads(roles_raw);assert set(roles)==set(plan["required_roles"]) and len(roles)==19
+for name,value in roles.items():
+ b=value.encode("utf-8");definition=plan["required_roles"][name]
+ assert len(b)==definition["utf8_bytes"] and hashlib.sha256(b).hexdigest()==definition["sha256"],name
+for item in (plan["materializer"],plan["renderer"]):
+ b=Path(item["path"]).read_bytes();assert hashlib.sha256(b).hexdigest()==item["sha256"]
+renderer=Path(plan["renderer"]["path"]).read_bytes()
+assert renderer.count(plan["renderer"]["bindings_assignment"].encode("ascii"))==1
+nulls=[r for r in plan["files"] if r["sha256"] is None]
+assert len(nulls)==24
+gates={g["id"]:g for g in plan["gates"]}
+for r in nulls:
+ assert r["kind"]=="closed-control-first-measurement" and Path(r["path"]).name==r["first_measurement_leaf"]
+ assert r["first_measurement_leaf"] in {"launch.json","controller.stdout","controller.stderr"}
+ e=gates[r["gate"]]["expected"]
+ assert e["original_controller_reaped"] is True and e["controller_capture_handles_closed"] is True
+assert set(r["original_role_path"] for r in plan["files"]).isdisjoint(r["original_role_path"] for r in plan["external_exact_originals"])
+for r in plan["external_exact_originals"]:
+ assert r["retrieval"]["sha256"]==r["original_sha256"] and r["retrieval"]["bytes"]==r["original_bytes"]
+ assert r["retrieval"]["commit"]=="06ccdc2cd92711e4c84ba442712e009441c3d516"
+print(json.dumps({"status":"INVENTORY_SCHEMA_AND_ALL_PINNED_GATES_VERIFIED_AS_DATA","inventory":{"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest()},"required_plan_keys":15,"gates_checked":46,"input_rows":262,"future_originals_including_inventory":263,"external_exact_originals":16,"private_role_fingerprints_checked":19,"first_closed_measurements":24,"materializer_or_renderer_executed":False,"command_capture_payload_read":False,"source_payload_read":False,"output_absent":True}))

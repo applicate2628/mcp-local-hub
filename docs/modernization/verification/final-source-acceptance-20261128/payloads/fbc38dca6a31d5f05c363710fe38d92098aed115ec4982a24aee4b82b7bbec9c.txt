@@ -1,0 +1,40 @@
+{
+  "schema": "final-source-union-candidate-v1",
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 4105,
+      "sha256": "713d918d3b389a07afc8c973cf51c72124d13b305d83939a749a4596859ff179"
+    },
+    {
+      "path": "freeze-config.template.json",
+      "bytes": 1400,
+      "sha256": "04073ae4af0f8b3c0b4a43e7a9d93bf1a814004a8ba6f2b55c7fff1003f1bdd7"
+    },
+    {
+      "path": "freeze_final_source_union.ps1",
+      "bytes": 5532,
+      "sha256": "b254cf403b7acd3ed658e457d59e3c7bd8d884961f979f6dd94b0914d907f5eb"
+    },
+    {
+      "path": "stage47-extra-three-data.json",
+      "bytes": 3125,
+      "sha256": "7d14a56d4bcacf58def2978e8d207e68bafc2690616f93aa5db1e24e617606b3"
+    },
+    {
+      "path": "stage48-union-index-data.json",
+      "bytes": 623,
+      "sha256": "0f9e73957376a9abbc916324c32aaf19b4d4577ae7a00b0d6969c4a5728feadc"
+    },
+    {
+      "path": "verify-config.json",
+      "bytes": 1228,
+      "sha256": "eaaacf681026c22b8ae86f590a5fdba657e56aa5d1cee651c9eeb58de5f7e209"
+    },
+    {
+      "path": "verify_final_source_union.ps1",
+      "bytes": 7343,
+      "sha256": "4d62460f82257eb5d6f4957d273fb457345dffddc650391ac6af287dcb94766c"
+    }
+  ]
+}

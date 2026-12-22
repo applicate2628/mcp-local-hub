@@ -1,0 +1,242 @@
+{
+  "schema": "closed-r12-four-package-receiver-source-provenance-v1",
+  "status": "DATA_CANDIDATE_NOT_EXECUTED",
+  "sources": [
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v5\\receive_full_final_closed.py",
+      "bytes": 57800,
+      "sha256": "0aa70be2e421ece4f33e40f15b33dbf06180c405fc265dae9fcb8b2b185dbbe4"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\closed-api-r11-receiving-candidate-v1\\receive_closed_api_r11.py",
+      "bytes": 34070,
+      "sha256": "5c2cb0a1975f75fc05a6d3e6fe43e008dc273eabb18e77c73086925119fa8d2b"
+    }
+  ],
+  "source_of_unchanged_pure_functions": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v5\\receive_full_final_closed.py",
+    "bytes": 57800,
+    "sha256": "0aa70be2e421ece4f33e40f15b33dbf06180c405fc265dae9fcb8b2b185dbbe4"
+  },
+  "unchanged_function_slices": [
+    {
+      "name": "need",
+      "bytes": 64,
+      "sha256": "68e6f4596e376dd0403a4f3d4abaab10571d5e18220a75ab059dc46f8f6a02ef"
+    },
+    {
+      "name": "ordinary",
+      "bytes": 432,
+      "sha256": "afe8af27d58f14012155aea0677d7560edaa4ef406e414daa2f943297349c416"
+    },
+    {
+      "name": "unique",
+      "bytes": 160,
+      "sha256": "a0b59e242377ca97fe02ff6bac7f2b62466a13ad68ab048f9f061c729cb30df5"
+    },
+    {
+      "name": "native_closed",
+      "bytes": 307,
+      "sha256": "728696e7ebe58d9b7dbb49b811392a2aad5b930cb5754f7d680157325ab05961"
+    },
+    {
+      "name": "native_io_closed",
+      "bytes": 687,
+      "sha256": "57442faff3d7f66666d40a416a1fee42bee09c9327cbe4ac2d3390612206a853"
+    },
+    {
+      "name": "command_closed",
+      "bytes": 1283,
+      "sha256": "890eb2ce273a345f7313434abe8827d7c90500d9555f55fc0bd39d83e4b54f99"
+    },
+    {
+      "name": "flags_are_literal",
+      "bytes": 499,
+      "sha256": "96bd52faae2a107b929170b7884b3211f0d7df1fbd66a4fdc1375e8eba60b601"
+    },
+    {
+      "name": "native_settled",
+      "bytes": 721,
+      "sha256": "082ea4c5e3e3c3b4186d32df3c277ab4bae02f480cfe5295a84ff550f8fcd3e6"
+    },
+    {
+      "name": "validate_namespace_terminal",
+      "bytes": 2964,
+      "sha256": "d98db04acd24504e0bb36ef7ba7b047cd000a8302442a7205740bd60af277ee2"
+    },
+    {
+      "name": "validate_replay_ack",
+      "bytes": 866,
+      "sha256": "9fd3dfe95fe58ddc786adbea62087381ad1915ce7eb67e1895d497c9c5064f86"
+    },
+    {
+      "name": "event_ledger",
+      "bytes": 2957,
+      "sha256": "b2e023f0eb5ed0077697be72714544694eb0cc3bf3331f1abb78a13cb7ac26d4"
+    },
+    {
+      "name": "mandatory",
+      "bytes": 1085,
+      "sha256": "4e53163286f6b3c81a876ac1ac170fb4443179ec7bbbb5a5c34ee22584a1fbc5"
+    }
+  ],
+  "scoped_orchestration_parent": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\closed-api-r11-receiving-candidate-v1\\receive_closed_api_r11.py",
+    "bytes": 34070,
+    "sha256": "5c2cb0a1975f75fc05a6d3e6fe43e008dc273eabb18e77c73086925119fa8d2b"
+  },
+  "derivation": {
+    "method": "Copy twelve exact pure function slices; author fixed four-case orchestration from prior scoped API receive_physical and text-ledger after_closure",
+    "control_allowlist": "Exactly 36 pinned JSON inputs; reject paths before filesystem acquisition; no traversal",
+    "capture_allowlist": "Exactly 40 paths and SHA-256 derived from four original receipts, command captures, owner proofs and ACK/raw-output bindings",
+    "receiving_order": "All four original metadata chains and exact 16-command/40-capture set must pass before the first capture read",
+    "new_support": "Tagged API namespace argv adds existing --test-state-path-env; daemon/GUI retain exact contained full-suite predicates and argv",
+    "excluded_parent_operations": [
+      "incoming-original.exe hashing",
+      "namespace execution-binary hashing",
+      "main and phase completion receiving",
+      "whole-run source/cache/helper/product verification"
+    ],
+    "preserved_contracts": [
+      "request/issuer nonce and plan/source identity",
+      "unchanged 355-second original request deadline",
+      "original response and replay ACK identity and timing",
+      "original command native Job and IO closure",
+      "original namespace/contained owner proof equality",
+      "original pinned inventory text and event ledger recomputation"
+    ],
+    "binary_source_scope": "All binary, Source, helper and cache fingerprints remain recorded metadata only; NOT_PERFORMED current verification",
+    "qualification_scope": "DATA diagnostic receiving only. All four bound originals remain FAIL/CLOSED. No package or whole-run qualification claim.",
+    "raw_exclusion": "No tagged CLI, other invocation, historical held payload or main/parent capture access"
+  },
+  "artifact_source_check": {
+    "pure_functions_checked": 12,
+    "pure_functions_exact": true,
+    "code_execution": false,
+    "python_import_or_ast": false,
+    "raw_capture_reads": false
+  },
+  "original_snapshot": [
+    {
+      "key": "default-api",
+      "phase": "default",
+      "package": "mcp-local-hub/internal/api",
+      "case": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r12\\xb42397712151",
+      "receipt": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r12\\xb42397712151\\receipt.json",
+        "bytes": 2049413,
+        "sha256": "4d1b4a0a8b296987bfcc1ac7bd3bd4cb10b5888578d51e3e78524faf0fc65226"
+      },
+      "classification": "FAIL/CLOSED",
+      "exit_code": 1,
+      "owner_kind": "namespace",
+      "inventory_proof": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r12\\xb42397712151\\inventory\\result.json",
+        "bytes": 2447,
+        "sha256": "c17c1b450631fc76d8616eab8613a4ba6e6bcff6f758f4add04f7e9e576dbc56"
+      },
+      "owner_proof": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r12\\nc86d3294f9d9\\n\\namespace-suite-receipt.json",
+        "bytes": 11145,
+        "sha256": "422509695fca3ba19b68f8ce240418cf904ea4d7c29bbd9686378dad421568a6"
+      },
+      "capture_paths": 10
+    },
+    {
+      "key": "tagged-api",
+      "phase": "state",
+      "package": "mcp-local-hub/internal/api",
+      "case": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r12\\x55a304b5dead",
+      "receipt": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r12\\x55a304b5dead\\receipt.json",
+        "bytes": 2178389,
+        "sha256": "9d237dd27dfc4aa1af1e6666c4695d37c0db4ce04ff07dec8ffc9385865dd46c"
+      },
+      "classification": "FAIL/CLOSED",
+      "exit_code": 2,
+      "owner_kind": "namespace",
+      "inventory_proof": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r12\\x55a304b5dead\\inventory\\result.json",
+        "bytes": 2447,
+        "sha256": "d36a5de84097f543d534b91a3a59dbcf91e9f276b8b103136720767200427ebb"
+      },
+      "owner_proof": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r12\\n6e5cd7259b29\\n\\namespace-suite-receipt.json",
+        "bytes": 11435,
+        "sha256": "d4016fe46f011a76f6f20f7a2de2919a1f098b71ee693b7473db5c4b51e33354"
+      },
+      "capture_paths": 10
+    },
+    {
+      "key": "default-daemon",
+      "phase": "default",
+      "package": "mcp-local-hub/internal/daemon",
+      "case": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r12\\x3d7ae927fffe",
+      "receipt": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r12\\x3d7ae927fffe\\receipt.json",
+        "bytes": 219487,
+        "sha256": "802506bf270b97b575e61c6e44a27e77d92bf3d8e4851de3ad0d523907193827"
+      },
+      "classification": "FAIL/CLOSED",
+      "exit_code": 1,
+      "owner_kind": "contained",
+      "inventory_proof": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r12\\x3d7ae927fffe\\inventory\\result.json",
+        "bytes": 2456,
+        "sha256": "658dbc5f9549d772290bb91a810a72fc8be3eacbbba1e28581b6227cde40e81c"
+      },
+      "owner_proof": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r12\\x3d7ae927fffe\\suite\\result.json",
+        "bytes": 2738,
+        "sha256": "77cd1eac9912525efa395ef71fd31e6f6348b810bcd8868411dbdb197a0ba9fc"
+      },
+      "capture_paths": 10
+    },
+    {
+      "key": "default-gui",
+      "phase": "default",
+      "package": "mcp-local-hub/internal/gui",
+      "case": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r12\\xb29f1aa60a74",
+      "receipt": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r12\\xb29f1aa60a74\\receipt.json",
+        "bytes": 619780,
+        "sha256": "201740c822c5ea0caa6da7a9679ba3d85f222d430078fb4d6aa86dcfb5270ffe"
+      },
+      "classification": "FAIL/CLOSED",
+      "exit_code": 1,
+      "owner_kind": "contained",
+      "inventory_proof": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r12\\xb29f1aa60a74\\inventory\\result.json",
+        "bytes": 2450,
+        "sha256": "5a28fce368dce51f0f1e516839bee1e3a0cf692ef5ade67b2291fa63387bce1b"
+      },
+      "owner_proof": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r12\\xb29f1aa60a74\\suite\\result.json",
+        "bytes": 2736,
+        "sha256": "87ad329173c09068e2e37ac2861d1721934b27e98f9e10ad47aab500696b3a34"
+      },
+      "capture_paths": 10
+    }
+  ],
+  "counts": {
+    "metadata_inputs": 36,
+    "invocations": 4,
+    "commands": 16,
+    "text_capture_paths": 40
+  },
+  "new_files": {
+    "receiver": {
+      "path": "receive_closed_r12_four_packages.py",
+      "bytes": 39267,
+      "sha256": "6841ea09d5889719acf1f91a643b446bd6e92e846fe41209f5c0de07a1544031"
+    },
+    "bindings": {
+      "path": "scope-bindings.json",
+      "bytes": 25044,
+      "sha256": "ad547a311b6ca66b80171271dad28467ee069fa57122f8be96f68cb28a7e5910"
+    }
+  },
+  "original_scoped_parent_fidelity": "This is not claimed to be a literal-only rewrite of the old single-API receiver. Scope-aware orchestration changes are listed explicitly; pure predicates remain exact.",
+  "historical_limits": "Full r12 parent/CLI custody and acceptance are outside this receiver. Running it cannot change original statuses or release Source/cache/images.",
+  "function_slice_convention": "Full def block through its last indented line, excluding following top-level items, exactly one terminal LF."
+}

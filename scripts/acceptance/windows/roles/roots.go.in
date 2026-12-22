@@ -1,0 +1,23 @@
+// The binder supplies independent directories. A sibling checkout, a sibling
+// temp directory and a different run cannot inherit the same admission.
+const (
+	acceptanceSource = "@@SOURCE@@"
+	acceptanceRuns   = "@@RUNS@@"
+	acceptanceGoTemp = "@@GOTMPDIR@@"
+)
+
+func belowRoot(root, path string) bool {
+	if !filepath.IsAbs(path) || filepath.Clean(path) != path {
+		return false
+	}
+	rel, err := filepath.Rel(root, path)
+	if err != nil || rel == "." || !filepath.IsLocal(rel) {
+		return false
+	}
+	for _, part := range strings.Split(rel, string(filepath.Separator)) {
+		if strings.HasSuffix(part, ".") || strings.HasSuffix(part, " ") || strings.ContainsAny(part, ":\"<>|?*") {
+			return false
+		}
+	}
+	return true
+}

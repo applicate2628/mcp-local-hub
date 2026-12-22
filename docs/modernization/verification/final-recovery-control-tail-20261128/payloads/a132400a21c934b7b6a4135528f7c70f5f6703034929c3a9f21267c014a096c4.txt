@@ -1,0 +1,82 @@
+{
+  "schema": "namespace-copy-diagnostic-candidate-v1",
+  "status": "PREPARED_NOT_EXECUTED",
+  "native_build_executed": false,
+  "native_tests_executed": false,
+  "source_worktree_mutated": false,
+  "current_unknown_resources_accessed": false,
+  "performance_fix_proven": false,
+  "final_acceptance_granted": false,
+  "origin": {
+    "directory_role": "namespace-admission-timing-candidate-v1",
+    "files": {
+      "main_windows.go": {
+        "bytes": 25608,
+        "sha256": "41e7cda8cf174a27a0380a93ad3c89881692d9055d771dae872793f6726ef96d"
+      },
+      "prebuilt_windows.go": {
+        "bytes": 20377,
+        "sha256": "60556af6afce055f7ab3aaea3819d919abeafc6d11b5a88e0fb06a94eedc83a6"
+      }
+    }
+  },
+  "observations_supplied_by_root": {
+    "qualification": "API_PRECHILD_REFUSAL",
+    "api_exit_code": 1,
+    "tests_started": false,
+    "api_receipt_sha256": "264166d4690812136bcc22816023f355fd73ced413351d2d4b2cbb17637148a6",
+    "namespace_proof_sha256": "0ea9dad1d86cfca8887a0566894682ede97174c0999afa9ee635123247587a3a",
+    "current_full_physical_complete": false,
+    "payload_read_by_author": false,
+    "elapsed_ms": {
+      "input_sha_end_approx": 24.18,
+      "source_leaves_end_approx": 27.29,
+      "helper_copy_end_approx": 93.23,
+      "execution_copy_begin_approx": 93.23,
+      "execution_copy_end": 10182.4074,
+      "inputs_proof_end": 10743.9846
+    },
+    "interpretation": "The execution-copy interval includes file opens, copy/hash, one Sync and both deferred closes; no substage cause is established."
+  },
+  "changes": [
+    "Pass the existing monotonic mark callback to the one copy function.",
+    "Record source-open, target-open, copy-hash, Sync, target-close and source-close begin/end boundaries.",
+    "Use io.CopyBuffer with a reader-only source wrapper and a fixed 1048576-byte buffer; retain MultiWriter(target,digest).",
+    "Check the unchanged admission context immediately after the copy function and its two original closes complete, before inputs-proof."
+  ],
+  "preserved": [
+    "Original five-second absolute admission deadline",
+    "Original four Go arguments and five-minute suite deadline",
+    "Original ten-second cleanup and contained native/IO receiving",
+    "Exclusive ordinary destination create and original source/target handles",
+    "Streaming SHA comparison, target Sync, error-joining Close order and independent later destination readback",
+    "Original path pins, prebound request/nonce refusal, original nonzero exit and UNKNOWN custody",
+    "All required API observations and schemas"
+  ],
+  "static_checks": {
+    "baseline_byte_hashes_matched": true,
+    "reverse_exact_main": true,
+    "reverse_exact_prebuilt": true,
+    "main_changed_only_copy_callback_and_immediate_context_check": true,
+    "prebuilt_changed_only_copy_function": true,
+    "copy_function_original_target_then_source_close_order_preserved": true,
+    "new_buffer_bytes": 1048576,
+    "new_background_work_or_timer": false,
+    "go_parser_or_compiler_run": false
+  },
+  "future_diagnostic": {
+    "status": "NOT_BOUND_NOT_RUN",
+    "existing_workflow": "namespace-admission-diagnostic-driver-v2",
+    "origin_image_scope": "Previously individually received CLOSED default59f API image; not a qualification for final Source b8c9.",
+    "origin_image_sha256": "d237704913484fe2931860793badbfdaadb3bb216f5c436b8d01bdf2301d3e60",
+    "fresh_paths_and_actual_helper_sha_required": true,
+    "current_source_and_unknown_cache_forbidden": true,
+    "note": "The existing whole-suite caller proceeds to the original full API suite when admission succeeds; it has no admission-only mode."
+  },
+  "references": [
+    "https://go.dev/src/io/io.go",
+    "https://go.dev/src/os/file.go",
+    "https://go.dev/src/os/zero_copy_stub.go",
+    "https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-flushfilebuffers"
+  ]
+}

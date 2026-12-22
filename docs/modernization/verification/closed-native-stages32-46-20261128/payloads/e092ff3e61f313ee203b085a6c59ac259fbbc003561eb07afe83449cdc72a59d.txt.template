@@ -1,0 +1,14 @@
+$ErrorActionPreference='Stop'
+$Top='@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_LITERAL@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1'
+$Run='@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_LITERAL@@\functional-route-20261126\runs\cache-acceptance-stage-20261128-v39'
+$Plan=[IO.File]::ReadAllText($Top+'\docs261-suffix16-file-scope.json')|ConvertFrom-Json
+if(([IO.FileInfo]($Run+'\docs-existing-index.stdout.txt')).Length-ne0){throw 'Existing staged work must be preserved'}
+$Lines=[IO.File]::ReadAllLines($Run+'\docs-status-before-staging.stdout.txt')
+if($Lines.Count-ne310){throw ('Exact310 unstaged paths expected, actual '+$Lines.Count)}
+$Seen=[Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+foreach($Line in $Lines){
+ if($Line.Length-lt4){throw 'Malformed status'}
+ $Path=$Line.Substring(3);$State=$Line.Substring(0,2)
+ if(-not$Seen.Add($Path) -or $null-eq$Plan.expected_status.PSObject.Properties[$Path] -or $State-cne$Plan.expected_status.$Path){throw ('Unapproved or changed status: '+$Line)}
+}
+[ordered]@{status='EXACT310_PATH_SCOPE';before_index_empty=$true;paths=$Seen.Count;tests_executed=$false}|ConvertTo-Json

@@ -1,0 +1,10 @@
+{
+  "product_root": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v7\\marked-bundle",
+  "source_epoch": "fb95ef6ccfe6ffc314d0d6fe178908f80045eeac69b8f5e9b49383261173a4ef",
+  "product_version": "0.4.65",
+  "build_id": "9544c17d1f204b38907fe210a03fd765",
+  "reverse_projection": "../mcphub.exe",
+  "canonical_entry_sha256": "38792b79621bc0e37e4b882d2993ddb68f3a631d8fade66ce72bbbbba7dcb79e",
+  "product_sha256": "ddbc454037317241e80eafe3efbad83e2df02cb2b7c34565f99a629ceca5e193",
+  "identity_sha256": "9019f4b7be78ff1dd8288168be3db55ce358a25696e340a255418bf05fd31237"
+}

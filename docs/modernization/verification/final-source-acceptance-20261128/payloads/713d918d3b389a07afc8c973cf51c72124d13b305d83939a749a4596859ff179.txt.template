@@ -1,0 +1,41 @@
+# Final Source composition and freeze — DATA candidate
+
+These scripts reuse the existing composed-d97 verifier/freezer algorithms: complete captured Git index matching, actual file SHA256 plus Git blob hashing, exact committed-index preservation, and fresh Source map output. They start no process, mutate no Source/Git/cache, and grant no runtime qualification.
+
+## Expected payload
+
+- Every non-docs/non-.plans path comes from exact code5cf16febc74e208ce5864efa976741dd6c47306e, tree10bdda2f5f009ce275fd50b79b76111510179ea7.
+- Every docs/ or .plans/ path comes from f78059f582ea0bef8f2b1cd2adc89c18ff0cac82, tree9ec7ebca8882e7d16cc8698f45db0278eab17cf3.
+- Public8dad3c0001a5cee5f25616c6a761f6bfdc8f30ab must remain an actual direct parent of the final merge commit.
+- Expected union:3186 non-documentation paths +1705 documentation/plan paths =4891 paths. There are no .go artifacts under docs/.plans in f780. Count is recomputed from the exact pinned inputs rather than substituted for the old3369/3882 values.
+
+The three non-doc/metadata branch identities are deliberately distinct. Having matching payload bytes is not ancestry proof; the freezer checks the actual raw commit's exact three parents in order:5cf,8dad,f780.
+
+## Historical finding preserved
+
+Stage47 native merge succeeded/CLOSED, but its4894-path index retained three older cli-helper-dispatch documentation files absent from f780. Every other expected mode/blob matched. stage47-extra-three-data.json records the exact three paths, immutable public8dad copies, and raw SHA256/sizes from the original5cf map. No actual Source file was read or moved by the author.
+
+Root independently checked those files and moved them to trash without deletion, then staged the exact removals in stage48. Stage48's closed captured index now matches all4891 expected mode/blob pairs. stage48-union-index-data.json records that limited DATA result; it is not actual file verification or test qualification.
+
+## Root execution order
+
+1. Read verify_final_source_union.ps1 and verify-config.json. The latter is bound to the actual CLOSED stage48 auditff2aa660... and index2c37c80c... .
+2. Execute only that DATA verifier using -ConfigPath and its exact -ConfigSHA256. It receives the original root metadata before reading captures, refuses unresolved/unstaged changes, compares the complete union, verifies ordinary actual Source paths and every file's Git blob/SHA256, then exclusively writes TOP/final-source-union-composition-v1.json.
+3. Perform the separately authorized original native commit18. This candidate does not run Git.
+4. Create a new concrete config from freeze-config.template.json with actual commit/tree, CLOSED commit18 audit and capture pins, plus the actual composition proof SHA256. Do not overwrite the template.
+5. Read and execute freeze_final_source_union.ps1 with that concrete config pin. It verifies the original committed identity, exact3 parents, clean status, unchanged complete index, and every actual file SHA256 again.
+
+TOP is @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1.
+The fixed Source is @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\pub666-cli-fixtures-20261128.
+
+## Final binder-compatible outputs
+
+The freezer exclusively creates TOP/source-final-binding:
+- source-final-input-sha256.json, schema source-input-sha256-v1;
+- source-final-git-map.json, schema source-git-blob-sha256-map-v1;
+- source-final-index.txt, exact captured committed index bytes;
+- root-source-final-freeze.json, schema root-committed-source-freeze-v1.
+
+These preserve the existing producer/runtime binder contracts: exact final commit/tree/tracked_files, complete relative files table, Git mode/blob/byte identities, and root links between maps and original closed commit. Full commands are explicitly NOT_RUN_ON_FINAL_SOURCE.
+
+No old UNKNOWN Source/cache/capture is an input. Scripts and configs are new candidate artifacts; previous verifiers/maps remain unchanged. Author checked exact historical control/index pins and both DATA union comparisons only. Actual Source hashing, native commit, and final freeze are pending root execution.

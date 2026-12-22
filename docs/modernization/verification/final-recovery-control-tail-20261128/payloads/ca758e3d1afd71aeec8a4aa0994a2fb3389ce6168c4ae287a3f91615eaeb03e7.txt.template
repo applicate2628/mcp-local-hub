@@ -1,0 +1,71 @@
+--- a/internal/cli/supervise_prespawn_binary_gate_test.go
++++ b/internal/cli/supervise_prespawn_binary_gate_test.go
+@@ -346,7 +346,7 @@
+ 		}
+ 		return nil, fs.ErrNotExist
+ 	}
+-	if got := classifySpawnPath(volumeRootOK, `@@RECOVERY_PRESPAWN_MISSING_WINDOWS_FIXTURE@@`); got != spawnPathAbsent {
++	if got := classifySpawnPath(volumeRootOK, `@@RECOVERY_FINAL_PRESPAWN_CANONICAL_WINDOWS_BINARY_RAW@@`); got != spawnPathAbsent {
+ 		t.Fatalf("deleted file on a healthy volume classified %v, want spawnPathAbsent", got)
+ 	}
+ }
+@@ -423,7 +423,7 @@
+ 	held := func(path string) api.DaemonStatus {
+ 		return api.DaemonStatus{SpawnHoldReason: missingBinaryReasonID, SpawnHoldPath: path}
+ 	}
+-	const p = `@@RECOVERY_PRESPAWN_MISSING_WINDOWS_FIXTURE@@`
++	p := filepath.Join(t.TempDir(), "missing", "mcphub.exe")
+ 
+ 	t.Run("all held on one path collapses", func(t *testing.T) {
+ 		got := DeriveFleetWideSpawnHold([]api.DaemonStatus{held(p), held(p), held(p)})
+@@ -460,7 +460,7 @@
+ // plain words rather than leaving a bare "Stopped" row with no reason — the
+ // exact experience that cost the incident's operator a day.
+ func TestPrintSpawnHoldNotice(t *testing.T) {
+-	const bin = `@@RECOVERY_PRESPAWN_MISSING_WINDOWS_FIXTURE@@`
++	bin := filepath.Join(t.TempDir(), "missing", "mcphub.exe")
+ 	held := func(server, path string) api.DaemonStatus {
+ 		return api.DaemonStatus{Server: server, Daemon: "default", State: "Stopped",
+ 			SpawnHoldReason: missingBinaryReasonID, SpawnHoldPath: path}
+@@ -517,7 +517,7 @@
+ 		var buf bytes.Buffer
+ 		cmd := &cobra.Command{}
+ 		cmd.SetOut(&buf)
+-		hostile := "@@RECOVERY_PRESPAWN_HOSTILE_UNIX_FIXTURE@@"
++		hostile := "/test-fixture/proj\x1b[2K\x07-evil"
+ 		printSpawnHoldNotice(cmd, []api.DaemonStatus{{
+ 			Server: "serena", Daemon: "default", State: "Stopped",
+ 			SpawnHoldReason: missingWorkspaceReasonID, SpawnHoldPath: hostile,
+@@ -536,6 +536,7 @@
+ 	// silent about it. Its omission was an asymmetry with printDefaultStatusTable,
+ 	// not a decision.
+ 	t.Run("the workspace-scoped table prints the notice too", func(t *testing.T) {
++		heldWorkspace := filepath.Join(t.TempDir(), "deleted-project")
+ 		var buf bytes.Buffer
+ 		cmd := &cobra.Command{}
+ 		cmd.SetOut(&buf)
+@@ -543,13 +544,13 @@
+ 			Server: "serena", Daemon: "default", State: "Stopped",
+ 			IsWorkspaceScoped: true,
+ 			SpawnHoldReason:   missingWorkspaceReasonID,
+-			SpawnHoldPath:     `@@RECOVERY_PRESPAWN_HOLD_WINDOWS_FIXTURE@@`,
++			SpawnHoldPath:     heldWorkspace,
+ 		}
+ 		if err := printWorkspaceScopedTable(cmd, []api.DaemonStatus{row}, false); err != nil {
+ 			t.Fatalf("printWorkspaceScopedTable: %v", err)
+ 		}
+ 		got := buf.String()
+-		if !strings.Contains(got, "cannot start") || !strings.Contains(got, `@@RECOVERY_PRESPAWN_HOLD_WINDOWS_FIXTURE@@`) {
++		if !strings.Contains(got, "cannot start") || !strings.Contains(got, heldWorkspace) {
+ 			t.Fatalf("--workspace-scoped must explain a held daemon, not just print a Stopped row; got:\n%s", got)
+ 		}
+ 	})
+@@ -642,7 +643,7 @@
+ func TestSupervisorStatusDaemons_EmitsSpawnHoldWireFields(t *testing.T) {
+ 	stateDir := apitest.HardenedTempDir(t)
+ 	const taskName = `\mcp-local-hub-memory-default`
+-	const heldPath = `@@RECOVERY_PRESPAWN_MISSING_WINDOWS_FIXTURE@@`
++	heldPath := filepath.Join(stateDir, "missing", "mcphub.exe")
+ 
+ 	intent := &api.SupervisorIntentFile{
+ 		Version: 1,

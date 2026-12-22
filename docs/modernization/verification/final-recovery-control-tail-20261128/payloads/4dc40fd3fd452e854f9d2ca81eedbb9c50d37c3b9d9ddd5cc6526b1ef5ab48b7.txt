@@ -1,0 +1,21 @@
+# Minimal DATA classifier correction candidate v3
+
+Status: PREPARED_NOT_EXECUTED. This candidate has not materialized any evidence, invoked the classifier, run native commands, or changed Source/runtime/publication policy.
+
+Only classify_machine_path_match differs from exact materializer f37c35245209bb72ed3bb9d9ac557d614cb6d11537a1834de1b7109a98dcc504. All acquisition, closure-before-payload, input hashes, role substitution, exact reversal, output-absence and qualification fields remain byte-identical. Python syntax was parsed as DATA; no module/function execution occurred.
+
+The actual v1 attempt failed before output at the portable-prespawn afterimage's illustrative user-placeholder comment. That afterimage is already public byte-for-byte and will be represented by an exact external counterpart in the next inventory. No unique patch, diagnostic fragment or original failure is dropped.
+
+Other frozen original rows record scheme-only literals, prose word suffixes, and truncated matches in literal_path_prefix fields. The old classifier treated them as independent drive paths. This revision recognizes their lexical context per match. It grants no whole-file or whole-line exemption: every later drive match is still checked.
+
+The known canonical Windows test fixture in the portable patch remains a path according to this classifier. The corrected inventory must supply the explicit source-derived role prespawn_canonical_windows_binary described in adversarial-expectations.md. It must preserve its actual value reversibly; no hidden encoding or default value is allowed.
+
+Public afterimage counterpart: https://github.com/applicate2628/mcp-local-hub/blob/a81628ec65cd2d1946ff00dd6cd2b44725166a70/internal/cli/supervise_prespawn_binary_gate_test.go
+
+Exact counterpart: 32726 bytes; SHA256 6b3f7f4e82dc9047c2b0462178970ecf5e6ba2a97d8a277a706aea26ad5ed392; Git blob 8b01959cbd0b6b0e599955f049c953b6c3049c7d. These bytes were independently read from GitHub and matched the frozen auxiliary afterimage.
+
+Retained failure: final-recovery-control-tail-materializer-failure-v1.json, 1312 bytes, SHA256 ef79a88a9cceb7ff0c8210aecc2035ac8a40d3a9fd218817f801f015480f0a9a. Retained immutable old inventory SHA256 b048570b285c944c05b88fa318655e4e02babd7d379254758b42a0a69a6f0914. The future corrected inventory must include both as exact reversible originals.
+
+Review classifier-delta.patch and adversarial-expectations.md before use. Expected cases are not observed test outcomes. A corrected inventory and explicit role operands still require root binding/review; this code alone is not a claim that any full run passed or physically closed.
+
+No native publication gate/scanner changes. No active Source, cache, image or UNKNOWN raw capture was read. The existing f37c candidate, failed bounded-tail v1, and all historical statuses remain immutable.

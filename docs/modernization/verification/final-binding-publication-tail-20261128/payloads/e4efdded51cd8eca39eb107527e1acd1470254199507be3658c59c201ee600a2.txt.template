@@ -1,0 +1,68 @@
+{
+  "schema": "two-exact-ram-subtrees-proposal-v1",
+  "status": "PROPOSAL_ONLY_NOT_APPROVED_NOT_EXECUTED",
+  "work_area": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@",
+  "proposed_temporary_roots": [
+    "@@RECOVERY_FINAL_PROPOSED_RAM_RUN_ROOT_JSON@@",
+    "@@RECOVERY_FINAL_PROPOSED_RAM_TEMP_ROOT_JSON@@"
+  ],
+  "run_owner": "@@RECOVERY_FINAL_PROPOSED_RAM_RUN_ROOT_JSON@@\\full-final-v3",
+  "short_temp_examples": [
+    "@@RECOVERY_FINAL_PROPOSED_RAM_TEMP_ROOT_JSON@@\\d",
+    "@@RECOVERY_FINAL_PROPOSED_RAM_TEMP_ROOT_JSON@@\\x0123456789ab"
+  ],
+  "existing_environment_only": true,
+  "new_vm_or_distribution": false,
+  "new_drive_or_mount": false,
+  "requires_explicit_resolution": [
+    "Original D-work instruction",
+    "Foreground and contained native D-only allowlists"
+  ],
+  "approval_scope": "Only new ordinary protected subtrees @@RECOVERY_FINAL_PROPOSED_RAM_RUN_ROOT_JSON@@ and @@RECOVERY_FINAL_PROPOSED_RAM_TEMP_ROOT_JSON@@ on the already existing R volume, with code and durable receiving under D. No access to arbitrary R contents.",
+  "before_native_execution": [
+    "Receive exact approval for these R subtrees; do not treat this proposal as approval.",
+    "Require both proposed roots absent; inspect only their existing parent and create new protected scopes exclusively through the unchanged original private helper.",
+    "Use a newly received independent Source under D; held r7/r8/r9 Source and caches remain unavailable.",
+    "Apply only the two reviewed receiver allowlist changes in new immutable auxiliary source candidates; preserve ordinary/path-pin and all native/IO closure predicates.",
+    "Use the separately reviewed transient-image Sync fix only through its own exact candidate provenance.",
+    "Prepare a fresh producer, receive actual PASS/CLOSED and all source/helper/Product/cache bindings; no inherited hypothetical result.",
+    "Prepare new runtime config, cache copier, template manifest, original outer and full receiver with exact new operands/hashes.",
+    "Meaningfully verify narrow path admission, including allowed D/R descendants, sibling-prefix rejection, clean absolute path checks and reparse refusal, in the qualified native route.",
+    "Keep exact two full Go commands, 5s API admission, 5m package timeout, original cleanup deadlines, all required roots and same original owner lifecycle."
+  ],
+  "durable_receiving": {
+    "stays_on_D": [
+      "Exact Source and producer",
+      "Runtime scripts and frozen configuration",
+      "Original parent and outer controls/captures",
+      "Independent post-closure receiving output beside its D receiver",
+      "Frozen evidence package prepared for existing PRs"
+    ],
+    "initially_on_R": [
+      "Full and per-package run controls/captures",
+      "Namespace execution copies and fixture directories",
+      "Private runtime caches",
+      "Go and test temporary files"
+    ],
+    "after_original_closure": "Receive original physical closure before reading captures/images/cache. Bind exact original R paths and SHA256 values, independently verify, then copy selected evidence as DATA to a fresh D preservation packet and publish through the existing native gate.",
+    "unknown": "Keep UNKNOWN, no capture/cache/image access or inferred closure. Only explicitly authorized control JSON may be preserved to D as control-only snapshots.",
+    "power_loss_limit": "R is volatile. Until an allowed exact DATA copy reaches D/PR, unreceived R outputs can be lost on reboot. No reboot or automatic cleanup is authorized.",
+    "trash": "After original closure, verified D/PR preservation and no remaining consumer, move verified disposable R subtrees to @@RECOVERY_FINAL_REPLAY_TRASH_BASE_JSON@@ without emptying trash."
+  },
+  "unchanged": {
+    "source_location_on_D": true,
+    "source_bytes_changed_by_this_proposal": false,
+    "production_sync_calls": true,
+    "publication_gate": true,
+    "native_lifecycle": true,
+    "all_hash_and_owner_checks": true,
+    "full_command_arguments": true,
+    "required_44_observations": true,
+    "no_timeout_increase": true,
+    "no_test_sharding_or_selectors": true,
+    "no_reread_old_held_payloads": true
+  },
+  "test_execution": false,
+  "R_read_or_write": false,
+  "qualification_granted": false
+}

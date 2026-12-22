@@ -1,0 +1,63 @@
+# Native stage40: one trace of three AttachExisting roots
+
+**PREPARED_NOT_EXECUTED.** This candidate binds composed code commit `5cf16febc74e208ce5864efa976741dd6c47306e`, tree `10bdda2f5f009ce275fd50b79b76111510179ea7`, with 3882 tracked files. Root confirmed that this code worktree remains unchanged during the diagnostic; documentation integration occurs in a different worktree and final full acceptance will have its own Source freeze.
+
+## Contents
+
+- [Inputs and binding](#inputs-and-binding)
+- [Exact native work](#exact-native-work)
+- [Original closure and receiving](#original-closure-and-receiving)
+- [Separate later profile analysis](#separate-later-profile-analysis)
+
+## Inputs and binding
+
+The existing native route and owner remain unchanged: `run_wave_commands_v2.py` SHA256 `74ddf8a3610dc6c8f1bfcda4dbc349833bf334baf0f695999196fe5bd340b5fe`, guard SHA256 `56d6ccee190472cbdacd5f0ec5f7636df3487f27ec208e0776c20c12a22b72f2`, retained original Python parent and root's existing original .NET outer. There is no replacement owner or new Job implementation.
+
+Source map: `source5cf-input-sha256.json`, SHA256 `8c56806db5c80541d1075b181c553c91194066d650be49f39a50f7ab3d6ce60b`. Latest cache consumer: closed stage35 own DATA receiver, SHA256 `f3e01c756d11f487eb3091add78d55f4abb056aa3cc6d563242e7a32abc63db9`, original receipt SHA256 `b6b0af41af508b73f80a18ab630bf6800ce4285dc326a91b8b9800e1fa1135f6`. This is a cache handoff, not a transfer of test qualification.
+
+`bind_stage40_data.py --template-sha256 51d73671bf797927d39840672c1ea1927ec529bdbe8a5739448aae216e24a8e2` is a DATA-only operation for root after review. It verifies the exact template/map/closed-cache-control pins and all 11 fixed input hashes. Every one of the 3882 Source entries and 11 fixed entries must be an actual regular file, never a directory. It expands `observed_files` from the full map and writes the exact reserved native config with exclusive creation. It starts no process and reads no cache payload. Root then reviews/pins the resulting config and uses the unchanged original outer route.
+
+The template is intentionally not directly executable: `observed_files` is null until the DATA binder expands it. The expected final native input count is 3893. No Source hash is relabelled; Source bytes are checked by the existing runner before/after each non-mutating command and again by the post-closure receiver.
+
+## Exact native work
+
+Table1. Native steps, in addition to the runner's automatic original `git rev-parse HEAD` command.
+
+| Step | Work budget | Effect |
+|---|---:|---|
+| prepare-trace-output |30s| Creates only fresh diagnostic output and short temporary/profile directories. Existing paths are refused; no cleanup or ACL repair is performed. |
+| attach-three-roots-trace |600s| One `go test` invocation with test timeout 5m, execution trace and retained test binary. |
+
+Exact selected roots:
+
+```text
+TestAttachExisting_FinalInLockAdmissionVetoesIntentDrift
+TestAttachExisting_CommittedApplyRepeatSourceDrift
+TestAttachExisting_WriteTimeSymlinkRefusedUnderGlobalOptIn
+```
+
+Exact Go arguments:
+
+```text
+go test -json -count=1 -timeout 5m -run ^(TestAttachExisting_FinalInLockAdmissionVetoesIntentDrift|TestAttachExisting_CommittedApplyRepeatSourceDrift|TestAttachExisting_WriteTimeSymlinkRefusedUnderGlobalOptIn)$ -trace <fresh-output>/attach.trace -o <fresh-output>/api.test.exe ./internal/api/
+```
+
+The JSON template contains the actual absolute argv, output and capture paths; the executable is the already pinned Go binary. There is no source overlay, extra build tag, full-suite selector change, mock or increased Go test timeout. This experiment cannot qualify either required full literal command.
+
+The environment override starts from closed stage35. It retains `-p=1` and changes `GOFLAGS` to `-mod=readonly -p=1 -ldflags=-H=windowsgui`, preserving the intended GUI-subsystem API image while limiting compilation concurrency. Ten temporary/profile values point to a fresh short task-approved root. The existing native runner still constructs its environment using its established ambient base, removes `MCPHUB_*`, and applies these explicit overrides; this candidate does not falsely claim to change that runner behavior.
+
+## Original closure and receiving
+
+`receive_trace3_data.py --config-sha256 <actual-bound-config-SHA256>` is DATA only. It first validates the exact original outer wait/dispose record, original controller reaping/capture closure, linked original receipt hash, and every admitted command's direct exit, Job settlement, handle closure, joined original readers, EOF and capture closure. If that barrier fails, it reads no capture, Source, binary or trace payload.
+
+After closure it verifies exact named capture hashes/sizes, every recorded input map and current Source/fixed input bytes. It parses typed Go JSON and requires one `run` and one `pass` for each exact selected root before asserting the three-root result. A CLOSED failing prefix stays FAIL/CLOSED; no retry is issued. Missing/malformed test JSON is recorded separately from physical closure. The trace and binary are hashed with streaming reads. The receiver records the trace header, but does not claim the trace has been parsed or interpreted.
+
+The receiver's exclusive result path is the reserved native run directory's `independent-trace3-data.json`. This future runtime artifact is outside the frozen candidate manifest. `full_commands_qualified` is always false. Cache handoff eligibility denotes only this closed consumer and still requires root to exclude a later live consumer.
+
+## Separate later profile analysis
+
+Stage40 produces no binary pprof stdout. The unchanged ordinary guard strictly decodes successful stdout as UTF-8 (`_finalize_captures`, line 397; ordinary call at 664), while `go tool trace -pprof=...` writes gzip data. Direct use of that command under the ordinary runner would cause a decoding failure after native closure.
+
+Root will review a separate later native analysis stage that uses exact pinned `cmd.exe` binary redirection into fresh `.pprof` files, then ordinary text `go tool pprof -top`. All analyses must use this same CLOSED trace; no test is rerun automatically. Capture paths must come from the actual route run, not the earlier proposal's speculative `commands/` layout.
+
+No Go/test/native command, Source mutation, cache operation, actual config binding or directory preparation was performed by the author. Only the candidate files were written and read back. The earlier trace proposal and cache/producer candidates remain unchanged.

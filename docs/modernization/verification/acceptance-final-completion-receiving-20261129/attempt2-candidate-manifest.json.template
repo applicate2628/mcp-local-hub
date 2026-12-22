@@ -1,0 +1,63 @@
+{
+  "schema": "acceptance-final-completion-materializer-candidate-manifest-v2",
+  "status": "FROZEN_DATA_CANDIDATE_NOT_MATERIALIZED",
+  "files": [
+    {
+      "path": "input-inventory.json",
+      "bytes": 980442,
+      "sha256": "01cd5bd90812becda699e54bf58075a2a4f94c61052208d46fb2c78248c0e4dc"
+    },
+    {
+      "path": "public-README.md",
+      "bytes": 16982,
+      "sha256": "8bb521f6cbc429715a76f33f0833bb7044b9a5e3c1341bfaf3958f6a81846484"
+    },
+    {
+      "path": "gate-review-map.json",
+      "bytes": 83278,
+      "sha256": "ed6738188a4312863dc8933a44050153824f76eeb374153499d5bfad61118b9d"
+    },
+    {
+      "path": "source-provenance.json",
+      "bytes": 19990,
+      "sha256": "c586e805a06e9ee2912e3773193b4d559c503c89b5a4a64f350471aa9d7bd8e1"
+    },
+    {
+      "path": "v1-v2-delta.json",
+      "bytes": 110484,
+      "sha256": "e0f037e9dc4cb78d49b73eede5499dfeabec2182e55ac2f9ed7ffc5ab7a9b04e"
+    },
+    {
+      "path": "README.md",
+      "bytes": 5456,
+      "sha256": "74e839d18139ebe2da2962aa944b662b6131a199961ca7d253d6e1f930f68881"
+    }
+  ],
+  "members_including_this_manifest": 7,
+  "inventory": {
+    "path": "input-inventory.json",
+    "bytes": 980442,
+    "sha256": "01cd5bd90812becda699e54bf58075a2a4f94c61052208d46fb2c78248c0e4dc"
+  },
+  "predecessor_manifest": {
+    "path": "artifact-manifest.json",
+    "bytes": 2048,
+    "sha256": "21b5fc33aebfc96566a138b21872845f8d61e0e659145ee4c120020f444977c8"
+  },
+  "unchanged_evidence": {
+    "logical_rows": 516,
+    "input_rows": 357,
+    "gates": 59,
+    "public_refs": 159,
+    "expected_reconstructed_originals": 358
+  },
+  "required_roles": 38,
+  "expected_original_bytes_including_inventory": 46680929,
+  "representation_only": true,
+  "forward_inverse_verified": true,
+  "private_role_values_included": false,
+  "materializer_sha256": "882ff10082583b99c46d276ccec56f329509d288bbd6cefcd48e3db8641578d3",
+  "renderer_source_sha256": "caba50b70096244f86345d06ef2fda4cff6b87ef9532018ec9eba5d2b06a9b7b",
+  "execution_by_author": false,
+  "root_review_pending": true
+}

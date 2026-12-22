@@ -1,0 +1,7 @@
+{
+  "status": "PASS",
+  "exact_paths": 13,
+  "actual_changed_files": 12,
+  "unrelated_staged_paths": 0,
+  "go_artifact_paths": 0
+}

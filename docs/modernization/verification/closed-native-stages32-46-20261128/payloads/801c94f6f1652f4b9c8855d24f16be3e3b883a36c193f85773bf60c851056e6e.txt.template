@@ -1,0 +1,72 @@
+{
+    "run":  "runs/cache-acceptance-stage-20261128-v36",
+    "source":  "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\pub666-cli-fixtures-20261128",
+    "head":  "a130f1582bdd5b844c2ab5389e0ebc6b3734fdeb",
+    "environment":  {
+                        "GIT_OPTIONAL_LOCKS":  "0",
+                        "GIT_TERMINAL_PROMPT":  "0",
+                        "GIT_NO_REPLACE_OBJECTS":  "1",
+                        "GIT_NO_LAZY_FETCH":  "1"
+                    },
+    "observed_files":  [
+                           "internal/api/default_client_scope_test.go",
+                           "internal/api/install_hub_reconcile_test.go",
+                           "internal/api/install_test.go",
+                           "internal/api/install_parsed_manifest_test.go",
+                           "internal/api/install_parsed_manifest_lane_b_test.go",
+                           "internal/api/attach_client_apply.go",
+                           "internal/api/attach_client_plan_windows_test.go",
+                           "internal/cli/supervisor_controller_orphan_reap_test.go",
+                           "internal/process/run_strictly_contained_windows_test.go",
+                           "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\public-d97d-overlap-composition-candidate-v1\\artifact-manifest.json"
+                       ],
+    "steps":  [
+                  {
+                      "name":  "source-status-before-local-merge",
+                      "argv":  [
+                                   "git",
+                                   "status",
+                                   "--porcelain=v1",
+                                   "--untracked-files=all"
+                               ],
+                      "timeout":  30
+                  },
+                  {
+                      "name":  "merge-public-d97-no-commit",
+                      "argv":  [
+                                   "git",
+                                   "merge",
+                                   "--no-commit",
+                                   "--no-ff",
+                                   "d97d2430f0e7f2ff2f985372e609210f427d8f65"
+                               ],
+                      "timeout":  120,
+                      "expected_exit":  1,
+                      "mutates_inputs":  true
+                  },
+                  {
+                      "name":  "unmerged-index-stages",
+                      "argv":  [
+                                   "git",
+                                   "ls-files",
+                                   "--unmerged"
+                               ],
+                      "timeout":  30
+                  },
+                  {
+                      "name":  "source-status-after-local-merge",
+                      "argv":  [
+                                   "git",
+                                   "status",
+                                   "--porcelain=v1",
+                                   "--untracked-files=all"
+                               ],
+                      "timeout":  30
+                  }
+              ],
+    "root_review":  {
+                        "purpose":  "Local branch integration only; no PR merge or push",
+                        "expected_nonzero":  "Git conflict result is explicitly retained and reviewed before resolution",
+                        "candidate_sha256":  "456ac7d9c0b60a662a04076cd95acdb3770cc37cd74e18669e874373ab29731f"
+                    }
+}

@@ -1,0 +1,161 @@
+{
+    "schema":  "publication-original-root-data-audit-v1",
+    "status":  "PASS",
+    "physical_complete":  true,
+    "scope":  "cache-acceptance-stage-20261128-v43",
+    "config_sha256":  "2c8f07c0c24c79c0a3b831f3b8fbd7ace9744f9b299ede5c66c3861b1a917d80",
+    "receipt_sha256":  "9540d0b51f5e5a8bba77e26ce24adb6dacba7bd37c35e1cfa93bec98e520b942",
+    "root_sha256":  "e6538148e4822ae1f51fa04021207123ffd6884d980a952660a90e7e17e41962",
+    "outer_sha256":  "ae4eb045175fd34abaa8fd02256d5eb7e8998abcd81bae306be87dd6b3ab1b8f",
+    "commands_verified":  9,
+    "captures_verified":  18,
+    "results":  [
+                    {
+                        "name":  "head.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\cmd\\git.exe",
+                                     "rev-parse",
+                                     "HEAD"
+                                 ],
+                        "seconds":  0.036434800014831126,
+                        "exit_code":  0,
+                        "stdout_sha256":  "4b2c9a6d6a462a6044251304ef416383525375018df7147604d10bd6622da8fb",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "5cf16febc74e208ce5864efa976741dd6c47306e\n"
+                    },
+                    {
+                        "name":  "derive-syscall-profile.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_WINDOWS_SYSTEM_ROOT_DOUBLE_BACKSLASHES@@\\System32\\cmd.exe",
+                                     "/d",
+                                     "/s",
+                                     "/c",
+                                     "@@RECOVERY_CLOSED_TAIL_GO_DISTRIBUTION_ROOT_DOUBLE_BACKSLASHES@@\\ucrt64\\lib\\go\\bin\\go.exe tool trace -pprof=syscall @@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\attach.trace \u003e @@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\profiles-v1\\syscall.pprof"
+                                 ],
+                        "seconds":  27.367353999987245,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    },
+                    {
+                        "name":  "syscall-profile-top.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_GO_DISTRIBUTION_ROOT_DOUBLE_BACKSLASHES@@\\ucrt64\\lib\\go\\bin\\go.exe",
+                                     "tool",
+                                     "pprof",
+                                     "-top",
+                                     "-cum",
+                                     "-unit=ms",
+                                     "-nodecount=45",
+                                     "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\profiles-v1\\syscall.pprof"
+                                 ],
+                        "seconds":  7.51639540004544,
+                        "exit_code":  0,
+                        "stdout_sha256":  "1d80ab4cb669186107725faeedbe4cd30b10db3624f6d1599f13a7866d297d01",
+                        "stderr_sha256":  "1e66a6966ae4b4fc149e8d2dbfb542c4a1f2603ee3782935d890e97131141742",
+                        "stdout_preview":  "Type: delay\nShowing nodes accounting for 7878.77ms, 100% of 7878.77ms total\nDropped 572 nodes (cum \u003c= 39.39ms)\nShowing top 45 nodes out of 98\n      flat  flat%   sum%        cum   cum%\n 7878.77ms   100%   100%  7878.77ms   100%  syscall.syscalln\n         0     0%   100%  7877.49ms   100%  syscall.SyscallN\n         0     0%   100%  2793.46ms 35.46%  github.com/Microsoft/go-winio.getQueuedCompletionStatus\n         0     0%   100%  2793.46ms 35.46%  github.com/Microsoft/go-winio.ioCompletionProcessor\n         0     0%   100%  2564.46ms 32.55%  testing.tRunner\n         0     0%   100%  2560.14ms 32.49%  mcp-local-hub/internal/api.runAttachExistingOccupiedPortFixtureMode\n         0     0%   100%  2300.61ms 29.20%  mcp-local-hub/internal/api.(*API).applyAttachClientPlan\n         0     0%   100%  2271.75ms 28.83%  internal/poll.(*FD).execIO\n         0     0%   100%  2216.79ms 28.14%  internal/poll.(*FD).Read\n         0     0%   100%  2216.06ms 28.13%  internal/poll.(*FD).Read.func1\n         0     0%   100%  2216.06ms 28.13%  os.(*File).Read\n         0     0%   100%  2216.06ms 28.13%  os.(*File).read\n         0     0%   100%  2216.06ms 28.13%  syscall.ReadFile\n         0     0%   100%  2216.06ms 28.13%  syscall.readFile\n         0     0%   100%  2214.27ms 28.10%  os/exec.(*Cmd).Start.func2\n         0     0%   100%  2214.27ms 28.10%  os/exec.(*Cmd).writerDescriptor.func1\n         0     0%   100%  2213.53ms 28.09%  io.Copy\n         0     0%   100%  2213.53ms 28.09%  io.copyBuffer\n         0     0%   100%  2213.53ms 28.09%  os.(*File).WriteTo\n         0     0%   100%  2213.53ms 28.09%  os.genericWriteTo\n         0     0%   100%  1524.56ms 19.35%  mcp-local-hub/internal/api.TestAttachExisting_CommittedApplyRepeatSourceDrift\n         0     0%   100%  1363.49ms 17.31%  mcp-local-hub/internal/api.(*API).ApplyAttachClientPlan\n         0     0%   100%  1324.86ms 16.82%  mcp-local-hub/internal/clients.(*lockingClient).ConditionalEntryMutation\n         0     0%   100%  1324.86ms 16.82%  mcp-local-hub/internal/clients.(*lockingClient).conditionalEntryMutationLocked\n         0     0%   100%  1324.86ms 16.82%  mcp-local-hub/internal/clients.withConfigLockExecutionContext\n         0     0%   100%  1324.86ms 16.82%  mcp-local-hub/internal/clients.withConfigLockExecutionContextMode\n         0     0%   100%  1324.86ms 16.82%  mcp-local-hub/internal/clients.withConfigLockExecutionContextPolicy\n         0     0%   100%  1186.23ms 15.06%  mcp-local-hub/internal/api.LoopbackPortOwnerPI"
+                    },
+                    {
+                        "name":  "derive-sync-profile.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_WINDOWS_SYSTEM_ROOT_DOUBLE_BACKSLASHES@@\\System32\\cmd.exe",
+                                     "/d",
+                                     "/s",
+                                     "/c",
+                                     "@@RECOVERY_CLOSED_TAIL_GO_DISTRIBUTION_ROOT_DOUBLE_BACKSLASHES@@\\ucrt64\\lib\\go\\bin\\go.exe tool trace -pprof=sync @@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\attach.trace \u003e @@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\profiles-v1\\sync.pprof"
+                                 ],
+                        "seconds":  1.1927442000014707,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    },
+                    {
+                        "name":  "sync-profile-top.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_GO_DISTRIBUTION_ROOT_DOUBLE_BACKSLASHES@@\\ucrt64\\lib\\go\\bin\\go.exe",
+                                     "tool",
+                                     "pprof",
+                                     "-top",
+                                     "-cum",
+                                     "-unit=ms",
+                                     "-nodecount=45",
+                                     "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\profiles-v1\\sync.pprof"
+                                 ],
+                        "seconds":  2.91662669996731,
+                        "exit_code":  0,
+                        "stdout_sha256":  "99ff6400fd305a0f0790e2339f66b84bb74db3228b745b6bb4c98499caec310a",
+                        "stderr_sha256":  "1e66a6966ae4b4fc149e8d2dbfb542c4a1f2603ee3782935d890e97131141742",
+                        "stdout_preview":  "Type: delay\nShowing nodes accounting for 21563.75ms, 100% of 21571.27ms total\nDropped 95 nodes (cum \u003c= 107.86ms)\n      flat  flat%   sum%        cum   cum%\n11189.49ms 51.87% 51.87% 11189.49ms 51.87%  runtime.selectgo\n10374.26ms 48.09%   100% 10374.26ms 48.09%  runtime.chanrecv1\n         0     0%   100%  4803.58ms 22.27%  runtime.(*wakeableSleep).sleep\n         0     0%   100%  4435.51ms 20.56%  net/http.(*persistConn).writeLoop\n         0     0%   100%  3024.91ms 14.02%  testing.tRunner\n         0     0%   100%  2808.26ms 13.02%  main.main\n         0     0%   100%  2808.26ms 13.02%  mcp-local-hub/internal/api.TestMain\n         0     0%   100%  2808.26ms 13.02%  testing.(*M).Run\n         0     0%   100%  2808.26ms 13.02%  testing.(*T).Run\n         0     0%   100%  2808.26ms 13.02%  testing.runTests\n         0     0%   100%  2808.26ms 13.02%  testing.runTests.func1\n         0     0%   100%  2805.59ms 13.01%  runtime.traceStartReadCPU.func1\n         0     0%   100%  2767.08ms 12.83%  github.com/Microsoft/go-winio.(*win32PipeListener).listenerRoutine\n         0     0%   100%  2764.29ms 12.81%  github.com/Microsoft/go-winio.(*win32File).asyncIO\n         0     0%   100%  2764.12ms 12.81%  mcp-local-hub/internal/api.runAttachExistingOccupiedPortFixtureMode.func2\n         0     0%   100%  2762.24ms 12.81%  github.com/Microsoft/go-winio.(*win32PipeListener).Accept\n         0     0%   100%  2760.99ms 12.80%  github.com/Microsoft/go-winio.(*win32PipeListener).makeConnectedServerPipe\n         0     0%   100%  2760.73ms 12.80%  github.com/Microsoft/go-winio.(*win32PipeListener).makeConnectedServerPipe.func1\n         0     0%   100%  2760.72ms 12.80%  github.com/Microsoft/go-winio.connectPipe\n         0     0%   100%  2003.72ms  9.29%  runtime.(*traceAdvancerState).start.func1\n         0     0%   100%  1008.12ms  4.67%  os/exec.(*Cmd).watchCtx\n         0     0%   100%   216.64ms  1.00%  mcp-local-hub/internal/api.runAttachExistingOccupiedPortFixtureMode\n         0     0%   100%   209.03ms  0.97%  mcp-local-hub/internal/api.TestAttachExisting_FinalInLockAdmissionVetoesIntentDrift\n"
+                    },
+                    {
+                        "name":  "derive-net-profile.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_WINDOWS_SYSTEM_ROOT_DOUBLE_BACKSLASHES@@\\System32\\cmd.exe",
+                                     "/d",
+                                     "/s",
+                                     "/c",
+                                     "@@RECOVERY_CLOSED_TAIL_GO_DISTRIBUTION_ROOT_DOUBLE_BACKSLASHES@@\\ucrt64\\lib\\go\\bin\\go.exe tool trace -pprof=net @@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\attach.trace \u003e @@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\profiles-v1\\net.pprof"
+                                 ],
+                        "seconds":  0.9726737000746652,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    },
+                    {
+                        "name":  "net-profile-top.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_GO_DISTRIBUTION_ROOT_DOUBLE_BACKSLASHES@@\\ucrt64\\lib\\go\\bin\\go.exe",
+                                     "tool",
+                                     "pprof",
+                                     "-top",
+                                     "-cum",
+                                     "-unit=ms",
+                                     "-nodecount=45",
+                                     "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\profiles-v1\\net.pprof"
+                                 ],
+                        "seconds":  0.6777586999814957,
+                        "exit_code":  0,
+                        "stdout_sha256":  "ad7d7fc03217e3d5fa4fab7e30f6436a19c4fd9c2c20b22abd9a8e4fdd58080a",
+                        "stderr_sha256":  "1e66a6966ae4b4fc149e8d2dbfb542c4a1f2603ee3782935d890e97131141742",
+                        "stdout_preview":  "Type: delay\nShowing nodes accounting for 11663.60ms, 100% of 11663.60ms total\nDropped 17 nodes (cum \u003c= 58.32ms)\n      flat  flat%   sum%        cum   cum%\n11663.60ms   100%   100% 11663.60ms   100%  internal/poll.(*FD).execIO\n         0     0%   100%  8869.53ms 76.04%  internal/poll.(*FD).Read\n         0     0%   100%  8869.53ms 76.04%  net.(*conn).Read\n         0     0%   100%  8869.53ms 76.04%  net.(*netFD).Read\n         0     0%   100%  8868.36ms 76.03%  bufio.(*Reader).fill\n         0     0%   100%  8190.50ms 70.22%  bufio.(*Reader).Peek\n         0     0%   100%  4435.54ms 38.03%  net/http.(*persistConn).Read\n         0     0%   100%  4435.54ms 38.03%  net/http.(*persistConn).readLoop\n         0     0%   100%  4432.82ms 38.01%  net/http.(*conn).serve\n         0     0%   100%  4432.82ms 38.01%  net/http.(*connReader).Read\n         0     0%   100%  2794.04ms 23.96%  internal/poll.(*FD).Accept\n         0     0%   100%  2794.04ms 23.96%  internal/poll.(*FD).acceptOne\n         0     0%   100%  2794.04ms 23.96%  net.(*TCPListener).Accept\n         0     0%   100%  2794.04ms 23.96%  net.(*TCPListener).accept\n         0     0%   100%  2794.04ms 23.96%  net.(*netFD).accept\n         0     0%   100%  2794.04ms 23.96%  net/http.(*Server).Serve\n         0     0%   100%  2794.04ms 23.96%  net/http/httptest.(*Server).goServe.func1\n         0     0%   100%   677.86ms  5.81%  bufio.(*Reader).ReadLine\n         0     0%   100%   677.86ms  5.81%  bufio.(*Reader).ReadSlice\n         0     0%   100%   677.86ms  5.81%  net/http.(*conn).readRequest\n         0     0%   100%   677.86ms  5.81%  net/http.readRequestLimit\n         0     0%   100%   677.86ms  5.81%  net/textproto.(*Reader).ReadLine\n         0     0%   100%   677.86ms  5.81%  net/textproto.(*Reader).readLineSlice\n"
+                    },
+                    {
+                        "name":  "derive-sched-profile.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_WINDOWS_SYSTEM_ROOT_DOUBLE_BACKSLASHES@@\\System32\\cmd.exe",
+                                     "/d",
+                                     "/s",
+                                     "/c",
+                                     "@@RECOVERY_CLOSED_TAIL_GO_DISTRIBUTION_ROOT_DOUBLE_BACKSLASHES@@\\ucrt64\\lib\\go\\bin\\go.exe tool trace -pprof=sched @@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\attach.trace \u003e @@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\profiles-v1\\sched.pprof"
+                                 ],
+                        "seconds":  1.2283811999950558,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    },
+                    {
+                        "name":  "sched-profile-top.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_GO_DISTRIBUTION_ROOT_DOUBLE_BACKSLASHES@@\\ucrt64\\lib\\go\\bin\\go.exe",
+                                     "tool",
+                                     "pprof",
+                                     "-top",
+                                     "-cum",
+                                     "-unit=ms",
+                                     "-nodecount=45",
+                                     "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\attach-three-roots-timing-v1\\profiles-v1\\sched.pprof"
+                                 ],
+                        "seconds":  1.3174711000174284,
+                        "exit_code":  0,
+                        "stdout_sha256":  "1b5d9436a71d711dd5cf37a46802095dba5fed03f668cf5894bafb5978d5ac6d",
+                        "stderr_sha256":  "1e66a6966ae4b4fc149e8d2dbfb542c4a1f2603ee3782935d890e97131141742",
+                        "stdout_preview":  "Type: delay\nShowing nodes accounting for 4.62ms, 46.13% of 10.02ms total\nDropped 236 nodes (cum \u003c= 0.05ms)\nShowing top 45 nodes out of 184\n      flat  flat%   sum%        cum   cum%\n    2.72ms 27.17% 27.17%     2.72ms 27.17%  runtime.systemstack_switch\n    0.22ms  2.20% 29.37%     2.41ms 24.07%  runtime.mallocgc\n         0     0% 29.37%     1.80ms 17.93%  mcp-local-hub/internal/api.(*API).buildAttachClientPlan\n         0     0% 29.37%     1.60ms 15.99%  testing.tRunner\n         0     0% 29.37%     1.59ms 15.88%  mcp-local-hub/internal/api.(*API).applyAttachClientPlan\n         0     0% 29.37%     1.59ms 15.84%  mcp-local-hub/internal/api.runAttachExistingOccupiedPortFixtureMode\n    0.05ms  0.52% 29.89%     1.47ms 14.69%  runtime.gcStart\n         0     0% 29.89%     1.46ms 14.59%  runtime.gcBgMarkWorker\n    0.16ms  1.59% 31.48%     1.39ms 13.92%  runtime.gcMarkDone\n         0     0% 31.48%     1.23ms 12.32%  runtime.gcMarkTermination\n         0     0% 31.48%     1.18ms 11.75%  os/exec.(*Cmd).Start.func2\n         0     0% 31.48%     1.16ms 11.61%  os/exec.(*Cmd).writerDescriptor.func1\n         0     0% 31.48%     1.16ms 11.59%  runtime.mallocgcLarge\n         0     0% 31.48%     1.16ms 11.58%  io.Copy\n         0     0% 31.48%     1.16ms 11.58%  io.copyBuffer\n         0     0% 31.48%     1.16ms 11.56%  bytes.(*Buffer).ReadFrom\n         0     0% 31.48%     1.16ms 11.56%  os.(*File).WriteTo\n         0     0% 31.48%     1.16ms 11.56%  os.genericWriteTo\n    1.07ms 10.72% 42.20%     1.07ms 10.72%  runtime.chansend1\n         0     0% 42.20%     1.05ms 10.51%  mcp-local-hub/internal/api.dialSupervisorIPCStatusForOwner\n         0     0% 42.20%     1.05ms 10.51%  mcp-local-hub/internal/api.dialSupervisorIPCStatusResult\n         0     0% 42.20%     1.05ms 10.51%  mcp-local-hub/internal/api.dialSupervisorIPCStatusResultForOwner\n         0     0% 42.20%     1.03ms 10.32%  mcp-local-hub/internal/api.exchangeSupervisorIPCStatusResult\n         0     0% 42.20%     1.03ms 10.32%  mcp-local-hub/internal/api.readSupervisorIPCLine\n         0     0% 42.20%     1.03ms 10.32%  mcp-local-hub/internal/api.readSupervisorIPCResponse\n    0.01ms 0.053% 42.25%     1.02ms 10.15%  runtime.makeslice\n         0     0% 42.25%     0.97ms  9.65%  mcp-local-hub/internal/api.(*API).BuildAttachClientPlan\n         0     0% 42.25%     0.86ms  8.56%  mcp-local-hub/internal/api.TestAttachExisting_CommittedApplyRepeatSourceDrift\n         0     0% 42.25%     0.81ms  8.14%  mcp-local-hub/internal/clients.(*"
+                    }
+                ],
+    "tests_executed":  false,
+    "reviewed_utc":  "2026-11-28T18:58:28.8037903Z"
+}

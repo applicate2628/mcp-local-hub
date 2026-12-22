@@ -1,0 +1,101 @@
+{
+    "schema":  "publication-original-root-data-audit-v1",
+    "status":  "PASS",
+    "physical_complete":  true,
+    "scope":  "cache-acceptance-stage-20261128-v67",
+    "config_sha256":  "8b36d9dd4fb0b83f962f01d92fd9253c310c1d93332059a4d1805b0b5f2629e4",
+    "receipt_sha256":  "6dc51dfdd47f289f02dd436193f81b97673bc1f10df6e53c53bb6f58a7d0c6d3",
+    "root_sha256":  "3f13f2f25dccfc4b8777d43f73750c5214e544efed32b7904d39a2b5185e7aba",
+    "outer_sha256":  "1e0eedbdb7404af324ac9145b31daf660021a9eaec2717f7fba43a68f0e21feb",
+    "commands_verified":  5,
+    "captures_verified":  10,
+    "results":  [
+                    {
+                        "name":  "head.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "rev-parse",
+                                     "HEAD"
+                                 ],
+                        "seconds":  0.053606599918566644,
+                        "exit_code":  0,
+                        "stdout_sha256":  "2febc27b912ab891db3c33eb1189772008c2d1d61cd35dcb7c0e4fbcd12a1444",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "83f56f95f4b94d02a54e609eb4ad47441722c2ae\n"
+                    },
+                    {
+                        "name":  "vswhere-ambient.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_NATIVE_POWERSHELL_WORK_AREA_JSON@@\\bns26\\pwsh7\\pwsh.exe",
+                                     "-NoLogo",
+                                     "-NoProfile",
+                                     "-NonInteractive",
+                                     "-File",
+                                     "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\vswhere-environment-diagnostic-candidate-v1\\probe-vswhere-environment.ps1",
+                                     "-Case",
+                                     "ambient"
+                                 ],
+                        "seconds":  2.178912500035949,
+                        "exit_code":  0,
+                        "stdout_sha256":  "ed6b8288500da84385ad7382747ac55cef1982fa25893cae6a0ec31d7f33ea36",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "{\r\n  \"schema\": \"vswhere-environment-diagnostic-v1\",\r\n  \"case\": \"ambient\",\r\n  \"program_data\": \"@@RECOVERY_FINAL_PROGRAM_DATA_ROOT_NESTED_JSON@@\",\r\n  \"all_users_profile\": \"@@RECOVERY_FINAL_PROGRAM_DATA_ROOT_NESTED_JSON@@\",\r\n  \"native_exit_code\": 0,\r\n  \"installation_paths\": [\r\n    \"@@RECOVERY_FINAL_PROGRAM_FILES_64_NESTED_JSON@@\\\\Microsoft Visual Studio\\\\18\\\\Community\"\r\n  ],\r\n  \"compiler_or_frontend_test_executed\": false\r\n}\r\n"
+                    },
+                    {
+                        "name":  "vswhere-ambient-without-programdata.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_NATIVE_POWERSHELL_WORK_AREA_JSON@@\\bns26\\pwsh7\\pwsh.exe",
+                                     "-NoLogo",
+                                     "-NoProfile",
+                                     "-NonInteractive",
+                                     "-File",
+                                     "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\vswhere-environment-diagnostic-candidate-v1\\probe-vswhere-environment.ps1",
+                                     "-Case",
+                                     "ambient-without-programdata"
+                                 ],
+                        "seconds":  0.5126231999602169,
+                        "exit_code":  0,
+                        "stdout_sha256":  "8920b1940a8940cbb3bd4824d33a22ef7db3f048a7ac7b27aa5204ee47475b7a",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "{\r\n  \"schema\": \"vswhere-environment-diagnostic-v1\",\r\n  \"case\": \"ambient-without-programdata\",\r\n  \"program_data\": \"\",\r\n  \"all_users_profile\": \"@@RECOVERY_FINAL_PROGRAM_DATA_ROOT_NESTED_JSON@@\",\r\n  \"native_exit_code\": 0,\r\n  \"installation_paths\": [\r\n    \"@@RECOVERY_FINAL_PROGRAM_FILES_64_NESTED_JSON@@\\\\Microsoft Visual Studio\\\\18\\\\Community\"\r\n  ],\r\n  \"compiler_or_frontend_test_executed\": false\r\n}\r\n"
+                    },
+                    {
+                        "name":  "vswhere-minimal.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_NATIVE_POWERSHELL_WORK_AREA_JSON@@\\bns26\\pwsh7\\pwsh.exe",
+                                     "-NoLogo",
+                                     "-NoProfile",
+                                     "-NonInteractive",
+                                     "-File",
+                                     "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\vswhere-environment-diagnostic-candidate-v1\\probe-vswhere-environment.ps1",
+                                     "-Case",
+                                     "minimal"
+                                 ],
+                        "seconds":  0.6133245000382885,
+                        "exit_code":  0,
+                        "stdout_sha256":  "d11e591c045b6f3a42f3b0842865abe7d9f44dfd088f068345fd19053a30de49",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "{\r\n  \"schema\": \"vswhere-environment-diagnostic-v1\",\r\n  \"case\": \"minimal\",\r\n  \"program_data\": \"\",\r\n  \"all_users_profile\": \"\",\r\n  \"native_exit_code\": 0,\r\n  \"installation_paths\": [],\r\n  \"compiler_or_frontend_test_executed\": false\r\n}\r\n"
+                    },
+                    {
+                        "name":  "vswhere-minimal-with-programdata.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_NATIVE_POWERSHELL_WORK_AREA_JSON@@\\bns26\\pwsh7\\pwsh.exe",
+                                     "-NoLogo",
+                                     "-NoProfile",
+                                     "-NonInteractive",
+                                     "-File",
+                                     "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\vswhere-environment-diagnostic-candidate-v1\\probe-vswhere-environment.ps1",
+                                     "-Case",
+                                     "minimal-with-programdata"
+                                 ],
+                        "seconds":  0.569628500030376,
+                        "exit_code":  0,
+                        "stdout_sha256":  "9d717779916637c962731de27c3f509114383aff0e8ac626882f8e8b56c28e10",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "{\r\n  \"schema\": \"vswhere-environment-diagnostic-v1\",\r\n  \"case\": \"minimal-with-programdata\",\r\n  \"program_data\": \"@@RECOVERY_FINAL_PROGRAM_DATA_ROOT_NESTED_JSON@@\",\r\n  \"all_users_profile\": \"\",\r\n  \"native_exit_code\": 0,\r\n  \"installation_paths\": [\r\n    \"@@RECOVERY_FINAL_PROGRAM_FILES_64_NESTED_JSON@@\\\\Microsoft Visual Studio\\\\18\\\\Community\"\r\n  ],\r\n  \"compiler_or_frontend_test_executed\": false\r\n}\r\n"
+                    }
+                ],
+    "tests_executed":  false,
+    "reviewed_utc":  "2026-11-29T11:48:42.9369482Z"
+}

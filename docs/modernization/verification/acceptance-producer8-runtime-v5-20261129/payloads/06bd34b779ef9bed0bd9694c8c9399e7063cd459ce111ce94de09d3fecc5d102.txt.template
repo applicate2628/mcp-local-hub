@@ -1,0 +1,393 @@
+{
+    "schema":  "publication-original-root-data-audit-v1",
+    "status":  "PASS",
+    "physical_complete":  true,
+    "scope":  "cache-acceptance-stage-20261128-v71",
+    "config_sha256":  "807fc5b2d85e1401bfe894224845a8c91a0cc3b6a5a3b37435e5c6a9cccdaea8",
+    "receipt_sha256":  "aea4a9e41edf85134f3d55a03a0cf4fef1089edcb1e87ac7eef6f415d00e36ca",
+    "root_sha256":  "a659b2faa174d2b1fca2eddc6bc38a36e5c5c4a817f079b35e95074c73f32d28",
+    "outer_sha256":  "a54d6bd5b9b711258f4142e959bceae6e2641580e0c92c246678f9108068786f",
+    "commands_verified":  22,
+    "captures_verified":  44,
+    "results":  [
+                    {
+                        "name":  "head.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "rev-parse",
+                                     "HEAD"
+                                 ],
+                        "seconds":  2.140759199974127,
+                        "exit_code":  0,
+                        "stdout_sha256":  "c54786bba18d0f855ec0f0523a64c90793b08c47b9970d1dd3a2b320a66c00bf",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "e7d8ad888689cc76d5fd51bbd27601a3e4d764b0\n"
+                    },
+                    {
+                        "name":  "source13-followup-pre-status.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "status",
+                                     "--porcelain=v1",
+                                     "--untracked-files=all"
+                                 ],
+                        "seconds":  0.08526159997563809,
+                        "exit_code":  0,
+                        "stdout_sha256":  "ca7acfd91b166e7b2a29f451e204dcaa5e9cb2dbf183c8a5558cc1c544e9219d",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  " M internal/api/daemon_intent_test.go\n M internal/api/manifest_test_remote_test.go\n M internal/api/secrets_init_recovery.go\n M internal/api/secrets_init_recovery_test.go\n M internal/api/serena_intent_repair.go\n M internal/api/serena_intent_repair_test.go\n M internal/api/state_dacl_repair_windows_test.go\n M internal/api/supervisor_intent_build_test.go\n M internal/api/supervisor_intent_lock_ownership_test.go\n M internal/gui/supervisor_restart_spawn_windows_test.go\n?? internal/api/serena_intent_repair_native_root_windows_test.go\n"
+                    },
+                    {
+                        "name":  "source13-followup-clean-index.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "diff",
+                                     "--cached",
+                                     "--no-ext-diff",
+                                     "--no-textconv",
+                                     "--exit-code",
+                                     "--"
+                                 ],
+                        "seconds":  0.07227949996013194,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    },
+                    {
+                        "name":  "source13-followup-preimage-blobs.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "hash-object",
+                                     "--no-filters",
+                                     "--",
+                                     "internal/api/state_dacl_repair_windows_test.go",
+                                     "internal/api/supervisor_intent_build_test.go",
+                                     "internal/gui/supervisor_restart_spawn_windows_test.go",
+                                     "internal/api/daemon_intent_test.go",
+                                     "internal/api/manifest_test_remote_test.go",
+                                     "internal/api/serena_intent_repair.go",
+                                     "internal/api/serena_intent_repair_test.go",
+                                     "internal/api/serena_intent_repair_native_root_windows_test.go",
+                                     "internal/api/secrets_init_recovery.go",
+                                     "internal/api/supervisor_intent_lock_ownership_test.go",
+                                     "internal/api/secrets_init_recovery_test.go"
+                                 ],
+                        "seconds":  0.07766690000426024,
+                        "exit_code":  0,
+                        "stdout_sha256":  "bd77312c327c179b0253d4371d8299bc7134b3e24c57120f6a145dace848a0d9",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "8f1e9fba6aab0455c2c3070f6d20e3c5ef890a3c\ne3aaef4469a7e871fc846f54f85aead9fcc3fc22\nf080fbce89f794a2a9c66f8717f070bf9f9ca45a\n9decb47d18eba33d54b4369e1f8df6975a2cc2d8\n6a6334d3c6f436e33219edbc3b365f4db25918fc\n1626be8c30e35a7ba623a3a4e43b111af1c83c6e\n987c227ca6bc7546ab7e84aecef3338033148218\n25b3d8f841e2bf93e5ea68019691291bfa884618\n76e2e309190df0970aaba58737e6a9514e581ae1\nb223bdf6e6125dd870fbf1012a9e4ee261e6e025\na90d1c5ccc0356de4d65edfa6d236cbcdcf6ee7e\n"
+                    },
+                    {
+                        "name":  "source13-targeted-manifest-patch-check.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "apply",
+                                     "--check",
+                                     "--whitespace=error-all",
+                                     "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\targeted-repair-manifest-directory-fixture-candidate-v1\\delta.patch"
+                                 ],
+                        "seconds":  0.07408189994748682,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    },
+                    {
+                        "name":  "source13-raw-owner-patch-check.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "apply",
+                                     "--check",
+                                     "--whitespace=error-all",
+                                     "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\supervisor-observed-raw-owner-followup-candidate-v1\\delta.patch"
+                                 ],
+                        "seconds":  0.09421130002010614,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    },
+                    {
+                        "name":  "source13-gofmt-patch-check.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "apply",
+                                     "--check",
+                                     "--whitespace=error-all",
+                                     "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r12-test-gofmt-candidate-v1\\delta.patch"
+                                 ],
+                        "seconds":  0.09868549997918308,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    },
+                    {
+                        "name":  "source13-targeted-manifest-patch-apply.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "apply",
+                                     "--whitespace=error-all",
+                                     "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\targeted-repair-manifest-directory-fixture-candidate-v1\\delta.patch"
+                                 ],
+                        "seconds":  0.09169310005381703,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    },
+                    {
+                        "name":  "source13-raw-owner-patch-apply.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "apply",
+                                     "--whitespace=error-all",
+                                     "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\supervisor-observed-raw-owner-followup-candidate-v1\\delta.patch"
+                                 ],
+                        "seconds":  0.08396359998732805,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    },
+                    {
+                        "name":  "source13-gofmt-patch-apply.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "apply",
+                                     "--whitespace=error-all",
+                                     "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-r12-test-gofmt-candidate-v1\\delta.patch"
+                                 ],
+                        "seconds":  0.10372229991480708,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    },
+                    {
+                        "name":  "source13-followup-postimage-blobs.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "hash-object",
+                                     "--no-filters",
+                                     "--",
+                                     "internal/api/state_dacl_repair_windows_test.go",
+                                     "internal/api/supervisor_intent_build_test.go",
+                                     "internal/gui/supervisor_restart_spawn_windows_test.go",
+                                     "internal/api/daemon_intent_test.go",
+                                     "internal/api/manifest_test_remote_test.go",
+                                     "internal/api/serena_intent_repair.go",
+                                     "internal/api/serena_intent_repair_test.go",
+                                     "internal/api/serena_intent_repair_native_root_windows_test.go",
+                                     "internal/api/secrets_init_recovery.go",
+                                     "internal/api/supervisor_intent_lock_ownership_test.go",
+                                     "internal/api/secrets_init_recovery_test.go"
+                                 ],
+                        "seconds":  0.08283299999311566,
+                        "exit_code":  0,
+                        "stdout_sha256":  "527ee260d5e6ce1b085c8327f5228e73c777ba5bcf52d98df48e70694a5b3f6c",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "8f1e9fba6aab0455c2c3070f6d20e3c5ef890a3c\ne3aaef4469a7e871fc846f54f85aead9fcc3fc22\nf080fbce89f794a2a9c66f8717f070bf9f9ca45a\n9decb47d18eba33d54b4369e1f8df6975a2cc2d8\n60c8dfda8cc71dd43700299c03e2ee1b072db14b\n1626be8c30e35a7ba623a3a4e43b111af1c83c6e\n83d8ceaf90b41edd948b28ddf545437b7ed44ca6\n25b3d8f841e2bf93e5ea68019691291bfa884618\n76e2e309190df0970aaba58737e6a9514e581ae1\n37c6159b3c57e6ce7a23a3c9c87ef2bad6a9b2dc\na90d1c5ccc0356de4d65edfa6d236cbcdcf6ee7e\n"
+                    },
+                    {
+                        "name":  "source13-followup-gofmt-list.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GO_DISTRIBUTION_ROOT_JSON@@\\bin\\gofmt.exe",
+                                     "-l",
+                                     "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\internal\\api\\state_dacl_repair_windows_test.go",
+                                     "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\internal\\api\\supervisor_intent_build_test.go",
+                                     "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\internal\\gui\\supervisor_restart_spawn_windows_test.go",
+                                     "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\internal\\api\\daemon_intent_test.go",
+                                     "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\internal\\api\\manifest_test_remote_test.go",
+                                     "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\internal\\api\\serena_intent_repair.go",
+                                     "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\internal\\api\\serena_intent_repair_test.go",
+                                     "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\internal\\api\\serena_intent_repair_native_root_windows_test.go",
+                                     "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\internal\\api\\secrets_init_recovery.go",
+                                     "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\internal\\api\\supervisor_intent_lock_ownership_test.go",
+                                     "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13\\internal\\api\\secrets_init_recovery_test.go"
+                                 ],
+                        "seconds":  0.21456260001286864,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    },
+                    {
+                        "name":  "source13-followup-api-default.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GO_DISTRIBUTION_ROOT_JSON@@\\bin\\go.exe",
+                                     "test",
+                                     "-v",
+                                     "-count=1",
+                                     "-timeout",
+                                     "5m",
+                                     "-run",
+                                     "^(TestSerenaIntentRepairResultOutcomeContractFailsClosed|TestGhostRegistryLock_SerenaIntentRepairFailsLoud|TestGhostSupervisorIntentLock_SerenaIntentRepairFailsLoud|TestRepairSerenaIntentFromRegistry_Healthy_NoOp|TestRepairSerenaIntentFromRegistry_MissingRowAppended|TestRepairSerenaIntentFromRegistry_IntentMissingProjectionBecomesCoherent|TestRepairSerenaIntentFromRegistry_DoesNotClobberConcurrentRow|TestRepairSerenaIntentFromRegistry_IntroduceCrashDefers|TestRepairSerenaIntentFromRegistry_IntentLockContended_Skips|TestRepairSerenaIntentFromRegistry_SecondCallIsNoOp|TestRepairSerenaIntentFromRegistry_RegistryLockContended_Skips|TestRepairSerenaIntentFromRegistry_MissingIntentFile_Defers|TestRepairSerenaIntentFromRegistry_DivergentRow_SkippedNotReappended|TestRepairSerenaIntentFromRegistry_StaleWorkspacePath_Skipped|TestRepairSerenaIntentFromRegistry_LegacyNilSpecRow_Deferred|TestRepairSerenaIntentFromRegistry_EventLogLockContentionDoesNotBlockOrHoldStateLocks|TestRepairSerenaIntentFromRegistry_PendingSerenaRemoval_SkippedNotReappended|TestPreviewSerenaIntentRepairFromRegistry_ReportsWithoutWriting|TestTargetedSerenaRepair_UnitOwnerAndTargetRefusalsPreserveBytes|TestTargetedSerenaRepair_UnitPreparationFailureAfterUnlockedCapture|TestTargetedSerenaRepair_UnitRepeatLegacyAndPendingRemainDistinct|TestTargetedSerenaRepair_PublicNativeRootRejectsFixtureOverride|TestSecretsInit_RecoveryStages|TestSecretsInit_RecoveryRetentionFaults|TestSecretsInit_RecoveryCodec|TestSecretsInit_RecoveryProducer|TestSecretsInit_RecoveryProducerPersistenceFailures|TestSecretsInit_RecoveryStrictWriterFaults|TestSecretsInit_RecoveryReadbackAndIndependentInspect|TestSecretsInit_RecoveryCapacity|TestSecretsInit_RecoveryReadOnlyReport|TestSecretsInit_RecoveryConcurrentTerminalAndConflict|TestSecretsInit_RecoveryCaptureRefusal|TestSecretsInit_RecoveryLockReleaseDisposition|TestSecretsInit_RecoveryUnlockFailurePreservesEvidence|TestSupervisorIntentLockOwnershipProductionInventory|TestSupervisorIntentLockOwnershipFixtureMatrix|TestAppliedReleaseClassifierFixtureRejectsSibling|TestRegistryLock_ReleaseFailureIsReportedAndReacquireFailsFast|TestLockLeafLedgered_ConcurrentWaiterSeesReleasePoison|TestReleaseAndJoinAppliedSettlementMatrix|TestRepairStateFileDACL_WindowsRepairsBroadCurrentUserFileAndHardenedReadPasses|TestRepairStateFileDACL_WindowsHeldOpenFileRefusesAndLeavesDACLUnchanged|TestRepairStateFileDACL_WindowsRefusesCurrentUserWriteDACOnlyStaleDACLWithRunbookPointer|TestRepairStateFileDACL_WindowsReportsAllRemovedSIDs|TestRepairStateFileDACL_WindowsForeignOwnerPredicateAndIntegration|TestSerenaOrPlanDaemonsCarriesManifestHash|TestTryReadDaemonIntent_TimesOutWhenLockHeld|TestTryReadDaemonIntent_CorruptFileUnderLockContention|TestSendRemoteInitialize_ScrubbedErrorPreservesChain|TestSendRemoteInitialize_RespectsContextDeadline)$",
+                                     "./internal/api"
+                                 ],
+                        "seconds":  113.81589379999787,
+                        "exit_code":  0,
+                        "stdout_sha256":  "f1191ca322bb5110f944b94db1af0357e7672a5170e85e7444db635b1ce6cb42",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "=== RUN   TestTryReadDaemonIntent_TimesOutWhenLockHeld\n--- PASS: TestTryReadDaemonIntent_TimesOutWhenLockHeld (0.06s)\n=== RUN   TestTryReadDaemonIntent_CorruptFileUnderLockContention\n--- PASS: TestTryReadDaemonIntent_CorruptFileUnderLockContention (0.14s)\n=== RUN   TestRegistryLock_ReleaseFailureIsReportedAndReacquireFailsFast\n--- PASS: TestRegistryLock_ReleaseFailureIsReportedAndReacquireFailsFast (0.00s)\n=== RUN   TestLockLeafLedgered_ConcurrentWaiterSeesReleasePoison\n--- PASS: TestLockLeafLedgered_ConcurrentWaiterSeesReleasePoison (0.05s)\n=== RUN   TestReleaseAndJoinAppliedSettlementMatrix\n=== RUN   TestReleaseAndJoinAppliedSettlementMatrix/success-nil\n=== RUN   TestReleaseAndJoinAppliedSettlementMatrix/success-primary\n=== RUN   TestReleaseAndJoinAppliedSettlementMatrix/release-unapplied\n=== RUN   TestReleaseAndJoinAppliedSettlementMatrix/release-applied\n=== RUN   TestReleaseAndJoinAppliedSettlementMatrix/primary-and-release-applied\n--- PASS: TestReleaseAndJoinAppliedSettlementMatrix (0.00s)\n    --- PASS: TestReleaseAndJoinAppliedSettlementMatrix/success-nil (0.00s)\n    --- PASS: TestReleaseAndJoinAppliedSettlementMatrix/success-primary (0.00s)\n    --- PASS: TestReleaseAndJoinAppliedSettlementMatrix/release-unapplied (0.00s)\n    --- PASS: TestReleaseAndJoinAppliedSettlementMatrix/release-applied (0.00s)\n    --- PASS: TestReleaseAndJoinAppliedSettlementMatrix/primary-and-release-applied (0.00s)\n=== RUN   TestSendRemoteInitialize_ScrubbedErrorPreservesChain\n--- PASS: TestSendRemoteInitialize_ScrubbedErrorPreservesChain (0.11s)\n=== RUN   TestSendRemoteInitialize_RespectsContextDeadline\n--- PASS: TestSendRemoteInitialize_RespectsContextDeadline (0.20s)\n=== RUN   TestSecretsInit_RecoveryStages\n--- PASS: TestSecretsInit_RecoveryStages (23.78s)\n=== RUN   TestSecretsInit_RecoveryRetentionFaults\n=== RUN   TestSecretsInit_RecoveryRetentionFaults/prepared\n=== RUN   TestSecretsInit_RecoveryRetentionFaults/complete\n=== RUN   TestSecretsInit_RecoveryRetentionFaults/retired\n--- PASS: TestSecretsInit_RecoveryRetentionFaults (9.75s)\n    --- PASS: TestSecretsInit_RecoveryRetentionFaults/prepared (2.60s)\n    --- PASS: TestSecretsInit_RecoveryRetentionFaults/complete (4.58s)\n    --- PASS: TestSecretsInit_RecoveryRetentionFaults/retired (2.57s)\n=== RUN   TestSecretsInit_RecoveryCodec\n--- PASS: TestSecretsInit_RecoveryCodec (1.32s)\n=== RUN   TestSecretsInit_RecoveryProducer\n--- PASS: TestSecretsInit_RecoveryProducer (3.75s)\n=== RUN   TestSecretsInit_RecoveryProducerPersisten"
+                    },
+                    {
+                        "name":  "source13-followup-api-tagged.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GO_DISTRIBUTION_ROOT_JSON@@\\bin\\go.exe",
+                                     "test",
+                                     "-tags=test_state_path_env",
+                                     "-v",
+                                     "-count=1",
+                                     "-timeout",
+                                     "5m",
+                                     "-run",
+                                     "^(TestSerenaIntentRepairResultOutcomeContractFailsClosed|TestGhostRegistryLock_SerenaIntentRepairFailsLoud|TestGhostSupervisorIntentLock_SerenaIntentRepairFailsLoud|TestRepairSerenaIntentFromRegistry_Healthy_NoOp|TestRepairSerenaIntentFromRegistry_MissingRowAppended|TestRepairSerenaIntentFromRegistry_IntentMissingProjectionBecomesCoherent|TestRepairSerenaIntentFromRegistry_DoesNotClobberConcurrentRow|TestRepairSerenaIntentFromRegistry_IntroduceCrashDefers|TestRepairSerenaIntentFromRegistry_IntentLockContended_Skips|TestRepairSerenaIntentFromRegistry_SecondCallIsNoOp|TestRepairSerenaIntentFromRegistry_RegistryLockContended_Skips|TestRepairSerenaIntentFromRegistry_MissingIntentFile_Defers|TestRepairSerenaIntentFromRegistry_DivergentRow_SkippedNotReappended|TestRepairSerenaIntentFromRegistry_StaleWorkspacePath_Skipped|TestRepairSerenaIntentFromRegistry_LegacyNilSpecRow_Deferred|TestRepairSerenaIntentFromRegistry_EventLogLockContentionDoesNotBlockOrHoldStateLocks|TestRepairSerenaIntentFromRegistry_PendingSerenaRemoval_SkippedNotReappended|TestPreviewSerenaIntentRepairFromRegistry_ReportsWithoutWriting|TestTargetedSerenaRepair_UnitOwnerAndTargetRefusalsPreserveBytes|TestTargetedSerenaRepair_UnitPreparationFailureAfterUnlockedCapture|TestTargetedSerenaRepair_UnitRepeatLegacyAndPendingRemainDistinct|TestTargetedSerenaRepair_PublicNativeRootRejectsFixtureOverride|TestSecretsInit_RecoveryStages|TestSecretsInit_RecoveryRetentionFaults|TestSecretsInit_RecoveryCodec|TestSecretsInit_RecoveryProducer|TestSecretsInit_RecoveryProducerPersistenceFailures|TestSecretsInit_RecoveryStrictWriterFaults|TestSecretsInit_RecoveryReadbackAndIndependentInspect|TestSecretsInit_RecoveryCapacity|TestSecretsInit_RecoveryReadOnlyReport|TestSecretsInit_RecoveryConcurrentTerminalAndConflict|TestSecretsInit_RecoveryCaptureRefusal|TestSecretsInit_RecoveryLockReleaseDisposition|TestSecretsInit_RecoveryUnlockFailurePreservesEvidence|TestSupervisorIntentLockOwnershipProductionInventory|TestSupervisorIntentLockOwnershipFixtureMatrix|TestAppliedReleaseClassifierFixtureRejectsSibling|TestRegistryLock_ReleaseFailureIsReportedAndReacquireFailsFast|TestLockLeafLedgered_ConcurrentWaiterSeesReleasePoison|TestReleaseAndJoinAppliedSettlementMatrix|TestRepairStateFileDACL_WindowsRepairsBroadCurrentUserFileAndHardenedReadPasses|TestRepairStateFileDACL_WindowsHeldOpenFileRefusesAndLeavesDACLUnchanged|TestRepairStateFileDACL_WindowsRefusesCurrentUserWriteDACOnlyStaleDACLWithRunbookPointer|TestRepairStateFileDACL_WindowsReportsAllRemovedSIDs|TestRepairStateFileDACL_WindowsForeignOwnerPredicateAndIntegration|TestSerenaOrPlanDaemonsCarriesManifestHash|TestTryReadDaemonIntent_TimesOutWhenLockHeld|TestTryReadDaemonIntent_CorruptFileUnderLockContention|TestSendRemoteInitialize_ScrubbedErrorPreservesChain|TestSendRemoteInitialize_RespectsContextDeadline)$",
+                                     "./internal/api"
+                                 ],
+                        "seconds":  98.62055570003577,
+                        "exit_code":  0,
+                        "stdout_sha256":  "48bd252240ce2614cde927687943a60066857cadf28fd48f97b5aabeb477ecd6",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "=== RUN   TestTryReadDaemonIntent_TimesOutWhenLockHeld\n--- PASS: TestTryReadDaemonIntent_TimesOutWhenLockHeld (0.06s)\n=== RUN   TestTryReadDaemonIntent_CorruptFileUnderLockContention\n--- PASS: TestTryReadDaemonIntent_CorruptFileUnderLockContention (0.15s)\n=== RUN   TestRegistryLock_ReleaseFailureIsReportedAndReacquireFailsFast\n--- PASS: TestRegistryLock_ReleaseFailureIsReportedAndReacquireFailsFast (0.00s)\n=== RUN   TestLockLeafLedgered_ConcurrentWaiterSeesReleasePoison\n--- PASS: TestLockLeafLedgered_ConcurrentWaiterSeesReleasePoison (0.05s)\n=== RUN   TestReleaseAndJoinAppliedSettlementMatrix\n=== RUN   TestReleaseAndJoinAppliedSettlementMatrix/success-nil\n=== RUN   TestReleaseAndJoinAppliedSettlementMatrix/success-primary\n=== RUN   TestReleaseAndJoinAppliedSettlementMatrix/release-unapplied\n=== RUN   TestReleaseAndJoinAppliedSettlementMatrix/release-applied\n=== RUN   TestReleaseAndJoinAppliedSettlementMatrix/primary-and-release-applied\n--- PASS: TestReleaseAndJoinAppliedSettlementMatrix (0.00s)\n    --- PASS: TestReleaseAndJoinAppliedSettlementMatrix/success-nil (0.00s)\n    --- PASS: TestReleaseAndJoinAppliedSettlementMatrix/success-primary (0.00s)\n    --- PASS: TestReleaseAndJoinAppliedSettlementMatrix/release-unapplied (0.00s)\n    --- PASS: TestReleaseAndJoinAppliedSettlementMatrix/release-applied (0.00s)\n    --- PASS: TestReleaseAndJoinAppliedSettlementMatrix/primary-and-release-applied (0.00s)\n=== RUN   TestSendRemoteInitialize_ScrubbedErrorPreservesChain\n--- PASS: TestSendRemoteInitialize_ScrubbedErrorPreservesChain (0.11s)\n=== RUN   TestSendRemoteInitialize_RespectsContextDeadline\n--- PASS: TestSendRemoteInitialize_RespectsContextDeadline (0.20s)\n=== RUN   TestSecretsInit_RecoveryStages\n--- PASS: TestSecretsInit_RecoveryStages (0.82s)\n=== RUN   TestSecretsInit_RecoveryRetentionFaults\n=== RUN   TestSecretsInit_RecoveryRetentionFaults/prepared\n=== RUN   TestSecretsInit_RecoveryRetentionFaults/complete\n=== RUN   TestSecretsInit_RecoveryRetentionFaults/retired\n--- PASS: TestSecretsInit_RecoveryRetentionFaults (6.97s)\n    --- PASS: TestSecretsInit_RecoveryRetentionFaults/prepared (0.19s)\n    --- PASS: TestSecretsInit_RecoveryRetentionFaults/complete (1.33s)\n    --- PASS: TestSecretsInit_RecoveryRetentionFaults/retired (5.44s)\n=== RUN   TestSecretsInit_RecoveryCodec\n--- PASS: TestSecretsInit_RecoveryCodec (1.26s)\n=== RUN   TestSecretsInit_RecoveryProducer\n--- PASS: TestSecretsInit_RecoveryProducer (4.41s)\n=== RUN   TestSecretsInit_RecoveryProducerPersistenc"
+                    },
+                    {
+                        "name":  "source13-followup-gui-default.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GO_DISTRIBUTION_ROOT_JSON@@\\bin\\go.exe",
+                                     "test",
+                                     "-v",
+                                     "-count=1",
+                                     "-timeout",
+                                     "5m",
+                                     "-run",
+                                     "^(TestStartDetachedSupervisorTolerant_SuccessReturnsStarted|TestStartDetachedSupervisorTolerant_NonAccessDeniedError_NotRetried|TestStartDetachedSupervisorTolerant_RequiredAccessDeniedNoFallback)$",
+                                     "./internal/gui"
+                                 ],
+                        "seconds":  21.41699600010179,
+                        "exit_code":  0,
+                        "stdout_sha256":  "731135c3f408dabef2fd2820f570ae7927541fcc84e8a8b57155c8a81008432c",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "=== RUN   TestStartDetachedSupervisorTolerant_SuccessReturnsStarted\n--- PASS: TestStartDetachedSupervisorTolerant_SuccessReturnsStarted (0.05s)\n=== RUN   TestStartDetachedSupervisorTolerant_NonAccessDeniedError_NotRetried\n--- PASS: TestStartDetachedSupervisorTolerant_NonAccessDeniedError_NotRetried (0.16s)\n=== RUN   TestStartDetachedSupervisorTolerant_RequiredAccessDeniedNoFallback\n--- PASS: TestStartDetachedSupervisorTolerant_RequiredAccessDeniedNoFallback (0.00s)\nPASS\nok  \tmcp-local-hub/internal/gui\t0.914s\n"
+                    },
+                    {
+                        "name":  "source13-followup-final-blobs.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "hash-object",
+                                     "--no-filters",
+                                     "--",
+                                     "internal/api/state_dacl_repair_windows_test.go",
+                                     "internal/api/supervisor_intent_build_test.go",
+                                     "internal/gui/supervisor_restart_spawn_windows_test.go",
+                                     "internal/api/daemon_intent_test.go",
+                                     "internal/api/manifest_test_remote_test.go",
+                                     "internal/api/serena_intent_repair.go",
+                                     "internal/api/serena_intent_repair_test.go",
+                                     "internal/api/serena_intent_repair_native_root_windows_test.go",
+                                     "internal/api/secrets_init_recovery.go",
+                                     "internal/api/supervisor_intent_lock_ownership_test.go",
+                                     "internal/api/secrets_init_recovery_test.go"
+                                 ],
+                        "seconds":  0.07349019998218864,
+                        "exit_code":  0,
+                        "stdout_sha256":  "527ee260d5e6ce1b085c8327f5228e73c777ba5bcf52d98df48e70694a5b3f6c",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "8f1e9fba6aab0455c2c3070f6d20e3c5ef890a3c\ne3aaef4469a7e871fc846f54f85aead9fcc3fc22\nf080fbce89f794a2a9c66f8717f070bf9f9ca45a\n9decb47d18eba33d54b4369e1f8df6975a2cc2d8\n60c8dfda8cc71dd43700299c03e2ee1b072db14b\n1626be8c30e35a7ba623a3a4e43b111af1c83c6e\n83d8ceaf90b41edd948b28ddf545437b7ed44ca6\n25b3d8f841e2bf93e5ea68019691291bfa884618\n76e2e309190df0970aaba58737e6a9514e581ae1\n37c6159b3c57e6ce7a23a3c9c87ef2bad6a9b2dc\na90d1c5ccc0356de4d65edfa6d236cbcdcf6ee7e\n"
+                    },
+                    {
+                        "name":  "source13-followup-final-whitespace.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "diff",
+                                     "--check",
+                                     "--"
+                                 ],
+                        "seconds":  0.09102599998004735,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    },
+                    {
+                        "name":  "source13-followup-final-status.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "status",
+                                     "--porcelain=v1",
+                                     "--untracked-files=all"
+                                 ],
+                        "seconds":  0.34345639997627586,
+                        "exit_code":  0,
+                        "stdout_sha256":  "ca7acfd91b166e7b2a29f451e204dcaa5e9cb2dbf183c8a5558cc1c544e9219d",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  " M internal/api/daemon_intent_test.go\n M internal/api/manifest_test_remote_test.go\n M internal/api/secrets_init_recovery.go\n M internal/api/secrets_init_recovery_test.go\n M internal/api/serena_intent_repair.go\n M internal/api/serena_intent_repair_test.go\n M internal/api/state_dacl_repair_windows_test.go\n M internal/api/supervisor_intent_build_test.go\n M internal/api/supervisor_intent_lock_ownership_test.go\n M internal/gui/supervisor_restart_spawn_windows_test.go\n?? internal/api/serena_intent_repair_native_root_windows_test.go\n"
+                    },
+                    {
+                        "name":  "source13-followup-final-index.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "ls-files",
+                                     "--stage"
+                                 ],
+                        "seconds":  0.07872949994634837,
+                        "exit_code":  0,
+                        "stdout_sha256":  "8591b10d5a4f65d5e4a6d35781ba9f87f7743edbd282506d90e890fdbb225a5f",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "100644 8ed260ad5036af6cdea455fb042580fdf7555e7a 0\t.github/workflows/npm-publish.yml\n100644 fb1584ca2e05e964341ea8cb03ae691d3f3b493b 0\t.gitignore\n100644 2a0fdd63f6e166168e2706b6c04842f5ab5a92bc 0\t.plans/2026-11/.gitattributes\n100644 e37b24d9804de327b0ed64b6ca7b0dccc0bda9d9 0\t.plans/2026-11/archguard-source-binding-20261122.json\n100644 adc45eef6647d912ee20ba7c01b2dd9d80ae7d16 0\t.plans/2026-11/audit-followup-review-20261125.json\n100644 41486fb6e0b9ee0b5a4c679f09e446007072ffca 0\t.plans/2026-11/audit-implementation-status-20261125.json\n100644 48fcd97d40a85b71a5828455b825b6e3d6409ab5 0\t.plans/2026-11/audit-implementation-status-20261125.md\n100644 5f0789b9e2bd519139e9ddd2106b82c0ebbc030b 0\t.plans/2026-11/audit-publication-readback-20261125.json\n100644 a953189831357f2312413026e68efaa6f62fdf52 0\t.plans/2026-11/audit-remediation-20261125.md\n100644 05ed734c9844a67855ddaacf89223a53180a4cb9 0\t.plans/2026-11/cmake-terminal-closeout-20261122.json\n100644 9ac2ddc4dfd3ea6c54e67f89bae9b0f45d5a5a02 0\t.plans/2026-11/continuation-closeout-20261122.json\n100644 d46294b4a2644f09e1d5b0cb90c23b37200856f7 0\t.plans/2026-11/continuation-closeout-evidence-20261122.tar.xz\n100644 7184d58ba300faeff1a443486af73c78fe9b1cc0 0\t.plans/2026-11/continuation-final-readback-20261122.json\n100644 d605fe7430f0f808a9cf7d0a1d5ea6bff3f883a1 0\t.plans/2026-11/continuation-scope-audit-20261122.md\n100644 e731017bfd866100ca076b97d9d7ee86ae816f12 0\t.plans/2026-11/gate-fixtures-failure-control-20261125.patch\n100644 f2d121af7d06f8a45ed8073d465243828f57f8ee 0\t.plans/2026-11/integration-audit-20261125/.gitattributes\n100644 57954ee6e7e834a97e7990dc7b7caf94cbfa9978 0\t.plans/2026-11/integration-audit-20261125/ARTIFACTS.json\n100644 02d1642089c0bfe8a45e910b2af425e699809815 0\t.plans/2026-11/integration-audit-20261125/README.md\n100644 71a40a48291eb5b1aaa67929a0ae4e10d5013441 0\t.plans/2026-11/integration-audit-20261125/composition.json\n100644 cd2cab569a63617713ecbd0f369490dd60365ae4 0\t.plans/2026-11/integration-audit-20261125/native-evidence.json\n100644 75e2ce0e2a2100815a3ca16e4f0c28a2e909c869 0\t.plans/2026-11/integration-audit-20261125/native-evidence.md\n100644 7faedc88182d816cc9b7fb633b47cef4d1df5df8 0\t.plans/2026-11/integration-audit-20261125/negative-controls/api-port-helper-admission-negative.patch\n100644 fcf9a1b3c037c87887209e357ee7a92743730082 0\t.plans/2026-11/integration-audit-20261125/owner-inputs.json\n100644 d813a687edb4fd6611205cf8ed49cd52bcee7159 0\t.plans/2026-11/integration-audit-20261125/patches/api-port-hel"
+                    },
+                    {
+                        "name":  "source13-followup-tracked-diff.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "diff",
+                                     "--no-ext-diff",
+                                     "--no-textconv",
+                                     "--binary",
+                                     "--full-index",
+                                     "--no-renames",
+                                     "HEAD",
+                                     "--"
+                                 ],
+                        "seconds":  0.843559900065884,
+                        "exit_code":  0,
+                        "stdout_sha256":  "7a7bd672ee15e37138b4c30dd04b7cdb1931d295ec028fe5e5dc209db695600f",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "diff --git a/internal/api/daemon_intent_test.go b/internal/api/daemon_intent_test.go\nindex ae25a6d52b5427d242606438f6c745a269d34b7e..9decb47d18eba33d54b4369e1f8df6975a2cc2d8 100644\n--- a/internal/api/daemon_intent_test.go\n+++ b/internal/api/daemon_intent_test.go\n@@ -713,7 +713,7 @@ func TestClearDaemonIntent_CanonicalSizeRecheck_RejectsAt1024PreCanonical(t *tes\n // TestTryReadDaemonIntent_TimesOutWhenLockHeld guards the regression\n // from PR #142 round 2 P2: the tray aggregator\u0027s snapshot loop must\n // not stall behind a long-held daemon-intent.json flock. The test\n-// holds the flock on a sibling goroutine for 2 s, calls\n+// holds the flock until test cleanup (with a 2 s fallback), calls\n // TryReadDaemonIntent with a 50 ms budget, and asserts the read\n // returns within ~100 ms with State=missing and a timeout-flavoured\n // error — never the 2 s blocking stall the prior wiring exhibited.\n@@ -733,25 +733,30 @@ func TestTryReadDaemonIntent_TimesOutWhenLockHeld(t *testing.T) {\n \t}\n \tlockPath := filepath.Join(dir, intentLockLeaf)\n \n-\t// Hold the lock for 2 s on a sibling goroutine. The release\n-\t// happens unconditionally; even if the test\u0027s assertions fail\n-\t// the goroutine still unwinds cleanly within the 2 s window.\n+\t// Keep the lock held through the assertions, then release and join\n+\t// the original worker in cleanup. The existing 2 s fallback still\n+\t// releases the lock if cleanup has not signalled it first.\n \tholder := flock.New(lockPath)\n \tif err := holder.Lock(); err != nil {\n \t\tt.Fatalf(\"holder lock: %v\", err)\n \t}\n+\treleaseHolder := make(chan struct{})\n \tholderDone := make(chan struct{})\n+\tvar holderUnlockErr error\n \tgo func() {\n \t\tdefer close(holderDone)\n-\t\ttime.Sleep(2 * time.Second)\n-\t\t_ = holder.Unlock()\n+\t\tselect {\n+\t\tcase \u003c-releaseHolder:\n+\t\tcase \u003c-time.After(2 * time.Second):\n+\t\t}\n+\t\tholderUnlockErr = holder.Unlock()\n \t}()\n \tt.Cleanup(func() {\n-\t\t// Defensive: ensure the holder releases even if the test\n-\t\t// panics earlier than expected. Unlock is idempotent in the\n-\t\t// \"already unlocked\" case at the gofrs/flock level.\n-\t\t_ = holder.Unlock()\n+\t\tclose(releaseHolder)\n \t\t\u003c-holderDone\n+\t\tif holderUnlockErr != nil {\n+\t\t\tt.Errorf(\"holder unlock: %v\", holderUnlockErr)\n+\t\t}\n \t})\n \n \t// Sanity: confirm the holder actually has the lock by trying a\n@@ -1055,15 +1060,23 @@ func TestTryReadDaemonIntent_CorruptFileUnderLockContention(t *testing.T) {\n \tif lockErr := holder.Lock(); lockErr != nil {\n \t\tt.Fatalf(\"holder lock: %v\", lockErr)\n \t}\n+\trelease"
+                    },
+                    {
+                        "name":  "source13-followup-final-head.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "rev-parse",
+                                     "HEAD"
+                                 ],
+                        "seconds":  0.09230619994923472,
+                        "exit_code":  0,
+                        "stdout_sha256":  "c54786bba18d0f855ec0f0523a64c90793b08c47b9970d1dd3a2b320a66c00bf",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "e7d8ad888689cc76d5fd51bbd27601a3e4d764b0\n"
+                    },
+                    {
+                        "name":  "source13-followup-final-index-clean.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "diff",
+                                     "--cached",
+                                     "--no-ext-diff",
+                                     "--no-textconv",
+                                     "--exit-code",
+                                     "--"
+                                 ],
+                        "seconds":  0.0846962999785319,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    }
+                ],
+    "tests_executed":  false,
+    "reviewed_utc":  "2026-11-29T12:47:55.7632799Z"
+}

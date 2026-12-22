@@ -1,0 +1,60 @@
+#Requires -Version 7.0
+$ErrorActionPreference = 'Stop'
+$sourceRoot = '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\src13'
+$go = '@@RECOVERY_FINAL_GO_DISTRIBUTION_ROOT_RAW@@\bin\go.exe'
+$environmentPath = Join-Path $PSScriptRoot 'exact-environment.json'
+
+if ((Get-FileHash -LiteralPath $environmentPath -Algorithm SHA256).Hash.ToLowerInvariant() -cne '562b8b65d2090b91da905949cd78b36a732e28deaee9e1a6f1d9e51d0fa5b85d') {
+    throw 'Stage69 exact environment fingerprint changed.'
+}
+if ((Get-FileHash -LiteralPath $go -Algorithm SHA256).Hash.ToLowerInvariant() -cne '0176dbac02ff27ef54c6bc5b316c7c2a2a89f7c8cf5fd314a0e03d6d2b924113') {
+    throw 'Stage69 Go executable fingerprint changed.'
+}
+$exactEnvironment = Get-Content -LiteralPath $environmentPath -Raw | ConvertFrom-Json -AsHashtable
+foreach ($privateDirectory in @(
+    $exactEnvironment['TEMP'],
+    $exactEnvironment['USERPROFILE'],
+    $exactEnvironment['APPDATA'],
+    $exactEnvironment['LOCALAPPDATA'],
+    $exactEnvironment['GOPATH']
+)) {
+    [IO.Directory]::CreateDirectory($privateDirectory) | Out-Null
+}
+foreach ($cacheDirectory in @($exactEnvironment['GOMODCACHE'], $exactEnvironment['GOCACHE'])) {
+    if (-not (Test-Path -LiteralPath $cacheDirectory -PathType Container)) {
+        throw 'Stage69 requires the existing root-received D Go cache directories.'
+    }
+}
+
+$startInfo = [System.Diagnostics.ProcessStartInfo]::new()
+$startInfo.FileName = $go
+$startInfo.WorkingDirectory = $sourceRoot
+$startInfo.UseShellExecute = $false
+$startInfo.RedirectStandardInput = $false
+$startInfo.RedirectStandardOutput = $false
+$startInfo.RedirectStandardError = $false
+$startInfo.Environment.Clear()
+foreach ($key in $exactEnvironment.Keys) {
+    $startInfo.Environment[$key] = [string]$exactEnvironment[$key]
+}
+foreach ($argument in @(
+    'test', '-v', '-count=1', '-timeout', '5m',
+    '-run', '^TestCstDirectFrontendCrossesGoCapabilityAndFixedLocalPipe$',
+    './internal/daemon'
+)) {
+    $startInfo.ArgumentList.Add($argument)
+}
+
+$originalGo = [System.Diagnostics.Process]::new()
+$originalGo.StartInfo = $startInfo
+try {
+    if (-not $originalGo.Start()) {
+        throw 'Stage69 original Go process did not start.'
+    }
+    $originalGo.WaitForExit()
+    $nativeExitCode = $originalGo.ExitCode
+}
+finally {
+    $originalGo.Dispose()
+}
+exit $nativeExitCode

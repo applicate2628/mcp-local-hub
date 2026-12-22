@@ -1,0 +1,51 @@
+--- a/apply_final_tail.py
++++ b/apply_final_tail.py
+@@ -84,10 +84,10 @@
+ 
+ CHECKOUT = WORK / "pub664-tail-recovery-20261128"
+ RECOVERY = WORK / "mcp-acceptance-rebuild-20261127-v1" / "recovery-inputs-v1"
+-OUTPUT = RECOVERY / "acceptance-final-apply-v1-output"
+-HEAD = "06ccdc2cd92711e4c84ba442712e009441c3d516"
++OUTPUT = RECOVERY / "acceptance-final-apply-v2-output"
++HEAD = "80660ea427128f8fff07ccf8fed51d40d6b7f639"
+ DOCS = "docs/modernization/verification/"
+-PACKAGES = ("publication-recovery-closed-tail-20261129", "acceptance-final-run-20261129")
++PACKAGES = ("acceptance-final-completion-20261129",)
+ REPORT = ".plans/2026-11/open-pr-integration-20261117.md"
+ START = b"<!-- full-v6-closure-and-preparation-20261128:start -->"
+ END = b"<!-- full-v6-closure-and-preparation-20261128:end -->"
+@@ -169,7 +169,7 @@
+         destination_names.add(relative.casefold())
+ 
+     packages = cfg["packages"]
+-    need(isinstance(packages, list) and len(packages) == 2, "exact two package rows")
++    need(isinstance(packages, list) and len(packages) == 1, "exact one package row")
+     for package, basename in zip(packages, PACKAGES):
+         need(set(package) == {"basename", "source", "manifest_pin", "files"}
+              and package["basename"] == basename and type(package["files"]) is int
+--- a/config.template.json
++++ b/config.template.json
+@@ -2,19 +2,13 @@
+   "schema": "final-tail-data-apply-config-v1",
+   "reviewed": false,
+   "checkout": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\pub664-tail-recovery-20261128",
+-  "expected_head": "06ccdc2cd92711e4c84ba442712e009441c3d516",
++  "expected_head": "80660ea427128f8fff07ccf8fed51d40d6b7f639",
+   "recovery": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1",
+-  "output": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-apply-v1-output",
++  "output": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-apply-v2-output",
+   "packages": [
+     {
+-      "basename": "publication-recovery-closed-tail-20261129",
+-      "source": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\publication-recovery-closed-tail-evidence-v1",
+-      "manifest_pin": null,
+-      "files": null
+-    },
+-    {
+-      "basename": "acceptance-final-run-20261129",
+-      "source": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-run-evidence-v1",
++      "basename": "acceptance-final-completion-20261129",
++      "source": null,
+       "manifest_pin": null,
+       "files": null
+     }

@@ -1,0 +1,23 @@
+def classify_machine_path_match(raw, match):
+    """Classify only this legacy drive-prefix match; never alter published bytes."""
+    for scheme in (b"http://", b"https://"):
+        start = match.start() - (len(scheme) - 4)
+        end = start + len(scheme)
+        if start < 0 or raw[start:end].lower() != scheme:
+            continue
+        preceding = raw[start - 1:start] if start else b""
+        following = raw[end:end + 1]
+        if preceding and (preceding.isalnum() or preceding in b"+._-"):
+            continue
+        if following and following not in b"/\\ \t\r\n\"'<>":
+            return "http-scheme-suffix"
+    # Exact quoted UTC validators already proved in the frozen source inventory.
+    tokens = (br"'^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$'",
+              br'r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ"')
+    for token in tokens:
+        start = raw.find(token)
+        while start >= 0:
+            if start <= match.start() and match.end() <= start + len(token):
+                return "exact-date-regex-token"
+            start = raw.find(token, start + 1)
+    return "absolute-machine-path"

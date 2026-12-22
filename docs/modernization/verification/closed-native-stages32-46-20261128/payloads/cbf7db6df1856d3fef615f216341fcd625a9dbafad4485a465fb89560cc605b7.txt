@@ -1,0 +1,7 @@
+{
+    "status":  "EXACT_AFTERIMAGE_APPLIED",
+    "changed_files":  1,
+    "assertions_changed":  2,
+    "production_changes":  0,
+    "source_sha256":  "54e77f3fc7bb1fc5cd31af4b357afb785c0d94ca5763da4ab83ad6afc3177573"
+}

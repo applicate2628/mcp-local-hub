@@ -1,0 +1,209 @@
+{
+  "schema": "completion-materializer-role-diagnostic-v1",
+  "status": "EXACT_CLOSED_INVENTORY_SCANNED_NO_PUBLICATION",
+  "inventory_sha256": "ada27e0d8c541e6bbaf59f4eeb83f528e2c057d09c49cb3624f7c0e80c75fa24",
+  "materializer_sha256": "882ff10082583b99c46d276ccec56f329509d288bbd6cefcd48e3db8641578d3",
+  "gates_verified": 59,
+  "originals_scanned": 358,
+  "unmapped_occurrences": 31,
+  "matches": [
+    {
+      "role": "r11/control-only/api_receipt.json",
+      "line": 34598,
+      "original_line": "          \"test\": \"TestIsKnownClientLauncher/\\\"@@RECOVERY_RECEIVING_SYNTHETIC_CURSOR_LAUNCHER_PATH_NESTED_JSON@@\\\"_--some_flag\",",
+      "original_sha256": "1e194135209840c92b43a18282415d8e1ba23a02aeeafd88d49e7944fae61862"
+    },
+    {
+      "role": "r11/control-only/api_receipt.json",
+      "line": 34613,
+      "original_line": "          \"test\": \"TestIsKnownClientLauncher/@@RECOVERY_RECEIVING_SYNTHETIC_CLAUDE_LAUNCHER_PATH_NESTED_JSON@@\",",
+      "original_sha256": "1e194135209840c92b43a18282415d8e1ba23a02aeeafd88d49e7944fae61862"
+    },
+    {
+      "role": "r11/api-scoped/root/api-r11-root-receiving-v1.json",
+      "line": 29172,
+      "original_line": "        \"test\": \"TestIsKnownClientLauncher/\\\"@@RECOVERY_RECEIVING_SYNTHETIC_CURSOR_LAUNCHER_PATH_NESTED_JSON@@\\\"_--some_flag\",",
+      "original_sha256": "c06c75c2063f2ed9c2ad0056e1ab11acd9aaeda47b559251e84a29c61240a09d"
+    },
+    {
+      "role": "r11/api-scoped/root/api-r11-root-receiving-v1.json",
+      "line": 29187,
+      "original_line": "        \"test\": \"TestIsKnownClientLauncher/@@RECOVERY_RECEIVING_SYNTHETIC_CLAUDE_LAUNCHER_PATH_NESTED_JSON@@\",",
+      "original_sha256": "c06c75c2063f2ed9c2ad0056e1ab11acd9aaeda47b559251e84a29c61240a09d"
+    },
+    {
+      "role": "r11/api-scoped/captures/case/suite-owner.stdout.txt",
+      "line": 2521,
+      "original_line": "\u0016=== RUN   TestIsKnownClientLauncher/@@RECOVERY_RECEIVING_SYNTHETIC_CLAUDE_LAUNCHER_PATH_JSON@@",
+      "original_sha256": "78b2dc0e934ba23b515a6185ba74b2c3c203c09d07488bc7c6fe178c025584c4"
+    },
+    {
+      "role": "r11/api-scoped/captures/case/suite-owner.stdout.txt",
+      "line": 2522,
+      "original_line": "\u0016--- PASS: TestIsKnownClientLauncher/@@RECOVERY_RECEIVING_SYNTHETIC_CLAUDE_LAUNCHER_PATH_JSON@@ (0.00s)",
+      "original_sha256": "78b2dc0e934ba23b515a6185ba74b2c3c203c09d07488bc7c6fe178c025584c4"
+    },
+    {
+      "role": "r11/api-scoped/captures/case/suite-owner.stdout.txt",
+      "line": 2569,
+      "original_line": "\u0016=== RUN   TestIsKnownClientLauncher/\"@@RECOVERY_RECEIVING_SYNTHETIC_CURSOR_LAUNCHER_PATH_JSON@@\"_--some_flag",
+      "original_sha256": "78b2dc0e934ba23b515a6185ba74b2c3c203c09d07488bc7c6fe178c025584c4"
+    },
+    {
+      "role": "r11/api-scoped/captures/case/suite-owner.stdout.txt",
+      "line": 2570,
+      "original_line": "\u0016--- PASS: TestIsKnownClientLauncher/\"@@RECOVERY_RECEIVING_SYNTHETIC_CURSOR_LAUNCHER_PATH_JSON@@\"_--some_flag (0.00s)",
+      "original_sha256": "78b2dc0e934ba23b515a6185ba74b2c3c203c09d07488bc7c6fe178c025584c4"
+    },
+    {
+      "role": "r11/api-scoped/captures/case/suite-events.stdout.txt",
+      "line": 3337,
+      "original_line": "{\"Action\":\"run\",\"Package\":\"mcp-local-hub/internal/api\",\"Test\":\"TestIsKnownClientLauncher/@@RECOVERY_RECEIVING_SYNTHETIC_CLAUDE_LAUNCHER_PATH_NESTED_JSON@@\"}",
+      "original_sha256": "a5a6447371b434d0c5b2bf404d8ff7d3b1cbcfbbc1b63a3b75fee13b3fd9534e"
+    },
+    {
+      "role": "r11/api-scoped/captures/case/suite-events.stdout.txt",
+      "line": 3338,
+      "original_line": "{\"Action\":\"output\",\"Package\":\"mcp-local-hub/internal/api\",\"Test\":\"TestIsKnownClientLauncher/@@RECOVERY_RECEIVING_SYNTHETIC_CLAUDE_LAUNCHER_PATH_NESTED_JSON@@\",\"Output\":\"=== RUN   TestIsKnownClientLauncher/@@RECOVERY_RECEIVING_SYNTHETIC_CLAUDE_LAUNCHER_PATH_NESTED_JSON@@\\n\",\"OutputType\":\"frame\"}",
+      "original_sha256": "a5a6447371b434d0c5b2bf404d8ff7d3b1cbcfbbc1b63a3b75fee13b3fd9534e"
+    },
+    {
+      "role": "r11/api-scoped/captures/case/suite-events.stdout.txt",
+      "line": 3338,
+      "original_line": "{\"Action\":\"output\",\"Package\":\"mcp-local-hub/internal/api\",\"Test\":\"TestIsKnownClientLauncher/@@RECOVERY_RECEIVING_SYNTHETIC_CLAUDE_LAUNCHER_PATH_NESTED_JSON@@\",\"Output\":\"=== RUN   TestIsKnownClientLauncher/@@RECOVERY_RECEIVING_SYNTHETIC_CLAUDE_LAUNCHER_PATH_NESTED_JSON@@\\n\",\"OutputType\":\"frame\"}",
+      "original_sha256": "a5a6447371b434d0c5b2bf404d8ff7d3b1cbcfbbc1b63a3b75fee13b3fd9534e"
+    },
+    {
+      "role": "r11/api-scoped/captures/case/suite-events.stdout.txt",
+      "line": 3339,
+      "original_line": "{\"Action\":\"output\",\"Package\":\"mcp-local-hub/internal/api\",\"Test\":\"TestIsKnownClientLauncher/@@RECOVERY_RECEIVING_SYNTHETIC_CLAUDE_LAUNCHER_PATH_NESTED_JSON@@\",\"Output\":\"--- PASS: TestIsKnownClientLauncher/@@RECOVERY_RECEIVING_SYNTHETIC_CLAUDE_LAUNCHER_PATH_NESTED_JSON@@ (0.00s)\\n\",\"OutputType\":\"frame\"}",
+      "original_sha256": "a5a6447371b434d0c5b2bf404d8ff7d3b1cbcfbbc1b63a3b75fee13b3fd9534e"
+    },
+    {
+      "role": "r11/api-scoped/captures/case/suite-events.stdout.txt",
+      "line": 3339,
+      "original_line": "{\"Action\":\"output\",\"Package\":\"mcp-local-hub/internal/api\",\"Test\":\"TestIsKnownClientLauncher/@@RECOVERY_RECEIVING_SYNTHETIC_CLAUDE_LAUNCHER_PATH_NESTED_JSON@@\",\"Output\":\"--- PASS: TestIsKnownClientLauncher/@@RECOVERY_RECEIVING_SYNTHETIC_CLAUDE_LAUNCHER_PATH_NESTED_JSON@@ (0.00s)\\n\",\"OutputType\":\"frame\"}",
+      "original_sha256": "a5a6447371b434d0c5b2bf404d8ff7d3b1cbcfbbc1b63a3b75fee13b3fd9534e"
+    },
+    {
+      "role": "r11/api-scoped/captures/case/suite-events.stdout.txt",
+      "line": 3340,
+      "original_line": "{\"Action\":\"pass\",\"Package\":\"mcp-local-hub/internal/api\",\"Test\":\"TestIsKnownClientLauncher/@@RECOVERY_RECEIVING_SYNTHETIC_CLAUDE_LAUNCHER_PATH_NESTED_JSON@@\"}",
+      "original_sha256": "a5a6447371b434d0c5b2bf404d8ff7d3b1cbcfbbc1b63a3b75fee13b3fd9534e"
+    },
+    {
+      "role": "r11/api-scoped/captures/case/suite-events.stdout.txt",
+      "line": 3401,
+      "original_line": "{\"Action\":\"run\",\"Package\":\"mcp-local-hub/internal/api\",\"Test\":\"TestIsKnownClientLauncher/\\\"@@RECOVERY_RECEIVING_SYNTHETIC_CURSOR_LAUNCHER_PATH_NESTED_JSON@@\\\"_--some_flag\"}",
+      "original_sha256": "a5a6447371b434d0c5b2bf404d8ff7d3b1cbcfbbc1b63a3b75fee13b3fd9534e"
+    },
+    {
+      "role": "r11/api-scoped/captures/case/suite-events.stdout.txt",
+      "line": 3402,
+      "original_line": "{\"Action\":\"output\",\"Package\":\"mcp-local-hub/internal/api\",\"Test\":\"TestIsKnownClientLauncher/\\\"@@RECOVERY_RECEIVING_SYNTHETIC_CURSOR_LAUNCHER_PATH_NESTED_JSON@@\\\"_--some_flag\",\"Output\":\"=== RUN   TestIsKnownClientLauncher/\\\"@@RECOVERY_RECEIVING_SYNTHETIC_CURSOR_LAUNCHER_PATH_NESTED_JSON@@\\\"_--some_flag\\n\",\"OutputType\":\"frame\"}",
+      "original_sha256": "a5a6447371b434d0c5b2bf404d8ff7d3b1cbcfbbc1b63a3b75fee13b3fd9534e"
+    },
+    {
+      "role": "r11/api-scoped/captures/case/suite-events.stdout.txt",
+      "line": 3402,
+      "original_line": "{\"Action\":\"output\",\"Package\":\"mcp-local-hub/internal/api\",\"Test\":\"TestIsKnownClientLauncher/\\\"@@RECOVERY_RECEIVING_SYNTHETIC_CURSOR_LAUNCHER_PATH_NESTED_JSON@@\\\"_--some_flag\",\"Output\":\"=== RUN   TestIsKnownClientLauncher/\\\"@@RECOVERY_RECEIVING_SYNTHETIC_CURSOR_LAUNCHER_PATH_NESTED_JSON@@\\\"_--some_flag\\n\",\"OutputType\":\"frame\"}",
+      "original_sha256": "a5a6447371b434d0c5b2bf404d8ff7d3b1cbcfbbc1b63a3b75fee13b3fd9534e"
+    },
+    {
+      "role": "r11/api-scoped/captures/case/suite-events.stdout.txt",
+      "line": 3403,
+      "original_line": "{\"Action\":\"output\",\"Package\":\"mcp-local-hub/internal/api\",\"Test\":\"TestIsKnownClientLauncher/\\\"@@RECOVERY_RECEIVING_SYNTHETIC_CURSOR_LAUNCHER_PATH_NESTED_JSON@@\\\"_--some_flag\",\"Output\":\"--- PASS: TestIsKnownClientLauncher/\\\"@@RECOVERY_RECEIVING_SYNTHETIC_CURSOR_LAUNCHER_PATH_NESTED_JSON@@\\\"_--some_flag (0.00s)\\n\",\"OutputType\":\"frame\"}",
+      "original_sha256": "a5a6447371b434d0c5b2bf404d8ff7d3b1cbcfbbc1b63a3b75fee13b3fd9534e"
+    },
+    {
+      "role": "r11/api-scoped/captures/case/suite-events.stdout.txt",
+      "line": 3403,
+      "original_line": "{\"Action\":\"output\",\"Package\":\"mcp-local-hub/internal/api\",\"Test\":\"TestIsKnownClientLauncher/\\\"@@RECOVERY_RECEIVING_SYNTHETIC_CURSOR_LAUNCHER_PATH_NESTED_JSON@@\\\"_--some_flag\",\"Output\":\"--- PASS: TestIsKnownClientLauncher/\\\"@@RECOVERY_RECEIVING_SYNTHETIC_CURSOR_LAUNCHER_PATH_NESTED_JSON@@\\\"_--some_flag (0.00s)\\n\",\"OutputType\":\"frame\"}",
+      "original_sha256": "a5a6447371b434d0c5b2bf404d8ff7d3b1cbcfbbc1b63a3b75fee13b3fd9534e"
+    },
+    {
+      "role": "r11/api-scoped/captures/case/suite-events.stdout.txt",
+      "line": 3404,
+      "original_line": "{\"Action\":\"pass\",\"Package\":\"mcp-local-hub/internal/api\",\"Test\":\"TestIsKnownClientLauncher/\\\"@@RECOVERY_RECEIVING_SYNTHETIC_CURSOR_LAUNCHER_PATH_NESTED_JSON@@\\\"_--some_flag\"}",
+      "original_sha256": "a5a6447371b434d0c5b2bf404d8ff7d3b1cbcfbbc1b63a3b75fee13b3fd9534e"
+    },
+    {
+      "role": "r11/api-scoped/captures/namespace/proof/tests.stdout.log",
+      "line": 2521,
+      "original_line": "\u0016=== RUN   TestIsKnownClientLauncher/@@RECOVERY_RECEIVING_SYNTHETIC_CLAUDE_LAUNCHER_PATH_JSON@@",
+      "original_sha256": "78b2dc0e934ba23b515a6185ba74b2c3c203c09d07488bc7c6fe178c025584c4"
+    },
+    {
+      "role": "r11/api-scoped/captures/namespace/proof/tests.stdout.log",
+      "line": 2522,
+      "original_line": "\u0016--- PASS: TestIsKnownClientLauncher/@@RECOVERY_RECEIVING_SYNTHETIC_CLAUDE_LAUNCHER_PATH_JSON@@ (0.00s)",
+      "original_sha256": "78b2dc0e934ba23b515a6185ba74b2c3c203c09d07488bc7c6fe178c025584c4"
+    },
+    {
+      "role": "r11/api-scoped/captures/namespace/proof/tests.stdout.log",
+      "line": 2569,
+      "original_line": "\u0016=== RUN   TestIsKnownClientLauncher/\"@@RECOVERY_RECEIVING_SYNTHETIC_CURSOR_LAUNCHER_PATH_JSON@@\"_--some_flag",
+      "original_sha256": "78b2dc0e934ba23b515a6185ba74b2c3c203c09d07488bc7c6fe178c025584c4"
+    },
+    {
+      "role": "r11/api-scoped/captures/namespace/proof/tests.stdout.log",
+      "line": 2570,
+      "original_line": "\u0016--- PASS: TestIsKnownClientLauncher/\"@@RECOVERY_RECEIVING_SYNTHETIC_CURSOR_LAUNCHER_PATH_JSON@@\"_--some_flag (0.00s)",
+      "original_sha256": "78b2dc0e934ba23b515a6185ba74b2c3c203c09d07488bc7c6fe178c025584c4"
+    },
+    {
+      "role": "candidates/api-fixture-followup-v1/internal/api/phase_f_lifecycle_test.go",
+      "line": 494,
+      "original_line": "\t\t\tt.Errorf(\"@@RECOVERY_RECEIVING_GO_DAEMON_EVENT_MISSING_FORMAT_BODY_JSON@@\", taskName, logStr)",
+      "original_sha256": "080f0884d37221daa3a8eb946d95ae3b03546590fea5087b0f1243f66dc826cc"
+    },
+    {
+      "role": "candidates/api-fixture-followup-v1/internal/api/phase_f_lifecycle_test.go",
+      "line": 506,
+      "original_line": "\t\t\tt.Errorf(\"@@RECOVERY_RECEIVING_GO_DAEMON_BODY_MISSING_FORMAT_BODY_JSON@@\", frag, logStr)",
+      "original_sha256": "080f0884d37221daa3a8eb946d95ae3b03546590fea5087b0f1243f66dc826cc"
+    },
+    {
+      "role": "r11/api-timing/analysis/timing-analysis.json",
+      "line": 82,
+      "original_line": "    \"reader_python\": \"import pathlib,hashlib,json,collections,decimal\\nrp=pathlib.Path(\\\"@@RECOVERY_RECEIVING_NESTED_API_RECEIVING_METADATA_PATH_NESTED_JSON@@\\\")\\nrb=rp.read_bytes(); assert len(rb)==1558955 and hashlib.sha256(rb).hexdigest()=='c06c75c2063f2ed9c2ad0056e1ab11acd9aaeda47b559251e84a29c61240a09d'\\nr=json.loads(rb)\\nroots=[r'@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\r11\\\\x8b006b75759c',r'@@RECOVERY_RECEIVING_COMPLETION_WORK_AREA_NESTED_JSON@@\\\\r11\\\\n8035a3f62fee\\\\n\\\\r']\\nassert sorted(r['exact_payload_roots'])==sorted(roots) and r['physical_complete'] is True and r['diagnostic_payload_access'] is True and r['receiving_issues']==[] and r['classification']=='FAIL/CLOSED'\\nep=roots[0]+r'\\\\suite-events.stdout.txt'\\nassert r['allowed_capture_pins'][ep]=='a5a6447371b434d0c5b2bf404d8ff7d3b1cbcfbbc1b63a3b75fee13b3fd9534e'\\neb=pathlib.Path(ep).read_bytes(); assert len(eb)==2430065 and hashlib.sha256(eb).hexdigest()==r['allowed_capture_pins'][ep]\\nimport re\\nevents=[dict(json.loads(s),_line=i) for i,s in enumerate(eb.splitlines(),1) if s.strip()]\\nrx=re.compile(r'^\\\\s*--- (PASS|FAIL|SKIP): (.+) \\\\(([0-9]+(?:\\\\.[0-9]+)?)s\\\\)\\\\s*$')\\nterminal={};frames={};bad=[];starts={};active=set();overlaps=[];maxactive=0;root_order=[]\\nfor e in events:\\n name=e.get('Test',''); action=e['Action']\\n if action=='run':\\n  if name in starts: bad.append(['duplicate_start',name,e['_line']])\\n  starts[name]=e['_line']\\n  if '/' not in name:\\n   if active: overlaps.append([name,sorted(active),e['_line']])\\n   active.add(name);root_order.append(name);maxactive=max(maxactive,len(active))\\n if action in ('pass','fail','skip') and name:\\n  if name in terminal: bad.append(['duplicate_terminal',name,e['_line']])\\n  terminal[name]=e\\n  if '/' not in name: active.discard(name)\\n if action=='output':\\n  m=rx.fullmatch(e.get('Output',''))\\n@@RECOVERY_RECEIVING_ENCODED_TIMING_PYTHON_MATCH_CLAUSE_JSON@@   if n!=name or e.get('OutputType')!='frame': bad.append(['frame_identity',name,n,e['_line']])\\n   if n in frames: bad.append(['duplicate_frame',n,e['_line']])\\n   frames[n]={'test':n,'action':act.lower(),'seconds':secs,'frame_line':e['_line'],'start_line':starts.get(n)}\\nassert not bad,bad\\nassert set(frames)==set(terminal),(len(frames),len(terminal))\\nfor n,f in frames.items():\\n assert f['action']==terminal[n]['Action'] and f['frame_line']<terminal[n]['_line'],n\\n f['terminal_line']=terminal[n]['_line']\\nrows=list(frames.values());roots=[f for f in rows if '/' not in f['test']];subs=[f for f in rows if '/' in f['test']]\\ndef dec(f):return decimal.Decimal(f['seconds'])\\ndef total(xs):return str(sum((dec(f) for f in xs),decimal.Decimal(0)))\\ndef bucket(f):\\n v=dec(f)\\n return '0.00' if v==0 else '(0,0.10)' if v<decimal.Decimal('.10') else '[0.10,0.50)' if v<decimal.Decimal('.50') else '[0.50,1)' if v<1 else '[1,5)' if v<5 else '[5,10)' if v<10 else '[10,+)'\\nbuckets=[]\\nfor label in ['0.00','(0,0.10)','[0.10,0.50)','[0.50,1)','[1,5)','[5,10)','[10,+)']:\\n selected=[f for f in roots if bucket(f)==label];buckets.append({'range_seconds':label,'root_count':len(selected),'sum_seconds':total(selected)})\\norder_windows=[]\\nfor i in range(0,len(roots),100):\\n xs=roots[i:i+100];order_windows.append({'root_ordinals':[i+1,i+len(xs)],'first':xs[0]['test'],'last':xs[-1]['test'],'sum_seconds':total(xs),'cumulative_seconds':total(roots[:i+len(xs)])})\\nfamilies=collections.defaultdict(list)\\nfor f in roots:families[f['test'].split('_')[0]].append(f)\\nfam=sorted([{'prefix_before_underscore':k,'count':len(v),'sum_seconds':total(v)} for k,v in families.items()],key=lambda x:-decimal.Decimal(x['sum_seconds']))\\nprint(json.dumps({'columns':['test','action','seconds','start_line','frame_line','terminal_line'],'completed_test_rows':[[f[k] for k in ['test','action','seconds','start_line','frame_line','terminal_line']] for f in rows]},ensure_ascii=True))\",",
+      "original_sha256": "6ab3032ae3244a3e39afd8447ee4b6daf823beea91baa7d75433d152712e7696"
+    },
+    {
+      "role": "r11/api-timing/analysis/timing-analysis.json",
+      "line": 7855,
+      "original_line": "        \"TestIsKnownClientLauncher/@@RECOVERY_RECEIVING_SYNTHETIC_CLAUDE_LAUNCHER_PATH_NESTED_JSON@@\",",
+      "original_sha256": "6ab3032ae3244a3e39afd8447ee4b6daf823beea91baa7d75433d152712e7696"
+    },
+    {
+      "role": "r11/api-timing/analysis/timing-analysis.json",
+      "line": 7983,
+      "original_line": "        \"TestIsKnownClientLauncher/\\\"@@RECOVERY_RECEIVING_SYNTHETIC_CURSOR_LAUNCHER_PATH_NESTED_JSON@@\\\"_--some_flag\",",
+      "original_sha256": "6ab3032ae3244a3e39afd8447ee4b6daf823beea91baa7d75433d152712e7696"
+    },
+    {
+      "role": "native/cache-acceptance-stage-20261128-v61/captures/source12-preimage-02.stdout.txt",
+      "line": 494,
+      "original_line": "\t\t\tt.Errorf(\"@@RECOVERY_RECEIVING_GO_DAEMON_EVENT_MISSING_FORMAT_BODY_JSON@@\", taskName, logStr)",
+      "original_sha256": "d1aa7b28f985d0613b521eeacfb51bf9381ab324d3b5f358440e3fe8f44af97b"
+    },
+    {
+      "role": "native/cache-acceptance-stage-20261128-v61/captures/source12-preimage-02.stdout.txt",
+      "line": 506,
+      "original_line": "\t\t\tt.Errorf(\"@@RECOVERY_RECEIVING_GO_DAEMON_BODY_MISSING_FORMAT_BODY_JSON@@\", frag, logStr)",
+      "original_sha256": "d1aa7b28f985d0613b521eeacfb51bf9381ab324d3b5f358440e3fe8f44af97b"
+    }
+  ],
+  "marker_collisions": [
+    {
+      "role": "lineage/static85/static-inputs-v1.json",
+      "marker": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@"
+    }
+  ],
+  "classifier_changed": false,
+  "original_inputs_changed": false,
+  "materialized_outputs_created": false,
+  "Source_cache_images_or_ungranted_raw_read": false,
+  "preserved_sources_executed": false,
+  "native_Go_Git_started": false
+}

@@ -1,0 +1,110 @@
+{
+    "run":  "runs/cache-acceptance-stage-20261128-v57",
+    "source":  "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub664-363b",
+    "head":  "552211831d1b8126c227296f8680ece346cb292f",
+    "observed_files":  [
+                           "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-push-20261128-v16\\independent-root-data-audit.json",
+                           "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v56\\independent-root-data-audit.json"
+                       ],
+    "environment":  {
+                        "GIT_OPTIONAL_LOCKS":  "0",
+                        "GIT_TERMINAL_PROMPT":  "0",
+                        "GIT_NO_REPLACE_OBJECTS":  "1",
+                        "GIT_NO_LAZY_FETCH":  "1"
+                    },
+    "steps":  [
+                  {
+                      "name":  "rejected-tail-worktree-clean",
+                      "argv":  [
+                                   "git",
+                                   "diff",
+                                   "--quiet"
+                               ],
+                      "timeout":  30
+                  },
+                  {
+                      "name":  "rejected-tail-index-clean",
+                      "argv":  [
+                                   "git",
+                                   "diff",
+                                   "--cached",
+                                   "--quiet"
+                               ],
+                      "timeout":  30
+                  },
+                  {
+                      "name":  "preserve-rejected-tail-ref",
+                      "argv":  [
+                                   "git",
+                                   "update-ref",
+                                   "refs/archive/publication-refused-tail-20261129",
+                                   "552211831d1b8126c227296f8680ece346cb292f",
+                                   "0000000000000000000000000000000000000000"
+                               ],
+                      "timeout":  30
+                  },
+                  {
+                      "name":  "fresh-docs-recovery-worktree",
+                      "argv":  [
+                                   "git",
+                                   "-c",
+                                   "core.autocrlf=false",
+                                   "worktree",
+                                   "add",
+                                   "--detach",
+                                   "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub664-tail-recovery-20261128",
+                                   "d92001d88a605a2286a146fea6ad2776fe6ce43d"
+                               ],
+                      "timeout":  180
+                  },
+                  {
+                      "name":  "recovery-docs-head",
+                      "argv":  [
+                                   "git",
+                                   "-C",
+                                   "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub664-tail-recovery-20261128",
+                                   "rev-parse",
+                                   "HEAD"
+                               ],
+                      "timeout":  30,
+                      "stdout_contains":  [
+                                              "d92001d88a605a2286a146fea6ad2776fe6ce43d"
+                                          ]
+                  },
+                  {
+                      "name":  "recovery-docs-tree",
+                      "argv":  [
+                                   "git",
+                                   "-C",
+                                   "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub664-tail-recovery-20261128",
+                                   "rev-parse",
+                                   "HEAD^{tree}"
+                               ],
+                      "timeout":  30,
+                      "stdout_contains":  [
+                                              "17753ea0fcc9ae5c438a5633cad24668f9a6f73b"
+                                          ]
+                  },
+                  {
+                      "name":  "recovery-docs-status",
+                      "argv":  [
+                                   "git",
+                                   "-C",
+                                   "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub664-tail-recovery-20261128",
+                                   "status",
+                                   "--porcelain=v1",
+                                   "--untracked-files=all"
+                               ],
+                      "timeout":  30
+                  }
+              ],
+    "root_review":  {
+                        "purpose":  "Preserve rejected tail commit locally and create independent docs checkout from unchanged public d920 for corrected ordinary fast-forward",
+                        "rejected_commit":  "552211831d1b8126c227296f8680ece346cb292f",
+                        "public_parent":  "d92001d88a605a2286a146fea6ad2776fe6ce43d",
+                        "no_tests":  true,
+                        "held_scope_payload_access":  false,
+                        "force_push":  false,
+                        "merge":  false
+                    }
+}

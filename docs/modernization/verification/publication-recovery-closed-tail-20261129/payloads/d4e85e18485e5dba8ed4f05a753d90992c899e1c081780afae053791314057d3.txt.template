@@ -1,0 +1,18 @@
+# D-only retry producer receiving candidate v4
+
+Status: **PREPARED_NOT_BOUND_NOT_EXECUTED**. The original producer-v4 plan and result do not yet exist. This candidate performs no producer execution and grants no cache handoff.
+
+## Exact change
+
+Only fixed Source/bound/output/candidate operands advance to the independent D-only Source and fresh producer-v4. The template SHA reference is recalculated from the exact new template bytes. `v3-v4-path-delta.patch` contains the complete code difference. The original receipt schema, 12 commands, 24 command captures, input equality, per-command closure, original parent/outer checks, compiled Product/helper identity and error conditions remain unchanged.
+
+Source is `@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\pub666-final-ram-20261128`. Bound files are in `TOP\producer-final-bound-v4`; native output is `TASK\final-product-helper-inputs-v4`. No R path or expanded helper guard is involved.
+
+## Root sequence
+
+1. Verify every actual candidate member against artifact-manifest.json and review the full delta.
+2. After independent review creates the exact approved producer plan, bind this template using its actual approved-plan SHA. The binder derives the complete input count and SourceEpoch from the exact source map; do not substitute the old 4943 count or old runtime request.
+3. Receive only the original producer launch after its terminal controls exist. Root independently verifies the original outcomes, captures and received outputs. An actual compile failure remains FAIL/CLOSED; missing original physical closure remains ineligible.
+4. Only a newly received PASS/CLOSED producer may feed the separate runtime binder. This receiver does not authorize any later UNKNOWN consumer or grant full acceptance.
+
+Both old source files were recovered to their exact prior SHA values before deterministic path substitutions. Complete write readback and sizes are checked separately; actual new byte hashing and execution remain root work. No process, Source/cache/image payload, raw capture, PID probe, cleanup or R access occurred.

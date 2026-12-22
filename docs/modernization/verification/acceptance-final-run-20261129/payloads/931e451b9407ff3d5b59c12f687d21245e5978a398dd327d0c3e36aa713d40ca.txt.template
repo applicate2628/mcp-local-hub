@@ -1,0 +1,43 @@
+$ErrorActionPreference = 'Stop'
+Set-Location -LiteralPath '@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1'
+$archiveReadPaths = @(
+'@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\runtime5-root-bound-inputs-review-v1.json',
+'@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\runtime3-producer5-root-request-v1.json',
+'@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\runtime-final-bound-v3\binding.json',
+'@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\runtime-final-bound-v3\runtime-inputs.json',
+'@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\runtime-final-bound-v3\copy_closed_final_caches.py',
+'@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\runtime-final-bound-v3\templates-manifest.candidate.json',
+'@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\runtime-final-bound-v3\templates-manifest.reviewed.json',
+'@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\runtime-final-bound-v3\launch_full_final_original.ps1',
+'@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\runtime-final-bound-v3\receive_full_final_closed.py',
+'@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\runtime-final-bound-v3\delivery.json',
+'@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\runtime-final-prepared-v3\runtime-manifest.json',
+'@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\runtime-final-prepared-v3\preparation.json',
+'@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\root-review-source-preservation-v1.json',
+'@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\preserve-root-review-records-v1.ps1',
+'@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\review-producer5-candidates-root-v1.ps1',
+'@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\measure-producer5-and-negative-failed-v1.ps1',
+'@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\review-runtime5-bound-inputs-root-v1.py',
+'@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\review-runtime5-prepared-root-v1.py',
+'@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\review-runtime5-delivery-root-v1.py',
+'@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\runtime5-root-prepared-review-v1.json',
+'@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\runtime5-root-delivery-review-v1.json',
+'@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1\cleanup-tail06cc-root-postcheck-v1.json',
+'@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1\publication-recovery-closed-tail-root-receiving-v1.json',
+'@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1\review-publication-recovery-closed-tail-root-v1.py',
+'@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1\materialize-publication-recovery-closed-tail-root-v1.ps1'
+)
+$archiveReadRows = @()
+foreach ($archiveReadPath in $archiveReadPaths) {
+  $archiveReadItem = Get-Item -LiteralPath $archiveReadPath -Force
+  if ($archiveReadItem.PSIsContainer -or (($archiveReadItem.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0)) { throw 'ordinary fixed file required' }
+  $archiveReadBeforeLength = $archiveReadItem.Length
+  $archiveReadBeforeTicks = $archiveReadItem.LastWriteTimeUtc.Ticks
+  $archiveReadBytes = [IO.File]::ReadAllBytes($archiveReadPath)
+  $archiveReadHasher = [Security.Cryptography.SHA256]::Create()
+  try { $archiveReadDigest = [BitConverter]::ToString($archiveReadHasher.ComputeHash($archiveReadBytes)).Replace('-', '').ToLowerInvariant() } finally { $archiveReadHasher.Dispose() }
+  $archiveReadAfter = Get-Item -LiteralPath $archiveReadPath -Force
+  if ($archiveReadAfter.Length -ne $archiveReadBeforeLength -or $archiveReadAfter.LastWriteTimeUtc.Ticks -ne $archiveReadBeforeTicks -or $archiveReadBytes.Length -ne $archiveReadBeforeLength) { throw 'fixed DATA file changed while read' }
+  $archiveReadRows += [pscustomobject]@{path=$archiveReadPath;bytes=$archiveReadBytes.Length;sha256=$archiveReadDigest}
+}
+[pscustomobject]@{schema='bounded-final-append-DATA-pins-v1';files=$archiveReadRows;files_read=$archiveReadRows.Count;source_or_held_payload_read=$false;native_execution=$false;writes=$false} | ConvertTo-Json -Depth 6

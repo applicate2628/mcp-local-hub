@@ -1,0 +1,5 @@
+{
+    "status":  "EXACT_AFTERIMAGES_APPLIED",
+    "files":  7,
+    "receipt_sha256":  "802e260f2ae8940660b1af9b11ca39191eaf392ad7a1a0162c5eb51aee9fd115"
+}

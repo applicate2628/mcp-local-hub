@@ -1,0 +1,243 @@
+diff --git a/internal/api/install_task_recovery.go b/internal/api/install_task_recovery.go
+index 68455083e0e9bed1d1c186a2d1589ea8109584b3..a82e9ac1289dd4557baaaf4a3043360ed436c7af 100644
+--- a/internal/api/install_task_recovery.go
++++ b/internal/api/install_task_recovery.go
+@@ -13,7 +13,7 @@ import (
+ )
+ 
+ // InstallTaskRecoveryError reports a failed replacement even when the prior
+-// definition was registered again. A recovery error may follow an applied
++// definition was restored or already present. A recovery error may follow an applied
+ // registration; it is not proof of absence. SnapshotPath names retained private
+ // recovery material, never XML or credentials in the diagnostic itself.
+ type InstallTaskRecoveryError struct {
+@@ -21,13 +21,19 @@ type InstallTaskRecoveryError struct {
+ 	SnapshotPath string
+ 	Cause        error
+ 	Recovery     error
++
++	priorAlreadyPresent bool
+ }
+ 
+ func (e *InstallTaskRecoveryError) Error() string {
+ 	if e.Recovery != nil {
+ 		return fmt.Sprintf("create task %s: %v; restore prior definition without replacement: %v; recovery snapshot retained at %q", e.TaskName, e.Cause, e.Recovery, e.SnapshotPath)
+ 	}
+-	return fmt.Sprintf("create task %s: %v; prior definition registered again; recovery snapshot retained at %q", e.TaskName, e.Cause, e.SnapshotPath)
++	confirmation := "prior definition registered again"
++	if e.priorAlreadyPresent {
++		confirmation = "prior definition already present and confirmed"
++	}
++	return fmt.Sprintf("create task %s: %v; %s; recovery snapshot retained at %q", e.TaskName, e.Cause, confirmation, e.SnapshotPath)
+ }
+ 
+ func (e *InstallTaskRecoveryError) Unwrap() []error {
+diff --git a/internal/api/install_task_rollback.go b/internal/api/install_task_rollback.go
+index f950108ceed8a4b4d1f6f7887d357a95b4f9553d..fbe83949b51024a6774f8a5f50e4ccd9f663490c 100644
+--- a/internal/api/install_task_rollback.go
++++ b/internal/api/install_task_rollback.go
+@@ -27,8 +27,8 @@ func (e *InstallSchedulerRollbackIncompleteError) Unwrap() error { return e.caus
+ 
+ // installSchedulerRecoveryTasks is the shared outer-owner classification for
+ // both a later rollback and the existing current-step recovery. A nil Recovery
+-// on InstallTaskRecoveryError still means acknowledged registration of the prior
+-// definition; it must not manufacture an incomplete-recovery outcome.
++// on InstallTaskRecoveryError means acknowledged registration or confirmation
++// that the prior definition is already present.
+ func installSchedulerRecoveryTasks(err error) []string {
+ 	var names []string
+ 	var incomplete *InstallSchedulerRollbackIncompleteError
+@@ -155,17 +155,26 @@ func (r *installTaskRollback) rollback(s scheduler.Scheduler) error {
+ func (r *installTaskRollback) rollbackPruned(s interface {
+ 	ExportXML(string) ([]byte, error)
+ }) error {
++	_, err := r.confirmOrRestorePruned(s)
++	return err
++}
++
++// confirmOrRestorePruned reports whether the prior XML was already present.
++// Otherwise, success requires a create-only registration and exact readback.
++func (r *installTaskRollback) confirmOrRestorePruned(s interface {
++	ExportXML(string) ([]byte, error)
++}) (alreadyPresent bool, err error) {
+ 	current, readErr := s.ExportXML(r.name)
+ 	if readErr == nil && bytes.Equal(current, r.priorXML) {
+-		return nil
++		return true, nil
+ 	}
+ 	if errors.Is(readErr, scheduler.ErrTaskNotFound) && len(current) == 0 {
+-		return r.restore(s)
++		return false, r.restore(s)
+ 	}
+ 	if readErr != nil {
+-		return r.failure("read pruned task before restoration", readErr)
++		return false, r.failure("read pruned task before restoration", readErr)
+ 	}
+-	return r.failure("verify pruned task absence", errors.New("task absence was not confirmed; no restoration attempted"))
++	return false, r.failure("verify pruned task absence", errors.New("task absence was not confirmed; no restoration attempted"))
+ }
+ 
+ func (r *installTaskRollback) restore(s interface {
+diff --git a/internal/api/scheduler_mgmt.go b/internal/api/scheduler_mgmt.go
+index 72b0e41fd8a86f022c398ace7033bdc8c652369a..40ab94da75b150c30af319857772ffab9aa66884 100644
+--- a/internal/api/scheduler_mgmt.go
++++ b/internal/api/scheduler_mgmt.go
+@@ -194,9 +194,11 @@ func replaceTaskForSchedulerUpgrade(sch scheduler.Scheduler, spec scheduler.Task
+ 	}
+ 	if err := sch.Create(spec); err != nil {
+ 		if recovery != nil {
++			rollback := installTaskRollback{name: spec.Name, priorXML: priorXML, creator: recovery}
++			alreadyPresent, recoveryErr := rollback.confirmOrRestorePruned(sch)
+ 			return &InstallTaskRecoveryError{
+ 				TaskName: spec.Name, SnapshotPath: snapshotPath, Cause: err,
+-				Recovery: recovery.CreateXMLIfAbsent(spec.Name, priorXML),
++				Recovery: recoveryErr, priorAlreadyPresent: alreadyPresent,
+ 			}
+ 		}
+ 		return fmt.Errorf("create: %w", err)
+diff --git a/internal/api/scheduler_upgrade_recovery_test.go b/internal/api/scheduler_upgrade_recovery_test.go
+index 960af4081bba1a58789595a5c8c1c0b25d15d1a2..9a38d1083670f3c913c3f226b5c82e17520d191b 100644
+--- a/internal/api/scheduler_upgrade_recovery_test.go
++++ b/internal/api/scheduler_upgrade_recovery_test.go
+@@ -29,13 +29,19 @@ func TestSchedulerUpgradeRecovery(t *testing.T) {
+ 			for _, tc := range []struct {
+ 				name                                           string
+ 				createWrites, restoreWrites, occupant, wantXML []byte
+-				restoreErr, wantErr                            error
++				restoreErr, restoreReadErr, wantErr            error
++				restoreNoWrite, priorAlreadyPresent            bool
++				wantRestores, wantReadbacks                    int
+ 			}{
+-				{name: "restored", wantXML: prior},
+-				{name: "restore_failed", restoreErr: restoreErr, wantErr: restoreErr},
+-				{name: "create_applied_reply_lost", createWrites: candidate, wantXML: candidate, wantErr: scheduler.ErrTaskAlreadyExists},
+-				{name: "concurrent_occupant", occupant: foreign, wantXML: foreign, wantErr: scheduler.ErrTaskAlreadyExists},
+-				{name: "restore_applied_reply_lost", restoreWrites: prior, restoreErr: restoreErr, wantXML: prior, wantErr: restoreErr},
++				{name: "restored", wantXML: prior, wantRestores: 1, wantReadbacks: 1},
++				{name: "restore_failed", restoreErr: restoreErr, wantErr: restoreErr, wantRestores: 1},
++				{name: "create_applied_reply_lost", createWrites: candidate, wantXML: candidate, wantErr: errors.New("task absence was not confirmed")},
++				{name: "concurrent_occupant", occupant: foreign, wantXML: foreign, wantErr: scheduler.ErrTaskAlreadyExists, wantRestores: 1},
++				{name: "restore_applied_reply_lost", restoreWrites: prior, restoreErr: restoreErr, wantXML: prior, wantErr: restoreErr, wantRestores: 1},
++				{name: "prior_already_present", createWrites: prior, wantXML: prior, priorAlreadyPresent: true},
++				{name: "restore_ack_without_write", restoreNoWrite: true, wantErr: scheduler.ErrTaskNotFound, wantRestores: 1, wantReadbacks: 1},
++				{name: "restore_ack_wrong_xml", restoreWrites: foreign, wantXML: foreign, wantErr: errors.New("registered definition does not match the retained prior XML"), wantRestores: 1, wantReadbacks: 1},
++				{name: "restore_ack_unreadable", wantXML: prior, restoreReadErr: scheduler.ErrPermissionDenied, wantErr: scheduler.ErrPermissionDenied, wantRestores: 1, wantReadbacks: 1},
+ 			} {
+ 				t.Run(tc.name, func(t *testing.T) {
+ 					t.Cleanup(SetDaemonStateRootForTest(hardenedTempDir(t)))
+@@ -48,6 +54,7 @@ func TestSchedulerUpgradeRecovery(t *testing.T) {
+ 						xml:     map[string][]byte{name: bytes.Clone(prior)},
+ 						deletes: map[string]int{}, creates: map[string]int{}, imports: map[string]int{},
+ 						createWrites: tc.createWrites, restoreWrites: tc.restoreWrites, restoreErr: tc.restoreErr,
++						restoreReadErr: tc.restoreReadErr, restoreNoWrite: tc.restoreNoWrite,
+ 					}
+ 					f.beforeDelete = func(task string) {
+ 						if task == name {
+@@ -75,11 +82,15 @@ func TestSchedulerUpgradeRecovery(t *testing.T) {
+ 						path == "" || !strings.Contains(result.Err, strconv.Quote(path)) {
+ 						t.Errorf("RECOVERY-RESULT: missing original/recovery error or retained snapshot, or false success: %+v", result)
+ 					}
+-					if tc.wantErr != nil && strings.Contains(result.Err, "prior definition registered again") {
+-						t.Error("RECOVERY-RESULT: uncertain restoration reported as acknowledged")
++					registered := strings.Contains(result.Err, "prior definition registered again")
++					alreadyPresent := strings.Contains(result.Err, "prior definition already present and confirmed")
++					if registered != (tc.wantErr == nil && !tc.priorAlreadyPresent) ||
++						alreadyPresent != (tc.wantErr == nil && tc.priorAlreadyPresent) {
++						t.Error("RECOVERY-RESULT: wrong confirmation for observed prior definition")
+ 					}
+-					if !bytes.Equal(f.xml[name], tc.wantXML) || f.deletes[name] != 1 || f.creates[name] != 1 || f.restores != 1 || f.imports[name] != 0 {
+-						t.Errorf("RECOVERY-STATE: task=%q want=%q delete/create/restore/import=%d/%d/%d/%d", f.xml[name], tc.wantXML, f.deletes[name], f.creates[name], f.restores, f.imports[name])
++					if !bytes.Equal(f.xml[name], tc.wantXML) || f.deletes[name] != 1 || f.creates[name] != 1 ||
++						f.restores != tc.wantRestores || f.restoreReadbacks != tc.wantReadbacks || f.imports[name] != 0 {
++						t.Errorf("RECOVERY-STATE: task=%q want=%q delete/create/restore/readback/import=%d/%d/%d/%d/%d", f.xml[name], tc.wantXML, f.deletes[name], f.creates[name], f.restores, f.restoreReadbacks, f.imports[name])
+ 					}
+ 				})
+ 			}
+diff --git a/internal/api/scheduler_upgrade_snapshot_test.go b/internal/api/scheduler_upgrade_snapshot_test.go
+index 777d031b936da7f451fee918f9a3cccda4fc667b..11ed8ba06ecace3d4a36b786af7820e3369da916 100644
+--- a/internal/api/scheduler_upgrade_snapshot_test.go
++++ b/internal/api/scheduler_upgrade_snapshot_test.go
+@@ -134,34 +134,45 @@ func runServerUpgradeSnapshotFixture(t *testing.T, f *upgradeSnapshotScheduler,
+ // in memory; unexpected runtime actions fail immediately instead of falling
+ // through to the native scheduler, a process query, or a network listener.
+ type upgradeSnapshotScheduler struct {
+-	t             *testing.T
+-	name          string
+-	snapshot      []byte
+-	exportErr     error
+-	createErr     error
+-	deleteErr     error
+-	xml           map[string][]byte
+-	tasks         []scheduler.TaskStatus
+-	deletes       map[string]int
+-	creates       map[string]int
+-	imports       map[string]int
+-	createWrites  []byte
+-	restoreWrites []byte
+-	restoreErr    error
+-	restores      int
+-	beforeDelete  func(string)
+-	beforeRestore func(string)
+-	exports       int
+-	reexport      func() ([]byte, error)
++	t                *testing.T
++	name             string
++	snapshot         []byte
++	exportErr        error
++	createErr        error
++	deleteErr        error
++	xml              map[string][]byte
++	tasks            []scheduler.TaskStatus
++	deletes          map[string]int
++	creates          map[string]int
++	imports          map[string]int
++	createWrites     []byte
++	restoreWrites    []byte
++	restoreErr       error
++	restoreReadErr   error
++	restoreNoWrite   bool
++	restores         int
++	restoreReadbacks int
++	beforeDelete     func(string)
++	beforeRestore    func(string)
++	exports          int
++	reexport         func() ([]byte, error)
+ }
+ 
+ func (f *upgradeSnapshotScheduler) ExportXML(name string) ([]byte, error) {
+ 	if name == f.name {
+ 		f.exports++
+-		if f.exports > 1 && f.reexport != nil {
+-			return f.reexport()
++		if f.creates[name] == 0 {
++			if f.exports > 1 && f.reexport != nil {
++				return f.reexport()
++			}
++			return f.snapshot, f.exportErr
++		}
++		if f.restores > 0 {
++			f.restoreReadbacks++
++			if f.restoreReadErr != nil {
++				return nil, f.restoreReadErr
++			}
+ 		}
+-		return f.snapshot, f.exportErr
+ 	}
+ 	if xml, ok := f.xml[name]; ok {
+ 		return bytes.Clone(xml), nil
+@@ -206,12 +217,10 @@ func (f *upgradeSnapshotScheduler) CreateXMLIfAbsent(name string, xml []byte) er
+ 	}
+ 	if f.restoreWrites != nil {
+ 		f.xml[name] = bytes.Clone(f.restoreWrites)
++	} else if f.restoreErr == nil && !f.restoreNoWrite {
++		f.xml[name] = bytes.Clone(xml)
+ 	}
+-	if f.restoreErr != nil {
+-		return f.restoreErr
+-	}
+-	f.xml[name] = bytes.Clone(xml)
+-	return nil
++	return f.restoreErr
+ }
+ 
+ func (f *upgradeSnapshotScheduler) ImportXML(name string, xml []byte) error {

@@ -1,0 +1,80 @@
+{
+  "schema": "d-only-retry-runtime-binder-semantic-change-inventory-v1",
+  "status": "PREPARED_NOT_BOUND_NOT_EXECUTED",
+  "parent_binder": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-data-binder-v2\\bind_final_runtime_data.py",
+    "bytes": 19260,
+    "sha256": "b72085cb13cb42bb2142a17c7960df0a961aee45c5faca1978c2d8130a1ec736"
+  },
+  "literal_substitutions": [
+    {
+      "from": "producer-final-bound-v3",
+      "to": "producer-final-bound-v4",
+      "occurrences": 1
+    },
+    {
+      "from": "final-product-helper-inputs-v3",
+      "to": "final-product-helper-inputs-v4",
+      "occurrences": 6
+    },
+    {
+      "from": "pub666-final-recovery-20261128",
+      "to": "pub666-final-ram-20261128",
+      "occurrences": 1
+    },
+    {
+      "from": "runtime-final-candidate-v3",
+      "to": "runtime-final-candidate-v4",
+      "occurrences": 1
+    },
+    {
+      "from": "runtime-final-bound-v2",
+      "to": "runtime-final-bound-v3",
+      "occurrences": 1
+    },
+    {
+      "from": "runtime-final-prepared-v2",
+      "to": "runtime-final-prepared-v3",
+      "occurrences": 1
+    },
+    {
+      "from": "full-final-v2",
+      "to": "full-final-v3",
+      "occurrences": 4
+    },
+    {
+      "from": "r9",
+      "to": "r10",
+      "occurrences": 1
+    },
+    {
+      "from": "o9",
+      "to": "o10",
+      "occurrences": 1
+    },
+    {
+      "from": "runtime-final-data-binder-v2",
+      "to": "runtime-final-data-binder-v3",
+      "occurrences": 1
+    }
+  ],
+  "structured_changes": [
+    "CANDIDATE_SHA binds the complete new runtime candidate v4 manifest",
+    "request template fixes the received independent Source metadata but leaves producer plan/root SHA null and pending status"
+  ],
+  "runtime_candidate_manifest_sha256": "2e95108d1ac40969157b765b8ed5294576f462c08e8d6d89694040569547b461",
+  "unchanged": [
+    "original producer PASS12/CLOSED gates",
+    "original parent, outer, execution/root equality",
+    "same complete Source identity and map rows",
+    "6 helpers + 7 staged sources + 2 Products",
+    "all input/hash/ordinary-path and no-payload-before-closure conditions",
+    "only concrete input phase and delivery phase; reviewed=false until root review",
+    "compiled Product/helper hashes derived only from actual fresh receiving",
+    "full-runtime parent/outer signatures and capture gates"
+  ],
+  "compiled_binary_pins_invented": false,
+  "full_acceptance_qualified": false,
+  "processes_started": false,
+  "R_access": false
+}

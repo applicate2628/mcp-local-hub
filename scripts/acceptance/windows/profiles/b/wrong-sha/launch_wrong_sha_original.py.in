@@ -1,0 +1,218 @@
+"""Original outside-Job parent for the separately granted wrong-SHA caller.
+Preserves the accepted retained Popen/file lifetime; native FAIL remains FAIL.
+"""
+import sys
+sys.dont_write_bytecode=True
+import argparse,ctypes,hashlib,json,os,re,stat,subprocess,time
+from pathlib import Path
+
+def sha(path):
+    with Path(path).open("rb") as stream:
+        return hashlib.file_digest(stream,"sha256").hexdigest()
+def require(ok,message):
+    if not ok: raise RuntimeError(message)
+def ordinary(path):
+    path=Path(path)
+    require(path.is_absolute() and ".." not in path.parts,"absolute ordinary path required")
+    for value in (*reversed(path.parents),path):
+        info=value.lstat()
+        require(not stat.S_ISLNK(info.st_mode) and not getattr(info,"st_file_attributes",0)&0x400,
+                "reparse path refused")
+    return path
+def current_ordinary_context():
+    import ctypes as C
+    from ctypes import wintypes as W
+    adv = C.WinDLL('advapi32', use_last_error=True)
+    ker = C.WinDLL('kernel32', use_last_error=True)
+    def api(lib, name, args, result):
+        f = getattr(lib, name)
+        f.argtypes, f.restype = args, result
+        return f
+    current_process = api(ker,'GetCurrentProcess',[],W.HANDLE)
+    open_token = api(adv,'OpenProcessToken',[W.HANDLE,W.DWORD,C.POINTER(W.HANDLE)],W.BOOL)
+    info = api(adv,'GetTokenInformation',[W.HANDLE,C.c_int,C.c_void_p,W.DWORD,C.POINTER(W.DWORD)],W.BOOL)
+    valid_sid = api(adv,'IsValidSid',[C.c_void_p],W.BOOL)
+    sid_string = api(adv,'ConvertSidToStringSidW',[C.c_void_p,C.POINTER(C.c_void_p)],W.BOOL)
+    release = api(ker,'LocalFree',[C.c_void_p],C.c_void_p)
+    close = api(ker,'CloseHandle',[W.HANDLE],W.BOOL)
+    class QueryError(Exception):
+        def __init__(self,stage,code):
+            self.stage,self.code=stage,code
+    def query(handle, element, dst):
+        size=W.DWORD()
+        if not info(handle,element,C.byref(dst),C.sizeof(dst),C.byref(size)):
+            raise QueryError('query-'+str(element),C.get_last_error())
+        if size.value!=C.sizeof(dst):
+            raise QueryError('query-result-size-'+str(element),int(size.value))
+        return dst.value
+    def sid(handle, element, observations):
+        size=W.DWORD()
+        if info(handle,element,None,0,C.byref(size)) or C.get_last_error()!=122 or size.value<C.sizeof(C.c_void_p):
+            raise QueryError('sid-size-'+str(element),C.get_last_error())
+        buf=C.create_string_buffer(size.value)
+        if not info(handle,element,buf,len(buf),C.byref(size)):
+            raise QueryError('sid-query-'+str(element),C.get_last_error())
+        p=C.c_void_p.from_buffer(buf).value
+        if p is None or not C.addressof(buf)<=p<C.addressof(buf)+len(buf) or not valid_sid(p):
+            raise QueryError('sid-buffer-'+str(element),0)
+        result=C.c_void_p()
+        if not sid_string(p,C.byref(result)):
+            raise QueryError('sid-convert-'+str(element),C.get_last_error())
+        try:
+            return C.wstring_at(result.value)
+        finally:
+            ok=release(result.value) is None
+            observations['sid_buffers_freed'].append(ok)
+            if not ok: raise QueryError('sid-release-'+str(element),C.get_last_error())
+    observations={"sid_buffers_freed":[]}
+    token=W.HANDLE()
+    require(open_token(current_process(),8,C.byref(token)), "calling process token cannot be queried")
+    try:
+        user=sid(token,1,observations)
+        integrity=sid(token,25,observations)
+        facts={"host":os.environ.get("COMPUTERNAME"),"pid":os.getpid(),"session":query(token,12,W.DWORD()),
+               "user_sid_sha256":hashlib.sha256(user.encode()).hexdigest(),"elevated":bool(query(token,20,W.DWORD())),
+               "token_type":query(token,8,W.DWORD()),"integrity_sid":integrity,"administrator":bool(C.windll.shell32.IsUserAnAdmin())}
+    finally:
+        require(close(token),"current process token handle did not close")
+    facts["active_console_session"] = api(ker,"WTSGetActiveConsoleSessionId",[],W.DWORD)()
+    require(all(observations["sid_buffers_freed"]) and facts["host"]==@@HOST_REPR@@
+            and facts["session"]==facts["active_console_session"]==@@SESSION_REPR@@
+            and facts["token_type"]==1 and facts["integrity_sid"]=="S-1-16-8192" and not facts["elevated"]
+            and not facts["administrator"] and facts["user_sid_sha256"]==@@USER_DIGEST_REPR@@,
+            "ordinary bound current-process context required before starting Go")
+    return facts
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    for key in ("bindings","bindings-sha256","grant","grant-sha256"):
+        parser.add_argument("--"+key,required=True)
+    args=parser.parse_args()
+    bindings_path=ordinary(args.bindings)
+    grant_path=ordinary(args.grant)
+    require(sha(bindings_path)==args.bindings_sha256 and sha(grant_path)==args.grant_sha256,
+            "wrong-SHA actual bindings or Root grant changed")
+    bound=json.loads(bindings_path.read_bytes())
+    grant=json.loads(grant_path.read_bytes())
+    require(bound.get("schema")=="owner664-wrong-sha-caller-bindings-v1"
+            and bound.get("status")=="BOUND_FOR_ROOT_EXECUTION_REVIEW"
+            and grant.get("schema")=="root-owner664-wrong-sha-execution-grant-v1"
+            and grant.get("native_execution_authorized") is True
+            and grant.get("bindings")=={"path":str(bindings_path),"sha256":args.bindings_sha256},
+            "actual separate Root grant required")
+    for pair in bound["code"].values():
+        require(sha(ordinary(pair["path"]))==pair["sha256"],"reviewed caller/parent code differs")
+    require(Path(bound["code"]["parent"]["path"])==Path(__file__).absolute(),"actual parent path differs")
+    config_pin=bound["runtime"]["configuration"]
+    require(sha(ordinary(config_pin["path"]))==config_pin["sha256"],"positive runtime configuration changed")
+    cfg=json.loads(Path(config_pin["path"]).read_bytes())
+    request_pin=bound["issuer_request"]
+    require(sha(ordinary(request_pin["path"]))==request_pin["sha256"],"fresh request changed")
+    request=json.loads(Path(request_pin["path"]).read_bytes())
+    nonce=request.get("nonce","")
+    require(re.fullmatch("[0-9a-f]{32}",nonce),"fresh request nonce required")
+    python=cfg["tools"]["python"]
+    require(os.name=="nt" and sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode
+            and os.path.normcase(sys.executable)==os.path.normcase(python["path"])
+            and sha(ordinary(sys.executable))==python["sha256"],"exact Windows Python -I -S -B required")
+    kernel=ctypes.WinDLL("kernel32",use_last_error=True)
+    kernel.GetCurrentProcess.restype=ctypes.c_void_p
+    kernel.IsProcessInJob.argtypes=[ctypes.c_void_p,ctypes.c_void_p,ctypes.POINTER(ctypes.c_int)]
+    kernel.IsProcessInJob.restype=ctypes.c_int
+    in_job=ctypes.c_int()
+    require(kernel.IsProcessInJob(kernel.GetCurrentProcess(),None,ctypes.byref(in_job))
+            and in_job.value==0,"literal issuer parent must be outside an enclosing Job")
+    ordinary_context=current_ordinary_context()
+    runs=ordinary(cfg["runs_root"])
+    root=runs/("x"+nonce[:12])
+    namespace=runs/("n"+nonce[:12])
+    packet=ordinary(bound["packet"])
+    require(packet==Path(@@PACKET_REPR@@) and bindings_path==packet/"caller-bindings.json"
+            and grant_path==packet/"grant.json"
+            and request["caller_run"]==str(root) and request["namespace_parent"]==str(namespace/"n"),
+            "exact fresh ordinary successor scopes required")
+    parent=packet/"caller-parent.json"
+    pending=parent.with_name(parent.name+".pending")
+    stdout=packet/"caller-parent.stdout.txt"
+    stderr=packet/"caller-parent.stderr.txt"
+    require(all(not os.path.lexists(p) for p in (root,namespace,parent,pending,stdout,stderr)),
+            "wrong-SHA original parent refuses existing output")
+    caller=ordinary(bound["code"]["caller"]["path"])
+    argv=[python["path"],"-I","-S","-B",str(caller),
+          "--bindings",str(bindings_path),"--bindings-sha256",args.bindings_sha256,
+          "--grant",str(grant_path),"--grant-sha256",args.grant_sha256]
+    record={"schema":"owner664-wrong-sha-original-parent-v1","state":"before-launch",
+            "source_commit":cfg["source_commit"],
+            "bindings":{"path":str(bindings_path),"sha256":args.bindings_sha256},
+            "root_execution_grant":{"path":str(grant_path),"sha256":args.grant_sha256},
+            "configuration":config_pin,"argv":argv,"cwd":cfg["task_root"],
+            "outside_enclosing_job":True,"ordinary_context":ordinary_context,"terminal_exit_received":False,"deadline_exceeded":False,
+            "parent_capture_files_closed":False,"physical_complete":False,
+            "stdout":str(stdout),"stderr":str(stderr),"original_failure_reclassified":False,
+            "expected_caller_exit_code":1,"original_wait_seconds":320,"DATA_oracle_executed":False}
+    def save():
+        with pending.open("w",encoding="utf-8",newline="\n") as stream:
+            json.dump(record,stream,indent=2);stream.write("\n");stream.flush();os.fsync(stream.fileno())
+        os.replace(pending,parent)
+    startup=subprocess.STARTUPINFO()
+    startup.dwFlags=subprocess.STARTF_USESHOWWINDOW;startup.wShowWindow=subprocess.SW_HIDE
+    original=out=err=None
+    code=None
+    started=time.monotonic()
+    save()
+    try:
+        with stdout.open("xb") as out,stderr.open("xb") as err:
+            original=subprocess.Popen(argv,cwd=cfg["task_root"],env=dict(os.environ),
+                stdin=subprocess.DEVNULL,stdout=out,stderr=err,startupinfo=startup,
+                creationflags=subprocess.CREATE_NEW_CONSOLE)
+            try:
+                record.update(state="running",original_pid=original.pid);save()
+                try:
+                    code=original.wait(timeout=max(0,started+320-time.monotonic()))
+                except subprocess.TimeoutExpired:
+                    record.update(state="deadline-exceeded-original-retained",deadline_exceeded=True);save()
+                    print(json.dumps(record),flush=True)
+            except BaseException as error:
+                record["launcher_error"]=type(error).__name__+": "+str(error)
+            finally:
+                while code is None:
+                    try: code=original.wait()
+                    except BaseException as error:
+                        record["launcher_error"]=type(error).__name__+": "+str(error)
+                elapsed=time.monotonic()-started
+                record.update(state="direct-reaped",exit_code=code,seconds=elapsed,terminal_exit_received=True,
+                    deadline_exceeded=record["deadline_exceeded"] or elapsed>320)
+    except BaseException as error:
+        record["launcher_error"]=type(error).__name__+": "+str(error)
+    record["parent_capture_files_closed"]=bool(out is not None and err is not None and out.closed and err.closed)
+    report_path=root/"receipt.json"
+    if record["terminal_exit_received"] and report_path.is_file():
+        try:
+            raw=report_path.read_bytes()
+            require(len(raw)<=32<<20,"bounded original caller control required")
+            report=json.loads(raw)
+            record.update(child_status=report.get("status"),commands_quiescent=report.get("commands_quiescent"),
+                child_schema=report.get("schema"),helper_exit_code=report.get("helper_exit_code"),
+                native_custody_settled=report.get("native_custody_settled"),
+                original_receipt={"path":str(report_path),"sha256":hashlib.sha256(raw).hexdigest()})
+            record["physical_complete"]=bool(report.get("commands_quiescent") is True
+                and report.get("native_custody_settled") is True and report.get("physical_complete") is True
+                and report.get("schema")=="owner664-wrong-sha-original-caller-v1"
+                and report.get("run")==str(root) and report.get("issuer_request")==bound["issuer_request"]
+                and report.get("source")==bound["source"] and len(report.get("commands",[]))==1
+                and record["parent_capture_files_closed"])
+            late=root/"failed-original-physical-closure.json"
+            if late.is_file():
+                record["own_original_late_physical_receipt"]={"path":str(late),"sha256":sha(late)}
+                record["late_receiving_grants_no_capture_or_qualification"]=True
+        except BaseException as error:
+            record["receiving_error"]=type(error).__name__+": "+str(error)
+    record.update(state="received",status="FAIL",caller_qualification="FAIL",
+                  qualification_passed=False,expected_native_exit_preserved=(code==1))
+    save()
+    print(json.dumps({"parent":str(parent),"sha256":sha(parent),"status":record["status"],
+                      "physical_complete":record["physical_complete"],
+                      "original_caller_exit_code":code,"DATA_oracle_executed":False}),flush=True)
+    return 1
+if __name__=="__main__":
+    raise SystemExit(main())

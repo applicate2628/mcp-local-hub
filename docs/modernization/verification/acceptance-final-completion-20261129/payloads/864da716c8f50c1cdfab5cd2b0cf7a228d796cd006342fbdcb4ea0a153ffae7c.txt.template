@@ -1,0 +1,41 @@
+{
+    "schema":  "root-fixed-operand-api-receiver-review-v1",
+    "utc":  "2026-11-29T05:02:43.7429417Z",
+    "reviewed":  true,
+    "scope":  "SCOPED_ORIGINAL_API_DATA_ONLY",
+    "candidate":  "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\closed-api-r11-receiving-candidate-v1",
+    "files":  [
+                  {
+                      "sha256":  "5c2cb0a1975f75fc05a6d3e6fe43e008dc273eabb18e77c73086925119fa8d2b",
+                      "name":  "receive_closed_api_r11.py",
+                      "bytes":  34070
+                  },
+                  {
+                      "sha256":  "febd18cf5ccef7681f64c6b216abb82572eaf20bdf091bd1c903ec011645d7c3",
+                      "name":  "artifact-manifest.json",
+                      "bytes":  7581
+                  },
+                  {
+                      "sha256":  "2a24cc85e9b39988e118db589701c74fd45724f4ae6376dadb77acbe62aa185b",
+                      "name":  "original-vs-r11.patch",
+                      "bytes":  1992
+                  },
+                  {
+                      "sha256":  "fdfb95377e48991d5babc89c711b0f54cf578acd654047a05caf3b6adfb5b7be",
+                      "name":  "README.md",
+                      "bytes":  4272
+                  }
+              ],
+    "derivation":  {
+                       "literal_changes":  10,
+                       "forward_equal":  true,
+                       "reverse_equal":  true,
+                       "ast":  "PASS",
+                       "executed_receiver":  false
+                   },
+    "raw_payload_read":  false,
+    "source_cache_images_read":  false,
+    "native_test_started":  false,
+    "full_result_reclassified":  false,
+    "output_must_be_fresh":  true
+}

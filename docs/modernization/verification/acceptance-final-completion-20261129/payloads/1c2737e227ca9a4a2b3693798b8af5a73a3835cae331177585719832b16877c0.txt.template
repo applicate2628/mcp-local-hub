@@ -1,0 +1,403 @@
+{
+  "schema": "postcheckpoint-runtime7-root-actions-v1",
+  "recorded_utc": "2026-11-29 04:27:09 UTC",
+  "checkpoint_prepublication_actions": [
+    {
+      "phase": "materialization-v3",
+      "original_RDC": 382228,
+      "command": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\nfunction S([string]$p){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}\n$py='@@RECOVERY_FINAL_COMPLETION_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe'\n$rec='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1'\n$script=Join-Path $rec 'final-evidence-materializer-candidate-v3\\materialize_evidence.py'\n$inv=Join-Path $rec 'acceptance-final-run-materializer-candidate-v3\\input-inventory.json'\n$roles=Join-Path $rec 'acceptance-final-run-explicit-roles-candidate-v3.json'\n$record=Join-Path $rec 'acceptance-final-run-root-materialization-v2.json'\nif([IO.File]::Exists($record)-or[IO.Directory]::Exists((Join-Path $rec 'acceptance-final-run-evidence-v2'))){throw 'Fresh original DATA materialization required'}\nif((S $py)-cne'd4e19e9a33268fb0ce575a24ab2d4b85972524f1933df008a6befc14dce19fbd'){throw 'Python pin'}\nif((S $script)-cne'882ff10082583b99c46d276ccec56f329509d288bbd6cefcd48e3db8641578d3'){throw 'Materializer pin'}\nif((S $inv)-cne'61e1a00b1cdb7d270cf2974903f18c0c09bc9a7ef2dce87db4795908a0eb2eea'){throw 'Inventory pin'}\nif((S $roles)-cne'02a8f32a69b558b906d17339485661c22437e4739564c3aa8d1415873ec7f062'){throw 'Roles pin'}\nif((S (Join-Path $rec 'acceptance-final-run-root-inventory-review-v3.json'))-cne'0795ece0faca96d8e3deae378688d206fc36246ec7544fadff587235d7ca5ddf'){throw 'Actual root inventory review pin'}\n$env:TEMP=$rec\n$env:TMP=$rec\n$started=[DateTime]::UtcNow.ToString('o')\n& $py -E -S -B $script --inventory $inv --inventory-sha256 61e1a00b1cdb7d270cf2974903f18c0c09bc9a7ef2dce87db4795908a0eb2eea --roles-json $roles\n$code=$LASTEXITCODE\n$recordObject=[ordered]@{schema='root-final-run-DATA-materialization-v1';started_utc=$started;finished_utc=[DateTime]::UtcNow.ToString('o');materializer_sha256='882ff10082583b99c46d276ccec56f329509d288bbd6cefcd48e3db8641578d3';inventory_sha256='61e1a00b1cdb7d270cf2974903f18c0c09bc9a7ef2dce87db4795908a0eb2eea';exit_code=$code;native_Go_or_Git_executed=$false;held_payloads_acquired=$false;full_acceptance_granted=$false}\n$bytes=(New-Object Text.UTF8Encoding($false)).GetBytes(($recordObject|ConvertTo-Json -Depth 8)+[char]10)\n$f=[IO.File]::Open($record,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)\ntry{$f.Write($bytes,0,$bytes.Length);$f.Flush($true)}finally{$f.Dispose()}\n[Console]::WriteLine(($recordObject|ConvertTo-Json -Compress))\nif($code-ne0){throw 'DATA materialization failed; retain exact refusal'}\n",
+      "scope": "Exact final checkpoint 258files/289originals; original FINISHED exit0; receiving already public in80660ea"
+    },
+    {
+      "phase": "preflight",
+      "original_RDC": 170944,
+      "command": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\nfunction S([string]$p){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}\n$py='@@RECOVERY_FINAL_COMPLETION_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe'\n$p='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\receive-checkpoint-package-root-v1.py'\nif((S $py)-cne'd4e19e9a33268fb0ce575a24ab2d4b85972524f1933df008a6befc14dce19fbd'){throw 'Python pin'}\nif((S $p)-cne'1f45244b588dec171ff90693a3bae575b77112e3856e92c2704e16cc32a4098f'){throw 'Review pin'}\n$env:TEMP='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1'\n$env:TMP=$env:TEMP\n& $py -E -S -B $p\nif($LASTEXITCODE-ne0){throw 'Checkpoint package receiving failed'}\n",
+      "record_sha256": "c6f8536378e0e977cb7e7dbbbb94da278cf848b3582544d57ace0eac995c7b1c"
+    },
+    {
+      "phase": "reconstruction",
+      "original_RDC": 519596,
+      "command": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\nfunction S([string]$p){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}\n$rec='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1'\n$py='@@RECOVERY_FINAL_COMPLETION_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe'\n$renderer=Join-Path $rec 'acceptance-final-run-evidence-v2\\reconstruct_sources.py'\n$roles=Join-Path $rec 'acceptance-final-run-used-roles-v1.json'\n$output=Join-Path $rec 'acceptance-final-run-root-reconstructed-v1'\n$record=Join-Path $rec 'acceptance-final-run-root-reconstruction-execution-v1.json'\nif([IO.Directory]::Exists($output)-or[IO.File]::Exists($record)){throw 'Fresh reconstruction required'}\nif((S $py)-cne'd4e19e9a33268fb0ce575a24ab2d4b85972524f1933df008a6befc14dce19fbd'){throw 'Python pin'}\nif((S $renderer)-cne'caba50b70096244f86345d06ef2fda4cff6b87ef9532018ec9eba5d2b06a9b7b'){throw 'Renderer pin'}\nif((S $roles)-cne'2b8e3d5d1d35d15f7558434181d5cba71dcc3a6e9174b396022c6a270c7ce311'){throw 'Used roles pin'}\nif((S (Join-Path $rec 'acceptance-final-run-root-preflight-v1.json'))-cne'c6f8536378e0e977cb7e7dbbbb94da278cf848b3582544d57ace0eac995c7b1c'){throw 'Actual root preflight pin'}\n$env:TEMP=$rec\n$env:TMP=$rec\n$started=[DateTime]::UtcNow.ToString('o')\n& $py -E -S -B $renderer --roles-json $roles --output $output\n$code=$LASTEXITCODE\n$obj=[ordered]@{schema='root-final-run-DATA-renderer-execution-v1';started_utc=$started;finished_utc=[DateTime]::UtcNow.ToString('o');renderer_sha256='caba50b70096244f86345d06ef2fda4cff6b87ef9532018ec9eba5d2b06a9b7b';bindings_sha256='d7b97a11db7ad3338d51bb848ae8876783605464ae94ac354d0cd6fd2807ebee';exit_code=$code;native_Go_Git_or_tests_executed=$false;preserved_sources_executed=$false;full_acceptance_granted=$false}\n$bytes=(New-Object Text.UTF8Encoding($false)).GetBytes(($obj|ConvertTo-Json -Depth 5)+[char]10)\n$f=[IO.File]::Open($record,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)\ntry{$f.Write($bytes,0,$bytes.Length);$f.Flush($true)}finally{$f.Dispose()}\n[Console]::WriteLine(($obj|ConvertTo-Json -Compress))\nif($code-ne0){throw 'Renderer failed'}\n",
+      "original_followup": "NoSession; original synchronous wrapper exit0 independently received; no replay",
+      "wrapper_record_sha256": "f37c7f0805b5516b1036b8659596b0bcfe9aeae4499ffd07920c66c09b1fe162"
+    },
+    {
+      "phase": "actual-reconstruction-posthash",
+      "original_RDC": 95596,
+      "command": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\nfunction S([string]$p){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}\n$py='@@RECOVERY_FINAL_COMPLETION_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe'\n$p='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\receive-checkpoint-reconstruction-root-v1.py'\nif((S $py)-cne'd4e19e9a33268fb0ce575a24ab2d4b85972524f1933df008a6befc14dce19fbd'){throw 'Python pin'}\nif((S $p)-cne'97798e65013228f6e8a49c0ae642312226bb57d46306dba934846207b10fdb07'){throw 'Review pin'}\n$env:TEMP='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1'\n$env:TMP=$env:TEMP\n& $py -E -S -B $p\nif($LASTEXITCODE-ne0){throw 'Checkpoint reconstruction receiving failed'}\n",
+      "receiving_sha256": "0d8a87bd0a7d68b421e6b13e6d74d878eeb4b67f0e01bf4a6b835f5ea3c6cd7d"
+    },
+    {
+      "phase": "bind-exact-442-path-apply",
+      "original_RDC": 423568,
+      "command": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\nfunction S([string]$p){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}\n$py='@@RECOVERY_FINAL_COMPLETION_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe'\n$p='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\bind-checkpoint-apply-root-v1.py'\nif((S $py)-cne'd4e19e9a33268fb0ce575a24ab2d4b85972524f1933df008a6befc14dce19fbd'){throw 'Python pin'}\nif((S $p)-cne'2d26ca3ee9ae31baec68e089a290afab03e992f2f15eb2c8cd63f7f3b1d71f02'){throw 'Review pin'}\n$env:TEMP='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1'\n$env:TMP=$env:TEMP\n& $py -E -S -B $p\nif($LASTEXITCODE-ne0){throw 'Checkpoint apply binding failed'}\n",
+      "scope": "DATA recipe only, no Git/apply execution"
+    },
+    {
+      "phase": "approve-exact-442-path-apply",
+      "original_RDC": 61592,
+      "command": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\nfunction S([byte[]]$b){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash($b)).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}\n$rec='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1'\n$inputPath=Join-Path $rec 'acceptance-final-apply-bound-v1.candidate.json'\n$outputPath=Join-Path $rec 'acceptance-final-apply-bound-v1.json'\n$b=[IO.File]::ReadAllBytes($inputPath)\nif($b.Length-ne4949-or(S $b)-cne'613898bd4e43cfa22406dcfb1dddc6d963d13e2b3cfa6cf44853a750f1cd2899'){throw 'Candidate binding pin'}\n$t=[Text.Encoding]::UTF8.GetString($b)\n$j=$t|ConvertFrom-Json\nif($j.reviewed-ne$false-or$j.expected_head-cne'06ccdc2cd92711e4c84ba442712e009441c3d516'-or$j.counts.changed_paths-ne442-or$j.counts.new_files-ne441-or$j.records.Count-ne6){throw 'Concrete reviewed scope'}\nif(([regex]::Matches($t,'\"reviewed\": false')).Count-ne1){throw 'Single approval field'}\n$approved=$t.Replace('\"reviewed\": false','\"reviewed\": true')\n$a=(New-Object Text.UTF8Encoding($false)).GetBytes($approved)\n$f=[IO.File]::Open($outputPath,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)\ntry{$f.Write($a,0,$a.Length);$f.Flush($true)}finally{$f.Dispose()}\nif((S ([IO.File]::ReadAllBytes($outputPath)))-cne(S $a)){throw 'Approved readback'}\n[pscustomobject]@{status='EXACT_442_PATH_RECIPE_APPROVED_NOT_APPLIED';bytes=$a.Length;sha256=(S $a);only_review_flag_changed=$true;native_Go_Git_executed=$false}|ConvertTo-Json -Compress\n",
+      "approved_config_sha256": "9823d176627048e55422278076be221da6113422fcf44395a9c5d4bd9f291bd9",
+      "only_change": "reviewed:false to reviewed:true"
+    }
+  ],
+  "producer7": {
+    "original_RDC": 217608,
+    "original_command": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\nfunction S([string]$p){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}\n$top='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1'\n$ps='@@RECOVERY_FINAL_NATIVE_POWERSHELL_WORK_AREA_JSON@@\\bns26\\pwsh7\\pwsh.exe'\n$launcher=$top+'\\producer-final-bound-v7\\launch_final_product_helper.ps1'\n$plan=$top+'\\producer-final-bound-v7\\final-product-helper-inputs-v7-plan.json'\n$receiver=$top+'\\producer-final-bound-v7\\receive_final_producer_data.ps1'\nif((S $ps)-cne'f2833e07a5a7d59153ffc63db83bd6b62f6c63ffd8b5b5099a2feadf6b605336'){throw 'PowerShell pin'}\nif((S $launcher)-cne'c50b701c2e6e39d6b63122ce20c80f9ccfcca451c866f7b6b34e2def38d55158'){throw 'Original producer launcher pin'}\nif((S $plan)-cne'ff79a799b0633e1367b2e0c5dd87f75f9137ee52ec9d8de83cce267d5c598dda'){throw 'Approved exact producer plan pin'}\nif((S $receiver)-cne'76e572c9136c12ea4821f4632a3e02dbae1b3828e495763affe3c32421503ff3'){throw 'Bound original DATA receiver pin'}\nif((S ($top+'\\producer7-root-bound-review-v1.json'))-cne'0c8ef3b9056dbdf03c1f3042218b4f90297bcd52a767d07008d4fceb75ddc504'){throw 'Root generated plan review pin'}\nforeach($fresh in @('@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v7','@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v7\\final-product-helper-inputs-v7-outer-original.json','@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src11\\.scratch')){\nif(Test-Path -LiteralPath $fresh){throw ('Fresh original producer scope required: '+$fresh)}\n}\n$env:TEMP=$top\n$env:TMP=$top\n[ordered]@{status='PRODUCER7_ORIGINAL_STARTING';utc=[DateTime]::UtcNow.ToString('o');plan_sha256='ff79a799b0633e1367b2e0c5dd87f75f9137ee52ec9d8de83cce267d5c598dda';commands=12;source_commit='a81628ec65cd2d1946ff00dd6cd2b44725166a70';source_path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src11';cache_donor='stage42_original_closed';prior_held_resources_reused=$false}|ConvertTo-Json -Compress\n& $ps -NoLogo -NoProfile -NonInteractive -File $launcher -PlanSHA 'ff79a799b0633e1367b2e0c5dd87f75f9137ee52ec9d8de83cce267d5c598dda'\nif($LASTEXITCODE-ne0){throw 'Original producer7 launcher ended nonzero; receive original controls before payload'}\n",
+    "started_utc": "2026-11-29T03:59:28.7540799Z",
+    "original_followup": "NoSession; no replacement wait or rerun; durable original parent/outer PASS/CLOSED separately received",
+    "parent_seconds": 870.4155075999442,
+    "root_receiver_original_RDC": 402076,
+    "receiving_command": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\nfunction S([string]$p){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}\n$ps='@@RECOVERY_FINAL_NATIVE_POWERSHELL_WORK_AREA_JSON@@\\bns26\\pwsh7\\pwsh.exe'\n$p='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v7\\receive_final_producer_data.ps1'\n$target='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v7\\final-product-helper-inputs-v7-root-receiving.json'\nif((S $ps)-cne'f2833e07a5a7d59153ffc63db83bd6b62f6c63ffd8b5b5099a2feadf6b605336'){throw 'PowerShell pin'}\nif((S $p)-cne'76e572c9136c12ea4821f4632a3e02dbae1b3828e495763affe3c32421503ff3'){throw 'Original bound receiver pin'}\nif(Test-Path -LiteralPath $target){throw 'Fresh producer7 root receiving required'}\n$env:TEMP='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1'\n$env:TMP=$env:TEMP\n& $ps -NoLogo -NoProfile -NonInteractive -File $p -ApprovedPlanSHA256 'ff79a799b0633e1367b2e0c5dd87f75f9137ee52ec9d8de83cce267d5c598dda'\nif($LASTEXITCODE-ne0){throw 'Original producer7 DATA receiving did not complete'}\n",
+    "receiver_original_result": "FINISHED exit0,6.72s",
+    "root_receiving": {
+      "bytes": 21987,
+      "sha256": "b5061397c6ae00af40662c127917bc453123db3152910f20e4e6117dfd5f147a",
+      "status": "PASS",
+      "closure": "CLOSED",
+      "physical_complete": true,
+      "cache_handoff_eligible": true,
+      "actual_commands": 12,
+      "planned_commands": 12,
+      "input_files_verified": 4935,
+      "step_maps_verified": 24,
+      "command_captures_verified": 24,
+      "input_issues": [],
+      "output_receiving_errors": [],
+      "full_acceptance_pass": false,
+      "source_commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+      "source_tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+      "source_file_count": 4891
+    },
+    "commands": [
+      {
+        "name": "copy-closed-baseline-caches",
+        "seconds": 195.37178059993312,
+        "exit_code": 0,
+        "closure": "CLOSED",
+        "command_passed": true
+      },
+      {
+        "name": "stage-exact-source-and-helpers",
+        "seconds": 133.98131429997738,
+        "exit_code": 0,
+        "closure": "CLOSED",
+        "command_passed": true
+      },
+      {
+        "name": "build-validator",
+        "seconds": 6.157728299964219,
+        "exit_code": 0,
+        "closure": "CLOSED",
+        "command_passed": true
+      },
+      {
+        "name": "build-test2json",
+        "seconds": 4.8506089999573305,
+        "exit_code": 0,
+        "closure": "CLOSED",
+        "command_passed": true
+      },
+      {
+        "name": "build-job",
+        "seconds": 2.5417499999748543,
+        "exit_code": 0,
+        "closure": "CLOSED",
+        "command_passed": true
+      },
+      {
+        "name": "build-contained",
+        "seconds": 2.0642934000352398,
+        "exit_code": 0,
+        "closure": "CLOSED",
+        "command_passed": true
+      },
+      {
+        "name": "build-namespace",
+        "seconds": 3.069826800026931,
+        "exit_code": 0,
+        "closure": "CLOSED",
+        "command_passed": true
+      },
+      {
+        "name": "build-cli",
+        "seconds": 2.3739142999984324,
+        "exit_code": 0,
+        "closure": "CLOSED",
+        "command_passed": true
+      },
+      {
+        "name": "check-foreground-framed-parser",
+        "seconds": 20.771678799996153,
+        "exit_code": 0,
+        "closure": "CLOSED",
+        "command_passed": true
+      },
+      {
+        "name": "build-marked-product",
+        "seconds": 200.06351250002626,
+        "exit_code": 0,
+        "closure": "CLOSED",
+        "command_passed": true
+      },
+      {
+        "name": "build-native-product",
+        "seconds": 195.36212039995007,
+        "exit_code": 0,
+        "closure": "CLOSED",
+        "command_passed": true
+      },
+      {
+        "name": "receive-compiled-inputs-data",
+        "seconds": 4.763764000032097,
+        "exit_code": 0,
+        "closure": "CLOSED",
+        "command_passed": true
+      }
+    ],
+    "qualified_scope": "COMPILED_INPUT_DATA_ONLY; full acceptance not inherited"
+  },
+  "runtime7": {
+    "candidate_review": {
+      "bytes": 9185,
+      "sha256": "69e667c7e138967943cb7ede5128b7e8628f5530020cd81324bd24f8e5012cfa"
+    },
+    "generated_review_script": {
+      "bytes": 14638,
+      "sha256": "2715f7182fd2f020fc5b83974b390fbabd662b4f684c028e7b52258f15462917"
+    },
+    "independent_static_review": {
+      "reviewer": "source_final_review",
+      "reported_utc": "2026-11-29T04:15:00Z",
+      "time_precision": "minute approximate from conversation observation",
+      "scope": "Actual size14638 and full text-derived SHA match; compared marker fills, JSON sort, six module derivations, four launcher substitutions and exact sets with preserved binder6/preparer7; no confirmed defect; no execution by reviewer",
+      "approval_write_disclosed": true
+    },
+    "request": {
+      "bytes": 1415,
+      "sha256": "881a573f8b2a45c36d16120d09109ebba9a7e76a0c5e80fd4d06f352e47e6146",
+      "path": "inputs-successor33-v1/runtime7-root-binding-request-v1.json"
+    },
+    "steps": [
+      {
+        "phase": "inputs",
+        "original_RDC": 191136,
+        "command": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\nfunction S([string]$p){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}\n$py='@@RECOVERY_FINAL_COMPLETION_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe'\n$top='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1'\n$binder=Join-Path $top 'runtime-final-data-binder-v6\\bind_final_runtime_data.py'\n$request=Join-Path $top 'runtime7-root-binding-request-v1.json'\n$record=Join-Path $top 'runtime7-inputs-original-execution-v1.json'\nif((S $py)-cne'd4e19e9a33268fb0ce575a24ab2d4b85972524f1933df008a6befc14dce19fbd'){throw 'Python pin'}\nif((S $binder)-cne'e90f5727f0fffc8aeac7a7c7715cc1a2f92644a8281c0f3eef33db4ec61320a1'){throw 'Reviewed binder pin'}\nif((S $request)-cne'881a573f8b2a45c36d16120d09109ebba9a7e76a0c5e80fd4d06f352e47e6146'){throw 'Actual received request pin'}\nif((S (Join-Path $top 'producer-final-bound-v7\\final-product-helper-inputs-v7-root-receiving.json'))-cne'b5061397c6ae00af40662c127917bc453123db3152910f20e4e6117dfd5f147a'){throw 'Actual producer7 receiving pin'}\nif(Test-Path -LiteralPath $record){throw 'Fresh original DATA execution record'}\n$env:TEMP=$top\n$env:TMP=$top\n$started=[DateTime]::UtcNow.ToString('o')\n& $py -I -S -B $binder inputs --request $request --request-sha256 '881a573f8b2a45c36d16120d09109ebba9a7e76a0c5e80fd4d06f352e47e6146'\n$rc=$LASTEXITCODE\n$o=[ordered]@{schema='root-original-DATA-execution-v1';phase='runtime7-inputs';started_utc=$started;finished_utc=[DateTime]::UtcNow.ToString('o');exit_code=$rc;original_synchronous_call=$true;native_Go_Git_commands_started=$false}\n[IO.File]::WriteAllText($record,($o|ConvertTo-Json -Depth 5)+[char]10,(New-Object Text.UTF8Encoding($false)))\nif($rc-ne0){throw 'Runtime7 DATA inputs failed'}\n",
+        "result": {
+          "binding": {
+            "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v4\\binding.json",
+            "sha256": "a6d27ea9184a8014caf905f3bf2ead54d2acdcf8392c1855fe8fab3846d5a8d9"
+          },
+          "files": {
+            "cache_copy": {
+              "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v4\\copy_closed_final_caches.py",
+              "sha256": "adceb994a1e129bb3e3c78a82b4c174cc02e8390af0971cc2916505f968d204c"
+            },
+            "bindings": {
+              "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v4\\runtime-inputs.json",
+              "sha256": "596d94634813650d14ae5d9c6312cfc6892e9e269bc42fdfa2e729c9e9d3ab2f"
+            },
+            "templates": {
+              "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v4\\templates-manifest.candidate.json",
+              "sha256": "50012ff9e910933f904347f6ba6d5b4d5895d2a94c1c475ec3eef779f2d8b469"
+            }
+          },
+          "status": "BOUND_NOT_EXECUTED"
+        }
+      },
+      {
+        "phase": "bound-review-and-template-approval",
+        "original_RDC": 323556,
+        "command": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\nfunction S([string]$p){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}\n$py='@@RECOVERY_FINAL_COMPLETION_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe'\n$top='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1'\n$script=Join-Path $top 'review-runtime7-generated-root-v1.py'\nif((S $py)-cne'd4e19e9a33268fb0ce575a24ab2d4b85972524f1933df008a6befc14dce19fbd'){throw 'Python pin'}\nif((S $script)-cne'2715f7182fd2f020fc5b83974b390fbabd662b4f684c028e7b52258f15462917'){throw 'Root generated review source pin'}\nforeach($p in @((Join-Path $top 'runtime7-root-bound-review-v1.json'),(Join-Path $top 'runtime-final-bound-v4\\templates-manifest.reviewed.json'))){if(Test-Path -LiteralPath $p){throw 'Fresh root review and approval outputs required'}}\n$env:TEMP=$top\n$env:TMP=$top\n& $py -I -S -B $script --phase inputs --request-sha256 '881a573f8b2a45c36d16120d09109ebba9a7e76a0c5e80fd4d06f352e47e6146' --binding-sha256 'a6d27ea9184a8014caf905f3bf2ead54d2acdcf8392c1855fe8fab3846d5a8d9'\nif($LASTEXITCODE-ne0){throw 'Runtime7 actual bound DATA review failed'}\n",
+        "result": {
+          "result": {
+            "schema": "runtime7-root-bound-data-review-v1",
+            "status": "CONCRETE_DATA_REVIEWED_TEMPLATE_APPROVED",
+            "binding_sha256": "a6d27ea9184a8014caf905f3bf2ead54d2acdcf8392c1855fe8fab3846d5a8d9",
+            "request_sha256": "881a573f8b2a45c36d16120d09109ebba9a7e76a0c5e80fd4d06f352e47e6146",
+            "approved_templates": {
+              "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v4\\templates-manifest.reviewed.json",
+              "bytes": 3102,
+              "sha256": "eb825f907db64b092492e092688e3f172aaa91f044c02f79ca8e62b169b911ba"
+            },
+            "config_sha256": "596d94634813650d14ae5d9c6312cfc6892e9e269bc42fdfa2e729c9e9d3ab2f",
+            "metadata_pins_verified": 15,
+            "source_commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+            "source_tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+            "mandatory_observations": 44,
+            "maximum_temp_child_length": 31,
+            "native_commands_started": false,
+            "full_acceptance_pass": false,
+            "reviewed_utc": "2026-11-29T04:17:36.168100+00:00"
+          },
+          "review_record": {
+            "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime7-root-bound-review-v1.json",
+            "bytes": 998,
+            "sha256": "d20c10635ce5b803a9188338b33dd83afe4ce6f2007582d91c1ad2c5c94f97a4"
+          }
+        }
+      },
+      {
+        "phase": "preparer",
+        "original_RDC": 228456,
+        "command": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\nfunction S([string]$p){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}\n$py='@@RECOVERY_FINAL_COMPLETION_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe'\n$top='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1'\n$script=Join-Path $top 'runtime-final-candidate-v7\\prepare_final_runtime.py'\n$bound=Join-Path $top 'runtime-final-bound-v4'\n$record=Join-Path $top 'runtime7-preparer-original-execution-v1.json'\nif((S $py)-cne'd4e19e9a33268fb0ce575a24ab2d4b85972524f1933df008a6befc14dce19fbd'){throw 'Python pin'}\nif((S $script)-cne'6ca93f9f4d09893dca35b91d5e27e715f3f6d9979215405342a050cd1dea7b1f'){throw 'Reviewed preparer pin'}\nif((S (Join-Path $top 'runtime7-root-bound-review-v1.json'))-cne'd20c10635ce5b803a9188338b33dd83afe4ce6f2007582d91c1ad2c5c94f97a4'){throw 'Actual bound root approval pin'}\nif(Test-Path -LiteralPath $record){throw 'Fresh original preparer execution record'}\n$env:TEMP=$top\n$env:TMP=$top\n$started=[DateTime]::UtcNow.ToString('o')\n& $py -I -S -B $script --bindings (Join-Path $bound 'runtime-inputs.json') --bindings-sha256 '596d94634813650d14ae5d9c6312cfc6892e9e269bc42fdfa2e729c9e9d3ab2f' --templates (Join-Path $bound 'templates-manifest.reviewed.json') --templates-sha256 'eb825f907db64b092492e092688e3f172aaa91f044c02f79ca8e62b169b911ba' --output (Join-Path $top 'runtime-final-prepared-v4') --reviewed\n$rc=$LASTEXITCODE\n$o=[ordered]@{schema='root-original-DATA-execution-v1';phase='runtime7-preparer';started_utc=$started;finished_utc=[DateTime]::UtcNow.ToString('o');exit_code=$rc;original_synchronous_call=$true;native_Go_Git_commands_started=$false}\n[IO.File]::WriteAllText($record,($o|ConvertTo-Json -Depth 5)+[char]10,(New-Object Text.UTF8Encoding($false)))\nif($rc-ne0){throw 'Runtime7 DATA preparation failed'}\n",
+        "result": {
+          "schema": "literal-successor-preparation-v1",
+          "status": "PREPARED_NOT_EXECUTED",
+          "manifest": {
+            "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v4\\runtime-manifest.json",
+            "sha256": "1ef4777acf9383676cf9675eed69de8f09adbfbd1daf8137243ecf5245e5202f"
+          },
+          "launch_argv": [
+            "@@RECOVERY_FINAL_COMPLETION_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe",
+            "-I",
+            "-S",
+            "-B",
+            "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v4\\launch_successor.py",
+            "--manifest",
+            "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v4\\runtime-manifest.json",
+            "--manifest-sha256",
+            "1ef4777acf9383676cf9675eed69de8f09adbfbd1daf8137243ecf5245e5202f"
+          ],
+          "reviewed": true,
+          "source_mutation_performed": false,
+          "native_or_test_commands_started": false
+        }
+      },
+      {
+        "phase": "root-prepared-review-wrapper-parser-refusal",
+        "original_RDC": 412120,
+        "command": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\nfunction S([string]$p){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}\n$py='@@RECOVERY_FINAL_COMPLETION_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe'\n$top='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1'\n$script=Join-Path $top 'review-runtime7-generated-root-v1.py'\nif((S $py)-cne'd4e19e9a33268fb0ce575a24ab2d4b85972524f1933df008a6befc14dce19fbd'){throw 'Python pin'}\nif((S $script)-cne'2715f7182fd2f020fc5b83974b390fbabd662b4f684c028e7b52258f15462917'){throw 'Root generated review source pin'}\nif(Test-Path -LiteralPath (Join-Path $top 'runtime7-root-prepared-review-v1.json')){throw 'Fresh root prepared review required'}\n$env:TEMP=$top\n$env:TMP=$top\n& $py -I -S -B $script --phase prepared --request-sha256 '881a573f8b2a45c36d16120d09109ebba9a7e76a0c5e80fd4d06f352e47e6146' --binding-sha256 'a6d27ea9184a8014caf905f3bf2ead54d2acdcf8392c1855fe8fab3846d5a8d9'\n--runtime-manifest-sha256 '1ef4777acf9383676cf9675eed69de8f09adbfbd1daf8137243ecf5245e5202f'\nif($LASTEXITCODE-ne0){throw 'Runtime7 actual prepared DATA review failed'}\n",
+        "result": "PowerShell ParserError before any statement execution: --runtime-manifest-sha256 was on a separate line. No Python, Go, Git, runtime or file write executed by this call."
+      },
+      {
+        "phase": "root-prepared-review-corrected-wrapper",
+        "original_RDC": 100160,
+        "command": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\nfunction S([string]$p){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}\n$py='@@RECOVERY_FINAL_COMPLETION_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe'\n$top='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1'\n$script=Join-Path $top 'review-runtime7-generated-root-v1.py'\nif((S $py)-cne'd4e19e9a33268fb0ce575a24ab2d4b85972524f1933df008a6befc14dce19fbd'){throw 'Python pin'}\nif((S $script)-cne'2715f7182fd2f020fc5b83974b390fbabd662b4f684c028e7b52258f15462917'){throw 'Root generated review source pin'}\nif(Test-Path -LiteralPath (Join-Path $top 'runtime7-root-prepared-review-v1.json')){throw 'Fresh root prepared review required'}\n$env:TEMP=$top\n$env:TMP=$top\n& $py -I -S -B $script --phase prepared --request-sha256 '881a573f8b2a45c36d16120d09109ebba9a7e76a0c5e80fd4d06f352e47e6146' --binding-sha256 'a6d27ea9184a8014caf905f3bf2ead54d2acdcf8392c1855fe8fab3846d5a8d9' --runtime-manifest-sha256 '1ef4777acf9383676cf9675eed69de8f09adbfbd1daf8137243ecf5245e5202f'\nif($LASTEXITCODE-ne0){throw 'Runtime7 actual prepared DATA review failed'}\n",
+        "change": "Join that one argument to the existing Python invocation line; review source and native runtime unchanged",
+        "result": {
+          "result": {
+            "schema": "runtime7-root-prepared-data-review-v1",
+            "status": "ALL_GENERATED_RUNTIME_BYTES_RECONSTRUCTED_AND_REHASHED",
+            "binding_sha256": "a6d27ea9184a8014caf905f3bf2ead54d2acdcf8392c1855fe8fab3846d5a8d9",
+            "runtime_manifest_sha256": "1ef4777acf9383676cf9675eed69de8f09adbfbd1daf8137243ecf5245e5202f",
+            "runtime_files": {
+              "runtime-inputs.json": {
+                "bytes": 16803,
+                "sha256": "596d94634813650d14ae5d9c6312cfc6892e9e269bc42fdfa2e729c9e9d3ab2f"
+              },
+              "private_run_scope.py": {
+                "bytes": 12475,
+                "sha256": "b81566b43757e5d1c8b1430c05c81a9b543b3f24a0386e561c652609d116fab5"
+              },
+              "core_successor.py": {
+                "bytes": 35256,
+                "sha256": "7d2d789e88e4ae0e886aea62da8f8d61eb15f123e306edd5a286016ef9a6aeee"
+              },
+              "primitives_successor.py": {
+                "bytes": 9995,
+                "sha256": "b12e941dac0c37f1dd9d71f39bd05bb7f2f88d6f79d1f338f7aa76557bfce945"
+              },
+              "adapter_successor.py": {
+                "bytes": 86367,
+                "sha256": "a40a38da4482be325d25210d618acbb48a3f3b87acf5c4759290b3d85047b4ca"
+              },
+              "driver_successor.py": {
+                "bytes": 39253,
+                "sha256": "566d0cff60548783a19efa922b65b6a481d541d15ff40107d3c63af36a1bf8d5"
+              },
+              "launch_successor.py": {
+                "bytes": 7708,
+                "sha256": "a074eb0b9e1c704602c16cdb50b4ba67ac1acb0ae94c3536f9509b0cafbb46e8"
+              }
+            },
+            "source_commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+            "source_tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+            "mandatory_observations": 44,
+            "maximum_temp_child_length": 31,
+            "native_commands_started": false,
+            "full_acceptance_pass": false,
+            "reviewed_utc": "2026-11-29T04:18:36.118408+00:00"
+          },
+          "review_record": {
+            "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime7-root-prepared-review-v1.json",
+            "bytes": 1639,
+            "sha256": "c7aa964167c63057f24e7068fb553e32ef09b7de3cbe68c07279a38dce7e767b"
+          }
+        }
+      },
+      {
+        "phase": "delivery",
+        "original_RDC": 321488,
+        "command": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\nfunction S([string]$p){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}\n$py='@@RECOVERY_FINAL_COMPLETION_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe'\n$top='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1'\n$binder=Join-Path $top 'runtime-final-data-binder-v6\\bind_final_runtime_data.py'\n$request=Join-Path $top 'runtime7-root-binding-request-v1.json'\n$record=Join-Path $top 'runtime7-delivery-original-execution-v1.json'\nif((S $py)-cne'd4e19e9a33268fb0ce575a24ab2d4b85972524f1933df008a6befc14dce19fbd'){throw 'Python pin'}\nif((S $binder)-cne'e90f5727f0fffc8aeac7a7c7715cc1a2f92644a8281c0f3eef33db4ec61320a1'){throw 'Reviewed binder pin'}\nif((S $request)-cne'881a573f8b2a45c36d16120d09109ebba9a7e76a0c5e80fd4d06f352e47e6146'){throw 'Actual received request pin'}\nif((S (Join-Path $top 'producer-final-bound-v7\\final-product-helper-inputs-v7-root-receiving.json'))-cne'b5061397c6ae00af40662c127917bc453123db3152910f20e4e6117dfd5f147a'){throw 'Actual producer7 receiving pin'}\nif((S (Join-Path $top 'runtime7-root-prepared-review-v1.json'))-cne'c7aa964167c63057f24e7068fb553e32ef09b7de3cbe68c07279a38dce7e767b'){throw 'Actual prepared root review pin'}\nif(Test-Path -LiteralPath $record){throw 'Fresh original DATA execution record'}\n$env:TEMP=$top\n$env:TMP=$top\n$started=[DateTime]::UtcNow.ToString('o')\n& $py -I -S -B $binder delivery --request $request --request-sha256 '881a573f8b2a45c36d16120d09109ebba9a7e76a0c5e80fd4d06f352e47e6146' --binding-sha256 'a6d27ea9184a8014caf905f3bf2ead54d2acdcf8392c1855fe8fab3846d5a8d9' --runtime-manifest-sha256 '1ef4777acf9383676cf9675eed69de8f09adbfbd1daf8137243ecf5245e5202f'\n$rc=$LASTEXITCODE\n$o=[ordered]@{schema='root-original-DATA-execution-v1';phase='runtime7-delivery';started_utc=$started;finished_utc=[DateTime]::UtcNow.ToString('o');exit_code=$rc;original_synchronous_call=$true;native_Go_Git_commands_started=$false}\n[IO.File]::WriteAllText($record,($o|ConvertTo-Json -Depth 5)+[char]10,(New-Object Text.UTF8Encoding($false)))\nif($rc-ne0){throw 'Runtime7 DATA delivery failed'}\n",
+        "result": {
+          "delivery": {
+            "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v4\\delivery.json",
+            "sha256": "90fbfb4176499173bcf0f70abab0fecd4082dc6c7fb5cb6859d1cded138f30f2"
+          },
+          "files": {
+            "outer": {
+              "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v4\\launch_full_final_original.ps1",
+              "sha256": "9a7ca1ef235d294a2cb22315411ceb1d4d4773c7efe92734015353d6bd1183c6"
+            },
+            "receiver": {
+              "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v4\\receive_full_final_closed.py",
+              "sha256": "81c58d0dbd73ef5d16bbc2887a0bb87c82eaa7a9ef817c155ce78692f96012db"
+            }
+          },
+          "status": "PREPARED_NOT_EXECUTED"
+        }
+      },
+      {
+        "phase": "root-delivery-review",
+        "original_RDC": 443248,
+        "command": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\nfunction S([string]$p){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}\n$py='@@RECOVERY_FINAL_COMPLETION_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe'\n$top='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1'\n$script=Join-Path $top 'review-runtime7-generated-root-v1.py'\nif((S $py)-cne'd4e19e9a33268fb0ce575a24ab2d4b85972524f1933df008a6befc14dce19fbd'){throw 'Python pin'}\nif((S $script)-cne'2715f7182fd2f020fc5b83974b390fbabd662b4f684c028e7b52258f15462917'){throw 'Root generated review source pin'}\nif(Test-Path -LiteralPath (Join-Path $top 'runtime7-root-delivery-review-v1.json')){throw 'Fresh root delivery review required'}\n$env:TEMP=$top\n$env:TMP=$top\n& $py -I -S -B $script --phase delivery --request-sha256 '881a573f8b2a45c36d16120d09109ebba9a7e76a0c5e80fd4d06f352e47e6146' --binding-sha256 'a6d27ea9184a8014caf905f3bf2ead54d2acdcf8392c1855fe8fab3846d5a8d9' --runtime-manifest-sha256 '1ef4777acf9383676cf9675eed69de8f09adbfbd1daf8137243ecf5245e5202f'\nif($LASTEXITCODE-ne0){throw 'Runtime7 actual delivery DATA review failed'}\n",
+        "result": {
+          "result": {
+            "schema": "runtime7-root-delivery-data-review-v1",
+            "status": "EXACT_ORIGINAL_OUTER_AND_RECEIVER_REVIEWED",
+            "generated": {
+              "launch_full_final_original.ps1": {
+                "bytes": 3776,
+                "sha256": "9a7ca1ef235d294a2cb22315411ceb1d4d4773c7efe92734015353d6bd1183c6"
+              },
+              "receive_full_final_closed.py": {
+                "bytes": 57800,
+                "sha256": "81c58d0dbd73ef5d16bbc2887a0bb87c82eaa7a9ef817c155ce78692f96012db"
+              }
+            },
+            "runtime_manifest_sha256": "1ef4777acf9383676cf9675eed69de8f09adbfbd1daf8137243ecf5245e5202f",
+            "binding_sha256": "a6d27ea9184a8014caf905f3bf2ead54d2acdcf8392c1855fe8fab3846d5a8d9",
+            "source_commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+            "source_tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+            "mandatory_observations": 44,
+            "maximum_temp_child_length": 31,
+            "native_commands_started": false,
+            "full_acceptance_pass": false,
+            "reviewed_utc": "2026-11-29T04:19:08.374892+00:00"
+          },
+          "review_record": {
+            "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime7-root-delivery-review-v1.json",
+            "bytes": 935,
+            "sha256": "aec2b7ee6f7acde88f3fe2bdfcef3e14bd13c8ae53e5fa7f6594888b9ebe4541"
+          }
+        }
+      }
+    ],
+    "full_r11": {
+      "original_RDC": 300596,
+      "original_command": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1'\nfunction S([string]$p){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}\n$task='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1'\n$top=Join-Path $task 'inputs-successor33-v1'\n$ps='@@RECOVERY_FINAL_NATIVE_POWERSHELL_WORK_AREA_JSON@@\\bns26\\pwsh7\\pwsh.exe'\n$launcher=Join-Path $top 'runtime-final-bound-v4\\launch_full_final_original.ps1'\n$pins=[ordered]@{\n $ps='f2833e07a5a7d59153ffc63db83bd6b62f6c63ffd8b5b5099a2feadf6b605336'\n $launcher='9a7ca1ef235d294a2cb22315411ceb1d4d4773c7efe92734015353d6bd1183c6'\n (Join-Path $top 'runtime-final-bound-v4\\receive_full_final_closed.py')='81c58d0dbd73ef5d16bbc2887a0bb87c82eaa7a9ef817c155ce78692f96012db'\n (Join-Path $top 'runtime-final-prepared-v4\\runtime-manifest.json')='1ef4777acf9383676cf9675eed69de8f09adbfbd1daf8137243ecf5245e5202f'\n (Join-Path $top 'runtime7-root-delivery-review-v1.json')='aec2b7ee6f7acde88f3fe2bdfcef3e14bd13c8ae53e5fa7f6594888b9ebe4541'\n (Join-Path $top 'producer-final-bound-v7\\final-product-helper-inputs-v7-root-receiving.json')='b5061397c6ae00af40662c127917bc453123db3152910f20e4e6117dfd5f147a'\n}\nforeach($p in $pins.Keys){if((S $p)-cne$pins[$p]){throw ('Pinned reviewed full input differs: '+$p)}}\nforeach($p in @('@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11','@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\p0',(Join-Path $task 'full-final-v4-parent.json'),(Join-Path $top 'full-final-v4-outer-original.json'))){if(Test-Path -LiteralPath $p){throw ('Fresh full original scope required: '+$p)}}\n$tokens=$null\n$errors=$null\n[void][System.Management.Automation.Language.Parser]::ParseFile($launcher,[ref]$tokens,[ref]$errors)\nif(@($errors).Count-ne0){throw 'Original outer PowerShell syntax'}\n$env:TEMP=$task\n$env:TMP=$task\n[ordered]@{status='FULL_R11_ORIGINAL_STARTING';utc=[DateTime]::UtcNow.ToString('o');source_commit='a81628ec65cd2d1946ff00dd6cd2b44725166a70';runtime_manifest_sha256='1ef4777acf9383676cf9675eed69de8f09adbfbd1daf8137243ecf5245e5202f';producer7_received='PASS/CLOSED';mandatory_observations=44;outer_seconds=7200;test_timeout='5m';commands=@('go build ./... && go vet ./... && go test -count=1 -timeout 5m ./...','go test -tags=test_state_path_env -count=1 -timeout 5m ./internal/api/ ./internal/cli/');prior_held_resources_reused=$false}|ConvertTo-Json -Depth 5 -Compress\n& $ps -NoLogo -NoProfile -NonInteractive -File $launcher -ManifestSHA '1ef4777acf9383676cf9675eed69de8f09adbfbd1daf8137243ecf5245e5202f'\nexit $LASTEXITCODE\n",
+      "started_utc": "2026-11-29T04:20:11.9197630Z",
+      "current_status": "RUNNING_NOT_RECEIVED",
+      "runtime_manifest_sha256": "1ef4777acf9383676cf9675eed69de8f09adbfbd1daf8137243ecf5245e5202f",
+      "cache_producer_now_active_keep": true,
+      "mandatory_observations": 44,
+      "two_literal_commands_unchanged": true,
+      "test_timeout": "5m",
+      "outer_seconds": 7200,
+      "full_acceptance_pass": false
+    }
+  },
+  "held_resources_accessed": false,
+  "merge": false
+}

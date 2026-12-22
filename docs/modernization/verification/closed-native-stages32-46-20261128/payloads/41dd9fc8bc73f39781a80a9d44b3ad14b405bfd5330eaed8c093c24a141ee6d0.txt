@@ -1,0 +1,7 @@
+commit 747cc17a966b0a0cbcdfbe4607e392c771009ba4
+tree ea60225790052bc0c94fd6caf69599059c1fcad8
+parent 0ee93ae21063fcf9025e6826c8708d30e9d42ce1
+author applicate2628 <dima_den@inbox.ru> 1795885602 +0300
+committer applicate2628 <dima_den@inbox.ru> 1795887722 +0300
+
+    docs: preserve acceptance evidence and diagnosed blockers

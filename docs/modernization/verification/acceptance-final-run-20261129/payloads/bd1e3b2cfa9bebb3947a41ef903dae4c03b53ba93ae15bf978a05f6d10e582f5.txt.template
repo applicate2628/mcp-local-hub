@@ -1,0 +1,71 @@
+"""Root static and actual-byte review of negative5 and final DATA applier; no execution of reviewed code."""
+import ast,hashlib,json,os,stat
+from pathlib import Path
+TASK=Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1")
+TOP=TASK/"inputs-successor33-v1";REC=TASK/"recovery-inputs-v1"
+OUT=REC/"negative5-and-acceptance-applier-root-review-v1.json"
+def need(x,m):
+    if not x:raise RuntimeError(m)
+def pin(p,h,n=None):
+    p=Path(p);need(p.is_relative_to(TOP) or p.is_relative_to(REC),"Fixed frozen DATA roots")
+    for q in (*reversed(p.parents),p):
+        s=q.lstat();need(not stat.S_ISLNK(s.st_mode) and not getattr(s,"st_file_attributes",0)&0x400,"Ordinary frozen DATA path")
+    need(p.is_file(),"Regular frozen DATA file");b=p.read_bytes()
+    need(hashlib.sha256(b).hexdigest()==h and (n is None or len(b)==n),"Actual member pin: "+str(p));return b
+groups=[
+(TOP/"reconstructed-prechild-sha-refusal-candidate-v5","b0d092ac13e811a09371e24816a2e4fb4fbbbe3e5639489b6c2df4c50f421590",2777,9,86952),
+(REC/"acceptance-final-apply-candidate-v1","cbc75991d4fb930722c66fd85d3408578821a38ec97ebc1cac669689f6335930",1730,6,29421)]
+actual=[];contents={};group_results=[]
+need(not os.path.lexists(OUT),"Fresh root DATA review output")
+for root,h,n,count,total in groups:
+    mb=pin(root/"artifact-manifest.json",h,n);m=json.loads(mb)
+    rows=m["files"] if isinstance(m["files"],list) else [dict(path=k,**v) for k,v in m["files"].items()]
+    names={"artifact-manifest.json"};measured=n
+    actual.append({"path":str(root/"artifact-manifest.json"),"bytes":n,"sha256":h})
+    for row in rows:
+        need(Path(row["path"]).name==row["path"] and row["path"] not in names,"Unique flat candidate member")
+        names.add(row["path"]);b=pin(root/row["path"],row["sha256"],row["bytes"])
+        contents[(root.name,row["path"])]=b;measured+=len(b)
+        actual.append({"path":str(root/row["path"]),"bytes":len(b),"sha256":row["sha256"]})
+    need({p.name for p in root.iterdir()}==names and len(names)==count and measured==total,"Exact candidate set/count/bytes")
+    group_results.append({"path":str(root),"manifest_sha256":h,"files":count,"bytes":total,"actual_exact_set":True})
+need(len(actual)==15 and sum(x["bytes"] for x in actual)==116373,"Exact15file aggregate")
+neg=groups[0][0].name;app=groups[1][0].name
+for name in ("run_prechild_sha_refusal.py.in","receive_prechild_sha_refusal.py.in","private_scope.py"):ast.parse(contents[(neg,name)])
+ast.parse(contents[(app,"apply_final_tail.py")])
+cfg=json.loads(contents[(neg,"runtime-inputs.template.json")])
+need(cfg["source_dir"]==r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\src11" and cfg["reviewed"] is False and cfg["historical_expected_refusal"]=="UNRESOLVED","Unbound negative status preserved")
+need(cfg["preserved_deadlines"]=={"admission_seconds":5,"suite_minutes":5,"native_cleanup_seconds":10,"direct_owner_wait_seconds":320},"Original negative budgets")
+caller=contents[(neg,"run_prechild_sha_refusal.py.in")].decode()
+receiver=contents[(neg,"receive_prechild_sha_refusal.py.in")].decode()
+launcher=contents[(neg,"launch_prechild_sha_refusal_original.ps1.in")].decode()
+need(caller.index("origin = receive_primary_pass(cfg, receive, measure_image=True)")<caller.index("security = private.create_private_run_scope(scope)")<caller.index("run.command(argv"),"Full positive gate precedes own scope/native call")
+need(receiver.index('result.update(physical_complete=True, classification="FAIL/CLOSED"')<receiver.index('raw = pinned({"path": str(path), "sha256": command[side + "_sha256"]})'),"Original physical receiver precedes capture bytes")
+need('return ("1" if actual[0] == "0" else "0") + actual[1:]' in caller,"Exactly one SHA character mismatch")
+need('cfg["origin_image"]["path"] == proof["execution_binary"]' in caller and '"original_go_temporary_image_opened": False' in caller,"Retained execution-copy source")
+need('status="FAIL", classification="FAIL/CLOSED"' in caller and 'data_verification="PASS"' in receiver and 'full_acceptance_qualified=False' in caller,"Separate original failure and oracle")
+need(launcher.count("ef48405a618676558b7e55584aa79a4197e86647c7536b6409e5807b2d2c2d8d")==1
+ and receiver.count("ef48405a618676558b7e55584aa79a4197e86647c7536b6409e5807b2d2c2d8d")==1,"Concrete caller-dependent pins")
+ap=contents[(app,"apply_final_tail.py")].decode()
+need('HEAD = "06ccdc2cd92711e4c84ba442712e009441c3d516"' in ap
+ and 'PACKAGES = ("publication-recovery-closed-tail-20261129", "acceptance-final-run-20261129")' in ap
+ and 'len(packages) == 2' in ap and 'replacement = draft[:-1]' in ap,"Exact publication recipe and original suffix LF")
+need(ap.index('need(pin(files_bytes) == valid_pin(cfg["expected_files"])')<ap.index('create_parents(OUTPUT)'),"Complete byte inventories checked before writes")
+template=json.loads(contents[(app,"config.template.json")])
+def nulls(x):
+    if x is None:return 1
+    if isinstance(x,dict):return sum(nulls(y) for y in x.values())
+    if isinstance(x,list):return sum(nulls(y) for y in x)
+    return 0
+need(template["reviewed"] is False and nulls(template)==22,"Actual unbound publication request")
+result={"schema":"root-negative5-and-final-applier-static-review-v1","status":"SCOPED_STATIC_REVIEW_COMPLETED_NO_CONFIRMED_DEFECT",
+"groups":group_results,"actual_members":actual,"python_AST_parsed_without_execution":4,
+"root_semantic_review":{
+"negative":"Read complete caller, original launcher, DATA receiver and input template; exact full PASS/CLOSED gate before retained execution-image/native access; one SHA character changed; exact refusal cause, nine marks, stderr, exit1 and original closure; separate oracle and historical UNIDENTIFIED preserved.",
+"applier":"Read complete applier including full preflight; fixed checkout/HEAD and two new packages; exact member inventories, paths, counts and report before/prefix/owned/suffix/replacement/after pins; preserve original suffix LF; complete checks before writes; native Git HEAD/publication remain external."},
+"independent_review":{"basis":"Prior agent full read_file views plus actual get_file_info sizes; not native byte hashing","reported_exact_derivatives":7,"reported_substitutions":20,"reported_patch_hunks":11,"no_confirmed_findings":True,"root_actual_hashing_separate":True},
+"limitations":{"negative_full_PASS_prerequisite_received":False,"negative_bound":False,"negative_executed":False,"historical_expected_argv":"UNIDENTIFIED","applier_bound":False,"applier_executed":False,"native_started":False,"source_cache_images_raw_captures_read":False,"full_acceptance_claimed":False}}
+b=(json.dumps(result,indent=2)+"\n").encode()
+with OUT.open("xb") as f:f.write(b);f.flush();os.fsync(f.fileno())
+need(OUT.read_bytes()==b,"Root review actual readback")
+print(json.dumps({"status":result["status"],"path":str(OUT),"bytes":len(b),"sha256":hashlib.sha256(b).hexdigest(),"actual_members":len(actual),"native_started":False}))

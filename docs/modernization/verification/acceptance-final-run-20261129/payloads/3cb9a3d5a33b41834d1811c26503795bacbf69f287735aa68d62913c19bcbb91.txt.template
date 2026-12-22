@@ -1,0 +1,152 @@
+--- previous/bind_final_runtime_data.py
++++ candidate/bind_final_runtime_data.py
+@@ -6,10 +6,10 @@
+ 
+ TASK=Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1")
+ TOP=TASK/"inputs-successor33-v1"
++CANDIDATE=TOP/"runtime-final-candidate-v5"
++CANDIDATE_SHA="6a323c355da531df97add150cd9cfad03b224287c1f87b59a557a8c3119994fa"
++PBOUND=TOP/"producer-final-bound-v5"
++PRODUCER=TASK/"final-product-helper-inputs-v5"
+-CANDIDATE=TOP/"runtime-final-candidate-v4"
+-CANDIDATE_SHA="2e95108d1ac40969157b765b8ed5294576f462c08e8d6d89694040569547b461"
+-PBOUND=TOP/"producer-final-bound-v4"
+-PRODUCER=TASK/"final-product-helper-inputs-v4"
+ BOUND=TOP/"runtime-final-bound-v3"
+ RUNTIME=TOP/"runtime-final-prepared-v3"
+ SOURCE=Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\pub666-final-ram-20261128")
+@@ -64,7 +64,7 @@
+          and request.get("status")=="ROOT_PRODUCER_RECEIVED"
+          and tuple(request.get(k) for k in ("source_commit","source_tree","source_file_count"))==FINAL
+          and isinstance(plan_sha,str) and re.fullmatch("[0-9a-f]{64}",plan_sha),"exact received final request required")
++    root_path=PBOUND/"final-product-helper-inputs-v5-root-receiving.json"
+-    root_path=PBOUND/"final-product-helper-inputs-v4-root-receiving.json"
+     need(request["producer_receiving"]["path"]==str(root_path),"fixed root receiving path required")
+     root=data(root_path,request["producer_receiving"]["sha256"])
+     need(root.get("schema")=="successor-product-helper-root-receiving-v1"
+@@ -80,14 +80,14 @@
+          and all(root.get(k) is False for k in ("full_acceptance_executed","full_acceptance_pass","original_status_changed")),
+          "final producer is not original PASS12/CLOSED; no payload access")
+     controls={str(root_path):request["producer_receiving"]["sha256"],
++              str(PBOUND/"final-product-helper-inputs-v5-plan.json"):plan_sha,
+-              str(PBOUND/"final-product-helper-inputs-v4-plan.json"):plan_sha,
+               str(PRODUCER/"parent.json"):root["parent_sha256"],
+               str(PRODUCER/"commands"/"execution.json"):root["execution_sha256"],
++              str(PBOUND/"final-product-helper-inputs-v5-outer-original.json"):root["outer_sha256"]}
++    plan=data(PBOUND/"final-product-helper-inputs-v5-plan.json",plan_sha)
+-              str(PBOUND/"final-product-helper-inputs-v4-outer-original.json"):root["outer_sha256"]}
+-    plan=data(PBOUND/"final-product-helper-inputs-v4-plan.json",plan_sha)
+     parent=data(PRODUCER/"parent.json",root["parent_sha256"])
+     execution=data(PRODUCER/"commands"/"execution.json",root["execution_sha256"])
++    outer=data(PBOUND/"final-product-helper-inputs-v5-outer-original.json",root["outer_sha256"])
+-    outer=data(PBOUND/"final-product-helper-inputs-v4-outer-original.json",root["outer_sha256"])
+     need(plan.get("schema")=="fresh-owned-commands-v1" and plan.get("reviewed") is True
+          and plan.get("output")==str(PRODUCER) and len(plan.get("commands",[]))==12
+          and root.get("input_files_verified")==root.get("planned_input_files")==len(plan["input_files"]),
+@@ -257,7 +257,7 @@
+ 
+ def main():
+     global FINAL
++    need(os.name=="nt" and Path(__file__).absolute()==TOP/"runtime-final-data-binder-v4"/"bind_final_runtime_data.py",
+-    need(os.name=="nt" and Path(__file__).absolute()==TOP/"runtime-final-data-binder-v3"/"bind_final_runtime_data.py",
+          "fixed Windows DATA binder required")
+     parser=argparse.ArgumentParser(description=__doc__)
+     parser.add_argument("phase",choices=("inputs","delivery"))
+--- previous/runtime-binding-request.template.json
++++ candidate/runtime-binding-request.template.json
+@@ -18,7 +18,7 @@
+   },
+   "producer_plan_sha256": null,
+   "producer_receiving": {
++    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v5\\final-product-helper-inputs-v5-root-receiving.json",
+-    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v4\\final-product-helper-inputs-v4-root-receiving.json",
+     "sha256": null
+   }
+ }
+--- previous/README.md
++++ candidate/README.md
+@@ -1,22 +1,70 @@
++# Producer-v5 runtime DATA binder v4
++
++Status: **PREPARED_NOT_BOUND_NOT_EXECUTED**. The request template remains SOURCE_RECEIVED_PRODUCER_PENDING with null producer plan/root-receiving pins. No separate actual request is created or approved.
++
++## Contents
++
++1. [Exact derivation](#exact-derivation)
++2. [Unchanged runtime scope](#unchanged-runtime-scope)
++3. [Root binding sequence](#root-binding-sequence)
++4. [Exact request fields and DATA CLI](#exact-request-fields-and-data-cli)
++5. [Author verification](#author-verification)
++
++## Exact derivation
++
++The immutable parent is runtime-final-data-binder-v3, manifest SHA256 51d32a33d1e8e9b8a516389e8d567b88bcd86c54752ee765a90677f3050c74c7. The binder changes only producer output/bound-v4 to v5, runtime candidate-v4 to v5, its own binder-v3 path to v4, and the exact dependent runtime candidate manifest SHA256. The request template changes only its producer receiving path.
++
++The selected runtime-final-candidate-v5 manifest is 6a323c355da531df97add150cd9cfad03b224287c1f87b59a557a8c3119994fa. `v3-v4-delta.patch` contains the complete operational and README difference. `semantic-change-inventory.json` records every substitution and exact inverse; new manifest/provenance replace predecessor metadata, which remain preserved at the pinned parent.
++
++## Unchanged runtime scope
++
++Source remains @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\pub666-final-ram-20261128, a81628ec65cd2d1946ff00dd6cd2b44725166a70 / a0e0ef6f94e5d10811c8761763e68c9ed5c94742 / 4891, with the same independent freeze and maps.
++
++Runtime binding remains TOP\runtime-final-bound-v3, preparation remains TOP\runtime-final-prepared-v3, run remains @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\r10\full-final-v3, and short temporary parent remains @@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\o10. All Source, producer closure, freshness, template-review, input identity and delivery predicates remain unchanged. All work/cleanup/admission budgets, both literal commands and 44 observations are preserved. No R guard change, new environment, runtime execution or negative-candidate update occurs.
++
++## Root binding sequence
++
++1. Independently hash the actual new candidate and binder files and review their full deltas. Require original producer-v5 PASS/CLOSED, exact received controls and independently accepted actual Product/helper/cache outputs before creating a runtime request.
++2. Only then copy the template to a separate root-owned request, set ROOT_PRODUCER_RECEIVED and provide actual producer-v5 plan/root-receiving SHA256. A known plan alone does not satisfy this condition; no prior producer FAIL or late closure supplies eligibility.
++3. Run the DATA inputs phase only under root authorization using the exact request SHA. The original producer closure is received before preparation metadata; the new runtime-final-bound-v3 files remain reviewed=false.
++4. Root reviews resolved inputs/templates and runs the candidate preparer as DATA for runtime-final-prepared-v3 with actual concrete pins.
++5. Bind delivery against that same request and actual binding/runtime-manifest hashes. The phase writes one original launcher and one postclosure receiver; it does not launch them.
++6. Root separately decides whether to launch the full runtime. Historical FAIL/UNKNOWN and denied access remain unchanged.
++
++## Exact request fields and DATA CLI
++
++After actual producer receiving, root changes only these template values: status to ROOT_PRODUCER_RECEIVED, producer_plan_sha256 to the full actual approved producer-v5 plan SHA256, and producer_receiving.sha256 to the actual PASS/CLOSED root-receiving SHA256. The producer_receiving.path already names producer-final-bound-v5/final-product-helper-inputs-v5-root-receiving.json. Source fields/maps/freeze remain unchanged. Hash the exact newly written request bytes; this candidate does not create that request.
++
++Use these arguments through root's established DATA route. The angle-bracket strings below are values root must replace with independently measured bytes; they are not accepted pins.
++
++```powershell
++$runtimeDataPython = '@@RECOVERY_FINAL_NATIVE_USER_PROFILE_RAW@@\AppData\Local\Python\pythoncore-3.15-64\python.exe'
++$runtimeDataTop = '@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1'
++$runtimeDataRequest = '<actual absolute root-owned runtime request path>'
++$runtimeDataRequestSHA = '<actual request SHA256>'
++& $runtimeDataPython -I -S -B "$runtimeDataTop\runtime-final-data-binder-v4\bind_final_runtime_data.py" inputs --request $runtimeDataRequest --request-sha256 $runtimeDataRequestSHA
++```
+-# D-only retry runtime DATA binder v3
+ 
++The inputs phase writes runtime-final-bound-v3/binding.json and its cache_copy, bindings and templates files. Root receives their actual pins. After reviewing the generated templates manifest, create a separate templates-manifest.reviewed.json whose parsed object differs only by reviewed=true; the original candidate remains false.
+-Status: **PREPARED_NOT_BOUND_NOT_EXECUTED**. Do not execute the request template: its producer pins are null and its status is pending.
+ 
++```powershell
++$runtimeDataConfigSHA = '<actual runtime-final-bound-v3/runtime-inputs.json SHA256>'
++$runtimeDataTemplatesSHA = '<actual templates-manifest.reviewed.json SHA256>'
++& $runtimeDataPython -I -S -B "$runtimeDataTop\runtime-final-candidate-v5\prepare_final_runtime.py" --bindings "$runtimeDataTop\runtime-final-bound-v3\runtime-inputs.json" --bindings-sha256 $runtimeDataConfigSHA --templates "$runtimeDataTop\runtime-final-bound-v3\templates-manifest.reviewed.json" --templates-sha256 $runtimeDataTemplatesSHA --output "$runtimeDataTop\runtime-final-prepared-v3" --reviewed
++```
+-## Change and identity
+ 
++Receive the actual new runtime-final-prepared-v3/runtime-manifest.json and preserve the same request for delivery. The two delivery-only arguments are absent in the inputs invocation.
+-This is the exact prior runtime binder v2 with fresh D-only Source/producer/runtime operands, new self-path and the new runtime candidate manifest SHA. The complete difference is in v2-v3-delta.patch; source/ownership and delivery predicates are unchanged. No runtime module, Source payload, helper/Product binary or cache is imported or read during this authoring.
+ 
++```powershell
++$runtimeDataBindingSHA = '<actual runtime-final-bound-v3/binding.json SHA256>'
++$runtimeDataManifestSHA = '<actual runtime-final-prepared-v3/runtime-manifest.json SHA256>'
++& $runtimeDataPython -I -S -B "$runtimeDataTop\runtime-final-data-binder-v4\bind_final_runtime_data.py" delivery --request $runtimeDataRequest --request-sha256 $runtimeDataRequestSHA --binding-sha256 $runtimeDataBindingSHA --runtime-manifest-sha256 $runtimeDataManifestSHA
++```
+-Source remains a81628ec65cd2d1946ff00dd6cd2b44725166a70 / a0e0ef6f94e5d10811c8761763e68c9ed5c94742 / 4891 on the received independent D worktree. Runtime candidate-v4 manifest is 2e95108d1ac40969157b765b8ed5294576f462c08e8d6d89694040569547b461. Producer binding/output advance to v4; runtime binding/prepared advance to v3, and full-final-v3 uses D r10/o10. No R helper proposal is applied.
+ 
++The pinned Python executable SHA256 remains d4e19e9a33268fb0ce575a24ab2d4b85972524f1933df008a6befc14dce19fbd. These commands are documentation only; this author has not executed them. The delivery writes remain separate from any full-runtime launch.
+-## Root handoff
+ 
++## Author verification
+-1. Receive a fresh original producer-v4 PASS/CLOSED, preserving every original control and actual output pin. Root independently reviews this binder and actual candidate bytes.
+-2. Copy the request template to a separate exact request; set ROOT_PRODUCER_RECEIVED plus actual producer plan/root-receiving SHA. Leave Source fields equal to the complete independent freeze.
+-3. Run the DATA inputs phase with the exact request SHA. The binder first receives original producer closure before reading preparation metadata; it writes a fresh runtime-bound-v3 with reviewed=false templates.
+-4. After review, use the new runtime candidate preparer with exact configuration/template pins to compose runtime-prepared-v3 as DATA.
+-5. Run the binder delivery phase against the same request and actual binding/runtime-manifest SHA. It binds one original launcher and one future postclosure receiver without launching them.
+-6. Root separately determines whether to run the full command pair after the closure-risk review. No candidate status is a full PASS and no retained historical owner is released.
+ 
++Parent bytes are recovered to exact pinned SHA256 values. Enumerated substitutions are replayed forward and backward with byte equality; the unified patch is checked in both directions, followed by complete written-text readback and independent size checks. The actual device hashes, syntax/plan review, binding and execution remain root work.
+-Historical FAILED/UNKNOWN scopes remain untouched. The new material does not identify the historical expected-refusal command or guarantee performance. Any raw/cached data acquisition still requires the corresponding actual original closure.
+ 
++No binder/preparer/runtime/native/Python process is executed. No current or failed producer output/capture/cache/image is read or bound. No Source payload or held owner is accessed, and no actual runtime request is created.
+-Author checks recovered exact parent bytes to their pinned SHA, enumerated replacements, complete text readback and sizes. No native or Python process was started. Actual new byte hashing, syntax/plan validation and all execution remain root work.

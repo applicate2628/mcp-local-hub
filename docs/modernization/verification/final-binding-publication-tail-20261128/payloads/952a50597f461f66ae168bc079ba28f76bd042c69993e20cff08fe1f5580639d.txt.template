@@ -1,0 +1,31 @@
+{
+  "schema": "root-committed-source-freeze-v1",
+  "status": "PASS",
+  "scope": "DATA exact historical b8/f59 payload plus one portable test fixture; sole public9482 parent",
+  "source": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+  "tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+  "source_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-ram-20261128",
+  "tracked_files": 4891,
+  "total_bytes": 225267759,
+  "baseline_commit": "b8c9db8452e1c7ea7aef4e92b05b5efe3e3e623f",
+  "baseline_tree": "f59cdd6c253bce93082fff77044c664c41fc1eca",
+  "baseline_source_map_sha256": "dd4dd0f56f448e743fe55cb81c4cbae8d4c4728dd0399aac734d54c68c39ee12",
+  "baseline_git_map_sha256": "12715940553f4c3c5bd085a7a5b28be2263d23fc9b939811fcc3b521534e992c",
+  "fixture_path": "internal/cli/supervise_prespawn_binary_gate_test.go",
+  "fixture_sha256": "6b3f7f4e82dc9047c2b0462178970ecf5e6ba2a97d8a277a706aea26ad5ed392",
+  "fixture_blob_sha1": "8b01959cbd0b6b0e599955f049c953b6c3049c7d",
+  "unchanged_files": 4890,
+  "new_checkout_audit_sha256": "42520dcc9c926f46930ae01723079bf57bafaa010c6d20e709c154933f92c58c",
+  "native_commit_audit_sha256": "f530d413e1bcf111215b6153ec2c5c7a2d42b715f613d2f6091f4fa0450a1b45",
+  "identity_sha256": "f26d05ef34542ab4097bd50c04f6742c040000e57d5f2c62ad8768176f43b47a",
+  "expected_parents": [
+    "9482a744e2a36175034f379181513b925d3db94b"
+  ],
+  "config_sha256": "dedc98a5e276e25347bd7b9077b865b229bfd266ef086a196698836d52141127",
+  "source_map_sha256": "263c8cc9c1b98165a135732673a1c041eb8fe9036be34e7d546aa0108dd8a4bf",
+  "git_map_sha256": "6d26d137fd2de90961cf22dc7e26867002ffcceb6603f5bb4c3df31c7d18bfb8",
+  "index_sha256": "c6026c30f46a886184a5113c03ebdc78910cd50f3e214df832cef53905c44014",
+  "full_commands": "NOT_RUN_ON_THIS_WORKTREE; SAME_COMMIT_PRIOR_ATTEMPT_FAIL_UNKNOWN",
+  "full_commands_qualified": false,
+  "remaining_documentation_go_suffix_fix": 0
+}

@@ -1,0 +1,106 @@
+{
+  "schema": "root-original-evidence-diagnostic-receiving-v1",
+  "status": "FAIL_CLOSED_DIAGNOSTIC_COMPLETE_WITH_REMAINING_PATHS",
+  "original_rdc_session": 295272,
+  "rdc_later_session_status": "NO_SESSION_NOT_CLOSURE_AUTHORITY",
+  "original_native_pid": 302844,
+  "config": {
+    "bytes": 3660,
+    "sha256": "d28568264c3cb633cac05a49d1e07d4502bc9e49e03e719082cffe3ca543a05c"
+  },
+  "root": {
+    "bytes": 242,
+    "sha256": "244b877060285a771fd62a7d1f545cc651db3e64598aa1b559424b7259dd1f21"
+  },
+  "outer": {
+    "bytes": 482,
+    "sha256": "ecd2008436e64e49d75e738727047f8829034f1f088941a12dc124030620176d"
+  },
+  "receipt": {
+    "bytes": 16495,
+    "sha256": "62c41fd5d838fe5a5b062e7c03b95f2950dccc54b540023166e5a193b3300014"
+  },
+  "original_exit_code": 1,
+  "original_wait_returned": true,
+  "original_process_disposed": true,
+  "original_controller_reaped": true,
+  "controller_capture_handles_closed": true,
+  "commands": 2,
+  "captures": 4,
+  "all_native_io_complete": true,
+  "all_captures_root_exact_received": true,
+  "capture_pins": [
+    {
+      "command": 0,
+      "stream": "stdout",
+      "bytes": 41,
+      "sha256": "2febc27b912ab891db3c33eb1189772008c2d1d61cd35dcb7c0e4fbcd12a1444"
+    },
+    {
+      "command": 0,
+      "stream": "stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": 1,
+      "stream": "stdout",
+      "bytes": 9920,
+      "sha256": "1deff5b0a70f729efd5b20a97a4212468c6d1ae2ec07a6444d90264c8e6c901a"
+    },
+    {
+      "command": 1,
+      "stream": "stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "gate_count": 89,
+  "original_file_count": 416,
+  "explicit_role_count": 47,
+  "remaining_lines": 25,
+  "distinct_originals_with_remaining_lines": 6,
+  "all_inverse_reconstructions_exact": true,
+  "classifier_unchanged": true,
+  "all_reported_original_lines_root_rechecked_with_LF_offsets": true,
+  "reported_original_pins": [
+    {
+      "original_role_path": "source13/four-fixture-candidate/internal/api/readiness_test.go",
+      "bytes": 26208,
+      "sha256": "decd406449102335e54867cc09dbb14c379520ebe0632dbb6f5bdfaa73c02920"
+    },
+    {
+      "original_role_path": "source13/four-fixture-candidate/internal/api/register_test.go",
+      "bytes": 346490,
+      "sha256": "0787f89dac136369e9406b27aab3bda65848f5e0907bb8fdc7ab1325e1f2c485"
+    },
+    {
+      "original_role_path": "source13/four-fixture-candidate/internal/api/serena_client_reconcile_test.go",
+      "bytes": 85875,
+      "sha256": "a408388a16700f847414b36764f87a71d2956eff3e149f56b1f1abd2c670677a"
+    },
+    {
+      "original_role_path": "source13/candidates/targeted/preimages/internal/api/serena_intent_repair_test.go",
+      "bytes": 56043,
+      "sha256": "b1d642bfa4bf5e176b6e67a91b9536c6331cb2c23a598397125cf5c06d81ebf3"
+    },
+    {
+      "original_role_path": "source13/candidates/targeted/postimages/internal/api/serena_intent_repair_test.go",
+      "bytes": 57584,
+      "sha256": "14a334c7cce268fbfda1cc5043456a8571a39d1c9a39aebad4c6fe63f8b0abf9"
+    },
+    {
+      "original_role_path": "source13/followup-candidates/targeted-directory/postimages/internal/api/serena_intent_repair_test.go",
+      "bytes": 57741,
+      "sha256": "b635fcddf24858b5327332832ef51975c7a7f5ffd9c5c2847020b44db3fd6cc8"
+    }
+  ],
+  "diagnostic_limitation": "The v1 diagnostic indexes rows using LF count but retrieves line text using bytes.splitlines(). Lone CR could diverge. All 25 actual reported lines were independently checked against LF slicing of full exact originals; no actual row was affected. No broader correctness claim is made.",
+  "filesystem_writes_by_diagnostic": false,
+  "materialization": false,
+  "publication_authority": false,
+  "full_acceptance_pass": false,
+  "original_materializer_unchanged": true,
+  "source_cache_image_access": false,
+  "held_payload_access": false
+}

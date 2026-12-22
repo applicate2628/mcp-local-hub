@@ -1,0 +1,445 @@
+diff --git a/internal/api/liveness_task.go b/internal/api/liveness_task.go
+index efa4a5a3683a3c484e218f8bb0be8a874995763b..85d15ffdbc2e15397bc829781adbf7903cfb7c88 100644
+--- a/internal/api/liveness_task.go
++++ b/internal/api/liveness_task.go
+@@ -52,15 +52,15 @@ func livenessWorkingDir(exePath string) string {
+ }
+ 
+ // canonicalMcphubPathFn is the canonical-mcphub-path resolver used by the
+-// scheduled-task install Command field. Production: thin adapter over the
+-// internal canonicalMcphubPath() (install.go). Tests: inject a stub via
++// scheduled-task install Command field. Use the fixed local installation,
++// not the running Product or npm payload. Tests: inject a stub via
+ // SetTestCanonicalMcphubPathFn (testhooks.go).
+ //
+ // Migrated here from watchdog_xml_validator.go when the v0.6 redesign
+ // (spec §5 Phase D) deleted the watchdog engine — InstallLivenessTask
+ // (below) is the surviving consumer of both resolvers, so they live with
+ // the task they install rather than in deleted watchdog-side files.
+-var canonicalMcphubPathFn = func() (string, error) { return canonicalMcphubPath() }
++var canonicalMcphubPathFn = LocalInstallMcphubPath
+ 
+ // currentWindowsUserFn is the current-user resolver used by the
+ // scheduled-task install principal field. Production:
+@@ -170,6 +170,14 @@ func (a *API) InstallLivenessTask() error {
+ // confirmed absence. It retains and refuses an observed differing definition.
+ // The caller proves the separate supervisor target; this owner never mutates it.
+ func (a *API) EnsureLivenessTask() (LivenessTaskReceipt, error) {
++	return a.ensureLivenessTask(nil)
++}
++
++// livenessIncumbent admits a Product path only while its installed identity
++// remains held. It cannot affect the command used when creating a new task.
++type livenessIncumbent func(launcher string, matches func(product string) (bool, error)) (bool, error)
++
++func (a *API) ensureLivenessTask(incumbent livenessIncumbent) (LivenessTaskReceipt, error) {
+ 	canonicalExe, err := canonicalMcphubPathFn()
+ 	if err != nil {
+ 		return LivenessTaskReceipt{}, err
+@@ -187,13 +195,17 @@ func (a *API) EnsureLivenessTask() (LivenessTaskReceipt, error) {
+ 	if err != nil {
+ 		return LivenessTaskReceipt{}, err
+ 	}
+-	return ensureLivenessTaskResolved(canonicalExe, workingDir, principalSID, userName, sch)
++	return ensureLivenessTaskResolvedWithIncumbent(canonicalExe, workingDir, principalSID, userName, sch, incumbent)
+ }
+ 
+ // ensureLivenessTaskResolved owns the existing scheduler transaction after
+ // composition has resolved every ambient input. Tests use this local seam with
+ // synthetic identities; it adds no alternate mutation path.
+ func ensureLivenessTaskResolved(canonicalExe, workingDir, principalSID, userName string, sch scheduler.Scheduler) (LivenessTaskReceipt, error) {
++	return ensureLivenessTaskResolvedWithIncumbent(canonicalExe, workingDir, principalSID, userName, sch, nil)
++}
++
++func ensureLivenessTaskResolvedWithIncumbent(canonicalExe, workingDir, principalSID, userName string, sch scheduler.Scheduler, incumbent livenessIncumbent) (LivenessTaskReceipt, error) {
+ 	prior, exportErr := sch.ExportXML(LivenessTaskName)
+ 	receipt := LivenessTaskReceipt{}
+ 	if exportErr != nil {
+@@ -206,7 +218,33 @@ func ensureLivenessTaskResolved(canonicalExe, workingDir, principalSID, userName
+ 		}
+ 	} else {
+ 		if difference := livenessTaskDifference(prior, canonicalExe, workingDir, principalSID, userName); difference != nil {
+-			return receipt, errors.Join(difference, refuseSchedulerTaskReplacement(LivenessTaskName, prior))
++			var admissionErr error
++			if incumbent != nil && difference.Field == livenessTaskFieldActionCommand {
++				var retained bool
++				retained, admissionErr = incumbent(canonicalExe, func(product string) (bool, error) {
++					if product == "" || product == canonicalExe || livenessTaskDifference(prior, product, workingDir, principalSID, userName) != nil {
++						return false, nil
++					}
++					// Recheck under the admitted Product's held file identities;
++					// the first Scheduler observation may have gone stale.
++					current, err := sch.ExportXML(LivenessTaskName)
++					if len(current) != 0 {
++						prior = current
++					}
++					if err != nil {
++						return false, fmt.Errorf("recheck incumbent liveness task: %w", err)
++					}
++					if currentDifference := livenessTaskDifference(current, product, workingDir, principalSID, userName); currentDifference != nil {
++						return false, currentDifference
++					}
++					return true, nil
++				})
++				if retained && admissionErr == nil {
++					receipt.Result = LivenessTaskUnchanged
++					return receipt, nil
++				}
++			}
++			return receipt, errors.Join(difference, admissionErr, refuseSchedulerTaskReplacement(LivenessTaskName, prior))
+ 		}
+ 		receipt.Result = LivenessTaskUnchanged
+ 		return receipt, nil
+@@ -285,6 +323,8 @@ const (
+ 	livenessTaskFieldCalendarStopAtDurationEnd          LivenessTaskDifferenceField = "trigger.calendar.repetition.stop_at_duration_end"
+ 	livenessTaskFieldLogonTriggerCount                  LivenessTaskDifferenceField = "trigger.logon.count"
+ 	livenessTaskFieldLogonTriggerUser                   LivenessTaskDifferenceField = "trigger.logon.user"
++	livenessTaskFieldLogonStartBoundary                 LivenessTaskDifferenceField = "trigger.logon.start_boundary"
++	livenessTaskFieldLogonDelay                         LivenessTaskDifferenceField = "trigger.logon.delay"
+ 	livenessTaskFieldLogonEndBoundary                   LivenessTaskDifferenceField = "trigger.logon.end_boundary"
+ 	livenessTaskFieldLogonTriggerEnabled                LivenessTaskDifferenceField = "trigger.logon.enabled"
+ 	livenessTaskFieldSettingsEnabled                    LivenessTaskDifferenceField = "settings.enabled"
+@@ -339,9 +379,11 @@ type livenessCalendarTriggerXML struct {
+ }
+ 
+ type livenessLogonTriggerXML struct {
+-	UserID      string `xml:"UserId"`
+-	EndBoundary string `xml:"EndBoundary"`
+-	Enabled     string `xml:"Enabled"`
++	StartBoundary string `xml:"StartBoundary"`
++	Delay         string `xml:"Delay"`
++	UserID        string `xml:"UserId"`
++	EndBoundary   string `xml:"EndBoundary"`
++	Enabled       string `xml:"Enabled"`
+ }
+ 
+ type livenessExecXML struct {
+@@ -429,6 +471,12 @@ func livenessTaskDifference(xmlBlob []byte, canonicalExe, workingDir, principalS
+ 	if !scheduler.WindowsUsersEquivalent(logon.UserID, expectedLogon.UserID) {
+ 		return difference(livenessTaskFieldLogonTriggerUser)
+ 	}
++	if logon.StartBoundary != expectedLogon.StartBoundary {
++		return difference(livenessTaskFieldLogonStartBoundary)
++	}
++	if !sameLivenessLogonDelay(logon.Delay, expectedLogon.Delay) {
++		return difference(livenessTaskFieldLogonDelay)
++	}
+ 	if logon.EndBoundary != expectedLogon.EndBoundary {
+ 		return difference(livenessTaskFieldLogonEndBoundary)
+ 	}
+@@ -479,6 +527,12 @@ func livenessTaskDifference(xmlBlob []byte, canonicalExe, workingDir, principalS
+ 	return nil
+ }
+ 
++// LogonTrigger Delay defaults to PT0M; PT0S also represents zero delay.
++func sameLivenessLogonDelay(actual, canonical string) bool {
++	actual, canonical = strings.TrimSpace(actual), strings.TrimSpace(canonical)
++	return actual == canonical || canonical == "" && (actual == "PT0M" || actual == "PT0S")
++}
++
+ func sameLivenessRunLevel(actual, canonical string) bool {
+ 	actual, canonical = strings.TrimSpace(actual), strings.TrimSpace(canonical)
+ 	return canonical == "LeastPrivilege" && (actual == "LeastPrivilege" || actual == "")
+diff --git a/internal/api/liveness_task_incumbent_owner_test.go b/internal/api/liveness_task_incumbent_owner_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..f65a829d6f39fd054320c40e4347f87e4e1a4a5c
+--- /dev/null
++++ b/internal/api/liveness_task_incumbent_owner_test.go
+@@ -0,0 +1,111 @@
++package api
++
++import (
++	"bytes"
++	"errors"
++	"strings"
++	"testing"
++
++	"mcp-local-hub/internal/scheduler"
++)
++
++func TestEnsureLivenessTaskRetainsAdmittedInstalledProduct(t *testing.T) {
++	const sid, account = "S-1-5-21-101-202-303-404", "account-canary"
++	const installed = livenessFixtureWorkingDir + "\x5cmcphub-product\x5cmcphub.exe"
++	const temporary = "C:\x5cfixture\x5cnpm\x5cmcphub.exe"
++	proofFailure := errors.New("installed identity unavailable")
++	for _, tc := range []struct {
++		name, exe, dir  string
++		rewrite         func(string) string
++		accepted, prove bool
++		proofErr        error
++	}{
++		{"current-launcher", livenessFixtureExe, livenessFixtureWorkingDir, nil, true, true, nil},
++		{"installed-product", installed, livenessFixtureWorkingDir, nil, true, true, nil},
++		{"no-proof", installed, livenessFixtureWorkingDir, nil, false, false, nil},
++		{"changed-or-unreadable-proof", installed, livenessFixtureWorkingDir, nil, false, true, proofFailure},
++		{"wrong-dir", installed, livenessWorkingDir(installed), nil, false, true, nil},
++		{"temporary-exe", temporary, livenessFixtureWorkingDir, nil, false, true, nil},
++		{"wrong-principal", installed, livenessFixtureWorkingDir, func(x string) string { return strings.Replace(x, sid, sid+"-0", 1) }, false, true, nil},
++		{"wrong-action", installed, livenessFixtureWorkingDir, func(x string) string { return strings.Replace(x, "--ensure-alive", "--wrong-action", 1) }, false, true, nil},
++	} {
++		t.Run(tc.name, func(t *testing.T) {
++			f := newLivenessTaskScheduler()
++			xml := scheduler.BuildLivenessXML(tc.exe, tc.dir, sid, account)
++			if tc.rewrite != nil {
++				xml = tc.rewrite(xml)
++			}
++			prior := scheduler.EncodeXMLUTF16LEBOM(xml)
++			if err := f.CreateXMLIfAbsent(LivenessTaskName, prior); err != nil {
++				t.Fatal(err)
++			}
++			var incumbent livenessIncumbent
++			if tc.prove {
++				incumbent = func(launcher string, matches func(string) (bool, error)) (bool, error) {
++					if launcher != livenessFixtureExe {
++						t.Fatalf("admitting wrong launcher %q", launcher)
++					}
++					if tc.name == "current-launcher" {
++						t.Fatal("matching launcher must not need incumbent proof")
++					}
++					matched, err := matches(installed)
++					return matched, errors.Join(err, tc.proofErr)
++				}
++			}
++			receipt, err := ensureLivenessTaskResolvedWithIncumbent(livenessFixtureExe, livenessFixtureWorkingDir, sid, account, f, incumbent)
++			if tc.proofErr != nil && !errors.Is(err, tc.proofErr) {
++				t.Fatalf("lost installed proof error: %v", err)
++			}
++			if tc.accepted && (err != nil || receipt.Result != LivenessTaskUnchanged) {
++				t.Fatalf("wanted unchanged, got %v, %v", receipt.Result, err)
++			}
++			if !tc.accepted && err == nil {
++				t.Fatal("unexpected acceptance of differing task")
++			}
++			after, err := f.ExportXML(LivenessTaskName)
++			if err != nil || !bytes.Equal(after, prior) || len(f.createCalls()) != 1 || len(f.calls()) != 0 {
++				t.Fatal("existing task was changed")
++			}
++		})
++	}
++}
++
++func TestEnsureLivenessTaskWithIncumbentStillCreatesLauncher(t *testing.T) {
++	const sid, account = "S-1-5-21-101-202-303-404", "account-canary"
++	f := newLivenessTaskScheduler()
++	incumbent := func(string, func(string) (bool, error)) (bool, error) {
++		t.Fatal("must not admit a Product for creation")
++		return false, nil
++	}
++	receipt, err := ensureLivenessTaskResolvedWithIncumbent(livenessFixtureExe, livenessFixtureWorkingDir, sid, account, f, incumbent)
++	if err != nil || receipt.Result != LivenessTaskCreated {
++		t.Fatalf("wanted creation, got %v, %v", receipt.Result, err)
++	}
++	xml, err := f.ExportXML(LivenessTaskName)
++	if err != nil {
++		t.Fatal(err)
++	}
++	if diff := livenessTaskDifference(xml, livenessFixtureExe, livenessFixtureWorkingDir, sid, account); diff != nil {
++		t.Fatal(diff)
++	}
++}
++
++func TestEnsureLivenessTaskRejectsChangedIncumbentDuringProof(t *testing.T) {
++	const sid, account = "S-1-5-21-101-202-303-404", "account-canary"
++	const product = livenessFixtureWorkingDir + "\x5cmcphub-product\x5cmcphub.exe"
++	f := newLivenessTaskScheduler()
++	before := scheduler.EncodeXMLUTF16LEBOM(scheduler.BuildLivenessXML(product, livenessFixtureWorkingDir, sid, account))
++	after := scheduler.EncodeXMLUTF16LEBOM(scheduler.BuildLivenessXML(product, livenessWorkingDir(product), sid, account))
++	f.tasks[LivenessTaskName] = before
++	proof := func(_ string, matches func(string) (bool, error)) (bool, error) {
++		f.tasks[LivenessTaskName] = after
++		return matches(product)
++	}
++	receipt, err := ensureLivenessTaskResolvedWithIncumbent(livenessFixtureExe, livenessFixtureWorkingDir, sid, account, f, proof)
++	if err == nil || receipt.Result == LivenessTaskUnchanged {
++		t.Fatalf("accepted stale readback: %v, %v", receipt, err)
++	}
++	if !bytes.Equal(f.tasks[LivenessTaskName], after) || len(f.creates)+len(f.imports)+len(f.deletes) != 0 {
++		t.Fatal("changed observed incumbent")
++	}
++}
+diff --git a/internal/api/liveness_task_incumbent_windows.go b/internal/api/liveness_task_incumbent_windows.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..42cf19efc1f6750555fcb4b5784f5e83d043b84f
+--- /dev/null
++++ b/internal/api/liveness_task_incumbent_windows.go
+@@ -0,0 +1,36 @@
++package api
++
++import (
++	"context"
++	"errors"
++
++	"mcp-local-hub/internal/binaryadmission"
++)
++
++// InstallLivenessTaskForInstalledProduct keeps a matching incumbent Product
++// task only after reading the admitted, current install. It never dispatches
++// the incumbent or uses its path for creation.
++func (a *API) InstallLivenessTaskForInstalledProduct(ctx context.Context, binding binaryadmission.WindowsCanonicalEntryBuildBindingV1) error {
++	_, err := a.ensureLivenessTask(func(launcher string, matches func(product string) (bool, error)) (matched bool, retErr error) {
++		installed, err := binaryadmission.AcquireInstalledWindowsCanonicalEntryDispatchSetV2(ctx, launcher, binding)
++		if installed != nil {
++			defer func() { retErr = errors.Join(retErr, installed.Close()) }()
++		}
++		if err != nil {
++			return false, err
++		}
++		current, err := installed.DispatchSnapshot()
++		if err != nil {
++			return false, err
++		}
++		matched, err = matches(current.Product.Path)
++		if err != nil || !matched {
++			return false, err
++		}
++		if err := installed.VerifyUnchanged(); err != nil {
++			return false, err
++		}
++		return true, ctx.Err()
++	})
++	return err
++}
+diff --git a/internal/api/pr660_logon_trigger_test.go b/internal/api/pr660_logon_trigger_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..5f3e5127518660522fa49fa7a0cb04814abd8445
+--- /dev/null
++++ b/internal/api/pr660_logon_trigger_test.go
+@@ -0,0 +1,50 @@
++package api
++
++import (
++	"bytes"
++	"mcp-local-hub/internal/scheduler"
++	"strings"
++	"testing"
++)
++
++func TestEnsureLivenessTaskRejectsLogonSchedulingDrift(t *testing.T) {
++	const sid, user = "S-1-5-21-101-202-303-404", "account-canary"
++	incumbent := scheduler.BuildLivenessXML(livenessFixtureExe, livenessFixtureWorkingDir, sid, user)
++	for _, input := range []struct {
++		name, part, insert string
++		accept             bool
++	}{
++		{"healthy", "", "", true},
++		{"future-start", "<LogonTrigger>", "<StartBoundary>2099-06-10T00:00:00</StartBoundary>", false},
++		{"zero-delay", "</LogonTrigger>", "<Delay>PT0S</Delay>", true},
++		{"schema-default-delay", "</LogonTrigger>", "<Delay>PT0M</Delay>", true},
++		{"positive-delay", "</LogonTrigger>", "<Delay>PT5M</Delay>", false},
++	} {
++		t.Run(input.name, func(t *testing.T) {
++			xml := incumbent
++			if input.part != "" {
++				if strings.Count(xml, input.part) != 1 {
++					t.Fatalf("missing unique fixture anchor %s", input.part)
++				}
++				if input.part == "<LogonTrigger>" {
++					xml = strings.Replace(xml, input.part, input.part+input.insert, 1)
++				} else {
++					xml = strings.Replace(xml, input.part, input.insert+input.part, 1)
++				}
++			}
++			before := scheduler.EncodeXMLUTF16LEBOM(xml)
++			f := newLivenessTaskScheduler()
++			f.tasks[LivenessTaskName] = bytes.Clone(before)
++			receipt, err := ensureLivenessTaskResolved(livenessFixtureExe, livenessFixtureWorkingDir, sid, user, f)
++			if input.accept && (err != nil || receipt.Result != LivenessTaskUnchanged) {
++				t.Fatalf("healthy definition not retained: %v %v", receipt, err)
++			}
++			if !input.accept && err == nil {
++				t.Errorf("scheduler timing drift accepted as unchanged: %v", receipt)
++			}
++			if !bytes.Equal(before, f.tasks[LivenessTaskName]) || len(f.creates)+len(f.imports)+len(f.deletes) != 0 {
++				t.Fatal("incumbent modified")
++			}
++		})
++	}
++}
+diff --git a/internal/cli/setup.go b/internal/cli/setup.go
+index 9b4dff7eea12abaa1775bba788797fafd69889c5..ba5f7711778d1dd08900fa3163cfceb5b2998aef 100644
+--- a/internal/cli/setup.go
++++ b/internal/cli/setup.go
+@@ -451,7 +451,7 @@ See also: install, uninstall, autostart, supervise.`,
+ 			// from config/manifest, needing NEITHER the state dir the watchdog ensures
+ 			// NOR the liveness task — so moving it earlier is side-effect-free.
+ 			runSetupEphemeralRangeStep(cmd, fixEphemeralRange)
+-			if err := runSetupWatchdogForSetup(cmd.OutOrStdout(), allowElevated); err != nil {
++			if err := runSetupWatchdogForSetup(cmd.Context(), cmd.OutOrStdout(), allowElevated, input); err != nil {
+ 				return err
+ 			}
+ 			// Bless any operator-supplied LSP trusted roots. Runs AFTER the
+@@ -591,11 +591,11 @@ func runSetupBootstrapWithWindowsCanonicalEntryInput(ctx context.Context, out io
+ 	return bootstrapWithWindowsCanonicalEntryInput(ctx, out, input)
+ }
+ 
+-func runSetupWatchdogForSetup(out io.Writer, allowElevated bool) error {
++func runSetupWatchdogForSetup(ctx context.Context, out io.Writer, allowElevated bool, input windowsCanonicalEntryCommandInput) error {
+ 	if setupWatchdogFn != nil {
+ 		return setupWatchdogFn(out, allowElevated)
+ 	}
+-	return runSetupWatchdog(out, allowElevated)
++	return runSetupWatchdogWithWindowsCanonicalEntryInput(ctx, out, allowElevated, input)
+ }
+ 
+ func runSetupLSPClientRouter(out io.Writer, rollback bool) error {
+@@ -669,6 +669,10 @@ func printLSPClientRouterReport(out io.Writer, report *api.LSPClientRouterReport
+ // All test seams (setupIsElevatedFn, setupRegisterEventLogFn,
+ // setupStateDirSanityFn) are consulted here.
+ func runSetupWatchdog(out io.Writer, allowElevated bool) error {
++	return runSetupWatchdogWithWindowsCanonicalEntryInput(context.Background(), out, allowElevated, windowsCanonicalEntryCommandInput{})
++}
++
++func runSetupWatchdogWithWindowsCanonicalEntryInput(ctx context.Context, out io.Writer, allowElevated bool, input windowsCanonicalEntryCommandInput) error {
+ 	// 1. State path sanity (§16). Use the seam if set, otherwise the
+ 	//    production api.DaemonStateDir().
+ 	var (
+@@ -732,7 +736,7 @@ func runSetupWatchdog(out io.Writer, allowElevated bool) error {
+ 	// `liveness-relaunch-failed` warn in supervisor-events.log (carrying the
+ 	// target name + the schtasks error) so the inert state is operator-visible
+ 	// rather than silent.
+-	if livenessErr := a.InstallLivenessTask(); livenessErr != nil {
++	if livenessErr := installSetupLivenessTask(ctx, a, input); livenessErr != nil {
+ 		if runtime.GOOS != "windows" && errors.Is(livenessErr, scheduler.ErrNotImplemented) {
+ 			fmt.Fprintf(out, "⚠ supervisor-liveness task skipped: %v (Windows-only capability)\n", livenessErr)
+ 		} else {
+diff --git a/internal/cli/setup_other.go b/internal/cli/setup_other.go
+index c0653799f94bb1533bc8edee4c3c0f3f2de36d85..d7b2efaa4338b175bec204fe2f1ee788081cd066 100644
+--- a/internal/cli/setup_other.go
++++ b/internal/cli/setup_other.go
+@@ -8,8 +8,14 @@ import (
+ 	"io"
+ 	"os"
+ 	"strings"
++
++	"mcp-local-hub/internal/api"
+ )
+ 
++func installSetupLivenessTask(_ context.Context, a *api.API, _ windowsCanonicalEntryCommandInput) error {
++	return a.InstallLivenessTask()
++}
++
+ func bootstrapProductToTarget(w io.Writer, curExe, target string) error {
+ 	if samePath(curExe, target) {
+ 		fmt.Fprintf(w, "\u2713 mcphub already at %s (no copy needed)\n", target)
+diff --git a/internal/cli/setup_windows.go b/internal/cli/setup_windows.go
+index 0700aa8fc1dc225ebdc4753660f1e8ba5e1456b5..02e50fc0a73dcb6a7412ea67d5bd497b3f08a6a1 100644
+--- a/internal/cli/setup_windows.go
++++ b/internal/cli/setup_windows.go
+@@ -13,8 +13,17 @@ import (
+ 
+ 	"golang.org/x/sys/windows"
+ 	"golang.org/x/sys/windows/registry"
++
++	"mcp-local-hub/internal/api"
+ )
+ 
++func installSetupLivenessTask(ctx context.Context, a *api.API, input windowsCanonicalEntryCommandInput) error {
++	if input.binding.BuildID() == "" {
++		return a.InstallLivenessTask()
++	}
++	return a.InstallLivenessTaskForInstalledProduct(ctx, input.binding)
++}
++
+ func bootstrapProductToTarget(w io.Writer, curExe, target string) error {
+ 	return bootstrapProductToTargetWithWindowsCanonicalEntryInput(context.Background(), w, curExe, target, windowsCanonicalEntryCommandInput{})
+ }

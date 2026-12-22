@@ -1,0 +1,378 @@
+diff --git a/internal/api/serena_intent_repair.go b/internal/api/serena_intent_repair.go
+index da1deebec53810322af7a385656c2abfbb244ab6..1626be8c30e35a7ba623a3a4e43b111af1c83c6e 100644
+--- a/internal/api/serena_intent_repair.go
++++ b/internal/api/serena_intent_repair.go
+@@ -374,11 +374,36 @@ func (a *API) PreviewSerenaIntentRepairFromRegistry(stateDir string) (SerenaInte
+ 	return validateSerenaIntentRepairResult(result, err)
+ }
+ 
++// serenaRepairCaptureOperations is fixed by the public entry for each call.
++// Unit workflow tests can bind their own root and real private-file reads
++// without manufacturing native observations or publication authority.
++type serenaRepairCaptureOperations struct {
++	resolveRoot  func(context.Context) (string, error)
++	readIntent   func(*serenaSupervisorRepair, string, int64) (serenaRepairIntentCapture, error)
++	readManifest func(*serenaSupervisorRepair, string, int64) ([]byte, error)
++}
++
++// readErr is handled after the common preimage check; the separate operation
++// error preserves refusals that must return before that check.
++type serenaRepairIntentCapture struct {
++	raw     []byte
++	defined bool
++	readErr error
++}
++
+ // ReconcileSerenaIntentForSupervisor prepares only an explicitly applied, exact
+ // missing target. The caller receives the original invocation and owns its
+ // CloseObserved after target settlement, including partial failure returns.
+ func (a *API) ReconcileSerenaIntentForSupervisor(ctx context.Context, stateDir string, supervisor *SupervisorLock, target ReconcileTarget, apply bool) (result SerenaIntentRepairResult, invocation *PreparedSerenaConsumerInvocation, err error) {
+-	selection := &serenaSupervisorRepair{ctx: ctx, supervisor: supervisor, target: target}
++	return a.reconcileSerenaIntentForSupervisorWithCapture(ctx, stateDir, supervisor, target, apply, serenaRepairCaptureOperations{
++		resolveRoot:  resolveOriginalSerenaRepairRoot,
++		readIntent:   readOriginalSerenaRepairIntent,
++		readManifest: readOriginalSerenaRepairManifest,
++	})
++}
++
++func (a *API) reconcileSerenaIntentForSupervisorWithCapture(ctx context.Context, stateDir string, supervisor *SupervisorLock, target ReconcileTarget, apply bool, capture serenaRepairCaptureOperations) (result SerenaIntentRepairResult, invocation *PreparedSerenaConsumerInvocation, err error) {
++	selection := &serenaSupervisorRepair{ctx: ctx, supervisor: supervisor, target: target, capture: capture}
+ 	defer func() {
+ 		if err != nil {
+ 			result.Outcome = SerenaIntentRepairOutcomeError
+@@ -466,6 +491,7 @@ func (a *API) ReconcileSerenaIntentForSupervisor(ctx context.Context, stateDir s
+ // store. Only the original invocation authorizes the prepared publication.
+ type serenaSupervisorRepair struct {
+ 	ctx                    context.Context
++	capture                serenaRepairCaptureOperations
+ 	supervisor             *SupervisorLock
+ 	target                 ReconcileTarget
+ 	row                    WorkspaceEntry
+@@ -496,19 +522,27 @@ func (s *serenaSupervisorRepair) validateOwner(stateDir string) error {
+ 	if !known || parseErr != nil || !started.Equal(declared) {
+ 		return errors.New("SERENA_REPAIR_SUPERVISOR_GENERATION_UNVERIFIED")
+ 	}
+-	root, observation, err := ResolveDaemonStateDirObserved(s.ctx)
++	root, err := s.capture.resolveRoot(s.ctx)
+ 	if err != nil {
+ 		return err
+ 	}
+-	if err = observation.Validate(s.ctx, root); err != nil {
+-		return err
+-	}
+ 	if root != stateDir {
+ 		return errors.New("SERENA_REPAIR_STATE_ROOT_DRIFT")
+ 	}
+ 	return nil
+ }
+ 
++func resolveOriginalSerenaRepairRoot(ctx context.Context) (string, error) {
++	root, observation, err := ResolveDaemonStateDirObserved(ctx)
++	if err != nil {
++		return "", err
++	}
++	if err = observation.Validate(ctx, root); err != nil {
++		return "", err
++	}
++	return root, nil
++}
++
+ // Publication rechecks only the mutable original lock state; native self/root
+ // observations belong to the unlocked capture boundaries above.
+ func (s *serenaSupervisorRepair) validateHeldSupervisor(stateDir string) error {
+@@ -543,19 +577,41 @@ func (s *serenaSupervisorRepair) readManifest() ([]byte, string, error) {
+ 		if cap < 1 {
+ 			cap = 1
+ 		}
+-		data, reader, readErr := ReadStateFileInodeAnchoredObserved(s.ctx, selected, cap)
+-		s.readers = append(s.readers, reader)
+-		if reader == nil {
+-			return data, errors.Join(readErr, errors.New("SERENA_REPAIR_MANIFEST_READER_MISSING"))
+-		}
+-		if readErr != nil {
+-			return data, readErr
+-		}
+-		return data, reader.Validate(s.ctx, selected, cap, data, preparedSerenaHash(data))
++		return s.capture.readManifest(s, selected, cap)
+ 	})
+ 	return raw, path, err
+ }
+ 
++func readOriginalSerenaRepairManifest(s *serenaSupervisorRepair, path string, cap int64) ([]byte, error) {
++	data, reader, readErr := ReadStateFileInodeAnchoredObserved(s.ctx, path, cap)
++	s.readers = append(s.readers, reader)
++	if reader == nil {
++		return data, errors.Join(readErr, errors.New("SERENA_REPAIR_MANIFEST_READER_MISSING"))
++	}
++	if readErr != nil {
++		return data, readErr
++	}
++	return data, reader.Validate(s.ctx, path, cap, data, preparedSerenaHash(data))
++}
++
++func readOriginalSerenaRepairIntent(s *serenaSupervisorRepair, path string, cap int64) (serenaRepairIntentCapture, error) {
++	raw, reader, readErr := ReadStateFileInodeAnchoredObserved(s.ctx, path, cap)
++	s.readers = append(s.readers, reader)
++	if reader == nil {
++		return serenaRepairIntentCapture{}, errors.Join(readErr, errors.New("SERENA_REPAIR_INTENT_READER_MISSING"))
++	}
++	capture := serenaRepairIntentCapture{raw: raw, defined: readErr == nil}
++	if readErr != nil {
++		if absentErr := reader.ValidateAbsence(s.ctx, path, StateFileReadLeafNotFound); absentErr != nil {
++			return serenaRepairIntentCapture{}, errors.Join(readErr, absentErr)
++		}
++		capture.readErr = os.ErrNotExist
++	} else {
++		capture.readErr = reader.Validate(s.ctx, path, cap, raw, preparedSerenaHash(raw))
++	}
++	return capture, nil
++}
++
+ func (s *serenaSupervisorRepair) publish(lease *StateFileObservedLease, prior *SupervisorIntentFile, commit bool) (result SerenaIntentRepairResult, err error) {
+ 	if !commit || s.invocation == nil || len(s.descriptors) != 1 {
+ 		return failedSerenaIntentRepairResult(errors.New("SERENA_REPAIR_PREPARED_SELECTION_REQUIRED"))
+@@ -788,21 +844,13 @@ func repairSerenaIntentFromRegistry(stateDir string, commit bool, selected ...*s
+ 	if selection == nil {
+ 		intent, rerr = ReadSupervisorIntent(intentPath)
+ 	} else {
+-		var raw []byte
+-		var reader *StateFileReadObservation
+-		cap := stateFileReadCapBytes(intentPath)
+-		raw, reader, rerr = ReadStateFileInodeAnchoredObserved(selection.ctx, intentPath, cap)
+-		selection.readers = append(selection.readers, reader)
+-		if reader == nil {
+-			return failedSerenaIntentRepairResult(errors.Join(rerr, errors.New("SERENA_REPAIR_INTENT_READER_MISSING")))
++		capture, captureErr := selection.capture.readIntent(selection, intentPath, stateFileReadCapBytes(intentPath))
++		if captureErr != nil {
++			return failedSerenaIntentRepairResult(captureErr)
+ 		}
+-		defined := rerr == nil
+-		if rerr != nil {
+-			if absentErr := reader.ValidateAbsence(selection.ctx, intentPath, StateFileReadLeafNotFound); absentErr != nil {
+-				return failedSerenaIntentRepairResult(errors.Join(rerr, absentErr))
+-			}
+-			rerr = os.ErrNotExist
+-		} else if rerr = reader.Validate(selection.ctx, intentPath, cap, raw, preparedSerenaHash(raw)); rerr == nil {
++		raw, defined := capture.raw, capture.defined
++		rerr = capture.readErr
++		if rerr == nil {
+ 			intent, rerr = decodeOriginalSupervisorIntentFile(intentPath, raw)
+ 		}
+ 		if selection.invocation == nil {
+diff --git a/internal/api/serena_intent_repair_native_root_windows_test.go b/internal/api/serena_intent_repair_native_root_windows_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..25b3d8f841e2bf93e5ea68019691291bfa884618
+--- /dev/null
++++ b/internal/api/serena_intent_repair_native_root_windows_test.go
+@@ -0,0 +1,53 @@
++//go:build windows
++
++package api
++
++import (
++	"bytes"
++	"context"
++	"os"
++	"path/filepath"
++	"testing"
++)
++
++// The public entry must reject the ordinary test-root override using its real
++// native resolver. Resolution uses no create flag; the rejected call stops
++// before registry/intent capture or canonical-root state-file access.
++func TestTargetedSerenaRepair_PublicNativeRootRejectsFixtureOverride(t *testing.T) {
++	root, target, lock := targetedSerenaRepairFixture(t)
++	ctx, cancel := context.WithTimeout(context.Background(), DefaultTargetedReconcileTimeout)
++	defer cancel()
++	ordinaryRoot, err := DaemonStateDir()
++	if err != nil || ordinaryRoot != root {
++		t.Fatalf("ordinary fixture root: got %q, want %q, error %v", ordinaryRoot, root, err)
++	}
++	nativeRoot, observation, err := ResolveDaemonStateDirObserved(ctx)
++	if err != nil {
++		t.Fatal(err)
++	}
++	if err = observation.Validate(ctx, nativeRoot); err != nil {
++		t.Fatal(err)
++	}
++	if nativeRoot == root {
++		t.Fatal("private fixture unexpectedly equals the native canonical root")
++	}
++	paths := []string{filepath.Join(root, "workspaces.yaml"), filepath.Join(root, supervisorIntentFileLeaf)}
++	before := make(map[string][]byte, len(paths))
++	for _, path := range paths {
++		before[path], err = os.ReadFile(path)
++		if err != nil {
++			t.Fatal(err)
++		}
++	}
++	result, invocation, cause := NewAPI().ReconcileSerenaIntentForSupervisor(ctx, root, lock, target, true)
++	if cause == nil || cause.Error() != "SERENA_REPAIR_STATE_ROOT_DRIFT" ||
++		result.Outcome != SerenaIntentRepairOutcomeError || result.Repaired != 0 || invocation != nil {
++		t.Fatalf("public native-root refusal: result=%+v invocation=%v cause=%v", result, invocation, cause)
++	}
++	for _, path := range paths {
++		after, err := os.ReadFile(path)
++		if err != nil || !bytes.Equal(before[path], after) {
++			t.Fatalf("native-root refusal changed fixture file %s: %v", path, err)
++		}
++	}
++}
+diff --git a/internal/api/serena_intent_repair_test.go b/internal/api/serena_intent_repair_test.go
+index 0aba0c2dc2ac8c3fc6c60d91684e48d33c4ce7ab..83d8ceaf90b41edd948b28ddf545437b7ed44ca6 100644
+--- a/internal/api/serena_intent_repair_test.go
++++ b/internal/api/serena_intent_repair_test.go
+@@ -1171,9 +1171,36 @@ func TestPreviewSerenaIntentRepairFromRegistry_ReportsWithoutWriting(t *testing.
+ 	}
+ }
+ 
+-// Targeted producer refusals use real file/registry/singleton owners. The
+-// preparation assembly below returns an original controlled failure; it does
+-// not manufacture a ready record, runtime binding or consumer invocation.
++// These unit workflow tests bind an explicit fixture root and read real files
++// through the existing strict inode-anchored reader. They do not manufacture
++// native root/read observations or claim canonical-root integration.
++// Registry/singleton ownership, capture locks, target validation and the
++// preparation failure remain real; no ready record or invocation is issued.
++func targetedSerenaRepairUnitCapture(root string) serenaRepairCaptureOperations {
++	readFile := func(s *serenaSupervisorRepair, path string, cap int64) ([]byte, error) {
++		if err := s.ctx.Err(); err != nil {
++			return nil, err
++		}
++		relative, err := filepath.Rel(root, path)
++		if err != nil || filepath.IsAbs(relative) || relative == ".." || strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
++			return nil, errors.New("unit repair capture escaped its fixture root")
++		}
++		raw, err := readStateFileInodeAnchoredWithOptions(path, func() bool { return true }, cap, false, false, nil, nil)
++		return raw, errors.Join(err, s.ctx.Err())
++	}
++	return serenaRepairCaptureOperations{
++		resolveRoot: func(ctx context.Context) (string, error) { return root, ctx.Err() },
++		readIntent: func(s *serenaSupervisorRepair, path string, cap int64) (serenaRepairIntentCapture, error) {
++			raw, err := readFile(s, path, cap)
++			if err != nil {
++				return serenaRepairIntentCapture{}, err
++			}
++			return serenaRepairIntentCapture{raw: raw, defined: true}, nil
++		},
++		readManifest: readFile,
++	}
++}
++
+ func targetedSerenaRepairFixture(t *testing.T) (string, ReconcileTarget, *SupervisorLock) {
+ 	t.Helper()
+ 	root := apitest.HardenedTempDir(t)
+@@ -1212,8 +1239,9 @@ func targetedSerenaRepairFixture(t *testing.T) (string, ReconcileTarget, *Superv
+ 		TaskName: row.TaskName, RegisteredAt: row.RegisteredAt.Format(time.RFC3339Nano), ExpectedPort: row.Port}, lock
+ }
+ 
+-func TestTargetedSerenaRepair_OriginalOwnerAndTargetRefusalsPreserveBytes(t *testing.T) {
++func TestTargetedSerenaRepair_UnitOwnerAndTargetRefusalsPreserveBytes(t *testing.T) {
+ 	root, target, lock := targetedSerenaRepairFixture(t)
++	capture := targetedSerenaRepairUnitCapture(root)
+ 	path := filepath.Join(root, supervisorIntentFileLeaf)
+ 	before, err := os.ReadFile(path)
+ 	if err != nil {
+@@ -1244,7 +1272,7 @@ func TestTargetedSerenaRepair_OriginalOwnerAndTargetRefusalsPreserveBytes(t *tes
+ 	}
+ 	for _, tc := range cases {
+ 		t.Run(tc.name, func(t *testing.T) {
+-			result, invocation, cause := NewAPI().ReconcileSerenaIntentForSupervisor(ctx, root, tc.owner, tc.selected, true)
++			result, invocation, cause := NewAPI().reconcileSerenaIntentForSupervisorWithCapture(ctx, root, tc.owner, tc.selected, true, capture)
+ 			if cause == nil || result.Outcome != SerenaIntentRepairOutcomeError || invocation != nil {
+ 				t.Fatal("invalid owner/target reached preparation")
+ 			}
+@@ -1252,16 +1280,16 @@ func TestTargetedSerenaRepair_OriginalOwnerAndTargetRefusalsPreserveBytes(t *tes
+ 	}
+ 	canceled, stop := context.WithCancel(ctx)
+ 	stop()
+-	_, invocation, cause := NewAPI().ReconcileSerenaIntentForSupervisor(canceled, root, lock, target, true)
++	_, invocation, cause := NewAPI().reconcileSerenaIntentForSupervisorWithCapture(canceled, root, lock, target, true, capture)
+ 	if !errors.Is(cause, context.Canceled) || invocation != nil {
+ 		t.Fatal("canceled input acquired a consumer")
+ 	}
+-	result, invocation, cause := NewAPI().ReconcileSerenaIntentForSupervisor(ctx, root, lock, target, false)
++	result, invocation, cause := NewAPI().reconcileSerenaIntentForSupervisorWithCapture(ctx, root, lock, target, false, capture)
+ 	if cause != nil || invocation != nil || result.Repaired != 0 || len(result.Deferred) != 1 {
+ 		t.Fatal("preview promised prepared readiness or changed classification")
+ 	}
+ 	lock.Release()
+-	_, invocation, cause = NewAPI().ReconcileSerenaIntentForSupervisor(ctx, root, lock, target, true)
++	_, invocation, cause = NewAPI().reconcileSerenaIntentForSupervisorWithCapture(ctx, root, lock, target, true, capture)
+ 	if cause == nil || invocation != nil {
+ 		t.Fatal("released singleton admitted preparation")
+ 	}
+@@ -1309,12 +1337,16 @@ func (f *failingTargetedSerenaAssembly) PrepareInputs(ctx context.Context, manif
+ 	return SerenaPreparationInputs{}, f.cause
+ }
+ 
+-func TestTargetedSerenaRepair_OriginalPreparationFailureAfterUnlockedCapture(t *testing.T) {
++func TestTargetedSerenaRepair_UnitPreparationFailureAfterUnlockedCapture(t *testing.T) {
+ 	root, target, lock := targetedSerenaRepairFixture(t)
++	capture := targetedSerenaRepairUnitCapture(root)
+ 	manifestDir := filepath.Join(root, "catalog", SerenaServerName)
+ 	if err := os.MkdirAll(manifestDir, 0o700); err != nil {
+ 		t.Fatal(err)
+ 	}
++	// Each new directory needs the strict reader's protected DACL.
++	apitest.HardenedDir(t, filepath.Dir(manifestDir))
++	apitest.HardenedDir(t, manifestDir)
+ 	image, err := os.Executable()
+ 	if err != nil {
+ 		t.Fatal(err)
+@@ -1322,7 +1354,7 @@ func TestTargetedSerenaRepair_OriginalPreparationFailureAfterUnlockedCapture(t *
+ 	// Only the original input failure is under test. No package/provider or
+ 	// synthetic ready authority is issued by this deterministic fixture.
+ 	raw := "name: serena\nkind: global\ntransport: stdio-bridge\ncommand: '" + image + "'\nbase_args: [--from, 'git+https://example.invalid/serena@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', serena, start-mcp-server]\nenv: {}\nclient_bindings: []\n"
+-	if err = os.WriteFile(filepath.Join(manifestDir, "manifest.yaml"), []byte(raw), 0o600); err != nil {
++	if err = SecureWriteClientConfig(filepath.Join(manifestDir, "manifest.yaml"), []byte(raw)); err != nil {
+ 		t.Fatal(err)
+ 	}
+ 	t.Setenv("MCPHUB_MANIFEST_DIR_OVERRIDE", filepath.Dir(manifestDir))
+@@ -1339,7 +1371,7 @@ func TestTargetedSerenaRepair_OriginalPreparationFailureAfterUnlockedCapture(t *
+ 	if err != nil {
+ 		t.Fatal(err)
+ 	}
+-	result, invocation, err := a.ReconcileSerenaIntentForSupervisor(ctx, root, lock, target, true)
++	result, invocation, err := a.reconcileSerenaIntentForSupervisorWithCapture(ctx, root, lock, target, true, capture)
+ 	if !errors.Is(err, cause) || assembly.calls != 1 || invocation != nil || result.Outcome != SerenaIntentRepairOutcomeError || result.Repaired != 0 {
+ 		t.Fatalf("original producer cause/receiving lost: calls=%d result=%+v cause=%v", assembly.calls, result, err)
+ 	}
+@@ -1349,8 +1381,9 @@ func TestTargetedSerenaRepair_OriginalPreparationFailureAfterUnlockedCapture(t *
+ 	}
+ }
+ 
+-func TestTargetedSerenaRepair_RepeatLegacyAndPendingRemainDistinct(t *testing.T) {
++func TestTargetedSerenaRepair_UnitRepeatLegacyAndPendingRemainDistinct(t *testing.T) {
+ 	root, target, lock := targetedSerenaRepairFixture(t)
++	capture := targetedSerenaRepairUnitCapture(root)
+ 	ctx, cancel := context.WithTimeout(context.Background(), DefaultTargetedReconcileTimeout)
+ 	defer cancel()
+ 	path := filepath.Join(root, supervisorIntentFileLeaf)
+@@ -1360,7 +1393,7 @@ func TestTargetedSerenaRepair_RepeatLegacyAndPendingRemainDistinct(t *testing.T)
+ 	if err != nil {
+ 		t.Fatal(err)
+ 	}
+-	result, invocation, err := NewAPI().ReconcileSerenaIntentForSupervisor(ctx, root, lock, target, true)
++	result, invocation, err := NewAPI().reconcileSerenaIntentForSupervisorWithCapture(ctx, root, lock, target, true, capture)
+ 	if err != nil || invocation != nil || result.Repaired != 0 || len(result.Deferred) != 0 {
+ 		t.Fatal("matching metadata repeat attempted preparation")
+ 	}
+@@ -1370,7 +1403,7 @@ func TestTargetedSerenaRepair_RepeatLegacyAndPendingRemainDistinct(t *testing.T)
+ 	}
+ 	descriptor.RuntimeSpec = nil
+ 	seedIntent(t, &SupervisorIntentFile{Version: 1, IntentGeneration: 15, Daemons: []SupervisorDaemon{descriptor}})
+-	result, invocation, err = NewAPI().ReconcileSerenaIntentForSupervisor(ctx, root, lock, target, true)
++	result, invocation, err = NewAPI().reconcileSerenaIntentForSupervisorWithCapture(ctx, root, lock, target, true, capture)
+ 	if err != nil || invocation != nil || result.Repaired != 0 || len(result.Deferred) != 1 {
+ 		t.Fatal("legacy occupied task was treated as missing")
+ 	}
+@@ -1400,7 +1433,7 @@ func TestTargetedSerenaRepair_RepeatLegacyAndPendingRemainDistinct(t *testing.T)
+ 	if err = errors.Join(loadErr, unlock()); err != nil {
+ 		t.Fatal(err)
+ 	}
+-	_, invocation, err = NewAPI().ReconcileSerenaIntentForSupervisor(ctx, root, lock, target, true)
++	_, invocation, err = NewAPI().reconcileSerenaIntentForSupervisorWithCapture(ctx, root, lock, target, true, capture)
+ 	if err == nil || invocation != nil {
+ 		t.Fatal("pending removal admitted preparation")
+ 	}

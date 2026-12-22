@@ -1,0 +1,255 @@
+{
+  "acceptance": {
+    "api_stderr_roots": [
+      "TestRotateSupervisorStderrSinkIfOversize_AtBoundary",
+      "TestRotateSupervisorStderrSinkIfOversize_ReplacesExistingBackup",
+      "TestSupervisorStderrSinkOversize_MatchesRotationThreshold"
+    ],
+    "canonical_roots": [
+      "TestCanonicalGUIRuntimeRecoveryNativeIndependentReplay",
+      "TestCanonicalSuccessorNativeControlRetainsOriginalFiles"
+    ],
+    "cli_stderr_extra": [
+      "TestSupervisorStderrSink_CapturesRuntimePanic",
+      "TestSupervisorStderrSink_CapturesMainGoroutinePanic",
+      "TestSupervisorStderrSink_RecordsErrorExit"
+    ],
+    "migration_fixture": null,
+    "migration_roots": [
+      "TestMigrateSerena_CatalogDynamicPool_RuntimeLegacyMissing_Proceeds",
+      "TestMigrateSerena_CallsInstallParsedManifest_NotDiskWrite",
+      "TestMigrateSerena_DrivesSupervisorRestart",
+      "TestMigrateSerena_NilSpecRowsHealedBeforeSpawn",
+      "TestMigrateSerena_LiveSupervisor_ReapClearsTheGateBeforeWrite",
+      "TestMigrateSerena_StartFailureAfterIntentCommit_DoesNotRollBackRegistry",
+      "TestMigrateSerena_PostCommitReconcileReadyTimeout_ExitsZeroWithWarning",
+      "TestMigrateSerena_PostCommitTimeoutSupervisorNotAlive_FailsLoud",
+      "TestMigrateSerena_NoRunningSupervisor_SkipsReap_WritesAndStarts",
+      "TestMigrateSerena_ConcurrentRegisterInWindow_AppearsInCommittedIntent",
+      "TestMigrateSerena_EmptyFirstSnapshot_WorkspaceRegisteredInWindow_RecomputesStart",
+      "TestMigrateSerena_AlreadyMigrated_RegistryDrift_RefansOut",
+      "TestMigrateSerena_EmptyFirstSnapshot_SupervisorRunning_LateReapClearsGate",
+      "TestMigrateSerena_Interlock_BlocksConcurrentSupervisorStartInWindow"
+    ]
+  },
+  "cache_copy": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v3\\copy_closed_final_caches.py",
+    "sha256": "8adcbfb477ef95113d47a9e68ce0df57d04163900bfde2ac371c1e1b6cd70512"
+  },
+  "cache_parent": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5\\parent.json",
+    "sha256": "dcb644518eef660a8d8c65d3f5ea6ba72b820e31450f645403eaf2d78896c227"
+  },
+  "canonical_tools": {
+    "conhost": {
+      "path": "@@RECOVERY_FINAL_WINDOWS_SYSTEM_ROOT_JSON@@\\System32\\conhost.exe",
+      "sha256": "c699d1728b8e8839d35eea234a7205065893b23b89a6201b4faca6cd98a3ea33"
+    },
+    "netsh": {
+      "path": "@@RECOVERY_FINAL_WINDOWS_SYSTEM_ROOT_JSON@@\\System32\\netsh.exe",
+      "sha256": "0255ea10a7ea7ce0634874095fd1397f3114290c3809a6c0f36476b87a5b9112"
+    },
+    "netstat": {
+      "path": "@@RECOVERY_FINAL_WINDOWS_SYSTEM_ROOT_JSON@@\\System32\\netstat.exe",
+      "sha256": "3fae986d34175890bb576bfeec3145e0ee99ed51117444d179c144cc367e70e2"
+    },
+    "powershell": {
+      "path": "@@RECOVERY_FINAL_WINDOWS_SYSTEM_ROOT_JSON@@\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+      "sha256": "75f490d70f821afbbbb28d8ae45fa712c0ef39f73832af5ff0df284beb22a9fc"
+    },
+    "wmic": {
+      "path": "@@RECOVERY_FINAL_WINDOWS_SYSTEM_ROOT_JSON@@\\System32\\wbem\\WMIC.exe",
+      "sha256": "9c439179991319d1c6be5ecd50c01738f9de6b5ee9e8702fee612e725c086f9f"
+    }
+  },
+  "cli_owner_protocol": "literal-foreground-cli-run-v1",
+  "closed_producer_receipts": [
+    {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5\\parent.json",
+      "sha256": "dcb644518eef660a8d8c65d3f5ea6ba72b820e31450f645403eaf2d78896c227"
+    }
+  ],
+  "controllers": {
+    "cli": {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5\\literal-foreground-cli.exe",
+      "sha256": "4ec2ede416fa4b131218117225232b8f2cca817598b19b77e5420fc6414be78a"
+    },
+    "contained": {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5\\literal-contained.exe",
+      "sha256": "0817009fe5e8d53d4bd4df4e53a14e6f26249ff7ad8e38ce69862fdc7586f6a4"
+    },
+    "job": {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5\\test-job-entry.exe",
+      "sha256": "761e897f04cb3c857a010b85a67da4b9f0fe7e8b4ad03d9f60821e7336b23554"
+    },
+    "namespace": {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5\\test-recovery-namespace.exe",
+      "sha256": "07ca5dfda7cafd5c0954cc7db3e9ae50ef9e8b0b4aa4e57b0ff6caf3be3dfb38"
+    },
+    "test2json": {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5\\test2json.exe",
+      "sha256": "ce7091b85741dd4b5ab1f2f278670e4f2ea0485faddaaed36967409a9ddf2c85"
+    },
+    "validator": {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5\\windows-product-validate.exe",
+      "sha256": "93ba30eda0e1ab7fb44248eba01140788896bb72863bae6dd2ff6b671b6bc4d1"
+    }
+  },
+  "environment": {
+    "COMSPEC": "@@RECOVERY_FINAL_WINDOWS_SYSTEM_ROOT_JSON@@\\System32\\cmd.exe",
+    "GCM_INTERACTIVE": "Never",
+    "GIT_CONFIG_GLOBAL": "NUL",
+    "GIT_CONFIG_NOSYSTEM": "1",
+    "GIT_NO_LAZY_FETCH": "1",
+    "GIT_NO_REPLACE_OBJECTS": "1",
+    "GIT_TERMINAL_PROMPT": "0",
+    "GOPROXY": "https://proxy.golang.org,direct",
+    "GOSUMDB": "sum.golang.org",
+    "OS": "Windows_NT",
+    "PATH": "@@RECOVERY_FINAL_NATIVE_POWERSHELL_WORK_AREA_JSON@@\\bns26\\pwsh7;@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd;@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\mingw64\\bin;@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\usr\\bin;@@RECOVERY_FINAL_GO_DISTRIBUTION_ROOT_JSON@@\\bin;@@RECOVERY_FINAL_NATIVE_TOOLCHAIN_ROOT_JSON@@\\ucrt64\\bin;@@RECOVERY_FINAL_WINDOWS_SYSTEM_ROOT_JSON@@\\System32;@@RECOVERY_FINAL_WINDOWS_SYSTEM_ROOT_JSON@@;@@RECOVERY_FINAL_WINDOWS_SYSTEM_ROOT_JSON@@\\System32\\WindowsPowerShell\\v1.0;@@RECOVERY_FINAL_WINDOWS_SYSTEM_ROOT_JSON@@\\System32\\wbem",
+    "PATHEXT": ".COM;.EXE;.BAT;.CMD",
+    "POWERSHELL_TELEMETRY_OPTOUT": "1",
+    "ProgramFiles": "@@RECOVERY_FINAL_PROGRAM_FILES_64_JSON@@",
+    "ProgramFiles(x86)": "@@RECOVERY_FINAL_PROGRAM_FILES_32_JSON@@",
+    "SystemRoot": "@@RECOVERY_FINAL_WINDOWS_SYSTEM_ROOT_JSON@@",
+    "WINDIR": "@@RECOVERY_FINAL_WINDOWS_SYSTEM_ROOT_JSON@@"
+  },
+  "guard": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-error-dword-v4\\guard-custody.py",
+    "sha256": "e7c663f4ba2fd558005bc110173609cb19465ff33d3f4678aeb53b5ba00e0924"
+  },
+  "input_files": {
+    "@@RECOVERY_FINAL_WINDOWS_SYSTEM_ROOT_JSON@@\\System32\\WindowsPowerShell\\v1.0\\Modules\\Microsoft.PowerShell.Utility\\Microsoft.PowerShell.Utility.psd1": "c09df190addc67f7c6c38e7ea1dca719fd87807107f688c3f60ed8816e1c48a6",
+    "@@RECOVERY_FINAL_WINDOWS_SYSTEM_ROOT_JSON@@\\System32\\WindowsPowerShell\\v1.0\\Modules\\Microsoft.PowerShell.Utility\\Microsoft.PowerShell.Utility.psm1": "f9232f3de3c94dd03caf40f54b22876c9d810c657c41e54ab2d10469b45f26b5",
+    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5\\cache-copy-receipt.json": "ee2a49f57eaef7b8888f4baa7968f36015e6e3ed72d606ba66e8e51c5cb49731",
+    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5\\commands\\execution.json": "aee8ad0b673c467a4cf33ae45b66af08c85a930a769aa71e0e553d88a79b148a",
+    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5\\compiled-inputs.json": "f7fcecd680fafdcdb70abedcba9fa1133007120eb2a8e50951b3c909d5bf45fd",
+    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5\\marked-bundle\\mcphub-product\\mcphub.exe": "3a4a0d557438b30540543f91b4c3ecbb2eae3029693a8d79227b12334e8fd39a",
+    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5\\marked-bundle\\mcphub.exe": "7acfeee5f38689baaec7e8def75c91df681b8bdea36d943227c59fa66f2c2cd1",
+    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5\\marked-bundle\\windows-product-identity.json": "d70c30702b47b6cfb30015755f11a92d9cca9a6ec9618bf86bd7d4b3cbe7c8e1",
+    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5\\marked-inputs\\actual-entry-observation.json": "5075f283a3e65be46c718c452edc8ff667f480b6e9781419296f010ea469a7d1",
+    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5\\marked-inputs\\preparation-scope.json": "13602959c225bd9c6a7b7ee520c6f2343cda383030f855555861c979cf492428",
+    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5\\native-inputs\\actual-entry-observation.json": "045952a0176d0d3c95a08e3f1dbfc6efe5874828bd07920ed7f9b23a4ceebfe0",
+    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5\\native-inputs\\preparation-scope.json": "d7590ab5504a38377b8a57371b104c8cc4b158ec8e78beee386cfbee9ca23728",
+    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5\\source-helper-preparation.json": "b211eb1d75dd09a98a4590a6803637dc8e0a6bcee5b9fb77658913bdce2f94f0",
+    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-error-dword-v4\\run_owned_commands.py": "6d16652d4893273b7e9d584920892ce5f5917622e7e242a62eb78ec824bcfb93",
+    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v5\\final-product-helper-inputs-v5-outer-original.json": "08403679bf9ccb755cc50cc93c2fa094e299ee7ff8478583ef5dfaf23efd57e0",
+    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v5\\final-product-helper-inputs-v5-plan.json": "7104ef398f6ab5dcb45e380569c2d34992befd7aa8881520f639e5107957a337",
+    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v5\\helper-build-bindings.json": "9160cadccc244cc27d537d4cd018383610d1df2ea6208c79a683601dffa3d7ea",
+    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v5\\product-build-config.json": "f182a81d7fe992aa28cd27255c2165e77fbe7d9d238ab77580a889dfe788e420",
+    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v2\\source-final-git-map.json": "6d26d137fd2de90961cf22dc7e26867002ffcceb6603f5bb4c3df31c7d18bfb8",
+    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v2\\source-final-input-sha256.json": "263c8cc9c1b98165a135732673a1c041eb8fe9036be34e7d546aa0108dd8a4bf",
+    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-ram-20261128\\.scratch\\qualified-final-cli\\main_windows.go": "df81efe01d5cdcdeaccb18b25814c9c1718c7ac2dca57311e6d6880117cdf9ea",
+    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-ram-20261128\\.scratch\\qualified-final-cli\\main_windows_test.go": "f7f874e2c53f73f1d7cb280200860ebabe291f1a77653739981fe13b439411e5",
+    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-ram-20261128\\.scratch\\qualified-final-contained\\main_windows.go": "59fa2cc432b887114497c3c6625731d4dcde207e38b412371eb5fa83b39ed8a9",
+    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-ram-20261128\\.scratch\\qualified-final-job\\main_windows.go": "74c4cebbc91337eacabc113cb1f772589e0c823777c5f2ed734757647fc05977",
+    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-ram-20261128\\.scratch\\qualified-final-job\\owner_windows.go": "7200935baff50c05b5f1893e87aac01768ee1d98ca85fcad5e655ca016b2264e",
+    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-ram-20261128\\.scratch\\qualified-final-namespace\\main_windows.go": "9ae3aa43c8ec8d03401b6a837db448d7a001fcbd17ef1bac11150bfdc425a013",
+    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-ram-20261128\\.scratch\\qualified-final-namespace\\prebuilt_windows.go": "508ca7e9010ac8e69dcd5466121f704bad8eecb9d11bc754d05695daead21ba1",
+    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-ram-20261128\\.scratch\\qualified-final-native-product\\bundle\\mcphub-product\\mcphub.exe": "4485074d856191339fb7f7c654067c381425a82577f620fd806de59e08fe4b3a",
+    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-ram-20261128\\.scratch\\qualified-final-native-product\\bundle\\mcphub.exe": "2f0302146abbf44f09d4997bef7dbdb3b3ccccf46f3510dd3d4ea50c5da4f7cd",
+    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-ram-20261128\\.scratch\\qualified-final-native-product\\bundle\\windows-product-identity.json": "ad233e957c5dbcd84b1afb5cfa5ce91c74dff4bd435cf6594ce1f41fe58f3ee9",
+    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-ram-20261128\\scripts\\test-recovery-namespace\\helper.ps1": "ce20de6a117350681b9db5979a67285b1d8d07ea7937ea912680b4e3d6a6fa32"
+  },
+  "native_product": {
+    "build_plan": {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5\\native-inputs\\actual-build-plan.json",
+      "sha256": "dcef68d456d34ff94fb6940bd71be770149a3fd0264c9f51f2d92e57806d2c54"
+    },
+    "bundle_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-ram-20261128\\.scratch\\qualified-final-native-product\\bundle",
+    "fixture": {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5\\native-inputs\\product-fixture.json",
+      "sha256": "9c13c80d92f537c6a42f2e64eaf0dd621416471af19d117dfc5ba124db569d35"
+    },
+    "inputs": {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5\\native-inputs\\product-inputs.json",
+      "sha256": "ab425e8247853592ea3895f9e076584030a4cac11c15531ede56542ff7eec99b"
+    }
+  },
+  "outer_seconds": 7200,
+  "producer_receiving": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v5\\final-product-helper-inputs-v5-root-receiving.json",
+    "sha256": "6141231e7da6a7738a94b3664900f30438157d4f2ac036bd914c2e8918ae0c9b"
+  },
+  "product": {
+    "build_plan": {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5\\marked-inputs\\actual-build-plan.json",
+      "sha256": "3757d8edfb7950f6d98f678701b8ee973c255a39ca445b485bd29342c7129680"
+    },
+    "bundle_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5\\marked-bundle",
+    "compiler_resource": {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5\\marked-inputs\\captured-product-versioninfo.syso",
+      "sha256": "9eb048992b91c5cff60e00fb93b1d81bb4c3683d61a3a4d129710b81f1404f6a"
+    },
+    "fixture": {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5\\marked-inputs\\product-fixture.json",
+      "sha256": "f89dad1ccb7ec1d2df0c82b1af9a470830128917249dc2f626ce774de74a8b86"
+    },
+    "inputs": {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5\\marked-inputs\\product-inputs.json",
+      "sha256": "772b63cac1e0d17d9759f920af66db9c499ea170eb639cfbc00f60bd2ce96fc9"
+    }
+  },
+  "product_snapshot": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v5\\publisher-source-snapshot.json",
+    "sha256": "6e5c7f97ea72e6bcf42011f06320078509568a783e9c311135a6f34354cc3ecc"
+  },
+  "run_name": "full-final-v3",
+  "runs_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\r10",
+  "schema": "literal-successor-inputs-v1",
+  "serena_preparation_tools": {
+    "python": {
+      "path": "@@RECOVERY_FINAL_NATIVE_USER_PROFILE_JSON@@\\AppData\\Roaming\\uv\\python\\cpython-3.14.9-windows-x86_64-none\\python.exe",
+      "sha256": "204d51f19707da17766bccecce2ceececadab350663a8190420d1377bac1150d"
+    },
+    "uv": {
+      "path": "@@RECOVERY_FINAL_NATIVE_USER_PROFILE_JSON@@\\.local\\bin\\uv.exe",
+      "sha256": "81ea623608f8c17720c62efd0a380a8ead380c4d365ba6968e9d279a2319c674"
+    },
+    "uvx": {
+      "path": "@@RECOVERY_FINAL_NATIVE_USER_PROFILE_JSON@@\\.local\\bin\\uvx.exe",
+      "sha256": "836554a2ec223159df425d8c71292fef20ef7659469dd83bab840e80af81f5cc"
+    }
+  },
+  "short_temp_parent": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\o10",
+  "source_commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+  "source_context": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v2\\root-source-final-freeze.json",
+    "sha256": "952a50597f461f66ae168bc079ba28f76bd042c69993e20cff08fe1f5580639d"
+  },
+  "source_dir": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-ram-20261128",
+  "source_file_count": 4891,
+  "source_snapshot": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v5\\runtime-source-snapshot.json",
+    "sha256": "8e9b1891b720e51bcd6f48f1c74d7d4d12d10cf2fadd26103a9e83b712bba11f"
+  },
+  "source_tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+  "task_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1",
+  "tools": {
+    "gcc": {
+      "path": "@@RECOVERY_FINAL_NATIVE_TOOLCHAIN_ROOT_JSON@@\\ucrt64\\bin\\gcc.exe",
+      "sha256": "f6ff9378c1edb591131304518eac6456708d28720284105930d0d687136bcdd3"
+    },
+    "git": {
+      "path": "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+      "sha256": "177bc8a9af84fa3a400c694c975fda731d048279c074e1a93947ce8b067ebb48"
+    },
+    "go": {
+      "path": "@@RECOVERY_FINAL_GO_DISTRIBUTION_ROOT_JSON@@\\bin\\go.exe",
+      "sha256": "0176dbac02ff27ef54c6bc5b316c7c2a2a89f7c8cf5fd314a0e03d6d2b924113"
+    },
+    "pwsh": {
+      "path": "@@RECOVERY_FINAL_NATIVE_POWERSHELL_WORK_AREA_JSON@@\\bns26\\pwsh7\\pwsh.exe",
+      "sha256": "f2833e07a5a7d59153ffc63db83bd6b62f6c63ffd8b5b5099a2feadf6b605336"
+    },
+    "python": {
+      "path": "@@RECOVERY_FINAL_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe",
+      "sha256": "d4e19e9a33268fb0ce575a24ab2d4b85972524f1933df008a6befc14dce19fbd"
+    }
+  },
+  "trash_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\trash",
+  "windows_job": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-error-dword-v4\\windows_job.py",
+    "sha256": "d94583001a33ef34adb67feec34b4f4b0bf3626df9f63da3c7a7c85bf3e0b552"
+  }
+}

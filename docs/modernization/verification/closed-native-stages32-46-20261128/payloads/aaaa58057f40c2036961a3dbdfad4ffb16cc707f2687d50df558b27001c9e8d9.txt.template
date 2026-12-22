@@ -1,0 +1,89 @@
+{
+  "schema": "installed-go-trace-source-evidence-v1",
+  "scope": "read-only primary-source inspection of the selected Go distribution, not command execution",
+  "go_executable": {
+    "path": "@@RECOVERY_CLOSED_TAIL_GO_DISTRIBUTION_ROOT_DOUBLE_BACKSLASHES@@\\ucrt64\\lib\\go\\bin\\go.exe",
+    "sha256": "0176dbac02ff27ef54c6bc5b316c7c2a2a89f7c8cf5fd314a0e03d6d2b924113"
+  },
+  "observed_prior_helper_go_version": "go1.27.4",
+  "source_excerpts": [
+    {
+      "source_role": "pinned_go_distribution",
+      "relative_path": "src/cmd/trace/main.go",
+      "lines": {
+        "first": 30,
+        "last": 62
+      },
+      "claim": "Installed go tool trace supports syscall/sync/net/sched profiles from one trace.",
+      "excerpt_lf_sha256": "83e2a1c95fa59feeda70f7f71d8053710251dfd16f135cf048dbccb0772d8d25",
+      "excerpt": "const usageMessage = \"\" +\n\t`Usage of 'go tool trace':\nGiven a trace file produced by 'go test':\n\tgo test -trace=trace.out pkg\n\nOpen a web browser displaying trace:\n\tgo tool trace [flags] [pkg.test] trace.out\n\nGenerate a pprof-like profile from the trace:\n    go tool trace -pprof=TYPE [pkg.test] trace.out\n\n[pkg.test] argument is required for traces produced by Go 1.6 and below.\nGo 1.7 does not require the binary argument.\n\nSupported profile types are:\n    - net: network blocking profile\n    - sync: synchronization blocking profile\n    - syscall: syscall blocking profile\n    - sched: scheduler latency profile\n\nFlags:\n\t-http=addr: HTTP server listen address (e.g., ':6060')\n\t-pprof=type: print a pprof-like profile instead\n\t-d=mode: print debug info and exit (modes: wire, parsed, footprint)\n\nWhen providing only a port to -http (e.g., ':6060'), the tool listens only on localhost.\nTo listen on all addresses, explicitly add the unspecified address (e.g., '0.0.0.0:6060').\n\nNote that while the various profiles available when launching\n'go tool trace' work on every browser, the trace viewer itself\n(the 'view trace' page) comes from the Chrome/Chromium project\nand is only actively tested on that browser.\n`\n"
+    },
+    {
+      "source_role": "pinned_go_distribution",
+      "relative_path": "src/cmd/trace/main.go",
+      "lines": {
+        "first": 109,
+        "last": 135
+      },
+      "claim": "Profile generation parses the trace and writes the binary profile to stdout without an HTTP viewer.",
+      "excerpt_lf_sha256": "156a1fd5e9dc5bfc9639b12be466b02ddd48a808bcb4a87b91cedca2963b514c",
+      "excerpt": "\t// Handle requests for profiles.\n\tif *pprofFlag != \"\" {\n\t\tparsed, err := parseTrace(tracef, traceSize)\n\t\tif err != nil {\n\t\t\tlogAndDie(err)\n\t\t}\n\t\tvar f traceviewer.ProfileFunc\n\t\tswitch *pprofFlag {\n\t\tcase \"net\":\n\t\t\tf = pprofByGoroutine(computePprofIO(), parsed)\n\t\tcase \"sync\":\n\t\t\tf = pprofByGoroutine(computePprofBlock(), parsed)\n\t\tcase \"syscall\":\n\t\t\tf = pprofByGoroutine(computePprofSyscall(), parsed)\n\t\tcase \"sched\":\n\t\t\tf = pprofByGoroutine(computePprofSched(), parsed)\n\t\tdefault:\n\t\t\tlogAndDie(fmt.Errorf(\"unknown pprof type %s\\n\", *pprofFlag))\n\t\t}\n\t\trecords, err := f(&http.Request{})\n\t\tif err != nil {\n\t\t\tlogAndDie(fmt.Errorf(\"failed to generate pprof: %v\\n\", err))\n\t\t}\n\t\tif err := traceviewer.BuildProfile(records).Write(os.Stdout); err != nil {\n\t\t\tlogAndDie(fmt.Errorf(\"failed to generate pprof: %v\\n\", err))\n\t\t}\n\t\tlogAndDie(nil)\n"
+    },
+    {
+      "source_role": "pinned_go_distribution",
+      "relative_path": "src/cmd/trace/pprof.go",
+      "lines": {
+        "first": 127,
+        "last": 193
+      },
+      "claim": "Syscall profile accumulates GoSyscall intervals by the entry stack; totals sum goroutines.",
+      "excerpt_lf_sha256": "3d8c6d4de0dbd7047810add3119d2fbc440187f89765d2b4ecff1233a4811f93",
+      "excerpt": "// computePprofSyscall returns a computePprofFunc that generates a syscall pprof-like\n// profile (time spent in syscalls).\nfunc computePprofSyscall() computePprofFunc {\n\treturn makeComputePprofFunc(trace.GoSyscall, func(_ string) bool {\n\t\treturn true\n\t})\n}\n\n// computePprofSched returns a computePprofFunc that generates a scheduler latency pprof-like profile\n// (time between a goroutine become runnable and actually scheduled for execution).\nfunc computePprofSched() computePprofFunc {\n\treturn makeComputePprofFunc(trace.GoRunnable, func(_ string) bool {\n\t\treturn true\n\t})\n}\n\n// makeComputePprofFunc returns a computePprofFunc that generates a profile of time goroutines spend\n// in a particular state for the specified reasons.\nfunc makeComputePprofFunc(state trace.GoState, trackReason func(string) bool) computePprofFunc {\n\treturn func(gToIntervals map[trace.GoID][]interval, events []trace.Event) ([]traceviewer.ProfileRecord, error) {\n\t\tstacks := newStackMap()\n\t\ttracking := make(map[trace.GoID]*trace.Event)\n\t\tfor i := range events {\n\t\t\tev := &events[i]\n\n\t\t\t// Filter out any non-state-transitions and events without stacks.\n\t\t\tif ev.Kind() != trace.EventStateTransition {\n\t\t\t\tcontinue\n\t\t\t}\n\n\t\t\t// The state transition has to apply to a goroutine.\n\t\t\tst := ev.StateTransition()\n\t\t\tif st.Resource.Kind != trace.ResourceGoroutine {\n\t\t\t\tcontinue\n\t\t\t}\n\t\t\tid := st.Resource.Goroutine()\n\t\t\t_, new := st.Goroutine()\n\n\t\t\t// Check if we're tracking this goroutine.\n\t\t\tstartEv := tracking[id]\n\t\t\tif startEv == nil {\n\t\t\t\t// We're not. Start tracking if the new state\n\t\t\t\t// matches what we want and the transition is\n\t\t\t\t// for one of the reasons we care about.\n\t\t\t\tif new == state && trackReason(st.Reason) {\n\t\t\t\t\ttracking[id] = ev\n\t\t\t\t}\n\t\t\t\tcontinue\n\t\t\t}\n\t\t\t// We're tracking this goroutine.\n\t\t\tif new == state {\n\t\t\t\t// We're tracking this goroutine, but it's just transitioning\n\t\t\t\t// to the same state (this is a no-ip\n\t\t\t\tcontinue\n\t\t\t}\n\t\t\t// The goroutine has transitioned out of the state we care about,\n\t\t\t// so remove it from tracking and record the stack.\n\t\t\tdelete(tracking, id)\n\n\t\t\toverlapping := pprofOverlappingDuration(gToIntervals, id, interval{startEv.Time(), ev.Time()})\n\t\t\tif overlapping > 0 {\n\t\t\t\trec := stacks.getOrAdd(startEv.Stack())\n\t\t\t\trec.Count++\n\t\t\t\trec.Time += overlapping\n\t\t\t}\n\t\t}\n\t\treturn stacks.profile(), nil\n"
+    },
+    {
+      "source_role": "pinned_go_distribution",
+      "relative_path": "src/cmd/go/internal/test/test.go",
+      "lines": {
+        "first": 408,
+        "last": 417
+      },
+      "claim": "go test -trace writes a trace; Go rewrites recognized test flags for the incoming binary.",
+      "excerpt_lf_sha256": "25f69d9ade9d8a8f0510c31215f3a37ba2651eb93046538c3ab94659eccee9ff",
+      "excerpt": "\t-trace trace.out\n\t    Write an execution trace to the specified file before exiting.\n\nEach of these flags is also recognized with an optional 'test.' prefix,\nas in -test.v. When invoking the generated test binary (the result of\n'go test -c') directly, however, the prefix is mandatory.\n\nThe 'go test' command rewrites or removes recognized flags,\nas appropriate, both before and after the optional package list,\nbefore invoking the test binary.\n"
+    },
+    {
+      "source_role": "pinned_go_distribution",
+      "relative_path": "src/cmd/go/internal/test/test.go",
+      "lines": {
+        "first": 631,
+        "last": 648
+      },
+      "claim": "-o explicitly retains the actual test binary; -trace alone does not force source-local binary retention.",
+      "excerpt_lf_sha256": "5c95d50c2aa8b3302f04e242cde0a27015ee25b49c3315c70b38ec5cfff8b2f6",
+      "excerpt": "// testNeedBinary reports whether the test needs to keep the binary around.\nfunc testNeedBinary() bool {\n\tswitch {\n\tcase testBlockProfile != \"\":\n\t\treturn true\n\tcase testCPUProfile != \"\":\n\t\treturn true\n\tcase testMemProfile != \"\":\n\t\treturn true\n\tcase testMutexProfile != \"\":\n\t\treturn true\n\tcase testO != \"\":\n\t\treturn true\n\tdefault:\n\t\treturn false\n\t}\n}\n\n"
+    },
+    {
+      "source_role": "pinned_go_distribution",
+      "relative_path": "src/runtime/syscall_windows.go",
+      "lines": {
+        "first": 405,
+        "last": 433
+      },
+      "claim": "Windows syscall_syscalln invokes runtime.cgocall.",
+      "excerpt_lf_sha256": "1f909d0b099060b69550e46aa8ba33c38e64fac9128f66ffe75eeb0f4f985d05",
+      "excerpt": "// syscall_syscalln calls fn with args[:n].\n// It is used to implement [syscall.SyscallN].\n// It shouldn't be used in the runtime package,\n// use [stdcall] instead.\n//\n//go:linkname syscall_syscalln syscall.syscalln\n//go:nosplit\n//go:uintptrkeepalive\nfunc syscall_syscalln(fn, n uintptr, args ...uintptr) (r1, r2, err uintptr) {\n\tif n > uintptr(len(args)) {\n\t\tpanic(\"syscall: n > len(args)\") // should not be reachable from user code\n\t}\n\n\t// The cgocall parameters are stored in m instead of in\n\t// the stack because the stack can move during fn if it\n\t// calls back into Go.\n\tc := &getg().m.winsyscall\n\tc.Fn = fn\n\tc.N = n\n\tif c.N != 0 {\n\t\tc.Args = uintptr(noescape(unsafe.Pointer(&args[0])))\n\t}\n\terrno := cgocall(asmstdcallAddr, unsafe.Pointer(c))\n\t// cgocall may reschedule us on to a different M,\n\t// but it copies the return values into the new M's\n\t// so we can read them from there.\n\tc = &getg().m.winsyscall\n\treturn c.R1, c.R2, uintptr(uint32(errno))\n}\n"
+    },
+    {
+      "source_role": "pinned_go_distribution",
+      "relative_path": "src/runtime/cgocall.go",
+      "lines": {
+        "first": 134,
+        "last": 199
+      },
+      "claim": "Windows cgocall brackets the native call with entersyscall/exitsyscall, allowing execution trace to observe blocked durations.",
+      "excerpt_lf_sha256": "e1345c1a0901e77f9a340564136c9fadcb9ba8f42f5c7e4b050cd1b34423e571",
+      "excerpt": "func cgocall(fn, arg unsafe.Pointer) int32 {\n\tif !iscgo && GOOS != \"solaris\" && GOOS != \"illumos\" && GOOS != \"windows\" {\n\t\tthrow(\"cgocall unavailable\")\n\t}\n\n\tif fn == nil {\n\t\tthrow(\"cgocall nil\")\n\t}\n\n\tif raceenabled {\n\t\tracereleasemerge(unsafe.Pointer(&racecgosync))\n\t}\n\n\tmp := getg().m\n\tmp.ncgocall++\n\n\t// Reset traceback.\n\tmp.cgoCallers[0] = 0\n\n\t// Announce we are entering a system call\n\t// so that the scheduler knows to create another\n\t// M to run goroutines while we are in the\n\t// foreign code.\n\t//\n\t// The call to asmcgocall is guaranteed not to\n\t// grow the stack and does not allocate memory,\n\t// so it is safe to call while \"in a system call\", outside\n\t// the $GOMAXPROCS accounting.\n\t//\n\t// fn may call back into Go code, in which case we'll exit the\n\t// \"system call\", run the Go code (which may grow the stack),\n\t// and then re-enter the \"system call\" reusing the PC and SP\n\t// saved by entersyscall here.\n\tentersyscall()\n\n\t// Tell asynchronous preemption that we're entering external\n\t// code. We do this after entersyscall because this may block\n\t// and cause an async preemption to fail, but at this point a\n\t// sync preemption will succeed (though this is not a matter\n\t// of correctness).\n\tosPreemptExtEnter(mp)\n\n\tmp.incgo = true\n\t// We use ncgo as a check during execution tracing for whether there is\n\t// any C on the call stack, which there will be after this point. If\n\t// there isn't, we can use frame pointer unwinding to collect call\n\t// stacks efficiently. This will be the case for the first Go-to-C call\n\t// on a stack, so it's preferable to update it here, after we emit a\n\t// trace event in entersyscall above.\n\tmp.ncgo++\n\n\terrno := asmcgocall(fn, arg)\n\n\t// Update accounting before exitsyscall because exitsyscall may\n\t// reschedule us on to a different M.\n\tmp.incgo = false\n\tmp.ncgo--\n\n\tosPreemptExtExit(mp)\n\n\t// After exitsyscall we can be rescheduled on a different M,\n\t// so we need to restore the original M's winsyscall.\n\twinsyscall := mp.winsyscall\n\n\texitsyscall()\n\n"
+    }
+  ],
+  "note": "Excerpt hashes identify the normalized LF excerpt, not an independently measured complete distribution file."
+}

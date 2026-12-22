@@ -1,0 +1,222 @@
+{
+  "schema": "source13-runtime6-root-static-review-v1",
+  "status": "APPROVED_DATA_BINDING_NOT_EXECUTED",
+  "source_commit": "55c156c2f7b74ef38baccf33750b9dce0bcbf2d8",
+  "source_tree": "d0f0136ac7338b94ffd5722fc4571d4d733b9f6a",
+  "source_file_count": 4892,
+  "root_manifest": {
+    "bytes": 4711,
+    "sha256": "5034da61dc68afa3bcc1c57a75c5c62e26d97f3dd7e08dcd617ecb9d1cc74621"
+  },
+  "binder_manifest": {
+    "bytes": 1849,
+    "sha256": "dc2f4f34124a673b1a854fc5d1729ee3c70198b0f7dc057e476d6680d892abb8"
+  },
+  "all_candidate_files_root_read_exact": 17,
+  "operative_files": 9,
+  "changed_operative_files": 8,
+  "literal_rules": 53,
+  "literal_occurrences": 126,
+  "unified_hunks": 26,
+  "own_forward_inverse_exact": true,
+  "derivative": [
+    {
+      "path": "copy_closed_final_caches.py.in",
+      "parent": {
+        "bytes": 13059,
+        "sha256": "89e6b1a2bb1c189796df78063056a1490d19e31e50a444fe22583c1bde678bf9",
+        "git_blob": "a5c19c7cd4b2666364fb9752ddac10b7eedc0a35"
+      },
+      "result": {
+        "bytes": 13059,
+        "sha256": "b3ca06ca7653a4868a7a300a433ab5d79f5cb67294871a7d5c9968dcb1e33cad",
+        "git_blob": "3e0c0e4452555501702e267bd3cf746fa60b7147"
+      },
+      "rules": 6,
+      "occurrences": 10,
+      "exact_forward_inverse": true
+    },
+    {
+      "path": "driver_successor.py.in",
+      "parent": {
+        "bytes": 38942,
+        "sha256": "3d7d6d1897ad53d28cb2a944d766044c6b6dab961eff78254c4f1b05065bf5fc",
+        "git_blob": "a38aa3489a35ed991acd502d4d80665aa8b1ed3a"
+      },
+      "result": {
+        "bytes": 38942,
+        "sha256": "3d7d6d1897ad53d28cb2a944d766044c6b6dab961eff78254c4f1b05065bf5fc",
+        "git_blob": "a38aa3489a35ed991acd502d4d80665aa8b1ed3a"
+      },
+      "rules": 0,
+      "occurrences": 0,
+      "exact_forward_inverse": true
+    },
+    {
+      "path": "launch_full_final_original.ps1.in",
+      "parent": {
+        "bytes": 3753,
+        "sha256": "4b6a0d48f6c4d0c2e8ddb31cafa383fd788cee88919678126fb13452fe0e18c4",
+        "git_blob": "b0e768baeeb5a16c1aff1cdea456d3635c7bb4cc"
+      },
+      "result": {
+        "bytes": 3753,
+        "sha256": "ed41cece3798b9f53dd00e1f8695d2dc982336bf07c003a59a13444dd62efb32",
+        "git_blob": "21b4a4fb659a46bf1cfa66f5fa6def841b858ce5"
+      },
+      "rules": 3,
+      "occurrences": 5,
+      "exact_forward_inverse": true
+    },
+    {
+      "path": "prepare_final_runtime.py",
+      "parent": {
+        "bytes": 16119,
+        "sha256": "b11b60cd4bf58806c2cccb01ebe2a53ce12fe8c6f9d503df4ac0bce1c31a4fe7",
+        "git_blob": "e571533d591fb3a6c9071e58c06fdc09e43b2d82"
+      },
+      "result": {
+        "bytes": 16119,
+        "sha256": "a54f3b5bf0947d5b6e3e37b5f87c18f0c0f7edbf47e3e882ab9b7de43bb21ce5",
+        "git_blob": "b0d51d39072a306cf19ade9812ee33f3be8272e9"
+      },
+      "rules": 9,
+      "occurrences": 10,
+      "exact_forward_inverse": true
+    },
+    {
+      "path": "receive_full_final_closed.py.in",
+      "parent": {
+        "bytes": 57693,
+        "sha256": "90d227a49e38c4d2e89eac0c53690ee41f56a2d1bce83fd8515a06a420949efc",
+        "git_blob": "f1f121ca018d15f26127ba137c7e580b5f9380dd"
+      },
+      "result": {
+        "bytes": 57693,
+        "sha256": "dd2ca8b8c50dc4acc72f6eb46955761e50d1b610b03c569dcbe351d6d8216e55",
+        "git_blob": "3f519c31ca747edc20a50a5f3b6867a6767b5a9a"
+      },
+      "rules": 4,
+      "occurrences": 12,
+      "exact_forward_inverse": true
+    },
+    {
+      "path": "runtime-inputs.template.json",
+      "parent": {
+        "bytes": 14631,
+        "sha256": "1606ad48df06fdd0750ef01bbd8127eb8028d194a8ff8c964a54a659a9d07fcb",
+        "git_blob": "188f2638376977c4f24973785dcd9df3259943bd"
+      },
+      "result": {
+        "bytes": 14630,
+        "sha256": "41964aed82fdddffb0ebc4b9a4328ba11083672c3d9f58d6568172375de0f88a",
+        "git_blob": "8ba1c88cf97b407316675dc048ad992341ad27cb"
+      },
+      "rules": 10,
+      "occurrences": 57,
+      "exact_forward_inverse": true
+    },
+    {
+      "path": "templates-manifest.candidate.json",
+      "parent": {
+        "bytes": 3102,
+        "sha256": "088f47b122a97acf9a2b3a3b1a05b57bdde9cd4ef375e0da22381eb85ab21475",
+        "git_blob": "beedc8043506a5b8de149ad26b407852083f2354"
+      },
+      "result": {
+        "bytes": 3102,
+        "sha256": "fe91a295e8974e0a2d3521d337654020312bcbbd6db9ac2424f5d69f3507ddb9",
+        "git_blob": "637be63d302cdf01b2024b5ad2aeb1c8ee5219db"
+      },
+      "rules": 1,
+      "occurrences": 1,
+      "exact_forward_inverse": true
+    },
+    {
+      "path": "binder/bind_final_runtime_data.py",
+      "parent": {
+        "bytes": 19247,
+        "sha256": "71356ff3f3ef082ce8ed51f03d0fddbe2eb91a70e5c691b5ff8aa76b01a905b7",
+        "git_blob": "39f0f20e0702316c4eafdc3d9dc13200b3c5b92d"
+      },
+      "result": {
+        "bytes": 19247,
+        "sha256": "ff75d7c57d69c21099e3c67511ef08e00c94b14636890bb92381a75fb965f685",
+        "git_blob": "6a962cf108eaeb021958e201de199c3c0fe6b5ce"
+      },
+      "rules": 10,
+      "occurrences": 19,
+      "exact_forward_inverse": true
+    },
+    {
+      "path": "binder/runtime-binding-request.template.json",
+      "parent": {
+        "bytes": 1110,
+        "sha256": "940df4ce71554469bf28ef77e5e68cceacdaed15d45d83836828df6ab981f9a3",
+        "git_blob": "46d9fd5c7a0e916e4291a74e6a61edc42aef82be"
+      },
+      "result": {
+        "bytes": 1301,
+        "sha256": "6afae9594f11b52887ae2ade7809cfa14a0d5400e89422f3319b5517c7d39dad",
+        "git_blob": "61d3994209baa1c65f2d0037aa3ee18f629e539b"
+      },
+      "rules": 10,
+      "occurrences": 12,
+      "exact_forward_inverse": true
+    }
+  ],
+  "producer_receiving": {
+    "bytes": 21982,
+    "sha256": "f481d6a6d58ebe4143f44643acbe145754cd21dcf2c5ab7b406909aa4d9752b4"
+  },
+  "environment_changes": [
+    {
+      "name": "ProgramData",
+      "before": null,
+      "after": "standard Windows ProgramData directory"
+    },
+    {
+      "name": "GOPROXY",
+      "before": "https://proxy.golang.org,direct",
+      "after": "off"
+    },
+    {
+      "name": "GOSUMDB",
+      "before": "sum.golang.org",
+      "after": "off"
+    }
+  ],
+  "unchanged": [
+    "guard",
+    "windows_job",
+    "foreground CLI ownership protocol",
+    "five reused core templates",
+    "driver",
+    "both literal full commands",
+    "14 migration + 2 canonical + 3 API stderr + 3 CLI stderr roots in each mode"
+  ],
+  "full_commands": [
+    "go build ./... && go vet ./... && go test -count=1 -timeout 5m ./...",
+    "go test -tags=test_state_path_env -count=1 -timeout 5m ./internal/api/ ./internal/cli/"
+  ],
+  "required_root_mode_observations": 44,
+  "short_temp_max_path_characters": 31,
+  "deadlines_seconds": {
+    "cli_preparation": 30,
+    "suite": 300,
+    "logical_owner": 315,
+    "watchdog": 320,
+    "post_exit_cleanup": 10,
+    "total": 355,
+    "hard_kill": 360,
+    "outer": 7200
+  },
+  "closure_before_source_product_and_cache_access": true,
+  "independent_private_cache_copy": true,
+  "ordinary_failure_allows_second_mode_only_after_safe_restoration_and_quiescence": true,
+  "unknown_stops_without_cleanup_or_late_payload_grant": true,
+  "previous_cli_preparation_timeout_resolved": false,
+  "full_acceptance_executed": false,
+  "full_acceptance_pass": false,
+  "negative_executed": false
+}

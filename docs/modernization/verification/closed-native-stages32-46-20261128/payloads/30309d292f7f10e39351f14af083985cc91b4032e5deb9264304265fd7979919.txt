@@ -1,0 +1,8 @@
+commit 8dad3c0001a5cee5f25616c6a761f6bfdc8f30ab
+tree bd713dd624c64c30de7e2f21cc00694c20154c3f
+parent d97d2430f0e7f2ff2f985372e609210f427d8f65
+parent 747cc17a966b0a0cbcdfbe4607e392c771009ba4
+author Tact <tact@localhost> 1795888566 +0300
+committer Tact <tact@localhost> 1795888566 +0300
+
+    Merge current PR 664 evidence updates into PR 666

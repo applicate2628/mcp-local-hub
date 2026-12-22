@@ -1,0 +1,80 @@
+# Acceptance final DATA applier candidate v2
+
+Status: **PREPARED_NOT_BOUND_NOT_EXECUTED**. This candidate prepares the existing applier for one forthcoming package, typed direct root records and the existing owned report range. It does not supply the final report or establish full acceptance.
+
+## Contents
+
+1. [Fixed operands](#fixed-operands)
+2. [Preserved application contract](#preserved-application-contract)
+3. [Historical report binding](#historical-report-binding)
+4. [Required future binding](#required-future-binding)
+5. [Verification and scope](#verification-and-scope)
+
+## Fixed operands
+
+`REC` means `@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1`.
+
+**Table 1. Candidate operands.**
+
+| Operand | Value |
+|---|---|
+| Checkout, unchanged | `@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\pub664-tail-recovery-20261128` |
+| Expected HEAD | `80660ea427128f8fff07ccf8fed51d40d6b7f639` |
+| Fresh output | `REC\acceptance-final-apply-v2-output` |
+| Exactly one destination package | `docs/modernization/verification/acceptance-final-completion-20261129` |
+| Package source, manifest pin and count | Unbound |
+| Direct record root, names, input paths and pins | Unbound |
+| Owned report draft and all new report pins | Pending root binding |
+
+The four code substitutions change OUTPUT, HEAD, PACKAGES and the complete package-count check. The latter requires `len(packages) == 1` and reports `exact one package row`. The template changes HEAD, output and the old two-package block to one unbound package row. No future source path or final record is invented.
+
+## Preserved application contract
+
+All remaining applier bytes match the pinned v1 source. The configuration schema and exact field sets, byte/SHA-256 pins, ordinary-path and reparse-point checks, complete package inventory, fresh destination checks, complete counts, exclusive `xb` writes and output readbacks remain unchanged.
+
+The existing direct-record envelope is `{name, input: {path, pin}}`; each destination name must be one leaf. Root must verify each actual record's own type, schema and outcome linkage before binding it. The applier authenticates its bytes and destination scope; it does not interpret the record's application-specific content.
+
+The report remains `.plans/2026-11/open-pr-integration-20261117.md`. Its unique owned markers remain:
+
+```text
+<!-- full-v6-closure-and-preparation-20261128:start -->
+<!-- full-v6-closure-and-preparation-20261128:end -->
+```
+
+The unchanged code checks the complete old report and its prefix, owned range and suffix independently; it then checks the replacement and complete new report before any writes. The original suffix owns the LF immediately following the closing marker. The replacement removes only its draft's final LF, then rejoins the original prefix and suffix. The report is rechecked before replacement.
+
+`WORK` remains `@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@`; DATA inputs remain below REC, and copied destinations remain below the fixed documentation prefix. No R: or outside-D access is added. External D/R resource guards are unchanged and are not evaluated by this candidate. HEAD verification remains an external native Git precondition.
+
+## Historical report binding
+
+**Table 2. Context pins, not a new application binding.**
+
+| Item | Bytes | SHA-256 |
+|---|---:|---|
+| Current report supplied by root / prior config `report.after` | 263317 | `238eca01d8938bb0e938ebcc902fb75706534dbd59b31869cc9c0400d303567a` |
+| Protected suffix supplied by root / prior config `report.suffix` | 253350 | `9ac730a909babe9dcd4fedebaeb0417231a62de79912db7acc85c0d64d8a6ace` |
+
+The immutable prior `REC\acceptance-final-apply-bound-v1.json` agrees with both context pins. The earlier binding review agrees with its report fields; its config pin is for the earlier unreviewed candidate and is not substituted for the later reviewed config. Both records and their exact pins are listed in [source-provenance.json](source-provenance.json). The current checkout/report was not read. The prior draft is historical and is not reused as the forthcoming final report.
+
+## Required future binding
+
+`config.template.json` retains `reviewed: false` and 21 explicit null fields. A concrete config must bind the actual one-package source and complete manifest, typed direct root records, current report ranges, root's new owned draft, complete after-report pin, complete counts and expected path/file inventories. The future package was not materialized here. No package contents or record paths/pins were obtained by this task.
+
+Root owns the actual result assessment and final report. Full PASS is unavailable in the supplied task context. Historical FAIL/UNKNOWN outcomes keep their original scope; this candidate does not upgrade them.
+
+The unchanged CLI will require one fully bound reviewed config and its actual SHA-256. The template is not an invocation. Root must independently check the current checkout HEAD and relevant index/worktree preconditions through the established native route before application. Successful application would produce `paths.txt`, `files.json` and `apply-receipt.json` under the new fixed output; it would not grant full acceptance.
+
+## Verification and scope
+
+**Table 3. Applier preimage and derivative.**
+
+| Version | Bytes | SHA-256 |
+|---|---:|---|
+| v1 | 14047 | `3e69230f6dce2abd467ba2fb565d2a2f53076b5a13ca4ec846b5ebdeb7377bfb` |
+| v2 | 14009 | `4233befa1fd34fc1015c076b9c8dda1c87a32355d27c28d48cfae1e60eae4dde` |
+
+[acceptance-v1-to-v2.patch](acceptance-v1-to-v2.patch) covers the complete applier and template delta. Every substitution matched exactly once. Independent parsing and forward replay of the unified diff reproduced both derivatives; reverse replay restored both exact preimages. The v2 applier pin was derived independently and matches the prospective pin supplied by root, including the corrected one-package diagnostic.
+
+Authoring uses read-only RDC file access and in-memory JavaScript text/hash checks, then writes only this fresh DATA candidate. Full text readbacks and RDC byte-size metadata are checked against the authored pins. Native raw-byte hashing, Python AST/syntax checks, imports and execution are not performed by this task; root owns any later verification.
+
+No Source/DOCS read or write, cache payload access, package materialization, Git/Go/native process, PR update or application occurs here. This is a candidate for review and later binding.

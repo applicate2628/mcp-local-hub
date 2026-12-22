@@ -1,0 +1,9 @@
+{
+  "schema": "vswhere-environment-diagnostic-v1",
+  "case": "minimal",
+  "program_data": "",
+  "all_users_profile": "",
+  "native_exit_code": 0,
+  "installation_paths": [],
+  "compiler_or_frontend_test_executed": false
+}

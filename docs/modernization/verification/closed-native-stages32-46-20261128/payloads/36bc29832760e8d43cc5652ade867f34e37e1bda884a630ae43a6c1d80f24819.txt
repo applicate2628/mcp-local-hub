@@ -1,0 +1,75 @@
+# Two-file composition candidate for public d97d
+
+Status: **DATA_CANDIDATE_NOT_APPLIED_NOT_EXECUTED**. This capsule preserves the reviewed resolution of two test-file overlaps. It contains exact raw afterimages, a minimal patch against our pinned preimages, and SHA256/Git blob pins for the common base and both sides. No working tree, Git index, live Source, runtime, or cache was modified or read to author this candidate.
+
+## Contents
+
+- [1. Scope and provenance](#1-scope-and-provenance)
+- [2. Orphan-loop fixture](#2-orphan-loop-fixture)
+- [3. Strict timeout fixture](#3-strict-timeout-fixture)
+- [4. Exact afterimages](#4-exact-afterimages)
+- [5. Receiving and application boundaries](#5-receiving-and-application-boundaries)
+- [6. Verification and limitations](#6-verification-and-limitations)
+
+## 1. Scope and provenance
+
+`ours` means the two file blobs from Source267f (`267f076500b982475b57be45e8a7d8a03edcc2a6`, tree `d9636aa81dbcb995934a5ee1e51331b0a10af55f`). `theirs` means public commit `d97d2430f0e7f2ff2f985372e609210f427d8f65`, tree `3ae45dba31a6f93d5dd35acf47714c1bd1d9636e`. Root native stage34 confirmed common ancestor `5ad374eb60cadb8ad56ea167e3fb06edb44bdc18`; the independently read public d97d metadata has the same first parent.
+
+The seven API changes being prepared separately do not include either path. This candidate does not bind or predict the final merged tree. Original recovered commits 06f77b3 and 33eaf8a remain part of the branch history; this capsule is not a replacement history.
+
+Table1. Exact file preimages. Complete SHA256 values and byte sizes are in [candidate.json](candidate.json).
+
+| Path | Base Git blob | Ours Git blob | Theirs Git blob |
+|---|---|---|---|
+| `internal/cli/supervisor_controller_orphan_reap_test.go` | `14abb540847502c65473ed2a75446e34a73d16d3` | `57937cb9ea9c2c20afb498cfef0a75cbf414f2cf` | `fd6a9e2e0c4b1b80ebc60143408559ae2208fef0` |
+| `internal/process/run_strictly_contained_windows_test.go` | `17e60f3fbc598c8d608180c0334ec25a2651f12c` | `3034a398598215aa8162a08b6884354e6408e7e3` | `689a75798135eb55556c964e5ea366ff4ca09cdd` |
+
+The direct public lookup of orphan `ours` returned 404. Its bytes were reconstructed in memory from the public base plus the five relevant hunks of the [published exact 06f77b3 patch](https://github.com/applicate2628/mcp-local-hub/blob/747cc17a966b0a0cbcdfbe4607e392c771009ba4/docs/modernization/verification/recovered-cli-commits-20261128/06f77b3856e43ec5e8e3736123aedb896ae58817.patch). The full patch has SHA256 `c9e7eda48363283f846ddfd08088927ae23b94f5df3bc7580ef67086923e8f43`; the reconstructed file is 127134 bytes, SHA256 `c5659a7da6192e4ac7d57d3d8734643befd7a9ecf16670f4c043540238be24f3`, Git blob `57937cb9ea9c2c20afb498cfef0a75cbf414f2cf`. No local Source fallback was used. The other five preimages were read directly as public Git blobs and their object IDs recomputed.
+
+## 2. Orphan-loop fixture
+
+Both branches already cancel and join the original event loop through one `loopDone` channel before older event-log and temporary-directory cleanup callbacks. We keep our single join and its existing registration position. The public branch's explanatory two-line comment is added directly before that cleanup callback.
+
+Our recovered change also added the `testing.T` reference, `h.t.Helper()` and `h.t.Fatal`. These remain. The public branch retained `panic` but added a diagnostic snapshot of all goroutines before cleanup. We take its exact `os`/`runtime` imports and four-line stack-dump block, placing that block before our existing `h.t.Fatal`.
+
+The stack buffer remains 1 MiB and the diagnostic reports possible truncation. The barrier timeout remains 5 s. There is no new goroutine, observer, cancellation rule, or cleanup callback. A handler that never returns may still prevent the original-loop join from completing; a diagnostic dump is not proof of bounded cleanup.
+
+## 3. Strict timeout fixture
+
+We add only the public branch's `NoConsole(cmd)` call to `TestRunStrictlyContained_WindowsTimeoutProofWindowFastAndSlow`.
+
+Our existing fixture retains the actual member handle obtained and owned by `TerminateAll`, then waits for both a real `WAIT_OBJECT_0` observation and real `ActiveProcesses == 0` accounting for the same Job. One shared 5 s native synchronization deadline covers both observations. Only after those native prerequisites does the fixture model the proof-window clock; the additional `nativeSignalReceived` assertion and the positive-path `realSignaled` assertion remain.
+
+The public alternative models post-termination accounting after its first real query by returning only the original lifetime count; `ActiveProcesses` then defaults to zero. That model is not substituted for our real accounting observation. The separate `TestRunStrictlyContained_WindowsPositiveSettledExit` native test remains byte-identical. This composition changes neither production deadlines nor the required 5m Go test budget.
+
+## 4. Exact afterimages
+
+Table2. Raw UTF-8/LF afterimages; `.gitattributes` uses `* -text` to preserve exact bytes when this capsule is published.
+
+| Artifact | Bytes | SHA256 | Git blob |
+|---|---:|---|---|
+| [after/internal/cli/supervisor_controller_orphan_reap_test.go](after/internal/cli/supervisor_controller_orphan_reap_test.go) | 127581 | `2f72edcd4012e897b59bc42098c0f988a5343a40d2491338018bfbbd2b76711e` | `2645f98f7ecf128a7ecadd0cd8594300b457b16c` |
+| [after/internal/process/run_strictly_contained_windows_test.go](after/internal/process/run_strictly_contained_windows_test.go) | 23154 | `3ad1ffa90f2b719a21388812b0c6f45d893cf38be97b6dc701b789f2ee7941a4` | `199c1e2ddb5a678fff166bcd902ff81a5c462340` |
+
+The [minimal patch](ours-to-composed.patch) contains 9 added lines and 0 deleted lines in four hunks: 8 lines in the orphan fixture and 1 line in the strict fixture. Patch SHA256: `66e5738df9b91a8ea21ab27edf781e8481b550beef681553e8c9b9d5918d40e2`.
+
+## 5. Receiving and application boundaries
+
+Root owns the future native sequence: commit the independent API changes; perform `git merge --no-commit` with the exact public d97d commit; inspect the full merge and the stage 2/stage 3 blobs for these two paths; resolve only these paths to the exact afterimages once those pins match. The included patch is against our clean pinned preimages. It must not be applied blindly to files containing conflict markers.
+
+After resolution, recompute both raw afterimage SHA256 values and Git blob IDs. The final whole-tree and commit identity must be recorded after all foreign and local changes are composed. This capsule has no final merged Source or test qualification.
+
+The unchanged required acceptance commands are:
+
+```text
+go build ./... && go vet ./... && go test -count=1 -timeout 5m ./...
+go test -tags=test_state_path_env -count=1 -timeout 5m ./internal/api/ ./internal/cli/
+```
+
+Existing Source-unbound trace and cache/producer candidates remain frozen. Their provenance cannot be relabelled as a successful run on the future merged Source.
+
+## 6. Verification and limitations
+
+Pure DATA checks recomputed all six input Git blob IDs and SHA256 values. Applying the four patch hunks forward in memory reproduces both raw afterimages exactly; applying them backward reproduces our exact input bytes. The artifact manifest pins every payload in this capsule except itself.
+
+No Go parser, formatter, compiler, native process, test, model, runtime, cache operation, Git mutation, or Source mutation was invoked by the author for this candidate. Root's subsequent own review, native application and final gates remain distinct. Runtime compatibility beyond the reviewed code and existing contracts is untested here.

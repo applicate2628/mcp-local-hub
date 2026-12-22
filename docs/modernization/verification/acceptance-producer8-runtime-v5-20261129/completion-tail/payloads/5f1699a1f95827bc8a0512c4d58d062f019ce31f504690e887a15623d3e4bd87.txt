@@ -1,0 +1,55 @@
+{
+  "schema": "source13-runtime6-pr-owned-update-proof-v1",
+  "status": "METADATA_UPDATED_AND_READ_BACK",
+  "code_published": false,
+  "full_run_status": "PENDING",
+  "full_original_start_utc": "2026-11-29 14:25:15 UTC",
+  "prs": [
+    {
+      "number": 664,
+      "head": "83f56f95f4b94d02a54e609eb4ad47441722c2ae",
+      "before": {
+        "bytes": 93458,
+        "sha256": "2c2685005b2c6f29c41f698606620bd1ba5bd9c9fc89d107c9efd0518ecfe575"
+      },
+      "after": {
+        "bytes": 92730,
+        "sha256": "c63d4f205465e4eb405e0673ca54a99c029b7fc54e836af22d0abac6a876cb5a"
+      },
+      "foreign": {
+        "bytes": 88855,
+        "sha256": "9fb9c2bdd8ebbc563213fad31299d860ee63a8915492be0f45a45b7517e8d033"
+      },
+      "owned": "<!-- recovered-acceptance-current-20261128:start -->\n## Текущее состояние приёмки — 2026-11-29 14:25 UTC\n\n**Работа продолжается; full PASS ещё не получен. PR остаётся Draft, merge не выполняется.**\n\n- Точный локальный Source13: `55c156c2f7b74ef38baccf33750b9dce0bcbf2d8`, tree `d0f0136ac7338b94ffd5722fc4571d4d733b9f6a`; 4 892 tracked файла / 225 286 436 B. Commit28 PASS/CLOSED: четыре последовательных коммита, 48 команд / 96 captures; рабочее дерево чистое по принятой фиксации.\n- Stage71 PASS/CLOSED: default 50 PASS + 1 существующий SKIP, tagged 50 PASS + 1 существующий SKIP, GUI 3 PASS. Stage70: C→Go→локальный pipe PASS, без SKIP. Полные команды и namespace-сценарии остаются отдельной приёмкой.\n- Producer9 принят PASS/CLOSED: 12 команд, 24 command captures + 2 parent captures, 4 935 входов, 24 карты входов; обе Product-сборки связаны с Source13. Root receipt: 21 982 B / SHA256 `f481d6a6d58ebe4143f44643acbe145754cd21dcf2c5ab7b406909aa4d9752b4`. Передача кеша допускается только после повторной проверки original closure и отсутствия позднего потребителя.\n- Runtime6 собран из проверенных шаблонов; 7 файлов и все подстановки сверены. Original full-r13 запущен **2026-11-29 14:25:15 UTC**, статус **PENDING**. Обязательные команды и лимиты не изменены:\n\n```bash\ngo build ./... && go vet ./... && go test -count=1 -timeout 5m ./...\ngo test -tags=test_state_path_env -count=1 -timeout 5m ./internal/api/ ./internal/cli/\n```\n\nОжидаются 44 наблюдения: (14 migration + 2 canonical + 3 API stderr + 3 CLI stderr) × 2 режима. Прежний CLI preparation timeout остаётся неподтверждённо исправленным до actual full результата. Negative-v7 подготовлен, NOT_BOUND / NOT_EXECUTED; исторический negative argv остаётся UNIDENTIFIED.\n\nEvidence V4: 697 логических записей = 415 material + 282 public refs, 89 gates. Упаковка ещё не принята: RDC139128 UNKNOWN; отдельные Stage73 и Stage74 FAIL/CLOSED выявили неподставленные пути в сохранённых диагностических данных. 39 исходных ролей сохранены; prepared-v2 добавил три точные роли (42), classifier и renderer не менялись. Тяжёлые DATA и публикация на ПК приостановлены на время full.\n\nПубличный Source PR666 остаётся `ac5fc23b…`, DOCS PR664 — `83f56f95…`. Source push21 FAIL/CLOSED: `PGG-SCAN-FINDING`, этап `range-coverage`; детали finding не сохранены внешним маршрутом, причина UNRESOLVED. Повтор/обход не выполнен.\n\nИстория сохраняется: 717 = 712 PASS + 5 SKIP; old full-v6 FAIL/CLOSED, r11 FAIL/UNKNOWN, r12 FAIL/UNKNOWN, отдельный старый full-v8 UNKNOWN. Четыре разрешённых scoped originals r12 — FAIL/CLOSED. Уже подтверждённый trash: 3 630 файлов / 579 739 315 B. Новых переносов нет; активное, HELD и единственные неопубликованные материалы сохраняются до завершения приёмки и публикации.\n<!-- recovered-acceptance-current-20261128:end -->",
+      "after_characters": 64813,
+      "foreign_unchanged": true,
+      "after_exact_readback": true,
+      "draft": true,
+      "merged": false,
+      "updated_at": "2026-11-29T14:28:27Z"
+    },
+    {
+      "number": 666,
+      "head": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+      "before": {
+        "bytes": 24192,
+        "sha256": "dc6119864ea507f08be88cc75740f4b5844ff23f8fc765a3b059dba0d14ec96d"
+      },
+      "after": {
+        "bytes": 23464,
+        "sha256": "ac52698d12fc166b1c5444d67704e04d85d954e8de4d5b0de89a2347604cdc8f"
+      },
+      "foreign": {
+        "bytes": 19603,
+        "sha256": "e2280428746e6c967a995043416129f2d55a74457d545859292ba978c951e81c"
+      },
+      "owned": "<!-- recovered-cli-current-20261128:start -->\n## Текущее состояние приёмки — 2026-11-29 14:25 UTC\n\n**Работа продолжается; full PASS ещё не получен. PR остаётся Draft, merge не выполняется.**\n\n- Точный локальный Source13: `55c156c2f7b74ef38baccf33750b9dce0bcbf2d8`, tree `d0f0136ac7338b94ffd5722fc4571d4d733b9f6a`; 4 892 tracked файла / 225 286 436 B. Commit28 PASS/CLOSED: четыре последовательных коммита, 48 команд / 96 captures; рабочее дерево чистое по принятой фиксации.\n- Stage71 PASS/CLOSED: default 50 PASS + 1 существующий SKIP, tagged 50 PASS + 1 существующий SKIP, GUI 3 PASS. Stage70: C→Go→локальный pipe PASS, без SKIP. Полные команды и namespace-сценарии остаются отдельной приёмкой.\n- Producer9 принят PASS/CLOSED: 12 команд, 24 command captures + 2 parent captures, 4 935 входов, 24 карты входов; обе Product-сборки связаны с Source13. Root receipt: 21 982 B / SHA256 `f481d6a6d58ebe4143f44643acbe145754cd21dcf2c5ab7b406909aa4d9752b4`. Передача кеша допускается только после повторной проверки original closure и отсутствия позднего потребителя.\n- Runtime6 собран из проверенных шаблонов; 7 файлов и все подстановки сверены. Original full-r13 запущен **2026-11-29 14:25:15 UTC**, статус **PENDING**. Обязательные команды и лимиты не изменены:\n\n```bash\ngo build ./... && go vet ./... && go test -count=1 -timeout 5m ./...\ngo test -tags=test_state_path_env -count=1 -timeout 5m ./internal/api/ ./internal/cli/\n```\n\nОжидаются 44 наблюдения: (14 migration + 2 canonical + 3 API stderr + 3 CLI stderr) × 2 режима. Прежний CLI preparation timeout остаётся неподтверждённо исправленным до actual full результата. Negative-v7 подготовлен, NOT_BOUND / NOT_EXECUTED; исторический negative argv остаётся UNIDENTIFIED.\n\nEvidence V4: 697 логических записей = 415 material + 282 public refs, 89 gates. Упаковка ещё не принята: RDC139128 UNKNOWN; отдельные Stage73 и Stage74 FAIL/CLOSED выявили неподставленные пути в сохранённых диагностических данных. 39 исходных ролей сохранены; prepared-v2 добавил три точные роли (42), classifier и renderer не менялись. Тяжёлые DATA и публикация на ПК приостановлены на время full.\n\nПубличный Source PR666 остаётся `ac5fc23b…`, DOCS PR664 — `83f56f95…`. Source push21 FAIL/CLOSED: `PGG-SCAN-FINDING`, этап `range-coverage`; детали finding не сохранены внешним маршрутом, причина UNRESOLVED. Повтор/обход не выполнен.\n\nИстория сохраняется: 717 = 712 PASS + 5 SKIP; old full-v6 FAIL/CLOSED, r11 FAIL/UNKNOWN, r12 FAIL/UNKNOWN, отдельный старый full-v8 UNKNOWN. Четыре разрешённых scoped originals r12 — FAIL/CLOSED. Уже подтверждённый trash: 3 630 файлов / 579 739 315 B. Новых переносов нет; активное, HELD и единственные неопубликованные материалы сохраняются до завершения приёмки и публикации.\n<!-- recovered-cli-current-20261128:end -->",
+      "after_characters": 16655,
+      "foreign_unchanged": true,
+      "after_exact_readback": true,
+      "draft": true,
+      "merged": false,
+      "updated_at": "2026-11-29T14:28:29Z"
+    }
+  ]
+}

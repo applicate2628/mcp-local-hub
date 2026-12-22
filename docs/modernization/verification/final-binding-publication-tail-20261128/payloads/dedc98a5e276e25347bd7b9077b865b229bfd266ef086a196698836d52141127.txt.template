@@ -1,0 +1,40 @@
+{
+  "schema": "portable-final-source-freeze-v1",
+  "source_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-ram-20261128",
+  "output": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v2",
+  "commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+  "tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+  "parent": "9482a744e2a36175034f379181513b925d3db94b",
+  "closed_commit_audit": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v20\\independent-root-data-audit.json",
+    "sha256": "f530d413e1bcf111215b6153ec2c5c7a2d42b715f613d2f6091f4fa0450a1b45"
+  },
+  "identity": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v20\\portable-final-source-identity.stdout.txt",
+    "sha256": "f26d05ef34542ab4097bd50c04f6742c040000e57d5f2c62ad8768176f43b47a"
+  },
+  "index": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v20\\portable-final-source-index.stdout.txt",
+    "sha256": "c6026c30f46a886184a5113c03ebdc78910cd50f3e214df832cef53905c44014"
+  },
+  "status": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v20\\portable-final-source-status.stdout.txt",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "tree_output": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v20\\portable-final-source-tree.stdout.txt",
+    "sha256": "6ba8314abe13bd0641915514e3bab44f74256b1de5e001d3babd2f363e2988ec"
+  },
+  "baseline_source_map": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-final-binding\\source-final-input-sha256.json",
+    "sha256": "dd4dd0f56f448e743fe55cb81c4cbae8d4c4728dd0399aac734d54c68c39ee12"
+  },
+  "baseline_git_map": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-final-binding\\source-final-git-map.json",
+    "sha256": "12715940553f4c3c5bd085a7a5b28be2263d23fc9b939811fcc3b521534e992c"
+  },
+  "fixture_afterimage": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\portable-prespawn-fixtures-candidate-v1\\supervise_prespawn_binary_gate_test.go.txt",
+    "sha256": "6b3f7f4e82dc9047c2b0462178970ecf5e6ba2a97d8a277a706aea26ad5ed392"
+  }
+}

@@ -1,0 +1,119 @@
+{
+  "schema": "root-original-full-control-only-snapshot-v1",
+  "status": "FAIL_UNKNOWN_CONTROL_ONLY",
+  "source_commit": "55c156c2f7b74ef38baccf33750b9dce0bcbf2d8",
+  "source_tree": "d0f0136ac7338b94ffd5722fc4571d4d733b9f6a",
+  "original_start_utc": "2026-11-29T14:25:15Z",
+  "original_end_utc": "2026-11-29T14:41:36Z",
+  "original_rdc_session": 17916,
+  "metadata": [
+    {
+      "name": "outer.json",
+      "bytes": 547,
+      "sha256": "385a2680734d2fb098bbb2a3873bdf3b180e2eedf48e722deb1deb6db7375e0e"
+    },
+    {
+      "name": "parent.json",
+      "bytes": 1957,
+      "sha256": "c6f596a7168956dcd0b46d9165da58d9774699104e1df7d37dfd0046be1af1bb"
+    },
+    {
+      "name": "main-receipt.json",
+      "bytes": 806805,
+      "sha256": "1cf13f0b5eb9336178ffc16a76f0b23b10b200c7d75a7fcee4f30d5ab4bcd955"
+    },
+    {
+      "name": "root-receiving.json",
+      "bytes": 1310,
+      "sha256": "c880da7280bea259deaede1ec3691b9d57c2f1f58efba31bd80c15248c4ced9f"
+    },
+    {
+      "name": "first-case-receipt.json",
+      "bytes": 78460,
+      "sha256": "251ea766eb8803602c795f8e601d177ae05485d0768cca5fd3189bbe2b84215f"
+    }
+  ],
+  "original_exit_code": 1,
+  "original_parent_terminal_exit_received": true,
+  "original_outer_wait_returned": true,
+  "original_parent_capture_files_closed": true,
+  "physical_complete": false,
+  "commands_quiescent": false,
+  "classification": "UNKNOWN",
+  "qualification_passed": false,
+  "cache_handoff_granted": false,
+  "diagnostic_payload_access": false,
+  "source_payload_access": false,
+  "cache_payload_access": false,
+  "image_payload_access": false,
+  "raw_capture_access": false,
+  "root_control_snapshots_byte_exact": true,
+  "full_acceptance_pass": false,
+  "negative_executed": false,
+  "commands": {
+    "build": {
+      "exit_code": 0,
+      "original_native_io_complete": true
+    },
+    "vet": {
+      "exit_code": 0,
+      "original_native_io_complete": true
+    },
+    "default_test": {
+      "literal": "go test -count=1 -timeout 5m ./...",
+      "exit_code": 1,
+      "quiescence": "unknown"
+    },
+    "tagged_test": {
+      "literal": "go test -tags=test_state_path_env -count=1 -timeout 5m ./internal/api/ ./internal/cli/",
+      "status": "NOT_RUN"
+    }
+  },
+  "required_observations": 44,
+  "required_observations_qualified": false,
+  "first_case": {
+    "package": "mcp-local-hub/cmd/mcphub",
+    "case_metadata_pin": {
+      "bytes": 78460,
+      "sha256": "251ea766eb8803602c795f8e601d177ae05485d0768cca5fd3189bbe2b84215f"
+    },
+    "suite_owner_exit_code": 0,
+    "case_status": "FAIL",
+    "native_custody_settled": true,
+    "commands_quiescent": true,
+    "case_post_owner_error": "RuntimeError: late post-owner verification; infrastructure failure, no retry",
+    "preparation_seconds": 2.9210990000283346,
+    "total_seconds": 17.404253000044264,
+    "client_started_monotonic_ns": 676721717618300,
+    "replay_deadline_monotonic_ns": 676737395872600,
+    "post_owner_budget_seconds": 10,
+    "total_budget_seconds": 355,
+    "suite_events_seconds": 1.9720646999776363,
+    "suite_events_initial_save_seconds": 1.5734166000038385,
+    "raw_payload_received_by_root": false,
+    "root_case_qualification_inferred": false
+  },
+  "failure": "RuntimeError: an original receiver retained unknown custody",
+  "original_invocation_issuer": {
+    "worker_joined": true,
+    "failure": "RuntimeError: consumer ended without timely exact raw replay; no new admission",
+    "publication_errors": [],
+    "actual_invocations_retained": 1,
+    "ownership_survives_cmd_go_consumer_exit": true
+  },
+  "resource_state": {
+    "Source13": "HELD",
+    "r13": "HELD",
+    "r13_private_cache": "HELD",
+    "source_after": "NOT_PERFORMED",
+    "retained_source_resource": true,
+    "cleanup": "NOT_AUTHORIZED_BY_THIS_RECORD"
+  },
+  "interpretation": [
+    "Case owner exit0 does not qualify the full command.",
+    "Post-owner verification exceeded 10 seconds; total case time did not reach 355 seconds.",
+    "The replay deadline subsequently expired; admission was closed.",
+    "No raw captures, source, cache, or images were read to create this snapshot.",
+    "Original metadata fields all_original_invocations_closed=true and commands_quiescent=false are both retained without conflating their scopes."
+  ]
+}

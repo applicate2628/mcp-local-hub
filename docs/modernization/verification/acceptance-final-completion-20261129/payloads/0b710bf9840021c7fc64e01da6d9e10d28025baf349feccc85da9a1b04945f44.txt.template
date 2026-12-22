@@ -1,0 +1,225 @@
+{
+  "schema": "api-r11-scoped-receiving-and-fixture-root-actions-v1",
+  "utc": "2026-11-29T05:16:17Z",
+  "utc_kind": "Observed UTC checkpoint time from clock tool; individual native event timing remains in linked original records",
+  "root_owner": "/root",
+  "producing_agent": "/root/source_final_review",
+  "source_commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+  "full_run_status": "FAIL; original literal-default custody UNKNOWN preserved; tagged NOT_RUN",
+  "original_failed_full_physical_record_scope": "Control-only CLOSED observation; no automatic whole-run payload/cache/Source authority",
+  "scoped_receiving": {
+    "source_review_wrapper_first_attempt": {
+      "rdc_session": 471956,
+      "terminal_received": true,
+      "status": "FAIL before receiver execution",
+      "cause": "PowerShell 5 argument transport stripped Python -c string quotes; SyntaxError",
+      "native_result_written": false,
+      "original_output": "Process started with PID 471956 (shell: powershell.exe)\nInitial output:\n  File \"<string>\", line 4\r\n    a=x[from].encode();b=x[to].encode();assert f.count(a)==x[occurrences];f=f.replace(a,b)\r\n        ^^^^\r\nSyntaxError: invalid syntax\r\nFixed operand reverse or AST review failed\r\nAt line:38 char:25\r\n+ ... STEXITCODE -ne 0){throw 'Fixed operand reverse or AST review failed'}\r\n+                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\r\n    + CategoryInfo          : OperationStopped: (Fixed operand r...T review failed:String) [], RuntimeException\r\n    + FullyQualifiedErrorId : Fixed operand reverse or AST review failed\r\n \r\n\n✅ Process 471956 has finished execution\n\nNote: the blocklist could not check the program this command runs ($py), because it is only known when the command runs."
+    },
+    "corrected_source_review": {
+      "rdc_session": 180872,
+      "terminal_received": true,
+      "record": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\api-r11-receiving-root-source-review-v1.json",
+        "bytes": 1775,
+        "sha256": "864da716c8f50c1cdfab5cd2b0cf7a228d796cd006342fbdcb4ea0a153ffae7c",
+        "review": {
+          "literal_changes": 10,
+          "forward_equal": true,
+          "reverse_equal": true,
+          "ast": "PASS",
+          "executed_receiver": false
+        },
+        "scope": "SCOPED_ORIGINAL_API_DATA_ONLY"
+      },
+      "script": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\review-api-r11-receiver-root-v1.py",
+        "bytes": 855,
+        "sha256": "f01152b824b804804f4ee9868c6e20450ef4419d6d931a61d40b5dd4b31cc5f3"
+      }
+    },
+    "execution": {
+      "rdc_session": 81852,
+      "terminal_received": true,
+      "actual": [
+        {
+          "classification": "FAIL/CLOSED",
+          "physical_complete": true,
+          "diagnostic_payload_access": true,
+          "api_qualification_passed": false,
+          "data_verification": "PASS",
+          "receiving_issues": []
+        },
+        {
+          "execution": {
+            "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\api-r11-receiving-original-execution-v1.json",
+            "bytes": 1444,
+            "sha256": "ec4dc42ec96a11ed212bac35730c5a8e1d0596a7d1e52fc58028956eb2316635"
+          },
+          "exit_code": 0,
+          "seconds": 0.45957119999999996,
+          "result": {
+            "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\closed-api-r11-receiving-candidate-v1\\api-r11-root-receiving-v1.json",
+            "bytes": 1558955,
+            "sha256": "c06c75c2063f2ed9c2ad0056e1ab11acd9aaeda47b559251e84a29c61240a09d"
+          }
+        }
+      ]
+    },
+    "exact_payload_roots": [
+      "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\x8b006b75759c",
+      "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\n8035a3f62fee\\n\\r"
+    ],
+    "original_api_classification": "FAIL/CLOSED",
+    "data_verification": "PASS",
+    "issues": [],
+    "source_payload_access": false,
+    "cache_payload_access": false,
+    "other_package_payload_access": false,
+    "full_run_physical_closure_claimed": false,
+    "root_counts": {
+      "PASS": 1969,
+      "FAIL": 7,
+      "SKIP": 29,
+      "NOT_RUN": 1455
+    },
+    "all_terminal_counts": {
+      "PASS": 3252,
+      "FAIL": 11,
+      "SKIP": 30
+    },
+    "mandatory_api_stderr": "All three NOT_RUN",
+    "nonterminal": [
+      "TestProviderAdmissionPriorStartedHistoryIsNotErased",
+      "TestProviderAdmissionPriorStartedHistoryIsNotErased/ready"
+    ],
+    "timeout_interpretation": "Suite-wide 5m reached in FlushFileBuffers. The interrupted root/subtest duration is UNKNOWN; printed 0s is crash context, not an independently measured duration or proof of a local five-minute hang."
+  },
+  "candidate_review": {
+    "status": "STATIC REVIEW PASS; NOT APPLIED/NOT TESTED/NOT PUBLISHED",
+    "scope": "Four test files; no production/runtime/budget changes",
+    "native_hash_original_session": 59636,
+    "native_hash_terminal_received": true,
+    "actual_native_measurements": [
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-fixture-followup-candidate-v1\\README.md",
+        "bytes": 5316,
+        "sha256": "d7318d1ed27992b183cd63c89dea805308055d398ec9f7d83c78783cf7cc99f5"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-fixture-followup-candidate-v1\\artifact-manifest.json",
+        "bytes": 11422,
+        "sha256": "82ba2d5f1257c0be8fa25231c7331c4e3440316deee9921ad422f31f17570504"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-fixture-followup-candidate-v1\\delta.patch",
+        "bytes": 5193,
+        "sha256": "cea618e6a9283a28fdad9c6c0fa9c01d8d661fcbff2415dfafead22f58f243d7"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-fixture-followup-candidate-v1\\internal\\api\\no_client_config_contract_test.go",
+        "bytes": 9391,
+        "sha256": "4fb8c57ad41319343ae5370130960e23b9e4ddf2bcb4ccc129d8e4daab416167"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-fixture-followup-candidate-v1\\internal\\api\\phase_f_lifecycle_test.go",
+        "bytes": 54966,
+        "sha256": "080f0884d37221daa3a8eb946d95ae3b03546590fea5087b0f1243f66dc826cc"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-fixture-followup-candidate-v1\\internal\\api\\managed_registration_install_test.go",
+        "bytes": 15904,
+        "sha256": "35ab540ae33e814728c57735f91dde41c3b12ad2a2e3f8ced16f6a9000ec7a88"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-fixture-followup-candidate-v1\\internal\\api\\managed_registration_synthetic_receiving_test.go",
+        "bytes": 4694,
+        "sha256": "44fae5cbaa2aeebc4ac6b6b2c9dc81be8df3d327b2127035da7101813a983faf"
+      }
+    ],
+    "exact_public_to_postimage_review": [
+      {
+        "path": "internal/api/no_client_config_contract_test.go",
+        "old_sha": "dea5f8488910cb200cd8df829f60306c23e7611ba530998063aad553661533ab",
+        "old_matches": true,
+        "bytes": 9391,
+        "sha256": "4fb8c57ad41319343ae5370130960e23b9e4ddf2bcb4ccc129d8e4daab416167",
+        "new_matches": true,
+        "forward_equal": true,
+        "reverse_equal": true,
+        "occurrences": 1
+      },
+      {
+        "path": "internal/api/phase_f_lifecycle_test.go",
+        "old_sha": "d1aa7b28f985d0613b521eeacfb51bf9381ab324d3b5f358440e3fe8f44af97b",
+        "old_matches": true,
+        "bytes": 54966,
+        "sha256": "080f0884d37221daa3a8eb946d95ae3b03546590fea5087b0f1243f66dc826cc",
+        "new_matches": true,
+        "forward_equal": true,
+        "reverse_equal": true,
+        "occurrences": 1
+      },
+      {
+        "path": "internal/api/managed_registration_install_test.go",
+        "old_sha": "6a606ef7ec9c1e5637d0412a526f40e6e42491ea411e2c6761a37c83b4d63f1d",
+        "old_matches": true,
+        "bytes": 15904,
+        "sha256": "35ab540ae33e814728c57735f91dde41c3b12ad2a2e3f8ced16f6a9000ec7a88",
+        "new_matches": true,
+        "forward_equal": true,
+        "reverse_equal": true,
+        "occurrences": 9
+      },
+      {
+        "path": "internal/api/managed_registration_synthetic_receiving_test.go",
+        "old_sha": "f33ce88a758b1095c3ca3299e1622c7f23ac9899f861be0c5b3c9ce37fe7ad75",
+        "old_matches": true,
+        "bytes": 4694,
+        "sha256": "44fae5cbaa2aeebc4ac6b6b2c9dc81be8df3d327b2127035da7101813a983faf",
+        "new_matches": true,
+        "forward_equal": true,
+        "reverse_equal": true,
+        "occurrences": 2
+      }
+    ],
+    "rules": 12,
+    "occurrences": 13,
+    "material_causes_confirmed_in_scoped_raw": [
+      "Two planning tests lack the existing canonical-binary fixture and attempt Windows Product validation of api.test.exe",
+      "Generic W10 composition fixture named serena activates Serena-specific prepared-plan admission"
+    ],
+    "root_semantic_review": "Existing preparePreflightBinaryChecks restores prior globals with t.Cleanup; added calls only supply the binary dependency for tests of default scope and daemonless supervisor-row cleanup. Generic W10 identity renaming preserves alias mapping, assertions, call counts, and 45-second timeout. The standalone Serena alias test is unchanged.",
+    "helper_source": {
+      "path": "internal/api/install_test.go",
+      "url": "https://github.com/applicate2628/mcp-local-hub/blob/a81628ec65cd2d1946ff00dd6cd2b44725166a70/internal/api/install_test.go",
+      "bytes": 68763,
+      "sha256": "f260252246c68ecdb4968a6193b134e7598ffc40fd685e0a42d1fd3f1e9a8ff8"
+    },
+    "native_go_git_run": false,
+    "held_source_read": false,
+    "unresolved": "Native application, formatting verification, tests, commit and publication remain pending. These fixture fixes do not establish an API performance solution."
+  },
+  "native_commands": {
+    "first_source_review": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\n$root='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\closed-api-r11-receiving-candidate-v1'\n$out='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\api-r11-receiving-root-source-review-v1.json'\n$py='@@RECOVERY_FINAL_COMPLETION_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe'\nfunction Get-TaskSHA([string]$p){\n $s=[Security.Cryptography.SHA256]::Create()\n try{return [BitConverter]::ToString($s.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$s.Dispose()}\n}\nif([IO.File]::Exists($out) -or [IO.File]::Exists($root+'\\api-r11-root-receiving-v1.json')){throw 'Fresh review and receiving required'}\nif((Get-TaskSHA $py) -cne 'd4e19e9a33268fb0ce575a24ab2d4b85972524f1933df008a6befc14dce19fbd'){throw 'Python pin differs'}\n$rows=@(\n @{name='receive_closed_api_r11.py';bytes=34070;sha256='5c2cb0a1975f75fc05a6d3e6fe43e008dc273eabb18e77c73086925119fa8d2b'},\n @{name='artifact-manifest.json';bytes=7581;sha256='febd18cf5ccef7681f64c6b216abb82572eaf20bdf091bd1c903ec011645d7c3'},\n @{name='original-vs-r11.patch';bytes=1992;sha256='2a24cc85e9b39988e118db589701c74fd45724f4ae6376dadb77acbe62aa185b'},\n @{name='README.md';bytes=4272;sha256='fdfb95377e48991d5babc89c711b0f54cf578acd654047a05caf3b6adfb5b7be'}\n)\n$actual=@(Get-ChildItem -LiteralPath $root -Force)\nif($actual.Count -ne 4 -or @($actual|Where-Object{$_.PSIsContainer -or (($_.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0)}).Count){throw 'Candidate set differs'}\nif(@(Compare-Object @($actual.Name|Sort-Object) @($rows.name|Sort-Object)).Count){throw 'Candidate names differ'}\nforeach($r in $rows){$p=Join-Path $root $r.name;if(([IO.FileInfo]$p).Length -ne $r.bytes -or (Get-TaskSHA $p) -cne $r.sha256){throw ('Candidate bytes differ '+$r.name)}}\n$actions='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\full-r11-control-diagnostic-root-actions-v1.json'\nif(([IO.FileInfo]$actions).Length -ne 38796 -or (Get-TaskSHA $actions) -cne 'a457d04709dcdb04b8871f5f316552122938d7220792dc2bbb4820580ff0e4b0'){throw 'Root diagnostic action record differs'}\n$code=@'\nimport ast,hashlib,json,pathlib,sys\np=pathlib.Path(sys.argv[1]);m=json.loads((p/\"artifact-manifest.json\").read_text(encoding=\"utf-8\"));o=pathlib.Path(m[\"parent\"][\"path\"]).read_bytes();n=(p/\"receive_closed_api_r11.py\").read_bytes();assert hashlib.sha256(o).hexdigest()==m[\"parent\"][\"sha256\"];f=o\nfor x in m[\"derivation\"][\"literal_substitutions\"]:\n a=x[\"from\"].encode();b=x[\"to\"].encode();assert f.count(a)==x[\"occurrences\"];f=f.replace(a,b)\nassert f==n\nr=n\nfor x in reversed(m[\"derivation\"][\"literal_substitutions\"]):\n a=x[\"from\"].encode();b=x[\"to\"].encode();assert r.count(b)==x[\"occurrences\"];r=r.replace(b,a)\nassert r==o\nast.parse(n.decode(\"utf-8\"),filename=\"receive_closed_api_r11.py\")\nprint(json.dumps({\"literal_changes\":len(m[\"derivation\"][\"literal_substitutions\"]),\"forward_equal\":True,\"reverse_equal\":True,\"ast\":\"PASS\",\"executed_receiver\":False}))\n'@\n$review=& $py -I -S -B -c $code $root\nif($LASTEXITCODE -ne 0){throw 'Fixed operand reverse or AST review failed'}\n$j=($review -join [char]10)|ConvertFrom-Json\nif($j.literal_changes -ne 10 -or -not $j.forward_equal -or -not $j.reverse_equal -or $j.ast -cne 'PASS' -or $j.executed_receiver -ne $false){throw 'Review outcome differs'}\n$record=[ordered]@{schema='root-fixed-operand-api-receiver-review-v1';utc=[DateTime]::UtcNow.ToString('o');reviewed=$true;scope='SCOPED_ORIGINAL_API_DATA_ONLY';candidate=$root;files=$rows;derivation=$j;raw_payload_read=$false;source_cache_images_read=$false;native_test_started=$false;full_result_reclassified=$false;output_must_be_fresh=$true}\n$raw=(New-Object Text.UTF8Encoding($false)).GetBytes(($record|ConvertTo-Json -Depth 10)+[char]10)\n$s=[IO.File]::Open($out,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)\ntry{$s.Write($raw,0,$raw.Length);$s.Flush($true)}finally{$s.Dispose()}\n[ordered]@{path=$out;bytes=$raw.Length;sha256=(Get-TaskSHA $out);review=$j;scope=$record.scope}|ConvertTo-Json -Depth 8 -Compress\n",
+    "corrected_source_review": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\n$root='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\closed-api-r11-receiving-candidate-v1'\n$out='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\api-r11-receiving-root-source-review-v1.json'\n$py='@@RECOVERY_FINAL_COMPLETION_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe'\nfunction Get-TaskSHA([string]$p){\n $s=[Security.Cryptography.SHA256]::Create()\n try{return [BitConverter]::ToString($s.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$s.Dispose()}\n}\nif([IO.File]::Exists($out) -or [IO.File]::Exists($root+'\\api-r11-root-receiving-v1.json')){throw 'Fresh review and receiving required'}\nif((Get-TaskSHA $py) -cne 'd4e19e9a33268fb0ce575a24ab2d4b85972524f1933df008a6befc14dce19fbd'){throw 'Python pin differs'}\n$rows=@(\n @{name='receive_closed_api_r11.py';bytes=34070;sha256='5c2cb0a1975f75fc05a6d3e6fe43e008dc273eabb18e77c73086925119fa8d2b'},\n @{name='artifact-manifest.json';bytes=7581;sha256='febd18cf5ccef7681f64c6b216abb82572eaf20bdf091bd1c903ec011645d7c3'},\n @{name='original-vs-r11.patch';bytes=1992;sha256='2a24cc85e9b39988e118db589701c74fd45724f4ae6376dadb77acbe62aa185b'},\n @{name='README.md';bytes=4272;sha256='fdfb95377e48991d5babc89c711b0f54cf578acd654047a05caf3b6adfb5b7be'}\n)\n$actual=@(Get-ChildItem -LiteralPath $root -Force)\nif($actual.Count -ne 4 -or @($actual|Where-Object{$_.PSIsContainer -or (($_.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0)}).Count){throw 'Candidate set differs'}\nif(@(Compare-Object @($actual.Name|Sort-Object) @($rows.name|Sort-Object)).Count){throw 'Candidate names differ'}\nforeach($r in $rows){$p=Join-Path $root $r.name;if(([IO.FileInfo]$p).Length -ne $r.bytes -or (Get-TaskSHA $p) -cne $r.sha256){throw ('Candidate bytes differ '+$r.name)}}\n$actions='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\full-r11-control-diagnostic-root-actions-v1.json'\nif(([IO.FileInfo]$actions).Length -ne 38796 -or (Get-TaskSHA $actions) -cne 'a457d04709dcdb04b8871f5f316552122938d7220792dc2bbb4820580ff0e4b0'){throw 'Root diagnostic action record differs'}\n$script='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\review-api-r11-receiver-root-v1.py'\nif(([IO.FileInfo]$script).Length -ne 855 -or (Get-TaskSHA $script) -cne 'f01152b824b804804f4ee9868c6e20450ef4419d6d931a61d40b5dd4b31cc5f3'){throw 'Review script pin differs'}\n$review=& $py -I -S -B $script $root\nif($LASTEXITCODE -ne 0){throw 'Fixed operand reverse or AST review failed'}\n$j=($review -join [char]10)|ConvertFrom-Json\nif($j.literal_changes -ne 10 -or -not $j.forward_equal -or -not $j.reverse_equal -or $j.ast -cne 'PASS' -or $j.executed_receiver -ne $false){throw 'Review outcome differs'}\n$record=[ordered]@{schema='root-fixed-operand-api-receiver-review-v1';utc=[DateTime]::UtcNow.ToString('o');reviewed=$true;scope='SCOPED_ORIGINAL_API_DATA_ONLY';candidate=$root;files=$rows;derivation=$j;raw_payload_read=$false;source_cache_images_read=$false;native_test_started=$false;full_result_reclassified=$false;output_must_be_fresh=$true}\n$raw=(New-Object Text.UTF8Encoding($false)).GetBytes(($record|ConvertTo-Json -Depth 10)+[char]10)\n$s=[IO.File]::Open($out,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)\ntry{$s.Write($raw,0,$raw.Length);$s.Flush($true)}finally{$s.Dispose()}\n[ordered]@{path=$out;bytes=$raw.Length;sha256=(Get-TaskSHA $out);review=$j;scope=$record.scope}|ConvertTo-Json -Depth 8 -Compress\n",
+    "receiver": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\n$top='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1'\n$dir=$top+'\\closed-api-r11-receiving-candidate-v1'\n$script=$dir+'\\receive_closed_api_r11.py'\n$output=$dir+'\\api-r11-root-receiving-v1.json'\n$execution=$top+'\\api-r11-receiving-original-execution-v1.json'\n$review=$top+'\\api-r11-receiving-root-source-review-v1.json'\n$py='@@RECOVERY_FINAL_COMPLETION_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe'\nfunction Get-TaskSHA([string]$p){\n $s=[Security.Cryptography.SHA256]::Create()\n try{return [BitConverter]::ToString($s.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$s.Dispose()}\n}\nif([IO.File]::Exists($output) -or [IO.File]::Exists($execution)){throw 'Original scoped receiving must be fresh'}\nif((Get-TaskSHA $py) -cne 'd4e19e9a33268fb0ce575a24ab2d4b85972524f1933df008a6befc14dce19fbd' -or\n (Get-TaskSHA $script) -cne '5c2cb0a1975f75fc05a6d3e6fe43e008dc273eabb18e77c73086925119fa8d2b' -or\n (Get-TaskSHA $review) -cne '864da716c8f50c1cdfab5cd2b0cf7a228d796cd006342fbdcb4ea0a153ffae7c'){throw 'Reviewed receiver pins differ'}\n$started=[DateTime]::UtcNow.ToString('o')\n$timer=[Diagnostics.Stopwatch]::StartNew()\n& $py -I -S -B $script --receipt-sha256 '1e194135209840c92b43a18282415d8e1ba23a02aeeafd88d49e7944fae61862' --output $output\n$code=$LASTEXITCODE\n$timer.Stop()\n$pin=$null\nif([IO.File]::Exists($output)){$pin=[ordered]@{path=$output;bytes=([IO.FileInfo]$output).Length;sha256=(Get-TaskSHA $output)}}\n$record=[ordered]@{schema='original-scoped-api-data-receiving-execution-v1';started_utc=$started;finished_utc=[DateTime]::UtcNow.ToString('o');synchronous_original_return_received=$true;exit_code=$code;seconds=$timer.Elapsed.TotalSeconds;receiver=[ordered]@{path=$script;sha256='5c2cb0a1975f75fc05a6d3e6fe43e008dc273eabb18e77c73086925119fa8d2b'};review=[ordered]@{path=$review;sha256='864da716c8f50c1cdfab5cd2b0cf7a228d796cd006342fbdcb4ea0a153ffae7c'};original_receipt_sha256='1e194135209840c92b43a18282415d8e1ba23a02aeeafd88d49e7944fae61862';result=$pin;native_or_test_commands_started=$false;original_failure_reclassified=$false}\n$raw=(New-Object Text.UTF8Encoding($false)).GetBytes(($record|ConvertTo-Json -Depth 10)+[char]10)\n$st=[IO.File]::Open($execution,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)\ntry{$st.Write($raw,0,$raw.Length);$st.Flush($true)}finally{$st.Dispose()}\n[ordered]@{execution=[ordered]@{path=$execution;bytes=$raw.Length;sha256=(Get-TaskSHA $execution)};exit_code=$code;seconds=$timer.Elapsed.TotalSeconds;result=$pin}|ConvertTo-Json -Depth 10 -Compress\nexit $code\n",
+    "received_diagnostic_read": "$ErrorActionPreference='Stop'\nSet-Location -LiteralPath '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\n$p='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\closed-api-r11-receiving-candidate-v1\\api-r11-root-receiving-v1.json'\n$b=[IO.File]::ReadAllBytes($p)\n$s=[Security.Cryptography.SHA256]::Create()\ntry{$h=[BitConverter]::ToString($s.ComputeHash($b)).Replace('-','').ToLowerInvariant()}finally{$s.Dispose()}\nif($b.Length -ne 1558955 -or $h -cne 'c06c75c2063f2ed9c2ad0056e1ab11acd9aaeda47b559251e84a29c61240a09d'){throw 'Scoped receiving pin differs'}\n$j=[Text.Encoding]::UTF8.GetString($b)|ConvertFrom-Json\nif($j.classification -cne 'FAIL/CLOSED' -or $j.data_verification -cne 'PASS' -or -not $j.physical_complete -or -not $j.diagnostic_payload_access -or @($j.receiving_issues).Count -ne 0 -or $j.source_payload_access -or $j.cache_payload_access -or $j.other_package_payload_access -or $j.full_run_physical_closure_claimed){throw 'Exact scoped receiving boundary not met'}\n$package=$j.package_output_without_test\nif($package.Length -gt 18000){$package=$package.Substring(0,18000)}\n[ordered]@{root_receiving=[ordered]@{path=$p;bytes=$b.Length;sha256=$h};classification=$j.classification;data_verification=$j.data_verification;physical_complete=$j.physical_complete;exact_payload_roots=$j.exact_payload_roots;capture_files_checked=$j.capture_files_checked;command_count=$j.command_count;inventory_count=$j.inventory_count;top_level_counts=$j.top_level_counts;all_terminal_counts=$j.all_terminal_counts;mandatory_api_stderr=$j.mandatory_api_stderr;failed_tests=$j.failed_tests;package_output_without_test=$package;owner_stderr=$j.owner_stderr;capture_measurements=$j.capture_measurements;receiving_issues=$j.receiving_issues}|ConvertTo-Json -Depth 12\n",
+    "candidate_native_hash": "$ErrorActionPreference='Stop'\nSet-Location '@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@'\n$dir='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-fixture-followup-candidate-v1'\n$names=@('README.md','artifact-manifest.json','delta.patch','internal\\api\\no_client_config_contract_test.go','internal\\api\\phase_f_lifecycle_test.go','internal\\api\\managed_registration_install_test.go','internal\\api\\managed_registration_synthetic_receiving_test.go')\n$rows=@(foreach($name in $names){$p=Join-Path $dir $name;$bytes=[IO.File]::ReadAllBytes($p);$alg=[Security.Cryptography.SHA256]::Create();try{$sha=[BitConverter]::ToString($alg.ComputeHash($bytes)).Replace('-','').ToLowerInvariant()}finally{$alg.Dispose()};[pscustomobject]@{path=$p;bytes=$bytes.Length;sha256=$sha}})\n[pscustomobject]@{scope='four-api-test-file-candidate-only';source_read=$false;native_go_git_run=$false;files=$rows}|ConvertTo-Json -Depth 6"
+  },
+  "invariants": {
+    "new_wait": false,
+    "pid_probe": false,
+    "old_unknown_scopes_read": false,
+    "old_unknown_cleanup": false,
+    "new_ram_paths": false,
+    "gate_or_scanner_modified": false,
+    "force_push": false,
+    "merge": false,
+    "negative_refusal_run": false
+  },
+  "notes": [
+    "The first root in-memory fixture checker used the hash helper as an object instead of its callable return; it stopped before verification or mutation and was corrected. The subsequent four-file forward/reverse review completed.",
+    "This is root action provenance and scoped acceptance, not a full-gate PASS or resource-release receipt."
+  ]
+}

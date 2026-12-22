@@ -1,0 +1,85 @@
+{
+  "schema": "checkpoint-v3-static-DATA-admission-v1",
+  "status": "FROZEN_AUTHOR_REVIEW_NOT_MATERIALIZED",
+  "parent_inventory": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-run-materializer-candidate-v2\\input-inventory.json",
+    "bytes": 461418,
+    "sha256": "abb70d7664cc44b599feedc0893918d8e308bbbc12f3cbb5394d949c6549e87e"
+  },
+  "parent_manifest": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-run-materializer-candidate-v2\\artifact-manifest.json",
+    "bytes": 3711,
+    "sha256": "e38fa085e03bfde51afa6145332a98d49ed934ff3d3de5b92b50e118790f1d69"
+  },
+  "previous273_rows_exact": true,
+  "previous49_gates_exact": true,
+  "previous24_role_definitions_and_values_exact": true,
+  "new_exact_roles": 4,
+  "counts": {
+    "input_rows": 288,
+    "prospective_originals_including_inventory": 289,
+    "external_exact_references": 34,
+    "not_captured_dependencies": 1,
+    "producer5_command_captures": 24,
+    "producer5_parent_captures": 2,
+    "r10_raw_captures": 0,
+    "r10_control_snapshot_files": 9,
+    "gates": 54,
+    "packaging_roles": 28,
+    "final_materialized_file_count": null,
+    "stage59_command_capture_identities": 14,
+    "stage59_command_capture_bodies_in_files": 13,
+    "stage59_command_capture_public_body_refs": 1,
+    "stage59_parent_first_measurements": 2,
+    "stage59_launch_first_measurement": 1,
+    "Source11_new_map_originals": 2,
+    "Source11_reused_large_metadata_refs": 2,
+    "producer6_result_captures": 6,
+    "producer6_result_payloads": 0,
+    "prospective_materialized_file_count": null,
+    "producer6_command_captures": 4,
+    "producer6_parent_captures": 2
+  },
+  "actual_parent_refusal_preserved": true,
+  "parent_failure_original": 85060,
+  "parent_durable_exit": 1,
+  "parent_tool_terminal": "NOT_RECEIVED_NoSession",
+  "parent_output_absence_separate_original": 140348,
+  "root_diagnostic_original": 226876,
+  "root_diagnostic_zero_unmapped_scope_originals": 274,
+  "root_diagnostic_zero_unmapped_scope_bytes": 35188453,
+  "new_v3_inputs_not_covered_by_prior_diagnostic": true,
+  "all_seven_fixed_metadata_text_fingerprints_matched": true,
+  "own_members_before_inventory": {
+    "metadata-readback.json": {
+      "bytes": 1995,
+      "sha256": "5910b2a43998f7a3a88bcd53f8521c1b986c2ea7f1d14f851c450826e977afa0"
+    },
+    "scope-and-delta.json": {
+      "bytes": 11257,
+      "sha256": "913b62ffa57d36c80d8031ec316a1dee06b39e2c136f6f198a5e4528d9b8a7cb"
+    },
+    "materialization-config.json": {
+      "bytes": 3162,
+      "sha256": "c29f959b577b9e1712f7a5ad1f2c3a8446732a285ed591928c7f10e487721833"
+    },
+    "README.md": {
+      "bytes": 15923,
+      "sha256": "d0175bd8475f9bb5819082b90125bff968047c567be8f5a8eef4fc13d4511a20"
+    },
+    "owned-report-draft.md": {
+      "bytes": 8054,
+      "sha256": "d668d652656cb31a56d312480ac325e3adb551ff8909fc03d521692cd564132b"
+    }
+  },
+  "materializer_sha256": "882ff10082583b99c46d276ccec56f329509d288bbd6cefcd48e3db8641578d3",
+  "materializer_changed": false,
+  "materializer_executed_by_author": false,
+  "diagnostic_sources_executed_by_author": false,
+  "renderer_executed": false,
+  "native_or_tests_executed": false,
+  "Source_cache_image_held_raw_read": false,
+  "full_acceptance_granted": false,
+  "producer7_runtime7_included": false,
+  "independent_peer_review": "PENDING_AT_AUTHOR_SNAPSHOT"
+}

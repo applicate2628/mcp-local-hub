@@ -1,0 +1,160 @@
+# Proposal: two temporary subtrees on the existing RAM volume
+
+**Status: PROPOSAL ONLY — NOT APPROVED, NOT COMPILED, NOT EXECUTED.**
+
+## Contents
+
+1. [Decision requested](#1-decision-requested)
+2. [Why this requires a boundary change](#2-why-this-requires-a-boundary-change)
+3. [Exact proposed code delta](#3-exact-proposed-code-delta)
+4. [Runtime and evidence locations](#4-runtime-and-evidence-locations)
+5. [Preserved contracts and validation](#5-preserved-contracts-and-validation)
+6. [Scope and limitations](#6-scope-and-limitations)
+
+## 1. Decision requested
+
+Authorize only two new ordinary protected temporary subtrees, `@@RECOVERY_FINAL_PROPOSED_RAM_RUN_ROOT_RAW@@` and
+`@@RECOVERY_FINAL_PROPOSED_RAM_TEMP_ROOT_RAW@@`, on the already existing R volume. Keep code, Source, producer,
+runtime scripts, original parent/outer and durable received evidence under
+`@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@`. No new VM, WSL distribution, drive, mount or permanent
+test environment is proposed.
+
+This is a concrete preparation document. It does not itself resolve the
+user's D-work instruction or authorize a wider filesystem boundary.
+The proposed R roots have not been probed, created or used. Their absence,
+ordinary ancestors and exact newly created security descriptors must be
+received before any future native execution.
+
+The observed r9 API prechild refusal spent 11.9754207 s in transient image
+Sync, against its unchanged 5 s admission budget. That measurement is
+preserved separately in
+[namespace copy candidate](../namespace-copy-ephemeral-candidate-v2/README.md).
+The r9 CLI stopped after five minutes with an unfinished matrix root and
+UNKNOWN custody. Its actual dominant cost remains unproven. A RAM-based
+full run would be a new acceptance attempt, not a retrospective diagnosis
+or a promised PASS.
+
+## 2. Why this requires a boundary change
+
+Changing JSON operands alone is insufficient. Two native receivers hardcode
+`@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@` and reject paths outside that subtree.
+
+Table 1. Concrete native blockers.
+
+| Frozen source | Existing predicate |
+|---|---|
+| Foreground main, constant line 28 and checkedPath lines 374–388 | `filepath.Rel(allowedRoot, path)` must stay below the D work root. |
+| Contained main, constant line 29 and checkedPath lines 186–200 | The same D-only subtree requirement. |
+
+The guards apply to incoming test images, source directories and run
+directories. Moving only GOTMPDIR would therefore also be rejected when
+the incoming Go image moves to R.
+
+[Boundary inventory](boundary-inventory.json) records all inspected
+components, exact source pins, relevant locations and the limits of the
+review. The existing private scope creator uses ordinary ancestor handles,
+exclusive CreateDirectoryW, an explicit protected owner/system/admin DACL,
+and independent identity/security readback. Its implementation accepts its
+reviewed root operand; its historical D-only error text is not permission
+to silently widen an old configuration.
+
+## 3. Exact proposed code delta
+
+[Source delta](source-delta.patch) adds exactly these two constants to each
+of the foreground and contained auxiliary sources:
+
+```go
+const allowedRunRoot = `@@RECOVERY_FINAL_PROPOSED_RAM_RUN_ROOT_RAW@@`
+const allowedTempRoot = `@@RECOVERY_FINAL_PROPOSED_RAM_TEMP_ROOT_RAW@@`
+```
+
+The existing D work root remains. checkedPath tests the same relative-path
+containment predicate against these three explicit roots. It never admits
+the whole R volume. All existing absolute-clean-path, ordinary-file/type,
+ancestor pin, source/image identity, native process and IO checks remain.
+
+The two non-compiling source afterimages are exact proposals:
+[foreground](foreground-main_windows.go.txt) and
+[contained](contained-main_windows.go.txt).
+They have not replaced any existing candidate, Source file or executable.
+Their exact forward and reverse two-anchor transformations were checked
+as DATA. No Go compiler or native helper was run.
+
+This change would expand a concrete access boundary. It must be approved
+and reviewed as such; it is not described as an operand-only revision.
+There is no junction, symbolic link, mount alias or alternative spelling
+intended to get around the current D-only guard.
+
+## 4. Runtime and evidence locations
+
+Table 2. Proposed locations.
+
+| Role | Location |
+|---|---|
+| Source, producer, runtime code, frozen bindings | Existing D work area, with fresh per-attempt names |
+| Original parent and outer controls/captures | D task directory |
+| Full owner and package/namespace scopes | R run subtree, full owner `@@RECOVERY_FINAL_PROPOSED_RAM_RUN_ROOT_RAW@@\full-final-v3` |
+| Go/test temporary parent | `@@RECOVERY_FINAL_PROPOSED_RAM_TEMP_ROOT_RAW@@` |
+| Private runtime caches | The same R full owner's protected private directory |
+| Independent post-closure root receiving | Fresh JSON beside its bound receiver on D |
+| Exact preserved evidence and final publication | Fresh D preservation packet, then existing PR route |
+
+The namespace helper deliberately sets TEMP, TMP, TMPDIR and GOTMPDIR
+inside its namespace root. Moving the run root to R moves API temporary
+work without a separate API temporary-directory semantic change. The
+original issuer/request, namespace path relations, ordinary handles and
+security checks remain exact.
+
+The cache donor still must be a received CLOSED producer under the D task
+scope. Its output copier has a fixed RUNTIME_OUTPUT operand that must be
+changed and repinned in a new candidate. No UNKNOWN cache or held Source
+becomes a donor.
+
+The future full receiver must keep capture admission within its exact new
+RUNS root. Its separate admission for the original D parent streams remains
+unchanged. Receive original closure first, bind and hash the original
+artifacts, then copy selected evidence as DATA to D and publish it.
+
+R is volatile. Unreceived outputs can be lost on reboot before a permitted
+copy reaches D and the PR. UNKNOWN still prohibits payload access and
+cleanup; it permits only separately authorized control-only snapshots.
+No reboot, old-owner release or automatic deletion is proposed.
+
+## 5. Preserved contracts and validation
+
+[Scope proposal](scope-proposal.json) lists the concrete future sequence.
+[Boundary cases](boundary-cases.json) records static expected admission
+for positive paths, sibling prefixes, other R paths, C paths, drive-relative
+paths, traversal and UNC paths. These are review cases, not executed tests.
+
+Future validation must retain:
+
+- the exact two full Go command contracts and original package arguments;
+- five-second API admission, five-minute package timeout and original cleanup;
+- 14 migration roots, two canonical controls, API3 and CLI3 stderr roots per mode;
+- all Source/Product/image SHA bindings and actual protected path ownership;
+- original native/IO receiving, seven escaped-cleanup observations and UNKNOWN retention;
+- production Sync, proof/capture Sync, the native publication gate and its scanner.
+
+Actual ordinary-path/ACL creation on R, qualified helper compilation,
+meaningful narrow-boundary checks and the complete commands still need to
+run after approval. No prior D execution qualifies the proposed helpers or
+the future R runtime.
+
+## 6. Scope and limitations
+
+Only exact frozen helper/runtime sources and their metadata were read.
+Two existing public files were read at Source
+`a81628ec65cd2d1946ff00dd6cd2b44725166a70`:
+[Job owner](https://github.com/applicate2628/mcp-local-hub/blob/a81628ec65cd2d1946ff00dd6cd2b44725166a70/tools/test-job-entry/owner_windows.go)
+and [namespace fixture](https://github.com/applicate2628/mcp-local-hub/blob/a81628ec65cd2d1946ff00dd6cd2b44725166a70/scripts/test-recovery-namespace/helper.ps1).
+The held local Source was not read.
+
+No approved ordinary RAM alias under D was identified in the inspected
+records. No filesystem-wide search, mount manipulation, PID probe, raw
+capture read, Source/cache/image payload read or R filesystem operation was
+performed. No new original-owner lifecycle was created.
+
+The original D-only candidates remain unchanged. The separate transient
+execution-copy candidate remains a separate code decision and does not
+authorize this proposal. No historical result is relabelled.

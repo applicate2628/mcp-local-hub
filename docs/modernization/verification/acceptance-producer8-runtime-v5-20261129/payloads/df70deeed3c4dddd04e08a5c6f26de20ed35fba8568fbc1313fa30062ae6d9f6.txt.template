@@ -1,0 +1,944 @@
+{
+  "schema": "source13-commit28-root-acceptance-v1",
+  "status": "PASS",
+  "physical_complete": true,
+  "scope": "FOUR_SOURCE_COMMITS_ONLY_NOT_PUBLICATION_OR_FULL_ACCEPTANCE",
+  "commit": "55c156c2f7b74ef38baccf33750b9dce0bcbf2d8",
+  "tree": "d0f0136ac7338b94ffd5722fc4571d4d733b9f6a",
+  "parents": [
+    "0886174dfadafce7af3bfc510bd818369aa41caf"
+  ],
+  "previous_commit": "e7d8ad888689cc76d5fd51bbd27601a3e4d764b0",
+  "base_tree": "d14ccd52281804c77dbe1541e1a53a8fed9cf69d",
+  "chain": [
+    {
+      "area": "contract-fixtures",
+      "commit": "088cc1aee9c3ac897cba3610ec707ce971abe058",
+      "tree": "6dca64a8f41b968b8858d7dec18a4afad16edbca",
+      "parents": [
+        "e7d8ad888689cc76d5fd51bbd27601a3e4d764b0"
+      ],
+      "subject": "test(api): align state and supervisor contract fixtures",
+      "paths": [
+        "internal/api/state_dacl_repair_windows_test.go",
+        "internal/api/supervisor_intent_build_test.go",
+        "internal/gui/supervisor_restart_spawn_windows_test.go"
+      ],
+      "staged_diff": {
+        "bytes": 7801,
+        "sha256": "2da4719eab54a2a3411db60fd803cdfb7506cd9c97a9d96ad581b6760385a866"
+      },
+      "staged_exact": true,
+      "full_patch_forward_inverse_exact": true,
+      "raw_header": {
+        "command_index": 11,
+        "stream": "stdout",
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-1-contract-fixtures-actual-header.stdout.txt",
+        "bytes": 522,
+        "sha256": "758eb06fe4fc2414247ab949f21494811728908018ed3aa4ebad93bf90cb7b1b"
+      }
+    },
+    {
+      "area": "test-cleanup",
+      "commit": "d47367fecaa412b3ebb59eb2db6a157625a0dc9b",
+      "tree": "4234dd4e2bd9806cdf46201bef513039968899a0",
+      "parents": [
+        "088cc1aee9c3ac897cba3610ec707ce971abe058"
+      ],
+      "subject": "test(api): release fixture workers after assertions",
+      "paths": [
+        "internal/api/daemon_intent_test.go",
+        "internal/api/manifest_test_remote_test.go"
+      ],
+      "staged_diff": {
+        "bytes": 7296,
+        "sha256": "aef4e8f81b9b4c04548c65576ced31e014b1cf2e8e8e0c0958494e00b4274c91"
+      },
+      "staged_exact": true,
+      "full_patch_forward_inverse_exact": true,
+      "raw_header": {
+        "command_index": 21,
+        "stream": "stdout",
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-2-test-cleanup-actual-header.stdout.txt",
+        "bytes": 514,
+        "sha256": "d97fb5832f352d32d6a9c6509c397b617d1d90cafb1a36795ab845ecffc2bb86"
+      }
+    },
+    {
+      "area": "targeted-repair",
+      "commit": "0886174dfadafce7af3bfc510bd818369aa41caf",
+      "tree": "7798993883cff7c20ddeafe21e7e07dca9f169bf",
+      "parents": [
+        "d47367fecaa412b3ebb59eb2db6a157625a0dc9b"
+      ],
+      "subject": "refactor(api): isolate targeted repair capture operations",
+      "paths": [
+        "internal/api/serena_intent_repair.go",
+        "internal/api/serena_intent_repair_native_root_windows_test.go",
+        "internal/api/serena_intent_repair_test.go"
+      ],
+      "staged_diff": {
+        "bytes": 19033,
+        "sha256": "05632d93e6df7f2bd368674da009a7de76a27edaa1037e82f2469925a21c9bd8"
+      },
+      "staged_exact": true,
+      "full_patch_forward_inverse_exact": true,
+      "raw_header": {
+        "command_index": 31,
+        "stream": "stdout",
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-3-targeted-repair-actual-header.stdout.txt",
+        "bytes": 533,
+        "sha256": "e8c8190bb60b0bd2f971f872db8a689163d82728749bf997a68f0ef8b7f37f20"
+      }
+    },
+    {
+      "area": "secrets-recovery",
+      "commit": "55c156c2f7b74ef38baccf33750b9dce0bcbf2d8",
+      "tree": "d0f0136ac7338b94ffd5722fc4571d4d733b9f6a",
+      "parents": [
+        "0886174dfadafce7af3bfc510bd818369aa41caf"
+      ],
+      "subject": "fix(api): retain recovery lock release failures",
+      "paths": [
+        "internal/api/secrets_init_recovery.go",
+        "internal/api/secrets_init_recovery_test.go",
+        "internal/api/supervisor_intent_lock_ownership_test.go"
+      ],
+      "staged_diff": {
+        "bytes": 13998,
+        "sha256": "b9b87d9c41433ee09d683186463a3883e4eee94a4da020c34fe4cfc87bea06ca"
+      },
+      "staged_exact": true,
+      "full_patch_forward_inverse_exact": true,
+      "raw_header": {
+        "command_index": 41,
+        "stream": "stdout",
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-4-secrets-recovery-actual-header.stdout.txt",
+        "bytes": 504,
+        "sha256": "ef6ddb75ec8b3fc0b58f4bd8d2988d81db65cdb897d8686464744a89436b3ba6"
+      }
+    }
+  ],
+  "commands": 48,
+  "captures": 96,
+  "source_postimage_pins_match": true,
+  "postcommit_clean": true,
+  "source_file_count": 4892,
+  "source_content_mutated_by_commit": false,
+  "all_originals_closed": true,
+  "source_files": [
+    {
+      "path": "internal/api/state_dacl_repair_windows_test.go",
+      "bytes": 11726,
+      "sha256": "c3dd3d6d9a122fa89084b7b670b6f1c7cb98a961a1ac4e00a3775cab0d473a8c",
+      "git_blob": "8f1e9fba6aab0455c2c3070f6d20e3c5ef890a3c"
+    },
+    {
+      "path": "internal/api/supervisor_intent_build_test.go",
+      "bytes": 26639,
+      "sha256": "1937f39fc9a65c581afe427e084fc5f83828bcc7a42da71e9bc695bdc6db0377",
+      "git_blob": "e3aaef4469a7e871fc846f54f85aead9fcc3fc22"
+    },
+    {
+      "path": "internal/gui/supervisor_restart_spawn_windows_test.go",
+      "bytes": 2649,
+      "sha256": "950a9c3814b3cb58377e69e7a793b34e2092601780bde774534c19abba0db083",
+      "git_blob": "f080fbce89f794a2a9c66f8717f070bf9f9ca45a"
+    },
+    {
+      "path": "internal/api/daemon_intent_test.go",
+      "bytes": 42645,
+      "sha256": "ceba159caaaa4a8ac44be854442b11e4a8ca29ffde61afde0c4dab98f46681e7",
+      "git_blob": "9decb47d18eba33d54b4369e1f8df6975a2cc2d8"
+    },
+    {
+      "path": "internal/api/manifest_test_remote_test.go",
+      "bytes": 21744,
+      "sha256": "afbaeefe732c5bd8a24ffd2d17bc3e169b379049b3de11f590588b1074959664",
+      "git_blob": "60c8dfda8cc71dd43700299c03e2ee1b072db14b"
+    },
+    {
+      "path": "internal/api/serena_intent_repair.go",
+      "bytes": 61429,
+      "sha256": "a23e0c103aab1a7998ec55baac4d4ae498ff6cec70a45e2e55db50104d727406",
+      "git_blob": "1626be8c30e35a7ba623a3a4e43b111af1c83c6e"
+    },
+    {
+      "path": "internal/api/serena_intent_repair_test.go",
+      "bytes": 57741,
+      "sha256": "b635fcddf24858b5327332832ef51975c7a7f5ffd9c5c2847020b44db3fd6cc8",
+      "git_blob": "83d8ceaf90b41edd948b28ddf545437b7ed44ca6"
+    },
+    {
+      "path": "internal/api/serena_intent_repair_native_root_windows_test.go",
+      "bytes": 1876,
+      "sha256": "b095fc63b9dc1f72ad9cc70f68f970180d6df928ca3865798ef666f4293697c0",
+      "git_blob": "25b3d8f841e2bf93e5ea68019691291bfa884618"
+    },
+    {
+      "path": "internal/api/secrets_init_recovery.go",
+      "bytes": 22060,
+      "sha256": "29990a13b5d5394711cfc92b8eae993eea92a551c762198684f6b6d8a5556691",
+      "git_blob": "76e2e309190df0970aaba58737e6a9514e581ae1"
+    },
+    {
+      "path": "internal/api/supervisor_intent_lock_ownership_test.go",
+      "bytes": 18493,
+      "sha256": "a249a64b9031cc1b6ef1dd744ddd24fdaa4db2a7c02be0aec7fab5d97d9d403d",
+      "git_blob": "37c6159b3c57e6ce7a23a3c9c87ef2bad6a9b2dc"
+    },
+    {
+      "path": "internal/api/secrets_init_recovery_test.go",
+      "bytes": 35551,
+      "sha256": "3df1c8d5abf2d36ea74e0fe0ac93df7e2c51ef9545c8fd58efe5fa51d8972d1c",
+      "git_blob": "a90d1c5ccc0356de4d65edfa6d236cbcdcf6ee7e"
+    }
+  ],
+  "config": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\cache-acceptance-commit-20261128-v28.json",
+    "bytes": 39285,
+    "sha256": "17c5e6b216012660f3ce0ce2d530fc92e0fa587caf27d3e01bfdd880d946894e"
+  },
+  "audit": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\independent-root-data-audit.json",
+    "bytes": 66318,
+    "sha256": "581caefdf384109f81f3ea4b7f8f946d704de02e9da9e745ada19103066eceeb"
+  },
+  "receipt": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\receipt.json",
+    "bytes": 498218,
+    "sha256": "267682ca4efc592e4f45f4058029092b41bafcf4b37ca6f3ff5f9d1c4007dacf"
+  },
+  "root_receiving": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\root-receiving.json",
+    "bytes": 242,
+    "sha256": "25862d3772912e2cdf3968549c0b5e463b267e7830dff7bebd17bc0b5aac7ec1"
+  },
+  "outer_original": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\cache-acceptance-commit-20261128-v28-outer-original.json",
+    "bytes": 483,
+    "sha256": "b691bb52b5106f30e532e79f89a1dcaf0ad686ccf9bc463ef4b692ef76da8cc9"
+  },
+  "rdc_original_pid": 182768,
+  "original_outer_pid": 255552,
+  "receiving_rdc_pid": 393196,
+  "receiving_console_state": "FINISHED_EXIT_0",
+  "original_exit_code": 0,
+  "final_index": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-final-full-index.stdout.txt",
+    "bytes": 591783,
+    "sha256": "e654f4cfb187297d37f37bdedc76476cf15b3bc7eb0836cca998475c6efe9bf5",
+    "entries": 4892
+  },
+  "proof": {
+    "all_originals_closed": true,
+    "all96captures_exact": true,
+    "observed18_inputs_unchanged_through47_steps": true,
+    "source11_pins_exact": true,
+    "four_independent_commit_trees_exact": true,
+    "actual_parent_chain_exact": true,
+    "all_staged_paths_blobs_and_full_diffs_exact": true,
+    "all_four_full_patch_forward_inverse_exact": true,
+    "postcommit_clean": true,
+    "final4892_index_exact": true
+  },
+  "source_review": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-commit28-root-static-review-v1.json",
+    "bytes": 9274,
+    "sha256": "6a21ace9150be95176ef352d585039e6fb84a24ae3d432c3f7f9c4e9bd93e050"
+  },
+  "focused_receiving": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-stage71-focused-root-acceptance-v1.json",
+    "bytes": 44653,
+    "sha256": "64fb32286bafcbfa94f5738e415932a61e45a7c91408e7c8a6934d92c54a304f"
+  },
+  "capture_files": [
+    {
+      "command_index": 0,
+      "stream": "stdout",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\head.stdout.txt",
+      "bytes": 41,
+      "sha256": "c54786bba18d0f855ec0f0523a64c90793b08c47b9970d1dd3a2b320a66c00bf"
+    },
+    {
+      "command_index": 0,
+      "stream": "stderr",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\head.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 1,
+      "stream": "stdout",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-reviewed-working-blobs.stdout.txt",
+      "bytes": 451,
+      "sha256": "527ee260d5e6ce1b085c8327f5228e73c777ba5bcf52d98df48e70694a5b3f6c"
+    },
+    {
+      "command_index": 1,
+      "stream": "stderr",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-reviewed-working-blobs.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 2,
+      "stream": "stdout",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-initial-status.stdout.txt",
+      "bytes": 532,
+      "sha256": "ca7acfd91b166e7b2a29f451e204dcaa5e9cb2dbf183c8a5558cc1c544e9219d"
+    },
+    {
+      "command_index": 2,
+      "stream": "stderr",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-initial-status.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 3,
+      "stream": "stdout",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-initial-index-clean.stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 3,
+      "stream": "stderr",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-initial-index-clean.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 4,
+      "stream": "stdout",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-1-contract-fixtures-add.stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 4,
+      "stream": "stderr",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-1-contract-fixtures-add.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 5,
+      "stream": "stdout",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-1-contract-fixtures-staged-paths.stdout.txt",
+      "bytes": 146,
+      "sha256": "7143a09d54adf7e26dfcc44d6e14e5e592f6c21214b5a2564efb77a34f909f0e"
+    },
+    {
+      "command_index": 5,
+      "stream": "stderr",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-1-contract-fixtures-staged-paths.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 6,
+      "stream": "stdout",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-1-contract-fixtures-staged-blobs.stdout.txt",
+      "bytes": 296,
+      "sha256": "f2fa59f756fccd723af97b1ec6c2a0982e302c643aef9fa9437d1f0578e23c18"
+    },
+    {
+      "command_index": 6,
+      "stream": "stderr",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-1-contract-fixtures-staged-blobs.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 7,
+      "stream": "stdout",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-1-contract-fixtures-staged-whitespace.stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 7,
+      "stream": "stderr",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-1-contract-fixtures-staged-whitespace.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 8,
+      "stream": "stdout",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-1-contract-fixtures-staged-exact-diff.stdout.txt",
+      "bytes": 7801,
+      "sha256": "2da4719eab54a2a3411db60fd803cdfb7506cd9c97a9d96ad581b6760385a866"
+    },
+    {
+      "command_index": 8,
+      "stream": "stderr",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-1-contract-fixtures-staged-exact-diff.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 9,
+      "stream": "stdout",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-1-contract-fixtures-staged-tree.stdout.txt",
+      "bytes": 41,
+      "sha256": "2db40aa0ef6e0fff32c741266774aea38b4bcf8e4435ee96c4673fbed19c559a"
+    },
+    {
+      "command_index": 9,
+      "stream": "stderr",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-1-contract-fixtures-staged-tree.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 10,
+      "stream": "stdout",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-1-contract-fixtures-commit.stdout.txt",
+      "bytes": 133,
+      "sha256": "b6c268eb793c6ad43aad04abebeda602c5e7ea6be0e3d0fcaa2634cbd6ddeaba"
+    },
+    {
+      "command_index": 10,
+      "stream": "stderr",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-1-contract-fixtures-commit.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 11,
+      "stream": "stdout",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-1-contract-fixtures-actual-header.stdout.txt",
+      "bytes": 522,
+      "sha256": "758eb06fe4fc2414247ab949f21494811728908018ed3aa4ebad93bf90cb7b1b"
+    },
+    {
+      "command_index": 11,
+      "stream": "stderr",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-1-contract-fixtures-actual-header.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 12,
+      "stream": "stdout",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-1-contract-fixtures-post-status.stdout.txt",
+      "bytes": 377,
+      "sha256": "cc7eba71a3d6c5efad22db401e0f326361086d0acd92df6abeec079770aad73c"
+    },
+    {
+      "command_index": 12,
+      "stream": "stderr",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-1-contract-fixtures-post-status.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 13,
+      "stream": "stdout",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-1-contract-fixtures-post-index-clean.stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 13,
+      "stream": "stderr",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-1-contract-fixtures-post-index-clean.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 14,
+      "stream": "stdout",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-2-test-cleanup-add.stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 14,
+      "stream": "stderr",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-2-test-cleanup-add.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 15,
+      "stream": "stdout",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-2-test-cleanup-staged-paths.stdout.txt",
+      "bytes": 77,
+      "sha256": "6af19285902fe795029c9be73d771368a65ad2efe21b20953241c6e84fbaa26c"
+    },
+    {
+      "command_index": 15,
+      "stream": "stderr",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-2-test-cleanup-staged-paths.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 16,
+      "stream": "stdout",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-2-test-cleanup-staged-blobs.stdout.txt",
+      "bytes": 177,
+      "sha256": "677cebaa726333e3453c7a400b635da649d744c85a266da3ccd2c783cbb00354"
+    },
+    {
+      "command_index": 16,
+      "stream": "stderr",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-2-test-cleanup-staged-blobs.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 17,
+      "stream": "stdout",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-2-test-cleanup-staged-whitespace.stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 17,
+      "stream": "stderr",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-2-test-cleanup-staged-whitespace.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 18,
+      "stream": "stdout",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-2-test-cleanup-staged-exact-diff.stdout.txt",
+      "bytes": 7296,
+      "sha256": "aef4e8f81b9b4c04548c65576ced31e014b1cf2e8e8e0c0958494e00b4274c91"
+    },
+    {
+      "command_index": 18,
+      "stream": "stderr",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-2-test-cleanup-staged-exact-diff.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 19,
+      "stream": "stdout",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-2-test-cleanup-staged-tree.stdout.txt",
+      "bytes": 41,
+      "sha256": "df772bb743a18605979f27ad366d2209c8b2cfed1397c7d764db07b9d3877792"
+    },
+    {
+      "command_index": 19,
+      "stream": "stderr",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-2-test-cleanup-staged-tree.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 20,
+      "stream": "stdout",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-2-test-cleanup-commit.stdout.txt",
+      "bytes": 129,
+      "sha256": "4c0f2cab015b86f6a3eff787337822ae13761ae0754ba5cb24f70d66dde231b0"
+    },
+    {
+      "command_index": 20,
+      "stream": "stderr",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-2-test-cleanup-commit.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 21,
+      "stream": "stdout",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-2-test-cleanup-actual-header.stdout.txt",
+      "bytes": 514,
+      "sha256": "d97fb5832f352d32d6a9c6509c397b617d1d90cafb1a36795ab845ecffc2bb86"
+    },
+    {
+      "command_index": 21,
+      "stream": "stderr",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-2-test-cleanup-actual-header.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 22,
+      "stream": "stdout",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-2-test-cleanup-post-status.stdout.txt",
+      "bytes": 294,
+      "sha256": "8946a7741b11fdf17ef3288a360f025a73ed23917420b6b0b37f13b4db4077cb"
+    },
+    {
+      "command_index": 22,
+      "stream": "stderr",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-2-test-cleanup-post-status.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 23,
+      "stream": "stdout",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-2-test-cleanup-post-index-clean.stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 23,
+      "stream": "stderr",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-2-test-cleanup-post-index-clean.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 24,
+      "stream": "stdout",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-3-targeted-repair-add.stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 24,
+      "stream": "stderr",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-3-targeted-repair-add.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 25,
+      "stream": "stdout",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-3-targeted-repair-staged-paths.stdout.txt",
+      "bytes": 141,
+      "sha256": "fa2109f75be65a415c2124809cefa9e2b35323aab723d1e82ed1b6029273cd8a"
+    },
+    {
+      "command_index": 25,
+      "stream": "stderr",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-3-targeted-repair-staged-paths.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 26,
+      "stream": "stdout",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-3-targeted-repair-staged-blobs.stdout.txt",
+      "bytes": 291,
+      "sha256": "85c287cda9006e496d71c25dbbd032fbaa14ae0bd6b4b3dd1048ae7562b1407f"
+    },
+    {
+      "command_index": 26,
+      "stream": "stderr",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-3-targeted-repair-staged-blobs.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 27,
+      "stream": "stdout",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-3-targeted-repair-staged-whitespace.stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 27,
+      "stream": "stderr",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-3-targeted-repair-staged-whitespace.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 28,
+      "stream": "stdout",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-3-targeted-repair-staged-exact-diff.stdout.txt",
+      "bytes": 19033,
+      "sha256": "05632d93e6df7f2bd368674da009a7de76a27edaa1037e82f2469925a21c9bd8"
+    },
+    {
+      "command_index": 28,
+      "stream": "stderr",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-3-targeted-repair-staged-exact-diff.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 29,
+      "stream": "stdout",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-3-targeted-repair-staged-tree.stdout.txt",
+      "bytes": 41,
+      "sha256": "35cc22b0a23460eb9857e6e935f2346645dfa47f02e6cd5bbe06a927e06f9610"
+    },
+    {
+      "command_index": 29,
+      "stream": "stderr",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-3-targeted-repair-staged-tree.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 30,
+      "stream": "stdout",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-3-targeted-repair-commit.stdout.txt",
+      "bytes": 218,
+      "sha256": "c8b1c3c74e1f2724b4b21e09f44b72e40d76925256c46a775a68c54367aaa0aa"
+    },
+    {
+      "command_index": 30,
+      "stream": "stderr",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-3-targeted-repair-commit.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 31,
+      "stream": "stdout",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-3-targeted-repair-actual-header.stdout.txt",
+      "bytes": 533,
+      "sha256": "e8c8190bb60b0bd2f971f872db8a689163d82728749bf997a68f0ef8b7f37f20"
+    },
+    {
+      "command_index": 31,
+      "stream": "stderr",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-3-targeted-repair-actual-header.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 32,
+      "stream": "stdout",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-3-targeted-repair-post-status.stdout.txt",
+      "bytes": 144,
+      "sha256": "cfc293db36aba5a7d2321d6a5017aceace71b2e56cb0201876d5afc102918e67"
+    },
+    {
+      "command_index": 32,
+      "stream": "stderr",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-3-targeted-repair-post-status.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 33,
+      "stream": "stdout",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-3-targeted-repair-post-index-clean.stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 33,
+      "stream": "stderr",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-3-targeted-repair-post-index-clean.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 34,
+      "stream": "stdout",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-4-secrets-recovery-add.stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 34,
+      "stream": "stderr",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-4-secrets-recovery-add.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 35,
+      "stream": "stdout",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-4-secrets-recovery-staged-paths.stdout.txt",
+      "bytes": 135,
+      "sha256": "763243752e948dc20457955e2a24a4cf6d788c60c64eba4e2e457eb14bc45be4"
+    },
+    {
+      "command_index": 35,
+      "stream": "stderr",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-4-secrets-recovery-staged-paths.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 36,
+      "stream": "stdout",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-4-secrets-recovery-staged-blobs.stdout.txt",
+      "bytes": 285,
+      "sha256": "cb1bec9832e2104cace953d2299862e7b4f07874e0c2605a732ee7a36faccc90"
+    },
+    {
+      "command_index": 36,
+      "stream": "stderr",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-4-secrets-recovery-staged-blobs.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 37,
+      "stream": "stdout",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-4-secrets-recovery-staged-whitespace.stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 37,
+      "stream": "stderr",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-4-secrets-recovery-staged-whitespace.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 38,
+      "stream": "stdout",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-4-secrets-recovery-staged-exact-diff.stdout.txt",
+      "bytes": 13998,
+      "sha256": "b9b87d9c41433ee09d683186463a3883e4eee94a4da020c34fe4cfc87bea06ca"
+    },
+    {
+      "command_index": 38,
+      "stream": "stderr",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-4-secrets-recovery-staged-exact-diff.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 39,
+      "stream": "stdout",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-4-secrets-recovery-staged-tree.stdout.txt",
+      "bytes": 41,
+      "sha256": "b454a366cd4da8ed017c401002b649e54af2b43a2f2e155ae4b7b06a71fb575b"
+    },
+    {
+      "command_index": 39,
+      "stream": "stderr",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-4-secrets-recovery-staged-tree.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 40,
+      "stream": "stdout",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-4-secrets-recovery-commit.stdout.txt",
+      "bytes": 126,
+      "sha256": "c038dbb03b74184ad0a6113e834bec14818693c2a3bae9a1c0a9f32f88a5f2e8"
+    },
+    {
+      "command_index": 40,
+      "stream": "stderr",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-4-secrets-recovery-commit.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 41,
+      "stream": "stdout",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-4-secrets-recovery-actual-header.stdout.txt",
+      "bytes": 504,
+      "sha256": "ef6ddb75ec8b3fc0b58f4bd8d2988d81db65cdb897d8686464744a89436b3ba6"
+    },
+    {
+      "command_index": 41,
+      "stream": "stderr",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-4-secrets-recovery-actual-header.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 42,
+      "stream": "stdout",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-4-secrets-recovery-post-status.stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 42,
+      "stream": "stderr",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-4-secrets-recovery-post-status.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 43,
+      "stream": "stdout",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-4-secrets-recovery-post-index-clean.stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 43,
+      "stream": "stderr",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-4-secrets-recovery-post-index-clean.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 44,
+      "stream": "stdout",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-final-source-blobs.stdout.txt",
+      "bytes": 451,
+      "sha256": "527ee260d5e6ce1b085c8327f5228e73c777ba5bcf52d98df48e70694a5b3f6c"
+    },
+    {
+      "command_index": 44,
+      "stream": "stderr",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-final-source-blobs.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 45,
+      "stream": "stdout",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-final-full-index.stdout.txt",
+      "bytes": 591783,
+      "sha256": "e654f4cfb187297d37f37bdedc76476cf15b3bc7eb0836cca998475c6efe9bf5"
+    },
+    {
+      "command_index": 45,
+      "stream": "stderr",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-final-full-index.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 46,
+      "stream": "stdout",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-final-tree.stdout.txt",
+      "bytes": 41,
+      "sha256": "b454a366cd4da8ed017c401002b649e54af2b43a2f2e155ae4b7b06a71fb575b"
+    },
+    {
+      "command_index": 46,
+      "stream": "stderr",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-final-tree.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 47,
+      "stream": "stdout",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-final-working-tree-clean.stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command_index": 47,
+      "stream": "stderr",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v28\\source13-c28-final-working-tree-clean.stderr.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ],
+  "full_acceptance": false,
+  "publication": false,
+  "publication_blocker": "Existing push21 rejected e7d8 at native range-coverage stage with PGG-SCAN-FINDING; precise finding unresolved. No retry or alternate transfer attempted.",
+  "public_code_head": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+  "public_docs_head": "83f56f95f4b94d02a54e609eb4ad47441722c2ae",
+  "limits": {
+    "two_full_commands_pass": false,
+    "required44_completed": false,
+    "negative_completed": false,
+    "held_payload_access": false,
+    "cache_transfer_from_held_full_run": false,
+    "new_native_protocol": false,
+    "merge": false
+  },
+  "reviewed_utc": "2026-11-29T13:01:23.724Z"
+}

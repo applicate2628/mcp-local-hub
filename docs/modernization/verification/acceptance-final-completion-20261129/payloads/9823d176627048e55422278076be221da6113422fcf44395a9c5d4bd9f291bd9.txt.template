@@ -1,0 +1,139 @@
+{
+  "schema": "final-tail-data-apply-config-v1",
+  "reviewed": true,
+  "checkout": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\pub664-tail-recovery-20261128",
+  "expected_head": "06ccdc2cd92711e4c84ba442712e009441c3d516",
+  "recovery": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1",
+  "output": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-apply-v1-output",
+  "packages": [
+    {
+      "basename": "publication-recovery-closed-tail-20261129",
+      "source": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\publication-recovery-closed-tail-evidence-v1",
+      "manifest_pin": {
+        "bytes": 38219,
+        "sha256": "64e56c381790c69c4365b4ac8f93baf347c1a4638f67d2a3a967da989e53f05a"
+      },
+      "files": 177
+    },
+    {
+      "basename": "acceptance-final-run-20261129",
+      "source": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-run-evidence-v2",
+      "manifest_pin": {
+        "bytes": 56334,
+        "sha256": "f545257b777617b059a7a000fe710da13b7425cf60e0683d4939f6a46c6edc2a"
+      },
+      "files": 258
+    }
+  ],
+  "records_root": "docs/modernization/verification/acceptance-checkpoint-receiving-20261129",
+  "records": [
+    {
+      "name": "root-receiving.json",
+      "input": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-run-root-receiving-v1.json",
+        "pin": {
+          "bytes": 2016,
+          "sha256": "0d8a87bd0a7d68b421e6b13e6d74d878eeb4b67f0e01bf4a6b835f5ea3c6cd7d"
+        }
+      }
+    },
+    {
+      "name": "reconstruction-receipt.json",
+      "input": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-run-root-reconstructed-v1\\reconstruction-receipt.json",
+        "pin": {
+          "bytes": 54235,
+          "sha256": "64b75b6f5e6f3b74b5d12f58ef1637d7bfa314313f404b730d3597a46535bc70"
+        }
+      }
+    },
+    {
+      "name": "resource-state.json",
+      "input": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-checkpoint-resource-state-v1.json",
+        "pin": {
+          "bytes": 5167,
+          "sha256": "f98646b27a84c1c529bbc970c997c6a13edfd927e3d1ed00c749a96674fb1cc0"
+        }
+      }
+    },
+    {
+      "name": "materialization-execution.json",
+      "input": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-run-root-materialization-v2.json",
+        "pin": {
+          "bytes": 503,
+          "sha256": "4ed50c6a90681c8d44947429242bfabb46e26be58ab624522b0e2fc4d82d336d"
+        }
+      }
+    },
+    {
+      "name": "renderer-execution.json",
+      "input": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-run-root-reconstruction-execution-v1.json",
+        "pin": {
+          "bytes": 511,
+          "sha256": "f37c7f0805b5516b1036b8659596b0bcfe9aeae4499ffd07920c66c09b1fe162"
+        }
+      }
+    },
+    {
+      "name": "preflight.json",
+      "input": {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-run-root-preflight-v1.json",
+        "pin": {
+          "bytes": 1226,
+          "sha256": "c6f8536378e0e977cb7e7dbbbb94da278cf848b3582544d57ace0eac995c7b1c"
+        }
+      }
+    }
+  ],
+  "report": {
+    "path": ".plans/2026-11/open-pr-integration-20261117.md",
+    "before": {
+      "bytes": 284618,
+      "sha256": "2dd35597fd5e83f8dde3cf29d5ef081595ab9ff45cd9b4d777fe29ae4cf745af"
+    },
+    "prefix": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "owned": {
+      "bytes": 31268,
+      "sha256": "03028e672ba6a942d31885f88e02e4d29b2f96689c989809149637dcc17da18d"
+    },
+    "suffix": {
+      "bytes": 253350,
+      "sha256": "9ac730a909babe9dcd4fedebaeb0417231a62de79912db7acc85c0d64d8a6ace"
+    },
+    "draft": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-checkpoint-owned-report-v2.md",
+      "pin": {
+        "bytes": 9968,
+        "sha256": "af28299538be43abe84a24c771fd1eb5f856b9f706b9efc1b6c4cb977ea3ed84"
+      }
+    },
+    "replacement": {
+      "bytes": 9967,
+      "sha256": "4e23d36efe364cf88161d287e741bb827465571abc9a91e7813ef3eb04062e0b"
+    },
+    "after": {
+      "bytes": 263317,
+      "sha256": "238eca01d8938bb0e938ebcc902fb75706534dbd59b31869cc9c0400d303567a"
+    }
+  },
+  "counts": {
+    "package_files": 435,
+    "record_files": 6,
+    "new_files": 441,
+    "changed_paths": 442
+  },
+  "expected_paths": {
+    "bytes": 65614,
+    "sha256": "b7a0f6bee73518358dd39b8e2c1c6800ea7dad8d4f1226ab108a142ba139f8f5"
+  },
+  "expected_files": {
+    "bytes": 124986,
+    "sha256": "e0aee85bed2d85c81f17955f441954fed2c121d5255d83d1b12eb8a117fe98f9"
+  }
+}

@@ -1,0 +1,19 @@
+{
+    "schema":  "completion-role-diagnostic-original-execution-v1",
+    "status":  "DATA_DIAGNOSTIC_ORIGINAL_RETURNED",
+    "started_utc":  "2026-11-29T07:36:56.8549065Z",
+    "finished_utc":  "2026-11-29T07:37:10.2653382Z",
+    "original_exit_code":  0,
+    "seconds":  13.404679699999999,
+    "synchronous_original_child_returned":  true,
+    "script":  {
+                   "bytes":  4487,
+                   "sha256":  "b655adb25ecd2a958f097765a36a3f8305e3a81ef33207efb6013c9f4dfb2ded"
+               },
+    "diagnostic":  {
+                       "bytes":  16790,
+                       "sha256":  "0a3ab8782133d25941d47612d0e58af3598ab470c949470bfbab433f970f1dfe"
+                   },
+    "native_Go_or_Git_started":  false,
+    "new_scope_granted":  false
+}

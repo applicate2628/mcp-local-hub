@@ -1,0 +1,83 @@
+{
+  "run": "runs/cache-acceptance-stage-20261128-v76",
+  "source": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\pub664-tail-recovery-20261128",
+  "head": "83f56f95f4b94d02a54e609eb4ad47441722c2ae",
+  "observed_files": [
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\evidence-v4-all-path-preflight-candidate-v1\\inspect_unmapped_evidence.py",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-producer8-runtime-v5-inventory-prepared-v3.json",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-completion-explicit-roles-candidate-v7.json"
+  ],
+  "environment": {
+    "GIT_OPTIONAL_LOCKS": "0",
+    "GIT_TERMINAL_PROMPT": "0",
+    "GIT_NO_REPLACE_OBJECTS": "1",
+    "GIT_NO_LAZY_FETCH": "1"
+  },
+  "steps": [
+    {
+      "name": "diagnose-all-unmapped-evidence-paths",
+      "argv": [
+        "@@RECOVERY_FINAL_COMPLETION_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe",
+        "-I",
+        "-S",
+        "-B",
+        "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\evidence-v4-all-path-preflight-candidate-v1\\inspect_unmapped_evidence.py",
+        "--inventory",
+        "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-producer8-runtime-v5-inventory-prepared-v3.json",
+        "--inventory-sha256",
+        "ecde14fb9826c408936c5cb0b82316997b3b8d55c14434085e2c252f0f322c6e",
+        "--roles-json",
+        "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-completion-explicit-roles-candidate-v7.json"
+      ],
+      "timeout": 120,
+      "mutates_inputs": false,
+      "stdout_contains": [
+        "\"materialization_performed\": false",
+        "\"publication_authority\": false"
+      ]
+    }
+  ],
+  "root_review": {
+    "status": "APPROVED_SINGLE_ORIGINAL_DIAGNOSTIC_NOT_EXECUTED",
+    "parent_route_config": {
+      "bytes": 6838,
+      "sha256": "e3603ed619c6ff27fe2559c1efb22260239eb4c25f3d5790115b016e855c1fff"
+    },
+    "expected_inputs": [
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\evidence-v4-all-path-preflight-candidate-v1\\inspect_unmapped_evidence.py",
+        "bytes": 15442,
+        "sha256": "8a821fe5b4550b8e0f6f30554b874a197206348cd244f9134bac582d6ec192d4"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-producer8-runtime-v5-inventory-prepared-v3.json",
+        "bytes": 1166586,
+        "sha256": "ecde14fb9826c408936c5cb0b82316997b3b8d55c14434085e2c252f0f322c6e"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-completion-explicit-roles-candidate-v7.json",
+        "bytes": 2978,
+        "sha256": "72153bc7872c26471062e9b6142e09339b61b0549e79c7c7edd0e14e8a34e3c6"
+      }
+    ],
+    "original_classifier_unchanged": true,
+    "all_original_gates_and_reconstruction_checks_preserved": true,
+    "diagnostic_collects_all_before_exit": true,
+    "diagnostic_exit1_when_remaining_paths": true,
+    "filesystem_writes_by_diagnostic": false,
+    "materialization": false,
+    "publication_authority": false,
+    "full_acceptance_pass": false,
+    "expected_commands": 2,
+    "expected_captures": 4,
+    "candidate_manifest": {
+      "bytes": 551,
+      "sha256": "848e27d5a5a212e0a35019067f17dd4645894be61a8d19541c8406c957a0dfd4"
+    },
+    "derivation": {
+      "bytes": 2449,
+      "sha256": "bca18a987ece3006fddc2debc0edcfc3fa0fed261c9e4ea7418c11c0ec0940e3"
+    },
+    "scope": "DATA-only explicitly listed closed text inputs; no HELD payload."
+  }
+}

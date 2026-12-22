@@ -1,0 +1,26 @@
+$ErrorActionPreference='Stop'
+function Need($X,[string]$M){if(-not$X){throw $M}}
+function SHA([string]$P){$H=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($H.ComputeHash([IO.File]::ReadAllBytes($P))).Replace('-','').ToLowerInvariant()}finally{$H.Dispose()}}
+$Top='@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1'
+$Route='@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\functional-route-20261126'
+$MapPath=$Top+'\source5cf-binding\source5cf-input-sha256.json'
+Need ((SHA $MapPath)-ceq'8c56806db5c80541d1075b181c553c91194066d650be49f39a50f7ab3d6ce60b') 'Exact original Source'
+$Map=[IO.File]::ReadAllText($MapPath)|ConvertFrom-Json
+$Cfg=[IO.File]::ReadAllText($Top+'\source-final-merge47-base.json')|ConvertFrom-Json
+$Count=0
+foreach($P in $Map.files.PSObject.Properties){
+ Need ((SHA (Join-Path $Cfg.source $P.Name))-ceq$P.Value) ('Current Source changed: '+$P.Name);$Count++
+ if($P.Name-notmatch'^(docs/|\.plans/)'){$Cfg.observed_files+=(Join-Path $Cfg.source $P.Name)}
+}
+Need ($Count-eq3882) 'Complete original Source'
+$Control=[ordered]@{
+($Route+'\runs\cache-acceptance-commit-20261128-v17\independent-root-data-audit.json')='0da0aff9aa57c55d0b50b6b89976f314f48dc6febf161c294ae1025ff150b702'
+($Route+'\runs\cache-acceptance-commit-20261128-v17\revised-evidence-complete-tree.stdout.txt')='7a2165eb73d2f541cd6725725027e54b17468c3259ce16739911b2452f73bf50'
+($Route+'\runs\cache-acceptance-stage-20261128-v45\independent-root-data-audit.json')='d06e1db743b412b60be54a028ec9b7260b89379ea5142c03b5fd4b4aa24c228a'
+}
+foreach($P in $Control.Keys){Need ((SHA $P)-ceq$Control[$P]) 'Original composition control changed';$Cfg.observed_files+=$P}
+$Cfg.observed_files+=$MapPath
+$Target=$Route+'\cache-acceptance-stage-20261128-v47.json'
+Need (-not(Test-Path -LiteralPath $Target)) 'Fresh merge config'
+[IO.File]::WriteAllText($Target,($Cfg|ConvertTo-Json -Depth 10)+[char]10,[Text.UTF8Encoding]::new($false))
+[ordered]@{config_sha256=(SHA $Target);commands=8;observed_files=$Cfg.observed_files.Count;source_files_checked=$Count;operation='LOCAL_COMPOSITION_NO_PR_MERGE'}|ConvertTo-Json

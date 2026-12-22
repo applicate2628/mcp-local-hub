@@ -1,0 +1,30 @@
+# API fixture follow-up candidate v1
+
+**Статус: STATIC_PROPOSAL_NOT_APPLIED_NOT_TESTED.**
+
+Основа — публичный commit `a81628ec65cd2d1946ff00dd6cd2b44725166a70` репозитория [applicate2628/mcp-local-hub](https://github.com/applicate2628/mcp-local-hub/tree/a81628ec65cd2d1946ff00dd6cd2b44725166a70). Все четыре preimage получены через GitHub с этим точным ref. SHA-256 и Git blob SHA-1 исходных и предлагаемых файлов записаны в `artifact-manifest.json`. Preimage — исходный текст, postimage — предлагаемый результат изменения.
+
+## 1. Состав и изменения
+
+Четыре postimage лежат по исходным относительным путям в `internal/api/`. `delta.patch` содержит пять unified-diff hunks (фрагментов изменения).
+
+- `no_client_config_contract_test.go`: добавить существующий `preparePreflightBinaryChecks(t)` в `TestDefaultInstallScopeUnchanged`. Планирование требует canonical executable; без этой фикстуры Windows API test image попадает в проверку роли Product.
+- `phase_f_lifecycle_test.go`: добавить тот же helper после `phaseFStateDir(t)` в `TestInstallPlanCore_GlobalDaemonlessFullInstallDropsStaleSupervisorRows`. Executor разрешает canonical image и для этого daemonless сценария.
+- `managed_registration_install_test.go`: общий W10 composition fixture использует имя `w10-fixture` и physical alias `w10-fixture-mcphub`. Согласованно меняются manifest/plan/options, имя task, конфигурационный ключ и ожидаемые identities. Имя `serena` активировало обязательную production-подготовку Serena, которую этот тест композиции не создаёт. Самостоятельный `TestW10_FrozenCodexAliasAndTimeoutReconcilesWithoutReresolve` сохраняется побайтно.
+- `managed_registration_synthetic_receiving_test.go`: два readback lookup используют те же новые logical/physical identities.
+
+Проверки количества и порядка вызовов, mutation/settlement, transport, физического alias, journal/projection/event и timeout value 45 сохранены. Новых тестов нет. Production/runtime код и бюджеты `2s`/`5m` не меняются. Relay stub не создаётся. Его отсутствие не установлено как причина текущей HTTP-ветки: target fingerprint использует HTTP URL.
+
+## 2. Статическое основание и ограничения
+
+Call paths проверены в том же публичном commit: `install.go` (Runtime Product resolution, frozen install composition), `serena_preparation_assembly.go` (Serena-only preparation), `managed_registration_runtime.go` и `internal/clients/managed_registration.go` (HTTP target identity). Подготовка Serena и все production guards сохранены.
+
+Это предложение исправляет входы тестовых фикстур. Привязку к фактическим сообщениям FAIL root проверяет отдельно по принятой original-диагностике. Последний started без terminal у `TestProviderAdmissionPriorStartedHistoryIsNotErased/ready` не доказывает отдельное зависание этого subtest: 302.114 s относится ко всей API suite. Provider-код и ACK runtime в этот кандидат не входят.
+
+## 3. Проверка и передача
+
+В памяти проверены 12 точных правил замены / 13 применений; правила с областью действия приведены в manifest. Прямые замены дают postimage, обратные восстанавливают каждый preimage. Unified patch отдельно разобран и применён в обоих направлениях с точным совпадением текстов. Рассчитанный Git blob SHA-1 каждого preimage совпал с SHA, возвращённым GitHub; SHA-256 вычислен по UTF-8 bytes, сохраняется LF.
+
+Manifest перечисляет точный набор из семи файлов и pins шести остальных members; собственный SHA manifest передаётся отдельно после сохранения. Авторское чтение сохранённых текстов, фактические размеры и точный набор файлов принимаются отдельно, без native запуска.
+
+Root сверяет original errors и самостоятельно просматривает diff до применения к свежему Source. Этот каталог не является применённым Source, тестовым результатом или публикацией.

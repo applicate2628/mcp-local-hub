@@ -1,0 +1,84 @@
+import hashlib,json,stat
+from pathlib import Path,PurePosixPath
+BASE=Path(r'@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1')
+REC=BASE/'recovery-inputs-v1'
+TOP=BASE/'inputs-successor33-v1'
+C=REC/'publication-recovery-closed-tail-materializer-v1'
+def need(v,m):
+    if not v: raise ValueError(m)
+def read(p,h=None,n=None):
+    p=Path(p)
+    for a in (*reversed(p.parents),p):
+        s=a.lstat();need(not stat.S_ISLNK(s.st_mode) and not getattr(s,'st_file_attributes',0)&0x400,'nonordinary '+str(p))
+    b=p.read_bytes();need(h is None or hashlib.sha256(b).hexdigest()==h,'SHA '+str(p));need(n is None or len(b)==n,'size '+str(p));return b
+def value(p,h=None,n=None):return json.loads(read(p,h,n))
+I='3566188d3ce81bd31af06236d2adad2cd4f730a18b8ed72056a66c7ccb61108a'
+M='5e05d4fd1a1169cd54d40690bde8959cf1e5ce36838163f398d6e61f108c1217'
+m=value(C/'artifact-manifest.json',M,4770)
+need({p.name for p in C.iterdir()}=={'artifact-manifest.json','input-inventory.json','README.md'},'candidate set')
+for r in m['files']:read(C/r['path'],r['sha256'],r['bytes'])
+p=value(C/'input-inventory.json',I,223870)
+need(p['status']=='PREPARED_NOT_MATERIALIZED' and len(p['files'])==262 and len(p['gates'])==46,'scope')
+need(p['counts']==m['counts'] and p['source_commit']=='a81628ec65cd2d1946ff00dd6cd2b44725166a70' and p['source_tree']=='a0e0ef6f94e5d10811c8761763e68c9ed5c94742','Source')
+need((p['public_readme']+'\n').encode()==read(C/'README.md'),'README')
+required={'schema','status','output','gates','files','required_roles','renderer','source_commit','source_tree','source_file_count','future_after_closure','publication_constraint','keep_provenance','pending_unique_metadata_keep','public_readme'}
+need(required<=p.keys(),'materializer required keys')
+need(Path(p['output'])==REC/'publication-recovery-closed-tail-evidence-v1' and not Path(p['output']).exists(),'fresh output')
+pins={
+'stage55':('9e8abb887a7930054583ba6672fe9a80c950cc64bd4ac7afe4e4457ce20059ed','c870054df1d4e5132058186cec4cdb882f9cdbb2172e5d52d30af3fdc5caba76',10),
+'commit22':('f8292608137237597e8eb439a5b2b5f678f135770b1d1d951f2f3ebfa5cadada','c3ff1b173f33a62d1b98c2c71c61f6053ae82ccac8c22381b5f1c1651a882deb',7),
+'push16':('d3a82e8b9633aac9a02d221bc4255b78dea3ed45c6d336f4750872a564f1a3cf','4e3d361c0cd2c1019f14eac6f000d29064d7845e00c864e0bd52304179f9871c',2),
+'stage56':('c94942cc51f5b75688c3ba66e4839664b7f3b96dfc2113b50c364ba4f9d611a7','ab6ef1210c65f63dc714034de5c95facb6ee0e232d430ebd75f03056bf0b4173',2),
+'stage57':('d10a525d75e03dd0047e88f7e037d97ed08239579b43f9eecdd0e8db7465f2eb','8a4093520a3947e0c763878c752eea9490f25a360ac817124ce9d4fee5d5d452',8),
+'stage58':('f0f4941c91b3472adc4524182208fc17e001a2921093d2b9fe3561ed6c0b7a3d','ea853c9ad80d23d59af230e153749081829f06ab4e2b3ac750e32049beeef740',11),
+'commit23':('8c921bcd53ce6433685787c0339323b8bdabef2dfaf58ddc4564768a7cf2b947','7a83f531dc82186eb6bdfa05814278b7ef506d23affc6c49ef7626db62973181',7),
+'push17':('cbb4ccf536bb4b9ed5dbed7d1be1aecf18bacf4baea48a8e53b16685757c7d0e','8845fb33dcf276ba89a73c2fb07cdfddca1a3dd6050e87d7822b42cf3f175083',4)}
+gates={};definitions={}
+for g in p['gates']:
+    need(g['id'] not in gates,'gate duplicate');j=value(g['path'],g['sha256'])
+    for k,e in g['expected'].items():need(k in j and type(j[k]) is type(e) and j[k]==e,'typed gate '+g['id']+'/'+k)
+    gates[g['id']]=j;definitions[g['id']]=g
+captures={}
+for e,(a,h,count) in pins.items():
+    need(definitions[e+'-audit']['sha256']==a and definitions[e+'-execution']['sha256']==h,'prior independent pins '+e)
+    run=gates[e+'-execution'];need(len(run['commands'])==count,'command count')
+    root=gates[e+'-root'];outer=gates[e+'-outer']
+    need(root['original_controller_reaped'] is True and root['controller_capture_handles_closed'] is True,'root closure')
+    need(outer['same_process_start_object'] is True and outer['wait_returned'] is True and outer['original_process_object_disposed'] is True and outer['new_job_or_tree_wait'] is False and outer['wait_errors']==[],'outer closure')
+    for cmd in run['commands']:
+        need(cmd['quiescence_state']=='complete' and cmd['original_readers_joined'] is True and cmd['native']['direct_reaped'] is True and cmd['native']['active_zero'] is True and cmd['native']['handles_closed'] is True,'native closure')
+        for stream in ('stdout','stderr'):
+            io=cmd['io'][stream]
+            need(all(io[k] is True for k in ('acquired','worker_complete','eof','pipe_close_returned','capture_close_returned')) and not io['error'] and io['limit_exceeded'] is False,'stream closure')
+            captures[cmd[stream]]=(cmd[stream+'_sha256'],io['bytes_stored'],e+'-execution')
+rows=p['files'];need(len({r['original_role_path'] for r in rows})==262,'unique roles')
+seen_captures=set();first=0
+for r in rows:
+    role=PurePosixPath(r['original_role_path']);path=Path(r['path'])
+    need(not role.is_absolute() and '..' not in role.parts and r['gate'] in gates,'role/gate')
+    need(path.is_relative_to(BASE) or path.is_relative_to(Path(r'@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\functional-route-20261126')),'bounded row')
+    need(not {'.git','private','go-build','go-mod'}.intersection(x.lower() for x in path.parts) and path.suffix.lower() not in {'.exe','.dll','.zip','.syso'},'excluded payload')
+    if r['kind']=='original-closed-native-command-capture':
+        need((r['sha256'],r['bytes'],r['gate'])==captures[r['path']],'capture exact original binding')
+        seen_captures.add(r['path'])
+    elif r['sha256'] is None:
+        need(r['kind']=='closed-control-first-measurement' and path.name in {'launch.json','controller.stdout','controller.stderr'} and r['gate'].endswith('-root'),'first closed control')
+        need(path.parent==Path(definitions[r['gate']]['path']).parent,'first control exact folder');first+=1
+    if path.is_relative_to(BASE/'final-product-helper-inputs-v4'):
+        need(str(path) in {str(BASE/'final-product-helper-inputs-v4'/'commands'/'execution.json'),str(BASE/'final-product-helper-inputs-v4'/'commands'/'failed-physical-closure.json'),str(BASE/'final-product-helper-inputs-v4'/'parent.json')},'producer4 payload exclusion')
+need(len(seen_captures)==102 and first==24,'capture/first counts')
+ext=p['external_exact_originals'];need(len(ext)==16 and sum(e['original_bytes'] for e in ext)==1761309,'external accounting')
+for e in ext:
+    r=e['retrieval'];need(r['commit']=='06ccdc2cd92711e4c84ba442712e009441c3d516' and r['bytes']==e['original_bytes'] and r['sha256']==e['original_sha256'] and r['path']==e['public_path'],'external exact retrieval')
+    need(r['path'].startswith('docs/modernization/verification/') and '..' not in PurePosixPath(r['path']).parts,'external path')
+roles=value(p['operator_role_input']['path'],'f497b808fd5d45580b0539a77e0fab66753e7cb33ac99c9d6af3c3f54486cf44',977)
+need(set(roles)==set(p['required_roles']) and len(roles)==19,'exact private role keys')
+for k,v in roles.items():
+    b=v.encode();d=p['required_roles'][k];need(len(b)==d['utf8_bytes'] and hashlib.sha256(b).hexdigest()==d['sha256'],'role fingerprint')
+read(p['materializer']['path'],'882ff10082583b99c46d276ccec56f329509d288bbd6cefcd48e3db8641578d3',17332)
+read(p['renderer']['path'],'6b47405ddea9db091e1d41b2b5f9e71e2ba016fedc16dcfd3c29586210139907',7555)
+result={'schema':'root-publication-recovery-closed-tail-inventory-review-v1','status':'REVIEWED_READY_FOR_DATA_MATERIALIZATION','inventory_sha256':I,'candidate_manifest_sha256':M,'gates':46,'closed_native_events':8,'commands':51,'capture_rows_exactly_bound':102,'first_closed_control_measurements':24,'input_rows':262,'expected_reconstructed_originals':263,'external_exact_public_originals':16,'private_role_fingerprints_checked':19,'capture_payloads_read':False,'held_payloads_read':False,'materializer_imported_or_executed':False,'native_execution':False,'qualification_inherited':False}
+target=REC/'publication-recovery-closed-tail-root-inventory-review-v1.json'
+b=(json.dumps(result,indent=2,sort_keys=True)+'\n').encode()
+with target.open('xb') as f:f.write(b)
+print(json.dumps({'review':result,'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest()}))

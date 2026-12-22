@@ -1,0 +1,27 @@
+{
+  "schema": "published-disposable-checkpoint-copies-move-receipt-v2",
+  "status": "MOVED_AND_DESTINATION_BYTES_VERIFIED",
+  "utc": "2026-11-29T04:26:39.6105865Z",
+  "public_commit": "80660ea427128f8fff07ccf8fed51d40d6b7f639",
+  "plan_sha256": "e6ea7c5fe6861ee3f410a257be2ca64c7c86219ea0d18cfb6cd14e4d49725f98",
+  "mover_sha256": "cfe22461ce4dd5a53a99c2b537720ee5c4a301cb0be4262d5278a2e72119af61",
+  "journal": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\cleanup-checkpoint8066-move-journal-v2.jsonl",
+    "bytes": 270389,
+    "sha256": "697c6308889e60850ec763a695f3339a0129bd0ca487862bfa0cb21605cc64b2"
+  },
+  "trash_root": "@@RECOVERY_FINAL_REPLAY_TRASH_BASE_JSON@@\\mcp-checkpoint8066-published-duplicates-20261129",
+  "empty_directory_trash_root": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\trash\\mcp-checkpoint8066-empty-directories-20261129",
+  "empty_source_trees_moved": 5,
+  "cross_drive_file_moves": 886,
+  "same_drive_empty_tree_moves": 5,
+  "directories": 5,
+  "files": 886,
+  "bytes": 216072385,
+  "all_sources_absent": true,
+  "dependency_hashes_verified": 4,
+  "old_native_v1_kept": true,
+  "held_payload_access": false,
+  "child_processes_started": 0,
+  "cleanup_scope": "Only five published disposable package copies in the pinned plan; source empty trees preserved in D trash"
+}

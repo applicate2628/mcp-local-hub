@@ -1,0 +1,266 @@
+{
+  "schema": "independent-source-preparation-exact-derivation-v1",
+  "status": "DATA_PREPARED_NOT_EXECUTED",
+  "candidate_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-freeze-candidate-v3",
+  "baseline_freeze_manifest": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-freeze-candidate-v2\\artifact-manifest.json",
+    "bytes": 763,
+    "sha256": "3089383369f8ca59a7bc7ec4a84f1fe19aefc5fca34916b07d3e4a494ccc7e14",
+    "publication_reference": {
+      "public_commit": "06ccdc2cd92711e4c84ba442712e009441c3d516",
+      "package": "final-binding-publication-tail-20261128",
+      "source_bindings_sha256": "4fcca9e31149ddc7025fac6a8f9e63caaf69fa41df1a0b2ba9db567e10ce93e9"
+    }
+  },
+  "checkout_assignment": {
+    "stage": "cache-acceptance-stage-20261128-v59",
+    "route_config": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\cache-acceptance-stage-20261128-v59.json",
+    "native_cwd": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub664-tail-recovery-20261128",
+    "native_cwd_expected_head": "06ccdc2cd92711e4c84ba442712e009441c3d516",
+    "fresh_source": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\src11",
+    "expected_source_commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+    "expected_source_tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+    "expected_tracked_files": 4891,
+    "expected_total_bytes": 225267759,
+    "steps": 6,
+    "commands_including_native_head_gate": 7,
+    "captures": 14,
+    "timeouts_seconds": [
+      30,
+      180,
+      30,
+      30,
+      30,
+      30
+    ],
+    "root_assigned": true,
+    "executed_by_author": false
+  },
+  "operational_derivations": [
+    {
+      "path": "compose_source_checkout_stage59.ps1",
+      "base": {
+        "bytes": 3058,
+        "sha256": "a02b6514e751a09f2aa6f04ebf48d4129b4b9960dfa7beee62e62cb6319994b1",
+        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\compose-new-independent-source-stage54-v1.ps1",
+        "verification": "complete DATA text plus actual file size; root actual SHA verification pending"
+      },
+      "result": {
+        "bytes": 3102,
+        "sha256": "33b2f6f9368da392108464a953252b06a5aec88ed2be9dbb951153c9e151c47e"
+      },
+      "literal_substitutions": [
+        {
+          "from": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-ram-20261128",
+          "to": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\src11",
+          "occurrences": 1
+        },
+        {
+          "from": "cache-acceptance-stage-20261128-v54",
+          "to": "cache-acceptance-stage-20261128-v59",
+          "occurrences": 1
+        },
+        {
+          "from": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub664-363b",
+          "to": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub664-tail-recovery-20261128",
+          "occurrences": 1
+        },
+        {
+          "from": "d92001d88a605a2286a146fea6ad2776fe6ce43d",
+          "to": "06ccdc2cd92711e4c84ba442712e009441c3d516",
+          "occurrences": 1
+        },
+        {
+          "from": "create-independent-ram-test-source",
+          "to": "create-independent-d-test-source",
+          "occurrences": 1
+        },
+        {
+          "from": "'pub666-final-recovery-20261128')",
+          "to": "'pub666-final-recovery-20261128','r10/full-final-v3','pub666-final-ram-20261128')",
+          "occurrences": 1
+        }
+      ],
+      "forward_exact": true,
+      "reverse_exact": true,
+      "line_endings_preserved": "LF with final LF"
+    },
+    {
+      "path": "checkout-stage59.json",
+      "base": {
+        "bytes": 3047,
+        "sha256": "7d28fcc00b63c7d61dbb8e1747aa589f00c57fb09d5d9ee5305a36fe7bf363bd",
+        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\cache-acceptance-stage-20261128-v54.json",
+        "verification": "complete DATA text reconstructed exactly against previously accepted SHA256"
+      },
+      "result": {
+        "bytes": 3027,
+        "sha256": "97514ebfb4aac6a7fcef274e181e66077d58ef7b0687a79b1e81fff4ebf22de6"
+      },
+      "literal_substitutions": [
+        {
+          "from": "cache-acceptance-stage-20261128-v54",
+          "to": "cache-acceptance-stage-20261128-v59",
+          "occurrences": 1
+        },
+        {
+          "from": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_NESTED_JSON@@\\\\pub664-363b",
+          "to": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_NESTED_JSON@@\\\\pub664-tail-recovery-20261128",
+          "occurrences": 1
+        },
+        {
+          "from": "d92001d88a605a2286a146fea6ad2776fe6ce43d",
+          "to": "06ccdc2cd92711e4c84ba442712e009441c3d516",
+          "occurrences": 1
+        },
+        {
+          "from": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_NESTED_JSON@@\\\\pub666-final-ram-20261128",
+          "to": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_NESTED_JSON@@\\\\src11",
+          "occurrences": 5
+        },
+        {
+          "from": "create-independent-ram-test-source",
+          "to": "create-independent-d-test-source",
+          "occurrences": 1
+        },
+        {
+          "from": "      \"pub666-final-recovery-20261128\"\r\n",
+          "to": "      \"pub666-final-recovery-20261128\",\r\n      \"r10/full-final-v3\",\r\n      \"pub666-final-ram-20261128\"\r\n",
+          "occurrences": 1
+        }
+      ],
+      "forward_exact": true,
+      "reverse_exact": true,
+      "line_endings_preserved": "CRLF interior with final LF"
+    },
+    {
+      "path": "freeze_independent_source.ps1.in",
+      "base": {
+        "bytes": 12077,
+        "sha256": "dc00c0a3b3650c4ce50e70083ca1b071ef0d2139c3a9b839d6354d8d3b4fb40c",
+        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-freeze-candidate-v2\\freeze_independent_source.ps1",
+        "verification": "complete DATA text reconstructed exactly against previously accepted SHA256"
+      },
+      "result": {
+        "bytes": 12026,
+        "sha256": "b13c637d5ba3b407e96e5373be417ddde6dfa4e734c5c9cf960a0813ace9a393"
+      },
+      "literal_substitutions": [
+        {
+          "from": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-ram-20261128",
+          "to": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\src11",
+          "occurrences": 1
+        },
+        {
+          "from": "source-independent-final-binding-v2",
+          "to": "source-independent-final-binding-v3",
+          "occurrences": 1
+        },
+        {
+          "from": "cache-acceptance-stage-20261128-v54",
+          "to": "cache-acceptance-stage-20261128-v59",
+          "occurrences": 2
+        },
+        {
+          "from": "42520dcc9c926f46930ae01723079bf57bafaa010c6d20e709c154933f92c58c",
+          "to": "@@STAGE59_CHECKOUT_AUDIT_SHA256@@",
+          "occurrences": 1
+        }
+      ],
+      "forward_exact": true,
+      "reverse_exact": true,
+      "line_endings_preserved": "LF with final LF"
+    },
+    {
+      "path": "independent-source-freeze.json",
+      "base": {
+        "bytes": 2474,
+        "sha256": "dedc98a5e276e25347bd7b9077b865b229bfd266ef086a196698836d52141127",
+        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-freeze-candidate-v2\\independent-source-freeze.json",
+        "verification": "complete DATA text reconstructed exactly against previously accepted SHA256"
+      },
+      "result": {
+        "bytes": 2454,
+        "sha256": "8cc694e31d09418b654222e6755cde8742869dba9e2023323fe322f9e8b86220"
+      },
+      "literal_substitutions": [
+        {
+          "from": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_NESTED_JSON@@\\\\pub666-final-ram-20261128",
+          "to": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_NESTED_JSON@@\\\\src11",
+          "occurrences": 1
+        },
+        {
+          "from": "source-independent-final-binding-v2",
+          "to": "source-independent-final-binding-v3",
+          "occurrences": 1
+        }
+      ],
+      "forward_exact": true,
+      "reverse_exact": true,
+      "line_endings_preserved": "CRLF interior with final LF"
+    }
+  ],
+  "semantic_inventory": {
+    "checkout_algorithm": "The previous detached-worktree route and its environment, observed metadata, command order, command arguments other than fixed path/name operands, and all timeouts are unchanged.",
+    "checkout_changes": [
+      "Fresh Source src11 and stage59 route/output operands",
+      "Closed public docs cwd and expected HEAD 06cc replace the historical cwd/head operands",
+      "The create-step label names D; historical ram label removed",
+      "Two retained scopes added only to root_review.unknown_scopes_untouched"
+    ],
+    "freeze_changes": [
+      "Source root operand",
+      "Fresh freeze output binding-v3 operand",
+      "New checkout run/scope operand",
+      "One exact actual checkout audit SHA placeholder, to be bound only after original root acceptance"
+    ],
+    "freeze_predicates_unchanged": [
+      "Original checkout PASS and physical_complete with 7 commands and 14 captures before checkout captures or Source reads",
+      "Exact new HEAD/tree/status/index observations",
+      "Original commit20 PASS/CLOSED and exact original capture pins",
+      "Exact published commit/tree/sole parent identity",
+      "4891 stage-zero paths and allowed modes",
+      "Ordinary files and no reparse points along path ancestors",
+      "Exact SHA256, Git blob SHA1 and bytes for all 4891 tracked files",
+      "4890 unchanged historical files and one exact reviewed fixture",
+      "225267759 total bytes",
+      "Input pins checked again after full traversal",
+      "Fresh output, CreateNew JSON files and Flush(true)",
+      "Historical full FAIL/UNKNOWN remains; qualification false"
+    ],
+    "native_gate_or_receiver_changed": false,
+    "source_mutation_by_prepared_freezer": false,
+    "baseline_donor_changed": false,
+    "old_source_or_cache_reused": false
+  },
+  "pending_binding": {
+    "marker": "@@STAGE59_CHECKOUT_AUDIT_SHA256@@",
+    "occurrences": 1,
+    "actual_sha256": null,
+    "required_audit": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v59\\independent-root-data-audit.json",
+    "required_status": "PASS",
+    "required_physical_complete": true,
+    "required_commands": 7,
+    "required_captures": 14,
+    "bound_directory": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-freeze-bound-v3",
+    "candidate_must_remain_immutable": true,
+    "output_directory": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v3",
+    "output_root_sha256": null,
+    "output_source_map_sha256": null,
+    "output_git_map_sha256": null,
+    "output_index_sha256": null
+  },
+  "verification": {
+    "four_operational_files_forward_replay_exact": true,
+    "four_operational_files_reverse_replay_exact": true,
+    "new_source_read_by_author": false,
+    "new_source_freshness_measured_by_author": false,
+    "old_source_or_runtime_or_cache_payload_read": false,
+    "git_or_go_or_python_started": false,
+    "prepared_scripts_executed": false,
+    "native_commands_started": false,
+    "author_hash_basis": "Prepared UTF-8 bytes; complete RDC text readback and file sizes to be checked before handoff; root actual byte hashes still required.",
+    "root_reviewed": false,
+    "launch_ready": false
+  }
+}

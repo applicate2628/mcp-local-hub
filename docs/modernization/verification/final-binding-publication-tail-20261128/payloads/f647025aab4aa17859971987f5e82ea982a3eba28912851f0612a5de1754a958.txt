@@ -1,0 +1,52 @@
+{
+  "schema": "reconstructed-prechild-sha-refusal-pin-correction-v1",
+  "status": "NOT_BOUND_NOT_EXECUTED",
+  "parent_manifest_sha256": "04a6fd596026d072202994f1a40f1d631da175891b2be62c3ef2ddda73990334",
+  "discovery": "Root own static review before execution; old dependent SHA would reject the actual v2 caller.",
+  "caller_sha256": "98e23f91672bd3d9c55c969fe065c38b8c21687f0333aca348e32d36d721303c",
+  "old_dependent_sha256": "40c4ca6c837c5e8d180265fdb78ede732310d4aa90878884c747c105191c6968",
+  "changed_code": [
+    {
+      "path": "launch_prechild_sha_refusal_original.ps1.in",
+      "before_sha256": "20168c1b9508f055cc38f52cd65b26b6aabae3251b74b31c1dca4e60c1cded55",
+      "after_sha256": "c1bc82d7956edb35ce20234f3816391afc0daef618756071ef56d29775c7390e",
+      "occurrences": 1,
+      "change": "One dependent caller SHA literal only"
+    },
+    {
+      "path": "receive_prechild_sha_refusal.py.in",
+      "before_sha256": "231405000176ac6431fb2bd71979d151ecc4d7df85d99e21f4b5bf2ff4144377",
+      "after_sha256": "9ff1e1aa8c2950e58ad89e842a1f7570ecdea10b65237b76b744999418612c2e",
+      "occurrences": 1,
+      "change": "One dependent caller SHA literal only"
+    }
+  ],
+  "unchanged_code": [
+    {
+      "path": "run_prechild_sha_refusal.py.in",
+      "bytes": 24630,
+      "sha256": "98e23f91672bd3d9c55c969fe065c38b8c21687f0333aca348e32d36d721303c",
+      "equal_to_parent": true
+    },
+    {
+      "path": "private_scope.py",
+      "bytes": 12531,
+      "sha256": "32b4a0104a2afc8e169fd89a5d12db4357adac67f9bc6fdbeff9351a0e17562c",
+      "equal_to_parent": true
+    },
+    {
+      "path": "runtime-inputs.template.json",
+      "bytes": 8027,
+      "sha256": "affa5127a75d2aab81405c2eac6c94c58388dab0b6c03cffc9b9d3a1042d7805",
+      "equal_to_parent": true
+    }
+  ],
+  "future_operands_unchanged": true,
+  "original_outer_lifecycle_unchanged": true,
+  "receiving_predicates_unchanged": true,
+  "native_or_runtime_execution": false,
+  "source_or_cache_payload_read": false,
+  "historical_expected_refusal": "UNRESOLVED",
+  "primary_full_PASS_CLOSED_prerequisite_preserved": true,
+  "original_v2_modified": false
+}

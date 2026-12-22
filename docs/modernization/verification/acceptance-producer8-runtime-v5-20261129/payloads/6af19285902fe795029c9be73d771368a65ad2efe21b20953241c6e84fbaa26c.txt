@@ -1,0 +1,2 @@
+internal/api/daemon_intent_test.go
+internal/api/manifest_test_remote_test.go

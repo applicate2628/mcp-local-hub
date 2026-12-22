@@ -1,0 +1,42 @@
+#Requires -Version 7.5
+$ErrorActionPreference='Stop'
+Set-Location -LiteralPath '@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@'
+function Need($x,[string]$m){if(-not $x){throw $m}}
+function SHA([string]$p){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}
+function NewBytes([string]$p,[byte[]]$b){$s=[IO.File]::Open($p,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None);try{$s.Write($b,0,$b.Length);$s.Flush($true)}finally{$s.Dispose()}}
+$top='@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1'
+$candidate=$top+'\source-independent-freeze-candidate-v3'
+$bound=$top+'\source-independent-freeze-bound-v3'
+$template=$candidate+'\freeze_independent_source.ps1.in'
+$config=$candidate+'\independent-source-freeze.json'
+$audit='@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\functional-route-20261126\runs\cache-acceptance-stage-20261128-v59\independent-root-data-audit.json'
+$auditSHA='73a5edbdb953fb153af54bbc783aec1a260da203b74bf5c5f53f31da26e56d5b'
+Need ((SHA $template)-ceq'b13c637d5ba3b407e96e5373be417ddde6dfa4e734c5c9cf960a0813ace9a393') 'Actual reviewed template'
+Need ((SHA $config)-ceq'8cc694e31d09418b654222e6755cde8742869dba9e2023323fe322f9e8b86220') 'Actual reviewed config'
+Need ((SHA $audit)-ceq$auditSHA) 'Actual stage59 audit'
+$r=[IO.File]::ReadAllText($audit)|ConvertFrom-Json
+Need ($r.status-ceq'PASS' -and $r.physical_complete-eq$true -and $r.scope-ceq'cache-acceptance-stage-20261128-v59' -and $r.commands_verified-eq7 -and $r.captures_verified-eq14) 'Stage59 actual complete receipt'
+Need (-not(Test-Path -LiteralPath $bound)) 'Fresh bound directory'
+$raw=[IO.File]::ReadAllText($template,[Text.UTF8Encoding]::new($false,$true))
+$marker='@@STAGE59_CHECKOUT_AUDIT_SHA256@@'
+Need ([regex]::Matches($raw,[regex]::Escape($marker)).Count-eq1) 'Exactly one binding marker'
+$boundText=$raw.Replace($marker,$auditSHA)
+Need ($boundText.Replace($auditSHA,$marker)-ceq$raw) 'Exact reversible single binding'
+Need (-not $boundText.Contains('@@')) 'No unbound marker'
+$tokens=$null;$errors=$null
+[void][Management.Automation.Language.Parser]::ParseInput($boundText,[ref]$tokens,[ref]$errors)
+Need ($errors.Count-eq0) 'Bound PowerShell parses'
+[void][IO.Directory]::CreateDirectory($bound)
+NewBytes ($bound+'\freeze_independent_source.ps1') ([Text.UTF8Encoding]::new($false).GetBytes($boundText))
+NewBytes ($bound+'\independent-source-freeze.json') ([IO.File]::ReadAllBytes($config))
+Need ((SHA ($bound+'\independent-source-freeze.json'))-ceq'8cc694e31d09418b654222e6755cde8742869dba9e2023323fe322f9e8b86220') 'Actual bound config unchanged'
+$record=[ordered]@{
+ schema='source11-freezer-single-marker-binding-v1';status='EXACT_BINDING_VERIFIED';utc=[DateTime]::UtcNow.ToString('o')
+ template_sha256=(SHA $template);config_sha256=(SHA $config);checkout_audit_sha256=(SHA $audit)
+ marker=$marker;replacements=1;exact_reverse_verified=$true;parse_errors=$errors.Count
+ bound_script=[ordered]@{path=$bound+'\freeze_independent_source.ps1';bytes=([IO.FileInfo]($bound+'\freeze_independent_source.ps1')).Length;sha256=(SHA ($bound+'\freeze_independent_source.ps1'))}
+ source_payload_read=$false;source_mutated=$false;native_launched=$false
+}
+NewBytes ($bound+'\binding.json') ([Text.UTF8Encoding]::new($false).GetBytes(($record|ConvertTo-Json -Depth 8)+[char]10))
+$record|ConvertTo-Json -Depth 8
+[ordered]@{binding_sha256=(SHA ($bound+'\binding.json'));binding_bytes=([IO.FileInfo]($bound+'\binding.json')).Length}|ConvertTo-Json

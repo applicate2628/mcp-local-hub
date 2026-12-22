@@ -1,0 +1,72 @@
+{
+  "schema": "literal-successor-runtime-v1",
+  "reviewed": true,
+  "source_commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+  "source_tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+  "configuration": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v4\\runtime-inputs.json",
+    "sha256": "596d94634813650d14ae5d9c6312cfc6892e9e269bc42fdfa2e729c9e9d3ab2f"
+  },
+  "files": {
+    "runtime-inputs.json": "596d94634813650d14ae5d9c6312cfc6892e9e269bc42fdfa2e729c9e9d3ab2f",
+    "private_run_scope.py": "b81566b43757e5d1c8b1430c05c81a9b543b3f24a0386e561c652609d116fab5",
+    "core_successor.py": "7d2d789e88e4ae0e886aea62da8f8d61eb15f123e306edd5a286016ef9a6aeee",
+    "primitives_successor.py": "b12e941dac0c37f1dd9d71f39bd05bb7f2f88d6f79d1f338f7aa76557bfce945",
+    "adapter_successor.py": "a40a38da4482be325d25210d618acbb48a3f3b87acf5c4759290b3d85047b4ca",
+    "driver_successor.py": "566d0cff60548783a19efa922b65b6a481d541d15ff40107d3c63af36a1bf8d5",
+    "launch_successor.py": "a074eb0b9e1c704602c16cdb50b4ba67ac1acb0ae94c3536f9509b0cafbb46e8"
+  },
+  "template_manifest": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v4\\templates-manifest.reviewed.json",
+    "sha256": "eb825f907db64b092492e092688e3f172aaa91f044c02f79ca8e62b169b911ba"
+  },
+  "template_inputs": {
+    "adapter": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-candidate\\adapter_successor.py.in",
+      "sha256": "48c5d6af30d62c1e63c1455689a19c1ce0b67ab761fc9b1683e5a522494b98bd"
+    },
+    "core": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v2\\core_successor.py.in",
+      "sha256": "2d095383681e36fca0471f1db4023561dc90ab92df8f67a1f7e09516c2ab6921"
+    },
+    "driver": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-candidate-v7\\driver_successor.py.in",
+      "sha256": "3d7d6d1897ad53d28cb2a944d766044c6b6dab961eff78254c4f1b05065bf5fc"
+    },
+    "launcher": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-original-v6\\launch_literal_v6.py.in",
+      "sha256": "adf9f26a647aa6e869bc3dc25a6c13b5b913b2295f2629e77d10f36058e7493f"
+    },
+    "primitives": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-candidate\\primitives_successor.py.in",
+      "sha256": "4dd6ea68986a8cda1da65373dad3077340a7483be15128f443d2657ca5a0483a"
+    },
+    "scope": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-original-v6\\private_run_scope.py.in",
+      "sha256": "ce16701c0c8951d73a9e002c0447fe108ee2bcaa31437bde63bc184e509ec654"
+    }
+  },
+  "deterministic_launcher_changes": {
+    "launch_successor.py": [
+      {
+        "before": "literal-original-runtime-v6",
+        "after": "literal-successor-runtime-v1"
+      },
+      {
+        "before": "run_literal_go_gate_v6.py",
+        "after": "driver_successor.py"
+      },
+      {
+        "before": "original-literal-original-parent-v6",
+        "after": "original-literal-successor-parent-v1"
+      },
+      {
+        "before": "runs.mkdir(exist_ok=True)",
+        "after": "runs.mkdir(exist_ok=False)"
+      }
+    ]
+  },
+  "cli_owner_protocol": "literal-foreground-cli-run-v1",
+  "qualification": "NOT_RUN",
+  "native_or_test_commands_started": false
+}

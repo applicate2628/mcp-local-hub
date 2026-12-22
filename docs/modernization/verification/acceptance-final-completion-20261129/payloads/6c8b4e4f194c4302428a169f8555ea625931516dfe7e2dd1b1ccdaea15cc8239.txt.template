@@ -1,0 +1,232 @@
+{
+    "schema":  "publication-original-root-data-audit-v1",
+    "status":  "PASS",
+    "physical_complete":  true,
+    "scope":  "cache-acceptance-commit-20261128-v25",
+    "config_sha256":  "e339caf50a5d7c28e8bdc558f111579c8523fe0ab22d3c5b850541843fd5de96",
+    "receipt_sha256":  "7dbbcc8f1b3dad1009926d972fdcc788bfed44c5ba0fc0c8f72afdd6c69a7376",
+    "root_sha256":  "176811536dbbcca07d633fef4d1696bd32cc7963e33c1e4cd40af83b02f4f9c9",
+    "outer_sha256":  "9506d2ce75a7bae5dcafbf293405327ccb4e9cb75101a328ac696ae4f18cbda7",
+    "commands_verified":  14,
+    "captures_verified":  28,
+    "results":  [
+                    {
+                        "name":  "head.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "rev-parse",
+                                     "HEAD"
+                                 ],
+                        "seconds":  0.03864050004631281,
+                        "exit_code":  0,
+                        "stdout_sha256":  "49a7dea12453c8e258338876533cfe66555aa275777a4296b5dd07a11311282e",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "a81628ec65cd2d1946ff00dd6cd2b44725166a70\n"
+                    },
+                    {
+                        "name":  "source12-final-reviewed-working-blobs.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "hash-object",
+                                     "--no-filters",
+                                     "--",
+                                     "internal/api/no_client_config_contract_test.go",
+                                     "internal/api/phase_f_lifecycle_test.go",
+                                     "internal/api/managed_registration_install_test.go",
+                                     "internal/api/managed_registration_synthetic_receiving_test.go"
+                                 ],
+                        "seconds":  0.039324200013652444,
+                        "exit_code":  0,
+                        "stdout_sha256":  "691de132859ede924f27921199a3549d315f929ddcb3f943671691d031a604e4",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "189e8fceca1a62d2ec5dc393a622d52d701e91bc\n79e5211ef0cc5418529cb7b13b57fec7469ef361\ne28a36372047bc50200558bed24e4f4980f6df08\nfdfbbf466f85050e9114acf68de9915b77b74b2b\n"
+                    },
+                    {
+                        "name":  "source12-initial-index-clean.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "diff",
+                                     "--cached",
+                                     "--no-ext-diff",
+                                     "--no-textconv",
+                                     "--exit-code",
+                                     "--"
+                                 ],
+                        "seconds":  0.04256349999923259,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    },
+                    {
+                        "name":  "source12-stage-four-reviewed-tests.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "add",
+                                     "--",
+                                     "internal/api/no_client_config_contract_test.go",
+                                     "internal/api/phase_f_lifecycle_test.go",
+                                     "internal/api/managed_registration_install_test.go",
+                                     "internal/api/managed_registration_synthetic_receiving_test.go"
+                                 ],
+                        "seconds":  0.14290159998927265,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    },
+                    {
+                        "name":  "source12-staged-paths.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "diff",
+                                     "--cached",
+                                     "--name-only",
+                                     "--no-renames",
+                                     "--"
+                                 ],
+                        "seconds":  0.04860820004250854,
+                        "exit_code":  0,
+                        "stdout_sha256":  "5fb50f4de9e8ff3c4ca567ee6a4f8035b8ce2aa46cb9e474a0f224e74565fd8e",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "internal/api/managed_registration_install_test.go\ninternal/api/managed_registration_synthetic_receiving_test.go\ninternal/api/no_client_config_contract_test.go\ninternal/api/phase_f_lifecycle_test.go\n"
+                    },
+                    {
+                        "name":  "source12-staged-four-blobs.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "ls-files",
+                                     "--stage",
+                                     "--",
+                                     "internal/api/no_client_config_contract_test.go",
+                                     "internal/api/phase_f_lifecycle_test.go",
+                                     "internal/api/managed_registration_install_test.go",
+                                     "internal/api/managed_registration_synthetic_receiving_test.go"
+                                 ],
+                        "seconds":  0.037540200049988925,
+                        "exit_code":  0,
+                        "stdout_sha256":  "967c5ad60347e0b5ca51fd434178165d875d589048833af12ec5acc160730c50",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "100644 e28a36372047bc50200558bed24e4f4980f6df08 0\tinternal/api/managed_registration_install_test.go\n100644 fdfbbf466f85050e9114acf68de9915b77b74b2b 0\tinternal/api/managed_registration_synthetic_receiving_test.go\n100644 189e8fceca1a62d2ec5dc393a622d52d701e91bc 0\tinternal/api/no_client_config_contract_test.go\n100644 79e5211ef0cc5418529cb7b13b57fec7469ef361 0\tinternal/api/phase_f_lifecycle_test.go\n"
+                    },
+                    {
+                        "name":  "source12-staged-whitespace.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "diff",
+                                     "--cached",
+                                     "--check",
+                                     "--"
+                                 ],
+                        "seconds":  0.041260599973611534,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    },
+                    {
+                        "name":  "source12-staged-exact-diff.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "diff",
+                                     "--cached",
+                                     "--no-ext-diff",
+                                     "--no-textconv",
+                                     "--binary",
+                                     "--full-index",
+                                     "--no-renames",
+                                     "--"
+                                 ],
+                        "seconds":  0.04081659996882081,
+                        "exit_code":  0,
+                        "stdout_sha256":  "cd77fdd2ae6b5602174c2ad7051bb625eba45ee9f166b32f529fadf52222663b",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "diff --git a/internal/api/managed_registration_install_test.go b/internal/api/managed_registration_install_test.go\nindex b1e96f5be2eecdadb4f7744afbe6dc13b48dcdd7..e28a36372047bc50200558bed24e4f4980f6df08 100644\n--- a/internal/api/managed_registration_install_test.go\n+++ b/internal/api/managed_registration_install_test.go\n@@ -102,10 +102,10 @@ func TestW10_InstallCompositionFreezesPhysicalAliasAndTimeout(t *testing.T) {\n \t\tt.Fatalf(\"managed inputs = %#v\", core.inputs)\n \t}\n \tinput, target := core.inputs[0], core.inputs[0].Targets[0]\n-\tif input.Server != \"serena\" || input.StateRoot != fixture.stateDir || input.JournalRoot != fixture.stateDir || input.ReleaseIdentity.Version != \"0.4.37-test\" || input.ReleaseIdentity.Commit != \"install-test-commit\" || !input.CapturedAtUTC.Equal(fixture.now) {\n+\tif input.Server != \"w10-fixture\" || input.StateRoot != fixture.stateDir || input.JournalRoot != fixture.stateDir || input.ReleaseIdentity.Version != \"0.4.37-test\" || input.ReleaseIdentity.Commit != \"install-test-commit\" || !input.CapturedAtUTC.Equal(fixture.now) {\n \t\tt.Fatalf(\"frozen input = %#v\", input)\n \t}\n-\tif target.ClientID != \"codex-cli\" || target.LogicalEntryName != \"serena\" || target.PhysicalEntryName != \"serena-mcphub\" || target.Desired.Name != \"serena-mcphub\" || target.Desired.ToolTimeoutSec != 45 || target.Codex == nil || target.Codex.ExpectedSource != clients.CodexTransportStdio || target.Codex.AlreadyConfigured {\n+\tif target.ClientID != \"codex-cli\" || target.LogicalEntryName != \"w10-fixture\" || target.PhysicalEntryName != \"w10-fixture-mcphub\" || target.Desired.Name != \"w10-fixture-mcphub\" || target.Desired.ToolTimeoutSec != 45 || target.Codex == nil || target.Codex.ExpectedSource != clients.CodexTransportStdio || target.Codex.AlreadyConfigured {\n \t\tt.Fatalf(\"frozen target = %#v\", target)\n \t}\n \tif len(input.ClientPopulation) != 1 || input.ClientPopulation[\"codex-cli\"] == nil || len(input.ClientConstructionFailures) != 0 {\n@@ -282,26 +282,26 @@ func newW10InstallCompositionFixture(t *testing.T) w10InstallCompositionFixture\n \t\tt.Fatal(err)\n \t}\n \tt.Setenv(\"CODEX_HOME\", codexHome)\n-\tif err := os.WriteFile(filepath.Join(codexHome, \"config.toml\"), []byte(\"[mcp_servers.serena]\\ncommand = \\\"uvx\\\"\\nargs = [\\\"serena\\\"]\\n\"), 0o600); err != nil {\n+\tif err := os.WriteFile(filepath.Join(codexHome, \"config.toml\"), []byte(\"[mcp_servers.w10-fixture]\\ncommand = \\\"uvx\\\"\\nargs = [\\\"serena\\\"]\\ntool_timeout_sec = 45\\n\"), 0o600); err != nil {\n \t\tt.Fatal(err)\n \t}\n \tclient, err := cl"
+                    },
+                    {
+                        "name":  "source12-verify-staged-tree.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "write-tree"
+                                 ],
+                        "seconds":  0.045734899933449924,
+                        "exit_code":  0,
+                        "stdout_sha256":  "86734bf85c3874977824efeddff44759b9bbbdea2dce37e1bb444f348d02b636",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "150e7f079b0133d9436f8bc03f4256b3be1ef195\n"
+                    },
+                    {
+                        "name":  "source12-commit-reviewed-api-fixtures.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "commit",
+                                     "-m",
+                                     "test(api): repair planning and managed registration fixtures",
+                                     "-m",
+                                     "Use the existing canonical-binary test fixtures and align managed registration inputs with their intended scope. Keep production behavior and acceptance budgets unchanged. Full acceptance is not claimed."
+                                 ],
+                        "seconds":  0.08587050007190555,
+                        "exit_code":  0,
+                        "stdout_sha256":  "31106a5c105fc04ad30cf7173a80cd528060c5f5d6f81bc0fb167562fd1aa037",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "[detached HEAD ac5fc23b] test(api): repair planning and managed registration fixtures\n 4 files changed, 12 insertions(+), 10 deletions(-)\n"
+                    },
+                    {
+                        "name":  "source12-actual-commit-header.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "show",
+                                     "--format=raw",
+                                     "--no-patch",
+                                     "HEAD"
+                                 ],
+                        "seconds":  0.03818680008407682,
+                        "exit_code":  0,
+                        "stdout_sha256":  "906ee3e8370f5a30779116d47b78ee07fda8db1416926b482d54d0d4fc255ae0",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "commit ac5fc23b75963c1b5a28294cbda5bdb90db8d893\ntree 150e7f079b0133d9436f8bc03f4256b3be1ef195\nparent a81628ec65cd2d1946ff00dd6cd2b44725166a70\nauthor applicate2628 \u003cdima_den@inbox.ru\u003e 1795934119 +0300\ncommitter applicate2628 \u003cdima_den@inbox.ru\u003e 1795934119 +0300\n\n    test(api): repair planning and managed registration fixtures\n    \n    Use the existing canonical-binary test fixtures and align managed registration inputs with their intended scope. Keep production behavior and acceptance budgets unchanged. Full acceptance is not claimed.\n"
+                    },
+                    {
+                        "name":  "source12-postcommit-full-index.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "ls-files",
+                                     "--stage"
+                                 ],
+                        "seconds":  0.03915460000280291,
+                        "exit_code":  0,
+                        "stdout_sha256":  "ed55e0861c11bb241148ac1e2c396c5a0d0a51668b0265f79367302924b45d43",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "100644 8ed260ad5036af6cdea455fb042580fdf7555e7a 0\t.github/workflows/npm-publish.yml\n100644 fb1584ca2e05e964341ea8cb03ae691d3f3b493b 0\t.gitignore\n100644 2a0fdd63f6e166168e2706b6c04842f5ab5a92bc 0\t.plans/2026-11/.gitattributes\n100644 e37b24d9804de327b0ed64b6ca7b0dccc0bda9d9 0\t.plans/2026-11/archguard-source-binding-20261122.json\n100644 adc45eef6647d912ee20ba7c01b2dd9d80ae7d16 0\t.plans/2026-11/audit-followup-review-20261125.json\n100644 41486fb6e0b9ee0b5a4c679f09e446007072ffca 0\t.plans/2026-11/audit-implementation-status-20261125.json\n100644 48fcd97d40a85b71a5828455b825b6e3d6409ab5 0\t.plans/2026-11/audit-implementation-status-20261125.md\n100644 5f0789b9e2bd519139e9ddd2106b82c0ebbc030b 0\t.plans/2026-11/audit-publication-readback-20261125.json\n100644 a953189831357f2312413026e68efaa6f62fdf52 0\t.plans/2026-11/audit-remediation-20261125.md\n100644 05ed734c9844a67855ddaacf89223a53180a4cb9 0\t.plans/2026-11/cmake-terminal-closeout-20261122.json\n100644 9ac2ddc4dfd3ea6c54e67f89bae9b0f45d5a5a02 0\t.plans/2026-11/continuation-closeout-20261122.json\n100644 d46294b4a2644f09e1d5b0cb90c23b37200856f7 0\t.plans/2026-11/continuation-closeout-evidence-20261122.tar.xz\n100644 7184d58ba300faeff1a443486af73c78fe9b1cc0 0\t.plans/2026-11/continuation-final-readback-20261122.json\n100644 d605fe7430f0f808a9cf7d0a1d5ea6bff3f883a1 0\t.plans/2026-11/continuation-scope-audit-20261122.md\n100644 e731017bfd866100ca076b97d9d7ee86ae816f12 0\t.plans/2026-11/gate-fixtures-failure-control-20261125.patch\n100644 f2d121af7d06f8a45ed8073d465243828f57f8ee 0\t.plans/2026-11/integration-audit-20261125/.gitattributes\n100644 57954ee6e7e834a97e7990dc7b7caf94cbfa9978 0\t.plans/2026-11/integration-audit-20261125/ARTIFACTS.json\n100644 02d1642089c0bfe8a45e910b2af425e699809815 0\t.plans/2026-11/integration-audit-20261125/README.md\n100644 71a40a48291eb5b1aaa67929a0ae4e10d5013441 0\t.plans/2026-11/integration-audit-20261125/composition.json\n100644 cd2cab569a63617713ecbd0f369490dd60365ae4 0\t.plans/2026-11/integration-audit-20261125/native-evidence.json\n100644 75e2ce0e2a2100815a3ca16e4f0c28a2e909c869 0\t.plans/2026-11/integration-audit-20261125/native-evidence.md\n100644 7faedc88182d816cc9b7fb633b47cef4d1df5df8 0\t.plans/2026-11/integration-audit-20261125/negative-controls/api-port-helper-admission-negative.patch\n100644 fcf9a1b3c037c87887209e357ee7a92743730082 0\t.plans/2026-11/integration-audit-20261125/owner-inputs.json\n100644 d813a687edb4fd6611205cf8ed49cd52bcee7159 0\t.plans/2026-11/integration-audit-20261125/patches/api-port-hel"
+                    },
+                    {
+                        "name":  "source12-postcommit-status.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "status",
+                                     "--porcelain=v1",
+                                     "--untracked-files=all"
+                                 ],
+                        "seconds":  0.050357499974779785,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    },
+                    {
+                        "name":  "source12-postcommit-tree.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd\\git.exe",
+                                     "rev-parse",
+                                     "HEAD^{tree}"
+                                 ],
+                        "seconds":  0.051219900022260845,
+                        "exit_code":  0,
+                        "stdout_sha256":  "86734bf85c3874977824efeddff44759b9bbbdea2dce37e1bb444f348d02b636",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "150e7f079b0133d9436f8bc03f4256b3be1ef195\n"
+                    }
+                ],
+    "tests_executed":  false,
+    "reviewed_utc":  "2026-11-29T06:35:40.1284024Z"
+}

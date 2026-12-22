@@ -1,0 +1,39 @@
+# Контрольная точка приёмки v3: Source11, producer6 и отказ упаковки v2
+
+## Состояние
+
+Полная приёмка остаётся незавершённой. Source — `a81628ec65cd2d1946ff00dd6cd2b44725166a70`, дерево `a0e0ef6f94e5d10811c8761763e68c9ed5c94742`:4891 файлов,225267759 байт. Независимый checkout stage59 принят PASS/CLOSED:7 команд,14 идентичностей captures. Новый Source11 SHA/Git binding принят; scoped static review не выявил подтверждённых дефектов в проверенной области. Полные команды на Source11 ещё не выполнялись.
+
+| Область | Подтверждённый результат | Ограничение |
+|---|---|---|
+| Producer5 | Исторический PASS/CLOSED,12/12 команд,24 command+2 parent captures | Подготовка/сборка, не полный PASS; флаг передачи кеша не доказывает неиспользование кеша поздним потребителем. |
+| R10 | main FAIL, structural UNKNOWN; build/vet exit0; default test exit1/291.726s; tagged NOT_RUN |0/44 обязательных наблюдений qualified. Только frozen control snapshot; raw/Source/cache/images остаются HELD. |
+| Producer6 | FAIL/CLOSED,2/12 команд,4 command+2 parent captures | Copy219.0070866s PASS; staging120.0235905s timed out. Исходные native/IO закрыты, compiled outputs пусты, передача кеша запрещена. |
+| Ожидаемый отказ | Candidate v5 прошёл scoped static review, не bound и не запущен | Исторический expected argv UNIDENTIFIED; исторический expected refusal UNRESOLVED. |
+| Acceptance applier | Шесть файлов и root static review сохранены | Это подготовка к применению конкретной конфигурации, без авторского исполнения. |
+
+Точная внутренняя операция staging producer6 в момент timeout остаётся UNKNOWN. Отсутствие временного Source resource/preparation и наличие частичного export — отдельные наблюдения после closure; содержимое export и failed cache не принималось. Снимок RUNNING в исходной квитанции действий сохранён без изменения, последующее FAIL/CLOSED добавлено отдельно.
+
+Обе обязательные полные команды,14 миграционных и2 контрольные проверки на режим и все3 согласованных stderr-сценария ещё требуют принятого PASS. Историческая сводка717 сценариев и старый отдельный full-v8 сохраняют исходную область FAIL/UNKNOWN; новый checkpoint их не повышает.
+
+## Архив и публикация
+
+Отдельный closed-tail пакет уже принят как DATA:177 файлов/11124762 B,263 восстановленных originals/11475446 B,16 external references отдельно. Manifest: `64e56c381790c69c4365b4ac8f93baf347c1a4638f67d2a3a967da989e53f05a`.
+
+Исправленный final-run catalogue v3 содержит288 input rows,289 prospective originals с самим inventory,54 typed gates и34 external references. Все273 rows/49 gates и24 прежние роли candidate-v2 сохранены точно; добавлены4 узкие роли полных литералов. Ранний draft-v1 и его156 rows/26 gates также сохранены. Материализатор `882ff10082583b99c46d276ccec56f329509d288bbd6cefcd48e3db8641578d3`, renderer и native scanner/gate не менялись. Предыдущая materialization v2 отказала до output: durable wrapper exit1, исходный terminal85060 NOT_RECEIVED/NoSession; отдельный original140348 подтвердил отсутствие output. Диагностика226876 на274 исходниках подтвердила six→zero unmapped и точное обратное восстановление при28 ролях. Этот результат относится к predecessor v2. Новая materialization/reconstruction v3 на момент авторского снимка не исполнена; статус публикации обновляется только по фактическим root receiving и native receipts.
+
+Единственный295-byte native identity в held Source resource остаётся NOT_CAPTURED с исходным SHA; тело не подменялось. Публичные references привязаны к06cc/d920; ссылки на ещё не опубликованный accepted closed-tail явно требуют совместной публикации.
+
+## Ресурсы и следующий запуск
+
+658 восстановленных дубликатов/113096216 B перенесены в trash; root проверил все destination bytes, отсутствие исходников, точный набор trash и сохранность3 квитанций. Журнал: `7066dd2a84d6d8ce4a8606abad98b68388de392aeee0531ae79bc9e9e3ddbc7a`; postcheck: `90cc16251f25fdfb22d9274009a3ba41077db26fc7d05521b7caaf237ad5848e`. Trash не очищался; common Git/shared worktrees и все held scopes не затронуты.
+
+Следующий producer7/runtime7, полный r11 и отрицательный запуск в этот checkpoint не входят. Планируется только увеличение DATA staging120→300s, parent4100→4300s, суммы бюджетов3720→3900s с сохранением sync/алгоритмов, тестового лимита5m, admission5s и cleanup10s. Результат retry пока отсутствует. RAM proposal остаётся optional NOT_APPROVED/NOT_EXECUTED и не является обязательным условием нового D-only прогона.
+
+## Отдельно сохранённый отказ материализации
+
+Исходный DATA85060 получил `ValueError: unmapped absolute machine path remains` для сохранённого диагностического источника, строка76. Root не повторял этот запуск. Wrapper record503B/`0340360e26e441db97499a8c3084f334685d2ea3959127ce0f3758146b52b780` сохраняет exit1; NoSession не превращён в подтверждённый terminal.
+
+Причина — замена короткого синтаксического образца внутри полного UTC validator. Существующий classifier после этого переставал распознавать целую строку. Два полных UTC литерала дают longest-first представление; ещё две роли покрывают ровно quoted optional volume-root literal и whole encoded Python membership clause. Прежние24 роли, materializer882ff, scanner и native gates не меняются.
+
+Промежуточная диагностика467908:6→3 unmapped. Итоговая226876:6→0, all inverse bytes exact,274 originals/35188453B. Сохранены обе точные программы диагностики, компактный результат4033B/`827e49a80e462f4cab09ae22fb59628a21931b23bc4ff4f0e537ce7cbce71eca` и chronology9845B/`63430d2d0529bbde571f90e456d8b87bf93993098881c51bafb63aca8fa168e7`. Эти DATA результаты не дают full acceptance, не разрешают optional RAM proposal и не открывают held scopes.

@@ -1,0 +1,436 @@
+--- previous/bind_final_producer_data.py
++++ candidate/bind_final_producer_data.py
+@@ -13,10 +13,10 @@
+ import stat
+ 
+ TASK = Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1")
++CANDIDATE = TASK / "inputs-successor33-v1" / "producer-final-candidate-v6"
++BOUND = TASK / "inputs-successor33-v1" / "producer-final-bound-v5"
+-CANDIDATE = TASK / "inputs-successor33-v1" / "producer-final-candidate-v5"
+-BOUND = TASK / "inputs-successor33-v1" / "producer-final-bound-v4"
+ SOURCE = Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\pub666-final-ram-20261128")
++OUTPUT = TASK / "final-product-helper-inputs-v5"
+-OUTPUT = TASK / "final-product-helper-inputs-v4"
+ CACHE_RECEIVING = "10e9c1435184514ba6eb16c93b1ddb549365f173adac75eda1760ac5aba8bb76"
+ REPARSE = 0x400
+ 
+@@ -196,7 +196,7 @@
+     need(len(plan["commands"]) == 12 and plan["parent_seconds"] == 4100
+          and sum(command["seconds"] for command in plan["commands"]) == 3720
+          and plan["reviewed"] is False, "reviewed workflow command/budget shape differs")
++    generated["final-product-helper-inputs-v5-plan.candidate.json"] = json_bytes(plan)
+-    generated["final-product-helper-inputs-v4-plan.candidate.json"] = json_bytes(plan)
+     generated["launch_final_product_helper.ps1"] = candidate["launch_final_product_helper.ps1"]
+     generated["composition.json"] = json_bytes({
+         "schema": "final-producer-data-composition-v1", "status": "PREPARED_NOT_EXECUTED",
+@@ -221,7 +221,7 @@
+     print(json.dumps({"status": "PREPARED_NOT_EXECUTED", "bound_root": str(BOUND),
+         "source_commit": commit, "source_tree": tree, "source_file_count": count,
+         "manifest_sha256": digest(generated["bound-artifact-manifest.json"]),
++        "plan_sha256": digest(generated["final-product-helper-inputs-v5-plan.candidate.json"]),
+-        "plan_sha256": digest(generated["final-product-helper-inputs-v4-plan.candidate.json"]),
+         "observed_input_count": len(inputs), "reviewed": False}, sort_keys=True))
+ 
+ 
+--- previous/composition-templates.json
++++ candidate/composition-templates.json
+@@ -1,9 +1,9 @@
+ {
+   "schema": "final-producer-composition-templates-v1",
++  "candidate": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v6",
++  "bound_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v5",
+-  "candidate": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v5",
+-  "bound_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v4",
+   "source_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-ram-20261128",
++  "output": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5",
+-  "output": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v4",
+   "product_config": {
+     "schema": "successor-product-build-config-v1",
+     "source_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-ram-20261128",
+@@ -14,16 +14,16 @@
+       "path": "@@SOURCE_MAP_PATH@@",
+       "sha256": "@@SOURCE_MAP_SHA256@@"
+     },
++    "export_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5\\source",
+-    "export_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v4\\source",
+     "source_snapshot": {
++      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v5\\publisher-source-snapshot.json",
+-      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v4\\publisher-source-snapshot.json",
+       "sha256": "@@PUBLISHER_SNAPSHOT_SHA256@@"
+     },
++    "output_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5",
++    "marked_output": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5\\marked-bundle",
+-    "output_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v4",
+-    "marked_output": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v4\\marked-bundle",
+     "native_output": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-ram-20261128\\.scratch\\qualified-final-native-product\\bundle",
++    "marked_receipt_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5\\marked-inputs",
++    "native_receipt_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5\\native-inputs",
+-    "marked_receipt_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v4\\marked-inputs",
+-    "native_receipt_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v4\\native-inputs",
+     "release_version": "0.4.65",
+     "release_build_date": "@@RELEASE_BUILD_DATE@@",
+     "windows_target_arch": "amd64",
+@@ -44,7 +44,7 @@
+     "source_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-ram-20261128",
+     "source_commit": "@@SOURCE_COMMIT@@",
+     "source_tree": "@@SOURCE_TREE@@",
++    "output_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5",
+-    "output_root": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v4",
+     "scope_names": {
+       "job": "qualified-final-job",
+       "contained": "qualified-final-contained",
+@@ -61,16 +61,16 @@
+       "sha256": "@@SOURCE_GIT_MAP_SHA256@@"
+     },
+     "product_config": {
++      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v5\\product-build-config.json",
+-      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v4\\product-build-config.json",
+       "sha256": "@@PRODUCT_CONFIG_SHA256@@"
+     },
+     "runtime_snapshot": {
++      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v5\\runtime-source-snapshot.json",
+-      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v4\\runtime-source-snapshot.json",
+       "sha256": "@@RUNTIME_SNAPSHOT_SHA256@@"
+     },
+     "scope_helper": {
++      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v6\\private_producer_scope.py",
++      "sha256": "0ef8013726b590f5c07808d84a9038ecfa64487a305435c88580adb5da8691e4"
+-      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v5\\private_producer_scope.py",
+-      "sha256": "6cbe685451b87b93cc78f47313b78aa8573bc1a7917105183e9a9e5a02746e8b"
+     },
+     "auxiliary_sources": {
+       "job": {
+@@ -111,12 +111,12 @@
+       }
+     },
+     "binaries": {
++      "validator": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5\\windows-product-validate.exe",
++      "test2json": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5\\test2json.exe",
++      "job": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5\\test-job-entry.exe",
++      "contained": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5\\literal-contained.exe",
++      "namespace": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5\\test-recovery-namespace.exe",
++      "cli": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5\\literal-foreground-cli.exe"
+-      "validator": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v4\\windows-product-validate.exe",
+-      "test2json": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v4\\test2json.exe",
+-      "job": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v4\\test-job-entry.exe",
+-      "contained": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v4\\literal-contained.exe",
+-      "namespace": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v4\\test-recovery-namespace.exe",
+-      "cli": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v4\\literal-foreground-cli.exe"
+     },
+     "capability": {
+       "native_source_scope": "exact final committed Source; no historical full or focused qualification inherited",
+@@ -137,7 +137,7 @@
+     "reviewed": false,
+     "status": "NOT_BOUND",
+     "blocker": "Final Source commit/tree/complete maps and reviewed generated scripts are not yet bound.",
++    "output": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5",
+-    "output": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v4",
+     "parent_seconds": 4100,
+     "python_sha256": "d4e19e9a33268fb0ce575a24ab2d4b85972524f1933df008a6befc14dce19fbd",
+     "payload": {
+@@ -146,7 +146,7 @@
+       "windows_job": "d94583001a33ef34adb67feec34b4f4b0bf3626df9f63da3c7a7c85bf3e0b552"
+     },
+     "environment": {
++      "APPDATA": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5\\private\\home\\AppData\\Roaming",
+-      "APPDATA": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v4\\private\\home\\AppData\\Roaming",
+       "CC": "@@RECOVERY_FINAL_NATIVE_TOOLCHAIN_ROOT_JSON@@\\ucrt64\\bin\\gcc.exe",
+       "CGO_ENABLED": "1",
+       "COMSPEC": "@@RECOVERY_FINAL_WINDOWS_SYSTEM_ROOT_JSON@@\\System32\\cmd.exe",
+@@ -156,27 +156,27 @@
+       "GIT_NO_LAZY_FETCH": "1",
+       "GIT_NO_REPLACE_OBJECTS": "1",
+       "GIT_TERMINAL_PROMPT": "0",
++      "GOCACHE": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5\\private\\go-build",
+-      "GOCACHE": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v4\\private\\go-build",
+       "GOFLAGS": "-mod=readonly -p=1",
++      "GOMODCACHE": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5\\private\\go-mod",
+-      "GOMODCACHE": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v4\\private\\go-mod",
+       "GOPROXY": "https://proxy.golang.org,direct",
+       "GOROOT": "@@RECOVERY_FINAL_GO_DISTRIBUTION_ROOT_JSON@@",
+       "GOSUMDB": "sum.golang.org",
++      "GOTMPDIR": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5\\private\\go-tmp",
+-      "GOTMPDIR": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v4\\private\\go-tmp",
+       "GOTOOLCHAIN": "local",
+       "GOWORK": "off",
++      "HOME": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5\\private\\home",
++      "LOCALAPPDATA": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5\\private\\home\\AppData\\Local",
+-      "HOME": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v4\\private\\home",
+-      "LOCALAPPDATA": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v4\\private\\home\\AppData\\Local",
+       "PATH": "@@RECOVERY_FINAL_NATIVE_POWERSHELL_WORK_AREA_JSON@@\\bns26\\pwsh7;@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\cmd;@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\mingw64\\bin;@@RECOVERY_FINAL_GIT_INSTALLATION_HOME_JSON@@\\usr\\bin;@@RECOVERY_FINAL_GO_DISTRIBUTION_ROOT_JSON@@\\bin;@@RECOVERY_FINAL_NATIVE_TOOLCHAIN_ROOT_JSON@@\\ucrt64\\bin;@@RECOVERY_FINAL_WINDOWS_SYSTEM_ROOT_JSON@@\\System32;@@RECOVERY_FINAL_WINDOWS_SYSTEM_ROOT_JSON@@;@@RECOVERY_FINAL_WINDOWS_SYSTEM_ROOT_JSON@@\\System32\\WindowsPowerShell\\v1.0",
+       "PATHEXT": ".COM;.EXE;.BAT;.CMD",
+       "POWERSHELL_TELEMETRY_OPTOUT": "1",
+       "PYTHONDONTWRITEBYTECODE": "1",
+       "PYTHONUTF8": "1",
+       "SystemRoot": "@@RECOVERY_FINAL_WINDOWS_SYSTEM_ROOT_JSON@@",
++      "TEMP": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5\\private\\temp",
++      "TMP": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5\\private\\temp",
++      "TMPDIR": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5\\private\\temp",
++      "USERPROFILE": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5\\private\\home",
+-      "TEMP": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v4\\private\\temp",
+-      "TMP": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v4\\private\\temp",
+-      "TMPDIR": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v4\\private\\temp",
+-      "USERPROFILE": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v4\\private\\home",
+       "WINDIR": "@@RECOVERY_FINAL_WINDOWS_SYSTEM_ROOT_JSON@@",
+       "GOENV": "off",
+       "GOOS": "windows",
+@@ -204,14 +204,14 @@
+     "cache_handoff": {
+       "status": "LATEST_CLOSED_CONSUMER_BOUND_FINAL_SOURCE_NOT_BOUND",
+       "source": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\cli-focused59f-baseline-v2\\private",
++      "destination": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5\\private",
+-      "destination": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v4\\private",
+       "last_consumer_receiving": {
+         "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v42\\independent-trace3-data.json",
+         "sha256": "10e9c1435184514ba6eb16c93b1ddb549365f173adac75eda1760ac5aba8bb76"
+       },
+       "copier": {
++        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v6\\copy_closed_trace42_caches.py",
++        "sha256": "8b28cd35efc6793f93d24bc8a50cd87627b91fd26b0320c6bd7ab1c7c3db5714"
+-        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v5\\copy_closed_trace42_caches.py",
+-        "sha256": "d4e4731b644dc5299fd2dc304035c8c60cb552c75d81ca7f0b816f9ae58c3d29"
+       },
+       "qualification_transferred": false
+     },
+@@ -223,8 +223,8 @@
+           "-I",
+           "-S",
+           "-B",
++          "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v6\\copy_closed_trace42_caches.py",
++          "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5",
+-          "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-candidate-v5\\copy_closed_trace42_caches.py",
+-          "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v4",
+           "10e9c1435184514ba6eb16c93b1ddb549365f173adac75eda1760ac5aba8bb76"
+         ],
+         "cwd": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1",
+@@ -238,10 +238,10 @@
+           "-I",
+           "-S",
+           "-B",
++          "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v5\\prepare_final_inputs.py",
+-          "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v4\\prepare_final_inputs.py",
+           "stage",
+           "--bindings",
++          "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v5\\helper-build-bindings.json",
+-          "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v4\\helper-build-bindings.json",
+           "--bindings-sha256",
+           "@@HELPER_BINDINGS_SHA256@@"
+         ],
+@@ -259,7 +259,7 @@
+           "-trimpath=false",
+           "-ldflags=",
+           "-o",
++          "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5\\windows-product-validate.exe",
+-          "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v4\\windows-product-validate.exe",
+           "./tools/windows-product-validate"
+         ],
+         "cwd": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-ram-20261128",
+@@ -276,7 +276,7 @@
+           "-trimpath=false",
+           "-ldflags=",
+           "-o",
++          "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5\\test2json.exe",
+-          "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v4\\test2json.exe",
+           "cmd/test2json"
+         ],
+         "cwd": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-ram-20261128",
+@@ -293,7 +293,7 @@
+           "-trimpath=false",
+           "-ldflags=",
+           "-o",
++          "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5\\test-job-entry.exe",
+-          "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v4\\test-job-entry.exe",
+           "./.scratch/qualified-final-job"
+         ],
+         "cwd": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-ram-20261128",
+@@ -310,7 +310,7 @@
+           "-trimpath=false",
+           "-ldflags=",
+           "-o",
++          "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5\\literal-contained.exe",
+-          "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v4\\literal-contained.exe",
+           "./.scratch/qualified-final-contained"
+         ],
+         "cwd": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-ram-20261128",
+@@ -327,7 +327,7 @@
+           "-trimpath=false",
+           "-ldflags=-H=windowsgui",
+           "-o",
++          "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5\\test-recovery-namespace.exe",
+-          "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v4\\test-recovery-namespace.exe",
+           "./.scratch/qualified-final-namespace"
+         ],
+         "cwd": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-ram-20261128",
+@@ -344,7 +344,7 @@
+           "-trimpath=false",
+           "-ldflags=",
+           "-o",
++          "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5\\literal-foreground-cli.exe",
+-          "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v4\\literal-foreground-cli.exe",
+           "./.scratch/qualified-final-cli"
+         ],
+         "cwd": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-ram-20261128",
+@@ -376,9 +376,9 @@
+           "-NoProfile",
+           "-NonInteractive",
+           "-File",
++          "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v5\\build_final_products.ps1",
+-          "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v4\\build_final_products.ps1",
+           "-ConfigPath",
++          "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v5\\product-build-config.json",
+-          "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v4\\product-build-config.json",
+           "-ConfigSHA256",
+           "@@PRODUCT_CONFIG_SHA256@@",
+           "-Role",
+@@ -396,9 +396,9 @@
+           "-NoProfile",
+           "-NonInteractive",
+           "-File",
++          "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v5\\build_final_products.ps1",
+-          "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v4\\build_final_products.ps1",
+           "-ConfigPath",
++          "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v5\\product-build-config.json",
+-          "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v4\\product-build-config.json",
+           "-ConfigSHA256",
+           "@@PRODUCT_CONFIG_SHA256@@",
+           "-Role",
+@@ -415,10 +415,10 @@
+           "-I",
+           "-S",
+           "-B",
++          "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v5\\prepare_final_inputs.py",
+-          "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v4\\prepare_final_inputs.py",
+           "receive",
+           "--bindings",
++          "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v5\\helper-build-bindings.json",
+-          "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v4\\helper-build-bindings.json",
+           "--bindings-sha256",
+           "@@HELPER_BINDINGS_SHA256@@"
+         ],
+--- previous/copy_closed_trace42_caches.py
++++ candidate/copy_closed_trace42_caches.py
+@@ -14,7 +14,7 @@
+ 
+ TASK = Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1")
+ PRIOR = TASK / "cli-focused59f-baseline-v2"
++RUNTIME_OUTPUT = TASK / "final-product-helper-inputs-v5"
+-RUNTIME_OUTPUT = TASK / "final-product-helper-inputs-v4"
+ ROOT_SHA = "10e9c1435184514ba6eb16c93b1ddb549365f173adac75eda1760ac5aba8bb76"
+ CONTROLS = {
+     "audit": [
+--- previous/launch_final_product_helper.ps1
++++ candidate/launch_final_product_helper.ps1
+@@ -1,8 +1,8 @@
+ param([Parameter(Mandatory=$true)][ValidatePattern('^[0-9a-f]{64}$')][string]$PlanSHA)
+ $ErrorActionPreference = 'Stop'
+ $TaskRoot = '@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1'
++$TaskPlanFile = $TaskRoot + '\inputs-successor33-v1\producer-final-bound-v5\final-product-helper-inputs-v5-plan.json'
++$TaskRecord = $TaskRoot + '\inputs-successor33-v1\producer-final-bound-v5\final-product-helper-inputs-v5-outer-original.json'
+-$TaskPlanFile = $TaskRoot + '\inputs-successor33-v1\producer-final-bound-v4\final-product-helper-inputs-v4-plan.json'
+-$TaskRecord = $TaskRoot + '\inputs-successor33-v1\producer-final-bound-v4\final-product-helper-inputs-v4-outer-original.json'
+ $TaskRunner = $TaskRoot + '\inputs-error-dword-v4\run_owned_commands.py'
+ function Get-TaskSHA([string]$TaskPath) {
+     $TaskHasher = [Security.Cryptography.SHA256]::Create()
+@@ -20,7 +20,7 @@
+     if ((Get-TaskSHA $TaskPath) -cne $TaskRequired[$TaskPath]) { throw 'Pinned helper build input changed' }
+ }
+ $TaskPlan = [IO.File]::ReadAllText($TaskPlanFile) | ConvertFrom-Json
++if ($TaskPlan.output -cne ($TaskRoot + '\final-product-helper-inputs-v5')) { throw 'Unexpected owned output' }
+-if ($TaskPlan.output -cne ($TaskRoot + '\final-product-helper-inputs-v4')) { throw 'Unexpected owned output' }
+ if ([IO.File]::Exists($TaskRecord) -or [IO.Directory]::Exists($TaskPlan.output)) { throw 'Original helper build scope already has state' }
+ $TaskStart = New-Object System.Diagnostics.ProcessStartInfo
+ $TaskStart.FileName = '@@RECOVERY_FINAL_NATIVE_USER_PROFILE_RAW@@\AppData\Local\Python\pythoncore-3.15-64\python.exe'
+--- previous/prepare_final_inputs.py.in
++++ candidate/prepare_final_inputs.py.in
+@@ -13,10 +13,10 @@
+ import types
+ 
+ TASK = Path(r"@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1")
++CANDIDATE = TASK / "inputs-successor33-v1" / "producer-final-candidate-v6"
++BOUND = TASK / "inputs-successor33-v1" / "producer-final-bound-v5"
+-CANDIDATE = TASK / "inputs-successor33-v1" / "producer-final-candidate-v5"
+-BOUND = TASK / "inputs-successor33-v1" / "producer-final-bound-v4"
+ SOURCE = Path("@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-ram-20261128")
++OUTPUT = TASK / "final-product-helper-inputs-v5"
+-OUTPUT = TASK / "final-product-helper-inputs-v4"
+ COMMIT = "@@SOURCE_COMMIT@@"
+ TREE = "@@SOURCE_TREE@@"
+ SOURCE_FILE_COUNT = @@SOURCE_FILE_COUNT@@
+--- previous/private_producer_scope.py
++++ candidate/private_producer_scope.py
+@@ -30,7 +30,7 @@
+     raise RuntimeError("disabled task-bound draft: actual source admission and root review are pending")
+ import re
+ 
++RUNS = Path("@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v5\\runs")
+-RUNS = Path("@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v4\\runs")
+ ARTIFACTS = Path("@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\pub666-final-ram-20261128\\.scratch")
+ PARTS = ("tmp", "profile", "appdata", "localappdata", "go-path")
+ SYSTEM_SID = "S-1-5-18"
+--- previous/README.md
++++ candidate/README.md
+@@ -1,42 +1,42 @@
++# Fresh D-only producer candidate v6
+-# D-only retry producer candidate v5
+ 
++Status: **PREPARED_NOT_BOUND_NOT_EXECUTED**. This candidate prepares one independent producer-v5 plan. It neither resumes producer-v4 nor authorizes execution.
+-Status: **PREPARED_NOT_BOUND_NOT_EXECUTED**. This is preparation DATA. The source commit is already received, but the exact build date, generated plan and original producer result are not bound here.
+ 
+ ## Contents
+ 
++1. [Exact delta](#exact-delta)
++2. [Unchanged inputs and limits](#unchanged-inputs-and-limits)
+-1. [Change and boundaries](#change-and-boundaries)
+-2. [Input identity](#input-identity)
+ 3. [Root binding sequence](#root-binding-sequence)
++4. [Historical scope and author verification](#historical-scope-and-author-verification)
+-4. [Qualification limits](#qualification-limits)
+ 
++## Exact delta
+-## Change and boundaries
+ 
++The immutable parent is producer-final-candidate-v5, artifact manifest SHA256 72ed61dd663abcbd81d84f823ada005d4f24486242f84ab5d9e4a06c62a370df. Operational files change only the fixed candidate, bound and producer output names and the two dependent copier/private-scope SHA256 references. There is no copier algorithm change.
+-The preceding producer candidate v4 is retained unchanged. This revision selects the reviewed namespace ephemeral-copy prebuilt source and gives its producer a fresh D-only owner. The only helper algorithm change is the separately reviewed removal of target.Sync for a temporary execution copy. CopyBuffer, streamed SHA, both Close/error joins, ordinary pinned paths, post-close independent SHA and the original admission/test limits remain intact. Namespace main, foreground, contained and job helpers retain their prior exact bytes.
+ 
++New candidate: `TOP\producer-final-candidate-v6`. New bound DATA: `TOP\producer-final-bound-v5`. New producer output: `TASK\final-product-helper-inputs-v5`. The future root-owned request is `TOP\producer5-root-source-request-v1.json`; this author has not created or approved that request.
+-The complete producer remains 12 commands, 3720 seconds of command work and a 4100-second parent budget. The native runner, original ownership, original outer Wait/Dispose, cache closure predicates and publication gate are unchanged. The candidate does not grant full-runtime launch authority.
+ 
++`v5-v6-delta.patch` contains every operational byte change and the README change. `semantic-change-inventory.json` records exact forward/reverse substitutions, parent pins, unchanged members and verification boundaries. Those new provenance/manifest records replace their predecessor records; the old records and old patch remain preserved through the pinned parent.
+-The Source is `@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\pub666-final-ram-20261128`; its name is historical and it is on D. Producer output is `TASK\final-product-helper-inputs-v4`, bound DATA is `TOP\producer-final-bound-v4`. No R directory, RAM guard patch, new environment, old owner, held Source or held cache is accessed. Future runtime operands are D r10/o10 and require their own received binding.
+ 
++## Unchanged inputs and limits
+-## Input identity
+ 
++Source remains `@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\pub666-final-ram-20261128` on D, commit a81628ec65cd2d1946ff00dd6cd2b44725166a70, tree a0e0ef6f94e5d10811c8761763e68c9ed5c94742, 4891 tracked files. The exact source-binding request template is unchanged: freeze 952a50597f461f66ae168bc079ba28f76bd042c69993e20cff08fe1f5580639d; Source map 263c8cc9c1b98165a135732673a1c041eb8fe9036be34e7d546aa0108dd8a4bf; Git map 6d26d137fd2de90961cf22dc7e26867002ffcceb6603f5bb4c3df31c7d18bfb8.
+-Commit `a81628ec65cd2d1946ff00dd6cd2b44725166a70`, tree `a0e0ef6f94e5d10811c8761763e68c9ed5c94742`, 4891 tracked files. Independent freeze `952a50597f461f66ae168bc079ba28f76bd042c69993e20cff08fe1f5580639d`; Source map `263c8cc9c1b98165a135732673a1c041eb8fe9036be34e7d546aa0108dd8a4bf`; Git map `6d26d137fd2de90961cf22dc7e26867002ffcceb6603f5bb4c3df31c7d18bfb8`.
+ 
++The cache donor remains only the exact closed stage42 baseline, root receiving 10e9c1435184514ba6eb16c93b1ddb549365f173adac75eda1760ac5aba8bb76. The copier still checks that closure before donor access, reads donor payload without writing it, copies into fresh independent destinations, verifies before/after/destination byte inventories, repins controls, and writes the two final JSON records with flush and fsync. These predicates and operations are byte-identical after reversing the single output-name substitution.
+-The cache donor remains the closed stage42 baseline and its exact root receipt `10e9c1435184514ba6eb16c93b1ddb549365f173adac75eda1760ac5aba8bb76`. This does not authorize reuse of producer3/r9 or any later held consumer. The unchanged copier checks original closure before reading donor payload.
+ 
++The plan remains 12 commands, first copier work 600 seconds, per-command cleanup 10 seconds, total command work 3720 seconds and parent 4100 seconds. Source preparation follows the copier. All helper source bytes remain unchanged, including namespace prebuilt 508ca7e9010ac8e69dcd5466121f704bad8eecb9d11bc754d05695daead21ba1. No deadline, native ownership or admission predicate changes.
+-The v4-v5 delta covers changed code and structured configuration. `semantic-change-inventory.json` identifies every operand substitution, structured change and unchanged predicate. Old patch archives are referenced through the immutable v4 manifest instead of copied into the new candidate. Therefore the generated plan input count must be measured anew; 4943 is not a constant for v5.
+ 
+ ## Root binding sequence
+ 
++1. Independently verify actual candidate bytes and inspect the complete delta. Before any binding, receive the exact late physical closure controls of producer-v4 separately; this candidate does not attest to those controls or grant access to its outputs/captures.
++2. Verify the unchanged independent Source and all existing fresh bound/output/private-artifact preconditions. Create the new root-owned request from the unchanged template, supply the real release_build_date and set ROOT_SOURCE_RECEIVED only after root review.
++3. Invoke the pinned binder only as a separately authorized DATA action with the exact new request and manifest SHA256. The generated plan remains reviewed=false. Independently review every generated operand/input pin and all unchanged command budgets before approving a new plan.
++4. Bind producer-final-receiving-candidate-v5 to that exact approved plan. Root owns the single new producer launch and its original parent/outer/command receiving.
++5. Only actual newly received producer PASS/CLOSED and cache eligibility may feed a later runtime binding. Measure the actual input count from the new composition; do not assume a historical count.
+-1. Independently verify every actual candidate member against artifact-manifest.json and inspect the delta. Check exact fresh Source, bound/output and private .scratch preconditions.
+-2. Copy source-binding.request.template.json to a fresh root-owned request, set its status to ROOT_SOURCE_RECEIVED and set the real UTC release_build_date. Do not reuse the old v3 request.
+-3. Root may invoke the pinned binder using the exact new request SHA and manifest SHA. It produces reviewed=false DATA and does not compile or run tests.
+-4. Independently inspect all generated scripts, 12 commands, all input pins and unchanged limits. Approve only the reviewed flag in a new plan; bind the new producer receiver to that exact approved plan.
+-5. Launch the original producer once, then receive its original parent, outer, command closure, actual outputs and cache eligibility. Producer success is input preparation only.
+ 
++## Historical scope and author verification
+-## Qualification limits
+ 
++Producer-v4 failure, its late physical closure, original command state and capture-access refusal retain their original meanings. This new independent plan does not convert that failure into PASS, grant old-output access, transfer its cache, or authorize continuing its commands. Historical r7/r8/r9 and the separate old full-v8 keep their own FAIL/UNKNOWN scopes.
+-Source a816/r9 remains FAIL/UNKNOWN; this D copy remains NOT_RUN. The historical expected-refusal command remains unresolved. Full acceptance still requires both unchanged literal commands and all 44 mandatory observations; their names and ownership predicates remain in acceptance-contract.json.
+ 
++No runtime r10/o10 or negative-refusal candidate is changed. Both literal full commands, all 44 observations, and the separate expected-refusal requirement remain unchanged. Runtime binding is deferred until root receives an actual producer PASS.
+-Any repeat timeout before required escaped-cleanup observations can again produce UNKNOWN. No counter is fabricated, no Job snapshot is substituted for escaped closure, no deadline is enlarged and no old owner is released. The separate source review controls whether root proceeds to a full runtime.
+ 
++Author verification consists of exact parent-byte recovery to known SHA256 values, deterministic substitutions, full byte-equal reverse substitution, static contract review and complete new-file readback with independent size metadata. No binder, Python/PowerShell script, native process, Go/Git command or preserved payload is executed; no Source/cache/image/raw capture or old producer output is read. Actual device hashing and all execution/receiving remain root work.
+-Author verification uses exact text recovery to known original SHA values, deterministic operand transformation, manual delta review and complete write readback with independent size metadata. No Go, Git, Python, compiler, process probe, runtime or cleanup was executed. Root must hash the actual new file bytes before execution.

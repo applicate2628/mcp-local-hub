@@ -1,0 +1,10 @@
+{
+  "package": "mcp-local-hub/internal/daemon",
+  "run": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r12\\x3d7ae927fffe",
+  "receipt_sha256": "802506bf270b97b575e61c6e44a27e77d92bf3d8e4851de3ad0d523907193827",
+  "exit_code": 1,
+  "native_custody_settled": true,
+  "commands_quiescent": true,
+  "request_sha256": "d338c8a480aee8364b224f859f4b51db9f73af3ea47876fe794b827dc260230f",
+  "request_nonce": "07ec38764b2b4c1d8b73245436d905bc"
+}

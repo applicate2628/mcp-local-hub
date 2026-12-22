@@ -1,0 +1,36 @@
+diff --git a/internal/cli/windows_product_aggregate_qualification_windows.go b/internal/cli/windows_product_aggregate_qualification_windows.go
+index dcd5fc6a7e165a8f377becc2d9452d270c7bbb5e..7942331c980c5f0aab4d1d13aa21dac2848a0db5 100644
+--- a/internal/cli/windows_product_aggregate_qualification_windows.go
++++ b/internal/cli/windows_product_aggregate_qualification_windows.go
+@@ -111 +111 @@ func reserveAbsentPriorAggregate(ctx context.Context, stateDir, priorPath string
+-		return lease, nil, errors.Join(errors.New("original aggregate GUI reservation unavailable"), err, q.live.close())
++		return lease, nil, ordinaryWindowsProductRecoveryError(errors.Join(errors.New("original aggregate GUI reservation unavailable"), err, q.live.close()))
+diff --git a/internal/cli/windows_product_prior_aggregate_windows_test.go b/internal/cli/windows_product_prior_aggregate_windows_test.go
+index ab64d1b78a485befee2c55aee6e7af3eaca016dd..f3369a25e9cba6cda7f921255fc2192e6048dfd5 100644
+--- a/internal/cli/windows_product_prior_aggregate_windows_test.go
++++ b/internal/cli/windows_product_prior_aggregate_windows_test.go
+@@ -3,0 +4 @@ import (
++	"bytes"
+@@ -246 +247,2 @@ func TestPriorAggregateNativeReservationAndVacancy(t *testing.T) {
+-	if err := api.SecureWriteClientConfig(token, []byte(strings.Repeat("b", 64)+"\n")); err != nil {
++	tokenBody := []byte(strings.Repeat("b", 64) + "\n")
++	if err := api.SecureWriteClientConfig(token, tokenBody); err != nil {
+@@ -249,2 +251,16 @@ func TestPriorAggregateNativeReservationAndVacancy(t *testing.T) {
+-	if _, err := reserve(); err == nil {
+-		t.Fatal("stale reload object qualified with a vacant port")
++	tokenIdentity := v2TxnFixtureIdentity(t, token)
++	_, err = reserve()
++	var reservation *upgradeGUIPriorSettlementError
++	var projected *upgradeCommittedCommandError
++	if !errors.As(err, &reservation) || reservation.operation != upgradeGUIPriorReservation ||
++		reservation.reservationStep != upgradeGUIReservationFirstAbsence || reservation.reservationAbsence == nil ||
++		reservation.reservationRelease != nil || !errors.Is(err, reservation.reservationAbsence) ||
++		!errors.Is(err, ErrWindowsProductRecoveryPending) || !errors.As(err, &projected) {
++		t.Fatal("vacant-port reload refusal lost its original typed reservation or closed projection", err)
++	}
++	const want = "v0.5 upgrade: recover Windows product pair: E_WINDOWS_PRODUCT_RECOVERY_PENDING: prior GUI settlement unconfirmed; recovery_result=OWNER_ERROR; failed_operation=RESERVATION; reservation_step=FIRST_ABSENCE"
++	if err.Error() != want {
++		t.Fatalf("aggregate reservation boundary diagnostic = %q, want %q", err.Error(), want)
++	}
++	if v2TxnFixtureIdentity(t, token) != tokenIdentity || !bytes.Equal(mustReadFile(t, token), tokenBody) {
++		t.Fatal("reservation refusal changed the unowned reload object")

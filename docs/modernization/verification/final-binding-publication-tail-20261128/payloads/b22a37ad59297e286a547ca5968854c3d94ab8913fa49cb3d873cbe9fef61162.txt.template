@@ -1,0 +1,72 @@
+{
+  "schema": "ram-subtree-boundary-review-cases-v1",
+  "status": "STATIC_EXPECTED_BEHAVIOR_NOT_EXECUTED",
+  "note": "The proposal changes path-subtree admission only; a syntactically admitted path must still exist with the required ordinary type and pass existing path pin/security/source identity checks.",
+  "cases": [
+    {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\work\\image.exe",
+      "subtree_admitted": true,
+      "reason": "Existing work subtree retained."
+    },
+    {
+      "path": "@@RECOVERY_FINAL_PROPOSED_RAM_RUN_ROOT_JSON@@\\x0123456789ab\\suite",
+      "subtree_admitted": true,
+      "reason": "Exact proposed run subtree."
+    },
+    {
+      "path": "@@RECOVERY_FINAL_PROPOSED_RAM_TEMP_ROOT_JSON@@\\d\\go-build123\\b1\\cli.test.exe",
+      "subtree_admitted": true,
+      "reason": "Exact proposed Go/temp subtree."
+    },
+    {
+      "path": "@@RECOVERY_FINAL_PROPOSED_RAM_RUN_ROOT_JSON@@0\\other.exe",
+      "subtree_admitted": false,
+      "reason": "Sibling prefix is not a descendant."
+    },
+    {
+      "path": "@@RECOVERY_FINAL_PROPOSED_RAM_RUN_ROOT_JSON@@-other\\other.exe",
+      "subtree_admitted": false,
+      "reason": "Sibling prefix is not a descendant."
+    },
+    {
+      "path": "@@RECOVERY_FINAL_PROPOSED_RAM_TEMP_ROOT_JSON@@0\\other.exe",
+      "subtree_admitted": false,
+      "reason": "Sibling prefix is not a descendant."
+    },
+    {
+      "path": "@@RECOVERY_FINAL_REJECTED_RAM_SIBLING_ROOT_JSON@@\\image.exe",
+      "subtree_admitted": false,
+      "reason": "Arbitrary R contents are not admitted."
+    },
+    {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@-other\\image.exe",
+      "subtree_admitted": false,
+      "reason": "Existing D sibling prefix remains outside."
+    },
+    {
+      "path": "@@RECOVERY_FINAL_REJECTED_SYSTEM_DRIVE_TEMP_ROOT_JSON@@\\image.exe",
+      "subtree_admitted": false,
+      "reason": "No C temporary scope."
+    },
+    {
+      "path": "R:r10\\image.exe",
+      "subtree_admitted": false,
+      "reason": "Drive-relative path rejected by unchanged absolute clean-path check."
+    },
+    {
+      "path": "@@RECOVERY_FINAL_PROPOSED_RAM_RUN_ROOT_JSON@@\\..\\other\\image.exe",
+      "subtree_admitted": false,
+      "reason": "Unclean path rejected before subtree comparison."
+    },
+    {
+      "path": "\\\\server\\share\\r10\\image.exe",
+      "subtree_admitted": false,
+      "reason": "UNC namespace does not match any approved local-drive subtree."
+    },
+    {
+      "path": "@@RECOVERY_FINAL_PROPOSED_RAM_RUN_ROOT_JSON@@\\reparse\\image.exe",
+      "subtree_admitted": "Lexical subtree only; actual admission must fail if any pinned component is reparse",
+      "reason": "Existing ordinary ancestor checks and native path pins remain mandatory."
+    }
+  ]
+}

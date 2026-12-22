@@ -1,0 +1,47 @@
+{
+  "schema": "root-readonly-evidence-diagnostic-derivation-v1",
+  "status": "STATIC_REVIEWED_NOT_EXECUTED",
+  "parent_materializer": {
+    "bytes": 17332,
+    "sha256": "882ff10082583b99c46d276ccec56f329509d288bbd6cefcd48e3db8641578d3"
+  },
+  "parent_prefix": {
+    "through_line": 255,
+    "bytes": 14224,
+    "sha256": "71ec2b22366969902618d5db659c72228669572879ec04ead07404c5317ac809"
+  },
+  "changes": [
+    {
+      "before": "    payloads, entries, used_roles = {}, [], set()\n",
+      "after": "    payloads, entries, used_roles = {}, [], set()\n    unmapped, recorded_lines = [], set()\n"
+    },
+    {
+      "before": "                need(False, \"unmapped absolute machine path remains: \" + role_path + \":\" + str(line))\n",
+      "after": "                location = (role_path, line)\n                if location not in recorded_lines:\n                    original_line = raw.splitlines(keepends=True)[line - 1]\n                    unmapped.append({\"original_role_path\": role_path, \"line\": line,\n                        \"original_line_bytes\": len(original_line),\n                        \"original_line_sha256\": digest(original_line),\n                        \"original_line_utf8\": original_line.decode(\"utf-8\")})\n                    recorded_lines.add(location)\n"
+    }
+  ],
+  "removed_original_tail": {
+    "from_line": 256,
+    "bytes": 3108,
+    "sha256": "9d36aed5c8059126b0684fb3e38b2dab76f77049bfd178728aea139d34a4ecbd"
+  },
+  "diagnostic_suffix_pin": {
+    "bytes": 758,
+    "sha256": "bca55d2e6d49cb8a55be2d5d933ea91d9199c6dc538bd764236bbdacbdd61715"
+  },
+  "inverse_prefix_exact": true,
+  "unchanged_classifier": true,
+  "all_gates_before_text_original_reads": true,
+  "all_per_file_pin_and_size_checks_unchanged": true,
+  "all_role_transforms_and_inverse_checks_unchanged": true,
+  "original_materializer_unchanged": true,
+  "original_publication_refusal_unchanged": true,
+  "outputs": {
+    "stdout": "Complete diagnostic JSON with exact original lines. Private values are operator inputs only.",
+    "stderr": "No intentional diagnostic data.",
+    "filesystem_writes": false,
+    "materializer_output_created": false
+  },
+  "meaning": "Collect every unrepresented line using the identical classifier, return1 when any remains. This is not materialization or publication.",
+  "source_cache_image_capture_authority": "Only explicitly listed closed text inputs through original gates; no new permission."
+}

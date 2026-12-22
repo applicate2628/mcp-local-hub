@@ -1,0 +1,18 @@
+{
+  "error": "TimeoutExpired: Command '['@@RECOVERY_FINAL_APPROVED_WORK_AREA_NESTED_JSON@@\\\\mcp-acceptance-rebuild-20261127-v1\\\\final-product-helper-inputs-v2\\\\literal-foreground-cli.exe', '--test-binary', '@@RECOVERY_FINAL_APPROVED_WORK_AREA_NESTED_JSON@@\\\\r8\\\\xdef4f9edfe60\\\\bundle\\\\mcphub-product\\\\mcphub.exe', '--expected-sha256', '546a11d8ed238070ce90c80bffe5ec1ac2a8c08c832940f8cde971db17515904', '--source-dir', '@@RECOVERY_FINAL_APPROVED_WORK_AREA_NESTED_JSON@@\\\\pub666-cli-fixtures-20261128\\\\internal\\\\cli', '--run-root', '@@RECOVERY_FINAL_APPROVED_WORK_AREA_NESTED_JSON@@\\\\r8\\\\xdef4f9edfe60\\\\suite', '--timeout', '5m', '--', '-test.paniconexit0', '-test.v=test2json', '-test.count=1', '-test.timeout=5m0s']' timed out after 320 seconds",
+  "exit_code": 1,
+  "issuer_nonce": "eb20465c89ab4b22a559e8e68d94c948",
+  "original_custody_complete": false,
+  "package": "mcp-local-hub/internal/cli",
+  "phase": "default",
+  "plan_sha256": "057e930ed02bb1d2cdc79d748c9d47b6346cb0602feaaa3e0ff55b7736f9021c",
+  "qualification_deadlines_extended": false,
+  "receipt_sha256": "9caaf357c218d1db58d0ed029802feae74ce4637ab57785f3e7e13e34e942a1d",
+  "replay": null,
+  "replay_deadline_monotonic_ns": 610987354070300,
+  "request_nonce": "6a257e1cf3da4233a74e5e25ef174706",
+  "request_sha256": "7d297c698be5ccd8e83178a38c5b662ad2e01000fe461274773da95a524137db",
+  "run": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\r8\\xdef4f9edfe60",
+  "schema": "literal-original-owner-response-v1",
+  "status": "FAIL"
+}

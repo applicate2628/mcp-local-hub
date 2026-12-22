@@ -1,0 +1,147 @@
+{
+  "schema": "acceptance-append-bounded-DATA-pin-receiving-v1",
+  "status": "ORIGINAL_DATA_RESULT_RECEIVED",
+  "original_call": {
+    "id": 236288,
+    "tool_reported_finished": true,
+    "exit_code_separately_exposed": false
+  },
+  "read_scope": "Exactly 25 enumerated immutable TOP/REC DATA files; no held Source/r10/cache/image/capture payload",
+  "result": {
+    "schema": "bounded-final-append-DATA-pins-v1",
+    "files": [
+      {
+        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime5-root-bound-inputs-review-v1.json",
+        "bytes": 1175,
+        "sha256": "232cca9e3c09566f3f8beca17655d6ee4a0c96c941c3e4a61f28c96baa9376a4"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime3-producer5-root-request-v1.json",
+        "bytes": 1415,
+        "sha256": "ecc0ec170d7e84551c561a4efa69cc7eda8fdfe00c1b1d74803397e829852c57"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v3\\binding.json",
+        "bytes": 5147,
+        "sha256": "32303c3fe9c5d24490617a9c12741be94537cc637b2780fc4901ad6239ac02a1"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v3\\runtime-inputs.json",
+        "bytes": 17064,
+        "sha256": "916803b7be36fa50fbf71365b5a1f3af664584297bef8d883df7a72a1192aaa9"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v3\\copy_closed_final_caches.py",
+        "bytes": 13419,
+        "sha256": "8adcbfb477ef95113d47a9e68ce0df57d04163900bfde2ac371c1e1b6cd70512"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v3\\templates-manifest.candidate.json",
+        "bytes": 3108,
+        "sha256": "0ad225f569954c7b5f2def6c047d2b735da92d947ed920970eceef7cef6269ae"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v3\\templates-manifest.reviewed.json",
+        "bytes": 3107,
+        "sha256": "73cacfe356b51305c5603bd8a0197c0bb63ec733c13255f3f72fdf0f7c67cc0f"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v3\\launch_full_final_original.ps1",
+        "bytes": 3776,
+        "sha256": "e5bda8dd47faf44556005b16bec1b16543e4f63c515a250a7c7692b7be8f4a95"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v3\\receive_full_final_closed.py",
+        "bytes": 57820,
+        "sha256": "b633c92cb5077f4a2c88db54f22760b5bbd72e99635fbe1c6f701df6cde4d02b"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v3\\delivery.json",
+        "bytes": 1891,
+        "sha256": "861f0cc16c018e4b20e43dace1bd2f58d0fa573acdc577087727e578a4e85d0b"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v3\\runtime-manifest.json",
+        "bytes": 3501,
+        "sha256": "8a9acb893c11cef15d34ae5fd517d6ff8a9a5271863920618c06f50771e641e8"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v3\\preparation.json",
+        "bytes": 945,
+        "sha256": "cb7803741fc9f733f1f825ac24e5fc49d44d08b994efc19763a58c15a7075186"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\root-review-source-preservation-v1.json",
+        "bytes": 3071,
+        "sha256": "185eb98ae529361b2d6ad767c0224ae7431dbf24629fda5df532495366387cbc"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\preserve-root-review-records-v1.ps1",
+        "bytes": 32810,
+        "sha256": "33f8a8005ca1ba922f1aabf4f605b216570588ae0202afa53fcf3c3984ae695e"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\review-producer5-candidates-root-v1.ps1",
+        "bytes": 6596,
+        "sha256": "9789a6e708cdb4059f7b6ec288d728dc8f4b43a935fafe9f00e89e751e7720a8"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\measure-producer5-and-negative-failed-v1.ps1",
+        "bytes": 2015,
+        "sha256": "b8ba624b7f2e2dff0e98d960761885b141ff155057349aba504d034f38ff26bc"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\review-runtime5-bound-inputs-root-v1.py",
+        "bytes": 6346,
+        "sha256": "68347040b92f519c83d2d456c647fdd6810cf67a2f03fd692f37db644a0b612a"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\review-runtime5-prepared-root-v1.py",
+        "bytes": 3675,
+        "sha256": "9a22c5e0cc522f813c7fccdb5514215337684b048c993ad9c8ab09cd4a3c43cd"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\review-runtime5-delivery-root-v1.py",
+        "bytes": 2877,
+        "sha256": "80b897a62ae43a909c2a0e733e196d5eeb8ea5e7f3be8e3db8b15dcaa3c938a0"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime5-root-prepared-review-v1.json",
+        "bytes": 1461,
+        "sha256": "bee703bdbfaedf1ba9b406d1b966f56902b8939a8a8d658b7339586ce2b73f4c"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime5-root-delivery-review-v1.json",
+        "bytes": 1267,
+        "sha256": "3889782174997463588192792cc48b14da216c6ce070da523a413692cc040b0b"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\cleanup-tail06cc-root-postcheck-v1.json",
+        "bytes": 534,
+        "sha256": "90cc16251f25fdfb22d9274009a3ba41077db26fc7d05521b7caaf237ad5848e"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\publication-recovery-closed-tail-root-receiving-v1.json",
+        "bytes": 1041,
+        "sha256": "ee79f5ddd5c76da7b9d41eac7eebda202988d1f30cf4b434a3c612494cfdf060"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\review-publication-recovery-closed-tail-root-v1.py",
+        "bytes": 8090,
+        "sha256": "93937bfa71499da1ee08703e8babd8590e13c0544c837e4173c0ce7037f81068"
+      },
+      {
+        "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\materialize-publication-recovery-closed-tail-root-v1.ps1",
+        "bytes": 2418,
+        "sha256": "011847c59d7ee068f835225e20e3c3cf61558bda0acd06bd001d3b9226b0ad7b"
+      }
+    ],
+    "files_read": 25,
+    "source_or_held_payload_read": false,
+    "native_execution": false,
+    "writes": false
+  },
+  "no_materializer_or_renderer_executed": true,
+  "no_native_command_started": true,
+  "no_full_qualification_granted": true
+}

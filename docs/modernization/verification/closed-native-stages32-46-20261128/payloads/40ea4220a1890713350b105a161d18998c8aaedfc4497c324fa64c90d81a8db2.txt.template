@@ -1,0 +1,77 @@
+{
+  "run": "runs/cache-acceptance-stage-20261128-v45",
+  "source": "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\pub666-cli-fixtures-20261128",
+  "head": "5cf16febc74e208ce5864efa976741dd6c47306e",
+  "environment": {
+    "GIT_OPTIONAL_LOCKS": "0",
+    "GIT_TERMINAL_PROMPT": "0",
+    "GIT_NO_REPLACE_OBJECTS": "1",
+    "GIT_NO_LAZY_FETCH": "1"
+  },
+  "observed_files": [
+    "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source5cf-binding\\root-source5cf-freeze.json",
+    "@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_DOUBLE_BACKSLASHES@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v43\\independent-root-data-audit.json"
+  ],
+  "steps": [
+    {
+      "name": "source-state-before-public-fetch",
+      "argv": [
+        "git",
+        "status",
+        "--porcelain=v1",
+        "--untracked-files=all"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "fetch-exact-current-pr666",
+      "argv": [
+        "git",
+        "fetch",
+        "--no-tags",
+        "origin",
+        "8dad3c0001a5cee5f25616c6a761f6bfdc8f30ab"
+      ],
+      "timeout": 120
+    },
+    {
+      "name": "public-pr666-exact-identity",
+      "argv": [
+        "git",
+        "show",
+        "--format=raw",
+        "--no-patch",
+        "8dad3c0001a5cee5f25616c6a761f6bfdc8f30ab"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "public-pr666-complete-tree",
+      "argv": [
+        "git",
+        "ls-tree",
+        "-r",
+        "--full-tree",
+        "8dad3c0001a5cee5f25616c6a761f6bfdc8f30ab"
+      ],
+      "timeout": 30
+    },
+    {
+      "name": "source-state-after-public-fetch",
+      "argv": [
+        "git",
+        "status",
+        "--porcelain=v1",
+        "--untracked-files=all"
+      ],
+      "timeout": 30
+    }
+  ],
+  "root_review": {
+    "purpose": "Acquire exact public ancestry for later reviewed local integration; Source unchanged",
+    "public_head": "8dad3c0001a5cee5f25616c6a761f6bfdc8f30ab",
+    "public_tree": "bd713dd624c64c30de7e2f21cc00694c20154c3f",
+    "source_freeze_sha256": "6f07c0356df666efd176e90215165cf04628256569eb2f8c57159cde2ac4c2b8",
+    "no_tests": true
+  }
+}

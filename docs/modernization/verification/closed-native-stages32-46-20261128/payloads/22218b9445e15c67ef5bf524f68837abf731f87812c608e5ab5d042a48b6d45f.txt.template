@@ -1,0 +1,166 @@
+{
+    "schema":  "publication-original-root-data-audit-v1",
+    "status":  "PASS",
+    "physical_complete":  true,
+    "scope":  "cache-acceptance-commit-20261128-v14",
+    "config_sha256":  "3db7eb4ec76e349ca403bb6bb89aba613d6e44b34dd237243b5058ff00010dc0",
+    "receipt_sha256":  "fe0d3c74abdda5f5aad2f11a4ef83e9d391c313e6c9bf97fbee79cb0f5358574",
+    "root_sha256":  "f5da24fc86bb95db367dafb24caca511fed7eb21edfc7376301afb67501b9e5e",
+    "outer_sha256":  "753d59961e85197d61d90d5cf881bb6a664232ef0b344097f342ff9fc3ce8793",
+    "commands_verified":  10,
+    "captures_verified":  20,
+    "results":  [
+                    {
+                        "name":  "head.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\cmd\\git.exe",
+                                     "rev-parse",
+                                     "HEAD"
+                                 ],
+                        "seconds":  0.03827829996589571,
+                        "exit_code":  0,
+                        "stdout_sha256":  "d8bcae82382fb00452a889974cd74d7a29a6830e349fc38502d06dccd717956a",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "267f076500b982475b57be45e8a7d8a03edcc2a6\n"
+                    },
+                    {
+                        "name":  "api-commit-status-before.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\cmd\\git.exe",
+                                     "status",
+                                     "--porcelain=v1",
+                                     "--untracked-files=all"
+                                 ],
+                        "seconds":  0.04905580007471144,
+                        "exit_code":  0,
+                        "stdout_sha256":  "d20a2ad993c8eb1b7e429e528545ef6c9f0d7c2382d8ca982cce167e90e9563e",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  " M internal/api/attach_client_apply.go\n M internal/api/attach_client_plan_windows_test.go\n M internal/api/default_client_scope_test.go\n M internal/api/install_hub_reconcile_test.go\n M internal/api/install_parsed_manifest_lane_b_test.go\n M internal/api/install_parsed_manifest_test.go\n M internal/api/install_test.go\n"
+                    },
+                    {
+                        "name":  "api-commit-existing-index.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\cmd\\git.exe",
+                                     "diff",
+                                     "--cached",
+                                     "--stat"
+                                 ],
+                        "seconds":  0.042759699979797006,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    },
+                    {
+                        "name":  "api-commit-diff-check.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\cmd\\git.exe",
+                                     "diff",
+                                     "--check"
+                                 ],
+                        "seconds":  0.07011249999050051,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    },
+                    {
+                        "name":  "commit-api-install-fixtures.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\cmd\\git.exe",
+                                     "commit",
+                                     "--only",
+                                     "-m",
+                                     "test(api): align installation fixtures with current admission contracts",
+                                     "--",
+                                     "internal/api/default_client_scope_test.go",
+                                     "internal/api/install_hub_reconcile_test.go",
+                                     "internal/api/install_test.go",
+                                     "internal/api/install_parsed_manifest_test.go",
+                                     "internal/api/install_parsed_manifest_lane_b_test.go"
+                                 ],
+                        "seconds":  0.6099632000550628,
+                        "exit_code":  0,
+                        "stdout_sha256":  "02814de4f30c01babd20434857e5b1b4d872f32becd6a715158985cd0d75a036",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "[work/cli-fixture-reuse-20261128-v1 53594be3] test(api): align installation fixtures with current admission contracts\n 5 files changed, 195 insertions(+), 150 deletions(-)\n"
+                    },
+                    {
+                        "name":  "install-fixtures-commit-identity.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\cmd\\git.exe",
+                                     "show",
+                                     "--format=raw",
+                                     "--no-patch",
+                                     "HEAD"
+                                 ],
+                        "seconds":  0.04591939994134009,
+                        "exit_code":  0,
+                        "stdout_sha256":  "f292ab4dbc7b4d4b3fa4965a0061f382ab4e9f45abae5b7b45752b284e0a94b4",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "commit 53594be38fd479f7099af15a2c2d67b220d7c683\ntree 8492e9e26bd44a0e325c0287ccea697546bb1e76\nparent 267f076500b982475b57be45e8a7d8a03edcc2a6\nauthor applicate2628 \u003cdima_den@inbox.ru\u003e 1795889651 +0300\ncommitter applicate2628 \u003cdima_den@inbox.ru\u003e 1795889651 +0300\n\n    test(api): align installation fixtures with current admission contracts\n"
+                    },
+                    {
+                        "name":  "commit-api-final-admission-interval.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\cmd\\git.exe",
+                                     "commit",
+                                     "--only",
+                                     "-m",
+                                     "test(api): measure the final admission interval",
+                                     "--",
+                                     "internal/api/attach_client_apply.go",
+                                     "internal/api/attach_client_plan_windows_test.go"
+                                 ],
+                        "seconds":  0.10544590000063181,
+                        "exit_code":  0,
+                        "stdout_sha256":  "5253c70e82d58382aef1fb6aa6ffe93ed2f046b5a16491a4af50e025152cd256",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "[work/cli-fixture-reuse-20261128-v1 a130f158] test(api): measure the final admission interval\n 2 files changed, 22 insertions(+), 10 deletions(-)\n"
+                    },
+                    {
+                        "name":  "final-api-source-identity.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\cmd\\git.exe",
+                                     "show",
+                                     "--format=raw",
+                                     "--no-patch",
+                                     "HEAD"
+                                 ],
+                        "seconds":  0.05111280002165586,
+                        "exit_code":  0,
+                        "stdout_sha256":  "f5ee173616acefb5dddef613ef198d813178113d412c06b44f7860fbf153571a",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "commit a130f1582bdd5b844c2ab5389e0ebc6b3734fdeb\ntree 63329b431f696e750ed65e5cc15b5853725acab4\nparent 53594be38fd479f7099af15a2c2d67b220d7c683\nauthor applicate2628 \u003cdima_den@inbox.ru\u003e 1795889652 +0300\ncommitter applicate2628 \u003cdima_den@inbox.ru\u003e 1795889652 +0300\n\n    test(api): measure the final admission interval\n"
+                    },
+                    {
+                        "name":  "final-api-source-index.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\cmd\\git.exe",
+                                     "ls-files",
+                                     "--stage"
+                                 ],
+                        "seconds":  0.051543000037781894,
+                        "exit_code":  0,
+                        "stdout_sha256":  "976d29fcd8702ddefbf86dbe12975eb67fdc42c03f6508c9c682ebebde355bef",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  "100644 8ed260ad5036af6cdea455fb042580fdf7555e7a 0\t.github/workflows/npm-publish.yml\n100644 fb1584ca2e05e964341ea8cb03ae691d3f3b493b 0\t.gitignore\n100644 e37b24d9804de327b0ed64b6ca7b0dccc0bda9d9 0\t.plans/2026-11/archguard-source-binding-20261122.json\n100644 05ed734c9844a67855ddaacf89223a53180a4cb9 0\t.plans/2026-11/cmake-terminal-closeout-20261122.json\n100644 9ac2ddc4dfd3ea6c54e67f89bae9b0f45d5a5a02 0\t.plans/2026-11/continuation-closeout-20261122.json\n100644 d46294b4a2644f09e1d5b0cb90c23b37200856f7 0\t.plans/2026-11/continuation-closeout-evidence-20261122.tar.xz\n100644 7184d58ba300faeff1a443486af73c78fe9b1cc0 0\t.plans/2026-11/continuation-final-readback-20261122.json\n100644 d605fe7430f0f808a9cf7d0a1d5ea6bff3f883a1 0\t.plans/2026-11/continuation-scope-audit-20261122.md\n100644 4221de27b445026ce9d5aa4e01746cb76af2947f 0\t.plans/2026-11/open-pr-integration-20261117.md\n100644 c7f1b4717279f5e437b59f08053b6550fdc3b2fc 0\t.plans/2026-11/p0-continuation-closeout-20261122.json\n100644 b9788f200a706e607d6dfa5e8b64ca83fbd1e172 0\t.plans/2026-11/p0-continuation-evidence-20261122.zip\n100644 9c468318038878d6f2a56df8d97956cee79becf0 0\t.plans/2026-11/p0-continuation-local-cleanup-20261122/cleanup_local.py\n100644 f67f9602810863c27c247a5933881d09163cbbed 0\t.plans/2026-11/p0-continuation-local-cleanup-20261122/local-cleanup-inventory.jsonl.gz\n100644 4f01561932d89fd208469b57978d9e89d363fc7b 0\t.plans/2026-11/p0-continuation-local-cleanup-20261122/local-cleanup.json\n100644 8aa020c0d77af6b4d3dc576f2d3c97198ed97365 0\t.plans/2026-11/p0-continuation-local-cleanup-20261122/plan-publication-readback.json\n100644 48c4580bdf22e6bdc43158dea03ec4f0e3812722 0\t.plans/2026-11/p0-next-architecture-triage-20261122.json\n100644 ee67733db9eb35f9019f2d4159b0d78fd86c1426 0\t.plans/2026-11/p0-next-closeout-20261122.json\n100644 fff6b9354e0e34bdd55fcf7ab702daead8af61ef 0\t.plans/2026-11/p0-next-evidence-20261122.zip\n100644 59162e42cc9a86003cdb6ac801893c8456a3c786 0\t.plans/2026-11/p0-publication-closeout-20261122.json\n100644 10b832d1075016f556bf19ed912259be3c1b5db4 0\t.plans/2026-11/p0-publication-readback-20261122.json\n100644 3c4910409bf20192f4d0b20da16db183ec9e1677 0\t.plans/2026-11/pr616-carbon-remediation.md\n100644 10e9b3d9b0d2682e1b04de9b7da719bf58140710 0\t.plans/2026-11/pr616-qualification-20261114/caller-receipt.json\n100644 cd9ecb22510dd781a9a264614714313fdd98626b 0\t.plans/2026-11/pr616-qualification-20261114/consent.log\n100644 8d8479a23544577aca87b3d7a15c1c100752147d 0\t.plans/2026-11/pr616-qualification-2026"
+                    },
+                    {
+                        "name":  "final-api-source-status.stdout.txt",
+                        "argv":  [
+                                     "@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_DOUBLE_BACKSLASHES@@\\cmd\\git.exe",
+                                     "status",
+                                     "--porcelain=v1",
+                                     "--untracked-files=all"
+                                 ],
+                        "seconds":  0.05656429997179657,
+                        "exit_code":  0,
+                        "stdout_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stderr_sha256":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "stdout_preview":  ""
+                    }
+                ],
+    "tests_executed":  false,
+    "reviewed_utc":  "2026-11-28T18:18:08.0541279Z"
+}

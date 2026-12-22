@@ -1,0 +1,29 @@
+$ErrorActionPreference='Stop'
+function Need($x,[string]$m){if(-not$x){throw $m}}
+function SHA([string]$p){$h=[Security.Cryptography.SHA256]::Create();try{[BitConverter]::ToString($h.ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','').ToLowerInvariant()}finally{$h.Dispose()}}
+$Source='@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_LITERAL@@\pub666-cli-fixtures-20261128'
+$Top='@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_LITERAL@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1'
+$Candidate='@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_LITERAL@@\mcp-acceptance-rebuild-20261127-v1\recovery-inputs-v1\public-d97d-overlap-composition-candidate-v1'
+$Route='@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_LITERAL@@\functional-route-20261126'
+Need ((SHA ($Route+'\runs\cache-acceptance-stage-20261128-v36\independent-root-data-audit.json'))-ceq'a0c01e84d49f9ad599d763ca143583506667493e3dab7e608fc39efe6145aada') 'Closed original merge audit'
+Need ((SHA ($Route+'\runs\cache-acceptance-stage-20261128-v37\unmerged-index-before-resolution.stdout.txt'))-ceq'edd7d4e642e72cbd4284bcca5ce05233909c738afc97f2802816f239b2f87cd5') 'Exact current six unmerged index stages'
+Need ((SHA ($Candidate+'\artifact-manifest.json'))-ceq'456ac7d9c0b60a662a04076cd95acdb3770cc37cd74e18669e874373ab29731f') 'Reviewed composition manifest'
+$Files=@(
+ [pscustomobject]@{path='internal/cli/supervisor_controller_orphan_reap_test.go';bytes=127581;sha256='2f72edcd4012e897b59bc42098c0f988a5343a40d2491338018bfbbd2b76711e'},
+ [pscustomobject]@{path='internal/process/run_strictly_contained_windows_test.go';bytes=23154;sha256='3ad1ffa90f2b719a21388812b0c6f45d893cf38be97b6dc701b789f2ee7941a4'}
+)
+$Output=$Top+'\source-d97-overlap-apply-v1.json'
+Need (-not(Test-Path -LiteralPath $Output)) 'Fresh application receipt'
+foreach($F in $Files){$P=Join-Path ($Candidate+'\after') $F.path;Need (([IO.FileInfo]$P).Length-eq$F.bytes -and (SHA $P)-ceq$F.sha256) 'Exact reviewed afterimage'}
+$Applied=@()
+foreach($F in $Files){
+ $P=Join-Path ($Candidate+'\after') $F.path
+ $Destination=Join-Path $Source $F.path
+ $Before=SHA $Destination
+ [IO.File]::WriteAllBytes($Destination,[IO.File]::ReadAllBytes($P))
+ Need ((SHA $Destination)-ceq$F.sha256 -and ([IO.FileInfo]$Destination).Length-eq$F.bytes) 'Written afterimage exact'
+ $Applied+=[pscustomobject]@{path=$F.path;conflicted_worktree_sha256=$Before;after_sha256=$F.sha256;bytes=$F.bytes}
+}
+$Result=[ordered]@{schema='reviewed-d97-overlap-application-v1';status='APPLIED_EXACT_REVIEWED_BYTES';our_parent='a130f1582bdd5b844c2ab5389e0ebc6b3734fdeb';public_parent='d97d2430f0e7f2ff2f985372e609210f427d8f65';unmerged_index_sha256='edd7d4e642e72cbd4284bcca5ce05233909c738afc97f2802816f239b2f87cd5';files=$Applied;synthetic_job_zero_adopted=$false;original_process_settlement_preserved=$true;tests_executed=$false}
+[IO.File]::WriteAllText($Output,($Result|ConvertTo-Json -Depth 7)+[char]10,[Text.UTF8Encoding]::new($false))
+[ordered]@{status=$Result.status;files=2;receipt_sha256=(SHA $Output)}|ConvertTo-Json

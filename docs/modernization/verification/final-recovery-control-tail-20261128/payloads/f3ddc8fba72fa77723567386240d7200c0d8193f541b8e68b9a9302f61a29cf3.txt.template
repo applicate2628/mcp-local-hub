@@ -1,0 +1,89 @@
+{
+  "schema": "foreground-progress-diagnostic-candidate-v1",
+  "status": "FROZEN_FUTURE_ONLY_NOT_EXECUTED",
+  "original_main": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\foreground-candidate-v4\\main_windows.go",
+    "bytes": 27303,
+    "sha256": "77949871b3c0cbea570241409cd40840be9c88db9f4e83fe71044db80f2155d7"
+  },
+  "original_parser_tests": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\foreground-candidate-v3\\main_windows_test.go",
+    "bytes": 2772,
+    "sha256": "9712a445ce383ce89ec3a6051d7eb11dee5cf29a08ba93854d0c85fa8c142a0b"
+  },
+  "auxiliary_roles": {
+    "main_windows.go": "afterimages/main_windows.go.txt",
+    "main_windows_test.go": "afterimages/main_windows_test.go.txt"
+  },
+  "result_schema": "literal-foreground-cli-run-v1",
+  "additive_diagnostic_field": "frame_progress",
+  "diagnostic_authority": false,
+  "bounds": {
+    "recent_events": 32,
+    "root_states": 128,
+    "root_name_utf8_bytes": 256,
+    "existing_frame_bytes": 4096
+  },
+  "unchanged_contracts": [
+    "original four Go arguments and5m timeout",
+    "existing5s bootstrap/work/cleanup deadlines",
+    "existing original RunForeground native ownership",
+    "seven-counter observation and cleanupPassed",
+    "UNKNOWN retention and all qualification/physical/capture predicates",
+    "path pins, original readers, sinks and finalization"
+  ],
+  "static_data_checks": {
+    "unchanged_functions": {
+      "main": "d5d8eadc1df0073631af2f02e0b6c0fa994ce3e9958af29bbaff66d0715f50d0",
+      "retainUnknownReceiver": "0e63983c595cdfbfe97be6838ff90ef6f0655c90b859b7a1c34c12638cab203a",
+      "observeTestLine": "43185fa0168224853b990b8cf53210661500d986afed8e73e149f9130e63ff48",
+      "cleanupPassed": "9e4fc09916843bc7de356874f9cdddbb25a7ea3b0aee7791808e70539eb0b524",
+      "awaitCapture": "a0b6b525dac55b132f314d3b9f3f2dd53679be0d7c36c1fd7eff53f2dfde3679",
+      "closeSlot": "b84281bb64426740d2428042492c1864fabd6ae875d0384b05f6beafff9e58f7",
+      "finalizeSink": "f3978e83237fc4b505380e3655a681a5584399d1f0c29ba05056d630587ea145",
+      "closePathPins": "c88d9e1ca1ea938dc8c325627f8e15685fbebe38cd0654c4758f1d32869bb43e",
+      "pinOrdinaryPath": "f7aaaec7a87cd657a815c09c7713f33d0991c16615e53f86aa9d3ac553383bec",
+      "publishReceiverResult": "955cfbfc5281e17bb2971e5c56fd9795859e311481dd9e1a9015825c6a917ba9",
+      "validateArgs": "c8866c877cb36432088d664338480a9f3776e39271529b192f926e3255b6a2b8"
+    },
+    "run_difference": "one snapshot assignment in existing stdoutDone branch",
+    "capture_difference": "one immutable progress snapshot publication before existing Result/Done",
+    "diff_round_trip_exact": true,
+    "compiled": false,
+    "tests_executed": false
+  },
+  "parser_test_roots_added": 5,
+  "parser_tests_executed": false,
+  "compiled": false,
+  "active_runtime_modified": false,
+  "tracked_source_modified": false,
+  "current_unknown_payload_read": false,
+  "current_owner_closed": false,
+  "files": [
+    {
+      "path": "source-delta.patch",
+      "bytes": 12543,
+      "sha256": "ae8a46b2dbb5dfe07650080dc55e3e7c0047c004be087bf96a885193f8613ebc"
+    },
+    {
+      "path": "afterimages/main_windows.go.txt",
+      "bytes": 31148,
+      "sha256": "df81efe01d5cdcdeaccb18b25814c9c1718c7ac2dca57311e6d6880117cdf9ea"
+    },
+    {
+      "path": "afterimages/main_windows_test.go.txt",
+      "bytes": 8799,
+      "sha256": "f7f874e2c53f73f1d7cb280200860ebabe291f1a77653739981fe13b439411e5"
+    },
+    {
+      "path": "current-r8-unknown-control-observation.json",
+      "bytes": 8383,
+      "sha256": "159ba43484a1826265b248477b5082c1097617a7696270bf42be3f735a1d18f7"
+    },
+    {
+      "path": "README.md",
+      "bytes": 7525,
+      "sha256": "42c5bb70a9e817af4546ecf082f3491edbbaf7488c1035185570f61fdc2e1cfd"
+    }
+  ]
+}

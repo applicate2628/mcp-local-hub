@@ -1,0 +1,11 @@
+M	.plans/2026-11/open-pr-integration-20261117.md
+M	docs/modernization/verification/closed-native-stages21-28-20261128/README.md
+M	docs/modernization/verification/closed-native-stages21-28-20261128/artifact-manifest.json
+M	docs/modernization/verification/closed-native-stages21-28-20261128/author-data-checks.json
+M	docs/modernization/verification/closed-native-stages21-28-20261128/disclosure-review.json
+M	docs/modernization/verification/closed-native-stages21-28-20261128/evidence.json
+D	docs/modernization/verification/closed-native-stages21-28-20261128/payloads/5e3a6517a9fed3a329cea60d12915965720b37c2bb6a865880d3c0c05ed48feb.txt
+M	docs/modernization/verification/closed-native-stages21-28-20261128/reconstruct_sources.py
+M	docs/modernization/verification/closed-native-stages21-28-20261128/resource-disposition.json
+M	docs/modernization/verification/closed-native-stages21-28-20261128/source-bindings.json
+M	docs/modernization/verification/closed-native-stages21-28-20261128/source-provenance.json

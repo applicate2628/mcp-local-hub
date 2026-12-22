@@ -1,0 +1,70 @@
+{
+  "schema": "namespace-copy-ephemeral-artifacts-v2",
+  "status": "PREPARED_NOT_EXECUTED",
+  "files": [
+    {
+      "path": ".gitattributes",
+      "bytes": 8,
+      "sha256": "705fd4d6451a31d36b3df7de96f83f30ac976c9b4a6d1e51671d8e2f33e2d0da"
+    },
+    {
+      "path": "api-prechild-control-projection.json",
+      "bytes": 2348,
+      "sha256": "85adb974e2f95bd7e35544402480aad86827bba3b4eaf6d5eb687ed5e8996bc1"
+    },
+    {
+      "path": "cli-progress-control-projection.json",
+      "bytes": 8102,
+      "sha256": "afb739fdc08be84fa3389c2174e25afbc4acf5dda038c9b057bbb60e091fd878"
+    },
+    {
+      "path": "evidence.json",
+      "bytes": 3067,
+      "sha256": "c56d3b412caa675970a8c1ec70c25ae41453cf49f3ad2cfd82c3bf8db36274d6"
+    },
+    {
+      "path": "main_windows.go.txt",
+      "bytes": 25674,
+      "sha256": "9ae3aa43c8ec8d03401b6a837db448d7a001fcbd17ef1bac11150bfdc425a013"
+    },
+    {
+      "path": "prebuilt_windows.go.txt",
+      "bytes": 21129,
+      "sha256": "508ca7e9010ac8e69dcd5466121f704bad8eecb9d11bc754d05695daead21ba1"
+    },
+    {
+      "path": "README.md",
+      "bytes": 9347,
+      "sha256": "fd681523726dfadae7d7589ad72156c6dd91a27b36e3076ee034e44b66abda7a"
+    },
+    {
+      "path": "source-delta.patch",
+      "bytes": 1060,
+      "sha256": "eaf780c6bd00b556eb0bd52bb4162af4a33d8450ec95518106e01684cf1c1f62"
+    }
+  ],
+  "parent": {
+    "directory": "namespace-copy-diagnostic-candidate-v1",
+    "artifact_manifest_sha256": "aea59fad3afc531182e9d9d788eeb616624d69dbbab73ad31038ce6acc686771"
+  },
+  "source_delta": {
+    "main_unchanged": true,
+    "prebuilt_parent_sha256": "1d9673ee63e7a8b25cf335cd24990485148a8ebe9a2e3fedcdeca2eb32ed350d",
+    "prebuilt_candidate_sha256": "508ca7e9010ac8e69dcd5466121f704bad8eecb9d11bc754d05695daead21ba1",
+    "exclusive_change": "Only transient-image Sync and its two timing marks removed; comment clarified; successful named return remains joined with both original Close results.",
+    "exact_two_anchor_forward_and_reverse": true
+  },
+  "author_review": {
+    "full_candidate_text_received": true,
+    "file_sizes_from_independent_metadata": true,
+    "digest_basis": "UTF-8 full text readback with exact final newline count matched to file sizes; source pins also match the previously frozen exact parent/candidate pins; root must verify original file bytes before binding.",
+    "original_r9_controls_only": true,
+    "source_cache_image_or_raw_capture_access": false,
+    "native_commands_started": 0,
+    "compiled": false,
+    "executed": false,
+    "full_acceptance_granted": false,
+    "old_results_relabelled": false,
+    "root_review_required": true
+  }
+}

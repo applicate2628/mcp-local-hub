@@ -1,0 +1,98 @@
+{
+  "schema": "final-run-materializer-candidate-manifest-v2",
+  "status": "FROZEN_DATA_CANDIDATE_NOT_MATERIALIZED",
+  "boundary": "PRODUCER5_HISTORICAL_CLOSED_R10_CONTROL_FAILURE_STAGE59_SOURCE11_PRODUCER6_FAIL_CLOSED_CHECKPOINT",
+  "files": [
+    {
+      "path": "collect_checkpoint_control_pins.ps1",
+      "bytes": 3540,
+      "sha256": "f31f8bed8f61055f21f9af5bdc9a312d9de2ce4717c3e29eb0f51eab6cdc1b6f"
+    },
+    {
+      "path": "collected-checkpoint-control-pins.json",
+      "bytes": 3755,
+      "sha256": "5f4a50b766ad91883332307d76db569c53fc983b2b184fcb0e4cfd6aa934c27b"
+    },
+    {
+      "path": "materialization-config.json",
+      "bytes": 3137,
+      "sha256": "ae149d8716d7db2f6564b6c9b63aab972d774be12241eabc4e826b477848841d"
+    },
+    {
+      "path": "README.md",
+      "bytes": 11737,
+      "sha256": "dae3e7c780088f5333661f117c8b8e743fd8fb5fbc72c8f6354ede46250af6f7"
+    },
+    {
+      "path": "owned-report-draft.md",
+      "bytes": 5698,
+      "sha256": "baf4b333174086d2eee4d84e200fb012d7fbea80d12573faeacfdf8b8f57d424"
+    },
+    {
+      "path": "static-DATA-admission.json",
+      "bytes": 5863,
+      "sha256": "abb3fe5ea906141914707178d98ddf667ad00d17365c25569657eafc97c6cb90"
+    },
+    {
+      "path": "input-inventory.json",
+      "bytes": 461418,
+      "sha256": "abb70d7664cc44b599feedc0893918d8e308bbbc12f3cbb5394d949c6549e87e"
+    }
+  ],
+  "artifact_count_including_manifest": 8,
+  "declared_parent": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-run-materializer-draft-v1\\input-inventory.draft.json",
+    "bytes": 208710,
+    "sha256": "62f2a189f9dde63907d3efcdb8891dd5e6d49cc690e18c987ce38c83cdc60714"
+  },
+  "previous_input_rows_unchanged": 156,
+  "previous_gates_unchanged": 26,
+  "input_rows": 273,
+  "prospective_originals_including_inventory": 274,
+  "gates": 49,
+  "external_exact_references": 34,
+  "required_packaging_roles": 24,
+  "private_roles_input": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-run-explicit-roles-candidate-v2.json",
+    "bytes": 1281,
+    "sha256": "ec04c3570da2271d68a6c1f3b275b8d695704f3cfe76aa7e22dc820d1a0061d2",
+    "never_publish_raw": true
+  },
+  "selected_materializer": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\final-evidence-materializer-candidate-v3\\materialize_evidence.py",
+    "bytes": 17332,
+    "sha256": "882ff10082583b99c46d276ccec56f329509d288bbd6cefcd48e3db8641578d3",
+    "unchanged": true,
+    "executed": false
+  },
+  "output": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-run-evidence-v1",
+  "public_basename": "acceptance-final-run-20261129",
+  "accepted_joint_package": {
+    "basename": "publication-recovery-closed-tail-20261129",
+    "manifest_sha256": "64e56c381790c69c4365b4ac8f93baf347c1a4638f67d2a3a967da989e53f05a",
+    "state": "ROOT_ACCEPTED_DATA_JOINT_PUBLICATION_PENDING"
+  },
+  "author_static_checks": {
+    "old_rows_exact": true,
+    "old_gates_exact": true,
+    "unique_roles": true,
+    "unique_gates": true,
+    "all_gates_resolved": true,
+    "allowed_rows": true,
+    "no_held_r10_captures": true,
+    "first_only_stage59": true,
+    "pins": true,
+    "counts": true,
+    "roles": true,
+    "required_plan_fields": true,
+    "private_file_not_input": true,
+    "producer6_exact_captures": true
+  },
+  "source_cache_images_raw_held_read": false,
+  "materializer_executed": false,
+  "renderer_executed": false,
+  "native_commands_executed": false,
+  "full_acceptance_granted": false,
+  "producer7_runtime7_included": false,
+  "independent_review_pending_at_author_snapshot": true
+}

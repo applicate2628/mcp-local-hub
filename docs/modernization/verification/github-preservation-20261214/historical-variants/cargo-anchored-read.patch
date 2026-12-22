@@ -1,0 +1,18 @@
+diff --git a/experiments/rust-anchored-read/Cargo.toml b/experiments/rust-anchored-read/Cargo.toml
+index b27bbbf5234e90ad7ce4d41e45cac5d26df3b139..0b13ec2e84e68d3219e124b43f01083f58657b84 100644
+--- a/experiments/rust-anchored-read/Cargo.toml
++++ b/experiments/rust-anchored-read/Cargo.toml
+@@ -5,8 +5,8 @@ edition = "2021"
+ publish = false
+ 
+ [dependencies]
+-sha2 = "=0.10.9"
+-zeroize = "=1.9.0"
++sha2 = "0.10.9"
++zeroize = "1.9.0"
+ 
+ [target.'cfg(windows)'.dependencies]
+-windows-sys = { version = "=0.61.2", features = ["Wdk_Foundation", "Wdk_Storage_FileSystem", "Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_IO", "Win32_System_Threading"] }
+\ No newline at end of file
++windows-sys = { version = "0.61.2", features = ["Wdk_Foundation", "Wdk_Storage_FileSystem", "Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_IO", "Win32_System_Threading"] }
+\ No newline at end of file

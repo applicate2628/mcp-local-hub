@@ -1,0 +1,403 @@
+{
+  "schema": "c-frontend-minimal-environment-candidate-v1",
+  "status": "CANDIDATE_NOT_BOUND_NOT_EXECUTED",
+  "files": [
+    {
+      "path": "run-c-frontend-minimal.ps1",
+      "bytes": 2267,
+      "sha256": "34f5c0ba241394ad5e245d5d4f42e3c2afa674d7d97ac5a36b307bd29b0960f1"
+    },
+    {
+      "path": "exact-environment.json",
+      "bytes": 2275,
+      "sha256": "562b8b65d2090b91da905949cd78b36a732e28deaee9e1a6f1d9e51d0fa5b85d"
+    },
+    {
+      "path": "README.md",
+      "bytes": 7074,
+      "sha256": "1c38969b5ad0fbb11be892ae04f8333490e5c9231390095970f35c43ec77922d"
+    }
+  ],
+  "candidate_members": 4,
+  "planned_scope": {
+    "stage": "cache-acceptance-stage-20261128-v69",
+    "run_directory": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v69",
+    "source_directory": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src13",
+    "expected_head": "e7d8ad888689cc76d5fd51bbd27601a3e4d764b0",
+    "working_tree": "Root must bind actual reviewed post-Stage68 dirty changes; no clean-source claim",
+    "native_owner": "existing unmodified native guard/Job; root creates config after Stage68 receiving"
+  },
+  "base_environment": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\vswhere-environment-diagnostic-candidate-v1\\minimal-environment.json",
+    "bytes": 856,
+    "sha256": "775d87761cf46a74ffe5b62948e2e1603f1d781fd4201a58147c4565b44e8cad",
+    "keys": 17,
+    "origin": "Frozen vswhere controlled diagnostic base, accepted Stage67"
+  },
+  "environment": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\c-frontend-minimal-environment-candidate-v1\\exact-environment.json",
+    "bytes": 2275,
+    "sha256": "562b8b65d2090b91da905949cd78b36a732e28deaee9e1a6f1d9e51d0fa5b85d",
+    "keys": 32,
+    "mode": "ProcessStartInfo.Environment.Clear followed by complete exact map",
+    "delta": [
+      {
+        "key": "APPDATA",
+        "before": null,
+        "after": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v69\\profile\\AppData\\Roaming"
+      },
+      {
+        "key": "GOCACHE",
+        "before": null,
+        "after": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\go-build"
+      },
+      {
+        "key": "GOFLAGS",
+        "before": null,
+        "after": "-mod=readonly"
+      },
+      {
+        "key": "GOMODCACHE",
+        "before": null,
+        "after": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\source12-focused-inputs-v1\\private\\go-mod"
+      },
+      {
+        "key": "GOPATH",
+        "before": null,
+        "after": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v69\\profile\\go"
+      },
+      {
+        "key": "GOPROXY",
+        "before": "https://proxy.golang.org,direct",
+        "after": "off"
+      },
+      {
+        "key": "GOSUMDB",
+        "before": "sum.golang.org",
+        "after": "off"
+      },
+      {
+        "key": "GOTMPDIR",
+        "before": null,
+        "after": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v69\\tmp"
+      },
+      {
+        "key": "GOTOOLCHAIN",
+        "before": null,
+        "after": "local"
+      },
+      {
+        "key": "HOME",
+        "before": null,
+        "after": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v69\\profile"
+      },
+      {
+        "key": "LOCALAPPDATA",
+        "before": null,
+        "after": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v69\\profile\\AppData\\Local"
+      },
+      {
+        "key": "ProgramData",
+        "before": null,
+        "after": "@@RECOVERY_FINAL_PROGRAM_DATA_ROOT_JSON@@"
+      },
+      {
+        "key": "PSMODULEANALYSISCACHEPATH",
+        "before": null,
+        "after": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v69\\profile\\ModuleAnalysisCache"
+      },
+      {
+        "key": "TEMP",
+        "before": null,
+        "after": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v69\\tmp"
+      },
+      {
+        "key": "TMP",
+        "before": null,
+        "after": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v69\\tmp"
+      },
+      {
+        "key": "TMPDIR",
+        "before": null,
+        "after": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v69\\tmp"
+      },
+      {
+        "key": "USERPROFILE",
+        "before": null,
+        "after": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v69\\profile"
+      }
+    ]
+  },
+  "tools": {
+    "go": {
+      "path": "@@RECOVERY_FINAL_GO_DISTRIBUTION_ROOT_JSON@@\\bin\\go.exe",
+      "bytes": 17620480,
+      "sha256": "0176dbac02ff27ef54c6bc5b316c7c2a2a89f7c8cf5fd314a0e03d6d2b924113",
+      "pin_source": "root supplied exact previously pinned tool metadata; author did not read executable"
+    },
+    "powershell": {
+      "path": "@@RECOVERY_FINAL_NATIVE_POWERSHELL_WORK_AREA_JSON@@\\bns26\\pwsh7\\pwsh.exe",
+      "minimum_version": "7.0",
+      "path_source": "accepted closed Stage67 config 8b36d9…; root uses existing tool identity binding"
+    },
+    "vswhere": {
+      "path": "@@RECOVERY_FINAL_PROGRAM_FILES_32_JSON@@\\Microsoft Visual Studio\\Installer\\vswhere.exe",
+      "sha256": "c54f3b7c9164ea9a0db8641e81ecdda80c2664ef5a47c4191406f848cc07c662",
+      "pin_source": "accepted frozen Stage67 probe script; actual compiler selection remains the unchanged test build script"
+    }
+  },
+  "wrapper_argv": [
+    "@@RECOVERY_FINAL_NATIVE_POWERSHELL_WORK_AREA_JSON@@\\bns26\\pwsh7\\pwsh.exe",
+    "-NoLogo",
+    "-NoProfile",
+    "-NonInteractive",
+    "-File",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\c-frontend-minimal-environment-candidate-v1\\run-c-frontend-minimal.ps1"
+  ],
+  "go_argv": [
+    "@@RECOVERY_FINAL_GO_DISTRIBUTION_ROOT_JSON@@\\bin\\go.exe",
+    "test",
+    "-v",
+    "-count=1",
+    "-timeout",
+    "5m",
+    "-run",
+    "^TestCstDirectFrontendCrossesGoCapabilityAndFixedLocalPipe$",
+    "./internal/daemon"
+  ],
+  "root_outer_powershell_environment": {
+    "TEMP": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v69\\tmp",
+    "TMP": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v69\\tmp",
+    "TMPDIR": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v69\\tmp",
+    "GOTMPDIR": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v69\\tmp",
+    "HOME": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v69\\profile",
+    "USERPROFILE": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v69\\profile",
+    "APPDATA": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v69\\profile\\AppData\\Roaming",
+    "LOCALAPPDATA": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v69\\profile\\AppData\\Local",
+    "PSMODULEANALYSISCACHEPATH": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v69\\profile\\ModuleAnalysisCache"
+  },
+  "roots_created_by_script_when_executed": [
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v69\\tmp",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v69\\profile",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v69\\profile\\AppData\\Roaming",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v69\\profile\\AppData\\Local",
+    "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v69\\profile\\go"
+  ],
+  "existing_caches": {
+    "GOCACHE": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\go-build",
+    "GOMODCACHE": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\source12-focused-inputs-v1\\private\\go-mod",
+    "module_copy_receipt": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\source12-focused-inputs-v1\\module-copy-receipt.json",
+      "sha256": "b3009536ad38ee48f60cb4da99aa70de0501c6df46a965bfc7ce31a592b56096",
+      "provenance": "accepted Stage66 config metadata; no cache payload read"
+    },
+    "module_copy_inventory_sha256": "e26d8188a29ba9ce4ab765bb840b13d724c71cbcfedeb6dd14ded8e8f83a35ab",
+    "last_consumer_to_receive_before_launch": "Stage68",
+    "cache_copy_or_payload_read_by_author": false
+  },
+  "expected_source_inputs": [
+    {
+      "path": "internal/daemon/cst_direct_frontend_e2e_windows_test.go",
+      "bytes": 4446,
+      "sha256": "62fa983625f042a9adb632671e42c37443745a81d687815ecbe01474ad7e0e97",
+      "git_blob": "4b45825727b905251bf97a27b92101e33ee3e71b",
+      "base_commit": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+      "base_origin": "fixed public GitHub source matched to its public tree",
+      "actual_Source13_checked": false,
+      "root_actual_check_required": true
+    },
+    {
+      "path": "servers/electromagnetics-mcp/native/cst-runtime/build_test_frontend.ps1",
+      "bytes": 4689,
+      "sha256": "dcfbd6de04040ea835acdb6e552cdb11a9ba8e8b2134572def75977b4620693d",
+      "git_blob": "73b5d6600ab543382853d84c39c2bf915e6b5e71",
+      "base_commit": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+      "base_origin": "fixed public GitHub source matched to its public tree",
+      "actual_Source13_checked": false,
+      "root_actual_check_required": true
+    },
+    {
+      "path": "servers/electromagnetics-mcp/native/cst-runtime/mcphub_cst_runtime.c",
+      "bytes": 11200,
+      "sha256": "af793a2656e09c5f2646078938688d7a8f199194b69682724e7d3966498ea041",
+      "git_blob": "f9ccccee7be31dc0e61725a2df201e050ca3bdbf",
+      "base_commit": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+      "base_origin": "fixed public GitHub source matched to its public tree",
+      "actual_Source13_checked": false,
+      "root_actual_check_required": true
+    }
+  ],
+  "prior_diagnostic": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source13-vswhere-stage67-root-acceptance-v1.json",
+    "bytes": 5634,
+    "sha256": "937c42e1dee533755dd0eeceabfe14beb454034713332c23b7a1fbaa3043021e",
+    "status": "PASS",
+    "physical_complete": true,
+    "scope": "VS discovery only",
+    "minimal_discovered_count": 0,
+    "minimal_plus_ProgramData_discovered_count": 1,
+    "compiler_or_integration_test_executed": false
+  },
+  "current_stage68_handoff": {
+    "original_root_and_outer_reported_closed": true,
+    "original_exit": 1,
+    "source": "root handoff message; not independently reread by candidate author",
+    "actual_root_receiving_pin": null,
+    "actual_post_stage68_source_binding": null,
+    "stage69_config_pin": null,
+    "launch_status": "NOT_BOUND_NOT_RUN",
+    "reported_root_control_sha256": "4c19b3196a44809c8639d71b29f4d08ff8340fc1e16a97ef2c4420d7342a3975"
+  },
+  "root_review_required": [
+    "Review whole script/environment/manifest and verify actual saved pins.",
+    "Receive actual original Stage68 closure/captures and confirm no remaining consumer of the selected source/cache scopes.",
+    "Bind actual post-Stage68 Source13 working state and verify all three fixed C frontend inputs; do not replace that binding with HEAD alone.",
+    "Bind existing PowerShell/Go/vswhere tools through the unchanged native route.",
+    "Set D outer PowerShell profile/temp/module-cache environment before launching the wrapper.",
+    "Create fresh Stage69 config and use the unchanged native owner/Job; no runtime/guard/ACK edits or additional process owner."
+  ],
+  "expected_receiving": {
+    "selected_root": "TestCstDirectFrontendCrossesGoCapabilityAndFixedLocalPipe",
+    "top_level_roots": 1,
+    "required_native_go_exit_code": 0,
+    "required_stdout_markers": [
+      "=== RUN   TestCstDirectFrontendCrossesGoCapabilityAndFixedLocalPipe",
+      "--- PASS: TestCstDirectFrontendCrossesGoCapabilityAndFixedLocalPipe"
+    ],
+    "skip_qualifies": false,
+    "original_owner_native_io_captures_required": true,
+    "immutable_inputs_required": true,
+    "go_timeout": "5m",
+    "existing_test_enrollment_pipe_context_seconds": 5,
+    "wrapper_timeout_added": false,
+    "full_commands_qualified": false,
+    "mandatory44_qualified": false,
+    "go_timeout_scope": "Go test binary execution, including the test's native compilation; outer Go compilation and total synchronous WaitForExit remain under the existing native owner's budget, not a new script timeout."
+  },
+  "static_review": {
+    "source_line_evidence": {
+      "internal/daemon/cst_direct_frontend_e2e_windows_test.go": [
+        {
+          "line": 36,
+          "text": "func TestCstDirectFrontendCrossesGoCapabilityAndFixedLocalPipe(t *testing.T) {"
+        },
+        {
+          "line": 50,
+          "text": "\tbuild := exec.Command(shell, \"-NoProfile\", \"-File\", filepath.Join(nativeRoot, \"build_test_frontend.ps1\"), \"-OutputPath\", image)"
+        },
+        {
+          "line": 52,
+          "text": "\tif output, buildErr := build.CombinedOutput(); buildErr != nil {"
+        },
+        {
+          "line": 70,
+          "text": "\tlistener, err := winio.ListenPipe(pipe, &winio.PipeConfig{MessageMode: false, InputBufferSize: 4096, OutputBufferSize: 4096})"
+        },
+        {
+          "line": 88,
+          "text": "\thost, err := NewStdioHost(HostConfig{Command: image, Args: []string{\"--role=frontend\"}, Env: map[string]string{\"MCPHUB_CST_TEST_FRONTEND_PIPE\": pipe}, LaunchCapability: &LaunchCapabilityConfig{Task: api.SupervisorCstTaskV1, Generation: 1, Enrollment: enrollment, DirectImage: receipt}})"
+        },
+        {
+          "line": 92,
+          "text": "\tctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)"
+        },
+        {
+          "line": 106,
+          "text": "\t\tif len(raw) != 32 {"
+        },
+        {
+          "line": 110,
+          "text": "\t\tif hex.EncodeToString(sum[:]) != req.CapabilitySHA256 {"
+        }
+      ],
+      "servers/electromagnetics-mcp/native/cst-runtime/build_test_frontend.ps1": [
+        {
+          "line": 9,
+          "text": "$vswhere = Join-Path $programFilesX86 'Microsoft Visual Studio\\Installer\\vswhere.exe'"
+        },
+        {
+          "line": 13,
+          "text": "$vsOutput = @(& $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath)"
+        },
+        {
+          "line": 73,
+          "text": "$flags = @('/nologo','/c','/TC','/O2','/Oi-','/GS-','/GR-','/Zl','/W4','/WX','/guard:cf','/DUNICODE','/D_UNICODE','/DCST_TEST_FRONTEND_E2E')"
+        },
+        {
+          "line": 75,
+          "text": "& $cl @flags \"/Fo$obj\" $source; if($LASTEXITCODE){throw \"cl failed: $LASTEXITCODE\"}"
+        },
+        {
+          "line": 76,
+          "text": "& $link /NOLOGO /NODEFAULTLIB /ENTRY:mcphub_cst_entry /SUBSYSTEM:WINDOWS /MACHINE:X64 /MANIFEST:NO /INCREMENTAL:NO /OPT:REF /OPT:ICF /DYNAMICBASE /HIGHENTROPYVA /NXCOMPAT /CETCOMPAT /GUARD:CF /DEPENDENTLOADFLAG:0x800 /BREPRO /RELEASE \"/OUT:$OutputPath\" $obj $kernel32; if($LASTEXITCODE){throw \"link failed: $LASTEXITCODE\"}"
+        }
+      ],
+      "servers/electromagnetics-mcp/native/cst-runtime/mcphub_cst_runtime.c": [
+        {
+          "line": 28,
+          "text": "    DWORD flags = 0;"
+        },
+        {
+          "line": 125,
+          "text": "#ifdef CST_TEST_FRONTEND_E2E"
+        },
+        {
+          "line": 126,
+          "text": "static BOOL frontend_test_exchange(void) {"
+        },
+        {
+          "line": 130,
+          "text": "    inherited=(HANDLE)(ULONG_PTR)raw; if(!clear_inherit(inherited)||!read_all(inherited,capability,32))return FALSE;"
+        },
+        {
+          "line": 134,
+          "text": "    if(!write_all(pipe,capability,32)){CloseHandle(pipe);return FALSE;} CloseHandle(pipe); return TRUE;"
+        },
+        {
+          "line": 146,
+          "text": "#ifdef CST_TEST_FRONTEND_E2E"
+        },
+        {
+          "line": 147,
+          "text": "    if(contains_argument(line,L\"--role=frontend\")&&frontend_test_exchange())ExitProcess(0);"
+        }
+      ]
+    },
+    "checks": {
+      "only_one_original_process_object": true,
+      "only_one_start": true,
+      "synchronous_original_wait": true,
+      "exit_after_wait_then_dispose": true,
+      "exact_child_environment_clear": true,
+      "no_redirects": true,
+      "no_shell_execute": true,
+      "no_new_job_kill_wait_timeout": true,
+      "unchanged_base_environment_keys": true,
+      "shared_private_home_profile": true,
+      "all_four_temps_same_private_directory": true,
+      "all_profile_and_cache_operands_on_agreed_D_root": true,
+      "no_ALLUSERSPROFILE_override": true,
+      "public_test_has_no_skip": true,
+      "source_oracle_and_build_scripts_changed": false,
+      "powershell_ast_or_native_executed": false,
+      "no_Source13_payload_reads": true
+    },
+    "build_contract": "Actual vswhere/MSVC/SDK compilation and linking; unchanged compiler flags, no substitute or skip.",
+    "capability_contract": "Actual compiled frontend receives inherited 32-byte capability and writes to fixed local named pipe; Go assertion compares exact SHA-256 with enrollment.",
+    "fixture_limit": "Enrollment service and package identity are existing synthetic fixtures; no production provisioning proof is asserted."
+  },
+  "author_actions": {
+    "data_files_written_only_in_candidate": true,
+    "source13_read": false,
+    "cache_payload_read": false,
+    "native_started": false,
+    "go_started": false,
+    "git_started": false,
+    "powershell_ast_or_execution": false,
+    "compiler_started": false,
+    "guard_or_ack_changed": false,
+    "environment_installed": false,
+    "run69_directory_created": false,
+    "result": "NOT_RUN"
+  }
+}

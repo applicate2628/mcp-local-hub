@@ -1,0 +1,10 @@
+tree 5f220361273218cb380bed75f485c97042171c5d
+parent f7419bb6a1176684947883e71e9306d96f276abe
+author applicate2628 <dima_den@inbox.ru> 1796072258 +0300
+committer applicate2628 <dima_den@inbox.ru> 1796072258 +0300
+
+fix(gui): return ordinary Hub shutdown failures
+
+Preserve the existing transport shutdown result through the producer barrier and each terminal Server return. Keep the restart callback interface and original failure causes.
+
+Native C9 overlay regression: clean cancellation passes before; three lost-error cases fail before and pass after. The new regression and three adjacent lifecycle roots pass after. Product build, installed acceptance and full gates remain pending.

@@ -1,0 +1,5 @@
+{
+  "error": "RuntimeError: original issuer closed admission; raw capture access refused",
+  "request_nonce": "0a16484e6f0545ef9af107fdc1699931",
+  "request_sha256": "6ed334414f4b8a570a313bc4d75c13fd7473bcb4888da427e73412685f2d7ef8"
+}

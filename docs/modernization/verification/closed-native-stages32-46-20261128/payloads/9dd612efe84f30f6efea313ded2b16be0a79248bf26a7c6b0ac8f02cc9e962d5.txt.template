@@ -1,0 +1,274 @@
+"""Receive only the CLOSED native stage42 trace experiment; no processes or cleanup."""
+import argparse
+import hashlib
+import json
+import os
+import re
+import stat
+from pathlib import Path
+
+ROUTE = Path(r"@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_LITERAL@@\functional-route-20261126")
+RUN = ROUTE / "runs" / "cache-acceptance-stage-20261128-v42"
+CONFIG = ROUTE / "cache-acceptance-stage-20261128-v42.json"
+OUTER = ROUTE / "cache-acceptance-stage-20261128-v42-outer-original.json"
+ARTIFACTS = Path(r"@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_LITERAL@@\mcp-acceptance-rebuild-20261127-v1\attach-three-roots-timing-v1")
+SOURCE = Path(r"@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_LITERAL@@\pub666-cli-fixtures-20261128")
+COMMIT = "5cf16febc74e208ce5864efa976741dd6c47306e"
+TREE = "10bdda2f5f009ce275fd50b79b76111510179ea7"
+GO = r"@@RECOVERY_CLOSED_TAIL_GO_DISTRIBUTION_ROOT_LITERAL@@\ucrt64\lib\go\bin\go.exe"
+GIT = r"@@RECOVERY_CLOSED_TAIL_GIT_INSTALLATION_HOME_LITERAL@@\cmd\git.exe"
+GUARD_SHA = "56d6ccee190472cbdacd5f0ec5f7636df3487f27ec208e0776c20c12a22b72f2"
+ROOTS = (
+    "TestAttachExisting_FinalInLockAdmissionVetoesIntentDrift",
+    "TestAttachExisting_CommittedApplyRepeatSourceDrift",
+    "TestAttachExisting_WriteTimeSymlinkRefusedUnderGlobalOptIn",
+)
+NAMES = ("head", "attach-three-roots-trace")
+
+def need(value, message):
+    if not value:
+        raise RuntimeError(message)
+
+def ordinary(path):
+    path = Path(path)
+    for part in reversed((path, *path.parents)):
+        info = part.lstat()
+        need(not stat.S_ISLNK(info.st_mode) and not getattr(info, "st_file_attributes", 0) & 0x400,
+             "reparse input refused: " + str(part))
+    need(stat.S_ISREG(path.lstat().st_mode), "ordinary file required: " + str(path))
+    return path
+
+def data(path):
+    return ordinary(path).read_bytes()
+
+def sha(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+def pinned(path, expected):
+    need(isinstance(expected, str) and re.fullmatch(r"[0-9a-f]{64}", expected), "invalid SHA pin")
+    path = Path(path)
+    # The existing qualified guard directory is a pre-existing junction.
+    # Its final file and exact SHA remain mandatory; Source/artifact fences stay strict.
+    if str(path) == r"@@RECOVERY_CLOSED_TAIL_APPROVED_WORK_AREA_LITERAL@@\cache-continuation-20261124-owner-v3\guard-custody.py":
+        need(stat.S_ISREG(path.lstat().st_mode), "regular qualified guard file required")
+        raw = path.read_bytes()
+    else:
+        raw = data(path)
+    need(sha(raw) == expected, "input bytes differ: " + str(path))
+    return raw
+
+def decode(raw):
+    return json.loads(raw.decode("utf-8-sig"))
+
+def artifact(path, raw):
+    return {"path": str(path), "bytes": len(raw), "sha256": sha(raw)}
+
+def file_artifact(path):
+    path = ordinary(path)
+    digest = hashlib.sha256()
+    size, prefix = 0, b""
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            if not prefix:
+                prefix = chunk[:32]
+            digest.update(chunk)
+            size += len(chunk)
+    return {"path": str(path), "bytes": size, "sha256": digest.hexdigest()}, prefix
+
+def receive_native(row):
+    proof = row.get("completion_receiving", {})
+    native = row.get("native", {})
+    need(row.get("quiescence_state") == "complete"
+         and proof.get("schema") == "ordinary-original-native-io-completion-v1"
+         and proof.get("lifecycle_state") == "CLOSED"
+         and proof.get("native") == native
+         and type(row.get("exit_code")) is int
+         and native.get("direct_exit_code") == row["exit_code"]
+         and native.get("direct_reaped") is True and native.get("active_zero") is True
+         and native.get("handles_closed") is True and native.get("issues") == [],
+         "original native closure unresolved")
+    need(row.get("original_owner_retained") is True
+         and row.get("original_readers_joined") is True
+         and proof.get("original_owner_retained") is True
+         and proof.get("original_readers_joined") is True
+         and row.get("stdin_mode") == "null" and proof.get("stdin_mode") == "null"
+         and set(row.get("io", {})) == {"stdout", "stderr"}
+         and proof.get("io") == row["io"], "original IO ownership differs")
+    joins = row.get("worker_join_observations", [])
+    need(len(joins) == 2 and all(j.get("joined") is True and
+         j.get("alive_after") is False and j.get("join_error_count") == 0 for j in joins),
+         "two original reader joins required")
+    for state in row["io"].values():
+        need(all(state.get(k) is True for k in
+                 ("acquired", "worker_started", "worker_complete", "eof",
+                  "pipe_close_returned", "capture_close_returned"))
+             and state.get("error") is None, "original reader closure unresolved")
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--config-sha256", required=True)
+    args = parser.parse_args()
+    cfg_raw = pinned(CONFIG, args.config_sha256)
+    cfg = decode(cfg_raw)
+    review = cfg["root_review"]
+    need(cfg["run"] == "runs/cache-acceptance-stage-20261128-v42"
+         and cfg["source"] == str(SOURCE) and cfg["head"] == COMMIT
+         and review["source_tree"] == TREE and review["source_file_count"] == 3882
+         and review["binding_state"] == "BOUND_DATA_NOT_EXECUTED"
+         and review["full_commands_qualification"] is False,
+         "stage42 scope differs or template not bound")
+    need([s["name"] for s in cfg["steps"]] == list(NAMES[1:])
+         and all(not s.get("mutates_inputs") and not s.get("files") for s in cfg["steps"]),
+         "unreviewed native steps")
+    pattern = "^(" + "|".join(ROOTS) + ")$"
+    expected_test = [GO, "test", "-json", "-count=1", "-timeout", "5m", "-run", pattern,
+                     "-trace", str(ARTIFACTS / "attach.trace"),
+                     "-o", str(ARTIFACTS / "api.test.exe"), "./internal/api/"]
+    need(cfg["steps"][0]["argv"] == expected_test and cfg["steps"][0]["timeout"] == 600,
+         "one exact trace invocation changed")
+    # Metadata only until ALL original native/IO and outer owners are closed.
+    outer_raw, root_raw, launch_raw = data(OUTER), data(RUN / "root-receiving.json"), data(RUN / "launch.json")
+    outer, root, launch = decode(outer_raw), decode(root_raw), decode(launch_raw)
+    need(outer.get("mode") == CONFIG.name and outer.get("config_sha256") == args.config_sha256
+         and outer.get("expected_start_head") == COMMIT
+         and outer.get("same_process_start_object") is True and outer.get("wait_returned") is True
+         and outer.get("original_process_object_disposed") is True
+         and outer.get("new_job_or_tree_wait") is False and outer.get("wait_errors") == []
+         and type(outer.get("original_pid")) is int and outer["original_pid"] > 0
+         and type(outer.get("exit_code")) is int, "original outer closure unresolved")
+    need(root.get("original_controller_reaped") is True
+         and root.get("controller_capture_handles_closed") is True
+         and root.get("controller_exit_code") == outer["exit_code"]
+         and launch.get("original_controller_retained") is True
+         and type(launch.get("pid")) is int and launch["pid"] > 0,
+         "original controller/capture closure unresolved")
+    receipt_raw = pinned(RUN / "receipt.json", root["receipt_sha256"])
+    receipt = decode(receipt_raw)
+    need(receipt.get("config_sha256") == args.config_sha256
+         and receipt.get("guard_sha256") == GUARD_SHA
+         and receipt.get("source") == str(SOURCE) and receipt.get("expected_head") == COMMIT
+         and receipt.get("status") in ("PASS", "FAIL"), "original stage binding differs")
+    rows = receipt.get("commands", [])
+    quiet = receipt.get("command_quiescence", {})
+    need(1 <= len(rows) <= len(NAMES) and quiet.get("complete") is True
+         and [x.get("name") for x in quiet.get("commands", [])] == list(NAMES[:len(rows)])
+         and all(x.get("state") == "complete" and x.get("direct_exit_known") is True
+                 for x in quiet["commands"]), "original command prefix unresolved")
+    expected_argv = [[GIT, "rev-parse", "HEAD"], *[s["argv"] for s in cfg["steps"]]]
+    for index, row in enumerate(rows):
+        need(row.get("argv") == expected_argv[index] and row.get("cwd") == str(SOURCE),
+             "original argv/cwd differs")
+        receive_native(row)
+    # The barrier above is complete: only now receive captures, trace, binary and Source.
+    captures, raw_stdout = [], {}
+    for index, row in enumerate(rows):
+        name = NAMES[index]
+        need(row.get("captures_measured") is True, "original capture not measured")
+        for side in ("stdout", "stderr"):
+            path = RUN / (name + "." + side + ".txt")
+            need(row.get(side) == str(path), "capture escaped exact stage")
+            raw = pinned(path, row[side + "_sha256"])
+            state = row["io"][side]
+            need(len(raw) == state.get("bytes_stored") == state.get("bytes_seen")
+                 and state.get("limit_exceeded") is False, "capture missing or truncated")
+            captures.append(artifact(path, raw))
+            if side == "stdout":
+                raw_stdout[name] = raw
+    for leaf in ("controller.stdout", "controller.stderr"):
+        path = RUN / leaf
+        captures.append(artifact(path, data(path)))
+    need(raw_stdout["head"].decode("utf-8-sig").strip() == COMMIT, "actual head differed")
+    sm_pair = review["source_map"]
+    source_map = decode(pinned(sm_pair["path"], sm_pair["sha256"]))
+    need(source_map.get("schema") == "source-input-sha256-v1"
+         and source_map.get("commit") == COMMIT and source_map.get("tree") == TREE
+         and source_map.get("source_root") == str(SOURCE) and source_map.get("tracked_files") == 3882
+         and len(source_map.get("files", {})) == 3882, "exact diagnostic Source map differs")
+    expected_inputs = dict(source_map["files"])
+    for path, digest in review["fixed_input_pins"].items():
+        need(path not in expected_inputs, "duplicate input key")
+        expected_inputs[path] = digest
+    need(cfg["observed_files"] == expected_inputs, "native observed input set differs")
+    observations = receipt.get("step_inputs", [])
+    need(len(observations) == len(rows) - 1
+         and [x.get("name") for x in observations] == list(NAMES[1:len(rows)])
+         and all(x.get("files") == expected_inputs for x in observations),
+         "native before-step Source/input maps differ")
+    for relative, digest in source_map["files"].items():
+        rel = Path(relative)
+        need(not rel.is_absolute() and ".." not in rel.parts, "Source row escaped")
+        pinned(SOURCE / rel, digest)
+    for path, digest in review["fixed_input_pins"].items():
+        pinned(path, digest)
+    events, roots, parse_error = [], {}, None
+    if "attach-three-roots-trace" in raw_stdout:
+        try:
+            for line in raw_stdout["attach-three-roots-trace"].decode("utf-8-sig").splitlines():
+                if not line.strip():
+                    continue
+                event = json.loads(line)
+                need(isinstance(event, dict), "non-object Go JSON")
+                events.append(event)
+                name = event.get("Test")
+                if isinstance(name, str) and "/" not in name:
+                    need(event.get("Package") == "mcp-local-hub/internal/api" and name in ROOTS,
+                         "unexpected top-level test")
+                    roots.setdefault(name, []).append(event)
+        except (ValueError, UnicodeError, RuntimeError) as error:
+            parse_error = type(error).__name__ + ": " + str(error)
+    def actions(name):
+        return [e.get("Action") for e in roots.get(name, []) if e.get("Action") != "output"]
+    root_rows = [{"test": name, "actions": actions(name),
+                  "seconds": next((e.get("Elapsed") for e in reversed(roots.get(name, []))
+                                   if e.get("Action") in ("pass", "fail", "skip")), None)}
+                 for name in ROOTS]
+    test_pass = (parse_error is None and len(rows) == 2 and rows[1]["exit_code"] == 0
+                 and rows[1].get("command_success") is True
+                 and all(x["actions"] == ["run", "pass"] for x in root_rows)
+                 and sum(e.get("Action") == "pass" and not e.get("Test")
+                         and e.get("Package") == "mcp-local-hub/internal/api" for e in events) == 1)
+    stage_pass = (receipt["status"] == "PASS" and outer["exit_code"] == 0
+                  and len(rows) == 2 and all(r["exit_code"] == 0 and
+                  r.get("command_success") is True and r.get("timed_out") is False and
+                  r.get("work_deadline_exceeded") is False and
+                  r.get("cleanup_deadline_exceeded") is False and
+                  r["native"].get("job_terminated") is False for r in rows)
+                  and receipt.get("steps_received") == list(NAMES[1:]))
+    if receipt["status"] == "PASS":
+        need(stage_pass, "PASS receipt omitted expected native commands")
+    files = {}
+    for role, leaf in (("test_binary", "api.test.exe"), ("trace", "attach.trace")):
+        path = ARTIFACTS / leaf
+        if path.exists():
+            files[role], prefix = file_artifact(path)
+            if role == "trace":
+                files[role]["go_trace_header"] = prefix.startswith(b"go 1.") and b" trace" in prefix
+    result = {
+        "schema": "attach-three-roots-original-data-v1", "data_verification": "PASS",
+        "physical_complete": True, "stage_status": receipt["status"],
+        "stage_classification": receipt["status"] + "/CLOSED", "stage_all_commands_passed": stage_pass,
+        "source_commit": COMMIT, "source_tree": TREE, "source_files_verified": 3882,
+        "config": artifact(CONFIG, cfg_raw), "source_map": sm_pair,
+        "original_receipt": artifact(RUN / "receipt.json", receipt_raw),
+        "root_receiving": artifact(RUN / "root-receiving.json", root_raw),
+        "outer_original": artifact(OUTER, outer_raw), "launch": artifact(RUN / "launch.json", launch_raw),
+        "commands_received": len(rows), "captures": captures, "roots": root_rows,
+        "go_json_error": parse_error, "focused_three_roots_passed": test_pass,
+        "test_invocations": int("attach-three-roots-trace" in raw_stdout),
+        "artifacts": files, "trace_parse_performed": False,
+        "raw_trace_ready_for_analysis": ("test_binary" in files and "trace" in files
+                                        and files["trace"].get("go_trace_header") is True),
+        "postclosure_profiles": "NOT_RUN_IN_STAGE40", "full_commands_qualified": False,
+        "source_or_cache_mutation_by_receiver": False,
+        "cache_handoff_eligible": True,
+        "cache_handoff_scope": "Only this closed consumer; root must exclude any later live consumer.",
+    }
+    target = RUN / "independent-trace3-data.json"
+    with target.open("xb") as stream:
+        stream.write((json.dumps(result, indent=2) + "\n").encode("utf-8"))
+    print(json.dumps({"output": str(target), "sha256": sha(data(target)),
+                      "stage": result["stage_classification"], "three_roots_passed": test_pass,
+                      "trace_parse_performed": False, "full_commands_qualified": False}))
+
+if __name__ == "__main__":
+    main()

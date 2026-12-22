@@ -1,0 +1,30 @@
+{
+  "actual_inputs": 4935,
+  "approval_only_byte_change": true,
+  "approved_plan": {
+    "bytes": 970892,
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v5\\final-product-helper-inputs-v5-plan.json",
+    "sha256": "7104ef398f6ab5dcb45e380569c2d34992befd7aa8881520f639e5107957a337"
+  },
+  "bound_manifest_sha256": "089fbfed71f0a506556480cc4583d1917c7a73d4f670ea7b192a00992b817fc0",
+  "candidate_derivation_review_sha256": "843e83036625208ee91e9901b576016e9054ffa821845194dcf1106ec3fcb5dc",
+  "candidate_manifest_sha256": "2bd3e683280ff359faee1f7800851e455ea471abc7ed7240b1e79ab225f5da82",
+  "candidate_plan_sha256": "343cfea4bdca2dc4a36fe1f4e883ba2eab4a87ed2e74d3d3c4be9187718a6269",
+  "commands": 12,
+  "full_acceptance_pass": false,
+  "generated_scripts_exact_template_substitutions": true,
+  "held_scope_payloads_read": false,
+  "native_commands_started": false,
+  "new_run_authorization": "Separate fresh root plan under the user task; no prior failed output/capture authority inherited",
+  "non_source_inputs_rehashed": 44,
+  "parent_seconds": 4100,
+  "prior_physical_control_review_sha256": "1e518b9393c33debc42b14770d493d3c1ffd044504f27170d7ad47eaddbb75e3",
+  "schema": "root-producer5-plan-review-v1",
+  "source_commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+  "source_map_sha256": "263c8cc9c1b98165a135732673a1c041eb8fe9036be34e7d546aa0108dd8a4bf",
+  "source_payloads_read_by_this_review": false,
+  "source_rows": 4891,
+  "source_tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+  "status": "EXACT_DATA_REVIEWED_NOT_EXECUTED",
+  "work_seconds": 3720
+}

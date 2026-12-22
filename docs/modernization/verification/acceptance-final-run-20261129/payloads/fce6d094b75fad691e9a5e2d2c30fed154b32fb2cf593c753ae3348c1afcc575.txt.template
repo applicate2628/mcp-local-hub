@@ -1,0 +1,40 @@
+# R11 final runtime candidate
+
+Status: **NOT_BOUND_NOT_EXECUTED**. Source and producer6 still require their actual original closure and root DATA receiving records. This directory contains frozen candidate text only.
+
+## Exact scope
+
+The parent is `runtime-final-candidate-v5`, artifact manifest SHA-256 `6a323c355da531df97add150cd9cfad03b224287c1f87b59a557a8c3119994fa`. The driver starts from `runtime-candidate/driver_successor.py.in`, SHA-256 `c29938a6c6570aa417c933bc7ce92ef44ced42e37727999ae46a115d758b6787`.
+
+| Operand | New fixed value |
+| --- | --- |
+| Source | `@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\src11` |
+| Full run | `@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\r11\full-final-v4` |
+| Short temp parent | `@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@\p0` |
+| Bound DATA | `TOP\runtime-final-bound-v4` |
+| Prepared runtime | `TOP\runtime-final-prepared-v4` |
+| Producer output | `TASK\final-product-helper-inputs-v6` |
+| Producer receiving | `TOP\producer-final-bound-v6\final-product-helper-inputs-v6-root-receiving.json` |
+| Source freeze group | `TOP\source-independent-final-binding-v3` |
+
+`TASK` is the existing acceptance task directory under `@@RECOVERY_FINAL_APPROVED_WORK_AREA_RAW@@`; `TOP` is its `inputs-successor33-v1` child. No new environment is created.
+
+## Two early length checks
+
+The unchanged core creates the full owner's short child named `d`, but adapter cases use `x` plus twelve hexadecimal characters. Under the old `o10` parent those paths have lengths 20 and 32. The actual bound remains 31. Under `p0` they have lengths 19 and 31.
+
+The preparer rejects a maximum adapter-child length above 31 immediately after its schema and Source-path checks, before producer-control reads, payload pins, output directory creation or writes. The driver repeats this pure calculation before `part.begin`, so malformed configuration cannot reach owned native commands or original issuer admission. No adapter, core, guard, receiver or old owner is changed. The existing actual-child absence and length checks still run.
+
+The only executable semantic additions are these two two-line checks. Other changes are exact Source, producer and fresh runtime operands, the driver template path/SHA, and removal of the driver from the unchanged-role annotation. The seven-file patch replays exactly in both directions against the recorded parent hashes. The 44 required observations, literal Go commands, all deadlines, all custody predicates and the ephemeral namespace-copy fix remain unchanged.
+
+## Binding and review order
+
+Root first receives the new Source freeze and producer6 through their existing original routes. The DATA binder `runtime-final-data-binder-v5` then consumes actual pinned metadata; it preserves the original PASS12/CLOSED barrier before payload admission. Root reviews the concrete template manifest and config, invokes the preparer through the established route, and reviews the actual prepared files and delivery before any full run.
+
+No actual Source freeze, producer output, compiled helper or runtime pins are invented here. The intended Source tuple is a81628ec65cd2d1946ff00dd6cd2b44725166a70 / a0e0ef6f94e5d10811c8761763e68c9ed5c94742 / 4891 files; actual receiving must establish it.
+
+Old r10, its Source, temp paths and unresolved custody remain held. This candidate does not repair an old record with `run=None`, release any old handles, or grant access to old captures/cache/images. The reconstructed negative control remains blocked until a separately received full PASS/CLOSED result.
+
+## Verification limits
+
+The author compared frozen bytes and exact substitutions, replayed the unified patch forward and backward, and evaluated the four path-length examples as DATA. No Python/PowerShell process, runtime import, binding, preparation, native command or test was executed. Root review and actual runtime qualification remain outstanding.

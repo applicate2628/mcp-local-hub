@@ -1,0 +1,36 @@
+{
+  "schema": "checkpoint422-verified-replay-trash-v1",
+  "status": "MOVED_VERIFIED_PUBLIC_DUPLICATES",
+  "public_commit": "d92001d88a605a2286a146fea6ad2776fe6ce43d",
+  "public_tree": "17753ea0fcc9ae5c438a5633cad24668f9a6f73b",
+  "public_readback_sha256": "1788197b7cd968c965229342fe981eabc7406d9acfd4ef112d4c8759adce013d",
+  "push15_audit_sha256": "ff70f5857be91f9230233f2a50c0ecb6deba8ce51a576632176db1071e15e8ec",
+  "moved_files": 689,
+  "moved_bytes": 91486393,
+  "retained_receipt_files": 2,
+  "retained_receipt_bytes": 129910,
+  "moves": [
+    {
+      "source": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\closed-native-stages32-46-root-reconstructed-v1",
+      "destination": "@@RECOVERY_FINAL_REPLAY_TRASH_BASE_JSON@@\\mcp-acceptance-checkpoint422-replay-duplicates-20261128\\closed-native-stages32-46-root-reconstructed-v1",
+      "source_absent": true,
+      "files": 500,
+      "bytes": 37877197,
+      "receipt_sha256": "fde681bc6152b90611b7873960260d866891c3ddf406871322f68418bbc8bfed",
+      "preserved_receipt": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\checkpoint422-reconstruction-receipts-KEEP-v1\\bounded22-reconstruction-receipt.json"
+    },
+    {
+      "source": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\final-source-acceptance-evidence-root-reconstructed-v1",
+      "destination": "@@RECOVERY_FINAL_REPLAY_TRASH_BASE_JSON@@\\mcp-acceptance-checkpoint422-replay-duplicates-20261128\\final-source-acceptance-evidence-root-reconstructed-v1",
+      "source_absent": true,
+      "files": 189,
+      "bytes": 53609196,
+      "receipt_sha256": "fae9ac7c3386497ca6f24ded8685cf7a32d9c4329b1837796ff9dc399eb56b0d",
+      "preserved_receipt": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\checkpoint422-reconstruction-receipts-KEEP-v1\\final-preparation-reconstruction-receipt.json"
+    }
+  ],
+  "permanent_delete_performed": false,
+  "trash_emptied": false,
+  "active_or_UNKNOWN_touched": false,
+  "observed_utc": "2026-11-28T21:54:56.0558640Z"
+}

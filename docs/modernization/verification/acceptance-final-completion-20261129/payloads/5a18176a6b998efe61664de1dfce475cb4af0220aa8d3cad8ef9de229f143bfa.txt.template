@@ -1,0 +1,238 @@
+{
+  "schema": "literal-full-failed-original-physical-closure-v1",
+  "status": "CLOSED",
+  "original_receipt": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\full-final-v4\\receipt.json",
+    "sha256": "772d02fc46dc581f161f42c7ef2fdec34f8f9902402e46813ebc54bc3c908038"
+  },
+  "receipt_digest_scope": "actual observed on-disk metadata only",
+  "original_failure_publication_completed": true,
+  "intended_failure_receipt_bound": true,
+  "original_gate_status": "FAIL",
+  "original_gate_reclassified": false,
+  "original_command_states": {
+    "complete": false,
+    "commands": [
+      {
+        "name": "head-before",
+        "state": "complete",
+        "reason": "",
+        "direct_exit_known": true
+      },
+      {
+        "name": "source-files-before",
+        "state": "complete",
+        "reason": "",
+        "direct_exit_known": true
+      },
+      {
+        "name": "status-before",
+        "state": "complete",
+        "reason": "",
+        "direct_exit_known": true
+      },
+      {
+        "name": "packages-literal-default",
+        "state": "complete",
+        "reason": "",
+        "direct_exit_known": true
+      },
+      {
+        "name": "packages-literal-state",
+        "state": "complete",
+        "reason": "",
+        "direct_exit_known": true
+      },
+      {
+        "name": "literal-build",
+        "state": "complete",
+        "reason": "",
+        "direct_exit_known": true
+      },
+      {
+        "name": "literal-vet",
+        "state": "complete",
+        "reason": "",
+        "direct_exit_known": true
+      },
+      {
+        "name": "literal-default",
+        "state": "unknown",
+        "reason": "RuntimeError: an original receiver retained unknown custody",
+        "direct_exit_known": true
+      }
+    ]
+  },
+  "commands_quiescent": false,
+  "physical_receiving": {
+    "schema": "failed-original-worker-physical-closure-v1",
+    "status": "CLOSED",
+    "commands": [
+      {
+        "name": "literal-default",
+        "state": "CLOSED",
+        "original_state": "unknown",
+        "workers": [],
+        "capture_access_issued": false,
+        "original_external_process_retained": true,
+        "original_direct_exit_code": 1,
+        "parent_file_handles_closed": true,
+        "external_physical_receiving": {
+          "schema": "literal-phase-original-physical-closure-v1",
+          "status": "CLOSED",
+          "physical_complete": true,
+          "original_controller_pid": 379744,
+          "original_direct_exit_code": 1,
+          "phase": "default",
+          "original_issuer": {
+            "schema": "literal-original-issuer-physical-closure-v1",
+            "phase": "default",
+            "original_issuer_joined": true,
+            "all_retained_invocations_received": true,
+            "invocations": [
+              {
+                "phase": "default",
+                "package": "mcp-local-hub/cmd/mcphub",
+                "run": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\xecf8f651d9cf",
+                "request_sha256": "2e5f5411cd48ca76a409ff5a77202b003e44937a2d457c82126fb9152cb7216d",
+                "request_nonce": "e2e7523622784bf5b356ee2e2c1e3b66",
+                "closure": {
+                  "kind": "original-completion",
+                  "commands": {
+                    "complete": true,
+                    "commands": [
+                      {
+                        "name": "incoming-build-info",
+                        "state": "complete",
+                        "reason": "",
+                        "direct_exit_known": true
+                      },
+                      {
+                        "name": "inventory-owner",
+                        "state": "complete",
+                        "reason": "",
+                        "direct_exit_known": true
+                      },
+                      {
+                        "name": "suite-owner",
+                        "state": "complete",
+                        "reason": "",
+                        "direct_exit_known": true
+                      },
+                      {
+                        "name": "suite-events",
+                        "state": "complete",
+                        "reason": "",
+                        "direct_exit_known": true
+                      }
+                    ]
+                  },
+                  "native_custody_settled": true
+                }
+              },
+              {
+                "phase": "default",
+                "package": "mcp-local-hub/cmd/mcphub-launcher",
+                "run": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\x08ed47843e70",
+                "request_sha256": "05dabf32d6b3eaaa0fa5fe5afb6e05027fd0973540711806d4cf2cdf7aa43fcd",
+                "request_nonce": "ae8e026f2571454f9cbe521ee27546b6",
+                "closure": {
+                  "kind": "original-completion",
+                  "commands": {
+                    "complete": true,
+                    "commands": [
+                      {
+                        "name": "incoming-build-info",
+                        "state": "complete",
+                        "reason": "",
+                        "direct_exit_known": true
+                      },
+                      {
+                        "name": "inventory-owner",
+                        "state": "complete",
+                        "reason": "",
+                        "direct_exit_known": true
+                      },
+                      {
+                        "name": "suite-owner",
+                        "state": "complete",
+                        "reason": "",
+                        "direct_exit_known": true
+                      },
+                      {
+                        "name": "suite-events",
+                        "state": "complete",
+                        "reason": "",
+                        "direct_exit_known": true
+                      }
+                    ]
+                  },
+                  "native_custody_settled": true
+                }
+              },
+              {
+                "phase": "default",
+                "package": "mcp-local-hub/internal/api",
+                "run": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\r11\\x8b006b75759c",
+                "request_sha256": "5f7fb1ecc1e03abf87d18c8bc95ff7a2693a32f668b89854899c80096c117487",
+                "request_nonce": "fc90d461842c40e08ffef0367bbd2aae",
+                "closure": {
+                  "kind": "original-completion",
+                  "commands": {
+                    "complete": true,
+                    "commands": [
+                      {
+                        "name": "incoming-build-info",
+                        "state": "complete",
+                        "reason": "",
+                        "direct_exit_known": true
+                      },
+                      {
+                        "name": "inventory-owner",
+                        "state": "complete",
+                        "reason": "",
+                        "direct_exit_known": true
+                      },
+                      {
+                        "name": "suite-owner",
+                        "state": "complete",
+                        "reason": "",
+                        "direct_exit_known": true
+                      },
+                      {
+                        "name": "suite-events",
+                        "state": "complete",
+                        "reason": "",
+                        "direct_exit_known": true
+                      }
+                    ]
+                  },
+                  "native_custody_settled": true
+                }
+              }
+            ],
+            "qualification_passed": false,
+            "capture_access_issued": false,
+            "new_commands_permitted": false
+          },
+          "qualification_passed": false,
+          "source_or_cache_access_issued": false,
+          "qualification_deadlines_extended": false,
+          "capture_access_issued": false,
+          "new_commands_permitted": false
+        }
+      }
+    ],
+    "seconds": 0.00017879996448755264,
+    "receiving_error": null,
+    "deadline_exceeded": false,
+    "original_command_states_unchanged": true,
+    "qualification_passed": false,
+    "capture_access_issued": false,
+    "new_commands_permitted": false
+  },
+  "capture_access_issued": false,
+  "new_commands_permitted": false,
+  "source_or_cache_access_issued": false,
+  "qualification_deadlines_extended": false
+}

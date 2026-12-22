@@ -1,0 +1,2 @@
+From https://github.com/applicate2628/mcp-local-hub
+ * branch              0ee93ae21063fcf9025e6826c8708d30e9d42ce1 -> FETCH_HEAD

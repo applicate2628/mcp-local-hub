@@ -1,0 +1,2899 @@
+{
+  "schema": "final-source-acceptance-evidence-inventory-v1",
+  "status": "PREPARED_NOT_MATERIALIZED",
+  "publication_basename": "final-binding-publication-tail-20261128",
+  "output": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\final-binding-publication-tail-evidence-v2",
+  "source_commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+  "source_tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+  "source_file_count": 4891,
+  "source_tuple_basis": "Two immutable original DATA freeze records and exact closed stage54 checkout controls; no Source traversal by this author, no inherited full qualification.",
+  "boundary": "Ends at closed stage54 plus explicitly listed frozen namespace/RAM proposals. Runtime r9 is represented only by previously frozen candidate control projections; no r9 raw capture or held payload is included. The only later addition is exact inventory-correction metadata and the received failed DATA materialization record; no later native event or capture is added.",
+  "gates": [
+    {
+      "expected": {
+        "tests_executed": false,
+        "receipt_sha256": "c4db379319c3a882df938a28d25208f09c97fa33a1bdac95b51baf13755a13a1",
+        "physical_complete": true,
+        "config_sha256": "100c6301bc813cd89a1a052e8c4ede64aaf88aac6834163e0885e45294dc862c",
+        "outer_sha256": "bb48c89edef0da365b9eda95ce23f6f6a0fc39ef81942dfcbe524603391a263a",
+        "commands_verified": 10,
+        "scope": "cache-acceptance-stage-20261128-v53",
+        "captures_verified": 20,
+        "schema": "publication-original-root-data-audit-v1",
+        "status": "PASS",
+        "root_sha256": "bf5aed13a22999b932c49dec2ec457dbfa621f1bdda020edb728c1a0974627c3"
+      },
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v53\\independent-root-data-audit.json",
+      "sha256": "120ac8b5dec8d5cba2dfbf21a66a5dfec16062ec81d80433e7fde7de38d60bcf",
+      "id": "stage53-audit"
+    },
+    {
+      "expected": {
+        "receipt_sha256": "c4db379319c3a882df938a28d25208f09c97fa33a1bdac95b51baf13755a13a1",
+        "original_controller_reaped": true,
+        "controller_capture_handles_closed": true,
+        "controller_exit_code": 0
+      },
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v53\\root-receiving.json",
+      "sha256": "bf5aed13a22999b932c49dec2ec457dbfa621f1bdda020edb728c1a0974627c3",
+      "id": "stage53-root"
+    },
+    {
+      "expected": {
+        "exit_code": 0,
+        "new_job_or_tree_wait": false,
+        "same_process_start_object": true,
+        "wait_errors": [],
+        "config_sha256": "100c6301bc813cd89a1a052e8c4ede64aaf88aac6834163e0885e45294dc862c",
+        "wait_returned": true,
+        "mode": "cache-acceptance-stage-20261128-v53.json",
+        "original_process_object_disposed": true
+      },
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\cache-acceptance-stage-20261128-v53-outer-original.json",
+      "sha256": "bb48c89edef0da365b9eda95ce23f6f6a0fc39ef81942dfcbe524603391a263a",
+      "id": "stage53-outer"
+    },
+    {
+      "expected": {
+        "config_sha256": "100c6301bc813cd89a1a052e8c4ede64aaf88aac6834163e0885e45294dc862c",
+        "status": "PASS",
+        "command_quiescence": {
+          "complete": true,
+          "commands": [
+            {
+              "name": "head",
+              "state": "complete",
+              "reason": "",
+              "direct_exit_known": true
+            },
+            {
+              "name": "checkpoint-clean-worktree",
+              "state": "complete",
+              "reason": "",
+              "direct_exit_known": true
+            },
+            {
+              "name": "checkpoint-clean-index",
+              "state": "complete",
+              "reason": "",
+              "direct_exit_known": true
+            },
+            {
+              "name": "apply-exact-checkpoint422",
+              "state": "complete",
+              "reason": "",
+              "direct_exit_known": true
+            },
+            {
+              "name": "checkpoint-owned-report-diff-check",
+              "state": "complete",
+              "reason": "",
+              "direct_exit_known": true
+            },
+            {
+              "name": "stage-exact-checkpoint422",
+              "state": "complete",
+              "reason": "",
+              "direct_exit_known": true
+            },
+            {
+              "name": "checkpoint422-staged-paths",
+              "state": "complete",
+              "reason": "",
+              "direct_exit_known": true
+            },
+            {
+              "name": "checkpoint422-staged-index",
+              "state": "complete",
+              "reason": "",
+              "direct_exit_known": true
+            },
+            {
+              "name": "checkpoint422-staged-tree",
+              "state": "complete",
+              "reason": "",
+              "direct_exit_known": true
+            },
+            {
+              "name": "checkpoint422-staged-status",
+              "state": "complete",
+              "reason": "",
+              "direct_exit_known": true
+            }
+          ]
+        }
+      },
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v53\\receipt.json",
+      "sha256": "c4db379319c3a882df938a28d25208f09c97fa33a1bdac95b51baf13755a13a1",
+      "id": "stage53-execution"
+    },
+    {
+      "expected": {
+        "tests_executed": false,
+        "receipt_sha256": "1db89232be9fe013ada7154c5c471df6dd70bfbdab560c9f034e15c9ae0a6c2f",
+        "physical_complete": true,
+        "config_sha256": "5b85a1aac423b9596e5dd735119c623b0c01589230f06fd801be32e5aa3da042",
+        "outer_sha256": "ee9acb2931d3d1449dd8a111fb3b9f7a772954253c77696af24645762d529432",
+        "commands_verified": 7,
+        "scope": "cache-acceptance-commit-20261128-v21",
+        "captures_verified": 14,
+        "schema": "publication-original-root-data-audit-v1",
+        "status": "PASS",
+        "root_sha256": "6827f0e1ef0f7b628e7bf7c8e83ae1114e03a07420d2e7c2d23884d351f214a0"
+      },
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v21\\independent-root-data-audit.json",
+      "sha256": "9bafc75319ef30eef8677d9e654ab8e8ffe12c3d8448b739a080b57f45d15364",
+      "id": "commit21-audit"
+    },
+    {
+      "expected": {
+        "receipt_sha256": "1db89232be9fe013ada7154c5c471df6dd70bfbdab560c9f034e15c9ae0a6c2f",
+        "original_controller_reaped": true,
+        "controller_capture_handles_closed": true,
+        "controller_exit_code": 0
+      },
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v21\\root-receiving.json",
+      "sha256": "6827f0e1ef0f7b628e7bf7c8e83ae1114e03a07420d2e7c2d23884d351f214a0",
+      "id": "commit21-root"
+    },
+    {
+      "expected": {
+        "exit_code": 0,
+        "new_job_or_tree_wait": false,
+        "same_process_start_object": true,
+        "wait_errors": [],
+        "config_sha256": "5b85a1aac423b9596e5dd735119c623b0c01589230f06fd801be32e5aa3da042",
+        "wait_returned": true,
+        "mode": "cache-acceptance-commit-20261128-v21.json",
+        "original_process_object_disposed": true
+      },
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\cache-acceptance-commit-20261128-v21-outer-original.json",
+      "sha256": "ee9acb2931d3d1449dd8a111fb3b9f7a772954253c77696af24645762d529432",
+      "id": "commit21-outer"
+    },
+    {
+      "expected": {
+        "config_sha256": "5b85a1aac423b9596e5dd735119c623b0c01589230f06fd801be32e5aa3da042",
+        "status": "PASS",
+        "command_quiescence": {
+          "complete": true,
+          "commands": [
+            {
+              "name": "head",
+              "state": "complete",
+              "reason": "",
+              "direct_exit_known": true
+            },
+            {
+              "name": "checkpoint422-verify-staged-tree",
+              "state": "complete",
+              "reason": "",
+              "direct_exit_known": true
+            },
+            {
+              "name": "commit-checkpoint422",
+              "state": "complete",
+              "reason": "",
+              "direct_exit_known": true
+            },
+            {
+              "name": "checkpoint422-commit-identity",
+              "state": "complete",
+              "reason": "",
+              "direct_exit_known": true
+            },
+            {
+              "name": "checkpoint422-commit-index",
+              "state": "complete",
+              "reason": "",
+              "direct_exit_known": true
+            },
+            {
+              "name": "checkpoint422-commit-status",
+              "state": "complete",
+              "reason": "",
+              "direct_exit_known": true
+            },
+            {
+              "name": "checkpoint422-commit-tree",
+              "state": "complete",
+              "reason": "",
+              "direct_exit_known": true
+            }
+          ]
+        }
+      },
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v21\\receipt.json",
+      "sha256": "1db89232be9fe013ada7154c5c471df6dd70bfbdab560c9f034e15c9ae0a6c2f",
+      "id": "commit21-execution"
+    },
+    {
+      "expected": {
+        "tests_executed": false,
+        "receipt_sha256": "673ca79a07500ee05f806cc07a6dcb93ceed7b1b643aee49eb4de538842b50bc",
+        "physical_complete": true,
+        "config_sha256": "2050445d77dc7d5e66787b74f54f3697f70b3b9526af17ba3ee07bbdd73316c5",
+        "outer_sha256": "890bc1ee848cef4e3bd71de4d313f19df5759baa57ab90b67982805f47ca3914",
+        "commands_verified": 4,
+        "scope": "cache-acceptance-push-20261128-v15",
+        "captures_verified": 8,
+        "schema": "publication-original-root-data-audit-v1",
+        "status": "PASS",
+        "root_sha256": "59f870bb2f86a350142a69320ff3f2f47ddea42614fb758bc3ff33d409634fd4"
+      },
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-push-20261128-v15\\independent-root-data-audit.json",
+      "sha256": "ff70f5857be91f9230233f2a50c0ecb6deba8ce51a576632176db1071e15e8ec",
+      "id": "push15-audit"
+    },
+    {
+      "expected": {
+        "receipt_sha256": "673ca79a07500ee05f806cc07a6dcb93ceed7b1b643aee49eb4de538842b50bc",
+        "original_controller_reaped": true,
+        "controller_capture_handles_closed": true,
+        "controller_exit_code": 0
+      },
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-push-20261128-v15\\root-receiving.json",
+      "sha256": "59f870bb2f86a350142a69320ff3f2f47ddea42614fb758bc3ff33d409634fd4",
+      "id": "push15-root"
+    },
+    {
+      "expected": {
+        "exit_code": 0,
+        "new_job_or_tree_wait": false,
+        "same_process_start_object": true,
+        "wait_errors": [],
+        "config_sha256": "2050445d77dc7d5e66787b74f54f3697f70b3b9526af17ba3ee07bbdd73316c5",
+        "wait_returned": true,
+        "mode": "cache-acceptance-push-20261128-v15.json",
+        "original_process_object_disposed": true
+      },
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\cache-acceptance-push-20261128-v15-outer-original.json",
+      "sha256": "890bc1ee848cef4e3bd71de4d313f19df5759baa57ab90b67982805f47ca3914",
+      "id": "push15-outer"
+    },
+    {
+      "expected": {
+        "config_sha256": "2050445d77dc7d5e66787b74f54f3697f70b3b9526af17ba3ee07bbdd73316c5",
+        "status": "PASS",
+        "command_quiescence": {
+          "complete": true,
+          "commands": [
+            {
+              "name": "head",
+              "state": "complete",
+              "reason": "",
+              "direct_exit_known": true
+            },
+            {
+              "name": "native-checkpoint422-publication",
+              "state": "complete",
+              "reason": "",
+              "direct_exit_known": true
+            },
+            {
+              "name": "checkpoint422-after-publication",
+              "state": "complete",
+              "reason": "",
+              "direct_exit_known": true
+            },
+            {
+              "name": "checkpoint422-state-after-publication",
+              "state": "complete",
+              "reason": "",
+              "direct_exit_known": true
+            }
+          ]
+        }
+      },
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-push-20261128-v15\\receipt.json",
+      "sha256": "673ca79a07500ee05f806cc07a6dcb93ceed7b1b643aee49eb4de538842b50bc",
+      "id": "push15-execution"
+    },
+    {
+      "expected": {
+        "source_file_count": 4891,
+        "execution_sha256": "a367882c17fd94ea3ebff69323467ec25121bedf37104592446e6f819939fed2",
+        "actual_commands": 12,
+        "source_tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+        "physical_complete": true,
+        "input_files_verified": 4943,
+        "plan_sha256": "f993c50b0b1b03bfebdadbb0614805694f69af336bd10d50c2bdd845dc91619b",
+        "schema": "successor-product-helper-root-receiving-v1",
+        "planned_input_files": 4943,
+        "status": "PASS",
+        "command_captures_verified": 24,
+        "parent_sha256": "bebd380e6fea989cd2a6d3d64c8abe3ccdce568213f58a43fe117d8b33b4dbbe",
+        "closure": "CLOSED",
+        "outer_sha256": "c2462f207ce0ceff93334c3b01af0e0750aed60bfe317d1e2010c161e02b8eef",
+        "source_commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+        "full_acceptance_pass": false
+      },
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v3\\final-product-helper-inputs-v3-root-receiving.json",
+      "sha256": "814c1cb7995b4ba8ef85d2823a9ad2c77155f92b57c268cac2bb406a1463f552",
+      "id": "producer3-root"
+    },
+    {
+      "expected": {
+        "exit_code": 0,
+        "execution_sha256": "a367882c17fd94ea3ebff69323467ec25121bedf37104592446e6f819939fed2",
+        "physical_complete": true,
+        "plan_sha256": "f993c50b0b1b03bfebdadbb0614805694f69af336bd10d50c2bdd845dc91619b",
+        "status": "PASS",
+        "parent_capture_files_closed": true,
+        "child_status": "PASS",
+        "terminal_exit_received": true
+      },
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\parent.json",
+      "sha256": "bebd380e6fea989cd2a6d3d64c8abe3ccdce568213f58a43fe117d8b33b4dbbe",
+      "id": "producer3-parent"
+    },
+    {
+      "expected": {
+        "exit_code": 0,
+        "new_job_or_tree_wait": false,
+        "plan_sha256": "f993c50b0b1b03bfebdadbb0614805694f69af336bd10d50c2bdd845dc91619b",
+        "schema": "final-product-helper-original-parent-v1",
+        "wait_errors": [],
+        "same_process_start_object": true,
+        "wait_returned": true,
+        "original_process_object_disposed": true
+      },
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v3\\final-product-helper-inputs-v3-outer-original.json",
+      "sha256": "c2462f207ce0ceff93334c3b01af0e0750aed60bfe317d1e2010c161e02b8eef",
+      "id": "producer3-outer"
+    },
+    {
+      "expected": {
+        "plan_sha256": "f993c50b0b1b03bfebdadbb0614805694f69af336bd10d50c2bdd845dc91619b",
+        "commands_quiescent": true,
+        "schema": "fresh-owned-commands-v1",
+        "command_quiescence": {
+          "complete": true,
+          "commands": [
+            {
+              "name": "copy-closed-baseline-caches",
+              "state": "complete",
+              "reason": "",
+              "direct_exit_known": true
+            },
+            {
+              "name": "stage-exact-source-and-helpers",
+              "state": "complete",
+              "reason": "",
+              "direct_exit_known": true
+            },
+            {
+              "name": "build-validator",
+              "state": "complete",
+              "reason": "",
+              "direct_exit_known": true
+            },
+            {
+              "name": "build-test2json",
+              "state": "complete",
+              "reason": "",
+              "direct_exit_known": true
+            },
+            {
+              "name": "build-job",
+              "state": "complete",
+              "reason": "",
+              "direct_exit_known": true
+            },
+            {
+              "name": "build-contained",
+              "state": "complete",
+              "reason": "",
+              "direct_exit_known": true
+            },
+            {
+              "name": "build-namespace",
+              "state": "complete",
+              "reason": "",
+              "direct_exit_known": true
+            },
+            {
+              "name": "build-cli",
+              "state": "complete",
+              "reason": "",
+              "direct_exit_known": true
+            },
+            {
+              "name": "check-foreground-framed-parser",
+              "state": "complete",
+              "reason": "",
+              "direct_exit_known": true
+            },
+            {
+              "name": "build-marked-product",
+              "state": "complete",
+              "reason": "",
+              "direct_exit_known": true
+            },
+            {
+              "name": "build-native-product",
+              "state": "complete",
+              "reason": "",
+              "direct_exit_known": true
+            },
+            {
+              "name": "receive-compiled-inputs-data",
+              "state": "complete",
+              "reason": "",
+              "direct_exit_known": true
+            }
+          ]
+        },
+        "input_files_unchanged": true,
+        "status": "PASS"
+      },
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\commands\\execution.json",
+      "sha256": "a367882c17fd94ea3ebff69323467ec25121bedf37104592446e6f819939fed2",
+      "id": "producer3-execution"
+    },
+    {
+      "expected": {
+        "schema": "final-producer-bound-artifacts-v1"
+      },
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v3\\bound-artifact-manifest.json",
+      "sha256": "30e43c821b1a8b5410b021c1ed32b1b09d538592492ded8f0fbca26269b96d5e",
+      "id": "producer3-bound"
+    },
+    {
+      "expected": {
+        "schema": "portable-final-source-freeze-candidate-manifest-v1",
+        "status": "DATA_CANDIDATE_NOT_EXECUTED"
+      },
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-portable-freeze-candidate-v1\\artifact-manifest.json",
+      "sha256": "319f615719db8d0dd7f1a2e4cc762e2aeb0837af65c3efa92e2192a1d8591f9b",
+      "id": "freezer-candidate"
+    },
+    {
+      "expected": {
+        "schema": "final-producer-receiving-candidate-v1",
+        "status": "DATA_PREPARED_NOT_EXECUTED"
+      },
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-receiving-candidate-v3\\artifact-manifest.json",
+      "sha256": "bc81e2f325e97ccbfa2a5290227dd8dc1de7617e65c8d2cc93e58d9fe292d2db",
+      "id": "producer-receiver-v3"
+    },
+    {
+      "expected": {
+        "schema": "reconstructed-prechild-sha-refusal-candidate-v1",
+        "status": "NOT_BOUND_NOT_EXECUTED"
+      },
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\reconstructed-prechild-sha-refusal-candidate-v3\\artifact-manifest.json",
+      "sha256": "62b6b7f0635320ee3cda92d820e3206ca146c289e0dc10432959d189798334a4",
+      "id": "negative-v3"
+    },
+    {
+      "expected": {
+        "schema": "checkpoint422-data-apply-candidate-manifest-v1",
+        "status": "PREPARED_NOT_EXECUTED"
+      },
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\checkpoint422-apply-candidate-v1\\artifact-manifest.json",
+      "sha256": "98f1f0f859655542f1a22d260a6d95bdf10ad4d8de0e472a21e24091605e6ed3",
+      "id": "checkpoint-apply"
+    },
+    {
+      "expected": {
+        "tracked_files": 4891,
+        "unchanged_files": 4890,
+        "source": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+        "full_commands_qualified": false,
+        "schema": "root-committed-source-freeze-v1",
+        "tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+        "status": "PASS"
+      },
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-portable-final-binding-v1\\root-source-final-freeze.json",
+      "sha256": "0e06f0d63825386a079823d8a771c9043e7fcce219d475c7df2f4cfec850c25d",
+      "id": "source-freeze"
+    },
+    {
+      "expected": {
+        "product_or_helper_payloads_read": false,
+        "cache_payloads_read": false,
+        "full_acceptance_pass": false,
+        "source_file_count": 4891,
+        "source_payloads_read": false,
+        "source_commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+        "schema": "final-runtime-data-binding-v1",
+        "status": "BOUND_NOT_EXECUTED",
+        "source_tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+        "full_acceptance_executed": false
+      },
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v2\\binding.json",
+      "sha256": "6b604fe242363ff3b34adc7ba9952536e8d2e37816e91ef65633a87221023314",
+      "id": "runtime2-binding"
+    },
+    {
+      "expected": {
+        "source_file_count": 4891,
+        "source_tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+        "schema": "final-runtime-delivery-data-v1",
+        "status": "PREPARED_NOT_EXECUTED",
+        "native_commands_started": false,
+        "full_acceptance_pass": false,
+        "only_frozen_template_marker_substitutions": true,
+        "source_commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70"
+      },
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v2\\delivery.json",
+      "sha256": "8f8a839b30717c684dc8f18e9de4befb210b72552bf1cca101a548769865904c",
+      "id": "runtime2-delivery"
+    },
+    {
+      "expected": {
+        "all_422_file_bytes_and_git_blobs_previously_verified": true,
+        "full_acceptance_granted": false,
+        "native_push15_audit_sha256": "ff70f5857be91f9230233f2a50c0ecb6deba8ce51a576632176db1071e15e8ec",
+        "schema": "checkpoint422-independent-public-readback-v1",
+        "status": "EXACT_GIT_TREE_CONFIRMED",
+        "tree": "17753ea0fcc9ae5c438a5633cad24668f9a6f73b",
+        "public_tree_equals_verified_staged_tree": true,
+        "commit": "d92001d88a605a2286a146fea6ad2776fe6ce43d"
+      },
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\checkpoint422-public-readback-v1.json",
+      "sha256": "1788197b7cd968c965229342fe981eabc7406d9acfd4ef112d4c8759adce013d",
+      "id": "checkpoint-public"
+    },
+    {
+      "expected": {
+        "stage53_audit_sha256": "120ac8b5dec8d5cba2dfbf21a66a5dfec16062ec81d80433e7fde7de38d60bcf",
+        "files": 422,
+        "full_acceptance_granted": false,
+        "schema": "root-checkpoint422-precommit-v1",
+        "Git_blob_hashes_checked": 422,
+        "staged_tree": "17753ea0fcc9ae5c438a5633cad24668f9a6f73b",
+        "status": "EXACT_STAGED_BYTES_VERIFIED"
+      },
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\checkpoint422-precommit-byte-identity-v1.json",
+      "sha256": "35282a15e26b1d247fbdbe5c5383823f0f2fdaae5655e0d0c992943c4bb7f951",
+      "id": "checkpoint-precommit"
+    },
+    {
+      "expected": {
+        "full_acceptance_granted": false,
+        "schema": "checkpoint422-data-apply-receipt-v1",
+        "changed_paths": 422,
+        "UNKNOWN_Source_cache_reads": false,
+        "git_or_native_launches": 0,
+        "status": "DATA_APPLIED_AND_VERIFIED",
+        "new_files": 421
+      },
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\checkpoint422-apply-v1-output\\apply-receipt.json",
+      "sha256": "3b5e0637471906886ca657700f7106d96abc924422303e245f876e1ae7e9cd87",
+      "id": "checkpoint-apply-result"
+    },
+    {
+      "expected": {
+        "moved_files": 689,
+        "trash_emptied": false,
+        "retained_receipt_bytes": 129910,
+        "active_or_UNKNOWN_touched": false,
+        "public_commit": "d92001d88a605a2286a146fea6ad2776fe6ce43d",
+        "retained_receipt_files": 2,
+        "public_readback_sha256": "1788197b7cd968c965229342fe981eabc7406d9acfd4ef112d4c8759adce013d",
+        "moved_bytes": 91486393,
+        "public_tree": "17753ea0fcc9ae5c438a5633cad24668f9a6f73b",
+        "schema": "checkpoint422-verified-replay-trash-v1",
+        "status": "MOVED_VERIFIED_PUBLIC_DUPLICATES",
+        "permanent_delete_performed": false
+      },
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\checkpoint422-trash-move-v1.json",
+      "sha256": "c7a53c574df8a62dc69e10043feca638ffe80065ded8f2c32f64c95b63f78d3f",
+      "id": "checkpoint-cleanup"
+    },
+    {
+      "expected": {
+        "tests_executed": false,
+        "receipt_sha256": "22b93fbaef913609a89555f8af7683f752ce1ea777ce1e1d8b133d39e8b91c55",
+        "physical_complete": true,
+        "config_sha256": "7d28fcc00b63c7d61dbb8e1747aa589f00c57fb09d5d9ee5305a36fe7bf363bd",
+        "outer_sha256": "ddd1b1677f0b605e09fd435aa129b126a5adf93787cdb0cccc2f59a52780e92c",
+        "commands_verified": 7,
+        "scope": "cache-acceptance-stage-20261128-v54",
+        "captures_verified": 14,
+        "schema": "publication-original-root-data-audit-v1",
+        "status": "PASS",
+        "root_sha256": "232e63c81be12556931393150c39abf433f92076d65b7096e7b8f0ca437702f1"
+      },
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v54\\independent-root-data-audit.json",
+      "sha256": "42520dcc9c926f46930ae01723079bf57bafaa010c6d20e709c154933f92c58c",
+      "id": "stage54-audit"
+    },
+    {
+      "expected": {
+        "receipt_sha256": "22b93fbaef913609a89555f8af7683f752ce1ea777ce1e1d8b133d39e8b91c55",
+        "original_controller_reaped": true,
+        "controller_capture_handles_closed": true,
+        "controller_exit_code": 0
+      },
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v54\\root-receiving.json",
+      "sha256": "232e63c81be12556931393150c39abf433f92076d65b7096e7b8f0ca437702f1",
+      "id": "stage54-root"
+    },
+    {
+      "expected": {
+        "exit_code": 0,
+        "new_job_or_tree_wait": false,
+        "same_process_start_object": true,
+        "wait_errors": [],
+        "config_sha256": "7d28fcc00b63c7d61dbb8e1747aa589f00c57fb09d5d9ee5305a36fe7bf363bd",
+        "wait_returned": true,
+        "mode": "cache-acceptance-stage-20261128-v54.json",
+        "original_process_object_disposed": true
+      },
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\cache-acceptance-stage-20261128-v54-outer-original.json",
+      "sha256": "ddd1b1677f0b605e09fd435aa129b126a5adf93787cdb0cccc2f59a52780e92c",
+      "id": "stage54-outer"
+    },
+    {
+      "expected": {
+        "config_sha256": "7d28fcc00b63c7d61dbb8e1747aa589f00c57fb09d5d9ee5305a36fe7bf363bd",
+        "status": "PASS",
+        "command_quiescence": {
+          "complete": true,
+          "commands": [
+            {
+              "name": "head",
+              "state": "complete",
+              "reason": "",
+              "direct_exit_known": true
+            },
+            {
+              "name": "public-a816-object",
+              "state": "complete",
+              "reason": "",
+              "direct_exit_known": true
+            },
+            {
+              "name": "create-independent-ram-test-source",
+              "state": "complete",
+              "reason": "",
+              "direct_exit_known": true
+            },
+            {
+              "name": "independent-source-head",
+              "state": "complete",
+              "reason": "",
+              "direct_exit_known": true
+            },
+            {
+              "name": "independent-source-tree",
+              "state": "complete",
+              "reason": "",
+              "direct_exit_known": true
+            },
+            {
+              "name": "independent-source-status",
+              "state": "complete",
+              "reason": "",
+              "direct_exit_known": true
+            },
+            {
+              "name": "independent-source-index",
+              "state": "complete",
+              "reason": "",
+              "direct_exit_known": true
+            }
+          ]
+        }
+      },
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v54\\receipt.json",
+      "sha256": "22b93fbaef913609a89555f8af7683f752ce1ea777ce1e1d8b133d39e8b91c55",
+      "id": "stage54-execution"
+    },
+    {
+      "expected": {
+        "schema": "independent-source-freeze-candidate-v2",
+        "status": "PREPARED_NOT_EXECUTED"
+      },
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-freeze-candidate-v2\\artifact-manifest.json",
+      "sha256": "3089383369f8ca59a7bc7ec4a84f1fe19aefc5fca34916b07d3e4a494ccc7e14",
+      "id": "independent-freezer-v2"
+    },
+    {
+      "expected": {
+        "schema": "namespace-copy-ephemeral-artifacts-v2",
+        "status": "PREPARED_NOT_EXECUTED"
+      },
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\namespace-copy-ephemeral-candidate-v2\\artifact-manifest.json",
+      "sha256": "40df2e3e21afd771a5422ba46a1e93a290b5da5931f993e7fc0c413a7a29a69e",
+      "id": "namespace-ephemeral-v2"
+    },
+    {
+      "expected": {
+        "tracked_files": 4891,
+        "source": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+        "full_commands": "NOT_RUN_ON_THIS_WORKTREE; SAME_COMMIT_PRIOR_ATTEMPT_FAIL_UNKNOWN",
+        "schema": "root-committed-source-freeze-v1",
+        "full_commands_qualified": false,
+        "tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+        "status": "PASS"
+      },
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v2\\root-source-final-freeze.json",
+      "sha256": "952a50597f461f66ae168bc079ba28f76bd042c69993e20cff08fe1f5580639d",
+      "id": "source-independent-freeze"
+    },
+    {
+      "id": "frozen-peer-counterpart",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\final-recovery-control-tail-materializer-v1\\input-inventory.json",
+      "sha256": "b048570b285c944c05b88fa318655e4e02babd7d379254758b42a0a69a6f0914",
+      "expected": {
+        "schema": "final-source-acceptance-evidence-inventory-v1",
+        "status": "PREPARED_NOT_MATERIALIZED",
+        "source_commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+        "source_tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742"
+      }
+    },
+    {
+      "id": "public287-counterpart",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\closed-native-stages32-46-evidence-v2\\source-bindings.json",
+      "sha256": "1fb5a0573a95cb5aa80836cce875a573a5361310993f34c9c963b4a394944c8f",
+      "expected": {
+        "schema": "original-v6-source-preservation-bindings-v1"
+      }
+    },
+    {
+      "expected": {
+        "native_publication_gate_changed": false,
+        "R_filesystem_access": false,
+        "compiled": false,
+        "source_or_held_payload_access": false,
+        "old_helpers_modified": false,
+        "full_acceptance_granted": false,
+        "executed": false,
+        "native_commands_started": 0,
+        "schema": "two-exact-ram-subtrees-proposal-artifacts-v1",
+        "status": "PROPOSAL_ONLY_NOT_APPROVED_NOT_EXECUTED",
+        "approval_required_before_application": true
+      },
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\ram-run-scope-proposal-v1\\artifact-manifest.json",
+      "sha256": "3ad3741465b4a013b491531ea3fdb5518ea7b89f18e5bc777572020d9a1de09d",
+      "id": "ram-scope-proposal"
+    }
+  ],
+  "files": [
+    {
+      "original_role_path": "native/stage53/independent-root-data-audit.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v53\\independent-root-data-audit.json",
+      "sha256": "120ac8b5dec8d5cba2dfbf21a66a5dfec16062ec81d80433e7fde7de38d60bcf",
+      "bytes": 15026,
+      "gate": "stage53-audit",
+      "kind": "independent-closed-native-control"
+    },
+    {
+      "original_role_path": "native/stage53/root-receiving.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v53\\root-receiving.json",
+      "sha256": "bf5aed13a22999b932c49dec2ec457dbfa621f1bdda020edb728c1a0974627c3",
+      "bytes": 242,
+      "gate": "stage53-root",
+      "kind": "original-closed-native-controller"
+    },
+    {
+      "original_role_path": "native/stage53/outer-original.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\cache-acceptance-stage-20261128-v53-outer-original.json",
+      "sha256": "bb48c89edef0da365b9eda95ce23f6f6a0fc39ef81942dfcbe524603391a263a",
+      "bytes": 482,
+      "gate": "stage53-outer",
+      "kind": "original-closed-native-outer"
+    },
+    {
+      "original_role_path": "native/stage53/receipt.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v53\\receipt.json",
+      "sha256": "c4db379319c3a882df938a28d25208f09c97fa33a1bdac95b51baf13755a13a1",
+      "bytes": 1121422,
+      "gate": "stage53-execution",
+      "kind": "original-closed-native-execution"
+    },
+    {
+      "original_role_path": "native/stage53/config.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\cache-acceptance-stage-20261128-v53.json",
+      "sha256": "100c6301bc813cd89a1a052e8c4ede64aaf88aac6834163e0885e45294dc862c",
+      "bytes": 88991,
+      "gate": "stage53-audit",
+      "kind": "actual-native-config"
+    },
+    {
+      "original_role_path": "native/stage53/launch.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v53\\launch.json",
+      "sha256": null,
+      "bytes": null,
+      "gate": "stage53-root",
+      "kind": "closed-control-first-measurement",
+      "first_measurement_leaf": "launch.json"
+    },
+    {
+      "original_role_path": "native/stage53/controller.stdout",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v53\\controller.stdout",
+      "sha256": null,
+      "bytes": null,
+      "gate": "stage53-root",
+      "kind": "closed-control-first-measurement",
+      "first_measurement_leaf": "controller.stdout"
+    },
+    {
+      "original_role_path": "native/stage53/controller.stderr",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v53\\controller.stderr",
+      "sha256": null,
+      "bytes": null,
+      "gate": "stage53-root",
+      "kind": "closed-control-first-measurement",
+      "first_measurement_leaf": "controller.stderr"
+    },
+    {
+      "original_role_path": "native/stage53/captures/head.stdout.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v53\\head.stdout.txt",
+      "sha256": "554637ed5d7c008c6308f3a0a17a2556e68c99d0ba8b30fcccaa22fd82a2c3d9",
+      "bytes": 41,
+      "gate": "stage53-execution",
+      "kind": "original-closed-native-command-capture"
+    },
+    {
+      "original_role_path": "native/stage53/captures/head.stderr.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v53\\head.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage53-execution",
+      "kind": "original-closed-native-command-capture"
+    },
+    {
+      "original_role_path": "native/stage53/captures/checkpoint-clean-worktree.stdout.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v53\\checkpoint-clean-worktree.stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage53-execution",
+      "kind": "original-closed-native-command-capture"
+    },
+    {
+      "original_role_path": "native/stage53/captures/checkpoint-clean-worktree.stderr.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v53\\checkpoint-clean-worktree.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage53-execution",
+      "kind": "original-closed-native-command-capture"
+    },
+    {
+      "original_role_path": "native/stage53/captures/checkpoint-clean-index.stdout.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v53\\checkpoint-clean-index.stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage53-execution",
+      "kind": "original-closed-native-command-capture"
+    },
+    {
+      "original_role_path": "native/stage53/captures/checkpoint-clean-index.stderr.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v53\\checkpoint-clean-index.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage53-execution",
+      "kind": "original-closed-native-command-capture"
+    },
+    {
+      "original_role_path": "native/stage53/captures/apply-exact-checkpoint422.stdout.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v53\\apply-exact-checkpoint422.stdout.txt",
+      "sha256": "deb84a1231f73c0ec074d938bd4b8be2b39c37b7b89bfed85dcfb98da7275d0f",
+      "bytes": 1136,
+      "gate": "stage53-execution",
+      "kind": "original-closed-native-command-capture"
+    },
+    {
+      "original_role_path": "native/stage53/captures/apply-exact-checkpoint422.stderr.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v53\\apply-exact-checkpoint422.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage53-execution",
+      "kind": "original-closed-native-command-capture"
+    },
+    {
+      "original_role_path": "native/stage53/captures/checkpoint-owned-report-diff-check.stdout.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v53\\checkpoint-owned-report-diff-check.stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage53-execution",
+      "kind": "original-closed-native-command-capture"
+    },
+    {
+      "original_role_path": "native/stage53/captures/checkpoint-owned-report-diff-check.stderr.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v53\\checkpoint-owned-report-diff-check.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage53-execution",
+      "kind": "original-closed-native-command-capture"
+    },
+    {
+      "original_role_path": "native/stage53/captures/stage-exact-checkpoint422.stdout.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v53\\stage-exact-checkpoint422.stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage53-execution",
+      "kind": "original-closed-native-command-capture"
+    },
+    {
+      "original_role_path": "native/stage53/captures/stage-exact-checkpoint422.stderr.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v53\\stage-exact-checkpoint422.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage53-execution",
+      "kind": "original-closed-native-command-capture"
+    },
+    {
+      "original_role_path": "native/stage53/captures/checkpoint422-staged-paths.stdout.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v53\\checkpoint422-staged-paths.stdout.txt",
+      "sha256": "d6f508548dbb1f63c2f991edd26a7a13854d4b1dc92ba9224550b4c4c545e329",
+      "bytes": 62183,
+      "gate": "stage53-execution",
+      "kind": "original-closed-native-command-capture"
+    },
+    {
+      "original_role_path": "native/stage53/captures/checkpoint422-staged-paths.stderr.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v53\\checkpoint422-staged-paths.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage53-execution",
+      "kind": "original-closed-native-command-capture"
+    },
+    {
+      "original_role_path": "native/stage53/captures/checkpoint422-staged-index.stdout.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v53\\checkpoint422-staged-index.stdout.txt",
+      "sha256": "5fa19e04e7cee83d97564151e33b1c715e1e16a95f68386923d17daecce4b7d2",
+      "bytes": 673643,
+      "gate": "stage53-execution",
+      "kind": "original-closed-native-command-capture"
+    },
+    {
+      "original_role_path": "native/stage53/captures/checkpoint422-staged-index.stderr.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v53\\checkpoint422-staged-index.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage53-execution",
+      "kind": "original-closed-native-command-capture"
+    },
+    {
+      "original_role_path": "native/stage53/captures/checkpoint422-staged-tree.stdout.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v53\\checkpoint422-staged-tree.stdout.txt",
+      "sha256": "919ba5462756cbcadfd5c9aaca06fac9e6fafe46d1e732a3824c5bb6bcec8b26",
+      "bytes": 41,
+      "gate": "stage53-execution",
+      "kind": "original-closed-native-command-capture"
+    },
+    {
+      "original_role_path": "native/stage53/captures/checkpoint422-staged-tree.stderr.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v53\\checkpoint422-staged-tree.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage53-execution",
+      "kind": "original-closed-native-command-capture"
+    },
+    {
+      "original_role_path": "native/stage53/captures/checkpoint422-staged-status.stdout.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v53\\checkpoint422-staged-status.stdout.txt",
+      "sha256": "6f35698f187cd8e42381834919a8cedc1b1ffa4c8ff8a4b6363a3332cc3edd79",
+      "bytes": 62605,
+      "gate": "stage53-execution",
+      "kind": "original-closed-native-command-capture"
+    },
+    {
+      "original_role_path": "native/stage53/captures/checkpoint422-staged-status.stderr.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v53\\checkpoint422-staged-status.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage53-execution",
+      "kind": "original-closed-native-command-capture"
+    },
+    {
+      "original_role_path": "native/commit21/independent-root-data-audit.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v21\\independent-root-data-audit.json",
+      "sha256": "9bafc75319ef30eef8677d9e654ab8e8ffe12c3d8448b739a080b57f45d15364",
+      "bytes": 10041,
+      "gate": "commit21-audit",
+      "kind": "independent-closed-native-control"
+    },
+    {
+      "original_role_path": "native/commit21/root-receiving.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v21\\root-receiving.json",
+      "sha256": "6827f0e1ef0f7b628e7bf7c8e83ae1114e03a07420d2e7c2d23884d351f214a0",
+      "bytes": 243,
+      "gate": "commit21-root",
+      "kind": "original-closed-native-controller"
+    },
+    {
+      "original_role_path": "native/commit21/outer-original.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\cache-acceptance-commit-20261128-v21-outer-original.json",
+      "sha256": "ee9acb2931d3d1449dd8a111fb3b9f7a772954253c77696af24645762d529432",
+      "bytes": 483,
+      "gate": "commit21-outer",
+      "kind": "original-closed-native-outer"
+    },
+    {
+      "original_role_path": "native/commit21/receipt.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v21\\receipt.json",
+      "sha256": "1db89232be9fe013ada7154c5c471df6dd70bfbdab560c9f034e15c9ae0a6c2f",
+      "bytes": 721171,
+      "gate": "commit21-execution",
+      "kind": "original-closed-native-execution"
+    },
+    {
+      "original_role_path": "native/commit21/config.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\cache-acceptance-commit-20261128-v21.json",
+      "sha256": "5b85a1aac423b9596e5dd735119c623b0c01589230f06fd801be32e5aa3da042",
+      "bytes": 82907,
+      "gate": "commit21-audit",
+      "kind": "actual-native-config"
+    },
+    {
+      "original_role_path": "native/commit21/launch.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v21\\launch.json",
+      "sha256": null,
+      "bytes": null,
+      "gate": "commit21-root",
+      "kind": "closed-control-first-measurement",
+      "first_measurement_leaf": "launch.json"
+    },
+    {
+      "original_role_path": "native/commit21/controller.stdout",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v21\\controller.stdout",
+      "sha256": null,
+      "bytes": null,
+      "gate": "commit21-root",
+      "kind": "closed-control-first-measurement",
+      "first_measurement_leaf": "controller.stdout"
+    },
+    {
+      "original_role_path": "native/commit21/controller.stderr",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v21\\controller.stderr",
+      "sha256": null,
+      "bytes": null,
+      "gate": "commit21-root",
+      "kind": "closed-control-first-measurement",
+      "first_measurement_leaf": "controller.stderr"
+    },
+    {
+      "original_role_path": "native/commit21/captures/head.stdout.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v21\\head.stdout.txt",
+      "sha256": "554637ed5d7c008c6308f3a0a17a2556e68c99d0ba8b30fcccaa22fd82a2c3d9",
+      "bytes": 41,
+      "gate": "commit21-execution",
+      "kind": "original-closed-native-command-capture"
+    },
+    {
+      "original_role_path": "native/commit21/captures/head.stderr.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v21\\head.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "commit21-execution",
+      "kind": "original-closed-native-command-capture"
+    },
+    {
+      "original_role_path": "native/commit21/captures/checkpoint422-verify-staged-tree.stdout.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v21\\checkpoint422-verify-staged-tree.stdout.txt",
+      "sha256": "919ba5462756cbcadfd5c9aaca06fac9e6fafe46d1e732a3824c5bb6bcec8b26",
+      "bytes": 41,
+      "gate": "commit21-execution",
+      "kind": "original-closed-native-command-capture"
+    },
+    {
+      "original_role_path": "native/commit21/captures/checkpoint422-verify-staged-tree.stderr.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v21\\checkpoint422-verify-staged-tree.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "commit21-execution",
+      "kind": "original-closed-native-command-capture"
+    },
+    {
+      "original_role_path": "native/commit21/captures/commit-checkpoint422.stdout.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v21\\commit-checkpoint422.stdout.txt",
+      "sha256": "98fc9346b972aaabd7b27b9f518efb3cb0962cc82f233e9e2cd5b9832a9f422a",
+      "bytes": 69889,
+      "gate": "commit21-execution",
+      "kind": "original-closed-native-command-capture"
+    },
+    {
+      "original_role_path": "native/commit21/captures/commit-checkpoint422.stderr.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v21\\commit-checkpoint422.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "commit21-execution",
+      "kind": "original-closed-native-command-capture"
+    },
+    {
+      "original_role_path": "native/commit21/captures/checkpoint422-commit-identity.stdout.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v21\\checkpoint422-commit-identity.stdout.txt",
+      "sha256": "46fa817d26610c91d4a6c8ed713aa68d102ad9e2c66c5303a9469cdd2a597677",
+      "bytes": 570,
+      "gate": "commit21-execution",
+      "kind": "original-closed-native-command-capture"
+    },
+    {
+      "original_role_path": "native/commit21/captures/checkpoint422-commit-identity.stderr.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v21\\checkpoint422-commit-identity.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "commit21-execution",
+      "kind": "original-closed-native-command-capture"
+    },
+    {
+      "original_role_path": "native/commit21/captures/checkpoint422-commit-index.stdout.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v21\\checkpoint422-commit-index.stdout.txt",
+      "sha256": "5fa19e04e7cee83d97564151e33b1c715e1e16a95f68386923d17daecce4b7d2",
+      "bytes": 673643,
+      "gate": "commit21-execution",
+      "kind": "original-closed-native-command-capture"
+    },
+    {
+      "original_role_path": "native/commit21/captures/checkpoint422-commit-index.stderr.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v21\\checkpoint422-commit-index.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "commit21-execution",
+      "kind": "original-closed-native-command-capture"
+    },
+    {
+      "original_role_path": "native/commit21/captures/checkpoint422-commit-status.stdout.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v21\\checkpoint422-commit-status.stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "commit21-execution",
+      "kind": "original-closed-native-command-capture"
+    },
+    {
+      "original_role_path": "native/commit21/captures/checkpoint422-commit-status.stderr.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v21\\checkpoint422-commit-status.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "commit21-execution",
+      "kind": "original-closed-native-command-capture"
+    },
+    {
+      "original_role_path": "native/commit21/captures/checkpoint422-commit-tree.stdout.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v21\\checkpoint422-commit-tree.stdout.txt",
+      "sha256": "919ba5462756cbcadfd5c9aaca06fac9e6fafe46d1e732a3824c5bb6bcec8b26",
+      "bytes": 41,
+      "gate": "commit21-execution",
+      "kind": "original-closed-native-command-capture"
+    },
+    {
+      "original_role_path": "native/commit21/captures/checkpoint422-commit-tree.stderr.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v21\\checkpoint422-commit-tree.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "commit21-execution",
+      "kind": "original-closed-native-command-capture"
+    },
+    {
+      "original_role_path": "native/push15/independent-root-data-audit.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-push-20261128-v15\\independent-root-data-audit.json",
+      "sha256": "ff70f5857be91f9230233f2a50c0ecb6deba8ce51a576632176db1071e15e8ec",
+      "bytes": 5124,
+      "gate": "push15-audit",
+      "kind": "independent-closed-native-control"
+    },
+    {
+      "original_role_path": "native/push15/root-receiving.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-push-20261128-v15\\root-receiving.json",
+      "sha256": "59f870bb2f86a350142a69320ff3f2f47ddea42614fb758bc3ff33d409634fd4",
+      "bytes": 243,
+      "gate": "push15-root",
+      "kind": "original-closed-native-controller"
+    },
+    {
+      "original_role_path": "native/push15/outer-original.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\cache-acceptance-push-20261128-v15-outer-original.json",
+      "sha256": "890bc1ee848cef4e3bd71de4d313f19df5759baa57ab90b67982805f47ca3914",
+      "bytes": 481,
+      "gate": "push15-outer",
+      "kind": "original-closed-native-outer"
+    },
+    {
+      "original_role_path": "native/push15/receipt.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-push-20261128-v15\\receipt.json",
+      "sha256": "673ca79a07500ee05f806cc07a6dcb93ceed7b1b643aee49eb4de538842b50bc",
+      "bytes": 365916,
+      "gate": "push15-execution",
+      "kind": "original-closed-native-execution"
+    },
+    {
+      "original_role_path": "native/push15/config.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\cache-acceptance-push-20261128-v15.json",
+      "sha256": "2050445d77dc7d5e66787b74f54f3697f70b3b9526af17ba3ee07bbdd73316c5",
+      "bytes": 82599,
+      "gate": "push15-audit",
+      "kind": "actual-native-config"
+    },
+    {
+      "original_role_path": "native/push15/launch.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-push-20261128-v15\\launch.json",
+      "sha256": null,
+      "bytes": null,
+      "gate": "push15-root",
+      "kind": "closed-control-first-measurement",
+      "first_measurement_leaf": "launch.json"
+    },
+    {
+      "original_role_path": "native/push15/controller.stdout",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-push-20261128-v15\\controller.stdout",
+      "sha256": null,
+      "bytes": null,
+      "gate": "push15-root",
+      "kind": "closed-control-first-measurement",
+      "first_measurement_leaf": "controller.stdout"
+    },
+    {
+      "original_role_path": "native/push15/controller.stderr",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-push-20261128-v15\\controller.stderr",
+      "sha256": null,
+      "bytes": null,
+      "gate": "push15-root",
+      "kind": "closed-control-first-measurement",
+      "first_measurement_leaf": "controller.stderr"
+    },
+    {
+      "original_role_path": "native/push15/captures/head.stdout.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-push-20261128-v15\\head.stdout.txt",
+      "sha256": "29d17837011f29718e21990e26dcdfb7e7cf988706dcac22aaeb58a4a86ad150",
+      "bytes": 41,
+      "gate": "push15-execution",
+      "kind": "original-closed-native-command-capture"
+    },
+    {
+      "original_role_path": "native/push15/captures/head.stderr.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-push-20261128-v15\\head.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "push15-execution",
+      "kind": "original-closed-native-command-capture"
+    },
+    {
+      "original_role_path": "native/push15/captures/native-checkpoint422-publication.stdout.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-push-20261128-v15\\native-checkpoint422-publication.stdout.txt",
+      "sha256": "92fd99b9e8f6be5d87ee90a82651c98b7f1df37517700d9187b775e21be98efe",
+      "bytes": 1938,
+      "gate": "push15-execution",
+      "kind": "original-closed-native-command-capture"
+    },
+    {
+      "original_role_path": "native/push15/captures/native-checkpoint422-publication.stderr.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-push-20261128-v15\\native-checkpoint422-publication.stderr.txt",
+      "sha256": "e96aac220306f9f3200d5af606cb86632b053d85228935064d9ee1b4dd321b9e",
+      "bytes": 157,
+      "gate": "push15-execution",
+      "kind": "original-closed-native-command-capture"
+    },
+    {
+      "original_role_path": "native/push15/captures/checkpoint422-after-publication.stdout.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-push-20261128-v15\\checkpoint422-after-publication.stdout.txt",
+      "sha256": "2995068a77a2389699e0f6c804a910d160632669a976104bfd27f2fc2eb25af0",
+      "bytes": 123,
+      "gate": "push15-execution",
+      "kind": "original-closed-native-command-capture"
+    },
+    {
+      "original_role_path": "native/push15/captures/checkpoint422-after-publication.stderr.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-push-20261128-v15\\checkpoint422-after-publication.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "push15-execution",
+      "kind": "original-closed-native-command-capture"
+    },
+    {
+      "original_role_path": "native/push15/captures/checkpoint422-state-after-publication.stdout.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-push-20261128-v15\\checkpoint422-state-after-publication.stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "push15-execution",
+      "kind": "original-closed-native-command-capture"
+    },
+    {
+      "original_role_path": "native/push15/captures/checkpoint422-state-after-publication.stderr.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-push-20261128-v15\\checkpoint422-state-after-publication.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "push15-execution",
+      "kind": "original-closed-native-command-capture"
+    },
+    {
+      "original_role_path": "producer3/root-receiving.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v3\\final-product-helper-inputs-v3-root-receiving.json",
+      "sha256": "814c1cb7995b4ba8ef85d2823a9ad2c77155f92b57c268cac2bb406a1463f552",
+      "bytes": 22403,
+      "gate": "producer3-root",
+      "kind": "original-closed-producer-control"
+    },
+    {
+      "original_role_path": "producer3/parent.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\parent.json",
+      "sha256": "bebd380e6fea989cd2a6d3d64c8abe3ccdce568213f58a43fe117d8b33b4dbbe",
+      "bytes": 1503,
+      "gate": "producer3-parent",
+      "kind": "original-closed-producer-control"
+    },
+    {
+      "original_role_path": "producer3/outer-original.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v3\\final-product-helper-inputs-v3-outer-original.json",
+      "sha256": "c2462f207ce0ceff93334c3b01af0e0750aed60bfe317d1e2010c161e02b8eef",
+      "bytes": 385,
+      "gate": "producer3-outer",
+      "kind": "original-closed-producer-control"
+    },
+    {
+      "original_role_path": "producer3/execution.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\commands\\execution.json",
+      "sha256": "a367882c17fd94ea3ebff69323467ec25121bedf37104592446e6f819939fed2",
+      "bytes": 24211419,
+      "gate": "producer3-execution",
+      "kind": "original-closed-producer-control"
+    },
+    {
+      "original_role_path": "producer3/captures/copy-closed-baseline-caches.stdout.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\commands\\copy-closed-baseline-caches.stdout.txt",
+      "sha256": "2b3ee4f14331d5c8b3b06b030d8b71889494ffcfaa07e1331f2741361f58333c",
+      "bytes": 780,
+      "gate": "producer3-execution",
+      "kind": "original-closed-producer-command-capture"
+    },
+    {
+      "original_role_path": "producer3/captures/copy-closed-baseline-caches.stderr.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\commands\\copy-closed-baseline-caches.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "producer3-execution",
+      "kind": "original-closed-producer-command-capture"
+    },
+    {
+      "original_role_path": "producer3/captures/stage-exact-source-and-helpers.stdout.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\commands\\stage-exact-source-and-helpers.stdout.txt",
+      "sha256": "ba54382b889e0e281878d7be937f4e591de34184ba0a741741d3d5c986d2d499",
+      "bytes": 77,
+      "gate": "producer3-execution",
+      "kind": "original-closed-producer-command-capture"
+    },
+    {
+      "original_role_path": "producer3/captures/stage-exact-source-and-helpers.stderr.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\commands\\stage-exact-source-and-helpers.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "producer3-execution",
+      "kind": "original-closed-producer-command-capture"
+    },
+    {
+      "original_role_path": "producer3/captures/build-validator.stdout.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\commands\\build-validator.stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "producer3-execution",
+      "kind": "original-closed-producer-command-capture"
+    },
+    {
+      "original_role_path": "producer3/captures/build-validator.stderr.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\commands\\build-validator.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "producer3-execution",
+      "kind": "original-closed-producer-command-capture"
+    },
+    {
+      "original_role_path": "producer3/captures/build-test2json.stdout.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\commands\\build-test2json.stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "producer3-execution",
+      "kind": "original-closed-producer-command-capture"
+    },
+    {
+      "original_role_path": "producer3/captures/build-test2json.stderr.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\commands\\build-test2json.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "producer3-execution",
+      "kind": "original-closed-producer-command-capture"
+    },
+    {
+      "original_role_path": "producer3/captures/build-job.stdout.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\commands\\build-job.stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "producer3-execution",
+      "kind": "original-closed-producer-command-capture"
+    },
+    {
+      "original_role_path": "producer3/captures/build-job.stderr.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\commands\\build-job.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "producer3-execution",
+      "kind": "original-closed-producer-command-capture"
+    },
+    {
+      "original_role_path": "producer3/captures/build-contained.stdout.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\commands\\build-contained.stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "producer3-execution",
+      "kind": "original-closed-producer-command-capture"
+    },
+    {
+      "original_role_path": "producer3/captures/build-contained.stderr.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\commands\\build-contained.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "producer3-execution",
+      "kind": "original-closed-producer-command-capture"
+    },
+    {
+      "original_role_path": "producer3/captures/build-namespace.stdout.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\commands\\build-namespace.stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "producer3-execution",
+      "kind": "original-closed-producer-command-capture"
+    },
+    {
+      "original_role_path": "producer3/captures/build-namespace.stderr.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\commands\\build-namespace.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "producer3-execution",
+      "kind": "original-closed-producer-command-capture"
+    },
+    {
+      "original_role_path": "producer3/captures/build-cli.stdout.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\commands\\build-cli.stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "producer3-execution",
+      "kind": "original-closed-producer-command-capture"
+    },
+    {
+      "original_role_path": "producer3/captures/build-cli.stderr.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\commands\\build-cli.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "producer3-execution",
+      "kind": "original-closed-producer-command-capture"
+    },
+    {
+      "original_role_path": "producer3/captures/check-foreground-framed-parser.stdout.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\commands\\check-foreground-framed-parser.stdout.txt",
+      "sha256": "f639f8183b26667858d1a93426d5086b4a54bb06c2ff1377c7cd6119d0aa82dd",
+      "bytes": 55,
+      "gate": "producer3-execution",
+      "kind": "original-closed-producer-command-capture"
+    },
+    {
+      "original_role_path": "producer3/captures/check-foreground-framed-parser.stderr.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\commands\\check-foreground-framed-parser.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "producer3-execution",
+      "kind": "original-closed-producer-command-capture"
+    },
+    {
+      "original_role_path": "producer3/captures/build-marked-product.stdout.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\commands\\build-marked-product.stdout.txt",
+      "sha256": "5e06631e6a052bf84693cd66f54ac12454543ade4d83c05eb7eb7335c0b2dcde",
+      "bytes": 1325,
+      "gate": "producer3-execution",
+      "kind": "original-closed-producer-command-capture"
+    },
+    {
+      "original_role_path": "producer3/captures/build-marked-product.stderr.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\commands\\build-marked-product.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "producer3-execution",
+      "kind": "original-closed-producer-command-capture"
+    },
+    {
+      "original_role_path": "producer3/captures/build-native-product.stdout.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\commands\\build-native-product.stdout.txt",
+      "sha256": "c03722fc4455be6752c7d4d38bdb44387c64c2b16b8555cd333fa9a14b1b5556",
+      "bytes": 1108,
+      "gate": "producer3-execution",
+      "kind": "original-closed-producer-command-capture"
+    },
+    {
+      "original_role_path": "producer3/captures/build-native-product.stderr.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\commands\\build-native-product.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "producer3-execution",
+      "kind": "original-closed-producer-command-capture"
+    },
+    {
+      "original_role_path": "producer3/captures/receive-compiled-inputs-data.stdout.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\commands\\receive-compiled-inputs-data.stdout.txt",
+      "sha256": "92c0dfe0524172c22b3e94817744fc413fbe567e9810de36808563c70dc5813f",
+      "bytes": 1920,
+      "gate": "producer3-execution",
+      "kind": "original-closed-producer-command-capture"
+    },
+    {
+      "original_role_path": "producer3/captures/receive-compiled-inputs-data.stderr.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\commands\\receive-compiled-inputs-data.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "producer3-execution",
+      "kind": "original-closed-producer-command-capture"
+    },
+    {
+      "original_role_path": "producer3/controller.stdout.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\controller.stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "producer3-parent",
+      "kind": "original-closed-producer-parent-capture"
+    },
+    {
+      "original_role_path": "producer3/controller.stderr.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\controller.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "producer3-parent",
+      "kind": "original-closed-producer-parent-capture"
+    },
+    {
+      "original_role_path": "producer3/bound/bound-artifact-manifest.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v3\\bound-artifact-manifest.json",
+      "sha256": "30e43c821b1a8b5410b021c1ed32b1b09d538592492ded8f0fbca26269b96d5e",
+      "bytes": 1544,
+      "gate": "producer3-bound",
+      "kind": "immutable-bound-manifest"
+    },
+    {
+      "original_role_path": "producer3/bound/build_final_products.ps1",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v3\\build_final_products.ps1",
+      "sha256": "38922c2b2e217d48d899ad12c61b2367ee5d858e25039cbe4d9cbc97326ef5cb",
+      "bytes": 16972,
+      "gate": "producer3-bound",
+      "kind": "immutable-bound-source-or-metadata"
+    },
+    {
+      "original_role_path": "producer3/bound/composition.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v3\\composition.json",
+      "sha256": "c84448d8c74a343502b1a53db62e26b081afbf936fc8c73d1934162d4c2caf36",
+      "bytes": 905,
+      "gate": "producer3-bound",
+      "kind": "immutable-bound-source-or-metadata"
+    },
+    {
+      "original_role_path": "producer3/bound/final-product-helper-inputs-v3-plan.candidate.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v3\\final-product-helper-inputs-v3-plan.candidate.json",
+      "sha256": "ff6a3d7689eaf02c67e252b5252de6f7a4e8c5d539213393728a06361717a711",
+      "bytes": 997039,
+      "gate": "producer3-bound",
+      "kind": "immutable-bound-source-or-metadata"
+    },
+    {
+      "original_role_path": "producer3/bound/helper-build-bindings.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v3\\helper-build-bindings.json",
+      "sha256": "39b095a74131a621efb3703094c9c66fabeb3a0f4515e001d46738b430fd6143",
+      "bytes": 5815,
+      "gate": "producer3-bound",
+      "kind": "immutable-bound-source-or-metadata"
+    },
+    {
+      "original_role_path": "producer3/bound/launch_final_product_helper.ps1",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v3\\launch_final_product_helper.ps1",
+      "sha256": "d5ba4df8d2d9c377f67acf43f8c8b216bdc980736c5722aff760788f4879acd9",
+      "bytes": 3733,
+      "gate": "producer3-bound",
+      "kind": "immutable-bound-source-or-metadata"
+    },
+    {
+      "original_role_path": "producer3/bound/prepare_final_inputs.py",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v3\\prepare_final_inputs.py",
+      "sha256": "308cf85bc1179bfb4081b7f4a93fd27399a51ea9880fe629be5dae26bdb87080",
+      "bytes": 12965,
+      "gate": "producer3-bound",
+      "kind": "immutable-bound-source-or-metadata"
+    },
+    {
+      "original_role_path": "producer3/bound/product-build-config.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v3\\product-build-config.json",
+      "sha256": "1a706ba8faf4665137cc68d4a1e54b60e8c508282f9892c9a1cbc8237cdd5909",
+      "bytes": 2049,
+      "gate": "producer3-bound",
+      "kind": "immutable-bound-source-or-metadata"
+    },
+    {
+      "original_role_path": "producer3/bound/publisher-source-snapshot.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v3\\publisher-source-snapshot.json",
+      "sha256": "6e5c7f97ea72e6bcf42011f06320078509568a783e9c311135a6f34354cc3ecc",
+      "bytes": 831400,
+      "gate": "producer3-bound",
+      "kind": "immutable-bound-source-or-metadata"
+    },
+    {
+      "original_role_path": "producer3/bound/runtime-source-snapshot.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v3\\runtime-source-snapshot.json",
+      "sha256": "8e9b1891b720e51bcd6f48f1c74d7d4d12d10cf2fadd26103a9e83b712bba11f",
+      "bytes": 714020,
+      "gate": "producer3-bound",
+      "kind": "immutable-bound-source-or-metadata"
+    },
+    {
+      "original_role_path": "producer3/bound/final-product-helper-inputs-v3-plan.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v3\\final-product-helper-inputs-v3-plan.json",
+      "sha256": "f993c50b0b1b03bfebdadbb0614805694f69af336bd10d50c2bdd845dc91619b",
+      "bytes": 997038,
+      "gate": "producer3-root",
+      "kind": "original-approved-plan"
+    },
+    {
+      "original_role_path": "producer3/bound/root-producer-v3-plan-review.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v3\\root-producer-v3-plan-review.json",
+      "sha256": "d54cf21a1d4665f6e79c60451cc1209308613ff9453521ae0ad5a375579532f4",
+      "bytes": 720,
+      "gate": "producer3-root",
+      "kind": "immutable-producer-receiving-source-or-metadata"
+    },
+    {
+      "original_role_path": "producer3/bound/producer-receiver-binding.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v3\\producer-receiver-binding.json",
+      "sha256": "569fd658107e7f80bce5687af22d77f02e41046db531723f4b807196557acc23",
+      "bytes": 1261,
+      "gate": "producer3-root",
+      "kind": "immutable-producer-receiving-source-or-metadata"
+    },
+    {
+      "original_role_path": "producer3/bound/receive_final_producer_data.ps1",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v3\\receive_final_producer_data.ps1",
+      "sha256": "244ded4229348fe42380537211ecfa67bc0ca5c8a8ca46eb21b8e94f7f75368d",
+      "bytes": 19963,
+      "gate": "producer3-root",
+      "kind": "immutable-producer-receiving-source-or-metadata"
+    },
+    {
+      "original_role_path": "producer3/metadata/compiled-inputs.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\compiled-inputs.json",
+      "sha256": "2b1d4ddf74e974be4430e891b3f83901a51cbbcd8facade996cf9387aa1d8392",
+      "bytes": 5765,
+      "gate": "producer3-root",
+      "kind": "frozen-producer-output-metadata-only"
+    },
+    {
+      "original_role_path": "producer3/metadata/source-helper-preparation.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\source-helper-preparation.json",
+      "sha256": "30940fbefbc491e7545cee87360432ad5dc54c173560218e8ec0bfeca003d254",
+      "bytes": 11287,
+      "gate": "producer3-root",
+      "kind": "frozen-producer-output-metadata-only"
+    },
+    {
+      "original_role_path": "producer3/metadata/marked-inputs/product-inputs.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\marked-inputs\\product-inputs.json",
+      "sha256": "cdc71b6b87026fb36d50a3a9f66ded7a68e2bfb3325250f78239a8f07efea0bb",
+      "bytes": 7129,
+      "gate": "producer3-root",
+      "kind": "frozen-producer-output-metadata-only"
+    },
+    {
+      "original_role_path": "producer3/metadata/marked-inputs/actual-build-plan.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\marked-inputs\\actual-build-plan.json",
+      "sha256": "0a38b4c96757287f292a39dab662a6292206f36f3f94ad9e489c78c10493cc22",
+      "bytes": 5173,
+      "gate": "producer3-root",
+      "kind": "frozen-producer-output-metadata-only"
+    },
+    {
+      "original_role_path": "producer3/metadata/marked-inputs/product-fixture.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\marked-inputs\\product-fixture.json",
+      "sha256": "a2063499e4b22480a10c5391dd9928ab4616140c044fdb511b34002958bfd197",
+      "bytes": 614,
+      "gate": "producer3-root",
+      "kind": "frozen-producer-output-metadata-only"
+    },
+    {
+      "original_role_path": "producer3/metadata/marked-inputs/actual-entry-observation.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\marked-inputs\\actual-entry-observation.json",
+      "sha256": "f3a8b6f86872d2ec7b1a996aadcb4cc06d751cfbe2c6b0884db53769e2f74b96",
+      "bytes": 580,
+      "gate": "producer3-root",
+      "kind": "frozen-producer-output-metadata-only"
+    },
+    {
+      "original_role_path": "producer3/metadata/marked-inputs/preparation-scope.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\marked-inputs\\preparation-scope.json",
+      "sha256": "918161b93fa48cfebb84945008ba0c1236756c0d7e292593c4f092edc4df4073",
+      "bytes": 1392,
+      "gate": "producer3-root",
+      "kind": "frozen-producer-output-metadata-only"
+    },
+    {
+      "original_role_path": "producer3/metadata/native-inputs/product-inputs.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\native-inputs\\product-inputs.json",
+      "sha256": "d560f980cf60539531ad4800cb810a11efbc8f3627d38aa9061ee29ec5cda9b6",
+      "bytes": 5906,
+      "gate": "producer3-root",
+      "kind": "frozen-producer-output-metadata-only"
+    },
+    {
+      "original_role_path": "producer3/metadata/native-inputs/actual-build-plan.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\native-inputs\\actual-build-plan.json",
+      "sha256": "deedb8e9120dd273b325c1c671b1f0b1764d4cf074e14a1c725f866d22cab59d",
+      "bytes": 4521,
+      "gate": "producer3-root",
+      "kind": "frozen-producer-output-metadata-only"
+    },
+    {
+      "original_role_path": "producer3/metadata/native-inputs/product-fixture.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\native-inputs\\product-fixture.json",
+      "sha256": "3ddb2e389cd74f8fe7f1d669f43631f88d5ed11d02ece6318ffdbb23816bb6cf",
+      "bytes": 549,
+      "gate": "producer3-root",
+      "kind": "frozen-producer-output-metadata-only"
+    },
+    {
+      "original_role_path": "producer3/metadata/native-inputs/actual-entry-observation.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\native-inputs\\actual-entry-observation.json",
+      "sha256": "6a8f323a199baf12f5819a24dcdd5a0f52f4a06cbcbe2d607efab0542c303d8b",
+      "bytes": 516,
+      "gate": "producer3-root",
+      "kind": "frozen-producer-output-metadata-only"
+    },
+    {
+      "original_role_path": "producer3/metadata/native-inputs/preparation-scope.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\native-inputs\\preparation-scope.json",
+      "sha256": "b50fc761e9013c3340e424fefac6814bf13abde6f841efc9753a7b155f22de9d",
+      "bytes": 1392,
+      "gate": "producer3-root",
+      "kind": "frozen-producer-output-metadata-only"
+    },
+    {
+      "original_role_path": "producer3/metadata/cache-copy-receipt.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\cache-copy-receipt.json",
+      "sha256": "0290d8643127d412ec968633c86f16c156ed83eb9281358879d383a2c097b556",
+      "bytes": 2889,
+      "gate": "producer3-root",
+      "kind": "frozen-producer-output-metadata-only"
+    },
+    {
+      "original_role_path": "producer3/metadata/cache-copy-inventory.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v3\\cache-copy-inventory.json",
+      "sha256": "628b6907b01e507c98ebca4ad0472aa8668e5e2ecf77cb8fb5c461a2a710a18d",
+      "bytes": 2811130,
+      "gate": "producer3-root",
+      "kind": "frozen-cache-byte-inventory-not-payload"
+    },
+    {
+      "original_role_path": "candidates/freezer-candidate/artifact-manifest.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-portable-freeze-candidate-v1\\artifact-manifest.json",
+      "sha256": "319f615719db8d0dd7f1a2e4cc762e2aeb0837af65c3efa92e2192a1d8591f9b",
+      "bytes": 609,
+      "gate": "freezer-candidate",
+      "kind": "frozen-candidate-manifest"
+    },
+    {
+      "original_role_path": "candidates/freezer-candidate/freeze_portable_final_source.ps1",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-portable-freeze-candidate-v1\\freeze_portable_final_source.ps1",
+      "sha256": "5abb135f35eb2db09bc6553305ab8918dcd52ffe0f31b1aef0ba2dc7349e35ee",
+      "bytes": 10257,
+      "gate": "freezer-candidate",
+      "kind": "frozen-candidate-source-or-metadata"
+    },
+    {
+      "original_role_path": "candidates/freezer-candidate/portable-final-source-freeze.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-portable-freeze-candidate-v1\\portable-final-source-freeze.json",
+      "sha256": "0fbf44490c216998778d412c1405e02817dfc566430adc60bffa928fd32d1349",
+      "bytes": 2437,
+      "gate": "freezer-candidate",
+      "kind": "frozen-candidate-source-or-metadata"
+    },
+    {
+      "original_role_path": "candidates/freezer-candidate/README.md",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-portable-freeze-candidate-v1\\README.md",
+      "sha256": "316cd082a1d7370320c316b1cc0bcbd888ab011251102364faaa90355c88b825",
+      "bytes": 4273,
+      "gate": "freezer-candidate",
+      "kind": "frozen-candidate-source-or-metadata"
+    },
+    {
+      "original_role_path": "candidates/producer-receiver-v3/artifact-manifest.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-receiving-candidate-v3\\artifact-manifest.json",
+      "sha256": "bc81e2f325e97ccbfa2a5290227dd8dc1de7617e65c8d2cc93e58d9fe292d2db",
+      "bytes": 1092,
+      "gate": "producer-receiver-v3",
+      "kind": "frozen-candidate-manifest"
+    },
+    {
+      "original_role_path": "candidates/producer-receiver-v3/bind_producer_receiver_data.py",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-receiving-candidate-v3\\bind_producer_receiver_data.py",
+      "sha256": "9b75dc68b27ffc6e55439d82165b7a739b1802552c853127b6b137f7f60f59da",
+      "bytes": 7527,
+      "gate": "producer-receiver-v3",
+      "kind": "frozen-candidate-source-or-metadata"
+    },
+    {
+      "original_role_path": "candidates/producer-receiver-v3/receive_final_producer_data.ps1.in",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-receiving-candidate-v3\\receive_final_producer_data.ps1.in",
+      "sha256": "4101651fb9e4bc40fb545fba38a4ef571db7fe100084add142e11f539351753b",
+      "bytes": 19748,
+      "gate": "producer-receiver-v3",
+      "kind": "frozen-candidate-source-or-metadata"
+    },
+    {
+      "original_role_path": "candidates/producer-receiver-v3/v2-v3-path-delta.patch",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-receiving-candidate-v3\\v2-v3-path-delta.patch",
+      "sha256": "df08679045aa6fab9f090654bd87a7b7815a3beb4d397327d4a421c0e5df673c",
+      "bytes": 3312,
+      "gate": "producer-receiver-v3",
+      "kind": "frozen-candidate-source-or-metadata"
+    },
+    {
+      "original_role_path": "candidates/producer-receiver-v3/README.md",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-receiving-candidate-v3\\README.md",
+      "sha256": "e96d6dad44612e61528025b9a3e5dd698d511d41c49855134108557a13254330",
+      "bytes": 4948,
+      "gate": "producer-receiver-v3",
+      "kind": "frozen-candidate-source-or-metadata"
+    },
+    {
+      "original_role_path": "candidates/negative-v3/artifact-manifest.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\reconstructed-prechild-sha-refusal-candidate-v3\\artifact-manifest.json",
+      "sha256": "62b6b7f0635320ee3cda92d820e3206ca146c289e0dc10432959d189798334a4",
+      "bytes": 2488,
+      "gate": "negative-v3",
+      "kind": "frozen-candidate-manifest"
+    },
+    {
+      "original_role_path": "candidates/negative-v3/launch_prechild_sha_refusal_original.ps1.in",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\reconstructed-prechild-sha-refusal-candidate-v3\\launch_prechild_sha_refusal_original.ps1.in",
+      "sha256": "c1bc82d7956edb35ce20234f3816391afc0daef618756071ef56d29775c7390e",
+      "bytes": 3843,
+      "gate": "negative-v3",
+      "kind": "frozen-candidate-source-or-metadata"
+    },
+    {
+      "original_role_path": "candidates/negative-v3/receive_prechild_sha_refusal.py.in",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\reconstructed-prechild-sha-refusal-candidate-v3\\receive_prechild_sha_refusal.py.in",
+      "sha256": "9ff1e1aa8c2950e58ad89e842a1f7570ecdea10b65237b76b744999418612c2e",
+      "bytes": 14673,
+      "gate": "negative-v3",
+      "kind": "frozen-candidate-source-or-metadata"
+    },
+    {
+      "original_role_path": "candidates/negative-v3/README.md",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\reconstructed-prechild-sha-refusal-candidate-v3\\README.md",
+      "sha256": "8b4873b6279fb197de7ce4075ef76be14f5607b855ffec91d9472e4109aaa803",
+      "bytes": 7958,
+      "gate": "negative-v3",
+      "kind": "frozen-candidate-source-or-metadata"
+    },
+    {
+      "original_role_path": "candidates/negative-v3/semantic-change-inventory.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\reconstructed-prechild-sha-refusal-candidate-v3\\semantic-change-inventory.json",
+      "sha256": "f647025aab4aa17859971987f5e82ea982a3eba28912851f0612a5de1754a958",
+      "bytes": 2128,
+      "gate": "negative-v3",
+      "kind": "frozen-candidate-source-or-metadata"
+    },
+    {
+      "original_role_path": "candidates/negative-v3/v2-v3-pin-delta.patch",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\reconstructed-prechild-sha-refusal-candidate-v3\\v2-v3-pin-delta.patch",
+      "sha256": "359f719894672c0e5f6a25ff7df73552de8ce62be4e3a3798f217dca025e40d7",
+      "bytes": 1595,
+      "gate": "negative-v3",
+      "kind": "frozen-candidate-source-or-metadata"
+    },
+    {
+      "original_role_path": "candidates/checkpoint-apply/artifact-manifest.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\checkpoint422-apply-candidate-v1\\artifact-manifest.json",
+      "sha256": "98f1f0f859655542f1a22d260a6d95bdf10ad4d8de0e472a21e24091605e6ed3",
+      "bytes": 522,
+      "gate": "checkpoint-apply",
+      "kind": "frozen-candidate-manifest"
+    },
+    {
+      "original_role_path": "candidates/checkpoint-apply/apply_checkpoint.py",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\checkpoint422-apply-candidate-v1\\apply_checkpoint.py",
+      "sha256": "6913b489f5ab9e210dd2344dfa7117fa3df02ee233e474296380a65ccf3252d1",
+      "bytes": 11360,
+      "gate": "checkpoint-apply",
+      "kind": "frozen-candidate-source-or-metadata"
+    },
+    {
+      "original_role_path": "candidates/checkpoint-apply/config.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\checkpoint422-apply-candidate-v1\\config.json",
+      "sha256": "71e175007383a4f2fcb6a7eb24aab9caabd25f6f46a117e63633c73d2800379f",
+      "bytes": 2065,
+      "gate": "checkpoint-apply",
+      "kind": "frozen-candidate-source-or-metadata"
+    },
+    {
+      "original_role_path": "candidates/checkpoint-apply/README.md",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\checkpoint422-apply-candidate-v1\\README.md",
+      "sha256": "f58ac864d8805ecebc8cfc035d243e6f2ee16996b66b3f4c322542c46b9e6239",
+      "bytes": 4212,
+      "gate": "checkpoint-apply",
+      "kind": "frozen-candidate-source-or-metadata"
+    },
+    {
+      "original_role_path": "source-freeze/root-source-final-freeze.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-portable-final-binding-v1\\root-source-final-freeze.json",
+      "sha256": "0e06f0d63825386a079823d8a771c9043e7fcce219d475c7df2f4cfec850c25d",
+      "bytes": 1762,
+      "gate": "source-freeze",
+      "kind": "received-source-identity-metadata-not-Source"
+    },
+    {
+      "original_role_path": "source-freeze/source-final-input-sha256.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-portable-final-binding-v1\\source-final-input-sha256.json",
+      "sha256": "e7aaa4ee0efdb86a4e7a6f23b1d1d64e2a285bc87290ea92d88b1ff45fea979c",
+      "bytes": 719107,
+      "gate": "source-freeze",
+      "kind": "frozen-source-byte-map-not-Source"
+    },
+    {
+      "original_role_path": "source-freeze/source-final-git-map.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-portable-final-binding-v1\\source-final-git-map.json",
+      "sha256": "6d26d137fd2de90961cf22dc7e26867002ffcceb6603f5bb4c3df31c7d18bfb8",
+      "bytes": 1390108,
+      "gate": "source-freeze",
+      "kind": "frozen-source-byte-map-not-Source"
+    },
+    {
+      "original_role_path": "runtime2/binding.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v2\\binding.json",
+      "sha256": "6b604fe242363ff3b34adc7ba9952536e8d2e37816e91ef65633a87221023314",
+      "bytes": 5147,
+      "gate": "runtime2-binding",
+      "kind": "immutable-runtime-binding-metadata"
+    },
+    {
+      "original_role_path": "runtime2/delivery.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v2\\delivery.json",
+      "sha256": "8f8a839b30717c684dc8f18e9de4befb210b72552bf1cca101a548769865904c",
+      "bytes": 1891,
+      "gate": "runtime2-delivery",
+      "kind": "immutable-runtime-delivery-metadata"
+    },
+    {
+      "original_role_path": "runtime2/runtime-inputs.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v2\\runtime-inputs.json",
+      "sha256": "35ca10256c6f711b89ce49b80e774324a89505b1ea9b44232c6780b7d7c3e3f9",
+      "bytes": 17118,
+      "gate": "runtime2-binding",
+      "kind": "immutable-bound-runtime-template-or-source"
+    },
+    {
+      "original_role_path": "runtime2/copy_closed_final_caches.py",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v2\\copy_closed_final_caches.py",
+      "sha256": "12f1a13d122ba062718d338027fe746e48a2ea32a1e3562f3402f981c0f9f526",
+      "bytes": 13419,
+      "gate": "runtime2-binding",
+      "kind": "immutable-bound-runtime-template-or-source"
+    },
+    {
+      "original_role_path": "runtime2/templates-manifest.candidate.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v2\\templates-manifest.candidate.json",
+      "sha256": "f3215641bb6c7a82eb4f72a7197e83b652e53fc01935c5a35d34f3cc113c20d3",
+      "bytes": 3109,
+      "gate": "runtime2-binding",
+      "kind": "immutable-bound-runtime-template-or-source"
+    },
+    {
+      "original_role_path": "runtime2/launch_full_final_original.ps1",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v2\\launch_full_final_original.ps1",
+      "sha256": "a72838d87aee88f69e143933f5fa81b441a90aa713a1e251d08cdcecff394d51",
+      "bytes": 3775,
+      "gate": "runtime2-delivery",
+      "kind": "immutable-bound-runtime-template-or-source"
+    },
+    {
+      "original_role_path": "runtime2/receive_full_final_closed.py",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v2\\receive_full_final_closed.py",
+      "sha256": "48d8927183e733b447a954ee6d2eee11b69a7b91c1f4376c9309a72c84324183",
+      "bytes": 57824,
+      "gate": "runtime2-delivery",
+      "kind": "immutable-bound-runtime-template-or-source"
+    },
+    {
+      "original_role_path": "runtime2/templates-manifest.reviewed.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v2\\templates-manifest.reviewed.json",
+      "sha256": "ef5c14165ec881c1ea887c0fa362db1958c975aaa3d7955fd32daf60b5d8fb06",
+      "bytes": 3108,
+      "gate": "runtime2-delivery",
+      "kind": "received-reviewed-template-metadata"
+    },
+    {
+      "original_role_path": "runtime2/runtime-manifest.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v2\\runtime-manifest.json",
+      "sha256": "de1e6cd6b99b679e8bf5aab7677421b2dc21754657ffe5bc036179fcf6d50949",
+      "bytes": 3501,
+      "gate": "runtime2-delivery",
+      "kind": "immutable-prepared-runtime-manifest-not-active-code"
+    },
+    {
+      "original_role_path": "runtime2/final-runtime-binding-request-a816-v1.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\final-runtime-binding-request-a816-v1.json",
+      "sha256": "91c93e2406af36f2c7d0d11c1aa406c4e4f7c1200a9936a3eb209db82e3f2008",
+      "bytes": 1406,
+      "gate": "runtime2-binding",
+      "kind": "actual-runtime-data-request"
+    },
+    {
+      "original_role_path": "producer3/final-producer-source-request-v3.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\final-producer-source-request-v3.json",
+      "sha256": "e05d9d94e8c31a850d28d6302f43fd100b48199f06544326b4c341b7bd58bc47",
+      "bytes": 1249,
+      "gate": "producer3-root",
+      "kind": "actual-producer-data-request"
+    },
+    {
+      "original_role_path": "checkpoint422/public-readback.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\checkpoint422-public-readback-v1.json",
+      "sha256": "1788197b7cd968c965229342fe981eabc7406d9acfd4ef112d4c8759adce013d",
+      "bytes": 736,
+      "gate": "checkpoint-public",
+      "kind": "received-checkpoint-metadata"
+    },
+    {
+      "original_role_path": "checkpoint422/precommit-byte-identity.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\checkpoint422-precommit-byte-identity-v1.json",
+      "sha256": "35282a15e26b1d247fbdbe5c5383823f0f2fdaae5655e0d0c992943c4bb7f951",
+      "bytes": 868,
+      "gate": "checkpoint-precommit",
+      "kind": "received-checkpoint-metadata"
+    },
+    {
+      "original_role_path": "checkpoint422/apply-receipt.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\checkpoint422-apply-v1-output\\apply-receipt.json",
+      "sha256": "3b5e0637471906886ca657700f7106d96abc924422303e245f876e1ae7e9cd87",
+      "bytes": 1241,
+      "gate": "checkpoint-apply-result",
+      "kind": "received-checkpoint-metadata"
+    },
+    {
+      "original_role_path": "checkpoint422/trash-move-receipt.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\checkpoint422-trash-move-v1.json",
+      "sha256": "c7a53c574df8a62dc69e10043feca638ffe80065ded8f2c32f64c95b63f78d3f",
+      "bytes": 2057,
+      "gate": "checkpoint-cleanup",
+      "kind": "received-checkpoint-metadata"
+    },
+    {
+      "original_role_path": "checkpoint422/apply-paths.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\checkpoint422-apply-v1-output\\paths.txt",
+      "sha256": "da54ef8451f0250da760819ad12f94ba270c44b1ee41789dee8ccdd68daaf3ca",
+      "bytes": 61339,
+      "gate": "checkpoint-apply-result",
+      "kind": "exact-applied-path-list-not-content"
+    },
+    {
+      "original_role_path": "checkpoint422/apply-files.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\checkpoint422-apply-v1-output\\files.json",
+      "sha256": "d089015c72bd9d7eb7f582e820abe6c1f8b8d5e7b14e909b0062ce2560b49c21",
+      "bytes": 117983,
+      "gate": "checkpoint-apply-result",
+      "kind": "exact-applied-byte-map-not-content"
+    },
+    {
+      "original_role_path": "checkpoint422/retained/bounded22-reconstruction-receipt.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\checkpoint422-reconstruction-receipts-KEEP-v1\\bounded22-reconstruction-receipt.json",
+      "sha256": "fde681bc6152b90611b7873960260d866891c3ddf406871322f68418bbc8bfed",
+      "bytes": 95260,
+      "gate": "checkpoint-cleanup",
+      "kind": "retained-original-reconstruction-receipt-not-replay-payload"
+    },
+    {
+      "original_role_path": "checkpoint422/retained/final-preparation-reconstruction-receipt.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\checkpoint422-reconstruction-receipts-KEEP-v1\\final-preparation-reconstruction-receipt.json",
+      "sha256": "fae9ac7c3386497ca6f24ded8685cf7a32d9c4329b1837796ff9dc399eb56b0d",
+      "bytes": 34650,
+      "gate": "checkpoint-cleanup",
+      "kind": "retained-original-reconstruction-receipt-not-replay-payload"
+    },
+    {
+      "original_role_path": "native/stage54/independent-root-data-audit.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v54\\independent-root-data-audit.json",
+      "sha256": "42520dcc9c926f46930ae01723079bf57bafaa010c6d20e709c154933f92c58c",
+      "bytes": 7684,
+      "gate": "stage54-audit",
+      "kind": "independent-closed-native-control"
+    },
+    {
+      "original_role_path": "native/stage54/root-receiving.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v54\\root-receiving.json",
+      "sha256": "232e63c81be12556931393150c39abf433f92076d65b7096e7b8f0ca437702f1",
+      "bytes": 242,
+      "gate": "stage54-root",
+      "kind": "original-closed-native-controller"
+    },
+    {
+      "original_role_path": "native/stage54/outer-original.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\cache-acceptance-stage-20261128-v54-outer-original.json",
+      "sha256": "ddd1b1677f0b605e09fd435aa129b126a5adf93787cdb0cccc2f59a52780e92c",
+      "bytes": 482,
+      "gate": "stage54-outer",
+      "kind": "original-closed-native-outer"
+    },
+    {
+      "original_role_path": "native/stage54/receipt.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v54\\receipt.json",
+      "sha256": "22b93fbaef913609a89555f8af7683f752ce1ea777ce1e1d8b133d39e8b91c55",
+      "bytes": 55131,
+      "gate": "stage54-execution",
+      "kind": "original-closed-native-execution"
+    },
+    {
+      "original_role_path": "native/stage54/config.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\cache-acceptance-stage-20261128-v54.json",
+      "sha256": "7d28fcc00b63c7d61dbb8e1747aa589f00c57fb09d5d9ee5305a36fe7bf363bd",
+      "bytes": 3047,
+      "gate": "stage54-audit",
+      "kind": "actual-native-config"
+    },
+    {
+      "original_role_path": "native/stage54/launch.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v54\\launch.json",
+      "sha256": null,
+      "bytes": null,
+      "gate": "stage54-root",
+      "kind": "closed-control-first-measurement",
+      "first_measurement_leaf": "launch.json"
+    },
+    {
+      "original_role_path": "native/stage54/controller.stdout",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v54\\controller.stdout",
+      "sha256": null,
+      "bytes": null,
+      "gate": "stage54-root",
+      "kind": "closed-control-first-measurement",
+      "first_measurement_leaf": "controller.stdout"
+    },
+    {
+      "original_role_path": "native/stage54/controller.stderr",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v54\\controller.stderr",
+      "sha256": null,
+      "bytes": null,
+      "gate": "stage54-root",
+      "kind": "closed-control-first-measurement",
+      "first_measurement_leaf": "controller.stderr"
+    },
+    {
+      "original_role_path": "native/stage54/captures/head.stdout.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v54\\head.stdout.txt",
+      "sha256": "29d17837011f29718e21990e26dcdfb7e7cf988706dcac22aaeb58a4a86ad150",
+      "bytes": 41,
+      "gate": "stage54-execution",
+      "kind": "original-closed-native-command-capture"
+    },
+    {
+      "original_role_path": "native/stage54/captures/head.stderr.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v54\\head.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage54-execution",
+      "kind": "original-closed-native-command-capture"
+    },
+    {
+      "original_role_path": "native/stage54/captures/public-a816-object.stdout.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v54\\public-a816-object.stdout.txt",
+      "sha256": "f26d05ef34542ab4097bd50c04f6742c040000e57d5f2c62ad8768176f43b47a",
+      "bytes": 558,
+      "gate": "stage54-execution",
+      "kind": "original-closed-native-command-capture"
+    },
+    {
+      "original_role_path": "native/stage54/captures/public-a816-object.stderr.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v54\\public-a816-object.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage54-execution",
+      "kind": "original-closed-native-command-capture"
+    },
+    {
+      "original_role_path": "native/stage54/captures/create-independent-ram-test-source.stdout.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v54\\create-independent-ram-test-source.stdout.txt",
+      "sha256": "89ba6f2c0e16fb58c5f9fd5d7e177c230eabf7c221e8f8ebe150e3e71b84d302",
+      "bytes": 81,
+      "gate": "stage54-execution",
+      "kind": "original-closed-native-command-capture"
+    },
+    {
+      "original_role_path": "native/stage54/captures/create-independent-ram-test-source.stderr.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v54\\create-independent-ram-test-source.stderr.txt",
+      "sha256": "d12e9f18dcdcaef36fdee0d931a7090551df0a1bfa339d287cee21bdea28884c",
+      "bytes": 2988,
+      "gate": "stage54-execution",
+      "kind": "original-closed-native-command-capture"
+    },
+    {
+      "original_role_path": "native/stage54/captures/independent-source-head.stdout.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v54\\independent-source-head.stdout.txt",
+      "sha256": "49a7dea12453c8e258338876533cfe66555aa275777a4296b5dd07a11311282e",
+      "bytes": 41,
+      "gate": "stage54-execution",
+      "kind": "original-closed-native-command-capture"
+    },
+    {
+      "original_role_path": "native/stage54/captures/independent-source-head.stderr.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v54\\independent-source-head.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage54-execution",
+      "kind": "original-closed-native-command-capture"
+    },
+    {
+      "original_role_path": "native/stage54/captures/independent-source-tree.stdout.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v54\\independent-source-tree.stdout.txt",
+      "sha256": "6ba8314abe13bd0641915514e3bab44f74256b1de5e001d3babd2f363e2988ec",
+      "bytes": 41,
+      "gate": "stage54-execution",
+      "kind": "original-closed-native-command-capture"
+    },
+    {
+      "original_role_path": "native/stage54/captures/independent-source-tree.stderr.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v54\\independent-source-tree.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage54-execution",
+      "kind": "original-closed-native-command-capture"
+    },
+    {
+      "original_role_path": "native/stage54/captures/independent-source-status.stdout.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v54\\independent-source-status.stdout.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage54-execution",
+      "kind": "original-closed-native-command-capture"
+    },
+    {
+      "original_role_path": "native/stage54/captures/independent-source-status.stderr.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v54\\independent-source-status.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage54-execution",
+      "kind": "original-closed-native-command-capture"
+    },
+    {
+      "original_role_path": "native/stage54/captures/independent-source-index.stdout.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v54\\independent-source-index.stdout.txt",
+      "sha256": "c6026c30f46a886184a5113c03ebdc78910cd50f3e214df832cef53905c44014",
+      "bytes": 591671,
+      "gate": "stage54-execution",
+      "kind": "original-closed-native-command-capture"
+    },
+    {
+      "original_role_path": "native/stage54/captures/independent-source-index.stderr.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v54\\independent-source-index.stderr.txt",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "gate": "stage54-execution",
+      "kind": "original-closed-native-command-capture"
+    },
+    {
+      "original_role_path": "candidates/independent-freezer-v2/artifact-manifest.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-freeze-candidate-v2\\artifact-manifest.json",
+      "sha256": "3089383369f8ca59a7bc7ec4a84f1fe19aefc5fca34916b07d3e4a494ccc7e14",
+      "bytes": 763,
+      "gate": "independent-freezer-v2",
+      "kind": "frozen-candidate-manifest"
+    },
+    {
+      "original_role_path": "candidates/independent-freezer-v2/freeze_independent_source.ps1",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-freeze-candidate-v2\\freeze_independent_source.ps1",
+      "sha256": "dc00c0a3b3650c4ce50e70083ca1b071ef0d2139c3a9b839d6354d8d3b4fb40c",
+      "bytes": 12077,
+      "gate": "independent-freezer-v2",
+      "kind": "frozen-candidate-source-or-metadata"
+    },
+    {
+      "original_role_path": "candidates/independent-freezer-v2/independent-source-freeze.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-freeze-candidate-v2\\independent-source-freeze.json",
+      "sha256": "dedc98a5e276e25347bd7b9077b865b229bfd266ef086a196698836d52141127",
+      "bytes": 2474,
+      "gate": "independent-freezer-v2",
+      "kind": "frozen-candidate-source-or-metadata"
+    },
+    {
+      "original_role_path": "candidates/namespace-ephemeral-v2/artifact-manifest.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\namespace-copy-ephemeral-candidate-v2\\artifact-manifest.json",
+      "sha256": "40df2e3e21afd771a5422ba46a1e93a290b5da5931f993e7fc0c413a7a29a69e",
+      "bytes": 2643,
+      "gate": "namespace-ephemeral-v2",
+      "kind": "frozen-candidate-manifest"
+    },
+    {
+      "original_role_path": "candidates/namespace-ephemeral-v2/api-prechild-control-projection.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\namespace-copy-ephemeral-candidate-v2\\api-prechild-control-projection.json",
+      "sha256": "85adb974e2f95bd7e35544402480aad86827bba3b4eaf6d5eb687ed5e8996bc1",
+      "bytes": 2348,
+      "gate": "namespace-ephemeral-v2",
+      "kind": "frozen-candidate-source-or-metadata"
+    },
+    {
+      "original_role_path": "candidates/namespace-ephemeral-v2/cli-progress-control-projection.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\namespace-copy-ephemeral-candidate-v2\\cli-progress-control-projection.json",
+      "sha256": "afb739fdc08be84fa3389c2174e25afbc4acf5dda038c9b057bbb60e091fd878",
+      "bytes": 8102,
+      "gate": "namespace-ephemeral-v2",
+      "kind": "frozen-candidate-source-or-metadata"
+    },
+    {
+      "original_role_path": "candidates/namespace-ephemeral-v2/evidence.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\namespace-copy-ephemeral-candidate-v2\\evidence.json",
+      "sha256": "c56d3b412caa675970a8c1ec70c25ae41453cf49f3ad2cfd82c3bf8db36274d6",
+      "bytes": 3067,
+      "gate": "namespace-ephemeral-v2",
+      "kind": "frozen-candidate-source-or-metadata"
+    },
+    {
+      "original_role_path": "candidates/namespace-ephemeral-v2/prebuilt_windows.go.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\namespace-copy-ephemeral-candidate-v2\\prebuilt_windows.go.txt",
+      "sha256": "508ca7e9010ac8e69dcd5466121f704bad8eecb9d11bc754d05695daead21ba1",
+      "bytes": 21129,
+      "gate": "namespace-ephemeral-v2",
+      "kind": "frozen-candidate-source-or-metadata"
+    },
+    {
+      "original_role_path": "candidates/namespace-ephemeral-v2/README.md",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\namespace-copy-ephemeral-candidate-v2\\README.md",
+      "sha256": "fd681523726dfadae7d7589ad72156c6dd91a27b36e3076ee034e44b66abda7a",
+      "bytes": 9347,
+      "gate": "namespace-ephemeral-v2",
+      "kind": "frozen-candidate-source-or-metadata"
+    },
+    {
+      "original_role_path": "candidates/namespace-ephemeral-v2/source-delta.patch",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\namespace-copy-ephemeral-candidate-v2\\source-delta.patch",
+      "sha256": "eaf780c6bd00b556eb0bd52bb4162af4a33d8450ec95518106e01684cf1c1f62",
+      "bytes": 1060,
+      "gate": "namespace-ephemeral-v2",
+      "kind": "frozen-candidate-source-or-metadata"
+    },
+    {
+      "original_role_path": "source-independent-freeze/root-source-final-freeze.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v2\\root-source-final-freeze.json",
+      "sha256": "952a50597f461f66ae168bc079ba28f76bd042c69993e20cff08fe1f5580639d",
+      "bytes": 1898,
+      "gate": "source-independent-freeze",
+      "kind": "received-source-identity-metadata-not-Source"
+    },
+    {
+      "original_role_path": "source-independent-freeze/source-final-input-sha256.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v2\\source-final-input-sha256.json",
+      "sha256": "263c8cc9c1b98165a135732673a1c041eb8fe9036be34e7d546aa0108dd8a4bf",
+      "bytes": 719102,
+      "gate": "source-independent-freeze",
+      "kind": "frozen-source-byte-map-not-Source"
+    },
+    {
+      "original_role_path": "candidates/ram-scope-proposal/artifact-manifest.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\ram-run-scope-proposal-v1\\artifact-manifest.json",
+      "sha256": "3ad3741465b4a013b491531ea3fdb5518ea7b89f18e5bc777572020d9a1de09d",
+      "bytes": 2725,
+      "gate": "ram-scope-proposal",
+      "kind": "frozen-candidate-manifest"
+    },
+    {
+      "original_role_path": "candidates/ram-scope-proposal/README.md",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\ram-run-scope-proposal-v1\\README.md",
+      "sha256": "de6ebc9463651aa4586b9170b4e95ec8efa17cb90529ac4069663c57d694b184",
+      "bytes": 7954,
+      "gate": "ram-scope-proposal",
+      "kind": "frozen-candidate-source-or-metadata"
+    },
+    {
+      "original_role_path": "candidates/ram-scope-proposal/boundary-inventory.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\ram-run-scope-proposal-v1\\boundary-inventory.json",
+      "sha256": "48c9fcc0d7abefa895c5be6b04eb9eb18d6b98a4d5f885f6f410191b88b35097",
+      "bytes": 7721,
+      "gate": "ram-scope-proposal",
+      "kind": "frozen-candidate-source-or-metadata"
+    },
+    {
+      "original_role_path": "candidates/ram-scope-proposal/scope-proposal.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\ram-run-scope-proposal-v1\\scope-proposal.json",
+      "sha256": "e4efdded51cd8eca39eb107527e1acd1470254199507be3658c59c201ee600a2",
+      "bytes": 3927,
+      "gate": "ram-scope-proposal",
+      "kind": "frozen-candidate-source-or-metadata"
+    },
+    {
+      "original_role_path": "candidates/ram-scope-proposal/boundary-cases.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\ram-run-scope-proposal-v1\\boundary-cases.json",
+      "sha256": "b22a37ad59297e286a547ca5968854c3d94ab8913fa49cb3d873cbe9fef61162",
+      "bytes": 2370,
+      "gate": "ram-scope-proposal",
+      "kind": "frozen-candidate-source-or-metadata"
+    },
+    {
+      "original_role_path": "candidates/ram-scope-proposal/source-delta.patch",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\ram-run-scope-proposal-v1\\source-delta.patch",
+      "sha256": "5bf48f681ddb9d0f42477de0ca09e3b2d150b02e4ec9bc621dd8e00beacc1a3c",
+      "bytes": 2438,
+      "gate": "ram-scope-proposal",
+      "kind": "frozen-candidate-source-or-metadata"
+    },
+    {
+      "original_role_path": "candidates/ram-scope-proposal/foreground-main_windows.go.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\ram-run-scope-proposal-v1\\foreground-main_windows.go.txt",
+      "sha256": "42e85ac1af32c3cf7579b1f2d731affbe10ce8952a6b47a8c85f52e231ed45c4",
+      "bytes": 31379,
+      "gate": "ram-scope-proposal",
+      "kind": "frozen-candidate-source-or-metadata"
+    },
+    {
+      "original_role_path": "candidates/ram-scope-proposal/contained-main_windows.go.txt",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\ram-run-scope-proposal-v1\\contained-main_windows.go.txt",
+      "sha256": "32a74e6981764d0a618bbf90cd602d2ca0446b76082effb6c1a718a0e0e669ff",
+      "bytes": 17614,
+      "gate": "ram-scope-proposal",
+      "kind": "frozen-candidate-source-or-metadata"
+    },
+    {
+      "original_role_path": "materializer/failure-v1/input-inventory.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\final-binding-publication-tail-materializer-v1\\input-inventory.json",
+      "bytes": 148479,
+      "sha256": "3b4be86375ceead71357c5a236c7864b27c252a62f3472ad19577bdfe659ad0b",
+      "gate": "source-independent-freeze",
+      "kind": "frozen-DATA-inventory-not-executed-code"
+    },
+    {
+      "original_role_path": "materializer/failure-v1/failure-receipt.json",
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\final-binding-publication-tail-materializer-failure-v1.json",
+      "bytes": 2515,
+      "sha256": "aef62a856eda90f3d842633303dab8b420706e5693f84883078b0aac19a0ca75",
+      "gate": "source-independent-freeze",
+      "kind": "DATA-failure-receipt-not-runtime-control"
+    }
+  ],
+  "required_roles": {
+    "approved_work_area": {
+      "description": "Original approved work-area directory, explicitly supplied."
+    },
+    "approved_work_area_forward": {
+      "description": "Original approved work-area directory in forward-slash spelling."
+    },
+    "git_installation_home": {
+      "description": "Original Git installation directory."
+    },
+    "go_distribution_root": {
+      "description": "Original Go distribution root."
+    },
+    "native_powershell_work_area": {
+      "description": "Original preserved PowerShell work-area directory."
+    },
+    "native_toolchain_root_forward": {
+      "description": "Original native toolchain root in forward-slash spelling."
+    },
+    "native_user_profile": {
+      "description": "Original user-profile directory."
+    },
+    "orchestrarium_installation_root": {
+      "description": "Original installed Orchestrarium root."
+    },
+    "program_files_32": {
+      "description": "Original 32-bit Program Files directory."
+    },
+    "program_files_64": {
+      "description": "Original 64-bit Program Files directory."
+    },
+    "replay_trash_base": {
+      "description": "Original trash base recorded in the closed duplicate move."
+    },
+    "windows_system_root": {
+      "description": "Original Windows system directory."
+    },
+    "native_toolchain_root": {
+      "description": "Original native compiler/toolchain root in backslash spelling, distinct from the Go distribution."
+    },
+    "proposed_ram_run_root": {
+      "description": "Exact proposed RAM run subtree, explicitly supplied from the frozen proposal; no authorization is conferred."
+    },
+    "proposed_ram_temp_root": {
+      "description": "Exact proposed RAM temporary subtree, explicitly supplied from the frozen proposal; no authorization is conferred."
+    },
+    "rejected_ram_sibling_root": {
+      "description": "Exact rejected RAM sibling used as a static negative example, explicitly supplied."
+    },
+    "rejected_system_drive_temp_root": {
+      "description": "Exact rejected system-drive temporary subtree used as a static negative example, explicitly supplied."
+    }
+  },
+  "renderer": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source267f-api-publication-tail-evidence-v1\\reconstruct_sources.py",
+    "sha256": "6b47405ddea9db091e1d41b2b5f9e71e2ba016fedc16dcfd3c29586210139907",
+    "bindings_assignment": "BINDINGS_SHA256 = \"9cf2920852f517c497b59a8c2b3f311a83c6032f017ecbde6a0238f4364db4ab\""
+  },
+  "materializer": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\final-evidence-materializer-candidate-v3\\materialize_evidence.py",
+    "sha256": "882ff10082583b99c46d276ccec56f329509d288bbd6cefcd48e3db8641578d3",
+    "bytes": 17332,
+    "code_changed": true,
+    "change_scope": "Only lexical classifier revision; original acquisition, closure, reversal, output and native publication policies unchanged.",
+    "candidate_manifest_sha256": "9c021074a4a51ba959402c94518204676b9109af30b6b36e3cdfaff3f80617b8",
+    "data_execution_by_this_candidate": false,
+    "root_review_required": true,
+    "root_classifier_data_validation": {
+      "root_reported_status": "PASS",
+      "review_rows": 46,
+      "concrete_cases": 79,
+      "failures": 0,
+      "receipt_sha256": "bcee871744e214ccd52791d0e738fd5dc3f6182d3be338b56a8adf88ad99d570",
+      "counterpart_scope": "peer corrected bounded tail; exact receipt not duplicated",
+      "inventory_materialization": "NOT_EXECUTED"
+    }
+  },
+  "external_exact_originals": [
+    {
+      "original_role_path": "candidates/negative-v3/run_prechild_sha_refusal.py.in",
+      "original_sha256": "98e23f91672bd3d9c55c969fe065c38b8c21687f0333aca348e32d36d721303c",
+      "original_bytes": 24630,
+      "reason": "Exact bytes already have the explicitly bound counterpart; no source/cache payload is reread.",
+      "bytes": 24630,
+      "sha256": "98e23f91672bd3d9c55c969fe065c38b8c21687f0333aca348e32d36d721303c",
+      "basis": "frozen-peer-bounded-tail-not-materialized",
+      "prior_original_role_path": "candidates/negative-v2/run_prechild_sha_refusal.py.in",
+      "counterpart_inventory_sha256": "b048570b285c944c05b88fa318655e4e02babd7d379254758b42a0a69a6f0914",
+      "publication_claim": false
+    },
+    {
+      "original_role_path": "candidates/negative-v3/private_scope.py",
+      "original_sha256": "32b4a0104a2afc8e169fd89a5d12db4357adac67f9bc6fdbeff9351a0e17562c",
+      "original_bytes": 12531,
+      "reason": "Exact bytes already have the explicitly bound counterpart; no source/cache payload is reread.",
+      "bytes": 12531,
+      "sha256": "32b4a0104a2afc8e169fd89a5d12db4357adac67f9bc6fdbeff9351a0e17562c",
+      "basis": "frozen-peer-bounded-tail-not-materialized",
+      "prior_original_role_path": "candidates/negative-v2/private_scope.py",
+      "counterpart_inventory_sha256": "b048570b285c944c05b88fa318655e4e02babd7d379254758b42a0a69a6f0914",
+      "publication_claim": false
+    },
+    {
+      "original_role_path": "candidates/negative-v3/runtime-inputs.template.json",
+      "original_sha256": "affa5127a75d2aab81405c2eac6c94c58388dab0b6c03cffc9b9d3a1042d7805",
+      "original_bytes": 8027,
+      "reason": "Exact bytes already have the explicitly bound counterpart; no source/cache payload is reread.",
+      "bytes": 8027,
+      "sha256": "affa5127a75d2aab81405c2eac6c94c58388dab0b6c03cffc9b9d3a1042d7805",
+      "basis": "frozen-peer-bounded-tail-not-materialized",
+      "prior_original_role_path": "candidates/negative-v2/runtime-inputs.template.json",
+      "counterpart_inventory_sha256": "b048570b285c944c05b88fa318655e4e02babd7d379254758b42a0a69a6f0914",
+      "publication_claim": false
+    },
+    {
+      "original_role_path": "source-freeze/source-final-index.txt",
+      "original_sha256": "c6026c30f46a886184a5113c03ebdc78910cd50f3e214df832cef53905c44014",
+      "original_bytes": 591671,
+      "reason": "Exact bytes already have the explicitly bound counterpart; no source/cache payload is reread.",
+      "bytes": null,
+      "sha256": "c6026c30f46a886184a5113c03ebdc78910cd50f3e214df832cef53905c44014",
+      "basis": "frozen-peer-bounded-tail-not-materialized",
+      "prior_original_role_path": "native/commit20/captures/portable-final-source-index.stdout.txt",
+      "counterpart_inventory_sha256": "b048570b285c944c05b88fa318655e4e02babd7d379254758b42a0a69a6f0914",
+      "publication_claim": false
+    },
+    {
+      "original_role_path": "candidates/namespace-ephemeral-v2/.gitattributes",
+      "original_sha256": "705fd4d6451a31d36b3df7de96f83f30ac976c9b4a6d1e51671d8e2f33e2d0da",
+      "original_bytes": 8,
+      "reason": "Exact bytes already have the explicitly bound counterpart; no source/cache payload is reread.",
+      "basis": "public287",
+      "prior_original_role_path": "candidates/composition/.gitattributes",
+      "prior_published_path": "payloads/705fd4d6451a31d36b3df7de96f83f30ac976c9b4a6d1e51671d8e2f33e2d0da.txt",
+      "counterpart_bindings_sha256": "1fb5a0573a95cb5aa80836cce875a573a5361310993f34c9c963b4a394944c8f",
+      "counterpart_directory": "docs/modernization/verification/closed-native-stages32-46-20261128",
+      "counterpart_commit": "d92001d88a605a2286a146fea6ad2776fe6ce43d",
+      "bytes": 8,
+      "sha256": "705fd4d6451a31d36b3df7de96f83f30ac976c9b4a6d1e51671d8e2f33e2d0da"
+    },
+    {
+      "original_role_path": "candidates/namespace-ephemeral-v2/main_windows.go.txt",
+      "original_sha256": "9ae3aa43c8ec8d03401b6a837db448d7a001fcbd17ef1bac11150bfdc425a013",
+      "original_bytes": 25674,
+      "reason": "Exact bytes already have the explicitly bound counterpart; no source/cache payload is reread.",
+      "bytes": 25674,
+      "sha256": "9ae3aa43c8ec8d03401b6a837db448d7a001fcbd17ef1bac11150bfdc425a013",
+      "basis": "frozen-peer-bounded-tail-not-materialized",
+      "prior_original_role_path": "candidates/namespace-copy/main_windows.go.txt",
+      "counterpart_inventory_sha256": "b048570b285c944c05b88fa318655e4e02babd7d379254758b42a0a69a6f0914",
+      "publication_claim": false
+    },
+    {
+      "original_role_path": "source-independent-freeze/source-final-git-map.json",
+      "original_sha256": "6d26d137fd2de90961cf22dc7e26867002ffcceb6603f5bb4c3df31c7d18bfb8",
+      "original_bytes": 1390108,
+      "basis": "same-packet-exact-original",
+      "counterpart_original_role_path": "source-freeze/source-final-git-map.json",
+      "reason": "Exact same Git map; the two source roots have distinct independently preserved byte maps."
+    },
+    {
+      "original_role_path": "source-independent-freeze/source-final-index.txt",
+      "original_sha256": "c6026c30f46a886184a5113c03ebdc78910cd50f3e214df832cef53905c44014",
+      "original_bytes": 591671,
+      "basis": "frozen-peer-bounded-tail-not-materialized",
+      "counterpart_inventory_sha256": "b048570b285c944c05b88fa318655e4e02babd7d379254758b42a0a69a6f0914",
+      "prior_original_role_path": "native/commit20/captures/portable-final-source-index.stdout.txt",
+      "publication_claim": false,
+      "reason": "Exact commit20 index already bound in predecessor inventory."
+    },
+    {
+      "original_role_path": "candidates/ram-scope-proposal/.gitattributes",
+      "original_sha256": "705fd4d6451a31d36b3df7de96f83f30ac976c9b4a6d1e51671d8e2f33e2d0da",
+      "original_bytes": 8,
+      "basis": "public287",
+      "counterpart_commit": "d92001d88a605a2286a146fea6ad2776fe6ce43d",
+      "counterpart_directory": "docs/modernization/verification/closed-native-stages32-46-20261128",
+      "counterpart_bindings_sha256": "1fb5a0573a95cb5aa80836cce875a573a5361310993f34c9c963b4a394944c8f",
+      "prior_original_role_path": "candidates/composition/.gitattributes",
+      "prior_published_path": "payloads/705fd4d6451a31d36b3df7de96f83f30ac976c9b4a6d1e51671d8e2f33e2d0da.txt",
+      "reason": "Exact already published newline-attributes file; no new duplicate."
+    }
+  ],
+  "excluded_capsules": [
+    {
+      "name": "closed-native-stages32-46-20261128",
+      "public_commit": "d92001d88a605a2286a146fea6ad2776fe6ce43d",
+      "manifest_sha256": "737f08dad53ad3aefb907eef207739c8e7a77e3532bea4d1749bf7babd30114d",
+      "scope": "Already published 287-file packet; no wholesale copy."
+    },
+    {
+      "name": "final-source-acceptance-20261128",
+      "public_commit": "d92001d88a605a2286a146fea6ad2776fe6ce43d",
+      "manifest_sha256": "03c1bf5c8fb76e8864a64a8ca33b057285a4830613408acf71398f273b852e09",
+      "scope": "Already published 131-file packet; no wholesale copy."
+    },
+    {
+      "name": "final-recovery-control-tail-20261128",
+      "frozen_inventory_sha256": "b048570b285c944c05b88fa318655e4e02babd7d379254758b42a0a69a6f0914",
+      "scope": "Five unique exact-original references only; frozen counterpart remains required, publication not claimed."
+    },
+    {
+      "name": "earlier-715-124-138-evidence-packets",
+      "scope": "Unchanged historical evidence, not duplicated."
+    }
+  ],
+  "frozen_status_policy": {
+    "authoring_snapshots_not_relabelled": true,
+    "producer_closed_scope_only": true,
+    "current_cache_handoff_granted": false,
+    "full_acceptance_granted": false,
+    "namespace_copy_candidate": "PREPARED_NOT_EXECUTED",
+    "ram_proposal": "PROPOSAL_ONLY_NOT_APPROVED_NOT_EXECUTED",
+    "negative_v3": "NOT_BOUND_NOT_EXECUTED",
+    "historical_expected_refusal": "UNRESOLVED"
+  },
+  "tool_exit_limitations": [
+    {
+      "operation": "first portable Source DATA freezer",
+      "rdc_original_session": 525724,
+      "original_tool_exit": "NOT_RECEIVED",
+      "independent_actual_outputs_received": true
+    },
+    {
+      "operation": "producer3 DATA root receiving",
+      "rdc_original_session": 369852,
+      "original_tool_exit": "NOT_RECEIVED",
+      "independent_actual_outputs_received": true
+    },
+    {
+      "operation": "checkpoint422 replay duplicate move",
+      "rdc_original_session": 224976,
+      "original_tool_exit": "NOT_RECEIVED",
+      "durable_final_receipt_and_postconditions_received": true
+    },
+    {
+      "operation": "independent Source DATA freezer",
+      "rdc_original_session": 373776,
+      "original_tool_exit": "NOT_RECEIVED",
+      "independent_actual_outputs_received": true,
+      "root_data_readback_rdc": 170300
+    }
+  ],
+  "role_policy": {
+    "required_roles": 17,
+    "private_defaults": false,
+    "broad_drive_role": false,
+    "additional_roles_scope": "Two proposed positive subtrees and two rejected static examples only. Exact prefix substitution preserves sibling suffixes and multiplicities; no permission is inherited.",
+    "native_publication_scanner_changed": false
+  },
+  "retained_resources": [
+    {
+      "role": "r9-original-owner-and-inputs",
+      "disposition": "KEEP under original UNKNOWN custody; frozen control projections do not grant raw capture/image/Source/cache access."
+    },
+    {
+      "role": "r7-r8-and-original-full-v8",
+      "disposition": "KEEP according to their distinct original statuses; no access or relabelling by this packet."
+    },
+    {
+      "role": "producer3-binary-and-cache-payloads",
+      "disposition": "KEEP; actual payload not read or copied, no current handoff granted."
+    },
+    {
+      "role": "runtime2-prepared-active-python-members",
+      "disposition": "KEEP original active files; manifest only included, no active member payload read."
+    },
+    {
+      "role": "exact-predecessor-counterparts",
+      "disposition": "KEEP until their own reconstruction and publication are independently received."
+    }
+  ],
+  "hard_exclusions": [
+    "All Source directory payload traversal",
+    "All held r7/r8/r9 raw captures, images and cache payloads",
+    "Native execution, tests, Git, PID probes, new waits, cleanup or deletion",
+    "Executable or compiler-resource payloads",
+    "Current prepared-runtime Python payloads",
+    "Any actual R filesystem access or proposal application"
+  ],
+  "authoring_scope": {
+    "data_control_and_metadata_queries_executed": true,
+    "capture_payloads_read": false,
+    "Source_payloads_read": false,
+    "cache_payloads_read": false,
+    "executable_images_read": false,
+    "test_or_git_commands_started": 0,
+    "materialization": false,
+    "publication": false,
+    "cleanup": false,
+    "root_review_required": true,
+    "materializer_invocations_by_candidate_author": 0
+  },
+  "public_readme": "# Final binding, publication and preparation evidence\n\nThis is a bounded DATA preservation packet for Source `a81628ec65cd2d1946ff00dd6cd2b44725166a70`, tree `a0e0ef6f94e5d10811c8761763e68c9ed5c94742`, **4891 tracked files**. It preserves original records through the closed independent-checkout stage54 and the expressly listed frozen preparations. It does not grant a new test result, current cache handoff, access to held payloads or permission to release an owner.\n\n## Contents\n\n- [Identity and temporal scope](#identity-and-temporal-scope)\n- [Closed native events](#closed-native-events)\n- [Producer and runtime binding](#producer-and-runtime-binding)\n- [Observed failure and future copy correction](#observed-failure-and-future-copy-correction)\n- [Proposed RAM subtrees](#proposed-ram-subtrees)\n- [Published checkpoint and completed duplicate cleanup](#published-checkpoint-and-completed-duplicate-cleanup)\n- [Reconstructed negative proposal](#reconstructed-negative-proposal)\n- [Inventory correction and failure preservation](#inventory-correction-and-failure-preservation)\n- [Exact DATA reconstruction](#exact-data-reconstruction)\n- [Boundary and retained resources](#boundary-and-retained-resources)\n\n## Identity and temporal scope\n\nThe two Source freeze records identify the same commit, Git tree, 4891 tracked files and 225267759 original bytes. They belong to distinct working directories. Their Source byte maps differ only as independently recorded by their original metadata; this packet does not traverse either directory. The Git map and index have exact duplicate byte identities and are referenced without another copy.\n\n**Table 1 — Identity records and the meaning of their original qualification fields**\n\n| Record | Original statement | Meaning in this packet |\n| --- | --- | --- |\n| First portable Source freeze | `NOT_RUN_ON_FINAL_SOURCE`, full qualification false | Frozen statement made before its later consumer; it is not rewritten as a current test result |\n| Original producer3 root receiving | `PASS/CLOSED`, 4943 input files verified | Preparation receiving for that producer alone |\n| Runtime2 input binding and delivery | `BOUND_NOT_EXECUTED` / `PREPARED_NOT_EXECUTED` | Immutable authoring snapshots, not the current runtime status |\n| Independent Source freeze after stage54 | `NOT_RUN_ON_THIS_WORKTREE; SAME_COMMIT_PRIOR_ATTEMPT_FAIL_UNKNOWN` | New working-directory identity only; no full PASS is inherited |\n\nThe first three frozen authoring states in Table 1 predate the later r9 consumer. The namespace candidate's control-only projections retain the newer refusal/UNKNOWN observations separately. The full-run acceptance requirement remains unchanged:\n\n```text\ngo build ./... && go vet ./... && go test -count=1 -timeout 5m ./...\ngo test -tags=test_state_path_env -count=1 -timeout 5m ./internal/api/ ./internal/cli/\n```\n\nBoth modes still require the complete 14 migration roots, two canonical controls, three agreed API stderr roots and three additional CLI stderr roots: **22 roots per mode, 44 observations**. No preparation result in this packet satisfies that inventory.\n\n## Closed native events\n\n**Table 2 — Original closed native events**\n\n| Event | Original result | Commands | Command captures |\n| --- | --- | ---: | ---: |\n| stage53 — apply and stage exact checkpoint422 | PASS/CLOSED | 10 | 20 |\n| commit21 — commit exact staged bytes | PASS/CLOSED | 7 | 14 |\n| push15 — unchanged native publication gate and push | PASS/CLOSED | 4 | 8 |\n| stage54 — independent checkout of the same Source commit | PASS/CLOSED | 7 | 14 |\n| producer3 — exact helper/Product preparation | PASS/CLOSED | 12 | 24 |\n| **Total** | **Five separately received original scopes** | **40** | **80** |\n\nThe four publication/checkout groups in Table 2 retain their exact independent audit, original controller receiving, original outer, execution, config and command captures. Their **12 launch/controller files** are first measured only after their exact original controller-reaping and capture-close gates. Producer3 additionally retains its two already-pinned parent captures.\n\nEvery capture row remains associated with its original event. All declared gates must match before the materializer reads payload. These gates require the actual original root/parent and outer closure, the exact execution and its complete command-quiescence ledger. A new process, PID observation, repeated wait or synthetic late-receiving state is not a substitute.\n\nStage54 creates a distinct checkout from the already identified commit. Its result is not a full-test result and supplies no permission to inspect the retained original r9 working directory.\n\n## Producer and runtime binding\n\nProducer3's receiving binds **12 commands, 24 command captures, 24 before/after input maps and 4943 planned inputs**. The packet preserves its actual approved plan, candidate plan, bound scripts/configs/snapshots, root review, receiver-binding data and receiver source, plus output metadata. The auxiliary framed-parser test result remains part of the original preparation record; it is not full CLI acceptance.\n\nThe producer output rows are **metadata only**: compiled-input descriptions, source/helper preparation, Product input plans, fixtures, entry observations, preparation scopes and the cache-copy receipt/inventory. Executable images, resource objects and cache file payloads are excluded. Their hashes remain visible in the original metadata.\n\nThe original `cache_handoff_eligible=true` is explicitly scoped to the received producer. It does not exclude a later live consumer. This packet therefore grants **no current cache handoff**.\n\nRuntime2's immutable binding, delivery, input configuration, reviewed/candidate template manifests, original launcher, post-closure receiver and cache-copy source are preserved as text. The prepared runtime manifest binds its seven generated members; the currently active prepared Python members are not reread or copied by this packet. Its actual subsequent run results require their own original receiving.\n\n## Observed failure and future copy correction\n\nThe frozen namespace-ephemeral-v2 candidate contains **control projections**, not raw r9 captures. Its API projection binds the original pre-child refusal by exact control SHA256, issuer request and original four Go-test arguments. The contained test stage was not entered.\n\n**Table 3 — Durations recorded by the original API admission control**\n\n| Operation | Recorded duration |\n| --- | ---: |\n| Execution image streaming copy and SHA256 | 0.0317892 s |\n| Transient target `Sync` | 11.9754207 s |\n| Target `Close` | 0.0009006 s |\n| Entire execution-copy interval | 12.0081105 s |\n| Refusal elapsed time | 12.062097 s |\n\nTable 3 localizes the dominant interval to `target.Sync`. It does not identify the storage/filter/device cause. A zero duration for another stage means only that the recorded marks did not resolve an elapsed difference.\n\nThe CLI projection retains original exit2, native/IO observations and **UNKNOWN**, with physical completion and capture access false. Its bounded frame progress records an active `TestMigrateSerena_AppliedInstallContinuationMatrix` root and a subtest RUN. The 32-event recent ring is truncated; it does not contain the full subtest name or prove that this root caused the accumulated five-minute timeout.\n\nThe future namespace candidate removes only the transient execution image's `Sync` and its two timing marks, with a comment correction. It preserves the exclusive ordinary target, streaming hash, both original closes and error joins, post-close path pins and independent SHA readback, five-second admission, five-minute tests, ten-second cleanup, original ownership/receiving and proof/capture synchronization. Its manifest remains **PREPARED_NOT_EXECUTED**. Compilation, runtime benefit and completion within the admission budget are not claimed.\n\n## Proposed RAM subtrees\n\nThe RAM-scope proposal remains **PROPOSAL_ONLY_NOT_APPROVED_NOT_EXECUTED**. Its two proposed leaves, `r10` and `o10`, are on the existing `R:` volume. The original work-area boundary on drive D remains separately represented.\n\nThe packet preserves the proposed foreground/contained source changes, exact reverse delta, boundary inventory and static expected cases. Those cases are not executed tests. They distinguish descendants from sibling prefixes such as `r100`, `o100` and `r10-other`, reject an arbitrary sibling, a system-drive temporary subtree, a drive-relative path, unclean traversal, UNC paths and reparse ancestors under the existing checks.\n\nFour additional narrow roles represent the proposed run root, proposed temporary root, rejected RAM sibling and rejected system-drive temporary root. Replacing a positive prefix inside a negative sibling case preserves the suffix and exact occurrence counts; reconstruction must reproduce the original rejected case bytes. There is no whole-drive role or native-gate exemption.\n\nThis preservation does not approve or apply the proposal. Its own status, absence of RAM-filesystem access, unmodified previous helpers, unchanged native publication gate and lack of compilation/execution/full qualification remain explicit. Applying these optional RAM subtrees requires its own explicit resolution and concrete reviewed bindings. A new D-only attempt has not been proved impossible; approval of the RAM proposal is not a prerequisite for every possible next attempt.\n\n## Published checkpoint and completed duplicate cleanup\n\nThe public-readback record identifies checkpoint commit `d92001d88a605a2286a146fea6ad2776fe6ce43d`, tree `17753ea0fcc9ae5c438a5633cad24668f9a6f73b`, sole parent `f78059f582ea0bef8f2b1cd2adc89c18ff0cac82`. The precommit record binds **422 files / 92465501 bytes**, including exact Git blob hashes, 421 added paths and one owned report edit. The preserved DATA-applier source/config and apply receipt retain the report's protected-prefix/suffix checks.\n\nThe already published 287-file and 131-file capsules are not repackaged here. The two complete reconstruction receipts are retained because their exact bytes provide useful receiving provenance beyond the pins previously published.\n\nThe completed duplicate-move receipt records **689 files / 91486393 bytes** moved into trash after the public readback. It also records **two retained reconstruction receipts / 129910 bytes**, source absence and destination verification. It explicitly reports no permanent deletion, no emptied trash and no active/UNKNOWN items touched. These are the original operation's recorded postconditions; this packet performs no move.\n\nFour DATA tool exits were not received directly: the first portable freezer, producer3 root receiving, the duplicate move and the independent freezer. Their actually produced outputs were independently read and pinned. The original `NOT_RECEIVED` tool-exit distinction is retained; it is not relabelled as an observed tool exit0.\n\n## Reconstructed negative proposal\n\nThe frozen negative-v3 candidate corrects two dependent caller hashes while preserving the existing control's lifecycle and receiver. Three byte-identical members are referenced from the earlier bounded tail. Its status remains **NOT_BOUND_NOT_EXECUTED**.\n\nExecution still requires independently received full PASS/CLOSED and the exact retained default API execution image. The generic SHA-refusal proposal is not the unresolved historical expected-refusal scenario. No historical identity or result is invented.\n\n## Inventory correction and failure preservation\n\nThe original 207-row inventory omitted four metadata keys required by the unchanged v3 materializer: `future_after_closure`, `publication_constraint`, `keep_provenance` and `pending_unique_metadata_keep`. Root received the original DATA attempt RDC459796 with exit1 after 9.07 seconds: `KeyError('future_after_closure')` while constructing metadata before the first output write. Root separately observed the requested v1 output absent in DATA RDC154824. The original error and the later absence observation are distinct records; neither is a test result.\n\nThe corrected v2 inventory preserves all original **207 input rows, 38 gates and 17 role definitions** unchanged and appends two exact pinned metadata inputs: the original failed inventory and its failure receipt. With the current inventory automatically preserved by the materializer, the planned count is **209 input rows / 210 reconstructible originals**. Actual materialization and independent reconstruction must still be received before this count can be described as verified.\n\nThe new output directory is distinct from v1. The materializer, renderer, closure predicates and native publication gate are unchanged. The appended metadata rows reuse the independent Source-freeze gate solely as an immutable identity context; that gate does not establish the failed DATA invocation's outcome or authorize any new capture access. The received failure has its own explicit provenance.\n\n## Exact DATA reconstruction\n\n[Source bindings](source-bindings.json) map each selected original role to its exact SHA256/size and published payload. The preserved inventory retains the exact input gates; [evidence](evidence.json) records measured acquisitions and scope metadata. The renderer reconstructs DATA only and does not import or execute the restored sources.\n\nThe materializer requires exactly the **17 explicitly declared path roles** from the input inventory. The reconstruction renderer instead requires **exactly the used subset named by the generated `source-bindings.json.required_roles`**; prepare a separate private JSON containing those keys only. Passing all 17 keys to a renderer whose bindings use fewer roles is rejected. No private role-values file or embedded defaults is published. Original bytes, line endings, multiplicities and reconstructed hashes remain the acceptance criteria. Published Go source uses a text suffix.\n\nExact duplicates are listed in the preserved inventory. A predecessor reference identifies whether its counterpart is already published or only bound by an immutable peer inventory. The latter is not a publication claim; its originals remain KEEP until that predecessor has been independently reconstructed and published. Two additional duplicate outputs of the second freezer are likewise referenced to their exact existing map/index counterparts.\n\nThe selected materializer is the frozen v3 source with SHA256 `882ff10082583b99c46d276ccec56f329509d288bbd6cefcd48e3db8641578d3`. Its frozen v3 candidate records the lexical classifier correction; predecessor publication is not assumed here; acquisition, closure checks, role reversal and the native publication scanner remain unchanged. The selected materializer and inventory require root review before execution; the separate root classifier receipt records 46 review rows / 79 concrete DATA cases PASS with zero failures. That receipt is bound by SHA256 `bcee871744e214ccd52791d0e738fd5dc3f6182d3be338b56a8adf88ad99d570` in the peer corrected tail and is not duplicated here. Materialization of the corrected v2 inventory is still not claimed; the earlier v1 failure remains separately preserved. A historical broad bindings-purpose sentence cannot expand any row's scope. In particular, frozen candidate gates prove immutability; producer closure does not grant current cache access; r9 control projections grant no raw capture access; and DATA reconstruction grants no full-test PASS.\n\n## Boundary and retained resources\n\nThis packet excludes old r7/full59f, r8/full-final and original full-v8 payloads, raw r9 streams, held Source/cache/image payloads, active prepared runtime code, and later native events not expressly enumerated in Table 2. Historical FAIL and UNKNOWN scopes retain their actual meanings.\n\nAll active or UNKNOWN owners and their required inputs stay retained. Unique binaries, compiler resources, caches and recovery data are not disposable merely because a hash appears in this packet. Only separately verified, unused, publicly reconstructible duplicates can be considered for a later trash move. This packet contains no cleanup authorization or lifecycle action.",
+  "future_after_closure": {
+    "scope": "Future independent receiving only; this packet grants no new lifecycle, full-test result or held-payload access.",
+    "full_commands": [
+      "go build ./... && go vet ./... && go test -count=1 -timeout 5m ./...",
+      "go test -tags=test_state_path_env -count=1 -timeout 5m ./internal/api/ ./internal/cli/"
+    ],
+    "required_roots_per_mode": 22,
+    "required_observations": 44,
+    "current_full_acceptance": "FAIL_UNKNOWN_NO_FULL_PASS",
+    "independent_checkout_full_commands": "NOT_RUN_ON_THIS_WORKTREE; SAME_COMMIT_PRIOR_ATTEMPT_FAIL_UNKNOWN",
+    "next_execution_scope": {
+      "existing_D_only": "A new D-only attempt is not proved impossible. Repair compilation, new bindings and the required independent producer/runtime receiving remain separate work under the existing authorization and route.",
+      "optional_RAM": "Applying the frozen R proposal requires its own explicit resolution and reviewed bindings. RAM approval is not a prerequisite for every possible next attempt.",
+      "RAM_proposal_status": "PROPOSAL_ONLY_NOT_APPROVED_NOT_EXECUTED"
+    },
+    "capture_access": "Only original controls can establish closure for their own exact scope. No new attempt or DATA packet grants access to raw r7/r8/r9 or old full-v8 payloads.",
+    "cache_handoff": "Receive the fresh producer and every relevant consumer's original closure and exact cache bindings before accepting any handoff.",
+    "reconstructed_negative": "Historical expected-refusal identity remains unresolved. The separate generic SHA-refusal v3 is NOT_BOUND_NOT_EXECUTED and requires full PASS/CLOSED before its own execution.",
+    "cleanup": "Only separately proved unused and publicly reconstructible duplicates may later move to trash; active, unique and UNKNOWN resources stay KEEP."
+  },
+  "publication_constraint": {
+    "route": "Root uses the established unchanged native publication gate and existing PR branches.",
+    "existing_PRs": [
+      664,
+      666
+    ],
+    "publication_by_this_candidate": false,
+    "code_publication_API_bypass": false,
+    "native_gate_changed": false,
+    "merge_authorized": false,
+    "public_basename": "final-binding-publication-tail-20261128",
+    "full_acceptance_granted": false,
+    "independent_root_materialization_and_reconstruction_required": true,
+    "generated_links_and_counts_may_be_claimed_complete_only_after_actual_receiving": true,
+    "operator_private_role_values_not_published": true
+  },
+  "keep_provenance": [
+    {
+      "role": "r9-original-owner-and-inputs",
+      "disposition": "KEEP under original UNKNOWN custody; frozen control projections do not grant raw capture/image/Source/cache access."
+    },
+    {
+      "role": "r7-r8-and-original-full-v8",
+      "disposition": "KEEP according to their distinct original statuses; no access or relabelling by this packet."
+    },
+    {
+      "role": "producer3-binary-and-cache-payloads",
+      "disposition": "KEEP; actual payload not read or copied, no current handoff granted."
+    },
+    {
+      "role": "runtime2-prepared-active-python-members",
+      "disposition": "KEEP original active files; manifest only included, no active member payload read."
+    },
+    {
+      "role": "exact-predecessor-counterparts",
+      "disposition": "KEEP until their own reconstruction and publication are independently received."
+    }
+  ],
+  "pending_unique_metadata_keep": [
+    {
+      "role": "failed-v1-inventory",
+      "original_role_path": "materializer/failure-v1/input-inventory.json",
+      "sha256": "3b4be86375ceead71357c5a236c7864b27c252a62f3472ad19577bdfe659ad0b",
+      "disposition": "KEEP exact v1 bytes; the historical schema defect and original failure remain visible."
+    },
+    {
+      "role": "received-v1-failure",
+      "original_role_path": "materializer/failure-v1/failure-receipt.json",
+      "sha256": "aef62a856eda90f3d842633303dab8b420706e5693f84883078b0aac19a0ca75",
+      "disposition": "KEEP the received exit1 distinction and separate root output-absence observation."
+    },
+    {
+      "role": "current-v2-authoring-metadata",
+      "disposition": "KEEP until root verifies exact reconstruction and public preservation; no cleanup authorization is granted here."
+    }
+  ],
+  "inventory_schema_correction": {
+    "prior_inventory_sha256": "3b4be86375ceead71357c5a236c7864b27c252a62f3472ad19577bdfe659ad0b",
+    "prior_inventory_bytes": 148479,
+    "prior_materialization": "FAIL_RECEIVED; original RDC459796 exit1; metadata KeyError before output writes",
+    "failure_receipt_sha256": "aef62a856eda90f3d842633303dab8b420706e5693f84883078b0aac19a0ca75",
+    "prior_output_absence": "Separately observed ABSENT by root DATA RDC154824; not fabricated from the failed invocation.",
+    "required_plan_keys_from_full_immutable_v3": [
+      "schema",
+      "status",
+      "output",
+      "gates",
+      "files",
+      "required_roles",
+      "renderer",
+      "source_commit",
+      "source_tree",
+      "source_file_count",
+      "future_after_closure",
+      "publication_constraint",
+      "keep_provenance",
+      "pending_unique_metadata_keep",
+      "public_readme"
+    ],
+    "added_required_metadata_keys": [
+      "future_after_closure",
+      "publication_constraint",
+      "keep_provenance",
+      "pending_unique_metadata_keep"
+    ],
+    "prior_input_rows_preserved": 207,
+    "appended_metadata_rows": 2,
+    "current_input_rows": 209,
+    "expected_reconstructed_originals_including_current_inventory": 210,
+    "prior_gates_preserved": 38,
+    "prior_role_keys_preserved": 17,
+    "old_rows_gates_and_roles_unchanged": true,
+    "new_rows_gate_scope": "source-independent-freeze supplies immutable Source identity context only. The added rows are exact pinned metadata; this gate does not prove the materializer failure result or authorize capture access.",
+    "materializer_script_changed": false,
+    "native_gate_changed": false,
+    "materialization_of_current_inventory": "NOT_EXECUTED",
+    "authoring_metadata_probe_history": [
+      {
+        "original_rdc_session": 97012,
+        "status": "FINISHED_ERROR_REPORTED",
+        "cause": "Nested PowerShell command expanded local variables before the metadata hash query could parse.",
+        "product_or_materializer_executed": false
+      },
+      {
+        "original_rdc_session": 298176,
+        "status": "FINISHED_ERROR_REPORTED",
+        "cause": "Get-FileHash was unavailable; the bounded DATA query stopped.",
+        "product_or_materializer_executed": false
+      },
+      {
+        "original_rdc_session": 322188,
+        "status": "FINISHED_WITH_HASH_RESULT",
+        "method": "Direct bounded metadata read with .NET SHA256; actual v1 inventory and unchanged materializer pins verified.",
+        "product_or_materializer_executed": false
+      },
+      {
+        "original_rdc_session": 98484,
+        "status": "FINISHED_WITH_HASH_RESULT",
+        "method": "Final failure receipt DATA hash after including root's separate output-absence observation.",
+        "product_or_materializer_executed": false
+      }
+    ]
+  }
+}

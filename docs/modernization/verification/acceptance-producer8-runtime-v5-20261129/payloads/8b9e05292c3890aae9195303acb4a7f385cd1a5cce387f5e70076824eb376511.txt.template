@@ -1,0 +1,199 @@
+"""DATA-only receipt of the reconstructed SHA refusal, after original physical closure.
+No process creation, runtime import, Source read, cache read, or test invocation.
+It loads only four pure validation definitions from the exact pinned caller source.
+Historical expected-refusal identity stays UNRESOLVED.
+"""
+import sys
+sys.dont_write_bytecode = True
+import ast, hashlib, json, os, re, stat
+from pathlib import Path
+from types import SimpleNamespace
+
+TASK = Path(r"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1")
+BOUND = Path(r"@@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\mcp-acceptance-rebuild-20261127-v1\inputs-successor33-v1\reconstructed-prechild-sha-refusal-bound-v3")
+OUTPUT = TASK / "reconstructed-prechild-sha-refusal-run-v3"
+SCOPE = TASK / "reconstructed-prechild-sha-refusal-namespace-v3"
+CONTROL = "RECONSTRUCTED_GENERIC_PRECHILD_SHA_REFUSAL"
+TEST_ARGS = ["-test.paniconexit0", "-test.v=test2json", "-test.count=1", "-test.timeout=5m0s"]
+CALLER = {"path": str(BOUND / "run_prechild_sha_refusal.py"), "sha256": "5488e2059c32a9284c3e8be04b12c6bf235ea3e7e9119b750a1c728df73b1805"}
+
+def need(ok, message):
+    if not ok:
+        raise RuntimeError(message)
+
+def ordinary(path, directory=False):
+    path = Path(path)
+    need(path.is_absolute(), "absolute input required")
+    for entry in (*reversed(path.parents), path):
+        facts = entry.lstat()
+        need(not stat.S_ISLNK(facts.st_mode) and not getattr(facts, "st_file_attributes", 0) & 0x400,
+             "ordinary path required")
+    need(path.is_dir() if directory else path.is_file(), "input kind differs")
+    return path
+
+def sha(path):
+    with ordinary(path).open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+def pinned(row):
+    path = ordinary(row["path"])
+    raw = path.read_bytes()
+    need(hashlib.sha256(raw).hexdigest() == row["sha256"], "pinned input differs")
+    return raw
+
+def new_json(path, value):
+    raw = (json.dumps(value, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode("utf-8")
+    with Path(path).open("xb") as stream:
+        stream.write(raw)
+        stream.flush()
+        os.fsync(stream.fileno())
+    return hashlib.sha256(raw).hexdigest()
+
+def pure_contract(cfg):
+    """No module import: compile four already reviewed FunctionDef nodes only."""
+    source = ast.parse(pinned(CALLER), filename=CALLER["path"])
+    wanted = {"receiving_functions", "receive_primary_pass", "wrong_sha", "refusal_reason"}
+    nodes = [node for node in source.body if isinstance(node, ast.FunctionDef) and node.name in wanted]
+    need(len(nodes) == 4 and {node.name for node in nodes} == wanted
+         and all(not node.decorator_list for node in nodes), "exact pure caller predicates required")
+    namespace = dict(Path=Path, json=json, re=re, hashlib=hashlib, sha=sha, pinned=pinned, ordinary=ordinary,
+        need=need, ast=ast, SimpleNamespace=SimpleNamespace, TEST_ARGS=TEST_ARGS)
+    exec(compile(ast.Module(body=nodes, type_ignores=[]), CALLER["path"], "exec"), namespace)
+    result = SimpleNamespace(**namespace)
+    return result, result.receiving_functions(cfg)
+
+def main():
+    need(len(sys.argv) == 6, "usage: receiver INPUTS_JSON INPUTS_SHA256 OUTER_SHA256 EXECUTION_SHA256 OUTPUT_JSON")
+    input_pair = {"path": sys.argv[1], "sha256": sys.argv[2]}
+    need(Path(input_pair["path"]) == BOUND / "runtime-inputs.json"
+         and all(re.fullmatch("[0-9a-f]{64}", value) for value in sys.argv[2:5]), "exact DATA input operands required")
+    target = Path(sys.argv[5])
+    need(target.parent == BOUND and re.fullmatch("[A-Za-z0-9_-]+[.]json", target.name)
+         and not os.path.lexists(target), "fresh sibling DATA output required")
+    result = {"schema": "reconstructed-prechild-sha-refusal-root-receiving-v1", "control": CONTROL,
+        "historical_expected_refusal": "UNRESOLVED", "data_verification": "FAIL", "physical_complete": False,
+        "classification": "UNKNOWN", "expected_refusal_received": False, "original_failure_reclassified": False,
+        "source_or_cache_authority_issued": False, "new_commands_permitted": False,
+        "full_acceptance_qualified": False, "native_or_test_commands_started_by_receiver": False,
+        "namespace_individual_path_pin_closure_observed": False, "capture_files_checked": 0}
+    try:
+        cfg = json.loads(pinned(input_pair))
+        need(cfg["schema"] == "reconstructed-prechild-sha-refusal-inputs-v1" and cfg["control"] == CONTROL
+             and cfg["reviewed"] is True and cfg["status"] == "BOUND_NOT_EXECUTED"
+             and cfg["historical_expected_refusal"] == "UNRESOLVED" and cfg["args"] == TEST_ARGS
+             and cfg["output"] == str(OUTPUT) and cfg["namespace_scope"] == str(SCOPE)
+             and cfg["namespace_parent"] == str(SCOPE / "n"), "reviewed negative control binding differs")
+        functions, receive = pure_contract(cfg)
+        # This previously received full PASS admits only its explicit retained API image.
+        origin = functions.receive_primary_pass(cfg, receive, measure_image=False)
+        outer_pair = {"path": str(BOUND / "prechild-sha-refusal-outer-original.json"), "sha256": sys.argv[3]}
+        outer = json.loads(pinned(outer_pair))
+        need(outer.get("schema") == "reconstructed-prechild-sha-refusal-original-parent-v1"
+             and outer["plan_sha256"] == input_pair["sha256"] and outer["same_process_start_object"] is True
+             and type(outer["original_pid"]) is int and outer["original_pid"] > 0
+             and type(outer["exit_code"]) is int and outer["exit_code"] == 1
+             and outer["wait_returned"] is True and outer["original_process_object_disposed"] is True
+             and outer["new_job_or_tree_wait"] is False and outer["create_no_window"] is True
+             and outer["wait_errors"] == [], "original outer Process.Start/Wait/Dispose is unreceived")
+        execution_pair = {"path": str(OUTPUT / "execution.json"), "sha256": sys.argv[4]}
+        receipt = json.loads(pinned(execution_pair))
+        need(receipt.get("schema") == "reconstructed-prechild-sha-refusal-result-v1"
+             and receipt["control"] == CONTROL and receipt["inputs_sha256"] == input_pair["sha256"]
+             and receipt["source_commit"] == cfg["source_commit"] and receipt["source_tree"] == cfg["source_tree"]
+             and receipt["status"] == "FAIL" and receipt["classification"] == "FAIL/CLOSED"
+             and receipt["outside_job"] is True and receipt["physical_complete"] is True
+             and receipt["commands_quiescent"] is True and receipt["native_custody_settled"] is True
+             and receipt["historical_expected_refusal"] == "UNRESOLVED" and receipt["environment"] == cfg["environment"]
+             and all(receipt[key] is False for key in
+                     ("source_or_cache_authority_issued", "new_commands_permitted", "full_acceptance_qualified")),
+             "original negative command closure is unreceived")
+        need(len(receipt["commands"]) == 1, "exactly one original namespace invocation required")
+        command = receipt["commands"][0]
+        need(command["quiescence_state"] == "complete" and command["captures_measured"] is True
+             and type(command["exit_code"]) is int and command["exit_code"] == 1
+             and type(command["original_pid"]) is int and command["original_pid"] > 0
+             and command["original_pid_is_authority"] is False
+             and "wait_returned" in command["phases_elapsed_seconds"],
+             "original retained namespace process wait/completion is unreceived")
+        observed = receipt["original_external_observation"]
+        need(observed["original_pid"] == command["original_pid"] and observed["exit_code"] == command["exit_code"]
+             and observed["same_retained_popen"] is True and observed["wait_returned"] is True
+             and observed["namespace_individual_path_pin_closure_observed"] is False
+             and [row["role"] for row in observed["files"]] == ["stdout", "stderr"]
+             and all(row["close_attempted"] is True and row["closed"] is True and row["file_closed"] is True
+                     and row["error"] is None for row in observed["files"]),
+             "original guard-held capture file handles remain unreceived")
+        request_pair = {"path": str(OUTPUT / "request.json"), "sha256": receipt["request_sha256"]}
+        request = json.loads(pinned(request_pair))
+        actual, expected = cfg["origin_image"]["sha256"], cfg["wrong_expected_sha256"]
+        need(expected == functions.wrong_sha(actual) and expected != actual,
+             "the only intentionally wrong operand is not the derived expected SHA")
+        need(request["schema"] == "reconstructed-prechild-sha-refusal-request-v1" and request["control"] == CONTROL
+             and request["inputs_sha256"] == input_pair["sha256"]
+             and request["source_commit"] == cfg["source_commit"] and request["source_tree"] == cfg["source_tree"]
+             and request["binary"] == cfg["origin_image"]["path"] and request["binary_sha256"] == actual
+             and request["wire_expected_sha256"] == expected and request["controller"] == cfg["helper"]
+             and request["source_dir"] == str(Path(cfg["source_dir"]) / "internal" / "api")
+             and request["parent"] == str(SCOPE / "n") and request["args"] == TEST_ARGS
+             and request["primary_full_receiving"] == cfg["primary_full_receiving"]
+             and request["primary_api_receipt"] == cfg["primary_api_receipt"]
+             and request["primary_namespace_receipt"] == cfg["primary_namespace_receipt"]
+             and re.fullmatch("[0-9a-f]{32}", request["nonce"])
+             and request["nonce"] == receipt["request_nonce"]
+             and request["nonce"] not in (origin["prior_namespace_request_nonce"], origin["prior_api_request_nonce"]),
+             "new original request, nonce, parent, or positive image origin differs")
+        argv = [cfg["helper"]["path"], "--test-binary", request["binary"], "--expected-sha256", expected,
+            "--source-dir", request["source_dir"], "--repo", cfg["source_dir"], "--go", cfg["tools"]["go"]["path"],
+            "--pwsh", cfg["tools"]["pwsh"]["path"], "--parent", request["parent"], "--test-timeout", "5m",
+            "--request-sha256", request_pair["sha256"], "--request-nonce", request["nonce"], "--", *TEST_ARGS]
+        binding = {"request_sha256": request_pair["sha256"], "request_nonce": request["nonce"],
+            "binary": request["binary"], "expected_sha256": expected, "source_dir": request["source_dir"],
+            "parent": request["parent"], "args": TEST_ARGS, "controller_argv": argv, "test_state_path_env": False}
+        need(command["argv"] == argv and command["cwd"] == request["source_dir"]
+             and receipt["namespace_request"] == binding, "original invocation differs from prebound request")
+        owner = receipt["owner"]
+        proof_path = SCOPE / "n" / "namespace-suite-receipt.json"
+        need(owner["kind"] == "namespace" and owner["receipt"] == str(proof_path), "original refusal proof path differs")
+        proof = json.loads(pinned({"path": str(proof_path), "sha256": owner["sha256"]}))
+        need(proof == owner["proof"] == command["completion_receiving"]
+             and receive.validate_namespace_terminal(proof, binding) == "prechild-refusal",
+             "exact original four-field prechild receipt is unreceived")
+        result.update(physical_complete=True, classification="FAIL/CLOSED", original_exit_code=1,
+            original_status="FAIL", original_outer=outer_pair, original_execution=execution_pair,
+            original_request=request_pair, original_refusal_receipt={"path": str(proof_path), "sha256": owner["sha256"]})
+        # Only after this complete original physical gate may capture/image bytes be opened.
+        marks = functions.refusal_reason(proof)
+        need(receipt["terminal_kind"] == "prechild-refusal" and receipt["api_tests_started"] is False
+             and receipt["all_tests"] == "NOT_RUN" and receipt["expected_refusal_received"] is True
+             and receipt["input_image_unchanged"] is True and receipt["namespace_parent_only_refusal_receipt"] is True
+             and receipt["original_exit_code"] == 1 and receipt["admission_marks"] == marks
+             and not receipt.get("error"), "original expected-refusal oracle did not pass")
+        measurements = {}
+        for side in ("stdout", "stderr"):
+            path = OUTPUT / ("namespace-owner." + side + ".txt")
+            need(command[side] == str(path), "negative capture escaped its original owner")
+            raw = pinned({"path": str(path), "sha256": command[side + "_sha256"]})
+            expected_bytes = b"" if side == "stdout" else ("recovery namespace fixture: " + proof["failure"] + "\n").encode("utf-8")
+            need(raw == expected_bytes, "exact negative capture differs; joined errors must not be hidden")
+            measurements[side] = {"path": str(path), "bytes": len(raw), "sha256": command[side + "_sha256"]}
+        need(sorted(path.name for path in (SCOPE / "n").iterdir()) == ["namespace-suite-receipt.json"],
+             "the no-child namespace contains unexpected execution/proof output")
+        received_origin = functions.receive_primary_pass(cfg, receive, measure_image=True)
+        need(receipt["primary_origin"] == received_origin, "caller and DATA receiver positive origin differ")
+        result.update(data_verification="PASS", expected_refusal_received=True, capture_files_checked=2,
+            capture_measurements=measurements, all_tests="NOT_RUN", contained_stage_entered=False,
+            primary_origin=received_origin, admission_marks=marks, input_image_unchanged=True,
+            closure_limit="original outer exited/disposed, original namespace exited, parent capture handles closed; no per-path-pin close receipt")
+    except Exception as error:
+        result["receiving_error"] = type(error).__name__ + ": " + str(error)
+        result["expected_refusal_received"] = False
+    result["inputs"] = input_pair
+    result["data_receiver"] = {"path": str(Path(__file__).absolute()), "sha256": sha(Path(__file__).absolute())}
+    digest = new_json(target, result)
+    print(json.dumps({"path": str(target), "sha256": digest, "classification": result["classification"],
+        "data_verification": result["data_verification"], "expected_refusal_received": result["expected_refusal_received"],
+        "original_failure_reclassified": False, "full_acceptance_qualified": False}))
+    return 0 if result["data_verification"] == "PASS" else 1 if result["physical_complete"] else 2
+
+if __name__ == "__main__":
+    raise SystemExit(main())

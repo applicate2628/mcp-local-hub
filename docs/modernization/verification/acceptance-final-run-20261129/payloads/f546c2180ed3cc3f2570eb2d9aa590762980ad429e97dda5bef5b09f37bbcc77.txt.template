@@ -1,0 +1,108 @@
+{
+  "schema": "final-producer-receiving-candidate-v1",
+  "revision": "v5-fresh-independent-d-only-producer5-paths",
+  "status": "DATA_PREPARED_NOT_BOUND_NOT_EXECUTED",
+  "parent_candidate": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-receiving-candidate-v4\\artifact-manifest.json",
+    "bytes": 2562,
+    "sha256": "6f563cc4c555ccee3e405e0b1554e762d57755c55e53c9ee1f12c1bd36a59bcd"
+  },
+  "parent_files": [
+    {
+      "path": "bind_producer_receiver_data.py",
+      "bytes": 7522,
+      "sha256": "8d043b1e706ad9fd3c9fea7f8d755c2df725150c4fb0aa7033fdec1f00082611"
+    },
+    {
+      "path": "receive_final_producer_data.ps1.in",
+      "bytes": 19743,
+      "sha256": "ecb098d2b6cd0e8ddfaf7c0ff8234e4b071c85df0c0f3c806daf952d9c0ad415"
+    }
+  ],
+  "literal_substitutions": [
+    {
+      "file": "bind_producer_receiver_data.py",
+      "from": "producer-final-receiving-candidate-v4",
+      "to": "producer-final-receiving-candidate-v5",
+      "occurrences": 1,
+      "kind": "fixed_operand"
+    },
+    {
+      "file": "bind_producer_receiver_data.py",
+      "from": "producer-final-bound-v4",
+      "to": "producer-final-bound-v5",
+      "occurrences": 1,
+      "kind": "fixed_operand"
+    },
+    {
+      "file": "bind_producer_receiver_data.py",
+      "from": "final-product-helper-inputs-v4",
+      "to": "final-product-helper-inputs-v5",
+      "occurrences": 2,
+      "kind": "fixed_operand"
+    },
+    {
+      "file": "receive_final_producer_data.ps1.in",
+      "from": "producer-final-bound-v4",
+      "to": "producer-final-bound-v5",
+      "occurrences": 1,
+      "kind": "fixed_operand"
+    },
+    {
+      "file": "receive_final_producer_data.ps1.in",
+      "from": "final-product-helper-inputs-v4",
+      "to": "final-product-helper-inputs-v5",
+      "occurrences": 4,
+      "kind": "fixed_operand"
+    },
+    {
+      "file": "bind_producer_receiver_data.py",
+      "from": "ecb098d2b6cd0e8ddfaf7c0ff8234e4b071c85df0c0f3c806daf952d9c0ad415",
+      "to": "2eca11386cce4532714a951ba1468150c17aa3e4dad9fdf0aef889b234f0d13f",
+      "occurrences": 1,
+      "kind": "dependent_sha256",
+      "dependency": "receive_final_producer_data.ps1.in"
+    }
+  ],
+  "template_sha256": "2eca11386cce4532714a951ba1468150c17aa3e4dad9fdf0aef889b234f0d13f",
+  "approved_plan_sha256": null,
+  "provenance": {
+    "operational_file_count": 2,
+    "all_operational_forward_and_reverse_bytes_equal": true,
+    "source_identity_unchanged": true,
+    "source_freeze_unchanged": true,
+    "command_count": 12,
+    "command_capture_count": 24,
+    "phase1_capture_access_refusal_unchanged": true,
+    "original_parent_outer_command_custody_unchanged": true,
+    "root_late_closure_review_required_before_new_binding": true,
+    "prior_failed_producer_output_or_captures_read": false,
+    "root_request_created_by_author": false,
+    "root_actual_hashing_pending": true,
+    "prepared_code_executed": false,
+    "execution_authorized": false,
+    "runtime_or_negative_candidates_changed": false
+  },
+  "files": [
+    {
+      "path": "README.md",
+      "bytes": 3203,
+      "sha256": "3289f801474fc628c21572fc08540a595aa0616b533fe8ca2a7af8d3658cf9f0"
+    },
+    {
+      "path": "bind_producer_receiver_data.py",
+      "bytes": 7522,
+      "sha256": "dfbd5d90d7603f8fe715659b7a21a155ed9c4647a5e0dbe47bb045faab2fda90"
+    },
+    {
+      "path": "receive_final_producer_data.ps1.in",
+      "bytes": 19743,
+      "sha256": "2eca11386cce4532714a951ba1468150c17aa3e4dad9fdf0aef889b234f0d13f"
+    },
+    {
+      "path": "v4-v5-path-delta.patch",
+      "bytes": 8396,
+      "sha256": "b579d81171d46dc890532c50f0c8c6e76fb6bbfc1b8d83a11734b92b0e548f15"
+    }
+  ]
+}

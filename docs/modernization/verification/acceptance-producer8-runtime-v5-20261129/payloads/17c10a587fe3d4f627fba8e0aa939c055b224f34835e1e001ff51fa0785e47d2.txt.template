@@ -1,0 +1,356 @@
+{
+  "schema": "producer8-runtime5-proposed-catalogue-provenance-v1",
+  "status": "AUTHOR_DATA_CATALOGUE_ONLY_NOT_READY",
+  "parent_public_commit": "83f56f95f4b94d02a54e609eb4ad47441722c2ae",
+  "parent_public_tree": "486b97a4b08b144b0b281da2ab181ed4d393e7cd",
+  "parent_completion_inventory_context": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-final-completion-materializer-candidate-v3\\input-inventory.json",
+    "bytes": 1031605,
+    "sha256": "abdd66e6e7e80fdbf142a981df4f82690ea6820b69f93d4457903d574e9fc150"
+  },
+  "parent_completion_binding": {
+    "bytes": 312043,
+    "sha256": "d81f5d2aa55d22a75617410fb98ceee1cc468d19327d6f9a58a63db673de5b82"
+  },
+  "additional_fixed_public_indexes": [
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\pub664-tail-recovery-20261128\\docs\\modernization\\verification\\acceptance-final-run-20261129\\source-bindings.json",
+      "bytes": 239247,
+      "sha256": "d7b97a11db7ad3338d51bb848ae8876783605464ae94ac354d0cd6fd2807ebee"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\pub664-tail-recovery-20261128\\docs\\modernization\\verification\\final-recovery-control-tail-20261128\\source-bindings.json",
+      "bytes": 157229,
+      "sha256": "e4d64904a955937b382a2d0d5d93b0e1599049a654c0cccf3a57908f8541905f"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\pub664-tail-recovery-20261128\\docs\\modernization\\verification\\final-binding-publication-tail-20261128\\source-bindings.json",
+      "bytes": 141160,
+      "sha256": "4fcca9e31149ddc7025fac6a8f9e63caaf69fa41df1a0b2ba9db567e10ce93e9"
+    }
+  ],
+  "root_verified_direct_code_refs": [
+    {
+      "logical_role": "dependencies/helpers/job/owner_windows.go",
+      "original_bytes": 4891,
+      "original_sha256": "7200935baff50c05b5f1893e87aac01768ee1d98ca85fcad5e655ca016b2264e",
+      "gate": "producer8-root-received",
+      "kind": "PUBLIC_CODE_EXACT_REFERENCE",
+      "repository": "applicate2628/mcp-local-hub",
+      "public_commit": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+      "code_path": "tools/test-job-entry/owner_windows.go",
+      "preservation_kind": "exact-code-bytes",
+      "basis": "Root confirmed public code reference and accepted source/staged-source pins.",
+      "qualification_inherited": false
+    },
+    {
+      "logical_role": "dependencies/source12/scripts/test-recovery-namespace/helper.ps1",
+      "original_bytes": 23316,
+      "original_sha256": "ce20de6a117350681b9db5979a67285b1d8d07ea7937ea912680b4e3d6a6fa32",
+      "gate": "runtime5-static-candidates",
+      "kind": "PUBLIC_CODE_EXACT_REFERENCE",
+      "repository": "applicate2628/mcp-local-hub",
+      "public_commit": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+      "code_path": "scripts/test-recovery-namespace/helper.ps1",
+      "preservation_kind": "exact-code-bytes",
+      "basis": "Root independently fetched and hashed the exact public Source12 file; no author local Source read.",
+      "qualification_inherited": false
+    }
+  ],
+  "materializer_status_contract": {
+    "schema": "final-source-acceptance-evidence-inventory-v1",
+    "required_status": "PREPARED_NOT_MATERIALIZED",
+    "this_proposed_status_rejected_before_gates": true,
+    "source_sha256": "882ff10082583b99c46d276ccec56f329509d288bbd6cefcd48e3db8641578d3",
+    "source_or_native_execution": false
+  },
+  "author_existing_metadata_checks": {
+    "all_17_gate_pins_match": true,
+    "all_228_typed_predicates_match": true,
+    "new_rows_overlap_previous357": 0,
+    "logical_roles_unique": true,
+    "all_new_input_paths_inside_approved_task_and_outside_forbidden_parts": true,
+    "actual_body_intake_is_bounded_frozen_metadata_only": true,
+    "execution_large_body_read": false,
+    "cache_inventory_body_read": false,
+    "producer_execution": "2977fbefdceb5013fe1a29ea036cc2316d48796d106a2ce84ea6bfcd075eae79",
+    "producer_execution_bytes": 21240426,
+    "copied_cache_inventory_sha256": "3b660c381b3029df4b2a77b546a225e9a0d937ffa4a7684cd7eeea2abc55b7da",
+    "copied_cache_inventory_bytes": 2944670,
+    "member_body_rehash_for_complete_proposal_pending_root": true
+  },
+  "author_first_metadata_measurements": [
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\marked-inputs\\actual-versioninfo.json",
+      "bytes": 1853,
+      "sha256": "9e9c0a9fe2571713e7ac72cbc88d534a33031f90022bcb4c52da9b1a7be416cc"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\final-product-helper-inputs-v8\\native-inputs\\actual-versioninfo.json",
+      "bytes": 1694,
+      "sha256": "c67f5bfa4d57994c6ee97346dc085d4f77ffb1dcd18cc168080fa8eb2f62157f"
+    },
+    {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v5\\preparation.json",
+      "bytes": 945,
+      "sha256": "dba028332aa5c92fe7790390aa5017e186b1f3170695513376b4a22310018eeb"
+    }
+  ],
+  "dependency_coverage": [
+    {
+      "role": "dependencies/source12/root-source-final-freeze.json",
+      "authority": "producer8-root-received",
+      "preservation": "EXACT_PUBLIC_BINDING_REFERENCE",
+      "basis": "Exact accepted Source12 metadata fingerprint and pinned public reconstruction row; no tracked Source payload acquired."
+    },
+    {
+      "role": "dependencies/source12/source-final-input-sha256.json",
+      "authority": "producer8-root-received",
+      "preservation": "EXACT_PUBLIC_BINDING_REFERENCE",
+      "basis": "Exact accepted Source12 metadata fingerprint and pinned public reconstruction row; no tracked Source payload acquired."
+    },
+    {
+      "role": "dependencies/source12/source-final-git-map.json",
+      "authority": "producer8-root-received",
+      "preservation": "EXACT_PUBLIC_BINDING_REFERENCE",
+      "basis": "Exact accepted Source12 metadata fingerprint and pinned public reconstruction row; no tracked Source payload acquired."
+    },
+    {
+      "role": "dependencies/source12/source-final-index.txt",
+      "authority": "producer8-root-received",
+      "preservation": "EXACT_PUBLIC_BINDING_REFERENCE",
+      "basis": "Exact accepted Source12 metadata fingerprint and pinned public reconstruction row; no tracked Source payload acquired."
+    },
+    {
+      "role": "dependencies/runtime-templates/adapter_successor.py.in",
+      "authority": "runtime5-static-candidates",
+      "preservation": "EXACT_PUBLIC_BINDING_REFERENCE",
+      "basis": "Template identity pinned by the reviewed preparation and the root-verified public index."
+    },
+    {
+      "role": "dependencies/runtime-templates/core_successor.py.in",
+      "authority": "runtime5-static-candidates",
+      "preservation": "EXACT_PUBLIC_BINDING_REFERENCE",
+      "basis": "Template identity pinned by the reviewed preparation and the root-verified public index."
+    },
+    {
+      "role": "dependencies/runtime-templates/launch_literal_v6.py.in",
+      "authority": "runtime5-static-candidates",
+      "preservation": "EXACT_PUBLIC_BINDING_REFERENCE",
+      "basis": "Template identity pinned by the reviewed preparation and the root-verified public index."
+    },
+    {
+      "role": "dependencies/runtime-templates/primitives_successor.py.in",
+      "authority": "runtime5-static-candidates",
+      "preservation": "EXACT_PUBLIC_BINDING_REFERENCE",
+      "basis": "Template identity pinned by the reviewed preparation and the root-verified public index."
+    },
+    {
+      "role": "dependencies/runtime-templates/private_run_scope.py.in",
+      "authority": "runtime5-static-candidates",
+      "preservation": "EXACT_PUBLIC_BINDING_REFERENCE",
+      "basis": "Template identity pinned by the reviewed preparation and the root-verified public index."
+    },
+    {
+      "role": "dependencies/native-owners/guard-custody.py",
+      "authority": "runtime5-static-candidates",
+      "preservation": "EXACT_PUBLIC_BINDING_REFERENCE",
+      "basis": "Unchanged control source pinned by current config/review; qualification is not inherited from content equality."
+    },
+    {
+      "role": "dependencies/native-owners/run_owned_commands.py",
+      "authority": "runtime5-static-candidates",
+      "preservation": "EXACT_PUBLIC_BINDING_REFERENCE",
+      "basis": "Unchanged control source pinned by current config/review; qualification is not inherited from content equality."
+    },
+    {
+      "role": "dependencies/native-owners/windows_job.py",
+      "authority": "runtime5-static-candidates",
+      "preservation": "EXACT_PUBLIC_BINDING_REFERENCE",
+      "basis": "Unchanged control source pinned by current config/review; qualification is not inherited from content equality."
+    },
+    {
+      "role": "dependencies/helpers/cli/main_windows.go",
+      "authority": "producer8-root-received",
+      "preservation": "EXACT_PUBLIC_BINDING_REFERENCE",
+      "basis": "Exact helper preimage identity from accepted producer staged-source metadata; preserve through pinned public binding without Source/staged-helper reads."
+    },
+    {
+      "role": "dependencies/helpers/cli/main_windows_test.go",
+      "authority": "producer8-root-received",
+      "preservation": "EXACT_PUBLIC_BINDING_REFERENCE",
+      "basis": "Exact helper preimage identity from accepted producer staged-source metadata; preserve through pinned public binding without Source/staged-helper reads."
+    },
+    {
+      "role": "dependencies/helpers/contained/main_windows.go",
+      "authority": "producer8-root-received",
+      "preservation": "EXACT_PUBLIC_BINDING_REFERENCE",
+      "basis": "Exact helper preimage identity from accepted producer staged-source metadata; preserve through pinned public binding without Source/staged-helper reads."
+    },
+    {
+      "role": "dependencies/helpers/job/main_windows.go",
+      "authority": "producer8-root-received",
+      "preservation": "EXACT_PUBLIC_BINDING_REFERENCE",
+      "basis": "Exact helper preimage identity from accepted producer staged-source metadata; preserve through pinned public binding without Source/staged-helper reads."
+    },
+    {
+      "role": "dependencies/helpers/job/owner_windows.go",
+      "authority": "producer8-root-received",
+      "preservation": "EXACT_PUBLIC_CODE_REFERENCE"
+    },
+    {
+      "role": "dependencies/helpers/namespace/main_windows.go",
+      "authority": "producer8-root-received",
+      "preservation": "EXACT_PUBLIC_BINDING_REFERENCE",
+      "basis": "Exact helper preimage identity from accepted producer staged-source metadata; preserve through pinned public binding without Source/staged-helper reads."
+    },
+    {
+      "role": "dependencies/helpers/namespace/prebuilt_windows.go",
+      "authority": "producer8-root-received",
+      "preservation": "EXACT_PUBLIC_BINDING_REFERENCE",
+      "basis": "Exact helper preimage identity from accepted producer staged-source metadata; preserve through pinned public binding without Source/staged-helper reads."
+    },
+    {
+      "role": "dependencies/producer7-donor/commands-execution.json",
+      "authority": "producer8-root-received",
+      "preservation": "EXACT_PUBLIC_BINDING_REFERENCE",
+      "basis": "Historical prior control fingerprint recorded by producer8 closed cache-copy receipt; no donor/live-consumer cache, product, image or Source payload is acquired."
+    },
+    {
+      "role": "dependencies/producer7-donor/parent.json",
+      "authority": "producer8-root-received",
+      "preservation": "EXACT_PUBLIC_BINDING_REFERENCE",
+      "basis": "Historical prior control fingerprint recorded by producer8 closed cache-copy receipt; no donor/live-consumer cache, product, image or Source payload is acquired."
+    },
+    {
+      "role": "dependencies/producer7-donor/final-product-helper-inputs-v7-outer-original.json",
+      "authority": "producer8-root-received",
+      "preservation": "EXACT_PUBLIC_BINDING_REFERENCE",
+      "basis": "Historical prior control fingerprint recorded by producer8 closed cache-copy receipt; no donor/live-consumer cache, product, image or Source payload is acquired."
+    },
+    {
+      "role": "dependencies/producer7-donor/final-product-helper-inputs-v7-plan.json",
+      "authority": "producer8-root-received",
+      "preservation": "EXACT_PUBLIC_BINDING_REFERENCE",
+      "basis": "Historical prior control fingerprint recorded by producer8 closed cache-copy receipt; no donor/live-consumer cache, product, image or Source payload is acquired."
+    },
+    {
+      "role": "dependencies/producer7-donor/final-product-helper-inputs-v7-root-receiving.json",
+      "authority": "producer8-root-received",
+      "preservation": "EXACT_PUBLIC_BINDING_REFERENCE",
+      "basis": "Historical prior control fingerprint recorded by producer8 closed cache-copy receipt; no donor/live-consumer cache, product, image or Source payload is acquired."
+    },
+    {
+      "role": "dependencies/producer7-donor/source-final-input-sha256.json",
+      "authority": "producer8-root-received",
+      "preservation": "EXACT_PUBLIC_BINDING_REFERENCE",
+      "basis": "Historical prior control fingerprint recorded by producer8 closed cache-copy receipt; no donor/live-consumer cache, product, image or Source payload is acquired."
+    },
+    {
+      "role": "dependencies/source12/scripts/test-recovery-namespace/helper.ps1",
+      "authority": "runtime5-static-candidates",
+      "preservation": "EXACT_PUBLIC_CODE_REFERENCE"
+    }
+  ],
+  "public_comment_proofs": [
+    {
+      "role": "cleanup83f/prior-packet-derivation",
+      "original_bytes": 75812,
+      "original_sha256": "49ed6f44f9c4121539f95f69b44d03806511062fd4d6ef8e87dd635a5c7af3e6",
+      "public_comment_id": 7253565696,
+      "url": "https://github.com/applicate2628/mcp-local-hub/pull/664#issuecomment-7253565696",
+      "representation": "Root accepted exact public derivation result for all340 old packet members; do not duplicate.",
+      "in_materializer_files": false
+    },
+    {
+      "role": "cleanup83f/prior-packet-verifier",
+      "original_bytes": 15033,
+      "original_sha256": "21b2535e4df6490bd90a80b1f079f0efc01de3843b98fa57df7ad1c9a7936016",
+      "public_comment_id": 7253569292,
+      "url": "https://github.com/applicate2628/mcp-local-hub/pull/664#issuecomment-7253569292",
+      "representation": "Root accepted one-role transparent source representation with exact inverse; preserve its public binding, not an unverified literal source copy.",
+      "in_materializer_files": false
+    },
+    {
+      "role": "cleanup83f/public-summary-and-postcheck",
+      "public_comment_id": 7253909921,
+      "url": "https://github.com/applicate2628/mcp-local-hub/pull/664#issuecomment-7253909921",
+      "representation": "Root confirmed exact public cleanup summary and full independent postcheck. The seven new cleanup metadata/source rows remain explicitly listed for the new artifact.",
+      "qualification_inherited": false
+    }
+  ],
+  "role_coverage": {
+    "definitions_copied_exactly_from_parent": true,
+    "definition_count": 38,
+    "private_input_pin": {
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-completion-explicit-roles-candidate-v4.json",
+      "bytes": 2291,
+      "sha256": "2914648ed1e048942ea4a79291e0c2c1ac4e47ac3cef9318f6d22b7e40128e6a"
+    },
+    "private_values_read": false,
+    "private_values_written_or_printed": false,
+    "new_role_additions": [],
+    "known_path_prefix_roles": [
+      "completion_work_area",
+      "approved_work_area_forward",
+      "replay_trash_base"
+    ],
+    "aliases_for_older_public_reconstruction": [
+      {
+        "current_role": "completion_work_area",
+        "published_legacy_role": "approved_work_area",
+        "same_value_sha256": "0d00d6e3361faa70341f30c831fd9392da3de54ba54c6d7177be768d6cdab4c7"
+      },
+      {
+        "current_role": "completion_native_user_profile",
+        "published_legacy_role": "native_user_profile",
+        "same_value_sha256": "c7807bfac4194ed86bb7b3ed699152e19df32fa39113c185a51ed48d6d681587"
+      }
+    ],
+    "global_marker_and_all_payload_preflight": "NOT_RUN"
+  },
+  "artifact_scope": {
+    "candidate_path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\producer8-runtime5-evidence-inventory-candidate-v1",
+    "candidate_initial_state": "ENOENT",
+    "future_output": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\acceptance-producer8-runtime-v5-evidence-v1",
+    "future_output_initial_state": "ENOENT",
+    "only_new_candidate_files_may_be_written": true,
+    "materializer_executed": false,
+    "renderer_executed": false,
+    "applier_executed": false,
+    "native_or_git_executed": false,
+    "active_or_held_payload_read": false,
+    "source_cache_binary_image_traversal": false,
+    "cleanup_performed_by_this_author": false,
+    "keep_until_exact_public_preservation_or_root_proved_derivation": true
+  },
+  "future_actual_rows_are_not_in_files": true,
+  "native_identity_pending": {
+    "status": "NOT_CAPTURED_PENDING_SCOPED_ROOT_HANDOFF",
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12\\.scratch\\qualified-final-native-product\\bundle\\windows-product-identity.json",
+    "bytes": 295,
+    "sha256": "af68f303cccc8a0398059ab12e62cf15bfaabb58f355b60e014220c69e93475b",
+    "pin_basis": "Accepted producer8 root receiving and native product-input metadata; original body not read by this author.",
+    "source_read_allowed": false,
+    "in_materializer_files": false,
+    "required_resolution": "Root must provide a separately accepted DATA staging or byte-exact reconstruction after appropriate original closure. Do not route Source/.scratch through the materializer."
+  },
+  "counts": {
+    "logical_rows": 170,
+    "new_original_rows": 119,
+    "existing_public_reference_rows": 51,
+    "public_binding_references": 49,
+    "public_code_references": 2,
+    "new_distinct_original_fingerprints": 117,
+    "new_logical_bytes": 29092350,
+    "total_logical_bytes": 55153869,
+    "gates": 17,
+    "typed_top_level_predicates": 228,
+    "required_role_definitions": 38,
+    "producer_command_capture_rows": 24,
+    "producer_parent_capture_rows": 2,
+    "actual_full_capture_rows": 0,
+    "actual_negative_capture_rows": 0,
+    "current_subset_originals_including_inventory_only": 120
+  }
+}

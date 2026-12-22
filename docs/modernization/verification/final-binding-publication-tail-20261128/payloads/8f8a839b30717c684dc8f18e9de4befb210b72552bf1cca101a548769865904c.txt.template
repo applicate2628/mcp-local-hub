@@ -1,0 +1,36 @@
+{
+  "binding": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v2\\binding.json",
+    "sha256": "6b604fe242363ff3b34adc7ba9952536e8d2e37816e91ef65633a87221023314"
+  },
+  "configuration": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v2\\runtime-inputs.json",
+    "sha256": "35ca10256c6f711b89ce49b80e774324a89505b1ea9b44232c6780b7d7c3e3f9"
+  },
+  "files": {
+    "outer": {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v2\\launch_full_final_original.ps1",
+      "sha256": "a72838d87aee88f69e143933f5fa81b441a90aa713a1e251d08cdcecff394d51"
+    },
+    "receiver": {
+      "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-bound-v2\\receive_full_final_closed.py",
+      "sha256": "48d8927183e733b447a954ee6d2eee11b69a7b91c1f4376c9309a72c84324183"
+    }
+  },
+  "full_acceptance_pass": false,
+  "native_commands_started": false,
+  "only_frozen_template_marker_substitutions": true,
+  "producer_receiving": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v3\\final-product-helper-inputs-v3-root-receiving.json",
+    "sha256": "814c1cb7995b4ba8ef85d2823a9ad2c77155f92b57c268cac2bb406a1463f552"
+  },
+  "runtime_manifest": {
+    "path": "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\runtime-final-prepared-v2\\runtime-manifest.json",
+    "sha256": "de1e6cd6b99b679e8bf5aab7677421b2dc21754657ffe5bc036179fcf6d50949"
+  },
+  "schema": "final-runtime-delivery-data-v1",
+  "source_commit": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+  "source_file_count": 4891,
+  "source_tree": "a0e0ef6f94e5d10811c8761763e68c9ed5c94742",
+  "status": "PREPARED_NOT_EXECUTED"
+}

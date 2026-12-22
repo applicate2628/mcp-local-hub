@@ -1,0 +1,5 @@
+[detached HEAD a81628ec] fix: restore acceptance changes with portable test paths
+ 28 files changed, 544 insertions(+), 525 deletions(-)
+ delete mode 100644 docs/modernization/verification/cli-helper-dispatch-2026-11-21/README.md
+ delete mode 100644 docs/modernization/verification/cli-helper-dispatch-2026-11-21/cli-evidence.zip
+ delete mode 100644 docs/modernization/verification/cli-helper-dispatch-2026-11-21/source-inputs.json

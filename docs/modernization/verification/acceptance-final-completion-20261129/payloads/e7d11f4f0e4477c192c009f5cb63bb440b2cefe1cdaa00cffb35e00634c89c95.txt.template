@@ -1,0 +1,473 @@
+{
+  "schema": "source12-freeze-candidate-provenance-v1",
+  "status": "DATA_PREPARED_NOT_EXECUTED",
+  "source_scope": {
+    "commit": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+    "tree": "150e7f079b0133d9436f8bc03f4256b3be1ef195",
+    "sole_parent": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+    "source_root": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12",
+    "expected_tracked_files": 4891,
+    "expected_total_bytes": 225267918,
+    "expected_change_count": 4,
+    "unchanged_from_a816": 4887,
+    "total_delta_from_a816": 159
+  },
+  "base_template": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-freeze-candidate-v3\\freeze_independent_source.ps1.in",
+    "bytes": 12026,
+    "sha256": "b13c637d5ba3b407e96e5373be417ddde6dfa4e734c5c9cf960a0813ace9a393"
+  },
+  "base_config": {
+    "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-freeze-candidate-v3\\independent-source-freeze.json",
+    "bytes": 2454,
+    "sha256": "8cc694e31d09418b654222e6755cde8742869dba9e2023323fe322f9e8b86220"
+  },
+  "template_result": {
+    "path": "freeze_independent_source.ps1.in",
+    "bytes": 13501,
+    "sha256": "05fe68342303a2359cc6d37f1dd886aec39252f98103c7072c76e23ddd28ca69"
+  },
+  "exact_literal_substitutions": [
+    {
+      "id": "source-root",
+      "from": "$Source='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src11'",
+      "to": "$Source='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\src12'",
+      "occurrences": 1
+    },
+    {
+      "id": "output-root",
+      "from": "$Out=$Top+'\\source-independent-final-binding-v3'",
+      "to": "$Out=$Top+'\\source-independent-final-binding-v4'",
+      "occurrences": 1
+    },
+    {
+      "id": "native-owner",
+      "from": "cache-acceptance-commit-20261128-v20",
+      "to": "cache-acceptance-commit-20261128-v25",
+      "occurrences": 2
+    },
+    {
+      "id": "baseline-commit",
+      "from": "$BaseCommit='b8c9db8452e1c7ea7aef4e92b05b5efe3e3e623f'",
+      "to": "$BaseCommit='a81628ec65cd2d1946ff00dd6cd2b44725166a70'",
+      "occurrences": 1
+    },
+    {
+      "id": "baseline-tree",
+      "from": "$BaseTree='f59cdd6c253bce93082fff77044c664c41fc1eca'",
+      "to": "$BaseTree='a0e0ef6f94e5d10811c8761763e68c9ed5c94742'",
+      "occurrences": 1
+    },
+    {
+      "id": "sole-parent",
+      "from": "$Parent='9482a744e2a36175034f379181513b925d3db94b'",
+      "to": "$Parent=$BaseCommit",
+      "occurrences": 1
+    },
+    {
+      "id": "four-reviewed-afterimages",
+      "from": "$Fixture='internal/cli/supervise_prespawn_binary_gate_test.go'",
+      "to": "$Changes=[ordered]@{\n 'internal/api/no_client_config_contract_test.go'=[ordered]@{path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-fixture-followup-candidate-v1\\internal\\api\\no_client_config_contract_test.go';sha256='4fb8c57ad41319343ae5370130960e23b9e4ddf2bcb4ccc129d8e4daab416167';blob_sha1='189e8fceca1a62d2ec5dc393a622d52d701e91bc';bytes=9391}\n 'internal/api/phase_f_lifecycle_test.go'=[ordered]@{path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-fixture-followup-candidate-v1\\internal\\api\\phase_f_lifecycle_test.go';sha256='080f0884d37221daa3a8eb946d95ae3b03546590fea5087b0f1243f66dc826cc';blob_sha1='79e5211ef0cc5418529cb7b13b57fec7469ef361';bytes=54966}\n 'internal/api/managed_registration_install_test.go'=[ordered]@{path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-synthetic-receiving-followup-candidate-v1\\internal\\api\\managed_registration_install_test.go';sha256='a9bcb2c651975883464a0331860f21036915771e5a3454692dab8a2d16beea91';blob_sha1='e28a36372047bc50200558bed24e4f4980f6df08';bytes=15927}\n 'internal/api/managed_registration_synthetic_receiving_test.go'=[ordered]@{path='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-synthetic-receiving-followup-candidate-v1\\internal\\api\\managed_registration_synthetic_receiving_test.go';sha256='3bd42cdf3721d01180cbfcf4c00853c1159ddcd5b15ecba0d6c2e9c5a50ba653';blob_sha1='fdfbbf466f85050e9114acf68de9915b77b74b2b';bytes=4699}\n}",
+      "occurrences": 1
+    },
+    {
+      "id": "request-label",
+      "from": "'Exact portable freeze config'",
+      "to": "'Exact Source12 freeze config'",
+      "occurrences": 1
+    },
+    {
+      "id": "exact-source12-config",
+      "from": "Need ($Cfg.schema-ceq'portable-final-source-freeze-v1' -and $Cfg.source_root-ceq$Source -and $Cfg.output-ceq$Out -and $Cfg.commit-cmatch'^[0-9a-f]{40}$' -and $Cfg.tree-cmatch'^[0-9a-f]{40}$' -and $Cfg.parent-ceq$Parent) 'Exact final Source identity/scope'",
+      "to": "Need ($Cfg.schema-ceq'source12-final-source-freeze-v1' -and $Cfg.source_root-ceq$Source -and $Cfg.output-ceq$Out -and $Cfg.commit-ceq'ac5fc23b75963c1b5a28294cbda5bdb90db8d893' -and $Cfg.tree-ceq'150e7f079b0133d9436f8bc03f4256b3be1ef195' -and $Cfg.parent-ceq$Parent) 'Exact final Source12 identity/scope'",
+      "occurrences": 1
+    },
+    {
+      "id": "fresh-output-label",
+      "from": "'Fresh portable Source freeze'",
+      "to": "'Fresh Source12 freeze output'",
+      "occurrences": 1
+    },
+    {
+      "id": "replace-historical-checkout-obligation",
+      "from": "# This new worktree has its own original closed checkout observation.\n$CheckoutRun='@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-stage-20261128-v59'\n$CheckoutAuditPath=$CheckoutRun+'\\independent-root-data-audit.json'\nNeed ((SHA $CheckoutAuditPath)-ceq'@@STAGE59_CHECKOUT_AUDIT_SHA256@@') 'Exact new checkout audit'\n$CheckoutAudit=ReadData $CheckoutAuditPath\nNeed ($CheckoutAudit.schema-ceq'publication-original-root-data-audit-v1' -and $CheckoutAudit.status-ceq'PASS' -and $CheckoutAudit.physical_complete-eq$true -and $CheckoutAudit.scope-ceq'cache-acceptance-stage-20261128-v59' -and $CheckoutAudit.commands_verified-eq7 -and $CheckoutAudit.captures_verified-eq14) 'New checkout original PASS/CLOSED'\nforeach($Row in $CheckoutAudit.results){Need ($Row.exit_code-eq0) 'New checkout commands succeeded'}\nforeach($Leaf in @('independent-source-head.stdout.txt','independent-source-tree.stdout.txt','independent-source-status.stdout.txt','independent-source-index.stdout.txt')){\n $Rows=@($CheckoutAudit.results|Where-Object{$_.name-ceq$Leaf})\n Need ($Rows.Count-eq1 -and (SHA ($CheckoutRun+'\\'+$Leaf))-ceq$Rows[0].stdout_sha256) 'New checkout captures match original'\n}\nNeed (([IO.File]::ReadAllText($CheckoutRun+'\\independent-source-head.stdout.txt')).Trim()-ceq$Cfg.commit) 'New checkout exact HEAD'\nNeed (([IO.File]::ReadAllText($CheckoutRun+'\\independent-source-tree.stdout.txt')).Trim()-ceq$Cfg.tree) 'New checkout exact tree'\nNeed (([IO.FileInfo]($CheckoutRun+'\\independent-source-status.stdout.txt')).Length-eq0) 'New checkout clean'\nNeed ((SHA ($CheckoutRun+'\\independent-source-index.stdout.txt'))-ceq$Cfg.index.sha256) 'New checkout index equals published committed index'\n",
+      "to": "# Source12 already exists; its current ownership proof is the original CLOSED commit25.\n# No checkout, Git invocation, Source11 read, or historical native capture is performed.\n",
+      "occurrences": 1
+    },
+    {
+      "id": "commit-audit-label",
+      "from": "'Fixed original commit20 audit'",
+      "to": "'Fixed original commit25 audit'",
+      "occurrences": 1
+    },
+    {
+      "id": "commit-counts",
+      "from": "$Audit.commands_verified-eq6 -and $Audit.captures_verified-eq12 -and @($Audit.results).Count-eq6) 'Original commit20 PASS/CLOSED required'",
+      "to": "$Audit.commands_verified-eq14 -and $Audit.captures_verified-eq28 -and @($Audit.results).Count-eq14) 'Original commit25 PASS/CLOSED required'",
+      "occurrences": 1
+    },
+    {
+      "id": "current-semantic-owner",
+      "from": "foreach($row in $Audit.results){Need ($row.exit_code-eq0) 'Every original commit command succeeded'}\n",
+      "to": "foreach($row in $Audit.results){Need ($row.exit_code-eq0) 'Every original commit command succeeded'}\nNeed ($Cfg.semantic_acceptance.path-ceq'@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-commit25-root-acceptance-v1.json' -and $Cfg.semantic_acceptance.sha256-ceq'd22a050c577f552c74712e86ed1bd05d92bc53509719a137e77582748ae30c56') 'Exact current semantic acceptance'\n$SemanticPath=Pin $Cfg.semantic_acceptance;$Semantic=ReadData $SemanticPath\nNeed ($Semantic.schema-ceq'source12-commit25-root-acceptance-v1' -and $Semantic.status-ceq'PASS' -and $Semantic.closure-ceq'CLOSED' -and $Semantic.source_root-ceq$Source -and $Semantic.commit-ceq$Cfg.commit -and $Semantic.tree-ceq$Cfg.tree -and $Semantic.sole_parent-ceq$Parent -and $Semantic.changed_files-eq4 -and $Semantic.tracked_files-eq4891 -and $Semantic.original_commands-eq14 -and $Semantic.original_captures-eq28 -and $Semantic.status_empty-eq$true -and $Semantic.index_derivation.four_changes_only-eq$true) 'Current exact four-file semantic receiving'\nNeed ($Semantic.original_audit.path-ceq$AuditPath -and $Semantic.original_audit.sha256-ceq$Cfg.closed_commit_audit.sha256 -and $Semantic.original_receipt.sha256-ceq$Audit.receipt_sha256) 'Semantic receiving bound to original commit25'\n",
+      "occurrences": 1
+    },
+    {
+      "id": "baseline-map-paths",
+      "from": "\\source-final-binding\\source-final-",
+      "to": "\\source-independent-final-binding-v3\\source-final-",
+      "occurrences": 2
+    },
+    {
+      "id": "baseline-sha-map-pin",
+      "from": "dd4dd0f56f448e743fe55cb81c4cbae8d4c4728dd0399aac734d54c68c39ee12",
+      "to": "ec5d7f624106c713cda49671d67e7834c26218b0633605a95eaabf495fa368fc",
+      "occurrences": 1
+    },
+    {
+      "id": "baseline-git-map-pin",
+      "from": "12715940553f4c3c5bd085a7a5b28be2263d23fc9b939811fcc3b521534e992c",
+      "to": "6d26d137fd2de90961cf22dc7e26867002ffcceb6603f5bb4c3df31c7d18bfb8",
+      "occurrences": 1
+    },
+    {
+      "id": "four-afterimage-verification",
+      "from": "$FixturePath=Pin $Cfg.fixture_afterimage\nNeed ($Cfg.fixture_afterimage.sha256-ceq'6b3f7f4e82dc9047c2b0462178970ecf5e6ba2a97d8a277a706aea26ad5ed392') 'Exact reviewed fixture afterimage'\nOrdinary $FixturePath;$FixtureRaw=[IO.File]::ReadAllBytes($FixturePath);$FixtureBlob=Blob $FixtureRaw\nNeed ($FixtureRaw.Length-eq32726 -and $BaseGit.files[$Fixture].bytes-eq32663 -and $BaseGit.files[$Fixture].sha256-ceq'5e3a6517a9fed3a329cea60d12915965720b37c2bb6a865880d3c0c05ed48feb') 'Exactly one reviewed fixture replacement'\n",
+      "to": "Need ($Cfg.afterimages-is[Collections.IDictionary] -and $Cfg.afterimages.Count-eq4) 'Exactly four reviewed afterimage bindings'\nforeach($Path in $Changes.Keys){\n Need ($BaseGit.files.Contains($Path) -and $Cfg.afterimages.Contains($Path)) 'Reviewed changed path in baseline and request'\n $Want=$Changes[$Path];$Pair=$Cfg.afterimages[$Path]\n Need ($Pair.path-ceq$Want.path -and $Pair.sha256-ceq$Want.sha256) 'Exact reviewed afterimage locator and SHA'\n $AfterimagePath=Pin $Pair;Ordinary $AfterimagePath;$AfterimageRaw=[IO.File]::ReadAllBytes($AfterimagePath)\n Need ($AfterimageRaw.Length-eq$Want.bytes -and (Blob $AfterimageRaw)-ceq$Want.blob_sha1 -and $BaseGit.files[$Path].sha256-cne$Want.sha256) 'Exact changed afterimage bytes and Git blob'\n}\n",
+      "occurrences": 1
+    },
+    {
+      "id": "baseline-total",
+      "from": "$BaseTotal-eq225267696",
+      "to": "$BaseTotal-eq225267759",
+      "occurrences": 1
+    },
+    {
+      "id": "override-four-tracked-rows",
+      "from": "if($Path-ceq$Fixture){$WantGit=$FixtureBlob;$WantSHA=$Cfg.fixture_afterimage.sha256;$WantBytes=32726}",
+      "to": "if($Changes.Contains($Path)){$WantGit=$Changes[$Path].blob_sha1;$WantSHA=$Changes[$Path].sha256;$WantBytes=[long]$Changes[$Path].bytes}",
+      "occurrences": 1
+    },
+    {
+      "id": "expected-blob-label",
+      "from": "'Committed blob differs from baseline plus fixture: '",
+      "to": "'Committed blob differs from a816 plus four test changes: '",
+      "occurrences": 1
+    },
+    {
+      "id": "final-total",
+      "from": "$Total-eq225267759",
+      "to": "$Total-eq225267918",
+      "occurrences": 1
+    },
+    {
+      "id": "stable-pins",
+      "from": "foreach($key in @('closed_commit_audit','identity','index','status','tree_output','baseline_source_map','baseline_git_map','fixture_afterimage')){[void](Pin $Cfg[$key])}",
+      "to": "foreach($key in @('closed_commit_audit','semantic_acceptance','identity','index','status','tree_output','baseline_source_map','baseline_git_map')){[void](Pin $Cfg[$key])}\nforeach($Path in $Changes.Keys){[void](Pin $Cfg.afterimages[$Path])}",
+      "occurrences": 1
+    },
+    {
+      "id": "receipt-scope",
+      "from": "scope='DATA exact historical b8/f59 payload plus one portable test fixture; sole public9482 parent'",
+      "to": "scope='DATA exact committed Source12; sole a816 parent plus four reviewed test-fixture changes'",
+      "occurrences": 1
+    },
+    {
+      "id": "receipt-changes",
+      "from": "fixture_path=$Fixture;fixture_sha256=$Cfg.fixture_afterimage.sha256;fixture_blob_sha1=$FixtureBlob;unchanged_files=4890",
+      "to": "changed_files=@($Changes.Keys|ForEach-Object{[ordered]@{path=$_;sha256=$Changes[$_].sha256;blob_sha1=$Changes[$_].blob_sha1;bytes=$Changes[$_].bytes}});unchanged_files=4887",
+      "occurrences": 1
+    },
+    {
+      "id": "receipt-current-owner",
+      "from": "new_checkout_audit_sha256=(SHA $CheckoutAuditPath);native_commit_audit_sha256=(SHA $AuditPath)",
+      "to": "semantic_acceptance_sha256=(SHA $SemanticPath);native_commit_audit_sha256=(SHA $AuditPath)",
+      "occurrences": 1
+    },
+    {
+      "id": "receipt-full-scope",
+      "from": "full_commands='NOT_RUN_ON_THIS_WORKTREE; SAME_COMMIT_PRIOR_ATTEMPT_FAIL_UNKNOWN'",
+      "to": "full_commands='NOT_RUN_ON_THIS_COMMIT'",
+      "occurrences": 1
+    }
+  ],
+  "exact_forward_reverse": true,
+  "unified_hunks": [
+    {
+      "old_start": 15,
+      "old_count": 37,
+      "new_start": 15,
+      "new_count": 33
+    },
+    {
+      "old_start": 57,
+      "old_count": 19,
+      "new_start": 53,
+      "new_count": 23
+    },
+    {
+      "old_start": 81,
+      "old_count": 14,
+      "new_start": 81,
+      "new_count": 15
+    },
+    {
+      "old_start": 96,
+      "old_count": 13,
+      "new_start": 97,
+      "new_count": 13
+    }
+  ],
+  "unified_forward_reverse": true,
+  "retained_primitives": "Need/BSHA/SHA/Blob/ReadData/Pin/WriteNew/Ordinary plus existing parameters are byte-identical; mode/path/set/no-reparse/hash/size/CreateNew/Flush(true) checks remain.",
+  "semantic_changes": [
+    "Current ownership and capture proof: original closed commit25 plus its existing root semantic acceptance; historical checkout59 and commit20 are not current Source12 facts.",
+    "Baseline metadata moves from b8/f59 maps to already received a816/a0e maps in final-binding-v3, without reading Source11.",
+    "Exactly four fixed reviewed test afterimages replace one fixed CLI fixture override; expected total4891/225267918 and unchanged4887.",
+    "Receipt states sole a816 parent plus four test-fixture changes and full NOT_RUN_ON_THIS_COMMIT; old portable fixture fields and SAME_COMMIT_PRIOR_ATTEMPT are not propagated."
+  ],
+  "configuration_binding": {
+    "template": {
+      "path": "independent-source-freeze.template.json",
+      "bytes": 3340,
+      "sha256": "a4ed1aca02e9a2b6d55f992f789f676f83d423e3b08365f7e875e4e78488bca7"
+    },
+    "actual": {
+      "path": "independent-source-freeze.json",
+      "bytes": 3750,
+      "sha256": "5f3c4662fa3dbbbce2682abda466d160dffc63bfdf12cc726a6f2825472be160"
+    },
+    "substitutions": [
+      {
+        "pointer": "/commit",
+        "from": null,
+        "to": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893"
+      },
+      {
+        "pointer": "/closed_commit_audit/sha256",
+        "from": null,
+        "to": "6c8b4e4f194c4302428a169f8555ea625931516dfe7e2dd1b1ccdaea15cc8239"
+      },
+      {
+        "pointer": "/semantic_acceptance/sha256",
+        "from": null,
+        "to": "d22a050c577f552c74712e86ed1bd05d92bc53509719a137e77582748ae30c56"
+      },
+      {
+        "pointer": "/identity/sha256",
+        "from": null,
+        "to": "906ee3e8370f5a30779116d47b78ee07fda8db1416926b482d54d0d4fc255ae0"
+      },
+      {
+        "pointer": "/index/sha256",
+        "from": null,
+        "to": "ed55e0861c11bb241148ac1e2c396c5a0d0a51668b0265f79367302924b45d43"
+      },
+      {
+        "pointer": "/status/sha256",
+        "from": null,
+        "to": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "pointer": "/tree_output/sha256",
+        "from": null,
+        "to": "86734bf85c3874977824efeddff44759b9bbbdea2dce37e1bb444f348d02b636"
+      }
+    ],
+    "semantic_forward_reverse_exact": true,
+    "count": 7,
+    "source": "Actual commit/control pins became known and were received during preparation; template retains the originally requested null commit and six null control SHA fields.",
+    "null_template_execution": "Fails the existing Source identity check before any capture or Source payload read."
+  },
+  "current_control_inputs": [
+    {
+      "role": "normal-original-audit",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v25\\independent-root-data-audit.json",
+      "bytes": 20306,
+      "sha256": "6c8b4e4f194c4302428a169f8555ea625931516dfe7e2dd1b1ccdaea15cc8239"
+    },
+    {
+      "role": "root-semantic-acceptance",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\source12-commit25-root-acceptance-v1.json",
+      "bytes": 5446,
+      "sha256": "d22a050c577f552c74712e86ed1bd05d92bc53509719a137e77582748ae30c56"
+    },
+    {
+      "role": "identity",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v25\\source12-actual-commit-header.stdout.txt",
+      "bytes": 540,
+      "sha256": "906ee3e8370f5a30779116d47b78ee07fda8db1416926b482d54d0d4fc255ae0"
+    },
+    {
+      "role": "index",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v25\\source12-postcommit-full-index.stdout.txt",
+      "bytes": 591671,
+      "sha256": "ed55e0861c11bb241148ac1e2c396c5a0d0a51668b0265f79367302924b45d43"
+    },
+    {
+      "role": "status",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v25\\source12-postcommit-status.stdout.txt",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "role": "tree_output",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\functional-route-20261126\\runs\\cache-acceptance-commit-20261128-v25\\source12-postcommit-tree.stdout.txt",
+      "bytes": 41,
+      "sha256": "86734bf85c3874977824efeddff44759b9bbbdea2dce37e1bb444f348d02b636"
+    }
+  ],
+  "current_control_review": {
+    "exact_commit": "ac5fc23b75963c1b5a28294cbda5bdb90db8d893",
+    "exact_tree": "150e7f079b0133d9436f8bc03f4256b3be1ef195",
+    "sole_parent": "a81628ec65cd2d1946ff00dd6cd2b44725166a70",
+    "unique_index_rows": 4891,
+    "all_four_modes_and_blobs_exact": true,
+    "semantic_four_SHA_and_sizes_exact": true,
+    "empty_status": true,
+    "source_bytes_read": false
+  },
+  "native_scope_limit": "Original root audit reports14successful commands/28captures. This author independently received the complete audit, root semantic acceptance and only the four named postcommit stdout captures, not all28captures. The initial head.stdout is precommit a816 and is not used as current C.",
+  "baseline_maps": [
+    {
+      "role": "source-map",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v3\\source-final-input-sha256.json",
+      "bytes": 719082,
+      "sha256": "ec5d7f624106c713cda49671d67e7834c26218b0633605a95eaabf495fa368fc",
+      "full_hash_remeasured_by_author": false,
+      "author_view": "Actual size and schema/head/tail only; full pin retained from root's accepted v3 freeze and is rechecked by the freezer before use."
+    },
+    {
+      "role": "git-map",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v3\\source-final-git-map.json",
+      "bytes": 1390108,
+      "sha256": "6d26d137fd2de90961cf22dc7e26867002ffcceb6603f5bb4c3df31c7d18bfb8",
+      "full_hash_remeasured_by_author": false,
+      "author_view": "Actual size and schema/head only; full pin retained from root's accepted v3 freeze and is rechecked by the freezer before use."
+    }
+  ],
+  "reviewed_afterimages": [
+    {
+      "relative": "internal/api/no_client_config_contract_test.go",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-fixture-followup-candidate-v1\\internal\\api\\no_client_config_contract_test.go",
+      "bytes": 9391,
+      "sha256": "4fb8c57ad41319343ae5370130960e23b9e4ddf2bcb4ccc129d8e4daab416167",
+      "blob_sha1": "189e8fceca1a62d2ec5dc393a622d52d701e91bc"
+    },
+    {
+      "relative": "internal/api/phase_f_lifecycle_test.go",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-fixture-followup-candidate-v1\\internal\\api\\phase_f_lifecycle_test.go",
+      "bytes": 54966,
+      "sha256": "080f0884d37221daa3a8eb946d95ae3b03546590fea5087b0f1243f66dc826cc",
+      "blob_sha1": "79e5211ef0cc5418529cb7b13b57fec7469ef361"
+    },
+    {
+      "relative": "internal/api/managed_registration_install_test.go",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-synthetic-receiving-followup-candidate-v1\\internal\\api\\managed_registration_install_test.go",
+      "bytes": 15927,
+      "sha256": "a9bcb2c651975883464a0331860f21036915771e5a3454692dab8a2d16beea91",
+      "blob_sha1": "e28a36372047bc50200558bed24e4f4980f6df08"
+    },
+    {
+      "relative": "internal/api/managed_registration_synthetic_receiving_test.go",
+      "path": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\recovery-inputs-v1\\api-synthetic-receiving-followup-candidate-v1\\internal\\api\\managed_registration_synthetic_receiving_test.go",
+      "bytes": 4699,
+      "sha256": "3bd42cdf3721d01180cbfcf4c00853c1159ddcd5b15ecba0d6c2e9c5a50ba653",
+      "blob_sha1": "fdfbbf466f85050e9114acf68de9915b77b74b2b"
+    }
+  ],
+  "afterimage_measurement_scope": "Exact pins from the previously frozen author/root fixture candidates, corroborated now against commit25 full-index blobs and semantic Source postimage rows; no new Source12 payload or candidate afterimage reads in this task.",
+  "parent_DATA_measurements": [
+    {
+      "role": "template",
+      "bytes": 12026,
+      "sha256": "b13c637d5ba3b407e96e5373be417ddde6dfa4e734c5c9cf960a0813ace9a393",
+      "actual_stat_bytes": 12026,
+      "full_text_reconstruction_exact_to_known_pin": true,
+      "measurement": "Complete text-view plus actual size; no device hashing command."
+    },
+    {
+      "role": "config",
+      "bytes": 2454,
+      "sha256": "8cc694e31d09418b654222e6755cde8742869dba9e2023323fe322f9e8b86220",
+      "actual_stat_bytes": 2454,
+      "full_text_reconstruction_exact_to_known_pin": true,
+      "measurement": "Complete text-view plus actual size; no device hashing command."
+    },
+    {
+      "role": "readme",
+      "bytes": 6926,
+      "sha256": "99805fb9d8c28791105975e1ea9baea4815a6f29c5efeaa1391bb546e89a530b",
+      "actual_stat_bytes": 6926,
+      "full_text_reconstruction_exact_to_known_pin": true,
+      "measurement": "Complete text-view plus actual size; no device hashing command."
+    },
+    {
+      "role": "manifest",
+      "bytes": 2232,
+      "sha256": "1e41de878d91f8fa230754b2c179486e79cc3be5ea6f940535e2d150e74e5180",
+      "actual_stat_bytes": 2232,
+      "full_text_reconstruction_exact_to_known_pin": true,
+      "measurement": "Complete text-view plus actual size; no device hashing command."
+    },
+    {
+      "role": "root-receipt",
+      "bytes": 1878,
+      "sha256": "fccbd2cdfbb34dd25be0f5fcbea8243a62fda2af637e63915469cfbcbdf03f74",
+      "actual_stat_bytes": 1878,
+      "full_text_reconstruction_exact_to_known_pin": false,
+      "measurement": "Complete text-view plus actual size; no device hashing command."
+    },
+    {
+      "role": "bound-binding",
+      "bytes": 925,
+      "sha256": "a03305d3f1aeaa1dc88c4a5ec8993278d695158f1cb09889952e26256f242987",
+      "actual_stat_bytes": 925,
+      "full_text_reconstruction_exact_to_known_pin": false,
+      "measurement": "Complete text-view plus actual size; no device hashing command."
+    }
+  ],
+  "static_checks": {
+    "literal_forward_reverse": true,
+    "unified_forward_reverse": true,
+    "primitive_function_prefix_unchanged": true,
+    "no_git_go_python_native_invocation": true,
+    "exact_same_parameters": true,
+    "source_read_after_current_controls": true,
+    "outputs_created_after_total_and_stable_pins": true,
+    "no_stale_source11_or_old_native_operands": true,
+    "full_not_qualified": true,
+    "exact_set4891_and_bytes225267918": true,
+    "mode_and_path_and_no_reparse_checks_preserved": true,
+    "createNew_flush_true_preserved": true,
+    "AST_or_execution_checked": false
+  },
+  "output_plan": {
+    "bound_directory": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-freeze-bound-v4",
+    "freeze_directory": "@@RECOVERY_FINAL_COMPLETION_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\source-independent-final-binding-v4",
+    "expected_files": [
+      "root-source-final-freeze.json",
+      "source-final-input-sha256.json",
+      "source-final-git-map.json",
+      "source-final-index.txt"
+    ],
+    "actual_outputs_created": false,
+    "actual_source_map_sha256": null,
+    "actual_git_map_sha256": null,
+    "actual_freeze_receipt_sha256": null,
+    "expected_index_copy_sha256": "ed55e0861c11bb241148ac1e2c396c5a0d0a51668b0265f79367302924b45d43"
+  },
+  "execution_authority": "Only root executes after its review and original push19 receiving as requested. This package creates no permission to read working Source12, no new native owner/helper, and no producer/runtime binding.",
+  "author_scope": {
+    "prepared_freezer_executed": false,
+    "PowerShell_AST_executed": false,
+    "Git_executed": false,
+    "Go_executed": false,
+    "Source12_payload_read_this_task": false,
+    "Source11_payload_read": false,
+    "cache_or_image_or_old_raw_read": false,
+    "R_paths_read_or_created": false,
+    "existing_candidates_modified": false,
+    "only_new_candidate_written": true
+  }
+}

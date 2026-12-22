@@ -1,0 +1,41 @@
+{
+    "schema":  "producer5-candidate-root-byte-review-v1",
+    "status":  "EXACT_DATA_DERIVATION_VERIFIED_NOT_BOUND",
+    "groups":  [
+                   {
+                       "all_actual_hashes_verified":  true,
+                       "files":  13,
+                       "manifest_sha256":  "2bd3e683280ff359faee1f7800851e455ea471abc7ed7240b1e79ab225f5da82",
+                       "folder":  "producer-final-candidate-v6",
+                       "bytes":  159070
+                   },
+                   {
+                       "all_actual_hashes_verified":  true,
+                       "files":  5,
+                       "manifest_sha256":  "f546c2180ed3cc3f2570eb2d9aa590762980ad429e97dda5bef5b09f37bbcc77",
+                       "folder":  "producer-final-receiving-candidate-v5",
+                       "bytes":  42560
+                   },
+                   {
+                       "all_actual_hashes_verified":  true,
+                       "files":  9,
+                       "manifest_sha256":  "587a828b858d59be349a7fdf85a99954d99a961f73ee0e0221ef4f0d1b3562c9",
+                       "folder":  "reconstructed-prechild-sha-refusal-candidate-v4",
+                       "bytes":  86330
+                   }
+               ],
+    "producer_operational_files":  9,
+    "receiver_operational_files":  2,
+    "only_fixed_operands_and_dependent_pins_changed":  true,
+    "negative_hashes_only":  true,
+    "prior_readonly_preflight":  {
+                                     "outputs_written":  false,
+                                     "tool_session":  345580,
+                                     "failure":  "Negative manifest files is an object map, unlike the two producer arrays",
+                                     "corrected":  "Handle both explicit manifest shapes without changing any candidate"
+                                 },
+    "producer4_payload_accessed":  false,
+    "Source_payload_accessed":  false,
+    "native_commands_started":  false,
+    "full_acceptance_granted":  false
+}

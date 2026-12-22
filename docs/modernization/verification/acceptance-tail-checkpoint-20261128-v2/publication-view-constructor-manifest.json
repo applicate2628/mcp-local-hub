@@ -1,0 +1,108 @@
+{
+  "schema": "binding-tail-publication-view-candidate-v1",
+  "status": "PREPARED_NOT_EXECUTED",
+  "files": [
+    {
+      "path": "create_publication_view.py",
+      "bytes": 20410,
+      "sha256": "2f29276004301e6f64345af0a19da5110ce9539d9fd92bcb07e9c1f200b83cf2"
+    },
+    {
+      "path": "README.md",
+      "bytes": 4481,
+      "sha256": "d50011eb3f434f5ea954b72606a95dccb48eed75fb0eafc7421537b062ef61b0"
+    }
+  ],
+  "base": {
+    "directory_name": "final-binding-publication-tail-evidence-v2",
+    "manifest_bytes": 32544,
+    "manifest_sha256": "c8dfb7b8196d0a2858e9bdc60fb79ec9d3d46b5f4551ca8ed65439c70ec6d29d",
+    "physical_files": 151,
+    "reconstruction_entries": 210,
+    "bindings_sha256": "018275490a130584fe84ef6283fe2bf4abe17d86ca132dddf2d5e76cdb90726a",
+    "used_renderer_roles": 15
+  },
+  "output": {
+    "intended_directory_name": "final-binding-publication-tail-publication-view-v3",
+    "public_basename": "final-binding-publication-tail-20261128",
+    "expected_physical_files": 156,
+    "expected_reconstruction_entries": 210,
+    "expected_used_renderer_roles": 17,
+    "manifest_sha256": null,
+    "execution_status": "NOT_EXECUTED_BY_AUTHOR; NO_ROOT_RESULT_RECEIVED"
+  },
+  "operator_roles": {
+    "crypto_packet_key_source": {
+      "utf8_bytes": 57,
+      "sha256": "94c0030e6e3aed82294607a7f6feb31e3ac928a3f4bea49cff40c290e6fe5995",
+      "line": 56722,
+      "marker": "@@RECOVERY_VIEW_CRYPTO_PACKET_KEY_SOURCE_RAW@@",
+      "description": "Exact module-relative OpenPGP Go source filename, supplied by the operator; filename metadata only."
+    },
+    "crypto_packet_key_test_source": {
+      "utf8_bytes": 62,
+      "sha256": "482ade8579045982ec12cf10eded7a3473e1d0945df2ab6f04cf6fa7ff20857d",
+      "line": 56727,
+      "marker": "@@RECOVERY_VIEW_CRYPTO_PACKET_KEY_TEST_SOURCE_RAW@@",
+      "description": "Exact module-relative OpenPGP Go test-source filename, supplied by the operator; filename metadata only."
+    }
+  },
+  "changed_original_role": "producer3/metadata/cache-copy-inventory.json",
+  "changed_original_sha256": "628b6907b01e507c98ebca4ad0472aa8668e5e2ecf77cb8fb5c461a2a710a18d",
+  "changed_original_bytes": 2811130,
+  "predecessor_core_members": [
+    "artifact-manifest.json",
+    "source-bindings.json",
+    "reconstruct_sources.py",
+    "evidence.json",
+    "README.md"
+  ],
+  "predecessor_members_added_to_original_bindings": false,
+  "constructor_contract": {
+    "cli_arguments": [
+      "--base",
+      "--roles-json",
+      "--output"
+    ],
+    "platform_neutral": true,
+    "invocation_work_area_binding": "Root supplies the exact approved sibling paths under the existing drive-D workspace.",
+    "immutable_base_and_all151_files_checked": true,
+    "exactly_two_whole_values_pinned": true,
+    "each_value_occurs_once": true,
+    "original_210_fingerprints_preserved": true,
+    "all_predecessor_bytes_reversed_before_first_write": true,
+    "output_fresh_exclusive": true,
+    "new_manifest_written_last": true,
+    "output_status": "DATA_PUBLICATION_VIEW_DERIVED",
+    "materializer_reexecuted": false,
+    "scanner_or_gate_changed": false,
+    "automatic_cleanup": false,
+    "predicates_are_code_requirements_not_execution_receipts": true
+  },
+  "unchanged_materializer_sha256": "882ff10082583b99c46d276ccec56f329509d288bbd6cefcd48e3db8641578d3",
+  "authoring_checks": {
+    "original_code_write_finished": true,
+    "original_code_write_call_id": "76353355-fc4c-4438-becb-f1e2b9b63910",
+    "AST_parse": "PASS",
+    "AST_only_query_original_RDC": 325256,
+    "constructor_executed": false,
+    "constructor_imported": false,
+    "code_contains_actual_operator_values": false,
+    "code_contains_machine_path_literals": false,
+    "private_role_values_written_by_author": false,
+    "base_or_root_receipts_changed": false,
+    "earlier_checker_transport_error": {
+      "original_RDC": 429832,
+      "status": "FINISHED_ERROR_REPORTED",
+      "scope": "The checker -c argument lost quoting and failed to parse before reading the constructor; the constructor was not executed."
+    },
+    "original_readme_write_finished": true,
+    "original_readme_write_call_id": "ce6d526d-b142-4f8f-8970-fef11e32da42",
+    "actual_member_hash_query_original_RDC": 460776,
+    "actual_member_hash_query_finished": true
+  },
+  "root_review_required": true,
+  "root_execution_and_reconstruction_required": true,
+  "full_acceptance_granted": false,
+  "publication_authority": false
+}

@@ -1,0 +1,256 @@
+=== RUN   TestTryReadDaemonIntent_TimesOutWhenLockHeld
+--- PASS: TestTryReadDaemonIntent_TimesOutWhenLockHeld (0.08s)
+=== RUN   TestTryReadDaemonIntent_CorruptFileUnderLockContention
+--- PASS: TestTryReadDaemonIntent_CorruptFileUnderLockContention (0.07s)
+=== RUN   TestRegistryLock_ReleaseFailureIsReportedAndReacquireFailsFast
+--- PASS: TestRegistryLock_ReleaseFailureIsReportedAndReacquireFailsFast (0.00s)
+=== RUN   TestLockLeafLedgered_ConcurrentWaiterSeesReleasePoison
+--- PASS: TestLockLeafLedgered_ConcurrentWaiterSeesReleasePoison (0.05s)
+=== RUN   TestReleaseAndJoinAppliedSettlementMatrix
+=== RUN   TestReleaseAndJoinAppliedSettlementMatrix/success-nil
+=== RUN   TestReleaseAndJoinAppliedSettlementMatrix/success-primary
+=== RUN   TestReleaseAndJoinAppliedSettlementMatrix/release-unapplied
+=== RUN   TestReleaseAndJoinAppliedSettlementMatrix/release-applied
+=== RUN   TestReleaseAndJoinAppliedSettlementMatrix/primary-and-release-applied
+--- PASS: TestReleaseAndJoinAppliedSettlementMatrix (0.00s)
+    --- PASS: TestReleaseAndJoinAppliedSettlementMatrix/success-nil (0.00s)
+    --- PASS: TestReleaseAndJoinAppliedSettlementMatrix/success-primary (0.00s)
+    --- PASS: TestReleaseAndJoinAppliedSettlementMatrix/release-unapplied (0.00s)
+    --- PASS: TestReleaseAndJoinAppliedSettlementMatrix/release-applied (0.00s)
+    --- PASS: TestReleaseAndJoinAppliedSettlementMatrix/primary-and-release-applied (0.00s)
+=== RUN   TestSendRemoteInitialize_ScrubbedErrorPreservesChain
+--- PASS: TestSendRemoteInitialize_ScrubbedErrorPreservesChain (0.11s)
+=== RUN   TestSendRemoteInitialize_RespectsContextDeadline
+--- PASS: TestSendRemoteInitialize_RespectsContextDeadline (0.20s)
+=== RUN   TestSecretsInit_RecoveryStages
+--- PASS: TestSecretsInit_RecoveryStages (1.47s)
+=== RUN   TestSecretsInit_RecoveryRetentionFaults
+=== RUN   TestSecretsInit_RecoveryRetentionFaults/prepared
+=== RUN   TestSecretsInit_RecoveryRetentionFaults/complete
+=== RUN   TestSecretsInit_RecoveryRetentionFaults/retired
+--- PASS: TestSecretsInit_RecoveryRetentionFaults (0.36s)
+    --- PASS: TestSecretsInit_RecoveryRetentionFaults/prepared (0.14s)
+    --- PASS: TestSecretsInit_RecoveryRetentionFaults/complete (0.10s)
+    --- PASS: TestSecretsInit_RecoveryRetentionFaults/retired (0.12s)
+=== RUN   TestSecretsInit_RecoveryCodec
+--- PASS: TestSecretsInit_RecoveryCodec (0.01s)
+=== RUN   TestSecretsInit_RecoveryProducer
+--- PASS: TestSecretsInit_RecoveryProducer (0.33s)
+=== RUN   TestSecretsInit_RecoveryProducerPersistenceFailures
+=== RUN   TestSecretsInit_RecoveryProducerPersistenceFailures/prepared
+=== RUN   TestSecretsInit_RecoveryProducerPersistenceFailures/complete
+=== RUN   TestSecretsInit_RecoveryProducerPersistenceFailures/retired
+--- PASS: TestSecretsInit_RecoveryProducerPersistenceFailures (0.43s)
+    --- PASS: TestSecretsInit_RecoveryProducerPersistenceFailures/prepared (0.35s)
+    --- PASS: TestSecretsInit_RecoveryProducerPersistenceFailures/complete (0.04s)
+    --- PASS: TestSecretsInit_RecoveryProducerPersistenceFailures/retired (0.05s)
+=== RUN   TestSecretsInit_RecoveryStrictWriterFaults
+=== RUN   TestSecretsInit_RecoveryStrictWriterFaults/prepared/definitive
+=== RUN   TestSecretsInit_RecoveryStrictWriterFaults/prepared/interrupted
+=== RUN   TestSecretsInit_RecoveryStrictWriterFaults/complete/definitive
+=== RUN   TestSecretsInit_RecoveryStrictWriterFaults/complete/interrupted
+=== RUN   TestSecretsInit_RecoveryStrictWriterFaults/retired/definitive
+=== RUN   TestSecretsInit_RecoveryStrictWriterFaults/retired/interrupted
+--- PASS: TestSecretsInit_RecoveryStrictWriterFaults (0.39s)
+    --- PASS: TestSecretsInit_RecoveryStrictWriterFaults/prepared/definitive (0.02s)
+    --- PASS: TestSecretsInit_RecoveryStrictWriterFaults/prepared/interrupted (0.04s)
+    --- PASS: TestSecretsInit_RecoveryStrictWriterFaults/complete/definitive (0.13s)
+    --- PASS: TestSecretsInit_RecoveryStrictWriterFaults/complete/interrupted (0.11s)
+    --- PASS: TestSecretsInit_RecoveryStrictWriterFaults/retired/definitive (0.05s)
+    --- PASS: TestSecretsInit_RecoveryStrictWriterFaults/retired/interrupted (0.03s)
+=== RUN   TestSecretsInit_RecoveryReadbackAndIndependentInspect
+--- PASS: TestSecretsInit_RecoveryReadbackAndIndependentInspect (0.07s)
+=== RUN   TestSecretsInit_RecoveryCapacity
+--- PASS: TestSecretsInit_RecoveryCapacity (0.38s)
+=== RUN   TestSecretsInit_RecoveryReadOnlyReport
+--- PASS: TestSecretsInit_RecoveryReadOnlyReport (0.02s)
+=== RUN   TestSecretsInit_RecoveryConcurrentTerminalAndConflict
+--- PASS: TestSecretsInit_RecoveryConcurrentTerminalAndConflict (0.07s)
+=== RUN   TestSecretsInit_RecoveryCaptureRefusal
+--- PASS: TestSecretsInit_RecoveryCaptureRefusal (0.00s)
+=== RUN   TestSecretsInit_RecoveryNamespaceBoundary
+=== RUN   TestSecretsInit_RecoveryNamespaceBoundary/protected_empty
+    secrets_init_recovery_test.go:640: private namespace fixture binding missing
+=== RUN   TestSecretsInit_RecoveryNamespaceBoundary/missing
+    secrets_init_recovery_test.go:640: private namespace fixture binding missing
+=== RUN   TestSecretsInit_RecoveryNamespaceBoundary/not_directory
+    secrets_init_recovery_test.go:640: private namespace fixture binding missing
+=== RUN   TestSecretsInit_RecoveryNamespaceBoundary/broadened_empty
+    secrets_init_recovery_test.go:618: private namespace fixture binding missing
+=== RUN   TestSecretsInit_RecoveryNamespaceBoundary/broadened_ignored
+    secrets_init_recovery_test.go:618: private namespace fixture binding missing
+=== RUN   TestSecretsInit_RecoveryNamespaceBoundary/reparse
+    secrets_init_recovery_test.go:629: private namespace fixture binding missing
+=== NAME  TestSecretsInit_RecoveryNamespaceBoundary
+    secrets_init_recovery_test.go:666: private namespace fixture binding missing
+--- FAIL: TestSecretsInit_RecoveryNamespaceBoundary (0.01s)
+    --- FAIL: TestSecretsInit_RecoveryNamespaceBoundary/protected_empty (0.00s)
+    --- FAIL: TestSecretsInit_RecoveryNamespaceBoundary/missing (0.00s)
+    --- FAIL: TestSecretsInit_RecoveryNamespaceBoundary/not_directory (0.00s)
+    --- FAIL: TestSecretsInit_RecoveryNamespaceBoundary/broadened_empty (0.00s)
+    --- FAIL: TestSecretsInit_RecoveryNamespaceBoundary/broadened_ignored (0.00s)
+    --- FAIL: TestSecretsInit_RecoveryNamespaceBoundary/reparse (0.00s)
+=== RUN   TestSecretsInit_RecoveryNamespaceRetainedDirectory
+    secrets_init_recovery_test.go:723: private namespace fixture binding missing
+--- FAIL: TestSecretsInit_RecoveryNamespaceRetainedDirectory (0.00s)
+=== RUN   TestSecretsInit_RecoveryNamespaceFailurePaths
+    secrets_init_recovery_test.go:766: private namespace fixture binding missing
+--- FAIL: TestSecretsInit_RecoveryNamespaceFailurePaths (0.00s)
+=== RUN   TestSecretsInit_RecoveryLockReleaseDisposition
+=== RUN   TestSecretsInit_RecoveryLockReleaseDisposition/success
+=== RUN   TestSecretsInit_RecoveryLockReleaseDisposition/body-error
+=== RUN   TestSecretsInit_RecoveryLockReleaseDisposition/release-error
+=== RUN   TestSecretsInit_RecoveryLockReleaseDisposition/body-and-release-error
+--- PASS: TestSecretsInit_RecoveryLockReleaseDisposition (0.01s)
+    --- PASS: TestSecretsInit_RecoveryLockReleaseDisposition/success (0.00s)
+    --- PASS: TestSecretsInit_RecoveryLockReleaseDisposition/body-error (0.00s)
+    --- PASS: TestSecretsInit_RecoveryLockReleaseDisposition/release-error (0.00s)
+    --- PASS: TestSecretsInit_RecoveryLockReleaseDisposition/body-and-release-error (0.00s)
+=== RUN   TestSecretsInit_RecoveryUnlockFailurePreservesEvidence
+=== RUN   TestSecretsInit_RecoveryUnlockFailurePreservesEvidence/prepared/published
+=== RUN   TestSecretsInit_RecoveryUnlockFailurePreservesEvidence/prepared/written-before-error
+=== RUN   TestSecretsInit_RecoveryUnlockFailurePreservesEvidence/complete/published
+=== RUN   TestSecretsInit_RecoveryUnlockFailurePreservesEvidence/complete/written-before-error
+=== RUN   TestSecretsInit_RecoveryUnlockFailurePreservesEvidence/retired/published
+=== RUN   TestSecretsInit_RecoveryUnlockFailurePreservesEvidence/retired/written-before-error
+--- PASS: TestSecretsInit_RecoveryUnlockFailurePreservesEvidence (0.24s)
+    --- PASS: TestSecretsInit_RecoveryUnlockFailurePreservesEvidence/prepared/published (0.01s)
+    --- PASS: TestSecretsInit_RecoveryUnlockFailurePreservesEvidence/prepared/written-before-error (0.02s)
+    --- PASS: TestSecretsInit_RecoveryUnlockFailurePreservesEvidence/complete/published (0.04s)
+    --- PASS: TestSecretsInit_RecoveryUnlockFailurePreservesEvidence/complete/written-before-error (0.05s)
+    --- PASS: TestSecretsInit_RecoveryUnlockFailurePreservesEvidence/retired/published (0.10s)
+    --- PASS: TestSecretsInit_RecoveryUnlockFailurePreservesEvidence/retired/written-before-error (0.02s)
+=== RUN   TestTargetedSerenaRepair_PublicNativeRootRejectsFixtureOverride
+--- PASS: TestTargetedSerenaRepair_PublicNativeRootRejectsFixtureOverride (0.11s)
+=== RUN   TestSerenaIntentRepairResultOutcomeContractFailsClosed
+=== RUN   TestSerenaIntentRepairResultOutcomeContractFailsClosed/completed
+=== RUN   TestSerenaIntentRepairResultOutcomeContractFailsClosed/completed_with_typed_recovery
+=== RUN   TestSerenaIntentRepairResultOutcomeContractFailsClosed/completed_with_invalid_recovery
+=== RUN   TestSerenaIntentRepairResultOutcomeContractFailsClosed/skipped_registry_lock
+=== RUN   TestSerenaIntentRepairResultOutcomeContractFailsClosed/skipped_registry_lock_with_recovery
+=== RUN   TestSerenaIntentRepairResultOutcomeContractFailsClosed/skipped_intent_lock
+=== RUN   TestSerenaIntentRepairResultOutcomeContractFailsClosed/skipped_removal_fence_probe
+=== RUN   TestSerenaIntentRepairResultOutcomeContractFailsClosed/incomplete_removal_fence_with_typed_reason
+=== RUN   TestSerenaIntentRepairResultOutcomeContractFailsClosed/incomplete_removal_fence_without_reason
+=== RUN   TestSerenaIntentRepairResultOutcomeContractFailsClosed/error_with_cause
+=== RUN   TestSerenaIntentRepairResultOutcomeContractFailsClosed/empty_outcome
+=== RUN   TestSerenaIntentRepairResultOutcomeContractFailsClosed/unknown_outcome
+=== RUN   TestSerenaIntentRepairResultOutcomeContractFailsClosed/error_without_cause
+=== RUN   TestSerenaIntentRepairResultOutcomeContractFailsClosed/completed_with_cause
+--- PASS: TestSerenaIntentRepairResultOutcomeContractFailsClosed (0.00s)
+    --- PASS: TestSerenaIntentRepairResultOutcomeContractFailsClosed/completed (0.00s)
+    --- PASS: TestSerenaIntentRepairResultOutcomeContractFailsClosed/completed_with_typed_recovery (0.00s)
+    --- PASS: TestSerenaIntentRepairResultOutcomeContractFailsClosed/completed_with_invalid_recovery (0.00s)
+    --- PASS: TestSerenaIntentRepairResultOutcomeContractFailsClosed/skipped_registry_lock (0.00s)
+    --- PASS: TestSerenaIntentRepairResultOutcomeContractFailsClosed/skipped_registry_lock_with_recovery (0.00s)
+    --- PASS: TestSerenaIntentRepairResultOutcomeContractFailsClosed/skipped_intent_lock (0.00s)
+    --- PASS: TestSerenaIntentRepairResultOutcomeContractFailsClosed/skipped_removal_fence_probe (0.00s)
+    --- PASS: TestSerenaIntentRepairResultOutcomeContractFailsClosed/incomplete_removal_fence_with_typed_reason (0.00s)
+    --- PASS: TestSerenaIntentRepairResultOutcomeContractFailsClosed/incomplete_removal_fence_without_reason (0.00s)
+    --- PASS: TestSerenaIntentRepairResultOutcomeContractFailsClosed/error_with_cause (0.00s)
+    --- PASS: TestSerenaIntentRepairResultOutcomeContractFailsClosed/empty_outcome (0.00s)
+    --- PASS: TestSerenaIntentRepairResultOutcomeContractFailsClosed/unknown_outcome (0.00s)
+    --- PASS: TestSerenaIntentRepairResultOutcomeContractFailsClosed/error_without_cause (0.00s)
+    --- PASS: TestSerenaIntentRepairResultOutcomeContractFailsClosed/completed_with_cause (0.00s)
+=== RUN   TestGhostRegistryLock_SerenaIntentRepairFailsLoud
+--- PASS: TestGhostRegistryLock_SerenaIntentRepairFailsLoud (0.00s)
+=== RUN   TestGhostSupervisorIntentLock_SerenaIntentRepairFailsLoud
+--- PASS: TestGhostSupervisorIntentLock_SerenaIntentRepairFailsLoud (0.02s)
+=== RUN   TestRepairSerenaIntentFromRegistry_Healthy_NoOp
+--- PASS: TestRepairSerenaIntentFromRegistry_Healthy_NoOp (0.05s)
+=== RUN   TestRepairSerenaIntentFromRegistry_MissingRowAppended
+--- PASS: TestRepairSerenaIntentFromRegistry_MissingRowAppended (0.08s)
+=== RUN   TestRepairSerenaIntentFromRegistry_IntentMissingProjectionBecomesCoherent
+--- PASS: TestRepairSerenaIntentFromRegistry_IntentMissingProjectionBecomesCoherent (0.07s)
+=== RUN   TestRepairSerenaIntentFromRegistry_DoesNotClobberConcurrentRow
+--- PASS: TestRepairSerenaIntentFromRegistry_DoesNotClobberConcurrentRow (0.05s)
+=== RUN   TestRepairSerenaIntentFromRegistry_IntroduceCrashDefers
+--- PASS: TestRepairSerenaIntentFromRegistry_IntroduceCrashDefers (0.03s)
+=== RUN   TestRepairSerenaIntentFromRegistry_IntentLockContended_Skips
+--- PASS: TestRepairSerenaIntentFromRegistry_IntentLockContended_Skips (0.03s)
+=== RUN   TestRepairSerenaIntentFromRegistry_SecondCallIsNoOp
+--- PASS: TestRepairSerenaIntentFromRegistry_SecondCallIsNoOp (0.05s)
+=== RUN   TestRepairSerenaIntentFromRegistry_RegistryLockContended_Skips
+--- PASS: TestRepairSerenaIntentFromRegistry_RegistryLockContended_Skips (0.27s)
+=== RUN   TestRepairSerenaIntentFromRegistry_MissingIntentFile_Defers
+--- PASS: TestRepairSerenaIntentFromRegistry_MissingIntentFile_Defers (0.02s)
+=== RUN   TestRepairSerenaIntentFromRegistry_DivergentRow_SkippedNotReappended
+--- PASS: TestRepairSerenaIntentFromRegistry_DivergentRow_SkippedNotReappended (0.03s)
+=== RUN   TestRepairSerenaIntentFromRegistry_StaleWorkspacePath_Skipped
+--- PASS: TestRepairSerenaIntentFromRegistry_StaleWorkspacePath_Skipped (0.04s)
+=== RUN   TestRepairSerenaIntentFromRegistry_LegacyNilSpecRow_Deferred
+--- PASS: TestRepairSerenaIntentFromRegistry_LegacyNilSpecRow_Deferred (0.15s)
+=== RUN   TestRepairSerenaIntentFromRegistry_EventLogLockContentionDoesNotBlockOrHoldStateLocks
+--- PASS: TestRepairSerenaIntentFromRegistry_EventLogLockContentionDoesNotBlockOrHoldStateLocks (0.05s)
+=== RUN   TestRepairSerenaIntentFromRegistry_PendingSerenaRemoval_SkippedNotReappended
+--- PASS: TestRepairSerenaIntentFromRegistry_PendingSerenaRemoval_SkippedNotReappended (0.04s)
+=== RUN   TestPreviewSerenaIntentRepairFromRegistry_ReportsWithoutWriting
+--- PASS: TestPreviewSerenaIntentRepairFromRegistry_ReportsWithoutWriting (0.05s)
+=== RUN   TestTargetedSerenaRepair_UnitOwnerAndTargetRefusalsPreserveBytes
+=== RUN   TestTargetedSerenaRepair_UnitOwnerAndTargetRefusalsPreserveBytes/missing
+=== RUN   TestTargetedSerenaRepair_UnitOwnerAndTargetRefusalsPreserveBytes/zero
+=== RUN   TestTargetedSerenaRepair_UnitOwnerAndTargetRefusalsPreserveBytes/foreign-root
+=== RUN   TestTargetedSerenaRepair_UnitOwnerAndTargetRefusalsPreserveBytes/quiet
+=== RUN   TestTargetedSerenaRepair_UnitOwnerAndTargetRefusalsPreserveBytes/target-generation
+--- PASS: TestTargetedSerenaRepair_UnitOwnerAndTargetRefusalsPreserveBytes (0.03s)
+    --- PASS: TestTargetedSerenaRepair_UnitOwnerAndTargetRefusalsPreserveBytes/missing (0.00s)
+    --- PASS: TestTargetedSerenaRepair_UnitOwnerAndTargetRefusalsPreserveBytes/zero (0.00s)
+    --- PASS: TestTargetedSerenaRepair_UnitOwnerAndTargetRefusalsPreserveBytes/foreign-root (0.00s)
+    --- PASS: TestTargetedSerenaRepair_UnitOwnerAndTargetRefusalsPreserveBytes/quiet (0.00s)
+    --- PASS: TestTargetedSerenaRepair_UnitOwnerAndTargetRefusalsPreserveBytes/target-generation (0.00s)
+=== RUN   TestTargetedSerenaRepair_UnitPreparationFailureAfterUnlockedCapture
+    serena_intent_repair_test.go:1373: original producer cause/receiving lost: calls=0 result={Outcome:error Repaired:0 Deferred:[46dbc3c8] Incomplete:[] Recovered:[]} cause=parent @@RECOVERY_FINAL_COMPLETION_WORK_AREA_RAW@@\functional-route-20261126\runs\cache-acceptance-stage-20261128-v68\tmp\TestTargetedSerenaRepair_UnitPreparationFailureAfterUnlockedCapt3965399118\001\hardened-parent\catalog\serena not single-user safe: hub-mcp state file DACL grants read to a SID outside {current-user, LocalSystem, BuiltinAdministrators}: SID S-1-5-5-5-1388885400 grants access (mask=0x00000029); effective strict policy is active, so the strict parent-dir gate is enforced (tighten the parent's DACL to remove the offending principal, to proceed)
+--- FAIL: TestTargetedSerenaRepair_UnitPreparationFailureAfterUnlockedCapture (0.02s)
+=== RUN   TestTargetedSerenaRepair_UnitRepeatLegacyAndPendingRemainDistinct
+--- PASS: TestTargetedSerenaRepair_UnitRepeatLegacyAndPendingRemainDistinct (0.04s)
+=== RUN   TestRepairStateFileDACL_WindowsRepairsBroadCurrentUserFileAndHardenedReadPasses
+--- PASS: TestRepairStateFileDACL_WindowsRepairsBroadCurrentUserFileAndHardenedReadPasses (0.01s)
+=== RUN   TestRepairStateFileDACL_WindowsHeldOpenFileRefusesAndLeavesDACLUnchanged
+--- PASS: TestRepairStateFileDACL_WindowsHeldOpenFileRefusesAndLeavesDACLUnchanged (0.01s)
+=== RUN   TestRepairStateFileDACL_WindowsRefusesCurrentUserWriteDACOnlyStaleDACLWithRunbookPointer
+--- PASS: TestRepairStateFileDACL_WindowsRefusesCurrentUserWriteDACOnlyStaleDACLWithRunbookPointer (0.00s)
+=== RUN   TestRepairStateFileDACL_WindowsReportsAllRemovedSIDs
+--- PASS: TestRepairStateFileDACL_WindowsReportsAllRemovedSIDs (0.01s)
+=== RUN   TestRepairStateFileDACL_WindowsForeignOwnerPredicateAndIntegration
+    state_dacl_repair_windows_test.go:190: setting a foreign owner requires privileges unavailable on this host: This security ID may not be assigned as the owner of this object.
+--- SKIP: TestRepairStateFileDACL_WindowsForeignOwnerPredicateAndIntegration (0.01s)
+=== RUN   TestSerenaOrPlanDaemonsCarriesManifestHash
+--- PASS: TestSerenaOrPlanDaemonsCarriesManifestHash (0.01s)
+=== RUN   TestSupervisorIntentLockOwnershipProductionInventory
+    supervisor_intent_lock_ownership_test.go:63: owned call internal/api/supervisor_lock.go:func:AcquireSupervisorLockQuietObserved calls=1, reviewed=0
+--- FAIL: TestSupervisorIntentLockOwnershipProductionInventory (30.40s)
+=== RUN   TestSupervisorIntentLockOwnershipFixtureMatrix
+=== RUN   TestSupervisorIntentLockOwnershipFixtureMatrix/typed_supervisor_caller_needs_no_census_update
+=== RUN   TestSupervisorIntentLockOwnershipFixtureMatrix/comments_strings_and_local_shadow_are_not_target_calls
+=== RUN   TestSupervisorIntentLockOwnershipFixtureMatrix/normal_target_alias
+=== RUN   TestSupervisorIntentLockOwnershipFixtureMatrix/explicit_target_alias
+=== RUN   TestSupervisorIntentLockOwnershipFixtureMatrix/dot_import_rejected_explicitly
+=== RUN   TestSupervisorIntentLockOwnershipFixtureMatrix/direct_package_initializer
+=== RUN   TestSupervisorIntentLockOwnershipFixtureMatrix/package_initializer_function_literal
+=== RUN   TestSupervisorIntentLockOwnershipFixtureMatrix/package_initializer_literal_ordinal_spans_value_list
+=== RUN   TestSupervisorIntentLockOwnershipFixtureMatrix/nested_function_literal
+=== RUN   TestSupervisorIntentLockOwnershipFixtureMatrix/repeated_init_function_has_ordinal_owner
+=== RUN   TestSupervisorIntentLockOwnershipFixtureMatrix/same_method_name_is_receiver_qualified
+=== RUN   TestSupervisorIntentLockOwnershipFixtureMatrix/fake_generated_marker_has_no_exemption
+=== RUN   TestSupervisorIntentLockOwnershipFixtureMatrix/canonical_generated_marker_has_no_exemption
+=== RUN   TestSupervisorIntentLockOwnershipFixtureMatrix/second_call_in_allowlisted_owner_rejected
+--- PASS: TestSupervisorIntentLockOwnershipFixtureMatrix (0.04s)
+    --- PASS: TestSupervisorIntentLockOwnershipFixtureMatrix/typed_supervisor_caller_needs_no_census_update (0.00s)
+    --- PASS: TestSupervisorIntentLockOwnershipFixtureMatrix/comments_strings_and_local_shadow_are_not_target_calls (0.00s)
+    --- PASS: TestSupervisorIntentLockOwnershipFixtureMatrix/normal_target_alias (0.00s)
+    --- PASS: TestSupervisorIntentLockOwnershipFixtureMatrix/explicit_target_alias (0.00s)
+    --- PASS: TestSupervisorIntentLockOwnershipFixtureMatrix/dot_import_rejected_explicitly (0.00s)
+    --- PASS: TestSupervisorIntentLockOwnershipFixtureMatrix/direct_package_initializer (0.00s)
+    --- PASS: TestSupervisorIntentLockOwnershipFixtureMatrix/package_initializer_function_literal (0.00s)
+    --- PASS: TestSupervisorIntentLockOwnershipFixtureMatrix/package_initializer_literal_ordinal_spans_value_list (0.00s)
+    --- PASS: TestSupervisorIntentLockOwnershipFixtureMatrix/nested_function_literal (0.00s)
+    --- PASS: TestSupervisorIntentLockOwnershipFixtureMatrix/repeated_init_function_has_ordinal_owner (0.00s)
+    --- PASS: TestSupervisorIntentLockOwnershipFixtureMatrix/same_method_name_is_receiver_qualified (0.00s)
+    --- PASS: TestSupervisorIntentLockOwnershipFixtureMatrix/fake_generated_marker_has_no_exemption (0.00s)
+    --- PASS: TestSupervisorIntentLockOwnershipFixtureMatrix/canonical_generated_marker_has_no_exemption (0.00s)
+    --- PASS: TestSupervisorIntentLockOwnershipFixtureMatrix/second_call_in_allowlisted_owner_rejected (0.00s)
+=== RUN   TestAppliedReleaseClassifierFixtureRejectsSibling
+--- PASS: TestAppliedReleaseClassifierFixtureRejectsSibling (0.00s)
+FAIL
+FAIL	mcp-local-hub/internal/api	36.679s
+FAIL

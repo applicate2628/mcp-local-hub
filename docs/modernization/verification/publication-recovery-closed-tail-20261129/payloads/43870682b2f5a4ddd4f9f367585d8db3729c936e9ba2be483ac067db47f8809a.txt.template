@@ -1,0 +1,51 @@
+{
+  "schema": "fresh-owned-commands-v1-parent",
+  "status": "FAIL",
+  "plan_sha256": "9adf5b877c7cd92f56d7f9e262b22aa967e0329ebe86bc83057cd96fc01611fb",
+  "argv": [
+    "@@RECOVERY_FINAL_NATIVE_USER_PROFILE_JSON@@\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe",
+    "-I",
+    "-S",
+    "-B",
+    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-error-dword-v4\\run_owned_commands.py",
+    "@@RECOVERY_FINAL_APPROVED_WORK_AREA_JSON@@\\mcp-acceptance-rebuild-20261127-v1\\inputs-successor33-v1\\producer-final-bound-v4\\final-product-helper-inputs-v4-plan.json",
+    "9adf5b877c7cd92f56d7f9e262b22aa967e0329ebe86bc83057cd96fc01611fb",
+    "--worker"
+  ],
+  "original_pid": 295616,
+  "terminal_exit_received": true,
+  "parent_capture_files_closed": true,
+  "deadline_exceeded": false,
+  "exit_code": 1,
+  "seconds": 901.5082315000473,
+  "failed_physical_sha256": "42f7dfcd9060881c9ea1f3ef7b92403ab3ee26a4ea3aa8bfb37302130904817f",
+  "original_failure_unchanged": true,
+  "command_capture_access_issued": false,
+  "execution_sha256": "4fb75391a8fd11802147aea9ba902271d5447ac22235a85087eaec1620927888",
+  "child_status": "FAIL",
+  "physical_complete": true,
+  "capture_closure": [
+    {
+      "name": "stdout",
+      "close_attempted": true,
+      "close_returned": true,
+      "wrapper_closed": true
+    },
+    {
+      "name": "stderr",
+      "close_attempted": true,
+      "close_returned": true,
+      "wrapper_closed": true
+    }
+  ],
+  "parent_captures": {
+    "stdout": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "stderr": {
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  }
+}

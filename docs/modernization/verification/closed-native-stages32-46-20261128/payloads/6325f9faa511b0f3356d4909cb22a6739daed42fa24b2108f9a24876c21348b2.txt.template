@@ -1,0 +1,60 @@
+{
+    "schema":  "root-fixture-template-v3-transfer-v1",
+    "status":  "PASS",
+    "original_head":  "e143234d78cf76bcc31820c231bce9e200ef1dfc",
+    "original_publication":  "FAIL/CLOSED",
+    "target_capsule_files":  124,
+    "original_contracts":  197,
+    "expected_status":  {
+                            "docs/modernization/verification/closed-native-stages21-28-20261128/fixture-template-revision.json":  "A",
+                            "docs/modernization/verification/closed-native-stages21-28-20261128/disclosure-review.json":  "M",
+                            "docs/modernization/verification/closed-native-stages21-28-20261128/reconstruct_sources.py":  "M",
+                            "docs/modernization/verification/closed-native-stages21-28-20261128/resource-disposition.json":  "M",
+                            ".plans/2026-11/open-pr-integration-20261117.md":  "M",
+                            "docs/modernization/verification/closed-native-stages21-28-20261128/README.md":  "M",
+                            "docs/modernization/verification/closed-native-stages21-28-20261128/payloads/5e3a6517a9fed3a329cea60d12915965720b37c2bb6a865880d3c0c05ed48feb.txt.template":  "A",
+                            "docs/modernization/verification/closed-native-stages21-28-20261128/source-bindings.json":  "M",
+                            "docs/modernization/verification/closed-native-stages21-28-20261128/author-data-checks.json":  "M",
+                            "docs/modernization/verification/closed-native-stages21-28-20261128/payloads/5e3a6517a9fed3a329cea60d12915965720b37c2bb6a865880d3c0c05ed48feb.txt":  "D",
+                            "docs/modernization/verification/closed-native-stages21-28-20261128/source-provenance.json":  "M",
+                            "docs/modernization/verification/closed-native-stages21-28-20261128/artifact-manifest.json":  "M",
+                            "docs/modernization/verification/closed-native-stages21-28-20261128/evidence.json":  "M"
+                        },
+    "before_files":  {
+                         ".plans/2026-11/open-pr-integration-20261117.md":  "b37cf4edb7225c0dd2b9285aef85d2fbbcd02cf727548b6658781a0cbf41170c",
+                         "docs/modernization/verification/closed-native-stages21-28-20261128/disclosure-review.json":  "93aede7a1de5a732905944b592c8b2467bf829a432639210ae61bc854c463e90",
+                         "docs/modernization/verification/closed-native-stages21-28-20261128/resource-disposition.json":  "4d8df064b8932ad3dae53d677a43d177890a74d636779d072d8f67da64be6ecf",
+                         "docs/modernization/verification/closed-native-stages21-28-20261128/source-provenance.json":  "4e3aadd454ca098ba27cdac62a90007018edafa127689729765d5fe754081402",
+                         "docs/modernization/verification/closed-native-stages21-28-20261128/artifact-manifest.json":  "491937bd9d00867c84d52d207450515bdebad239669b60fe7477b6db4f6a6676",
+                         "docs/modernization/verification/closed-native-stages21-28-20261128/reconstruct_sources.py":  "14b6750f0a3f38e17776ed51e356091c3334d9bbd8ed6f1ec0a52a9d36d73bdb",
+                         "docs/modernization/verification/closed-native-stages21-28-20261128/source-bindings.json":  "bed3292a119d1cb2b26a856954e583c3d73fef091af7ea8395ac6a0dfa53a1f0",
+                         "docs/modernization/verification/closed-native-stages21-28-20261128/evidence.json":  "4c585b8053db60a5e7d532fd05eea5cc840cb1a08ccc94effaeece5d7afade7e",
+                         "docs/modernization/verification/closed-native-stages21-28-20261128/README.md":  "4d65941688ad97a2ddc7467d05225ee34d73a33b03532e8c0a5f58e99d5bc117",
+                         "docs/modernization/verification/closed-native-stages21-28-20261128/author-data-checks.json":  "f80a40485d402fe360842a4ec0cb97b8a56d1fa373a218a2e6db65706fb547a1",
+                         "docs/modernization/verification/closed-native-stages21-28-20261128/payloads/5e3a6517a9fed3a329cea60d12915965720b37c2bb6a865880d3c0c05ed48feb.txt":  "5e3a6517a9fed3a329cea60d12915965720b37c2bb6a865880d3c0c05ed48feb"
+                     },
+    "files":  {
+                  ".plans/2026-11/open-pr-integration-20261117.md":  "ef92b9fd546a9670a396cb2c3f1478ccd032488f4fb3a20d5bca5c5cce93d621",
+                  "docs/modernization/verification/closed-native-stages21-28-20261128/disclosure-review.json":  "78c8666807dfac353e71a80f8524741fc5f7a2c52b7bfe157e387d0275b1b8fe",
+                  "docs/modernization/verification/closed-native-stages21-28-20261128/author-data-checks.json":  "ca805514d532b8967d0ff25ee4d31b56cc80122f00b1420cd07d6fcbbcd73498",
+                  "docs/modernization/verification/closed-native-stages21-28-20261128/resource-disposition.json":  "4bbf8d4ff4ab7bc2e354e2ba56b24c7a1eca1243465fcd667337935f375d3a79",
+                  "docs/modernization/verification/closed-native-stages21-28-20261128/source-provenance.json":  "82aacdb90f451cf2732ebed774f67e575f0d7088cd4b3c48285455f926cf74a3",
+                  "docs/modernization/verification/closed-native-stages21-28-20261128/artifact-manifest.json":  "9167d4f1f7f51aef51ce419279371c672d407088cd1aa6e4d4ffbbf01be34d4a",
+                  "docs/modernization/verification/closed-native-stages21-28-20261128/reconstruct_sources.py":  "034723e528b4219f2d255b5aaa8ec6f2e5103fff68701bc8fbfa8afb4c4e01ca",
+                  "docs/modernization/verification/closed-native-stages21-28-20261128/source-bindings.json":  "597b09339d0061817947304d844ad95c7f0cb9b17a2d22f39d9cae3c7bdcbdb3",
+                  "docs/modernization/verification/closed-native-stages21-28-20261128/evidence.json":  "17c3c2777e6c583c46a3a4399cf9da80b740e190215304f8e300c5d0df503f75",
+                  "docs/modernization/verification/closed-native-stages21-28-20261128/fixture-template-revision.json":  "50c517b05e54efd37c19e7e1d79d493f000eb6ce61554067348a28a1bd1361a3",
+                  "docs/modernization/verification/closed-native-stages21-28-20261128/README.md":  "75aa572642cdaef1046592e23319cb9867a289e732679a2579bb164f03879056",
+                  "docs/modernization/verification/closed-native-stages21-28-20261128/payloads/5e3a6517a9fed3a329cea60d12915965720b37c2bb6a865880d3c0c05ed48feb.txt.template":  "2228acf2690b9fb7472c9ad9af5805cb08f009dda006a8c9406a34b14a61fb7a"
+              },
+    "report_header_sha256":  "8aaa18acbba7cdee569f0b716a4149fd247684297574875354b1d2ca2114fd0a",
+    "protected_suffix_sha256":  "9ac730a909babe9dcd4fedebaeb0417231a62de79912db7acc85c0d64d8a6ace",
+    "trash":  {
+                  "path":  "@@RECOVERY_CLOSED_TAIL_REPLAY_TRASH_BASE_DOUBLE_BACKSLASHES@@\\mcp-acceptance-push11-rejected-payload-20261128\\5e3a6517a9fed3a329cea60d12915965720b37c2bb6a865880d3c0c05ed48feb.txt",
+                  "sha256":  "5e3a6517a9fed3a329cea60d12915965720b37c2bb6a865880d3c0c05ed48feb",
+                  "bytes":  32663,
+                  "disposition":  "verified duplicate retained in frozen v1 and reconstructible v3",
+                  "permanent_deletion":  false
+              },
+    "native_execution":  false
+}
