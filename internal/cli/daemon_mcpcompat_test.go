@@ -21,6 +21,11 @@ import (
 	"mcp-local-hub/internal/daemon"
 )
 
+const (
+	codeGraphCompatHelperEnv    = "MCPHUB_CODEGRAPH_COMPAT_HELPER"
+	codeGraphCompatHelperRunArg = "-test.run=^TestDaemonCmdCodeGraphDiskManifestCompatibilityHelper$"
+)
+
 func TestDaemonCmdWolframEmbeddedManifestBuildsLegacyHostConfig(t *testing.T) {
 	raw, err := api.NewAPI().CatalogManifestGet("wolfram")
 	if err != nil {
@@ -62,7 +67,11 @@ func TestDaemonCmdCodeGraphDiskManifestPropagatesLegacyProfile(t *testing.T) {
 	t.Setenv("MCPHUB_MANIFEST_DIR_OVERRIDE", manifestRoot)
 	t.Setenv("LOCALAPPDATA", t.TempDir())
 	t.Setenv("XDG_STATE_HOME", t.TempDir())
-	t.Setenv("MCPHUB_CODEGRAPH_COMPAT_HELPER", "1")
+	t.Setenv(codeGraphCompatHelperEnv, "1")
+	helperTmp := t.TempDir()
+	for _, key := range []string{"TMPDIR", "TMP", "TEMP"} {
+		t.Setenv(key, helperTmp)
+	}
 	executable, err := os.Executable()
 	if err != nil {
 		t.Fatal(err)
@@ -78,7 +87,7 @@ daemons:
   - name: default
     port: %d
     mcp_protocol_compatibility_profile: stdio-http-legacy-2024-11-05
-`, strconv.Quote(executable), strconv.Quote("-test.run=TestDaemonCmdCodeGraphDiskManifestCompatibilityHelper"), port)
+`, strconv.Quote(executable), strconv.Quote(codeGraphCompatHelperRunArg), port)
 	manifestPath := filepath.Join(manifestRoot, "codegraph", "manifest.yaml")
 	if err := os.MkdirAll(filepath.Dir(manifestPath), 0o700); err != nil {
 		t.Fatal(err)
@@ -137,10 +146,13 @@ daemons:
 	case <-time.After(3 * time.Second):
 		t.Fatal("daemon command did not shut down")
 	}
+	if roots := cliTestStateRoots(t, helperTmp); len(roots) != 0 {
+		t.Fatalf("CodeGraph helper left package test-state roots: %v", roots)
+	}
 }
 
 func TestDaemonCmdCodeGraphDiskManifestCompatibilityHelper(t *testing.T) {
-	if os.Getenv("MCPHUB_CODEGRAPH_COMPAT_HELPER") != "1" {
+	if os.Getenv(codeGraphCompatHelperEnv) != "1" {
 		return
 	}
 	scanner := bufio.NewScanner(os.Stdin)

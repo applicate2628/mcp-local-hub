@@ -20,6 +20,7 @@ func TestCLITestBinaryRejectsMalformedHelperDispatch(t *testing.T) {
 		{name: "selector without sentinel", args: []string{"-test.run=^TestProductionTerminateFn_HelperSleep$"}},
 		{name: "conflicting helpers", args: []string{"-test.run=^$"}, env: []string{"MCPHUB_PRODUCTION_TERMINATE_HELPER=1", "MCPHUB_PID_MATCH_HELPER=1"}},
 		{name: "unknown overlay sentinel value", args: []string{"-test.run=^$"}, env: []string{overlayMarkerHelperSentinelEnv + "=2"}},
+		{name: "codegraph selector without separator", args: []string{codeGraphCompatHelperRunArg}, env: []string{codeGraphCompatHelperEnv + "=1"}},
 		{name: "raw route", args: []string{"route"}},
 		{name: "incomplete route", args: []string{"route", "--port"}},
 		{name: "raw supervise", args: []string{"supervise"}},
@@ -50,6 +51,7 @@ func withoutCLITestHelperEnvironment(env []string) []string {
 		forensicsSinkChildEnv,
 		forensicsSinkChildModeEnv,
 		cliProductionArgvHelperEnv,
+		codeGraphCompatHelperEnv,
 	}
 	result := make([]string, 0, len(env))
 	for _, entry := range env {
@@ -67,9 +69,9 @@ func withoutCLITestHelperEnvironment(env []string) []string {
 	return result
 }
 
-func cliTestStateRoots(t *testing.T) map[string]struct{} {
+func cliTestStateRoots(t *testing.T, dir string) map[string]struct{} {
 	t.Helper()
-	paths, err := filepath.Glob(filepath.Join(os.TempDir(), "mcphub-cli-test-state-*"))
+	paths, err := filepath.Glob(filepath.Join(dir, "mcphub-cli-test-state-*"))
 	if err != nil {
 		t.Fatalf("glob CLI test-state roots: %v", err)
 	}
@@ -128,7 +130,7 @@ func TestCLITestBinaryHelpers_BypassPackageStateRoot(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			before := cliTestStateRoots(t)
+			before := cliTestStateRoots(t, os.TempDir())
 			env := append([]string{}, tc.env...)
 			if tc.prepare != nil {
 				env = append(env, tc.prepare(t)...)
@@ -147,7 +149,7 @@ func TestCLITestBinaryHelpers_BypassPackageStateRoot(t *testing.T) {
 			}
 			_ = cmd.Wait()
 
-			for path := range cliTestStateRoots(t) {
+			for path := range cliTestStateRoots(t, os.TempDir()) {
 				if _, existed := before[path]; !existed {
 					t.Errorf("helper child left package test-state root %s", path)
 				}
