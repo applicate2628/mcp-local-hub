@@ -7,7 +7,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"sync"
 	"testing"
 	"time"
 
@@ -833,59 +832,44 @@ func TestRunDaemonIntentCollapse_HoldsDaemonIntentFlockAcrossWholeOp(t *testing.
 		Desired: IntentDesiredStopped, Reason: IntentReasonUserStop, UpdatedAt: now,
 	})
 
-	// A concurrent WriteDaemonIntent acquires the SAME flock; if the merge
-	// holds it across read→merge→backup→write, this writer cannot interleave
-	// inside the critical section. We detect "held" by trying the flock
-	// directly: while the merge runs, an external TryLock on the daemon-intent
-	// lock must FAIL at least once. Drive the merge on a goroutine and poll.
-	lockPath := filepath.Join(stateDir, intentLockLeaf)
-
-	var (
-		mu         sync.Mutex
-		sawHeld    bool
-		mergeDone  = make(chan struct{})
-		mergeErr   error
-		mergeWrote bool
-	)
-	go func() {
-		res, err := RunDaemonIntentCollapse(stateDir, DaemonIntentCollapseOpts{Now: now})
-		mu.Lock()
-		mergeErr = err
-		mergeWrote = res.Wrote
-		mu.Unlock()
-		close(mergeDone)
-	}()
-
-	// Poll the external flock until the merge finishes; record if we ever see
-	// it held (TryLock returns locked=false).
-	for {
-		select {
-		case <-mergeDone:
-			goto done
-		default:
+	// Observe the real lock after the first supervisor read, before the merge writes.
+	probe := flock.New(filepath.Join(stateDir, intentLockLeaf))
+	hookCalls := 0
+	previousHook := collapseAfterFirstSupervisorReadHook
+	defer func() { collapseAfterFirstSupervisorReadHook = previousHook }()
+	collapseAfterFirstSupervisorReadHook = func() {
+		hookCalls++
+		locked, err := probe.TryLock()
+		if err != nil {
+			t.Fatalf("try daemon-intent flock during merge: %v", err)
 		}
-		fl := flock.New(lockPath)
-		locked, _ := fl.TryLock()
-		if !locked {
-			mu.Lock()
-			sawHeld = true
-			mu.Unlock()
-		} else {
-			_ = fl.Unlock()
+		if locked {
+			if err := probe.Unlock(); err != nil {
+				t.Fatalf("unlock unexpectedly acquired daemon-intent flock: %v", err)
+			}
+			t.Fatal("independent handle acquired daemon-intent flock during merge")
 		}
 	}
-done:
-	<-mergeDone
-	mu.Lock()
-	defer mu.Unlock()
-	if mergeErr != nil {
-		t.Fatalf("merge errored: %v", mergeErr)
+
+	res, err := RunDaemonIntentCollapse(stateDir, DaemonIntentCollapseOpts{Now: now})
+	if err != nil {
+		t.Fatalf("merge errored: %v", err)
 	}
-	if !mergeWrote {
-		t.Fatalf("merge should have written (active stop present)")
+	if !res.Wrote {
+		t.Fatal("merge should have written (active stop present)")
 	}
-	if !sawHeld {
-		t.Fatalf("never observed the daemon-intent flock held during the merge; the owner must hold it across the whole op")
+	if hookCalls != 1 {
+		t.Fatalf("merge observation hook fired %d times, want 1", hookCalls)
+	}
+	locked, err := probe.TryLock()
+	if err != nil {
+		t.Fatalf("try daemon-intent flock after merge: %v", err)
+	}
+	if !locked {
+		t.Fatal("daemon-intent flock remained unavailable after merge")
+	}
+	if err := probe.Unlock(); err != nil {
+		t.Fatalf("unlock daemon-intent flock after merge: %v", err)
 	}
 }
 
