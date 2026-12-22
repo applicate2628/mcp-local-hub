@@ -47,6 +47,8 @@ type managedRegistrationFrozenCodexRelocation struct {
 	SourceEntryName, TargetEntryName string
 	ExpectedSource                   clients.CodexTransport
 	AlreadyConfigured                bool
+	expectedAppliedConfigSHA256      clients.ManagedRegistrationFingerprint
+	firstInput                       string // supplied only by this invocation's matched relocation proof
 }
 
 type managedRegistrationInstallCore interface {
@@ -204,6 +206,9 @@ func managedRegistrationFrozenSourceReceipt(input managedRegistrationFrozenInsta
 			parts = append(parts, "codex:none")
 		} else {
 			parts = append(parts, "codex", target.Codex.SourceEntryName, target.Codex.TargetEntryName, string(target.Codex.ExpectedSource), strconv.FormatBool(target.Codex.AlreadyConfigured))
+			if applied := target.Codex.expectedAppliedConfigSHA256.String(); applied != "" {
+				parts = append(parts, "codex-applied-config", applied)
+			}
 		}
 	}
 	return managedRegistrationRuntimeHash(parts...)
@@ -534,16 +539,12 @@ type managedRegistrationRelationshipState struct {
 
 func loadManagedRegistrationRelationships(stateRoot, frozenServer string, frozenTargets []managedRegistrationFrozenInstallTarget, managedClients map[string]clients.ManagedRegistrationClient, selectedServers, selectedClients map[string]struct{}) (managedRegistrationRelationshipState, error) {
 	result := managedRegistrationRelationshipState{current: make(map[string]map[string]string), legacy: make(map[string]map[string]string)}
-	raw, err := ReadStateFileInodeAnchored(filepath.Join(stateRoot, managedEntriesFileLeaf))
-	if errors.Is(err, os.ErrNotExist) {
-		return result, nil
-	}
+	state, present, err := readManagedRegistrationProjectionAt(stateRoot)
 	if err != nil {
-		return managedRegistrationRelationshipState{}, newManagedRegistrationFailure(ManagedRegistrationFailureRelationshipConflict, err)
+		return managedRegistrationRelationshipState{}, err
 	}
-	var state ManagedEntries
-	if err := json.Unmarshal(raw, &state); err != nil || state.Version != managedEntriesSchemaVersion {
-		return managedRegistrationRelationshipState{}, newManagedRegistrationFailure(ManagedRegistrationFailureRelationshipConflict, err)
+	if !present {
+		return result, nil
 	}
 	journalStore, err := newManagedRegistrationJournalStore(stateRoot)
 	if err != nil {
@@ -588,22 +589,15 @@ func loadManagedRegistrationRelationships(stateRoot, frozenServer string, frozen
 		if targetErr != nil {
 			return managedRegistrationRelationshipState{}, newManagedRegistrationFailure(ManagedRegistrationFailureRelationshipConflict, targetErr)
 		}
-		var expected clients.ManagedRegistrationEntrySnapshot
-		matches := 0
-		for _, row := range journal.Rows {
-			if row.ClientID != entry.Client || row.After.ClientID == "" || row.After.TargetIdentitySHA256 != entry.TargetIdentitySHA256 {
-				continue
-			}
-			expected = row.After
-			matches++
-		}
+		row, matches := managedRegistrationJournalProjectionRow(journal, entry)
+		expected := row.After
 		if matches == 0 && len(selectedServers) == 0 && len(selectedClients) == 0 {
 			continue
 		}
 		if matches != 1 || !managedRegistrationFingerprintValid(expected.DesiredProjectionSHA256) || !managedRegistrationFingerprintValid(expected.ConfigPathSHA256) || !managedRegistrationFingerprintValid(expected.EntryKeySHA256) {
 			return managedRegistrationRelationshipState{}, newManagedRegistrationFailure(ManagedRegistrationFailureRelationshipConflict, nil)
 		}
-		if !entry.Exists || expected.ClientID != entry.Client || !expected.Exists || expected.Transport != entry.Transport || expected.EnabledState != entry.EnabledState || expected.IdentityState != entry.IdentityState || expected.ConfigSHA256 != entry.ConfigSHA256 || expected.EntrySHA256 != entry.EntrySHA256 || expected.DesiredProjectionSHA256 != entry.DesiredProjectionSHA256 || expected.ConfigPathSHA256 != entry.ConfigPathSHA256 || expected.EntryKeySHA256 != entry.EntryKeySHA256 || expected.TargetIdentitySHA256 != entry.TargetIdentitySHA256 {
+		if !managedRegistrationProjectionMatchesSnapshot(entry, expected) {
 			return managedRegistrationRelationshipState{}, newManagedRegistrationFailure(ManagedRegistrationFailureRelationshipConflict, nil)
 		}
 		name, err := client.ResolveManagedRegistrationEntryName(context.Background(), []string{physicalEntryName}, expected)
@@ -616,6 +610,243 @@ func loadManagedRegistrationRelationships(stateRoot, frozenServer string, frozen
 		result.current[entry.Client][physicalEntryName] = entry.Server
 	}
 	return result, nil
+}
+
+func readManagedRegistrationProjectionAt(stateRoot string) (ManagedEntries, bool, error) {
+	raw, err := ReadStateFileInodeAnchored(filepath.Join(stateRoot, managedEntriesFileLeaf))
+	if errors.Is(err, os.ErrNotExist) {
+		return ManagedEntries{}, false, nil
+	}
+	if err != nil {
+		return ManagedEntries{}, false, newManagedRegistrationFailure(ManagedRegistrationFailureRelationshipConflict, err)
+	}
+	state, err := decodeManagedRegistrationProjection(raw)
+	return state, err == nil, err
+}
+
+func decodeManagedRegistrationProjection(raw []byte) (ManagedEntries, error) {
+	var state ManagedEntries
+	if err := json.Unmarshal(raw, &state); err != nil || state.Version != managedEntriesSchemaVersion {
+		return ManagedEntries{}, newManagedRegistrationFailure(ManagedRegistrationFailureRelationshipConflict, err)
+	}
+	return state, nil
+}
+
+// The guarded comparison requests strict projection admission directly. It
+// preserves the real reader's complete closure and never invokes the legacy
+// default-relax audit route. This observation is not a projection writer lock.
+func readStrictManagedRegistrationProjectionForComparison(ctx context.Context, stateRoot string) (ManagedEntries, error) {
+	path := filepath.Join(stateRoot, managedEntriesFileLeaf)
+	capacity := stateFileReadCapBytes(path)
+	b := newStateFileReadBuilder(ctx, path, capacity)
+	if err := b.checkContext(); err != nil {
+		return ManagedEntries{}, err
+	}
+	b.view.ReadAttempted = true
+	raw, readErr := readStateFileInodeAnchoredWithObservation(b.path, func() bool { return true }, capacity, false, false, nil, nil, ctx, b)
+	raw, observation, err := b.finish(raw, readErr)
+	if err != nil {
+		return ManagedEntries{}, err
+	}
+	defer zeroStateSecretBytes(raw)
+	if !observation.view.Complete {
+		return ManagedEntries{}, newManagedRegistrationFailure(ManagedRegistrationFailurePreconditionConflict, nil)
+	}
+	return decodeManagedRegistrationProjection(raw)
+}
+
+func managedRegistrationJournalProjectionRow(journal managedRegistrationJournalFile, entry ManagedEntry) (matched managedRegistrationJournalRow, matches int) {
+	for _, row := range journal.Rows {
+		if row.ClientID == entry.Client && row.After.ClientID != "" && row.After.TargetIdentitySHA256 == entry.TargetIdentitySHA256 {
+			matched = row
+			matches++
+		}
+	}
+	return matched, matches
+}
+
+func managedRegistrationProjectionMatchesSnapshot(entry ManagedEntry, expected clients.ManagedRegistrationEntrySnapshot) bool {
+	return entry.Exists && expected.Exists && expected.ClientID == entry.Client &&
+		expected.Transport == entry.Transport && expected.EnabledState == entry.EnabledState && expected.IdentityState == entry.IdentityState &&
+		expected.ConfigSHA256 == entry.ConfigSHA256 && expected.EntrySHA256 == entry.EntrySHA256 &&
+		expected.DesiredProjectionSHA256 == entry.DesiredProjectionSHA256 && expected.ConfigPathSHA256 == entry.ConfigPathSHA256 &&
+		expected.EntryKeySHA256 == entry.EntryKeySHA256 && expected.TargetIdentitySHA256 == entry.TargetIdentitySHA256
+}
+
+type managedRegistrationCodexAliasOriginObservation struct {
+	generationID string
+	release      clients.ManagedRegistrationFingerprint
+	row          managedRegistrationJournalRow
+	projection   ManagedEntry
+}
+
+// A nil firstInput is the existing V1-only observation. An explicitly requested
+// original context must match even if the only available row is legacy. Neither
+// observation gives a later operation permission to reuse or modify an entry.
+func readManagedRegistrationCodexAliasOrigin(ctx context.Context, store managedRegistrationJournalStore, stateRoot, logical, physical string, group clients.ManagedRegistrationFingerprint, firstInput *string) (managedRegistrationCodexAliasOriginObservation, error) {
+	refused := managedRegistrationCodexAliasOriginObservation{}
+	journal, err := store.read(ctx)
+	if err != nil || !managedRegistrationJournalSettled(journal) {
+		return refused, newManagedRegistrationFailure(ManagedRegistrationFailurePreconditionConflict, err)
+	}
+	state, present, err := readManagedRegistrationProjectionAt(stateRoot)
+	if err != nil || !present {
+		return refused, newManagedRegistrationFailure(ManagedRegistrationFailurePreconditionConflict, err)
+	}
+	return matchManagedRegistrationCodexAliasOrigin(journal, state, logical, physical, group, firstInput)
+}
+
+func matchManagedRegistrationCodexAliasOrigin(journal managedRegistrationJournalFile, state ManagedEntries, logical, physical string, group clients.ManagedRegistrationFingerprint, firstInput *string) (managedRegistrationCodexAliasOriginObservation, error) {
+	refused := managedRegistrationCodexAliasOriginObservation{}
+	var projection ManagedEntry
+	matches := 0
+	for _, entry := range state.Entries {
+		if entry.Client == "codex-cli" && entry.Server == logical {
+			projection = entry
+			matches++
+		}
+	}
+	if matches != 1 || projection.Owner != "hub-supervisor" {
+		return refused, newManagedRegistrationFailure(ManagedRegistrationFailurePreconditionConflict, nil)
+	}
+	row, rowMatches := managedRegistrationJournalProjectionRow(journal, projection)
+	if rowMatches != 1 || row.TargetGroupIdentitySHA256 != group ||
+		!managedRegistrationProjectionMatchesSnapshot(projection, row.After) || row.CodexAliasRelocationV1.String() == "" {
+		return refused, newManagedRegistrationFailure(ManagedRegistrationFailurePreconditionConflict, nil)
+	}
+	receipt, err := managedRegistrationCodexAliasRelocationV1(journal, row, logical, physical)
+	if err != nil || receipt != row.CodexAliasRelocationV1 {
+		return refused, newManagedRegistrationFailure(ManagedRegistrationFailurePreconditionConflict, err)
+	}
+	if firstInput != nil {
+		want := row.codexFirstContext(*firstInput)
+		if want == "" || row.CodexFirstContextV1.String() != want {
+			return refused, newManagedRegistrationFailure(ManagedRegistrationFailurePreconditionConflict, nil)
+		}
+	}
+	return managedRegistrationCodexAliasOriginObservation{journal.GenerationID, journal.ReleaseIdentitySHA256, row, projection}, nil
+}
+
+// compareManagedRegistrationCodexRepeatOrigin observes one exact previous
+// candidate under global -> bounded project -> existing journal ownership.
+// It returns the existing managed report only after all scopes close. That
+// report is a read-only observation, not install admission or a writer lease.
+func compareManagedRegistrationCodexRepeatOrigin(ctx context.Context, stateRoot string, source managedCodexFirstSource, release managedRegistrationReleaseIdentity, logical, daemon string, client clients.Client, desired clients.MCPEntry, expected managedRegistrationCodexAliasOriginObservation) (ManagedRegistrationReconcileReport, error) {
+	var empty ManagedRegistrationReconcileReport
+	refused := func(err error) error {
+		return newManagedRegistrationFailure(ManagedRegistrationFailurePreconditionConflict, err)
+	}
+	if ctx == nil || !managedRegistrationCleanAbsolutePath(stateRoot) ||
+		!managedRegistrationSafeIdentifier(logical) || !managedRegistrationSafeIdentifier(daemon) ||
+		desired.Name != logical+"-mcphub" || desired.Raw != nil || desired.RelayURL != "" || len(desired.Headers) != 0 ||
+		expected.generationID == "" || expected.release.String() == "" ||
+		expected.row.CodexAliasRelocationV1.String() == "" || expected.row.CodexFirstContextV1.String() == "" {
+		return empty, refused(nil)
+	}
+	if err := ctx.Err(); err != nil {
+		return empty, refused(err)
+	}
+	declared := source.firstInput(release)
+	if declared == "" {
+		return empty, refused(nil)
+	}
+	target, err := clients.ManagedRegistrationTargetFingerprint(desired, false)
+	if err != nil {
+		return empty, refused(err)
+	}
+	group, err := managedRegistrationTargetGroupFingerprint(ManagedRegistrationTarget{Server: logical, Daemon: daemon, TargetIdentitySHA256: target})
+	if err != nil || group != expected.row.TargetGroupIdentitySHA256 {
+		return empty, refused(err)
+	}
+	store, err := newManagedRegistrationJournalStore(stateRoot)
+	if err != nil {
+		return empty, refused(err)
+	}
+	var report ManagedRegistrationReconcileReport
+	err = clients.VisitGlobalCodexManagedAliasSnapshot(ctx, client, logical, desired, func(ctx context.Context, path string, visit func([]byte) error) error {
+		return withExistingLockedConfig(ctx, path, maxStateFileBytes, visit)
+	}, func(path string, global clients.ManagedRegistrationEntrySnapshot) error {
+		// ConfigSHA256 in this exact snapshot is the entire applied TOML,
+		// not just the JSON projection or an equivalent parsed entry.
+		if global != expected.row.After {
+			return refused(nil)
+		}
+		_, err := withManagedCodexAliasProjectOrigin(ctx, logical, source.projectRoot, source.workingDir, path, func(projectDigest string) error {
+			first := managedCodexPhysicalFirstInput(declared, projectDigest)
+			if first == "" {
+				return refused(nil)
+			}
+			return store.withExistingRead(ctx, func(journal managedRegistrationJournalFile) error {
+				if !managedRegistrationJournalSettled(journal) || journal.GenerationID != expected.generationID ||
+					journal.ReleaseIdentitySHA256 != expected.release {
+					return refused(nil)
+				}
+				state, err := readStrictManagedRegistrationProjectionForComparison(ctx, stateRoot)
+				if err != nil {
+					return err
+				}
+				current, err := matchManagedRegistrationCodexAliasOrigin(journal, state, logical, desired.Name, group, &first)
+				if err != nil {
+					return err
+				}
+				if current.row != expected.row {
+					return refused(nil)
+				}
+				if err := ctx.Err(); err != nil {
+					return err
+				}
+				report = managedRegistrationReport(journal)
+				return nil
+			})
+		})
+		return err
+	})
+	if err != nil {
+		return empty, refused(err)
+	}
+	return report, nil
+}
+
+// observeManagedRegistrationCodexAliasOrigin verifies only the durable origin
+// and the same locked global snapshot. It is not a complete layer observation,
+// an install plan decision, or a witness that an apply path may consume.
+func observeManagedRegistrationCodexAliasOrigin(ctx context.Context, stateRoot, logical, daemon string, client clients.Client, desired clients.MCPEntry) (clients.ManagedRegistrationEntrySnapshot, error) {
+	refused := clients.ManagedRegistrationEntrySnapshot{}
+	if ctx == nil || ctx.Err() != nil || !managedRegistrationCleanAbsolutePath(stateRoot) ||
+		!managedRegistrationSafeIdentifier(logical) || desired.Name != logical+"-mcphub" ||
+		desired.Raw != nil || desired.RelayURL != "" || len(desired.Headers) != 0 {
+		return refused, newManagedRegistrationFailure(ManagedRegistrationFailurePreconditionConflict, nil)
+	}
+	managed, ok := clients.AsManagedRegistrationClient(client)
+	if !ok || client.Name() != "codex-cli" {
+		return refused, newManagedRegistrationFailure(ManagedRegistrationFailurePreconditionConflict, nil)
+	}
+	target, err := clients.ManagedRegistrationTargetFingerprint(desired, false)
+	if err != nil {
+		return refused, newManagedRegistrationFailure(ManagedRegistrationFailurePreconditionConflict, err)
+	}
+	group, err := managedRegistrationTargetGroupFingerprint(ManagedRegistrationTarget{Server: logical, Daemon: daemon, TargetIdentitySHA256: target})
+	if err != nil {
+		return refused, newManagedRegistrationFailure(ManagedRegistrationFailurePreconditionConflict, err)
+	}
+	store, err := newManagedRegistrationJournalStore(stateRoot)
+	if err != nil {
+		return refused, newManagedRegistrationFailure(ManagedRegistrationFailurePreconditionConflict, err)
+	}
+	origin, err := readManagedRegistrationCodexAliasOrigin(ctx, store, stateRoot, logical, desired.Name, group, nil)
+	if err != nil {
+		return refused, err
+	}
+	desired.Disabled = origin.row.EnabledState == clients.ManagedRegistrationDisabled
+	matched, err := managed.ManagedRegistrationDesiredMatchesSnapshot(ctx, desired.Name, desired, origin.row.After)
+	if err != nil || !matched {
+		return refused, newManagedRegistrationFailure(ManagedRegistrationFailurePreconditionConflict, err)
+	}
+	current, err := readManagedRegistrationCodexAliasOrigin(ctx, store, stateRoot, logical, desired.Name, group, nil)
+	if err != nil || current != origin {
+		return refused, newManagedRegistrationFailure(ManagedRegistrationFailurePreconditionConflict, err)
+	}
+	return origin.row.After, nil
 }
 
 func managedRegistrationFrozenPhysicalEntryName(server string, targets []managedRegistrationFrozenInstallTarget, entry ManagedEntry) (string, error) {

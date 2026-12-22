@@ -934,8 +934,9 @@ func TestVaultFlockHelperProcess(t *testing.T) {
 	readyPath := os.Getenv("MCPHUB_TEST_READY_PATH")
 	releasePath := os.Getenv("MCPHUB_TEST_RELEASE_PATH")
 	if vaultPath == "" || readyPath == "" || releasePath == "" {
-		fmt.Fprintln(os.Stderr, "missing helper env")
-		os.Exit(2)
+		const msg = "missing helper env"
+		fmt.Fprintln(os.Stderr, msg)
+		t.Fatal(msg)
 	}
 	err := secrets.WithVaultLock(vaultPath, func() error {
 		if err := os.WriteFile(readyPath, []byte("ready"), 0o600); err != nil {
@@ -954,9 +955,8 @@ func TestVaultFlockHelperProcess(t *testing.T) {
 	})
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
-		os.Exit(2)
+		t.Fatal(err)
 	}
-	os.Exit(0)
 }
 
 func startVaultFlockHolder(t *testing.T, vaultPath string) func() {

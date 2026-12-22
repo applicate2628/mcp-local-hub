@@ -39,6 +39,15 @@ func secureCreateParentDirAnywhereImpl(dir string, skipParentGate bool) error {
 }
 
 func secureParentDirAnywhereMode(ctx context.Context, dir string, skipParentGate, createMissing bool) (bool, error) {
+	return secureParentDirAnywhereModeVisit(ctx, dir, skipParentGate, createMissing, nil)
+}
+
+// secureParentDirAnywhereModeVisit borrows the admitted final parent only for
+// the synchronous visitor. The visitor neither owns nor may retain its fd.
+func secureParentDirAnywhereModeVisit(ctx context.Context, dir string, skipParentGate, createMissing bool, visit func(int) error) (exists bool, retErr error) {
+	if visit != nil && (ctx == nil || skipParentGate || createMissing) {
+		return false, errors.New("secure mkparent: parent visit requires strict existing-only mode and context")
+	}
 	if ctx != nil && ctx.Err() != nil {
 		return false, ctx.Err()
 	}
@@ -69,7 +78,16 @@ func secureParentDirAnywhereMode(ctx context.Context, dir string, skipParentGate
 	if err != nil {
 		return false, fmt.Errorf("secure mkparent: open volume-root anchor /: %w", err)
 	}
-	defer unix.Close(anchorFd)
+	var walkCloseErr error
+	defer func() {
+		if err := unix.Close(anchorFd); visit != nil && err != nil {
+			walkCloseErr = errors.Join(walkCloseErr, fmt.Errorf("secure mkparent: close volume-root anchor /: %w", err))
+		}
+		if walkCloseErr != nil {
+			exists = false
+			retErr = errors.Join(retErr, walkCloseErr)
+		}
+	}()
 
 	// Descend every component fd-relative, creating each missing one. curFd is
 	// always an open fd on the current real directory. gated tracks that the
@@ -82,7 +100,9 @@ func secureParentDirAnywhereMode(ctx context.Context, dir string, skipParentGate
 	curFd := anchorFd
 	closeCur := func() {
 		if curFd != anchorFd {
-			_ = unix.Close(curFd)
+			if err := unix.Close(curFd); visit != nil && err != nil {
+				walkCloseErr = errors.Join(walkCloseErr, fmt.Errorf("secure mkparent: close walked parent: %w", err))
+			}
 		}
 	}
 	curPath := "/"
@@ -168,6 +188,12 @@ func secureParentDirAnywhereMode(ctx context.Context, dir string, skipParentGate
 		closeCur()
 		curFd = nextFd
 		curPath = nextPath
+		if walkCloseErr != nil {
+			// The preceding fd was already closed once. Settle its successor
+			// once as well, then return both outcomes via the anchor finalizer.
+			closeCur()
+			return false, nil
+		}
 	}
 
 	// `dir` fully existed (nothing created) and strict mode requested but the
@@ -180,6 +206,26 @@ func secureParentDirAnywhereMode(ctx context.Context, dir string, skipParentGate
 			closeCur()
 			return false, wrapParentGateRefusal(curPath, verr)
 		}
+	}
+	if visit != nil {
+		if curFd != anchorFd {
+			defer func() {
+				if err := unix.Close(curFd); err != nil {
+					exists = false
+					retErr = errors.Join(retErr, fmt.Errorf("secure mkparent: close admitted parent %s: %w", curPath, err))
+				}
+			}()
+		}
+		if err := ctx.Err(); err != nil {
+			return false, err
+		}
+		if err := visit(curFd); err != nil {
+			return false, err
+		}
+		if err := ctx.Err(); err != nil {
+			return false, err
+		}
+		return true, nil
 	}
 	closeCur()
 	return true, nil

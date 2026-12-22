@@ -108,7 +108,6 @@ func readStateFileInodeAnchoredWithObservation(path string, requiresStrict func(
 		return nil, err
 	}
 	parentDir := filepath.Dir(path)
-	basename := filepath.Base(path)
 
 	parentDirW, err := windows.UTF16PtrFromString(parentDir)
 	if err != nil {
@@ -190,20 +189,32 @@ func readStateFileInodeAnchoredWithObservation(path string, requiresStrict func(
 		parentFallbacksObserved(path, parentFallbacks)
 	}
 
+	return readStateFileFromAdmittedWindowsParent(ctx, b, path, parentHandle, requiresStrict, maxBytes, auditFallbacks, consume, auditSink, false)
+}
+
+// openExistingStateReadLeafAtWindows opens relative to the caller's admitted
+// parent. On success the caller owns the handle and installs its closer before policy.
+func openExistingStateReadLeafAtWindows(ctx context.Context, b *stateFileReadBuilder, parentHandle windows.Handle, path string, consume bool) (windows.Handle, error) {
 	// Open the file RELATIVE to the parent handle, with
 	// FILE_READ_DATA so we can issue ReadFile on the same handle
 	// after the verify steps below. SYNCHRONIZE is added by
 	// ntOpenRelative internally.
 	desiredAccess := uint32(windows.FILE_READ_DATA | windows.READ_CONTROL | windows.FILE_READ_ATTRIBUTES)
-	if err := observedStateReadBoundary(ctx, b, "leaf-open"); err != nil {
-		return nil, err
-	}
 	if consume {
 		desiredAccess |= windows.DELETE
 	}
+	return openExistingStateLeafAtWindows(ctx, b, parentHandle, path, desiredAccess)
+}
+
+// openExistingStateLeafAtWindows is the same synchronous FILE_OPEN. The
+// caller supplies the rights of its operation; no retry changes the request.
+func openExistingStateLeafAtWindows(ctx context.Context, b *stateFileReadBuilder, parentHandle windows.Handle, path string, desiredAccess uint32) (windows.Handle, error) {
+	if err := observedStateReadBoundary(ctx, b, "leaf-open"); err != nil {
+		return 0, err
+	}
 	fileHandle, err := ntOpenRelative(
 		parentHandle,
-		basename,
+		filepath.Base(path),
 		desiredAccess,
 	)
 	if err != nil {
@@ -212,43 +223,51 @@ func readStateFileInodeAnchoredWithObservation(path string, requiresStrict func(
 			if b != nil {
 				b.recordAbsence(StateFileReadLeafNotFound, err, missing)
 			}
-			return nil, missing
+			return 0, missing
 		}
 		// FILE_NON_DIRECTORY_FILE inside ntOpenRelative makes NT
 		// fail the open with STATUS_FILE_IS_A_DIRECTORY (0xC00000BA)
 		// when the target is a directory. Map that to our portable
 		// ErrIrregularFile sentinel.
 		if ns, ok := err.(windows.NTStatus); ok && ns == 0xC00000BA {
-			return nil, ErrIrregularFile
+			return 0, ErrIrregularFile
 		}
 		if errors.Is(err, windows.ERROR_DIRECTORY) {
-			return nil, ErrIrregularFile
+			return 0, ErrIrregularFile
 		}
-		return nil, fmt.Errorf("open %s: %w", path, err)
+		return 0, fmt.Errorf("open %s: %w", path, err)
 	}
-	if b == nil {
-		defer windows.CloseHandle(fileHandle)
-	} else {
-		b.acquire("leaf", func() error { return windows.CloseHandle(fileHandle) })
-		defer b.closeResource("leaf")
-	}
+	return fileHandle, nil
+}
+
+// qualifyOpenedStateReadLeafWindows inspects only the supplied handle. The
+// caller still owns it after either result and uses fi only on success.
+func qualifyOpenedStateReadLeafWindows(
+	ctx context.Context,
+	b *stateFileReadBuilder,
+	fileHandle windows.Handle,
+	fi *windows.ByHandleFileInformation,
+	path string,
+	requiresStrict func() bool,
+	auditFallbacks bool,
+	auditSink func(level, event string, fields map[string]any) error,
+) error {
 	if err := observedStateReadBoundary(ctx, b, "leaf-identity"); err != nil {
-		return nil, err
+		return err
 	}
 
 	// Reject reparse points / symlinks via the file attributes.
-	var fi windows.ByHandleFileInformation
-	if err := windows.GetFileInformationByHandle(fileHandle, &fi); err != nil {
-		return nil, fmt.Errorf("file info %s: %w", path, err)
+	if err := windows.GetFileInformationByHandle(fileHandle, fi); err != nil {
+		return fmt.Errorf("file info %s: %w", path, err)
 	}
 	if b != nil {
-		b.identity("leaf", observedStateReadWindowsIdentity(fi))
+		b.identity("leaf", observedStateReadWindowsIdentity(*fi))
 	}
 	if fi.FileAttributes&windows.FILE_ATTRIBUTE_REPARSE_POINT != 0 {
-		return nil, ErrIrregularFile
+		return ErrIrregularFile
 	}
 	if fi.FileAttributes&windows.FILE_ATTRIBUTE_DIRECTORY != 0 {
-		return nil, ErrIrregularFile
+		return ErrIrregularFile
 	}
 
 	// File-DACL gate. Strict mode preserves the single-user DACL
@@ -256,32 +275,62 @@ func readStateFileInodeAnchoredWithObservation(path string, requiresStrict func(
 	// non-allowlisted principals on normal temp/state files warn but
 	// do not block the handle-bound read. Wrong-owner remains hard.
 	if err := observedStateReadBoundary(ctx, b, "leaf-policy"); err != nil {
-		return nil, err
+		return err
 	}
 	if err := verifyWindowsDACLFromHandleMaskedObserved(fileHandle, windowsDACLSignificantBits, b, "leaf-policy"); err != nil {
 		if requiresStrict() {
-			return nil, fmt.Errorf("file %s not single-user safe: %w; %s=1 is set, so the strict file-DACL gate is enforced (unset that env var, or tighten the file's DACL to remove the offending principal, to proceed)",
+			return fmt.Errorf("file %s not single-user safe: %w; %s=1 is set, so the strict file-DACL gate is enforced (unset that env var, or tighten the file's DACL to remove the offending principal, to proceed)",
 				path, err, RequireSingleUserHomeEnv)
 		}
 		if errors.Is(err, ErrWrongOwner) {
-			return nil, err
+			return err
 		}
 		if wrErr := verifyWindowsDACLFromHandleMaskedObserved(fileHandle, windowsDACLWriteOrAdminBits, b, "leaf-policy"); wrErr != nil {
-			return nil, fmt.Errorf("file %s not single-user safe: %w; default-relax refuses file WRITE/DAC/DELETE access granted to a non-allowlisted SID because the state file is tampering-capable.%s", path, wrErr, stateFileReadRemediation(path, wrErr))
+			return fmt.Errorf("file %s not single-user safe: %w; default-relax refuses file WRITE/DAC/DELETE access granted to a non-allowlisted SID because the state file is tampering-capable.%s", path, wrErr, stateFileReadRemediation(path, wrErr))
 		}
 		if isSecretBearingStateFilePath(path) {
-			return nil, fmt.Errorf("file %s not single-user safe: %w; default-relax refuses read access granted to a non-allowlisted SID because the state file is secret-bearing.%s", path, err, stateFileReadRemediation(path, err))
+			return fmt.Errorf("file %s not single-user safe: %w; default-relax refuses read access granted to a non-allowlisted SID because the state file is secret-bearing.%s", path, err, stateFileReadRemediation(path, err))
 		}
 		if auditFallbacks {
 			reason := "default-relax-on-solo-host (file grants read-only access to non-allowlisted SID)"
 			_ = auditSink("warn", "hub-mcp-state-read-unhardened-file-fallback", map[string]any{
 				"path":   path,
-				"parent": parentDir,
+				"parent": filepath.Dir(path),
 				"reason": reason,
 				"err":    err.Error(),
 				"note":   "ReadFile is handle-bound; symlink/reparse refusal and inode anchoring remain enforced",
 			})
 		}
+	}
+	return nil
+}
+
+// readStateFileFromAdmittedWindowsParent owns the leaf only. Its caller
+// retains the checked parent and owns parent observation and closure.
+func readStateFileFromAdmittedWindowsParent(
+	ctx context.Context,
+	b *stateFileReadBuilder,
+	path string,
+	parentHandle windows.Handle,
+	requiresStrict func() bool,
+	maxBytes int64,
+	auditFallbacks, consume bool,
+	auditSink func(level, event string, fields map[string]any) error,
+	exactOpenedSize bool,
+) ([]byte, error) {
+	fileHandle, err := openExistingStateReadLeafAtWindows(ctx, b, parentHandle, path, consume)
+	if err != nil {
+		return nil, err
+	}
+	if b == nil {
+		defer windows.CloseHandle(fileHandle)
+	} else {
+		b.acquire("leaf", func() error { return windows.CloseHandle(fileHandle) })
+		defer b.closeResource("leaf")
+	}
+	var fi windows.ByHandleFileInformation
+	if err := qualifyOpenedStateReadLeafWindows(ctx, b, fileHandle, &fi, path, requiresStrict, auditFallbacks, auditSink); err != nil {
+		return nil, err
 	}
 	if consume {
 		// FILE_DISPOSITION_INFORMATION marks this exact opened kernel file
@@ -351,6 +400,9 @@ func readStateFileInodeAnchoredWithObservation(path string, requiresStrict func(
 		if int64(len(buf)) > maxBytes {
 			return nil, fmt.Errorf("hub-mcp state read %s: content exceeds cap %d (OOM-protection)", path, maxBytes)
 		}
+	}
+	if exactOpenedSize && int64(len(buf)) != fileSize {
+		return nil, errors.New("bounded config read changed size from original opened leaf")
 	}
 	// io.ReadAll-style invariant: a successful read of an empty
 	// file returns an empty non-nil slice, not nil.

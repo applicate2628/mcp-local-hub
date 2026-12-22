@@ -3,29 +3,76 @@
 package api
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
 
 	"golang.org/x/sys/unix"
 )
 
 type posixAdoptLease struct {
 	namespace, handle int
-	leaf              string
+	leaf, stateRoot   string
 	dev, ino          uint64
 }
 
 // acquireAdoptManifestLeasePlatform serializes cooperators through the
 // persistent, owner-only namespace guard before it opens a manifest slot.
 func acquireAdoptManifestLeasePlatform(manifest string) (adoptManifestLeasePlatform, bool, error) {
-	ns, err := openPosixAdoptLeaseNamespace()
+	lease, acquired, err := acquirePosixAdoptManifestLease(manifest, true)
+	if err != nil || !acquired {
+		return nil, acquired, err
+	}
+	return lease, true, nil
+}
+
+// withExistingPosixManifestMutationLease lends the ordinary owner only for a
+// synchronous read-only observation and lends the admitted state-root path.
+// A visitor result is tentative until the retained slot and handles settle.
+func withExistingPosixManifestMutationLease(ctx context.Context, manifest string, visit func(string) error) (resultErr error) {
+	if ctx == nil || visit == nil {
+		return newLeaseFailure(adoptLeaseFailureNamespaceRefused, false, false)
+	}
+	if err := checkManifestName(manifest); err != nil {
+		return newLeaseFailure(adoptLeaseFailureNamespaceRefused, false, false, err)
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	lease, acquired, err := acquirePosixAdoptManifestLease(manifest, false)
+	if err != nil {
+		return err
+	}
+	if !acquired || lease == nil {
+		return newLeaseFailure(adoptLeaseFailureNamespaceRefused, false, false)
+	}
+	defer func() { resultErr = errors.Join(resultErr, lease.settleRetainingSlot(), ctx.Err()) }()
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	return visit(lease.stateRoot)
+}
+
+func acquirePosixAdoptManifestLease(manifest string, create bool) (*posixAdoptLease, bool, error) {
+	ns, root, err := openPosixAdoptLeaseNamespace(create)
 	if err != nil {
 		return nil, false, newLeaseFailure(adoptLeaseFailureNamespaceRefused, false, false, err)
 	}
-	guard, err := openOrCreatePosixAdoptLeaseLeaf(ns, adoptLeaseNamespaceLockLeaf)
+	openLeaf := openPosixExistingAdoptLeaseLeaf
+	if create {
+		openLeaf = openOrCreatePosixAdoptLeaseLeaf
+	}
+	leafOpenFailure := func(primary, cleanup error) error {
+		if !create && cleanup == nil {
+			return newLeaseFailure(adoptLeaseFailureNamespaceRefused, false, false, primary)
+		}
+		return leaseCleanupFailure(primary, cleanup)
+	}
+	guard, err := openLeaf(ns, adoptLeaseNamespaceLockLeaf)
 	if err != nil {
-		return nil, false, leaseCleanupFailure(err, unix.Close(ns))
+		return nil, false, leafOpenFailure(err, unix.Close(ns))
 	}
 	guardLocked, err := lockPosixAdoptLease(guard, true)
 	if err != nil {
@@ -44,9 +91,9 @@ func acquireAdoptManifestLeasePlatform(manifest string) (adoptManifestLeasePlatf
 		}
 	}
 	leaf := manifest + adoptManifestLeaseSuffix
-	h, err := openOrCreatePosixAdoptLeaseLeaf(ns, leaf)
+	h, err := openLeaf(ns, leaf)
 	if err != nil {
-		return nil, false, leaseCleanupFailure(err, guardCleanup(), unix.Close(ns))
+		return nil, false, leafOpenFailure(err, errors.Join(guardCleanup(), unix.Close(ns)))
 	}
 	locked, err := lockPosixAdoptLease(h, true)
 	if err != nil {
@@ -65,36 +112,50 @@ func acquireAdoptManifestLeasePlatform(manifest string) (adoptManifestLeasePlatf
 	if err := guardCleanup(); err != nil {
 		return nil, false, leaseCleanupFailure(err, unlockPosixAdoptLease(h), unix.Close(h), unix.Close(ns))
 	}
-	return &posixAdoptLease{namespace: ns, handle: h, leaf: leaf, dev: uint64(st.Dev), ino: st.Ino}, true, nil
+	return &posixAdoptLease{namespace: ns, handle: h, leaf: leaf, stateRoot: root, dev: uint64(st.Dev), ino: st.Ino}, true, nil
 }
 
-func openPosixAdoptLeaseNamespace() (int, error) {
-	root, err := DaemonStateDir()
+func openPosixAdoptLeaseNamespace(create bool) (int, string, error) {
+	resolveRoot := DaemonStateDir
+	if !create {
+		resolveRoot = DaemonStateDirReadOnly
+	}
+	root, err := resolveRoot()
 	if err != nil {
-		return -1, fmt.Errorf("adopt lease namespace: state root unavailable")
+		return -1, "", fmt.Errorf("adopt lease namespace: state root unavailable")
+	}
+	if !create {
+		if !filepath.IsAbs(root) || filepath.Clean(root) != root {
+			return -1, "", fmt.Errorf("adopt lease namespace: state root denied")
+		}
+		if err := posixDirSanityCheck(filepath.Dir(root)); err != nil {
+			return -1, "", fmt.Errorf("adopt lease namespace: state parent denied: %w", err)
+		}
 	}
 	rfd, err := unix.Open(root, unix.O_RDONLY|unix.O_DIRECTORY|unix.O_CLOEXEC|unix.O_NOFOLLOW, 0)
 	if err != nil {
-		return -1, fmt.Errorf("adopt lease namespace: state root denied")
+		return -1, "", fmt.Errorf("adopt lease namespace: state root denied")
 	}
 	if err := verifyPosixAdoptLeaseDir(rfd); err != nil {
-		return -1, errors.Join(err, unix.Close(rfd))
+		return -1, "", errors.Join(err, unix.Close(rfd))
 	}
-	if err := unix.Mkdirat(rfd, adoptProvenanceSnapshotSubdir, 0o700); err != nil && !errors.Is(err, unix.EEXIST) {
-		return -1, errors.Join(fmt.Errorf("adopt lease namespace: create failed"), err, unix.Close(rfd))
+	if create {
+		if err := unix.Mkdirat(rfd, adoptProvenanceSnapshotSubdir, 0o700); err != nil && !errors.Is(err, unix.EEXIST) {
+			return -1, "", errors.Join(fmt.Errorf("adopt lease namespace: create failed"), err, unix.Close(rfd))
+		}
 	}
 	ns, err := unix.Openat(rfd, adoptProvenanceSnapshotSubdir, unix.O_RDONLY|unix.O_DIRECTORY|unix.O_CLOEXEC|unix.O_NOFOLLOW, 0)
 	closeErr := unix.Close(rfd)
 	if err != nil {
-		return -1, errors.Join(fmt.Errorf("adopt lease namespace: open failed"), err, closeErr)
+		return -1, "", errors.Join(fmt.Errorf("adopt lease namespace: open failed"), err, closeErr)
 	}
 	if err := verifyPosixAdoptLeaseDir(ns); err != nil {
-		return -1, errors.Join(err, unix.Close(ns), closeErr)
+		return -1, "", errors.Join(err, unix.Close(ns), closeErr)
 	}
 	if closeErr != nil {
-		return -1, errors.Join(fmt.Errorf("adopt lease namespace: state root close failed"), unix.Close(ns), closeErr)
+		return -1, "", errors.Join(fmt.Errorf("adopt lease namespace: state root close failed"), unix.Close(ns), closeErr)
 	}
-	return ns, nil
+	return ns, root, nil
 }
 
 func verifyPosixAdoptLeaseDir(fd int) error {
@@ -164,6 +225,10 @@ func (l *posixAdoptLease) unlock() error {
 }
 
 func (l *posixAdoptLease) releaseAndRemove() error {
+	return l.settleRetainingSlot()
+}
+
+func (l *posixAdoptLease) settleRetainingSlot() error {
 	if l == nil || l.handle < 0 || l.namespace < 0 {
 		return leaseCleanupFailure(fmt.Errorf("adopt lease: missing settlement handle"))
 	}

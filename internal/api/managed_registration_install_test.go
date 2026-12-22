@@ -84,11 +84,12 @@ func TestW10_InstallCompositionFreezesPhysicalAliasAndTimeout(t *testing.T) {
 	clientRowsAtMaterialize := -1
 	var order []string
 	core.onCall = func() { order = append(order, "managed-settlement") }
-	deps := fixture.deps(core, func(_ context.Context, _ *API, _ *config.ServerManifest, plan *Plan, _ InstallOpts, _ ClientRoutingAuthorityRequest, _ io.Writer) error {
+	deps := fixture.deps(core, func(_ context.Context, _ *API, manifest *config.ServerManifest, plan *Plan, _ InstallOpts, _ ClientRoutingAuthorityRequest, w io.Writer) error {
 		materializeCalls++
 		order = append(order, "pr-core")
 		clientRowsAtMaterialize = len(plan.ClientUpdates)
-		return nil
+		// Use the real local writer on the private fixture; no scheduler or provider.
+		return executeInstallToWithSymlinkConsents(w, manifest, plan, 0, false, nil, true, true, nil)
 	})
 	var receipt InstallMutationReceiptV1
 	err := fixture.api.installFrozenPlanCoreWithManagedDeps(context.Background(), fixture.manifest, fixture.plan, fixture.opts, CanonicalAtAdmission(), io.Discard, func(got InstallMutationReceiptV1) { receipt = got }, deps)
@@ -113,6 +114,87 @@ func TestW10_InstallCompositionFreezesPhysicalAliasAndTimeout(t *testing.T) {
 	}
 }
 
+func TestW10_InstallCompositionPreservesCodexActivationFromRelocation(t *testing.T) {
+	fixture := newW10InstallCompositionFixture(t)
+	if err := os.WriteFile(fixture.client.ConfigPath(), []byte("[mcp_servers.w10-fixture]\ncommand = \"uvx\"\nargs = [\"w10-fixture\"]\nenabled = false\ntool_timeout_sec = 45\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	core := &w10ManagedInstallCoreFake{}
+	deps := fixture.deps(core, func(_ context.Context, _ *API, manifest *config.ServerManifest, plan *Plan, _ InstallOpts, _ ClientRoutingAuthorityRequest, w io.Writer) error {
+		return executeInstallToWithSymlinkConsents(w, manifest, plan, 0, false, nil, true, true, nil)
+	})
+	committed, err := fixture.api.executeManagedRegistrationInstall(context.Background(), fixture.manifest, fixture.plan, fixture.opts, CanonicalAtAdmission(), io.Discard, map[string]clients.Client{"codex-cli": fixture.client}, nil, deps)
+	if err != nil || !committed || len(core.inputs) != 1 || len(core.inputs[0].Targets) != 1 {
+		t.Fatalf("materialization/settlement = %v/%v", committed, err)
+	}
+	target := core.inputs[0].Targets[0]
+	adapter, ok := clients.AsManagedRegistrationClient(fixture.client)
+	if !ok {
+		t.Fatal("fixture has no managed registration adapter")
+	}
+	applied, err := adapter.SnapshotManagedRegistration(context.Background(), "w10-fixture-mcphub")
+	if err != nil || !applied.Exists || applied.EnabledState != clients.ManagedRegistrationDisabled ||
+		!target.Desired.Disabled || target.Desired.ToolTimeoutSec != 45 || target.Codex == nil ||
+		target.Codex.expectedAppliedConfigSHA256.String() == "" || target.Codex.expectedAppliedConfigSHA256 != applied.ConfigSHA256 {
+		t.Fatalf("settlement did not retain the original activation and exact applied identity: %v", err)
+	}
+}
+
+func TestW10_InstallCompositionMissingCodexActivationNeverReachesCore(t *testing.T) {
+	fixture := newW10InstallCompositionFixture(t)
+	before, err := os.ReadFile(fixture.client.ConfigPath())
+	if err != nil {
+		t.Fatal(err)
+	}
+	core := &w10ManagedInstallCoreFake{}
+	materializeCalls := 0
+	deps := fixture.deps(core, func(context.Context, *API, *config.ServerManifest, *Plan, InstallOpts, ClientRoutingAuthorityRequest, io.Writer) error {
+		materializeCalls++
+		return nil // deliberately does not relocate the frozen new alias
+	})
+	committed, err := fixture.api.executeManagedRegistrationInstall(context.Background(), fixture.manifest, fixture.plan, fixture.opts, CanonicalAtAdmission(), io.Discard, map[string]clients.Client{"codex-cli": fixture.client}, nil, deps)
+	var unverified *InstallCommittedUnverifiedError
+	var conflict *managedRegistrationFailureError
+	if !committed || !errors.As(err, &unverified) || !errors.As(err, &conflict) ||
+		conflict.id != ManagedRegistrationFailurePreconditionConflict || materializeCalls != 1 || core.calls != 0 {
+		t.Fatalf("missing relocation proof = %v/%v; materialize/core calls %d/%d", committed, err, materializeCalls, core.calls)
+	}
+	after, err := os.ReadFile(fixture.client.ConfigPath())
+	if err != nil || string(after) != string(before) {
+		t.Fatalf("missing relocation proof changed untouched fixture config: %v", err)
+	}
+	entries, err := os.ReadDir(fixture.stateDir)
+	if err != nil || len(entries) != 0 {
+		t.Fatalf("missing relocation proof left settlement files: %v", err)
+	}
+}
+
+func TestW10_InstallActivationDoesNotRequireReceiptWithoutNewRelocation(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		codex *managedRegistrationFrozenCodexRelocation
+	}{
+		{name: "no-codex"},
+		{name: "already-configured", codex: &managedRegistrationFrozenCodexRelocation{AlreadyConfigured: true}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			// This tests only the handoff discriminator; the existing reconciler
+			// still owns proof of a real previously configured entry.
+			input := managedRegistrationFrozenInstallInput{
+				Targets: []managedRegistrationFrozenInstallTarget{{Codex: tc.codex}},
+			}
+			capture := &managedInstallCodexActivation{}
+			if err := capture.bind(&input); err != nil {
+				t.Fatalf("no relocation should need a fresh receipt: %v", err)
+			}
+			if input.Targets[0].Desired.Disabled ||
+				(tc.codex != nil && tc.codex.expectedAppliedConfigSHA256.String() != "") {
+				t.Fatal("a missing receipt supplied activation or config identity")
+			}
+		})
+	}
+}
+
 func TestW10_CommandCoordinatorMutationThenReceiverOnce(t *testing.T) {
 	for _, tc := range []struct {
 		name          string
@@ -127,12 +209,12 @@ func TestW10_CommandCoordinatorMutationThenReceiverOnce(t *testing.T) {
 			fixture := newW10InstallCompositionFixture(t)
 			core := &w10ManagedInstallCoreFake{err: tc.managedErr}
 			materializeCalls := 0
-			deps := fixture.deps(core, func(_ context.Context, _ *API, _ *config.ServerManifest, plan *Plan, _ InstallOpts, _ ClientRoutingAuthorityRequest, _ io.Writer) error {
+			deps := fixture.deps(core, func(_ context.Context, _ *API, manifest *config.ServerManifest, plan *Plan, _ InstallOpts, _ ClientRoutingAuthorityRequest, w io.Writer) error {
 				materializeCalls++
 				if len(plan.ClientUpdates) != 1 {
 					t.Fatalf("PR core did not receive the frozen client update: %#v", plan.ClientUpdates)
 				}
-				return nil
+				return executeInstallToWithSymlinkConsents(w, manifest, plan, 0, false, nil, true, true, nil)
 			})
 			mutation := &w10InstallCommandMutation{fixture: fixture, deps: deps}
 			receiver := &commandReceiverFake{settlement: CommandSettlementV1{CommitState: "settled"}}
@@ -273,13 +355,17 @@ type w10InstallCompositionFixture struct {
 func newW10InstallCompositionFixture(t *testing.T) w10InstallCompositionFixture {
 	t.Helper()
 	// This fixture owns generic managed registration and its frozen Codex alias.
-	root := t.TempDir()
+	return newW10InstallCompositionFixtureAt(t, t.TempDir(), func(path string) error { return os.MkdirAll(path, 0o700) })
+}
+
+func newW10InstallCompositionFixtureAt(t *testing.T, root string, createParent func(string) error) w10InstallCompositionFixture {
+	t.Helper()
 	codexHome := filepath.Join(root, "codex-home")
 	stateDir := filepath.Join(root, "state")
-	if err := os.MkdirAll(codexHome, 0o700); err != nil {
+	if err := createParent(codexHome); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.MkdirAll(stateDir, 0o700); err != nil {
+	if err := createParent(stateDir); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("CODEX_HOME", codexHome)

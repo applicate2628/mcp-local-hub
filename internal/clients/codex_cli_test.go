@@ -2,6 +2,7 @@ package clients
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"os"
 	"os/exec"
@@ -396,6 +397,51 @@ args = ["serena", "start-mcp-server"]
 	}
 	if resolution.TargetEntryName != "serena-latest-mcphub" || !resolution.ExistingExactTarget {
 		t.Fatalf("resolution = %#v, want exact existing alias classification", resolution)
+	}
+	// Layer facts distinguish the global candidate from even an identical
+	// project alias. The normal resolver's decision is independent.
+	for _, tc := range []struct {
+		name      string
+		childTOML string
+		wantAlias bool
+		wantErr   bool
+	}{
+		{name: "no project alias"},
+		{name: "identical descendant alias", childTOML: global, wantAlias: true},
+		{name: "invalid descendant returns no partial facts", childTOML: "[mcp_servers", wantErr: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			workingDir := filepath.Join(root, tc.name)
+			child := filepath.Join(workingDir, ".codex", "config.toml")
+			if err := os.MkdirAll(filepath.Dir(child), 0o700); err != nil {
+				t.Fatal(err)
+			}
+			if tc.childTOML != "" {
+				if err := os.WriteFile(child, []byte(tc.childTOML), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			var got CodexHTTPAliasProjectObservation
+			err := WithCodexHTTPAliasProjectLayers(t.Context(), "serena-latest", root, workingDir, func(_ context.Context, _, _ string, paths []string, classify CodexHTTPAliasProjectClassifier) error {
+				var err error
+				got, err = classify(func(i int) ([]byte, bool, error) { return readCodexConfigNoReparse(paths[i]) })
+				return err
+			})
+			if tc.wantErr {
+				if !errors.Is(err, ErrCodexLayerParseFailed) || got != (CodexHTTPAliasProjectObservation{}) {
+					t.Fatalf("partial observation = %#v, %v", got, err)
+				}
+			} else if err != nil || !got.LogicalStdioPresent || got.PhysicalAliasPresent != tc.wantAlias {
+				t.Fatalf("project observation = %#v, %v; want stdio and alias=%v", got, err, tc.wantAlias)
+			}
+			if tc.childTOML == "" {
+				if _, err := os.Stat(child); !errors.Is(err, os.ErrNotExist) {
+					t.Fatalf("optional child config appeared: %v", err)
+				}
+			} else {
+				assertCodexLayerRefusalDidNotMutate(t, child, []byte(tc.childTOML))
+			}
+		})
 	}
 	globalAfter, _ := os.ReadFile(globalPath)
 	projectAfter, _ := os.ReadFile(projectPath)

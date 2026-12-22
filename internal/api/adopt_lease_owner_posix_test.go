@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"sort"
 	"testing"
 
@@ -130,6 +131,98 @@ func TestPosixAdoptLeaseReusesOneCanonicalInodeAcross100Settlements(t *testing.T
 		if names[i] != want[i] {
 			t.Fatalf("persistent lease namespace entries=%q, want exactly %q", names, want)
 		}
+	}
+}
+
+func TestPosixAdoptLeaseExistingObservationDoesNotCreateOrRepair(t *testing.T) {
+	statePathsHelper(t)
+	root := filepath.Join(hardenedTempDir(t), "state")
+	daemonStateRootOverride = root
+	const manifest = "posix-existing-observation"
+	namespace := filepath.Join(root, adoptProvenanceSnapshotSubdir)
+	guard := filepath.Join(namespace, adoptLeaseNamespaceLockLeaf)
+	slot := filepath.Join(namespace, manifest+adoptManifestLeaseSuffix)
+	ctx := t.Context()
+	noVisit := func(string) error {
+		t.Error("refused observation reached its visitor")
+		return nil
+	}
+	assertAbsentRefuses := func(absent string) {
+		t.Helper()
+		if err := withExistingPosixManifestMutationLease(ctx, manifest, noVisit); !hasLeaseFailureID(err, adoptLeaseFailureNamespaceRefused) {
+			t.Fatalf("observe with %s absent: %v, want typed namespace refusal", filepath.Base(absent), err)
+		}
+		if _, err := os.Lstat(absent); !errors.Is(err, os.ErrNotExist) {
+			t.Fatalf("observation created %s or could not confirm its absence: %v", filepath.Base(absent), err)
+		}
+	}
+	assertAbsentRefuses(root)
+	if err := os.Mkdir(root, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	assertAbsentRefuses(namespace)
+	if err := os.Mkdir(namespace, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	assertAbsentRefuses(guard)
+	if err := os.WriteFile(guard, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	assertAbsentRefuses(slot)
+
+	lease, acquired, err := tryAcquireManifestMutationLease(manifest)
+	if err != nil || !acquired {
+		t.Fatalf("ordinary manifest owner: acquired=%v err=%v", acquired, err)
+	}
+	if err := withExistingPosixManifestMutationLease(ctx, manifest, noVisit); !hasLeaseFailureID(err, adoptLeaseFailureBusy) {
+		t.Errorf("observe under the ordinary manifest owner: %v, want typed busy", err)
+	}
+	if err := lease.ReleaseAndRemove(); err != nil {
+		t.Fatal(err)
+	}
+	before := posixLeaseNamespaceEntryNames(t, namespace)
+	wantDev, wantIno := posixLeaseIdentity(t, slot)
+	// An existing owner-only root needs no write access for this observation.
+	// Calling the ordinary resolver here would repair the mode to 0700.
+	if err := os.Chmod(root, 0o500); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := os.Chmod(root, 0o700); err != nil {
+			t.Errorf("restore fixture state root: %v", err)
+		}
+	})
+	visits := 0
+	visit := func(stateRoot string) error {
+		if stateRoot != root {
+			t.Error("observation did not lend the admitted fixture state root")
+		}
+		visits++
+		return nil
+	}
+	if err := withExistingPosixManifestMutationLease(ctx, manifest, visit); err != nil || visits != 1 {
+		t.Fatalf("observe settled owner: visits=%d err=%v", visits, err)
+	}
+	info, err := os.Stat(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := info.Mode().Perm(); got != 0o500 {
+		t.Fatalf("observation changed state-root permissions: got %o, want 500", got)
+	}
+	if gotDev, gotIno := posixLeaseIdentity(t, slot); gotDev != wantDev || gotIno != wantIno {
+		t.Fatal("observation replaced the canonical ordinary manifest slot")
+	}
+	if got := posixLeaseNamespaceEntryNames(t, namespace); !slices.Equal(got, before) {
+		t.Fatalf("observation changed the lease namespace: got %q, want %q", got, before)
+	}
+
+	previous := adoptLeaseBeforeSettlementHook
+	t.Cleanup(func() { adoptLeaseBeforeSettlementHook = previous })
+	settleFault := errors.New("fixture settlement not confirmed")
+	adoptLeaseBeforeSettlementHook = func() error { return settleFault }
+	if err := withExistingPosixManifestMutationLease(ctx, manifest, visit); !hasLeaseFailureID(err, adoptLeaseFailureCleanup) || !errors.Is(err, settleFault) || visits != 2 {
+		t.Fatalf("unsettled observation did not report the original cleanup failure: visits=%d err=%v", visits, err)
 	}
 }
 

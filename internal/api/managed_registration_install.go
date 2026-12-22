@@ -85,6 +85,136 @@ func (core managedRegistrationInstallCoreV1) ReconcileInstall(ctx context.Contex
 	})
 }
 
+// This binds the source bytes and declared names, not current filesystem identity.
+type managedCodexFirstSource struct{ revision, projectRoot, workingDir string }
+
+func (s managedCodexFirstSource) firstInput(release managedRegistrationReleaseIdentity) string {
+	if !managedRegistrationCleanAbsolutePath(s.projectRoot) || !managedRegistrationCleanAbsolutePath(s.workingDir) ||
+		s.revision == "" || release.Version == "" || release.Commit == "" {
+		return ""
+	}
+	// Do not case-fold: distinct paths can differ only by case.
+	return managedRegistrationRuntimeHash("managed-registration/codex-first-input/v1", s.revision, s.projectRoot, s.workingDir, release.Version, release.Commit)
+}
+
+type managedInstallCodexActivation struct {
+	firstSource    managedCodexFirstSource
+	projectContext context.Context
+	projectSHA256  string
+	proof          clients.CodexManagedActivationProof
+	err            error
+	seen           bool
+}
+
+// The optional scope may lend the already authorized writer one time. Its
+// failure is not the writer's failure, and does not replay an attempted write.
+func writeWithOptionalCodexProjectOrigin(write func() error, scope func(func() error) (string, error)) (string, error) {
+	active, attempted, invalid := true, false, false
+	var writeErr error
+	origin, scopeErr := scope(func() error {
+		if !active || attempted {
+			invalid = true
+			return clients.ErrCodexLayerRootUnresolved
+		}
+		attempted = true
+		writeErr = write()
+		return writeErr
+	})
+	active = false
+	if !attempted {
+		return "", write()
+	}
+	if invalid || scopeErr != nil || writeErr != nil {
+		return "", writeErr
+	}
+	return origin, nil
+}
+
+// The concrete global relocation calls WriteConfig after its original source
+// and target guards, still under the global config writer lock. Only that
+// one write is in the additional project observation; inverse and readback
+// remain with the original writer. Consent-specific writers are untouched.
+func (capture *managedInstallCodexActivation) firstProjectWriter(logical, physical string, source clients.CodexTransport, writer clients.WriteConfigFileFunc) clients.WriteConfigFileFunc {
+	if capture == nil || capture.projectContext == nil || writer != nil ||
+		source != clients.CodexTransportHTTP || physical != logical+"-mcphub" ||
+		!managedRegistrationCleanAbsolutePath(capture.firstSource.projectRoot) ||
+		!managedRegistrationCleanAbsolutePath(capture.firstSource.workingDir) {
+		return writer
+	}
+	return func(path string, data []byte) error {
+		capture.projectSHA256 = ""
+		// The default writer can still follow an authorized alternate route.
+		// Do not hold the project scope across that route or an interactive prompt.
+		if OperatorAllowsClientConfigSymlink() || (InteractiveSymlinkConsent != nil && !operatorRequiresSingleUserHome()) {
+			return clients.WriteConfigFile(path, data)
+		}
+		origin, writeErr := writeWithOptionalCodexProjectOrigin(func() error {
+			return clients.WriteConfigFile(path, data)
+		}, func(write func() error) (string, error) {
+			return withManagedCodexAliasProjectOrigin(capture.projectContext, logical, capture.firstSource.projectRoot, capture.firstSource.workingDir, path, func(string) error {
+				return write()
+			})
+		})
+		capture.projectSHA256 = origin
+		return writeErr
+	}
+}
+
+func managedCodexPhysicalFirstInput(declared, projectSHA256 string) string {
+	if declared == "" || projectSHA256 == "" {
+		return ""
+	}
+	return managedRegistrationRuntimeHash("managed-registration/codex-first-input-physical/v1", declared, projectSHA256)
+}
+
+func (capture *managedInstallCodexActivation) observe(result clients.CodexHTTPRelocationResult) {
+	if capture.seen {
+		capture.err = newManagedRegistrationFailure(ManagedRegistrationFailurePreconditionConflict, nil)
+		return
+	}
+	capture.seen = true
+	capture.proof, capture.err = result.ManagedActivationProof()
+}
+
+func (capture *managedInstallCodexActivation) bind(input *managedRegistrationFrozenInstallInput) error {
+	if capture.err != nil {
+		return capture.err
+	}
+	index := -1
+	for i, target := range input.Targets {
+		if target.Codex == nil || target.Codex.AlreadyConfigured {
+			continue
+		}
+		if index >= 0 {
+			return newManagedRegistrationFailure(ManagedRegistrationFailurePreconditionConflict, nil)
+		}
+		index = i
+	}
+	// Only this invocation's committed relocation can attest a new alias.
+	if (index >= 0) != capture.seen {
+		return newManagedRegistrationFailure(ManagedRegistrationFailurePreconditionConflict, nil)
+	}
+	if index < 0 {
+		return nil
+	}
+	target := &input.Targets[index]
+	client := input.ClientPopulation[target.ClientID]
+	if client == nil {
+		return newManagedRegistrationFailure(ManagedRegistrationFailurePreconditionConflict, nil)
+	}
+	disabled, appliedConfig, ok := capture.proof.Match(client.ConfigPath(), target.LogicalEntryName, target.PhysicalEntryName, target.Codex.ExpectedSource, target.Desired)
+	if !ok {
+		return newManagedRegistrationFailure(ManagedRegistrationFailurePreconditionConflict, nil)
+	}
+	target.Desired.Disabled = disabled
+	target.Codex.expectedAppliedConfigSHA256 = appliedConfig
+	target.Codex.firstInput = capture.firstSource.firstInput(input.ReleaseIdentity)
+	if firstPhysical := managedCodexPhysicalFirstInput(target.Codex.firstInput, capture.projectSHA256); firstPhysical != "" {
+		target.Codex.firstInput = firstPhysical
+	}
+	return nil
+}
+
 func (a *API) executeManagedRegistrationInstall(
 	ctx context.Context,
 	manifest *config.ServerManifest,
@@ -107,12 +237,23 @@ func (a *API) executeManagedRegistrationInstall(
 			return false, err
 		}
 	}
+	capture := &managedInstallCodexActivation{firstSource: plan.managedCodexFirstSource, projectContext: ctx}
+	if settleManaged {
+		if plan.managedCodexActivation != nil {
+			return false, newManagedRegistrationFailure(ManagedRegistrationFailurePreconditionConflict, nil)
+		}
+		plan.managedCodexActivation = capture
+		defer func() { plan.managedCodexActivation = nil }()
+	}
 	if err := deps.Materialize(ctx, a, manifest, plan, opts, authority, writer); err != nil {
 		return false, err
 	}
 	materializationCommitted = !opts.DryRun
 	if !settleManaged {
 		return materializationCommitted, nil
+	}
+	if err := capture.bind(&input); err != nil {
+		return true, &InstallCommittedUnverifiedError{cause: err}
 	}
 	if deps.Core == nil {
 		return true, &InstallCommittedUnverifiedError{cause: fmt.Errorf("managed registration install core is unavailable")}

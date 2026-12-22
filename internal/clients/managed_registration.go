@@ -590,15 +590,8 @@ func (l *lockingClient) ManagedRegistrationDesiredMatchesSnapshot(ctx context.Co
 		if current != expected {
 			return managedRegistrationError(ManagedRegistrationFailurePreconditionConflict)
 		}
-		validated, failure := l.validateManagedRegistrationDesired(entryName, desired)
-		if failure != ManagedRegistrationFailureNone {
-			return managedRegistrationError(failure)
-		}
-		matchesReadback, _ := managedRegistrationDesiredMatchesReadback(validated, raw)
-		matched = matchesReadback &&
-			current.DesiredProjectionSHA256 == validated.projectionSHA256 &&
-			current.TargetIdentitySHA256 == validated.targetIdentitySHA256
-		return nil
+		matched, captureErr = l.managedRegistrationDesiredMatchesProjection(entryName, desired, raw, current)
+		return captureErr
 	})
 	if lockErr != nil {
 		return false, lockErr
@@ -607,6 +600,17 @@ func (l *lockingClient) ManagedRegistrationDesiredMatchesSnapshot(ctx context.Co
 		return false, managedRegistrationError(ManagedRegistrationFailurePreconditionConflict)
 	}
 	return matched, nil
+}
+
+func (l *lockingClient) managedRegistrationDesiredMatchesProjection(entryName string, desired MCPEntry, raw managedRegistrationRawState, current ManagedRegistrationEntrySnapshot) (bool, error) {
+	validated, failure := l.validateManagedRegistrationDesired(entryName, desired)
+	if failure != ManagedRegistrationFailureNone {
+		return false, managedRegistrationError(failure)
+	}
+	matchesReadback, _ := managedRegistrationDesiredMatchesReadback(validated, raw)
+	return matchesReadback &&
+		current.DesiredProjectionSHA256 == validated.projectionSHA256 &&
+		current.TargetIdentitySHA256 == validated.targetIdentitySHA256, nil
 }
 
 type managedRegistrationMutationOperation uint8

@@ -110,13 +110,8 @@ func (p apiCommandMutationAdapter) Restart(ctx context.Context, req RestartComma
 func (a *API) installCommandMutation(ctx context.Context, opts InstallOpts) (InstallMutationReceiptV1, error) {
 	var receipt InstallMutationReceiptV1
 	err := a.installWithFrozenPlan(ctx, opts, func(frozen InstallMutationReceiptV1) { receipt = frozen })
-	if err != nil {
-		return receipt, err
-	}
-	if !receipt.DryRun {
-		receipt.Committed = true
-	}
-	return receipt, nil
+	// A nil error cannot substitute for the mutation owner's commit receipt.
+	return receipt, err
 }
 
 func (a *API) restartCommandMutation(ctx context.Context, req RestartCommandRequestV1) (RestartMutationReceiptV1, error) {
