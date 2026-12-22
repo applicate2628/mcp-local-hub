@@ -14,6 +14,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/pelletier/go-toml/v2"
+
 	"mcp-local-hub/internal/clients"
 	"mcp-local-hub/internal/config"
 	"mcp-local-hub/internal/scheduler"
@@ -169,7 +171,8 @@ func TestBuildPlanWithOpts_CodexCrossLayerCollisionFreezesAlias(t *testing.T) {
 	if err := os.MkdirAll(filepath.Dir(globalPath), 0o700); err != nil {
 		t.Fatalf("create sandboxed Codex config parent: %v", err)
 	}
-	if err := os.WriteFile(globalPath, []byte("[mcp_servers.serena-latest]\nurl = \"http://127.0.0.1:9292/mcp\"\nenabled = false\n"), 0o600); err != nil {
+	globalFixture := []byte("[mcp_servers.serena-latest]\nurl = \"http://127.0.0.1:9292/mcp\"\nenabled = false\n")
+	if err := os.WriteFile(globalPath, globalFixture, 0o600); err != nil {
 		t.Fatalf("write global HTTP fixture: %v", err)
 	}
 
@@ -204,6 +207,13 @@ func TestBuildPlanWithOpts_CodexCrossLayerCollisionFreezesAlias(t *testing.T) {
 	if got := plan.ClientUpdates[0].EntryName; got != "serena-latest-mcphub" {
 		t.Fatalf("Codex target entry = %q, want frozen alias %q", got, "serena-latest-mcphub")
 	}
+	globalAfterPlan, err := os.ReadFile(globalPath)
+	if err != nil {
+		t.Fatalf("read global config after plan: %v", err)
+	}
+	if !bytes.Equal(globalAfterPlan, globalFixture) {
+		t.Fatal("global config changed during planning")
+	}
 	projectAfter, err := os.ReadFile(projectPath)
 	if err != nil {
 		t.Fatalf("read project config after plan: %v", err)
@@ -226,6 +236,17 @@ func TestBuildPlanWithOpts_CodexCrossLayerCollisionFreezesAlias(t *testing.T) {
 	if !bytes.Contains(globalAfter, []byte("[mcp_servers.serena-latest-mcphub]")) || bytes.Contains(globalAfter, []byte("command")) {
 		t.Fatalf("global alias is not a standalone HTTP table:\n%s", globalAfter)
 	}
+	var settled struct {
+		Servers map[string]struct {
+			Enabled *bool `toml:"enabled"`
+		} `toml:"mcp_servers"`
+	}
+	if err := toml.Unmarshal(globalAfter, &settled); err != nil {
+		t.Fatalf("decode global Codex config after apply: %v", err)
+	}
+	if enabled := settled.Servers[plan.ClientUpdates[0].EntryName].Enabled; enabled == nil || *enabled {
+		t.Fatal("alias relocation did not preserve explicit disabled activation")
+	}
 	projectAfterApply, err := os.ReadFile(projectPath)
 	if err != nil {
 		t.Fatalf("read project config after apply: %v", err)
@@ -234,30 +255,29 @@ func TestBuildPlanWithOpts_CodexCrossLayerCollisionFreezesAlias(t *testing.T) {
 		t.Fatalf("project config changed during apply:\nwant %q\n got %q", projectBytes, projectAfterApply)
 	}
 
+	// The direct client writer above does not issue managed-registration
+	// origin. A fresh planner must not reuse a policy-bearing alias without it.
 	repeatPlan, err := BuildPlanWithOpts(m, BuildPlanOpts{
 		IncludeAllClients: true,
 		CodexProjectRoot:  projectRoot,
 		CodexWorkingDir:   workingDir,
 	})
-	if err != nil {
-		t.Fatalf("repeat BuildPlanWithOpts: %v", err)
-	}
-	if len(repeatPlan.ClientUpdates) != 1 || repeatPlan.ClientUpdates[0].EntryName != "serena-latest-mcphub" {
-		t.Fatalf("repeat plan did not retain frozen target: %+v", repeatPlan.ClientUpdates)
-	}
-	var repeatOutput bytes.Buffer
-	if err := executeInstallToWithSymlinkConsents(&repeatOutput, m, repeatPlan, 0, false, nil, true, true, nil); err != nil {
-		t.Fatalf("repeat execute frozen Codex plan: %v", err)
+	if !errors.Is(err, clients.ErrCodexTargetNameConflict) || repeatPlan != nil {
+		t.Errorf("cold plan without managed origin: plan returned=%t, err=%v; want no plan and target conflict", repeatPlan != nil, err)
 	}
 	globalAfterRepeat, err := os.ReadFile(globalPath)
 	if err != nil {
 		t.Fatalf("read global config after repeat: %v", err)
 	}
 	if !bytes.Equal(globalAfterRepeat, globalAfter) {
-		t.Fatalf("repeat changed settled global config:\nwant %q\n got %q", globalAfter, globalAfterRepeat)
+		t.Error("cold plan changed the settled global config")
 	}
-	if !strings.Contains(repeatOutput.String(), "already configured") {
-		t.Fatalf("repeat result is not explicit: %q", repeatOutput.String())
+	projectAfterRepeat, err := os.ReadFile(projectPath)
+	if err != nil {
+		t.Fatalf("read project config after repeat: %v", err)
+	}
+	if !bytes.Equal(projectAfterRepeat, projectBytes) {
+		t.Error("cold plan changed the project config")
 	}
 }
 
