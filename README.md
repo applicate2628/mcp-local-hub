@@ -58,6 +58,8 @@ Default and optional client bindings depend on the server manifest. Claude Code 
 | `mcphub manifest show memory` | Read the Memory server recipe. |
 | `mcphub stop --server memory` | Stop the managed Memory instance. |
 
+After intentionally quitting the Hub, use `mcphub gui --resume` to open the dashboard again. This does not enable logon autostart.
+
 For adoption of existing stdio entries, workspace registration, backups, and rollback, see the [CLI reference](docs/cli-reference.md). Catalog listings are not a guarantee that a server is installed or ready. Some entries document external tools or services that you must supply separately.
 
 ## Update or uninstall
