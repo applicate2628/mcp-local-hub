@@ -548,14 +548,18 @@ func (b *installManifestLeaseBorrow) buildPlan(m *config.ServerManifest, opts Bu
 // outlive provenance close and mistake the missing receipt for an unrelated
 // server. Keep the existing outermost lease through apply and rollback; previews
 // remain read-only. Callers already inside adopt use the lease-held body.
-func withInstallManifestLease(opts InstallOpts, apply func(InstallOpts, *installManifestLeaseBorrow) error) (err error) {
+func withInstallManifestLease(opts InstallOpts, apply func(InstallOpts, *installManifestLeaseBorrow) error) error {
+	return withInstallManifestLeaseUsing(opts, apply, manifestMutationLeaseOwner{})
+}
+
+func withInstallManifestLeaseUsing(opts InstallOpts, apply func(InstallOpts, *installManifestLeaseBorrow) error, owner manifestMutationLeaseOwner) (err error) {
 	if err := checkManifestName(opts.Server); err != nil {
 		return err
 	}
 	if opts.DryRun {
 		return apply(opts, nil)
 	}
-	lease, acquired, leaseErr := acquireAdoptLeaseForApply(manifestMutationLeaseOwner{}, opts.Server)
+	lease, acquired, leaseErr := acquireAdoptLeaseForApply(owner, opts.Server)
 	if leaseErr != nil || !acquired {
 		if leaseErr == nil {
 			leaseErr = newLeaseFailure(adoptLeaseFailureBusy, true, false)

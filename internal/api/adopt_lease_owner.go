@@ -233,17 +233,26 @@ func tryAcquireAdoptManifestLease(manifestName string) (*AdoptManifestLease, boo
 // Manifest writes and installs own only a lock, never a snapshot directory.
 // Keep the same OS lease identity without importing adoption's reserved-suffix
 // rule into ordinary server names. Snapshot-owning callers retain the guard.
-type manifestMutationLeaseOwner struct{}
+type manifestMutationLeaseOwner struct {
+	acquirePlatform func(string) (adoptManifestLeasePlatform, bool, error)
+}
 
-func (manifestMutationLeaseOwner) AcquireAdoptLease(name string) (AdoptLease, bool, error) {
-	return tryAcquireManifestMutationLease(name)
+func (owner manifestMutationLeaseOwner) AcquireAdoptLease(name string) (AdoptLease, bool, error) {
+	if owner.acquirePlatform == nil {
+		return tryAcquireManifestMutationLease(name)
+	}
+	return acquireManifestMutationLeaseUsing(name, owner.acquirePlatform)
 }
 
 func tryAcquireManifestMutationLease(manifestName string) (*AdoptManifestLease, bool, error) {
+	return acquireManifestMutationLeaseUsing(manifestName, acquireAdoptManifestLeasePlatform)
+}
+
+func acquireManifestMutationLeaseUsing(manifestName string, acquire func(string) (adoptManifestLeasePlatform, bool, error)) (*AdoptManifestLease, bool, error) {
 	if err := checkManifestName(manifestName); err != nil {
 		return nil, false, err
 	}
-	impl, acquired, err := acquireAdoptManifestLeasePlatform(manifestName)
+	impl, acquired, err := acquire(manifestName)
 	if err != nil || !acquired {
 		return nil, acquired, err
 	}
