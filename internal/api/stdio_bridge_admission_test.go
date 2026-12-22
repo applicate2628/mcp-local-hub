@@ -41,6 +41,7 @@ func admitFrozenStdioBridgeRequest(t *testing.T, ctx context.Context, request Fr
 		if closeErr := a.CloseStdioBridgeAdmissions(context.Background()); closeErr != nil {
 			if helperParent != "" {
 				closeErr = fmt.Errorf("admission helper temp parent retained at %q: %w", helperParent, closeErr)
+				t.Error(closeErr)
 			}
 			err = errors.Join(err, closeErr)
 			return
