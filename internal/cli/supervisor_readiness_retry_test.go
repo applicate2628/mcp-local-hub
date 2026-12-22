@@ -106,6 +106,7 @@ func TestObserveSupervisorReadiness_RetryableHostFailureStatusAndScanRecoverSame
 	})
 	stateDir := apitest.HardenedDir(t, shortRoot)
 	t.Setenv("LOCALAPPDATA", stateDir)
+	t.Setenv("XDG_STATE_HOME", stateDir)
 	t.Setenv("MCPHUB_STATE_DIR_OVERRIDE", stateDir)
 	t.Cleanup(api.SetDaemonStateRootForTest(stateDir))
 	configPath := filepath.Join(stateDir, "claude.json")

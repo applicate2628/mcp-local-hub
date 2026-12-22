@@ -624,13 +624,14 @@ Instead:
   value (`lk == nil`) is "no bypass" and is the default for every existing call site.
 - The token is mintable ONLY by `(*SupervisorLock).AllowSpecBearingWriteBypass()` — i.e. the ONLY way to
   obtain a non-nil token is to already hold a real `*SupervisorLock` returned by `AcquireSupervisorLock`.
-- The gate verifies IDENTITY at use time, not truthiness: it skips the probe ONLY when the token's `lk` is
-  non-nil AND the lock is still held (`lk.fl != nil` — `Release()` nils `fl`) AND the lock's `path`
-  resolves to the gate's own `filepath.Join(stateDir, "supervisor.lock")`. A token whose lock leaf does
-  NOT match the gate's `stateDir` is REJECTED (treated as no-bypass → the probe runs → fail-closed), which
-  folds the path-consistency check INTO the gate itself. A verified bypass emits the info event
-  `spec-bearing-write-allowed-under-caller-lock` (carrying the matched lock path); a forged, mismatched, or
-  already-released token never bypasses.
+- A supplied nonzero token for another state directory or an already released lock is **not**
+  equivalent to an omitted token. Runtime Product preflight returns a typed `AdmissionError`
+  (`ID: canonical-mcphub`) before intent handling, scheduler mutation, or the §7.1 liveness probe.
+  Existing intent bytes are unchanged; absent intent stays absent. Neither late write-gate event is emitted.
+- For an admitted operation introducing `runtime_spec`, §7.1 still checks the lock at write time.
+  Only a matching, still-held lock skips the probe and emits `spec-bearing-write-allowed-under-caller-lock`
+  with the matched path. Without that proof (including the ordinary zero-token route), the probe runs.
+  Running or undeterminable liveness refuses the write and emits `spec-bearing-install-refused`.
 
 Net: a caller that does not hold the matching lock CANNOT obtain a non-nil bypass, so the invariant is
 enforced by the type system plus an identity check, not by a code comment.

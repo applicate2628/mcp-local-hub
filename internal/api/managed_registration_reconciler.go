@@ -105,6 +105,12 @@ func (r *ManagedRegistrationReconciler) planEntry(
 	if before.ClientID != intent.ClientID {
 		return managedRegistrationPlannedEntry{}, newManagedRegistrationFailure(ManagedRegistrationFailureSafeProjectionFailed, nil)
 	}
+	if intent.Codex != nil {
+		applied := intent.Codex.expectedAppliedConfigSHA256
+		if applied.String() != "" && (!requireAlreadyDesired || before.ConfigSHA256 != applied) {
+			return managedRegistrationPlannedEntry{}, newManagedRegistrationFailure(ManagedRegistrationFailurePreconditionConflict, nil)
+		}
+	}
 	if r.entryHasLegacyManagedRelationship(intent) {
 		target, err := resolveManagedRegistrationTarget(intent, targets)
 		if err != nil {
@@ -298,6 +304,26 @@ func (r *ManagedRegistrationReconciler) settleLegacyExactEntry(ctx context.Conte
 	}
 	journalRow := journal.Rows[plan.journalIndex]
 	row := managedRegistrationReportRow(journal.GenerationID, journalRow)
+	finalRow := journalRow
+	finalRow.Settlement = clients.ManagedRegistrationSettlementSettled
+	finalRow.Phase = ManagedRegistrationPhaseSettlement
+	if codex := plan.intent.Codex; codex != nil && codex.expectedAppliedConfigSHA256.String() != "" {
+		if codex.AlreadyConfigured || codex.SourceEntryName != plan.intent.Server || codex.TargetEntryName != plan.intent.EntryName ||
+			codex.expectedAppliedConfigSHA256 != finalRow.After.ConfigSHA256 {
+			return row, nil, newManagedRegistrationFailure(ManagedRegistrationFailurePreconditionConflict, nil)
+		}
+		receipt, err := managedRegistrationCodexAliasRelocationV1(*journal, finalRow, codex.SourceEntryName, codex.TargetEntryName)
+		if err != nil {
+			return row, nil, err
+		}
+		finalRow.CodexAliasRelocationV1 = receipt
+		// Optional evidence must not change the outcome of this first install.
+		if codex.firstInput != "" {
+			if contextID, parseErr := managedRegistrationFingerprintFromHex(finalRow.codexFirstContext(codex.firstInput)); parseErr == nil {
+				finalRow.CodexFirstContextV1 = contextID
+			}
+		}
+	}
 	if err := r.projectAndVerify(ctx, r.options.StateDir, plan.intent.Server, row, now); err != nil {
 		return row, nil, err
 	}
@@ -307,12 +333,11 @@ func (r *ManagedRegistrationReconciler) settleLegacyExactEntry(ctx context.Conte
 	if err := r.journal.write(ctx, *journal); err != nil {
 		return managedRegistrationReportRow(journal.GenerationID, journalRow), nil, err
 	}
-	journalRow.Settlement = clients.ManagedRegistrationSettlementSettled
-	journal.Rows[plan.journalIndex] = journalRow
+	journal.Rows[plan.journalIndex] = finalRow
 	if err := r.journal.write(ctx, *journal); err != nil {
-		return managedRegistrationReportRow(journal.GenerationID, journalRow), nil, err
+		return managedRegistrationReportRow(journal.GenerationID, finalRow), nil, err
 	}
-	row = managedRegistrationReportRow(journal.GenerationID, journalRow)
+	row = managedRegistrationReportRow(journal.GenerationID, finalRow)
 	event, _ := managedRegistrationSettledEvent(row)
 	return row, &event, nil
 }
