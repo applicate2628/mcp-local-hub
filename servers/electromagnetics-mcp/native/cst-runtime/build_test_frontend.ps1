@@ -1,6 +1,43 @@
 #Requires -Version 5.1
 param([Parameter(Mandatory=$true)][string]$OutputPath)
 $ErrorActionPreference = 'Stop'
+
+function ConvertTo-CstFixtureArgument([AllowEmptyString()][string]$Value) {
+    # ProcessStartInfo.Arguments on .NET Framework takes the Windows CRT command line.
+    if ($Value.Contains([string][char]0)) {
+        throw 'CST test frontend tool arguments cannot contain NUL.'
+    }
+    $escaped = [regex]::Replace($Value, '(\\*)"', '$1$1\"')
+    $escaped = [regex]::Replace($escaped, '(\\+)\z', '$1$1')
+    return '"' + $escaped + '"'
+}
+
+function Invoke-CstFixtureTool([string]$Tool, [string[]]$ToolArgs) {
+    if ([IO.Path]::GetFullPath($Tool) -ne $Tool) {
+        throw "CST test frontend requires an absolute tool path: $Tool"
+    }
+    $start = New-Object System.Diagnostics.ProcessStartInfo
+    $start.FileName = $Tool
+    $start.Arguments = ($ToolArgs | ForEach-Object { ConvertTo-CstFixtureArgument $_ }) -join ' '
+    $start.UseShellExecute = $false
+    $start.CreateNoWindow = $true
+    $start.RedirectStandardOutput = $true
+    $start.RedirectStandardError = $true
+    $child = [System.Diagnostics.Process]::Start($start)
+    if ($null -eq $child) {
+        throw "CST test frontend could not launch: $Tool"
+    }
+    try {
+        $stdout = $child.StandardOutput.ReadToEndAsync()
+        $stderr = $child.StandardError.ReadToEndAsync()
+        $child.WaitForExit()
+        [Console]::Error.Write($stderr.Result)
+        return [pscustomobject]@{ ExitCode = $child.ExitCode; Stdout = $stdout.Result }
+    } finally {
+        $child.Dispose()
+    }
+}
+
 $root = $PSScriptRoot
 $programFilesX86 = ${env:ProgramFiles(x86)}
 if ([string]::IsNullOrWhiteSpace($programFilesX86)) {
@@ -10,13 +47,32 @@ $vswhere = Join-Path $programFilesX86 'Microsoft Visual Studio\Installer\vswhere
 if (-not (Test-Path -LiteralPath $vswhere -PathType Leaf)) {
     throw "CST test frontend requires vswhere.exe: $vswhere"
 }
-$vsOutput = @(& $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath)
-if ($LASTEXITCODE -ne 0) {
-    throw "CST test frontend Visual C++ discovery failed: vswhere exit code $LASTEXITCODE"
+# The normal stable policy is unchanged. An isolated fixture runner may explicitly select Preview.
+$vsChannel = $env:MCPHUB_CST_TEST_VS_CHANNEL
+if ([string]::IsNullOrWhiteSpace($vsChannel)) {
+    $vsChannel = 'stable'
 }
-$vsPaths = @($vsOutput | ForEach-Object { ([string]$_).Trim() } | Where-Object { $_ -ne '' })
+$vcComponent = 'Microsoft.VisualStudio.Component.VC.Tools.x86.x64'
+if ($vsChannel -eq 'preview') {
+    $vsArgs = @('-prerelease', '-products', '*', '-requires', $vcComponent, '-format', 'json')
+} elseif ($vsChannel -eq 'stable') {
+    $vsArgs = @('-latest', '-products', '*', '-requires', $vcComponent, '-property', 'installationPath')
+} else {
+    throw 'MCPHUB_CST_TEST_VS_CHANNEL must be stable or preview.'
+}
+$vsResult = Invoke-CstFixtureTool $vswhere $vsArgs
+if ($vsResult.ExitCode -ne 0) {
+    throw "CST test frontend Visual C++ discovery failed: vswhere exit code $($vsResult.ExitCode)"
+}
+if ($vsChannel -eq 'preview') {
+    $instances = ConvertFrom-Json -InputObject $vsResult.Stdout
+    $vsPaths = @($instances | Where-Object { $_.isPrerelease -eq $true -and $_.isComplete -eq $true } |
+        ForEach-Object { ([string]$_.installationPath).Trim() } | Where-Object { $_ -ne '' })
+} else {
+    $vsPaths = @(($vsResult.Stdout -split '\r?\n') | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne '' })
+}
 if ($vsPaths.Count -ne 1) {
-    throw 'CST test frontend requires one installed Visual C++ x64 toolchain; vswhere returned no unique installation with Microsoft.VisualStudio.Component.VC.Tools.x86.x64.'
+    throw "CST test frontend requires one Visual C++ x64 toolchain on channel '$vsChannel' with $vcComponent."
 }
 $vs = $vsPaths[0]
 if (-not (Test-Path -LiteralPath $vs -PathType Container)) {
@@ -72,8 +128,13 @@ if (-not (Test-Path -LiteralPath $outputDirectory -PathType Container)) {
 $obj = [IO.Path]::ChangeExtension($OutputPath, '.obj')
 $flags = @('/nologo','/c','/TC','/O2','/Oi-','/GS-','/GR-','/Zl','/W4','/WX','/guard:cf','/DUNICODE','/D_UNICODE','/DCST_TEST_FRONTEND_E2E')
 foreach($path in $includes){$flags += "/I$path"}
-& $cl @flags "/Fo$obj" $source; if($LASTEXITCODE){throw "cl failed: $LASTEXITCODE"}
-& $link /NOLOGO /NODEFAULTLIB /ENTRY:mcphub_cst_entry /SUBSYSTEM:WINDOWS /MACHINE:X64 /MANIFEST:NO /INCREMENTAL:NO /OPT:REF /OPT:ICF /DYNAMICBASE /HIGHENTROPYVA /NXCOMPAT /CETCOMPAT /GUARD:CF /DEPENDENTLOADFLAG:0x800 /BREPRO /RELEASE "/OUT:$OutputPath" $obj $kernel32; if($LASTEXITCODE){throw "link failed: $LASTEXITCODE"}
+$compile = Invoke-CstFixtureTool $cl ($flags + @("/Fo$obj", $source))
+[Console]::Out.Write($compile.Stdout)
+if ($compile.ExitCode -ne 0) { throw "cl failed: $($compile.ExitCode)" }
+$linkFlags = @('/NOLOGO','/NODEFAULTLIB','/ENTRY:mcphub_cst_entry','/SUBSYSTEM:WINDOWS','/MACHINE:X64','/MANIFEST:NO','/INCREMENTAL:NO','/OPT:REF','/OPT:ICF','/DYNAMICBASE','/HIGHENTROPYVA','/NXCOMPAT','/CETCOMPAT','/GUARD:CF','/DEPENDENTLOADFLAG:0x800','/BREPRO','/RELEASE',"/OUT:$OutputPath",$obj,$kernel32)
+$linked = Invoke-CstFixtureTool $link $linkFlags
+[Console]::Out.Write($linked.Stdout)
+if ($linked.ExitCode -ne 0) { throw "link failed: $($linked.ExitCode)" }
 $trashDirectory = Join-Path $outputDirectory ('trash-cst-test-frontend-' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $trashDirectory | Out-Null
 Move-Item -LiteralPath $obj -Destination (Join-Path $trashDirectory ([IO.Path]::GetFileName($obj)))

@@ -209,7 +209,7 @@ func (opts ExecuteAdoptOpts) install(ctx context.Context, a *API, installOpts In
 	if opts.installFn != nil {
 		return opts.installFn(ctx, a, installOpts)
 	}
-	return a.installWithAdoptLeaseHeld(ctx, installOpts, nil)
+	return a.installWithAdoptLeaseHeld(ctx, installOpts, nil, nil)
 }
 
 // AdoptStageError is the closed transaction outcome returned by the apply
