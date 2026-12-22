@@ -372,7 +372,7 @@ $entryBuildPath = if ($bundleBuild) {
 $entrySetAdmissionCommand = [ordered]@{
     executable = "go"
     argv = @("run", "./tools/windows-product-validate",
-    argv = @("run", "./tools/windows-product-validate",
+        "--validate-entry-set-build", $entryBuildPath,
         "--expected-entry-set-build-id", $entrySetBuildID,
         "--expected-canonical-entry-sha256", $unreceivedEntryHash,
         "--canonical-entry-reverse-projection", $canonicalEntryReverseProjection,
