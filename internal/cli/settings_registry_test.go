@@ -501,7 +501,13 @@ func TestMain(m *testing.M) {
 	restoreClientEnv()
 	restoreStdioAdmission()
 	restore()
-	if cleanupErr := apitest.RemoveTestMainRoot(tmp); cleanupErr != nil {
+	cleanupErr := apitest.RemoveTestMainRoot(tmp)
+	if mcphubBin != "" {
+		if err := os.Remove(mcphubBin); err != nil && !errors.Is(err, os.ErrNotExist) {
+			cleanupErr = errors.Join(cleanupErr, err)
+		}
+	}
+	if cleanupErr != nil {
 		if code == 0 {
 			code = 1
 		}
@@ -543,6 +549,7 @@ func classifyCLITestHelperDispatch(args []string, getenv func(string) string) cl
 		{overlayActive, getenv(overlayMarkerHelperSentinelEnv) == "1" && filepath.IsAbs(getenv(overlayMarkerHelperDumpPathEnv)) && (selector == "^TestSpawnEnvDumpHelper$" || productionArgvMarker == "1" && validCLIOverlayProductionArgv(args))},
 		{getenv(forensicsSinkChildEnv) != "", filepath.IsAbs(getenv(forensicsSinkChildEnv)) && ((selector == "TestSupervisorStderrSink_CapturesRuntimePanic" && getenv(forensicsSinkChildModeEnv) == "") || (selector == "TestSupervisorStderrSink_CapturesMainGoroutinePanic" && getenv(forensicsSinkChildModeEnv) == "main"))},
 		{productionArgvMarker != "" && !overlayActive, productionArgvMarker == "1" && len(args) == 2 && args[1] == "supervise"},
+		{getenv(codeGraphCompatHelperEnv) == "1", len(args) == 3 && args[1] == codeGraphCompatHelperRunArg && args[2] == "--"},
 	}
 	active := 0
 	selected := -1

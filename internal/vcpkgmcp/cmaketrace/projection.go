@@ -1,6 +1,7 @@
 package cmaketrace
 
 import (
+	"encoding/json"
 	"strconv"
 	"unicode/utf8"
 
@@ -118,6 +119,13 @@ func (r Result) PublicResultRequiresProjection(limit int) bool {
 	return false
 }
 
+// Marshal can emit an escaped or literal replacement for an invalid byte.
+// Measure that width once, without allocating any of the input strings.
+var jsonInvalidUTF8ByteWidth = func() int {
+	encoded, _ := json.Marshal("\xff") // Marshal accepts Go strings.
+	return len(encoded) - len(`""`)
+}()
+
 // encodedJSONStringBytes matches encoding/json's default string escaping
 // without allocating the encoded string. Admission must charge wire bytes,
 // not decoded source bytes.
@@ -144,7 +152,7 @@ func encodedJSONStringBytes(value string) int {
 		r, size := utf8.DecodeRuneInString(value[i:])
 		switch {
 		case r == utf8.RuneError && size == 1:
-			encoded += utf8.RuneLen(r)
+			encoded += jsonInvalidUTF8ByteWidth
 		case r == '\u2028' || r == '\u2029':
 			encoded += 6
 		default:
