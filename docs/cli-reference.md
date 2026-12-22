@@ -29,9 +29,13 @@ For install / per-client behaviour / troubleshooting see
 | Command | What it does |
 |---|---|
 | `mcphub scan` | Classify every MCP entry across managed clients into `via-hub`, `can-migrate`, `unknown`, `per-session`, `not-installed` |
-| `mcphub migrate --server <n>` | Rewrite stdio client entries to hub HTTP for a given server |
+| `mcphub migrate <server>...` | Rewrite stdio client entries to hub HTTP for the given servers |
 | `mcphub manifest list` | List every manifest under `servers/*/manifest.yaml` |
 | `mcphub manifest show <name>` | Print a manifest's contents |
+
+`--clients` limits only the ordinary client-entry rewrite. The separate Serena
+migration (`mcphub migrate serena legacy-to-dynamic-pool`) does not support
+skipping individual clients.
 
 ### Adopt an existing enabled stdio entry
 
