@@ -36,13 +36,13 @@ const (
 
 var (
 	ErrIdempotencyConflict = errors.New("SONNET_IDEMPOTENCY_CONFLICT")
-	ErrResultPending      = errors.New("SONNET_RESULT_PENDING")
-	ErrForceRequired      = errors.New("SONNET_FORCE_REQUIRED")
-	ErrUnknownRun         = errors.New("SONNET_RUN_NOT_FOUND")
-	ErrRunStoreOwned      = errors.New("SONNET_RUN_STORE_OWNED")
-	ErrRunStoreInvalid    = errors.New("SONNET_RUN_STORE_INVALID")
-	ErrShutdownIncomplete = errors.New("SONNET_SHUTDOWN_INCOMPLETE")
-	errRunOwnerClosed     = errors.New("SONNET_RUN_OWNER_CLOSED")
+	ErrResultPending       = errors.New("SONNET_RESULT_PENDING")
+	ErrForceRequired       = errors.New("SONNET_FORCE_REQUIRED")
+	ErrUnknownRun          = errors.New("SONNET_RUN_NOT_FOUND")
+	ErrRunStoreOwned       = errors.New("SONNET_RUN_STORE_OWNED")
+	ErrRunStoreInvalid     = errors.New("SONNET_RUN_STORE_INVALID")
+	ErrShutdownIncomplete  = errors.New("SONNET_SHUTDOWN_INCOMPLETE")
+	errRunOwnerClosed      = errors.New("SONNET_RUN_OWNER_CLOSED")
 )
 
 type State string
@@ -1183,7 +1183,11 @@ func cleanOutputFolder(folder string) bool {
 	if folder == "." {
 		return true
 	}
-	if folder == "" || filepath.IsAbs(folder) || filepath.VolumeName(folder) != "" || strings.HasPrefix(folder, `\\`) || strings.ContainsAny(folder, "$%{}") || strings.Contains(folder, "//") || strings.Contains(folder, `\\`) {
+	// Keep FILEOUT volume admission independent of the host.
+	if len(folder) >= 2 && folder[1] == ':' {
+		return false
+	}
+	if folder == "" || filepath.IsAbs(folder) || filepath.VolumeName(folder) != "" || strings.HasPrefix(folder, `\`) || strings.HasPrefix(folder, "/") || strings.ContainsAny(folder, "$%{}") || strings.Contains(folder, "//") || strings.Contains(folder, `\\`) {
 		return false
 	}
 	for _, part := range strings.FieldsFunc(folder, func(r rune) bool { return r == '/' || r == '\\' }) {
