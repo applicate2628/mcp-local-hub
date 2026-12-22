@@ -87,7 +87,7 @@ func TestSupervisorControlReadinessRetainsFieldsOnCancellation(t *testing.T) {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	stateDir := hardenedTempDir(t)
+	stateDir := supervisorIPCFixtureDir(t, hardenedTempDir)
 	owner := SupervisorLockOwner{PID: peer.PID, StartedAt: peer.CreationTime}
 	writeSupervisorOwnerForTest(t, stateDir, owner)
 	stop := startFakeSupervisorIPCStatusServer(t, stateDir, owner, func(request IPCRequest) IPCResponse {
@@ -109,7 +109,7 @@ func TestSupervisorControlReadinessStrictOneExchange(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	stateDir := hardenedTempDir(t)
+	stateDir := supervisorIPCFixtureDir(t, hardenedTempDir)
 	owner := SupervisorLockOwner{PID: peer.PID, StartedAt: peer.CreationTime}
 	writeSupervisorOwnerForTest(t, stateDir, owner)
 	var requests atomic.Int32
@@ -151,7 +151,7 @@ func TestSupervisorControlReadinessRetainsActualDecodeOnLateClose(t *testing.T) 
 	if err != nil {
 		t.Fatal(err)
 	}
-	stateDir := hardenedTempDir(t)
+	stateDir := supervisorIPCFixtureDir(t, hardenedTempDir)
 	owner := SupervisorLockOwner{PID: peer.PID, StartedAt: peer.CreationTime}
 	stop := startFakeSupervisorIPCStatusServer(t, stateDir, owner, func(request IPCRequest) IPCResponse {
 		return IPCResponse{ID: request.ID, OK: true, Result: map[string]any{"state": "running", "daemons": []any{}, "reconcile_ready": true}}
@@ -232,7 +232,7 @@ func TestSupervisorControlReadinessWrongNativePeer(t *testing.T) {
 		t.Fatal("original creator/wrong server identities are degenerate")
 	}
 	owner := SupervisorLockOwner{PID: peer.PID, StartedAt: peer.CreationTime}
-	stateDir := hardenedTempDir(t)
+	stateDir := supervisorIPCFixtureDir(t, hardenedTempDir)
 	writeSupervisorOwnerForTest(t, stateDir, owner)
 	stop := startFakeSupervisorIPCStatusServerWithConnection(t, stateDir, func(conn net.Conn) {
 		helloErr := json.NewEncoder(conn).Encode(map[string]any{"hello": IPCHello{Version: 1, PID: owner.PID, StartedAt: owner.StartedAt}})
@@ -262,7 +262,7 @@ func TestSupervisorControlReadinessWrongNativePeer(t *testing.T) {
 }
 
 func TestDialSupervisorIPCStatus_HappyPath(t *testing.T) {
-	stateDir := apitest.HardenedTempDir(t)
+	stateDir := supervisorIPCFixtureDir(t, apitest.HardenedTempDir)
 	withDaemonStateRootOverride(t, stateDir)
 	owner := SupervisorLockOwner{PID: 4242, StartedAt: "2026-05-18T10:00:00Z"}
 	writeSupervisorOwnerForTest(t, stateDir, owner)
@@ -310,7 +310,7 @@ func TestDialSupervisorIPCStatus_HappyPath(t *testing.T) {
 }
 
 func TestDialSupervisorIPCStatus_HandshakeMismatch(t *testing.T) {
-	stateDir := apitest.HardenedTempDir(t)
+	stateDir := supervisorIPCFixtureDir(t, apitest.HardenedTempDir)
 	withDaemonStateRootOverride(t, stateDir)
 	owner := SupervisorLockOwner{PID: 4242, StartedAt: "2026-05-18T10:00:00Z"}
 	writeSupervisorOwnerForTest(t, stateDir, owner)
@@ -461,7 +461,7 @@ func TestDialSupervisorIPCStatus_TransportTransitionsNeverReturnEmptySuccess(t *
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			stateDir := apitest.HardenedTempDir(t)
+			stateDir := supervisorIPCFixtureDir(t, apitest.HardenedTempDir)
 			withDaemonStateRootOverride(t, stateDir)
 			writeSupervisorOwnerForTest(t, stateDir, owner)
 			stop := startFakeSupervisorIPCStatusServerWithConnection(t, stateDir, tc.serve)

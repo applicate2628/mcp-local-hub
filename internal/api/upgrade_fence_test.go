@@ -10,6 +10,9 @@ import (
 	"time"
 
 	"github.com/gofrs/flock"
+
+	"mcp-local-hub/internal/api/apitest"
+	"mcp-local-hub/internal/process"
 )
 
 func TestUpgradeFenceTryAcquireBusyThenReacquiresFromInertLeaf(t *testing.T) {
@@ -118,14 +121,33 @@ func TestUpgradeFenceReacquiresAfterHolderProcessDeath(t *testing.T) {
 
 	stateDir := t.TempDir()
 	cmd := exec.Command(os.Args[0], "-test.run=^TestUpgradeFenceReacquiresAfterHolderProcessDeath$")
+	process.NoConsole(cmd)
+	helperParent, err := newAPITestChildTempParent()
+	if err != nil {
+		t.Fatal(err)
+	}
 	cmd.Env = append(os.Environ(),
 		"MCPHUB_TEST_UPGRADE_FENCE_HOLDER=1",
 		"MCPHUB_TEST_UPGRADE_FENCE_STATE_DIR="+stateDir,
+		apiTestChildTempParentEnv+"="+helperParent,
 	)
+	var holderState *os.ProcessState
+	t.Cleanup(func() {
+		if cmd.Process != nil && holderState == nil {
+			_ = cmd.Process.Kill()
+			holderState, _ = cmd.Process.Wait()
+			if holderState == nil {
+				t.Errorf("upgrade holder wait unconfirmed; retained temp parent %q", helperParent)
+				return
+			}
+		}
+		if err := apitest.RemoveTestMainRoot(helperParent); err != nil {
+			t.Error(err)
+		}
+	})
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _ = cmd.Process.Kill(); _, _ = cmd.Process.Wait() })
 	deadline := time.Now().Add(5 * time.Second)
 	for {
 		if _, err := os.Stat(filepath.Join(stateDir, "holder-ready")); err == nil {
@@ -139,7 +161,10 @@ func TestUpgradeFenceReacquiresAfterHolderProcessDeath(t *testing.T) {
 	if err := cmd.Process.Kill(); err != nil {
 		t.Fatal(err)
 	}
-	_, _ = cmd.Process.Wait()
+	holderState, err = cmd.Process.Wait()
+	if err != nil || holderState == nil {
+		t.Fatalf("wait for upgrade holder to exit: %v", err)
+	}
 
 	lease, err := AcquireUpgradeFence(context.Background(), stateDir)
 	if err != nil {

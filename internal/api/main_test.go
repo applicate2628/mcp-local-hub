@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -11,6 +12,39 @@ import (
 	"mcp-local-hub/internal/autostart"
 	"mcp-local-hub/internal/clients"
 )
+
+const apiTestChildTempParentEnv = "MCPHUB_API_TEST_CHILD_TEMP_PARENT"
+
+// Keep an abrupt helper's TestMain sandbox in scratch owned and cleaned by its
+// parent. The fixture's separate state namespace is unchanged.
+func newAPITestChildTempParent() (string, error) {
+	base := os.TempDir()
+	if !filepath.IsAbs(base) {
+		return "", errors.New("API test helper temp base is not absolute")
+	}
+	return os.MkdirTemp(base, "mcphub-api-test-child-*")
+}
+
+func apiTestChildTempParent() string {
+	if len(os.Args) != 2 {
+		return ""
+	}
+	switch os.Args[1] {
+	case "-test.run=^TestFrozenStdioBridgeAdmissionHelper$":
+		if os.Getenv(stdioBridgeAdmissionHelperEnv) != "" {
+			return os.Getenv(apiTestChildTempParentEnv)
+		}
+	case "-test.run=^TestAdoptLeaseRaceChild$":
+		if os.Getenv("MCPHUB_A2_ROLE") == "crash" {
+			return os.Getenv(apiTestChildTempParentEnv)
+		}
+	case "-test.run=^TestUpgradeFenceReacquiresAfterHolderProcessDeath$":
+		if os.Getenv("MCPHUB_TEST_UPGRADE_FENCE_HOLDER") == "1" {
+			return os.Getenv(apiTestChildTempParentEnv)
+		}
+	}
+	return ""
+}
 
 // TestMain installs the supervisor IPC test-pipe discriminator for the whole
 // internal/api test binary. Without it, SupervisorIPCAddress resolves the
@@ -85,7 +119,11 @@ func TestMain(m *testing.M) {
 	priorMimoCodeDisable, hadMimoCodeDisable := os.LookupEnv("MIMOCODE_DISABLE_CLAUDE_CODE_MCP")
 	_ = os.Setenv("MIMOCODE_DISABLE_CLAUDE_CODE_MCP", "1")
 
-	tmp, err := os.MkdirTemp("", "mcphub-api-test-state-*")
+	helperParent := apiTestChildTempParent()
+	if helperParent != "" && !filepath.IsAbs(helperParent) {
+		panic("internal/api TestMain: helper temp parent is not absolute")
+	}
+	tmp, err := os.MkdirTemp(helperParent, "mcphub-api-test-state-*")
 	if err != nil {
 		panic("internal/api TestMain: create global test-state temp dir: " + err.Error())
 	}
